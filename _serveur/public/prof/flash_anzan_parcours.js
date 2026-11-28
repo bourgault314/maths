@@ -57,16 +57,34 @@
   //     se gagne en réussissant ses étapes, dans l'ordre. Un passage est une
   //     séance de mode « grade », un entraînement une séance de mode
   //     « entrainement » ; pour elles, le champ « temps » porte le NUMÉRO DE
-  //     L'ÉTAPE (101 … 165 en Flash, 201 … 226 en Colonne : ETAPES, recopiée
+  //     L'ÉTAPE (101 … 179 en Flash, 201 … 226 en Colonne : ETAPES, recopiée
   //     de flash_anzan_core.js) et les réglages sont exactement ceux de
   //     l'étape (opérations, chiffres de … à, nombre de nombres ; 10 calculs
   //     pour un passage, 5 pour un entraînement) — sinon la séance est jetée.
   //     Une étape est réussie au seuil de son mode (7 sur 10 en Flash, 8 en
   //     Colonne), les 10 calculs faits. À côté des séances, « etapeFlash » et
   //     « etapeColonne » gardent le RANG de la plus haute étape réussie (1 …
-  //     65, 1 … 26 ; absent : aucune) : les cadenas restent ouverts quand les
+  //     79, 1 … 26 ; absent : aucune) : les cadenas restent ouverts quand les
   //     vieilles séances sortent des 500 gardées. Ils ne font que monter : en
   //     fusion, le plus haut des deux.
+  //     VERSION 2 : « LES MARCHES DU FLASH » (28/11/2026). 14 étapes ont été
+  //     glissées AVANT des étapes existantes (le Flash passe de 65 à 79
+  //     étapes) : les rangs et les numéros des étapes suivantes ont bougé.
+  //     Un parcours de version 1 (ou sans version) est CONVERTI à la lecture
+  //     (normaliser) : son « etapeFlash » et le numéro de chacune de ses
+  //     séances d'étape du Flash passent par RANGS_VERSION_1 (l'ancien rang →
+  //     le nouveau). La table ne fait que monter : une étape ajoutée AVANT
+  //     une étape réussie compte comme réussie (règle de Gwenaël : on
+  //     n'enlève rien de ce qui est validé), une étape ajoutée APRÈS la plus
+  //     haute réussie reste à faire, et un grade qui n'était pas gagné ne
+  //     l'est pas davantage (son épreuve japonaise reste sa dernière étape).
+  //     La Colonne n'a pas bougé. Un parcours de version 2 n'est jamais
+  //     converti deux fois. Un appareil resté sur l'ancien moteur (onglet
+  //     jamais rechargé) ne lit ni n'écrit rien de la version 2 : le serveur
+  //     lui refuse la lecture et l'écriture (lib/applis.php, « version_min »
+  //     et « version_sans_declaration »), et sa case locale est l'ANCIENNE
+  //     clé (mathsgo-anzan-parcours), que ce moteur relit, convertit et
+  //     fusionne dans la nouvelle (mathsgo-anzan-parcours-v2) — voir charger.
   //     L'ANCIENNE GRILLE (lots « grades » et « grades-colonne » du
   //     07/11/2026) portait dans « temps » un numéro de GRADE, 1 … 53, et
   //     gardait « gradeReussi » et « gradeColonne ». Aucun élève n'avait
@@ -109,11 +127,17 @@
   // (window, document, navigator, fetch, stockages, horloge) en paramètre —
   // c'est ainsi que les tests l'exécutent dans node avec un faux monde.
 
-  const VERSION = 1;
+  // 2 : les marches du Flash (28/11/2026) ; 1 : du lot 4a au barème révisé.
+  const VERSION = 2;
   const APPLI = "flash-anzan";
   const SUIVI_URL = "https://suivi.mathsgo.re";
 
-  const CLE_STOCKAGE = "mathsgo-anzan-parcours";
+  // La case de la version 2. L'ancienne clé est celle d'un moteur de
+  // version 1 : elle n'est plus jamais écrite, seulement relue, convertie,
+  // fusionnée et retirée (charger) — un onglet resté sur l'ancien moteur
+  // peut encore y écrire, il n'écrit jamais dans la nouvelle.
+  const CLE_STOCKAGE = "mathsgo-anzan-parcours-v2";
+  const CLE_STOCKAGE_VERSION_1 = "mathsgo-anzan-parcours";
   const CLE_SYNC = "mathsgo-anzan-sync";
   const CLE_SEL = "mathsgo-anzan-sel";
   // Les clés d'onglet de Défi tables, de SPLAT! et de Coffres, volontairement les mêmes.
@@ -165,12 +189,15 @@
   const ETAPES_FLASH = lignesEtapes([
     [1, 1, 1, 2, P], [1, 1, 1, 3, P], [2, 1, 1, 2, P], [2, 1, 1, 3, P], [3, 1, 1, 2, P], [3, 1, 1, 3, P],
     [4, 1, 1, 2, P], [4, 1, 1, 3, P], [5, 1, 1, 4, P], [5, 1, 1, 5, P], [6, 1, 1, 6, P], [6, 1, 1, 7, P],
-    [7, 1, 1, 10, P], [7, 1, 1, 10, P], [8, 1, 1, 10, P], [8, 1, 1, 10, P], [9, 1, 2, 2, P], [9, 1, 2, 2, P],
-    [9, 1, 2, 3, P], [10, 2, 2, 2, P], [10, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P],
-    [12, 2, 2, 3, P], [13, 2, 2, 4, P], [14, 2, 2, 5, P], [15, 2, 2, 6, P], [16, 2, 2, 7, P], [17, 2, 2, 8, P],
-    [18, 2, 2, 10, P], [19, 2, 2, 12, P], [19, 2, 2, 12, P], [20, 2, 2, 15, P], [20, 2, 2, 15, P], [21, 2, 2, 15, P],
-    [21, 2, 2, 15, P], [22, 3, 3, 2, P], [22, 3, 3, 2, P], [22, 3, 3, 3, P], [22, 3, 3, 4, P], [23, 3, 3, 6, P],
-    [24, 3, 3, 8, P], [25, 3, 3, 10, P], [26, 3, 3, 12, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P],
+    [7, 1, 1, 8, P], [7, 1, 1, 10, P], [7, 1, 1, 10, P], [8, 1, 1, 10, P], [8, 1, 1, 10, P], [9, 1, 2, 2, P],
+    [9, 1, 2, 2, P], [9, 1, 2, 3, P], [10, 2, 2, 2, P], [10, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P],
+    [11, 2, 2, 2, P], [12, 2, 2, 3, P], [12, 2, 2, 3, P], [13, 2, 2, 4, P], [13, 2, 2, 4, P], [14, 2, 2, 5, P],
+    [14, 2, 2, 5, P], [15, 2, 2, 6, P], [15, 2, 2, 6, P], [16, 2, 2, 7, P], [16, 2, 2, 7, P], [17, 2, 2, 8, P],
+    [17, 2, 2, 8, P], [18, 2, 2, 9, P], [18, 2, 2, 10, P], [18, 2, 2, 10, P], [19, 2, 2, 12, P], [19, 2, 2, 12, P],
+    [20, 2, 2, 15, P], [20, 2, 2, 15, P], [21, 2, 2, 15, P], [21, 2, 2, 15, P], [22, 3, 3, 2, P], [22, 3, 3, 2, P],
+    [22, 3, 3, 3, P], [22, 3, 3, 4, P], [22, 3, 3, 4, P], [23, 3, 3, 6, P], [23, 3, 3, 6, P], [24, 3, 3, 8, P],
+    [24, 3, 3, 8, P], [25, 3, 3, 10, P], [25, 3, 3, 10, P], [26, 3, 3, 12, P], [26, 3, 3, 12, P],
+    [27, 3, 3, 15, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P],
     [28, 3, 3, 15, P], [28, 3, 3, 15, P], [29, 3, 3, 15, P], [29, 3, 3, 15, P], [30, 3, 3, 15, P], [30, 3, 3, 15, P],
     [30, 3, 3, 15, P], [31, 3, 3, 15, P], [32, 3, 3, 15, P], [33, 3, 3, 15, P], [34, 3, 3, 15, P], [35, 3, 3, 15, P],
     [36, 3, 3, 15, P], [37, 3, 3, 15, P], [38, 3, 3, 15, P], [39, 3, 3, 15, P], [40, 3, 3, 15, P]
@@ -184,6 +211,33 @@
   ], ETAPE_COLONNE);
   const NB_ETAPES_FLASH = ETAPES_FLASH.length;
   const NB_ETAPES_COLONNE = ETAPES_COLONNE.length;
+  // La conversion d'un parcours de VERSION 1 (les marches du Flash,
+  // 28/11/2026) : pour chaque ancien rang du Flash (1 … 65), le nouveau. Les
+  // 14 rangs absents de la table sont les étapes ajoutées, chacune AVANT
+  // l'étape qui la suit dans la table. tests/flash-anzan-parcours-etapes
+  // .test.mjs vérifie, étape par étape, que l'étape d'arrivée est la même que
+  // l'ancienne (grade, chiffres, nombres, temps, épreuve japonaise) et que
+  // l'ancienne grille ainsi relue redonne l'empreinte d'avant ce lot.
+  const RANGS_VERSION_1 = Object.freeze([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    27, 29, 31, 33, 35, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 55, 57, 59,
+    60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79
+  ]);
+  const NB_ETAPES_FLASH_VERSION_1 = RANGS_VERSION_1.length;
+  // L'ancien rang → le nouveau (0 → 0 ; hors de 1 … 65 : 0, rien).
+  function rangDepuisVersion1(rang) {
+    return Number.isInteger(rang) && rang >= 1 && rang <= NB_ETAPES_FLASH_VERSION_1 ? RANGS_VERSION_1[rang - 1] : 0;
+  }
+  // L'ancien numéro d'une étape → le nouveau. Une étape du Flash (101 …
+  // 165) change de numéro ; une étape de la Colonne (201 … 226) garde le
+  // sien ; tout autre nombre est rendu tel quel (la séance sera jugée par
+  // normaliserSeance) — sauf 166 … 200, qui n'existaient pas en version 1 et
+  // seraient sinon pris pour des étapes neuves : 0, la séance est ignorée.
+  function numeroDepuisVersion1(numero) {
+    if (!Number.isInteger(numero) || numero <= ETAPE_FLASH || numero > ETAPE_COLONNE) return numero;
+    const rang = rangDepuisVersion1(numero - ETAPE_FLASH);
+    return rang ? ETAPE_FLASH + rang : 0;
+  }
   const estGradeColonne = n => Number.isInteger(n) && n >= PREMIER_COLONNE && n <= DERNIER_GRADE;
   function gradeValide(n) {
     return Number.isInteger(n) && n >= 1 && n <= NB_GRADES;
@@ -195,7 +249,7 @@
     return numero > ETAPE_FLASH ? ETAPES_FLASH[numero - ETAPE_FLASH - 1] || null : null;
   }
   const etapeColonne = numero => Boolean(etape(numero)) && numero > ETAPE_COLONNE;
-  // Le rang d'une étape dans sa liste (1 … 65, 1 … 26), et l'inverse.
+  // Le rang d'une étape dans sa liste (1 … 79, 1 … 26), et l'inverse.
   const rangEtape = numero => (etape(numero) ? numero - (numero > ETAPE_COLONNE ? ETAPE_COLONNE : ETAPE_FLASH) : 0);
   const numeroEtape = (rang, colonne) => (colonne ? ETAPE_COLONNE : ETAPE_FLASH) + rang;
   // Les étapes d'un grade, dans l'ordre.
@@ -460,14 +514,40 @@
     return numeros(p).map(n => p.seances[String(n)]);
   }
 
+  // Une version 1 : un parcours écrit avant les marches du Flash (version
+  // 1, ou sans version). Une version 2 ou plus haute n'est pas convertie.
+  function estVersion1(brut) {
+    return !(Number.isInteger(brut.version) && brut.version >= VERSION);
+  }
+
+  // Une séance de version 1 (liste ou objet), son numéro d'étape converti
+  // (numeroDepuisVersion1) ; une séance de Flash ou de Colonne libre, ou
+  // illisible, est rendue telle quelle : normaliserSeance la juge ensuite.
+  function seanceDepuisVersion1(brut) {
+    const numero = valeur => numeroDepuisVersion1(typeof valeur === "string" && /^-?\d+$/.test(valeur) ? Number(valeur) : valeur);
+    if (Array.isArray(brut)) {
+      if (!estModeGrade(brut[I_MODE])) return brut;
+      const copie = brut.slice();
+      copie[I_TEMPS] = numero(copie[I_TEMPS]);
+      return copie;
+    }
+    if (!brut || typeof brut !== "object" || !estModeGrade(brut.mode)) return brut;
+    return Object.assign({}, brut, {temps: numero(brut.temps)});
+  }
+
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    // Version 1 : la plus haute étape réussie du Flash et les numéros des
+    // séances d'étape passent par RANGS_VERSION_1 ; le résultat est de
+    // version 2 (creer), il ne sera plus jamais converti.
+    const ancienne = estVersion1(brut);
     p.epoque = entier(brut.epoque, 0, COMPTE_MAX, 0);
     p.reglages = normaliserReglages(brut.reglages);
     // « gradeReussi » et « gradeColonne » de l'ancienne grille ne sont pas
     // lus : remis à zéro (décision du 22/11/2026).
-    const flash = entier(brut.etapeFlash, 0, NB_ETAPES_FLASH, 0);
+    const flashLu = entier(brut.etapeFlash, 0, ancienne ? NB_ETAPES_FLASH_VERSION_1 : NB_ETAPES_FLASH, 0);
+    const flash = ancienne ? rangDepuisVersion1(flashLu) : flashLu;
     if (flash) p.etapeFlash = flash;
     const colonne = entier(brut.etapeColonne, 0, NB_ETAPES_COLONNE, 0);
     if (colonne) p.etapeColonne = colonne;
@@ -475,7 +555,7 @@
     const propres = [];
     Object.keys(seances).forEach(cle => {
       if (!/^[1-9]\d{0,3}$/.test(cle)) return;
-      const s = normaliserSeance(seances[cle]);
+      const s = normaliserSeance(ancienne ? seanceDepuisVersion1(seances[cle]) : seances[cle]);
       if (s) propres.push(seanceEnListe(s));
     });
     return ranger(p, propres);
@@ -1146,34 +1226,70 @@
 
   // ------------------------------------------------------- les cases locales
 
-  function cleStockage(code, stockage) {
+  // La clé de la case d'un code (ou de l'appareil, sans code). `base` : la
+  // clé de la version 2 (par défaut) ou celle de la version 1.
+  function cleStockage(code, stockage, base) {
+    const racine = base || CLE_STOCKAGE;
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? racine + ":" + empreinteCode(propre, selAppareil(stockage)) : racine;
   }
 
+  function lireCase(stockage, cle) {
+    try {
+      const brut = stockage && stockage.getItem(cle);
+      return brut ? normaliser(JSON.parse(brut)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // La case d'un code, ou de l'appareil. Les marches du Flash (28/11/2026) :
+  // s'il reste une case de la version 1 (l'ancienne clé, qu'un onglet resté
+  // sur l'ancien moteur peut encore écrire), elle est relue, convertie
+  // (normaliser) et fusionnée avec la case de la version 2 — la fusion de
+  // deux appareils : rien de ce que l'une ou l'autre avait ne disparaît, rien
+  // n'est compté deux fois (union par identifiant, la plus haute étape des
+  // deux). Lire n'écrit RIEN : une page qui ne doit pas toucher à la case du
+  // visiteur (l'élève venu de son espace) peut la lire sans la déplacer.
+  // C'est sauver qui range la fusion dans la nouvelle case et retire
+  // l'ancienne.
   function charger(stockage, code) {
     try {
-      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
-      if (!brut) return creer();
-      return normaliser(JSON.parse(brut));
+      const neuve = lireCase(stockage, cleStockage(code, stockage));
+      const ancienne = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1));
+      if (!ancienne) return neuve || creer();
+      return neuve ? fusionner(neuve, ancienne) : ancienne;
     } catch (_) {
       return creer();
     }
   }
 
+  // Ranger une case. L'ancienne case (version 1), si elle est là, est
+  // relue AU MOMENT d'écrire et fusionnée dans ce qui est rangé : ce qu'un
+  // onglet resté sur l'ancien moteur y a écrit depuis le chargement n'est
+  // pas perdu. Puis elle est retirée — seulement si l'écriture a réussi.
   function sauver(stockage, parcours, code) {
     try {
       if (!stockage) return false;
-      stockage.setItem(cleStockage(code, stockage), JSON.stringify(normaliser(parcours)));
+      const cleAncienne = cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1);
+      const ancienne = lireCase(stockage, cleAncienne);
+      const aRanger = ancienne ? fusionner(parcours, ancienne) : normaliser(parcours);
+      stockage.setItem(cleStockage(code, stockage), JSON.stringify(aRanger));
+      stockage.removeItem(cleAncienne);
       return true;
     } catch (_) {
       return false;
     }
   }
 
+  // Les deux cases : celle de la version 2 et, s'il en reste une, celle de
+  // la version 1 (sinon elle reviendrait au prochain chargement).
   function effacer(stockage, code) {
     try {
-      if (stockage) stockage.removeItem(cleStockage(code, stockage));
+      if (stockage) {
+        stockage.removeItem(cleStockage(code, stockage));
+        stockage.removeItem(cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1));
+      }
       return true;
     } catch (_) {
       return false;
@@ -1279,6 +1395,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_VERSION_1 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -1431,8 +1548,12 @@
 
     // Le code ne voyage JAMAIS dans l'adresse d'une requête (journaux de
     // l'hébergeur) : il part dans le corps, comme l'enregistrement.
+    // La version du moteur part avec la lecture (les marches du Flash,
+    // 28/11/2026) : le serveur ne sert pas une progression à une page plus
+    // ancienne qu'elle, et une page qui ne dit rien vaut la version 1 —
+    // refusée (lib/applis.php, « version_sans_declaration »).
     function lireParcoursDuServeur(code) {
-      return appelSuivi("/api/parcours.php", corpsTexte({code, appli: APPLI, lire: true}));
+      return appelSuivi("/api/parcours.php", corpsTexte({code, appli: APPLI, lire: true, version: VERSION}));
     }
 
     function lireIdentiteDuServeur(code) {
@@ -1975,6 +2096,10 @@
     etapesDuGrade,
     rangEtape,
     numeroEtape,
+    RANGS_VERSION_1,
+    NB_ETAPES_FLASH_VERSION_1,
+    rangDepuisVersion1,
+    numeroDepuisVersion1,
     etapeReussie,
     etapeATenter,
     texteEnCours,
@@ -2000,6 +2125,7 @@
     APPLI,
     SUIVI_URL,
     CLE_STOCKAGE,
+    CLE_STOCKAGE_VERSION_1,
     CLE_SYNC,
     CLE_SEL,
     CLE_CODE,

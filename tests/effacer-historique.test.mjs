@@ -137,7 +137,7 @@ function fauxSuivi(parcoursServeur, envois) {
 }
 
 const APPLIS = {
-  anzan: {page: "/outils/calcul_mental/flash_anzan.html", cle: "mathsgo-anzan-parcours", bouton: "#historique-effacer", oui: "#historique-confirm-oui", question: "#historique-confirm",
+  anzan: {page: "/outils/calcul_mental/flash_anzan.html", cle: "mathsgo-anzan-parcours-v2", bouton: "#historique-effacer", oui: "#historique-confirm-oui", question: "#historique-confirm",
     graine: () => {
       const P = window.MathsGoFlashAnzanParcours;
       const r = {operations: "plus", chiffresMin: 2, chiffresMax: 3, nombres: 10, calculs: 10, temps: 8, son: "bip"};

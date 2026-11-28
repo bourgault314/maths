@@ -416,7 +416,9 @@ test("lib/applis.php déclare pour « flash-anzan » exactement CLES_SERVEUR, MO
 
 test("le moteur écrit sous « flash-anzan », la clé du serveur, et ses cases locales portent leur propre nom", () => {
   assert.equal(PARCOURS.APPLI, "flash-anzan");
-  assert.equal(PARCOURS.CLE_STOCKAGE, "mathsgo-anzan-parcours");
+  assert.equal(PARCOURS.CLE_STOCKAGE, "mathsgo-anzan-parcours-v2", "les marches du Flash (28/11/2026) : la case de la version 2");
+  assert.equal(PARCOURS.CLE_STOCKAGE_VERSION_1, "mathsgo-anzan-parcours", "celle de la version 1, relue puis retirée");
+  assert.equal(PARCOURS.VERSION, 2);
   assert.equal(PARCOURS.CLE_SYNC, "mathsgo-anzan-sync");
   assert.equal(PARCOURS.CLE_CODE, "mathsgo-suivi-code", "l'identité de l'onglet est celle de toutes les applis");
   assert.equal(PARCOURS.CLE_IDENTITE, "mathsgo-suivi-identite");
@@ -450,7 +452,8 @@ test("sous un code, une séance notée est rangée dans une case à empreinte (j
   assert.deepEqual(client.parcours.seances, {"1": ["2026-10-22", "flash", "plus", 2, 3, 10, 8, 10, 10, 8, id, 1]});
   assert.equal(client.sync.dirty, true, "à envoyer");
   assert.equal(PARCOURS.clesRevelentUnCode(stockage), false, "aucune clé ne laisse lire le code");
-  assert.ok([...memoire.keys()].some(k => k.startsWith("mathsgo-anzan-parcours:")), "la case porte une empreinte");
+  assert.ok([...memoire.keys()].some(k => k.startsWith("mathsgo-anzan-parcours-v2:")), "la case porte une empreinte");
+  assert.ok(![...memoire.keys()].some(k => k.startsWith("mathsgo-anzan-parcours:")), "rien sous l'ancienne clé");
   assert.deepEqual(PARCOURS.charger(stockage, "ABCDEF").seances, client.parcours.seances, "relue par le code");
   client.sauverLesReglages({mode: "colonne", colonne: COLONNE});
   assert.deepEqual(client.reglagesDuCompte(), {mode: "colonne", colonne: COLONNE, rang: 1}, "les réglages du compte portent leur rang");
@@ -464,7 +467,7 @@ test("sous un code, une séance notée est rangée dans une case à empreinte (j
 
 test("la page charge le moteur à jour (4a-sexies : l'ordre seul, sans le jour) — son numéro de version a monté", () => {
   const html = lire("outils/calcul_mental/flash_anzan.html");
-  assert.match(html, /<script src="\.\/flash_anzan_parcours\.js\?v=20261122-1"><\/script>/, "un navigateur qui a l'ancien moteur en cache le recharge");
+  assert.match(html, /<script src="\.\/flash_anzan_parcours\.js\?v=20261128-1"><\/script>/, "un navigateur qui a l'ancien moteur en cache le recharge");
 });
 
 test("4e relecture Codex (24/10) : ni l'horloge ni minuit ne dérangent — une tablette à la mauvaise date ne perd pas sa séance, une séance qui passe minuit garde son jour", () => {

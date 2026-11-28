@@ -780,7 +780,10 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   assert.match(calcul, /'version_min' => 15,/, "Défi calcul : une page de version 14 couperait F11 à deux cases et jetterait D16 (lot « la 6e complète » ; lot P1 : 14, lot K1b : 13, lot K1 : 12)");
   ["journal", ...D.JOURNAL].forEach(cle => assert.match(calcul, new RegExp(`'cles' => \\[[\\s\\S]*'${cle}'[\\s\\S]*\\],`), `Défi calcul : ${cle}`));
   assert.match(bloc("splat", "soley"), /'version_min' => 2,/);
-  assert.equal((applis.match(/'version_min' =>/g) || []).length, 4, "Défi calcul, Défi tables, Coffres, SPLAT!");
+  // Anzan : version 2 depuis les marches du Flash (28/11/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.
+  const anzan = bloc("flash-anzan", "defi-calcul");
+  assert.match(anzan, /'version_min' => 2,\s*'version_sans_declaration' => 1,\s*'version_max' => 2,/);
+  assert.equal((applis.match(/'version_min' =>/g) || []).length, 5, "Défi calcul, Défi tables, Coffres, Anzan, SPLAT!");
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));
   const infos = await lire("../_serveur/public/infos.php");
@@ -800,7 +803,7 @@ test("les moteurs changent d'adresse dans toutes les pages qui les chargent", as
   }
   assert.match(await lire("../outils/calcul_mental/coffres_magiques_solo.html"), /coffres-parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/defi_tables.html"), /defi_tables_mon_parcours\.js\?v=20261111-3"/);
-  assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261122-1"/);
+  assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261128-1"/);
   assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261127-2"/);
 });
 

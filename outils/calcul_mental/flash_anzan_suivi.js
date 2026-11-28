@@ -275,7 +275,8 @@
 
     // Une mémoire d'élève (« mathsgo-anzan-…:<empreinte> ») part avec sa case :
     // quand la purge des 90 jours (faite par le moteur en créant le client) a
-    // retiré « mathsgo-anzan-parcours:<empreinte> » et « mathsgo-anzan-sync:
+    // retiré « mathsgo-anzan-parcours-v2:<empreinte> » (et l'ancienne
+    // « mathsgo-anzan-parcours:<empreinte> ») et « mathsgo-anzan-sync:
     // <empreinte> », ce qui restait à ce nom s'en va aussi. Jamais pendant
     // l'échange d'un billet, jamais la mémoire de l'élève de l'onglet.
     function nettoyerMemoires() {
@@ -291,9 +292,13 @@
       cles.forEach(cle => {
         const m = typeof cle === "string" ? cle.match(motif) : null;
         if (!m || m[1] === gardee) return;
-        if (cle.indexOf(P.CLE_STOCKAGE + ":") === 0 || cle.indexOf(P.CLE_SYNC + ":") === 0) return;
+        // Les deux cases de l'élève, celle de la version 2 et celle de la
+        // version 1 que le moteur n'a pas encore reprise (les marches du
+        // Flash, 28/11/2026 : P.CLE_STOCKAGE_VERSION_1), et son état d'envoi.
+        const cases = [P.CLE_STOCKAGE, P.CLE_STOCKAGE_VERSION_1, P.CLE_SYNC].filter(Boolean);
+        if (cases.some(base => cle.indexOf(base + ":") === 0)) return;
         try {
-          if (st.getItem(P.CLE_STOCKAGE + ":" + m[1]) !== null || st.getItem(P.CLE_SYNC + ":" + m[1]) !== null) return;
+          if (cases.some(base => st.getItem(base + ":" + m[1]) !== null)) return;
           st.removeItem(cle);
           retirees += 1;
         } catch (_) {}

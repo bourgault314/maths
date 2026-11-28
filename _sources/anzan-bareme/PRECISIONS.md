@@ -50,4 +50,22 @@ du Flash sont donc décalés d'un rang, à partir de là, par rapport au barème
   F40 → F41 au 2e dan, de 3 à 4 nombres de 3 chiffres dans les mêmes
   4 secondes ; et la marche du 15e au 14e kyu (de 7 à 10 nombres, de 2 à 4
   retenues possibles à 4 ou 5 imposées). Y glisser une étape demande une
-  conversion des rangs enregistrés (voir AGENTS.md).
+  conversion des rangs enregistrés (voir AGENTS.md). *Fait le 28/11/2026 :
+  voir « Les marches du Flash » ci-dessous.*
+- **Les marches du Flash (28/11/2026).** À partir du 9e kyu, chaque grade
+  n'avait qu'une étape, l'épreuve japonaise, qui changeait deux choses d'un
+  coup : un nombre de plus ET moins de temps par nombre. Choix de Gwenaël :
+  une étape AVANT l'épreuve, « partout où ça saute », qui donne le nouveau
+  nombre de nombres avec plus de temps ; l'épreuve reste la dernière étape du
+  grade, inchangée (format, temps, tirage). Quatorze étapes (65 → 79) :
+  14e kyu (8 nombres d'un chiffre en 16 s, avant les 10 en 20 s) ; du 9e au
+  4e kyu, l'épreuve avec une seconde de plus (3 en 7 s … 8 en 12 s) ; au
+  3e kyu, 9 en 13 s puis 10 en 14 s ; au 2e dan, 4 nombres de 3 chiffres en
+  5 s avant l'épreuve en 4 s ; du 3e au 6e dan, l'épreuve avec une seconde de
+  plus (une demi-seconde au 6e dan : 12 en 8,5 s). Deux formats libres
+  nouveaux, leurs fourchettes lues sur 200 000 tirages naturels : 8 nombres
+  d'un chiffre, 3 ou 4 retenues (87 % des séries naturelles) ; 9 nombres de
+  2 chiffres, 6 à 10 retenues (95 %, la largeur de leurs voisins d8 et d10).
+  Les codes F13 et suivants sont décalés par rapport à l'ancienne grille ; les
+  parcours déjà enregistrés sont convertis (RANGS_VERSION_1 de
+  `flash_anzan_parcours.js`).
