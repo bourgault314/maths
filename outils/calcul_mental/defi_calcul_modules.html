@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261129-1"></script>
+  <script src="./defi_calcul_core.js?v=20261129-2"></script>
   <script src="./defi_calcul_mon_parcours.js?v=20261129-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261129-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261129-2"></script>
   <script>
     (() => {
       "use strict";
@@ -2601,7 +2601,7 @@
       // bande ; M8 : le rectangle ; C3 : les deux barres ; M10, M12, D1-3).
       // Modules lot 6b : F3-3 (pas de billes), le schéma du tout et de ses parts.
       const OUTILS_IMAGE = Object.freeze({barres: "barres", "barres-fois": "barres", parts: "barres", "barre-droite": "barres", "tout-parts": "barres", "bandes-droite": "bandes", bande: "bande", rectangle: "rectangle", "deux-barres": "deux-barres", facteurs: "facteurs", partage: "partage", numeration: "numeration",
-        "tableau-rang": "numeration", "fois-fraction": "fleches"});
+        "tableau-rang": "numeration", "fois-fraction": "fleches", "fois-fractions": "fleches"});
       function outilApprends(apprends) {
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "tableau-rang") return "perles-tableau";
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "deux-barres") return "perles-deux-barres";
@@ -4281,6 +4281,7 @@
             question.dessinEtapes = etapes;
             question.etape = 0;
             question.essaisEtape = 0;
+            question.donnees = [];
             carte.classList.add("ecrit");
             renderEtapesQuestion(question);
             montrerImage(etapes.dessins[0]);
@@ -4291,7 +4292,7 @@
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
       function renderEtapesQuestion(question, {revelees = false} = {}) {
         renderEtapes({revelees, etapes: question.dessinEtapes.etapes, etape: question.etape, module: question.calcul.module, niveau: question.calcul.niveau,
-          corrigees: question.premierDonne ? [0] : [], texteCalcul: question.calcul.texte});
+          corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte});
       }
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");
@@ -4314,10 +4315,14 @@
         // résultat tapé tout de suite est juste — la case du milieu reste
         // une aide : elle s'écrit sans vert, le dessin passe à « révélé », et
         // le calcul se valide comme d'habitude.
-        if (!juste && question.etape === 0 && etapes.length === 2 && CORE.estJuste(question.calcul, valeur, state.answer)) {
+        // (Lot « cinq aides » : plusieurs cases avant le résultat — 8, puis
+        // 4, puis 13 —, le résultat tapé à n'importe laquelle est juste ; les
+        // cases sautées s'écrivent sans vert.)
+        if (!juste && CORE.estJuste(question.calcul, valeur, state.answer)) {
           question.directe = true;
           question.premierDonne = true;
-          question.etape = 1;
+          question.donnees = [...(question.donnees || []), ...Array.from({length: etapes.length - 1 - question.etape}, (_, k) => question.etape + k)];
+          question.etape = etapes.length - 1;
           question.essaisEtape = 0;
           renderEtapesQuestion(question);
           majDessinQuestion(question.dessinEtapes.revele);
@@ -4329,13 +4334,18 @@
           state.effacerAuProchain = true;
           return true;
         }
-        if (!juste) question.premierDonne = true;
+        if (!juste) {
+          question.premierDonne = true;
+          question.donnees = [...(question.donnees || []), question.etape];
+        }
         question.etape += 1;
         question.essaisEtape = 0;
         state.answer = "";
         state.effacerAuProchain = false;
         renderEtapesQuestion(question);
-        majDessinQuestion(juste ? question.dessinEtapes.dessins[question.etape] : question.dessinEtapes.premier);
+        // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
+        const premier = question.dessinEtapes.premier;
+        majDessinQuestion(juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier);
         clearAnswerError();
         ajusterCalcul();
         return true;

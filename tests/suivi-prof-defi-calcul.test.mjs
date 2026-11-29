@@ -263,7 +263,7 @@ test("les noms viennent du noyau : compétence, module, palier, cause ; « ouvri
   assert.deepEqual([lien.target, lien.rel], ["_blank", "noopener"]);
 });
 
-test("exempleErreur : un calcul regénéré pour chacune des 199 causes des 53 modules construits (lot « la 6e complète » : 24 de plus ; 17 des pilotes, 14 des modules lot 1, 24 des modules lot 2, 15 des modules lot 3, 16 des modules lot 4, 13 des modules lot 5, 15 des modules lot 6, 9 des modules lot 6b, 9 du lot 7a, 12 du lot 7b, 12 du lot 7c, 15 du lot 7d, 3 du lot 6 « fraction à deux cases », 1 du lot 6 « programmes 2 »), jamais un calcul d'élève", () => {
+test("exempleErreur : un calcul regénéré pour chacune des 200 causes des 53 modules construits (lot « cinq aides » : 1 de plus ; lot « la 6e complète » : 24 de plus ; 17 des pilotes, 14 des modules lot 1, 24 des modules lot 2, 15 des modules lot 3, 16 des modules lot 4, 13 des modules lot 5, 15 des modules lot 6, 9 des modules lot 6b, 9 du lot 7a, 12 du lot 7b, 12 du lot 7c, 15 du lot 7d, 3 du lot 6 « fraction à deux cases », 1 du lot 6 « programmes 2 »), jamais un calcul d'élève", () => {
   const o = outils([]);
   let trouves = 0;
   CALCUL_CORE.MODULES.filter(m => m.construit).forEach(fiche => {
@@ -278,7 +278,7 @@ test("exempleErreur : un calcul regénéré pour chacune des 199 causes des 53 m
       trouves += 1;
     });
   });
-  assert.equal(trouves, 199);
+  assert.equal(trouves, 200); // (lot « cinq aides » : D10, le nombre cherché — une colonne de trop ou de moins)
   // Lot « la 6e complète » : « Où va la virgule ? », la réponse fausse est une des deux autres
   // valeurs proposées ; F11-3 a ses trois causes, sur ses calculs.
   [1, 2].forEach(cause => {

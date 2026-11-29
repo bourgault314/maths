@@ -1084,10 +1084,12 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       if (LOT7C.includes(c.module)) { verifierOutilLot7c(c); return; }
       if (LOT7D.includes(c.module)) { verifierOutilLot7d(c); return; }
       const aide = CORE.aideDe(c);
-      // M8-3 en trou (12 × 42 = 10 × 42 + □ × 42) : pas d'aide, le rectangle
-      // écrirait la réponse (le petit morceau).
+      // M8-3 en trou (12 × 42 = 10 × 42 + □ × 42) : le rectangle écrirait
+      // la réponse (le petit morceau). Lot « cinq aides » (29/11) : il a
+      // l'aide de l'étoile, le petit morceau dit « ? » (`trou`).
       if (c.module === "M8" && c.forme === "trou") {
-        assert.equal(aide, null);
+        assert.equal(aide.outil, "rectangle");
+        assert.equal(aide.trou, true);
         assert.equal(CORE.imageDe(c).outil, "rectangle");
         return;
       }
@@ -2895,7 +2897,9 @@ function verifierBarre(c, aide, correction, ou) {
   const plan = AIDES.planBarreDroite(aide);
   const ecarts = plan.entiers.slice(1).map((x, k) => x - plan.entiers[k]);
   ecarts.forEach(e => assert.ok(Math.abs(e - ecarts[0]) < 1e-9, `${ou} : des unités de même longueur`));
-  assert.ok(aide.a >= 1 && aide.a <= 6, `${ou} : ${aide.a} unités sur la droite`);
+  // (Lot « cinq aides », 29/11 : au-delà de 6 unités, les unités pleines
+  // sont des blocs — 33/5 = 6 + □/5, six blocs et une unité en parts.)
+  assert.ok(aide.a >= 1 && (aide.a <= 6 || (aide.blocs && aide.entiers >= aide.a - 1)), `${ou} : ${aide.a} unités sur la droite`);
   assert.ok(aide.a * aide.d <= 30 || aide.entiers > 0, `${ou} : ${aide.a * aide.d} parts`);
   if (caseEntiere(c)) {
     assert.equal(aide.cache, c.reponse, `${ou} : l'entier cherché porte « ? »`);
@@ -3807,12 +3811,15 @@ function verifierOutilLot7c(c) {
     if (m) verifierBillesPrendre(m, c, c.texte);
     return;
   }
-  const fleches = aide.outil === "fois-fraction";
+  // (Lot « cinq aides », 29/11 : deux fractions à réécrire, deux schémas
+  // côte à côte — « fois-fractions ».)
+  const fleches = aide.outil === "fois-fraction" || aide.outil === "fois-fractions";
   if (fleches) {
     // Au-delà de 30 parts (F9) : les deux flèches, « × ? », la case vide.
     assert.equal(c.module, "F9", c.texte);
     assert.equal(m, null, c.texte);
-    assert.ok(!aide.montre && image.montre, c.texte);
+    if (aide.outil === "fois-fractions") assert.ok(aide.liste.every(x => !x.montre) && image.liste.every(x => x.montre), c.texte);
+    else assert.ok(!aide.montre && image.montre, c.texte);
     assert.match(AIDES.dessinerImage(aide), />[×÷][\s\u00a0]\d+</, c.texte);
     // (Lot C4c : au CM1, les flèches dès 13 parts par unité ; « 9/20 − 1/4 »
     // : le 4 de 1/4 est la réponse par hasard — il est déjà dans le calcul.)
@@ -3906,7 +3913,7 @@ test("lot 7c : les niveaux de la carte v3 (nombre, paliers, types), à leur plac
 // « × 0,1 ; × 0,01 ; × 0,001 » ; J'apprends a ses trois temps.
 const LOT6E = ["D10", "D11", "D12", "D14", "D16", "F10", "P1", "P2"];
 const OUTILS_6E = Object.freeze({"D10-1": "tableau-fleches", "D10-2": "tableau-fleches", "D11-1": "tableau-rang", "D14-1": "tableau-rang",
-  "D12-1": ["carre-produit", "tableau-rang"], "D16-1": "arrondis", "F10-1": ["barre-droite", "fois-fraction"], "P1-1": "carre", "P2-1": "tout-parts", "F11-3": "tout-parts"});
+  "D12-1": ["carre-produit", "tableau-rang"], "D16-1": "arrondis", "F10-1": ["barre-droite", "fois-fraction", "fois-fractions"], "P1-1": "carre", "P2-1": "tout-parts", "F11-3": "tout-parts"});
 function verifierOutilLot6e(c) {
   const cle = `${c.module}-${c.niveau}`;
   const aide = CORE.aideDe(c);

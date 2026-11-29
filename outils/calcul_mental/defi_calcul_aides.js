@@ -186,7 +186,7 @@
       : etatsDe(depart);
     const boulier = {
       taille: 0, ecart: PERLES.ecart, etats: etatsDepart, etape: 0, finie: !gestes.length, dix: new Set(),
-      drag: null, dom: null, observer: null, refus: 0, curseur: null
+      drag: null, dom: null, observer: null, image: 0, refus: 0, curseur: null
     };
     const suivi = suiviRefus();
     compteurAides += 1;
@@ -561,7 +561,14 @@
     interieur.addEventListener("keydown", toucheClavier);
     interieur.addEventListener("focus", () => { placerCurseur(); montrerCurseur(); });
     if (typeof ResizeObserver === "function") {
-      boulier.observer = new ResizeObserver(() => mesurer());
+      // Lot « cinq aides » (recette WebKit du lot correctif du 28/11) : Safari
+      // signalait « ResizeObserver loop completed with undelivered
+      // notifications » — mesurer() change la taille de ce qu'il observe.
+      // La mesure se fait à l'image suivante, une seule fois par image.
+      boulier.observer = new ResizeObserver(() => {
+        if (boulier.image) return;
+        boulier.image = requestAnimationFrame(() => { boulier.image = 0; mesurer(); });
+      });
       boulier.observer.observe(scene);
     }
     ecrireTraces();
@@ -577,6 +584,7 @@
         clearTimeout(boulier.refus);
         annonce.arreter();
         if (boulier.observer) boulier.observer.disconnect();
+        if (boulier.image) cancelAnimationFrame(boulier.image);
       },
       outil: "perles",
       mesurer,
@@ -1757,6 +1765,12 @@
     const ecrit = cache && Array.isArray(o.trouves);
     const vu = i => !cache || (ecrit && o.trouves.includes(i));
     const finiVu = !cache || (ecrit && Boolean(o.fini));
+    // Lot « cinq aides » (audit A du 28/11, rang 4) : l'aide du nombre
+    // manquant (« 11 × 13 = 10 × 13 + □ × 13 », M8-3). Le même rectangle ;
+    // la largeur du petit morceau est « ? », les produits ne se calculent
+    // pas ; l'accolade du bas dit le tout, « 11 × 13 ».
+    const trou = cache && Boolean(o.trou);
+    const dernier = morceaux.length - 1;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireRectangle(o)}">`;
     // La hauteur, à gauche.
     s += `<line x1="${x0 - 16}" y1="${haut}" x2="${x0 - 16}" y2="${haut + hauteur}" stroke="#143451" stroke-width="2"/>`
@@ -1775,18 +1789,21 @@
         for (let k = 1; k < o.a; k += 1) s += `<line x1="${x}" y1="${haut + k * carreauHaut}" x2="${x + w}" y2="${haut + k * carreauHaut}" stroke="#9fb6c6" stroke-width="1"/>`;
       }
       s += `<rect x="${x}" y="${haut}" width="${w}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3"/>`;
-      s += accoladeHaut(x + 3, x + w - 3, haut - 3, nombre(m));
+      if (trou && i === dernier) s += accoladeHaut(x + 3, x + w - 3, haut - 3, "") + pastille(x + w / 2, haut - 28, "?", "cherche", 18);
+      else s += accoladeHaut(x + 3, x + w - 3, haut - 3, nombre(m));
       // Le calcul du morceau, et son produit dessous, sur une étiquette
       // blanche (lisible par-dessus le quadrillage).
       const aCote = dehors && i === morceaux.length - 1;
       const cx = aCote ? x + w + RECTANGLE.dehors / 2 + 6 : x + w / 2;
       const cy = haut + hauteur / 2;
       if (aCote) s += `<line x1="${x + w / 2}" y1="${cy}" x2="${cx - 36}" y2="${cy}" stroke="#9fb6c6" stroke-width="2" stroke-dasharray="4 3"/>`;
-      const calcul = `${nombre(m)} × ${nombre(o.a)}`;
+      const calcul = `${trou && i === dernier ? "?" : nombre(m)} × ${nombre(o.a)}`;
       const produit = vu(i) ? nombre(m * o.a) : "?";
       const lw = Math.max(calcul.length * 12 + 14, 50);
-      s += `<rect x="${cx - lw / 2}" y="${cy - 34}" width="${lw}" height="30" rx="8" fill="#fff" stroke="#9fb6c6" stroke-width="1.5"/>`
-        + `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="20" fill="#143451">${calcul}</text>`;
+      const dy = trou ? 17 : 0;
+      s += `<rect x="${cx - lw / 2}" y="${cy - 34 + dy}" width="${lw}" height="30" rx="8" fill="#fff" stroke="#9fb6c6" stroke-width="1.5"/>`
+        + `<text x="${cx}" y="${cy - 12 + dy}" text-anchor="middle" font-size="20" fill="#143451">${calcul}</text>`;
+      if (trou) { x += w; return; }
       const pw = Math.max(produit.length * 13 + 22, 46);
       const style = etat === "trouve" ? ["#e5f7eb", "#147447", "#147447", 2.5] : etat === "cherche" ? ["#fff", "#0755b8", "#0755b8", 3] : ["#fff", "#143451", "#143451", 2];
       s += `<rect x="${cx - pw / 2}" y="${cy + 2}" width="${pw}" height="32" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
@@ -1799,12 +1816,17 @@
       x += w;
       s += `<line x1="${x}" y1="${haut - 6}" x2="${x}" y2="${haut + hauteur + 6}" stroke="#143451" stroke-width="5"/>`;
     });
-    s += accolade(x0 + 2, x0 + total - 2, haut + hauteur + 4, finiVu ? nombre(o.a * o.b) : "?", !finiVu, ecrit && finiVu);
+    s += trou ? accolade(x0 + 2, x0 + total - 2, haut + hauteur + 4, `${nombre(o.b)} × ${nombre(o.a)}`, false)
+      : accolade(x0 + 2, x0 + total - 2, haut + hauteur + 4, finiVu ? nombre(o.a * o.b) : "?", !finiVu, ecrit && finiVu);
     return s + "</svg>";
   }
 
   function decrireRectangle(o) {
     const morceaux = o.morceaux && o.morceaux.length ? o.morceaux : [o.b];
+    if (o.masque && o.trou) {
+      const connus = morceaux.slice(0, -1).map(nombre).join(" et ");
+      return `Rectangle de ${nombre(o.b)} sur ${nombre(o.a)} : ${nombre(o.b)} × ${nombre(o.a)}. Coupé en ${connus} et un morceau à trouver : ${connus} × ${nombre(o.a)}, et ? × ${nombre(o.a)}. ${nombre(o.b)}, c’est ${connus} et combien ?`;
+    }
     const parts = morceaux.map((m, i) => {
       const vu = !o.masque || (Array.isArray(o.trouves) && o.trouves.includes(i));
       return `${nombre(m)} × ${nombre(o.a)} : ${vu ? nombre(m * o.a) : "un nombre à trouver"}`;
@@ -3738,7 +3760,9 @@
     s += `<rect x="${G}" y="${yb}" width="${L}" height="${R}" fill="none" stroke="${encre}" stroke-width="2.6"/>`;
     // Lot C4c (au-delà de 12 parts) : chaque bloc plein porte « 5/5 » — une
     // unité, c'est 5 cinquièmes (le geste de la leçon).
-    if (o.blocs) for (let k = 0; k < entiers; k += 1) s += etiquetteSvg(G + (k + .5) * d * w, yb + R / 2 - 6, `${d}/${d}`, {taille: 14, encre: "#fff"});
+    // (Lot « cinq aides », remarque de Gwenaël du 29/11 : « 5/5 » touchait
+    // le haut du bloc — centré dans sa hauteur.)
+    if (o.blocs) for (let k = 0; k < entiers; k += 1) s += etiquetteSvg(G + (k + .5) * d * w, yb + R / 2 - 1, `${d}/${d}`, {taille: 14, encre: "#fff"});
     haut.forEach(h => {
       // Un crochet caché (J'écris : il apparaît à son étape) garde sa place.
       if (h.masque) return;
@@ -4521,6 +4545,56 @@
     return `<svg class="dc-fois" viewBox="0 0 ${W} 228" role="img" aria-label="${o.avant ? `${o.avant} ` : ""}${lire(o.gauche, "g")} égale ${lire(o.droite, "d")}${o.apres ? ` égale ${o.apres.cache && !o.montre ? "?" : o.apres.texte}` : ""} : ${o.op === "×" ? "fois" : "divisé par"} ${o.haut || o.bas ? o.k : "le même nombre"} en haut et en bas.">${s}</svg>`;
   }
 
+  // Lot « cinq aides » (audit A du 28/11, rang 2 ; choix de Gwenaël du
+  // 29/11) : deux fractions à réécrire (« 1/24 + 1/3 + 1/6 = □/24 ») — les
+  // deux schémas « × 8 en haut et en bas », côte à côte ; dessous, le calcul
+  // réécrit avec les mêmes parts, en fractions : « 1/24 + ?/24 + ?/24 =
+  // ?/24 », qui se remplit à mesure (en vert ce que l'élève vient d'écrire).
+  //   o : {liste: [foisFraction…], somme: {termes: [{s, n, vu, vert}], total,
+  //        d, totalVu, totalVert}}
+  function foisFractions(o) {
+    const L = 210, ecart = 24, haut = 200;
+    const W = o.liste.length * L + (o.liste.length - 1) * ecart;
+    const encre = "#143451", vert = "#147447", bleu = "#0755b8";
+    let s = "";
+    o.liste.forEach((x, i) => {
+      const dedans = foisFraction(x).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+      s += `<g transform="translate(${i * (L + ecart) - 45} -6)">${dedans}</g>`;
+    });
+    const lus = o.liste.map(x => foisFraction(x).match(/aria-label="([^"]*)"/)[1]);
+    let H = haut;
+    let ligne = "";
+    if (o.somme) {
+      const {termes, total, d, totalVu, totalVert} = o.somme;
+      // Des fractions à la française : le numérateur, le trait, le
+      // dénominateur ; « ? » en bleu tant qu'il n'est pas trouvé.
+      const taille = 24, yb = haut + 30;
+      const morceaux = [];
+      termes.forEach((t, i) => {
+        if (i) morceaux.push({signe: t.s < 0 ? "−" : "+"});
+        morceaux.push({n: t.vu ? String(t.n) : "?", couleur: !t.vu ? bleu : t.vert ? vert : encre});
+      });
+      morceaux.push({signe: "="});
+      morceaux.push({n: totalVu ? String(total) : "?", couleur: !totalVu ? bleu : totalVert ? vert : encre});
+      const largeur = m => (m.signe ? 30 : Math.max(m.n.length, String(d).length) * taille * .62 + 12);
+      const tout = morceaux.reduce((x, m) => x + largeur(m), 0);
+      let x = (W - tout) / 2;
+      morceaux.forEach(m => {
+        const w = largeur(m);
+        const cx = x + w / 2;
+        if (m.signe) s += `<text x="${cx.toFixed(1)}" y="${yb + 9}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${m.signe}</text>`;
+        else s += `<text x="${cx.toFixed(1)}" y="${yb - 6}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${m.couleur}">${m.n}</text>`
+          + `<line x1="${(cx - w / 2 + 4).toFixed(1)}" y1="${yb + 1}" x2="${(cx + w / 2 - 4).toFixed(1)}" y2="${yb + 1}" stroke="${encre}" stroke-width="2.6" stroke-linecap="round"/>`
+          + `<text x="${cx.toFixed(1)}" y="${yb + taille + 4}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${d}</text>`;
+        x += w;
+      });
+      H += 66;
+      const lu = morceaux.map(m => (m.signe ? (m.signe === "−" ? "moins" : m.signe === "+" ? "plus" : "égale") : m.n === "?" ? nomFraction("?", d) : nomFraction(m.n, d))).join(" ");
+      ligne = ` ${lu.charAt(0).toUpperCase()}${lu.slice(1)}.`;
+    }
+    return `<svg class="dc-fois dc-fois-deux" viewBox="0 0 ${W} ${H}" role="img" aria-label="${lus.join(" ")}${ligne}">${s}</svg>`;
+  }
+
   // L'image d'une aide, quelle qu'elle soit (la page ne connaît que ça).
 
   // ============================================ lot 7d (18/11/2026)
@@ -4872,6 +4946,7 @@
     if (image.outil === "presque-double") return presqueDouble(image);
     if (image.outil === "rekenrek") return rekenrekImage(image);
     if (image.outil === "fois-fraction") return foisFraction(image);
+    if (image.outil === "fois-fractions") return foisFractions(image);
     if (image.outil === "tableau-rang") return tableauRang(image);
     return droiteSauts(image);
   }

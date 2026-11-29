@@ -5459,10 +5459,11 @@
     famille: "M", construit: true,
     aide_entraine: "rectangle",
     erreurs: M8_ERREURS, phrase: m8Phrase, manipulation: () => null, difficulte: m8Difficulte,
-    // Le trou (M8-3) n'a pas d'aide : le rectangle écrirait la réponse (le
-    // petit morceau). Il l'a pour la correction.
+    // Le trou (M8-3) : le rectangle écrirait la réponse (le petit
+    // morceau). Lot « cinq aides » (audit A du 28/11, rang 4) : il a l'aide
+    // de l'étoile, le petit morceau dit « ? » (`trou`).
     image: m8Image,
-    aide: calcul => (calcul.forme === "trou" ? null : m8Aide(calcul))
+    aide: calcul => (calcul.forme === "trou" ? Object.assign(m8Aide(calcul), {trou: true}) : m8Aide(calcul))
   };
   M8.niveaux = [
     {
@@ -10496,6 +10497,35 @@
   };
   const f5SurLaBarre = calcul => { const [a, d] = f5Fraction(calcul); return tientSurLaBarre(a / d, d); };
   const f5Grande = calcul => !calcul.lu.entre && !f5SurLaBarre(calcul);
+  // (Les niveaux aux blocs pleins : F5-1, F5-2 ; un calcul « pour apprendre »
+  // garde son niveau d'origine.)
+  const f5EnBlocs = calcul => NIVEAUX_BLOCS.has(`F5-${calcul.deNiveau || calcul.niveau}`);
+  // Lot « cinq aides » (choix de Gwenaël du 29/11) : une grande fraction se
+  // joue à étapes, en passant par le multiple — on cherche le multiple de 5
+  // qui va avec, puis le calcul. 33/5 = 6 + □/5 (l'entier est donné) :
+  // « 6 × 5 = □ » (30) ; 51/7 = □ + 2/7 (le reste est donné) : « 51/7 =
+  // □/7 + 2/7 » (49). Le crochet « 30/5 » (« 49/7 ») s'écrit alors au-dessus
+  // des blocs, en vert ; puis le calcul.
+  function f5Etapes(calcul) {
+    if (!calcul || calcul.module !== "F5" || calcul.lu.entre || !f5Grande(calcul) || !f5EnBlocs(calcul)) return null;
+    if (calcul.forme !== "decomposer" && calcul.forme !== "entier") return null;
+    const [{n: a, d}] = calcul.lu.cotes[0];
+    const entier = Math.floor(a / d);
+    const multiple = entier * d;
+    const etape = calcul.forme === "decomposer"
+      ? {texte: `${entier} × ${d} = ${CASE}`, reponse: multiple}
+      : {texte: `${a}/${d} = ${CASE}/${d} + ${a - multiple}/${d}`, reponse: multiple};
+    // (Le crochet caché garde sa place dès le départ : la barre ne descend
+    // pas quand il s'écrit.)
+    const avecCrochet = (image, vert, cache = false) => blocsSi(calcul, Object.freeze(Object.assign({}, image,
+      {haut: Object.freeze([Object.freeze(Object.assign({de: 0, a: multiple, texte: `${multiple}/${d}`}, vert ? {trouve: true} : {}, cache ? {masque: true} : {})), ...(image.haut || [])])})));
+    const aide = fracAide(calcul);
+    const image = fracImage(calcul);
+    const etapes = [etape, {texte: calcul.texte, reponse: calcul.reponse}].map(e => Object.freeze(e));
+    return Object.freeze({etapes: Object.freeze(etapes),
+      dessins: Object.freeze([avecCrochet(aide, false, true), avecCrochet(aide, true), avecCrochet(image, false)]),
+      premier: avecCrochet(aide, false), revele: avecCrochet(image, false)});
+  }
   const trouverDans = (viviers, module, niveau, texte) => {
     const trouve = Object.values(viviers[niveau]).flat().find(c => c.texte === texte);
     if (!trouve) throw new Error(`${module}-${niveau} : ${texte}`);
@@ -10566,10 +10596,15 @@
     famille: "F", construit: true,
     aide_entraine: "barre-droite",
     // Lot « couverture » : au-delà de 6 unités (58/7 = 8 + 2/7), pas de
-    // dessin — la droite n'en tient pas plus ; la table suffit (8 × 7 = 56).
+    // dessin — la droite n'en tenait pas plus. Lot « cinq aides » (audit A
+    // du 28/11, rangs 3 et 5) : la règle des blocs du 25/11 (« 5 cinquièmes »
+    // font une unité pleine) les fait tenir ; ils retrouvent l'aide de
+    // l'étoile (33/5 = 6 + □/5 : six blocs, puis la dernière unité en parts).
     erreurs: F5_ERREURS, phrase: fracPhrase, difficulte: f5Difficulte,
-    image: calcul => (f5Grande(calcul) ? null : blocsSi(calcul, fracImage(calcul))),
-    aide: calcul => (f5Grande(calcul) ? null : blocsSi(calcul, fracAide(calcul))),
+    // (La correction d'une grande fraction garde le crochet du multiple,
+    // « 30/5 », comme le dessin à étapes.)
+    image: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : f5Etapes(calcul) ? f5Etapes(calcul).revele : blocsSi(calcul, fracImage(calcul))),
+    aide: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : blocsSi(calcul, fracAide(calcul))),
     // « Encadrer » n'a pas de bandes à manipuler (décision du 04/11) ; ni
     // les fractions trop grandes pour la barre (lot « couverture »).
     manipulation: calcul => (calcul.lu.entre || !f5SurLaBarre(calcul) ? null : fracManipulation(calcul)),
@@ -12203,8 +12238,48 @@
       haut: Object.freeze(haut.map(Object.freeze)), cache: null,
       bas: Object.freeze({de: E * D, a: x, texte: revele ? `${r}/${D}` : `?/${D}`, cherche: !revele})};
   }
-  const f9Aide = calcul => (calcul.forme === "mixtes" ? blocsSi(calcul, Object.freeze(f9MixtesBarre(calcul))) : f9Grand(calcul) ? f9Fleches(calcul) : blocsSi(calcul, fracAide(calcul)));
-  const f9Image = calcul => (calcul.forme === "mixtes" ? blocsSi(calcul, Object.freeze(f9MixtesBarre(calcul, {revele: true, conv: true}))) : f9Grand(calcul) ? f9Fleches(calcul, {revele: true}) : blocsSi(calcul, fracImage(calcul)));
+  // Lot « cinq aides » (audit A du 28/11, rang 2) : deux fractions à
+  // réécrire (« 1/24 + 1/3 + 1/6 = □/24 », « 1/2 + 1/7 = □/14 ») — les
+  // flèches ne montraient que la première. Les deux, côte à côte ; la
+  // correction finit par le calcul en parts de même taille (« 1 + 8 + 4 =
+  // 13 vingt-quatrièmes »).
+  // `faits` : les conversions déjà trouvées (le dessin à étapes : 8, puis
+  // 4) ; `verts` : celles que l'élève vient d'écrire (en vert). La ligne de
+  // la somme (lot « cinq aides », choix de Gwenaël du 29/11 : le calcul
+  // réécrit avec les mêmes parts) est là dès l'aide : « 1/24 + ?/24 +
+  // ?/24 = ?/24 », elle se remplit à mesure ; `total` : le résultat écrit.
+  function f9FlechesToutes(calcul, {revele = false, faits = revele ? Infinity : 0, verts = [], total = revele} = {}) {
+    const conv = f9Conversion(calcul);
+    const D = conv[0].D;
+    const vu = i => i < faits;
+    const liste = conv.map((x, i) => Object.freeze({outil: "fois-fraction", op: "×", k: x.k, gauche: Object.freeze([x.n, x.d]), droite: Object.freeze([x.N, x.D]),
+      cache: "dn", montre: vu(i), trouve: vu(i) && verts.includes(i), haut: true, bas: true, trouveHaut: false, trouveBas: false}));
+    const termes = calcul.lu.cotes[0].map(t => {
+      const i = conv.findIndex(x => x.i === calcul.lu.cotes[0].indexOf(t));
+      const n = t.d === D ? t.n : t.n * D / t.d;
+      return Object.freeze({s: t.s, n, vu: i < 0 || vu(i), vert: i >= 0 && vu(i) && verts.includes(i)});
+    });
+    return Object.freeze({outil: "fois-fractions", liste: Object.freeze(liste),
+      somme: Object.freeze({termes: Object.freeze(termes), total: calcul.reponse, d: D, totalVu: Boolean(total), totalVert: Boolean(total)})});
+  }
+  // Le dessin à étapes des deux conversions : « 1/3 = □/24 » (8), « 1/6 =
+  // □/24 » (4), puis le calcul. `premier[k]` : le dessin quand l'étape k a
+  // été donnée (deux fautes) — sa valeur écrite sans vert.
+  function f9Etapes(calcul) {
+    if (!calcul || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || !f9Grand(calcul)) return null;
+    const conv = f9Conversion(calcul);
+    if (conv.length < 2) return null;
+    const etapes = [...conv.map(x => ({texte: `${x.n}/${x.d} = ${CASE}/${x.D}`, reponse: x.N})), {texte: calcul.texte, reponse: calcul.reponse}];
+    const n = conv.length;
+    const dessins = [];
+    for (let k = 0; k <= n; k += 1) dessins.push(f9FlechesToutes(calcul, {faits: k, verts: k ? [k - 1] : []}));
+    dessins.push(f9FlechesToutes(calcul, {faits: n, verts: [], total: true}));
+    const premier = Array.from({length: n + 1}, (_, k) => f9FlechesToutes(calcul, {faits: k}));
+    return Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele: f9FlechesToutes(calcul, {revele: true})});
+  }
+  const f9Dessin = (calcul, revele) => (f9Conversion(calcul).length > 1 ? f9FlechesToutes(calcul, revele ? {revele: true} : {}) : f9Fleches(calcul, revele ? {revele: true} : {}));
+  const f9Aide = calcul => (calcul.forme === "mixtes" ? blocsSi(calcul, Object.freeze(f9MixtesBarre(calcul))) : f9Grand(calcul) ? f9Dessin(calcul, false) : blocsSi(calcul, fracAide(calcul)));
+  const f9Image = calcul => (calcul.forme === "mixtes" ? blocsSi(calcul, Object.freeze(f9MixtesBarre(calcul, {revele: true, conv: true}))) : f9Grand(calcul) ? f9Dessin(calcul, true) : blocsSi(calcul, fracImage(calcul)));
   const f9Phrase = calcul => fr(`Regarde : ${calcul.texte.replace(CASE, f(calcul.reponse))}.`);
   // Les bandes (Je manipule, et l'entraînement après deux erreurs) : on pose
   // les deux fractions, on coupe les grandes parts — quand ça tient.
@@ -12847,6 +12922,15 @@
         return fr(`${f(reponse)} × ${f(fac)} = ${f(exact(reponse / q))}, pas ${f(m)}. Le nombre cherché est ${f(q)} fois plus grand que ${f(m)}.`);
       },
       gras: 0
+    }),
+    // Lot « cinq aides » (audit A du 28/11, rang 1) : « 0,01 × □ = 1 »
+    // (D10-2), répondu 10 ou 1 000 — une colonne de trop ou de moins. La
+    // correction dit pourquoi : 0,01, c'est 1 centième ; il en faut 100.
+    Object.freeze({
+      c: 4, nom: "le nombre cherché : une colonne de trop ou de moins",
+      test: sauf((calcul, reponse) => d10Cherche(calcul) && reponse > 0 && Math.abs(Math.log10(reponse) - Math.round(Math.log10(reponse))) < 1e-9),
+      retour: (calcul, reponse) => fr(`${f(reponse)} : ${d10ChercheMots(calcul)}.`),
+      gras: 0
     })
   ]);
   // J'écris : « 47 × 0,1 = 47 ÷ 10 = □ » ; le trou : « 4,5 × 10 = □ ».
@@ -12942,13 +13026,33 @@
       return {outil: "tableau-fleches", depart: l, arrivee: exact(l / a), p: a, operation: "÷", virgule: true};
     }
     if (calcul.forme === "dixieme-dixieme") return {outil: "tableau-fleches", depart: a, arrivee: calcul.reponse, p: exact(1 / b), operation: "÷", virgule: true, etiquette: `× ${f(b)}`};
+    // Lot « cinq aides » (audit A du 28/11, rang 1) : le nombre cherché
+    // (« 0,01 × □ = 1 », b = 0) — le tableau partait de 0 et disait « × 0 ».
+    // Il part du nombre écrit et arrive à 1 ; la flèche dit « × ? » : 0,01,
+    // c'est 1 centième, il en faut 100 pour faire 1.
+    // (10 × □ = 1 : pas de colonne des dixièmes, le tableau écrirait « 1,0 ».)
+    if (d10Cherche(calcul)) return {outil: "tableau-fleches", depart: a, arrivee: 1, p: calcul.reponse, operation: "×", virgule: a < 1};
     const [g, p] = a >= 1 ? [a, b] : [b, a];
     return {outil: "tableau-fleches", depart: p, arrivee: calcul.reponse, p: g, operation: "×", virgule: true};
   }
-  const d10FaitImage = calcul => Object.freeze(d10FaitTableau(calcul));
-  const d10FaitAide = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), {inconnue: true}));
+  const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const d10Cherche = calcul => calcul.forme === "fait-un" && calcul.donnees.b === 0;
+  // (Le nombre cherché : l'aide cache la flèche, « × ? », et garde la place
+  // de « × 100 » ; la correction l'écrit en vert.)
+  const d10FaitImage = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), d10Cherche(calcul) ? {masque: true, etiquetteTrouvee: true} : {}));
+  const d10FaitAide = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), d10Cherche(calcul) ? {masque: true, etiquetteTrouvee: false} : {inconnue: true}));
+  // « 0,01 × □ = 1 » : 0,01, c'est 1 centième ; il faut 100 centièmes pour
+  // faire 1. « 10 × □ = 1 » : il faut 10 dixièmes pour faire 1.
+  function d10ChercheMots(calcul) {
+    const {a} = calcul.donnees;
+    const r = calcul.reponse;
+    const nom = {0.1: ["dixième", "dixièmes"], 0.01: ["centième", "centièmes"], 0.001: ["millième", "millièmes"]};
+    if (a < 1) return `${f(a)}, c’est 1 ${nom[a][0]} ; il faut ${f(r)} ${nom[a][1]} pour faire 1`;
+    return `il faut ${f(a)} ${nom[r][1]} pour faire 1`;
+  }
   function d10FaitPhrase(calcul) {
     const {a, b} = calcul.donnees;
+    if (d10Cherche(calcul)) return fr(`Regarde : ${d10ChercheMots(calcul)}. ${calcul.texte.replace(CASE, f(calcul.reponse))}.`);
     if (calcul.forme === "fraction") return fr(`Regarde : ${f(calcul.donnees.l)} ÷ ${f(a)} = ${f(exact(1 / calcul.reponse))}, c’est 1/${f(calcul.reponse)}. ${f(a)} × 1/${f(calcul.reponse)} = ${f(calcul.donnees.l)}.`);
     if (calcul.forme === "dixieme-dixieme") return fr(`Regarde : × ${f(b)}, c’est ÷ ${f(exact(1 / b))}. ${f(a)} ÷ ${f(exact(1 / b))} = ${f(calcul.reponse)}.`);
     return fr(`Regarde : ${calcul.texte.replace(CASE, f(calcul.reponse))}.`);
@@ -16108,7 +16212,10 @@
       const {q, fac, m} = calcul.donnees;
       return `Je reviens au nombre de départ : × ${exC3(fac)}, c’est ÷ ${exC3(q)}, donc je fais × ${exC3(q)}. ${exC3(m)} × ${exC3(q)} = ${exC3(calcul.reponse)}, donc ${resoluC3(calcul)}.`;
     },
-    "D10-2|fait-un": calcul => `Par cœur : 10 × 0,1 = 1 ; 100 × 0,01 = 1 ; ${f(1000)} × 0,001 = 1. Donc ${resoluC3(calcul)}.`,
+    // (Lot « cinq aides » : le nombre cherché, « 0,01 × □ = 1 », dit
+    // pourquoi — 0,01, c'est 1 centième ; il en faut 100 pour faire 1.)
+    "D10-2|fait-un": calcul => (d10Cherche(calcul) ? `${majuscule(d10ChercheMots(calcul))}. Donc ${resoluC3(calcul)}.`
+      : `Par cœur : 10 × 0,1 = 1 ; 100 × 0,01 = 1 ; ${f(1000)} × 0,001 = 1. Donc ${resoluC3(calcul)}.`),
     "D10-2|fait-dixieme": calcul => {
       const {a, b} = calcul.donnees;
       const [g, p] = a >= 1 ? [a, b] : [b, a];
@@ -17055,7 +17162,9 @@
     modelesReponse,
     aideDe,
     dessinAEtapes,
-    dessinAEtapesDe: calcul => (calcul ? dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
+    // fractions de F5, en passant par le multiple.)
+    dessinAEtapesDe: calcul => (calcul ? f9Etapes(calcul) || f5Etapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

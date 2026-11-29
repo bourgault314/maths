@@ -58,6 +58,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
           assert.deepEqual(d.dessins[0], aide);
           return;
         }
+        // (Lot « cinq aides », 29/11 : les deux conversions de « au-delà de
+        // 20 » et de « dénominateurs différents », les grandes fractions de
+        // F5 se jouent aussi à étapes — testés au lot « cinq aides ».)
+        if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;
         niveaux.add(cle);
