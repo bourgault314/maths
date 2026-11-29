@@ -18,7 +18,12 @@ window.__corrige = function(spec){
   document.body.appendChild(sv);
   let carteDessin = card;
   try{
-    if(spec.famille === 'C'){
+    if(spec.famille === 'C' && spec.largeur2p){
+      /* (21/10/2026, lot B) 2 problèmes par page : ① et ② dans une largeur plus étroite, ③ à la largeur de
+         l'outil (../deux_par_page.js) ; « Je vérifie » garde son écriture (pas de resserrement) */
+      window.__habit = h;
+      window.__enquete2p(sv, card, spec.largeur2p);
+    }else if(spec.famille === 'C'){
       window.__habit = h;
       /* (17/10/2026) « Je vérifie » vérifie aussi chaque indice. Ses lignes en plus sont d'abord resserrées
          (__verifsSerrees, habit.js), puis reprises sur les blancs entre ①, ② et ③ (40 → 0 au plus serré) : le
@@ -82,6 +87,8 @@ window.__corrige = function(spec){
           etapes.forEach(e => e.barres.forEach(b => { const m = /^(\d+) \+ (\d+)$/.exec(b.calcul || ''); if(m) b.calcul = `${m[2]} + ${m[1]}`; }));
         }
         h.verifs = verif.lignes.slice();
+        /* (29/11/2026, audit Codex) « Je vérifie » dans l’ordre de l’énoncé, comme le premier schéma et le corrigé en équations */
+        if(spec.inverser) h.verifs.reverse();
         carteDessin = { ...card, _sys:{ ...card._sys, plan:etapes } };
         h.card = carteDessin;
         window.__habit = h;
@@ -99,14 +106,21 @@ window.__corrige = function(spec){
            deux lignes, sinon elle élargit le dessin et toute l'écriture rapetisse ; les autres restent sur une ligne */
         const uneLigne = leg.join('   ·   ');
         const lignesLeg = (leg.length > 1 && enqueteTexteLargeur(uneLigne, 40, 700) > 1450) ? leg : [uneLigne];
+        /* (21/10/2026, lot B) 2 problèmes par page : la carte est large et basse ; les étapes se rangent dans une
+           zone de « largeur » (le flux de l'outil), comme H14-H15 du livret 3 ; zone étroite : une ligne par lettre */
+        if(spec.largeur && spec.largeur < 1300) lignesLeg.splice(0, lignesLeg.length, ...leg);
         lignesLeg.forEach((t, i) => sv.appendChild(mkText(70, 78 + 50 * i, t, { "font-size":40, "font-weight":700, fill:"#374151" })));
-        bas = drawSysCorrectionImprimee(sv, carteDessin, 130 + 50 * (lignesLeg.length - 1), 4000, ctx);
+        const zone = spec.largeur ? Object.assign({}, SYS_CORR_IMPRIME, { xMax:SYS_CORR_IMPRIME.x + spec.largeur }) : undefined;
+        bas = drawSysCorrectionImprimee(sv, carteDessin, 130 + 50 * (lignesLeg.length - 1), 4000, ctx, zone);
         sv.querySelectorAll('line[stroke-dasharray]').forEach(l => l.remove());   // le pointillé sous l'énoncé
       }
       /* « Je réponds » (la phrase, encadrée) puis « Je vérifie », dessinés par l'outil (drawEnqueteCalculs) */
       const fin = mkEl('g'); sv.appendChild(fin);
       const modele = { calculs:[], reponse:[{ i:0 }], verification:null, sansIndices:false, ligne:null };
-      drawEnqueteCalculs(fin, carteDessin, { isPrint:true, modele, sansTitre:true, boxY:Math.round(bas + 10) });
+      const boxW = ENQ_PROFIL_IMPRIME.boxW;
+      if(spec.largeur) ENQ_PROFIL_IMPRIME.boxW = spec.largeur;   // 2 problèmes par page : « Je réponds » à la largeur des étapes
+      try{ drawEnqueteCalculs(fin, carteDessin, { isPrint:true, modele, sansTitre:true, boxY:Math.round(bas + 10) }); }
+      finally{ ENQ_PROFIL_IMPRIME.boxW = boxW; }
     }
   }catch(e){ window.__habit = null; sv.remove(); return { erreur:String(e && e.message || e) }; }
   /* les mots de l'outil à remplacer dans les titres (« une barre par tache » → « une barre par place ») */

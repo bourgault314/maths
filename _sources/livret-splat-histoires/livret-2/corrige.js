@@ -18,7 +18,12 @@ window.__corrige = function(spec){
   document.body.appendChild(sv);
   let carteDessin = card;
   try{
-    if(spec.famille === 'C'){
+    if(spec.famille === 'C' && spec.largeur2p){
+      /* (21/10/2026, lot B) 2 problèmes par page : ① et ② dans une largeur plus étroite, ③ à la largeur de
+         l'outil (../deux_par_page.js) ; « Je vérifie » garde son écriture (pas de resserrement) */
+      window.__habit = h;
+      window.__enquete2p(sv, card, spec.largeur2p);
+    }else if(spec.famille === 'C'){
       window.__habit = h;
       /* (17/10/2026) « Je vérifie » vérifie aussi chaque indice. Ses lignes en plus sont d'abord resserrées
          (__verifsSerrees, habit.js), puis reprises sur les blancs entre ①, ② et ③ (40 → 0 au plus serré) : le
@@ -61,6 +66,41 @@ window.__corrige = function(spec){
         };
         const g = mkEl('g'); sv.appendChild(g);
         try{ drawSixCorrectionSchema(g, card, varChar, mk); } finally { window.drawBarModelPartsInGroup = oParts; }
+        /* (29/11/2026, audit Codex du 29/11, décision de Gwenaël) H9.1 et H9.2 : d'abord la barre dans l'ORDRE DE
+           L'ÉNONCÉ, en deux groupes (« ? + ? + 3 · ? + 2 »), puis le dessin de l'outil, titré « Je regroupe »
+           (habillage.py, clé regroupe : { titre, groupes:[[…], […]], sous:[…] }) */
+        if(h.regroupe){
+          const R = h.regroupe, FONT = 92, HT = 95, HB = 95, GAP = 66, TF = 70;
+          const b0 = g.getBBox();
+          const six = mkEl('g'); while(g.firstChild) six.appendChild(g.firstChild); g.appendChild(six);
+          const parts = [].concat(...R.groupes).map(v => v === '?' ? { value:spec.valeurs[0], hidden:true, text:varChar } : { value:v, hidden:false });
+          const nGroupe = R.groupes.map(gr => gr.length);
+          /* les largeurs des cases : celles que drawBarModelPartsInGroup calcule (proportionnelles aux valeurs, au moins
+             la place du nombre), sur la largeur du schéma de l'outil (1 150) */
+          const pad = 46, denom = parts.reduce((a, pp) => a + pp.value, 0);
+          const larg = parts.map(pp => Math.max(1150 * pp.value / denom, minCellWidthForNumber(pp.value, FONT, pad)));
+          const W = Math.max(1150, larg.reduce((a, b) => a + b, 0));
+          const titre = (y, t) => g.appendChild(mkText(b0.x, y, t, { 'text-anchor':'start', 'font-size':TF, 'font-weight':900, fill:'#0f172a' }));
+          let y = b0.y - (TF * 1.3 + HT + HB + 30 + TF * 1.25 + GAP + TF * 1.3);
+          titre(y + TF * 0.85, R.titre);
+          y += TF * 1.3;
+          const api = { rect:mk.rect, line:mk.line, text:(x, yy, t, at = {}) => (spec.lettre && t === varChar)
+              ? mkText(x, yy, t, { ...at, 'font-family':"SplatLettres, 'Times New Roman', Times, serif", 'font-style':'italic', 'font-weight':'normal', style:"font-family:SplatLettres, 'Times New Roman', Times, serif" })
+              : mkText(x, yy, t, at),
+            w:W, hTop:HT, hBottom:HB, stroke:'#000', strokeWidth:5, greyFill:'rgba(0,0,0,0.10)', ink:'#000',
+            visibleTextColor:'#000', hiddenTextColor:'#000', totalTextColor:'#000', fontTop:FONT, fontBottom:FONT, minCellPad:pad };
+          oParts(g, b0.x + W / 2, y, Number(card.total), parts, api);
+          /* sous chaque groupe : un trait, et le nom (« lundi », « mardi ») */
+          let x = b0.x, k = 0;
+          const yS = y + HT + HB + 22;
+          nGroupe.forEach((n, i) => {
+            const x1 = x; for(let j = 0; j < n; j++){ x += larg[k]; k++; }
+            if(!R.sous || !R.sous[i]) return;
+            g.appendChild(mkEl('path', { d:`M ${x1 + 8} ${yS - 14} L ${x1 + 8} ${yS} L ${x - 8} ${yS} L ${x - 8} ${yS - 14}`, fill:'none', stroke:'#334155', 'stroke-width':5 }));
+            g.appendChild(mkText((x1 + x) / 2, yS + TF * 1.05, R.sous[i], { 'text-anchor':'middle', 'font-size':TF, 'font-weight':700, fill:'#0f172a' }));
+          });
+          titre(yS + TF * 1.25 + GAP + TF * 0.85 - 10, 'Je regroupe');
+        }
         /* la même taille d'écriture que les barres de l'Enquête : 53 au lieu de 92 */
         const k = P.numFont / 92, bb = g.getBBox();
         g.setAttribute('transform', `translate(${P.boxX - k * bb.x} ${40 - k * bb.y}) scale(${k})`);
@@ -82,6 +122,8 @@ window.__corrige = function(spec){
           etapes.forEach(e => e.barres.forEach(b => { const m = /^(\d+) \+ (\d+)$/.exec(b.calcul || ''); if(m) b.calcul = `${m[2]} + ${m[1]}`; }));
         }
         h.verifs = verif.lignes.slice();
+        /* (29/11/2026, audit Codex) « Je vérifie » dans l’ordre de l’énoncé, comme le premier schéma et le corrigé en équations */
+        if(spec.inverser) h.verifs.reverse();
         carteDessin = { ...card, _sys:{ ...card._sys, plan:etapes } };
         h.card = carteDessin;
         window.__habit = h;
@@ -96,14 +138,21 @@ window.__corrige = function(spec){
         if(leg.length !== card._sys.colors.length) throw new Error('légende incomplète');
         /* trois quantités : la légende sur deux lignes (une seule ligne élargirait tout le dessin) */
         const lignesLeg = leg.length > 2 ? [leg.slice(0, 2).join('   ·   '), leg.slice(2).join('   ·   ')] : [leg.join('   ·   ')];
+        /* (21/10/2026, lot B) 2 problèmes par page : la carte est large et basse ; les étapes se rangent dans une
+           zone de « largeur » (le flux de l'outil), comme H14-H15 du livret 3 ; zone étroite : une ligne par lettre */
+        if(spec.largeur && spec.largeur < 1300) lignesLeg.splice(0, lignesLeg.length, ...leg);
         lignesLeg.forEach((t, i) => sv.appendChild(mkText(70, 78 + 50 * i, t, { "font-size":40, "font-weight":700, fill:"#374151" })));
-        bas = drawSysCorrectionImprimee(sv, carteDessin, 130 + 50 * (lignesLeg.length - 1), 4000, ctx);
+        const zone = spec.largeur ? Object.assign({}, SYS_CORR_IMPRIME, { xMax:SYS_CORR_IMPRIME.x + spec.largeur }) : undefined;
+        bas = drawSysCorrectionImprimee(sv, carteDessin, 130 + 50 * (lignesLeg.length - 1), 4000, ctx, zone);
         sv.querySelectorAll('line[stroke-dasharray]').forEach(l => l.remove());   // le pointillé sous l'énoncé
       }
       /* « Je réponds » (la phrase, encadrée) puis « Je vérifie », dessinés par l'outil (drawEnqueteCalculs) */
       const fin = mkEl('g'); sv.appendChild(fin);
       const modele = { calculs:[], reponse:[{ i:0 }], verification:null, sansIndices:false, ligne:null };
-      drawEnqueteCalculs(fin, carteDessin, { isPrint:true, modele, sansTitre:true, boxY:Math.round(bas + 10) });
+      const boxW = ENQ_PROFIL_IMPRIME.boxW;
+      if(spec.largeur) ENQ_PROFIL_IMPRIME.boxW = spec.largeur;   // 2 problèmes par page : « Je réponds » à la largeur des étapes
+      try{ drawEnqueteCalculs(fin, carteDessin, { isPrint:true, modele, sansTitre:true, boxY:Math.round(bas + 10) }); }
+      finally{ ENQ_PROFIL_IMPRIME.boxW = boxW; }
     }
   }catch(e){ window.__habit = null; sv.remove(); return { erreur:String(e && e.message || e) }; }
   /* les mots de l'outil à remplacer dans les titres (« une barre par tache » → « une barre par place ») */

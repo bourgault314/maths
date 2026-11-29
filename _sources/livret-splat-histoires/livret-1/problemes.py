@@ -79,7 +79,7 @@ FICHES = [
     dict(e=8, a=11), ["2*a+3*e==46", "a==e+3"], "prix"),
   # (17/10/2026, choix de Gwenaël après l'audit) « on cherche le tout » : le total est l'inconnue, les
   # parties sont données par un nombre et un indice ; pas de carte SPLAT! (le total y est toujours donné)
-  P("4.2", "Dans le coffre, il y a 2 grands sacs de riz et 3 petits. Un petit sac pèse 5 kg. Un grand sac pèse 2 fois plus qu’un petit.",
+  P("4.2", "Dans le coffre, il y a 2 grands sacs de riz et 3 petits. Les petits pèsent 5 kg chacun et les grands le double.",
     "Combien pèsent tous les sacs ensemble ?",
     "On cherche le tout : des quantités répétées, « fois plus »", "Aucune carte SPLAT! · on cherche le total : 2 grands + 3 petits, un grand = 2 × un petit", "Les sacs pèsent 35 kg en tout",
     dict(p=5, g=10, t=35), ["p==5", "g==2*p", "t==2*g+3*p"], "masse"),

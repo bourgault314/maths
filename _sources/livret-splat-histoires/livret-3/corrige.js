@@ -67,7 +67,11 @@ window.__corrige = function(spec){
     if(spec.famille === 'C'){
       window.__habit = h;
       const remet = window.__plurielsHabilles(card, h);
-      try{
+      if(spec.largeur2p){
+        /* (21/10/2026, lot B) 2 problèmes par page : ① et ② dans une largeur plus étroite, ③ à la largeur de
+           l'outil (../deux_par_page.js) ; « Je vérifie » garde son écriture (pas de resserrement) */
+        try{ window.__habit = h; window.__enquete2p(sv, card, spec.largeur2p); } finally { remet(); }
+      }else try{
         /* (17/10/2026) « Je vérifie » vérifie aussi chaque indice. Ses lignes en plus sont d'abord resserrées
            (__verifsSerrees, habit.js), puis reprises sur les blancs entre ①, ② et ③ (40 → 0 au plus serré) : le
            corrigé garde la hauteur — donc l'écriture — d'avant */

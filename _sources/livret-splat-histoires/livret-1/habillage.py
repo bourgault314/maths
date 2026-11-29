@@ -71,7 +71,7 @@ H = {
  # 4.2 « on cherche le tout » (17/10/2026) : pas de carte, le corrigé est dessiné sur ce modèle (../tout.js)
  # (« petit sac » ne tenait pas sous les cinq cases du schéma regroupé : « petit », « grand »)
  "4.2": dict(noms={35: "tout"}, reponse="Les sacs pèsent {tout} kg en tout.",
-   verifs=["grand = 2 × petit : 10 = 2 × 5 ✓"],
+   verifs=["2 × 10 + 3 × 5 = 35 ✓", "grand = 2 × petit : 10 = 2 × 5 ✓"],
    tout=dict(titre1="Schéma de comparaison — une barre par sac",
      rows=[dict(label="petit", cells=[dict(v=5)])] * 3 + [dict(label="grand", cells=[dict(v=5), dict(v=5)])] * 2,
      ligne=[dict(label="petit", cells=[dict(v=5)])] * 3 + [dict(label="grand", cells=[dict(v=5), dict(v=5)])] * 2,

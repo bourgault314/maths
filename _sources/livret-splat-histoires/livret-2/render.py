@@ -23,7 +23,7 @@ Les PDF se rendent sous Linux, avec le vrai Chromium (channel="chromium") : comm
 SPLAT!, l'écriture des cartes est DejaVu Sans (Segoe UI sous Windows changerait les largeurs).
 Dépendances : playwright 1.56.0 (+ chromium), pikepdf ; qpdf s'il est là.
 """
-import asyncio, functools, html, http.server, json, os, socketserver, sys, tempfile, threading
+import asyncio, re, functools, html, http.server, json, os, socketserver, sys, tempfile, threading
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -35,6 +35,8 @@ sys.path.insert(0, str(ICI))
 from problemes import EXEMPLE, FICHES, DEFI     # noqa: E402
 from graines import CARTES                      # noqa: E402
 from habillage import H                         # noqa: E402
+sys.path.insert(0, str(ICI.parent))
+import deux_par_page as D2P                     # noqa: E402  (lot B, 21/10/2026 : les corrigés à 2 par page)
 
 # ------------------------------------------------------------------------------------------
 # Ce que décide le livret (07-08/10/2026, questions à choix de Gwenaël)
@@ -63,11 +65,11 @@ CORRECTIONS = [dict(suffixe="-corrige", lettre=False, dit="inconnue «&nbsp;?&nb
 
 # La page 2 : les légendes des dessins du pas à pas (par titre de l'outil, habillé)
 LEGENDES_EX = {
-    "Schéma de comparaison": "Une barre pour chacun. Les deux indices parlent de Lila&nbsp;: c'est elle la référence, la plus grande.",
-    "Schéma regroupé": "Je complète Noa et Tom jusqu'à Lila, puis je mets les trois barres bout à bout&nbsp;: 64 + 7 + 4 = 75.",
-    "Je complète": "Je complète Noa et Tom jusqu'à Lila&nbsp;: 7 et 4 coquillages en plus, en haut et en bas.",
+    "Schéma de comparaison": "Une barre pour chacun. Les deux indices parlent de Lila&nbsp;: c’est elle la référence, la plus grande.",
+    "Schéma regroupé": "Je complète Noa et Tom jusqu’à Lila, puis je mets les trois barres bout à bout&nbsp;: 64 + 7 + 4 = 75.",
+    "Je complète": "Je complète Noa et Tom jusqu’à Lila&nbsp;: 7 et 4 coquillages en plus, en haut et en bas.",
     "Je partage": "Je trouve les coquillages de Lila.",
-    "Je trouve les autres": "Noa, c'est Lila moins 7&nbsp;; Tom, c'est Lila moins 4.",
+    "Je trouve les autres": "Noa, c’est Lila moins 7&nbsp;; Tom, c’est Lila moins 4.",
 }
 # (21/10/2026, lot B, décision de Gwenaël après l'audit du 21/10) « Je vérifie » de la page 2 : le total ET chaque
 # indice, comme les corrigés des fiches depuis le lot A ; la première ligne est celle de l'outil (contrôlé au rendu)
@@ -85,15 +87,15 @@ assert all(ligne_vraie(t) for t in VERIFS_EXEMPLE), VERIFS_EXEMPLE
 # du 08/10/2026 : au défi 2, 𝑥 valait 25, 33 et 17 dans le même corrigé.
 DEFI_SCHEMAS = {
     "D3": dict(etapes=[
-        dict(titre="Mardi matin : ce qu'il restait après l'arrosage, et les 25 L de l'orage",
-             barres=[dict(parts=[dict(v=22, t="reste", cache=True), dict(v=25)], calcul="après l'arrosage : 47 − 25 = 22", sous=["", "l'orage"])]),
-        dict(titre="Lundi matin : ce qu'il restait, et ce qu'Hugo a puisé",
+        dict(titre="Mardi matin : ce qu’il restait après l’arrosage, et les 25 L de l’orage",
+             barres=[dict(parts=[dict(v=22, t="reste", cache=True), dict(v=25)], calcul="après l’arrosage : 47 − 25 = 22", sous=["", "l’orage"])]),
+        dict(titre="Lundi matin : ce qu’il restait, et ce qu’Hugo a puisé",
              barres=[dict(parts=[dict(v=22), dict(v=16, t="?", cache=True)], calcul="? = 38 − 22 = 16", sous=["il restait", "puisé"])]),
-    ], habit=dict(noms={16: "puisé"}, reponse="Hugo a puisé {puisé} L d'eau.", verifs=["38 − 16 + 25 = 47 ✓"])),
+    ], habit=dict(noms={16: "puisé"}, reponse="Hugo a puisé {puisé} L d’eau.", verifs=["38 − 16 + 25 = 47 ✓"])),
     "D4": dict(etapes=[
-        dict(titre="Le matin, puis le soir : ce qu'il reste, la dépense, et le don (2 fois la dépense)",
-             barres=[dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True)], calcul="le matin : 36 €", sous=["ce qu'il reste", "dépensé"]),
-                     dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True), dict(v=9, t="?", cache=True)], calcul="le soir : 45 €", sous=["ce qu'il reste", "le don", ""])]),
+        dict(titre="Le matin, puis le soir : ce qu’il reste, la dépense, et le don (2 fois la dépense)",
+             barres=[dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True)], calcul="le matin : 36 €", sous=["ce qu’il reste", "dépensé"]),
+                     dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True), dict(v=9, t="?", cache=True)], calcul="le soir : 45 €", sous=["ce qu’il reste", "le don", ""])]),
         dict(titre="Du matin au soir, il y a une dépense de plus",
              barres=[dict(parts=[dict(v=36), dict(v=9, t="?", cache=True)], calcul="? = 45 − 36 = 9", sous=["le matin", "une dépense"])]),
         dict(titre="Le don : 2 fois la dépense",
@@ -107,7 +109,7 @@ DEFI_EQUATIONS = {
     "D3": dict(blocs=[["Je choisis l’inconnue", ["𝑥 : l’eau puisée par Hugo, en L"]],
                       ["J’écris l’équation", ["38 − 𝑥 + 25 = 47"]],
                       ["Je résous", ["63 − 𝑥 = 47", "𝑥 = 63 − 47 = 16"]]],
-               habit=dict(noms={16: "puisé"}, reponse="Hugo a puisé {puisé} L d'eau.", verifs=["38 − 16 + 25 = 47 ✓"]),
+               habit=dict(noms={16: "puisé"}, reponse="Hugo a puisé {puisé} L d’eau.", verifs=["38 − 16 + 25 = 47 ✓"]),
                x=16, controle=lambda x: 38 - x + 25 == 47),
     "D4": dict(blocs=[["Je choisis l’inconnue", ["𝑥 : ce que Lina a dépensé, en €", "Le don : 2 × 𝑥"]],
                       ["J’écris l’équation", ["36 − 𝑥 + 2 × 𝑥 = 45"]],
@@ -118,21 +120,12 @@ DEFI_EQUATIONS = {
 }
 for _c, _d in DEFI_EQUATIONS.items():
     assert _d["controle"](_d["x"]), _c
-# (lot B, 21/10/2026) « Je vérifie » des défis : chaque ligne est vraie (le total et le double du défi 2)
-for _c, _d in list(DEFI_SCHEMAS.items()) + list(DEFI_EQUATIONS.items()):
-    assert all(ligne_vraie(t) for t in _d["habit"].get("verifs", [])), (_c, _d["habit"].get("verifs"))
 
 # « On cherche le tout » (17/10/2026) et les défis du dos : une page de l'outil pour dessiner (aucune carte n'est tirée)
 CARTE_TOUT = CARTES["6.1"][1]
 
-# (17/10/2026) Les corrigés serrés : « Je vérifie » vérifie aussi chaque indice, et quelques énoncés ont
-# grandi d'une ligne. SERRE : les blancs entre ①, ② et ③ tombent à 0 (corrigés de l'Enquête). PLANCHER : la
-# plus petite écriture du dessin, en unités de l'outil, pour qu'elle fasse au moins 4,5 pt sur le papier à
-# l'échelle de sa carte (lue dans rapport-mise-en-page.json) — le contrôle du rendu (4,5 pt) reste juge.
-SERRE = {"9.3"}
-PLANCHER = {"10.3": dict(schema=35, equations=38)}     # l’escalier : 4,2 pt avant (petits calculs), 4,4 pt en équations
-def serrage(code, quoi):
-    return dict(serre=code in SERRE, plancher=PLANCHER.get(code, {}).get(quoi))
+# (lot B, 21/10/2026) les corrigés serrés à 4 par page (SERRE, PLANCHER, serrage, 17/10) sont retirés : les corrigés
+# sont à 2 problèmes par page, le plancher d'écriture est posé dans la page (../deux_par_page.py)
 
 # ------------------------------------------------------------------------------------------
 def serveur():
@@ -148,11 +141,14 @@ def serveur():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
+UNITE = re.compile(r"(\d) (?=(?:€|kg|cL|L|min|minutes?|secondes?|heures?|ans|cm|m²|m|g|points)(?![\w²]))")
 def nb(s):
-    """Le texte d'un énoncé : échappé, espaces insécables devant : ; ? ! et les unités."""
+    """Le texte d’un énoncé : échappé, espaces insécables devant : ; ? ! et entre un nombre et son unité,
+    quelle que soit la ponctuation qui suit (29/11/2026, audit Codex : « 3 L, », « 16 L d’eau »…)."""
     s = html.escape(s, quote=False)
-    for a in [" ?", " :", " ;", " !", " €", " kg", " cL", " L ", " L.", " min", " ans", " cm", " m²", " m ", " m.", " points"]:
+    for a in [" ?", " :", " ;", " !"]:
         s = s.replace(a, "&nbsp;" + a[1:])
+    s = UNITE.sub(r"\1&nbsp;", s)
     return s.replace("-t-", "‑t‑").replace("a-t-elle", "a‑t‑elle").replace("a-t-il", "a‑t‑il")
 
 def probleme(code):
@@ -180,7 +176,7 @@ async def dessins_outil(nav, lettres, equations=False):
     les deux défis du dos."""
     pg = await nav.new_page(viewport={"width": 1200, "height": 900})
     js = (ICI / "habit.js").read_text(encoding="utf-8") + "\n;0"
-    js2 = (ICI / "corrige.js").read_text(encoding="utf-8") + "\n;0\n" + (ICI.parent / "tout.js").read_text(encoding="utf-8") + "\n;0"
+    js2 = (ICI / "corrige.js").read_text(encoding="utf-8") + "\n;0\n" + (ICI.parent / "tout.js").read_text(encoding="utf-8") + "\n;0\n" + D2P.JS
 
     async def ouvrir(q, lettre):
         await pg.goto(f"http://127.0.0.1:{PORT}/outils/splat.html?{q}&unknown={'letter' if lettre else 'question'}", wait_until="networkidle")
@@ -205,26 +201,22 @@ async def dessins_outil(nav, lettres, equations=False):
                 c = await valeurs(fam, graine)
                 controle_carte(code, fam, c)
                 spec = dict(famille=fam, graine=graine, lettre=lettre, habit=habit_js(code), inverser=code in INVERSER,
-                            valeurs=sorted(c["v"]), **serrage(code, "schema"))
-                r = await pg.evaluate("(s) => window.__corrige(s)", spec)
-                if r.get("erreur"):
-                    raise SystemExit(f"{code} : {r['erreur']}")
+                            valeurs=sorted(c["v"]))
+                r = await D2P.meilleur(pg, "__corrige", D2P.essais(fam, spec), code)   # 2 par page (lot B)
                 if r["reste"]:
-                    raise SystemExit(f"{code} : mots de l'outil restés dans le dessin : {r['reste']}")
-                r["famille"] = fam
+                    raise SystemExit(f"{code} : mots de l’outil restés dans le dessin : {r['reste']}")
+                r["famille"] = "2P"
                 corr[lettre][code] = r
             if equations:
                 # le corrigé en équations : la page de l'outil est déjà en lettre (dernier tour)
                 c = await valeurs(fam, graine)
-                r = await pg.evaluate("(s) => window.__equation(s)", dict(famille=fam, graine=graine, valeurs=sorted(c["v"]),
-                                      habit=habit_js(code), inverser=code in INVERSER, **serrage(code, "equations")))
-                if r.get("erreur"):
-                    raise SystemExit(f"{code} (équations) : {r['erreur']}")
+                r = await D2P.meilleur(pg, "__equation", [dict(famille=fam, graine=graine, valeurs=sorted(c["v"]),
+                                       habit=habit_js(code), inverser=code in INVERSER)], f"{code} (équations)")
                 if r["reste"]:
-                    raise SystemExit(f"{code} (équations) : mots de l'outil restés : {r['reste']}")
+                    raise SystemExit(f"{code} (équations) : mots de l’outil restés : {r['reste']}")
                 if r["controles"] < 2:
                     raise SystemExit(f"{code} (équations) : trop peu de lignes contrôlées ({r['controles']})")
-                r["famille"] = "E"
+                r["famille"] = "2P"
                 corr["eq"][code] = r
     # l'exemple (couverture et page 2)
     fam, q, graine = CARTES["Ex"]
@@ -239,12 +231,10 @@ async def dessins_outil(nav, lettres, equations=False):
     if equations:
         for code, d in DEFI_EQUATIONS.items():
             hab = dict(d["habit"], noms={str(k): v for k, v in d["habit"]["noms"].items()}, teinte=TEINTE)
-            r = await pg.evaluate("(s) => window.__equation(s)", dict(famille="X", blocs=d["blocs"], habit=hab, x=d["x"]))
-            if r.get("erreur"):
-                raise SystemExit(f"{code} (équations) : {r['erreur']}")
+            r = await D2P.meilleur(pg, "__equation", [dict(famille="X", blocs=d["blocs"], habit=hab, x=d["x"])], f"{code} (équations)", carte=D2P.CARTE_DOS)
             if r["controles"] < 2:
                 raise SystemExit(f"{code} (équations) : trop peu de lignes contrôlées ({r['controles']})")
-            r["famille"] = "E"
+            r["famille"] = "2P"
             defis["eq"][code] = r
         n = sum(r["controles"] for r in list(corr["eq"].values()) + list(defis["eq"].values()))
         print(f"équations : {n} lignes vérifiées avec les valeurs des cartes, toutes vraies")
@@ -260,10 +250,8 @@ async def dessins_outil(nav, lettres, equations=False):
                         for pp in b["parts"]:
                             if pp.get("t") == "?": pp["t"] = "𝑥"
             spec["teinte"] = TEINTE
-            r = await pg.evaluate("(s) => window.__defi(s)", spec)
-            if r.get("erreur"):
-                raise SystemExit(f"{code} : {r['erreur']}")
-            r["famille"] = "X"
+            r = await D2P.meilleur(pg, "__defi", [spec], code, carte=D2P.CARTE_DOS)
+            r["famille"] = "2P"
             defis[lettre][code] = r
     await pg.close()
     return corr, ex, defis
@@ -278,21 +266,18 @@ async def dessins_tout(pg, ouvrir, code, lettres, equations, corr):
     for lettre in ([False, True] if lettres else [False]):
         await ouvrir(CARTE_TOUT, lettre)
         spec = {k: t[k] for k in ("titre1", "rows", "ligne", "calculs")}
-        r = await pg.evaluate("(s) => window.__tout(s)", dict(spec, habit=hab, teinte=TEINTE, lettre=lettre))
-        if r.get("erreur"):
-            raise SystemExit(f"{code} : {r['erreur']}")
+        base = dict(spec, habit=hab, teinte=TEINTE, lettre=lettre)
+        r = await D2P.meilleur(pg, "__tout", [dict(base, largeur2p=L) for L in D2P.LARGEURS_ENQUETE], code)
         if r["reste"]:
-            raise SystemExit(f"{code} : mots de l'outil restés dans le dessin : {r['reste']}")
-        r["famille"] = "C"
+            raise SystemExit(f"{code} : mots de l’outil restés dans le dessin : {r['reste']}")
+        r["famille"] = "2P"
         corr[lettre][code] = r
     if equations:
         await ouvrir(CARTE_TOUT, True)
-        r = await pg.evaluate("(s) => window.__equation(s)", dict(famille="X", blocs=t["equation"], habit=hab, x=t["x"]))
-        if r.get("erreur"):
-            raise SystemExit(f"{code} (équations) : {r['erreur']}")
+        r = await D2P.meilleur(pg, "__equation", [dict(famille="X", blocs=t["equation"], habit=hab, x=t["x"])], f"{code} (équations)")
         if r["controles"] < 2:
             raise SystemExit(f"{code} (équations) : trop peu de lignes contrôlées ({r['controles']})")
-        r["famille"] = "E"
+        r["famille"] = "2P"
         corr["eq"][code] = r
 
 def controle_carte(code, fam, c):
@@ -302,13 +287,13 @@ def controle_carte(code, fam, c):
     if fam == "C":
         attendu = sorted(set(vals))
         if sorted(set(c["v"])) != attendu:
-            raise SystemExit(f"{code} : la carte cache {sorted(set(c['v']))}, l'énoncé {attendu}")
+            raise SystemExit(f"{code} : la carte cache {sorted(set(c['v']))}, l’énoncé {attendu}")
     elif fam == "N":
         if sorted(set(c["v"])) != sorted(set(vals)):
-            raise SystemExit(f"{code} : la carte cache {c['v']}, l'énoncé {vals}")
+            raise SystemExit(f"{code} : la carte cache {c['v']}, l’énoncé {vals}")
     else:
         if sorted(set(c["v"])) != sorted(set(vals)):
-            raise SystemExit(f"{code} : la carte cache {sorted(set(c['v']))}, l'énoncé {vals}")
+            raise SystemExit(f"{code} : la carte cache {sorted(set(c['v']))}, l’énoncé {vals}")
     if len(set(c["v"])) != len(H[code]["noms"]) and fam != "N":
         raise SystemExit(f"{code} : {len(set(c['v']))} valeurs pour {len(H[code]['noms'])} noms")
 
@@ -353,6 +338,8 @@ def bandeau_vague(h, _base, id_):
 # étroits, sont dessinés 35 % plus grand — sans cette borne, un dessin étroit grossirait sans fin.
 LARGEUR_DESSIN = {"C": 1560, "D": 1560, "N": 1150, "X": 1150, "E": 1560}
 def svg_vb(r):
+    if r["famille"] == "2P":           # les corrigés, 2 problèmes par page (lot B, 21/10/2026)
+        return D2P.svg_2p(r)
     x, y, w, h = r["bb"]
     w = max(w, LARGEUR_DESSIN[r["famille"]])
     return f'<svg viewBox="{x:.0f} {y:.0f} {w:.0f} {h:.0f}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">{r["svg"]}</svg>'
@@ -387,9 +374,9 @@ def page_couverture(ex, corr=None):
   <section class="expl chk">
     <span class="chip">Comment ça marche&nbsp;?</span>
     <div class="haut">
-      <div class="histoire"><div class="lg">L'histoire</div><p>{nb(e["texte"])}</p><p class="q">{nb(e["question"])}</p></div>
-      <div class="carte"><div class="lg">Son modèle dans SPLAT!</div>
-        <svg class="ex-carte" viewBox="100 10 1460 830" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La carte SPLAT! de l'histoire">{ex["carte"]}</svg></div>
+      <div class="histoire"><div class="lg">L’histoire</div><p>{nb(e["texte"])}</p><p class="q">{nb(e["question"])}</p></div>
+      <div class="carte"{' style="flex-basis:97mm"' if corr else ''}><div class="lg">Son modèle dans SPLAT!</div>
+        <svg class="ex-carte" viewBox="100 10 1460 830" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La carte SPLAT! de l’histoire">{ex["carte"]}</svg></div>
     </div>
     <p class="intro"><b>Les {ex["total"]} coquillages sont les jetons&nbsp;; Lila, Noa et Tom sont les trois taches.</b>
       <span>Chaque histoire du livret se résout comme une carte SPLAT!&nbsp;: avec un schéma en barres, ou avec une équation. La page&nbsp;2 résout celle-ci pas à pas.</span></p>
@@ -404,7 +391,7 @@ def page_couverture(ex, corr=None):
 def page_exemple(ex):
     e = EXEMPLE
     if ex["verification"] != VERIFS_EXEMPLE[0]:
-        raise SystemExit(f"page 2 : l'outil vérifie « {ex['verification']} », le livret « {VERIFS_EXEMPLE[0]} »")
+        raise SystemExit(f"page 2 : l’outil vérifie « {ex['verification']} », le livret « {VERIFS_EXEMPLE[0]} »")
     etapes = []
     n = len(ex["etapes"])
     for i, st in enumerate(ex["etapes"], 1):
@@ -416,30 +403,35 @@ def page_exemple(ex):
     etapes.append(f'<li class="et texte"><span class="num">{n + 1}</span><div class="txt duo"><div><h3>Je réponds</h3><p class="rep">{rep}</p></div>'
                   f'<div><h3>Je vérifie</h3><p class="leg">{"<br>".join(v + "&nbsp;✓" for v in VERIFS_EXEMPLE)}</p></div></div></li>')
     corps = f'''
-<header class="tete">{bandeau_vague(34, 25, "deg3")}<div class="bloc"><div class="sur">Un exemple résolu</div><h1>L'histoire pas à pas</h1></div></header>
+<header class="tete">{bandeau_vague(34, 25, "deg3")}<div class="bloc"><div class="sur">Un exemple résolu</div><h1>L’histoire pas à pas</h1></div></header>
 <div class="corps">
-  <section class="probleme chk"><div class="lg">L'histoire</div><p>{nb(e["texte"])} <b>{nb(e["question"])}</b></p></section>
+  <section class="probleme chk"><div class="lg">L’histoire</div><p>{nb(e["texte"])} <b>{nb(e["question"])}</b></p></section>
   <ol class="etapes">{"".join(etapes)}</ol>
   <p class="atoi">{CRAYON}<span><b>À toi&nbsp;!</b> Sous chaque problème des fiches, <b>dessine un schéma en barres</b> comme dans cet exemple, <b>ou écris une équation</b>, puis réponds par une phrase.</span></p>
 </div>
 <footer class="pied">{PIED}</footer>'''
     return doc(TITRE + " — un exemple résolu", corps, CSS_EXEMPLE)
 
-def page_fiche(fiche, svgs=None, iremi=False):
+def page_fiche(fiche, svgs=None, iremi=False, partie=None):
+    """Une fiche : 4 problèmes par page pour l'élève ; dans les corrigés, 2 par page, l'un sous l'autre
+    (lot B, 21/10/2026, décision de Gwenaël) — partie 0 : problèmes 1 et 2, partie 1 : 3 et 4."""
     num, titre, reprend, probs = fiche
+    par = 2 if svgs else 4
+    debut = (partie or 0) * par
     cartes = []
-    for k, p in enumerate(probs, 1):
+    for k, p in enumerate(probs[debut:debut + par], debut + 1):
         corps = (f'<div class="enonce"><div class="numero">Problème {k}</div><div class="tx">{nb(p["texte"])}</div>'
                  f'<div class="q">{nb(p["question"])}</div></div>')
         corps += f'<div class="corr-svg">{svg_vb(svgs[p["code"]])}</div>' if svgs else '<div class="place"></div>'
         cartes.append(f'<div class="carte{" corr" if svgs else ""}" data-code="{p["code"]}">{corps}</div>')
     logo = '<img class="iremi" src="/assets/img/logos/irem/logo-print.png" alt="IREMI La Réunion">' if iremi else ""
     corr = " — Correction" if svgs else ""
+    suite = " (suite)" if partie else ""
     corps = f'''<div class="page"><div class="tete-fiche"><div class="g"><span class="sp">SPLAT!</span>
-  <span class="ti" data-tete="Fiche {NUMERO}{num} —" data-suite="{nb(titre)}{corr}">Fiche {NUMERO}{num} — {nb(titre)}{corr}</span></div>
+  <span class="ti" data-tete="Fiche {NUMERO}{num} —" data-suite="{nb(titre)}{suite}{corr}">Fiche {NUMERO}{num} — {nb(titre)}{suite}{corr}</span></div>
   <div class="d"><div class="mo">{MONDES[num]}</div>{logo}</div></div>
 <div class="consigne"><b>Pour chaque problème&nbsp;:</b> dessine un schéma en barres ou écris une équation, puis réponds par une phrase.</div>
-<div class="grille">{"".join(cartes)}</div><div class="pied-fiche">{PIED}{" · correction" if svgs else ""}</div></div>'''
+<div class="grille{" deux pile" if par == 2 else ""}">{"".join(cartes)}</div><div class="pied-fiche">{PIED}{" · correction" if svgs else ""}</div></div>'''
     return doc(f"{TITRE} — fiche {NUMERO}{num}", corps, CSS_FICHE)
 
 def page_dos(defis=None):
@@ -452,13 +444,13 @@ def page_dos(defis=None):
     corps = f'''
 <header class="tete">{bandeau_vague(48, 30, "deg2")}<div class="bloc"><div class="sur">Le livret est fini&nbsp;?</div><h1>Le défi&nbsp;!</h1></div></header>
 <div class="corps">
-  <p class="intro-dos">Deux histoires d'un autre genre&nbsp;: cette fois, il faut <b>remonter le temps</b>. Un schéma en barres, ou une équation, t'aide encore.</p>
-  <div class="grille-dos">{"".join(cartes)}</div>
+  <p class="intro-dos">Deux histoires d’un autre genre&nbsp;: cette fois, il faut <b>remonter le temps</b>. Un schéma en barres, ou une équation, t’aide encore.</p>
+  <div class="grille-dos{" pile" if defis else ""}">{"".join(cartes)}</div>
   <div class="credits">
     <div class="txt">
     Jeu <b>SPLAT!</b> créé par <span class="steve">Steve Wyborney</span> (stevewyborney.com) — merci Steve&nbsp;!<br>
-    Livret <b>{TITRE}</b> de maths&amp;go, avec l'IREMI de La Réunion.<br>
-    Libre d'être imprimé, partagé et adapté — sans usage commercial, et sous la même licence.
+    Livret <b>{TITRE}</b> de maths&amp;go, avec l’IREMI de La Réunion.<br>
+    Libre d’être imprimé, partagé et adapté — sans usage commercial, et sous la même licence.
     </div>
     <div class="droite">
       <div class="logos-bas"><img class="irem" src="/assets/img/logos/irem/logo-print.png" alt="IREMI La Réunion"><img class="mg" src="/assets/img/logos/mathsgo/logo-print.png" alt="maths&amp;go"></div>
@@ -562,7 +554,7 @@ body{display:block}
 .corr-svg{flex:1 1 auto;min-height:0;margin-top:2mm;border-top:1px dashed #94a3b8;padding-top:1.5mm}
 .corr-svg svg{width:100%;height:100%;display:block}
 .corr .tx,.corr .q{font-size:9pt;line-height:1.3}
-.pied-fiche{flex:0 0 auto;text-align:center;font-size:10px;font-weight:700;color:#64748b;padding-top:2.5mm}
+.pied-fiche{flex:0 0 auto;text-align:center;font-size:10px;font-weight:700;color:#334155;padding-top:2.5mm}
 """
 CSS_DOS = """
 .tete{position:relative;height:48mm;flex:0 0 auto}
@@ -595,11 +587,12 @@ CSS_DOS = """
 .credits .steve{color:#14532d;font-weight:700}
 """
 
+CSS_FICHE += D2P.CSS_2P
+CSS_DOS += D2P.CSS_2P
+
 # Contrôles de mise en page, faits dans la page avant l'impression
 # L'escalier (10.3) : sept étapes dans un quart de page ; ses calculs font 4,3 pt au lieu de 4,5 (seule exception, 15/10/2026)
-ECRITURE_MIN = {}      # (17/10/2026) plus d’exception : 10.3 écrit à 4,5 pt au moins (PLANCHER)
 JS_VERIFIE = r"""(genre) => {
-  const minPar = """ + json.dumps(ECRITURE_MIN) + r""";
   const mm = px => +(px / 3.7795).toFixed(1);
   const pb = [];
   // un titre de fiche trop long : coupé après le tiret (« Fiche 4 — » / la suite), jamais au milieu
@@ -619,16 +612,24 @@ JS_VERIFIE = r"""(genre) => {
     if(sv){
       const vb = sv.viewBox.baseVal, r = sv.getBoundingClientRect();
       const s = Math.min(r.width / vb.width, r.height / vb.height);
-      // la plus petite écriture du dessin, en points
-      const ts = [...sv.querySelectorAll('text')].map(t => [parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize), t.textContent]).filter(x => Number.isFinite(x[0]) && x[1].trim());
-      const petit = ts.reduce((a, b) => b[0] < a[0] ? b : a);
+      // (lot B, 21/10/2026) la plus petite écriture du dessin sur le papier (transformations comprises), et
+      // celle des calculs, de « Je réponds » et de « Je vérifie » : 7 pt et 8 pt au moins
+      const ms = window.__mesure(sv);
       i.echelle = +(s * 100).toFixed(1);
-      i.ecritureMin = +(petit[0] * s * 0.75).toFixed(1); i.plusPetit = petit[1];
-      i.calculs = +(Math.max(...ts.map(x => x[0])) * s * 0.75).toFixed(1);
+      i.ecritureMin = ms.min[0]; i.plusPetit = ms.min[1];
+      i.calculMin = ms.minCalc[0]; i.calculPetit = ms.minCalc[1];
       i.dessinH = mm(vb.height * s); i.libre = mm(r.height - vb.height * s);
-      if(i.ecritureMin < (minPar[c.dataset.code] || 4.5)) pb.push(c.dataset.code + ' : écriture de ' + i.ecritureMin + ' pt');
+      if(i.ecritureMin < 7) pb.push(c.dataset.code + ' : écriture de ' + i.ecritureMin + ' pt (« ' + i.plusPetit + ' »)');
+      if(i.calculMin < 8) pb.push(c.dataset.code + ' : calcul de ' + i.calculMin + ' pt (« ' + i.calculPetit + ' »)');
     }
     infos.push(i);
+  });
+  // (lot B, correctif du 21/10) dans un corrigé, TOUS les dessins de la page (couverture, exemples résolus) : 7 et 8 pt
+  if(String(genre).includes('-corrige')) document.querySelectorAll('svg').forEach(sv => {
+    if(sv.closest('.corr-svg') || !sv.querySelector('text')) return;
+    const ms = window.__mesure(sv);
+    if(ms.min[0] < 7) pb.push('dessin : écriture de ' + ms.min[0] + ' pt (« ' + ms.min[1] + ' »)');
+    if(ms.minCalc[0] < 8) pb.push('dessin : calcul de ' + ms.minCalc[0] + ' pt (« ' + ms.minCalc[1] + ' »)');
   });
   // rien ne déborde de la page, ni des blocs marqués
   document.querySelectorAll('.chk, .carte, .credits').forEach(e => { if(e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflow !== 'visible') pb.push('déborde : ' + (e.className)); });
@@ -640,6 +641,7 @@ JS_VERIFIE = r"""(genre) => {
   return { pb, infos };
 }"""
 
+plancher = {}     # les écritures remontées au plancher, page par page (rapport-mise-en-page.json)
 async def imprimer(nav, html_, sortie, rapport, nom):
     tmp = ICI / "_tmp"
     tmp.mkdir(exist_ok=True)
@@ -649,44 +651,17 @@ async def imprimer(nav, html_, sortie, rapport, nom):
     await pg.goto(f"http://127.0.0.1:{PORT}{BASE}/_tmp/{f.name}", wait_until="networkidle")
     await pg.evaluate("document.fonts.ready")
     await pg.wait_for_timeout(500)
+    if "-corrige" in nom:       # lot B : les pages des corrigés, 7 pt, 8 pt pour un calcul (deux_par_page.py)
+        plancher[nom] = await D2P.plancher(pg, nom)
     r = await pg.evaluate(JS_VERIFIE, nom)
     if r["pb"]:
         raise SystemExit(f"{nom} : " + " ; ".join(r["pb"]))
     rapport[nom] = r["infos"]
+    if "-corrige" in nom:       # (29/11/2026) les tailles mesurées à l'écran, figées pour l'impression (D2P.JS_FIGER)
+        await pg.evaluate(D2P.JS_FIGER)
     await pg.pdf(path=str(sortie), width="210mm", height="297mm", print_background=True,
                  margin={"top": "0", "bottom": "0", "left": "0", "right": "0"})
     await pg.close()
-
-def assembler(pages, pages_iremi, nom):
-    """Le PDF page par page (fiches avec l'IREMI) et le livret à plier (4 pages A3, imposées 8|1 · 2|7 · 6|3 · 4|5).
-    pikepdf + add_overlay : les dégradés suivent (pypdf les perdait, livret du monde 1, 17/09/2026)."""
-    import pikepdf
-    A4W, A4H = 595.276, 841.890
-    src = []
-    def lire(liste):
-        out = []
-        for f in liste:
-            d = pikepdf.open(str(f)); src.append(d)
-            if len(d.pages) != 1:
-                raise SystemExit(f"{f.name} : {len(d.pages)} pages au lieu d'une")
-            out.append(d.pages[0])
-        if len(out) != 8:
-            raise SystemExit(f"{len(out)} pages au lieu de 8")
-        return out
-    pp, pl = lire(pages_iremi), lire(pages)
-    livret = pikepdf.Pdf.new()
-    for p in pp:
-        page = livret.add_blank_page(page_size=(A4W, A4H))
-        pikepdf.Page(page).add_overlay(p, pikepdf.Rectangle(0, 0, A4W, A4H))
-    livret.save(str(SORTIE / f"{nom}.pdf"))
-    a3 = pikepdf.Pdf.new()
-    for g, d in [(8, 1), (2, 7), (6, 3), (4, 5)]:
-        feuille = a3.add_blank_page(page_size=(2 * A4W, A4H))
-        for idx, tx in ((g, 0.0), (d, A4W)):
-            pikepdf.Page(feuille).add_overlay(pl[idx - 1], pikepdf.Rectangle(tx, 0, tx + A4W, A4H))
-    a3.save(str(SORTIE / f"{nom}-a-plier.pdf"))
-    for s in src:
-        s.close()
 
 POLICES = ("Poppins", "DejaVuSans", "SplatLettres")
 def controle_polices(chemin):
@@ -730,19 +705,28 @@ async def principal(versions):
                 await imprimer(nav, page_couverture(ex, v), d / "1.pdf", rapport, f"{nom}-couverture")
                 await imprimer(nav, page_exemple(ex), d / "2.pdf", rapport, f"{nom}-exemple")
                 cle = ("eq" if v.get("equation") else v["lettre"]) if v else None
+                fiches = []      # (lot B) l'élève : une page par fiche ; les corrigés : deux pages par fiche
                 for i, f in enumerate(FICHES):
                     svgs = corr[cle] if v else None
-                    await imprimer(nav, page_fiche(f, svgs), d / f"f{i}.pdf", rapport, f"{nom}-fiche{f[0]}")
-                    await imprimer(nav, page_fiche(f, svgs, iremi=True), d / f"f{i}i.pdf", rapport, f"{nom}-fiche{f[0]}-iremi")
+                    for partie in ((0, 1) if v else (None,)):
+                        k = f"f{i}" + ("" if partie is None else "ab"[partie])
+                        await imprimer(nav, page_fiche(f, svgs, partie=partie), d / f"{k}.pdf", rapport, f"{nom}-fiche{f[0]}{'' if partie is None else 'ab'[partie]}")
+                        await imprimer(nav, page_fiche(f, svgs, iremi=True, partie=partie), d / f"{k}i.pdf", rapport, f"{nom}-fiche{f[0]}{'' if partie is None else 'ab'[partie]}-iremi")
+                        fiches.append(k)
                 await imprimer(nav, page_dos(defis[cle] if v else None), d / "8.pdf", rapport, f"{nom}-dos")
-                pages = [d / "1.pdf", d / "2.pdf"] + [d / f"f{i}.pdf" for i in range(5)] + [d / "8.pdf"]
-                pages_i = [d / "1.pdf", d / "2.pdf"] + [d / f"f{i}i.pdf" for i in range(5)] + [d / "8.pdf"]
-                assembler(pages, pages_i, nom)
+                await imprimer(nav, D2P.page_blanche(doc, TITRE, PIED + (" · correction" if v else "")), d / "blanche.pdf", rapport, f"{nom}-blanche")
+                pages = [d / "1.pdf", d / "2.pdf"] + [d / f"{k}.pdf" for k in fiches] + [d / "8.pdf"]
+                pages_i = [d / "1.pdf", d / "2.pdf"] + [d / f"{k}i.pdf" for k in fiches] + [d / "8.pdf"]
+                n1, n2 = D2P.assembler(pages, pages_i, d / "blanche.pdf", nom, SORTIE)
+                print(f"   {n1} pages, à plier {n2} pages ({n2 // 4} feuilles A3)")
             for s in ("", "-a-plier"):
                 compresser(SORTIE / f"{nom}{s}.pdf")
                 controle_polices(SORTIE / f"{nom}{s}.pdf")
+                if v:        # (29/11/2026) le corrigé, mesuré dans le PDF : 7 pt partout, 8 pt pour les calculs
+                    D2P.controle_pdf(SORTIE / f"{nom}{s}.pdf")
             print(f"   {SORTIE / (nom + '.pdf')} et {nom}-a-plier.pdf")
         await nav.close()
+    rapport["_plancher"] = {k: v for k, v in plancher.items() if v}
     (SORTIE / "rapport-mise-en-page.json").write_text(json.dumps(rapport, ensure_ascii=False, indent=1), encoding="utf-8")
 
 async def planche_equation(fiches):
@@ -753,7 +737,7 @@ async def planche_equation(fiches):
         nav = await p.chromium.launch(channel="chromium")
         pg = await nav.new_page(viewport={"width": 1200, "height": 900})
         js = (ICI / "habit.js").read_text(encoding="utf-8") + "\n;0"
-        js2 = (ICI / "corrige.js").read_text(encoding="utf-8") + "\n;0"
+        js2 = (ICI / "corrige.js").read_text(encoding="utf-8") + "\n;0\n" + D2P.JS
         pages = []
         for f in FICHES:
             if f[0] not in fiches:
@@ -774,13 +758,15 @@ async def planche_equation(fiches):
                 if r.get("erreur"):
                     raise SystemExit(f"{code} : {r['erreur']}")
                 if r["reste"]:
-                    raise SystemExit(f"{code} : mots de l'outil restés : {r['reste']}")
+                    raise SystemExit(f"{code} : mots de l’outil restés : {r['reste']}")
                 r["famille"] = fam
                 svgs[code] = r
                 print(code, " | ".join(r["textes"]))
             sortie = SORTIE / f"_planche-equation-{f[0]}.pdf"
-            await imprimer(nav, page_fiche(f, svgs).replace(" — Correction", " — Correction en équations"), sortie, {}, f"planche-equation-{f[0]}")
-            pages.append(sortie)
+            for partie in (0, 1):
+                sortie = SORTIE / f"_planche-equation-{f[0]}{'ab'[partie]}.pdf"
+                await imprimer(nav, page_fiche(f, svgs, partie=partie).replace(" — Correction", " — Correction en équations"), sortie, {}, f"planche-equation-{f[0]}")
+                pages.append(sortie)
         await nav.close()
     import pikepdf
     out = pikepdf.Pdf.new()

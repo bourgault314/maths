@@ -40,8 +40,6 @@ Gwenaël après l'audit : « filles = garçons + 5 : 26 = 21 + 5 ✓ » ; sans t
 les trois corrigés — `habit.js` le demande à l'outil (`sansIndices`), qui garde, lui, « le total
 seulement » (07/10). Pour que le corrigé garde l'écriture d'avant, les lignes en plus sont resserrées
 (`__verifsSerrees`, écriture 42 → 36 au plus) puis reprises sur les blancs entre ①, ② et ③.
-Depuis le lot B (21/10/2026), la page 2 (l'exemple) fait de même : « 9 + 17 = 26 ✓ · 17 − 9 = 8 ✓ »
-(`VERIFS_EXEMPLE` dans `render.py`, la 1re ligne comparée à celle de l'outil, chaque ligne recalculée).
 
 **« On cherche le tout »** (17/10/2026, un problème par livret : 4.2 ici, 6.2 et 13.2 dans les livrets 2
 et 3) : le total est l'inconnue, les parties sont données par un nombre et des indices. Une carte SPLAT!
@@ -89,7 +87,9 @@ s'arrête. Remède, dans `~/.config/fontconfig/fonts.conf` :
 Dépendances : `playwright`, `pikepdf` ;
 `qpdf` s'il est là. Sortie : `Les-histoires-de-SPLAT-livret-1.pdf` (page par page, logo IREMI
 dans le bandeau des fiches), `…-a-plier.pdf` (4 pages A3 imposées 8|1 · 2|7 · 6|3 · 4|5,
-recto-verso bord court, aucun logo sur les fiches), `…-corrige(.pdf, -a-plier.pdf)`,
+recto-verso bord court, aucun logo sur les fiches), `…-corrige(.pdf, -a-plier.pdf)` (29/11/2026 : 16 pages, 2 problèmes
+par page, chaque fiche sur deux pages, 3 pages blanches avant le dos ; à plier : 8 faces A3 imposées
+16|1 · 2|15 · 14|3 · 4|13 · 12|5 · 6|11 · 10|7 · 8|9, `../deux_par_page.py`, `imposition`),
 `…-corrige-lettre(.pdf, -a-plier.pdf)`, `…-corrige-equations(.pdf, -a-plier.pdf)`, et `rapport-mise-en-page.json` (place pour écrire,
 taille des écritures du corrigé, carte par carte).
 
@@ -98,9 +98,12 @@ taille des écritures du corrigé, carte par carte).
 - chaque carte cachée a exactement les nombres de son énoncé ;
 - aucun mot de l'outil ne reste dans un dessin ;
 - aucun bloc ne déborde, le pied n'est pas recouvert ; un titre de fiche trop long se coupe après le tiret ;
-- aucune écriture de corrigé sous 4,5 pt (les calculs font 7,6 à 9 pt, comme les corrigés de l'Enquête) ;
-  pour un corrigé serré, `render.py` a deux réglages (17/10/2026) : `SERRE` (les blancs entre ①, ② et ③
-  à 0) et `PLANCHER` (la plus petite écriture du dessin, remontée à 4,5 pt sur le papier) ;
+- les corrigés à 2 problèmes par page (`../deux_par_page.py`, lot de publication du 29/11/2026) : dans la page, ce
+  qui reste sous 7 pt (8 pt pour un calcul) remonte au plancher, et le rendu s'arrête si une écriture remontée en touche
+  une autre ; puis, **dans le PDF de sortie**, chaque écriture est mesurée à sa taille sur le papier (`../mesure_polices.py`) :
+  le rendu s'arrête sous 7 pt, ou sous 8 pt pour les calculs, « Je réponds » et « Je vérifie », couvertures, exemples et
+  dos compris. (Historique : le 17/10/2026, le contrôle ne demandait que 4,5 pt, valeur calculée dans le dessin, et les
+  corrigés à 4 par page tombaient jusqu'à 4,4 pt dans le PDF ; `SERRE` et `PLANCHER` sont retirés) ;
 - seules les polices Poppins, DejaVu Sans et SplatLettres sont dans les PDF ;
 - corrigé en équations : chaque ligne écrite en nombres et en lettres (« 2 × 𝑥 = 47 − 5 = 42 ») est
   recalculée avec les valeurs de la carte (84 lignes le 08/10/2026, 92 le 17/10/2026, toutes vraies).
