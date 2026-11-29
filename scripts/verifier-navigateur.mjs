@@ -123,6 +123,10 @@ export const RECETTES = [
   // le bilan « Pas encore. », le panneau du professeur au téléphone, le boulier et le pavé (810 × 980, 1080 × 730,
   // rotations), « Continuer » immobile d'une ceinture à l'autre, la carte cachée avant d'être dessinée.
   { fichier: "tests/defi-calcul-lot-correctif-28-11-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « cinq aides » de Défi calcul (29/11/2026) : 0,01 × □ = 1, les deux conversions et les grandes
+  // fractions à étapes (le dessin ne bouge pas d'une case à l'autre), le nombre manquant de « × 11 », chaque
+  // correction — téléphone, tablette, ordinateur bas.
+  { fichier: "tests/defi-calcul-lot-aides-rouges-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :
