@@ -177,24 +177,28 @@ test("« Je tente » : 5 justes sur 6, l'étoile est gagnée tout de suite ; du 
   assert.equal(tenter(P.creerParcours(), "A1-1", justes(4)).reussi, false, "4 justes ne suffisent pas");
 });
 
-test("« Je tente » raté : fermé sur cette étoile jusqu'au lendemain ; raté deux fois : fermé pour de bon, J'apprends seulement, jusqu'à ce qu'elle soit gagnée", () => {
+test("« Je tente » raté (lot correctif du 29/11, choix de Gwenaël du 28/11) : « Je tente » et « J'apprends » restent, sans limite d'essais — « Continuer » propose J'apprends", () => {
   const rate = [{juste: true}, {juste: false}, {juste: false}];
   let r = tenter(P.creerParcours(), "A1-1", rate);
   assert.deepEqual(r.evenements, [{type: "tenteRate", module: "A1", niveau: 1, ferme: false}]);
   let p = r.parcours;
-  assert.deepEqual([etat(p, "A1-1").etat, etat(p, "A1-1").tente], ["aGagner", "aujourdhui"]);
-  assert.deepEqual(etat(p, "A1-1").actions, {tente: false, apprends: true, entraine: false});
-  const avant = JSON.stringify(p);
-  r = tenter(p, "A1-1");
-  assert.deepEqual([r.refuse, JSON.stringify(r.parcours)], ["tente", avant], "retenté le jour même : refusé, rien ne change");
+  assert.deepEqual([etat(p, "A1-1").etat, etat(p, "A1-1").tente, etat(p, "A1-1").rate], ["aGagner", "", true]);
+  assert.deepEqual(etat(p, "A1-1").actions, {tente: true, apprends: true, entraine: false});
+  // Retenté le jour même : permis (raté encore, le compte des ratés s'arrête à 2).
+  r = tenter(p, "A1-1", rate);
+  assert.equal(r.refuse, undefined, "retenté le jour même : permis");
+  p = r.parcours;
+  assert.equal(p.modules.A1.r[0], 2);
+  p = tenter(p, "A1-1", rate).parcours;
+  assert.equal(p.modules.A1.r[0], 2, "borné à 2 (le format ne change pas)");
   assert.equal(etat(p, "A10-1").actions.tente, true, "les autres étoiles ne sont pas touchées");
   assert.equal(P.continuer(p, CARTE, {aujourdhui: J}).action, "apprends", "« Continuer » propose J'apprends sur elle");
-  // Le lendemain : permis de nouveau.
-  assert.deepEqual([etat(p, "A1-1", plus(1)).tente, etat(p, "A1-1", plus(1)).actions.tente], ["", true]);
-  p = tenter(p, "A1-1", rate, plus(1)).parcours;
-  assert.deepEqual([etat(p, "A1-1", plus(1)).tente, etat(p, "A1-1", plus(9)).tente], ["ferme", "ferme"], "deux ratés : fermé pour de bon");
-  assert.equal(tenter(p, "A1-1", justes(), plus(9)).refuse, "tente");
-  // J'apprends la donne ; les essais repartent de zéro.
+  assert.deepEqual([etat(p, "A1-1", plus(9)).tente, etat(p, "A1-1", plus(9)).actions.tente], ["", true]);
+  // Réussi plus tard : gagnée ; les essais repartent de zéro.
+  const g = tenter(p, "A1-1", justes(), plus(9));
+  assert.equal(g.reussi, true);
+  assert.deepEqual([g.parcours.modules.A1.b[0], g.parcours.modules.A1.r[0], g.parcours.modules.A1.q[0]], [2, 0, null]);
+  // J'apprends la donne aussi ; les essais repartent de zéro.
   r = apprendre(p, "A1-1", lecon(), plus(9));
   assert.equal(r.verdict.reussi, true);
   assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.r[0], r.parcours.modules.A1.q[0], r.parcours.modules.A1.a[0]], [2, 0, null, 1]);
@@ -216,7 +220,7 @@ test("« Je tente » d'un niveau « par cœur » : la vitesse ne refuse plus une
 
 // ------------------------------------------------------------ J'apprends
 
-test("J'apprends : le finir donne l'étoile ; arrêté, il reprend ; au 3e arrêt « à voir en classe » — la suivante de la ligne attend 7 jours, les autres lignes restent ouvertes", () => {
+test("J'apprends : le finir donne l'étoile ; arrêté, il reprend ; au 3e arrêt « à voir en classe » pour le professeur — lot correctif du 29/11 : elle reste jouable, la suivante de la ligne s'ouvre", () => {
   let r = apprendre(P.creerParcours(), "A1-1");
   assert.deepEqual(r.evenements, [{type: "gagnee", module: "A1", niveau: 1, par: "apprends"}]);
   assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.e[0], r.parcours.modules.A1.a[0]], [2, plus(1), 1]);
@@ -233,17 +237,15 @@ test("J'apprends : le finir donne l'étoile ; arrêté, il reprend ; au 3e arrê
   p = apprendre(p, "A1-1", arretee(), plus(1)).parcours;
   r = apprendre(p, "A1-1", arretee(), plus(2));
   p = r.parcours;
-  assert.deepEqual(r.evenements.map(e => [e.arrets, e.aVoir, e.retour]), [[3, true, plus(9)]]);
+  assert.deepEqual(r.evenements.map(e => [e.arrets, e.aVoir, e.retour]), [[3, true, null]]);
   const e = etat(p, "A1-1", plus(3));
-  assert.deepEqual([e.etat, e.aVoir, e.attend, e.enCours], ["aGagner", true, plus(9), false]);
-  assert.deepEqual(e.actions, {tente: false, apprends: false, entraine: false}, "elle ne se joue pas pendant sa semaine");
-  assert.equal(tenter(p, "A1-1", justes(), plus(3)).refuse, "attend");
-  assert.equal(apprendre(p, "A1-1", lecon(), plus(3)).refuse, "attend");
-  assert.equal(etat(p, "A1-2", plus(3)).etat, "fermee", "la suivante de sa ligne attend avec elle");
+  assert.deepEqual([e.etat, e.aVoir, e.attend, e.enCours], ["aGagner", true, null, true]);
+  assert.deepEqual(e.actions, {tente: true, apprends: true, entraine: false}, "elle se joue toujours");
+  assert.equal(tenter(p, "A1-1", justes(), plus(3)).refuse, undefined);
+  assert.equal(apprendre(p, "A1-1", lecon(), plus(3)).refuse, undefined);
+  assert.equal(etat(p, "A1-2", plus(3)).etat, "aGagner", "la suivante de sa ligne s'ouvre");
   assert.equal(etat(p, "A10-1", plus(3)).etat, "aGagner", "les autres lignes restent ouvertes");
-  assert.notEqual(P.continuer(p, CARTE, {aujourdhui: plus(3)}).module, "A1", "« Continuer » passe à la suite");
-  // Au bout de 7 jours : elle se rejoue, et la suivante s'ouvre.
-  assert.deepEqual([etat(p, "A1-1", plus(9)).attend, etat(p, "A1-1", plus(9)).actions.apprends, etat(p, "A1-2", plus(9)).etat], [null, true, "aGagner"]);
+  assert.notDeepEqual([P.continuer(p, CARTE, {aujourdhui: plus(3)}).module, P.continuer(p, CARTE, {aujourdhui: plus(3)}).niveau], ["A1", 1], "« Continuer » passe d'abord aux autres étoiles");
   // Un 4e arrêt ne referme pas la suivante.
   p = apprendre(p, "A1-1", arretee(), plus(9)).parcours;
   assert.equal(etat(p, "A1-2", plus(10)).etat, "aGagner");
@@ -285,35 +287,29 @@ test("un retour : un calcul ; faux, un 2e ; le 2e juste, c'était un accident �
   assert.equal(P.deuxiemeEnAttente(r.parcours, CARTE, {aujourdhui: J}), null);
 });
 
-test("un retour raté (les deux calculs faux) : la règle B (lot P1) — l'étoile reste, descend d'une boîte et revient demain ; ratée encore, elle part, sort des boîtes, et se regagne le jour même — rien de ce qui est ouvert ne se referme", () => {
-  // (Lot P1 : `ratesDeSuite` 2 — choix de Gwenaël du 26/11, 22 h 34 ; avant, 1 : l'étoile partait au premier retour raté.)
-  assert.deepEqual(P.SEUILS.retour, {ratesDeSuite: 2, perdues: 3}, "la règle B");
+test("un retour raté (les deux calculs faux) : lot correctif du 29/11 (choix de Gwenaël) — l'étoile part tout de suite, sort des boîtes, et se regagne le jour même — rien de ce qui est ouvert ne se referme", () => {
+  // (Lot P1 : `ratesDeSuite` 2, la règle B. Lot correctif du 29/11 : 1 — l'étoile part au premier retour raté.)
+  assert.deepEqual(P.SEUILS.retour, {ratesDeSuite: 1, perdues: 3});
   let p = tenir(["A1-1", "A1-2"], {b: 5, e: J});
   p = retour(p, "A1-1", false).parcours;
-  const b = retour(p, "A1-1", false);
-  assert.deepEqual([b.mouvement.rate, b.mouvement.perdue, b.mouvement.apres, b.mouvement.sens], [true, false, 4, "descend"]);
-  assert.deepEqual(b.evenements, []);
-  assert.deepEqual([b.parcours.modules.A1.b[0], b.parcours.modules.A1.e[0], b.parcours.modules.A1.pe[0]], [4, plus(1), 0], "elle descend d'une boîte et revient demain");
-  const J1 = plus(1);
-  p = retour(b.parcours, "A1-1", false, J1).parcours;
-  const r = retour(p, "A1-1", false, J1);
+  const r = retour(p, "A1-1", false);
   assert.deepEqual([r.mouvement.rate, r.mouvement.perdue, r.mouvement.apres, r.mouvement.sens], [true, true, 0, "descend"]);
   assert.deepEqual(r.evenements, [{type: "perdue", module: "A1", niveau: 1, aVoir: false}]);
   p = r.parcours;
   assert.deepEqual([p.modules.A1.b[0], p.modules.A1.e[0], p.modules.A1.pe[0], p.modules.A1.d[0]], [0, null, 1, plus(-10)], "elle sort des boîtes ; le jour où elle a été gagnée reste");
-  const e = etat(p, "A1-1", J1);
+  const e = etat(p, "A1-1", J);
   assert.deepEqual([e.etat, e.aRegagner, e.tente], ["aGagner", true, ""]);
   assert.deepEqual(e.actions, {tente: true, apprends: true, entraine: false}, "« Je tente » le jour même, ou J'apprends");
-  assert.equal(etat(p, "A1-2", J1).etat, "gagnee");
-  assert.equal(etat(p, "A1-3", J1).etat, "aGagner", "la suivante de la ligne reste ouverte");
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J1}).some(c => cle(c) === "A1-1"), false, "elle ne revient plus dans Mes calculs du jour");
+  assert.equal(etat(p, "A1-2", J).etat, "gagnee");
+  assert.equal(etat(p, "A1-3", J).etat, "aGagner", "la suivante de la ligne reste ouverte");
+  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J}).some(c => cle(c) === "A1-1"), false, "elle ne revient plus dans Mes calculs du jour");
   assert.deepEqual(P.continuer(tenir([], {}), CARTE, {aujourdhui: J}).raison, "suivante");
-  const c = P.continuer(retour(p, "A1-2", true, J1).parcours, CARTE, {aujourdhui: J1});
+  const c = P.continuer(retour(p, "A1-2", true, J).parcours, CARTE, {aujourdhui: J});
   assert.deepEqual([c.type, cle(c), c.raison, c.action], ["etoile", "A1-1", "aRegagner", "tente"], "« Continuer » la propose d'abord");
   // Regagnée : elle rentre au début des boîtes (perdue un jour : pas « du premier coup ») et revient le lendemain.
-  const g = tenter(p, "A1-1", justes(), J1);
-  assert.deepEqual([g.reussi, g.parcours.modules.A1.b[0], g.parcours.modules.A1.e[0], g.parcours.modules.A1.d[0], g.parcours.modules.A1.pe[0]], [true, 2, plus(2), plus(-10), 1]);
-  assert.equal(etat(g.parcours, "A1-1", J1).premierRetour, false, "déjà revenue : plus d'exemple résolu");
+  const g = tenter(p, "A1-1", justes(), J);
+  assert.deepEqual([g.reussi, g.parcours.modules.A1.b[0], g.parcours.modules.A1.e[0], g.parcours.modules.A1.d[0], g.parcours.modules.A1.pe[0]], [true, 2, plus(1), plus(-10), 1]);
+  assert.equal(etat(g.parcours, "A1-1", J).premierRetour, false, "déjà revenue : plus d'exemple résolu");
 });
 
 test("un niveau « par cœur » : une réponse juste mais lente ne fait jamais perdre l'étoile — elle ne monte pas et revient demain", () => {
@@ -328,15 +324,12 @@ test("un niveau « par cœur » : une réponse juste mais lente ne fait jamais p
 });
 
 test("la même étoile perdue trois fois : « à voir en classe » — signalée, elle se regagne toujours et ne bloque pas la porte", () => {
-  // (Lot P1, la règle B : perdue = deux retours ratés de suite, un jour puis le lendemain.)
+  // (Lot correctif du 29/11 : perdue = un retour raté, les deux calculs faux.)
   let p = tenir(["A1-1"], {b: 2, e: J});
   let jour = J;
   for (let n = 1; n <= 3; n += 1) {
     if (n > 1) { p = tenter(p, "A1-1", justes(), jour).parcours; jour = plus(1, jour); }
-    p = retour(retour(p, "A1-1", false, jour).parcours, "A1-1", false, jour).parcours;
-    jour = plus(1, jour);
-    p = retour(p, "A1-1", false, jour).parcours;
-    const r = retour(p, "A1-1", false, jour);
+    const r = retour(retour(p, "A1-1", false, jour).parcours, "A1-1", false, jour);
     assert.deepEqual(r.evenements, [{type: "perdue", module: "A1", niveau: 1, aVoir: n === 3}]);
     p = r.parcours;
   }
@@ -499,7 +492,8 @@ test("l'étoile « à voir en classe » ne bloque pas la porte mais retient la c
   const derniere = bases[13];
   for (let n = 0; n < 3; n += 1) p = apprendre(p, derniere, arretee(), plus(n)).parcours;
   const jour = plus(3);
-  assert.deepEqual([etat(p, derniere, jour).aVoir, etat(p, derniere, jour).attend], [true, plus(9)]);
+  // (Lot correctif du 29/11 : elle n'attend plus.)
+  assert.deepEqual([etat(p, derniere, jour).aVoir, etat(p, derniere, jour).attend], [true, null]);
   const carte = P.carteEleve(p, CARTE, {aujourdhui: jour});
   assert.deepEqual([carte.etages[0].etoiles, carte.etages[0].ceinture, carte.etages[0].quarts, carte.etages[1].ouvert], [13, null, 3, true]);
   assert.deepEqual(p.ceintures, [null, null, null, null, null, null], "la ceinture attend la dernière étoile");
@@ -748,13 +742,13 @@ test("B2 — la décision se prend étoile par étoile : jouer une autre étoile
   for (const f of [P.fusionner(juste, base, {aujourdhui: J}), P.fusionner(base, juste, {aujourdhui: J}), P.fusionner(P.fusionner(juste, base, {aujourdhui: J}), base, {aujourdhui: J})]) {
     assert.deepEqual(f.modules.M1.b, [4 - 1, 4, 3, 0, 0, 0, 0, 0, 0], "la réponse juste n'est jamais annulée");
   }
-  // Deux appareils, le même jour : A joue M1-1, B joue M1-3 (et le rate — lot P1, la règle B : elle
-  // descend d'une boîte et revient demain).
+  // Deux appareils, le même jour : A joue M1-1, B joue M1-3 (et le rate — lot correctif du 29/11 :
+  // elle part tout de suite).
   const a = retour(base, "M1-1", true).parcours;
   const b = retour(retour(base, "M1-3", false).parcours, "M1-3", false).parcours;
   const f = P.fusionner(a, b, {aujourdhui: J});
-  assert.deepEqual(f.modules.M1.b, [4, 3, 2, 0, 0, 0, 0, 0, 0], "chaque étoile suit l'appareil qui l'a jouée");
-  assert.deepEqual([f.modules.M1.pe[2], f.modules.M1.e[2], f.modules.M1.d[2]], [0, plus(1), plus(-10)]);
+  assert.deepEqual(f.modules.M1.b, [4, 3, 0, 0, 0, 0, 0, 0, 0], "chaque étoile suit l'appareil qui l'a jouée");
+  assert.deepEqual([f.modules.M1.pe[2], f.modules.M1.e[2], f.modules.M1.d[2]], [1, null, plus(-10)]);
   assert.deepEqual(P.fusionner(f, a, {aujourdhui: J}), f);
   assert.deepEqual(P.fusionner(b, f, {aujourdhui: J}), f);
   // La même étoile jouée des deux côtés, un geste chacun : le plus prudent, dans les deux sens.
@@ -930,7 +924,8 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   const a1 = r.modules.find(m => m.id === "A1");
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir"], [3, 5, 0], false, [0, 0, 1]]);
   assert.deepEqual(r.modules.find(m => m.id === "A2").etats[0], "classe");
-  assert.deepEqual(r.revoir.map(c => [c.module, c.niveau, c.etat, c.apprends, c.pasApprise, c.deCote]), [["A1", 3, "revoir", true, false, false], ["A2", 1, "classe", true, true, true]]);
+  // (Lot correctif du 29/11 : « à voir en classe » n'est plus mise de côté — `deCote` faux.)
+  assert.deepEqual(r.revoir.map(c => [c.module, c.niveau, c.etat, c.apprends, c.pasApprise, c.deCote]), [["A1", 3, "revoir", true, false, false], ["A2", 1, "classe", true, true, false]]);
   assert.deepEqual([r.aVoir, r.rouges], [1, 1]);
   assert.deepEqual(Object.keys(r.ceintures).sort(), ["barrettes", "dates", "etoiles", "porte", "prochaine", "quarts", "solides", "total"]);
   const s = P.resumeSuivi(p, {aujourdhui: J});

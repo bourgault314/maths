@@ -56,34 +56,30 @@ function stockage(depart = {}) {
 
 // ------------------------------------------------------------------- 9.
 
-test("9. au-delà du 9e arrêt, la semaine d'attente revient tous les 3 arrêts (12e, 15e…), pas à chaque arrêt", () => {
+test("9. au-delà du 9e arrêt, le compte tourne (10 → 7) sans dépasser la borne de stockage ; « à voir en classe » toujours ; plus aucune semaine d'attente (lot correctif du 29/11)", () => {
   let p = P.normaliserParcours({version: P.VERSION, paliers: [plus(-30), plus(-30), plus(-30), plus(-30)],
     modules: {A1: Object.assign({vu: plus(-1)}, vide(3), {ar: [9 * 3 + 1, 0, 0], e: [plus(-1), null, null], f: [1, 0, 0]})}}, {aujourdhui: J});
-  const attentes = [];
   for (let d = 0; d < 6; d += 1) {
-    const r = P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", reponses: arretee()}, {aujourdhui: plus(d * 8), carte: CARTE, seance: false});
+    const r = P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", reponses: arretee()}, {aujourdhui: plus(d), carte: CARTE, seance: false});
     const ev = r.evenements.find(e => e.type === "arrete");
-    attentes.push(ev.aVoir);
+    assert.ok(ev, `arrêt ${10 + d}`);
+    assert.equal(ev.retour, null);
     p = r.parcours;
     assert.ok(p.modules.A1.ar[0] <= 29, "la borne de stockage tient");
     assert.ok(P.aVoirEnClasse(p.modules.A1, 0), "toujours « à voir en classe »");
+    assert.equal(P.etatEtoile(p, CARTE, "A1", 1, {aujourdhui: plus(d)}).actions.apprends, true, "elle se rejoue tout de suite");
   }
-  assert.deepEqual(attentes, [false, false, true, false, false, true], "arrêts 10 à 15 : une semaine d'attente au 12e et au 15e");
 });
 
-// ------------------------------------------------------------------ 10.
-
-test("10. « Demain, tu passes à la suite » vient de l'état du moteur : en attente demain, ou non", () => {
+test("10. plus de semaine d'attente (lot correctif du 29/11) : au 3e arrêt comme au 4e, l'étoile se rejoue tout de suite", () => {
   const ligne = ar => Object.assign({vu: J}, vide(3), {ar, e: [null, null, null]});
-  let p = P.normaliserParcours({version: P.VERSION, paliers: [plus(-30), plus(-30), plus(-30), plus(-30)], modules: {A1: ligne([3 * 3 + 2, 0, 0])}}, {aujourdhui: J});
-  // Le 4e arrêt : toujours « à voir en classe », mais il revient demain.
-  const r = P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", reponses: arretee()}, {aujourdhui: J, carte: CARTE, seance: false});
-  assert.equal(P.aVoirEnClasse(r.parcours.modules.A1, 0), true);
-  assert.equal(P.enAttente(r.parcours.modules.A1, 0, plus(1)), false, "il revient demain : pas « tu passes à la suite »");
-  // Au 3e arrêt : en attente demain.
-  p = P.normaliserParcours({version: P.VERSION, modules: {A1: ligne([2 * 3 + 1, 0, 0])}}, {aujourdhui: J});
-  const t = P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", reponses: arretee()}, {aujourdhui: J, carte: CARTE, seance: false});
-  assert.equal(P.enAttente(t.parcours.modules.A1, 0, plus(1)), true);
+  for (const ar of [3 * 3 + 2, 2 * 3 + 1]) {
+    const p = P.normaliserParcours({version: P.VERSION, paliers: [plus(-30), plus(-30), plus(-30), plus(-30)], modules: {A1: ligne([ar, 0, 0])}}, {aujourdhui: J});
+    const r = P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", reponses: arretee()}, {aujourdhui: J, carte: CARTE, seance: false});
+    assert.equal(P.aVoirEnClasse(r.parcours.modules.A1, 0), true);
+    assert.equal(P.enAttente(r.parcours.modules.A1, 0, plus(1)), false);
+    assert.equal(r.parcours.modules.A1.e[0], null);
+  }
 });
 
 test("10. la page relit une ligne AVEC la version (F9-2 garde son 3e arrêt) et tire sa phrase de l'arrêt que le moteur a noté", async () => {
@@ -93,9 +89,8 @@ test("10. la page relit une ligne AVEC la version (F9-2 garde son 3e arrêt) et 
   // (Lot K1 : au 3e arrêt, l'événement « arrete » du moteur porte `aVoir` ;
   // la phrase est celle de la planche K1-2 : « Ce calcul, ton professeur le
   // reverra avec toi. En attendant, continue sur les autres lignes. »)
-  assert.match(corps("cheminApprends"), /const aVoir = arret && \(arret\.aVoir \|\| PARCOURS\.aVoirEnClasse\(ligneDe\(serie\.module\), serie\.niveau - 1\)\);/);
-  assert.match(corps("cheminApprends"), /if \(aVoir\) morceaux\.push\(cadre\(phrase\(gras\(TEXTE_A_VOIR\), soude\(" En attendant, continue sur les autres lignes\."\)\)\)\);/);
-  assert.match(page, /const TEXTE_A_VOIR = "Ce calcul, ton professeur le reverra avec toi\.";/);
+  // (Lot correctif du 29/11 : « à voir en classe » ne se dit plus qu'au professeur — l'étoile reste jouable.)
+  assert.doesNotMatch(page, /TEXTE_A_VOIR|En attendant, continue sur les autres lignes/);
   // Et la reprise annoncée est celle que le moteur a enregistrée (point 3).
   assert.match(corps("cheminApprends"), /const reprise = arret \? arret\.reprise : /);
   assert.doesNotMatch(corps("cheminApprends"), /suivreEntrainement/);
@@ -129,13 +124,13 @@ test("12. une série d'entraînement qui manque de calculs se reconstitue jusqu'
   assert.ok(CORE.genererSerie("D8-1", {graine: 7, genre: "entraine", total: 25}).length < 25);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function allongerSerie\(serie\)/);
-  const avancer = page.slice(page.indexOf("function avancerSerie("), page.indexOf("function toutesFormesVues("));
+  const avancer = page.slice(page.indexOf("function avancerSerie("), page.indexOf("function varierLaSuite("));
   assert.match(avancer, /if \(!suivi\.fini\) allongerSerie\(serie\);/);
-  const allonger = page.slice(page.indexOf("function allongerSerie("), page.indexOf("function toutesFormesVues("));
+  const allonger = page.slice(page.indexOf("function allongerSerie("), page.indexOf("function varierLaSuite("));
   assert.match(allonger, /: serie\.genre === "apprends" \? PARCOURS\.SEUILS\.apprends\.maximum : PARCOURS\.SEUILS\.entraine\.maximum;/);
   assert.match(allonger, /serie\.questions\.push\(/);
   // Et la page passe ses règles au moteur (point 3).
-  assert.match(page, /manip: regles\.manip, toutesFormesVues: regles\.toutesFormesVues !== false, tempsFini: regles\.tempsFini === true/);
+  assert.match(page, /manip: regles\.manip, tempsFini: regles\.tempsFini === true/);
   // Et elle passe en lecture seule devant une copie plus récente (point 5).
   assert.match(page, /if \(pageAncienne \|\| verifierPageAncienne\(\)\) \{ renderRepere\(\); return; \}/);
   // (Correctif K1, 26/11 : la case est RELUE à chaque envoi — pagePlusAncienne —, plus seulement le drapeau du démarrage.)
@@ -147,8 +142,9 @@ test("12. une série d'entraînement qui manque de calculs se reconstitue jusqu'
 
 test("13. le compteur dit « N justes sur M » des M derniers calculs sans aide (6 au plus) : jamais « 6 justes sur 5 »", async () => {
   const six = [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 6}, () => ({juste: true, outil: "aucun"}))];
+  // (Lot correctif du 29/11 : l'option ne retient plus la série — elle est finie au 5e juste.)
   const s = P.suivreEntrainement(six, {genre: "apprends", toutesFormesVues: false});
-  assert.equal(s.reussi, false);
+  assert.equal(s.reussi, true);
   assert.equal(s.justesDeSuite, 6);
   assert.equal(s.sur, 6, "sur les 6 derniers");
   const un = P.suivreEntrainement([{juste: true, outil: "aucun"}, {juste: false, outil: "aucun"}, {juste: true, outil: "image"}, {juste: true, outil: "aucun"}], {genre: "apprends", depart: 2});

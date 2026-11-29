@@ -281,9 +281,14 @@ async function cas(n, f) {
       await s.page.click(`#carte-lignes [data-cle="${PLUS_FACILE.module}-${PLUS_FACILE.niveau}"]`);
       await pause(s.page, 400);
       const panneau = await texte(s.page, "#carte-panneau");
-      assert.match(panneau, /Tu as déjà tenté aujourd’hui\. Tu pourras retenter demain\./);
-      assert.ok(panneau.includes(`Plus facile ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
+      // (Lot correctif du 29/11 : « Je tente » et « J'apprends » restent côte à côte ; « Plus facile »
+      // sur une rangée à part, dessous.)
+      assert.doesNotMatch(panneau, /Tu as déjà tenté|retenter demain/);
+      assert.ok(panneau.includes("Je tente Jusqu’à 6 calculs · 5 justes pour gagner"), panneau);
       assert.ok(panneau.includes("J’apprends On te montre, puis tu t’entraînes."));
+      assert.ok(panneau.includes(`Plus facile ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
+      const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => b.textContent.trim())));
+      assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Plus facile"]], "« Plus facile » sur sa rangée, sous les deux boutons");
       await tient(s.page, largeur, hauteur, "panneau « Plus facile »");
       await photo(s.page, `${f}-05-panneau-plus-facile`);
       await s.page.click("#panneau-corps button:has-text('Plus facile')");
@@ -310,7 +315,7 @@ async function cas(n, f) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : « Je tente » raté — « Continuer », « J'apprends », « Ensuite : … », « Mes 2 erreurs »`, async () => {
+    await cas(`${f} : « Je tente » raté — « Pas encore. », « J'apprends », « Je retente », « Mes 2 erreurs », « ← La carte »`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       await s.page.click("#carte-continuer");
       await pause(s.page, 1500);
@@ -318,12 +323,13 @@ async function cas(n, f) {
       for (let i = 0; i < 6 && await enJeu(s.page); i += 1) faux.push(await repondre(s.page, false));
       await pause(s.page, 800);
       const bilan = await texte(s.page, "#result");
-      assert.match(bilan, /Ce calcul, on l’apprend ensemble\./);
-      assert.doesNotMatch(bilan, /On cherche par où commencer/);
+      // (Lot correctif du 29/11, choix de Gwenaël.)
+      assert.match(bilan, /Pas encore\./);
+      assert.doesNotMatch(bilan, /On cherche par où commencer|Ensuite :|Ce calcul, on l’apprend ensemble/);
       const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].filter(b => b.offsetParent).map(b => `${b.textContent.trim()}:${b.className}`));
-      assert.deepEqual(boutons.slice(0, 2), ["Continuer:primary", "J’apprends:secondary"]);
-      const c = P.continuer(P.appliquerTentative(NEUF, {module: "A1", niveau: 1, reponses: RATE}, {aujourdhui: JOUR, carte: CARTE}).parcours, CARTE, {aujourdhui: JOUR});
-      assert.equal(await texte(s.page, "#result-suite .ck-ensuite"), `Ensuite : ${nom(c.module, c.niveau)}`);
+      assert.deepEqual(boutons.slice(0, 2), ["J’apprends:primary", "Je retente:secondary"]);
+      assert.equal(boutons[boutons.length - 1], "← La carte:arreter");
+      assert.ok(!boutons.some(b => b.startsWith("Continuer")), "plus de « Continuer » sur ce bilan");
       assert.equal(await texte(s.page, "#corrections h2"), "Mes 2 erreurs");
       const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#corrections li")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 2);
@@ -334,7 +340,7 @@ async function cas(n, f) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : « Je tente » raté quand « Continuer » descend — la phrase et « (plus facile) »`, async () => {
+    await cas(`${f} : « Je tente » raté quand « Continuer » descend — « Pas encore. », sans phrase ni « Ensuite »`, async () => {
       const c0 = P.continuer(DESCEND.parcours, CARTE, {aujourdhui: JOUR, sansPaquet: true});
       assert.equal(c0.raison, "plusFacile", "le moteur descend (leçon arrêtée deux fois)");
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: DESCEND.parcours});
@@ -347,10 +353,11 @@ async function cas(n, f) {
       for (let i = 0; i < 6 && await enJeu(s.page); i += 1) await repondre(s.page, false);
       await pause(s.page, 800);
       const bilan = await texte(s.page, "#result");
-      assert.match(bilan, /On cherche par où commencer : «[\u00a0 ]Continuer[\u00a0 ]» te propose plus facile\./);
-      const c = P.continuer(P.appliquerTentative(DESCEND.parcours, {module: "A1", niveau: 1, reponses: RATE}, {aujourdhui: JOUR, carte: CARTE}).parcours, CARTE, {aujourdhui: JOUR, sansPaquet: true});
-      assert.equal(await texte(s.page, "#result-suite .ck-ensuite"), `Ensuite : ${nom(c.module, c.niveau)} (plus facile)`);
-      await tient(s.page, largeur, hauteur, "Je tente raté, avec la phrase");
+      // (Lot correctif du 29/11 : plus de « Continuer » sur ce bilan — « Continuer » est sur la
+      // carte, et c'est là qu'il descend.)
+      assert.match(bilan, /Pas encore\./);
+      assert.doesNotMatch(bilan, /On cherche par où commencer|Ensuite :/);
+      await tient(s.page, largeur, hauteur, "Je tente raté, quand « Continuer » descend");
       await photo(s.page, `${f}-09-je-tente-rate-plus-facile`);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
@@ -363,7 +370,8 @@ async function cas(n, f) {
       await s.page.click("#carte-continuer");
       await pause(s.page, 2000);
       // Mes calculs du jour : le premier faux, puis son 2e calcul faux aussi
-      // (la règle B : elle revient demain), le reste juste.
+      // (lot correctif du 29/11 : l'étoile part tout de suite ; « Continuer »
+      // la fait regagner), le reste juste.
       const premier = await repondre(s.page, false);
       const second = await T(s.page, "calcul");
       assert.equal(second.module, premier.module, "le 2e calcul : la même étoile");
@@ -436,7 +444,7 @@ async function cas(n, f) {
       const t = await texte(s.page, "#notice");
       assert.match(t, /si c’est trop dur, il me propose plus facile\./);
       assert.match(t, /Gagnée du premier coup : dans une semaine\. Apprise : demain, puis dans 3 jours, 7 jours…/);
-      assert.match(t, /Raté \? Je peux essayer plus facile, ou apprendre\./);
+      assert.match(t, /Raté \? Je peux retenter, apprendre, ou essayer plus facile\./); // (lot correctif 28-11)
       assert.match(t, /Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
       assert.doesNotMatch(t, /Tente toute|s’ouvre/);
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");

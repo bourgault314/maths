@@ -2,7 +2,8 @@
 // carte-et-cles\P1\refait\defi-calcul-lot-P1-CODEX-RAPPORT.md). Un test par
 // point trouvé, sur ses scénarios (reproductions A à G du rapport) :
 //  - bloquant : un retour RETROUVÉ (juste au 2e calcul, ou juste mais lent)
-//    efface le raté d'avant — la règle B compte deux ratés DE SUITE ;
+//    efface le raté d'avant — la règle B compte deux ratés DE SUITE ; (lot
+//    correctif du 29/11 : un retour raté fait partir l'étoile) ;
 //  - bloquant : un 2e calcul resté à l'écran d'un retour déjà réglé ailleurs
 //    est périmé (la page dit le jour du premier calcul raté, `premierLe`) ;
 //  - (bloquant : l'ordre FTP puis fusion — dans la notice, pas de code) ;
@@ -37,43 +38,40 @@ const corps = nom => {
   return PAGE.slice(debut, debut + 10 + suite);
 };
 
-test("bloquant — raté, puis retrouvé au 2e calcul, puis raté : l'étoile reste (la règle B compte deux ratés DE SUITE)", () => {
+test("lot correctif du 29/11 (choix de Gwenaël) — un retour raté : l'étoile part tout de suite ; retrouvée au 2e calcul (un accident) : elle reste", () => {
+  // (Lot P1 : la règle B comptait deux ratés DE SUITE. Lot correctif du 29/11 : un seul suffit.)
   assert.equal(gagnee.modules.A1.b[0], 4);
   const ratee = rate(gagnee, 7);
-  assert.deepEqual([ratee.mouvement.rate, ratee.mouvement.perdue, x(ratee.parcours) & 1], [true, false, 1], "raté une fois : elle reste, le raté est noté");
-  const premier = retour(ratee.parcours, 8, false, false);
-  const retrouvee = retour(premier.parcours, 8, true, true, {premierLe: premier.mouvement.premierLe});
-  assert.deepEqual([retrouvee.mouvement.rate, retrouvee.mouvement.accident, x(retrouvee.parcours) & 1], [false, true, 0], "retrouvée au 2e calcul : plus de raté en cours");
+  assert.deepEqual([ratee.mouvement.rate, ratee.mouvement.perdue, ratee.parcours.modules.A1.b[0]], [true, true, 0], "raté : elle part");
+  const premier = retour(gagnee, 7, false, false);
+  const retrouvee = retour(premier.parcours, 7, true, true, {premierLe: premier.mouvement.premierLe});
+  assert.deepEqual([retrouvee.mouvement.rate, retrouvee.mouvement.accident, x(retrouvee.parcours) & 1, retrouvee.parcours.modules.A1.b[0]], [false, true, 0, 4], "retrouvée au 2e calcul : elle reste");
   assert.equal(Math.floor(x(retrouvee.parcours) / 4), 1, "la sorte ratée reste : le retour suivant commence par elle");
-  const encore = rate(retrouvee.parcours, 9);
-  assert.deepEqual([encore.mouvement.rate, encore.mouvement.perdue, encore.parcours.modules.A1.b[0] > 0], [true, false, true], "ratée encore : elle reste (pas deux de suite)");
-  assert.equal(rate(encore.parcours, 10).mouvement.perdue, true, "ratée une 2e fois de suite : elle part");
+  assert.equal(rate(retrouvee.parcours, 8).mouvement.perdue, true, "ratée au retour suivant : elle part");
 });
 
-test("bloquant — raté, puis juste mais lent (par cœur), puis raté : l'étoile reste", () => {
-  const ratee = rate(gagnee, 7).parcours;
-  const lente = retour(ratee, 8, true, false, {type: "F", ms: 12000});
-  assert.deepEqual([lente.mouvement.lent, x(lente.parcours) & 1], [true, 0]);
-  assert.equal(rate(lente.parcours, 9).mouvement.perdue, false);
+test("un retour juste mais lent (par cœur) : elle reste et revient le lendemain ; ratée ensuite, elle part", () => {
+  const lente = retour(gagnee, 7, true, false, {type: "F", ms: 12000});
+  assert.deepEqual([lente.mouvement.lent, x(lente.parcours) & 1, lente.parcours.modules.A1.b[0]], [true, 0, 4]);
+  assert.equal(rate(lente.parcours, 8).mouvement.perdue, true);
 });
 
 test("bloquant — un 2e calcul resté à l'écran d'un retour réglé ailleurs est périmé (premierLe) ; le 2e calcul de CE retour compte", () => {
-  // A : le 2e calcul du 8 juin à l'écran. B : ce retour réglé (deux faux), puis le premier calcul du 9 raté.
-  const ratee = rate(gagnee, 7).parcours;
-  const premier8 = retour(ratee, 8, false, false);
-  assert.equal(premier8.mouvement.premierLe, jour(8), "la page apprend le jour du premier calcul raté");
-  const regle8 = retour(premier8.parcours, 8, true, true, {premierLe: jour(8)}).parcours;
-  const premier9 = retour(regle8, 9, false, false).parcours;
-  const vieux = retour(premier9, 9, false, true, {premierLe: jour(8)});
-  assert.deepEqual([vieux.refuse, vieux.mouvement.perime, vieux.mouvement.perdue, vieux.mouvement.secondAVenir, vieux.mouvement.premierLe], ["perime", true, false, true, jour(9)],
-    "le vieux 2e calcul ne compte pas ; le moteur dit que le 2e calcul du 9 attend, et son jour");
-  assert.deepEqual(vieux.parcours.modules.A1, premier9.modules.A1, "rien ne change");
-  const bon = retour(premier9, 9, true, true, {premierLe: jour(9)});
-  assert.deepEqual([bon.refuse, bon.mouvement.regle, bon.mouvement.accident], [undefined, true, true], "le 2e calcul du 9 compte");
+  // A : le 2e calcul du 7 juin à l'écran. B : ce retour réglé (un accident : faux puis juste), puis le premier calcul du 8 raté.
+  const premier7 = retour(gagnee, 7, false, false);
+  assert.equal(premier7.mouvement.premierLe, jour(7), "la page apprend le jour du premier calcul raté");
+  const regle7 = retour(premier7.parcours, 7, true, true, {premierLe: jour(7)}).parcours;
+  const premier8 = retour(regle7, 8, false, false).parcours;
+  const vieux = retour(premier8, 8, false, true, {premierLe: jour(7)});
+  assert.deepEqual([vieux.refuse, vieux.mouvement.perime, vieux.mouvement.perdue, vieux.mouvement.secondAVenir, vieux.mouvement.premierLe], ["perime", true, false, true, jour(8)],
+    "le vieux 2e calcul ne compte pas ; le moteur dit que le 2e calcul du 8 attend, et son jour");
+  assert.deepEqual(vieux.parcours.modules.A1, premier8.modules.A1, "rien ne change");
+  const bon = retour(premier8, 8, true, true, {premierLe: jour(8)});
+  assert.deepEqual([bon.refuse, bon.mouvement.regle, bon.mouvement.accident], [undefined, true, true], "le 2e calcul du 8 compte");
   // Sans premierLe (un appelant d'avant), rien ne change : la règle d'avant.
-  assert.equal(retour(premier9, 9, true, true).mouvement.regle, true);
-  // La page rechargée la nuit : le 2e calcul du 8 repris le 9 compte encore (même premier calcul).
-  const repris = retour(premier8.parcours, 9, true, true, {premierLe: jour(8)});
+  assert.equal(retour(premier8, 8, true, true).mouvement.regle, true);
+  // La page rechargée la nuit : le 2e calcul du 7 repris le 8 compte encore (même premier calcul).
+  const repris = retour(premier7.parcours, 8, true, true, {premierLe: jour(7)});
   assert.equal(repris.mouvement.regle, true);
 });
 
@@ -97,7 +95,8 @@ test("une copie de version 13 abîmée (x = 241) est lue comme la lisait la vers
   abimee.version = 13;
   abimee.modules.A1.x[0] = 241;
   assert.equal(x(P.normaliserParcours(abimee)), 0);
-  assert.equal(rate(abimee, 7).mouvement.perdue, false, "deux faux au premier retour : elle reste");
+  // (Lot correctif du 29/11 : deux faux au premier retour, elle part — la valeur lue n'y change rien.)
+  assert.equal(rate(abimee, 7).mouvement.perdue, true, "deux faux au premier retour : elle part");
   const v14 = structuredClone(gagnee);
   v14.modules.A1.x[0] = 241;
   assert.equal(x(P.normaliserParcours(v14)), 241);
@@ -145,9 +144,10 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
   const m = P.creerParcours();
   m.modules.M3 = {b: [4], e: ["2026-01-08"]};
   const faux = (pp, c, deuxieme) => P.appliquerRetour(pp, {module: "M3", niveau: 1, juste: false, deuxieme, sorte: C.numeroDeSorte(c)}, {carte, aujourdhui: "2026-01-08"}).parcours;
-  const deuxFaux = faux(faux(m, janvier, false), meme, true);
-  const [tire] = P.tirerCalculsDuJour(deuxFaux, carte, {aujourdhui: "2026-01-09"});
-  assert.equal(tire.sorte, 2);
+  // (Lot correctif du 29/11 : deux faux, l'étoile part — le 2e calcul qui attend, lui, garde la sorte ratée.)
+  assert.equal(faux(faux(m, janvier, false), meme, true).modules.M3.b[0], 0);
+  const [tire] = P.tirerCalculsDuJour(faux(m, janvier, false), carte, {aujourdhui: "2026-01-09"});
+  assert.deepEqual([tire.second, tire.sorte], [true, 2]);
   assert.equal(C.numeroDeSorte(calculDuJour("2026-01-09", tire.sorte)), 2);
   // Sur toute la carte : le retour suivant d'une sorte numérotée est de cette sorte, ou au moins de la même méthode.
   for (const cle of carte.ordre) {

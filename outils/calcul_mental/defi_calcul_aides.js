@@ -319,9 +319,12 @@
       // repli le fait grandir ; c'est l'échelle du cadre qui le ramène.
       const telephone = window.matchMedia("(max-width: 620px)").matches;
       if (telephone ? !scene.getClientRects().length : !(hauteur > 120)) hauteur = Math.round(window.innerHeight * .45);
+      // Lot correctif du 29/11 : rétréci pour dégager le pavé (degager), il
+      // ne regrandit pas avant la mesure suivante voulue par la page.
+      if (boulier.plafond) hauteur = Math.min(hauteur, (boulier.plafond + .5) * PERLES.hauteurCadre);
       // Le geste fait, le boulier ne se manipule plus : au téléphone, il peut
       // rapetisser sous la taille du doigt pour laisser la place au pavé.
-      const mini = !telephone ? PERLES.mini : boulier.finie ? PERLES.miniFini : PERLES.miniTelephone;
+      const mini = boulier.finie && (telephone || boulier.plafond) ? PERLES.miniFini : !telephone ? PERLES.mini : PERLES.miniTelephone;
       const taillePour = largeurCadre => Math.max(mini, Math.floor(Math.min(
         largeur / largeurCadre, hauteur / PERLES.hauteurCadre, PERLES.maxi)));
       let ecart = PERLES.ecart;
@@ -334,11 +337,24 @@
       // Le geste fait, sur un écran trop court même pour ce petit boulier
       // (iPhone SE avec le bandeau de suivi), il s'efface : la trace du
       // geste reste, au-dessus du pavé.
-      cadre.hidden = telephone && boulier.finie && Math.round(taille * PERLES.hauteurRangee) * PERLES.rangees > hauteur + 1;
+      cadre.hidden = Boolean(boulier.efface) || (telephone && boulier.finie && Math.round(taille * PERLES.hauteurRangee) * PERLES.rangees > hauteur + 1);
       if (taille === boulier.taille && ecart === boulier.ecart) return;
       boulier.taille = taille;
       boulier.ecart = ecart;
       dessiner(false);
+    }
+
+    // Lot correctif du 29/11 : de combien le boulier passe sur le pavé (en
+    // pixels de l'écran), le geste fait ; 0 avant le geste ou sans pavé.
+    function chevauchement() {
+      if (!boulier.finie || cadre.hidden) return 0;
+      const question = zone.closest(".question");
+      const pave = question && question.querySelector(".keypad");
+      if (!pave || !pave.getClientRects().length) return 0;
+      const dessous = pave.getBoundingClientRect();
+      const lui = cadre.getBoundingClientRect();
+      if (lui.bottom <= dessous.top || lui.top >= dessous.bottom) return 0;
+      return lui.bottom - dessous.top;
     }
 
     function dessinerDroite() {
@@ -569,7 +585,26 @@
       get montre() { return suivi.montre; },
       // Vrai quand le boulier, à sa plus petite taille, dépasse la place
       // qu'on lui laisse (la page le lit pour régler son échelle).
-      get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1; },
+      // Lot correctif du 29/11 (audit Safari, iPad 1080 × 730) : ou quand,
+      // le geste fait, il passe sur le pavé — la scène peut dépasser de son
+      // cadre (sa hauteur minimale) sans que rien ne le dise.
+      get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1 || chevauchement() > 1; },
+      // Lot correctif du 29/11 : le geste fait, si le boulier passe encore sur
+      // le pavé (à l'échelle que la page a trouvée), il rapetisse jusqu'à le
+      // dégager (6 px la perle au moins : il ne se manipule plus) ; toutes
+      // les touches restent visibles. `liberer` : à la rotation, la page lui
+      // rend sa taille avant de remesurer.
+      degager() {
+        for (let garde = 0; garde < 60 && chevauchement() > 1 && boulier.taille > PERLES.miniFini; garde += 1) {
+          boulier.plafond = boulier.taille - 1;
+          mesurer();
+        }
+        // Même à sa plus petite taille, il passe encore sur le pavé : il
+        // s'efface (comme au téléphone, lot 3b) — le pavé d'abord.
+        if (chevauchement() > 1) { boulier.efface = true; cadre.hidden = true; }
+      },
+      liberer() { if (boulier.plafond || boulier.efface) { boulier.plafond = 0; boulier.efface = false; cadre.hidden = false; mesurer(); } },
+      get chevauche() { return chevauchement(); },
       get fini() { return boulier.finie; },
       get etape() { return boulier.etape; },
       get total() { return boulier.etats.reduce((somme, valeur) => somme + valeur, 0); }
@@ -1466,13 +1501,18 @@
   }
 
   // Une accolade horizontale sous [x1, x2], et son étiquette.
-  function accolade(x1, x2, y, texte, inconnue, trouve = false) {
+  // (Lot correctif 28-11, vu par Gwenaël en 6e : « 25 % de 48 = ? » sous
+  // une seule part sortait du dessin à gauche. `bornes` : la case de
+  // l'étiquette reste entre ces deux abscisses ; la pointe de l'accolade,
+  // elle, ne bouge pas.)
+  function accolade(x1, x2, y, texte, inconnue, trouve = false, bornes = null) {
     const mx = (x1 + x2) / 2;
     const lw = Math.max(46, texte.length * 11 + 18);
+    const cx = bornes ? Math.min(Math.max(mx, bornes[0] + lw / 2), bornes[1] - lw / 2) : mx;
     const bord = inconnue ? "#0755b8" : trouve ? "#147447" : "#143451";
     return `<path d="M${x1} ${y} Q${x1} ${y + 9} ${x1 + 10} ${y + 9} L${mx - 8} ${y + 9} Q${mx} ${y + 9} ${mx} ${y + 17} Q${mx} ${y + 9} ${mx + 8} ${y + 9} L${x2 - 10} ${y + 9} Q${x2} ${y + 9} ${x2} ${y}" fill="none" stroke="#143451" stroke-width="2.5"/>`
-      + `<rect x="${mx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
-      + `<text x="${mx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${trouve ? "#147447" : "#143451"}">${texte}</text>`;
+      + `<rect x="${cx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
+      + `<text x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${trouve ? "#147447" : "#143451"}">${texte}</text>`;
   }
 
   // Une accolade au-dessus de [x1, x2] : le nombre de départ.
@@ -4100,7 +4140,7 @@
     let bas = y2 + R + 4;
     if (pris) {
       const valeur = o.trouve ? o.trouve.texte : "?";
-      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade ? `${o.accolade} = ${valeur}` : valeur, !o.trouve, Boolean(o.trouve && o.trouve.vert));
+      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade ? `${o.accolade} = ${valeur}` : valeur, !o.trouve, Boolean(o.trouve && o.trouve.vert), [2, FRACTIONS.largeur - 2]);
       bas = y2 + R + 4 + 54;
     }
     return `<svg class="dc-fractions dc-tout-parts" viewBox="0 0 ${FRACTIONS.largeur} ${bas}" role="img" aria-label="${decrireToutParts(o)}">${s}</svg>`;

@@ -33,7 +33,7 @@ test("la ligne de suivi se range sous « ← Comment ça marche ? » ; la carte,
   // carte » : elle est l'écran d'arrivée — la barre reste en haut du cadre,
   // comme sur l'ancien accueil.)
   assert.doesNotMatch(liste[1], /ecran-carte/);
-  assert.match(PAGE, /<div id="ecran-carte" class="ck-ecran">\s*<h2 id="carte-heading" class="ck-cache" tabindex="-1">La carte<\/h2>/);
+  assert.match(PAGE, /<div id="ecran-carte" class="ck-ecran en-attente">\s*<h2 id="carte-heading" class="ck-cache" tabindex="-1">La carte<\/h2>/);
 });
 
 test("« Comment ça marche ? » : à l'ordinateur, le cadre prend la hauteur de l'écran (plus 650 px fixes)", () => {
@@ -57,5 +57,5 @@ test("le bilan de Mes calculs du jour au téléphone : parti au lot K1 (« Séan
 });
 
 test("la feuille a changé : son adresse aussi (cache)", () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261128-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261129-1/);
 });

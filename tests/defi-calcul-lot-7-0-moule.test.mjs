@@ -222,9 +222,9 @@ function jouerTout({palier = 4, rate = () => false, p = sansTestDePalier(P.creer
   return {p, journal};
 }
 
-test("la page (lot K1) : plus de test d'entrée ; « Je tente » raté dit « Ce calcul, on l'apprend ensemble. »", async () => {
+test("la page (lot K1) : plus de test d'entrée ; « Je tente » raté dit « Pas encore. » (lot correctif du 29/11 ; avant : « Ce calcul, on l'apprend ensemble. »)", async () => {
   const {readFile} = await import("node:fs/promises");
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  ["marchesDuTest", "viendra plus tard", "Pas encore"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.ok(page.includes("Ce calcul, on l’apprend ensemble."));
+  ["marchesDuTest", "viendra plus tard"].forEach(mot => assert.ok(!page.includes(mot), mot));
+  assert.ok(page.includes('titre: "Pas encore."'));
 });

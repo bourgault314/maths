@@ -119,6 +119,10 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-6e-complete-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « les fractions de 6e » (28/11/2026) : les cinquièmes en dixièmes, « Fraction et quotient » le tout partagé, la place de la touche « , ».
   { fichier: "tests/defi-calcul-lot-fractions-6e-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot correctif du 28/11 de Défi calcul, « l'élève » (29/11/2026) : le panneau après un « Je tente » raté,
+  // le bilan « Pas encore. », le panneau du professeur au téléphone, le boulier et le pavé (810 × 980, 1080 × 730,
+  // rotations), « Continuer » immobile d'une ceinture à l'autre, la carte cachée avant d'être dessinée.
+  { fichier: "tests/defi-calcul-lot-correctif-28-11-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

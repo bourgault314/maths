@@ -138,12 +138,15 @@ test("une progression de version 12 se relit en version 13 sans rien perdre : ch
       // Les étoiles d'avant : à leur place, telles quelles.
       PAR_ETOILE.forEach(cle => {
         assert.equal(neuve[cle].length, P.NIVEAUX[id], `${nom}, ${id}.${cle}`);
-        assert.deepEqual(neuve[cle].slice(0, k12), ligne[cle], `${nom}, ${id}.${cle} : rien ne bouge`);
+        // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance — l'attente de 7 jours d'une
+        // étoile « à voir en classe » est oubliée.)
+        const avantLot = cle === "e" ? ligne.e.map((jour, i) => (ligne.b[i] ? jour : null)) : ligne[cle];
+        assert.deepEqual(neuve[cle].slice(0, k12), avantLot, `${nom}, ${id}.${cle} : rien ne bouge`);
       });
       // Les moitiés du haut.
       (MOITIES[id] || []).forEach(([bas, haut]) => {
         const attendu = hautAttendu(ligne, bas - 1);
-        PAR_ETOILE.forEach(cle => assert.deepEqual(neuve[cle][haut - 1], attendu[cle], `${nom}, ${id}-${haut}.${cle} (copie de ${id}-${bas})`));
+        PAR_ETOILE.forEach(cle => assert.deepEqual(neuve[cle][haut - 1], cle === "e" && !attendu.b ? null : attendu[cle], `${nom}, ${id}-${haut}.${cle} (copie de ${id}-${bas})`));
       });
     });
     ["epoque", "prenom", "seance", "seances", "journal", "jours"].forEach(cle => assert.deepEqual(lu[cle], parcours[cle], `${nom} : ${cle}`));
@@ -214,7 +217,8 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   // Du travail jamais gagné reste sur la moitié du bas : deux « Je tente » ratés, un J'apprends arrêté, « à voir en classe ».
   const jamais = V12.temoins["jamais-gagne"];
   const etat = (id, n) => P.etatEtoile(jamais.parcours, CARTE, id, n, {aujourdhui: jamais.vu.jour});
-  assert.equal(etat("A10", 1).tente, "ferme", "A10-1 : « Je tente » fermé, comme avant");
+  // (Lot correctif du 29/11 : « Je tente » n'est plus jamais fermé — les deux ratés restent comptés.)
+  assert.deepEqual([etat("A10", 1).tente, etat("A10", 1).rate, etat("A10", 1).actions.tente], ["", true, true], "A10-1 : ses ratés sont gardés, « Je tente » reste");
   assert.deepEqual([etat("A10", 4).tente, etat("A10", 4).dejaGagnee], ["", false], "A10-4 : rien");
   assert.equal(etat("A11", 2).enCours, true, "A11-2 : son J'apprends reprend");
   assert.equal(etat("A11", 4).enCours, false);

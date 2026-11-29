@@ -113,11 +113,12 @@ test("normaliserParcours : idempotente, et sourde à ce qu'elle ne connaît pas"
   const sans2e = JSON.parse(JSON.stringify(brut));
   sans2e.modules.A1.x[0] = 1;
   assert.equal(P.normaliserParcours(sans2e, {aujourdhui: "2026-11-25"}).modules.A1.q[0], null, "tenue, sans 2e calcul qui attend : pas de jour");
-  assert.deepEqual(lu.e, ["2026-11-20", null, null], "pas tenue : une échéance seulement au 3e arrêt (« à voir en classe »)");
+  // (Lot correctif du 29/11 : plus de semaine d'attente — une étoile pas tenue n'a jamais d'échéance.)
+  assert.deepEqual(lu.e, ["2026-11-20", null, null], "pas tenue : pas d'échéance");
   assert.deepEqual(lu.s, [null, null, null], "solide un jour : seulement une étoile gagnée un jour");
-  // Le jour de retour d'une étoile « à voir en classe » : au plus dans 7 jours.
+  // L'ancien jour de retour d'une étoile « à voir en classe » est oublié (lot correctif du 29/11).
   const loin = {version: 13, modules: {A1: {b: [0, 0, 0], ar: [9, 0, 0], e: ["2027-06-01", null, null]}}};
-  assert.equal(P.normaliserParcours(loin, {aujourdhui: "2026-11-25"}).modules.A1.e[0], "2026-12-02");
+  assert.equal(P.normaliserParcours(loin, {aujourdhui: "2026-11-25"}).modules.A1.e[0], null);
 });
 
 test("la référence tient dans ce que le serveur accepte, et ne porte que des clés déclarées ; le pire cas aussi", async () => {
@@ -148,8 +149,10 @@ test("la référence tient dans ce que le serveur accepte, et ne porte que des c
   // (Lot « la 6e complète » : un module de plus, D16 — 26 clés de plus (une par liste de sa
   // ligne et 12 causes), dix étoiles de plus : il reste 20 clés et 3 677 octets de marge. Le
   // prochain champ par module (× 75) ne tiendra plus : il faudra relever le plafond.)
+  // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance — le pire cas perd ses
+  // dates d'attente, 1 832 octets de moins ; aucune clé de plus ni de moins.)
   assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 1980, octets: 34064});
-  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 1980, octets: 36323});
+  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 1980, octets: 34491});
   // Les listes ne comptent pas comme des clés : une case par étoile ne coûte rien.
   assert.equal(P.mesurer({b: [1, 2, 3, 4, 5], e: [null, null]}).cles, 2);
 });
@@ -221,8 +224,9 @@ test("le rangement par code : une case par code, sous une empreinte, sans préno
 test("le journal d'une séance : onze nombres, le numéro porte son rang et son identité ; -1 pour ce qui n'est pas connu", () => {
   let p = tenterApresRate(tenterApresRate(P.creerParcours(), "A1", 1, plus(LUNDI, -1), false), "A10", 1, plus(LUNDI, -1), false);
   p = seance(p, LUNDI, {alea: .4242, secondes: 185, juste: c => c.module === "A1", etoile: ["M1", 1]});
-  // (Lot P1, la règle B : les deux calculs de A10 faux, l'étoile reste et revient demain — plus d'étoile perdue, « rouges » 0.)
-  assert.deepEqual(P.JOURNAL.map(champ => p.journal[champ][0]), [3, 1, 0, 1, 0, 3, 10000 + 4242, 0, 0, 0, 0]);
+  // (Lot P1, la règle B : « rouges » 0. Lot correctif du 29/11 : les deux calculs de A10 faux, l'étoile part
+  // tout de suite — une étoile perdue, « rouges » 1.)
+  assert.deepEqual(P.JOURNAL.map(champ => p.journal[champ][0]), [3, 1, 0, 1, 1, 3, 10000 + 4242, 0, 0, 0, 0]);
   assert.deepEqual([p.seances, p.seance.n, p.seance.i, p.seance.p], [[LUNDI], 1, 0, [0, 0, 0, 0, 0]]);
   // Une 2e séance le même jour : le rang 2.
   p = seance(p, LUNDI, {alea: .0007, etoile: ["A2", 1]});
@@ -308,12 +312,13 @@ test("resumeSuivi : un jour de travail par séance, ses cinq comptes, la séance
 
 test("J'apprends : le moteur enregistre avec les règles de l'écran (pas d'outil à manipuler, formes à voir, temps passé)", () => {
   const apprendre = (reponses, plusSerie = {}) => P.appliquerSerie(P.creerParcours(), Object.assign({module: "A1", niveau: 1, genre: "apprends", reponses}, plusSerie), o(MERCREDI, false));
-  // Toutes les formes pas encore vues : pas gagnée, même avec 5 justes sans aide.
+  // (Lot correctif du 29/11, vieux code B1 : « toutes les formes vues » ne retient plus la série — 5 justes
+  // sans aide, l'étoile est gagnée.)
   let r = apprendre(lecon(), {toutesFormesVues: false});
-  assert.deepEqual([r.verdict.reussi, r.parcours.modules.A1.b[0], P.arretsDe(r.parcours.modules.A1, 0)], [false, 0, 1]);
+  assert.deepEqual([r.verdict.reussi, r.parcours.modules.A1.b[0], P.arretsDe(r.parcours.modules.A1, 0)], [true, 2, 0]);
   // Le temps passé, 4 calculs faits : il s'arrête, « On continue demain » ; il reprendra au dessin.
   r = apprendre([{juste: true, outil: "manip"}, {juste: true, outil: "manip"}, {juste: true, outil: "image"}, {juste: false, outil: "image"}], {tempsFini: true});
-  assert.deepEqual(r.evenements, [{type: "arrete", module: "A1", niveau: 1, reprise: P.REPRISE.dessin, arrets: 1, aVoir: false, retour: null}]);
+  assert.deepEqual(r.evenements, [{type: "arrete", module: "A1", niveau: 1, reprise: P.REPRISE.dessin, arrets: 1, aVoir: false, retour: null, pause: false}]);
   assert.equal(P.etatEtoile(r.parcours, CARTE, "A1", 1, {aujourdhui: MERCREDI}).enCours, true);
   // Sans outil à manipuler, il commence au dessin ; la reprise suit le moteur, pas la page.
   assert.equal(P.suivreEntrainement([], {genre: "apprends", manip: false}).outil, "image");

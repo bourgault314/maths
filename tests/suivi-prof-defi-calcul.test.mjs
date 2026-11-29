@@ -362,10 +362,12 @@ test("lot K2 — etoileDe et compteEtoiles : l'état de la grille rendu par le m
   p = rateRetour(p, "A1-3", plus(14));
   p = rater(p, "A10-1", plus(14));
   const lu = luDe(p, plus(14));
-  assert.deepEqual(["A1-1", "A1-2", "A1-3", "A10-1", "A10-2"].map(cle => o.etoileDe(lu, cle).etat), ["tenu", "gagnee", "rate", "essai", "vide"]);
+  // (Lot correctif du 29/11, choix de Gwenaël : un retour raté fait partir l'étoile — « perdue », plus
+  // « ratée au dernier retour ».)
+  assert.deepEqual(["A1-1", "A1-2", "A1-3", "A10-1", "A10-2"].map(cle => o.etoileDe(lu, cle).etat), ["tenu", "gagnee", "perdue", "essai", "vide"]);
   const c = o.compteEtoiles(lu);
-  assert.deepEqual([c.gagnees, c.tenues, c.total], [3, 1, o.etoilesDuPlan().length]);
-  assert.deepEqual(c.etages[0], {etage: 1, total: 14, gagnees: 3, touchees: 4});
+  assert.deepEqual([c.gagnees, c.tenues, c.total], [2, 1, o.etoilesDuPlan().length]);
+  assert.deepEqual(c.etages[0], {etage: 1, total: 14, gagnees: 2, touchees: 4});
   assert.equal(o.etoileDe({lisible: false, commence: true, modules: []}, "A1-1").etat, "vide", "illisible : tout est vide");
 });
 
@@ -390,13 +392,13 @@ test("lot K2 — « À aider », règle 2 : « Je tente » raté 2 fois sur une 
   assert.deepEqual([r.length, r[0].rang, r[0].texte], [1, 2, "« Je tente » raté 2 fois"]);
 });
 
-test("lot K2 — « À aider », règle 3 : perdue au retour (deux retours ratés de suite) ; un seul retour raté n'y est pas", () => {
+test("lot K2 — « À aider », règle 3 : perdue au retour (lot correctif du 29/11 : un retour raté suffit) ; un faux puis un juste n'y est pas", () => {
   const o = outils([]);
   let p = tenter(CALCUL.creerParcours(), "A1-1", J);
+  const accident = retour(retour(p, "A1-1", plus(7), false), "A1-1", plus(7), true);
+  assert.deepEqual(o.raisonsAider(luDe(accident, plus(7))), [], "un faux puis un juste : elle reste, rien à signaler");
   p = rateRetour(p, "A1-1", plus(7));
-  assert.deepEqual(o.raisonsAider(luDe(p, plus(7))), [], "ratée une fois : elle reste, rien à signaler");
-  p = rateRetour(p, "A1-1", plus(8));
-  const r = o.raisonsAider(luDe(p, plus(8)));
+  const r = o.raisonsAider(luDe(p, plus(7)));
   assert.deepEqual([r.length, r[0].rang, r[0].texte], [1, 3, "perdue au retour"]);
 });
 

@@ -546,7 +546,8 @@ async function premierJour(navigateur, base, taille) {
   await ecran("tente-faux", {jeu: true});
   await page.waitForTimeout(1200);
   c = await calcul(page); await taper(page, c.reponse + 1); await valider(page); await page.waitForTimeout(1500);
-  assert.match(await texte(page, "#result-suite"), /^Ce calcul, on l’apprend ensemble\. ?Différences et trous jusqu’à 20/);
+  // (Lot correctif du 29/11 : « Pas encore. », « J'apprends » en premier, « Je retente » à côté.)
+  assert.match(await texte(page, "#result-suite"), /^Pas encore\. ?Différences et trous jusqu’à 20/);
   assert.equal(await boutonSuite(page), "J’apprends");
   await ecran("tente-rate");
   await cliquerSuite(page);

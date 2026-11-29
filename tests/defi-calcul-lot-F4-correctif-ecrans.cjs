@@ -192,15 +192,17 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : (10) au 4e arrêt — « Ce calcul, ton professeur le reverra avec toi. », il revient demain`, async () => {
+    // (Lot correctif 28-11 : plus de phrase sur le professeur à l'élève, l'étoile reste jouable ;
+    // le signal « à voir en classe » reste pour le professeur, sur sa page.)
+    await cas(`${f} : (10) au 4e arrêt — pas de phrase sur le professeur, l'étoile reste jouable`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({M6: ligne(2, {ar: [3 * 3 + 2, 0], e: ["2026-11-20", null], f: [1, 0]})}, {seanceAuTemps: true, avant: "M6-1"})});
       assert.equal(await appel(s.page, "reprendre", "M6", 1, 2), true);
       await pause(s.page, 600);
       await jouer(s.page, () => true, {uneMinute: true});
       await photo(s.page, `${f}-4e-arret`);
       const suite = await texte(s.page, "#result-suite");
-      assert.match(suite, /Ce calcul, ton professeur le reverra avec toi\. En attendant, continue sur les autres lignes\./); // (lot K1, planche K1-2)
-      assert.doesNotMatch(suite, /tu passes à la suite/, "il revient demain");
+      assert.doesNotMatch(suite, /professeur/);
+      assert.doesNotMatch(suite, /tu passes à la suite/);
       const p = await appel(s.page, "parcours");
       assert.equal(P.arretsDe(p.modules.M6, 0), 4);
       assert.equal(P.enAttente(p.modules.M6, 0, P.ajouterJours(JOUR, 1)), false);
@@ -209,16 +211,16 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : (10) le 3e arrêt sur F9-2 — « Ce calcul, ton professeur le reverra avec toi. » (lot K1)`, async () => {
+    await cas(`${f} : (10) le 3e arrêt sur F9-2 — pas de phrase sur le professeur, pas de mise de côté (lot correctif 28-11)`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({F9: ligne(3, {b: [4, 0, 0], e: ["2026-12-01", null, null], a: [1, 0, 0], d: ["2026-11-01", null, null], s: ["2026-11-10", null, null], ar: [0, 2 * 3 + 2, 0], f: [1, 1, 0]})}, {seanceAuTemps: true})});
       assert.equal(await appel(s.page, "reprendre", "F9", 2, 2), true);
       await pause(s.page, 600);
       await jouer(s.page, () => true, {uneMinute: true});
       await photo(s.page, `${f}-f9-2`);
       // (Lot K1 : plus de « Demain, tu passes à la suite » — l'élève choisit sur la carte.)
-      assert.match(await texte(s.page, "#result-suite"), /Ce calcul, ton professeur le reverra avec toi\. En attendant, continue sur les autres lignes\./);
+      assert.doesNotMatch(await texte(s.page, "#result-suite"), /professeur/);
       const p = await appel(s.page, "parcours");
-      assert.equal(p.modules.F9.e[1], "2026-11-30");
+      assert.equal(p.modules.F9.e[1], null, "pas de mise de côté de 7 jours");
       await tient(s.page, largeur, hauteur);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
@@ -262,7 +264,7 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       const joues = await jouer(s.page, e => { if (e.outil !== "aucun") return true; seuls += 1; return seuls % 2 === 1; });
       await photo(s.page, `${f}-d8-25`);
       assert.equal(joues, 25, "25 calculs, même si le générateur n'en a que 24 de différents");
-      assert.match(await texte(s.page, "#result-title"), /^On continue demain$/);
+      assert.match(await texte(s.page, "#result-title"), /^On fait une pause$/); // (lot correctif 28-11)
       await tient(s.page, largeur, hauteur);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
