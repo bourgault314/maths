@@ -263,7 +263,8 @@ const CATALOGUE_APPLIS = [
     // Pire cas (74 modules, toutes les compétences entrées, 12 causes) :
     // 1 639 clés, 21 107 octets avant le lot G1 ; 1 795 clés, 28 853 octets
     // depuis (les deux dates de chaque compétence, le journal des 60
-    // séances, `j` à six nombres) — bornes du serveur : 2 000 / 40 000.
+    // séances, `j` à six nombres) — bornes du serveur : 2 000 / 40 000
+    // (3 000 / 60 000 depuis le 29/11/2026, « cles_max » et « octets_max »).
     // Garde-fou : tests/parcours-reference-defi-calcul.json, généré par
     // scripts/generer-parcours-reference-defi-calcul.mjs --ecrire.
     'defi-calcul' => [
@@ -317,6 +318,18 @@ const CATALOGUE_APPLIS = [
         // tous les compteurs : 1 979 clés et 37 285 octets, au plus 37 514
         // (chaque champ à sa plus grande largeur). Les plafonds tiennent ;
         // c'est ce majorant qu'il faut mesurer avant d'ajouter un champ.
+        // Lot « le prof et le serveur » (29/11/2026, rapport C de l'audit du
+        // 28/11, rouge) : la 6e complète tenait à 21 clés près sous les
+        // 2 000, et le projet du collège (5e, 4e, 3e) passe au-dessus — or
+        // le serveur coupait alors la progression en répondant
+        // « enregistré ». Deux changements : une progression trop grosse est
+        // REFUSÉE EN ENTIER (lib/progression.php, limites_depassees ;
+        // api/parcours.php, 413 « trop_gros ») ; et les plafonds de Défi
+        // calcul montent à 3 000 clés et 60 000 octets (les autres applis
+        // gardent 2 000 et 40 000). La même mesure qu'avant, sur ce que le
+        // serveur garde : une liste ne compte pas, seules les clés.
+        'cles_max' => 3000,
+        'octets_max' => 60000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts'],

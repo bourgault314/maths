@@ -125,6 +125,11 @@ export const RECETTES = [
   // rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-lot-K2-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/versions.php"] },
+  // Lot « le prof et le serveur » de Défi calcul (29/11/2026) : « À aider » jusqu'à la ceinture ouverte, « À
+  // reprendre » sans promesse de projection, « Exemple d'erreur », les parcours reçus, les textes de la fiche
+  // et de la bulle — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
+  { fichier: "tests/defi-calcul-lot-prof-serveur-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/parcours.php", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-accueil-carte-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».

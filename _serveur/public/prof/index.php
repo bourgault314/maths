@@ -825,6 +825,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-tete-erreur b { color: var(--ink); }
   .dc-tete-erreur small { display: block; color: var(--muted); font-size: .84rem; }
   .dc-tete-erreur .bouton-nombre { font-weight: 700; white-space: nowrap; color: var(--ink); }
+  /* Lot « le prof et le serveur » (29/11/2026) : « 26 parcours reçus », sous
+     « Repérée chez 18 élèves », quand toute la classe n'a pas envoyé. */
+  .dc-tete-erreur .bouton-nombre { display: inline-flex; flex-direction: column; align-items: flex-end; text-align: right; }
+  .dc-tete-erreur .bouton-nombre .dc-recus { font-weight: 400; font-size: .8rem; color: var(--muted); text-decoration: none; }
+  /* Au téléphone, le nombre passe sous le nom quand la ligne est trop courte
+     (sinon le bouton sortait de l'écran). */
+  @media (max-width: 600px) {
+    .dc-tete-erreur { flex-wrap: wrap; }
+    .dc-tete-erreur .bouton-nombre { margin-left: auto; }
+  }
   .dc-exemple, .dc-dit { display: block; margin-top: 3px; font-size: .9rem; color: var(--ink); }
   .dc-dit i { font-style: normal; color: var(--muted); }
   .dc-cartes-erreurs a { display: inline-block; margin-top: 4px; font-size: .88rem; font-weight: 700; }
@@ -1695,15 +1705,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          fréquente du module et un calcul d'exemple REGÉNÉRÉ depuis la fiche
          (aucun calcul d'élève n'est enregistré), et « ouvrir en classe »,
          qui lance ce niveau dans l'appli en mode professeur. Calculé dans le
-         navigateur, aucun nom : c'est ce qu'on peut montrer au tableau. -->
+         navigateur. -->
     <!-- Lot K2 (28/11/2026) : deux parties — « Les erreurs les plus
          fréquentes · depuis le début » (la cause, le module, « N élèves sur
          M » qui donne les prénoms par-dessus la page, un exemple regénéré,
          ce que l'appli dit à l'élève, « ouvrir en classe ») et « Les étoiles
-         qui résistent · chez 2 élèves ou plus ». Aucun prénom à l'écran. -->
+         qui résistent · chez 2 élèves ou plus ». -->
+    <!-- Lot « le prof et le serveur » (29/11/2026, rapport C de l'audit du
+         28/11, rouge) : le sous-titre ne promet plus que cette carte se
+         projette — les prénoms d'« À aider » sont juste à côté, sur la même
+         page, et « N élèves » les ouvre. Cette page ne se projette pas. -->
     <div class="carte dc-reprendre" id="dc-reprendre" hidden>
       <strong>À reprendre en classe</strong>
-      <p class="sous">Ce qui coince chez plusieurs élèves · aucun prénom à l’écran : on peut projeter</p>
+      <p class="sous">Ce qui coince chez plusieurs élèves</p>
       <div id="dc-reprendre-corps"></div>
     </div>
 
@@ -6996,7 +7010,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   //     projeter) — chaque élève une fois, pour sa raison la plus forte
   //     (raisonsAider) ; « Notre classe, ensemble » dessous.
   //  2. Qu'est-ce qui coince dans la classe ? « À reprendre en classe »
-  //     (aucun prénom à l'écran : on peut projeter) — les erreurs les plus
+  //     (sans promesse de projection depuis le lot « le prof et le
+  //     serveur », 29/11 : les prénoms d'« À aider » sont à côté) — les erreurs les plus
   //     fréquentes, avec un exemple REGÉNÉRÉ et ce que l'appli dit à
   //     l'élève ; les étoiles qui résistent chez 2 élèves ou plus.
   //  3. Où en est chacun ? La grille : une ligne par élève, une case par
@@ -7203,25 +7218,33 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ----- « À aider » : les raisons, de la plus forte à la plus faible
   //
   // Une raison par étoile (la plus forte), puis deux raisons sans étoile :
-  //  1. à voir en classe (J'apprends arrêté 3 fois, ou perdue 3 fois) ;
+  //  1. à voir en classe (J'apprends arrêté 3 fois ou plus — le vrai
+  //     nombre est dit —, ou perdue 3 fois) ;
   //  2. « Je tente » raté 2 fois sur une étoile pas gagnée ;
-  //  3. perdue au retour (deux retours ratés de suite) ;
+  //  3. perdue au retour (retour raté : deux calculs faux) ;
   //  4. J'apprends arrêté 2 fois ;
-  //  5. rien gagné depuis 5 séances (et encore quelque chose à gagner) ;
+  //  5. rien gagné depuis 5 séances (et encore quelque chose à gagner
+  //     JUSQU'À SA CEINTURE : le réglage « Jusqu'à quelle ceinture » de
+  //     l'élève, ou de sa classe — lot « le prof et le serveur », G8 de
+  //     l'audit du vieux code : avant, les étages qu'il ne voit pas
+  //     comptaient, et un élève qui avait tout gagné jusqu'au CP réglé
+  //     y apparaissait) ;
   //  6. calculs du jour : moins de 60 % de justes sur ses 3 dernières
   //     séances, avec au moins 8 calculs.
   // Rangées par force, puis dans l'ordre de la carte. [{rang, texte,
   // etoile}] — `etoile` : null pour 5 et 6.
+  // `etageMax` : le dernier étage que l'élève voit (1 le CP … 6 la 6e) —
+  // etageOuvertCalcul(eleve) ; sans lui, tous.
   const AIDER = Object.freeze({seancesSansGain: 5, seancesCalculs: 3, calculsMin: 8, partJustes: 0.6});
-  function raisonsAider(lu) {
+  function raisonsAider(lu, etageMax = 6) {
     if (!lu || !lu.lisible || !lu.commence) return [];
     const raisons = [];
     let resteAGagner = false;
     etoilesDuPlan().forEach(x => {
       const e = etoileDe(lu, x.cle);
-      if (!gagneeGrille(e.etat)) resteAGagner = true;
+      if (!gagneeGrille(e.etat) && x.etage <= etageMax) resteAGagner = true;
       let rang = 0, texte = "";
-      if (e.etat === "classe") { rang = 1; texte = e.arrets >= 3 ? "J’apprends arrêté 3 fois" : "perdue 3 fois"; }
+      if (e.etat === "classe") { rang = 1; texte = e.arrets >= 3 ? `J’apprends arrêté ${e.arrets} fois` : "perdue 3 fois"; }
       else if (e.etat === "essai" && e.tentes >= 2) { rang = 2; texte = "« Je tente » raté 2 fois"; }
       else if (e.etat === "perdue") { rang = 3; texte = "perdue au retour"; }
       else if (e.etat === "essai" && e.arrets >= 2) { rang = 4; texte = "J’apprends arrêté 2 fois"; }
@@ -7251,10 +7274,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // Les élèves à aider, dans l'ordre de la feuille : [{eleve, raisons}].
   function aiderCalcul() {
-    return ordreDeLaFeuille(elevesDeLOnglet()).map(eleve => ({eleve, raisons: raisonsAider(eleve.lu)})).filter(a => a.raisons.length);
+    return ordreDeLaFeuille(elevesDeLOnglet()).map(eleve => ({eleve, raisons: raisonsAider(eleve.lu, etageOuvertCalcul(eleve))})).filter(a => a.raisons.length);
   }
 
-  // ----- « À reprendre en classe » (aucun prénom à l'écran)
+  // Le dernier étage qu'un élève voit : son réglage « Jusqu'à quelle
+  // ceinture » s'il en a un, sinon celui de sa classe (calculDeLaClasse :
+  // les réglages enregistrés, pas ceux d'une fenêtre ouverte) ; 6 sans
+  // classe.
+  function etageOuvertCalcul(eleve) {
+    if (typeof calculDeLaClasse !== "function") return 6;
+    const c = calculDeLaClasse();
+    return (eleve && c.elevePalier.get(eleve.id)) || c.palier;
+  }
+
+  // ----- « À reprendre en classe » (aucun prénom écrit dans la carte : les
+  // nombres les ouvrent par-dessus la page)
 
   // Les erreurs les plus fréquentes de la classe, depuis le début : par cause
   // d'un module, combien d'élèves l'ont faite (2 au moins), combien de fois.
@@ -7336,7 +7370,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
       const cSurveiller = document.createElement("td");
       cSurveiller.className = "dc-revoir";
-      const surveiller = raisonsAider(lu).filter(r => r.etoile);
+      const surveiller = raisonsAider(lu, etageOuvertCalcul(eleve)).filter(r => r.etoile);
       if (!lu.commence) {
         cSurveiller.textContent = "—";
         cSurveiller.classList.add("sans");
@@ -7550,6 +7584,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const resistent = etoilesQuiResistent();
     if (!erreurs.length && !resistent.length) { bloc.hidden = true; return; }
     const sur = elevesDeLOnglet().length;
+    const recus = parcoursRecusCalcul();
     if (erreurs.length) {
       corps.append(el("p", "dc-sous-titre", "Les erreurs les plus fréquentes · depuis le début"));
       const ul = el("ul", "dc-cartes-erreurs");
@@ -7559,12 +7594,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const quoi = el("span", "");
         const nom = nomCauseCalcul(o.module, o.cause);
         quoi.append(el("b", "", nom.charAt(0).toUpperCase() + nom.slice(1)), el("small", "", nomModuleCalcul(o.module)));
-        tete.append(quoi, boutonNombre(`${o.eleves.length} élèves sur ${sur}`, popPrenoms(nom.charAt(0).toUpperCase() + nom.slice(1), [["", o.eleves]])));
+        tete.append(quoi, boutonNombreCalcul(texteNombreCalcul(o.eleves.length, sur, recus, "Repérée chez"), popPrenoms(nom.charAt(0).toUpperCase() + nom.slice(1), [["", o.eleves]])));
         li.append(tete);
         const niveau = niveauAReprendre(o.module, o.eleves);
         const exemple = exempleErreur(o.module, o.cause, niveau);
         if (exemple) {
-          const ex = el("span", "dc-exemple", `ex. ${exemple.texte.replace(/□/g, "?")} · réponse donnée : `);
+          // (Lot « le prof et le serveur » : personne n'a tapé ce calcul — la
+          // page le fabrique pour cette erreur ; avant, il était présenté
+          // comme la réponse d'un élève.)
+          const ex = el("span", "dc-exemple", `Exemple d’erreur : ${exemple.texte.replace(/□/g, "?")} → `);
           ex.append(el("b", "", exemple.reponse));
           li.append(ex);
           if (exemple.dit) {
@@ -7591,7 +7629,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           const liste = r.qui.filter(eleve => etoileDe(eleve.lu, r.etoile.cle).etat === etat);
           return [MOTS_GRILLE[etat].charAt(0).toUpperCase() + MOTS_GRILLE[etat].slice(1), liste];
         });
-        tete.append(quoi, boutonNombre(`${r.qui.length} élèves sur ${sur}`, popPrenoms(nom, groupes)));
+        tete.append(quoi, boutonNombreCalcul(texteNombreCalcul(r.qui.length, sur, recus, "Chez"), popPrenoms(nom, groupes)));
         li.append(tete, lienOuvrirEnClasse(r.etoile.module, r.etoile.niveau));
         ul.append(li);
       });
@@ -7601,23 +7639,56 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
   }
 
+  // Les parcours reçus de l'onglet : les élèves dont quelque chose est
+  // arrivé (ce que la fiche appelle autrement « Rien reçu pour l'instant »).
+  function parcoursRecusCalcul() {
+    return elevesDeLOnglet().filter(eleve => eleve.lu && eleve.lu.lisible && eleve.lu.commence).length;
+  }
+
+  // Le nombre d'« À reprendre » : « 18 élèves sur 28 » quand toute la classe
+  // a envoyé quelque chose ; sinon « Repérée chez 18 élèves · 26 parcours
+  // reçus » — le compte porte sur les parcours reçus, pas sur la classe
+  // (lot « le prof et le serveur », rapport C : les dix autres n'ont pas
+  // tous réussi, deux n'ont rien envoyé).
+  function texteNombreCalcul(n, sur, recus, debut) {
+    if (recus === sur) return `${n} élèves sur ${sur}`;
+    return `${debut} ${n} élèves · ${recus} parcours reçu${recus > 1 ? "s" : ""}`;
+  }
+
+  // Le bouton de ce nombre : « Repérée chez 18 élèves », et « 26 parcours
+  // reçus » sur une ligne à part, plus petite (sur une seule ligne, le
+  // bouton sortait du téléphone) ; son nom, pour un lecteur d'écran, est la
+  // phrase entière.
+  function boutonNombreCalcul(texte, remplir) {
+    const [principal, recus] = texte.split(" · ");
+    const bouton = boutonNombre(principal, remplir);
+    if (recus) {
+      bouton.append(el("span", "dc-recus", recus));
+      bouton.setAttribute("aria-label", texte);
+    }
+    return bouton;
+  }
+
   // Ce que l'appli va faire d'une étoile qui coince (les règles du lot P1,
   // § 10 de defi-calcul-parcours-DECISIONS-26-11.md) : `e`, l'étoile lue
   // (etoileDe).
   function suiteCalcul(e) {
     const aujourdhui = CALCUL ? CALCUL.jourLocal() : "";
     const quand = jour => (jour && CALCUL && jour === CALCUL.ajouterJours(aujourdhui, 1) ? "demain" : jour && jour > aujourdhui ? `le ${jourCourtCalcul(jour)}` : "");
+    // Lot « le prof et le serveur » (29/11/2026, décisions du 28 et du
+    // 29/11) : plus d'attente de 7 jours après trois arrêts — « à voir
+    // en classe » reste un signal, avec le vrai nombre
+    // d'arrêts (avant : toujours « 3 fois ») ; un retour raté (deux calculs
+    // faux) fait partir l'étoile tout de suite ; « Je tente » est libre.
     if (e.etat === "classe") {
-      if (e.arrets >= 3) {
-        const retour = quand(e.echeance);
-        return `J’apprends arrêté 3 fois : à voir en classe · ${retour ? `elle revient dans ses étoiles ${retour}` : "elle se rejoue déjà"}`;
-      }
+      if (e.arrets >= 3) return `J’apprends arrêté ${e.arrets} fois : à voir en classe`;
       return `perdue ${e.perdues} fois : à voir en classe`;
     }
     if (e.etat === "rate") return `ratée à son dernier retour · elle reste et revient ${quand(e.echeance) || "à sa prochaine séance"} ; ratée encore, elle part`;
-    if (e.etat === "perdue") return `perdue au retour (deux retours ratés de suite) · à regagner par « Je tente » ou J’apprends${e.perdues > 1 ? ` · perdue ${e.perdues} fois` : ""}`;
+    if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends${e.perdues > 1 ? ` · perdue ${e.perdues} fois` : ""}`;
     if (e.etat === "essai") {
-      if (e.tentes >= 2) return "« Je tente » raté 2 fois · seulement J’apprends, jusqu’à ce qu’elle soit gagnée";
+      // (Le moteur compte les essais ratés jusqu'à 2 : au-delà, il en reste 2.)
+      if (e.tentes >= 2) return `« Je tente » : 2 essais ratés ou plus${e.tenteLe ? `, le dernier le ${jourCourtCalcul(e.tenteLe)}` : ""}`;
       const morceaux = [];
       if (e.tentes) morceaux.push(`« Je tente » raté${e.tenteLe ? ` le ${jourCourtCalcul(e.tenteLe)}` : ""}`);
       if (e.arrets) morceaux.push(`J’apprends arrêté ${e.arrets} fois · au 3e arrêt, elle sera à voir en classe`);
@@ -7635,7 +7706,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!CALCUL || !CALCUL_CORE) { cellule.append(paragrapheVide("Les moteurs de Défi calcul n’ont pas pu être chargés.")); return cellule; }
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
     const compte = compteEtoiles(lu);
-    const raisons = raisonsAider(lu);
+    const raisons = raisonsAider(lu, etageOuvertCalcul(eleve));
     const surveiller = raisons.filter(r => r.etoile);
     const aVoir = surveiller.filter(r => r.rang === 1).length;
     const ceinture = lu.ceintures && CALCUL_CORE.CEINTURES ? lu.ceintures : null;
@@ -7719,7 +7790,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const exemple = exempleErreur(id, meilleure.cause, niveau);
     const morceau = document.createElement("small");
     if (exemple) {
-      morceau.append(document.createTextNode(`ex. ${exemple.texte.replace(/□/g, "?")} → `));
+      morceau.append(document.createTextNode(`exemple d’erreur : ${exemple.texte.replace(/□/g, "?")} → `));
       morceau.append(el("i", "", exemple.reponse), document.createTextNode(` · ${nom}`));
     } else {
       morceau.textContent = nom;
@@ -7741,7 +7812,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const corps = $("fd-corps");
     corps.textContent = "";
     const section = titre => corps.append(el("h3", "", titre));
-    const raisons = raisonsAider(lu);
+    const raisons = raisonsAider(lu, etageOuvertCalcul(eleve));
     const coincent = etoilesDuPlan().filter(x => ["classe", "perdue", "rate", "essai"].includes(etoileDe(lu, x.cle).etat));
     if (coincent.length || raisons.some(r => !r.etoile)) {
       section("À surveiller");
