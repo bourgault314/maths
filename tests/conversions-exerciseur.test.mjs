@@ -21,6 +21,9 @@
 // Lot 7c (28/11/2026) : les problèmes en niveaux purs (1 : des entiers, m-cm, kg-g, L-cL · 2 : une virgule, km et t · 3 : les zéros,
 // mm, mL, km, t), une recette par série (4 longueurs, 3 masses, 3 capacités ; la moitié des réponses dans la grande unité),
 // les phrases relues, les fractions ⅓, ⅕, 1/10 et les volumes en litres.
+// Lot 8 (28/11/2026) : le correctif de l'audit Codex — l'aide vide quand on calcule d'abord, ½ ¼ ¾ ⅓ ⅕ 1/10 écrits dans l'énoncé et
+// qui changent de grandeur d'une série à l'autre, les énoncés relus (partages, pavés droits, mm), « Quel objet ? » et « Associer » sans
+// objet répété, les phrases et les noms courts relus, l'autre unité jamais fausse, 10 actions au niveau 3, 1 L = 1 dm³ dans chaque série.
 // Le script de la page est joué dans node:vm, sans navigateur.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -33,7 +36,7 @@ const script = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
 
 function page() {
   const ctx = vm.createContext({ document: { addEventListener() {}, getElementById() { return null; } }, console, URLSearchParams });
-  vm.runInContext(`${script}\n;globalThis.__x = { SCHEMAS, EST_DB, ACTIONS_DB, PONTS_DB, TRI_DB, PROBLEMES, FRISE_EMOJIS, setSeed, decaler, ecrire, typo, valeurDe, buildQuestionLogic, buildProblemLogic, buildEstimationLogic, tirerSerie, chiffresDuTableau, vueColonnesUtiles, lireLien, ecrireLien, CASES_LIEN, normaliser, lireSaisie, dansLaFourchette, moitie, double, estJuste, bonneReponse, genreDe, etatFinal, typesEntrainement, resumeDe, MAX_SAISIE, MODES, AIDES, seriePlusCourte, BASES, USUELLES, pairesDuTableau, posUnite, relachesPb };`, ctx);
+  vm.runInContext(`${script}\n;globalThis.__x = { SCHEMAS, EST_DB, ACTIONS_DB, PONTS_DB, TRI_DB, PROBLEMES, FRISE_EMOJIS, setSeed, decaler, ecrire, typo, valeurDe, buildQuestionLogic, buildProblemLogic, buildEstimationLogic, tirerSerie, chiffresDuTableau, vueColonnesUtiles, insecables, lireLien, ecrireLien, CASES_LIEN, normaliser, lireSaisie, dansLaFourchette, moitie, double, estJuste, bonneReponse, genreDe, etatFinal, typesEntrainement, resumeDe, MAX_SAISIE, MODES, AIDES, seriePlusCourte, BASES, USUELLES, pairesDuTableau, posUnite, relachesPb };`, ctx);
   return ctx.__x;
 }
 const P = page();
@@ -406,7 +409,11 @@ test("je m'entraîne : texte à trous juste de la moitié au double, associer et
       const q = P.buildEstimationLogic(lvl, "est_trou", ["len", "mass", "cap", "area", "vol"]);
       assert.equal(P.genreDe(q), "nombre");
       assert.match(sansBalises(q.problemText), new RegExp(`\\.+ ${q.uniteReponse.replace(/[²³]/, ".")}\\.$`));
-      assert.equal(sansBalises(q.correctionText).match(/: (.*)\.$/)[1].replace(/ /g, ""), q.reponse);
+      // lot 8 : le corrigé donne aussi la fourchette acceptée à l'écran (« 9 (on accepte de 4,5 kg à 18 kg) »)
+      const corr = sansBalises(q.correctionText).match(/: (\S+(?: \d{3})*) \(on accepte de (.*) (\S+) à (.*) (\S+)\)\.$/);
+      assert.ok(corr, q.correctionText);
+      assert.equal(corr[1].replace(/ /g, ""), q.reponse);
+      assert.deepEqual([corr[2].replace(/ /g, ""), corr[3], corr[4].replace(/ /g, ""), corr[5]], [P.moitie(q.reponse), q.uniteReponse, P.double(q.reponse), q.uniteReponse]);
       // la vraie valeur, sa moitié et son double sont justes ; juste en dessous et juste au-dessus, non
       for (const v of [q.reponse, P.moitie(q.reponse), P.double(q.reponse)]) assert.ok(P.estJuste(q, v), `${v} pour ${q.reponse}`);
       const d = P.double(q.reponse), m = P.moitie(q.reponse);
@@ -490,7 +497,7 @@ test("je m'entraîne : « Action en classe » n'est jamais tirée, et sans elle 
   assert.doesNotMatch(corps("generateQuiz"), /getQuizData\(true\)/);
 });
 
-test("mêmes séries : pour un code, le diaporama redonne toujours la même série (empreintes du lot 7c)", () => {
+test("mêmes séries : pour un code, le diaporama redonne toujours la même série (empreintes du lot 8)", () => {
   // Lot 6 (28/11/2026) : les niveaux 2 et 3 des conversions tirent autrement, et chaque série suit sa recette (sens équilibrés,
   // une conversion 2 fois au plus) : les 12 séries changent, celles du niveau 1 seul aussi (c'est voulu). Empreintes du lot 5 (main cfddd12) :
   // b1bf5c6cea92df25 abfd8cc5cf7adc44 8ce458a12d6b1106 b1d19b6f4ff14216 041ef6dfb61a4dff 73e4d6de2a9c3668
@@ -509,7 +516,12 @@ test("mêmes séries : pour un code, le diaporama redonne toujours la même sér
   // changent (c'est voulu). Les séries sans problème ne changent pas (400 sur 400 identiques, sans-probleme.mjs). Empreintes du lot 7b (main fd0fcba) :
   // 0ce84bde809ef740 01646b7bb5a674fe 7783ded91845738a 197570c9b5581750 44f4d045ad157d66 29b0446c1550bd19
   // 2077a48149706d80 faa655745aab4736 094c1e8993494f0e c6bd821628aad86c a1f1bbc2a6526d6e 4588ac5be28337ba
-  const MAIN = ["a6a49b97e6247553", "180df04f2f76bd3e", "23b12b028226323f", "8b09af340aba561c", "6cb0f0403d6f6a80", "9103e876f879ff74", "ccf319ddbbbb2e00", "8714a028ada79d6c", "e522482bf622bcd2", "2cff48236fa77a87", "58bfdf26fbc0875d", "d02970badf80337a"];
+  // Lot 8 (28/11/2026) : les problèmes, les ordres de grandeur (sauf « Quelle grandeur ? » et « Classer ») et L ↔ m³ au niveau 1 tirent
+  // autrement ou disent autrement ; 11 des 12 séries en contiennent et changent (c'est voulu), la 10e (EMP9) ne change pas.
+  // Les séries sans case touchée ne changent pas (400 sur 400 identiques, intactes.mjs). Empreintes du lot 7c (main c955196) :
+  // a6a49b97e6247553 180df04f2f76bd3e 23b12b028226323f 8b09af340aba561c 6cb0f0403d6f6a80 9103e876f879ff74
+  // ccf319ddbbbb2e00 8714a028ada79d6c e522482bf622bcd2 2cff48236fa77a87 58bfdf26fbc0875d d02970badf80337a
+  const MAIN = ["f96a28b149ccb058", "77fde37f2fd6256f", "f5ee681152233214", "9c556375d34a61cc", "1ba5d93e3943ea31", "77c8cb605e43ff95", "2c88a76cd340b3d8", "da2b7f4ec2f152b2", "8ed8e17aef455796", "2cff48236fa77a87", "71e57ec96c5e6ee5", "98dced5d6d1239e1"];
   const CHAMPS = ["isProblem", "isEstimation", "qType", "valStr", "calcValStr", "sourceUnit", "targetUnit", "sourcePos", "targetPos", "choices", "correctIndex", "correctionText", "textId", "emoji", "caseCochee"];
   const toutes = ["length", "mass", "massT", "volL", "area", "volM3", "cross", "prob_add", "prob_sub", "prob_mult", "prob_div", "prob_frac", "prob_geom", "est_grandeur", "est_unit", "est_val", "est_tf", "est_action", "est_pont", "est_assoc", "est_trou", "est_tri"];
   const lot = [];
@@ -749,7 +761,7 @@ test("lot 4 : émojis, rappels, ponts et actions corrigés", () => {
   const e = (n) => NOMS_OBJETS().find((x) => x.n === n).e;
   assert.equal(e("la masse d'un tube de colle"), "");
   assert.equal(e("la quantité d'eau dans un grand arrosoir"), "");
-  assert.equal(e("l'espace pris par une grosse gomme"), "");
+  assert.equal(e("le volume d'une grosse gomme"), "");   // lot 8 : « l'espace pris par » devient « le volume de »
   assert.ok(!P.PONTS_DB.some((p) => /kilolitre|kL|dam³|km³/.test(p.q + p.c + p.w1 + p.w2)), "lot 7b : plus de kL, dam³ ni km³ dans les ponts");
   const tout = JSON.stringify([P.EST_DB, P.PONTS_DB, P.ACTIONS_DB]);
   assert.doesNotMatch(tout, /petit bassin|feuille de cahier|pèse exactement|épaule opposée|gourde pleine|comme une brique de lait|effaceur, un tube de colle/);
@@ -1431,10 +1443,10 @@ test("lot 7b : séries de 5, plusieurs niveaux cochés, toutes les cases ensembl
       assert.ok(Math.max(0, ...Object.values(vus)) === 1, `toutes les cases, niveaux ${niv} : un objet revient`);
     }
   }
-  // chaque case seule a assez de questions pour une série de 10 à chaque niveau (« Action en classe » : 9 au niveau 3, le menu le dit)
+  // chaque case seule a assez de questions pour une série de 10 à chaque niveau (lot 8 : « Action en classe » a 10 actions au niveau 3)
   for (const t of [...EST7, "est_action"]) for (const lvl of [1, 2, 3]) {
     const s = P.tirerSerie([t], [lvl], 10, `N7${t}${lvl}`);
-    assert.equal(s.length, t === "est_action" && lvl === 3 ? 9 : 10, `${t} niveau ${lvl}`);
+    assert.equal(s.length, 10, `${t} niveau ${lvl}`);
     if (t === "est_action") assert.ok(s.every((q) => P.ACTIONS_DB.find((a) => a.q === q.problemText).lvl === lvl));
   }
 });
@@ -1483,7 +1495,8 @@ test("lot 7c : chaque série de 10 suit sa recette (150 séries par famille et p
         const G = L.sorte === "vol" ? "m" : L.grand;
         if (UNITES_PB[x.u][0] < UNITES_PB[G][0] && GRANDEUR_DE(x.u) === GRANDEUR_DE(G)) assert.notEqual(enCentiemes(x.v, x.u) % (UNITES_PB[G][0] * 100n), 0n, `${ici} : ${x.v} ${x.u} se dit en ${G}`);
       }
-      for (const x of L.m) if (x.u === "mm") assert.notEqual(enCentiemes(x.v, "mm") % 10000n, 0n, `${ici} : ${x.v} mm se dit en cm`);
+      // lot 8 : une donnée en mm n'est jamais un nombre entier de cm (750 mm se dit 75 cm ; avant : pas un multiple de 100 mm)
+      for (const x of L.m) if (x.u === "mm") assert.notEqual(enCentiemes(x.v, "mm") % 1000n, 0n, `${ici} : ${x.v} mm se dit en cm`);
       if ((f === "div" || f === "frac") && !L.enGrande) assert.notEqual(enCentiemes(q.reponse, L.U) % (UNITES_PB[L.grand][0] * 100n), 0n, `${ici} : la part se dit en ${L.grand}`);
       if (f === "frac") { const fr = Object.keys(FRACTIONS_TEXTE).find((mot) => L.t.includes(mot)); assert.ok(FRAC_NIVEAU[lvl].includes(fr), `${ici} : ${fr}`); cnt(fr); }
       if (f === "geom") cnt(L.sorte); else cnt(L.g);
@@ -1542,7 +1555,7 @@ test("lot 7c : la banque des problèmes et le menu (« Fractions (½, ¼, ⅓…
   for (const [fam, liste] of Object.entries(P.PROBLEMES)) for (const o of liste) {
     assert.match(o.t, /^[A-ZÀ-Ý][^{}]*(\{[ABCFN]\}[^{}]*)+\.$/, o.t);
     if (fam !== "aire" && fam !== "aire1") assert.match(o.q, /, en \{U\} \?$/, o.t);
-    assert.doesNotMatch(o.t + " " + (o.q || ""), /fait \{A\}/.test(o.t) && !/tour de piste|longueur de piscine|course|randonnée fait/.test(o.t) ? /fait/ : /^$/, o.t);
+    assert.doesNotMatch(o.t + " " + (o.q || ""), /fait \{A\}/.test(o.t) && !/tour de piste|tour de la cour|longueur de piscine|course|randonnée fait/.test(o.t) ? /fait/ : /^$/, o.t);
     for (const u of o.u || []) assert.ok(["m-cm", "m-mm", "km-m", "kg-g", "t-kg", "L-cL", "L-mL"].includes(u), `${o.t} : ${u}`);
   }
   // les objets qui sont sortis du jeu (valeurs absurdes)
@@ -1555,4 +1568,169 @@ test("lot 7c : la banque des problèmes et le menu (« Fractions (½, ¼, ⅓…
   // le lien ne change pas : les liens déjà partagés gardent leurs cases
   assert.equal(P.CASES_LIEN.prob_frac, "fractions");
   assert.equal(P.CASES_LIEN.prob_geom, "perimetres-aires");
+});
+
+// ---- lot 8 (28/11/2026) : le correctif de l'audit Codex (main c955196). Tout est lu dans le texte, comme aux lots 7b et 7c.
+const SYMBOLES8 = { "la moitié": "½", "le quart": "¼", "les trois quarts": "¾", "le tiers": "⅓", "le cinquième": "⅕", "le dixième": "1/10" };
+// l'étape de la correction où se trouve la conversion du tableau (« 1) Conversion : 2 kg = 2 000 g » : 1)
+function etapeDuTableau(q) {
+  const c = sansBalises(q.correctionText).replace(/[\u00a0\u202f]/g, " "), conv = `${P.ecrire(q.valStr)} ${q.sourceUnit} = ${P.ecrire(q.calcValStr)} ${q.targetUnit}`.replace(/[\u00a0\u202f]/g, " ");
+  const etapes = c.split(/(?=\d\) )/).filter((x) => /^\d\) /.test(x));
+  const k = etapes.findIndex((x) => x.includes(conv));
+  return k < 0 ? null : k + 1;
+}
+
+test("lot 8 : l'aide d'un problème ne montre jamais le résultat d'un calcul (tableau vide, les deux unités repérées)", () => {
+  for (const f of FAMILLES) for (const lvl of [1, 2, 3]) {
+    P.setSeed(`AV8${f}${lvl}`);
+    let vides = 0;
+    for (let i = 0; i < 800; i++) {
+      const q = P.buildProblemLogic(lvl, f), e = etapeDuTableau(q), ici = `${f} niveau ${lvl} : ${sansBalises(q.problemText)} → ${sansBalises(q.correctionText)}`;
+      assert.ok(e, `${ici} : la conversion du tableau n'est pas dans la correction`);
+      // l'étape 1 convertit une donnée de l'énoncé : l'aide reste ; plus loin, on convertit un résultat calculé : l'aide est vide
+      assert.equal(q.aideVide, e > 1, ici);
+      if (e === 1) assert.ok(mesures7c(sansBalises(q.problemText)).some((x) => x.v === q.valStr && x.u === q.sourceUnit), `${ici} : la donnée n'est pas dans l'énoncé`);
+      if (q.aideVide) vides++;
+    }
+    // il y en a partout où l'on calcule d'abord : pas aux divisions et fractions du niveau 1 (réponse dans la petite unité), ni aux
+    // additions des niveaux 2 et 3 (une des deux mesures est toujours dans l'unité de la réponse : on convertit l'autre d'abord)
+    if (!(lvl === 1 && (f === "div" || f === "frac")) && !(lvl > 1 && f === "add")) assert.ok(vides > 0, `${f} niveau ${lvl} : aucune aide vide`);
+  }
+  // l'écran : aucun chiffre, une seconde fenêtre sur l'unité d'arrivée, la consigne du diaporama ; la fiche « remplie » reste vide
+  assert.match(corps("fillDiapoDigits"), /function fillDiapoDigits\(q, isCorrection, vide = false\) \{[\s\S]*const digits = vide \? \[\] : chiffresDuTableau\(q, isCorrection\);/);
+  assert.match(corps("montrerFenetres"), /positionDiapoCursor\(v\.sourcePos, false, v, false, false, vide\);\s*if \(vide\) positionDiapoCursor\(v\.targetPos, false, v, true, true, true\);/);
+  assert.match(corps("positionDiapoCursor"), /if \(cursor2\) cursor2\.style\.display = seconde \? '' : 'none';/);
+  assert.match(corps("positionDiapoCursor"), /if \(vide \|\| !currentStr\.includes\(','\)\) cursor\.classList\.add\('hide-comma'\);/);
+  assert.match(corps("updateUI"), /Étape 1\$\{NBSP\}: calcule, puis place ton résultat dans le tableau\./);
+  assert.match(corps("updateUI"), /fillDiapoDigits\(v, false, q\.aideVide\);\s*requestAnimationFrame\(\(\) => montrerFenetres\(v, q\.aideVide\)\);/);
+  assert.match(corps("montrerTableau"), /fillDiapoDigits\(v, final, !final && q\.aideVide\);/);
+  assert.match(corps("montrerTableau"), /if \(!final\) \{ montrerFenetres\(v, q\.aideVide\);/);
+  assert.match(corps("generatePrint"), /buildPrintContainer\(q, q\.aideVide \? 'empty' : 'filled'\)/);
+  assert.match(html, /<div class="cursor" id="diapoCursor2" style="display: none;"><\/div>/);
+});
+
+test("lot 8 : les fractions écrites avec leur symbole, et qui changent de grandeur d'une série à l'autre", () => {
+  for (const lvl of [1, 2, 3]) {
+    const surQuoi = {}, profils = new Set();
+    for (let k = 0; k < 150; k++) {
+      const s = P.tirerSerie(["prob_frac"], [lvl], 10, `FR8${k}`), profil = [];
+      for (const q of s) {
+        const L = lu7c(q), fr = Object.keys(FRACTIONS_TEXTE).find((mot) => L.t.includes(mot));
+        assert.ok(L.t.includes(`${fr} (${SYMBOLES8[fr]})`), `${L.t} : « ${fr} » sans « (${SYMBOLES8[fr]}) »`);
+        (surQuoi[fr] = surQuoi[fr] || new Set()).add(L.g);
+        profil.push(`${fr}:${L.g}`);
+      }
+      profils.add(profil.sort().join(" "));
+    }
+    // chaque fraction tombe sur au moins deux grandeurs (avant : tous les quarts du niveau 1 sur des masses, tous les dixièmes du niveau 3 aussi)
+    for (const [fr, g] of Object.entries(surQuoi)) assert.ok(g.size >= 2, `niveau ${lvl} : ${fr} toujours sur ${[...g]}`);
+    assert.ok(profils.size >= 40, `niveau ${lvl} : ${profils.size} répartitions différentes sur 150 séries`);
+  }
+  // le menu garde « Fractions (½, ¼, ⅓…) » ; le dixième s'écrit 1/10, qui s'affiche partout
+  assert.match(script, /const SYMBOLES_FRACTIONS = \{ '1\/2': '½', '1\/4': '¼', '3\/4': '¾', '1\/3': '⅓', '1\/5': '⅕', '1\/10': '1\/10' \};/);
+  assert.equal(P.relachesPb(), 0, "aucune question n'a dû assouplir sa recette");
+});
+
+test("lot 8 : les énoncés relus (partages égaux, pavés droits pleins, pommes, relais, tour de piste, mm, trois gabarits qui sortent)", () => {
+  const vus = new Set(), objets = new Set();
+  for (const f of FAMILLES) for (const lvl of [1, 2, 3]) {
+    P.setSeed(`E8${f}${lvl}`);
+    for (let i = 0; i < 1500; i++) { const q = P.buildProblemLogic(lvl, f); vus.add({ f, t: sansBalises(q.problemText).replace(/[\u00a0\u202f]/g, " ") }); objets.add(q.pb.objet); }
+  }
+  for (const { f, t } of vus) {
+    if (f === "div") assert.match(t, /égaux|égales|autant dans chacun|autant pour chacune|chacune la même distance|identiques/, `${t} : les parts ne sont pas dites égales`);
+    assert.doesNotMatch(t, /Je partage [^.]* dans \d+ verres\.|Combien de pommes|coureur/, t);
+    if (/tour de piste fait/.test(t)) assert.match(t, /tour de piste fait 400 m\./, t);
+    if (/×/.test(t)) assert.match(t, / en forme de pavé droit mesure /, t);
+    if (/×/.test(t) && /Combien d'eau/.test(t)) assert.match(t, /quand (il|elle) est plein(e)?, en L \?$/, t);
+    for (const x of mesures7c(t)) if (x.u === "mm") assert.notEqual(enCentiemes(x.v, "mm") % 1000n, 0n, `${t} : ${x.v} mm se dit en cm`);
+  }
+  // les trois gabarits qui ne sortaient jamais (deux valises, deux filets, le bidon qui remplit un arrosoir) ont été adaptés et sortent
+  for (const g of ["Je pose sur la balance une valise de {A} et un sac de {B}.", "Je pose sur la balance un filet de pommes de terre de {A} et un sac d'oignons de {B}.",
+                   "Dans un bidon d'eau de {A}, je remplis une bouteille de {B}.", "Un tour de la cour fait {A}.", "Pour un relais de {A}, {N} personnes courent chacune la même distance."]) assert.ok(objets.has(g), `${g} ne sort jamais`);
+  assert.equal(P.relachesPb(), 0);
+});
+
+test("lot 8 : « Quel objet ? » et « Associer » ne répètent plus les objets montrés", () => {
+  const nomDe = (c) => OBJ7().find((o) => P.typo(o.c.charAt(0).toUpperCase() + o.c.slice(1)) === P.typo(c)).n;
+  for (const lvl of [1, 2, 3]) for (let k = 0; k < 150; k++) {
+    // « Quel objet ? » : le sujet et les deux mauvais choix, tous comptés (au niveau 3, 32 objets pour 30 places : 2 fois au plus)
+    const vus = {};
+    for (const q of P.tirerSerie(["est_obj"], [lvl], 10, `QO8${k}`)) for (const c of q.choices) { const n = nomDe(c); vus[n] = (vus[n] || 0) + 1; }
+    assert.ok(Math.max(...Object.values(vus)) <= (lvl === 3 ? 2 : 1), `Quel objet ? niveau ${lvl} série QO8${k} : un objet montré ${Math.max(...Object.values(vus))} fois`);
+    // « Associer » : seul (niveau 3 : 30 places pour 32 objets, 2 fois au plus), et avec une case de conversion (Longueurs, Masses)
+    for (const [cases, max] of [[["est_assoc"], lvl === 3 ? 2 : 1], [["length", "est_assoc"], 1], [["mass", "est_assoc"], 1], [["area", "est_assoc"], 1]]) {
+      const a = {};
+      for (const q of P.tirerSerie(cases, [lvl], 10, `AS8${k}`)) for (const n of q.objets || []) a[n] = (a[n] || 0) + 1;
+      assert.ok(Math.max(0, ...Object.values(a)) <= max, `${cases} niveau ${lvl} série AS8${k} : un objet ${Math.max(...Object.values(a))} fois`);
+    }
+  }
+});
+
+test("lot 8 : les phrases « … est d'environ », les noms courts, « Quelle unité ? » sans l'autre unité de l'objet", () => {
+  // chaque sujet commence par ce qu'on mesure (« La quantité d'eau dans une baignoire… est d'environ 150 L », jamais « L'eau dans… »)
+  for (const { n } of OBJ7()) assert.match(n, /^(la|le|l') ?(longueur|hauteur|taille|épaisseur|distance|altitude|masse|quantité|dose|surface|superficie|volume) /, n);
+  const court = (n) => OBJ7().find((o) => o.n === n).c;
+  assert.equal(court("la surface de l'écran d'une tablette"), "l'écran d'une tablette");
+  assert.equal(court("la surface d'une table de classe pour deux"), "le plateau d'une table de classe pour deux");
+  assert.equal(court("le volume d'eau d'une piscine olympique"), "l'eau d'une piscine olympique");
+  assert.equal(court("le volume de chargement d'un camion de déménagement"), "l'espace de chargement d'un camion de déménagement");
+  P.setSeed("U8");
+  for (let i = 0; i < 4000; i++) {
+    const q = P.buildEstimationLogic(3, "est_unit", ["len", "mass", "cap", "area", "vol"]), it = OBJ7().find((o) => o.n === q.sujet).it;
+    assert.equal(q.choices.length, 3);
+    assert.equal(new Set(q.choices).size, 3);
+    if (it.autre) assert.ok(!q.choices.includes(it.autre.unit), `${q.sujet} : ${it.autre.unit} proposé comme faux`);
+  }
+});
+
+test("lot 8 : les corrections reprises (verres, valise, 1 mm, 10 m², repères de l'eau, 10 actions au niveau 3, fourchette du texte à trous)", () => {
+  const action = (debut) => P.ACTIONS_DB.find((a) => a.q.startsWith(debut));
+  assert.equal(action("Combien de verres").q, "Combien de verres de 20 cL peut-on remplir avec une bouteille de 1 litre ?");
+  assert.equal(action("Combien de verres").c, "5 verres (5 × 20 cL = 1 L).");
+  assert.match(action("Trace un trait d'environ 1 millimètre").c, /règle/);
+  assert.doesNotMatch(JSON.stringify(P.ACTIONS_DB), /petit point|un quart de la salle/);
+  assert.match(action("Trouve une surface dans la classe qui fait environ 10 m²").c, /carré d'un peu plus de 3 m de côté/);
+  assert.equal(P.ACTIONS_DB.filter((a) => a.lvl === 3).length, 10);
+  assert.ok(P.ACTIONS_DB.some((a) => a.q === "Combien de feuilles A4 faut-il pour couvrir environ 1 m² ?" && a.c === "Environ 16, car une feuille A4 fait environ 6 dm²."));
+  assert.doesNotMatch(JSON.stringify(P.EST_DB), /droit d'emporter en avion/);
+  // l'eau : un repère (environ), pas une équivalence ; l'équivalence reste pour 1 L = 1 dm³
+  P.setSeed("PONT8");
+  const rappels = new Set();
+  for (let i = 0; i < 3000; i++) { const q = P.buildEstimationLogic(1 + (i % 3), "est_pont", []); rappels.add(`${q.problemText} → ${sansBalises(q.correctionText)}`); }
+  for (const r of rappels) {
+    if (/d'eau pèse/.test(r)) assert.match(r, /→ Repère : 1 (L|m³|mL) d'eau a une masse d'environ /, r);
+    else assert.match(r, /→ L'équivalence est : /, r);
+  }
+  assert.equal([...rappels].filter((r) => /d'eau pèse/.test(r)).length, 3);
+  // texte à trous : le corrigé imprimé et le diaporama donnent la fourchette de l'écran
+  const q = P.buildEstimationLogic(2, "est_trou", ["cap"]);
+  assert.match(sansBalises(q.correctionText), /^Il fallait trouver la valeur : \S+ \(on accepte de .+ à .+\)\.$/);
+});
+
+test("lot 8 : un nombre ne se sépare pas de son unité dans « Je m'entraîne » (Classer, Associer, bilan)", () => {
+  assert.equal(P.insecables("1 000 L < 2 L"), "1\u00a0000\u00a0L < 2\u00a0L");
+  assert.equal(P.insecables("l'épaisseur d'une pièce de 2 €"), "l'épaisseur d'une pièce de 2\u00a0€");
+  assert.match(corps("dessinerClasser"), /creer\('button', 'jeton', insecables\(m\)\)/);
+  assert.match(corps("dessinerClasser"), /insecables\(q\.mesures\[k\]\)/);
+  assert.match(corps("dessinerClasser"), /`Le bon ordre\$\{NBSP\}: \$\{q\.ordre\.map\(insecables\)\.join\(' < '\)\}`/);
+  assert.match(corps("dessinerAssocier"), /creer\('span', '', insecables\(nom\)\)/);
+  assert.match(corps("afficherBilan"), /creer\('span', '', insecables\(resumeDe\(q\)\)\)/);
+  // les mesures des choix et d'Associer sont déjà écrites avec des espaces insécables (mesure(), typo())
+  P.setSeed("NB8");
+  for (let i = 0; i < 2000; i++) {
+    const q = P.buildEstimationLogic(1 + (i % 3), "est_assoc", []);
+    for (const v of q.valeurs) assert.doesNotMatch(v, /\d /, v);   // (un espace ordinaire après un chiffre)
+  }
+});
+
+test("lot 8 : L ↔ m³ au niveau 1, « 1 L = 1 dm³ » a sa place dans chaque série", () => {
+  for (let k = 0; k < 300; k++) {
+    const s = P.tirerSerie(["cross"], [1], 10, `LM8${k}`), meme = s.filter((q) => q.sourcePos === q.targetPos);
+    const L = meme.filter((q) => [q.sourceUnit, q.targetUnit].sort().join() === "L,dm³").length;
+    assert.equal(meme.length, 3, `série LM8${k}`);
+    assert.ok(L >= 1 && meme.length - L >= 1, `série LM8${k} : ${L} L = dm³, ${meme.length - L} mL = cm³`);
+    const cinq = P.tirerSerie(["cross"], [1], 5, `LM5${k}`).filter((q) => q.sourcePos === q.targetPos);
+    assert.ok(cinq.some((q) => [q.sourceUnit, q.targetUnit].sort().join() === "L,dm³"), `série de 5 LM5${k} sans 1 L = 1 dm³`);
+  }
 });

@@ -745,6 +745,7 @@
                 <div class="cursor" id="diapoCursor"></div>
                 <div class="handle handle-top" id="diapoHandleTop"><div class="h-text">L'UNITÉ DE<br>MESURE</div></div>
                 <div class="handle handle-bottom" id="diapoHandleBottom"><div class="h-text">LE CHIFFRE DES<br>UNITÉS</div></div>
+                <div class="cursor" id="diapoCursor2" style="display: none;"></div>
                 <div class="board-columns" id="diapoBoardColumns"></div>
             </div>
         </div>
@@ -915,8 +916,8 @@
             { t: "Je cours {A}, puis je marche {B}.", q: "Quelle distance ai-je parcourue en tout, en {U} ?", u: ['km-m'], a: [1000000, 10000000], b: [200000, 3000000] },
             { t: "Je pose sur la balance un sac de pommes de {A} et un autre de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [500, 5000] },
             { t: "Je pose sur la balance un colis de {A} et un autre de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [200, 20000] },
-            { t: "Je pose sur la balance un filet de pommes de terre de {A} et un autre de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [1000, 5000] },
-            { t: "Je pose sur la balance une valise de {A} et une autre de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [2000, 25000] },
+            { t: "Je pose sur la balance un filet de pommes de terre de {A} et un sac d'oignons de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [1000, 5000], b: [250, 2000] },
+            { t: "Je pose sur la balance une valise de {A} et un sac de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [2000, 25000], b: [200, 3000] },
             { t: "Dans mon cartable, il y a un classeur de {A} et une trousse de {B}.", q: "Quelle masse cela fait-il en tout, en {U} ?", u: ['kg-g'], a: [400, 2000], b: [100, 500] },
             { t: "Une camionnette pèse {A} à vide. On la charge de {B}.", q: "Quelle est sa masse chargée, en {U} ?", u: ['t-kg'], a: [1500000, 3500000], b: [100000, 1500000] },
             { t: "Un camion pèse {A} à vide. On le charge de {B} de sable.", q: "Quelle est sa masse chargée, en {U} ?", u: ['t-kg'], a: [3000000, 12000000], b: [500000, 8000000] },
@@ -947,7 +948,7 @@
             { t: "Dans une bouteille d'eau de {A}, je bois {B}.", q: "Combien d'eau reste-t-il, en {U} ?", u: ['L-cL', 'L-mL'], vals: ['500', '1000', '1500', '2000'], b: [50, 1500] },
             { t: "Dans une brique de lait de {A}, je verse {B} dans un bol.", q: "Combien de lait reste-t-il, en {U} ?", u: ['L-cL', 'L-mL'], vals: ['500', '1000'], b: [100, 500] },
             { t: "Dans un flacon de {A} de sauce soja, j'en verse {B}.", q: "Combien en reste-t-il, en {U} ?", u: ['L-cL', 'L-mL'], vals: ['150', '250', '500', '1000'], b: [5, 400] },
-            { t: "Dans un bidon d'eau de {A}, je remplis un arrosoir de {B}.", q: "Combien d'eau reste-t-il dans le bidon, en {U} ?", u: ['L-cL'], a: [5000, 20000], b: [1000, 10000] },
+            { t: "Dans un bidon d'eau de {A}, je remplis une bouteille de {B}.", q: "Combien d'eau reste-t-il dans le bidon, en {U} ?", u: ['L-cL'], a: [5000, 20000], b: [250, 1500] },
             { t: "Dans une carafe de {A}, je sers un verre de {B}.", q: "Combien reste-t-il dans la carafe, en {U} ?", u: ['L-cL', 'L-mL'], a: [500, 2000], b: [100, 330] }
         ],
         mult: [
@@ -958,7 +959,8 @@
             { t: "Une planche mesure {A}.", q: "Quelle longueur font {N} planches mises bout à bout, en {U} ?", u: ['m-cm', 'm-mm'], a: [1000, 4000] },
             { t: "Un tuyau mesure {A}.", q: "Quelle longueur font {N} tuyaux mis bout à bout, en {U} ?", u: ['m-cm', 'm-mm'], a: [1000, 6000] },
             { t: "Un sac de pommes de terre pèse {A}.", q: "Quelle est la masse de {N} sacs, en {U} ?", u: ['kg-g'], a: [2000, 10000] },
-            { t: "Un tour de piste fait {A}.", q: "Quelle distance font {N} tours, en {U} ?", u: ['km-m'], a: [200000, 400000], petite: true },
+            { t: "Un tour de piste fait {A}.", q: "Quelle distance font {N} tours, en {U} ?", u: ['km-m'], vals: ['400000'], n: [2, 20], petite: true },
+            { t: "Un tour de la cour fait {A}.", q: "Quelle distance font {N} tours, en {U} ?", u: ['km-m'], a: [150000, 350000], petite: true },
             { t: "Pour aller à l'école, je fais {A}.", q: "Quelle distance cela fait-il en {N} trajets, en {U} ?", u: ['km-m'], a: [300000, 5000000] },
             { t: "Une longueur de piscine fait {A}.", q: "Quelle distance font {N} longueurs, en {U} ?", u: ['km-m'], vals: ['25000', '50000'], n: [4, 40] },
             { t: "Un pavé de saumon pèse {A}.", q: "Quelle est la masse de {N} pavés, en {U} ?", u: ['kg-g'], a: [120, 250], petite: true },
@@ -986,7 +988,7 @@
             { t: "Je coupe une ficelle de {A} en {N} bouts égaux.", q: "Combien mesure un bout, en {U} ?", u: ['m-cm', 'm-mm'], a: [300, 5000] },
             { t: "Une randonnée de {A} se fait en {N} étapes égales.", q: "Combien mesure une étape, en {U} ?", u: ['km-m'], a: [5000000, 40000000] },
             { t: "Une route de {A} est coupée en {N} tronçons égaux.", q: "Combien mesure un tronçon, en {U} ?", u: ['km-m'], a: [500000, 10000000] },
-            { t: "Un relais de {A} est couru par {N} coureurs, chacun la même distance.", q: "Quelle distance court chaque coureur, en {U} ?", u: ['km-m'], a: [400000, 10000000], n: [2, 6] },
+            { t: "Pour un relais de {A}, {N} personnes courent chacune la même distance.", q: "Quelle distance court chaque personne, en {U} ?", u: ['km-m'], a: [400000, 10000000], n: [2, 6] },
             { t: "Je partage un gâteau de {A} en {N} parts égales.", q: "Combien pèse une part, en {U} ?", u: ['kg-g'], a: [500, 2000] },
             { t: "Je partage {A} de bonbons en {N} sachets égaux.", q: "Combien pèse un sachet, en {U} ?", u: ['kg-g'], a: [100, 1000] },
             { t: "Je partage {A} de pâte en {N} boules égales.", q: "Combien pèse une boule, en {U} ?", u: ['kg-g'], a: [300, 2000] },
@@ -995,7 +997,7 @@
             { t: "Un camion transporte {A} de gravier en {N} voyages égaux.", q: "Combien pèse un chargement, en {U} ?", u: ['t-kg'], a: [2000000, 30000000] },
             { t: "On partage {A} de foin entre {N} fermes, autant pour chacune.", q: "Combien de foin reçoit chaque ferme, en {U} ?", u: ['t-kg'], a: [1000000, 10000000] },
             { t: "Je verse {A} de jus dans {N} verres, autant dans chacun.", q: "Combien y a-t-il dans un verre, en {U} ?", u: ['L-cL', 'L-mL'], a: [500, 2000], r: [50, 300] },
-            { t: "Je partage {A} de sirop de grenadine dans {N} verres.", q: "Combien y a-t-il dans un verre, en {U} ?", u: ['L-cL', 'L-mL'], a: [200, 1000], r: [20, 150], petite: true },
+            { t: "Je verse {A} de sirop à l'eau dans {N} verres, autant dans chacun.", q: "Combien y a-t-il dans un verre, en {U} ?", u: ['L-cL', 'L-mL'], a: [200, 1000], r: [80, 250], petite: true },
             { t: "Je verse un bidon de {A} dans {N} arrosoirs, autant dans chacun.", q: "Combien y a-t-il dans un arrosoir, en {U} ?", u: ['L-cL'], a: [5000, 20000], r: [1000, 10000] },
             { t: "Je remplis {N} bouteilles identiques avec {A} d'eau.", q: "Combien contient une bouteille, en {U} ?", u: ['L-cL', 'L-mL'], a: [1000, 10000], r: [250, 2000] }
         ],
@@ -1012,7 +1014,7 @@
             { t: "Pour une recette, j'utilise {F} d'une plaquette de beurre de {A}.", q: "Combien de beurre est-ce, en {U} ?", u: ['kg-g'], vals: ['250', '500'], petite: true },
             { t: "Je mange {F} d'une tablette de chocolat de {A}.", q: "Combien de chocolat ai-je mangé, en {U} ?", u: ['kg-g'], vals: ['100', '200'], petite: true },
             { t: "Nous mangeons {F} d'un gâteau de {A}.", q: "Combien de gâteau avons-nous mangé, en {U} ?", u: ['kg-g'], a: [500, 3000] },
-            { t: "Je donne {F} d'un sac de pommes de {A} à ma voisine.", q: "Combien de pommes est-ce, en {U} ?", u: ['kg-g'], a: [1000, 6000] },
+            { t: "Je donne {F} d'un sac de pommes de {A} à ma voisine.", q: "Quelle masse de pommes est-ce, en {U} ?", u: ['kg-g'], a: [1000, 6000] },
             { t: "Un camion décharge {F} d'un tas de {A} de sable.", q: "Combien de sable est-ce, en {U} ?", u: ['t-kg'], a: [500000, 10000000] },
             { t: "On a déjà livré {F} d'une commande de {A} de bois.", q: "Combien de bois a-t-on livré, en {U} ?", u: ['t-kg'], a: [1000000, 20000000] },
             { t: "Je bois {F} d'une bouteille de lait de {A}.", q: "Combien de lait est-ce, en {U} ?", u: ['L-cL', 'L-mL'], vals: ['500', '1000', '1500', '2000'] },
@@ -1047,14 +1049,14 @@
         ],
         // le volume : au niveau 2, les trois mesures en cm ; au niveau 3, deux en m et une en cm ; la réponse en L (r : [min, max] en L)
         vol: [
-            { t: "Un aquarium mesure {A} × {B} × {C}.", q: "Combien d'eau contient-il, en {U} ?", lvl: 2, a: [200, 1200], r: [10, 400] },
-            { t: "Un bac à fleurs mesure {A} × {B} × {C}.", q: "Combien de terreau faut-il pour le remplir, en {U} ?", lvl: 2, a: [200, 1000], r: [5, 100] },
-            { t: "Une glacière mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 2, a: [200, 700], r: [10, 80] },
-            { t: "Un carton mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 2, a: [100, 800], r: [5, 150] },
-            { t: "Une citerne mesure {A} × {B} × {C}.", q: "Combien d'eau contient-elle, en {U} ?", lvl: 3, a: [500, 3000], r: [500, 10000] },
-            { t: "Un bassin mesure {A} × {B} × {C}.", q: "Combien d'eau contient-il, en {U} ?", lvl: 3, a: [300, 5000], r: [500, 20000] },
-            { t: "Une benne mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 3, a: [500, 4000], r: [2000, 30000] },
-            { t: "Un bac à sable mesure {A} × {B} × {C}.", q: "Combien de sable faut-il pour le remplir, en {U} ?", lvl: 3, a: [200, 2500], r: [100, 3000] }
+            { t: "Un aquarium en forme de pavé droit mesure {A} × {B} × {C}.", q: "Combien d'eau contient-il quand il est plein, en {U} ?", lvl: 2, a: [200, 1200], r: [10, 400] },
+            { t: "Un bac à fleurs en forme de pavé droit mesure {A} × {B} × {C}.", q: "Combien de terreau faut-il pour le remplir, en {U} ?", lvl: 2, a: [200, 1000], r: [5, 100] },
+            { t: "Une glacière en forme de pavé droit mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 2, a: [200, 700], r: [10, 80] },
+            { t: "Un carton en forme de pavé droit mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 2, a: [100, 800], r: [5, 150] },
+            { t: "Une citerne en forme de pavé droit mesure {A} × {B} × {C}.", q: "Combien d'eau contient-elle quand elle est pleine, en {U} ?", lvl: 3, a: [500, 3000], r: [500, 10000] },
+            { t: "Un bassin en forme de pavé droit mesure {A} × {B} × {C}.", q: "Combien d'eau contient-il quand il est plein, en {U} ?", lvl: 3, a: [300, 5000], r: [500, 20000] },
+            { t: "Une benne en forme de pavé droit mesure {A} × {B} × {C}.", q: "Quel est son volume, en {U} ?", lvl: 3, a: [500, 4000], r: [2000, 30000] },
+            { t: "Un bac à sable en forme de pavé droit mesure {A} × {B} × {C}.", q: "Combien de sable faut-il pour le remplir, en {U} ?", lvl: 3, a: [200, 2500], r: [100, 3000] }
         ]
     };
 
@@ -1077,7 +1079,7 @@
     }
 
     const ACTIONS_DB = [
-        { lvl: 1, q: "Trace un trait d'environ 1 millimètre (1 mm) sur ton ardoise.", c: "C'est un petit point, l'épaisseur de la mine de ton crayon." },
+        { lvl: 1, q: "Trace un trait d'environ 1 millimètre (1 mm) sur ton ardoise.", c: "Vérifie avec ta règle : 1 mm, c'est l'écart entre deux petits traits voisins." },
         { lvl: 1, q: "Trace un trait d'exactement 1 décimètre (1 dm).", c: "C'est 10 cm, environ la largeur de ta main." },
         { lvl: 1, q: "Montre environ 1 cm avec tes doigts !", c: "C'est à peu près la largeur de ton petit doigt." },
         { lvl: 1, q: "Montre un espace de 10 cm entre tes deux mains.", c: "Vérifie avec ta règle graduée !" },
@@ -1095,24 +1097,25 @@
         { lvl: 2, q: "Estime la hauteur de la grande armoire de la classe.", c: "Généralement autour de 2 mètres." },
         { lvl: 2, q: "Quelle est à peu près la surface au sol de ta chambre à la maison ?", c: "Souvent entre 9 m² et 12 m²." },
         { lvl: 2, q: "Fais exactement 3 grands pas dans la classe. Quelle distance as-tu parcourue ?", c: "Un grand pas fait environ 1 mètre, donc environ 3 mètres." },
-        { lvl: 2, q: "Combien de verres d'eau peut-on remplir avec une bouteille de 1 litre ?", c: "Environ 4 ou 5 verres de 20 cL." },
+        { lvl: 2, q: "Combien de verres de 20 cL peut-on remplir avec une bouteille de 1 litre ?", c: "5 verres (5 × 20 cL = 1 L)." },
         { lvl: 2, q: "Prends ton cartable rempli : combien de kilogrammes pèse-t-il, selon toi ?", c: "Souvent entre 4 et 7 kilogrammes." },
         { lvl: 2, q: "Montre un objet dans la classe qui a une capacité d'environ 10 litres.", c: "Exemple : un grand seau." },
 
         { lvl: 3, q: "Montre une surface plane dans la classe qui fait environ 1 m².", c: "Exemples : une demi-porte, un grand bureau." },
-        { lvl: 3, q: "Trouve une surface dans la classe qui fait environ 10 m².", c: "Exemple : un quart de la salle." },
+        { lvl: 3, q: "Trouve une surface dans la classe qui fait environ 10 m².", c: "Exemple : un carré d'un peu plus de 3 m de côté, au sol." },
         { lvl: 3, q: "Quelle est la surface au sol de toute notre salle de classe ?", c: "Souvent autour de 50 m²." },
         { lvl: 3, q: "Cite un objet du quotidien qui a un volume d'environ 1 cm³.", c: "Exemples : un petit dé à jouer, un morceau de sucre." },
         { lvl: 3, q: "Regarde par la fenêtre : montre un objet situé à environ 100 mètres de nous.", c: "Exemples : le bout de la cour, un arbre très éloigné, un bâtiment d'en face." },
         { lvl: 3, q: "À quelle distance se trouve le portail d'entrée depuis notre salle ?", c: "Débats avec tes camarades : plutôt 50 m, 100 m ou 200 m ?" },
         { lvl: 3, q: "Cite un animal ou un objet de la rue qui pèse environ 1 tonne (1 000 kg).", c: "Exemples : une petite voiture, une vache." },
         { lvl: 3, q: "Quel est à peu près le volume intérieur de ton sac à dos (en litres) ?", c: "Un sac de classe fait souvent entre 15 et 30 litres (15 à 30 dm³)." },
-        { lvl: 3, q: "Combien de seaux d'eau de 10 L faut-il pour faire 1 m³ d'eau ?", c: "Il faut 100 seaux ! (Puisque 1 m³ = 1 000 L.)" }
+        { lvl: 3, q: "Combien de seaux d'eau de 10 L faut-il pour faire 1 m³ d'eau ?", c: "Il faut 100 seaux ! (Puisque 1 m³ = 1 000 L.)" },
+        { lvl: 3, q: "Combien de feuilles A4 faut-il pour couvrir environ 1 m² ?", c: "Environ 16, car une feuille A4 fait environ 6 dm²." }
     ];
 
     // Lot 7b : 12, 12 et 11 ponts (assez pour une série de 10 à chaque niveau seul) ; plus de kL, dam³ ni km³
     const PONTS_DB = [
-        { lvl: 1, q: "1 litre d'eau pèse :", c: "1 kg", w1: "100 g", w2: "10 kg", e: "💧" },
+        { lvl: 1, q: "1 litre d'eau pèse :", c: "1 kg", w1: "100 g", w2: "10 kg", e: "💧", rappel: "Repère : 1 L d'eau a une masse d'environ <strong>1 kg</strong>." },
         { lvl: 1, q: "Un demi-litre (½ L), c'est la même chose que :", c: "50 cL", w1: "5 cL", w2: "500 cL", e: "🥛" },
         { lvl: 1, q: "Un demi-kilo (½ kg) de farine, c'est :", c: "500 g", w1: "50 g", w2: "5 000 g", e: "⚖️" },
         { lvl: 1, q: "Le mot « kilo » (comme dans kilomètre ou kilogramme) veut dire :", c: "1 000", w1: "100", w2: "10 000", e: "🧠" },
@@ -1125,7 +1128,7 @@
         { lvl: 1, q: "Un demi-kilomètre (½ km), c'est :", c: "500 m", w1: "50 m", w2: "5 000 m", e: "🚶" },
         { lvl: 1, q: "Le mot « centi » (comme dans centimètre) veut dire :", c: "Cent fois plus petit", w1: "Dix fois plus petit", w2: "Mille fois plus petit", e: "🔍" },
         { lvl: 2, q: "1 litre, c'est exactement le même volume que :", c: "1 dm³", w1: "1 m³", w2: "1 cm³", e: "📦" },
-        { lvl: 2, q: "1 mètre cube (1 m³) d'eau pèse :", c: "1 tonne (1 000 kg)", w1: "100 kg", w2: "10 tonnes", e: "🌊" },
+        { lvl: 2, q: "1 mètre cube (1 m³) d'eau pèse :", c: "1 tonne (1 000 kg)", w1: "100 kg", w2: "10 tonnes", e: "🌊", rappel: "Repère : 1 m³ d'eau a une masse d'environ <strong>1 tonne (1 000 kg)</strong>." },
         { lvl: 2, q: "Un quart de litre (¼ L), c'est :", c: "25 cL", w1: "15 cL", w2: "250 cL", e: "🥛" },
         { lvl: 2, q: "Trois quarts de kilo (¾ kg), c'est :", c: "750 g", w1: "75 g", w2: "340 g", e: "⚖️" },
         { lvl: 2, q: "Le mot « milli » (comme dans millimètre) veut dire :", c: "Mille fois plus petit", w1: "Cent fois plus petit", w2: "Un million de fois plus petit", e: "🔍" },
@@ -1137,7 +1140,7 @@
         { lvl: 2, q: "1 gramme (1 g), c'est :", c: "1 000 mg", w1: "100 mg", w2: "10 mg", e: "⚖️" },
         { lvl: 2, q: "Une canette de 33 cL, c'est à peu près :", c: "Un tiers de litre", w1: "Un quart de litre", w2: "La moitié d'un litre", e: "🥤" },
         { lvl: 3, q: "1 millilitre (1 mL), c'est équivalent à :", c: "1 cm³", w1: "1 dm³", w2: "1 mm³", e: "🧪" },
-        { lvl: 3, q: "1 millilitre (1 mL) d'eau pèse :", c: "1 gramme (1 g)", w1: "1 milligramme", w2: "10 grammes", e: "💧" },
+        { lvl: 3, q: "1 millilitre (1 mL) d'eau pèse :", c: "1 gramme (1 g)", w1: "1 milligramme", w2: "10 grammes", e: "💧", rappel: "Repère : 1 mL d'eau a une masse d'environ <strong>1 gramme (1 g)</strong>." },
         { lvl: 3, q: "Un dixième de litre (1/10 L), c'est :", c: "10 cL (ou 1 dL)", w1: "1 cL", w2: "100 cL", e: "🥛" },
         { lvl: 3, q: "En agriculture, 1 hectare (1 ha), c'est la même surface que :", c: "1 hm² (10 000 m²)", w1: "1 km²", w2: "1 dam²", e: "🚜" },
         { lvl: 3, q: "Un carré de 1 mètre de côté (1 m²), c'est :", c: "10 000 cm²", w1: "100 cm²", w2: "1 000 cm²", e: "🟨" },
@@ -1203,7 +1206,7 @@
             { items: [{n: "la masse d'un ananas Victoria", c: "un ananas Victoria", e: "🍍", pour: "combien coûte un ananas Victoria vendu au poids"}], val: 800, unit: "g", autre: { val: "0,8", unit: "kg" }, repere: "800 g = 0,8 kg, un ananas de La Réunion", lvl: 3 },
             { items: [{n: "la masse d'un nouveau-né", c: "un nouveau-né", e: "👶", pour: "ce qu'affiche la balance de la maternité à la naissance d'un bébé"}], val: 3.5, unit: "kg", autre: { val: "3500", unit: "g" }, repere: "3,5 kg = 3 500 g, un bébé à la naissance", lvl: 3 },
             { items: [{n: "la masse d'un cartable rempli", c: "un cartable rempli", e: "🎒", pour: "si un cartable n'est pas trop lourd pour ton dos"}], val: 5, unit: "kg", autre: { val: "5000", unit: "g" }, repere: "5 kg = 5 000 g, un cartable plein de livres", lvl: 3 },
-            { items: [{n: "la masse d'une valise pleine", c: "une valise pleine", e: "🧳", pour: "si une valise peut partir en soute dans l'avion"}], val: 20, unit: "kg", autre: { val: "20000", unit: "g" }, repere: "20 kg = 20 000 g, ce qu'on a le droit d'emporter en avion", lvl: 3 },
+            { items: [{n: "la masse d'une valise pleine", c: "une valise pleine", e: "🧳", pour: "si une valise peut partir en soute dans l'avion"}], val: 20, unit: "kg", autre: { val: "20000", unit: "g" }, repere: "20 kg = 20 000 g, une valise de voyage bien remplie", lvl: 3 },
             { items: [{n: "la masse d'un cheval", c: "un cheval", e: "🐎", pour: "si une remorque peut transporter un cheval"}], val: 500, unit: "kg", autre: { val: "0,5", unit: "t" }, repere: "500 kg = 0,5 t, un gros animal de ferme", lvl: 3 },
             { items: [{n: "la masse d'une baleine bleue", c: "une baleine bleue", e: "🐋", pour: "si une baleine bleue est plus lourde qu'un camion"}], val: 150, unit: "t", autre: { val: "150000", unit: "kg" }, repere: "150 t = 150 000 kg, l'animal le plus lourd", lvl: 3 }
         ],
@@ -1214,13 +1217,13 @@
             { items: [{n: "la quantité d'eau dans une grande bouteille", c: "une grande bouteille d'eau", e: "🍾", pour: "combien d'eau on emporte avec une grande bouteille"}], val: 1.5, unit: "L", repere: "1,5 L = la grande bouteille d'eau", lvl: 1 },
             { items: [{n: "la quantité d'eau dans un grand arrosoir", c: "un grand arrosoir", e: "", pour: "combien de fois il faut remplir un arrosoir pour arroser le jardin"}], val: 10, unit: "L", repere: "10 L = lourd à porter", lvl: 1 },
             { items: [{n: "la quantité d'essence dans le réservoir d'une voiture", c: "le réservoir d'une voiture", e: "⛽", pour: "combien d'essence on met pour faire le plein d'une voiture"}], val: 50, unit: "L", repere: "50 L = faire le plein", lvl: 1 },
-            { items: [{n: "l'eau dans une baignoire bien remplie", c: "une baignoire bien remplie", e: "🛁", pour: "combien d'eau il faut pour remplir une baignoire"}], val: 150, unit: "L", repere: "150 L = un très grand bain", lvl: 1 },
+            { items: [{n: "la quantité d'eau dans une baignoire bien remplie", c: "une baignoire bien remplie", e: "🛁", pour: "combien d'eau il faut pour remplir une baignoire"}], val: 150, unit: "L", repere: "150 L = un très grand bain", lvl: 1 },
 
             { items: [{n: "la dose de sirop pour la toux", c: "une cuillère à soupe de sirop", e: "🥄", pour: "combien de sirop on prend pour une dose contre la toux"}], val: 15, unit: "mL", repere: "15 mL = une cuillère à soupe", lvl: 2 },
             { items: [{n: "la quantité de dentifrice dans un tube", c: "un tube de dentifrice", e: "🪥", pour: "combien de dentifrice on achète avec un tube"}], val: 75, unit: "mL", repere: "75 mL = un tube de salle de bains", lvl: 2 },
             { items: [{n: "la quantité de soupe dans un bol", c: "un bol", e: "🥣", pour: "combien de soupe on sert à chaque personne"}], val: 30, unit: "cL", repere: "30 cL = un bol bien rempli", lvl: 2 },
             { items: [{n: "la quantité de lait dans une brique", c: "une brique de lait", e: "🥛", pour: "combien de briques de lait il faut pour une recette"}], val: 1, unit: "L", repere: "1 L = une brique de lait", lvl: 2 },
-            { items: [{n: "l'eau utilisée par une chasse d'eau", c: "une chasse d'eau", e: "🚽", pour: "combien d'eau part quand on tire la chasse"}], val: 6, unit: "L", repere: "6 L = quatre grandes bouteilles d'eau", lvl: 2 },
+            { items: [{n: "la quantité d'eau utilisée par une chasse d'eau", c: "une chasse d'eau", e: "🚽", pour: "combien d'eau part quand on tire la chasse"}], val: 6, unit: "L", repere: "6 L = quatre grandes bouteilles d'eau", lvl: 2 },
             { items: [{n: "la quantité d'eau dans un aquarium de salon", c: "un aquarium de salon", e: "🐠", pour: "combien d'eau il faut pour remplir un aquarium de salon"}], val: 60, unit: "L", repere: "60 L = quarante grandes bouteilles d'eau", lvl: 2 },
             { items: [{n: "la quantité d'eau dans une petite piscine gonflable", c: "une petite piscine gonflable", e: "🛟", pour: "combien d'eau il faut pour remplir une petite piscine gonflable"}], val: 200, unit: "L", repere: "200 L = beaucoup de seaux", lvl: 2 },
 
@@ -1242,7 +1245,7 @@
 
             { items: [{n: "la surface d'une tête d'épingle", c: "une tête d'épingle", e: "📍", pour: "combien de place une tête d'épingle couvre sur ta feuille"}], val: 1, unit: "mm²", repere: "1 mm² = une toute petite pointe", lvl: 2, unite: false },
             { items: [{n: "la surface de l'ongle de ton pouce", c: "l'ongle de ton pouce", e: "💅", pour: "si une gommette couvre tout l'ongle de ton pouce"}], val: 1, unit: "cm²", repere: "1 cm² = l'ongle du pouce", lvl: 2 },
-            { items: [{n: "la surface de l'écran d'une tablette", c: "une tablette", e: "📱", pour: "combien de film protecteur il faut pour couvrir l'écran d'une tablette"}], val: 300, unit: "cm²", repere: "300 cm² = un petit écran", lvl: 2 },
+            { items: [{n: "la surface de l'écran d'une tablette", c: "l'écran d'une tablette", e: "📱", pour: "combien de film protecteur il faut pour couvrir l'écran d'une tablette"}], val: 300, unit: "cm²", repere: "300 cm² = un petit écran", lvl: 2 },
             { items: [{n: "la surface d'une porte", c: "une porte", e: "🚪", pour: "combien de peinture il faut pour une porte"}], val: 2, unit: "m²", repere: "2 m² = une porte de maison", lvl: 2 },
             { items: [{n: "la surface d'un court de tennis", c: "un court de tennis", e: "🎾", pour: "combien de terre battue il faut étaler sur un court de tennis"}], val: 250, unit: "m²", repere: "250 m² = un court de tennis", lvl: 2 },
             { items: [{n: "la superficie de Paris", c: "Paris", e: "🗼", pour: "combien de terrain couvre la ville de Paris"}], val: 100, unit: "km²", repere: "100 km² = une grande ville", lvl: 2 },
@@ -1251,35 +1254,37 @@
             { items: [{n: "la surface d'un post-it", c: "un post-it", e: "🗒️", pour: "combien de post-it il faut pour couvrir une affiche"}], val: 50, unit: "cm²", autre: { val: "0,5", unit: "dm²" }, repere: "50 cm² = 0,5 dm², un petit carré de papier collant", lvl: 3 },
             { items: [{n: "la surface d'une carte postale", c: "une carte postale", e: "📮", pour: "combien de cartes postales tiennent sur un panneau"}], val: 150, unit: "cm²", autre: { val: "1,5", unit: "dm²" }, repere: "150 cm² = 1,5 dm², une carte postale", lvl: 3 },
             { items: [{n: "la surface d'un tapis de souris", c: "un tapis de souris", e: "🖱️", pour: "si un tapis de souris tient à côté du clavier"}], val: 400, unit: "cm²", autre: { val: "4", unit: "dm²" }, repere: "400 cm² = 4 dm², un tapis de souris", lvl: 3 },
-            { items: [{n: "la surface d'une table de classe pour deux", c: "une table de classe pour deux", e: "🪑", pour: "combien de nappe en papier il faut pour couvrir une table de classe"}], val: 0.6, unit: "m²", autre: { val: "60", unit: "dm²" }, repere: "0,6 m² = 60 dm², une table pour deux", lvl: 3 },
+            { items: [{n: "la surface d'une table de classe pour deux", c: "le plateau d'une table de classe pour deux", e: "🪑", pour: "combien de nappe en papier il faut pour couvrir une table de classe"}], val: 0.6, unit: "m²", autre: { val: "60", unit: "dm²" }, repere: "0,6 m² = 60 dm², une table pour deux", lvl: 3 },
             { items: [{n: "la surface d'une serviette de bain", c: "une serviette de bain", e: "🛁", pour: "si une serviette de bain couvre toute la place sur le sable"}], val: 1, unit: "m²", autre: { val: "10000", unit: "cm²" }, repere: "1 m² = 10 000 cm², une grande serviette", lvl: 3 },
             { items: [{n: "la surface d'un champ de canne", c: "un champ de canne", e: "🌾", pour: "combien de terrain couvre un champ de canne"}], val: 1, unit: "ha", autre: { val: "10000", unit: "m²" }, repere: "1 ha = 10 000 m², un petit champ de canne", lvl: 3, unite: false }
         ],
         vol: [
-            { items: [{n: "l'espace pris par un dé à jouer", c: "un dé à jouer", e: "🎲", pour: "combien de place prend un dé dans une boîte de jeu"}], val: 1, unit: "cm³", repere: "1 cm³ = un petit dé", lvl: 1 },
-            { items: [{n: "l'espace pris par une grosse gomme", c: "une grosse gomme", e: "", pour: "combien de place prend une grosse gomme dans ta trousse"}], val: 15, unit: "cm³", repere: "15 cm³ = un petit objet en 3D", lvl: 1 },
-            { items: [{n: "l'espace pris par une boîte à chaussures", c: "une boîte à chaussures", e: "👟", pour: "combien de place prend une boîte à chaussures dans un placard"}], val: 6, unit: "dm³", repere: "6 dm³ = 6 litres", lvl: 1 },
-            { items: [{n: "l'espace dans un carton de déménagement", c: "un carton de déménagement", e: "📦", pour: "combien de livres tiennent dans un carton de déménagement"}], val: 50, unit: "dm³", repere: "50 dm³ = 50 litres", lvl: 1 },
-            { items: [{n: "l'espace à l'intérieur d'une cabine de douche", c: "une cabine de douche", e: "🚿", pour: "combien d'air il y a dans une cabine de douche"}], val: 2, unit: "m³", repere: "2 m³ = la place pour une personne debout", lvl: 1 },
-            { items: [{n: "l'espace dans un garage", c: "un garage", e: "🏠", pour: "combien de cartons on peut entasser dans un garage"}], val: 50, unit: "m³", repere: "50 m³ = la place pour une voiture et des étagères", lvl: 1 },
+            { items: [{n: "le volume d'un dé à jouer", c: "un dé à jouer", e: "🎲", pour: "combien de place prend un dé dans une boîte de jeu"}], val: 1, unit: "cm³", repere: "1 cm³ = un petit dé", lvl: 1 },
+            { items: [{n: "le volume d'une grosse gomme", c: "une grosse gomme", e: "", pour: "combien de place prend une grosse gomme dans ta trousse"}], val: 15, unit: "cm³", repere: "15 cm³ = un petit objet en 3D", lvl: 1 },
+            { items: [{n: "le volume d'une boîte à chaussures", c: "une boîte à chaussures", e: "👟", pour: "combien de place prend une boîte à chaussures dans un placard"}], val: 6, unit: "dm³", repere: "6 dm³ = 6 litres", lvl: 1 },
+            { items: [{n: "le volume d'un carton de déménagement", c: "un carton de déménagement", e: "📦", pour: "combien de livres tiennent dans un carton de déménagement"}], val: 50, unit: "dm³", repere: "50 dm³ = 50 litres", lvl: 1 },
+            { items: [{n: "le volume d'une cabine de douche", c: "une cabine de douche", e: "🚿", pour: "combien d'air il y a dans une cabine de douche"}], val: 2, unit: "m³", repere: "2 m³ = la place pour une personne debout", lvl: 1 },
+            { items: [{n: "le volume d'un garage", c: "un garage", e: "🏠", pour: "combien de cartons on peut entasser dans un garage"}], val: 50, unit: "m³", repere: "50 m³ = la place pour une voiture et des étagères", lvl: 1 },
 
-            { items: [{n: "l'espace pris par une balle de ping-pong", c: "une balle de ping-pong", e: "🏓", pour: "combien de balles de ping-pong tiennent dans une boîte"}], val: 30, unit: "cm³", repere: "30 cm³ = une petite balle", lvl: 2 },
-            { items: [{n: "l'espace dans une boîte de céréales", c: "une boîte de céréales", e: "🥣", pour: "combien de boîtes de céréales tiennent dans un placard"}], val: 4, unit: "dm³", repere: "4 dm³ = 4 litres", lvl: 2 },
-            { items: [{n: "l'espace dans un four à micro-ondes", c: "un four à micro-ondes", e: "🍲", pour: "si un grand plat entre dans un four à micro-ondes"}], val: 25, unit: "dm³", repere: "25 dm³ = 25 litres", lvl: 2 },
-            { items: [{n: "l'espace dans le coffre d'une voiture familiale", c: "le coffre d'une voiture", e: "🚗", pour: "combien de bagages on peut ranger dans le coffre d'une voiture"}], val: 500, unit: "dm³", repere: "500 dm³ = 500 litres", lvl: 2, unite: false },
-            { items: [{n: "l'espace de chargement d'un camion de déménagement", c: "un camion de déménagement", e: "🚛", pour: "combien de meubles on peut charger dans un camion de déménagement"}], val: 30, unit: "m³", repere: "30 m³ = beaucoup de meubles", lvl: 2 },
-            { items: [{n: "le volume d'eau d'une piscine olympique", c: "une piscine olympique", e: "🏊", pour: "quelle place prend toute l'eau d'une piscine olympique"}], val: 2500, unit: "m³", repere: "2 500 m³ = un grand bassin de 50 m", lvl: 2 },
+            { items: [{n: "le volume d'une balle de ping-pong", c: "une balle de ping-pong", e: "🏓", pour: "combien de balles de ping-pong tiennent dans une boîte"}], val: 30, unit: "cm³", repere: "30 cm³ = une petite balle", lvl: 2 },
+            { items: [{n: "le volume d'une boîte de céréales", c: "une boîte de céréales", e: "🥣", pour: "combien de boîtes de céréales tiennent dans un placard"}], val: 4, unit: "dm³", repere: "4 dm³ = 4 litres", lvl: 2 },
+            { items: [{n: "le volume intérieur d'un four à micro-ondes", c: "un four à micro-ondes", e: "🍲", pour: "si un grand plat entre dans un four à micro-ondes"}], val: 25, unit: "dm³", repere: "25 dm³ = 25 litres", lvl: 2 },
+            { items: [{n: "le volume du coffre d'une voiture familiale", c: "le coffre d'une voiture", e: "🚗", pour: "combien de bagages on peut ranger dans le coffre d'une voiture"}], val: 500, unit: "dm³", repere: "500 dm³ = 500 litres", lvl: 2, unite: false },
+            { items: [{n: "le volume de chargement d'un camion de déménagement", c: "l'espace de chargement d'un camion de déménagement", e: "🚛", pour: "combien de meubles on peut charger dans un camion de déménagement"}], val: 30, unit: "m³", repere: "30 m³ = beaucoup de meubles", lvl: 2 },
+            { items: [{n: "le volume d'eau d'une piscine olympique", c: "l'eau d'une piscine olympique", e: "🏊", pour: "quelle place prend toute l'eau d'une piscine olympique"}], val: 2500, unit: "m³", repere: "2 500 m³ = un grand bassin de 50 m", lvl: 2 },
 
-            { items: [{n: "l'espace pris par une boîte de mouchoirs", c: "une boîte de mouchoirs", e: "🤧", pour: "combien de boîtes de mouchoirs tiennent sur une étagère"}], val: 2.5, unit: "dm³", autre: { val: "2500", unit: "cm³" }, repere: "2,5 dm³ = 2 500 cm³, une boîte de mouchoirs", lvl: 3 },
-            { items: [{n: "l'espace pris par un ballon de foot", c: "un ballon de foot", e: "⚽", pour: "combien de ballons tiennent dans le sac du club"}], val: 5, unit: "dm³", autre: { val: "5000", unit: "cm³" }, repere: "5 dm³ = 5 000 cm³, un ballon de foot", lvl: 3 },
-            { items: [{n: "l'espace dans une glacière", c: "une glacière", e: "🧊", pour: "combien de bouteilles tiennent dans une glacière"}], val: 30, unit: "dm³", autre: { val: "30000", unit: "cm³" }, repere: "30 dm³ = 30 000 cm³, une glacière de pique-nique", lvl: 3 },
-            { items: [{n: "l'espace dans un réfrigérateur", c: "un réfrigérateur", e: "🍦", pour: "si toutes les courses tiennent dans un réfrigérateur"}], val: 300, unit: "dm³", autre: { val: "0,3", unit: "m³" }, repere: "300 dm³ = 0,3 m³, un réfrigérateur", lvl: 3 },
+            { items: [{n: "le volume d'une boîte de mouchoirs", c: "une boîte de mouchoirs", e: "🤧", pour: "combien de boîtes de mouchoirs tiennent sur une étagère"}], val: 2.5, unit: "dm³", autre: { val: "2500", unit: "cm³" }, repere: "2,5 dm³ = 2 500 cm³, une boîte de mouchoirs", lvl: 3 },
+            { items: [{n: "le volume d'un ballon de foot", c: "un ballon de foot", e: "⚽", pour: "combien de ballons tiennent dans le sac du club"}], val: 5, unit: "dm³", autre: { val: "5000", unit: "cm³" }, repere: "5 dm³ = 5 000 cm³, un ballon de foot", lvl: 3 },
+            { items: [{n: "le volume intérieur d'une glacière", c: "une glacière", e: "🧊", pour: "combien de bouteilles tiennent dans une glacière"}], val: 30, unit: "dm³", autre: { val: "30000", unit: "cm³" }, repere: "30 dm³ = 30 000 cm³, une glacière de pique-nique", lvl: 3 },
+            { items: [{n: "le volume intérieur d'un réfrigérateur", c: "un réfrigérateur", e: "🍦", pour: "si toutes les courses tiennent dans un réfrigérateur"}], val: 300, unit: "dm³", autre: { val: "0,3", unit: "m³" }, repere: "300 dm³ = 0,3 m³, un réfrigérateur", lvl: 3 },
             { items: [{n: "le volume d'eau d'une cuve de récupération d'eau de pluie", c: "une cuve d'eau de pluie", e: "🌧️", pour: "combien d'arrosages on peut faire avec une cuve d'eau de pluie"}], val: 1, unit: "m³", autre: { val: "1000", unit: "dm³" }, repere: "1 m³ = 1 000 dm³, une grosse cuve", lvl: 3 },
-            { items: [{n: "l'espace dans une benne de chantier", c: "une benne de chantier", e: "🚚", pour: "combien de gravats on peut jeter dans une benne"}], val: 10, unit: "m³", autre: { val: "10000", unit: "dm³" }, repere: "10 m³ = 10 000 dm³, une benne de chantier", lvl: 3 }
+            { items: [{n: "le volume d'une benne de chantier", c: "une benne de chantier", e: "🚚", pour: "combien de gravats on peut jeter dans une benne"}], val: 10, unit: "m³", autre: { val: "10000", unit: "dm³" }, repere: "10 m³ = 10 000 dm³, une benne de chantier", lvl: 3 }
         ]
     };
     // les unités qu'on utilise vraiment, pour « Quelle unité ? »
     const UNITES_USUELLES = { len: ['mm', 'cm', 'm', 'km'], mass: ['g', 'kg', 't'], cap: ['mL', 'cL', 'L'], area: ['cm²', 'm²', 'km²'], vol: ['cm³', 'dm³', 'm³'] };
+    // lot 8 : une mauvaise réponse de plus, quand l'autre unité de l'objet est retirée des choix
+    const UNITES_EN_PLUS = { len: [], mass: ['mg'], cap: ['hL'], area: ['mm²'], vol: ['mm³'] };
 
     // Lot 7b : 13 listes par niveau, jamais deux fois la même dans une série ; ni dam³ ni kL ; hL, daL, dag seulement au niveau 2
     // (les conversions les gardent au niveau 2) ; jamais « 0,0… ». Chaque liste est écrite dans le bon ordre.
@@ -1404,11 +1409,12 @@
       volM3:  [['m³', 'dm³'], ['dm³', 'cm³']],
       cross:  [['L', 'dm³'], ['mL', 'cm³'], ['L', 'cm³'], ['L', 'cm³'], ['m³', 'L'], ['m³', 'L']]
     };
-    // egal : true pour « 5 L = 5 dm³ » seulement, false pour les autres, undefined pour toutes (question tirée seule)
+    // egal : true pour « 5 L = 5 dm³ » seulement, false pour les autres, undefined pour toutes (question tirée seule) ;
+    // lot 8 : 'L' pour L = dm³ seulement, 'mL' pour mL = cm³ seulement
     function questionDesBases(type, sens, egal) {
       const base = SCHEMAS[type];
       let liste = BASES[type];
-      if (egal !== undefined) { const f = liste.filter(([a, b]) => (posUnite(base, a) === posUnite(base, b)) === egal); if (f.length) liste = f; }
+      if (egal !== undefined) { const f = liste.filter(([a, b]) => (posUnite(base, a) === posUnite(base, b)) === !!egal && (typeof egal !== 'string' || a === egal)); if (f.length) liste = f; }
       const [grande, petite] = pick(pairesPeuVues(type, liste));
       const pg = posUnite(base, grande), pp = posUnite(base, petite);
       // des nombres simples : de 1 à 9 une fois sur deux, de 10 à 99 sinon
@@ -1541,11 +1547,12 @@
       grands: ['G', 'P2', 'P1', 'G', 'P3', 'P4', 'G', 'P2', 'P1', 'G']
     };
     // le sens qu'impose une sorte (les autres sont libres : la série les répartit)
-    const SENS_DE = { V1: 'petite', V2: 'grande', P1: 'petite', P2: 'grande', P3: 'grande', P4: 'petite', BE: 'egal' };
+    const SENS_DE = { V1: 'petite', V2: 'grande', P1: 'petite', P2: 'grande', P3: 'grande', P4: 'petite', BE: 'egal', BL: 'egal', BM: 'egal' };
     let serieEnCours = null;   // posé par tirerSerie ; null quand une question est tirée seule (on tire alors la sorte au hasard)
-    // L ↔ m³ au niveau 1 : une question sur trois « même nombre » (5 L = 5 dm³), qui ne va vers aucune unité plus petite ou plus grande
+    // L ↔ m³ au niveau 1 : une question sur trois « même nombre » (5 L = 5 dm³), qui ne va vers aucune unité plus petite ou plus grande.
+    // Lot 8 : dans une série de 10, au moins un L = dm³ (BL) et au moins un mL = cm³ (BM) ; dans une série de 5, d'abord L = dm³.
     function recetteDe(type, level) {
-      if (level === 1 && type === 'cross') return ['B', 'B', 'BE'];
+      if (level === 1 && type === 'cross') return ['B', 'B', 'BL', 'B', 'B', 'BM', 'B', 'B', 'BE'];
       return level === 3 && pairesDuTableau(type).loin.length ? RECETTES.grands : RECETTES[level];
     }
     const cleDePaire = (base, a, b) => { const pa = posUnite(base, a), pb = posUnite(base, b); return pa < pb ? a + '|' + b : pa > pb ? b + '|' + a : [a, b].sort().join('|'); };
@@ -1620,7 +1627,7 @@
     function buildQuestionLogic(type, level) {
       if (level === 1) {
         const [sorte, sens] = prendreSorte(type, 1);
-        return questionDesBases(type, sens === 'egal' ? undefined : sens, serieEnCours && type === 'cross' ? sorte === 'BE' : undefined);
+        return questionDesBases(type, sens === 'egal' ? undefined : sens, serieEnCours && type === 'cross' ? ({ BE: true, BL: 'L', BM: 'mL' })[sorte] || false : undefined);
       }
       if (level === 2) return questionDuTableau(type);
       return questionPiege(type);
@@ -1665,7 +1672,8 @@
     function bienDitEnPetite(v, P, g, seule, plafond) {
       const X = enFin(v, P.petit, g), un = enFin('1', P.grand, g);
       if (X % un === 0) return false;
-      if (P.petit === 'mm' && X % enFin('10', 'cm', g) === 0) return false;      // « 700 mm » se dit 70 cm
+      // lot 8 : une donnée en mm n'est jamais un nombre entier de cm (« 750 mm » se dit 75 cm ; « 700 mm », 70 cm)
+      if (P.petit === 'mm' && X % enFin('1', 'cm', g) === 0) return false;
 
       if (seule) return true;
       return X < (plafond || (P.grand === 'km' ? 10 : 1)) * un;
@@ -1683,7 +1691,9 @@
     const RECETTES_PB = {
       1: 'len m-cm P|mass kg-g G|cap L-cL P|len m-cm G|mass kg-g P|cap L-cL G|len m-cm P|mass kg-g P|len m-cm G|cap L-cL P',
       2: 'len km-m G|mass kg-g P|cap L-cL G|len m-cm P|mass t-kg G|cap L-cL P|len m-cm G|mass kg-g G|len km-m P|cap L-cL P',
-      3: 'len m-mm P|mass kg-g G z|cap L-mL P|len km-m G z|mass t-kg P z|cap L-cL G z|len m-cm P z|mass kg-g P z|len m-mm G|cap L-mL G'
+      // lot 8 : une donnée en mm n'est jamais un nombre entier de cm ; une réponse en m tirée de mm aurait alors 3 chiffres après la virgule.
+      // Les mm vont donc vers une réponse en mm (« 3,05 m et 345 mm, en mm »), et la réponse en m part des cm.
+      3: 'len m-mm P|mass kg-g G z|cap L-mL P|len km-m G z|mass t-kg P z|cap L-cL G z|len m-mm P z|mass kg-g P z|len m-cm G|cap L-mL G'
     };
     const RECETTES_GEOM = {
       1: 'perim m-cm P|aire|perim m-cm G|aire|perim m-cm P|aire|perim m-cm G|aire|perim m-cm P|aire',
@@ -1692,10 +1702,36 @@
     };
     const FRACTIONS_PB = { 1: '1/2 1/4 3/4 1/2 1/4 3/4 1/2 1/4 3/4 1/2', 2: '1/3 1/2 3/4 1/4 1/3 1/2 3/4 1/3 1/4 1/2', 3: '1/5 1/10 1/3 1/2 1/4 1/5 3/4 1/10 3/4 1/2' };
     const NOMS_FRACTIONS = { '1/2': 'la moitié', '1/4': 'le quart', '3/4': 'les trois quarts', '1/3': 'le tiers', '1/5': 'le cinquième', '1/10': 'le dixième' };
+    // lot 8 : dans l'énoncé, le mot et le symbole (« la moitié (½) ») ; le dixième s'écrit 1/10 (le caractère ⅒ manque à beaucoup de polices)
+    const SYMBOLES_FRACTIONS = { '1/2': '½', '1/4': '¼', '3/4': '¾', '1/3': '⅓', '1/5': '⅕', '1/10': '1/10' };
+    // lot 8 : dans une série, les fractions changent de place (le quart n'est plus toujours une masse). Au niveau 3, une fraction ne va
+    // que sur les places où elle tombe juste (mesuré : 1 essai sur 100 au moins) ; aux niveaux 1 et 2, partout.
+    const TOUTES_FRACTIONS = '1/5 1/10 1/3 1/2 1/4 3/4';
+    const FRACTIONS_POSSIBLES = { 3: [
+      TOUTES_FRACTIONS,    // len m-mm P
+      '1/5 1/10 1/2 1/4',  // mass kg-g G z
+      TOUTES_FRACTIONS,    // cap L-mL P
+      '1/5 1/10 1/2',      // len km-m G z
+      TOUTES_FRACTIONS,    // mass t-kg P z
+      '1/5 1/10 1/4',      // cap L-cL G z
+      TOUTES_FRACTIONS,    // len m-mm P z
+      TOUTES_FRACTIONS,    // mass kg-g P z
+      TOUTES_FRACTIONS,    // len m-cm G
+      TOUTES_FRACTIONS    // cap L-mL G
+    ] };
+    function melangerFractions(choisis, level) {
+      const places = FRACTIONS_POSSIBLES[level] && FRACTIONS_POSSIBLES[level].map(x => x.split(' '));
+      const va = (x, f) => !places || places[x.place].includes(f);
+      for (let essai = 0; essai < 60; essai++) {
+        const fr = shuffle(choisis.map(x => x.frac));
+        if (choisis.every((x, i) => va(x, fr[i]))) return choisis.map((x, i) => ({ ...x, frac: fr[i] }));
+      }
+      return choisis;
+    }
     function recetteDuProbleme(type, level) {
       const fr = type === 'prob_frac' ? FRACTIONS_PB[level].split(' ') : [];
       return (type === 'prob_geom' ? RECETTES_GEOM : RECETTES_PB)[level].split('|').map((txt, i) => {
-        const m = txt.split(' '), s = { g: m[0], paire: m.find(x => PAIRES_PB[x]) || null, sens: m.find(x => x === 'P' || x === 'G') || null, z: m.includes('z') };
+        const m = txt.split(' '), s = { g: m[0], paire: m.find(x => PAIRES_PB[x]) || null, sens: m.find(x => x === 'P' || x === 'G') || null, z: m.includes('z'), place: i };
         if (fr.length) s.frac = fr[i];
         return s;
       });
@@ -1724,16 +1760,19 @@
           reste.splice(reste.indexOf(x), 1); choisis.push(x);
           plan[x.g] = vu(x.g) + 1; plan['sens' + x.sens] = vu('sens' + x.sens) + 1;
         }
-        p.push(...shuffle(choisis));
+        p.push(...shuffle(type === 'prob_frac' ? melangerFractions(choisis, level) : choisis));
       }
       return s.courante[cle] = p.shift();
     }
 
     // un nombre de l'énoncé, dans la grande unité (« 2,5 ») ou dans la petite (« 750 ») ; le niveau trie ensuite
     const parmi = (formes, poids) => { let t = rand(1, poids.reduce((x, y) => x + y, 0)); for (let i = 0; i < poids.length; i++) { t -= poids[i]; if (t <= 0) return formes[i](); } };
-    function nombrePb(level, grand, k) {
+    // lot 8 : un nombre de mm n'est jamais un nombre entier de cm (47 mm, 385 mm), sinon on le dirait en cm
+    const pasRond = (f) => { let n; do n = f(); while (n % 10 === 0); return n; };
+    function nombrePb(level, grand, k, petit) {
       let n;
-      if (grand) n = parmi([() => rand(1, 9), () => rand(10, 20), () => `${rand(0, 9)},${rand(1, 9)}`, () => `${rand(0, 9)},${rand(1, 9)}${rand(1, 9)}`, () => `${rand(0, 9)},0${rand(1, 9)}`],
+      if (!grand && petit === 'mm') n = parmi([() => pasRond(() => rand(11, 99)), () => pasRond(() => rand(101, 999))], [1, 3]);
+      else if (grand) n = parmi([() => rand(1, 9), () => rand(10, 20), () => `${rand(0, 9)},${rand(1, 9)}`, () => `${rand(0, 9)},${rand(1, 9)}${rand(1, 9)}`, () => `${rand(0, 9)},0${rand(1, 9)}`],
                            level === 1 ? [1] : level === 2 ? [2, 1, 4, 2] : [1, 1, 3, 2, 4]);
       else if (k === 2) n = parmi([() => rand(1, 9) * 10, () => rand(10, 39) * 10, () => pick([25, 75]), () => rand(11, 99), () => rand(1, 9)],
                                   level === 1 ? [3, 2, 1] : level === 2 ? [3, 2, 1, 3] : [2, 2, 1, 3, 1]);
@@ -1766,10 +1805,13 @@
       for (const [k, v] of Object.entries({ ...champs, U })) t = t.split(`{${k}}`).join(fort(v));
       return t;
     }
-    // la question finie : la conversion montrée dans le tableau ; « pb » dit ce que la recette demandait (pour les tests et les tirages)
+    // la question finie : la conversion montrée dans le tableau ; « pb » dit ce que la recette demandait (pour les tests et les tirages).
+    // Lot 8 : « aideVide » quand on calcule d'abord, puis qu'on convertit le résultat (« 6 pavés de 150 g, en kg ») : l'aide ne montre
+    // pas ce résultat (900 g), le tableau reste vide, l'élève y place lui-même son calcul ; la correction, elle, le remplit.
     function finirPb(o, sorte, level, texte, corr, conv, reponse, U, donnees) {
       if (reponse.length > 10) return null;
       const q = problemeAvec(SCHEMAS[conv.s], conv.v, conv.de, conv.vers, texte, corr, reponse, U);
+      q.aideVide = !!conv.vide;
       q.objetsVus = ['pb:' + o.t];
       q.pb = { niveau: level, g: sorte.g, paire: sorte.paire, sens: sorte.sens, z: sorte.z, frac: sorte.frac || null, objet: o.t, donnees, unite: U };
       return q;
@@ -1786,7 +1828,7 @@
       let uA = P.grand, uB = P.petit;
       if (level === 1 && sorte.sens === 'G') uA = P.petit;
       else if (level > 1 && o.grands && sorte.sens === 'P' && rand(1, 3) === 1) uB = P.grand;
-      let a = o.vals ? depuisLaBase(pick(o.vals), uA, g) : nombrePb(level, uA === P.grand, k), b = nombrePb(level, uB === P.grand, k);
+      let a = o.vals ? depuisLaBase(pick(o.vals), uA, g) : nombrePb(level, uA === P.grand, k, P.petit), b = nombrePb(level, uB === P.grand, k, P.petit);
       if (uA === P.petit && !o.vals) { const tout = rand(1, 4) * 10 ** k; a = String(famille === 'add' ? tout - Number(b) : tout + Number(b)); }
       if ((!o.vals && !dansBornes(o.a, a, uA, g)) || !dansBornes(o.b || (famille === 'sub' ? [1, o.a[1]] : o.a), b, uB, g)) return null;
       // au niveau 1, vers la grande unité : deux mesures dans la petite (« 150 cm et 50 cm » : 2 m), chacune moins de 5 grandes unités
@@ -1802,7 +1844,7 @@
       if (uA !== U && uB !== U) {
         const r0 = versUnite(X, uA, g);
         corr = `1) Calcul${NBSP}: ${ecrire(a)} ${op} ${ecrire(b)} = ${mesure(r0, uA)}.<br> 2) Conversion${NBSP}: ${mesure(r0, uA)} = ${fort(mesure(r, U))}.`;
-        conv = { s: P.s, v: r0, de: uA, vers: U }; nombres = [a, b, r0, r];
+        conv = { s: P.s, v: r0, de: uA, vers: U, vide: true }; nombres = [a, b, r0, r];
       } else {
         const [v, u] = uA !== U ? [a, uA] : [b, uB], c = versUnite(enFin(v, u, g), U, g), [x, y] = uA !== U ? [c, b] : [a, c];
         corr = `1) Conversion${NBSP}: ${mesure(v, u)} = ${mesure(c, U)}.<br> 2) Calcul${NBSP}: ${ecrire(x)} ${op} ${ecrire(y)} = ${fort(mesure(r, U))}.`;
@@ -1820,7 +1862,7 @@
       const U = versPetite ? P.petit : P.grand, uA = versPetite ? P.grand : P.petit;
       const o = objetPb(PROBLEMES[famille], x => x.u.includes(sorte.paire) && !(x.petite && versPetite), ecart);
       if (!o) return null;
-      let a = o.vals ? depuisLaBase(pick(o.vals), uA, g) : nombrePb(level, versPetite, k);
+      let a = o.vals ? depuisLaBase(pick(o.vals), uA, g) : nombrePb(level, versPetite, k, P.petit);
       // multiplication vers la grande unité avec un zéro (« 7 cahiers de 150 g = 1,05 kg ») : une fois sur deux, on part du résultat
       let nPris = null;
       if (famille === 'mult' && sorte.z && !versPetite && !o.vals && rand(1, 2) === 1) {
@@ -1859,12 +1901,12 @@
       } else {
         const r0 = versUnite(X, uA, g);
         corr = `1) Calcul${NBSP}: ${calcul(a, uA, mesure(r0, uA))}.<br> 2) Conversion${NBSP}: ${mesure(r0, uA)} = ${fort(mesure(r, U))}.`;
-        conv = { s: P.s, v: r0, de: uA, vers: U }; nombres = [a, r0, r];
+        conv = { s: P.s, v: r0, de: uA, vers: U, vide: true }; nombres = [a, r0, r];
       }
       if (!bonPourLeNiveau(level, nombres, sorte, relache)) return null;
       const champs = { A: mesure(a, uA) };
       if (n !== null) champs.N = String(n);
-      if (famille === 'frac') champs.F = NOMS_FRACTIONS[sorte.frac];
+      if (famille === 'frac') champs.F = `${NOMS_FRACTIONS[sorte.frac]} (${SYMBOLES_FRACTIONS[sorte.frac]})`;
       return finirPb(o, sorte, level, enonce(o, champs, U), corr, conv, r, U, [mesure(a, uA)]);
     }
 
@@ -1883,12 +1925,12 @@
         if (uA !== U && uB !== U) {
           const r0 = versUnite(2 * (XA + XB), uA, g);
           corr = `1) Calcul${NBSP}: (${ecrire(a)} + ${ecrire(b)}) × 2 = ${mesure(r0, uA)}.<br> 2) Conversion${NBSP}: ${mesure(r0, uA)} = ${fort(mesure(r, U))}.`;
-          conv = { s: P.s, v: r0, de: uA, vers: U }; nombres = [a, b, r0, r];
+          conv = { s: P.s, v: r0, de: uA, vers: U, vide: true }; nombres = [a, b, r0, r];
         } else if (level === 1 && U === P.grand) {
           // niveau 1, la réponse en m : on passe tout en cm (des entiers), puis on convertit le résultat (2 m et 50 cm : 500 cm = 5 m)
           const ac = versUnite(XA, P.petit, g), r0 = versUnite(2 * (XA + XB), P.petit, g);
           corr = `1) Conversion${NBSP}: ${mesure(a, uA)} = ${mesure(ac, P.petit)}.<br> 2) Calcul${NBSP}: (${ecrire(ac)} + ${ecrire(b)}) × 2 = ${mesure(r0, P.petit)}.<br> 3) Conversion${NBSP}: ${mesure(r0, P.petit)} = ${fort(mesure(r, U))}.`;
-          conv = { s: P.s, v: r0, de: P.petit, vers: U }; nombres = [a, b, ac, r0, r];
+          conv = { s: P.s, v: r0, de: P.petit, vers: U, vide: true }; nombres = [a, b, ac, r0, r];
         } else {
           const [v, u] = uA !== U ? [a, uA] : [b, uB], c = versUnite(enFin(v, u, g), U, g), [x, y] = uA !== U ? [c, b] : [a, c];
           corr = `1) Conversion${NBSP}: ${mesure(v, u)} = ${mesure(c, U)}.<br> 2) Calcul${NBSP}: (${ecrire(x)} + ${ecrire(y)}) × 2 = ${fort(mesure(r, U))}.`;
@@ -1928,7 +1970,7 @@
         if (valeur(L) < o.r[0] || valeur(L) > o.r[1]) return null;
         if (!bonPourLeNiveau(level, [L], sorte, relache, true)) return null;
         const corr = `1) Volume${NBSP}: ${vs.join(' × ')} = ${mesure(V, 'cm³')}.<br> 2) Conversion${NBSP}: ${mesure(V, 'cm³')} = ${fort(mesure(L, 'L'))}, car 1${NBSP}L = 1${NBSP}dm³ = 1${NBSP}000${NBSP}cm³.`;
-        return finirPb(o, sorte, level, enonce(o, { A: vs[0], B: vs[1], C: vs[2] }, 'L'), corr, { s: 'cross', v: String(V), de: 'cm³', vers: 'L' }, L, 'L', vs);
+        return finirPb(o, sorte, level, enonce(o, { A: vs[0], B: vs[1], C: vs[2] }, 'L'), corr, { s: 'cross', v: String(V), de: 'cm³', vers: 'L', vide: true }, L, 'L', vs);
       }
       const enM = () => parmi([() => String(rand(1, 6)), () => `${rand(1, 4)},${rand(1, 9)}`, () => `${rand(1, 3)},${pick(['25', '75'])}`, () => `${rand(1, 4)},0${rand(1, 9)}`], [2, 4, 2, 1]);
       const a = enM(), b = enM(), c = String(rand(2, 19) * 5);
@@ -1939,7 +1981,7 @@
       if (!bonPourLeNiveau(level, [a, b, c, cm, m3, L], sorte, relache)) return null;
       const vs = [mesure(a, 'm'), mesure(b, 'm'), mesure(c, 'cm')];
       const corr = `1) Conversion${NBSP}: ${mesure(c, 'cm')} = ${mesure(cm, 'm')}.<br> 2) Volume${NBSP}: ${mesure(a, 'm')} × ${mesure(b, 'm')} × ${mesure(cm, 'm')} = ${mesure(m3, 'm³')}.<br> 3) Conversion${NBSP}: ${mesure(m3, 'm³')} = ${fort(mesure(L, 'L'))}, car 1${NBSP}m³ = 1${NBSP}000${NBSP}L.`;
-      return finirPb(o, sorte, level, enonce(o, { A: vs[0], B: vs[1], C: vs[2] }, 'L'), corr, { s: 'cross', v: m3, de: 'm³', vers: 'L' }, L, 'L', vs);
+      return finirPb(o, sorte, level, enonce(o, { A: vs[0], B: vs[1], C: vs[2] }, 'L'), corr, { s: 'cross', v: m3, de: 'm³', vers: 'L', vide: true }, L, 'L', vs);
     }
 
     // Une question tirée selon sa sorte ; si aucune ne va en 3 000 essais, on assouplit (sans le zéro, puis dans l'autre sens).
@@ -2020,6 +2062,51 @@
     const VERBES = { len: 'mesure ', mass: 'pèse ', cap: 'contient ', area: "a une aire d'", vol: "a un volume d'" };
     const NOMS_GRANDEURS = { len: "Une longueur", mass: "Une masse", cap: "Une capacité", area: "Une aire", vol: "Un volume" };
 
+    // Lot 8 : les trios d'« Associer » pour toute une série. Un trio : trois objets d'une grandeur et d'un niveau, au moins 3 fois
+    // plus grands l'un que l'autre. On cherche, dans l'ordre : aucun objet déjà vu ; des trios dans les grandeurs cochées (dims) ;
+    // le moins de répétitions. Plusieurs essais au hasard, on garde le meilleur.
+    function construireTrios(level, dims, n) {
+        const tous = [];
+        for (const d of TOUTES_DIMS) {
+            const l = EST_DB[d].filter(it => it.lvl === level);
+            for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) for (let k = j + 1; k < l.length; k++) {
+                const t = [l[i], l[j], l[k]];
+                if (t.every((x, a) => t.every((y, b) => a === b || ecart(montree(x, level), montree(y, level)) >= 3))) tous.push({ d, t });
+            }
+        }
+        let meilleur = null;
+        for (let essai = 0; essai < 20; essai++) {
+            const u = new Map(), fois = (it) => foisVu(it) + (u.get(it) || 0), trios = [];
+            let horsDims = 0;
+            for (let i = 0; i < n; i++) {
+                let choix = [], cle = null;
+                for (const c of shuffle([...tous])) {
+                    const f = c.t.map(fois), k = [Math.max(...f), dims.includes(c.d) ? 0 : 1, f.reduce((x, y) => x + y, 0)];
+                    const cmp = cle ? k.findIndex((x, z) => x !== cle[z]) : -1;
+                    if (!cle || (cmp >= 0 && k[cmp] < cle[cmp])) { cle = k; choix = c; }
+                }
+                trios.push(shuffle([...choix.t]));
+                choix.t.forEach(it => u.set(it, (u.get(it) || 0) + 1));
+                horsDims += dims.includes(choix.d) ? 0 : 1;
+            }
+            const vus = trios.flat().map(fois), score = [Math.max(...vus), vus.reduce((x, y) => x + y, 0), horsDims];
+            const cmp = meilleur ? score.findIndex((x, z) => x !== meilleur.score[z]) : -1;
+            if (!meilleur || (cmp >= 0 && score[cmp] < meilleur.score[cmp])) meilleur = { score, trios };
+        }
+        return meilleur.trios;
+    }
+    function piocherTrio(level, dims) {
+        const s = serieEnCours, k = 'est_assoc|trios|' + level;
+        if (s.courante[k] !== undefined) return s.courante[k];
+        const p = s.pioches[k] || (s.pioches[k] = []);
+        if (!p.length) {
+            const trios = construireTrios(level, dims, Math.max(s.attendus['est_assoc|' + level] || 1, 1));
+            for (const it of trios.flat()) s.objets[cleObjet(it)] = (s.objets[cleObjet(it)] || 0) + 1;
+            p.push(...trios);
+        }
+        return s.courante[k] = p.shift();
+    }
+
     function buildEstimationLogic(level, qTypeStr, allowedDims) {
         const dims = allowedDims && allowedDims.length ? allowedDims : TOUTES_DIMS;
         const place = () => piocher(qTypeStr, 'place', lesPlaces);
@@ -2033,7 +2120,8 @@
         if (qTypeStr === 'est_pont') {
             const pont = pick(PONTS_DB.filter(p => p.lvl === level));
             const m = placerChoix(pont.c, [pont.w1, pont.w2], place());
-            const rappel = `L'équivalence est : <strong>${pont.c}</strong>.`;
+            // lot 8 : la masse de l'eau est un repère (environ), pas une équivalence ; « équivalence » reste pour 1 L = 1 dm³…
+            const rappel = pont.rappel || `L'équivalence est : <strong>${pont.c}</strong>.`;
             return fini({ qType: 7, problemText: pont.q, choices: m.choices, correctIndex: m.correctIndex, correctionText: rappel, textId: pont.q, emoji: pont.e, rappel });
         }
 
@@ -2062,18 +2150,9 @@
         }
 
         if (qTypeStr === 'est_assoc') {
-            // trois objets de la même grandeur et du même niveau, au moins 3 fois plus grands l'un que l'autre ; les moins vus d'abord
-            let pris = [], dim = null;
-            const fraiches = d => EST_DB[d].filter(it => it.lvl === level && foisVu(it) === 0).length;
-            for (const d of [...shuffle([...dims]).sort((a, b) => fraiches(b) - fraiches(a)), ...shuffle(TOUTES_DIMS.filter(d => !dims.includes(d)))]) {
-                pris = [];
-                const pool = shuffle(EST_DB[d].filter(it => it.lvl === level)).sort((a, b) => foisVu(a) - foisVu(b));
-                for (const it of pool) {
-                    if (pris.length === 3) break;
-                    if (pris.every(x => ecart(montree(x, level), montree(it, level)) >= 3)) pris.push(it);
-                }
-                if (pris.length === 3) { dim = d; break; }
-            }
+            // trois objets de la même grandeur et du même niveau, au moins 3 fois plus grands l'un que l'autre.
+            // Lot 8 : les trios de la série sont faits d'un coup (piocherTrio), avant d'être distribués.
+            const pris = serieEnCours ? piocherTrio(level, dims) : construireTrios(level, dims, 1)[0];
             const objects = pris.map(it => it.items[0].n), values = pris.map(it => { const m = montree(it, level); return mesure(m.val, m.unit); });
             const shuffledVals = shuffle([...values]);
             const letters = ["A", "B", "C"];
@@ -2084,14 +2163,18 @@
                  <div class="assoc-vals">A)${NBSP}${shuffledVals[0]}<br>B)${NBSP}${shuffledVals[1]}<br>C)${NBSP}${shuffledVals[2]}</div>
                </div>`;
             const correctStr = values.map((v, k) => `${k + 1} → ${letters[shuffledVals.indexOf(v)]}`).join(' | ');
+            // (dans une série, les objets des trios sont comptés « vus » dès que les trios sont faits)
             return fini({ qType: 8, problemText: htmlStr, choices: [], correctIndex: 0, correctionText: `La bonne combinaison : <strong>${correctStr}</strong>.`, textId: objects.join(""), emoji: "🔗",
-                          objets: objects, valeurs: shuffledVals, paires: values.map(v => shuffledVals.indexOf(v)) }, pris);
+                          objets: objects, valeurs: shuffledVals, paires: values.map(v => shuffledVals.indexOf(v)) }, serieEnCours ? null : pris);
         }
 
         // les autres cases : un objet du niveau, dans les grandeurs des conversions cochées (sinon toutes)
         const pourUnite = (it, d) => it.unite !== false && UNITES_USUELLES[d].includes(it.unit);
         const filtre = qTypeStr === 'est_unit' ? pourUnite : null;
-        const tire = objetDuNiveau(dims, level, filtre) || objetDuNiveau(TOUTES_DIMS, level, filtre);
+        // lot 8, « Quel objet ? » : d'abord un objet jamais montré qui a encore deux voisins jamais montrés (ses deux mauvais choix)
+        const voisinsFrais = (it, d) => EST_DB[d].filter(o => o.lvl === level && o !== it && foisVu(o) === 0 && ecart(montree(o, level), montree(it, level)) >= 3).length;
+        const tire = (qTypeStr === 'est_obj' && objetDuNiveau(dims, level, (it, d) => foisVu(it) === 0 && voisinsFrais(it, d) >= 2))
+            || objetDuNiveau(dims, level, filtre) || objetDuNiveau(TOUTES_DIMS, level, filtre);
         const [dim, it] = tire;
         const objet = it.items[0];
         const juste = montree(it, level);
@@ -2100,7 +2183,11 @@
 
         if (qTypeStr === 'est_unit') {
             const problemText = `Pour <strong>${objet.n}</strong>, quelle est l'unité la plus adaptée ?`;
-            const m = placerChoix(it.unit, shuffle(UNITES_USUELLES[dim].filter(u => u !== it.unit)).slice(0, 2), place());
+            // lot 8 : l'autre unité de l'objet (niveau 3 : « 3 500 g » pour un nouveau-né) n'est jamais une mauvaise réponse ;
+            // s'il ne reste qu'une unité usuelle, la troisième est une unité clairement trop petite ou trop grande (mg, hL, mm², mm³)
+            const interdites = [it.unit, it.autre && it.autre.unit];
+            const fausses = shuffle(UNITES_USUELLES[dim].filter(u => !interdites.includes(u))).concat(UNITES_EN_PLUS[dim].filter(u => !interdites.includes(u))).slice(0, 2);
+            const m = placerChoix(it.unit, fausses, place());
             return fini({ ...base, qType: 1, problemText, choices: m.choices, correctIndex: m.correctIndex, textId: problemText, friseHtml: generateFriseHTML(dim) }, [it]);
         }
         if (qTypeStr === 'est_val') {
@@ -2109,19 +2196,24 @@
             return fini({ ...base, qType: 2, problemText, choices: m.choices, correctIndex: m.correctIndex, textId: problemText }, [it]);
         }
         if (qTypeStr === 'est_obj') {
-            // deux autres objets de la même grandeur et du même niveau, très loin de la mesure (10 fois au moins, sinon 4, sinon 3)
-            const loin = [];
-            for (const k of [10, 4, 3]) {
-                for (const o of shuffle(EST_DB[dim].filter(o => o.lvl === level && o !== it))) {
+            // deux autres objets de la même grandeur et du même niveau, très loin de la mesure (10 fois au moins, sinon 4, sinon 3).
+            // Lot 8 : d'abord des objets encore jamais montrés dans la série (même loin de 3 fois seulement), puis les moins montrés ;
+            // les deux mauvais choix comptent comme « vus » (l'élève les voit).
+            const pool = shuffle(EST_DB[dim].filter(o => o.lvl === level && o !== it)), loin = [];
+            for (const vu of [...new Set(pool.map(foisVu))].sort((a, b) => a - b)) {
+                for (const k of [10, 4, 3]) {
+                    for (const o of pool) {
+                        if (loin.length === 2) break;
+                        if (!loin.includes(o) && foisVu(o) <= vu && ecart(montree(o, level), juste) >= k) loin.push(o);
+                    }
                     if (loin.length === 2) break;
-                    if (!loin.includes(o) && ecart(montree(o, level), juste) >= k) loin.push(o);
                 }
                 if (loin.length === 2) break;
             }
             // (chaque objet a au moins deux voisins de son niveau à × 3 : un test du lot 7b le vérifie)
             const problemText = `Qu'est-ce qui ${VERBES[dim]}environ <strong>${mesure(juste.val, juste.unit)}</strong> ?`;
             const m = placerChoix(majuscule(objet.c), loin.map(o => majuscule(o.items[0].c)), place());
-            return fini({ ...base, qType: 3, problemText, choices: m.choices, correctIndex: m.correctIndex, textId: problemText, emoji: null, sujet: mesure(juste.val, juste.unit) }, [it]);
+            return fini({ ...base, qType: 3, problemText, choices: m.choices, correctIndex: m.correctIndex, textId: problemText, emoji: null, sujet: mesure(juste.val, juste.unit) }, [it, ...loin]);
         }
         if (qTypeStr === 'est_tf') {
             const vrai = piocher(qTypeStr, 'vf', lesVraiFaux);
@@ -2131,7 +2223,9 @@
         }
         // est_trou
         const problemText = `Complète la phrase : <br><br><strong>${debutDePhrase(objet.n)}</strong> ....... <strong>${juste.unit}</strong>.`;
-        return fini({ ...base, qType: 9, problemText, choices: [], correctIndex: 0, correctionText: `Il fallait trouver la valeur : <strong>${ecrire(juste.val)}</strong>.`, textId: problemText,
+        // lot 8 : le corrigé dit aussi ce qu'on accepte à l'écran (de la moitié au double)
+        const fourchette = `on accepte de ${mesure(moitie(normaliser(juste.val)), juste.unit)} à ${mesure(double(normaliser(juste.val)), juste.unit)}`;
+        return fini({ ...base, qType: 9, problemText, choices: [], correctIndex: 0, correctionText: `Il fallait trouver la valeur : <strong>${ecrire(juste.val)}</strong> (${fourchette}).`, textId: problemText,
                       phrase: debutDePhrase(objet.n), reponse: juste.val, uniteReponse: juste.unit }, [it]);
     }
 
@@ -2461,15 +2555,24 @@
       }
     }
 
-    function fillDiapoDigits(q, isCorrection) {
+    // lot 8 : « vide » (l'aide d'un problème où l'on calcule d'abord) : aucun chiffre dans le tableau
+    function fillDiapoDigits(q, isCorrection, vide = false) {
       const inputs = Array.from(document.querySelectorAll('#diapoBoardColumns .digit'));
-      const digits = chiffresDuTableau(q, isCorrection);
+      const digits = vide ? [] : chiffresDuTableau(q, isCorrection);
       inputs.forEach((inp, i) => { inp.value = digits[i] || ''; inp.classList.remove('unit-highlight'); });
     }
 
+    // l'aide : la fenêtre sur l'unité de départ ; lot 8, aide vide : une seconde fenêtre sur l'unité d'arrivée, et aucun chiffre
+    function montrerFenetres(v, vide) {
+      positionDiapoCursor(v.sourcePos, false, v, false, false, vide);
+      if (vide) positionDiapoCursor(v.targetPos, false, v, true, true, true);
+    }
     // la fenêtre de l'unité se pose sur la case « pos » (le chiffre des unités de l'unité « unite »)
-    function positionDiapoCursor(pos, animate, q, isFinal) {
-      const cursor = document.getElementById('diapoCursor');
+    // Lot 8, aide vide : « seconde » pose une deuxième fenêtre (l'unité d'arrivée), sans étiquette ; « vide » : aucune virgule.
+    function positionDiapoCursor(pos, animate, q, isFinal, seconde = false, vide = false) {
+      const cursor = document.getElementById(seconde ? 'diapoCursor2' : 'diapoCursor');
+      const cursor2 = document.getElementById('diapoCursor2');
+      if (cursor2) cursor2.style.display = seconde ? '' : 'none';
       const handles = [document.getElementById('diapoHandleTop'), document.getElementById('diapoHandleBottom')];
       const inner = document.getElementById('diapoInner');
       const slots = currentSchema.slots;
@@ -2530,6 +2633,13 @@
         cursor.style.height = `${(bottomPx - topPx) + gap}px`;
       }
 
+      if (seconde) {
+        // la seconde fenêtre : la case et le nom de l'unité d'arrivée repérés, sans virgule ; les étiquettes restent sur l'unité de départ
+        cellTarget.classList.add('unit-highlight');
+        texteUnite.classList.add('unit-highlight-text');
+        cursor.classList.add('hide-comma');
+        return;
+      }
       handles[0].style.top = `${topPx - (handles[0].offsetHeight || 75) - 14}px`;
       // lot 5c : la flèche du bas descend sous la ligne des petits noms (de sa hauteur + 6 px) : elle ne touche aucun nom
       const basFleche = nomsDessous ? sousNoms.getBoundingClientRect().bottom - innerRect.top : bottomPx;
@@ -2553,7 +2663,7 @@
          style.innerHTML = `.cursor.hide-comma::after { display: none !important; }`;
          document.head.appendChild(style);
       }
-      if (!currentStr.includes(',')) cursor.classList.add('hide-comma');
+      if (vide || !currentStr.includes(',')) cursor.classList.add('hide-comma');
       else cursor.classList.remove('hide-comma');
     }
 
@@ -2653,12 +2763,14 @@
             btnNext.innerHTML = "Aide : placer dans le tableau 💡 ►";
           }
           else if (q.phase === 1) {
-            qSubtext.innerHTML = `<span style="color:var(--muted)">Étape 1${NBSP}: place la grandeur à convertir dans le tableau.</span>`;
+            qSubtext.innerHTML = q.aideVide
+              ? `<span style="color:var(--muted)">Étape 1${NBSP}: calcule, puis place ton résultat dans le tableau.</span>`
+              : `<span style="color:var(--muted)">Étape 1${NBSP}: place la grandeur à convertir dans le tableau.</span>`;
             tBox.style.display = 'flex';
             const v = vueDuTableau(q);
             buildDiapoTableDOM(v.schema);
-            fillDiapoDigits(v, false);
-            requestAnimationFrame(() => positionDiapoCursor(v.sourcePos, false, v, false));
+            fillDiapoDigits(v, false, q.aideVide);
+            requestAnimationFrame(() => montrerFenetres(v, q.aideVide));
             btnNext.innerHTML = "Correction et calcul ✓ ►";
           }
           else if (q.phase === 2) {
@@ -2879,6 +2991,8 @@
 
     /* ---- l'écran d'une question ---- */
     function texteEn(el, texte) { el.textContent = texte; return el; }
+    // lot 8 : un nombre ne se sépare pas de ce qui le suit (« 1 000 L », « 2 € »), même écrit en texte (règle du 13/11)
+    function insecables(t) { return String(t).replace(/(\d) (?=\S)/g, '$1' + NBSP); }
     function creer(balise, classe, texte) { const el = document.createElement(balise); if (classe) el.className = classe; if (texte !== undefined) el.textContent = texte; return el; }
     function champHTML() { return '<span class="champ" id="champ" role="textbox" aria-label="Ta réponse"></span>'; }
     function majChamp() {
@@ -2933,9 +3047,9 @@
       document.getElementById('mainBoard').style.display = 'block';
       document.getElementById('estBoard').style.display = 'none';
       buildDiapoTableDOM(v.schema);
-      fillDiapoDigits(v, final);
+      fillDiapoDigits(v, final, !final && q.aideVide);
       requestAnimationFrame(() => {
-        if (!final) { positionDiapoCursor(v.sourcePos, false, v, false); requestAnimationFrame(tableauAuDessusDuPied); return; }
+        if (!final) { montrerFenetres(v, q.aideVide); requestAnimationFrame(tableauAuDessusDuPied); return; }
         if (!animer) { positionDiapoCursor(v.targetPos, false, v, true); return; }
         // la correction s'anime : la fenêtre de l'unité part de l'unité de départ
         positionDiapoCursor(v.sourcePos, false, v, false);
@@ -3063,7 +3177,7 @@
       q.objets.forEach((nom, k) => {
         const b = creer('button', 'assoc-obj'); b.type = 'button';
         b.appendChild(creer('b', '', String(k + 1)));
-        b.appendChild(creer('span', '', nom));
+        b.appendChild(creer('span', '', insecables(nom)));
         const v = st.liens[k];
         b.appendChild(creer('span', 'place' + (v >= 0 ? ' plein' : ''), v >= 0 ? q.valeurs[v] : '…'));
         if (st.fini) {
@@ -3105,7 +3219,7 @@
       if (!st.fini) {
         const jetons = creer('div', 'jetons'); jetons.style.setProperty('--n', q.mesures.length);
         q.mesures.forEach((m, k) => {
-          const b = creer('button', 'jeton', m); b.type = 'button';
+          const b = creer('button', 'jeton', insecables(m)); b.type = 'button';
           if (st.rangs.includes(k)) b.classList.add('pris');
           b.onclick = () => toucherMesure(k);
           jetons.appendChild(b);
@@ -3118,14 +3232,14 @@
       board.appendChild(fl);
       const rang = creer('div', 'rang');
       st.rangs.forEach((k, j) => {
-        const b = creer('button', k >= 0 ? 'plein' : '', k >= 0 ? q.mesures[k] : '…'); b.type = 'button';
+        const b = creer('button', k >= 0 ? 'plein' : '', k >= 0 ? insecables(q.mesures[k]) : '…'); b.type = 'button';
         if (st.fini) { b.disabled = true; b.classList.add(q.mesures[k] === q.ordre[j] ? 'ok' : 'ko'); }
         else if (k >= 0) b.onclick = () => viderCase(j);
         else b.disabled = true;
         rang.appendChild(b);
       });
       board.appendChild(rang);
-      if (st.fini && st.etat === 'revoir') board.appendChild(creer('div', 'bon-ordre', `Le bon ordre${NBSP}: ${q.ordre.join(' < ')}`));
+      if (st.fini && st.etat === 'revoir') board.appendChild(creer('div', 'bon-ordre', `Le bon ordre${NBSP}: ${q.ordre.map(insecables).join(' < ')}`));
     }
     function toucherMesure(k) {
       const st = E.st[E.i];
@@ -3217,7 +3331,7 @@
       E.serie.forEach((q, k) => {
         const ligne = creer('div');
         ligne.appendChild(creer('b', '', String(k + 1)));
-        ligne.appendChild(creer('span', '', resumeDe(q)));
+        ligne.appendChild(creer('span', '', insecables(resumeDe(q))));
         ligne.appendChild(creer('span', 'etat ' + CLASSES_ETATS[E.st[k].etat], NOMS_ETATS[E.st[k].etat]));
         liste.appendChild(ligne);
       });
@@ -3300,7 +3414,8 @@
             else if (q.isProblem) qTextHtml = `${i+1}) ${typo(q.problemText)}`;
             else qTextHtml = `${i+1}) Convertis${NBSP}: <strong>${mesure(q.valStr, q.sourceUnit)}</strong> = <span class="nb">..............................${NBSP}<strong>${q.targetUnit}</strong></span>`;
             qDiv.innerHTML = `<div class="print-q-text">${qTextHtml}</div>`;
-            if (cbStudentFilled && !q.isEstimation) qDiv.innerHTML += buildPrintContainer(q, 'filled');
+            // lot 8 : la fiche « remplie » ne montre pas le résultat d'un calcul que l'élève doit faire (aide vide)
+            if (cbStudentFilled && !q.isEstimation) qDiv.innerHTML += buildPrintContainer(q, q.aideVide ? 'empty' : 'filled');
             else if (cbStudentEmpty || q.isEstimation) qDiv.innerHTML += buildPrintContainer(q, 'empty');
             page1.appendChild(qDiv);
           });
