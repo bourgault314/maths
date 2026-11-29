@@ -10949,13 +10949,13 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     vider_compteurs();
 });
 
-verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas : 1 979 clés, 36 311 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas : 1 979 clés, 34 479 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
     egal(1979, compter_cles($pire), '1 979 clés (comme le moteur les compte)');
-    egal(36311, strlen($texte), '36 311 octets');
+    egal(34479, strlen($texte), '34 479 octets');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
