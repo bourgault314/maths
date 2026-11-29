@@ -7244,7 +7244,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const e = etoileDe(lu, x.cle);
       if (!gagneeGrille(e.etat) && x.etage <= etageMax) resteAGagner = true;
       let rang = 0, texte = "";
-      if (e.etat === "classe") { rang = 1; texte = e.arrets >= 3 ? `J’apprends arrêté ${e.arrets} fois` : "perdue 3 fois"; }
+      if (e.etat === "classe") { rang = 1; texte = e.arrets >= 3 ? `J’apprends arrêté ${foisArrets(e.arrets)}` : `perdue ${foisPertes(e.perdues || 3)}`; }
       else if (e.etat === "essai" && e.tentes >= 2) { rang = 2; texte = "« Je tente » raté 2 fois"; }
       else if (e.etat === "perdue") { rang = 3; texte = "perdue au retour"; }
       else if (e.etat === "essai" && e.arrets >= 2) { rang = 4; texte = "J’apprends arrêté 2 fois"; }
@@ -7257,10 +7257,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       && derniers.every(s => connu(s.nouveautes) && connu(s.prouvees) && s.nouveautes === 0 && s.prouvees === 0)) {
       raisons.push({rang: 5, texte: `rien gagné depuis ${AIDER.seancesSansGain} séances`, etoile: null});
     }
-    let calculs = 0, justes = 0;
-    recentes.slice(-AIDER.seancesCalculs).forEach(s => { if (connu(s.calculs) && connu(s.justes)) { calculs += s.calculs; justes += Math.min(s.justes, s.calculs); } });
+    let calculs = 0, justes = 0, seancesComptees = 0;
+    recentes.slice(-AIDER.seancesCalculs).forEach(s => { if (connu(s.calculs) && connu(s.justes)) { calculs += s.calculs; justes += Math.min(s.justes, s.calculs); seancesComptees += 1; } });
     if (calculs >= AIDER.calculsMin && justes < AIDER.partJustes * calculs) {
-      raisons.push({rang: 6, texte: `calculs du jour : ${justes} juste${justes > 1 ? "s" : ""} sur ${calculs} (${AIDER.seancesCalculs} dernières séances)`, etoile: null});
+      // (Correctif du lot « le prof et le serveur », relecture Codex : le
+      // nombre de séances vraiment comptées — « 3 dernières séances » pour
+      // un élève qui n'en a qu'une était faux.)
+      const quand = seancesComptees > 1 ? `${seancesComptees} dernières séances` : "dernière séance";
+      raisons.push({rang: 6, texte: `calculs du jour : ${justes} juste${justes > 1 ? "s" : ""} sur ${calculs} (${quand})`, etoile: null});
     }
     return raisons.sort((p, q) => p.rang - q.rang);
   }
@@ -7639,6 +7643,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
   }
 
+  // Combien de fois, tel que le moteur le garde (correctif du lot « le prof
+  // et le serveur », relecture Codex). Les arrêts de J'apprends se comptent
+  // exactement jusqu'à 6 ; au-delà, le moteur recycle son compteur (9, puis
+  // 7, 8, 9…) : « 7 fois ou plus ». Les pertes s'arrêtent à 3 : « 3 fois ou
+  // plus ».
+  function foisArrets(n) {
+    return n >= 7 ? "7 fois ou plus" : `${n} fois`;
+  }
+  function foisPertes(n) {
+    return n >= 3 ? "3 fois ou plus" : `${n} fois`;
+  }
+
   // Les parcours reçus de l'onglet : les élèves dont quelque chose est
   // arrivé (ce que la fiche appelle autrement « Rien reçu pour l'instant »).
   function parcoursRecusCalcul() {
@@ -7681,11 +7697,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // d'arrêts (avant : toujours « 3 fois ») ; un retour raté (deux calculs
     // faux) fait partir l'étoile tout de suite ; « Je tente » est libre.
     if (e.etat === "classe") {
-      if (e.arrets >= 3) return `J’apprends arrêté ${e.arrets} fois : à voir en classe`;
-      return `perdue ${e.perdues} fois : à voir en classe`;
+      if (e.arrets >= 3) return `J’apprends arrêté ${foisArrets(e.arrets)} : à voir en classe`;
+      return `perdue ${foisPertes(e.perdues || 3)} : à voir en classe`;
     }
     if (e.etat === "rate") return `ratée à son dernier retour · elle reste et revient ${quand(e.echeance) || "à sa prochaine séance"} ; ratée encore, elle part`;
-    if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends${e.perdues > 1 ? ` · perdue ${e.perdues} fois` : ""}`;
+    if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends${e.perdues > 1 ? ` · perdue ${foisPertes(e.perdues)}` : ""}`;
     if (e.etat === "essai") {
       // (Le moteur compte les essais ratés jusqu'à 2 : au-delà, il en reste 2.)
       if (e.tentes >= 2) return `« Je tente » : 2 essais ratés ou plus${e.tenteLe ? `, le dernier le ${jourCourtCalcul(e.tenteLe)}` : ""}`;

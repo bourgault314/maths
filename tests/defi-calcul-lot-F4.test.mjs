@@ -54,5 +54,5 @@ test("lot 6-0 : une ceinture gagnée cette semaine est dans « À féliciter » 
   // (lot K2 : l'étoile « à voir en classe » lue par etoileDe, suiteCalcul).
   assert.match(prof, /if \(e\.etat === "classe"\) \{\s*if \(e\.arrets >= 3\) return /);
   // (Lot « le prof et le serveur », 29/11 : plus d'attente de 7 jours — le vrai nombre d'arrêts, sans « elle revient ».)
-  assert.match(prof, /`J’apprends arrêté \$\{e\.arrets\} fois : à voir en classe`/);
+  assert.match(prof, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\} : à voir en classe`/);
 });

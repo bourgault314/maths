@@ -422,6 +422,14 @@ const CATALOGUE_APPLIS = [
         // deux cases et jetterait D16. (Le moteur de la version 15 relit une
         // ligne de version 14 sans rien perdre.)
         'version_min' => 15,
+        // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
+        // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
+        // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
+        // sauvegarde en version 11, refiltrée au format 15, repartait vide chez
+        // l'élève, avec une époque plus haute qui écrasait son travail. Les
+        // autres applis n'en déclarent pas : leur moteur relit leurs anciennes
+        // versions.
+        'version_min_restauration' => 15,
         // Lot K1 (relecture de Codex du 22/11, B1) : la LECTURE aussi est
         // protégée. Une page dit sa version en lisant (« version » dans le
         // corps) ; le serveur ne lui sert pas une progression d'une version

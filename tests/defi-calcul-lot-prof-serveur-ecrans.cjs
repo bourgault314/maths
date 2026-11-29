@@ -43,7 +43,7 @@ function elevesEnPlus() {
   const o6 = j => ({aujourdhui: j, carte: C, seance: false, source: 7});
   const si = (p, r) => (r.refuse ? p : r.parcours);
   const six = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
-  const arreter = (p, c, j) => si(p, P.appliquerSerie(p, Object.assign(de(c), {genre: "apprends", reponses: Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}))}), o6(j)));
+  const arreter = (p, c, j) => si(p, P.appliquerSerie(p, Object.assign(de(c), {genre: "apprends", tempsFini: true, reponses: Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}))}), o6(j)));
   const rater = (p, c, j) => si(p, P.appliquerTentative(p, Object.assign(de(c), {reponses: [{juste: false, ms: 1500}, {juste: false, ms: 1500}]}), o6(j)));
   const retour = (p, c, j, juste) => si(p, P.appliquerRetour(p, Object.assign(de(c), {juste, ms: 1500, type: "P"}), {aujourdhui: j, carte: C}));
   let noe = P.creerParcours();

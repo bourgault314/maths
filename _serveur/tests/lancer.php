@@ -10969,6 +10969,75 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     vider_compteurs();
 });
 
+verifier("defi-calcul lot prof-serveur, correctif (relecture Codex) — « Revenir à… » refuse une version d'avant « version_min » (une sauvegarde en version 11 repartait vide chez l'élève) et une version que l'époque relevée ferait passer au-dessus des plafonds ; rien ne bouge", function () use (&$jetonS1) {
+    vider_compteurs();
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-restaurer-taille', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    $id = (int)$eleve['id'];
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
+    unset($reference['prenom']);
+    egal(200, ecrire($eleve['code'], $reference, 0, 'defi-calcul')['code'], '1er envoi');
+    $suite = $reference;
+    $suite['epoque'] = 4;
+    egal(200, ecrire($eleve['code'], $suite, 1, 'defi-calcul')['code'], '2e envoi');
+    $restaurer = fn(array $plus = []) => appel('/api/prof.php', ['action' => 'eleves.restaurer', 'eleve_id' => $id, 'appli' => 'defi-calcul'] + $plus, ['jeton' => $jetonS1]);
+
+    // 1. « Avant le dernier enregistrement » en version 11.
+    $v11 = $reference;
+    $v11['version'] = 11;
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($v11), $id]);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer();
+    egal(409, $r['code'], 'version 11 : refusée — ' . $r['texte']);
+    vrai(str_contains((string)($r['json']['erreur'] ?? ''), 'ancienne version de l'), 'le message dit pourquoi');
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+    egal($suite, lire($eleve['code'], 'defi-calcul')['json']['parcours'], 'l’élève relit son travail');
+
+    // 2. Un jour de l'historique en version 11.
+    $hier = gmdate('Y-m-d', strtotime(jour_local() . ' 12:00:00 UTC') - 86400);
+    bd_test()->prepare('INSERT INTO versions (eleve_id, appli, jour, revision, calculs, donnees, maj_le) VALUES (?, ?, ?, 1, 0, ?, ?)')
+        ->execute([$id, 'defi-calcul', $hier, json_encode($v11), '2026-11-28T10:00:00Z']);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer(['jour' => $hier]);
+    egal(409, $r['code'], 'un jour en version 11 : refusé — ' . $r['texte']);
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+    // Sans version du tout : refusée de même.
+    bd_test()->prepare("UPDATE versions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul' AND jour = ?")->execute(['{"epoque":1}', $id, $hier]);
+    egal(409, $restaurer(['jour' => $hier])['code'], 'sans version : refusée');
+
+    // 3. Une version à 3 000 clés SANS époque : l'époque ajoutée en ferait 3 001.
+    $pleine = json_decode(json_encode(calcul_a_cles(3000)), true);
+    unset($pleine['epoque']);
+    $manque = 3000 - compter_cles(json_decode(json_encode($pleine), false));
+    foreach ($pleine['modules'] as &$module) {
+        for ($n = 0; $n <= 99 && $manque > 0; $n++) {
+            if (!isset($module['c'][(string)$n])) { $module['c'][(string)$n] = 1; $manque--; }
+        }
+    }
+    unset($module);
+    egal(3000, compter_cles(json_decode(json_encode($pleine), false)), '3 000 clés sans époque');
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer();
+    egal(409, $r['code'], 'l’époque ajoutée la ferait passer à 3 001 : refusée — ' . $r['texte']);
+    vrai(str_contains((string)($r['json']['erreur'] ?? ''), 'trop volumineuse'), 'le message dit pourquoi');
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+
+    // 4. Une version de 2 999 clés sans époque passe (3 000 avec elle), et l'élève la relit.
+    $pleine['modules'][array_key_first($pleine['modules'])]['c'] = array_slice($pleine['modules'][array_key_first($pleine['modules'])]['c'], 0, -1, true);
+    egal(2999, compter_cles(json_decode(json_encode($pleine), false)), '2 999 clés sans époque');
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
+    $r = $restaurer();
+    egal(200, $r['code'], '2 999 + l’époque : restaurée — ' . $r['texte']);
+    egal(3000, compter_cles(json_decode(etat_en_base($id, 'defi-calcul')['ligne']['donnees'], false)), '3 000 clés en base');
+
+    // 5. Une version d'aujourd'hui (15) se restaure toujours.
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($reference), $id]);
+    egal(200, $restaurer()['code'], 'version 15 : restaurée');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
 // ---------------------------------------------------------------------- résultat
 
 echo "\n";

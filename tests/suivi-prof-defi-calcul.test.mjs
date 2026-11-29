@@ -130,6 +130,8 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", "ca
   ${fonction("etageOuvertCalcul", sectionCalcul)}
   ${fonction("parcoursRecusCalcul", sectionCalcul)}
   ${fonction("texteNombreCalcul", sectionCalcul)}
+  ${fonction("foisArrets", sectionCalcul)}
+  ${fonction("foisPertes", sectionCalcul)}
   ${fonction("erreursFrequentesCalcul", sectionCalcul)}
   ${fonction("niveauAReprendre", sectionCalcul)}
   ${fonction("etoilesQuiResistent", sectionCalcul)}
@@ -375,7 +377,8 @@ test("lot K2 — « À aider », règle 1 : à voir en classe (J'apprends arrêt
   assert.deepEqual([r[0].rang, r[0].texte, r[0].etoile.cle], [1, "J’apprends arrêté 3 fois", "A1-1"]);
   assert.equal(o.texteRaison(r[0]), `J’apprends arrêté 3 fois : ${o.nomCompetenceCalcul("A1", 1).replace(/^./, c => c.toUpperCase())}`);
   const perdue = o.raisonsAider(faux({etoiles: {"A2-1": {etat: "classe", perdues: 3}}}));
-  assert.deepEqual([perdue[0].rang, perdue[0].texte], [1, "perdue 3 fois"]);
+  // (Correctif du lot « le prof et le serveur » : le moteur s'arrête à 3 pertes — « 3 fois ou plus ».)
+  assert.deepEqual([perdue[0].rang, perdue[0].texte], [1, "perdue 3 fois ou plus"]);
 });
 
 test("lot K2 — « À aider », règle 2 : « Je tente » raté 2 fois sur une étoile pas gagnée (une fois ne suffit pas)", () => {
@@ -497,7 +500,7 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
   assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: plusTard}), "J’apprends arrêté 3 fois : à voir en classe");
   assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: null}), "J’apprends arrêté 3 fois : à voir en classe");
   assert.equal(o.suiteCalcul({etat: "classe", arrets: 5, echeance: plusTard}), "J’apprends arrêté 5 fois : à voir en classe");
-  assert.equal(o.suiteCalcul({etat: "classe", arrets: 0, perdues: 3}), "perdue 3 fois : à voir en classe");
+  assert.equal(o.suiteCalcul({etat: "classe", arrets: 0, perdues: 3}), "perdue 3 fois ou plus : à voir en classe");
   // Aucun des textes d'avant la carte.
   const tout = fonction("suiteCalcul", sectionCalcul) + fonction("contenuCalcul", sectionCalcul) + fonction("remplirFicheCalcul", sectionCalcul) + fonction("seancesCalcul");
   for (const mot of ["un entraînement avec l’aide à sa prochaine séance", "prouvée", "nouveauté", "compétences sues", "Compétences sues", "mise de côté", "J’apprends et un entraînement"]) {
@@ -665,9 +668,38 @@ test("lot prof-serveur — les textes rendus faux le 28 et le 29/11 ont disparu 
     assert.ok(!code.includes(mot), `plus de « ${mot} » dans l'onglet`);
   }
   // (« J’apprends arrêté 3 fois » n'est plus écrit en dur : le nombre vient de l'étoile.)
-  assert.match(code, /`J’apprends arrêté \$\{e\.arrets\} fois : à voir en classe`/);
-  assert.match(code, /`J’apprends arrêté \$\{e\.arrets\} fois`/);
+  // (Correctif : le nombre passe par foisArrets — exact jusqu'à 6.)
+  assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\} : à voir en classe`/);
+  assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\}`/);
   const textes = ["suiteCalcul", "texteNombreCalcul", "raisonsAider"].map(nom => fonction(nom, sectionCalcul)).join("\n").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(textes, /\b(il|lui|venu|arrivé|seul|prêt)\b/, "aucun mot genré dans les textes neufs");
   assert.doesNotMatch(textes, /minute|seconde|\bms\b/, "aucun temps");
+});
+
+test("correctif du lot prof-serveur (relecture Codex) — « combien de fois » tel que le moteur le garde : arrêts exacts jusqu'à 6, pertes jusqu'à 3", () => {
+  const o = outils([]);
+  for (const [n, texte] of [[3, "3 fois"], [6, "6 fois"], [7, "7 fois ou plus"], [9, "7 fois ou plus"]]) {
+    assert.equal(o.suiteCalcul({etat: "classe", arrets: n}), `J’apprends arrêté ${texte} : à voir en classe`, `${n} arrêts`);
+    assert.equal(o.raisonsAider(faux({etoiles: {"A1-1": {etat: "classe", arrets: n}}}))[0].texte, `J’apprends arrêté ${texte}`);
+  }
+  // Le vrai moteur : dix arrêts espacés d'une semaine donnent 1…9 puis 7 — jamais « 7 fois » pour dix.
+  let p = CALCUL.creerParcours();
+  const vus = [];
+  for (let i = 0; i < 10; i += 1) {
+    const jour = CALCUL.ajouterJours("2026-08-01", i * 7);
+    const r = CALCUL.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", manip: false, tempsFini: true,
+      reponses: Array.from({length: CALCUL.SEUILS.apprends.maximum}, () => ({juste: false, outil: "image"}))}, {carte: CALCUL_CORE.carte(), aujourdhui: jour});
+    p = r.parcours;
+    vus.push(o.suiteCalcul(o.etoileDe(luDe(p, jour), "A1-1")));
+  }
+  assert.deepEqual(vus.slice(2).map(t => t.replace(/ : à voir en classe$/, "")), ["J’apprends arrêté 3 fois", "J’apprends arrêté 4 fois", "J’apprends arrêté 5 fois", "J’apprends arrêté 6 fois", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus"], "au-delà de 6 : jamais un nombre qui pourrait reculer");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 3}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 3 fois ou plus");
+});
+
+test("correctif du lot prof-serveur (relecture Codex) — « calculs du jour » dit le nombre de séances vraiment comptées", () => {
+  const o = outils([]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(8, 2, 1)]})).map(x => x.texte), ["calculs du jour : 2 justes sur 8 (dernière séance)"]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(5, 1, 1), seance(5, 2, 1)]})).map(x => x.texte), ["calculs du jour : 3 justes sur 10 (2 dernières séances)"]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(20, 20, 1), seance(10, 5, 1), seance(10, 6, 1), seance(10, 6, 1)]})).map(x => x.texte), ["calculs du jour : 17 justes sur 30 (3 dernières séances)"]);
 });

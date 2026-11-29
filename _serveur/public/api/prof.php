@@ -498,7 +498,9 @@ function identifiant_eleve_recu(mixed $brut): int
 // révision quand l'élève enregistrait au même instant : l'une des deux
 // écritures — le plus souvent la restauration — disparaissait sans un mot.
 // Renvoie ['rien' => true] s'il n'y a rien à restaurer, ['inconnu' => true] si
-// le jour demandé n'existe pas (ou plus) dans l'historique, ['conflit' => true]
+// le jour demandé n'existe pas (ou plus) dans l'historique, ['ancienne' => true]
+// pour une version d'avant « version_min_restauration », ['trop_gros' => true] pour une
+// version qui dépasserait les plafonds de l'appli, ['conflit' => true]
 // si la ligne a bougé sous le verrou (ne devrait pas arriver : garde-fou),
 // sinon ['donnees' => …, 'revision' => …].
 //
@@ -556,10 +558,33 @@ function restaurer_progression(PDO $pdo, int $eleveId, string $appli, ?string $j
             transaction_annuler($pdo);
             return ['illisible' => true];
         }
+        // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
+        // Codex, bloquant) : une version plus ancienne que celle que l'appli
+        // sait remettre (« version_min_restauration », lib/applis.php ;
+        // Défi calcul seulement) n'est pas remise en place. Une sauvegarde de
+        // Défi calcul en version 11, refiltrée au format 15, repartait vide
+        // chez l'élève à la lecture suivante (le moteur ne relit plus la 11) —
+        // avec une époque plus haute qui écrasait son travail.
+        $versionMin = CATALOGUE_APPLIS[$appli]['version_min_restauration'] ?? null;
+        if (is_int($versionMin)) {
+            $versionLue = json_decode((string)$vers, false)->version ?? null;
+            if (!is_int($versionLue) || $versionLue < $versionMin) {
+                transaction_annuler($pdo);
+                return ['ancienne' => true];
+            }
+        }
         // L'époque est relevée ICI, sous le verrou : l'état courant qu'elle
         // doit dépasser est celui qu'on vient de lire, pas celui d'avant
         // l'attente.
         $vers = version_avec_epoque_relevee($appli, $vers, (string)$ligne['donnees']);
+        // (Même correctif, gênant : l'époque ajoutée ou allongée peut faire
+        // passer une version juste sous les plafonds au-dessus — elle n'est
+        // pas écrite.)
+        $versObjet = json_decode($vers, false);
+        if (!is_object($versObjet) || limites_depassees($appli, $versObjet, $vers) !== null) {
+            transaction_annuler($pdo);
+            return ['trop_gros' => true];
+        }
         $revision = (int)$ligne['revision'];
         $requete = $pdo->prepare('UPDATE progressions SET donnees = ?, donnees_avant = ?, revision = ?, maj_le = ? WHERE id = ? AND revision = ?');
         $requete->execute([$vers, $ligne['donnees'], $revision + 1, aujourdhui(), (int)$ligne['id'], $revision]);
@@ -1303,6 +1328,14 @@ try {
             if (isset($resultat['inconnu'])) {
                 journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id'], 'erreur');
                 erreur("Cette journée n'est plus dans l'historique : recharge la classe.", 404);
+            }
+            if (isset($resultat['ancienne'])) {
+                journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id'], 'erreur');
+                erreur("Cette version vient d'une ancienne version de l'appli : elle ne peut plus être remise. Choisis-en une plus récente.", 409);
+            }
+            if (isset($resultat['trop_gros'])) {
+                journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id'], 'erreur');
+                erreur("Cette version est trop volumineuse pour être remise : choisis-en une autre.", 409);
             }
             if (isset($resultat['rien'])) erreur("Aucune version précédente à restaurer.", 409);
             if (isset($resultat['conflit'])) erreur("La progression a changé pendant la restauration : regarde le tableau, puis réessaie.", 409);
