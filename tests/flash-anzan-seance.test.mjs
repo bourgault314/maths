@@ -229,7 +229,7 @@ function fauxServeur(parcoursDistant = null, {billetRetenu = false} = {}) {
     }
     if (/\/api\/eleve\.php$/.test(url)) return reponse(200, {ok: true, ...RANIA, applis: [], reglages: {}});
     if (/\/api\/parcours\.php$/.test(url)) {
-      if (corps.lire) return reponse(200, parcoursDistant ? {ok: true, existe: true, parcours: parcoursDistant, revision} : {ok: true, existe: false});
+      if (corps.lire) return reponse(200, parcoursDistant ? {ok: true, existe: true, parcours: parcoursDistant, revision, version_min: 2} : {ok: true, existe: false, version_min: 2});
       envois.push(corps);
       revision += 1;
       return reponse(200, {ok: true, revision});
@@ -805,8 +805,8 @@ test("sans code : pas de bloc, rien n'est envoyé, les réglages sur l'appareil 
   assert.equal(p.vue(), "vue-fin");
   assert.equal(p.$("envoi-fin").hidden, true, "pas de « Envoyé à ton professeur »");
   const cles = [...p.stockage.keys()].filter(k => k.startsWith("mathsgo-anzan-"));
-  assert.deepEqual(cles, ["mathsgo-anzan-parcours"], "une seule case : celle « sans code » de l'appareil (ni empreinte, ni état d'envoi)");
-  const garde = JSON.parse(p.stockage.get("mathsgo-anzan-parcours"));
+  assert.deepEqual(cles, ["mathsgo-anzan-parcours_v2"], "une seule case : celle « sans code » de l'appareil (ni empreinte, ni état d'envoi)");
+  const garde = JSON.parse(p.stockage.get("mathsgo-anzan-parcours_v2"));
   const jour = PARCOURS.jourLocal(Date.now());
   const id = garde.seances["1"][10];
   assert.deepEqual(garde.seances, {"1": [jour, "flash", "plusmoins", 2, 3, 4, 5, 5, 1, 1, id, 1]}, "1 fait, 1 juste, 5 prévus — jamais les calculs");
@@ -825,7 +825,7 @@ test("sans code : pas de bloc, rien n'est envoyé, les réglages sur l'appareil 
   p.$("partir").click();
   p.taper(calculsAttendus("colonne", COLONNE)[0].total);
   p.$("valider").click();
-  const apres = JSON.parse(p.stockage.get("mathsgo-anzan-parcours"));
+  const apres = JSON.parse(p.stockage.get("mathsgo-anzan-parcours_v2"));
   assert.deepEqual(Object.keys(apres.seances), ["1", "2"]);
   assert.deepEqual(apres.seances["1"], garde.seances["1"], "la première séance n'a pas bougé");
   assert.equal(apres.seances["2"][1], "colonne");
@@ -1207,11 +1207,12 @@ test("réglages : la ligne de résumé « ⚡ 5 calculs · 4 nombres en 2 s » (
 // « M'entraîner » (5 calculs), la carte qui se colore étape par étape, le
 // chrono des dix calculs en pastille (Colonne).
 // ---------------------------------------------------------------------------
-const CLE_CASE = "mathsgo-anzan-parcours";
+// Les marches du Flash (28/11/2026) : la case de la version 2 (mathsgo-anzan-parcours_v2).
+const CLE_CASE = "mathsgo-anzan-parcours_v2";
 const caseDe = p => JSON.parse(p.stockage.get(CLE_CASE) || "null");
 // Une case où `flash` étapes du Flash et `colonne` étapes de la Colonne sont
 // déjà réussies (les rangs, comme le parcours les garde).
-const caseEtapes = (flash = 0, colonne = 0) => ({[CLE_CASE]: JSON.stringify({version: 1, epoque: 0, reglages: {}, seances: {},
+const caseEtapes = (flash = 0, colonne = 0) => ({[CLE_CASE]: JSON.stringify({version: 2, epoque: 0, reglages: {}, seances: {},
   ...(flash ? {etapeFlash: flash} : {}), ...(colonne ? {etapeColonne: colonne} : {})})});
 // La durée d'un calcul d'une étape du Flash : le décompte, la série entière, une marge.
 const dureeEtape = numero => AVANT_LE_3 + 3 * 800 + CORE.etape(numero).dixiemes * 100 + 100;
@@ -1371,32 +1372,42 @@ test("étapes : la liste dit ce que chaque grade travaille, et l'étape à tente
   assert.equal(carte.querySelector(".couleur"), null);
 });
 
-test("étapes : un grade à une seule étape n'a pas d'onglets ; un grade à 4 étapes les serre ; l'étape montrée par défaut est celle à tenter", () => {
-  const p = ouvrirGrades(caseEtapes(24)); // 20e → 10e kyu gagnés : le 9e kyu (une étape) est à tenter
-  p.$("grades-groupes").querySelector('[data-groupe="1"]').click();
+test("étapes : un grade à une seule étape n'a pas d'onglets ; un grade à 5 étapes les serre ; l'étape montrée par défaut est celle à tenter", () => {
+  // Les marches du Flash (28/11/2026) : le 9e kyu a maintenant deux étapes, la marche puis l'épreuve.
+  const r = ouvrirGrades(caseEtapes(25)); // 20e → 10e kyu gagnés : la marche du 9e kyu est à tenter
+  r.$("grades-groupes").querySelector('[data-groupe="1"]').click();
+  const neuf = r.$("grades-liste").querySelectorAll(".gr-item")[1];
+  assert.match(neuf.className, /\bactuel\b/);
+  assert.equal(texte(neuf.querySelector(".gr-det")), "Étape 1 sur 2 · 3 nombres en 7 s");
+  r.$("grades-liste").querySelector('[data-grade="12"]').click();
+  assert.deepEqual(onglets(r).map(o => texte(o)), ["Étape 1à toi", "Étape 2🔒"]);
+  assert.match(texte(r.$("fiche-regles")), /3nombres de 2 chiffres à additionner10 à 99des nombres tirés au hasard7 spour voir/);
+  // Un grade à une seule étape : le 11e dan (20e kyu → 10e dan gagnés).
+  const p = ouvrirGrades(caseEtapes(69));
+  p.$("grades-groupes").querySelector('[data-groupe="3"]').click();
   const lignes = p.$("grades-liste").querySelectorAll(".gr-item");
-  assert.match(lignes[1].className, /\bactuel\b/);
-  assert.equal(texte(lignes[1].querySelector(".gr-det")), "3 nombres de 2 chiffres · 6 s en tout", "une seule étape : la ligne ne dit pas « Étape 1 sur 1 »");
-  p.$("grades-liste").querySelector('[data-grade="12"]').click();
+  assert.match(lignes[0].className, /\bactuel\b/);
+  assert.equal(texte(lignes[0].querySelector(".gr-det")), "15 nombres de 3 chiffres · 2,8 s en tout", "une seule étape : la ligne ne dit pas « Étape 1 sur 1 »");
+  p.$("grades-liste").querySelector('[data-grade="31"]').click();
   assert.equal(p.$("fiche-etapes").hidden, true);
   assert.equal(onglets(p).length, 1);
-  assert.match(texte(p.$("fiche-regles")), /3nombres de 2 chiffres à additionner10 à 99des nombres tirés au hasard6 spour voir/);
-  // Le 2e dan : quatre étapes, les deux premières réussies.
-  const q = ouvrirGrades(caseEtapes(39));
+  assert.match(texte(p.$("fiche-regles")), /15nombres de 3 chiffres à additionner100 à 999des nombres tirés au hasard2,8 spour voir/);
+  // Le 2e dan : cinq étapes depuis les marches, les deux premières réussies.
+  const q = ouvrirGrades(caseEtapes(48));
   q.$("grades-groupes").querySelector('[data-groupe="2"]').click();
   q.$("grades-liste").querySelector('[data-grade="22"]').click();
   assert.equal(q.$("fiche-etapes").classList.contains("serre"), true);
-  assert.deepEqual(onglets(q).map(o => texte(o)), ["Étape 1✓", "Étape 2✓", "Étape 3à toi", "Étape 4🔒"]);
-  assert.deepEqual(onglets(q).map(o => o.getAttribute("aria-pressed")), ["false", "false", "true", "false"]);
+  assert.deepEqual(onglets(q).map(o => texte(o)), ["Étape 1✓", "Étape 2✓", "Étape 3à toi", "Étape 4🔒", "Étape 5🔒"]);
+  assert.deepEqual(onglets(q).map(o => o.getAttribute("aria-pressed")), ["false", "false", "true", "false", "false"]);
   // Une étape réussie se revoit : sa fiche, et on peut la retenter.
   onglets(q)[0].click();
-  assert.deepEqual(onglets(q).map(o => o.getAttribute("aria-pressed")), ["true", "false", "false", "false"]);
+  assert.deepEqual(onglets(q).map(o => o.getAttribute("aria-pressed")), ["true", "false", "false", "false", "false"]);
   assert.match(texte(q.$("fiche-regles")), /312 \+ 245par exemple : sans retenue/);
   assert.equal(q.$("fiche-passer").disabled, false);
-  // La carte du 2e dan : deux étapes sur quatre, la moitié en couleur.
+  // La carte du 2e dan : deux étapes sur cinq, 40 % en couleur.
   const carte = q.$("fiche-carte-place").querySelector(".fiche-carte");
   assert.ok(carte.querySelector(".couleur"), "la même image, en couleur, par-dessus la grise");
-  assert.equal(carte.style.getPropertyValue("--part"), "50%");
+  assert.equal(carte.style.getPropertyValue("--part"), "40%");
 });
 
 test("étapes : l'étape 1 réussie → « Étape 1 réussie ! », les ronds, la carte qui se colore, l'étape 2 s'ouvre ; puis l'étape 2 → « Grade réussi ! » et la carte entière", () => {
@@ -1580,7 +1591,7 @@ test("étapes : « les dix » — un passage du 19e kyu (étape 1) pose les dix 
 });
 
 test("étapes : les rangs gardés ouvrent les cadenas même sans leurs séances ; le bandeau et Mon historique suivent", () => {
-  const p = ouvrir(null, {moteur: true, appareil: caseEtapes(17)});
+  const p = ouvrir(null, {moteur: true, appareil: caseEtapes(18)});
   assert.match(p.$("bg-det").texteLu, /^À toi : le 12e kyu · 8 cartes sur 40$/);
   p.$("vers-grades").click();
   assert.deepEqual(etatsDesLignes(p, 10), ["reussi", "reussi", "reussi", "reussi", "reussi", "reussi", "reussi", "reussi", "actuel", "ferme"]);
@@ -1607,12 +1618,12 @@ test("étapes : les rangs gardés ouvrent les cadenas même sans leurs séances 
   p.$("grades-liste").querySelector('[data-grade="9"]').click();
   assert.deepEqual(onglets(p).map(o => texte(o)), ["Étape 1✓ réussie", "Étape 2à toi", "Étape 3🔒"]);
   p.$("fiche-passer").click();
-  jouerPassage(p, 118, t.suivants(118), 6);
+  jouerPassage(p, 119, t.suivants(119), 6);
   assert.equal(p.$("fin-grade-titre").textContent, "Presque !");
   p.$("fin-grade-a").click();
   p.$("fiche-entrainer").click();
-  p.avancer(dureeEtape(118));
-  p.taper(t.suivants(118, 5)[0].total);
+  p.avancer(dureeEtape(119));
+  p.taper(t.suivants(119, 5)[0].total);
   p.touche("Enter", p.$("valider"));
   p.$("retour").click();
   p.$("vers-reglages").click();
@@ -1623,7 +1634,7 @@ test("étapes : les rangs gardés ouvrent les cadenas même sans leurs séances 
   assert.match(texte(items[0]), /🎯 12e kyuEntraînement · étape 2 sur 3/);
   assert.match(texte(items[1]), /🥋 12e kyuÉtape 2 sur 3 · presque/);
   // Tout est gagné : le bandeau le dit.
-  const q = ouvrir(null, {moteur: true, appareil: caseEtapes(65)});
+  const q = ouvrir(null, {moteur: true, appareil: caseEtapes(79)});
   assert.match(q.$("bg-det").texteLu, /^Tous les grades sont réussis · 40 cartes sur 40$/);
 });
 
@@ -1663,7 +1674,7 @@ test("cartes : au téléphone, « Retourner » ouvre la carte gagnée en grand, 
 
 test("cartes dan : la dernière étape du 1er dan montre sa carte dorée (640 × 984, jamais déformée) et « Retourner »", () => {
   const t = tirages();
-  const p = ouvrirGrades(caseEtapes(36), 1440); // 20e → 1er kyu gagnés, et la 1re étape du 1er dan
+  const p = ouvrirGrades(caseEtapes(45), 1440); // 20e → 1er kyu gagnés, et la 1re étape du 1er dan
   p.$("grades-groupes").querySelector('[data-groupe="2"]').click();
   const premiereDan = p.$("grades-liste").querySelectorAll(".gr-item")[0].querySelector(".gr-carte");
   assert.match(premiereDan.className, /\bor\b/, "la place d'une carte dan a sa hauteur");
@@ -1674,7 +1685,7 @@ test("cartes dan : la dernière étape du 1er dan montre sa carte dorée (640 ×
   assert.equal(petite.style.getPropertyValue("--part"), "50%", "une étape sur deux : la moitié de la carte en couleur");
   assert.deepEqual(onglets(p).map(o => o.getAttribute("aria-pressed")), ["false", "true"]);
   p.$("fiche-passer").click();
-  jouerPassage(p, 137, t.suivants(137), 7);
+  jouerPassage(p, 146, t.suivants(146), 7);
   assert.equal(p.$("fin-grade-titre").textContent, "Grade réussi !");
   assert.match(p.$("fin-grade-carte").className, /\bdan\b/);
   const carte = carteFin(p);
@@ -1963,10 +1974,91 @@ test("visite : sans ?visite=1, rien ne change — les cadenas sont là", () => {
 });
 
 test("étapes : le grade en cours garde « Étape k sur n », les autres disent leur nombre d'étapes", () => {
+  // La case de Rania le 27/11 : version 1, sous l'ancienne clé — convertie à la lecture (les marches du Flash).
   const p = ouvrir(null, {moteur: true, appareil: {"mathsgo-anzan-parcours": JSON.stringify({version: 1, etapeFlash: 21})}});
   p.$("vers-grades").click();
   const lignes = p.$("grades-liste").querySelectorAll(".gr-item");
   assert.equal(texte(lignes[0].querySelector(".gr-det")), "Étape 1 sur 3 · comme 64 + 52", "le 10e kyu de Rania");
-  assert.equal(texte(lignes[1].querySelector(".gr-det")), "3 nombres de 2 chiffres · 6 s en tout", "un grade à une étape ne dit rien de plus");
+  assert.equal(texte(lignes[1].querySelector(".gr-det")), "3 nombres de 2 chiffres · en 7 s, puis en 6 s · 2 étapes", "le 9e kyu et sa marche");
   assert.equal(texte(lignes[8].querySelector(".gr-det")), "12 nombres de 2 chiffres · en 14 s, puis en 12 s · 2 étapes");
+});
+
+// ---------------------------------------------------------------------------
+// Les marches du Flash (28/11/2026) : la page de la version 2 sur un appareil
+// où l'ancien moteur a écrit (la case de Rania sous l'ancienne clé, en
+// version 1), avec la ligne du serveur encore en version 1. Le parcours de
+// Rania est celui du VRAI moteur de la version 1 (tests/flash-anzan-parcours-
+// version-1.json, voir tests/flash-anzan-marches.test.mjs).
+// ---------------------------------------------------------------------------
+const RANIA_V1 = readFileSync(new URL("./flash-anzan-parcours-version-1.json", import.meta.url), "utf8");
+const SEL = "0123456789abcdef0123456789abcdef";
+function serveurQuiLit(distant) {
+  const lectures = [];
+  const base = fauxServeur(distant);
+  return Object.assign({}, base, {lectures, fetch: (url, options) => {
+    const corps = options && options.body ? JSON.parse(options.body) : {};
+    if (/\/api\/parcours\.php$/.test(url) && corps.lire) lectures.push(corps);
+    return base.fetch(url, options);
+  }});
+}
+
+test("marches : Rania à code, sa case de la version 1 sur l'appareil et la ligne du serveur en version 1 — la page lit en disant sa version, garde ses grades et ses cartes, et sa séance suivante part en version 2", async () => {
+  const empreinte = PARCOURS.empreinteCode("ABCDEF", SEL);
+  const autre = PARCOURS.empreinteCode("GHJKLM", SEL);
+  const perdue = PARCOURS.empreinteCode("NPQRST", SEL);
+  const serveur = serveurQuiLit(JSON.parse(RANIA_V1));
+  const p = ouvrir(null, {suivi: {code: "ABCDEF", serveur}, appareil: {
+    "mathsgo-anzan-sel": SEL,
+    [`mathsgo-anzan-parcours:${empreinte}`]: RANIA_V1,
+    // Un autre élève de la même tablette, dont la case est encore à l'ancienne clé (sans état d'envoi) : elle reste.
+    [`mathsgo-anzan-parcours:${autre}`]: RANIA_V1,
+    // Une mémoire d'élève sans aucune case : elle part, comme avant.
+    [`mathsgo-anzan-memoire:${perdue}`]: "1"}});
+  await p.souffler();
+  assert.deepEqual(serveur.lectures.map(c => c.version), [2], "la lecture dit la version de la page (une page qui ne dit rien vaut 1 : refusée)");
+  assert.equal(p.stockage.has(`mathsgo-anzan-parcours:${autre}`), true, "la case d'un autre élève, encore à l'ancienne clé, n'est pas prise pour une mémoire orpheline");
+  assert.equal(p.stockage.has(`mathsgo-anzan-memoire:${perdue}`), false);
+  // Ses grades et ses cartes : le 11e kyu gagné, le 10e kyu à l'étape 1 sur 3.
+  p.$("vers-grades").click();
+  assert.equal(texte(p.$("bg-det")), "À toi : le 10e kyu · 10 cartes sur 40");
+  const lignes = p.$("grades-liste").querySelectorAll(".gr-item");
+  assert.equal(texte(lignes[0].querySelector(".gr-det")), "Étape 1 sur 3 · comme 64 + 52");
+  assert.match(texte(lignes[1].querySelector(".gr-det")), /^3 nombres de 2 chiffres · en 7 s, puis en 6 s · 2 étapes$/, "le 9e kyu et sa marche");
+  p.$("grades-groupes").querySelector('[data-groupe="0"]').click();
+  assert.deepEqual(etatsDesLignes(p, 10), Array(10).fill("reussi"), "ses dix cartes du Débutant");
+  // Elle réussit l'étape 1 du 10e kyu (123 depuis les marches) : le passage part, en version 2.
+  const t = tirages();
+  p.$("grades-groupes").querySelector('[data-groupe="1"]').click();
+  p.$("grades-liste").querySelector('[data-grade="11"]').click();
+  p.$("fiche-passer").click();
+  jouerPassage(p, 123, t.suivants(123), 8);
+  assert.equal(p.$("fin-grade-titre").textContent, "Étape 1 réussie !");
+  p.avancer(800);
+  await p.souffler();
+  const envoye = serveur.dernier().parcours;
+  assert.deepEqual([envoye.version, envoye.etapeFlash, envoye.etapeColonne], [2, 23, 1]);
+  assert.equal(Object.keys(envoye.seances).length, Object.keys(JSON.parse(RANIA_V1).seances).length + 1, "toutes ses séances, plus la nouvelle");
+  assert.ok(Object.values(envoye.seances).every(s => !["grade", "entrainement"].includes(s[1]) || PARCOURS.etape(s[6])), "chaque séance d'étape porte un numéro de la grille d'aujourd'hui");
+  // Sur l'appareil : sa case est à la nouvelle clé ; l'ancienne reste telle quelle (relecture Codex du 29/11/2026 : un onglet
+  // resté sur l'ancien moteur peut encore l'écrire, la garder ne perd rien, la relire ne compte rien deux fois) ; celle de
+  // l'autre élève n'a pas bougé.
+  assert.equal(p.stockage.get(`mathsgo-anzan-parcours:${empreinte}`), RANIA_V1);
+  assert.equal(JSON.parse(p.stockage.get(`mathsgo-anzan-parcours_v2:${empreinte}`)).etapeFlash, 23);
+  assert.equal(p.stockage.get(`mathsgo-anzan-parcours:${autre}`), RANIA_V1);
+});
+
+test("marches : le visiteur sans code — sa case de la version 1 se lit convertie ; à sa séance suivante la fusion va dans la nouvelle clé, l'ancienne reste telle quelle", () => {
+  const p = ouvrir(null, {moteur: true, appareil: {"mathsgo-anzan-parcours": RANIA_V1}});
+  assert.equal(texte(p.$("bg-det")), "À toi : le 10e kyu · 10 cartes sur 40");
+  assert.equal(p.stockage.get("mathsgo-anzan-parcours"), RANIA_V1, "ouvrir ne déplace rien");
+  const t = tirages();
+  p.$("vers-grades").click();
+  p.$("grades-liste").querySelector('[data-grade="11"]').click();
+  p.$("fiche-passer").click();
+  jouerPassage(p, 123, t.suivants(123), 4);
+  assert.equal(p.$("fin-grade-titre").textContent, "Pas encore");
+  assert.equal(p.stockage.get("mathsgo-anzan-parcours"), RANIA_V1, "l'ancienne case n'est ni retirée ni réécrite");
+  const range = JSON.parse(p.stockage.get(CLE_CASE));
+  assert.deepEqual([range.version, range.etapeFlash], [2, 22], "un passage manqué ne donne rien, la conversion ne prend rien");
+  assert.equal(Object.keys(range.seances).length, Object.keys(JSON.parse(RANIA_V1).seances).length + 1);
 });

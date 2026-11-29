@@ -234,19 +234,19 @@ const JAPON = [
   [3, 15, 28], [3, 15, 26], [3, 15, 24], [3, 15, 22], [3, 15, 20], [3, 15, 19], [3, 15, 18], [3, 15, 17], [3, 15, 16], [3, 15, 15]
 ];
 
-test("65 étapes en Flash pour 40 grades, 26 en Colonne pour 10 kyu, numérotées hors de l'ancienne grille", () => {
-  assert.equal(CORE.NB_ETAPES_FLASH, 65);
+test("79 étapes en Flash pour 40 grades (65 avant les marches du 28/11/2026), 26 en Colonne pour 10 kyu, numérotées hors de l'ancienne grille", () => {
+  assert.equal(CORE.NB_ETAPES_FLASH, 79);
   assert.equal(CORE.NB_ETAPES_COLONNE, 26);
   assert.equal(CORE.NB_GRADES, 40);
   assert.equal(CORE.NB_GRADES_COLONNE, 10);
-  assert.deepEqual(CORE.ETAPES_FLASH.map(e => e.numero), Array.from({length: 65}, (_, i) => 101 + i));
+  assert.deepEqual(CORE.ETAPES_FLASH.map(e => e.numero), Array.from({length: 79}, (_, i) => 101 + i));
   assert.deepEqual(CORE.ETAPES_COLONNE.map(e => e.numero), Array.from({length: 26}, (_, i) => 201 + i));
   assert.ok(CORE.ETAPES.every(e => e.numero > 53), "aucun numéro d'étape n'est un numéro de l'ancienne grille (1 … 53)");
   // Les étapes par grade, dans l'ordre du barème.
   const parGrade = liste => { const n = {}; liste.forEach(e => { n[e.grade] = (n[e.grade] || 0) + 1; }); return n; };
   const flash = parGrade(CORE.ETAPES_FLASH);
   assert.deepEqual(Array.from({length: 40}, (_, i) => flash[i + 1]),
-    [2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 3, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 4, 1, 1, 1, 1, 3, 2, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    [2, 2, 2, 2, 2, 2, 3, 2, 3, 2, 3, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 5, 2, 2, 2, 2, 3, 2, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   const colonne = parGrade(CORE.ETAPES_COLONNE);
   assert.deepEqual(Array.from({length: 10}, (_, i) => colonne[41 + i]), [2, 2, 2, 3, 2, 2, 3, 5, 2, 3]);
   CORE.ETAPES.forEach((e, i, toutes) => {
@@ -260,7 +260,7 @@ test("65 étapes en Flash pour 40 grades, 26 en Colonne pour 10 kyu, numérotée
     assert.equal(e.plan.reduce((n, [, k]) => n + k, e.dix ? 10 : 0), 10, `${e.code} : dix calculs`);
     if (!e.dix) e.plan.forEach(([profil]) => assert.equal(profil.l.length, e.nombres, `${e.code} : tous ses calculs ont le même nombre de nombres`));
   });
-  [0, 1, 53, 100, 166, 200, 227, 1.5, "101", null].forEach(n => assert.equal(CORE.etape(n), null, `pas d'étape ${n}`));
+  [0, 1, 53, 100, 180, 200, 227, 1.5, "101", null].forEach(n => assert.equal(CORE.etape(n), null, `pas d'étape ${n}`));
   assert.equal(CORE.nomGrade(1), "20e kyu");
   assert.equal(CORE.nomGrade(20), "1er kyu");
   assert.equal(CORE.nomGrade(21), "1er dan");
@@ -290,7 +290,7 @@ test("du 10e kyu au 20e dan, la dernière étape de chaque grade du Flash est l'
     if (avant && avant.plan === e.plan && !e.dix) assert.ok(e.dixiemes < avant.dixiemes, `${e.code} : même tirage, moins de temps`);
   });
   // Le sommet : 15 nombres de 3 chiffres en 1,5 s.
-  const sommet = CORE.ETAPES_FLASH[64];
+  const sommet = CORE.ETAPES_FLASH[78];
   assert.deepEqual([sommet.grade, sommet.nombres, sommet.chiffresMax, sommet.dixiemes], [40, 15, 3, 15]);
 });
 
@@ -320,13 +320,14 @@ test("en Colonne, trois chronos seulement, chacun sur un tirage déjà réussi e
 });
 
 test("les réglages d'une étape : son numéro, son grade, 10 calculs pour un passage, 5 pour s'entraîner", () => {
-  const r = CORE.reglagesEtape(118, "aucun");
-  assert.deepEqual(r, {operations: "plus", chiffresMin: 1, chiffresMax: 2, nombres: 2, calculs: 10, grade: 9, etape: 118, tempsMs: 2000, son: "aucun"});
-  assert.equal(CORE.reglagesEtape(118, "trompette").son, "bip");
-  assert.equal(CORE.reglagesEtape(118, "bip", 5).calculs, 5);
-  assert.equal(CORE.reglagesEtape(118, "bip", 20).calculs, 10, "ni 20 ni autre chose : 10");
+  const r = CORE.reglagesEtape(119, "aucun");
+  assert.deepEqual(r, {operations: "plus", chiffresMin: 1, chiffresMax: 2, nombres: 2, calculs: 10, grade: 9, etape: 119, tempsMs: 2000, son: "aucun"});
+  assert.equal(CORE.reglagesEtape(119, "trompette").son, "bip");
+  assert.equal(CORE.reglagesEtape(119, "bip", 5).calculs, 5);
+  assert.equal(CORE.reglagesEtape(119, "bip", 20).calculs, 10, "ni 20 ni autre chose : 10");
   assert.deepEqual(CORE.ENTRAINEMENT_CALCULS, [5]);
-  assert.equal(CORE.reglagesEtape(136, "bip").tempsMs, 11500 / 15, "11,5 s pour 15 nombres");
+  assert.equal(CORE.reglagesEtape(145, "bip").tempsMs, 11500 / 15, "11,5 s pour 15 nombres");
+  assert.equal(CORE.reglagesEtape(158, "bip").tempsMs, 8500 / 12, "la marche du 6e dan : 8,5 s pour 12 nombres");
   assert.equal(CORE.reglagesEtape(999, "bip"), null);
   assert.equal(CORE.reglagesEtape(12, "bip"), null, "un numéro de l'ancienne grille n'est plus une étape");
   CORE.ETAPES.forEach(e => {
@@ -397,22 +398,31 @@ const GARANTIES = {
     passage: cs => repartition(cs, c => (nb(c, "RC") ? "avec complément" : "sans")), attendu: {"avec complément": 5, sans: 5}},
   F09: {chaque: c => pose(c.termes).retenues === 1},
   F10: {chaque: c => pose(c.termes).retenues === 2},
-  F11: fourchette(2, 3), F12: fourchette(2, 4), F13: fourchette(4, 5), F14: fourchette(4, 5), F15: fourchette(4, 5), F16: fourchette(4, 5),
-  F17: {chaque: c => pose(c.termes).retenues === 0},
-  F18: {chaque: c => pose(c.termes).retenues === 1 && c.total < 100},
-  F19: {chaque: c => { const r = pose(c.termes).retenues; return r >= 1 && r <= 2 && c.total < 100; }},
-  F20: {chaque: c => classe22(c) === "aucune"},
-  F21: {chaque: c => classe22(c) === "unites" && c.total < 100},
-  F22: {chaque: c => classe22(c) === "centaine" && c.total >= 100},
-  F23: {chaque: c => classe22(c) === "double"},
-  F24: {chaque: c => Boolean(classe22(c)), passage: cs => repartition(cs, classe22), attendu: {aucune: 2, unites: 2, centaine: 2, double: 2, cascade: 2}},
-  F25: fourchette(1, 3), F26: fourchette(2, 4), F27: fourchette(3, 5), F28: fourchette(4, 6), F29: fourchette(5, 7), F30: fourchette(5, 9),
-  F31: fourchette(7, 11), F32: fourchette(9, 13), F33: fourchette(9, 13),
-  F34: fourchette(12, 16), F35: fourchette(12, 16), F36: fourchette(12, 16), F37: fourchette(12, 16),
-  F38: {chaque: c => classe33(c) === "aucune"},
-  F39: {chaque: c => Boolean(classe33(c)) && classe33(c) !== "aucune", passage: cs => repartition(cs, classe33),
+  F11: fourchette(2, 3), F12: fourchette(2, 4),
+  // Les marches du Flash (28/11/2026) : F13, la marche du 14e kyu (8 nombres d'un chiffre en 16 s).
+  F13: fourchette(3, 4),
+  F14: fourchette(4, 5), F15: fourchette(4, 5), F16: fourchette(4, 5), F17: fourchette(4, 5),
+  F18: {chaque: c => pose(c.termes).retenues === 0},
+  F19: {chaque: c => pose(c.termes).retenues === 1 && c.total < 100},
+  F20: {chaque: c => { const r = pose(c.termes).retenues; return r >= 1 && r <= 2 && c.total < 100; }},
+  F21: {chaque: c => classe22(c) === "aucune"},
+  F22: {chaque: c => classe22(c) === "unites" && c.total < 100},
+  F23: {chaque: c => classe22(c) === "centaine" && c.total >= 100},
+  F24: {chaque: c => classe22(c) === "double"},
+  F25: {chaque: c => Boolean(classe22(c)), passage: cs => repartition(cs, classe22), attendu: {aucune: 2, unites: 2, centaine: 2, double: 2, cascade: 2}},
+  // Du 9e au 3e kyu, chaque épreuve japonaise a sa marche avant elle (le même tirage, plus de temps) ; le 3e kyu en a deux.
+  F26: fourchette(1, 3), F27: fourchette(1, 3), F28: fourchette(2, 4), F29: fourchette(2, 4), F30: fourchette(3, 5), F31: fourchette(3, 5),
+  F32: fourchette(4, 6), F33: fourchette(4, 6), F34: fourchette(5, 7), F35: fourchette(5, 7), F36: fourchette(5, 9), F37: fourchette(5, 9),
+  F38: fourchette(6, 10), F39: fourchette(7, 11), F40: fourchette(7, 11),
+  F41: fourchette(9, 13), F42: fourchette(9, 13),
+  F43: fourchette(12, 16), F44: fourchette(12, 16), F45: fourchette(12, 16), F46: fourchette(12, 16),
+  F47: {chaque: c => classe33(c) === "aucune"},
+  F48: {chaque: c => Boolean(classe33(c)) && classe33(c) !== "aucune", passage: cs => repartition(cs, classe33),
     attendu: {dizaines: 2, centaines: 2, millier: 2, double: 2, cascade: 2}},
-  F40: fourchette(2, 4), F41: fourchette(3, 6), F42: fourchette(6, 9), F43: fourchette(9, 12), F44: fourchette(11, 16), F45: fourchette(14, 19),
+  // F50 : la marche de la fin du 2e dan ; F52 … F58 : celles du 3e au 6e dan.
+  F49: fourchette(2, 4), F50: fourchette(3, 6), F51: fourchette(3, 6),
+  F52: fourchette(6, 9), F53: fourchette(6, 9), F54: fourchette(9, 12), F55: fourchette(9, 12),
+  F56: fourchette(11, 16), F57: fourchette(11, 16), F58: fourchette(14, 19), F59: fourchette(14, 19),
   C01: {chaque: c => parmi(c, "D", "d") && moins(c) >= 1},
   C02: {chaque: c => nb(c, "P", "p") === 1 && parmi(c, "D", "d", "P", "p") && moins(c) >= 1,
     passage: cs => repartition(cs, c => (nb(c, "P") ? "en +" : "en −")), attendu: {"en +": 5, "en −": 5}},
@@ -458,7 +468,7 @@ const GARANTIES = {
     passage: cs => repartition(cs, c => (moins(c) ? "4 enlevés" : "additions")), attendu: {additions: 6, "4 enlevés": 4}}
 };
 // Du 7e au 20e dan : le même tirage pendant 20 étapes.
-for (let k = 46; k <= 65; k += 1) GARANTIES[`F${k}`] = fourchette(18, 24);
+for (let k = 60; k <= 79; k += 1) GARANTIES[`F${k}`] = fourchette(18, 24);
 
 test("chaque étape a sa garantie écrite ici, et aucune garantie n'est en trop", () => {
   assert.deepEqual(Object.keys(GARANTIES).sort(), CORE.ETAPES.map(e => e.code).sort());
@@ -535,8 +545,8 @@ test("« M'entraîner » en 5 calculs = la moitié du plan, dans le désordre", 
     }
     return vues.size;
   };
-  assert.equal(moities("F24", classe22, [{aucune: 1, unites: 1, centaine: 1, double: 1, cascade: 1}]), 1, "2 de chaque → 1 de chaque");
-  assert.equal(moities("F39", classe33, [{dizaines: 1, centaines: 1, millier: 1, double: 1, cascade: 1}]), 1);
+  assert.equal(moities("F25", classe22, [{aucune: 1, unites: 1, centaine: 1, double: 1, cascade: 1}]), 1, "2 de chaque → 1 de chaque");
+  assert.equal(moities("F48", classe33, [{dizaines: 1, centaines: 1, millier: 1, double: 1, cascade: 1}]), 1);
   assert.equal(moities("F04", c => gestesDe(c).findIndex(ev => ev.includes("P")) + 1, [{2: 3, 3: 2}, {2: 2, 3: 3}]), 2, "5 + 5 → 3 + 2 ou 2 + 3, les deux se voient");
   assert.equal(moities("C25", c => (moins(c) ? "s" : "a"), [{a: 3, s: 2}]), 1, "6 + 4 → 3 + 2");
   assert.equal(moities("C12", c => parNombre22(c)[0],
@@ -629,7 +639,7 @@ test("un tirage libre ne force rien : sa fourchette garde 8 à 9 séries naturel
     premiers.forEach((n, chiffre) => assert.ok(Math.abs(n - attendu) / attendu < 0.12,
       `${e.code} : le chiffre ${chiffre + (e.chiffresMax === 1 ? 1 : 0)} sort ${n} fois pour ${attendu.toFixed(0)} attendues`));
   });
-  assert.equal(vues.size, 19, "dix-neuf formats de tirage libre en Flash");
+  assert.equal(vues.size, 21, "vingt et un formats de tirage libre en Flash (u8 et d9 : les marches du 28/11/2026)");
 });
 
 test("les séances libres (hors grades) tirent comme avant : mêmes calculs à graine donnée", () => {
@@ -681,7 +691,7 @@ test("la fiche d'une étape : quatre lignes, toujours ; la liste : une ligne par
     assert.ok(CORE.texteEtape(e.numero), e.code);
     assert.equal(CORE.texteRangEtape(e.numero), e.sur > 1 ? `Étape ${e.rang} sur ${e.sur}` : "");
   });
-  assert.deepEqual(CORE.reglesEtape(118), [
+  assert.deepEqual(CORE.reglesEtape(119), [
     ["2", "nombres à additionner : 2 chiffres + 1 chiffre"],
     ["27 + 6", "par exemple : une retenue vers les dizaines"],
     ["4 s".replace(" ", " "), "pour voir les nombres d’un calcul"],
@@ -689,19 +699,25 @@ test("la fiche d'une étape : quatre lignes, toujours ; la liste : une ligne par
   ].map(l => l));
   assert.deepEqual(CORE.reglesEtape(209)[2], ["3 min", "pour les 10 calculs"]);
   assert.deepEqual(CORE.reglesEtape(208)[2], ["Libre", "pas de chrono à cette étape"]);
-  assert.deepEqual(CORE.reglesEtape(165)[1], ["100 à 999", "des nombres tirés au hasard"]);
-  assert.equal(CORE.texteEtape(118), "une retenue vers les dizaines, comme 27 + 6");
-  assert.equal(CORE.texteEtape(114), "10 nombres en 15 s");
+  assert.deepEqual(CORE.reglesEtape(179)[1], ["100 à 999", "des nombres tirés au hasard"]);
+  assert.equal(CORE.texteEtape(119), "une retenue vers les dizaines, comme 27 + 6");
+  assert.equal(CORE.texteEtape(115), "10 nombres en 15 s");
+  assert.equal(CORE.texteEtape(113).replace(/\u00a0/g, " "), "8 nombres en 16 s", "la marche du 14e kyu");
   assert.equal(CORE.texteEtape(209), "des retenues en + et en − · 10 calculs en 3 min");
   for (let n = 1; n <= 50; n += 1) assert.ok(CORE.texteGrade(n), `le ${CORE.nomGrade(n)} a sa ligne`);
   assert.equal(CORE.texteGrade(51), "");
-  assert.equal(CORE.texteGrade(7), "10 nombres d’un chiffre · en 20 s, puis en 15 s");
-  assert.equal(CORE.texteGrade(12), "3 nombres de 2 chiffres · 6 s en tout");
+  assert.equal(CORE.texteGrade(7).replace(/\u00a0/g, " "), "8 puis 10 nombres d’un chiffre · en 16 s, 20 s, puis 15 s");
+  assert.equal(CORE.texteGrade(12).replace(/\u00a0/g, " "), "3 nombres de 2 chiffres · en 7 s, puis en 6 s");
+  assert.equal(CORE.texteGrade(18).replace(/\u00a0/g, " "), "9 puis 10 nombres de 2 chiffres · en 13 s, 14 s, puis 12 s");
+  assert.equal(CORE.texteGrade(26).replace(/\u00a0/g, " "), "12 nombres de 3 chiffres · en 8,5 s, puis en 8 s");
+  assert.equal(CORE.texteGrade(31).replace(/\u00a0/g, " "), "15 nombres de 3 chiffres · 2,8 s en tout");
   assert.equal(CORE.texteGrade(27), "15 nombres de 3 chiffres · en 10 s, 9 s, puis 8 s");
-  assert.equal(CORE.resume("grade", CORE.reglagesEtape(118, "bip")), "🥋 12e kyu · étape 2 · une retenue vers les dizaines, comme 27 + 6");
+  assert.equal(CORE.resume("grade", CORE.reglagesEtape(119, "bip")), "🥋 12e kyu · étape 2 · une retenue vers les dizaines, comme 27 + 6");
   assert.equal(CORE.resume("entrainement", CORE.reglagesEtape(209, "bip", 5)).replace(/\u00a0/g, " "), "🎯 7e kyu · Colonne · étape 3 · des retenues en + et en −", "l'entraînement n'a pas de chrono : il ne le dit pas");
   assert.equal(CORE.resume("grade", CORE.reglagesEtape(209, "bip")).replace(/\u00a0/g, " "), "🥋 7e kyu · Colonne · étape 3 · des retenues en + et en − · 10 calculs en 3 min");
-  assert.equal(CORE.resume("grade", CORE.reglagesEtape(125, "bip")), "🥋 9e kyu · 3 nombres en 6 s", "un grade à une seule étape ne dit pas « étape 1 »");
+  assert.equal(CORE.resume("grade", CORE.reglagesEtape(127, "bip")).replace(/\u00a0/g, " "), "🥋 9e kyu · étape 2 · 3 nombres en 6 s");
+  assert.equal(CORE.resume("grade", CORE.reglagesEtape(126, "bip")).replace(/\u00a0/g, " "), "🥋 9e kyu · étape 1 · 3 nombres en 7 s", "la marche du 9e kyu");
+  assert.equal(CORE.resume("grade", CORE.reglagesEtape(170, "bip")).replace(/\u00a0/g, " "), "🥋 11e dan · 15 nombres en 2,8 s", "un grade à une seule étape ne dit pas « étape 1 »");
 });
 
 test("un nombre et son unité ne se séparent jamais en fin de ligne (règle du 13/11/2026)", () => {
@@ -1009,12 +1025,62 @@ test("reprise : la séance libre tire comme avant (un tirage libre, à graine do
 
 // Des élèves ont des grades (23/11/2026). Le parcours garde le RANG de la plus haute étape réussie : glisser une
 // étape au milieu, en retirer une ou changer son seuil décalerait ce qu'ils ont gagné. Cette empreinte porte sur
-// les 91 étapes en ligne (101 à 165, 201 à 226) ; des étapes ajoutées APRÈS (les dan de la Colonne) ne la changent
-// pas. La changer = écrire d'abord la conversion des rangs enregistrés, et la tester.
-test("les 91 étapes en ligne gardent leur numéro, leur grade, leur rang et leur seuil : rien de ce qu'un élève a validé ne peut bouger sans conversion", async () => {
+// les 105 étapes en ligne depuis les marches du Flash (28/11/2026 : 101 à 179, 201 à 226) ; des étapes ajoutées
+// APRÈS (les dan de la Colonne) ne la changent pas. La changer = écrire d'abord la conversion des rangs
+// enregistrés (comme RANGS_VERSION_1 de flash_anzan_parcours.js), et la tester.
+const ligneEmpreinte = e => [e.numero, e.code, e.grade, e.rang, e.sur, e.seuil, e.chrono, e.nombres, e.chiffresMin, e.chiffresMax, e.dixiemes].join(" ");
+test("les 105 étapes en ligne gardent leur numéro, leur grade, leur rang et leur seuil : rien de ce qu'un élève a validé ne peut bouger sans conversion", async () => {
   const {createHash} = await import("node:crypto");
-  const enLigne = CORE.ETAPES.filter(e => (e.numero >= 101 && e.numero <= 165) || (e.numero >= 201 && e.numero <= 226));
-  assert.equal(enLigne.length, 91);
-  const lignes = enLigne.map(e => [e.numero, e.code, e.grade, e.rang, e.sur, e.seuil, e.chrono, e.nombres, e.chiffresMin, e.chiffresMax, e.dixiemes].join(" "));
+  const enLigne = CORE.ETAPES.filter(e => (e.numero >= 101 && e.numero <= 179) || (e.numero >= 201 && e.numero <= 226));
+  assert.equal(enLigne.length, 105);
+  const lignes = enLigne.map(ligneEmpreinte);
+  assert.equal(createHash("sha256").update(lignes.join("\n")).digest("hex"), "0329a6d9dad442c619de61bdd94d72182d1ac8e76a8b8e496d0897249c57353e");
+});
+
+// Les marches du Flash (28/11/2026) : la grille d'AVANT, relue à travers la table de conversion du parcours, redonne
+// l'empreinte d'avant ce lot (celle des 91 étapes, 3fc084b3…). Chaque ancienne étape a donc, à son nouveau rang,
+// exactement la même étape (grade, seuil, nombres, chiffres, temps), dans le même ordre : convertir un rang ne
+// change jamais ce qui a été réussi.
+test("la grille d'avant les marches, relue par RANGS_VERSION_1, redonne l'empreinte d'avant : chaque ancienne étape est à son nouveau rang, la même", async () => {
+  const {createHash} = await import("node:crypto");
+  const PARCOURS = require("../outils/calcul_mental/flash_anzan_parcours.js");
+  const anciennes = PARCOURS.RANGS_VERSION_1.map(rang => CORE.ETAPES_FLASH[rang - 1]);
+  assert.equal(anciennes.length, 65);
+  const parGrade = {};
+  anciennes.forEach(e => { parGrade[e.grade] = (parGrade[e.grade] || 0) + 1; });
+  const rangs = {};
+  const lignes = anciennes.map((e, i) => {
+    rangs[e.grade] = (rangs[e.grade] || 0) + 1;
+    return ligneEmpreinte({...e, numero: 101 + i, code: `F${String(i + 1).padStart(2, "0")}`, rang: rangs[e.grade], sur: parGrade[e.grade]});
+  }).concat(CORE.ETAPES_COLONNE.map(ligneEmpreinte));
   assert.equal(createHash("sha256").update(lignes.join("\n")).digest("hex"), "3fc084b3e8226d1afeb0839b661e5928c06a029bbbc79b23e5e3c4346b673cf6");
+  // Et l'épreuve japonaise d'un grade reste sa dernière étape : la marche est toujours AVANT.
+  anciennes.forEach((e, i) => { if (e.japonais) assert.equal(e.rang, e.sur, `${e.code} : l'épreuve reste la dernière étape`); });
+});
+
+// Les 14 marches, telles que Gwenaël les a choisies (28/11/2026) : [grade, nombres, chiffres, temps de la série en
+// dixièmes, rang dans le grade]. Chacune donne le nombre de nombres de l'épreuve qui la suit, avec plus de temps.
+const MARCHES = [
+  [7, 8, 1, 160, 1], [12, 3, 2, 70, 1], [13, 4, 2, 80, 1], [14, 5, 2, 90, 1], [15, 6, 2, 100, 1], [16, 7, 2, 110, 1],
+  [17, 8, 2, 120, 1], [18, 9, 2, 130, 1], [18, 10, 2, 140, 2], [22, 4, 3, 50, 4], [23, 6, 3, 60, 1], [24, 8, 3, 70, 1],
+  [25, 10, 3, 80, 1], [26, 12, 3, 85, 1]
+];
+test("les 14 marches du 28/11/2026 : là où l'épreuve japonaise sautait, une étape avant elle — jamais une épreuve, jamais en dernier", () => {
+  const PARCOURS = require("../outils/calcul_mental/flash_anzan_parcours.js");
+  const images = new Set(PARCOURS.RANGS_VERSION_1);
+  const ajoutees = CORE.ETAPES_FLASH.filter((e, i) => !images.has(i + 1));
+  assert.deepEqual(ajoutees.map(e => [e.grade, e.nombres, e.chiffresMax, e.dixiemes, e.rang]), MARCHES);
+  ajoutees.forEach(e => {
+    assert.ok(!e.japonais, `${e.code} : une marche n'est pas une épreuve`);
+    assert.ok(e.rang < e.sur, `${e.code} : l'épreuve reste la dernière étape du grade`);
+    assert.equal(e.chiffresMin, e.chiffresMax);
+    assert.ok(e.hasard, `${e.code} : des nombres tirés au hasard, comme l'épreuve`);
+    const epreuve = CORE.etapesDuGrade(e.grade).slice(-1)[0];
+    assert.ok(epreuve.japonais || e.grade === 7, `${e.code} : avant l'épreuve japonaise`);
+    assert.ok(e.dixiemes > epreuve.dixiemes || e.nombres < epreuve.nombres, `${e.code} : plus facile que l'épreuve`);
+  });
+  // Le 2e et le 1er kyu, le 1er dan et le 7e dan et au-delà ne bougent pas.
+  [19, 20, 21].concat(Array.from({length: 14}, (_, i) => 27 + i)).forEach(n => {
+    assert.ok(CORE.etapesDuGrade(n).every(e => images.has(CORE.rangEtape(e.numero))), `${CORE.nomGrade(n)} : inchangé`);
+  });
 });

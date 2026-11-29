@@ -1,4 +1,22 @@
 (function initMathsGoFlashAnzanParcours(root, factory) {
+  // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
+  // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
+  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
+  // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
+  // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
+  // enregistré ; rechargée, elle prend tout du jour. Sans document (Node, les
+  // tests) ou sans adresse datée (la page prof : une empreinte), rien.
+  const pageAncienne = (() => {
+    try {
+      const script = typeof document !== "undefined" && document.currentScript;
+      const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
+      return Boolean(v && v[1] < "20261128");
+    } catch (_) {
+      return false;
+    }
+  })();
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MathsGoFlashAnzanParcours = api;
@@ -57,16 +75,43 @@
   //     se gagne en réussissant ses étapes, dans l'ordre. Un passage est une
   //     séance de mode « grade », un entraînement une séance de mode
   //     « entrainement » ; pour elles, le champ « temps » porte le NUMÉRO DE
-  //     L'ÉTAPE (101 … 165 en Flash, 201 … 226 en Colonne : ETAPES, recopiée
+  //     L'ÉTAPE (101 … 179 en Flash, 201 … 226 en Colonne : ETAPES, recopiée
   //     de flash_anzan_core.js) et les réglages sont exactement ceux de
   //     l'étape (opérations, chiffres de … à, nombre de nombres ; 10 calculs
   //     pour un passage, 5 pour un entraînement) — sinon la séance est jetée.
   //     Une étape est réussie au seuil de son mode (7 sur 10 en Flash, 8 en
   //     Colonne), les 10 calculs faits. À côté des séances, « etapeFlash » et
   //     « etapeColonne » gardent le RANG de la plus haute étape réussie (1 …
-  //     65, 1 … 26 ; absent : aucune) : les cadenas restent ouverts quand les
+  //     79, 1 … 26 ; absent : aucune) : les cadenas restent ouverts quand les
   //     vieilles séances sortent des 500 gardées. Ils ne font que monter : en
   //     fusion, le plus haut des deux.
+  //     VERSION 2 : « LES MARCHES DU FLASH » (28/11/2026). 14 étapes ont été
+  //     glissées AVANT des étapes existantes (le Flash passe de 65 à 79
+  //     étapes) : les rangs et les numéros des étapes suivantes ont bougé.
+  //     Un parcours de version 1 (l'entier 1, que l'ancien moteur a
+  //     toujours écrit ; voir estVersion1) est CONVERTI à la lecture
+  //     (normaliser) : son « etapeFlash » et le numéro de chacune de ses
+  //     séances d'étape du Flash passent par RANGS_VERSION_1 (l'ancien rang →
+  //     le nouveau). La table ne fait que monter : une étape ajoutée AVANT
+  //     une étape réussie compte comme réussie (règle de Gwenaël : on
+  //     n'enlève rien de ce qui est validé), une étape ajoutée APRÈS la plus
+  //     haute réussie reste à faire, et un grade qui n'était pas gagné ne
+  //     l'est pas davantage (son épreuve japonaise reste sa dernière étape).
+  //     La Colonne n'a pas bougé. Un parcours de version 2 n'est jamais
+  //     converti deux fois. Un appareil resté sur l'ancien moteur (onglet
+  //     jamais rechargé) ne lit ni n'écrit rien de la version 2 : le serveur
+  //     lui refuse la lecture et l'écriture (lib/applis.php, « version_min »
+  //     et « version_sans_declaration »), et sa case locale est l'ANCIENNE
+  //     clé (mathsgo-anzan-parcours), que ce moteur relit, convertit et
+  //     fusionne dans la nouvelle (mathsgo-anzan-parcours_v2) sans jamais la
+  //     retirer — voir charger et sauver.
+  //     Correctif de la relecture Codex (29/11/2026) : la version vient de la
+  //     CLÉ sur l'appareil (lireCase) ; une époque plus haute dans l'ancienne
+  //     case est abîmée, ramenée (rattacher) ; « Effacer » laisse une case
+  //     vide d'une époque plus haute ; rien ne part tant qu'une lecture n'a
+  //     pas montré un serveur qui protège la version 2 (« version_min ») ;
+  //     chacun des trois fichiers d'Anzan refuse de se charger dans une page
+  //     d'avant les marches (cache mixte).
   //     L'ANCIENNE GRILLE (lots « grades » et « grades-colonne » du
   //     07/11/2026) portait dans « temps » un numéro de GRADE, 1 … 53, et
   //     gardait « gradeReussi » et « gradeColonne ». Aucun élève n'avait
@@ -109,11 +154,22 @@
   // (window, document, navigator, fetch, stockages, horloge) en paramètre —
   // c'est ainsi que les tests l'exécutent dans node avec un faux monde.
 
-  const VERSION = 1;
+  // 2 : les marches du Flash (28/11/2026) ; 1 : du lot 4a au barème révisé.
+  const VERSION = 2;
   const APPLI = "flash-anzan";
   const SUIVI_URL = "https://suivi.mathsgo.re";
 
-  const CLE_STOCKAGE = "mathsgo-anzan-parcours";
+  // La case de la version 2. L'ancienne clé est celle d'un moteur de
+  // version 1 : ce moteur-ci ne l'écrit jamais ; il la relit et la fusionne
+  // (charger, sauver), et seuls « Effacer » et la purge la retirent — un
+  // onglet resté sur l'ancien moteur peut encore y écrire, il n'écrit jamais
+  // dans la nouvelle. Le TRAIT BAS de « _v2 » est voulu (relecture Codex du
+  // 29/11/2026) : l'ancien flash_anzan_suivi.js retire toute clé
+  // « mathsgo-anzan-<lettres, chiffres, tirets>:<empreinte> » sans case ni
+  // état d'envoi de son nom — une case « …-v2:… » aurait été prise pour une
+  // mémoire orpheline et effacée par une page d'avant restée en cache.
+  const CLE_STOCKAGE = "mathsgo-anzan-parcours_v2";
+  const CLE_STOCKAGE_VERSION_1 = "mathsgo-anzan-parcours";
   const CLE_SYNC = "mathsgo-anzan-sync";
   const CLE_SEL = "mathsgo-anzan-sel";
   // Les clés d'onglet de Défi tables, de SPLAT! et de Coffres, volontairement les mêmes.
@@ -165,12 +221,15 @@
   const ETAPES_FLASH = lignesEtapes([
     [1, 1, 1, 2, P], [1, 1, 1, 3, P], [2, 1, 1, 2, P], [2, 1, 1, 3, P], [3, 1, 1, 2, P], [3, 1, 1, 3, P],
     [4, 1, 1, 2, P], [4, 1, 1, 3, P], [5, 1, 1, 4, P], [5, 1, 1, 5, P], [6, 1, 1, 6, P], [6, 1, 1, 7, P],
-    [7, 1, 1, 10, P], [7, 1, 1, 10, P], [8, 1, 1, 10, P], [8, 1, 1, 10, P], [9, 1, 2, 2, P], [9, 1, 2, 2, P],
-    [9, 1, 2, 3, P], [10, 2, 2, 2, P], [10, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P],
-    [12, 2, 2, 3, P], [13, 2, 2, 4, P], [14, 2, 2, 5, P], [15, 2, 2, 6, P], [16, 2, 2, 7, P], [17, 2, 2, 8, P],
-    [18, 2, 2, 10, P], [19, 2, 2, 12, P], [19, 2, 2, 12, P], [20, 2, 2, 15, P], [20, 2, 2, 15, P], [21, 2, 2, 15, P],
-    [21, 2, 2, 15, P], [22, 3, 3, 2, P], [22, 3, 3, 2, P], [22, 3, 3, 3, P], [22, 3, 3, 4, P], [23, 3, 3, 6, P],
-    [24, 3, 3, 8, P], [25, 3, 3, 10, P], [26, 3, 3, 12, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P],
+    [7, 1, 1, 8, P], [7, 1, 1, 10, P], [7, 1, 1, 10, P], [8, 1, 1, 10, P], [8, 1, 1, 10, P], [9, 1, 2, 2, P],
+    [9, 1, 2, 2, P], [9, 1, 2, 3, P], [10, 2, 2, 2, P], [10, 2, 2, 2, P], [11, 2, 2, 2, P], [11, 2, 2, 2, P],
+    [11, 2, 2, 2, P], [12, 2, 2, 3, P], [12, 2, 2, 3, P], [13, 2, 2, 4, P], [13, 2, 2, 4, P], [14, 2, 2, 5, P],
+    [14, 2, 2, 5, P], [15, 2, 2, 6, P], [15, 2, 2, 6, P], [16, 2, 2, 7, P], [16, 2, 2, 7, P], [17, 2, 2, 8, P],
+    [17, 2, 2, 8, P], [18, 2, 2, 9, P], [18, 2, 2, 10, P], [18, 2, 2, 10, P], [19, 2, 2, 12, P], [19, 2, 2, 12, P],
+    [20, 2, 2, 15, P], [20, 2, 2, 15, P], [21, 2, 2, 15, P], [21, 2, 2, 15, P], [22, 3, 3, 2, P], [22, 3, 3, 2, P],
+    [22, 3, 3, 3, P], [22, 3, 3, 4, P], [22, 3, 3, 4, P], [23, 3, 3, 6, P], [23, 3, 3, 6, P], [24, 3, 3, 8, P],
+    [24, 3, 3, 8, P], [25, 3, 3, 10, P], [25, 3, 3, 10, P], [26, 3, 3, 12, P], [26, 3, 3, 12, P],
+    [27, 3, 3, 15, P], [27, 3, 3, 15, P], [27, 3, 3, 15, P],
     [28, 3, 3, 15, P], [28, 3, 3, 15, P], [29, 3, 3, 15, P], [29, 3, 3, 15, P], [30, 3, 3, 15, P], [30, 3, 3, 15, P],
     [30, 3, 3, 15, P], [31, 3, 3, 15, P], [32, 3, 3, 15, P], [33, 3, 3, 15, P], [34, 3, 3, 15, P], [35, 3, 3, 15, P],
     [36, 3, 3, 15, P], [37, 3, 3, 15, P], [38, 3, 3, 15, P], [39, 3, 3, 15, P], [40, 3, 3, 15, P]
@@ -184,6 +243,33 @@
   ], ETAPE_COLONNE);
   const NB_ETAPES_FLASH = ETAPES_FLASH.length;
   const NB_ETAPES_COLONNE = ETAPES_COLONNE.length;
+  // La conversion d'un parcours de VERSION 1 (les marches du Flash,
+  // 28/11/2026) : pour chaque ancien rang du Flash (1 … 65), le nouveau. Les
+  // 14 rangs absents de la table sont les étapes ajoutées, chacune AVANT
+  // l'étape qui la suit dans la table. tests/flash-anzan-parcours-etapes
+  // .test.mjs vérifie, étape par étape, que l'étape d'arrivée est la même que
+  // l'ancienne (grade, chiffres, nombres, temps, épreuve japonaise) et que
+  // l'ancienne grille ainsi relue redonne l'empreinte d'avant ce lot.
+  const RANGS_VERSION_1 = Object.freeze([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    27, 29, 31, 33, 35, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 55, 57, 59,
+    60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79
+  ]);
+  const NB_ETAPES_FLASH_VERSION_1 = RANGS_VERSION_1.length;
+  // L'ancien rang → le nouveau (0 → 0 ; hors de 1 … 65 : 0, rien).
+  function rangDepuisVersion1(rang) {
+    return Number.isInteger(rang) && rang >= 1 && rang <= NB_ETAPES_FLASH_VERSION_1 ? RANGS_VERSION_1[rang - 1] : 0;
+  }
+  // L'ancien numéro d'une étape → le nouveau. Une étape du Flash (101 …
+  // 165) change de numéro ; une étape de la Colonne (201 … 226) garde le
+  // sien ; tout autre nombre est rendu tel quel (la séance sera jugée par
+  // normaliserSeance) — sauf 166 … 200, qui n'existaient pas en version 1 et
+  // seraient sinon pris pour des étapes neuves : 0, la séance est ignorée.
+  function numeroDepuisVersion1(numero) {
+    if (!Number.isInteger(numero) || numero <= ETAPE_FLASH || numero > ETAPE_COLONNE) return numero;
+    const rang = rangDepuisVersion1(numero - ETAPE_FLASH);
+    return rang ? ETAPE_FLASH + rang : 0;
+  }
   const estGradeColonne = n => Number.isInteger(n) && n >= PREMIER_COLONNE && n <= DERNIER_GRADE;
   function gradeValide(n) {
     return Number.isInteger(n) && n >= 1 && n <= NB_GRADES;
@@ -195,7 +281,7 @@
     return numero > ETAPE_FLASH ? ETAPES_FLASH[numero - ETAPE_FLASH - 1] || null : null;
   }
   const etapeColonne = numero => Boolean(etape(numero)) && numero > ETAPE_COLONNE;
-  // Le rang d'une étape dans sa liste (1 … 65, 1 … 26), et l'inverse.
+  // Le rang d'une étape dans sa liste (1 … 79, 1 … 26), et l'inverse.
   const rangEtape = numero => (etape(numero) ? numero - (numero > ETAPE_COLONNE ? ETAPE_COLONNE : ETAPE_FLASH) : 0);
   const numeroEtape = (rang, colonne) => (colonne ? ETAPE_COLONNE : ETAPE_FLASH) + rang;
   // Les étapes d'un grade, dans l'ordre.
@@ -460,14 +546,46 @@
     return numeros(p).map(n => p.seances[String(n)]);
   }
 
+  // Une version 1 : un parcours écrit avant les marches du Flash. Le moteur
+  // de la version 1 a TOUJOURS écrit « version: 1 » (creer, puis normaliser) et
+  // le serveur garde cet entier : c'est le seul cas converti (relecture Codex
+  // du 29/11/2026 : « 2 » en texte, une version absente, 0, 1,5 … pris pour
+  // une version 1 auraient donné une étape de plus à une copie de la version
+  // 2). Tout autre parcours se lit sur la grille d'aujourd'hui, jamais
+  // converti. Sur l'appareil, c'est la CLÉ qui décide (lireCase) : la case de
+  // la version 2 n'est jamais convertie, l'ancienne l'est toujours.
+  function estVersion1(brut) {
+    return brut.version === 1;
+  }
+
+  // Une séance de version 1 (liste ou objet), son numéro d'étape converti
+  // (numeroDepuisVersion1) ; une séance de Flash ou de Colonne libre, ou
+  // illisible, est rendue telle quelle : normaliserSeance la juge ensuite.
+  function seanceDepuisVersion1(brut) {
+    const numero = valeur => numeroDepuisVersion1(typeof valeur === "string" && /^-?\d+$/.test(valeur) ? Number(valeur) : valeur);
+    if (Array.isArray(brut)) {
+      if (!estModeGrade(brut[I_MODE])) return brut;
+      const copie = brut.slice();
+      copie[I_TEMPS] = numero(copie[I_TEMPS]);
+      return copie;
+    }
+    if (!brut || typeof brut !== "object" || !estModeGrade(brut.mode)) return brut;
+    return Object.assign({}, brut, {temps: numero(brut.temps)});
+  }
+
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    // Version 1 : la plus haute étape réussie du Flash et les numéros des
+    // séances d'étape passent par RANGS_VERSION_1 ; le résultat est de
+    // version 2 (creer), il ne sera plus jamais converti.
+    const ancienne = estVersion1(brut);
     p.epoque = entier(brut.epoque, 0, COMPTE_MAX, 0);
     p.reglages = normaliserReglages(brut.reglages);
     // « gradeReussi » et « gradeColonne » de l'ancienne grille ne sont pas
     // lus : remis à zéro (décision du 22/11/2026).
-    const flash = entier(brut.etapeFlash, 0, NB_ETAPES_FLASH, 0);
+    const flashLu = entier(brut.etapeFlash, 0, ancienne ? NB_ETAPES_FLASH_VERSION_1 : NB_ETAPES_FLASH, 0);
+    const flash = ancienne ? rangDepuisVersion1(flashLu) : flashLu;
     if (flash) p.etapeFlash = flash;
     const colonne = entier(brut.etapeColonne, 0, NB_ETAPES_COLONNE, 0);
     if (colonne) p.etapeColonne = colonne;
@@ -475,7 +593,7 @@
     const propres = [];
     Object.keys(seances).forEach(cle => {
       if (!/^[1-9]\d{0,3}$/.test(cle)) return;
-      const s = normaliserSeance(seances[cle]);
+      const s = normaliserSeance(ancienne ? seanceDepuisVersion1(seances[cle]) : seances[cle]);
       if (s) propres.push(seanceEnListe(s));
     });
     return ranger(p, propres);
@@ -714,8 +832,12 @@
     const gradeColonne = rang ? NB_GRADES + rang : 0;
     const enCours = texteEnCours(parcours, false);
     const enCoursColonne = texteEnCours(parcours, true);
+    // « etapesReussies » (relecture Codex du 29/11/2026) : la plus haute
+    // étape réussie dans chaque mode, même quand ses séances sont sorties des
+    // 500 gardées — Ma classe montre alors le grade, sans compte de calculs.
     return Object.assign(r, {texte: texteResume(r), dernieres: historique(parcours).slice(0, 10), commence: r.calculs > 0,
-      grade, gradeColonne, enCours, enCoursColonne, texteGrade: texteGradesReussis(grade, gradeColonne, enCours, enCoursColonne)});
+      grade, gradeColonne, enCours, enCoursColonne, texteGrade: texteGradesReussis(grade, gradeColonne, enCours, enCoursColonne),
+      etapesReussies: {flash: etapeReussie(parcours, false), colonne: etapeReussie(parcours, true)}});
   }
 
   // ------------------------------------------------- les grades et les étapes
@@ -1021,6 +1143,16 @@
     return enHex(sha256Octets(octetsUtf8(texte)));
   }
 
+  // Le sel est-il déjà sur l'appareil ? (charger ne le crée pas.)
+  function selPresent(stockage) {
+    try {
+      const sel = stockage.getItem(CLE_SEL);
+      return typeof sel === "string" && /^[0-9a-f]{32}$/.test(sel);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function selAppareil(stockage) {
     try {
       if (!stockage) return "";
@@ -1146,34 +1278,109 @@
 
   // ------------------------------------------------------- les cases locales
 
-  function cleStockage(code, stockage) {
+  // La clé de la case d'un code (ou de l'appareil, sans code). `base` : la
+  // clé de la version 2 (par défaut) ou celle de la version 1.
+  function cleStockage(code, stockage, base) {
+    const racine = base || CLE_STOCKAGE;
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? racine + ":" + empreinteCode(propre, selAppareil(stockage)) : racine;
   }
 
+  // Une case lue, sa version imposée par sa CLÉ (relecture Codex du
+  // 29/11/2026) : la case de la version 2 n'est écrite que par ce moteur, la
+  // case de la version 1 que par l'ancien — ce qu'elles disent de leur
+  // version ne compte pas.
+  function lireCase(stockage, cle, version) {
+    try {
+      const brut = stockage && stockage.getItem(cle);
+      if (!brut) return null;
+      const objet = JSON.parse(brut);
+      if (!objet || typeof objet !== "object" || Array.isArray(objet)) return null;
+      return normaliser(Object.assign({}, objet, {version}));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // La case de la version 1 rattachée à celle de la version 2. Une époque plus
+  // HAUTE dans l'ancienne case n'a pas de sens (après le FTP, l'ancien moteur
+  // ne lit plus rien du serveur : il n'apprend aucune restauration) — c'est
+  // une époque abîmée (relecture Codex : 1 000 001 ramené à 1 000 000 aurait
+  // gagné en bloc et vidé la progression saine) : ramenée à celle de la case
+  // neuve, ses séances rejoignent les autres. Une époque plus BASSE : la case
+  // date d'avant une restauration par le professeur, elle perd en bloc, comme
+  // entre deux appareils.
+  function rattacher(neuve, ancienne) {
+    if (!ancienne) return neuve || null;
+    if (!neuve) return ancienne;
+    const alignee = ancienne.epoque > neuve.epoque ? Object.assign({}, ancienne, {epoque: neuve.epoque}) : ancienne;
+    return fusionner(neuve, alignee);
+  }
+
+  // La case d'un code, ou de l'appareil. Les marches du Flash (28/11/2026) :
+  // s'il reste une case de la version 1 (l'ancienne clé, qu'un onglet resté
+  // sur l'ancien moteur peut encore écrire), elle est relue, convertie et
+  // fusionnée avec la case de la version 2 — la fusion de deux appareils :
+  // rien de ce que l'une ou l'autre avait ne disparaît, rien n'est compté
+  // deux fois (union par identifiant, la plus haute étape des deux).
+  // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
+  // à code ne peut exister (relecture Codex).
   function charger(stockage, code) {
     try {
-      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
-      if (!brut) return creer();
-      return normaliser(JSON.parse(brut));
+      if (!stockage) return creer();
+      if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
+      const neuve = lireCase(stockage, cleStockage(code, stockage), VERSION);
+      const ancienne = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1), 1);
+      return rattacher(neuve, ancienne) || creer();
     } catch (_) {
       return creer();
     }
   }
 
+  // Ranger une case. L'ancienne case (version 1), si elle est là, est relue
+  // AU MOMENT d'écrire et fusionnée dans ce qui est rangé. Elle n'est PAS
+  // retirée (relecture Codex du 29/11/2026) : entre la dernière lecture et
+  // un retrait, un onglet resté sur l'ancien moteur peut l'écrire encore (le
+  // stockage de l'appareil n'a pas de verrou) — la garder, c'est ne jamais
+  // perdre ce qu'il y met ; la relire à chaque fois ne compte rien deux fois.
+  // Rend ce qui a été rangé (ou null) : la page reprend cette fusion, sinon
+  // elle réécrirait plus tard ce qu'elle avait en mémoire, sans l'ancienne
+  // case.
   function sauver(stockage, parcours, code) {
     try {
-      if (!stockage) return false;
-      stockage.setItem(cleStockage(code, stockage), JSON.stringify(normaliser(parcours)));
-      return true;
+      if (!stockage) return null;
+      const ancienne = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1), 1);
+      const aRanger = rattacher(normaliser(parcours), ancienne);
+      stockage.setItem(cleStockage(code, stockage), JSON.stringify(aRanger));
+      return aRanger;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
+  // Les deux cases : celle de la version 2 et celle de la version 1. Pour la
+  // case du visiteur (le seul « Effacer mon historique »), la case neuve
+  // n'est pas retirée mais remplacée par une case vide d'une époque PLUS
+  // HAUTE (relecture Codex du 29/11/2026) : un onglet resté sur l'ancien
+  // moteur, au milieu d'une étape, réécrirait sinon toute son ancienne case au
+  // calcul suivant, et les grades effacés reviendraient ; d'une époque plus
+  // basse, elle perd en bloc (rattacher). Une case à code est retirée : son
+  // époque est celle du serveur.
   function effacer(stockage, code) {
     try {
-      if (stockage) stockage.removeItem(cleStockage(code, stockage));
+      if (stockage) {
+        const cle = cleStockage(code, stockage);
+        const cleAncienne = cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1);
+        if (codeValide(normaliserCode(code || ""))) {
+          stockage.removeItem(cle);
+        } else {
+          const neuve = lireCase(stockage, cle, VERSION);
+          const ancienne = lireCase(stockage, cleAncienne, 1);
+          const epoque = Math.max(neuve ? neuve.epoque : 0, ancienne ? ancienne.epoque : 0);
+          stockage.setItem(cle, JSON.stringify(Object.assign(creer(), {epoque: Math.min(COMPTE_MAX, epoque + 1)})));
+        }
+        stockage.removeItem(cleAncienne);
+      }
       return true;
     } catch (_) {
       return false;
@@ -1279,6 +1486,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_VERSION_1 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -1368,6 +1576,16 @@
       resoudrePret({actif: suiviActif(), lu: Boolean(lu)});
     }
     let suiviHorsLigne = false;
+    // Les marches du Flash, relecture Codex du 29/11/2026 : rien ne part au
+    // serveur tant qu'une lecture n'a pas montré qu'il protège la version 2
+    // (« version_min » dans sa réponse, lib/applis.php). Un serveur d'avant le
+    // FTP accepterait une ligne de version 2 puis la servirait à un onglet
+    // resté sur l'ancien moteur, qui la réécrirait avec les anciens numéros
+    // (une étape de plus, des séances perdues). Le site mis en ligne AVANT le
+    // FTP reste donc sur l'appareil, comme hors ligne, jusqu'au rechargement.
+    let serveurPret = false;
+    let serveurAncien = false;
+    let lectureEnVol = false;
     let envoiEnAttente = null;
     // Vrai tant qu'un envoi groupé est programmé et n'est pas encore parti.
     // Tenu à part de l'identifiant du minuteur : un minuteur qui s'exécute
@@ -1390,8 +1608,13 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
+    // Ce qui est rangé peut contenir plus que la mémoire de la page : la case
+    // de la version 1, qu'un onglet resté sur l'ancien moteur a écrite (les
+    // marches du Flash, relecture Codex du 29/11/2026). La page le reprend —
+    // ce qui part au serveur et ce qu'elle rangera ensuite en tiennent compte.
     function sauverCase() {
-      sauver(stockage(), parcours, codeSuivi);
+      const range = sauver(stockage(), parcours, codeSuivi);
+      if (range) parcours = range;
     }
 
     function prenomAffiche() {
@@ -1431,8 +1654,12 @@
 
     // Le code ne voyage JAMAIS dans l'adresse d'une requête (journaux de
     // l'hébergeur) : il part dans le corps, comme l'enregistrement.
+    // La version du moteur part avec la lecture (les marches du Flash,
+    // 28/11/2026) : le serveur ne sert pas une progression à une page plus
+    // ancienne qu'elle, et une page qui ne dit rien vaut la version 1 —
+    // refusée (lib/applis.php, « version_sans_declaration »).
     function lireParcoursDuServeur(code) {
-      return appelSuivi("/api/parcours.php", corpsTexte({code, appli: APPLI, lire: true}));
+      return appelSuivi("/api/parcours.php", corpsTexte({code, appli: APPLI, lire: true, version: VERSION}));
     }
 
     function lireIdentiteDuServeur(code) {
@@ -1486,6 +1713,9 @@
 
     function envoyerMaintenant() {
       if (!envoiPossible()) return;
+      // Pas encore de lecture qui montre un serveur prêt (hors ligne au
+      // démarrage) : on relit d'abord ; la lecture fusionne et envoie.
+      if (!serveurPret) { if (!serveurAncien && !lectureEnVol) lireEtFusionner(codeSuivi, true); return; }
       if (envoiEnVol) { renvoiDemande = true; return; }
       envoiEnVol = true;
       renvoiDemande = false;
@@ -1575,7 +1805,7 @@
     // sa réponse ne se lit pas : « dirty » reste levé, le prochain démarrage
     // confirmera (au pire par un 409 sans conséquence).
     function envoyerAvantDeFermer() {
-      if (!envoiPossible() || !sync.dirty) return;
+      if (!envoiPossible() || !sync.dirty || !serveurPret) return;
       annulerEnvoiGroupe();
       const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
       try {
@@ -1895,8 +2125,20 @@
       if (envoisRetenus()) { demarrageEnAttente = true; direPret(false); return; }
       demarrageEnAttente = false;
       chargerIdentite(codeSuivi);
-      const code = codeSuivi;
+      lireEtFusionner(codeSuivi, false);
+    }
+
+    // Lire le parcours au serveur, fusionner, renvoyer si cet appareil apporte
+    // quelque chose. `relance` : une lecture refaite avant un envoi (le
+    // démarrage avait trouvé le serveur injoignable) — en cas d'échec, les
+    // mêmes paliers que les envois (2 s, 10 s, 60 s), puis plus rien jusqu'au
+    // retour du réseau.
+    function lireEtFusionner(code, relance) {
+      // Après une lecture refaite avant un envoi, l'envoi part tout de suite.
+      const partir = () => (relance ? envoyerMaintenant() : envoyerParcours());
+      lectureEnVol = true;
       lireParcoursDuServeur(code).then(reponse => {
+        lectureEnVol = false;
         if (code !== codeSuivi) { direPret(false); return; }
         if (reponse.statut === 404) {
           detacher();
@@ -1905,22 +2147,38 @@
           return;
         }
         suiviHorsLigne = reponse.statut !== 200 || !reponse.donnees || !reponse.donnees.ok;
+        // Un serveur qui ne dit pas protéger la version 2 : d'avant le FTP.
+        if (!suiviHorsLigne && !(Number.isInteger(reponse.donnees.version_min) && reponse.donnees.version_min >= VERSION)) {
+          serveurAncien = true;
+          suiviHorsLigne = true;
+          try { console.warn("Anzan : le serveur de suivi n'est pas encore à jour, rien n'est envoyé."); } catch (_) {}
+        }
+        if (!suiviHorsLigne) serveurPret = true;
         if (!suiviHorsLigne && reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           const fusion = fusionner(parcours, distant);
           sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
-          const apporte = sync.dirty || JSON.stringify(pourServeur(fusion)) !== JSON.stringify(pourServeur(distant));
+          // Relecture Codex du 29/11/2026 : on renvoie seulement si la fusion
+          // diffère de ce que le serveur a. « dirty » seul ne suffit plus : un
+          // onglet resté sur l'ancien moteur le lève (son envoi refusé) sans
+          // rien avoir de neuf pour ce compte — la fusion le montre.
+          // (Comparée APRÈS sauverCase : la case de la version 1 rangée avec
+          // elle peut y ajouter ce qu'un onglet d'avant a fait.)
           parcours = fusion;
           sauverCase();
-          sync.dirty = apporte;
+          sync.dirty = JSON.stringify(pourServeur(parcours)) !== JSON.stringify(pourServeur(distant));
           ecrireSync();
-          if (apporte) envoyerParcours();
+          if (sync.dirty) partir();
         } else if (!suiviHorsLigne) {
           sync.revision = 0;
           ecrireSync();
-          if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); envoyerParcours(); }
-        } else if (sync.dirty) {
-          planifierRelance(2000);
+          if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }
+        } else if (sync.dirty && !serveurAncien) {
+          if (!relance) planifierRelance(2000);
+          else {
+            if (echecsSuccessifs < PALIERS_RELANCE_MS.length) planifierRelance(PALIERS_RELANCE_MS[echecsSuccessifs]);
+            echecsSuccessifs += 1;
+          }
         }
         rendre.repere();
         if (!enJeu()) rendre.parcours();
@@ -1975,6 +2233,10 @@
     etapesDuGrade,
     rangEtape,
     numeroEtape,
+    RANGS_VERSION_1,
+    NB_ETAPES_FLASH_VERSION_1,
+    rangDepuisVersion1,
+    numeroDepuisVersion1,
     etapeReussie,
     etapeATenter,
     texteEnCours,
@@ -2000,6 +2262,7 @@
     APPLI,
     SUIVI_URL,
     CLE_STOCKAGE,
+    CLE_STOCKAGE_VERSION_1,
     CLE_SYNC,
     CLE_SEL,
     CLE_CODE,

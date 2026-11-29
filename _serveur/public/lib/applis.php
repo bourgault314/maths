@@ -206,7 +206,7 @@ const CATALOGUE_APPLIS = [
             'operations', 'chiffresMin', 'chiffresMax', 'nombres', 'temps', 'limite', 'calculs', 'son', 'seances', 'etapeFlash', 'etapeColonne'],
         // « grade » et « entrainement » : les séances des grades. Barème
         // révisé (22/11/2026) : « etapeFlash » et « etapeColonne » gardent le
-        // rang de la plus haute étape réussie (1 … 65, 1 … 26 — les bornes
+        // rang de la plus haute étape réussie (1 … 79, 1 … 26 — les bornes
         // sont celles du moteur, NB_ETAPES_FLASH et NB_ETAPES_COLONNE ; le
         // serveur borne tout entier à 1 000 000). « gradeReussi » et
         // « gradeColonne » de l'ancienne grille ne sont plus acceptés : une
@@ -218,6 +218,24 @@ const CATALOGUE_APPLIS = [
         'compteur' => 'seances',
         // Pas de réglage de classe : ouvert ou non, c'est tout (décision du
         // 22/10/2026 : pas de réglage personnalisé par élève dans une appli).
+        // Les marches du Flash (28/11/2026) : version 2. Quatorze étapes ont
+        // été glissées AVANT des étapes existantes : les rangs d'étape
+        // (« etapeFlash », 1 … 79 désormais) et les numéros d'étape des
+        // séances (dans « temps », 101 … 179) ont bougé. Le moteur de la
+        // version 2 relit et CONVERTIT une ligne de version 1 sans rien
+        // perdre ni rien donner en plus. Une page de version 1 (onglet jamais
+        // rechargé) lirait une ligne de version 2 avec les anciens numéros
+        // et la renverrait : à l'écriture, refusée (400, « version_min ») ;
+        // à la lecture aussi — elle ne dit pas sa version (« version_sans_
+        // declaration » : 1) et elle ne lit plus rien du tout, comme pour
+        // Défi calcul depuis le correctif K1b. Pour elle c'est une panne : son
+        // travail reste dans l'appareil, la page rechargée le reprend,
+        // converti. Au-delà de 2 : refusé (« version_max »), le moteur ne
+        // saurait pas le lire. SI UN JOUR ON REVIENT EN ARRIÈRE sur le moteur,
+        // il faut aussi revenir en arrière ici.
+        'version_min' => 2,
+        'version_sans_declaration' => 1,
+        'version_max' => 2,
     ],
     // Les entrées qui suivent, SPLAT! excepté, ne sont PAS ouvertes : l'appli
     // ne sait pas encore parler au serveur (« disponible » à false, « url » à

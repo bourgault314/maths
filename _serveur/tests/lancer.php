@@ -236,6 +236,9 @@ function lire(string $code, ?string $appli = null, array $options = []): array
     // Lot K1b : la page d'aujourd'hui est en version 13 ; lot P1 : 14 ;
     // lot « la 6e complète » : 15.
     if ($appli === 'defi-calcul') $corps['version'] = 15;
+    // Les marches du Flash (28/11/2026) : Anzan en version 2, sa lecture
+    // protégée de la même façon (une page de version 1 ne dit rien).
+    if ($appli === 'flash-anzan') $corps['version'] = 2;
     return appel('/api/parcours.php', $corps, $options);
 }
 
@@ -7327,6 +7330,65 @@ verifier("anzan-suivi — Anzan s'enregistre et se relit par l'API élève, à s
     egal(2, count($t['json']['eleves']), 'la classe entière y est listée');
 });
 
+// Les marches du Flash (28/11/2026) : 14 étapes glissées AVANT des étapes
+// existantes ont décalé les rangs et les numéros d'étape. Le moteur de la
+// version 2 convertit à la lecture une ligne de version 1 ; une page de
+// version 1 restée ouverte ne doit ni lire une ligne de version 2 (elle la
+// lirait avec les anciens numéros et la renverrait), ni écrire.
+verifier("anzan marches — une ligne de version 1 (celle de Rania le 27/11) est servie telle quelle à la page de version 2 ; la page de version 1 ne lit plus et n'écrit plus rien ; au-delà de 2, refusé", function () use (&$jetonS1) {
+    vider_compteurs();
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'anzan-marches', 'applis' => ['flash-anzan']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    $code = $eleve['code'];
+    $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'flash-anzan', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
+    $refuse = function (array $r, string $quoi) {
+        egal([400, false, 'Page ancienne : recharge la page.'], [$r['code'], $r['json']['ok'] ?? null, $r['json']['erreur'] ?? null], $quoi);
+        vrai(!array_key_exists('parcours', $r['json']) && !array_key_exists('revision', $r['json']) && !array_key_exists('existe', $r['json']), "$quoi : rien d’autre n’est rendu");
+    };
+    // Rien encore : la page de version 2 lit « rien » ; la page d'avant (elle ne dit rien) n'est déjà plus servie.
+    egal([200, false], [$lireEn(2)['code'], $lireEn(2)['json']['existe']], 'rien encore : la page de version 2 lit « rien »');
+    // Relecture Codex du 29/11/2026 : la réponse annonce la version la plus basse acceptée — la page n'envoie rien sans elle.
+    egal(2, $lireEn(2)['json']['version_min'] ?? null, 'la lecture annonce « version_min » (rien encore)');
+    $refuse($lireEn(null), 'rien encore, la page de version 1 (elle ne dit pas sa version)');
+    $refuse($lireEn(1), 'rien encore, une page qui dit « 1 »');
+    // La ligne de Rania avant ce lot : posée en base (l'API ne l'accepte plus).
+    $v1 = ['version' => 1, 'epoque' => 0, 'reglages' => new stdClass(), 'etapeFlash' => 21, 'seances' => ['1' => ['2026-11-27', 'grade', 'plus', 2, 2, 2, 121, 10, 10, 8, 4242, 1]]];
+    $w = ecrire($code, $v1, 0, 'flash-anzan');
+    egal(400, $w['code'], 'la version 1 ne s’écrit plus par l’API');
+    egal('Page ancienne : recharge la page.', $w['json']['erreur'] ?? null, 'le message de la page ancienne');
+    $v2 = ['version' => 2, 'epoque' => 0, 'reglages' => new stdClass(), 'seances' => new stdClass()];
+    egal(200, ecrire($code, $v2, 0, 'flash-anzan')['code'], 'une ligne est créée en version 2');
+    $compact = json_encode($v1, JSON_UNESCAPED_UNICODE);
+    bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'flash-anzan'")->execute([$compact, (int)$eleve['id']]);
+    // La page de version 2 la reçoit telle quelle : c'est son moteur qui la convertit (RANGS_VERSION_1).
+    $r = $lireEn(2);
+    egal(200, $r['code'], 'la ligne de version 1 est servie à la page de version 2');
+    egal([1, 21, 121], [$r['json']['parcours']['version'], $r['json']['parcours']['etapeFlash'], $r['json']['parcours']['seances']['1'][6]], 'telle quelle : rien n’est converti par le serveur');
+    $revision = $r['json']['revision'];
+    // La page de version 1 restée ouverte : elle ne lit plus, et n'écrit plus — même avec la bonne révision.
+    $refuse($lireEn(null), 'ligne de version 1, la page de version 1');
+    $w = ecrire($code, $v1, $revision, 'flash-anzan');
+    egal(400, $w['code'], 'la page de version 1 n’écrit plus, même avec la révision exacte');
+    // La page de version 2 écrit la ligne convertie.
+    $converti = ['version' => 2, 'epoque' => 0, 'reglages' => new stdClass(), 'etapeFlash' => 22, 'seances' => ['1' => ['2026-11-27', 'grade', 'plus', 2, 2, 2, 122, 10, 10, 8, 4242, 1]]];
+    $w = ecrire($code, $converti, $revision, 'flash-anzan');
+    egal(200, $w['code'], 'la version 2 s’écrit : ' . $w['texte']);
+    $refuse($lireEn(null), 'ligne de version 2, la page de version 1 : pas servie');
+    $refuse($lireEn(1), 'ligne de version 2, une page qui dit « 1 » : pas servie');
+    egal([200, 22, 2], [$lireEn(2)['code'], $lireEn(2)['json']['parcours']['etapeFlash'], $lireEn(2)['json']['version_min'] ?? null], 'la page de version 2 la relit, avec l’annonce');
+    // Une page de version 1 sur le chemin du conflit (révision dépassée) : refusée avant, l'état n'est pas rendu.
+    $w = ecrire($code, $v1, 0, 'flash-anzan');
+    egal(400, $w['code'], 'version 1 et révision dépassée : 400, pas 409');
+    vrai(!array_key_exists('parcours', $w['json']), 'la ligne de version 2 n’est pas rendue avec le refus');
+    // Au-delà de 2 : refusé (le moteur ne saurait pas la lire).
+    $v3 = $converti;
+    $v3['version'] = 3;
+    egal(400, ecrire($code, $v3, $w['json']['revision'] ?? 2, 'flash-anzan')['code'], 'une version 3 est refusée (« version_max »)');
+    egal(2, $lireEn(2)['json']['parcours']['version'], 'et rien n’a été écrit par-dessus');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
 verifier("anzan-suivi — le billet d'entrée s'échange pour « flash-anzan », et le moteur est servi d'ici", function () use (&$classeAnzan) {
     $code = $classeAnzan['eleves'][0]['code'];
     $billet = appel('/api/eleve.php', ['code' => $code, 'billet' => true])['json']['billet'];
@@ -8374,10 +8436,13 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // tables, SPLAT! et Coffres en ont une depuis le lot S1 « les journaux » :
     // voir le test du lot S1 plus bas).
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
+        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
     }
+    // Anzan a la sienne depuis les marches du Flash (28/11/2026) : la version 2.
     $w = ecrire($code, ['version' => 1, 'seances' => new stdClass()], 0, 'flash-anzan');
-    egal(200, $w['code'], 'Anzan en version 1 : accepté comme avant');
+    egal(400, $w['code'], 'Anzan en version 1 : refusé depuis les marches du Flash');
+    $w = ecrire($code, ['version' => 2, 'seances' => new stdClass()], 0, 'flash-anzan');
+    egal(200, $w['code'], 'Anzan en version 2 : accepté');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
 });
@@ -8465,7 +8530,7 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     egal(16, $w['json']['parcours']['version'] ?? null);
     // Les autres applis ne déclarent rien : leur lecture ne change pas.
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if ($cle !== 'defi-calcul') vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
     }
     egal(200, lire($code, 'defi-tables')['code'], 'Défi tables se lit comme avant, sans dire de version');
     // G5 : des listes abîmées, écrites puis relues.
@@ -10060,7 +10125,9 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
     $accueil = page('/');
     egal(200, $accueil['code'], 'Mon espace répond');
     vrai(str_contains($accueil['texte'], "      version: Number(\"$format\") || null,\n"), 'la page porte ce format, pour Défi calcul');
-    egal(1, substr_count($accueil['texte'], '      version: '), 'et pour lui seul : les autres activités ne disent rien, comme avant');
+    // Les marches du Flash (29/11/2026) : Anzan aussi, avec le format de SON moteur (2).
+    vrai(str_contains($accueil['texte'], "      version: Number(\"2\") || null,\n"), 'la page porte le format d’Anzan (2)');
+    egal(2, substr_count($accueil['texte'], '      version: '), 'Défi calcul et Anzan seulement : les autres activités ne disent rien, comme avant');
     vrai(str_contains($accueil['texte'], 'JSON.stringify(Object.assign({code, appli: cle, lire: true}, format))'), 'la lecture du parcours l’envoie');
     // Le trajet du serveur : avec ce que la page envoie, la progression de version 15 est servie ; sans, refusée.
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'K1c16', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -10306,7 +10373,7 @@ verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus s
         egal([200, true, false], [$r['code'], $r['json']['ok'], $r['json']['existe']], 'Défi tables, ' . json_encode($enPlus) . ' : lu');
     }
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if ($cle !== 'defi-calcul') vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
     }
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();

@@ -241,8 +241,14 @@ try {
             }
         }
         $ligne = lire_progression($pdo, $eleveId, $appli);
+        // Les marches du Flash (relecture Codex du 29/11/2026) : une appli à
+        // lecture protégée reçoit, dans la réponse, la version la plus basse
+        // que le serveur accepte. Anzan ne renvoie rien tant qu'il ne l'a pas
+        // lue : un serveur d'avant son FTP accepterait une ligne de version 2
+        // puis la servirait à une page de version 1. Rien d'autre n'est dit.
+        $annonce = ($lecteur !== null && is_int($versionMinLue)) ? ['version_min' => $versionMinLue] : [];
         if ($ligne === null) {
-            repondre(['ok' => true, 'existe' => false, 'parcours' => null, 'maj_le' => null, 'revision' => 0]);
+            repondre(['ok' => true, 'existe' => false, 'parcours' => null, 'maj_le' => null, 'revision' => 0] + $annonce);
         }
         // Lot K1 de Défi calcul (relecture de Codex du 22/11, B1) : le
         // serveur ne sert pas une progression à une page qui ne saurait pas
@@ -260,7 +266,7 @@ try {
                 erreur("Page ancienne : recharge la page.", 400);
             }
         }
-        repondre(['ok' => true, 'existe' => true] + $ligne);
+        repondre(['ok' => true, 'existe' => true] + $ligne + $annonce);
     }
 
     // Écriture. Les données sont relues SANS le mode associatif pour que « {} »

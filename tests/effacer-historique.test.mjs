@@ -126,7 +126,8 @@ function fauxSuivi(parcoursServeur, envois) {
     const json = d => route.fulfill({status: 200, contentType: "application/json", body: JSON.stringify(d), headers: H});
     if (url.includes("/api/eleve.php")) return json({ok: true, prenom: "Rania", classe: "405", applis: ["defi-tables", "flash-anzan", "defi-calcul"], reglages: {}});
     if (url.includes("/api/parcours.php")) {
-      if (c.lire) return json(parcoursServeur ? {ok: true, existe: true, revision: 3, parcours: parcoursServeur} : {ok: true, existe: false});
+      // version_min : un serveur à jour (Anzan n'envoie rien sans elle depuis les marches du Flash).
+      if (c.lire) return json(parcoursServeur ? {ok: true, existe: true, revision: 3, parcours: parcoursServeur, version_min: 2} : {ok: true, existe: false, version_min: 2});
       envois.push(c);
       return json({ok: true, revision: 4});
     }
@@ -137,7 +138,7 @@ function fauxSuivi(parcoursServeur, envois) {
 }
 
 const APPLIS = {
-  anzan: {page: "/outils/calcul_mental/flash_anzan.html", cle: "mathsgo-anzan-parcours", bouton: "#historique-effacer", oui: "#historique-confirm-oui", question: "#historique-confirm",
+  anzan: {page: "/outils/calcul_mental/flash_anzan.html", cle: "mathsgo-anzan-parcours_v2", bouton: "#historique-effacer", oui: "#historique-confirm-oui", question: "#historique-confirm",
     graine: () => {
       const P = window.MathsGoFlashAnzanParcours;
       const r = {operations: "plus", chiffresMin: 2, chiffresMax: 3, nombres: 10, calculs: 10, temps: 8, son: "bip"};
@@ -221,6 +222,11 @@ test("le visiteur sans code : le bouton, la question, « Garder » ne touche à 
           const p = JSON.parse(reste.brut);
           assert.equal(p.epoque, 1, `${ou} : époque + 1`);
           assert.ok(!p.tables[2].acquise && !p.jours.length, `${ou} : la progression est partie`);
+        } else if (nom === "anzan") {
+          // Anzan (les marches du Flash, relecture Codex du 29/11/2026) : une case vide d'une époque plus haute, pour
+          // qu'un onglet resté sur l'ancien moteur ne fasse pas revenir les grades effacés ; l'ancienne case est retirée.
+          assert.deepEqual(JSON.parse(reste.brut), {version: 2, epoque: 1, reglages: {}, seances: {}}, `${ou} : la case sans code est vidée`);
+          assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-anzan-parcours")), null, `${ou} : l'ancienne case est partie`);
         } else {
           assert.equal(reste.brut, null, `${ou} : la case sans code est effacée`);
         }

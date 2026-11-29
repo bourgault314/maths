@@ -7,6 +7,24 @@
 // Le tirage est déterministe à graine donnée (mulberry32, comme Défi calcul et
 // SPLAT!) : les tests rejouent des milliers de séances.
 (function initFlashAnzanCore(root, factory) {
+  // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
+  // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
+  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
+  // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
+  // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
+  // enregistré ; rechargée, elle prend tout du jour. Sans document (Node, les
+  // tests) ou sans adresse datée (la page prof : une empreinte), rien.
+  const pageAncienne = (() => {
+    try {
+      const script = typeof document !== "undefined" && document.currentScript;
+      const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
+      return Boolean(v && v[1] < "20261128");
+    } catch (_) {
+      return false;
+    }
+  })();
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MATHSGO_FLASH_ANZAN_CORE = api;
@@ -448,7 +466,8 @@
   // Un grade se gagne en réussissant ses ÉTAPES, dans l'ordre (1 à 5 par
   // grade). Une étape = 10 calculs ; réussie à 7 sur 10 en Flash (la règle
   // japonaise), 8 sur 10 en Colonne ; « presque » à deux réponses du seuil.
-  // Une étape porte un NUMÉRO : 101 … 165 en Flash, 201 … 226 en Colonne —
+  // Une étape porte un NUMÉRO : 101 … 179 en Flash (101 … 165 avant les
+  // marches du 28/11/2026), 201 … 226 en Colonne —
   // hors des numéros de l'ancienne grille (1 … 53), dont les séances sont
   // ainsi ignorées sans erreur (aucun élève n'avait commencé, décision du
   // 22/11/2026). C'est ce numéro qu'une séance de grade garde.
@@ -608,9 +627,15 @@
   };
   const sansCascade33 = Object.freeze({choix: [P.cRetenues33, P.cEmprunts33], l: [3, 3], moins: "libre"});
   const LIBRES = {
-    u6: libre(fois(1, 6), 2, 3), u7: libre(fois(1, 7), 2, 4), u10: libre(fois(1, 10), 4, 5),
+    // u8 et d9 (lot « les marches du Flash », 28/11/2026) : les fourchettes
+    // lues sur 200 000 tirages naturels — 8 nombres d'un chiffre : 3 ou 4
+    // retenues 87 fois sur 100 (entre u7, 2 à 4, et u10, 4 à 5) ; 9 nombres
+    // de 2 chiffres : 6 à 10 retenues 95 fois sur 100 (entre d8, 5 à 9, et
+    // d10, 7 à 11, de la même largeur qu'eux).
+    u6: libre(fois(1, 6), 2, 3), u7: libre(fois(1, 7), 2, 4), u8: libre(fois(1, 8), 3, 4), u10: libre(fois(1, 10), 4, 5),
     d3: libre(fois(2, 3), 1, 3), d4: libre(fois(2, 4), 2, 4), d5: libre(fois(2, 5), 3, 5), d6: libre(fois(2, 6), 4, 6),
-    d7: libre(fois(2, 7), 5, 7), d8: libre(fois(2, 8), 5, 9), d10: libre(fois(2, 10), 7, 11), d12: libre(fois(2, 12), 9, 13),
+    d7: libre(fois(2, 7), 5, 7), d8: libre(fois(2, 8), 5, 9), d9: libre(fois(2, 9), 6, 10), d10: libre(fois(2, 10), 7, 11),
+    d12: libre(fois(2, 12), 9, 13),
     d15: libre(fois(2, 15), 12, 16),
     t3: libre(fois(3, 3), 2, 4), t4: libre(fois(3, 4), 3, 6), t6: libre(fois(3, 6), 6, 9), t8: libre(fois(3, 8), 9, 12),
     t10: libre(fois(3, 10), 11, 16), t12: libre(fois(3, 12), 14, 19), t15: libre(fois(3, 15), 18, 24)
@@ -625,6 +650,14 @@
   // la 2e ligne de la fiche quand il n'y a pas d'exemple]. Du 10e kyu au
   // 20e dan, la dernière étape de chaque grade est l'épreuve japonaise de
   // ce grade (kentei.soroban-soft.com), au même format et au même temps.
+  // LES MARCHES (lot « les marches du Flash », 28/11/2026) : là où l'épreuve
+  // japonaise change deux choses d'un coup (un nombre de plus ET moins de
+  // temps par nombre), une étape AVANT elle donne le nouveau nombre de
+  // nombres au rythme d'avant — 14 étapes de plus (65 → 79) : le 14e kyu,
+  // du 9e au 3e kyu, la fin du 2e dan et du 3e au 6e dan. L'épreuve reste la
+  // dernière étape du grade, inchangée. Ces insertions décalent les rangs
+  // et les numéros des étapes suivantes : le parcours des élèves est
+  // converti à la lecture (flash_anzan_parcours.js, RANGS_VERSION_1).
   const SANS = "sans complément ni retenue";
   const LIGNES_FLASH = [
     [1, tous(P.direct2), 40, false, "2 + 5", SANS],
@@ -638,7 +671,7 @@
     [5, tous(P.uneRetenue4), 80, false, null, "une seule retenue par calcul", ["1", "seule retenue par calcul"]],
     [5, tous(P.deuxRetenues5), 100, false, null, "deux retenues par calcul", ["2", "retenues par calcul"]],
     [6, tous(L.u6), 120], [6, tous(L.u7), 140],
-    [7, tous(L.u10), 200], [7, tous(L.u10), 150], [8, tous(L.u10), 120], [8, tous(L.u10), 100],
+    [7, tous(L.u8), 160], [7, tous(L.u10), 200], [7, tous(L.u10), 150], [8, tous(L.u10), 120], [8, tous(L.u10), 100],
     [9, tous(P.deuxUnSans), 40, false, "24 + 3", "sans retenue"],
     [9, tous(P.deuxUnAvec), 40, false, "27 + 6", "une retenue vers les dizaines"],
     [9, tous(P.deuxUnUn), 60, false, "27 + 6 + 8", "une ou deux retenues"],
@@ -647,15 +680,23 @@
     [11, tous(P.centaine22), 40, false, "64 + 52", "on dépasse 100, sans autre retenue"],
     [11, tous(P.double22), 40, false, "57 + 68", "deux retenues : dizaines et centaines"],
     [11, plan22, 40, JAPONAIS, "67 + 35", "tous les cas mêlés"],
-    [12, tous(L.d3), 60, JAPONAIS], [13, tous(L.d4), 70, JAPONAIS], [14, tous(L.d5), 80, JAPONAIS], [15, tous(L.d6), 90, JAPONAIS],
-    [16, tous(L.d7), 100, JAPONAIS], [17, tous(L.d8), 110, JAPONAIS], [18, tous(L.d10), 120, JAPONAIS],
+    [12, tous(L.d3), 70], [12, tous(L.d3), 60, JAPONAIS],
+    [13, tous(L.d4), 80], [13, tous(L.d4), 70, JAPONAIS],
+    [14, tous(L.d5), 90], [14, tous(L.d5), 80, JAPONAIS],
+    [15, tous(L.d6), 100], [15, tous(L.d6), 90, JAPONAIS],
+    [16, tous(L.d7), 110], [16, tous(L.d7), 100, JAPONAIS],
+    [17, tous(L.d8), 120], [17, tous(L.d8), 110, JAPONAIS],
+    [18, tous(L.d9), 130], [18, tous(L.d10), 140], [18, tous(L.d10), 120, JAPONAIS],
     [19, tous(L.d12), 140], [19, tous(L.d12), 120, JAPONAIS],
     [20, tous(L.d15), 150], [20, tous(L.d15), 130, JAPONAIS],
     [21, tous(L.d15), 115], [21, tous(L.d15), 100, JAPONAIS],
     [22, tous(P.aucune33), 30, false, "312 + 245", "sans retenue"],
     [22, plan33, 30, false, "196 + 207", "tous les cas de retenue mêlés"],
-    [22, tous(L.t3), 40], [22, tous(L.t4), 40, JAPONAIS],
-    [23, tous(L.t6), 50, JAPONAIS], [24, tous(L.t8), 60, JAPONAIS], [25, tous(L.t10), 70, JAPONAIS], [26, tous(L.t12), 80, JAPONAIS],
+    [22, tous(L.t3), 40], [22, tous(L.t4), 50], [22, tous(L.t4), 40, JAPONAIS],
+    [23, tous(L.t6), 60], [23, tous(L.t6), 50, JAPONAIS],
+    [24, tous(L.t8), 70], [24, tous(L.t8), 60, JAPONAIS],
+    [25, tous(L.t10), 80], [25, tous(L.t10), 70, JAPONAIS],
+    [26, tous(L.t12), 85], [26, tous(L.t12), 80, JAPONAIS],
     [27, tous(L.t15), 100], [27, tous(L.t15), 90], [27, tous(L.t15), 80, JAPONAIS],
     [28, tous(L.t15), 70], [28, tous(L.t15), 60, JAPONAIS],
     [29, tous(L.t15), 52], [29, tous(L.t15), 45, JAPONAIS],
@@ -752,7 +793,7 @@
   function etapesDuGrade(n) {
     return (estGradeColonne(n) ? ETAPES_COLONNE : ETAPES_FLASH).filter(e => e.grade === n);
   }
-  // Le RANG d'une étape dans sa liste (1 … 65 en Flash, 1 … 26 en Colonne) :
+  // Le RANG d'une étape dans sa liste (1 … 79 en Flash, 1 … 26 en Colonne) :
   // c'est lui que le parcours garde (« etapeFlash », « etapeColonne »).
   const rangEtape = numero => (etape(numero) ? numero - (numero > ETAPE_COLONNE ? ETAPE_COLONNE : ETAPE_FLASH) : 0);
   const numeroEtape = (rang, colonne) => (colonne ? ETAPE_COLONNE : ETAPE_FLASH) + rang;
@@ -1137,14 +1178,23 @@
     49: `7 nombres de 3 chiffres${POINT}+, puis + et −`,
     50: `10 nombres de 3 chiffres${POINT}+, puis + et −`
   });
+  // « 8 puis 10 », « 2, 3 puis 4 ».
+  const puis = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(", ")} puis ${liste[liste.length - 1]}` : String(liste[0]));
   function texteGrade(n) {
     if (!gradeExiste(n)) return "";
     if (THEMES[n]) return THEMES[n];
     const etapes = etapesDuGrade(n);
     const temps = etapes.map(e => secondes(e.dixiemes / 10));
-    if (temps.length === 1) return `${texteFormat(etapes[0])}${POINT}${temps[0]} en tout`;
+    // Une marche qui ajoute des nombres avant l'épreuve (les marches du
+    // Flash, 28/11/2026) : « 8 puis 10 nombres d'un chiffre · en 16 s,
+    // 20 s, puis 15 s » — les nombres des étapes, dans l'ordre.
+    const largeur = etapes[0].largeurs[0];
+    const nombres = etapes.map(e => e.nombres).filter((k, i, tous) => i === 0 || k !== tous[i - 1]);
+    const format = nombres.length > 1 && etapes.every(e => e.largeurs.every(l => l === largeur))
+      ? `${puis(nombres)} nombres ${texteLargeur(largeur)}` : texteFormat(etapes[0]);
+    if (temps.length === 1) return `${format}${POINT}${temps[0]} en tout`;
     const dernier = temps.pop();
-    return `${texteFormat(etapes[0])}${POINT}en ${temps.join(", ")}, puis${temps.length > 1 ? "" : " en"} ${dernier}`;
+    return `${format}${POINT}en ${temps.join(", ")}, puis${temps.length > 1 ? "" : " en"} ${dernier}`;
   }
   // Ce qu'une étape travaille, en une ligne (la ligne du grade en cours, le
   // résumé d'une séance) : « une retenue vers les dizaines, comme 27 + 6 »,

@@ -6718,16 +6718,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // l'étape en cours (barème révisé du 22/11/2026 : un grade se gagne
       // étape par étape ; les mots viennent du moteur, resumeProf).
       const parMode = calculsParModeAnzan(lu);
-      const cellule = (calculs, grade, enCours) => {
+      // Relecture Codex du 29/11/2026 : un mode sans calcul gardé (ses séances
+      // sont sorties des 500, après beaucoup de séances dans l'autre mode) mais
+      // avec des étapes réussies montre quand même son grade.
+      const etapes = lu.etapesReussies || {};
+      const cellule = (calculs, grade, enCours, etape) => {
         const td = document.createElement("td");
-        if (!lu.commence || !calculs) { td.textContent = "—"; td.className = "sans"; return td; }
-        td.append(el("b", "", `${calculs} calcul${calculs > 1 ? "s" : ""}`));
+        if (!lu.commence || (!calculs && !etape)) { td.textContent = "—"; td.className = "sans"; return td; }
+        if (calculs) td.append(el("b", "", `${calculs} calcul${calculs > 1 ? "s" : ""}`));
         if (grade && ANZAN && ANZAN.nomGrade) td.append(el("small", "anzan-grade", `🥋 ${ANZAN.nomGrade(grade)}`));
         if (enCours) td.append(el("small", "anzan-grade en-cours", `En\u00a0cours\u00a0: ${enCours.split(" · ").map(m => m.replace(/ /g, "\u00a0")).join(" · ")}`));
         return td;
       };
-      const cFlash = cellule(parMode.flash, lu.grade, lu.enCours);
-      const cColonne = cellule(parMode.colonne, lu.gradeColonne, lu.enCoursColonne);
+      const cFlash = cellule(parMode.flash, lu.grade, lu.enCours, etapes.flash);
+      const cColonne = cellule(parMode.colonne, lu.gradeColonne, lu.enCoursColonne, etapes.colonne);
       const cJours = document.createElement("td");
       if (lu.commence) cJours.textContent = `${lu.jours} jour${lu.jours > 1 ? "s" : ""}`;
       else { cJours.textContent = "—"; cJours.className = "sans"; }

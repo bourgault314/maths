@@ -747,3 +747,21 @@ test("grades : des séances de l'ancienne grille (numéros de grade 1 à 53, cl�
   liste[2].parcours = ancien;
   assert.deepEqual(cellules(ongletAnzan(liste).lignes[0])[1].children.filter(n => n.tag === "small"), []);
 });
+
+// Les marches du Flash, relecture Codex du 29/11/2026 : après 500 séances de Colonne, les séances du Flash sont
+// sorties des 500 gardées, mais son grade reste (etapeFlash). La case Flash le montre, sans compte de calculs.
+test("grades : un mode sans aucun calcul gardé mais avec des étapes réussies montre son grade, pas « — »", () => {
+  const colonne = [S(1, "2026-11-21", "colonne", "plusmoins", 2, 2, 10, 0, 10, 10, 9), S(2, "2026-11-22", "colonne", "plus", 1, 1, 5, 0, 5, 5, 4)];
+  const p = {version: 2, epoque: 0, reglages: {}, etapeFlash: 22, seances: Object.fromEntries(colonne.map((s, i) => [String(i + 1), s]))};
+  const liste = classe405();
+  liste[2].parcours = p;
+  const {lignes} = ongletAnzan(liste);
+  const flash = cellules(lignes[0])[1];
+  assert.equal(flash.premier(n => n.tag === "b"), null, "aucun calcul du Flash gardé : pas de compte");
+  assert.deepEqual(flash.children.filter(n => n.tag === "small").map(n => n.textContent),
+    ["🥋 11e kyu", "En cours : 10e kyu · étape 1 sur 3"]);
+  // Qui n'a rien réussi en Flash et rien gardé : toujours « — ».
+  const rien = classe405();
+  rien[2].parcours = {version: 2, epoque: 0, reglages: {}, seances: {"1": colonne[0]}};
+  assert.equal(cellules(ongletAnzan(rien).lignes[0])[1].textContent, "—");
+});

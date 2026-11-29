@@ -39,6 +39,10 @@ function format_moteur(string $fichier): ?int
     return (int)$trouve[1];
 }
 $formatCalcul = format_moteur('defi_calcul_mon_parcours.js');
+// Les marches du Flash (relecture Codex du 29/11/2026) : Anzan aussi protège
+// sa lecture par version depuis sa version 2 ; sans ce format annoncé, la
+// tuile d'Anzan recevait un refus et restait vide dès le FTP.
+$formatAnzan = format_moteur('flash_anzan_parcours.js');
 // Serveur pro (31/10/2026) : la charte commune, chargée AVANT le style de la
 // page, avec son empreinte dans l'adresse (comme prof/index.php).
 $charte = __DIR__ . '/suivi.css';
@@ -1328,6 +1332,8 @@ try {
     "flash-anzan": {
       url: "prof/flash_anzan_parcours.js?v=<?= htmlspecialchars($versionAnzan, ENT_QUOTES) ?>",
       global: "MathsGoFlashAnzanParcours",
+      // Le format que lit ce moteur, annoncé à la lecture (comme Défi calcul).
+      version: Number("<?= $formatAnzan === null ? '' : (int)$formatAnzan ?>") || null,
       lecteur: (P, brut) => {
         const resume = P.resumeTuile(brut);
         if (resume.vide) return null;
@@ -1474,7 +1480,7 @@ try {
   // Le parcours d'une activité, lu comme tout le reste : le code dans le CORPS
   // d'un POST, jamais dans l'adresse. Toute avarie rend null.
   // Correctif K1 : une activité dont la lecture est protégée par version
-  // (Défi calcul) annonce le format que lit son moteur, celui que la page
+  // (Défi calcul, Anzan depuis les marches du Flash) annonce le format que lit son moteur, celui que la page
   // chargera (JAUGES, « version ») ; les autres ne disent rien, comme avant.
   async function lireParcours(code, cle) {
     try {

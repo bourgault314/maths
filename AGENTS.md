@@ -442,9 +442,11 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
 ## Anzan : les grades et leurs étapes (barème révisé, 22/11/2026)
 
 - Un grade se gagne en réussissant ses **étapes**, dans l'ordre : 10 calculs
-  par étape, 7 justes au Flash, 8 en Colonne. 65 étapes au Flash (40 grades,
-  numéros 101 … 165), 26 en Colonne (10 kyu, numéros 201 … 226 ; les dan de
-  Colonne, grades 51 … 60, viendront après : étapes 227 et suivantes).
+  par étape, 7 justes au Flash, 8 en Colonne. 79 étapes au Flash (40 grades,
+  numéros 101 … 179 depuis « les marches du Flash » du 28/11/2026 ; 65 avant),
+  26 en Colonne (10 kyu, numéros 201 … 226 ; les dan de Colonne, grades
+  51 … 60, viendront après : étapes 227 et suivantes). Du 10e kyu au 20e dan,
+  la dernière étape d'un grade du Flash est toujours l'épreuve japonaise.
 - La grille est dans `flash_anzan_core.js` (`LIGNES_FLASH`, `LIGNES_COLONNE`) ;
   `flash_anzan_parcours.js` en recopie le format (grade, chiffres, nombres,
   opérations) et `_serveur/public/prof/flash_anzan_parcours.js` est sa copie.
@@ -454,9 +456,31 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   d'étape au milieu d'une liste (tous les rangs gardés se décaleraient) : une
   étape nouvelle s'ajoute à la fin, ou le lot dit comment les rangs migrent.
   **Des élèves ont des grades depuis le 23/11/2026** : un test garde
-  l'empreinte des 91 étapes en ligne (numéro, grade, rang, seuil, format) ;
+  l'empreinte des 105 étapes en ligne (numéro, grade, rang, seuil, format) ;
   la changer, c'est d'abord écrire et tester la conversion des rangs.
   Un rang plus grand que la liste est ramené à sa dernière étape, jamais à 0.
+- **Les marches du Flash (28/11/2026) ont inséré 14 étapes : le parcours est
+  passé en VERSION 2.** Un parcours de version 1 (l'entier `version: 1`, que
+  l'ancien moteur a toujours écrit ; rien d'autre) est converti à la lecture par
+  `RANGS_VERSION_1` (ancien rang → nouveau, la table ne fait que monter ; le
+  numéro d'une séance d'étape du Flash suit son rang) : une étape glissée avant
+  une étape réussie compte comme réussie, rien d'autre ne change. Le serveur
+  refuse la version 1 à l'écriture et à la lecture (`version_min`,
+  `version_sans_declaration`, `version_max` de « flash-anzan » dans
+  lib/applis.php ; la page dit sa version en lisant, Mon espace aussi), et sa
+  réponse de lecture annonce `version_min` : sans cette annonce (serveur d'avant
+  le FTP), la page n'envoie rien. **Le FTP passe toujours AVANT la publication
+  du site.** La case locale de la version 2 a sa propre clé
+  (`mathsgo-anzan-parcours_v2` — le trait bas la met hors du motif des mémoires
+  de l'ancien flash_anzan_suivi.js) ; c'est la clé qui dit la version. L'ancienne
+  (`mathsgo-anzan-parcours`), qu'un onglet resté sur l'ancien moteur peut encore
+  écrire, est relue et fusionnée par `charger` et `sauver` (une époque plus haute
+  y est ramenée), jamais retirée par eux ; `effacer` la retire et laisse, pour
+  le visiteur, une case vide d'une époque plus haute. Chacun des trois fichiers
+  refuse de se charger dans une page dont l'adresse dit un `?v=` d'avant
+  20261128 (cache mixte). Une prochaine insertion au milieu fera de même : une
+  version 3, une table depuis la version 2, une clé locale de plus, et les trois
+  bornes du serveur montées ensemble.
 - Une séance d'étape porte son numéro dans le champ « temps » ; un passage a
   10 calculs, « M'entraîner » 5 (la moitié du plan, corrigé après chaque
   calcul, jamais de chrono). Tout autre numéro ne se lit pas : l'ancienne

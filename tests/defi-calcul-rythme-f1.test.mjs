@@ -122,7 +122,7 @@ test("serveur : une page d'avant le lot 1 (version 6) ne réécrit pas la progre
   assert.match(moteur, /const VERSION = 15;/);
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
   assert.match(bloc, /'version_min' => 15,/);
-  assert.equal((applis.match(/'version_min' =>/g) || []).length, 4, "Défi calcul, Défi tables, Coffres, SPLAT!");
+  assert.equal((applis.match(/'version_min' =>/g) || []).length, 5, "Défi calcul, Défi tables, Coffres, Anzan (les marches du Flash, 28/11/2026), SPLAT!");
   assert.match(api, /\$versionMin = CATALOGUE_APPLIS\[\$appli\]\['version_min'\] \?\? null;[\s\S]{0,200}if \(!is_int\(\$version\) \|\| \$version < \$versionMin\) \{\s*erreur\("Page ancienne : recharge la page\.", 400\);/);
   assert.ok(api.indexOf("$versionMin") > api.indexOf("if (!empty($corps['lire']))"));
   assert.ok(api.indexOf("$versionMin") < api.indexOf("$resultat = ecrire_progression("));
