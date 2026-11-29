@@ -10745,6 +10745,299 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
     vider_compteurs();
 });
 
+// ------------------------------------- Défi calcul, lot « le prof et le serveur »
+//
+// 29/11/2026, rapport C de l'audit du 28/11 (rouge) : une progression trop
+// grosse n'est plus COUPÉE en silence (le filtre arrêtait de garder les clés
+// au-delà de 2 000 et le serveur répondait « enregistré ») : elle est REFUSÉE
+// EN ENTIER (413, « motif » : « trop_gros »), la progression enregistrée, sa
+// copie d'avant et la version du jour ne bougent pas. Les plafonds de Défi
+// calcul montent à 3 000 clés et 60 000 octets ; les autres applis gardent
+// 2 000 et 40 000. Tests de chaque côté des deux limites, à l'API, et le plus
+// gros parcours d'aujourd'hui qui ressort à l'identique.
+
+// Une progression Défi calcul (filtrée : ce que le serveur garde) amenée à
+// EXACTEMENT $cles clés, en ajoutant des causes (des clés « 0 » à « 99 »,
+// permises par le motif) aux modules, une par une. Les octets montent avec.
+function calcul_a_cles(int $cles): stdClass
+{
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $p = filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false));
+    $manque = $cles - compter_cles($p);
+    vrai($manque >= 0, "la référence a déjà plus de $cles clés");
+    foreach (get_object_vars($p->modules) as $module) {
+        for ($n = 0; $n <= 99 && $manque > 0; $n++) {
+            if (isset($module->c->{(string)$n})) continue;
+            $module->c->{(string)$n} = 1;
+            $manque--;
+        }
+        if ($manque === 0) break;
+    }
+    vrai($manque === 0, "pas assez de place pour $cles clés");
+    egal($cles, compter_cles($p), 'le compte voulu');
+    return $p;
+}
+
+// La même, amenée à EXACTEMENT $octets octets (JSON enregistré), sans une
+// clé de plus : des dates au bout des listes `e` (13 octets : ",\"AAAA-MM-JJ\""),
+// des 0 au bout des listes `g` (2 octets), puis un 0 changé en 10 (1 octet).
+function calcul_a_octets(int $octets, int $cles = 1679): stdClass
+{
+    $p = $cles === 1679 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
+    $taille = fn() => strlen(json_encode($p, JSON_UNESCAPED_UNICODE));
+    foreach (get_object_vars($p->modules) as $module) {
+        while (count($module->e) < PROGRESSION_LISTE_MAX && $taille() + 13 <= $octets - 2) $module->e[] = '2026-11-29';
+    }
+    foreach (get_object_vars($p->modules) as $module) {
+        while (count($module->g) < PROGRESSION_LISTE_MAX && $taille() + 2 <= $octets) $module->g[] = 0;
+    }
+    if ($taille() === $octets - 1) {
+        foreach (get_object_vars($p->modules) as $module) {
+            $i = array_search(0, $module->g, true);
+            if ($i !== false) { $module->g[$i] = 10; break; }
+        }
+    }
+    egal($octets, $taille(), 'la taille voulue');
+    egal($cles, compter_cles($p), 'sans une clé de plus');
+    // Et c'est bien ce que le serveur garderait : le filtre la rend telle quelle.
+    egal(json_encode($p, JSON_UNESCAPED_UNICODE), json_encode(filtrer_progression('defi-calcul', json_decode(json_encode($p), false)), JSON_UNESCAPED_UNICODE), 'le filtre la garde entière');
+    return $p;
+}
+
+// Défi tables à EXACTEMENT $cles clés : des calculs « 3-7 » (le motif des clés de calcul).
+function tables_a_cles(int $cles): array
+{
+    $calculs = [];
+    $reste = $cles - 2; // « version » et « calculs »
+    for ($a = 0; $a <= 99 && $reste > 0; $a++) for ($b = 0; $b <= 99 && $reste > 0; $b++) { $calculs["$a-$b"] = 1; $reste--; }
+    return ['version' => VERSION_TABLES, 'calculs' => $calculs];
+}
+
+function etat_en_base(int $eleveId, string $appli): array
+{
+    $requete = bd_test()->prepare("SELECT donnees, donnees_avant, revision, maj_le FROM progressions WHERE eleve_id = ? AND appli = ?");
+    $requete->execute([$eleveId, $appli]);
+    $ligne = $requete->fetch(PDO::FETCH_ASSOC) ?: [];
+    $requete->closeCursor();
+    $requete = bd_test()->prepare("SELECT jour, revision, calculs, donnees FROM versions WHERE eleve_id = ? AND appli = ? ORDER BY jour");
+    $requete->execute([$eleveId, $appli]);
+    $versions = $requete->fetchAll(PDO::FETCH_ASSOC);
+    $requete->closeCursor();
+    return ['ligne' => $ligne, 'versions' => $versions];
+}
+
+verifier("defi-calcul lot prof-serveur — les plafonds : 3 000 clés et 60 000 octets pour Défi calcul, 2 000 et 40 000 pour les autres ; le filtre ne coupe plus rien", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    egal(['cles' => 3000, 'octets' => 60000], limites_progression('defi-calcul'), 'Défi calcul');
+    foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
+        egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
+    }
+    egal(60000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue');
+    // Les deux côtés de chaque limite, sur ce que le serveur garde.
+    foreach ([[2999, null], [3000, null], [3001, 'cles']] as [$cles, $attendu]) {
+        $p = calcul_a_cles($cles);
+        egal($attendu, limites_depassees('defi-calcul', $p, json_encode($p, JSON_UNESCAPED_UNICODE)), "$cles clés");
+    }
+    foreach ([[59999, null], [60000, null], [60001, 'octets']] as [$octets, $attendu]) {
+        $p = calcul_a_octets($octets);
+        egal($attendu, limites_depassees('defi-calcul', $p, json_encode($p, JSON_UNESCAPED_UNICODE)), "$octets octets");
+    }
+    // Avant ce lot, au-delà de 2 000 clés, le filtre coupait : la 2 001e et
+    // les suivantes disparaissaient. Elles restent toutes.
+    $p = calcul_a_cles(2600);
+    $sortie = filtrer_progression('defi-calcul', json_decode(json_encode($p), false));
+    egal(2600, compter_cles($sortie), 'rien n’est coupé au-delà de 2 000');
+    egal(json_encode($p), json_encode($sortie), 'ressort identique');
+    // Défi tables : la limite de 2 000 tient, de chaque côté.
+    foreach ([[1999, null], [2000, null], [2001, 'cles']] as [$cles, $attendu]) {
+        $t = filtrer_progression('defi-tables', json_decode(json_encode(tables_a_cles($cles)), false));
+        egal($cles, compter_cles($t), "Défi tables à $cles clés : rien de coupé");
+        egal($attendu, limites_depassees('defi-tables', $t, json_encode($t)), "Défi tables à $cles clés");
+    }
+    // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 1 679.
+    egal(1679, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 1 679 clés, comme le moteur les compte');
+});
+
+verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, « trop_gros »), la progression, sa copie d'avant et la version du jour intactes ; un 2e appareil relit l'état d'avant ; juste sous la limite : enregistré et relu à l'identique", function () use (&$jetonS1) {
+    vider_compteurs();
+    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-taille', 'applis' => ['defi-calcul', 'defi-tables']], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'classe créée');
+    $classe = $r['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
+    $code = $eleves[0]['code'];
+    $id = (int)$eleves[0]['id'];
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
+    unset($reference['prenom']);
+    egal(200, ecrire($code, $reference, 0, 'defi-calcul')['code'], '1er envoi');
+    $moins = $reference;
+    $moins['epoque'] = 4;
+    egal(200, ecrire($code, $moins, 1, 'defi-calcul')['code'], '2e envoi : la copie d’avant existe');
+    $avant = etat_en_base($id, 'defi-calcul');
+    vrai(($avant['ligne']['donnees_avant'] ?? null) !== null && count($avant['versions']) >= 1, 'une copie d’avant et une version du jour');
+    $revision = (int)$avant['ligne']['revision'];
+
+    // (L'état d'avant est pris PAR RÉFÉRENCE : il est relevé de nouveau entre deux refus.)
+    $refus = function (array $w, string $quoi) use ($id, &$avant, $code, $moins) {
+        egal(413, $w['code'], "$quoi : 413");
+        egal(false, $w['json']['ok'] ?? null, "$quoi : ok faux");
+        egal('trop_gros', $w['json']['motif'] ?? null, "$quoi : le motif, à part");
+        vrai(str_contains((string)($w['json']['erreur'] ?? ''), 'rien n’a été enregistré') || str_contains((string)($w['json']['erreur'] ?? ''), "rien n'a été enregistré"), "$quoi : le message dit que rien n'est enregistré");
+        vrai(!isset($w['json']['revision']), "$quoi : aucune révision rendue");
+        $maintenant = etat_en_base($id, 'defi-calcul');
+        foreach (['donnees', 'donnees_avant', 'revision', 'maj_le'] as $champ) egal($avant['ligne'][$champ] ?? null, $maintenant['ligne'][$champ] ?? null, "$quoi : « $champ » n’a pas bougé");
+        egal(count($avant['versions']), count($maintenant['versions']), "$quoi : autant de versions du jour");
+        egal($avant['versions'], $maintenant['versions'], "$quoi : les versions du jour n’ont pas bougé");
+        // Un 2e appareil relit l'état d'avant, entier.
+        $l = lire($code, 'defi-calcul');
+        egal(200, $l['code'], "$quoi : la lecture marche");
+        egal($moins, $l['json']['parcours'], "$quoi : un 2e appareil relit l’état d’avant, entier");
+    };
+
+    // Les clés : 3 001 refusé, 3 000 enregistré.
+    $refus(ecrire($code, json_decode(json_encode(calcul_a_cles(3001)), true), $revision, 'defi-calcul'), '3 001 clés');
+    $p = json_decode(json_encode(calcul_a_cles(3000)), true);
+    $w = ecrire($code, $p, $revision, 'defi-calcul');
+    egal(200, $w['code'], '3 000 clés : enregistré — ' . $w['texte']);
+    egal($revision + 1, $w['json']['revision'], 'la révision monte d’un cran');
+    $l = lire($code, 'defi-calcul');
+    egal($p, $l['json']['parcours'], '3 000 clés : relu à l’identique sur un 2e appareil');
+    egal(3000, compter_cles(json_decode(json_encode($l['json']['parcours']), false)), '3 000 clés relues');
+    // On revient à l'état d'avant pour la suite (même contenu, une révision de plus).
+    egal(200, ecrire($code, $moins, $revision + 1, 'defi-calcul')['code'], 'retour à l’état d’avant');
+    $avant = etat_en_base($id, 'defi-calcul');
+    $revision = (int)$avant['ligne']['revision'];
+
+    // Les octets : 60 001 refusé, 60 000 enregistré.
+    $refus(ecrire($code, json_decode(json_encode(calcul_a_octets(60001)), true), $revision, 'defi-calcul'), '60 001 octets');
+    $p = json_decode(json_encode(calcul_a_octets(60000)), true);
+    $w = ecrire($code, $p, $revision, 'defi-calcul');
+    egal(200, $w['code'], '60 000 octets : enregistré — ' . $w['texte']);
+    $donnees = etat_en_base($id, 'defi-calcul')['ligne']['donnees'];
+    egal(60000, strlen($donnees), '60 000 octets en base');
+    egal($p, lire($code, 'defi-calcul')['json']['parcours'], '60 000 octets : relu à l’identique');
+    egal(200, ecrire($code, $moins, $revision + 1, 'defi-calcul')['code'], 'retour à l’état d’avant');
+    $avant = etat_en_base($id, 'defi-calcul');
+    $revision = (int)$avant['ligne']['revision'];
+
+    // Un corps trop gros (plus de 64 000 octets) : refusé de même, avant même d'être lu.
+    $gros = json_decode(json_encode(calcul_a_cles(1679)), true);
+    $gros['bourre'] = str_repeat('x', 64001);
+    $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 64 000 octets');
+    // Entre les deux : une clé inconnue de 30 000 octets ne coûte rien (retirée), la progression passe.
+    $leger = $moins;
+    $leger['bourre'] = str_repeat('x', 30000);
+    $w = ecrire($code, $leger, $revision, 'defi-calcul');
+    egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);
+    egal($moins, lire($code, 'defi-calcul')['json']['parcours'], 'et elle n’est pas gardée');
+
+    // Défi tables garde ses 2 000 clés, de chaque côté, par l'API ; son ancien corps de 44 000 octets aussi.
+    $codeT = $eleves[1]['code'];
+    $idT = (int)$eleves[1]['id'];
+    egal(200, ecrire($codeT, tables_a_cles(1000), 0)['code'], 'Défi tables : un premier envoi');
+    $avantT = etat_en_base($idT, 'defi-tables');
+    $w = ecrire($codeT, tables_a_cles(2001), 1);
+    egal([413, 'trop_gros'], [$w['code'], $w['json']['motif'] ?? null], 'Défi tables à 2 001 clés : refusé');
+    egal($avantT, etat_en_base($idT, 'defi-tables'), 'Défi tables : rien n’a bougé');
+    $w = ecrire($codeT, tables_a_cles(2000), 1);
+    egal(200, $w['code'], 'Défi tables à 2 000 clés : enregistré');
+    egal(2000, compter_cles(json_decode(json_encode(lire($codeT)['json']['parcours']), false)), 'relu entier');
+    $w = ecrire($codeT, ['version' => VERSION_TABLES, 'bourre' => str_repeat('x', 44500)], 2);
+    egal([413, 'trop_gros'], [$w['code'], $w['json']['motif'] ?? null], 'Défi tables : un corps de plus de 44 000 octets reste refusé');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas : 1 979 clés, 36 311 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
+    $pire = json_decode($texte, false);
+    egal(1979, compter_cles($pire), '1 979 clés (comme le moteur les compte)');
+    egal(36311, strlen($texte), '36 311 octets');
+    egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
+    vider_compteurs();
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    // (ecrire_brut n'envoie pas « appli » : le corps complet, tel quel, octet pour octet.)
+    $w = appel('/api/parcours.php', '{"code":' . json_encode($eleve['code']) . ',"appli":"defi-calcul","base_revision":0,"parcours":' . $texte . '}');
+    egal(200, $w['code'], 'enregistré : ' . $w['texte']);
+    egal($texte, etat_en_base((int)$eleve['id'], 'defi-calcul')['ligne']['donnees'], 'en base, octet pour octet');
+    egal(json_decode($texte, true), lire($eleve['code'], 'defi-calcul')['json']['parcours'], 'relu à l’identique');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
+verifier("defi-calcul lot prof-serveur, correctif (relecture Codex) — « Revenir à… » refuse une version d'avant « version_min » (une sauvegarde en version 11 repartait vide chez l'élève) et une version que l'époque relevée ferait passer au-dessus des plafonds ; rien ne bouge", function () use (&$jetonS1) {
+    vider_compteurs();
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-restaurer-taille', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    $id = (int)$eleve['id'];
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
+    unset($reference['prenom']);
+    egal(200, ecrire($eleve['code'], $reference, 0, 'defi-calcul')['code'], '1er envoi');
+    $suite = $reference;
+    $suite['epoque'] = 4;
+    egal(200, ecrire($eleve['code'], $suite, 1, 'defi-calcul')['code'], '2e envoi');
+    $restaurer = fn(array $plus = []) => appel('/api/prof.php', ['action' => 'eleves.restaurer', 'eleve_id' => $id, 'appli' => 'defi-calcul'] + $plus, ['jeton' => $jetonS1]);
+
+    // 1. « Avant le dernier enregistrement » en version 11.
+    $v11 = $reference;
+    $v11['version'] = 11;
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($v11), $id]);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer();
+    egal(409, $r['code'], 'version 11 : refusée — ' . $r['texte']);
+    vrai(str_contains((string)($r['json']['erreur'] ?? ''), 'ancienne version de l'), 'le message dit pourquoi');
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+    egal($suite, lire($eleve['code'], 'defi-calcul')['json']['parcours'], 'l’élève relit son travail');
+
+    // 2. Un jour de l'historique en version 11.
+    $hier = gmdate('Y-m-d', strtotime(jour_local() . ' 12:00:00 UTC') - 86400);
+    bd_test()->prepare('INSERT INTO versions (eleve_id, appli, jour, revision, calculs, donnees, maj_le) VALUES (?, ?, ?, 1, 0, ?, ?)')
+        ->execute([$id, 'defi-calcul', $hier, json_encode($v11), '2026-11-28T10:00:00Z']);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer(['jour' => $hier]);
+    egal(409, $r['code'], 'un jour en version 11 : refusé — ' . $r['texte']);
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+    // Sans version du tout : refusée de même.
+    bd_test()->prepare("UPDATE versions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul' AND jour = ?")->execute(['{"epoque":1}', $id, $hier]);
+    egal(409, $restaurer(['jour' => $hier])['code'], 'sans version : refusée');
+
+    // 3. Une version à 3 000 clés SANS époque : l'époque ajoutée en ferait 3 001.
+    $pleine = json_decode(json_encode(calcul_a_cles(3000)), true);
+    unset($pleine['epoque']);
+    $manque = 3000 - compter_cles(json_decode(json_encode($pleine), false));
+    foreach ($pleine['modules'] as &$module) {
+        for ($n = 0; $n <= 99 && $manque > 0; $n++) {
+            if (!isset($module['c'][(string)$n])) { $module['c'][(string)$n] = 1; $manque--; }
+        }
+    }
+    unset($module);
+    egal(3000, compter_cles(json_decode(json_encode($pleine), false)), '3 000 clés sans époque');
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
+    $avant = etat_en_base($id, 'defi-calcul');
+    $r = $restaurer();
+    egal(409, $r['code'], 'l’époque ajoutée la ferait passer à 3 001 : refusée — ' . $r['texte']);
+    vrai(str_contains((string)($r['json']['erreur'] ?? ''), 'trop volumineuse'), 'le message dit pourquoi');
+    egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
+
+    // 4. Une version de 2 999 clés sans époque passe (3 000 avec elle), et l'élève la relit.
+    $pleine['modules'][array_key_first($pleine['modules'])]['c'] = array_slice($pleine['modules'][array_key_first($pleine['modules'])]['c'], 0, -1, true);
+    egal(2999, compter_cles(json_decode(json_encode($pleine), false)), '2 999 clés sans époque');
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
+    $r = $restaurer();
+    egal(200, $r['code'], '2 999 + l’époque : restaurée — ' . $r['texte']);
+    egal(3000, compter_cles(json_decode(etat_en_base($id, 'defi-calcul')['ligne']['donnees'], false)), '3 000 clés en base');
+
+    // 5. Une version d'aujourd'hui (15) se restaure toujours.
+    bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($reference), $id]);
+    egal(200, $restaurer()['code'], 'version 15 : restaurée');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
 // ---------------------------------------------------------------------- résultat
 
 echo "\n";

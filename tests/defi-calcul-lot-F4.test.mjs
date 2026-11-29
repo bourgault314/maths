@@ -52,6 +52,7 @@ test("lot 6-0 : une ceinture gagnée cette semaine est dans « À féliciter » 
   assert.match(prof, /\$\{NOMS_CEINTURES\[x\.ceinture - 1\]\} \(\$\{CLASSES_CEINTURES\[x\.ceinture - 1\]\}\) gagnée/);
   // La page prof dit « J'apprends arrêté 3 fois » d'un niveau jamais appris
   // (lot K2 : l'étoile « à voir en classe » lue par etoileDe, suiteCalcul).
-  assert.match(prof, /if \(e\.etat === "classe"\) \{\s*if \(e\.arrets >= 3\) \{/);
-  assert.match(prof, /`J’apprends arrêté 3 fois : à voir en classe · /);
+  assert.match(prof, /if \(e\.etat === "classe"\) \{\s*if \(e\.arrets >= 3\) return /);
+  // (Lot « le prof et le serveur », 29/11 : plus d'attente de 7 jours — le vrai nombre d'arrêts, sans « elle revient ».)
+  assert.match(prof, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\} : à voir en classe`/);
 });

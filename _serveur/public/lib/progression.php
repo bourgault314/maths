@@ -19,15 +19,81 @@
 // casser. Garde-fou contre la divergence (l'appli ajoute un champ, le serveur
 // le jette en silence) : tests/parcours-reference.json, généré par l'appli, doit
 // ressortir identique — voir tests/lancer.php.
+//
+// Lot « le prof et le serveur » de Défi calcul (29/11/2026, rapport C de
+// l'audit du 28/11, rouge) : la TAILLE. Avant, le filtre cessait de garder
+// les clés au-delà de 2 000 (un « break » en plein parcours) et le serveur
+// enregistrait le reste en répondant « enregistré » : les derniers modules et
+// les séances partaient en silence, et l'appareil suivant ne recevait que ce
+// qui restait. Désormais le filtre garde TOUT ce qui est permis, puis
+// limites_depassees() mesure le résultat (ses clés, ses octets) : trop gros,
+// l'écriture est refusée EN ENTIER (api/parcours.php, 413, « motif » :
+// « trop_gros ») — rien n'est écrit, ni la progression, ni sa copie
+// d'avant, ni la version du jour. Les plafonds sont ceux de chaque appli
+// (lib/applis.php, « cles_max », « octets_max ») ; sans déclaration, ceux
+// d'avant : 2 000 clés, 40 000 octets.
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/applis.php';
 
 const PROGRESSION_PROFONDEUR_MAX = 6;
+// Les plafonds par défaut d'une progression (une appli peut en déclarer
+// d'autres : limites_progression).
 const PROGRESSION_CLES_MAX = 2000;
+const PROGRESSION_OCTETS_MAX = 40000;
 const PROGRESSION_LISTE_MAX = 100;
 const PROGRESSION_ENTIER_MAX = 1000000;
+
+// Les plafonds d'une appli : ['cles' => …, 'octets' => …].
+function limites_progression(string $appli): array
+{
+    $definition = CATALOGUE_APPLIS[$appli] ?? [];
+    $cles = $definition['cles_max'] ?? PROGRESSION_CLES_MAX;
+    $octets = $definition['octets_max'] ?? PROGRESSION_OCTETS_MAX;
+    return [
+        'cles' => is_int($cles) && $cles > 0 ? $cles : PROGRESSION_CLES_MAX,
+        'octets' => is_int($octets) && $octets > 0 ? $octets : PROGRESSION_OCTETS_MAX,
+    ];
+}
+
+// Le plus grand plafond d'octets du catalogue : ce que peut peser le corps
+// d'un envoi (api/parcours.php le lit AVANT de savoir de quelle appli il
+// s'agit), enveloppe comprise.
+function octets_max_du_catalogue(): int
+{
+    $max = PROGRESSION_OCTETS_MAX;
+    foreach (array_keys(CATALOGUE_APPLIS) as $appli) {
+        $max = max($max, limites_progression((string)$appli)['octets']);
+    }
+    return $max;
+}
+
+// Le nombre de clés d'une progression, à toute profondeur — compté sur ce que
+// le serveur GARDE (après le filtre) : une clé retirée ne coûte rien. C'est
+// le compte du moteur (defi_calcul_mon_parcours.js, mesurer) : une liste ne
+// compte pas, seules les clés des objets comptent.
+function compter_cles(mixed $valeur): int
+{
+    $compte = 0;
+    if (is_object($valeur)) {
+        foreach (get_object_vars($valeur) as $element) $compte += 1 + compter_cles($element);
+    } elseif (is_array($valeur)) {
+        foreach ($valeur as $element) $compte += compter_cles($element);
+    }
+    return $compte;
+}
+
+// null si la progression filtrée tient dans les plafonds de son appli ;
+// sinon ce qui dépasse, « cles » ou « octets ». $json : la progression
+// filtrée telle qu'elle serait enregistrée.
+function limites_depassees(string $appli, stdClass $propre, string $json): ?string
+{
+    $limites = limites_progression($appli);
+    if (strlen($json) > $limites['octets']) return 'octets';
+    if (compter_cles($propre) > $limites['cles']) return 'cles';
+    return null;
+}
 
 function regles_progression(string $appli): array
 {
@@ -201,7 +267,10 @@ function valeur_progression_acceptee(mixed $valeur, array $regles, int $profonde
         foreach (get_object_vars($valeur) as $cle => $element) {
             $cle = (string)$cle;
             if (!cle_progression_acceptee($cle, $regles)) continue;
-            if (++$compte > PROGRESSION_CLES_MAX) break;
+            // (Plus de « break » au-delà de 2 000 : la progression était
+            // coupée en silence. Le compte reste, pour qui voudrait le lire ;
+            // la taille se juge sur le résultat, limites_depassees.)
+            ++$compte;
             if (isset($regles['listes'][$cle]) && is_array($element)) {
                 $forme = $regles['listes'][$cle];
                 $objet->{$cle} = array_map(fn($v) => valeur_de_liste($v, $forme), array_slice($element, 0, PROGRESSION_LISTE_MAX));

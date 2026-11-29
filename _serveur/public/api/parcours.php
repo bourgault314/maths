@@ -15,7 +15,27 @@ require __DIR__ . '/../lib/applis.php';
 require __DIR__ . '/../lib/progression.php';
 require __DIR__ . '/../lib/versions.php';
 
-const TAILLE_MAX_PROGRESSION = 40000; // octets
+// Lot « le prof et le serveur » de Défi calcul (29/11/2026) : la taille
+// d'une progression n'est plus une constante d'ici — chaque appli a ses
+// plafonds (lib/applis.php, « cles_max », « octets_max » ; 2 000 clés et
+// 40 000 octets par défaut, 3 000 et 60 000 pour Défi calcul), et une
+// progression qui les dépasse est REFUSÉE EN ENTIER (refuser_trop_gros) :
+// avant, ses clés au-delà de 2 000 étaient coupées et le serveur répondait
+// « enregistré ». Le corps d'un envoi est lu avant de savoir de quelle appli
+// il s'agit : il peut peser le plus grand plafond du catalogue, plus
+// l'enveloppe (code, appli, révision).
+const ENVELOPPE_MAX_PROGRESSION = 4000; // octets
+
+// Le refus d'une progression trop grosse : une réponse à part (413, et le
+// motif « trop_gros »), la même que l'excès vienne du corps, des octets ou
+// des clés — rien n'est enregistré, l'état du serveur ne bouge pas. L'appli
+// garde son travail dans l'appareil et ne relance pas (le même contenu
+// serait refusé de même).
+function refuser_trop_gros(): never
+{
+    repondre(['ok' => false, 'motif' => 'trop_gros',
+        'erreur' => "Progression trop volumineuse : rien n'a été enregistré, la progression reste sur l'appareil."], 413);
+}
 // SPLAT! (lot « splat-suivi-3 », 07/10/2026) : la carte des mondes et ses trois
 // outils enregistrent sous « splat » (assets/js/splat-parcours.js). Coffres
 // magiques solo (21/10/2026) sous « coffres » (assets/js/coffres-parcours.js).
@@ -176,7 +196,11 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
         erreur("Méthode non autorisée.", 405);
     }
-    $corps = corps_json(TAILLE_MAX_PROGRESSION + 4000);
+    $brut = file_get_contents('php://input');
+    if (is_string($brut) && strlen($brut) > octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION) {
+        refuser_trop_gros();
+    }
+    $corps = corps_json(octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION);
 
     $code = normaliser_code(is_string($corps['code'] ?? null) ? $corps['code'] : '');
     if (!code_valide($code)) {
@@ -188,6 +212,11 @@ try {
     $appli = is_string($corps['appli'] ?? null) ? $corps['appli'] : 'defi-tables';
     if (!in_array($appli, APPLIS_CONNUES, true)) {
         erreur("Application inconnue.", 400);
+    }
+    // Le corps, rapporté au plafond de SON appli (le contrôle d'avant, à
+    // 44 000 octets pour toutes, reste vrai pour celles qui gardent 40 000).
+    if (is_string($brut) && strlen($brut) > limites_progression($appli)['octets'] + ENVELOPPE_MAX_PROGRESSION) {
+        refuser_trop_gros();
     }
 
     // Par adresse, seuls les échecs comptent, et ils ralentissent avant de
@@ -277,12 +306,16 @@ try {
     if (!is_object($parcoursBrut)) {
         erreur("Progression absente.", 400);
     }
-    $donnees = json_encode(filtrer_progression($appli, $parcoursBrut), JSON_UNESCAPED_UNICODE);
+    $propre = filtrer_progression($appli, $parcoursBrut);
+    $donnees = json_encode($propre, JSON_UNESCAPED_UNICODE);
     if ($donnees === false) {
         erreur("Progression illisible.", 400);
     }
-    if (strlen($donnees) > TAILLE_MAX_PROGRESSION) {
-        erreur("Progression trop volumineuse.", 413);
+    // Trop de clés ou trop d'octets pour son appli : refusée en entier, AVANT
+    // toute écriture (ni la progression, ni donnees_avant, ni la version du
+    // jour ne bougent).
+    if (limites_depassees($appli, $propre, $donnees) !== null) {
+        refuser_trop_gros();
     }
     // base_revision : la révision que l'appli avait lue, OBLIGATOIRE depuis le
     // lot S2 (l'appli du lot A2 l'envoie toujours). Sans elle, un client

@@ -184,8 +184,9 @@ test("1 — Défi tables, « Les calculs qui coincent » : « 5 élèves » donn
 
 test("1 — Défi calcul (lot K2) : « 18 élèves sur 24 » de « À reprendre en classe » donne les prénoms (par état pour une étoile qui résiste), avec « Copier la liste » ; une case de la grille donne son détail ; les prénoms ouvrent la fiche", () => {
   const dessin = fonction("dessinerReprendre");
-  assert.match(dessin, /boutonNombre\(`\$\{o\.eleves\.length\} élèves sur \$\{sur\}`, popPrenoms\(/);
-  assert.match(dessin, /boutonNombre\(`\$\{r\.qui\.length\} élèves sur \$\{sur\}`, popPrenoms\(nom, groupes\)\)/);
+  // (Lot « le prof et le serveur », 29/11 : le nombre dit les parcours reçus quand toute la classe n'a pas envoyé — texteNombreCalcul.)
+  assert.match(dessin, /boutonNombreCalcul\(texteNombreCalcul\(o\.eleves\.length, sur, recus, "Repérée chez"\), popPrenoms\(/);
+  assert.match(dessin, /boutonNombreCalcul\(texteNombreCalcul\(r\.qui\.length, sur, recus, "Chez"\), popPrenoms\(nom, groupes\)\)/);
   assert.match(dessin, /const liste = r\.qui\.filter\(eleve => etoileDe\(eleve\.lu, r\.etoile\.cle\)\.etat === etat\);/, "chaque élève dans un seul groupe : son état");
   const pop = fonction("popPrenoms");
   assert.match(pop, /const qui = ordreDeLaFeuille\(liste\);\s*if \(!qui\.length\) return;\s*const p = prenomsEnLiens\(qui\);/);

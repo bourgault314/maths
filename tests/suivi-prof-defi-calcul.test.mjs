@@ -95,7 +95,7 @@ function noeud(tag) {
   return n;
 }
 const document = {createElement: noeud, createTextNode: t => ({tag: "#texte", _texte: String(t), enfants: [], get textContent() { return this._texte; }})};
-const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", `
+const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", "calculDeLaClasse", `
   ${constante("APPLI_CALCUL", sectionCalcul)}
   ${constante("ETATS_GRILLE", sectionCalcul)}
   ${constante("MOTS_GRILLE", sectionCalcul)}
@@ -127,6 +127,11 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", `
   ${fonction("raisonsAider", sectionCalcul)}
   ${fonction("texteRaison", sectionCalcul)}
   ${fonction("aiderCalcul", sectionCalcul)}
+  ${fonction("etageOuvertCalcul", sectionCalcul)}
+  ${fonction("parcoursRecusCalcul", sectionCalcul)}
+  ${fonction("texteNombreCalcul", sectionCalcul)}
+  ${fonction("foisArrets", sectionCalcul)}
+  ${fonction("foisPertes", sectionCalcul)}
   ${fonction("erreursFrequentesCalcul", sectionCalcul)}
   ${fonction("niveauAReprendre", sectionCalcul)}
   ${fonction("etoilesQuiResistent", sectionCalcul)}
@@ -136,9 +141,13 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", `
   ${fonction("jourCourtCalcul", sectionCalcul)}
   return {nomCompetenceCalcul, nomModuleCalcul, nomPalierCalcul, nomCauseCalcul, exempleErreur, candidatsErreur, lienOuvrirEnClasse,
     planCalcul, etoilesDuPlan, etoileDe, compteEtoiles, raisonsAider, texteRaison, aiderCalcul, erreursFrequentesCalcul, niveauAReprendre,
-    etoilesQuiResistent, detailResiste, suiteCalcul, nomCourtPalier, jourCourtCalcul, ETATS_GRILLE, MOTS_GRILLE, SIGNES_GRILLE};
+    etoilesQuiResistent, detailResiste, suiteCalcul, nomCourtPalier, jourCourtCalcul, ETATS_GRILLE, MOTS_GRILLE, SIGNES_GRILLE,
+    etageOuvertCalcul, parcoursRecusCalcul, texteNombreCalcul};
 `);
-const outils = eleves => fabrique(CALCUL_CORE, CALCUL, document, eleves);
+// (Lot « le prof et le serveur » : `reglage`, les réglages de la classe tels
+// que calculDeLaClasse les rend — sans lui, la page n'a pas de classe : tout
+// est ouvert.)
+const outils = (eleves, reglage) => fabrique(CALCUL_CORE, CALCUL, document, eleves, reglage ? () => reglage : undefined);
 const CARTE = CALCUL_CORE.carte();
 const JOUR = "2026-11-27";
 
@@ -368,7 +377,8 @@ test("lot K2 — « À aider », règle 1 : à voir en classe (J'apprends arrêt
   assert.deepEqual([r[0].rang, r[0].texte, r[0].etoile.cle], [1, "J’apprends arrêté 3 fois", "A1-1"]);
   assert.equal(o.texteRaison(r[0]), `J’apprends arrêté 3 fois : ${o.nomCompetenceCalcul("A1", 1).replace(/^./, c => c.toUpperCase())}`);
   const perdue = o.raisonsAider(faux({etoiles: {"A2-1": {etat: "classe", perdues: 3}}}));
-  assert.deepEqual([perdue[0].rang, perdue[0].texte], [1, "perdue 3 fois"]);
+  // (Correctif du lot « le prof et le serveur » : le moteur s'arrête à 3 pertes — « 3 fois ou plus ».)
+  assert.deepEqual([perdue[0].rang, perdue[0].texte], [1, "perdue 3 fois ou plus"]);
 });
 
 test("lot K2 — « À aider », règle 2 : « Je tente » raté 2 fois sur une étoile pas gagnée (une fois ne suffit pas)", () => {
@@ -479,14 +489,18 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
   const demain = CALCUL.ajouterJours(CALCUL.jourLocal(), 1);
   const plusTard = CALCUL.ajouterJours(CALCUL.jourLocal(), 6);
   assert.equal(o.suiteCalcul({etat: "rate", echeance: demain}), "ratée à son dernier retour · elle reste et revient demain ; ratée encore, elle part");
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 1}), "perdue au retour (deux retours ratés de suite) · à regagner par « Je tente » ou J’apprends");
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (deux retours ratés de suite) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
-  assert.equal(o.suiteCalcul({etat: "essai", tentes: 2}), "« Je tente » raté 2 fois · seulement J’apprends, jusqu’à ce qu’elle soit gagnée");
+  // (Lot « le prof et le serveur », 29/11 : un retour raté, c'est deux calculs faux, et l'étoile part ; « Je tente » est libre.)
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 1}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
+  assert.equal(o.suiteCalcul({etat: "essai", tentes: 2}), "« Je tente » : 2 essais ratés ou plus");
+  assert.equal(o.suiteCalcul({etat: "essai", tentes: 2, tenteLe: "2026-11-27"}), "« Je tente » : 2 essais ratés ou plus, le dernier le ven. 27/11");
   assert.equal(o.suiteCalcul({etat: "essai", tentes: 1, tenteLe: "2026-11-27"}), "« Je tente » raté le ven. 27/11");
   assert.equal(o.suiteCalcul({etat: "essai", arrets: 2}), "J’apprends arrêté 2 fois · au 3e arrêt, elle sera à voir en classe");
-  assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: plusTard}), `J’apprends arrêté 3 fois : à voir en classe · elle revient dans ses étoiles le ${o.jourCourtCalcul(plusTard)}`);
-  assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: null}), "J’apprends arrêté 3 fois : à voir en classe · elle se rejoue déjà");
-  assert.equal(o.suiteCalcul({etat: "classe", arrets: 0, perdues: 3}), "perdue 3 fois : à voir en classe");
+  // (Lot « le prof et le serveur » : plus d'attente de 7 jours, et le vrai nombre d'arrêts.)
+  assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: plusTard}), "J’apprends arrêté 3 fois : à voir en classe");
+  assert.equal(o.suiteCalcul({etat: "classe", arrets: 3, echeance: null}), "J’apprends arrêté 3 fois : à voir en classe");
+  assert.equal(o.suiteCalcul({etat: "classe", arrets: 5, echeance: plusTard}), "J’apprends arrêté 5 fois : à voir en classe");
+  assert.equal(o.suiteCalcul({etat: "classe", arrets: 0, perdues: 3}), "perdue 3 fois ou plus : à voir en classe");
   // Aucun des textes d'avant la carte.
   const tout = fonction("suiteCalcul", sectionCalcul) + fonction("contenuCalcul", sectionCalcul) + fonction("remplirFicheCalcul", sectionCalcul) + fonction("seancesCalcul");
   for (const mot of ["un entraînement avec l’aide à sa prochaine séance", "prouvée", "nouveauté", "compétences sues", "Compétences sues", "mise de côté", "J’apprends et un entraînement"]) {
@@ -510,7 +524,9 @@ test("lot K2 — la page : l'ordre des cartes, sans prénom à l'écran dans « 
   const ordre = ["id=\"dc-aider\"", "id=\"objectif\"", "id=\"dc-reprendre\"", "id=\"dc-ouest\"", "id=\"dc-qui\"", "id=\"tableau\""].map(m => page.indexOf(m));
   assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "l'ordre de la planche K2-3");
   assert.match(page, /<strong>À aider<\/strong>\s*<p class="sous">Les élèves qui butent en ce moment · avec les prénoms : à ne pas projeter<\/p>/);
-  assert.match(page, /<p class="sous">Ce qui coince chez plusieurs élèves · aucun prénom à l’écran : on peut projeter<\/p>/);
+  // (Lot « le prof et le serveur » : plus de « on peut projeter » — les prénoms d'« À aider » sont à côté.)
+  assert.match(page, /<p class="sous">Ce qui coince chez plusieurs élèves<\/p>/);
+  assert.doesNotMatch(page, /on peut projeter/);
   assert.match(page, /<summary class="dc-tete"><strong>Où en est chacun<\/strong>/);
   // Les cartes du haut : À aider à gauche, Notre classe dessous, À reprendre à droite (CSS).
   assert.match(page, /grid-template-areas: "aider reprendre" "objectif reprendre";/);
@@ -587,4 +603,103 @@ test("grille : la case est centrée dans sa colonne, comme le nombre « Gagnée 
   assert.match(regle[0], /margin: 3px auto;/, "la case est centrée (margin auto)");
   assert.match(page, /\.dc-grille td \{ padding: 0 2px; \}/, "2 px de chaque côté de la case");
   assert.match(page, /\.dc-g-n \{[^}]*text-align: center;/, "le nombre « Gagnée par » reste centré");
+});
+
+// ------------------------------------------- lot « le prof et le serveur »
+//
+// 29/11/2026 (rapport C de l'audit du 28/11 ; G8 de l'audit du vieux code ;
+// décisions de Gwenaël du 28 et du 29/11) : plus de « on peut projeter »,
+// « Exemple d'erreur » au lieu de « réponse donnée », le nombre de parcours
+// reçus, les textes de la fiche, « À aider » jusqu'à la ceinture ouverte.
+
+test("lot prof-serveur — « À aider », règle 5 : « rien gagné depuis 5 séances » ne regarde pas plus loin que la ceinture ouverte (G8)", () => {
+  const rien = Array.from({length: 5}, () => seance(10, 9));
+  const o = outils([]);
+  const plan = o.etoilesDuPlan();
+  // Tout le CP tenu, rien au-delà : cinq séances sans rien gagner.
+  const cp = Object.fromEntries(plan.filter(x => x.etage === 1).map(x => [x.cle, {etat: "tenu"}]));
+  const lu = faux({etoiles: cp, recentes: rien});
+  assert.deepEqual(o.raisonsAider(lu).map(r => r.rang), [5], "tout ouvert (6e) : il reste à gagner, la raison y est");
+  assert.deepEqual(o.raisonsAider(lu, 6).map(r => r.rang), [5]);
+  assert.deepEqual(o.raisonsAider(lu, 1), [], "jusqu'au CP : tout est gagné, rien à dire");
+  assert.deepEqual(o.raisonsAider(lu, 2).map(r => r.rang), [5], "jusqu'au CE1 : le CE1 reste à gagner");
+  // Une raison qui tient à une étoile ne dépend pas du réglage.
+  const essai = faux({etoiles: Object.assign({}, cp, {"A1-1": {etat: "essai", tentes: 2}}), recentes: rien});
+  assert.deepEqual(o.raisonsAider(essai, 1).map(r => r.rang), [2, 5], "« Je tente » raté 2 fois ; et le CP n'est plus tout gagné");
+  // Le réglage de chacun : le sien s'il en a un, sinon celui de la classe ; sans classe, tout.
+  assert.equal(o.etageOuvertCalcul({id: 1}), 6, "sans classe : tout est ouvert");
+  const reglage = {palier: 1, elevePalier: new Map([[2, 4]])};
+  const avec = outils([], reglage);
+  assert.equal(avec.etageOuvertCalcul({id: 1}), 1, "la classe : jusqu'au CP");
+  assert.equal(avec.etageOuvertCalcul({id: 2}), 4, "cet élève : jusqu'au CM1");
+  // « À aider » de la classe : l'élève réglé au CP n'y est pas, celui réglé au CM1 y est.
+  const eleves = [{id: 1, prenom: "Lou", lu}, {id: 2, prenom: "Noé", lu}];
+  assert.deepEqual(outils(eleves, reglage).aiderCalcul().map(a => a.eleve.prenom), ["Noé"]);
+  assert.deepEqual(outils(eleves).aiderCalcul().map(a => a.eleve.prenom), ["Lou", "Noé"], "sans classe, les deux");
+});
+
+test("lot prof-serveur — « À aider », règle 1 : le vrai nombre d'arrêts de J'apprends (plus bloqué à « 3 fois »)", () => {
+  const o = outils([]);
+  const r = o.raisonsAider(faux({etoiles: {"A1-1": {etat: "classe", arrets: 4}}}));
+  assert.deepEqual([r[0].rang, r[0].texte], [1, "J’apprends arrêté 4 fois"]);
+  assert.equal(o.raisonsAider(faux({etoiles: {"A1-1": {etat: "classe", arrets: 3}}}))[0].texte, "J’apprends arrêté 3 fois");
+});
+
+test("lot prof-serveur — « À reprendre » : « Exemple d'erreur » (la page le fabrique, personne ne l'a tapé), et le nombre sur les parcours reçus", () => {
+  const reprendre = fonction("dessinerReprendre", sectionCalcul);
+  assert.match(reprendre, /`Exemple d’erreur : \$\{exemple\.texte\.replace\(\/□\/g, "\?"\)\} → `/);
+  assert.doesNotMatch(sectionCalcul.replace(/^\s*\/\/.*$/gm, ""), /réponse donnée/);
+  assert.match(fonction("ligneCauseEtoile", sectionCalcul), /`exemple d’erreur : \$\{exemple\.texte\.replace\(\/□\/g, "\?"\)\} → `/);
+  // Le nombre : « 18 élèves sur 28 » quand les 28 ont envoyé ; sinon sur les parcours reçus.
+  const o = outils([]);
+  assert.equal(o.texteNombreCalcul(18, 28, 28, "Repérée chez"), "18 élèves sur 28");
+  assert.equal(o.texteNombreCalcul(18, 28, 26, "Repérée chez"), "Repérée chez 18 élèves · 26 parcours reçus");
+  assert.equal(o.texteNombreCalcul(2, 28, 1, "Chez"), "Chez 2 élèves · 1 parcours reçu");
+  assert.match(reprendre, /texteNombreCalcul\(o\.eleves\.length, sur, recus, "Repérée chez"\)/, "les erreurs");
+  assert.match(reprendre, /texteNombreCalcul\(r\.qui\.length, sur, recus, "Chez"\)/, "les étoiles qui résistent");
+  // Les parcours reçus : ceux où quelque chose est arrivé (pas « Rien reçu »).
+  const eleves = [{id: 1, lu: faux()}, {id: 2, lu: faux()}, {id: 3, lu: {lisible: true, commence: false}}, {id: 4, lu: null}, {id: 5, lu: {lisible: false, commence: true}}];
+  assert.equal(outils(eleves).parcoursRecusCalcul(), 2);
+});
+
+test("lot prof-serveur — les textes rendus faux le 28 et le 29/11 ont disparu de l'onglet ; aucun mot genré, aucun temps", () => {
+  const code = sectionCalcul.replace(/^\s*\/\/.*$/gm, "");
+  for (const mot of ["deux retours ratés de suite", "seulement J’apprends", "elle revient dans ses étoiles", "elle se rejoue déjà", "J’apprends arrêté 3 fois", "réponse donnée", "on peut projeter"]) {
+    assert.ok(!code.includes(mot), `plus de « ${mot} » dans l'onglet`);
+  }
+  // (« J’apprends arrêté 3 fois » n'est plus écrit en dur : le nombre vient de l'étoile.)
+  // (Correctif : le nombre passe par foisArrets — exact jusqu'à 6.)
+  assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\} : à voir en classe`/);
+  assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\}`/);
+  const textes = ["suiteCalcul", "texteNombreCalcul", "raisonsAider"].map(nom => fonction(nom, sectionCalcul)).join("\n").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(textes, /\b(il|lui|venu|arrivé|seul|prêt)\b/, "aucun mot genré dans les textes neufs");
+  assert.doesNotMatch(textes, /minute|seconde|\bms\b/, "aucun temps");
+});
+
+test("correctif du lot prof-serveur (relecture Codex) — « combien de fois » tel que le moteur le garde : arrêts exacts jusqu'à 6, pertes jusqu'à 3", () => {
+  const o = outils([]);
+  for (const [n, texte] of [[3, "3 fois"], [6, "6 fois"], [7, "7 fois ou plus"], [9, "7 fois ou plus"]]) {
+    assert.equal(o.suiteCalcul({etat: "classe", arrets: n}), `J’apprends arrêté ${texte} : à voir en classe`, `${n} arrêts`);
+    assert.equal(o.raisonsAider(faux({etoiles: {"A1-1": {etat: "classe", arrets: n}}}))[0].texte, `J’apprends arrêté ${texte}`);
+  }
+  // Le vrai moteur : dix arrêts espacés d'une semaine donnent 1…9 puis 7 — jamais « 7 fois » pour dix.
+  let p = CALCUL.creerParcours();
+  const vus = [];
+  for (let i = 0; i < 10; i += 1) {
+    const jour = CALCUL.ajouterJours("2026-08-01", i * 7);
+    const r = CALCUL.appliquerSerie(p, {module: "A1", niveau: 1, genre: "apprends", manip: false, tempsFini: true,
+      reponses: Array.from({length: CALCUL.SEUILS.apprends.maximum}, () => ({juste: false, outil: "image"}))}, {carte: CALCUL_CORE.carte(), aujourdhui: jour});
+    p = r.parcours;
+    vus.push(o.suiteCalcul(o.etoileDe(luDe(p, jour), "A1-1")));
+  }
+  assert.deepEqual(vus.slice(2).map(t => t.replace(/ : à voir en classe$/, "")), ["J’apprends arrêté 3 fois", "J’apprends arrêté 4 fois", "J’apprends arrêté 5 fois", "J’apprends arrêté 6 fois", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus"], "au-delà de 6 : jamais un nombre qui pourrait reculer");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 3}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 3 fois ou plus");
+});
+
+test("correctif du lot prof-serveur (relecture Codex) — « calculs du jour » dit le nombre de séances vraiment comptées", () => {
+  const o = outils([]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(8, 2, 1)]})).map(x => x.texte), ["calculs du jour : 2 justes sur 8 (dernière séance)"]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(5, 1, 1), seance(5, 2, 1)]})).map(x => x.texte), ["calculs du jour : 3 justes sur 10 (2 dernières séances)"]);
+  assert.deepEqual(o.raisonsAider(faux({recentes: [seance(20, 20, 1), seance(10, 5, 1), seance(10, 6, 1), seance(10, 6, 1)]})).map(x => x.texte), ["calculs du jour : 17 justes sur 30 (3 dernières séances)"]);
 });
