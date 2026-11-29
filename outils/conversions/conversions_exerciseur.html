@@ -147,18 +147,21 @@
     .family-col { display: flex; flex-direction: column; gap: 6px; }
     .cursor { position: absolute; left: 0; box-sizing: border-box; background: color-mix(in srgb, var(--accent) 15%, transparent); border: 3px solid color-mix(in srgb, var(--accent-dark) 60%, transparent); border-radius: 8px; pointer-events: none; transition: transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out; z-index: 3; }
     .cursor::after { content: ","; position: absolute; bottom: 32px; right: -11px; font-family: 'Nunito', Arial, sans-serif; font-size: 3.5rem; font-weight: 800; color: var(--accent-dark); line-height: 0; text-shadow: 2px 2px 0 var(--panel), -2px -2px 0 var(--panel), 2px -2px 0 var(--panel), -2px 2px 0 var(--panel); z-index: 10; }
-    /* lot 5b : quand le nom de l'unité est une étiquette (plus large que sa colonne), la fenêtre fait le tour du nom en entier, puis
-       descend sur la colonne : elle ne coupe plus « cm³ » en deux. Son trait passe exactement sur le contour du nom et sur celui de
-       la case du chiffre des unités. Le cadre du nom est ouvert en bas, sur la colonne. */
-    /* lot 5c : le cadre du nom ne surgit plus au départ quand la fenêtre passe d'une case seule (cL) à une étiquette (cm³), ou l'inverse :
-       il est toujours là, invisible, et apparaît ou disparaît en fondu pendant le glissement (1 s, comme le reste de la fenêtre).
-       Le contour rose du nom et de la case reste dessiné sous la fenêtre : on voit le haut de la case et le bas du nom. */
-    .cursor.nom { border-color: var(--accent-dark); border-top-width: 0; border-radius: 0 0 8px 8px; }
-    .cursor::before { content: ""; position: absolute; box-sizing: border-box; left: 50%; bottom: calc(100% - 3px); width: var(--nom-l); height: var(--nom-h); transform: translateX(-50%); pointer-events: none; transition: inherit; opacity: 0;
-      background: inherit; border: 3px solid var(--accent-dark); --epaule: calc((var(--nom-l) - var(--col-l)) / 2); border-radius: 8px 8px min(8px, var(--epaule)) min(8px, var(--epaule));
-      -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 3px) no-repeat, linear-gradient(#000, #000) left bottom / var(--epaule) 3px no-repeat, linear-gradient(#000, #000) right bottom / var(--epaule) 3px no-repeat;
-      mask: linear-gradient(#000, #000) top / 100% calc(100% - 3px) no-repeat, linear-gradient(#000, #000) left bottom / var(--epaule) 3px no-repeat, linear-gradient(#000, #000) right bottom / var(--epaule) 3px no-repeat; }
+    /* lot 5b : quand le nom de l'unité est une étiquette (plus large que sa colonne), la fenêtre en fait le tour en entier : elle ne
+       coupe plus « cm³ » en deux. Son trait passe exactement sur le contour du nom et sur celui de la case du chiffre des unités.
+       Lot 5c : le contour rose du nom et de la case reste dessiné sous la fenêtre. */
+    /* lot 8b : deux cadres, sans pont. Le nom est entouré, la case est entourée, et rien entre les deux : le blanc qui les sépare reste
+       blanc. La fenêtre, c'est la case seule (comme hL, daL, dL, cL) ; le cadre du nom est posé au-dessus, exactement sur le contour du
+       nom (--ecart : du bas du nom au haut de la case). Quand la fenêtre glisse, le cadre du nom s'efface en fondu, seule la case glisse,
+       et il revient en fondu à l'arrivée (s'il y a un nom à l'arrivée). */
+    .cursor.nom { border-color: var(--accent-dark); }
+    .cursor::before { content: ""; position: absolute; box-sizing: border-box; left: 50%; bottom: calc(100% + 3px + var(--ecart, 0px)); width: var(--nom-l); height: var(--nom-h); transform: translateX(-50%); pointer-events: none; transition: inherit; opacity: 0;
+      background: inherit; border: 3px solid var(--accent-dark); border-radius: 8px; }
     .cursor.nom::before { opacity: 1; }
+    .cursor.glisse::before { animation: nomGlisse 1.3s linear; }
+    .cursor.glisse-de-nom::before { animation: nomGlisseDeNom 1.3s linear; }
+    @keyframes nomGlisse { 0%, 77% { opacity: 0; } }
+    @keyframes nomGlisseDeNom { 0% { opacity: 1; } 20%, 77% { opacity: 0; } }
     /* lot 5c : hL, daL, dL et cL n'ont pas d'étiquette au-dessus (jusqu'à 1 121 px, leur nom est sous la case) : la fenêtre encadre
        la case seule, avec le même trait foncé de 3 px, posé exactement sur le contour de la case */
     .cursor.case-seule { border-color: var(--accent-dark); }
@@ -2587,8 +2590,12 @@
       const labEl = labels[si] && labels[si].querySelector('.sub-lab');
       const texteUnite = (labEl && labEl.textContent === unite) ? labEl : headBtn;
 
-      // lot 5c : le cadre du nom (::before, qui suit la fenêtre) apparaît et disparaît en fondu, et le bord du haut s'ouvre en douceur
-      const trans = animate ? 'transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out, opacity 1s ease-in-out, border-top-width 1s ease-in-out, border-radius 1s ease-in-out' : 'none';
+      // lot 8b : la fenêtre (la case) glisse en 1 s ; le cadre du nom ne glisse pas avec elle : il s'efface en fondu (0,26 s), puis revient
+      // en fondu à l'arrivée (de 1 s à 1,3 s), s'il y a un nom à l'arrivée (animations nomGlisse et nomGlisseDeNom)
+      const trans = animate ? 'transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out' : 'none';
+      const etaitNom = cursor.classList.contains('nom');
+      cursor.classList.remove('glisse', 'glisse-de-nom');
+      if (animate) { void cursor.offsetWidth; cursor.classList.add(etaitNom ? 'glisse-de-nom' : 'glisse'); }
       const handleTrans = animate ? 'transform 1s ease-in-out, top 1s ease-in-out' : 'none';
       cursor.style.transition = trans;
       handles.forEach(h => h.style.transition = handleTrans);
@@ -2601,8 +2608,8 @@
       let w = cellRect.width;
       let cx = x + w / 2;
       let gap = 4;
-      // lot 5b : le nom est une étiquette (tableau à 2 ou 3 cases par unité, jusqu'à 1 121 px de large) : la fenêtre fait le tour
-      // du nom, puis descend sur la colonne, et son trait passe exactement sur leur contour (plus de marge autour).
+      // lot 5b : le nom est une étiquette (tableau à 2 ou 3 cases par unité, jusqu'à 1 121 px de large) : le trait de la fenêtre passe
+      // exactement sur le contour du nom et sur celui de la case (plus de marge autour) ; lot 8b : deux cadres séparés, sans pont.
       // Ailleurs (ordinateur, autres tableaux, petit nom « hL »), le rectangle d'avant, 2 px autour du nom et de la case.
       const etiquette = !headBtn.classList.contains('empty-unit') && getComputedStyle(headBtn).justifySelf === 'center';
       // lot 5c : jusqu'à 1 121 px, les petits noms sont sous les cases (reconnu à la mise en page, pas à une largeur d'écran).
@@ -2619,13 +2626,12 @@
       let topPx = headRect.top - innerRect.top;
       let bottomPx = cellRect.bottom - innerRect.top;
       if (etiquette) {
-        const basNom = headRect.bottom - innerRect.top;
+        // lot 8b : le cadre du nom, exactement sur le nom (jamais plus étroit que la colonne), posé au-dessus de la case, à --ecart d'elle
         cursor.style.setProperty('--nom-l', `${Math.max(headRect.width, w)}px`);
         cursor.style.setProperty('--nom-h', `${headRect.height}px`);
-        cursor.style.setProperty('--col-l', `${w}px`);
-        cursor.style.top = `${basNom - 3}px`;
-        cursor.style.height = `${bottomPx - (basNom - 3)}px`;
-      } else if (caseSeule) {
+        cursor.style.setProperty('--ecart', `${cellRect.top - headRect.bottom}px`);
+      }
+      if (etiquette || caseSeule) {
         cursor.style.top = `${cellRect.top - innerRect.top}px`;
         cursor.style.height = `${cellRect.height}px`;
       } else {

@@ -24,6 +24,8 @@
 // Lot 8 (28/11/2026) : le correctif de l'audit Codex — l'aide vide quand on calcule d'abord, ½ ¼ ¾ ⅓ ⅕ 1/10 écrits dans l'énoncé et
 // qui changent de grandeur d'une série à l'autre, les énoncés relus (partages, pavés droits, mm), « Quel objet ? » et « Associer » sans
 // objet répété, les phrases et les noms courts relus, l'autre unité jamais fausse, 10 actions au niveau 3, 1 L = 1 dm³ dans chaque série.
+// Lot 8b (29/11/2026) : la fenêtre des aires et des volumes en deux cadres, sans pont (le nom entouré, la case entourée, du blanc entre
+// les deux) ; quand la fenêtre glisse, le cadre du nom s'efface, seule la case glisse, et il revient à l'arrivée.
 // Le script de la page est joué dans node:vm, sans navigateur.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -1211,7 +1213,7 @@ test("lot 5b : la case de réponse fixe, les colonnes utiles et le pavé restent
   assert.doesNotMatch(etiquette5b(), /calc\(100% - |vw\)/);
 });
 
-test("lot 5b : la fenêtre de l'unité fait le tour du nom (étiquette), puis descend sur la colonne, son trait sur leur contour ; ailleurs, le rectangle d'avant", () => {
+test("lot 5b et 8b : la fenêtre de l'unité fait le tour du nom (étiquette) et de la case, deux cadres sans pont, son trait sur leur contour ; ailleurs, le rectangle d'avant", () => {
   const p = corps("positionDiapoCursor");
   // l'étiquette se reconnaît à sa mise en page (centrée sur sa colonne), pas à une largeur d'écran recopiée dans le script
   assert.match(p, /const etiquette = !headBtn\.classList\.contains\('empty-unit'\) && getComputedStyle\(headBtn\)\.justifySelf === 'center';/);
@@ -1220,24 +1222,25 @@ test("lot 5b : la fenêtre de l'unité fait le tour du nom (étiquette), puis de
   assert.match(p, /let gap = 4;/);
   assert.match(p, /const autour = \(etiquette \|\| caseSeule\) \? 0 : gap\/2;/);
   assert.match(p, /cursor\.style\.width = `\$\{w \+ 2 \* autour\}px`;\n\s*cursor\.style\.transform = `translateX\(\$\{x - autour\}px\)`;/);
-  // le cadre du nom : exactement le nom (jamais plus étroit que la colonne) ; la colonne part du bas du nom et s'arrête au bas de la case
-  assert.match(p, /const basNom = headRect\.bottom - innerRect\.top;/);
+  // le cadre du nom : exactement le nom (jamais plus étroit que la colonne), posé au-dessus de la case, à --ecart d'elle (lot 8b)
   assert.match(p, /cursor\.style\.setProperty\('--nom-l', `\$\{Math\.max\(headRect\.width, w\)\}px`\);/);
   assert.match(p, /cursor\.style\.setProperty\('--nom-h', `\$\{headRect\.height\}px`\);/);
-  assert.match(p, /cursor\.style\.setProperty\('--col-l', `\$\{w\}px`\);/);
-  assert.match(p, /cursor\.style\.top = `\$\{basNom - 3\}px`;\n\s*cursor\.style\.height = `\$\{bottomPx - \(basNom - 3\)\}px`;/);
+  assert.match(p, /cursor\.style\.setProperty\('--ecart', `\$\{cellRect\.top - headRect\.bottom\}px`\);/);
+  // lot 8b : la fenêtre elle-même, c'est la case seule (comme hL, daL, dL, cL) : elle ne part plus du bas du nom (plus de pont)
+  assert.match(p, /if \(etiquette \|\| caseSeule\) \{\n\s*cursor\.style\.top = `\$\{cellRect\.top - innerRect\.top\}px`;\n\s*cursor\.style\.height = `\$\{cellRect\.height\}px`;\n\s*\} else \{/);
+  assert.doesNotMatch(p, /basNom|--col-l/);
   // sans étiquette (ordinateur, autres tableaux, petit nom « hL ») : exactement le rectangle d'avant, du haut du nom au bas de la case
   assert.match(p, /\} else \{\n\s*cursor\.style\.top = `\$\{topPx - gap\/2\}px`;\n\s*cursor\.style\.height = `\$\{\(bottomPx - topPx\) \+ gap\}px`;\n\s*\}/);
   // lot 5c : le contour du nom choisi et celui de la case ne s'effacent plus sous la fenêtre (voir les tests du lot 5c)
   assert.match(p, /forEach\(b => b\.classList\.remove\('unit-highlight-text'\)\);\n\s*texteUnite\.classList\.add\('unit-highlight-text'\);/);
   assert.match(html, /<div class="cursor" id="diapoCursor"><\/div>\s*<div class="handle handle-top"[\s\S]*?<div class="board-columns" id="diapoBoardColumns"><\/div>/);
-  // la mise en page : la colonne perd son bord du haut, le cadre du nom est posé dessus, centré, ouvert en bas sur la largeur de la colonne
-  assert.match(css5, /\n    \.cursor\.nom \{ border-color: var\(--accent-dark\); border-top-width: 0; border-radius: 0 0 8px 8px; \}/);
+  // lot 8b, la mise en page : deux cadres fermés. La case garde ses quatre bords ; le cadre du nom, centré, est posé exactement sur le
+  // nom (son bas au bas du nom : 3 px de bord de la case + --ecart), fermé en bas, sans masque ni « épaules » : rien entre les deux
+  assert.match(css5, /\n    \.cursor\.nom \{ border-color: var\(--accent-dark\); \}/);
   const avant = css5.match(/\n    \.cursor::before \{([^}]*)\}/)[1];
-  assert.match(avant, /left: 50%; bottom: calc\(100% - 3px\); width: var\(--nom-l\); height: var\(--nom-h\); transform: translateX\(-50%\);/);
-  assert.match(avant, /background: inherit; border: 3px solid var\(--accent-dark\);/);
-  assert.match(avant, /--epaule: calc\(\(var\(--nom-l\) - var\(--col-l\)\) \/ 2\); border-radius: 8px 8px min\(8px, var\(--epaule\)\) min\(8px, var\(--epaule\)\);/);
-  assert.equal((avant.match(/mask: linear-gradient\(#000, #000\) top \/ 100% calc\(100% - 3px\) no-repeat, linear-gradient\(#000, #000\) left bottom \/ var\(--epaule\) 3px no-repeat, linear-gradient\(#000, #000\) right bottom \/ var\(--epaule\) 3px no-repeat;/g) || []).length, 2, "avec et sans préfixe -webkit-");
+  assert.match(avant, /left: 50%; bottom: calc\(100% \+ 3px \+ var\(--ecart, 0px\)\); width: var\(--nom-l\); height: var\(--nom-h\); transform: translateX\(-50%\);/);
+  assert.match(avant, /background: inherit; border: 3px solid var\(--accent-dark\); border-radius: 8px; $/);
+  assert.doesNotMatch(css5, /mask|--epaule|--col-l|border-top-width: 0/, "le pont du lot 5b est revenu");
   // mêmes arrondis que le nom et que la case (8 px), pour que le trait suive leur contour
   assert.match(css5, /\n    \.unitBtn \{[^}]*border: 2px solid var\(--accent\); border-radius: 8px;/);
   assert.match(css5, /\n    \.digit \{[^}]*border: 2px solid var\(--accent\); border-radius: 8px;/);
@@ -1304,22 +1307,35 @@ test("lot 5c : hL, daL, dL, cL — la fenêtre encadre la case seule, le même t
   assert.match(p, /const caseSeule = !etiquette && nomsDessous && texteUnite === labEl;/);
   assert.match(p, /const autour = \(etiquette \|\| caseSeule\) \? 0 : gap\/2;/);
   assert.match(p, /cursor\.classList\.toggle\('case-seule', caseSeule\);/);
-  assert.match(p, /\} else if \(caseSeule\) \{\n\s*cursor\.style\.top = `\$\{cellRect\.top - innerRect\.top\}px`;\n\s*cursor\.style\.height = `\$\{cellRect\.height\}px`;\n\s*\} else \{/);
+  // lot 8b : la même case seule pour l'étiquette (son nom a son propre cadre, au-dessus)
+  assert.match(p, /if \(etiquette \|\| caseSeule\) \{\n\s*cursor\.style\.top = `\$\{cellRect\.top - innerRect\.top\}px`;\n\s*cursor\.style\.height = `\$\{cellRect\.height\}px`;\n\s*\} else \{/);
   assert.match(css5, /\n    \.cursor\.case-seule \{ border-color: var\(--accent-dark\); \}/);
   assert.match(css5, /\n    \.cursor \{[^}]*border: 3px solid/);
   // la page ne recopie aucune largeur d'écran dans le script : tout se lit sur la mise en page
   assert.equal((script.match(/max-width: \d+px/g) || []).length, 1);
 });
 
-test("lot 5c : le cadre du nom apparaît et disparaît en fondu pendant le glissement (1 s), il ne surgit pas avant le départ", () => {
+test("lot 5c et 8b : le cadre du nom ne glisse pas — il s'efface en fondu au départ, seule la case glisse (1 s), il revient en fondu à l'arrivée", () => {
   const avant = css5.match(/\n    \.cursor::before \{([^}]*)\}/)[1];
   assert.match(avant, /content: ""; position: absolute;/);
   assert.match(avant, /transition: inherit; opacity: 0;/);
   assert.match(css5, /\n    \.cursor\.nom::before \{ opacity: 1; \}/);
   assert.doesNotMatch(css5, /\.cursor\.nom::before \{ content/);
   const p = corps("positionDiapoCursor");
-  assert.match(p, /const trans = animate \? 'transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out, opacity 1s ease-in-out, border-top-width 1s ease-in-out, border-radius 1s ease-in-out' : 'none';/);
+  // la fenêtre glisse en 1 s ; l'opacité du cadre du nom n'est plus une transition (elle le ferait glisser à demi visible) : une animation
+  assert.match(p, /const trans = animate \? 'transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out' : 'none';/);
   assert.match(p, /cursor\.style\.transition = trans;/);
+  assert.match(css5, /\n    \.cursor \{[^}]*transition: transform 1s ease-in-out, width 1s ease-in-out, top 1s ease-in-out, height 1s ease-in-out;/);
+  assert.doesNotMatch(css5 + p, /opacity 1s/);
+  // à chaque glissement, l'animation repart : « glisse-de-nom » si la fenêtre partait d'un nom (visible au départ), « glisse » sinon
+  assert.match(p, /const etaitNom = cursor\.classList\.contains\('nom'\);\n\s*cursor\.classList\.remove\('glisse', 'glisse-de-nom'\);\n\s*if \(animate\) \{ void cursor\.offsetWidth; cursor\.classList\.add\(etaitNom \? 'glisse-de-nom' : 'glisse'\); \}/);
+  assert.ok(p.indexOf("const etaitNom") < p.indexOf("cursor.classList.toggle('nom', etiquette);"), "l'état de départ se lit avant de changer d'unité");
+  assert.match(css5, /\n    \.cursor\.glisse::before \{ animation: nomGlisse 1\.3s linear; \}\n    \.cursor\.glisse-de-nom::before \{ animation: nomGlisseDeNom 1\.3s linear; \}/);
+  // effacé de 0,26 s (20 %) à 1 s (77 % de 1,3 s) : invisible pendant que la case glisse ; à 1,3 s, l'opacité de l'arrivée (1 si nom, 0 sinon)
+  assert.match(css5, /\n    @keyframes nomGlisse \{ 0%, 77% \{ opacity: 0; \} \}/);
+  assert.match(css5, /\n    @keyframes nomGlisseDeNom \{ 0% \{ opacity: 1; \} 20%, 77% \{ opacity: 0; \} \}/);
+  assert.ok(Math.abs(0.77 * 1.3 - 1) < 0.002 && Math.abs(0.2 * 1.3 - 0.26) < 1e-9);
+  assert.doesNotMatch(css5, /@keyframes nomGlisse(?:DeNom)? \{[^\n]*100%/, "pas de 100 % : l'arrivée garde l'opacité du nom d'arrivée");
 });
 
 // ---- Lot 7b (28/11/2026) : les ordres de grandeur, niveaux purs et recette par série ----
