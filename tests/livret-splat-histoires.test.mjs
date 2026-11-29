@@ -1,4 +1,4 @@
-/* Les histoires de SPLAT! sur la page des livrets — lot « en essai » (15/10/2026).
+/* Les histoires de SPLAT! sur la page des livrets — lot « en essai » (15/10/2026), ouvertes à tous le 29/11/2026.
    Décisions de Gwenaël (15/10/2026) : une 7e entrée pleine largeur SOUS les six mondes de
    outils/livrets_splat.html (pas un 7e onglet dans la grille des mondes), une tache « ? » sans
    numéro de monde, « Les histoires de SPLAT! — les mêmes problèmes, en histoires » ; trois livrets
@@ -12,33 +12,32 @@ import { readFileSync, statSync, existsSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import vm from "node:vm";
 
-/* ══ OUVERTES À TOUS le 17/10/2026 (lot A), REMISES « EN PRÉPARATION » le 21/10/2026 (Gwenaël ne les a
-   pas encore relues) : EN_ESSAI à true. L'onglet #onglet-h reste visible mais grisé, sans clic
-   (data-grise aria-disabled="true" tabindex="-1", « 🚧 en préparation ») ; le panneau #histoires porte
-   data-prepa. La clé ?essai=1 rouvre les deux. Pour les rouvrir à tous : EN_ESSAI à false et retirer
-   ces attributs de la page. ══ */
-const EN_ESSAI = true;
+/* ══ OUVERTES À TOUS le 17/10/2026 (lot A), remises « en préparation » du 21/10 au 29/11/2026, OUVERTES À TOUS
+   le 29/11/2026 (lot de publication, après l'audit Codex du 29/11) : la carte #onglet-h et le panneau #histoires
+   n'ont plus ni data-grise, ni aria-disabled, ni tabindex, ni data-prepa ; le script n'a plus de cas « histoires »
+   pour la clé ?essai=1 (elle ne règle que les mondes). ══ */
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const taille = (p) => statSync(new URL(`../${p}`, import.meta.url)).size;
 const existe = (p) => existsSync(new URL(`../${p}`, import.meta.url));
 const page = lire("outils/livrets_splat.html");
 
+/* pagesEleve : le livret de l'élève (sa mise en page ne change pas) ; pagesCorrige : chaque corrigé (29/11/2026 :
+   2 problèmes par page, chaque fiche sur deux pages, des pages blanches avant le dos), 16 pages en A4 comme à plier,
+   soit 4 feuilles A3. Un PDF « à plier » a une face A3 pour deux pages A4. */
 const LIVRETS = [
-  { n: 1, fiches: "fiches H1 à H5", pages: 8, emoji: "📕" },
-  { n: 2, fiches: "fiches H6 à H10", pages: 8, emoji: "📗" },
-  { n: 3, fiches: "fiches H11 à H15", pages: 12, emoji: "📘" },
+  { n: 1, fiches: "fiches H1 à H5", pagesEleve: 8, pagesCorrige: 16, emoji: "📕" },
+  { n: 2, fiches: "fiches H6 à H10", pagesEleve: 8, pagesCorrige: 16, emoji: "📗" },
+  { n: 3, fiches: "fiches H11 à H15", pagesEleve: 12, pagesCorrige: 16, emoji: "📘" },
 ];
 // les 8 fichiers de chaque livret, dans l'ordre de la page
 const SUFFIXES = ["", "_a_plier", "_correction", "_correction_a_plier", "_correction_lettre",
   "_correction_lettre_a_plier", "_correction_equations", "_correction_equations_a_plier"];
 
-const ONGLET = '<a href="#histoires" data-m="h" id="onglet-h" role="tab" aria-controls="histoires" aria-selected="false"'
-  + (EN_ESSAI ? ' data-grise aria-disabled="true" tabindex="-1"' : "")
-  + '><span class="num" aria-hidden="true"><svg viewBox="2 5 106 105"><use href="#forme-tache"/></svg><b>?</b></span>'
-  + '<span class="txt"><span class="etiq">Les histoires de SPLAT!</span><span class="fiches">les mêmes problèmes, en histoires</span><span class="bientot">🚧 en préparation</span></span></a>';
-const PANNEAU = '<section class="panneau" data-m="h" id="histoires"' + (EN_ESSAI ? " data-prepa" : "")
-  + ' role="tabpanel" aria-labelledby="onglet-h" hidden>';
+const ONGLET = '<a href="#histoires" data-m="h" id="onglet-h" role="tab" aria-controls="histoires" aria-selected="false">'
+  + '<span class="num" aria-hidden="true"><svg viewBox="2 5 106 105"><use href="#forme-tache"/></svg><b>?</b></span>'
+  + '<span class="txt"><span class="etiq">Les histoires de SPLAT!</span><span class="fiches">les mêmes problèmes, en histoires</span></span></a>';
+const PANNEAU = '<section class="panneau" data-m="h" id="histoires" role="tabpanel" aria-labelledby="onglet-h" hidden>';
 
 function panneauHistoires() {
   const i = page.indexOf(PANNEAU);
@@ -61,8 +60,11 @@ test("la carte des histoires : sous les six mondes, sur toute la largeur, une ta
   assert.ok(page.indexOf(PANNEAU) > page.indexOf('<section class="panneau" data-m="6"'));
   assert.ok(page.indexOf(PANNEAU) < page.indexOf('<section class="note"'));
   assert.match(panneauHistoires(), /<h2 class="monde-nom">Les histoires de SPLAT!<\/h2>/);
-  // le catalogue ne change pas
-  assert.doesNotMatch(lire("assets/js/catalogue-refonte-data.js"), /histoires/i);
+  // le catalogue garde une seule ressource pour la page (pas de ressource « histoires » à part) ; depuis l'ouverture
+  // (29/11/2026), sa description, qui donne la métadescription de la page, nomme les histoires
+  const cat = lire("assets/js/catalogue-refonte-data.js");
+  assert.doesNotMatch(cat, /"path": "[^"]*histoires/i);
+  assert.match(cat, /"description": "Les livrets des six mondes SPLAT! et les histoires de SPLAT!, avec leurs PDF à imprimer et leurs corrigés\."/);
   assert.doesNotMatch(lire("sitemap.xml"), /histoires/);
 });
 
@@ -71,14 +73,22 @@ test("les trois livrets : 8 PDF chacun (le livret, à plier, trois corrigés et 
   const liens = [...p.matchAll(/<a class="(?:couv-lien|lien(?: a3)?|lien-prof)" href="\/outils\/([\w]+\.pdf)" target="_blank" rel="noopener"/g)].map((m) => m[1]);
   const attendus = LIVRETS.flatMap(({ n }) => [`livret_splat_histoires_${n}.pdf`, ...SUFFIXES.map((s) => `livret_splat_histoires_${n}${s}.pdf`)]);
   assert.deepEqual(liens, attendus, "dans l'ordre : la couverture, puis les 8 fichiers, livret par livret");
-  for (const { n, fiches, pages, emoji } of LIVRETS) {
+  for (const { n, fiches, pagesEleve, pagesCorrige, emoji } of LIVRETS) {
     assert.ok(p.includes(`<div class="titre"><h3>Partie ${n}</h3><span class="plage">${fiches}</span></div>`), `partie ${n}`);
-    assert.ok(p.includes(`>${emoji} PDF · ${pages} pages</a>`), `partie ${n} : ${pages} pages`);
+    assert.ok(p.includes(`>${emoji} PDF · ${pagesEleve} pages</a>`), `partie ${n} : ${pagesEleve} pages`);
     for (const s of SUFFIXES) {
       const f = `outils/livret_splat_histoires_${n}${s}.pdf`;
       assert.ok(existe(f), f);
-      assert.equal(nombreDePages(f), s.endsWith("_a_plier") ? pages / 2 : pages, `${f} : pages`);
+      const pp = s.startsWith("_correction") ? pagesCorrige : pagesEleve;
+      assert.equal(pp % 4, 0, `${f} : un livret à plier compte un multiple de 4 pages`);
+      assert.equal(nombreDePages(f), s.endsWith("_a_plier") ? pp / 2 : pp, `${f} : pages`);
       assert.ok(taille(f) < 3_000_000, `${f} reste léger`);
+      // ce que la page annonce : le nombre de pages des corrigés, et leurs 4 feuilles A3
+      if (s.startsWith("_correction")) {
+        const lien = p.match(new RegExp(`<a class="lien-prof" href="/${f}" [^>]*title="([^"]*)"`));
+        assert.ok(lien, `${f} : le lien`);
+        assert.ok(s.endsWith("_a_plier") ? lien[1].endsWith(`, à plier (${pagesCorrige / 4} feuilles A3)`) : lien[1].endsWith(`(PDF, ${pagesCorrige} pages)`), `${f} : ${lien[1]}`);
+      }
     }
     const png = `assets/img/thumbnails/splat/livret-splat-histoires-${n}.png`;
     assert.ok(p.includes(`<img class="couv" src="/${png}?v=`), `partie ${n} : la miniature`);
@@ -101,7 +111,11 @@ test("les sources : les trois livrets dans _sources/livret-splat-histoires/, et 
     }
   }
   assert.ok(existe(`${SRC}livret-3/balance.js`));
-  assert.match(lire(`${SRC}README.md`), /\?essai=1/);
+  // lot B (21/10/2026) : les corrigés à 2 problèmes par page, commun aux trois livrets
+  for (const f of ["deux_par_page.js", "deux_par_page.py"]) assert.ok(existe(`${SRC}${f}`), `${SRC}${f}`);
+  for (const n of [1, 2, 3]) assert.match(lire(`${SRC}livret-${n}/render.py`), /import deux_par_page as D2P/);
+  assert.match(lire(`${SRC}README.md`), /Les Histoires sont ouvertes depuis la septième entrée de la page des livrets SPLAT!, sous les six mondes\./);
+  assert.match(lire(`${SRC}README.md`), /\*\*Ouvertes à tous le 29\/11\/2026\*\*/);
   // publier.py : les 8 suffixes de render.py → les 8 noms de la page
   const publier = lire(`${SRC}publier.py`);
   const noms = [...publier.matchAll(/^ {4}"(-[\w-]*|)": "(_[\w]*|)",$/gm)].map((m) => m[2]);
@@ -125,22 +139,19 @@ function element(attrs, extra = {}) {
   return el;
 }
 function jouerLaPage({ cle, hash = "" }) {
-  const debut = page.indexOf("(function(){\n  /* Les histoires de SPLAT!");
-  assert.ok(debut > 0, "le script des onglets commence par les histoires");
+  const debut = page.indexOf("(function(){\n  /* Mondes « en préparation » (26/09/2026)");
+  assert.ok(debut > 0, "le script des onglets");
   const code = page.slice(debut, page.indexOf("})();", debut) + 5);
-  const prepaHistoires = page.includes(ONGLET) && EN_ESSAI;
   const onglets = [1, 2, 3, 4, 5, 6].map((n) => element({ "data-m": String(n), id: `onglet-${n}` }))
-    .concat(element({ "data-m": "h", id: "onglet-h", ...(prepaHistoires ? { "data-grise": "", "aria-disabled": "true", tabindex: "-1" } : {}) }));
+    .concat(element({ "data-m": "h", id: "onglet-h" }));
   const panneaux = [1, 2, 3, 4, 5, 6].map((n) => element({ "data-m": String(n), id: `monde-${n}`, class: "panneau" }, { hidden: n !== 1 }))
-    .concat(element({ "data-m": "h", id: "histoires", class: "panneau", ...(prepaHistoires ? { "data-prepa": "" } : {}) }, { hidden: true }));
+    .concat(element({ "data-m": "h", id: "histoires", class: "panneau" }, { hidden: true }));
   const barre = element({ id: "onglets", "data-n": "6" });
   const phrase = { hidden: true, textContent: "" };
-  const sansPrepa = (els) => els.filter((e) => !("data-prepa" in e.attrs) && !("data-grise" in e.attrs));
+  const sansPrepa = (els) => els.filter((e) => !("data-prepa" in e.attrs));
   const document = {
     getElementById: (id) => (id === "onglets" ? barre : id === "prepaPhrase" ? phrase : null),
     querySelectorAll(sel) {
-      if (sel === "#onglet-h[data-prepa], #histoires[data-prepa]") return [onglets[6], panneaux[6]].filter((e) => "data-prepa" in e.attrs);
-      if (sel === "#onglet-h[data-grise]") return [onglets[6]].filter((e) => "data-grise" in e.attrs);
       if (sel === "#onglets a[data-m], .panneau[data-m]") return [...onglets, ...panneaux];
       if (sel === "#onglets a:not([data-prepa]):not([data-grise])") return sansPrepa(onglets);
       if (sel === ".panneau") return panneaux;
@@ -154,50 +165,45 @@ function jouerLaPage({ cle, hash = "" }) {
   return { onglets, panneaux, barre, location, visibles: sansPrepa(onglets).map((e) => e.dataset.m) };
 }
 
-test("en préparation : la carte grisée et ses livrets cachés au public, avec ou sans JavaScript ; la clé ?essai=1 les montre", () => {
-  // sans JavaScript : « data-prepa » écrit dans la page, et la règle qui cache
+test("ouvertes à tous : la carte et le panneau, sans clé, avec ou sans JavaScript", () => {
+  // sans JavaScript : ni data-grise, ni aria-disabled, ni tabindex, ni data-prepa, ni « en préparation »
   assert.ok(page.includes(ONGLET), "l'onglet des histoires");
   assert.ok(page.includes(PANNEAU), "le panneau des histoires");
-  assert.match(page, /\.panneau\[data-prepa\],#onglets a\[data-prepa\]\{display:none\}/);
-  // la carte grisée : visible, sans clic, « 🚧 en préparation » à la place de sa ligne
-  assert.match(page, /#onglets a\[data-grise\]\{filter:grayscale\(1\);opacity:\.55;pointer-events:none;/);
-  assert.match(page, /#onglets a\[data-grise\] \.fiches\{display:none\}/);
-  assert.match(page, /#onglets a\[data-grise\] \.bientot\{display:block;/);
-  // avec JavaScript, sans la clé : rien ne bouge, même avec l'adresse #histoires
-  let r = jouerLaPage({ cle: false, hash: "#histoires" });
-  if (EN_ESSAI) {
-    assert.deepEqual(r.visibles, ["1", "2", "3", "4", "5", "6"]);
-    assert.ok("data-grise" in r.onglets[6].attrs, "la carte reste, grisée");
-    assert.equal(r.onglets[6].attrs["aria-disabled"], "true");
-    assert.equal(r.onglets[6].ecoutes.click, undefined, "pas de clic sur la carte grisée");
-    assert.ok("data-prepa" in r.panneaux[6].attrs);
+  assert.doesNotMatch(page, /<a [^>]*data-grise|class="bientot"|🚧 en préparation/);
+  const onglet = page.slice(page.indexOf('id="onglet-h"') - 60, page.indexOf("</a>", page.indexOf('id="onglet-h"')));
+  assert.doesNotMatch(onglet, /aria-disabled|tabindex|data-prepa/);
+  // le script n'a plus de cas « histoires » pour la clé ?essai=1
+  assert.doesNotMatch(page, /#onglet-h\[data-prepa\]|#histoires\[data-prepa\]/);
+  for (const cle of [false, "1", true]) {
+    // l'adresse #histoires ouvre le panneau, sans clé comme avec
+    let r = jouerLaPage({ cle, hash: "#histoires" });
+    assert.deepEqual(r.visibles, ["1", "2", "3", "4", "5", "6", "h"], `clé ${cle}`);
+    assert.equal(r.barre.attrs["data-n"], "6", "data-n compte les mondes seulement : deux lignes de 3, puis les histoires");
+    assert.equal(r.panneaux[6].hidden, false);
+    assert.ok(r.panneaux.slice(0, 6).every((p) => p.hidden), "les mondes se ferment");
+    assert.equal(r.onglets[6].attrs["aria-selected"], "true");
+    // sans adresse : le monde 1 ouvert, les histoires fermées
+    r = jouerLaPage({ cle });
+    assert.equal(r.panneaux[0].hidden, false);
     assert.equal(r.panneaux[6].hidden, true);
-    assert.equal(r.panneaux[0].hidden, false, "le monde 1 reste ouvert");
+    // un clic sur un monde, puis sur la carte des histoires
+    r.onglets[2].ecoutes.click({ preventDefault() {} });
+    assert.equal(r.location.hash, "#monde-3");
+    r.onglets[6].ecoutes.click({ preventDefault() {} });
+    assert.equal(r.location.hash, "#histoires");
+    assert.equal(r.panneaux[6].hidden, false);
+    assert.equal(r.panneaux[2].hidden, true);
+    // les flèches du clavier : monde 6 → histoires → monde 1
+    r.onglets[5].ecoutes.keydown({ key: "ArrowRight", preventDefault() {} });
+    assert.equal(r.location.hash, "#histoires");
+    r.onglets[6].ecoutes.keydown({ key: "ArrowRight", preventDefault() {} });
+    assert.equal(r.location.hash, "#monde-1");
   }
-  assert.equal(r.barre.attrs["data-n"], "6", "data-n compte les mondes seulement");
-  // une clé qui n'est pas exactement « vrai » ne montre rien
-  r = jouerLaPage({ cle: "1" });
-  if (EN_ESSAI) assert.ok("data-grise" in r.onglets[6].attrs);
-  // avec la clé : la carte et le panneau se montrent, l'adresse #histoires ouvre le panneau
-  r = jouerLaPage({ cle: true, hash: "#histoires" });
-  assert.deepEqual(r.visibles, ["1", "2", "3", "4", "5", "6", "h"]);
-  assert.ok(!("data-prepa" in r.panneaux[6].attrs));
-  assert.ok(!("data-grise" in r.onglets[6].attrs) && !("aria-disabled" in r.onglets[6].attrs) && !("tabindex" in r.onglets[6].attrs));
-  assert.equal(r.barre.attrs["data-n"], "6", "data-n compte les mondes seulement : deux lignes de 3, puis les histoires");
-  assert.equal(r.panneaux[6].hidden, false);
-  assert.ok(r.panneaux.slice(0, 6).every((p) => p.hidden), "les mondes se ferment");
-  assert.equal(r.onglets[6].attrs["aria-selected"], "true");
-  // un clic sur la carte écrit #histoires dans l'adresse ; un clic sur un monde, #monde-N
-  r.onglets[6].ecoutes.click({ preventDefault() {} });
-  assert.equal(r.location.hash, "#histoires");
-  r.onglets[2].ecoutes.click({ preventDefault() {} });
-  assert.equal(r.location.hash, "#monde-3");
-  assert.equal(r.panneaux[6].hidden, true);
-  // les flèches du clavier passent du monde 6 aux histoires, et des histoires au monde 1
-  r.onglets[5].ecoutes.keydown({ key: "ArrowRight", preventDefault() {} });
-  assert.equal(r.location.hash, "#histoires");
-  r.onglets[6].ecoutes.keydown({ key: "ArrowRight", preventDefault() {} });
-  assert.equal(r.location.hash, "#monde-1");
+});
+
+test("la note d'impression et la description de la page parlent des histoires", () => {
+  assert.ok(page.includes("<p><strong>📚 Les histoires de SPLAT!</strong>&nbsp;: les corrigés reprennent les mêmes problèmes avec deux problèmes par page. Imprimez-les en A4 à 100&nbsp;%, ou en A3 à 100&nbsp;% pour les plier.</p>"));
+  assert.match(page, /<meta name="description" content="Les livrets des six mondes SPLAT! et les histoires de SPLAT!, avec leurs PDF à imprimer et leurs corrigés\.">/);
 });
 
 /* ---------- les pages d'un PDF ---------- */

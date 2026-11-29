@@ -38,9 +38,13 @@ window.__tout = function(spec){
     const couche = mkEl('g'); sv.appendChild(couche);
     /* empilés comme drawEnqueteCorrectionImprimee : chaque bloc dessiné à y = 620, puis descendu */
     let y = 40;
-    [l => drawEnqueteBarres(l, card, o), l => drawEnqueteLigne(l, card, o), l => drawEnqueteCalculs(l, card, { ...o, reponse:true })].forEach(d => {
+    /* (21/10/2026, lot B) 2 problèmes par page : ① et ② dans la largeur spec.largeur2p (../deux_par_page.js) */
+    const P = ENQ_PROFIL_IMPRIME, boxW = P.boxW;
+    [l => drawEnqueteBarres(l, card, o), l => drawEnqueteLigne(l, card, o), l => drawEnqueteCalculs(l, card, { ...o, reponse:true })].forEach((d, i) => {
       const layer = mkEl('g'); couche.appendChild(layer);
-      const hh = Number(d(layer)) || 0;
+      if(spec.largeur2p && i < 2) P.boxW = spec.largeur2p;
+      let hh;
+      try{ hh = Number(d(layer)) || 0; } finally { P.boxW = boxW; }
       if(!hh) throw new Error('un bloc du corrigé est vide');
       layer.setAttribute('transform', `translate(0 ${Math.round(y - 620)})`);
       y += hh + ENQ_PROFIL_IMPRIME.pas;

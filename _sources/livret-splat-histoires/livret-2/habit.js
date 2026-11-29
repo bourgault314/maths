@@ -18,6 +18,22 @@
   };
   window.__habitNomDeCle = nomDeCle;
 
+  /* ---- « Je complète », le schéma regroupé (29/11/2026, vu par Gwenaël sur H6.4 : « Lou | 18 », « Nour | 12 » et
+     « ? » n'avaient pas la même longueur, alors que chacun vaut Sami). Une case ajoutée trop petite pour son nombre est
+     élargie ; l'outil reprend ce surplus sur la tache qu'elle complète, mais pas sur une PART (sous le schéma regroupé,
+     « Lou » est une part qui vaut Lou) : on le reprend aussi sur la part, comme dans les livrets de l'Enquête. */
+  const oLarg = enqueteLargeursCases;
+  window.enqueteLargeursCases = function(cells, s, P){
+    const ws = oLarg(cells, s, P);
+    if(!H()) return ws;
+    cells.forEach((c, i) => {
+      const trop = ws[i] - c.v * s;
+      if(c.kind !== 'ajout' || trop <= 0 || i === 0 || cells[i - 1].kind !== 'part') return;
+      ws[i - 1] = Math.max(ws[i - 1] - trop, Math.min(ws[i - 1], P.cellMin));
+    });
+    return ws;
+  };
+
   /* ---- la teinte unique (01 du 07/10 : « barres du corrigé d'une seule teinte, le vert du livret ») */
   const oByKey = investigateColorByKey;
   window.investigateColorByKey = function(key){
@@ -47,6 +63,8 @@
     if(h.famille === 'C' && !h.verifTotalSeul){ m.sansIndices = false; m.filtreIndices = null; }
     const manque = [];
     if(m.reformulation){ if(h.retourne) m.reformulation = h.retourne; else manque.push('retourne'); }
+    /* (29/11/2026, audit Codex du 29/11) le titre du schéma de comparaison, quand celui de l'outil ne dit pas la bonne quantité */
+    if(h.titre1 && m.titre1) m.titre1 = h.titre1;
     (m.calculs || []).forEach(c => {
       if(!c || !c.phrase) return;
       const t = h.phrases && h.phrases[c.g];

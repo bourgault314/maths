@@ -4,21 +4,16 @@ Les problèmes de SPLAT! écrits en histoires : trois livrets (parties 1 à 3, f
 chacun avec trois corrigés (schéma avec « ? », schéma avec une lettre, en équations). Sur le site :
 `outils/livrets_splat.html`, la 7e entrée, sous les six mondes (`#histoires`).
 
-**Ouvertes à tous du 17 au 21/10/2026** (lot A, après l'audit). Du 15 au 17/10, elles étaient en
-essai : l'onglet (`#onglet-h`) et le panneau (`#histoires`) portaient `data-prepa` dans la page, et
-seule la clé `?essai=1` (celle des mondes en préparation, `assets/js/splat-etapes.js`) les montrait.
-**Remises « en préparation » le 21/10/2026** (Gwenaël ne les a pas encore relues) : la carte
-`#onglet-h` reste visible mais grisée, sans clic, « 🚧 en préparation » (`data-grise`,
-`aria-disabled`, `tabindex="-1"`) ; le panneau `#histoires` porte `data-prepa`. La clé
-`?essai=1` rouvre les deux : https://mathsgo.re/outils/livrets_splat.html?essai=1#histoires.
-Les PDF restent en ligne à leur adresse. Pour les rouvrir à tous : retirer ces attributs, et
-`EN_ESSAI = false` dans `tests/livret-splat-histoires.test.mjs`.
+**Ouvertes à tous le 29/11/2026** (lot de publication, après l'audit Codex du 29/11 et les décisions de
+Gwenaël). Les Histoires sont ouvertes depuis la septième entrée de la page des livrets SPLAT!, sous les six mondes.
+Historique : en essai derrière la clé `?essai=1` du 15 au 17/10/2026, ouvertes du 17 au 21/10 (lot A), remises
+« en préparation » (carte grisée) du 21/10 au 29/11/2026. La clé `?essai=1` ne règle plus que les mondes.
 
-| Dossier | Sur le site | Fiches | Pages |
-|---|---|---|---|
-| `livret-1/` | partie 1 | H1 à H5 | 8 (2 feuilles A3) |
-| `livret-2/` | partie 2 | H6 à H10 | 8 (2 feuilles A3) |
-| `livret-3/` | partie 3 | H11 à H15 | 12 (3 feuilles A3) |
+| Dossier | Sur le site | Fiches | Pages (élève) | Pages (chaque corrigé) |
+|---|---|---|---|---|
+| `livret-1/` | partie 1 | H1 à H5 | 8 (2 feuilles A3) | 16, dont 3 blanches avant le dos (4 feuilles A3) |
+| `livret-2/` | partie 2 | H6 à H10 | 8 (2 feuilles A3) | 16, dont 3 blanches avant le dos (4 feuilles A3) |
+| `livret-3/` | partie 3 | H11 à H15 | 12 (3 feuilles A3) | 16, dont 1 blanche avant le dos (4 feuilles A3) |
 
 Chaque dossier a son README (ce qui est propre au livret) ; la fabrication commune (la carte
 cachée de chaque problème, l'habillage, les contrôles du rendu, `fonts.conf`) est décrite dans
@@ -29,26 +24,52 @@ tout » (4.2, 6.2, 13.2 — 17/10/2026), qui n'ont pas de carte.
 masses et en longueurs…), un problème « on cherche le tout » par livret, « Je vérifie » qui vérifie aussi
 chaque indice, plus aucune écriture de corrigé sous 4,5 pt.
 
-**Lot B « énoncés » (21/10/2026, après l'audit Codex du 21/10, décisions de Gwenaël)** : mises en page inchangées
-(les corrigés restent à 4 problèmes par page, H14-H15 à 2) ; nombres, cartes et graines inchangés.
-- énoncés retouchés, textes aussi courts : 1.4 (futsal), 5.2, 14.2 et 15.2 (« Tous les sacs d’une même sorte ont
-  la même masse. »), 8.4 (20 kg de fournitures), 11.4 (« un wagon de Malo »), 12.1 (« Préparer la pâte »), 13.2
-  (« Son parcours à vélo »), 14.1 (« une part de gâteau »), 15.3 (une phrase au lieu de la parenthèse) ;
-- H14.1 et H14.2 corrigés en **« je recopie »** (le titre de la fiche), dans les trois corrigés (`livret-3/corrige.js`,
-  `__carteRecopie` ; `livret-3/graines.py`, `RECOPIE`) ; résumé de H14 sur la couverture du livret 3 ;
-- « Je vérifie » des exemples et des défis : le total ET chaque indice (pages 2 des livrets 1 et 2, page 5 du
-  livret 3, défi 2 du livret 2), chaque ligne recalculée au rendu. L'Enquête et l'outil ne changent pas.
+**Lot B « énoncés » (21/10/2026, après l'audit Codex du 21/10, décisions de Gwenaël)** : énoncés retouchés, textes
+aussi courts (nombres, cartes et graines inchangés) : 1.4 (futsal), 5.2, 14.2 et 15.2 (« Tous les sacs d’une même sorte
+ont la même masse. »), 8.4 (20 kg de fournitures), 11.4 (« un wagon de Malo »), 12.1 (« Préparer la pâte »), 13.2 (« Son
+parcours à vélo »), 14.1 (« une part de gâteau »), 15.3 (une phrase) ; H14.1 et H14.2 corrigés en **« je recopie »**
+(`livret-3/corrige.js`, `__carteRecopie` ; `livret-3/graines.py`, `RECOPIE`) ; « Je vérifie » des exemples et des défis :
+le total ET chaque indice. Les livrets de l'Enquête et l'outil ne changent pas (décision du 07/10).
+
+**Lot de publication (29/11/2026, après l'audit Codex du 29/11, décisions de Gwenaël)** :
+- **les trois corrigés à 2 problèmes par page**, l'un sous l'autre (comme H14 et H15) : `deux_par_page.py` et
+  `deux_par_page.js`, communs aux trois livrets (le travail du 21/10, mis de côté alors, repris sur le main du jour).
+  Le dessin de chaque corrigé est essayé à plusieurs largeurs (Enquête : ① et ② plus étroits ; Système : la zone des
+  étapes), puis en une ou deux colonnes coupées entre deux étapes ; on garde celui qui écrit le plus gros. Puis, dans la
+  page, un **plancher d'écriture** remonte ce qui reste plus petit ; le rendu s'arrête si une écriture remontée en touche
+  une autre. Chaque fiche sur deux pages, « (suite) » sur la seconde ; couvertures, exemples et dos des corrigés aux mêmes
+  tailles. **Chaque corrigé a 16 pages** (A4 comme à plier, des pages blanches avant le dos), soit 4 feuilles A3,
+  imposées 16|1 · 2|15 · 14|3 · 4|13 · 12|5 · 6|11 · 10|7 · 8|9. Les livrets de l'élève gardent leur mise en page ;
+- **le contrôle dans le PDF** : après chaque corrigé, `render.py` mesure chaque écriture du PDF de sortie à sa taille sur
+  le papier (`mesure_polices.py`, appelé par `deux_par_page.controle_pdf`) et s'arrête sous **7 pt**, ou sous **8 pt** pour
+  les calculs, « Je réponds » et « Je vérifie » (l'ancien seuil de 4,5 pt ne vaut plus que pour les dessins de l'élève).
+  Les tailles des blocs d'une page de corrigé, contrôlées à l'écran, sont figées avant l'impression
+  (`deux_par_page.JS_FIGER`) : Chromium recalculait la grille à l'impression ;
+- textes (audit du 29/11) : 4.2 (les masses par sac), 9.2 (la frise démêlée), 9.4 (« Les bouteilles d’un même format
+  contiennent autant d’eau. »), 11.3 (« de même valeur que ceux de Lou »), 13.2 (« Quelle est la durée totale des trois
+  épreuves ? »), 15.3 (« les activités d’une même sorte ») ; réponses de 7.4 (« La partie sur la mer… ») et 12.1 (« La
+  préparation de la pâte… », « préparation » dans les barres et les contrôles) ; titres de 7.4 et 12.2 (`titre1` dans
+  `habillage.py`) ; résumé de H14 sur la couverture du livret 3 ; défi 2 du livret 2 (« Le don couvre la dépense… ») ;
+- « Je vérifie » : la ligne du total pour 4.2, 6.2 et 13.2 ; l'ordre de l'énoncé pour 5.1, 5.3, 5.4 et 10.1 ;
+- H9.1 et H9.2 : la barre dans l'ordre de l'énoncé, en deux groupes, puis « Je regroupe » (`habillage.py`, clé `regroupe`) ;
+- H11 en équations : « Je retire … des deux côtés » au premier retrait (comme le monde 5) ;
+- « je complète » : les trois morceaux du schéma regroupé ont la même longueur (`habit.js`, `enqueteLargeursCases`) ;
+- apostrophes courbes ; `nb()` lie toujours un nombre et son unité ; le pied en `#334155` (photocopie).
 
 ## Refaire un livret (un texte, un nombre ou une graine changés)
 
 1. `MATHS_RACINE=<racine du dépôt> HISTOIRES_SORTIE=<dossier> python3 livret-N/render.py`
    — sous Linux, Playwright 1.56.0 et le vrai Chromium, avec le `fonts.conf` de `livret-1/README.md`.
    Le rendu s'arrête tout seul si une carte n'a plus les nombres de son énoncé, s'il reste un mot
-   de l'outil dans un dessin, si une page déborde, si une police inattendue entre dans un PDF ou si
-   une ligne du corrigé en équations est fausse.
+   de l'outil dans un dessin, si une page déborde, si une police inattendue entre dans un PDF, si
+   une ligne du corrigé en équations est fausse, ou si une écriture d'un corrigé est sous 7 pt (8 pt pour un calcul)
+   dans le PDF.
 2. `python3 publier.py N <dossier> <racine du dépôt>` : copie les 8 PDF dans `outils/` sous leur
    nom du site et refait la miniature de la couverture (png et webp).
 3. Si la couverture a changé : bumper le `?v=` de sa miniature dans `outils/livrets_splat.html`.
+4. Les textes des corrigés sont contrôlés à 7 pt minimum, calculs, réponses et vérifications à 8 pt minimum, à la
+   taille d'impression indiquée (A4 à 100 %, ou A3 à 100 % pour le livret à plier) : `render.py` le fait sur chaque PDF ;
+   à la main : `python3 mesure_polices.py <les PDF>` (PyMuPDF).
 
 | Rendu par `render.py` | Publié dans `outils/` |
 |---|---|
@@ -59,4 +80,4 @@ chaque indice, plus aucune écriture de corrigé sous 4,5 pt.
 
 (et chacun son `…_a_plier.pdf`). Les trois livrets ont été rendus le 15/10/2026 sur main 980fed5
 (#991) : identiques, page à page, aux PDF relus. Rendus à nouveau le 17/10/2026 sur main acc576b (#1007)
-pour le lot A : comparés page à page à ceux du site, seules les pages touchées ont changé.
+pour le lot A : comparés page à page à ceux du site, seules les pages touchées ont changé. Rendus à nouveau le 29/11/2026 sur main 2784ab9 (#1323) pour le lot de publication.

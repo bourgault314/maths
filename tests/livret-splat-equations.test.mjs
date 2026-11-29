@@ -587,10 +587,11 @@ test("Q4 : page des livrets — les corrigés du monde 5 repliés sous chaque li
   assert.match(p, /Chaque livret a son corrigé, aux mêmes pages/);
   const catalogue = lire("assets/js/catalogue-refonte-data.js");
   assert.doesNotMatch(catalogue, /pour les mondes 1 à 4, les livrets corrigés/);
-  assert.match(catalogue, /Pour chaque livret : le PDF, le livret à plier et le corrigé\./);   // « de 8 pages » retiré à l'ouverture du monde 4 (livrets de 12 pages)
+  // (29/11/2026, ouverture des histoires) la description du catalogue, qui donne la métadescription de la page : le texte de l'audit
+  assert.match(catalogue, /"description": "Les livrets des six mondes SPLAT! et les histoires de SPLAT!, avec leurs PDF à imprimer et leurs corrigés\."/);
   assert.doesNotMatch(pageLivrets, /pour les mondes 1 à 4/);
   assert.doesNotMatch(lire("outils/toutes-les-ressources.html"), /pour les mondes 1 à 4, les livrets corrigés/);
-  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=volumes-20261126-1/, "le cache-buster du catalogue suit");
+  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=histoires-20261129-1/, "le cache-buster du catalogue suit");
 });
 
 /* ------------------------------------------------------------------ lot Q5 (25/09/2026)
@@ -792,7 +793,7 @@ test("Q5 : la page des livrets et la carte des mondes — « Le défi » au mond
   const catalogue = lire("assets/js/catalogue-refonte-data.js");
   // (01/10/2026) les textes du catalogue raccourcis : « du monde 1 au monde 6 »
   assert.match(catalogue, /"cardDescription": "Tous les livrets SPLAT! à plier, du monde 1 au monde 6, avec leurs corrigés\."/);
-  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=volumes-20261126-1/);
+  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=histoires-20261129-1/);
 });
 
 test("Q5 : ÉquaSplat ne reprend une série interrompue que si c'est la même (empreinte)", () => {

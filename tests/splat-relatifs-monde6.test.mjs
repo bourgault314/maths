@@ -564,6 +564,6 @@ test("défi : les huit PDF, les QR, les miniatures, la page des livrets et le ca
   assert.equal((m6.match(/<div class="grille n2">/g) || []).length, 1, "les deux défis");
   assert.equal((m6.match(/<div class="grille">/g) || []).length, 1, "« Pour tous » : trois cartes sur la ligne");
   const catalogue = lire("assets/js/catalogue-refonte-data.js");
-  // (01/10/2026) les textes du catalogue raccourcis : « du monde 1 au monde 6 »
-  assert.match(catalogue, /"description": "Les livrets de l’univers SPLAT!, du monde 1 au monde 6, sur une seule page\./);
+  // (01/10/2026) les textes du catalogue raccourcis ; (29/11/2026, ouverture des histoires) « les six mondes »
+  assert.match(catalogue, /"description": "Les livrets des six mondes SPLAT! et les histoires de SPLAT!, avec leurs PDF à imprimer et leurs corrigés\."/);
 });

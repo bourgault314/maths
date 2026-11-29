@@ -15,14 +15,15 @@ H = {
    phrases={"Lila": "Lila a donc {d} coquillages", "Noa": "Noa a donc {d} coquillages", "Tom": "Tom a donc {d} coquillages"},
    reponse="Lila a {Lila} coquillages, Noa {Noa} et Tom {Tom}."),
  # ---------------------------------------------------------------- fiche H6 : qui sert de référence ?
- "6.1": dict(inconnue="la longueur du 3e morceau, en m", noms={24: "1er", 30: "2e", 36: "3e"},
+ "6.1": dict(largeurs2p=[1480, 1200],   # « je complète » : pas plus étroit (29/11/2026, ../deux_par_page.py)
+   inconnue="la longueur du 3e morceau, en m", noms={24: "1er", 30: "2e", 36: "3e"},
    articles={"1er": "le 1er morceau", "2e": "le 2e morceau", "3e": "le 3e morceau"},
    phrases={"1er": "Le 1er morceau mesure donc {d} m", "2e": "Le 2e morceau mesure donc {d} m", "3e": "Le 3e morceau mesure donc {d} m"},
    retourne="Je retourne : le 3e morceau mesure 12 m de plus que le 1er, et 6 m de plus que le 2e.",
    reponse="Le 1er morceau mesure {1er} m, le 2e {2e} m, le 3e {3e} m."),
  # 6.2 « on cherche le tout » (17/10/2026) : pas de carte, le corrigé est dessiné sur ce modèle (../tout.js)
  "6.2": dict(noms={75: "tout"}, reponse="Le spectacle dure {tout} min.",
-   verifs=["théâtre = danse + 9 : 24 = 15 + 9 ✓", "chorale = théâtre + 12 : 36 = 24 + 12 ✓"],
+   verifs=["15 + 24 + 36 = 75 ✓", "théâtre = danse + 9 : 24 = 15 + 9 ✓", "chorale = théâtre + 12 : 36 = 24 + 12 ✓"],
    tout=dict(titre1="Schéma de comparaison — je pars de la danse",
      rows=[dict(label="danse", cells=[dict(v=15)]), dict(label="théâtre", cells=[dict(v=15), dict(v=9, blanc=1)]),
            dict(label="chorale", cells=[dict(v=15), dict(v=9, blanc=1), dict(v=12, blanc=1)], sous=[dict(de=0, a=1, label="théâtre")])],
@@ -37,7 +38,8 @@ H = {
    retourne="Je retourne : les Requins ont 8 de plus que les Lions.",
    phrases={"Tigres": "Les Tigres ont donc {d} points", "Lions": "Les Lions ont donc {d} points", "Requins": "Les Requins ont donc {d} points"},
    reponse="Les Tigres ont marqué {Tigres} points, les Lions {Lions} et les Requins {Requins}."),
- "6.4": dict(inconnue="la quantité d’eau dans la gourde de Sami, en cL", noms={60: "Sami", 42: "Lou", 48: "Nour"},
+ "6.4": dict(largeurs2p=[1480, 1200],   # « je complète » : pas plus étroit (29/11/2026, ../deux_par_page.py)
+   inconnue="la quantité d’eau dans la gourde de Sami, en cL", noms={60: "Sami", 42: "Lou", 48: "Nour"},
    articles={"Sami": "Sami", "Lou": "Lou", "Nour": "Nour"},
    retourne="Je retourne : Sami a 12 cL de plus que Nour.",
    phrases={"Sami": "Sami a donc {d} cL", "Lou": "Lou a donc {d} cL", "Nour": "Nour a donc {d} cL"},
@@ -59,7 +61,8 @@ H = {
  "7.4": dict(inconnue="la durée de la partie sur la mer, en min", noms={11: "mer", 18: "forêt", 36: "volcan"},
    articles={"mer": "la mer", "forêt": "la forêt", "volcan": "le volcan"},
    phrases={"mer": "La mer dure donc {d} min", "forêt": "La forêt dure donc {d} min", "volcan": "Le volcan dure donc {d} min"},
-   reponse="La mer dure {mer} min, la forêt {forêt} min, le volcan {volcan} min."),
+   titre1="Schéma de comparaison — j’écris la durée du volcan avec deux fois la durée de la forêt",
+   reponse="La partie sur la mer dure {mer} min, celle sur la forêt {forêt} min et celle sur le volcan {volcan} min."),
  # ---------------------------------------------------------------- fiche H8 : les indices qui se cachent
  "8.1": dict(inconnue="le nombre d’adultes", noms={10: "adultes", 25: "enfants"}, articles={"adultes": "les adultes", "enfants": "les enfants"},
    phrases={"adultes": "Il y a donc {d} adultes", "enfants": "Il y a donc {d} enfants"},
@@ -76,10 +79,12 @@ H = {
    remplacer=[("jetons sous les taches", "kg de cahiers et de jeux")],
    reponse="Les jeux pèsent {jeux} kg, les cahiers {cahiers} kg."),
  # ---------------------------------------------------------------- fiche H9 : des paquets
- "9.1": dict(inconnue="le prix d’un cahier, en €", noms={6: "cahier"}, paquets=[3, 2],
+ "9.1": dict(regroupe=dict(titre="Les achats dans l’ordre : lundi, puis mardi", groupes=[["?", "?", 3], ["?", 2]], sous=["lundi", "mardi"]),
+   inconnue="le prix d’un cahier, en €", noms={6: "cahier"}, paquets=[3, 2],
    equation=["2 × 𝑥 + 3 + 𝑥 + 2 = 23", "3 × 𝑥 + 5 = 23"],
    reponse="Un cahier coûte {cahier} €.", verifs=["2 × 6 + 3 + 6 + 2 = 23 ✓"]),
- "9.2": dict(inconnue="la largeur d’un dessin, en cm", noms={16: "dessin"}, paquets=[4, 2],
+ "9.2": dict(regroupe=dict(titre="La frise dans l’ordre, de gauche à droite", groupes=[["?", "?", "?", 4], ["?", "?", 2]], sous=[]),
+   inconnue="la largeur d’un dessin, en cm", noms={16: "dessin"}, paquets=[4, 2],
    equation=["3 × 𝑥 + 4 + 2 × 𝑥 + 2 = 86", "5 × 𝑥 + 6 = 86"],
    reponse="Un dessin mesure {dessin} cm de large.", verifs=["3 × 16 + 4 + 2 × 16 + 2 = 86 ✓"]),
  "9.3": dict(inconnue="la durée d’un exercice court, en min", noms={10: "long", 7: "court"}, articles={"long": "un exercice long", "court": "un exercice court"},

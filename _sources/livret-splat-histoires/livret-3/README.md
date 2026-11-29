@@ -3,7 +3,8 @@
 Vingt problèmes rédigés (niveau 3), en cinq fiches **H11 à H15**, trois exemples résolus et un dos
 (« Le défi ! », deux problèmes qui mélangent les trois livrets). **12 pages A4**, à plier en
 3 feuilles A3 (imposition 12|1 · 2|11 · 10|3 · 4|9 · 8|5 · 6|7, recto-verso bord court).
-Trois corrigés, comme les livrets 1 et 2 : « ? », lettre, équations.
+Trois corrigés, comme les livrets 1 et 2 : « ? », lettre, équations ; chacun 16 pages (29/11/2026 : 2 problèmes par
+page, chaque fiche sur deux pages, 1 page blanche avant le dos), 4 feuilles A3 imposées 16|1 · 2|15 · … · 8|9.
 
 | Page | Contenu |
 |---|---|
@@ -40,13 +41,15 @@ Ce qui est propre au livret 3 :
   de l'histoire (`__plurielsHabilles`). Depuis le 17/10/2026, 13.1 a un « fois plus » et un « fois moins »
   (le mélange de l'ancien 13.2 ; nouvelle graine) et 13.2 est « on cherche le tout » (pas de carte,
   `habillage.py`, clé `tout` ; voir `../livret-1/README.md`). Écriture : l'étiquette sous une accolade
-  courte, que l'outil écrit en petit (3,4 pt), et 13.3 (4,3 pt) remontent à 4,5 pt (`PLANCHER`) :
-  plus aucune exception aux 4,5 pt.
+  courte, que l'outil écrit en petit (3,4 pt), et 13.3 (4,3 pt) remontaient à 4,5 pt (`PLANCHER`, 17/10) ;
+  depuis le lot B (21/10/2026), tous les corrigés sont à 2 par page et le plancher est de 7 pt
+  (`../deux_par_page.py`).
 - **Deux gestes à la suite (H15)** : en équations, « J'écris le système » = « Le grand achat » puis
   « Les deux petits achats », comme l'outil (`nSysteme`).
-- **2 problèmes par page** (`PAR_PAGE`, `DISPOSITION_2P = "pile"`) : le corrigé en schéma essaie
-  plusieurs largeurs de rangement des étapes (`LARGEURS_ESSAYEES`) et garde celle qui écrit le plus
-  gros dans la carte (182 × 92 mm) ; le corrigé en équations passe sur deux colonnes (`colonnes`).
+- **2 problèmes par page** : H14 et H15 dans le livret de l'élève (`PAR_PAGE`, `DISPOSITION_2P = "pile"`) ;
+  depuis le lot B (21/10/2026), TOUTES les fiches dans les trois corrigés (`../deux_par_page.py` : plusieurs
+  largeurs essayées, une ou deux colonnes, le plus gros gagne ; le corrigé en équations essaie aussi la coupe
+  au milieu de « Je résous », `colonnes`).
 - **H14.1 et H14.2 en « je recopie »** (lot B, 21/10/2026, décision de Gwenaël : la fiche s'appelle « Je
   recopie ») : même carte, même graine ; le plan de correction est celui de l'outil pour le geste RECOPIE, sur
   la même situation (`corrige.js`, `__carteRecopie` ; `graines.py`, `RECOPIE` : le plateau recopié). 14.1 :
@@ -55,7 +58,6 @@ Ce qui est propre au livret 3 :
   second plateau a plus de jus que le premier ; 14.2 : le miroir 1 + 3, qu'il écarte).
 - **L'ordre de l'énoncé** au Système : 15.4 `ORDRE` (les trois achats dans le désordre, dans le premier
   schéma et dans « Je vérifie ») ; 14.1 n'a plus d'`INVERSER` (l'achat recopié, 19 €, est le premier).
-- **Page 5** : « Je vérifie » vérifie aussi les deux rapports (`VERIFS_EXEMPLE_U`, lot B).
 - **Les exemples** : page 2 (`__corrigeBalance` en mode `exemple`), page 5 (`__exemple`, comme le
   livret 2), page 9 (`__exempleSys` : chaque étape du plan dessinée seule, `drawSysEtape`) ; les
   légendes sont dans `render.py` (`LEGENDES_B`, `LEGENDES_U`, `LEGENDES_G`).
@@ -69,6 +71,6 @@ MATHS_RACINE=/chemin/du/clone/maths HISTOIRES_SORTIE=/chemin/des/pdf python3 ren
 
 Sous Linux, Playwright 1.56.0 et le vrai Chromium, `fonts.conf` avec DejaVu Sans (voir le livret 1).
 Le rendu s'arrête si une carte n'a plus les nombres de son énoncé, s'il reste un mot de l'outil,
-si une page déborde, si une écriture passe sous 4,5 pt, si une police
+si une page déborde, si une écriture de corrigé passe sous 7 pt (8 pt pour un calcul, lot B), si une police
 inattendue entre dans un PDF, ou si une ligne du corrigé en équations est fausse (150 lignes
 vérifiées le 15/10/2026, sur main e3251de).
