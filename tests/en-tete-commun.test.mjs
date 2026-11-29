@@ -74,7 +74,7 @@ function fauxSuivi(mode) {
     if (url.includes("/api/parcours.php")) {
       if (mode === "horsligne") return json(503, {});
       if (mode === "detache") return json(404, {});
-      return json(200, corps.lire ? {ok: true, existe: false} : {ok: true, revision: 1});
+      return json(200, corps.lire ? {ok: true, existe: false, version_min: 2} : {ok: true, revision: 1});
     }
     if (url.includes("/api/records.php")) return json(200, {ok: true, records: []});
     if (url.includes("/api/direct.php")) return json(200, {ok: true, seance: null});

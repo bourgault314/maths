@@ -7,6 +7,24 @@
 // Le tirage est déterministe à graine donnée (mulberry32, comme Défi calcul et
 // SPLAT!) : les tests rejouent des milliers de séances.
 (function initFlashAnzanCore(root, factory) {
+  // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
+  // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
+  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
+  // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
+  // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
+  // enregistré ; rechargée, elle prend tout du jour. Sans document (Node, les
+  // tests) ou sans adresse datée (la page prof : une empreinte), rien.
+  const pageAncienne = (() => {
+    try {
+      const script = typeof document !== "undefined" && document.currentScript;
+      const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
+      return Boolean(v && v[1] < "20261128");
+    } catch (_) {
+      return false;
+    }
+  })();
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MATHSGO_FLASH_ANZAN_CORE = api;

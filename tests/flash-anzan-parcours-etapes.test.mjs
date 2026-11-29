@@ -310,7 +310,10 @@ test("Ma classe : le plus haut grade gagné de chaque mode, puis le grade et l'�
   assert.equal(nb(lu(brut({etapeFlash: 79, etapeColonne: 26})).texteGrade), "🥋 Flash : 20e dan réussi — Colonne : 1er kyu réussi");
   // La page prof écrit la cellule avec ces champs-là.
   const prof = readFileSync(new URL("../_serveur/public/prof/index.php", import.meta.url), "utf8");
-  assert.match(prof, /const cFlash = cellule\(parMode\.flash, lu\.grade, lu\.enCours\);\s*const cColonne = cellule\(parMode\.colonne, lu\.gradeColonne, lu\.enCoursColonne\);/);
+  assert.match(prof, /const cFlash = cellule\(parMode\.flash, lu\.grade, lu\.enCours, etapes\.flash\);\s*const cColonne = cellule\(parMode\.colonne, lu\.gradeColonne, lu\.enCoursColonne, etapes\.colonne\);/);
+  // Relecture Codex du 29/11/2026 : les étapes réussies de chaque mode, même sans séance gardée dans ce mode.
+  assert.deepEqual(lu(brut({etapeFlash: 22, etapeColonne: 3})).etapesReussies, {flash: 22, colonne: 3});
+  assert.deepEqual(lu(brut({})).etapesReussies, {flash: 0, colonne: 0});
   assert.match(prof, /if \(grade && ANZAN && ANZAN\.nomGrade\) td\.append\(el\("small", "anzan-grade", `🥋 \$\{ANZAN\.nomGrade\(grade\)\}`\)\);\s*if \(enCours\) td\.append\(el\("small", "anzan-grade en-cours", /);
   assert.equal(readFileSync(new URL("../_serveur/public/prof/flash_anzan_parcours.js", import.meta.url), "utf8"),
     readFileSync(new URL("../outils/calcul_mental/flash_anzan_parcours.js", import.meta.url), "utf8"), "la page prof reçoit le même moteur, octet pour octet");

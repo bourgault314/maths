@@ -460,19 +460,27 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   la changer, c'est d'abord écrire et tester la conversion des rangs.
   Un rang plus grand que la liste est ramené à sa dernière étape, jamais à 0.
 - **Les marches du Flash (28/11/2026) ont inséré 14 étapes : le parcours est
-  passé en VERSION 2.** Un parcours de version 1 (ou sans version) est
-  converti à la lecture par `RANGS_VERSION_1` (ancien rang → nouveau, la table
-  ne fait que monter ; le numéro d'une séance d'étape du Flash suit son rang) :
-  une étape glissée avant une étape réussie compte comme réussie, rien d'autre
-  ne change. Le serveur refuse la version 1 à l'écriture et à la lecture
-  (`version_min`, `version_sans_declaration`, `version_max` de « flash-anzan »
-  dans lib/applis.php ; la page dit sa version en lisant). La case locale de
-  la version 2 a sa propre clé (`mathsgo-anzan-parcours-v2`) : l'ancienne
-  (`mathsgo-anzan-parcours`), qu'un onglet resté sur l'ancien moteur peut
-  encore écrire, est relue et fusionnée par `charger`, rangée puis retirée par
-  `sauver`, retirée par `effacer` et la purge. Une prochaine insertion au
-  milieu fera de même : une version 3, une table depuis la version 2, et les
-  trois bornes du serveur montées ensemble.
+  passé en VERSION 2.** Un parcours de version 1 (l'entier `version: 1`, que
+  l'ancien moteur a toujours écrit ; rien d'autre) est converti à la lecture par
+  `RANGS_VERSION_1` (ancien rang → nouveau, la table ne fait que monter ; le
+  numéro d'une séance d'étape du Flash suit son rang) : une étape glissée avant
+  une étape réussie compte comme réussie, rien d'autre ne change. Le serveur
+  refuse la version 1 à l'écriture et à la lecture (`version_min`,
+  `version_sans_declaration`, `version_max` de « flash-anzan » dans
+  lib/applis.php ; la page dit sa version en lisant, Mon espace aussi), et sa
+  réponse de lecture annonce `version_min` : sans cette annonce (serveur d'avant
+  le FTP), la page n'envoie rien. **Le FTP passe toujours AVANT la publication
+  du site.** La case locale de la version 2 a sa propre clé
+  (`mathsgo-anzan-parcours_v2` — le trait bas la met hors du motif des mémoires
+  de l'ancien flash_anzan_suivi.js) ; c'est la clé qui dit la version. L'ancienne
+  (`mathsgo-anzan-parcours`), qu'un onglet resté sur l'ancien moteur peut encore
+  écrire, est relue et fusionnée par `charger` et `sauver` (une époque plus haute
+  y est ramenée), jamais retirée par eux ; `effacer` la retire et laisse, pour
+  le visiteur, une case vide d'une époque plus haute. Chacun des trois fichiers
+  refuse de se charger dans une page dont l'adresse dit un `?v=` d'avant
+  20261128 (cache mixte). Une prochaine insertion au milieu fera de même : une
+  version 3, une table depuis la version 2, une clé locale de plus, et les trois
+  bornes du serveur montées ensemble.
 - Une séance d'étape porte son numéro dans le champ « temps » ; un passage a
   10 calculs, « M'entraîner » 5 (la moitié du plan, corrigé après chaque
   calcul, jamais de chrono). Tout autre numéro ne se lit pas : l'ancienne

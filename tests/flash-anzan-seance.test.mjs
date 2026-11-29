@@ -229,7 +229,7 @@ function fauxServeur(parcoursDistant = null, {billetRetenu = false} = {}) {
     }
     if (/\/api\/eleve\.php$/.test(url)) return reponse(200, {ok: true, ...RANIA, applis: [], reglages: {}});
     if (/\/api\/parcours\.php$/.test(url)) {
-      if (corps.lire) return reponse(200, parcoursDistant ? {ok: true, existe: true, parcours: parcoursDistant, revision} : {ok: true, existe: false});
+      if (corps.lire) return reponse(200, parcoursDistant ? {ok: true, existe: true, parcours: parcoursDistant, revision, version_min: 2} : {ok: true, existe: false, version_min: 2});
       envois.push(corps);
       revision += 1;
       return reponse(200, {ok: true, revision});
@@ -805,8 +805,8 @@ test("sans code : pas de bloc, rien n'est envoyé, les réglages sur l'appareil 
   assert.equal(p.vue(), "vue-fin");
   assert.equal(p.$("envoi-fin").hidden, true, "pas de « Envoyé à ton professeur »");
   const cles = [...p.stockage.keys()].filter(k => k.startsWith("mathsgo-anzan-"));
-  assert.deepEqual(cles, ["mathsgo-anzan-parcours-v2"], "une seule case : celle « sans code » de l'appareil (ni empreinte, ni état d'envoi)");
-  const garde = JSON.parse(p.stockage.get("mathsgo-anzan-parcours-v2"));
+  assert.deepEqual(cles, ["mathsgo-anzan-parcours_v2"], "une seule case : celle « sans code » de l'appareil (ni empreinte, ni état d'envoi)");
+  const garde = JSON.parse(p.stockage.get("mathsgo-anzan-parcours_v2"));
   const jour = PARCOURS.jourLocal(Date.now());
   const id = garde.seances["1"][10];
   assert.deepEqual(garde.seances, {"1": [jour, "flash", "plusmoins", 2, 3, 4, 5, 5, 1, 1, id, 1]}, "1 fait, 1 juste, 5 prévus — jamais les calculs");
@@ -825,7 +825,7 @@ test("sans code : pas de bloc, rien n'est envoyé, les réglages sur l'appareil 
   p.$("partir").click();
   p.taper(calculsAttendus("colonne", COLONNE)[0].total);
   p.$("valider").click();
-  const apres = JSON.parse(p.stockage.get("mathsgo-anzan-parcours-v2"));
+  const apres = JSON.parse(p.stockage.get("mathsgo-anzan-parcours_v2"));
   assert.deepEqual(Object.keys(apres.seances), ["1", "2"]);
   assert.deepEqual(apres.seances["1"], garde.seances["1"], "la première séance n'a pas bougé");
   assert.equal(apres.seances["2"][1], "colonne");
@@ -1207,8 +1207,8 @@ test("réglages : la ligne de résumé « ⚡ 5 calculs · 4 nombres en 2 s » (
 // « M'entraîner » (5 calculs), la carte qui se colore étape par étape, le
 // chrono des dix calculs en pastille (Colonne).
 // ---------------------------------------------------------------------------
-// Les marches du Flash (28/11/2026) : la case de la version 2 (mathsgo-anzan-parcours-v2).
-const CLE_CASE = "mathsgo-anzan-parcours-v2";
+// Les marches du Flash (28/11/2026) : la case de la version 2 (mathsgo-anzan-parcours_v2).
+const CLE_CASE = "mathsgo-anzan-parcours_v2";
 const caseDe = p => JSON.parse(p.stockage.get(CLE_CASE) || "null");
 // Une case où `flash` étapes du Flash et `colonne` étapes de la Colonne sont
 // déjà réussies (les rangs, comme le parcours les garde).
@@ -2039,13 +2039,15 @@ test("marches : Rania à code, sa case de la version 1 sur l'appareil et la lign
   assert.deepEqual([envoye.version, envoye.etapeFlash, envoye.etapeColonne], [2, 23, 1]);
   assert.equal(Object.keys(envoye.seances).length, Object.keys(JSON.parse(RANIA_V1).seances).length + 1, "toutes ses séances, plus la nouvelle");
   assert.ok(Object.values(envoye.seances).every(s => !["grade", "entrainement"].includes(s[1]) || PARCOURS.etape(s[6])), "chaque séance d'étape porte un numéro de la grille d'aujourd'hui");
-  // Sur l'appareil : sa case est à la nouvelle clé, l'ancienne est partie ; celle de l'autre élève n'a pas bougé.
-  assert.equal(p.stockage.has(`mathsgo-anzan-parcours:${empreinte}`), false);
-  assert.equal(JSON.parse(p.stockage.get(`mathsgo-anzan-parcours-v2:${empreinte}`)).etapeFlash, 23);
+  // Sur l'appareil : sa case est à la nouvelle clé ; l'ancienne reste telle quelle (relecture Codex du 29/11/2026 : un onglet
+  // resté sur l'ancien moteur peut encore l'écrire, la garder ne perd rien, la relire ne compte rien deux fois) ; celle de
+  // l'autre élève n'a pas bougé.
+  assert.equal(p.stockage.get(`mathsgo-anzan-parcours:${empreinte}`), RANIA_V1);
+  assert.equal(JSON.parse(p.stockage.get(`mathsgo-anzan-parcours_v2:${empreinte}`)).etapeFlash, 23);
   assert.equal(p.stockage.get(`mathsgo-anzan-parcours:${autre}`), RANIA_V1);
 });
 
-test("marches : le visiteur sans code — sa case de la version 1 se lit convertie ; à sa séance suivante elle passe à la nouvelle clé", () => {
+test("marches : le visiteur sans code — sa case de la version 1 se lit convertie ; à sa séance suivante la fusion va dans la nouvelle clé, l'ancienne reste telle quelle", () => {
   const p = ouvrir(null, {moteur: true, appareil: {"mathsgo-anzan-parcours": RANIA_V1}});
   assert.equal(texte(p.$("bg-det")), "À toi : le 10e kyu · 10 cartes sur 40");
   assert.equal(p.stockage.get("mathsgo-anzan-parcours"), RANIA_V1, "ouvrir ne déplace rien");
@@ -2055,7 +2057,7 @@ test("marches : le visiteur sans code — sa case de la version 1 se lit convert
   p.$("fiche-passer").click();
   jouerPassage(p, 123, t.suivants(123), 4);
   assert.equal(p.$("fin-grade-titre").textContent, "Pas encore");
-  assert.equal(p.stockage.has("mathsgo-anzan-parcours"), false, "l'ancienne case est partie");
+  assert.equal(p.stockage.get("mathsgo-anzan-parcours"), RANIA_V1, "l'ancienne case n'est ni retirée ni réécrite");
   const range = JSON.parse(p.stockage.get(CLE_CASE));
   assert.deepEqual([range.version, range.etapeFlash], [2, 22], "un passage manqué ne donne rien, la conversion ne prend rien");
   assert.equal(Object.keys(range.seances).length, Object.keys(JSON.parse(RANIA_V1).seances).length + 1);

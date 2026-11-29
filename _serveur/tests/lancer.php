@@ -7347,6 +7347,8 @@ verifier("anzan marches — une ligne de version 1 (celle de Rania le 27/11) est
     };
     // Rien encore : la page de version 2 lit « rien » ; la page d'avant (elle ne dit rien) n'est déjà plus servie.
     egal([200, false], [$lireEn(2)['code'], $lireEn(2)['json']['existe']], 'rien encore : la page de version 2 lit « rien »');
+    // Relecture Codex du 29/11/2026 : la réponse annonce la version la plus basse acceptée — la page n'envoie rien sans elle.
+    egal(2, $lireEn(2)['json']['version_min'] ?? null, 'la lecture annonce « version_min » (rien encore)');
     $refuse($lireEn(null), 'rien encore, la page de version 1 (elle ne dit pas sa version)');
     $refuse($lireEn(1), 'rien encore, une page qui dit « 1 »');
     // La ligne de Rania avant ce lot : posée en base (l'API ne l'accepte plus).
@@ -7373,7 +7375,7 @@ verifier("anzan marches — une ligne de version 1 (celle de Rania le 27/11) est
     egal(200, $w['code'], 'la version 2 s’écrit : ' . $w['texte']);
     $refuse($lireEn(null), 'ligne de version 2, la page de version 1 : pas servie');
     $refuse($lireEn(1), 'ligne de version 2, une page qui dit « 1 » : pas servie');
-    egal([200, 22], [$lireEn(2)['code'], $lireEn(2)['json']['parcours']['etapeFlash']], 'la page de version 2 la relit');
+    egal([200, 22, 2], [$lireEn(2)['code'], $lireEn(2)['json']['parcours']['etapeFlash'], $lireEn(2)['json']['version_min'] ?? null], 'la page de version 2 la relit, avec l’annonce');
     // Une page de version 1 sur le chemin du conflit (révision dépassée) : refusée avant, l'état n'est pas rendu.
     $w = ecrire($code, $v1, 0, 'flash-anzan');
     egal(400, $w['code'], 'version 1 et révision dépassée : 400, pas 409');
@@ -10123,7 +10125,9 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
     $accueil = page('/');
     egal(200, $accueil['code'], 'Mon espace répond');
     vrai(str_contains($accueil['texte'], "      version: Number(\"$format\") || null,\n"), 'la page porte ce format, pour Défi calcul');
-    egal(1, substr_count($accueil['texte'], '      version: '), 'et pour lui seul : les autres activités ne disent rien, comme avant');
+    // Les marches du Flash (29/11/2026) : Anzan aussi, avec le format de SON moteur (2).
+    vrai(str_contains($accueil['texte'], "      version: Number(\"2\") || null,\n"), 'la page porte le format d’Anzan (2)');
+    egal(2, substr_count($accueil['texte'], '      version: '), 'Défi calcul et Anzan seulement : les autres activités ne disent rien, comme avant');
     vrai(str_contains($accueil['texte'], 'JSON.stringify(Object.assign({code, appli: cle, lire: true}, format))'), 'la lecture du parcours l’envoie');
     // Le trajet du serveur : avec ce que la page envoie, la progression de version 15 est servie ; sans, refusée.
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'K1c16', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
