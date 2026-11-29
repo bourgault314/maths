@@ -70,7 +70,11 @@ const rateeHier = (p, cles) => {
   }
   return p;
 };
-const lea = () => rateeHier(gagner(P.creerParcours(), CARTE.ordre.slice(0, 17), P.ajouterJours(JOUR, -8)), CARTE.ordre.slice(0, 17));
+// (Lot correctif 28-11 : un retour raté fait partir l'étoile tout de suite — « ratée hier »,
+// elles seraient déjà parties. Léa les a gagnées il y a 8 jours : elles reviennent aujourd'hui,
+// et deux faux font partir l'étoile, comme avant.)
+const lea = () => gagner(P.creerParcours(), CARTE.ordre.slice(0, 17), P.ajouterJours(JOUR, -8));
+void rateeHier;
 // (Lot K1b : pour Mon espace, 4 étoiles du CP — la ceinture blanche-jaune remplie d'un quart.)
 const leaCP = () => gagner(P.creerParcours(), CARTE.ordre.slice(0, 4), P.ajouterJours(JOUR, -1));
 
@@ -409,12 +413,9 @@ async function cas(nom, f) {
       // La carte, puis « Mes calculs du jour — encore 7 » : une minute par calcul, le temps de la séance passe.
       // (Lot P1, planche P1-8 A : le bilan raté n'a plus « La carte » — « Continuer » et « J’apprends ».
       // L'élève continue, puis « ← Accueil » et « La carte ».)
-      await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].find(b => /^Continuer/.test(b.textContent.trim())).click());
-      await pause(s.page, 2600);
-      await s.page.click("#game-menu");
-      await pause(s.page, 300);
-      // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
-      await pause(s.page, 500);
+      // (Lot correctif 28-11 : le bilan raté n'a plus « Continuer » — « ← La carte ».)
+      await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].find(b => /La carte/.test(b.textContent.trim())).click());
+      await pause(s.page, 800);
       assert.match(await texte(s.page, "#carte-jour"), /encore 7/);
       await s.page.click("#carte-jour");
       await pause(s.page, 800);
@@ -430,7 +431,7 @@ async function cas(nom, f) {
       // Le bilan : la ligne de l'étoile partie, SES deux boutons, et « Continuer » vers « Séance terminée ».
       await photo(s.page, `${f}-etoile-partie-seance-finie`);
       const ligne = espaces(await s.page.evaluate(() => document.querySelector("#result-suite .ck-ligne-partie").innerText));
-      assert.match(ligne, /Deux calculs faux : l’étoile est partie\. Tu peux la regagner quand tu veux\./);
+      assert.match(ligne, /Deux calculs faux : l’étoile est partie\. Tu peux la regagner tout de suite\./);
       const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite .ck-ligne-partie button")].map(b => b.textContent.replace(/ /g, " ").trim()));
       assert.deepEqual(boutons, ["Je tente", "J’apprends"], "les deux boutons de la planche K1-4 sont là, même quand le paquet a fini la séance");
       assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .boutons button")].map(b => b.textContent.trim())), ["Continuer"]);
@@ -475,11 +476,11 @@ async function cas(nom, f) {
     assert.equal(suite.type, "etoile");
     assert.notDeepEqual([suite.module, suite.niveau], [ratee.module, ratee.niveau], "pas l'étoile ratée, dont il ne reste que J'apprends");
     assert.equal(suite.action, "tente");
-    const nom = CORE.nomCompetence(suite.module, suite.niveau);
-    const ensuite = espaces(await texte(s.page, "#result-suite .ck-ensuite"));
-    assert.ok([`Ensuite : ${espaces(nom)}`, `Ensuite : ${espaces(nom)} (plus facile)`].map(x => x.toLowerCase()).includes(ensuite.toLowerCase()), ensuite);
-    // Et il la lance : pas de « Séance terminée » alors qu'une étoile pouvait encore se tenter.
-    await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].find(b => /^Continuer/.test(b.textContent.trim())).click());
+    // (Lot correctif 28-11 : le bilan raté n'a plus « Continuer » ni « Ensuite » — « ← La carte »,
+    // puis « Continuer » de la carte lance l'étoile annoncée.)
+    await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].find(b => /La carte/.test(b.textContent.trim())).click());
+    await pause(s.page, 800);
+    await s.page.click("#carte-continuer");
     await pause(s.page, 2600);
     assert.equal(await T(s.page, "genre"), "tente", "« Continuer » lance le « Je tente » annoncé");
     const etape = await T(s.page, "etape");

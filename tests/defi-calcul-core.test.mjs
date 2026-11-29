@@ -1040,10 +1040,13 @@ test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile
       assert.ok(tete.every(c => !tardif(c)) || vivier.every(tardif), `${cle} : un calcul tardif dans les premiers`);
       // La suite : le plus dur de chaque sorte — la réserve n'a jamais, dans
       // la même écriture et la même sorte, un calcul plus dur qu'elle.
+      // (Lot correctif du 29/11 : sauf un plus dur écarté parce qu'il aurait fait un 4e calcul de suite
+      // avec le même opérande — « + 9 », « + 9 », « + 9 », puis pas « + 9 ».)
       const groupe = c => `${c.forme}|${CORE.sorteDe(c)}|${tardif(c)}`;
+      const evites = new Set(serie.slice(serie.fenetre).flatMap((c, k) => CORE.operandesAEviter(serie.slice(0, serie.fenetre + k + 1))));
       serie.slice(serie.fenetre).forEach(c => {
         const r = CORE.rangDansEcriture(c);
-        const plusDur = serie.reserve.find(x => groupe(x) === groupe(c) && CORE.rangDansEcriture(x) > r + 1e-9);
+        const plusDur = serie.reserve.find(x => groupe(x) === groupe(c) && CORE.rangDansEcriture(x) > r + 1e-9 && !CORE.operandesDe(x).some(op => evites.has(op)));
         assert.ok(!plusDur, `${cle} graine ${graine} : ${c.texte} dans la suite, ${plusDur && plusDur.texte} dans la réserve`);
       });
     }

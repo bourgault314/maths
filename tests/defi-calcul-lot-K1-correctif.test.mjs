@@ -368,9 +368,9 @@ test("Codex 10 — deux appareils répondent faux au MÊME premier calcul : la 2
   assert.equal(b.parcours.modules.A1.b[0], 3, "l'étoile est toujours là");
   // Une réponse JUSTE périmée ne compte pas non plus (elle ferait monter la boîte sans le 2e calcul).
   assert.equal(retour(recu, "A1-1", true, J, {deuxieme: false}).refuse, "perime");
-  // Le 2e calcul, annoncé comme tel : faux, le retour est raté (lot P1, la règle B : elle reste et revient
-  // demain) ; juste, c'était un accident.
-  assert.deepEqual([retour(recu, "A1-1", false, J, {deuxieme: true}).mouvement.rate, retour(recu, "A1-1", false, J, {deuxieme: true}).mouvement.perdue], [true, false]);
+  // Le 2e calcul, annoncé comme tel : faux, le retour est raté (lot correctif du 29/11 : l'étoile part) ;
+  // juste, c'était un accident.
+  assert.deepEqual([retour(recu, "A1-1", false, J, {deuxieme: true}).mouvement.rate, retour(recu, "A1-1", false, J, {deuxieme: true}).mouvement.perdue], [true, true]);
   assert.equal(retour(recu, "A1-1", true, J, {deuxieme: true}).mouvement.accident, true);
   // Une réponse annoncée « 2e calcul » alors que rien n'attend : périmée, elle aussi.
   assert.equal(retour(depart, "A1-1", false, J, {deuxieme: true}).refuse, "perime");

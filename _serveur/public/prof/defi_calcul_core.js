@@ -14717,7 +14717,103 @@
     }
     if (!range) return serie;
     const lecon = niveau.apprends && niveau.apprends.calculs ? niveau.apprends.calculs.montre : null;
-    return ordonnerSerie(serie, {cleNiveau, nombre, rng, formeLecon: lecon ? lecon.forme : null, aides});
+    // Lot correctif du 29/11 : une sorte que le vivier n'a plus pour la fin
+    // de la série est tirée à part (d'autres tirages de la même graine,
+    // jamais un calcul exclu ni déjà dans le vivier).
+    const rngPlus = mulberry32((graine ^ 0x5bd1e995) >>> 0);
+    const completer = (sorte, combien, deja) => {
+      const pris = [];
+      for (let essai = 0; essai < 6 && pris.length < combien; essai += 1) {
+        niveau.composer(rngPlus, 60, []).forEach(calcul => {
+          if (pris.length >= combien || !garder(calcul) || deja.has(calcul.cle) || sorteBrute(cleNiveau, calcul) !== sorte) return;
+          deja.add(calcul.cle);
+          pris.push(calcul);
+        });
+      }
+      return pris;
+    };
+    return ordonnerSerie(serie, {cleNiveau, nombre, rng, formeLecon: lecon ? lecon.forme : null, aides, completer});
+  }
+
+  // Lot correctif du 29/11 (les 14 « + 9 » d'Axelle) : les OPÉRANDES d'un
+  // calcul — l'opération et un nombre qu'elle prend, dans le membre qui a
+  // une opération : « 65 + 9 = □ » : « +65 » et « +9 » (une addition, une
+  // multiplication : les deux nombres) ; « 880 − 9 = □ » : « −9 » (une
+  // soustraction, une division : celui de droite ; plusieurs opérations :
+  // celui qui suit la dernière). Aucun quand la case est à la place d'un
+  // nombre (« 9 + □ = 10 ») ou qu'il n'y a pas d'opération : ce calcul ne
+  // fait jamais de suite. Des calculs se suivent « avec le même opérande »
+  // quand un même opérande est dans chacun (« 65 + 9 », « 72 + 9 »,
+  // « 9 + 38 »). Jamais plus de `OPERANDE.suite` calculs sans aide de suite
+  // avec le même opérande, quand le niveau a des calculs sans lui
+  // (« Ajouter 9 » n'a que « + 9 », « × 25 seul » que « × 25 »).
+  const OPERANDE = Object.freeze({suite: 3});
+  const NOMBRE_OPERANDE = /^(\d{1,3}(?:[ \u202f\u00a0]\d{3})*(?:,\d+)?(?:\/\d+)?)/;
+  const NOMBRE_FIN = /(\d{1,3}(?:[ \u202f\u00a0]\d{3})*(?:,\d+)?(?:\/\d+)?)$/;
+  function operandesDe(calcul) {
+    if (!calcul || typeof calcul.texte !== "string") return [];
+    const membre = calcul.texte.split("=").find(m => /[+−×÷]/.test(m));
+    if (!membre) return [];
+    const places = [...membre].map((c, i) => ("+−×÷".includes(c) ? i : -1)).filter(i => i >= 0);
+    const i = places[places.length - 1];
+    const op = membre[i];
+    const net = t => t.replace(/[ \u202f\u00a0]/g, "");
+    const droite = membre.slice(i + 1).trim().match(NOMBRE_OPERANDE);
+    if (!droite) return [];
+    if (places.length === 1 && (op === "+" || op === "×")) {
+      const gauche = membre.slice(0, i).trim().match(NOMBRE_FIN);
+      if (!gauche) return [];
+      return [...new Set([`${op}${net(gauche[1])}`, `${op}${net(droite[1])}`])];
+    }
+    return [`${op}${net(droite[1])}`];
+  }
+  // Les opérandes communs à tous les calculs de `liste` (au moins un).
+  function operandesCommuns(liste) {
+    if (!liste.length) return [];
+    return liste.slice(1).reduce((communs, calcul) => {
+      const siens = operandesDe(calcul);
+      return communs.filter(op => siens.includes(op));
+    }, operandesDe(liste[0]));
+  }
+  // Combien de calculs, juste avant la place `i` de `liste`, partagent un
+  // même opérande avec `calcul` (0 : il ne prolonge aucune suite).
+  function suiteDOperande(liste, i, calcul) {
+    let communs = operandesDe(calcul);
+    let n = 0;
+    for (let k = i - 1; k >= 0 && communs.length; k -= 1) {
+      const siens = operandesDe(liste[k]);
+      communs = communs.filter(op => siens.includes(op));
+      if (communs.length) n += 1;
+    }
+    return n;
+  }
+  // Les opérandes de la suite qui finit `liste`, s'ils y sont au moins
+  // `OPERANDE.suite` fois de suite ([] : rien à éviter).
+  function operandesAEviter(liste) {
+    let communs = liste.length ? operandesDe(liste[liste.length - 1]) : [];
+    let n = communs.length ? 1 : 0;
+    for (let k = liste.length - 2; k >= 0 && communs.length; k -= 1) {
+      const suivants = communs.filter(op => operandesDe(liste[k]).includes(op));
+      if (!suivants.length) break;
+      communs = suivants;
+      n += 1;
+    }
+    return n >= OPERANDE.suite ? communs : [];
+  }
+  const sansOperande = (calcul, eviter) => !operandesDe(calcul).some(op => eviter.includes(op));
+
+  // Lot correctif du 29/11 : un calcul d'un niveau, d'une SORTE donnée
+  // (`sorte` : son numéro dans sortesDe ; null : n'importe laquelle) et sans
+  // aucun des opérandes `sauf` ; jamais un texte de `exclure`. Cherché dans
+  // les séries tirées de la graine ; null s'il n'y en a pas. La page s'en
+  // sert quand la suite de la série n'a plus la sorte (ou l'opérande) voulue.
+  function unCalculVarie(cleNiveau, {graine = 1, sorte = null, sauf = [], exclure = []} = {}) {
+    const interdits = new Set(exclure);
+    const eviter = Array.isArray(sauf) ? sauf : [];
+    const convient = calcul => !interdits.has(calcul.texte) && (sorte === null || sorteBrute(cleNiveau, calcul) === sorte) && sansOperande(calcul, eviter);
+    const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
+    if (!serie.length) return null;
+    return chercherDansLaGraine(cleNiveau, graine, serie, convient);
   }
 
   // ------------------------------------------- lot C1 : l'ordre des calculs
@@ -14772,13 +14868,16 @@
   //     reste (Je m'entraîne n'est réussi que sur toutes les sortes) ;
   //  3. ensuite, on reste dans le plus dur du niveau : le plus dur de chaque
   //     sorte, mélangé, sans jamais revenir au début (chaque sorte garde sa
-  //     part du tirage de la fiche) ;
+  //     part du tirage de la fiche) ; lot correctif du 29/11 : TOUTES les
+  //     sortes y restent, à tour de rôle (au moins une place sur 2 × le
+  //     nombre de sortes chacune), et jamais plus de 3 calculs de suite avec
+  //     le même opérande ;
   //  4. après une erreur seulement, un calcul un cran plus facile, de la même
   //     écriture (`unCranPlusFacile`, choisi par la page dans `reserve`).
   // Relecture 2 (fenêtre de 7, « tardif ») : la fenêtre passe à 9 ; un
   // calcul qu'une fiche dit « tardif » (M4-2 : × 10) n'y entre pas.
   const ORDRE_SERIE = Object.freeze({fenetre: 9, outil: 2, aides: 4, cran: 1 / 8});
-  function ordonnerSerie(calculs, {cleNiveau = null, nombre = calculs.length, rng = mulberry32(1), formeLecon = null, aides: aidesVoulus = null} = {}) {
+  function ordonnerSerie(calculs, {cleNiveau = null, nombre = calculs.length, rng = mulberry32(1), formeLecon = null, aides: aidesVoulus = null, completer = null} = {}) {
     const vide = Object.defineProperties([], {reserve: {value: []}, fenetre: {value: 0}});
     if (!calculs.length || nombre <= 0) return vide;
     const cle = cleNiveau || `${calculs[0].module}-${calculs[0].niveau}`;
@@ -14942,9 +15041,73 @@
     for (let tour = 0; reste > 0 && tour < 4; tour += 1) {
       ordre.forEach(i => { if (reste > 0 && nombres[i] < liste[i].libres.length) { nombres[i] += 1; reste -= 1; } });
     }
+    // Lot correctif du 29/11 (vieux code B2, les 14 « + 9 » d'Axelle) : la
+    // fin de série garde TOUTES les sortes du niveau, mélangées. Chaque sorte
+    // y a au moins une place sur 2 × (le nombre de sortes) — prise dans ses
+    // calculs pas encore pris, sinon tirée à part (`completer`) — ; puis les
+    // sortes s'y suivent à tour de rôle, chacune selon sa part ; et jamais
+    // plus de 3 calculs de suite avec le même opérande quand un autre existe.
+    const sortesNiveau = sortesDe(cle).map(x => x.n);
+    const parSorte = new Map(sortesNiveau.map(n => [n, []]));
+    liste.forEach((groupe, i) => groupe.libres.slice(0, nombres[i]).forEach(calcul => {
+      const n = sorte.get(calcul);
+      if (!parSorte.has(n)) parSorte.set(n, []);
+      parSorte.get(n).push(calcul);
+    }));
+    const restesDe = n => liste.flatMap((groupe, i) => groupe.libres.slice(nombres[i]).filter(calcul => sorte.get(calcul) === n));
+    const plancher = parSorte.size > 1 && besoin > 0 ? Math.ceil(besoin / (2 * parSorte.size)) : 0;
+    const cles = new Set(calculs.map(calcul => calcul.cle));
+    parSorte.forEach((pour, n) => {
+      let manque = plancher - pour.length;
+      if (manque <= 0) return;
+      const libres = restesDe(n).filter(calcul => !pris.has(calcul) && !pour.includes(calcul))
+        .sort((a, b) => rang.get(b) - rang.get(a) || difficulte(b) - difficulte(a));
+      const ajout = libres.slice(0, manque);
+      if (ajout.length < manque && typeof completer === "function") {
+        completer(n, manque - ajout.length, cles).forEach(calcul => {
+          rang.set(calcul, rangDansEcriture(calcul, cle));
+          sorte.set(calcul, n);
+          ajout.push(calcul);
+        });
+      }
+      manque = ajout.length;
+      // La place est prise à la sorte qui en a le plus.
+      for (let k = 0; k < manque; k += 1) {
+        const plus = [...parSorte.entries()].filter(([m]) => m !== n).sort((x, y) => y[1].length - x[1].length)[0];
+        if (!plus || plus[1].length <= plancher) break;
+        plus[1].pop();
+        pour.push(ajout[k]);
+      }
+    });
+    const files = [...parSorte.entries()].filter(([, pour]) => pour.length).map(([n, pour]) => ({n, file: melanger(rng, pour), total: pour.length, pris: 0}));
+    const longueur = files.reduce((t, f) => t + f.total, 0);
     const suite = [];
-    liste.forEach((groupe, i) => groupe.libres.slice(0, nombres[i]).forEach(calcul => suite.push(calcul)));
-    const prendre = melanger(rng, suite);
+    for (let place = 0; place < longueur; place += 1) {
+      const encore = files.filter(f => f.pris < f.total);
+      const retard = f => f.total * (place + 1) / longueur - f.pris;
+      const max = Math.max(...encore.map(retard));
+      const egales = encore.filter(f => retard(f) >= max - 1e-9);
+      const f = egales[Math.floor(rng() * egales.length)];
+      suite.push(f.file[f.pris]);
+      f.pris += 1;
+    }
+    // Jamais plus de 3 de suite avec le même opérande : un calcul plus loin
+    // dans la suite (de la même sorte d'abord), sinon un calcul pas pris
+    // (de la même sorte d'abord, le plus dur).
+    const enSerie = serie.concat(suite);
+    for (let i = fenetre; i < enSerie.length; i += 1) {
+      const eviter = operandesAEviter(enSerie.slice(0, i));
+      if (!eviter.length || sansOperande(enSerie[i], eviter)) continue;
+      const s = sorte.get(enSerie[i]);
+      const plusLoin = enSerie.map((calcul, j) => j).filter(j => j > i && sansOperande(enSerie[j], eviter));
+      const j = plusLoin.find(k => sorte.get(enSerie[k]) === s) ?? plusLoin[0];
+      if (j !== undefined) { [enSerie[i], enSerie[j]] = [enSerie[j], enSerie[i]]; continue; }
+      const dans = new Set(enSerie);
+      const autres = calculs.filter(calcul => !pris.has(calcul) && !dans.has(calcul) && sansOperande(calcul, eviter))
+        .sort((a, b) => (sorte.get(b) === s) - (sorte.get(a) === s) || rang.get(b) - rang.get(a));
+      if (autres.length) enSerie[i] = autres[0];
+    }
+    const prendre = enSerie.slice(fenetre);
     serie.push(...prendre);
     prendre.forEach(calcul => pris.add(calcul));
     const reserve = calculs.filter(calcul => !pris.has(calcul));
@@ -16865,6 +17028,11 @@
     ORDRE_SERIE,
     rangDansEcriture,
     unCranPlusFacile,
+    // Lot correctif du 29/11 : la variété des calculs.
+    OPERANDE,
+    operandesDe,
+    operandesAEviter,
+    unCalculVarie,
     genererTest,
     // Lot K1 : la carte (les lignes, les liens « d'abord ») et « Je tente ».
     LIGNES,

@@ -87,15 +87,17 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     "Aujourd’hui : la ligne ", "Avant : tes ", " calculs du jour.", "Tout est gagné.",
     "Continuer", "Ensuite : ", "D’abord : ",
     // Le panneau d'une étoile (planches K0-2, K1-2, K1-4)
-    "6 calculs. 5 justes : l’étoile est à toi.", "On te montre, puis tu t’entraînes.", "Fermée.", " D’abord : ",
-    "Tu as déjà tenté aujourd’hui. ", "Tu pourras retenter demain.", "Ce calcul, on l’apprend ensemble.",
-    "Ce calcul, ton professeur le reverra avec toi.", " En attendant, continue sur les autres lignes.",
+    // (Lot correctif du 29/11, textes tranchés par Gwenaël : « Jusqu'à 6 calculs · 5 justes pour gagner » ;
+    // plus de « Tu as déjà tenté aujourd'hui », « Tu pourras retenter demain », « Ce calcul, on l'apprend
+    // ensemble » ni « ton professeur le reverra avec toi » ; « Pas encore. », « Je retente ».)
+    "Jusqu’à 6 calculs · 5 justes pour gagner", "On te montre, puis tu t’entraînes.", "Fermée.", " D’abord : ",
+    "Pas encore.", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
     "Tu l’avais gagnée.", "Regagne ton étoile.", "On reprend là où tu en étais.",
     // « Je tente », les bilans
     "justes pour l’étoile", "Étoile gagnée", "Étoile suivante", "La carte", "Elle reviendra demain dans tes calculs du jour.",
     "Ceinture suivante", "Toutes les étoiles sont gagnées",
     // L'étoile qui part (§ 12.8)
-    "Deux calculs faux : l’étoile est partie. Tu peux la regagner quand tu veux.", "Tes calculs du jour sont faits.",
+    "Deux calculs faux : l’étoile est partie. Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
     // La séance
     "Séance terminée", "C’est fait.", "Encore une séance", "À demain", "On continue demain", "Arrêter la séance",
     "Page ancienne : recharge la page."
@@ -106,8 +108,8 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
   assert.equal(notice, [
     // (Lot P1, planche P1-9 A, choix de Gwenaël du 27/11.)
     "Ma séance. 10 minutes : d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. « Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes calculs du jour. Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile revient demain ; encore deux faux, elle part, et je peux la regagner quand je veux.",
-    "Je tente. 6 calculs sans aide. 5 justes : l’étoile est à moi. Raté ? Je peux essayer plus facile, ou apprendre.",
+    "Mes calculs du jour. Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    "Je tente. Jusqu’à 6 calculs sans aide · 5 justes pour gagner. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     "J’apprends. On me montre, puis je fais avec l’aide ; c’est réussi à 5 justes sur les 6 derniers, sans aide. Ici, se tromper ne compte pas.",
     "Mes ceintures. Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ].join(" "));

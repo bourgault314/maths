@@ -70,15 +70,10 @@ const ELEVES = {
   lea: () => gagner(P.creerParcours(), CARTE.ordre.slice(0, 17), P.ajouterJours(JOUR, -7)),
   // (Lot P1, règle B.) Léa, ratée hier : deux faux à chaque étoile revenue ; elles
   // reviennent aujourd'hui, et deux faux encore font partir l'étoile.
-  leaRatee: () => {
-    let p = gagner(P.creerParcours(), CARTE.ordre.slice(0, 17), P.ajouterJours(JOUR, -8));
-    const hier = P.ajouterJours(JOUR, -1);
-    for (const k of CARTE.ordre.slice(0, 17)) {
-      const [m, n] = k.split("-");
-      for (let i = 0; i < 2; i += 1) p = P.appliquerRetour(p, {module: m, niveau: Number(n), juste: false, ms: 2000}, {aujourdhui: hier, carte: CARTE}).parcours;
-    }
-    return p;
-  },
+  // (Lot correctif 28-11 : un retour raté fait partir l'étoile tout de suite — Léa
+  // n'a plus d'étoile « ratée hier » ; ses étoiles, gagnées il y a 8 jours, reviennent
+  // aujourd'hui, et deux faux font partir l'étoile.)
+  leaRatee: () => gagner(P.creerParcours(), CARTE.ordre.slice(0, 17), P.ajouterJours(JOUR, -8)),
   // Les bases et le CM1 gagnés il y a longtemps (et revus) : le CM2 s'ouvre, neuf.
   // (Lot K1b : les bases sont les trois premiers étages, le CM1 le 4e.)
   cm2: () => {
@@ -321,12 +316,12 @@ async function cas(nom, f) {
         await pause(r.page, 2500);
         await repondre(r.page, false); await repondre(r.page, false);
         await pause(r.page, 600);
-        assert.match(await texte(r.page, "#result"), /Ce calcul, on l’apprend ensemble\./);
+        assert.match(await texte(r.page, "#result"), /Pas encore\./);
         await tient(r.page, largeur, hauteur, "Je tente raté");
         await photo(r.page, `${f}-je-tente-ratee`);
-        // (Lot P1, planche P1-6 : raté, « Continuer » et « J’apprends » — plus de « La carte » ici. Le
-        // panneau « Tu as déjà tenté aujourd’hui » est joué par tests/defi-calcul-lot-P1-ecrans.cjs.)
-        assert.match(await texte(r.page, "#result-suite"), /Continuer J’apprends( Ensuite : .+)?$/);
+        // (Lot correctif du 29/11, choix de Gwenaël : raté, « J’apprends » et « Je retente » côte à
+        // côte, « Plus facile » dessous quand il existe, « ← La carte » ; plus de « Continuer ».)
+        assert.match(await texte(r.page, "#result-suite"), /J’apprends\s*Je retente[\s\S]*← La carte$/);
         assert.deepEqual(r.erreurs, []);
         await r.ctx.close();
       });
@@ -342,7 +337,7 @@ async function cas(nom, f) {
         await pause(s.page, 500);
         const bilan = await texte(s.page, "#result");
         assert.match(bilan, /Tes calculs du jour sont faits\.|Mes calculs du jour/);
-        assert.match(bilan, /Deux calculs faux : l’étoile est partie\. Tu peux la regagner quand tu veux\./);
+        assert.match(bilan, /Deux calculs faux : l’étoile est partie\. Tu peux la regagner tout de suite\./);
         assert.match(bilan, /Je tente/);
         await tient(s.page, largeur, hauteur, "bilan de Mes calculs du jour");
         await photo(s.page, `${f}-bilan-du-jour`);

@@ -72,7 +72,8 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // tables (ni script, ni mémoire).
   assert.equal((page.match(/defi[-_]tables/gi) || []).length, 1, "une seule mention : le lien du renvoi");
   assert.match(page, /lien\.href = "\.\/defi_tables\.html";/);
-  assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 2, "le renvoi : au bilan de l'entraînement et à la fin de la séance");
+  // (Lot correctif du 29/11 : et « On fait une pause ».)
+  assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 3, "le renvoi : au bilan de l'entraînement, à la fin de la séance, et à la pause");
   assert.match(page, /lien\.target = "_blank";/, "Défi tables s'ouvre à côté : la séance reste ouverte");
   assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
   // Modules lot 4 (décision du 04/11) : C1 se manipule en touchant le calcul
@@ -107,14 +108,22 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // Lot K1 « la carte » (planches K0 et K1 validées) : « La carte »,
   // « Commencer », « Je tente », « Étoile gagnée », « Ceinture suivante »…
   ["Comment ça marche", "Mes calculs du jour", "La carte", "Commencer", "Continuer", "Encore une séance", "À demain",
-    "Je tente", "J’apprends", "Je m’entraîne encore", "Tente toute la ceinture", "Étoile gagnée", "Étoile suivante", "Ceinture suivante",
+    "Je tente", "J’apprends", "Je m’entraîne encore", "Étoile gagnée", "Étoile suivante", "Ceinture suivante",
     "Arrêter la séance", "Séance terminée", "On continue demain", "Tout est gagné.", "C’est fait.",
-    "Deux calculs faux : l’étoile est partie.", "Tu peux la regagner quand tu veux.", "Tes calculs du jour sont faits.",
+    "Deux calculs faux : l’étoile est partie.", "Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
+    // Lot correctif du 29/11 : le bilan d'un « Je tente » raté, « Je retente », « On fait une pause ».
+    "Pas encore.", "Je retente", "On fait une pause", "Une autre étoile",
     "Je recopie cela dans mon cahier.", "Suivi · travail gardé ici", "C’est toujours toi", "Nouveau",
     "Mode professeur", "rien n’est enregistré", "Un autre, pour vérifier.", "Je ne sais pas", "Page ancienne : recharge la page."].forEach(mot => assert.ok(page.includes(mot), mot));
   // Partis avec l'ancien accueil (lot K1).
-  ["Ma séance du jour", "Puis j’avance dans mon parcours", "Refaire une séance", "fois cette semaine", "Module solide ★ !", "Pas encore"]
+  ["Ma séance du jour", "Puis j’avance dans mon parcours", "Refaire une séance", "fois cette semaine", "Module solide ★ !"]
     .forEach(mot => assert.ok(!page.includes(mot), `« ${mot} » est parti`));
+  // Lot correctif du 29/11 (audit Codex, « Ménage ») : « Tente toute la
+  // ceinture » n'existe plus (lot P1) — il ne reste que dans des
+  // commentaires ; plus rien ne l'écrit à l'élève.
+  const sansCommentaires = page.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "");
+  ["Tente toute la ceinture", "Tu as déjà tenté aujourd’hui", "Tu pourras retenter demain", "Ce calcul, on l’apprend ensemble"]
+    .forEach(mot => assert.ok(!sansCommentaires.includes(mot), `« ${mot} » est parti`));
   // « Je valide » n'existe plus, pour personne ; l'élève n'a plus de menus dans la page.
   ["Je valide", "Validation", "Juste, mais trop long", "trop lentement", "acc-valide", "Module validé", "validé !"].forEach(mot =>
     assert.equal(page.includes(mot), false, `« ${mot} » ne devrait plus être dans la page`));
@@ -242,5 +251,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261128-1/);
+  assert.match(page, /defi_calcul\.css\?v=20261129-1/);
 });

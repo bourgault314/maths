@@ -53,10 +53,9 @@ function retour(p, cle, jour, juste, deuxieme) {
 }
 const reussir = (p, cle, jour) => retour(p, cle, jour, true).parcours;
 // Les deux calculs faux : l'étoile est perdue.
-// (Lot P1, la règle B : un retour raté, l'étoile reste et revient le
-// lendemain ; c'est le retour raté du lendemain qui la fait partir. `perdre`
-// rate donc le retour du jour `jour`, puis celui du lendemain : quatre gestes,
-// l'étoile perdue le lendemain.)
+// (Lot P1, la règle B : il fallait deux retours ratés, un jour puis le
+// lendemain. Lot correctif du 29/11, choix de Gwenaël : l'étoile part au
+// premier retour raté — `perdre` rate le retour du jour `jour` : deux gestes.)
 function rater(p, cle, jour) {
   const premier = retour(p, cle, jour, false);
   assert.equal(premier.mouvement.secondAVenir, true, `${cle} : le 2e calcul est attendu`);
@@ -64,10 +63,8 @@ function rater(p, cle, jour) {
 }
 function perdre(p, cle, jour) {
   const un = rater(p, cle, jour);
-  assert.equal(un.mouvement.perdue, false, `${cle} : la règle B, elle revient demain`);
-  const deux = rater(un.parcours, cle, P.ajouterJours(jour, 1));
-  assert.equal(deux.mouvement.perdue, true, `${cle} : perdue`);
-  return deux.parcours;
+  assert.equal(un.mouvement.perdue, true, `${cle} : perdue au premier retour raté`);
+  return un.parcours;
 }
 const justes = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
@@ -191,10 +188,10 @@ test("deux appareils en version 13, hors ligne le même jour, sur la même moiti
   PAIRES.forEach(([, haut]) => {
     const repris = P.normaliserParcours(HL.commune, {aujourdhui: J23});
     const reussi = reussir(repris, haut, J23);   // un geste : 5 001
-    const perdu = perdre(repris, haut, J23);   // quatre gestes (lot P1 : ratée le 23 et le 24) : 5 004
+    const perdu = perdre(repris, haut, J23);   // deux gestes (lot correctif du 29/11 : ratée le 23) : 5 002
     const unFaux = retour(repris, haut, J23, false).parcours;   // un geste : 5 001, le 2e calcul attend
-    assert.deepEqual([etat(reussi, haut).g, etat(perdu, haut).g, etat(unFaux, haut).g], [JOUE + 1, JOUE + 4, JOUE + 1]);
-    assert.equal(etat(fusionDansLesDeuxSens(reussi, perdu, J24, haut), haut).b, 0, `${haut} : quatre gestes contre un`);
+    assert.deepEqual([etat(reussi, haut).g, etat(perdu, haut).g, etat(unFaux, haut).g], [JOUE + 1, JOUE + 2, JOUE + 1]);
+    assert.equal(etat(fusionDansLesDeuxSens(reussi, perdu, J24, haut), haut).b, 0, `${haut} : deux gestes contre un`);
     const egal = fusionDansLesDeuxSens(reussi, unFaux, J24, haut);
     assert.deepEqual([etat(egal, haut).b, etat(egal, haut).x], [3, 2], `${haut} : un geste chacun, la boîte la plus basse`);
   });
@@ -218,7 +215,7 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
   assert.equal(P.normaliserParcours(essais, {aujourdhui: J23}).modules.A10.g[4], HERITE_MAX);
 
   PAIRES.forEach(([bas, haut]) => {
-    // Le retour : un premier calcul faux (5 001), le second faux — raté (5 002 ; lot P1 : la règle B, elle revient demain).
+    // Le retour : un premier calcul faux (5 001), le second faux — raté (5 002 ; lot correctif du 29/11 : elle part).
     const premier = retour(repris, haut, J23, false).parcours;
     assert.equal(etat(premier, haut).g, JOUE + 1, `${haut} : le premier calcul faux`);
     assert.equal(etat(retour(premier, haut, J23, false, true).parcours, haut).g, JOUE + 2, `${haut} : raté`);
@@ -230,7 +227,7 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
     assert.equal(etat(reussir(monte, haut, "2026-11-30"), haut).g, JOUE + 2, `${haut} : le retour suivant`);
     // La moitié du bas et les autres étoiles : leur compteur d'un seul tenant.
     assert.equal(etat(reussir(repris, bas, J23), bas).g, 3, `${bas} : la moitié du bas monte d'un cran`);
-    assert.equal(etat(perdre(repris, bas, J23), bas).g, 6, `${bas} : perdue, quatre crans (lot P1 : deux retours ratés)`);
+    assert.equal(etat(perdre(repris, bas, J23), bas).g, 4, `${bas} : perdue, deux crans (lot correctif du 29/11 : un retour raté)`);
   });
   assert.equal(etat(reussir(repris, "A1-1", J23), "A1-1").g, 3, "une étoile pas coupée");
 
@@ -447,6 +444,6 @@ test("DÉTAIL — les tailles, mesurées : la référence versionnée (1 657 cl�
   assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 1980, octets: 34064});
   // … et le pire cas pour la taille (aucune tenue, quatre dates par étoile, 12 causes).
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 1980, octets: 36323});
+  assert.deepEqual(pire, {cles: 1980, octets: 34491}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
   assert.ok(pire.cles < 2000 && pire.octets < 40000, "sous les bornes du serveur (2 000 clés, 40 000 octets)");
 });

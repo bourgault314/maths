@@ -133,9 +133,9 @@
   // toujours en bloc) ; tout le code de reprise des anciennes versions a
   // disparu. Par étoile (un niveau d'un module), la ligne d'un module garde :
   //   b   sa boîte (0 : l'étoile n'est pas tenue ; 1 à 7 : gagnée) ;
-  //   e   son échéance (gagnée : le jour où elle revient ; pas gagnée et
-  //       « à voir en classe » après 3 J'apprends arrêtés : le jour où elle
-  //       se rejoue ; sinon null) ;
+  //   e   son échéance (gagnée : le jour où elle revient ; sinon null —
+  //       lot correctif du 29/11 : une étoile « à voir en classe » n'attend
+  //       plus 7 jours, une ancienne date lue n'empêche plus de la jouer) ;
   //   a   1 quand sa leçon est faite ou qu'elle est déjà revenue une fois
   //       (0 : gagnée sans leçon et jamais revenue — son premier retour
   //       montre un exemple résolu, lot C3) ;
@@ -143,9 +143,10 @@
   //       sera reposé même si la page a été fermée entre les deux, G2) ;
   //       1, un retour raté qui n'a pas fait partir l'étoile (ne sert que
   //       si SEUILS.retour.ratesDeSuite vaut 2) ;
-  //   r   les « Je tente » ratés sur cette étoile (2 : « Je tente » fermé
-  //       pour de bon, jusqu'à ce qu'elle soit gagnée) ;
-  //   q   le jour du dernier « Je tente » raté (fermé jusqu'au lendemain) ;
+  //   r   les « Je tente » ratés sur cette étoile, 2 au plus (lot correctif
+  //       du 29/11 : « Je tente » n'est plus jamais fermé ; `r` ne sert plus
+  //       qu'au professeur, à « Plus facile » et à « Continuer ») ;
+  //   q   le jour du dernier « Je tente » raté ;
   //   pe  combien de fois elle a été perdue (3 : « à voir en classe ») ;
   //   d   le jour où elle a été gagnée pour la première fois, `s` celui où
   //       elle est devenue solide (boîte 4), posés une fois ;
@@ -385,7 +386,11 @@
     // aide) et reprend là le lendemain, sans « On te montre ». Au 3e arrêt
     // sur la même étoile, elle est « à voir en classe » (signalée au
     // professeur) et attend 7 jours : l'élève passe à la suite.
-    apprends: Object.freeze({maximum: 25, avantArret: 4, arrets: 3, joursDeCote: 7}),
+    // Lot correctif du 29/11 (choix de Gwenaël) : elle n'attend plus — elle
+    // reste jouable, ses deux boutons restent ; « à voir en classe » reste
+    // pour le professeur, l'étoile d'après dans sa ligne s'ouvre, et
+    // « Continuer » passe aux autres étoiles avant de la reproposer.
+    apprends: Object.freeze({maximum: 25, avantArret: 4, arrets: 3}),
     // « Je m'entraîne encore » (sur une étoile gagnée, sans effet sur les
     // boîtes) : commence au dessin, fini à 3 justes de suite sans aide, 20
     // calculs au plus. (Le nom `rattrapage` date du « rouge d'abord ».)
@@ -416,9 +421,11 @@
     // prêt), avant de la reprendre.
     continuer: Object.freeze({descend: true, partDessous: 2, arrets: 2}),
     // « Je tente » (choix de Gwenaël des 21, 22 et 25/11) : 6 calculs, 5
-    // justes, l'étoile est gagnée ; arrêt au 2e faux. Raté : fermé sur cette
-    // étoile jusqu'au lendemain ; raté deux fois sur la même étoile : elle ne
-    // propose plus que « J'apprends », jusqu'à ce qu'elle soit gagnée. Pour
+    // justes, l'étoile est gagnée ; arrêt au 2e faux. Lot correctif du 29/11
+    // (choix de Gwenaël du 28/11) : « Je tente » et « J'apprends » toujours
+    // côte à côte, sans limite d'essais — plus de « retenter demain », plus
+    // de fermeture au 2e raté. `essais` n'est plus que la borne du compte
+    // des ratés `r` (le signal du professeur, « Plus facile »). Pour
     // un niveau « par cœur », juste mais lent deux fois de suite compte faux.
     // Lot P1 : la vitesse ne refuse plus une étoile (six réponses justes à
     // plus de 5 s rataient le test, alors que l'écran dit « 5 justes ») ;
@@ -439,7 +446,11 @@
     // Lot P1 (choix de Gwenaël du 26/11, 22 h 34) : `ratesDeSuite` vaut 2 —
     // « la règle B ». Au premier retour raté, l'étoile reste, descend d'une
     // boîte, revient le lendemain ; ratée encore, elle part.
-    retour: Object.freeze({ratesDeSuite: 2, perdues: 3}),
+    // Lot correctif du 29/11 (choix de Gwenaël) : `ratesDeSuite` revient à
+    // 1 — deux calculs faux au même retour, l'étoile part le jour même ;
+    // elle se regagne aussitôt (« Je tente » ou J'apprends) et, regagnée,
+    // rentre en boîte 2 : elle revient le lendemain.
+    retour: Object.freeze({ratesDeSuite: 1, perdues: 3}),
     // Mes calculs du jour : ce qui est dû, un calcul par étoile, par PAQUETS
     // de 10, les plus anciennes d'abord (choix de Gwenaël du 21/11, 21 h 10).
     // Le premier paquet est le seul passage obligé ; « Continuer » propose
@@ -1024,17 +1035,6 @@
     return Array.from({length: nombre}, (_, index) => dateOuNull(liste[index]));
   }
 
-  // Le jour de retour d'une étoile « à voir en classe » n'est gardé que s'il
-  // tombe au plus tard dans 7 jours (`aujourdhui` : le jour de la
-  // relecture) ; plus loin (une horloge fausse, une progression trafiquée),
-  // il est ramené à aujourd'hui + 7. Un jour passé reste passé.
-  function retourBorne(jour, aujourdhui) {
-    const date = dateOuNull(jour);
-    if (!date) return null;
-    const plusTard = ajouterJours(dateOuNull(aujourdhui) || jourLocal(), SEUILS.apprends.joursDeCote);
-    return date > plusTard ? plusTard : date;
-  }
-
   // `aujourdhui` : le jour de la relecture, passé par l'appelant — jamais
   // l'horloge du poste relue ici (relecture de Codex du 22/11 : deux
   // appareils qui réparaient la même copie à des dates différentes
@@ -1090,12 +1090,12 @@
         ligne.ar[i] = 0; ligne.r[i] = 0;
         ligne.q[i] = ligne.x[i] & X_SECOND ? rates[i] : null;
       } else {
-        // Pas tenue : rien du retour ; l'échéance ne vaut que pour une
-        // étoile « à voir en classe » (3 arrêts) ; le jour du dernier « Je
-        // tente » raté ne vaut que s'il y en a eu un.
-        // (Lot P1 : ni sorte ratée.)
+        // Pas tenue : rien du retour ; le jour du dernier « Je tente » raté
+        // ne vaut que s'il y en a eu un. (Lot P1 : ni sorte ratée.)
+        // Lot correctif du 29/11 : plus d'échéance (plus de semaine
+        // d'attente) — une date lue d'une ancienne copie est oubliée.
         ligne.x[i] = 0;
-        ligne.e[i] = arretsDe(ligne, i) >= SEUILS.apprends.arrets ? retourBorne(echeances[i], jour) : null;
+        ligne.e[i] = null;
         ligne.q[i] = ligne.r[i] ? rates[i] : null;
         // Jamais perdue et pas tenue : elle n'a jamais été gagnée (une
         // étoile ne quitte ses boîtes qu'en se perdant, et `pe` monte). Un
@@ -1513,11 +1513,12 @@
   // Quelque chose a été fait sur cette étoile : elle ne se referme plus.
   const touchee = (ligne, index) => Boolean(ligne.b[index] || ligne.d[index] || ligne.ar[index] || ligne.r[index]);
 
-  // Une étoile « à voir en classe » (3 J'apprends arrêtés) attend son jour
-  // de retour : elle ne se joue pas d'ici là. `aujourdhui` : le jour de la
-  // séance.
-  function enAttente(ligne, index, aujourdhui) {
-    return !ligne.b[index] && arretsDe(ligne, index) >= SEUILS.apprends.arrets && Boolean(ligne.e[index]) && ligne.e[index] > aujourdhui;
+  // Une étoile « à voir en classe » (3 J'apprends arrêtés) attendait son
+  // jour de retour (7 jours). Lot correctif du 29/11 (choix de Gwenaël) :
+  // plus jamais — elle reste jouable. (Gardé pour les appels : toujours
+  // faux.)
+  function enAttente() {
+    return false;
   }
 
   // « À voir en classe » (pour l'élève et pour la page du professeur) :
@@ -1533,14 +1534,11 @@
 
   // Une étoile est PASSÉE quand celle d'après peut s'ouvrir : elle a été
   // gagnée un jour (perdue depuis, elle ne referme rien) ; ou elle est « à
-  // voir en classe » après 3 arrêts et sa première semaine d'attente est
-  // finie (un 4e arrêt n'a pu arriver qu'après) — la ligne ne reste jamais
-  // bloquée.
-  function passee(ligne, index, aujourdhui) {
+  // voir en classe » après 3 arrêts — la ligne ne reste jamais bloquée.
+  // (Lot correctif du 29/11 : tout de suite, plus après une semaine.)
+  function passee(ligne, index) {
     if (dejaGagnee(ligne, index) || tenue(ligne, index)) return true;
-    const arrets = arretsDe(ligne, index);
-    if (arrets < SEUILS.apprends.arrets) return false;
-    return arrets > SEUILS.apprends.arrets || !ligne.e[index] || ligne.e[index] <= aujourdhui;
+    return arretsDe(ligne, index) >= SEUILS.apprends.arrets;
   }
 
   // La PORTE d'un étage : ouverte quand toutes les étoiles de l'étage d'en
@@ -1570,10 +1568,10 @@
 
   // L'étoile qui tient celle-ci fermée (sa clé), ou null : celle d'avant
   // dans sa ligne d'abord, puis ses liens « d'abord ».
-  function fermeePar(parcours, plan, etoile, aujourdhui) {
+  function fermeePar(parcours, plan, etoile) {
     const pasPassee = cle => {
       const autre = plan.etoiles.get(cle);
-      return Boolean(autre) && !passee(ligneDe(parcours, autre.module), autre.index, aujourdhui);
+      return Boolean(autre) && !passee(ligneDe(parcours, autre.module), autre.index);
     };
     if (etoile.avant && pasPassee(etoile.avant)) return etoile.avant;
     return etoile.dabord.find(pasPassee) || null;
@@ -1592,9 +1590,10 @@
   //                 étais. »), `reprise` : 1 au dessin, 2 sans aide ;
   //   aVoir         « à voir en classe » ; `attend` : le jour où elle se
   //                 rejoue (null : elle se joue) ;
-  //   tente         "" « Je tente » permis ; "aujourdhui" : déjà tenté et
-  //                 raté aujourd'hui ; "ferme" : raté deux fois, fermé pour
-  //                 de bon (« Ce calcul, on l'apprend ensemble. ») ;
+  //   tente         toujours "" (lot correctif du 29/11 : « Je tente » n'est
+  //                 plus jamais fermé ; avant : "aujourdhui", "ferme") ;
+  //   rate          un « Je tente » raté sur elle (`r`) : le panneau propose
+  //                 « Plus facile » dessous, « Continuer » propose J'apprends ;
   //   actions       ce que le panneau propose : {tente, apprends, entraine} ;
   //   boite, solide, due (elle revient aujourd'hui), second (son 2e calcul
   //   attend), premierRetour (gagnée sans leçon, jamais revenue : son
@@ -1606,7 +1605,7 @@
     const visible = etoile.etage <= reglage;
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
       type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
-      aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, reprise: 0, attend: null, tente: "",
+      aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, reprise: 0, attend: null, tente: "", rate: false,
       due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
       // (Lot P1 : `premierRetour` reste lu par la page du professeur, mais
@@ -1615,14 +1614,12 @@
         premierRetour: !ligne.a[i], actions: {tente: false, apprends: false, entraine: visible || prof}});
     }
     const porte = prof || (visible && porteOuverte(parcours, plan, etoile.etage));
-    const bloque = prof || !porte || touchee(ligne, i) ? null : fermeePar(parcours, plan, etoile, aujourdhui);
+    const bloque = prof || !porte || touchee(ligne, i) ? null : fermeePar(parcours, plan, etoile);
     if (!porte || bloque) return Object.assign(base, {etat: "fermee", dabord: bloque});
-    const attend = enAttente(ligne, i, aujourdhui) ? ligne.e[i] : null;
-    // (Fermé « aujourd'hui » : raté CE jour-là, à l'égalité — une date d'un
-    // autre jour, même à venir sur une horloge fausse, ne ferme rien.)
-    const tente = ligne.r[i] >= SEUILS.tente.essais ? "ferme" : ligne.r[i] && ligne.q[i] === aujourdhui ? "aujourdhui" : "";
-    return Object.assign(base, {etat: "aGagner", aRegagner: dejaGagnee(ligne, i), enCours: ligne.ar[i] > 0 && !attend, reprise: repriseDe(ligne, i),
-      attend, tente, actions: {tente: !attend && !tente, apprends: !attend, entraine: false}});
+    // Lot correctif du 29/11 : « Je tente » et « J'apprends » toujours côte
+    // à côte, sans limite d'essais, et plus d'attente de 7 jours.
+    return Object.assign(base, {etat: "aGagner", aRegagner: dejaGagnee(ligne, i), enCours: ligne.ar[i] > 0, reprise: repriseDe(ligne, i),
+      rate: ligne.r[i] > 0, actions: {tente: true, apprends: true, entraine: false}});
   }
 
   function etatEtoile(parcours, carte, id, niveau, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false} = {}) {
@@ -1992,11 +1989,12 @@
   //   {type: "etoile", module, niveau, action, raison, depart}   une étoile :
   //        "enCours" (le J'apprends commencé, `depart` : où il reprend),
   //        puis "aRegagner" (« D'abord : … »), puis "suivante" (la première
-  //        étoile à gagner dans l'ordre de la carte, hors étoile « à voir en
-  //        classe » qui attend). `action` : "apprends" pour un J'apprends
-  //        commencé ou quand « Je tente » est fermé sur elle, sinon "tente"
-  //        (le panneau de l'étoile propose toujours les deux quand ils sont
-  //        permis) ;
+  //        étoile à gagner dans l'ordre de la carte). `action` : "apprends"
+  //        pour un J'apprends commencé ou une étoile dont un « Je tente » a
+  //        été raté, sinon "tente" (le panneau de l'étoile propose toujours
+  //        les deux). Lot correctif du 29/11 : une étoile « à voir en
+  //        classe » n'attend plus, mais « Continuer » ne la repropose
+  //        qu'après toutes les autres (raison "aVoir") ;
   //   {type: "rien", toutGagne, prochainRetour}   plus rien à gagner (ou
   //        tout attend) : `prochainRetour`, dans combien de jours revient la
   //        prochaine étoile (« Tout est gagné. Tes étoiles reviennent dans 3
@@ -2004,6 +2002,9 @@
   // `sansPaquet` : l'étoile seulement (le but du jour, « Aujourd'hui :
   // l'étoile … »), sans regarder le temps de la séance — le but du jour ne
   // change pas parce que la séance avance.
+  // `sauf` (lot correctif du 29/11) : des clés d'étoiles (« A10-2 ») que
+  // « Continuer » ne propose pas — la page y met une étoile dont J'apprends
+  // vient de faire une pause (25 calculs) : « Une autre étoile ».
   // Correctif K1 (relecture de Codex du 26/11) : dans une séance ouverte,
   // « Continuer » ne propose que ce qui TIENT ENCORE dans le temps — la
   // première étoile, dans l'ordre ci-dessus, dont l'action tient
@@ -2020,7 +2021,8 @@
   // Rendu en plus pour une étoile : `etage`, `ligne` (son nom) et
   // `resteLigne` (les étoiles encore à gagner dans cette ligne, elle
   // comprise) — « Aujourd'hui : 8 calculs du jour, puis la ligne Fractions ».
-  function continuerSur(parcours, plan, aujourdhui, reglage, sansPaquet = false) {
+  function continuerSur(parcours, plan, aujourdhui, reglage, sansPaquet = false, sauf = null) {
+    const exclues = new Set(Array.isArray(sauf) ? sauf : []);
     if (!sansPaquet) {
       const reste = resteDuPaquet(parcours, plan, aujourdhui, reglage);
       if (reste) return {type: "paquet", calculs: reste, raison: parcours.seance.p[PLAN.obligatoire] ? "obligatoire" : "encours"};
@@ -2032,12 +2034,14 @@
     let enCours = null;
     let aRegagner = null;
     let suivante = null;
+    let aVoir = null;
     let aGagner = 0;
     let visibles = 0;
     let jouables = 0;
-    // Un J'apprends commencé se reprend ; « Je tente » fermé sur l'étoile :
-    // J'apprends ; sinon « Je tente ».
-    const actionDe = etat => (etat.enCours || !etat.actions.tente ? "apprends" : "tente");
+    // Un J'apprends commencé se reprend ; un « Je tente » déjà raté sur
+    // l'étoile : J'apprends (lot correctif du 29/11 : « Je tente » n'est plus
+    // refusé, c'est ce raté qui décide) ; sinon « Je tente ».
+    const actionDe = etat => (etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
     const tient = etat => sansPaquet || tientDansLeTemps(parcours, actionDe(etat), aujourdhui);
     const restes = new Map();
     for (const etage of ordreDesEtages(reglage)) {
@@ -2048,16 +2052,17 @@
           if (etat.etat !== "gagnee") { aGagner += 1; restes.set(ligneCarte, (restes.get(ligneCarte) || 0) + 1); }
           if (etat.etat !== "aGagner" || etat.attend) continue;
           jouables += 1;
-          if (!tient(etat)) continue;
+          if (exclues.has(etat.cle) || !tient(etat)) continue;
           etat.ligneCarte = ligneCarte;
+          if (etat.aVoir) { if (!aVoir) aVoir = etat; continue; }
           if (etat.enCours && !enCours) enCours = etat;
           else if (etat.aRegagner && !aRegagner) aRegagner = etat;
           else if (!suivante) suivante = etat;
         }
       }
     }
-    let choisie = enCours || aRegagner || suivante;
-    let raison = choisie === enCours ? "enCours" : choisie === aRegagner ? "aRegagner" : "suivante";
+    let choisie = enCours || aRegagner || suivante || aVoir;
+    let raison = choisie === enCours ? "enCours" : choisie === aRegagner ? "aRegagner" : choisie === suivante ? "suivante" : "aVoir";
     // « Continuer » descend tout seul : l'étoile choisie a un « Je tente »
     // raté — d'abord l'étoile plus facile, si elle tient dans le temps (et
     // celle d'en dessous encore, si celle-là aussi a été ratée).
@@ -2073,7 +2078,7 @@
         // dessous le plus proche. Un élève très fragile redescend ainsi
         // jusqu'à ce qu'il sait faire, au lieu de buter sur une leçon.)
         const facile = etoilePlusFacile(parcours, plan, etoile, aujourdhui, reglage) || premiereEnDessous(parcours, plan, etoile, aujourdhui, reglage);
-        if (!facile) break;
+        if (!facile || exclues.has(`${facile.module}-${facile.niveau}`)) break;
         const autre = plan.etoiles.get(`${facile.module}-${facile.niveau}`);
         const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
         if (!tient(etat)) break;
@@ -2095,9 +2100,9 @@
     return {type: "rien", toutGagne: visibles > 0 && aGagner === 0, tempsFini: jouables > 0, prochainRetour: prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null};
   }
 
-  function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, sansPaquet = false} = {}) {
+  function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, sansPaquet = false, sauf = null} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
-    return continuerSur(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), sansPaquet);
+    return continuerSur(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), sansPaquet, sauf);
   }
 
   // Reste-t-il quelque chose à faire dans la séance ouverte ? Du temps pour
@@ -2126,7 +2131,7 @@
   //   aFermer       une séance ouverte qui n'a plus rien à jouer (le temps
   //                 est passé pendant une étape quittée au milieu) : la page
   //                 appelle fermerSeance.
-  function etatSeance(parcours, carte, {aujourdhui = jourLocal(), minutes = SEUILS.seance.defaut, palier = SEUILS.seance.paliers} = {}) {
+  function etatSeance(parcours, carte, {aujourdhui = jourLocal(), minutes = SEUILS.seance.defaut, palier = SEUILS.seance.paliers, sauf = null} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -2145,8 +2150,8 @@
       obligatoire,
       paquet,
       encore: compte.dues - paquet,
-      continuer: continuerSur(p, plan, aujourdhui, reglage, false),
-      but: continuerSur(p, plan, aujourdhui, reglage, true),
+      continuer: continuerSur(p, plan, aujourdhui, reglage, false, sauf),
+      but: continuerSur(p, plan, aujourdhui, reglage, true, sauf),
       tempsPasse: ouverte && !tientDansLeTemps(p, "tente", aujourdhui),
       // Le temps prévu est passé : plus de paquet proposé en plus.
       tempsEcoule: tempsPasse(p, aujourdhui),
@@ -2300,11 +2305,15 @@
   //                     compétence rouge) ;
   //   manip             false quand le niveau n'a pas d'outil à manipuler
   //                     (au-delà de 100 perles) : on commence à l'image ;
-  //   toutesFormesVues  la page dit si toutes les écritures ont été vues.
+  //   toutesFormesVues  lu et ignoré (lot correctif du 29/11 : la variété
+  //                     des calculs est un objectif du tirage, plus une
+  //                     condition de fin — vieux code B1).
   // Rend :
   //   outil    ce qu'il faut afficher pour le calcul SUIVANT ;
-  //   reussi   Je m'entraîne : 5 justes de suite sans outil et toutes les
-  //            écritures vues ; encore : 3 justes de suite sans outil ;
+  //   reussi   J'apprends, Je m'entraîne : 5 justes sur les 6 derniers
+  //            calculs sans aide (UNE seule règle, la même pour le
+  //            compteur, la fin de la série et l'enregistrement) ; encore :
+  //            3 justes de suite sans outil ;
   //   fini     réussi, ou 25 calculs joués (encore : 20).
   // Je m'entraîne : l'outil à manipuler d'abord, 2 justes ; puis l'image,
   // 2 justes ; puis rien. Je m'entraîne encore : l'image d'abord, 2 justes,
@@ -2323,7 +2332,7 @@
   //  - `depart` : où il commence (0 normal, 1 au dessin, 2 sans aide), la
   //    reprise d'un J'apprends arrêté.
   // Je m'entraîne encore (« rattrape ») garde 3 justes de suite sans aide.
-  function suivreEntrainement(reponses, {toutesFormesVues = true, genre = "entraine", manip = true, depart = 0, tempsFini = false} = {}) {
+  function suivreEntrainement(reponses, {genre = "entraine", manip = true, depart = 0, tempsFini = false} = {}) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
     const encore = genre === "rattrape";
     const apprends = genre === "apprends";
@@ -2399,7 +2408,7 @@
     const justesFenetre = fenetre.filter(Boolean).length;
     const reussi = encore
       ? justesSansOutil >= sansOutil
-      : Boolean(derniere) && derniere.juste && derniere.outil === "aucun" && justesFenetre >= sansOutil && toutesFormesVues;
+      : Boolean(derniere) && derniere.juste && derniere.outil === "aucun" && justesFenetre >= sansOutil;
     const arrete = !reussi && (liste.length >= maximum || (apprends && tempsFini && liste.length >= SEUILS.apprends.avantArret));
     const justesDeSuite = encore ? justesSansOutil : justesFenetre;
     return {
@@ -2495,15 +2504,15 @@
   // Une série finie, hors Mes calculs du jour. `serie` :
   //   {module, niveau, genre: "apprends" | "encore",
   //    reponses: [{juste, outil}], causes: {cause: nombre},
-  //    manip, toutesFormesVues, tempsFini}
+  //    manip, tempsFini}
   // Avec `seance: true`, la série est une étape de la séance du jour.
   //  - apprends (J'apprends, lot F4 : on montre, puis l'élève fait, jusqu'à
   //    5 justes sur les 6 derniers sans aide) : sur une étoile À GAGNER.
   //    Réussi, l'étoile est gagnée, tout de suite, et sa leçon est faite ;
-  //    arrêté (« On continue demain »), il garde où l'élève en est ; au 3e
-  //    arrêt sur la même étoile, « à voir en classe » : elle attend 7 jours,
-  //    l'étoile suivante de sa ligne aussi, les autres lignes restent
-  //    ouvertes ;
+  //    arrêté (« On continue demain », ou « On fait une pause » à 25
+  //    calculs), il garde où l'élève en est ; au 3e arrêt sur la même
+  //    étoile, « à voir en classe » pour le professeur — lot correctif du
+  //    29/11 : elle reste jouable, l'étoile suivante de sa ligne s'ouvre ;
   //  - encore (« Je m'entraîne encore ») : sur une étoile GAGNÉE, sans aucun
   //    effet sur les boîtes — s'entraîner ne fait perdre aucune étoile.
   //    (« entraine » et « rattrape », les anciens noms, sont lus « encore ».)
@@ -2518,7 +2527,6 @@
     const etat = etatDe(copie, plan, etoile, aujourdhui, reglage);
     const apprends = serie.genre === "apprends";
     if (apprends && etat.etat !== "aGagner") return refus(copie, etat.etat === "gagnee" ? "gagnee" : "fermee", {verdict: null});
-    if (apprends && etat.attend) return refus(copie, "attend", {verdict: null});
     if (!apprends && etat.etat !== "gagnee") return refus(copie, "pasGagnee", {verdict: null});
     const n = etoile.niveau;
     const ligne = ligneAChanger(copie, id, aujourdhui);
@@ -2526,13 +2534,13 @@
     const reponses = Array.isArray(serie.reponses) ? serie.reponses.filter(Boolean) : [];
     // Un J'apprends arrêté reprend là où il en était (le moteur le sait :
     // `ar`, jamais la page). Les règles de l'écran — le niveau a-t-il un
-    // outil à manipuler (`manip`), toutes ses formes ont-elles été vues
-    // (`toutesFormesVues`), le temps de la séance est-il passé
+    // outil à manipuler (`manip`), le temps de la séance est-il passé
     // (`tempsFini`) — viennent de la page ; le résultat est calculé ici, une
-    // fois, avec elles.
+    // fois, avec elles. (Lot correctif du 29/11 : `toutesFormesVues` n'est
+    // plus lu.)
     const depart = apprends ? repriseDe(ligne, n - 1) : 0;
     const suivi = suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
-      manip: serie.manip !== false, toutesFormesVues: serie.toutesFormesVues !== false, tempsFini: serie.tempsFini === true});
+      manip: serie.manip !== false, tempsFini: serie.tempsFini === true});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi};
     ajouterCauses(ligne, serie.causes);
     noterJour(copie, aujourdhui);
@@ -2548,13 +2556,18 @@
         gagner(id, ligne, n - 1, aujourdhui, {lecon: true});
         evenements.push({type: "gagnee", module: id, niveau: n, par: "apprends"});
         if (seance) compterEnCours(copie, EN_COURS.nouveautes, 1, source);
-      } else if (suivi.total) {
+      } else if (suivi.arrete) {
+        // Lot correctif du 29/11 (vieux code G3) : un arrêt n'est écrit que
+        // si le suivi le déclare (le temps de la séance passé, ou 25
+        // calculs) — une série remise avant sa fin n'écrit rien. Et plus de
+        // semaine d'attente au 3e arrêt : « à voir en classe » (pour le
+        // professeur) seulement ; l'étoile reste jouable.
         const arrets = arretSuivant(arretsDe(ligne, n - 1));
         poserArret(ligne, n - 1, arrets, suivi.reprise);
-        const deCote = arrets % SEUILS.apprends.arrets === 0;
-        ligne.e[n - 1] = deCote ? ajouterJours(aujourdhui, SEUILS.apprends.joursDeCote) : arrets >= SEUILS.apprends.arrets ? ligne.e[n - 1] : null;
+        ligne.e[n - 1] = null;
         marquer(id, ligne, n - 1);
-        evenements.push({type: "arrete", module: id, niveau: n, reprise: suivi.reprise, arrets, aVoir: deCote, retour: deCote ? ligne.e[n - 1] : null});
+        evenements.push({type: "arrete", module: id, niveau: n, reprise: suivi.reprise, arrets, aVoir: arrets === SEUILS.apprends.arrets, retour: null,
+          pause: suivi.total >= SEUILS.apprends.maximum});
       }
     }
     const ceintures = gagnerCeintures(copie, carte, aujourdhui, reglage);
@@ -2587,10 +2600,9 @@
   // gagné à 5 justes avec un faux au plus ; pour un niveau « par cœur »
   // (type F), un calcul juste mais lent (plus de 5 s) deux fois de suite
   // compte faux. Gagnée : l'étoile entre au début des boîtes, elle revient
-  // le lendemain. Ratée : « Je tente » est fermé sur cette étoile jusqu'au
-  // lendemain ; ratée deux fois, pour de bon (elle ne propose plus que
-  // J'apprends, jusqu'à ce qu'elle soit gagnée). Les autres étoiles ne sont
-  // pas touchées.
+  // le lendemain. Ratée : `r` monte (2 au plus) et `q` garde le jour ; lot
+  // correctif du 29/11 : « Je tente » reste proposé, sans limite d'essais.
+  // Les autres étoiles ne sont pas touchées.
   // Lot P1 : la vitesse ne refuse plus rien — `lents` compte seulement les
   // réponses justes mais lentes d'un niveau « par cœur » (une information).
   // Ratée : `plusFacile`, l'étoile à proposer juste en dessous (ou null).
@@ -2604,8 +2616,6 @@
     if (!etoile) return refus(copie, "inconnue", vide);
     const etat = etatDe(copie, plan, etoile, aujourdhui, reglage);
     if (etat.etat !== "aGagner") return refus(copie, etat.etat === "gagnee" ? "gagnee" : "fermee", vide);
-    if (etat.attend) return refus(copie, "attend", vide);
-    if (!etat.actions.tente) return refus(copie, "tente", vide);
     const reponses = (Array.isArray(tentative.reponses) ? tentative.reponses.filter(Boolean) : []).slice(0, SEUILS.tente.calculs);
     if (!reponses.length) return refus(copie, "vide", vide);
     let justes = 0;
@@ -2641,7 +2651,8 @@
       ligne.r[n - 1] = Math.min(SEUILS.tente.essais, ligne.r[n - 1] + 1);
       ligne.q[n - 1] = aujourdhui;
       marquer(id, ligne, n - 1);
-      evenements.push({type: "tenteRate", module: id, niveau: n, ferme: ligne.r[n - 1] >= SEUILS.tente.essais});
+      // (Lot correctif du 29/11 : plus jamais fermé — `ferme` reste faux.)
+      evenements.push({type: "tenteRate", module: id, niveau: n, ferme: false});
     }
     const ceintures = gagnerCeintures(copie, carte, aujourdhui, reglage);
     const finie = seance ? avancerSeance(copie, plan, aujourdhui, reglage, true) : false;

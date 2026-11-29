@@ -43,8 +43,11 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     assert.equal(apres.version, 15);
     // (Lot « la 6e complète » : une ligne plus longue en version 15 — F11 — garde ses cases, la neuve est vide.)
     const vide = {b: 0, e: null, a: 0, x: 0, r: 0, q: null, pe: 0, d: null, s: null, ar: 0, g: 0};
+    // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance — l'attente de 7 jours d'une
+    // étoile « à voir en classe » est oubliée.)
+    const sansAttente = (l, champ) => (champ === "e" ? l.e.map((jour, i) => (l.b[i] ? jour : null)) : l[champ]);
     Object.entries(avant.modules).forEach(([id, l]) => PAR_ETOILE.forEach(champ => {
-      assert.deepEqual(apres.modules[id][champ].slice(0, l[champ].length), l[champ], `${id}.${champ}`);
+      assert.deepEqual(apres.modules[id][champ].slice(0, l[champ].length), sansAttente(l, champ), `${id}.${champ}`);
       apres.modules[id][champ].slice(l[champ].length).forEach(v => assert.deepEqual(v, vide[champ], `${id}.${champ} : la case neuve est vide`));
     }));
     ["seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "epoque", "prenom"].forEach(champ => assert.deepEqual(apres[champ], avant[champ], champ));
@@ -105,13 +108,16 @@ test("la fusion : la paire de version 13 fusionnée en 15 tient ce que fusionnai
   const J = "2026-06-01";
   let base = P.appliquerSerie(P.creerParcours(), {module: "A1", niveau: 1, genre: "apprends", reponses: [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))]}, {aujourdhui: J, carte: CARTE}).parcours;
   const jour = P.ajouterJours(J, 1);
+  // (Lot correctif du 29/11 : le premier calcul faux — le 2e attend, avec la sorte ; les deux faux, l'étoile part.)
   let a = P.appliquerRetour(base, {module: "A1", niveau: 1, juste: false, ms: 1500, type: "P", sorte: 5}, {aujourdhui: jour, carte: CARTE}).parcours;
+  let ab = P.fusionner(a, base, {aujourdhui: jour, carte: CARTE});
+  assert.deepEqual(ab, P.fusionner(base, a, {aujourdhui: jour, carte: CARTE}), "fusion(A, B) = fusion(B, A)");
+  assert.equal(ab.modules.A1.x[0], 2 + 4 * 5, "le 2e calcul qui attend et sa sorte");
+  assert.deepEqual(P.fusionner(ab, a, {aujourdhui: jour, carte: CARTE}), ab, "fusion(fusion(A, B), A) = fusion(A, B)");
   a = P.appliquerRetour(a, {module: "A1", niveau: 1, juste: false, ms: 1500, type: "P", sorte: 5, deuxieme: true}, {aujourdhui: jour, carte: CARTE}).parcours;
-  const ab = P.fusionner(a, base, {aujourdhui: jour, carte: CARTE});
-  const ba = P.fusionner(base, a, {aujourdhui: jour, carte: CARTE});
-  assert.deepEqual(ab, ba, "fusion(A, B) = fusion(B, A)");
-  assert.equal(ab.modules.A1.x[0], 1 + 4 * 5, "le retour raté et sa sorte");
-  assert.equal(ab.modules.A1.b[0], 1, "la règle B : la boîte 2 descend en 1");
+  ab = P.fusionner(a, base, {aujourdhui: jour, carte: CARTE});
+  assert.deepEqual(ab, P.fusionner(base, a, {aujourdhui: jour, carte: CARTE}), "fusion(A, B) = fusion(B, A)");
+  assert.deepEqual([ab.modules.A1.b[0], ab.modules.A1.pe[0], ab.modules.A1.x[0]], [0, 1, 0], "perdue : la perte passe devant la copie d'avant");
   assert.deepEqual(P.fusionner(ab, a, {aujourdhui: jour, carte: CARTE}), ab, "fusion(fusion(A, B), A) = fusion(A, B)");
 });
 
@@ -126,6 +132,6 @@ test("la taille, mesurée : la référence (1 679 clés, 31 127 octets sans le p
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
   assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 1980, octets: 34064});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 1980, octets: 36323});
+  assert.deepEqual(pire, {cles: 1980, octets: 34491}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
   assert.ok(pire.cles < 2000 && pire.octets < 40000);
 });

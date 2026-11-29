@@ -55,23 +55,21 @@ test("apprise par J'apprends : « gagnée » en boîte 2 ; un retour réussi (bo
   assert.deepEqual([lue(p, A, plus(1)).grille, lue(p, A, plus(1)).boite], ["tenu", 3]);
 });
 
-test("un retour raté : « ratée au dernier retour » (elle reste, descend d'une boîte) ; le 2e de suite : « perdue » ; regagnée, elle repart de la boîte 2, même gagnée du premier coup la première fois", () => {
+test("un retour raté (lot correctif du 29/11, choix de Gwenaël) : « perdue » tout de suite ; regagnée, elle repart de la boîte 2, même gagnée du premier coup la première fois", () => {
+  // (Lot K2 : avec la règle B, le premier retour raté donnait « ratée au dernier retour ». Il n'arrive plus.)
   let p = tenter(P.creerParcours(), A, J);
   p = rateRetour(p, A, plus(7));
-  assert.deepEqual([lue(p, A, plus(7)).grille, lue(p, A, plus(7)).boite, lue(p, A, plus(7)).rate], ["rate", 3, 1]);
-  p = rateRetour(p, A, plus(8));
-  assert.deepEqual([lue(p, A, plus(8)).grille, lue(p, A, plus(8)).boite, lue(p, A, plus(8)).rate], ["perdue", 0, 0]);
-  p = tenter(p, A, plus(8));
-  assert.deepEqual([lue(p, A, plus(8)).grille, lue(p, A, plus(8)).boite], ["gagnee", 2], "regagnée : boîte 2, pas encore tenue");
-  p = retour(p, A, plus(9), true);
-  assert.deepEqual([lue(p, A, plus(9)).grille, lue(p, A, plus(9)).boite], ["tenu", 3], "boîte 3 : tenue (sa date « solide » est restée celle du gain, mais elle a été perdue)");
+  assert.deepEqual([lue(p, A, plus(7)).grille, lue(p, A, plus(7)).boite, lue(p, A, plus(7)).rate], ["perdue", 0, 0]);
+  p = tenter(p, A, plus(7));
+  assert.deepEqual([lue(p, A, plus(7)).grille, lue(p, A, plus(7)).boite], ["gagnee", 2], "regagnée : boîte 2, pas encore tenue");
+  p = retour(p, A, plus(8), true);
+  assert.deepEqual([lue(p, A, plus(8)).grille, lue(p, A, plus(8)).boite], ["tenu", 3], "boîte 3 : tenue (sa date « solide » est restée celle du gain, mais elle a été perdue)");
 });
 
-test("un retour réussi APRÈS un raté la ramène à sa boîte d'entrée : « gagnée », pas « tenue »", () => {
+test("un faux puis un juste au même retour (un accident) : rien ne part — « gagnée », même boîte, elle revient le lendemain", () => {
   let p = tenter(P.creerParcours(), A, J);
-  p = rateRetour(p, A, plus(7));
-  p = retour(p, A, plus(8), true);
-  assert.deepEqual([lue(p, A, plus(8)).grille, lue(p, A, plus(8)).boite, lue(p, A, plus(8)).rate], ["gagnee", 4, 0]);
+  p = retour(retour(p, A, plus(7), false), A, plus(7), true);
+  assert.deepEqual([lue(p, A, plus(7)).grille, lue(p, A, plus(7)).boite, lue(p, A, plus(7)).rate, lue(p, A, plus(7)).echeance], ["gagnee", 4, 0, plus(8)]);
 });
 
 test("« Je tente » raté : « essayée », tentes 1 puis 2, et le jour du dernier ; gagnée ensuite : plus de jour", () => {

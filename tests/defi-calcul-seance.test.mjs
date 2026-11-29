@@ -122,7 +122,8 @@ test("l'entraînement à couches : les perles 2 justes, l'image 2 justes, puis r
   assert.equal(s([...debut, ...cinq]).reussi, true);
   assert.equal(s([...debut, ...cinq]).fini, true);
   assert.equal(s([...debut, ...cinq.slice(0, 4)]).reussi, false);
-  assert.equal(s([...debut, ...cinq], {toutesFormesVues: false}).reussi, false, "une écriture pas encore vue : on continue");
+  // (Lot correctif du 29/11, vieux code B1 : la variété n'est plus une condition de fin.)
+  assert.equal(s([...debut, ...cinq], {toutesFormesVues: false}).reussi, true, "une écriture pas encore vue ne retient plus la série");
   // Un juste avec l'outil ne compte pas dans les 5 sans outil.
   assert.equal(s([...debut, a, a, a, i, a]).justesDeSuite, 1);
   // 25 calculs sans y arriver : fini, raté ; 24 : pas fini.

@@ -48,7 +48,7 @@ test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gag
   assert.equal(P.VERSION, 15); // (lot « la 6e complète » : 15 ; les seuils ne changent pas)
   assert.deepEqual(P.SEUILS.revision, {boites: 7, delais: [1, 1, 3, 7, 14, 30, 60], entree: 2, duPremierCoup: 4, su: 4});
   assert.equal(P.SEUILS.revision.delais[P.SEUILS.revision.duPremierCoup - 1], 7, "la boîte 4 : 7 jours");
-  assert.equal(P.SEUILS.retour.ratesDeSuite, 2, "la règle B");
+  assert.equal(P.SEUILS.retour.ratesDeSuite, 1, "lot correctif du 29/11 : l'étoile part au premier retour raté (lot P1 : 2, la règle B)");
   assert.equal(P.SEUILS.sortes, 60);
   ["classes", "ceinture"].forEach(cle => assert.ok(!(cle in P.SEUILS), `SEUILS.${cle} n'existe plus`));
   ["classeDe", "classeEleve", "definirClasse", "calculsDuTestDeCeinture", "appliquerTestCeinture"].forEach(nom => assert.equal(P[nom], undefined, `${nom} n'existe plus`));
@@ -166,26 +166,25 @@ test("toute autre étoile gagnée entre en boîte 2 et revient le lendemain : pa
   const rc = tenter(c, "A1-1", J);
   assert.equal(rc.reussi, true);
   assert.equal(etoile(rc.parcours, "A1-1").b, 2, "après une leçon arrêtée");
-  // Gagnée du premier coup, perdue à deux retours ratés, regagnée par « Je tente ».
+  // Gagnée du premier coup, perdue à un retour raté (lot correctif du 29/11), regagnée par « Je tente » le jour même.
   let d = tenter(P.creerParcours(), "A1-1", J).parcours;
   const rater2 = (p, jour) => { let r = retour(p, "A1-1", jour, false); r = retour(r.parcours, "A1-1", jour, false, {deuxieme: true}); return r; };
-  let r1 = rater2(d, plus(7));
-  assert.deepEqual([r1.mouvement.rate, r1.mouvement.perdue, etoile(r1.parcours, "A1-1").b, etoile(r1.parcours, "A1-1").e], [true, false, 3, plus(8)], "règle B : la boîte 4 descend en 3, revient le lendemain");
-  let r2 = rater2(r1.parcours, plus(8));
-  assert.deepEqual([r2.mouvement.perdue, etoile(r2.parcours, "A1-1").b, etoile(r2.parcours, "A1-1").pe], [true, 0, 1], "ratée encore : elle part");
-  const re = tenter(r2.parcours, "A1-1", plus(8));
+  const r1 = rater2(d, plus(7));
+  assert.deepEqual([r1.mouvement.rate, r1.mouvement.perdue, etoile(r1.parcours, "A1-1").b, etoile(r1.parcours, "A1-1").pe], [true, true, 0, 1], "un retour raté : elle part");
+  const re = tenter(r1.parcours, "A1-1", plus(7));
   assert.equal(re.reussi, true);
-  assert.deepEqual([etoile(re.parcours, "A1-1").b, etoile(re.parcours, "A1-1").e], [2, plus(9)], "regagnée : boîte 2, le lendemain");
+  assert.deepEqual([etoile(re.parcours, "A1-1").b, etoile(re.parcours, "A1-1").e], [2, plus(8)], "regagnée tout de suite : boîte 2, le lendemain");
 });
 
-test("la règle B, sur une étoile entrée en boîte 4 : un premier retour raté la descend en boîte 3 (le lendemain), un retour réussi ensuite la remonte en boîte 4 (7 jours)", () => {
-  let p = tenter(P.creerParcours(), "A1-1", J).parcours;
+test("un faux puis un juste au même retour, sur une étoile entrée en boîte 4 : elle reste en boîte 4 et revient le lendemain ; deux faux : elle part (lot correctif du 29/11)", () => {
+  // (Lot P1, la règle B : un premier retour raté la descendait en boîte 3.)
+  const p = tenter(P.creerParcours(), "A1-1", J).parcours;
   let r = retour(p, "A1-1", plus(7), false);
   assert.equal(r.mouvement.secondAVenir, true, "un faux : le 2e calcul est attendu");
+  const accident = retour(r.parcours, "A1-1", plus(7), true, {deuxieme: true});
+  assert.deepEqual([etoile(accident.parcours, "A1-1").b, etoile(accident.parcours, "A1-1").e, etoile(accident.parcours, "A1-1").x & 1], [4, plus(8), 0]);
   r = retour(r.parcours, "A1-1", plus(7), false, {deuxieme: true});
-  assert.deepEqual([etoile(r.parcours, "A1-1").b, etoile(r.parcours, "A1-1").e, etoile(r.parcours, "A1-1").x & 1], [3, plus(8), 1]);
-  r = retour(r.parcours, "A1-1", plus(8), true);
-  assert.deepEqual([etoile(r.parcours, "A1-1").b, etoile(r.parcours, "A1-1").e, etoile(r.parcours, "A1-1").x], [4, plus(15), 0], "elle remonte, le retour raté s'efface");
+  assert.deepEqual([r.mouvement.perdue, etoile(r.parcours, "A1-1").b, etoile(r.parcours, "A1-1").e], [true, 0, null]);
 });
 
 test("l'appli regarde l'étoile, pas l'élève : une étoile du CP gagnée du premier coup par un élève qui a appris d'autres étoiles entre en boîte 4", () => {
@@ -198,15 +197,18 @@ test("l'appli regarde l'étoile, pas l'élève : une étoile du CP gagnée du pr
 
 // ------------------------------------------------------------------ la sorte ratée
 
-test("la sorte d'un calcul raté : rangée dans `x` (× 4), rendue par tirerCalculsDuJour, gardée par la règle B, effacée quand l'étoile monte", () => {
+test("la sorte d'un calcul raté : rangée dans `x` (× 4), rendue par tirerCalculsDuJour pour le 2e calcul, effacée quand le retour est réglé juste ou quand l'étoile part", () => {
   let p = apprendre(P.creerParcours(), "A1-1", J);
   let r = retour(p, "A1-1", plus(1), false, {sorte: 3});
   assert.equal(etoile(r.parcours, "A1-1").x, 2 + 4 * 3, "le 2e calcul attend (2) et la sorte 3");
   const attente = P.tirerCalculsDuJour(r.parcours, CARTE, {aujourdhui: plus(1), maximum: 99});
   assert.equal(attente[0].sorte, 3, "le 2e calcul : la même sorte");
-  r = retour(r.parcours, "A1-1", plus(1), false, {deuxieme: true, sorte: 3});
-  assert.equal(etoile(r.parcours, "A1-1").x, 1 + 4 * 3, "la règle B : un retour raté (1) et la sorte 3");
-  assert.equal(r.mouvement.sorte, 3);
+  // (Lot correctif du 29/11 : le 2e faux fait partir l'étoile — plus de sorte gardée.)
+  const partie = retour(r.parcours, "A1-1", plus(1), false, {deuxieme: true, sorte: 3});
+  assert.deepEqual([partie.mouvement.perdue, etoile(partie.parcours, "A1-1").x], [true, 0]);
+  // Le 2e calcul juste (un accident) : la sorte reste pour le retour suivant, qui commence par elle.
+  r = retour(r.parcours, "A1-1", plus(1), true, {deuxieme: true, sorte: 3});
+  assert.equal(etoile(r.parcours, "A1-1").x, 4 * 3);
   assert.equal(P.tirerCalculsDuJour(r.parcours, CARTE, {aujourdhui: plus(2), maximum: 99})[0].sorte, 3, "le retour suivant commence par elle");
   r = retour(r.parcours, "A1-1", plus(2), true, {sorte: 3});
   assert.equal(etoile(r.parcours, "A1-1").x, 0, "elle monte : la sorte s'efface");

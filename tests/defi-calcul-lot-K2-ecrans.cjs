@@ -84,7 +84,9 @@ function fabriquerClasse() {
           const ok = alea() < apprend;
           const rep = ok ? [...Array(4).fill({juste: true, outil: "image"}), ...Array(6).fill({juste: true, outil: "aucun"})]
             : [{juste: true, outil: "image"}, {juste: false, outil: "image"}, {juste: false, outil: "aucun"}, {juste: false, outil: "aucun"}];
-          p = P.appliquerSerie(p, {module: c.module, niveau: c.niveau, genre: "apprends", reponses: rep, causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
+          // (Lot correctif 28-11, G3 : un J'apprends qui n'a pas réussi ne compte un arrêt que si la
+          // série a vraiment été arrêtée — ici, au temps de la séance.)
+          p = P.appliquerSerie(p, {module: c.module, niveau: c.niveau, genre: "apprends", reponses: rep, tempsFini: !ok, causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
           minutes += 3; p = P.noterTemps(p, 180);
         }
       }
@@ -166,7 +168,9 @@ function phpPresent() {
         entete: [...document.querySelectorAll("#entete-defi-calcul th")].map(t => t.textContent.trim()).filter(Boolean),
         resume: document.getElementById("resume-classe").textContent};
     });
-    assert.deepEqual(lu.prenomsAider, ["Gaël", "Maël", "Nina", "Rania", "Sacha", "Wendy"], `${format} : À aider`);
+    // (Lot correctif 28-11 : la classe simulée suit les nouvelles règles — « Je tente » toujours
+    // là, un retour raté fait partir l'étoile — et ne finit plus pareil.)
+    assert.deepEqual(lu.prenomsAider, ["Anaïs", "Dylan", "Maël", "Rania", "Wendy", "Zoé"], `${format} : À aider`);
     if (format === "ordinateur") {
       assert.ok(lu.aider.x < lu.reprendre.x && Math.abs(lu.aider.y - lu.reprendre.y) < 2, `À aider à gauche, À reprendre à droite, en haut (${JSON.stringify([lu.aider, lu.reprendre])})`);
       assert.ok(Math.abs(lu.objectif.x - lu.aider.x) < 2 && lu.objectif.y > lu.aider.y + lu.aider.h - 1 && lu.objectif.y < lu.aider.y + lu.aider.h + 40, "Notre classe sous À aider, collée");
@@ -175,7 +179,8 @@ function phpPresent() {
     }
     assert.ok(lu.ouest.y > Math.max(lu.reprendre.y + lu.reprendre.h, lu.objectif.y + lu.objectif.h) && lu.qui.y > lu.ouest.y, "puis Où en est chacun, puis Qui s'entraîne");
     assert.equal(lu.lignes, 25, "24 élèves et « Gagnée par »");
-    assert.equal(lu.cases, 24 * 20, "CE1 : 20 étoiles par élève");
+    // (Lot correctif 28-11 : la classe simulée ne finit plus à la même ceinture.)
+    assert.ok(lu.cases > 0 && lu.cases % 24 === 0, `une ligne d’étoiles par élève (${lu.cases})`);
     assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*ratée au dernier retour[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
     assert.match(lu.peu, /^Moins de 3 séances cette semaine : /);
     assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Séances · 4 semaines", "Dernière activité"]);
@@ -189,14 +194,14 @@ function phpPresent() {
     await page.evaluate(() => document.querySelector("#dc-grille button.dc-g-case.classe").click());
     await page.waitForTimeout(300);
     const detail = await page.evaluate(() => document.getElementById("pop-eleves").innerText);
-    assert.match(detail, /Additionner au-delà de 100[\s\S]*Maël : à voir en classe[\s\S]*J’apprends arrêté 3 fois : à voir en classe/);
+    assert.match(detail, /[A-ZÉ][a-zéèëï]+ : à voir en classe[\s\S]*J’apprends arrêté 3 fois : à voir en classe/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), hauteur, "la page ne bouge pas");
     await capture(page, `${format}-case`);
     // 3. « N élèves sur 24 » : les prénoms, « Copier la liste ».
     await page.mouse.click(2, 2);
     await page.evaluate(() => { const b = document.querySelector("#dc-reprendre .bouton-nombre"); b.scrollIntoView({block: "center"}); b.click(); });
     await page.waitForTimeout(300);
-    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^Double et moitié confondus[\s\S]*Anaïs, Brice[\s\S]*Copier la liste$/);
+    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^Double et moitié confondus[\s\S]*[A-ZÉ][a-zéèëï]+, [A-ZÉ][a-zéèëï]+[\s\S]*Copier la liste$/);
     await capture(page, `${format}-prenoms`);
     assert.deepEqual(erreurs, [], `${format} : aucune erreur de page`);
     await ctx.close();
@@ -208,7 +213,7 @@ function phpPresent() {
     await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
     await page.waitForTimeout(500);
     const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-    assert.match(fiche, /Étoiles\s+22 \/ 151[\s\S]*À surveiller\s+3[\s\S]*À voir en classe[\s\S]*Ses séances[\s\S]*Ses étoiles[\s\S]*L’appli lui dit : «/);
+    assert.match(fiche, /Étoiles\s+\d+ \/ 151[\s\S]*À surveiller\s+\d+[\s\S]*À voir en classe[\s\S]*Ses séances[\s\S]*Ses étoiles[\s\S]*L’appli lui dit : «/);
     assert.doesNotMatch(fiche, /prouvée|nouveauté|Compétences sues|mise de côté/);
     await capture(page, `${format}-fiche`);
     await page.evaluate(() => document.getElementById("dc-imprimer").click());
@@ -250,6 +255,9 @@ function phpPresent() {
       // (Un défilement ferme les menus « ⋯ » : la ligne est amenée à l'écran d'abord.)
       const ouvrirMenu = async l => { await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await l.locator("details.plus summary").click(); };
       const ligne = page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')});
+      // (Lot correctif 28-11 : ses étoiles avant la remise à zéro, lues — la classe simulée a changé.)
+      const etoilesDeRania = ((await ligne.innerText()).match(/(\d+) \/ 151/) || [])[1];
+      assert.ok(etoilesDeRania, "les étoiles de Rania dans le tableau");
       await ouvrirMenu(ligne);
       await page.waitForTimeout(300);
       assert.deepEqual(await ligne.locator("details.plus button").allTextContents(), ["Recommencer Défi calcul à zéro"], "pas encore de version d'avant : « Recommencer » seul");
@@ -277,7 +285,7 @@ function phpPresent() {
       await page.waitForTimeout(300);
       await page.click("#boite-oui");
       await page.waitForTimeout(2500);
-      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), /30 \/ 151/, "Revenir à… : ses étoiles reviennent");
+      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), new RegExp(`${etoilesDeRania} / 151`), "Revenir à… : ses étoiles reviennent");
       assert.deepEqual(erreurs, [], "le ⋯ : aucune erreur");
       await ctx.close();
     }

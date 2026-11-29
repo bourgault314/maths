@@ -105,9 +105,10 @@ test("la page : on te montre (le 1er temps de la leçon), puis la série « appr
   assert.match(PAGE, /const NOM_SANS_AIDE = "Sans aide";/);
   assert.match(PAGE, /if \(serie\.genre === "apprends" && !serie\.ecrisFait && suivi\.outil === "aucun"\) \{ lancerEcris\(serie\); return; \}/);
   assert.match(PAGE, /temps: tempsDe\(pratique\.module, pratique\.niveau\)\.slice\(-1\), index: 0, revoir: false, pratique\};/);
-  // Les calculs qui changent : jamais ceux de la leçon ; les sortes couvertes à la fin.
+  // Les calculs qui changent : jamais ceux de la leçon. (Lot correctif du 29/11 : les sortes ne sont plus une
+  // condition de fin — la variété se fait au tirage, varierLaSuite.)
   assert.match(PAGE, /genre: "entraine", total: PARCOURS\.SEUILS\.entraine\.maximum, exclure: lecon\.base\.textes/);
-  assert.match(PAGE, /if \(serie\.genre !== "entraine" && serie\.genre !== "apprends"\) return true;/);
+  assert.match(PAGE, /if \(suivi\.outil === "aucun"\) varierLaSuite\(serie\);/);
   // La fin d'un temps n'enregistre plus rien : J'apprends se termine dans finish.
   const avancer = PAGE.slice(PAGE.indexOf("function avancerTemps()"), PAGE.indexOf("function commencerPratique("));
   assert.ok(!avancer.includes("appliquerSerie") && !avancer.includes("noterEtape"));

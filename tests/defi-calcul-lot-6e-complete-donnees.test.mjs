@@ -60,7 +60,9 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
       assert.deepEqual(apres.modules[id].c, l.c, `${id}.c`);
       PAR_ETOILE.forEach(champ => {
         assert.equal(apres.modules[id][champ].length, P.NIVEAUX[id], `${id}.${champ}`);
-        assert.deepEqual(apres.modules[id][champ].slice(0, l[champ].length), l[champ], `${id}.${champ} : rien ne bouge`);
+        // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance.)
+        const avantLot = champ === "e" ? l.e.map((jour, i) => (l.b[i] ? jour : null)) : l[champ];
+        assert.deepEqual(apres.modules[id][champ].slice(0, l[champ].length), avantLot, `${id}.${champ} : rien ne bouge`);
         apres.modules[id][champ].slice(l[champ].length).forEach(v => assert.deepEqual(v, VIDE[champ], `${id}.${champ} : la case neuve est vide`));
       });
     });

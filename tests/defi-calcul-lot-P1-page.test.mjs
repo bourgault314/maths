@@ -75,9 +75,11 @@ test("2. la carte à l'ordinateur : les lignes à la hauteur de l'étage le plus
   const poser = corps("poserLignes");
   assert.ok(poser.includes('zone.style.minHeight = "";'), "la hauteur est remise à zéro à chaque fois");
   assert.ok(poser.includes("window.innerWidth > ECHELLE.telephone"), "hors téléphone seulement");
-  assert.ok(/carte\.etages\.forEach\(e => \{\s*zone\.replaceChildren\(\.\.\.lignesDe\(e\)\);\s*haute = Math\.max\(haute, zone\.offsetHeight\);/.test(poser), "chaque étage mesuré");
-  assert.ok(poser.includes("zone.style.minHeight = `${haute}px`;"), "la plus grande hauteur gardée");
-  assert.ok(/if \(haute > 0\) zone\.style\.minHeight = `\$\{haute\}px`;\s*\}\s*zone\.replaceChildren\(\.\.\.lignesDe\(etage\)\);\s*\}/.test(poser), "l'étage affiché posé en dernier");
+  // (Lot correctif 28-11 : la hauteur exacte, arrondie au-dessus, et l'étage le plus haut retenu —
+  // l'échelle se cherche avec lui.)
+  assert.ok(/carte\.etages\.forEach\(e => \{\s*zone\.replaceChildren\(\.\.\.lignesDe\(e\)\);[\s\S]*?const h = zone\.getBoundingClientRect\(\)\.height/.test(poser), "chaque étage mesuré");
+  assert.ok(poser.includes("zone.style.minHeight = `${Math.ceil(haute)}px`;"), "la plus grande hauteur gardée");
+  assert.ok(/if \(haute > 0\) zone\.style\.minHeight = `\$\{Math\.ceil\(haute\)\}px`;\s*\}\s*zone\.replaceChildren\(\.\.\.lignesDe\(etage\)\);\s*\}/.test(poser), "l'étage affiché posé en dernier");
   assert.ok(corps("renderCarte").includes("poserLignes(carte, etage, lignesDe);"));
   // Les lignes restent serrées en haut : la place en trop est dessous.
   assert.match(CSS, /\.ck-lignes \{ display: grid; align-content: start;/);
@@ -121,18 +123,21 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
   }
 });
 
-test("4. le panneau : « Plus facile » après un « Je tente » raté aujourd'hui, avec le nom de l'étoile ; il ouvre son panneau", () => {
+test("4. le panneau : « Plus facile » après un « Je tente » raté, avec le nom de l'étoile, sur sa rangée sous « Je tente » et « J'apprends » (lot correctif du 29/11) ; il ouvre son panneau", () => {
   const panneau = corps("ouvrirPanneau");
-  assert.ok(panneau.includes("facile = PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance());"));
-  assert.ok(/if \(e\.tente === "aujourdhui"\) \{[^}]*Tu pourras retenter demain\.[^}]*facile = PARCOURS\.plusFacile/.test(panneau), "seulement après un « Je tente » raté aujourd'hui");
-  assert.ok(panneau.includes('boutons.push(["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]);'));
+  assert.ok(panneau.includes("const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;"));
+  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", BOUTON_TENTE, "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));'), "les deux, toujours");
+  assert.ok(panneau.includes('const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
+  assert.ok(panneau.includes('rangee.classList.add("ck-facile");'));
+  assert.ok(!panneau.includes("Tu pourras retenter demain"));
   const ouvrir = corps("ouvrirPlusFacile");
   assert.ok(ouvrir.includes("ouvrirPanneau(cible.module, cible.niveau, bouton);"));
-  // Le moteur, joué : « Demis et quarts, avec 3/4 » raté → une étoile plus facile.
+  // Le moteur, joué : la première étoile ratée — « Je tente » reste, le raté est noté.
   let p = P.creerParcours();
   const c = P.etatSeance(p, CARTE, {aujourdhui: JOUR}).continuer;
   p = P.appliquerTentative(p, {module: c.module, niveau: c.niveau, reponses: [{juste: false}, {juste: false}]}, {aujourdhui: JOUR, carte: CARTE}).parcours;
-  assert.equal(P.etatEtoile(p, CARTE, c.module, c.niveau, {aujourdhui: JOUR}).tente, "aujourdhui");
+  const e = P.etatEtoile(p, CARTE, c.module, c.niveau, {aujourdhui: JOUR});
+  assert.deepEqual([e.tente, e.rate, e.actions.tente, e.actions.apprends], ["", true, true, true]);
 });
 
 test("5. « Je tente » réussi : « dans une semaine » quand l'étoile est gagnée du premier coup, sinon « demain »", () => {
@@ -153,20 +158,21 @@ test("5. « Je tente » réussi : « dans une semaine » quand l'étoile est gag
   assert.equal(r2.evenements.find(e => e.type === "gagnee").duPremierCoup, false);
 });
 
-test("6. « Je tente » raté : « Continuer » d'abord, « J'apprends » à côté, « Ensuite : … (plus facile) », la phrase ; les erreurs au bilan", () => {
+test("6. « Je tente » raté (lot correctif du 29/11) : « Pas encore. », « J'apprends » d'abord, « Je retente » à côté, « Plus facile » dessous, « ← La carte » ; les erreurs au bilan", () => {
   const bilan = corps("renderBilanTente");
-  assert.ok(bilan.includes('basDeBilan(fin, ["Continuer", "primary", continuerSeance], ["J’apprends", "secondary", apprendre])'));
-  assert.ok(bilan.includes('const facile = etoile && c.raison === "plusFacile";'));
-  assert.ok(bilan.includes('if (facile) carteR.append(phrase(soude("On cherche par où commencer : «\\u00a0Continuer\\u00a0» te propose plus facile.")));'), "les guillemets soudés à « Continuer »");
-  // (Lot « la 6e complète » : le nom s'écrit avec ses fractions ; ecrireAvecFractions soude le texte.)
-  assert.ok(bilan.includes('ecrireAvecFractions(ensuite, `Ensuite : ${nomCompetence(c.module, c.niveau)}${facile ? " (plus\\u00a0facile)" : ""}`);'), "« (plus facile) » jamais coupé");
-  assert.ok(bilan.includes("const etoile = !fin && c.type === \"etoile\";"), "rien de plus quand la séance est finie");
+  assert.ok(bilan.includes('carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true})'));
+  assert.ok(bilan.includes('paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))'));
+  assert.ok(bilan.includes("const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;"));
+  assert.ok(bilan.includes('rangee.classList.add("ck-facile-bilan");'));
+  assert.ok(bilan.includes('else morceaux.push(lienDiscret("← La carte", () => ouvrirCarte()));'));
+  assert.ok(!bilan.includes('["Continuer", "primary", continuerSeance], ["J’apprends"'), "plus de « Continuer » sur ce bilan");
+  assert.ok(!bilan.includes("On cherche par où commencer"));
   // Les erreurs de « Je tente » : rien pendant le test, corrigées au bilan.
   const suite = corps("suiteDuBilan");
   assert.ok(/if \(arrete\) \$\("corrections"\)\.replaceChildren\(\);\s*else renderCorrections\(serie\);/.test(suite));
   assert.ok(!/genre === "tente"[^\n]*\$\("corrections"\)\.replaceChildren/.test(suite), "« Je tente » n'efface plus les corrections");
   assert.ok(corps("montrerRetour").includes('const auTest = serie.genre === "tente";'), "pendant le test, ✓ ou ✗ seulement");
-  assert.match(CSS, /\.ck-ensuite \{[^}]*text-align: center;/);
+  assert.match(CSS, /\.seance-suite > \.boutons\.ck-facile-bilan \{/);
 });
 
 test("7. « Séance terminée » en lignes : ✓ Mes calculs du jour (« 9 retrouvés sur 10 »), les ceintures, « N étoiles gagnées »", () => {
@@ -206,8 +212,8 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
   const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))));
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile revient demain ; encore deux faux, elle part, et je peux la regagner quand je veux.",
-    "6 calculs sans aide. 5 justes : l’étoile est à moi. Raté ? Je peux essayer plus facile, ou apprendre.",
+    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    "Jusqu’à 6 calculs sans aide · 5 justes pour gagner. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     "On me montre, puis je fais avec l’aide ; c’est réussi à 5 justes sur les 6 derniers, sans aide. Ici, se tromper ne compte pas.",
     "Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ]) assert.ok(notice.includes(phrase), phrase.slice(0, 50));
@@ -264,16 +270,20 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
   const sorte = CORE.numeroDeSorte(calcul);
   p = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, ms: 3000, sorte}, {aujourdhui: J, carte: CARTE}).parcours;
   assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J})[0].sorte, sorte, "le 2e calcul : la sorte du premier");
-  p = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, ms: 3000, sorte}, {aujourdhui: J, carte: CARTE}).parcours;
-  const lendemain = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: P.ajouterJours(J, 1)});
-  assert.equal(lendemain[0].sorte, sorte, "la règle B : le retour du lendemain commence par la sorte ratée");
+  // (Lot correctif du 29/11 : le 2e calcul juste, un accident — le retour du lendemain commence par la sorte ratée ;
+  // le 2e faux, l'étoile part.)
+  const accident = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: true, ms: 3000, sorte, deuxieme: true}, {aujourdhui: J, carte: CARTE}).parcours;
+  const lendemain = P.tirerCalculsDuJour(accident, CARTE, {aujourdhui: P.ajouterJours(J, 1)});
+  assert.equal(lendemain[0].sorte, sorte, "le retour du lendemain commence par la sorte ratée");
   assert.equal(CORE.numeroDeSorte(CORE.genererUn("A1-1", 99, {tour: 12, sorte: lendemain[0].sorte})), sorte);
+  p = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, ms: 3000, sorte}, {aujourdhui: J, carte: CARTE}).parcours;
+  assert.equal(p.modules.A1.b[0], 0, "deux faux : elle part");
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261128-1">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261128-1"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261127-2"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261129-1">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261129-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261129-1"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
