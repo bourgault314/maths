@@ -290,7 +290,7 @@
   // que deux appareils partis du même état (un téléphone resté hors
   // connexion, un onglet resté ouvert depuis la veille, l'ordinateur du
   // collège) se réunissent sans rien perdre ni rien compter de travers.
-  // Deux listes de plus par module, aucune autre clé :
+  // Une liste de plus par module, aucune autre clé :
   //   w   le DERNIER GESTE QUI A RÉGLÉ l'étoile : son jour et sa sorte, en un
   //       nombre — (le jour depuis le 01/01/2026, + 1) × 5 + le rang : 0 un
   //       gain, ou un retour réussi au premier calcul (même lent) ; 1 le
@@ -304,18 +304,16 @@
   //       récente n'est jamais effacée par un vieux raté ; le même jour, le
   //       rang le plus haut est aussi le plus prudent (un calcul faux passe
   //       devant une réussite, une perte devant les deux), sauf un regain,
-  //       qui vient toujours après la perte ;
-  //   es  les ESSAIS de l'étoile depuis qu'elle a été réglée (« Je tente »
-  //       raté, J'apprends arrêté) : 4 cases par étoile, un identifiant court
-  //       par essai — (le jour + 1) × 128, + un tirage sur l'onglet et le
-  //       compteur, × 2, + 0 (« Je tente ») ou 1 (J'apprends). Deux essais
-  //       joués chacun de son côté comptent pour deux, le même essai revu
-  //       deux fois pour un. Les 4 plus récents sont gardés ; un plus ancien
-  //       que les 4 gardés est déjà compté.
-  // `q`, le jour du dernier « Je tente » raté, ne recule jamais. Une
-  // progression de version 15 se relit SANS RIEN PERDRE : `w` et `es` vides.
-  // Le serveur refuse l'écriture d'une page de version 15 (« version_min »
-  // 16) : elle effacerait `w` et `es`.
+  //       qui vient toujours après la perte.
+  // (Correctif du 30/11, relecture de Codex, « lot simplifié » choisi par
+  // Gwenaël : plus d'identifiant d'essai `es`. Les essais d'une étoile pas
+  // tenue se réunissent par le plus grand de chaque compte : deux essais
+  // joués SANS CONNEXION sur deux appareils comptent pour un, comme avant ;
+  // rien d'autre ne disparaît.)
+  // `q`, le jour du dernier « Je tente » raté, ne recule jamais (pas même sur
+  // un appareil dont l'horloge recule). Une progression de version 15 se
+  // relit SANS RIEN PERDRE : `w` vide. Le serveur refuse l'écriture d'une
+  // page de version 15 (« version_min » 16) : elle effacerait `w`.
   const VERSION = 16;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
@@ -977,8 +975,8 @@
     return Array.from({length: nombre}, () => valeur);
   }
 
-  // Version 16 : le jour d'un geste, en nombre (0 le 01/01/2026 ; borné : un
-  // identifiant d'essai reste sous le million que le serveur accepte).
+  // Version 16 : le jour d'un geste, en nombre (0 le 01/01/2026 ; borné, en
+  // 2047 : `w` reste sous les 39 059 que le serveur accepte).
   const JOUR_ZERO = "2026-01-01";
   const JOURS_MAX = 7810;
   function indexDuJour(jour) {
@@ -990,40 +988,19 @@
   const RANG = Object.freeze({regle: 0, attend: 1, retrouve: 2, perdue: 3, regagnee: 4});
   const W_MAX = (JOURS_MAX + 1) * W_RANGS + W_RANGS - 1;
   const jourDeW = w => Math.floor(w / W_RANGS) - 1;
+  const rangDeW = w => w % W_RANGS;
   // Il ne redescend jamais, même sur un appareil dont l'horloge recule : le
-  // geste suivant est toujours au-dessus du précédent.
+  // geste suivant est toujours au-dessus du précédent. Correctif du 30/11
+  // (relecture de Codex, bloquant 4) : quand l'horloge recule, le geste garde
+  // son VRAI rang — il prend le jour du geste d'avant si son rang est plus
+  // haut (une perte après un premier calcul faux), sinon le jour suivant.
+  // (Avant : « + 1 », qui donnait à une perte le rang d'une étoile
+  // retrouvée.)
   function poserW(ligne, index, aujourdhui, rang) {
-    const voulu = (indexDuJour(aujourdhui) + 1) * W_RANGS + rang;
-    ligne.w[index] = Math.min(W_MAX, Math.max(voulu, ligne.w[index] + 1));
-  }
-  // `es` : les essais (voir « Version 16 »), ESSAIS cases par étoile, du plus
-  // récent au plus ancien, 0 dans les cases vides.
-  const ESSAIS = 4;
-  const ID_JOUR = 128;
-  const ID_MAX = (JOURS_MAX + 1) * ID_JOUR + ID_JOUR - 1;
-  const ESSAI = Object.freeze({tente: 0, apprends: 1});
-  function essaisDe(ligne, index) {
-    return ligne.es.slice(index * ESSAIS, index * ESSAIS + ESSAIS).filter(Boolean);
-  }
-  function poserEssais(ligne, index, ids) {
-    const gardes = [...new Set(ids.filter(id => Number.isInteger(id) && id >= ID_JOUR && id <= ID_MAX))].sort((x, y) => y - x).slice(0, ESSAIS);
-    for (let rang = 0; rang < ESSAIS; rang += 1) ligne.es[index * ESSAIS + rang] = gardes[rang] || 0;
-  }
-  // L'identifiant d'un essai : le jour, puis un tirage qui ne dépend que de
-  // l'étoile, de l'onglet (`source`, tiré au hasard dans chaque onglet) et du
-  // compteur de l'étoile — deux appareils partis du même état n'ont pas le
-  // même onglet ; sur un même onglet, le compteur a monté.
-  function idEssai(id, index, aujourdhui, source, compteur, type) {
-    let h = 2166136261;
-    const texte = `${id}-${index}-${entier(source, 0, SOURCE_MAX)}-${compteur}`;
-    for (let rang = 0; rang < texte.length; rang += 1) {
-      h ^= texte.charCodeAt(rang);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return (indexDuJour(aujourdhui) + 1) * ID_JOUR + (h % (ID_JOUR / 2)) * 2 + type;
-  }
-  function noterEssai(id, ligne, index, aujourdhui, source, type) {
-    poserEssais(ligne, index, [...essaisDe(ligne, index), idEssai(id, index, aujourdhui, source, ligne.g[index], type)]);
+    const ancien = ligne.w[index];
+    let voulu = (indexDuJour(aujourdhui) + 1) * W_RANGS + rang;
+    if (voulu <= ancien) voulu = (jourDeW(ancien) + (rang > rangDeW(ancien) ? 1 : 2)) * W_RANGS + rang;
+    ligne.w[index] = Math.min(W_MAX, voulu);
   }
 
   // La ligne d'un module (version 12) : une case par étoile dans chaque
@@ -1035,17 +1012,18 @@
   function moduleVide(id, niveaux = NIVEAUX[id]) {
     const k = niveaux;
     return {vu: null, b: listeDe(k), e: listeDe(k, null), a: listeDe(k), x: listeDe(k), r: listeDe(k), q: listeDe(k, null),
-      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), es: listeDe(k * ESSAIS), c: {}};
+      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), c: {}};
   }
 
-  // Lot F4 : lire et écrire `ar`. Au-delà du 9e arrêt, le compte tourne
-  // (10 → 7, 11 → 8, 12 → 9) au lieu de rester à 9 : la semaine d'attente
-  // revient tous les 3 arrêts (12e, 15e…), pas à chaque arrêt. Il ne dépasse
-  // donc jamais 9 (`ar` : 29 au plus).
+  // Lot F4 : lire et écrire `ar` (29 au plus). Correctif du 30/11 (relecture
+  // de Codex, bloquant 3) : le compte s'arrête à 9 au lieu de tourner (10 →
+  // 7) — la semaine d'attente qui revenait tous les 3 arrêts n'existe plus
+  // depuis le lot correctif du 29/11, et un compte qui redescend se
+  // réunissait de travers (une copie d'avant remontait à 9). « À voir en
+  // classe » dès le 3e arrêt, inchangé.
   const ARRETS_MAX = 9;
   function arretSuivant(arrets) {
-    const suivant = arrets + 1;
-    return suivant > ARRETS_MAX ? suivant - SEUILS.apprends.arrets : suivant;
+    return Math.min(ARRETS_MAX, arrets + 1);
   }
   const arretsDe = (ligne, index) => Math.floor(ligne.ar[index] / 3);
   const repriseDe = (ligne, index) => ligne.ar[index] % 3;
@@ -1141,8 +1119,6 @@
     ligne.ar = normaliserListe(brut.ar, k, ARRETS_MAX * 3 + REPRISE.seul);
     ligne.g = normaliserListe(brut.g, k, SEUILS.compteur);
     ligne.w = normaliserListe(brut.w, k, W_MAX);
-    const essaisLus = Array.isArray(brut.es) ? brut.es : [];
-    for (let i = 0; i < k; i += 1) poserEssais(ligne, i, essaisLus.slice(i * ESSAIS, i * ESSAIS + ESSAIS).map(id => entier(id, 0, ID_MAX)));
     ligne.d = normaliserDates(brut.d, k);
     ligne.s = normaliserDates(brut.s, k);
     const echeances = Array.isArray(brut.e) ? brut.e : [];
@@ -1156,7 +1132,7 @@
       // gagnait à compteur égal, et l'étoile partait).
       if (entier(boites[i], 0, SEUILS.revision.boites, -1) < 0) {
         ligne.x[i] = 0; ligne.ar[i] = 0; ligne.r[i] = 0; ligne.g[i] = 0;
-        ligne.w[i] = 0; poserEssais(ligne, i, []);
+        ligne.w[i] = 0;
       }
       if (ligne.b[i]) {
         // Gagnée : une échéance (abîmée ou absente : le jour de la
@@ -1173,7 +1149,6 @@
         ligne.e[i] = dateOuNull(echeances[i]) || jour;
         if (ligne.e[i] > ajouterJours(jour, DELAI_MAX + 365)) ligne.e[i] = jour;
         ligne.ar[i] = 0; ligne.r[i] = 0;
-        poserEssais(ligne, i, []);
         ligne.q[i] = ligne.x[i] & X_SECOND ? rates[i] : null;
       } else {
         // Pas tenue : rien du retour ; le jour du dernier « Je tente » raté
@@ -1189,9 +1164,8 @@
         // Mon espace comptait « +1 étoile cette semaine » sur une étoile
         // jamais tenue. Gagnée puis perdue, elle garde son jour d'entrée.
         if (!ligne.pe[i]) ligne.d[i] = null;
-        // Version 16 : des essais seulement s'il en reste à compter ; un
-        // dernier geste réglé seulement sur une étoile déjà gagnée un jour.
-        if (!ligne.r[i] && !ligne.ar[i]) poserEssais(ligne, i, []);
+        // Version 16 : un dernier geste réglé seulement sur une étoile déjà
+        // gagnée un jour.
         if (!ligne.pe[i]) ligne.w[i] = 0;
       }
       // Solide un jour : seulement une étoile déjà gagnée un jour.
@@ -2568,9 +2542,10 @@
     if (lecon) ligne.a[index] = 1;
     // Version 16 : gagnée le jour même d'une perte, elle est « regagnée »
     // (au-dessus de la perte) ; sinon un geste réglé comme un autre.
-    const regagnee = ligne.w[index] > 0 && jourDeW(ligne.w[index]) === indexDuJour(aujourdhui);
+    // (Correctif du 30/11 : « le jour même » ou plus tard — une horloge qui
+    // a reculé depuis la perte.)
+    const regagnee = ligne.w[index] > 0 && jourDeW(ligne.w[index]) >= indexDuJour(aujourdhui);
     poserW(ligne, index, aujourdhui, regagnee ? RANG.regagnee : RANG.regle);
-    poserEssais(ligne, index, []);
     marquer(id, ligne, index);
   }
 
@@ -2588,7 +2563,6 @@
     ligne.q[index] = null;
     ligne.pe[index] = Math.min(SEUILS.retour.perdues, ligne.pe[index] + 1);
     poserW(ligne, index, aujourdhui, RANG.perdue);
-    poserEssais(ligne, index, []);
     marquer(id, ligne, index);
   }
 
@@ -2663,9 +2637,13 @@
         // semaine d'attente au 3e arrêt : « à voir en classe » (pour le
         // professeur) seulement ; l'étoile reste jouable.
         const arrets = arretSuivant(arretsDe(ligne, n - 1));
+        // (Correctif du 30/11 : au 9e arrêt et après, le compte ne monte
+        // plus ; la reprise ne recule pas non plus — `ar` ne redescend
+        // jamais, une copie d'avant ne peut pas le remonter.)
+        const avant = ligne.ar[n - 1];
         poserArret(ligne, n - 1, arrets, suivi.reprise);
+        ligne.ar[n - 1] = Math.max(avant, ligne.ar[n - 1]);
         ligne.e[n - 1] = null;
-        noterEssai(id, ligne, n - 1, aujourdhui, source, ESSAI.apprends);
         marquer(id, ligne, n - 1);
         evenements.push({type: "arrete", module: id, niveau: n, reprise: suivi.reprise, arrets, aVoir: arrets === SEUILS.apprends.arrets, retour: null,
           pause: suivi.total >= SEUILS.apprends.maximum});
@@ -2750,8 +2728,10 @@
       if (seance) compterEnCours(copie, EN_COURS.prouvees, 1, source);
     } else {
       ligne.r[n - 1] = Math.min(SEUILS.tente.essais, ligne.r[n - 1] + 1);
-      ligne.q[n - 1] = aujourdhui;
-      noterEssai(id, ligne, n - 1, aujourdhui, source, ESSAI.tente);
+      // (Correctif du 30/11, relecture de Codex, bloquant 4 : le plus récent
+      // de l'ancien jour et d'aujourd'hui — une horloge qui recule ne
+      // l'antidate pas.)
+      ligne.q[n - 1] = dateLaPlusRecente(ligne.q[n - 1], aujourdhui);
       marquer(id, ligne, n - 1);
       // (Lot correctif du 29/11 : plus jamais fermé — `ferme` reste faux.)
       evenements.push({type: "tenteRate", module: id, niveau: n, ferme: false});
@@ -3563,15 +3543,18 @@
   // jamais annulée par une copie plus ancienne.
   // Version 16 (lot « deux appareils », 29/11/2026 ; vieux code B4 et G2,
   // rapport C) : la décision sur une étoile ne se prend plus sur son
-  // compteur, mais sur l'ORDRE DE SES GESTES — son dernier geste réglé `w`,
-  // puis ses essais `es` (fusionnerEtoile, fusionnerEssais). Avant, deux
+  // compteur, mais sur l'ORDRE DE SES GESTES — son dernier geste réglé `w`
+  // (fusionnerEtoile, fusionnerEssais). Avant, deux
   // « Je tente » ratés chacun de son côté n'en faisaient qu'un, daté du
   // plus ancien ; et un retour raté au collège effaçait deux retours réussis
   // depuis au téléphone (une perte compte deux crans au compteur, une
   // réussite un seul). Les trois égalités tiennent toujours.
-  // Limite connue : un compte d'erreurs par cause monté des deux côtés garde
-  // le plus grand, pas la somme (un compte exact demanderait de garder les
-  // écarts par appareil) : c'est un « au moins ».
+  // Limites connues (lot simplifié du 30/11, choisi par Gwenaël) : deux
+  // essais joués sans connexion sur deux appareils comptent pour un (le plus
+  // grand des deux comptes) ; trois pertes réparties sur deux appareils
+  // peuvent n'en faire que deux (`pe` : le plus grand) ; un compte d'erreurs
+  // par cause monté des deux côtés garde le plus grand, pas la somme. Ce
+  // sont des « au moins ».
 
   function dateLaPlusRecente(premiere, seconde) {
     if (!premiere) return seconde || null;
@@ -3612,7 +3595,6 @@
 
   function copierBloc(ligne, source, i) {
     BLOC.forEach(cle => { ligne[cle][i] = source[cle][i]; });
-    poserEssais(ligne, i, essaisDe(source, i));
   }
 
   // Version 16 (lot « deux appareils ») — une étoile, des deux côtés :
@@ -3649,47 +3631,23 @@
     return fusionnerEssais(ligne, a, b, i);
   }
 
-  // Les essais d'une étoile pas tenue (version 16). Un identifiant connu d'un
-  // côté et pas de l'autre est un essai que l'autre n'a pas vu (un plus
-  // ancien que les 4 gardés d'une liste pleine est déjà compté).
-  //  - un seul côté a des essais que l'autre n'a pas vus : il a tout vu, il
-  //    l'emporte en bloc (ses comptes, sa reprise, son jour) ;
-  //  - les deux en ont : chaque côté ajoute ceux de l'autre — deux « Je
-  //    tente » ratés chacun de son côté font deux ratés, deux arrêts deux
-  //    arrêts ; J'apprends reprend au plus loin des deux ; le jour du dernier
-  //    raté est le plus récent ;
-  //  - aucun (les mêmes essais, ou des copies de version 15 sans
-  //    identifiant) : le plus grand de chaque compte, le jour le plus récent.
+  // Les essais d'une étoile pas tenue des deux côtés (correctif du 30/11, lot
+  // simplifié) : chaque compte se réunit à part — les « Je tente » ratés, le
+  // plus grand ; J'apprends, le plus grand nombre d'arrêts et, à arrêts
+  // égaux, la reprise la plus avancée (`ar` le plus grand : il ne redescend
+  // jamais) ; le jour du dernier raté, le plus récent. Deux essais joués
+  // chacun de son côté sans connexion comptent pour un ; rien ne disparaît.
+  // (Seulement à `w` égal : à `w` différent, la règle 1 garde les essais du
+  // côté le plus récent. Réunis « quel que soit `w` », un « Je tente » raté
+  // d'avant un regain ressortait après une nouvelle perte, et un appareil ne
+  // gardait plus son état face à sa propre copie d'avant.)
   function fusionnerEssais(ligne, a, b, i) {
-    const ia = essaisDe(a, i);
-    const ib = essaisDe(b, i);
-    const connu = (liste, id) => liste.includes(id) || (liste.length === ESSAIS && id < Math.min(...liste));
-    const seulsA = ia.filter(id => !connu(ib, id));
-    const seulsB = ib.filter(id => !connu(ia, id));
-    if (seulsA.length && !seulsB.length) return copierBloc(ligne, a, i);
-    if (seulsB.length && !seulsA.length) return copierBloc(ligne, b, i);
-    const tentes = liste => liste.filter(id => id % 2 === ESSAI.tente).length;
-    const lecons = liste => liste.length - tentes(liste);
-    let rates;
-    let arrets;
-    let reprise;
-    if (seulsA.length) {
-      rates = Math.max(a.r[i] + tentes(seulsB), b.r[i] + tentes(seulsA));
-      arrets = Math.max(arretsDe(a, i) + lecons(seulsB), arretsDe(b, i) + lecons(seulsA));
-      reprise = Math.max(repriseDe(a, i), repriseDe(b, i));
-    } else {
-      rates = Math.max(a.r[i], b.r[i]);
-      const [pa, pb] = [arretsDe(a, i), arretsDe(b, i)];
-      arrets = Math.max(pa, pb);
-      reprise = pa !== pb ? repriseDe(pa > pb ? a : b, i) : Math.max(repriseDe(a, i), repriseDe(b, i));
-    }
     ligne.b[i] = 0;
     ligne.e[i] = null;
     ligne.x[i] = 0;
-    ligne.r[i] = Math.min(SEUILS.tente.essais, rates);
-    poserArret(ligne, i, Math.min(ARRETS_MAX, arrets), reprise);
+    ligne.r[i] = Math.max(a.r[i], b.r[i]);
+    ligne.ar[i] = Math.max(a.ar[i], b.ar[i]);
     ligne.q[i] = ligne.r[i] ? dateLaPlusRecente(a.r[i] ? a.q[i] : null, b.r[i] ? b.q[i] : null) : null;
-    poserEssais(ligne, i, [...ia, ...ib]);
     return undefined;
   }
 
@@ -4165,12 +4123,9 @@
     COMPTEURS_K1B: Object.freeze({heriteMax: COMPTEUR_HERITE_MAX, joue: COMPTEUR_JOUE}),
     CLE_STOCKAGE,
     NIVEAUX,
-    // Lot « deux appareils » (version 16) : la forme de `w` et `es`.
-    ESSAIS,
+    // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,
     W_RANGS,
-    ID_MAX,
-    ID_JOUR,
     indexDuJour,
     CODES,
     SEUILS,

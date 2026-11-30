@@ -328,17 +328,15 @@ const CATALOGUE_APPLIS = [
         // calcul montent à 3 000 clés et 60 000 octets (les autres applis
         // gardent 2 000 et 40 000). La même mesure qu'avant, sur ce que le
         // serveur garde : une liste ne compte pas, seules les clés.
-        // Lot « deux appareils » (29/11/2026), version 16 : deux listes de
-        // plus par module — `w`, le dernier geste qui a réglé chaque étoile
-        // (son jour et sa sorte en un nombre, 0 à 39 059), et `es`, les essais
-        // de chaque étoile (4 identifiants courts par étoile, 0 à 999 935 :
-        // une liste de 36 nombres au plus, sous les 100 d'une liste). Le pire
-        // cas du générateur passe à 2 129 clés et 43 240 octets (1 979 et
-        // 37 285 avant) ; le collège entier (trois modules de plus, une
-        // quinzaine d'étoiles) reste sous 2 300 clés et 50 000 octets.
+        // Lot « deux appareils » (29/11/2026, correctif du 30/11), version
+        // 16 : une liste de plus par module — `w`, le dernier geste qui a
+        // réglé chaque étoile (son jour et sa sorte en un nombre, 0 à
+        // 39 059). (Les identifiants d'essai `es` du premier jet sont
+        // retirés : lot simplifié.) Le pire cas du générateur : 2 055 clés et
+        // 36 315 octets (1 980 et 34 491 avant le lot).
         'cles_max' => 3000,
         'octets_max' => 60000,
-        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'es', 'c',
+        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts'],
         'mots' => [],
@@ -430,9 +428,9 @@ const CATALOGUE_APPLIS = [
         // deux cases et jetterait D16. (Le moteur de la version 15 relit une
         // ligne de version 14 sans rien perdre.)
         // Lot « deux appareils » (29/11/2026) : 16. Une page de version 15 ne
-        // connaît ni `w` (le dernier geste réglé d'une étoile) ni `es` (ses
-        // essais) : relue puis renvoyée, sa progression les effacerait, et
-        // deux appareils se départageraient de nouveau mal. (Le moteur de la
+        // connaît pas `w` (le dernier geste réglé d'une étoile) : relue puis
+        // renvoyée, sa progression l'effacerait, et deux appareils se
+        // départageraient de nouveau mal. (Le moteur de la
         // version 16 relit une ligne de version 15 sans rien perdre.)
         'version_min' => 16,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
@@ -471,7 +469,7 @@ const CATALOGUE_APPLIS = [
         'listes' => [
             'b' => ['entier', 0, 7], 'a' => ['entier', 0, 1], 'x' => ['entier', 0, 243], 'r' => ['entier', 0, 2],
             'pe' => ['entier', 0, 3], 'ar' => ['entier', 0, 29], 'g' => ['entier', 0, 9999],
-            'w' => ['entier', 0, 39059], 'es' => ['entier', 0, 999935],
+            'w' => ['entier', 0, 39059],
             'e' => ['date'], 'q' => ['date'], 'd' => ['date'], 's' => ['date'],
             'p' => ['entier', 0, 99], 'j' => ['entier', 0, 5400], 'parts' => ['entier', 0, 9999],
             'ceintures' => ['date'], 'paliers' => ['date'], 'quarts' => ['entier', 0, 3],
@@ -512,7 +510,7 @@ const CATALOGUE_APPLIS = [
             'modules.*.x' => ['liste', ['entier', 0, 243]], 'modules.*.r' => ['liste', ['entier', 0, 2]],
             'modules.*.pe' => ['liste', ['entier', 0, 3]], 'modules.*.ar' => ['liste', ['entier', 0, 29]],
             'modules.*.g' => ['liste', ['entier', 0, 9999]],
-            'modules.*.w' => ['liste', ['entier', 0, 39059]], 'modules.*.es' => ['liste', ['entier', 0, 999935]],
+            'modules.*.w' => ['liste', ['entier', 0, 39059]],
             'modules.*.e' => ['liste', ['date']], 'modules.*.q' => ['liste', ['date']],
             'modules.*.d' => ['liste', ['date']], 'modules.*.s' => ['liste', ['date']],
             'modules.*.c' => ['motif', 1],

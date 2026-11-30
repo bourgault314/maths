@@ -7456,16 +7456,15 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     $obtenu = json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
     egal($attendu, $obtenu, "le filtre du serveur jette un champ que le moteur Défi calcul produit : compléter 'cles'/'motifs' de « defi-calcul » dans lib/applis.php");
     $reference = json_decode($texte, false);
-    egal(16, $reference->version, 'version 16 (lot « deux appareils » : `w` et `es`, le dernier geste réglé et les essais de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
+    egal(16, $reference->version, 'version 16 (lot « deux appareils » : `w`, le dernier geste réglé de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
     egal(75, count(get_object_vars($reference->modules)), 'les 75 modules de la carte (lot « la 6e complète » : D16)');
     egal(3, count($reference->modules->F11->b), 'F11 a trois niveaux (lot « la 6e complète »)');
     egal(1, count($reference->modules->D16->b), 'D16, « Où va la virgule ? », un niveau');
     egal(6, count($reference->modules->A2->x), 'x par niveau (le retour en cours, 0 à 3) — A2 a 6 niveaux depuis le lot K1b (5 depuis le lot « couverture »)');
     vrai(max($reference->modules->A2->x) <= 243, 'x borné à 243 par le moteur (un retour raté 1, le 2e calcul qui attend 2, la sorte ratée × 4 — lot P1)');
     foreach (['b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w'] as $champ) egal(6, count($reference->modules->A2->{$champ}), "A2 : une case par étoile dans `$champ`");
-    // Lot « deux appareils » (version 16) : `es`, quatre essais par étoile ; des identifiants gardés par le filtre, à leur place.
-    egal(24, count($reference->modules->A2->es), 'A2 : quatre cases d’essais par étoile dans `es`');
-    egal([0, 0, 0, 0, 38440, 38413, 38150, 0, 38550, 38408, 0, 0], $reference->modules->C5->es, 'C5 : les essais de ses étoiles pas tenues, à leur place');
+    // Lot « deux appareils », correctif du 30/11 (lot simplifié) : plus d'identifiants d'essai `es`.
+    vrai(!isset($reference->modules->A2->es), 'plus de `es` (lot simplifié du 30/11)');
     egal([1465, 0, 1498], $reference->modules->C5->w, 'C5 : le dernier geste réglé (tenue, jamais gagnée, perdue)');
     // Lot P1 : la sorte d'un calcul raté à un retour est rangée dans `x`, × 4 (243 au plus).
     vrai(max(array_merge(...array_map(fn ($m) => $m->x, array_values(get_object_vars($reference->modules))))) > 3, 'des sortes ratées dans `x`');
@@ -7495,16 +7494,16 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // Lot P1 : la sorte ratée rangée dans `x` (aucune clé de plus) : 30 818 octets.
     // Lot « la 6e complète » : D16, un module de plus, et dix étoiles — 1 679 clés, 31 127 octets ; toutes tenues
     // 1 980 clés, 34 064 octets ; le pire cas 1 980 clés, 36 323 octets.
-    // Lot « deux appareils » (version 16) : `w` et `es` dans chaque module — 1 829 clés, 35 070 octets ; le pire cas
-    // 2 129 clés, 43 240 octets (_serveur/tests/parcours-pire-defi-calcul.json).
-    egal(35070, strlen($attendu), 'la référence versionnée, sans le prénom : 35 070 octets');
+    // Lot « deux appareils » (version 16, correctif du 30/11) : `w` dans chaque module — 1 754 clés, 32 693 octets ;
+    // le pire cas 2 054 clés, 36 303 octets (_serveur/tests/parcours-pire-defi-calcul.json).
+    egal(32693, strlen($attendu), 'la référence versionnée, sans le prénom : 32 693 octets');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
         elseif (is_array($valeur)) { foreach ($valeur as $element) $compter($element); }
     };
     $compter(json_decode($attendu, false));
-    egal(1829, $cles, 'la référence versionnée, sans le prénom : 1 829 clés');
+    egal(1754, $cles, 'la référence versionnée, sans le prénom : 1 754 clés');
     vrai(strlen($attendu) > 15000, 'la référence est bien un parcours complet');
 });
 
@@ -8400,7 +8399,7 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // étoiles de plus à la fin de six modules).
     // Puis le lot P1 « tout ouvert » : 14 (la sorte d'un calcul raté, dans `x`).
     // Puis le lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
-    // Puis le lot « deux appareils » : 16 (`w` et `es`, l'ordre des gestes d'une étoile).
+    // Puis le lot « deux appareils » : 16 (`w`, l'ordre des gestes d'une étoile).
     egal(16, $reference['version'], 'le parcours de référence est en version 16');
     egal(16, CATALOGUE_APPLIS['defi-calcul']['version_min']);
     foreach ([[15, 'version 15'], [14, 'version 14'], [13, 'version 13'], [12, 'version 12'], [11, 'version 11'], [10, 'version 10'], [9, 'version 9'], [8, 'version 8'], [7, 'version 7'], [6, 'version 6'], [5, 'version 5'], [4, 'version 4'], [3, 'version 3'], [0, 'version 0'], ['16', '« 16 » en texte'], [15.5, 'version 15,5'], [null, 'sans version']] as [$version, $quoi]) {
@@ -8552,7 +8551,8 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     $abime['modules']['A1']['x'] = [3, -1, 2.5];
     // Lot P1 : `x` porte aussi la sorte ratée, × 4 — 243 au plus.
     $abime['modules']['A2']['x'] = [243, 244, 'x', 7, 0, 1];
-    // Lot « deux appareils » (version 16) : `w` (39 059 au plus) et `es` (999 935 au plus, quatre cases par étoile).
+    // Lot « deux appareils » (version 16) : `w` (39 059 au plus). Correctif du 30/11 : `es` (les identifiants
+    // d'essai du premier jet) n'est plus déclaré — une copie qui le porte encore le perd.
     $abime['modules']['A1']['w'] = [39059, 39060, 'x'];
     $abime['modules']['A1']['es'] = [999935, 999936, -1, 'x', 38440, 0, 0, 0, 7, 0, 0, 0];
     $abime['seance']['p'] = [1, '15', 1, 10, 3];
@@ -8572,7 +8572,7 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     egal([3, 0, 0], $r['modules']['A1']['x'], '`x`');
     egal([243, 0, 0, 7, 0, 1], $r['modules']['A2']['x'], '`x` (lot P1) : 243 reste, 244 et un texte deviennent 0, à leur place');
     egal([39059, 0, 0], $r['modules']['A1']['w'], '`w` (version 16) : 39 059 reste, 39 060 et un texte deviennent 0, à leur place');
-    egal([999935, 0, 0, 0, 38440, 0, 0, 0, 7, 0, 0, 0], $r['modules']['A1']['es'], '`es` (version 16) : chaque essai à sa place, hors bornes 0');
+    vrai(!array_key_exists('es', $r['modules']['A1']), '`es` (premier jet du lot) : retiré, il n’est plus déclaré');
 
     egal([1, 0, 1, 10, 3], $r['seance']['p'], 'le plan : « 15 » en texte devient 0 (le moteur lit 10 minutes), rien ne glisse');
     egal([1, 0, 3, 4, 0, 6, 7, 8, 9, 10], $r['seance']['j'], 'ce que la séance a fait');
@@ -10503,9 +10503,9 @@ verifier("defi-calcul lot 6e — une progression de version 14 restée en base e
 
 // ------------------------------- Défi calcul, lot « deux appareils » (29/11/2026)
 //
-// Version 16 : deux listes de plus par module — `w`, le dernier geste qui a
-// réglé chaque étoile, et `es`, ses essais (4 identifiants courts par
-// étoile) —, pour que deux appareils partis du même état se réunissent sans
+// Version 16 : une liste de plus par module — `w`, le dernier geste qui a
+// réglé chaque étoile (correctif du 30/11 : plus d'identifiants d'essai
+// `es`) —, pour que deux appareils partis du même état se réunissent sans
 // rien perdre ni rien compter de travers. Une progression de version 15
 // restée en base est servie telle quelle à la page de version 16 — son
 // moteur la relit sans rien perdre (tests/defi-calcul-lot-deux-appareils.
@@ -10515,13 +10515,13 @@ verifier("defi-calcul lot 6e — une progression de version 14 restée en base e
 // la version 15 (main eb94f33) — A1-1 regagnée puis réussie, A1-2 du premier
 // coup, deux « Je tente » ratés sur A10-1, un arrêt de J'apprends sur A2-1,
 // M1-1 perdue à son retour.
-verifier("defi-calcul lot « deux appareils » — une progression de version 15 restée en base est servie telle quelle à la page de version 16, qui écrit en 16 (`w` et `es` gardés, à leur place) ; la page de version 15 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
+verifier("defi-calcul lot « deux appareils » — une progression de version 15 restée en base est servie telle quelle à la page de version 16, qui écrit en 16 (`w` gardé, à sa place) ; la page de version 15 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
     vider_compteurs();
     egal([16, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     $v15Texte = (string)file_get_contents(__DIR__ . '/parcours-version-15-defi-calcul.json');
     $v15 = json_decode($v15Texte, true);
     egal(15, $v15['version'] ?? null, 'le témoin est en version 15');
-    vrai(!isset($v15['modules']['A1']['w']) && !isset($v15['modules']['A1']['es']), 'le format d’avant : ni `w` ni `es`');
+    vrai(!isset($v15['modules']['A1']['w']), 'le format d’avant : pas de `w`');
     $v16 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'deux-appareils', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
@@ -10548,7 +10548,7 @@ verifier("defi-calcul lot « deux appareils » — une progression de version 15
     $avant->closeCursor();
     egal($v15, json_decode($donneesAvant, true), '« Revenir à… » garde la version 15 d’avant, entière');
     $lu = $lireEn(16)['json']['parcours'];
-    egal($v16['modules']['C5'], $lu['modules']['C5'], 'C5, ses `w` et ses `es` reviennent tels quels, à leur place');
+    egal($v16['modules']['C5'], $lu['modules']['C5'], 'C5 et ses `w` reviennent tels quels, à leur place');
     egal(400, $lireEn(15)['code'], 'la page de version 15 ne lit plus la suite');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -10847,9 +10847,9 @@ function calcul_a_cles(int $cles): stdClass
 // La même, amenée à EXACTEMENT $octets octets (JSON enregistré), sans une
 // clé de plus : des dates au bout des listes `e` (13 octets : ",\"AAAA-MM-JJ\""),
 // des 0 au bout des listes `g` (2 octets), puis un 0 changé en 10 (1 octet).
-function calcul_a_octets(int $octets, int $cles = 1829): stdClass
+function calcul_a_octets(int $octets, int $cles = 1754): stdClass
 {
-    $p = $cles === 1829 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
+    $p = $cles === 1754 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
     $taille = fn() => strlen(json_encode($p, JSON_UNESCAPED_UNICODE));
     foreach (get_object_vars($p->modules) as $module) {
         while (count($module->e) < PROGRESSION_LISTE_MAX && $taille() + 13 <= $octets - 2) $module->e[] = '2026-11-29';
@@ -10921,8 +10921,8 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 3 000 clés et 60 000 
         egal($cles, compter_cles($t), "Défi tables à $cles clés : rien de coupé");
         egal($attendu, limites_depassees('defi-tables', $t, json_encode($t)), "Défi tables à $cles clés");
     }
-    // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 1 829 (1 679 avant la version 16).
-    egal(1829, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 1 829 clés, comme le moteur les compte');
+    // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 1 754 (1 679 avant la version 16).
+    egal(1754, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 1 754 clés, comme le moteur les compte');
 });
 
 verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, « trop_gros »), la progression, sa copie d'avant et la version du jour intactes ; un 2e appareil relit l'état d'avant ; juste sous la limite : enregistré et relu à l'identique", function () use (&$jetonS1) {
@@ -10987,13 +10987,13 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     $revision = (int)$avant['ligne']['revision'];
 
     // Un corps trop gros (plus de 64 000 octets) : refusé de même, avant même d'être lu.
-    $gros = json_decode(json_encode(calcul_a_cles(1829)), true);
+    $gros = json_decode(json_encode(calcul_a_cles(1754)), true);
     $gros['bourre'] = str_repeat('x', 64001);
     $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 64 000 octets');
-    // Entre les deux : une clé inconnue de 25 000 octets ne coûte rien (retirée), la progression passe. (30 000
-    // avant la version 16 : la référence pèse maintenant 35 070 octets, le corps resterait sous 64 000.)
+    // Entre les deux : une clé inconnue de 30 000 octets ne coûte rien (retirée), la progression passe. (La
+    // référence pèse 32 693 octets en version 16 : le corps reste sous 64 000.)
     $leger = $moins;
-    $leger['bourre'] = str_repeat('x', 25000);
+    $leger['bourre'] = str_repeat('x', 30000);
     $w = ecrire($code, $leger, $revision, 'defi-calcul');
     egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);
     egal($moins, lire($code, 'defi-calcul')['json']['parcours'], 'et elle n’est pas gardée');
@@ -11015,13 +11015,13 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     vider_compteurs();
 });
 
-verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas ; version 16 : 2 129 clés, 43 240 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas ; version 16 : 2 054 clés, 36 303 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
-    egal(2129, compter_cles($pire), '2 129 clés (comme le moteur les compte ; 1 979 avant la version 16)');
-    egal(43240, strlen($texte), '43 240 octets (34 479 avant la version 16)');
+    egal(2054, compter_cles($pire), '2 054 clés (comme le moteur les compte ; 1 979 avant la version 16)');
+    egal(36303, strlen($texte), '36 303 octets (34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];

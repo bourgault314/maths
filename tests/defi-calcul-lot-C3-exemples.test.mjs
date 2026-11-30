@@ -231,7 +231,7 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
   assert.match(PAGE, /defi_calcul_core\.js\?v=20261129-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261129-3/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-1/);
   assert.match(PAGE, /defi_calcul\.css\?v=20261129-1/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));

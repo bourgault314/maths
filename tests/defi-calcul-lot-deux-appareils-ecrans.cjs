@@ -1,4 +1,5 @@
-// Recette des écrans du lot « deux appareils » (Défi calcul, 29/11/2026).
+// Recette des écrans du lot « deux appareils » (Défi calcul, 29/11/2026 ;
+// correctif du 30/11, le lot simplifié).
 // La vraie page, servie en local ; UN serveur de suivi simulé, partagé par
 // deux appareils (deux contextes du navigateur : deux onglets, deux sources).
 //
@@ -7,12 +8,14 @@
 //
 // Les cas :
 //   version 15  la progression rangée en version 15 est lue, l'étoile est là,
-//               et la page la récrit une fois en version 16 (avec `w` et `es`)
+//               et la page la récrit une fois en version 16 (avec `w`, sans `es`)
 //   409         la tablette (sans connexion) et l'ordinateur du collège ratent
 //               chacun « Je tente » sur la même étoile ; la connexion revient,
 //               l'envoi de la tablette reçoit un 409, la page fusionne et
-//               renvoie : le serveur garde DEUX essais, le dernier aujourd'hui
-//               (un seul avant ce lot). (Un onglet resté ouvert AVEC la
+//               renvoie : le serveur garde UN essai (le plus grand des deux
+//               comptes : deux essais joués sans connexion sur deux appareils
+//               comptent pour un, limite connue du lot simplifié), le dernier
+//               aujourd'hui, et rien d'autre ne se perd. (Un onglet resté ouvert AVEC la
 //               connexion se resynchronise dès son premier geste : l'ouverture
 //               de la séance part, reçoit le 409 et fusionne avant le calcul.)
 "use strict";
@@ -123,7 +126,7 @@ async function cas(nom, f) {
   const nav = await lancer.launch(NAVIGATEUR === "chromium" && process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot « deux appareils » (${NAVIGATEUR})`);
 
-  await cas("version 15 : la progression rangée est lue (« Sommes jusqu’à 20 » tenue), puis récrite une fois en version 16, avec `w` et `es`", async () => {
+  await cas("version 15 : la progression rangée est lue (« Sommes jusqu’à 20 » tenue), puis récrite une fois en version 16, avec `w` (et plus de `es`)", async () => {
     const serveur = suivi(JSON.parse(JSON.stringify(V15)));
     const s = await ouvrir(nav, base, serveur);
     assert.equal(await s.p.evaluate(() => window.MATHSGO_DEFI_CALCUL_MON_PARCOURS.VERSION), 16, "la page a chargé le moteur de la version 16 (adresse de cache neuve)");
@@ -132,12 +135,12 @@ async function cas(nom, f) {
     const ecrit = serveur.parcours;
     assert.equal(ecrit.version, 16);
     assert.deepEqual([ecrit.modules.A1.b[1], ecrit.modules.A10.r[0], ecrit.modules.M1.pe[0]], [4, 2, 1], "rien n'est perdu : A1-2 tenue, deux « Je tente » ratés sur A10-1, M1-1 perdue une fois");
-    assert.ok(Array.isArray(ecrit.modules.A1.w) && Array.isArray(ecrit.modules.A1.es), "`w` et `es` sont là");
+    assert.ok(Array.isArray(ecrit.modules.A1.w) && !("es" in ecrit.modules.A1), "`w` est là, `es` n'existe plus");
     assert.deepEqual(s.erreurs, []);
     await s.ctx.close();
   });
 
-  await cas("409 : la tablette (sans connexion) et l'ordinateur du collège ratent chacun « Je tente » sur « Ajouter un chiffre sans passage » — le serveur garde deux essais", async () => {
+  await cas("409 : la tablette (sans connexion) et l'ordinateur du collège ratent chacun « Je tente » sur « Ajouter un chiffre sans passage » — après le 409, le serveur garde un essai, le dernier aujourd'hui (lot simplifié)", async () => {
     // (Rien de dû : le premier paquet de Mes calculs du jour ne passe pas devant la carte.)
     const serveur = suivi(null);
     const reseau = {coupe: false};
@@ -157,8 +160,8 @@ async function cas(nom, f) {
     for (let i = 0; i < 20; i += 1) await pause(tablette.p, 200);
     assert.ok(serveur.conflits > conflitsAvant, "la tablette a reçu un 409");
     const fin = serveur.parcours.modules.A10;
-    assert.deepEqual([fin.r[0], fin.q[0]], [2, JOUR], "deux essais, le dernier aujourd'hui");
-    assert.equal(fin.es.slice(0, 4).filter(Boolean).length, 2, "deux identifiants d'essai");
+    assert.deepEqual([fin.r[0], fin.q[0]], [1, JOUR], "un essai (le plus grand des deux comptes), le dernier aujourd'hui");
+    assert.ok(!("es" in fin), "plus d'identifiants d'essai");
     assert.deepEqual([tablette.erreurs, college.erreurs], [[], []]);
     await tablette.ctx.close();
     await college.ctx.close();

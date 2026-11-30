@@ -86,8 +86,8 @@ test("le format : version 16 (lot « deux appareils » ; 15 au lot « la 6e comp
   // (Lot P1 : gagnée du premier coup, boîte 4 — de retour dans 7 jours, solide dès le gain.)
   assert.deepEqual(p.modules.A1, {vu: MERCREDI, b: [4, 0, 0], e: [plus(MERCREDI, 7), null, null], a: [0, 0, 0], x: [0, 0, 0], r: [0, 0, 0], q: [null, null, null],
     pe: [0, 0, 0], d: [MERCREDI, null, null], s: [MERCREDI, null, null], ar: [0, 0, 0], g: [1, 0, 0],
-    // (Lot « deux appareils », version 16 : le dernier geste réglé — gagnée ce jour-là, rang 0 — et les essais, vides.)
-    w: [(P.indexDuJour(MERCREDI) + 1) * 5, 0, 0], es: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], c: {}});
+    // (Lot « deux appareils », version 16 : le dernier geste réglé — gagnée ce jour-là, rang 0.)
+    w: [(P.indexDuJour(MERCREDI) + 1) * 5, 0, 0], c: {}});
   // Un module qui entre prend sa place dans l'ordre des codes : le même parcours s'écrit toujours avec le même JSON.
   const q = tenter(tenter(P.creerParcours(), "M1", 1, MERCREDI, false), "A1", 1, MERCREDI, false);
   assert.deepEqual(Object.keys(q.modules), ["A1", "M1"]);
@@ -153,10 +153,11 @@ test("la référence tient dans ce que le serveur accepte, et ne porte que des c
   // prochain champ par module (× 75) ne tiendra plus : il faudra relever le plafond.)
   // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance — le pire cas perd ses
   // dates d'attente, 1 832 octets de moins ; aucune clé de plus ni de moins.)
-  // (Lot « deux appareils », version 16 : deux listes de plus par module, `w` et `es` — 150 clés et
-  // quelque 4 000 à 9 000 octets de plus ; sous les 3 000 clés et 60 000 octets de Défi calcul.)
-  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2130, octets: 38016});
-  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2130, octets: 43252});
+  // (Lot « deux appareils », version 16 : une liste de plus par module, `w` — 75 clés et quelque
+  // 1 600 octets de plus ; sous les 3 000 clés et 60 000 octets de Défi calcul. Correctif du 30/11 :
+  // plus d'identifiants d'essai `es`.)
+  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2055, octets: 35659});
+  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2055, octets: 36315});
   // Les listes ne comptent pas comme des clés : une case par étoile ne coûte rien.
   assert.equal(P.mesurer({b: [1, 2, 3, 4, 5], e: [null, null]}).cles, 2);
 });
@@ -171,7 +172,7 @@ test("le serveur : les clés du moteur, version_min 16 (lot « deux appareils »
   assert.match(bloc, /'version_sans_declaration' => 11,/, "une page qui ne dit pas sa version en lisant vaut au plus la version 11 (B1)");
   const listes = bloc.slice(bloc.indexOf("'listes' => ["));
   // Toute liste du format où la place compte : par étoile, le plan, ce que la séance a fait, les dates par étage, les séances et leur journal.
-  const positionnelles = ["b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "es", "p", "j", "parts", "ceintures", "paliers", "quarts", "seances", ...P.JOURNAL];
+  const positionnelles = ["b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "p", "j", "parts", "ceintures", "paliers", "quarts", "seances", ...P.JOURNAL];
   positionnelles.forEach(cle => assert.match(listes, new RegExp(`'${cle}' => \\[`), `« ${cle} » : sa forme est déclarée (une valeur refusée est remplacée à sa place)`));
   const api = await lire("../_serveur/public/api/parcours.php");
   assert.match(api, /version_sans_declaration/);

@@ -32,8 +32,8 @@ test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
   assert.deepEqual(Object.keys(P.creerParcours()), ["version", "epoque", "prenom", "modules", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"]);
   const p = P.normaliserParcours(V13.temoins["trois-semaines"].parcours, {aujourdhui: V13.temoins["trois-semaines"].vu.jour});
-  // (Lot « deux appareils » : `w` et `es`.)
-  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "es", "g", "pe", "q", "r", "s", "vu", "w", "x"]));
+  // (Lot « deux appareils » : `w`.)
+  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "g", "pe", "q", "r", "s", "vu", "w", "x"]));
 });
 
 for (const [nom, t] of Object.entries(V13.temoins)) {
@@ -123,17 +123,17 @@ test("la fusion : la paire de version 13 fusionnée en 15 tient ce que fusionnai
 });
 
 // (Lot « la 6e complète » : D16, un module de plus — 1 679 clés et 31 127 octets ; 1 980 et 34 064 ; 1 980 et 36 323.)
-test("la taille, mesurée (version 16) : la référence (1 829 clés, 35 070 octets sans le prénom) ; toutes les étoiles tenues et 12 causes (2 130, 38 016) ; le pire cas (2 130, 43 252) — sous les bornes du serveur", async () => {
+test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 octets sans le prénom) ; toutes les étoiles tenues et 12 causes (2 055, 35 659) ; le pire cas (2 055, 36 315) — sous les bornes du serveur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const reference = JSON.parse(await readFile(new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url), "utf8"));
   const {prenom, ...envoyee} = reference;
   assert.equal(prenom, "");
-  // (Lot « deux appareils », version 16 : `w` et `es` dans chaque module.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1829, octets: 35070});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1830, octets: 35082}, "le fichier versionné est ce que rend le générateur");
+  // (Lot « deux appareils », version 16 : `w` dans chaque module.)
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1754, octets: 32693});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1755, octets: 32705}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2130, octets: 38016});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2055, octets: 35659});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2130, octets: 43252}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w` et `es`)
+  assert.deepEqual(pire, {cles: 2055, octets: 36315}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });
