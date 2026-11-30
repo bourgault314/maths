@@ -133,9 +133,9 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
   const rang = P.rangDe("M3", 1);
   const calculDuJour = (date, sorte = 0) => C.genererUn("M3-1", (C.graineDe(date + ":") + rang * 977) >>> 0,
     {tour: Math.round(Date.parse(date + "T12:00:00Z") / 86400000) + rang, sorte});
-  const janvier = calculDuJour("2026-01-15");
-  // (Lot V2 : les étoiles neuves décalent le rang de M3-1 — le calcul du jour change ; « 40 × 2 », même sorte.)
-  assert.deepEqual([janvier.texte, C.numeroDeSorte(janvier)], ["40 × 2 = □", 2]);
+  const janvier = calculDuJour("2026-01-08");
+  // (Lot V2, correctif après Codex : le rang de M3-1 est de nouveau celui de la version 16 — « 20 × 3 », comme avant.)
+  assert.deepEqual([janvier.texte, C.numeroDeSorte(janvier)], ["20 × 3 = □", 2]);
   for (let graine = 1; graine <= 60; graine += 1) {
     const autre = C.genererUn("M3-1", graine, {autreQue: janvier, memeSorte: true});
     assert.equal(C.numeroDeSorte(autre), 2, `graine ${graine} : ${autre.texte}`);
@@ -143,13 +143,13 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
   }
   const meme = C.genererUn("M3-1", 1, {autreQue: janvier, memeSorte: true});
   const m = P.creerParcours();
-  m.modules.M3 = {b: [4], e: ["2026-01-15"]};
-  const faux = (pp, c, deuxieme) => P.appliquerRetour(pp, {module: "M3", niveau: 1, juste: false, deuxieme, sorte: C.numeroDeSorte(c)}, {carte, aujourdhui: "2026-01-15"}).parcours;
+  m.modules.M3 = {b: [4], e: ["2026-01-08"]};
+  const faux = (pp, c, deuxieme) => P.appliquerRetour(pp, {module: "M3", niveau: 1, juste: false, deuxieme, sorte: C.numeroDeSorte(c)}, {carte, aujourdhui: "2026-01-08"}).parcours;
   // (Lot correctif du 29/11 : deux faux, l'étoile part — le 2e calcul qui attend, lui, garde la sorte ratée.)
   assert.equal(faux(faux(m, janvier, false), meme, true).modules.M3.b[0], 0);
-  const [tire] = P.tirerCalculsDuJour(faux(m, janvier, false), carte, {aujourdhui: "2026-01-16"});
+  const [tire] = P.tirerCalculsDuJour(faux(m, janvier, false), carte, {aujourdhui: "2026-01-09"});
   assert.deepEqual([tire.second, tire.sorte], [true, 2]);
-  assert.equal(C.numeroDeSorte(calculDuJour("2026-01-16", tire.sorte)), 2);
+  assert.equal(C.numeroDeSorte(calculDuJour("2026-01-09", tire.sorte)), 2);
   // Sur toute la carte : le retour suivant d'une sorte numérotée est de cette sorte, ou au moins de la même méthode.
   for (const cle of carte.ordre) {
     const sortes = C.sortesNumerotees(cle);

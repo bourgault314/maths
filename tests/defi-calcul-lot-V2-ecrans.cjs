@@ -14,6 +14,13 @@
 //            le parcours de Défi tables à côté ; « Je tente » reste ici
 //   leçons   les 24 leçons neuves ou changées : On te montre, J'écris (le
 //            calcul de la leçon), À retenir, la carte « par cœur »
+//   ancienne (correctif après Codex) « Je tente » sur une page que le serveur
+//            vient de déclarer ancienne, ou dont la case a été récrite par un
+//            onglet plus récent : le bilan dit « Page ancienne : recharge la
+//            page. », pas « Étoile gagnée », et rien n'est compté
+//   mélange  (correctif après Codex) le noyau servi sans sa marque de version
+//            (un noyau de version 16 resté en cache) : la page lit le serveur
+//            en version 16, passe en « Page ancienne » et n'écrit rien
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -51,7 +58,7 @@ const appel = (p, n, ...a) => p.evaluate(([n, a]) => window.__MATHSGO_DEFI_CALCU
 const espaces = t => String(t || "").replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 const texte = (p, s) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.innerText : ""; }, s).then(espaces);
 
-async function ouvrir(nav, base, {largeur, hauteur, parcours = null}) {
+async function ouvrir(nav, base, {largeur, hauteur, parcours = null, refuserEcriture = false, coeurSansMarque = false}) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
   await p.clock.install({time: new Date(`${JOUR}T09:00:00+04:00`)});
@@ -61,19 +68,46 @@ async function ouvrir(nav, base, {largeur, hauteur, parcours = null}) {
     window.__ouverts = [];
     window.open = (adresse, cible, options) => { window.__ouverts.push([String(adresse), String(cible), String(options || "")]); return null; };
   });
+  const lectures = [];
+  const ecritures = [];
   await p.route("https://suivi.mathsgo.re/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}");
     const ok = d => r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(d)});
+    const ancienne = () => r.fulfill({status: 400, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify({ok: false, erreur: "Page ancienne : recharge la page."})});
     if (r.request().url().endsWith("/api/eleve.php")) return ok({ok: true, prenom: "Léa", classe: "405", applis: [], reglages: {}});
-    if (c.lire) return ok({ok: true, existe: Boolean(parcours), parcours, revision: 1});
-    return ok({ok: true, revision: 2});
+    // (Le serveur refuse une page de version 16 : « version_min » 17.)
+    if (c.lire) { lectures.push(c.version); return c.version < 17 ? ancienne() : ok({ok: true, existe: Boolean(parcours), parcours, revision: 1}); }
+    ecritures.push(c.parcours && c.parcours.version);
+    return refuserEcriture ? ancienne() : ok({ok: true, revision: 2});
   });
+  // Le noyau servi sans sa marque de version (« VERSION_CARTE ») : celui
+  // de la version 16, resté dans un cache.
+  if (coeurSansMarque) {
+    await p.route("**/outils/calcul_mental/defi_calcul_core.js*", r => {
+      const texte = fs.readFileSync(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"), "utf8").replace(/\n    VERSION_CARTE: 17,/, "");
+      return r.fulfill({status: 200, contentType: TYPES[".js"], body: texte});
+    });
+  }
   const erreurs = [];
   p.on("pageerror", e => erreurs.push(e.message));
   await p.goto(base + PAGE);
   for (let i = 0; i < 30; i += 1) await pause(p, 100);
-  return {ctx, p, erreurs};
+  return {ctx, p, erreurs, lectures, ecritures};
 }
+// « Je tente » : une réponse juste, au pavé.
+async function repondreJuste(p) {
+  const calcul = await appel(p, "calcul");
+  for (const c of CORE.formaterNombre(calcul.reponse)) {
+    if (!c.trim() || c === "\u202f" || c === "\u00a0") continue;
+    await p.click(`#play [data-key="${c}"]`);
+  }
+  await p.click("#validate");
+  await pause(p, 1500);
+}
+const caseDeLEleve = p => p.evaluate(() => {
+  const P = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS;
+  return localStorage.getItem(P.cleStockage("7K3M9P", localStorage));
+});
 async function photo(p, nom) {
   if (!SORTIE) return;
   fs.mkdirSync(SORTIE, {recursive: true});
@@ -171,7 +205,7 @@ const controle = f => { if (!AVANT) f(); };
       await photo(s.p, `${f}-panneau-base`);
       await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.innerText.trim().startsWith("J’apprends")).click());
       await pause(s.p, 300);
-      assert.deepEqual(await s.p.evaluate(() => window.__ouverts), [["./defi_tables.html#parcours", "_blank", "noopener"]]);
+      assert.deepEqual(await s.p.evaluate(() => window.__ouverts), [["./defi_tables.html#parcours", "_blank", "noopener,noreferrer"]]);
       // « Tables de 2 à 5 dans tous les sens » garde sa leçon ici.
       await s.p.evaluate(() => { const b = document.getElementById("panneau-fermer"); if (b) b.click(); });
       await pause(s.p, 300);
@@ -210,6 +244,72 @@ const controle = f => { if (!AVANT) f(); };
           await photoPleine(s.p, `${f}-${cle}-carte`);
         }
       }
+      assert.deepEqual(s.erreurs, []);
+      await s.ctx.close();
+    });
+  }
+
+  // Correctif après la relecture de Codex (points 2 et 4).
+  for (const [largeur, hauteur] of [[390, 844], [1440, 900]]) {
+    const f = `${largeur}x${hauteur}`;
+    await cas(`${f} ancienne : « Je tente » Sommes jusqu'à 5 sur une page que le serveur déclare ancienne — « Page ancienne : recharge la page. », rien n'est compté`, async () => {
+      const s = await ouvrir(nav, base, {largeur, hauteur, parcours: P.creerParcours(), refuserEcriture: true});
+      assert.ok(await appel(s.p, "tenter", "A1", 1));
+      await pause(s.p, 1500);
+      const total = (await appel(s.p, "tentative")).total;
+      for (let i = 0; i < total; i += 1) await repondreJuste(s.p);
+      for (let i = 0; i < 10; i += 1) await pause(s.p, 200);
+      await photo(s.p, `${f}-bilan-page-ancienne`);
+      const t = await texte(s.p, "#result");
+      controle(() => {
+        assert.match(t, /Page ancienne : recharge la page\./);
+        assert.doesNotMatch(t, /Étoile gagnée/);
+      });
+      if (!AVANT) {
+        assert.match(await texte(s.p, "#suivi-repere"), /Page ancienne : recharge la page\./);
+        const p = await appel(s.p, "parcours");
+        assert.ok(!(p.modules.A1 && p.modules.A1.b[0]), "« Sommes jusqu'à 5 » n'est pas comptée");
+        await tient(s.p, largeur, hauteur, "le bilan d'une page ancienne");
+      }
+      assert.deepEqual(s.erreurs, []);
+      await s.ctx.close();
+    });
+  }
+  await cas("1440x900 ancienne : un onglet plus récent récrit la case pendant « Je tente » — le bilan le dit, la case n'est pas touchée", async () => {
+    const s = await ouvrir(nav, base, {largeur: 1440, hauteur: 900, parcours: P.creerParcours()});
+    assert.ok(await appel(s.p, "tenter", "A1", 1));
+    await pause(s.p, 1500);
+    const total = (await appel(s.p, "tentative")).total;
+    for (let i = 0; i < total - 1; i += 1) await repondreJuste(s.p);
+    const plusRecente = JSON.stringify({version: 18, modules: {}});
+    await s.p.evaluate(v => { const P = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS; localStorage.setItem(P.cleStockage("7K3M9P", localStorage), v); }, plusRecente);
+    await repondreJuste(s.p);
+    for (let i = 0; i < 10; i += 1) await pause(s.p, 200);
+    const t = await texte(s.p, "#result");
+    controle(() => {
+      assert.match(t, /Page ancienne : recharge la page\./);
+      assert.doesNotMatch(t, /Étoile gagnée/);
+      assert.equal(true, true);
+    });
+    if (!AVANT) assert.equal(await caseDeLEleve(s.p), plusRecente, "la case de l'onglet plus récent n'est pas touchée");
+    assert.deepEqual(s.erreurs, []);
+    await s.ctx.close();
+  });
+  if (!AVANT) {
+    await cas("1440x900 mélange : le noyau sans sa marque de version — lecture en version 16, « Page ancienne », rien d'écrit ni d'envoyé", async () => {
+      const s = await ouvrir(nav, base, {largeur: 1440, hauteur: 900, parcours: P.creerParcours(), coeurSansMarque: true});
+      assert.equal(await s.p.evaluate(() => window.MATHSGO_DEFI_CALCUL_MON_PARCOURS.VERSION), 16);
+      assert.match(await texte(s.p, "#suivi-repere"), /Page ancienne : recharge la page\./);
+      assert.ok(s.lectures.every(v => v === 16), `lu au serveur en version 16 (${s.lectures.join(", ")})`);
+      assert.ok(await appel(s.p, "tenter", "A1", 1));
+      await pause(s.p, 1500);
+      const total = (await appel(s.p, "tentative")).total;
+      for (let i = 0; i < total; i += 1) await repondreJuste(s.p);
+      for (let i = 0; i < 10; i += 1) await pause(s.p, 200);
+      assert.match(await texte(s.p, "#result"), /Page ancienne : recharge la page\./);
+      await photo(s.p, "1440x900-bilan-scripts-melanges");
+      assert.equal(await caseDeLEleve(s.p), null, "rien d'écrit sur l'appareil");
+      assert.deepEqual(s.ecritures, [], "rien d'envoyé");
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });

@@ -18200,6 +18200,12 @@
     LIGNES,
     DABORD,
     NEUVES_V2,
+    // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
+    // carte de ce noyau, celle de la progression qui va avec (17 : 169
+    // étoiles). Le moteur de la progression la compare à la sienne : un
+    // noyau sans cette marque (version 16, resté en cache) avec une
+    // progression de version 17, la page passe en lecture seule.
+    VERSION_CARTE: 17,
     TENTATIVE,
     tailleTentative,
     fauxPermisTentative,

@@ -399,23 +399,43 @@
   const HAUTES = Object.freeze(Object.fromEntries(Object.entries(COUPE_K1B.moities).map(([id, paires]) => [id, Object.freeze(paires.map(([, haut]) => haut))])));
   const moitieDuHaut = (id, index) => Object.prototype.hasOwnProperty.call(HAUTES, id) && HAUTES[id].includes(index);
 
+  // Lot V2 (version 17) : les places neuves de chaque module allongé (de 0),
+  // dans l'ordre de NEUVES_V2 du noyau. Elles servent aussi aux rangs.
+  const NEUVES_16 = Object.freeze({A1: Object.freeze([3, 4, 5, 6, 7]), M1: Object.freeze([9, 10, 11, 12]), M4: Object.freeze([2, 3, 4, 5, 6, 7]),
+    M5: Object.freeze([1]), F1: Object.freeze([3]), P1: Object.freeze([3])});
+
   // Le rang d'une compétence : sa place dans la liste de toutes les
   // compétences (227 depuis la version 13), module après module. Plus rien
   // d'enregistré ne s'en sert depuis la version 12 (le plan de la séance ne
   // désigne plus aucune compétence) ; il reste un nom court et stable.
+  // Correctif V2 (relecture de Codex du 30/11, point 3) : la page s'en sert
+  // pour retrouver le premier calcul d'un retour (sa graine). Avant, le rang
+  // dépendait de la longueur des modules d'avant : les cinq places neuves
+  // d'A1 faisaient passer « Ajouter un chiffre en passant la dizaine » (A10-2) du rang
+  // 4 au rang 9, et un retour raté en version 16 ne retrouvait plus son
+  // calcul en version 17 (le 2e calcul pouvait répéter le premier). Une
+  // place d'avant le lot V2 garde son rang de la version 16 (0 à 228, module
+  // après module, aux longueurs de la version 16) ; les 18 places neuves
+  // prennent les rangs suivants (229 à 246), dans l'ordre de NEUVES_V2 du
+  // noyau (celui de NEUVES_16, juste au-dessus).
   const RANGS = (() => {
     const debut = {};
+    const neuves = {};
     let rang = 0;
-    CODES.forEach(id => { debut[id] = rang; rang += NIVEAUX[id]; });
-    return Object.freeze({debut: Object.freeze(debut), total: rang});
+    CODES.forEach(id => { debut[id] = rang; rang += NIVEAUX[id] - (NEUVES_16[id] ? NEUVES_16[id].length : 0); });
+    Object.keys(NEUVES_16).forEach(id => NEUVES_16[id].forEach(i => { neuves[`${id}-${i + 1}`] = rang; rang += 1; }));
+    return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
 
   function rangDe(id, niveau) {
-    return RANGS.debut[id] + niveau - 1;
+    const cle = `${id}-${niveau}`;
+    return Object.prototype.hasOwnProperty.call(RANGS.neuves, cle) ? RANGS.neuves[cle] : RANGS.debut[id] + niveau - 1;
   }
 
   function competenceDeRang(rang) {
-    const id = CODES.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX[code]);
+    const neuve = Object.keys(RANGS.neuves).find(cle => RANGS.neuves[cle] === rang);
+    if (neuve) return {module: neuve.split("-")[0], niveau: Number(neuve.split("-")[1])};
+    const id = CODES.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX[code] - (NEUVES_16[code] ? NEUVES_16[code].length : 0));
     return id ? {module: id, niveau: rang - RANGS.debut[id] + 1} : null;
   }
 
@@ -1354,8 +1374,7 @@
   // pouvait pas écrire — les places des 18 étoiles neuves (de 0 : A1 3 à 7,
   // M1 9 à 12, M4 2 à 7, M5 1, F1 3, P1 3) — repart vide ; et la sorte
   // gardée dans `x` des onze étoiles coupées (ou changées) s'efface.
-  const NEUVES_16 = Object.freeze({A1: Object.freeze([3, 4, 5, 6, 7]), M1: Object.freeze([9, 10, 11, 12]), M4: Object.freeze([2, 3, 4, 5, 6, 7]),
-    M5: Object.freeze([1]), F1: Object.freeze([3]), P1: Object.freeze([3])});
+  // (NEUVES_16 : plus haut, avant les rangs.)
   const COUPEES_16 = Object.freeze({A1: Object.freeze([0, 1]), M1: Object.freeze([0, 1, 4, 5]), M4: Object.freeze([0, 1]), M5: Object.freeze([0]), F1: Object.freeze([0]), P1: Object.freeze([0])});
   function viderNeuves16(parcours) {
     Object.keys(NEUVES_16).forEach(id => {
@@ -3296,6 +3315,31 @@
     }
   }
 
+  // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
+  // carte du noyau chargé dans la page (MATHSGO_DEFI_CALCUL_CORE,
+  // VERSION_CARTE). Un noyau sans cette marque est celui de la version 16 ;
+  // sans noyau chargé du tout (Node, une page qui ne s'en sert pas), rien à
+  // comparer. La version ANNONCÉE au serveur (`VERSION`, plus bas) est la
+  // plus petite des deux : une page mélangée dit 16, le serveur la refuse
+  // (« version_min » 17) et elle retombe sur « Page ancienne : recharge la
+  // page. », sans rien enregistrer.
+  const VERSION_CARTE_SANS_MARQUE = 16;
+  function versionDuNoyau() {
+    try {
+      const noyau = typeof globalThis !== "undefined" ? globalThis.MATHSGO_DEFI_CALCUL_CORE : undefined;
+      if (!noyau || typeof noyau !== "object") return VERSION;
+      return Number.isInteger(noyau.VERSION_CARTE) ? noyau.VERSION_CARTE : VERSION_CARTE_SANS_MARQUE;
+    } catch (_) {
+      return VERSION;
+    }
+  }
+  function versionAnnoncee() {
+    return Math.min(VERSION, versionDuNoyau());
+  }
+  function noyauEnRetard() {
+    return versionAnnoncee() < VERSION;
+  }
+
   // Correctif F4 (point 5, relecture de Codex) : la copie de l'appareil
   // a-t-elle été écrite par une page PLUS RÉCENTE que ce moteur (sa version
   // est plus haute, 1500 compris) ? Une page restée ouverte sur l'ancienne
@@ -3303,7 +3347,15 @@
   // serveur la refuse déjà : « version_min ») : elle passe en lecture seule
   // (« Page ancienne : recharge la page. »). Une copie absente ou illisible
   // n'est pas « plus récente ».
+  // Correctif V2 (relecture de Codex du 30/11, point 4) : aussi quand la
+  // page a démarré avec des scripts MÉLANGÉS — une page et son noyau de
+  // version 16 restés en cache, servis avec ce moteur de version 17 (ou
+  // l'inverse) : elle jouerait la carte de 16 et rangerait ses sortes dans
+  // une progression de 17. Elle passe en lecture seule, comme une page
+  // ancienne : la page de version 16 appelle déjà cette fonction à son
+  // démarrage et avant chaque écriture, chaque envoi.
   function versionEnAvance(stockage, code) {
+    if (noyauEnRetard()) return true;
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
       if (!brut) return false;
@@ -3321,6 +3373,47 @@
       if (versionEnAvance(stockage, code)) return false;
       stockage.setItem(cleStockage(code, stockage), JSON.stringify(sansPrenomSousCode(normaliserParcours(parcours), code)));
       return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Correctif V2 (relecture de Codex du 30/11, point bloquant) : deux
+  // onglets du même appareil. Une fusion faite APRÈS une attente (la réponse
+  // du serveur au démarrage, la réponse d'un envoi) partait du parcours que
+  // la page avait en mémoire AVANT l'attente : une étoile rangée pendant ce
+  // temps par l'autre onglet (une page de version 16 restée ouverte, par
+  // exemple) était récrite sans elle, et perdue. La page reprend donc ici la
+  // copie de l'appareil DU MOMENT et la fusionne avec la sienne (le plus
+  // avancé gagne, fusionner) avant de l'interpréter et de l'écrire.
+  // Rend {parcours, lectureSeule} : `lectureSeule` quand la copie a été
+  // écrite par une page plus récente (versionEnAvance) — rien n'est
+  // fusionné, la page passe en « Page ancienne ». Une copie absente ou
+  // illisible : le parcours de la page, tel quel.
+  function avecLaCaseDuMoment(stockage, code, parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+    if (versionEnAvance(stockage, code)) return {parcours, lectureSeule: true};
+    let lu = null;
+    try {
+      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
+      lu = brut ? JSON.parse(brut) : null;
+    } catch (_) {
+      lu = null;
+    }
+    if (!lu || typeof lu !== "object") return {parcours, lectureSeule: false};
+    const ici = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
+    return {parcours: fusionner(parcours, ici, {aujourdhui, carte, palier}), lectureSeule: false};
+  }
+
+  // Correctif V2 : la copie de l'appareil a-t-elle été écrite par une page
+  // d'une version d'AVANT celle-ci (un onglet de version 16 resté ouvert) ?
+  // La page la fusionne alors avant de la récrire (avecLaCaseDuMoment) — ce
+  // qui n'arrive qu'une fois : récrite, elle est de cette version.
+  function caseAncienne(stockage, code) {
+    try {
+      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
+      if (!brut) return false;
+      const lue = versionDe(JSON.parse(brut));
+      return lue > 0 && lue < VERSION;
     } catch (_) {
       return false;
     }
@@ -4197,7 +4290,11 @@
   }
 
   return Object.freeze({
-    VERSION,
+    // Correctif V2 (point 4) : la version ANNONCÉE (versionAnnoncee) — 17,
+    // ou 16 quand le noyau chargé n'est pas de la version 17. La page la lit
+    // pour lire au serveur ; une page de version 16 aussi.
+    get VERSION() { return versionAnnoncee(); },
+    versionAnnoncee,
     VERSION_REPRISE,
     VERSION_13,
     VERSION_14,
@@ -4300,6 +4397,9 @@
     cleStockage,
     charger,
     sauver,
+    // Correctif V2 (point bloquant) : la case du moment, fusionnée.
+    avecLaCaseDuMoment,
+    caseAncienne,
     versionEnAvance,
     effacer,
     purger,

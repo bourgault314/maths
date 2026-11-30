@@ -102,7 +102,7 @@ test("les bases des tables : pas de leçon ici, J'apprends ouvre Défi tables ; 
   // La page : le bouton de J'apprends d'une base, la nouvelle fenêtre sur le parcours de Défi tables.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /const BOUTON_TABLES = "Dans Défi tables\.";/);
-  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener"\);/);
+  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener,noreferrer"\);/);
   assert.match(page, /const apprendsDe = \(id, n, lancer\) => \(estBase\(id, n\) \? \["J’apprends", BOUTON_TABLES, ouvrirDefiTables\] : \["J’apprends", BOUTON_APPRENDS, lancer\]\);/);
 });
 

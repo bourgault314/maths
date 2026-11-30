@@ -74,7 +74,9 @@ test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit
   assert.match(reponse, /sync\.dirty = recu\.apporte;/);
   assert.match(reponse, /if \(!recu\.apporte\) \{\s*annulerEnvoiGroupe\(\);\s*renvoiDemande = false;/, "après un 409 qui n'apporte rien, plus rien n'attend");
   assert.equal(SCRIPT.split("PARCOURS.recevoir(").length - 1, 2);
-  assert.equal(SCRIPT.split(", optionsFusion())").length - 1, 2, "les deux réceptions passent la carte et le réglage au moteur");
+  // (Lot V2, correctif après Codex : et les trois relectures de la case du moment — au démarrage, après un 409, avant de récrire une case d'une version d'avant.)
+  assert.equal(SCRIPT.split(", optionsFusion())").length - 1, 5, "les deux réceptions (et les trois relectures de la case) passent la carte et le réglage au moteur");
+  assert.equal((SCRIPT.match(/PARCOURS\.recevoir\([^)]*, optionsFusion\(\)\)/g) || []).length, 2, "les deux réceptions passent la carte et le réglage au moteur");
   assert.match(corps("optionsFusion"), /\{aujourdhui: jourCourant\(\), carte: CARTE, palier: palierRegle\(\)\}/);
 });
 

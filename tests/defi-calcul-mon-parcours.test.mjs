@@ -72,12 +72,12 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // tables (ni script, ni mémoire).
   // (Lot V2 : et « J'apprends » d'une base des tables, qui ouvre son parcours — deux mentions.)
   assert.equal((page.match(/defi[-_]tables/gi) || []).length, 2, "deux mentions : le lien du renvoi, et J'apprends d'une base");
-  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener"\);/);
+  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener,noreferrer"\);/);
   assert.match(page, /lien\.href = "\.\/defi_tables\.html";/);
   // (Lot correctif du 29/11 : et « On fait une pause ».)
   assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 3, "le renvoi : au bilan de l'entraînement, à la fin de la séance, et à la pause");
   assert.match(page, /lien\.target = "_blank";/, "Défi tables s'ouvre à côté : la séance reste ouverte");
-  assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', "").replace('window.open("./defi_tables.html#parcours", "_blank", "noopener");', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
+  assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', "").replace('window.open("./defi_tables.html#parcours", "_blank", "noopener,noreferrer");', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
   // Modules lot 4 (décision du 04/11) : C1 se manipule en touchant le calcul
   // à faire en premier ; J'apprends et l'entraînement passent par le même
   // aiguillage que les perles et le glisse-nombres.

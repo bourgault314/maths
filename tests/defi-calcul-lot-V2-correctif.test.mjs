@@ -1,0 +1,261 @@
+// Défi calcul — lot V2 « les étoiles coupées », correctif après la relecture
+// de Codex du 30/11/2026 (un point bloquant, trois « à corriger », deux
+// remarques). Ce que le test garde :
+//  1. (bloquant) deux onglets du même appareil pendant la bascule : l'onglet
+//     de version 16 gagne une étoile pendant que celui de version 17 attend
+//     le serveur — l'étoile reste (la case du moment est relue et fusionnée
+//     avant d'être récrite) ;
+//  2. une page qui se sait ancienne n'annonce plus « Étoile gagnée » : le
+//     bilan dit « Page ancienne : recharge la page. » et rien n'est compté ;
+//  3. le premier calcul d'un retour raté en version 16 se retrouve en
+//     version 17 (le rang de tirage d'une étoile d'avant ne bouge plus) ;
+//  4. une page aux scripts mélangés (noyau de version 16, progression de
+//     version 17) annonce la version 16 et passe en lecture seule ;
+//  6. « J'apprends » d'une base ouvre Défi tables sans l'adresse d'où l'on
+//     vient (noopener,noreferrer — gardé dans les tests du lot V2).
+// La recette tests/defi-calcul-lot-V2-ecrans.cjs joue le point 2 et le
+// point 4 dans un vrai navigateur.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import vm from "node:vm";
+
+const require = createRequire(import.meta.url);
+const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+const CARTE = CORE.carte();
+const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
+const PAGE = lire("../outils/calcul_mental/defi_calcul_modules.html");
+const SCRIPT = [...PAGE.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
+const SOURCE_MOTEUR = lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+const JOUR = "2026-12-01";
+const CODE = "7K3M9P";
+const OPTIONS = {aujourdhui: JOUR, carte: CARTE};
+const copie = x => JSON.parse(JSON.stringify(x));
+
+function corps(nom, source = SCRIPT) {
+  const debut = source.indexOf(`function ${nom}(`);
+  assert.ok(debut >= 0, `function ${nom}`);
+  let profondeur = 0;
+  for (let i = source.indexOf("{", debut); i < source.length; i += 1) {
+    if (source[i] === "{") profondeur += 1;
+    else if (source[i] === "}" && --profondeur === 0) return source.slice(debut, i + 1);
+  }
+  throw new Error(nom);
+}
+const avant = (texte, premier, second, quoi) => {
+  const [a, b] = [texte.indexOf(premier), texte.indexOf(second)];
+  assert.ok(a >= 0 && b >= 0 && a < b, quoi);
+};
+
+// Le stockage de l'appareil, partagé par les deux onglets.
+function stockage() {
+  const m = new Map();
+  return {
+    getItem: k => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(k, String(v)); },
+    removeItem: k => { m.delete(k); },
+    key: i => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+    _m: m
+  };
+}
+// Ce qu'écrit une page de version 16 : le même format, les six lignes à
+// leur longueur d'avant le lot V2.
+function enVersion16(parcours) {
+  const p = copie(parcours);
+  p.version = 16;
+  Object.keys(P.NEUVES_16).forEach(id => {
+    const ligne = p.modules[id];
+    if (!ligne) return;
+    const n = P.NIVEAUX[id] - P.NEUVES_16[id].length;
+    Object.keys(ligne).forEach(champ => { if (Array.isArray(ligne[champ])) ligne[champ] = ligne[champ].slice(0, n); });
+  });
+  return p;
+}
+const justes = cle => {
+  const [module, niveau] = [cle.split("-")[0], Number(cle.split("-")[1])];
+  return {module, niveau, reponses: Array.from({length: P.calculsDeTentative(CARTE, module, niveau)}, () => ({juste: true, ms: 1500}))};
+};
+const gagnee = (parcours, id, n) => {
+  const e = P.etatEtoile(parcours, CARTE, id, n, {aujourdhui: JOUR});
+  return Boolean(e && e.dejaGagnee);
+};
+
+test("Codex 1 (bloquant) — l'onglet de version 16 gagne « Sommes jusqu'à 5 » pendant que l'onglet de version 17 attend le serveur : l'étoile reste", () => {
+  for (const code of [CODE, ""]) {
+    const s = stockage();
+    const cle = P.cleStockage(code, s);
+    // Avant : la case (et le serveur) en version 16, « Sommes jusqu'à 5 »
+    // (A1-1, la clé de « Sommes jusqu'à 10 ») pas encore gagnée.
+    const depart = enVersion16(P.creerParcours());
+    s.setItem(cle, JSON.stringify(depart));
+    // L'onglet de version 17 démarre : il lit la case, puis attend le serveur.
+    const ici = P.charger(s, code);
+    // Pendant l'attente, l'onglet de version 16 gagne l'étoile et range sa case.
+    const gain = P.appliquerTentative(P.creerParcours(), justes("A1-1"), OPTIONS);
+    assert.ok(!gain.refuse && gain.reussi, "l'étoile est gagnée dans l'onglet de version 16");
+    s.setItem(cle, JSON.stringify(enVersion16(gain.parcours)));
+    assert.ok(P.caseAncienne(s, code), "la case est d'une version d'avant");
+    const serveur = copie(depart);
+
+    // Avant le correctif : la fusion partait du parcours d'avant l'attente.
+    const sans = P.recevoir(ici, serveur, OPTIONS);
+    const s2 = stockage();
+    s._m.forEach((v, k) => s2.setItem(k, v));
+    P.sauver(s2, sans.parcours, code);
+    assert.equal(gagnee(P.charger(s2, code), "A1", 1), false, "(le scénario de Codex : sans le correctif, l'étoile disparaît)");
+
+    // Le correctif : la case du moment, relue et fusionnée avant tout.
+    const relue = P.avecLaCaseDuMoment(s, code, ici, OPTIONS);
+    assert.equal(relue.lectureSeule, false);
+    const recu = P.recevoir(relue.parcours, serveur, OPTIONS);
+    assert.equal(recu.lectureSeule, false);
+    assert.equal(recu.apporte, true, "l'étoile part au serveur");
+    assert.ok(P.sauver(s, recu.parcours, code));
+    const relu = P.charger(s, code);
+    assert.equal(gagnee(relu, "A1", 1), true, `l'étoile reste (${code || "sans code"})`);
+    assert.equal(JSON.parse(s.getItem(cle)).version, 17, "la case est récrite en version 17");
+    assert.equal(P.caseAncienne(s, code), false, "plus rien à fusionner ensuite");
+  }
+});
+
+test("Codex 1 — la case du moment : absente, illisible, ou écrite par une page plus récente", () => {
+  const s = stockage();
+  const p = P.appliquerTentative(P.creerParcours(), justes("A10-1"), OPTIONS).parcours;
+  assert.equal(P.avecLaCaseDuMoment(s, CODE, p, OPTIONS).parcours, p, "rien sur l'appareil : le parcours de la page");
+  s.setItem(P.cleStockage(CODE, s), "{pas du json");
+  assert.equal(P.avecLaCaseDuMoment(s, CODE, p, OPTIONS).parcours, p, "illisible : le parcours de la page");
+  s.setItem(P.cleStockage(CODE, s), JSON.stringify({version: 18, modules: {}}));
+  const plusRecente = P.avecLaCaseDuMoment(s, CODE, p, OPTIONS);
+  assert.equal(plusRecente.lectureSeule, true, "une page plus récente a écrit la case : lecture seule");
+  assert.equal(plusRecente.parcours, p);
+  assert.equal(P.caseAncienne(s, CODE), false);
+});
+
+test("Codex 1 — la page relit la case du moment : au retour du serveur au démarrage, après un 409, et avant de récrire une case d'une version d'avant", () => {
+  const demarrer = corps("demarrerSuivi");
+  avant(demarrer, "PARCOURS.avecLaCaseDuMoment(storage(), code, parcours, optionsFusion())", "PARCOURS.recevoir(relue.parcours, reponse.donnees.parcours, optionsFusion())", "au démarrage : la case du moment, puis la ligne du serveur");
+  assert.match(demarrer, /if \(refusee \|\| \(relue && relue\.lectureSeule\) \|\| \(recu && recu\.lectureSeule\)\)/);
+  const envoi = corps("traiterReponseEnvoi");
+  avant(envoi, "PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion())", "PARCOURS.recevoir(relue.parcours, donnees.parcours, optionsFusion())", "après un 409 : la case du moment, puis la ligne du serveur");
+  // Plus aucune fusion qui parte du seul parcours en mémoire.
+  assert.equal((SCRIPT.match(/PARCOURS\.recevoir\(/g) || []).length, 2);
+  assert.doesNotMatch(SCRIPT, /PARCOURS\.recevoir\(parcours,/);
+  const sauver = corps("sauverCase");
+  avant(sauver, "PARCOURS.caseAncienne(storage(), codeSuivi)", "PARCOURS.sauver(storage(), parcours, codeSuivi)", "une case d'une version d'avant est fusionnée avant d'être récrite");
+  avant(sauver, "PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion())", "PARCOURS.sauver(", "la fusion d'abord");
+  assert.equal((SCRIPT.match(/PARCOURS\.sauver\(/g) || []).length, 1, "une seule écriture de la case : sauverCase");
+});
+
+test("Codex 2 — une page qui se sait ancienne ne compte plus de gain : le bilan dit « Page ancienne : recharge la page. »", () => {
+  const fin = corps("finish");
+  avant(fin, "pagePlusAncienne()", "PARCOURS.appliquerTentative(", "la page vérifie qu'elle n'est pas ancienne AVANT de compter « Je tente »");
+  avant(fin, "renderBilanPageAncienne(serie);", "PARCOURS.appliquerSerie(", "… et J'apprends");
+  assert.match(fin, /if \(!MODE_PROF && \(serie\.genre === "tente" \|\| serie\.genre === "apprends"\) && pagePlusAncienne\(\)\) \{\s*renderBilanPageAncienne\(serie\);\s*return;\s*\}/);
+  const bilan = corps("renderBilanPageAncienne");
+  assert.match(bilan, /titre: "Page ancienne : recharge la page\."/, "le message qui existe déjà, aucun texte neuf");
+  assert.doesNotMatch(bilan, /Étoile gagnée|sauverParcours|PARCOURS\./, "rien n'est compté ni écrit");
+  // La page « se sait ancienne » : le refus du serveur, ou la case relue.
+  assert.match(corps("pagePlusAncienne"), /if \(pageAncienne\) return true;/);
+  assert.match(corps("verifierPageAncienne"), /PARCOURS\.versionEnAvance\(storage\(\), codeSuivi\)/);
+});
+
+test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve en version 17 (le rang des étoiles d'avant ne bouge plus)", () => {
+  // Le calcul de la page (lancerCalculsDuJour, premierCalcul).
+  const premier = (cle, jour, code, sorte) => {
+    const [id, n] = [cle.split("-")[0], Number(cle.split("-")[1])];
+    const rang = P.rangDe(id, n);
+    const tour = Math.round(Date.parse(`${jour}T12:00:00Z`) / 86400000);
+    return CORE.genererUn(cle, (CORE.graineDe(`${jour}:${code}`) + rang * 977) >>> 0, {tour: tour + rang, sorte});
+  };
+  assert.match(SCRIPT, /const rang = PARCOURS\.rangDe\(tire\.module, tire\.niveau\);/, "la page tire bien avec rangDe");
+  // Les 140 étoiles d'avant qui n'ont pas changé : le calcul que posait la
+  // version 16 (le jour, le code, la sorte gardée dans `x`).
+  const {premiers} = JSON.parse(lire("./defi-calcul-lot-V2-correctif-premiers-v16.json"));
+  assert.equal(premiers.length, 280);
+  premiers.forEach(([cle, jour, code, sorte, texte]) => {
+    const c = premier(cle, jour, code, sorte);
+    assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
+  });
+  // Le scénario de Codex : « 76 + 5 = □ » raté le 30/11 sans code, en
+  // version 16 ; rechargé en version 17, le premier calcul est retrouvé et
+  // le 2e calcul n'est jamais le même.
+  const [, jour, code, sorte, texte] = premiers.find(([cle, j, c]) => cle === "A10-2" && j === "2026-11-30" && c === "");
+  assert.equal(texte, "76 + 5 = □");
+  const retrouve = premier("A10-2", jour, code, sorte);
+  assert.equal(retrouve.texte, "76 + 5 = □");
+  for (let graine = 1; graine <= 60; graine += 1) {
+    const second = CORE.genererUn("A10-2", graine, {autreQue: retrouve, memeSorte: true});
+    assert.notEqual(second.texte, "76 + 5 = □", `graine ${graine} : le 2e calcul répète le premier`);
+  }
+});
+
+test("Codex 3 — les rangs : ceux de la version 16 pour les 229 places d'avant, 229 à 246 pour les 18 neuves (dans l'ordre de NEUVES_V2)", () => {
+  const neuves = [...CORE.NEUVES_V2];
+  assert.deepEqual(Object.keys(P.NEUVES_16).flatMap(id => P.NEUVES_16[id].map(i => `${id}-${i + 1}`)), neuves, "NEUVES_16 suit l'ordre de NEUVES_V2");
+  neuves.forEach((cle, i) => assert.equal(P.rangDe(cle.split("-")[0], Number(cle.split("-")[1])), 229 + i, cle));
+  // Les places d'avant : module après module, aux longueurs de la version 16.
+  let rang = 0;
+  P.CODES.forEach(id => {
+    const avantV2 = P.NIVEAUX[id] - (P.NEUVES_16[id] ? P.NEUVES_16[id].length : 0);
+    for (let n = 1; n <= avantV2; n += 1) { assert.equal(P.rangDe(id, n), rang, `${id}-${n}`); rang += 1; }
+  });
+  assert.equal(rang, 229);
+  assert.equal(P.rangDe("A10", 2), 4, "« Ajouter un chiffre en passant la dizaine » : le rang 4, comme en version 16");
+  // Chaque rang une fois, et competenceDeRang le retrouve.
+  const vus = new Set();
+  P.CODES.forEach(id => {
+    for (let n = 1; n <= P.NIVEAUX[id]; n += 1) {
+      const r = P.rangDe(id, n);
+      assert.ok(!vus.has(r), `${id}-${n} : rang ${r} en double`);
+      vus.add(r);
+      assert.deepEqual(P.competenceDeRang(r), {module: id, niveau: n});
+    }
+  });
+  assert.equal(vus.size, 247);
+  assert.equal(P.competenceDeRang(247), null);
+});
+
+// Le moteur chargé comme dans la page, après un noyau (ou sans).
+function moteurAvec(noyau) {
+  const contexte = {crypto: globalThis.crypto, TextEncoder, console};
+  contexte.globalThis = contexte;
+  if (noyau) contexte.MATHSGO_DEFI_CALCUL_CORE = noyau;
+  vm.createContext(contexte);
+  vm.runInContext(SOURCE_MOTEUR, contexte);
+  return contexte.MATHSGO_DEFI_CALCUL_MON_PARCOURS;
+}
+
+test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
+  assert.equal(CORE.VERSION_CARTE, 17, "le noyau dit sa version de carte");
+  assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
+  const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
+  const melange = moteurAvec(sansMarque);
+  assert.equal(melange.VERSION, 16, "la version annoncée au serveur : la plus petite des deux");
+  assert.equal(melange.versionAnnoncee(), 16);
+  for (const code of [CODE, ""]) {
+    const s = stockage();
+    assert.equal(melange.versionEnAvance(s, code), true, "la page de version 16 appelle versionEnAvance à son démarrage : lecture seule");
+    const p = melange.appliquerTentative(melange.creerParcours(), justes("A10-1"), OPTIONS).parcours;
+    assert.equal(melange.sauver(s, p, code), false, "rien ne s'écrit sur l'appareil");
+    assert.equal(s.getItem(melange.cleStockage(code, s)), null);
+    assert.equal(melange.avecLaCaseDuMoment(s, code, p, OPTIONS).lectureSeule, true);
+  }
+  // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 17.
+  assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
+  const juste = moteurAvec(CORE);
+  assert.equal(juste.VERSION, 17);
+  const s = stockage();
+  assert.equal(juste.versionEnAvance(s, CODE), false);
+  assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
+  assert.equal(moteurAvec(null).VERSION, 17, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(P.VERSION, 17);
+  // La page lit au serveur avec la version annoncée ; le serveur refuse 16
+  // (« version_min » 17) : « Page ancienne : recharge la page. ».
+  assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
+  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 17/);
+  // Le texte du moteur garde « const VERSION = 17; » (le serveur le lit).
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 17;\n/);
+});
