@@ -149,6 +149,11 @@ export const RECETTES = [
   // et de la bulle — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-lot-prof-serveur-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/parcours.php", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
+  // Lot V3 « les calculs ratés » de Défi calcul (30/11/2026) : la carte « Les calculs ratés » de l'onglet, la
+  // fiche de l'élève (« Ses derniers calculs ratés », le dernier raté sous « À surveiller ») et sa feuille
+  // imprimée — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
+  { fichier: "tests/defi-calcul-lot-V3-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-accueil-carte-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».

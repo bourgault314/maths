@@ -897,6 +897,36 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-legende .dc-comp { min-height: 18px; padding: 0 6px; font-size: .7rem; }
   .dc-causes { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
   .dc-causes li small { color: var(--muted); }
+  /* Lot V3 « les calculs ratés » : dans la fiche de l'élève, ses derniers
+     calculs faux, jour par jour ; dans l'onglet, ceux de la classe, étoile
+     par étoile. Lisible en noir et blanc : le calcul en gras, la réponse
+     barrée, la bonne en clair. */
+  .dc-rates { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .9rem; }
+  .dc-rates li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .dc-rates .dc-rate-calcul { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .dc-rates .dc-rate-faux { color: var(--rouge); font-weight: 700; }
+  .dc-rates .dc-rate-bon { color: var(--ink); font-weight: 700; }
+  .dc-rates .dc-rate-mot { color: var(--muted); }
+  .dc-rates .dc-rate-groupe { white-space: nowrap; }
+  /* Une fraction à la française (numérateur sur la barre). */
+  .dc-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: .86em; margin: 0 1px; }
+  .dc-frac > span { min-width: 1em; text-align: center; }
+  .dc-frac > span + span { border-top: 1.5px solid currentColor; padding-top: 1px; }
+  .dc-rates-carte { position: relative; margin-top: 16px; }
+  /* La fiche imprimée : un calcul raté par ligne, sans cadre, jamais coupé. */
+  #fd-corps .dc-rates { gap: 0; }
+  #fd-corps .dc-rates li { padding: 2px 0; border: 0; border-radius: 0; break-inside: avoid; }
+  #fd-corps .dc-rates small { display: inline; }
+  #fd-corps .dc-rates small::before { content: " — "; }
+  .dc-rates-carte .dc-pied { margin-top: 8px; }
+  .dc-rates small { display: block; color: var(--muted); font-size: .82rem; }
+  .dc-rates small .lc-lien { font-size: .82rem; }
+  .dc-rates-jour { margin: 8px 0 4px; font-size: .84rem; font-weight: 700; color: var(--muted); }
+  .dc-rates-classe { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .dc-rates-classe > li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .dc-rates-classe .dc-tete-erreur small { display: block; color: var(--muted); font-size: .82rem; font-weight: 400; }
+  .dc-rates-classe .dc-rates { margin-top: 6px; }
+  .dc-rates-classe .dc-rates li { padding: 2px 0; border: 0; border-radius: 0; }
   .dc-semaine { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .9rem; }
   .dc-semaine .dc-jours { display: inline-flex; gap: 8px; }
   .dc-semaine .dc-jours span { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: .82rem; }
@@ -1757,6 +1787,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div class="dc-grille" id="dc-grille"></div>
       <p class="dc-legende dc-grille-legende" id="dc-grille-legende"></p>
     </details>
+    <!-- Lot V3 « les calculs ratés » (30/11/2026, choix de Gwenaël du 29/11 :
+         voir OÙ ses élèves se trompent) : les calculs faux des 7 derniers
+         jours, étoile par étoile (celles où le plus d'élèves se trompent
+         d'abord), avec la réponse donnée, la bonne, le prénom et l'activité.
+         Les calculs sont récrits par le moteur (resumeProf, `rates`) : le
+         serveur ne garde que des nombres. AVEC les prénoms : à ne pas
+         projeter. -->
+    <div class="carte dc-rates-carte" id="dc-rates" hidden>
+      <div class="dc-tete"><strong>Les calculs ratés</strong><span class="sous">les 7 derniers jours, étoile par étoile · avec les prénoms : à ne pas projeter</span></div>
+      <div id="dc-rates-corps"></div>
+    </div>
     <div class="carte dc-qui" id="dc-qui" hidden>
       <div class="dc-tete"><strong>Qui s’entraîne</strong><span class="sous">élèves qui ont fait une séance, jour par jour · 4 semaines</span></div>
       <div class="dc-qui-barres" id="dc-qui-barres" aria-hidden="true"></div>
@@ -2643,6 +2684,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // mais les 28 prénoms et les 28 codes étaient toujours dans le document :
   // Ctrl+U, Ctrl+S, l'inspecteur ou une extension les lisaient encore.
   const ZONES_TEXTE = [
+    // Lot V3 « les calculs ratés » : la carte de la classe (des prénoms).
+    "dc-rates-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
     "jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte",
@@ -2689,6 +2732,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "vue-classe", "dc-ouest", "dc-qui", "dc-aider", "pop-eleves",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes",
+    // Lot V3 : « Les calculs ratés » de Défi calcul.
+    "dc-rates",
     // Serveur pro, lot 5b : la ligne « qui voit » et la carte d’un onglet grisé.
     "qui-voit", "appli-fermee"];
 
@@ -5728,6 +5773,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     ongletFiche = onglet || (vue === "classe" ? "ensemble" : appliAffichee);
     joursFiche = 6;
     seancesFiche = 6;
+    ratesFiche = 10;
     jourChoisiFiche = null;
     fenetreEleveId = eleve.id;
     messager("fe-message", "", "");
@@ -5782,6 +5828,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     fenetreEleveId = autre.id;
     joursFiche = 6;
     seancesFiche = 6;
+    ratesFiche = 10;
     jourChoisiFiche = null;
     messager("fe-message", "", "");
     dessinerFenetreEleve();
@@ -7418,6 +7465,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     dessinerObjectifCalcul();
     dessinerReprendre();
     dessinerOuEnEst();
+    dessinerRatesClasse();
     dessinerQuiSentraine();
     $("dc-imprimer-grille").hidden = !parLaClasse("defi-calcul") && !eleves.some(e => e.lu && e.lu.commence) || !CALCUL;
     // La ligne du haut dit aussi sur quoi on compte : les étoiles que
@@ -7755,6 +7803,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         li.append(el("span", "dc-detail", suiteCalcul(e)));
         const cause = ligneCauseEtoile(lu, x.module, x.niveau);
         if (cause) { cause.className = "dc-detail"; li.append(cause); }
+        // Lot V3 : son dernier calcul raté sur cette étoile, s'il est gardé.
+        const rate = dernierRateEtoile(lu, x.module, x.niveau);
+        if (rate) li.append(rate);
         ul.append(li);
       });
       bloc.append(ul);
@@ -7763,6 +7814,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     blocAlerte("À voir en classe", etoilesQui(e => e.etat === "classe"), "");
     blocAlerte("À surveiller", etoilesQui(e => e.etat === "perdue" || e.etat === "rate" || e.etat === "essai"), "dc-revoir");
 
+    // Lot V3 : ses derniers calculs ratés, jour par jour.
+    cellule.append(blocRatesEleve(lu));
     cellule.append(seancesCalcul(eleve));
     const blocEtoiles = el("div", "dc-bloc");
     blocEtoiles.append(etoilesEnCases(lu));
@@ -7870,6 +7923,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     table.append(tbody);
     corps.append(table);
     if (replies.length) corps.append(el("p", "", `Pas encore commencé : ${replies.join(", ")}.`));
+    // Lot V3 : ses derniers calculs ratés (tous ceux qui sont gardés, 30 au
+    // plus), avec le jour.
+    if ((lu.rates || []).length) {
+      section("Ses derniers calculs ratés");
+      const ul = el("ul", "dc-rates");
+      lu.rates.forEach(r => ul.append(ligneRate(r, {jour: true})));
+      corps.append(ul);
+    }
     const causes = (lu.causes || []).filter(c => nomCauseCalcul(c.module, c.cause)).slice(0, 4);
     if (causes.length) {
       section("Ses erreurs les plus fréquentes");
@@ -8786,7 +8847,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
     if (!calcul) {
-      ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-qui", "dc-aider"].forEach(id => { $(id).hidden = true; });
+      ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-qui", "dc-aider", "dc-rates"].forEach(id => { $(id).hidden = true; });
     }
     poserTris();
     // Serveur pro, lot 5b : la ligne « qui voit » (ou la carte d'un onglet
@@ -9102,6 +9163,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let ongletFiche = "ensemble";
   let joursFiche = 6;
   let seancesFiche = 6;
+  // Lot V3 : les calculs ratés montrés dans la fiche (10, puis tous).
+  let ratesFiche = 10;
   // Lot S4b : le jour touché dans son calendrier (mis en avant dans
   // « Activité »), oublié avec l'élève ou l'onglet.
   let jourChoisiFiche = null;
@@ -9111,7 +9174,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps"];
   const ZONES_CALCUL_CLASSE = ["dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-qui-barres", "dc-qui-texte", "dc-qui-peu",
-    "dc-aider-liste", "dc-aider-pied", "dc-reprendre-corps"];
+    "dc-aider-liste", "dc-aider-pied", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
@@ -9121,7 +9184,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   function viderZonesCalcul() {
     viderZonesIds(ZONES_CALCUL_CLASSE);
-    ["dc-ouest", "dc-qui", "dc-aider"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    ["dc-ouest", "dc-qui", "dc-aider", "dc-rates"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
 
   // ----- les jours (des dates « 2026-11-12 », à l'heure de La Réunion)
@@ -9950,6 +10013,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // l'onglet suivant, même son erreur (correctif après Codex, point 5).
     demandeParcours += 1;
     seancesFiche = 6;
+    ratesFiche = 10;
     messager("fe-message", "", "");
     dessinerFenetreEleve();
     $("fe-corps").scrollTop = 0;
@@ -10507,6 +10571,166 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const p = el("p", "");
     liste.forEach((eleve, i) => { if (i) p.append(document.createTextNode(", ")); p.append(lienFiche(eleve, onglet)); });
     return p;
+  }
+
+  // ----- Défi calcul, lot V3 « les calculs ratés » (30/11/2026)
+  //
+  // Les calculs faux de l'élève (les 30 derniers), tels que le moteur les
+  // récrit (resumeProf, `rates` : {module, niveau, jour, activite, texte,
+  // donnee, attendue}). Tout est posé par createElement et textContent ; les
+  // fractions s'écrivent à la française (numérateur sur la barre).
+  const ACTIVITES_RATES = {1: "« Je tente »", 2: "J’apprends, avec l’aide", 3: "J’apprends", 4: "« Je m’entraîne encore »", 5: "Mes calculs du jour"};
+  const JOURS_RATES_CLASSE = 7;
+  const ETOILES_RATES_CLASSE = 6;
+  const RATES_PAR_ETOILE = 4;
+  let ratesClasseTout = false;
+
+  // Un texte de calcul dans `parent` : « □ » devient « ? », « 3/4 » une
+  // fraction à la française.
+  function ecrireCalculProf(parent, texte) {
+    const propre = String(texte || "").replace(/□/g, "?");
+    const motif = /(\d+|\?)\/(\d+|\?)/g;
+    let debut = 0;
+    let m;
+    while ((m = motif.exec(propre))) {
+      if (m.index > debut) parent.append(document.createTextNode(propre.slice(debut, m.index)));
+      const frac = el("span", "dc-frac");
+      frac.setAttribute("aria-label", `${m[1]} sur ${m[2]}`);
+      frac.append(el("span", "", m[1]), el("span", "", m[2]));
+      parent.append(frac);
+      debut = m.index + m[0].length;
+    }
+    if (debut < propre.length) parent.append(document.createTextNode(propre.slice(debut)));
+    return parent;
+  }
+
+  // Une ligne : « 38 + ? = 100 · a répondu 72 · bonne réponse 62 », et
+  // dessous ce qu'on demande (le prénom, l'étoile, l'activité, le jour).
+  function ligneRate(r, {eleve = null, etoile = true, jour = false} = {}) {
+    const li = el("li", "");
+    const calcul = el("span", "dc-rate-calcul");
+    if (r.texte) ecrireCalculProf(calcul, r.texte);
+    else calcul.textContent = "un calcul de l’étoile";
+    // (Chaque morceau d'un seul tenant : « bonne réponse 62 » ne se coupe pas au téléphone.)
+    const morceau = (...enfants) => { const m = el("span", "dc-rate-groupe"); m.append(...enfants); return m; };
+    li.append(calcul, el("span", "dc-rate-mot", " · "));
+    if (r.donnee) li.append(morceau(el("span", "dc-rate-mot", "a répondu "), ecrireCalculProf(el("span", "dc-rate-faux"), r.donnee)));
+    else li.append(el("span", "dc-rate-faux dc-rate-groupe", "« Je ne sais pas »"));
+    if (r.attendue) li.append(el("span", "dc-rate-mot", " · "), morceau(el("span", "dc-rate-mot", "bonne réponse "), ecrireCalculProf(el("span", "dc-rate-bon"), r.attendue)));
+    const sous = el("small", "");
+    const morceaux = [];
+    if (etoile) morceaux.push(nomCompetenceCalcul(r.module, r.niveau));
+    morceaux.push(ACTIVITES_RATES[r.activite] || "");
+    if (jour) morceaux.push(jourCourtCalcul(r.jour));
+    if (eleve) { sous.append(lienFiche(eleve, "defi-calcul")); if (morceaux.filter(Boolean).length) sous.append(document.createTextNode(" · ")); }
+    sous.append(document.createTextNode(morceaux.filter(Boolean).join(" · ")));
+    li.append(sous);
+    return li;
+  }
+
+  // Le dernier calcul raté d'une étoile, en une ligne (« À surveiller ») ;
+  // null s'il n'y en a pas.
+  function dernierRateEtoile(lu, id, niveau) {
+    const r = (lu.rates || []).find(x => x.module === id && x.niveau === niveau);
+    if (!r) return null;
+    const morceau = el("small", "dc-detail");
+    morceau.append(document.createTextNode("dernier calcul raté : "));
+    if (r.texte) ecrireCalculProf(morceau, r.texte);
+    else morceau.append(document.createTextNode("un calcul de l’étoile"));
+    morceau.append(document.createTextNode(r.donnee ? " · a répondu " : " · « Je ne sais pas »"));
+    if (r.donnee) ecrireCalculProf(morceau, r.donnee);
+    if (r.attendue) { morceau.append(document.createTextNode(" · bonne réponse ")); ecrireCalculProf(morceau, r.attendue); }
+    morceau.append(document.createTextNode(` · ${jourCourtCalcul(r.jour)}`));
+    return morceau;
+  }
+
+  // Dans la fiche : ses derniers calculs ratés, jour par jour (10, puis
+  // tous).
+  function blocRatesEleve(lu) {
+    const bloc = el("div", "dc-bloc");
+    const h3 = el("h3", "", "Ses derniers calculs ratés ");
+    h3.append(el("small", "", "· les 30 derniers au plus"));
+    bloc.append(h3);
+    const rates = lu.rates || [];
+    if (!rates.length) { bloc.append(paragrapheVide("Aucun calcul raté gardé pour l’instant.")); return bloc; }
+    let ul = null;
+    let jour = null;
+    rates.slice(0, ratesFiche).forEach(r => {
+      if (r.jour !== jour) {
+        jour = r.jour;
+        bloc.append(el("p", "dc-rates-jour", jourCourtCalcul(r.jour)));
+        ul = el("ul", "dc-rates");
+        bloc.append(ul);
+      }
+      ul.append(ligneRate(r));
+    });
+    if (rates.length > ratesFiche) {
+      const plus = el("button", "secondaire fe-plus", `Voir les ${rates.length - ratesFiche} autres`);
+      plus.type = "button";
+      plus.addEventListener("click", () => { ratesFiche = rates.length; dessinerFenetreEleve(); });
+      bloc.append(plus);
+    }
+    return bloc;
+  }
+
+  // Dans l'onglet : les calculs ratés de la classe sur 7 jours, étoile par
+  // étoile — celles où le plus d'élèves se trompent d'abord (6, puis
+  // toutes), chacune avec ses 4 derniers calculs ratés.
+  function ratesDeLaClasse() {
+    const depuis = jourPlus(aujourdhuiSuivi(), -(JOURS_RATES_CLASSE - 1));
+    const plan = etoilesDuPlan();
+    const rang = new Map(plan.map((x, i) => [x.cle, i]));
+    const parEtoile = new Map();
+    elevesDeLOnglet().forEach(eleve => ((eleve.lu && eleve.lu.rates) || []).forEach(r => {
+      if (!r.jour || r.jour < depuis) return;
+      const cle = `${r.module}-${r.niveau}`;
+      if (!parEtoile.has(cle)) parEtoile.set(cle, {cle, module: r.module, niveau: r.niveau, rates: [], eleves: new Set()});
+      const o = parEtoile.get(cle);
+      o.rates.push({r, eleve});
+      o.eleves.add(eleve.id);
+    }));
+    const ordre = [...parEtoile.values()];
+    ordre.forEach(o => o.rates.sort((a, b) => (a.r.jour < b.r.jour ? 1 : a.r.jour > b.r.jour ? -1 : 0)));
+    return ordre.sort((a, b) => b.eleves.size - a.eleves.size || b.rates.length - a.rates.length
+      || (rang.has(a.cle) ? rang.get(a.cle) : 999) - (rang.has(b.cle) ? rang.get(b.cle) : 999));
+  }
+
+  function dessinerRatesClasse() {
+    const bloc = $("dc-rates");
+    const corps = $("dc-rates-corps");
+    corps.textContent = "";
+    if (!CALCUL || !CALCUL_CORE) { bloc.hidden = true; return; }
+    const etoiles = ratesDeLaClasse();
+    if (!etoiles.length) { bloc.hidden = true; return; }
+    const plan = new Map(etoilesDuPlan().map(x => [x.cle, x]));
+    const ul = el("ul", "dc-rates-classe");
+    (ratesClasseTout ? etoiles : etoiles.slice(0, ETOILES_RATES_CLASSE)).forEach(o => {
+      const li = el("li", "");
+      const tete = el("div", "dc-tete-erreur");
+      const quoi = el("span", "");
+      const x = plan.get(o.cle);
+      quoi.append(el("b", "", nomCompetenceCalcul(o.module, o.niveau)), document.createTextNode(" "), lienOuvrirEnClasse(o.module, o.niveau));
+      quoi.append(el("small", "", [x ? `${CLASSES_ETAGES[x.etage] || ""} · ${x.ligne}` : "",
+        `${pluriel(o.rates.length, "calcul raté", "calculs ratés")} · ${pluriel(o.eleves.size, "élève")}`].filter(Boolean).join(" · ")));
+      tete.append(quoi);
+      li.append(tete);
+      const liste = el("ul", "dc-rates");
+      o.rates.slice(0, RATES_PAR_ETOILE).forEach(({r, eleve}) => liste.append(ligneRate(r, {eleve, etoile: false, jour: true})));
+      li.append(liste);
+      if (o.rates.length > RATES_PAR_ETOILE) li.append(el("small", "dc-rate-mot", `et ${pluriel(o.rates.length - RATES_PAR_ETOILE, "autre")} : voir les fiches`));
+      ul.append(li);
+    });
+    corps.append(ul);
+    const pied = el("div", "dc-pied");
+    if (etoiles.length > ETOILES_RATES_CLASSE) {
+      const bouton = el("button", "secondaire", ratesClasseTout ? "Moins d’étoiles" : `Voir les ${etoiles.length - ETOILES_RATES_CLASSE} autres étoiles`);
+      bouton.type = "button";
+      bouton.addEventListener("click", () => { ratesClasseTout = !ratesClasseTout; dessinerRatesClasse(); });
+      pied.append(bouton);
+    }
+    pied.append(el("span", "sous", "toucher un prénom : sa fiche"));
+    corps.append(pied);
+    bloc.hidden = false;
   }
 
   function dessinerQuiSentraine() {

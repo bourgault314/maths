@@ -301,7 +301,7 @@ test("Défi calcul : le bouton « mode professeur », en haut de son onglet, à 
   assert.match(page, /<details class="carte dc-ouest" id="dc-ouest" hidden>\s*<summary class="dc-tete">/, "repliable");
   assert.match(fonction("dessinerOuEnEst"), /if \(!bloc\.dataset\.pose\) \{ bloc\.open = true; bloc\.dataset\.pose = "1"; \}/);
   assert.match(page, /<div class="carte dc-qui" id="dc-qui" hidden>/);
-  assert.match(fonction("dessinerTableauCalcul"), /dessinerOuEnEst\(\);\s*dessinerQuiSentraine\(\);/);
+  assert.match(fonction("dessinerTableauCalcul"), /dessinerOuEnEst\(\);\s*(?:dessinerRatesClasse\(\);\s*)?dessinerQuiSentraine\(\);/); // (lot V3 : « Les calculs ratés » entre les deux)
   assert.match(fonction("dessinerQuiSentraine"), /if \(aujourdhui !== lundi\) \{/, "le lundi, pas de « pas venus cette semaine »");
   assert.match(fonction("dessinerTableauCalcul"), /else if \(seances\.quatreSemaines && aujourdhuiSuivi\(\) !== lundiDuJour\(aujourdhuiSuivi\(\)\)\)/, "le lundi, pas de « rien cette semaine » en rouge");
   // (Lot K2 : le détail d'une case s'ouvre PAR-DESSUS, comme « 5 élèves » : rien ne descend.)

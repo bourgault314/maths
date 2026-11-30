@@ -34,9 +34,39 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // raté à un retour (0 à 60) est rangée dans `x`, × 4 (0 à 243).
 // Lot « deux appareils » (29/11/2026, correctif du 30/11), version 16 : par
 // étoile `w` (le dernier geste réglé).
+// Lot V3 « les calculs ratés » (30/11/2026), version 18 : `rates`.
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
+
+// Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
+// l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
+// pas » compris), dont un en fraction et un calcul que l'alphabet ne sait pas
+// écrire (gardé sans son texte). Le pire cas : trente calculs, chaque nombre
+// à sa plus grande largeur (six chiffres ; le jour le plus lointain).
+export function ratesComplets({pire = false} = {}) {
+  let p = PARCOURS.creerParcours();
+  if (pire) {
+    const neufs = "9".repeat(PARCOURS.RATES.calcul * PARCOURS.RATES.parNombre);
+    const dernier = PARCOURS.CODES[PARCOURS.CODES.length - 1];
+    for (let i = 0; i < PARCOURS.RATES.garder; i += 1) {
+      p = PARCOURS.noterRate(p, {module: dernier, niveau: PARCOURS.NIVEAUX[dernier], texte: neufs, ecrit: "9".repeat(9), attendue: "9".repeat(8) + String(i % 10),
+        activite: PARCOURS.ACTIVITES.retour}, {aujourdhui: "2047-05-20"});
+    }
+    return p.rates;
+  }
+  const A = PARCOURS.ACTIVITES;
+  [["A2", 3, "38 + □ = 100", "72", "62", A.tente, "2026-11-20"],
+    ["M4", 6, "7 × 8 = □", "54", "56", A.retour, "2026-11-21"],
+    ["F8", 1, "1/10 + 1/10 + 1/10 = □/10", "", "3", A.apprends, "2026-11-22"],
+    ["D16", 1, "38 × 29 = 1\u202f102, donc 3,8 × 2,9 = □", "110,2", "11,02", A.apprendsAide, "2026-11-23"],
+    ["F11", 2, "6 × □ = 5", "6/5", "5/6", A.encore, "2026-11-24"],
+    ["A1", 1, "Combien font 2 + 3 ?", "6", "5", A.tente, "2026-11-25"]]
+    .forEach(([module, niveau, texte, ecrit, attendue, activite, jour]) => {
+      p = PARCOURS.noterRate(p, {module, niveau, texte, ecrit, attendue, activite}, {aujourdhui: jour});
+    });
+  return p.rates;
+}
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
 // l'horloge du poste (toutes ses dates sont avant lui).
@@ -159,6 +189,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   // Une séance dont rien n'est connu : -1 partout, gardé par le filtre.
   Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = -1; });
   p.jours = Array.from({length: PARCOURS.SEUILS.jours.garder}, (_, i) => PARCOURS.ajouterJours("2026-10-15", i));
+  // Lot V3 : les calculs ratés.
+  p.rates = ratesComplets({pire});
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 

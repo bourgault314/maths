@@ -291,8 +291,8 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261130-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261130-5"></script>
+  <script src="./defi_calcul_core.js?v=20261130-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261130-6"></script>
   <script src="./defi_calcul_aides.js?v=20261130-1"></script>
   <script>
     (() => {
@@ -4990,6 +4990,28 @@
         return m;
       }
 
+      // Lot V3 « les calculs ratés » : l'activité d'un calcul (le moteur la
+      // range en nombre), puis le calcul raté lui-même — gardé tout de suite
+      // (un « Je tente » abandonné en route garde ses calculs ratés).
+      function activiteDe(serie, question) {
+        const A = PARCOURS.ACTIVITES;
+        if (serie.genre === "tente") return A.tente;
+        if (serie.genre === "jour") return A.retour;
+        if (serie.genre === "apprends") return (question.outil || "aucun") === "aucun" ? A.apprends : A.apprendsAide;
+        return A.encore;
+      }
+      function noterCalculRate(serie, question, passe) {
+        const calcul = question.calcul;
+        if (!calcul) return;
+        parcours = PARCOURS.noterRate(parcours, {
+          module: calcul.module, niveau: calcul.niveau, texte: calcul.texte,
+          ecrit: passe ? "" : state.answer,
+          attendue: CORE.ecrireReponse(calcul, calcul.reponse),
+          activite: activiteDe(serie, question)
+        }, {aujourdhui: jourCourant()});
+        sauverParcours();
+      }
+
       function repondreSerie(passe) {
         const serie = state.serie;
         if (state.waitingForContinue) {
@@ -5018,6 +5040,11 @@
         let texteJuste = "";
         if (!question.retour) {
           if (cause) serie.causes[cause.c] = (serie.causes[cause.c] || 0) + 1;
+          // Lot V3 « les calculs ratés » : un premier calcul faux (« Je ne
+          // sais pas » compris) est gardé pour le professeur — le calcul, la
+          // réponse, la bonne, l'étoile, le jour, l'activité. Rien ne change
+          // pour l'élève ; le mode professeur n'enregistre rien.
+          if (!juste && !MODE_PROF) noterCalculRate(serie, question, passe);
           serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: question.outil || "aucun"},
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {}));

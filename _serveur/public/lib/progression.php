@@ -103,6 +103,9 @@ function regles_progression(string $appli): array
         'mots' => array_fill_keys($definition['mots'] ?? [], true),
         'motifs' => $definition['motifs'] ?? [],
         'listes' => $definition['listes'] ?? [],
+        // Lot V3 de Défi calcul : la longueur permise d'une liste déclarée
+        // (100 par défaut), bornée à 1 000.
+        'longueurs' => array_map(fn($n) => max(1, min(1000, (int)$n)), $definition['longueurs'] ?? []),
     ];
 }
 
@@ -155,7 +158,10 @@ function valeur_a_sa_place(mixed $valeur, array $emplacements, array $motifs, st
         $nombre = count($places);
         if (!is_array($valeur) || $nombre === 0) { $garder = false; return null; }
         if (($forme[2] ?? '') === 'cycle') {
-            $liste = array_slice($valeur, 0, PROGRESSION_LISTE_MAX);
+            // (Lot V3 de Défi calcul : une longueur déclarée, 1 000 au plus ;
+            // 100 sinon.)
+            $longueur = isset($forme[3]) ? max(1, min(1000, (int)$forme[3])) : PROGRESSION_LISTE_MAX;
+            $liste = array_slice($valeur, 0, $longueur);
             $liste = array_slice($liste, 0, intdiv(count($liste), $nombre) * $nombre);
         } else {
             $liste = array_slice($valeur, 0, $nombre);
@@ -273,7 +279,8 @@ function valeur_progression_acceptee(mixed $valeur, array $regles, int $profonde
             ++$compte;
             if (isset($regles['listes'][$cle]) && is_array($element)) {
                 $forme = $regles['listes'][$cle];
-                $objet->{$cle} = array_map(fn($v) => valeur_de_liste($v, $forme), array_slice($element, 0, PROGRESSION_LISTE_MAX));
+                $longueur = $regles['longueurs'][$cle] ?? PROGRESSION_LISTE_MAX;
+                $objet->{$cle} = array_map(fn($v) => valeur_de_liste($v, $forme), array_slice($element, 0, $longueur));
                 continue;
             }
             $ok = true;
