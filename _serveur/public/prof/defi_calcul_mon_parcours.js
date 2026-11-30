@@ -460,7 +460,12 @@
     // Lot P1 : la vitesse ne refuse plus une étoile (six réponses justes à
     // plus de 5 s rataient le test, alors que l'écran dit « 5 justes ») ;
     // `lentMs` ne sert plus qu'à compter les réponses lentes (`lents`).
-    tente: Object.freeze({calculs: 6, justes: 5, fauxPermis: 1, essais: 2, lentMs: 5000}),
+    // Lot V1 « le tirage » (choix de Gwenaël du 29/11) : « Je tente » va
+    // jusqu'au bout ; ses calculs (`calculs`, 6 par défaut ; un par fait pour
+    // une étoile par cœur, `maximum` au plus) viennent de la carte (`tentes`
+    // de chaque module) ; une erreur permise, deux à partir de `deuxFauxDes`
+    // calculs (environ 80 % de justes). `justes` : pour 6 calculs.
+    tente: Object.freeze({calculs: 6, justes: 5, fauxPermis: 1, maximum: 12, deuxFauxDes: 10, essais: 2, lentMs: 5000}),
     // Un retour dans Mes calculs du jour : un calcul ; faux, un 2e ; le 2e
     // juste, c'était un accident (rien ne bouge, elle revient demain). Les
     // deux faux : le retour est raté, et L'ÉTOILE PART TOUT DE SUITE (choix
@@ -1494,6 +1499,17 @@
     const fiche = ficheCarte(carte, id);
     return fiche && Array.isArray(fiche.types) && fiche.types[niveau - 1] === "F" ? "F" : "P";
   }
+  // Lot V1 : le nombre de calculs du « Je tente » d'une étoile (6 quand la
+  // carte ne le dit pas), et ce qu'il faut pour la gagner.
+  function calculsDeTentative(carte, id, niveau) {
+    const fiche = ficheCarte(carte, id);
+    return fiche && Array.isArray(fiche.tentes) ? entier(fiche.tentes[niveau - 1], SEUILS.tente.calculs, SEUILS.tente.maximum, SEUILS.tente.calculs) : SEUILS.tente.calculs;
+  }
+  function compteDeTentative(total) {
+    const calculs = entier(total, 1, SEUILS.tente.maximum, SEUILS.tente.calculs);
+    const fauxPermis = calculs >= SEUILS.tente.deuxFauxDes ? 2 : 1;
+    return {calculs, fauxPermis, justes: calculs - fauxPermis};
+  }
 
   // L'ordre du parcours restreint aux modules construits : [{module, niveau}].
   function parcoursConstruit(carte) {
@@ -1526,7 +1542,7 @@
       const etage = palierDe(carte, id, niveau);
       const cle = `${id}-${niveau}`;
       if (!etage || etage > SEUILS.ceintures.nombre || etoiles.has(cle)) return;
-      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau),
+      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau),
         ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
       etoiles.set(cle, etoile);
       ordre.push(etoile);
@@ -2676,7 +2692,9 @@
 
   // « Je tente » joué. `tentative` : {module, niveau, reponses: [{juste, ms}],
   // causes}. Le compte est fait ICI, sur les réponses : 6 calculs au plus,
-  // gagné à 5 justes avec un faux au plus ; pour un niveau « par cœur »
+  // gagné à 5 justes avec un faux au plus (lot V1 : les calculs de l'étoile
+  // — `tentes` de la carte —, tous joués : une erreur permise jusqu'à 9
+  // calculs, deux à partir de 10) ; pour un niveau « par cœur »
   // (type F), un calcul juste mais lent (plus de 5 s) deux fois de suite
   // compte faux. Gagnée : l'étoile entre au début des boîtes, elle revient
   // le lendemain. Ratée : `r` monte (2 au plus) et `q` garde le jour ; lot
@@ -2695,7 +2713,8 @@
     if (!etoile) return refus(copie, "inconnue", vide);
     const etat = etatDe(copie, plan, etoile, aujourdhui, reglage);
     if (etat.etat !== "aGagner") return refus(copie, etat.etat === "gagnee" ? "gagnee" : "fermee", vide);
-    const reponses = (Array.isArray(tentative.reponses) ? tentative.reponses.filter(Boolean) : []).slice(0, SEUILS.tente.calculs);
+    const compte = compteDeTentative(etoile.tente);
+    const reponses = (Array.isArray(tentative.reponses) ? tentative.reponses.filter(Boolean) : []).slice(0, compte.calculs);
     if (!reponses.length) return refus(copie, "vide", vide);
     let justes = 0;
     let faux = 0;
@@ -2706,7 +2725,8 @@
       if (juste) justes += 1;
       else faux += 1;
     });
-    const reussi = justes >= SEUILS.tente.justes && faux <= SEUILS.tente.fauxPermis;
+    // (Lot V1 : tous les calculs joués — 8 justes sur 10 pour 10 calculs.)
+    const reussi = justes >= compte.justes && faux <= compte.fauxPermis;
     const n = etoile.niveau;
     const ligne = ligneAChanger(copie, id, aujourdhui);
     const evenements = [];
@@ -4174,6 +4194,8 @@
     appliquerSerie,
     // « Je tente », « Tente toute la ceinture ».
     appliquerTentative,
+    calculsDeTentative,
+    compteDeTentative,
     noterLeconCommencee,
     plusFacile,
     // Lot P1 : l'ordre de « Continuer » (du bas vers le haut).

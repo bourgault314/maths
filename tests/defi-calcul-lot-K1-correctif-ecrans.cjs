@@ -48,7 +48,8 @@ const SEULS = process.env.CAS ? process.env.CAS.split(",") : null;
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".webp": "image/webp", ".json": "application/json"};
 
-const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+// (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+const SIX = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
 function gagner(p, cles, jour) {
   for (const k of cles) {
     const [m, n] = k.split("-");

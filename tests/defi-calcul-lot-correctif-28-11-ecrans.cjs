@@ -161,7 +161,7 @@ async function cas(nom, f) {
       await toucherEtoile(s.p, "A10-4");
       const rangees = await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(c => [...c.querySelectorAll("button")].map(b => b.textContent.replace(/\s+/g, " ").trim())));
       assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Plus facile"]]);
-      assert.match(await texte(s.p, "#panneau-corps"), /Jusqu’à 6 calculs · 5 justes pour gagner/);
+      assert.match(await texte(s.p, "#panneau-corps"), /Je tente 6 calculs · 5 justes pour gagner/); // (lot V1 : jusqu’au bout)
       assert.doesNotMatch(await texte(s.p, "#panneau-corps"), /déjà tenté|retenter demain|ensemble/);
       const croix = await s.p.evaluate(() => { const b = document.getElementById("panneau-fermer"); const c = getComputedStyle(b); return {texte: b.textContent, padding: c.paddingLeft + c.paddingTop, avant: getComputedStyle(b, "::before").transform !== "none", apres: getComputedStyle(b, "::after").transform !== "none"}; });
       assert.deepEqual(croix, {texte: "", padding: "0px0px", avant: true, apres: true}, "la croix : deux traits dessinés, sans marge");

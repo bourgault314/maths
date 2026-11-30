@@ -1,0 +1,212 @@
+// Défi calcul — lot V1 « le tirage » (30/11/2026, choix de Gwenaël du
+// 29/11 au soir : d'accord avec les 17 points de « les seuls changements à
+// voir »). Ce que le test garde :
+//  - « Je tente » : tout tombe (sortes, écritures, places de la case, cas
+//    nommés par la leçon) dans chaque tentative, sur 150 graines par étoile
+//    (la notice du lot rend compte de 2 000 graines par étoile) ;
+//  - jamais deux calculs presque pareils ; le nombre qui change tourne ;
+//  - par cœur : un calcul par fait, chacun une fois, la moitié dans chaque
+//    sens, qui change au « Je tente » suivant ;
+//  - le compte : jusqu'au bout, une erreur permise jusqu'à 9 calculs, deux
+//    à partir de 10 ; la carte donne les calculs de chaque étoile ;
+//  - « jusqu'à la centaine » d'A10-3 enfin tiré ;
+//    les numéros de sortes gardés dans les progressions ne bougent pas ;
+//  - J'apprends et les retours : les cas nommés viennent aussi (25 %).
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import {Script} from "node:vm";
+
+const require = createRequire(import.meta.url);
+const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+const PAGE = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+const AVANT = JSON.parse(readFileSync(new URL("./defi-calcul-lot-V1-sortes-avant.json", import.meta.url), "utf8"));
+const CARTE = CORE.carte();
+const espaces = t => String(t).replace(/[  ]/g, " ");
+const graine = g => Math.imul(g, 2654435761) >>> 0;
+const nombres = t => (espaces(t).match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) || []).map(x => Number(x.replace(/ /g, "").replace(",", ".")));
+const squelette = t => espaces(t).replace(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g, "n").replace(/\s/g, "");
+const unSeulDeUn = (a, b) => {
+  if (squelette(a) !== squelette(b)) return false;
+  const x = nombres(a);
+  const y = nombres(b);
+  const d = x.map((v, i) => i).filter(i => x[i] !== y[i]);
+  return x.length === y.length && d.length === 1 && Math.abs(x[d[0]] - y[d[0]]) <= 1;
+};
+const PAR_COEUR = ["M1-7", "M1-8", "D8-1", "F1-2", "F1-3", "F2-1", "F2-2", "D10-2"];
+
+test("lot V1 : dans chaque « Je tente », tout tombe (151 étoiles, 150 graines chacune)", () => {
+  const rates = [];
+  CARTE.ordre.forEach(cle => {
+    const cible = CORE.cibleTentative(cle);
+    const nombre = CORE.tailleTentative(cle);
+    for (let g = 1; g <= 150; g += 1) {
+      const serie = CORE.genererTentative(cle, {graine: graine(g), essai: g % 2});
+      assert.equal(serie.length, nombre, cle);
+      assert.equal(new Set(serie.map(c => c.texte)).size, serie.length, `${cle} : deux fois le même calcul`);
+      const vus = new Set(serie.flatMap(c => CORE.axesTentative(cle, c)));
+      const manque = cible.axes.filter(a => !vus.has(a));
+      if (manque.length) rates.push(`${cle} graine ${g} : ${manque.join(", ")}`);
+    }
+  });
+  assert.deepEqual(rates, []);
+});
+
+test("lot V1 : les cas que la leçon nomme sont dans la cible", () => {
+  const cas = cle => CORE.cibleTentative(cle).axes.filter(a => a.startsWith("cas ")).map(a => a.slice(4)).sort();
+  assert.deepEqual(cas("M2-2"), ["× 10", "× 100", "× 1000", "÷ 10", "÷ 100", "÷ 1000"].sort());
+  assert.deepEqual(cas("P2-1"), ["10 %", "20 %", "25 %", "50 %", "75 %"].sort());
+  assert.deepEqual(cas("A3-4"), ["+ centaines", "+ dizaines", "+ milliers", "− centaines", "− dizaines", "− milliers"].sort());
+  assert.deepEqual(cas("D4-2"), ["+ -1", "+ -2", "+ -3", "− -1", "− -2", "− -3"].sort());
+  assert.deepEqual(cas("F4-1"), ["sur 10", "sur 3", "sur 4", "sur 5", "sur 6", "sur 8"].sort());
+  assert.equal(cas("C1-1").length, 6, "les 6 formes de parenthèses");
+  assert.deepEqual(cas("D2-1"), ["1 ou plus", "moins de 1"]);
+  // « Compléments à 100 » : « 100 − a » (un grand tirage l'épuisait : la cible se lit sur des tirages de 12 et 40).
+  assert.ok(CORE.cibleTentative("A2-3").axes.includes("écriture difference"));
+  // A10-3 : « jusqu'à la centaine » (96 + 4) est tiré.
+  assert.ok(CORE.cibleTentative("A10-3").axes.includes("sorte 0"));
+  const pile = CORE.genererTentative("A10-3", {graine: 7}).filter(c => c.donnees.m % 100 === 0);
+  assert.ok(pile.length >= 1, "un calcul qui arrive pile sur la centaine");
+});
+
+test("lot V1 : jamais deux calculs presque pareils, le nombre qui change tourne", () => {
+  ["A5-1", "M3-1", "M1-4", "A8-1", "A2-1", "A2-6", "A10-3", "M7-3", "M8-1", "A1-3", "M9-2", "A10-1"].forEach(cle => {
+    for (let g = 1; g <= 200; g += 1) {
+      const s = CORE.genererTentative(cle, {graine: graine(g)}).map(c => c.texte);
+      s.forEach((a, i) => s.slice(i + 1).forEach(b => assert.ok(!unSeulDeUn(a, b), `${cle} : ${espaces(a)} puis ${espaces(b)}`)));
+    }
+  });
+  // « 994 + 8 » puis « 994 + 9 » : jamais le même départ.
+  for (let g = 1; g <= 200; g += 1) {
+    const departs = CORE.genererTentative("A10-3", {graine: graine(g)}).map(c => c.donnees.n);
+    assert.equal(new Set(departs).size, departs.length);
+  }
+  // « Un chiffre × 11 à 19 » : six facteurs différents ; × 11 (sa sorte) à chaque fois, et × 14 aussi
+  // souvent que × 12, × 13… (avant : 7 « Je tente » sur 100 contre 100).
+  const compte = new Map();
+  for (let g = 1; g <= 900; g += 1) {
+    const facteurs = CORE.genererTentative("M8-1", {graine: graine(g)}).map(c => c.donnees.b);
+    assert.equal(new Set(facteurs).size, facteurs.length);
+    facteurs.forEach(b => compte.set(b, (compte.get(b) || 0) + 1));
+  }
+  assert.equal(compte.get(11), 900);
+  compte.delete(11);
+  const valeurs = [...compte.values()];
+  assert.equal(compte.size, 8);
+  assert.ok(Math.min(...valeurs) > 0.75 * Math.max(...valeurs), JSON.stringify([...compte]));
+});
+
+test("lot V1 : par cœur, un calcul par fait, la moitié dans chaque sens, qui change au « Je tente » suivant", () => {
+  const attendus = {"M1-7": 9, "M1-8": 9, "D8-1": 8, "F1-2": 10, "F1-3": 8, "F2-1": 9, "F2-2": 10, "D10-2": 8};
+  PAR_COEUR.forEach(cle => {
+    const faits = CORE.cibleTentative(cle).faits;
+    assert.equal(faits.length, attendus[cle], cle);
+    assert.equal(CORE.tailleTentative(cle), attendus[cle], cle);
+    let change = 0;
+    for (let g = 1; g <= 100; g += 1) {
+      const a = new Map(CORE.genererTentative(cle, {graine: graine(g), essai: 0}).map(c => CORE.faitDeTentative(cle, c)));
+      const b = new Map(CORE.genererTentative(cle, {graine: graine(g), essai: 1}).map(c => CORE.faitDeTentative(cle, c)));
+      assert.deepEqual([...a.keys()].sort(), faits.slice().sort(), `${cle} : chaque fait une fois`);
+      change += faits.filter(f => a.get(f) !== b.get(f)).length / faits.length;
+    }
+    // (Quand un fait n'a qu'un sens — « 1/4 + 1/4 + 1/2 » —, il ne peut pas changer.)
+    assert.ok(change / 100 >= (["F2-1", "F2-2"].includes(cle) ? 0.3 : 0.55), `${cle} : ${change}`);
+  });
+  // Le double de 20 et la moitié de 40 restent aux niveaux des dizaines (un fait ne se gagne pas deux fois).
+  assert.ok(!CORE.cibleTentative("M1-7").faits.includes("20"));
+  assert.ok(!CORE.cibleTentative("M1-8").faits.includes("40"));
+  // Une moitié des doubles de 11 à 20 dans chaque sens.
+  const sens = CORE.genererTentative("M1-7", {graine: 5}).map(c => CORE.faitDeTentative("M1-7", c)[1]);
+  assert.ok(sens.filter(x => x === "inverse").length >= 4 && sens.filter(x => x === "direct").length >= 4, sens.join(" "));
+});
+
+test("lot V1 : les numéros de sortes gardés dans les progressions ne bougent pas", () => {
+  CARTE.ordre.forEach(cle => {
+    const avant = AVANT[cle];
+    assert.ok(avant, cle);
+    const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
+    assert.deepEqual(apres.slice(0, avant.length), avant, cle);
+  });
+  // A10-3 : la sorte neuve prend le numéro 3, après les deux d'avant.
+  assert.deepEqual(CORE.sortesNumerotees("A10-3").map(p => `${p.sorte}|${p.forme}`), ["1|somme", "2|somme", "0|somme"]);
+});
+
+test("lot V1 : le compte — jusqu'au bout, une erreur permise, deux à partir de 10 calculs", () => {
+  assert.deepEqual(PARCOURS.compteDeTentative(6), {calculs: 6, fauxPermis: 1, justes: 5});
+  assert.deepEqual(PARCOURS.compteDeTentative(8), {calculs: 8, fauxPermis: 1, justes: 7});
+  assert.deepEqual(PARCOURS.compteDeTentative(10), {calculs: 10, fauxPermis: 2, justes: 8});
+  assert.deepEqual(PARCOURS.compteDeTentative(11), {calculs: 11, fauxPermis: 2, justes: 9});
+  assert.equal(CORE.fauxPermisTentative(9), 1);
+  assert.equal(CORE.fauxPermisTentative(10), 2);
+  // La carte donne les calculs de chaque étoile ; le moteur des progressions les lit.
+  CARTE.ordre.forEach(cle => {
+    const [id, n] = [cle.split("-")[0], Number(cle.split("-")[1])];
+    assert.equal(PARCOURS.calculsDeTentative(CARTE, id, n), CORE.tailleTentative(cle), cle);
+  });
+  const jouer = (cle, justes, faux) => {
+    const [module, niveau] = [cle.split("-")[0], Number(cle.split("-")[1])];
+    const reponses = [...Array(justes).fill({juste: true, ms: 2000}), ...Array(faux).fill({juste: false, ms: 2000})];
+    return PARCOURS.appliquerTentative(PARCOURS.normaliserParcours(null, {aujourdhui: "2026-11-30"}), {module, niveau, reponses}, {aujourdhui: "2026-11-30", carte: CARTE});
+  };
+  assert.equal(jouer("F2-2", 8, 2).reussi, true, "8 justes sur 10");
+  assert.equal(jouer("F2-2", 7, 3).reussi, false, "7 justes sur 10");
+  assert.equal(jouer("F2-2", 6, 0).reussi, false, "6 justes : pas au bout");
+  assert.equal(jouer("M1-7", 8, 1).reussi, true, "8 justes sur 9");
+  assert.equal(jouer("M1-7", 7, 2).reussi, false, "7 justes sur 9 : une erreur permise jusqu'à 9 calculs");
+  assert.equal(jouer("D8-1", 7, 1).reussi, true, "7 justes sur 8");
+  assert.equal(jouer("D8-1", 6, 2).reussi, false, "6 justes sur 8");
+  assert.equal(jouer("A10-3", 5, 1).reussi, true, "5 justes sur 6");
+  assert.equal(jouer("A10-3", 4, 2).reussi, false);
+});
+
+test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusqu'à 6 »", () => {
+  assert.doesNotMatch(PAGE, /Jusqu’à 6/);
+  assert.match(PAGE, /const fini = faux > PARCOURS\.compteDeTentative\(serie\.total\)\.fauxPermis;/);
+  assert.doesNotMatch(PAGE, /justes >= PARCOURS\.SEUILS\.tente\.justes/);
+  assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
+  assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
+  assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai\}\)/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-2"><\/script>/);
+});
+
+test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {
+  const jours = (cle, combien) => Array.from({length: combien}, (_, tour) => CORE.genererUn(cle, graine(tour + 1), {tour}));
+  const pourcents = new Set(jours("P2-1", 10).map(c => CORE.casDe(c, "P2-1")));
+  assert.deepEqual([...pourcents].sort(), ["10 %", "20 %", "25 %", "50 %", "75 %"].sort());
+  const doubles = new Set(jours("M1-7", 18).map(c => CORE.faitDeTentative("M1-7", c)[0]));
+  assert.equal(doubles.size, 9);
+  // Le même jour, le même calcul (deux appareils).
+  assert.equal(CORE.genererUn("P2-1", 77, {tour: 3}).texte, CORE.genererUn("P2-1", 77, {tour: 3}).texte);
+});
+
+test("lot V1 : J'apprends — les cas nommés viennent aussi sans aide (25 % compris)", () => {
+  // La fonction de la page, telle quelle (comme l'audit de Codex du 29/11).
+  const debut = PAGE.indexOf("      function varierLaSuite(");
+  const fin = PAGE.indexOf("\n      }", debut) + "\n      }".length;
+  const contexte = {CORE, PARCOURS, nouvelleGraine: null};
+  const varier = new Script(PAGE.slice(debut, fin) + "\nvarierLaSuite").runInNewContext(contexte);
+  const cle = "P2-1";
+  const lecon = CORE.niveauDe(cle).niveau.apprends;
+  let complets = 0;
+  for (let g = 1; g <= 60; g += 1) {
+    const rng = CORE.mulberry32(graine(g));
+    contexte.nouvelleGraine = () => Math.floor(rng() * 2 ** 32);
+    const calculs = CORE.genererSerie(cle, {graine: graine(g), genre: "entraine", total: PARCOURS.SEUILS.entraine.maximum, exclure: lecon.textes, aides: null});
+    const serie = {module: "P2", niveau: 1, questions: calculs.map(calcul => ({calcul})), reponses: [], index: 0};
+    const regles = {genre: "apprends", manip: false, depart: 0};
+    while (serie.index < serie.questions.length) {
+      const suivi = PARCOURS.suivreEntrainement(serie.reponses, regles);
+      if (suivi.fini) break;
+      serie.reponses.push({juste: true, outil: suivi.outil, calcul: serie.questions[serie.index].calcul});
+      const apres = PARCOURS.suivreEntrainement(serie.reponses, regles);
+      if (!apres.fini && apres.outil === "aucun") varier(serie);
+      serie.index += 1;
+    }
+    const seuls = new Set(serie.reponses.filter(r => r.outil === "aucun").map(r => CORE.casDe(r.calcul, cle)));
+    if (["10 %", "20 %", "25 %", "50 %", "75 %"].every(p => seuls.has(p))) complets += 1;
+  }
+  assert.ok(complets >= 55, `${complets} sur 60`);
+});

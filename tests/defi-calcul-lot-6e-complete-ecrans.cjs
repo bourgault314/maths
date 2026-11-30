@@ -47,7 +47,8 @@ const sp = t => String(t || "").replace(/[  ]/g, " ").replace(/\s+/g, " ").tr
 // Une progression où toute la 6e d'avant est gagnée hier (la carte de 6e).
 function sixiemeAvant() {
   let p = P.creerParcours();
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+  // (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+  const six = Array.from({length: 12}, () => ({juste: true, ms: 1500}));
   const hier = P.ajouterJours(JOUR, -1);
   const cles = CARTE.lignes.filter(l => l.etage === 6).flatMap(l => l.cles).filter(k => !NEUVES.some(([id, n]) => `${id}-${n}` === k));
   for (let tour = 0; tour < 4; tour += 1) {

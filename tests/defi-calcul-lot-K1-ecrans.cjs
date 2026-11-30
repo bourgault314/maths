@@ -48,7 +48,8 @@ const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".webp": "image/webp", ".json": "application/json"};
 
 // ------------------------------------------------- des élèves, joués avec le vrai moteur
-const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+// (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+const SIX = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
 function gagner(p, cles, jour) {
   for (const k of cles) {
     const [m, n] = k.split("-");
@@ -305,7 +306,7 @@ async function cas(nom, f) {
         for (let k = 0; k < 6 && await enJeu(s.page); k += 1) await repondre(s.page, true);
         await pause(s.page, 500);
         assert.match(await texte(s.page, "#result"), /Étoile gagnée/i);
-        assert.match(await texte(s.page, "#result"), /5 justes sur 5\. Elle reviendra dans une semaine dans tes calculs du jour\./);
+        assert.match(await texte(s.page, "#result"), /6 justes sur 6\. Elle reviendra dans une semaine dans tes calculs du jour\./);
         await tient(s.page, largeur, hauteur, "Étoile gagnée");
         await photo(s.page, `${f}-je-tente-gagnee`);
         assert.deepEqual(s.erreurs, []);

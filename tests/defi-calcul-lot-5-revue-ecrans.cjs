@@ -54,7 +54,8 @@ function servir() {
 // le vrai moteur. NOAH : les bases gagnées il y a longtemps (le CM1 ouvert) ;
 // MAYA : six étoiles gagnées hier, qui reviennent aujourd'hui ; LEA : deux
 // étoiles gagnées hier, que ses calculs du jour font partir.
-const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+// (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+const SIX = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
 function gagner(p, cles, jour) {
   return cles.reduce((q, k) => { const [m, n] = k.split("-"); const r = P.appliquerTentative(q, {module: m, niveau: Number(n), reponses: SIX}, {aujourdhui: jour, carte: CARTE}); return r.refuse ? q : r.parcours; }, p);
 }

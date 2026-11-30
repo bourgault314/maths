@@ -126,7 +126,8 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
 test("4. le panneau : « Plus facile » après un « Je tente » raté, avec le nom de l'étoile, sur sa rangée sous « Je tente » et « J'apprends » (lot correctif du 29/11) ; il ouvre son panneau", () => {
   const panneau = corps("ouvrirPanneau");
   assert.ok(panneau.includes("const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;"));
-  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", BOUTON_TENTE, "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));'), "les deux, toujours");
+  // (Lot V1 : sous « Je tente », le compte de l'étoile.)
+  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));'), "les deux, toujours");
   assert.ok(panneau.includes('const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
   assert.ok(panneau.includes('rangee.classList.add("ck-facile");'));
   assert.ok(!panneau.includes("Tu pourras retenter demain"));
@@ -213,7 +214,7 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
     "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
-    "Jusqu’à 6 calculs sans aide · 5 justes pour gagner. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
+    "6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     "On me montre, puis je fais avec l’aide ; c’est réussi à 5 justes sur les 6 derniers, sans aide. Ici, se tromper ne compte pas.",
     "Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ]) assert.ok(notice.includes(phrase), phrase.slice(0, 50));
@@ -282,8 +283,8 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
   assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261129-1">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261129-2"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-2"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
