@@ -26,13 +26,14 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 15);
+  assert.equal(P.VERSION, 16); // (lot « deux appareils » : 16)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
   assert.deepEqual(Object.keys(P.creerParcours()), ["version", "epoque", "prenom", "modules", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"]);
   const p = P.normaliserParcours(V13.temoins["trois-semaines"].parcours, {aujourdhui: V13.temoins["trois-semaines"].vu.jour});
-  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "g", "pe", "q", "r", "s", "vu", "x"]));
+  // (Lot « deux appareils » : `w` et `es`.)
+  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "es", "g", "pe", "q", "r", "s", "vu", "w", "x"]));
 });
 
 for (const [nom, t] of Object.entries(V13.temoins)) {
@@ -40,7 +41,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     const jour = t.vu.jour;
     const avant = t.parcours;
     const apres = P.normaliserParcours(copie(avant), {aujourdhui: jour});
-    assert.equal(apres.version, 15);
+    assert.equal(apres.version, P.VERSION); // (16 depuis le lot « deux appareils »)
     // (Lot « la 6e complète » : une ligne plus longue en version 15 — F11 — garde ses cases, la neuve est vide.)
     const vide = {b: 0, e: null, a: 0, x: 0, r: 0, q: null, pe: 0, d: null, s: null, ar: 0, g: 0};
     // (Lot correctif du 29/11 : une étoile pas tenue n'a plus d'échéance — l'attente de 7 jours d'une
@@ -75,7 +76,7 @@ test("une progression reçue en version 13 est récrite une fois en version 15 (
   const r = P.recevoir(P.creerParcours(), copie(t.parcours), {aujourdhui: jour, carte: CARTE});
   assert.equal(r.lectureSeule, false);
   assert.equal(r.apporte, true);
-  assert.equal(r.parcours.version, 15);
+  assert.equal(r.parcours.version, P.VERSION);
   const r2 = P.recevoir(r.parcours, copie(r.parcours), {aujourdhui: jour, carte: CARTE});
   assert.equal(r2.apporte, false);
 });
@@ -83,14 +84,14 @@ test("une progression reçue en version 13 est récrite une fois en version 15 (
 test("la version 12 passe toujours par la reprise du lot K1b : les étoiles tenues sont les mêmes", () => {
   for (const [nom, t] of Object.entries(V12.temoins)) {
     const apres = P.normaliserParcours(copie(t.parcours), {aujourdhui: t.vu.jour});
-    assert.equal(apres.version, 15, nom);
+    assert.equal(apres.version, P.VERSION, nom);
     const tenues = etoilesDe(P.carteEleve(apres, CARTE, {aujourdhui: t.vu.jour})).filter(e => e.etat === "gagnee").length;
     assert.equal(tenues, t.vu.tenues.length + t.vu.tenues.filter(cle => ["A10-1", "A10-2", "A11-2", "A2-1", "A3-1", "A5-1", "M1-1", "M1-2", "M1-4"].includes(cle)).length, `${nom} : chaque étoile coupée donne ses deux moitiés`);
   }
 });
 
 test("une version plus récente n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
-  const futur = Object.assign(copie(V13.temoins.debut.parcours), {version: 16});
+  const futur = Object.assign(copie(V13.temoins.debut.parcours), {version: P.VERSION + 1});
   const r = P.recevoir(P.creerParcours(), futur, {aujourdhui: V13.temoins.debut.vu.jour, carte: CARTE});
   assert.equal(r.lectureSeule, true);
   const vieille = Object.assign(copie(V13.temoins.debut.parcours), {version: 11, epoque: 4});
@@ -122,16 +123,17 @@ test("la fusion : la paire de version 13 fusionnée en 15 tient ce que fusionnai
 });
 
 // (Lot « la 6e complète » : D16, un module de plus — 1 679 clés et 31 127 octets ; 1 980 et 34 064 ; 1 980 et 36 323.)
-test("la taille, mesurée : la référence (1 679 clés, 31 127 octets sans le prénom) ; toutes les étoiles tenues et 12 causes (1 980, 34 064) ; le pire cas (1 980, 36 323) — sous les bornes du serveur", async () => {
+test("la taille, mesurée (version 16) : la référence (1 829 clés, 35 070 octets sans le prénom) ; toutes les étoiles tenues et 12 causes (2 130, 38 016) ; le pire cas (2 130, 43 252) — sous les bornes du serveur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const reference = JSON.parse(await readFile(new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url), "utf8"));
   const {prenom, ...envoyee} = reference;
   assert.equal(prenom, "");
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1679, octets: 31127});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1680, octets: 31139}, "le fichier versionné est ce que rend le générateur");
+  // (Lot « deux appareils », version 16 : `w` et `es` dans chaque module.)
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1829, octets: 35070});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1830, octets: 35082}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 1980, octets: 34064});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2130, octets: 38016});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 1980, octets: 34491}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
-  assert.ok(pire.cles < 2000 && pire.octets < 40000);
+  assert.deepEqual(pire, {cles: 2130, octets: 43252}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w` et `es`)
+  assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

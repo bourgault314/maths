@@ -29,8 +29,9 @@ test("le plus gros parcours d'aujourd'hui (_serveur/tests/parcours-pire-defi-cal
   //     const {prenom, ...e} = m.parcoursComplet({pire: true, causes: P.SEUILS.causes}); require("fs").writeFileSync("_serveur/tests/parcours-pire-defi-calcul.json", JSON.stringify(e) + "\n"); })'
   // puis mettre à jour les deux mesures ci-dessous et dans _serveur/tests/lancer.php.
   assert.equal(fichier, JSON.stringify(envoye), "le fichier est le pire cas du générateur (le régénérer : ci-dessus)");
-  assert.deepEqual(P.mesurer(envoye), {cles: 1979, octets: 34479});
-  assert.ok(1979 < 3000 && 34479 < 60000, "sous les plafonds de Défi calcul, avec de la marge pour le collège");
+  // (Lot « deux appareils », version 16 : `w` et `es` dans chaque module ; 1 979 clés et 34 479 octets avant.)
+  assert.deepEqual(P.mesurer(envoye), {cles: 2129, octets: 43240});
+  assert.ok(2129 < 3000 && 43240 < 60000, "sous les plafonds de Défi calcul, avec de la marge pour le collège");
 });
 
 test("le serveur : plus de coupure dans le filtre, des plafonds par appli, un refus entier et à part", () => {

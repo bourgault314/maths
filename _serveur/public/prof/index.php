@@ -9440,8 +9440,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           if (etat === "classe") {
             ajouter("bloque", cle, `${nom}${plus} à voir en classe`, "La reprendre en classe, ensemble.", premiere ? {module: premiere.module, niveau: premiere.niveau} : null);
           } else {
+            // (Lot « deux appareils », choix de Gwenaël du 29/11 : la règle
+            // du lot correctif du 29/11 — un retour raté, l'étoile part
+            // aussitôt et se regagne le jour même.)
             ajouter("revoir", cle, `${nom}${plus} ratée${comps.length > 1 ? "s" : ""} au retour ou perdue${comps.length > 1 ? "s" : ""}`,
-              "Ratée une fois, elle revient le lendemain ; perdue, elle se regagne par « Je tente » ou J’apprends.");
+              "Ratée au retour, elle est partie : l’élève peut la regagner tout de suite, par « Je tente » ou J’apprends.");
           }
         } else if (cle === "splat" && a.type === "reponses-vues") {
           ajouter("aide", cle, `${pluriel(a.vues, "réponse vue", "réponses vues")} cette semaine`, "Refaire l’étape ensemble, sans regarder la réponse.");

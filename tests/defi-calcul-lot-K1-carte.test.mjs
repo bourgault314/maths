@@ -794,14 +794,15 @@ function fauxStockage(initial = {}) {
 }
 
 test("B1 — une progression d'une version plus récente n'est jamais lue, fusionnée ni recouverte : deux versions dans le même stockage", () => {
-  // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 — la page plus récente, en 16.)
-  assert.equal(P.VERSION, 15);
+  // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 —
+  // la page plus récente, en 17.)
+  assert.equal(P.VERSION, 16);
   const stockage = fauxStockage();
   const mien = tenter(P.creerParcours(), "A1-1").parcours;
   assert.equal(P.sauver(stockage, mien, ""), true);
   // Une page plus récente (version 14 depuis le lot K1b, un format que ce moteur ne connaît
   // pas) écrit dans la même case : des listes plus longues, un champ neuf.
-  const futur = {version: 16, epoque: 0, prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
+  const futur = {version: 17, epoque: 0, prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
   const cle13 = P.cleStockage("", stockage);
   stockage.setItem(cle13, JSON.stringify(futur));
   const ecrituresAvant = stockage.ecritures();
@@ -854,6 +855,7 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
   assert.equal(P.versionDe({version: 13}), 13);
   assert.equal(P.versionDe({version: 14}), 14);
   assert.equal(P.versionDe({version: 15}), 15);
+  assert.equal(P.versionDe({version: 16}), 16);
   // Un booléen, un texte, une liste d'un nombre, un objet piégé : la valeur neutre, à SA place.
   const piege = {toString: 1, valueOf: 1};
   const abime = JSON.parse(JSON.stringify(propre));

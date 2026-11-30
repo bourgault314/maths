@@ -29,8 +29,9 @@ const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.eto
 const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1"];
 
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
-  assert.equal(P.VERSION, 15);
-  assert.deepEqual([P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [14, 13, 12]);
+  // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
+  assert.equal(P.VERSION, 16);
+  assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");
   assert.equal(P.NIVEAUX.F11, 3);
   assert.equal(P.NIVEAUX.D16, 1);
@@ -53,7 +54,7 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
     assert.equal(avant.version, 14);
     const apres = P.normaliserParcours(copie(avant), {aujourdhui: jour});
     assert.deepEqual(avant, t.parcours, "la copie relue n'est pas modifiée");
-    assert.equal(apres.version, 15);
+    assert.equal(apres.version, P.VERSION, "relue dans la version du moteur (16 depuis le lot « deux appareils »)");
     assert.deepEqual(Object.keys(apres.modules), Object.keys(avant.modules), "les mêmes modules, dans le même ordre");
     Object.entries(avant.modules).forEach(([id, l]) => {
       assert.equal(apres.modules[id].vu, l.vu);
@@ -116,7 +117,7 @@ test("une progression reçue en version 14 est récrite une fois en version 15 (
   for (const [nom, t] of Object.entries(V14.temoins)) {
     const options = {aujourdhui: t.vu.jour, carte: CARTE};
     const neuf = P.recevoir(P.creerParcours(), copie(t.parcours), options);
-    assert.deepEqual([neuf.lectureSeule, neuf.apporte, neuf.parcours.version], [false, true, 15], `${nom} : appareil neuf`);
+    assert.deepEqual([neuf.lectureSeule, neuf.apporte, neuf.parcours.version], [false, true, P.VERSION], `${nom} : appareil neuf`);
     const meme = P.recevoir(P.normaliserParcours(copie(t.parcours), {aujourdhui: t.vu.jour}), copie(t.parcours), options);
     assert.deepEqual([meme.lectureSeule, meme.apporte], [false, true], `${nom} : la même progression dans l'appareil`);
     const ecrite = copie(Object.assign({}, neuf.parcours, {prenom: ""}));
@@ -133,7 +134,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
   const ab = P.fusionner(a15, copie(paire.b), options);
   const ba = P.fusionner(copie(paire.b), a15, options);
   assert.deepEqual(ab, ba, "fusion(A, B) = fusion(B, A)");
-  assert.equal(ab.version, 15);
+  assert.equal(ab.version, P.VERSION);
   // Ce que fusionnait le moteur 14, à sa place ; la case neuve vide.
   Object.entries(paire.fusion.modules).forEach(([id, l]) => ["b", "e", "x", "pe", "g"].forEach(champ => {
     assert.deepEqual(ab.modules[id][champ].slice(0, l[champ].length), l[champ], `${id}.${champ}`);
@@ -148,11 +149,12 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
   assert.deepEqual(P.fusionner(copie(paire.a), gagne.parcours, options), f);
 });
 
-test("une version plus récente (16) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
+test("une version plus récente (17 depuis le lot « deux appareils ») n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 16});
+  const futur = Object.assign(copie(t.parcours), {version: 17});
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
+  assert.equal(P.tropRecente({version: 16}), false);
   assert.equal(P.tropRecente({version: 15}), false);
   assert.equal(P.tropRecente({version: 14}), false);
   const vieille = P.normaliserParcours(Object.assign(copie(t.parcours), {version: 11, epoque: 4}));
@@ -162,7 +164,7 @@ test("une version plus récente (16) n'est jamais lue ; une version d'avant la 1
 test("le serveur : D16 dans le motif des modules, version_min 15 ; la copie du moteur pour la page du professeur", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 15,/);
+  assert.match(bloc, /'version_min' => 16,/); // (lot « deux appareils » : 16)
   // Le motif des codes de modules accepte D16 (et refuse un code qui n'existe pas).
   const motif = bloc.match(/'motifs' => \['\/([^']+)\/'/);
   assert.ok(motif, "le motif des modules est déclaré");
