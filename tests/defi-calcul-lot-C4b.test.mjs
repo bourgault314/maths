@@ -248,7 +248,7 @@ test("les fractions : le Je représente de la leçon est une addition (F8-1, F9-
 test("les données ne changent pas : progression en version 11, clés des calculs, copie serveur, cache", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   // (Lot K1 « la carte chez l'élève » : la progression passe en version 12 ; lot K1b : 13.)
-  assert.match(parcours, /VERSION\s*=\s*15\b/, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète »)");
+  assert.match(parcours, /VERSION\s*=\s*16\b/, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils »)");
   // Les clés des calculs (les boîtes de Mes calculs du jour) : inchangées.
   // (Relevées sur le main ea9ab921 : les séries tirées, 40 graines, sont
   // aussi les mêmes, calcul pour calcul.)

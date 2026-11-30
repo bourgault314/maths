@@ -56,7 +56,7 @@ function stockage(depart = {}) {
 
 // ------------------------------------------------------------------- 9.
 
-test("9. au-delà du 9e arrêt, le compte tourne (10 → 7) sans dépasser la borne de stockage ; « à voir en classe » toujours ; plus aucune semaine d'attente (lot correctif du 29/11)", () => {
+test("9. au-delà du 9e arrêt, le compte reste à 9 (correctif du 30/11 du lot « deux appareils » ; il tournait, 10 → 7) sans dépasser la borne de stockage ; « à voir en classe » toujours ; plus aucune semaine d'attente (lot correctif du 29/11)", () => {
   let p = P.normaliserParcours({version: P.VERSION, paliers: [plus(-30), plus(-30), plus(-30), plus(-30)],
     modules: {A1: Object.assign({vu: plus(-1)}, vide(3), {ar: [9 * 3 + 1, 0, 0], e: [plus(-1), null, null], f: [1, 0, 0]})}}, {aujourdhui: J});
   for (let d = 0; d < 6; d += 1) {
@@ -66,6 +66,8 @@ test("9. au-delà du 9e arrêt, le compte tourne (10 → 7) sans dépasser la bo
     assert.equal(ev.retour, null);
     p = r.parcours;
     assert.ok(p.modules.A1.ar[0] <= 29, "la borne de stockage tient");
+    assert.equal(ev.arrets, 9, "le compte reste à 9");
+    assert.equal(Math.floor(p.modules.A1.ar[0] / 3), 9);
     assert.ok(P.aVoirEnClasse(p.modules.A1, 0), "toujours « à voir en classe »");
     assert.equal(P.etatEtoile(p, CARTE, "A1", 1, {aujourdhui: plus(d)}).actions.apprends, true, "elle se rejoue tout de suite");
   }

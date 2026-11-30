@@ -32,7 +32,9 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // dans la séance ouverte) s'ajoute.
 // Lot P1 (27/11/2026), version 14 : aucune clé de plus — la sorte d'un calcul
 // raté à un retour (0 à 60) est rangée dans `x`, × 4 (0 à 243).
-export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "c",
+// Lot « deux appareils » (29/11/2026, correctif du 30/11), version 16 : par
+// étoile `w` (le dernier geste réglé).
+export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts"]);
 
@@ -67,6 +69,9 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       s: Array.from({length: k}, () => "2026-09-29"),
       ar: Array.from({length: k}, () => 29),
       g: Array.from({length: k}, () => PARCOURS.SEUILS.compteur),
+      // Version 16 : le dernier geste réglé, à sa plus grande valeur (le plus
+      // de chiffres).
+      w: Array.from({length: k}, () => PARCOURS.W_MAX),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     } : {
       vu: jour,
@@ -85,6 +90,10 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       s: Array.from({length: k}, () => "2026-09-29"),
       ar: Array.from({length: k}, () => 0),
       g: Array.from({length: k}, (_, i) => (i ? 1 + index + i : PARCOURS.SEUILS.compteur)),
+      // Version 16 : le dernier geste réglé de chaque étoile tenue (le jour
+      // `vu`, rang 0 — réussie — ou 2 — retrouvée au 2e calcul) ; pas d'essai
+      // sur une étoile tenue.
+      w: boites.map((_, i) => (PARCOURS.indexDuJour(jour) + 1) * PARCOURS.W_RANGS + ((index + i) % 2 ? 2 : 0)),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     };
   });
@@ -105,6 +114,25 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
     dernier.x = dernier.b.map((_, i) => (i === 0 ? 2 : 0));
     dernier.d = dernier.b.map((_, i) => (i === 1 ? null : "2026-09-15"));
     dernier.s = dernier.b.map((_, i) => (i === 0 ? "2026-09-29" : null));
+
+  }
+  // Lot « deux appareils » (version 16) : un module de trois niveaux (C5,
+  // le dernier module n'en a qu'un depuis la version 15). Le niveau 1, tenu :
+  // son dernier geste réglé. Le niveau 2, jamais gagné : pas de geste réglé,
+  // deux « Je tente » ratés et un arrêt de J'apprends. Le niveau 3, perdu une
+  // fois le 2026-10-26 (rang 3) : un « Je tente » raté depuis.
+  if (!entier && !pire) {
+    const c5 = p.modules.C5;
+    c5.b = [c5.b[0], 0, 0];
+    c5.e = [c5.e[0], null, null];
+    c5.x = [c5.x[0], 0, 0];
+    c5.r = [0, 2, 1];
+    c5.q = [null, "2026-10-27", "2026-10-28"];
+    c5.ar = [0, 4, 0];
+    c5.pe = [c5.pe[0], 0, 1];
+    c5.d = ["2026-09-15", null, "2026-09-15"];
+    c5.s = ["2026-09-29", null, null];
+    c5.w = [(PARCOURS.indexDuJour("2026-10-20") + 1) * PARCOURS.W_RANGS, 0, (PARCOURS.indexDuJour("2026-10-26") + 1) * PARCOURS.W_RANGS + 3];
   }
   // La séance ouverte : son identité, son compteur, son plan à cinq nombres
   // (15 minutes, un paquet obligé de 10 étoiles, 3 étapes de la carte), et ce
