@@ -18205,7 +18205,10 @@
     // étoiles). Le moteur de la progression la compare à la sienne : un
     // noyau sans cette marque (version 16, resté en cache) avec une
     // progression de version 17, la page passe en lecture seule.
-    VERSION_CARTE: 17,
+    // Lot V3 « les calculs ratés » : 18, la version de la progression qui
+    // va avec (la carte ne change pas ; un noyau de 17 resté en cache avec
+    // la progression de 18 passe en lecture seule, comme ci-dessus).
+    VERSION_CARTE: 18,
     TENTATIVE,
     tailleTentative,
     fauxPermisTentative,

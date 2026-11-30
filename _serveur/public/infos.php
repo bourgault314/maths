@@ -88,6 +88,7 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <h2>Ce qui est enregistré</h2>
     <p>Ton prénom et l’initiale de ton nom (écrits par ton professeur), ta classe, ta progression dans chaque activité, et le jour de ta dernière activité. Rien d’autre : pas ton nom de famille, pas d’adresse.</p>
     <p>Dans chaque activité, ta progression, ce sont aussi les jours où tu travailles et le nombre de tes réussites.</p>
+    <p>Dans Défi calcul, tes 30 derniers calculs ratés sont aussi gardés : le calcul, ta réponse et la bonne réponse. Ton professeur les voit pour savoir où tu te trompes.</p>
     <p>Dans « Mes cours », seulement le jour où tu as ouvert chaque fiche pour la dernière fois : pas combien de fois, ni combien de temps.</p>
     <p>Pendant une évaluation ou une séance en direct, tes réponses et l’heure où tu commences sont gardées le temps que ton professeur les récupère, puis effacées au plus tard le lendemain.</p>
     <p>Tout est effacé à la fin de l’année scolaire. Tu peux aussi demander à ton professeur de l’effacer avant.</p>

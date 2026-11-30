@@ -334,11 +334,22 @@ const CATALOGUE_APPLIS = [
         // 39 059). (Les identifiants d'essai `es` du premier jet sont
         // retirés : lot simplifié.) Le pire cas du générateur : 2 055 clés et
         // 36 315 octets (1 980 et 34 491 avant le lot).
+        // Lot V3 « les calculs ratés » (30/11/2026), version 18 : une clé de
+        // plus, `rates` — les 30 derniers calculs faux de l'élève, en
+        // NOMBRES (23 par calcul : l'étoile, le jour, la minute, l'activité, le calcul
+        // en « morceaux » d'un alphabet fermé — des chiffres, des signes et
+        // une liste de mots de l'appli —, la réponse donnée et la bonne, en
+        // chiffres). Aucun texte n'entre : c'est le moteur qui récrit le
+        // calcul sur la page du professeur (defi_calcul_mon_parcours.js,
+        // ratesDe) et qui écarte une rangée abîmée. La liste a 690 nombres
+        // au plus (« longueurs » ; 100 pour les autres listes).
+        // (Correctif après Codex : la minute de la journée, G1 ; une rangée
+        // dont un nombre est faux devient entière des zéros, G4.)
         'cles_max' => 3000,
         'octets_max' => 60000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
-            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts'],
+            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates'],
         'mots' => [],
         'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16)$/', '/^\d{1,2}$/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
@@ -438,7 +449,11 @@ const CATALOGUE_APPLIS = [
         // et jetterait les étoiles neuves. (Le moteur de la version 17 relit
         // une ligne de version 16 sans rien perdre ; seule la sorte gardée
         // dans `x` des étoiles coupées s'efface.)
-        'version_min' => 17,
+        // Lot V3 « les calculs ratés » (30/11/2026) : 18. Une page de version
+        // 17 ne connaît pas `rates` : relue puis renvoyée, sa progression
+        // effacerait les calculs ratés. (Le moteur de la version 18 relit une
+        // ligne de version 17 sans rien perdre.)
+        'version_min' => 18,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
@@ -484,7 +499,16 @@ const CATALOGUE_APPLIS = [
             'prouvees' => ['entier', -1, 999], 'rouges' => ['entier', -1, 999], 'minutes' => ['entier', -1, 90],
             'numero' => ['entier', -1, 999999], 'seuls' => ['entier', -1, 999], 'seulsJustes' => ['entier', -1, 999],
             'tests' => ['entier', -1, 999], 'testsRates' => ['entier', -1, 999],
+            // Lot V3 : les calculs ratés (leurs bornes, place par place, sont
+            // dans « emplacements »). (Correctif après Codex, G4 : une valeur
+            // fausse devient −1 ici — hors des bornes de toutes ses places —,
+            // et sa rangée entière devient des zéros, plus bas.)
+            'rates' => ['entier', -1, 999999],
         ],
+        // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
+        // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
+        // nombres.
+        'longueurs' => ['rates' => 690],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -501,6 +525,9 @@ const CATALOGUE_APPLIS = [
         //   ['places', bornes]   une liste où chaque place a ses bornes,
         //                        coupée à leur nombre ; avec 'cycle', elles
         //                        se répètent (`parts` : onze nombres par onglet) ;
+        //                        avec 'entiere' en plus (`rates`), une valeur
+        //                        hors de ses bornes fait de TOUTE sa rangée
+        //                        des zéros, au lieu d'être remplacée seule ;
         //   ['entier', min, max], ['date']   une valeur seule (hors bornes :
         //                        retirée, le moteur reprend son défaut).
         // Les bornes sont celles du moteur (defi_calcul_mon_parcours.js) ; le
@@ -548,6 +575,20 @@ const CATALOGUE_APPLIS = [
             'jours' => ['liste', ['date']],
             'ceintures' => ['liste', ['date']], 'paliers' => ['liste', ['date']],
             'quarts' => ['liste', ['entier', 0, 3]],
+            // Lot V3 : les calculs ratés, 23 nombres par calcul (l'étoile :
+            // 100 × le rang du module + le niveau ; le jour, 0 à 7 810 ; la
+            // minute de la journée, 0 à 1 439 ; l'activité, 1 à 5 ; treize
+            // nombres pour le calcul, trois pour la réponse donnée, trois pour
+            // la bonne), 30 calculs au plus ; une rangée coupée en bout de
+            // liste est retirée. Correctif après Codex (G4) : une valeur hors
+            // forme ou hors bornes fait de TOUTE sa rangée des zéros (le
+            // moteur l'écarte : l'étoile 0 n'existe pas) — remplacée seule,
+            // elle changeait le sens de la rangée (un jour faux devenait le
+            // 1er janvier 2026, une activité fausse « Je tente », une réponse
+            // abîmée « Je ne sais pas ») ; les rangées voisines restent.
+            'rates' => ['places', [[0, 99999], [0, 7810], [0, 1439], [1, 5],
+                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999],
+                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999]], 'cycle', 690, 'entiere'],
         ],
     ],
     'automatismes' => [

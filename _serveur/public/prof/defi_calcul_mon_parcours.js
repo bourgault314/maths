@@ -331,7 +331,13 @@
   //    calcul raté et le 2e calcul qui attend restent.
   // Le serveur refuse l'écriture d'une page de version 16 (« version_min »
   // 17) : elle couperait les six lignes et jetterait les étoiles neuves.
-  const VERSION = 17;
+  // Version 18 (lot V3 « les calculs ratés », 30/11/2026 ; choix de Gwenaël
+  // du 29/11 à 22 h 47) : une liste de plus, `rates`, les 30 derniers
+  // calculs faux de l'élève, en nombres (voir « les calculs ratés »). Une
+  // progression de version 17 se relit SANS RIEN PERDRE (`rates` vide). Le
+  // serveur refuse l'écriture d'une page de version 17 (« version_min »
+  // 18) : elle effacerait `rates`.
+  const VERSION = 18;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -340,6 +346,7 @@
   const VERSION_14 = 14;
   const VERSION_15 = 15;
   const VERSION_16 = 16;
+  const VERSION_17 = 17;
   const CLE_STOCKAGE = "mathsgo-defi-calcul-parcours";
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
@@ -1112,7 +1119,9 @@
       jours: [],
       ceintures: ceinturesVides(),
       paliers: ceinturesVides(),
-      quarts: quartsVides()
+      quarts: quartsVides(),
+      // Lot V3 : les calculs ratés (voir plus bas, « les calculs ratés »).
+      rates: []
     };
   }
 
@@ -1409,12 +1418,12 @@
     parcours.epoque = entier(brut.epoque, 0, 1000000);
     const jour = dateOuNull(aujourdhui) || jourLocal();
     const lue = versionDe(brut);
-    const xMax = lue === VERSION || lue === VERSION_16 || lue === VERSION_15 || lue === VERSION_14 ? X_MAX : X_RATE + X_SECOND;
+    const xMax = lue === VERSION || lue === VERSION_17 || lue === VERSION_16 || lue === VERSION_15 || lue === VERSION_14 ? X_MAX : X_RATE + X_SECOND;
     // (Les étoiles neuves de La 6e : vides dans une copie d'avant la version
     // 15 — viderNeuves15.)
-    const ancienne = lue !== VERSION && lue !== VERSION_16 && lue !== VERSION_15;
+    const ancienne = lue !== VERSION && lue !== VERSION_17 && lue !== VERSION_16 && lue !== VERSION_15;
     if (lue === VERSION_REPRISE) brut = reprendreVersion12(brut, jour);
-    else if (lue !== VERSION && lue !== VERSION_16 && lue !== VERSION_15 && lue !== VERSION_14 && lue !== VERSION_13) return parcours;
+    else if (lue !== VERSION && lue !== VERSION_17 && lue !== VERSION_16 && lue !== VERSION_15 && lue !== VERSION_14 && lue !== VERSION_13) return parcours;
     if (brut.modules && typeof brut.modules === "object" && !Array.isArray(brut.modules)) {
       CODES.forEach(id => {
         if (!Object.prototype.hasOwnProperty.call(brut.modules, id)) return;
@@ -1423,7 +1432,7 @@
     }
     if (ancienne) viderNeuves15(parcours);
     // (Lot V2 : les étoiles neuves et les sortes des étoiles coupées.)
-    if (lue !== VERSION) viderNeuves16(parcours);
+    if (lue !== VERSION && lue !== VERSION_17) viderNeuves16(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1456,6 +1465,8 @@
     parcours.ceintures = normaliserDates(brut.ceintures, SEUILS.ceintures.nombre);
     parcours.paliers = normaliserDates(brut.paliers, SEUILS.ceintures.nombre);
     parcours.quarts = normaliserListe(brut.quarts, SEUILS.ceintures.nombre, SEUILS.ceintures.quarts - 1);
+    // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
+    parcours.rates = lue === VERSION ? normaliserRates(brut.rates) : [];
     return parcours;
   }
 
@@ -1473,8 +1484,12 @@
     return neuf;
   }
 
+  // Correctif V3 après Codex (B4) : un parcours qui n'a que des calculs
+  // ratés (un « Je tente » abandonné après un premier faux) n'est pas vide —
+  // « Effacer mon historique » se montre, et la reprise du suivi l'envoie.
   function estVide(parcours) {
-    return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length;
+    return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length
+      && !(Array.isArray(parcours.rates) && parcours.rates.length);
   }
 
   // La ligne d'un module, pour la LIRE (ligneAChanger pour l'écrire). Un
@@ -3367,11 +3382,32 @@
 
   // Rend false sans rien écrire quand la copie de l'appareil est plus
   // récente que ce moteur (versionEnAvance).
+  // Correctif V3 après Codex (B1) : deux onglets de cette version, sur le
+  // même appareil. Chacun récrivait la case avec SES calculs ratés : ceux de
+  // l'autre étaient perdus (un calcul raté jamais envoyé ne revient pas du
+  // serveur). La case est donc relue avant d'être écrite : de la même version
+  // et de la même époque, ses calculs ratés sont réunis aux nôtres
+  // (fusionnerRates — une réunion ne perd jamais rien). Rien d'autre n'est
+  // réuni ici. Une case effacée (« Effacer mon historique » : la clé est
+  // retirée) n'a rien à relire ; une case d'une autre époque (« Recommencer
+  // à zéro ») non plus.
   function sauver(stockage, parcours, code) {
     try {
       if (!stockage) return false;
       if (versionEnAvance(stockage, code)) return false;
-      stockage.setItem(cleStockage(code, stockage), JSON.stringify(sansPrenomSousCode(normaliserParcours(parcours), code)));
+      const propre = normaliserParcours(parcours);
+      const cle = cleStockage(code, stockage);
+      let lu = null;
+      try {
+        const brut = stockage.getItem(cle);
+        lu = brut ? JSON.parse(brut) : null;
+      } catch (_) {
+        lu = null;
+      }
+      if (lu && typeof lu === "object" && versionDe(lu) === VERSION && entier(lu.epoque, 0, 1000000) === propre.epoque) {
+        propre.rates = fusionnerRates(propre.rates, lu.rates);
+      }
+      stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
       return true;
     } catch (_) {
       return false;
@@ -3954,6 +3990,8 @@
     fusion.ceintures = ceinturesVides().map((_, index) => dateLaPlusAncienne(a.ceintures[index], b.ceintures[index]));
     fusion.paliers = ceinturesVides().map((_, index) => dateLaPlusAncienne(a.paliers[index], b.paliers[index]));
     fusion.quarts = quartsVides().map((_, index) => Math.max(a.quarts[index], b.quarts[index]));
+    // Lot V3 : les calculs ratés des deux côtés, chacun une fois.
+    fusion.rates = fusionnerRates(a.rates, b.rates);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
     return normaliserParcours(fusion, {aujourdhui});
   }
@@ -3983,7 +4021,246 @@
     const distant = normaliserParcours(recu, {aujourdhui});
     const fusion = fusionner(ici, distant, {aujourdhui, carte, palier});
     const sansPrenom = p => JSON.stringify(Object.assign({}, p, {prenom: ""}));
-    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || versionDe(recu) === VERSION_13 || versionDe(recu) === VERSION_14 || versionDe(recu) === VERSION_15 || versionDe(recu) === VERSION_16 || sansPrenom(fusion) !== sansPrenom(distant)};
+    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || versionDe(recu) === VERSION_13 || versionDe(recu) === VERSION_14 || versionDe(recu) === VERSION_15 || versionDe(recu) === VERSION_16 || versionDe(recu) === VERSION_17 || sansPrenom(fusion) !== sansPrenom(distant)};
+  }
+
+  // ------------------------------------------ les calculs ratés (lot V3)
+  //
+  // Lot V3 « les calculs ratés » (30/11/2026, choix de Gwenaël du 29/11 à
+  // 22 h 47), version 18 : les 30 derniers calculs FAUX de l'élève — le
+  // calcul, la réponse donnée, la bonne, l'étoile (donc le morceau d'une
+  // étoile coupée), le jour, l'activité. Le professeur les voit (resumeProf,
+  // `rates`) ; l'élève ne voit rien de neuf.
+  //
+  // Le serveur ne garde AUCUN texte (lib/progression.php) : un calcul raté
+  // est une rangée de 23 nombres, mise bout à bout dans la liste `rates`
+  // (30 rangées au plus, 690 nombres) :
+  //   0      l'étoile : 100 × le rang du module dans CODES + son niveau ;
+  //   1      le jour (indexDuJour : 0 le 01/01/2026) ;
+  //   2      la minute de la journée (0 à 1 439, l'horloge de l'appareil ;
+  //          correctif après Codex, G1) ;
+  //   3      l'activité (ACTIVITES : 1 « Je tente », 2 J'apprends avec
+  //          l'aide, 3 J'apprends sans aide, 4 « Je m'entraîne encore »,
+  //          5 un retour de Mes calculs du jour) ;
+  //   4-16   le calcul, en MORCEAUX : trois par nombre, en base 100
+  //          (« 12 + □ » : 1, 2, espace, +, espace, □…) ;
+  //   17-19  la réponse donnée, en morceaux (rien : « Je ne sais pas ») ;
+  //   20-22  la bonne réponse, en morceaux.
+  // Correctif après Codex (G1) : la minute range les calculs ratés d'une
+  // même journée dans l'ordre où ils ont été faits — le dernier calcul raté
+  // d'une étoile est vraiment le dernier, et un calcul qui vient d'être raté
+  // n'est jamais évincé par ceux d'avant. Rangés par (jour, minute, puis les
+  // autres nombres) : le même ordre sur deux appareils.
+  // Un morceau est un caractère (un chiffre, un signe) ou un MOT d'une liste
+  // fermée : avec eux, on écrit un calcul de l'appli et rien d'autre — pas
+  // un prénom, pas une phrase. Une réponse n'a que des chiffres, la virgule,
+  // la barre de fraction et l'espace fine.
+  // ON N'AJOUTE QU'AU BOUT de MORCEAUX (99 au plus), et on n'insère jamais un
+  // module au milieu de CODES : une rangée déjà enregistrée se relirait
+  // autrement. Un calcul que l'alphabet ne sait pas écrire (un mot neuf dans
+  // un lot futur) est gardé sans son texte (le professeur voit l'étoile, la
+  // réponse et la bonne) ; un test vérifie que tous les calculs d'aujourd'hui
+  // s'écrivent (tests/defi-calcul-lot-V3-calculs-rates.test.mjs).
+  const MORCEAUX = Object.freeze(["",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+    " ", "\u00a0", "\u202f", "+", "−", "×", "÷", "=", "□", "(", ")", "/", ",", ".", "€", "%", "?", ":", "-",
+    "de", "c’est", "moitié", "double", "billes", "cm", "kg", "L", "m", "est", "élèves", "proche", "donc", "g", "œufs", "sur", "entre", "et"]);
+  const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
+    etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
+  const MINUTE_MAX = 24 * 60 - 1;
+  const ACTIVITES = Object.freeze({tente: 1, apprendsAide: 2, apprends: 3, encore: 4, retour: 5});
+  const ETOILE_RATE_MAX = 100 * 999 + 99;
+  const NOMBRE_RATE_MAX = 999999;
+  const INDEX_MORCEAU = new Map(MORCEAUX.map((m, i) => [m, i]));
+  const MOTS_MORCEAUX = MORCEAUX.filter(m => m.length > 1).sort((a, b) => b.length - a.length);
+  // Les morceaux permis dans une réponse.
+  const MORCEAUX_REPONSE = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "/", "−", "\u202f", "\u00a0", " "].map(m => INDEX_MORCEAU.get(m)));
+  const LETTRE = /[A-Za-zÀ-ÖØ-öø-ÿœŒ’']/;
+
+  // Un texte en morceaux : la liste de leurs numéros, ou null si un
+  // caractère n'est pas dans l'alphabet. Les mots d'abord (le plus long qui
+  // tient), puis les caractères seuls.
+  function enMorceaux(texte) {
+    const source = String(texte == null ? "" : texte);
+    const morceaux = [];
+    for (let i = 0; i < source.length;) {
+      if (LETTRE.test(source[i])) {
+        let fin = i;
+        while (fin < source.length && LETTRE.test(source[fin])) fin += 1;
+        const mot = source.slice(i, fin);
+        if (!INDEX_MORCEAU.has(mot)) return null;
+        morceaux.push(INDEX_MORCEAU.get(mot));
+        i = fin;
+        continue;
+      }
+      const caractere = source[i];
+      if (!INDEX_MORCEAU.has(caractere) || caractere === "") return null;
+      morceaux.push(INDEX_MORCEAU.get(caractere));
+      i += 1;
+    }
+    return morceaux;
+  }
+
+  // Des morceaux en `places` nombres (trois par nombre, base 100), ou null
+  // s'ils n'y tiennent pas.
+  function emballer(morceaux, places) {
+    if (!morceaux || morceaux.length > places * RATES.parNombre) return null;
+    const nombres = listeDe(places);
+    morceaux.forEach((m, i) => {
+      const k = Math.floor(i / RATES.parNombre);
+      nombres[k] = nombres[k] * RATES.base + m;
+    });
+    // Le dernier nombre entamé est complété à droite (des zéros : « fin »).
+    const reste = morceaux.length % RATES.parNombre;
+    if (reste) nombres[Math.floor(morceaux.length / RATES.parNombre)] *= RATES.base ** (RATES.parNombre - reste);
+    return nombres;
+  }
+
+  // Les morceaux de `nombres` (des numéros de 1 à 99, puis rien) ; null si
+  // un nombre sort de ses bornes, si un morceau n'existe pas, ou s'il en
+  // vient un après la fin.
+  function deballer(nombres) {
+    const morceaux = [];
+    let fini = false;
+    for (const n of nombres) {
+      if (!Number.isInteger(n) || n < 0 || n > NOMBRE_RATE_MAX) return null;
+      for (let p = RATES.parNombre - 1; p >= 0; p -= 1) {
+        const m = Math.floor(n / RATES.base ** p) % RATES.base;
+        if (m === 0) { fini = true; continue; }
+        if (fini || m >= MORCEAUX.length) return null;
+        morceaux.push(m);
+      }
+    }
+    return morceaux;
+  }
+
+  const ecrireMorceaux = morceaux => morceaux.map(m => MORCEAUX[m]).join("");
+
+  // Ce que l'élève a tapé, ramené à l'alphabet des réponses : des chiffres,
+  // la virgule (« . » en devient une), la barre de fraction, le signe moins
+  // (« - » en devient un, pour les relatifs à venir) ; le reste (espaces
+  // comprises) est retiré.
+  function reponseTapee(ecrit) {
+    return String(ecrit == null ? "" : ecrit).replace(/\./g, ",").replace(/-/g, "−").replace(/[^0-9,/−]/g, "");
+  }
+
+  // La minute de la journée, à l'horloge de l'appareil (0 à 1 439).
+  function minuteLocale(instant = new Date()) {
+    const d = instant instanceof Date && !Number.isNaN(instant.getTime()) ? instant : new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+
+  // La rangée d'un calcul raté (23 nombres), ou null. `calcul` : {module,
+  // niveau, texte} ; `ecrit` : la réponse tapée ("" ou null : « Je ne sais
+  // pas ») ; `attendue` : la bonne réponse, déjà écrite (CORE.ecrireReponse) ;
+  // `minute` : la minute de la journée.
+  function rangeeDe({module, niveau, texte, ecrit = "", attendue = "", activite}, aujourdhui, minute) {
+    const rangModule = CODES.indexOf(module);
+    const n = Number(niveau);
+    if (rangModule < 0 || !Number.isInteger(n) || n < 1 || n > NIVEAUX[module]) return null;
+    if (!Object.values(ACTIVITES).includes(activite)) return null;
+    const jour = dateOuNull(aujourdhui);
+    if (!jour) return null;
+    if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
+    const calcul = emballer(enMorceaux(texte), RATES.calcul) || listeDe(RATES.calcul);
+    const donnee = emballer(enMorceaux(reponseTapee(ecrit)), RATES.reponse);
+    const bonne = emballer(enMorceaux(String(attendue == null ? "" : attendue)), RATES.reponse) || listeDe(RATES.reponse);
+    if (!donnee) return null;
+    return [100 * rangModule + n, indexDuJour(jour), minute, activite, ...calcul, ...donnee, ...bonne];
+  }
+
+  // Une rangée lue (23 nombres) : valide, ou null. Rien n'est réparé : une
+  // rangée abîmée est écartée entière.
+  function rangeeValide(rangee) {
+    if (!Array.isArray(rangee) || rangee.length !== RATES.taille || !rangee.every(v => Number.isInteger(v) && v >= 0 && v <= NOMBRE_RATE_MAX)) return null;
+    const rangModule = Math.floor(rangee[RATES.etoile] / 100);
+    const niveau = rangee[RATES.etoile] % 100;
+    const id = CODES[rangModule];
+    if (!id || niveau < 1 || niveau > NIVEAUX[id]) return null;
+    if (rangee[RATES.jour] > JOURS_MAX) return null;
+    if (rangee[RATES.minute] > MINUTE_MAX) return null;
+    if (!Object.values(ACTIVITES).includes(rangee[RATES.activite])) return null;
+    if (!deballer(rangee.slice(RATES.texte, RATES.donnee))) return null;
+    const donnee = deballer(rangee.slice(RATES.donnee, RATES.attendue));
+    const bonne = deballer(rangee.slice(RATES.attendue));
+    if (!donnee || !bonne || ![...donnee, ...bonne].every(m => MORCEAUX_REPONSE.has(m))) return null;
+    return rangee.slice();
+  }
+
+  // L'ordre des calculs ratés : par jour, par minute (l'ordre où ils ont
+  // été faits), puis par leurs nombres (l'étoile d'abord) — le même sur tous
+  // les appareils.
+  function comparerRangees(x, y) {
+    if (x[RATES.jour] !== y[RATES.jour]) return x[RATES.jour] - y[RATES.jour];
+    if (x[RATES.minute] !== y[RATES.minute]) return x[RATES.minute] - y[RATES.minute];
+    for (let i = 0; i < RATES.taille; i += 1) if (x[i] !== y[i]) return x[i] - y[i];
+    return 0;
+  }
+
+  // `rates` relu : des rangées valides, dans l'ordre, les 30 plus récentes.
+  // Une liste qui n'est pas faite de rangées entières (un bout coupé) perd
+  // sa dernière rangée incomplète.
+  function rangeesDe(brut) {
+    if (!Array.isArray(brut)) return [];
+    const rangees = [];
+    for (let i = 0; i + RATES.taille <= Math.min(brut.length, RATES.garder * RATES.taille * 4); i += RATES.taille) {
+      const rangee = rangeeValide(brut.slice(i, i + RATES.taille));
+      if (rangee) rangees.push(rangee);
+    }
+    return rangees.sort(comparerRangees).slice(-RATES.garder);
+  }
+  const aplatir = rangees => [].concat(...rangees);
+  function normaliserRates(brut) {
+    return aplatir(rangeesDe(brut));
+  }
+
+  // Deux appareils : chaque calcul raté de l'un ou de l'autre, une fois (deux
+  // rangées identiques sont le même calcul, copié d'un appareil à l'autre ;
+  // le même calcul raté deux fois le même jour, de la même façon, compte
+  // autant de fois que sur l'appareil qui en a le plus).
+  function fusionnerRates(a, b) {
+    const compte = new Map();
+    const tenir = rangees => {
+      const ici = new Map();
+      rangees.forEach(r => { const cle = r.join(","); ici.set(cle, (ici.get(cle) || 0) + 1); });
+      ici.forEach((n, cle) => compte.set(cle, Math.max(compte.get(cle) || 0, n)));
+    };
+    tenir(rangeesDe(a));
+    tenir(rangeesDe(b));
+    const rangees = [];
+    compte.forEach((n, cle) => { for (let k = 0; k < n; k += 1) rangees.push(cle.split(",").map(Number)); });
+    return aplatir(rangees.sort(comparerRangees).slice(-RATES.garder));
+  }
+
+  // Un calcul raté : la page l'appelle à la PREMIÈRE réponse fausse à un
+  // calcul (« Je ne sais pas » compris), dans « Je tente », J'apprends (hors
+  // On te montre et J'écris), « Je m'entraîne encore » et Mes calculs du
+  // jour. `rate` : {module, niveau, texte, ecrit, attendue, activite} ;
+  // `minute` : la minute de la journée (l'horloge de l'appareil par défaut).
+  // Rend le parcours (une copie), le calcul ajouté au bout ; rien ne change
+  // s'il ne s'écrit pas. Rien d'autre ne bouge : ni étoile, ni séance.
+  function noterRate(parcours, rate, {aujourdhui = jourLocal(), minute = minuteLocale()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const rangee = rate && typeof rate === "object" ? rangeeDe(rate, aujourdhui, minute) : null;
+    if (!rangee) return copie;
+    copie.rates = aplatir(rangeesDe([...copie.rates, ...rangee]));
+    return copie;
+  }
+
+  // Les calculs ratés, à lire : du plus récent au plus ancien, {module,
+  // niveau, jour, minute, activite, texte, donnee, attendue}. `texte` vaut "" quand
+  // le calcul n'a pas pu s'écrire, `donnee` "" pour « Je ne sais pas ».
+  function ratesDe(brut) {
+    return rangeesDe(brut).reverse().map(r => ({
+      module: CODES[Math.floor(r[RATES.etoile] / 100)],
+      niveau: r[RATES.etoile] % 100,
+      jour: ajouterJours(JOUR_ZERO, r[RATES.jour]),
+      minute: r[RATES.minute],
+      activite: r[RATES.activite],
+      texte: ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))),
+      donnee: ecrireMorceaux(deballer(r.slice(RATES.donnee, RATES.attendue))),
+      attendue: ecrireMorceaux(deballer(r.slice(RATES.attendue)))
+    }));
   }
 
   // ---------------------------------------------- ce que lit le professeur
@@ -4132,6 +4409,7 @@
     const joursSemaine = [...new Set(seances.filter(jour => jour >= lundi))];
     const dernier = seances.length ? seances[seances.length - 1] : null;
     const vus = Object.keys(parcours.modules).map(id => parcours.modules[id].vu).filter(Boolean).sort();
+    const rates = ratesDe(parcours.rates);
     const finies = pairesDe(parcours).map(({jour, entree}) => {
       const ligne = {jour};
       JOURNAL.forEach((champ, index) => { if (champ !== "numero") ligne[champ] = entree[index] >= 0 ? entree[index] : null; });
@@ -4139,7 +4417,9 @@
     });
     return {
       lisible,
-      commence: Object.keys(parcours.modules).length > 0 || parcours.seances.length > 0,
+      // (Correctif V3 après Codex, G2 : des calculs ratés seuls, c'est
+      // commencé — la fiche les montre, et son impression.)
+      commence: Object.keys(parcours.modules).length > 0 || parcours.seances.length > 0 || parcours.rates.length > 0,
       sues: compte.sues, entrees: compte.entrees, total: compte.total, paliers: compte.paliers,
       ouvert: {sues: ouvert.sues, entrees: ouvert.entrees, total: ouvert.total, paliers: ouvert.paliers},
       modules,
@@ -4165,7 +4445,12 @@
         return {porte: etat.porte, dates: etat.dates, barrettes: etat.barrettes, prochaine: etat.prochaine, solides: etat.solides, total: etat.total,
           etoiles: etat.etoiles, quarts: etat.quarts};
       })(),
-      dernier: dernier && vus.length ? (dernier >= vus[vus.length - 1] ? dernier : vus[vus.length - 1]) : dernier || (vus.length ? vus[vus.length - 1] : null)
+      // (Correctif V3 après Codex, G2 : un calcul raté est une activité — le
+      // jour du dernier, s'il est plus récent ; jamais un jour à venir.)
+      dernier: [dernier && vus.length ? (dernier >= vus[vus.length - 1] ? dernier : vus[vus.length - 1]) : dernier || (vus.length ? vus[vus.length - 1] : null),
+        rates.map(r => r.jour).find(jour => jour <= aujourdhui) || null].filter(Boolean).sort().pop() || null,
+      // Lot V3 : ses calculs ratés, du plus récent au plus ancien (ratesDe).
+      rates
     };
   }
 
@@ -4300,6 +4585,7 @@
     VERSION_14,
     VERSION_15,
     VERSION_16,
+    VERSION_17,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -4387,6 +4673,14 @@
     resumeProf,
     resumeSuivi,
     mesurer,
+    // Lot V3 : les calculs ratés.
+    MORCEAUX,
+    RATES,
+    ACTIVITES,
+    enMorceaux,
+    noterRate,
+    minuteLocale,
+    ratesDe,
     CLE_SEL,
     ITERATIONS_EMPREINTE,
     LONGUEUR_EMPREINTE,

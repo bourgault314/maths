@@ -84,7 +84,7 @@ async function ouvrir(nav, base, {largeur, hauteur, parcours = null, refuserEcri
   // de la version 16, resté dans un cache.
   if (coeurSansMarque) {
     await p.route("**/outils/calcul_mental/defi_calcul_core.js*", r => {
-      const texte = fs.readFileSync(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"), "utf8").replace(/\n    VERSION_CARTE: 17,/, "");
+      const texte = fs.readFileSync(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"), "utf8").replace(/\n    VERSION_CARTE: \d+,/, "") /* (lot V3 : 18) */;
       return r.fulfill({status: 200, contentType: TYPES[".js"], body: texte});
     });
   }
@@ -281,7 +281,7 @@ const controle = f => { if (!AVANT) f(); };
     await pause(s.p, 1500);
     const total = (await appel(s.p, "tentative")).total;
     for (let i = 0; i < total - 1; i += 1) await repondreJuste(s.p);
-    const plusRecente = JSON.stringify({version: 18, modules: {}});
+    const plusRecente = JSON.stringify({version: P.VERSION + 1, modules: {}}); // (une page plus récente que le moteur : 18 au lot V2, 19 au lot V3)
     await s.p.evaluate(v => { const P = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS; localStorage.setItem(P.cleStockage("7K3M9P", localStorage), v); }, plusRecente);
     await repondreJuste(s.p);
     for (let i = 0; i < 10; i += 1) await pause(s.p, 200);

@@ -116,7 +116,7 @@ test("Codex 1 (bloquant) — l'onglet de version 16 gagne « Sommes jusqu'à 5 �
     assert.ok(P.sauver(s, recu.parcours, code));
     const relu = P.charger(s, code);
     assert.equal(gagnee(relu, "A1", 1), true, `l'étoile reste (${code || "sans code"})`);
-    assert.equal(JSON.parse(s.getItem(cle)).version, 17, "la case est récrite en version 17");
+    assert.equal(JSON.parse(s.getItem(cle)).version, P.VERSION, "la case est récrite dans la version du moteur (17 au lot V2, 18 au lot V3)");
     assert.equal(P.caseAncienne(s, code), false, "plus rien à fusionner ensuite");
   }
 });
@@ -127,7 +127,7 @@ test("Codex 1 — la case du moment : absente, illisible, ou écrite par une pag
   assert.equal(P.avecLaCaseDuMoment(s, CODE, p, OPTIONS).parcours, p, "rien sur l'appareil : le parcours de la page");
   s.setItem(P.cleStockage(CODE, s), "{pas du json");
   assert.equal(P.avecLaCaseDuMoment(s, CODE, p, OPTIONS).parcours, p, "illisible : le parcours de la page");
-  s.setItem(P.cleStockage(CODE, s), JSON.stringify({version: 18, modules: {}}));
+  s.setItem(P.cleStockage(CODE, s), JSON.stringify({version: P.VERSION + 1, modules: {}})); // (lot V3 : 19)
   const plusRecente = P.avecLaCaseDuMoment(s, CODE, p, OPTIONS);
   assert.equal(plusRecente.lectureSeule, true, "une page plus récente a écrit la case : lecture seule");
   assert.equal(plusRecente.parcours, p);
@@ -229,7 +229,7 @@ function moteurAvec(noyau) {
 }
 
 test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
-  assert.equal(CORE.VERSION_CARTE, 17, "le noyau dit sa version de carte");
+  assert.equal(CORE.VERSION_CARTE, 18, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
   assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
   const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
   const melange = moteurAvec(sansMarque);
@@ -243,19 +243,22 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
     assert.equal(s.getItem(melange.cleStockage(code, s)), null);
     assert.equal(melange.avecLaCaseDuMoment(s, code, p, OPTIONS).lectureSeule, true);
   }
-  // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 17.
+  // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 18 (lot V3).
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
   const juste = moteurAvec(CORE);
-  assert.equal(juste.VERSION, 17);
+  assert.equal(juste.VERSION, 18);
   const s = stockage();
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
-  assert.equal(moteurAvec(null).VERSION, 17, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
-  assert.equal(P.VERSION, 17);
+  assert.equal(moteurAvec(null).VERSION, 18, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(P.VERSION, 18);
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
-  // (« version_min » 17) : « Page ancienne : recharge la page. ».
+  // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
+  // (Lot V3 : un noyau resté en cache qui dirait 17, avec la progression de
+  // version 18, annonce 17 — refusé pareil.)
+  assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 17})).VERSION, 17);
   assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
-  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 17/);
-  // Le texte du moteur garde « const VERSION = 17; » (le serveur le lit).
-  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 17;\n/);
+  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 18/);
+  // Le texte du moteur garde « const VERSION = 18; » (le serveur le lit).
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 18;\n/);
 });
