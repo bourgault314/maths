@@ -16,6 +16,19 @@
 //    liste coupée) est écartée entière ;
 //  - la place : le pire cas tient sous les plafonds de Défi calcul ;
 //  - la page : un premier calcul faux est noté, jamais en mode professeur.
+// Correctif après la relecture de Codex (30/11, un seul correctif) :
+//  - B1 deux onglets : la case est relue avant d'être écrite, ses calculs
+//    ratés réunis aux nôtres (même version, même époque) ;
+//  - B2 une case effacée n'a rien à relire : rien ne revient de plus ;
+//  - B3 une série périmée (« Recommencer à zéro » entre deux réponses) ne
+//    note plus rien ;
+//  - B4 un parcours fait seulement de calculs ratés n'est pas vide ;
+//  - G1 la minute de la journée (23 nombres par rangée) : 31 calculs ratés
+//    le même jour, le dernier reste ;
+//  - G2 des calculs ratés seuls : « commencé » pour la fiche ;
+//  - G4 côté serveur (lancer.php) ; ici, une rangée de zéros est écartée ;
+//  - G5 la carte de la classe ne prend pas un jour à venir ;
+//  - G6 la page Infos le dit.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -33,7 +46,7 @@ const A = P.ACTIVITES;
 const T = P.RATES.taille;
 
 const rate = (texte, ecrit, attendue, plus = {}) => Object.assign({module: "A2", niveau: 3, texte, ecrit, attendue, activite: A.tente}, plus);
-const noter = (p, r, jour = "2026-12-01") => P.noterRate(p, r, {aujourdhui: jour});
+const noter = (p, r, jour = "2026-12-01", minute = 600) => P.noterRate(p, r, {aujourdhui: jour, minute});
 
 test("l'alphabet ne fait que s'allonger au bout ; l'ordre des modules non plus (une rangée gardée se relit pareil)", () => {
   assert.deepEqual(P.MORCEAUX.slice(0, 49), ["",
@@ -77,16 +90,16 @@ test("noterRate : le calcul, la réponse donnée, la bonne, l'étoile, le jour, 
   const depart = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: Array.from({length: P.calculsDeTentative(CARTE, "A1", 1)}, () => ({juste: true, ms: 1500}))},
     {aujourdhui: "2026-11-30", carte: CARTE}).parcours;
   let p = noter(depart, rate("38 + □ = 100", "72", "62"), "2026-11-30");
-  p = noter(p, rate("1/10 + 1/10 + 1/10 = □/10", "", "3", {module: "F8", niveau: 1, activite: A.retour}));
-  p = noter(p, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2, activite: A.encore}));
-  p = noter(p, rate("7 × 8 = □", "5.4", "56", {module: "M4", niveau: 6, activite: A.apprendsAide}));
+  p = noter(p, rate("1/10 + 1/10 + 1/10 = □/10", "", "3", {module: "F8", niveau: 1, activite: A.retour}), "2026-12-01", 500);
+  p = noter(p, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2, activite: A.encore}), "2026-12-01", 501);
+  p = noter(p, rate("7 × 8 = □", "5.4", "56", {module: "M4", niveau: 6, activite: A.apprendsAide}), "2026-12-01", 502);
   assert.equal(p.rates.length, 4 * T);
   assert.deepEqual(P.ratesDe(p.rates), [
-    // Le plus récent jour en tête ; dans un jour, rangés par leurs nombres (l'étoile d'abord, à rebours).
-    {module: "F11", niveau: 2, jour: "2026-12-01", activite: 4, texte: "6 × □ = 5", donnee: "6/5", attendue: "5/6"},
-    {module: "F8", niveau: 1, jour: "2026-12-01", activite: 5, texte: "1/10 + 1/10 + 1/10 = □/10", donnee: "", attendue: "3"},
-    {module: "M4", niveau: 6, jour: "2026-12-01", activite: 2, texte: "7 × 8 = □", donnee: "5,4", attendue: "56"},
-    {module: "A2", niveau: 3, jour: "2026-11-30", activite: 1, texte: "38 + □ = 100", donnee: "72", attendue: "62"}
+    // Le plus récent en tête : le jour, puis la minute (correctif G1 : l'ordre où ils ont été faits).
+    {module: "M4", niveau: 6, jour: "2026-12-01", minute: 502, activite: 2, texte: "7 × 8 = □", donnee: "5,4", attendue: "56"},
+    {module: "F11", niveau: 2, jour: "2026-12-01", minute: 501, activite: 4, texte: "6 × □ = 5", donnee: "6/5", attendue: "5/6"},
+    {module: "F8", niveau: 1, jour: "2026-12-01", minute: 500, activite: 5, texte: "1/10 + 1/10 + 1/10 = □/10", donnee: "", attendue: "3"},
+    {module: "A2", niveau: 3, jour: "2026-11-30", minute: 600, activite: 1, texte: "38 + □ = 100", donnee: "72", attendue: "62"}
   ]);
   // Rien d'autre ne bouge.
   assert.deepEqual(Object.assign({}, p, {rates: []}), P.normaliserParcours(depart, {aujourdhui: "2026-12-01"}));
@@ -105,7 +118,7 @@ test("30 au plus, les plus récents ; un calcul que l'alphabet ne sait pas écri
   assert.equal(lus[29].texte, "38 + □ = 110");
   // Un mot que l'alphabet ne connaît pas.
   const q = noter(P.creerParcours(), rate("Combien font 2 + 3 ?", "6", "5"));
-  assert.deepEqual(P.ratesDe(q.rates)[0], {module: "A2", niveau: 3, jour: "2026-12-01", activite: 1, texte: "", donnee: "6", attendue: "5"});
+  assert.deepEqual(P.ratesDe(q.rates)[0], {module: "A2", niveau: 3, jour: "2026-12-01", minute: 600, activite: 1, texte: "", donnee: "6", attendue: "5"});
   // Des lettres tapées sont retirées de la réponse (le clavier n'en a pas).
   assert.equal(P.ratesDe(noter(P.creerParcours(), rate("38 + □ = 100", "7a2", "62")).rates)[0].donnee, "72");
   // Une étoile, une activité, un jour qui n'existent pas : rien n'est noté.
@@ -113,6 +126,8 @@ test("30 au plus, les plus récents ; un calcul que l'alphabet ne sait pas écri
   [rate("1 + 1", "3", "2", {module: "Z9"}), rate("1 + 1", "3", "2", {niveau: 99}), rate("1 + 1", "3", "2", {activite: 6}),
     rate("1 + 1", "3", "2", {activite: "tente"}), null, "texte"].forEach(r => assert.deepEqual(P.noterRate(vide, r, {aujourdhui: "2026-12-01"}).rates, []));
   assert.deepEqual(P.noterRate(vide, rate("1 + 1", "3", "2"), {aujourdhui: "hier"}).rates, []);
+  // Une minute qui n'existe pas : rien n'est noté.
+  [-1, 1440, 1.5, "600", null].forEach(minute => assert.deepEqual(P.noterRate(vide, rate("1 + 1", "3", "2"), {aujourdhui: "2026-12-01", minute}).rates, [], `minute ${minute}`));
   // Une réponse trop longue (plus de 9 caractères) : rien n'est noté.
   assert.deepEqual(noter(vide, rate("1 + 1", "1234567890", "2")).rates, []);
 });
@@ -170,13 +185,15 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
   const abimees = [
     abimer(0, 99999), // une étoile qui n'existe pas
     abimer(0, 300 + 9), // A2 n'a pas de niveau 9
-    abimer(2, 6), abimer(2, 0), // une activité qui n'existe pas
+    abimer(3, 6), abimer(3, 0), // une activité qui n'existe pas
     abimer(1, 7811), // un jour trop loin
-    abimer(3, 999999), // le morceau 99 n'existe pas
-    abimer(3, 400000), // un morceau après la fin
-    abimer(16, 404040), // des lettres dans la réponse donnée (« moitié »)
-    abimer(19, 303030), // un mot à la place de la bonne réponse
-    abimer(5, -1), abimer(5, 1.5), abimer(5, "72"), abimer(5, null)
+    abimer(2, 1440), // une minute qui n'existe pas
+    abimer(4, 999999), // le morceau 99 n'existe pas
+    abimer(4, 400000), // un morceau après la fin
+    abimer(17, 404040), // des lettres dans la réponse donnée (« moitié »)
+    abimer(20, 303030), // un mot à la place de la bonne réponse
+    abimer(5, -1), abimer(5, 1.5), abimer(5, "72"), abimer(5, null),
+    Array.from({length: T}, () => 0) // G4 : la rangée de zéros que le serveur fait d'une rangée abîmée
   ];
   abimees.forEach((r, i) => assert.deepEqual(relire([...bonne, ...r]), bonne, `rangée abîmée n° ${i}`));
   // Une liste coupée au milieu d'une rangée : la rangée incomplète part.
@@ -189,14 +206,18 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
   P.ratesDe(bonne).forEach(r => assert.ok(!/[<>&"]/.test(r.texte + r.donnee + r.attendue)));
 });
 
-test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 660 nombres", () => {
+test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 690 nombres", () => {
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 41899});
+  assert.deepEqual(pire, {cles: 2056, octets: 42049});
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   const applis = lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'longueurs' => \['rates' => 660\]/);
+  assert.match(applis, /'longueurs' => \['rates' => 690\]/);
   assert.match(applis, /'version_min' => 18,/);
-  assert.equal(30 * T, 660);
+  assert.equal(T, 23);
+  assert.equal(30 * T, 690);
+  // G4 : la forme place par place a 23 bornes (la minute : 0 à 1 439), et « entiere ».
+  assert.match(applis, /'rates' => \['places', \[\[0, 99999\], \[0, 7810\], \[0, 1439\], \[1, 5\],[\s\S]*?\], 'cycle', 690, 'entiere'\],/);
+  assert.match(applis, /'rates' => \['entier', -1, 999999\],/);
 });
 
 test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté, avec son activité — jamais en mode professeur ; l'adresse du moteur change", () => {
@@ -227,4 +248,161 @@ test("la page du professeur : la fiche, la fiche imprimée, la carte de la class
   // Cachée et vidée hors de l'onglet, comme les autres cartes de Défi calcul.
   assert.match(prof, /"dc-aider", "dc-rates"\]\.forEach/);
   assert.match(prof, /"dc-reprendre-corps", "dc-rates-corps"\]/);
+});
+
+// ------------------------------------------------ correctif après Codex (30/11)
+
+// Un stockage d'appareil, partagé par deux « onglets ».
+function stockageDeTest() {
+  const cases = new Map();
+  return {
+    getItem: cle => (cases.has(cle) ? cases.get(cle) : null),
+    setItem: (cle, valeur) => { cases.set(cle, String(valeur)); },
+    removeItem: cle => { cases.delete(cle); },
+    cases
+  };
+}
+const caseDe = stockage => {
+  const brut = [...stockage.cases.entries()].find(([cle]) => cle.startsWith("mathsgo-defi-calcul-parcours"));
+  return brut ? JSON.parse(brut[1]) : null;
+};
+
+test("B1 — deux onglets de la même version : deux calculs ratés différents, les deux restent dans la case (sans code et sous un code)", () => {
+  for (const code of ["", "AXKQ7T"]) {
+    const s = stockageDeTest();
+    // Les deux onglets ouverts avant toute saisie : le même parcours vide en mémoire.
+    let un = P.creerParcours();
+    let deux = P.creerParcours();
+    un = noter(un, rate("38 + □ = 100", "72", "62"), "2026-12-01", 600);
+    assert.equal(P.sauver(s, un, code), true);
+    deux = noter(deux, rate("7 × 8 = □", "54", "56", {module: "M4", niveau: 6}), "2026-12-01", 601);
+    assert.equal(P.sauver(s, deux, code), true);
+    assert.deepEqual(P.ratesDe(caseDe(s).rates).map(r => r.texte), ["7 × 8 = □", "38 + □ = 100"], `code « ${code} » : les deux erreurs restent`);
+    // Et encore une fois dans le premier : rien ne se perd, rien ne se double.
+    un = noter(un, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2}), "2026-12-01", 602);
+    P.sauver(s, un, code);
+    assert.deepEqual(P.ratesDe(caseDe(s).rates).map(r => r.texte), ["6 × □ = 5", "7 × 8 = □", "38 + □ = 100"]);
+  }
+  // Une autre époque (« Recommencer à zéro ») : rien n'est réuni, l'effacement gagne.
+  const s = stockageDeTest();
+  const vieux = noter(P.creerParcours(), rate("38 + □ = 100", "72", "62"));
+  P.sauver(s, vieux, "");
+  P.sauver(s, P.remettreAZero(vieux), "");
+  assert.deepEqual(caseDe(s).rates, []);
+  assert.equal(caseDe(s).epoque, 1);
+  // Seuls les calculs ratés sont réunis : le reste de la progression est celui de l'onglet.
+  const t = stockageDeTest();
+  const avecEtoile = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: Array.from({length: P.calculsDeTentative(CARTE, "A1", 1)}, () => ({juste: true, ms: 1500}))},
+    {aujourdhui: "2026-11-30", carte: CARTE}).parcours;
+  P.sauver(t, avecEtoile, "");
+  P.sauver(t, noter(P.creerParcours(), rate("38 + □ = 100", "72", "62")), "");
+  assert.deepEqual(caseDe(t).modules, {});
+  assert.equal(P.ratesDe(caseDe(t).rates).length, 1);
+});
+
+test("B2 — « Effacer mon historique » (la case retirée) : un onglet resté ouvert ne fait revenir que ce qu'il a lui-même en mémoire, rien de plus qu'avant", () => {
+  const s = stockageDeTest();
+  let un = noter(P.creerParcours(), rate("38 + □ = 100", "72", "62"), "2026-12-01", 600);
+  P.sauver(s, un, "");
+  let deux = noter(P.creerParcours(), rate("7 × 8 = □", "54", "56", {module: "M4", niveau: 6}), "2026-12-01", 601);
+  P.sauver(s, deux, "");
+  assert.equal(P.ratesDe(caseDe(s).rates).length, 2);
+  // Le premier onglet efface (le vrai bouton : PARCOURS.effacer, puis un parcours vide en mémoire).
+  P.effacer(s, "");
+  un = P.creerParcours();
+  assert.equal(caseDe(s), null);
+  // Le second écrit encore : sa case relue est absente, rien à réunir.
+  deux = noter(deux, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2}), "2026-12-01", 602);
+  P.sauver(s, deux, "");
+  assert.deepEqual(P.ratesDe(caseDe(s).rates).map(r => r.texte), ["6 × □ = 5", "7 × 8 = □"], "l'erreur du premier onglet ne revient pas");
+});
+
+test("B3 — la page : une série périmée (« Recommencer à zéro » entre deux réponses) ne note plus aucun calcul raté", () => {
+  const debut = PAGE.indexOf("function activiteDe(serie, question)");
+  const fin = PAGE.indexOf("function repondreSerie(passe)");
+  const code = PAGE.slice(debut, fin);
+  assert.match(code, /if \(serie\.perimee\) return;/);
+  const marquer = PAGE.slice(PAGE.indexOf("function marquerSeriePerimee"), PAGE.indexOf("function arreterActivite"));
+  const fabriquer = new Function("PARCOURS", "CORE", "state", "depart", "sauvegardes",
+    `let parcours = depart; const jourCourant = () => "2026-12-01"; const sauverParcours = () => { sauvegardes.push(parcours); };
+     ${marquer}
+     ${code}
+     return {noterCalculRate, marquerSeriePerimee, parcours: () => parcours, poser: p => { parcours = p; }};`);
+  const serie = {genre: "tente"};
+  const state = {running: true, serie, answer: "72"};
+  const sauvegardes = [];
+  const page = fabriquer(P, CORE, state, P.creerParcours(), sauvegardes);
+  const question = {calcul: {module: "A2", niveau: 3, texte: "38 + □ = 100", reponse: 62}};
+  page.noterCalculRate(serie, question, false);
+  assert.equal(P.ratesDe(page.parcours().rates).length, 1, "la première réponse fausse est notée");
+  // Le serveur renvoie un parcours remis à zéro (une époque plus haute) entre deux réponses.
+  const neuf = P.remettreAZero(page.parcours());
+  page.marquerSeriePerimee(neuf);
+  page.poser(neuf);
+  assert.equal(serie.perimee, true);
+  page.noterCalculRate(serie, question, true);
+  assert.deepEqual(page.parcours().rates, [], "rien n'entre dans le parcours neuf");
+  assert.equal(sauvegardes.length, 1, "rien n'est enregistré");
+});
+
+test("B4 — un parcours fait seulement de calculs ratés n'est pas vide : « Effacer mon historique » se montre, la reprise du suivi l'envoie", () => {
+  const p = noter(P.creerParcours(), rate("38 + □ = 100", "", "62"));
+  assert.equal(P.estVide(P.creerParcours()), true);
+  assert.equal(P.estVide(p), false);
+  assert.equal(P.estVide(P.remettreAZero(p)), true);
+  // Ses appelants, sur la page : le bouton, et les deux reprises du suivi.
+  assert.match(PAGE, /\$\("acc-effacer"\)\.hidden = !peutEffacer\(\) \|\| PARCOURS\.estVide\(parcours\)/);
+  assert.match(PAGE, /if \(!sync\.detache && sync\.revision === 0 && !sync\.dirty && !PARCOURS\.estVide\(parcours\)\) \{/);
+  assert.match(PAGE, /if \(!PARCOURS\.estVide\(parcours\)\) \{ sync\.dirty = true; sauverSync\(\); envoyerParcours\(\); \}/);
+});
+
+test("G1 — 31 calculs ratés le même jour (le même calcul plusieurs fois) : le dernier reste, et c'est « le dernier calcul raté » de son étoile", () => {
+  let p = P.creerParcours();
+  for (let i = 0; i < 30; i += 1) p = noter(p, rate("1 + 1 = □", "3", "2"), "2026-12-01", 600 + i);
+  p = noter(p, rate("0 + 2 = □", "3", "2"), "2026-12-01", 630);
+  const lus = P.ratesDe(p.rates);
+  assert.equal(lus.length, 30);
+  assert.deepEqual([lus[0].texte, lus[0].minute], ["0 + 2 = □", 630], "le calcul qui vient d'être raté est gardé, en tête");
+  assert.equal(lus.filter(r => r.texte === "1 + 1 = □").length, 29, "le plus ancien est parti");
+  assert.equal(P.resumeProf(p, CARTE, "2026-12-01").rates.find(r => r.module === "A2" && r.niveau === 3).texte, "0 + 2 = □");
+  // Deux appareils : la même réunion dans les deux sens, dans l'ordre des minutes.
+  let a = P.creerParcours();
+  let b = P.creerParcours();
+  a = noter(a, rate("9 + 9 = □", "17", "18"), "2026-12-01", 700);
+  b = noter(b, rate("1 + 1 = □", "3", "2"), "2026-12-01", 701);
+  a = noter(a, rate("5 + 5 = □", "11", "10"), "2026-12-01", 702);
+  const ab = P.fusionner(a, b, {aujourdhui: "2026-12-01"}).rates;
+  assert.deepEqual(ab, P.fusionner(b, a, {aujourdhui: "2026-12-01"}).rates);
+  assert.deepEqual(P.ratesDe(ab).map(r => r.texte), ["5 + 5 = □", "1 + 1 = □", "9 + 9 = □"]);
+  // La minute est celle de l'horloge de l'appareil quand la page n'en donne pas.
+  const maintenant = new Date();
+  assert.equal(P.minuteLocale(maintenant), maintenant.getHours() * 60 + maintenant.getMinutes());
+  assert.equal(P.minuteLocale(new Date(2026, 11, 1, 23, 59)), 1439);
+});
+
+test("G2 — des calculs ratés seuls (un « Je tente » abandonné après un premier faux) : la fiche du professeur dit « commencé », et sa dernière activité", () => {
+  const p = noter(P.creerParcours(), rate("38 + □ = 100", "", "62"));
+  const lu = P.resumeProf(p, CARTE, "2026-12-01");
+  assert.equal(lu.commence, true);
+  assert.equal(lu.rates.length, 1);
+  assert.equal(lu.dernier, "2026-12-01", "« Dernière activité » : le jour du calcul raté");
+  assert.equal(P.resumeProf(P.creerParcours(), CARTE, "2026-12-01").commence, false);
+  // Un calcul raté daté de demain (horloge en avance) n'est pas « la dernière activité ».
+  const demain = noter(p, rate("45 + □ = 100", "65", "55"), "2026-12-02");
+  assert.equal(P.resumeProf(demain, CARTE, "2026-12-01").dernier, "2026-12-01");
+});
+
+test("G5 — la carte de la classe ne prend que les 7 derniers jours, jusqu'à aujourd'hui (pas un jour à venir) ; les plus récents d'abord, à la minute", () => {
+  const prof = lire("../_serveur/public/prof/index.php");
+  const f = prof.slice(prof.indexOf("function ratesDeLaClasse()"), prof.indexOf("function dessinerRatesClasse()"));
+  assert.match(f, /if \(!r\.jour \|\| r\.jour < depuis \|\| r\.jour > aujourdhui\) return;/);
+  assert.match(f, /\(b\.r\.minute \|\| 0\) - \(a\.r\.minute \|\| 0\)/);
+});
+
+test("G6 — la page « Infos et confidentialité » dit ce qui est gardé des calculs ratés", () => {
+  const infos = lire("../_serveur/public/infos.php");
+  const phrase = "<p>Dans Défi calcul, tes 30 derniers calculs ratés sont aussi gardés : le calcul, ta réponse et la bonne réponse. Ton professeur les voit pour savoir où tu te trompes.</p>";
+  assert.ok(infos.includes(phrase));
+  assert.ok(infos.indexOf(phrase) > infos.indexOf("<p>Dans chaque activité, ta progression"), "juste après « Dans chaque activité… »");
+  assert.ok(infos.indexOf(phrase) < infos.indexOf("<p>Dans « Mes cours »"));
 });

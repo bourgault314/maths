@@ -43,7 +43,8 @@ export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
 // pas » compris), dont un en fraction et un calcul que l'alphabet ne sait pas
 // écrire (gardé sans son texte). Le pire cas : trente calculs, chaque nombre
-// à sa plus grande largeur (six chiffres ; le jour le plus lointain).
+// à sa plus grande largeur (six chiffres ; le jour le plus lointain, la
+// dernière minute de la journée — correctif après Codex, G1).
 export function ratesComplets({pire = false} = {}) {
   let p = PARCOURS.creerParcours();
   if (pire) {
@@ -51,19 +52,19 @@ export function ratesComplets({pire = false} = {}) {
     const dernier = PARCOURS.CODES[PARCOURS.CODES.length - 1];
     for (let i = 0; i < PARCOURS.RATES.garder; i += 1) {
       p = PARCOURS.noterRate(p, {module: dernier, niveau: PARCOURS.NIVEAUX[dernier], texte: neufs, ecrit: "9".repeat(9), attendue: "9".repeat(8) + String(i % 10),
-        activite: PARCOURS.ACTIVITES.retour}, {aujourdhui: "2047-05-20"});
+        activite: PARCOURS.ACTIVITES.retour}, {aujourdhui: "2047-05-20", minute: 1439});
     }
     return p.rates;
   }
   const A = PARCOURS.ACTIVITES;
-  [["A2", 3, "38 + □ = 100", "72", "62", A.tente, "2026-11-20"],
-    ["M4", 6, "7 × 8 = □", "54", "56", A.retour, "2026-11-21"],
-    ["F8", 1, "1/10 + 1/10 + 1/10 = □/10", "", "3", A.apprends, "2026-11-22"],
-    ["D16", 1, "38 × 29 = 1\u202f102, donc 3,8 × 2,9 = □", "110,2", "11,02", A.apprendsAide, "2026-11-23"],
-    ["F11", 2, "6 × □ = 5", "6/5", "5/6", A.encore, "2026-11-24"],
-    ["A1", 1, "Combien font 2 + 3 ?", "6", "5", A.tente, "2026-11-25"]]
-    .forEach(([module, niveau, texte, ecrit, attendue, activite, jour]) => {
-      p = PARCOURS.noterRate(p, {module, niveau, texte, ecrit, attendue, activite}, {aujourdhui: jour});
+  [["A2", 3, "38 + □ = 100", "72", "62", A.tente, "2026-11-20", 615],
+    ["M4", 6, "7 × 8 = □", "54", "56", A.retour, "2026-11-21", 482],
+    ["F8", 1, "1/10 + 1/10 + 1/10 = □/10", "", "3", A.apprends, "2026-11-22", 1003],
+    ["D16", 1, "38 × 29 = 1\u202f102, donc 3,8 × 2,9 = □", "110,2", "11,02", A.apprendsAide, "2026-11-23", 840],
+    ["F11", 2, "6 × □ = 5", "6/5", "5/6", A.encore, "2026-11-24", 9],
+    ["A1", 1, "Combien font 2 + 3 ?", "6", "5", A.tente, "2026-11-25", 1200]]
+    .forEach(([module, niveau, texte, ecrit, attendue, activite, jour, minute]) => {
+      p = PARCOURS.noterRate(p, {module, niveau, texte, ecrit, attendue, activite}, {aujourdhui: jour, minute});
     });
   return p.rates;
 }

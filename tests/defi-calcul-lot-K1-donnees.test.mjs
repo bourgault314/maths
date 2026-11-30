@@ -163,8 +163,8 @@ test("la référence tient dans ce que le serveur accepte, et ne porte que des c
   // plus d'identifiants d'essai `es`.)
   // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles de plus, au bout de six lignes —
   // aucune clé de plus, 1 159 octets de plus dans la référence complète, 1 224 au pire.)
-  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2056, octets: 37310}); // (lot V3 : `rates`)
-  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2056, octets: 41899});
+  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2056, octets: 37334}); // (lot V3 : `rates`)
+  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2056, octets: 42049});
   // Les listes ne comptent pas comme des clés : une case par étoile ne coûte rien.
   assert.equal(P.mesurer({b: [1, 2, 3, 4, 5], e: [null, null]}).cles, 2);
 });

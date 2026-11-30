@@ -10677,12 +10677,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // étoile — celles où le plus d'élèves se trompent d'abord (6, puis
   // toutes), chacune avec ses 4 derniers calculs ratés.
   function ratesDeLaClasse() {
-    const depuis = jourPlus(aujourdhuiSuivi(), -(JOURS_RATES_CLASSE - 1));
+    const aujourdhui = aujourdhuiSuivi();
+    const depuis = jourPlus(aujourdhui, -(JOURS_RATES_CLASSE - 1));
     const plan = etoilesDuPlan();
     const rang = new Map(plan.map((x, i) => [x.cle, i]));
     const parEtoile = new Map();
     elevesDeLOnglet().forEach(eleve => ((eleve.lu && eleve.lu.rates) || []).forEach(r => {
-      if (!r.jour || r.jour < depuis) return;
+      // (Correctif après Codex, G5 : un jour à venir — l'horloge d'un
+      // appareil en avance — n'entre pas dans la carte.)
+      if (!r.jour || r.jour < depuis || r.jour > aujourdhui) return;
       const cle = `${r.module}-${r.niveau}`;
       if (!parEtoile.has(cle)) parEtoile.set(cle, {cle, module: r.module, niveau: r.niveau, rates: [], eleves: new Set()});
       const o = parEtoile.get(cle);
@@ -10690,7 +10693,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       o.eleves.add(eleve.id);
     }));
     const ordre = [...parEtoile.values()];
-    ordre.forEach(o => o.rates.sort((a, b) => (a.r.jour < b.r.jour ? 1 : a.r.jour > b.r.jour ? -1 : 0)));
+    // Les plus récents d'abord : le jour, puis la minute (correctif G1).
+    ordre.forEach(o => o.rates.sort((a, b) => (a.r.jour < b.r.jour ? 1 : a.r.jour > b.r.jour ? -1 : (b.r.minute || 0) - (a.r.minute || 0))));
     return ordre.sort((a, b) => b.eleves.size - a.eleves.size || b.rates.length - a.rates.length
       || (rang.has(a.cle) ? rang.get(a.cle) : 999) - (rang.has(b.cle) ? rang.get(b.cle) : 999));
   }

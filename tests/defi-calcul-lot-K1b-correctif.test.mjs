@@ -440,17 +440,17 @@ test("DÉTAIL — les tailles, mesurées : la référence versionnée (1 657 cl�
   // dans la référence ; toutes tenues 36 818 ; le pire cas 37 539.)
   const reference = JSON.parse(await readFile(new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url), "utf8"));
   // Avec la clé `prenom` (vide), comme le moteur la garde : une clé et 12 octets de plus.
-  assert.deepEqual(P.mesurer(reference), {cles: 1756, octets: 34356}); // (lot V3 : `rates`, six calculs ratés)
+  assert.deepEqual(P.mesurer(reference), {cles: 1756, octets: 34380}); // (lot V3 : `rates`, six calculs ratés)
   // Ce que le serveur garde (il ne connaît pas `prenom`) — les chiffres de la relecture de Codex.
   const {prenom, ...envoyee} = reference;
   assert.equal(prenom, "");
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1755, octets: 34344});
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1755, octets: 34368});
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1756, octets: 34356}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1756, octets: 34380}, "le fichier versionné est ce que rend le générateur");
   // Les chiffres de la notice du lot : toutes les étoiles tenues, 12 causes par module…
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2056, octets: 37310});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2056, octets: 37334});
   // … et le pire cas pour la taille (aucune tenue, quatre dates par étoile, 12 causes).
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 41899}); // (lot V3 : trente calculs ratés à leur plus grande largeur) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
+  assert.deepEqual(pire, {cles: 2056, octets: 42049}); // (lot V3 : trente calculs ratés à leur plus grande largeur) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
   assert.ok(pire.cles < 3000 && pire.octets < 60000, "sous les bornes du serveur pour Défi calcul (3 000 clés, 60 000 octets)");
 });

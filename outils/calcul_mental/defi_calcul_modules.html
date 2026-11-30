@@ -5003,6 +5003,10 @@
       function noterCalculRate(serie, question, passe) {
         const calcul = question.calcul;
         if (!calcul) return;
+        // (Correctif après Codex, B3 : une série commencée avant « Recommencer
+        // à zéro » — le parcours a changé d'époque — ne note plus rien dans le
+        // parcours neuf, comme le reste de ce qu'elle a fait.)
+        if (serie.perimee) return;
         parcours = PARCOURS.noterRate(parcours, {
           module: calcul.module, niveau: calcul.niveau, texte: calcul.texte,
           ecrit: passe ? "" : state.answer,

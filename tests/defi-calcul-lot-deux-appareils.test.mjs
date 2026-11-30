@@ -540,11 +540,11 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
 test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) tient sous les 3 000 clés et 60 000 octets de Défi calcul ; la référence et le pire cas du serveur sont ceux du générateur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 41899}); // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
+  assert.deepEqual(pire, {cles: 2056, octets: 42049}); // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   // Le collège (trois modules de plus, une quinzaine d'étoiles) : une marge de plus de 900 clés et 23 000 octets.
   // (Lot V2 : 22 461 octets de marge — une étoile coûte quelque 70 octets au pire.)
-  assert.ok(3000 - pire.cles > 900 && 60000 - pire.octets > 18000); // (lot V3 : 18 101 octets de marge)
+  assert.ok(3000 - pire.cles > 900 && 60000 - pire.octets > 17000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951)
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");

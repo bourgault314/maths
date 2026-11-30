@@ -336,14 +336,15 @@ const CATALOGUE_APPLIS = [
         // 36 315 octets (1 980 et 34 491 avant le lot).
         // Lot V3 « les calculs ratés » (30/11/2026), version 18 : une clé de
         // plus, `rates` — les 30 derniers calculs faux de l'élève, en
-        // NOMBRES (22 par calcul : l'étoile, le jour, l'activité, le calcul
+        // NOMBRES (23 par calcul : l'étoile, le jour, la minute, l'activité, le calcul
         // en « morceaux » d'un alphabet fermé — des chiffres, des signes et
         // une liste de mots de l'appli —, la réponse donnée et la bonne, en
         // chiffres). Aucun texte n'entre : c'est le moteur qui récrit le
         // calcul sur la page du professeur (defi_calcul_mon_parcours.js,
-        // ratesDe) et qui écarte une rangée abîmée. La liste a 660 nombres
-        // au plus (« longueurs » ; 100 pour les autres listes). Le pire cas :
-        // 2 056 clés, 42 2xx octets.
+        // ratesDe) et qui écarte une rangée abîmée. La liste a 690 nombres
+        // au plus (« longueurs » ; 100 pour les autres listes).
+        // (Correctif après Codex : la minute de la journée, G1 ; une rangée
+        // dont un nombre est faux devient entière des zéros, G4.)
         'cles_max' => 3000,
         'octets_max' => 60000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
@@ -499,13 +500,15 @@ const CATALOGUE_APPLIS = [
             'numero' => ['entier', -1, 999999], 'seuls' => ['entier', -1, 999], 'seulsJustes' => ['entier', -1, 999],
             'tests' => ['entier', -1, 999], 'testsRates' => ['entier', -1, 999],
             // Lot V3 : les calculs ratés (leurs bornes, place par place, sont
-            // dans « emplacements »).
-            'rates' => ['entier', 0, 999999],
+            // dans « emplacements »). (Correctif après Codex, G4 : une valeur
+            // fausse devient −1 ici — hors des bornes de toutes ses places —,
+            // et sa rangée entière devient des zéros, plus bas.)
+            'rates' => ['entier', -1, 999999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
-        // toutes les autres (lib/progression.php) — 30 calculs ratés de 22
+        // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
-        'longueurs' => ['rates' => 660],
+        'longueurs' => ['rates' => 690],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -522,6 +525,9 @@ const CATALOGUE_APPLIS = [
         //   ['places', bornes]   une liste où chaque place a ses bornes,
         //                        coupée à leur nombre ; avec 'cycle', elles
         //                        se répètent (`parts` : onze nombres par onglet) ;
+        //                        avec 'entiere' en plus (`rates`), une valeur
+        //                        hors de ses bornes fait de TOUTE sa rangée
+        //                        des zéros, au lieu d'être remplacée seule ;
         //   ['entier', min, max], ['date']   une valeur seule (hors bornes :
         //                        retirée, le moteur reprend son défaut).
         // Les bornes sont celles du moteur (defi_calcul_mon_parcours.js) ; le
@@ -569,14 +575,20 @@ const CATALOGUE_APPLIS = [
             'jours' => ['liste', ['date']],
             'ceintures' => ['liste', ['date']], 'paliers' => ['liste', ['date']],
             'quarts' => ['liste', ['entier', 0, 3]],
-            // Lot V3 : les calculs ratés, 22 nombres par calcul (l'étoile :
-            // 100 × le rang du module + le niveau ; le jour, 0 à 7 810 ;
-            // l'activité, 1 à 5 ; treize nombres pour le calcul, trois pour
-            // la réponse donnée, trois pour la bonne), 30 calculs au plus ;
-            // une rangée coupée en bout de liste est retirée.
-            'rates' => ['places', [[0, 99999], [0, 7810], [1, 5],
+            // Lot V3 : les calculs ratés, 23 nombres par calcul (l'étoile :
+            // 100 × le rang du module + le niveau ; le jour, 0 à 7 810 ; la
+            // minute de la journée, 0 à 1 439 ; l'activité, 1 à 5 ; treize
+            // nombres pour le calcul, trois pour la réponse donnée, trois pour
+            // la bonne), 30 calculs au plus ; une rangée coupée en bout de
+            // liste est retirée. Correctif après Codex (G4) : une valeur hors
+            // forme ou hors bornes fait de TOUTE sa rangée des zéros (le
+            // moteur l'écarte : l'étoile 0 n'existe pas) — remplacée seule,
+            // elle changeait le sens de la rangée (un jour faux devenait le
+            // 1er janvier 2026, une activité fausse « Je tente », une réponse
+            // abîmée « Je ne sais pas ») ; les rangées voisines restent.
+            'rates' => ['places', [[0, 99999], [0, 7810], [0, 1439], [1, 5],
                 [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999],
-                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999]], 'cycle', 660],
+                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999]], 'cycle', 690, 'entiere'],
         ],
     ],
     'automatismes' => [

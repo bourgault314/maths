@@ -22,6 +22,13 @@
 //            calculs ratés », jour par jour, 10 puis « Voir les N autres » ;
 //            le dernier raté sous une étoile « À surveiller » ;
 //   feuille  la fiche imprimée : « Ses derniers calculs ratés », tous.
+// Correctif après Codex (30/11) :
+//   G2       Malo n'a QUE des calculs ratés (un « Je tente » abandonné après
+//            un premier faux) : sa fiche les montre (plus « Rien reçu pour
+//            l'instant »), « Imprimer sa fiche » est là, sa feuille aussi, et
+//            on l'ouvre en touchant son prénom sur la carte ;
+//   G5       un calcul raté daté de demain (l'horloge d'un appareil en
+//            avance) n'entre pas dans la carte de la classe.
 
 "use strict";
 const assert = require("node:assert/strict");
@@ -80,6 +87,14 @@ function fabriquerClasse() {
     }
     sortie[prenom] = p;
   });
+  // G5 : un calcul raté daté de DEMAIN chez Anaïs (horloge en avance).
+  sortie["Anaïs"] = P.noterRate(sortie["Anaïs"], {module: "A2", niveau: 3, texte: "77 + □ = 99", ecrit: "21", attendue: "22", activite: P.ACTIVITES.tente},
+    {aujourdhui: P.ajouterJours(AUJ, 1), minute: 600});
+  // G2 : Malo n'a que des calculs ratés (rien d'autre n'a été enregistré).
+  let malo = P.creerParcours();
+  malo = P.noterRate(malo, {module: "A2", niveau: 3, texte: "38 + □ = 100", ecrit: "", attendue: "62", activite: P.ACTIVITES.tente}, {aujourdhui: AUJ, minute: 1438});
+  malo = P.noterRate(malo, {module: "A2", niveau: 3, texte: "45 + □ = 100", ecrit: "65", attendue: "55", activite: P.ACTIVITES.tente}, {aujourdhui: AUJ, minute: 1439});
+  sortie["Malo"] = malo;
   return sortie;
 }
 
@@ -132,9 +147,9 @@ function phpPresent() {
       const erreurs = [];
       page.on("pageerror", e => erreurs.push(String(e)));
       await page.goto(s.url + "/prof/index.php");
-      await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 12, null, {timeout: 30000});
+      await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 13, null, {timeout: 30000});
       await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
-      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 12
+      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 13
         && !document.getElementById("dc-ouest").hidden, null, {timeout: 30000});
       await page.waitForTimeout(800);
       return {ctx, page, erreurs};
@@ -157,6 +172,8 @@ function phpPresent() {
       assert.equal(lu.etoiles, 6, "six étoiles d'abord");
       assert.match(lu.texte, /^Les calculs ratés[\s\S]*les 7 derniers jours[\s\S]*\d+\scalculs? ratés? · \d+\sélèves?[\s\S]*a répondu[\s\S]*bonne réponse[\s\S]*Voir les \d+\sautres étoiles/);
       assert.equal(lu.html, false);
+      // G5 : le calcul raté de demain n'est pas dans la carte.
+      assert.ok(!lu.texte.includes("77 + ? = 99"), "un jour à venir n'entre pas dans la carte");
       await sansDebord(page, "l'onglet");
     }
     // La capture : la carte (avant le lot : l'endroit où elle viendra, au-dessus de « Qui s'entraîne »).
@@ -203,6 +220,45 @@ function phpPresent() {
     await capture(page, `${format}-feuille`, {fullPage: true});
     assert.deepEqual(erreurs, [], `${format} : la fiche, aucune erreur`);
     await ctx.close();
+
+    // 3. G2 : Malo, qui n'a que des calculs ratés — sa fiche, sa feuille, et son prénom sur la carte.
+    ({ctx, page, erreurs} = await ouvrir());
+    await page.evaluate(p => [...document.querySelectorAll("#tableau button.lien-eleve")].find(x => x.textContent === p).click(), "Malo");
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
+    await page.waitForTimeout(500);
+    const ficheMalo = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
+    if (!AVANT) {
+      assert.ok(!/Rien reçu pour l’instant/.test(ficheMalo), "plus « Rien reçu » : ses calculs ratés sont là");
+      assert.match(ficheMalo, /Ses derniers calculs ratés[\s\S]*45 \+ \? = 100[\s\S]*a répondu[\s\S]*65[\s\S]*38 \+ \? = 100[\s\S]*« Je ne sais pas »/);
+      assert.equal(await page.evaluate(() => document.getElementById("dc-imprimer").hidden), false, "« Imprimer sa fiche » est là");
+      await sansDebord(page, "la fiche de Malo");
+    }
+    await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses derniers calculs ratés/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
+    await page.waitForTimeout(300);
+    await capture(page, `${format}-fiche-malo`);
+    if (!AVANT) {
+      await page.evaluate(() => document.getElementById("dc-imprimer").click());
+      await page.waitForTimeout(300);
+      await page.emulateMedia({media: "print"});
+      assert.match(await page.evaluate(() => document.getElementById("fd-corps").innerText), /Ses derniers calculs ratés[\s\S]*45 \+ \? = 100/);
+      await page.emulateMedia({media: "screen"});
+    }
+    assert.deepEqual(erreurs, [], `${format} : la fiche de Malo, aucune erreur`);
+    await ctx.close();
+    if (!AVANT) {
+      ({ctx, page, erreurs} = await ouvrir());
+      // Son prénom sur la carte de la classe (toutes les étoiles montrées) ouvre la même fiche.
+      await page.evaluate(() => { const b = [...document.querySelectorAll("#dc-rates-corps button")].find(x => /^Voir les/.test(x.textContent)); b && b.click(); });
+      await page.waitForTimeout(300);
+      const trouve = await page.evaluate(() => { const l = [...document.querySelectorAll("#dc-rates-corps .lc-lien")].find(x => x.textContent.trim() === "Malo"); if (l) l.click(); return Boolean(l); });
+      // (Ses deux calculs ratés sont les derniers du jour — 23 h 58 et 23 h 59 — : en tête de leur étoile.)
+      assert.equal(trouve, true, "Malo est sur la carte");
+      await page.waitForTimeout(600);
+      assert.match(await page.evaluate(() => document.getElementById("fe-contenu").innerText), /45 \+ \? = 100/, "depuis la carte : sa fiche");
+      assert.deepEqual(erreurs, [], `${format} : la carte vers Malo, aucune erreur`);
+      await ctx.close();
+    }
     console.log(`${format} : ${AVANT ? "captures d'avant faites" : "les écrans neufs du lot V3 sont conformes"}.`);
   }
   await nav.close();

@@ -130,11 +130,11 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
   // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1755, octets: 34344});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1756, octets: 34356}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1755, octets: 34368});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1756, octets: 34380}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2056, octets: 37310});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2056, octets: 37334});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 41899}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2056, octets: 42049}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

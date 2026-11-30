@@ -7500,7 +7500,8 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // Lot V2 « les étoiles coupées » (version 17) : dix-huit étoiles, aucune clé de plus — 33 852 octets ; le pire cas 37 527.
     // Lot V3 « les calculs ratés » (version 18) : `rates`, une clé de plus (six calculs ratés dans la référence) — 1 755 clés,
     // 34 344 octets ; le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) 2 055 clés, 41 887 octets.
-    egal(34344, strlen($attendu), 'la référence versionnée, sans le prénom : 34 344 octets');
+    // Correctif V3 après Codex : la minute de chaque calcul raté — 34 368 octets ; le pire cas 42 037.
+    egal(34368, strlen($attendu), 'la référence versionnée, sans le prénom : 34 368 octets');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
@@ -10609,27 +10610,28 @@ verifier("defi-calcul lot V2 — une progression de version 16 restée en base e
 });
 
 // Lot V3 « les calculs ratés » (version 18, 30/11/2026) : `rates`, les 30
-// derniers calculs faux de l'élève, en nombres (22 par calcul ; le moteur les
+// derniers calculs faux de l'élève, en nombres (23 par calcul ; le moteur les
 // écrit et les relit, defi_calcul_mon_parcours.js — tests/defi-calcul-lot-
 // V3-calculs-rates.test.mjs). Une progression de version 17 restée en base
 // est servie telle quelle à la page de version 18, qui écrit en 18 ; une page
 // de version 17 restée ouverte n'écrit plus et ne lit plus (elle effacerait
-// `rates`). Le serveur garde la liste à sa place : 660 nombres au plus, des
-// rangées entières, chaque nombre dans ses bornes (remplacé, jamais retiré),
-// aucun texte. tests/parcours-version-17-defi-calcul.json : la référence que
+// `rates`). Le serveur garde la liste à sa place : 690 nombres au plus, des
+// rangées entières, chaque nombre dans ses bornes, aucun texte. Correctif
+// après Codex (G4) : une rangée dont un nombre est faux devient entière des
+// zéros (le moteur l'écarte), les rangées voisines restent. tests/parcours-version-17-defi-calcul.json : la référence que
 // rendait le générateur avec le moteur de la version 17 (branche du lot V2,
 // 1f92b76e).
-verifier("defi-calcul lot V3 — une progression de version 17 restée en base est servie à la page de version 18, qui écrit en 18 ; la page de version 17 n'écrit plus ; `rates` : des nombres à leur place, 660 au plus, aucun texte", function () use (&$jetonS1) {
+verifier("defi-calcul lot V3 — une progression de version 17 restée en base est servie à la page de version 18, qui écrit en 18 ; la page de version 17 n'écrit plus ; `rates` : des nombres à leur place, 690 au plus, aucun texte ; une rangée abîmée devient des zéros", function () use (&$jetonS1) {
     vider_compteurs();
     egal([18, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
-    egal(['rates' => 660], CATALOGUE_APPLIS['defi-calcul']['longueurs'], 'la longueur de `rates`');
+    egal(['rates' => 690], CATALOGUE_APPLIS['defi-calcul']['longueurs'], 'la longueur de `rates`');
     $v17Texte = (string)file_get_contents(__DIR__ . '/parcours-version-17-defi-calcul.json');
     $v17 = json_decode($v17Texte, true);
     egal(17, $v17['version'] ?? null, 'le témoin est en version 17');
     vrai(!array_key_exists('rates', $v17), 'le témoin n’a pas de calculs ratés');
     $v18 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
     egal(18, $v18['version'] ?? null, 'la référence est en version 18');
-    egal(6 * 22, count($v18['rates']), 'six calculs ratés dans la référence');
+    egal(6 * 23, count($v18['rates']), 'six calculs ratés dans la référence');
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'calculs-rates', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
     $code = $eleve['code'];
@@ -10657,38 +10659,59 @@ verifier("defi-calcul lot V3 — une progression de version 17 restée en base e
     egal($v17, json_decode($donneesAvant, true), '« Revenir à… » garde la version 17 d’avant, entière');
 
     // Et un pirate ? Des valeurs hors bornes, un texte, une liste trop longue, une rangée coupée.
-    $rangee = array_slice($v18['rates'], 0, 22);
+    // Correctif après Codex (G4) : une rangée dont UN nombre est faux devient entière des zéros (le moteur
+    // l'écarte) ; avant, la valeur seule était remplacée et la rangée changeait de sens (un jour faux devenait
+    // le 1er janvier 2026, une activité fausse « Je tente », une réponse abîmée « Je ne sais pas »).
+    $rangee = array_slice($v18['rates'], 0, 23);
+    $zeros = array_fill(0, 23, 0);
+    $abimer = function (int $place, mixed $valeur) use ($rangee): array { $r = $rangee; $r[$place] = $valeur; return $r; };
+    $abimees = [
+        $abimer(1, 'mardi'),        // un jour en texte
+        $abimer(1, 7811),           // un jour trop loin
+        $abimer(2, 1440),           // une minute qui n'existe pas
+        $abimer(3, 6),              // une activité qui n'existe pas
+        $abimer(3, 0),              // l'activité 0
+        $abimer(0, 100000),         // une étoile hors bornes
+        $abimer(17, 1000000),       // un nombre de trop dans la réponse
+        $abimer(17, -5),            // négatif
+        $abimer(17, 3.5),           // à virgule
+        $abimer(5, null),           // rien
+        $abimer(20, true),          // un booléen dans la bonne réponse
+    ];
+    $n = 2;
+    foreach ($abimees as $i => $abimee) {
+        $abime = $v18;
+        $abime['rates'] = array_merge($rangee, $abimee, $rangee);
+        egal(200, ecrire($code, $abime, $n, 'defi-calcul')['code'], "rangée abîmée n° $i : accepté");
+        $n++;
+        $lu = $lireEn(18)['json']['parcours']['rates'];
+        egal(69, count($lu), "rangée abîmée n° $i : trois rangées, à leur place");
+        egal([$rangee, $zeros, $rangee], array_chunk($lu, 23), "rangée abîmée n° $i : elle devient des zéros, ses voisines restent");
+    }
+    // Un flottant entier (3.0) n'abîme rien.
     $abime = $v18;
-    $abime['rates'] = array_merge($rangee, $rangee);
-    $abime['rates'][2] = 6;                 // une activité qui n'existe pas : remplacée par le minimum (1)
-    $abime['rates'][22] = 100000;           // une étoile hors bornes : 0
-    $abime['rates'][23] = 'mardi';          // un texte : 0
-    $abime['rates'][25] = 1000000;          // un nombre de trop : 0
-    $abime['rates'][26] = -5;               // négatif : 0
-    $abime['rates'][27] = 3.5;              // à virgule : 0
-    egal(200, ecrire($code, $abime, 2, 'defi-calcul')['code'], 'accepté (les valeurs hors bornes sont remplacées)');
-    $lu = $lireEn(18)['json']['parcours']['rates'];
-    egal(44, count($lu), 'deux rangées, à leur place');
-    egal([1, 0, 0, 0, 0, 0], [$lu[2], $lu[22], $lu[23], $lu[25], $lu[26], $lu[27]], 'chaque valeur remplacée À SA PLACE, rien ne glisse');
-    egal(array_slice($rangee, 3), array_slice($lu, 3, 19), 'la première rangée garde son calcul');
-    vrai(array_reduce($lu, fn ($ok, $v) => $ok && is_int($v) && $v >= 0 && $v <= 999999, true), 'que des entiers bornés : aucun texte');
+    $abime['rates'] = $rangee;
+    $abime['rates'][3] = (float)$rangee[3];
+    egal(200, ecrire($code, $abime, $n, 'defi-calcul')['code']);
+    $n++;
+    egal($rangee, $lireEn(18)['json']['parcours']['rates'], 'un flottant entier se garde, entier');
     $long = $v18;
     $long['rates'] = array_merge(...array_fill(0, 40, $rangee));
     $long['rates'][] = 7;                   // le début d'une 41e rangée
-    egal(200, ecrire($code, $long, 3, 'defi-calcul')['code'], 'quarante rangées et un bout : accepté');
-    egal(660, count($lireEn(18)['json']['parcours']['rates']), '660 nombres gardés : trente rangées entières');
+    egal(200, ecrire($code, $long, $n++, 'defi-calcul')['code'], 'quarante rangées et un bout : accepté');
+    egal(690, count($lireEn(18)['json']['parcours']['rates']), '690 nombres gardés : trente rangées entières');
     $coupe = $v18;
     $coupe['rates'] = array_merge($rangee, array_slice($rangee, 0, 10));
-    egal(200, ecrire($code, $coupe, 4, 'defi-calcul')['code']);
+    egal(200, ecrire($code, $coupe, $n++, 'defi-calcul')['code']);
     egal($rangee, $lireEn(18)['json']['parcours']['rates'], 'une rangée coupée en bout de liste est retirée');
     $objet = $v18;
     $objet['rates'] = ['a' => 1];
-    egal(200, ecrire($code, $objet, 5, 'defi-calcul')['code']);
+    egal(200, ecrire($code, $objet, $n++, 'defi-calcul')['code']);
     vrai(!array_key_exists('rates', $lireEn(18)['json']['parcours']), 'un objet à la place de la liste : retiré');
     // Les autres listes gardent leur longueur de 100.
     $cent = $v18;
     $cent['jours'] = array_fill(0, 150, '2026-11-30');
-    egal(200, ecrire($code, $cent, 6, 'defi-calcul')['code']);
+    egal(200, ecrire($code, $cent, $n++, 'defi-calcul')['code']);
     egal(100, count($lireEn(18)['json']['parcours']['jours']), '`jours` : 100 au plus, comme avant');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -11156,13 +11179,13 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     vider_compteurs();
 });
 
-verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas ; version 18 : 2 055 clés, 41 887 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la 6e complète, pire cas ; version 18 : 2 055 clés, 42 037 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
     egal(2055, compter_cles($pire), '2 055 clés (comme le moteur les compte ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
-    egal(41887, strlen($texte), '41 887 octets (37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
+    egal(42037, strlen($texte), '42 037 octets (41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];

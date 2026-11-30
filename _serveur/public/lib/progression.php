@@ -122,7 +122,8 @@ function regles_progression(string $appli): array
 //  - dans une liste, une valeur hors de sa forme est REMPLACÉE à sa place
 //    (valeur_de_liste), jamais retirée ; une liste « places » a des bornes
 //    place par place, et se coupe à leur nombre (ou, en « cycle », au
-//    dernier groupe complet).
+//    dernier groupe complet) ; avec « entiere » (les calculs ratés de Défi
+//    calcul), une valeur fausse fait de toute sa rangée des zéros.
 // Renvoie la valeur nettoyée, ou null avec $garder = false si elle saute.
 function valeur_a_sa_place(mixed $valeur, array $emplacements, array $motifs, string $chemin, bool &$garder): mixed
 {
@@ -166,10 +167,25 @@ function valeur_a_sa_place(mixed $valeur, array $emplacements, array $motifs, st
         } else {
             $liste = array_slice($valeur, 0, $nombre);
         }
+        // Lot V3 de Défi calcul, correctif après Codex (G4) : avec 'entiere',
+        // une valeur hors forme ou hors bornes fait de toute sa rangée des
+        // zéros (le moteur l'écarte), au lieu d'être remplacée seule — elle
+        // changeait le sens de la rangée. Les rangées voisines restent.
+        $entiere = ($forme[4] ?? '') === 'entiere';
         $propre = [];
-        foreach ($liste as $rang => $v) {
-            $bornes = $places[$rang % $nombre];
-            $propre[] = valeur_de_liste($v, ['entier', $bornes[0], $bornes[1]]);
+        foreach (array_chunk($liste, $nombre) as $groupe) {
+            $rangee = [];
+            $abimee = false;
+            foreach ($groupe as $rang => $v) {
+                $bornes = $places[$rang % $nombre];
+                $min = (int)$bornes[0];
+                $max = (int)$bornes[1];
+                if (is_float($v) && floor($v) === $v) $v = (int)$v;
+                if (!is_int($v) || $v < $min || $v > $max) $abimee = true;
+                $rangee[] = valeur_de_liste($v, ['entier', $min, $max]);
+            }
+            if ($entiere && $abimee) $rangee = array_fill(0, count($groupe), 0);
+            array_push($propre, ...$rangee);
         }
         return $propre;
     }
