@@ -111,7 +111,7 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
   let p = P.creerParcours();
   const s0 = P.etatSeance(p, CARTE, {aujourdhui: JOUR});
   assert.equal(s0.but.ligne, "Jusqu’à 20");
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+  const six = Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12 calculs)
   for (let jour = 0; jour < 6; jour += 1) {
     const J = P.ajouterJours(JOUR, jour);
     for (let k = 0; k < 4; k += 1) {
@@ -127,7 +127,8 @@ test("4. le panneau : « Plus facile » après un « Je tente » raté, avec le 
   const panneau = corps("ouvrirPanneau");
   assert.ok(panneau.includes("const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;"));
   // (Lot V1 : sous « Je tente », le compte de l'étoile.)
-  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));'), "les deux, toujours");
+  // (Lot V2 : pour une base des tables, « J'apprends » ouvre Défi tables — apprendsDe.)
+  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));'), "les deux, toujours");
   assert.ok(panneau.includes('const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
   assert.ok(panneau.includes('rangee.classList.add("ck-facile");'));
   assert.ok(!panneau.includes("Tu pourras retenter demain"));
@@ -149,7 +150,7 @@ test("5. « Je tente » réussi : « dans une semaine » quand l'étoile est gag
   // Après J'apprends, « … revient demain. » ne change pas.
   assert.ok(PAGE.includes("{reussi: `${nomCompetence(serie.module, serie.niveau)} revient demain.`"));
   // Le moteur : du premier coup, puis après un raté.
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+  const six = Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12 calculs)
   let p = P.creerParcours();
   const c = P.etatSeance(p, CARTE, {aujourdhui: JOUR}).continuer;
   const r1 = P.appliquerTentative(p, {module: c.module, niveau: c.niveau, reponses: six}, {aujourdhui: JOUR, carte: CARTE});
@@ -262,7 +263,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
   const b = CORE.genererUn("A3-4", 6, {autreQue: a});
   assert.notEqual(CORE.sorteDe(b), CORE.sorteDe(a));
   // Le moteur garde la sorte et la rend au retour suivant.
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+  const six = Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12 calculs)
   let p = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: six}, {aujourdhui: JOUR, carte: CARTE}).parcours;
   const J = P.ajouterJours(JOUR, 7);
   const [tire] = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J});
@@ -282,9 +283,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261129-1">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-1"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-2"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261130-1">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-3"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-4"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

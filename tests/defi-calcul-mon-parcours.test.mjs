@@ -70,12 +70,14 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // Modules lot 3 (décision du 01/11) : M4 renvoie vers Défi tables par
   // un lien, une seule fois ; la page ne charge ni ne lit rien de Défi
   // tables (ni script, ni mémoire).
-  assert.equal((page.match(/defi[-_]tables/gi) || []).length, 1, "une seule mention : le lien du renvoi");
+  // (Lot V2 : et « J'apprends » d'une base des tables, qui ouvre son parcours — deux mentions.)
+  assert.equal((page.match(/defi[-_]tables/gi) || []).length, 2, "deux mentions : le lien du renvoi, et J'apprends d'une base");
+  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener"\);/);
   assert.match(page, /lien\.href = "\.\/defi_tables\.html";/);
   // (Lot correctif du 29/11 : et « On fait une pause ».)
   assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 3, "le renvoi : au bilan de l'entraînement, à la fin de la séance, et à la pause");
   assert.match(page, /lien\.target = "_blank";/, "Défi tables s'ouvre à côté : la séance reste ouverte");
-  assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
+  assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', "").replace('window.open("./defi_tables.html#parcours", "_blank", "noopener");', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
   // Modules lot 4 (décision du 04/11) : C1 se manipule en touchant le calcul
   // à faire en premier ; J'apprends et l'entraînement passent par le même
   // aiguillage que les perles et le glisse-nombres.
@@ -216,7 +218,8 @@ test("Mon module et la fin de séance : chaque niveau construit dit avec quoi il
   // (Lot C4a : les perles, puis le tableau de numération.)
   const outil = a => (a.manipule && a.manipule.outil === "perles" && a.represente.outil === "tableau-rang" ? "perles-tableau" : a.manipule ? a.manipule.outil : image[a.represente.outil] || "aucun");
   const SANS_DROITE = ["C3", "M10", "M12", "D1", "F2", "F5", "F6", "F8", "F1", "F3"];
-  CORE.MODULES.filter(m => m.construit).forEach(m => m.niveaux.forEach(n => {
+  // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
+  CORE.MODULES.filter(m => m.construit).forEach(m => m.niveaux.filter(n => n.apprends).forEach(n => {
     const cle = outil(n.apprends);
     assert.equal(typeof detail[cle], "string", `${m.id}-${n.n} : J'apprends ${cle}`);
     assert.equal(typeof reprise[cle], "string", `${m.id}-${n.n} : demain, on reprend ${cle}`);
@@ -251,5 +254,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261129-1/);
+  assert.match(page, /defi_calcul\.css\?v=20261130-1/);
 });

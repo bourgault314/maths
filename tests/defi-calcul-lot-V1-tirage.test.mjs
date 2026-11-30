@@ -37,7 +37,7 @@ const unSeulDeUn = (a, b) => {
 };
 const PAR_COEUR = ["M1-7", "M1-8", "D8-1", "F1-2", "F1-3", "F2-1", "F2-2", "D10-2"];
 
-test("lot V1 : dans chaque « Je tente », tout tombe (151 étoiles, 150 graines chacune)", () => {
+test("lot V1 : dans chaque « Je tente », tout tombe (169 étoiles depuis le lot V2, 150 graines chacune)", () => {
   const rates = [];
   CARTE.ordre.forEach(cle => {
     const cible = CORE.cibleTentative(cle);
@@ -123,7 +123,12 @@ test("lot V1 : par cœur, un calcul par fait, la moitié dans chaque sens, qui c
 });
 
 test("lot V1 : les numéros de sortes gardés dans les progressions ne bougent pas", () => {
-  CARTE.ordre.forEach(cle => {
+  // (Lot V2 « les étoiles coupées » : les onze étoiles dont le contenu change gardent leur clé, et
+  // la relecture de la version 16 efface la sorte ratée de leur `x` ; les dix-huit neuves n'ont pas
+  // d'avant.)
+  const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2", "M5-1", "F1-1", "P1-1"];
+  assert.equal(CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle)).length, 151);
+  CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && !CHANGEES.includes(cle)).forEach(cle => {
     const avant = AVANT[cle];
     assert.ok(avant, cle);
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
@@ -168,8 +173,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-1"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-2"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-3"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-4"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

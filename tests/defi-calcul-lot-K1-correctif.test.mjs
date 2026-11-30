@@ -410,7 +410,8 @@ test("Codex 16 — un jour d'entrée sans étoile jamais tenue est écarté : pa
   const brut = {version: 12, modules: {A1: {vu: jeudi, b: liste(0), e: liste(null), a: liste(0), x: liste(0), r: liste(0), q: liste(null), pe: liste(0),
     d: [jeudi, null, null], s: [jeudi, null, null], ar: liste(0), g: liste(0), c: {}}}};
   const entrees = (p, jour = plus(4)) => P.resumeProf(p, CARTE, jour).modules.find(m => m.id === "A1").entrees;
-  assert.deepEqual(entrees(brut), [null, null, null], "aucune étoile tenue, aucune perte : ce jour d'entrée ne compte pas");
+  // (Lot V2 : A1 a huit étoiles.)
+  assert.deepEqual(entrees(brut), liste(null), "aucune étoile tenue, aucune perte : ce jour d'entrée ne compte pas");
   assert.equal(P.carteEleve(brut, CARTE, {aujourdhui: plus(4)}).etoiles, 0);
   assert.equal(P.etatEtoile(brut, CARTE, "A1", 1, {aujourdhui: plus(4)}).aRegagner, false, "ni « Tu l'avais gagnée »");
   // Une étoile réellement gagnée puis perdue garde son jour d'entrée (et « Regagne ton étoile »).
@@ -420,10 +421,10 @@ test("Codex 16 — un jour d'entrée sans étoile jamais tenue est écarté : pa
   p = retour(retour(p, "A1-1", false, plus(4)).parcours, "A1-1", false, plus(4)).parcours;
   p = retour(retour(p, "A1-1", false, plus(5)).parcours, "A1-1", false, plus(5)).parcours;
   assert.deepEqual([p.modules.A1.b[0], p.modules.A1.pe[0]], [0, 1]);
-  assert.deepEqual(entrees(p, plus(5)), [jeudi, null, null]);
+  assert.deepEqual(entrees(p, plus(5)), [jeudi, ...liste(null).slice(1)]);
   assert.equal(P.etatEtoile(p, CARTE, "A1", 1, {aujourdhui: plus(5)}).aRegagner, true);
   // Une étoile tenue aussi, bien sûr.
-  assert.deepEqual(entrees(tenter(P.creerParcours(), "A1-1", justes(), jeudi)), [jeudi, null, null]);
+  assert.deepEqual(entrees(tenter(P.creerParcours(), "A1-1", justes(), jeudi)), [jeudi, ...liste(null).slice(1)]);
 });
 
 // ============================================================ les lois de la fusion, avec les parts et la carte

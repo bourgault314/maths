@@ -37,17 +37,28 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
   const parCoeur = CORE.ORDRE.filter(cle => { const t = CORE.niveauDe(cle); return t && t.module.construit && t.niveau.type === "F"; });
   // (Lot K1b : « Doubles de 11 à 20 » et « Moitiés de 22 à 40 », M1-7 et M1-8, au CE2 — les moitiés
   // du haut de M1-1 et M1-2 gardent leur carte ; M5-1 avant M1-6 : l'ordre du CE2 de LA-COUPE.)
-  assert.deepEqual(parCoeur, ["A1-1", "A1-2", "M1-1", "M1-2", "M4-1", "M4-2", "M1-7", "M1-8", "M1-5", "M5-1", "M1-6", "F2-1", "F1-1", "F2-2", "D8-1", "F1-2", "F1-3",
+  // (Lot V2 « les étoiles coupées » : 28 cartes — les sommes du CP, les doubles et moitiés
+  // coupés, 60 et 100, la table de 25, les centièmes, les pourcentages usuels ; « Tables de
+  // 2 à 5 » et « Toutes les tables » deviennent des procédures ; les bases des tables
+  // (Table de 2… Table de 10) ont leurs cartes dans Défi tables, pas ici.)
+  const bases = parCoeur.filter(cle => CORE.niveauDe(cle).niveau.defiTables);
+  assert.deepEqual(bases, ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"]);
+  bases.forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  parCoeur.splice(0, parCoeur.length, ...parCoeur.filter(cle => !bases.includes(cle)));
+  assert.deepEqual(parCoeur, ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "M1-1", "M1-2", "M1-10", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M1-6", "M1-13",
+    "F2-1", "F1-1", "F1-4", "F2-2", "D8-1", "F1-2", "F1-3",
     // (Lot « la 6e complète » : « 0,1 et 1/10 : les produits à connaître », en 6e — 18 cartes.)
-    "D10-2"]);
+    "D10-2", "P1-4"]);
   parCoeur.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
   CORE.ORDRE.filter(cle => !parCoeur.includes(cle)).forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
-  assert.ok(Object.isFrozen(CORE.carteParCoeur("M4-1").blocs[0].table[1]));
+  assert.ok(Object.isFrozen(CORE.carteParCoeur("M5-2").blocs[0].table[1]));
 });
 
 test("les cartes disent vrai : chaque calcul de la carte est juste", () => {
   const val = t => {
     const s = String(t).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+    // (Lot V2 : les pourcentages usuels, « 10 % = 1/10 ».)
+    if (s.endsWith("%")) return Number(s.slice(0, -1)) / 100;
     if (s.includes("/")) { const [a, b] = s.split("/"); return Number(a) / Number(b); }
     return Number(s);
   };

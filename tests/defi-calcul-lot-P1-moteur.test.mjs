@@ -26,7 +26,8 @@ const J = "2026-06-01";
 const plus = n => P.ajouterJours(J, n);
 const de = cle => { const [module, niveau] = cle.split("-"); return {module, niveau: Number(niveau)}; };
 const o = (jour, seance = false) => ({aujourdhui: jour, carte: CARTE, seance, source: 7});
-const justes = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+// (Lot V1 : un « Je tente » a jusqu'à 12 calculs ; le moteur garde les premiers.)
+const justes = () => Array.from({length: 12}, () => ({juste: true, ms: 1500}));
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
 const lecon = () => [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))];
 const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
@@ -45,7 +46,7 @@ const reussir = (p, cle) => { const jour = etoile(p, cle).e; const r = retour(p,
 // ------------------------------------------------------------------ les seuils
 
 test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gagnée du premier coup, la règle B ; ni classe ni « Tente toute la ceinture »", () => {
-  assert.equal(P.VERSION, 16); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; les seuils ne changent pas)
+  assert.equal(P.VERSION, 17); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; les seuils ne changent pas)
   assert.deepEqual(P.SEUILS.revision, {boites: 7, delais: [1, 1, 3, 7, 14, 30, 60], entree: 2, duPremierCoup: 4, su: 4});
   assert.equal(P.SEUILS.revision.delais[P.SEUILS.revision.duPremierCoup - 1], 7, "la boîte 4 : 7 jours");
   assert.equal(P.SEUILS.retour.ratesDeSuite, 1, "lot correctif du 29/11 : l'étoile part au premier retour raté (lot P1 : 2, la règle B)");
@@ -65,7 +66,12 @@ test("tout ouvert : un élève neuf a tous les étages ouverts, la première ét
   carte.etages.forEach(e => assert.equal(e.ouvert, true, `étage ${e.etage} ouvert`));
   carte.etages.forEach(e => e.lignes.forEach(l => {
     assert.ok(["aGagner", "fermee"].includes(l.etoiles[0].etat));
-    l.etoiles.slice(1).forEach(x => assert.equal(x.etat, "fermee", `${x.cle} attend celle d'avant`));
+    // (Lot V2 : une étoile neuve du lot ne ferme jamais une étoile d'avant — celle-ci attend la
+    // dernière étoile d'avant de sa ligne ; M4-1, après les bases neuves, est à gagner.)
+    l.etoiles.slice(1).forEach((x, i) => {
+      const avant = CORE.NEUVES_V2.includes(x.cle) ? l.etoiles.slice(0, i + 1) : l.etoiles.slice(0, i + 1).filter(y => !CORE.NEUVES_V2.includes(y.cle));
+      assert.equal(x.etat, avant.length ? "fermee" : "aGagner", `${x.cle} attend celle d'avant`);
+    });
   }));
   const premieres = carte.etages.flatMap(e => e.lignes.map(l => l.etoiles[0]));
   assert.ok(premieres.filter(x => x.etat === "aGagner").length >= premieres.length - 3, "au plus quelques premières étoiles attendent un lien « d'abord »");
@@ -80,7 +86,7 @@ test("tout ouvert : un élève neuf a tous les étages ouverts, la première ét
 test("chaque ceinture se gagne à part : toutes les étoiles d'un étage, dans n'importe quel ordre", () => {
   let p = P.creerParcours();
   // Le CE1 d'abord, sans rien au CP.
-  for (let tour = 0; tour < 6; tour += 1) etage(2).forEach(cle => { const r = tenter(p, cle, plus(tour)); if (!r.refuse) p = r.parcours; });
+  for (let tour = 0; tour < 12; tour += 1) etage(2).forEach(cle => { const r = tenter(p, cle, plus(tour)); if (!r.refuse) p = r.parcours; });
   const c = P.etatCeintures(p, CARTE);
   assert.ok(P.normaliserParcours(p).ceintures[1], "la ceinture du CE1 est gagnée");
   assert.equal(P.normaliserParcours(p).ceintures[0], null, "pas celle du CP");
@@ -101,8 +107,8 @@ test("« Continuer » part du CP pour tous et monte ; il ne lit aucune classe", 
   assert.deepEqual(P.continuer(p, CARTE, {aujourdhui: J, sansPaquet: true, classe: 8}), c, "une option « classe » ne change rien");
   // Le CP gagné : « Continuer » mène au CE1.
   let q = p;
-  for (let tour = 0; tour < 6; tour += 1) etage(1).forEach(cle => { const r = tenter(q, cle, plus(tour)); if (!r.refuse) q = r.parcours; });
-  assert.equal(P.continuer(q, CARTE, {aujourdhui: plus(6), sansPaquet: true}).etage, 2);
+  for (let tour = 0; tour < 12; tour += 1) etage(1).forEach(cle => { const r = tenter(q, cle, plus(tour)); if (!r.refuse) q = r.parcours; });
+  assert.equal(P.continuer(q, CARTE, {aujourdhui: plus(12), sansPaquet: true}).etage, 2);
 });
 
 test("« Continuer » descend tout seul après un « Je tente » raté : l'étoile plus facile de la famille, et « Plus facile » la nomme", () => {
@@ -223,7 +229,7 @@ test("`x` se relit borné à 243 ; une étoile pas tenue n'a ni retour ni sorte"
   const p = P.creerParcours();
   p.modules.A1 = {b: [3, 0, 0], e: [plus(3), null, null], x: [243, 245, 9], a: [1, 0, 0], g: [1, 0, 0]};
   const l = P.normaliserParcours(p, {aujourdhui: J}).modules.A1;
-  assert.deepEqual(l.x, [243, 0, 0]);
+  assert.deepEqual(l.x, [243, 0, 0, 0, 0, 0, 0, 0]); // (lot V2 : A1 a huit étoiles)
 });
 
 // ------------------------------------------------------------------ le journal

@@ -70,7 +70,7 @@ test("Défi calcul : ni élève à code, ni élève qui arrive de son espace, ni
   assert.match(corps(CALCUL, "renderCarte"), /\$\("acc-pied"\)\.hidden = !peutEffacer\(\);/);
   assert.match(corps(CALCUL, "marquerEffacer"), /pied\.classList\.toggle\("est-ouverte", !\$\("acc-confirm"\)\.hidden\);/);
   assert.match(CALCUL_CSS, /\.acc-pied > \* \{ grid-area: 1 \/ 1; min-width: 0; \}/, "la question et le pied dans la même case");
-  assert.match(CALCUL, /defi_calcul\.css\?v=202611(?:1[0-9]|2[0-9])-[0-9]+/, "la feuille modifiée change d'adresse (cache)");
+  assert.match(CALCUL, /defi_calcul\.css\?v=202611(?:1[0-9]|2[0-9]|30)-[0-9]+/, "la feuille modifiée change d'adresse (cache)");
 });
 
 test("Défi tables : la remise à zéro n'existe plus sous un code, même par un clic forcé", () => {

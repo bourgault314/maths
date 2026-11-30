@@ -209,7 +209,7 @@ test("APPLIS, l'onglet, l'en-tête, les tris, le lecteur, le chargement des deux
 // Lot 4 « les ceintures » (14/11/2026) : la ceinture devant le compte, et le
 // compte sur ce que l'appli propose (les modules construits, 95), jusqu'au
 // palier réglé pour l'élève — plus sur les 125 de la carte.
-test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit « Ceinture blanche-jaune · N étoiles sur 14 » dès la première (lot K1 ; lot K1b : six étages)", () => {
+test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit « Ceinture blanche-jaune · N étoiles sur 20 » dès la première (lot K1 ; lot K1b : six étages)", () => {
   const JAUGES = new Function("window", `${constante("JAUGES", espace)}\nreturn JAUGES;`.replace(/<\?= .*? \?>/g, "x"))({MATHSGO_DEFI_CALCUL_CORE: CALCUL_CORE});
   const jauge = JAUGES["defi-calcul"];
   assert.deepEqual(jauge.avant, {url: "prof/defi_calcul_core.js?v=x", global: "MATHSGO_DEFI_CALCUL_CORE"});
@@ -218,26 +218,28 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
   assert.equal(jauge.lecteur(CALCUL, null), null, "rien reçu : pas de jauge");
   // Lot K1 : le compte est celui de l'accueil de l'appli (les étoiles de
   // l'étage en cours) ; la ceinture de cet étage, remplie quart par quart.
-  const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+  // (Lot V1 : jusqu'à 12 calculs à « Je tente » ; le moteur garde les premiers.)
+  const SIX = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
   const carte = CALCUL_CORE.carte();
   const gagner = (p, cles) => cles.reduce((q, k) => { const [m, n] = k.split("-"); const r = CALCUL.appliquerTentative(q, {module: m, niveau: Number(n), reponses: SIX}, {aujourdhui: JOUR, carte}); return r.refuse ? q : r.parcours; }, p);
   let p = CALCUL.creerParcours();
   assert.equal(jauge.lecteur(CALCUL, p), null, "aucune étoile : pas de jauge (une barre vide ressemble à un reproche)");
   // (Lot K1b : le premier étage est le CP, 14 étoiles, la ceinture blanche-jaune ; le suivant, le CE1, la jaune.)
   p = gagner(p, carte.ordre.slice(0, 1));
-  assert.deepEqual(jauge.lecteur(CALCUL, p), {fait: 1, total: 14, compte: "Ceinture blanche-jaune · 1 étoile sur 14", ceinture: {n: 1, rempli: 0}, bonus: ""});
-  p = gagner(p, carte.ordre.slice(1, 4));
-  assert.deepEqual(jauge.lecteur(CALCUL, p).ceinture, {n: 1, rempli: .25}, "4 étoiles sur 14 : un quart");
-  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 4 étoiles sur 14", "jusqu’à l’étage réglé : le CP");
-  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {palier: 1}}).compte, "Ceinture blanche-jaune · 4 étoiles sur 14", "l'ancien réglage (1 : les bases, jusqu'au CE2) : le même étage en cours");
+  // (Lot V2 : le CP a 20 étoiles.)
+  assert.deepEqual(jauge.lecteur(CALCUL, p), {fait: 1, total: 20, compte: "Ceinture blanche-jaune · 1 étoile sur 20", ceinture: {n: 1, rempli: 0}, bonus: ""});
+  p = gagner(p, carte.ordre.slice(1, 5));
+  assert.deepEqual(jauge.lecteur(CALCUL, p).ceinture, {n: 1, rempli: .25}, "5 étoiles sur 20 : un quart");
+  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 5 étoiles sur 20", "jusqu’à l’étage réglé : le CP");
+  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {palier: 1}}).compte, "Ceinture blanche-jaune · 5 étoiles sur 20", "l'ancien réglage (1 : les bases, jusqu'au CE2) : le même étage en cours");
   // Tout l'étage gagné : l'étage jaune s'ouvre, sans étoile ; l'insigne montre la blanche-jaune, pleine.
   const bases = CALCUL.carteEleve(p, carte, {aujourdhui: JOUR}).etages[0].lignes.flatMap(l => l.etoiles.map(e => e.cle));
   p = gagner(p, carte.ordre.filter(k => bases.includes(k)));
   const plein = jauge.lecteur(CALCUL, p);
-  assert.equal(plein.compte, "Ceinture jaune · 0 étoile sur 20");
+  assert.equal(plein.compte, "Ceinture jaune · 0 étoile sur 26");
   assert.deepEqual(plein.ceinture, {n: 1, rempli: 1});
   // Réglé jusqu'au CP : il n'y a pas d'étage suivant — le compte reste celui du CP, plein.
-  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 14 étoiles sur 14");
+  assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 20 étoiles sur 20");
   assert.match(fonction("chargerMoteur", espace), /jauge\.avant \? chargerScript\(jauge\.avant\.url, jauge\.avant\.global\)/, "le script d'avant, puis le moteur");
   assert.match(fonction("chargerMoteur", espace), /prealable \? chargerScript\(jauge\.url, jauge\.global\) : null/, "sans le noyau, pas de moteur ni de jauge");
 });
@@ -311,7 +313,7 @@ const J = "2026-06-01";
 const plus = n => CALCUL.ajouterJours(J, n);
 const de = cle => { const [module, niveau] = cle.split("-"); return {module, niveau: Number(niveau)}; };
 const o6 = jour => ({aujourdhui: jour, carte: CARTE, seance: false, source: 7});
-const justes = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+const justes = () => Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12)
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
 const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
 const exigerK2 = (r, quoi) => { assert.equal(r.refuse, undefined, `${quoi} : ${r.refuse}`); return r.parcours; };
@@ -367,7 +369,7 @@ test("lot K2 — etoileDe et compteEtoiles : l'état de la grille rendu par le m
   assert.deepEqual(["A1-1", "A1-2", "A1-3", "A10-1", "A10-2"].map(cle => o.etoileDe(lu, cle).etat), ["tenu", "gagnee", "perdue", "essai", "vide"]);
   const c = o.compteEtoiles(lu);
   assert.deepEqual([c.gagnees, c.tenues, c.total], [2, 1, o.etoilesDuPlan().length]);
-  assert.deepEqual(c.etages[0], {etage: 1, total: 14, gagnees: 2, touchees: 4});
+  assert.deepEqual(c.etages[0], {etage: 1, total: 20, gagnees: 2, touchees: 4}); // (lot V2 : 20 au CP)
   assert.equal(o.etoileDe({lisible: false, commence: true, modules: []}, "A1-1").etat, "vide", "illisible : tout est vide");
 });
 

@@ -1920,21 +1920,25 @@
     // haut des niveaux coupés, rangées par classe. Dans chaque classe, les
     // opérations alternent, et l'ordre des lignes de la carte est gardé
     // (une étoile « d'abord » passe toujours avant celle qui l'attend).
-    // palier 1, le CP : 14 compétences.
-    "A1-1", "A1-2", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "A3-1",
+    // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves,
+    // chacune dans sa classe, juste après l'étoile coupée qui garde la clé —
+    // les bases des tables juste AVANT leur étoile « dans tous les sens ».
+    // palier 1, le CP : 20 compétences (14 avant le lot V2).
+    "A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1",
     "A4-1", "A4-2", "A5-1", "M1-4",
-    // palier 2, le CE1 : 20 compétences.
-    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-1", "A2-2", "A5-5", "A6-1",
-    "M1-3", "A2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1",
-    // palier 3, le CE2 : 19 compétences.
-    "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5",
-    "M5-1", "M6-1", "A8-1", "M1-6", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2",
-    // palier 4, le CM1 : 33 compétences (lot 6 « programmes 2 » : F6-2, les
+    // palier 2, le CE1 : 26 compétences (20 avant le lot V2).
+    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A6-1",
+    "M1-3", "A2-3", "M4-7", "M4-8", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1",
+    // palier 3, le CE2 : 23 compétences (19 avant le lot V2).
+    "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12",
+    "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2",
+    // palier 4, le CM1 : 34 compétences (lot V2 : « Centièmes en décimal »,
+    // après « Dixièmes en décimal » ; lot 6 « programmes 2 » : F6-2, les
     // fractions égales du CM1) (lot 7e-2 : F8-3 arrive du CM2 ; lot 7d :
     // « Quotient et reste » arrive du CM2, rapport de Codex du 14/11 ; lot C2 :
     // F3-3 passe au CM2, choix de Gwenaël du 21/11)
     "A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3",
-    "F1-1", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1",
+    "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1",
     "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3",
     "M12-1", "M11-2", "F9-2",
     // palier 5, le CM2 : 43 compétences (lot C2 : D8 en cinq niveaux, doubles puis
@@ -1947,12 +1951,13 @@
     // depuis le lot C2 — 1,47 × 5 = 14,7 ÷ 2.)
     "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1",
     "F9-3", "C4-2", "F4-2",
-    // palier 6, la 6e : 22 compétences (lot 7c : F4-2 passe au CM2 ; lot
+    // palier 6, la 6e : 23 compétences (lot V2 : « Pourcentages usuels en
+    // fraction », après « Pourcentage, décimal, proportion » ; lot 7c : F4-2 passe au CM2 ; lot
     // « la 6e complète », 27/11/2026 : dix étoiles neuves, rangées dans leur
     // ligne ; les opérations alternent toujours, et « Décimal × décimal »
     // vient après « 0,1 et 1/10 : les produits à connaître », son « d'abord »)
     "D2-4", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
-    "D7-2", "M12-3", "D14-1", "F11-2", "P1-1", "M9-2", "D7-3", "D12-1", "F11-3", "D16-1",
+    "D7-2", "M12-3", "D14-1", "F11-2", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "D16-1",
     "P2-1", "F10-1"
   ]);
 
@@ -1966,14 +1971,15 @@
   // ligne, l'étoile suivante ne s'ouvre que quand celle d'avant est gagnée.
   // Lot K1b (26/11/2026, planche K1b-1 validée par Gwenaël) : SIX étages —
   // 1 le CP (14 étoiles), 2 le CE1 (20), 3 le CE2 (19), 4 le CM1 (33), 5 le
-  // CM2 (43), 6 vers la 6e (12) : 141 étoiles.
+  // CM2 (43), 6 vers la 6e (12) : 141 étoiles. Lot V2 « les étoiles
+  // coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.
   // Les 37 lignes, étage par étage, dans l'ordre où la carte les montre.
   const LIGNES = Object.freeze({
     1: Object.freeze([
-      Object.freeze(["Jusqu’à 20", Object.freeze(["A1-1", "A1-2", "A1-3"])]),
+      Object.freeze(["Jusqu’à 20", Object.freeze(["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3"])]),
       Object.freeze(["J’additionne", Object.freeze(["A10-1", "A10-2", "A4-1", "A4-2", "A5-1"])]),
       Object.freeze(["Dizaines et compléments", Object.freeze(["A2-1", "A11-2", "A3-1"])]),
-      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-1", "M1-2", "M1-4"])])
+      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-1", "M1-2", "M1-10", "M1-4"])])
     ]),
     2: Object.freeze([
       Object.freeze(["J’additionne", Object.freeze(["A10-4", "A10-5", "A4-3"])]),
@@ -1981,14 +1987,14 @@
       Object.freeze(["Dizaines et compléments", Object.freeze(["A2-6", "A3-5", "A2-2", "A2-3", "A3-2"])]),
       Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-5", "A6-1"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-3", "M1-9"])]),
-      Object.freeze(["Les tables", Object.freeze(["M4-1", "M4-2", "M8-1"])]),
+      Object.freeze(["Les tables", Object.freeze(["M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M4-2", "M8-1"])]),
       Object.freeze(["Fractions", Object.freeze(["F8-1", "F8-2"])])
     ]),
     3: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1"])]),
       Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-2", "A6-2", "A5-3"])]),
-      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-7", "M1-8", "M1-5", "M1-6"])]),
-      Object.freeze(["Les tables", Object.freeze(["M2-1", "M3-1", "M5-1"])]),
+      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13"])]),
+      Object.freeze(["Les tables", Object.freeze(["M2-1", "M3-1", "M5-1", "M5-2"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
       Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1"])])
     ]),
@@ -1997,7 +2003,7 @@
       Object.freeze(["Je complète", Object.freeze(["A2-4", "A2-5"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M2-2", "M7-1", "M3-2", "M7-2", "M8-3", "M10-1"])]),
       Object.freeze(["Je divise", Object.freeze(["M11-1", "M12-1", "M11-2"])]),
-      Object.freeze(["Décimaux", Object.freeze(["D1-1", "D2-1", "D3-1", "F1-1", "D1-2", "D4-1"])]),
+      Object.freeze(["Décimaux", Object.freeze(["D1-1", "D2-1", "D3-1", "F1-1", "F1-4", "D1-2", "D4-1"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-1", "F5-1", "F6-2", "F5-2"])]),
       Object.freeze(["Je calcule avec des fractions", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
       Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])])
@@ -2022,9 +2028,18 @@
       Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1"])]),
       Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "F11-3", "F10-1"])]),
-      Object.freeze(["Pourcentages", Object.freeze(["P1-1", "P2-1"])])
+      Object.freeze(["Pourcentages", Object.freeze(["P1-1", "P1-4", "P2-1"])])
     ])
   });
+  // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
+  // la carte, chacune s'ouvre quand celle d'avant dans sa ligne est gagnée,
+  // comme toutes ; mais elles ne ferment rien : une étoile qui existait avant
+  // le lot attend toujours la même étoile qu'avant (la première d'avant elle
+  // qui n'est pas neuve) — rien de ce qui était ouvert ne se referme, et
+  // « Tables de 2 à 5 dans tous les sens » n'attend pas ses bases (une étoile
+  // dure ne bloque rien, document du 29/11).
+  const NEUVES_V2 = Object.freeze(["A1-4", "A1-5", "A1-6", "A1-7", "A1-8", "M1-10", "M1-11", "M1-12", "M1-13",
+    "M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8", "M5-2", "F1-4", "P1-4"]);
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2632,19 +2647,44 @@
     return liste;
   };
 
-  // A1-1 : sommes jusqu'à 10, compléments à 10 dans les deux écritures.
-  const A1_SOMMES_10 = Object.freeze(paires((x, y) => x <= 9 && x + y <= 10));
-  // Lot « couverture » (relecture Codex du 06/11) : la table avec 0 (0 + 7)
-  // et avec 10 (6 + 10), de temps en temps.
-  const A1_ZERO = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => [0, y]));
-  const A1_DIX = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [x, 10]));
+  // A1-6 (A1-1 avant le lot V2) : les compléments à 10, dans les deux
+  // écritures.
   const A1_COMPLEMENTS_10 = Object.freeze(Array.from({length: 9}, (_, i) => [i + 1, 9 - i]));
-  // A1-2 : un chiffre + un chiffre, au-delà de 10.
-  const A1_SOMMES_20 = Object.freeze(paires((x, y) => x >= 2 && x <= 9 && y >= 2 && x + y >= 11));
   // A1-3 : les différences (en passant 10, et sous 10), les trous qui passent 10.
   const A1_DIFFERENCES_PASSAGE = Object.freeze(paires((x, y) => x >= 11 && x <= 18 && x - y < 10, 2).map(([x, y]) => [x, -y]));
   const A1_DIFFERENCES_SOUS_10 = Object.freeze(paires((x, y) => x >= 5 && x <= 10 && y >= 2 && x - y >= 1, 2).map(([x, y]) => [x, -y]));
   const A1_TROUS_20 = Object.freeze(paires((x, y) => x >= 2 && x <= 9 && x + y >= 11, 2));
+  // Lot V2 « les étoiles coupées » (30/11/2026, points 6 et 7 du document
+  // « les seuls changements à voir », oui de Gwenaël du 29/11) : « Sommes
+  // jusqu'à 10 » et « Sommes jusqu'à 20 » se coupent en étoiles par cœur de
+  // 6 à 10 faits — un calcul par fait au « Je tente ». Chaque fait s'écrit
+  // dans les deux ordres (3 + 2 et 2 + 3), et en trou (3 + □ = 5 : l'autre
+  // sens du fait, la décomposition) ; les amis de 10 aussi « 10 = 6 + □ »,
+  // comme avant ; « 10 + un chiffre » en trou depuis 10 (10 + □ = 17).
+  // (Les trous des niveaux 7 et 8 — 7 + □ = 15 — sont ceux de « Différences
+  // et trous jusqu'à 20 » : un calcul n'est que dans une étoile.)
+  const lesDeuxOrdres = liste => Object.freeze(liste.flatMap(([a, b]) => (a === b ? [[a, b]] : [[a, b], [b, a]])));
+  // A1-1 : jusqu'à 5, et un calcul avec + 0 (0 + 4, 3 + 0).
+  const A1_JUSQUA_5 = lesDeuxOrdres([[1, 1], [2, 1], [3, 1], [4, 1], [2, 2], [3, 2]]);
+  const A1_PLUS_ZERO = Object.freeze([1, 2, 3, 4, 5].flatMap(x => [[x, 0], [0, x]]));
+  const A1_DIX_TROUS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [10, x]));
+  // A1-4 : les sommes qui font 6 et 7 ; A1-5 : 8 et 9.
+  const A1_SIX_SEPT = lesDeuxOrdres([[5, 1], [4, 2], [3, 3], [6, 1], [5, 2], [4, 3]]);
+  const A1_HUIT_NEUF = lesDeuxOrdres([[7, 1], [6, 2], [5, 3], [4, 4], [8, 1], [7, 2], [6, 3], [5, 4]]);
+  // A1-6 : les amis de 10 (10 + 0 en somme seulement).
+  const A1_AMIS_10 = lesDeuxOrdres([[9, 1], [8, 2], [7, 3], [6, 4], [5, 5], [10, 0]]);
+  // A1-2 : 10 + un chiffre (7 + 10, 10 + 7), et 10 + 10.
+  const A1_DIX_PLUS = lesDeuxOrdres([...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => [10, x]), [10, 10]]);
+  // A1-7 : les doubles de 6 à 9, les presque-doubles, et 7 + 4, 7 + 5 ; A1-8 :
+  // passer 10 avec 9 et avec 8. Les trois étoiles de « Sommes jusqu'à 20 »
+  // reprennent ses 30 faits, chacun une fois.
+  const A1_DOUBLES_20 = lesDeuxOrdres([[6, 6], [7, 7], [8, 8], [9, 9], [6, 5], [7, 6], [8, 7], [9, 8], [7, 4], [7, 5]]);
+  const A1_PASSER_10 = lesDeuxOrdres([...[2, 3, 4, 5, 6, 7].map(x => [9, x]), ...[3, 4, 5, 6].map(x => [8, x])]);
+  // Les étoiles des sommes que l'aide montre en deux barres (comme les
+  // sommes de « Sommes jusqu'à 10 » d'avant le lot V2).
+  // (« 10 + un chiffre », niveau 2, aussi : un seul saut sur la droite ne
+  // montrait que la question — lot C4d, le choix de 10 + 10.)
+  const A1_BARRES = Object.freeze([1, 2, 4, 5, 6]);
 
   function a1Niveau3(rng, total, imposes) {
     // 3 différences sur 4 passent 10.
@@ -2775,14 +2815,17 @@
   // rangée du boulier (5 rouges, 5 blanches) coupée, son calcul à côté.
   const a1Barres = calcul => Object.freeze({outil: "deux-barres", sorte: "tout",
     haut: Object.freeze([calcul.donnees.m]), bas: Object.freeze([calcul.donnees.n, calcul.donnees.d]), cherche: Object.freeze(["bas", 1])});
-  const a1EnBarres = calcul => calcul.niveau === 1 && estTrou(calcul);
+  // (Lot V2 : les amis de 10 sont au niveau 6.)
+  const a1EnBarres = calcul => A1_BARRES.includes(calcul.niveau) && estTrou(calcul);
   // Lot 3b (décision 4 du lot 3, idée de Gwenaël du 13/11/2026) : les
   // presque-doubles de « Sommes jusqu'à 20 » (7 + 8 : les deux nombres se
   // suivent) sont une sorte à part, avec leur dessin sur le rekenrek : 7
   // perles sur une rangée, 7 sur la suivante (le double, 14 se voit), puis 1
   // perle de plus, sur la rangée du plus grand nombre.
+  // (Lot V2 : 9 + 10 est de « 10 + un chiffre » — on ajoute 10, pas le
+  // presque-double.)
   const presqueDouble = calcul => calcul.module === "A1" && calcul.forme === "somme"
-    && Math.abs(calcul.donnees.n - calcul.donnees.d) === 1 && calcul.donnees.m > 10;
+    && Math.abs(calcul.donnees.n - calcul.donnees.d) === 1 && calcul.donnees.m > 10 && calcul.donnees.n !== 10 && calcul.donnees.d !== 10;
   const presqueDoubleImage = (calcul, revele) => {
     const {n, d, m} = calcul.donnees;
     return Object.freeze({outil: "presque-double", a: Math.min(n, d), plus: n > d ? 0 : 1, total: m, texte: `${n} + ${d}`, revele});
@@ -2806,7 +2849,8 @@
   // ce qui reste) — un seul saut sur la droite ne montrait que la question.
   // Les trous qui passent 10 gardent la droite (7 → 10 → 12 : la méthode du
   // niveau). (Une somme avec 0 : la barre de 0 n'a pas de largeur à elle.)
-  const a1SommeBarres = calcul => calcul.module === "A1" && calcul.niveau === 1 && calcul.forme === "somme";
+  // (Lot V2 : les sommes jusqu'à 10 sont aux niveaux 1, 4, 5 et 6.)
+  const a1SommeBarres = calcul => calcul.module === "A1" && A1_BARRES.includes(calcul.niveau) && calcul.forme === "somme";
   const a1DiffBarres = calcul => calcul.module === "A1" && calcul.niveau === 3 && calcul.forme === "difference" && calcul.donnees.n <= 10;
   function a1BarresC4b(calcul) {
     const {n, d, m} = calcul.donnees;
@@ -2819,16 +2863,36 @@
     if (a1DiffBarres(calcul)) return Object.freeze({outil: "deux-barres", sorte: "tout", haut: Object.freeze([n]), bas: Object.freeze([-d, m]), cherche: Object.freeze(["bas", 1])});
     return null;
   }
+  // Lot V2 : « 7 + 10 » (10 + un chiffre) se dessine comme 10 + 7 — un seul
+  // saut depuis 10, la méthode de la leçon (7 + 10 = 10 + 7) ; avant, la
+  // droite passait par 10 (7 → 10 → 17).
+  const a1DixApres = calcul => calcul.module === "A1" && calcul.forme === "somme" && calcul.donnees.d === 10 && calcul.donnees.n > 0 && calcul.donnees.n < 10;
+  const a1Retourne = calcul => (a1DixApres(calcul) ? lignePlus("A1", calcul.niveau, "somme", 10, calcul.donnees.n) : calcul);
+  // Lot V2 : les doubles de « Doubles et presque-doubles » (6 + 6) — les deux
+  // barres, et sur le boulier les deux rangées déjà poussées (comme le double
+  // du boulier des doubles), plus le détour par 10.
+  const a1Double = calcul => calcul.module === "A1" && calcul.niveau === 7 && calcul.forme === "somme" && calcul.donnees.n === calcul.donnees.d;
+  function a1DoublePerles(calcul) {
+    const {n, m} = calcul.donnees;
+    return Object.freeze({
+      outil: "perles", depart: m, rangees: Object.freeze([n, n]),
+      texte: `${n} + ${n}`, gestes: Object.freeze([]),
+      consigne: `${n} en haut, ${n} en dessous\u00a0: le double.`,
+      traces: Object.freeze([Object.freeze({apres: 0, attente: `${n} + ${n} = …`, texte: `${n} + ${n} = ${m}`})])
+    });
+  }
   function a1Image(calcul, gras) {
     if (presqueDouble(calcul)) return presqueDoubleImage(calcul, true);
-    return a1EnBarres(calcul) ? a1Barres(calcul) : a1BarresC4b(calcul) || plusImage(calcul, gras);
+    if (a1Double(calcul)) return a1BarresSomme(calcul);
+    return a1EnBarres(calcul) ? a1Barres(calcul) : a1BarresC4b(calcul) || plusImage(a1Retourne(calcul), gras);
   }
   function a1Aide(calcul) {
     if (presqueDouble(calcul)) return presqueDoubleImage(calcul, false);
+    if (a1Double(calcul)) return Object.freeze(Object.assign({}, a1BarresSomme(calcul), {masque: true}));
     const barres = a1EnBarres(calcul) ? a1Barres(calcul) : a1BarresC4b(calcul);
-    return barres ? Object.freeze(Object.assign({}, barres, {masque: true})) : plusAide(calcul);
+    return barres ? Object.freeze(Object.assign({}, barres, {masque: true})) : plusAide(a1Retourne(calcul));
   }
-  const a1Perles = calcul => (presqueDouble(calcul) ? presqueDoublePerles(calcul) : plusPerles(calcul));
+  const a1Perles = calcul => (presqueDouble(calcul) ? presqueDoublePerles(calcul) : a1Double(calcul) ? a1DoublePerles(calcul) : plusPerles(a1Retourne(calcul)));
   const PAIRES_DIX = Object.freeze([[1, 9], [2, 8], [3, 7], [4, 6], [5, 5]].map(p => Object.freeze(p)));
   function a1Niveau1Apprends(apprends) {
     const barresDe = (n, d) => Object.freeze({outil: "deux-barres", sorte: "tout", haut: Object.freeze([n + d]), bas: Object.freeze([n, d]), cherche: Object.freeze(["bas", 1])});
@@ -2853,6 +2917,116 @@
     }));
   }
 
+  // Lot V2 (30/11/2026) : la leçon d'une étoile de sommes par cœur — les
+  // perles, puis les deux barres (le tout en haut, cherché ; en bas, les
+  // deux nombres), comme l'aide de ses calculs ; J'écris : le fait dans les
+  // deux ordres.
+  function a1BarresSomme(calcul) {
+    const {n, d, m} = calcul.donnees;
+    return Object.freeze({outil: "deux-barres", sorte: "tout", haut: Object.freeze([m]), bas: Object.freeze([n, d]), cherche: Object.freeze(["haut", 0])});
+  }
+  // J'écris des sommes du CP (lot V2) : le petit nombre d'abord, 1 + 4 —
+  // je retourne la somme, 4 + 1, que je sais. Le même pour la leçon et pour
+  // la recette (lot 3c).
+  function a1SommeEcris(calcul) {
+    const {n, d, m} = calcul.donnees;
+    const ecrit = a1BarresSomme(lignePlus("A1", 0, "somme", d, n));
+    const relier = dessinsDe([{}, {}], 2, (vus, revele = false) => (revele || vus.length >= 2
+      ? ecrit : Object.freeze(Object.assign({}, ecrit, {masque: true}))));
+    return {
+      consigne: `${n} + ${d} = ${d} + ${n}`,
+      etapes: etapesDe([`${d} + ${n} = ?`, m], [`${n} + ${d} = ?`, m]),
+      relier, phrase: `${n} + ${d} = ${d} + ${n} = ${m}.`
+    };
+  }
+  function recetteSommeBarres(calcul) {
+    const {n, d, m} = calcul.donnees;
+    if (calcul.forme !== "somme" || n <= 0 || n >= d) return null;
+    const {consigne, etapes, relier, phrase} = a1SommeEcris(calcul);
+    return ecrisFait({
+      consigne, etapes: etapes.map(([texte, reponse]) => etapeT(texte, reponse)), reponse: m, image: relier.revele, phrase
+    }, relier);
+  }
+  function a1SommesApprends({manipule, represente, ecris, consigne, bilan}) {
+    const j = a1SommeEcris(ecris);
+    const apprends = plusApprends({
+      manipule, represente, ecris,
+      etapes: j.etapes,
+      consigneEcris: j.consigne, consigne, bilan
+    });
+    const vu = a1BarresSomme(represente);
+    const relier = j.relier;
+    return Object.freeze(Object.assign({}, apprends, {
+      represente: Object.freeze(Object.assign({}, apprends.represente, {
+        outil: "deux-barres",
+        image: Object.freeze(Object.assign({}, vu, {masque: true})),
+        solution: Object.freeze({image: vu, phrase: `${represente.donnees.n} + ${represente.donnees.d} = ${represente.donnees.m}.`})
+      })),
+      ecris: Object.freeze(Object.assign({}, apprends.ecris, {
+        dessins: relier.dessins,
+        solution: Object.freeze(Object.assign({}, apprends.ecris.solution, {image: relier.revele, phrase: j.phrase}))
+      })),
+      image: vu
+    }));
+  }
+  // Lot V2 : « Doubles et presque-doubles » — les perles du presque-double
+  // (le dessin du lot 3b, validé le 13/11), puis le presque-double dessiné ;
+  // J'écris passe par le double.
+  // J'écris d'un presque-double (lot V2) : 8 + 9 = 8 + 8 + 1. Le même pour
+  // la leçon et pour la recette (lot 3c). La perle en plus s'entoure quand
+  // le double est trouvé.
+  function a1PresqueEcris(calcul) {
+    const {n, d, m} = calcul.donnees;
+    const a = Math.min(n, d);
+    const relier = dessinsDe([{}, {}], 2, (vus, revele = false) => (revele || vus.length >= 2 ? presqueDoubleImage(calcul, true)
+      : Object.freeze(Object.assign({}, presqueDoubleImage(calcul, false), vus.length ? {} : {sansPlus: true}))));
+    return {
+      consigne: `${n} + ${d} = ${a} + ${a} + 1`,
+      etapes: etapesDe([`${a} + ${a} = ?`, 2 * a], [`${n} + ${d} = ?`, m]),
+      relier, phrase: `${n} + ${d} = ${a} + ${a} + 1 = ${m}.`
+    };
+  }
+  function recettePresqueDouble(calcul) {
+    const {n, d, m} = calcul.donnees;
+    if (calcul.forme !== "somme" || Math.abs(n - d) !== 1) return null;
+    const {consigne, etapes, relier, phrase} = a1PresqueEcris(calcul);
+    return ecrisFait({
+      consigne, etapes: etapes.map(([texte, reponse]) => etapeT(texte, reponse)), reponse: m, image: relier.revele, phrase
+    }, relier);
+  }
+  function a1DoublesApprends() {
+    const montre = ligne("A1", 0, 8, 7);
+    const vu = ligne("A1", 0, 6, 7);
+    const ecrit = ligne("A1", 0, 8, 9);
+    const j = a1PresqueEcris(ecrit);
+    const apprends = plusApprends({
+      manipule: montre, represente: vu, ecris: ecrit,
+      etapes: j.etapes,
+      consigneEcris: j.consigne,
+      consigne: "Les deux nombres se suivent\u00a0: je repère le double.",
+      bilan: "Je connais les doubles\u00a0: 7 + 7 = 14. Quand les deux nombres se suivent, je passe par le double\u00a0: 7 + 8 = 7 + 7 + 1 = 15."
+    });
+    const relier = j.relier;
+    return Object.freeze(Object.assign({}, apprends, {
+      // (Rien à pousser : la trace s'écrit tout de suite, comme le double du
+      // boulier des doubles.)
+      manipule: Object.freeze(Object.assign({}, presqueDoublePerles(montre), {traces: Object.freeze(presqueDoublePerles(montre).traces.map(t => Object.freeze(Object.assign({}, t, {apres: 0}))))})),
+      represente: Object.freeze(Object.assign({}, apprends.represente, {
+        outil: "presque-double",
+        image: presqueDoubleImage(vu, false),
+        solution: Object.freeze({image: presqueDoubleImage(vu, true), phrase: "6 + 7 = 6 + 6 + 1 = 13."})
+      })),
+      ecris: Object.freeze(Object.assign({}, apprends.ecris, {
+        dessins: relier.dessins,
+        solution: Object.freeze(Object.assign({}, apprends.ecris.solution, {image: relier.revele, phrase: j.phrase}))
+      })),
+      image: presqueDoubleImage(montre, true)
+    }));
+  }
+  // Lot V2 : un niveau de sommes par cœur, tiré dans ses faits (`sommes`, en
+  // somme ; `trous`, en « a + □ = 10 » et « 10 = a + □ »).
+  const a1Faits = (niveau, viviers, parts) => composerViviers("A1", niveau, viviers, parts);
+
   const A1 = {
     id: "A1", nom: "Sommes et différences jusqu’à 20", exemple: "6 + 4",
     famille: "A", construit: true,
@@ -2860,42 +3034,31 @@
     erreurs: A1_ERREURS, image: a1Image, aide: a1Aide, manipulation: a1Perles, difficulte: plusDifficulte,
     niveaux: [
       {
-        n: 1, titre: "compléments à 10, sommes jusqu’à 10", nom: "Sommes jusqu’à 10", palier: 1, type: "F",
-        composer: composerViviers("A1", 1, [
-          {forme: "somme", liste: A1_SOMMES_10},
-          {forme: "complement", liste: A1_COMPLEMENTS_10},
-          {forme: "complement-egal", liste: A1_COMPLEMENTS_10},
-          {forme: "somme", liste: A1_ZERO}
-        ], [6, 4, 2, 1]),
-        imposes: [lignePlus("A1", 1, "complement", 3, 7), lignePlus("A1", 1, "complement-egal", 7, 3)],
-        apprends: a1Niveau1Apprends(plusApprends({
-          manipule: lignePlus("A1", 0, "complement", 3, 7),
-          represente: lignePlus("A1", 0, "complement", 4, 6),
-          ecris: lignePlus("A1", 0, "complement-egal", 8, 2),
-          etapes: etapesDe(["8 + ? = 10", 2], ["10 = 8 + ?", 2]),
-          consigneEcris: "10 = 8 + ?",
-          consigne: "En haut, 10. En bas, 4 et ce qui manque.",
-          bilan: "Pour faire 10, je connais ces paires par cœur : 3 + 7 = 10."
-        }))
+        // Lot V2 (point 6 du 29/11) : « Sommes jusqu'à 10 » garde sa clé et
+        // devient « Sommes jusqu'à 5 » ; ses amis de 10 vont au niveau 6,
+        // avec sa leçon d'avant.
+        n: 1, titre: "sommes jusqu’à 5, et + 0", nom: "Sommes jusqu’à 5", palier: 1, type: "F",
+        composer: a1Faits(1, [{forme: "somme", liste: A1_JUSQUA_5}, {forme: "somme", liste: A1_PLUS_ZERO}, {forme: "complement", liste: A1_JUSQUA_5}], [3, 1, 2]),
+        imposes: [ligne("A1", 1, 3, 2)],
+        apprends: a1SommesApprends({
+          manipule: ligne("A1", 0, 2, 1), represente: ligne("A1", 0, 3, 2), ecris: ligne("A1", 0, 1, 4),
+          consigne: "En bas, 3 et 2. En haut, les deux ensemble.",
+          bilan: "Ces sommes, je les sais par cœur\u00a0: 2 + 1 = 3\u00a0; 3 + 2 = 2 + 3 = 5."
+        })
       },
       {
-        n: 2, titre: "sommes de 11 à 20 (passer par 10)", nom: "Sommes jusqu’à 20", palier: 1, type: "F",
-        composer: composerViviers("A1", 2, [{forme: "somme", liste: A1_SOMMES_20}, {forme: "somme", liste: A1_DIX}], [9, 1]),
-        imposes: [ligne("A1", 2, 9, 6), ligne("A1", 2, 5, 8)],
-        apprends: plusApprends({
-          // Lot 3b : la leçon passe 10 sur 8 + 5 (8 + 7 est un presque-double,
-          // une autre sorte, annoncée à l'entraînement).
-          manipule: ligne("A1", 0, 8, 5),
-          represente: ligne("A1", 0, 9, 4),
-          ecris: ligne("A1", 0, 7, 5),
-          etapes: etapesDe(["7 + 3 = ?", 10], ["10 + 2 = ?", 12], ["7 + 5 = ?", 12]),
-          consigneEcris: "7 + 5 = 7 + 3 + 2",
-          consigne: "Je vais à 10, puis j’ajoute le reste.",
-          bilan: "Pour dépasser 10, je vais d’abord à 10, puis j’ajoute le reste : 8 + 5 = 8 + 2 + 3 = 13.",
-          // Décision du 06/11 (audit de couverture) : les presque-doubles,
-          // deuxième façon de faire quand les nombres se suivent.
-          // (Lot 3b : sur le calcul du dessin des presque-doubles, 7 + 8.)
-          autre: {phrase: "Quand les deux nombres se suivent, je peux aussi passer par le double :", calcul: "7 + 8 = 7 + 7 + 1 = 15"}
+        // Lot V2 (point 7 du 29/11) : « Sommes jusqu'à 20 » garde sa clé et
+        // devient « 10 + un chiffre » ; les doubles et presque-doubles vont
+        // au niveau 7, « passer 10 » au niveau 8, avec sa leçon d'avant.
+        n: 2, titre: "10 + un chiffre, et 10 + 10", nom: "10 + un chiffre", palier: 1, type: "F",
+        composer: a1Faits(2, [{forme: "somme", liste: A1_DIX_PLUS}, {forme: "complement", liste: A1_DIX_TROUS}], [2, 1]),
+        imposes: [ligne("A1", 2, 10, 7)],
+        apprends: a1SommesApprends({
+          manipule: ligne("A1", 0, 10, 6),
+          represente: ligne("A1", 0, 10, 4),
+          ecris: ligne("A1", 0, 7, 10),
+          consigne: "En bas, 10 et 4. En haut, les deux ensemble.",
+          bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 6 = 6 + 10 = 16."
         })
       },
       {
@@ -2911,7 +3074,71 @@
           etapes: etapesDe(["14 − 4 = ?", 10], ["10 − 2 = ?", 8], ["14 − 6 = ?", 8]),
           consigneEcris: "14 − 6 = 14 − 4 − 2",
           consigne: "Je recule jusqu’à 10, puis je retire le reste.",
-          bilan: "Pour passer 10 en reculant, je recule d’abord jusqu’à 10, puis je retire le reste : 15 − 7 = 15 − 5 − 2 = 8."
+          bilan: "Pour passer 10 en reculant, je recule d’abord jusqu’à 10, puis je retire le reste\u00a0: 15 − 7 = 15 − 5 − 2 = 8."
+        })
+      },
+      {
+        // Lot V2 : les niveaux neufs, à la fin du module (les identifiants
+        // ne bougent pas) — sur la carte, juste après « Sommes jusqu'à 5 ».
+        n: 4, titre: "les sommes qui font 6 et 7", nom: "Sommes qui font 6 et 7", palier: 1, type: "F",
+        composer: a1Faits(4, [{forme: "somme", liste: A1_SIX_SEPT}, {forme: "complement", liste: A1_SIX_SEPT}], [1, 1]),
+        imposes: [ligne("A1", 4, 4, 3)],
+        apprends: a1SommesApprends({
+          manipule: ligne("A1", 0, 5, 2), represente: ligne("A1", 0, 4, 3), ecris: ligne("A1", 0, 1, 5),
+          consigne: "En bas, 4 et 3. En haut, les deux ensemble.",
+          bilan: "Ces sommes, je les sais par cœur\u00a0: 5 + 2 = 7\u00a0; 4 + 3 = 3 + 4 = 7."
+        })
+      },
+      {
+        n: 5, titre: "les sommes qui font 8 et 9", nom: "Sommes qui font 8 et 9", palier: 1, type: "F",
+        composer: a1Faits(5, [{forme: "somme", liste: A1_HUIT_NEUF}, {forme: "complement", liste: A1_HUIT_NEUF}], [1, 1]),
+        imposes: [ligne("A1", 5, 6, 3)],
+        apprends: a1SommesApprends({
+          manipule: ligne("A1", 0, 7, 2), represente: ligne("A1", 0, 6, 3), ecris: ligne("A1", 0, 3, 5),
+          consigne: "En bas, 6 et 3. En haut, les deux ensemble.",
+          bilan: "Ces sommes, je les sais par cœur\u00a0: 7 + 2 = 9\u00a0; 6 + 3 = 3 + 6 = 9."
+        })
+      },
+      {
+        // La leçon d'avant de « Sommes jusqu'à 10 » (relecture 2, 08/11 : les
+        // compléments à 10 en deux barres).
+        n: 6, titre: "compléments à 10, les amis de 10", nom: "Les amis de 10", palier: 1, type: "F",
+        composer: a1Faits(6, [
+          {forme: "somme", liste: A1_AMIS_10},
+          {forme: "complement", liste: A1_COMPLEMENTS_10},
+          {forme: "complement-egal", liste: A1_COMPLEMENTS_10}
+        ], [3, 2, 1]),
+        imposes: [lignePlus("A1", 6, "complement", 3, 7), lignePlus("A1", 6, "complement-egal", 7, 3)],
+        apprends: a1Niveau1Apprends(plusApprends({
+          manipule: lignePlus("A1", 0, "complement", 3, 7),
+          represente: lignePlus("A1", 0, "complement", 4, 6),
+          ecris: lignePlus("A1", 0, "complement-egal", 8, 2),
+          etapes: etapesDe(["8 + ? = 10", 2], ["10 = 8 + ?", 2]),
+          consigneEcris: "10 = 8 + ?",
+          consigne: "En haut, 10. En bas, 4 et ce qui manque.",
+          bilan: "Pour faire 10, je connais ces paires par cœur\u00a0: 3 + 7 = 10."
+        }))
+      },
+      {
+        n: 7, titre: "doubles de 6 à 9, presque-doubles", nom: "Doubles et presque-doubles", palier: 1, type: "F",
+        composer: a1Faits(7, [{forme: "somme", liste: A1_DOUBLES_20}], [1]),
+        imposes: [ligne("A1", 7, 7, 8)],
+        apprends: a1DoublesApprends()
+      },
+      {
+        // La leçon d'avant de « Sommes jusqu'à 20 » (passer par 10) ; les
+        // presque-doubles sont au niveau 7.
+        n: 8, titre: "passer 10 avec 9 et avec 8", nom: "Passer 10 avec 9 et 8", palier: 1, type: "F",
+        composer: a1Faits(8, [{forme: "somme", liste: A1_PASSER_10}], [1]),
+        imposes: [ligne("A1", 8, 9, 6), ligne("A1", 8, 5, 8)],
+        apprends: plusApprends({
+          manipule: ligne("A1", 0, 8, 5),
+          represente: ligne("A1", 0, 9, 4),
+          ecris: ligne("A1", 0, 8, 6),
+          etapes: etapesDe(["8 + 2 = ?", 10], ["10 + 4 = ?", 14], ["8 + 6 = ?", 14]),
+          consigneEcris: "8 + 6 = 8 + 2 + 4",
+          consigne: "Je vais à 10, puis j’ajoute le reste.",
+          bilan: "Pour dépasser 10, je vais d’abord à 10, puis j’ajoute le reste\u00a0: 8 + 5 = 8 + 2 + 3 = 13."
         })
       }
     ]
@@ -4513,13 +4740,15 @@
   const pairsDizaineImpaire = [5, 7, 9].flatMap(d => [2, 4, 6, 8].map(u => 10 * d + u));
   const M1_TROIS_CHIFFRES = [230, 250, 270, 370, 410, 470, 520, 650, 830, 910];
   const M1_VIVIERS = Object.freeze({
+    // (Lot V2, point 8 du 29/11 : les doubles et les moitiés des dizaines
+    // quittent les niveaux 1 et 2 pour le niveau 10, une étoile à eux.)
     1: Object.freeze({
-      double: [...entre(1, 10), 20, 30, 40, 50],
-      "double-de-trou": [...entre(2, 20, 2), 40, 60, 80, 100]
+      double: entre(1, 10),
+      "double-de-trou": entre(2, 20, 2)
     }),
     2: Object.freeze({
-      moitie: [...entre(2, 20, 2), 40, 60, 80, 100],
-      "moitie-de-trou": [...entre(1, 10), 20, 30, 40, 50]
+      moitie: entre(2, 20, 2),
+      "moitie-de-trou": entre(1, 10)
     }),
     // (Lot C2 : seulement des doubles — 14 nombres à 3 chiffres de plus, pour
     // qu'un calcul « un cran plus facile » reste à 3 chiffres.)
@@ -4531,13 +4760,18 @@
       moitie: pairsPairs,
       "moitie-de-trou": pairsPairs.map(n => n / 2)
     }),
+    // (Lot V2, points 11 et 12 du 29/11 : les nombres usuels coupés par
+    // sorte de nombre — 5 : de 25 à 90 ; 11 : les centaines et 1 000 ; 12 :
+    // 150, 250… 2 500 ; 6 : les centaines paires et les milliers ; 13 : de
+    // 120 à 180 et les centaines impaires. Le double de 1 000, sur la carte
+    // depuis le lot 3a, entre dans le tirage.)
     5: Object.freeze({
-      double: [25, 35, 45, 75, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900],
-      "double-fois": [25, 75, 150, 250, 350, 450, 500, 600, 750, 1500, 2500]
+      double: [25, 35, 45, 75, 60, 70, 80, 90],
+      "double-fois": [25, 75]
     }),
     6: Object.freeze({
-      moitie: [120, 140, 160, 180, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000, 3000, 5000],
-      "trou-double": [120, 150, 200, 300, 400, 500, 600, 800, 1000, 1200]
+      moitie: [200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000],
+      "trou-double": [200, 400, 600, 800, 1000, 1200]
     }),
     // (Lot V1, audit de Codex du 29/11 : le double de 20 et la moitié de 40
     // sont sur la carte, pas dans le tirage — voulu : ce sont des faits des
@@ -4556,6 +4790,24 @@
     9: Object.freeze({
       moitie: [50, 70, 90, ...pairsDizaineImpaire, ...M1_TROIS_CHIFFRES],
       division: [50, 70, 90, ...pairsDizaineImpaire, ...M1_TROIS_CHIFFRES]
+    }),
+    10: Object.freeze({
+      double: [20, 30, 40, 50],
+      "double-de-trou": [40, 60, 80, 100],
+      moitie: [40, 60, 80, 100],
+      "moitie-de-trou": [20, 30, 40, 50]
+    }),
+    11: Object.freeze({
+      double: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
+      "double-fois": [500, 600]
+    }),
+    12: Object.freeze({
+      double: [150, 250, 350, 450, 750, 1500, 2500],
+      "double-fois": [150, 250, 350, 450, 750, 1500, 2500]
+    }),
+    13: Object.freeze({
+      moitie: [120, 140, 150, 160, 180, 300, 500, 700, 900, 3000, 5000],
+      "trou-double": [120, 150, 300, 500]
     })
   });
 
@@ -4581,12 +4833,17 @@
   // la moitié suivent le même chemin. « Je représente » a aussi ses étapes
   // (`etapesRepresente`) : le schéma en barres au-dessus se remplit à chaque
   // égalité, comme dans J'écris (double de 17 : 10 + 10, 7 + 7, 20 + 14).
+  // (Lot V2 : un double rond — double de 400, « Doubles des centaines » —
+  // se compte dans le tableau, comme son aide : la case trouvée, puis tout.)
+  const m1Dessins = (calcul, etapes) => (m1Rond(calcul) ? rangDessins(m1Aide(calcul)) : barresDessins(m1Image(calcul), etapes));
   function m1Apprends({manipule = false, represente, ecris, consigne, consigneEcris, etapes, etapesRepresente = null, bilan, autre = null}) {
     const enEtapes = liste => Object.freeze(liste.map(([texte, reponse]) => Object.freeze({texte: texte.replace("?", CASE), reponse})));
+    // (Lot V2 : les centaines, M1-11, se montrent au tableau de numération.)
+    const aide = m1Aide(represente);
     const representeSimple = Object.freeze({
-      outil: "barres", consigne,
+      outil: aide.outil === "tableau-rang" ? "tableau-rang" : "barres", consigne,
       texte: represente.texte, reponse: represente.reponse,
-      image: Object.freeze(m1Aide(represente)),
+      image: Object.freeze(aide),
       solution: Object.freeze({image: m1Image(represente), phrase: m1Phrase(represente)})
     });
     return Object.freeze({
@@ -4594,14 +4851,14 @@
       // Lot 3a : le boulier (M1-1), sur le calcul du schéma.
       manipule: manipule ? m1Perles(represente) : null,
       represente: etapesRepresente
-        ? ecrisAvecDessins(Object.assign({}, representeSimple, {etapes: enEtapes(etapesRepresente)}), barresDessins(m1Image(represente), etapesRepresente.length))
+        ? ecrisAvecDessins(Object.assign({}, representeSimple, {etapes: enEtapes(etapesRepresente)}), m1Dessins(represente, etapesRepresente.length))
         : representeSimple,
       ecris: ecrisAvecDessins({
         consigne: consigneEcris,
         etapes: enEtapes(etapes),
         reponse: ecris.reponse,
         solution: Object.freeze({image: m1Image(ecris), phrase: m1Phrase(ecris)})
-      }, barresDessins(m1Image(ecris), etapes.length)),
+      }, m1Dessins(ecris, etapes.length)),
       bilan,
       ...autreDe(autre),
       // Lot 3a : À retenir dessine le calcul montré.
@@ -4624,7 +4881,8 @@
       ? Object.assign(m1Aide(calcul), {trouves: morceauxDe(calcul.donnees.n).map((_, i) => i), fini: false}) : null),
     // Lot 3a : le boulier pour le double, au niveau 1 seulement. (Lot K1b :
     // et au niveau 7, sa moitié du CE2 — les doubles de 11 à 19.)
-    manipulation: calcul => (calcul.niveau === 1 || calcul.niveau === 7 ? m1Perles(calcul) : null), difficulte: m1Difficulte,
+    // (Lot V2 : et au niveau 10, les doubles des dizaines venus du niveau 1.)
+    manipulation: calcul => (calcul.niveau === 1 || calcul.niveau === 7 || calcul.niveau === 10 ? m1Perles(calcul) : null), difficulte: m1Difficulte,
     niveaux: [
       // Lot C2 (21/11/2026, choix de Gwenaël) : six niveaux, le double puis
       // la moitié, chacun sa leçon. Le nom dit ce que le niveau demande
@@ -4633,19 +4891,20 @@
         // Lot K1b (26/11/2026) : au CP, les doubles de 1 à 10 et des dizaines
         // (calcul mental CP, p. 3) ; les doubles de 11 à 19 sont au niveau 7
         // (CE2). La leçon : le nombre et encore le nombre, sur le boulier.
-        n: 1, titre: "doubles de 1 à 10, et de 20, 30, 40, 50", nom: "Doubles jusqu’à 10 et des dizaines", palier: 1, type: "F",
+        // Lot V2 (point 8 du 29/11) : les doubles des dizaines partent au
+        // niveau 10 ; J'écris, sur un double jusqu'à 10 (double de 9).
+        n: 1, titre: "doubles de 1 à 10", nom: "Doubles jusqu’à 10", palier: 1, type: "F",
         composer: m1Niveau(1, [4, 1]),
         imposes: [m1Calcul(1, "double-de-trou", 12)],
         apprends: m1Apprends({
           manipule: true,
           represente: m1Calcul(0, "double", 7),
-          ecris: m1Calcul(0, "double", 40),
+          ecris: m1Calcul(0, "double", 9),
           consigne: "double de 7 = 7 + 7",
           etapesRepresente: [["7 + 7 = ?", 14], ["double de 7 = ?", 14]],
-          consigneEcris: "double de 40 = 40 + 40",
-          etapes: [["40 + 40 = ?", 80], ["double de 40 = ?", 80]],
-          bilan: "Le double, c’est le nombre et encore le nombre : double de 7 = 7 + 7 = 14.",
-          autre: {phrase: "Pour une dizaine entière, je double les dizaines\u00a0:", calcul: "4 + 4 = 8\u00a0; double de 40 = 80"}
+          consigneEcris: "double de 9 = 9 + 9",
+          etapes: [["9 + 9 = ?", 18], ["double de 9 = ?", 18]],
+          bilan: "Le double, c’est le nombre et encore le nombre\u00a0: double de 7 = 7 + 7 = 14."
         })
       },
       {
@@ -4656,9 +4915,10 @@
         // tiré, jamais plus facile que lui, ait 14 et 16) ; les dizaines
         // entières en plus, comme pour les doubles (moitié de 8 = 4, moitié
         // de 80 = 40).
-        n: 2, titre: "moitiés des pairs jusqu’à 20, et de 40, 60, 80, 100", nom: "Moitiés jusqu’à 20 et des dizaines", palier: 1, type: "F",
+        // Lot V2 (point 8) : les moitiés des dizaines partent au niveau 10.
+        n: 2, titre: "moitiés des pairs jusqu’à 20", nom: "Moitiés jusqu’à 20", palier: 1, type: "F",
         composer: m1Niveau(2, [4, 1]),
-        imposes: [m1Calcul(2, "moitie", 60)],
+        imposes: [m1Calcul(2, "moitie", 16)],
         apprends: m1Apprends({
           represente: m1Calcul(0, "moitie", 12),
           ecris: m1Calcul(0, "moitie", 18),
@@ -4667,8 +4927,7 @@
           etapesRepresente: [["moitié de 10 = ?", 5], ["moitié de 2 = ?", 1], ["moitié de 12 = ?", 6]],
           consigneEcris: "moitié\u00a0de\u00a018 = moitié\u00a0de\u00a010 + moitié\u00a0de\u00a08",
           etapes: [["moitié de 10 = ?", 5], ["moitié de 8 = ?", 4], ["moitié de 18 = ?", 9]],
-          bilan: "Pour la moitié, je coupe chaque morceau en deux : moitié de 12 = 5 + 1 = 6.",
-          autre: {phrase: "Pour une dizaine entière, je coupe les dizaines en deux\u00a0:", calcul: "moitié de 8 = 4\u00a0; moitié de 80 = 40"}
+          bilan: "Pour la moitié, je coupe chaque morceau en deux : moitié de 12 = 5 + 1 = 6."
         })
       },
       {
@@ -4710,33 +4969,42 @@
         })
       },
       {
-        n: 5, titre: "nombres usuels (25, 75, 150, 600…)", nom: "Doubles des nombres usuels", palier: 3, type: "F",
+        // Lot V2 (point 11 du 29/11) : « Doubles des nombres usuels » garde
+        // sa clé et devient « Doubles de 25 à 90 » ; les centaines vont au
+        // niveau 11, 150, 250… 2 500 au niveau 12 (avec son J'écris d'avant,
+        // double de 250).
+        n: 5, titre: "doubles de 25, 35, 45, 75, 60, 70, 80, 90", nom: "Doubles de 25 à 90", palier: 3, type: "F",
         composer: m1Niveau(5, [5, 2]),
-        imposes: [m1Calcul(5, "double-fois", 250)],
+        imposes: [m1Calcul(5, "double-fois", 75)],
         apprends: m1Apprends({
           represente: m1Calcul(0, "double", 75),
-          ecris: m1Calcul(0, "double", 250),
+          ecris: m1Calcul(0, "double", 45),
           consigne: "double de 75 = 2 × 75",
           etapesRepresente: [["2 × 70 = ?", 140], ["2 × 5 = ?", 10], ["double de 75 = ?", 150]],
-          consigneEcris: "double de 250 = 2 × 250",
-          etapes: [["2 × 200 = ?", 400], ["2 × 50 = ?", 100], ["double de 250 = ?", 500]],
+          consigneEcris: "double de 45 = 2 × 45",
+          etapes: [["2 × 40 = ?", 80], ["2 × 5 = ?", 10], ["double de 45 = ?", 90]],
           bilan: "Ces doubles-là, je les sais par cœur\u00a0: double de 75 = 150.",
-          // Lot C4a (planche 5) : les nombres ronds.
-          autre: {phrase: "Un nombre rond\u00a0: je compte en centaines.", calcul: `8 + 8 = 16\u00a0; double de 800 = 1${ESPACE_FINE}600`}
+          // Lot C4a (planche 5) : les nombres ronds (lot V2 : ici, des
+          // dizaines ; les centaines sont au niveau 11).
+          autre: {phrase: "Un nombre rond\u00a0: je compte en dizaines.", calcul: "7 + 7 = 14\u00a0; double de 70 = 140"}
         })
       },
       {
-        n: 6, titre: "nombres usuels (150, 300, 1 200…)", nom: "Moitiés des nombres usuels", palier: 3, type: "F",
+        // Lot V2 (point 12 du 29/11) : « Moitiés des nombres usuels » garde
+        // sa clé et devient « Moitiés des centaines paires et des milliers » ;
+        // de 120 à 180 et les centaines impaires vont au niveau 13 (avec son
+        // « On te montre » d'avant, moitié de 150).
+        n: 6, titre: "moitiés de 200, 400… 2 000", nom: "Moitiés des centaines paires et des milliers", palier: 3, type: "F",
         composer: m1Niveau(6, [5, 2]),
         imposes: [m1Calcul(6, "moitie", 1200)],
         apprends: m1Apprends({
-          represente: m1Calcul(0, "moitie", 150),
+          represente: m1Calcul(0, "moitie", 1200),
           ecris: m1Calcul(0, "moitie", 1400),
-          consigne: "moitié de 150 = 150 ÷ 2",
-          etapesRepresente: [["100 ÷ 2 = ?", 50], ["50 ÷ 2 = ?", 25], ["moitié de 150 = ?", 75]],
+          consigne: "moitié de 1\u00a0200 = 1\u00a0200 ÷ 2",
+          etapesRepresente: [["1\u00a0000 ÷ 2 = ?", 500], ["200 ÷ 2 = ?", 100], ["moitié de 1\u00a0200 = ?", 600]],
           consigneEcris: "moitié de 1\u00a0400 = 1\u00a0400 ÷ 2",
           etapes: [["1\u00a0000 ÷ 2 = ?", 500], ["400 ÷ 2 = ?", 200], ["moitié de 1\u00a0400 = ?", 700]],
-          bilan: "Ces moitiés-là, je les sais par cœur : moitié de 150 = 75."
+          bilan: `Ces moitiés-là, je les sais par cœur\u00a0: moitié de 1${ESPACE_FINE}200 = 600.`
         })
       },
       {
@@ -4795,6 +5063,76 @@
           consigneEcris: "moitié de 58 = 50 ÷ 2 + 8 ÷ 2",
           etapes: [["50 ÷ 2 = ?", 25], ["8 ÷ 2 = ?", 4], ["moitié de 58 = ?", 29]],
           bilan: "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 70 ÷ 2 + 6 ÷ 2 = 35 + 3 = 38."
+        })
+      },
+      {
+        // Lot V2 (point 8 du 29/11) : les doubles des dizaines de « Doubles
+        // jusqu'à 10 et des dizaines » et les moitiés des dizaines de
+        // « Moitiés jusqu'à 20 et des dizaines », réunis (CP : calcul mental,
+        // p. 3). La leçon : ce que disaient les deux leçons d'avant (« Pour
+        // une dizaine entière… »). Sur la carte, après « Moitiés jusqu'à 20 ».
+        n: 10, titre: "doubles de 20 à 50, moitiés de 40 à 100", nom: "Doubles et moitiés des dizaines", palier: 1, type: "F",
+        composer: m1Niveau(10, [1, 1, 1, 1]),
+        imposes: [m1Calcul(10, "moitie", 60)],
+        apprends: m1Apprends({
+          manipule: true,
+          represente: m1Calcul(0, "double", 30),
+          ecris: m1Calcul(0, "double", 40),
+          consigne: "double de 30 = 30 + 30",
+          etapesRepresente: [["30 + 30 = ?", 60], ["double de 30 = ?", 60]],
+          consigneEcris: "double de 40 = 40 + 40",
+          etapes: [["40 + 40 = ?", 80], ["double de 40 = ?", 80]],
+          bilan: "Pour une dizaine entière, je double les dizaines\u00a0: 3 + 3 = 6, double de 30 = 60.",
+          autre: {phrase: "Pour la moitié, je coupe les dizaines en deux\u00a0:", calcul: "moitié de 8 = 4\u00a0; moitié de 80 = 40"}
+        })
+      },
+      {
+        // Lot V2 (point 11) : les doubles des centaines, et de 1 000.
+        n: 11, titre: "doubles de 100 à 900, et de 1 000", nom: "Doubles des centaines", palier: 3, type: "F",
+        composer: m1Niveau(11, [5, 1]),
+        imposes: [m1Calcul(11, "double-fois", 600)],
+        apprends: m1Apprends({
+          represente: m1Calcul(0, "double", 400),
+          ecris: m1Calcul(0, "double", 800),
+          consigne: "double de 400 = 400 + 400",
+          etapesRepresente: [["4 + 4 = ?", 8], ["double de 400 = ?", 800]],
+          consigneEcris: "double de 800 = 800 + 800",
+          etapes: [["8 + 8 = ?", 16], ["double de 800 = ?", 1600]],
+          bilan: `Un nombre rond\u00a0: je compte en centaines. 4 + 4 = 8, double de 400 = 800.`
+        })
+      },
+      {
+        // Lot V2 (point 11) : 150, 250, 350, 450, 750, 1 500, 2 500 — le
+        // J'écris d'avant des doubles des nombres usuels (double de 250).
+        n: 12, titre: "doubles de 150, 250, 350, 450, 750, 1 500, 2 500", nom: "Doubles de 150, 250… 2\u00a0500", palier: 3, type: "F",
+        composer: m1Niveau(12, [1, 1]),
+        imposes: [m1Calcul(12, "double-fois", 250)],
+        apprends: m1Apprends({
+          represente: m1Calcul(0, "double", 150),
+          ecris: m1Calcul(0, "double", 250),
+          consigne: "double de 150 = 2 × 150",
+          etapesRepresente: [["2 × 100 = ?", 200], ["2 × 50 = ?", 100], ["double de 150 = ?", 300]],
+          consigneEcris: "double de 250 = 2 × 250",
+          etapes: [["2 × 200 = ?", 400], ["2 × 50 = ?", 100], ["double de 250 = ?", 500]],
+          bilan: "Ces doubles-là, je les sais par cœur\u00a0: double de 150 = 300, double de 250 = 500."
+        })
+      },
+      {
+        // Lot V2 (point 12) : de 120 à 180 et les centaines impaires — le
+        // « On te montre » d'avant des moitiés des nombres usuels (moitié de
+        // 150).
+        n: 13, titre: "moitiés de 120 à 180, et des centaines impaires", nom: "Moitiés de 120 à 180 et des centaines impaires", palier: 3, type: "F",
+        composer: m1Niveau(13, [5, 1]),
+        imposes: [m1Calcul(13, "moitie", 700)],
+        apprends: m1Apprends({
+          represente: m1Calcul(0, "moitie", 150),
+          ecris: m1Calcul(0, "moitie", 180),
+          consigne: "moitié de 150 = 150 ÷ 2",
+          etapesRepresente: [["100 ÷ 2 = ?", 50], ["50 ÷ 2 = ?", 25], ["moitié de 150 = ?", 75]],
+          consigneEcris: "moitié de 180 = 180 ÷ 2",
+          etapes: [["100 ÷ 2 = ?", 50], ["80 ÷ 2 = ?", 40], ["moitié de 180 = ?", 90]],
+          bilan: "Ces moitiés-là, je les sais par cœur\u00a0: moitié de 150 = 75.",
+          autre: {phrase: "Une centaine impaire\u00a0: 700 = 600 + 100.", calcul: "moitié de 700 = 300 + 50 = 350"}
         })
       }
     ]
@@ -5081,7 +5419,59 @@
       ]} : {})
     });
   }
-  const M4_VIVIERS = Object.freeze({1: m4Vivier(1), 2: m4Vivier(2)});
+  // Lot V2 « les étoiles coupées » (points 9 et 10 du 29/11, l'idée de
+  // Gwenaël du soir : les bases d'un côté, les calculs qui font réfléchir de
+  // l'autre). Les niveaux 1 et 2 gardent leur clé et deviennent les calculs
+  // qui font réfléchir (3 × □ = 21, 21 = □ × 7, 21 ÷ 3 = □ : la division et
+  // le nombre manquant) ; les produits deviennent des « bases », une étoile
+  // par table (niveaux 3 à 8), un calcul par fait au « Je tente », chaque
+  // produit dans les deux ordres (2 × 7 et 7 × 2). Leur J'apprends ouvre
+  // Défi tables (`defiTables`) : on ne réapprend pas les tables ici.
+  //  - 3 : la table de 2, de 2 × 1 à 2 × 10, et un calcul avec × 0 (0 × 7,
+  //    7 × 0 : un fait, le nombre tourne) ;
+  //  - 4 : la table de 5 (5 × 2 est dans celle de 2) ; 5 : la table de 3 ;
+  //    6 : la table de 4 — chacune sans les produits déjà vus ;
+  //  - 7 : les tables de 6 à 9 (les dix produits qui restent) ;
+  //  - 8 : la table de 10, de 6 × 10 à 10 × 10.
+  function m4Base(niveau, table, autres, avecZero = false) {
+    const produit = autres.flatMap(x => (x === table ? [faitCalcul("M4", niveau, "produit", table, x, table)]
+      : [faitCalcul("M4", niveau, "produit", table, x, table), faitCalcul("M4", niveau, "produit", x, table, table)]));
+    const viviers = {produit};
+    if (avecZero) viviers.zero = entre(1, 10).flatMap(x => [faitCalcul("M4", niveau, "produit", x, 0, x), faitCalcul("M4", niveau, "produit", 0, x, x)]);
+    return Object.freeze(viviers);
+  }
+  // Les tables de 6 à 9 : chaque produit avec sa table, le plus grand des
+  // deux facteurs (8 × 6 et 6 × 8 : la table de 8).
+  function m4SixNeuf() {
+    const produit = [];
+    for (let a = 6; a <= 9; a += 1) for (let b = a; b <= 9; b += 1) {
+      produit.push(faitCalcul("M4", 7, "produit", a, b, b));
+      if (a !== b) produit.push(faitCalcul("M4", 7, "produit", b, a, b));
+    }
+    return Object.freeze({produit});
+  }
+  function m4Dix() {
+    return Object.freeze({produit: [6, 7, 8, 9, 10].flatMap(x => (x === 10 ? [faitCalcul("M4", 8, "produit", 10, 10, 10)]
+      : [faitCalcul("M4", 8, "produit", x, 10, 10), faitCalcul("M4", 8, "produit", 10, x, 10)]))});
+  }
+  // Les calculs qui font réfléchir : le vivier d'avant, sans les produits
+  // (ni × 0, × 1) — ils sont dans les bases.
+  const sansProduits = vivier => Object.freeze(Object.fromEntries(Object.entries(vivier).filter(([forme]) => forme !== "produit" && forme !== "unZero")));
+  const M4_VIVIERS = Object.freeze({
+    1: sansProduits(m4Vivier(1)), 2: sansProduits(m4Vivier(2)),
+    3: m4Base(3, 2, entre(1, 10), true), 4: m4Base(4, 5, [1, 3, 4, 5, 6, 7, 8, 9, 10]),
+    5: m4Base(5, 3, [1, 3, 4, 6, 7, 8, 9, 10]), 6: m4Base(6, 4, [1, 4, 6, 7, 8, 9, 10]),
+    7: m4SixNeuf(), 8: m4Dix()
+  });
+  // Le fait d'une base : le produit, ses facteurs rangés (« 2 × 7 »), ou
+  // « × 0 » ; son sens : la table devant (2 × 7) ou derrière (7 × 2).
+  function m4FaitBase(calcul) {
+    const {a, b, table} = calcul.donnees;
+    // (« 0 × n » se range avant les produits : aux retours, le fait qui
+    // tourne commence par lui — et la page du professeur trouve son exemple.)
+    if (a === 0 || b === 0) return ["0 × n", a === 0 ? "inverse" : "direct"];
+    return [`${Math.min(a, b)} × ${Math.max(a, b)}`, a === table ? "direct" : "inverse"];
+  }
   const m4Fait = (niveau, forme, a, b) => M4_VIVIERS[niveau][forme].find(c => c.donnees.a === a && c.donnees.b === b);
 
   // Le rectangle de points dans J'écris (54 ÷ 6 : 54 points rangés par 6) :
@@ -5120,38 +5510,61 @@
   };
   M4.niveaux = [
     {
-      n: 1, titre: "tables de 2 à 5 : ×, ÷, nombre manquant", nom: "Tables de 2 à 5 dans tous les sens", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[1], [4, 3, 2, 1, 1, 1]),
+      // Lot V2 (point 9 du 29/11) : « Tables de 2 à 5 dans tous les sens »
+      // garde sa clé ; les produits partent dans les quatre bases (niveaux 3
+      // à 6), avant elle sur la carte. Restent les calculs qui font
+      // réfléchir — une procédure : on cherche, à partir d'un fait su (6
+      // calculs ; les tables de 2 à 5 à tour de rôle). La leçon part du
+      // nombre manquant.
+      n: 1, titre: "tables de 2 à 5\u00a0: ÷, nombre manquant", nom: "Tables de 2 à 5 dans tous les sens", palier: 2, type: "P",
+      composer: vivierNiveau(M4_VIVIERS[1], [2, 2, 1, 1]),
       imposes: [m4Fait(1, "trou-facteur", 3, 8), m4Fait(1, "trou-egal", 4, 3)],
       apprends: apprendsSansManip({
         fiche: M4,
-        represente: faitCalcul("M4", 0, "produit", 7, 4, 4),
+        represente: faitCalcul("M4", 0, "trou-facteur", 4, 7),
         ecris: faitCalcul("M4", 0, "division", 5, 4),
-        consigne: "Je compte de 4 en 4 jusqu’à « 7 × 4 ».",
+        consigne: "Dans 28, combien de fois 4\u00a0?",
         consigneEcris: "20 ÷ 5 : combien de fois 5 dans 20 ?",
         etapes: [["5 × ? = 20", 4], ["20 ÷ 5 = ?", 4]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
         retenir: {outil: "points", rangees: 7, parRangee: 4, colonnes: true},
-        // Lot 3a : le calcul montré, une égalité par ligne.
-        bilan: "7 × 4 = 4 × 7 = 28. Dans 28, il y a 7 fois 4 : 28 ÷ 4 = 7. Il y a aussi 4 fois 7 : 28 ÷ 7 = 4."
+        bilan: "4 × 7 = 7 × 4 = 28. Dans 28, il y a 7 fois 4\u00a0: 28 ÷ 4 = 7. Il y a aussi 4 fois 7\u00a0: 28 ÷ 7 = 4."
       })
     },
     {
-      n: 2, titre: "toutes les tables : ×, ÷, nombre manquant", nom: "Toutes les tables dans tous les sens", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[2], [5, 3, 2, 1, 1]),
+      // Lot V2 (point 10 du 29/11) : « Toutes les tables dans tous les sens »
+      // garde sa clé ; ses produits partent dans les bases « Tables de 6 à
+      // 9 » et « Table de 10 » (niveaux 7 et 8), avant elle sur la carte.
+      n: 2, titre: "tables de 6 à 9\u00a0: ÷, nombre manquant", nom: "Toutes les tables dans tous les sens", palier: 2, type: "P",
+      composer: vivierNiveau(M4_VIVIERS[2], [2, 2, 1, 1]),
       imposes: [m4Fait(2, "division", 7, 8), m4Fait(2, "trou-facteur", 6, 9), m4Fait(2, "trou-egal", 7, 10)],
       apprends: apprendsSansManip({
         fiche: M4,
-        represente: faitCalcul("M4", 0, "produit", 8, 7, 7),
+        represente: faitCalcul("M4", 0, "trou-facteur", 8, 7),
         ecris: faitCalcul("M4", 0, "division", 6, 9),
-        consigne: "Je compte de 7 en 7 jusqu’à « 8 × 7 ».",
+        consigne: "Dans 56, combien de fois 8\u00a0?",
         consigneEcris: "54 ÷ 6 : combien de fois 6 dans 54 ?",
         etapes: [["6 × ? = 54", 9], ["54 ÷ 6 = ?", 9]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
-        retenir: {outil: "points", rangees: 8, parRangee: 7, colonnes: true},
-        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 8 fois 7 : 56 ÷ 7 = 8. Il y a aussi 7 fois 8 : 56 ÷ 8 = 7."
+        retenir: {outil: "points", rangees: 7, parRangee: 8, colonnes: true},
+        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8\u00a0: 56 ÷ 8 = 7. Il y a aussi 8 fois 7\u00a0: 56 ÷ 7 = 8."
       })
-    }
+    },
+    // Lot V2 : les bases, à la fin du module (les identifiants ne bougent
+    // pas), avant leur étoile « dans tous les sens » sur la carte. Pas de
+    // leçon ici : J'apprends ouvre Défi tables.
+    {n: 3, titre: "la table de 2, et × 0", nom: "Table de 2", palier: 2, type: "F", defiTables: 2,
+      composer: vivierNiveau(M4_VIVIERS[3], [10, 1]), imposes: [M4_VIVIERS[3].produit.find(c => c.donnees.a === 2 && c.donnees.b === 7)], apprends: null},
+    {n: 4, titre: "la table de 5", nom: "Table de 5", palier: 2, type: "F", defiTables: 5,
+      composer: vivierNiveau(M4_VIVIERS[4], [1]), imposes: [M4_VIVIERS[4].produit.find(c => c.donnees.a === 5 && c.donnees.b === 6)], apprends: null},
+    {n: 5, titre: "la table de 3", nom: "Table de 3", palier: 2, type: "F", defiTables: 3,
+      composer: vivierNiveau(M4_VIVIERS[5], [1]), imposes: [M4_VIVIERS[5].produit.find(c => c.donnees.a === 3 && c.donnees.b === 7)], apprends: null},
+    {n: 6, titre: "la table de 4", nom: "Table de 4", palier: 2, type: "F", defiTables: 4,
+      composer: vivierNiveau(M4_VIVIERS[6], [1]), imposes: [M4_VIVIERS[6].produit.find(c => c.donnees.a === 4 && c.donnees.b === 8)], apprends: null},
+    {n: 7, titre: "les tables de 6, 7, 8 et 9", nom: "Tables de 6 à 9", palier: 2, type: "F", defiTables: 6,
+      composer: vivierNiveau(M4_VIVIERS[7], [1]), imposes: [M4_VIVIERS[7].produit.find(c => c.donnees.a === 7 && c.donnees.b === 8)], apprends: null},
+    {n: 8, titre: "la table de 10", nom: "Table de 10", palier: 2, type: "F", defiTables: 10,
+      composer: vivierNiveau(M4_VIVIERS[8], [1]), imposes: [M4_VIVIERS[8].produit.find(c => c.donnees.a === 10 && c.donnees.b === 7)], apprends: null}
   ];
 
   // ---- M5 : repères 25, 60, 100
@@ -5207,6 +5620,27 @@
     return Object.freeze(v);
   })();
   const m5Fait = (forme, a, b) => M5_VIVIER[forme].find(c => c.donnees.a === a && c.donnees.b === b);
+  // Lot V2 (point 13 du 29/11) : « Repères 25, 60, 100 » se coupe en deux —
+  // le niveau 1 garde sa clé et devient « Faire 60 et 100 » (2 × 30, 3 × 20,
+  // 4 × 15, 5 × 12, 6 × 10 ; 2 × 50, 4 × 25, 5 × 20 : les décompositions,
+  // dans leurs écritures) ; le niveau 2, « La table de 25 » (2, 3, 5, 6, 7,
+  // 8 × 25), avec la leçon d'avant. Un calcul va dans l'une ou dans
+  // l'autre : 100 ÷ 25 et 25 × 4 sont des décompositions de 100.
+  const m5Repere = c => c.donnees.p === 60 || c.donnees.p === 100;
+  const M5_VIVIERS = Object.freeze({
+    1: Object.freeze(Object.fromEntries(Object.entries(M5_VIVIER).map(([forme, liste]) => [forme, liste.filter(m5Repere)]).filter(([, liste]) => liste.length))),
+    // (Les calculs de la table de 25 passent au niveau 2 : leur niveau et
+    // leur clé le disent.)
+    2: Object.freeze(Object.fromEntries(Object.entries(M5_VIVIER).map(([forme, liste]) => [forme, liste.filter(c => !m5Repere(c))
+      .map(c => Object.freeze(Object.assign({}, c, {niveau: 2, cle: c.cle.replace(/^M5-1-/, "M5-2-")})))]).filter(([, liste]) => liste.length)))
+  });
+  // Le fait d'un calcul : la décomposition (« 4 × 15 », facteurs rangés) ou
+  // le multiple de 25 (« 3 × 25 ») ; son sens : le produit (direct), ou
+  // retrouver un facteur (inverse).
+  function m5FaitDe(calcul) {
+    const {a, b} = calcul.donnees;
+    return [`${Math.min(a, b)} × ${Math.max(a, b)}`, calcul.forme === "produit" ? "direct" : "inverse"];
+  }
 
   const M5 = {
     id: "M5", nom: "Repères 25, 60, 100", exemple: "3 × 25",
@@ -5216,9 +5650,27 @@
   };
   M5.niveaux = [
     {
-      n: 1, titre: "multiples de 25, décompositions de 60 et de 100", nom: "Repères 25, 60, 100", palier: 3, type: "F",
-      composer: vivierNiveau(M5_VIVIER, [4, 4, 2, 2]),
+      n: 1, titre: "décompositions de 60 et de 100", nom: "Faire 60 et 100", palier: 3, type: "F",
+      composer: vivierNiveau(M5_VIVIERS[1], [2, 1, 1]),
       imposes: [m5Fait("trou-egal", 4, 15), m5Fait("division", 25, 4)],
+      apprends: apprendsSansManip({
+        fiche: M5,
+        represente: faitCalcul("M5", 0, "trou-egal", 4, 15, 60),
+        ecris: faitCalcul("M5", 0, "trou-egal", 5, 20, 100),
+        consigne: "60, coupé en 4 parts égales.",
+        // (Le calcul cherché seul, comme un trou : la ligne ne donne pas 20.)
+        consigneEcris: "100 = 5 × ?",
+        etapes: [["5 × 2 = ?", 10], ["100 = 5 × ?", 20]],
+        // (La part, 20, ne s'écrit qu'avec la dernière égalité.)
+        dessins: (calcul, n) => m5RepereDessins(calcul, n),
+        bilan: "60 = 2 × 30 = 3 × 20 = 4 × 15. 60 = 5 × 12 = 6 × 10. 100 = 2 × 50 = 4 × 25 = 5 × 20."
+      })
+    },
+    {
+      // (La leçon d'avant de « Repères 25, 60, 100 ».)
+      n: 2, titre: "multiples de 25 (2, 3, 5, 6, 7, 8 × 25)", nom: "La table de 25", palier: 3, type: "F",
+      composer: vivierNiveau(M5_VIVIERS[2], [3, 2, 1]),
+      imposes: [M5_VIVIERS[2].produit.find(c => c.donnees.a === 3 && c.donnees.b === 25)],
       apprends: apprendsSansManip({
         fiche: M5,
         represente: faitCalcul("M5", 0, "produit", 3, 25, 25),
@@ -11211,13 +11663,18 @@
   const f1Num = (niveau, v, d) => f1Calcul(niveau, "numerateur", {v, d});
   const f1Den = (niveau, v, n, gauche = false) => f1Calcul(niveau, gauche ? "denominateur-gauche" : "denominateur", {v, n});
   const f1Cent = (niveau, a, d, D) => f1Calcul(niveau, "centiemes", {a, d, D});
+  // Lot V2 (point 14 du 29/11) : « Dixième, centième : en décimal » se
+  // coupe en deux — le niveau 1 garde sa clé, les dixièmes (1/10 à 9/10) ;
+  // le niveau 4, les centièmes (1/100 à 9/100), dans les deux sens.
   function f1Vivier(niveau) {
-    const decimaux = niveau === 1 ? [...entre(1, 9).map(a => [a, 10]), [1, 100]]
-      : niveau === 2 ? [[1, 2], [1, 4], [3, 4], [3, 2], [4, 2], [5, 2], [7, 2], [9, 2], [1, 1000]]
-        : entre(1, 9).filter(a => a !== 5).map(a => [a, 5]);
-    const inverses = niveau === 1 ? [...entre(1, 9).map(n => [exact(n / 10), n]), ...entre(1, 9).map(n => [exact(n / 100), n])]
-      : niveau === 2 ? [[0.5, 1], [0.25, 1], [0.001, 1]]
-        : [[0.2, 1], [0.4, 2], [0.6, 3], [0.8, 4]];
+    const decimaux = niveau === 1 ? entre(1, 9).map(a => [a, 10])
+      : niveau === 4 ? entre(1, 9).map(a => [a, 100])
+        : niveau === 2 ? [[1, 2], [1, 4], [3, 4], [3, 2], [4, 2], [5, 2], [7, 2], [9, 2], [1, 1000]]
+          : entre(1, 9).filter(a => a !== 5).map(a => [a, 5]);
+    const inverses = niveau === 1 ? entre(1, 9).map(n => [exact(n / 10), n])
+      : niveau === 4 ? entre(1, 9).map(n => [exact(n / 100), n])
+        : niveau === 2 ? [[0.5, 1], [0.25, 1], [0.001, 1]]
+          : [[0.2, 1], [0.4, 2], [0.6, 3], [0.8, 4]];
     const viviers = {decimal: [...decimaux.map(([a, d]) => f1Dec(niveau, a, d)), ...decimaux.map(([a, d]) => f1Dec(niveau, a, d, true))]};
     if (niveau === 2) viviers.numerateur = [[0.25, 4], [0.75, 4], [0.5, 4], [0.5, 2], [1.5, 2], [2.5, 2], [3.5, 2], [4.5, 2]].map(([v, d]) => f1Num(2, v, d));
     if (niveau === 3) viviers.numerateur = [0.2, 0.4, 0.6, 0.8, 1.2, 1.4, 1.6, 1.8].map(v => f1Num(3, v, 5));
@@ -11234,7 +11691,7 @@
     // dixièmes dans 1, c'est « Écritures d'un décimal ».)
     return Object.freeze(viviers);
   }
-  const F1_VIVIERS = Object.freeze({1: f1Vivier(1), 2: f1Vivier(2), 3: f1Vivier(3)});
+  const F1_VIVIERS = Object.freeze({1: f1Vivier(1), 2: f1Vivier(2), 3: f1Vivier(3), 4: f1Vivier(4)});
   const f1 = (niveau, texte) => trouverDans(F1_VIVIERS, "F1", niveau, texte);
 
   // Les dessins de F1.
@@ -11474,14 +11931,17 @@
     erreurs: F1_ERREURS, image: f1Image, aide: f1Aide, phrase: f1Phrase, manipulation: f1Manipulation, difficulte: f1Difficulte,
     niveaux: [
       {
-        n: 1, titre: "1/10 et 1/100", nom: "Dixième, centième\u00a0: en décimal", palier: 4, type: "F",
+        // Lot V2 (point 14 du 29/11) : « Dixième, centième : en décimal »
+        // garde sa clé et devient « Dixièmes en décimal » ; les centièmes
+        // vont au niveau 4, avec le carré de 100 de la leçon d'avant.
+        n: 1, titre: "dixièmes\u00a0: de 1/10 à 9/10", nom: "Dixièmes en décimal", palier: 4, type: "F",
         composer: vivierNiveau(F1_VIVIERS[1], [6, 6]),
         imposes: [f1(1, "7/10 = □"), f1(1, "0,1 = 1/□")],
         apprends: f1Apprends({
           manipule: pourApprendre(f1(1, "3/10 = □")),
-          represente: pourApprendre(f1(1, "1/100 = □")),
+          represente: pourApprendre(f1(1, "□ = 9/10")),
           ecris: pourApprendre(f1(1, "0,7 = 7/□")),
-          consigne: "Un petit carré sur 100.",
+          consigne: "9 bandes de 1/10.",
           consigneEcris: "0,7 = 7/?",
           // (Lot C4c : la première ligne est le dixième, « 1/10 = 0,1 » —
           // « 7/10 = ? » écrivait la réponse avant de la demander.)
@@ -11492,7 +11952,7 @@
             const tableau = f1Tableau(pourApprendre(f1(1, "0,7 = 7/□")), revele || k >= 2);
             return k >= 2 && !revele ? Object.assign(tableau, {resultat: Object.assign({}, tableau.resultat, {trouve: true})}) : tableau;
           },
-          bilan: "1/10 = 0,1. 3/10 = 0,3."
+          bilan: "1/10 = 0,1. 3/10 = 0,3. 9/10 = 0,9."
         })
       },
       {
@@ -11538,6 +11998,27 @@
           dessins: (k, revele) => f1Fleches(pourApprendre(f1(3, "7/5 = □")), {revele, etape: k}),
           bilan: "1/5 = 2/10 = 0,2. 2/5 = 4/10 = 0,4."
         }))
+      },
+      {
+        // Lot V2 (point 14) : les centièmes, à la fin du module (sur la
+        // carte, juste après « Dixièmes en décimal ») ; le carré de 100 de
+        // la leçon d'avant.
+        n: 4, titre: "centièmes\u00a0: de 1/100 à 9/100", nom: "Centièmes en décimal", palier: 4, type: "F",
+        composer: vivierNiveau(F1_VIVIERS[4], [6, 6]),
+        imposes: [f1(4, "7/100 = □"), f1(4, "0,01 = 1/□")],
+        apprends: f1Apprends({
+          manipule: pourApprendre(f1(4, "1/100 = □")),
+          represente: pourApprendre(f1(4, "3/100 = □")),
+          ecris: pourApprendre(f1(4, "0,07 = 7/□")),
+          consigne: "3 petits carrés sur 100.",
+          consigneEcris: "0,07 = 7/?",
+          etapes: [["0,01 = 1/?", 100], ["0,07 = 7/?", 100]],
+          dessins: (k, revele) => {
+            const tableau = f1Tableau(pourApprendre(f1(4, "0,07 = 7/□")), revele || k >= 2);
+            return k >= 2 && !revele ? Object.assign(tableau, {resultat: Object.assign({}, tableau.resultat, {trouve: true})}) : tableau;
+          },
+          bilan: "1/100 = 0,01. 7/100 = 0,07."
+        })
       }
     ]
   };
@@ -13713,6 +14194,14 @@
   }
   const P1_VIVIER = p1Vivier();
   const p1De = dansVivier(P1_VIVIER, "P1-1");
+  // Lot V2 (point 15 du 29/11) : « Pourcentage, fraction, décimal » se coupe
+  // en deux — le niveau 1 garde sa clé : les centièmes, le décimal et la
+  // proportion (« Pourcentage, décimal, proportion ») ; le niveau 4 (2 et 3
+  // sont réservés), les 11 pourcentages usuels en fraction, un calcul
+  // chacun.
+  const P1_VIVIER_1 = Object.freeze({centiemes: P1_VIVIER.centiemes, proportion: P1_VIVIER.proportion});
+  const P1_VIVIER_4 = Object.freeze({usuel: Object.freeze(P1_VIVIER.usuel.map(c => Object.freeze(Object.assign({}, c, {niveau: 4, cle: c.cle.replace(/^P1-1-/, "P1-4-")}))))});
+  const p1De4 = dansVivier(P1_VIVIER_4, "P1-4");
   const p1Famille = c => (c.forme === "usuel" ? "usuel" : c.forme === "proportion" ? "proportion" : "centiemes");
   // Le carré de 100 : a cases coloriées (a %, c'est a centièmes).
   const p1Image = calcul => Object.freeze(d1Carre(calcul.p1.a / 100));
@@ -14063,14 +14552,30 @@
     erreurs: P1_ERREURS, image: p1Image, aide: p1Aide, phrase: p1Phrase, manipulation: () => null, difficulte: p1Difficulte,
     niveaux: [
       {
-        n: 1, titre: "a %, c’est a centièmes", nom: "Pourcentage, fraction, décimal", palier: 6, type: "P",
-        composer: vivierFamilles(P1_VIVIER, [4, 3, 3], p1Famille),
-        imposes: [p1De(`${pourcent(35)} = ${CASE}`), p1De(`${pourcent(25)} = 1/${CASE}`), p1De(`3 sur 10, c’est ${CASE} %.`)],
+        n: 1, titre: "a\u00a0%, c’est a centièmes\u00a0; une proportion", nom: "Pourcentage, décimal, proportion", palier: 6, type: "P",
+        composer: vivierFamilles(P1_VIVIER_1, [4, 3], p1Famille),
+        imposes: [p1De(`${pourcent(35)} = ${CASE}`), p1De(`3 sur 10, c’est ${CASE} %.`)],
+        // (Lot V2 : J'écris passe des pourcentages usuels, partis au niveau 4,
+        // à la proportion.)
         apprends: p1Apprends({
           represente: pourApprendre(p1De(`${pourcent(35)} = ${CASE}`)),
-          ecris: pourApprendre(p1De(`${pourcent(25)} = 1/${CASE}`)),
+          ecris: pourApprendre(p1De(`3 sur 10, c’est ${CASE} %.`)),
           consigne: "35 cases sur 100.",
-          bilan: "a %, c’est a centièmes : 35 % = 35/100 = 0,35. 25 % = 25/100 = 1/4."
+          bilan: "a\u00a0%, c’est a centièmes\u00a0: 35\u00a0% = 35/100 = 0,35. 3 sur 10, c’est 30 sur 100\u00a0: 30\u00a0%."
+        })
+      },
+      {
+        // Lot V2 : le niveau neuf, après les deux réservés (les identifiants
+        // ne bougent pas) ; sur la carte, juste après le niveau 1. Les 11
+        // pourcentages usuels, un calcul chacun ; la leçon d'avant (25 %).
+        n: 4, titre: "10, 20, 25… 90\u00a0% en fraction", nom: "Pourcentages usuels en fraction", palier: 6, type: "F",
+        composer: vivierFamilles(P1_VIVIER_4, [1], p1Famille),
+        imposes: [p1De4(`${pourcent(25)} = 1/${CASE}`)],
+        apprends: p1Apprends({
+          represente: pourApprendre(p1De4(`${pourcent(50)} = 1/${CASE}`)),
+          ecris: pourApprendre(p1De4(`${pourcent(75)} = 3/${CASE}`)),
+          consigne: "50 cases sur 100.",
+          bilan: "50\u00a0% = 50/100 = 1/2. 75\u00a0% = 75/100 = 3/4."
         })
       }
     ],
@@ -14267,10 +14772,17 @@
   const centaineFranchie = (a, b) => Math.floor(a / 100) !== Math.floor(b / 100);
   const parFormes = (...paires) => paires.map(([nom, ...formes], i) => [nom, i === paires.length - 1 ? toutes : formeEst(...formes)]);
   const SORTES = Object.freeze({
-    "A1-1": parFormes(["a + b", "somme"], ["a + □ = 10", "complement"], ["10 = a + □", "complement-egal"]),
+    // (Lot V2 : « Sommes jusqu'à 10 » et « Sommes jusqu'à 20 » coupées — les
+    // sortes d'avant vont avec leurs calculs : les amis de 10, au niveau 6 ;
+    // les presque-doubles, au niveau 7 ; passer 10, au niveau 8.)
+    "A1-1": [["+ 0", (c, d) => d.n === 0 || d.d === 0], ["a + b", formeEst("somme")], ["a + □ = c", toutes]],
+    "A1-2": parFormes(["10 + a", "somme"], ["10 + □ = c", "complement"]),
+    "A1-4": parFormes(["a + b", "somme"], ["a + □ = c", "complement"]),
+    "A1-5": parFormes(["a + b", "somme"], ["a + □ = c", "complement"]),
+    "A1-6": parFormes(["a + b", "somme"], ["a + □ = 10", "complement"], ["10 = a + □", "complement-egal"]),
     // (Lot 3b : les presque-doubles, une sorte à part — décision 4 du lot 3.)
-    "A1-2": [["un nombre est 10", (c, d) => d.n === 10 || d.d === 10], ["on passe 10", (c, d) => Math.abs(d.n - d.d) !== 1],
-      ["les deux nombres se suivent", toutes]],
+    "A1-7": [["un double", (c, d) => d.n === d.d], ["les deux nombres se suivent", (c, d) => Math.abs(d.n - d.d) === 1], ["7 + 4, 7 + 5", toutes]],
+    "A1-8": [["avec 9", (c, d) => Math.max(d.n, d.d) === 9], ["avec 8", toutes]],
     "A1-3": parFormes(["a − b", "difference"], ["a + □ = b", "complement"], ["b = a + □", "complement-egal"]),
     // Lot K1b : les niveaux coupés par classe. Une moitié où tous les nombres
     // ont la même taille garde deux sortes, du plus petit saut au plus grand
@@ -14291,10 +14803,21 @@
     // rangé avec « 2 × □ » : forme « trou-double »).
     "M1-1": parFormes(["double", "double"], ["double de □", "trou-double"]),
     "M1-2": parFormes(["moitié", "moitie"], ["moitié de □", "moitie-de-trou"]),
+    // (Lot V2 : les dizaines, doubles et moitiés réunis.)
+    "M1-10": parFormes(["double", "double"], ["double de □", "trou-double"], ["moitié", "moitie"], ["moitié de □", "moitie-de-trou"]),
     "A3-1": [["+ dizaines", formeEst("somme")], ["− dizaines", toutes]],
     "A3-5": [["+ dizaines", (c, d) => c.forme === "somme" && Math.abs(d.d) < 100], ["− dizaines", (c, d) => c.forme === "difference" && Math.abs(d.d) < 100],
       ["+ centaines", (c, d) => c.forme === "somme"], ["− centaines", toutes]],
-    "M4-1": parFormes(["a × b", "produit"], ["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
+    // (Lot V2 : sans les produits, partis dans les bases.)
+    "M4-1": parFormes(["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
+    // (Les bases : deux sortes, du plus petit produit au plus grand — comme
+    // les niveaux coupés du lot K1b.)
+    "M4-3": [["× 0", (c, d) => d.a === 0 || d.b === 0], ["2 × 1 à 2 × 5", (c, d) => Math.min(d.a, d.b) <= 5 && Math.max(d.a, d.b) <= 5], ["2 × 6 à 2 × 10", toutes]],
+    "M4-4": [["jusqu’à 5 × 5", (c, d) => Math.min(d.a, d.b) <= 5 && Math.max(d.a, d.b) <= 5], ["5 × 6 à 5 × 10", toutes]],
+    "M4-5": [["jusqu’à 3 × 6", (c, d) => d.p <= 18], ["3 × 7 à 3 × 10", toutes]],
+    "M4-6": [["jusqu’à 4 × 6", (c, d) => d.p <= 24], ["4 × 7 à 4 × 10", toutes]],
+    "M4-7": [["tables de 6 et 7", (c, d) => Math.max(d.a, d.b) <= 7], ["tables de 8 et 9", toutes]],
+    "M4-8": [["6 × 10, 7 × 10", (c, d) => Math.min(d.a, d.b) <= 7], ["8 × 10 à 10 × 10", toutes]],
     // (Lot C4a : les dizaines seules — les sortes sont les écritures, comme
     // « Compléments à 100 ».)
     "A2-2": parFormes(["a + □ = 100", "complement", "complement-gauche"], ["100 − a", "difference"]),
@@ -14308,7 +14831,7 @@
     "A5-1": [["finit par 0 ou 1", c => Boolean(a5Tableau(c))], ["+ 10 puis − 1", toutes]],
     "A5-5": [["finit par 0 ou 1", c => Boolean(a5Tableau(c))], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n + d.a)], ["en passant la centaine", toutes]],
     "A6-1": [["à 2 chiffres", (c, d) => d.n < 100 && !centaineFranchie(d.n, d.n - d.a)], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n - d.a)], ["en passant la centaine", toutes]],
-    "M4-2": parFormes(["a × b", "produit"], ["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
+    "M4-2": parFormes(["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
     "A2-3": parFormes(["a + □ = 100", "complement", "complement-gauche"], ["100 − a", "difference"]),
     // (Lot C4a, choix de Gwenaël : partir d'une centaine ronde, 500 − 80, est
     // une sorte à part — on casse une centaine. Ajoutée à la fin.)
@@ -14320,7 +14843,9 @@
     "A6-2": [["− 19", (c, d) => d.a === 19], ["− 29", (c, d) => d.a === 29], ["− 39", toutes]],
     "M3-1": [["petit produit", (c, d) => d.t < 10], ["produit à 2 chiffres", toutes]],
     "A7-2": [["depuis une dizaine", (c, d) => d.n % 10 === 0], ["à 2 chiffres", (c, d) => d.n < 100], ["à 3 chiffres", toutes]],
-    "M5-1": parFormes(["a × b", "produit"], ["a × □ = c", "trou-facteur"], ["c = a × □", "trou-egal"], ["c ÷ b", "division"]),
+    // (Lot V2 : les décompositions de 60 et 100 ; la table de 25.)
+    "M5-1": parFormes(["a × □ = c", "trou-facteur"], ["c = a × □", "trou-egal"], ["c ÷ b", "division"]),
+    "M5-2": parFormes(["a × b", "produit"], ["a × □ = c", "trou-facteur"], ["c ÷ b", "division"]),
     "A4-3": [["les unités font 10", (c, d) => (d.n % 10) + (d.d % 10) === 10], ["sans retenue aux unités", (c, d) => (d.n % 10) + (d.d % 10) < 10],
       ["avec retenue aux unités", toutes]],
     "M6-1": [["jusqu’à 25", (c, d) => d.n <= 25], ["au-delà de 25", toutes]],
@@ -14340,6 +14865,10 @@
       ["moitié à 3 chiffres", (c, d) => c.forme === "moitie"], ["÷ 2", toutes]],
     "M1-5": parFormes(["double", "double"], ["2 × a", "double-fois"]),
     "M1-6": parFormes(["moitié", "moitie"], ["2 × □ = a", "trou-double"]),
+    // (Lot V2 : les morceaux neufs des nombres usuels.)
+    "M1-11": parFormes(["double", "double"], ["2 × a", "double-fois"]),
+    "M1-12": parFormes(["double", "double"], ["2 × a", "double-fois"]),
+    "M1-13": parFormes(["moitié", "moitie"], ["2 × □ = a", "trou-double"]),
     "M6-2": [["jusqu’à 25", (c, d) => d.n <= 25], ["au-delà de 25", toutes]],
     "M8-2": [["jusqu’à 50", (c, d) => d.b <= 50], ["au-delà de 50", toutes]],
     "A2-4": parFormes(["a + □ = 1 000", "complement", "complement-gauche"], ["1 000 − a", "difference"]),
@@ -14357,6 +14886,7 @@
     "M7-1": [["jusqu’à 50", (c, d) => d.n <= 50], ["au-delà de 50", toutes]],
     "A7-3": [["depuis une dizaine", (c, d) => d.n % 10 === 0], ["en passant la centaine", toutes]],
     "F1-1": parFormes(["fraction en décimal", "decimal"], ["le dénominateur", "denominateur"]),
+    "F1-4": parFormes(["fraction en décimal", "decimal"], ["le dénominateur", "denominateur"]),
     "A2-5": parFormes(["jusqu’à une centaine", "complement", "complement-gauche"], ["la soustraction", "difference"]),
     "M3-2": [["× centaines", (c, d) => Math.max(d.x, d.y) < 1000], ["× milliers", toutes]],
     "D1-2": parFormes(["a/100 en décimal", "fraction"], ["a + b/100", "entier-fraction"], ["dixièmes + centièmes", "fractions"], ["décimal en centièmes", "numerateur"]),
@@ -14451,7 +14981,9 @@
     "D16-1": parFormes(["proche de 1, 10 ou 100\u00a0?", "proche"], ["où va la virgule\u00a0?", "virgule"]),
     "F11-3": parFormes(["fraction × nombre", "fraction-nombre"], ["nombre × fraction", "nombre-fraction"], ["plus grand que le nombre", "plus-grand"]),
     "F10-1": [["deux fractions unitaires", c => c.f10 === "unitaires"], ["le produit des dénominateurs", c => c.f10 === "produit"], ["un dénominateur commun plus petit", toutes]],
-    "P1-1": [["en centièmes, en décimal", c => c.forme !== "usuel" && c.forme !== "proportion"], ["en fraction", formeEst("usuel")], ["une proportion", toutes]],
+    // (Lot V2 : les pourcentages usuels en fraction sont au niveau 4.)
+    "P1-1": [["en centièmes, en décimal", c => c.forme !== "proportion"], ["une proportion", toutes]],
+    "P1-4": [["50 %, 25 %, 75 %", c => [25, 50, 75].includes(c.p1.a)], ["10 %, 20 %… 90 %", toutes]],
     "P2-1": parFormes(["50 % et 25 %", "moitie-quart"], ["10 % et 20 %", "dixiemes"], ["75 %", "trois-quarts"])
   });
 
@@ -14487,60 +15019,88 @@
     // calculs que le niveau demande — les sommes jusqu'à 10 (4 + 3), « + 10 »,
     // les différences de 1 (7 − 6) ; × 1 et × 10 aux tables ; les sommes
     // de quarts qui passent 1 ; les centièmes, millièmes, dixièmes.
-    // (A1-1 : la table jusqu'à 10, les paires qui font 10 en couleur.)
-    "A1-1": {titre: "Les sommes jusqu’à 10", blocs: coeurDe([{liste: ["En orange, les paires qui font 10."], colonnes: 1},
-      {table: tablePlus(rangee(0, 10), rangee(0, 10)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 10 ? "" : v === 10 ? {texte: "10", fort: true} : v)))}])},
-    "A1-2": {titre: "La table d’addition", blocs: coeurDe([{table: tablePlus(rangee(1, 10), rangee(1, 10))}])},
+    // (Lot V2 « les étoiles coupées » : une carte par étoile coupée, avec
+    // seulement ses faits.)
+    "A1-1": {titre: "Les sommes jusqu’à 5", blocs: coeurDe([
+      {table: tablePlus(rangee(0, 5), rangee(0, 5)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 5 ? "" : v)))}])},
+    "A1-4": {titre: "Les sommes qui font 6 et 7", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
+    "A1-5": {titre: "Les sommes qui font 8 et 9", blocs: coeurDe([{liste: ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
+    "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
+    "A1-2": {titre: "10 + un chiffre", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
+    "A1-7": {titre: "Doubles et presque-doubles", blocs: [
+      ...coeurDe([{liste: ["6 + 6 = 12", "7 + 7 = 14", "8 + 8 = 16", "9 + 9 = 18"], colonnes: 2},
+        {liste: ["6 + 5 = 11", "7 + 6 = 13", "8 + 7 = 15", "9 + 8 = 17"], colonnes: 2}]),
+      ...retrouveDe([{chemin: "7 + 5 = 6 + 6 = 12", liste: ["7 + 4 = 11", "7 + 5 = 12"], colonnes: 2}])]},
+    // (8 + 2 fait 10, 8 + 7 est un presque-double : leurs cases sont vides.)
+    "A1-8": {titre: "Passer 10 avec 9 et 8", blocs: coeurDe([
+      {table: [["+", 2, 3, 4, 5, 6, 7], [9, 11, 12, 13, 14, 15, 16], [8, "", 11, 12, 13, 14, ""]]}])},
     // (Lot C2 : une carte pour les doubles, une pour les moitiés.)
-    // (Lot K1b : les cartes du CP — jusqu'à 10 et les dizaines ; jusqu'à 20
-    // et 40, 60, 80, 100 — et celles du CE2, M1-7 et M1-8 : de 11 à 20, de
-    // 22 à 40.)
+    // (Lot K1b : les cartes du CP — jusqu'à 10 ; jusqu'à 20 — et celles du
+    // CE2, M1-7 et M1-8 : de 11 à 20, de 22 à 40. Lot V2 : les dizaines ont
+    // leur carte, M1-10.)
     "M1-1": {titre: "Sous chaque nombre, son double", blocs: coeurDe([
-      {table: [rangee(1, 10), rangee(1, 10).map(n => 2 * n)], ligneTete: true},
-      {table: [[20, 30, 40, 50], [40, 60, 80, 100]], ligneTete: true}])},
+      {table: [rangee(1, 10), rangee(1, 10).map(n => 2 * n)], ligneTete: true}])},
     "M1-2": {titre: "Sous chaque nombre, sa moitié", blocs: coeurDe([
-      {table: [rangee(1, 10).map(n => 2 * n), rangee(1, 10)], ligneTete: true, moitie: true},
-      {table: [[40, 60, 80, 100], [20, 30, 40, 50]], ligneTete: true, moitie: true}])},
+      {table: [rangee(1, 10).map(n => 2 * n), rangee(1, 10)], ligneTete: true, moitie: true}])},
+    "M1-10": {titre: "Les dizaines\u00a0: doubles et moitiés", blocs: coeurDe([
+      {liste: ["Sous chaque nombre, son double."], colonnes: 1}, doubles([20, 30, 40, 50]),
+      {liste: ["Sous chaque nombre, sa moitié."], colonnes: 1}, moities([40, 60, 80, 100])])},
     "M1-7": {titre: "Sous chaque nombre, son double", blocs: coeurDe([
       {table: [rangee(11, 20), rangee(11, 20).map(n => 2 * n)], ligneTete: true}])},
     "M1-8": {titre: "Sous chaque nombre, sa moitié", blocs: coeurDe([
       {table: [rangee(11, 20).map(n => 2 * n), rangee(11, 20)], ligneTete: true, moitie: true}])},
     // Lot 3a : tous les doubles que l'appli demande (70, les centaines, 750,
     // 1 000…), comme la carte du niveau 1 : sous chaque nombre, son double.
-    // Lot 7e-2 : le socle du CE2 (calcul mental, p. 10), puis le reste.
+    // Lot 7e-2 : le socle du CE2 (calcul mental, p. 10), puis le reste. Lot
+    // V2 : la carte d'avant, coupée comme l'étoile (de 25 à 90 ; les
+    // centaines ; 150, 250… 2 500).
     "M1-5": {titre: "Sous chaque nombre, son double", blocs: [
-      ...coeurDe([doubles([25, 35, 45, 60, 75, 100, 150]), doubles([200, 250, 300, 400, 500, 600])]),
+      ...coeurDe([doubles([25, 35, 45, 60, 75])]),
+      ...retrouveDe([{chemin: "double de 70 = 2 × 70 = 140", ...doubles([70, 80, 90])}])]},
+    "M1-11": {titre: "Sous chaque nombre, son double", blocs: [
+      ...coeurDe([doubles([100, 200, 300, 400, 500, 600])]),
+      ...retrouveDe([doubles([700, 800, 900, 1000])])]},
+    "M1-12": {titre: "Sous chaque nombre, son double", blocs: [
+      ...coeurDe([doubles([150, 250])]),
       ...retrouveDe([
-        {chemin: `double\u00a0de\u00a0${nb(2500)}\u00a0= ${"double de 2000 + double de 500".replace(/ /g, "\u00a0").replace("2000", nb(2000))}`, ...doubles([70, 80, 90, 350, 450, 750])},
-        doubles([700, 800, 900, 1000, 1500, 2500])])]},
+        {chemin: `double\u00a0de\u00a0${nb(2500)}\u00a0= ${"double de 2000 + double de 500".replace(/ /g, "\u00a0").replace("2000", nb(2000))}`, ...doubles([350, 450, 750])},
+        doubles([1500, 2500])])]},
     // Lot C2 : les moitiés des nombres usuels — le socle du CM1 (calcul
-    // mental du CM1 : 120 et 150, les centaines jusqu'à 1 200 ; 40 à 100 sont
-    // sur la carte des moitiés jusqu'à 40), puis le reste ;
-    // « 2 × □ = 70 » se lit sur la même carte.
+    // mental du CM1 : 120 et 150, les centaines jusqu'à 1 200), puis le
+    // reste ; « 2 × □ = 400 » se lit sur la même carte. Lot V2 : coupée
+    // comme l'étoile (les centaines paires et les milliers ; de 120 à 180 et
+    // les centaines impaires).
     "M1-6": {titre: "Sous chaque nombre, sa moitié", blocs: [
-      ...coeurDe([moities([120, 150, 200, 300, 400, 500]), moities([600, 800, 1000, 1200])]),
+      ...coeurDe([moities([200, 400, 600, 800, 1000, 1200])]),
       ...retrouveDe([
-        {chemin: `moitié\u00a0de\u00a0${nb(1400)}\u00a0= ${"moitié de 1000 + moitié de 400".replace(/ /g, "\u00a0").replace("1000", nb(1000))}`, ...moities([140, 160, 180, 700, 900])},
-        moities([1400, 1600, 1800, 2000, 3000, 5000])])]},
-    "M4-1": {titre: "Les tables de 2, 3, 4 et 5", blocs: coeurDe([{table: tableFois([2, 3, 4, 5], rangee(1, 10))}, {liste: ["Fois 1, le nombre ne change pas : 7 × 1 = 7", "Fois 0, ça fait toujours 0 : 7 × 0 = 0"], colonnes: 1}])},
-    "M4-2": {titre: "Les tables de 6, 7, 8 et 9", blocs: coeurDe([{table: tableFois([6, 7, 8, 9, 10], [6, 7, 8, 9, 10])}])},
-    "M5-1": {titre: "Les repères 25, 60, 100", blocs: [
-      ...coeurDe([{table: tableFois([25], rangee(2, 4))},
-        {liste: ["60 = 2 × 30 = 3 × 20 = 4 × 15 = 5 × 12 = 6 × 10", "100 = 4 × 25 = 2 × 50"], colonnes: 1}]),
-      ...retrouveDe([{chemin: "6 × 25 = 4 × 25 + 2 × 25 = 150", table: tableFois([25], rangee(5, 8))},
-        {liste: ["100 = 5 × 20, car 5 × 2 = 10"], colonnes: 1}])]},
+        {chemin: `moitié\u00a0de\u00a0${nb(1400)}\u00a0= ${"moitié de 1000 + moitié de 400".replace(/ /g, "\u00a0").replace("1000", nb(1000))}`, ...moities([1400, 1600, 1800, 2000])}])]},
+    "M1-13": {titre: "Sous chaque nombre, sa moitié", blocs: [
+      ...coeurDe([moities([120, 150, 300, 500])]),
+      ...retrouveDe([
+        {chemin: "moitié\u00a0de\u00a0700\u00a0= moitié\u00a0de\u00a0600 + moitié\u00a0de\u00a0100", ...moities([140, 160, 180, 700, 900])},
+        moities([3000, 5000])])]},
+    // (Lot V2 : « Tables de 2 à 5 » et « Toutes les tables » sont devenues
+    // les calculs qui font réfléchir — des procédures, sans carte ; leurs
+    // bases s'apprennent dans Défi tables.)
+    "M5-1": {titre: "Faire 60 et 100", blocs: [
+      ...coeurDe([{liste: ["60 = 2 × 30 = 3 × 20 = 4 × 15 = 5 × 12 = 6 × 10", "100 = 4 × 25 = 2 × 50"], colonnes: 1}]),
+      ...retrouveDe([{liste: ["100 = 5 × 20, car 5 × 2 = 10"], colonnes: 1}])]},
+    "M5-2": {titre: "La table de 25", blocs: [
+      ...coeurDe([{table: tableFois([25], rangee(2, 4))}]),
+      ...retrouveDe([{chemin: "6 × 25 = 4 × 25 + 2 × 25 = 150", table: tableFois([25], rangee(5, 8))}])]},
     "F2-1": {titre: "Demis et quarts", blocs: [
       ...coeurDe([{liste: ["1 = 2/2 = 4/4", "1/2 = 2/4", "1/2 + 1/2 = 1", "1/4 + 1/4 = 1/2", "1 − 1/2 = 1/2", "1/2 − 1/4 = 1/4"], colonnes: 2}]),
       ...retrouveDe([{liste: ["1 − 1/4 − 1/4 = 1 − 1/2 = 1/2", "1/4 + 1/4 + 1/4 + 1/4 = 4/4 = 1"], colonnes: 1}])]},
     "F2-2": {titre: "Demis et quarts, avec 3/4", blocs: [
       ...coeurDe([{liste: ["3/4 = 1/2 + 1/4", "1/4 + 1/4 + 1/4 = 3/4", "3/4 + 1/4 = 1", "1 − 1/4 = 3/4", "1 − 3/4 = 1/4", "3/4 − 1/2 = 1/4", "3/4 − 1/4 = 1/2"], colonnes: 2}]),
       ...retrouveDe([{liste: ["3/4 + 1/2 = 3/4 + 2/4 = 5/4", "3/4 + 3/4 = 6/4 = 3/2"], colonnes: 1}])]},
-    "F1-1": {titre: "Dixièmes et centièmes", blocs: [
-      ...coeurDe([{liste: ["1/10 = 0,1", "1/100 = 0,01"], colonnes: 2}]),
-      ...retrouveDe([
-        // (Un seul petit calcul : les centièmes se retrouvent de même.)
-        {chemin: "7/10 = 7 × 1/10 = 0,7", liste: rangee(2, 9).map(n => `${n}/10 = 0,${n}`), colonnes: 4},
-        {liste: rangee(2, 9).map(n => `${n}/100 = 0,0${n}`), colonnes: 3}])]},
+    // (Lot V2 : une carte pour les dixièmes, une pour les centièmes.)
+    "F1-1": {titre: "Les dixièmes", blocs: [
+      ...coeurDe([{liste: ["1/10 = 0,1"], colonnes: 1}]),
+      ...retrouveDe([{chemin: "7/10 = 7 × 1/10 = 0,7", liste: rangee(2, 9).map(n => `${n}/10 = 0,${n}`), colonnes: 4}])]},
+    "F1-4": {titre: "Les centièmes", blocs: [
+      ...coeurDe([{liste: ["1/100 = 0,01"], colonnes: 1}]),
+      ...retrouveDe([{chemin: "7/100 = 7 × 1/100 = 0,07", liste: rangee(2, 9).map(n => `${n}/100 = 0,0${n}`), colonnes: 3}])]},
     "F1-2": {titre: "Demis, quarts, millième", blocs: [
       ...coeurDe([{liste: ["1/2 = 0,5", "1/4 = 0,25", "3/4 = 0,75", "3/2 = 1,5", "4/2 = 2", "5/2 = 2,5"], colonnes: 3},
         {liste: [`1/${nb(1000)} = 0,001`, `1/2 = 5/10 = 50/100 = 500/${nb(1000)}`, `1/4 = 25/100 = 250/${nb(1000)}`, `3/4 = 75/100 = 750/${nb(1000)}`], colonnes: 1}]),
@@ -14561,7 +15121,10 @@
         `10 × 0,01 = 0,1`, `1/10 = 10 × 1/100`, `100 × 0,001 = 0,1`, `1/100 = 10 × 1/${nb(1000)}`, `0,1 × 0,1 = 0,01`], colonnes: 2}])},
     "F1-3": {titre: "Cinquièmes", blocs: [
       ...coeurDe([{liste: ["1/5 = 2/10 = 20/100 = 0,2"], colonnes: 1}]),
-      ...retrouveDe([{chemin: "6/5 = 12/10 = 1,2", liste: [2, 3, 4, 6, 7, 8, 9].map(n => `${n}/5 = ${2 * n}/10 = ${nb(n / 5)}`), colonnes: 2}])]}
+      ...retrouveDe([{chemin: "6/5 = 12/10 = 1,2", liste: [2, 3, 4, 6, 7, 8, 9].map(n => `${n}/5 = ${2 * n}/10 = ${nb(n / 5)}`), colonnes: 2}])]},
+    // (Lot V2 : les 11 pourcentages usuels, chacun en fraction.)
+    "P1-4": {titre: "Les pourcentages usuels", blocs: coeurDe([{liste: [[10, 1, 10], [20, 1, 5], [25, 1, 4], [30, 3, 10], [40, 2, 5], [50, 1, 2],
+      [60, 3, 5], [70, 7, 10], [75, 3, 4], [80, 4, 5], [90, 9, 10]].map(([a, n, d]) => `${pourcent(a)} = ${n}/${d}`), colonnes: 2}])}
   });
   // Lot 3b (demande de Gwenaël du 13/11/2026) : le petit schéma d'À retenir
   // d'un niveau « par cœur », au-dessus de sa carte — le dessin du calcul
@@ -14654,7 +15217,8 @@
       calcul => `j’arrive pile sur 1 : ${enParts(calcul.lu.cotes[0][0].d, calcul.lu.cotes[0][0].d)} font une unité`]],
     "F8-3": [["a/b + c/b", calcul => `la somme passe 1 : ${enParts(calcul.lu.cotes[0][0].d, calcul.lu.cotes[0][0].d)} font une unité`],
       ["a/b − c/b", calcul => `on part d’au-delà de 1 : ${enParts(calcul.lu.cotes[0][0].d, calcul.lu.cotes[0][0].d)} font une unité`]],
-    "A1-2": [["un nombre est 10", "on ajoute 10 : le chiffre des unités ne change pas"], ["les deux nombres se suivent", "les deux nombres se suivent"]],
+    // (Lot V2 : « + 10 » et les presque-doubles ont leur étoile et leur
+    // leçon — plus d'annonce.)
     // (Lot C4a, choix de Gwenaël : les nombres en 5 sont partis dans
     // « Compléments à 100 », qui va déjà à la dizaine : plus d'annonce.)
     // Lot 7e : arriver pile sur la dizaine change deux chiffres.
@@ -14739,23 +15303,34 @@
   // par compétence.
   function carte() {
     return {
-      modules: MODULES.map(fiche => ({
+      modules: MODULES.map(fiche => {
         // (Lot « la 6e complète » : les niveaux réservés au bout d'un module
-        // construit comptent, palier 0.)
-        id: fiche.id, niveaux: fiche.niveaux.length + (fiche.enReserve || 0),
-        paliers: [...fiche.niveaux.map(niveau => niveau.palier || 0), ...Array.from({length: fiche.enReserve || 0}, () => 0)],
-        types: [...fiche.niveaux.map(niveau => niveau.type || "P"), ...Array.from({length: fiche.enReserve || 0}, () => "P")],
-        // (Lot V1 : les calculs du « Je tente » de chaque niveau.)
-        tentes: [...fiche.niveaux.map(niveau => (fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs)), ...Array.from({length: fiche.enReserve || 0}, () => TENTATIVE.calculs)],
-        construit: Boolean(fiche.construit)
-      })),
+        // construit comptent, palier 0. Lot V2 : un niveau construit peut
+        // venir APRÈS des niveaux réservés — P1-4, après P1-2 et P1-3 — : les
+        // listes suivent les numéros des niveaux, les trous sont réservés.)
+        const total = Math.max(fiche.niveaux.length + (fiche.enReserve || 0), ...fiche.niveaux.map(niveau => niveau.n));
+        const numeros = Array.from({length: total}, (_, i) => fiche.niveaux.find(niveau => niveau.n === i + 1) || null);
+        return {
+          id: fiche.id, niveaux: total,
+          paliers: numeros.map(niveau => (niveau ? niveau.palier || 0 : 0)),
+          types: numeros.map(niveau => (niveau ? niveau.type || "P" : "P")),
+          // (Lot V1 : les calculs du « Je tente » de chaque niveau.)
+          tentes: numeros.map(niveau => (niveau && fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs)),
+          // (Lot V2 : une base des tables — sa table, que J'apprends ouvre
+          // dans Défi tables ; 0 : une étoile qui s'apprend ici.)
+          tables: numeros.map(niveau => (niveau && niveau.defiTables) || 0),
+          construit: Boolean(fiche.construit)
+        };
+      }),
       ordre: ORDRE.slice(),
       // Lot K1 : les lignes de chaque étage, dans l'ordre de la carte
       // ([{etage, nom, cles}], les étoiles d'une ligne dans l'ordre de
       // `ordre`), et les liens « d'abord » (étoile → étoile à gagner avant).
       lignes: Object.keys(LIGNES).map(Number).sort((a, b) => a - b)
         .flatMap(etage => LIGNES[etage].map(([nom, cles]) => ({etage, nom, cles: cles.slice()}))),
-      dabord: Object.assign({}, DABORD)
+      dabord: Object.assign({}, DABORD),
+      // Lot V2 : les étoiles neuves, qui ne ferment rien.
+      neuves: NEUVES_V2.slice()
     };
   }
 
@@ -14830,6 +15405,19 @@
         serie.splice(place === undefined ? serie.map(c => c.forme).lastIndexOf(pleine) : place, 1, calcul);
         deja.add(calcul.cle);
       });
+    }
+    // Lot V2 « les étoiles coupées » : une étoile de peu de faits (« Table de
+    // 10 » : 9 calculs) n'a pas assez de calculs différents pour une série
+    // de 10 ou 12 — ses calculs reviennent, mélangés, jamais deux fois de
+    // suite. (Une série rangée reste plus courte : la page la rallonge,
+    // allongerSerie.)
+    if (!range && serie.length && serie.length < nombre) {
+      const distincts = serie.slice();
+      while (serie.length < nombre) {
+        const tour = melanger(rng, distincts.slice());
+        if (tour[0] === serie[serie.length - 1] && tour.length > 1) tour.push(tour.shift());
+        serie.push(...tour.slice(0, nombre - serie.length));
+      }
     }
     if (!range) return serie;
     const lecon = niveau.apprends && niveau.apprends.calculs ? niveau.apprends.calculs.montre : null;
@@ -15277,7 +15865,10 @@
         brut = brut.concat(genererSerie(cle, {graine: (graine + niveau.n * 7919 + essai * 104729) >>> 0, genre: "entraine", total: 30, ordonne: false})
           .filter(calcul => !vus.has(calcul.cle) && sortes.some(n => sorteDe(calcul) === n && !brut.some(autre => sorteDe(autre) === n))));
       }
-      const serie = brut
+      // (Lot V2 : une étoile de peu de faits redonne ses calculs dans une
+      // série — une seule fois chacun ici.)
+      const cles = new Set();
+      const serie = brut.filter(calcul => !cles.has(calcul.cle) && cles.add(calcul.cle))
         .map((calcul, rang) => ({calcul, rang})).sort((a, b) => difficulte(a.calcul) - difficulte(b.calcul) || a.rang - b.rang)
         .map(({calcul}) => Object.assign({}, calcul, {sorte: sorteDe(calcul)}));
       const pris = new Set();
@@ -15330,7 +15921,7 @@
   // Rend [calcul…] (chacun porte sa `sorte`), [] si le niveau n'existe pas.
   // Le compte (`tailleTentative`, `fauxPermisTentative`) : une erreur permise
   // jusqu'à 9 calculs, deux à partir de 10 (environ 80 % de justes).
-  const TENTATIVE = Object.freeze({calculs: 6, justes: 5, maximum: 12, deuxFauxDes: 10});
+  const TENTATIVE = Object.freeze({calculs: 6, justes: 5, maximum: 12, deuxFauxDes: 10, auMoins: 5});
   const NOMBRE_V1 = /\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
   const valeurV1 = texte => Number(texte.replace(/[   ]/g, "").replace(",", "."));
   const nombresV1 = texte => (String(texte).match(NOMBRE_V1) || []).map(valeurV1);
@@ -15381,9 +15972,38 @@
   const paireV1 = (a, b, op) => [a, b].sort((x, y) => x - y).map(n => String(n).replace(".", ",")).join(` ${op} `);
   // Les étoiles « par cœur » que le lot V1 joue un calcul par fait : le fait
   // d'un calcul et son sens (« direct » : on donne le fait, « inverse » : on
-  // le retrouve). (Les dix autres se coupent au lot V2.)
+  // le retrouve).
   const sensTrou = calcul => (String(calcul.forme).includes("trou") ? "inverse" : "direct");
+  // Lot V2 « les étoiles coupées » : les 26 étoiles par cœur nées des coupes
+  // (et celles qui gardent la clé), un calcul par fait.
+  //  - une somme : ses deux nombres rangés (« 2 + 3 ») ; « + 0 » est un seul
+  //    fait (0 + 4, 3 + 0). Son sens : la somme (3 + 2, 2 + 3), ou le trou
+  //    (3 + □ = 5) ; aux doubles et presque-doubles, à « passer 10 » (pas de
+  //    trou : ils sont dans « Différences et trous »), l'ordre (8 + 7, 7 + 8) ;
+  //  - un double, une moitié : le nombre doublé, le nombre coupé (« double
+  //    20 », « moitié 40 ») ; le sens : le trou ;
+  //  - une table, un repère : les deux facteurs rangés (« 2 × 7 ») ; le
+  //    sens : la table devant, ou derrière (2 × 7, puis 7 × 2) ; « × 0 » est
+  //    un seul fait ;
+  //  - un pourcentage usuel : le pourcentage (un seul sens).
+  // (Un trou « a + □ = c » : `d` est la réponse.)
+  const a1FaitDe = (parTrou = false) => c => {
+    const {n, d} = c.donnees;
+    if (n === 0 || d === 0) return ["+ 0", n === 0 ? "inverse" : "direct"];
+    return [`${Math.min(n, d)} + ${Math.max(n, d)}`, parTrou ? (estTrou(c) ? "inverse" : "direct") : (n >= d ? "direct" : "inverse")];
+  };
+  const m1DoubleDe = c => [`double ${c.forme === "trou-double" ? c.donnees.r : c.donnees.n}`, sensTrou(c)];
+  const m1MoitieDe = c => [`moitié ${c.forme === "moitie-de-trou" ? c.donnees.r : c.donnees.n}`, c.forme === "moitie" || c.forme === "division" ? "direct" : "inverse"];
+  const m1DixDe = c => (c.forme === "double" || c.forme === "trou-double" ? m1DoubleDe(c) : m1MoitieDe(c));
   const FAITS_TENTATIVE = Object.freeze({
+    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitDe(true), "A1-5": a1FaitDe(true), "A1-6": a1FaitDe(true), "A1-7": a1FaitDe(), "A1-8": a1FaitDe(),
+    "M1-1": m1DoubleDe, "M1-5": m1DoubleDe, "M1-11": m1DoubleDe, "M1-12": m1DoubleDe,
+    "M1-2": m1MoitieDe, "M1-6": m1MoitieDe, "M1-13": m1MoitieDe, "M1-10": m1DixDe,
+    "M4-3": m4FaitBase, "M4-4": m4FaitBase, "M4-5": m4FaitBase, "M4-6": m4FaitBase, "M4-7": m4FaitBase, "M4-8": m4FaitBase,
+    "M5-1": m5FaitDe, "M5-2": m5FaitDe,
+    "F1-1": c => [String(c.donnees.v), c.forme === "decimal" ? "direct" : "inverse"],
+    "F1-4": c => [String(c.donnees.v), c.forme === "decimal" ? "direct" : "inverse"],
+    "P1-4": c => [String(c.p1.a), "direct"],
     "M1-7": c => [String(c.forme === "trou-double" ? c.donnees.r : c.donnees.n), sensTrou(c)],
     "M1-8": c => [String(c.forme === "moitie-de-trou" ? c.donnees.r : c.donnees.n), sensTrou(c)],
     "D8-1": c => [String(c.donnees.n), sensTrou(c)],
@@ -15436,6 +16056,12 @@
   // chances parmi ceux du niveau, au lieu d'en suivre les fréquences).
   const premiereFraction = c => { const m = String(c.texte).match(/(\d+)\s*\/\s*(\d+)/); return m ? `${m[1]}/${m[2]}` : null; };
   const TOURNE = Object.freeze({
+    // (Lot V2 : les calculs qui font réfléchir — la table, le plus petit
+    // facteur, à tour de rôle ; une proportion — sur 2, 4, 5, 10, 20, 25,
+    // 50 —, à tour de rôle.)
+    "M4-1": c => Math.min(c.donnees.a, c.donnees.b),
+    "M4-2": c => Math.min(c.donnees.a, c.donnees.b),
+    "P1-1": c => (c.forme === "proportion" ? c.p1.d : null),
     "M8-1": c => c.donnees.b,
     "M8-3": c => nombresV1(membreV1(c.texte)).find(n => [11, 12, 21, 31].includes(n)) || null,
     "A8-1": c => c.donnees.d,
@@ -15509,7 +16135,8 @@
   // par cœur (12 au plus), 6 sinon. Et les erreurs permises.
   function tailleTentative(cleNiveau) {
     const cible = FAITS_TENTATIVE[cleNiveau] ? cibleTentative(cleNiveau) : null;
-    return cible && cible.faits.length ? Math.min(TENTATIVE.maximum, Math.max(TENTATIVE.calculs, cible.faits.length)) : TENTATIVE.calculs;
+    // (Lot V2 : « Table de 10 » a 5 faits — 5 calculs, une erreur permise.)
+    return cible && cible.faits.length ? Math.min(TENTATIVE.maximum, Math.max(TENTATIVE.auMoins, cible.faits.length)) : TENTATIVE.calculs;
   }
   function fauxPermisTentative(total) {
     return Number(total) >= TENTATIVE.deuxFauxDes ? 2 : 1;
@@ -15692,8 +16319,11 @@
     // l'écriture, le cas (50 %, 25 %… ; × 10, × 100…), le fait (par cœur) ou
     // le nombre qui tourne vient à tour de rôle, de retour en retour.
     // (De préférence dans la sorte et l'écriture du jour ; sinon ailleurs.)
+    // (Lot V2 : une sorte du jour où rien ne tourne — « 35 % = □ » dans
+    // « Pourcentage, décimal, proportion », où seule la proportion tourne —
+    // garde sa sorte.)
     const tournant = tournantDeRetour(cleNiveau);
-    if (tournant) {
+    if (tournant && liste.some(calcul => tournant.de(calcul) !== null)) {
       const valeurs = tournant.valeurs;
       const voulue = valeurs[((tour % valeurs.length) + valeurs.length) % valeurs.length].valeur;
       const aLui = calcul => tournant.de(calcul) === voulue;
@@ -16010,7 +16640,8 @@
     "denominateur-gauche", "couper-gauche", "fraction-gauche", "encadrer-bas", "trou-nombre-gauche", "double-fois", "par-fois", "double"]));
   // (« Sommes jusqu'à 10 » : l'addition est plus simple que la leçon, un
   // complément à 10.)
-  const SANS_EXEMPLE = Object.freeze(new Set(["A1-1|somme"]));
+  // (Lot V2 : les amis de 10 sont « Les amis de 10 », A1-6.)
+  const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme"]));
   const exC3 = nombre => f(Math.round(Number(nombre) * 1e6) / 1e6);
   // Le calcul écrit avec sa réponse (« 7/12 − 5/12 = 2/12 »).
   const resoluC3 = calcul => String(calcul.texte).replace(CASE, exC3(calcul.reponse)).replace(/\.$/, "");
@@ -16151,6 +16782,18 @@
       if (connu < 10 && m > 10) return `De ${exC3(connu)} à 10, j’avance de ${exC3(10 - connu)} ; de 10 à ${exC3(m)}, de ${exC3(m - 10)}. ${exC3(10 - connu)} + ${exC3(m - 10)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
       return `De ${exC3(connu)} à ${exC3(m)}, j’avance de ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
     },
+    // (Lot V2 : les trous des sommes du CP — les deux barres, le tout en
+    // haut ; en bas, le nombre donné et ce qui manque.)
+    "A1|complement": calcul => {
+      const {n, m} = calcul.donnees;
+      return `${exC3(m)}, c’est ${exC3(n)} et ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+    },
+    // (Lot V2 : les dizaines, M1-10 — le double cherché, la moitié des dizaines.)
+    "M1-10|trou-double": calcul => METHODES["M1-1|trou-double"](calcul),
+    "M1-10|moitie": calcul => {
+      const {n} = calcul.donnees;
+      return `${exC3(n)}, c’est ${exC3(n / 10)} dizaines. La moitié de ${exC3(n / 10)}, c’est ${exC3(n / 20)} : ${resoluC3(calcul)}.`;
+    },
     // (Lot K1b : « double de □ = 12 » au CP, « double de □ = 34 » au CE2.)
     "M1-7|trou-double": calcul => METHODES["M1-1|trou-double"](calcul),
     "M1-1|trou-double": calcul => {
@@ -16178,6 +16821,8 @@
       const {n, r} = calcul.donnees;
       return `Je cherche le nombre qu’on a doublé : c’est la moitié de ${exC3(n)}. La moitié de ${exC3(n)}, c’est ${exC3(r)} : ${resoluC3(calcul)}.`;
     },
+    // (Lot V2 : « 2 × □ = 500 », les moitiés des centaines impaires.)
+    "M1-13|trou-double": calcul => METHODES["M1-6|trou-double"](calcul),
     // (Lot C4a : la phrase de la sorte — le chiffre qui change, casser une
     // centaine, compter en dizaines.)
     "A3|difference": a3Phrase,
@@ -16216,6 +16861,9 @@
       const {a, b, p} = calcul.donnees;
       return `Je coupe ${exC3(p)} en ${exC3(a)} parts égales : chaque part fait ${exC3(b)}. ${resoluC3(calcul)}.`;
     },
+    // (Lot V2 : la table de 25 est « La table de 25 », M5-2.)
+    "M5-2|division": calcul => METHODES["M5-1|division"](calcul),
+    "M5-2|trou-facteur": calcul => METHODES["M5-1|trou-facteur"](calcul),
     "F9|difference": phraseMemeDenominateur,
     "F9-3|somme": phraseMemeDenominateur,
     "F9-3|trois": phraseMemeDenominateur,
@@ -16645,6 +17293,9 @@
     if (!calcul) return false;
     const cle = cleNiveau || `${calcul.module}-${calcul.niveau}`;
     if (ECRITURES_MIROIR.has(calcul.forme) || SANS_EXEMPLE.has(`${cle}|${calcul.forme}`)) return false;
+    // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
+    const trouve = niveauDe(cle);
+    if (trouve && !trouve.niveau.apprends) return false;
     return !ecrituresMontrees(cle).has(calcul.forme);
   }
   // La phrase de méthode de l'exemple résolu d'un calcul (« 12, c'est 10 et
@@ -16891,6 +17542,25 @@
     return ecrisSansManip(M4, calcul, `${f(p)} ÷ ${a} : combien de fois ${a} dans ${f(p)} ?`,
       [[`${a} × ? = ${f(p)}`, b], [`${f(p)} ÷ ${a} = ?`, b]], (c, n) => finiDessins(m4Image(c), n));
   }
+  // Les dessins de J'écris de « Faire 60 et 100 » : le partage, la part
+  // cachée jusqu'à la dernière égalité.
+  function m5RepereDessins(calcul, n) {
+    const image = m5Image(calcul);
+    const dessin = (vus, revele = false) => (revele || vus.length >= n
+      ? Object.freeze(Object.assign({}, image))
+      : Object.freeze(Object.assign({}, image, {masque: true})));
+    return dessinsDe(Array.from({length: n}, () => ({})), n, dessin);
+  }
+  // Lot V2, « Faire 60 et 100 » : 100 = 5 × 20, car 5 × 2 = 10 — un facteur
+  // en dizaines (20, 30, 50), comme la leçon. 4 × 15, 5 × 12 : par cœur.
+  function recetteRepere(calcul) {
+    const {a, b, p} = calcul.donnees;
+    if (!["trou-egal", "trou-facteur"].includes(calcul.forme) || b % 10 !== 0 || b <= 10 || a === 1) return null;
+    const egal = calcul.forme === "trou-egal";
+    const produit = x => (egal ? `${f(p)} = ${a} × ${x}` : `${a} × ${x} = ${f(p)}`);
+    return ecrisSansManip(M5, calcul, produit("?"),
+      [[`${a} × ${b / 10} = ?`, p / 10], [produit("?"), b]], m5RepereDessins);
+  }
   // Repères : 100 = 4 × 25 (6 × 25 = 4 × 25 + 2 × 25). Au-delà de 4 fois 25
   // seulement, et pas 8 fois (4 × 25 + 4 × 25 : la barre écrit déjà 100).
   function recetteVingtCinq(calcul) {
@@ -17045,6 +17715,19 @@
       consigne, etapes: etapesEcris(etapes), reponse: r,
       solution: Object.freeze({image: m1Image(calcul), phrase: m1Phrase(calcul)})
     }, barresDessins(m1Image(calcul), etapes.length));
+  }
+
+  // Lot V2 : les doubles des centaines (M1-11), comptés en centaines au
+  // tableau — « double de 800 = 800 + 800 » : 8 + 8 = 16, comme la leçon.
+  function recetteDoubleCentaines(calcul) {
+    const {n, r} = calcul.donnees;
+    if (calcul.forme !== "double" || n % 100 !== 0 || n < 100 || n > 900) return null;
+    const k = n / 100;
+    const etapes = [[`${k} + ${k} = ?`, 2 * k], [`double de ${f(n)} = ?`, r]];
+    return ecrisAvecDessins({
+      consigne: `double de ${f(n)} = ${f(n)} + ${f(n)}`, etapes: etapesEcris(etapes), reponse: r,
+      solution: Object.freeze({image: m1Image(calcul), phrase: m1Phrase(calcul)})
+    }, m1Dessins(calcul, etapes.length));
   }
 
   // Les moitiés (M1, lot C2) : chaque morceau coupé en deux — « moitié de
@@ -17290,10 +17973,12 @@
   // demander) : la première ligne est le dixième lui-même (calcul mental
   // CP-CM2, p. 13 du PDF : « 1/10 = 0,1 »), puis le calcul.
   // (Choix de Gwenaël du 25/11, planche 4.)
+  // (Lot V2 : les centièmes, F1-4, de même — « 0,01 = 1/? », puis le calcul.)
   function recetteDixiemes(calcul) {
     const {n} = calcul.f1 || {};
-    if (calcul.forme !== "denominateur" || calcul.reponse !== 10 || !n) return null;
-    return ecrisF1(calcul, avecQuestion(calcul), [["0,1 = 1/?", 10], [avecQuestion(calcul), 10]], (k, revele) => {
+    if (calcul.forme !== "denominateur" || (calcul.reponse !== 10 && calcul.reponse !== 100) || !n) return null;
+    const unite = calcul.reponse === 10 ? "0,1" : "0,01";
+    return ecrisF1(calcul, avecQuestion(calcul), [[`${unite} = 1/?`, calcul.reponse], [avecQuestion(calcul), calcul.reponse]], (k, revele) => {
       const tableau = f1Tableau(calcul, revele || k >= 2);
       return k >= 2 && !revele ? Object.assign(tableau, {resultat: Object.assign({}, tableau.resultat, {trouve: true})}) : tableau;
     });
@@ -17347,7 +18032,9 @@
     return devines.some(l => l.length) ? cacherEcris(ecris, {caches: Object.fromEntries(devines.map((l, j) => [j, []]).filter(([j]) => devines[j].length))}) : ecris;
   };
   const RECETTES_ECRIS = Object.freeze({
-    "A1-1": recetteDixBarres, "A1-2": recettePlus, "A1-3": recettePlus,
+    // (Lot V2 : « 10 + un chiffre » et « Doubles et presque-doubles » gardent
+    // le J'écris de leur leçon — passer par 10 n'est pas leur méthode.)
+    "A1-1": recetteSommeBarres, "A1-2": recetteSommeBarres, "A1-7": recettePresqueDouble, "A1-3": recettePlus, "A1-4": recetteSommeBarres, "A1-5": recetteSommeBarres, "A1-6": recetteDixBarres, "A1-8": recettePlus,
     "A10-1": recetteUnites, "A10-2": recettePlus, "A10-3": recettePlus, "A10-4": recetteUnites, "A10-5": recettePlus,
     "A11-1": recetteUnites, "A11-2": recetteCasserDizaine, "A11-3": recettePlus, "A11-4": recettePlus,
     "A2-1": recetteComplement, "A2-2": recetteComplement, "A2-3": recetteComplement, "A2-4": recetteComplement, "A2-5": recetteComplement, "A2-6": recetteComplement,
@@ -17362,7 +18049,10 @@
     "M1-5": independantes(c => recetteDouble(c, "fois")), "M1-6": independantes(c => recetteMoitie(c, "fois")),
     "M1-7": independantes(c => recetteDouble(c, "plus")), "M1-8": independantes(c => recetteMoitie(c, "mots")),
     "M1-9": independantes(c => recetteMoitie(c, "morceaux")),
-    "M4-1": recetteDivisionTable, "M4-2": recetteDivisionTable, "M5-1": recetteVingtCinq,
+    "M1-10": c => (c.forme === "moitie" || c.forme === "moitie-de-trou" ? recetteMoitie(c, "mots") : recetteDouble(c, "plus")),
+    "M1-11": independantes(recetteDoubleCentaines), "M1-12": independantes(c => recetteDouble(c, "fois")),
+    "M1-13": independantes(c => recetteMoitie(c, "fois")),
+    "M4-1": recetteDivisionTable, "M4-2": recetteDivisionTable, "M5-1": recetteRepere, "M5-2": recetteVingtCinq,
     "M6-1": recetteDoubleDouble, "M6-2": recetteDoubleDouble,
     "M8-1": independantes(recetteDecomposer), "M8-2": independantes(recetteDecomposer), "M8-3": independantes(recetteDecomposer),
     "M10-1": recetteRegrouper, "M10-2": recetteRegrouper, "M10-3": recetteQuart,
@@ -17381,7 +18071,7 @@
     "F2-1": recetteDemiEnQuarts, "F2-2": recetteDemiEnQuarts,
     "F6-1": recetteFoisFraction, "F6-2": recetteFoisFraction, "F6-3": recetteFoisFraction, "F6-4": recetteFoisFraction,
     "F3-1": c => recetteQuantite(c), "F3-2": c => recetteQuantite(c), "F3-3": c => recetteQuantite(c, true),
-    "F1-1": recetteDixiemes, "F1-2": c => recetteEnDecimal(c) || recetteCentiemes(c), "F1-3": recetteCinquiemes,
+    "F1-1": recetteDixiemes, "F1-4": recetteDixiemes, "F1-2": c => recetteEnDecimal(c) || recetteCentiemes(c), "F1-3": recetteCinquiemes,
     // Lot 7a.
     "D5-1": d5Ecris, "D5-2": d5Ecris,
     "D6-1": independantes(deuxEcris), "D6-2": independantes(deuxEcris), "D6-3": independantes(deuxEcris), "D7-1": independantes(deuxEcris), "D7-2": independantes(deuxEcris), "D7-3": independantes(deuxEcris),
@@ -17396,7 +18086,7 @@
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».
     "D10-1": d10Ecris, "D10-2": d10FaitEcris, "D11-1": rangEcris, "D14-1": rangEcris, "D12-1": d12Ecris, "D16-1": d16Ecris,
-    "F11-3": f11qEcris, "F10-1": c => avecBlocs(f9Ecris(c)), "P1-1": p1Ecris, "P2-1": p2Ecris
+    "F11-3": f11qEcris, "F10-1": c => avecBlocs(f9Ecris(c)), "P1-1": p1Ecris, "P1-4": p1Ecris, "P2-1": p2Ecris
   });
 
   // Le J'écris d'un calcul dans un niveau (« A10-2 »), ou null quand la
@@ -17509,6 +18199,7 @@
     // Lot K1 : la carte (les lignes, les liens « d'abord ») et « Je tente ».
     LIGNES,
     DABORD,
+    NEUVES_V2,
     TENTATIVE,
     tailleTentative,
     fauxPermisTentative,

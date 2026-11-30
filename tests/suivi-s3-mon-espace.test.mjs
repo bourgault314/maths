@@ -230,7 +230,7 @@ test("gains : une table passée, deux tables, un monde fini — les mots de « �
 });
 
 test("gains : Défi calcul dès la PREMIÈRE étoile gagnée cette semaine (lot K1 : « ↑ +3 étoiles cette semaine », choix de Gwenaël du 25/11)", async () => {
-  const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+  const SIX = Array.from({length: 12}, () => ({juste: true, ms: 2000})); // (lot V1 : jusqu'à 12 calculs)
   const gagner = (p, cle, jour) => { const [m, n] = cle.split("-"); return D.appliquerTentative(p, {module: m, niveau: Number(n), reponses: SIX}, {aujourdhui: jour, carte: CARTE_CALCUL}).parcours; };
   // Une étoile le vendredi d'avant (pas cette semaine), trois cette semaine.
   let p = gagner(D.creerParcours(), CARTE_CALCUL.ordre[0], "2026-11-06");

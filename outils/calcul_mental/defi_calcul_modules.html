@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261129-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261130-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261130-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261130-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261129-2"></script>
+  <script src="./defi_calcul_core.js?v=20261130-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261130-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261130-1"></script>
   <script>
     (() => {
       "use strict";
@@ -2508,6 +2508,18 @@
         return `${compte.calculs}\u00a0calculs · ${compte.justes}\u00a0justes pour\u00a0gagner`;
       };
       const BOUTON_APPRENDS = "On te montre, puis tu t’entraînes.";
+      // Lot V2 « les étoiles coupées » (point 9 du 29/11, l'idée de Gwenaël) :
+      // les bases des tables (« Table de 2 »…) s'apprennent dans Défi
+      // tables — leur « J'apprends » l'ouvre, dans un autre onglet (comme
+      // « Ouvrir Défi tables » à la fin d'une série) ; le « Je tente » reste
+      // ici. Défi tables ne sait pas s'ouvrir sur une table : son parcours.
+      const BOUTON_TABLES = "Dans Défi tables.";
+      const estBase = (id, n) => { const t = CORE.niveauDe(`${id}-${n}`); return Boolean(t && t.niveau.defiTables); };
+      function ouvrirDefiTables() {
+        window.open("./defi_tables.html#parcours", "_blank", "noopener");
+      }
+      // Le bouton « J'apprends » d'une étoile : [texte, petit texte, action].
+      const apprendsDe = (id, n, lancer) => (estBase(id, n) ? ["J’apprends", BOUTON_TABLES, ouvrirDefiTables] : ["J’apprends", BOUTON_APPRENDS, lancer]);
       const BOUTON_ENCORE = "S’entraîner ne fait perdre aucune étoile.";
 
       function ouvrirPanneau(id, n, depuis = null) {
@@ -2527,8 +2539,9 @@
         const tente = () => { fermerPanneau(false); lancerTentative(id, n); };
         const apprends = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerApprends(id, n, "seance", {depart: etatEtoile(id, n).reprise || 0})); };
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
+        const [texteApprends, petitApprends, actionApprends] = apprendsDe(id, n, apprends);
         if (MODE_PROF) {
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
         } else if (e.etat === "fermee") {
           const fort = document.createElement("b");
           fort.textContent = "Fermée.";
@@ -2551,7 +2564,7 @@
           // Après un « Je tente » raté (lot P1, planche P1-3 A), « Plus
           // facile », avec le nom de l'étoile, sur une rangée à part dessous,
           // quand il existe ; il ouvre son panneau.
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));
           const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;
           if (facile) {
             const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
@@ -4109,7 +4122,8 @@
         // aller au bout (25 pour Je m'entraîne, 20 pour « encore »).
         const maximum = genre === "rattrape" ? PARCOURS.SEUILS.rattrapage.maximum : PARCOURS.SEUILS.entraine.maximum;
         // (Lot C1 : « encore » commence au dessin — 2 calculs aidés.)
-        const calculs = CORE.genererSerie(`${id}-${n}`, {graine: nouvelleGraine(), genre: "entraine", total: maximum, exclure: trouve.niveau.apprends.textes, aides: genre === "rattrape" ? 2 : null});
+        // (Lot V2 : une base des tables n'a pas de leçon ici.)
+        const calculs = CORE.genererSerie(`${id}-${n}`, {graine: nouvelleGraine(), genre: "entraine", total: maximum, exclure: trouve.niveau.apprends ? trouve.niveau.apprends.textes : [], aides: genre === "rattrape" ? 2 : null});
         if (!calculs.length) return;
         // Je m'entraîne commence à l'outil à manipuler quand le niveau en a
         // un (pas de perles au-delà de 100 : à l'image) ; « encore », à l'image.
@@ -5248,7 +5262,8 @@
         // semaine ; sinon demain.
         const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);
         const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";
-        const apprendre = () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
+        const apprendre = estBase(serie.module, serie.niveau) ? ouvrirDefiTables
+          : () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
         if (suivi.reussi) {
           const suivante = etoileSuivanteDansLaLigne(serie.module, serie.niveau);
           $("result").classList.add("is-fete");
@@ -5306,7 +5321,7 @@
           const e = etatEtoile(id, n);
           const boutons = [];
           if (e.actions.tente) boutons.push(["Je tente", "secondary", () => lancerTentative(id, n)]);
-          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
+          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", estBase(id, n) ? ouvrirDefiTables : () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
           // (Correctif K1, relecture de Codex du 26/11 : les deux boutons
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance

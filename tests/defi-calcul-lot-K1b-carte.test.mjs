@@ -61,24 +61,28 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
   // Une ceinture par étage, dans l'ordre : la ceinture n se gagne à l'étage n.
   assert.equal(CORE.CEINTURES.length, CORE.PALIERS.length + 1);
   assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers], [6, 6]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [14, 20, 19, 33, 43, 22]);
-  assert.equal(CORE.ORDRE.length, 151);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [20, 26, 23, 34, 43, 23] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
+  assert.equal(CORE.ORDRE.length, 169); // (lot V2 : dix-huit de plus, 151 avant)
   assert.deepEqual(CARTE.modules.flatMap(m => m.paliers).filter(Boolean).sort(), CORE.ORDRE.map(etageDe).sort(), "la carte donnée au moteur porte les mêmes étages");
   // Les trois étages du haut n'ont pas changé de contenu : seuls leurs numéros (2, 3, 4 → 4, 5, 6).
   const AVANT = require("./defi-calcul-lot-K1b-version-12.json").carte.etages;
   const tri = liste => [...liste].sort();
   // (Lot « la 6e complète » : la 6e a les mêmes étoiles, et dix de plus.)
   const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1"];
-  assert.deepEqual([duEtage(4), duEtage(5), duEtage(6).filter(k => !NEUVES_6E.includes(k))].map(tri), [AVANT[1], AVANT[2], AVANT[3]].map(tri), "le CM1, le CM2, la 6e : les mêmes étoiles");
+  assert.deepEqual([duEtage(4).filter(k => k !== "F1-4"), duEtage(5), duEtage(6).filter(k => !NEUVES_6E.includes(k) && k !== "P1-4")].map(tri), [AVANT[1], AVANT[2], AVANT[3]].map(tri), "le CM1, le CM2, la 6e : les mêmes étoiles");
   // Et le premier étage d'avant, ses 44 étoiles : dans les trois premiers d'aujourd'hui, avec les neuf étoiles neuves.
+  // (Lot V2 : et les seize neuves des bases ; F1-4 est au CM1, P1-4 en 6e.)
   const neuves = ["A10-4", "A10-5", "A11-4", "A2-6", "A3-5", "A5-5", "M1-7", "M1-8", "M1-9"];
-  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves]));
+  const neuvesV2 = CORE.NEUVES_V2.filter(cle => cle !== "P1-4" && cle !== "F1-4");
+  assert.equal(CORE.NEUVES_V2.length, 18);
+  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves, ...neuvesV2]));
 });
 
 test("l'ordre des trois premiers étages est celui de LA-COUPE : la moitié du bas d'une étoile coupée toujours avant celle du haut", () => {
-  assert.deepEqual(duEtage(1), ["A1-1", "A1-2", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4"]);
-  assert.deepEqual(duEtage(2), ["A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-1", "A2-2", "A5-5", "A6-1", "M1-3", "A2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1"]);
-  assert.deepEqual(duEtage(3), ["A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M5-1", "M6-1", "A8-1", "M1-6", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2"]);
+  // (Lot V2 « les étoiles coupées » : chaque étoile neuve juste après celle d'où elle vient.)
+  assert.deepEqual(duEtage(1), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4"]);
+  assert.deepEqual(duEtage(2), ["A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1"]);
+  assert.deepEqual(duEtage(3), ["A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2"]);
   // Dans l'ordre de la carte, les étages se suivent sans se mêler.
   assert.deepEqual(CORE.ORDRE.map(etageDe), [...CORE.ORDRE.map(etageDe)].sort((a, b) => a - b));
   const rang = cle => CORE.ORDRE.indexOf(cle);
@@ -97,23 +101,23 @@ test("l'ordre des trois premiers étages est celui de LA-COUPE : la moitié du b
 test("les lignes : 37, quatre au CP, sept au CE1, six au CE2 ; leurs noms d'élève ; 2 à 5 étoiles", () => {
   const lignes = n => CARTE.lignes.filter(l => l.etage === n).map(l => [espaces(l.nom), l.cles.join(" ")]);
   assert.deepEqual(lignes(1), [
-    ["Jusqu’à 20", "A1-1 A1-2 A1-3"],
+    ["Jusqu’à 20", "A1-1 A1-4 A1-5 A1-6 A1-2 A1-7 A1-8 A1-3"],
     ["J’additionne", "A10-1 A10-2 A4-1 A4-2 A5-1"],
     ["Dizaines et compléments", "A2-1 A11-2 A3-1"],
-    ["Doubles et moitiés", "M1-1 M1-2 M1-4"]]);
+    ["Doubles et moitiés", "M1-1 M1-2 M1-10 M1-4"]]);
   assert.deepEqual(lignes(2), [
     ["J’additionne", "A10-4 A10-5 A4-3"],
     ["Je soustrais", "A11-1 A11-4 A7-1"],
     ["Dizaines et compléments", "A2-6 A3-5 A2-2 A2-3 A3-2"],
     ["J’ajoute 9, je retire 9", "A5-5 A6-1"],
     ["Doubles et moitiés", "M1-3 M1-9"],
-    ["Les tables", "M4-1 M4-2 M8-1"],
+    ["Les tables", "M4-3 M4-4 M4-5 M4-6 M4-1 M4-7 M4-8 M4-2 M8-1"],
     ["Fractions", "F8-1 F8-2"]]);
   assert.deepEqual(lignes(3), [
     ["J’additionne, je soustrais", "A10-3 A11-3 A7-2 A8-1"],
     ["J’ajoute 9, je retire 9", "A5-2 A6-2 A5-3"],
-    ["Doubles et moitiés", "M1-7 M1-8 M1-5 M1-6"],
-    ["Les tables", "M2-1 M3-1 M5-1"],
+    ["Doubles et moitiés", "M1-7 M1-8 M1-5 M1-11 M1-12 M1-6 M1-13"],
+    ["Les tables", "M2-1 M3-1 M5-1 M5-2"],
     ["Je multiplie", "M6-1 M6-2 M8-2"],
     ["Fractions", "F6-1 F9-1"]]);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]); // (lot « la 6e complète » : six lignes en 6e)
@@ -121,10 +125,12 @@ test("les lignes : 37, quatre au CP, sept au CE1, six au CE2 ; leurs noms d'él�
   // Un nom de ligne ne sert qu'une fois par étage ; chaque étoile a une ligne et une seule.
   [1, 2, 3, 4, 5, 6].forEach(n => { const noms = CARTE.lignes.filter(l => l.etage === n).map(l => l.nom); assert.equal(new Set(noms).size, noms.length, `étage ${n}`); });
   assert.deepEqual(CARTE.lignes.flatMap(l => l.cles).sort(), [...CORE.ORDRE].sort());
-  CARTE.lignes.filter(l => l.etage <= 3).forEach(l => assert.ok(l.cles.length >= 2 && l.cles.length <= 5, `${l.nom} : ${l.cles.length} étoiles`));
+  // (Lot V2 : jusqu'à 9 étoiles — « Les tables » du CE1 ; la ligne passe à la ligne au téléphone.)
+  CARTE.lignes.filter(l => l.etage <= 3).forEach(l => assert.ok(l.cles.length >= 2 && l.cles.length <= 9, `${l.nom} : ${l.cles.length} étoiles`));
 });
 
 test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a quatre étoiles à gagner au CP", () => {
+  // (Lot V2 : douze — rien de neuf ; les étoiles neuves suivent leur ligne.)
   assert.deepEqual(Object.assign({}, CARTE.dabord), {
     "A10-2": "A2-1", "A5-1": "A3-1",
     "A10-5": "A2-6", "A11-4": "A2-6", "A5-5": "A3-5",
@@ -134,7 +140,7 @@ test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a qu
   // Passer la dizaine demande le complément à la dizaine de la même taille ; ajouter 9, d'ajouter des dizaines.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
   // (Lot P1 : tout est ouvert dès le premier jour.)
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 14], [2, true, 20], [3, true, 19], [4, true, 33], [5, true, 43], [6, true, 22]]);
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 23]]);
   const aGagner = carte.etages[0].lignes.flatMap(l => l.etoiles).filter(e => e.etat === "aGagner").map(e => e.cle);
   assert.deepEqual(aGagner, ["A1-1", "A10-1", "A2-1", "M1-1"], "la première étoile de chaque ligne");
   // Le réglage du professeur : la carte s'arrête à son étage.
@@ -184,8 +190,11 @@ test("les neuf étoiles coupées : la moitié du CP sur de petits nombres, celle
 test("doubles et moitiés : les faits du CP (jusqu'à 10, jusqu'à 20, les dizaines), ceux du CE2 (11 à 20, 22 à 40) ; la moitié de 50, 70, 90 au CE1", () => {
   const nombres = (cle, forme) => [...new Set(vivier(cle).filter(c => c.forme === forme).map(c => c.donnees.n))].sort((a, b) => a - b);
   // Calcul mental CP : doubles des nombres jusqu'à 10 et des dizaines jusqu'à 50, moitiés correspondantes.
-  assert.deepEqual(nombres("M1-1", "double"), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50]);
-  assert.deepEqual(nombres("M1-2", "moitie"), [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 40, 60, 80, 100]);
+  // (Lot V2 : les dizaines entières ont leur étoile, M1-10.)
+  assert.deepEqual(nombres("M1-1", "double"), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(nombres("M1-2", "moitie"), [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+  assert.deepEqual(nombres("M1-10", "double"), [20, 30, 40, 50]);
+  assert.deepEqual(nombres("M1-10", "moitie"), [40, 60, 80, 100]);
   // Calcul mental CE2 : doubles de 11 à 20 (20 est au CP), moitiés des pairs de 22 à 40 (40 est au CP).
   assert.deepEqual(nombres("M1-7", "double"), [11, 12, 13, 14, 15, 16, 17, 18, 19]);
   assert.deepEqual(nombres("M1-8", "moitie"), [22, 24, 26, 28, 30, 32, 34, 36, 38]);
@@ -193,7 +202,7 @@ test("doubles et moitiés : les faits du CP (jusqu'à 10, jusqu'à 20, les dizai
   assert.deepEqual([...new Set(vivier("M1-1").map(c => c.forme))].sort(), ["double", "trou-double"]);
   assert.deepEqual([...new Set(vivier("M1-2").map(c => c.forme))].sort(), ["moitie", "moitie-de-trou"]);
   assert.ok(vivier("M1-7").some(c => /^2 × 1\d = □$/.test(espaces(c.texte))) && vivier("M1-8").some(c => /^\d\d ÷ 2 = □$/.test(espaces(c.texte))));
-  ["M1-1", "M1-2", "M1-4"].forEach(cle => vivier(cle).forEach(c => assert.doesNotMatch(espaces(c.texte), /[×÷]/, `${c.texte} : ni × ni ÷ au CP`)));
+  ["M1-1", "M1-2", "M1-10", "M1-4"].forEach(cle => vivier(cle).forEach(c => assert.doesNotMatch(espaces(c.texte), /[×÷]/, `${c.texte} : ni × ni ÷ au CP`)));
   // « Moitiés en découpant » au CP : les deux chiffres pairs, de 42 à 88 (moitié de 46 : 20 et 3).
   assert.deepEqual(nombres("M1-4", "moitie"), [42, 44, 46, 48, 62, 64, 66, 68, 82, 84, 86, 88]);
   assert.ok(vivier("M1-4").some(c => /^moitié de □ = \d\d$/.test(espaces(c.texte))), "et « moitié de □ = 23 »");
@@ -237,8 +246,10 @@ test("audit des additions, défaut 2 : « Compléments à une centaine, à 1 000
     "Compléments à la dizaine", "Compléments à la dizaine : à 3 chiffres",
     "Ajouter, retirer des dizaines", "Dizaines, centaines entières sans passage"]);
   assert.deepEqual(["A5-1", "A5-5"].map(cle => espaces(niveau(cle).titre)), ["ajouter 9", "ajouter 9 : à 3 chiffres"]);
-  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(nv => espaces(nv.nom)), ["Doubles jusqu’à 10 et des dizaines", "Moitiés jusqu’à 20 et des dizaines", "Doubles en découpant",
-    "Moitiés en découpant", "Doubles des nombres usuels", "Moitiés des nombres usuels", "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90"]);
+  // (Lot V2 : treize étoiles, chacune son nom.)
+  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(nv => espaces(nv.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Doubles en découpant",
+    "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers", "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90",
+    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires"]);
 });
 
 test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui finit par 0 ou par 1 — le tableau, pas « + 10 puis − 1 »", () => {
@@ -360,7 +371,7 @@ test("une ceinture fermée : blanche dedans, un pointillé de 2 dans la couleur 
 test("le professeur et Mon espace : six étages dans les comptes, la ceinture portée de 0 à 6", () => {
   const p0 = P.creerParcours();
   const compte = P.compter(p0, CARTE);
-  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 14], [2, 20], [3, 19], [4, 33], [5, 43], [6, 22]]);
+  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 20], [2, 26], [3, 23], [4, 34], [5, 43], [6, 23]]);
   // Les ceintures gagnées une à une : la portée monte de 0 à 6, la prochaine suit, « fini » à la sixième.
   for (let gagnees = 0; gagnees <= 6; gagnees += 1) {
     const p = P.creerParcours();

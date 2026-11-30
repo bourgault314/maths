@@ -36,11 +36,14 @@ const CSS = await lire("../outils/calcul_mental/defi_calcul.css");
 const espaces = texte => String(texte).replace(/[  ]/g, " ");
 const textesSvg = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
 const apprends = cle => CORE.niveauDe(cle).niveau.apprends;
+// (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
 const NIVEAUX = CORE.MODULES.filter(fiche => fiche.construit)
-  .flatMap(fiche => fiche.niveaux.map(niveau => ({fiche, niveau, cle: `${fiche.id}-${niveau.n}`})));
+  .flatMap(fiche => fiche.niveaux.filter(niveau => niveau.apprends).map(niveau => ({fiche, niveau, cle: `${fiche.id}-${niveau.n}`})));
 
+// (Lot V2 : la leçon des amis de 10 passe à « Les amis de 10 », A1-6 ; A1-1 devient
+// « Sommes jusqu'à 5 », en barres elle aussi.)
 test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi", () => {
-  const a = apprends("A1-1");
+  const a = apprends("A1-6");
   assert.deepEqual(a.textes.map(espaces), ["3 + □ = 10", "4 + □ = 10", "10 = 8 + □"], "trois compléments, plus de somme");
   assert.equal(a.represente.outil, "deux-barres");
   assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)), ["10", "4", "?"]);
@@ -51,7 +54,7 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
   assert.ok(textesSvg(AIDES.dessinerImage(a.ecris.dessins[1])).includes("2"));
   // L'entraînement : les compléments en barres ; les sommes aussi depuis le
   // lot C4b (le tout « ? » en haut, les deux nombres dessous).
-  const serie = CORE.genererSerie("A1-1", {graine: 2, total: 20});
+  const serie = ["A1-1", "A1-6"].flatMap(cle => CORE.genererSerie(cle, {graine: 2, total: 20}));
   serie.forEach(c => {
     assert.equal(CORE.aideDe(c).outil, "deux-barres", c.texte);
     assert.equal(CORE.imageDe(c).outil, "deux-barres", c.texte);
@@ -63,7 +66,7 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
 });
 
 test("A1-1, « À retenir » : les cinq paires en rangées du boulier, sans virgules", () => {
-  const a = apprends("A1-1");
+  const a = apprends("A1-6"); // (lot V2 : « Les amis de 10 »)
   // Lot 3a : avec le calcul montré (3 + ? = 10).
   assert.equal(espaces(a.bilan), "Pour faire 10, je connais ces paires par cœur : 3 + 7 = 10.");
   assert.deepEqual(a.image, {outil: "paires", total: 10, perles: true, paires: [[1, 9], [2, 8], [3, 7], [4, 6], [5, 5]]});
@@ -97,7 +100,12 @@ test("M1 : « Je représente » par étapes dans les trois niveaux (le double co
     "M1-9": ["moitié de 76 = 70 ÷ 2 + 6 ÷ 2", ["70 ÷ 2", "6 ÷ 2", "moitié de 76"], 38],
     // (Lot 3a, décision 5 : la leçon sur le double, double de 75.)
     "M1-5": ["double de 75 = 2 × 75", ["2 × 70", "2 × 5", "double de 75"], 150],
-    "M1-6": ["moitié de 150 = 150 ÷ 2", ["100 ÷ 2", "50 ÷ 2", "moitié de 150"], 75]
+    // (Lot V2 : M1-6 montre les centaines paires ; 150 est la leçon de M1-13 ; les dizaines, M1-10 ;
+    // 150, 250… M1-12.)
+    "M1-6": ["moitié de 1 200 = 1 200 ÷ 2", ["1 000 ÷ 2", "200 ÷ 2", "moitié de 1 200"], 600],
+    "M1-13": ["moitié de 150 = 150 ÷ 2", ["100 ÷ 2", "50 ÷ 2", "moitié de 150"], 75],
+    "M1-10": ["double de 30 = 30 + 30", ["30 + 30", "double de 30"], 60],
+    "M1-12": ["double de 150 = 2 × 150", ["2 × 100", "2 × 50", "double de 150"], 300]
   };
   Object.entries(attendus).forEach(([cle, [consigne, etapes, reponse]]) => {
     const r = apprends(cle).represente;
@@ -242,10 +250,10 @@ test("la bande « Mode professeur » : au téléphone, « Mode professeur · Qui
 });
 
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261129-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261130-1/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261129-2/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261130-1/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

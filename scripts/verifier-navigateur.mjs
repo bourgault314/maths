@@ -134,6 +134,10 @@ export const RECETTES = [
   // Lot V1 « le tirage » de Défi calcul (30/11/2026) : « Je tente » jusqu'au bout, une ou deux erreurs selon
   // la longueur ; le compte de l'étoile sous « Je tente » ; dix ronds au téléphone et à l'ordinateur.
   { fichier: "tests/defi-calcul-lot-V1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot V2 « les étoiles coupées » de Défi calcul (30/11/2026) : la carte de 169 étoiles (téléphone, tablette,
+  // ordinateur), le panneau d'une base des tables (renvoi vers Défi tables), les leçons neuves ou changées
+  // (On te montre, J'écris, À retenir, la carte par cœur).
+  { fichier: "tests/defi-calcul-lot-V2-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

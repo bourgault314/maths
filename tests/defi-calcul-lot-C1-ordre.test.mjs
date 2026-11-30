@@ -29,10 +29,15 @@ const vivier = (cle, n = 40) => {
 };
 const mediane = l => { const s = [...l].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
 
+// (Lot V2 « les étoiles coupées » : « Sommes jusqu'à 20 » devient « 10 + un
+// chiffre » — tous ses calculs ont leur 10 ; les autres sont dans « Doubles et
+// presque-doubles » et « Passer 10 avec 9 et 8 ». La règle du lot C1 tient
+// toujours : « + 10 » est le plus facile d'une somme jusqu'à 20.)
 test("« Sommes jusqu'à 20 » : « + 10 » est le plus facile (avant : classé le plus dur)", () => {
   const l = vivier("A1-2");
-  const dix = l.filter(c => c.donnees.n === 10 || c.donnees.d === 10);
-  const autres = l.filter(c => c.donnees.n !== 10 && c.donnees.d !== 10);
+  assert.ok(l.length >= 15 && l.every(c => c.donnees.n === 10 || c.donnees.d === 10 || c.donnees.m === 10 + c.donnees.d || c.donnees.n === 10), "10 + un chiffre : un 10 partout");
+  const dix = l.filter(c => c.forme === "somme");
+  const autres = [...vivier("A1-7"), ...vivier("A1-8")].filter(c => c.forme === "somme");
   assert.ok(dix.length >= 5 && autres.length >= 20);
   assert.ok(Math.max(...dix.map(CORE.difficulte)) < Math.min(...autres.map(CORE.difficulte)), "tout « + 10 » avant tout autre calcul");
   // La série commence par « + 10 ».
@@ -141,7 +146,8 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
   // l'écrire (M1-3 : pas de J'écris des doubles à 3 chiffres) : le plus dur
   // qui reste. Le lot C3 prend un exemple moyen.
   const REPLI = new Set(["F6-1", "M1-3", "M8-2", "C4-2", "D1-3"]);
-  CORE.ORDRE.forEach(cle => {
+  // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
+  CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montre = CORE.niveauDe(cle).niveau.apprends.calculs.montre;
     for (let g = 1; g <= 12; g += 1) {
       const e = CORE.ecrisTire(cle, {graine: g * 977});
@@ -188,14 +194,14 @@ test("la page : la réserve suit la série, un cran plus facile après une erreu
   assert.match(amener, /serie\.questions\.splice\(suivant, 0, choisi\.question\)/);
   const allonger = page.slice(page.indexOf("function allongerSerie("), page.indexOf("function placerUnCranPlusFacile("));
   assert.match(allonger, /encore\.slice\(encore\.fenetre \|\| 0\)/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261130-3/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
 });
 
 test("les données ne changent pas : progression en version 10 (11 au lot C2, 12 au lot K1, 13 au lot K1b, 14 au lot P1), mêmes compétences, mêmes sortes (en nombre)", () => {
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
-  assert.equal(P.VERSION, 16); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
-  assert.equal(CORE.ORDRE.length, 151); // (lot K1b : neuf étoiles de plus, 132 avant)
+  assert.equal(P.VERSION, 17); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17)
+  assert.equal(CORE.ORDRE.length, 169); // (lot K1b : neuf étoiles de plus, 132 avant ; lot V2 : dix-huit de plus, 151 avant)
   assert.ok(CORE.ORDRE.every(cle => CORE.sortesDe(cle).length >= 2 && CORE.sortesDe(cle).length <= 4));
 });

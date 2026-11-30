@@ -40,12 +40,14 @@ const lecon = cle => CORE.niveauDe(cle).niveau.apprends.calculs;
 
 test("chaque écriture jamais montrée a son exemple résolu, avec une phrase faite sur ses nombres", () => {
   let ecritures = 0;
-  CORE.ORDRE.forEach(cle => {
+  // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables ; jamais d'exemple.)
+  CORE.ORDRE.filter(cle => !CORE.niveauDe(cle).niveau.apprends).forEach(cle => vivier(cle, 2).forEach(c => assert.equal(CORE.demandeExemple(c, cle), false, `${cle} ${c.texte}`)));
+  CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montrees = new Set([lecon(cle).montre.forme, lecon(cle).ecris.forme]);
     const parForme = new Map();
     vivier(cle, 4).forEach(c => { if (!parForme.has(c.forme)) parForme.set(c.forme, []); parForme.get(c.forme).push(c); });
     parForme.forEach((calculs, forme) => {
-      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(cle === "A1-1" && forme === "somme");
+      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(cle === "A1-6" && forme === "somme"); // (lot V2 : les amis de 10, A1-6)
       calculs.forEach(c => assert.equal(CORE.demandeExemple(c, cle), demande, `${cle} ${c.texte}`));
       if (!demande) {
         calculs.forEach(c => assert.equal(CORE.methodeExemple(c, cle), null, `${cle} ${c.texte} : pas d'exemple`));
@@ -230,12 +232,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-2/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261129-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-3/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-4/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261130-1/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -254,7 +256,7 @@ test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction 
   // Partout, dans la même écriture : J'écris jamais plus facile que
   // l'exemple (25 tirages par niveau ; d'une écriture à l'autre, c'est la
   // mesure du lot C1 qui compare).
-  CORE.ORDRE.forEach(cle => {
+  CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const m = lecon(cle).montre;
     for (let g = 1; g <= 25; g += 1) {
       const e = CORE.ecrisTire(cle, {graine: g * 31337});
@@ -310,5 +312,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261129-2/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261130-1/);
 });

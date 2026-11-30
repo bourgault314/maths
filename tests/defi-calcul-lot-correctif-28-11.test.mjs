@@ -210,7 +210,8 @@ test("retour : faux puis juste, rien ne part ; faux puis faux, l'étoile part to
 // ------------------------------------------------------------ la variété du tirage
 
 test("le tirage de J'apprends : toutes les sortes du niveau restent dans la fin de série, sur 20 graines, les 31 étoiles du diagnostic comprises", () => {
-  const cles = [...new Set(CARTE.lignes.flatMap(l => l.cles))];
+  // (Lot V2 : sans les bases des tables — pas d'entraînement ici, Défi tables.)
+  const cles = [...new Set(CARTE.lignes.flatMap(l => l.cles))].filter(cle => CORE.niveauDe(cle).niveau.apprends);
   const manques = [];
   for (const cle of cles) {
     const sortes = CORE.sortesDe(cle).map(s => s.n);

@@ -20,7 +20,7 @@
 //   erreurs   le bilan « Mes erreurs » d'un « Je tente » raté ;
 //   lecons    On te montre, J'écris (début, fin), À retenir des dix étoiles,
 //             la carte par cœur de « 0,1 et 1/10 » ;
-//   carte     l'étage « La 6e », ses 22 étoiles en six lignes ; à
+//   carte     l'étage « La 6e », ses 23 étoiles en six lignes (lot V2 : « 10, 20, 25… 90 % en fraction ») ; à
 //             l'ordinateur, la hauteur du cadre ne change pas d'un onglet à
 //             l'autre (lot P1).
 
@@ -344,7 +344,7 @@ async function repondreJuste(page, attendu) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : la carte — l'étage « La 6e », 22 étoiles en six lignes ; le cadre garde sa hauteur`, async () => {
+    await cas(`${f} : la carte — l'étage « La 6e », 23 étoiles en six lignes ; le cadre garde sa hauteur`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: sixiemeAvant()});
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 800);
@@ -357,7 +357,7 @@ async function repondreJuste(page, attendu) {
       }
       const c = await appel(s.page, "carte");
       const six = c.etages.find(e => e.etage === 6);
-      assert.equal(six.total, 22);
+      assert.equal(six.total, 23); // (Lot V2 : une étoile neuve dans « Pourcentages ».)
       assert.equal(six.lignes.length, 6);
       await tient(s.page, largeur, hauteur, "la carte de 6e");
       console.log(`        ${f} : hauteur du cadre par onglet ${hauteurs.join(", ")}`);

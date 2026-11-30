@@ -36,11 +36,13 @@ const SOURCES = {
   core: await lire("../outils/calcul_mental/defi_calcul_core.js"),
   aides: await lire("../outils/calcul_mental/defi_calcul_aides.js")
 };
-const NIVEAUX = CORE.MODULES.filter(fiche => fiche.construit).flatMap(fiche => fiche.niveaux.map(niveau => `${fiche.id}-${niveau.n}`));
+// (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
+const NIVEAUX = CORE.MODULES.filter(fiche => fiche.construit).flatMap(fiche => fiche.niveaux.filter(niveau => niveau.apprends).map(niveau => `${fiche.id}-${niveau.n}`));
 const serie = (cle, graines = 30) => Array.from({length: graines}, (_, g) => CORE.genererSerie(cle, {graine: g + 1})).flat();
+const espaces = texte => String(texte).replace(/[\u00a0\u202f]/g, " ");
 
 test("la case : les formes des réponses du niveau, toutes, et pas la réponse cherchée (remarque 56)", () => {
-  assert.equal(NIVEAUX.length, 151, "lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus (132 avant) ; lot 6 « programmes 2 » : F9-1, F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9");
+  assert.equal(NIVEAUX.length, 163, "lot V2 : 169, dont six bases sans leçon ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus (132 avant) ; lot 6 « programmes 2 » : F9-1, F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9");
   NIVEAUX.forEach(cle => {
     const formes = CORE.modelesReponse(cle);
     assert.ok(formes.length >= 1, cle);
@@ -225,26 +227,26 @@ test("les mots : titres sans « retenue » (53), M8-2 sans « Je coupe » (68), 
 test("les copies pour la page prof, les adresses de cache", async () => {
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), SOURCES.core);
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul\.css\?v=20261129-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261130-1/);
   // Lot 2 « J'apprends en une étape » : le moteur change (20261113-1) ;
   // lot 3a « Une leçon, une méthode » (20261113-3), lot 3b « Chaque sorte
   // annoncée » : le cœur, les aides, la feuille (20261113-4) ; lot 3c
   // « J'écris sur des calculs qui changent » : le cœur, les aides (20261113-5).
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-2/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261129-2/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-4/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261130-1/);
 });
 
 test("les tables : 8 × 7, c'est « 8 fois 7 » — on compte de 7 en 7 jusqu'à 8 × 7, comme Défi tables (demande du 12/11)", () => {
-  ["M4-1", "M4-2"].forEach(cle => serie(cle, 60).filter(c => c.forme === "produit" && c.donnees.a > 1 && c.donnees.b > 1).forEach(c => {
+  // (Lot V2 : les produits sont dans les bases, Table de 2… Table de 10.)
+  ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"].forEach(cle => serie(cle, 60).filter(c => c.forme === "produit" && c.donnees.a > 1 && c.donnees.b > 1).forEach(c => {
     const image = CORE.imageDe(c);
     assert.deepEqual([image.outil, image.table, image.cherche], ["bande", c.donnees.b, c.donnees.a], c.texte);
   }));
   const CORE_SOURCE = SOURCES.core;
-  assert.match(CORE_SOURCE, /consigne: "Je compte de 7 en 7 jusqu’à « 8 × 7 »\.",/);
-  assert.match(CORE_SOURCE, /represente: faitCalcul\("M4", 0, "produit", 8, 7, 7\),/);
-  assert.match(CORE_SOURCE, /consigne: "Je compte de 4 en 4 jusqu’à « 7 × 4 »\.",/);
-  assert.match(CORE_SOURCE, /represente: faitCalcul\("M4", 0, "produit", 7, 4, 4\),/);
+  // (Lot V2 : les leçons de « Tables de 2 à 5 » et « Toutes les tables » partent du nombre manquant.)
+  assert.equal(espaces(CORE.niveauDe("M4-1").niveau.apprends.represente.consigne), "Dans 28, combien de fois 4 ?");
+  assert.equal(espaces(CORE.niveauDe("M4-2").niveau.apprends.represente.consigne), "Dans 56, combien de fois 8 ?");
   const svg = AIDES.dessinerImage({outil: "bande", table: 7, cherche: 8, masque: true});
   ["0×7", "8×7", "10×7"].forEach(r => assert.ok(svg.includes(`>${r}<`), r));
   assert.ok(!/>× \d+</.test(svg), "plus de « × 8 » à l'envers");

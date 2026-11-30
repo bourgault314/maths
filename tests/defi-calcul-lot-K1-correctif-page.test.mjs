@@ -158,12 +158,12 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   const lireParcours = new Function("window", "fetch", `${jaugesEspace()}\n${fonctionEspace("lireParcours")}\nreturn lireParcours;`)({MATHSGO_DEFI_CALCUL_CORE: CORE}, fetchFaux);
   // (Lot K1b : le moteur est en version 13 — la page annonce toujours celle de SON moteur.
   // Lot P1 : en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16.)
-  assert.equal(P.VERSION, 16); // (lot « deux appareils » : 16)
-  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 16});
+  assert.equal(P.VERSION, 17); // (lot « deux appareils » : 16 ; lot V2 : 17)
+  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 17});
   await lireParcours("7K3M9P", "defi-tables");
   await lireParcours("7K3M9P", "splat");
   assert.deepEqual(envois, [
-    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 16}],
+    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 17}],
     ["api/parcours.php", {code: "7K3M9P", appli: "defi-tables", lire: true}],
     ["api/parcours.php", {code: "7K3M9P", appli: "splat", lire: true}]
   ]);
@@ -181,7 +181,9 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   assert.equal(gainDe("defi-calcul", P, abimee, null, JOUR), "", "aucune étoile n'a été gagnée cette semaine");
   assert.equal(JAUGES["defi-calcul"].lecteur(P, abimee), null, "et la tuile ne montre rien");
   // Une étoile vraiment gagnée jeudi : « ↑ +1 étoile cette semaine » ; gagnée puis perdue, elle reste comptée dans la semaine.
-  const SIX = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+  // (Lot V2 : autant de réponses justes que l'étoile a de calculs à « Je tente ».)
+  const justesDe = (m, n) => Array.from({length: P.calculsDeTentative(carte, m, n)}, () => ({juste: true, ms: 2000}));
+  const SIX = justesDe("A1", 1);
   let p = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: SIX}, {aujourdhui: "2026-11-26", carte}).parcours;
   assert.equal(gainDe("defi-calcul", P, p, null, JOUR), "↑ +1 étoile cette semaine");
   // (Lot P1 : une étoile gagnée du premier coup revient au bout de 7 jours, et
@@ -196,7 +198,7 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   // 17 : la ceinture jaune acquise, et plus aucune étoile tenue (toutes perdues) — la tuile garde la ceinture.
   const etage1 = P.carteEleve(P.creerParcours(), carte, {aujourdhui: JOUR}).etages[0].lignes.flatMap(l => l.etoiles.map(e => e.cle));
   let tout = P.creerParcours();
-  carte.ordre.filter(k => etage1.includes(k)).forEach(k => { const [m, n] = k.split("-"); tout = P.appliquerTentative(tout, {module: m, niveau: Number(n), reponses: SIX}, {aujourdhui: "2026-11-02", carte}).parcours; });
+  carte.ordre.filter(k => etage1.includes(k)).forEach(k => { const [m, n] = k.split("-"); tout = P.appliquerTentative(tout, {module: m, niveau: Number(n), reponses: justesDe(m, Number(n))}, {aujourdhui: "2026-11-02", carte}).parcours; });
   assert.equal(tout.ceintures[0], "2026-11-02");
   const perdues = JSON.parse(JSON.stringify(tout));
   Object.values(perdues.modules).forEach(ligne => ligne.b.forEach((boite, i) => { if (boite) { ligne.b[i] = 0; ligne.e[i] = null; ligne.pe[i] = 1; ligne.g[i] += 1; } }));

@@ -107,6 +107,9 @@ function phraseVraie(texte, calcul) {
     return proches(nb(m[2]), 10 ** Math.round(Math.log10(v)));
   }
   if ((m = /^(.+), donc (.+)$/.exec(t))) return egaliteVraie(m[1]) === true && egaliteVraie(m[2]) === true;
+  // (Lot V2, « Pourcentage, décimal, proportion » : « 3 sur 10 = 30 sur 100 ».)
+  if ((m = /^([\d ,]+) sur ([\d ,]+) = ([\d ,]+) sur ([\d ,]+)$/.exec(t))) return proches(nb(m[1]) / nb(m[2]), nb(m[3]) / nb(m[4]));
+  if ((m = /^([\d ,]+) sur ([\d ,]+), c’est ([\d ,]+) %\.$/.exec(t))) return proches(nb(m[1]) / nb(m[2]) * 100, nb(m[3]));
   return null;
 }
 const avecReponse = (texte, reponse, ecrite = null) => (blanc(texte).includes("□/□") && ecrite
@@ -237,7 +240,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 151, "lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 163, "lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
@@ -293,7 +296,8 @@ test("lot 3c : la même graine rend le même calcul ; une autre en rend souvent 
     // est le plus dur de son écriture — un seul calcul reste, jusqu'au lot C3
     // qui prend un exemple moyen.)
     // (Lot « la 6e complète » : D10-2, par cœur, n'a que trois écritures en fraction.)
-    assert.ok(autres.size >= (["F2-1", "F2-2", "F1-2", "F6-1", "D10-2"].includes(cle) ? 1 : 2), `${cle} : ${autres.size} calcul(s) en 40 tirages`);
+    // (Lot V2 : P1-4, les pourcentages usuels — en « 1/□ », seuls 25 % et 50 %.)
+    assert.ok(autres.size >= (["F2-1", "F2-2", "F1-2", "F6-1", "D10-2", "P1-4"].includes(cle) ? 1 : 2), `${cle} : ${autres.size} calcul(s) en 40 tirages`);
   });
 });
 
@@ -323,8 +327,10 @@ test("lot 3c : les décisions de la recette (calculs écartés)", () => {
   // dizaines gardées est aussi la réponse de la première étape (70 − 4 : 6 et 6).
   for (const t of tous("A11-2")) { const [n, d] = nombresDe(t); assert.ok(n % 10 === 0 && n / 10 - 1 !== 10 - d, t); }
   for (const t of tous("M1-3")) assert.match(t, /^double de \d\d = /);
-  // Repères : au-delà de 4 fois 25 (100 = 4 × 25).
-  for (const t of tous("M5-1")) assert.ok(nombresDe(t).some(x => x >= 5 && x <= 7), t);
+  // Repères : au-delà de 4 fois 25 (100 = 4 × 25). (Lot V2 : la table de 25 est M5-2.)
+  for (const t of tous("M5-2")) assert.ok(nombresDe(t).some(x => x >= 5 && x <= 7), t);
+  // (Lot V2 : « Faire 60 et 100 » — un facteur en dizaines, 100 = 5 × 20, car 5 × 2 = 10.)
+  for (const t of tous("M5-1")) assert.match(t, /^(60|100) = \d × □$/);
   // Garder l'égalité : dans le sens de la leçon (365 + 9 = 362 + □).
   for (const t of tous("C3-2")) { const [a, , c] = nombresDe(t); assert.ok(a > c, t); }
   // Fractions égales : au-delà de 12 parts, comme la leçon (les deux flèches) ;

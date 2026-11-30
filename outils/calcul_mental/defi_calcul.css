@@ -1734,7 +1734,7 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 /* (Lot P1 : à l'ordinateur, les lignes gardent la hauteur de l'étage le plus
    haut — elles restent serrées en haut, la place en trop reste dessous.) */
 .ck-lignes { display: grid; align-content: start; gap: 10px; padding: 10px 0 12px; }
-.ck-ligne { display: grid; gap: 4px; min-width: 0; }
+.ck-ligne { display: grid; gap: 4px; min-width: 0; align-content: start; }
 .ck-ligne h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0; color: var(--ink); font-size: .9rem; font-weight: 850; }
 .ck-ligne h3 small { color: var(--muted); font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .ck-cases { display: flex; flex-wrap: wrap; gap: 6px; }

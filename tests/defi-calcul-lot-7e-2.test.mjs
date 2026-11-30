@@ -90,16 +90,22 @@ const INVENTAIRE = Object.freeze({
   // M1-2 jusqu'à 40, M1-5 et M1-6 les nombres usuels.)
   // (Lot K1b : M1-1 et M1-2, au CP, jusqu'à 10 et jusqu'à 20 ; leurs moitiés du CE2, M1-7
   // et M1-8 — les doubles de 11 à 20, les moitiés de 22 à 40 —, ont chacune leur carte.)
-  "A1-1": "un", "A1-2": "un", "M1-1": "un", "M1-2": "un", "M1-7": "un", "M1-8": "un", "M4-1": "un", "M4-2": "un",
-  "M1-5": "deux", "M1-6": "deux", "M5-1": "deux", "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-2": "deux", "F1-3": "deux",
+  // (Lot V2 « les étoiles coupées » : les sommes du CP, une carte par étoile ; « Tables de 2 à 5 »
+  // et « Toutes les tables » deviennent des procédures, leurs bases ont leur carte dans Défi tables ;
+  // les doubles et moitiés coupés, 60 et 100, la table de 25, les centièmes, les pourcentages usuels.)
+  "A1-1": "un", "A1-4": "un", "A1-5": "un", "A1-6": "un", "A1-2": "un", "A1-7": "deux", "A1-8": "un",
+  "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-7": "un", "M1-8": "un",
+  "M1-5": "deux", "M1-11": "deux", "M1-12": "deux", "M1-6": "deux", "M1-13": "deux", "M5-1": "deux", "M5-2": "deux",
+  "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-4": "deux", "F1-2": "deux", "F1-3": "deux", "P1-4": "un",
   // (Lot « la 6e complète » : « 0,1 et 1/10 », la liste des exemples de réussite de 6e, p. 4 — tout est socle.)
   "D10-2": "un",
   // Lot 7b : la moitié des impairs jusqu'à 15 — tout est socle (calcul mental CM2, p. 16).
   "D8-1": "un"
 });
 
-test("2. les cartes « par cœur » : 17 niveaux (lot 7b : D8-1 ; lot K1b : M1-7 et M1-8) ; deux parties là où l'appli demande plus que les textes", () => {
-  const parCoeur = CORE.ORDRE.filter(cle => { const t = CORE.niveauDe(cle); return t && t.module.construit && t.niveau.type === "F"; });
+test("2. les cartes « par cœur » : 28 niveaux depuis le lot V2 (17 avant (lot 7b : D8-1 ; lot K1b : M1-7 et M1-8) ; deux parties là où l'appli demande plus que les textes", () => {
+  // (Lot V2 : les bases des tables, Table de 2… Table de 10, sont « par cœur » ; leur carte est dans Défi tables.)
+  const parCoeur = CORE.ORDRE.filter(cle => { const t = CORE.niveauDe(cle); return t && t.module.construit && t.niveau.type === "F" && !t.niveau.defiTables; });
   assert.deepEqual(parCoeur.sort(), Object.keys(INVENTAIRE).sort());
   // « Différences et trous jusqu'à 20 », « Compléments à la dizaine » : des procédures, sans carte.
   // (« Compléments à 100 : dizaines » aussi : aucun texte ne liste les compléments à 100.)
@@ -119,25 +125,34 @@ test("2. les cartes « par cœur » : 17 niveaux (lot 7b : D8-1 ; lot K1b : M1-7
   // Le socle des textes (calcul mental CE2, p. 10 ; CM1, p. 13) : doubles de
   // 25, 35, 45, 60, 75, 100… 600 ; double de 70, 2 500… se retrouvent.
   const doubles = (cle, partie) => CORE.carteParCoeur(cle).blocs.filter(b => b.partie === partie && b.table).flatMap(b => b.table[0]);
-  assert.deepEqual(doubles("M1-5", "coeur"), [25, 35, 45, 60, 75, 100, 150, 200, 250, 300, 400, 500, 600]);
-  assert.deepEqual(doubles("M1-5", "retrouve"), [70, 80, 90, 350, 450, 750, 700, 800, 900, 1000, 1500, 2500]);
-  assert.match(espaces(CORE.carteParCoeur("M1-5").blocs.find(b => b.chemin).chemin), /^double de 2 500 = double de 2 000 \+ double de 500$/);
+  // (Lot V2 : les doubles et les moitiés des nombres usuels, coupés en cinq étoiles —
+  // 25 à 90, les centaines, 150… 2 500 ; les moitiés des centaines paires, de 120 à 180.)
+  assert.deepEqual(doubles("M1-5", "coeur"), [25, 35, 45, 60, 75]);
+  assert.deepEqual(doubles("M1-5", "retrouve"), [70, 80, 90]);
+  assert.deepEqual(doubles("M1-11", "coeur"), [100, 200, 300, 400, 500, 600]);
+  assert.deepEqual(doubles("M1-11", "retrouve"), [700, 800, 900, 1000]);
+  assert.deepEqual(doubles("M1-12", "coeur"), [150, 250]);
+  assert.deepEqual(doubles("M1-12", "retrouve"), [350, 450, 750, 1500, 2500]);
+  assert.match(espaces(CORE.carteParCoeur("M1-12").blocs.find(b => b.chemin).chemin), /^double de 2 500 = double de 2 000 \+ double de 500$/);
   // Lot C2 : les moitiés des nombres usuels — 120, 150 et les centaines
   // jusqu'à 1 200 au socle (calcul mental CM1) ; le reste se retrouve.
-  assert.deepEqual(doubles("M1-6", "coeur"), [120, 150, 200, 300, 400, 500, 600, 800, 1000, 1200]);
-  assert.deepEqual(doubles("M1-6", "retrouve"), [140, 160, 180, 700, 900, 1400, 1600, 1800, 2000, 3000, 5000]);
+  assert.deepEqual(doubles("M1-6", "coeur"), [200, 400, 600, 800, 1000, 1200]);
+  assert.deepEqual(doubles("M1-6", "retrouve"), [1400, 1600, 1800, 2000]);
   assert.match(espaces(CORE.carteParCoeur("M1-6").blocs.find(b => b.chemin).chemin), /^moitié de 1 400 = moitié de 1 000 \+ moitié de 400$/);
+  assert.deepEqual(doubles("M1-13", "coeur"), [120, 150, 300, 500]);
+  assert.deepEqual(doubles("M1-13", "retrouve"), [140, 160, 180, 700, 900, 3000, 5000]);
   // Les multiples de 25 : 1 à 4 fois au socle ; 5 à 8 fois se retrouvent.
-  const m5 = CORE.carteParCoeur("M5-1").blocs;
+  const m5 = CORE.carteParCoeur("M5-2").blocs;
   assert.deepEqual(m5.find(b => b.partie === "coeur" && b.table).table[0], ["×", 2, 3, 4]);
   assert.deepEqual(m5.find(b => b.partie === "retrouve" && b.table).table[0], ["×", 5, 6, 7, 8]);
   assert.equal(espaces(m5.find(b => b.chemin).chemin), "6 × 25 = 4 × 25 + 2 × 25 = 150");
-  // Dixièmes, centièmes : 1/10 = 0,1 et 1/100 = 0,01 au socle (CM1, p. 8).
-  assert.deepEqual(CORE.carteParCoeur("F1-1").blocs.find(b => b.partie === "coeur").liste, ["1/10 = 0,1", "1/100 = 0,01"]);
+  // Dixièmes, centièmes : 1/10 = 0,1 et 1/100 = 0,01 au socle (CM1, p. 8) — chacun son étoile.
+  assert.deepEqual(CORE.carteParCoeur("F1-1").blocs.find(b => b.partie === "coeur").liste, ["1/10 = 0,1"]);
+  assert.deepEqual(CORE.carteParCoeur("F1-4").blocs.find(b => b.partie === "coeur").liste, ["1/100 = 0,01"]);
   // Tout ce qui était sur la carte y est encore (une partie ou l'autre).
   const cellules = cle => CORE.carteParCoeur(cle).blocs.flatMap(b => [...(b.table || []).flat(), ...(b.liste || [])]).map(v => espaces(v && typeof v === "object" ? v.texte : v));
-  [1000, 1500, 2500].forEach(n => assert.ok(cellules("M1-5").includes(n) || cellules("M1-5").includes(String(n)), `M1-5 : ${n}`));
-  [5000].forEach(n => assert.ok(cellules("M1-6").includes(n) || cellules("M1-6").includes(String(n)), `M1-6 : ${n}`));
+  [1500, 2500].forEach(n => assert.ok(cellules("M1-12").includes(n) || cellules("M1-12").includes(String(n)), `M1-12 : ${n}`));
+  [5000].forEach(n => assert.ok(cellules("M1-13").includes(n) || cellules("M1-13").includes(String(n)), `M1-13 : ${n}`));
   assert.ok(cellules("F1-2").includes("7/2 = 3 + 1/2 = 3,5"));
   assert.ok(cellules("F2-1").includes("1/2 − 1/4 = 1/4"), "F2-1 : le niveau demande 1/2 − 1/4 (exemples de réussite CM1, p. 8)");
 });
@@ -281,7 +296,7 @@ test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà 
   assert.equal(espaces(CORE.nouveauteDe(pile.find(c => c.lu.cotes[0][0].d === 5)).texte), "Nouveau : j’arrive pile sur 1 : 5 cinquièmes font une unité.");
   // Les comptes : palier 2 a une compétence de plus, palier 3 une de moins.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), CARTE);
-  assert.deepEqual(compte.paliers.map(p => p.total), [14, 20, 19, 33, 43, 22]); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
+  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 23] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
 });
 
 // ----------------------------------------------------- 6. retester au lieu d'imposer J'apprends
@@ -319,9 +334,9 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-2/);
-  assert.match(page, /defi_calcul\.css\?v=20261129-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261130-3/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-4/);
+  assert.match(page, /defi_calcul\.css\?v=20261130-1/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
   // (lot « cours-pct-calculatrice », 15/11/2026) le manifeste change de nom à chaque lot du serveur : son nom exact est
