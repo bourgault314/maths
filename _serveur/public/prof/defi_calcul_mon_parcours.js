@@ -314,7 +314,24 @@
   // un appareil dont l'horloge recule). Une progression de version 15 se
   // relit SANS RIEN PERDRE : `w` vide. Le serveur refuse l'écriture d'une
   // page de version 15 (« version_min » 16) : elle effacerait `w`.
-  const VERSION = 16;
+  // Version 17 (lot V2 « les étoiles coupées », 30/11/2026 ; oui de Gwenaël
+  // aux points 5 à 15 du document « les seuls changements à voir », 29/11) :
+  // 151 → 169 étoiles. Dix grandes étoiles se coupent ; le premier morceau
+  // GARDE LA CLÉ ET LA PLACE (un élève qui avait l'étoile la garde, avec sa
+  // boîte et son échéance) ; les morceaux neufs sont des niveaux AJOUTÉS À
+  // LA FIN de leur module (rien n'est renuméroté), à gagner chacun. Six
+  // lignes s'allongent, aucune clé neuve : A1 3 → 8, M1 9 → 13, M4 2 → 8,
+  // M5 1 → 2, F1 3 → 4, P1 3 → 4 (P1-2 et P1-3 restent réservés).
+  // Une progression de version 16 (ou plus ancienne) se relit SANS RIEN
+  // PERDRE, deux précautions près (viderNeuves16) :
+  //  - les places neuves repartent vides (aucune page d'avant ne pouvait y
+  //    écrire : une copie qui y porte quelque chose est abîmée) ;
+  //  - la SORTE gardée dans `x` d'une étoile coupée s'efface (ses sortes ont
+  //    changé : la sorte 2 de « Tables de 2 à 5 » n'est plus la même) ; le
+  //    calcul raté et le 2e calcul qui attend restent.
+  // Le serveur refuse l'écriture d'une page de version 16 (« version_min »
+  // 17) : elle couperait les six lignes et jetterait les étoiles neuves.
+  const VERSION = 17;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -322,6 +339,7 @@
   const VERSION_13 = 13;
   const VERSION_14 = 14;
   const VERSION_15 = 15;
+  const VERSION_16 = 16;
   const CLE_STOCKAGE = "mathsgo-defi-calcul-parcours";
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
@@ -335,15 +353,16 @@
   // compare cette table aux fiches de defi_calcul_core.js. Carte v3 (lot
   // « couverture ») : A2 5, A8 2, A9 2, M9 2, F5 2. Lot 6 « programmes 2 »
   // (version 9) : F6 4, F9 3. Lot C2 (version 11) : M1 6, D8 5. Lot K1b
-  // (version 13) : A10 5, A11 4, A2 6, A3 5, A5 5, M1 9.
+  // (version 13) : A10 5, A11 4, A2 6, A3 5, A5 5, M1 9. Lot V2 (version
+  // 17) : A1 8, M1 13, M4 8, M5 2, F1 4, P1 4.
   const NIVEAUX = Object.freeze({
-    A1: 3, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
-    M4: 2, M1: 9, M2: 2, M3: 3, M5: 1, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 2, M12: 3,
+    A1: 8, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 8, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 2, M12: 3,
     C1: 3, C3: 3, C4: 2,
     D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
-    F2: 2, F1: 3, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
     D10: 3, D11: 3, D12: 2, D13: 3, D14: 3, D15: 3, F7: 3, F10: 3, F12: 2, F13: 3,
-    P1: 3, P2: 3, P3: 4, P4: 3, R1: 2, R2: 3, R3: 3, R4: 3, R5: 4, R6: 2,
+    P1: 4, P2: 3, P3: 4, P4: 3, R1: 2, R2: 3, R3: 3, R4: 3, R5: 4, R6: 2,
     X1: 3, X2: 3, X3: 2, X4: 3, X5: 4, X6: 3, X7: 3, C2: 4, C5: 3,
     // Lot « la 6e complète » (version 15) : un module neuf, à la fin.
     D16: 1
@@ -380,23 +399,43 @@
   const HAUTES = Object.freeze(Object.fromEntries(Object.entries(COUPE_K1B.moities).map(([id, paires]) => [id, Object.freeze(paires.map(([, haut]) => haut))])));
   const moitieDuHaut = (id, index) => Object.prototype.hasOwnProperty.call(HAUTES, id) && HAUTES[id].includes(index);
 
+  // Lot V2 (version 17) : les places neuves de chaque module allongé (de 0),
+  // dans l'ordre de NEUVES_V2 du noyau. Elles servent aussi aux rangs.
+  const NEUVES_16 = Object.freeze({A1: Object.freeze([3, 4, 5, 6, 7]), M1: Object.freeze([9, 10, 11, 12]), M4: Object.freeze([2, 3, 4, 5, 6, 7]),
+    M5: Object.freeze([1]), F1: Object.freeze([3]), P1: Object.freeze([3])});
+
   // Le rang d'une compétence : sa place dans la liste de toutes les
   // compétences (227 depuis la version 13), module après module. Plus rien
   // d'enregistré ne s'en sert depuis la version 12 (le plan de la séance ne
   // désigne plus aucune compétence) ; il reste un nom court et stable.
+  // Correctif V2 (relecture de Codex du 30/11, point 3) : la page s'en sert
+  // pour retrouver le premier calcul d'un retour (sa graine). Avant, le rang
+  // dépendait de la longueur des modules d'avant : les cinq places neuves
+  // d'A1 faisaient passer « Ajouter un chiffre en passant la dizaine » (A10-2) du rang
+  // 4 au rang 9, et un retour raté en version 16 ne retrouvait plus son
+  // calcul en version 17 (le 2e calcul pouvait répéter le premier). Une
+  // place d'avant le lot V2 garde son rang de la version 16 (0 à 228, module
+  // après module, aux longueurs de la version 16) ; les 18 places neuves
+  // prennent les rangs suivants (229 à 246), dans l'ordre de NEUVES_V2 du
+  // noyau (celui de NEUVES_16, juste au-dessus).
   const RANGS = (() => {
     const debut = {};
+    const neuves = {};
     let rang = 0;
-    CODES.forEach(id => { debut[id] = rang; rang += NIVEAUX[id]; });
-    return Object.freeze({debut: Object.freeze(debut), total: rang});
+    CODES.forEach(id => { debut[id] = rang; rang += NIVEAUX[id] - (NEUVES_16[id] ? NEUVES_16[id].length : 0); });
+    Object.keys(NEUVES_16).forEach(id => NEUVES_16[id].forEach(i => { neuves[`${id}-${i + 1}`] = rang; rang += 1; }));
+    return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
 
   function rangDe(id, niveau) {
-    return RANGS.debut[id] + niveau - 1;
+    const cle = `${id}-${niveau}`;
+    return Object.prototype.hasOwnProperty.call(RANGS.neuves, cle) ? RANGS.neuves[cle] : RANGS.debut[id] + niveau - 1;
   }
 
   function competenceDeRang(rang) {
-    const id = CODES.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX[code]);
+    const neuve = Object.keys(RANGS.neuves).find(cle => RANGS.neuves[cle] === rang);
+    if (neuve) return {module: neuve.split("-")[0], niveau: Number(neuve.split("-")[1])};
+    const id = CODES.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX[code] - (NEUVES_16[code] ? NEUVES_16[code].length : 0));
     return id ? {module: id, niveau: rang - RANGS.debut[id] + 1} : null;
   }
 
@@ -465,7 +504,9 @@
     // une étoile par cœur, `maximum` au plus) viennent de la carte (`tentes`
     // de chaque module) ; une erreur permise, deux à partir de `deuxFauxDes`
     // calculs (environ 80 % de justes). `justes` : pour 6 calculs.
-    tente: Object.freeze({calculs: 6, justes: 5, fauxPermis: 1, maximum: 12, deuxFauxDes: 10, essais: 2, lentMs: 5000}),
+    // Lot V2 « les étoiles coupées » : 5 calculs au moins (`auMoins`) —
+    // « Table de 10 » a 5 faits.
+    tente: Object.freeze({calculs: 6, justes: 5, fauxPermis: 1, maximum: 12, deuxFauxDes: 10, auMoins: 5, essais: 2, lentMs: 5000}),
     // Un retour dans Mes calculs du jour : un calcul ; faux, un 2e ; le 2e
     // juste, c'était un accident (rien ne bouge, elle revient demain). Les
     // deux faux : le retour est raté, et L'ÉTOILE PART TOUT DE SUITE (choix
@@ -1329,6 +1370,21 @@
   //  - F11 : sa troisième case seulement, et les causes de « Une fraction
   //    d'un nombre » (7, 8, 9), qu'aucune page ancienne ne pouvait compter.
   const NEUVES_15 = Object.freeze({modules: Object.freeze(["D10", "D11", "D12", "D14", "F10", "P1", "P2", "D16"]), F11: 2, causesF11: Object.freeze(["7", "8", "9"])});
+  // Lot V2 (version 17) : ce qu'une copie de version 16 ou plus ancienne ne
+  // pouvait pas écrire — les places des 18 étoiles neuves (de 0 : A1 3 à 7,
+  // M1 9 à 12, M4 2 à 7, M5 1, F1 3, P1 3) — repart vide ; et la sorte
+  // gardée dans `x` des onze étoiles coupées (ou changées) s'efface.
+  // (NEUVES_16 : plus haut, avant les rangs.)
+  const COUPEES_16 = Object.freeze({A1: Object.freeze([0, 1]), M1: Object.freeze([0, 1, 4, 5]), M4: Object.freeze([0, 1]), M5: Object.freeze([0]), F1: Object.freeze([0]), P1: Object.freeze([0])});
+  function viderNeuves16(parcours) {
+    Object.keys(NEUVES_16).forEach(id => {
+      const ligne = parcours.modules[id];
+      if (!ligne) return;
+      const vide = moduleVide(id);
+      NEUVES_16[id].forEach(i => Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; }));
+      COUPEES_16[id].forEach(i => { ligne.x[i] &= X_RATE + X_SECOND; });
+    });
+  }
   // (Une progression ne porte que les modules touchés : un module absent est
   // vide.)
   function viderNeuves15(parcours) {
@@ -1353,12 +1409,12 @@
     parcours.epoque = entier(brut.epoque, 0, 1000000);
     const jour = dateOuNull(aujourdhui) || jourLocal();
     const lue = versionDe(brut);
-    const xMax = lue === VERSION || lue === VERSION_15 || lue === VERSION_14 ? X_MAX : X_RATE + X_SECOND;
+    const xMax = lue === VERSION || lue === VERSION_16 || lue === VERSION_15 || lue === VERSION_14 ? X_MAX : X_RATE + X_SECOND;
     // (Les étoiles neuves de La 6e : vides dans une copie d'avant la version
     // 15 — viderNeuves15.)
-    const ancienne = lue !== VERSION && lue !== VERSION_15;
+    const ancienne = lue !== VERSION && lue !== VERSION_16 && lue !== VERSION_15;
     if (lue === VERSION_REPRISE) brut = reprendreVersion12(brut, jour);
-    else if (lue !== VERSION && lue !== VERSION_15 && lue !== VERSION_14 && lue !== VERSION_13) return parcours;
+    else if (lue !== VERSION && lue !== VERSION_16 && lue !== VERSION_15 && lue !== VERSION_14 && lue !== VERSION_13) return parcours;
     if (brut.modules && typeof brut.modules === "object" && !Array.isArray(brut.modules)) {
       CODES.forEach(id => {
         if (!Object.prototype.hasOwnProperty.call(brut.modules, id)) return;
@@ -1366,6 +1422,8 @@
       });
     }
     if (ancienne) viderNeuves15(parcours);
+    // (Lot V2 : les étoiles neuves et les sortes des étoiles coupées.)
+    if (lue !== VERSION) viderNeuves16(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1472,13 +1530,16 @@
   // ([{etage, nom, cles}]) et les liens « d'abord » ({étoile: étoile à gagner
   // avant}). L'ÉTAGE d'une étoile est le palier de son niveau. Seules les
   // étoiles des modules construits sont sur la carte.
+  // Lot V2 : `neuves`, les étoiles neuves du lot V2 (elles ne ferment rien :
+  // planDeCarte).
   function normaliserCarte(carte) {
-    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}};
+    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}, neuves: []};
     if (carte && typeof carte === "object") {
       return {modules: Array.isArray(carte.modules) ? carte.modules : [], ordre: Array.isArray(carte.ordre) ? carte.ordre : [],
-        lignes: Array.isArray(carte.lignes) ? carte.lignes : [], dabord: carte.dabord && typeof carte.dabord === "object" ? carte.dabord : {}};
+        lignes: Array.isArray(carte.lignes) ? carte.lignes : [], dabord: carte.dabord && typeof carte.dabord === "object" ? carte.dabord : {},
+        neuves: Array.isArray(carte.neuves) ? carte.neuves.map(String) : []};
     }
-    return {modules: [], ordre: [], lignes: [], dabord: {}};
+    return {modules: [], ordre: [], lignes: [], dabord: {}, neuves: []};
   }
 
   function ficheCarte(carte, id) {
@@ -1495,6 +1556,14 @@
     return fiche && Array.isArray(fiche.paliers) ? entier(fiche.paliers[niveau - 1], 0, 9) : fiche ? entier(fiche.palier, 0, 9) : 0;
   }
 
+  // Lot V2 : une « base » des tables (« Table de 2 »…) s'apprend dans Défi
+  // tables — le numéro de la table que son J'apprends y ouvre (0 : une étoile
+  // qui s'apprend ici).
+  function tableDe(carte, id, niveau) {
+    const fiche = ficheCarte(carte, id);
+    return fiche && Array.isArray(fiche.tables) ? entier(fiche.tables[niveau - 1], 0, 10) : 0;
+  }
+
   function typeDe(carte, id, niveau) {
     const fiche = ficheCarte(carte, id);
     return fiche && Array.isArray(fiche.types) && fiche.types[niveau - 1] === "F" ? "F" : "P";
@@ -1503,7 +1572,7 @@
   // carte ne le dit pas), et ce qu'il faut pour la gagner.
   function calculsDeTentative(carte, id, niveau) {
     const fiche = ficheCarte(carte, id);
-    return fiche && Array.isArray(fiche.tentes) ? entier(fiche.tentes[niveau - 1], SEUILS.tente.calculs, SEUILS.tente.maximum, SEUILS.tente.calculs) : SEUILS.tente.calculs;
+    return fiche && Array.isArray(fiche.tentes) ? entier(fiche.tentes[niveau - 1], SEUILS.tente.auMoins, SEUILS.tente.maximum, SEUILS.tente.calculs) : SEUILS.tente.calculs;
   }
   function compteDeTentative(total) {
     const calculs = entier(total, 1, SEUILS.tente.maximum, SEUILS.tente.calculs);
@@ -1542,18 +1611,29 @@
       const etage = palierDe(carte, id, niveau);
       const cle = `${id}-${niveau}`;
       if (!etage || etage > SEUILS.ceintures.nombre || etoiles.has(cle)) return;
-      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau),
+      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau), tables: tableDe(carte, id, niveau),
         ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
       etoiles.set(cle, etoile);
       ordre.push(etoile);
     });
     const lignes = [];
+    // Lot V2 « les étoiles coupées » : une étoile neuve attend celle d'avant
+    // dans sa ligne ; une étoile d'avant le lot attend la première d'avant
+    // elle qui n'est pas neuve — les étoiles neuves ne ferment rien (rien de
+    // ce qui était ouvert ne se referme).
+    const neuves = new Set(c.neuves);
+    const avantDe = (liste, place) => {
+      if (!place) return null;
+      if (neuves.has(liste[place].cle)) return liste[place - 1].cle;
+      for (let k = place - 1; k >= 0; k -= 1) if (!neuves.has(liste[k].cle)) return liste[k].cle;
+      return null;
+    };
     const poser = (etage, nom, cles) => {
       const liste = cles.map(cle => etoiles.get(cle)).filter(e => e && e.etage === etage && e.ligne < 0).sort((x, y) => x.rang - y.rang);
       if (!liste.length) return;
       const ligne = {etage, nom: String(nom || ""), etoiles: liste};
       liste.forEach((etoile, place) => {
-        etoile.ligne = lignes.length; etoile.nomLigne = ligne.nom; etoile.place = place; etoile.avant = place ? liste[place - 1].cle : null;
+        etoile.ligne = lignes.length; etoile.nomLigne = ligne.nom; etoile.place = place; etoile.avant = avantDe(liste, place);
       });
       lignes.push(ligne);
     };
@@ -1687,7 +1767,7 @@
     const i = etoile.index;
     const visible = etoile.etage <= reglage;
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
-      type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
+      type: etoile.type, tables: etoile.tables, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
       aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, reprise: 0, attend: null, tente: "", rate: false,
       due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
@@ -2124,7 +2204,10 @@
     // Un J'apprends commencé se reprend ; un « Je tente » déjà raté sur
     // l'étoile : J'apprends (lot correctif du 29/11 : « Je tente » n'est plus
     // refusé, c'est ce raté qui décide) ; sinon « Je tente ».
-    const actionDe = etat => (etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
+    // (Lot V2 : une base des tables s'apprend dans Défi tables — « Continuer »
+    // y propose toujours « Je tente » ; après un raté, il descend comme
+    // ailleurs.)
+    const actionDe = etat => (etat.tables ? "tente" : etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
     const tient = etat => sansPaquet || tientDansLeTemps(parcours, actionDe(etat), aujourdhui);
     const restes = new Map();
     for (const etage of ordreDesEtages(reglage)) {
@@ -3232,6 +3315,31 @@
     }
   }
 
+  // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
+  // carte du noyau chargé dans la page (MATHSGO_DEFI_CALCUL_CORE,
+  // VERSION_CARTE). Un noyau sans cette marque est celui de la version 16 ;
+  // sans noyau chargé du tout (Node, une page qui ne s'en sert pas), rien à
+  // comparer. La version ANNONCÉE au serveur (`VERSION`, plus bas) est la
+  // plus petite des deux : une page mélangée dit 16, le serveur la refuse
+  // (« version_min » 17) et elle retombe sur « Page ancienne : recharge la
+  // page. », sans rien enregistrer.
+  const VERSION_CARTE_SANS_MARQUE = 16;
+  function versionDuNoyau() {
+    try {
+      const noyau = typeof globalThis !== "undefined" ? globalThis.MATHSGO_DEFI_CALCUL_CORE : undefined;
+      if (!noyau || typeof noyau !== "object") return VERSION;
+      return Number.isInteger(noyau.VERSION_CARTE) ? noyau.VERSION_CARTE : VERSION_CARTE_SANS_MARQUE;
+    } catch (_) {
+      return VERSION;
+    }
+  }
+  function versionAnnoncee() {
+    return Math.min(VERSION, versionDuNoyau());
+  }
+  function noyauEnRetard() {
+    return versionAnnoncee() < VERSION;
+  }
+
   // Correctif F4 (point 5, relecture de Codex) : la copie de l'appareil
   // a-t-elle été écrite par une page PLUS RÉCENTE que ce moteur (sa version
   // est plus haute, 1500 compris) ? Une page restée ouverte sur l'ancienne
@@ -3239,7 +3347,15 @@
   // serveur la refuse déjà : « version_min ») : elle passe en lecture seule
   // (« Page ancienne : recharge la page. »). Une copie absente ou illisible
   // n'est pas « plus récente ».
+  // Correctif V2 (relecture de Codex du 30/11, point 4) : aussi quand la
+  // page a démarré avec des scripts MÉLANGÉS — une page et son noyau de
+  // version 16 restés en cache, servis avec ce moteur de version 17 (ou
+  // l'inverse) : elle jouerait la carte de 16 et rangerait ses sortes dans
+  // une progression de 17. Elle passe en lecture seule, comme une page
+  // ancienne : la page de version 16 appelle déjà cette fonction à son
+  // démarrage et avant chaque écriture, chaque envoi.
   function versionEnAvance(stockage, code) {
+    if (noyauEnRetard()) return true;
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
       if (!brut) return false;
@@ -3257,6 +3373,47 @@
       if (versionEnAvance(stockage, code)) return false;
       stockage.setItem(cleStockage(code, stockage), JSON.stringify(sansPrenomSousCode(normaliserParcours(parcours), code)));
       return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Correctif V2 (relecture de Codex du 30/11, point bloquant) : deux
+  // onglets du même appareil. Une fusion faite APRÈS une attente (la réponse
+  // du serveur au démarrage, la réponse d'un envoi) partait du parcours que
+  // la page avait en mémoire AVANT l'attente : une étoile rangée pendant ce
+  // temps par l'autre onglet (une page de version 16 restée ouverte, par
+  // exemple) était récrite sans elle, et perdue. La page reprend donc ici la
+  // copie de l'appareil DU MOMENT et la fusionne avec la sienne (le plus
+  // avancé gagne, fusionner) avant de l'interpréter et de l'écrire.
+  // Rend {parcours, lectureSeule} : `lectureSeule` quand la copie a été
+  // écrite par une page plus récente (versionEnAvance) — rien n'est
+  // fusionné, la page passe en « Page ancienne ». Une copie absente ou
+  // illisible : le parcours de la page, tel quel.
+  function avecLaCaseDuMoment(stockage, code, parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+    if (versionEnAvance(stockage, code)) return {parcours, lectureSeule: true};
+    let lu = null;
+    try {
+      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
+      lu = brut ? JSON.parse(brut) : null;
+    } catch (_) {
+      lu = null;
+    }
+    if (!lu || typeof lu !== "object") return {parcours, lectureSeule: false};
+    const ici = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
+    return {parcours: fusionner(parcours, ici, {aujourdhui, carte, palier}), lectureSeule: false};
+  }
+
+  // Correctif V2 : la copie de l'appareil a-t-elle été écrite par une page
+  // d'une version d'AVANT celle-ci (un onglet de version 16 resté ouvert) ?
+  // La page la fusionne alors avant de la récrire (avecLaCaseDuMoment) — ce
+  // qui n'arrive qu'une fois : récrite, elle est de cette version.
+  function caseAncienne(stockage, code) {
+    try {
+      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
+      if (!brut) return false;
+      const lue = versionDe(JSON.parse(brut));
+      return lue > 0 && lue < VERSION;
     } catch (_) {
       return false;
     }
@@ -3826,7 +3983,7 @@
     const distant = normaliserParcours(recu, {aujourdhui});
     const fusion = fusionner(ici, distant, {aujourdhui, carte, palier});
     const sansPrenom = p => JSON.stringify(Object.assign({}, p, {prenom: ""}));
-    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || versionDe(recu) === VERSION_13 || versionDe(recu) === VERSION_14 || versionDe(recu) === VERSION_15 || sansPrenom(fusion) !== sansPrenom(distant)};
+    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || versionDe(recu) === VERSION_13 || versionDe(recu) === VERSION_14 || versionDe(recu) === VERSION_15 || versionDe(recu) === VERSION_16 || sansPrenom(fusion) !== sansPrenom(distant)};
   }
 
   // ---------------------------------------------- ce que lit le professeur
@@ -4133,11 +4290,18 @@
   }
 
   return Object.freeze({
-    VERSION,
+    // Correctif V2 (point 4) : la version ANNONCÉE (versionAnnoncee) — 17,
+    // ou 16 quand le noyau chargé n'est pas de la version 17. La page la lit
+    // pour lire au serveur ; une page de version 16 aussi.
+    get VERSION() { return versionAnnoncee(); },
+    versionAnnoncee,
     VERSION_REPRISE,
     VERSION_13,
     VERSION_14,
     VERSION_15,
+    VERSION_16,
+    // Lot V2 : les places neuves de la version 17.
+    NEUVES_16,
     COUPE_K1B,
     // Correctif K1b : les deux étages du compteur d'une moitié du haut.
     COMPTEURS_K1B: Object.freeze({heriteMax: COMPTEUR_HERITE_MAX, joue: COMPTEUR_JOUE}),
@@ -4233,6 +4397,9 @@
     cleStockage,
     charger,
     sauver,
+    // Correctif V2 (point bloquant) : la case du moment, fusionnée.
+    avecLaCaseDuMoment,
+    caseAncienne,
     versionEnAvance,
     effacer,
     purger,

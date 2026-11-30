@@ -248,11 +248,13 @@ test("les fractions : le Je représente de la leçon est une addition (F8-1, F9-
 test("les données ne changent pas : progression en version 11, clés des calculs, copie serveur, cache", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   // (Lot K1 « la carte chez l'élève » : la progression passe en version 12 ; lot K1b : 13.)
-  assert.match(parcours, /VERSION\s*=\s*16\b/, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils »)");
+  assert.match(parcours, /VERSION\s*=\s*17\b/, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 17 depuis le lot V2)");
   // Les clés des calculs (les boîtes de Mes calculs du jour) : inchangées.
   // (Relevées sur le main ea9ab921 : les séries tirées, 40 graines, sont
   // aussi les mêmes, calcul pour calcul.)
-  const CLES = {"A1-1": ["A1-1-3-x-10", "A1-1-10-7-x"], "A1-3": ["A1-3-14-6", "A1-3-7-x-12"], "A11-1": ["A11-1-157-5"], "A11-3": ["A11-3-601-4", "A11-3-3005-8"],
+  // (Lot V2 : les amis de 10 et leurs calculs imposés passent à « Les amis de 10 », A1-6 ;
+  // A1-1 impose 3 + 2.)
+  const CLES = {"A1-1": ["A1-1-3-2"], "A1-6": ["A1-6-3-x-10", "A1-6-10-7-x"], "A1-3": ["A1-3-14-6", "A1-3-7-x-12"], "A11-1": ["A11-1-157-5"], "A11-3": ["A11-3-601-4", "A11-3-3005-8"],
     // Lot K1b : cinq de ces niveaux sont coupés en deux. La moitié du bas (CP) garde son numéro
     // et prend des calculs à 2 chiffres ; les calculs d'avant passent à la moitié du haut (CE1),
     // sous son numéro neuf — 153 + 5 est « A10-4-153-5 ». Aucune clé de calcul n'est gardée
@@ -264,8 +266,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261129-2/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261130-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261130-1/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 

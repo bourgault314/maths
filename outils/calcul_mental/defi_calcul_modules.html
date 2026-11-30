@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261129-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261130-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261130-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261130-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261129-2"></script>
+  <script src="./defi_calcul_core.js?v=20261130-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261130-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261130-1"></script>
   <script>
     (() => {
       "use strict";
@@ -862,7 +862,10 @@
           // toute fusion (PARCOURS.recevoir). Écrit par une page plus
           // récente : rien n'est fusionné, rien ne s'écrit ni ne part plus
           // d'ici — lecture seule, « Page ancienne : recharge la page. ».
-          const recu = PARCOURS.recevoir(parcours, donnees.parcours, optionsFusion());
+          // (Correctif V2, point bloquant : la case du moment d'abord, comme
+          // au démarrage — un autre onglet a pu l'écrire pendant l'envoi.)
+          const relue = PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion());
+          const recu = relue.lectureSeule ? relue : PARCOURS.recevoir(relue.parcours, donnees.parcours, optionsFusion());
           if (recu.lectureSeule) {
             pageAncienne = true;
             renderRepere();
@@ -950,6 +953,17 @@
         if (MODE_PROF) return;
         // (Correctif F4, point 5 : une copie plus récente n'est jamais écrasée.)
         if (pageAncienne || verifierPageAncienne()) { renderRepere(); return; }
+        // Correctif V2 (relecture de Codex du 30/11, point bloquant) : une
+        // case écrite par une page d'une version d'avant (un onglet de version
+        // 16 resté ouvert, qui a pu y ranger une étoile depuis le démarrage de
+        // celle-ci) est fusionnée avant d'être récrite — avec ou sans code, en
+        // ligne ou pas. Une fois récrite, elle est de cette version : la
+        // fusion n'a lieu qu'une fois.
+        if (PARCOURS.caseAncienne(storage(), codeSuivi)) {
+          const relue = PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion());
+          if (relue.lectureSeule) { pageAncienne = true; renderRepere(); return; }
+          parcours = relue.parcours;
+        }
         PARCOURS.sauver(storage(), parcours, codeSuivi);
       }
 
@@ -1475,8 +1489,14 @@
           // la reçoit quand même (un serveur d'avant ce lot) — dans les deux
           // cas, lecture seule : rien n'est fusionné, écrit ni envoyé.
           const refusee = reponse.statut === 400 && reponse.donnees && reponse.donnees.erreur === "Page ancienne : recharge la page.";
-          const recu = !suiviHorsLigne && reponse.donnees.existe ? PARCOURS.recevoir(parcours, reponse.donnees.parcours, optionsFusion()) : null;
-          if (refusee || (recu && recu.lectureSeule)) {
+          // Correctif V2 (relecture de Codex du 30/11, point bloquant) : la
+          // case de l'appareil est RELUE au retour du serveur et fusionnée
+          // avant tout — un autre onglet a pu y ranger une étoile pendant
+          // l'attente ; avant, la fusion partait du parcours lu au démarrage
+          // et l'écrivait sans elle.
+          const relue = !refusee && !suiviHorsLigne && reponse.donnees.existe ? PARCOURS.avecLaCaseDuMoment(storage(), code, parcours, optionsFusion()) : null;
+          const recu = relue && !relue.lectureSeule ? PARCOURS.recevoir(relue.parcours, reponse.donnees.parcours, optionsFusion()) : null;
+          if (refusee || (relue && relue.lectureSeule) || (recu && recu.lectureSeule)) {
             pageAncienne = true;
             renderRepere();
             if (!state.running) renderParcours();
@@ -2508,6 +2528,20 @@
         return `${compte.calculs}\u00a0calculs · ${compte.justes}\u00a0justes pour\u00a0gagner`;
       };
       const BOUTON_APPRENDS = "On te montre, puis tu t’entraînes.";
+      // Lot V2 « les étoiles coupées » (point 9 du 29/11, l'idée de Gwenaël) :
+      // les bases des tables (« Table de 2 »…) s'apprennent dans Défi
+      // tables — leur « J'apprends » l'ouvre, dans un autre onglet (comme
+      // « Ouvrir Défi tables » à la fin d'une série) ; le « Je tente » reste
+      // ici. Défi tables ne sait pas s'ouvrir sur une table : son parcours.
+      const BOUTON_TABLES = "Dans Défi tables.";
+      const estBase = (id, n) => { const t = CORE.niveauDe(`${id}-${n}`); return Boolean(t && t.niveau.defiTables); };
+      // (Correctif V2, relecture de Codex du 30/11 : « noreferrer » — ce que
+      // l'élève aurait ajouté à l'adresse de Défi calcul ne part pas avec.)
+      function ouvrirDefiTables() {
+        window.open("./defi_tables.html#parcours", "_blank", "noopener,noreferrer");
+      }
+      // Le bouton « J'apprends » d'une étoile : [texte, petit texte, action].
+      const apprendsDe = (id, n, lancer) => (estBase(id, n) ? ["J’apprends", BOUTON_TABLES, ouvrirDefiTables] : ["J’apprends", BOUTON_APPRENDS, lancer]);
       const BOUTON_ENCORE = "S’entraîner ne fait perdre aucune étoile.";
 
       function ouvrirPanneau(id, n, depuis = null) {
@@ -2527,8 +2561,9 @@
         const tente = () => { fermerPanneau(false); lancerTentative(id, n); };
         const apprends = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerApprends(id, n, "seance", {depart: etatEtoile(id, n).reprise || 0})); };
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
+        const [texteApprends, petitApprends, actionApprends] = apprendsDe(id, n, apprends);
         if (MODE_PROF) {
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
         } else if (e.etat === "fermee") {
           const fort = document.createElement("b");
           fort.textContent = "Fermée.";
@@ -2551,7 +2586,7 @@
           // Après un « Je tente » raté (lot P1, planche P1-3 A), « Plus
           // facile », avec le nom de l'étoile, sur une rangée à part dessous,
           // quand il existe ; il ouvre son panneau.
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));
           const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;
           if (facile) {
             const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
@@ -4109,7 +4144,8 @@
         // aller au bout (25 pour Je m'entraîne, 20 pour « encore »).
         const maximum = genre === "rattrape" ? PARCOURS.SEUILS.rattrapage.maximum : PARCOURS.SEUILS.entraine.maximum;
         // (Lot C1 : « encore » commence au dessin — 2 calculs aidés.)
-        const calculs = CORE.genererSerie(`${id}-${n}`, {graine: nouvelleGraine(), genre: "entraine", total: maximum, exclure: trouve.niveau.apprends.textes, aides: genre === "rattrape" ? 2 : null});
+        // (Lot V2 : une base des tables n'a pas de leçon ici.)
+        const calculs = CORE.genererSerie(`${id}-${n}`, {graine: nouvelleGraine(), genre: "entraine", total: maximum, exclure: trouve.niveau.apprends ? trouve.niveau.apprends.textes : [], aides: genre === "rattrape" ? 2 : null});
         if (!calculs.length) return;
         // Je m'entraîne commence à l'outil à manipuler quand le niveau en a
         // un (pas de perles au-delà de 100 : à l'image) ; « encore », à l'image.
@@ -5073,6 +5109,16 @@
         const serie = state.serie;
         if (serie && serie.perimee) { quitterSerie(); return; }
         arreterActivite();
+        // Correctif V2 (relecture de Codex du 30/11) : la page se sait
+        // ancienne (le serveur a refusé sa version, un onglet plus récent a
+        // écrit la case, ou ses scripts sont mélangés) — rien ne s'enregistre
+        // plus : « Je tente » et J'apprends ne comptent plus de gain, et le
+        // bilan le dit au lieu d'annoncer une étoile qui disparaîtrait au
+        // rechargement.
+        if (!MODE_PROF && (serie.genre === "tente" || serie.genre === "apprends") && pagePlusAncienne()) {
+          renderBilanPageAncienne(serie);
+          return;
+        }
         const options = {aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE};
         // Le temps actif d'abord : c'est sur lui que la séance décide si elle
         // continue (lot G1).
@@ -5119,6 +5165,20 @@
         // Une ceinture gagnée a son écran d'abord, puis le bilan de l'étape.
         if (gagnees.length) { montrerCeintures(gagnees, bilan); return; }
         bilan();
+      }
+
+      // Correctif V2 : le bilan d'une page ancienne — l'étoile vide, le
+      // message de la ligne du haut (« Page ancienne : recharge la page. »),
+      // le nom de l'étoile, et le retour à la carte. Rien n'a été compté.
+      function renderBilanPageAncienne(serie) {
+        poserVerdict({classe: "is-neutre", icone: "", titre: ""});
+        $("result-suite").replaceChildren(
+          carteResultat({etat: "aGagner", titre: "Page ancienne : recharge la page.", texte: nomCompetence(serie.module, serie.niveau), vide: true}),
+          lienDiscret("← La carte", () => ouvrirCarte()));
+        majFilDeBilan();
+        $("corrections").replaceChildren();
+        show("result");
+        state.titreResultat = "carte-resultat-titre";
       }
 
       // Le bilan d'une étape finie. `fin` : la séance s'est finie avec elle
@@ -5248,7 +5308,8 @@
         // semaine ; sinon demain.
         const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);
         const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";
-        const apprendre = () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
+        const apprendre = estBase(serie.module, serie.niveau) ? ouvrirDefiTables
+          : () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
         if (suivi.reussi) {
           const suivante = etoileSuivanteDansLaLigne(serie.module, serie.niveau);
           $("result").classList.add("is-fete");
@@ -5306,7 +5367,7 @@
           const e = etatEtoile(id, n);
           const boutons = [];
           if (e.actions.tente) boutons.push(["Je tente", "secondary", () => lancerTentative(id, n)]);
-          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
+          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", estBase(id, n) ? ouvrirDefiTables : () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
           // (Correctif K1, relecture de Codex du 26/11 : les deux boutons
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance
@@ -5326,7 +5387,7 @@
         lien.className = "secondary";
         lien.href = "./defi_tables.html";
         lien.target = "_blank";
-        lien.rel = "noopener";
+        lien.rel = "noopener noreferrer";
         lien.textContent = "Ouvrir Défi tables";
         const rangee = document.createElement("div");
         rangee.className = "boutons renvoi-tables";

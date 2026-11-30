@@ -432,7 +432,13 @@ const CATALOGUE_APPLIS = [
         // renvoyée, sa progression l'effacerait, et deux appareils se
         // départageraient de nouveau mal. (Le moteur de la
         // version 16 relit une ligne de version 15 sans rien perdre.)
-        'version_min' => 16,
+        // Lot V2 « les étoiles coupées » (30/11/2026) : 17. Dix étoiles se
+        // coupent, dix-huit étoiles neuves au bout de six modules (A1, M1,
+        // M4, M5, F1, P1) : une page de version 16 couperait ces six lignes
+        // et jetterait les étoiles neuves. (Le moteur de la version 17 relit
+        // une ligne de version 16 sans rien perdre ; seule la sorte gardée
+        // dans `x` des étoiles coupées s'efface.)
+        'version_min' => 17,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une

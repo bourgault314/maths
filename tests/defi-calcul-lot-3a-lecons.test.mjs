@@ -31,8 +31,8 @@ const tirages = (cle, n = 40) => {
   return [...vus.values()];
 };
 
-test("les leçons (141 depuis le lot K1b) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 151, "lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
+  assert.equal(NIVEAUX.length, 163, "lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -48,7 +48,8 @@ test("les leçons (141 depuis le lot K1b) : À retenir reprend le calcul de « O
 //  - « décidé » : J'écris choisi par Gwenaël (cahier du lot 3a) ;
 //  - « 3b » : à reprendre au lot 3b (chaque sorte annoncée, fractions).
 const AUTRE_SORTE = Object.freeze({
-  "A1-1": "taille : 10 = 8 + ?, la même paire écrite à l'envers",
+  // (Lot V2 : la leçon des amis de 10, d'A1-1, passe à « Les amis de 10 », A1-6.)
+  "A1-6": "taille : 10 = 8 + ?, la même paire écrite à l'envers",
   "A11-1": "taille", "A10-5": "taille : le saut grandit (+ 5, puis + 7)", "A11-4": "taille", "A11-3": "taille",
   // (Lot K1b : A2-6, la moitié CE1 d'A2-1 — la leçon complète de peu, J'écris de plus ;
   // A10-1, A10-2 et A11-2 sont au CP, leur J'écris est de la sorte de la leçon ;
@@ -59,8 +60,11 @@ const AUTRE_SORTE = Object.freeze({
   "F4-1": "taille : un partage, des objets puis une mesure",
   // (Lot 7e-2 : F3-3, la leçon et J'écris sur un quart, la moitié de la moitié.)
   "D1-2": "taille : chaque morceau dans sa colonne", "D1-3": "taille : chaque morceau dans sa colonne",
+  // (Lot V2 : M4-1 et M4-2 montrent le facteur manquant, 4 × ? = 28.)
   "M4-1": "décidé : J'écris sur la division (remarque 61)", "M4-2": "décidé : J'écris sur la division (remarque 61)",
   "F1-1": "décidé : 0,7 = 7/?",
+  // (Lot V2 : les centièmes, F1-4, la même leçon que les dixièmes.)
+  "F1-4": "décidé : 0,07 = 7/?",
   // Lot 6 « fraction à deux cases » (18/11/2026, choix de Gwenaël) : On te
   // montre 7 × 3/7 = 3 (la définition), J'écris sur la fraction cherchée,
   // 3 × □ = 2.
@@ -71,7 +75,8 @@ const AUTRE_SORTE = Object.freeze({
   "D10-2": "décidé : On te montre 0,1 × 0,1, J'écris l'écriture en fraction",
   "D16-1": "décidé : On te montre « proche de », J'écris « où va la virgule », l'arrondi en étapes",
   "F10-1": "décidé : On te montre le produit des dénominateurs, J'écris un dénominateur commun plus petit",
-  "P1-1": "décidé : On te montre le décimal, J'écris la fraction",
+  // (Lot V2 : J'écris sur la proportion, « 3 sur 10, c'est ? % ».)
+  "P1-1": "décidé : On te montre le décimal, J'écris la proportion",
   "P2-1": "décidé : On te montre 25 %, J'écris 75 %",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
@@ -106,7 +111,9 @@ test("les leçons du cahier 3a : la sorte du calcul montré et de J'écris", () 
     // (Lot C4a : M1-5, le double d'un nombre rond.)
     // (Lot K1b : M1-1 et M1-2, au CP, montrent en plus la dizaine entière —
     // double de 40, moitié de 80 —, la même opération.)
-    if (!["M1-5", "M1-1", "M1-2"].includes(cle)) assert.equal(CORE.niveauDe(cle).niveau.apprends.autre, undefined, `${cle} : plus de deuxième façon`);
+    // (Lot V2 : les dizaines entières passent à leur étoile, M1-10 ; M1-1 et
+    // M1-2 n'ont plus de deuxième façon.)
+    if (cle !== "M1-5") assert.equal(CORE.niveauDe(cle).niveau.apprends.autre, undefined, `${cle} : plus de deuxième façon`);
   });
   // Lot K1b : les trois moitiés du haut, la même règle (le double : M1-7 ; la moitié : M1-8, M1-9).
   ["M1-7", "M1-8", "M1-9"].forEach((cle, i) => {
@@ -116,7 +123,13 @@ test("les leçons du cahier 3a : la sorte du calcul montré et de J'écris", () 
     assert.equal(CORE.sorteDansNiveau(cle, ecris), CORE.sorteDansNiveau(cle, montre), cle);
     assert.equal(CORE.niveauDe(cle).niveau.apprends.autre, undefined, `${cle} : pas de deuxième façon`);
   });
-  ["M1-1", "M1-2"].forEach(cle => assert.match(espaces(CORE.niveauDe(cle).niveau.apprends.autre.phrase), /^Pour une dizaine entière, je (double|coupe) les dizaines( en deux)? :$/, cle));
+  // (Lot V2 : M1-10, les dizaines entières — le double montré, la moitié en deuxième façon.)
+  assert.equal(espaces(CORE.niveauDe("M1-10").niveau.apprends.autre.phrase), "Pour la moitié, je coupe les dizaines en deux :");
+  ["M1-10", "M1-11", "M1-12", "M1-13"].forEach(cle => {
+    const {montre, ecris} = CORE.niveauDe(cle).niveau.apprends.calculs;
+    assert.equal(ecris.forme, montre.forme, cle);
+    assert.equal(CORE.sorteDansNiveau(cle, ecris), CORE.sorteDansNiveau(cle, montre), cle);
+  });
   // La leçon des moitiés : on coupe chaque morceau en deux — moitié de 12 au CP
   // (lot K1b : jusqu'à 20), moitié de 26 au CE2 (de 22 à 40 ; moitié de 34
   // avant le lot : J'écris tiré n'avait plus que « moitié de 36 »).
@@ -134,10 +147,13 @@ test("les leçons du cahier 3a : la sorte du calcul montré et de J'écris", () 
 
 test("les égalités en maths : « 100 = 4 × 25 », puis « 3 × 25 = 75 », une par ligne", async () => {
   const lignes = cle => espaces(CORE.niveauDe(cle).niveau.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d])/).map(t => AIDES.bilanEnDeux(t));
-  assert.deepEqual(lignes("M5-1").map(l => l.calcul), ["100 = 4 × 25", "3 × 25 = 75"]);
+  // (Lot V2 : la table de 25 passe à M5-2 ; M5-1 fait 60 et 100.)
+  assert.deepEqual(lignes("M5-2").map(l => l.calcul), ["100 = 4 × 25", "3 × 25 = 75"]);
+  assert.deepEqual(lignes("M5-1").map(l => l.calcul), ["60 = 2 × 30 = 3 × 20 = 4 × 15", "60 = 5 × 12 = 6 × 10", "100 = 2 × 50 = 4 × 25 = 5 × 20"]);
   assert.deepEqual(lignes("F8-2").map(l => l.calcul), ["1 = 3/3", "1 − 2/3 = 3/3 − 2/3 = 1/3"]);
-  assert.deepEqual(lignes("F1-1").map(l => l.calcul), ["1/10 = 0,1", "3/10 = 0,3"]);
-  assert.deepEqual(lignes("M4-1").map(l => [l.phrase, l.calcul]), [["", "7 × 4 = 4 × 7 = 28"], ["Dans 28, il y a 7 fois 4.", "28 ÷ 4 = 7"], ["Il y a aussi 4 fois 7.", "28 ÷ 7 = 4"]]);
+  assert.deepEqual(lignes("F1-1").map(l => l.calcul), ["1/10 = 0,1", "3/10 = 0,3", "9/10 = 0,9"]);
+  assert.deepEqual(lignes("F1-4").map(l => l.calcul), ["1/100 = 0,01", "7/100 = 0,07"]);
+  assert.deepEqual(lignes("M4-1").map(l => [l.phrase, l.calcul]), [["", "4 × 7 = 7 × 4 = 28"], ["Dans 28, il y a 7 fois 4.", "28 ÷ 4 = 7"], ["Il y a aussi 4 fois 7.", "28 ÷ 7 = 4"]]);
   // La page écrit chaque calcul sur sa ligne dès qu'un bilan a plusieurs phrases qui finissent par un calcul.
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   assert.match(page, /if \(lignes\.length > 1 && lignes\.every\(Boolean\)\)/);

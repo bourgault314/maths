@@ -28,11 +28,14 @@ const enAttente = (etapes, texte) => {
   const caches = CORE.cachesEcris(etapes, texte);
   return etapes.map((etape, j) => etape.texte.split(" ").map((m, i) => (caches[j].some(c => c[0] === i) ? m.replace(/\d+(?:[  ]\d{3})*(?:,\d+)?/, "▒") : m)).join(" ")).map(espaces);
 };
-const NIVEAUX = CORE.carte().modules.flatMap(m => (CORE.moduleDe(m.id).niveaux || []).map((n, i) => `${m.id}-${i + 1}`));
+// (Lot V2 : par leur numéro — P1-4 suit P1-1, deux niveaux réservés entre eux.)
+const NIVEAUX = CORE.carte().modules.flatMap(m => (CORE.moduleDe(m.id).niveaux || []).map(n => `${m.id}-${n.n}`));
 
 test("J'écris : une ligne qui attend son tour cache le nombre que l'élève doit encore trouver plus haut", () => {
   const vu = cle => enAttente(lecon(cle).ecris.etapes, lecon(cle).calculs.ecris.texte);
-  assert.deepEqual(vu("A1-2"), ["7 + 3 = □", "▒ + 2 = □", "7 + 5 = □"]);
+  // (Lot V2 : « Passer 10 avec 9 et 8 » a la leçon d'avant de « Sommes jusqu'à 20 ».)
+  assert.deepEqual(vu("A1-8"), ["8 + 2 = □", "▒ + 4 = □", "8 + 6 = □"]);
+  assert.deepEqual(vu("A1-2"), ["10 + 7 = □", "7 + 10 = □"]);
   assert.deepEqual(vu("A11-1"), ["6 − 3 = □", "486 − 3 = □"], "le 3 de 486 − 3 est donné");
   // (Lot K1b : au CE1, les dénominateurs 2, 3, 4, 5, 6, 8 et 10 — la leçon passe des douzièmes aux dixièmes.)
   assert.deepEqual(vu("F8-2"), ["1 = □/10", "▒/10 − 3/10 = □/10"], "le numérateur seul");
@@ -135,8 +138,8 @@ test("ordinateur : « Avec le dessin » prend sa place dans la ligne, après « 
   assert.match(css, /#play \.status \.seance-fil \{ position: static; min-height: 0; margin: 0; \}/);
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261129-1/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261129-2/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul\.css\?v=20261130-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261130-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });

@@ -124,5 +124,6 @@ test("compter : un palier se compte sur ce qui est construit", () => {
   // Les comptes : palier 3 sur ses compétences construites, pas sur toutes.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), {modules: CARTE.modules.filter(f => f.construit), ordre: CARTE.ordre});
   assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6].map(n => duPalier(n).length));
-  assert.deepEqual(compte.paliers.map(p => p.total), [14, 20, 19, 33, 43, 22], "lot K1b : six étages");
+  // (Lot V2 « les étoiles coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.)
+  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 23], "lot K1b : six étages");
 });

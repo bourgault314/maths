@@ -4451,7 +4451,9 @@
   //        0 ou 1), total, texte (« 7 + 8 »), revele}
   function presqueDouble(o) {
     const ligne = o.revele ? `${o.texte} = ${o.a} + ${o.a} + 1 = ${o.total}` : `${o.a} + ${o.a} + 1 = ?`;
-    return rekenrekImage({rangees: [o.a + (o.plus === 0 ? 1 : 0), o.a + (o.plus === 1 ? 1 : 0)], entoure: {rangee: o.plus, perle: o.a}, ligne,
+    // (Lot V2, J'écris des presque-doubles : `sansPlus`, la perle en plus
+    // n'est pas encore entourée — rien de vert avant la première étape.)
+    return rekenrekImage({rangees: [o.a + (o.plus === 0 ? 1 : 0), o.a + (o.plus === 1 ? 1 : 0)], entoure: o.sansPlus ? null : {rangee: o.plus, perle: o.a}, ligne,
       label: `${o.a} perles sur une rangée, ${o.a} sur la suivante, puis 1 de plus : ${ligne}`});
   }
   // Le rekenrek en dessin (lot 3b) : quelques rangées, leurs perles

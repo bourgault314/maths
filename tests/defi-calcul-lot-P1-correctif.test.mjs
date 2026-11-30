@@ -134,6 +134,7 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
   const calculDuJour = (date, sorte = 0) => C.genererUn("M3-1", (C.graineDe(date + ":") + rang * 977) >>> 0,
     {tour: Math.round(Date.parse(date + "T12:00:00Z") / 86400000) + rang, sorte});
   const janvier = calculDuJour("2026-01-08");
+  // (Lot V2, correctif après Codex : le rang de M3-1 est de nouveau celui de la version 16 — « 20 × 3 », comme avant.)
   assert.deepEqual([janvier.texte, C.numeroDeSorte(janvier)], ["20 × 3 = □", 2]);
   for (let graine = 1; graine <= 60; graine += 1) {
     const autre = C.genererUn("M3-1", graine, {autreQue: janvier, memeSorte: true});

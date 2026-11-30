@@ -24,11 +24,11 @@ const tous = (cle, n = 120) => {
 const textes = cle => new Set(tous(cle).map(c => espaces(c.texte)));
 const fractions = texte => [...espaces(texte).matchAll(/(\d+)\/(\d+)/g)].map(m => [Number(m[1]), Number(m[2])]);
 
-test("la carte : 141 compétences en six étages depuis le lot K1b (14, 20, 19, 33, 43, 12 ; 132 en quatre avant) ; F9 et F6 ont un niveau de plus, posé à sa place", () => {
+test("la carte : 169 compétences en six étages depuis le lot V2 (20, 26, 23, 34, 43, 23 ; 151 avant) ; F9 et F6 ont un niveau de plus, posé à sa place", () => {
   const carte = CORE.carte();
   const construits = P.parcoursConstruit(carte);
-  assert.equal(construits.length, 151);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [14, 20, 19, 33, 43, 22]);
+  assert.equal(construits.length, 169);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [20, 26, 23, 34, 43, 23]);
   // (Lot K1b : les étages ont changé de numéro — 3 le CE2, 4 le CM1, 5 le CM2.)
   assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Dénominateurs multiples : dans l’unité"], [4, "Dénominateurs multiples : jusqu’à 20"], [5, "Dénominateurs multiples : au-delà de 20"]]);
   assert.deepEqual(CORE.moduleDe("F6").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions égales : multiplier"], [4, "Fractions égales : jusqu’à 20"], [5, "Fractions égales : diviser"], [5, "Fractions égales : le dénominateur"]]);
@@ -87,17 +87,21 @@ test("F6-2 (CM1) : multiplier une fraction plus grande que 1 jusqu'à 20, ou jus
   assert.equal(espaces(CORE.niveauDe("F6-3").niveau.apprends.ecris.consigne), "10/25 = (10 ÷ 5)/(25 ÷ 5)");
 });
 
-test("× 0 dans les tables (M4-1) : 7 × 0, 0 × 7, 7 × □ = 0 ; jamais 0 × □ = 0 ; pas d'aide, la bande en correction ; l'erreur « recopié »", () => {
-  const zeros = tous("M4-1", 300).filter(c => c.donnees.p === 0);
+// (Lot V2 « les étoiles coupées » : les produits des tables, × 0 compris,
+// sont dans les bases — « Table de 2 », M4-3 ; « Tables de 2 à 5 dans tous
+// les sens » n'a plus que les trous et les divisions, sans × 0.)
+test("× 0 dans les tables (Table de 2, M4-3 depuis le lot V2) : 7 × 0, 0 × 7 ; jamais un trou × 0 ; pas d'aide, la bande en correction ; l'erreur « recopié »", () => {
+  const zeros = tous("M4-3", 300).filter(c => c.donnees.p === 0);
   const t = new Set(zeros.map(c => espaces(c.texte)));
-  ["7 × 0 = □", "0 × 7 = □", "7 × □ = 0", "10 × 0 = □", "1 × □ = 0"].forEach(x => assert.ok(t.has(x), x));
+  ["7 × 0 = □", "0 × 7 = □", "10 × 0 = □", "0 × 1 = □"].forEach(x => assert.ok(t.has(x), x));
+  ["M4-1", "M4-2"].forEach(cle => tous(cle, 100).forEach(c => assert.notEqual(c.donnees.p, 0, `${cle} : ${espaces(c.texte)}`)));
   zeros.forEach(c => {
     assert.equal(c.reponse, 0);
     assert.doesNotMatch(espaces(c.texte), /^0 × □/);
     assert.equal(CORE.aideDe(c), null);
     assert.equal(CORE.imageDe(c).outil, "bande");
   });
-  assert.equal(CORE.nouveauteDe(zeros[0], "M4-1"), null, "pas d'annonce");
+  assert.equal(CORE.nouveauteDe(zeros[0], "M4-3"), null, "pas d'annonce");
   const sept = zeros.find(c => espaces(c.texte) === "7 × 0 = □");
   const d = CORE.diagnostiquer(sept, 7);
   assert.equal(d.c, 4);
@@ -105,7 +109,8 @@ test("× 0 dans les tables (M4-1) : 7 × 0, 0 × 7, 7 × □ = 0 ; jamais 0 × �
   assert.equal(espaces(CORE.diagnostiquer(zeros.find(c => espaces(c.texte) === "0 × 7 = □"), 7).texte), "7 : tu as recopié 7. Ici, on ne prend 7 aucune fois.");
   assert.equal(CORE.moduleDe("M5").erreurs.length, 3, "M5 n'a pas de × 0");
   assert.equal(CORE.tableARevoir([{juste: false, calcul: sept}, {juste: false, calcul: sept}]), 7, "Défi tables : la table de 7, jamais une table de 0");
-  assert.ok(espaces(JSON.stringify(CORE.carteParCoeur("M4-1"))).includes("Fois 0, ça fait toujours 0 : 7 × 0 = 0"));
+  // (Lot V2 : la carte des tables est dans Défi tables.)
+  assert.equal(CORE.carteParCoeur("M4-3"), null);
 });
 
 test("× 9, × 19, × 98, × 99 : tout le programme dans « Distributivité : décomposer » ; « retrancher » prend d'autres facteurs", () => {
@@ -232,8 +237,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-1/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261130-4/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-5/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

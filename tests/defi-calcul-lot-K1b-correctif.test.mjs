@@ -74,12 +74,12 @@ const etoilesVues = (p, jour) => P.carteEleve(p, CARTE, {aujourdhui: jour}).etag
 function cpGagne(jour) {
   let p = P.creerParcours();
   const duCP = new Set(CARTE.lignes.filter(l => l.etage === 1).flatMap(l => l.cles));
-  for (let tour = 0; tour < 20; tour += 1) {
+  for (let tour = 0; tour < 40; tour += 1) {
     const cle = etoilesVues(p, jour).filter(e => e.etat === "aGagner" && duCP.has(e.cle)).map(e => e.cle)[0];
     if (!cle) break;
     p = P.appliquerTentative(p, Object.assign(de(cle), {reponses: justes()}), {aujourdhui: jour, carte: CARTE, seance: false}).parcours;
   }
-  assert.equal(etoilesVues(p, jour).filter(e => duCP.has(e.cle) && e.etat === "gagnee").length, 14, "les 14 étoiles du CP");
+  assert.equal(etoilesVues(p, jour).filter(e => duCP.has(e.cle) && e.etat === "gagnee").length, 20, "les 20 étoiles du CP"); // (lot V2 : six de plus, 14 avant)
   return p;
 }
 function tenter(p, cle, jour, reponses = justes()) {
@@ -387,7 +387,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
     // Un appareil neuf (rien dans l'appareil).
     const neuf = P.recevoir(P.creerParcours(), ligne12, options);
     assert.deepEqual([neuf.lectureSeule, neuf.apporte], [false, true], `ligne ${n} : appareil neuf — la reprise part au serveur`);
-    assert.equal(neuf.parcours.version, 16); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
+    assert.equal(neuf.parcours.version, 17); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17)
     // Un appareil qui a déjà la même progression (reprise).
     const meme = P.recevoir(P.normaliserParcours(ligne12, {aujourdhui: J24}), ligne12, options);
     assert.deepEqual([meme.lectureSeule, meme.apporte], [false, true], `ligne ${n} : la même progression dans l'appareil`);
@@ -400,7 +400,8 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
   // Rien d'autre ne change : une version plus récente reste en lecture seule ; une version d'avant la 12
   // (elle repart de zéro, personne n'y avait joué) ne déclenche pas d'envoi à elle seule.
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — la plus récente est la 17.)
-  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 17, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 17, modules: {}}, options).apporte], [true, false]);
+  // (Lot V2 : le moteur est en version 17 — la plus récente est la 18.)
+  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 18, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 18, modules: {}}, options).apporte], [true, false]);
   assert.equal(P.recevoir(P.creerParcours(), {version: 11, epoque: 0, modules: {}}, options).apporte, false);
   assert.equal(P.recevoir(P.creerParcours(), {version: "12", modules: {}}, options).apporte, false, "une version en texte n'est pas une version 12");
 });
@@ -435,19 +436,21 @@ test("DÉTAIL — les tailles, mesurées : la référence versionnée (1 657 cl�
   // (Lot « deux appareils », version 16 : `w` dans chaque module — 1 755 clés et 32 705 octets ;
   // toutes tenues 2 055 et 35 659 ; le pire cas 2 055 et 36 315, sous les 3 000 et 60 000 de Défi calcul.
   // Correctif du 30/11 : plus d'identifiants d'essai `es`.)
+  // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles, aucune clé de plus — 33 864 octets
+  // dans la référence ; toutes tenues 36 818 ; le pire cas 37 539.)
   const reference = JSON.parse(await readFile(new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url), "utf8"));
   // Avec la clé `prenom` (vide), comme le moteur la garde : une clé et 12 octets de plus.
-  assert.deepEqual(P.mesurer(reference), {cles: 1755, octets: 32705});
+  assert.deepEqual(P.mesurer(reference), {cles: 1755, octets: 33864});
   // Ce que le serveur garde (il ne connaît pas `prenom`) — les chiffres de la relecture de Codex.
   const {prenom, ...envoyee} = reference;
   assert.equal(prenom, "");
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1754, octets: 32693});
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1754, octets: 33852});
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1755, octets: 32705}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1755, octets: 33864}, "le fichier versionné est ce que rend le générateur");
   // Les chiffres de la notice du lot : toutes les étoiles tenues, 12 causes par module…
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2055, octets: 35659});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2055, octets: 36818});
   // … et le pire cas pour la taille (aucune tenue, quatre dates par étoile, 12 causes).
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2055, octets: 36315}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
+  assert.deepEqual(pire, {cles: 2055, octets: 37539}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue)
   assert.ok(pire.cles < 3000 && pire.octets < 60000, "sous les bornes du serveur pour Défi calcul (3 000 clés, 60 000 octets)");
 });

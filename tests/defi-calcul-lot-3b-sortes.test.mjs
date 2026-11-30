@@ -23,7 +23,8 @@ const tirage = (cle, graines = 40) => {
 
 test("chaque sorte annoncée a sa phrase, et la sorte de la leçon n'est jamais annoncée", () => {
   const attendues = {
-    "A1-2": ["on ajoute 10", "les deux nombres se suivent"],
+    // (Lot V2 : « + 10 » et les presque-doubles ont leur étoile, A1-2 et A1-7 —
+    // la leçon les montre, plus rien à annoncer.)
     // (Lot C4a : les nombres en 5 sont partis d'A2-2 ; A3 compte en dizaines,
     // casse une centaine depuis une centaine ronde.)
     // (Lot K1b : au CP, A3-1 n'a que des dizaines ; les trois annonces d'avant
@@ -65,11 +66,13 @@ test("la page annonce une sorte nouvelle, même au premier calcul après la leç
   assert.match(page, /if \(lecon\) vues\.push\(lecon\);/);
 });
 
-test("presque-doubles : une sorte de « Sommes jusqu'à 20 », 8 en haut, 7 en dessous", () => {
-  assert.deepEqual(CORE.sortesDe("A1-2").map(s => s.nom), ["un nombre est 10", "on passe 10", "les deux nombres se suivent"]);
-  const calcul = tirage("A1-2").find(c => espaces(c.texte) === "8 + 7 = □");
+// (Lot V2 : les presque-doubles ont leur étoile, « Doubles et presque-doubles » ;
+// passer 10, la sienne, « Passer 10 avec 9 et 8 ».)
+test("presque-doubles : une sorte de « Doubles et presque-doubles », 8 en haut, 7 en dessous", () => {
+  assert.deepEqual(CORE.sortesDe("A1-7").map(s => s.nom), ["un double", "les deux nombres se suivent", "7 + 4, 7 + 5"]);
+  const calcul = tirage("A1-7").find(c => espaces(c.texte) === "8 + 7 = □");
   assert.ok(calcul);
-  assert.equal(CORE.sorteDe(calcul), 2);
+  assert.equal(CORE.sorteDe(calcul), 1);
   const perles = CORE.manipulationDe(calcul);
   assert.deepEqual([...perles.rangees], [8, 7]);
   assert.deepEqual([...perles.gestes], []);
@@ -79,11 +82,14 @@ test("presque-doubles : une sorte de « Sommes jusqu'à 20 », 8 en haut, 7 en d
   assert.equal(aide.plus, 0, "la perle en plus sur la rangée du 8");
   assert.match(espaces(AIDES.dessinerImage(aide)), /7 \+ 7 \+ 1 = \?/);
   assert.match(espaces(AIDES.dessinerImage(CORE.imageDe(calcul))), /8 \+ 7 = 7 \+ 7 \+ 1 = 15/);
-  // La leçon passe 10 sur 8 + 5 ; À retenir garde ses deux lignes.
-  const a = CORE.niveauDe("A1-2").niveau.apprends;
+  // La leçon des presque-doubles montre 8 + 7 ; celle de « Passer 10 », 8 + 5.
+  const d = CORE.niveauDe("A1-7").niveau.apprends;
+  assert.equal(espaces(d.exemple.texte), "8 + 7");
+  assert.match(espaces(d.bilan), /7 \+ 8 = 7 \+ 7 \+ 1 = 15\.$/);
+  const a = CORE.niveauDe("A1-8").niveau.apprends;
   assert.equal(espaces(a.exemple.texte), "8 + 5");
   assert.match(espaces(a.bilan), /8 \+ 5 = 8 \+ 2 \+ 3 = 13\.$/);
-  assert.equal(espaces(a.autre.calcul), "7 + 8 = 7 + 7 + 1 = 15");
+  assert.equal(a.autre, undefined);
   // Passer 10 : la rangée finie s'entoure (seulement dans A1).
   assert.equal(a.manipule.entourerDix, true);
   assert.equal(CORE.niveauDe("A10-2").niveau.apprends.manipule.entourerDix, false);
@@ -152,18 +158,22 @@ test("niveaux « par cœur » : À retenir avec son schéma, puis « Ma carte à
 test("les cartes « par cœur » : tout ce que le niveau demande s'y lit", () => {
   const cellules = cle => CORE.carteParCoeur(cle).blocs.flatMap(b => (b.table || []).flat().map(v => (v && typeof v === "object" ? v.texte : v)));
   const lignes = cle => CORE.carteParCoeur(cle).blocs.flatMap(b => b.liste || []).map(espaces);
-  // Sommes jusqu'à 10 : la table de 0 à 10, les paires de 10 en couleur.
+  // (Lot V2 « les étoiles coupées » : une carte par étoile du CP.)
+  // Sommes jusqu'à 5 : la table de 0 à 5.
   const a11 = CORE.carteParCoeur("A1-1").blocs.find(b => b.table).table;
   assert.equal(a11[1][1], 0);
-  assert.equal(a11[5][4], 7, "4 + 3");
-  assert.equal(a11[8][5], "", "7 + 4 n'est pas jusqu'à 10");
-  assert.deepEqual(a11[4][8], {texte: "10", fort: true});
-  // + 10 et les différences de 1 : la table de 1 à 10.
-  // (Lot 7e-2 : « Différences et trous jusqu'à 20 » est une procédure, sans carte.)
-  assert.deepEqual(CORE.carteParCoeur("A1-2").blocs[0].table[0], ["+", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(a11[4][3], 5, "3 + 2");
+  assert.equal(a11[5][4], "", "4 + 3 n'est pas jusqu'à 5");
+  assert.deepEqual(lignes("A1-4"), ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"]);
+  assert.deepEqual(lignes("A1-5"), ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"]);
+  assert.ok(lignes("A1-6").includes("3 + 7 = 10"));
+  assert.deepEqual(lignes("A1-2").slice(-1), ["10 + 10 = 20"]);
+  assert.ok(lignes("A1-7").includes("8 + 7 = 15") && lignes("A1-7").includes("7 + 5 = 12"));
+  assert.deepEqual(CORE.carteParCoeur("A1-8").blocs[0].table[0], ["+", 2, 3, 4, 5, 6, 7]);
   assert.equal(CORE.carteParCoeur("A1-3"), null);
-  assert.ok(lignes("M4-1").some(l => l.includes("7 × 1 = 7")));
-  assert.ok(cellules("M4-2").includes(100), "10 × 10");
+  // (Lot V2 : les tables ont leurs cartes dans Défi tables.)
+  ["M4-1", "M4-2", "M4-3", "M4-8"].forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  assert.ok(cellules("M5-2").includes(75), "3 × 25");
   assert.ok(lignes("F2-2").includes("3/4 + 3/4 = 6/4 = 3/2"));
   assert.ok(lignes("F1-2").some(l => l.includes("750/1 000")));
   assert.ok(lignes("F1-2").includes("4/2 = 2"));

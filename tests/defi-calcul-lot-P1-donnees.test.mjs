@@ -26,7 +26,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 16); // (lot « deux appareils » : 16)
+  assert.equal(P.VERSION, 17); // (lot « deux appareils » : 16 ; lot V2 : 17)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
@@ -129,11 +129,12 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   const {prenom, ...envoyee} = reference;
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1754, octets: 32693});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1755, octets: 32705}, "le fichier versionné est ce que rend le générateur");
+  // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1754, octets: 33852});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1755, octets: 33864}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2055, octets: 35659});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2055, octets: 36818});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2055, octets: 36315}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2055, octets: 37539}); // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

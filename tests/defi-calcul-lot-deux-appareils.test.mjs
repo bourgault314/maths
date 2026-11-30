@@ -424,7 +424,8 @@ test("sur 400 histoires longues (jusqu'à cinq onglets, plus de quatre essais pa
 // ------------------------------------------------------- le format (version 16)
 
 test("le format : version 16, une liste de plus par module (`w`, une case par étoile) ; plus d'identifiants d'essai `es` (lot simplifié) ; le serveur déclare `w`, avec ses bornes", () => {
-  assert.equal(P.VERSION, 16);
+  assert.equal(P.VERSION, 17); // (lot V2 : 17, le format de la version 16 ne change pas)
+  assert.equal(P.VERSION_16, 16);
   assert.equal(P.VERSION_15, 15);
   const ligne = P.normaliserParcours(tenter(VIDE, "2026-11-20", TELEPHONE, false), {aujourdhui: "2026-11-20"}).modules[M];
   assert.equal(ligne.w.length, P.NIVEAUX[M]);
@@ -435,7 +436,7 @@ test("le format : version 16, une liste de plus par module (`w`, une case par é
   assert.equal("es" in P.normaliserParcours({version: 16, modules: {A1: {b: [0, 0, 0], es: [40484, 0, 0, 0]}}}, {aujourdhui: "2026-11-20"}).modules.A1, false);
   const applis = lire("_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 16,/);
+  assert.match(bloc, /'version_min' => 17,/); // (lot V2)
   assert.match(bloc, /'modules\.\*\.w' => \['liste', \['entier', 0, 39059\]\],\n/);
   assert.match(bloc, /'w' => \['entier', 0, 39059\],\n/);
   assert.match(bloc, /'g', 'w', 'c',/);
@@ -509,15 +510,20 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   assert.equal(v15.version, 15);
   const jour = "2026-12-01";
   const lu = P.normaliserParcours(copie(v15), {aujourdhui: jour});
-  assert.equal(lu.version, 16);
+  assert.equal(lu.version, 17); // (lot V2)
   assert.deepEqual(Object.keys(lu.modules), Object.keys(v15.modules));
+  // (Lot V2 : les étoiles neuves au bout de leur ligne, vides ; la sorte gardée des étoiles changées effacée.)
+  const CHANGEES = {A1: [0, 1], M1: [0, 1, 4, 5], M4: [0, 1], M5: [0], F1: [0], P1: [0]};
   Object.entries(v15.modules).forEach(([id, l]) => {
-    Object.keys(l).forEach(champ => assert.deepEqual(lu.modules[id][champ], l[champ], `${id}.${champ}`));
+    Object.keys(l).forEach(champ => {
+      const attendu = champ === "x" ? l.x.map((x, i) => ((CHANGEES[id] || []).includes(i) ? x & 3 : x)) : l[champ];
+      assert.deepEqual(Array.isArray(l[champ]) ? lu.modules[id][champ].slice(0, l[champ].length) : lu.modules[id][champ], attendu, `${id}.${champ}`);
+    });
     assert.deepEqual(lu.modules[id].w, Array(P.NIVEAUX[id]).fill(0), `${id}.w`);
   });
   ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], v15[champ], champ));
   const r = P.recevoir(P.creerParcours(), copie(v15), {aujourdhui: jour, carte: CARTE});
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 16], "récrite une fois");
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 17], "récrite une fois");
   assert.equal(P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), {aujourdhui: jour, carte: CARTE}).apporte, false, "une seule fois");
   // Ce qu'on sait d'avant se départage comme en version 15 : une copie de version 15 (le même
   // état) ne défait rien de ce qu'un appareil a joué depuis en version 16.
@@ -534,10 +540,11 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
 test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) tient sous les 3 000 clés et 60 000 octets de Défi calcul ; la référence et le pire cas du serveur sont ceux du générateur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2055, octets: 36315});
+  assert.deepEqual(pire, {cles: 2055, octets: 37539}); // (lot V2 : dix-huit étoiles, aucune clé de plus)
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   // Le collège (trois modules de plus, une quinzaine d'étoiles) : une marge de plus de 900 clés et 23 000 octets.
-  assert.ok(3000 - pire.cles > 900 && 60000 - pire.octets > 23000);
+  // (Lot V2 : 22 461 octets de marge — une étoile coûte quelque 70 octets au pire.)
+  assert.ok(3000 - pire.cles > 900 && 60000 - pire.octets > 22000);
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");
@@ -552,5 +559,5 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees)$/m);
 });
