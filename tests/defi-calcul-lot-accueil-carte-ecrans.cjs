@@ -50,7 +50,8 @@ const NBSP = " ";
 
 // ------------------------------------------------------------------ les progressions, jouées par le moteur
 const A = d => P.ajouterJours(JOUR, d);
-const SIX = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+// (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+const SIX = Array.from({length: 12}, () => ({juste: true, ms: 1500}));
 function gagnerParContinuer(p, jour, combien) {
   for (let i = 0; i < combien; i += 1) {
     const c = P.etatSeance(p, CARTE, {aujourdhui: jour}).continuer;

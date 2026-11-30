@@ -225,7 +225,8 @@ async function cas(nom, f) {
     await cas(`390x844 : réglage « jusqu'à l'étage ${etage} » — au-delà, pas montré ; l'étage du réglage fini : « Tout est gagné »`, async () => {
       // L'élève a gagné tous les étages jusqu'à celui du réglage (aujourd'hui).
       let p = P.creerParcours();
-      const six = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+      // (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+      const six = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
       for (let e = 1; e <= etage; e += 1) {
         const plan = P.carteEleve(p, CARTE, {aujourdhui: JOUR});
         const cles = plan.etages.find(x => x.etage === e).lignes.flatMap(l => l.etoiles.map(x => x.cle));

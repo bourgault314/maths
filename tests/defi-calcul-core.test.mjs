@@ -328,10 +328,11 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal("ESSAI_PILOTES" in CORE, false);
   const carte = CORE.carte();
   assert.equal(carte.modules.length, 75); // (lot « la 6e complète » : D16, un module neuf)
-  assert.deepEqual(Object.keys(carte.modules[0]), ["id", "niveaux", "paliers", "types", "construit"]);
+  // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
+  assert.deepEqual(Object.keys(carte.modules[0]), ["id", "niveaux", "paliers", "types", "tentes", "construit"]);
   assert.deepEqual(carte.modules.filter(f => f.construit).map(f => f.id), CONSTRUITS);
   assert.deepEqual(carte.ordre, [...CORE.ORDRE]);
-  assert.deepEqual(carte.modules.find(f => f.id === "A2"), {id: "A2", niveaux: 6, paliers: [1, 2, 2, 4, 4, 2], types: ["P", "P", "P", "P", "P", "P"], construit: true});
+  assert.deepEqual(carte.modules.find(f => f.id === "A2"), {id: "A2", niveaux: 6, paliers: [1, 2, 2, 4, 4, 2], types: ["P", "P", "P", "P", "P", "P"], tentes: [6, 6, 6, 6, 6, 6], construit: true});
   assert.deepEqual(CORE.genererSerie("C2-1", {graine: 1}), [], "un niveau pas encore construit ne génère rien"); // (lot 7d : M9 est construit)
 });
 

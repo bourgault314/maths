@@ -66,7 +66,8 @@ function perdre(p, cle, jour) {
   assert.equal(un.mouvement.perdue, true, `${cle} : perdue au premier retour raté`);
   return un.parcours;
 }
-const justes = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+// (Lot V1 : un « Je tente » a 6 calculs, ou un par fait par cœur — jusqu'à 12 ; le moteur garde les premiers.)
+const justes = () => Array.from({length: 12}, () => ({juste: true, ms: 1500}));
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
 const etoilesVues = (p, jour) => P.carteEleve(p, CARTE, {aujourdhui: jour}).etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 // Un élève de version 13 qui gagne tout le CP par « Je tente », dans l'ordre où la carte l'ouvre.

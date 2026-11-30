@@ -131,6 +131,9 @@ export const RECETTES = [
   // une tablette sans connexion et l'ordinateur du collège ratent « Je tente » sur la même étoile — après le 409,
   // le serveur garde un essai, le dernier aujourd'hui (correctif du 30/11, lot simplifié).
   { fichier: "tests/defi-calcul-lot-deux-appareils-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot V1 « le tirage » de Défi calcul (30/11/2026) : « Je tente » jusqu'au bout, une ou deux erreurs selon
+  // la longueur ; le compte de l'étoile sous « Je tente » ; dix ronds au téléphone et à l'ordinateur.
+  { fichier: "tests/defi-calcul-lot-V1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

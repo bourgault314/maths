@@ -59,7 +59,8 @@ function servir() {
 // (Lot K1 : une étoile fermée ne s'apprend pas — `avant` : les étoiles de
 // la carte d'avant celle-ci sont gagnées, pour qu'elle soit ouverte.)
 function gagnerAvant(p, cle) {
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+  // (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+  const six = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
   for (const k of CARTE.ordre) {
     if (k === cle) break;
     const [m, n] = k.split("-");

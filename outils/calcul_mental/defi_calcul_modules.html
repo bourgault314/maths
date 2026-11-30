@@ -282,7 +282,7 @@
                part au premier retour raté ; « Je tente » sans limite. -->
           <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.</p>
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Apprise&nbsp;: demain, puis dans 3&nbsp;jours, 7&nbsp;jours… Un calcul faux&nbsp;? Un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
-          <p><b>Je tente.</b> Jusqu’à 6&nbsp;calculs sans aide · 5&nbsp;justes pour gagner. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
+          <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
           <p><b>J’apprends.</b> On me montre, puis je fais avec l’aide&nbsp;; c’est réussi à 5&nbsp;justes sur les 6&nbsp;derniers, sans aide. Ici, se tromper ne compte pas.</p>
           <p><b>Mes ceintures.</b> Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</p>
         </div>
@@ -291,8 +291,8 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261129-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261130-1"></script>
+  <script src="./defi_calcul_core.js?v=20261130-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261130-2"></script>
   <script src="./defi_calcul_aides.js?v=20261129-2"></script>
   <script>
     (() => {
@@ -2500,7 +2500,13 @@
       // (Les espaces insécables : la ligne ne se coupe qu'au « · ».)
       // (Des morceaux courts, insécables : le texte passe sous trois boutons au
       // téléphone, en mode professeur, sans laisser « gagner » seul.)
-      const BOUTON_TENTE = "Jusqu’à 6\u00a0calculs · 5\u00a0justes pour\u00a0gagner";
+      // Lot V1 (choix de Gwenaël du 29/11) : « Je tente » va jusqu'au bout ;
+      // ses calculs et ce qu'il faut pour gagner viennent de l'étoile
+      // (« 10 calculs · 8 justes pour gagner »).
+      const boutonTente = (id, n) => {
+        const compte = PARCOURS.compteDeTentative(PARCOURS.calculsDeTentative(CARTE, id, n));
+        return `${compte.calculs}\u00a0calculs · ${compte.justes}\u00a0justes pour\u00a0gagner`;
+      };
       const BOUTON_APPRENDS = "On te montre, puis tu t’entraînes.";
       const BOUTON_ENCORE = "S’entraîner ne fait perdre aucune étoile.";
 
@@ -2522,7 +2528,7 @@
         const apprends = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerApprends(id, n, "seance", {depart: etatEtoile(id, n).reprise || 0})); };
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
         if (MODE_PROF) {
-          corps.push(choixPanneau([["Je tente", BOUTON_TENTE, "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
         } else if (e.etat === "fermee") {
           const fort = document.createElement("b");
           fort.textContent = "Fermée.";
@@ -2545,7 +2551,7 @@
           // Après un « Je tente » raté (lot P1, planche P1-3 A), « Plus
           // facile », avec le nom de l'étoile, sur une rangée à part dessous,
           // quand il existe ; il ouvre son panneau.
-          corps.push(choixPanneau([["Je tente", BOUTON_TENTE, "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], ["J’apprends", BOUTON_APPRENDS, "secondary", apprends]]));
           const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;
           if (facile) {
             const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
@@ -4121,8 +4127,16 @@
       // simple au plus dur, au moins un de chaque sorte ; ✓ ou ✗, jamais la
       // bonne réponse ; arrêt au 2e faux (ou dès 5 justes : le 6e ne
       // changerait rien). Le moteur refait le compte.
+      // Lot V1 (choix de Gwenaël du 29/11) : jusqu'au bout — tous les cas
+      // tombent, le plus dur en dernier ; arrêt dès que l'étoile ne peut plus
+      // être gagnée. Par cœur, un calcul par fait ; au « Je tente » suivant
+      // de la même étoile, chaque fait change de sens (`essai`).
+      const essaisDeTentative = new Map();
       function lancerTentative(id, n) {
-        const calculs = CORE.genererTentative(cleDe(id, n), {graine: nouvelleGraine()});
+        const cle = cleDe(id, n);
+        const essai = essaisDeTentative.get(cle) || 0;
+        essaisDeTentative.set(cle, essai + 1);
+        const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai});
         if (!calculs.length) return;
         assurerSeance();
         marquerEtape("tente", id, n);
@@ -4204,7 +4218,8 @@
       }
 
       // « Je tente » (planche K0-3) : un rond par calcul, ✓ ou ✗ quand il est
-      // joué, celui qui se joue encadré ; à côté, « 5 justes pour l'étoile ».
+      // joué, celui qui se joue encadré ; à côté, « 5 justes pour l'étoile »
+      // (lot V1 : « 8 justes pour l'étoile » sur 10 calculs).
       function renderPoints() {
         const serie = state.serie;
         const zone = $("escalier");
@@ -4219,7 +4234,7 @@
         }
         if (serie.genre === "tente") {
           const mot = document.createElement("span");
-          mot.textContent = soude(`${PARCOURS.SEUILS.tente.justes} justes pour l’étoile`);
+          mot.textContent = soude(`${PARCOURS.compteDeTentative(serie.total).justes} justes pour l’étoile`);
           ligne.append(mot);
         }
         zone.replaceChildren(ligne);
@@ -4664,11 +4679,12 @@
           renderQuestion();
           return;
         }
-        // Lot K1 : « Je tente » s'arrête au 2e faux, ou dès 5 justes.
+        // Lot K1 : « Je tente » s'arrête au 2e faux, ou dès 5 justes. Lot V1 :
+        // jusqu'au bout ; arrêt dès que l'étoile ne peut plus être gagnée
+        // (au 2e faux ; au 3e à partir de 10 calculs).
         if (serie.genre === "tente") {
           const faux = serie.reponses.filter(reponse => !reponse.juste).length;
-          const justes = serie.reponses.length - faux;
-          const fini = faux > PARCOURS.SEUILS.tente.fauxPermis || justes >= PARCOURS.SEUILS.tente.justes;
+          const fini = faux > PARCOURS.compteDeTentative(serie.total).fauxPermis;
           if (fini || serie.index + 1 >= serie.questions.length) { finish(); return; }
           serie.index += 1;
           renderQuestion();
@@ -4772,9 +4788,16 @@
         const manquantes = sortes.length < 2 ? []
           : jamais.length && seuls.length + jamais.length >= PARCOURS.SEUILS.entraine.sansOutil ? jamais
             : seuls.length >= fenetre ? sortes.filter(n => !recents.some(calcul => CORE.sorteDe(calcul) === n)) : [];
+        // Lot V1 (règle 8 du 29/11 : les mêmes règles partout) : les cas que
+        // la leçon nomme (50 %, 25 %… ; × 10, × 100…) viennent aussi sans aide
+        // avant la fin, quand toutes les sortes sont vues.
+        const tousLesCas = CORE.casAVoir(cle);
+        const casJamais = tousLesCas.filter(c => !seuls.some(calcul => CORE.casDe(calcul, cle) === c));
+        const casManquants = !manquantes.length && casJamais.length && seuls.length + casJamais.length >= PARCOURS.SEUILS.entraine.sansOutil ? casJamais : [];
         const evite = CORE.operandesAEviter(seuls);
         const sansEvite = calcul => !CORE.operandesDe(calcul).some(op => evite.includes(op));
-        const convient = calcul => (!manquantes.length || manquantes.includes(CORE.sorteDe(calcul))) && sansEvite(calcul);
+        const convient = calcul => (!manquantes.length || manquantes.includes(CORE.sorteDe(calcul))) && sansEvite(calcul)
+          && (!casManquants.length || casManquants.includes(CORE.casDe(calcul, cle)));
         if (convient(serie.questions[suivant].calcul)) return;
         const plusDur = new Map();
         serie.questions.slice(0, suivant).forEach(q => plusDur.set(q.calcul.forme, Math.max(plusDur.get(q.calcul.forme) ?? -Infinity, CORE.difficulte(q.calcul))));
@@ -4793,12 +4816,13 @@
         // calcul).
         const trouve = CORE.niveauDe(cle);
         const exclure = [...serie.questions.map(q => q.calcul.texte), ...(trouve && trouve.niveau.apprends ? trouve.niveau.apprends.textes : [])];
-        const essais = [[manquantes[0] ?? null, evite], ...(manquantes.length && evite.length ? [[manquantes[0], []], [null, evite]] : [])];
+        const cas = casManquants.length ? casManquants : null;
+        const essais = [[manquantes[0] ?? null, evite], ...(manquantes.length && evite.length ? [[manquantes[0], []], [null, evite]] : []), ...(cas && evite.length ? [[null, []]] : [])];
         serie.sansVariete = serie.sansVariete || new Set();
         for (const [sorte, sauf] of essais) {
-          const cleEssai = `${sorte}|${sauf.join(",")}`;
+          const cleEssai = `${sorte}|${sauf.join(",")}|${cas ? cas.join(",") : ""}`;
           if (serie.sansVariete.has(cleEssai)) continue;
-          const calcul = CORE.unCalculVarie(cle, {graine: nouvelleGraine(), sorte, sauf, exclure});
+          const calcul = CORE.unCalculVarie(cle, {graine: nouvelleGraine(), sorte, sauf, exclure, cas});
           if (calcul) {
             serie.questions.splice(suivant, 0, {calcul, retour: false});
             serie.total = serie.questions.length;
@@ -4814,6 +4838,14 @@
         if (manquantes.length) {
           const dejaSeuls = new Set(seuls.map(calcul => calcul.texte));
           const revus = serie.reponses.map(r => r.calcul).filter(calcul => calcul && manquantes.includes(CORE.sorteDe(calcul)) && !dejaSeuls.has(calcul.texte));
+          if (revus.length) {
+            serie.questions.splice(suivant, 0, {calcul: {...revus[revus.length - 1]}, retour: false});
+            serie.total = serie.questions.length;
+          }
+        } else if (casManquants.length) {
+          // (Lot V1 : de même pour un cas que le niveau n'a plus.)
+          const dejaSeuls = new Set(seuls.map(calcul => calcul.texte));
+          const revus = serie.reponses.map(r => r.calcul).filter(calcul => calcul && casManquants.includes(CORE.casDe(calcul, cle)) && !dejaSeuls.has(calcul.texte));
           if (revus.length) {
             serie.questions.splice(suivant, 0, {calcul: {...revus[revus.length - 1]}, retour: false});
             serie.total = serie.questions.length;
@@ -5072,7 +5104,10 @@
         if (!suivi.refuse) parcours = suivi.parcours;
         else if (MODE_PROF) {
           const faux = serie.reponses.length - justes;
-          if (serie.genre === "tente") Object.assign(suivi, {justes, total: serie.reponses.length, reussi: justes >= PARCOURS.SEUILS.tente.justes && faux <= PARCOURS.SEUILS.tente.fauxPermis});
+          if (serie.genre === "tente") {
+            const compte = PARCOURS.compteDeTentative(serie.total);
+            Object.assign(suivi, {justes, total: serie.reponses.length, reussi: justes >= compte.justes && faux <= compte.fauxPermis});
+          }
           else if (estEntrainement(serie)) suivi.verdict = PARCOURS.verdictEntrainement(serie.reponses, serie.regles || reglesEntrainement(serie));
         }
         sauverParcours();
@@ -5851,7 +5886,11 @@
               // J'apprends il y a 4 jours, revenue une fois (« apprends »).
               let p = PARCOURS.creerParcours();
               const avant = PARCOURS.ajouterJours(aujourdhui, entree === "test" ? -1 : -4);
-              const six = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
+              // (Lot V1 : un « Je tente » a 6 calculs, ou un par fait par cœur —
+              // jusqu'à 12 ; le moteur garde les premiers. Avec 6, les étoiles par
+              // cœur de 8 à 10 calculs n'étaient plus gagnées, et celles qui les
+              // attendent restaient fermées.)
+              const six = Array.from({length: 12}, () => ({juste: true, ms: 2000}));
               const cle = cleDe(id, n);
               for (const k of CARTE.ordre) {
                 const {module: m, niveau: v} = partsDe(k);

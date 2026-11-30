@@ -1645,11 +1645,16 @@
     const sousUn = Math.max(0, 2 - imposes.filter(c => c.donnees.n < 1).length);
     const gauches = Math.max(0, 2 - imposes.filter(c => c.forme === "produit-gauche").length);
     const ordre = melanger(rng, places.map((_, i) => i));
-    ordre.slice(0, sousUn).forEach(i => { places[i].sousUn = true; });
+    // (Lot V1, audit de Codex du 29/11 : un résultat plus petit que 1,
+    // 0,05 × 10 = 0,5, ne tombait que dans 3 % des « Je tente » — un des
+    // nombres sous 1 est toujours un nombre de centièmes sous 0,1.)
+    const deux = ordre.find(i => places[i].d === 2);
+    (deux === undefined ? ordre : [deux, ...ordre.filter(i => i !== deux)]).slice(0, sousUn).forEach(i => { places[i].sousUn = true; });
+    if (deux !== undefined && sousUn > 0 && !imposes.some(c => c.donnees.n < 0.1)) places[deux].petit = true;
     melanger(rng, places.map((_, i) => i)).slice(0, gauches).forEach(i => { places[i].gauche = true; });
     const deja = imposes.slice();
     const tires = places.map(place => {
-      const [calcul] = tirerCalculs(rng, 1, r => produit("D2", 1, decimalD2(r, place.d, 999, place.sousUn), 10, place.gauche), deja);
+      const [calcul] = tirerCalculs(rng, 1, r => produit("D2", 1, place.petit ? exact(entierEntre(r, 1, 9) / 100) : decimalD2(r, place.d, 999, place.sousUn), 10, place.gauche), deja);
       deja.push(calcul);
       return calcul;
     });
@@ -2722,7 +2727,9 @@
   // sur cinq (996 + 7).
   const a10Niveau3 = plusNiveau("A10", 3, (rng, rang) => {
     const u = entierEntre(rng, 2, 9);
-    const d = entierEntre(rng, 11 - u, 9);
+    // (Lot V1, audit de Codex du 29/11 : « jusqu'à la centaine », 96 + 4,
+    // n'était jamais tiré ; un calcul sur six arrive pile sur la centaine.)
+    const d = rang % 6 === 5 ? 10 - u : entierEntre(rng, 11 - u, 9);
     const centaines = rang % 5 === 4 ? 9 : entierEntre(rng, 0, 8);
     return [centaines * 100 + 90 + u, d];
   });
@@ -4532,6 +4539,9 @@
       moitie: [120, 140, 160, 180, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000, 3000, 5000],
       "trou-double": [120, 150, 200, 300, 400, 500, 600, 800, 1000, 1200]
     }),
+    // (Lot V1, audit de Codex du 29/11 : le double de 20 et la moitié de 40
+    // sont sur la carte, pas dans le tirage — voulu : ce sont des faits des
+    // niveaux 1 et 2, avec les dizaines ; un fait ne se gagne pas deux fois.)
     7: Object.freeze({
       double: entre(11, 19),
       "double-fois": entre(11, 19),
@@ -14735,6 +14745,8 @@
         id: fiche.id, niveaux: fiche.niveaux.length + (fiche.enReserve || 0),
         paliers: [...fiche.niveaux.map(niveau => niveau.palier || 0), ...Array.from({length: fiche.enReserve || 0}, () => 0)],
         types: [...fiche.niveaux.map(niveau => niveau.type || "P"), ...Array.from({length: fiche.enReserve || 0}, () => "P")],
+        // (Lot V1 : les calculs du « Je tente » de chaque niveau.)
+        tentes: [...fiche.niveaux.map(niveau => (fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs)), ...Array.from({length: fiche.enReserve || 0}, () => TENTATIVE.calculs)],
         construit: Boolean(fiche.construit)
       })),
       ordre: ORDRE.slice(),
@@ -14911,10 +14923,13 @@
   // aucun des opérandes `sauf` ; jamais un texte de `exclure`. Cherché dans
   // les séries tirées de la graine ; null s'il n'y en a pas. La page s'en
   // sert quand la suite de la série n'a plus la sorte (ou l'opérande) voulue.
-  function unCalculVarie(cleNiveau, {graine = 1, sorte = null, sauf = [], exclure = []} = {}) {
+  // Lot V1 : `cas`, une liste de cas (casAVoir) : un calcul de l'un d'eux.
+  function unCalculVarie(cleNiveau, {graine = 1, sorte = null, sauf = [], exclure = [], cas = null} = {}) {
     const interdits = new Set(exclure);
     const eviter = Array.isArray(sauf) ? sauf : [];
-    const convient = calcul => !interdits.has(calcul.texte) && (sorte === null || sorteBrute(cleNiveau, calcul) === sorte) && sansOperande(calcul, eviter);
+    const voulus = Array.isArray(cas) && cas.length ? cas : null;
+    const convient = calcul => !interdits.has(calcul.texte) && (sorte === null || sorteBrute(cleNiveau, calcul) === sorte) && sansOperande(calcul, eviter)
+      && (!voulus || voulus.includes(casDe(calcul, cleNiveau)));
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
     return chercherDansLaGraine(cleNiveau, graine, serie, convient);
@@ -15293,48 +15308,329 @@
   }
   const TEST_MINIMUM = 3;
 
-  // « Je tente » (lot K1, choix de Gwenaël des 21, 22 et 25/11) : pour gagner
-  // une étoile sans la leçon, 6 calculs du niveau, du plus simple au plus
-  // dur, AU MOINS UN DE CHAQUE SORTE ; 5 justes, l'étoile est gagnée ; la
-  // page s'arrête au 2e faux. C'est le test d'un niveau (`genererTest`)
-  // étendu de 3 ou 4 à 6 calculs : le calcul du milieu de chaque sorte
-  // d'abord, puis, à tour de rôle, un autre calcul de chaque sorte (le plus
-  // dur qui reste, puis le plus simple, pour couvrir l'étendue du niveau).
-  // Jamais deux fois le même calcul. La même graine rend la même série.
+  // « Je tente » (lot K1, choix de Gwenaël des 21, 22 et 25/11 ; lot V1
+  // « le tirage », choix du 29/11 au soir — les 17 points du document
+  // « les seuls changements à voir ») : pour gagner une étoile sans la
+  // leçon. Depuis le lot V1 :
+  //  - TOUT TOMBE : chaque sorte, chaque écriture, chaque place de la case,
+  //    et les cas que la leçon nomme (× 10, × 100, × 1 000 ; 50 %, 25 %… ;
+  //    les formes de parenthèses : `AXES_TENTATIVE`) sont dans chaque
+  //    « Je tente » ;
+  //  - JAMAIS DEUX CALCULS PRESQUE PAREILS : pas 8 + 7 puis 9 + 7 (un seul
+  //    nombre qui change de 1), pas 994 + 8 puis 994 + 9 (le même départ) ;
+  //  - LE NOMBRE QUI CHANGE TOURNE : la table, le facteur, la fraction, le
+  //    pourcentage ne reviennent pas dans un « Je tente » tant que d'autres
+  //    sont possibles, et d'un « Je tente » à l'autre chacun a sa chance
+  //    (`TOURNE`) ; le nombre qui fait l'étoile (le 9 d'« Ajouter 9 ») reste ;
+  //  - une procédure : 6 calculs (il en faut 2 à 6 pour que tout tombe) ;
+  //  - PAR CŒUR (`FAITS_TENTATIVE`) : un calcul par fait, chacun une fois,
+  //    la moitié dans un sens, la moitié dans l'autre ; au « Je tente »
+  //    suivant (`essai`), chaque fait change de sens.
+  // Rangés du plus simple au plus dur. La même graine rend la même série.
   // Rend [calcul…] (chacun porte sa `sorte`), [] si le niveau n'existe pas.
-  const TENTATIVE = Object.freeze({calculs: 6, justes: 5});
-  function genererTentative(cleNiveau, {graine = 1} = {}) {
+  // Le compte (`tailleTentative`, `fauxPermisTentative`) : une erreur permise
+  // jusqu'à 9 calculs, deux à partir de 10 (environ 80 % de justes).
+  const TENTATIVE = Object.freeze({calculs: 6, justes: 5, maximum: 12, deuxFauxDes: 10});
+  const NOMBRE_V1 = /\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
+  const valeurV1 = texte => Number(texte.replace(/[   ]/g, "").replace(",", "."));
+  const nombresV1 = texte => (String(texte).match(NOMBRE_V1) || []).map(valeurV1);
+  const squeletteV1 = texte => String(texte).replace(NOMBRE_V1, "n").replace(/[\s  ]/g, "");
+  // La place de la case (« 7 + □ = 16 » : après le nombre, à gauche).
+  function placeDeCase(texte) {
+    const t = String(texte).replace(/[  ]/g, " ");
+    if (!t.includes(CASE)) return "sans case";
+    const [gauche, droite = ""] = t.split("=");
+    const cote = gauche.includes(CASE) ? "g" : "d";
+    const bout = (gauche.includes(CASE) ? gauche : droite).trim();
+    if (/□\s*\/\s*□/.test(bout)) return `fraction ${cote}`;
+    if (/\/\s*□/.test(bout)) return `dénominateur ${cote}`;
+    if (/□\s*\//.test(bout)) return `numérateur ${cote}`;
+    if (/□\s*%/.test(bout)) return `pourcentage ${cote}`;
+    if (bout === CASE) return `seule ${cote}`;
+    if (!t.includes("=")) return "phrase";
+    const avant = /\d/.test(bout.slice(0, bout.indexOf(CASE)));
+    const apres = /\d/.test(bout.slice(bout.indexOf(CASE) + 1));
+    return `${avant ? (apres ? "entre" : "après") : "avant"} ${cote}`;
+  }
+  // La valeur d'une suite de fractions (« 1/4 + 1/4 + 1/2 »), ou null.
+  function valeurFractions(texte) {
+    const termes = String(texte).replace(/[  ]/g, " ").trim().split(/\s*([+−])\s*/);
+    let total = 0;
+    let signe = 1;
+    for (const terme of termes) {
+      if (terme === "+") { signe = 1; continue; }
+      if (terme === "−") { signe = -1; continue; }
+      const m = terme.match(/^(\d+(?:,\d+)?)(?:\s*\/\s*(\d+))?$/);
+      if (!m) return null;
+      total += signe * valeurV1(m[1]) / (m[2] ? Number(m[2]) : 1);
+    }
+    return total;
+  }
+  const quartV1 = v => ({0.25: "1/4", 0.5: "1/2", 0.75: "3/4", 1: "1", 1.25: "5/4", 1.5: "3/2"})[Math.round(v * 1e6) / 1e6] || String(v);
+  // Un fait « demis et quarts » : la même addition, dans n'importe quel
+  // ordre, que la case soit au résultat ou dans un terme (lu comme l'audit
+  // de Codex du 29/11 : « 1/4 + 1/4 », « 1 − 1/2 », « écritures de 1 »).
+  function faitDemisQuarts(calcul) {
+    const egalite = String(calcul.texte).replace(/[  ]/g, " ").replace(CASE, String(calcul.reponse).replace(".", ",")).split("=");
+    const operation = egalite.find(t => /[+−]/.test(t));
+    if (!operation) return `écritures de ${quartV1(valeurFractions(egalite[0].trim()))}`;
+    const termes = operation.trim().split(/\s*([+−])\s*/);
+    if (!termes.includes("−")) return termes.filter(t => t !== "+").map(t => valeurFractions(t)).sort((a, b) => a - b).map(quartV1).join(" + ");
+    return termes.map(t => (/^[+−]$/.test(t) ? t : quartV1(valeurFractions(t)))).join(" ");
+  }
+  const paireV1 = (a, b, op) => [a, b].sort((x, y) => x - y).map(n => String(n).replace(".", ",")).join(` ${op} `);
+  // Les étoiles « par cœur » que le lot V1 joue un calcul par fait : le fait
+  // d'un calcul et son sens (« direct » : on donne le fait, « inverse » : on
+  // le retrouve). (Les dix autres se coupent au lot V2.)
+  const sensTrou = calcul => (String(calcul.forme).includes("trou") ? "inverse" : "direct");
+  const FAITS_TENTATIVE = Object.freeze({
+    "M1-7": c => [String(c.forme === "trou-double" ? c.donnees.r : c.donnees.n), sensTrou(c)],
+    "M1-8": c => [String(c.forme === "moitie-de-trou" ? c.donnees.r : c.donnees.n), sensTrou(c)],
+    "D8-1": c => [String(c.donnees.n), sensTrou(c)],
+    "F1-2": c => [String(c.donnees.v), c.forme === "decimal" ? "direct" : "inverse"],
+    "F1-3": c => [String(c.donnees.v), c.forme === "decimal" ? "direct" : "inverse"],
+    "F2-1": c => [faitDemisQuarts(c), c.forme === "complement" || /\/\s*□/.test(c.texte) ? "inverse" : "direct"],
+    "F2-2": c => [faitDemisQuarts(c), c.forme === "complement" || /\/\s*□/.test(c.texte) ? "inverse" : "direct"],
+    "D10-2": c => {
+      const {a, b} = c.donnees;
+      const q = c.forme === "fraction" ? 1 / c.reponse : b;
+      return [paireV1(a, q || c.reponse, "×"), b ? "direct" : "inverse"];
+    }
+  });
+  // Les cas que la leçon nomme, en plus des sortes, des écritures et des
+  // places de la case (le document du 29/11, cadres verts) : chacun tombe
+  // dans chaque « Je tente ».
+  const signeV1 = d => (d < 0 ? "−" : "+");
+  const natureV1 = r => (Number.isInteger(Math.round(r * 1e6) / 1e6) ? "entier" : r < 1 ? "moins de 1" : "plus de 1");
+  const membreV1 = texte => String(texte).split("=").find(m => /[+−×÷]/.test(m)) || "";
+  const AXES_TENTATIVE = Object.freeze({
+    "A2-1": c => [c.donnees.cible % 100 === 0 ? "une centaine" : "une dizaine"],
+    "A2-6": c => [c.donnees.cible % 100 === 0 ? "une centaine" : "une dizaine"],
+    "A2-4": c => [c.donnees.cible % 1000 === 0 ? "un millier" : "une centaine"],
+    "F8-1": c => (c.forme === "somme" || c.forme === "unitaires" ? [valeurFractions(String(c.texte).split("=")[0]) === 1 ? "fait 1" : "ne fait pas 1"] : []),
+    "A3-3": c => [`${signeV1(c.donnees.d)} ${Math.abs(c.donnees.d) >= 100 ? "centaines" : "dizaines"}`],
+    "A3-4": c => [`${signeV1(c.donnees.d)} ${Math.abs(c.donnees.d) >= 1000 ? "milliers" : Math.abs(c.donnees.d) >= 100 ? "centaines" : "dizaines"}`],
+    "M2-2": c => [`${c.forme === "division" ? "÷" : "×"} ${c.donnees.p}`],
+    "D2-4": c => [`× ${c.donnees.p}`],
+    "M8-3": c => { const b = nombresV1(membreV1(c.texte)).find(n => [11, 12, 21, 31].includes(n)); return b ? [`× ${b}`] : []; },
+    "M10-1": c => (c.image && Array.isArray(c.image.paire) ? [`2 et 5 : ${c.image.paire.join(" ")}`] : []),
+    "D2-1": c => [natureV1(c.reponse) === "moins de 1" ? "moins de 1" : "1 ou plus"],
+    // (Les rangs après la virgule : −1 les dixièmes, −2 les centièmes…)
+    "D4-1": c => (c.donnees.rang < 0 ? [`${c.forme === "moins" ? "−" : "+"} ${c.donnees.rang}`] : []),
+    "D4-2": c => (c.donnees.rang < 0 ? [`${c.forme === "moins" ? "−" : "+"} ${c.donnees.rang}`] : []),
+    "D4-3": c => (c.donnees.rang < 0 ? [`rang ${c.donnees.rang}`] : []),
+    "C1-1": c => [squeletteV1(String(c.texte).split("=")[0])],
+    "C1-2": c => [squeletteV1(String(c.texte).split("=")[0])],
+    "C3-1": c => [squeletteV1(c.texte)],
+    "A9-1": c => (c.forme === "trois" && Array.isArray(c.donnees.paires) ? [`termes ${c.donnees.paires.map(p => p.join("")).join(" ")}`] : []),
+    "A9-2": c => (c.forme === "trois" && Array.isArray(c.donnees.paires) ? [`termes ${c.donnees.paires.map(p => p.join("")).join(" ")}`] : []),
+    "D7-1": c => [natureV1(c.reponse)],
+    "D7-2": c => [natureV1(c.reponse) === "moins de 1" ? "moins de 1" : "1 ou plus"],
+    "D7-3": c => [natureV1(c.reponse) === "moins de 1" ? "moins de 1" : "1 ou plus"],
+    "C4-1": c => (Array.isArray(c.donnees.ops) ? [`opérations ${c.donnees.ops.map(([op]) => op).join(" ")}`] : []),
+    "C4-2": c => (Array.isArray(c.donnees.ops) ? [`opérations ${c.donnees.ops.map(([op]) => op).join(" ")}`] : []),
+    "F4-1": c => { const m = String(c.texte).match(/\d+\s*\/\s*(\d+)/); return m ? [`sur ${m[1]}`] : []; },
+    "P2-1": c => { const m = String(c.texte).match(/(\d+)\s*%/); return m ? [`${m[1]} %`] : []; }
+  });
+  // Le nombre qui tourne d'un « Je tente » à l'autre (tiré à égalité de
+  // chances parmi ceux du niveau, au lieu d'en suivre les fréquences).
+  const premiereFraction = c => { const m = String(c.texte).match(/(\d+)\s*\/\s*(\d+)/); return m ? `${m[1]}/${m[2]}` : null; };
+  const TOURNE = Object.freeze({
+    "M8-1": c => c.donnees.b,
+    "M8-3": c => nombresV1(membreV1(c.texte)).find(n => [11, 12, 21, 31].includes(n)) || null,
+    "A8-1": c => c.donnees.d,
+    "F4-1": premiereFraction,
+    "F4-2": premiereFraction,
+    "F3-3": c => c.forme,
+    "F11-1": c => { const m = String(c.texte).match(/\/\s*(\d+)/); return m ? m[1] : null; },
+    "D11-1": c => c.donnees.k,
+    "P2-1": c => { const m = String(c.texte).match(/(\d+)\s*%/); return m ? m[1] : null; },
+    "A10-1": c => nombresV1(c.texte)[1],
+    "A11-1": c => nombresV1(c.texte)[1]
+  });
+  // Le fait d'un calcul d'une étoile par cœur jouée un calcul par fait, et
+  // son sens : [fait, "direct" | "inverse"] ; null pour les autres étoiles.
+  function faitDeTentative(cleNiveau, calcul) {
+    return FAITS_TENTATIVE[cleNiveau] && calcul ? FAITS_TENTATIVE[cleNiveau](calcul) : null;
+  }
+  // Les cas à faire tomber d'un calcul : sa sorte, son écriture, la place
+  // de sa case, et ceux d'`AXES_TENTATIVE`.
+  function axesTentative(cleNiveau, calcul) {
+    const extra = AXES_TENTATIVE[cleNiveau];
+    return [`sorte ${sorteBrute(cleNiveau, calcul)}`, `écriture ${calcul.forme}`, `case ${placeDeCase(calcul.texte)}`,
+      ...(extra ? extra(calcul).map(v => `cas ${v}`) : [])];
+  }
+  // Ce que le niveau a à faire tomber, lu une fois sur un grand tirage (des
+  // graines fixes) : les cas, les faits (par cœur), les nombres qui ne
+  // changent jamais d'un calcul à l'autre (le 9 d'« Ajouter 9 »).
+  const CIBLES_TENTATIVE = new Map();
+  function cibleTentative(cleNiveau) {
+    if (CIBLES_TENTATIVE.has(cleNiveau)) return CIBLES_TENTATIVE.get(cleNiveau);
+    const trouve = niveauDe(cleNiveau);
+    const axes = new Set();
+    const faits = new Map();
+    const parSquelette = new Map();
+    const operandes = new Map();
+    let compte = 0;
+    const lireFait = FAITS_TENTATIVE[cleNiveau];
+    if (trouve && typeof trouve.niveau.composer === "function") {
+      // (Des tirages de 12 et de 40, comme les séries : un grand tirage de
+      // 120 épuise certains viviers — « 100 − a » de « Compléments à 100 »
+      // n'y venait jamais ; audit de Codex rejoué sur le lot.)
+      for (let tour = 1; tour <= 36; tour += 1) {
+        trouve.niveau.composer(mulberry32(Math.imul(tour, 0x9e3779b9) >>> 0), tour % 3 ? 40 : 12, []).forEach(calcul => {
+          compte += 1;
+          axesTentative(cleNiveau, calcul).forEach(a => axes.add(a));
+          if (lireFait) {
+            const [fait, sens] = lireFait(calcul);
+            if (!faits.has(fait)) faits.set(fait, new Set());
+            faits.get(fait).add(sens);
+          }
+          const squelette = squeletteV1(calcul.texte);
+          const nombres = nombresV1(calcul.texte);
+          if (!parSquelette.has(squelette)) parSquelette.set(squelette, nombres.map(n => new Set([n])));
+          else parSquelette.get(squelette).forEach((vus, i) => vus.add(nombres[i]));
+          operandesDe(calcul).forEach(op => operandes.set(op, (operandes.get(op) || 0) + 1));
+        });
+      }
+    }
+    const fixes = new Map([...parSquelette.entries()].map(([s, places]) => [s, places.map(vus => vus.size === 1)]));
+    const cible = Object.freeze({
+      axes: Object.freeze([...axes].sort()),
+      faits: lireFait ? Object.freeze([...faits.keys()].sort()) : null,
+      fixes,
+      // (Un opérande présent dans presque tous les calculs : il fait l'étoile.)
+      communs: new Set([...operandes.entries()].filter(([, n]) => n >= 0.9 * compte).map(([op]) => op))
+    });
+    CIBLES_TENTATIVE.set(cleNiveau, cible);
+    return cible;
+  }
+  // Le nombre de calculs d'un « Je tente » : un par fait pour une étoile
+  // par cœur (12 au plus), 6 sinon. Et les erreurs permises.
+  function tailleTentative(cleNiveau) {
+    const cible = FAITS_TENTATIVE[cleNiveau] ? cibleTentative(cleNiveau) : null;
+    return cible && cible.faits.length ? Math.min(TENTATIVE.maximum, Math.max(TENTATIVE.calculs, cible.faits.length)) : TENTATIVE.calculs;
+  }
+  function fauxPermisTentative(total) {
+    return Number(total) >= TENTATIVE.deuxFauxDes ? 2 : 1;
+  }
+  // Deux calculs « presque pareils » : de même écriture (le même squelette),
+  // un seul nombre qui change, de 1 au plus (8 + 7 et 9 + 7) ; ou le même
+  // nombre de départ, quand ce nombre change d'un calcul à l'autre dans le
+  // niveau (994 + 8 et 994 + 9 ; pas le 9 d'« Ajouter 9 »).
+  function presquePareils(a, b, cible) {
+    const s = squeletteV1(a.texte);
+    if (s !== squeletteV1(b.texte)) return false;
+    const na = nombresV1(a.texte);
+    const nb = nombresV1(b.texte);
+    if (na.length !== nb.length) return false;
+    const fixes = cible.fixes.get(s) || [];
+    const differents = na.map((n, i) => i).filter(i => na[i] !== nb[i]);
+    if (differents.length === 1 && Math.abs(na[differents[0]] - nb[differents[0]]) <= 1) return true;
+    return na.length > 1 && na[0] === nb[0] && !fixes[0];
+  }
+  function genererTentative(cleNiveau, {graine = 1, essai = 0} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
+    const cible = cibleTentative(cleNiveau);
+    const lireFait = FAITS_TENTATIVE[cleNiveau];
+    const nombre = tailleTentative(cleNiveau);
+    const rng = mulberry32((graine + trouve.niveau.n * 7919) >>> 0);
+    // Le vivier : des tirages du niveau, jusqu'à avoir tous les cas (et tous
+    // les faits) ; jamais deux fois le même texte.
+    const vivier = [];
+    const textes = new Set();
+    const presents = new Set();
+    const faitsVus = new Set();
+    const manque = () => cible.axes.some(a => !presents.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)));
+    // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
+    // tirage — 0,05 × 10, deux par tirage.)
+    const presences = new Map();
+    for (let tour = 0; tour < 60 && (tour < 2 || manque()); tour += 1) {
+      trouve.niveau.composer(rng, 40, []).forEach(calcul => {
+        if (textes.has(calcul.texte)) return;
+        textes.add(calcul.texte);
+        const axes = axesTentative(cleNiveau, calcul);
+        axes.forEach(a => { presents.add(a); presences.set(a, (presences.get(a) || 0) + 1); });
+        const fait = lireFait ? lireFait(calcul) : null;
+        if (fait) faitsVus.add(fait[0]);
+        vivier.push({calcul, axes, fait, tourne: TOURNE[cleNiveau] ? TOURNE[cleNiveau](calcul) : null,
+          nombres: nombresV1(calcul.texte), operandes: operandesDe(calcul).filter(op => !cible.communs.has(op))});
+      });
+    }
+    // Par cœur : le sens de chaque fait (la moitié dans chaque sens) ; au
+    // « Je tente » suivant, il change.
+    const sensVoulu = new Map();
+    if (cible.faits) {
+      const ordre = melanger(mulberry32((graineDe(cleNiveau) + 0x51ed27) >>> 0), cible.faits.slice());
+      ordre.forEach((fait, i) => sensVoulu.set(fait, (i + essai) % 2 ? "inverse" : "direct"));
+    }
+    // Le nombre qui tourne : à note égale, chacun a la même chance (pas
+    // celle de sa fréquence dans le vivier).
+    const frequences = new Map();
+    vivier.forEach(c => { if (c.tourne !== null) frequences.set(c.tourne, (frequences.get(c.tourne) || 0) + 1); });
+    const plusRare = Math.min(...[...presences.values()]);
+    // (Les nombres du nombre qui tourne — 3 et 5 de « 3/5 » — ne comptent pas
+    // comme nombres répétés : c'est le tour de rôle qui les fait varier ;
+    // sinon les fractions aux nombres courants ne tombaient plus — audit de
+    // Codex rejoué sur le lot : 3/5 jamais dans « Fraction d'une quantité ».)
+    const nombresChangeants = c => {
+      const fixes = cible.fixes.get(squeletteV1(c.calcul.texte)) || [];
+      const tournants = c.tourne === null ? [] : nombresV1(String(c.tourne).replace("/", " "));
+      const restants = c.nombres.filter((n, i) => !fixes[i]);
+      tournants.forEach(n => { const i = restants.indexOf(n); if (i >= 0) restants.splice(i, 1); });
+      return restants;
+    };
+    // Un choix, calcul après calcul : d'abord ce qui apporte des cas qui
+    // manquent (les plus rares d'abord), puis la variété.
+    const choisir = () => {
+      const pris = [];
+      const couverts = new Set();
+      const faitsPris = new Set();
+      const note = c => {
+        if (c.fait && faitsPris.has(c.fait[0])) return -Infinity;
+        if (pris.includes(c)) return -Infinity;
+        let points = 0;
+        c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) points += 1000 + 600 * plusRare / presences.get(a); });
+        if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
+        const siens = new Set(nombresChangeants(c));
+        pris.forEach(p => {
+          // (Par cœur, tous les faits tombent : double de 12 et double de 13
+          // sont deux faits, pas deux calculs presque pareils.)
+          if (!lireFait && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
+          if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) points -= 25; });
+          p.operandes.forEach(op => { if (c.operandes.includes(op)) points -= 60; });
+          if (c.tourne !== null && c.tourne === p.tourne) points -= 300;
+        });
+        return points;
+      };
+      while (pris.length < nombre) {
+        const notes = vivier.map(c => ({c, n: note(c)})).filter(x => x.n > -Infinity);
+        if (!notes.length) break;
+        const meilleure = Math.max(...notes.map(x => x.n));
+        const egaux = notes.filter(x => x.n >= meilleure - 10);
+        const poids = egaux.map(x => (x.c.tourne !== null ? 1 / frequences.get(x.c.tourne) : 1));
+        let tirage = rng() * poids.reduce((t, p) => t + p, 0);
+        let choisi = egaux[egaux.length - 1].c;
+        for (let i = 0; i < egaux.length; i += 1) { tirage -= poids[i]; if (tirage <= 0) { choisi = egaux[i].c; break; } }
+        pris.push(choisi);
+        choisi.axes.forEach(a => couverts.add(a));
+        if (choisi.fait) faitsPris.add(choisi.fait[0]);
+      }
+      return {pris, manquants: cible.axes.filter(a => presents.has(a) && !couverts.has(a)).length};
+    };
+    // (Un choix glouton peut rater un cas que d'autres choix auraient
+    // couvert : on recommence, douze fois au plus, et on garde le meilleur.)
+    let meilleur = choisir();
+    for (let essaiChoix = 1; essaiChoix < 12 && meilleur.manquants; essaiChoix += 1) {
+      const autre = choisir();
+      if (autre.manquants < meilleur.manquants) meilleur = autre;
+    }
+    const pris = meilleur.pris;
     const sortes = sortesDe(cleNiveau).map(sorte => sorte.n);
-    const tirer = essai => genererSerie(cleNiveau, {graine: (graine + trouve.niveau.n * 7919 + essai * 104729) >>> 0, genre: "entraine", total: 30, ordonne: false});
-    let brut = tirer(0);
-    const manque = () => sortes.some(n => !brut.some(calcul => sorteDe(calcul) === n)) || new Set(brut.map(calcul => calcul.texte)).size < TENTATIVE.calculs;
-    for (let essai = 1; essai <= 8 && manque(); essai += 1) {
-      const vus = new Set(brut.map(calcul => calcul.texte));
-      brut = brut.concat(tirer(essai).filter(calcul => !vus.has(calcul.texte) && vus.add(calcul.texte)));
-    }
-    const vus = new Set();
-    const serie = brut.filter(calcul => !vus.has(calcul.texte) && vus.add(calcul.texte))
-      .map((calcul, rang) => ({calcul, rang})).sort((a, b) => difficulte(a.calcul) - difficulte(b.calcul) || a.rang - b.rang)
-      .map(({calcul}) => Object.assign({}, calcul, {sorte: sorteDe(calcul)}));
-    const pris = new Set();
-    const calculs = [];
-    sortes.forEach(n => {
-      const deLaSorte = serie.filter(calcul => calcul.sorte === n);
-      const choisi = deLaSorte[Math.floor((deLaSorte.length - 1) / 2)];
-      if (choisi && calculs.length < TENTATIVE.calculs) { calculs.push(choisi); pris.add(choisi); }
-    });
-    for (let tour = 0; calculs.length < TENTATIVE.calculs && tour < sortes.length * 2 * TENTATIVE.calculs; tour += 1) {
-      const n = sortes[tour % sortes.length];
-      const reste = serie.filter(calcul => calcul.sorte === n && !pris.has(calcul));
-      // Un tour sur deux le plus dur qui reste, l'autre le plus simple.
-      const autre = Math.floor(tour / sortes.length) % 2 === 0 ? reste[reste.length - 1] : reste[0];
-      if (autre) { calculs.push(autre); pris.add(autre); }
-    }
-    serie.filter(calcul => !pris.has(calcul)).slice(0, TENTATIVE.calculs - calculs.length).forEach(calcul => { calculs.push(calcul); pris.add(calcul); });
-    calculs.sort((a, b) => difficulte(a) - difficulte(b) || sortes.indexOf(a.sorte) - sortes.indexOf(b.sorte));
-    return calculs;
+    return pris.map(({calcul}, rang) => ({calcul: Object.assign({}, calcul, {sorte: sorteDe(calcul)}), rang}))
+      .sort((a, b) => difficulte(a.calcul) - difficulte(b.calcul) || sortes.indexOf(a.calcul.sorte) - sortes.indexOf(b.calcul.sorte) || a.rang - b.rang)
+      .map(({calcul}) => calcul);
   }
 
   // Un seul calcul d'un niveau (Mes calculs du jour en tirent un par
@@ -15372,6 +15668,15 @@
     }
     const paire = Number.isInteger(sorte) && sorte > 0 ? sortesNumerotees(cleNiveau)[sorte - 1] : null;
     if (paire) {
+      // (Lot V1 : la sorte demandée, avec le cas ou le nombre du jour — le
+      // même calcul que `tour` seul le même jour.)
+      const tournant = Number.isInteger(tour) ? tournantDeRetour(cleNiveau) : null;
+      if (tournant) {
+        const valeurs = tournant.valeurs;
+        const voulue = valeurs[((tour % valeurs.length) + valeurs.length) % valeurs.length].valeur;
+        const duJour = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
+        if (duJour) return duJour;
+      }
       const trouve = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme,
         calcul => sorteDe(calcul) === paire.sorte);
       if (trouve) return trouve;
@@ -15383,7 +15688,62 @@
     const liste = dansLaSorte.length ? dansLaSorte : serie;
     const formes = [...new Set(liste.map(calcul => calcul.forme))].sort();
     const forme = formes[((Math.floor(tour / sortes.length) % formes.length) + formes.length) % formes.length];
+    // Lot V1 (règle 8 du 29/11 : les mêmes règles partout) : dans la sorte et
+    // l'écriture, le cas (50 %, 25 %… ; × 10, × 100…), le fait (par cœur) ou
+    // le nombre qui tourne vient à tour de rôle, de retour en retour.
+    // (De préférence dans la sorte et l'écriture du jour ; sinon ailleurs.)
+    const tournant = tournantDeRetour(cleNiveau);
+    if (tournant) {
+      const valeurs = tournant.valeurs;
+      const voulue = valeurs[((tour % valeurs.length) + valeurs.length) % valeurs.length].valeur;
+      const aLui = calcul => tournant.de(calcul) === voulue;
+      const trouve = liste.find(calcul => calcul.forme === forme && aLui(calcul)) || liste.find(aLui) || serie.find(aLui)
+        || chercherDansLaGraine(cleNiveau, graine, serie, aLui);
+      if (trouve) return trouve;
+    }
     return liste.find(calcul => calcul.forme === forme) || liste[0];
+  }
+  // Lot V1 : ce qui tourne d'un retour à l'autre dans une étoile — le cas
+  // (AXES_TENTATIVE), sinon le fait (FAITS_TENTATIVE), sinon le nombre
+  // (TOURNE) — avec, pour chaque valeur, une sorte et une écriture où elle
+  // se trouve : `valeurs` [{valeur, sorte, forme}], dans un ordre fixe ; null
+  // pour une étoile qui n'a rien de tel.
+  const TOURNANTS = new Map();
+  function tournantDeRetour(cleNiveau) {
+    if (TOURNANTS.has(cleNiveau)) return TOURNANTS.get(cleNiveau);
+    const extra = AXES_TENTATIVE[cleNiveau];
+    const fait = FAITS_TENTATIVE[cleNiveau];
+    const nombre = TOURNE[cleNiveau];
+    const de = extra ? (c => extra(c)[0] === undefined ? null : String(extra(c)[0]))
+      : fait ? (c => fait(c)[0]) : nombre ? (c => { const v = nombre(c); return v === null || v === undefined ? null : String(v); }) : null;
+    let tournant = null;
+    const trouve = niveauDe(cleNiveau);
+    if (de && trouve && typeof trouve.niveau.composer === "function") {
+      const vues = new Map();
+      for (let tour = 1; tour <= 12; tour += 1) {
+        trouve.niveau.composer(mulberry32(Math.imul(tour, 0x85ebca6b) >>> 0), 40, []).forEach(calcul => {
+          const valeur = de(calcul);
+          if (valeur === null || vues.has(valeur)) return;
+          vues.set(valeur, {valeur, sorte: sorteDe(calcul), forme: calcul.forme});
+        });
+      }
+      const valeurs = [...vues.values()].sort((x, y) => (x.valeur < y.valeur ? -1 : x.valeur > y.valeur ? 1 : 0));
+      if (valeurs.length > 1) tournant = Object.freeze({de, valeurs: Object.freeze(valeurs)});
+    }
+    TOURNANTS.set(cleNiveau, tournant);
+    return tournant;
+  }
+  // Lot V1 : les cas d'une étoile à voir aussi SANS AIDE dans J'apprends
+  // (50 %, 25 %… ; « Un pourcentage d'un nombre » : 25 % n'y venait jamais
+  // sans aide) : la liste, et le cas d'un calcul (null : aucun).
+  function casAVoir(cleNiveau) {
+    return AXES_TENTATIVE[cleNiveau] ? cibleTentative(cleNiveau).axes.filter(a => a.startsWith("cas ")).map(a => a.slice(4)) : [];
+  }
+  function casDe(calcul, cleNiveau = null) {
+    const cle = cleNiveau || (calcul ? `${calcul.module}-${calcul.niveau}` : "");
+    const extra = AXES_TENTATIVE[cle];
+    const valeur = extra && calcul ? extra(calcul)[0] : undefined;
+    return valeur === undefined ? null : String(valeur);
   }
 
   // Lot P1 : le premier calcul de `serie` qui convient, sinon d'une des
@@ -15417,6 +15777,7 @@
   // (`SORTES_MAX` ; 7 au plus aujourd'hui, A3-4) ; 0 : un calcul dont
   // l'écriture n'a pas été vue (le moteur ne garde rien).
   const SORTES_MAX = 60;
+  const SORTES_NEUVES = Object.freeze({"A10-3": Object.freeze([0])});
   const SORTES_NUMEROTEES = new Map();
   function sortesNumerotees(cleNiveau) {
     if (SORTES_NUMEROTEES.has(cleNiveau)) return SORTES_NUMEROTEES.get(cleNiveau);
@@ -15428,7 +15789,11 @@
       });
     }
     const ordre = sortesDe(cleNiveau).map(sorte => sorte.n);
-    const rang = n => { const i = ordre.indexOf(n); return i < 0 ? ordre.length + n : i; };
+    // (Lot V1 : une sorte tirée pour la première fois — « jusqu'à la
+    // centaine » d'A10-3 — prend son numéro APRÈS les autres : les numéros
+    // gardés dans les progressions (`x`) ne changent pas.)
+    const neuves = SORTES_NEUVES[cleNiveau] || [];
+    const rang = n => { const i = ordre.indexOf(n); return neuves.includes(n) ? 1000 + n : i < 0 ? ordre.length + n : i; };
     const liste = Object.freeze([...vues.values()]
       .sort((a, b) => rang(a.sorte) - rang(b.sorte) || (a.forme < b.forme ? -1 : a.forme > b.forme ? 1 : 0))
       .slice(0, SORTES_MAX).map(paire => Object.freeze(paire)));
@@ -17145,6 +17510,15 @@
     LIGNES,
     DABORD,
     TENTATIVE,
+    tailleTentative,
+    fauxPermisTentative,
+    axesTentative,
+    cibleTentative,
+    faitDeTentative,
+    casAVoir,
+    casDe,
+    tournantDeRetour,
+    placeDeCase,
     genererTentative,
     genererUn,
     sortesDe,

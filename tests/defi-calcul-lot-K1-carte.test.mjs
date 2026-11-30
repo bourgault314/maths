@@ -108,14 +108,16 @@ test("la table : aucun lien « d'abord » ne remonte l'ordre de la carte ni ne s
 });
 
 test("« Je tente » : 6 calculs, au moins un de chaque sorte, du plus simple au plus dur, jamais deux fois le même", () => {
-  assert.deepEqual(CORE.TENTATIVE, {calculs: 6, justes: 5});
+  // (Lot V1 : 6 calculs, un par fait pour une étoile par cœur — 12 au plus ; deux erreurs permises à partir de 10.)
+  assert.deepEqual(CORE.TENTATIVE, {calculs: 6, justes: 5, maximum: 12, deuxFauxDes: 10});
   for (const k of CARTE.ordre) {
     for (const graine of [1, 7, 42]) {
       const serie = CORE.genererTentative(k, {graine});
-      assert.equal(serie.length, 6, `${k} : 6 calculs`);
-      assert.equal(new Set(serie.map(c => c.texte)).size, 6, `${k} : pas de doublon`);
+      const n = CORE.tailleTentative(k);
+      assert.equal(serie.length, n, `${k} : ${n} calculs`);
+      assert.equal(new Set(serie.map(c => c.texte)).size, n, `${k} : pas de doublon`);
       CORE.sortesDe(k).forEach(sorte => assert.ok(serie.some(c => c.sorte === sorte.n), `${k} : la sorte « ${sorte.nom} » y est`));
-      for (let i = 1; i < 6; i += 1) assert.ok(CORE.difficulte(serie[i]) >= CORE.difficulte(serie[i - 1]), `${k} : du plus simple au plus dur`);
+      for (let i = 1; i < n; i += 1) assert.ok(CORE.difficulte(serie[i]) >= CORE.difficulte(serie[i - 1]), `${k} : du plus simple au plus dur`);
       assert.deepEqual(CORE.genererTentative(k, {graine}).map(c => c.texte), serie.map(c => c.texte), "la même graine rend la même série");
     }
   }
@@ -160,7 +162,7 @@ test("une étoile fermée ne se joue pas : ni « Je tente », ni J'apprends — 
 // ------------------------------------------------------------ « Je tente »
 
 test("« Je tente » : 5 justes sur 6, l'étoile est gagnée tout de suite ; du premier coup, en boîte 4, elle revient dans 7 jours (lot P1) ; la suivante s'ouvre", () => {
-  assert.deepEqual(P.SEUILS.tente, {calculs: 6, justes: 5, fauxPermis: 1, essais: 2, lentMs: 5000});
+  assert.deepEqual(P.SEUILS.tente, {calculs: 6, justes: 5, fauxPermis: 1, maximum: 12, deuxFauxDes: 10, essais: 2, lentMs: 5000});
   const cinq = [...justes(3), {juste: false}, ...justes(2)];
   const r = tenter(P.creerParcours(), "A1-1", cinq);
   assert.deepEqual([r.reussi, r.justes, r.faux, r.total], [true, 5, 1, 6]);

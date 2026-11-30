@@ -18,7 +18,7 @@
 //               largeur de cadre et la même place pour « Continuer » ;
 //   plus facile après un « Je tente » raté, le panneau propose « Plus
 //               facile » et le nom de l'étoile ; il ouvre son panneau ;
-//   gagnée      « Je tente » réussi du premier coup : « 5 justes sur 5. Elle
+//   gagnée      « Je tente » réussi du premier coup : « 6 justes sur 6 (lot V1 : jusqu’au bout). Elle
 //               reviendra dans une semaine dans tes calculs du jour. » ;
 //   raté        « Je tente » raté : « Continuer », « J'apprends »,
 //               « Ensuite : … », « Mes 2 erreurs » ; et, quand « Continuer »
@@ -50,7 +50,8 @@ const nom = (id, n) => { const t = CORE.nomCompetence(id, n).replace(/[\u00a0\u2
 
 // ------------------------------------------------------------------ les progressions, jouées par le moteur du lot
 const A = d => P.ajouterJours(JOUR, d);
-const SIX = Array.from({length: 6}, () => ({juste: true, ms: 1500}));
+// (Lot V1 : 12 justes — un « Je tente » a 6 calculs, ou un par fait par cœur ; le moteur garde les premiers.)
+const SIX = Array.from({length: 12}, () => ({juste: true, ms: 1500}));
 const RATE = [{juste: false, ms: 3000}, {juste: false, ms: 3000}];
 function gagnerParContinuer(p, jour, combien, jusquA = null) {
   for (let i = 0; i < combien; i += 1) {
@@ -284,7 +285,7 @@ async function cas(n, f) {
       // (Lot correctif du 29/11 : « Je tente » et « J'apprends » restent côte à côte ; « Plus facile »
       // sur une rangée à part, dessous.)
       assert.doesNotMatch(panneau, /Tu as déjà tenté|retenter demain/);
-      assert.ok(panneau.includes("Je tente Jusqu’à 6 calculs · 5 justes pour gagner"), panneau);
+      assert.ok(panneau.includes("Je tente 6 calculs · 5 justes pour gagner") /* (lot V1 : jusqu’au bout) */, panneau);
       assert.ok(panneau.includes("J’apprends On te montre, puis tu t’entraînes."));
       assert.ok(panneau.includes(`Plus facile ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
       const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => b.textContent.trim())));
@@ -307,7 +308,7 @@ async function cas(n, f) {
       await pause(s.page, 800);
       const bilan = await texte(s.page, "#result");
       assert.match(bilan, /Étoile gagnée/i);
-      assert.match(bilan, /5 justes sur 5\. Elle reviendra dans une semaine dans tes calculs du jour\./);
+      assert.match(bilan, /6 justes sur 6\. Elle reviendra dans une semaine dans tes calculs du jour\./);
       assert.doesNotMatch(bilan, /demain/);
       await tient(s.page, largeur, hauteur, "Étoile gagnée");
       await photo(s.page, `${f}-07-je-tente-gagnee`);
