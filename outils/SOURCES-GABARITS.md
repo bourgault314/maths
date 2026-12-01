@@ -1,6 +1,6 @@
 # Sources et signature des PDF imprimables
 
-Ce document est l'inventaire technique des 53 PDF publics de maths&go.
+Ce document est l'inventaire technique des 54 PDF publics de maths&go.
 
 ## Référence graphique
 
@@ -19,14 +19,16 @@ Ce document est l'inventaire technique des 53 PDF publics de maths&go.
 
 ## Périmètre des gabarits plastifiables
 
-Le catalogue publie 25 gabarits PDF plastifiables. Le fichier historique
+Le catalogue publie 26 gabarits PDF plastifiables. Le fichier historique
 `addition-posee/gabarit-addition-posee.pdf` est une copie technique du gabarit
 d'addition décimale : il est régénéré lui aussi pour préserver les anciens
-liens, mais ne constitue pas un 26e gabarit. Les deux outils HTML de construction
+liens, mais ne constitue pas un 27e gabarit. Les deux outils HTML de construction
 de gabarits d'angles ne font pas partie de ce lot.
 
-Depuis le 25 septembre 2026, les 25 gabarits plastifiables portent uniquement
-le petit symbole M suivi de `mathsgo.re`. Les logos des autres ressources ne sont pas modifiés.
+Depuis le 25 septembre 2026, les 25 gabarits plastifiables de ce lot portent uniquement
+le petit symbole M suivi de `mathsgo.re`. Le gabarit « Un nombre, trois écritures »
+(1er décembre 2026) porte, à la demande de l'auteur, le pied centré des fiches de cours :
+symbole M puis `mathsgo.re · CC BY-NC-SA 4.0`, et « à plastifier » en haut à droite. Les logos des autres ressources ne sont pas modifiés.
 
 ## PDF possédant une source LaTeX
 
@@ -72,6 +74,7 @@ Ces documents sont écrits en HTML + CSS, puis imprimés en PDF par Chromium :
 | PDF public | Source |
 |---|---|
 | `cours_criteres_divisibilite.pdf` | `../_sources/cours-criteres-divisibilite/cours_criteres_divisibilite.html` |
+| `fractions/gabarit_un_nombre_trois_ecritures.pdf` | `../_sources/gabarit-un-nombre-trois-ecritures/render.py` |
 | `tuiles_algebriques/livret_litteral_vert_rouge.pdf` | `../_sources/livret-litteral/livret_litteral.html` |
 | `tuiles_algebriques/livret_litteral_blanc_gris.pdf` | `../_sources/livret-litteral/livret_litteral.html` |
 
@@ -79,6 +82,7 @@ Le texte se modifie directement dans le HTML. Pour régénérer les PDF :
 
 ```bash
 python3 _sources/cours-criteres-divisibilite/render.py
+python3 _sources/gabarit-un-nombre-trois-ecritures/render.py
 python3 _sources/livret-litteral/render.py
 ```
 

@@ -105,5 +105,5 @@ test("miniatures du catalogue refaites (vert rouge, coins droits) : adresse chan
   const catalogue = lire("assets/js/catalogue-refonte-data.js");
   assert.match(catalogue, /"thumbnail": "assets\/img\/thumbnails\/tuiles-algebriques\/plateau-expressions\.png\?v=3"/);
   assert.match(catalogue, /"thumbnail": "assets\/img\/thumbnails\/tuiles-algebriques\/plateau-equations\.png\?v=3"/);
-  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=histoires-20261129-1/);
+  assert.match(lire("outils/index.html"), /catalogue-refonte-data\.js\?v=trois-ecritures-20261201-1/);
 });

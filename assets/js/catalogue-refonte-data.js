@@ -896,6 +896,15 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/fractions/gabarits-fractions.png?v=2",
       "cardDescription": "Imprimer des bandes de fractions colorées et une version à compléter."
     },
+    "outils/fractions/gabarit_un_nombre_trois_ecritures.pdf": {
+      "primaryNotion": "fractions",
+      "alsoInNotions": ["pourcentages"],
+      "primaryGroup": "imprimer",
+      "collections": [],
+      "tags": ["gabarit", "plastifier", "fractions", "decimaux", "pourcentages", "droite-graduee"],
+      "thumbnail": "assets/img/thumbnails/fractions/gabarit-un-nombre-trois-ecritures.png?v=2",
+      "cardDescription": "Trois droites alignées, fractions, décimaux et pourcentages : même verticale, même nombre. Un rectangle de 0 à 1 à partager au-dessus."
+    },
     "outils/fractions/disque_maker.html": {
       "primaryNotion": "fractions",
       "primaryGroup": "generer",
@@ -3657,6 +3666,45 @@ window.MATHSGO_CATALOGUE = {
       "status": "published",
       "featured": false,
       "recent": false
+    },
+    {
+      "id": "outils-fractions-gabarit-un-nombre-trois-ecritures-pdf",
+      "title": "Gabarit — un nombre, trois écritures",
+      "description": "Deux pages A4 paysage à plastifier : un rectangle de 0 à 1 à partager, puis trois droites alignées pour écrire un même nombre en fraction, en écriture décimale et en pourcentage (de 0 à 3 en dixièmes, puis de 0 à 1 en centièmes).",
+      "path": "outils/fractions/gabarit_un_nombre_trois_ecritures.pdf",
+      "domains": [
+        "nombres-calculs",
+        "proportionnalite-mesures"
+      ],
+      "notions": [
+        "fractions",
+        "pourcentages"
+      ],
+      "uses": [
+        "imprimer"
+      ],
+      "types": [
+        "imprimable"
+      ],
+      "filters": [
+        "materiel-imprimer"
+      ],
+      "keywords": [
+        "gabarit",
+        "plastifiable",
+        "fraction",
+        "fractions",
+        "nombres décimaux",
+        "écriture décimale",
+        "pourcentage",
+        "pourcentages",
+        "droite graduée",
+        "écritures équivalentes"
+      ],
+      "kind": "document",
+      "status": "published",
+      "featured": false,
+      "recent": true
     },
     {
       "id": "outils-gabarits-partage-equitable-2-3-4-5-pdf",
