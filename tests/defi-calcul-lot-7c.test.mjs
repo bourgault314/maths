@@ -94,9 +94,10 @@ test("lot 7c : les règles communes avec les voisins, sur tous les calculs", () 
   tous("F11-1").forEach(c => assert.ok(c.f11.k % c.f11.d !== 0 && (c.f11.k * c.f11.a) % c.f11.d !== 0, espaces(c.texte)));
   // (Lot 6 « programmes » : « la fraction, c'est une division », 12/4 = □ :
   // un numérateur multiple du dénominateur, un quotient de 2 à 6.)
-  tous("F11-2").forEach(c => (c.forme === "quotient"
+  // (Lot V2b, point 2 : « □/7 = 6 », le même vivier à l'envers.)
+  tous("F11-2").forEach(c => (c.forme === "quotient" || c.forme === "quotient-numerateur"
     // (Lot « les fractions de 6e » : les quotients des tables, jusqu'à 10.)
-    ? assert.ok(c.f11.a % c.f11.d === 0 && c.reponse >= 2 && c.reponse <= 10 && c.reponse !== c.f11.d, espaces(c.texte))
+    ? assert.ok(c.f11.a % c.f11.d === 0 && c.f11.a / c.f11.d >= 2 && c.f11.a / c.f11.d <= 10 && c.f11.a / c.f11.d !== c.f11.d, espaces(c.texte))
     : assert.equal(c.f11.k, c.f11.d, espaces(c.texte))));
   // F2 / F9 : F2 garde les demis et les quarts jusqu'à 1 ; F9-2 / F9-3 : le grand dénominateur jusqu'à 20, puis au-delà.
   const deuxFractions = c => ["somme", "difference"].includes(c.forme);
@@ -175,7 +176,8 @@ test("lot 7c : une seule case, au numérateur ; la consigne dit le dénominateur
     assert.equal(t.replace("□/□", "□").split("□").length, 2, `${cle} : ${t}`);
     if (cle.startsWith("F9") || cle === "F11-1") assert.match(t, / = (\d+ \+ )?□\/\d+$/, `${cle} : ${t}`);
     // (Lot « les fractions de 6e » : et « 3 ÷ 7 = □/□ ».)
-    if (cle === "F11-2") assert.match(t, /^(\d+ × \d+\/\d+|\d+\/\d+ × \d+) = □$|^\d+\/\d+ = □$|^(\d+ × □\/□|□\/□ × \d+) = \d+$|^\d+ ÷ \d+ = □\/□$/, t);
+    // (Lot V2b : et « □/7 = 6 ».)
+    if (cle === "F11-2") assert.match(t, /^(\d+ × \d+\/\d+|\d+\/\d+ × \d+) = □$|^\d+\/\d+ = □$|^(\d+ × □\/□|□\/□ × \d+) = \d+$|^\d+ ÷ \d+ = □\/□$|^□\/\d+ = \d+$/, t);
     assert.equal(CORE.virguleDe(c), cle === "F4-2", `${cle} : ${t}`);
   }));
   // Lot 6 « programmes » : « 6 × □/6 = 5 » (réponse : le nombre écrit à
@@ -184,7 +186,7 @@ test("lot 7c : une seule case, au numérateur ; la consigne dit le dénominateur
   assert.ok(CORE.niveauDe("F11-2").niveau.imposes.some(c => espaces(c.texte) === "15/3 = □"));
   // Lot 6 « fraction à deux cases » : la fraction cherchée revient, à deux
   // cases (« 6 × □/□ = 5 », réponse 5/6), jamais l'ancien « 6 × □/6 = 5 ».
-  assert.ok(!tous("F11-2").some(c => /□\/\d/.test(espaces(c.texte))));
+  assert.ok(!tous("F11-2").some(c => /□\/\d/.test(espaces(c.texte)) && c.forme !== "quotient-numerateur"));
   assert.ok(tous("F11-2").some(c => espaces(c.texte) === "6 × □/□ = 5" && c.ecrite === "5/6"));
 });
 
@@ -388,8 +390,8 @@ test("lot 7c : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7c : la page — adresses de cache, copie du moteur pour la page prof, VERSION", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261201-1/);
   assert.match(page, /billes: \(\) => \(state\.manip && state\.manip\.outil === "billes" \? \{tours: state\.manip\.tours, fini: state\.manip\.fini, prises: state\.manip\.prises\}/);
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
@@ -401,5 +403,5 @@ test("lot 7c : la page — adresses de cache, copie du moteur pour la page prof,
   assert.match(aides, /if \(bas\) trace\.style\.minHeight = `\$\{Math\.max\(bas, trace\.offsetHeight\)\}px`;/);
   // (Lot K1 : la liste de Mon parcours, qui se calait sur une ligne entière, est partie avec lui.)
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:7c-fractions|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 7d, 6 « programmes », 6 « fraction à deux cases », 6 « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:7c-fractions|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 7d, 6 « programmes », 6 « fraction à deux cases », 6 « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

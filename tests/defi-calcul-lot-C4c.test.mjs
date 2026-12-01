@@ -82,9 +82,10 @@ test("× 1 000, trous, divisions : la leçon multiplie, la division a son exempl
 // ---------------------------------------------------------- Demis et quarts
 test("Demis et quarts : Je représente est une addition, ni imposée ni répétée", () => {
   const {niveau} = CORE.niveauDe("F2-1");
-  assert.equal(espaces(niveau.apprends.represente.texte), "1/2 + 1/2 = □/2");
-  assert.equal(niveau.apprends.represente.reponse, 2);
-  assert.equal(espaces(niveau.apprends.represente.consigne), "Une unité, c’est 2 demis.");
+  // (Lot V2b : « 1/2 + 1/2 = □/2 » quitte l'étoile — la case valait le dénominateur.)
+  assert.equal(espaces(niveau.apprends.represente.texte), "2/4 + 2/4 = □");
+  assert.equal(niveau.apprends.represente.reponse, 1);
+  assert.equal(espaces(niveau.apprends.represente.consigne), "Une unité, c’est 4 quarts.");
   const textes = niveau.apprends.textes.map(espaces);
   assert.equal(new Set(textes).size, textes.length);
   niveau.imposes.forEach(c => assert.ok(!textes.includes(espaces(c.texte)), `${c.texte} imposé`));
@@ -95,14 +96,14 @@ test("Demis et quarts : Je représente est une addition, ni imposée ni répét�
 
 // ------------------------------------------------- Dixième, centième : J'écris
 test("Dixième, centième : J'écris commence par le dixième, jamais par la réponse", () => {
+  // (Lot V2b, retouche D : plus de dénominateur à trouver — le dixième,
+  // « 1/10 = □ », puis le calcul, « □ = 7/10 ».)
   const lecon = CORE.niveauDe("F1-1").niveau.apprends.ecris;
-  assert.deepEqual(lecon.etapes.map(e => [espaces(e.texte), e.reponse]), [["0,1 = 1/□", 10], ["0,7 = 7/□", 10]]);
+  assert.deepEqual(lecon.etapes.map(e => [espaces(e.texte), e.reponse]), [["1/10 = □", 0.1], ["□ = 7/10", 0.7]]);
   const tires = ecrisTires("F1-1");
-  assert.ok(tires.length > 20);
+  assert.ok(tires.length > 10);
   tires.forEach(({calcul, ecris}) => {
-    const n = calcul.f1.n;
-    assert.equal(espaces(ecris.etapes[0].texte), "0,1 = 1/□", calcul.texte);
-    assert.ok(!ecris.etapes.some(e => espaces(e.texte).startsWith(`${n}/10 =`)), `${calcul.texte} : la réponse écrite avant`);
+    assert.equal(espaces(ecris.etapes[0].texte), "1/10 = □", calcul.texte);
     assert.equal(espaces(ecris.etapes[1].texte), espaces(calcul.texte));
   });
   assert.doesNotMatch(require("node:fs").readFileSync(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url), "utf8"), /__C4C_/, "pas d'autre réponse de planche dans le moteur");
@@ -205,7 +206,9 @@ test("Regrouper 2 et 5 : chaque calcul a son aide, le nombre manquant sans sa r�
     assert.ok(!textes.includes(espaces(CORE.formaterNombre(c.reponse * (aide.trou === "reste" ? 10 : aide.reste)))), `${c.texte} : pas de produit`);
     assert.match(AIDES.dessinerImage(aide), /un nombre à trouver/);
   });
-  assert.ok(moities > 5 && groupes > 5);
+  // (Lot V2b, retouche D : plus de « 2 × 91 × 5 = 91 × □ » — seules les
+  // moitiés-doubles gardent la case dans un produit.)
+  assert.ok(moities > 5 && groupes === 0);
   // La correction montre tout, comme avant.
   const c = TIRAGES["M10-1"].find(x => x.donnees.double !== undefined);
   assert.ok(AIDES.dessinerImage(CORE.imageDe(c)).includes(`>${c.reponse}</text>`));
@@ -272,10 +275,12 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   const CLES = {
     "M2-2": ["M2-2-30-100", "M2-2-35-x-3500", "M2-2-480-q-10"],
     "F2-1": ["F2-1-1-1-2-1-1-2-1-q-x-1-1", "F2-1-3-2-4-1-q-x-2-1"],
-    "F1-1": ["F1-1-1-7-10-x", "F1-1-4-1d1-1-x"],
+    // (Lot V2b, retouches D : « 0,1 = 1/□ », « 2 × 137 × 5 = 137 × □ » et
+    // « 8/3 = 2 + □/3 » — la réponse écrite — ne sont plus imposés.)
+    "F1-1": ["F1-1-1-7-10-x", "F1-1-2-x-1-10"],
     "A2-5": ["A2-5-266-x-300", "A2-5-748-x-1200"],
-    "F5-1": ["F5-1-1-13-4-1-q-3-1-1-x-4-1", "F5-1-1-8-3-1-q-2-1-1-x-3-1"],
-    "M10-1": ["M10-1-2-64-5", "M10-1-2-137-5-137", "M10-1-23-20", "M10-1-24-5-x-10"],
+    "F5-1": ["F5-1-1-13-4-1-q-3-1-1-x-4-1", "F5-1-1-11-3-1-q-3-1-1-x-3-1"],
+    "M10-1": ["M10-1-2-64-5", "M10-1-23-20", "M10-1-24-5-x-10"],
     "F5-2": ["F5-2-2-1-1-1-3-4-1-q-x-4-1", "F5-2-3-11-3-1-q-x-1-1-2-3-1"],
     "F8-3": ["F8-3-5-3-1-1-1-2-2-q-x-2-1", "F8-3-6-11-3-1-2-1-2-q-x-3-1"],
     "F9-2": ["F9-2-1-2-5-1-3-20-1-q-x-20-1", "F9-2-2-11-4-1-7-20-2-q-x-20-1"],
@@ -286,7 +291,7 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   TIRAGES["M2-2"].concat(TIRAGES["F5-1"]).forEach(c => assert.match(c.cle, /^(M2|F5)-\d-/));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261201-1/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });

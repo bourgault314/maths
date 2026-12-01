@@ -62,9 +62,16 @@ const AUTRE_SORTE = Object.freeze({
   "D1-2": "taille : chaque morceau dans sa colonne", "D1-3": "taille : chaque morceau dans sa colonne",
   // (Lot V2 : M4-1 et M4-2 montrent le facteur manquant, 4 × ? = 28.)
   "M4-1": "décidé : J'écris sur la division (remarque 61)", "M4-2": "décidé : J'écris sur la division (remarque 61)",
-  "F1-1": "décidé : 0,7 = 7/?",
+  // (Lot V2b, retouche D : plus de dénominateur à trouver — J'écris cherche
+  // le décimal, l'égalité à l'envers, « ? = 7/10 ».)
+  "F1-1": "décidé : ? = 7/10 (lot V2b)",
   // (Lot V2 : les centièmes, F1-4, la même leçon que les dixièmes.)
-  "F1-4": "décidé : 0,07 = 7/?",
+  "F1-4": "décidé : ? = 7/100 (lot V2b)",
+  // (Lot V2b, point 1 : les sommes qui font 6 et 7, 8 et 9 ne posent plus
+  // que des trous — On te montre « 5 + ? = 7 », J'écris « 7 = 1 + ? »,
+  // comme les amis de 10.)
+  "A1-4": "décidé : des trous, J'écris l'égalité à l'envers (lot V2b)",
+  "A1-5": "décidé : des trous, J'écris l'égalité à l'envers (lot V2b)",
   // Lot 6 « fraction à deux cases » (18/11/2026, choix de Gwenaël) : On te
   // montre 7 × 3/7 = 3 (la définition), J'écris sur la fraction cherchée,
   // 3 × □ = 2.

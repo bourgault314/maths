@@ -118,7 +118,8 @@ test("× 9, × 19, × 98, × 99 : tout le programme dans « Distributivité : d�
   [98, 99].forEach(x => [3, 6, 7, 9].forEach(y => [`${x} × ${y} = □`, `${y} × ${x} = □`].forEach(t => assert.ok(m82.has(t), t))));
   const m83 = textes("M8-3");
   [11, 12, 21, 31].forEach(b => [19, 98, 99].forEach(a => {
-    [`${a} × ${b} = □`, `${b} × ${a} = □`, `${b} × ${a} = ${b - b % 10} × ${a} + □ × ${a}`].forEach(t => assert.ok(m83.has(t), t));
+    // (Lot V2b, point 5 : l'égalité à trou porte la case sur un produit.)
+    [`${a} × ${b} = □`, `${b} × ${a} = □`, `${b} × ${a} = □ + ${(b % 10) * a}`].forEach(t => assert.ok(m83.has(t), t));
   }));
   const produit = t => { const m = /^(\d+) × (\d+) = □$/.exec(t); return m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y).join("×") : null; };
   const m8 = new Set(["M8-1", "M8-2", "M8-3"].flatMap(cle => [...textes(cle)].map(produit)).filter(Boolean));
@@ -140,8 +141,10 @@ test("÷ 4, ÷ 8 : jusqu'à 999 et 1 999 ; les quotients ronds hors des tables ;
 });
 
 test("Quotient et reste : un reste égal au diviseur, c'est encore un paquet", () => {
-  const c = tous("M11-1").find(x => espaces(x.texte) === "12 = 3 × 4 + □");
-  assert.equal(espaces(CORE.diagnostiquer(c, 4).texte), "4, c’est encore un paquet de 4. Le reste est toujours plus petit que 4.");
+  // (Lot V2b, retouche D : le compte qui tombe juste cherche le quotient,
+  // « 12 = □ × 4 + 0 » — 12, c'est le nombre de points.)
+  const c = tous("M11-1").find(x => espaces(x.texte) === "12 = □ × 4 + 0");
+  assert.equal(espaces(CORE.diagnostiquer(c, 12).texte), "12, c’est le nombre de points dans les paquets. Combien de fois 4 dans 12 ?");
   const d = tous("M11-1").find(x => espaces(x.texte) === "17 = 3 × 5 + □");
   assert.match(espaces(CORE.diagnostiquer(d, 7).texte), /^7 : c’est plus que 5/);
 });
@@ -216,7 +219,7 @@ test("les nombres à 4 et 5 chiffres : 1 462 + 300 au CM1, 47 530 + 6 000 au CM2
   retenue.forEach(c => assert.ok(c.donnees.d > 0 && c.donnees.d % 1000 === 0 && Math.floor(c.donnees.n / 10000) !== Math.floor(c.reponse / 10000), espaces(c.texte)));
 });
 
-test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 » tire 60 + 9", () => {
+test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 » ne tire plus 60 + 9 (lot V2b)", () => {
   const autre = cle => { const a = CORE.niveauDe(cle).niveau.apprends.autre; return espaces(`${a.phrase} ${a.calcul}`); };
   // (Lot K1b : « depuis une dizaine entière » est toute la leçon d'A11-2, au CP ; l'exemple
   // guidé est dans sa moitié du CE1, A11-4, à 3 chiffres. « Ajouter 9 » : A5-1 au CP garde le
@@ -231,14 +234,16 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
   assert.match(autre("C3-2"), /121 − 24 = 118 − 21/);
   assert.match(autre("F5-2"), /2 < 8\/3 < 3/);
   assert.match(autre("M10-1"), /24 × 5 = 12 × 2 × 5 = 12 × 10 = 120/);
-  assert.ok(tous("A5-1").some(c => c.donnees.n % 10 === 0), "60 + 9");
-  assert.ok(tous("A5-5").some(c => c.donnees.n % 10 === 0), "260 + 9");
+  // (Lot V2b, audit de Codex du 30/11 : les calculs ne partent plus d'une
+  // dizaine ronde — le 9 s'y pose sans la méthode ; la leçon garde 40 + 9.)
+  assert.ok(!tous("A5-1").some(c => c.donnees.n % 10 === 0), "plus de 60 + 9");
+  assert.ok(!tous("A5-5").some(c => c.donnees.n % 10 === 0), "plus de 260 + 9");
 });
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-6/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261201-1/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

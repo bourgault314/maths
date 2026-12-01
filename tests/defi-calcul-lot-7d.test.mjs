@@ -143,7 +143,8 @@ test("lot 7d : une échelle par module — aucun calcul commun entre deux niveau
   [11, 12, 21, 31].forEach(b => [19, 98, 99].forEach(a => {
     [`${a} × ${b} = □`, `${b} × ${a} = □`].forEach(t => assert.ok(m83.has(t), `${t} : au CM1`));
     const morceau = b - b % 10;
-    assert.ok(m83.has(`${b} × ${a} = ${morceau} × ${a} + □ × ${a}`), `${b} × ${a} : son égalité à trou`);
+    // (Lot V2b, point 5 : la case sur un des deux produits.)
+    assert.ok(m83.has(`${b} × ${a} = □ + ${(b - morceau) * a}`), `${b} × ${a} : son égalité à trou`);
   }));
   // M9-1 : × 9 d'un nombre à trois chiffres, × 19 d'un nombre à deux chiffres.
   tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n > 100 : c.donnees.n > 12 && c.donnees.n < 26 && c.donnees.n !== 21, c.texte));
@@ -221,7 +222,8 @@ test("lot 7d : les annonces — le reste nul, le nombre de parts, quatre nombres
     const n = CORE.nouveauteDe(c, cle);
     return espaces(n ? n.texte : CORE.annonceDe(c));
   };
-  assert.match(annonce("M11-1", "20 = 4 × 5 + □"), /il reste 0/);
+  // (Lot V2b, retouche D : le compte qui tombe juste cherche le quotient.)
+  assert.match(annonce("M11-1", "20 = □ × 5 + 0"), /il reste 0 : on cherche le nombre de paquets/);
   assert.match(annonce("M11-1", "23 = □ × 5 + 3"), /nombre de paquets/);
   assert.match(annonce("A9-1", "18 + 25 + 82 + 35 = □"), /deux comptes ronds/);
   assert.match(annonce("C4-1", "3 × (2 + □) = 27"), /je remonte avec ÷, puis −/);
@@ -265,12 +267,12 @@ test("lot 7d : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7d : la page — adresses de cache, copie du moteur pour la page prof, VERSION, À retenir coupe aussi devant « ( »", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261201-1/);
   assert.ok(page.includes("(?=[A-ZÀ-ÖØ-Þ\\d(]|(?:double|moitié) de )"));
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(coeur.equals(copie), "la copie de la page prof est identique, octet pour octet");
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

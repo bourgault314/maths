@@ -103,7 +103,9 @@ function phraseVraie(texte, calcul) {
   if ((m = /^(.+) est proche de ([\d ,]+)$/.exec(t))) {
     const v = evaluer(m[1]);
     if (v === null) return null;
-    if (/^[\d ,]+$/.test(m[1])) return proches(nb(m[2]), v >= 1 ? Math.round(v) : Math.round(v * 10) / 10);
+    // (Lot V2b : à partir de 10, l'arrondi au premier chiffre — 32 → 30, 98 → 100.)
+    const unChiffre = x => { const p = 10 ** Math.floor(Math.log10(x)); return Math.round(x / p) * p; };
+    if (/^[\d ,]+$/.test(m[1])) return proches(nb(m[2]), v >= 10 ? unChiffre(v) : v >= 1 ? Math.round(v) : Math.round(v * 10) / 10);
     return proches(nb(m[2]), 10 ** Math.round(Math.log10(v)));
   }
   if ((m = /^(.+), donc (.+)$/.exec(t))) return egaliteVraie(m[1]) === true && egaliteVraie(m[2]) === true;
@@ -336,8 +338,9 @@ test("lot 3c : les décisions de la recette (calculs écartés)", () => {
   // Fractions égales : au-delà de 12 parts, comme la leçon (les deux flèches) ;
   // F6-1 (lot 7e, programme du CE2) : sur les bandes, comme sa leçon.
   ["F6-1", "F6-3", "F6-4"].forEach(cle => { for (let g = 1; g <= 100; g += 1) assert.equal(CORE.ecrisTire(cle, {graine: g}).ecris.dessins[0].outil, cle === "F6-1" ? "barre-droite" : "fois-fraction", cle); });
-  // Dixièmes, comme la leçon.
-  for (const t of tous("F1-1")) assert.match(t, /^0,\d = \d\/□$/);
+  // Dixièmes, comme la leçon. (Lot V2b, retouche D : le décimal à trouver,
+  // « □ = 6/10 », « 6/10 = □ ».)
+  for (const t of tous("F1-1")) assert.match(t, /^□ = \d\/10$|^\d\/10 = □$/);
   // Fraction d'une quantité : l'unité change, la méthode non.
   assert.ok(tous("F3-2").size >= 5);
 });

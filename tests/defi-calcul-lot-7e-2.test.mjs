@@ -287,13 +287,14 @@ test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà 
   // La barre marque l'unité : des graduations 0, 1, 2…
   const svg = AIDES.dessinerImage(CORE.aideDe(somme));
   assert.ok(/>1</.test(svg) && />2</.test(svg), "la barre marque 1 et 2");
-  // Les bases : pile sur 1 (« 2/5 + 3/5 = □ », réponse 1), jamais au-delà.
+  // Les bases : jamais au-delà de 1. (Lot V2b, point 3, choix de Gwenaël
+  // du 30/11 : plus de somme pile sur 1, « 2/5 + 3/5 = □ » — à cette
+  // ceinture, elle valait toujours 1 ; c'est le travail de « 1 moins une
+  // fraction ».)
   const f81 = tirages("F8-1", 60);
   const pile = f81.filter(c => c.reponse === 1 && c.lu.cache.part === "n" && c.lu.cotes[1][0].d === 1);
-  assert.ok(pile.length > 10, `${pile.length} sommes pile sur 1`);
-  pile.forEach(c => assert.equal(valeur(c.lu.cotes[0]), 1, c.texte));
+  assert.equal(pile.length, 0, `${pile.length} sommes pile sur 1`);
   f81.forEach(c => assert.ok(valeur(c.lu.cotes[0]) <= 1 + 1e-9 && c.lu.cotes.flat().every(t => t.d <= 12), `${c.texte} : bases, ≤ 1 et ≤ 12 parts`));
-  assert.equal(espaces(CORE.nouveauteDe(pile.find(c => c.lu.cotes[0][0].d === 5)).texte), "Nouveau : j’arrive pile sur 1 : 5 cinquièmes font une unité.");
   // Les comptes : palier 2 a une compétence de plus, palier 3 une de moins.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), CARTE);
   assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 23] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
@@ -334,8 +335,8 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261130-6/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261201-1/);
   assert.match(page, /defi_calcul\.css\?v=20261130-1/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)

@@ -138,6 +138,10 @@ export const RECETTES = [
   // ordinateur), le panneau d'une base des tables (renvoi vers Défi tables), les leçons neuves ou changées
   // (On te montre, J'écris, À retenir, la carte par cœur).
   { fichier: "tests/defi-calcul-lot-V2-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot V2b « Je tente et écritures » de Défi calcul (01/12/2026) : l'encadrement « □ < 30/9 < □ » à deux
+  // cases (téléphone, ordinateur ; juste, faux, la correction « 3 et 4 ») ; le retour à la carte sur la
+  // ceinture où l'élève était (une étoile du CM1).
+  { fichier: "tests/defi-calcul-lot-V2b-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

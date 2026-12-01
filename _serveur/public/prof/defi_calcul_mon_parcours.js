@@ -4064,7 +4064,10 @@
   const MORCEAUX = Object.freeze(["",
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
     " ", "\u00a0", "\u202f", "+", "−", "×", "÷", "=", "□", "(", ")", "/", ",", ".", "€", "%", "?", ":", "-",
-    "de", "c’est", "moitié", "double", "billes", "cm", "kg", "L", "m", "est", "élèves", "proche", "donc", "g", "œufs", "sur", "entre", "et"]);
+    "de", "c’est", "moitié", "double", "billes", "cm", "kg", "L", "m", "est", "élèves", "proche", "donc", "g", "œufs", "sur", "entre", "et",
+    // Lot V2b (retouche B, 30/11/2026) : « □ < 30/9 < □ », encadrer une
+    // fraction entre deux entiers.
+    "<"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -4250,17 +4253,25 @@
   // Les calculs ratés, à lire : du plus récent au plus ancien, {module,
   // niveau, jour, minute, activite, texte, donnee, attendue}. `texte` vaut "" quand
   // le calcul n'a pas pu s'écrire, `donnee` "" pour « Je ne sais pas ».
+  // (Lot V2b : un encadrement, « □ < 30/9 < □ » — ses deux entiers se
+  // lisent « 3 et 4 », pas comme une fraction.)
+  const ENCADREMENT_RATE = /^□ < \d+\/\d+ < □$/;
+  const lireEncadrement = (texte, reponse) => (ENCADREMENT_RATE.test(texte) && /^\d*\/\d*$/.test(reponse) && reponse !== "/"
+    ? reponse.split("/").map(t => t || "?").join(" et ") : reponse);
   function ratesDe(brut) {
-    return rangeesDe(brut).reverse().map(r => ({
-      module: CODES[Math.floor(r[RATES.etoile] / 100)],
-      niveau: r[RATES.etoile] % 100,
-      jour: ajouterJours(JOUR_ZERO, r[RATES.jour]),
-      minute: r[RATES.minute],
-      activite: r[RATES.activite],
-      texte: ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))),
-      donnee: ecrireMorceaux(deballer(r.slice(RATES.donnee, RATES.attendue))),
-      attendue: ecrireMorceaux(deballer(r.slice(RATES.attendue)))
-    }));
+    return rangeesDe(brut).reverse().map(r => {
+      const texte = ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee)));
+      return {
+        module: CODES[Math.floor(r[RATES.etoile] / 100)],
+        niveau: r[RATES.etoile] % 100,
+        jour: ajouterJours(JOUR_ZERO, r[RATES.jour]),
+        minute: r[RATES.minute],
+        activite: r[RATES.activite],
+        texte,
+        donnee: lireEncadrement(texte, ecrireMorceaux(deballer(r.slice(RATES.donnee, RATES.attendue)))),
+        attendue: lireEncadrement(texte, ecrireMorceaux(deballer(r.slice(RATES.attendue))))
+      };
+    });
   }
 
   // ---------------------------------------------- ce que lit le professeur
