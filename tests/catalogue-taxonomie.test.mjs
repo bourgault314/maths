@@ -37,7 +37,7 @@ const expectedGroupCounts = {
   manipuler: 44, // + Le volume du pavé droit et du cube (26/11/2026)
   entrainer: 31, // + Flash Anzan (22/10/2026)
   generer: 34,
-  imprimer: 30,
+  imprimer: 31, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
   activites: 15, // + le Module Attention (11/11/2026)
   cours: 12, // la progression SPLAT! cycle 3 (Digipad) masquée le 25/09/2026 : « ça on enlève » ; livrets bleu/jaune et Mathigon retirés le 06/11/2026
   jeux: 12,
@@ -48,7 +48,7 @@ const expectedVisibleCardCounts = {
   manipuler: 40, // + Le volume du pavé droit et du cube (26/11/2026)
   entrainer: 29,
   generer: 34,
-  imprimer: 27,
+  imprimer: 28, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
   activites: 13, // + le Module Attention (11/11/2026)
   cours: 8,
   jeux: 12,
@@ -67,10 +67,10 @@ function assertPathsInGroup(group, paths) {
   }
 }
 
-test("le catalogue conserve 192 entrées dont 182 publiées", () => {
+test("le catalogue conserve 193 entrées dont 183 publiées", () => {
   assert.equal(catalogue.schemaVersion, 5);
-  assert.equal(resources.length, 192); // + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026)
-  assert.equal(published.length, 182);
+  assert.equal(resources.length, 193); // + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026)
+  assert.equal(published.length, 183);
   assert.equal(new Set(resources.map((resource) => resource.path)).size, resources.length, "Chaque chemin doit être unique.");
 });
 
@@ -95,7 +95,8 @@ test("la recherche gabarit trouve les fiches Thalès mais pas le générateur de
     "outils/multiples_et_fractions_d_une_quantite.pdf",
     "outils/gabarit_droites_graduees.pdf",
     "outils/gabarit_reperes_plan.pdf",
-    "outils/angles/gabarit_somme_angles_triangle.pdf"
+    "outils/angles/gabarit_somme_angles_triangle.pdf",
+    "outils/fractions/gabarit_un_nombre_trois_ecritures.pdf"
   ]) {
     assert.ok(matches.has(path), `${path} doit sortir pour la recherche « gabarit ».`);
   }
@@ -146,7 +147,7 @@ test("aucune carte publiée ne conserve la description générique", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("la répartition arbitrée des 182 ressources reste stable", () => {
+test("la répartition arbitrée des 183 ressources reste stable", () => {
   const actual = Object.fromEntries([...allowedGroups].map((group) => [group, 0]));
   for (const resource of published) actual[resolvedPrimaryGroup(resource)] += 1;
   assert.deepEqual(actual, expectedGroupCounts);
@@ -430,6 +431,18 @@ test("les familles regroupent toutes leurs variantes sans perte ni chevauchement
   for (const family of families) visibleCardsByGroup[family.group] += 1;
 
   assert.equal(representedResourceCount, published.length, "Aucune variante publiée ne doit disparaître du catalogue.");
-  assert.equal(visibleCardCount, 164, "Les 182 ressources doivent être représentées par 164 cartes après regroupement.");
+  assert.equal(visibleCardCount, 165, "Les 183 ressources doivent être représentées par 165 cartes après regroupement.");
   assert.deepEqual(visibleCardsByGroup, expectedVisibleCardCounts);
+});
+
+test("le gabarit « un nombre, trois écritures » est rangé dans Fractions et s'affiche aussi dans Pourcentages", () => {
+  const path = "outils/fractions/gabarit_un_nombre_trois_ecritures.pdf";
+  const resource = published.find((item) => item.path === path);
+  assert.ok(resource, "le gabarit est publié");
+  assert.equal(classifications[path].primaryNotion, "fractions");
+  assert.deepEqual(Array.from(classifications[path].alsoInNotions), ["pourcentages"]);
+  assert.ok(resource.domains.includes("proportionnalite-mesures"), "le domaine des pourcentages est déclaré, sinon la carte n'apparaît pas");
+  for (const mot of ["gabarit", "fraction", "pourcentage", "nombres décimaux"]) {
+    assert.ok(resource.keywords.includes(mot), `mot-clé « ${mot} »`);
+  }
 });
