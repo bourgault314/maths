@@ -39,8 +39,12 @@ test("Codex 10 — la page dit au moteur à quel calcul l'élève répond, et re
   assert.match(corps("repondreSerie"), /if \(juste && question\.deuxieme && !mouvement\.perime\)/, "pas de « Tu le savais » sur une réponse périmée");
   const jour = corps("lancerCalculsDuJour");
   // (Lot P1 : de la même sorte que le premier, avec d'autres nombres.)
-  assert.match(jour, /\{autreQue: premierCalcul\(tire, tire\.premierLe \|\| aujourdhui\), memeSorte: true\}/, "le 2e calcul reposé exclut le premier, retrouvé par son jour");
-  assert.match(jour, /CORE\.graineDe\(`\$\{jour\}:\$\{codeSuivi\}`\) \+ rang \* 977/, "le premier calcul d'une étoile se retrouve : le jour, le code, le rang");
+  // (Lot V2c : le premier calcul se retrouve par le jour, l'empreinte de
+  // l'élève et le compteur de l'étoile d'avant le faux ; celui d'avant le
+  // lot — le jour, le code, le rang — est écarté aussi.)
+  assert.match(jour, /autreQue: \[premierCalcul\(tire, tire\.premierLe \|\| aujourdhui, compteur - 1\), premierAvantV2c\(tire, tire\.premierLe \|\| aujourdhui\)\]\.filter\(Boolean\)/, "le 2e calcul reposé exclut le premier, retrouvé par son jour");
+  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/, "le premier calcul d'une étoile se retrouve : le jour, l'élève, le compteur");
+  assert.match(jour, /CORE\.graineDe\(`\$\{jour\}:\$\{codeSuivi\}`\) \+ rang \* 977/, "… et celui d'avant le lot V2c");
 });
 
 test("Codex 11 — la case est relue avant d'effacer, d'envoyer et d'écrire les repères", () => {

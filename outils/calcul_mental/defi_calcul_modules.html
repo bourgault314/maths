@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261201-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261201-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261201-1"></script>
+  <script src="./defi_calcul_core.js?v=20261201-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261201-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261201-2"></script>
   <script>
     (() => {
       "use strict";
@@ -4204,20 +4204,37 @@
           questions: calculs.map(calcul => ({calcul, retour: false}))}, "seance");
       }
 
+      // Lot V2c « retours et J'apprends » (01/12/2026, règle 22) : l'empreinte
+      // des retours de l'élève — un hachage de son code (le code lui-même
+      // n'entre dans aucune graine) ; un visiteur sans code : un nombre tiré
+      // à chaque visite (deux visiteurs n'ont plus les mêmes calculs).
+      const EMPREINTE_VISITE = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+      function empreinteDesRetours() {
+        return codeSuivi ? CORE.empreinteDeRetours(codeSuivi) : EMPREINTE_VISITE;
+      }
+      // Le compteur d'une étoile (`g` de la progression) : il monte d'un cran
+      // à chaque retour réglé — la sorte, l'écriture et le fait passent à
+      // tour de rôle (CORE.calculDeRetour).
+      function compteurDEtoile(module, niveau) {
+        const ligne = parcours && parcours.modules ? parcours.modules[module] : null;
+        const g = ligne && Array.isArray(ligne.g) ? ligne.g[niveau - 1] : 0;
+        return Number.isInteger(g) && g > 0 ? g : 0;
+      }
+
       // Mes calculs du jour (lot K1) : un paquet de 10 étoiles dues au plus,
-      // les plus anciennes d'abord (le moteur les tire) ; la graine vient du
-      // jour et du code, pour que deux appareils tirent la même série. Une
-      // étoile dont le 2e calcul attendait (la page fermée entre les deux,
-      // G2) vient en tête, marquée : son calcul est le 2e.
+      // les plus anciennes d'abord (le moteur les tire). Deux appareils du
+      // même élève tirent la même série (le jour, l'empreinte, le compteur
+      // de chaque étoile). Une étoile dont le 2e calcul attendait (la page
+      // fermée entre les deux, G2) vient en tête, marquée : son calcul est
+      // le 2e.
       function lancerCalculsDuJour() {
         const aujourdhui = jourCourant();
         assurerSeance();
         parcours = PARCOURS.commencerPaquet(parcours, CARTE, {aujourdhui, palier: palierRegle()});
         sauverParcours();
         const tirage = PARCOURS.tirerCalculsDuJour(parcours, CARTE, {aujourdhui, palier: palierRegle()});
-        // L'écriture change d'un retour à l'autre : à tour de rôle, d'après
-        // le jour (le même sur deux appareils ; voir premierCalcul).
-        const graine = CORE.graineDe(`${aujourdhui}:${codeSuivi}`);
+        const empreinte = empreinteDesRetours();
+        const graine = CORE.graineDe(`${aujourdhui}:${empreinte}`);
         const rng = CORE.mulberry32(graine);
         // L'ordre est mélangé (le 2e calcul qui attend reste en tête).
         const seconds = tirage.filter(t => t.second);
@@ -4226,11 +4243,16 @@
           const j = Math.floor(rng() * (i + 1));
           [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
         }
-        // Le premier calcul d'une étoile, le jour `jour` : toujours le même
-        // (le jour, le code), ici comme sur un autre appareil. Lot P1 : de la
-        // sorte que le moteur rend (`sorte` : celle ratée la fois d'avant, ou
-        // celle du premier calcul quand un 2e attend), sinon à tour de rôle.
-        const premierCalcul = (tire, jour) => {
+        // Le premier calcul d'une étoile : toujours le même pour le jour,
+        // l'élève et le compteur de l'étoile, ici comme sur un autre
+        // appareil. Lot P1 : de la sorte que le moteur rend (`sorte` : celle
+        // ratée la fois d'avant, ou celle du premier calcul quand un 2e
+        // attend), sinon à tour de rôle (lot V2c : propre à l'élève).
+        const premierCalcul = (tire, jour, compteur) => CORE.calculDeRetour(cleDe(tire.module, tire.niveau),
+          {jour, empreinte, compteur, sorte: tire.sorte || 0});
+        // (Lot V2c : un retour raté AVANT le lot — son premier calcul venait
+        // du jour, du code et du rang de l'étoile.)
+        const premierAvantV2c = (tire, jour) => {
           const rang = PARCOURS.rangDe(tire.module, tire.niveau);
           const tour = Math.round(Date.parse(`${jour}T12:00:00Z`) / 86400000);
           return CORE.genererUn(cleDe(tire.module, tire.niveau), (CORE.graineDe(`${jour}:${codeSuivi}`) + rang * 977) >>> 0, {tour: tour + rang, sorte: tire.sorte || 0});
@@ -4240,10 +4262,14 @@
           // attendait — la page fermée entre les deux — est un AUTRE calcul
           // que le premier, retrouvé par le jour où il a été posé ; avant, il
           // était tiré au hasard et pouvait être le même. Lot P1 : de la
-          // même sorte, avec d'autres nombres.)
+          // même sorte, avec d'autres nombres. Lot V2c : le premier a été
+          // posé un cran de compteur plus tôt — le faux l'a fait monter —, et
+          // le 2e n'a jamais la même réponse que lui.)
+          const compteur = compteurDEtoile(tire.module, tire.niveau);
           const calcul = tire.second
-            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {autreQue: premierCalcul(tire, tire.premierLe || aujourdhui), memeSorte: true})
-            : premierCalcul(tire, aujourdhui);
+            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true,
+              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
+            : premierCalcul(tire, aujourdhui, compteur);
           return calcul ? Object.assign({calcul, retour: false}, tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui} : {}) : null;
         }).filter(Boolean);
         if (!questions.length) {
