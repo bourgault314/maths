@@ -52,9 +52,10 @@ test("plus d'écran d'accueil : on arrive sur la carte, et on y revient", () => 
   assert.match(PAGE, /const ACCUEIL = "ecran-carte";/);
   assert.match(PAGE, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice"\]\);/);
   // Revenir à l'accueil, c'est revenir à la carte, sur l'étage de « Continuer ».
+  // (Lot V2b, retouche C : pendant une visite, sur la ceinture où l'élève était.)
   assert.match(corps(PAGE, "versAccueil"), /state\.origine = "intro";\s*ouvrirCarte\(\);/);
   assert.match(corps(PAGE, "quitterSerie"), /state\.origine = "intro";\s*ouvrirCarte\(\);/);
-  assert.match(corps(PAGE, "ouvrirCarte"), /state\.etage = etage;\s*\n\s*show\("ecran-carte"\);/);
+  assert.match(corps(PAGE, "ouvrirCarte"), /state\.etage = etage !== null \? etage : state\.etageVu;\s*\n\s*show\("ecran-carte"\);/);
   // Le lien du site (« ← Calcul mental », « ← Mon espace ») reste sur la carte.
   assert.match(corps(PAGE, "show"), /document\.body\.classList\.toggle\("ecran-interne", name !== ACCUEIL\);/);
   // L'historique du navigateur : l'entrée de base est la carte.

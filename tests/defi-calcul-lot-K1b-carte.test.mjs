@@ -257,7 +257,9 @@ test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui fini
   // Le détour « + 10 puis − 1 » n'y aide pas. Sauf 191 + 9 = 200 : la centaine change, on garde le détour.
   ["A5-1", "A5-5"].forEach(cle => {
     const simples = vivier(cle, 200).filter(c => c.donnees.n % 10 <= 1);
-    assert.ok(simples.some(c => c.donnees.n % 10 === 0) && simples.some(c => c.donnees.n % 10 === 1), `${cle} : des départs en 0 et en 1`);
+    // (Lot V2b, audit de Codex du 30/11 : plus de départ en 0 — 60 + 9, le 9
+    // se pose sans la méthode ; les départs en 1 restent.)
+    assert.ok(!simples.some(c => c.donnees.n % 10 === 0) && simples.some(c => c.donnees.n % 10 === 1), `${cle} : des départs en 1, plus en 0`);
     simples.forEach(c => {
       const centaine = c.donnees.n % 10 === 1 && Math.floor(c.donnees.n / 10) % 10 === 9;
       const aide = CORE.aideDe(c);
@@ -294,7 +296,9 @@ test("fractions du CE1 (« même dénominateur », « 1 moins une fraction ») :
   const fractions = c => [...espaces(c.texte).matchAll(/(\d+)\/(\d+)/g)].map(m => Number(m[2]));
   ["F8-1", "F8-2"].forEach(cle => {
     const dens = new Set(vivier(cle).flatMap(fractions));
-    assert.deepEqual([...dens].sort((a, b) => a - b), [2, 3, 4, 5, 6, 8, 10], cle);
+    // (Lot V2b, point 3 : « 1/2 + 1/2 = □ » — une somme qui fait 1 — quitte
+    // « même dénominateur » ; les demis restent dans « 1 moins une fraction ».)
+    assert.deepEqual([...dens].sort((a, b) => a - b), cle === "F8-1" ? [3, 4, 5, 6, 8, 10] : [2, 3, 4, 5, 6, 8, 10], cle);
     assert.equal(etageDe(cle), 2, `${cle} : au CE1`);
     const lecon = niveau(cle).apprends;
     [lecon.calculs.montre, lecon.calculs.ecris, ...niveau(cle).imposes].forEach(c => fractions(c).forEach(d => assert.ok([2, 3, 4, 5, 6, 8, 10].includes(d), `${cle} : ${c.texte}`)));

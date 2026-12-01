@@ -110,7 +110,7 @@ test("la table : aucun lien « d'abord » ne remonte l'ordre de la carte ni ne s
   assert.equal(etat(tenir(["A10-1", "A2-1"]), "A10-2").etat, "aGagner");
 });
 
-test("« Je tente » : 6 calculs, au moins un de chaque sorte, du plus simple au plus dur, jamais deux fois le même", () => {
+test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois le même (lot V2b : mélangés)", () => {
   // (Lot V1 : 6 calculs, un par fait pour une étoile par cœur — 12 au plus ; deux erreurs permises à partir de 10.)
   // (Lot V2 : `auMoins`, 5 — « Table de 10 » a 5 faits.)
   assert.deepEqual(CORE.TENTATIVE, {calculs: 6, justes: 5, maximum: 12, deuxFauxDes: 10, auMoins: 5});
@@ -121,7 +121,8 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, du plus simple au
       assert.equal(serie.length, n, `${k} : ${n} calculs`);
       assert.equal(new Set(serie.map(c => c.texte)).size, n, `${k} : pas de doublon`);
       CORE.sortesDe(k).forEach(sorte => assert.ok(serie.some(c => c.sorte === sorte.n), `${k} : la sorte « ${sorte.nom} » y est`));
-      for (let i = 1; i < n; i += 1) assert.ok(CORE.difficulte(serie[i]) >= CORE.difficulte(serie[i - 1]), `${k} : du plus simple au plus dur`);
+      // (Lot V2b, choix de Gwenaël du 30/11 : plus du plus simple au plus dur
+      // — un ordre tiré, puis entrelacé ; tests/defi-calcul-lot-V2b-melange.)
       assert.deepEqual(CORE.genererTentative(k, {graine}).map(c => c.texte), serie.map(c => c.texte), "la même graine rend la même série");
     }
   }

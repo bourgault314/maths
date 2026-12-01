@@ -49,10 +49,12 @@ const rate = (texte, ecrit, attendue, plus = {}) => Object.assign({module: "A2",
 const noter = (p, r, jour = "2026-12-01", minute = 600) => P.noterRate(p, r, {aujourdhui: jour, minute});
 
 test("l'alphabet ne fait que s'allonger au bout ; l'ordre des modules non plus (une rangée gardée se relit pareil)", () => {
-  assert.deepEqual(P.MORCEAUX.slice(0, 49), ["",
+  assert.deepEqual(P.MORCEAUX.slice(0, 48), ["",
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
     " ", " ", " ", "+", "−", "×", "÷", "=", "□", "(", ")", "/", ",", ".", "€", "%", "?", ":", "-",
     "de", "c’est", "moitié", "double", "billes", "cm", "kg", "L", "m", "est", "élèves", "proche", "donc", "g", "œufs", "sur", "entre", "et"]);
+  // (Lot V2b : « < » pour « □ < 30/9 < □ », ajouté au bout.)
+  assert.equal(P.MORCEAUX[48], "<");
   assert.ok(P.MORCEAUX.length <= 100, "99 morceaux au plus (deux chiffres chacun)");
   assert.deepEqual(P.CODES.slice(0, 75), ["A1", "A10", "A11", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9",
     "M4", "M1", "M2", "M3", "M5", "M6", "M13", "M7", "M8", "M9", "M10", "M11", "M12", "C1", "C3", "C4",
@@ -71,7 +73,8 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
     const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: "7",
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
     const [lu] = P.ratesDe(p.rates);
-    if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.ecrireReponse(calcul, calcul.reponse)) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+    // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
+    if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
   CORE.ORDRE.forEach(cle => {
     for (let g = 1; g <= 6; g += 1) {
@@ -231,7 +234,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-6"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261201-1"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {

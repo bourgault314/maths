@@ -99,7 +99,7 @@ test("lot V1 : jamais deux calculs presque pareils, le nombre qui change tourne"
 });
 
 test("lot V1 : par cœur, un calcul par fait, la moitié dans chaque sens, qui change au « Je tente » suivant", () => {
-  const attendus = {"M1-7": 9, "M1-8": 9, "D8-1": 8, "F1-2": 10, "F1-3": 8, "F2-1": 9, "F2-2": 10, "D10-2": 8};
+  const attendus = {"M1-7": 9, "M1-8": 9, "D8-1": 8, "F1-2": 10, "F1-3": 8, "F2-1": 9, "F2-2": 10, "D10-2": 6};  // (Lot V2b : D10-2 — les trois « n × 1/n = 1 » ne font plus qu’un calcul.)
   PAR_COEUR.forEach(cle => {
     const faits = CORE.cibleTentative(cle).faits;
     assert.equal(faits.length, attendus[cle], cle);
@@ -172,9 +172,9 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.doesNotMatch(PAGE, /justes >= PARCOURS\.SEUILS\.tente\.justes/);
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
-  assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261130-5"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261130-6"><\/script>/);
+  assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261201-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261201-1"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

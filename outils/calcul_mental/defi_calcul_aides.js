@@ -2686,12 +2686,21 @@
         morceaux.push(signe);
       });
     };
+    // Lot V2b (retouche B) : « □ < 30/9 < □ » — encadrer, les deux entiers ;
+    // ses deux cases sont demandées à part, comme celles d'une fraction à
+    // deux cases (« num » : l'entier d'avant, « den » : celui d'après).
+    const encadre = /^□ < \d+\/\d+ < □$/.test(chaine);
+    let casesPosees = 0;
     const ajouterTexte = t => {
       if (!t) return;
       const parts = t.split("□");
       parts.forEach((part, i) => {
         if (part) ecrire(part);
-        if (i < parts.length - 1) morceaux.push(caseReponse ? caseReponse() : document.createTextNode("□"));
+        if (i < parts.length - 1) {
+          const partie = encadre ? (casesPosees === 0 ? "num" : "den") : undefined;
+          casesPosees += 1;
+          morceaux.push(caseReponse ? (partie ? caseReponse(partie) : caseReponse()) : document.createTextNode("□"));
+        }
       });
     };
     let dernier = 0;
@@ -3671,6 +3680,7 @@
   // décimaux écrits sous les graduations (k : la graduation, en parts de
   // 1/d) ; ils remplacent les entiers. Les graduations franchies portent
   // leur décimal, celle qu'on cherche « ? » (décision du 04/11, 20 h 15).
+  const estCachee = (k, cache) => (Array.isArray(cache) ? cache.includes(k) : k === cache);
   function droiteSvg(y, a, d, {cache = null, ecrits = {}, hautEtiquettes = 24, entiers = 0, nombres = null} = {}) {
     const {gauche: G, longueur: L, encre} = FRACTIONS;
     const u = L / a;
@@ -3695,7 +3705,8 @@
       const x = G + k * u;
       s += `<line x1="${x.toFixed(2)}" y1="${y - 11}" x2="${x.toFixed(2)}" y2="${y + 11}" stroke="${encre}" stroke-width="3"/>`;
       const ecrit = ecrits[k];
-      if (k === cache) {
+      // (Lot V2b : « □ < 43/8 < □ » — deux entiers cachés.)
+      if (estCachee(k, cache)) {
         s += `<rect x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "?", {taille: 17});
       } else if (ecrit) {
         s += etiquetteSvg(x, y + 30, ecrit.texte, {taille: 16, encre: ecrit.trouve ? FRACTIONS.trouve : encre});
@@ -3707,7 +3718,7 @@
   }
   const lireDroite = (a, cache, ecrits = {}, nombres = null) => (nombres
     ? `Graduations : ${nombres.slice().sort((p, q) => p.k - q.k).map(n => (n.cherche ? "?" : n.texte)).join(" ; ")}.`
-    : `Graduations : ${Array.from({length: a + 1}, (_, k) => (k === cache ? "?" : ecrits[k] ? lireFraction(ecrits[k].texte) : String(k))).join(", ")}.`);
+    : `Graduations : ${Array.from({length: a + 1}, (_, k) => (estCachee(k, cache) ? "?" : ecrits[k] ? lireFraction(ecrits[k].texte) : String(k))).join(", ")}.`);
 
   // ----------------------------------------- le schéma en barres sur la droite
   //

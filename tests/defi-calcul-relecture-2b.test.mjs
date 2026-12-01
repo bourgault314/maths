@@ -50,8 +50,9 @@ test("la case : les formes des réponses du niveau, toutes, et pas la réponse c
     assert.equal(CORE.modeleReponse(cle), formes[0]);
     // (Lot 6 : une réponse en fraction à deux cases a ses cases à elle,
     // chacune aussi large que le plus long morceau du niveau.)
-    serie(cle, 15).filter(c => CORE.aFractionACases(c.texte)).forEach(c => CORE.morceauxFraction(c.ecrite).forEach(m => assert.ok(m.length <= CORE.chiffresFraction(cle), `${cle} : ${c.texte}`)));
-    serie(cle, 15).filter(c => !CORE.aFractionACases(c.texte)).forEach(c => {
+    // (Lot V2b : « □ < 30/9 < □ » — deux cases pour deux entiers, comme une fraction à cases.)
+    serie(cle, 15).filter(c => CORE.aDeuxCases(c.texte)).forEach(c => CORE.morceauxFraction(c.ecrite).forEach(m => assert.ok(m.length <= CORE.chiffresFraction(cle), `${cle} : ${c.texte}`)));
+    serie(cle, 15).filter(c => !CORE.aDeuxCases(c.texte)).forEach(c => {
       const forme = CORE.formaterNombre(c.reponse).replace(/\d/g, "0");
       assert.ok(formes.includes(forme), `${cle} : ${c.texte} → ${forme} est une forme connue`);
     });
@@ -232,9 +233,9 @@ test("les copies pour la page prof, les adresses de cache", async () => {
   // lot 3a « Une leçon, une méthode » (20261113-3), lot 3b « Chaque sorte
   // annoncée » : le cœur, les aides, la feuille (20261113-4) ; lot 3c
   // « J'écris sur des calculs qui changent » : le cœur, les aides (20261113-5).
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261130-6/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261201-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261201-1/);
 });
 
 test("les tables : 8 × 7, c'est « 8 fois 7 » — on compte de 7 en 7 jusqu'à 8 × 7, comme Défi tables (demande du 12/11)", () => {

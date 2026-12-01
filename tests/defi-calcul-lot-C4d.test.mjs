@@ -171,8 +171,9 @@ test("Dizaines, centaines, milliers entre eux : 30 × 80 = 3 × 10 × 8 × 10, p
 // ------------------------------------------------------- Demis et quarts, avec 3/4
 test("Demis et quarts, avec 3/4 : Je représente est une addition, la soustraction a son exemple", () => {
   const a = CORE.niveauDe("F2-2").niveau.apprends;
-  assert.equal(espaces(a.represente.texte), "3/4 + 1/4 = □/4");
-  assert.equal(a.represente.reponse, 4);
+  // (Lot V2b : « 3/4 + 1/4 = □/4 » quitte l'étoile — la case valait le dénominateur.)
+  assert.equal(espaces(a.represente.texte), "1/4 + 3/4 = □");
+  assert.equal(a.represente.reponse, 1);
   assert.equal(espaces(a.represente.consigne), "Une unité, c’est 4 quarts.");
   const s = TIRAGES["F2-2"].find(c => c.forme === "difference");
   assert.ok(CORE.methodeExemple(s, "F2-2"), `${s.texte} : un exemple`);
@@ -340,7 +341,7 @@ test("les données ne changent pas : version 11 (12 au lot K1 « la carte »), c
   TIRAGES["D7-3"].forEach(c => assert.match(c.cle, /^D7-3-\d+(d\d)?-\d+(d\d)?$/, c.cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261201-1/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });

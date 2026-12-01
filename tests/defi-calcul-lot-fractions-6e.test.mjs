@@ -96,7 +96,8 @@ test("Cinquièmes : J'écris sur un calcul tiré, les exemples résolus, les err
   assert.deepEqual(ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [["4/5 = □/10", 8], ["4/5 = □", 0.8]]);
   assert.equal(ecris.dessins[0].outil, "fois-fraction");
   assert.equal(espaces(CORE.methodeExemple(dans("F1-3", "1,4 = □/5"))), "1,4 = 14/10 = 7/5 (÷ 2 en haut et en bas) : 1,4 = 7/5.");
-  assert.equal(espaces(CORE.methodeExemple(dans("F1-3", "3/□ = 0,6"))), "0,6 = 6/10 = 3/5 (÷ 2 en haut et en bas) : 3/5 = 0,6.");
+  // (Lot V2b, retouche D : plus de dénominateur à trouver — « 3/□ = 0,6 » est retiré.)
+  assert.ok(!tous("F1-3").some(c => /\/□/.test(c.texte)), "plus de dénominateur à trouver");
   assert.equal(espaces(CORE.methodeExemple(dans("F1-3", "3/5 = □/100"))), "× 20 en haut et en bas : 3/5 = 60/100.");
   // 3/5 → 3,5 : la barre n'est pas une virgule ; la suite dit les dixièmes.
   const d = CORE.diagnostiquer(dans("F1-3", "2/5 = □"), 2.5);
@@ -107,7 +108,9 @@ test("Cinquièmes : J'écris sur un calcul tiré, les exemples résolus, les err
   const carte = JSON.stringify(CORE.carteParCoeur("F1-3"));
   assert.ok(carte.includes("6/5 = 12/10 = 1,2") && !carte.includes("6 × 1/5"));
   // Toujours quatre sortes (les données enregistrées ne changent pas).
-  assert.equal(CORE.sortesDe("F1-3").length, 4);
+  // (Lot V2b : trois sortes posées ; la 4e — le dénominateur — garde son numéro, vide.)
+  assert.equal(CORE.sortesDe("F1-3").length, 3);
+  assert.equal(CORE.sortesNumerotees("F1-3").length, 4);
 });
 
 test("Dixième, centième et Demis, quarts, millième ne changent pas", () => {
@@ -195,7 +198,7 @@ test("La page : la place de la touche « , » gardée dans J'écris ; les adress
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /etapes\.slice\(serie\.etape\)\.some\(e => CORE\.virguleDuTexte\(module, e\.texte, niveau\)\)/);
   assert.match(page, /\$\("touches"\)\.style\.visibility = "hidden";/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261201-1/);
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
 });

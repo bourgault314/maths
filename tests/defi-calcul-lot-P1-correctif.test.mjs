@@ -151,11 +151,16 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
   assert.deepEqual([tire.second, tire.sorte], [true, 2]);
   assert.equal(C.numeroDeSorte(calculDuJour("2026-01-09", tire.sorte)), 2);
   // Sur toute la carte : le retour suivant d'une sorte numérotée est de cette sorte, ou au moins de la même méthode.
+  // (Lot V2b : une écriture retirée garde son numéro, « vide » — SORTES_FIGEES
+  // ; elle retombe sur un autre calcul de l'étoile, de la même sorte quand
+  // il y en a une, sinon d'une autre.)
   for (const cle of carte.ordre) {
     const sortes = C.sortesNumerotees(cle);
+    const vues = new Set(C.sortesDe(cle).map(x => x.n));
     sortes.forEach((paire, i) => {
       const c = C.genererUn(cle, 12345, {tour: 3, sorte: i + 1});
-      assert.equal(C.sorteDe(c), paire.sorte, `${cle} sorte ${i + 1}`);
+      if (vues.has(paire.sorte)) assert.equal(C.sorteDe(c), paire.sorte, `${cle} sorte ${i + 1}`);
+      else assert.ok(c && `${c.module}-${c.niveau}` === cle, `${cle} sorte ${i + 1} (vide)`);
     });
   }
 });

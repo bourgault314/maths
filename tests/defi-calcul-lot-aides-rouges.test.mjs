@@ -205,27 +205,20 @@ test("entier et reste : les grandes fractions ont le dessin de l'étoile, en blo
   assert.equal(CORE.dessinAEtapesDe(un("F5-1", "17/5 = 3 + □/5")), null);
 });
 
-test("× 11, × 12, × 21, × 31 : le nombre manquant a le rectangle, le petit morceau dit « ? »", () => {
+test("× 11, × 12, × 21, × 31 : la case sur un produit — le rectangle masqué, qui n'écrit pas la réponse (lot V2b)", () => {
+  // (Lot V2b, point 5 : « 21 × 25 = □ + 25 » — la case est sur un produit
+  // partiel ; l'aide est le rectangle aux morceaux masqués, comme pour les
+  // produits.)
   const trous = TIRAGES["M8-3"].filter(c => c.forme === "trou");
   assert.ok(trous.length > 100);
   trous.forEach(c => {
     const aide = CORE.aideDe(c);
     assert.equal(aide.outil, "rectangle");
     assert.equal(aide.masque, true);
-    assert.equal(aide.trou, true);
-    const {a, b} = c.donnees;
     const t = textes(AIDES.dessinerImage(aide));
-    assert.ok(t.includes("?"), c.texte);
-    assert.ok(t.includes(`? × ${a}`), c.texte);
-    assert.ok(t.includes(`${b} × ${a}`), `${c.texte} : l'accolade du bas dit le tout`);
-    assert.ok(!t.includes(`${c.reponse} × ${a}`), `${c.texte} : l'aide n'écrit pas la réponse`);
-    assert.ok(!t.includes(String(c.reponse)), `${c.texte} : ni ${c.reponse} seul`);
-    // La correction est le rectangle complet, comme avant.
-    assert.equal(CORE.imageDe(c).trou, undefined);
-    assert.ok(textes(AIDES.dessinerImage(CORE.imageDe(c))).includes(`${c.reponse} × ${a}`));
+    assert.ok(!t.includes(String(c.reponse)) && !t.includes(CORE.formaterNombre(c.reponse)), `${c.texte} : l'aide n'écrit pas ${c.reponse}`);
+    assert.match(c.texte, /^\d+ × \d+ = (□ \+ \d+|\d+ \+ □)$/);
   });
-  const onze = un("M8-3", "11 × 13 = 10 × 13 + □ × 13");
-  assert.match(aria(AIDES.dessinerImage(CORE.aideDe(onze))), /11, c’est 10 et combien \?/);
   // Les produits gardent leur aide d'avant.
   const produit = TIRAGES["M8-3"].find(c => c.forme === "produit");
   assert.equal(CORE.aideDe(produit).trou, undefined);
@@ -242,6 +235,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261130-5/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261130-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261201-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261201-1/);
 });

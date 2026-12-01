@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261130-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261130-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261130-1"></script>
+  <script src="./defi_calcul_core.js?v=20261201-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261201-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261201-1"></script>
   <script>
     (() => {
       "use strict";
@@ -346,6 +346,8 @@
         seance: null,
         // Lot K1 : l'étage affiché sur la carte, le panneau d'étoile ouvert.
         etage: null,
+        // Lot V2b : la ceinture où l'élève était pendant la visite.
+        etageVu: null,
         panneau: null,
         titreResultat: "result-title"
       };
@@ -2300,6 +2302,9 @@
         PARCOURS.effacer(storage(), "");
         parcours = caseSansCode();
         state.seance = null;
+        // (Lot V2b : tout recommence — la carte repart de la première ceinture.)
+        state.etage = null;
+        state.etageVu = null;
         $("acc-confirm").hidden = true;
         renderCarte();
         ajusterEchelle();
@@ -2308,10 +2313,16 @@
 
       // ---- la carte
 
+      // Lot V2b (retouche C, choix de Gwenaël du 30/11) : pendant une visite,
+      // revenir à la carte (« ← La carte », la fin d'une étoile, l'accueil)
+      // ramène à la ceinture où l'élève était — celle de l'onglet touché ou
+      // de l'étoile ouverte (`etageVu`, en mémoire, rien sur l'appareil) ; à
+      // l'ouverture de l'appli, la carte s'ouvre sur la première ceinture pas
+      // complète.
       function ouvrirCarte(etage = null) {
         arreterActivite();
         fermerPanneau(false);
-        state.etage = etage;
+        state.etage = etage !== null ? etage : state.etageVu;
         show("ecran-carte");
       }
 
@@ -2345,6 +2356,7 @@
           bouton.setAttribute("aria-label", `${nomCeinture(e.etage)} : ${e.ceinture ? "gagnée" : `${e.etoiles} ${motEtoiles(e.etoiles)} sur ${e.total}`}`);
           bouton.addEventListener("click", () => {
             state.etage = e.etage;
+            state.etageVu = e.etage;
             renderCarte();
             ajusterEchelle();
           });
@@ -2547,6 +2559,8 @@
       function ouvrirPanneau(id, n, depuis = null) {
         const e = etatEtoile(id, n);
         state.panneau = {module: id, niveau: n, depuis};
+        // (Lot V2b : la ceinture où l'élève était — celle de l'étoile ouverte.)
+        if (e && e.etage) state.etageVu = e.etage;
         const titre = $("panneau-titre");
         titre.replaceChildren(dessinEtoile(e.etat, 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
         const corps = [];
@@ -2862,6 +2876,10 @@
         });
       }
       const casesFraction = () => [$("inline-answer-num"), $("inline-answer-den")].filter(Boolean);
+      // Lot V2b (retouche B) : « □ < 30/9 < □ » — les deux cases d'un
+      // encadrement (l'entier d'avant, l'entier d'après), saisies comme
+      // celles d'une fraction.
+      const saisieEncadrement = () => saisieFraction() && $("expression").dataset.encadre === "1";
       const saisieFraction = () => casesFraction().length === 2;
       // Les cases de la réponse (une, ou les deux de la fraction).
       const casesDeLaReponse = () => [$("inline-answer"), ...casesFraction()].filter(Boolean);
@@ -3000,7 +3018,7 @@
           const active = !status && !state.waitingForContinue;
           casesFraction().forEach((laCase, i) => {
             const partie = i ? "den" : "num";
-            const nom = i ? "Dénominateur" : "Numérateur";
+            const nom = saisieEncadrement() ? (i ? "Entier d’après" : "Entier d’avant") : i ? "Dénominateur" : "Numérateur";
             laCase.textContent = morceaux[i] || " ";
             laCase.className = `inline-answer${status ? ` ${status}` : ""}${active && state.partie === partie ? " est-active" : ""}`;
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${morceaux[i]}` : `${nom} à saisir`);
@@ -3081,6 +3099,7 @@
         // lignes, sans case.)
         const aChoisir = choixDuMoment() ? noeudsChoix(texte) : null;
         expression.className = ["expression", classe, aChoisir ? "dc-choix-expression" : taille].filter(Boolean).join(" ");
+        expression.dataset.encadre = CORE.aEncadrementACases(texte) ? "1" : "";
         expression.replaceChildren(...(aChoisir || avecCase(texte)));
         renderInlineAnswer();
       }
@@ -3120,7 +3139,8 @@
         if (saisieFraction() && den !== "" && Number(den) === 0) {
           state.partie = "den";
           renderInlineAnswer("is-invalid");
-          $("answer-feedback").textContent = "Le dénominateur ne peut pas être 0.";
+          // (Lot V2b : un encadrement — l'entier d'après n'est jamais 0.)
+          $("answer-feedback").textContent = saisieEncadrement() ? "L’entier d’après ne peut pas être 0." : "Le dénominateur ne peut pas être 0.";
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : "Touche une réponse, ou « Je ne sais pas ».")
           : $("question-card").classList.contains("no-skip")
@@ -4164,15 +4184,19 @@
       // bonne réponse ; arrêt au 2e faux (ou dès 5 justes : le 6e ne
       // changerait rien). Le moteur refait le compte.
       // Lot V1 (choix de Gwenaël du 29/11) : jusqu'au bout — tous les cas
-      // tombent, le plus dur en dernier ; arrêt dès que l'étoile ne peut plus
+      // tombent ; arrêt dès que l'étoile ne peut plus
       // être gagnée. Par cœur, un calcul par fait ; au « Je tente » suivant
       // de la même étoile, chaque fait change de sens (`essai`).
+      // Lot V2b (règle 22) : le sens des faits par cœur part d'une base tirée
+      // à chaque visite (en mémoire, rien sur l'appareil) — plus le même pour
+      // tout le monde au premier « Je tente » ; la moitié dans chaque sens, et
+      // le sens change au « Je tente » suivant. Les calculs arrivent mélangés.
       const essaisDeTentative = new Map();
       function lancerTentative(id, n) {
         const cle = cleDe(id, n);
-        const essai = essaisDeTentative.get(cle) || 0;
-        essaisDeTentative.set(cle, essai + 1);
-        const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai});
+        const memoire = essaisDeTentative.get(cle) || {essai: 0, base: nouvelleGraine() % 1000003};
+        essaisDeTentative.set(cle, {essai: memoire.essai + 1, base: memoire.base});
+        const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai: memoire.essai, base: memoire.base});
         if (!calculs.length) return;
         assurerSeance();
         marquerEtape("tente", id, n);
@@ -4906,8 +4930,10 @@
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
         const attendue = CORE.reponseEcrite(question.calcul);
-        // (Lot 6 : la fraction tapée, telle quelle — « 6/5 », « 10/12 ».)
-        const tapee = saisieFraction() ? state.answer : CORE.formaterNombre(valeur);
+        // (Lot 6 : la fraction tapée, telle quelle — « 6/5 », « 10/12 ».
+        // Lot V2b : un encadrement se lit « 3 et 4 ».)
+        const tapee = saisieFraction() ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
+        const attendueLue = CORE.reponseLisible(question.calcul, attendue);
         if (juste) {
           renderInlineAnswer("is-correct");
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
@@ -4932,8 +4958,8 @@
           else {
             // Lot 1 (planche 6) : « Je ne sais pas » — l'image revient.
             const phrase = soude(passe
-              ? `${image ? "Regarde le dessin. " : ""}Bonne réponse : ${attendue}.`
-              : `Ta réponse : ${tapee}. Bonne réponse : ${attendue}.`);
+              ? `${image ? "Regarde le dessin. " : ""}Bonne réponse : ${attendueLue}.`
+              : `Ta réponse : ${tapee}. Bonne réponse : ${attendueLue}.`);
             // (Lot 6 : des fractions, écrites comme sur le cahier.)
             if (saisieFraction()) AIDES.ecrireTexte(feedback, phrase);
             else feedback.textContent = phrase;
@@ -5624,7 +5650,7 @@
             donnee.classList.add("is-passe");
             donnee.textContent = "Je ne sais pas";
           } else {
-            donnee.textContent = typeof reponse.ecrit === "string" ? reponse.ecrit : CORE.formaterNombre(reponse.valeur);
+            donnee.textContent = typeof reponse.ecrit === "string" ? CORE.reponseLisible(reponse.calcul, reponse.ecrit) : CORE.formaterNombre(reponse.valeur);
             donnee.setAttribute("aria-label", `Ta réponse : ${donnee.textContent}`);
           }
           item.append(donnee);
@@ -5725,6 +5751,8 @@
         if (!manip && saisieFraction() && (event.key === "/" || event.key === "Tab" || event.key === "ArrowDown" || event.key === "ArrowUp")) {
           choisirPartie(event.key === "ArrowUp" || (event.key === "Tab" && event.shiftKey) ? "num" : event.key === "Tab" && state.partie === "den" ? "num" : "den");
         }
+        // (Lot V2b : un encadrement — ← et → passent d'un entier à l'autre.)
+        else if (!manip && saisieEncadrement() && (event.key === "ArrowLeft" || event.key === "ArrowRight")) choisirPartie(event.key === "ArrowLeft" ? "num" : "den");
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
         else if (event.key === "Backspace" && !manip) effacer(false);
