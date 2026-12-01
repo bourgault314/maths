@@ -15915,11 +15915,25 @@
         const assez = candidats.filter(calcul => auDessus(calcul) >= restantes);
         if (assez.length) candidats = assez;
       }
-      const choisi = candidats.reduce((meilleur, calcul) => {
+      let choisi = candidats.reduce((meilleur, calcul) => {
         const ecart = Math.abs(rang.get(calcul) - vise);
         const ecartMeilleur = Math.abs(rang.get(meilleur) - vise);
         return ecart < ecartMeilleur - 1e-9 ? calcul : meilleur;
       });
+      // Lot V2c « retours et J'apprends » (01/12/2026, règle 22) : le premier
+      // calcul d'une écriture est TIRÉ parmi ses plus faciles — ceux à un cran
+      // du plus facile, et au moins les deux plus faciles —, plus toujours
+      // le même (25 étoiles commençaient toujours pareil, audit de Codex du
+      // 30/11). Le tirage est celui de la série (l'ordre mélangé des
+      // calculs reçus) : la même graine rend la même série. La suite monte
+      // toujours à partir de lui.
+      if (premiereFois && candidats.length > 1) {
+        const rangs = [...new Set(candidats.map(calcul => rang.get(calcul)))].sort((a, b) => a - b);
+        let faciles = candidats.filter(calcul => rang.get(calcul) <= rangs[0] + ORDRE_SERIE.cran + 1e-9);
+        if (faciles.length < 2 && rangs.length > 1) faciles = candidats.filter(calcul => rang.get(calcul) <= rangs[1] + 1e-9);
+        const place = new Map(calculs.map((calcul, i) => [calcul, i]));
+        if (faciles.length > 1) choisi = faciles.reduce((a, b) => (place.get(b) < place.get(a) ? b : a));
+      }
       pris.add(choisi);
       dernier.set(forme, rang.get(choisi));
       dernierD.set(forme, difficulte(choisi));
@@ -16534,6 +16548,47 @@
     }
     return meilleure.map(c => c.calcul);
   }
+  // Lot V2c « retours et J'apprends » (01/12/2026, règle 23 : « ce que la
+  // leçon vient de montrer ne revient pas dans le test ») : les EXEMPLES de
+  // la leçon d'une étoile procédure — On te montre, Je représente, le
+  // J'écris de la leçon (leurs textes), et l'égalité d'À retenir (« 3 × 25 =
+  // 75 », « 37 + 63 = 37 + 3 + 60 = 100 » : ses nombres du premier et du
+  // dernier membre). Un calcul du « Je tente » qui est l'un d'eux (les mêmes
+  // nombres, cases comprises : « 3 × □ = 75 ») n'est pas pris, sauf si un
+  // cas de l'étoile ne pourrait pas tomber sans lui. Par cœur, rien n'est
+  // écarté : les faits doivent tous tomber.
+  const EXEMPLES_LECON = new Map();
+  const nombresTries = liste => liste.slice().sort((a, b) => a - b).join("|");
+  function exempleDeLecon(cleNiveau) {
+    if (EXEMPLES_LECON.has(cleNiveau)) return EXEMPLES_LECON.get(cleNiveau);
+    const trouve = niveauDe(cleNiveau);
+    const lecon = trouve && trouve.niveau.apprends;
+    let est = null;
+    if (lecon && trouve.niveau.type !== "F" && !FAITS_TENTATIVE[cleNiveau]) {
+      const textes = new Set((lecon.textes || []).filter(Boolean));
+      const egalites = new Set();
+      // (Les calculs de la leçon, résolus : leurs nombres et ceux de leur réponse.)
+      const calculs = lecon.calculs ? Object.values(lecon.calculs).filter(c => c && typeof c.texte === "string") : [];
+      calculs.forEach(c => egalites.add(nombresTries([...nombresV1(c.texte), ...nombresV1(reponseEcrite(c))])));
+      // (À retenir : chaque égalité écrite, du premier au dernier membre.)
+      const bilan = typeof lecon.bilan === "string" ? lecon.bilan : "";
+      bilan.split(/[;:.](?![\d])/).forEach(morceau => {
+        const membres = morceau.split("=").map(m => m.trim());
+        if (membres.length < 2) return;
+        const premier = nombresV1(membres[0].split(/[a-zà-ÿ’']{3,}/i).pop());
+        const dernier = nombresV1(membres[membres.length - 1]);
+        if (premier.length && dernier.length) egalites.add(nombresTries([...premier, ...dernier]));
+      });
+      est = calcul => textes.has(calcul.texte) || egalites.has(nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))]));
+    }
+    EXEMPLES_LECON.set(cleNiveau, est);
+    return est;
+  }
+  // Les textes de la leçon, tels quels (On te montre, Je représente, J'écris).
+  exempleDeLecon.textes = cleNiveau => {
+    const trouve = niveauDe(cleNiveau);
+    return new Set(trouve && trouve.niveau.apprends ? (trouve.niveau.apprends.textes || []).filter(Boolean) : []);
+  };
   function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
@@ -16551,21 +16606,55 @@
     // tour de rôle — « n × 1/n = 1 » avec 10, puis 100, puis 1 000.)
     const regle = REGLES_TOURNANTES[cleNiveau] || null;
     const voulue = regle ? regle.valeurs[(((Number.isInteger(base) ? base : graine) + essai) % regle.valeurs.length + regle.valeurs.length) % regle.valeurs.length] : null;
-    const manque = () => cible.axes.some(a => !presents.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
+    // (Lot V2c : un cas qu'apporte un exemple mis à part ne fait plus
+    // chercher d'autres tirages — l'exemple est repris plus bas.)
+    const aPart = new Set();
+    const manque = () => cible.axes.some(a => !presents.has(a) && !aPart.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
       || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue));
     // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
     // tirage — 0,05 × 10, deux par tirage.)
     const presences = new Map();
-    for (let tour = 0; tour < 60 && (tour < 2 || manque()); tour += 1) {
+    // (Lot V2c, règle 23 : les exemples de la leçon d'une procédure sont mis
+    // à part — repris seulement pour un cas qui ne tomberait pas sans eux.)
+    const exemple = exempleDeLecon(cleNiveau);
+    const misAPart = [];
+    const ajouter = calcul => {
+      const axes = axesTentative(cleNiveau, calcul);
+      axes.forEach(a => { presents.add(a); presences.set(a, (presences.get(a) || 0) + 1); });
+      const fait = lireFait ? lireFait(calcul) : null;
+      if (fait) faitsVus.add(fait[0]);
+      vivier.push({calcul, axes, fait, sorte: sorteDe(calcul), tourne: TOURNE[cleNiveau] ? TOURNE[cleNiveau](calcul) : null,
+        nombres: nombresV1(calcul.texte), operandes: operandesDe(calcul).filter(op => !cible.communs.has(op)),
+        sac: nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))])});
+    };
+    // (Lot V2c : un tirage de plus quand des exemples sont mis à part — le
+    // vivier garde sa variété.)
+    for (let tour = 0; tour < 60 && (tour < (misAPart.length ? 3 : 2) || manque()); tour += 1) {
       trouve.niveau.composer(rng, 40, []).forEach(calcul => {
         if (textes.has(calcul.texte)) return;
         textes.add(calcul.texte);
-        const axes = axesTentative(cleNiveau, calcul);
-        axes.forEach(a => { presents.add(a); presences.set(a, (presences.get(a) || 0) + 1); });
-        const fait = lireFait ? lireFait(calcul) : null;
-        if (fait) faitsVus.add(fait[0]);
-        vivier.push({calcul, axes, fait, sorte: sorteDe(calcul), tourne: TOURNE[cleNiveau] ? TOURNE[cleNiveau](calcul) : null,
-          nombres: nombresV1(calcul.texte), operandes: operandesDe(calcul).filter(op => !cible.communs.has(op))});
+        if (exemple && exemple(calcul)) { misAPart.push(calcul); axesTentative(cleNiveau, calcul).forEach(a => aPart.add(a)); return; }
+        ajouter(calcul);
+      });
+    }
+    // (Un cas qui manque encore, et qu'un exemple mis à part apporte.)
+    const repris = new Set();
+    misAPart.forEach(calcul => {
+      if (axesTentative(cleNiveau, calcul).some(a => !presents.has(a))) { ajouter(calcul); repris.add(calcul); }
+    });
+    // (Un vivier trop petit — « Compléments à 100 : dizaines » n'a que cinq
+    // paires de dizaines — reprend des exemples, ceux qui ne sont pas écrits
+    // tels quels dans la leçon d'abord, jusqu'à avoir autant de calculs
+    // différents, à l'envers près, que le « Je tente » en pose.)
+    const sacs = new Set(vivier.map(c => c.sac));
+    if (misAPart.length && sacs.size < nombre) {
+      const tels = exempleDeLecon.textes(cleNiveau);
+      const ordre = misAPart.filter(c => !repris.has(c) && !tels.has(c.texte)).concat(misAPart.filter(c => !repris.has(c) && tels.has(c.texte)));
+      ordre.forEach(calcul => {
+        const sac = nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))]);
+        if (sacs.size >= nombre || sacs.has(sac)) return;
+        ajouter(calcul);
+        sacs.add(sac);
       });
     }
     // Par cœur : le sens de chaque fait (la moitié dans chaque sens) ; au
@@ -16619,6 +16708,11 @@
           // (Lot V2b : une procédure ne donne pas deux fois la même réponse
           // dans un « Je tente » quand le vivier le permet.)
           if (!lireFait && memeReponseV2b(c.calcul.reponse, p.calcul.reponse)) points -= 250;
+          // (Lot V2c, choix de Gwenaël du 01/12 : jamais le MÊME calcul à
+          // l'envers dans un « Je tente » de procédure — « 30 + □ = 100 »
+          // puis « 100 − 70 = □ », les mêmes nombres, réponses comprises :
+          // l'un donne l'autre — quand l'étoile a d'autres calculs.)
+          if (!lireFait && c.sac === p.sac) points -= 900;
           // (Lot V2b : les écritures et les sortes à tour de rôle — pas trois
           // « 56 × 5 = □ × 10 » sur six calculs quand l'étoile en a d'autres.)
           if (!lireFait && c.calcul.forme === p.calcul.forme) points -= 150;
@@ -16676,15 +16770,29 @@
   // numéro, comme `tour` quand il tombe dessus : le même jour, le même
   // calcul. Les deux cherchent dans d'autres séries tirées de la même graine
   // si la première n'en a pas.
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, sorte = 0} = {}) {
+  // Lot V2c : `paquet` (calculDeRetour) — une fonction (axe, n, k) qui rend
+  // la place (0 à n − 1) prise au k-ième tour pour « sorte », « forme:… »
+  // ou « valeur » ; sans elle, k modulo n (comme avant).
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, sorte = 0, paquet = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
+    const choix = (axe, n, k) => (typeof paquet === "function" ? paquet(axe, n, k) : ((k % n) + n) % n);
     if (autreQue && memeSorte) {
-      const voulue = numeroDeSorte(autreQue);
-      const pareil = calcul => calcul.texte !== autreQue.texte && (voulue ? numeroDeSorte(calcul) === voulue : calcul.forme === autreQue.forme);
-      const brute = sorteDe(autreQue);
-      return chercherDansLaGraine(cleNiveau, graine, serie, pareil, calcul => sorteDe(calcul) === brute && calcul.texte !== autreQue.texte)
-        || serie.find(calcul => calcul.texte !== autreQue.texte) || serie[0];
+      // Lot V2c « retours et J'apprends » (01/12/2026, règle 21) : le 2e
+      // calcul n'a jamais la MÊME RÉPONSE que le premier (avant : seulement
+      // pas le même texte — « 21 − 17 = □ » puis « 33 − 29 = □ », 4 deux
+      // fois). `autreQue` peut être une liste : chacun est écarté (le
+      // premier donne la sorte voulue). Si la sorte n'a qu'une réponse
+      // possible, un calcul d'une autre sorte plutôt que la même réponse.
+      const autres = [].concat(autreQue).filter(Boolean);
+      const premier = autres[0];
+      const voulue = numeroDeSorte(premier);
+      const neuf = calcul => autres.every(a => calcul.texte !== a.texte && !memeReponseV2b(calcul.reponse, a.reponse));
+      const pareil = calcul => neuf(calcul) && (voulue ? numeroDeSorte(calcul) === voulue : calcul.forme === premier.forme);
+      const brute = sorteDe(premier);
+      return chercherDansLaGraine(cleNiveau, graine, serie, pareil, calcul => sorteDe(calcul) === brute && neuf(calcul))
+        || chercherDansLaGraine(cleNiveau, graine, serie, neuf)
+        || serie.find(calcul => autres.every(a => calcul.texte !== a.texte)) || serie[0];
     }
     if (autreQue) {
       const sorte = sorteDe(autreQue);
@@ -16699,7 +16807,7 @@
       const tournant = Number.isInteger(tour) ? tournantDeRetour(cleNiveau) : null;
       if (tournant) {
         const valeurs = tournant.valeurs;
-        const voulue = valeurs[((tour % valeurs.length) + valeurs.length) % valeurs.length].valeur;
+        const voulue = valeurs[choix("valeur", valeurs.length, tour)].valeur;
         const duJour = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
         if (duJour) return duJour;
       }
@@ -16707,13 +16815,36 @@
         calcul => sorteDe(calcul) === paire.sorte);
       if (trouve) return trouve;
     }
+    // Lot V2c (calculDeRetour) : le tour de rôle se fait sur les PAIRES
+    // sorte + écriture de l'étoile (chacune son tour), et, à part, sur ce
+    // qui tourne (le fait, le cas, le nombre : chacun son tour). Les deux
+    // ensemble quand c'est possible ; sinon, par cœur, le fait d'abord (tous
+    // les faits doivent tomber), et pour une procédure, la paire d'abord.
+    if (typeof paquet === "function" && Number.isInteger(tour)) {
+      const paires = pairesDeRetour(cleNiveau);
+      if (paires.length) {
+        const p = paires[choix("paire", paires.length, tour)];
+        const dansPaire = calcul => sorteDe(calcul) === p.sorte && calcul.forme === p.forme;
+        const tournant = tournantDeRetour(cleNiveau);
+        const v = tournant && tournant.valeurs.length ? tournant.valeurs[choix("valeur", tournant.valeurs.length, tour)].valeur : null;
+        const aLui = v === null ? null : calcul => tournant.de(calcul) === v;
+        const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, convient);
+        const parCoeur = Boolean(FAITS_TENTATIVE[cleNiveau]);
+        const trouve = (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
+          || (aLui && parCoeur ? chercher(aLui) : null)
+          || chercher(dansPaire)
+          || (aLui ? chercher(aLui) : null)
+          || chercher(calcul => sorteDe(calcul) === p.sorte);
+        if (trouve) return trouve;
+      }
+    }
     if (!Number.isInteger(tour)) return serie[0];
     const sortes = sortesDe(cleNiveau).map(sorte => sorte.n);
-    const voulue = sortes[((tour % sortes.length) + sortes.length) % sortes.length];
+    const voulue = sortes[choix("sorte", sortes.length, tour)];
     const dansLaSorte = serie.filter(calcul => sorteDe(calcul) === voulue);
     const liste = dansLaSorte.length ? dansLaSorte : serie;
     const formes = [...new Set(liste.map(calcul => calcul.forme))].sort();
-    const forme = formes[((Math.floor(tour / sortes.length) % formes.length) + formes.length) % formes.length];
+    const forme = formes[choix(`forme:${voulue}`, formes.length, Math.floor(tour / sortes.length))];
     // Lot V1 (règle 8 du 29/11 : les mêmes règles partout) : dans la sorte et
     // l'écriture, le cas (50 %, 25 %… ; × 10, × 100…), le fait (par cœur) ou
     // le nombre qui tourne vient à tour de rôle, de retour en retour.
@@ -16724,13 +16855,71 @@
     const tournant = tournantDeRetour(cleNiveau);
     if (tournant && liste.some(calcul => tournant.de(calcul) !== null)) {
       const valeurs = tournant.valeurs;
-      const voulue = valeurs[((tour % valeurs.length) + valeurs.length) % valeurs.length].valeur;
+      const voulue = valeurs[choix("valeur", valeurs.length, tour)].valeur;
       const aLui = calcul => tournant.de(calcul) === voulue;
       const trouve = liste.find(calcul => calcul.forme === forme && aLui(calcul)) || liste.find(aLui) || serie.find(aLui)
         || chercherDansLaGraine(cleNiveau, graine, serie, aLui);
       if (trouve) return trouve;
     }
     return liste.find(calcul => calcul.forme === forme) || liste[0];
+  }
+  // Lot V2c « retours et J'apprends » (01/12/2026, règle 22 : « le hasard
+  // ne doit pas être le même pour tout le monde ») : le PREMIER calcul d'un
+  // retour. Avant, il venait du jour et du rang de l'étoile — le même pour
+  // toute la classe à date connue (86 étoiles, audit de Codex du 30/11 ;
+  // « Doubles de 25 à 90 » : le texte entier). Maintenant :
+  //  - `empreinte` : un hachage du code de l'élève (empreinteDeRetours ;
+  //    jamais le code lui-même) ; un visiteur sans code : un nombre tiré à
+  //    chaque visite ;
+  //  - `compteur` : le compteur de l'étoile (`g` de la progression), qui
+  //    monte d'un cran à chaque retour réglé — la sorte, l'écriture et le
+  //    fait (ou le cas, ou le nombre) passent À TOUR DE RÔLE d'un retour au
+  //    suivant, chacun son tour, dans un ordre propre à l'élève et à
+  //    l'étoile (paquetDeRetours). Avant, à la boîte 7, un retour tous les
+  //    60 jours retombait sur la même sorte et le même fait : 60 est un
+  //    multiple de 2, 3, 4, 5, 6, 10, 12 ;
+  //  - `jour` : les nombres d'une procédure changent d'un jour à l'autre ;
+  //  - `sorte` : la sorte gardée dans `x` (ratée la fois d'avant), d'abord.
+  // Deux appareils du même élève, le même jour et la même progression,
+  // posent le même calcul.
+  function empreinteDeRetours(code) {
+    return graineDe(`defi-calcul:retours:${String(code == null ? "" : code)}`);
+  }
+  // Le tour de rôle d'un élève sur une étoile : un paquet de cartes. Chaque
+  // sorte (chaque fait, chaque cas) sort une fois par paquet, dans un ordre
+  // tiré pour cet élève, cette étoile et ce paquet ; le paquet suivant est
+  // rebattu (jamais la même carte à la jonction de deux paquets).
+  function paquetDeRetours(empreinte, cleNiveau) {
+    return (axe, n, k) => {
+      if (n <= 1) return 0;
+      const graine = graineDe(`paquet:${empreinte >>> 0}:${cleNiveau}:${axe}:${n}`);
+      const cran = Math.max(0, Math.floor(k));
+      if (n === 2) return (graine + cran) % 2;
+      const ordre = numero => melanger(mulberry32((graine + Math.imul(numero + 1, 0x9e3779b1)) >>> 0), [...Array(n).keys()]);
+      const numero = Math.floor(cran / n);
+      const cartes = ordre(numero);
+      if (numero > 0 && cartes[0] === ordre(numero - 1)[n - 1]) [cartes[0], cartes[1]] = [cartes[1], cartes[0]];
+      return cartes[cran % n];
+    };
+  }
+  // Les paires sorte + écriture qu'une étoile pose AUJOURD'HUI : l'ordre de
+  // sortesNumerotees, sans les écritures retirées au lot V2b.
+  const PAIRES_RETOUR = new Map();
+  function pairesDeRetour(cleNiveau) {
+    if (PAIRES_RETOUR.has(cleNiveau)) return PAIRES_RETOUR.get(cleNiveau);
+    const vues = new Set();
+    for (let graine = 1; graine <= 8; graine += 1) {
+      genererSerie(cleNiveau, {graine: graine * 7919, genre: "entraine", total: 60, ordonne: false})
+        .forEach(calcul => vues.add(`${sorteDe(calcul)}|${String(calcul.forme === undefined || calcul.forme === null ? "" : calcul.forme)}`));
+    }
+    const paires = Object.freeze(sortesNumerotees(cleNiveau).filter(paire => vues.has(`${paire.sorte}|${paire.forme}`)));
+    PAIRES_RETOUR.set(cleNiveau, paires);
+    return paires;
+  }
+  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0} = {}) {
+    const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
+    const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
+    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau)});
   }
   // Lot V1 : ce qui tourne d'un retour à l'autre dans une étoile — le cas
   // (AXES_TENTATIVE), sinon le fait (FAITS_TENTATIVE), sinon le nombre
@@ -18673,6 +18862,11 @@
     casAVoir,
     casDe,
     tournantDeRetour,
+    // Lot V2c : le premier calcul d'un retour (l'élève, l'étoile, son compteur).
+    empreinteDeRetours,
+    calculDeRetour,
+    // Lot V2c (règle 23) : un calcul est-il un exemple de la leçon d'une procédure ?
+    exempleDeLecon,
     placeDeCase,
     // Lot V2b : l'ordre d'un « Je tente » (mélangé, entrelacé).
     ORDRE_TENTATIVE,

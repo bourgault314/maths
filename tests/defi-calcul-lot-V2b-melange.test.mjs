@@ -390,6 +390,7 @@ test("lot V2b (point 7) : Où va la virgule ? — 1, 2 ou 3 rangs ; 1, 10, 100 o
   const proches = new Map();
   const places = new Map();
   const placeParCalcul = new Map();
+  const comptes = new Map();
   for (let g = 1; g <= 300; g += 1) {
     CORE.genererTentative("D16-1", {graine: graine(g)}).forEach(c => {
       if (c.forme === "virgule") {
@@ -398,7 +399,8 @@ test("lot V2b (point 7) : Où va la virgule ? — 1, 2 ou 3 rangs ; 1, 10, 100 o
       } else proches.set(c.reponse, (proches.get(c.reponse) || 0) + 1);
       const place = c.choix.findIndex(v => egales(v, c.reponse));
       places.set(place, (places.get(place) || 0) + 1);
-      const k = `${c.donnees.a}|${c.donnees.b}`;
+      const k = `${c.forme}|${c.donnees.a}|${c.donnees.b}`;
+      comptes.set(k, (comptes.get(k) || 0) + 1);
       if (!placeParCalcul.has(k)) placeParCalcul.set(k, new Set());
       placeParCalcul.get(k).add(place);
     });
@@ -409,9 +411,11 @@ test("lot V2b (point 7) : Où va la virgule ? — 1, 2 ou 3 rangs ; 1, 10, 100 o
   [0, 1, 2].forEach(p => assert.ok((places.get(p) || 0) >= 300, `place ${p} : ${places.get(p)}`));
   // La place ne se calcule plus sur les nombres : le même calcul vient à
   // chacune des places, d'un tirage à l'autre.
-  const vus = [...placeParCalcul.entries()].filter(([k]) => ["3.8|2.9", "3.7|2.9"].includes(k));
+  // (Lot V2c : « 3,7 × 2,9 » est l'exemple de la leçon, il ne vient plus au
+  // « Je tente » — règle 23 ; on regarde les calculs venus au moins 15 fois.)
+  const vus = [...placeParCalcul.entries()].filter(([k]) => (comptes.get(k) || 0) >= 15);
   vus.forEach(([k, s]) => assert.equal(s.size, 3, `${k} : ${[...s].join(", ")}`));
-  assert.equal(vus.length, 2);
+  assert.ok(vus.length >= 2, `${vus.length} calculs venus au moins 15 fois`);
 });
 
 test("lot V2b (verts) : la table de 25, les pourcentages, demis et quarts, entier et reste, ajouter 9, les quantités, une fraction d'un nombre", () => {
@@ -462,7 +466,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261201-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261201-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-2/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261201-2/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261201-2/);
 });
