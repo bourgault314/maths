@@ -48,7 +48,19 @@
 
     /* Passation */
     .barre{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:950}
-    .barre-droite{display:flex;align-items:center;gap:8px}
+    .barre-droite{display:flex;align-items:center;gap:8px;margin-left:auto}
+    /* Lot EN-N : texte lu par les lecteurs d'écran seulement (l'avancement : la barre le montre). */
+    .lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    /* Lot EN-N : la grille de la vue prof pour projeter une question. */
+    .projeter{margin:16px 0 0;text-align:left}
+    .projeter-titre{margin:0 0 6px;color:var(--teal);font-size:.78rem;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
+    .projeter-sujet{margin:6px 0 4px;color:var(--muted);font-size:.85rem;font-weight:850}
+    .projeter-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}
+    .projeter-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 0;color:var(--muted);font-size:.85rem;font-weight:850}
+    .projeter-ligne span{margin-right:4px}
+    .projeter-ligne .projeter-num{width:38px}
+    .projeter-num{min-height:34px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-weight:900;cursor:pointer;box-shadow:0 2px 0 #c9dbe6}
+    .projeter-num:hover,.projeter-num:focus-visible{border-color:var(--blue);color:var(--blue)}
     .arreter{min-height:40px;padding:0 10px;border:0;background:none;color:var(--muted);font-size:.85rem;font-weight:850;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
     .rond{width:40px;height:40px;border-radius:50%;border:1px solid #c5d9e6;background:#fff;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:0;cursor:pointer}
     .rond svg{width:19px;height:19px}
@@ -477,6 +489,8 @@
           </button>
         </div>
         <p id="dernier" class="dernier" hidden></p>
+        <!-- Lot EN-N : vue prof (?prof=1) — la grille des numéros du sujet, pour projeter une question. -->
+        <div id="projeter" class="projeter" hidden></div>
         <p id="source" class="source"></p>
       </div>
 
@@ -484,7 +498,7 @@
       <div id="passe" hidden>
         <!-- « Arrêter » vit en petit sur la ligne du haut (pas sous la question) ; le plein écran rond comme Défi tables et Anzan
              (pas au téléphone). -->
-        <div class="barre"><span id="compteur">Question 1 / 23</span>
+        <div class="barre"><span id="compteur" class="lecteur">Avancement : 1 sur 23</span>
           <span class="barre-droite"><button id="abandonner" class="arreter" type="button">✕ Arrêter</button><strong id="chrono" aria-label="Temps écoulé">0:00</strong><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span></div>
         <div class="piste" aria-hidden="true"><b id="progres"></b></div>
         <!-- Le cadre ne change jamais de taille : sur ordinateur, la question défile dedans (q-corps) et les boutons restent
@@ -574,6 +588,6 @@
   <script src="./sujets/4e_exemples_geometrie.js?v=20261202-1"></script>
   <script src="./sujets/4e_exemples_nombres.js?v=20261202-1"></script>
   <script src="./sujets/4e_exemples_expressions.js?v=20261202-1"></script>
-  <script src="./evaluation.js?v=20261202-2"></script>
+  <script src="./evaluation.js?v=20261202-3"></script>
 </body>
 </html>

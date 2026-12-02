@@ -75,6 +75,7 @@
           </button>`).join("");
     $("#officiels").querySelectorAll("[data-officiel]").forEach((b) => b.addEventListener("click", () => lancer("officiel", null, officiels[Number(b.dataset.officiel)])));
     $("#lancer-jumeau").hidden = !avecJumeaux;
+    grilleProf();
     // Lot EN11 : un test qui ne vient pas d'Eduscol (le test de l'académie) donne sa source tel quel, sans lien ni licence.
     $("#source").innerHTML = sujet.sourceHtml ? colle(sujet.sourceHtml)
       : `Questions : ${colle(sujet.source.replace(/(, Eduscol)?, licence Etalab 2\.0\.?$/, ""))} — <a href="${sujet.lienSource}" target="_blank" rel="noopener">Eduscol</a>, licence Etalab 2.0.`;
@@ -100,6 +101,38 @@
       }
     }
     montrer("#accueil");
+  }
+
+  // Lot EN-N (choix de Gwenaël, 02/12/2026) : dans la vue prof (?prof=1), une grille des numéros du sujet. Un clic projette
+  // la question dans l'ordre du sujet, réponses dans l'ordre du PDF (A, B, C, D), sans la bonne réponse. Une grille par
+  // sujet officiel quand il y en a plusieurs (4e : 2026 et 2024-2025), réduite aux questions qui changent.
+  function grilleProf() {
+    const zone = $("#projeter");
+    zone.hidden = !vueProf;
+    if (!vueProf) return;
+    // Un autre sujet officiel (4e 2024-2025, exercice 7 au choix) n'a que ses questions qui diffèrent du premier : les autres
+    // sont les mêmes, une seule grille suffit (l'écran tient sur ordinateur).
+    const empreinte = (it) => JSON.stringify([it.g.enonce, it.g.figure || "", it.choix.map((c) => c.html)]);
+    const premier = new Map(construire(sujet, hasard(1), officiels[0], null, officiels[0], null).map((it) => [it.q.num, empreinte(it)]));
+    const bouton = (k, num) => `<button type="button" class="projeter-num" data-officiel="${k}" data-num="${num}" aria-label="Projeter la question ${num}">${num}</button>`;
+    zone.innerHTML = `<h2 class="projeter-titre">Projeter une question</h2>` + officiels.map((o, k) => {
+      const nums = k === 0 ? sujet.questions.map((q) => q.num)
+        : construire(sujet, hasard(1), o, null, o, null).filter((it) => empreinte(it) !== premier.get(it.q.num)).map((it) => it.q.num);
+      if (!nums.length) return "";
+      if (k) return `<p class="projeter-ligne"><span>${colle(o.court || o.titre)}, ce qui change :</span>${nums.map((n) => bouton(k, n)).join("")}</p>`;
+      return `${officiels.length > 1 ? `<p class="projeter-sujet">${colle(o.court || o.titre)}</p>` : ""}<div class="projeter-grille">${nums.map((n) => bouton(k, n)).join("")}</div>`;
+    }).join("");
+    zone.querySelectorAll(".projeter-num").forEach((b) => b.addEventListener("click", () => projeter(officiels[Number(b.dataset.officiel)], Number(b.dataset.num))));
+  }
+  function projeter(officiel, num) {
+    clearInterval(minuteur);
+    // Graine 1, sans hasard d'ordre : le sujet officiel tel que publié (questions et réponses dans l'ordre du PDF).
+    const items = construire(sujet, hasard(1), officiel, null, officiel, null);
+    passation = { type: "officiel", officiel, modele: officiel, graine: 1, ordre: null, items, reponses: [], debut: Date.now(),
+      i: Math.max(0, items.findIndex((it) => it.q.num === num)), reprise: false, projection: true };
+    reperer();
+    montrer("#passe");
+    afficherQuestion();
   }
 
   // ---------- Passation ----------
@@ -134,9 +167,12 @@
   function afficherQuestion() {
     const { items, i } = passation;
     const it = items[i];
-    $("#compteur").textContent = `Question ${i + 1} / ${items.length}`;
+    // Lot EN-N (choix de Gwenaël, 02/12/2026) : depuis que les questions se mélangent (EN-M), chaque question porte SON
+    // numéro du sujet (celui du PDF, de Grist et du bilan : « on regarde la 23 » en classe), jamais sa place dans le
+    // passage. L'avancement ne se voit plus que par la barre ; le compteur reste pour les lecteurs d'écran.
+    $("#compteur").textContent = passation.projection ? "" : `Avancement : ${i + 1} sur ${items.length}`;
     $("#progres").style.width = `${(i / items.length) * 100}%`;
-    $("#q-num").textContent = passation.reprise ? `Question ${it.q.num} du sujet` : `Question ${i + 1}`;
+    $("#q-num").textContent = `Question ${it.q.num}`;
     // Typographie (EN.typo) : « ? » jamais seul à la ligne, un nombre et son unité jamais séparés (1 cm, 18 km/h…).
     $("#q-enonce").innerHTML = typo(it.g.enonce);
     $("#q-figure").innerHTML = it.g.figure || "";
@@ -186,6 +222,12 @@
     ajusterColonnes();
     $("#valider").disabled = true;
     $("#valider").textContent = i === items.length - 1 ? "Terminer" : "Valider";
+    // Lot EN-N : projection d'une question par le professeur (grille de la vue prof) — rien ne se valide, rien n'est
+    // gardé ; « Question suivante » avance dans l'ordre du sujet, « Toutes les questions » ramène à la grille.
+    if (passation.projection) {
+      $("#valider").disabled = false;
+      $("#valider").textContent = i === items.length - 1 ? "Toutes les questions" : "Question suivante";
+    }
     // Exemples Eduscol (lot EN8a) : réponse tapée sur le pavé de l'appli, réponse sur la feuille (pas comptée),
     // ou réponse donnée ici avec l'argumentation sur la feuille.
     if (it.g.saisie) saisieEnCours = window.ENSaisie.monter(zone, it.g.saisie, typo, (pret) => { $("#valider").disabled = !pret; });
@@ -197,6 +239,8 @@
     }
     if (it.g.preuve) zone.insertAdjacentHTML("beforeend", `<p class="sur-feuille petit">✍️ L’argumentation s’écrit sur ta feuille.</p>`);
     $("#passer").style.visibility = it.g.feuille ? "hidden" : "";
+    $("#passer").textContent = passation.projection ? "← Toutes les questions" : "Je ne sais pas";
+    $("#chrono").style.visibility = passation.projection ? "hidden" : "";
     $("#q-corps").scrollTop = 0;
     calculatrice.question(sujet.calculatrice && it.q.calculatrice !== false);
     ajusterTaille();
@@ -548,6 +592,10 @@
   $("#nouveau-jumeau").addEventListener("click", () => lancer("jumeau"));
   $("#retour-accueil").addEventListener("click", accueil);
   $("#valider").addEventListener("click", () => {
+    if (passation.projection) {
+      if (passation.i < passation.items.length - 1) { passation.i++; afficherQuestion(); } else accueil();
+      return;
+    }
     const it = passation.items[passation.i];
     if (it.g.feuille) return repondre(null); // sur la feuille : pas comptée
     if (it.g.saisie) return saisieEnCours && repondre(window.ENSaisie.corriger(it.g.saisie, saisieEnCours.valeurs()));
@@ -555,8 +603,8 @@
     if (it.g.grille && it.g.grille.saisie) return repondre({ cols: passation.selection.slice(), textes: saisieEnCours.valeurs() });
     repondre(passation.selection);
   });
-  $("#passer").addEventListener("click", () => repondre(null));
-  $("#abandonner").addEventListener("click", () => { if (confirmerAbandon()) accueil(); });
+  $("#passer").addEventListener("click", () => (passation.projection ? accueil() : repondre(null)));
+  $("#abandonner").addEventListener("click", () => { if (passation.projection || confirmerAbandon()) accueil(); });
   function confirmerAbandon() {
     const zone = $("#confirmation");
     if (zone.hidden) { zone.hidden = false; return false; }

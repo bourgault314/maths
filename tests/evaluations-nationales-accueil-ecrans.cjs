@@ -196,8 +196,9 @@ const GRAINE = 1 + Math.floor(0.5 * 2147483646);
       // La reprise : le jumeau du sujet 2024-2025 (Q1 « 14 − 6 » : une soustraction), questions 1 et 6 seulement.
       const reprise = construire(sujet, hasard(GRAINE), null, [1, 6], modele, hasard(GRAINE));
       await page.click("#refaire-accueil");
-      assert.equal((await page.textContent("#q-num")).trim(), `Question ${reprise[0].q.num} du sujet`);
-      assert.equal((await page.textContent("#compteur")).trim(), "Question 1 / 2");
+      // Lot EN-N : la question porte son numéro du sujet ; l'avancement n'est plus écrit (la barre), sauf pour les lecteurs d'écran.
+      assert.equal((await page.textContent("#q-num")).trim(), `Question ${reprise[0].q.num}`);
+      assert.equal((await page.textContent("#compteur")).trim(), "Avancement : 1 sur 2");
       const enonce = (await page.textContent("#q-enonce")).replace(/\s+/g, " ").trim();
       assert.equal(enonce, reprise[0].g.enonce.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), "le jumeau rejoué est celui que calcule le moteur");
       assert.deepEqual(reprise.map((x) => x.q.num).sort((a, b) => a - b), [1, 6]);

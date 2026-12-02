@@ -47,7 +47,7 @@ const MESURE = () => {
     defile: c.scrollHeight - c.clientHeight,
     page: document.body.getBoundingClientRect().height - innerHeight,
     enonce: parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(e).zoom) || 1),
-    num: document.getElementById("compteur").textContent,
+    num: document.getElementById("q-num").textContent, // lot EN-N : le numéro du sujet
   };
 };
 
