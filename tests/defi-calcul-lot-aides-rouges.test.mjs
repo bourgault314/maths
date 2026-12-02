@@ -173,26 +173,27 @@ test("entier et reste : les grandes fractions ont le dessin de l'étoile, en blo
     // Ce qu'il reste à dessiner en parts : une seule unité.
     assert.ok((aide.a - aide.entiers) * d <= 12, c.texte);
   });
-  const reste = un("F5-1", "33/5 = 6 + □/5");
+  // (Lot « décomposition en deux cases », 02/12 : « 33/5 = □ + □/5 », dans
+  // « décomposer, recomposer, encadrer » — les blocs pleins se comptent, le
+  // reste est l'accolade.)
+  const reste = un("F5-2", "33/5 = □ + □/5");
   assert.deepEqual([CORE.aideDe(reste).bas.texte, CORE.imageDe(reste).bas.texte], ["?/5", "3/5"]);
   const svg = AIDES.dessinerImage(CORE.aideDe(reste));
   assert.match(aria(svg), /blocs pleins : 5 cinquièmes chacune/);
-  const entier = un("F5-2", "51/7 = □ + 2/7");
-  assert.equal(CORE.aideDe(entier).cache, 7, "la graduation 7 est cachée");
-  assert.equal(CORE.imageDe(entier).cache, null);
-  // En passant par le multiple (choix de Gwenaël du 29/11) : l'entier donné,
-  // « 6 × 5 = □ » ; le reste donné, « 51/7 = □/7 + 2/7 » ; puis le calcul. Le
-  // crochet du multiple s'écrit en vert à la 2e étape, sa place gardée dès
-  // la 1re (la barre ne bouge pas).
+  // En passant par le multiple (choix de Gwenaël du 29/11 et du 01/12) :
+  // « Dans la table de 7, juste avant 51 : □ », puis « 49/7 = □ », puis la
+  // ligne du calcul, l'entier déjà écrit. Le crochet du multiple s'écrit en
+  // vert à la 2e étape, sa place gardée dès la 1re (la barre ne bouge pas).
   grandes.forEach(c => {
     const [{n, d}] = c.lu.cotes[0];
     const m = Math.floor(n / d) * d;
     const e = CORE.dessinAEtapesDe(c);
     assert.ok(e, c.texte);
-    assert.equal(e.etapes.length, 2, c.texte);
-    assert.equal(espaces(e.etapes[0].texte), c.forme === "decomposer" ? `${m / d} × ${d} = □` : `${n}/${d} = □/${d} + ${n - m}/${d}`, c.texte);
+    assert.equal(e.etapes.length, 3, c.texte);
+    assert.equal(espaces(e.etapes[0].texte), `Dans la table de ${d}, juste avant ${n} : □`, c.texte);
     assert.equal(e.etapes[0].reponse, m);
-    assert.equal(espaces(e.etapes[1].texte), espaces(c.texte));
+    assert.equal(espaces(e.etapes[1].texte), `${m}/${d} = □`, c.texte);
+    assert.equal(espaces(e.etapes[2].texte), espaces(c.texte));
     const crochet = x => (x.haut || []).find(h => h.de === 0 && h.a === m && h.texte === `${m}/${d}`);
     assert.ok(crochet(e.dessins[0]).masque, `${c.texte} : le crochet caché au départ`);
     assert.ok(crochet(e.dessins[1]).trouve && !crochet(e.dessins[1]).masque, `${c.texte} : en vert à la 2e étape`);
@@ -201,8 +202,9 @@ test("entier et reste : les grandes fractions ont le dessin de l'étoile, en blo
     const tailles = [...e.dessins, e.premier, e.revele].map(x => /viewBox="([^"]+)"/.exec(AIDES.dessinerImage(x))[1]);
     assert.equal(new Set(tailles).size, 1, `${c.texte} : même taille à chaque étape`);
   });
-  // Les petites fractions (on compte les parts) : pas d'étapes.
-  assert.equal(CORE.dessinAEtapesDe(un("F5-1", "17/5 = 3 + □/5")), null);
+  // (Lot « décomposition » : les petites fractions aussi passent par les
+  // étapes — J'apprends garde une case à la fois.)
+  assert.equal(CORE.dessinAEtapesDe(un("F5-1", "17/5 = □ + □/5")).etapes.length, 3);
 });
 
 test("× 11, × 12, × 21, × 31 : la case sur un produit — le rectangle masqué, qui n'écrit pas la réponse (lot V2b)", () => {
@@ -235,6 +237,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261201-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261202-1/);
 });

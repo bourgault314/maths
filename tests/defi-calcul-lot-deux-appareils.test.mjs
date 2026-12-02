@@ -559,5 +559,5 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition)$/m);
 });

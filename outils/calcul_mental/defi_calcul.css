@@ -425,6 +425,15 @@ body.challenge-playing .question { touch-action: manipulation; }
 .inline-answer.is-correct { border-color: var(--green); color: var(--green); background: var(--green-soft); }
 .inline-answer.is-corrected { border-color: var(--green); color: var(--green); background: #fff7dc; }
 .inline-answer.is-wrong { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+/* Lot « décomposition en deux cases » (02/12/2026) : la correction case par
+   case. Au « Je tente », la case fausse d'un calcul à plusieurs cases a un
+   cadre en tirets (lisible en noir et blanc, à côté de la case juste au
+   trait plein) ; en J'apprends, la case qui était fausse, réécrite avec la
+   bonne valeur, garde un cadre rouge en tirets ; au bilan, la bonne valeur
+   de la case fausse est soulignée d'une vague rouge. */
+.inline-answer[data-partie].is-wrong { border-style: dashed; }
+.inline-answer.is-corrected.est-fausse { border-color: var(--red); border-style: dashed; }
+.correction-expression .expected-answer.est-fausse { text-decoration: underline wavy var(--red); text-underline-offset: .18em; }
 /* La ligne de retour (« Bravo ! », « Ta réponse… »). Relecture 2b
    (11/11/2026, remarque 55, vu sur iPhone) : la place reste réservée (rien
    ne saute quand le retour arrive), mais la bulle colorée n'entoure que son
@@ -537,6 +546,9 @@ body.challenge-playing .question { touch-action: manipulation; }
 .correction-expression { color: var(--ink); font-size: 1.05rem; font-weight: 900; }
 .correction-expression .expected-answer { color: var(--green); font-weight: 950; }
 .given-answer { color: var(--red); font-size: .95rem; font-weight: 800; text-decoration: line-through; }
+.given-answer.a-fraction { text-decoration: none; }
+.given-answer.a-fraction .dc-signe { margin: 0 .25em; }
+.given-answer.a-fraction .dc-barre, .given-answer.a-fraction .dc-frac-num, .given-answer.a-fraction .dc-frac-den { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 /* Un calcul passé n'a pas de réponse à barrer (relecture du lot R2). */
 .given-answer.is-passe { text-decoration: none; }
 
@@ -982,6 +994,10 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .expression.dc-lignes .lg { display: grid; grid-template-columns: repeat(var(--colonnes, 5), auto); justify-content: center; align-items: center; column-gap: .28em; row-gap: 6px; text-align: center; }
 .expression.dc-lignes .lg > span { display: contents; }
 .expression.dc-lignes .lg .cel { min-width: 0; text-align: center; }
+/* Lot « décomposition » (02/12/2026) : une étape en phrase (« Dans la table
+   de 7, juste avant 51 : □ ») sur toute la largeur, plus petite. */
+.expression.dc-lignes .lg .cel.dc-phrase { grid-column: 1 / -1; font-size: .62em; line-height: 1.25; white-space: normal; }
+.expression.dc-lignes .lg .cel.dc-phrase .inline-answer { font-size: 1.5em; vertical-align: -.12em; }
 .expression.dc-lignes .lg .cel .inline-answer { display: inline-grid; }
 .expression.dc-lignes .lg > span.apres .cel { color: #9fb6c6; }
 .expression.dc-lignes .lg > span.apres .inline-answer.est-vide { border-color: #d5e0e8; background: #f6f9fb; color: transparent; }

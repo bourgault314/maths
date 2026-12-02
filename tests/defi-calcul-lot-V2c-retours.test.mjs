@@ -272,8 +272,8 @@ test("aucune donnée d'élève ne change : progression 18, carte 18, la copie pr
   assert.equal(CORE.VERSION_CARTE, 18);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-V2c-retours$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition)$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });

@@ -269,9 +269,12 @@ test("lot V2b (B) : encadrer une fraction, « □ < 30/9 < □ » — deux cases
   // Le dessin cache les deux entiers.
   assert.deepEqual(CORE.aideDe(c).cache, [bas, haut]);
   // Le pavé : les deux cases de la fraction, posées aux deux places (les aides).
-  assert.match(AIDES_JS, /const encadre = \/\^□ < \\d\+\\\/\\d\+ < □\$\/\.test\(chaine\);/);
-  assert.match(PAGE, /const saisieEncadrement = \(\) => saisieFraction\(\) && \$\("expression"\)\.dataset\.encadre === "1";/);
-  assert.match(PAGE, /"Entier d’après" : "Entier d’avant"/);
+  // (Lot « décomposition en deux cases », 02/12 : la saisie à plusieurs
+  // cases est générale — l'encadrement en est un cas, ses noms viennent du
+  // moteur.)
+  assert.match(AIDES_JS, /\/\^□ < \\d\+\\\/\\d\+ < □\$\/\.test\(propre\)/);
+  assert.match(PAGE, /const saisieFraction = \(\) => casesFraction\(\)\.length >= 2;/);
+  assert.deepEqual(CORE.nomsDesCases(c), ["l’entier d’avant", "l’entier d’après"]);
   assert.match(PAGE, /CORE\.reponseLisible\(question\.calcul, state\.answer\)/);
 });
 
@@ -309,9 +312,10 @@ test("lot V2b (D) : plus de dénominateur toujours le même, de « × □ » tou
       assert.ok(!/× □$/.test(c.texte) || /^\d+ × 5 = □ × 10$/.test(c.texte), `${cle} : ${c.texte}`);
     }));
     ["M11-1", "M11-2"].forEach(cle => CORE.genererSerie(cle, {graine: g, genre: "entraine", total: 40}).forEach(c => {
-      if (c.forme === "reste-nul") { assert.match(c.texte, /^\d+ = □ × \d \+ 0$/); assert.equal(c.reponse, c.donnees.q); }
-      // (Avec des paquets de 2, la case est sur le quotient.)
-      if (c.donnees.d === 2) assert.notEqual(c.forme, "reste", c.texte);
+      // (Lot « décomposition », décision C du 01/12 : tout s'écrit en entier,
+      // « 12 = □ × 4 + □ » — le quotient et le reste, toujours les deux.)
+      assert.match(c.texte, /^\d+ = □ × \d \+ □$/);
+      if (c.forme === "reste-nul") assert.deepEqual(c.attendus, [c.donnees.q, 0]);
     }));
   }
   // La leçon des dixièmes et des centièmes : J'écris cherche le décimal
@@ -466,7 +470,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261201-2/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261201-2/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-1/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261202-1/);
 });

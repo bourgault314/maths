@@ -141,12 +141,11 @@ test("÷ 4, ÷ 8 : jusqu'à 999 et 1 999 ; les quotients ronds hors des tables ;
 });
 
 test("Quotient et reste : un reste égal au diviseur, c'est encore un paquet", () => {
-  // (Lot V2b, retouche D : le compte qui tombe juste cherche le quotient,
-  // « 12 = □ × 4 + 0 » — 12, c'est le nombre de points.)
-  const c = tous("M11-1").find(x => espaces(x.texte) === "12 = □ × 4 + 0");
-  assert.equal(espaces(CORE.diagnostiquer(c, 12).texte), "12, c’est le nombre de points dans les paquets. Combien de fois 4 dans 12 ?");
-  const d = tous("M11-1").find(x => espaces(x.texte) === "17 = 3 × 5 + □");
-  assert.match(espaces(CORE.diagnostiquer(d, 7).texte), /^7 : c’est plus que 5/);
+  // (Lot « décomposition en deux cases », 02/12 : « 17 = □ × 5 + □ », le
+  // quotient et le reste ; un reste de 5, c'est encore un paquet.)
+  const d = tous("M11-1").find(x => espaces(x.texte) === "17 = □ × 5 + □");
+  assert.equal(espaces(CORE.diagnostiquer(d, [2, 7]).texte), "7 : c’est plus que 5, on peut encore faire un paquet. Le reste est toujours plus petit que 5.");
+  assert.equal(espaces(CORE.diagnostiquer(d, [2, 5]).texte), "5, c’est encore un paquet de 5. Le reste est toujours plus petit que 5.");
 });
 
 test("× 10 et ÷ 10 des décimaux : au CM1 le résultat sous 1, au CM2 les millièmes", () => {
@@ -242,8 +241,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261201-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261202-1/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

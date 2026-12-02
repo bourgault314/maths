@@ -34,7 +34,9 @@ const ariaDe = svg => espaces((svg.match(/aria-label="([^"]*)"/) || [, ""])[1]);
 const ecrite = n => espaces(CORE.formaterNombre(n));
 // Le calcul d'un texte, la case remplacée par la réponse : les deux côtés égaux.
 function verifie(calcul) {
-  const t = espaces(calcul.texte).replace("□", `(${calcul.reponse})`).replace(/ (\d{3})/g, "$1").replace(/(\d),(\d)/g, "$1.$2").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  // (Lot « décomposition en deux cases » : « 31 = □ × 4 + □ », chaque case remplie à son tour.)
+  const remplie = CORE.enPlusieursCases(calcul) ? calcul.attendus.reduce((x, v) => x.replace("□", `(${v})`), espaces(calcul.texte)) : espaces(calcul.texte).replace("□", `(${calcul.reponse})`);
+  const t = remplie.replace(/ (\d{3})/g, "$1").replace(/(\d),(\d)/g, "$1.$2").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
   const [g, d] = t.split("=");
   return Math.abs(Function(`return ${g}`)() - Function(`return ${d}`)()) < 1e-9;
 }
@@ -59,7 +61,8 @@ test("lot 7d : 8 compétences construites ; les 125 de la carte le sont ; M11 au
 });
 
 const SORTES_7D = {
-  "M11-1": ["le reste", "le reste nul", "le quotient"], "M11-2": ["le reste", "le reste nul", "le quotient"],
+  // (Lot « décomposition » : tout s'écrit en entier ; « le quotient » n'a plus de calcul — son numéro reste dans les progressions.)
+  "M11-1": ["avec un reste", "le reste nul"], "M11-2": ["avec un reste", "le reste nul"],
   "A9-1": ["trois nombres", "quatre nombres"], "A9-2": ["trois nombres", "quatre nombres"],
   "C4-1": ["× puis −", "× puis +", "+ puis ×", "÷ puis +"], "C4-2": ["× puis +", "× puis −", "+ puis ×"],
   "M9-1": ["× 9", "× 19"], "M9-2": ["× 99", "× 98"]
@@ -162,12 +165,20 @@ test("lot 7d : l'aide ne donne jamais la réponse, la correction la montre (tous
   NIVEAUX.forEach(cle => tous(cle).forEach(c => {
     const aide = CORE.aideDe(c);
     const svg = AIDES.dessinerImage(aide);
+    assert.match(ariaDe(svg), /un nombre à trouver/, c.texte);
+    const fin = textesSvg(AIDES.dessinerImage(CORE.imageDe(c)));
+    // (Lot « décomposition » : « 31 = □ × 4 + □ » — la barre n'est pas
+    // coupée, le reste porte « ? » ; la correction écrit les deux.)
+    if (CORE.enPlusieursCases(c)) {
+      assert.ok(textesSvg(svg).includes(`des parts de ${c.donnees.d}`) && textesSvg(svg).includes("?"), c.texte);
+      assert.ok(fin.includes(`${c.donnees.q} × ${c.donnees.d} = ${c.donnees.p}`) && fin.includes(String(c.donnees.r)), c.texte);
+      assert.doesNotMatch(svg, /<text[^>]*fill="#(?:9fb6c6|eef4fb|e5f7eb|eaf2ff)"/, c.texte);
+      return;
+    }
     const r = ecrite(c.reponse);
     assert.ok(!textesSvg(svg).some(t => t === r || t.endsWith(`= ${r}`)), `${c.texte} : la réponse sur l'aide`);
-    assert.match(ariaDe(svg), /un nombre à trouver/, c.texte);
     // M11, le nombre de parts : la barre n'est pas coupée (on ne compte pas les parts).
     if (c.forme === "quotient") assert.ok(textesSvg(svg).includes(`des parts de ${c.donnees.d}`), c.texte);
-    const fin = textesSvg(AIDES.dessinerImage(CORE.imageDe(c)));
     assert.ok(fin.some(t => t === r || t.endsWith(`= ${r}`) || t.startsWith(`${r} × `)), `${c.texte} : la correction`);
     // Lisible en noir et blanc : pas de texte en couleur claire.
     assert.doesNotMatch(svg, /<text[^>]*fill="#(?:9fb6c6|eef4fb|e5f7eb|eaf2ff)"/, c.texte);
@@ -182,8 +193,10 @@ test("lot 7d : J'écris — une recette partagée par la leçon et les calculs t
     for (let g = 1; g <= 60; g += 1) {
       const {calcul, ecris} = CORE.ecrisTire(cle, {graine: g * 31 + 7});
       const t = espaces(calcul.texte);
-      assert.ok(espaces(ecris.consigne).startsWith(t.replace(" = □", "").replace("□", "?")), `${cle} : « ${espaces(ecris.consigne)} »`);
-      assert.ok(CORE.memeNombre(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.reponse), `${t} : la dernière étape donne la réponse`);
+      assert.ok(espaces(ecris.consigne).startsWith(t.replace(/ = □$/, "").replace(/□/g, "?")), `${cle} : « ${espaces(ecris.consigne)} »`);
+      // (Lot « décomposition » : la dernière étape donne le reste, la dernière case.)
+      const derniere = CORE.enPlusieursCases(calcul) ? calcul.attendus[calcul.attendus.length - 1] : calcul.reponse;
+      assert.ok(CORE.memeNombre(ecris.etapes[ecris.etapes.length - 1].reponse, derniere), `${t} : la dernière étape donne la réponse`);
       const svgs = ecris.dessins.map(AIDES.dessinerImage);
       assert.equal(svgs.length, ecris.etapes.length + 1, t);
       // Rien de vert au début ; chaque étape écrit sa réponse sur le dessin.
@@ -198,8 +211,9 @@ test("lot 7d : J'écris — une recette partagée par la leçon et les calculs t
   });
   const e = cle => CORE.niveauDe(cle).niveau.apprends.ecris;
   const lignes = cle => e(cle).etapes.map(x => [espaces(x.texte), x.reponse]);
-  assert.equal(espaces(e("M11-1").consigne), "19 = 4 × 4 + ?");
-  assert.deepEqual(lignes("M11-1"), [["4 × 4 = □", 16], ["19 − 16 = □", 3]]);
+  // (Lot « décomposition », choix du 02/12 : le multiple, le quotient, le reste.)
+  assert.equal(espaces(e("M11-1").consigne), "23 = ? × 4 + ?");
+  assert.deepEqual(lignes("M11-1"), [["Dans la table de 4, juste avant 23 : □", 20], ["20 = □ × 4", 5], ["23 − 20 = □", 3]]);
   assert.deepEqual(lignes("A9-1"), [["44 + 56 = □", 100], ["100 + 37 = □", 137]]);
   assert.equal(espaces(e("A9-1").consigne), "44 + 37 + 56 = 44 + 56 + 37");
   assert.equal(espaces(e("C4-1").consigne), "(3 × ?) − 6 = 21");
@@ -210,9 +224,9 @@ test("lot 7d : J'écris — une recette partagée par la leçon et les calculs t
   // (Lot 6 « programmes 2 » : 12 × 98 est rendu à M8-3 ; 14 × 98.)
   const r98 = CORE.ecrisDuCalcul("M9-2", tous("M9-2").find(c => espaces(c.texte) === "14 × 98 = □"));
   assert.deepEqual(r98.etapes.map(x => [espaces(x.texte), x.reponse]), [["14 × 100 = □", 1400], ["2 × 14 = □", 28], ["1 400 − 28 = □", 1372]]);
-  // Le nombre de parts : ce qui est dans les parts, puis combien de parts.
-  const q = CORE.ecrisDuCalcul("M11-1", tous("M11-1").find(c => espaces(c.texte) === "23 = □ × 5 + 3"));
-  assert.deepEqual(q.etapes.map(x => [espaces(x.texte), x.reponse]), [["23 − 3 = □", 20], ["□ × 5 = 20", 4]]);
+  // (Lot « décomposition » : « 23 = □ × 5 + □ », les mêmes trois étapes.)
+  const q = CORE.ecrisDuCalcul("M11-1", tous("M11-1").find(c => espaces(c.texte) === "23 = □ × 5 + □"));
+  assert.deepEqual(q.etapes.map(x => [espaces(x.texte), x.reponse]), [["Dans la table de 5, juste avant 23 : □", 20], ["20 = □ × 5", 4], ["23 − 20 = □", 3]]);
 });
 
 test("lot 7d : les annonces — le reste nul, le nombre de parts, quatre nombres, chaque schéma de C4, × 19, × 98", () => {
@@ -222,9 +236,8 @@ test("lot 7d : les annonces — le reste nul, le nombre de parts, quatre nombres
     const n = CORE.nouveauteDe(c, cle);
     return espaces(n ? n.texte : CORE.annonceDe(c));
   };
-  // (Lot V2b, retouche D : le compte qui tombe juste cherche le quotient.)
-  assert.match(annonce("M11-1", "20 = □ × 5 + 0"), /il reste 0 : on cherche le nombre de paquets/);
-  assert.match(annonce("M11-1", "23 = □ × 5 + 3"), /nombre de paquets/);
+  // (Lot « décomposition » : le quotient et le reste à trouver ; le compte peut tomber juste.)
+  assert.match(annonce("M11-1", "20 = □ × 5 + □"), /le compte peut tomber juste : le reste est alors 0/);
   assert.match(annonce("A9-1", "18 + 25 + 82 + 35 = □"), /deux comptes ronds/);
   assert.match(annonce("C4-1", "3 × (2 + □) = 27"), /je remonte avec ÷, puis −/);
   assert.match(annonce("C4-1", "18 = 10 + (□ ÷ 5)"), /je remonte avec −, puis ×/);
@@ -234,7 +247,8 @@ test("lot 7d : les annonces — le reste nul, le nombre de parts, quatre nombres
 
 test("lot 7d : les erreurs connues, chacune la sienne", () => {
   const cas = [
-    ["M11-1", "17 = 3 × 5 + □", 15, 1], ["M11-1", "17 = 3 × 5 + □", 7, 2], ["M11-1", "23 = □ × 5 + 3", 3, 3], ["M11-1", "23 = □ × 5 + 3", 20, 4], ["M11-1", "23 = □ × 5 + 3", 5, 5],
+    // (Lot « décomposition » : deux cases — inversés, un reste qui fait encore un paquet.)
+    ["M11-1", "23 = □ × 5 + □", [3, 4], 3], ["M11-1", "23 = □ × 5 + □", [3, 8], 2], ["M11-1", "23 = □ × 5 + □", [4, 2], null],
     ["A9-1", "36 + 59 + 64 = □", 100, 2], ["A9-1", "36 + 59 + 64 = □", 123, 1],
     ["C4-1", "(2 × □) − 5 = 23", 41, 1], ["C4-1", "(2 × □) − 5 = 23", 9, 2], ["C4-1", "(2 × □) − 5 = 23", 16.5, 3], ["C4-1", "(2 × □) − 5 = 23", 28, 4],
     ["M9-1", "124 × 9 = □", 1239, 1], ["M9-1", "124 × 9 = □", 1364, 2], ["M9-2", "14 × 98 = □", 1386, 3], ["M9-1", "124 × 9 = □", 1240, 4]
@@ -243,7 +257,7 @@ test("lot 7d : les erreurs connues, chacune la sienne", () => {
     const c = tous(cle).find(x => espaces(x.texte) === texte) || CORE.niveauDe(cle).niveau.imposes.find(x => espaces(x.texte) === texte);
     assert.ok(c, texte);
     const d = CORE.diagnostiquer(c, faux);
-    assert.equal(d && d.c, cause, `${texte} → ${faux}`);
+    assert.equal(d ? d.c : null, cause, `${texte} → ${faux}`);
   });
   // Les 15 causes nouvelles : la page prof en a 171.
   // (Lot 6 « fraction à deux cases » : 3 de plus, la fraction cherchée — 174.
@@ -267,12 +281,12 @@ test("lot 7d : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7d : la page — adresses de cache, copie du moteur pour la page prof, VERSION, À retenir coupe aussi devant « ( »", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261201-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261202-1/);
   assert.ok(page.includes("(?=[A-ZÀ-ÖØ-Þ\\d(]|(?:double|moitié) de )"));
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(coeur.equals(copie), "la copie de la page prof est identique, octet pour octet");
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

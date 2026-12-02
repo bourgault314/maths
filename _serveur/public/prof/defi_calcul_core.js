@@ -282,13 +282,93 @@
   // si les DEUX entiers sont les bons (pas une fraction égale).
   const ENCADREMENT_A_CASES = /^□ < (\d+)\/(\d+) < □$/;
   const aEncadrementACases = texte => ENCADREMENT_A_CASES.test(String(texte || ""));
-  const aDeuxCases = texte => aFractionACases(texte) || aEncadrementACases(texte);
-  // Ce que l'élève lit d'une réponse à deux cases : « 3 et 4 » pour un
-  // encadrement ; la réponse telle quelle sinon.
+  // ------------------------------- plusieurs cases sur un même calcul
+  //
+  // Lot « décomposition en deux cases » (décisions de Gwenaël du 01/12/2026,
+  // 20 h 08 et 22 h 20 ; consigne du 02/12 : construite UNE fois, pour
+  // l'école et le collège). Un calcul dont la réponse tient dans PLUSIEURS
+  // cases (« 51/7 = □ + □/7 », « 31 = □ × 4 + □ » ; au collège « 56 = □ × □ »,
+  // « 3(𝑥 + 2) = □𝑥 + □ », « 𝑥² = 49 », « □ < √20 < □ », « □ × 10^□ ») porte :
+  //   attendus — les valeurs attendues, dans l'ordre des cases du texte ;
+  //   cases    — {noms : ce que dit le lecteur d'écran (« l'entier », « le
+  //              reste ») ; ordre : « fixe » (chaque case a sa valeur) ou
+  //              « libre » (les valeurs dans n'importe quel ordre : « 56 =
+  //              □ × □ ») ; modele : la réponse lue (« □ + □/7 », « □ × 4 +
+  //              □ », « □ et □ »)}.
+  // Chaque case se tape à part ; la réponse se garde « 7/2 » (les cases dans
+  // l'ordre, séparées par « / », un signe de l'alphabet fermé des calculs
+  // ratés du lot V3 — jamais un « + », qu'ils effacent). Une case vaut un
+  // nombre : entier, décimal (« 8,4 »), négatif (« −4 » ; le signe au pavé
+  // viendra avec le collège). La réponse n'est PAS un nombre : `reponse` est
+  // la liste des attendus ; juste seulement si toutes les cases sont
+  // justes ; un 0 se tape (un reste de 0 compte faux quand il l'est). Ni
+  // « 14 + 4/7 » pour « 7 + 2/7 », ni « 2 + 1 » égal à « 4 + 2 ».
+  // (L'encadrement « □ < 30/9 < □ » du lot V2b a ses cases aussi ; il garde,
+  // pour ce qu'il en lisait déjà, sa valeur « 3/4 ».)
+  // Les cases, dans l'ordre du texte : « num », « den » (les deux d'une
+  // fraction « □/□ » du lot 6 sont aussi les deux premières), puis « c2 »,
+  // « c3 »…
+  const PARTIES_CASES = Object.freeze(["num", "den", "c2", "c3", "c4", "c5"]);
+  const nombreDeCases = texte => (String(texte || "").match(/□/g) || []).length;
+  // Plusieurs cases, encadrement compris.
+  const aPlusieursCases = calcul => Boolean(calcul && Array.isArray(calcul.attendus) && calcul.cases);
+  // Plusieurs cases dont la réponse est la liste des attendus (pas
+  // l'encadrement).
+  const enPlusieursCases = calcul => aPlusieursCases(calcul) && !calcul.encadre;
+  // Ce qu'un calcul pose pour ses cases (à mettre dans le calcul).
+  const avecCases = (attendus, {noms, ordre = "fixe", modele}) => ({
+    attendus: Object.freeze(attendus.slice()),
+    cases: Object.freeze({noms: Object.freeze(noms.slice()), ordre, modele})
+  });
+  // Les morceaux d'une réponse tapée, case par case (« 7/2 » → ["7", "2"]),
+  // `n` au moins.
+  function morceauxCases(texte, n = 2) {
+    const morceaux = String(texte == null ? "" : texte).split("/");
+    while (morceaux.length < n) morceaux.push("");
+    return morceaux;
+  }
+  // Une case : un nombre (« 7 », « 8,4 », « −4 ») ou null (vide, autre chose).
+  function lireCase(texte) {
+    const propre = String(texte == null ? "" : texte).replace(/[\s  ]/g, "").replace("−", "-").replace(",", ".");
+    return /^-?\d+(\.\d+)?$/.test(propre) ? Number(propre) : null;
+  }
+  const lireCases = (calcul, ecrit) => morceauxCases(ecrit, calcul.attendus.length).slice(0, calcul.attendus.length).map(lireCase);
+  // Chaque case, juste ou fausse ([true, false]) ; null pour un calcul à une
+  // case. En ordre libre, une valeur attendue ne sert qu'une fois.
+  function casesJustes(calcul, ecrit) {
+    if (!aPlusieursCases(calcul)) return null;
+    const lues = lireCases(calcul, ecrit);
+    if (calcul.cases.ordre !== "libre") return lues.map((v, i) => v !== null && memeNombre(v, calcul.attendus[i]));
+    const restants = calcul.attendus.slice();
+    return lues.map(v => {
+      const i = v === null ? -1 : restants.findIndex(a => memeNombre(a, v));
+      if (i < 0) return false;
+      restants.splice(i, 1);
+      return true;
+    });
+  }
+  // Ce que vaut la réponse tapée pour ce calcul : la liste des cases
+  // ([7, 2]) quand le calcul en a plusieurs (null si une case est vide), le
+  // nombre lu sinon (lireReponse).
+  function lireReponseDe(calcul, ecrit) {
+    if (!enPlusieursCases(calcul)) return lireReponse(ecrit);
+    const lues = lireCases(calcul, ecrit);
+    return lues.some(v => v === null) ? null : Object.freeze(lues);
+  }
+  // Ce qu'un calcul attend, case par case (les bancs de tirage) : [reponse]
+  // pour un calcul à une case.
+  const casesAttendues = calcul => (aPlusieursCases(calcul) ? calcul.attendus.slice() : [calcul ? calcul.reponse : null]);
+  const nomsDesCases = calcul => (aPlusieursCases(calcul) ? calcul.cases.noms : null);
+  const aDeuxCases = texte => aFractionACases(texte) || nombreDeCases(texte) >= 2;
+  // Ce que l'élève lit d'une réponse à plusieurs cases : le modèle rempli
+  // (« 7 + 2/7 », « 7 × 4 + 3 », « 3 et 4 » ; une case vide : « ? ») ; la
+  // réponse telle quelle sinon (une fraction « □/□ » : « 6/5 »).
   function reponseLisible(calcul, ecrit) {
-    if (!calcul || !aEncadrementACases(calcul.texte)) return String(ecrit == null ? "" : ecrit);
-    const [bas, haut] = morceauxFraction(ecrit);
-    return bas === "" && haut === "" ? "" : `${bas || "?"} et ${haut || "?"}`;
+    if (!aPlusieursCases(calcul)) return String(ecrit == null ? "" : ecrit);
+    const morceaux = morceauxCases(ecrit, calcul.attendus.length);
+    if (morceaux.every(t => t === "")) return "";
+    let i = 0;
+    return calcul.cases.modele.replace(/□/g, () => morceaux[i++] || "?");
   }
   // La réponse attendue, écrite : « 5/6 », ou le nombre (« 2 700 »).
   function reponseEcrite(attendu) {
@@ -304,11 +384,9 @@
   // Juste ? `attendu` : le calcul, ou une étape de J'écris ; `valeur` : le
   // nombre lu (lireReponse) ; `ecrit` : ce que l'élève a tapé.
   function estJuste(attendu, valeur, ecrit = "") {
-    // (Lot V2b : un encadrement — les deux entiers, tels quels.)
-    if (attendu && attendu.encadre) {
-      const [bas, haut] = morceauxFraction(ecrit);
-      return /^\d+$/.test(bas) && /^\d+$/.test(haut) && Number(bas) === attendu.bas && Number(haut) === attendu.haut;
-    }
+    // (Lot V2b : un encadrement — les deux entiers, tels quels. Lot
+    // « décomposition » : une décomposition, une division, pareil.)
+    if (aPlusieursCases(attendu)) return casesJustes(attendu, ecrit).every(Boolean);
     if (!attendu || !memeNombre(valeur, attendu.reponse)) return false;
     // Lot « la 6e complète » : une réponse à choisir (`choix`) n'est juste
     // que si elle est l'une des trois valeurs proposées — la bonne.
@@ -320,7 +398,7 @@
   // Une fraction égale, écrite autrement que la réponse (10/12 pour 5/6) :
   // la bulle le dit (« Bravo ! 10/12 = 5/6. »).
   function fractionEgaleAutrement(attendu, ecrit) {
-    if (!attendu || attendu.encadre || typeof attendu.ecrite !== "string" || !attendu.ecrite.includes("/") || !String(ecrit).includes("/")) return false;
+    if (!attendu || attendu.encadre || aPlusieursCases(attendu) || typeof attendu.ecrite !== "string" || !attendu.ecrite.includes("/") || !String(ecrit).includes("/")) return false;
     if (!memeNombre(lireReponse(ecrit), attendu.reponse)) return false;
     const [num, den] = morceauxFraction(ecrit).map(t => String(Number(t)));
     return `${num}/${den}` !== attendu.ecrite;
@@ -330,6 +408,9 @@
   // professeur, qui tire des réponses fausses en nombres : le plus petit
   // dénominateur qui tombe juste, jusqu'à 99.
   function ecrireReponse(calcul, valeur) {
+    // (Lot « décomposition » : une paire s'écrit comme la page la tape,
+    // « 7/2 » ; un nombre seul n'a pas de sens ici.)
+    if (enPlusieursCases(calcul)) return (Array.isArray(valeur) ? valeur : calcul.attendus).map(v => formaterNombre(v).replace(/[\u202f\u00a0]/g, "")).join("/");
     if (calcul && calcul.encadre && memeNombre(valeur, calcul.reponse)) return calcul.ecrite;
     // (Lot V2b : « 3 et 3 », le même entier deux fois, se lit 1.)
     if (calcul && calcul.encadre && memeNombre(valeur, 1)) return `${calcul.bas}/${calcul.bas}`;
@@ -5217,6 +5298,11 @@
   // l'espace insécable devant.
   const fr = texte => texte.replace(/ ([:?!;])/g, " $1");
   const f = formaterNombre;
+  // L'étape du multiple, pour une fraction (« 51/7 ») ou une division
+  // (« 31 = □ × 4 + □ ») : « Dans la table de 7, juste avant 51 : □ »
+  // (choix de Gwenaël du 02/12, question 2). Les mots tiennent ensemble
+  // (espaces insécables) : une seule colonne dans les lignes d'étapes.
+  const etapeMultiple = (d, a, laCase) => `${`Dans la table de ${f(d)}, juste avant ${f(a)}`.replace(/ /g, "\u00a0")} : ${laCase}`;
   // « À retenir » : un signe ne se sépare pas du nombre qui le suit
   // (« 5 ×⏎20 » au téléphone).
   const frBilan = texte => fr(texte).replace(/ ([×÷+−=]) (\d)/g, " $1\u00a0$2");
@@ -9666,7 +9752,7 @@
   // « 17 = 3 × 5 + □ » (le reste) ; « 20 = 4 × 5 + □ » (le reste nul) ;
   // « 23 = □ × 5 + 3 » (le quotient). n = q × d + r, 0 ≤ r < d. Le diviseur
   // d est toujours à droite du « × » : ce sont des paquets de d.
-  function m11Calcul(niveau, forme, q, d, r) {
+  function m11Calcul(niveau, forme, q, d, r, {enEntier = niveau > 0} = {}) {
     const n = q * d + r;
     const p = q * d;
     // Les réponses fausses connues : le produit (15), le quotient à la
@@ -9674,6 +9760,15 @@
     // départ divisé sans retirer le reste (23 ÷ 5 → 4 : juste ici, donc
     // jamais une erreur), un paquet de plus (5).
     const donnees = {n, q, d, r, p, unDeMoins: n - (q - 1) * d, unDePlus: q + 1, unDeMoinsQ: q - 1};
+    // Lot « décomposition en deux cases » (décision C de Gwenaël, 01/12) :
+    // dans l'étoile, l'égalité s'écrit EN ENTIER, « 31 = □ × 4 + □ » — le
+    // quotient et le reste ; juste seulement si les deux sont bons. Le reste
+    // nul garde sa sorte (« 12 = □ × 4 + □ » : 3 et 0). La leçon (niveau 0)
+    // garde ses calculs à une case.
+    if (enEntier && (forme === "reste" || forme === "reste-nul")) {
+      const cases = avecCases([q, r], {noms: ["le quotient", "le reste"], modele: `□ × ${d} + □`});
+      return Object.freeze(Object.assign({}, fabriquer("M11", niveau, forme, [n, "=", TROU, "×", d, "+", TROU], cases.attendus, donnees), cases, {ecrite: `${q}/${r}`}));
+    }
     if (forme === "quotient") return fabriquer("M11", niveau, "quotient", [n, "=", TROU, "×", d, "+", r], q, donnees);
     // Lot V2b (retouche D, recommandation acceptée par Gwenaël le 30/11) :
     // quand le compte tombe juste, la case passe sur le quotient —
@@ -9687,56 +9782,89 @@
   // le reste, le reste. `etape` (J'écris) : 1, le nombre de points des
   // paquets est écrit ; 2, tout.
   // (Lot V2b : le reste nul cherche le quotient, lui aussi.)
-  const m11Quotient = calcul => calcul.forme === "quotient" || calcul.forme === "reste-nul";
+  const m11Quotient = calcul => !enPlusieursCases(calcul) && (calcul.forme === "quotient" || calcul.forme === "reste-nul");
   const m11Image = calcul => {
     const {n, q, d, r} = calcul.donnees;
-    return {outil: "paquets", n, q, d, r, cherche: m11Quotient(calcul) ? "quotient" : "reste"};
+    // (Lot « décomposition » : « 31 = □ × 4 + □ », on cherche les deux.)
+    return {outil: "paquets", n, q, d, r, cherche: enPlusieursCases(calcul) ? "les deux" : m11Quotient(calcul) ? "quotient" : "reste"};
   };
   const m11Aide = calcul => Object.assign(m11Image(calcul), {masque: true, etape: 0});
   function m11Phrase(calcul) {
     const {n, q, d, r, p} = calcul.donnees;
+    // (Lot « décomposition » : le quotient et le reste, les deux trouvés.)
+    if (enPlusieursCases(calcul)) return fr(`Regarde : ${f(q)} × ${f(d)} = ${f(p)}, et ${f(n)} − ${f(p)} = ${f(r)}. ${f(n)} = ${f(q)} × ${f(d)} + ${f(r)}.`);
     if (calcul.forme === "reste-nul") return fr(`Regarde : ${f(n)} = ${f(q)} × ${f(d)}, il reste 0.`);
     if (calcul.forme === "quotient") return fr(`Regarde : ${f(n)} − ${f(r)} = ${f(p)}, et ${f(p)} = ${f(q)} × ${f(d)}.`);
     return fr(`Regarde : ${f(q)} × ${f(d)} = ${f(p)}, et ${f(n)} − ${f(p)} = ${f(r)}.`);
   }
+  // (Lot « décomposition » : un reste qui fait encore un paquet, ou plus.)
+  const m11RetourReste = (calcul, reste) => fr(reste === calcul.donnees.d
+    ? `${f(reste)}, c’est encore un paquet de ${f(calcul.donnees.d)}. Le reste est toujours plus petit que ${f(calcul.donnees.d)}.`
+    : `${f(reste)} : c’est plus que ${f(calcul.donnees.d)}, on peut encore faire un paquet. Le reste est toujours plus petit que ${f(calcul.donnees.d)}.`);
   const M11_RANGS = Object.freeze({reste: 0, "reste-nul": 1, quotient: 2});
   const m11Difficulte = calcul => M11_RANGS[calcul.forme] * 1000 + calcul.donnees.n;
   const M11_ERREURS = Object.freeze([
     Object.freeze({
       c: 1, nom: "le nombre des paquets à la place du reste",
-      test: sauf((calcul, reponse) => !m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.p)),
-      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est ${f(calcul.donnees.q)} × ${f(calcul.donnees.d)}. Il reste ce qui manque pour aller jusqu’à ${f(calcul.donnees.n)}.`),
+      // (Lot « décomposition » : en deux cases, le multiple écrit dans la
+      // case du reste — « 7 × 4 + 28 » pour « 7 × 4 + 3 ».)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse[1] === calcul.donnees.p && calcul.donnees.p !== calcul.donnees.r
+        : !m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.p))),
+      retour: (calcul, reponse) => fr(`${f(Array.isArray(reponse) ? reponse[1] : reponse)}, c’est ${f(calcul.donnees.q)} × ${f(calcul.donnees.d)}. Il reste ce qui manque pour aller jusqu’à ${f(calcul.donnees.n)}.`),
       gras: 0
     }),
     Object.freeze({
       c: 2, nom: "un paquet de moins",
-      test: sauf((calcul, reponse) => !m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.unDeMoins)),
+      // (Lot « décomposition » : en deux cases, un reste qui fait encore un
+      // paquet ou plus — « 6 × 4 + 7 » pour « 7 × 4 + 3 ».)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse[1] >= calcul.donnees.d && !(reponse[0] === calcul.attendus[1] && reponse[1] === calcul.attendus[0])
+        : !m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.unDeMoins))),
       // (Lot 6 « programmes 2 », relecture de Codex : avec un reste nul,
       // la réponse fausse est le diviseur lui-même — « 4, c'est plus que
       // 4 » était faux.)
-      retour: (calcul, reponse) => fr(memeNombre(reponse, calcul.donnees.d)
+      retour: (calcul, reponse) => (Array.isArray(reponse) ? m11RetourReste(calcul, reponse[1]) : fr(memeNombre(reponse, calcul.donnees.d)
         ? `${f(reponse)}, c’est encore un paquet de ${f(calcul.donnees.d)}. Le reste est toujours plus petit que ${f(calcul.donnees.d)}.`
-        : `${f(reponse)} : c’est plus que ${f(calcul.donnees.d)}, on peut encore faire un paquet. Le reste est toujours plus petit que ${f(calcul.donnees.d)}.`),
+        : `${f(reponse)} : c’est plus que ${f(calcul.donnees.d)}, on peut encore faire un paquet. Le reste est toujours plus petit que ${f(calcul.donnees.d)}.`)),
       gras: 0
     }),
     Object.freeze({
       c: 3, nom: "le reste à la place du quotient",
-      test: sauf((calcul, reponse) => calcul.forme === "quotient" && memeNombre(reponse, calcul.donnees.r)),
-      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est le reste. On cherche combien de paquets de ${f(calcul.donnees.d)}.`),
+      // (Lot « décomposition » : en deux cases, le quotient et le reste
+      // inversés.)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && calcul.attendus[0] !== calcul.attendus[1] && reponse[0] === calcul.attendus[1] && reponse[1] === calcul.attendus[0]
+        : calcul.forme === "quotient" && memeNombre(reponse, calcul.donnees.r))),
+      retour: (calcul, reponse) => (Array.isArray(reponse)
+        ? fr("Tu as inversé le quotient et le reste.")
+        : fr(`${f(reponse)}, c’est le reste. On cherche combien de paquets de ${f(calcul.donnees.d)}.`)),
       gras: 0
     }),
     Object.freeze({
       c: 4, nom: "le nombre de points à la place du nombre de paquets",
-      test: sauf((calcul, reponse) => m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.p)),
-      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est le nombre de points dans les paquets. Combien de fois ${f(calcul.donnees.d)} dans ${f(reponse)} ?`),
+      // (Lot « décomposition » : en deux cases, le multiple écrit dans la
+      // case du quotient — « 28 × 4 + 3 » pour « 7 × 4 + 3 ».)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse[0] === calcul.donnees.p && calcul.donnees.p !== calcul.donnees.q
+        : m11Quotient(calcul) && memeNombre(reponse, calcul.donnees.p))),
+      retour: (calcul, reponse) => {
+        const ecrit = Array.isArray(reponse) ? reponse[0] : reponse;
+        return fr(`${f(ecrit)}, c’est le nombre de points dans les paquets. Combien de fois ${f(calcul.donnees.d)} dans ${f(ecrit)} ?`);
+      },
       gras: 0
     }),
     Object.freeze({
       c: 5, nom: "un paquet de trop ou de moins",
-      test: sauf((calcul, reponse) => m11Quotient(calcul) && (memeNombre(reponse, calcul.donnees.unDePlus) || memeNombre(reponse, calcul.donnees.unDeMoinsQ))),
+      // (Lot « décomposition » : en deux cases, un paquet de trop ou de
+      // moins dans la case du quotient, le reste juste.)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse[1] === calcul.donnees.r && (reponse[0] === calcul.donnees.q + 1 || reponse[0] === calcul.donnees.q - 1)
+        : m11Quotient(calcul) && (memeNombre(reponse, calcul.donnees.unDePlus) || memeNombre(reponse, calcul.donnees.unDeMoinsQ)))),
       retour: (calcul, reponse) => {
         const {d, r} = calcul.donnees;
-        return fr(`Vérifie : ${f(reponse)} × ${f(d)} + ${f(r)} = ${f(reponse * d + r)}, pas ${f(calcul.donnees.n)}.`);
+        const q = Array.isArray(reponse) ? reponse[0] : reponse;
+        return fr(`Vérifie : ${f(q)} × ${f(d)} + ${f(r)} = ${f(q * d + r)}, pas ${f(calcul.donnees.n)}.`);
       },
       gras: 0
     })
@@ -9747,19 +9875,16 @@
   // □ × 5 + 0 » serait un fait des tables, M4).
   function m11Vivier(niveau) {
     const diviseurs = niveau === 1 ? entre(2, 5) : entre(6, 9);
-    const v = {reste: [], "reste-nul": [], quotient: []};
-    // (Lot V2b : jamais la réponse écrite ailleurs dans l'égalité — « 88 =
-    // □ × 9 + 7 », « 15 = 3 × 4 + □ ».)
+    const v = {reste: [], "reste-nul": []};
+    // Lot « décomposition » : tout s'écrit en entier (« 31 = □ × 4 + □ »).
+    // Les filtres du lot V2b, qui écartaient une réponse écrite ailleurs
+    // dans l'égalité (« 15 = 3 × 4 + □ », « 10 = □ × 4 + 2 »), ou le reste
+    // des paquets de 2 (0 ou 1), n'ont plus de raison d'être : plus rien
+    // n'est donné. Le quotient égal au diviseur (« 16 = □ × 4 + □ ») reste,
+    // un par « Je tente » au plus (choix de Gwenaël du 02/12, question 3).
     diviseurs.forEach(d => entre(2, 9).forEach(q => {
-      if (q !== d) v["reste-nul"].push(m11Calcul(niveau, "reste-nul", q, d, 0));
-      entre(1, d - 1).forEach(r => {
-        // (Lot V2b : avec des paquets de 2, le reste vaut 0 ou 1 selon que
-        // le nombre est pair — la case passe sur le quotient.)
-        if (d !== 2 && r !== q) v.reste.push(m11Calcul(niveau, "reste", q, d, r));
-        // (« 10 = □ × 4 + 2 » : le reste écrit sur la barre serait la
-        // réponse.)
-        if (r !== q && q !== d) v.quotient.push(m11Calcul(niveau, "quotient", q, d, r));
-      });
+      v["reste-nul"].push(m11Calcul(niveau, "reste-nul", q, d, 0));
+      entre(1, d - 1).forEach(r => v.reste.push(m11Calcul(niveau, "reste", q, d, r)));
     }));
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
   }
@@ -9769,6 +9894,9 @@
   // paquets, puis combien de paquets.
   function m11Etapes(calcul) {
     const {n, q, d, r, p} = calcul.donnees;
+    // (Lot « décomposition », choix de Gwenaël du 02/12, question 2 : le
+    // multiple, le quotient, puis le reste — une case à la fois.)
+    if (enPlusieursCases(calcul)) return [[etapeMultiple(d, n, "?"), p], [`${f(p)} = ? × ${f(d)}`, q], [`${f(n)} − ${f(p)} = ?`, r]];
     if (calcul.forme === "reste-nul") return [[`? × ${f(d)} = ${f(n)}`, q]];
     if (calcul.forme === "quotient") return [[`${f(n)} − ${f(r)} = ?`, p], [`? × ${f(d)} = ${f(p)}`, q]];
     return [[`${f(q)} × ${f(d)} = ?`, p], [`${f(n)} − ${f(p)} = ?`, r]];
@@ -9783,10 +9911,26 @@
     if (!calcul || calcul.module !== "M11") return null;
     const etapes = m11Etapes(calcul);
     return ecrisAvecDessins({
-      consigne: fr(calcul.texte.replace(CASE, "?")),
+      consigne: fr(calcul.texte.replace(/□/g, "?")),
       etapes: etapesEcris(etapes), reponse: calcul.reponse,
       solution: Object.freeze({image: Object.freeze(m11Image(calcul)), phrase: m11Phrase(calcul)})
     }, m11Dessins(m11Image(calcul), etapes.length));
+  }
+  // Lot « décomposition » : l'entraînement de J'apprends, « Avec le
+  // dessin », en trois étapes d'une case — le multiple, le quotient, puis la
+  // ligne du calcul, le quotient déjà écrit, où l'on tape le reste.
+  function m11EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "M11" || !enPlusieursCases(calcul)) return null;
+    const {n, q, d, p} = calcul.donnees;
+    const etapes = [
+      {texte: etapeMultiple(d, n, CASE), reponse: p},
+      {texte: `${f(p)} = ${CASE} × ${f(d)}`, reponse: q},
+      {texte: calcul.texte, reponse: calcul.reponse, attendus: calcul.attendus, cases: calcul.cases, ecrite: calcul.ecrite, prerempli: String(q)}
+    ].map(x => Object.freeze(x));
+    const image = m11Image(calcul);
+    const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}));
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([dessin(0), dessin(1), dessin(2), Object.freeze(Object.assign({}, image))]),
+      premier: dessin(0), revele: Object.freeze(Object.assign({}, image))});
   }
   // J'apprends sans manipulation (comme M4, M12) : le dessin, puis J'écris.
   function apprendsRecette({fiche, represente, ecris, consigne, bilan, recette}) {
@@ -9817,24 +9961,27 @@
   M11.niveaux = [
     {
       n: 1, titre: "paquets de 2 à 5", nom: "Quotient et reste\u00a0: paquets de 2 à 5", palier: 4, type: "P",
-      composer: vivierNiveau(M11_VIVIERS[1], [5, 1, 4]),
-      imposes: [m11(1, "reste-nul", 4, 5, 0), m11(1, "quotient", 6, 4, 3)],
+      // (Lot « décomposition » : le reste et le quotient d'avant ne font plus
+      // qu'une écriture, 9 calculs sur 10 ; le reste nul, 1 sur 10.)
+      composer: vivierNiveau(M11_VIVIERS[1], [9, 1]),
+      imposes: [m11(1, "reste-nul", 4, 5, 0), m11(1, "reste", 6, 4, 3)],
       apprends: apprendsRecette({
         fiche: M11, recette: recetteQuotientReste,
         represente: m11(0, "reste", 3, 5, 2),
-        ecris: m11(0, "reste", 4, 4, 3),
+        // (Lot « décomposition » : J'écris en entier, « 23 = ? × 4 + ? ».)
+        ecris: m11Calcul(0, "reste", 5, 4, 3, {enEntier: true}),
         consigne: "17, c’est 3 fois 5, et il reste combien ?",
         bilan: "Le reste est plus petit que 5 : 3 × 5 = 15. 17 − 15 = 2. 17 = 3 × 5 + 2."
       })
     },
     {
       n: 2, titre: "paquets de 6 à 9", nom: "Quotient et reste\u00a0: paquets de 6 à 9", palier: 4, type: "P",
-      composer: vivierNiveau(M11_VIVIERS[2], [5, 1, 4]),
-      imposes: [m11(2, "reste-nul", 7, 8, 0), m11(2, "quotient", 7, 6, 5)],
+      composer: vivierNiveau(M11_VIVIERS[2], [9, 1]),
+      imposes: [m11(2, "reste-nul", 7, 8, 0), m11(2, "reste", 7, 6, 5)],
       apprends: apprendsRecette({
         fiche: M11, recette: recetteQuotientReste,
         represente: m11(0, "reste", 6, 7, 4),
-        ecris: m11(0, "reste", 8, 6, 3),
+        ecris: m11Calcul(0, "reste", 8, 6, 3, {enEntier: true}),
         consigne: "46, c’est 6 fois 7, et il reste combien ?",
         bilan: "Le reste est plus petit que 7 : 6 × 7 = 42. 46 − 42 = 4. 46 = 6 × 7 + 4."
       })
@@ -10765,11 +10912,13 @@
         image: fracAide(represente),
         solution: Object.freeze({image: fracImage(represente), phrase: fracPhrase(represente)})
       }),
+      // (Lot « décomposition » : un calcul en deux cases se dessine par sa
+      // `vue`, à une case.)
       ecris: ecrisAvecDessins({
         consigne: fr(consigneEcris),
         etapes: etapesEcris(etapes), reponse: ecris.reponse,
-        solution: Object.freeze({image: fracImage(ecris), phrase: fracPhrase(ecris)})
-      }, fracEcrisDessins(ecris, etapes, morceaux, {haut})),
+        solution: Object.freeze({image: fracImage(ecris.vue || ecris), phrase: fracPhrase(ecris.vue || ecris)})
+      }, fracEcrisDessins(ecris.vue || ecris, etapes, morceaux, {haut})),
       bilan: frBilan(bilan),
       ...autreDe(autre),
       image: fracImage(manipule || represente),  // lot 3a : le calcul montré
@@ -11027,7 +11176,8 @@
       // (Lot V2b, retouche B : les deux entiers, dans deux cases au pavé ;
       // juste seulement si les deux sont bons.)
       const bas = Math.floor(lu.a / lu.d);
-      Object.assign(c, {encadre: true, ecrite: `${bas}/${bas + 1}`, bas, haut: bas + 1});
+      Object.assign(c, {encadre: true, ecrite: `${bas}/${bas + 1}`, bas, haut: bas + 1},
+        avecCases([bas, bas + 1], {noms: ["l’entier d’avant", "l’entier d’après"], modele: "□ et □"}));
       // (Le même entier dans les deux cases, « 3 et 3 » : la valeur lue est 1.)
       Object.assign(d, {meme: 1});
     } else {
@@ -11036,25 +11186,48 @@
     return finirCalcul(c, d);
   }
   const fraction = (a, d) => `${a}/${d}`;
+  // Lot « décomposition en deux cases » (choix de Gwenaël du 01/12/2026) :
+  // « 51/7 = □ + □/7 » — l'entier ET le reste, les deux à trouver. Le
+  // calcul garde son écriture d'avant (`forme` : « decomposer » à « Fraction :
+  // entier et reste », « entier » à « décomposer, recomposer, encadrer » —
+  // les numéros de sorte gardés dans les progressions ne changent pas), et
+  // `vue` : le même calcul écrit à une case (« 51/7 = 7 + □/7 »), pour le
+  // dessin, la phrase et les étapes. Sa clé : « x » pour les deux cases.
+  function f5Decomposition(niveau, forme, a, d) {
+    const e = Math.floor(a / d);
+    const r = a % d;
+    const vue = f5Calcul(niveau, "decomposer", `${fraction(a, d)} = ${e} + ${CASE}/${d}`);
+    const cases = avecCases([e, r], {noms: ["l’entier", "le reste"], modele: `□ + □/${d}`});
+    return Object.freeze({
+      texte: `${fraction(a, d)} = ${CASE} + ${CASE}/${d}`, reponse: cases.attendus, ...cases, ecrite: `${e}/${r}`,
+      forme, module: "F5", niveau, cle: `F5-${niveau}-${F5_CODES[forme]}-${a}-${d}-1-q-x-1-1-x-${d}-1`,
+      lu: vue.lu, vue,
+      donnees: Object.freeze({quotient: e, reste: r, a, d, multiple: e * d})
+    });
+  }
   function f5Vivier(niveau) {
     const decompositions = [];
     entre(2, 9).forEach(d => entre(d + 1, 6 * d - 1).forEach(a => { if (a % d) decompositions.push([a, d]); }));
     const surLaBarre = decompositions.filter(([a, d]) => tientSurLaBarre(a / d, d));
-    // Lot « couverture » : l'entier jusqu'à 9 (58/7 = 8 + 2/7, exemple de
-    // CM2) ; trop grands pour la barre, ils se dessinent comme « encadrer »
-    // (les unités en blocs pleins). 2 calculs sur 10.
-    const grandes = [];
-    entre(3, 9).forEach(d => entre(6, 9).forEach(n => entre(1, d - 1).forEach(reste => { if ((n + reste) % 3 === 0) grandes.push([n * d + reste, d]); })));
+    // (Lot « couverture » : l'entier jusqu'à 9, 58/7 = 8 + 2/7, exemple de
+    // CM2 ; trop grands pour la barre, ils se dessinent comme « encadrer »,
+    // les unités en blocs pleins. Lot « décomposition » : ces grandes
+    // fractions sont toutes à « décomposer, recomposer, encadrer ».)
     if (niveau === 1) {
-      // (Lot V2b, vert : avec les demis, « 7/2 = 3 + □/2 » valait toujours
-      // 1 — la case passe sur l'entier, « 7/2 = □ + 1/2 ».)
-      // (Lot V2b : jamais un reste égal à l'entier écrit, « 8/3 = 2 + □/3 ».)
-      const lisible = ([a, d]) => a % d !== Math.floor(a / d);
+      // Lot « décomposition » : la décomposition en entier, en deux cases,
+      // « 17/5 = □ + □/5 ». Les deux filtres du lot V2b (le reste égal à
+      // l'entier écrit, « 8/3 = 2 + □/3 », et les demis à part, avec la case
+      // sur l'entier) n'ont plus de raison d'être : plus rien n'est écrit
+      // (choix de Gwenaël du 02/12, question 4). Les demis restent (décision
+      // B du 01/12 : leur reste vaut toujours 1, l'élève qui trouve l'entier
+      // a compris), un calcul sur dix comme avant.
+      // (Choix de Gwenaël du 02/12 : les deux étoiles ne posent plus le
+      // même calcul — ici, les fractions jusqu'à 5 unités ; les grandes, de
+      // 6 à 9 unités, sont à « décomposer, recomposer, encadrer ».)
+      const jusqua5 = ([a, d]) => Math.floor(a / d) <= 5;
       return Object.freeze({
-        decomposer: surLaBarre.filter(([a, d]) => d !== 2 && lisible([a, d])).map(([a, d]) => f5Calcul(1, "decomposer", `${fraction(a, d)} = ${Math.floor(a / d)} + ${CASE}/${d}`)),
-        // (Les demis à partir de 7/2 : « 5/2 = □ + 1/2 » répondrait 2.)
-        entier: surLaBarre.filter(([a, d]) => d === 2 && Math.floor(a / d) > 2).map(([a, d]) => f5Calcul(1, "entier", `${fraction(a, d)} = ${CASE} + ${fraction(a % d, d)}`)),
-        grandes: grandes.filter(lisible).map(([a, d]) => f5Calcul(1, "decomposer", `${fraction(a, d)} = ${Math.floor(a / d)} + ${CASE}/${d}`))
+        decomposer: surLaBarre.filter(([a, d]) => d !== 2 && jusqua5([a, d])).map(([a, d]) => f5Decomposition(1, "decomposer", a, d)),
+        demis: surLaBarre.filter(([a, d]) => d === 2 && jusqua5([a, d])).map(([a, d]) => f5Decomposition(1, "decomposer", a, d))
       });
     }
     if (niveau === 2) {
@@ -11064,12 +11237,14 @@
         recomposer: surLaBarre.map(([a, d]) => f5Calcul(2, "recomposer", `${Math.floor(a / d)} + ${fraction(a % d, d)} = ${CASE}/${d}`)),
         // (Lot V2b : les demis, « 7/2 = □ + 1/2 », sont à « Fraction : entier
         // et reste » — un calcul n'est que dans une étoile.)
-        entier: surLaBarre.filter(([, d]) => d !== 2).map(([a, d]) => f5Calcul(2, "entier", `${fraction(a, d)} = ${CASE} + ${fraction(a % d, d)}`)),
+        // (Lot « décomposition » : l'entier et le reste, en deux cases ; les
+        // grandes fractions, de 6 à 9 unités — « 51/7 = □ + □/7 » —, les
+        // plus petites étant à « Fraction : entier et reste » (choix du 02/12).)
+        entier: entre(3, 9).flatMap(d => entre(6, 9).flatMap(e => entre(1, d - 1).map(r => f5Decomposition(2, "entier", e * d + r, d)))),
         // Lot V2b (retouche B, choix de Gwenaël du 30/11) : « 30/9 est entre
         // 3 et □ » donnait la moitié de la réponse (l'autre entier est juste
         // à côté) : les deux entiers à trouver, « □ < 30/9 < □ ».
-        encadrer: decompositions.map(([a, d]) => f5Calcul(2, "encadrer", `${CASE} < ${fraction(a, d)} < ${CASE}`)),
-        grandes: grandes.map(([a, d]) => f5Calcul(2, "entier", `${fraction(a, d)} = ${CASE} + ${fraction(a % d, d)}`))
+        encadrer: decompositions.map(([a, d]) => f5Calcul(2, "encadrer", `${CASE} < ${fraction(a, d)} < ${CASE}`))
       });
     }
     return Object.freeze({
@@ -11099,7 +11274,31 @@
   // □/7 + 2/7 » (49). Le crochet « 30/5 » (« 49/7 ») s'écrit alors au-dessus
   // des blocs, en vert ; puis le calcul.
   function f5Etapes(calcul) {
-    if (!calcul || calcul.module !== "F5" || calcul.lu.entre || !f5Grande(calcul) || !f5EnBlocs(calcul)) return null;
+    if (!calcul || calcul.module !== "F5" || calcul.lu.entre || !f5EnBlocs(calcul)) return null;
+    // Lot « décomposition en deux cases » (choix de Gwenaël du 01/12) :
+    // « 51/7 = □ + □/7 » se joue en trois étapes d'une case — le multiple
+    // (« Dans la table de 7, juste avant 51 : 49 »), l'entier (« 49/7 = 7 »),
+    // puis la ligne du calcul, l'entier déjà écrit, où l'on tape le reste.
+    // Jamais l'entier d'abord (« 6 = ? cinquièmes », 29/11 : « ce n'est pas
+    // comme ça qu'on fait »). Toutes les fractions, pas seulement les
+    // grandes : J'apprends garde ses étapes.
+    if (enPlusieursCases(calcul)) {
+      const {a, d, quotient: e, multiple} = calcul.donnees;
+      const etapes = [
+        {texte: etapeMultiple(d, a, CASE), reponse: multiple},
+        {texte: `${multiple}/${d} = ${CASE}`, reponse: e},
+        {texte: calcul.texte, reponse: calcul.reponse, attendus: calcul.attendus, cases: calcul.cases, ecrite: calcul.ecrite, prerempli: String(e)}
+      ].map(x => Object.freeze(x));
+      const vue = calcul.vue;
+      const avecCrochet = (image, vert, cache = false) => blocsSi(vue, Object.freeze(Object.assign({}, image,
+        {haut: Object.freeze([Object.freeze(Object.assign({de: 0, a: multiple, texte: `${multiple}/${d}`}, vert ? {trouve: true} : {}, cache ? {masque: true} : {})), ...(image.haut || [])])})));
+      const aide = fracAide(vue);
+      const image = fracImage(vue);
+      return Object.freeze({etapes: Object.freeze(etapes),
+        dessins: Object.freeze([avecCrochet(aide, false, true), avecCrochet(aide, true), avecCrochet(aide, true), avecCrochet(image, false)]),
+        premier: avecCrochet(aide, false), revele: avecCrochet(image, false)});
+    }
+    if (!f5Grande(calcul)) return null;
     if (calcul.forme !== "decomposer" && calcul.forme !== "entier") return null;
     const [{n: a, d}] = calcul.lu.cotes[0];
     const entier = Math.floor(a / d);
@@ -11133,8 +11332,15 @@
   const F5_ERREURS = Object.freeze([
     Object.freeze({
       c: 1, nom: "le quotient et le reste confondus",
-      test: sauf((calcul, reponse) => calcul.donnees.quotient > 0 && memeNombre(reponse, calcul.donnees.quotient)),
+      // (Lot « décomposition » : en deux cases, l'entier et le reste
+      // inversés — « 2 + 7/7 » pour « 7 + 2/7 ».)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && calcul.attendus[0] !== calcul.attendus[1] && reponse[0] === calcul.attendus[1] && reponse[1] === calcul.attendus[0]
+        : calcul.donnees.quotient > 0 && memeNombre(reponse, calcul.donnees.quotient))),
       retour: (calcul, reponse) => {
+        // (Choix de Gwenaël du 02/12, question 1 : « Tu as inversé l'entier
+        // et le reste » — les bonnes valeurs sont déjà écrites dans les cases.)
+        if (Array.isArray(reponse)) return fr("Tu as inversé l’entier et le reste.");
         const d = calcul.lu.cotes[0][0].d;
         return calcul.forme === "entier"
           ? fr(`${f(reponse)}, c’est le nombre de ${nomDe(d)} qui restent. Ici, on cherche le nombre d’unités.`)
@@ -11144,8 +11350,16 @@
     }),
     Object.freeze({
       c: 2, nom: "des parts comptées comme des unités",
-      test: sauf((calcul, reponse) => calcul.donnees.retranche > 0 && memeNombre(reponse, calcul.donnees.retranche)),
+      // (Lot « décomposition » : un reste qui fait encore une unité ou plus,
+      // « 6 + 9/7 ».)
+      test: sauf((calcul, reponse) => (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse[1] >= calcul.donnees.d
+        : calcul.donnees.retranche > 0 && memeNombre(reponse, calcul.donnees.retranche))),
       retour: (calcul, reponse) => {
+        if (Array.isArray(reponse)) {
+          const d = calcul.donnees.d;
+          return fr(`${reponse[1]}/${d}, c’est ${reponse[1] === d ? "une unité" : "plus qu’une unité"} : le reste est toujours plus petit que ${d}/${d}.`);
+        }
         const [a] = calcul.lu.cotes[0];
         if (calcul.forme === "entier") return fr(`${f(reponse)} : ce sont des ${nomDe(a.d)}, pas des unités. Combien d’unités dans ${enParts(reponse, a.d)} ?`);
         const n = calcul.lu.cotes[1][0].n;
@@ -11194,40 +11408,53 @@
     // du 28/11, rangs 3 et 5) : la règle des blocs du 25/11 (« 5 cinquièmes »
     // font une unité pleine) les fait tenir ; ils retrouvent l'aide de
     // l'étoile (33/5 = 6 + □/5 : six blocs, puis la dernière unité en parts).
-    erreurs: F5_ERREURS, phrase: fracPhrase, difficulte: f5Difficulte,
+    erreurs: F5_ERREURS, phrase: calcul => fracPhrase(calcul.vue || calcul), difficulte: f5Difficulte,
     // (La correction d'une grande fraction garde le crochet du multiple,
     // « 30/5 », comme le dessin à étapes.)
-    image: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : f5Etapes(calcul) ? f5Etapes(calcul).revele : blocsSi(calcul, fracImage(calcul))),
-    aide: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : blocsSi(calcul, fracAide(calcul))),
+    image: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : f5Etapes(calcul) ? f5Etapes(calcul).revele : blocsSi(calcul, fracImage(calcul.vue || calcul))),
+    // (Lot « décomposition » : le dessin d'une décomposition en deux cases
+    // est celui de sa `vue`, « 17/5 = 3 + □/5 » : les unités pleines, puis
+    // les parts qui restent.)
+    aide: calcul => (f5Grande(calcul) && !f5EnBlocs(calcul) ? null : blocsSi(calcul, fracAide(calcul.vue || calcul))),
     // « Encadrer » n'a pas de bandes à manipuler (décision du 04/11) ; ni
-    // les fractions trop grandes pour la barre (lot « couverture »).
-    manipulation: calcul => (calcul.lu.entre || !f5SurLaBarre(calcul) ? null : fracManipulation(calcul)),
+    // les fractions trop grandes pour la barre (lot « couverture »). Lot
+    // « décomposition » : ni une décomposition en deux cases — J'apprends la
+    // joue en étapes d'une case (le multiple, l'entier, le reste).
+    manipulation: calcul => (calcul.lu.entre || enPlusieursCases(calcul) || !f5SurLaBarre(calcul) ? null : fracManipulation(calcul)),
     niveaux: [
       {
         n: 1, titre: "décomposer", nom: "Fraction : entier et reste", palier: 4, type: "P",
         // (Lot V2b : les demis, la case sur l'entier, 1 sur 10.)
-        composer: vivierNiveau(F5_VIVIERS[1], [7, 1, 2]),
-        imposes: [f5(1, "13/4 = 3 + □/4"), f5(1, "11/3 = 3 + □/3")],
+        // (Lot « décomposition » : les fractions jusqu'à 5 unités, 9 sur 10 ;
+        // les demis, 1 sur 10.)
+        composer: vivierNiveau(F5_VIVIERS[1], [9, 1]),
+        imposes: [f5(1, "13/4 = □ + □/4"), f5(1, "11/3 = □ + □/3")],
+        // (Lot « décomposition » : On te montre et Je représente gardent leur
+        // calcul à une case — la leçon montre une case à la fois ; J'écris
+        // passe par le multiple, l'entier, puis le reste.)
         apprends: blocsLecon(fracApprends({
           fiche: "F5",
-          manipule: pourApprendre(f5(1, "17/5 = 3 + □/5")),
-          represente: pourApprendre(f5(1, "11/4 = 2 + □/4")),
-          ecris: pourApprendre(f5(1, "23/6 = 3 + □/6")),
+          manipule: pourApprendre(f5Calcul(1, "decomposer", "17/5 = 3 + □/5")),
+          represente: pourApprendre(f5Calcul(1, "decomposer", "11/4 = 2 + □/4")),
+          ecris: pourApprendre(f5(1, "23/6 = □ + □/6")),
           consigne: "4 quarts font une unité.",
-          consigneEcris: "23/6 = 3 + ?/6",
-          etapes: [["3 = ?/6", 18], ["23/6 = 18/6 + ?/6", 5], ["23/6 = 3 + ?/6", 5]],
-          morceaux: [{ecrit: 3, texte: "18/6"}, {bas: true}, {}],
+          consigneEcris: "23/6 = ? + ?/6",
+          etapes: [[etapeMultiple(6, 23, "?"), 18], ["18/6 = ?", 3], ["23/6 − 18/6 = ?/6", 5]],
+          morceaux: [{ecrit: 3, texte: "18/6"}, {}, {bas: true}],
           bilan: "15/5 = 3. 17/5 = 15/5 + 2/5 = 3 + 2/5."
         }))
       },
       {
         n: 2, titre: "décomposer, recomposer, encadrer", nom: "Fraction : décomposer, recomposer, encadrer", palier: 4, type: "P",
-        composer: vivierNiveau(F5_VIVIERS[2], [3, 3, 2, 2]),
-        imposes: [f5(2, "1 + 3/4 = □/4"), f5(2, "11/3 = □ + 2/3")],
+        // (Lot « décomposition » : recomposer 3, décomposer — les grandes — 5,
+        // encadrer 2, comme avant.)
+        composer: vivierNiveau(F5_VIVIERS[2], [3, 5, 2]),
+        imposes: [f5(2, "1 + 3/4 = □/4"), f5(2, "20/3 = □ + □/3")],
         apprends: blocsLecon(fracApprends({
           fiche: "F5",
           manipule: pourApprendre(f5(2, "2 + 2/3 = □/3")),
-          represente: pourApprendre(f5(2, "9/4 = □ + 1/4")),
+          // (Lot « décomposition » : Je représente garde son calcul à une case.)
+          represente: pourApprendre(f5Calcul(2, "entier", "9/4 = □ + 1/4")),
           ecris: pourApprendre(f5(2, "3 + 4/5 = □/5")),
           consigne: "4 quarts font une unité.",
           consigneEcris: "3 + 4/5 = ?/5",
@@ -15138,13 +15365,13 @@
     "C1-1": parFormes(["a × (b − c)", "fois-par"], ["(b − c) × a", "par-fois"], ["a − (b − c)", "moins-par"]),
     "A8-2": [["autour d’une centaine", (c, d) => c.forme === "ecart" && Math.max(d.n, d.m) < 1000], ["autour d’un millier", formeEst("ecart")],
       ["a − □ = b", toutes]],
-    "F5-1": [["1 + □", (c, d) => c.forme === "decomposer" && d.quotient === 1], ["2 et plus", toutes]],
+    "F5-1": [["1 + □/b", (c, d) => c.forme === "decomposer" && d.quotient === 1], ["2 et plus", toutes]],
     "M8-3": [["× 11", (c, d) => c.forme !== "trou" && (d.a === 11 || d.b === 11)], ["× 12, × 21, × 31", (c, d) => c.forme !== "trou"], ["à compléter", toutes]],
     "C3-1": parFormes(["a = b + □", "egal"], ["□ − b = a", "depart"], ["a − □ = b", "retire"], ["un calcul de l’autre côté", "retire-produit", "difference-quotient"]),
     "M10-1": parFormes(["2 × a × 5", "regrouper"], ["on coupe un facteur", "couper", "couper-gauche"], ["2 × a × 5 = a × □", "trou-regroupe"]),
     "F3-3": parFormes(["1/2 de", "part-2"], ["1/4 de", "part-4"], ["1/5 de", "part-5"], ["1/10 de", "part-10"]),
     "C3-2": parFormes(["a + b = c + □", "egalite-somme"], ["a − b = □ − c", "egalite-difference"]),
-    "F5-2": parFormes(["a + b/c = □/c", "recomposer"], ["a/b = □ + c/b", "entier"], ["encadrer", "encadrer", "encadrer-bas"]),
+    "F5-2": parFormes(["a + b/c = □/c", "recomposer"], ["a/b = □ + □/b", "entier"], ["encadrer", "encadrer", "encadrer-bas"]),
     "M12-1": [["dizaines ÷ a", (c, d) => c.forme === "division" && d.n < 1000], ["centaines ÷ a", formeEst("division")], ["a × □ = b", toutes]],
     "A5-4": [["+ …9", (c, d) => d.a % 10 === 9], ["+ …8", toutes]],
     "A6-4": [["− …9", (c, d) => d.a % 10 === 9], ["− …8", toutes]],
@@ -15203,8 +15430,10 @@
     "F11-1": [["plus petite que 1", c => Boolean(c.f11 && c.f11.a < c.f11.d)], ["plus grande que 1", toutes]],
     "F11-2": parFormes(["b × a/b", "produit", "produit-gauche"], ["la fraction, c’est une division", "quotient", "division", "quotient-numerateur"], ["la fraction cherchée", "fraction", "fraction-gauche"]),
     // Lot 7d : M11, A9, C4, M9 (les familles du rapport de Codex du 14/11).
-    "M11-1": parFormes(["le reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
-    "M11-2": parFormes(["le reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
+    // (Lot « décomposition » : tout s'écrit en entier ; « le quotient » n'a
+    // plus de calcul à lui, son numéro reste.)
+    "M11-1": parFormes(["avec un reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
+    "M11-2": parFormes(["avec un reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
     "A9-1": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
     "A9-2": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
     "C4-1": parFormes(["× puis −", "fois-moins"], ["× puis +", "plus-fois"], ["+ puis ×", "fois-par"], ["÷ puis +", "plus-div"]),
@@ -15676,8 +15905,42 @@
       }
       return pris;
     };
-    return ordonnerSerie(serie, {cleNiveau, nombre, rng, formeLecon: lecon ? lecon.forme : null, aides, completer});
+    return espacerRares(ordonnerSerie(serie, {cleNiveau, nombre, rng, formeLecon: lecon ? lecon.forme : null, aides, completer}));
   }
+  // Lot « décomposition » (question 3 du 02/12 : « pareil en J'apprends ») :
+  // jamais deux calculs de suite dont la première case se recopie (« 51/7 »,
+  // puis « 54/7 »). Le second échange sa place avec un calcul qui ne le gêne
+  // pas, sans défaire la montée de J'apprends : jamais par-dessus un calcul
+  // de son écriture (règle du lot C1).
+  function espacerRares(serie) {
+    for (let i = 1; i < serie.length; i += 1) {
+      // (Les quatre premiers — les calculs aidés, dans l'écriture de la
+      // leçon — ne bougent pas.)
+      if (i < 4 || !recopieUneCase(serie[i]) || !recopieUneCase(serie[i - 1])) continue;
+      // Le premier calcul plus bas qui ne se recopie pas, et qu'aucun calcul
+      // de son écriture ne précède entre les deux : il remonte entre eux.
+      // (Après la montée — les `fenetre` premiers —, la suite n'est plus
+      // rangée : n'importe quel calcul peut remonter.)
+      const fenetre = Number.isInteger(serie.fenetre) ? serie.fenetre : 9;
+      const j = serie.findIndex((c, k) => k > i && !recopieUneCase(c) && (i >= fenetre || (k < fenetre && serie.slice(i, k).every(y => y.forme !== c.forme))));
+      if (j >= 0) {
+        const [c] = serie.splice(j, 1);
+        serie.splice(i, 0, c);
+        continue;
+      }
+      // (Au bout de la série : c'est lui qui remonte dans la suite non
+      // rangée, entre deux calculs qui ne se recopient pas.)
+      const x = serie[i];
+      const k = serie.findIndex((c, m) => m >= fenetre && m < i - 1 && m > 0 && !recopieUneCase(c) && !recopieUneCase(serie[m - 1]));
+      if (k < 0) continue;
+      serie.splice(i, 1);
+      serie.splice(k, 0, x);
+    }
+    return serie;
+  }
+
+
+
 
   // Lot correctif du 29/11 (les 14 « + 9 » d'Axelle) : les OPÉRANDES d'un
   // calcul — l'opération et un nombre qu'elle prend, dans le membre qui a
@@ -16370,10 +16633,28 @@
   // (Et « Fraction : entier et reste » : « 7/2 = □ + 1/2 », la case sur
   // l'entier avec les demis, est un calcul de l'étoile comme les autres,
   // pas une écriture à faire tomber à chaque fois.)
-  const ECRITURES_TENTATIVE = Object.freeze({"F11-2": Object.freeze({"produit-gauche": "produit"}), "F5-1": Object.freeze({entier: "decomposer"})});
+  // (Lot « décomposition » : « Fraction : entier et reste » n'a plus qu'une
+  // écriture, « 17/5 = □ + □/5 » — plus rien à regrouper.)
+  const ECRITURES_TENTATIVE = Object.freeze({"F11-2": Object.freeze({"produit-gauche": "produit"})});
   // (Lot V2b, point 5 : « × 11, × 12, × 21, × 31 » — la case sur l'un ou
   // l'autre produit compte pour une seule place, à tour de rôle.)
-  const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"}), "F5-1": Object.freeze({entier: "dans la décomposition", decomposer: "dans la décomposition"})});
+  const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"})});
+  // Lot « décomposition » : un calcul à deux cases dont la PREMIÈRE se
+  // recopie — l'entier qui est le dénominateur (« 51/7 = 7 + 2/7 »), le
+  // quotient qui est le diviseur (« 19 = 4 × 4 + 3 »). Recopier ne donne que
+  // la moitié de la réponse : il reste dans l'étoile, un par « Je tente » au
+  // plus, et jamais deux de suite en J'apprends (question 3 du 02/12).
+  const recopieUneCase = calcul => enPlusieursCases(calcul) && Boolean(calcul.donnees) && calcul.attendus[0] === calcul.donnees.d;
+  const resteNul = calcul => enPlusieursCases(calcul) && calcul.attendus[1] === 0;
+  // (Choix de Gwenaël du 02/12, après la mesure de 500 « Je tente » : un
+  // entier égal à 1 — « 12/9 = 1 + 3/9 » — tombait dans la moitié des
+  // calculs de « Fraction : entier et reste » ; des paquets de 2 — leur reste
+  // vaut toujours 1 — une fois et demie par « Je tente » : un seul de chaque.)
+  const entierUn = calcul => enPlusieursCases(calcul) && calcul.module === "F5" && calcul.attendus[0] === 1;
+  const paquetsDeDeux = calcul => enPlusieursCases(calcul) && calcul.module === "M11" && Boolean(calcul.donnees) && calcul.donnees.d === 2;
+  // Un seul calcul de chacun de ces genres par « Je tente » (et jamais deux
+  // de suite en J'apprends).
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux]);
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
@@ -16474,7 +16755,10 @@
   //  - le premier et le dernier calcul changent d'un « Je tente » à l'autre.
   // Le CHOIX des calculs ne change pas (le rang tiré vient après). Rend la
   // liste dans son nouvel ordre ; la même graine rend le même ordre.
-  const ORDRE_TENTATIVE = Object.freeze({reponse: 1000, paire: 100, sorte: 40, suite: 200, tires: 80, essais: 40});
+  // (Lot « décomposition » : `cas` — deux calculs à deux cases à la suite
+  // qui ont la même valeur dans une case, « 12/7 = 1 + 5/7 » puis
+  // « 15/8 = 1 + 7/8 ».)
+  const ORDRE_TENTATIVE = Object.freeze({reponse: 1000, paire: 100, sorte: 40, suite: 200, tires: 80, essais: 40, cas: 60});
   function rangsDesFaits(faits) {
     const cle = f => nombresV1(f);
     const tri = faits.slice().sort((x, y) => {
@@ -16506,6 +16790,7 @@
       const p = suite[suite.length - 1];
       let points = 0;
       if (memeReponseV2b(p.calcul.reponse, c.calcul.reponse)) points += ORDRE_TENTATIVE.reponse;
+      else if (aPlusieursCases(p.calcul) && aPlusieursCases(c.calcul)) p.calcul.attendus.forEach((v, i) => { if (memeNombre(v, c.calcul.attendus[i])) points += ORDRE_TENTATIVE.cas; });
       if (p.paire === c.paire) points += ORDRE_TENTATIVE.paire;
       if (p.sorte === c.sorte) points += ORDRE_TENTATIVE.sorte;
       if (c.rang !== null && p.rang !== null) {
@@ -16694,6 +16979,12 @@
         if (c.fait && faitsPris.has(c.fait[0])) return -Infinity;
         if (regle && c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) !== voulue && avecVoulue) return -Infinity;
         if (pris.includes(c)) return -Infinity;
+        // (Lot « décomposition », choix de Gwenaël du 02/12, question 3 :
+        // au plus UN calcul dont la première case se recopie dans le calcul
+        // — « 51/7 = 7 + 2/7 », « 19 = 4 × 4 + 3 » — par « Je tente ».)
+        // (Et un seul reste nul : « 12 = □ × 4 + □ » — sinon, avec deux
+        // écritures à tour de rôle, la moitié des restes valaient 0.)
+        if (RARES_TENTATIVE.some(rare => rare(c.calcul) && pris.some(p => rare(p.calcul)))) return -Infinity;
         let points = 0;
         c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) points += 1000 + 600 * plusRare / presences.get(a); });
         if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
@@ -16721,6 +17012,10 @@
           // calcul du même « Je tente » — « 61 % = □ », puis « 0,61 = □ % ».)
           if (!lireFait && (typeof c.calcul.reponse === "number" && p.nombres.some(n => memeReponseV2b(n, c.calcul.reponse))
             || typeof p.calcul.reponse === "number" && c.nombres.some(n => memeReponseV2b(n, p.calcul.reponse)))) points -= 200;
+          // (Lot « décomposition » : pour une paire, le premier entier — l'entier,
+          // le quotient — n'est pas écrit dans un autre calcul.)
+          if (!lireFait && (enPlusieursCases(c.calcul) && c.calcul.attendus[0] > 1 && p.nombres.includes(c.calcul.attendus[0])
+            || enPlusieursCases(p.calcul) && p.calcul.attendus[0] > 1 && c.nombres.includes(p.calcul.attendus[0]))) points -= 120;
         });
         return points;
       };
@@ -17007,6 +17302,14 @@
     "F1-3": ["0|decimal", "1|numerateur", "2|centiemes", "3|denominateur"],
     "F1-4": ["0|decimal", "1|denominateur"],
     "F5-2": ["0|recomposer", "1|entier", "2|encadrer", "2|encadrer-bas"],
+    // Lot « décomposition en deux cases » (02/12/2026) : « 7/2 = □ + 1/2 »
+    // (l'écriture « entier » de F5-1) devient « 7/2 = □ + □/2 », comme les
+    // autres ; « 31 = □ × 4 + 3 » (le quotient) aussi, « 31 = □ × 4 + □ ».
+    // Leurs numéros restent, vides : un retour raté retombe sur un autre
+    // calcul de l'étoile, comme au lot V2b.
+    "F5-1": ["0|decomposer", "1|decomposer", "1|entier"],
+    "M11-1": ["0|reste", "1|reste-nul", "2|quotient"],
+    "M11-2": ["0|reste", "1|reste-nul", "2|quotient"],
     "F11-2": ["0|produit", "0|produit-gauche", "1|division", "1|quotient", "2|fraction", "2|fraction-gauche"],
     "M10-2": ["0|regrouper", "1|couper", "1|couper-gauche", "2|trou-regroupe"],
     "P1-1": ["0|centiemes", "0|decimal", "0|pourcent", "1|proportion"],
@@ -17199,7 +17502,10 @@
     "un-moins-plusieurs": "on retire plusieurs fractions",
     // Lot 7d.
     reste: "on cherche le reste",
-    "reste-nul": "le compte tombe juste, il reste 0 : on cherche le nombre de paquets",
+    // (Lot « décomposition en deux cases » : le quotient et le reste sont
+    // tous deux à trouver — l'annonce ne dit plus « on cherche le nombre de
+    // paquets ».)
+    "reste-nul": "le compte peut tomber juste : le reste est alors 0",
     quotient: "on cherche le nombre de paquets",
     trois: "trois nombres : un compte rond",
     quatre: "quatre nombres : deux comptes ronds",
@@ -17256,7 +17562,9 @@
   const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme"]));
   const exC3 = nombre => f(Math.round(Number(nombre) * 1e6) / 1e6);
   // Le calcul écrit avec sa réponse (« 7/12 − 5/12 = 2/12 »).
+  // (Lot « décomposition » : une paire remplit ses deux cases, dans l'ordre.)
   const resoluC3 = calcul => (calcul.encadre && calcul.lu ? ecrireFractionPleine(calcul.lu, calcul.reponse)
+    : enPlusieursCases(calcul) ? calcul.attendus.reduce((t, v) => t.replace(CASE, exC3(v)), String(calcul.texte))
     : String(calcul.texte).replace(CASE, exC3(calcul.reponse)).replace(/\.$/, ""));
   // Les nombres d'un texte, dans l'ordre (« 4 469 », « 2,5 » ; la case
   // compte pour null).
@@ -17697,6 +18005,11 @@
     },
     // --- Fraction : l'entier, l'encadrement.
     "F5-2|entier": calcul => {
+      if (enPlusieursCases(calcul)) {
+        const {a, d, quotient: e, reste: r, multiple: m} = calcul.donnees;
+        const dire = n => enPartsOuFraction(n, d);
+        return `${dire(a)}, c’est ${dire(m)} et ${dire(r)}. ${nomParts(d) ? `${enParts(d, d)} font une unité` : `${exC3(d)}/${exC3(d)} = 1`} : ${dire(m)}, c’est ${exC3(e)}. ${resoluC3(calcul)}.`;
+      }
       const cotes = termesFraction(calcul);
       const g = cotes[0][0];
       const reste = cotes[1][1];
@@ -17706,6 +18019,8 @@
     },
     // (Lot V2b : les demis de « Fraction : entier et reste », « 7/2 = □ + 1/2 ».)
     "F5-1|entier": calcul => METHODES["F5-2|entier"](calcul),
+    // (Lot « décomposition » : l'entier et le reste, les deux à trouver.)
+    "F5-1|decomposer": calcul => METHODES["F5-2|entier"](calcul),
     "F5-2|encadrer": calcul => {
       // (Lot V2b : « □ < 30/9 < □ », les deux entiers.)
       const lu = lireFraction(calcul.texte);
@@ -17988,13 +18303,44 @@
   // phrase qui la cite.
   function diagnostiquer(calcul, reponse, ecrit = "") {
     const fiche = calcul ? moduleDe(calcul.module) : null;
-    if (!fiche || !fiche.erreurs || typeof reponse !== "number" || memeNombre(reponse, calcul.reponse)) return null;
+    // (Lot « décomposition » : une paire [entier, reste] ou [quotient,
+    // reste] — les erreurs connues sur les deux cases ensemble.)
+    const paire = Array.isArray(reponse) && enPlusieursCases(calcul);
+    if (!fiche || !fiche.erreurs || (!paire && typeof reponse !== "number") || (!paire && enPlusieursCases(calcul))) return null;
+    if (paire ? reponse[0] === calcul.attendus[0] && reponse[1] === calcul.attendus[1] : memeNombre(reponse, calcul.reponse)) return null;
     const cause = fiche.erreurs.find(erreur => erreur.test(calcul, reponse));
     if (!cause) return null;
     // Le pas en gras : fixé par la cause, ou calculé (A4, A7 : le saut qui
     // passe la centaine).
     const gras = typeof cause.grasDe === "function" ? cause.grasDe(calcul) : cause.gras || 0;
     return {c: cause.c, nom: cause.nom, texte: cause.retour(calcul, reponse, ecrit), image: fiche.image(calcul, gras)};
+  }
+
+  // Lot « décomposition en deux cases » (choix de Gwenaël du 02/12,
+  // question 1) : la bulle d'une réponse fausse à deux cases dit d'abord ce
+  // qui est juste, puis la case fausse — « L'entier est juste : 49/7 = 7.
+  // Le reste : 51/7 − 49/7 = 2/7. » ; deux cases fausses : « 49/7 = 7, et
+  // il reste 2/7. » (Les erreurs connues — inversés, un reste trop grand —
+  // ont leur phrase à elles, par diagnostiquer.) "" si rien à dire.
+  function retourDeuxCases(calcul, reponse) {
+    if (!enPlusieursCases(calcul) || !Array.isArray(reponse) || !calcul.donnees) return "";
+    const [e, r] = calcul.attendus;
+    const ok = [reponse[0] === e, reponse[1] === r];
+    if (ok[0] && ok[1]) return "";
+    const genre = calcul.module === "F5" ? "decomposition" : calcul.module === "M11" ? "division" : null;
+    if (genre === "decomposition") {
+      const {a, d, multiple: m} = calcul.donnees;
+      if (ok[0]) return fr(`L’entier est juste : ${m}/${d} = ${e}. Le reste : ${a}/${d} − ${m}/${d} = ${r}/${d}.`);
+      if (ok[1]) return fr(`Le reste est juste. L’entier : ${m}/${d} = ${e}.`);
+      return fr(`${m}/${d} = ${e}, et il reste ${r}/${d}.`);
+    }
+    if (genre === "division") {
+      const {n, q, d, p} = calcul.donnees;
+      if (ok[0]) return fr(`Le quotient est juste : ${f(q)} × ${f(d)} = ${f(p)}. Le reste : ${f(n)} − ${f(p)} = ${f(r)}.`);
+      if (ok[1]) return fr(`Le reste est juste. Le quotient : ${f(n)} − ${f(r)} = ${f(p)}, et ${f(p)} = ${f(q)} × ${f(d)}.`);
+      return fr(`${f(q)} × ${f(d)} = ${f(p)}, et il reste ${f(n)} − ${f(p)} = ${f(r)}.`);
+    }
+    return "";
   }
 
   // L'image d'un calcul, réponse montrée (après une erreur, à la phrase-bilan).
@@ -18507,16 +18853,17 @@
       [[`${e} = ?/${d}`, e * d], [`${e * d}/${d} + ${a}/${d} = ?/${d}`, e * d + a]],
       [{ecrit: e, texte: `${e * d}/${d}`}, {bas: true}]);
   }
-  // N/d = q + □/d (F5-1) : les parts de l'entier, puis ce qui reste.
+  // N/d = □ + □/d (F5-1, lot « décomposition ») : le multiple, l'entier,
+  // puis ce qui reste — une case à la fois (choix de Gwenaël du 01/12).
   function recetteDecomposerFraction(calcul) {
-    const [gauche, droite] = termesDe(calcul);
-    if (gauche.length !== 1 || droite.length !== 2 || droite[0].d !== 1) return null;
-    const {n: N, d} = gauche[0];
-    const q = droite[0].n;
-    if (q < 1 || N - q * d <= 0 || N - q * d >= d) return null;
-    return ecrisFraction(calcul, avecQuestion(calcul),
-      [[`${q} = ?/${d}`, q * d], [`${N}/${d} = ${q * d}/${d} + ?/${d}`, N - q * d], [avecQuestion(calcul), N - q * d]],
-      [{ecrit: q, texte: `${q * d}/${d}`}, {bas: true}, {}]);
+    if (!enPlusieursCases(calcul) || !calcul.vue) return null;
+    const {a, d, quotient: e, reste: r, multiple: m} = calcul.donnees;
+    const etapes = [[etapeMultiple(d, a, "?"), m], [`${m}/${d} = ?`, e], [`${a}/${d} − ${m}/${d} = ?/${d}`, r]];
+    return ecrisAvecDessins({
+      consigne: fr(calcul.texte.replace(/□/g, "?")),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: fracImage(calcul.vue), phrase: fracPhrase(calcul.vue)})
+    }, fracEcrisDessins(calcul.vue, etapes, [{ecrit: e, texte: `${m}/${d}`}, {}, {bas: true}]));
   }
   // Demis et quarts (F2) : 1/2 s'écrit 2/4, puis on ajoute les quarts.
   function recetteDemiEnQuarts(calcul) {
@@ -18814,6 +19161,10 @@
     aEncadrementACases,
     aDeuxCases,
     reponseLisible,
+    // Lot « décomposition en deux cases » : « 51/7 = □ + □/7 », « 31 = □ × 4 + □ ».
+    // La forme « plusieurs cases sur un même calcul » (pour l'école et le collège).
+    PARTIES_CASES, nombreDeCases, aPlusieursCases, enPlusieursCases, avecCases, morceauxCases, lireCase, lireReponseDe,
+    casesJustes, casesAttendues, nomsDesCases, retourDeuxCases, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,
@@ -18892,7 +19243,7 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? f9Etapes(calcul) || f5Etapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

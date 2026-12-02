@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261130-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261202-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261201-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261201-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261201-2"></script>
+  <script src="./defi_calcul_core.js?v=20261202-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261202-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261202-1"></script>
   <script>
     (() => {
       "use strict";
@@ -2875,12 +2875,39 @@
           laCase.dataset.modele = modele;
         });
       }
-      const casesFraction = () => [$("inline-answer-num"), $("inline-answer-den")].filter(Boolean);
-      // Lot V2b (retouche B) : « □ < 30/9 < □ » — les deux cases d'un
-      // encadrement (l'entier d'avant, l'entier d'après), saisies comme
-      // celles d'une fraction.
-      const saisieEncadrement = () => saisieFraction() && $("expression").dataset.encadre === "1";
-      const saisieFraction = () => casesFraction().length === 2;
+      // Lot « décomposition en deux cases » (02/12/2026) : la saisie à
+      // PLUSIEURS cases sur un même calcul — la fraction « □/□ » du lot 6,
+      // l'encadrement « □ < 30/9 < □ » du lot V2b, « 51/7 = □ + □/7 »,
+      // « 31 = □ × 4 + □ », et plus tard le collège (« 56 = □ × □ »…). Les
+      // cases s'appellent, dans l'ordre du texte, « num », « den », « c2 »… ;
+      // la réponse tapée les garde séparées par « / » (« 7/2 »).
+      const PARTIES = CORE.PARTIES_CASES;
+      const casesFraction = () => PARTIES.map(partie => $(`inline-answer-${partie}`)).filter(Boolean);
+      const saisieFraction = () => casesFraction().length >= 2;
+      const rangPartie = partie => Math.max(0, PARTIES.indexOf(partie));
+      // Le calcul (ou l'étape) dont les cases sont à l'écran : ses noms, ses
+      // valeurs attendues.
+      function calculDesCases() {
+        const serie = state.serie;
+        if (!serie || !state.running) return null;
+        if (estTemps(serie)) {
+          const nom = serie.temps[serie.index];
+          if (nom === "represente") return serie.apprends.represente;
+          if (nom === "ecris") return serie.apprends.ecris.etapes[serie.etape] || null;
+          return null;
+        }
+        const question = serie.questions && serie.questions[serie.index];
+        if (!question) return null;
+        if (question.dessinEtapes) return question.dessinEtapes.etapes[question.etape] || null;
+        return question.calcul;
+      }
+      // Ce que dit le lecteur d'écran de chaque case : « L’entier », « Le
+      // reste » ; une fraction : « Numérateur », « Dénominateur ».
+      function nomDeCase(i) {
+        const noms = CORE.nomsDesCases(calculDesCases());
+        const nom = noms && noms[i] ? noms[i] : i === 0 ? "numérateur" : i === 1 ? "dénominateur" : `case ${i + 1}`;
+        return nom.charAt(0).toUpperCase() + nom.slice(1);
+      }
       // Les cases de la réponse (une, ou les deux de la fraction).
       const casesDeLaReponse = () => [$("inline-answer"), ...casesFraction()].filter(Boolean);
       // Toucher une case de la fraction : c'est elle qu'on tape. Après une
@@ -2896,11 +2923,16 @@
       // Valider avec une seule case remplie : la case vide devient celle où
       // l'on tape (comme dans Défi conversions) ; rien ne compte. Rend vrai
       // quand c'est le cas.
+      // (Lot « décomposition » : avec plus de deux cases, la première case
+      // vide, à partir de celle où l'on est.)
       function completerFraction() {
         if (!saisieFraction()) return false;
-        const [num, den] = CORE.morceauxFraction(state.answer);
-        if ((num === "") === (den === "")) return false;
-        state.partie = num === "" ? "num" : "den";
+        const n = casesFraction().length;
+        const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+        const vides = morceaux.map((m, i) => (m === "" ? i : -1)).filter(i => i >= 0);
+        if (!vides.length || vides.length === n) return false;
+        const ici = rangPartie(state.partie);
+        state.partie = PARTIES[vides.find(i => i > ici) ?? vides[0]];
         state.effacerAuProchain = false;
         renderInlineAnswer();
         clearAnswerError();
@@ -3014,14 +3046,25 @@
         majChoix(status);
         fixerLargeurCases();
         if (saisieFraction()) {
-          const morceaux = CORE.morceauxFraction(state.answer);
+          const cases = casesFraction();
+          const morceaux = CORE.morceauxCases(state.answer, cases.length);
           const active = !status && !state.waitingForContinue;
-          casesFraction().forEach((laCase, i) => {
-            const partie = i ? "den" : "num";
-            const nom = saisieEncadrement() ? (i ? "Entier d’après" : "Entier d’avant") : i ? "Dénominateur" : "Numérateur";
+          // Lot « décomposition » : la correction case par case — au
+          // « Je tente », chaque case juste en vert, chaque case fausse en
+          // rouge ; en J'apprends (la bonne réponse écrite), la case qui était
+          // fausse garde un cadre rouge en tirets.
+          const calcul = calculDesCases();
+          const parCase = (status === "is-correct" || status === "is-wrong") && CORE.aPlusieursCases(calcul) ? CORE.casesJustes(calcul, state.answer) : null;
+          const etaitFausse = status === "is-corrected" && Array.isArray(state.casesJustes) ? state.casesJustes : null;
+          cases.forEach((laCase, i) => {
+            const partie = laCase.dataset.partie;
+            const nom = nomDeCase(i);
+            const statut = parCase ? (parCase[i] ? "is-correct" : "is-wrong") : status;
+            const fausse = etaitFausse && etaitFausse[i] === false;
             laCase.textContent = morceaux[i] || " ";
-            laCase.className = `inline-answer${status ? ` ${status}` : ""}${active && state.partie === partie ? " est-active" : ""}`;
-            laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${morceaux[i]}` : `${nom} à saisir`);
+            laCase.className = `inline-answer${statut ? ` ${statut}` : ""}${fausse ? " est-fausse" : ""}${active && state.partie === partie ? " est-active" : ""}`;
+            const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
+            laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${morceaux[i]}${etat}` : `${nom} à saisir`);
           });
           ajusterCalcul();
           return;
@@ -3099,7 +3142,7 @@
         // lignes, sans case.)
         const aChoisir = choixDuMoment() ? noeudsChoix(texte) : null;
         expression.className = ["expression", classe, aChoisir ? "dc-choix-expression" : taille].filter(Boolean).join(" ");
-        expression.dataset.encadre = CORE.aEncadrementACases(texte) ? "1" : "";
+        state.casesJustes = null;
         expression.replaceChildren(...(aChoisir || avecCase(texte)));
         renderInlineAnswer();
       }
@@ -3135,12 +3178,16 @@
         casesDeLaReponse().forEach(laCase => laCase.classList.add("is-invalid"));
         $("answer-feedback").className = "dc-bulle is-wrong";
         // Lot 6 : « 5/0 » — le dénominateur à corriger.
-        const [, den] = CORE.morceauxFraction(state.answer);
-        if (saisieFraction() && den !== "" && Number(den) === 0) {
+        const [, den] = CORE.morceauxCases(state.answer);
+        // (Lot « décomposition » : seulement une fraction « □/□ » ou un
+        // encadrement — un reste de 0 se tape, il compte faux s'il l'est.)
+        const calcul = calculDesCases();
+        const encadrement = Boolean(calcul && calcul.encadre);
+        if (saisieFraction() && (encadrement || !CORE.enPlusieursCases(calcul)) && den !== "" && Number(den) === 0) {
           state.partie = "den";
           renderInlineAnswer("is-invalid");
           // (Lot V2b : un encadrement — l'entier d'après n'est jamais 0.)
-          $("answer-feedback").textContent = saisieEncadrement() ? "L’entier d’après ne peut pas être 0." : "Le dénominateur ne peut pas être 0.";
+          $("answer-feedback").textContent = encadrement ? "L’entier d’après ne peut pas être 0." : "Le dénominateur ne peut pas être 0.";
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : "Touche une réponse, ou « Je ne sais pas ».")
           : $("question-card").classList.contains("no-skip")
@@ -3637,7 +3684,7 @@
         const caches = revelees ? [] : CORE.cachesEcris(etapes, texteCalcul);
         const lignes = document.createElement("span");
         lignes.className = "lg";
-        const colonnes = Math.max(...etapes.map(etape => etape.texte.split(" ").length));
+        const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).map(etape => etape.texte.split(" ").length));
         lignes.style.setProperty("--colonnes", String(colonnes));
         etapes.forEach((etape, index) => {
           const ligne = document.createElement("span");
@@ -3645,15 +3692,32 @@
           if (revelees) ligne.className = index < serie.etape ? "faite" : "revelee";
           // La case de la ligne : celle où l'on tape (l'étape qui se joue),
           // ou sa réponse écrite (faite, révélée), ou vide (les suivantes).
-          const laCase = partie => {
+          // (Lot « décomposition » : une ligne à plusieurs cases — « 51/7 =
+          // □ + □/7 » — les nomme dans l'ordre, cellule après cellule.)
+          const plusieurs = CORE.nombreDeCases(etape.texte) >= 2 && !CORE.aFractionACases(etape.texte);
+          let posees = 0;
+          const laCase = partieDonnee => {
+            const partie = plusieurs ? PARTIES[posees++] : partieDonnee;
             if (index === serie.etape && !revelees) return caseReponse(partie);
             const reponse = document.createElement("b");
-            reponse.className = `inline-answer ${index < serie.etape ? (corrigees.includes(index) ? "is-corrected" : "is-correct") : revelees ? "is-corrected" : "est-vide"}`;
+            const fausse = revelees && partie && Array.isArray(state.casesJustes) && index === etapes.length - 1 && state.casesJustes[rangPartie(partie)] === false;
+            reponse.className = `inline-answer ${index < serie.etape ? (corrigees.includes(index) ? "is-corrected" : "is-correct") : revelees ? "is-corrected" : "est-vide"}${fausse ? " est-fausse" : ""}`;
             // (Lot 6 : une case de la fraction à deux cases, son morceau.)
             const ecrite = CORE.reponseEcrite(etape);
-            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.morceauxFraction(ecrite)[partie === "den" ? 1 : 0] : ecrite) : " ";
+            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.morceauxCases(ecrite)[rangPartie(partie)] : ecrite) : " ";
             return reponse;
           };
+          // (Lot « décomposition » : une étape en phrase — « Dans la table de
+          // 7, juste avant 51 : □ » — prend toute la largeur, sur sa ligne :
+          // elle n'élargit pas les colonnes des égalités dessous.)
+          if (/[a-zà-ÿ]{3}/i.test(etape.texte)) {
+            const cellule = document.createElement("span");
+            cellule.className = "cel dc-phrase";
+            cellule.append(...AIDES.noeudsCalcul(etape.texte, {caseReponse: laCase, insecable}));
+            ligne.append(cellule);
+            lignes.append(ligne);
+            return;
+          }
           // Une étape plus courte (« 6/10 = □ » sous « 4 + 6/10 = □ ») est
           // calée à droite : le « = » sous le « = », la case sous la case.
           const morceaux = etape.texte.split(" ").map((morceau, i) => {
@@ -4444,6 +4508,15 @@
         state.answer = "";
         state.effacerAuProchain = false;
         renderEtapesQuestion(question);
+        // (Lot « décomposition », choix de Gwenaël du 01/12 : une case à la
+        // fois — la ligne du calcul arrive avec l'entier (le quotient) trouvé
+        // à l'étape d'avant déjà écrit ; on tape le reste.)
+        const prerempli = etapes[question.etape] && etapes[question.etape].prerempli;
+        if (prerempli !== undefined && question.etape === etapes.length - 1) {
+          state.answer = `${prerempli}/`;
+          state.partie = PARTIES[1];
+          renderInlineAnswer();
+        }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
         const premier = question.dessinEtapes.premier;
         majDessinQuestion(juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier);
@@ -4970,6 +5043,9 @@
           renderInlineAnswer("is-wrong");
           feedback.textContent = soude(passe ? "✗ Je ne sais pas" : "✗ Pas juste");
         } else {
+          // (Lot « décomposition » : les cases fausses, gardées pour la
+          // correction case par case.)
+          state.casesJustes = passe ? null : CORE.casesJustes(question.calcul, state.answer);
           state.answer = attendue;
           // Lot 7-0 : le dessin à étapes écrit ses réponses, ligne par ligne.
           if (question.dessinEtapes) renderEtapesQuestion(question, {revelees: true});
@@ -4981,6 +5057,9 @@
           const image = aChoisir ? null : cause ? cause.image : CORE.imageDe(question.calcul);
           if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.phraseDe(question.calcul).replace(/^Regarde\s*:\s*/, ""));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
+          // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
+          // juste, puis la case fausse.)
+          else if (!passe && CORE.retourDeuxCases(question.calcul, valeur)) AIDES.ecrireTexte(feedback, CORE.retourDeuxCases(question.calcul, valeur));
           else {
             // Lot 1 (planche 6) : « Je ne sais pas » — l'image revient.
             const phrase = soude(passe
@@ -5086,7 +5165,8 @@
         // Lot 7-0 : « Avec le dessin » à étapes — la case d'avant le résultat.
         if (!passe && question.dessinEtapes && repondreEtapeQuestion(question)) return;
         if (!passe && completerFraction()) return;
-        const valeur = passe ? null : CORE.lireReponse(state.answer);
+        // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)
+        const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);
         if (!passe && valeur === null) { showAnswerError(); return; }
         const ms = Math.round(performance.now() - serie.debut);
         const juste = !passe && CORE.estJuste(question.calcul, valeur, state.answer);
@@ -5144,14 +5224,16 @@
         if (!state.running || state.waitingForContinue) return;
         if (state.effacerAuProchain) { state.answer = ""; state.partie = "num"; state.effacerAuProchain = false; }
         // Lot 6 : la fraction à deux cases — le chiffre va dans la case
-        // touchée ; pas de virgule.
+        // touchée ; pas de virgule. (Lot « décomposition » : de même pour
+        // chaque case d'un calcul à plusieurs cases.)
         if (saisieFraction()) {
           if (!/^\d$/.test(digit)) return;
-          const morceaux = CORE.morceauxFraction(state.answer);
-          const i = state.partie === "den" ? 1 : 0;
+          const n = casesFraction().length;
+          const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+          const i = rangPartie(state.partie);
           if (morceaux[i].length >= chiffresDeLaFraction()) return;
           morceaux[i] += digit;
-          state.answer = `${morceaux[0]}/${morceaux[1]}`;
+          state.answer = morceaux.join("/");
           renderInlineAnswer();
           clearAnswerError();
           return;
@@ -5169,11 +5251,12 @@
         // Lot 6 : ⌫ efface dans la case touchée ; dans un dénominateur vide,
         // il remonte au numérateur. « Effacer » vide les deux cases.
         if (saisieFraction() && !tout && !state.effacerAuProchain) {
-          const morceaux = CORE.morceauxFraction(state.answer);
-          const i = state.partie === "den" ? 1 : 0;
-          if (i === 1 && !morceaux[1]) state.partie = "num";
+          const n = casesFraction().length;
+          const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+          const i = rangPartie(state.partie);
+          if (i > 0 && !morceaux[i]) state.partie = PARTIES[i - 1];
           else morceaux[i] = morceaux[i].slice(0, -1);
-          state.answer = morceaux[0] || morceaux[1] ? `${morceaux[0]}/${morceaux[1]}` : "";
+          state.answer = morceaux.some(Boolean) ? morceaux.join("/") : "";
           renderInlineAnswer();
           clearAnswerError();
           return;
@@ -5661,10 +5744,14 @@
           const ecrite = CORE.reponseEcrite(reponse.calcul);
           // (« 0,3 = □/10 » : la réponse s'écrit au numérateur. Lot 6 :
           // « 6 × □/□ = 5 », chaque case de la fraction a son morceau.)
+          // (Lot « décomposition » : chaque case avec sa bonne valeur ; celle
+          // qui était fausse soulignée en rouge.)
+          const justes = !reponse.passe && typeof reponse.ecrit === "string" ? CORE.casesJustes(reponse.calcul, reponse.ecrit) : null;
           const attendue = partie => {
             const b = document.createElement("b");
-            b.className = "expected-answer";
-            b.textContent = partie ? CORE.morceauxFraction(ecrite)[partie === "den" ? 1 : 0] : ecrite;
+            const i = rangPartie(partie);
+            b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
+            b.textContent = partie ? CORE.morceauxCases(ecrite)[i] : ecrite;
             return b;
           };
           expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));
@@ -5676,8 +5763,24 @@
             donnee.classList.add("is-passe");
             donnee.textContent = "Je ne sais pas";
           } else {
-            donnee.textContent = typeof reponse.ecrit === "string" ? CORE.reponseLisible(reponse.calcul, reponse.ecrit) : CORE.formaterNombre(reponse.valeur);
-            donnee.setAttribute("aria-label", `Ta réponse : ${donnee.textContent}`);
+            // (Lot « décomposition » : une réponse en fraction s'écrit à la
+            // française — « 6/5 », « 7 + 3/7 » —, jamais avec une barre oblique.)
+            const lue = typeof reponse.ecrit === "string" ? CORE.reponseLisible(reponse.calcul, reponse.ecrit) : CORE.formaterNombre(reponse.valeur);
+            if (typeof reponse.ecrit === "string") AIDES.ecrireTexte(donnee, lue, {signes: true});
+            else donnee.textContent = lue;
+            // (Une réponse en fraction : chaque nombre est barré, le « + » non
+            // — le trait passait sur le « + » et pas sur la fraction.)
+            if (lue.includes("/")) {
+              donnee.classList.add("a-fraction");
+              [...donnee.childNodes].forEach(n => {
+                if (n.nodeType !== 3) return;
+                const t = n.textContent.trim();
+                if (!t) { n.remove(); return; }
+                const barre = document.createElement("span");
+                barre.className = "dc-barre"; barre.textContent = t; n.replaceWith(barre);
+              });
+            }
+            donnee.setAttribute("aria-label", `Ta réponse : ${lue}`);
           }
           item.append(donnee);
           return item;
@@ -5774,11 +5877,15 @@
         }
         // Lot 6 : la fraction à deux cases — « / », Tab, ↓ : le dénominateur ;
         // ↑ (ou Maj+Tab) : le numérateur.
-        if (!manip && saisieFraction() && (event.key === "/" || event.key === "Tab" || event.key === "ArrowDown" || event.key === "ArrowUp")) {
-          choisirPartie(event.key === "ArrowUp" || (event.key === "Tab" && event.shiftKey) ? "num" : event.key === "Tab" && state.partie === "den" ? "num" : "den");
+        // (Lot « décomposition » : plusieurs cases — Tab, ↓, →, « / » : la
+        // case suivante (après la dernière, la première) ; Maj+Tab, ↑, ← : la
+        // case d'avant. Dans une fraction « □/□ », ← et → restent sans effet.)
+        const clesCases = ["/", "Tab", "ArrowDown", "ArrowUp", ...(saisieFraction() && !CORE.aFractionACases(state.serie && calculDesCases() ? calculDesCases().texte : "") ? ["ArrowLeft", "ArrowRight"] : [])];
+        if (!manip && saisieFraction() && clesCases.includes(event.key)) {
+          const n = casesFraction().length;
+          const avant = event.key === "ArrowUp" || event.key === "ArrowLeft" || (event.key === "Tab" && event.shiftKey);
+          choisirPartie(PARTIES[(rangPartie(state.partie) + (avant ? n - 1 : 1)) % n]);
         }
-        // (Lot V2b : un encadrement — ← et → passent d'un entier à l'autre.)
-        else if (!manip && saisieEncadrement() && (event.key === "ArrowLeft" || event.key === "ArrowRight")) choisirPartie(event.key === "ArrowLeft" ? "num" : "den");
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
         else if (event.key === "Backspace" && !manip) effacer(false);
