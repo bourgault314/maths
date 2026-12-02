@@ -152,6 +152,10 @@ test("EN11 : 2 000 jumeaux stricts — jamais l'officiel, 4 réponses différent
       const tout = [it.g.enonce, it.g.figure || "", ...it.choix.flatMap((c) => [c.html, c.erreur])].join(" ");
       assert.ok(!/undefined|NaN|null|Infinity/.test(tout), `${ou} : ${texte(tout)}`);
       for (const c of it.choix) if (!c.juste) assert.ok(texte(c.erreur).length > 10, `${ou} : piège sans explication`);
+      // Correctif EN11 (vérification Codex du 02/12) : quand les réponses sont des nombres ou des fractions, quatre VALEURS
+      // différentes (Q7 donnait 3/12 et 2/8, deux pièges qui valent 1/4).
+      const valeurs = tx.map((t) => (/^−?\d+(,\d+)?$/.test(t) ? n(t) : /^\d+\/\d+$/.test(t) ? fracVal(t) : null));
+      if (valeurs.every((v) => v !== null)) assert.equal(new Set(valeurs.map((v) => v.toFixed(9))).size, 4, `${ou} : deux réponses de même valeur — ${tx.join(" | ")}`);
       // Les pièges de Grist sont tous là (même famille : le premier mot de l'explication).
       const familles = new Set(it.choix.filter((c) => !c.juste).map(premierMot));
       for (const f of new Set(o.choix.filter((c) => !c.juste).map(premierMot))) assert.ok(familles.has(f), `${ou} : le piège « ${f} … » manque`);
@@ -181,10 +185,11 @@ test("EN11 : chaque jumeau varie vraiment (nombres, noms, présentation)", () =>
   for (let graine = 2; graine <= 1001; graine++)
     for (const it of construire(S, hasard(graine), null, null)) {
       if (!vues.has(it.q.num)) vues.set(it.q.num, new Set());
-      vues.get(it.q.num).add(it.g.enonce + (it.g.figure || "") + it.choix.map((c) => c.html).join());
+      vues.get(it.q.num).add(it.g.enonce + (it.g.figure || "") + it.choix.map((c) => c.html).sort().join()); // l'ordre des réponses ne compte pas
     }
   // Les moins variées sont celles où le piège bloque (CONCEPTION-jumeaux-EN11.md) : Q2 et Q19 (4), Q9 (5), Q1 et Q8 (7).
-  const MINI = { 1: 7, 2: 4, 8: 7, 9: 5, 19: 4, 7: 10, 23: 11 };
+  // Q7 : 7 additions (correctif du 02/12 : les quatre réponses de valeurs différentes).
+  const MINI = { 1: 7, 2: 4, 8: 7, 9: 5, 19: 4, 7: 7, 23: 11 };
   for (const [num, v] of vues) assert.ok(v.size >= (MINI[num] || 12), `Q${num} : ${v.size} jumeaux différents`);
 });
 

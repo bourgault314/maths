@@ -133,67 +133,71 @@
 
   // Q29 — quatre graphiques (grille 0..4 × 0..3), une droite rouge chacun.
   function quatreGraphiques(droites) {
-    const gw = 260, gh = 200, u = 44, v = 40;
+    // Correctif EN11 (Codex, 02/12) : au téléphone, les graduations étaient à moins de 10 px. Figure resserrée (480 au lieu
+    // de 520 de large) et nombres plus grands : environ 14 px sur un écran de 390 px.
+    const gw = 236, gh = 200, u = 44, v = 40;
     let s = "";
     droites.forEach(([[a1, b1], [a2, b2]], k) => {
-      const ox = 34 + (k % 2) * gw, oy = 170 + Math.floor(k / 2) * gh, X = (x) => ox + x * u, Y = (y) => oy - y * v;
+      const ox = 32 + (k % 2) * gw, oy = 170 + Math.floor(k / 2) * gh, X = (x) => ox + x * u, Y = (y) => oy - y * v;
       s += seg([X(0) - 6, oy], [X(4) + 18, oy], 1.8) + fleche([X(4) + 24, oy], [1, 0], 7);
       s += seg([ox, oy + 6], [ox, Y(3) - 14], 1.8) + fleche([ox, Y(3) - 20], [0, -1], 7);
-      for (let i = 1; i <= 4; i++) s += seg([X(i), oy - 4], [X(i), oy + 4], 1.5) + txt(X(i), oy + 21, String(i), 15);
-      for (let j = 1; j <= 3; j++) s += seg([ox - 4, Y(j)], [ox + 4, Y(j)], 1.5) + txt(ox - 9, Y(j) + 5, String(j), 15, "end");
-      s += txt(ox - 9, oy + 21, "0", 15, "end");
+      for (let i = 1; i <= 4; i++) s += seg([X(i), oy - 4], [X(i), oy + 4], 1.5) + txt(X(i), oy + 24, String(i), 19);
+      for (let j = 1; j <= 3; j++) s += seg([ox - 4, Y(j)], [ox + 4, Y(j)], 1.5) + txt(ox - 9, Y(j) + 7, String(j), 19, "end");
+      s += txt(ox - 9, oy + 24, "0", 19, "end");
       s += seg([X(a1), Y(b1)], [X(a2), Y(b2)], 3, "#b3261e");
-      s += txt(ox + 12, Y(3) - 16, `Situation ${k + 1}`, 17, "start", GRAS);
+      s += txt(ox + 12, Y(3) - 16, `Situation ${k + 1}`, 19, "start", GRAS);
     });
-    return svg(520, 400, s, `Quatre graphiques numérotés de 1 à 4, une droite dans chacun`);
+    return svg(480, 406, s, `Quatre graphiques numérotés de 1 à 4, une droite dans chacun`);
   }
 
   // Q32 — script Scratch (programme de calcul « − a » puis « × b »).
   function scratch(a, b) {
     const h = 44, gap = 4, larg = (t, taille = 17) => t.length * taille * 0.53;
-    const SOMBRE = { "#e6a92c": "#c88f1c", "#5cb1d6": "#3d97bd", "#ff8c1a": "#db6e00", "#9966ff": "#774dcb" };
+    // Correctif EN11 (Codex, 02/12) : les couleurs de Scratch, foncées pour que le texte blanc se lise (contraste ≥ 4,5:1 ;
+    // il était de 1,8 à 2,4:1). Les familles restent reconnaissables : événements, capteurs, variables, apparence, opérateurs.
+    const SOMBRE = { "#9a6a00": "#7a5300", "#1f6f94": "#175675", "#b35400": "#8a4100", "#6b3fd6": "#5230ad" };
     const bloc = (y, w, coul, dedans, chapeau) => `<rect x="10" y="${y}" width="${f1(w)}" height="${h}" rx="${chapeau ? 14 : 6}" fill="${coul}" stroke="${SOMBRE[coul]}" stroke-width="1.5"/>` + dedans;
-    const mot = (x, y, t) => txt(x, y + 28, t, 18, "start", ' fill="#ffffff" font-weight="600"');
+    const mot = (x, y, t) => txt(x, y + 28, t, 18, "start", ' fill="#ffffff" font-weight="700"');
     const pastille = (x, y, t, fond = "#ffffff", coul = TRAIT, bord = "none") => {
       const w = larg(t) + 22;
       return [`<rect x="${f1(x)}" y="${y + 8}" width="${f1(w)}" height="28" rx="14" fill="${fond}" stroke="${bord}"/>` + txt(x + w / 2, y + 28, t, 17, "middle", ` fill="${coul}"`), w];
     };
     const variable = (x, y, t) => {
       const w = larg(t) + 26;
-      return [`<rect x="${f1(x)}" y="${y + 8}" width="${f1(w)}" height="28" rx="5" fill="#db6e00"/>` + txt(x + 10, y + 28, t + " ▾", 17, "start", ' fill="#ffffff" font-weight="600"'), w + 12];
+      return [`<rect x="${f1(x)}" y="${y + 8}" width="${f1(w)}" height="28" rx="5" fill="#8a4100"/>` + txt(x + 10, y + 28, t + " ▾", 17, "start", ' fill="#ffffff" font-weight="700"'), w + 12];
     };
     let y = 10, s = "";
-    s += bloc(y, 270, "#e6a92c", mot(22, y, "quand") + `<path d="M86,${y + 12} v22 M86,${y + 12} h14 l-3 5 l3 5 h-14" stroke="#1f7a1f" stroke-width="2.5" fill="#4cbf56"/>` + mot(110, y, "est cliqué"), true);
+    s += bloc(y, 270, "#9a6a00", mot(22, y, "quand") + `<path d="M86,${y + 12} v22 M86,${y + 12} h14 l-3 5 l3 5 h-14" stroke="#1f7a1f" stroke-width="2.5" fill="#4cbf56"/>` + mot(110, y, "est cliqué"), true);
     y += h + gap;
     const [p, pw1] = pastille(118, y, "Choisir un nombre");
-    s += bloc(y, 118 + pw1 + 110, "#5cb1d6", mot(22, y, "demander") + p + mot(118 + pw1 + 10, y, "et attendre"));
+    s += bloc(y, 118 + pw1 + 110, "#1f6f94", mot(22, y, "demander") + p + mot(118 + pw1 + 10, y, "et attendre"));
     y += h + gap;
     for (const contenu of ["reponse", ["−", a], ["*", b]]) {
       const [v, vw] = variable(86, y, "Résultat");
       let x = 86 + vw, dedans = mot(22, y, "mettre") + v + mot(x, y, "à"), fin;
       x += 22;
       if (contenu === "reponse") {
-        const [q, w] = pastille(x, y, "réponse", "#5cb1d6", "#ffffff", "#3d97bd");
+        const [q, w] = pastille(x, y, "réponse", "#1f6f94", "#ffffff", "#a9d6ec");
         dedans += q; fin = x + w;
       } else {
         const [op, n] = contenu;
-        const [q, w] = pastille(x + 6, y, "Résultat", "#ffad5c", "#ffffff", "#db6e00");
+        const [q, w] = pastille(x + 6, y, "Résultat", "#b35400", "#ffffff", "#ffd2a8");
         const [qn, wn] = pastille(x + 6 + w + 30, y, String(n));
         const gw = 6 + w + 30 + wn + 6;
-        dedans += `<rect x="${f1(x)}" y="${y + 5}" width="${f1(gw)}" height="34" rx="17" fill="#59c059" stroke="#389438"/>` + q
+        dedans += `<rect x="${f1(x)}" y="${y + 5}" width="${f1(gw)}" height="34" rx="17" fill="#2e7d32" stroke="#1f5c22"/>` + q
           + txt(x + 6 + w + 15, y + 28, op, 18, "middle", ' fill="#ffffff" font-weight="700"') + qn;
         fin = x + gw;
       }
-      s += bloc(y, fin + 4, "#ff8c1a", dedans);
+      s += bloc(y, fin + 4, "#b35400", dedans);
       y += h + gap;
     }
     const [q1, w1] = pastille(166, y, "Le programme de calcul donne");
-    const [q2, w2] = pastille(166 + w1 + 34, y, "Résultat", "#ffad5c", "#ffffff", "#db6e00");
+    const [q2, w2] = pastille(166 + w1 + 34, y, "Résultat", "#b35400", "#ffffff", "#ffd2a8");
     const gw = 166 + w1 + 34 + w2 + 8 - 64;
-    const dedans = mot(22, y, "dire") + `<rect x="64" y="${y + 5}" width="${f1(gw)}" height="34" rx="17" fill="#59c059" stroke="#389438"/>`
-      + txt(76, y + 28, "regroupe", 17, "start", ' fill="#ffffff" font-weight="600"') + q1 + txt(166 + w1 + 17, y + 28, "et", 17, "middle", ' fill="#ffffff" font-weight="600"') + q2;
+    const dedans = mot(22, y, "dire") + `<rect x="64" y="${y + 5}" width="${f1(gw)}" height="34" rx="17" fill="#2e7d32" stroke="#1f5c22"/>`
+      + txt(76, y + 28, "regroupe", 17, "start", ' fill="#ffffff" font-weight="700"') + q1 + txt(166 + w1 + 17, y + 28, "et", 17, "middle", ' fill="#ffffff" font-weight="700"') + q2;
     const largeur = 64 + gw + 2;
-    s += bloc(y, largeur, "#9966ff", dedans);
+    s += bloc(y, largeur, "#6b3fd6", dedans);
     return svg(Math.round(largeur) + 24, y + h + 12, s, `Script Scratch : quand le drapeau est cliqué, demander « Choisir un nombre », mettre Résultat à réponse, mettre Résultat à Résultat − ${a}, mettre Résultat à Résultat * ${b}, dire « Le programme de calcul donne » et Résultat`);
   }
 
@@ -351,7 +355,10 @@
   // Q7 (N5) — 3/4 + 1/8
   const ADD_Q7 = [];
   for (const b of [3, 4, 5]) for (let a = 1; a < b; a++) for (let cc = 1; cc < 2 * b; cc += 2)
-    if (pgcd(a, b) === 1 && pgcd(cc, 2 * b) === 1 && 2 * a + cc < 2 * b && pgcd(2 * a + cc, 2 * b) === 1 && !(a === 3 && b === 4 && cc === 1)) ADD_Q7.push([a, b, cc]);
+    if (pgcd(a, b) === 1 && pgcd(cc, 2 * b) === 1 && 2 * a + cc < 2 * b && pgcd(2 * a + cc, 2 * b) === 1 && !(a === 3 && b === 4 && cc === 1)
+      // Correctif EN11 (vérification Codex du 02/12) : les quatre réponses ont quatre VALEURS différentes (1/4 + 1/8 donnait
+      // 3/12 et 2/8, deux pièges qui valent 1/4).
+      && new Set([(a + cc) / (3 * b), (a + cc) / (2 * b), (2 * a + cc) / (2 * b), (2 * a + cc) / (3 * b)].map((v) => v.toFixed(9))).size === 4) ADD_Q7.push([a, b, cc]);
   Q.push({
     num: 7, domaine: "NC", code: "N5", competence: "Additionner deux fractions (un dénominateur multiple de l’autre)",
     entrainement: AUTO("NC11", "Additionner et soustraire des fractions"),
