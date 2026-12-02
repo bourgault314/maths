@@ -2689,16 +2689,20 @@
     // Lot V2b (retouche B) : « □ < 30/9 < □ » — encadrer, les deux entiers ;
     // ses deux cases sont demandées à part, comme celles d'une fraction à
     // deux cases (« num » : l'entier d'avant, « den » : celui d'après).
-    const encadre = /^□ < \d+\/\d+ < □$/.test(chaine);
+    // (Lot « décomposition en deux cases » : « 51/7 = □ + □/7 » — l'entier,
+    // puis le reste, au numérateur — et « 31 = □ × 4 + □ » — le quotient,
+    // puis le reste — se demandent de même.)
+    const propre = chaine.replace(/[\u00a0\u202f]/g, " ");
+    const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre);
     let casesPosees = 0;
+    const partieSuivante = () => (casesPosees++ === 0 ? "num" : "den");
     const ajouterTexte = t => {
       if (!t) return;
       const parts = t.split("□");
       parts.forEach((part, i) => {
         if (part) ecrire(part);
         if (i < parts.length - 1) {
-          const partie = encadre ? (casesPosees === 0 ? "num" : "den") : undefined;
-          casesPosees += 1;
+          const partie = encadre ? partieSuivante() : undefined;
           morceaux.push(caseReponse ? (partie ? caseReponse(partie) : caseReponse()) : document.createTextNode("□"));
         }
       });
@@ -2717,7 +2721,7 @@
       if (avecCase && deuxCases) fraction.classList.add("dc-frac-cases");
       const num = document.createElement("span");
       num.className = "dc-frac-num";
-      if (m[1] === "□" && caseReponse) num.append(deuxCases ? caseReponse("num") : caseReponse());
+      if (m[1] === "□" && caseReponse) num.append(deuxCases ? caseReponse("num") : encadre ? caseReponse(partieSuivante()) : caseReponse());
       else num.textContent = insecable(sansParentheses(m[1]));
       const sur = document.createElement("span");
       sur.className = "sr-only";
@@ -4628,8 +4632,11 @@
     const etape = cache ? (o.etape || 0) : 3;
     const pVu = etape >= 1;
     const fini = etape >= 2;
-    const qVu = o.cherche !== "quotient" || fini;
-    const rVu = o.cherche !== "reste" || fini;
+    // (Lot « décomposition en deux cases » : « 31 = □ × 4 + □ », on cherche
+    // les deux — le quotient se montre à l'étape 2, le reste à la 3e.)
+    const deux = o.cherche === "les deux";
+    const qVu = deux ? etape >= 2 : o.cherche !== "quotient" || fini;
+    const rVu = deux ? etape >= 3 : o.cherche !== "reste" || fini;
     const L = droite - gauche;
     // La largeur d'une unité : le reste garde de quoi écrire son nombre.
     const brut = L / (o.q * o.d + o.r);
@@ -4652,7 +4659,7 @@
         + `<text x="${x0 + i * w + w / 2}" y="${y + rang / 2 + 7}" text-anchor="middle" font-size="${w < 40 ? 17 : 20}" font-weight="700" fill="#143451">${nombre(o.d)}</text>`;
     }
     // Le reste : hachuré ; nul, une case vide en pointillés.
-    const etatR = !cache ? "" : rVu ? (o.cherche === "reste" ? "trouve" : "") : "cherche";
+    const etatR = !cache ? "" : rVu ? (o.cherche === "reste" || deux ? "trouve" : "") : "cherche";
     s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
     s += pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
     // Sous les parts : combien de parts, et combien elles font.
@@ -4663,8 +4670,9 @@
   function decrirePaquets(o) {
     const cache = Boolean(o.masque);
     const etape = cache ? (o.etape || 0) : 3;
-    const qVu = o.cherche !== "quotient" || etape >= 2;
-    const rVu = o.cherche !== "reste" || etape >= 2;
+    const deux = o.cherche === "les deux";
+    const qVu = deux ? etape >= 2 : o.cherche !== "quotient" || etape >= 2;
+    const rVu = deux ? etape >= 3 : o.cherche !== "reste" || etape >= 2;
     const pVu = etape >= 1;
     return `La barre de ${nombre(o.n)}, en parts de ${nombre(o.d)} : ${qVu ? `${nombre(o.q)} parts` : "combien de parts : un nombre à trouver"}, ${pVu ? `elles font ${nombre(o.q * o.d)}` : "ce qu’elles font : un nombre à trouver"}. Le reste : ${rVu ? nombre(o.r) : "un nombre à trouver"}.`;
   }

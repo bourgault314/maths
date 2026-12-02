@@ -7137,13 +7137,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const calcul = CALCUL_CORE.genererUn(`${id}-${n}`, graine, {tour});
         if (!calcul) continue;
         for (const reponse of candidatsErreur(calcul)) {
-          const diagnostic = CALCUL_CORE.diagnostiquer(calcul, reponse);
+          // (Lot « décomposition en deux cases » : une réponse à plusieurs
+          // cases est une liste, [7, 3], tapée « 7/3 ».)
+          const ecrit = Array.isArray(reponse) && CALCUL_CORE.ecrireReponse ? CALCUL_CORE.ecrireReponse(calcul, reponse) : "";
+          const diagnostic = CALCUL_CORE.diagnostiquer(calcul, reponse, ecrit);
           // (Lot 6 « fraction à deux cases » : une réponse en fraction s'écrit
           // en fraction, « 6 × ?/? = 5 → 6/5 ».)
           // Lot K2 : et ce que l'appli DIT à l'élève pour cette réponse (le
           // retour de l'erreur dans la fiche du module) — "" s'il échoue.
           if (diagnostic && diagnostic.c === cause) {
-            trouve = {texte: calcul.texte, reponse: CALCUL_CORE.ecrireReponse ? CALCUL_CORE.ecrireReponse(calcul, reponse) : CALCUL_CORE.formaterNombre(reponse),
+            // (Lot « décomposition » : la réponse lue comme l'élève l'a écrite —
+            // « 7 + 3/7 », « 3 et 3 » pour un encadrement, jamais « 3/3 ».)
+            const ecrite = CALCUL_CORE.ecrireReponse ? CALCUL_CORE.ecrireReponse(calcul, reponse) : CALCUL_CORE.formaterNombre(reponse);
+            trouve = {texte: calcul.texte, reponse: CALCUL_CORE.reponseLisible && CALCUL_CORE.aPlusieursCases && CALCUL_CORE.aPlusieursCases(calcul) ? CALCUL_CORE.reponseLisible(calcul, ecrite) : ecrite,
               dit: retourDeLErreur(fiche, cause, calcul, reponse)};
             break boucle;
           }
@@ -7170,6 +7176,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // réponse à choisir (« Où va la virgule ? ») ne peut être fausse que
     // d'une des deux autres cases — l'exemple n'en invente pas d'autre.
     if (Array.isArray(calcul.choix)) return calcul.choix.filter(v => !CALCUL_CORE.memeNombre(v, calcul.reponse));
+    // (Lot « décomposition en deux cases » : des réponses à deux cases — les
+    // deux inversées, un reste qui fait encore une part ou un paquet.)
+    if (CALCUL_CORE.enPlusieursCases && CALCUL_CORE.enPlusieursCases(calcul)) {
+      const [x, y] = calcul.attendus;
+      const d = calcul.donnees && calcul.donnees.d;
+      // (Jamais un quotient de 0 : « 21 = 0 × 3 + 7 » ne parle à personne.)
+      const p = calcul.donnees && calcul.donnees.p;
+      return [[y, x], ...(d ? [[x - 1, y + d], [x, y + d]] : []), ...(typeof p === "number" ? [[x, p], [p, y], [x + 1, y], [x - 1, y]] : [])].filter(([a, b]) => a > 0 && b >= 0 && !(a === x && b === y));
+    }
     const valeurs = [calcul.reponse, ...Object.values(calcul.donnees || {}).filter(v => typeof v === "number")];
     const trouves = new Set();
     // (Lot 6 : une réponse en fraction à deux cases garde sa valeur exacte,
@@ -7654,12 +7669,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           // (Lot « le prof et le serveur » : personne n'a tapé ce calcul — la
           // page le fabrique pour cette erreur ; avant, il était présenté
           // comme la réponse d'un élève.)
-          const ex = el("span", "dc-exemple", `Exemple d’erreur : ${exemple.texte.replace(/□/g, "?")} → `);
-          ex.append(el("b", "", exemple.reponse));
+          // (Lot « décomposition » : les fractions à la française, jamais
+          // « 17/5 » avec une barre oblique.)
+          const ex = el("span", "dc-exemple", "Exemple d’erreur : ");
+          ecrireCalculProf(ex, exemple.texte);
+          ex.append(document.createTextNode(" → "), ecrireCalculProf(el("b", ""), exemple.reponse));
           li.append(ex);
           if (exemple.dit) {
             const dit = el("span", "dc-dit");
-            dit.append(el("i", "", "L’appli lui dit : "), document.createTextNode(`« ${exemple.dit} »`));
+            dit.append(el("i", "", "L’appli lui dit : "), document.createTextNode("« "), ecrireCalculProf(el("span", ""), exemple.dit), document.createTextNode(" »"));
             li.append(dit);
           }
         }
@@ -7836,8 +7854,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         li.append(el("b", "", nomCauseCalcul(c.module, c.cause)), document.createTextNode(` × ${c.n} · ${nomModuleCalcul(c.module)}`));
         const exemple = exempleErreur(c.module, c.cause);
         if (exemple) {
-          li.append(el("small", "", ` · ex. ${exemple.texte.replace(/□/g, "?")} → ${exemple.reponse}`));
-          if (exemple.dit) li.append(el("small", "dc-dit-fiche", `L’appli lui dit : « ${exemple.dit} »`));
+          const ex = el("small", "", " · ex. ");
+          ecrireCalculProf(ex, exemple.texte);
+          ex.append(document.createTextNode(" → "));
+          ecrireCalculProf(ex, exemple.reponse);
+          li.append(ex);
+          if (exemple.dit) {
+            const dit = el("small", "dc-dit-fiche", "L’appli lui dit : « ");
+            ecrireCalculProf(dit, exemple.dit);
+            dit.append(document.createTextNode(" »"));
+            li.append(dit);
+          }
         }
         ul.append(li);
       });
@@ -7859,8 +7886,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const exemple = exempleErreur(id, meilleure.cause, niveau);
     const morceau = document.createElement("small");
     if (exemple) {
-      morceau.append(document.createTextNode(`exemple d’erreur : ${exemple.texte.replace(/□/g, "?")} → `));
-      morceau.append(el("i", "", exemple.reponse), document.createTextNode(` · ${nom}`));
+      morceau.append(document.createTextNode("exemple d’erreur : "));
+      ecrireCalculProf(morceau, exemple.texte);
+      morceau.append(document.createTextNode(" → "), ecrireCalculProf(el("i", ""), exemple.reponse), document.createTextNode(` · ${nom}`));
     } else {
       morceau.textContent = nom;
     }
@@ -7937,8 +7965,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const ul = document.createElement("ul");
       causes.forEach(c => {
         const exemple = exempleErreur(c.module, c.cause);
-        ul.append(el("li", "", `${nomCauseCalcul(c.module, c.cause)} × ${c.n} · ${nomModuleCalcul(c.module)}`
-          + (exemple ? ` · ex. ${exemple.texte.replace(/□/g, "?")} → ${exemple.reponse}${exemple.dit ? ` · l’appli lui dit : « ${exemple.dit} »` : ""}` : "")));
+        const li = el("li", "", `${nomCauseCalcul(c.module, c.cause)} × ${c.n} · ${nomModuleCalcul(c.module)}`);
+        if (exemple) {
+          li.append(document.createTextNode(" · ex. "));
+          ecrireCalculProf(li, exemple.texte);
+          li.append(document.createTextNode(" → "));
+          ecrireCalculProf(li, exemple.reponse);
+          if (exemple.dit) {
+            li.append(document.createTextNode(" · l’appli lui dit : « "));
+            ecrireCalculProf(li, exemple.dit);
+            li.append(document.createTextNode(" »"));
+          }
+        }
+        ul.append(li);
       });
       corps.append(ul);
     }

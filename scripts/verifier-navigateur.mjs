@@ -159,6 +159,12 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-V3-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-accueil-carte-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « décomposition en deux cases » de Défi calcul (02/12/2026) : « 51/7 = □ + □/7 » et « 31 = □ × 4 + □ »
+  // au « Je tente » (juste, faux sur une case, sur les deux ; un reste de 0), le bilan, J'apprends en trois
+  // étapes d'une case, le clavier ; la fiche de l'élève dans « Ma classe » (PHP absent : cette partie n'est
+  // pas jouée, la recette le dit).
+  { fichier: "tests/defi-calcul-lot-decomposition-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/"] },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

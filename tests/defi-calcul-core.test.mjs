@@ -387,6 +387,18 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
           serie.forEach((c, i) => assert.ok(!i || c.cle !== serie[i - 1].cle, `${cle} : jamais deux fois de suite`));
         } else assert.equal(new Set(serie.map(c => c.cle)).size, serie.length, `${cle} : aucune répétition dans une série`);
         serie.forEach(calcul => {
+          // (Lot « décomposition en deux cases » : « 51/7 = □ + □/7 »,
+          // « 31 = □ × 4 + □ » — une valeur par case, juste ensemble.)
+          if (CORE.enPlusieursCases(calcul)) {
+            assert.equal(calcul.attendus.length, (calcul.texte.match(/□/g) || []).length, calcul.texte);
+            assert.deepEqual(calcul.reponse, calcul.attendus);
+            assert.ok(calcul.attendus.every(v => Number.isInteger(v) && v >= 0), calcul.texte);
+            assert.ok(CORE.estJuste(calcul, CORE.lireReponseDe(calcul, calcul.ecrite), calcul.ecrite), calcul.texte);
+            assert.match(calcul.cle, new RegExp(`^${cle}(-(\\d+(d\\d)?|x|q))+$`), "clé stable, sans texte libre");
+            if (textes.has(calcul.cle)) assert.equal(textes.get(calcul.cle), calcul.texte, "une clé = un seul calcul");
+            textes.set(calcul.cle, calcul.texte);
+            return;
+          }
           assert.equal(calcul.reponse, resoudre(calcul.texte), `${cle} : ${calcul.texte}`);
           // (Lot 7d : la seule réponse 0, le reste nul de « Quotient et reste ».
           // Lot 6 « programmes 2 » : et les × 0 des tables, M4-1.)
@@ -1308,7 +1320,8 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
     // (M1-1, lot 3a : le boulier montre le double du schéma, le même calcul.)
     assert.equal(new Set(a.textes).size, a.manipule && fiche.id !== "M1" ? 3 : 2, `${cle} : trois calculs différents`);
     assert.notEqual(a.represente.texte, a.ecris.etapes[a.ecris.etapes.length - 1].texte, `${cle} : j'écris sur un autre calcul`);
-    assert.equal(a.ecris.etapes[a.ecris.etapes.length - 1].reponse, a.ecris.reponse);
+    // (Lot « décomposition » : en plusieurs cases, J'écris finit sur la dernière.)
+    assert.equal(a.ecris.etapes[a.ecris.etapes.length - 1].reponse, CORE.enPlusieursCases(a.calculs.ecris) ? a.calculs.ecris.attendus[a.calculs.ecris.attendus.length - 1] : a.ecris.reponse);
     a.ecris.etapes.forEach(etape => assert.ok(etape.texte.includes("□") && Number.isFinite(etape.reponse), `${cle} : chaque étape a sa case et sa réponse`));
     assert.ok(a.ecris.solution.phrase.endsWith(".") && a.represente.solution.phrase.endsWith("."), `${cle} : la phrase du 2e essai faux`);
     assert.ok(a.ecris.solution.image && a.represente.solution.image, `${cle} : la réponse sur l'outil au 2e essai faux`);
@@ -2944,7 +2957,10 @@ test("modules lot 5 : les jetons, le carré à colorier — le geste est forcé"
 const LOT6 = ["F2", "F5", "F6", "F8"];
 const lot6 = cle => Array.from({length: 60}, (_, g) => ["valide", "entraine"].flatMap(genre => CORE.genererSerie(cle, {graine: g * 41 + 5, genre}))).flat();
 // Les termes d'un calcul de fractions, la case remplie : [{n, d, s}] par côté.
-function termesPleins(c) {
+function termesPleins(calcul) {
+  // (Lot « décomposition » : « 51/7 = □ + □/7 » se lit par sa vue à une
+  // case, « 51/7 = 7 + □/7 ».)
+  const c = calcul.vue || calcul;
   const lu = c.lu;
   return lu.cotes.map((termes, k) => termes.map((t, i) => (k === lu.cache.cote && i === lu.cache.i ? Object.assign({}, t, lu.cache.part === "d" ? {d: c.reponse} : {n: c.reponse}) : t)));
 }
@@ -3122,8 +3138,11 @@ test("modules lot 6 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // plus grandes que 1 ; F8-1 « 1/8 + 1/8 + 1/8 », « 3 × 1/6 » ; F8-2
     // « 1 − 1/10 − 3/10 − 2/10 ».)
     // (Lot V2b : avec les demis, la case sur l'entier, « 7/2 = □ + 1/2 ».)
-    "F5-1": c => (c.forme === "decomposer" && (parts(c) <= 30 || reponseEntiere(c) <= 9)) || (c.forme === "entier" && c.lu.cotes[0][0].d === 2),
-    "F5-2": c => (["recomposer", "entier"].includes(c.forme) && (parts(c) <= 30 || c.reponse <= 9)) || (c.lu.entre && c.lu.a / c.lu.d < 6 && c.lu.a % c.lu.d !== 0),
+    // (Lot « décomposition », choix du 02/12 : « entier et reste », les
+    // fractions jusqu'à 5 unités, sur la barre ; la sorte « entier » de
+    // l'étoile d'après, les grandes, de 6 à 9 unités.)
+    "F5-1": c => c.forme === "decomposer" && parts(c) <= 30 && c.attendus[0] <= 5,
+    "F5-2": c => (c.forme === "recomposer" && parts(c) <= 30) || (c.forme === "entier" && c.attendus[0] >= 6 && c.attendus[0] <= 9) || (c.lu.entre && c.lu.a / c.lu.d < 6 && c.lu.a % c.lu.d !== 0),
     // Lot 7e (programme du CE2) : jusqu'à 12 parts, et l'écriture « ?/8 = 1/2 ».
     "F6-1": c => ["multiplier", "multiplier-gauche"].includes(c.forme) && c.donnees.k * c.donnees.d <= 12,
     // Lot 6 « programmes 2 » (choix de Gwenaël) : F6-2, le CM1 — une
@@ -3147,6 +3166,12 @@ test("modules lot 6 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     const calculs = lot6(cle);
     calculs.forEach(c => {
       assert.ok(regle(c), `${cle} : ${c.texte}`);
+      // (Lot « décomposition » : « 51/7 = □ + □/7 », l'entier et le reste.)
+      if (CORE.enPlusieursCases(c)) {
+        const [, a, d] = /^(\d+)\/(\d+)/.exec(c.texte).map(Number);
+        assert.deepEqual(c.attendus, [Math.floor(a / d), a % d], c.texte);
+        return;
+      }
       assert.equal(c.reponse, resoudre(c.texte), `${cle} : ${c.texte}`);
       // (Lot V2b : un encadrement attend deux entiers, « 3/4 ».)
       assert.ok(c.encadre ? c.bas >= 1 && c.haut === c.bas + 1 : Number.isInteger(c.reponse) && c.reponse > 0);
@@ -3208,7 +3233,9 @@ test("modules lot 6 : les erreurs connues, reconnues avec leur phrase, sans la r
   const trouver = (cle, texte) => impose(cle, texte) || lot6(cle).find(c => avecEspaces(c.texte) === texte) || chercher(cle, texte);
   const cas = [
     ["F2-2", "1/2 + 1/4 = □/4", 2, 1], ["F2-2", "3/4 − 1/2 = □/4", 5, 2], ["F2-1", "1/2 = □/4", 1, 3], ["F2-1", "1/2 = 2/□", 2, 3], ["F2-1", "1/2 + 1/2 = □", 2, 1],
-    ["F5-1", "13/4 = 3 + □/4", 3, 1], ["F5-1", "13/4 = 3 + □/4", 10, 2], ["F5-2", "11/3 = □ + 2/3", 2, 1], ["F5-2", "11/3 = □ + 2/3", 9, 2],
+    // (Lot « décomposition » : deux cases, une réponse en deux nombres — inversés, un reste trop grand.)
+    ["F5-1", "13/4 = □ + □/4", [1, 3], 1], ["F5-1", "13/4 = □ + □/4", [2, 5], 2], ["F5-1", "13/4 = □ + □/4", [3, 2], null],
+    ["F5-2", "20/3 = □ + □/3", [2, 6], 1], ["F5-2", "20/3 = □ + □/3", [5, 5], 2],
     ["F5-2", "1 + 3/4 = □/4", 4, 3], ["F5-2", "1 + 3/4 = □/4", 3, 4],
     // (Lot V2b : « □ < 17/3 < □ », les deux entiers — plus de « même entier » donné.)
     ["F6-1", "2/3 = □/9", 8, 1], ["F6-1", "2/3 = □/9", 2, 2], ["F6-1", "2/3 = □/9", 3, 3], ["F6-2", "6/9 = □/3", 0.5, null], ["F6-2", "6/9 = □/3", 6, 2], ["F6-2", "6/9 = □/3", 3, 3],
@@ -3228,7 +3255,7 @@ test("modules lot 6 : les erreurs connues, reconnues avec leur phrase, sans la r
   const phrase = (cle, texte, reponse) => avecEspaces(CORE.diagnostiquer(trouver(cle, texte), reponse).texte);
   assert.equal(phrase("F2-2", "1/2 + 1/4 = □/4", 2), "2 : tu as calculé avec les numérateurs seuls. Les parts ne sont pas de la même taille : écris tout en quarts.");
   assert.equal(phrase("F2-1", "1/2 = □/4", 1), "1 : tu as compté des demis. Ici, on compte des quarts.");
-  assert.equal(phrase("F5-1", "13/4 = 3 + □/4", 10), "10 : tu as retiré 3 de 13. Mais 3 unités, c’est 12 quarts.");
+  assert.equal(phrase("F5-1", "13/4 = □ + □/4", [2, 5]), "5/4, c’est plus qu’une unité : le reste est toujours plus petit que 4/4.");
   assert.equal(phrase("F5-2", "1 + 3/4 = □/4", 4), "4, c’est 1 + 3. Une unité, c’est 4 quarts.");
   assert.equal(phrase("F6-1", "2/3 = □/9", 2), "2 : tu as recopié le numérateur. Quand le dénominateur est multiplié par 3, le numérateur aussi.");
   assert.equal(phrase("F8-2", "1 − 4/5 = □/5", 3), "3, c’est 4 − 1. Mais 1, c’est 5 cinquièmes : écris 1 en cinquièmes.");
@@ -3261,9 +3288,12 @@ test("modules lot 6 : la barre sur la droite et J'écris — le « ? » reste ju
       assert.equal(d.outil, "barre-droite");
       const fini = k === n;
       // L'accolade garde « ? » jusqu'à l'étape qui trouve la réponse.
-      const trouvee = a.ecris.etapes.slice(0, k).some(e => e.reponse === a.ecris.reponse);
+      // (Lot « décomposition » : « 23/6 = ? + ?/6 » — l'accolade est le reste,
+      // la dernière case.)
+      const cible = CORE.enPlusieursCases(a.calculs.ecris) ? a.calculs.ecris.attendus[a.calculs.ecris.attendus.length - 1] : a.ecris.reponse;
+      const trouvee = a.ecris.etapes.slice(0, k).some(e => e.reponse === cible);
       if (d.bas && !trouvee) assert.ok(d.bas.texte.includes("?") && !d.bas.trouve, `${cle} : l'accolade garde « ? » au dessin ${k}`);
-      if (fini) assert.ok((d.bas && d.bas.trouve) || Object.values(d.ecrits).some(e => e.trouve && e.texte === String(a.ecris.reponse)), `${cle} : le dernier dessin écrit la réponse, en vert`);
+      if (fini) assert.ok((d.bas && d.bas.trouve) || Object.values(d.ecrits).some(e => e.trouve && e.texte === String(cible)), `${cle} : le dernier dessin écrit la réponse, en vert`);
       // Les unités de même longueur, la même taille de dessin (rien ne bouge).
       assert.equal(AIDES.dessinerImage(d).match(/viewBox="([^"]+)"/)[1], AIDES.dessinerImage(dessins[0]).match(/viewBox="([^"]+)"/)[1]);
       // Une étape faite écrit son morceau en vert : la graduation réécrite
@@ -3321,7 +3351,10 @@ test("modules lot 6 : la barre sur la droite et J'écris — le « ? » reste ju
 function trouverCalcul(cle, texte) {
   const [id, n] = cle.split("-");
   const niveau = CORE.niveauDe(cle).niveau;
-  return niveau.imposes.find(c => c.texte === texte) || lot6(cle).find(c => c.texte === texte) || (() => {
+  // (Lot « décomposition » : le calcul de « On te montre » de « Fraction :
+  // entier et reste », à une case, n'est plus tiré dans les séries.)
+  const montre = niveau.apprends && niveau.apprends.calculs && niveau.apprends.calculs.montre;
+  return niveau.imposes.find(c => c.texte === texte) || lot6(cle).find(c => c.texte === texte) || (montre && montre.texte === texte ? montre : null) || (() => {
     // Les calculs de J'apprends ne sont pas dans les séries : on les relit.
     for (let g = 1; g < 400; g += 1) {
       const c = CORE.genererSerie(cle, {graine: g, total: 40}).find(x => x.texte === texte);
@@ -4017,10 +4050,19 @@ function verifierOutilLot7d(c) {
   assert.equal(aide.outil, OUTILS_7D[c.module], c.texte);
   assert.equal(CORE.manipulationDe(c), null, `${c.texte} : pas d'outil à manipuler`);
   const svg = AIDES.dessinerImage(aide);
-  sansLaReponse(svg, c.reponse, `${c.texte} (aide)`, {aria: false});
   assert.match(ariaDe(svg), /un nombre à trouver/, `${c.texte} : le lecteur d'écran ne dit pas la réponse`);
   assert.ok(textesSvg(svg).some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
   const fin = textesSvg(AIDES.dessinerImage(image)).map(avecEspaces);
+  // (Lot « décomposition en deux cases » : « 31 = □ × 4 + □ » — l'aide ne
+  // coupe pas la barre (« des parts de 4 ») et ne dit pas le reste ; la
+  // correction écrit « 7 × 4 = 28 » et le reste.)
+  if (CORE.enPlusieursCases(c)) {
+    const {q, d, r: reste} = c.donnees;
+    assert.ok(textesSvg(svg).some(t => avecEspaces(t) === `des parts de ${d}`), `${c.texte} : la barre n'est pas coupée`);
+    assert.ok(fin.includes(`${q} × ${d} = ${q * d}`) && fin.includes(String(reste)), `${c.texte} : la correction écrit les deux (${fin.join(" | ")})`);
+    return;
+  }
+  sansLaReponse(svg, c.reponse, `${c.texte} (aide)`, {aria: false});
   const r = ecrite(c.reponse);
   assert.ok(fin.some(t => t === r || t.endsWith(`= ${r}`) || t.startsWith(`${r} × `) || t === `− ${r}`), `${c.texte} : la correction écrit la réponse (${fin.join(" | ")})`);
 }
@@ -4030,7 +4072,8 @@ function verifierApprendsLot7d(fiche, niveau, cle) {
   assert.equal(a.represente.outil, OUTILS_7D[fiche.id], cle);
   assert.equal(a.image.outil, OUTILS_7D[fiche.id], cle);
   sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le dessin`, {aria: false});
-  const cherche = avecEspaces(a.calculs.ecris.texte).replace(" = □", "").replace("□", "?");
+  // (Lot « décomposition » : « 23 = ? × 4 + ? », deux cases.)
+  const cherche = avecEspaces(a.calculs.ecris.texte).replace(/ = □$/, "").replace(/□/g, "?");
   assert.ok(avecEspaces(a.ecris.consigne).startsWith(cherche), `${cle} : ${a.ecris.consigne}`);
   const svgs = a.ecris.dessins.map(AIDES.dessinerImage);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} : le dessin de J'écris se remplit`);

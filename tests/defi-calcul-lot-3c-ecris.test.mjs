@@ -112,6 +112,12 @@ function phraseVraie(texte, calcul) {
   // (Lot V2, « Pourcentage, décimal, proportion » : « 3 sur 10 = 30 sur 100 ».)
   if ((m = /^([\d ,]+) sur ([\d ,]+) = ([\d ,]+) sur ([\d ,]+)$/.exec(t))) return proches(nb(m[1]) / nb(m[2]), nb(m[3]) / nb(m[4]));
   if ((m = /^([\d ,]+) sur ([\d ,]+), c’est ([\d ,]+) %\.$/.exec(t))) return proches(nb(m[1]) / nb(m[2]) * 100, nb(m[3]));
+  // (Lot « décomposition en deux cases » : « Dans la table de 7, juste avant
+  // 51 : 49 » — le plus grand multiple de 7 qui ne dépasse pas 51.)
+  if ((m = /^Dans la table de (\d+), juste avant (\d+) : (\d+)$/.exec(t))) {
+    const [d, a, x] = [m[1], m[2], m[3]].map(Number);
+    return x % d === 0 && x <= a && a - x < d;
+  }
   return null;
 }
 const avecReponse = (texte, reponse, ecrite = null) => (blanc(texte).includes("□/□") && ecrite
@@ -214,8 +220,16 @@ function verifierEcris(cle, tire, lecon) {
     const ecrite = avecReponse(etape.texte, etape.reponse, etape.ecrite);
     assert.equal(egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
-  assert.ok(CORE.memeNombre(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.reponse), `${nom} : la dernière étape donne la réponse`);
-  assert.ok(CORE.memeNombre(ecris.reponse, calcul.reponse), nom);
+  // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
+  // l'entier, puis le reste ; la dernière donne la dernière case.)
+  if (CORE.enPlusieursCases(calcul)) {
+    assert.ok(ecris.etapes.some(e => e.reponse === calcul.attendus[0]), `${nom} : une étape trouve la première case`);
+    assert.equal(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.attendus[calcul.attendus.length - 1], `${nom} : la dernière étape donne la dernière case`);
+    assert.deepEqual(ecris.reponse, calcul.reponse, nom);
+  } else {
+    assert.ok(CORE.memeNombre(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.reponse), `${nom} : la dernière étape donne la réponse`);
+    assert.ok(CORE.memeNombre(ecris.reponse, calcul.reponse), nom);
+  }
   // La consigne : vraie quand elle est une égalité sans « ? » ; jamais la
   // réponse (sauf si le calcul lui-même l'écrit).
   const consigne = blanc(ecris.consigne || "");

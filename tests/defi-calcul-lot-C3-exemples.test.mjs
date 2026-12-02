@@ -62,6 +62,8 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
         // (Lot « les fractions de 6e » : une réponse en fraction, « 3 ÷ 7 = □/□ » → 3/7.)
         // (Lot V2b : un encadrement, « 5 < 28/5 < 6 », ses deux entiers.)
         if (c.encadre) assert.ok(espaces(phrase).includes(`${c.bas} < `) && espaces(phrase).includes(` < ${c.haut}`), `${cle} ${c.texte} : ${phrase}`);
+        // (Lot « décomposition en deux cases » : « 20 = 4 × 5 + 0 », le calcul rempli.)
+        else if (CORE.enPlusieursCases(c)) assert.ok(espaces(phrase).includes(c.attendus.reduce((t, v) => t.replace("□", String(v)), espaces(c.texte))), `${cle} ${c.texte} : ${phrase}`);
         else assert.ok(espaces(phrase).includes(c.ecrite || espaces(CORE.formaterNombre(c.reponse))), `${cle} ${c.texte} : ${phrase}`);
         assert.match(phrase, /\.$/, `${cle} : une phrase finie`);
         // Aucun mot genré, rien d'un autre calcul.
@@ -234,12 +236,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261201-2/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261130-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261202-1/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -314,5 +316,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261201-2/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261202-1/);
 });

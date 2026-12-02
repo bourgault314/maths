@@ -4255,9 +4255,28 @@
   // le calcul n'a pas pu s'écrire, `donnee` "" pour « Je ne sais pas ».
   // (Lot V2b : un encadrement, « □ < 30/9 < □ » — ses deux entiers se
   // lisent « 3 et 4 », pas comme une fraction.)
+  // Lot « décomposition en deux cases » (02/12/2026) : tout calcul à
+  // plusieurs cases (hors fraction « □/□ ») garde sa réponse case par case,
+  // « 7/3 » ; elle se relit dans son écriture — le côté de l'égalité qui
+  // porte les cases : « 51/7 = □ + □/7 » → « 7 + 3/7 », « 31 = □ × 4 + □ »
+  // → « 7 × 4 + 3 » (plus tard « 56 = □ × □ » → « 7 × 8 ») —, jamais comme
+  // la fraction 7/3.
   const ENCADREMENT_RATE = /^□ < \d+\/\d+ < □$/;
-  const lireEncadrement = (texte, reponse) => (ENCADREMENT_RATE.test(texte) && /^\d*\/\d*$/.test(reponse) && reponse !== "/"
-    ? reponse.split("/").map(t => t || "?").join(" et ") : reponse);
+  function modeleDeCases(texte) {
+    const t = String(texte || "").replace(/[\u00a0\u202f]/g, " ");
+    const n = (t.match(/□/g) || []).length;
+    if (n < 2 || /□\/□/.test(t)) return null;
+    if (ENCADREMENT_RATE.test(t)) return "□ et □";
+    const cotes = t.split(" = ").filter(cote => (cote.match(/□/g) || []).length === n);
+    return cotes.length === 1 ? cotes[0] : null;
+  }
+  function lireCasesRate(texte, reponse) {
+    const modele = modeleDeCases(texte);
+    if (!modele || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse)) return reponse;
+    const morceaux = reponse.split("/");
+    let i = 0;
+    return modele.replace(/□/g, () => morceaux[i++] || "?");
+  }
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
       const texte = ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee)));
@@ -4268,8 +4287,8 @@
         minute: r[RATES.minute],
         activite: r[RATES.activite],
         texte,
-        donnee: lireEncadrement(texte, ecrireMorceaux(deballer(r.slice(RATES.donnee, RATES.attendue)))),
-        attendue: lireEncadrement(texte, ecrireMorceaux(deballer(r.slice(RATES.attendue))))
+        donnee: lireCasesRate(texte, ecrireMorceaux(deballer(r.slice(RATES.donnee, RATES.attendue)))),
+        attendue: lireCasesRate(texte, ecrireMorceaux(deballer(r.slice(RATES.attendue))))
       };
     });
   }

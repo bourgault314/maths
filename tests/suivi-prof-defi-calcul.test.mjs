@@ -651,9 +651,12 @@ test("lot prof-serveur — « À aider », règle 1 : le vrai nombre d'arrêts d
 
 test("lot prof-serveur — « À reprendre » : « Exemple d'erreur » (la page le fabrique, personne ne l'a tapé), et le nombre sur les parcours reçus", () => {
   const reprendre = fonction("dessinerReprendre", sectionCalcul);
-  assert.match(reprendre, /`Exemple d’erreur : \$\{exemple\.texte\.replace\(\/□\/g, "\?"\)\} → `/);
+  // (Lot « décomposition » : le calcul s'écrit à la française, fractions
+  // empilées, par ecrireCalculProf — les cases restent des « ? ».)
+  assert.match(reprendre, /el\("span", "dc-exemple", "Exemple d’erreur : "\);\s*ecrireCalculProf\(ex, exemple\.texte\);\s*ex\.append\(document\.createTextNode\(" → "\)/);
   assert.doesNotMatch(sectionCalcul.replace(/^\s*\/\/.*$/gm, ""), /réponse donnée/);
-  assert.match(fonction("ligneCauseEtoile", sectionCalcul), /`exemple d’erreur : \$\{exemple\.texte\.replace\(\/□\/g, "\?"\)\} → `/);
+  assert.match(fonction("ligneCauseEtoile", sectionCalcul), /createTextNode\("exemple d’erreur : "\)\);\s*ecrireCalculProf\(morceau, exemple\.texte\);\s*morceau\.append\(document\.createTextNode\(" → "\)/);
+  assert.match(fonction("ecrireCalculProf"), /replace\(\/□\/g, "\?"\)/);
   // Le nombre : « 18 élèves sur 28 » quand les 28 ont envoyé ; sinon sur les parcours reçus.
   const o = outils([]);
   assert.equal(o.texteNombreCalcul(18, 28, 28, "Repérée chez"), "18 élèves sur 28");

@@ -169,7 +169,8 @@ test("fractions du CM1 : plus d'unité entière coupée au-delà de 12 parts, ja
   assert.ok(blocs > 300, `des blocs (${blocs})`);
   // Exemples des planches.
   const trouve = (cle, texte) => TIRAGES[cle].find(c => espaces(c.texte) === texte);
-  assert.equal(CORE.aideDe(trouve("F5-1", "17/5 = 3 + □/5")).entiers, 3);
+  // (Lot « décomposition » : « 17/5 = □ + □/5 », le même dessin, trois blocs.)
+  assert.equal(CORE.aideDe(CORE.niveauDe("F5-1").niveau.composer(CORE.mulberry32(1), 400, []).find(c => espaces(c.texte) === "17/5 = □ + □/5")).entiers, 3);
   assert.equal(CORE.aideDe(trouve("F8-3", "8/5 + 6/5 = □/5")).entiers, 1);
   const seiziemes = TIRAGES["F9-2"].find(c => /\/16/.test(c.texte));
   assert.equal(CORE.aideDe(seiziemes).outil, "fois-fraction", `${seiziemes.texte} : les flèches`);
@@ -279,9 +280,12 @@ test("les données ne changent pas : progression en version 11, clés des calcul
     // « 8/3 = 2 + □/3 » — la réponse écrite — ne sont plus imposés.)
     "F1-1": ["F1-1-1-7-10-x", "F1-1-2-x-1-10"],
     "A2-5": ["A2-5-266-x-300", "A2-5-748-x-1200"],
-    "F5-1": ["F5-1-1-13-4-1-q-3-1-1-x-4-1", "F5-1-1-11-3-1-q-3-1-1-x-3-1"],
+    // (Lot « décomposition en deux cases » : « 13/4 = □ + □/4 », « 11/3 = □ + □/3 »
+    // — l'entier devient une case, « x » ; les clés ne sont gardées nulle part.)
+    "F5-1": ["F5-1-1-13-4-1-q-x-1-1-x-4-1", "F5-1-1-11-3-1-q-x-1-1-x-3-1"],
     "M10-1": ["M10-1-2-64-5", "M10-1-23-20", "M10-1-24-5-x-10"],
-    "F5-2": ["F5-2-2-1-1-1-3-4-1-q-x-4-1", "F5-2-3-11-3-1-q-x-1-1-2-3-1"],
+    // (Lot « décomposition » : « 20/3 = □ + □/3 », une grande fraction.)
+    "F5-2": ["F5-2-2-1-1-1-3-4-1-q-x-4-1", "F5-2-3-20-3-1-q-x-1-1-x-3-1"],
     "F8-3": ["F8-3-5-3-1-1-1-2-2-q-x-2-1", "F8-3-6-11-3-1-2-1-2-q-x-3-1"],
     "F9-2": ["F9-2-1-2-5-1-3-20-1-q-x-20-1", "F9-2-2-11-4-1-7-20-2-q-x-20-1"],
     "A8-2": ["A8-2-305-296", "A8-2-4000-x-3999"]
@@ -291,7 +295,7 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   TIRAGES["M2-2"].concat(TIRAGES["F5-1"]).forEach(c => assert.match(c.cle, /^(M2|F5)-\d-/));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261201-2/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261201-2/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261202-1/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });
