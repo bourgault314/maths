@@ -71,13 +71,13 @@ test("le palier réglé par le professeur : au-delà, rien à gagner ; « fini �
 test("le dessin : des nombres bornés, le titre échappé ; la version en éléments est la même, sans HTML", () => {
   // Lot K1b : sept ceintures — 0 blanche, 1 blanche-jaune (le CP), 2 jaune (le CE1), 3 jaune-orange
   // (le CE2), 4 orange (le CM1), 5 verte (le CM2), 6 bleue (vers la 6e). L'orange a le numéro 4 (2 avant).
-  assert.deepEqual(CORE.CEINTURES.map(c => c.court), ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue"]);
+  assert.deepEqual(CORE.CEINTURES.map(c => c.court), ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"]); // (lot 5e-A : les trois du collège)
   const svg = CORE.dessinCeinture(4, {barrettes: 2, taille: 40, titre: "Ceinture orange"});
   assert.match(svg, /^<svg class="ceinture" viewBox="0 0 64 40" width="40" height="25" focusable="false" role="img" aria-label="Ceinture orange">/);
   assert.match(svg, /fill="#f58220"/);
   assert.equal((svg.match(/stroke="#ffffff"/g) || []).length, 2, "deux barrettes");
   assert.equal((CORE.dessinCeinture(1, {barrettes: 99}).match(/stroke="#ffffff"/g) || []).length, 3, "3 au plus");
-  assert.match(CORE.dessinCeinture(99), /fill="#0b67b2"/, "au-delà : la bleue");
+  assert.match(CORE.dessinCeinture(99), /fill="#10294a"/, "au-delà : la noire (lot 5e-A ; la bleue avant)");
   assert.match(CORE.dessinCeinture(-3), /fill="#ffffff"/, "en dessous : la blanche");
   assert.match(CORE.dessinCeinture(2, {vide: true, barrettes: 3}), /stroke-dasharray="3 2.4"/);
   assert.doesNotMatch(CORE.dessinCeinture(2, {vide: true, barrettes: 3}), /#ffffff" stroke-width="1.6"/, "une ceinture pas gagnée n'a pas de barrette");
@@ -125,5 +125,5 @@ test("compter : un palier se compte sur ce qui est construit", () => {
   const compte = P.compter(sansTestDePalier(P.creerParcours()), {modules: CARTE.modules.filter(f => f.construit), ordre: CARTE.ordre});
   assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6].map(n => duPalier(n).length));
   // (Lot V2 « les étoiles coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.)
-  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 23], "lot K1b : six étages");
+  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24], "lot K1b : six étages");
 });

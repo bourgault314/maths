@@ -291,10 +291,11 @@ async function cas(nom, f) {
     // Pendant que la question est posée, un autre onglet (mis à jour) écrit la version d'après.
     // (Lot K1b : la page est en version 13 — lot P1 : 14 ; « plus récente » se calcule, P.VERSION + 1.)
     const recente = JSON.stringify({version: P.VERSION + 1, epoque: 0, modules: {A1: {b: [7, 7, 7]}}, futur: "ce que cette page ne sait pas lire"});
-    await s.page.evaluate(d => localStorage.setItem("mathsgo-defi-calcul-parcours", d), recente);
+    // (Correctif 5e-A : une page plus récente écrirait la clé de la version 19, « progression ».)
+    await s.page.evaluate(d => localStorage.setItem("mathsgo-defi-calcul-progression", d), recente);
     await s.page.click("#acc-confirm-oui");
     await pause(s.page, 300);
-    assert.equal(await s.page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-parcours")), recente, "la progression plus récente est intacte, octet pour octet");
+    assert.equal(await s.page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-progression")), recente, "la progression plus récente est intacte, octet pour octet");
     assert.equal(await texte(s.page, "#suivi-repere"), "Page ancienne : recharge la page.");
     assert.equal(await s.page.isVisible("#acc-confirm-oui"), false, "la question se referme");
     assert.deepEqual(s.erreurs, []);
@@ -304,7 +305,7 @@ async function cas(nom, f) {
   await cas("11. un autre onglet a écrit une progression plus récente : l'envoi différé ne part pas, les repères de synchronisation ne sont pas réécrits", async () => {
     const s = await ouvrir(nav, base, {serveur: {parcours: lea(), revision: 3}});
     const cles = () => s.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("mathsgo-defi-calcul-")).map(k => [k, localStorage.getItem(k)]));
-    const caseDuCode = (await cles()).find(([k]) => k.startsWith("mathsgo-defi-calcul-parcours:"));
+    const caseDuCode = (await cles()).find(([k]) => k.startsWith("mathsgo-defi-calcul-progression:"));
     assert.ok(caseDuCode, "la case du code est sur l'appareil");
     const ecritsAvant = s.serveur.ecrits.length;
     // Un geste qui range la progression et programme un envoi (700 ms plus tard) : ouvrir la séance.

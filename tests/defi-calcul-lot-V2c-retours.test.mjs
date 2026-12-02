@@ -55,7 +55,10 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
   assert.notEqual(a, CORE.graineDe("7K3M9P"), "pas la graine du code tout court");
   // La page : l'empreinte du code, ou un nombre tiré à chaque visite.
   assert.match(corps("empreinteDesRetours"), /return codeSuivi \? CORE\.empreinteDeRetours\(codeSuivi\) : EMPREINTE_VISITE;/);
-  assert.match(PAGE, /const EMPREINTE_VISITE = \(Date\.now\(\) \^ Math\.floor\(Math\.random\(\) \* 4294967296\)\) >>> 0;/);
+  // (Correctif 5e-A, relecture de Codex : le nombre tiré est gardé sur l'appareil — un retour repris retrouve son premier calcul.)
+  assert.match(PAGE, /const tiree = \(\(Date\.now\(\) \^ Math\.floor\(Math\.random\(\) \* 4294967296\)\) >>> 0\) \|\| 1;/);
+  assert.match(PAGE, /const CLE_EMPREINTE_VISITE = "mathsgo-defi-calcul-visite";/);
+  assert.match(PAGE, /if \(MODE_PROF\) return tiree;/, "le mode professeur n'écrit rien sur l'appareil");
   const jour = corps("lancerCalculsDuJour");
   assert.match(jour, /const empreinte = empreinteDesRetours\(\);\s*const graine = CORE\.graineDe\(`\$\{aujourdhui\}:\$\{empreinte\}`\);/, "l'ordre du paquet : le jour et l'empreinte");
   assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/);
@@ -268,12 +271,12 @@ test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans c
 // ============================================================ 5. les données ne changent pas
 
 test("aucune donnée d'élève ne change : progression 18, carte 18, la copie prof octet pour octet, l'adresse de cache montée, VERSION", () => {
-  assert.equal(P.VERSION, 18);
-  assert.equal(CORE.VERSION_CARTE, 18);
+  assert.equal(P.VERSION, 19);
+  assert.equal(CORE.VERSION_CARTE, 19);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition)$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-2/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A)$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });

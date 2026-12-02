@@ -35,6 +35,8 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // Lot « deux appareils » (29/11/2026, correctif du 30/11), version 16 : par
 // étoile `w` (le dernier geste réglé).
 // Lot V3 « les calculs ratés » (30/11/2026), version 18 : `rates`.
+// Lot 5e-A (02/12/2026), version 19 : aucune clé de plus (cinq modules
+// neufs, neuf ceintures).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
@@ -148,12 +150,13 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
 
   }
   // Lot « deux appareils » (version 16) : un module de trois niveaux (C5,
-  // le dernier module n'en a qu'un depuis la version 15). Le niveau 1, tenu :
+  // le dernier module n'en a qu'un depuis la version 15 ; X7 depuis le lot
+  // 5e-A, version 19 : C5 n'a plus que deux niveaux). Le niveau 1, tenu :
   // son dernier geste réglé. Le niveau 2, jamais gagné : pas de geste réglé,
   // deux « Je tente » ratés et un arrêt de J'apprends. Le niveau 3, perdu une
   // fois le 2026-10-26 (rang 3) : un « Je tente » raté depuis.
   if (!entier && !pire) {
-    const c5 = p.modules.C5;
+    const c5 = p.modules.X7;
     c5.b = [c5.b[0], 0, 0];
     c5.e = [c5.e[0], null, null];
     c5.x = [c5.x[0], 0, 0];
@@ -184,9 +187,10 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   // Lot K1b : six étages. Trois ceintures gagnées, trois pas encore (une
   // date, puis null : le serveur doit garder les null à leur place) ; trois
   // tests de ceinture joués, pas à la suite ; un remplissage gardé.
-  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null];
-  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null];
-  p.quarts = [0, 0, 0, 1, 2, 3];
+  // (Lot 5e-A, version 19 : neuf places.)
+  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null, null, null, null];
+  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null, null, null, null];
+  p.quarts = [0, 0, 0, 1, 2, 3, 0, 0, 0];
   // Une séance dont rien n'est connu : -1 partout, gardé par le filtre.
   Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = -1; });
   p.jours = Array.from({length: PARCOURS.SEUILS.jours.garder}, (_, i) => PARCOURS.ajouterJours("2026-10-15", i));
@@ -195,7 +199,48 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 
+// Correctif 5e-A (relecture de Codex du 02/12) : le MAJORANT de la place sur
+// le serveur. Le pire cas ci-dessus est une progression que le moteur sait
+// écrire ; celui-ci met chaque champ de chaque étoile à sa plus grande
+// largeur, même quand deux valeurs ne vont pas ensemble dans le jeu (une
+// boîte, un « Je tente » raté et une échéance à la fois) : les 252 places,
+// réservées et neuves comprises, douze causes à deux chiffres, neuf dates de
+// ceinture et de test. Aucune progression ne peut être plus grosse. Il ne
+// passe pas par normaliserParcours (qui le ramènerait au jeu) : c'est le
+// filtre du serveur qui doit le garder entier (lancer.php).
+export function majorantParChamp() {
+  const p = JSON.parse(JSON.stringify(parcoursComplet({pire: true, causes: PARCOURS.SEUILS.causes})));
+  delete p.prenom;
+  const S = PARCOURS.SEUILS;
+  const date = "2026-11-20";
+  // x : raté (1) + 2e calcul (2) + la sorte × 4 (60 au plus) ; ar : 9 arrêts × 3 + la reprise « seul ».
+  const xMax = 1 + 2 + 4 * S.sortes;
+  const arMax = 9 * 3 + PARCOURS.REPRISE.seul;
+  PARCOURS.CODES.forEach(id => {
+    const fois = valeur => Array.from({length: PARCOURS.NIVEAUX[id]}, () => valeur);
+    p.modules[id] = {vu: date, b: fois(S.revision.boites), e: fois(date), a: fois(1), x: fois(xMax), r: fois(S.tente.essais), q: fois(date),
+      pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX),
+      c: Object.fromEntries(Array.from({length: S.causes}, (_, i) => [String(99 - i), S.compteur]))};
+  });
+  p.ceintures = Array.from({length: S.ceintures.nombre}, () => date);
+  p.paliers = Array.from({length: S.ceintures.nombre}, () => date);
+  p.quarts = Array.from({length: S.ceintures.nombre}, () => S.ceintures.quarts - 1);
+  // Le reste à sa plus grande largeur aussi : l'époque, la séance, et la
+  // première séance du journal (−1 dans le pire cas : « rien de connu »).
+  p.epoque = 1000000;
+  Object.assign(p.seance, {etape: S.seance.etapes, n: S.compteur});
+  p.seance.p[4] = 99;
+  Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = p.journal[champ][1]; });
+  return p;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes("--majorant")) {
+    const cible = new URL("../_serveur/tests/parcours-majorant-defi-calcul.json", import.meta.url);
+    writeFileSync(cible, JSON.stringify(majorantParChamp()) + "\n");
+    console.log(`Majorant écrit : ${fileURLToPath(cible)}`);
+    process.exit(0);
+  }
   const json = JSON.stringify(parcoursComplet(), null, 2) + "\n";
   if (process.argv.includes("--ecrire")) {
     const cible = new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url);

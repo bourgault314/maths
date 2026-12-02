@@ -46,7 +46,7 @@ const textes = cle => new Set(vivier(cle).map(c => espaces(c.texte)));
 
 test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le CP, la jaune-orange pour le CE2", () => {
   assert.deepEqual(CORE.PALIERS.map(p => [p.n, p.nom, p.classes]), [[1, "Le CP", "CP"], [2, "Le CE1", "CE1"], [3, "Le CE2", "CE2"], [4, "Le CM1", "CM1"], [5, "Le CM2", "CM2"],
-    [6, "La 6e", "6e"]]);
+    [6, "La 6e", "6e"], [7, "La 5e", "5e"], [8, "La 4e", "4e"], [9, "La 3e", "3e"]]); // (lot 5e-A : les trois étages du collège)
   assert.deepEqual(CORE.CEINTURES.map(c => [c.n, c.nom, c.court, [...c.couleurs]]), [
     [0, "Ceinture blanche", "blanche", ["#ffffff"]],
     [1, "Ceinture blanche-jaune", "blanche-jaune", ["#ffffff", "#f9bf3b"]],
@@ -54,21 +54,23 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
     [3, "Ceinture jaune-orange", "jaune-orange", ["#f9bf3b", "#f58220"]],
     [4, "Ceinture orange", "orange", ["#f58220"]],
     [5, "Ceinture verte", "verte", ["#147447"]],
-    [6, "Ceinture bleue", "bleue", ["#0b67b2"]]]);
+    [6, "Ceinture bleue", "bleue", ["#0b67b2"]],
+    // (Lot 5e-A : les trois du collège.)
+    [7, "Ceinture violette", "violette", ["#7b42b4"]], [8, "Ceinture marron", "marron", ["#8a4c0a"]], [9, "Ceinture noire", "noire", ["#10294a"]]]);
   // La couleur d'une ceinture (un seul mot, pour qui n'en veut qu'une) : la dernière.
-  assert.deepEqual(CORE.CEINTURES.map(c => c.couleur), ["#ffffff", "#f9bf3b", "#f9bf3b", "#f58220", "#f58220", "#147447", "#0b67b2"]);
+  assert.deepEqual(CORE.CEINTURES.map(c => c.couleur), ["#ffffff", "#f9bf3b", "#f9bf3b", "#f58220", "#f58220", "#147447", "#0b67b2", "#7b42b4", "#8a4c0a", "#10294a"]);
   assert.ok(CORE.CEINTURES.every(c => Object.isFrozen(c) && Object.isFrozen(c.couleurs)));
   // Une ceinture par étage, dans l'ordre : la ceinture n se gagne à l'étage n.
   assert.equal(CORE.CEINTURES.length, CORE.PALIERS.length + 1);
-  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers], [6, 6]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [20, 26, 23, 34, 43, 23] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
-  assert.equal(CORE.ORDRE.length, 169); // (lot V2 : dix-huit de plus, 151 avant)
+  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers, P.SEUILS.seance.etagesMax], [9, 6, 7]); // (lot 5e-A : neuf places, la 6e par défaut, la 5e au plus)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [20, 26, 23, 34, 43, 24] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
+  assert.equal(CORE.ORDRE.length, 170); // (lot V2 : dix-huit de plus, 151 avant)
   assert.deepEqual(CARTE.modules.flatMap(m => m.paliers).filter(Boolean).sort(), CORE.ORDRE.map(etageDe).sort(), "la carte donnée au moteur porte les mêmes étages");
   // Les trois étages du haut n'ont pas changé de contenu : seuls leurs numéros (2, 3, 4 → 4, 5, 6).
   const AVANT = require("./defi-calcul-lot-K1b-version-12.json").carte.etages;
   const tri = liste => [...liste].sort();
   // (Lot « la 6e complète » : la 6e a les mêmes étoiles, et dix de plus.)
-  const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1"];
+  const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1", "M11-3"]; // (lot 5e-A : M11-3)
   assert.deepEqual([duEtage(4).filter(k => k !== "F1-4"), duEtage(5), duEtage(6).filter(k => !NEUVES_6E.includes(k) && k !== "P1-4")].map(tri), [AVANT[1], AVANT[2], AVANT[3]].map(tri), "le CM1, le CM2, la 6e : les mêmes étoiles");
   // Et le premier étage d'avant, ses 44 étoiles : dans les trois premiers d'aujourd'hui, avec les neuf étoiles neuves.
   // (Lot V2 : et les seize neuves des bases ; F1-4 est au CM1, P1-4 en 6e.)
@@ -140,7 +142,7 @@ test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a qu
   // Passer la dizaine demande le complément à la dizaine de la même taille ; ajouter 9, d'ajouter des dizaines.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
   // (Lot P1 : tout est ouvert dès le premier jour.)
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 23]]);
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 24]]); // (lot 5e-A : M11-3)
   const aGagner = carte.etages[0].lignes.flatMap(l => l.etoiles).filter(e => e.etat === "aGagner").map(e => e.cle);
   assert.deepEqual(aGagner, ["A1-1", "A10-1", "A2-1", "M1-1"], "la première étoile de chaque ligne");
   // Le réglage du professeur : la carte s'arrête à son étage.
@@ -341,7 +343,7 @@ test("une ceinture fermée : blanche dedans, un pointillé de 2 dans la couleur 
   const traits = n => [...CORE.dessinCeinture(n, {vide: true}).matchAll(/<g fill="none" stroke="(#[0-9a-f]{6})" stroke-width="([\d.]+)" stroke-linejoin="round" stroke-dasharray="([\d. ]+)"(?: stroke-dashoffset="(-?[\d.]+)")?>/g)]
     .map(m => [m[1], m[2], m[3], m[4] || ""]);
   // Une couleur : le même pointillé sur les pans et sur le nœud.
-  [[0, "#9fb4c4"], [1, "#f9bf3b"], [2, "#f9bf3b"], [4, "#f58220"], [5, "#147447"], [6, "#0b67b2"]].forEach(([n, couleur]) => {
+  [[0, "#9fb4c4"], [1, "#f9bf3b"], [2, "#f9bf3b"], [4, "#f58220"], [5, "#147447"], [6, "#0b67b2"], [7, "#7b42b4"], [8, "#8a4c0a"], [9, "#10294a"]].forEach(([n, couleur]) => {
     assert.deepEqual(traits(n), [[couleur, "2", "3 2.4", ""], [couleur, "2", "3 2.4", ""]], `ceinture ${n}`);
   });
   // Deux couleurs franches : un tiret jaune, un tiret orange, tour à tour (3 de tiret, 2,4 de blanc : 3 + 2,4 + 3 + 2,4 = 10,8).
@@ -355,7 +357,7 @@ test("une ceinture fermée : blanche dedans, un pointillé de 2 dans la couleur 
   const svg = CORE.dessinCeinture(3, {taille: 96, titre: "Ceinture jaune-orange", barrettes: 9});
   assert.match(svg, /^<svg class="ceinture" viewBox="0 0 64 40" width="96" height="60" focusable="false" role="img" aria-label="Ceinture jaune-orange">/);
   assert.equal((svg.match(/stroke="#ffffff"/g) || []).length, 3);
-  assert.equal(CORE.dessinCeinture(99), CORE.dessinCeinture(6));
+  assert.equal(CORE.dessinCeinture(99), CORE.dessinCeinture(9)); // (lot 5e-A : la noire, la dernière)
   assert.equal(CORE.dessinCeinture(-2), CORE.dessinCeinture(0));
   assert.equal(CORE.dessinCeinture(2.9), CORE.dessinCeinture(2));
   // La version en éléments (celle que la page pose) dit la même chose.
@@ -375,7 +377,7 @@ test("une ceinture fermée : blanche dedans, un pointillé de 2 dans la couleur 
 test("le professeur et Mon espace : six étages dans les comptes, la ceinture portée de 0 à 6", () => {
   const p0 = P.creerParcours();
   const compte = P.compter(p0, CARTE);
-  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 20], [2, 26], [3, 23], [4, 34], [5, 43], [6, 23]]);
+  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 20], [2, 26], [3, 23], [4, 34], [5, 43], [6, 24]]); // (lot 5e-A : M11-3 en 6e)
   // Les ceintures gagnées une à une : la portée monte de 0 à 6, la prochaine suit, « fini » à la sixième.
   for (let gagnees = 0; gagnees <= 6; gagnees += 1) {
     const p = P.creerParcours();
@@ -384,7 +386,7 @@ test("le professeur et Mon espace : six étages dans les comptes, la ceinture po
     assert.deepEqual([c.porte, c.prochaine, c.fini], [gagnees, gagnees < 6 ? gagnees + 1 : null, gagnees === 6], `${gagnees} ceintures`);
     const r = P.resumeProf(P.normaliserParcours(p, {aujourdhui: J}), CARTE, J);
     assert.equal(r.ceintures.porte, gagnees);
-    assert.equal(r.ceintures.dates.length, 6);
+    assert.equal(r.ceintures.dates.length, 9); // (lot 5e-A : neuf places)
     assert.ok(CORE.CEINTURES[r.ceintures.porte], "la ceinture portée a un nom et un dessin");
   }
   // Réglé jusqu'au CE2 : trois ceintures à gagner, pas une de plus.

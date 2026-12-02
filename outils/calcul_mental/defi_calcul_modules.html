@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261202-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261202-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -291,9 +291,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261202-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261202-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261202-1"></script>
+  <script src="./defi_calcul_core.js?v=20261202-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261202-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261202-2"></script>
   <script>
     (() => {
       "use strict";
@@ -477,8 +477,19 @@
       // attendant qu'il réponde. Sans code, et en mode professeur : 10
       // minutes, tout.
       let reglagesDeLEleve = PARCOURS.chargerReglagesOnglet(stockageSession(), codeSuivi);
+      // Lot 5e-A (02/12/2026) : « La 5e » se construit cachée — le réglage
+      // du professeur l'ouvre (« jusqu'à la 5e ») ; sans code, la clé
+      // « ?essai=1 » la montre (comme les mondes en préparation de SPLAT!),
+      // et rien ne part au serveur (un visiteur sans code n'envoie rien). Un
+      // élève qui a un code n'en tient aucun compte : c'est son professeur
+      // qui règle.
+      const ESSAI_5E = !eleveDansOnglet && REQUETE.get("essai") === "1";
       function reglagesSeance() {
-        return MODE_PROF || !codeSuivi ? PARCOURS.reglagesParDefaut() : reglagesDeLEleve;
+        if (MODE_PROF || !codeSuivi) {
+          const defaut = PARCOURS.reglagesParDefaut();
+          return ESSAI_5E ? Object.assign({}, defaut, {palier: PARCOURS.SEUILS.seance.etagesMax}) : defaut;
+        }
+        return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;
       // Le réglage reçu vaut tout de suite, même si l'onglet ne peut pas le
@@ -2344,11 +2355,21 @@
         const vise = suite.type === "etoile" ? cleDe(suite.module, suite.niveau) : "";
         // Les étages : la ceinture de chacun et son compte (lot P1, planche
         // P1-1 A : « gagnée », sinon « 17/33 » ; tout est ouvert).
-        $("carte-etages").replaceChildren(...carte.etages.map(e => {
+        // Lot 5e-A (choix A de Gwenaël, 02/12, planche des onglets) : plus de
+        // six étages — l'école (CP à CM2) sur une rangée, le collège centré
+        // dessous ; à l'ordinateur, une rangée au-dessus de la ceinture. Six
+        // étages ou moins : une rangée, comme avant.
+        const deuxRangs = carte.etages.length > 6;
+        $("carte-etages").classList.toggle("deux-rangs", deuxRangs);
+        $("carte-etages").style.setProperty("--etages", String(carte.etages.length));
+        $("carte-etages").parentElement.classList.toggle("deux-rangs", deuxRangs);
+        $("carte-etages").replaceChildren(...carte.etages.map((e, rang) => {
           const bouton = document.createElement("button");
           bouton.type = "button";
           const ici = e.etage === etage.etage;
           bouton.className = `ck-onglet${ici ? " ici" : ""}`;
+          // (Le premier onglet du collège : centré sous ceux de l'école.)
+          if (deuxRangs && rang === 5) bouton.style.setProperty("--depart", String(6 - (carte.etages.length - 5)));
           const mot = document.createElement("span");
           mot.textContent = e.ceinture ? "gagnée" : `${e.etoiles}/${e.total}`;
           bouton.append(ceintureDeLEtage(e, 34), mot);
@@ -2368,9 +2389,13 @@
         const texte = document.createElement("span");
         texte.className = "txt";
         const nom = document.createElement("b");
-        nom.textContent = soude(MODE_PROF ? `${nomCeinture(etage.etage)} · ${CORE.PALIERS[etage.etage - 1].classes.replace(" et choix pédagogiques", "")}` : nomCeinture(etage.etage));
+        // Lot 5e-A (question de Gwenaël du 02/12 : « une indication de ce
+        // qu'ils sont en train de faire ») : la classe, sous le nom de la
+        // ceinture, avant le compte — « La 6e · 17 étoiles sur 24 », pour
+        // tous (le mode professeur l'avait dans le nom).
+        nom.textContent = soude(nomCeinture(etage.etage));
         const compte = document.createElement("span");
-        compte.textContent = texteCompte(etage);
+        compte.textContent = soude(`${CORE.PALIERS[etage.etage - 1].nom} · ${texteCompte(etage)}`);
         texte.append(nom, compte);
         porteur.classList.toggle("prof", MODE_PROF);
         porteur.replaceChildren(ceintureDeLEtage(etage, 76), texte, $("acc-notice-bouton"));
@@ -4272,7 +4297,22 @@
       // des retours de l'élève — un hachage de son code (le code lui-même
       // n'entre dans aucune graine) ; un visiteur sans code : un nombre tiré
       // à chaque visite (deux visiteurs n'ont plus les mêmes calculs).
-      const EMPREINTE_VISITE = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+      // (Correctif 5e-A, relecture de Codex du 02/12 : le nombre tiré est
+      // gardé sur l'appareil. Tiré à chaque ouverture, un retour raté puis
+      // repris le lendemain ne retrouvait pas son premier calcul, et le 2e
+      // pouvait reposer la même réponse. Deux appareils, deux visiteurs : deux
+      // nombres. Le mode professeur n'écrit rien sur l'appareil.)
+      const CLE_EMPREINTE_VISITE = "mathsgo-defi-calcul-visite";
+      const EMPREINTE_VISITE = (() => {
+        const tiree = ((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0) || 1;
+        if (MODE_PROF) return tiree;
+        try {
+          const lu = Number(storage().getItem(CLE_EMPREINTE_VISITE));
+          if (Number.isInteger(lu) && lu > 0 && lu < 4294967296) return lu;
+          storage().setItem(CLE_EMPREINTE_VISITE, String(tiree));
+        } catch (_) {}
+        return tiree;
+      })();
       function empreinteDesRetours() {
         return codeSuivi ? CORE.empreinteDeRetours(codeSuivi) : EMPREINTE_VISITE;
       }

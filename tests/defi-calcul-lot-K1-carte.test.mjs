@@ -73,11 +73,11 @@ const tenir = (cles, options) => P.normaliserParcours(cles.reduce((p, k) => pose
 // (Lot V2 « les étoiles coupées » : 169 étoiles — le CP 20, le CE1 26, le
 // CE2 23, le CM1 34, la 6e 23.)
 test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque ligne suit l'ordre de la carte", () => {
-  assert.equal(CARTE.ordre.length, 169);
+  assert.equal(CARTE.ordre.length, 170);
   const rang = new Map(CARTE.ordre.map((k, i) => [k, i]));
   const dans = CARTE.lignes.flatMap(l => l.cles);
-  assert.equal(dans.length, 169);
-  assert.equal(new Set(dans).size, 169, "aucune étoile dans deux lignes");
+  assert.equal(dans.length, 170);
+  assert.equal(new Set(dans).size, 170, "aucune étoile dans deux lignes");
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
   assert.equal(CARTE.lignes.length, 40);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]);
@@ -133,7 +133,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 20, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 43, 0, 0], [6, true, 23, 0, 0]]);
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 20, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 43, 0, 0], [6, true, 24, 0, 0]]);
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -451,7 +451,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   const bases = duEtage(1);
   // (Lot V2 : 20 au CP.)
   assert.equal(bases.length, 20, "lot K1b : le CP");
-  assert.deepEqual(P.SEUILS.ceintures, {nombre: 6, quarts: 4, barrettes: 3});
+  assert.deepEqual(P.SEUILS.ceintures, {nombre: 9, quarts: 4, barrettes: 3});
   for (const [n, quarts] of [[0, 0], [4, 0], [5, 1], [9, 1], [10, 2], [14, 2], [15, 3], [19, 3]]) {
     const c = P.etatCeintures(tenir(bases.slice(0, n)), CARTE);
     assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [0, 1, n, 20, quarts], `${n} étoiles`);
@@ -460,7 +460,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   const cm2 = duEtage(5);
   for (const [n, quarts] of [[10, 0], [11, 1], [21, 1], [22, 2], [32, 2], [33, 3], [42, 3]]) {
     const q = tenir(cm2.slice(0, n));
-    q.ceintures = [J, J, J, J, null, null];
+    q.ceintures = [J, J, J, J, null, null, null, null, null];
     const c = P.etatCeintures(P.normaliserParcours(q, {aujourdhui: J}), CARTE);
     assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [4, 5, n, 43, quarts], `CM2 : ${n} étoiles`);
   }
@@ -472,7 +472,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   const r = tenter(p, derniere);
   assert.deepEqual(r.ceintures, [1]);
   p = r.parcours;
-  assert.deepEqual(p.ceintures, [J, null, null, null, null, null]);
+  assert.deepEqual(p.ceintures, [J, null, null, null, null, null, null, null, null]);
   const carte = P.carteEleve(p, CARTE, {aujourdhui: J});
   assert.deepEqual(carte.etages.map(e => [e.ouvert, e.quarts]), [[true, 4], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0]]);
   assert.deepEqual([carte.courant, P.etatCeintures(p, CARTE).porte, P.etatCeintures(p, CARTE).prochaine], [2, 1, 2]);
@@ -486,7 +486,7 @@ test("une ceinture gagnée ne se reprend jamais, la porte ne se referme pas ; un
   p = retour(retour(p, bases[5], false).parcours, bases[5], false).parcours;
   p = retour(retour(p, bases[5], false, plus(1)).parcours, bases[5], false, plus(1)).parcours;
   assert.equal(etat(p, bases[5], plus(1)).aRegagner, true);
-  assert.deepEqual(p.ceintures, [plus(-3), null, null, null, null, null], "la première ceinture reste");
+  assert.deepEqual(p.ceintures, [plus(-3), null, null, null, null, null, null, null, null], "la première ceinture reste");
   const carte = P.carteEleve(p, CARTE, {aujourdhui: plus(1)});
   assert.deepEqual([carte.etages[0].etoiles, carte.etages[0].quarts, carte.etages[1].ouvert], [19, 4, true], "l'étage 2 reste ouvert");
   // Sans la ceinture : la porte était ouverte (toutes gagnées un jour), elle
@@ -495,7 +495,7 @@ test("une ceinture gagnée ne se reprend jamais, la porte ne se referme pas ; un
   poser(q, bases[19], {b: 0, e: null, d: plus(-4), plusChamps: {pe: 1}});
   q = P.normaliserParcours(q, {aujourdhui: J});
   assert.equal(P.carteEleve(q, CARTE, {aujourdhui: J}).etages[1].ouvert, true, "gagnée un jour : la porte est ouverte");
-  assert.deepEqual(q.ceintures, [null, null, null, null, null, null]);
+  assert.deepEqual(q.ceintures, [null, null, null, null, null, null, null, null, null]);
   const deuxieme = duEtage(2)[0];
   const r = tenter(q, deuxieme);
   assert.deepEqual([r.reussi, r.ceintures], [true, []], "il avance à l'étage 2 ; pas encore de ceinture");
@@ -512,7 +512,7 @@ test("l'étoile « à voir en classe » ne bloque pas la porte mais retient la c
   assert.deepEqual([etat(p, derniere, jour).aVoir, etat(p, derniere, jour).attend], [true, null]);
   const carte = P.carteEleve(p, CARTE, {aujourdhui: jour});
   assert.deepEqual([carte.etages[0].etoiles, carte.etages[0].ceinture, carte.etages[0].quarts, carte.etages[1].ouvert], [19, null, 3, true]);
-  assert.deepEqual(p.ceintures, [null, null, null, null, null, null], "la ceinture attend la dernière étoile");
+  assert.deepEqual(p.ceintures, [null, null, null, null, null, null, null, null, null], "la ceinture attend la dernière étoile");
   const c = P.continuer(p, CARTE, {aujourdhui: jour});
   assert.deepEqual([c.type, ETAGE[cle(c)]], ["etoile", 2], "« Continuer » l'emmène à l'étage suivant");
   // Deux arrêts seulement : la ceinture attend. (Lot P1 : l'étage 2 est ouvert de toute façon — tout est ouvert.)
@@ -555,12 +555,12 @@ test("G9 — un changement de carte ne fait jamais reculer la ceinture qui se re
   assert.equal(P.etatCeintures(p, avant).quarts, 2, "9 sur 17 : deux quarts");
   assert.equal(P.etatCeintures(p, CARTE).quarts, 1, "sans rien garder, 9 sur 20 n'en ferait qu'un");
   const repris = P.garderRemplissage(p, avant, {aujourdhui: J});
-  assert.deepEqual(repris.quarts, [2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(repris.quarts, [2, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual([P.etatCeintures(repris, CARTE).quarts, P.etatCeintures(repris, CARTE).etoiles, P.etatCeintures(repris, CARTE).total], [2, 9, 20], "l'écran garde ses deux quarts ; le compte dit vrai");
   assert.equal(P.carteEleve(repris, CARTE, {aujourdhui: J}).etages[0].quarts, 2);
   // Le remplissage gardé ne donne jamais la ceinture, et suit les deux appareils.
   assert.equal(P.etatCeintures(repris, CARTE).porte, 0);
-  assert.deepEqual(P.fusionner(p, repris, {aujourdhui: J}).quarts, [2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(P.fusionner(p, repris, {aujourdhui: J}).quarts, [2, 0, 0, 0, 0, 0, 0, 0, 0]);
   // Une étoile perdue ne fait pas reculer sous ce qui a été gardé ; au-delà, le compte reprend la main.
   assert.equal(P.etatCeintures(tenir(garde.slice(0, 17)), CARTE).quarts, 3);
 });
@@ -794,7 +794,7 @@ test("la fusion : l'époque la plus haute gagne en bloc ; ceintures, tests de ce
   const d = P.creerParcours();
   Object.assign(d, {ceintures: [plus(-5), plus(-1), null, null, null, null], paliers: [plus(-9), null, null, null, null, null], jours: [plus(-1)], quarts: [0, 1, 3, 0, 0, 0]});
   const f = P.fusionner(c, d, {aujourdhui: J});
-  assert.deepEqual([f.ceintures, f.paliers, f.jours, f.quarts], [[plus(-5), plus(-1), null, null, null, null], [plus(-9), plus(-1), null, null, null, plus(-4)], [plus(-2), plus(-1)], [0, 2, 3, 0, 1, 0]]);
+  assert.deepEqual([f.ceintures, f.paliers, f.jours, f.quarts], [[plus(-5), plus(-1), null, null, null, null, null, null, null], [plus(-9), plus(-1), null, null, null, plus(-4), null, null, null], [plus(-2), plus(-1)], [0, 2, 3, 0, 1, 0, 0, 0, 0]]);
 });
 
 // ------------------------------------------------------------ les versions (B1)
@@ -816,13 +816,13 @@ test("B1 — une progression d'une version plus récente n'est jamais lue, fusio
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 —
   // la page plus récente, en 17.)
   // (Lot V2 « les étoiles coupées » : 17 — la page plus récente, en 18.)
-  assert.equal(P.VERSION, 18);
+  assert.equal(P.VERSION, 19);
   const stockage = fauxStockage();
   const mien = tenter(P.creerParcours(), "A1-1").parcours;
   assert.equal(P.sauver(stockage, mien, ""), true);
   // Une page plus récente (version 14 depuis le lot K1b, un format que ce moteur ne connaît
   // pas) écrit dans la même case : des listes plus longues, un champ neuf.
-  const futur = {version: 19, epoque: 0, prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
+  const futur = {version: 20, epoque: 0, prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
   const cle13 = P.cleStockage("", stockage);
   stockage.setItem(cle13, JSON.stringify(futur));
   const ecrituresAvant = stockage.ecritures();
@@ -899,7 +899,7 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
   assert.deepEqual(lu.modules.M1.x, [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(lu.modules.M1.c, {5: 6});
   assert.deepEqual([lu.seance.p, lu.seance.n, lu.seance.i, lu.epoque], [[0, 0, 0, 0, 0], 0, 0, 0]);
-  assert.deepEqual([lu.ceintures, lu.quarts], [[null, J, null, null, J, null], [0, 2, 0, 0, 3, 0]], "six étages : coupées à 6, chaque valeur à sa place");
+  assert.deepEqual([lu.ceintures, lu.quarts], [[null, J, null, null, J, null, J, J, null], [0, 2, 0, 0, 3, 0, 3, 3, 0]], "neuf étages (lot 5e-A ; six au lot K1b) : coupées à 9, chaque valeur à sa place");
   assert.deepEqual(P.normaliserParcours(lu, {aujourdhui: J}), lu, "stable en une lecture");
   // Le jour de repli est le jour de la lecture passé à la fonction, pas l'horloge du poste.
   const sans = JSON.parse(JSON.stringify(propre));
@@ -943,7 +943,7 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   p = P.normaliserParcours(p, {aujourdhui: J});
   for (let n = 0; n < 3; n += 1) p = apprendre(p, "A2-1", arretee(), plus(n - 3)).parcours;
   const r = P.resumeProf(p, CARTE, J);
-  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 169]);
+  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 170]);
   const a1 = r.modules.find(m => m.id === "A1");
   // (Lot V2 : A1 a huit étoiles — les cinq neuves, jamais touchées.)
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir", "gris", "gris", "gris", "gris", "gris"], [3, 5, 0, 0, 0, 0, 0, 0], false, [0, 0, 1, 0, 0, 0, 0, 0]]);

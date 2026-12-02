@@ -299,7 +299,7 @@ export async function laisser(n = 6) { for (let i = 0; i < n; i += 1) await tic(
 
 // ------------------------------------------------------------ la page rejouée
 
-const FONCTIONS = ["el", "messager", "raisonDe", "nomAffiche", "ordreDeLaFeuille", "motDe", "numerosOuverts", "accesDe",
+const FONCTIONS = ["el", "messager", "avecEtages", "raisonDe", "nomAffiche", "ordreDeLaFeuille", "motDe", "numerosOuverts", "accesDe",
   "ajoutsApres", "parLaClasse", "recordsOuvertsPourLaClasse", "lesApplisConnues", "nomDeLAppli", "ajoutDe",
   "numeroAjoute", "etatReglage", "copierEtat", "poserQuiVoit", "listeDePrenoms", "detailsDeLaClasse", "libelleDe",
   "ouvrirRegler", "fermerRegler", "caseACocher", "grilleDesEleves", "dessinerRegler", "casesDeLaClasse", "lignePlus",
@@ -340,6 +340,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
   const sources = `${constante("APPLIS")}\n${constante("LISTES_PAR_ELEVE")}\n${constante("DERNIER_NUMERO")}\n${constante("COULEURS_MONDES")}
     const DELAI_ACCES_MS = ${delai};
     ${constante("SANS_VERIFICATION")}
+    ${constante("PALIERS_CALCUL")}
     let reglage = null, reglageEnCours = false;
     let {classe, eleves} = lireServeur();
     let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart;

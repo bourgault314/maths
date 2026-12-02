@@ -137,7 +137,7 @@ test("30 au plus, les plus récents ; un calcul que l'alphabet ne sait pas écri
 
 test("une progression de version 17 se relit sans rien perdre (`rates` vide) ; la version 18 garde ses calculs ratés", () => {
   assert.equal(V17.version, 17);
-  assert.equal(P.VERSION, 18);
+  assert.equal(P.VERSION, 19);
   const relue = P.normaliserParcours(V17, {aujourdhui: "2026-12-01"});
   const commeV18 = P.normaliserParcours(Object.assign({}, V17, {version: 18, rates: []}), {aujourdhui: "2026-12-01"});
   assert.deepEqual(relue, commeV18);
@@ -211,11 +211,11 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
 
 test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 690 nombres", () => {
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 42049});
+  assert.deepEqual(pire, {cles: 2191, octets: 43507});
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   const applis = lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'longueurs' => \['rates' => 690\]/);
-  assert.match(applis, /'version_min' => 18,/);
+  assert.match(applis, /'version_min' => 19,/);
   assert.equal(T, 23);
   assert.equal(30 * T, 690);
   // G4 : la forme place par place a 23 bornes (la minute : 0 à 1 439), et « entiere ».
@@ -234,7 +234,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261202-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261202-2"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {
@@ -266,7 +266,8 @@ function stockageDeTest() {
   };
 }
 const caseDe = stockage => {
-  const brut = [...stockage.cases.entries()].find(([cle]) => cle.startsWith("mathsgo-defi-calcul-parcours"));
+  // (Correctif 5e-A : la case de la version 19, sous sa clé à elle.)
+  const brut = [...stockage.cases.entries()].find(([cle]) => cle.startsWith("mathsgo-defi-calcul-progression"));
   return brut ? JSON.parse(brut[1]) : null;
 };
 
@@ -313,7 +314,8 @@ test("B2 — « Effacer mon historique » (la case retirée) : un onglet resté 
   // Le premier onglet efface (le vrai bouton : PARCOURS.effacer, puis un parcours vide en mémoire).
   P.effacer(s, "");
   un = P.creerParcours();
-  assert.equal(caseDe(s), null);
+  // (Correctif 5e-A : la case n'est plus retirée mais vidée, d'une époque plus haute — comme Anzan.)
+  assert.deepEqual([caseDe(s).epoque, Object.keys(caseDe(s).modules).length, caseDe(s).rates.length], [1, 0, 0]);
   // Le second écrit encore : sa case relue est absente, rien à réunir.
   deux = noter(deux, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2}), "2026-12-01", 602);
   P.sauver(s, deux, "");

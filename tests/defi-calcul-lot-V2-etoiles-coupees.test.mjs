@@ -19,6 +19,9 @@ import {createRequire} from "node:module";
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+// (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
+// neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length === 6 ? [...v, ...Array(3).fill(champ === "quarts" ? 0 : null)] : v);
 const CARTE = CORE.carte();
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const V16 = JSON.parse(lire("../_serveur/tests/parcours-version-16-defi-calcul.json"));
@@ -34,10 +37,10 @@ const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2"
 const BASES = {"M4-3": 2, "M4-4": 5, "M4-5": 3, "M4-6": 4, "M4-7": 6, "M4-8": 10};
 
 test("la carte : 169 étoiles, les dix-huit neuves au bout de leur module, chacune juste après l'étoile d'où elle vient", () => {
-  assert.equal(CORE.ORDRE.length, 169);
+  assert.equal(CORE.ORDRE.length, 170);
   assert.deepEqual([...CORE.NEUVES_V2], NEUVES);
-  assert.equal(new Set(CORE.ORDRE).size, 169);
-  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [8, 13, 8, 2, 4, 4]);
+  assert.equal(new Set(CORE.ORDRE).size, 170);
+  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [8, 13, 9, 2, 4, 4]); // (lot 5e-A : M4-9, réservé)
   // Les identifiants ne bougent pas : les niveaux neufs sont après ceux d'avant.
   const avant = {A1: 3, M1: 9, M4: 2, M5: 1, F1: 3, P1: 1};
   NEUVES.forEach(cle => assert.ok(de(cle).niveau > avant[de(cle).module], `${cle} : après les niveaux d'avant`));
@@ -107,11 +110,11 @@ test("les bases des tables : pas de leçon ici, J'apprends ouvre Défi tables ; 
 });
 
 test("version 17 : une progression de version 16 se relit sans rien perdre ; les places neuves repartent vides ; la sorte gardée des étoiles changées s'efface", () => {
-  assert.equal(P.VERSION, 18); // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
+  assert.equal(P.VERSION, 19); // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
   assert.equal(P.VERSION_16, 16);
   assert.equal(V16.version, 16, "le témoin vient d'un moteur de version 16");
   const lu = P.normaliserParcours(copie(V16), {aujourdhui: JOUR});
-  assert.equal(lu.version, 18);
+  assert.equal(lu.version, 19);
   assert.deepEqual(Object.keys(lu.modules), Object.keys(V16.modules));
   const changees = {};
   CHANGEES.forEach(cle => { const {module, niveau} = de(cle); (changees[module] = changees[module] || []).push(niveau - 1); });
@@ -120,10 +123,16 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
     Object.keys(l).forEach(champ => {
       if (!Array.isArray(l[champ])) { assert.deepEqual(lu.modules[id][champ], l[champ], `${id}.${champ}`); return; }
       const attendu = champ === "x" ? l.x.map((x, i) => ((changees[id] || []).includes(i) ? x & 3 : x)) : l[champ];
-      assert.deepEqual(lu.modules[id][champ].slice(0, l[champ].length), attendu, `${id}.${champ} : les places d'avant`);
+      // (Lot 5e-A, version 19 : une place qu'aucune page ne jouait — réservée, ou coupée à la taille de la carte v3 —
+      // repart vide ; les autres gardent tout.)
+      const module = CARTE.modules.find(m => m.id === id);
+      const jouable = i => Boolean(module) && module.paliers[i] > 0 && `${id}-${i + 1}` !== "M11-3";
+      const k = Math.min(l[champ].length, P.NIVEAUX[id]);
+      attendu.slice(0, k).forEach((v, i) => { if (jouable(i)) assert.deepEqual(lu.modules[id][champ][i], v, `${id}.${champ}[${i}] : les places d'avant`); });
+      lu.modules[id][champ].forEach((v, i) => { if (!jouable(i)) assert.ok(!v, `${id}.${champ}[${i}] : une place qu'aucune page ne jouait reste vide`); });
     });
   });
-  ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], V16[champ], champ));
+  ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], neufPlaces(champ, V16[champ]), champ));
   // Une copie de version 16 qui porterait quelque chose aux places neuves (abîmée, trafiquée) : rien n'est lu.
   const trafiquee = copie(V16);
   trafiquee.modules.A1 = Object.assign({}, trafiquee.modules.A1, {b: [0, 0, 0, 7, 7, 7, 7, 7], d: [null, null, null, JOUR, JOUR, JOUR, JOUR, JOUR]});
@@ -134,23 +143,23 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   // fusion donne à la relecture suivante part une fois — comme en version 16 ; puis plus rien.)
   const o = {aujourdhui: JOUR, carte: CARTE};
   const r = P.recevoir(P.creerParcours(), copie(V16), o);
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 18]);
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 19]);
   const r2 = P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), o);
   assert.equal(P.recevoir(r2.parcours, copie(Object.assign({}, r2.parcours, {prenom: ""})), o).apporte, false);
   // Une version 19 n'est pas lue (lot V3 : 18 l'est).
-  assert.equal(P.tropRecente({version: 19}), true);
+  assert.equal(P.tropRecente({version: 20}), true);
   assert.equal(P.tropRecente({version: 18}), false);
   // Le serveur : version_min 18 (17 au lot V2).
   const applis = lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 18,/);
+  assert.match(bloc, /'version_min' => 19,/);
 });
 
 test("un élève qui tenait « Tables de 2 à 5 » la garde ; ses étoiles d'avant restent à leur place, les neuves sont à gagner", () => {
   const brut = {version: 16, modules: {M4: {b: [4, 0], e: ["2026-12-04", null], d: ["2026-11-27", null], s: ["2026-11-27", null], x: [6, 0], g: [3, 0]},
     A1: {b: [4, 4, 0], e: ["2026-12-04", "2026-12-05", null], d: ["2026-11-27", "2026-11-28", null], s: ["2026-11-27", "2026-11-28", null], g: [1, 2, 0]}}};
   const lu = P.normaliserParcours(brut, {aujourdhui: JOUR});
-  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot 5e-A : M4-9, réservé)
   assert.equal(lu.modules.M4.x[0], 2, "la sorte ratée de « Tables de 2 à 5 » s'efface, le second calcul qui attend reste");
   assert.deepEqual(lu.modules.A1.b, [4, 4, 0, 0, 0, 0, 0, 0]);
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: JOUR});

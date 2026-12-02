@@ -19,6 +19,9 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+// (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
+// neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length === 6 ? [...v, ...Array(3).fill(champ === "quarts" ? 0 : null)] : v);
 const CARTE = CORE.carte();
 const lire = chemin => readFile(new URL(chemin, import.meta.url), "utf8");
 const V14 = JSON.parse(await lire("./defi-calcul-lot-6e-version-14.json"));
@@ -31,16 +34,16 @@ const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
   // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
   // (Lot V2 « les étoiles coupées » : 17 ; la 16 se relit aussi.)
-  assert.equal(P.VERSION, 18);
+  assert.equal(P.VERSION, 19);
   assert.equal(P.VERSION_16, 16);
   assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");
   assert.equal(P.NIVEAUX.F11, 3);
   assert.equal(P.NIVEAUX.D16, 1);
-  assert.equal(P.CODES[P.CODES.length - 1], "D16", "le module neuf est le dernier : aucun rang ne bouge");
+  assert.equal(P.CODES[P.CODES.indexOf("D16") - 1], "C5", "D16 est venu après les réservés d’avant (lot 5e-A : E1, L1, L2, F15, M14 après lui) : aucun rang ne bouge");
   // Les modules réservés gardent la taille de leur ligne : les niveaux pas encore construits sont réservés.
   // (Lot V2 : P1 a une ligne de 4 — « Pourcentages usuels en fraction », P1-4, après les deux réservés.)
-  assert.deepEqual(["D10", "D11", "D12", "D14", "F10", "P1", "P2"].map(id => P.NIVEAUX[id]), [3, 3, 2, 3, 3, 4, 3]);
+  assert.deepEqual(["D10", "D11", "D12", "D14", "F10", "P1", "P2"].map(id => P.NIVEAUX[id]), [3, 2, 2, 3, 2, 4, 3]); // (lot 5e-A : D11 et F10 à 2, leur taille de la carte v3)
   ["D10", "D11", "D12", "D14", "F10", "P1", "P2"].forEach(id => {
     const fiche = CORE.moduleDe(id);
     assert.equal(fiche.niveaux.length + fiche.enReserve, P.NIVEAUX[id], id);
@@ -71,7 +74,7 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
       });
     });
     assert.ok(!("D16" in apres.modules), "D16 n'est pas joué");
-    ["seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "epoque", "prenom"].forEach(champ => assert.deepEqual(apres[champ], avant[champ], champ));
+    ["seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "epoque", "prenom"].forEach(champ => assert.deepEqual(apres[champ], neufPlaces(champ, avant[champ]), champ));
     assert.deepEqual(apres.rates, [], "lot V3 : pas de calcul raté dans une copie d'avant");
     // Ce que l'élève voit : les mêmes étoiles tenues, gagnées un jour, à regagner ; les dix
     // neuves ne sont ni tenues ni gagnées ; aucune étoile ouverte ne se ferme, sauf…
@@ -113,7 +116,7 @@ test("la ceinture de la 6e d'avant, gagnée sur 12 étoiles, reste portée ; les
   const carte = P.carteEleve(apres, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
   // (Lot V2 : 23 — « Pourcentages usuels en fraction », P1-4, en plus.)
-  assert.deepEqual([sixieme.total, sixieme.etoiles], [23, 12]);
+  assert.deepEqual([sixieme.total, sixieme.etoiles], [24, 12]);
   const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
   NEUVES.forEach(cle => assert.notEqual(par.get(cle).etat, "gagnee", cle));
 });
@@ -144,7 +147,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
   Object.entries(paire.fusion.modules).forEach(([id, l]) => ["b", "e", "x", "pe", "g"].forEach(champ => {
     assert.deepEqual(ab.modules[id][champ].slice(0, l[champ].length), l[champ], `${id}.${champ}`);
   }));
-  assert.deepEqual(ab.ceintures, paire.fusion.ceintures);
+  assert.deepEqual(ab.ceintures, neufPlaces("ceintures", paire.fusion.ceintures));
   // Une étoile neuve gagnée en 15 ne se perd pas contre une version 14.
   // (P1-1, « Pourcentage, fraction, décimal », ouvre sa ligne.)
   const gagne = P.appliquerTentative(a15, {module: "P1", niveau: 1, reponses: Array.from({length: P.calculsDeTentative(CARTE, "P1", 1)}, () => ({juste: true, ms: 1500}))}, options);
@@ -154,9 +157,9 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
   assert.deepEqual(P.fusionner(copie(paire.a), gagne.parcours, options), f);
 });
 
-test("une version plus récente (19 depuis le lot V3) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
+test("une version plus récente (20 depuis le lot 5e-A, 19 depuis le lot V3) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 19});
+  const futur = Object.assign(copie(t.parcours), {version: 20});
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);
@@ -170,11 +173,12 @@ test("une version plus récente (19 depuis le lot V3) n'est jamais lue ; une ver
 test("le serveur : D16 dans le motif des modules, version_min 15 ; la copie du moteur pour la page du professeur", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 18,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 19,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   // Le motif des codes de modules accepte D16 (et refuse un code qui n'existe pas).
   const motif = bloc.match(/'motifs' => \['\/([^']+)\/'/);
   assert.ok(motif, "le motif des modules est déclaré");
-  const re = new RegExp(motif[1]);
+  // (Correctif 5e-A : la fin absolue « \z » de PHP s'écrit « $ » en JavaScript, sans le saut de ligne final.)
+  const re = new RegExp(motif[1].replace(/\\z$/, "$"));
   assert.ok(re.test("D16"), "D16 passe");
   P.CODES.forEach(id => assert.ok(re.test(id), `${id} passe`));
   ["D17", "Z1"].forEach(id => assert.ok(!re.test(id), `${id} ne passe pas`));

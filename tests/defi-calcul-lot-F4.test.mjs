@@ -47,7 +47,8 @@ test("lot 6-0 : une ceinture gagnée cette semaine est dans « À féliciter » 
   assert.deepEqual(P.resumeSuivi(p, {aujourdhui: plus(2)}).feliciter, [{type: "ceinture", ceinture: 2}], "la jaune (cette semaine), pas la blanche-jaune (la semaine d'avant)");
   assert.deepEqual(P.resumeSuivi(p, {aujourdhui: plus(0)}).feliciter, [], "pas avant le jour où elle est gagnée");
   const prof = await lire("../_serveur/public/prof/index.php");
-  assert.match(prof, /const NOMS_CEINTURES = \["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue"\];/);
+  // (Lot 5e-A : les trois ceintures du collège, sur une ligne de plus.)
+  assert.match(prof, /const NOMS_CEINTURES = \["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue",\s+"ceinture violette", "ceinture marron", "ceinture noire"\];/);
   // (Lot K1b, choix de Gwenaël le 26/11 : la classe entre parenthèses, « ceinture blanche-jaune (CP) gagnée ».)
   assert.match(prof, /\$\{NOMS_CEINTURES\[x\.ceinture - 1\]\} \(\$\{CLASSES_CEINTURES\[x\.ceinture - 1\]\}\) gagnée/);
   // La page prof dit « J'apprends arrêté 3 fois » d'un niveau jamais appris

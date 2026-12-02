@@ -337,7 +337,26 @@
   // progression de version 17 se relit SANS RIEN PERDRE (`rates` vide). Le
   // serveur refuse l'écriture d'une page de version 17 (« version_min »
   // 18) : elle effacerait `rates`.
-  const VERSION = 18;
+  // Version 19 (lot 5e-A « l'étage de la 5e », 02/12/2026 ; carte v3 du
+  // collège, décidée par Gwenaël le 02/12) : LA TABLE DES MODULES DE TOUT LE
+  // COLLÈGE, chaque module à son nombre d'étoiles définitif, et neuf étages
+  // (les ceintures violette, marron et noire). Aucune clé neuve dans un
+  // module ; des modules neufs (E1, L1, L2, F15, M14 : 26 clés chacun) ;
+  // `ceintures`, `paliers` et `quarts` passent de 6 à 9 places. Les modules
+  // réservés (jamais jouables) prennent leur taille définitive, plus courte
+  // ou plus longue ; M4 gagne une place au bout (« Décomposer avec les
+  // tables », 5e) et M11 aussi (« Quotient et reste : diviseur à deux
+  // chiffres », 6e — la seule étoile neuve qu'un élève voit avec le réglage
+  // par défaut). Une progression de version 18 (ou plus ancienne) se relit
+  // SANS RIEN PERDRE : ses lignes gardent ce qu'elles avaient à chaque place
+  // jouable ; ce qu'une page d'avant ne pouvait pas écrire (les places
+  // neuves, les modules neufs, les places réservées) repart vide
+  // (viderNeuves18) ; ses calculs ratés restent. Les RANGS ne se
+  // recalculent pas sur les longueurs (rangDe : figés aux longueurs de la
+  // version 18, les places neuves à la suite). Le serveur refuse l'écriture
+  // d'une page de version 18 (« version_min » 19) : elle couperait les
+  // ceintures à six places et jetterait M11-3.
+  const VERSION = 19;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -347,7 +366,20 @@
   const VERSION_15 = 15;
   const VERSION_16 = 16;
   const VERSION_17 = 17;
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-parcours";
+  const VERSION_18 = 18;
+  // Les versions relues telles quelles (12 passe d'abord par sa reprise).
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19]);
+  // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
+  // de l'appareil change de clé à la version 19. Une page de version 18
+  // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
+  // aucune des deux ne peut plus écrire par-dessus l'autre (le stockage de
+  // l'appareil n'a pas de verrou : entre la lecture et l'écriture d'un
+  // onglet, l'autre pouvait écrire, et une étoile gagnée disparaissait).
+  // L'ancienne case est relue et réunie à la neuve (rattacherAncienne) ;
+  // elle n'est jamais retirée, sauf par « Effacer mon historique » et la
+  // purge. Les versions d'après la 19 gardent la clé neuve (versionEnAvance).
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression";
+  const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -362,7 +394,31 @@
   // (version 9) : F6 4, F9 3. Lot C2 (version 11) : M1 6, D8 5. Lot K1b
   // (version 13) : A10 5, A11 4, A2 6, A3 5, A5 5, M1 9. Lot V2 (version
   // 17) : A1 8, M1 13, M4 8, M5 2, F1 4, P1 4.
+  // Lot 5e-A (version 19) : la table de la carte v3 du collège (partie 6) —
+  // M4 9, M11 3 ; les réservés à leur taille définitive (R1 1, R2 2, R3 1,
+  // R4 2, R5 3, X2 2, X4 2, X5 2, X6 2, C5 2, D11 2, D13 1, D15 2, F7 2,
+  // F10 2, P3 3, P4 4) ; cinq modules neufs à la fin (E1 6, L1 4, L2 8,
+  // F15 2, M14 1). L'ordre des codes ne change pas : les neufs viennent
+  // après D16.
   const NIVEAUX = Object.freeze({
+    A1: 8, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
+    P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
+    X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 4, C5: 2,
+    // Lot « la 6e complète » (version 15) : un module neuf, à la fin.
+    D16: 1,
+    // Lot 5e-A (version 19) : les modules neufs du collège, à la fin.
+    E1: 6, L1: 4, L2: 8, F15: 2, M14: 1
+  });
+  const CODES = Object.freeze(Object.keys(NIVEAUX));
+  // La table de la version 18, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
+  // à relire une copie d'avant le lot 5e-A (viderNeuves18). Elle ne suit
+  // PAS la carte si celle-ci change plus tard.
+  const NIVEAUX_18 = Object.freeze({
     A1: 8, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
     M4: 8, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 2, M12: 3,
     C1: 3, C3: 3, C4: 2,
@@ -371,10 +427,25 @@
     D10: 3, D11: 3, D12: 2, D13: 3, D14: 3, D15: 3, F7: 3, F10: 3, F12: 2, F13: 3,
     P1: 4, P2: 3, P3: 4, P4: 3, R1: 2, R2: 3, R3: 3, R4: 3, R5: 4, R6: 2,
     X1: 3, X2: 3, X3: 2, X4: 3, X5: 4, X6: 3, X7: 3, C2: 4, C5: 3,
-    // Lot « la 6e complète » (version 15) : un module neuf, à la fin.
     D16: 1
   });
-  const CODES = Object.freeze(Object.keys(NIVEAUX));
+  // Les places qu'une page de version 18 pouvait jouer (de 0), par module :
+  // M4 0 à 7, M11 0 et 1… — les autres places d'une copie d'avant repartent
+  // vides. Ce sont les niveaux construits de la version 18 : la liste est
+  // écrite ici, figée, et un test la compare au noyau de la version 18.
+  const JOUABLES_18 = Object.freeze({
+    A1: 8, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 8, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 2, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    // (P1-2 et P1-3 étaient réservés : P1-1 et P1-4 seulement.)
+    D10: 2, D11: 1, D12: 1, D14: 1, F10: 1, P1: Object.freeze([1, 4]), P2: 1, D16: 1
+  });
+  const jouable18 = (id, niveau) => {
+    const j = JOUABLES_18[id];
+    return Array.isArray(j) ? j.includes(niveau) : niveau <= (j || 0);
+  };
 
   // Lot K1b : la coupe des bases, telle qu'elle était le jour où la version
   // 12 est devenue la version 13 (elle ne sert qu'à relire une version 12 :
@@ -425,12 +496,22 @@
   // après module, aux longueurs de la version 16) ; les 18 places neuves
   // prennent les rangs suivants (229 à 246), dans l'ordre de NEUVES_V2 du
   // noyau (celui de NEUVES_16, juste au-dessus).
+  // Lot 5e-A (version 19) : les rangs restent ceux de la version 18 — ils
+  // se comptent sur NIVEAUX_18 (figée), jamais sur les longueurs du jour
+  // (règle 14) ; les places neuves de la version 19 (au-delà de la longueur
+  // de la version 18, et les modules neufs) prennent les rangs suivants
+  // (247…), module après module, dans l'ordre des codes. Une place réservée
+  // qui a disparu (R1-2…) garde son rang, qui ne sert plus.
+  const CODES_18 = Object.freeze(Object.keys(NIVEAUX_18));
   const RANGS = (() => {
     const debut = {};
     const neuves = {};
     let rang = 0;
-    CODES.forEach(id => { debut[id] = rang; rang += NIVEAUX[id] - (NEUVES_16[id] ? NEUVES_16[id].length : 0); });
+    CODES_18.forEach(id => { debut[id] = rang; rang += NIVEAUX_18[id] - (NEUVES_16[id] ? NEUVES_16[id].length : 0); });
     Object.keys(NEUVES_16).forEach(id => NEUVES_16[id].forEach(i => { neuves[`${id}-${i + 1}`] = rang; rang += 1; }));
+    CODES.forEach(id => {
+      for (let n = (NIVEAUX_18[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
 
@@ -442,8 +523,11 @@
   function competenceDeRang(rang) {
     const neuve = Object.keys(RANGS.neuves).find(cle => RANGS.neuves[cle] === rang);
     if (neuve) return {module: neuve.split("-")[0], niveau: Number(neuve.split("-")[1])};
-    const id = CODES.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX[code] - (NEUVES_16[code] ? NEUVES_16[code].length : 0));
-    return id ? {module: id, niveau: rang - RANGS.debut[id] + 1} : null;
+    const id = CODES_18.find(code => rang >= RANGS.debut[code] && rang < RANGS.debut[code] + NIVEAUX_18[code] - (NEUVES_16[code] ? NEUVES_16[code].length : 0));
+    if (!id) return null;
+    const niveau = rang - RANGS.debut[id] + 1;
+    // (Une place réservée disparue au lot 5e-A : plus de compétence.)
+    return niveau <= NIVEAUX[id] ? {module: id, niveau} : null;
   }
 
   const SEUILS = Object.freeze({
@@ -555,7 +639,7 @@
     // 4 le CM1, 5 le CM2, 6 vers la 6e : tout), réglé par le professeur ;
     // au-delà, rien ne se montre.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 6}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 6, etagesMax: 7}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -572,7 +656,9 @@
     // se remplit de sa couleur quart par quart (choix de Gwenaël du 22/11) ;
     // `barrettes` : ce que lit encore la page du professeur (3 au plus).
     // (Lot K1b : six étages, six ceintures à gagner.)
-    ceintures: Object.freeze({nombre: 6, quarts: 4, barrettes: 3})
+    // (Lot 5e-A : neuf étages déclarés, neuf places ; un étage sans étoile
+    // ne se montre pas et sa ceinture ne se gagne pas.)
+    ceintures: Object.freeze({nombre: 9, quarts: 4, barrettes: 3})
   });
 
   // Le plan de la séance en cours, `seance.p` : cinq nombres. Plus aucun
@@ -697,8 +783,11 @@
   }
 
   // Jusqu'à quel étage va l'appli : 1 à 6 ; tout le reste vaut 6 (tout).
+  // Lot 5e-A : 7 aussi, « jusqu'à la 5e » (SEUILS.seance.etagesMax) ; le
+  // défaut reste 6 (`paliers`) — la 5e ne se montre que si le professeur
+  // la choisit (ou `?essai=1` pour un visiteur sans code).
   function palierDeSeance(valeur) {
-    return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.paliers ? valeur : SEUILS.seance.paliers;
+    return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
 
   // Lot K1b : ce que règle le professeur, « jusqu'où va l'appli ». Le réglage
@@ -1308,7 +1397,8 @@
       });
       modules[id] = neuve;
     });
-    const quatre = SEUILS.ceintures.nombre - 2;
+    // (Les quatre ceintures de la version 12 : un nombre figé.)
+    const quatre = 4;
     const ceintures = normaliserDates(brut.ceintures, quatre);
     const tests = normaliserDates(brut.paliers, quatre);
     const quarts = normaliserListe(brut.quarts, quatre, SEUILS.ceintures.quarts - 1);
@@ -1394,6 +1484,23 @@
       COUPEES_16[id].forEach(i => { ligne.x[i] &= X_RATE + X_SECOND; });
     });
   }
+  // Lot 5e-A (version 19) : ce qu'une copie de version 18 ou plus ancienne
+  // ne pouvait pas écrire repart vide — les modules neufs (E1, L1, L2,
+  // F15, M14) et, dans chaque ligne, toute place qu'une page de version 18
+  // ne jouait pas (les places neuves, M4-9 et M11-3 ; les places réservées).
+  // Les places jouables gardent tout. Les lignes ont déjà la longueur du
+  // jour (normaliserModule) : une place réservée disparue est déjà coupée.
+  function viderNeuves18(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_18, id)) { delete parcours.modules[id]; return; }
+      const ligne = parcours.modules[id];
+      const vide = moduleVide(id);
+      for (let i = 0; i < NIVEAUX[id]; i += 1) {
+        if (jouable18(id, i + 1)) continue;
+        Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; });
+      }
+    });
+  }
   // (Une progression ne porte que les modules touchés : un module absent est
   // vide.)
   function viderNeuves15(parcours) {
@@ -1418,12 +1525,12 @@
     parcours.epoque = entier(brut.epoque, 0, 1000000);
     const jour = dateOuNull(aujourdhui) || jourLocal();
     const lue = versionDe(brut);
-    const xMax = lue === VERSION || lue === VERSION_17 || lue === VERSION_16 || lue === VERSION_15 || lue === VERSION_14 ? X_MAX : X_RATE + X_SECOND;
+    const xMax = lue >= VERSION_14 ? X_MAX : X_RATE + X_SECOND;
     // (Les étoiles neuves de La 6e : vides dans une copie d'avant la version
     // 15 — viderNeuves15.)
-    const ancienne = lue !== VERSION && lue !== VERSION_17 && lue !== VERSION_16 && lue !== VERSION_15;
+    const ancienne = lue < VERSION_15;
     if (lue === VERSION_REPRISE) brut = reprendreVersion12(brut, jour);
-    else if (lue !== VERSION && lue !== VERSION_17 && lue !== VERSION_16 && lue !== VERSION_15 && lue !== VERSION_14 && lue !== VERSION_13) return parcours;
+    else if (!RELUES.has(lue)) return parcours;
     if (brut.modules && typeof brut.modules === "object" && !Array.isArray(brut.modules)) {
       CODES.forEach(id => {
         if (!Object.prototype.hasOwnProperty.call(brut.modules, id)) return;
@@ -1432,7 +1539,9 @@
     }
     if (ancienne) viderNeuves15(parcours);
     // (Lot V2 : les étoiles neuves et les sortes des étoiles coupées.)
-    if (lue !== VERSION && lue !== VERSION_17) viderNeuves16(parcours);
+    if (lue < VERSION_17) viderNeuves16(parcours);
+    // (Lot 5e-A : les places et les modules neufs du collège.)
+    if (lue < VERSION) viderNeuves18(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1466,7 +1575,8 @@
     parcours.paliers = normaliserDates(brut.paliers, SEUILS.ceintures.nombre);
     parcours.quarts = normaliserListe(brut.quarts, SEUILS.ceintures.nombre, SEUILS.ceintures.quarts - 1);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
-    parcours.rates = lue === VERSION ? normaliserRates(brut.rates) : [];
+    // (Lot 5e-A : ceux d'une copie de version 18 restent.)
+    parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
     return parcours;
   }
 
@@ -1982,7 +2092,9 @@
   function carteEleve(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
-    const reglage = prof ? SEUILS.ceintures.nombre : palierDeSeance(palier);
+    // (Lot 5e-A : le mode professeur montre tout jusqu'à la 6e, la 5e avec
+    // `?essai=1` seulement.)
+    const reglage = prof ? Math.max(SEUILS.seance.paliers, palierDeSeance(palier)) : palierDeSeance(palier);
     const etages = plan.etages.filter(e => e.etoiles.length && e.etage <= reglage).map(({etage, lignes}) => {
       const q = quartsDe(p, plan, etage);
       return {
@@ -3307,9 +3419,51 @@
     return typeof valeur === "string" && valeur.length === LONGUEUR_EMPREINTE && /^[0-9a-f]+$/.test(valeur);
   }
 
-  function cleStockage(code, stockage) {
+  // La clé de la case d'un code (ou de l'appareil, sans code). `base` : la
+  // clé neuve (par défaut) ou celle des versions 12 à 18 (CLE_STOCKAGE_18).
+  function cleStockage(code, stockage, base) {
+    const racine = base || CLE_STOCKAGE;
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? racine + ":" + empreinteCode(propre, selAppareil(stockage)) : racine;
+  }
+
+  // Correctif 5e-A : l'ancienne case (versions 12 à 18), relue et réunie à
+  // `parcours` (la case neuve, ou ce que la page a en mémoire) — la fusion
+  // de deux appareils : rien de ce que l'une ou l'autre avait ne disparaît.
+  // Une époque PLUS HAUTE dans l'ancienne case n'a pas de sens (après le FTP,
+  // une page de version 18 ne lit plus rien du serveur : elle n'apprend
+  // aucune restauration) : ramenée à celle de `parcours`, ses étoiles
+  // rejoignent les autres (le choix de Flash Anzan, 29/11). Plus BASSE : la
+  // case date d'avant un « Recommencer à zéro » ou un « Effacer mon
+  // historique », elle perd en bloc. `parcours` absent : l'ancienne case
+  // seule (le premier démarrage en version 19).
+  // On retient ce qui a été réuni (le texte de la case) : tant qu'il ne
+  // change pas, rien n'est à refaire (caseAncienne) ; une page de version 18
+  // écrit toujours toute sa progression, une réunion plus tard rattrape
+  // donc tout ce qu'une écriture glissée entre deux aurait apporté.
+  const anciennesReunies = new Map();
+  function rattacherAncienne(stockage, code, parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+    const cle = cleStockage(code, stockage, CLE_STOCKAGE_18);
+    let brut = null;
+    try {
+      brut = stockage ? stockage.getItem(cle) : null;
+    } catch (_) {
+      brut = null;
+    }
+    anciennesReunies.set(cle, brut || "");
+    if (!brut) return parcours;
+    let lu = null;
+    try {
+      lu = JSON.parse(brut);
+    } catch (_) {
+      lu = null;
+    }
+    if (!lu || typeof lu !== "object" || Array.isArray(lu) || tropRecente(lu)) return parcours;
+    const ancienne = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
+    if (!parcours) return ancienne;
+    const ici = normaliserParcours(parcours, {aujourdhui});
+    if (ancienne.epoque > ici.epoque) ancienne.epoque = ici.epoque;
+    return fusionner(ici, ancienne, {aujourdhui, carte, palier});
   }
 
   // Sous un code, jamais de prénom dans la case durable.
@@ -3320,13 +3474,20 @@
   // Une copie écrite par une page plus récente (versionEnAvance) n'est pas
   // interprétée : le parcours rendu est vide, et rien ne s'écrira par-dessus
   // (sauver le refuse). Une copie d'une version d'avant la 12 repart de zéro.
+  // Correctif 5e-A : la case neuve, et l'ancienne réunie (rattacherAncienne).
   function charger(stockage, code) {
+    let neuve = null;
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
-      if (!brut) return creerParcours();
-      return sansPrenomSousCode(normaliserParcours(JSON.parse(brut)), code);
+      neuve = brut ? sansPrenomSousCode(normaliserParcours(JSON.parse(brut)), code) : null;
     } catch (_) {
-      return creerParcours();
+      neuve = null;
+    }
+    try {
+      if (neuve && tropRecente(neuve)) return neuve;
+      return rattacherAncienne(stockage, code, neuve) || creerParcours();
+    } catch (_) {
+      return neuve || creerParcours();
     }
   }
 
@@ -3404,7 +3565,7 @@
       } catch (_) {
         lu = null;
       }
-      if (lu && typeof lu === "object" && versionDe(lu) === VERSION && entier(lu.epoque, 0, 1000000) === propre.epoque) {
+      if (lu && typeof lu === "object" && versionDe(lu) >= VERSION_18 && versionDe(lu) <= VERSION && entier(lu.epoque, 0, 1000000) === propre.epoque) {
         propre.rates = fusionnerRates(propre.rates, lu.rates);
       }
       stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
@@ -3435,16 +3596,26 @@
     } catch (_) {
       lu = null;
     }
-    if (!lu || typeof lu !== "object") return {parcours, lectureSeule: false};
-    const ici = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
-    return {parcours: fusionner(parcours, ici, {aujourdhui, carte, palier}), lectureSeule: false};
+    const options = {aujourdhui, carte, palier};
+    const avecNeuve = lu && typeof lu === "object" ? fusionner(parcours, sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code), options) : parcours;
+    // (Correctif 5e-A : et l'ancienne case, qu'une page de version 18 a pu
+    // écrire entre-temps.)
+    return {parcours: rattacherAncienne(stockage, code, avecNeuve, options), lectureSeule: false};
   }
 
   // Correctif V2 : la copie de l'appareil a-t-elle été écrite par une page
   // d'une version d'AVANT celle-ci (un onglet de version 16 resté ouvert) ?
   // La page la fusionne alors avant de la récrire (avecLaCaseDuMoment) — ce
   // qui n'arrive qu'une fois : récrite, elle est de cette version.
+  // Correctif 5e-A : aussi quand l'ancienne case (la clé des versions 12 à
+  // 18) a changé depuis la dernière réunion — une page de version 18 restée
+  // ouverte y a rangé quelque chose.
   function caseAncienne(stockage, code) {
+    try {
+      const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
+      const brut18 = stockage ? stockage.getItem(cle18) || "" : "";
+      if (brut18 && anciennesReunies.get(cle18) !== brut18) return true;
+    } catch (_) {}
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
       if (!brut) return false;
@@ -3455,9 +3626,35 @@
     }
   }
 
+  // Correctif 5e-A : les deux cases. Pour la case du visiteur (« Effacer
+  // mon historique »), la case neuve n'est pas retirée mais remplacée par une
+  // case vide d'une époque PLUS HAUTE : une page de version 18 restée ouverte
+  // récrirait sinon son ancienne case au calcul suivant, et les étoiles
+  // effacées reviendraient ; d'une époque plus basse, elle perd en bloc
+  // (rattacherAncienne). Une case à code est retirée : son époque est celle
+  // du serveur.
   function effacer(stockage, code) {
     try {
-      if (stockage) stockage.removeItem(cleStockage(code, stockage));
+      if (stockage) {
+        const cle = cleStockage(code, stockage);
+        const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
+        if (codeValide(normaliserCode(code || ""))) {
+          stockage.removeItem(cle);
+        } else {
+          const epoqueDe = brut => {
+            try {
+              const lu = brut ? JSON.parse(brut) : null;
+              return lu && typeof lu === "object" ? entier(lu.epoque, 0, 1000000) : 0;
+            } catch (_) {
+              return 0;
+            }
+          };
+          const epoque = Math.max(epoqueDe(stockage.getItem(cle)), epoqueDe(stockage.getItem(cle18)));
+          stockage.setItem(cle, JSON.stringify(Object.assign(creerParcours(), {epoque: Math.min(1000000, epoque + 1)})));
+        }
+        stockage.removeItem(cle18);
+        anciennesReunies.delete(cle18);
+      }
       return true;
     } catch (_) {
       return false;
@@ -3559,6 +3756,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_18 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -4021,7 +4219,7 @@
     const distant = normaliserParcours(recu, {aujourdhui});
     const fusion = fusionner(ici, distant, {aujourdhui, carte, palier});
     const sansPrenom = p => JSON.stringify(Object.assign({}, p, {prenom: ""}));
-    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || versionDe(recu) === VERSION_13 || versionDe(recu) === VERSION_14 || versionDe(recu) === VERSION_15 || versionDe(recu) === VERSION_16 || versionDe(recu) === VERSION_17 || sansPrenom(fusion) !== sansPrenom(distant)};
+    return {parcours: fusion, lectureSeule: false, apporte: versionDe(recu) === VERSION_REPRISE || (RELUES.has(versionDe(recu)) && versionDe(recu) < VERSION) || sansPrenom(fusion) !== sansPrenom(distant)};
   }
 
   // ------------------------------------------ les calculs ratés (lot V3)
@@ -4616,12 +4814,15 @@
     VERSION_15,
     VERSION_16,
     VERSION_17,
+    VERSION_18,
+    NIVEAUX_18,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
     // Correctif K1b : les deux étages du compteur d'une moitié du haut.
     COMPTEURS_K1B: Object.freeze({heriteMax: COMPTEUR_HERITE_MAX, joue: COMPTEUR_JOUE}),
     CLE_STOCKAGE,
+    CLE_STOCKAGE_18,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

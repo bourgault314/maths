@@ -160,7 +160,7 @@ const ouverte = page => page.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.
     await s.page.waitForFunction(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().seance.p[0] === 1, null, {timeout: 5000});
     await s.page.waitForTimeout(1500);
     assert.ok(s.etat.refus >= 1, "l'envoi est parti et a été refusé");
-    const local = await s.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("mathsgo-defi-calcul-parcours")).length);
+    const local = await s.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("mathsgo-defi-calcul-progression")).length);
     assert.ok(local >= 1, "la progression reste dans l'appareil");
     assert.deepEqual(s.erreurs, []);
     await s.ctx.close();
