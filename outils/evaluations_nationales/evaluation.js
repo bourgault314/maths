@@ -7,7 +7,9 @@
   // vers lesquels ils mènent ne sont pas prêts ; chaque question garde son champ `entrainement` pour le jour où on le rallume.
   const ENTRAINEMENT_VISIBLE = false;
   const params = new URLSearchParams(location.search);
-  const sujet = window.EN_SUJETS[params.get("sujet")];
+  // Lot EN11 : un test masqué dans reglages.js (EN_REGLAGES.masques) se comporte comme un sujet inconnu.
+  const masques = (window.EN_REGLAGES && window.EN_REGLAGES.masques) || [];
+  const sujet = masques.includes(params.get("sujet")) ? null : window.EN_SUJETS[params.get("sujet")];
   // Lot EN-A1 : sans sujet connu, on va à l'accueil de l'appli (le choix de la classe et du test).
   if (!sujet) { location.replace("./"); return; }
   const vueProf = params.get("prof") === "1";
@@ -73,7 +75,9 @@
           </button>`).join("");
     $("#officiels").querySelectorAll("[data-officiel]").forEach((b) => b.addEventListener("click", () => lancer("officiel", null, officiels[Number(b.dataset.officiel)])));
     $("#lancer-jumeau").hidden = !avecJumeaux;
-    $("#source").innerHTML = `Questions : ${colle(sujet.source.replace(/(, Eduscol)?, licence Etalab 2\.0\.?$/, ""))} — <a href="${sujet.lienSource}" target="_blank" rel="noopener">Eduscol</a>, licence Etalab 2.0.`;
+    // Lot EN11 : un test qui ne vient pas d'Eduscol (le test de l'académie) donne sa source tel quel, sans lien ni licence.
+    $("#source").innerHTML = sujet.sourceHtml ? colle(sujet.sourceHtml)
+      : `Questions : ${colle(sujet.source.replace(/(, Eduscol)?, licence Etalab 2\.0\.?$/, ""))} — <a href="${sujet.lienSource}" target="_blank" rel="noopener">Eduscol</a>, licence Etalab 2.0.`;
     const dernier = lire();
     // Lot EN-A1 : les questions ratées du dernier sujet (celles qui existent encore dans le test) se refont depuis cet
     // écran, en version jumelle ; la carte remplace alors la ligne « Ton dernier sujet ». Pas de jumeaux : pas de carte.
@@ -345,10 +349,11 @@
         graine: passation.graine, ordre: passation.ordre || null, score, total, groupe: g ? g.nom : null, rates: resultats.filter((x) => !x.juste).map((x) => x.it.q.num), date: new Date().toISOString() });
     }
     $("#seuils").hidden = passation.reprise;
-    $("#seuils").textContent = !seuils ? "Eduscol ne donne pas de repères pour ces exemples : pas de groupe."
+    $("#seuils").textContent = !seuils ? sujet.sansReperes || "Eduscol ne donne pas de repères pour ces exemples : pas de groupe."
       : `Repères officiels sur ${sujet.questions.length} : ${seuils.map((s, i) => `${s.nom.toLowerCase()} ${i === 0 ? `jusqu’à ${s.max}` : i === seuils.length - 1 ? `à partir de ${seuils[i - 1].max + 1}` : `de ${seuils[i - 1].max + 1} à ${s.max}`}`).join(" · ")}.`;
     // Sujet généré : le groupe s'affiche, avec la mention que les repères ont été fixés pour le vrai sujet.
-    $("#indication").hidden = passation.reprise || passation.type === "officiel";
+    // Lot EN11 : sans repères (le test de l'académie a des jumeaux, mais pas de repères), pas d'indication non plus.
+    $("#indication").hidden = passation.reprise || passation.type === "officiel" || !seuils;
 
     const parDomaine = Object.entries(sujet.domaines).map(([code, nom]) => {
       const r = resultats.filter((x) => x.it.q.domaine === code);

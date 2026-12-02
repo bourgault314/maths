@@ -20,6 +20,20 @@
     if (retenir) ecrire(CLE_NIVEAU, niveau);
   }
 
+  // Lot EN11 : les tests masqués dans reglages.js disparaissent, et le titre d'un groupe qui n'a plus de carte aussi.
+  const masques = (window.EN_REGLAGES && window.EN_REGLAGES.masques) || [];
+  document.querySelectorAll(".test[data-sujet]").forEach((carte) => { carte.hidden = masques.includes(carte.dataset.sujet); });
+  document.querySelectorAll(".groupe-titre").forEach((titre) => {
+    let e = titre.nextElementSibling, visible = false;
+    for (; e && !e.classList.contains("groupe-titre"); e = e.nextElementSibling) if (!e.hidden) visible = true;
+    titre.hidden = !visible;
+  });
+  // Le premier titre visible d'une liste garde la place du premier titre (pas de marge en haut), comme sans masque.
+  if (masques.length) document.querySelectorAll(".liste").forEach((liste) => {
+    const premier = liste.querySelector(".groupe-titre:not([hidden])");
+    if (premier) premier.style.marginTop = "0";
+  });
+
   // Le dernier résultat de chaque test (celui que garde l'appli d'évaluation, clé mathsgo-en-<sujet>).
   document.querySelectorAll(".test[data-sujet]").forEach((carte) => {
     let d = null;

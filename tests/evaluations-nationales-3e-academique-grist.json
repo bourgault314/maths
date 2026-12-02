@@ -1,0 +1,599 @@
+{
+ "source": "Grist, espace maths-ac-reunion, document automatismes_3e, table Questions — relevé vérifié le 02/12/2026 (lot EN11). Numéros et lettres A-D de Grist. enonce_affiche : l’énoncé montré à l’élève (sans la description entre parenthèses de Grist, choix du 02/12).",
+ "questions": [
+  {
+   "numero": 1,
+   "domaine": "Nombres et calculs",
+   "code": "N1",
+   "enonce_affiche": "Le nombre 1,5 s’écrit aussi …",
+   "propositions": [
+    "1/5",
+    "1/2",
+    "3/2",
+    "15/100"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Juxtapose les deux chiffres de l’écriture décimale : lit « 1,5 » comme « 1 sur 5 ».",
+    "B": "Ne garde que la partie décimale 0,5 = 1/2, ou confond 1,5 et 0,5.",
+    "D": "Écrit 1,5 comme « 15 centièmes » : confusion entre 1,5 et 0,15 (rang de la virgule)."
+   }
+  },
+  {
+   "numero": 2,
+   "domaine": "Nombres et calculs",
+   "code": "N1",
+   "enonce_affiche": "La fraction 2/5 s’écrit aussi :",
+   "propositions": [
+    "2,5",
+    "0,4",
+    "0,25",
+    "5,2"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Divise le dénominateur par le numérateur (5 ÷ 2 = 2,5) : lit la fraction à l’envers.",
+    "C": "Écrit « 2 sur 5 » comme « 0,25 » : juxtapose numérateur et dénominateur après la virgule (ou confond avec 1/4).",
+    "D": "Juxtapose dénominateur et numérateur : 5,2 ; la fraction n’est pas vue comme un quotient."
+   }
+  },
+  {
+   "numero": 3,
+   "domaine": "Nombres et calculs",
+   "code": "N1",
+   "enonce_affiche": "Quelle est l’écriture scientifique de 0,0048 ?",
+   "propositions": [
+    "48 × 10⁻⁴",
+    "4,8 × 10⁻³",
+    "4,8 × 10³",
+    "4,8 × 10⁻⁴"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Écriture égale au nombre, mais non scientifique : le coefficient 48 dépasse 10.",
+    "C": "Signe de l’exposant inversé : le nombre est inférieur à 1, mais la puissance choisie l’agrandit.",
+    "D": "Décalage de la virgule compté avec un rang de trop."
+   }
+  },
+  {
+   "numero": 4,
+   "domaine": "Nombres et calculs",
+   "code": "N2",
+   "enonce_affiche": "Quel nombre est le plus grand ?",
+   "propositions": [
+    "−3,8",
+    "−3,75",
+    "−3,7",
+    "−3,65"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Compare les valeurs absolues et conserve leur ordre au lieu de l’inverser.",
+    "B": "Peut privilégier 75 comme une partie entière indépendante, sans comparer les nombres complets.",
+    "C": "Peut conclure que −3,7 dépasse −3,65 parce que son écriture a moins de chiffres décimaux."
+   }
+  },
+  {
+   "numero": 5,
+   "domaine": "Nombres et calculs",
+   "code": "N3",
+   "enonce_affiche": "Calculer −5 + 3 × (−2).",
+   "propositions": [
+    "−11",
+    "4",
+    "1",
+    "11"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Calcule de gauche à droite : (−5 + 3) × (−2) = 4.",
+    "C": "Rend le produit positif : −5 + 6 = 1.",
+    "D": "Effectue 5 + 3 × 2 en supprimant tous les signes négatifs."
+   }
+  },
+  {
+   "numero": 6,
+   "domaine": "Nombres et calculs",
+   "code": "N3",
+   "enonce_affiche": "Calculer 2 + 3 × 10².",
+   "propositions": [
+    "500",
+    "62",
+    "902",
+    "302"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Additionne avant de multiplier : (2 + 3) × 10² = 500.",
+    "B": "Lit 10² comme 10 × 2 = 20 : 2 + 3 × 20 = 62 (confusion carré / double).",
+    "C": "Élève le produit 3 × 10 au carré : 2 + 30² = 902 (la puissance n’est pas appliquée en premier)."
+   }
+  },
+  {
+   "numero": 7,
+   "domaine": "Nombres et calculs",
+   "code": "N5",
+   "enonce_affiche": "Calculer 3/4 + 1/8",
+   "propositions": [
+    "4/12",
+    "4/8",
+    "7/8",
+    "7/12"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Additionne les numérateurs et les dénominateurs séparément.",
+    "B": "Choisit 8 comme dénominateur commun sans transformer le numérateur 3.",
+    "D": "Transforme correctement 3 en 6, mais additionne encore les dénominateurs 4 et 8."
+   }
+  },
+  {
+   "numero": 8,
+   "domaine": "Nombres et calculs",
+   "code": "N6",
+   "enonce_affiche": "Combien valent 25 % de 80 ?",
+   "propositions": [
+    "20",
+    "55",
+    "2 000",
+    "105"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Soustrait 25 à 80, comme si le pourcentage était une quantité.",
+    "C": "Calcule 25 × 80 en oubliant la division par 100.",
+    "D": "Ajoute 25 à 80, comme si le pourcentage était une quantité à ajouter."
+   }
+  },
+  {
+   "numero": 9,
+   "domaine": "Nombres et calculs",
+   "code": "N7",
+   "enonce_affiche": "Quelle est la valeur de 12² ?",
+   "propositions": [
+    "24",
+    "122",
+    "144",
+    "120"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Interprète le carré comme le double : 12 × 2.",
+    "B": "Accole le chiffre de l’exposant à l’écriture de la base.",
+    "D": "Confond 12² avec le produit familier 12 × 10."
+   }
+  },
+  {
+   "numero": 10,
+   "domaine": "Nombres et calculs",
+   "code": "N8",
+   "enonce_affiche": "Le nombre 2 109 est divisible…",
+   "propositions": [
+    "par 5.",
+    "par 10.",
+    "par 3.",
+    "par 9."
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Ne maîtrise pas le critère de divisibilité par 5 (dernier chiffre 0 ou 5).",
+    "B": "Ne maîtrise pas le critère de divisibilité par 10 (dernier chiffre 0) ; peut se fier au 0 présent dans l’écriture.",
+    "D": "Étend à 9 le critère vérifié pour 3 (la somme des chiffres, 12, n’est pas un multiple de 9), ou se fie au dernier chiffre 9."
+   }
+  },
+  {
+   "numero": 11,
+   "domaine": "Nombres et calculs",
+   "code": "N10",
+   "enonce_affiche": "Réduire l’expression 5x + 3 − 2x + 4.",
+   "propositions": [
+    "3x − 1",
+    "10x",
+    "7x + 7",
+    "3x + 7"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Étend le signe moins au terme +4 et calcule 3 − 4 au lieu de 3 + 4.",
+    "B": "Additionne tous les coefficients et constantes, puis conserve abusivement x : (5 + 3 − 2 + 4)x.",
+    "C": "Oublie le signe moins devant 2x et calcule 5x + 2x."
+   }
+  },
+  {
+   "numero": 12,
+   "domaine": "Nombres et calculs",
+   "code": "N10",
+   "enonce_affiche": "Pour x = −3, quelle est la valeur de x² + 2x ?",
+   "propositions": [
+    "−15",
+    "3",
+    "15",
+    "−12"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Calcule (−3)² comme −9, puis ajoute −6.",
+    "C": "Remplace x par 3 ou rend positif le produit 2 × (−3).",
+    "D": "Interprète x² comme x × 2 : (−3) × 2 + 2 × (−3) = −12."
+   }
+  },
+  {
+   "numero": 13,
+   "domaine": "Nombres et calculs",
+   "code": "N10",
+   "enonce_affiche": "Quelle expression est une forme factorisée de 6x + 18 ?",
+   "propositions": [
+    "6(x + 3)",
+    "6(x + 18)",
+    "6(x + 12)",
+    "24x"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Met 6 en facteur dans le premier terme seulement et laisse 18 inchangé.",
+    "C": "Soustrait 6 à 18 au lieu de diviser 18 par 6.",
+    "D": "Réunit des termes non semblables en calculant (6 + 18)x."
+   }
+  },
+  {
+   "numero": 14,
+   "domaine": "Nombres et calculs",
+   "code": "N11",
+   "enonce_affiche": "Quel nombre est solution de l’équation 3x + 6 = 24 ?",
+   "propositions": [
+    "18",
+    "10",
+    "6",
+    "2"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Soustrait 6, mais oublie de diviser par 3 (3x = 18 donne x = 18).",
+    "B": "Ajoute 6 au lieu de le soustraire avant de diviser par 3 (30 ÷ 3 = 10).",
+    "D": "Divise 24 par 3 sans diviser aussi le terme 6 (8 − 6 = 2) : opération non appliquée aux deux membres."
+   }
+  },
+  {
+   "numero": 15,
+   "domaine": "Espace et géométrie",
+   "code": "E1",
+   "enonce_affiche": "Quelle est l’abscisse du point M ?",
+   "propositions": [
+    "−2,5",
+    "1,5",
+    "−1",
+    "−1,5"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Compte un demi vers la gauche à partir de −2 au lieu d’aller vers la droite.",
+    "B": "Lit la distance à zéro et oublie le signe négatif.",
+    "C": "Ignore la graduation intermédiaire et retient la graduation entière voisine."
+   }
+  },
+  {
+   "numero": 16,
+   "domaine": "Espace et géométrie",
+   "code": "E1",
+   "enonce_affiche": "Quelles sont les coordonnées du point P ?",
+   "propositions": [
+    "(−3 ; 2)",
+    "(2 ; −3)",
+    "(3 ; 2)",
+    "(−3 ; −2)"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Inverse l’ordre abscisse et ordonnée.",
+    "C": "Oublie le signe négatif de l’abscisse à gauche de l’origine.",
+    "D": "Donne un signe négatif à l’ordonnée malgré la position au-dessus de l’axe horizontal."
+   }
+  },
+  {
+   "numero": 17,
+   "domaine": "Espace et géométrie",
+   "code": "E2",
+   "enonce_affiche": "D’après le codage, le triangle ABC est…",
+   "propositions": [
+    "équilatéral.",
+    "rectangle en A, mais non isocèle.",
+    "isocèle et rectangle en A.",
+    "isocèle, mais non rectangle."
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Étend le codage de deux côtés égaux au troisième côté et néglige l’angle droit.",
+    "B": "Prend en compte l’angle droit, mais pas l’égalité AB = AC (se fie au dessin).",
+    "D": "Prend en compte les côtés égaux, mais pas le codage de l’angle droit."
+   }
+  },
+  {
+   "numero": 18,
+   "domaine": "Espace et géométrie",
+   "code": "E3",
+   "enonce_affiche": "Deux angles d’un triangle mesurent 45° et 65°. Quelle est la mesure du troisième angle ?",
+   "propositions": [
+    "110°",
+    "70°",
+    "290°",
+    "100°"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Donne la somme des deux angles connus sans la soustraire à 180°.",
+    "C": "Ajoute 180° à la somme des deux angles au lieu de la soustraire (45 + 65 + 180).",
+    "D": "Erreur de calcul : additionne 45 et 65 sans la retenue (100) ; signale une fragilité en calcul posé plutôt qu’une méconnaissance de la propriété."
+   }
+  },
+  {
+   "numero": 19,
+   "domaine": "Espace et géométrie",
+   "code": "E4",
+   "enonce_affiche": "À combien de minutes correspond 1,5 h ?",
+   "propositions": [
+    "65 min",
+    "150 min",
+    "110 min",
+    "90 min"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Lit 1,5 h comme 1 h et 5 min.",
+    "B": "Utilise une conversion décimale × 100 au lieu de × 60.",
+    "C": "Lit 1,5 h comme 1 h 50 min, puis calcule 60 + 50 : confusion entre écriture décimale et h/min."
+   }
+  },
+  {
+   "numero": 20,
+   "domaine": "Espace et géométrie",
+   "code": "E5",
+   "enonce_affiche": "Un rectangle a une longueur de 8 cm et une largeur de 3 cm. Quel est son périmètre ?",
+   "propositions": [
+    "11 cm",
+    "24 cm",
+    "22 cm",
+    "19 cm"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Calcule seulement la somme de deux côtés voisins.",
+    "B": "Multiplie longueur et largeur : confusion entre aire et périmètre.",
+    "D": "Oublie un côté de 3 cm : 8 + 8 + 3."
+   }
+  },
+  {
+   "numero": 21,
+   "domaine": "Espace et géométrie",
+   "code": "E6",
+   "enonce_affiche": "Un triangle a une base de 8 cm et une hauteur correspondante de 3 cm. Quelle est son aire ?",
+   "propositions": [
+    "12 cm²",
+    "24 cm²",
+    "11 cm²",
+    "6 cm²"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Oublie de diviser le produit base × hauteur par 2.",
+    "C": "Additionne la base et la hauteur au lieu de les multiplier.",
+    "D": "Divise deux fois par 2 : prend la moitié de la base et de la hauteur avant de multiplier."
+   }
+  },
+  {
+   "numero": 22,
+   "domaine": "Espace et géométrie",
+   "code": "E7",
+   "enonce_affiche": "Un pavé droit mesure 5 cm de long, 3 cm de large et 2 cm de haut. Quel est son volume ?",
+   "propositions": [
+    "10 cm³",
+    "15 cm³",
+    "17 cm³",
+    "30 cm³"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Additionne les trois dimensions au lieu de les multiplier.",
+    "B": "Calcule l’aire de la base 5 × 3 et oublie la hauteur.",
+    "C": "Multiplie longueur et largeur, puis ajoute la hauteur au lieu de la multiplier : 5 × 3 + 2 = 17."
+   }
+  },
+  {
+   "numero": 23,
+   "domaine": "Espace et géométrie",
+   "code": "E8",
+   "enonce_affiche": "La figure est un hexagone régulier ABCDEF de centre O, composé de l’assemblage de 6 triangles équilatéraux. Par la translation qui transforme le point A en F, quelle est l’image du triangle BCO ?",
+   "propositions": [
+    "Le triangle CDO",
+    "Le triangle ABO",
+    "Le triangle AOF",
+    "Le triangle ODE"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Effectue une symétrie d’axe (CF) (effet miroir : B tombe sur D, C et O restent fixes) au lieu d’un glissement.",
+    "B": "Effectue une rotation de centre O (de 60°, dans le sens des aiguilles d’une montre) : O reste fixe, le triangle pivote au lieu de glisser.",
+    "C": "Effectue bien une translation, mais avec un mauvais vecteur : fait glisser B, premier sommet nommé, sur A, premier point lu dans la consigne (glissement horizontal, comme C vers O), au lieu d’utiliser le vecteur de A vers F."
+   }
+  },
+  {
+   "numero": 24,
+   "domaine": "Espace et géométrie",
+   "code": "E9",
+   "enonce_affiche": "Le triangle ABC est rectangle en B. On sait que AB = 3 cm et BC = 4 cm. Quelle égalité permet de calculer AC ?",
+   "propositions": [
+    "AC² = 4² − 3²",
+    "AC = 3 + 4",
+    "AC² = 3² + 4²",
+    "AC² = (3 + 4)²"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Utilise une différence de carrés comme s’il cherchait un côté de l’angle droit.",
+    "B": "Remplace la somme des carrés par une somme de longueurs.",
+    "D": "Confond somme des carrés et carré de la somme."
+   }
+  },
+  {
+   "numero": 25,
+   "domaine": "Données et probabilités",
+   "code": "O2",
+   "enonce_affiche": "Un sac contient 3 boules rouges et 5 boules bleues, indiscernables au toucher. On tire une boule au hasard. Quelle est la probabilité d’obtenir une rouge ?",
+   "propositions": [
+    "3/8",
+    "3/5",
+    "1/2",
+    "5/8"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Prend le nombre de boules non favorables comme dénominateur.",
+    "C": "Considère les deux couleurs comme deux issues équiprobables malgré les effectifs différents.",
+    "D": "Calcule la probabilité de l’événement contraire : obtenir une boule bleue."
+   }
+  },
+  {
+   "numero": 26,
+   "domaine": "Données et probabilités",
+   "code": "O3",
+   "enonce_affiche": "Dans un groupe de 20 élèves, 6 viennent à vélo. Quelle est la fréquence des élèves qui viennent à vélo ?",
+   "propositions": [
+    "6 %",
+    "70 %",
+    "0,3 %",
+    "30 %"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Confond effectif et fréquence en pourcentage.",
+    "B": "Calcule la fréquence de ceux qui ne viennent pas à vélo : 14/20.",
+    "C": "Ajoute le symbole % au nombre décimal 0,3 sans le convertir."
+   }
+  },
+  {
+   "numero": 27,
+   "domaine": "Données et probabilités",
+   "code": "O4",
+   "enonce_affiche": "On considère la série de nombres : 4 ; 6 ; 11. Quelle est la moyenne de cette série ?",
+   "propositions": [
+    "21",
+    "7",
+    "10,5",
+    "6"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Donne la somme sans diviser par le nombre de valeurs.",
+    "C": "Divise systématiquement par 2, même si la série comporte trois valeurs.",
+    "D": "Donne la valeur centrale de la série ordonnée : confusion entre médiane et moyenne."
+   }
+  },
+  {
+   "numero": 28,
+   "domaine": "Données et probabilités",
+   "code": "O5",
+   "enonce_affiche": "On considère la série de nombres : 3 ; 9 ; 1 ; 7 ; 20. Quelle est la médiane de cette série ?",
+   "propositions": [
+    "7",
+    "1",
+    "9",
+    "8"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Prend la valeur au milieu de la liste initiale sans la trier.",
+    "C": "Prend la quatrième valeur après tri : erreur de rang ou de comptage.",
+    "D": "Calcule la moyenne : (3 + 9 + 1 + 7 + 20) ÷ 5 = 8."
+   }
+  },
+  {
+   "numero": 29,
+   "domaine": "Proportionnalité et fonctions",
+   "code": "P1",
+   "enonce_affiche": "Quel graphique traduit une situation de proportionnalité ?",
+   "propositions": [
+    "La situation 1",
+    "La situation 2",
+    "La situation 3",
+    "La situation 4"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Retient une droite (points alignés) sans contrôler le passage par l’origine ; peut aussi penser qu’une diminution régulière relève de la proportionnalité.",
+    "C": "Confond fonction affine et fonction linéaire : une droite croissante lui suffit, sans vérifier le passage par l’origine.",
+    "D": "Prend une grandeur constante (droite horizontale) pour une situation de proportionnalité : confond « constante » et « coefficient constant »."
+   }
+  },
+  {
+   "numero": 30,
+   "domaine": "Proportionnalité et fonctions",
+   "code": "P2",
+   "enonce_affiche": "J’achète trois cahiers identiques. Je paye 6 €. Combien vais-je payer si j’achète 5 de ces mêmes cahiers ?",
+   "propositions": [
+    "8 €",
+    "10 €",
+    "30 €",
+    "2 €"
+   ],
+   "bonne_reponse": "B",
+   "erreurs": {
+    "A": "Ajoute 2 € parce qu’on ajoute 2 cahiers : modèle additif.",
+    "C": "Multiplie 6 par 5 en considérant 6 € comme le prix d’un seul cahier.",
+    "D": "Calcule seulement le prix unitaire et s’arrête."
+   }
+  },
+  {
+   "numero": 31,
+   "domaine": "Proportionnalité et fonctions",
+   "code": "P3",
+   "enonce_affiche": "Un article coûte 60 €. Son prix baisse de 20 %. Quel est son nouveau prix ?",
+   "propositions": [
+    "40 €",
+    "12 €",
+    "72 €",
+    "48 €"
+   ],
+   "bonne_reponse": "D",
+   "erreurs": {
+    "A": "Soustrait 20 € au lieu de 20 % du prix initial.",
+    "B": "Donne le montant de la réduction au lieu du prix final.",
+    "C": "Ajoute la réduction, comme s’il s’agissait d’une augmentation."
+   }
+  },
+  {
+   "numero": 32,
+   "domaine": "Pensée informatique",
+   "code": "A1",
+   "enonce_affiche": "On choisit le nombre 5. Quel est le résultat de ce programme de calcul ?",
+   "propositions": [
+    "9",
+    "13",
+    "−9",
+    "−1"
+   ],
+   "bonne_reponse": "A",
+   "erreurs": {
+    "B": "Inverse les étapes : 5 × 3 − 2 = 13.",
+    "C": "Inverse l’ordre des termes dans la soustraction : (2 − 5) × 3 = −9.",
+    "D": "Ne multiplie que le 2 : 5 − 2 × 3 = −1 (traduction sans parenthèses)."
+   }
+  },
+  {
+   "numero": 33,
+   "domaine": "Pensée informatique",
+   "code": "A1",
+   "enonce_affiche": "Quelle formule faut-il saisir en C2 pour calculer le prix total ?",
+   "propositions": [
+    "=A2+B2",
+    "=A1*B1",
+    "=A2*B2",
+    "=A2/B2"
+   ],
+   "bonne_reponse": "C",
+   "erreurs": {
+    "A": "Additionne le prix unitaire et la quantité au lieu de les multiplier.",
+    "B": "Référence la ligne des titres au lieu de la ligne des données.",
+    "D": "Divise le prix unitaire par la quantité : confusion avec une recherche de prix unitaire."
+   }
+  }
+ ]
+}

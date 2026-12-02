@@ -26,7 +26,7 @@ const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".webp": "image/webp"};
 const SUJETS = ["6e-automatismes", "6e-problemes", "6e-pos-automatismes", "6e-pos-nombres", "6e-pos-grandeurs",
   "6e-pos-geometrie", "5e-automatismes", "4e-automatismes", "4e-problemes", "4e-exemples-nombres",
-  "4e-exemples-expressions", "4e-exemples-geometrie", "3e-automatismes", "3e-exemples-nombres"];
+  "4e-exemples-expressions", "4e-exemples-geometrie", "3e-automatismes", "3e-exemples-nombres", "3e-academique"];
 
 function servir() {
   const serveur = http.createServer((requete, reponse) => {
@@ -105,6 +105,10 @@ const MESURE = () => {
     // ---- Plus grand au tableau ----
     {
       const {c, page} = await ouvrir(1280, 720, "3e-automatismes");
+      // Lot EN11 : depuis le lot EN-M, « Commencer » mélange les questions ; la mesure se fait sur la vraie Q1 (graine 1,
+      // sans ordre : l'ordre du sujet), sinon elle dépend du hasard.
+      await page.goto(`${BASE}?sujet=3e-automatismes&graine=1&q=1`);
+      await page.waitForTimeout(150);
       const m = await page.evaluate(MESURE);
       assert.ok(m.k >= 1.7, `3e Q1 à 1 280 × 720 : --k = ${m.k}`);
       assert.ok(m.enonce >= 36, `3e Q1 à 1 280 × 720 : énoncé de ${m.enonce} px`);

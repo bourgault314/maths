@@ -63,5 +63,5 @@ test("ajusterTaille est rejouée à chaque question et à chaque changement de f
 });
 
 test("le script a changé : son ?v= est bumpé", () => {
-  assert.match(html, /<script src="\.\/evaluation\.js\?v=20261202-1"><\/script>/);
+  assert.match(html, /<script src="\.\/evaluation\.js\?v=20261202-2"><\/script>/);
 });
