@@ -1,6 +1,7 @@
 // Contrôle du lot EN-J « corriger les jumeaux » (revue de Codex du 15/11/2026, décidé avec Gwenaël) : un jumeau strict
 // change les nombres, le dessin et l'écriture dans la même difficulté — et jamais la question.
-// - la bonne réponse change de place dans TOUS les jumeaux (le sujet officiel garde l'ordre du PDF, décision EN-C1) ;
+// - la bonne réponse change de place dans TOUS les jumeaux (sans ordre de passage, le sujet officiel garde l'ordre du PDF ; le lot EN-M
+//   mélange ensuite questions et réponses à chaque passage, officiel compris) ;
 // - une bonne réponse qui est une catégorie change (nature du triangle, premier ou pas, égaux ou pas, OUI ou NON) ;
 // - les écritures de même difficulté reviennent (« N est divisible par… », « 14 + (−9) », « 130 : 2 »…), celles qui
 //   changent la question restent dehors (« −7 + (−12) », « quel nombre a pour double… ») ;

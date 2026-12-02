@@ -12,7 +12,7 @@
   const { frac, MOINS, svg } = racine.EN;
 
   const c = (html, juste, erreur, nonPublie) => ({ html, juste: Boolean(juste), erreur: erreur || "", nonPublie: Boolean(nonPublie) });
-  const officielle = (contenu) => () => Object.assign({ melange: false, choix: [] }, contenu);
+  const officielle = (contenu) => () => Object.assign({ choix: [] }, contenu);
   const NB = " "; // un nombre et son unité ne se séparent jamais
   const p2 = (exposant) => `2<sup>${exposant}</sup>`;
   const f1 = (x) => +x.toFixed(1);
@@ -94,6 +94,7 @@
       enonce: `Quel point a pour abscisse ${frac(5, 12)} sur cette droite graduée ? <strong>Cocher la réponse exacte.</strong>`,
       figure: figureQ2(),
       disposition: "ligne4",
+      rangees: true, // lot EN-M : les points A, B, C, D restent rangés
       choix: [
         c("A", false, `Compare mal les fractions ${frac(5, 12)} et ${frac(1, 4)}.`),
         c("B", true),

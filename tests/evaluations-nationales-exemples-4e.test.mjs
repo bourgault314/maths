@@ -41,7 +41,7 @@ test("les deux tests : structure, sans jumeau, sans repères, sans calculatrice"
     assert.match(S.source, /exemples d’exercices de quatrième.*Etalab 2\.0/);
     assert.equal(S.lienSource, "https://eduscol.education.gouv.fr/6858/accompagner-les-eleves-en-mathematiques-4e-3e-et-2de");
     assert.equal(S.officiels.length, 1);
-    for (const it of passage(S)) assert.equal(it.g.melange, false, `${S.id} q${it.q.num} : réponses jamais mélangées`);
+    for (const it of passage(S)) assert.deepEqual(it.choix.map((c) => c.html), (it.g.choix || []).map((c) => c.html), `${S.id} q${it.q.num} : sans ordre de passage, les réponses de la fiche dans leur ordre (lot EN-M : le passage les mélange)`);
     // Sans jumeau : la même question quelle que soit la graine.
     const empreinte = (its) => its.map((it) => [it.g.enonce, it.g.figure || "", it.choix.map((c) => c.html).join("¦"), JSON.stringify(it.g.grille || it.g.saisie || null)]);
     for (let g = 2; g <= 20; g++) assert.deepEqual(empreinte(construire(S, hasard(g), null, null)), empreinte(passage(S)));

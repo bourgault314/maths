@@ -186,6 +186,7 @@ test("la page : un jumeau est le jumeau d'un sujet officiel (le plus récent, ou
   const js = readFileSync(new URL("../outils/evaluations_nationales/evaluation.js", import.meta.url), "utf8");
   // Lot EN-A1 : depuis l'écran du test, « Refaire mes questions ratées » impose le sujet officiel du passage retenu.
   assert.match(js, /const modele = officiel \|\| modeleImpose \|\| \(numeros && passation && passation\.modele\) \|\| officiels\[0\];/);
-  assert.match(js, /construire\(sujet, hasard\(graine\), officiel, numeros, modele\)/);
+  // Lot EN-M : un sixième argument, le hasard de l'ordre de passage (questions et réponses).
+  assert.match(js, /construire\(sujet, hasard\(graine\), officiel, numeros, modele, hasard\(ordre\)\)/);
   assert.match(js, /passation = \{ type, officiel, modele,/);
 });

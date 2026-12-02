@@ -17,7 +17,9 @@
   // ni « Un sujet jumeau » ni « Refaire mes questions ratées » : refaire le même sujet après avoir vu le bilan n'apprend rien.
   const avecJumeaux = sujet.jumeaux !== false;
 
-  let passation = null; // { type, officiel, graine, items:[{q, t, g, choix(ordre affiché)}], reponses:[], debut, i }
+  // graine : écrit les questions (1 pour le sujet officiel) ; ordre (lot EN-M) : range les questions et les réponses de ce
+  // passage (un nouveau à chaque passage, sujets officiels compris). items est dans l'ordre de passage.
+  let passation = null; // { type, officiel, graine, ordre, items:[{q, t, g, choix(ordre affiché)}], reponses:[], debut, i }
   let minuteur = null;
   // Réponse tapée sur le pavé (lot EN8a, saisie.js) : la question en cours, ou null.
   let saisieEnCours = null;
@@ -99,12 +101,16 @@
   // ---------- Passation ----------
   function lancer(type, numeros, officiel, modeleImpose) {
     const graine = type === "officiel" ? 1 : nouvelleGraine();
+    // Lot EN-M (choix de Gwenaël, 02/12/2026) : à chaque passage, l'ordre des questions et des réponses change, avec un
+    // hasard à part (l'énoncé officiel ne bouge pas, un jumeau reste celui de sa graine).
+    const ordre = nouvelleGraine();
     officiel = type === "officiel" ? officiel || officiels[0] : null;
     // Lot EN10 : un jumeau est le jumeau d'UN sujet officiel et ne tire que ses tâches : le plus récent, ou, pour refaire
     // ses questions ratées, celui du passage qu'on vient de faire (4e : le sujet 2024-2025 garde « 14 − 6 »).
     const modele = officiel || modeleImpose || (numeros && passation && passation.modele) || officiels[0];
-    const items = construire(sujet, hasard(graine), officiel, numeros, modele);
-    passation = { type, officiel, modele, graine, items, reponses: [], debut: Date.now(), i: 0, reprise: Boolean(numeros) };
+    const items = construire(sujet, hasard(graine), officiel, numeros, modele, hasard(ordre));
+    passation = { type, officiel, modele, graine, ordre, items, reponses: [], debut: Date.now(), i: 0, reprise: Boolean(numeros) };
+    reperer();
     $("#chrono").textContent = "0:00";
     clearInterval(minuteur);
     minuteur = setInterval(() => {
@@ -113,6 +119,12 @@
     }, 1000);
     montrer("#passe");
     afficherQuestion();
+  }
+
+  // Lot EN-M : de quoi rejouer ce passage précis en recette (?graine=…&ordre=…), lu sur la page par les vérifications.
+  function reperer() {
+    $("#passe").dataset.graine = String(passation.graine);
+    $("#passe").dataset.ordre = passation.ordre ? String(passation.ordre) : "";
   }
 
   function afficherQuestion() {
@@ -298,12 +310,15 @@
     const temps = Date.now() - passation.debut;
     // Une réponse est l'indice d'un choix, ou (réponse tapée) l'objet rendu par ENSaisie.corriger. Les questions
     // « sur la feuille » ne sont pas comptées.
+    // Lot EN-M : les questions sont passées dans le désordre ; le bilan est rangé dans l'ordre du sujet (numéros officiels).
+    // Une question se repère par son numéro, une réponse par son contenu (it.choix[k] est l'objet choisi, pas sa place).
+    const rang = (it) => sujet.questions.indexOf(it.q);
     const tous = items.map((it, i) => {
       const k = reponses[i];
       if (it.g.grille) return { it, choisi: k, juste: Boolean(colonnesDe(k)) && it.g.grille.lignes.every((l, j) => ligneJuste(it.g.grille, j, colonnesDe(k), k.textes)) };
       const choisi = k === null ? null : typeof k === "object" ? k : it.choix[k];
       return { it, choisi, juste: Boolean(choisi && choisi.juste) };
-    });
+    }).sort((a, b) => rang(a.it) - rang(b.it));
     const resultats = tous.filter((x) => !x.it.g.feuille);
     const score = resultats.filter((x) => x.juste).length;
     const total = resultats.length;
@@ -327,7 +342,7 @@
       // Lot EN-A1 : on garde aussi le sujet officiel de référence et les numéros des questions ratées (pour les refaire
       // depuis l'écran du test, plus tard).
       ecrire({ type: passation.type, officiel: passation.officiel ? passation.officiel.cle : null, modele: passation.modele ? passation.modele.cle : null,
-        score, total, groupe: g ? g.nom : null, rates: resultats.filter((x) => !x.juste).map((x) => x.it.q.num), date: new Date().toISOString() });
+        graine: passation.graine, ordre: passation.ordre || null, score, total, groupe: g ? g.nom : null, rates: resultats.filter((x) => !x.juste).map((x) => x.it.q.num), date: new Date().toISOString() });
     }
     $("#seuils").hidden = passation.reprise;
     $("#seuils").textContent = !seuils ? "Eduscol ne donne pas de repères pour ces exemples : pas de groupe."
@@ -546,15 +561,20 @@
   $("#quitter").addEventListener("click", () => { $("#confirmation").hidden = true; accueil(); });
 
   // Recette : ?graine=… rejoue un sujet jumeau précis (graine=1 : le sujet officiel, ?officiel=<clé> pour en choisir un),
-  // ?q=… ouvre directement une question.
+  // ?q=… ouvre directement une question (sa place dans le passage).
+  // Lot EN-M : sans &ordre=…, les questions et les réponses sont dans l'ordre du sujet (l'ordre du PDF, pour les
+  // vérifications) ; avec &ordre=… (lu sur la page : data-ordre de #passe), le passage est rejoué exactement, ordre compris.
   accueil();
   const g = Number(params.get("graine"));
   if (Number.isInteger(g) && g > 0) {
     const choisi = officiels.find((o) => o.cle === params.get("officiel")) || officiels[0];
     const officiel = g === 1 || !avecJumeaux ? choisi : null;
     // Lot EN10 : ?officiel=<clé> avec une graine > 1 rejoue le jumeau de ce sujet officiel (4e : ?officiel=2024-2025).
-    const items = construire(sujet, hasard(g), officiel, null, choisi);
-    passation = { type: officiel ? "officiel" : "jumeau", officiel, modele: choisi, graine: g, items, reponses: [], debut: Date.now(), i: Math.max(0, Math.min(items.length - 1, (Number(params.get("q")) || 1) - 1)), reprise: false };
+    const o = Number(params.get("ordre"));
+    const ordre = Number.isInteger(o) && o > 0 ? o : null;
+    const items = construire(sujet, hasard(g), officiel, null, choisi, ordre ? hasard(ordre) : null);
+    passation = { type: officiel ? "officiel" : "jumeau", officiel, modele: choisi, graine: g, ordre, items, reponses: [], debut: Date.now(), i: Math.max(0, Math.min(items.length - 1, (Number(params.get("q")) || 1) - 1)), reprise: false };
+    reperer();
     montrer("#passe");
     afficherQuestion();
   }

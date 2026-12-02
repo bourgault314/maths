@@ -11,7 +11,7 @@
   const { programme, cubes, vues, dessinVue } = racine.ENX;
 
   const c = (html, juste, erreur, nonPublie) => ({ html, juste: Boolean(juste), erreur: erreur || "", nonPublie: Boolean(nonPublie) });
-  const officielle = (contenu) => () => Object.assign({ melange: false, choix: [] }, contenu);
+  const officielle = (contenu) => () => Object.assign({ choix: [] }, contenu);
   const ENCRE = "#143451";
   const txt = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.taille || 15}" font-weight="${o.gras === false ? 400 : 700}"${o.italique ? ' font-style="italic"' : ""} text-anchor="${o.ancre || "middle"}" fill="${o.coul || ENCRE}">${t}</text>`;
 

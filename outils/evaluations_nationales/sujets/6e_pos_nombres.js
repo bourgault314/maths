@@ -10,7 +10,7 @@
   const { nb, frac, svg } = racine.EN;
 
   const c = (html, juste, erreur) => ({ html, juste: Boolean(juste), erreur: erreur || "" });
-  const officielle = (contenu) => () => Object.assign({ melange: false }, contenu);
+  const officielle = (contenu) => () => Object.assign({}, contenu);
   const AUTO = (notion, libelle) => ({ appli: "Automatismes", notion, libelle, url: `/automatismes/?notions=${notion}&nombre=8` });
 
   // ---------- Figures ----------

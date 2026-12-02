@@ -11,7 +11,7 @@
   const { lettre, MOINS, svg } = racine.EN;
 
   const c = (html, juste, erreur, nonPublie) => ({ html, juste: Boolean(juste), erreur: erreur || "", nonPublie: Boolean(nonPublie) });
-  const officielle = (contenu) => () => Object.assign({ melange: false, choix: [] }, contenu);
+  const officielle = (contenu) => () => Object.assign({ choix: [] }, contenu);
   const x = lettre("x"), y = lettre("y"), b = lettre("b"), n = lettre("n");
   // Une expression ne se coupe jamais en fin de ligne (« 2𝑦 + 6𝑥𝑦² » reste d'un seul tenant).
   const ex = (h) => `<span class="insecable">${h}</span>`;

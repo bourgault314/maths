@@ -838,7 +838,7 @@
         enonce: `On considère quatre points A, B, C et D dans le plan rapporté au repère ci-dessous :<br><strong>Quel point a pour coordonnées (${p} ; ${q}) ?</strong>`,
         figure: repere(pts),
         choix: ["A", "B", "C", "D"].map((n) => c(`le point ${n}`, n === noms[0], pieges[n])),
-        melange: false, // « le point A » à « le point D » restent dans l'ordre : le bon point est déjà tiré (noms)
+        melange: false, rangees: true, // « le point A » à « le point D » restent dans l'ordre : le bon point est déjà tiré (noms)
       };
     },
   });
@@ -887,7 +887,6 @@
           c(enc(E, E + 1), true),
           c(enc(0, 1), false, `Prend ${F} pour 0,${N} et l’encadre donc entre 0 et 1.`),
         ],
-        melange: !officiel,
       };
     },
   });

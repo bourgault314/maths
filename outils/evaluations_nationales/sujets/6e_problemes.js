@@ -127,7 +127,7 @@
   const texteChoix = (h) => String(h).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   function jumeau(gen, off) {
     return (r, officiel) => {
-      if (officiel) return Object.assign({ melange: false }, off);
+      if (officiel) return Object.assign({}, off); // lot EN-M : l’ordre se mélange au passage (EN.construire)
       for (let essai = 0; essai < 1000; essai++) {
         const g = gen(r);
         if (!g) continue;

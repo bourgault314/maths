@@ -35,7 +35,7 @@ test("les deux tests : structure, sans jumeau, sans repères, sans calculatrice"
     assert.ok(!S.calculatrice);
     assert.match(S.source, /Etalab 2\.0/);
     assert.equal(S.lienSource, "https://eduscol.education.gouv.fr/6858/accompagner-les-eleves-en-mathematiques-4e-3e-et-2de");
-    for (const it of items(S)) assert.equal(it.g.melange, false, `${S.id} q${it.q.num} : réponses jamais mélangées`);
+    for (const it of items(S)) assert.deepEqual(it.choix.map((c) => c.html), (it.g.choix || []).map((c) => c.html), `${S.id} q${it.q.num} : sans ordre de passage, les réponses de la fiche dans leur ordre (lot EN-M : le passage les mélange)`);
   }
   // L'exercice 7 de 4e : une carte par version, une version par carte.
   assert.deepEqual(G4.officiels.map((o) => o.cle), ["7a", "7b", "7c"]);

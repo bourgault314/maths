@@ -2,7 +2,8 @@
 //  · une expression mathématique ne se coupe jamais en fin de ligne (EN.typo l'enferme dans une <span class="insecable">) ;
 //    si une réponse ne tient plus dans sa colonne, les réponses passent sur une colonne (evaluation.js, ajusterColonnes) ;
 //  · un nombre et son unité écrite en mot ne se séparent jamais (135 minutes, 12 euros) ; « 3 croissants » reste sécable ;
-//  · le sujet officiel garde l'ordre des réponses du PDF (seuls les jumeaux mélangent) ;
+//  · le sujet officiel garde l'ordre des réponses du PDF (seuls les jumeaux mélangent) — depuis le lot EN-M (02/12/2026),
+//    c'est vrai SANS ordre de passage seulement : chaque passage mélange questions et réponses (tests/evaluations-nationales-melange) ;
 //  · 3e Q20 : la figure du sujet (polygones à cinq sommets, figures 3 et 4 qui partagent leur bord) ;
 //  · ordinateur : la page fait exactement la hauteur de la fenêtre (elle dépassait de 4 à 8 px).
 // Les mesures à l'écran (tous les tests, toutes les questions, graines 1 à 11, 5 tailles) sont faites par la recette du lot.

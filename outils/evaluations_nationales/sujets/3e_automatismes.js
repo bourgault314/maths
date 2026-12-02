@@ -666,8 +666,9 @@
         const k = places.indexOf(n);
         return c(`Figure ${n}`, k === 0, ["", "Confond symétrie centrale et symétrie par rapport à une droite verticale.", "Confond symétrie centrale et symétrie par rapport à une droite horizontale.", "Fait glisser la figure sans la retourner : confond symétrie et translation."][k]);
       });
-      // « Figure 1 » à « Figure 4 » restent dans l'ordre : la place de la bonne figure est déjà tirée (places).
-      return { forme, enonce: "Quelle est l’image de la figure F par la symétrie de centre O ?", figure: symetrieCentrale(motif, places, miroirF), choix, melange: false };
+      // « Figure 1 » à « Figure 4 » restent dans l'ordre : la place de la bonne figure est déjà tirée (places). Lot EN-M :
+      // étiquettes rangées (rangees), elles ne bougent pas non plus quand le passage mélange les réponses.
+      return { forme, enonce: "Quelle est l’image de la figure F par la symétrie de centre O ?", figure: symetrieCentrale(motif, places, miroirF), choix, melange: false, rangees: true };
     },
   });
 
