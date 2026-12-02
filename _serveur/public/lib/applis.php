@@ -351,7 +351,7 @@ const CATALOGUE_APPLIS = [
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16)$/', '/^\d{1,2}$/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14)$/', '/^\d{1,2}$/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -386,7 +386,14 @@ const CATALOGUE_APPLIS = [
         // étages 1 à 3 (CP, CE1, CE2), qu'elle ne sait pas distinguer → 1
         // (les bases : son plafond le plus bas). Voir
         // reglages_pour_les_pages_d_avant().
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [6, 1, 2, 3, 4, 5]]],
+        // Lot 5e-A (02/12/2026) : 7, « jusqu'à la 5e » — la 5e se construit
+        // cachée ; le défaut reste 6 (la 6e). Une page du professeur d'avant
+        // le lot, restée ouverte, lit un 7 comme « tout » (6) et ne l'envoie
+        // pas tant qu'on ne touche pas à l'étage (elle n'envoie que ce qui a
+        // changé, posé sur ce qui est enregistré) : rien ne s'efface. Une
+        // page d'élève de version 12 ne reçoit pas de « palier » pour 7 : elle
+        // n'a pas d'étage au-delà de « tout ».
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [6, 1, 2, 3, 4, 5, 7]]],
         'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 6],
             'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
@@ -453,7 +460,15 @@ const CATALOGUE_APPLIS = [
         // 17 ne connaît pas `rates` : relue puis renvoyée, sa progression
         // effacerait les calculs ratés. (Le moteur de la version 18 relit une
         // ligne de version 17 sans rien perdre.)
-        'version_min' => 18,
+        // Lot 5e-A « l'étage de la 5e » (02/12/2026) : 19. La table des
+        // modules de tout le collège (carte v3) : M4 et M11 ont une place de
+        // plus au bout (M11-3, une étoile de 6e), les réservés prennent leur
+        // taille définitive, cinq modules neufs (E1, L1, L2, F15, M14), et
+        // `ceintures`, `paliers` et `quarts` passent à neuf places : une page
+        // de version 18 couperait la ligne de M11 (l'étoile neuve partirait)
+        // et les ceintures à six. (Le moteur de la version 19 relit une
+        // ligne de version 18 sans rien perdre.)
+        'version_min' => 19,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une

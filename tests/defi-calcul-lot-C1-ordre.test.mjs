@@ -194,14 +194,14 @@ test("la page : la réserve suit la série, un cran plus facile après une erreu
   assert.match(amener, /serie\.questions\.splice\(suivant, 0, choisi\.question\)/);
   const allonger = page.slice(page.indexOf("function allongerSerie("), page.indexOf("function placerUnCranPlusFacile("));
   assert.match(allonger, /encore\.slice\(encore\.fenetre \|\| 0\)/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261202-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261202-2/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
 });
 
 test("les données ne changent pas : progression en version 10 (11 au lot C2, 12 au lot K1, 13 au lot K1b, 14 au lot P1), mêmes compétences, mêmes sortes (en nombre)", () => {
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
-  assert.equal(P.VERSION, 18); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.equal(CORE.ORDRE.length, 169); // (lot K1b : neuf étoiles de plus, 132 avant ; lot V2 : dix-huit de plus, 151 avant)
+  assert.equal(P.VERSION, 19); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(CORE.ORDRE.length, 170); // (lot K1b : neuf étoiles de plus, 132 avant ; lot V2 : dix-huit de plus, 151 avant)
   assert.ok(CORE.ORDRE.every(cle => CORE.sortesDe(cle).length >= 2 && CORE.sortesDe(cle).length <= 4));
 });

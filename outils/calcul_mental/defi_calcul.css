@@ -1742,6 +1742,13 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 @media (max-width: 340px) { .ck-etages { gap: 3px; } .ck-onglet { font-size: .6rem; } }
 .ck-onglet.ici { border-color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); color: var(--ink); background: #f3f8ff; }
 .ck-onglet svg { display: block; }
+/* (Lot 5e-A, choix A de Gwenaël du 02/12 : plus de six étages — l'école sur
+   une rangée de cinq, le collège centré dessous, des onglets de même
+   largeur. Dix colonnes : chaque onglet en prend deux ; le premier du
+   collège part de la colonne `--depart`.) */
+.ck-etages.deux-rangs { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.ck-etages.deux-rangs > .ck-onglet { grid-column: span 2; }
+.ck-etages.deux-rangs > .ck-onglet:nth-child(6) { grid-column: var(--depart, 1) / span 2; }
 .ck-porteur { display: flex; align-items: center; gap: 12px; padding: 2px 2px 0; }
 .ck-porteur svg { flex: none; }
 .ck-porteur .txt { display: grid; line-height: 1.2; }
@@ -1874,6 +1881,12 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
   .ck-etages { grid-row: 1; grid-column: 1; gap: 6px; }
   .ck-onglet { font-size: .74rem; }
   .ck-porteur { grid-row: 1; grid-column: 2; }
+  /* (Lot 5e-A : plus de six étages — une rangée sur toute la largeur, la
+     ceinture dessous ; le cadre se resserre un peu pour tenir.) */
+  .ck-haut.deux-rangs { grid-template-columns: minmax(0, 1fr); }
+  .ck-etages.deux-rangs { grid-template-columns: repeat(var(--etages, 9), minmax(0, 1fr)); }
+  .ck-etages.deux-rangs > .ck-onglet, .ck-etages.deux-rangs > .ck-onglet:nth-child(6) { grid-column: auto; }
+  .ck-haut.deux-rangs .ck-porteur { grid-row: 2; grid-column: 1; }
   .ck-lignes { grid-template-columns: 1fr 1fr; gap: 12px 30px; padding: 12px 0; }
   .ck-bas { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; border-top: 1px solid var(--line); }
   .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-continuer { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }

@@ -4627,7 +4627,9 @@
   //        1, les parts sont comptées ; 2, tout)}
   const PAQUETS = Object.freeze({largeur: 560, gauche: 16, droite: 544, haut: 44, rang: 52, resteMin: 40});
   function paquetsReste(o) {
-    const {largeur: W, gauche, droite, haut: y, rang, resteMin} = PAQUETS;
+    const {largeur: W, gauche, droite, rang, resteMin} = PAQUETS;
+    // (La barre pleine prend la place de l'accolade : le dessin garde sa hauteur.)
+    let y = o.tout ? 8 : PAQUETS.haut;
     const cache = Boolean(o.masque);
     const etape = cache ? (o.etape || 0) : 3;
     const pVu = etape >= 1;
@@ -4646,10 +4648,23 @@
     const total = o.q * w + wr;
     const x0 = gauche + (L - total) / 2;
     const xr = x0 + o.q * w;
-    const H = y + rang + 104;
+    // (Lot 5e-A, M11-3 : l'échelle des multiples — sous chaque coupure, ce
+    // que font les parts jusque-là : 13, 26, 39… Elle se montre avec les
+    // parts.)
+    const echelle = Boolean(o.echelle) && qVu && pVu;
+    const bas = o.echelle ? 30 : 0;
+    // (Lot 5e-A, choix de Gwenaël du 02/12 : « 83 » dans une barre pleine,
+    // collée au-dessus des parts, au lieu de l'accolade — `tout`.)
+    const tout = Boolean(o.tout);
+    const haut = tout ? rang - 10 : 0;
+    const H = y + rang + 104 + bas + haut;
     let s = `<svg class="dc-paquets" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrirePaquets(o)}">`
       + `<defs><pattern id="dc-hachures-reste" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#9fb6c6" stroke-width="2.6"/></pattern></defs>`;
-    s += accoladeHaut(x0 + 2, (o.r ? xr + wr : xr) - 2, y - 3, nombre(o.n));
+    if (tout) {
+      s += `<rect x="${x0}" y="${y}" width="${xr + wr - x0}" height="${haut}" fill="#fff" stroke="#143451" stroke-width="2.5"/>`
+        + `<text x="${x0 + (xr + wr - x0) / 2}" y="${y + haut / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#143451">${nombre(o.n)}</text>`;
+      y += haut;
+    } else s += accoladeHaut(x0 + 2, (o.r ? xr + wr : xr) - 2, y - 3, nombre(o.n));
     // On cherche le nombre de parts : la barre n'est pas encore coupée (on
     // ne compte pas les parts sur le dessin).
     if (!qVu) s += `<rect x="${x0}" y="${y}" width="${o.q * w}" height="${rang}" fill="${cache && pVu ? "#e5f7eb" : "#eef4fb"}" stroke="#143451" stroke-width="2.5"/>`
@@ -4662,9 +4677,16 @@
     const etatR = !cache ? "" : rVu ? (o.cherche === "reste" || deux ? "trouve" : "") : "cherche";
     s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
     s += pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
+    if (echelle) {
+      for (let i = 1; i <= o.q; i += 1) {
+        const x = x0 + i * w;
+        s += `<line x1="${x}" y1="${y + rang}" x2="${x}" y2="${y + rang + 6}" stroke="#143451" stroke-width="2"/>`
+          + `<text x="${x}" y="${y + rang + 27}" text-anchor="middle" font-size="${w < 46 ? 16 : 19}" font-weight="800" fill="#143451">${nombre(i * o.d)}</text>`;
+      }
+    }
     // Sous les parts : combien de parts, et combien elles font.
-    s += accolade(x0 + 2, xr - 2, y + rang + 4, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
-    s += `<text x="${xr + wr / 2}" y="${y + rang + 26}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
+    s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
+    s += `<text x="${xr + wr / 2}" y="${y + rang + 26 + bas}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
     return s + "</svg>";
   }
   function decrirePaquets(o) {
@@ -4674,7 +4696,8 @@
     const qVu = deux ? etape >= 2 : o.cherche !== "quotient" || etape >= 2;
     const rVu = deux ? etape >= 3 : o.cherche !== "reste" || etape >= 2;
     const pVu = etape >= 1;
-    return `La barre de ${nombre(o.n)}, en parts de ${nombre(o.d)} : ${qVu ? `${nombre(o.q)} parts` : "combien de parts : un nombre à trouver"}, ${pVu ? `elles font ${nombre(o.q * o.d)}` : "ce qu’elles font : un nombre à trouver"}. Le reste : ${rVu ? nombre(o.r) : "un nombre à trouver"}.`;
+    const multiples = o.echelle && qVu && pVu ? ` Les multiples de ${nombre(o.d)} : ${Array.from({length: o.q}, (_, i) => nombre((i + 1) * o.d)).join(", ")}.` : "";
+    return `La barre de ${nombre(o.n)}, en parts de ${nombre(o.d)} : ${qVu ? `${nombre(o.q)} parts` : "combien de parts : un nombre à trouver"}, ${pVu ? `elles font ${nombre(o.q * o.d)}` : "ce qu’elles font : un nombre à trouver"}.${multiples} Le reste : ${rVu ? nombre(o.r) : "un nombre à trouver"}.`;
   }
 
 

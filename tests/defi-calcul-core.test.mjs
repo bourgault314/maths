@@ -151,33 +151,34 @@ const textesSvg = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m 
 
 test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du parcours", () => {
   // (Lot « la 6e complète » : D16 « Où va la virgule ? », un module neuf, à la fin.)
-  assert.equal(CORE.MODULES.length, 75);
+  assert.equal(CORE.MODULES.length, 80);
   const ids = CORE.MODULES.map(fiche => fiche.id);
-  assert.equal(new Set(ids).size, 75, "aucun identifiant en double");
-  ids.forEach(id => assert.match(id, /^[AMDFPRXC]\d{1,2}$/));
+  assert.equal(new Set(ids).size, 80, "aucun identifiant en double");
+  ids.forEach(id => assert.match(id, /^[AMDFPRXCEL]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2)
   // 45 modules dans la carte (125 compétences depuis la carte v3, lot
   // « couverture » : A2-5 en plus ; A8-3, F5-3 réunis ; A9, M9 en 2 niveaux),
   // 29 identifiants réservés
   // (palier 0, jamais affichés). Le palier est celui du NIVEAU.
   const dansLaCarte = CORE.MODULES.filter(fiche => fiche.niveaux.some(niveau => niveau.palier > 0));
   // (Lot « la 6e complète » : 53 modules dans la carte — D10, D11, D12, D14,
-  // F10, P1, P2 construits, D16 neuf ; 22 réservés.)
+  // F10, P1, P2 construits, D16 neuf ; 22 réservés. Lot 5e-A : 27 réservés,
+  // avec E1, L1, L2, F15, M14.)
   assert.equal(dansLaCarte.length, 53);
-  assert.equal(CORE.MODULES.length - dansLaCarte.length, 22);
+  assert.equal(CORE.MODULES.length - dansLaCarte.length, 27);
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
   // 132 — doubles et moitiés en deux niveaux, M1 et D8. Lot K1b : 141 — les
   // neuf niveaux des bases coupés par classe.)
   // (Lot « la 6e complète » : 151 — dix étoiles neuves en 6e.)
   // (Lot V2 « les étoiles coupées » : 169 — dix étoiles coupées, dix-huit neuves.)
-  assert.equal(competences.length, 169);
+  assert.equal(competences.length, 170);
   // (Lot 7e-2 : F8-3 passe du CM2 au CM1. Lot 7c : F4-2 passe de la 6e au CM2.
   // Lot C2 : trois niveaux de M1 de plus aux bases, F3-3 passe du CM1 au CM2,
   // deux niveaux de D8 de plus au CM2.)
   // (Lot K1b : six paliers — le CP 14, le CE1 20, le CE2 19 ; le CM1, le
   // CM2 et la 6e ne changent pas.)
   // (Lot V2 : le CP 20, le CE1 26, le CE2 23, le CM1 34, la 6e 23.)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 23]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 24]);
   competences.forEach(c => assert.ok([1, 2, 3, 4, 5, 6].includes(c.palier) && ["F", "P"].includes(c.type), c.cle));
   assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.palier), [1, 3, 3, 5, 2], "A5 : « + 9 » au CP, puis au CE1 (à 3 chiffres) ; « + 19 », « + 8 » au CE2 ; « + 98 » au CM2");
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.palier), [4, 5, 5, 6]);
@@ -186,15 +187,16 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // « programmes 2 » : F9-1 (dans l'unité) aux bases, F9-2 et F6-2 au CM1.
   // (Lot K1b, choix de Gwenaël du 26/11 : F8-1 et F8-2 au CE1 ; F6-1 et F9-1 au CE2.)
   assert.deepEqual(["F8-1", "F8-2", "F6-1", "F9-1", "F9-2", "F6-2"].map(c => CORE.niveauDe(c).niveau.palier), [2, 2, 3, 3, 4, 4]);
-  assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e"]);
-  assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"]]);
+  // (Lot 5e-A : la 5e, la 4e et la 3e, encore vides.)
+  assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e"]);
+  assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"]]);
   // L'ordre du parcours : les 141 compétences (lot K1b), une fois chacune, le palier croissant.
-  assert.equal(CORE.ORDRE.length, 169);
-  assert.equal(new Set(CORE.ORDRE).size, 169);
+  assert.equal(CORE.ORDRE.length, 170);
+  assert.equal(new Set(CORE.ORDRE).size, 170);
   const paliersDeLOrdre = CORE.ORDRE.map(cle => CORE.niveauDe(cle).niveau.palier);
   assert.deepEqual(paliersDeLOrdre, [...paliersDeLOrdre].sort(), "palier 1, puis 2, 3, 4, 5, 6");
   assert.deepEqual(CORE.ORDRE.slice(0, 6), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7"]);
-  assert.deepEqual(CORE.ORDRE.slice(-3), ["D16-1", "P2-1", "F10-1"]);
+  assert.deepEqual(CORE.ORDRE.slice(-3), ["P2-1", "F10-1", "M11-3"]); // (lot 5e-A : M11-3 à la fin)
   // La carte v3 (06/11/2026) fixe l’ordre entier : une compétence déplacée,
   // même dans son palier (A2-5 au milieu du CM1), se voit.
   assert.deepEqual([...CORE.ORDRE], [
@@ -217,7 +219,7 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot « la 6e complète » : dix étoiles neuves, chacune à sa place dans sa ligne.)
     "D2-4", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
     "D7-2", "M12-3", "D14-1", "F11-2", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "D16-1",
-    "P2-1", "F10-1"
+    "P2-1", "F10-1", "M11-3"
   ]);
   // Les niveaux d'un module se suivent dans l'ordre (un module est une
   // échelle) — sauf dans les six modules coupés par classe au lot K1b : la
@@ -359,7 +361,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal("PILOTES" in CORE, false);
   assert.equal("ESSAI_PILOTES" in CORE, false);
   const carte = CORE.carte();
-  assert.equal(carte.modules.length, 75); // (lot « la 6e complète » : D16, un module neuf)
+  assert.equal(carte.modules.length, 80); // (lot « la 6e complète » : D16, un module neuf)
   // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
   // (Lot V2 : `tables`, la table que J'apprends d'une base ouvre dans Défi tables.)
   assert.deepEqual(Object.keys(carte.modules[0]), ["id", "niveaux", "paliers", "types", "tentes", "tables", "construit"]);

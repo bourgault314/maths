@@ -229,7 +229,7 @@ function phpPresent() {
     await page.evaluate(() => document.getElementById("regler-appli").click());
     await page.waitForTimeout(500);
     const reglage = await page.evaluate(() => document.getElementById("regler-corps").innerText);
-    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e \(tout\)\s+Tout est ouvert jusqu’à cette ceinture\./);
+    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e\s+Ceinture violette · 5e \(en préparation\)\s+Tout est ouvert jusqu’à cette ceinture\./); // (lot 5e-A : la 5e, cachée par défaut)
     const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
     assert.equal(new Set(xs).size, 1, "les six ceintures l'une sous l'autre");
     await page.evaluate(() => document.getElementById("regler-defi-calcul-palier").scrollIntoView({block: "start"}));

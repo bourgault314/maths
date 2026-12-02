@@ -18,6 +18,9 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+// (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
+// neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length === 6 ? [...v, ...Array(3).fill(champ === "quarts" ? 0 : null)] : v);
 const CARTE = CORE.carte();
 const V13 = JSON.parse(await readFile(new URL("./defi-calcul-lot-P1-version-13.json", import.meta.url), "utf8"));
 const V12 = JSON.parse(await readFile(new URL("./defi-calcul-lot-K1b-version-12.json", import.meta.url), "utf8"));
@@ -26,7 +29,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 18); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(P.VERSION, 19); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
@@ -51,7 +54,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
       assert.deepEqual(apres.modules[id][champ].slice(0, l[champ].length), sansAttente(l, champ), `${id}.${champ}`);
       apres.modules[id][champ].slice(l[champ].length).forEach(v => assert.deepEqual(v, vide[champ], `${id}.${champ} : la case neuve est vide`));
     }));
-    ["seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "epoque", "prenom"].forEach(champ => assert.deepEqual(apres[champ], avant[champ], champ));
+    ["seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "epoque", "prenom"].forEach(champ => assert.deepEqual(apres[champ], neufPlaces(champ, avant[champ]), champ));
     // Ce que l'élève voit : les mêmes étoiles tenues, gagnées un jour, à regagner ; les ceintures. (Tout est ouvert
     // maintenant : des étoiles fermées en version 13 s'ouvrent, aucune ouverte ne se ferme.)
     const carte = P.carteEleve(apres, CARTE, {aujourdhui: jour});
@@ -104,7 +107,7 @@ test("la fusion : la paire de version 13 fusionnée en 15 tient ce que fusionnai
   const paire = V13.paires["deux-appareils"];
   const f = P.fusionner(copie(paire.a), copie(paire.b), {aujourdhui: paire.jour, carte: CARTE});
   Object.entries(paire.fusion.modules).forEach(([id, l]) => ["b", "e", "x", "pe", "g"].forEach(champ => assert.deepEqual(f.modules[id][champ].slice(0, l[champ].length), l[champ], `${id}.${champ}`)));
-  assert.deepEqual(f.ceintures, paire.fusion.ceintures);
+  assert.deepEqual(f.ceintures, neufPlaces("ceintures", paire.fusion.ceintures));
   // Deux appareils : sur l'un, A1-1 ratée à son retour (sorte 5) ; l'autre n'a rien fait.
   const J = "2026-06-01";
   let base = P.appliquerSerie(P.creerParcours(), {module: "A1", niveau: 1, genre: "apprends", reponses: [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))]}, {aujourdhui: J, carte: CARTE}).parcours;
@@ -130,11 +133,11 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
   // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1755, octets: 34368});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1756, octets: 34380}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1870, octets: 35620});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1871, octets: 35632}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2056, octets: 37334});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2191, octets: 38781});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2056, octets: 42049}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2191, octets: 43507}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

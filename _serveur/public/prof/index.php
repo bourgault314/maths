@@ -4760,9 +4760,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const PALIERS_CALCUL = [[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"],
     [2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"], [3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"],
     [4, "Ceinture orange · CM1", "Ceinture orange · CM1"], [5, "Ceinture verte · CM2", "Ceinture verte · CM2"],
-    [6, "Ceinture bleue · 6e (tout)", "Ceinture bleue · 6e"]];
+    [6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"],
+    // Lot 5e-A (02/12/2026) : « La 5e » se construit cachée ; le défaut
+    // reste la 6e. À choisir pour un élève (un compte d'essai) ou une classe.
+    [7, "Ceinture violette · 5e (en préparation)", "Ceinture violette · 5e"]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
-  const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIERS_CALCUL.length ? n : PALIERS_CALCUL.length);
+  // (Lot 5e-A : le défaut reste la 6e — « rien d'écrit » vaut 6, pas le
+  // dernier choix de la liste, qui est la 5e en préparation.)
+  const PALIER_CALCUL_DEFAUT = 6;
+  const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIERS_CALCUL.length ? n : PALIER_CALCUL_DEFAUT);
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
@@ -7221,12 +7227,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Les étages, leurs lignes et leurs étoiles, dans l'ordre de la carte de
   // l'élève (le moteur, carteEleve, sur un parcours vide : tout est montré,
   // aucun réglage). Lu une fois.
+  // Lot 5e-A : la carte va jusqu'au plus haut réglage de la classe ou d'un
+  // de ses élèves (« La 5e » ne se montre que si quelqu'un l'a) ; la 6e au
+  // moins. Relue quand ce plus haut réglage change.
   let planGrilleCalcul = null;
+  let planGrilleEtage = 0;
   function planCalcul() {
-    if (planGrilleCalcul) return planGrilleCalcul;
+    let haut = 6;
+    try {
+      if (typeof calculDeLaClasse === "function") {
+        const c = calculDeLaClasse();
+        haut = Math.max(6, c.palier, ...c.elevePalier.values());
+      }
+    } catch (_) {
+      haut = 6;
+    }
+    if (planGrilleCalcul && planGrilleEtage === haut) return planGrilleCalcul;
+    planGrilleEtage = haut;
     if (!CALCUL || !CALCUL_CORE || typeof CALCUL.carteEleve !== "function") return [];
     try {
-      const plan = CALCUL.carteEleve(CALCUL.creerParcours(), CALCUL_CORE.carte(), {aujourdhui: CALCUL.jourLocal()});
+      const plan = CALCUL.carteEleve(CALCUL.creerParcours(), CALCUL_CORE.carte(), {aujourdhui: CALCUL.jourLocal(), palier: haut});
       planGrilleCalcul = plan.etages.map(e => ({etage: e.etage, total: e.total,
         // (Les étoiles d'une ligne s'appellent ici `cases`.)
         lignes: e.lignes.map(({nom, etoiles}) => ({nom, cases: etoiles.map(x => ({cle: x.cle, module: x.module, niveau: x.niveau, etage: e.etage, ligne: nom}))}))}));
@@ -9589,10 +9609,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       } else if (cle === "defi-calcul") {
         // Lot 6-0 (livré avec le lot F4) : la ceinture gagnée cette semaine.
         // (Lot K1b : six ceintures à gagner, dans l'ordre du noyau.)
-        const NOMS_CEINTURES = ["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue"];
+        // (Lot 5e-A : les trois ceintures du collège.)
+        const NOMS_CEINTURES = ["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue",
+          "ceinture violette", "ceinture marron", "ceinture noire"];
         // (Lot K1b, choix de Gwenaël le 26/11 : la classe entre parenthèses,
         // « ceinture blanche-jaune (CP) gagnée » — sept couleurs à retenir sinon.)
-        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e"];
+        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e"];
         f.filter(x => x.type === "ceinture" && NOMS_CEINTURES[x.ceinture - 1]).forEach(x => liste.push({appli: cle, texte: `${NOMS_CEINTURES[x.ceinture - 1]} (${CLASSES_CEINTURES[x.ceinture - 1]}) gagnée`, rang: 2}));
         // (Lot K2 : en boîte 4 cette semaine — gagnées du premier coup, ou
         // montées par leurs retours.)

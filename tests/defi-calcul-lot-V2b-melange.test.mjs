@@ -457,6 +457,8 @@ test("lot V2b (verts) : la table de 25, les pourcentages, demis et quarts, entie
 
 test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent pas (une écriture retirée garde le sien, vide)", () => {
   CARTE.ordre.forEach(cle => {
+    // (Lot 5e-A : une étoile neuve — M11-3 — n'a pas de numéros d'avant.)
+    if (!AVANT[cle]) return;
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
     assert.deepEqual(apres.slice(0, AVANT[cle].length), AVANT[cle], cle);
   });
@@ -465,12 +467,12 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
     const c = CORE.genererUn(cle, 31337, {tour: 3, sorte});
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
-  // Aucune donnée d'élève ne change : la carte reste en version 18.
-  assert.equal(CORE.VERSION_CARTE, 18);
+  // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
+  assert.equal(CORE.VERSION_CARTE, 19);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261202-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-2/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-2/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261202-2/);
 });

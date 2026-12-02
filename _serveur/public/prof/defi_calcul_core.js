@@ -35,7 +35,15 @@
     // Lot « la 6e complète » (27/11/2026, choix de Gwenaël du 26/11) : « La
     // 6e », comme « Le CM1 », « Le CM2 » — l'étage a tout le programme de
     // 6e ; les choix pédagogiques d'avant y restent, dans leur ligne.
-    Object.freeze({n: 6, nom: "La 6e", classes: "6e"})
+    Object.freeze({n: 6, nom: "La 6e", classes: "6e"}),
+    // Lot 5e-A (02/12/2026, carte v3 du collège) : les trois étages du
+    // collège sont déclarés ; seul « La 5e » a des étoiles (la ligne des
+    // relatifs, au lot 5e-A2). Un étage sans étoile ne se montre nulle part,
+    // et « La 5e » reste cachée tant que le professeur ne choisit pas
+    // « jusqu'à la 5e » (le défaut reste la 6e).
+    Object.freeze({n: 7, nom: "La 5e", classes: "5e"}),
+    Object.freeze({n: 8, nom: "La 4e", classes: "4e"}),
+    Object.freeze({n: 9, nom: "La 3e", classes: "3e"})
   ]);
 
   // Les ceintures (lot 4, 14/11/2026, choix de Gwenaël) : une par palier
@@ -60,7 +68,13 @@
     ceintureDe(3, "jaune-orange", [JAUNE, ORANGE]),
     ceintureDe(4, "orange", [ORANGE]),
     ceintureDe(5, "verte", ["#147447"]),
-    ceintureDe(6, "bleue", ["#0b67b2"])
+    ceintureDe(6, "bleue", ["#0b67b2"]),
+    // Lot 5e-A (carte v2 du collège, décision 1, gardée par la carte v3) :
+    // violette (l'accent du catalogue maths&go), marron (déjà dans Défi
+    // calcul), noire (l'encre de maths&go). Le nom est toujours écrit à côté.
+    ceintureDe(7, "violette", ["#7b42b4"]),
+    ceintureDe(8, "marron", ["#8a4c0a"]),
+    ceintureDe(9, "noire", ["#10294a"])
   ]);
 
   // Le dessin d'une ceinture nouée (SVG en texte : la page, la tuile de Mon
@@ -2055,7 +2069,10 @@
     // vient après « 0,1 et 1/10 : les produits à connaître », son « d'abord »)
     "D2-4", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
     "D7-2", "M12-3", "D14-1", "F11-2", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "D16-1",
-    "P2-1", "F10-1"
+    "P2-1", "F10-1",
+    // Lot 5e-A (02/12/2026, carte v3 du collège, question 1) : « Quotient et
+    // reste : diviseur à deux chiffres », au bout de sa ligne.
+    "M11-3"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2123,7 +2140,7 @@
       Object.freeze(["Décimaux\u00a0: + et −", Object.freeze(["D5-2", "D6-3", "A9-2", "D7-2", "D7-3"])]),
       Object.freeze(["Décimaux\u00a0: × 10 et × 0,1", Object.freeze(["D2-4", "D10-1", "D10-2"])]),
       Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1"])]),
-      Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2"])]),
+      Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "F11-3", "F10-1"])]),
       Object.freeze(["Pourcentages", Object.freeze(["P1-1", "P1-4", "P2-1"])])
     ])
@@ -5650,6 +5667,9 @@
   const M4 = {
     id: "M4", nom: "Les tables dans tous les sens", exemple: "4 × 7",
     famille: "M", construit: true,
+    // (Lot 5e-A, carte v3 du collège : M4-9 « Décomposer avec les tables »,
+    // 5e, réservé — il se construit au lot 5e-B.)
+    enReserve: 1,
     aide_entraine: "bande",
     // (Relecture 2b : un × 10 du niveau 2 passe après les tables de 6 à 9.)
     erreurs: M4_ERREURS, image: m4Image, aide: m4Aide, phrase: m4Phrase, manipulation: () => null,
@@ -9786,11 +9806,23 @@
   const m11Image = calcul => {
     const {n, q, d, r} = calcul.donnees;
     // (Lot « décomposition » : « 31 = □ × 4 + □ », on cherche les deux.)
-    return {outil: "paquets", n, q, d, r, cherche: enPlusieursCases(calcul) ? "les deux" : m11Quotient(calcul) ? "quotient" : "reste"};
+    // (Lot 5e-A, M11-3 : un diviseur à deux chiffres — sous la barre,
+    // l'échelle des multiples, 13, 26, 39… jusqu'à dépasser 83 : la carte
+    // v3 du collège, « l'aide en une ligne ».)
+    // (Choix de Gwenaël du 02/12, planche « l'accolade ou une barre pleine » :
+    // le tout, 83, dans une barre pleine collée au-dessus des parts — le
+    // schéma en barres de SPLAT! Enquête —, pour les trois étoiles.)
+    return Object.assign({outil: "paquets", n, q, d, r, tout: true, cherche: enPlusieursCases(calcul) ? "les deux" : m11Quotient(calcul) ? "quotient" : "reste"},
+      d > 10 ? {echelle: true} : {});
   };
   const m11Aide = calcul => Object.assign(m11Image(calcul), {masque: true, etape: 0});
   function m11Phrase(calcul) {
     const {n, q, d, r, p} = calcul.donnees;
+    // (Lot 5e-A, M11-3 : l'échelle des multiples, jusqu'à dépasser.)
+    if (d > 10) {
+      const echelle = Array.from({length: q}, (_, i) => f((i + 1) * d)).join(", ");
+      return fr(`Regarde : ${echelle}, puis ${f((q + 1) * d)} dépasse ${f(n)}. ${f(q)} × ${f(d)} = ${f(p)}, et ${f(n)} − ${f(p)} = ${f(r)}.`);
+    }
     // (Lot « décomposition » : le quotient et le reste, les deux trouvés.)
     if (enPlusieursCases(calcul)) return fr(`Regarde : ${f(q)} × ${f(d)} = ${f(p)}, et ${f(n)} − ${f(p)} = ${f(r)}. ${f(n)} = ${f(q)} × ${f(d)} + ${f(r)}.`);
     if (calcul.forme === "reste-nul") return fr(`Regarde : ${f(n)} = ${f(q)} × ${f(d)}, il reste 0.`);
@@ -9888,7 +9920,26 @@
     }));
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
   }
-  const M11_VIVIERS = Object.freeze({1: m11Vivier(1), 2: m11Vivier(2)});
+  // Lot 5e-A (02/12/2026, carte v3 du collège, question 1 : « oui ») :
+  // M11-3, un diviseur à deux chiffres (programme de 6e, 2025, p. 14 :
+  // « diviseur inférieur à 100 »). « 83 = 13 × □ + □ » : de 11 à 19, de 21
+  // à 49, jamais un diviseur rond (20, 30, 40 : Codex) ; un quotient de 2 à
+  // 9 (de tête), le nombre de départ sous 200 ; le reste nul, un calcul au
+  // plus (rares du « Je tente »). L'égalité s'écrit comme dans les deux
+  // autres étoiles de la ligne de M11, « 83 = □ × 13 + □ » (décision C de
+  // Gwenaël du 01/12 ; la carte v3 l'écrivait « 13 × □ » : même calcul, on
+  // garde l'écriture que les élèves connaissent).
+  function m11Vivier3() {
+    const v = {reste: [], "reste-nul": []};
+    // (Un compte qui tombe juste en deux fois — « 88 = □ × 44 + □ » —, c'est
+    // un double : le reste nul part de 3 fois.)
+    entre(11, 49).filter(d => d % 10 !== 0).forEach(d => entre(2, 9).forEach(q => {
+      if (q >= 3 && q * d < 200) v["reste-nul"].push(m11Calcul(3, "reste-nul", q, d, 0));
+      entre(1, d - 1).forEach(r => { if (q * d + r < 200) v.reste.push(m11Calcul(3, "reste", q, d, r)); });
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
+  }
+  const M11_VIVIERS = Object.freeze({1: m11Vivier(1), 2: m11Vivier(2), 3: m11Vivier3()});
   // J'écris (une recette pour la leçon et les calculs tirés) : le reste —
   // les paquets, puis ce qui manque ; le quotient — ce qui est dans les
   // paquets, puis combien de paquets.
@@ -9984,6 +10035,20 @@
         ecris: m11Calcul(0, "reste", 8, 6, 3, {enEntier: true}),
         consigne: "46, c’est 6 fois 7, et il reste combien ?",
         bilan: "Le reste est plus petit que 7 : 6 × 7 = 42. 46 − 42 = 4. 46 = 6 × 7 + 4."
+      })
+    },
+    {
+      // Lot 5e-A (02/12/2026) : la 6e reçoit une étoile — « La 6e » redevient
+      // incomplète pour qui l'avait finie (règle 13 ; la ceinture reste).
+      n: 3, titre: "diviseur à deux chiffres", nom: "Quotient et reste\u00a0: diviseur à deux chiffres", palier: 6, type: "P",
+      composer: vivierNiveau(M11_VIVIERS[3], [9, 1]),
+      imposes: [m11(3, "reste-nul", 6, 14, 0), m11(3, "reste", 6, 13, 5)],
+      apprends: apprendsRecette({
+        fiche: M11, recette: recetteQuotientReste,
+        represente: m11(0, "reste", 5, 17, 9),
+        ecris: m11Calcul(0, "reste", 5, 13, 8, {enEntier: true}),
+        consigne: "17, 34, 51, 68, 85 : dans 94, il y a 5 fois 17. Il reste combien ?",
+        bilan: "J’écris les multiples de 17 jusqu’à dépasser 94 : 17, 34, 51, 68, 85, puis 102 dépasse. 5 × 17 = 85. 94 − 85 = 9. 94 = 5 × 17 + 9."
       })
     }
   ];
@@ -14916,7 +14981,7 @@
         })
       }
     ],
-    enReserve: 2
+    enReserve: 1
   };
   const D12 = {
     id: "D12", nom: "Décimal × décimal", exemple: "0,4 × 0,3",
@@ -15008,7 +15073,7 @@
         }))
       }
     ],
-    enReserve: 2
+    enReserve: 1
   };
   const P1 = {
     id: "P1", nom: "Pourcentage, fraction, décimal", exemple: "25 % = 1/?",
@@ -15155,35 +15220,44 @@
     D10,
     D11,
     D12,
-    reserveSansPalier("D13", "× 0,5\u00a0; × 0,25\u00a0; × 1,5", "48 × 0,5", 3),
+    // (Lot 5e-A : les réservés à leur nombre d'étoiles de la carte v3 du
+    // collège, 02/12/2026 ; P4 en a un de plus, X6 est repris.)
+    reserveSansPalier("D13", "× 0,5 et × 0,25", "48 × 0,5", 1),
     D14,
-    reserveSansPalier("D15", "Diviser par un décimal", "1,5 ÷ 0,3", 3),
-    reserveSansPalier("F7", "Simplifier", "15/35", 3),
+    reserveSansPalier("D15", "Diviser par un décimal", "1,5 ÷ 0,3", 2),
+    reserveSansPalier("F7", "Simplifier", "15/35", 2),
     F10,
     reserveSansPalier("F12", "Multiplier deux fractions", "2/3 × 5/7", 2),
     reserveSansPalier("F13", "Inverse et division", "5 ÷ 1/2", 3),
     P1,
     P2,
-    reserveSansPalier("P3", "Pourcentages composés", "20 % de 120", 4),
-    reserveSansPalier("P4", "× 1,1\u00a0; × 0,9\u00a0; × 1,2\u00a0; × 0,8", "800 × 1,1", 3),
-    reserveSansPalier("R1", "Traverser zéro", "5 − 7", 2),
-    reserveSansPalier("R2", "Additionner deux relatifs", "−3 + 7", 3),
-    reserveSansPalier("R3", "Soustraire un relatif", "7 − (−5)", 3),
-    reserveSansPalier("R4", "Sommes de plusieurs relatifs", "−3 + 7 − 5", 3),
-    reserveSansPalier("R5", "Multiplier, diviser des relatifs", "−7 × 3", 4),
+    reserveSansPalier("P3", "Pourcentages composés", "20 % de 120", 3),
+    reserveSansPalier("P4", "Augmenter, diminuer", "800 × 1,1", 4),
+    reserveSansPalier("R1", "Passer sous zéro", "4 − 9", 1),
+    reserveSansPalier("R2", "Ajouter deux relatifs", "−3 + 7", 2),
+    reserveSansPalier("R3", "Soustraire un relatif", "7 − (−5)", 1),
+    reserveSansPalier("R4", "Plusieurs relatifs", "−3 + 7 − 5", 2),
+    reserveSansPalier("R5", "Multiplier, diviser des relatifs", "−7 × 3", 3),
     reserveSansPalier("R6", "Somme ou produit\u00a0?", "−3 × (−5)", 2),
-    reserveSansPalier("X1", "Carrés de 0 à 12", "7²", 3),
-    reserveSansPalier("X2", "Puissances simples", "2³", 3),
+    reserveSansPalier("X1", "Carrés et cubes", "7²", 3),
+    reserveSansPalier("X2", "Puissances simples", "2³", 2),
     reserveSansPalier("X3", "Racines carrées", "√81", 2),
-    reserveSansPalier("X4", "Puissances de 10", "10⁴", 3),
-    reserveSansPalier("X5", "Exposants négatifs", "10⁻²", 4),
-    reserveSansPalier("X6", "Notation scientifique", "4,58 × 10^?", 3),
+    reserveSansPalier("X4", "Puissances de 10", "10⁴", 2),
+    reserveSansPalier("X5", "Exposants négatifs", "10⁻²", 2),
+    reserveSansPalier("X6", "Notation scientifique", "0,00084", 2),
     reserveSansPalier("X7", "Produits et quotients de puissances", "2³ × 2⁴", 3),
     reserveSansPalier("C2", "Priorités", "6 + 4 × 2", 4),
-    reserveSansPalier("C5", "Factoriser pour calculer", "12 × 7 + 12 × 3", 3),
+    reserveSansPalier("C5", "Factoriser pour calculer", "12 × 7 + 12 × 3", 2),
     // Lot « la 6e complète » (27/11/2026) : un module neuf, à la fin — aucun
     // rang ne bouge dans les tableaux enregistrés.
-    D16
+    D16,
+    // Lot 5e-A (02/12/2026, carte v3 du collège) : les cinq modules neufs
+    // du collège, à la fin, réservés (les rangs sont figés : rangDe).
+    reserveSansPalier("E1", "Équations", "𝑥 + 7 = 12", 6),
+    reserveSansPalier("L1", "Remplacer la lettre", "3𝑥 + 2 pour 𝑥 = 4", 4),
+    reserveSansPalier("L2", "Calcul littéral", "3(𝑥 + 2)", 8),
+    reserveSansPalier("F15", "Plusieurs opérations avec des fractions", "1/3 + 1/4 × 2", 2),
+    reserveSansPalier("M14", "Facteurs premiers", "60", 1)
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -15434,6 +15508,11 @@
     // plus de calcul à lui, son numéro reste.)
     "M11-1": parFormes(["avec un reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
     "M11-2": parFormes(["avec un reste", "reste"], ["le reste nul", "reste-nul"], ["le quotient", "quotient"]),
+    // (Lot 5e-A, carte v3 : quatre cas — diviseur de 11 à 19, de 21 à 49, un
+    // reste grand (deux tiers du diviseur ou plus), la division qui tombe
+    // juste.)
+    "M11-3": [["diviseur de 11 à 19", (c, d) => d.r > 0 && d.d < 20 && 3 * d.r < 2 * d.d], ["diviseur de 21 à 49", (c, d) => d.r > 0 && d.d > 20 && 3 * d.r < 2 * d.d],
+      ["un reste grand", (c, d) => d.r > 0], ["la division tombe juste", toutes]],
     "A9-1": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
     "A9-2": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
     "C4-1": parFormes(["× puis −", "fois-moins"], ["× puis +", "plus-fois"], ["+ puis ×", "fois-par"], ["÷ puis +", "plus-div"]),
@@ -19069,7 +19148,7 @@
     // Lot 7c.
     "F4-1": f4Ecris, "F4-2": f4Ecris, "F9-1": f9Ecris, "F9-2": c => avecBlocs(f9Ecris(c)), "F9-3": c => avecBlocs(f9Ecris(c)), "F11-1": c => avecBlocs(f11Ecris(c)), "F11-2": c => avecBlocs(f11Ecris(c)),
     // Lot 7d.
-    "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
+    "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».
     "D10-1": d10Ecris, "D10-2": d10FaitEcris, "D11-1": rangEcris, "D14-1": rangEcris, "D12-1": d12Ecris, "D16-1": d16Ecris,
@@ -19203,7 +19282,9 @@
     // Lot V3 « les calculs ratés » : 18, la version de la progression qui
     // va avec (la carte ne change pas ; un noyau de 17 resté en cache avec
     // la progression de 18 passe en lecture seule, comme ci-dessus).
-    VERSION_CARTE: 18,
+    // Lot 5e-A : 19 (la table des modules du collège, M11-3 en 6e, neuf
+    // ceintures).
+    VERSION_CARTE: 19,
     TENTATIVE,
     tailleTentative,
     fauxPermisTentative,

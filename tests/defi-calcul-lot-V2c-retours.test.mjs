@@ -268,12 +268,12 @@ test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans c
 // ============================================================ 5. les données ne changent pas
 
 test("aucune donnée d'élève ne change : progression 18, carte 18, la copie prof octet pour octet, l'adresse de cache montée, VERSION", () => {
-  assert.equal(P.VERSION, 18);
-  assert.equal(CORE.VERSION_CARTE, 18);
+  assert.equal(P.VERSION, 19);
+  assert.equal(CORE.VERSION_CARTE, 19);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-1/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition)$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-2/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A)$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });

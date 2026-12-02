@@ -142,6 +142,11 @@ export const RECETTES = [
   // cases (téléphone, ordinateur ; juste, faux, la correction « 3 et 4 ») ; le retour à la carte sur la
   // ceinture où l'élève était (une étoile du CM1).
   { fichier: "tests/defi-calcul-lot-V2b-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot 5e-A de Défi calcul (02/12/2026) : la carte à neuf ceintures (onglets en deux rangs), la 5e cachée
+  // (?essai=1), « Quotient et reste : diviseur à deux chiffres » (Je tente, J'apprends, la leçon), et le
+  // réglage de la page prof (défaut la 6e) — téléphone et ordinateur (PHP absent : la page prof est sautée).
+  { fichier: "tests/defi-calcul-lot-5e-A-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/"] },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

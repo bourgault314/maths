@@ -35,6 +35,8 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // Lot « deux appareils » (29/11/2026, correctif du 30/11), version 16 : par
 // étoile `w` (le dernier geste réglé).
 // Lot V3 « les calculs ratés » (30/11/2026), version 18 : `rates`.
+// Lot 5e-A (02/12/2026), version 19 : aucune clé de plus (cinq modules
+// neufs, neuf ceintures).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
@@ -148,12 +150,13 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
 
   }
   // Lot « deux appareils » (version 16) : un module de trois niveaux (C5,
-  // le dernier module n'en a qu'un depuis la version 15). Le niveau 1, tenu :
+  // le dernier module n'en a qu'un depuis la version 15 ; X7 depuis le lot
+  // 5e-A, version 19 : C5 n'a plus que deux niveaux). Le niveau 1, tenu :
   // son dernier geste réglé. Le niveau 2, jamais gagné : pas de geste réglé,
   // deux « Je tente » ratés et un arrêt de J'apprends. Le niveau 3, perdu une
   // fois le 2026-10-26 (rang 3) : un « Je tente » raté depuis.
   if (!entier && !pire) {
-    const c5 = p.modules.C5;
+    const c5 = p.modules.X7;
     c5.b = [c5.b[0], 0, 0];
     c5.e = [c5.e[0], null, null];
     c5.x = [c5.x[0], 0, 0];
@@ -184,9 +187,10 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   // Lot K1b : six étages. Trois ceintures gagnées, trois pas encore (une
   // date, puis null : le serveur doit garder les null à leur place) ; trois
   // tests de ceinture joués, pas à la suite ; un remplissage gardé.
-  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null];
-  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null];
-  p.quarts = [0, 0, 0, 1, 2, 3];
+  // (Lot 5e-A, version 19 : neuf places.)
+  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null, null, null, null];
+  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null, null, null, null];
+  p.quarts = [0, 0, 0, 1, 2, 3, 0, 0, 0];
   // Une séance dont rien n'est connu : -1 partout, gardé par le filtre.
   Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = -1; });
   p.jours = Array.from({length: PARCOURS.SEUILS.jours.garder}, (_, i) => PARCOURS.ajouterJours("2026-10-15", i));
