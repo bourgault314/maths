@@ -46,7 +46,9 @@ test("l'accueil : chaque test de l'appli y a sa carte, une seule, dans la liste 
     // Le rangement suit la famille du sujet.
     const avant = liste.slice(0, i);
     const groupe = [...avant.matchAll(/<p class="groupe-titre">([^<]+)<\/p>/g)].pop()[1];
-    const attendu = !s.famille ? "Le test national de la rentrée" : s.famille === "Outil de positionnement" ? "Pour se positionner" : "Exemples de questions";
+    // Lot EN11 (choix de Gwenaël du 02/12) : le test de l'académie de 3e a son propre groupe, en tête de l'onglet 3e.
+    const attendu = !s.famille ? "Le test national de la rentrée" : s.famille === "Outil de positionnement" ? "Pour se positionner"
+      : s.famille === "Test de l’académie" ? "Le test de l’académie" : "Exemples de questions";
     assert.equal(groupe, attendu, `${id} : rangé sous « ${attendu} »`);
   }
 });

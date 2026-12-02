@@ -132,6 +132,9 @@ const EMPREINTES = {
   "6e-pos-nombres/outil": "fb43dbe6092d5f86", "6e-pos-grandeurs/outil": "6756c7c244e3c8d3", "3e-exemples-nombres/eduscol": "572e454ba7af09c4",
   "4e-exemples-geometrie/7a": "9c5cec5990360600", "4e-exemples-geometrie/7b": "b1d58ee03a8b402f", "4e-exemples-geometrie/7c": "0ca1fd4e387b425a",
   "4e-exemples-nombres/eduscol": "36ae73ae0a7cabb6", "4e-exemples-expressions/eduscol": "b2d8375aa253509e",
+  // Lot EN11 (02/12/2026) : le test de l'académie de 3e, relevé à sa création (après le correctif Codex : figures Q29 et
+  // Q32 redessinées, textes inchangés).
+  "3e-academique/novembre-2026": "11dad1772d88e698",
 };
 test("les sujets officiels n'ont pas bougé d'un octet (énoncés, figures, réponses et leur ordre, explications)", () => {
   const vues = {};

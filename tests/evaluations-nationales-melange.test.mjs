@@ -84,6 +84,8 @@ test("l'ordre des réponses change : la bonne réponse passe à toutes les place
 // rangée sans être déclarée fait échouer le test suivant : on ne peut pas oublier d'en déclarer une.
 const RANGEES = {
   "3e-automatismes/outil": [20], "3e-automatismes/jumeau": [20],
+  // Lot EN11 : « La situation 1 » à « La situation 4 » (test de l'académie, Q29).
+  "3e-academique/novembre-2026": [29], "3e-academique/jumeau": [29],
   "4e-automatismes/2026": [20], "4e-automatismes/2024-2025": [20], "4e-automatismes/jumeau": [20],
   "6e-pos-geometrie/outil": [4, 13],
   "4e-exemples-nombres/eduscol": [2, 9],

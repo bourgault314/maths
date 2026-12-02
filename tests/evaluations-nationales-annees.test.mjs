@@ -122,7 +122,8 @@ test("la page : une carte par sujet officiel, repères du sujet joué, mention s
   assert.match(html, /<div id="officiels" class="cartes"><\/div>/);
   assert.ok(!html.includes("lancer-officiel") && !js.includes("lancer-officiel"));
   assert.match(html, /<p id="indication" class="seuils" hidden>Indication : les repères officiels valent pour le vrai sujet\.<\/p>/);
-  assert.match(js, /\$\("#indication"\)\.hidden = passation\.reprise \|\| passation\.type === "officiel";/);
+  // Lot EN11 : sans repères (le test de l'académie de 3e a des jumeaux mais pas de repères), pas d'indication.
+  assert.match(js, /\$\("#indication"\)\.hidden = passation\.reprise \|\| passation\.type === "officiel" \|\| !seuils;/);
   // Lot EN8a : les repères du sujet joué ; un test sans repères publiés (exemples Eduscol) n'a pas de groupe.
   assert.match(js, /const seuils = seuilsDe\(passation\.officiel\);/);
   assert.match(js, /const g = seuils \? groupe\(score, seuils\) : null;/);

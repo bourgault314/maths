@@ -22,7 +22,8 @@ const texte = (h) => String(h ?? "")
   .replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
   .replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 const AUTOMATISMES = ["6e-automatismes", "5e-automatismes", "4e-automatismes", "3e-automatismes"];
-const JUMEAUX = [...AUTOMATISMES, "6e-problemes", "4e-problemes"];
+// Lot EN11 : le test de l'académie de 3e a lui aussi ses jumeaux stricts (pas de formes hors strict).
+const JUMEAUX = [...AUTOMATISMES, "6e-problemes", "4e-problemes", "3e-academique"];
 const N = 500;
 // Le modèle d'un jumeau : 4e, un sur deux est le jumeau du sujet 2024-2025.
 const modeleDe = (s, graine) => (s.officiels && s.officiels.length > 1 && graine % 2 ? s.officiels[1] : undefined);
