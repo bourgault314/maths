@@ -51,7 +51,8 @@ function servir() {
 
 const NIVEAUX = ["6e", "5e", "4e", "3e"];
 const parNiveau = (n) => Object.values(S).filter(s => s.niveau === n).length;
-// Math.random fixé : la graine d'un jumeau est 1 + floor(0,5 × 2147483646), que le test recalcule ici.
+// Math.random fixé : la graine d'un jumeau est 1 + floor(0,5 × 2147483646), que le test recalcule ici. Lot EN-M : l'ordre
+// de passage (questions et réponses) est tiré de la même façon, donc vaut aussi GRAINE.
 const GRAINE = 1 + Math.floor(0.5 * 2147483646);
 
 (async () => {
@@ -182,7 +183,7 @@ const GRAINE = 1 + Math.floor(0.5 * 2147483646);
       };
       await page.goto(`${BASE}/outils/evaluations_nationales/evaluation.html?sujet=4e-automatismes`);
       // Le sujet officiel 2024-2025 (graine 1) : tout juste sauf les questions 1 et 6.
-      const officiel = construire(sujet, hasard(1), modele, null, modele);
+      const officiel = construire(sujet, hasard(1), modele, null, modele, hasard(GRAINE));
       await page.locator("[data-officiel]").nth(1).click();
       await repondre(officiel, new Set(officiel.map(x => x.q.num).filter(q => q !== 1 && q !== 6)));
       const garde = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-en-4e-automatismes")));
@@ -193,12 +194,13 @@ const GRAINE = 1 + Math.floor(0.5 * 2147483646);
       assert.equal((await page.textContent("#refaire-accueil-titre")).trim(), "Refaire mes 2 questions ratées");
       assert.ok(!(await page.isVisible("#dernier")));
       // La reprise : le jumeau du sujet 2024-2025 (Q1 « 14 − 6 » : une soustraction), questions 1 et 6 seulement.
-      const reprise = construire(sujet, hasard(GRAINE), null, [1, 6], modele);
+      const reprise = construire(sujet, hasard(GRAINE), null, [1, 6], modele, hasard(GRAINE));
       await page.click("#refaire-accueil");
-      assert.equal((await page.textContent("#q-num")).trim(), "Question 1 du sujet");
+      assert.equal((await page.textContent("#q-num")).trim(), `Question ${reprise[0].q.num} du sujet`);
       assert.equal((await page.textContent("#compteur")).trim(), "Question 1 / 2");
       const enonce = (await page.textContent("#q-enonce")).replace(/\s+/g, " ").trim();
       assert.equal(enonce, reprise[0].g.enonce.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), "le jumeau rejoué est celui que calcule le moteur");
+      assert.deepEqual(reprise.map((x) => x.q.num).sort((a, b) => a - b), [1, 6]);
       await repondre(reprise, new Set([1]));
       const apres = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-en-4e-automatismes")));
       assert.deepEqual(apres.rates, [6], "seule l'encore ratée reste");

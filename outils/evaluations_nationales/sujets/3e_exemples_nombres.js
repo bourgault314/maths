@@ -11,7 +11,7 @@
   const { programme } = racine.ENX;
 
   const c = (html, juste, erreur) => ({ html, juste: Boolean(juste), erreur: erreur || "" });
-  const officielle = (contenu) => () => Object.assign({ melange: false, choix: [] }, contenu);
+  const officielle = (contenu) => () => Object.assign({ choix: [] }, contenu);
   const ENCRE = "#143451";
   const p10 = (base, exposant) => `${base}<sup>${exposant}</sup>`;
 

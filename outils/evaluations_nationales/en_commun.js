@@ -156,23 +156,67 @@
   // Construit les questions d'un passage. officiel : l'entrée de sujet.officiels jouée, ou null pour un sujet généré.
   // modele (lot EN10) : le sujet officiel dont le sujet généré est le jumeau (par défaut le plus récent) ; il ne tire que
   // les tâches de ce sujet-là.
-  function construire(sujet, r, officiel, numeros, modele) {
+  // ordre (lot EN-M, choix de Gwenaël le 02/12/2026) : un SECOND hasard, tiré à chaque passage, qui mélange l'ordre des
+  // questions ET l'ordre des réponses, sujets officiels compris (contre la copie sur le voisin, comme la plateforme
+  // académique). Il est à part de r : r écrit les questions (l'énoncé officiel reste celui du PDF, un jumeau reste le même
+  // pour une même graine), ordre ne fait que les ranger. Sans ordre (tests, recette ?graine=… sans &ordre=…), le passage
+  // garde l'ordre du sujet : c'est « l'ordre du PDF » des vérifications.
+  // Exceptions (voir rangerQuestions et reponsesRangees) : les parties d'un test restent dans l'ordre, les questions
+  // liées restent ensemble, les lignes d'une grille ne bougent pas, les étiquettes rangées restent rangées.
+  function construire(sujet, r, officiel, numeros, modele, ordre) {
+    // Un test sans sujet jumeau (positionnement 6e, exemples Eduscol) joue toujours son sujet officiel, quelle que soit la
+    // graine (avant le lot EN-M, son `melange: false` d'office le garantissait pour les réponses).
+    if (!officiel && sujet.jumeaux === false) officiel = modele || (sujet.officiels || [])[0] || null;
     const qs = numeros ? sujet.questions.filter((q) => numeros.includes(q.num)) : sujet.questions;
     const annee = (officiel || modele || (sujet.officiels || [])[0] || { annee: sujet.annee }).annee;
-    return qs.map((q) => {
+    const items = qs.map((q) => {
       const t = officiel ? tacheOfficielle(q, officiel.annee) : tirerTache(q, r, annee);
       const g = officiel ? t.generer(r, true) : genererJumeau(sujet, q, t, r);
-      // Lot EN-C1 (choix de Gwenaël, 14/11) : le sujet officiel garde l'ordre des réponses du PDF ; seuls les jumeaux mélangent.
-      // Lot EN-J (15/11) : dans un jumeau, la bonne réponse change TOUJOURS de place. Un `melange: false` posé sur la question
-      // ne compte plus (il ne servait qu'au sujet officiel, qui ne mélange jamais) ; seul le tirage peut le dire, quand ses
-      // réponses sont des étiquettes dans l'ordre (« Figure 1 » à « Figure 4 », « le point A » à « le point D ») et qu'il
-      // place lui-même la bonne réponse au hasard.
+      // Lot EN-J (15/11) : dans un jumeau, la bonne réponse change TOUJOURS de place. Ce premier mélange se tire toujours
+      // avec r, comme avant le lot EN-M : la suite du hasard (donc chaque jumeau d'une graine) ne bouge pas. Seul le tirage
+      // peut l'empêcher (melange: false), quand ses réponses sont des étiquettes dans l'ordre et qu'il place lui-même la
+      // bonne réponse au hasard. Le sujet officiel, lui, part de l'ordre du PDF.
       const melange = !officiel && g.melange !== false;
       // Une question en grille (une case à cocher par ligne : Vrai / Faux…) n'a pas de liste de réponses : ses lignes
       // restent dans l'ordre de l'outil, sans tirage (la suite du hasard des autres questions ne bouge pas).
       if (g.grille) return { q, t, g, choix: [] };
       return { q, t, g, choix: melange ? r.melanger(g.choix) : g.choix.slice() };
     });
+    if (!ordre) return items;
+    // Lot EN-M : d'abord l'ordre des questions, puis l'ordre des réponses de chaque question (dans l'ordre du sujet).
+    const ranges = rangerQuestions(items, ordre);
+    for (const it of items) if (it.choix.length > 1 && !reponsesRangees(it.g)) it.choix = ordre.melanger(it.choix);
+    return ranges;
+  }
+
+  // Lot EN-M : l'ordre des questions d'un passage.
+  // - Les PARTIES restent dans l'ordre (q.partie : 1, 2… ; par exemple une partie sans calculatrice, un écran de passage,
+  //   puis une partie avec calculatrice) ; on mélange à l'intérieur de chaque partie.
+  // - Les questions LIÉES (même figure, même énoncé, une question qui sert à la suivante : même q.lien) restent ensemble
+  //   et dans leur ordre ; le bloc entier change de place.
+  // Aucune question d'un test actuel n'a de partie ni de lien (relevé du 02/12/2026, liste dans la notice du lot) : chaque
+  // question est complète en elle-même ; le mécanisme est là pour les tests qui en auront (EN11, modules ciblés).
+  function rangerQuestions(items, ordre) {
+    const parties = [];
+    for (const it of items) {
+      const p = it.q.partie || 0;
+      let partie = parties.find((x) => x.p === p);
+      if (!partie) parties.push((partie = { p, blocs: [] }));
+      const dernier = partie.blocs[partie.blocs.length - 1];
+      if (it.q.lien && dernier && dernier[0].q.lien === it.q.lien) dernier.push(it);
+      else partie.blocs.push([it]);
+    }
+    return parties.flatMap((x) => ordre.melanger(x.blocs).flat());
+  }
+
+  // Lot EN-M : les réponses qui ne se mélangent pas. Des étiquettes rangées (« Figure 1 » à « Figure 4 », « le point A »
+  // à « le point D », « Production 1 » à « Production 4 », A B C D) : le tirage le dit (rangees: true). Et, décision prise
+  // avec le lot (réversible), « Oui / Non » et « Vrai / Faux » : comme les colonnes d'une grille, ils gardent leur place.
+  const BINAIRES = ["Oui|Non", "Vrai|Faux"];
+  function reponsesRangees(g) {
+    if (g.rangees === true) return true;
+    const textes = (g.choix || []).map((c) => String(c.html).replace(/<[^>]+>/g, "").trim());
+    return textes.length === 2 && BINAIRES.some((b) => b.split("|").every((x) => textes.includes(x)));
   }
 
   // ---------- Élision (lot EN10) ----------
@@ -314,5 +358,5 @@
     return t === "-0" ? "0" : t.replace(".", ",").replace("-", "−");
   }
 
-  racine.EN = { calculer, ecrireCalcul, typo, taches, tacheOfficielle, tirerTache, construire, horsStrict, genererJumeau, genererBanque, elider, de, que, hasard, nb, nombreVersTexte, decaler, frac, ang, angLong, lettre, MOINS, enLettres, svg, quadrillage, COUL, ESP };
+  racine.EN = { calculer, ecrireCalcul, typo, taches, tacheOfficielle, tirerTache, construire, rangerQuestions, reponsesRangees, horsStrict, genererJumeau, genererBanque, elider, de, que, hasard, nb, nombreVersTexte, decaler, frac, ang, angLong, lettre, MOINS, enLettres, svg, quadrillage, COUL, ESP };
 })(typeof window !== "undefined" ? window : globalThis);

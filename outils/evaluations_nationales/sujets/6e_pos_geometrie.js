@@ -9,7 +9,7 @@
   const { svg, COUL } = racine.EN;
 
   const c = (html, juste, erreur) => ({ html, juste: Boolean(juste), erreur: erreur || "" });
-  const officielle = (contenu) => () => Object.assign({ melange: false }, contenu);
+  const officielle = (contenu) => () => Object.assign({}, contenu);
   const AUTO = (notion, libelle) => ({ appli: "Automatismes", notion, libelle, url: `/automatismes/?notions=${notion}&nombre=8` });
   // « ci-contre » sur ordinateur (la figure est à côté), « ci-dessous » au téléphone (la figure passe dessous).
   const CI = '<span class="mot-ordi insecable">ci-contre</span><span class="mot-tel insecable">ci-dessous</span>';
@@ -333,7 +333,7 @@
   Q.push({
     num: 1, domaine: "EG", competence: "Compléter un programme de construction à partir d’une figure",
     generer: () => ({
-      melange: false, figureACote: true, disposition: "ligne",
+      figureACote: true, disposition: "ligne",
       enonce: `Un programme de construction de la figure ${CI} est en partie rédigé, il manque la troisième étape.<br><span class="programme">1. Tracer un rectangle ABCD.<br>2. Placer le point E au milieu du segment [BC].<br>3. …</span>`,
       apres: "<strong>Quelle est la troisième étape ?</strong>",
       figure: figureQ1(),
@@ -362,7 +362,7 @@
   Q.push({
     num: 3, domaine: "EG", competence: "Reconnaître un triangle rectangle à partir du codage",
     generer: () => ({
-      melange: false, figureACote: true, disposition: "ligne",
+      figureACote: true, disposition: "ligne",
       enonce: "Comment peut-on compléter la phrase <span class=\"insecable\">ci-dessous</span> ?<br><strong>La figure FEC est un…</strong>",
       figure: figureQ3(),
       choix: [
@@ -378,7 +378,7 @@
     num: 4, domaine: "EG", competence: "Reconnaître deux figures symétriques par rapport à une droite",
     entrainement: AUTO("EG14", "Symétries"),
     generer: () => ({
-      melange: false, choixFigures: true, disposition: "productions",
+      rangees: true, choixFigures: true, disposition: "productions",
       enonce: "Observer ces productions.<br><strong>Quelle est celle représentant des figures symétriques par rapport à la droite (f) ?</strong>",
       choix: [
         c(production(0), true),
@@ -392,7 +392,6 @@
   Q.push({
     num: 5, domaine: "EG", competence: "Compter les arêtes d’un solide représenté en perspective",
     generer: () => ({
-      melange: false,
       enonce: "Voici la représentation d’un solide constitué de deux pyramides.<br><strong>Combien d’arêtes possède ce solide ?</strong>",
       figure: figureSolide(),
       choix: [
@@ -407,7 +406,6 @@
   Q.push({
     num: 6, domaine: "EG", competence: "Dénombrer les carrés d’une figure complexe",
     generer: () => ({
-      melange: false,
       enonce: "<strong>Combien y a-t-il de carrés dans cette figure ?</strong>",
       figure: figureCarres(),
       choix: [
@@ -422,7 +420,6 @@
   Q.push({
     num: 7, domaine: "EG", competence: "Connaître le vocabulaire du cercle (rayon)",
     generer: () => ({
-      melange: false,
       enonce: "D est le centre du cercle ;<br>E, F et G appartiennent au cercle.<br><strong>Parmi les propositions suivantes, laquelle désigne un rayon du cercle ?</strong>",
       figure: figureCercle(),
       choix: [
@@ -437,7 +434,7 @@
   Q.push({
     num: 8, domaine: "EG", competence: "Reconnaître un triangle isocèle à partir du codage",
     generer: () => ({
-      melange: false, disposition: "ligne",
+      disposition: "ligne",
       enonce: "Voici une figure composée de 3 triangles A, B et C.<br>Comment peut-on compléter la phrase suivante ?<br><strong>Le triangle C est…</strong>",
       figure: figureTriangles(),
       choix: [
@@ -452,7 +449,7 @@
   Q.push({
     num: 9, domaine: "EG", competence: "Reconnaître un patron de pavé droit",
     generer: () => ({
-      melange: false, disposition: "ligne",
+      disposition: "ligne",
       enonce: "Quatre élèves ont tracé le patron d’un même pavé droit.",
       figure: figurePatrons(),
       apres: "<strong>L’un d’eux s’est trompé. Lequel ?</strong>",
@@ -468,7 +465,6 @@
   Q.push({
     num: 10, domaine: "EG", competence: "Reconnaître la réduction d’une figure sur un quadrillage",
     generer: () => ({
-      melange: false,
       enonce: "Observer la figure F, hachurée.<br>Elle a été réduite.<br><strong>Parmi les quatre figures G, H, I et J, laquelle correspond à cette réduction ?</strong>",
       figure: figureReduction(),
       choix: [
@@ -483,7 +479,7 @@
   Q.push({
     num: 11, domaine: "EG", competence: "Décrire un déplacement sur un quadrillage (repère mobile)",
     generer: () => ({
-      melange: false, choixACote: true, disposition: "ligne",
+      choixACote: true, disposition: "ligne",
       enonce: "La voiture suit le trajet grisé pour se garer devant sa maison.<br>On code le début de son trajet comme suit :" +
         "<ul class=\"puces\"><li>La voiture avance d’une case.</li><li>Elle tourne à gauche.</li><li>Elle avance de deux cases.</li><li>Elle tourne à droite.</li><li>Elle avance d’une case.</li><li>…</li><li>…</li></ul>" +
         "<strong>Quelle est la fin de son trajet parmi les quatre réponses suivantes ?</strong>",
@@ -500,7 +496,6 @@
   Q.push({
     num: 12, domaine: "EG", competence: "Reconnaître des droites perpendiculaires",
     generer: () => ({
-      melange: false,
       enonce: "Voici une figure dans laquelle sont dessinées des droites.<br><strong>Quelles droites semblent perpendiculaires ?</strong>",
       figure: figureDroites(),
       choix: [
@@ -515,7 +510,7 @@
   Q.push({
     num: 13, domaine: "EG", competence: "Associer une figure à un programme de construction",
     generer: () => ({
-      melange: false, disposition: "deux-colonnes",
+      rangees: true, disposition: "deux-colonnes",
       enonce: "Voici un programme de construction :",
       apres: "<ul class=\"puces\"><li>Trace un triangle équilatéral ABC.</li><li>Place D le milieu de [BC].</li><li>Trace la perpendiculaire à (AB) passant par D.</li></ul><strong>Quelle est la figure associée à ce programme ?</strong>",
       figure: figureProgrammes(),
@@ -531,7 +526,6 @@
   Q.push({
     num: 14, domaine: "EG", competence: "Trouver le coefficient d’un agrandissement sur un quadrillage",
     generer: () => ({
-      melange: false,
       enonce: "Observe les deux figures.<br><strong>Par quel nombre faut-il multiplier les longueurs pour passer de la figure A à la figure B ?</strong>",
       figure: figureAgrandi(),
       choix: [

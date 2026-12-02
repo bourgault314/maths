@@ -9,7 +9,7 @@
   const { nb, frac, svg, quadrillage, COUL } = racine.EN;
 
   const c = (html, juste, erreur) => ({ html, juste: Boolean(juste), erreur: erreur || "" });
-  const officielle = (contenu) => () => Object.assign({ melange: false }, contenu);
+  const officielle = (contenu) => () => Object.assign({}, contenu);
   const AUTO = (notion, libelle) => ({ appli: "Automatismes", notion, libelle, url: `/automatismes/?notions=${notion}&nombre=8` });
 
   // ---------- Figures ----------
@@ -165,7 +165,6 @@
     num: 8, domaine: "GM", competence: "Calculer le périmètre d’un rectangle sur un quadrillage",
     entrainement: AUTO("EG08", "Périmètres"),
     generer: () => ({
-      melange: false,
       enonce: "Un rectangle est dessiné sur un quadrillage.<br>Dans ce quadrillage, chaque carreau fait 1 cm de côté.<br><strong>Quel est le périmètre, en centimètres, de ce rectangle ?</strong>",
       figure: figureRectangle(),
       choix: [
@@ -181,7 +180,7 @@
     num: 9, domaine: "NC", competence: "Repérer un grand nombre entier sur une demi-droite graduée",
     entrainement: AUTO("EG01", "Droite graduée"),
     generer: () => ({
-      melange: false, disposition: "grille",
+      disposition: "grille",
       enonce: "Voici une demi-droite graduée :",
       figure: figureB(),
       apres: "<strong>Quel est le nombre repéré par la lettre B ?</strong>",
@@ -226,7 +225,7 @@
     num: 12, domaine: "NC", competence: "Repérer un nombre décimal sur une demi-droite graduée",
     entrainement: AUTO("EG01", "Droite graduée"),
     generer: () => ({
-      melange: false, disposition: "grille",
+      disposition: "grille",
       enonce: "Observer cette demi-droite graduée.",
       figure: figureM(),
       apres: "<strong>Quelle est l’abscisse du point M ?</strong>",
