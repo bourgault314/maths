@@ -4643,10 +4643,20 @@
     // La largeur d'une unité : le reste garde de quoi écrire son nombre.
     const brut = L / (o.q * o.d + o.r);
     const wr0 = o.r ? Math.max(resteMin, o.r * brut) : resteMin * .8;
-    const w = Math.min(brut * o.d, (L - wr0) / o.q);
-    const wr = Math.min(wr0, w - 8 > resteMin ? Math.max(resteMin, o.r * w / o.d) : wr0);
+    let w = Math.min(brut * o.d, (L - wr0) / o.q);
+    let wr = Math.min(wr0, w - 8 > resteMin ? Math.max(resteMin, o.r * w / o.d) : wr0);
     const total = o.q * w + wr;
     const x0 = gauche + (L - total) / 2;
+    // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, la
+    // case « ? » du reste est là tant qu'il est à trouver — le dessin est
+    // celui d'un calcul avec un reste, il ne donne rien. Le 0 trouvé, la
+    // case disparaît et les parts remplissent toute la barre du tout, qui
+    // ne change pas de place ni de taille.)
+    const sansReste = !o.r && (!cache || rVu);
+    if (sansReste) {
+      w = total / o.q;
+      wr = 0;
+    }
     const xr = x0 + o.q * w;
     // (Lot 5e-A, M11-3 : l'échelle des multiples — sous chaque coupure, ce
     // que font les parts jusque-là : 13, 26, 39… Elle se montre avec les
@@ -4661,8 +4671,12 @@
     let s = `<svg class="dc-paquets" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrirePaquets(o)}">`
       + `<defs><pattern id="dc-hachures-reste" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#9fb6c6" stroke-width="2.6"/></pattern></defs>`;
     if (tout) {
-      s += `<rect x="${x0}" y="${y}" width="${xr + wr - x0}" height="${haut}" fill="#fff" stroke="#143451" stroke-width="2.5"/>`
-        + `<text x="${x0 + (xr + wr - x0) / 2}" y="${y + haut / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#143451">${nombre(o.n)}</text>`;
+      // (Correctif 5e-A : la barre du tout couvre les parts et la case du
+      // reste ; quand ça tombe juste et que le 0 est trouvé, les parts
+      // seules — elles la remplissent.)
+      const xt = xr + wr;
+      s += `<rect x="${x0}" y="${y}" width="${xt - x0}" height="${haut}" fill="#fff" stroke="#143451" stroke-width="2.5"/>`
+        + `<text x="${x0 + (xt - x0) / 2}" y="${y + haut / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#143451">${nombre(o.n)}</text>`;
       y += haut;
     } else s += accoladeHaut(x0 + 2, (o.r ? xr + wr : xr) - 2, y - 3, nombre(o.n));
     // On cherche le nombre de parts : la barre n'est pas encore coupée (on
@@ -4673,10 +4687,15 @@
       s += `<rect x="${x0 + i * w}" y="${y}" width="${w}" height="${rang}" fill="${cache && pVu ? "#e5f7eb" : "#eef4fb"}" stroke="#143451" stroke-width="2.5"/>`
         + `<text x="${x0 + i * w + w / 2}" y="${y + rang / 2 + 7}" text-anchor="middle" font-size="${w < 40 ? 17 : 20}" font-weight="700" fill="#143451">${nombre(o.d)}</text>`;
     }
-    // Le reste : hachuré ; nul, une case vide en pointillés.
+    // Le reste : hachuré ; nul, une case vide en pointillés tant qu'il est à
+    // trouver. (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe
+    // juste, plus de case une fois le reste connu — les parts remplissent la
+    // barre, il ne reste rien. Sa place reste vide : rien ne bouge.)
     const etatR = !cache ? "" : rVu ? (o.cherche === "reste" || deux ? "trouve" : "") : "cherche";
-    s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
-    s += pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
+    if (!sansReste) {
+      s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
+      s += pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
+    }
     if (echelle) {
       for (let i = 1; i <= o.q; i += 1) {
         const x = x0 + i * w;
@@ -4686,7 +4705,7 @@
     }
     // Sous les parts : combien de parts, et combien elles font.
     s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
-    s += `<text x="${xr + wr / 2}" y="${y + rang + 26 + bas}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
+    if (!sansReste) s += `<text x="${xr + wr / 2}" y="${y + rang + 26 + bas}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
     return s + "</svg>";
   }
   function decrirePaquets(o) {
@@ -4697,7 +4716,8 @@
     const rVu = deux ? etape >= 3 : o.cherche !== "reste" || etape >= 2;
     const pVu = etape >= 1;
     const multiples = o.echelle && qVu && pVu ? ` Les multiples de ${nombre(o.d)} : ${Array.from({length: o.q}, (_, i) => nombre((i + 1) * o.d)).join(", ")}.` : "";
-    return `La barre de ${nombre(o.n)}, en parts de ${nombre(o.d)} : ${qVu ? `${nombre(o.q)} parts` : "combien de parts : un nombre à trouver"}, ${pVu ? `elles font ${nombre(o.q * o.d)}` : "ce qu’elles font : un nombre à trouver"}.${multiples} Le reste : ${rVu ? nombre(o.r) : "un nombre à trouver"}.`;
+    const reste = rVu && !o.r ? "Il ne reste rien." : `Le reste : ${rVu ? nombre(o.r) : "un nombre à trouver"}.`;
+    return `La barre de ${nombre(o.n)}, en parts de ${nombre(o.d)} : ${qVu ? `${nombre(o.q)} parts` : "combien de parts : un nombre à trouver"}, ${pVu ? `elles font ${nombre(o.q * o.d)}` : "ce qu’elles font : un nombre à trouver"}.${multiples} ${reste}`;
   }
 
 

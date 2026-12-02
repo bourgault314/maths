@@ -5175,6 +5175,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Un appel borné dans le temps : passé DELAI_ACCES_MS, l'attente s'arrête
   // et la page dit que le serveur ne répond pas (il a peut-être écrit :
   // tout est relu après).
+  // Correctif 5e-A (relecture de Codex du 02/12) : quand un envoi touche
+  // l'étage de Défi calcul, il dit combien de ceintures cette page sait
+  // afficher (« etages ») ; le serveur refuse qu'une page qui ne le dit pas
+  // (d'avant le lot 5e-A) change un étage au-delà de la 6e.
+  function avecEtages(...reglages) {
+    const touche = reglages.some(r => r && r["defi-calcul"] && r["defi-calcul"].etage !== undefined);
+    return touche ? {etages: PALIERS_CALCUL.length} : {};
+  }
   async function appelBorne(action, corps) {
     const garde = new AbortController();
     const minuteur = setTimeout(() => garde.abort(), DELAI_ACCES_MS);
@@ -5259,7 +5267,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const rates = [];          // {eleve, erreur} : refusés, ou sans réponse (statut 0)
       if (pourLaClasse) {
         try {
-          const reponse = await appelBorne("classes.modifier", Object.assign({classe_id: classeId}, pourLaClasse));
+          // (Correctif 5e-A : « etages », le nombre de ceintures que cette page sait
+          // afficher, quand elle change l'étage de Défi calcul — une page qui ne
+          // le dit pas ne peut pas changer un étage qu'elle ne montre pas.)
+          const reponse = await appelBorne("classes.modifier", Object.assign({classe_id: classeId}, pourLaClasse, avecEtages(pourLaClasse.reglages)));
           classeEcrite = true;
           // Correctif B3 (Codex, point 6) : les portes du jour d'après l'écriture.
           if (encoreLa() && memeClasse()) poserPortesDeClasse(reponse);
@@ -5296,7 +5307,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         for (const {eleve, reglages} of aRegler) {
           if (coupe || !encoreLa() || !memeClasse()) break;
           try {
-            await appelBorne("eleves.reglages", {eleve_id: eleve.id, avant: eleve.reglages || {}, reglages});
+            await appelBorne("eleves.reglages", Object.assign({eleve_id: eleve.id, avant: eleve.reglages || {}, reglages}, avecEtages(eleve.reglages, reglages)));
             if (!reussis.includes(eleve)) reussis.push(eleve);
           } catch (erreur) {
             if (erreur.statut === 401) { coupe = erreur; break; }

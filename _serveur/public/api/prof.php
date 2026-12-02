@@ -977,7 +977,8 @@ try {
             // celle des ajouts, APRÈS le verrou de la classe.
             ajouts_disponibles($pdo);
             $classeId = (int)$classe['id'];
-            $resultat = avec_reprise($pdo, function () use ($pdo, $classeId, $libelle, $applis, $reglages, $avant, $jour, $libelleRecu, $applisRecues, $avecReglages): array {
+            $etagesPage = etages_de_la_page($corps['etages'] ?? null);
+            $resultat = avec_reprise($pdo, function () use ($pdo, $classeId, $libelle, $applis, $reglages, $avant, $jour, $libelleRecu, $applisRecues, $avecReglages, $etagesPage): array {
                 transaction_ouvrir($pdo);
                 $requete = $pdo->prepare('SELECT * FROM classes WHERE id = ?' . pour_mise_a_jour($pdo));
                 $requete->execute([$classeId]);
@@ -1019,6 +1020,12 @@ try {
                 // Les réglages reçus remplacent ceux de l'appli DANS la valeur
                 // relue sous le verrou (pas dans celle lue avant lui).
                 $nouveaux = $reglages === null ? null : reglages_recus($reglages, reglages_de_classe($ligne));
+                // (Correctif 5e-A : une page qui ne montre pas l'étage rangé ne
+                // le change pas — elle doit être rechargée.)
+                if ($nouveaux !== null && etage_change_sans_le_voir(reglages_de_classe($ligne), $nouveaux, $etagesPage)) {
+                    transaction_annuler($pdo);
+                    return ['ancienne_page' => true];
+                }
                 // Les portes possibles APRÈS l'écriture (lot B3) : les applis et
                 // les chapitres que la classe aura, plus ce que des élèves ont en
                 // plus. Correctif B3 (Codex, point 4) : calculées sur la ligne
@@ -1510,7 +1517,8 @@ try {
                 erreur($e->getMessage(), 400);
             }
             $eleveId = (int)$eleve['id'];
-            $resultat = avec_reprise($pdo, function () use ($pdo, $eleveId, $avant, $reglagesEleve): array {
+            $etagesPage = etages_de_la_page($corps['etages'] ?? null);
+            $resultat = avec_reprise($pdo, function () use ($pdo, $eleveId, $avant, $reglagesEleve, $etagesPage): array {
                 transaction_ouvrir($pdo);
                 $requete = $pdo->prepare('SELECT reglages_eleve, prenom' . (ajouts_disponibles($pdo) ? ', ajouts' : '') . ' FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
                 $requete->execute([$eleveId]);
@@ -1526,12 +1534,19 @@ try {
                     transaction_annuler($pdo);
                     return ['conflit' => true, 'en_base' => $enBase, 'ajouts' => $ajouts, 'prenom' => (string)($ligne['prenom'] ?? '')];
                 }
+                // (Correctif 5e-A : une page qui ne montre pas l'étage rangé de
+                // l'élève ne le change pas — elle doit être rechargée.)
+                if (etage_change_sans_le_voir(reglages_eleve_lus($enBase), $reglagesEleve, $etagesPage)) {
+                    transaction_annuler($pdo);
+                    return ['ancienne_page' => true];
+                }
                 $pdo->prepare('UPDATE eleves SET reglages_eleve = ? WHERE id = ?')
                     ->execute([reglages_eleve_pour_la_base($reglagesEleve), $eleveId]);
                 transaction_valider($pdo);
                 return ['ecrit' => true, 'ajouts' => $ajouts];
             });
             if (isset($resultat['disparu'])) erreur("Introuvable.", 404);
+            if (isset($resultat['ancienne_page'])) erreur(MESSAGE_PAGE_B2, 400);
             if (isset($resultat['conflit'])) {
                 // Rien n'est écrit : l'état actuel part avec le refus, pour
                 // que la fenêtre se redessine juste. Pas de ligne au journal.

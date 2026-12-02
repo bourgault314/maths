@@ -171,7 +171,8 @@ test("lib/applis.php déclare pour « defi-calcul » les clés du moteur, les 74
   const cles = bloc.match(/'cles' => \[([\s\S]*?)\],/)[1].match(/'(\w+)'/g).map(c => c.replace(/'/g, ""));
   assert.deepEqual(cles, [...CLES_DECLAREES], "les clés déclarées, dans l'ordre du générateur");
   assert.match(bloc, /'mots' => \[\],/, "aucun mot : le format n'a pas de texte");
-  const motifs = [...bloc.matchAll(/'\/(\^[^']+\$)\/'/g)].map(m => new RegExp(m[1]));
+  // (Correctif 5e-A : les motifs finissent par « \z », la fin absolue de PHP ; « $ » en JavaScript.)
+  const motifs = [...bloc.matchAll(/'\/(\^[^']+)\\z\/'/g)].map(m => new RegExp(m[1] + "$"));
   assert.equal(motifs.length, 2, "deux motifs : les codes de module, les numéros de cause");
   P.CODES.forEach(code => assert.ok(motifs[0].test(code), `code non couvert : ${code}`));
   ["A", "A2-3", "ZZ9", "a2", "A20"].forEach(faux => assert.ok(!motifs[0].test(faux), `code accepté à tort : ${faux}`));

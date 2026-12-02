@@ -351,7 +351,7 @@ const CATALOGUE_APPLIS = [
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14)$/', '/^\d{1,2}$/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -1843,6 +1843,24 @@ function reglages_eleve_recus(mixed $recus): array
         }
     }
     return reglages_eleve_lus(json_encode($recus));
+}
+
+// Correctif 5e-A (relecture de Codex du 02/12) : une page du professeur
+// d'avant le lot 5e-A ne sait montrer que six ceintures — elle affiche un
+// réglage « jusqu'à la 5e » (7) comme la 6e. Sans le savoir, elle le
+// remplacerait au premier choix. « etages » : le nombre de ceintures que la
+// page sait afficher (la page du lot l'envoie) ; absent, six. Vrai quand le
+// réglage relu sous le verrou est au-delà, et que la page le change.
+const ETAGES_PAGE_SANS_MARQUE = 6;
+function etages_de_la_page(mixed $etages): int
+{
+    return is_int($etages) && $etages >= 1 && $etages <= 99 ? $etages : ETAGES_PAGE_SANS_MARQUE;
+}
+function etage_change_sans_le_voir(array $avant, array $apres, int $etages): bool
+{
+    $etageAvant = $avant['defi-calcul']['etage'] ?? null;
+    $etageApres = $apres['defi-calcul']['etage'] ?? null;
+    return is_int($etageAvant) && $etageAvant > $etages && $etageApres !== $etageAvant;
 }
 
 // Pour la base : null quand il n'y a rien (la colonne reste vide).

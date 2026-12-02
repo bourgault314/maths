@@ -194,7 +194,7 @@ async function demarrerServeur(etats) {
         await s.ctx.close();
       }
     });
-    await cas(`${f} M11-3 J'apprends avec le dessin : le multiple, le quotient, le reste ; l'échelle des multiples`, async () => {
+    await cas(`${f} M11-3 J'apprends avec le dessin : le multiple, le quotient, le reste ; pas d'échelle sous la barre`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur);
       assert.ok(await appel(s.p, "poser", "M11", 3, "83 = □ × 13 + □", "image"));
       await pause(s.p, 600);
@@ -207,7 +207,8 @@ async function demarrerServeur(etats) {
       await taper(s.p, 6); await valider(s.p); await pause(s.p, 300);
       await photo(s.p, `${f}-M11-3-etapes-3`);
       const textes = await s.p.evaluate(() => [...document.querySelectorAll("svg.dc-paquets text")].map(t => t.textContent.trim()));
-      if (!AVANT) ["13", "26", "39", "52", "65", "78"].forEach(m => assert.ok(textes.includes(m), `${m} sous la barre : ${textes.join(" ")}`));
+      // (Correctif 5e-A, choix de Gwenaël : plus d'échelle des multiples sous la barre.)
+      if (!AVANT) ["26", "39", "52", "65"].forEach(m => assert.ok(!textes.includes(m), `${m} n'est plus sous la barre : ${textes.join(" ")}`));
       await tient(s.p, largeur, hauteur, "étape 3");
       await taper(s.p, 5); await valider(s.p); await pause(s.p, 600);
       await photo(s.p, `${f}-M11-3-etapes-fin`);

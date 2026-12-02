@@ -74,7 +74,7 @@ test("la version 19 : VERSION et VERSION_CARTE ensemble ; neuf ceintures ; le se
   assert.equal(neuf.quarts.length, 9);
   const applis = await lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'version_min' => 19,/);
-  const motif = applis.match(/'motifs' => \['\/\^\(\?:(A1\|[^)]*)\)\$\/'/)[1].split("|");
+  const motif = applis.match(/'motifs' => \['\/\^\(\?:(A1\|[^)]*)\)\\z\/'/)[1].split("|");
   assert.deepEqual(motif, [...P.CODES], "les cinq modules neufs sont dans la liste autorisée, dans l'ordre du moteur");
   // La copie du professeur, octet pour octet.
   assert.equal(await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), await lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
@@ -194,6 +194,114 @@ test("deux appareils : une copie de version 18 et une de version 19 se réunisse
   assert.equal(P.versionEnAvance(s, ""), true, "une case plus récente : la page passe en lecture seule");
 });
 
+// ------------------------------------------------------------ deux onglets, deux clés (correctif)
+
+// Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : sur le même appareil, une page de version 18 restée
+// ouverte et une page de version 19. Elles avaient la même clé : entre la lecture et l'écriture de l'une, l'autre
+// pouvait écrire, et une étoile disparaissait. La version 19 écrit sous une clé neuve ; l'ancienne case est relue et
+// réunie, jamais écrasée.
+function stockageDeTest() {
+  const m = new Map();
+  return {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k),
+    key: i => [...m.keys()][i], get length() { return m.size; }, m};
+}
+// Une page de version 18 qui range sa case : elle écrit TOUTE sa progression sous l'ancienne clé (sauver de 45032d97).
+const ecrireEn18 = (s, cle, parcours) => s.setItem(cle, JSON.stringify(Object.assign(copie(parcours), {version: 18})));
+const gagner = (parcours, id, n, jour = "2026-12-02") => {
+  const p = copie(parcours);
+  const ligne = p.modules[id] || {vu: jour, b: [], e: [], a: [], x: [], r: [], q: [], pe: [], d: [], s: [], ar: [], g: [], w: [], c: {}};
+  const k = P.NIVEAUX[id];
+  PAR_ETOILE.forEach(champ => { ligne[champ] = Array.from({length: k}, (_, i) => (ligne[champ] || [])[i] ?? (/^[eqds]$/.test(champ) ? null : 0)); });
+  ligne.b[n - 1] = 1; ligne.e[n - 1] = jour; ligne.d[n - 1] = jour; ligne.g[n - 1] = 1;
+  p.modules[id] = ligne;
+  return p;
+};
+const tenue = (parcours, id, n) => Boolean(parcours.modules[id] && parcours.modules[id].b[n - 1] > 0);
+
+test("deux onglets (correctif) : la version 19 a sa clé ; une écriture de la version 18 glissée entre deux ne fait rien perdre", () => {
+  const J = "2026-12-02";
+  const s = stockageDeTest();
+  const cle18 = P.cleStockage("", s, P.CLE_STOCKAGE_18);
+  assert.equal(cle18, "mathsgo-defi-calcul-parcours", "l'ancienne clé, celle des versions 12 à 18");
+  assert.equal(P.cleStockage("", s), "mathsgo-defi-calcul-progression", "la clé neuve");
+  const v18 = V18.temoins["en-route-6e"].parcours;
+  ecrireEn18(s, cle18, v18);
+  // La page de version 19 démarre : elle lit l'ancienne case.
+  let page19 = P.charger(s, "");
+  assert.equal(page19.version, 19);
+  assert.equal(tenue(page19, "M11", 2), true, "ce que la version 18 avait est là");
+  assert.equal(P.caseAncienne(s, ""), false, "rien de neuf dans l'ancienne case depuis la lecture");
+  // Les deux onglets lisent, puis la version 19 range M11-3, puis la version 18 range une étoile à elle (A2-6) —
+  // l'ordre du scénario de Codex.
+  const page18 = gagner(v18, "A2", 6);
+  page19 = gagner(page19, "M11", 3, J);
+  assert.equal(P.sauver(s, page19, ""), true);
+  ecrireEn18(s, cle18, page18);
+  assert.equal(tenue(JSON.parse(s.getItem(P.cleStockage("", s))), "M11", 3), true, "la version 18 n'a pas écrit par-dessus la version 19");
+  assert.equal(P.versionEnAvance(s, ""), false);
+  // La page de version 19 range son geste suivant : elle voit que l'ancienne case a changé, et la réunit d'abord.
+  assert.equal(P.caseAncienne(s, ""), true, "l'ancienne case a changé");
+  const relue = P.avecLaCaseDuMoment(s, "", page19, {aujourdhui: J, carte: CARTE});
+  assert.equal(relue.lectureSeule, false);
+  assert.ok(tenue(relue.parcours, "M11", 3) && tenue(relue.parcours, "A2", 6), "les deux étoiles");
+  assert.equal(P.caseAncienne(s, ""), false, "réunie une fois");
+  P.sauver(s, relue.parcours, "");
+  // Fermée, rouverte hors ligne : tout est là. L'ancienne case n'a pas été retirée.
+  const rouverte = P.charger(s, "");
+  assert.ok(tenue(rouverte, "M11", 3) && tenue(rouverte, "A2", 6) && tenue(rouverte, "M11", 2));
+  assert.ok(s.getItem(cle18), "l'ancienne case reste : une page de version 18 peut encore y écrire");
+  // L'autre ordre : la version 18 range, puis la version 19 range sans avoir rien relu — rien ne se perd non plus,
+  // la réunion d'après rattrape tout (la version 18 écrit toujours toute sa progression).
+  ecrireEn18(s, cle18, gagner(page18, "A3", 1));
+  P.sauver(s, gagner(rouverte, "M11", 1), "");
+  const encore = P.charger(s, "");
+  assert.ok(tenue(encore, "A3", 1) && tenue(encore, "M11", 3) && tenue(encore, "A2", 6));
+});
+
+test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la purge, un code", () => {
+  const J = "2026-12-02";
+  const v18 = V18.temoins["en-route-6e"].parcours;
+  // « Effacer mon historique » : la case neuve repart vide, d'une époque plus haute ; une page de version 18 qui
+  // récrit son ancienne case ensuite ne fait rien revenir.
+  let s = stockageDeTest();
+  const cle18 = P.cleStockage("", s, P.CLE_STOCKAGE_18);
+  ecrireEn18(s, cle18, v18);
+  P.sauver(s, P.charger(s, ""), "");
+  assert.equal(P.effacer(s, ""), true);
+  assert.equal(s.getItem(cle18), null, "l'ancienne case est retirée");
+  let vide = P.charger(s, "");
+  assert.equal(Object.keys(vide.modules).length, 0);
+  assert.equal(vide.epoque, 1);
+  ecrireEn18(s, cle18, v18);
+  vide = P.charger(s, "");
+  assert.equal(Object.keys(vide.modules).length, 0, "l'ancienne case, d'une époque plus basse, perd en bloc");
+  assert.equal(P.caseAncienne(s, ""), false);
+  // Une époque PLUS HAUTE dans l'ancienne case (abîmée : une page de version 18 n'apprend plus rien du serveur) :
+  // ramenée à celle de la case neuve, ses étoiles rejoignent les autres.
+  s = stockageDeTest();
+  P.sauver(s, gagner(P.creerParcours(), "M11", 3, J), "");
+  ecrireEn18(s, cle18, Object.assign(copie(v18), {epoque: 999999}));
+  const reunie = P.charger(s, "");
+  assert.equal(reunie.epoque, 0);
+  assert.ok(tenue(reunie, "M11", 3) && tenue(reunie, "M11", 2));
+  // Une case neuve plus récente que ce moteur (une version 20) : rendue telle quelle, rien n'est réuni.
+  s.setItem(P.cleStockage("", s), JSON.stringify(Object.assign(P.creerParcours(), {version: 20})));
+  assert.equal(P.versionEnAvance(s, ""), true);
+  // Sous un code : les deux clés portent l'empreinte du code, jamais le code ; la purge retire les deux.
+  s = stockageDeTest();
+  const code = "ABC234";
+  const neuve = P.cleStockage(code, s);
+  const ancienne = P.cleStockage(code, s, P.CLE_STOCKAGE_18);
+  assert.ok(neuve.startsWith("mathsgo-defi-calcul-progression:") && ancienne.startsWith("mathsgo-defi-calcul-parcours:"));
+  assert.equal(neuve.split(":")[1], ancienne.split(":")[1], "la même empreinte");
+  ecrireEn18(s, ancienne, v18);
+  P.sauver(s, P.charger(s, code), code);
+  assert.equal(P.clesRevelentUnCode(s), false);
+  P.sauverSync(s, code, {revision: 1, dirty: false, detache: false, maj: Date.parse("2026-01-01T00:00:00Z")});
+  assert.equal(P.purger(s, {maintenant: Date.parse("2026-12-02T00:00:00Z")}), 1);
+  assert.deepEqual([s.getItem(neuve), s.getItem(ancienne)], [null, null], "la purge retire les deux cases");
+});
+
 // ------------------------------------------------------------ la place sur le serveur
 
 test("la place : le pire cas de toute la table du collège tient sous les plafonds de Défi calcul (3 000 clés, 60 000 octets)", async () => {
@@ -201,6 +309,13 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
   assert.deepEqual(pire, {cles: 2191, octets: 43507}, "la carte v3 l'estimait à 2 190 clés et 47 500 octets");
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
+  // Correctif 5e-A (relecture de Codex) : le majorant — chaque champ de chaque place à sa plus grande largeur, même quand
+  // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 13 147 octets de marge.
+  const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
+  const majorant = majorantParChamp();
+  assert.deepEqual(P.mesurer(majorant), {cles: 2190, octets: 46853});
+  assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
+    "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'cles_max' => 3000,\s*'octets_max' => 60000,/);
 });
@@ -285,22 +400,48 @@ test("M11-3, les bancs de tirage (règles de construction, partie 4) : tout tomb
   assert.ok(recopies.length / tous.length < 0.02, `${recopies.length} calculs qui recopient`);
 });
 
-test("M11-3, l'aide : l'échelle des multiples sous la barre, dans la leçon et le dessin ; J'apprends en trois étapes d'une case", () => {
+test("M11-3, l'aide : la barre du tout au-dessus des parts, les multiples dans la phrase ; quand ça tombe juste, ni multiple à chercher, ni case du 0", () => {
   const c = CORE.niveauDe("M11-3").niveau.composer(CORE.mulberry32(5), 1, [])[0];
   const fiche = CORE.moduleDe("M11");
-  assert.equal(fiche.image(c).echelle, true);
-  // (Choix de Gwenaël du 02/12 : la barre pleine du tout, collée au-dessus des parts, pour les trois étoiles.)
+  const A = require("../outils/calcul_mental/defi_calcul_aides.js");
+  // (Choix de Gwenaël du 02/12 : la barre pleine du tout, collée au-dessus des parts, pour les trois étoiles ; correctif :
+  // plus d'échelle des multiples sous la barre — elle répétait « 6 × 13 = 78 ».)
   ["M11-1", "M11-2", "M11-3"].forEach(cle => CORE.niveauDe(cle).niveau.composer(CORE.mulberry32(2), 20, []).forEach(x => {
     assert.equal(fiche.image(x).tout, true, cle);
-    if (cle !== "M11-3") assert.ok(!fiche.image(x).echelle, `${cle} : pas d'échelle pour un diviseur à un chiffre`);
+    assert.ok(!fiche.image(x).echelle, `${cle} : pas d'échelle sous la barre`);
   }));
-  const svg = CORE.MODULES && typeof globalThis.MATHSGO_DEFI_CALCUL_AIDES === "undefined" ? require("../outils/calcul_mental/defi_calcul_aides.js").dessinerImage(fiche.image(c)) : "";
+  const svg = A.dessinerImage(fiche.image(c));
   assert.match(svg, new RegExp(`<rect x="[\\d.]+" y="8" width="[\\d.]+" height="42" fill="#fff"`), "la barre du tout");
   assert.match(svg, new RegExp(`height="42" fill="#fff" stroke="#143451" stroke-width="2.5"/><text [^>]*>${c.donnees.n}</text>`), "le tout écrit dans sa barre");
-  assert.match(fiche.phrase(c), /^Regarde[\s\u00a0\u202f]*:[\s\u00a0\u202f]*\d+, \d+/);
+  assert.match(fiche.phrase(c), /^Regarde[\s\u00a0\u202f]*:[\s\u00a0\u202f]*\d+, \d+/, "les multiples, dans la phrase");
   const lecon = CORE.niveauDe("M11-3").niveau.apprends;
   assert.ok(!/\b69\b/.test(JSON.stringify(lecon)), "aucun 69 dans un exemple mis en avant");
   assert.match(lecon.bilan, /17, 34, 51, 68, 85/);
+  // Correctif 5e-A (relecture de Codex, choix de Gwenaël du 02/12) : quand ça tombe juste, « juste avant 84 » n'a pas de
+  // sens — J'apprends et J'écris sautent le multiple ; le dessin fini n'a plus de case du 0, et la barre du tout
+  // s'arrête à la dernière part. Tant que le reste est à trouver, la case « ? » reste (rien ne bouge, rien n'est donné).
+  ["M11-1", "M11-2", "M11-3"].forEach(cle => {
+    const juste = CORE.niveauDe(cle).niveau.composer(CORE.mulberry32(3), 40, []).find(x => x.donnees.r === 0);
+    assert.ok(juste, `${cle} : un calcul qui tombe juste`);
+    const {n, q, d} = juste.donnees;
+    const e = CORE.dessinAEtapesDe(juste);
+    assert.deepEqual(e.etapes.map(x => [x.texte, x.reponse]), [[`${n} = □ × ${d}`, q], [juste.texte, [q, 0]]], cle);
+    assert.equal(e.dessins.length, 3);
+    const ecris = CORE.ecrisDuCalcul(cle, juste);
+    assert.deepEqual(ecris.etapes.map(x => x.reponse), [q, 0], `${cle} J'écris`);
+    const fin = A.dessinerImage(e.revele);
+    assert.ok(!/>reste</.test(fin) && !/stroke-dasharray="6 4"/.test(fin), `${cle} : plus de case du 0`);
+    // (Idée de Gwenaël du 02/12 : la case « ? » tant que le reste est à trouver ; le 0 trouvé, elle disparaît et les
+    // parts remplissent toute la barre du tout, qui ne bouge pas.)
+    const barre = svg => svg.match(/<rect x="([\d.]+)" y="8" width="([\d.]+)"/).slice(1, 3).map(Number);
+    const parts = [...fin.matchAll(/<rect x="([\d.]+)" y="50" width="([\d.]+)"/g)];
+    assert.equal(parts.length, q, `${cle} : les parts seules`);
+    const bout = Number(parts[parts.length - 1][1]) + Number(parts[parts.length - 1][2]);
+    const [x, largeur] = barre(fin);
+    assert.ok(Math.abs(x + largeur - bout) < 0.01 && Math.abs(Number(parts[0][1]) - x) < 0.01, `${cle} : les parts remplissent la barre du tout`);
+    assert.deepEqual(barre(A.dessinerImage(e.dessins[0])), barre(fin), `${cle} : la barre du tout ne change ni de place ni de taille`);
+    assert.match(A.dessinerImage(e.dessins[1]), /stroke-dasharray="6 4"/, `${cle} : le reste encore à trouver garde sa case`);
+  });
 });
 
 // ------------------------------------------------------------ la carte : les onglets et la classe

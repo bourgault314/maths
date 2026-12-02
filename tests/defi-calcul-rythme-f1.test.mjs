@@ -96,7 +96,8 @@ test("page prof : « Régler Défi calcul » — la durée et le palier pour la 
   assert.match(page, /if \(b\.cle === "defi-calcul" && b\.calcul\.minutes !== depart\.calcul\.minutes\) pourLAppli\.minutes = b\.calcul\.minutes;/);
   assert.match(page, /if \(b\.cle === "defi-calcul" && b\.calcul\.palier !== depart\.calcul\.palier\) pourLAppli\.etage = b\.calcul\.palier;/);
   assert.match(page, /if \("minutes" in voulu && neuf\.calcul\.minutes !== b\.calcul\.minutes\) return false;/, "relu après une réponse perdue");
-  assert.match(page, /await appelBorne\("eleves\.reglages", \{eleve_id: eleve\.id, avant: eleve\.reglages \|\| \{\}, reglages\}\);/, "un élève : avec « avant »");
+  // (Correctif 5e-A : et « etages » quand l'étage change — une page d'avant le lot ne le dit pas, le serveur la refuse.)
+  assert.match(page, /await appelBorne\("eleves\.reglages", Object\.assign\(\{eleve_id: eleve\.id, avant: eleve\.reglages \|\| \{\}, reglages\}, avecEtages\(eleve\.reglages, reglages\)\)\);/, "un élève : avec « avant »");
   assert.match(page, /if \(cle === "defi-calcul"\) details\.push\(\.\.\.texteCalcul\(calculDeLaClasse\(\)\)\);/, "la ligne du haut");
   assert.match(page, /if \(autrement\) morceaux\.push\(`autrement pour \$\{autrement\} élève\$\{autrement > 1 \? "s" : ""\}`\);/);
   // Plus rien du lot F1.

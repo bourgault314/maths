@@ -266,7 +266,8 @@ function stockageDeTest() {
   };
 }
 const caseDe = stockage => {
-  const brut = [...stockage.cases.entries()].find(([cle]) => cle.startsWith("mathsgo-defi-calcul-parcours"));
+  // (Correctif 5e-A : la case de la version 19, sous sa clé à elle.)
+  const brut = [...stockage.cases.entries()].find(([cle]) => cle.startsWith("mathsgo-defi-calcul-progression"));
   return brut ? JSON.parse(brut[1]) : null;
 };
 
@@ -313,7 +314,8 @@ test("B2 — « Effacer mon historique » (la case retirée) : un onglet resté 
   // Le premier onglet efface (le vrai bouton : PARCOURS.effacer, puis un parcours vide en mémoire).
   P.effacer(s, "");
   un = P.creerParcours();
-  assert.equal(caseDe(s), null);
+  // (Correctif 5e-A : la case n'est plus retirée mais vidée, d'une époque plus haute — comme Anzan.)
+  assert.deepEqual([caseDe(s).epoque, Object.keys(caseDe(s).modules).length, caseDe(s).rates.length], [1, 0, 0]);
   // Le second écrit encore : sa case relue est absente, rien à réunir.
   deux = noter(deux, rate("6 × □ = 5", "6/5", "5/6", {module: "F11", niveau: 2}), "2026-12-01", 602);
   P.sauver(s, deux, "");

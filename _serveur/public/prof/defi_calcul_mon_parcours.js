@@ -369,7 +369,17 @@
   const VERSION_18 = 18;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
   const RELUES = new Set([13, 14, 15, 16, 17, 18, 19]);
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-parcours";
+  // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
+  // de l'appareil change de clé à la version 19. Une page de version 18
+  // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
+  // aucune des deux ne peut plus écrire par-dessus l'autre (le stockage de
+  // l'appareil n'a pas de verrou : entre la lecture et l'écriture d'un
+  // onglet, l'autre pouvait écrire, et une étoile gagnée disparaissait).
+  // L'ancienne case est relue et réunie à la neuve (rattacherAncienne) ;
+  // elle n'est jamais retirée, sauf par « Effacer mon historique » et la
+  // purge. Les versions d'après la 19 gardent la clé neuve (versionEnAvance).
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression";
+  const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -3409,9 +3419,51 @@
     return typeof valeur === "string" && valeur.length === LONGUEUR_EMPREINTE && /^[0-9a-f]+$/.test(valeur);
   }
 
-  function cleStockage(code, stockage) {
+  // La clé de la case d'un code (ou de l'appareil, sans code). `base` : la
+  // clé neuve (par défaut) ou celle des versions 12 à 18 (CLE_STOCKAGE_18).
+  function cleStockage(code, stockage, base) {
+    const racine = base || CLE_STOCKAGE;
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? racine + ":" + empreinteCode(propre, selAppareil(stockage)) : racine;
+  }
+
+  // Correctif 5e-A : l'ancienne case (versions 12 à 18), relue et réunie à
+  // `parcours` (la case neuve, ou ce que la page a en mémoire) — la fusion
+  // de deux appareils : rien de ce que l'une ou l'autre avait ne disparaît.
+  // Une époque PLUS HAUTE dans l'ancienne case n'a pas de sens (après le FTP,
+  // une page de version 18 ne lit plus rien du serveur : elle n'apprend
+  // aucune restauration) : ramenée à celle de `parcours`, ses étoiles
+  // rejoignent les autres (le choix de Flash Anzan, 29/11). Plus BASSE : la
+  // case date d'avant un « Recommencer à zéro » ou un « Effacer mon
+  // historique », elle perd en bloc. `parcours` absent : l'ancienne case
+  // seule (le premier démarrage en version 19).
+  // On retient ce qui a été réuni (le texte de la case) : tant qu'il ne
+  // change pas, rien n'est à refaire (caseAncienne) ; une page de version 18
+  // écrit toujours toute sa progression, une réunion plus tard rattrape
+  // donc tout ce qu'une écriture glissée entre deux aurait apporté.
+  const anciennesReunies = new Map();
+  function rattacherAncienne(stockage, code, parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+    const cle = cleStockage(code, stockage, CLE_STOCKAGE_18);
+    let brut = null;
+    try {
+      brut = stockage ? stockage.getItem(cle) : null;
+    } catch (_) {
+      brut = null;
+    }
+    anciennesReunies.set(cle, brut || "");
+    if (!brut) return parcours;
+    let lu = null;
+    try {
+      lu = JSON.parse(brut);
+    } catch (_) {
+      lu = null;
+    }
+    if (!lu || typeof lu !== "object" || Array.isArray(lu) || tropRecente(lu)) return parcours;
+    const ancienne = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
+    if (!parcours) return ancienne;
+    const ici = normaliserParcours(parcours, {aujourdhui});
+    if (ancienne.epoque > ici.epoque) ancienne.epoque = ici.epoque;
+    return fusionner(ici, ancienne, {aujourdhui, carte, palier});
   }
 
   // Sous un code, jamais de prénom dans la case durable.
@@ -3422,13 +3474,20 @@
   // Une copie écrite par une page plus récente (versionEnAvance) n'est pas
   // interprétée : le parcours rendu est vide, et rien ne s'écrira par-dessus
   // (sauver le refuse). Une copie d'une version d'avant la 12 repart de zéro.
+  // Correctif 5e-A : la case neuve, et l'ancienne réunie (rattacherAncienne).
   function charger(stockage, code) {
+    let neuve = null;
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
-      if (!brut) return creerParcours();
-      return sansPrenomSousCode(normaliserParcours(JSON.parse(brut)), code);
+      neuve = brut ? sansPrenomSousCode(normaliserParcours(JSON.parse(brut)), code) : null;
     } catch (_) {
-      return creerParcours();
+      neuve = null;
+    }
+    try {
+      if (neuve && tropRecente(neuve)) return neuve;
+      return rattacherAncienne(stockage, code, neuve) || creerParcours();
+    } catch (_) {
+      return neuve || creerParcours();
     }
   }
 
@@ -3537,16 +3596,26 @@
     } catch (_) {
       lu = null;
     }
-    if (!lu || typeof lu !== "object") return {parcours, lectureSeule: false};
-    const ici = sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code);
-    return {parcours: fusionner(parcours, ici, {aujourdhui, carte, palier}), lectureSeule: false};
+    const options = {aujourdhui, carte, palier};
+    const avecNeuve = lu && typeof lu === "object" ? fusionner(parcours, sansPrenomSousCode(normaliserParcours(lu, {aujourdhui}), code), options) : parcours;
+    // (Correctif 5e-A : et l'ancienne case, qu'une page de version 18 a pu
+    // écrire entre-temps.)
+    return {parcours: rattacherAncienne(stockage, code, avecNeuve, options), lectureSeule: false};
   }
 
   // Correctif V2 : la copie de l'appareil a-t-elle été écrite par une page
   // d'une version d'AVANT celle-ci (un onglet de version 16 resté ouvert) ?
   // La page la fusionne alors avant de la récrire (avecLaCaseDuMoment) — ce
   // qui n'arrive qu'une fois : récrite, elle est de cette version.
+  // Correctif 5e-A : aussi quand l'ancienne case (la clé des versions 12 à
+  // 18) a changé depuis la dernière réunion — une page de version 18 restée
+  // ouverte y a rangé quelque chose.
   function caseAncienne(stockage, code) {
+    try {
+      const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
+      const brut18 = stockage ? stockage.getItem(cle18) || "" : "";
+      if (brut18 && anciennesReunies.get(cle18) !== brut18) return true;
+    } catch (_) {}
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
       if (!brut) return false;
@@ -3557,9 +3626,35 @@
     }
   }
 
+  // Correctif 5e-A : les deux cases. Pour la case du visiteur (« Effacer
+  // mon historique »), la case neuve n'est pas retirée mais remplacée par une
+  // case vide d'une époque PLUS HAUTE : une page de version 18 restée ouverte
+  // récrirait sinon son ancienne case au calcul suivant, et les étoiles
+  // effacées reviendraient ; d'une époque plus basse, elle perd en bloc
+  // (rattacherAncienne). Une case à code est retirée : son époque est celle
+  // du serveur.
   function effacer(stockage, code) {
     try {
-      if (stockage) stockage.removeItem(cleStockage(code, stockage));
+      if (stockage) {
+        const cle = cleStockage(code, stockage);
+        const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
+        if (codeValide(normaliserCode(code || ""))) {
+          stockage.removeItem(cle);
+        } else {
+          const epoqueDe = brut => {
+            try {
+              const lu = brut ? JSON.parse(brut) : null;
+              return lu && typeof lu === "object" ? entier(lu.epoque, 0, 1000000) : 0;
+            } catch (_) {
+              return 0;
+            }
+          };
+          const epoque = Math.max(epoqueDe(stockage.getItem(cle)), epoqueDe(stockage.getItem(cle18)));
+          stockage.setItem(cle, JSON.stringify(Object.assign(creerParcours(), {epoque: Math.min(1000000, epoque + 1)})));
+        }
+        stockage.removeItem(cle18);
+        anciennesReunies.delete(cle18);
+      }
       return true;
     } catch (_) {
       return false;
@@ -3661,6 +3756,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_18 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -4726,6 +4822,7 @@
     // Correctif K1b : les deux étages du compteur d'une moitié du haut.
     COMPTEURS_K1B: Object.freeze({heriteMax: COMPTEUR_HERITE_MAX, joue: COMPTEUR_JOUE}),
     CLE_STOCKAGE,
+    CLE_STOCKAGE_18,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

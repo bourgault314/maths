@@ -177,7 +177,8 @@ test("le serveur : D16 dans le motif des modules, version_min 15 ; la copie du m
   // Le motif des codes de modules accepte D16 (et refuse un code qui n'existe pas).
   const motif = bloc.match(/'motifs' => \['\/([^']+)\/'/);
   assert.ok(motif, "le motif des modules est déclaré");
-  const re = new RegExp(motif[1]);
+  // (Correctif 5e-A : la fin absolue « \z » de PHP s'écrit « $ » en JavaScript, sans le saut de ligne final.)
+  const re = new RegExp(motif[1].replace(/\\z$/, "$"));
   assert.ok(re.test("D16"), "D16 passe");
   P.CODES.forEach(id => assert.ok(re.test(id), `${id} passe`));
   ["D17", "Z1"].forEach(id => assert.ok(!re.test(id), `${id} ne passe pas`));

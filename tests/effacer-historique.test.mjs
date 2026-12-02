@@ -147,7 +147,8 @@ const APPLIS = {
       return JSON.parse(JSON.stringify(p));
     },
     avant: page => page.click("#vers-historique")},
-  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: "mathsgo-defi-calcul-parcours", bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
+  // (Correctif 5e-A : la version 19 range sa case sous « progression » ; « parcours » est la clé des versions 12 à 18.)
+  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: "mathsgo-defi-calcul-progression", bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
     graine: () => {
       const p = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS.creerParcours();
       p.modules = {A1: {vu: "2026-11-02", ok: null, b: [5, 4, 2], e: ["2026-11-20", "2026-11-12", "2026-11-07"], a: [1, 1, 1], f: [0, 0, 0], x: [0, 0, 0], t: [0, 0, 0], c: {}}};
@@ -228,7 +229,11 @@ test("le visiteur sans code : le bouton, la question, « Garder » ne touche à 
           assert.deepEqual(JSON.parse(reste.brut), {version: 2, epoque: 1, reglages: {}, seances: {}}, `${ou} : la case sans code est vidée`);
           assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-anzan-parcours")), null, `${ou} : l'ancienne case est partie`);
         } else {
-          assert.equal(reste.brut, null, `${ou} : la case sans code est effacée`);
+          // Défi calcul (correctif 5e-A, relecture Codex du 02/12) : comme Anzan — une case vide d'une époque plus haute,
+          // pour qu'un onglet resté en version 18 ne fasse rien revenir ; l'ancienne case est retirée.
+          const p = JSON.parse(reste.brut);
+          assert.deepEqual([p.version, p.epoque, Object.keys(p.modules).length], [19, 1, 0], `${ou} : la case sans code est vidée`);
+          assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-parcours")), null, `${ou} : l'ancienne case est partie`);
         }
         assert.ok(reste.reglages, `${ou} : les autres clés de l'appareil restent`);
         assert.deepEqual(erreurs, [], `${ou} : aucune erreur`);
@@ -257,7 +262,7 @@ test("l'élève à code : pas de bouton, pas de « ⋯ » dans Défi tables, et 
         await page.waitForTimeout(1500);
         const apres = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
         for (const [cle, valeur] of Object.entries(avant)) {
-          if (!/parcours/.test(cle) || /sync/.test(cle)) continue;
+          if (!/parcours|progression/.test(cle) || /sync/.test(cle)) continue;
           assert.equal(apres[cle], valeur, `${ou} : la case ${cle} n'a pas bougé`);
         }
         assert.equal(envois.length, nbEnvois, `${ou} : rien n'est parti au serveur`);

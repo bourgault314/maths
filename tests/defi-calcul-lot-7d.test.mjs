@@ -171,7 +171,8 @@ test("lot 7d : l'aide ne donne jamais la réponse, la correction la montre (tous
     // coupée, le reste porte « ? » ; la correction écrit les deux.)
     if (CORE.enPlusieursCases(c)) {
       assert.ok(textesSvg(svg).includes(`des parts de ${c.donnees.d}`) && textesSvg(svg).includes("?"), c.texte);
-      assert.ok(fin.includes(`${c.donnees.q} × ${c.donnees.d} = ${c.donnees.p}`) && fin.includes(String(c.donnees.r)), c.texte);
+      // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, plus de case du 0 — les parts remplissent la barre.)
+      assert.ok(fin.includes(`${c.donnees.q} × ${c.donnees.d} = ${c.donnees.p}`) && (c.donnees.r ? fin.includes(String(c.donnees.r)) : !fin.includes("reste")), c.texte);
       assert.doesNotMatch(svg, /<text[^>]*fill="#(?:9fb6c6|eef4fb|e5f7eb|eaf2ff)"/, c.texte);
       return;
     }

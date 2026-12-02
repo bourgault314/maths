@@ -9812,8 +9812,11 @@
     // (Choix de Gwenaël du 02/12, planche « l'accolade ou une barre pleine » :
     // le tout, 83, dans une barre pleine collée au-dessus des parts — le
     // schéma en barres de SPLAT! Enquête —, pour les trois étoiles.)
-    return Object.assign({outil: "paquets", n, q, d, r, tout: true, cherche: enPlusieursCases(calcul) ? "les deux" : m11Quotient(calcul) ? "quotient" : "reste"},
-      d > 10 ? {echelle: true} : {});
+    // (Correctif 5e-A, choix de Gwenaël du 02/12 : plus d'échelle sous la
+    // barre — elle ne venait qu'une fois les parts trouvées, et répétait
+    // « 6 × 13 = 78 ». Les multiples restent dans la leçon et la phrase de
+    // correction, m11Phrase.)
+    return {outil: "paquets", n, q, d, r, tout: true, cherche: enPlusieursCases(calcul) ? "les deux" : m11Quotient(calcul) ? "quotient" : "reste"};
   };
   const m11Aide = calcul => Object.assign(m11Image(calcul), {masque: true, etape: 0});
   function m11Phrase(calcul) {
@@ -9947,15 +9950,21 @@
     const {n, q, d, r, p} = calcul.donnees;
     // (Lot « décomposition », choix de Gwenaël du 02/12, question 2 : le
     // multiple, le quotient, puis le reste — une case à la fois.)
+    // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, le
+    // multiple, c'est le nombre lui-même — « juste avant 189 » n'a pas de
+    // sens. On le saute : « 189 = ? × 27 », puis le reste, 0.)
+    if (enPlusieursCases(calcul) && r === 0) return [[`${f(n)} = ? × ${f(d)}`, q], [`${f(n)} = ${f(q)} × ${f(d)} + ?`, r]];
     if (enPlusieursCases(calcul)) return [[etapeMultiple(d, n, "?"), p], [`${f(p)} = ? × ${f(d)}`, q], [`${f(n)} − ${f(p)} = ?`, r]];
     if (calcul.forme === "reste-nul") return [[`? × ${f(d)} = ${f(n)}`, q]];
     if (calcul.forme === "quotient") return [[`${f(n)} − ${f(r)} = ?`, p], [`? × ${f(d)} = ${f(p)}`, q]];
     return [[`${f(q)} × ${f(d)} = ?`, p], [`${f(n)} − ${f(p)} = ?`, r]];
   }
-  function m11Dessins(image, etapes) {
+  function m11Dessins(image, etapes, saute = 0) {
+    // (`saute` : quand ça tombe juste, l'étape du multiple n'existe pas —
+    // le quotient trouvé montre déjà les parts et ce qu'elles font.)
     const dessin = (vus, revele = false) => (revele
       ? Object.freeze(Object.assign({}, image))
-      : Object.freeze(Object.assign({}, image, {masque: true, etape: vus.length})));
+      : Object.freeze(Object.assign({}, image, {masque: true, etape: vus.length ? vus.length + saute : 0})));
     return dessinsDe(Array.from({length: etapes}, () => ({})), etapes, dessin);
   }
   function recetteQuotientReste(calcul) {
@@ -9965,22 +9974,26 @@
       consigne: fr(calcul.texte.replace(/□/g, "?")),
       etapes: etapesEcris(etapes), reponse: calcul.reponse,
       solution: Object.freeze({image: Object.freeze(m11Image(calcul)), phrase: m11Phrase(calcul)})
-    }, m11Dessins(m11Image(calcul), etapes.length));
+    }, m11Dessins(m11Image(calcul), etapes.length, enPlusieursCases(calcul) && calcul.donnees.r === 0 ? 1 : 0));
   }
   // Lot « décomposition » : l'entraînement de J'apprends, « Avec le
   // dessin », en trois étapes d'une case — le multiple, le quotient, puis la
   // ligne du calcul, le quotient déjà écrit, où l'on tape le reste.
   function m11EtapesDessin(calcul) {
     if (!calcul || calcul.module !== "M11" || !enPlusieursCases(calcul)) return null;
-    const {n, q, d, p} = calcul.donnees;
+    const {n, q, d, r, p} = calcul.donnees;
+    // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, pas
+    // d'étape du multiple — « 189 = □ × 27 », puis la ligne du calcul.)
+    const juste = r === 0;
     const etapes = [
-      {texte: etapeMultiple(d, n, CASE), reponse: p},
-      {texte: `${f(p)} = ${CASE} × ${f(d)}`, reponse: q},
+      ...(juste ? [] : [{texte: etapeMultiple(d, n, CASE), reponse: p}]),
+      {texte: juste ? `${f(n)} = ${CASE} × ${f(d)}` : `${f(p)} = ${CASE} × ${f(d)}`, reponse: q},
       {texte: calcul.texte, reponse: calcul.reponse, attendus: calcul.attendus, cases: calcul.cases, ecrite: calcul.ecrite, prerempli: String(q)}
     ].map(x => Object.freeze(x));
     const image = m11Image(calcul);
     const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}));
-    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([dessin(0), dessin(1), dessin(2), Object.freeze(Object.assign({}, image))]),
+    const dessins = juste ? [dessin(0), dessin(2)] : [dessin(0), dessin(1), dessin(2)];
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([...dessins, Object.freeze(Object.assign({}, image))]),
       premier: dessin(0), revele: Object.freeze(Object.assign({}, image))});
   }
   // J'apprends sans manipulation (comme M4, M12) : le dessin, puis J'écris.

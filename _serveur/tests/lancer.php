@@ -11189,6 +11189,10 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     egal(2190, compter_cles($pire), '2 190 clés (comme le moteur les compte ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
     egal(43495, strlen($texte), '43 495 octets (42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
+    // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
+    $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
+    egal([2190, 46853], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 190 clés, 46 853 octets (810 clés et 13 147 octets sous les plafonds)');
+    egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
@@ -11197,6 +11201,8 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     egal(200, $w['code'], 'enregistré : ' . $w['texte']);
     egal($texte, etat_en_base((int)$eleve['id'], 'defi-calcul')['ligne']['donnees'], 'en base, octet pour octet');
     egal(json_decode($texte, true), lire($eleve['code'], 'defi-calcul')['json']['parcours'], 'relu à l’identique');
+    $w = appel('/api/parcours.php', '{"code":' . json_encode($eleve['code']) . ',"appli":"defi-calcul","base_revision":1,"parcours":' . $majorant . '}');
+    egal(200, $w['code'], 'le majorant est enregistré : ' . $w['texte']);
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $jetonS1]);
     vider_compteurs();
 });
@@ -11321,6 +11327,29 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     $refus = null;
     try { reglages_eleve_recus(['defi-calcul' => ['etage' => 8]]); } catch (InvalidArgumentException $e) { $refus = $e->getMessage(); }
     egal('Valeur hors des choix.', $refus, '8 : refusé');
+    // Correctif 5e-A (relecture de Codex, point 4) : une page du professeur
+    // d'avant le lot (sans « etages ») ne change pas un étage 7 qu'elle ne
+    // montre pas ; la page du lot (« etages » 7), si.
+    $classe = fn (array $corps) => appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id] + $corps, ['jeton' => $jetonS1]);
+    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 7]], 'etages' => 7])['code'], 'la classe passe à 7');
+    $r = $classe(['reglages' => ['defi-calcul' => ['etage' => 5]]]);
+    egal([400, "Cette page date d'avant une mise à jour de Ma classe : recharge-la, puis refais ton choix."], [$r['code'], $r['json']['erreur'] ?? null], 'ancienne page : le 7 de la classe n’est pas remplacé');
+    egal(200, $classe(['reglages' => ['defi-calcul' => ['minutes' => 15]]])['code'], 'ancienne page : la durée seule passe');
+    $lue = bd_test()->prepare('SELECT reglages FROM classes WHERE id = ?');
+    $lue->execute([$id]);
+    $col = json_decode((string)$lue->fetchColumn(), true);
+    $lue->closeCursor();
+    egal([7, 15], [$col['defi-calcul']['etage'] ?? null, $col['defi-calcul']['minutes'] ?? null], 'le 7 est resté, la durée a changé');
+    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 5]], 'etages' => 7])['code'], 'la page du lot change le 7');
+    $eleveRegle = fn (array $avant, array $reglages, ?int $etages) => appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => (int)$eleve['id'], 'avant' => $avant, 'reglages' => $reglages] + ($etages === null ? [] : ['etages' => $etages]), ['jeton' => $jetonS1]);
+    egal(200, $eleveRegle([], ['defi-calcul' => ['etage' => 7]], 7)['code'], 'l’élève passe à 7');
+    $r = $eleveRegle(['defi-calcul' => ['etage' => 7]], ['defi-calcul' => ['etage' => 5]], null);
+    egal(400, $r['code'], 'ancienne page : le 7 de l’élève n’est pas remplacé');
+    egal(400, $eleveRegle(['defi-calcul' => ['etage' => 7]], [], null)['code'], 'ancienne page : ni retiré');
+    egal(200, $eleveRegle(['defi-calcul' => ['etage' => 7]], ['defi-calcul' => ['etage' => 7, 'minutes' => 15]], null)['code'], 'ancienne page : la durée seule passe');
+    egal(200, $eleveRegle(['defi-calcul' => ['etage' => 7, 'minutes' => 15]], [], 7)['code'], 'la page du lot le retire');
+    // (Correctif 5e-A, point 4 : la fin absolue — « E1⏎ » n'est pas un module.)
+    egal([1, 0, 0], [preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], 'E1'), preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], "E1\n"), preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][1], "3\n")], 'un code suivi d’un saut de ligne est refusé');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
 });

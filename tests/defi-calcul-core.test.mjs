@@ -4061,7 +4061,8 @@ function verifierOutilLot7d(c) {
   if (CORE.enPlusieursCases(c)) {
     const {q, d, r: reste} = c.donnees;
     assert.ok(textesSvg(svg).some(t => avecEspaces(t) === `des parts de ${d}`), `${c.texte} : la barre n'est pas coupée`);
-    assert.ok(fin.includes(`${q} × ${d} = ${q * d}`) && fin.includes(String(reste)), `${c.texte} : la correction écrit les deux (${fin.join(" | ")})`);
+    // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, plus de case du 0 — les parts remplissent la barre.)
+    assert.ok(fin.includes(`${q} × ${d} = ${q * d}`) && (reste ? fin.includes(String(reste)) : !fin.includes("reste")), `${c.texte} : la correction écrit les deux (${fin.join(" | ")})`);
     return;
   }
   sansLaReponse(svg, c.reponse, `${c.texte} (aide)`, {aria: false});

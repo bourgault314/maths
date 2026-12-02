@@ -55,7 +55,10 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
   assert.notEqual(a, CORE.graineDe("7K3M9P"), "pas la graine du code tout court");
   // La page : l'empreinte du code, ou un nombre tiré à chaque visite.
   assert.match(corps("empreinteDesRetours"), /return codeSuivi \? CORE\.empreinteDeRetours\(codeSuivi\) : EMPREINTE_VISITE;/);
-  assert.match(PAGE, /const EMPREINTE_VISITE = \(Date\.now\(\) \^ Math\.floor\(Math\.random\(\) \* 4294967296\)\) >>> 0;/);
+  // (Correctif 5e-A, relecture de Codex : le nombre tiré est gardé sur l'appareil — un retour repris retrouve son premier calcul.)
+  assert.match(PAGE, /const tiree = \(\(Date\.now\(\) \^ Math\.floor\(Math\.random\(\) \* 4294967296\)\) >>> 0\) \|\| 1;/);
+  assert.match(PAGE, /const CLE_EMPREINTE_VISITE = "mathsgo-defi-calcul-visite";/);
+  assert.match(PAGE, /if \(MODE_PROF\) return tiree;/, "le mode professeur n'écrit rien sur l'appareil");
   const jour = corps("lancerCalculsDuJour");
   assert.match(jour, /const empreinte = empreinteDesRetours\(\);\s*const graine = CORE\.graineDe\(`\$\{aujourdhui\}:\$\{empreinte\}`\);/, "l'ordre du paquet : le jour et l'empreinte");
   assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/);

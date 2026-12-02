@@ -4297,7 +4297,22 @@
       // des retours de l'élève — un hachage de son code (le code lui-même
       // n'entre dans aucune graine) ; un visiteur sans code : un nombre tiré
       // à chaque visite (deux visiteurs n'ont plus les mêmes calculs).
-      const EMPREINTE_VISITE = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+      // (Correctif 5e-A, relecture de Codex du 02/12 : le nombre tiré est
+      // gardé sur l'appareil. Tiré à chaque ouverture, un retour raté puis
+      // repris le lendemain ne retrouvait pas son premier calcul, et le 2e
+      // pouvait reposer la même réponse. Deux appareils, deux visiteurs : deux
+      // nombres. Le mode professeur n'écrit rien sur l'appareil.)
+      const CLE_EMPREINTE_VISITE = "mathsgo-defi-calcul-visite";
+      const EMPREINTE_VISITE = (() => {
+        const tiree = ((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0) || 1;
+        if (MODE_PROF) return tiree;
+        try {
+          const lu = Number(storage().getItem(CLE_EMPREINTE_VISITE));
+          if (Number.isInteger(lu) && lu > 0 && lu < 4294967296) return lu;
+          storage().setItem(CLE_EMPREINTE_VISITE, String(tiree));
+        } catch (_) {}
+        return tiree;
+      })();
       function empreinteDesRetours() {
         return codeSuivi ? CORE.empreinteDeRetours(codeSuivi) : EMPREINTE_VISITE;
       }

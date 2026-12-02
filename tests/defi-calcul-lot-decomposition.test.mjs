@@ -215,7 +215,9 @@ test("J'apprends : jamais deux calculs de suite dont la première case se recopi
 // ------------------------------------------------- J'apprends : une case à la fois
 
 test("J'apprends, avec le dessin : le multiple, l'entier (le quotient), puis la ligne du calcul — une case à la fois", () => {
-  CLES.forEach(cle => series(cle, 20).flat().filter(CORE.enPlusieursCases).forEach(c => {
+  // (Correctif 5e-A, choix de Gwenaël du 02/12 : quand ça tombe juste, pas d'étape du multiple — le test du lot 5e-A
+  // le vérifie ; ici, les calculs avec un reste.)
+  CLES.forEach(cle => series(cle, 20).flat().filter(CORE.enPlusieursCases).filter(c => !(c.module === "M11" && c.donnees.r === 0)).forEach(c => {
     const e = CORE.dessinAEtapesDe(c);
     assert.ok(e, `${cle} : ${c.texte}`);
     assert.equal(e.etapes.length, 3, c.texte);
