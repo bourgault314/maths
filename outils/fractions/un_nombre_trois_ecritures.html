@@ -74,6 +74,14 @@
   .pm{width:44px;padding:0;font-size:22px;font-weight:600}
   .valeur{min-width:46px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
   .puce{min-width:44px;padding:0 8px}
+  input.valeur{width:58px;height:44px;border:1px solid #cfd8e0;border-radius:10px;background:#fff;color:var(--ink);
+               font:inherit;font-size:22px;font-weight:700;padding:0;-moz-appearance:textfield}
+  input.valeur::-webkit-outer-spin-button,input.valeur::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input.valeur:focus{outline:2px solid var(--vert);outline-offset:1px}
+  .enParts{display:flex;align-items:center;gap:0;border:1px solid var(--orange);border-radius:10px;overflow:hidden}
+  .enParts button{border:0;border-radius:0;min-height:42px}
+  .enParts select{font:inherit;font-size:16px;font-weight:700;color:var(--orange-fonce);border:0;border-left:1px solid var(--orange);
+                  background:#fff;min-height:42px;padding:0 6px;cursor:pointer}
   .largeFixe{min-width:136px}
   button svg{width:18px;height:18px;vertical-align:-3px}
   button .avec{margin-right:6px}
@@ -154,6 +162,13 @@
       </div>
     </div>
     <div class="carte">
+      <h2>Nombres écrits sous les droites</h2>
+      <div class="rangee">
+        <button type="button" id="repTous" class="on">Tous</button>
+        <button type="button" id="rep01">Seulement 0 et 1</button>
+      </div>
+    </div>
+    <div class="carte">
       <h2>Fractions</h2>
       <div class="rangee">
         <button type="button" id="btnSimplifier" aria-pressed="false">Fractions simplifiées</button>
@@ -175,7 +190,7 @@
     <h2>L'unité partagée en</h2>
     <div class="rangee">
       <button type="button" class="pm" id="nMoins" aria-label="Une part de moins">−</button>
-      <span class="valeur" id="nVal">8</span>
+      <input class="valeur" id="nVal" type="number" inputmode="numeric" min="1" max="100" step="1" value="8" aria-label="Nombre de parts de l'unité">
       <button type="button" class="pm" id="nPlus" aria-label="Une part de plus">+</button>
       <span id="puces" class="rangee"></span>
     </div>
@@ -186,7 +201,10 @@
       <button type="button" class="action" id="btnCouper">
         <svg class="avec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="1"/><path d="M12 3v18"/></svg>Couper
       </button>
-      <button type="button" class="action" id="btnDeux">Couper en deux</button>
+      <span class="enParts">
+        <button type="button" class="action" id="btnEnParts">Couper chaque part en</button>
+        <select id="kParts" aria-label="En combien couper chaque part"><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </span>
       <button type="button" class="action largeFixe" id="btnReporter">Reporter <span id="txtReporter">1/8</span></button>
       <button type="button" class="rond" id="btnZero" aria-label="Recommencer : barre vide, droites sans graduations" title="Recommencer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.35-5.65"/><path d="M4 4v5h5"/></svg>
@@ -232,7 +250,7 @@ var A_MAX = 5, N_MAX = 100, PUCES = [2, 3, 4, 5, 8, 10, 100];
 // n : en combien l'unité est partagée ; coupes : combien de coupures sont faites (n − 1 = tout est coupé) ;
 // reports : combien de fois la part 1/n est reportée ; parts : parts coloriées dans la barre (depuis 0)
 var etat = { a: 1, n: 8, coupes: 7, barrePartagee: false, reports: 0, parts: 0,
-             droites: [true, true, true], montre: {}, simplifier: false };
+             droites: [true, true, true], montre: {}, simplifier: false, seulement01: false };
 var nouveau = null;                   // ce qui vient d'arriver, pour l'animer une seule fois
 
 // adresse partageable : ?a=1&n=8
@@ -315,6 +333,7 @@ function rangees(li){
   var n = etat.n, total = etat.a * n, pas = LONGUEUR / etat.a / n, k, r = {}, fin = [-Infinity, -Infinity, -Infinity];
   var entiers = [];
   for (k = 0; k <= total; k += n) {
+    if (etat.seulement01 && k > n) continue;
     var te = li === 2 ? (k / n * 100) + " %" : String(k / n), de = te.length * TAILLE * 0.31 + 0.8;
     entiers.push([k * pas - de, k * pas + de]);
   }
@@ -404,7 +423,7 @@ function dessin(pourPapier){
       x = (TITRE_W + k * pas).toFixed(2);
       var g = graduation(k === 0 ? n : k, n);
       o.push('<line' + classeNeuf(k) + ' x1="' + x + '" y1="' + (y - g[0]) + '" x2="' + x + '" y2="' + (y + g[0]) + '" stroke="' + MARINE + '" stroke-width="' + g[1] + '"/>');
-      if (k % n === 0) {
+      if (k % n === 0 && !(etat.seulement01 && k > n)) {   // « seulement 0 et 1 » : l'élève écrit les autres
         var v = k / n, lab = li === 2 ? (v * 100) + NB + "%" : String(v);
         o.push('<text x="' + x + '" y="' + (y + 6.8) + '" font-size="' + TAILLE + '" font-weight="700" fill="' + MARINE + '" text-anchor="middle">' + lab + '</text>');
       }
@@ -459,7 +478,7 @@ function afficher(){
   nouveau = null;                                   // une animation ne se rejoue pas
   var n = etat.n, total = etat.a * n;
   $("aVal").textContent = etat.a;
-  $("nVal").textContent = n;
+  if (document.activeElement !== $("nVal")) $("nVal").value = n;
   $("aMoins").disabled = etat.a <= 1; $("aPlus").disabled = etat.a >= A_MAX;
   $("nMoins").disabled = n <= 1; $("nPlus").disabled = n >= N_MAX;
   Array.prototype.forEach.call($("puces").children, function(b){ b.classList.toggle("on", +b.dataset.n === n); });
@@ -468,7 +487,11 @@ function afficher(){
   $("rPartage").classList.toggle("on", etat.barrePartagee);
   $("rPartage").disabled = n > 50 || n < 2;
   $("btnCouper").disabled = toutCoupe() || n > 50;
-  $("btnDeux").disabled = 2 * n > N_MAX;
+  $("btnEnParts").disabled = 2 * n > N_MAX;
+  Array.prototype.forEach.call($("kParts").options, function(o){ o.disabled = +o.value * n > N_MAX; });
+  if ($("kParts").selectedOptions[0] && $("kParts").selectedOptions[0].disabled) $("kParts").value = "2";
+  $("repTous").classList.toggle("on", !etat.seulement01);
+  $("rep01").classList.toggle("on", etat.seulement01);
   $("txtReporter").textContent = "1/" + n;
   $("btnReporter").disabled = n < 2 || etat.coupes < 1 || etat.reports >= total;
   $("txtPremier").textContent = "1/" + n;
@@ -498,6 +521,14 @@ PUCES.forEach(function(p){
   b.addEventListener("click", function(){ changerPartage(p); });
   $("puces").appendChild(b);
 });
+// le nombre de parts se tape aussi : on valide en quittant le champ ou avec Entrée
+function nombreTape(){
+  var v = parseInt($("nVal").value, 10);
+  if (v >= 1 && v <= N_MAX) { if (v !== etat.n) changerPartage(v); else afficher(); }
+  else $("nVal").value = etat.n;
+}
+$("nVal").addEventListener("change", nombreTape);
+$("nVal").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); $("nVal").blur(); } });
 $("nMoins").addEventListener("click", function(){ changerPartage(etat.n - 1); });
 $("nPlus").addEventListener("click", function(){ changerPartage(etat.n + 1); });
 $("aMoins").addEventListener("click", function(){ etat.a = Math.max(1, etat.a - 1); viderTraces(); afficher(); });
@@ -510,14 +541,15 @@ $("btnCouper").addEventListener("click", function(){
   nouveau = { coupes: [etat.coupes] };
   afficher();
 });
-$("btnDeux").addEventListener("click", function(){
-  var n = etat.n; if (2 * n > N_MAX) return;
+// couper chaque part en k : n devient k × n, les anciens traits restent, les nouveaux descendent
+$("btnEnParts").addEventListener("click", function(){
+  var k = +$("kParts").value, n = etat.n; if (k * n > N_MAX) return;
   var avant = etat.coupes, neufs = [];
-  etat.n = 2 * n;
-  etat.coupes = Math.min(2 * avant + 1, etat.n - 1);
-  for (var i = 1; i <= etat.coupes; i += 2) neufs.push(i);          // les milieux : les nouvelles coupures
-  etat.reports *= 2; etat.parts *= 2;                                 // 3/8 devient 6/16 : même longueur
-  var m = {}; for (var k in etat.montre) m[2 * k] = true; etat.montre = m;
+  etat.n = k * n;
+  etat.coupes = Math.min(k * (avant + 1) - 1, etat.n - 1);
+  for (var i = 1; i <= etat.coupes; i++) if (i % k) neufs.push(i);   // les traits qui n'existaient pas
+  etat.reports *= k; etat.parts *= k;                                  // 1/2 devient 3/6 : même longueur
+  var m = {}; for (var j in etat.montre) m[k * j] = true; etat.montre = m;
   if (etat.n <= 50) etat.barrePartagee = true;
   nouveau = { coupes: neufs };
   afficher();
@@ -549,6 +581,8 @@ $("droites").addEventListener("click", function(e){
 });
 $("rVide").addEventListener("click", function(){ etat.barrePartagee = false; etat.parts = 0; afficher(); });
 $("rPartage").addEventListener("click", function(){ etat.barrePartagee = true; afficher(); });
+$("repTous").addEventListener("click", function(){ etat.seulement01 = false; afficher(); });
+$("rep01").addEventListener("click", function(){ etat.seulement01 = true; afficher(); });
 $("btnSimplifier").addEventListener("click", function(){ etat.simplifier = !etat.simplifier; afficher(); });
 function tiroir(ouvert){
   $("tiroir").hidden = !ouvert;
