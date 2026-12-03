@@ -52,14 +52,18 @@ test("les deux réglages qui fabriquent le gabarit : le nombre d'unités et le p
   assert.match(page, /id="btnRien">Tout cacher/);
 });
 
-test("la barre : couper, couper en deux, reporter la part, recommencer ; les réglages rangés dans un tiroir", () => {
+test("la barre : couper, couper chaque part en 2, 3, 4 ou 5, reporter la part, recommencer ; les réglages rangés dans un tiroir", () => {
   assert.match(page, /<h2>La barre<\/h2>/);
-  for (const id of ["btnCouper", "btnDeux", "btnReporter", "btnZero"]) assert.match(page, new RegExp(`id="${id}"`));
+  for (const id of ["btnCouper", "btnEnParts", "btnReporter", "btnZero"]) assert.match(page, new RegExp(`id="${id}"`));
   assert.match(page, /id="btnReporter">Reporter <span id="txtReporter">/);
   // une graduation n'existe que si la coupure qui la fait naître est faite
   assert.match(page, /function visible\(k\)\{ var r = k % etat\.n; return r === 0 \|\| r <= etat\.coupes; \}/);
-  // couper en deux garde la longueur de ce qui est reporté ou colorié (3/8 devient 6/16)
-  assert.match(page, /etat\.reports \*= 2; etat\.parts \*= 2;/);
+  // couper chaque part en k garde la longueur de ce qui est reporté ou colorié (1/2 devient 3/6)
+  assert.match(page, /<select id="kParts"[^>]*><option>2<\/option><option>3<\/option><option>4<\/option><option>5<\/option><\/select>/);
+  assert.match(page, /etat\.reports \*= k; etat\.parts \*= k;/);
+  // le nombre de parts se tape, et l'on peut n'écrire que 0 et 1 sous les droites
+  assert.match(page, /<input class="valeur" id="nVal" type="number"[^>]*min="1" max="100"/);
+  assert.match(page, /id="rep01">Seulement 0 et 1</);
   // le tiroir se pose par-dessus le dessin : il ne fait rien bouger
   assert.match(page, /<section class="tiroir" id="tiroir" hidden/);
   assert.match(page, /\.tiroir\{position:absolute;/);
@@ -85,4 +89,13 @@ test("la feuille imprimée reprend le pied centré du gabarit et un seul logo", 
   assert.match(page, /f-pied"><img src="\.\.\/\.\.\/assets\/img\/logos\/mathsgo\/m-print\.png" alt=""><span>mathsgo\.re · CC BY-NC-SA 4\.0<\/span>/);
   assert.match(page, /@page\{size:A4 landscape;margin:0\}/);
   assert.doesNotMatch(page, /mathsgo-logo-print/);
+});
+
+test("la carte s'affiche dans Manipuler et aussi dans Créer / personnaliser", () => {
+  const catalogue = chargerCatalogue();
+  const classement = catalogue.resourceClassifications["outils/fractions/un_nombre_trois_ecritures.html"];
+  assert.deepEqual(Array.from(classement.alsoInGroups), ["generer"]);
+  const script = lire("assets/js/catalogue-refonte.js");
+  assert.match(script, /resourceClassification\(item\.resource\)\.alsoInGroups \|\| \[\]\)\.forEach/);
+  assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=trois-ecritures-20261203-2/);
 });

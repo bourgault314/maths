@@ -909,6 +909,7 @@ window.MATHSGO_CATALOGUE = {
       "primaryNotion": "fractions",
       "alsoInNotions": ["pourcentages"],
       "primaryGroup": "manipuler",
+      "alsoInGroups": ["generer"],
       "collections": [],
       "tags": ["droite-graduee", "fractions", "decimaux", "pourcentages", "partage", "projeter", "gabarit", "imprimer"],
       "thumbnail": "assets/img/thumbnails/fractions/un-nombre-trois-ecritures-tableau.png?v=1",

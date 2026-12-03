@@ -1492,7 +1492,16 @@ ${beads(number)}
     const grouped = new Map(groups.map((group) => [group.id, []]));
     const groupedCollections = new Map(groups.map((group) => [group.id, []]));
     displayItems(resources).forEach((item) => {
-      grouped.get(displayResourceGroup(item)).push(item);
+      const groupId = displayResourceGroup(item);
+      grouped.get(groupId).push(item);
+      // Une ressource peut aussi s'afficher dans une seconde section (« alsoInGroups ») :
+      // « Un nombre, trois écritures » se projette (Manipuler) et fabrique son gabarit
+      // (Créer / personnaliser), 03/12/2026. Même principe que alsoInNotions.
+      if (item.resource) {
+        (resourceClassification(item.resource).alsoInGroups || []).forEach((other) => {
+          if (other !== groupId && grouped.has(other)) grouped.get(other).push(item);
+        });
+      }
     });
     inlineCollections.forEach((collection) => {
       groupedCollections.get(collectionDesign[collection.id]?.inlineGroup)?.push(collection);
