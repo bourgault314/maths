@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 178, "lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -93,6 +93,15 @@ const AUTRE_SORTE = Object.freeze({
   "R2-2": "décidé : On te montre −2,5 + 4, J'écris −1,5 + (−2,3) (lot 5e-A2)",
   "R4-1": "décidé : On te montre sans parenthèses, J'écris avec (lot 5e-A2)",
   "R4-2": "décidé : On te montre −3 + □ = 5, J'écris □ − 7 = −12 (lot 5e-A2)",
+  // Lot 5e-B1 : les priorités, les cubes — J'écris prend une autre place
+  // que « On te montre » (le produit dans une différence, la parenthèse
+  // puis une division, le carré dans un calcul) : l'élève en voit deux.
+  "C2-1": "décidé : On te montre − puis +, J'écris − puis − (lot 5e-B1)",
+  "C2-2": "décidé : On te montre 3 + 4 × 8, J'écris 30 − 4 × 5 (lot 5e-B1)",
+  "C2-3": "décidé : On te montre 3 + 12 ÷ 4, J'écris 18 − 12 ÷ 4 (lot 5e-B1)",
+  "C2-4": "décidé : On te montre 3 × (5 + 7), J'écris (12 + 8) ÷ 4 (lot 5e-B1)",
+  "C5-1": "décidé : On te montre le facteur à droite, J'écris le facteur à gauche (lot 5e-B1)",
+  "X1-3": "décidé : On te montre 4³, J'écris 3 × 5² (lot 5e-B1)",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
   // qu'il s'arrête à 12 parts.)

@@ -254,6 +254,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
       const second = CORE.genererUn(cle, g * 977, {autreQue: premier, memeSorte: true});
       // (Lot 5e-A2 : une sorte qui n'a qu'une réponse — deux opposés font 0 — prend une autre sorte : règle 21.)
       if (premier.donnees && premier.donnees.rare && premier.forme === "r-opposes") continue;
+      // (Lot 5e-B1 : 10³, le seul cube de 10, un cube comme les autres : rien à exclure.)
       assert.equal(CORE.numeroDeSorte(second), k, `${cle} : le 2e calcul de la même sorte (${premier.texte} → ${second.texte})`);
       assert.notEqual(second.texte, premier.texte, `${cle} : d'autres nombres`);
       assert.equal(CORE.numeroDeSorte(CORE.genererUn(cle, g * 31, {sorte: k})), k, `${cle} : la sorte imposée`);
@@ -286,9 +287,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261202-3">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261202-3"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261202-3"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261203-1">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261203-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261203-1"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

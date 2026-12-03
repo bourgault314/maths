@@ -48,7 +48,9 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
   assert.deepEqual(parCoeur, ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "M1-1", "M1-2", "M1-10", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M1-6", "M1-13",
     "F2-1", "F1-1", "F1-4", "F2-2", "D8-1", "F1-2", "F1-3",
     // (Lot « la 6e complète » : « 0,1 et 1/10 : les produits à connaître », en 6e — 18 cartes.)
-    "D10-2", "P1-4"]);
+    "D10-2", "P1-4",
+    // (Lot 5e-B1 : les carrés de la 5e.)
+    "X1-1", "X1-2"]);
   parCoeur.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
   CORE.ORDRE.filter(cle => !parCoeur.includes(cle)).forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
   assert.ok(Object.isFrozen(CORE.carteParCoeur("M5-2").blocs[0].table[1]));
@@ -60,6 +62,8 @@ test("les cartes disent vrai : chaque calcul de la carte est juste", () => {
     // (Lot V2 : les pourcentages usuels, « 10 % = 1/10 ».)
     if (s.endsWith("%")) return Number(s.slice(0, -1)) / 100;
     if (s.includes("/")) { const [a, b] = s.split("/"); return Number(a) / Number(b); }
+    // (Lot 5e-B1 : « 12² ».)
+    if (s.endsWith("²")) return Number(s.slice(0, -1)) ** 2;
     return Number(s);
   };
   // « a + b − c = … » : les termes et leurs signes ; « double de n ».
@@ -95,6 +99,8 @@ test("les cartes disent vrai : chaque calcul de la carte est juste", () => {
         if (bloc.ligneTete && bloc.total) { assert.deepEqual(lignes[0], tete.map(n => bloc.total - n), `${cle} : ce qui fait ${bloc.total}`); return; }
         // (Lot 7b : D8-1, sous chaque nombre, sa moitié.)
         if (bloc.ligneTete && bloc.moitie) { assert.deepEqual(lignes[0], tete.map(n => n / 2), `${cle} : les moitiés`); return; }
+        // (Lot 5e-B1 : X1-1, X1-2, sous chaque nombre, son carré.)
+        if (bloc.ligneTete && bloc.carre) { assert.deepEqual(lignes[0], tete.map(n => n * n), `${cle} : les carrés`); return; }
         if (bloc.ligneTete) { assert.deepEqual(lignes[0], tete.map(n => 2 * n), `${cle} : les doubles`); return; }
         // (Lot 3b : une case vide — au-delà de 10 —, une case {texte, fort}.)
         const lire = v => (v && typeof v === "object" ? Number(v.texte) : v);

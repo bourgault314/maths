@@ -38,12 +38,12 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
   const etage = carte.etages ? carte.etages.find(e => e.etage === 7) : null;
   const lignes = CORE.LIGNES ? CORE.LIGNES[7] : null;
   if (lignes) {
-    assert.equal(lignes.length, 1);
+    assert.equal(lignes.length, 3); // (lot 5e-B1 : les priorités, les carrés et les cubes, après)
     assert.equal(lignes[0][0].replace(/ /g, " "), "Relatifs : + et −");
     assert.deepEqual([...lignes[0][1]], ETOILES);
   }
   if (etage) assert.ok(etage);
-  assert.deepEqual(CORE.ORDRE.slice(-6), ETOILES, "au palier 7, après la 6e");
+  assert.deepEqual(CORE.ORDRE.slice(-14, -8), ETOILES, "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -53,7 +53,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
   const cinquieme = etages(7).find(e => e.etage === 7);
   assert.ok(cinquieme, "réglé à 7 : la 5e");
-  assert.equal(cinquieme.total, 6);
+  assert.equal(cinquieme.total, 14); // (lot 5e-B1 : huit de plus)
   assert.equal(etages(7).length, 7);
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });
@@ -214,6 +214,6 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, �
       assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`);
     });
   });
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 1], "l’opposé", "le mot neuf, au bout");
+  assert.equal(P.MORCEAUX[P.MORCEAUX.indexOf("l’opposé") - 1], "<", "le mot neuf, au bout (lot 5e-B1 : d'autres après lui)");
   assert.ok(P.MORCEAUX.length <= 100);
 });

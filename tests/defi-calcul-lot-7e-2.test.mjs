@@ -99,6 +99,9 @@ const INVENTAIRE = Object.freeze({
   "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-4": "deux", "F1-2": "deux", "F1-3": "deux", "P1-4": "un",
   // (Lot « la 6e complète » : « 0,1 et 1/10 », la liste des exemples de réussite de 6e, p. 4 — tout est socle.)
   "D10-2": "un",
+  // (Lot 5e-B1 : les carrés de 0 à 6, par cœur ; de 7 à 12, 11² et 12² se
+  // retrouvent en coupant le carré après 10 colonnes.)
+  "X1-1": "un", "X1-2": "deux",
   // Lot 7b : la moitié des impairs jusqu'à 15 — tout est socle (calcul mental CM2, p. 16).
   "D8-1": "un"
 });
@@ -297,7 +300,7 @@ test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà 
   f81.forEach(c => assert.ok(valeur(c.lu.cotes[0]) <= 1 + 1e-9 && c.lu.cotes.flat().every(t => t.d <= 12), `${c.texte} : bases, ≤ 1 et ≤ 12 parts`));
   // Les comptes : palier 2 a une compétence de plus, palier 3 une de moins.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), CARTE);
-  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24, 6] /* (lot 5e-A2 : la 5e)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
+  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24, 14] /* (lot 5e-A2 : la 5e)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
 });
 
 // ----------------------------------------------------- 6. retester au lieu d'imposer J'apprends
@@ -335,9 +338,9 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261202-3/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261202-3/);
-  assert.match(page, /defi_calcul\.css\?v=20261202-3/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261203-1/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261203-1/);
+  assert.match(page, /defi_calcul\.css\?v=20261203-1/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
   // (lot « cours-pct-calculatrice », 15/11/2026) le manifeste change de nom à chaque lot du serveur : son nom exact est
