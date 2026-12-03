@@ -338,9 +338,13 @@
   // l'encadrement).
   const enPlusieursCases = calcul => aPlusieursCases(calcul) && !calcul.encadre;
   // Ce qu'un calcul pose pour ses cases (à mettre dans le calcul).
-  const avecCases = (attendus, {noms, ordre = "fixe", modele}) => ({
+  // (Lot 5e-B2, 03/12/2026 : l'ordre « produit » — « 56 = □ × □ », toute
+  // bonne décomposition est juste. `produit` : le nombre à décomposer ;
+  // chaque case de `min` à `max`, les tables de 2 à 10.)
+  const avecCases = (attendus, {noms, ordre = "fixe", modele, produit, min, max}) => ({
     attendus: Object.freeze(attendus.slice()),
-    cases: Object.freeze({noms: Object.freeze(noms.slice()), ordre, modele})
+    cases: Object.freeze(Object.assign({noms: Object.freeze(noms.slice()), ordre, modele},
+      ordre === "produit" ? {produit, min, max} : {}))
   });
   // Les morceaux d'une réponse tapée, case par case (« 7/2 » → ["7", "2"]),
   // `n` au moins.
@@ -355,11 +359,64 @@
     return /^-?\d+(\.\d+)?$/.test(propre) ? Number(propre) : null;
   }
   const lireCases = (calcul, ecrit) => morceauxCases(ecrit, calcul.attendus.length).slice(0, calcul.attendus.length).map(lireCase);
+  // ------------------------------- l'ordre « produit » (lot 5e-B2)
+  //
+  // « 56 = □ × □ » (« Décomposer avec les tables », 5e ; choix de Gwenaël du
+  // 03/12) : toute bonne décomposition est juste — 24 = 3 × 8, 8 × 3, 4 × 6
+  // ou 6 × 4. Chaque case, de 2 à 10. Une décomposition juste mais hors des
+  // tables (« 1 × 56 », « 2 × 28 ») est REFUSÉE sans compter : un message,
+  // et l'élève retape (comme une fraction sur 0).
+  const enProduit = calcul => aPlusieursCases(calcul) && calcul.cases.ordre === "produit";
+  // Les décompositions dans les tables, dans les deux ordres : [[3, 8], [8,
+  // 3], [4, 6], [6, 4]] (la plus petite d'abord, puis son autre ordre).
+  function faconsDe(calcul) {
+    if (!enProduit(calcul)) return [];
+    const {produit: n, min, max} = calcul.cases;
+    const liste = [];
+    for (let a = min; a <= max; a += 1) {
+      const b = n / a;
+      if (Number.isInteger(b) && b >= a && b <= max) liste.push([a, b], ...(a === b ? [] : [[b, a]]));
+    }
+    return liste;
+  }
+  // La bonne décomposition la plus proche de ce que l'élève a tapé (le plus
+  // de cases gardées, à leur place ; à égalité, la première) — la correction
+  // garde son bon facteur : « 3 × 6 » pour 24 se corrige en « 3 × 8 ».
+  function faconProche(calcul, lues) {
+    const facons = faconsDe(calcul);
+    let meilleure = facons[0] || calcul.attendus.slice();
+    let points = -1;
+    facons.forEach(facon => {
+      const p = facon.filter((v, i) => lues[i] !== null && lues[i] !== undefined && memeNombre(lues[i], v)).length;
+      if (p > points) { points = p; meilleure = facon; }
+    });
+    return meilleure;
+  }
+  // Juste et dans les tables : le produit, et chaque case de min à max.
+  function produitJuste(calcul, lues) {
+    const {produit: n, min, max} = calcul.cases;
+    return lues.length === 2 && lues.every(v => v !== null && Number.isInteger(v) && v >= min && v <= max) && memeNombre(lues[0] * lues[1], n);
+  }
+  // Le message d'une décomposition juste mais hors des tables (« 1 × 56 »,
+  // « 2 × 28 ») ; "" sinon.
+  function refusDesCases(calcul, ecrit) {
+    if (!enProduit(calcul)) return "";
+    const lues = lireCases(calcul, ecrit);
+    if (lues.some(v => v === null) || !memeNombre(lues[0] * lues[1], calcul.cases.produit) || produitJuste(calcul, lues)) return "";
+    return fr(`${f(lues[0])} × ${f(lues[1])} = ${f(calcul.cases.produit)}, c’est vrai. Ici, deux nombres des tables, de ${calcul.cases.min} à ${calcul.cases.max}.`);
+  }
   // Chaque case, juste ou fausse ([true, false]) ; null pour un calcul à une
   // case. En ordre libre, une valeur attendue ne sert qu'une fois.
   function casesJustes(calcul, ecrit) {
     if (!aPlusieursCases(calcul)) return null;
     const lues = lireCases(calcul, ecrit);
+    // (Lot 5e-B2 : l'ordre « produit » — juste si la décomposition l'est ;
+    // sinon, case par case, contre la bonne décomposition la plus proche.)
+    if (enProduit(calcul)) {
+      if (produitJuste(calcul, lues)) return lues.map(() => true);
+      const proche = faconProche(calcul, lues);
+      return lues.map((v, i) => v !== null && memeNombre(v, proche[i]));
+    }
     if (calcul.cases.ordre !== "libre") return lues.map((v, i) => v !== null && memeNombre(v, calcul.attendus[i]));
     const restants = calcul.attendus.slice();
     return lues.map(v => {
@@ -375,8 +432,16 @@
   function lireReponseDe(calcul, ecrit) {
     if (!enPlusieursCases(calcul)) return lireReponse(ecrit);
     const lues = lireCases(calcul, ecrit);
+    // (Lot 5e-B2 : « 1 × 56 » est refusé, il ne compte pas — null, comme une
+    // case vide ; la page dit pourquoi, refusDesCases.)
+    if (refusDesCases(calcul, ecrit)) return null;
     return lues.some(v => v === null) ? null : Object.freeze(lues);
   }
+  // Une liste de cases ([7, 8]) juste pour ce calcul ? (Lot 5e-B2 : en
+  // ordre « produit », toute bonne décomposition.)
+  const listeJuste = (calcul, liste) => Array.isArray(liste) && (enProduit(calcul)
+    ? produitJuste(calcul, liste)
+    : calcul.attendus.every((v, i) => memeNombre(liste[i], v)));
   // Ce qu'un calcul attend, case par case (les bancs de tirage) : [reponse]
   // pour un calcul à une case.
   const casesAttendues = calcul => (aPlusieursCases(calcul) ? calcul.attendus.slice() : [calcul ? calcul.reponse : null]);
@@ -396,6 +461,27 @@
   function reponseEcrite(attendu) {
     if (!attendu) return "";
     return typeof attendu.ecrite === "string" && attendu.ecrite ? attendu.ecrite : formaterNombre(attendu.reponse);
+  }
+  // La réponse attendue, écrite pour CETTE réponse de l'élève (la
+  // correction, le bilan) : en ordre « produit » (lot 5e-B2), sa
+  // décomposition si elle est juste (« 4/6 » pour 24), sinon la bonne la
+  // plus proche (« 3 × 6 » → « 3/8 ») ; reponseEcrite sinon.
+  function reponseEcritePour(attendu, ecrit) {
+    if (!enProduit(attendu) || typeof ecrit !== "string") return reponseEcrite(attendu);
+    const lues = lireCases(attendu, ecrit);
+    const facon = produitJuste(attendu, lues) ? lues : faconProche(attendu, lues);
+    return facon.map(v => formaterNombre(v)).join("/");
+  }
+  // La bulle d'une bonne réponse quand il y a d'autres façons (choix de
+  // Gwenaël du 03/12) : « 24 = 4 × 6, et aussi 3 × 8. » ; "" sinon.
+  function autresFacons(attendu, ecrit) {
+    if (!enProduit(attendu) || typeof ecrit !== "string") return "";
+    const lues = lireCases(attendu, ecrit);
+    if (!produitJuste(attendu, lues)) return "";
+    const [a, b] = [Math.min(...lues), Math.max(...lues)];
+    const autres = faconsDe(attendu).filter(([x, y]) => x <= y && !(x === a && y === b));
+    if (!autres.length) return "";
+    return fr(`${f(attendu.cases.produit)} = ${f(lues[0])} × ${f(lues[1])}, et aussi ${autres.map(([x, y]) => `${f(x)} × ${f(y)}`).join(" et ")}.`);
   }
   // Les deux morceaux d'une fraction écrite (« 5/6 » → ["5", "6"]).
   function morceauxFraction(texte) {
@@ -2086,7 +2172,10 @@
     "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2",
     // (Lot 5e-B1, 03/12/2026 : les priorités, les carrés et les cubes, les
     // deux lignes à tour de rôle, chacune dans son ordre.)
-    "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"
+    "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1",
+    // (Lot 5e-B2, 03/12/2026 : « Décomposer avec les tables » au bout de sa
+    // ligne, puis la ligne des décimaux, dans son ordre.)
+    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2162,10 +2251,11 @@
     // ligne. Les autres lignes viennent aux lots 5e-B et 5e-C.
     7: Object.freeze([
       Object.freeze(["Relatifs\u00a0: + et −", Object.freeze(["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"])]),
-      // (Lot 5e-B1 : « Décomposer avec les tables » viendra au bout de la
-      // ligne des carrés, au lot 5e-B2.)
       Object.freeze(["Priorités", Object.freeze(["C2-1", "C2-2", "C2-3", "C2-4", "C5-1"])]),
-      Object.freeze(["Tables, carrés et cubes", Object.freeze(["X1-1", "X1-2", "X1-3"])])
+      // (Lot 5e-B2 : « Décomposer avec les tables » au bout de la ligne des
+      // carrés ; la ligne des décimaux.)
+      Object.freeze(["Tables, carrés et cubes", Object.freeze(["X1-1", "X1-2", "X1-3", "M4-9"])]),
+      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -5501,6 +5591,8 @@
   // Lot 6 « programmes 2 » (19/11, choix de Gwenaël : les × 0 dans les
   // tables) : 7 × 0 → 7, le nombre recopié (l'erreur la plus fréquente).
   // M4 seulement (M5 n'a pas de × 0).
+  // Lot 5e-B2 : « Décomposer avec les tables » (M4-9, « 56 = □ × □ »).
+  function estDeco(calcul) { return Boolean(calcul && calcul.module === "M4" && /^deco-/.test(String(calcul.forme))); }
   const M4_ERREURS = Object.freeze([
     ...FAITS_ERREURS,
     Object.freeze({
@@ -5513,6 +5605,15 @@
           ? `${f(reponse)} : tu as recopié ${f(b)}. Ici, on ne prend ${f(b)} aucune fois.`
           : `${f(reponse)} : tu as recopié ${f(a)}. Ici, on prend ${f(a)} fois rien du tout.`);
       },
+      gras: 0
+    }),
+    // (Lot 5e-B2 : « 56 = □ × □ » — deux nombres des tables dont le produit
+    // n'est pas le bon : « 6 × 9 = 54, pas 56. »)
+    Object.freeze({
+      c: 5, nom: "un autre produit de la table",
+      test: (calcul, reponse) => estDeco(calcul) && Array.isArray(reponse) && reponse.length === 2
+        && reponse.every(v => Number.isInteger(v) && v >= 2 && v <= 10) && reponse[0] * reponse[1] !== calcul.donnees.n,
+      retour: (calcul, reponse) => fr(`${f(reponse[0])} × ${f(reponse[1])} = ${f(reponse[0] * reponse[1])}, pas ${f(calcul.donnees.n)}.`),
       gras: 0
     })
   ]);
@@ -5536,6 +5637,8 @@
   // cherche le rang a (avant : celle de la petite table, quel que soit son
   // côté : 7 × 8 se comptait de 7 en 7).
   function m4Image(calcul) {
+    // (Lot 5e-B2 : la table de 2 à 10, où l'on cherche le nombre.)
+    if (estDeco(calcul)) return decoImage(calcul);
     const {a, b, p} = calcul.donnees;
     // × 0 (lot 6 « programmes 2 ») : la bande, pour la correction seulement
     // (l'aide écrirait la réponse : m4Aide n'en donne pas, comme M8-3 en
@@ -5553,8 +5656,9 @@
       ? {outil: "bande", table: b, cherche: a}
       : {outil: "points", rangees: p / a, parRangee: a};
   }
-  const m4Aide = calcul => (calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), {masque: true}));
+  const m4Aide = calcul => (estDeco(calcul) ? decoAide(calcul) : calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), {masque: true}));
   function m4Phrase(calcul) {
+    if (estDeco(calcul)) return decoPhrase(calcul);
     const {a, b, p} = calcul.donnees;
     if (calcul.forme !== "produit" && p === 0) return fr(`Regarde : ${f(a)} × 0 = 0.`);
     if (calcul.forme !== "produit") return fr(`Regarde : dans ${f(p)}, il y a ${f(p / a)} fois ${f(a)}.`);
@@ -5679,7 +5783,8 @@
   function tableARevoir(reponses) {
     const erreurs = new Map();
     (reponses || []).forEach(reponse => {
-      if (reponse.juste || !reponse.calcul || reponse.calcul.module !== "M4") return;
+      // (Lot 5e-B2 : « Décomposer avec les tables » n'a pas de table à revoir.)
+      if (reponse.juste || !reponse.calcul || reponse.calcul.module !== "M4" || estDeco(reponse.calcul)) return;
       const table = reponse.calcul.donnees.table;
       erreurs.set(table, (erreurs.get(table) || 0) + 1);
     });
@@ -5696,7 +5801,7 @@
     aide_entraine: "bande",
     // (Relecture 2b : un × 10 du niveau 2 passe après les tables de 6 à 9.)
     erreurs: M4_ERREURS, image: m4Image, aide: m4Aide, phrase: m4Phrase, manipulation: () => null,
-    difficulte: calcul => faitDifficulte(calcul) + (M4.tardif(calcul) ? 500 : 0),
+    difficulte: calcul => (estDeco(calcul) ? decoDifficulte(calcul) : faitDifficulte(calcul) + (M4.tardif(calcul) ? 500 : 0)),
     tardif: calcul => calcul.niveau === 2 && (calcul.donnees.a === 10 || calcul.donnees.b === 10)
   };
   M4.niveaux = [
@@ -16506,6 +16611,380 @@
     return majuscule(fiche.phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
   };
 
+  // ============================================ lot 5e-B2 (03/12/2026) : décomposer avec les tables, décimaux × et ÷
+  //
+  // Cinq étoiles de « La 5e » (carte v3 du collège, partie 1), dans les
+  // places réservées à leur taille par le lot 5e-A — aucune donnée d'élève
+  // ne change :
+  //  - au bout de « Tables, carrés et cubes » : M4-9 Décomposer avec les
+  //    tables (« 56 = □ × □ », deux cases, toute bonne décomposition est
+  //    juste — l'ordre « produit » des cases) ;
+  //  - une ligne neuve, « Décimaux : × et ÷ » : D11-2 Dizaines × décimal,
+  //    D13-1 × 0,5 et × 0,25, D15-1 Diviser par 0,1 ; 0,5 ; 0,25, D15-2
+  //    Diviser par un décimal.
+  // Choix de Gwenaël du 03/12 (maquette « maquette-M4-9 ») : l'aide de
+  // M4-9 est la table de 2 à 10 entière, l'élève y cherche le nombre ; la
+  // correction entoure toutes les cases où il est ; « 1 × 56 », « 2 × 28 »
+  // sont refusés sans compter (un message, l'élève retape) ; une bonne
+  // réponse quand il y a d'autres façons : « Bravo ! 24 = 4 × 6, et aussi
+  // 3 × 8. ». Les aides des décimaux : la planche de la nuit du 27/11 — le
+  // tableau des rangs (comme « Décimal × un chiffre »), la barre coupée en
+  // demis ou en quarts, les sauts sur la droite ; ÷ 0,1 : le tableau à
+  // flèches (comme « × 0,1 » en 6e).
+  // Sources : S096 (BO du 5 mars 2026) p. 7 (5e : utiliser les tables pour
+  // décomposer, multiplier et diviser des décimaux, × 0,5 et × 0,25, ÷ 0,1 ;
+  // 0,5 ; 0,25) ; S318 ; NCETM (la division « combien de fois »).
+
+  // ------------------------------------------------- M4-9 : décomposer avec les tables
+  // Les quatre sortes de la carte v3 : une seule façon (56), plusieurs
+  // façons (24), un carré (49), avec 10 (70). Les tables de 2 à 10 ; jamais
+  // les petits nombres (6, 8, 10 : une seule façon, trop vite vue).
+  const DECO_NOMBRES = Object.freeze({
+    "deco-une": Object.freeze([14, 15, 21, 27, 28, 32, 35, 42, 45, 48, 54, 56, 63, 72]),
+    "deco-plusieurs": Object.freeze([12, 18, 20, 24, 30, 40]),
+    // (Pas 100 = 10 × 10 : un calcul « avec 10 » de plus.)
+    "deco-carre": Object.freeze([9, 16, 25, 36, 49, 64, 81]),
+    "deco-dix": Object.freeze([50, 60, 70, 80, 90])
+  });
+  // Les décompositions de n dans les tables, rangées (la plus petite
+  // d'abord) : [[3, 8], [4, 6]].
+  const decoPaires = n => entre(2, 10).filter(a => n % a === 0 && n / a >= a && n / a <= 10).map(a => [a, n / a]);
+  function decoCalcul(niveau, forme, n) {
+    const paires = decoPaires(n);
+    // (La réponse écrite : le carré pour un carré, le 10 pour « avec 10 »,
+    // sinon la plus petite sans 10 — 40 : 5 × 8, pas 4 × 10.)
+    const sansDix = paires.filter(p => !p.includes(10));
+    const [a, b] = forme === "deco-carre" ? [Math.sqrt(n), Math.sqrt(n)] : forme === "deco-dix" ? [n / 10, 10] : (sansDix[0] || paires[0]);
+    const cases = avecCases([a, b], {noms: ["le premier nombre", "le second nombre"], ordre: "produit", modele: "□ × □", produit: n, min: 2, max: 10});
+    return Object.freeze(Object.assign({}, fabriquer("M4", niveau, forme, [n, "=", TROU, "×", TROU], cases.attendus, {a, b, p: n, n}), cases, {ecrite: `${a}/${b}`}));
+  }
+  const DECO_VIVIER = Object.freeze(Object.fromEntries(Object.entries(DECO_NOMBRES).map(([forme, liste]) => [forme, Object.freeze(liste.map(n => decoCalcul(9, forme, n)))])));
+  const deco = n => Object.values(DECO_VIVIER).flat().find(c => c.donnees.n === n);
+  // La leçon garde une case (comme « Quotient et reste ») : « 56 = 7 × □ »
+  // — on te montre où chercher, l'entraînement a les deux cases.
+  function decoUneCase(n) {
+    const c = deco(n);
+    const {a, b} = c.donnees;
+    return Object.freeze(fabriquer("M4", 9, c.forme, [n, "=", a, "×", TROU], b, c.donnees));
+  }
+  // La table : les cases où se trouve n (les deux ordres) ; `trouves` (aide,
+  // J'écris) : les façons déjà trouvées, entourées.
+  const decoImage = calcul => ({outil: "table-produits", n: calcul.donnees.n, facons: decoPaires(calcul.donnees.n)});
+  const decoAide = calcul => Object.assign(decoImage(calcul), {masque: true, trouves: 0});
+  function decoPhrase(calcul) {
+    const n = calcul.donnees.n;
+    const paires = decoPaires(n);
+    const tables = [...new Set(paires.flat())].sort((x, y) => x - y);
+    const liste = tables.length === 1 ? `la table de ${f(tables[0])}` : `les tables de ${tables.slice(0, -1).map(f).join(", ")} et ${f(tables[tables.length - 1])}`;
+    // (La réponse écrite d'abord : « 36 = 6 × 6 = 4 × 9 ».)
+    const [a, b] = calcul.attendus || [];
+    const rangees = [...paires.filter(([x, y]) => x === a && y === b), ...paires.filter(([x, y]) => !(x === a && y === b))];
+    return fr(`Regarde : ${f(n)} est dans ${liste}. ${f(n)} = ${rangees.map(([x, y]) => `${f(x)} × ${f(y)}`).join(" = ")}.`);
+  }
+  const DECO_RANGS = Object.freeze({"deco-dix": 0, "deco-carre": 1, "deco-une": 2, "deco-plusieurs": 3});
+  const decoDifficulte = calcul => DECO_RANGS[calcul.forme] * 1000 + calcul.donnees.n;
+  // J'écris : « 56 = ? × ? », puis un facteur cherché dans sa table — le
+  // plus petit donné (« 7 × ? = 56 ») ; plusieurs façons : les deux ; un
+  // carré : « ?² = 49 » ; avec 10 : « ? × 10 = 70 ».
+  function recetteDeco(calcul) {
+    if (!estDeco(calcul)) return null;
+    const n = calcul.donnees.n;
+    const paires = decoPaires(n);
+    // (La dernière étape trouve la dernière case — la réponse écrite : 24 =
+    // 4 × 6, puis 3 × 8.)
+    const [a, b] = calcul.attendus;
+    const etapes = calcul.forme === "deco-carre" ? [[`?² = ${f(n)}`, Math.sqrt(n)]]
+      : [...paires.filter(([x, y]) => !(x === a && y === b)), [a, b]].map(([x, y]) => [`${f(x)} × ? = ${f(n)}`, y]);
+    const image = decoImage(calcul);
+    // (Révélé au 2e essai faux : écrit, pas peint comme trouvé.)
+    const dessin = (vus, revele = false) => (revele ? Object.freeze(Object.assign({}, image, {donne: true}))
+      : Object.freeze(Object.assign({}, image, {masque: true, trouves: calcul.forme === "deco-carre" || calcul.forme === "deco-dix" ? Math.min(vus.length, 1) : vus.length})));
+    return ecrisAvecDessins({
+      consigne: fr(`${f(n)} = ? × ?`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: Object.freeze(image), phrase: decoPhrase(calcul)})
+    }, dessinsDe(etapes.map(() => ({})), etapes.length, dessin));
+  }
+  M4.niveaux.push({
+    n: 9, titre: "décomposer avec les tables", nom: "Décomposer avec les tables", palier: 7, type: "P",
+    composer: vivierNiveau(DECO_VIVIER, [2, 2, 1, 1]),
+    imposes: [deco(63), deco(36)],
+    apprends: apprendsRecette({
+      fiche: M4, recette: recetteDeco,
+      // (Un exemple moyen, lot C3 : 42 — J'écris, plusieurs façons, n'est
+      // jamais plus facile que lui.)
+      represente: pourApprendre(decoUneCase(42)), ecris: pourApprendre(deco(24)),
+      consigne: "Cherche 42 dans la ligne du 6.",
+      bilan: "Je cherche le nombre dans la table : 42 = 6 × 7. Certains nombres y sont à plusieurs places : 24 = 3 × 8 = 4 × 6."
+    })
+  });
+  // (La place réservée par le lot 5e-A est prise.)
+  delete M4.enReserve;
+
+  // ------------------------------------------------- D11-2 : dizaines × décimal
+  // Le compte dans le rang, comme D11-1 (« 0,03, c'est 3 centièmes ; 40 × 3
+  // centièmes = 120 centièmes = 1,2 ») : le tableau des rangs. Trois sortes
+  // : dizaines × centièmes (40 × 0,03), centaines × dixièmes (300 × 0,7),
+  // dans l'autre sens (0,07 × 300 ; 0,6 × 40). Des réponses de part et
+  // d'autre de 1 (Codex). Jamais 1 (« 50 × 0,02 »), jamais 69.
+  function d112Vivier() {
+    const dc = [];
+    const cd = [];
+    const autre = [];
+    // (Jamais le même chiffre des deux côtés : « 300 × 0,3 », « 200 × 0,2 ».)
+    const chiffre = x => Number(f(x).replace(/[^1-9]/g, ""));
+    const sans = (a, k) => { const r = exact(a * k); return r !== 1 && chiffre(a) !== chiffre(k) && sans69(a, k, r); };
+    entre(2, 9).forEach(c => [20, 30, 40, 50, 60, 70, 80, 90].forEach(D => { if (sans(c / 100, D)) dc.push(rangCalcul("D11", 2, "produit", c / 100, D, {gauche: true})); }));
+    entre(2, 9).forEach(d => [200, 300, 400, 500, 600, 700, 800, 900].forEach(H => { if (sans(d / 10, H)) cd.push(rangCalcul("D11", 2, "produit", d / 10, H, {gauche: true})); }));
+    entre(2, 9).forEach(c => [200, 300, 400, 500].forEach(H => { if ((c + H / 100) % 2 === 0 && sans(c / 100, H)) autre.push(rangCalcul("D11", 2, "produit", c / 100, H)); }));
+    entre(2, 9).forEach(d => [20, 30, 40, 50, 60, 70, 80, 90].forEach(D => { if ((d + D / 10) % 2 === 1 && sans(d / 10, D)) autre.push(rangCalcul("D11", 2, "produit", d / 10, D)); }));
+    return Object.freeze({"dizaines-centiemes": Object.freeze(dc), "centaines-dixiemes": Object.freeze(cd), "autre-sens": Object.freeze(autre)});
+  }
+  const D112_VIVIER = d112Vivier();
+  const d112 = dansVivier(D112_VIVIER, "D11-2");
+  // (Les familles, comme D11-1 : les deux premières ont la même écriture.)
+  const d112Famille = c => (c.forme === "produit" ? "autre-sens" : c.donnees.rang === 2 ? "dizaines-centiemes" : "centaines-dixiemes");
+  D11.niveaux.push({
+    n: 2, titre: "dizaines, centaines × un décimal", nom: "Dizaines × décimal", palier: 7, type: "P",
+    composer: vivierFamilles(D112_VIVIER, [2, 2, 2], d112Famille),
+    imposes: [d112("60 × 0,07 = □"), d112("0,06 × 400 = □")],
+    apprends: rangApprends({
+      // (Les dixièmes d'abord, puis les centièmes : J'écris n'est jamais
+      // plus facile que l'exemple, lot C1.)
+      represente: pourApprendre(d112("300 × 0,7 = □")),
+      ecris: pourApprendre(d112("40 × 0,03 = □")),
+      consigne: "0,7, c’est 7 dixièmes : je compte en dixièmes.",
+      bilan: "Je compte dans le rang. 0,7, c’est 7 dixièmes ; 300 × 7 dixièmes = 2 100 dixièmes : 300 × 0,7 = 210. 40 × 0,03 : 40 × 3 centièmes = 120 centièmes = 1,2."
+    })
+  });
+  delete D11.enReserve;
+
+  // ------------------------------------------------- D13-1 : × 0,5 et × 0,25
+  // × 0,5, c'est prendre la moitié ; × 0,25, le quart (le lien avec 50 % et
+  // 25 %). Quatre sortes : × 0,5 (48 × 0,5 ; 37 × 0,5 = 18,5) ; × 0,25 (36
+  // × 0,25) ; un décimal × 0,5 (7,4 × 0,5) ; 0,25 à gauche (0,25 × 18). Le
+  // dessin : la barre du nombre coupée en 2 (en 4), une part.
+  function d13Calcul(forme, x, m, gauche = false) {
+    const d = m === 0.5 ? 2 : 4;
+    const r = exact(x / d);
+    const entier = m === 0.5 ? 5 : 25;
+    return fabriquer("D13", 1, forme, gauche ? [m, "×", x, "=", TROU] : [x, "×", m, "=", TROU], r,
+      {x, m, d, r, gauche, foisEntier: exact(x * entier), surEntier: exact(x / entier), moitie: d === 4 ? exact(x / 2) : -1,
+        deTrop: exact(r * 10), deMoins: exact(r / 10)});
+  }
+  function d13Vivier() {
+    const demi = [];
+    const quart = [];
+    const decimal = [];
+    const gauche = [];
+    entre(13, 98).forEach(x => { if (x % 10 && x % 11 && sans69(x, x / 2) && x % 3 !== 1) demi.push(d13Calcul("fois-demi", x, 0.5)); });
+    entre(3, 24).forEach(q => { const x = 4 * q; if (x % 10 && sans69(x, q)) quart.push(d13Calcul("fois-quart", x, 0.25)); });
+    entre(11, 99).forEach(N => { if (N % 10 && N % 2 === 0 && sans69(N / 10, N / 20)) decimal.push(d13Calcul("dec-demi", N / 10, 0.5)); });
+    [6, 10, 14, 18, 22, 26, 30, 34, 38, 7, 9, 11, 13, 15].forEach(x => { if (sans69(x)) gauche.push(d13Calcul("quart-gauche", x, 0.25, true)); });
+    return Object.freeze({"fois-demi": Object.freeze(demi), "fois-quart": Object.freeze(quart), "dec-demi": Object.freeze(decimal), "quart-gauche": Object.freeze(gauche)});
+  }
+  const D13_VIVIER = d13Vivier();
+  const d13 = dansVivier(D13_VIVIER, "D13-1");
+  const d13Mot = calcul => (calcul.donnees.d === 2 ? "la moitié" : "le quart");
+  const d13Image = calcul => ({outil: "fois-part", n: calcul.donnees.x, d: calcul.donnees.d, texte: String(calcul.texte).replace(` = ${CASE}`, "")});
+  const d13Aide = calcul => Object.assign(d13Image(calcul), {masque: true});
+  function d13Phrase(calcul) {
+    const {x, m, d} = calcul.donnees;
+    return fr(`Regarde : ${f(m)}, c’est ${d === 2 ? "un demi" : "un quart"} : × ${f(m)}, c’est prendre ${d13Mot(calcul)}. ${f(x)} ÷ ${d} = ${f(calcul.reponse)}.`);
+  }
+  const D13_RANGS = Object.freeze({"fois-demi": 0, "dec-demi": 1, "fois-quart": 2, "quart-gauche": 3});
+  const d13Difficulte = calcul => D13_RANGS[calcul.forme] * 1000 + Math.min(999, Math.round(calcul.donnees.x * 10));
+  const D13_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "multiplié par 5 ou 25",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.foisEntier)),
+      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est ${f(calcul.donnees.x)} × ${calcul.donnees.d === 2 ? 5 : 25}. ${f(calcul.donnees.m)}, c’est ${calcul.donnees.d === 2 ? "un demi" : "un quart"} : on prend ${d13Mot(calcul)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "la moitié au lieu du quart",
+      test: sauf((calcul, reponse) => calcul.donnees.moitie > 0 && memeNombre(reponse, calcul.donnees.moitie)),
+      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est la moitié de ${f(calcul.donnees.x)}. × 0,25, c’est le quart : la moitié de la moitié.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "la virgule au mauvais rang",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.deTrop) || memeNombre(reponse, calcul.donnees.deMoins) || memeNombre(reponse, calcul.donnees.surEntier)),
+      retour: (calcul, reponse) => fr(`${f(reponse)} : la virgule n’est pas à sa place. ${majuscule(d13Mot(calcul))} de ${f(calcul.donnees.x)}, c’est ${f(calcul.donnees.x)} ÷ ${calcul.donnees.d}.`),
+      gras: 0
+    })
+  ]);
+  // J'écris : « 48 × 0,5 = 48 ÷ 2 », puis la moitié ; le quart : la moitié,
+  // puis encore la moitié.
+  function recetteD13(calcul) {
+    if (!calcul || calcul.module !== "D13") return null;
+    const {x, d} = calcul.donnees;
+    const etapes = d === 2 ? [[`${f(x)} ÷ 2 = ?`, calcul.reponse]] : [[`${f(x)} ÷ 2 = ?`, exact(x / 2)], [`${f(exact(x / 2))} ÷ 2 = ?`, calcul.reponse, [[0, null, 0]]]];
+    const image = d13Image(calcul);
+    const dessin = (vus, revele = false) => (revele ? Object.freeze(Object.assign({}, image))
+      : Object.freeze(Object.assign({}, image, {masque: true, trouves: vus.length, fini: vus.length >= etapes.length})));
+    return ecrisAvecDessins({
+      consigne: fr(`${String(calcul.texte).replace(` = ${CASE}`, "")} = ${f(x)} ÷ ${d}`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: Object.freeze(image), phrase: d13Phrase(calcul)})
+    }, dessinsDe(etapes.map(() => ({})), etapes.length, dessin));
+  }
+  const D13 = {
+    id: "D13", nom: "× 0,5 et × 0,25", exemple: "48 × 0,5",
+    famille: "D", construit: true, virgule: true,
+    aide_entraine: "fois-part",
+    erreurs: D13_ERREURS, image: d13Image, aide: d13Aide, phrase: d13Phrase, manipulation: () => null, difficulte: d13Difficulte
+  };
+  D13.niveaux = [{
+    n: 1, titre: "× 0,5 et × 0,25", nom: "× 0,5 et × 0,25", palier: 7, type: "P",
+    composer: vivierNiveau(D13_VIVIER, [2, 2, 1, 1]),
+    imposes: [d13("7,4 × 0,5 = □"), d13("0,25 × 18 = □")],
+    apprends: apprendsRecette({
+      fiche: D13, recette: recetteD13,
+      represente: pourApprendre(d13("48 × 0,5 = □")), ecris: pourApprendre(d13("36 × 0,25 = □")),
+      consigne: "0,5, c’est un demi : je prends la moitié de 48.",
+      bilan: "× 0,5, c’est prendre la moitié : 48 × 0,5 = 48 ÷ 2 = 24. × 0,25, c’est prendre le quart : 36 × 0,25 = 36 ÷ 4 = 9."
+    })
+  }];
+
+  // ------------------------------------------------- D15 : diviser par un décimal
+  // D15-1 : ÷ 0,5 (combien de demis dans 4 ? 8), ÷ 0,25 (combien de quarts
+  // dans 3 ? 12) — les sauts sur la droite ; ÷ 0,1 (2,5 ÷ 0,1 = 25) — le
+  // tableau à flèches, comme × 0,1 en 6e. D15-2 : en dixièmes (1,8 ÷ 0,3),
+  // avec des unités (4,8 ÷ 1,2), en centièmes (0,36 ÷ 0,06) — on compte les
+  // deux nombres dans le même rang (18 dixièmes ÷ 3 dixièmes = 18 ÷ 3) ; les
+  // sauts sur la droite. Jamais de division posée (Codex). Un quotient qui
+  // se lit dans le dividende (« 1,5 ÷ 0,3 = 5 », « 2,5 ÷ 0,5 = 5 ») ne sort
+  // pas (règle 16).
+  const D15_RANG = Object.freeze({1: "dixièmes", 2: "centièmes"});
+  function d15Calcul(niveau, forme, x, m) {
+    const q = exact(x / m);
+    const rang = Math.max(decimalesDe(x), decimalesDe(m), 1);
+    const X = Math.round(x * 10 ** rang);
+    const M = Math.round(m * 10 ** rang);
+    const entier = Math.round(m * 10 ** decimalesDe(m));
+    return fabriquer("D15", niveau, forme, [x, "÷", m, "=", TROU], q,
+      {x, m, q, rang, X, M, fois: exact(x * m), surEntier: entier > 1 ? exact(x / entier) : -1, deTrop: exact(q * 10), deMoins: exact(q / 10)});
+  }
+  const lisible = (x, q) => !f(x).replace(/\D/g, "").endsWith(String(q)) || q >= 10;
+  function d151Vivier() {
+    const demi = [];
+    const dixieme = [];
+    const quart = [];
+    [2, 3, 4, 5, 6, 7, 8, 1.5, 3.5, 4.5, 6.5].forEach(x => { if (lisible(x, 2 * x)) demi.push(d15Calcul(1, "div-demi", x, 0.5)); });
+    entre(11, 89).forEach(N => { if (N % 10 && N % 11 && sans69(N / 10, N)) dixieme.push(d15Calcul(1, "div-dixieme", N / 10, 0.1)); });
+    [3, 4, 7, 8, 9].forEach(x => dixieme.push(d15Calcul(1, "div-dixieme", x, 0.1)));
+    [1, 2, 3, 4, 0.5, 1.5, 2.5, 3.5, 0.75].forEach(x => { if (lisible(x, 4 * x)) quart.push(d15Calcul(1, "div-quart", x, 0.25)); });
+    return Object.freeze({"div-demi": Object.freeze(demi), "div-dixieme": Object.freeze(dixieme), "div-quart": Object.freeze(quart)});
+  }
+  function d152Vivier() {
+    const dixiemes = [];
+    const unites = [];
+    const centiemes = [];
+    const garde = (M, q) => q !== M && (M * q) % 10 !== q;
+    // (Jamais ÷ 0,5 : il est dans « Diviser par 0,1 ; 0,5 ; 0,25 », la même
+    // ligne — deux étoiles d'une ligne n'ont aucun calcul commun.)
+    entre(2, 9).forEach(M => entre(2, 9).forEach(q => { if (M !== 5 && garde(M, q) && M * q < 100 && sans69(M * q)) dixiemes.push(d15Calcul(2, "dixiemes", exact(M * q / 10), M / 10)); }));
+    [11, 12, 13, 14, 15, 16, 21, 22, 24, 25].forEach(M => entre(2, 8).forEach(q => { if (garde(M, q) && M * q < 100 && sans69(M * q)) unites.push(d15Calcul(2, "unites", exact(M * q / 10), M / 10)); }));
+    entre(2, 9).forEach(M => entre(2, 9).forEach(q => { if (garde(M, q) && M * q < 100 && sans69(M * q)) centiemes.push(d15Calcul(2, "centiemes", exact(M * q / 100), M / 100)); }));
+    return Object.freeze({dixiemes: Object.freeze(dixiemes), unites: Object.freeze(unites), centiemes: Object.freeze(centiemes)});
+  }
+  const D151_VIVIER = d151Vivier();
+  const D152_VIVIER = d152Vivier();
+  const d151 = dansVivier(D151_VIVIER, "D15-1");
+  const d152 = dansVivier(D152_VIVIER, "D15-2");
+  const d15Fleches = calcul => calcul.forme === "div-dixieme";
+  function d15Image(calcul) {
+    const {x, m, q} = calcul.donnees;
+    if (d15Fleches(calcul)) return {outil: "tableau-fleches", depart: x, arrivee: q, p: 10, operation: "×", virgule: true, etiquette: "÷ 0,1"};
+    return {outil: "sauts-comptes", fin: x, pas: m, n: q};
+  }
+  const d15Aide = calcul => (d15Fleches(calcul) ? Object.assign(d15Image(calcul), {inconnue: true}) : Object.assign(d15Image(calcul), {masque: true}));
+  function d15Phrase(calcul) {
+    const {x, m, q, rang, X, M} = calcul.donnees;
+    if (calcul.niveau === 2 || calcul.deNiveau === 2) return fr(`Regarde : on compte en ${D15_RANG[rang]}. ${f(x)}, c’est ${f(X)} ${D15_RANG[rang]} ; ${f(m)}, c’est ${f(M)} ${D15_RANG[rang]}. ${f(X)} ÷ ${f(M)} = ${f(q)}.`);
+    if (d15Fleches(calcul)) return fr(`Regarde : ${f(x)}, c’est ${f(q)} dixièmes. Dans ${f(x)}, il y a ${f(q)} fois 0,1 : ${f(x)} ÷ 0,1 = ${f(x)} × 10 = ${f(q)}.`);
+    const parUn = Math.round(1 / m);
+    return fr(`Regarde : il y a ${parUn} sauts de ${f(m)} dans 1, donc ${f(q)} dans ${f(x)}. ${f(x)} ÷ ${f(m)} = ${f(x)} × ${parUn} = ${f(q)}.`);
+  }
+  const D15_RANGS = Object.freeze({"div-demi": 0, "div-dixieme": 1, "div-quart": 2, dixiemes: 0, unites: 1, centiemes: 2});
+  const d15Difficulte = calcul => D15_RANGS[calcul.forme] * 1000 + Math.min(999, Math.round(calcul.donnees.q));
+  const D15_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "multiplié au lieu de diviser",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.fois)),
+      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est ${f(calcul.donnees.x)} × ${f(calcul.donnees.m)}. Ici, on cherche combien de fois ${f(calcul.donnees.m)} dans ${f(calcul.donnees.x)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "divisé par un entier",
+      test: sauf((calcul, reponse) => calcul.donnees.surEntier >= 0 && memeNombre(reponse, calcul.donnees.surEntier)),
+      retour: (calcul, reponse) => {
+        const entier = Math.round(calcul.donnees.m * 10 ** decimalesDe(calcul.donnees.m));
+        return fr(`${f(reponse)}, c’est ${f(calcul.donnees.x)} ÷ ${entier}. On divise par ${f(calcul.donnees.m)}, pas par ${entier}.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "la virgule au mauvais rang",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.deTrop) || memeNombre(reponse, calcul.donnees.deMoins)),
+      retour: (calcul, reponse) => {
+        const {x, m, rang, X, M} = calcul.donnees;
+        return fr(`${f(reponse)} : compte les deux nombres en ${D15_RANG[rang]}. ${f(x)}, c’est ${f(X)} ${D15_RANG[rang]} ; ${f(m)}, c’est ${f(M)} ${D15_RANG[rang]}.`);
+      },
+      gras: 0
+    })
+  ]);
+  // J'écris : « 4 ÷ 0,5 = 4 × 2 », « 2,5 ÷ 0,1 = 2,5 × 10 » ; « 1,8 ÷ 0,3 =
+  // 18 ÷ 3 » — une égalité vraie qui n'écrit pas la réponse, puis le calcul.
+  function recetteD15(calcul) {
+    if (!calcul || calcul.module !== "D15") return null;
+    const {x, m, X, M} = calcul.donnees;
+    const deux = calcul.niveau === 2 || calcul.deNiveau === 2;
+    const parUn = Math.round(1 / m);
+    const droite = deux ? `${f(X)} ÷ ${f(M)}` : `${f(x)} × ${parUn}`;
+    const etapes = [[`${droite} = ?`, calcul.reponse]];
+    const image = d15Image(calcul);
+    const dessin = (vus, revele = false) => (revele ? Object.freeze(Object.assign({}, image, d15Fleches(calcul) ? {} : {donne: true}))
+      : Object.freeze(Object.assign({}, image, d15Fleches(calcul) ? {inconnue: true, trouves: vus.length ? [1] : []} : {masque: true, fini: vus.length >= 1})));
+    return ecrisAvecDessins({
+      consigne: fr(`${String(calcul.texte).replace(` = ${CASE}`, "")} = ${droite}`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: Object.freeze(image), phrase: d15Phrase(calcul)})
+    }, dessinsDe([{}], 1, dessin));
+  }
+  const D15 = {
+    id: "D15", nom: "Diviser par un décimal", exemple: "1,5 ÷ 0,3",
+    famille: "D", construit: true, virgule: true,
+    aide_entraine: "sauts-comptes",
+    erreurs: D15_ERREURS, image: d15Image, aide: d15Aide, phrase: d15Phrase, manipulation: () => null, difficulte: d15Difficulte
+  };
+  D15.niveaux = [
+    {
+      n: 1, titre: "diviser par 0,1 ; 0,5 ; 0,25", nom: "Diviser par 0,1 ; 0,5 ; 0,25", palier: 7, type: "P",
+      composer: vivierNiveau(D151_VIVIER, [2, 2, 2]),
+      imposes: [d151("3 ÷ 0,25 = □"), d151("2,7 ÷ 0,1 = □")],
+      apprends: apprendsRecette({
+        fiche: D15, recette: recetteD15,
+        represente: pourApprendre(d151("4 ÷ 0,5 = □")), ecris: pourApprendre(d151("2 ÷ 0,25 = □")),
+        consigne: "Combien de sauts de 0,5 de 0 à 4 ?",
+        bilan: "Diviser par 0,5, c’est chercher combien de demis : 2 dans 1, donc 4 ÷ 0,5 = 4 × 2 = 8. ÷ 0,25 : 4 quarts dans 1, c’est × 4. ÷ 0,1 : 10 dixièmes dans 1, c’est × 10."
+      })
+    },
+    {
+      n: 2, titre: "diviser par un décimal", nom: "Diviser par un décimal", palier: 7, type: "P",
+      composer: vivierNiveau(D152_VIVIER, [2, 2, 2]),
+      imposes: [d152("4,8 ÷ 1,2 = □"), d152("0,24 ÷ 0,03 = □")],
+      apprends: apprendsRecette({
+        fiche: D15, recette: recetteD15,
+        represente: pourApprendre(d152("1,8 ÷ 0,3 = □")), ecris: pourApprendre(d152("2,8 ÷ 0,7 = □")),
+        consigne: "Combien de sauts de 0,3 de 0 à 1,8 ?",
+        bilan: "Je compte les deux nombres dans le même rang : 1,8, c’est 18 dixièmes ; 0,3, c’est 3 dixièmes. 1,8 ÷ 0,3 = 18 ÷ 3 = 6."
+      })
+    }
+  ];
+  const decMethode = calcul => majuscule(moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -16563,9 +17042,11 @@
     D12,
     // (Lot 5e-A : les réservés à leur nombre d'étoiles de la carte v3 du
     // collège, 02/12/2026 ; P4 en a un de plus, X6 est repris.)
-    reserveSansPalier("D13", "× 0,5 et × 0,25", "48 × 0,5", 1),
+    // (Lot 5e-B2 : × 0,5 et × 0,25, construit à sa taille réservée.)
+    D13,
     D14,
-    reserveSansPalier("D15", "Diviser par un décimal", "1,5 ÷ 0,3", 2),
+    // (Lot 5e-B2 : diviser par un décimal, construit à sa taille réservée.)
+    D15,
     reserveSansPalier("F7", "Simplifier", "15/35", 2),
     F10,
     reserveSansPalier("F12", "Multiplier deux fractions", "2/3 × 5/7", 2),
@@ -16864,6 +17345,13 @@
     "R4-2": parFormes(["+ □", "r-trou-plus"], ["□ − a", "r-trou-moins"], ["le trou est négatif", "r-trou-negatif"], ["+ un négatif", "r-trou-plus-neg"]),
     // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
     // de la carte v3 ; « De gauche à droite » : choix de Gwenaël du 03/12.)
+    // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷ — une
+    // sorte par cas de la carte v3.)
+    "M4-9": parFormes(["une seule façon", "deco-une"], ["plusieurs façons", "deco-plusieurs"], ["un carré", "deco-carre"], ["avec 10", "deco-dix"]),
+    "D11-2": [["dizaines × centièmes", (c, d) => c.forme === "produit-gauche" && d.rang === 2], ["centaines × dixièmes", formeEst("produit-gauche")], ["dans l’autre sens", toutes]],
+    "D13-1": parFormes(["× 0,5", "fois-demi"], ["× 0,25", "fois-quart"], ["un décimal × 0,5", "dec-demi"], ["0,25 à gauche", "quart-gauche"]),
+    "D15-1": parFormes(["÷ 0,5", "div-demi"], ["÷ 0,1", "div-dixieme"], ["÷ 0,25", "div-quart"]),
+    "D15-2": parFormes(["en dixièmes", "dixiemes"], ["avec des unités", "unites"], ["en centièmes", "centiemes"]),
     "C2-1": parFormes(["− puis +", "g-moins-plus"], ["− puis −", "g-moins-moins"], ["÷ puis ×", "g-div-fois"], ["÷ puis ÷", "g-div-div"]),
     "C2-2": parFormes(["produit à droite d’une somme", "p-somme-d"], ["produit à gauche d’une somme", "p-somme-g"], ["produit à droite d’une différence", "p-diff-d"], ["produit à gauche d’une différence", "p-diff-g"]),
     "C2-3": parFormes(["quotient à droite d’une somme", "q-somme-d"], ["quotient à gauche d’une somme", "q-somme-g"], ["quotient à droite d’une différence", "q-diff-d"], ["quotient à gauche d’une différence", "q-diff-g"]),
@@ -18114,7 +18602,10 @@
   const relatifRare = calcul => Boolean(calcul && /^R[1-4]$/.test(calcul.module) && calcul.donnees && calcul.donnees.rare);
   // (Lot 5e-B1 : le cube de 10, toujours 1 000 — un calcul au plus.)
   const cubeDix = calcul => Boolean(calcul && calcul.module === "X1" && calcul.forme === "cube" && calcul.donnees && calcul.donnees.n === 10);
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix]);
+  // (Lot 5e-B2 : « avec 10 », « 70 = □ × □ » — le 10 se lit presque dans le
+  // nombre : un calcul au plus.)
+  const decoDix = calcul => Boolean(calcul && estDeco(calcul) && calcul.forme === "deco-dix");
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix]);
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
@@ -18893,6 +19384,19 @@
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
   // annonce quand elle arrive.
   const ANNONCES = Object.freeze({
+    // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.)
+    "deco-une": "une seule façon dans les tables",
+    "deco-plusieurs": "plusieurs façons dans les tables",
+    "deco-carre": "le même nombre deux fois",
+    "deco-dix": "un nombre de la table de 10",
+    "fois-demi": "× 0,5 : la moitié",
+    "fois-quart": "× 0,25 : le quart",
+    "dec-demi": "un décimal × 0,5",
+    "quart-gauche": "0,25 est à gauche",
+    "div-demi": "÷ 0,5 : combien de demis ?",
+    "div-dixieme": "÷ 0,1 : combien de dixièmes ?",
+    "div-quart": "÷ 0,25 : combien de quarts ?",
+    unites: "avec des unités",
     // (Lot 5e-A2 : les relatifs.)
     "r-petit-grand": "le plus petit moins le plus grand : je passe sous 0",
     "r-neg-plus": "on part d’un nombre négatif et on ajoute",
@@ -19743,6 +20247,11 @@
     ...Object.fromEntries(["r-deux-neg", "r-contraires-pos", "r-contraires-neg", "r-opposes", "r-dec-ajouter", "r-dec-deux-neg", "r-dec-soustraire"].map(f => [`R2|${f}`, relMethode])),
     ...Object.fromEntries(["r-moins-neg", "r-neg-moins-neg", "r-neg-moins-pos", "r-res-neg"].map(f => [`R3|${f}`, relMethode])),
     ...Object.fromEntries(["r-trois-sans", "r-trois-avec", "r-paire-opposes", "r-trou-plus", "r-trou-moins", "r-trou-negatif", "r-trou-plus-neg"].map(f => [`R4|${f}`, relMethode])),
+    // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
+    ...Object.fromEntries(["deco-une", "deco-plusieurs", "deco-carre", "deco-dix"].map(f => [`M4-9|${f}`, decMethode])),
+    "D11-2|produit": decMethode, "D11-2|produit-gauche": decMethode,
+    ...Object.fromEntries(["fois-demi", "fois-quart", "dec-demi", "quart-gauche"].map(f => [`D13|${f}`, decMethode])),
+    ...Object.fromEntries(["div-demi", "div-dixieme", "div-quart", "dixiemes", "unites", "centiemes"].map(f => [`D15|${f}`, decMethode])),
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     ...Object.fromEntries(["g-moins-plus", "g-moins-moins", "g-div-fois", "g-div-div", "p-somme-d", "p-somme-g", "p-diff-d", "p-diff-g",
       "q-somme-d", "q-somme-g", "q-diff-d", "q-diff-g", "par-somme-fois", "fois-par-somme", "par-diff-fois", "fois-par-diff", "par-somme-div", "div-par-diff"].map(f => [`C2|${f}`, prioMethode])),
@@ -19851,7 +20360,8 @@
     // reste] — les erreurs connues sur les deux cases ensemble.)
     const paire = Array.isArray(reponse) && enPlusieursCases(calcul);
     if (!fiche || !fiche.erreurs || (!paire && typeof reponse !== "number") || (!paire && enPlusieursCases(calcul))) return null;
-    if (paire ? reponse[0] === calcul.attendus[0] && reponse[1] === calcul.attendus[1] : memeNombre(reponse, calcul.reponse)) return null;
+    // (Lot 5e-B2 : en ordre « produit », toute bonne décomposition.)
+    if (paire ? listeJuste(calcul, reponse) : memeNombre(reponse, calcul.reponse)) return null;
     const cause = fiche.erreurs.find(erreur => erreur.test(calcul, reponse));
     if (!cause) return null;
     // Le pas en gras : fixé par la cause, ou calculé (A4, A7 : le saut qui
@@ -20618,6 +21128,8 @@
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
     "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,
+    // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
+    "M4-9": recetteDeco, "D11-2": rangEcris, "D13-1": recetteD13, "D15-1": recetteD15, "D15-2": recetteD15,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».
@@ -20713,7 +21225,9 @@
     // Lot « décomposition en deux cases » : « 51/7 = □ + □/7 », « 31 = □ × 4 + □ ».
     // La forme « plusieurs cases sur un même calcul » (pour l'école et le collège).
     PARTIES_CASES, nombreDeCases, aPlusieursCases, enPlusieursCases, avecCases, morceauxCases, lireCase, lireReponseDe,
-    casesJustes, casesAttendues, nomsDesCases, retourDeuxCases, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
+    casesJustes, casesAttendues, nomsDesCases, retourDeuxCases,
+    // Lot 5e-B2 : l'ordre « produit » des cases (« 56 = □ × □ »).
+    enProduit, faconsDe, refusDesCases, reponseEcritePour, autresFacons, listeJuste, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,

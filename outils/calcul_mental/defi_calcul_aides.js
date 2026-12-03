@@ -2710,7 +2710,9 @@
     // puis le reste, au numérateur — et « 31 = □ × 4 + □ » — le quotient,
     // puis le reste — se demandent de même.)
     const propre = chaine.replace(/[\u00a0\u202f]/g, " ");
-    const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre);
+    // (Lot 5e-B2 : « 56 = □ × □ » — deux nombres des tables.)
+    const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre)
+      || /^\d+ = □ × □$/.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => (casesPosees++ === 0 ? "num" : "den");
     const ajouterTexte = t => {
@@ -5468,6 +5470,154 @@
     return `${debut}. Il reste ${etape >= 1 ? nombre(total) : "un nombre à trouver"} sur ${nombre(o.k)} : ${etape >= 2 ? nombre(total * o.k) : "un nombre à trouver"}.`;
   }
 
+  // ------------------------------- lot 5e-B2 (03/12/2026) : la table, la barre coupée, les sauts
+  //
+  // « Décomposer avec les tables » (56 = □ × □, choix de Gwenaël du 03/12) :
+  // la table de 2 à 10 entière, l'élève y cherche le nombre ; la correction
+  // entoure toutes les cases où il se trouve (24 : quatre cases), et les
+  // nombres de la ligne et de la colonne. `trouves` (J'écris) : les façons
+  // déjà trouvées, entourées.
+  function tableProduits(o) {
+    const c = 30;
+    const g = 40;
+    const h = 40;
+    const W = g + 9 * c + 4;
+    const H = h + 9 * c + 4;
+    const cache = Boolean(o.masque);
+    const facons = (o.facons || []).slice(0, cache ? Math.max(0, Number(o.trouves) || 0) : undefined);
+    const entouree = (a, b) => facons.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    const tete = new Set(facons.flat());
+    // (`donne` : la réponse donnée au 2e essai faux de J'écris — écrite, pas
+    // peinte comme trouvée : du bleu, pas du vert.)
+    const vert = o.donne ? "#143451" : "#147447";
+    const clair = o.donne ? "#dce7f7" : "#e5f7eb";
+    let s = `<svg class="dc-table-produits" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireTableProduits(o)}">`;
+    s += `<text x="${g - c / 2}" y="${h - c / 2 + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#143451">×</text>`;
+    for (let i = 0; i < 9; i += 1) {
+      const v = i + 2;
+      const vu = tete.has(v);
+      const fond = vu ? clair : "#eaf2ff";
+      const encre = vu ? vert : "#143451";
+      s += `<rect x="${g + i * c}" y="${h - c}" width="${c}" height="${c}" fill="${fond}" stroke="#9fb6c6"/>`
+        + `<text x="${g + i * c + c / 2}" y="${h - c / 2 + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${encre}">${v}</text>`
+        + `<rect x="${g - c}" y="${h + i * c}" width="${c}" height="${c}" fill="${fond}" stroke="#9fb6c6"/>`
+        + `<text x="${g - c / 2}" y="${h + i * c + c / 2 + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${encre}">${v}</text>`;
+    }
+    for (let i = 0; i < 9; i += 1) for (let j = 0; j < 9; j += 1) {
+      const a = i + 2;
+      const b = j + 2;
+      const on = a * b === o.n && entouree(a, b);
+      s += `<rect x="${g + j * c}" y="${h + i * c}" width="${c}" height="${c}" fill="${on ? clair : "#fff"}" stroke="#9fb6c6"/>`
+        + `<text x="${g + j * c + c / 2}" y="${h + i * c + c / 2 + 4.5}" text-anchor="middle" font-size="12.5" font-weight="${on ? 800 : 500}" fill="${on ? vert : "#2c4a63"}">${a * b}</text>`;
+      if (on) s += `<circle cx="${g + j * c + c / 2}" cy="${h + i * c + c / 2}" r="12.5" fill="none" stroke="${vert}" stroke-width="2.4"/>`;
+    }
+    s += `<rect x="${g - c}" y="${h - c}" width="${10 * c}" height="${10 * c}" fill="none" stroke="#143451" stroke-width="2"/>`;
+    return s + "</svg>";
+  }
+  function decrireTableProduits(o) {
+    const vues = (o.facons || []).slice(0, o.masque ? Math.max(0, Number(o.trouves) || 0) : undefined);
+    const debut = `La table de multiplication de 2 à 10. On y cherche ${nombre(o.n)}`;
+    return vues.length ? `${debut} : ${vues.map(([a, b]) => `${nombre(a)} × ${nombre(b)}`).join(", ")}.` : `${debut}.`;
+  }
+
+  // × 0,5, × 0,25 (D13) : la barre du nombre coupée en 2 (en 4) ; la
+  // première part est le résultat (« 48 × 0,5 = ? »). La moitié se marque
+  // d'un trait épais, au quart aussi. `trouves` (J'écris du quart) : 1, la
+  // moitié est écrite dessus ; `fini` : tout.
+  function foisPart(o) {
+    // (Un cadre serré, 420 de large : au téléphone, les nombres se lisent.)
+    const W = 420;
+    const gauche = 16;
+    const droite = 404;
+    const L = droite - gauche;
+    const R = 62;
+    const y1 = 46;
+    const d = o.d;
+    const w = L / d;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    const part = nombre(o.n / d);
+    const H = y1 + R + 74;
+    const taille = d === 4 ? 24 : 28;
+    let s = `<svg class="dc-fois-part" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireFoisPart(o)}">`;
+    // Le nombre entier, au-dessus de la barre.
+    const mx = (gauche + droite) / 2;
+    s += `<path d="M${gauche + 2} ${y1 - 4} Q${gauche + 2} ${y1 - 12} ${gauche + 12} ${y1 - 12} L${mx - 8} ${y1 - 12} Q${mx} ${y1 - 12} ${mx} ${y1 - 19} Q${mx} ${y1 - 12} ${mx + 8} ${y1 - 12} L${droite - 12} ${y1 - 12} Q${droite - 2} ${y1 - 12} ${droite - 2} ${y1 - 4}" fill="none" stroke="#143451" stroke-width="2.2"/>`
+      + `<text x="${mx}" y="${y1 - 24}" text-anchor="middle" font-size="24" font-weight="800" fill="#143451">${nombre(o.n)}</text>`;
+    for (let k = 0; k < d; k += 1) {
+      const x = gauche + k * w;
+      const premiere = k === 0;
+      s += `<rect x="${x}" y="${y1}" width="${w}" height="${R}" fill="${premiere ? (fini ? "#e5f7eb" : "#dce7f7") : "#fff"}"/>`;
+      if (fini) s += `<text x="${x + w / 2}" y="${y1 + R / 2 + taille / 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${premiere ? "#147447" : "#143451"}">${part}</text>`;
+      else if (premiere) s += `<text x="${x + w / 2}" y="${y1 + R / 2 + 10}" text-anchor="middle" font-size="28" font-weight="800" fill="#0755b8">?</text>`;
+    }
+    for (let k = 1; k < d; k += 1) {
+      const epais = d === 4 && k === 2 ? 5 : 2.5;
+      s += `<line x1="${gauche + k * w}" y1="${y1 - (epais > 3 ? 6 : 0)}" x2="${gauche + k * w}" y2="${y1 + R + (epais > 3 ? 6 : 0)}" stroke="#143451" stroke-width="${epais}"/>`;
+    }
+    s += `<rect x="${gauche}" y="${y1}" width="${L}" height="${R}" fill="none" stroke="#143451" stroke-width="3"/>`;
+    // (Le quart, à l'étape de la moitié : la moitié s'écrit dans la barre.)
+    if (d === 4 && cache && !fini && Number(o.trouves) >= 1) {
+      s += `<text x="${gauche + 2.75 * w}" y="${y1 + R + 52}" text-anchor="middle" font-size="21" font-weight="800" fill="#147447">la moitié : ${nombre(o.n / 2)}</text>`;
+    }
+    // Sous la première part, le calcul.
+    const x2 = gauche + w;
+    const bx = (gauche + x2) / 2;
+    const texte = `${o.texte} = ${fini ? part : "?"}`;
+    const lw = Math.max(70, texte.length * 13 + 22);
+    const cx = Math.min(Math.max(bx, lw / 2 + 2), W - lw / 2 - 2);
+    const bord = cache && !fini ? "#0755b8" : cache && fini ? "#147447" : "#143451";
+    s += `<path d="M${gauche + 3} ${y1 + R + 4} Q${gauche + 3} ${y1 + R + 13} ${gauche + 13} ${y1 + R + 13} L${bx - 8} ${y1 + R + 13} Q${bx} ${y1 + R + 13} ${bx} ${y1 + R + 21} Q${bx} ${y1 + R + 13} ${bx + 8} ${y1 + R + 13} L${x2 - 13} ${y1 + R + 13} Q${x2 - 3} ${y1 + R + 13} ${x2 - 3} ${y1 + R + 4}" fill="none" stroke="#143451" stroke-width="2.5"/>`
+      + `<rect x="${cx - lw / 2}" y="${y1 + R + 25}" width="${lw}" height="38" rx="9" fill="${cache && fini ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${cache ? 3 : 2}"/>`
+      + `<text x="${cx}" y="${y1 + R + 52}" text-anchor="middle" font-size="23" font-weight="800" fill="${cache && fini ? "#147447" : cache ? "#0755b8" : "#143451"}">${texte}</text>`;
+    return s + "</svg>";
+  }
+  function decrireFoisPart(o) {
+    const fini = !o.masque || Boolean(o.fini);
+    return `Schéma : la barre de ${nombre(o.n)} coupée en ${o.d} parts égales. ${o.texte} : une part, ${fini ? nombre(o.n / o.d) : "un nombre à trouver"}.`;
+  }
+
+  // Diviser par 0,5 ; 0,25 ; par un décimal (D15) : combien de sauts de
+  // `pas` de 0 à `fin` ? Les sauts sont dessinés ; la correction les numérote
+  // et écrit leur nombre.
+  function sautsComptes(o) {
+    // (Un cadre serré, 420 de large : au téléphone, les nombres se lisent.)
+    const W = 420;
+    const gauche = 22;
+    const droite = 388;
+    const y = 92;
+    const n = Math.round(o.fin / o.pas);
+    const pas = (droite - gauche) / n;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    // (`donne` : la réponse donnée au 2e essai faux — écrite en bleu foncé.)
+    const vert = o.donne ? "#143451" : "#147447";
+    const H = y + 88;
+    const X = v => gauche + (v / o.fin) * (droite - gauche);
+    let s = `<svg class="dc-sauts-comptes" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireSautsComptes(o)}">`;
+    s += `<line x1="${gauche - 8}" y1="${y}" x2="${droite + 16}" y2="${y}" stroke="#143451" stroke-width="2.5"/>`
+      + `<path d="M${droite + 16} ${y - 6} L${droite + 26} ${y} L${droite + 16} ${y + 6} Z" fill="#143451"/>`;
+    for (let k = 0; k <= n; k += 1) s += `<line x1="${gauche + k * pas}" y1="${y - 7}" x2="${gauche + k * pas}" y2="${y + 7}" stroke="#143451" stroke-width="2"/>`;
+    // Les nombres : 0, la fin, et les entiers entre les deux quand ils
+    // tombent sur un saut (÷ 0,5, ÷ 0,25).
+    const ecrits = new Set([0, o.fin]);
+    if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) ecrits.add(v);
+    ecrits.forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="22" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+    for (let k = 0; k < n; k += 1) {
+      const x1 = gauche + k * pas;
+      const x2 = x1 + pas;
+      const haut = Math.min(30, pas * 0.6 + 8);
+      s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
+      if (fini) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+    }
+    s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
+    return s + "</svg>";
+  }
+  function decrireSautsComptes(o) {
+    const fini = !o.masque || Boolean(o.fini);
+    return `Une droite de 0 à ${nombre(o.fin)}, en sauts de ${nombre(o.pas)}. ${fini ? `${nombre(Math.round(o.fin / o.pas))} sauts` : "Combien de sauts ? Un nombre à trouver"}.`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
     // (Lot 5e-A2 : les relatifs.)
@@ -5476,6 +5626,10 @@
     if (image.outil === "relatifs-ranges") return relatifsRanges(image);
     // (Lot 5e-B1 : les carrés, les cubes, le facteur commun.)
     if (image.outil === "carre-quadrille") return carreQuadrille(image);
+    // (Lot 5e-B2 : la table, la barre coupée, les sauts.)
+    if (image.outil === "table-produits") return tableProduits(image);
+    if (image.outil === "fois-part") return foisPart(image);
+    if (image.outil === "sauts-comptes") return sautsComptes(image);
     if (image.outil === "cube") return cubeImage(image);
     if (image.outil === "facteur-commun") return facteurCommun(image);
     if (image.outil === "carre-produit") return carreProduit(image);
@@ -5556,6 +5710,9 @@
     facteursRegroupes,
     barrePartagee,
     parenthesesEscalier,
+    tableProduits,
+    foisPart,
+    sautsComptes,
     deuxBarres,
     toucherCalcul,
     NUMERATION,

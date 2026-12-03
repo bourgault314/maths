@@ -33,7 +33,7 @@ const DOUBLES = ["double", "double-fois", "trou-double"];
 
 test("la carte : 169 compétences en six étages (lot V2 ; 151 avant) ; M1 en treize niveaux (neuf au lot K1b, six au lot C2), D8 en cinq, le double puis la moitié", () => {
   const construits = P.parcoursConstruit(CARTE);
-  assert.equal(construits.length, 184); // (lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs)
+  assert.equal(construits.length, 189); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(CARTE, c.module, c.niveau) === p).length), [20, 26, 23, 34, 43, 24] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
   // Lot K1b : trois niveaux de M1 coupés en deux, la moitié du haut à la fin du module —
   // M1-7 (les doubles de 11 à 20, CE2), M1-8 (les moitiés de 22 à 40, CE2), M1-9 (les

@@ -46,7 +46,7 @@ test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F
   assert.deepEqual(["D10", "D11", "D12", "D14", "F10", "P1", "P2"].map(id => P.NIVEAUX[id]), [3, 2, 2, 3, 2, 4, 3]); // (lot 5e-A : D11 et F10 à 2, leur taille de la carte v3)
   ["D10", "D11", "D12", "D14", "F10", "P1", "P2"].forEach(id => {
     const fiche = CORE.moduleDe(id);
-    assert.equal(fiche.niveaux.length + fiche.enReserve, P.NIVEAUX[id], id);
+    assert.equal(fiche.niveaux.length + (fiche.enReserve || 0), P.NIVEAUX[id], id); // (lot 5e-B2 : D11 est complet)
   });
   // Les dix étoiles neuves sont dans la carte, à l'étage de 6e.
   NEUVES.forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 6, cle));
