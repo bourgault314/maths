@@ -147,7 +147,7 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
         const ligne = await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.querySelector("h3").textContent.includes("Relatifs")); return l ? [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle) : null; });
         assert.deepEqual(ligne, ["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"]);
         const porteur = await s.p.evaluate(() => [document.querySelector("#carte-porteur .txt b").textContent, document.querySelector("#carte-porteur .txt span").textContent]);
-        assert.equal(espaces(porteur[1]), "La 5e · 0 étoile sur 19"); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+        assert.equal(espaces(porteur[1]), "La 5e · 0 étoile sur 24"); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
         assert.deepEqual(s.erreurs, []);
         await s.ctx.close();
       });

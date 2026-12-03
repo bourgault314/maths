@@ -47,10 +47,10 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
 
 test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l'ordre de la carte v3", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷"]); // (lot 5e-B2 : les décimaux, après)
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-13, -5), ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle");
+  assert.deepEqual(CORE.ORDRE.slice(-18, -10), ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
   assert.equal(espaces(CORE.niveauDe("X1-1").niveau.nom), "Carrés : de 0 à 6");
   assert.equal(CORE.niveauDe("C2-1").niveau.nom, "De gauche à droite");
@@ -60,7 +60,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 19); // (lot 5e-B2 : cinq de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 24); // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus)
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
@@ -297,6 +297,6 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
       assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`);
     });
   });
-  assert.deepEqual(P.MORCEAUX.slice(-5), ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout");
+  assert.deepEqual(P.MORCEAUX.slice(-7, -2), ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout (lot 5e-C1 : « Pour » et 𝑥 après)");
   assert.ok(P.MORCEAUX.length <= 100);
 });

@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 183, "lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 188, "lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -68,6 +68,12 @@ const AUTRE_SORTE = Object.freeze({
   // (Lot V2 : les centièmes, F1-4, la même leçon que les dixièmes.)
   "F1-4": "décidé : ? = 7/100 (lot V2b)",
   // (Lot 5e-B2 : la leçon montre une sorte, J'écris la suivante — la même méthode.)
+  // (Lot 5e-C1 : la leçon montre une sorte, J'écris la suivante — la même méthode.)
+  "F10-2": "taille : un multiple commun plus petit que le produit (3/4 + 1/6), puis une différence (5/6 − 3/8)",
+  "P1-2": "taille : un décimal en fraction (1,4 = 7/5), puis un pourcentage en fraction (175 % = 7/4), les mêmes droites",
+  "P2-2": "taille : 1 % (1 % de 600), puis 4 % (d'abord 1 %, puis 4 fois plus)",
+  "L1-1": "taille : a𝑥 + b (3𝑥 + 2), puis une parenthèse (4(𝑥 + 5)), la même lettre remplacée",
+  "L1-2": "taille : 𝑥² + b, puis a𝑥² — le carré d'abord dans les deux",
   "M4-9": "taille : une seule façon (42 = 6 × ?), puis plusieurs (24 = 3 × 8 = 4 × 6), la même table",
   "D11-2": "taille : compter en dixièmes (300 × 0,7), puis en centièmes (40 × 0,03)",
   "D13-1": "taille : la moitié (× 0,5), puis le quart, la moitié de la moitié (× 0,25)",

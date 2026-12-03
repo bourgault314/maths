@@ -38,12 +38,12 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
   const etage = carte.etages ? carte.etages.find(e => e.etage === 7) : null;
   const lignes = CORE.LIGNES ? CORE.LIGNES[7] : null;
   if (lignes) {
-    assert.equal(lignes.length, 4); // (lot 5e-B1 : les priorités, les carrés et les cubes, après ; lot 5e-B2 : les décimaux)
+    assert.equal(lignes.length, 6); // (lot 5e-C1 : fractions et pourcentages, la lettre ; lot 5e-B1 : les priorités, les carrés et les cubes, après ; lot 5e-B2 : les décimaux)
     assert.equal(lignes[0][0].replace(/ /g, " "), "Relatifs : + et −");
     assert.deepEqual([...lignes[0][1]], ETOILES);
   }
   if (etage) assert.ok(etage);
-  assert.deepEqual(CORE.ORDRE.slice(-19, -13), ETOILES, "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus)");
+  assert.deepEqual(CORE.ORDRE.slice(-24, -18), ETOILES, "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -53,7 +53,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
   const cinquieme = etages(7).find(e => e.etage === 7);
   assert.ok(cinquieme, "réglé à 7 : la 5e");
-  assert.equal(cinquieme.total, 19); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+  assert.equal(cinquieme.total, 24); // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });
