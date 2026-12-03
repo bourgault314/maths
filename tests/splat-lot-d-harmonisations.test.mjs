@@ -122,7 +122,7 @@ test("le catalogue, chargé : la collection et ses outils s'écrivent « SPLAT! 
   assert.ok(!JSON.stringify(ancien).includes("Splat!"), "l'ancien catalogue aussi");
   // le cache-buster suit (sinon un visiteur garde l'ancien catalogue)
   const index = lire("outils/index.html");
-  assert.match(index, /catalogue-refonte-data\.js\?v=fractions-schemas-20261203-1/);
+  assert.match(index, /catalogue-refonte-data\.js\?v=trois-ecritures-20261203-1/);
   assert.match(index, /catalogue-refonte\.js\?v=volumes-20261126-1/);
 });
 
