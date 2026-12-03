@@ -114,14 +114,14 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {Priorités: ["C2-1", "C2-2", "C2-3", "C2-4", "C5-1"], "Tables, carrés et cubes": ["X1-1", "X1-2", "X1-3"]};
+      const voulues = {Priorités: ["C2-1", "C2-2", "C2-3", "C2-4", "C5-1"], "Tables, carrés et cubes": ["X1-1", "X1-2", "X1-3", "M4-9"]}; // (lot 5e-B2 : « Décomposer avec les tables » au bout)
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
         assert.deepEqual(l[1], cles);
       });
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 14");
+      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 19"); // (lot 5e-B2 : cinq de plus)
       await photo(s.p, `${f}-carte-5e`);
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Tables, carrés")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);

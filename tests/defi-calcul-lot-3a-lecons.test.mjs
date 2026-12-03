@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 178, "lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 183, "lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -67,6 +67,11 @@ const AUTRE_SORTE = Object.freeze({
   "F1-1": "décidé : ? = 7/10 (lot V2b)",
   // (Lot V2 : les centièmes, F1-4, la même leçon que les dixièmes.)
   "F1-4": "décidé : ? = 7/100 (lot V2b)",
+  // (Lot 5e-B2 : la leçon montre une sorte, J'écris la suivante — la même méthode.)
+  "M4-9": "taille : une seule façon (42 = 6 × ?), puis plusieurs (24 = 3 × 8 = 4 × 6), la même table",
+  "D11-2": "taille : compter en dixièmes (300 × 0,7), puis en centièmes (40 × 0,03)",
+  "D13-1": "taille : la moitié (× 0,5), puis le quart, la moitié de la moitié (× 0,25)",
+  "D15-1": "taille : des demis dans 4 (÷ 0,5), puis des quarts dans 2 (÷ 0,25), les mêmes sauts",
   // (Lot V2b, point 1 : les sommes qui font 6 et 7, 8 et 9 ne posent plus
   // que des trous — On te montre « 5 + ? = 7 », J'écris « 7 = 1 + ? »,
   // comme les amis de 10.)

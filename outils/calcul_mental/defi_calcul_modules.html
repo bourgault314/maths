@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261203-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261203-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261203-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261203-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261203-1"></script>
+  <script src="./defi_calcul_core.js?v=20261203-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261203-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261203-2"></script>
   <script>
     (() => {
       "use strict";
@@ -2006,7 +2006,11 @@
       // « Bravo ! » ; une fraction égale tapée autrement que la réponse
       // (lot 6, choix de Gwenaël) : « Bravo ! 10/12 = 5/6. »
       function bravo(element, texte, attendu, ecrit) {
-        if (CORE.fractionEgaleAutrement(attendu, ecrit)) AIDES.ecrireTexte(element, soude(`${texte} ${ecrit} = ${attendu.ecrite}.`));
+        // (Lot 5e-B2, choix de Gwenaël du 03/12 : « Bravo ! 24 = 4 × 6, et
+        // aussi 3 × 8. » — les autres façons de décomposer.)
+        const autres = CORE.autresFacons ? CORE.autresFacons(attendu, ecrit) : "";
+        if (autres) element.textContent = soude(`${texte} ${autres}`);
+        else if (CORE.fractionEgaleAutrement(attendu, ecrit)) AIDES.ecrireTexte(element, soude(`${texte} ${ecrit} = ${attendu.ecrite}.`));
         else element.textContent = soude(texte);
       }
       function soude(texte) {
@@ -3236,6 +3240,10 @@
           renderInlineAnswer("is-invalid");
           // (Lot V2b : un encadrement — l'entier d'après n'est jamais 0.)
           $("answer-feedback").textContent = encadrement ? "L’entier d’après ne peut pas être 0." : "Le dénominateur ne peut pas être 0.";
+        } else if (calcul && CORE.refusDesCases && CORE.refusDesCases(calcul, state.answer)) {
+          // (Lot 5e-B2, choix de Gwenaël du 03/12 : « 1 × 56 » est vrai mais
+          // hors des tables — refusé sans compter, l'élève retape.)
+          $("answer-feedback").textContent = soude(CORE.refusDesCases(calcul, state.answer));
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : "Touche une réponse, ou « Je ne sais pas ».")
           : $("question-card").classList.contains("no-skip")
@@ -5091,7 +5099,9 @@
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
-        const attendue = CORE.reponseEcrite(question.calcul);
+        // (Lot 5e-B2 : « 56 = □ × □ » — la bonne décomposition la plus proche
+        // de celle de l'élève.)
+        const attendue = CORE.reponseEcritePour ? CORE.reponseEcritePour(question.calcul, state.answer) : CORE.reponseEcrite(question.calcul);
         // (Lot 6 : la fraction tapée, telle quelle — « 6/5 », « 10/12 ».
         // Lot V2b : un encadrement se lit « 3 et 4 ».)
         const tapee = saisieFraction() ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
@@ -5826,7 +5836,9 @@
           question.className = "correction-question";
           const expression = document.createElement("span");
           expression.className = "correction-expression";
-          const ecrite = CORE.reponseEcrite(reponse.calcul);
+          // (Lot 5e-B2 : en ordre « produit », la décomposition de l'élève si
+          // elle est juste, sinon la bonne la plus proche.)
+          const ecrite = CORE.reponseEcritePour && typeof reponse.ecrit === "string" && !reponse.passe ? CORE.reponseEcritePour(reponse.calcul, reponse.ecrit) : CORE.reponseEcrite(reponse.calcul);
           // (« 0,3 = □/10 » : la réponse s'écrit au numérateur. Lot 6 :
           // « 6 × □/□ = 5 », chaque case de la fraction a son morceau.)
           // (Lot « décomposition » : chaque case avec sa bonne valeur ; celle
