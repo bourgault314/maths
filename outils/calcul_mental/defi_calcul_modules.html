@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261203-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261203-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261203-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261203-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261203-4"></script>
+  <script src="./defi_calcul_core.js?v=20261203-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261203-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261203-5"></script>
   <script>
     (() => {
       "use strict";
@@ -3184,8 +3184,44 @@
         return AIDES.noeudsCalcul(texte, {caseReponse, insecable, signes: true});
       }
 
+      // Lot 5e-C2a, retouche de Gwenaël du 03/12 : une équation (« 4𝑥 = 7 ;
+      // 𝑥 = □ ») s'écrit sur deux lignes, les « = » alignés, comme au cahier :
+      //   4𝑥 = 7
+      //    𝑥 = □
+      // Le texte du calcul garde son « ; » (les données, les calculs ratés) :
+      // seul l'affichage change. null : pas une équation.
+      function equationEnDeuxLignes(texte) {
+        const m = /^(.+?) = (.+?)\u00a0; (𝑥) = (.+)$/u.exec(String(texte || ""));
+        return m ? [[m[1], m[2]], [m[3], m[4]]] : null;
+      }
+      function noeudsEquation(lignes) {
+        const bloc = document.createElement("span");
+        bloc.className = "dc-equation-lignes";
+        lignes.forEach(([gauche, droite]) => {
+          const g = document.createElement("span");
+          g.className = "g";
+          g.append(...avecCase(gauche));
+          const egal = document.createElement("span");
+          egal.className = "e";
+          egal.textContent = "=";
+          const d = document.createElement("span");
+          d.className = "d";
+          d.append(...avecCase(droite));
+          bloc.append(g, egal, d);
+        });
+        return [bloc];
+      }
+
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
+        const equation = equationEnDeuxLignes(texte);
+        if (equation && !choixDuMoment()) {
+          expression.className = ["expression", classe, "dc-equation"].filter(Boolean).join(" ");
+          state.casesJustes = null;
+          expression.replaceChildren(...noeudsEquation(equation));
+          renderInlineAnswer();
+          return;
+        }
         // Sur un téléphone, un calcul long s'écrit plus petit pour tenir sur
         // une ligne (« 1 000 − 470 = 530 »).
         const longueur = String(texte).length;
@@ -3740,7 +3776,13 @@
         const caches = revelees ? [] : CORE.cachesEcris(etapes, texteCalcul);
         const lignes = document.createElement("span");
         lignes.className = "lg";
-        const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).map(etape => etape.texte.split(" ").length));
+        // (Lot 5e-C2a : une équation, « 4𝑥 = 28 ; 𝑥 = □ », prend deux lignes —
+        // l'équation, puis « 𝑥 = □ » —, les « = » l'un sous l'autre.)
+        const lignesDe = texte => {
+          const equation = equationEnDeuxLignes(texte);
+          return equation ? equation.map(([g, d]) => `${g} = ${d}`) : [texte];
+        };
+        const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => t.split(" ").length));
         lignes.style.setProperty("--colonnes", String(colonnes));
         etapes.forEach((etape, index) => {
           const ligne = document.createElement("span");
@@ -3772,6 +3814,32 @@
             cellule.append(...AIDES.noeudsCalcul(etape.texte, {caseReponse: laCase, insecable}));
             ligne.append(cellule);
             lignes.append(ligne);
+            return;
+          }
+          // (Lot 5e-C2a : l'équation sur sa ligne, sans case ; « 𝑥 = □ »
+          // dessous, calé à droite comme elle.)
+          const equation = equationEnDeuxLignes(etape.texte);
+          if (equation) {
+            const [haut, bas] = equation.map(([g, d]) => `${g} = ${d}`.split(" "));
+            const rangee = (morceaux, classe) => {
+              const r = document.createElement("span");
+              r.className = classe;
+              for (let k = morceaux.length; k < colonnes; k += 1) {
+                const vide = document.createElement("span");
+                vide.className = "cel";
+                r.append(vide);
+              }
+              if (morceaux.some(m => /[\d□?]\/[\d□?]/.test(m))) r.classList.add("avec-frac");
+              morceaux.forEach(morceau => {
+                const cellule = document.createElement("span");
+                cellule.className = /^[=+−×÷]$/.test(morceau) ? "cel dc-op" : "cel";
+                cellule.append(...AIDES.noeudsCalcul(morceau, {caseReponse: laCase, insecable}));
+                r.append(cellule);
+              });
+              lignes.append(r);
+            };
+            rangee(haut, ligne.className);
+            rangee(bas, ligne.className);
             return;
           }
           // Une étape plus courte (« 6/10 = □ » sous « 4 + 6/10 = □ ») est

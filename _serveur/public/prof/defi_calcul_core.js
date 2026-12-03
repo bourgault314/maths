@@ -17761,21 +17761,23 @@
     const premiere = calcul.forme === "e-neg" ? `${f(c)} + ${e1Neg(-b)} = ?` : plus ? `${f(c)} = ${f(b)} + ?` : `${f(c)} = ${a} × ?`;
     return Object.freeze([...etapesEcris([[premiere, x]]), Object.freeze({texte: calcul.texte, reponse: calcul.reponse})]);
   }
-  // J'écris : SPLAT! pas à pas ; la fraction, le calcul seul (« 4𝑥 = 7 ;
-  // 𝑥 = ? ») sous ses deux côtés.
+  // J'écris : SPLAT! pas à pas ; la fraction, le calcul seul sous ses deux
+  // côtés. La consigne est l'équation (« 4𝑥 = 28 ») ; la page écrit la
+  // dernière ligne en deux, « 4𝑥 = 28 », puis « 𝑥 = □ », les « = » alignés
+  // (retouche de Gwenaël du 03/12).
   function recetteE1(calcul) {
     if (!calcul || calcul.module !== "E1") return null;
     const etapes = e1Etapes(calcul);
     if (calcul.e1.frac) {
       const cotes = plus => Object.freeze(Object.assign({}, e1Image(calcul), {masque: true}, plus));
       return ecrisAvecDessins({
-        consigne: fr(`${calcul.e1.eq} ; ${X} = ?`),
+        consigne: calcul.e1.eq,
         etapes, reponse: calcul.reponse, ecrite: calcul.ecrite,
         solution: Object.freeze({image: e1Image(calcul), phrase: e1Phrase(calcul)})
       }, {dessins: Object.freeze([cotes({}), cotes({fini: true})]), revele: cotes({fini: true, donne: true})});
     }
     return ecrisAvecDessins({
-      consigne: fr(`${calcul.e1.eq} ; ${X} = ?`),
+      consigne: calcul.e1.eq,
       etapes, reponse: calcul.reponse,
       solution: Object.freeze({image: e1Splat(calcul, 2), phrase: e1Phrase(calcul)})
     }, {dessins: Object.freeze([e1Splat(calcul, 0), e1Splat(calcul, 1), e1Splat(calcul, 2)]), revele: e1Splat(calcul, 2, {donne: true})});

@@ -1003,6 +1003,11 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    au 2e essai faux, tout se révèle. */
 .expression.dc-lignes,
 .challenge-playing .expression.dc-lignes { height: auto; font-size: clamp(1.5rem, 5vw, 2.1rem); }
+/* Lot 5e-C2a (retouche de Gwenaël du 03/12) : une équation sur deux lignes,
+   les « = » alignés (« 4𝑥 = 7 », dessous « 𝑥 = □ »). */
+.expression.dc-equation .dc-equation-lignes { display: inline-grid; grid-template-columns: auto auto auto; align-items: center; column-gap: .28em; row-gap: .12em; line-height: 1.1; }
+.expression.dc-equation .dc-equation-lignes .g { text-align: right; }
+.expression.dc-equation .dc-equation-lignes .d { text-align: left; }
 .expression.dc-lignes .lg { display: grid; grid-template-columns: repeat(var(--colonnes, 5), auto); justify-content: center; align-items: center; column-gap: .28em; row-gap: 6px; text-align: center; }
 .expression.dc-lignes .lg > span { display: contents; }
 .expression.dc-lignes .lg .cel { min-width: 0; text-align: center; }

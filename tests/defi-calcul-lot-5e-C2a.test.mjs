@@ -159,7 +159,8 @@ test("la leçon : « On te montre » SPLAT! à étapes (𝑥 + 7 = 12), J'écris
   assert.ok(!/undefined|NaN/.test(JSON.stringify(lecon)), "rien d'indéfini");
   assert.equal(espaces(lecon.represente.texte), "𝑥 + 7 = 12 ; 𝑥 = □");
   assert.deepEqual(lecon.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["12 = 7 + □", 5], ["𝑥 + 7 = 12 ; 𝑥 = □", 5]]);
-  assert.equal(espaces(lecon.ecris.consigne), "4𝑥 = 28 ; 𝑥 = ?");
+  assert.equal(espaces(lecon.ecris.consigne), "4𝑥 = 28");
+  // (La ligne du but : l'équation, sans la réponse — test relecture-1, GARDEES.)
   assert.deepEqual(lecon.ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [["28 = 4 × □", 7], ["4𝑥 = 28 ; 𝑥 = □", 7]]);
   [lecon.represente, lecon.ecris].forEach(temps => {
     assert.equal(temps.dessins.length, temps.etapes.length + 1, "un dessin par étape");
@@ -194,7 +195,7 @@ test("J'écris tiré : SPLAT! sur un autre calcul de la même écriture ; la fra
   const f = trouver("e-frac");
   const ef = CORE.ecrisDuCalcul(CLE, f);
   assert.equal(ef.etapes.length, 1, "la fraction : une ligne");
-  assert.equal(espaces(ef.consigne), `${espaces(f.e1.eq)} ; 𝑥 = ?`);
+  assert.equal(espaces(ef.consigne), espaces(f.e1.eq));
   assert.equal(ef.etapes[0].ecrite, f.ecrite);
   const n = trouver("e-neg");
   const en = CORE.ecrisDuCalcul(CLE, n);
@@ -259,6 +260,15 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (�
   assert.equal(P.MORCEAUX[P.MORCEAUX.length - 1], ";", "un morceau neuf, au bout");
   assert.deepEqual(P.MORCEAUX.slice(-3, -1), ["Pour", "𝑥"], "rien ne se décale");
   assert.ok(P.enMorceaux("−5"), "une réponse négative s'écrit");
+});
+
+test("l'équation s'écrit sur deux lignes, les « = » alignés (retouche du 03/12) ; le texte garde son « ; »", () => {
+  const page = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
+  assert.match(page, /function equationEnDeuxLignes\(texte\)/);
+  assert.match(page, /const equation = equationEnDeuxLignes\(texte\);\n\s+if \(equation && !choixDuMoment\(\)\)/, "Je tente, l'aide, l'exemple");
+  assert.match(page, /const equation = equationEnDeuxLignes\(etape\.texte\);/, "J'écris et « On te montre »");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul.css"), /\.expression\.dc-equation \.dc-equation-lignes \{ display: inline-grid; grid-template-columns: auto auto auto;/);
+  for (let g = 1; g <= 40; g += 1) tenter(g).forEach(c => assert.match(c.texte, /^(.+?) = (.+?)\u00a0; 𝑥 = □(\/□)?$/u, c.texte));
 });
 
 test("le 𝑥 rond : SplatLettres chargée par Défi calcul, ÉquaBarre et la page du professeur, en tête des listes de polices", () => {
