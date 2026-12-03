@@ -870,7 +870,7 @@ window.MATHSGO_CATALOGUE = {
       "collections": [],
       "tags": ["fractions", "multiples", "divisibilite", "exerciseur"],
       "thumbnail": "assets/img/thumbnails/fractions/generateur-fractions-multiples.png?v=2",
-      "cardDescription": "Composer un diaporama ou une fiche sur les parts, les multiples et les fractions d’une quantité."
+      "cardDescription": "Projeter ou imprimer des questions sur les parts, les multiples et les fractions d’une quantité, ou laisser l’élève s’entraîner en autonomie, avec un score."
     },
     "outils/multiples_et_fractions_d_une_quantite.pdf": {
       "primaryNotion": "fractions",
