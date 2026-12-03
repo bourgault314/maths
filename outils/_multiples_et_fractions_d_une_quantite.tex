@@ -78,66 +78,57 @@
             }
         \fi
         \pgfmathsetmacro{\dotw}{min(\w*0.30, 0.65)}
-        \draw[ligneecriture] ({\w/2-\dotw}, 0.38) -- ({\w/2+\dotw}, 0.38);
+        % Une ligne d'écriture dans CHAQUE part : l'élève écrit la valeur de toutes les parts
+        \foreach \i in {1,...,#1} {
+            \pgfmathsetmacro{\xmil}{(\i-0.5)*\w}
+            \draw[ligneecriture] ({\xmil-\dotw}, 0.38) -- ({\xmil+\dotw}, 0.38);
+        }
     \end{tikzpicture}%
 }
 
 
 
 % ==========================================
-% MACROS : GABARITS MULTIPLES (PAGE 2)
-% Une seule part est donnée en trait plein ;
-% les autres parts du multiple sont suggérées en pointillés,
-% sans recouvrir les traits pleins déjà porteurs de sens.
+% MACROS : GABARITS MULTIPLES (PAGE 2) — modèle « barres collées » (03/12/2026)
+% En haut : la quantité, UNE seule part. En bas, collées dessous :
+% les #1 copies de la quantité ; une accolade donne le multiple.
+% La barre du bas est donc #1 fois plus longue que celle du haut.
 % ==========================================
 \newcommand{\gabaritMultipleRempli}[4]{%
     \begin{tikzpicture}[scale=1]
-        \useasboundingbox (0, -0.3) rectangle (\Largeur, 2.7);
+        \useasboundingbox (0, -1.15) rectangle (\Largeur, 2.7);
         \pgfmathsetmacro{\w}{\Largeur/#1}
-
-        % Bloc du multiple (Haut) : contour plein sur toute la largeur
-        \draw[thick, fill=#2!20] (0, 1.2) rectangle (\Largeur, 2.4);
-        \node[font=\bfseries] at ({\Largeur/2}, 1.8) {#3};
-
-        % Une part connue en trait plein
-        \draw[thick, fill=#2!40] (0, 0) rectangle +(\w, 1.2);
-        \node[font=\bfseries] at ({\w/2}, 0.6) {#4};
-
-        % Parts à imaginer : pointillés uniquement sur les bords non déjà tracés en plein
-        % La séparation avec la part pleine et la limite avec le multiple restent pleines.
-        \ifnum#1>1
-            \draw[pointillesforts] (\w, 0) -- (\Largeur, 0);
-            \foreach \i in {2,...,#1} {
-                \pgfmathsetmacro{\xpos}{\i*\w}
-                \draw[pointillesforts] (\xpos, 0) -- (\xpos, 1.2);
-            }
-        \fi
+        % La quantité (Haut) : une seule part
+        \draw[thick, fill=#2!20] (0, 1.2) rectangle +(\w, 1.2);
+        \node[font=\bfseries] at ({\w/2}, 1.8) {#4};
+        % Les copies (Bas), collées dessous
+        \foreach \i in {1,...,#1} {
+            \pgfmathsetmacro{\xpos}{(\i-1)*\w}
+            \draw[thick, fill=#2!40] (\xpos, 0) rectangle +(\w, 1.2);
+        }
+        % Le multiple : une accolade sous les copies
+        \draw[thick, decorate, decoration={brace, amplitude=6pt, mirror}] (0, -0.12) -- (\Largeur, -0.12);
+        \node[font=\bfseries] at ({\Largeur/2}, -0.72) {#3};
     \end{tikzpicture}%
 }
 
 \newcommand{\gabaritMultipleVide}[2]{%
     \begin{tikzpicture}[scale=1]
-        \useasboundingbox (0, -0.3) rectangle (\Largeur, 2.7);
+        \useasboundingbox (0, -1.15) rectangle (\Largeur, 2.7);
         \pgfmathsetmacro{\w}{\Largeur/#1}
-
-        % Bloc du multiple (Haut) : contour plein, réponse à compléter
-        \draw[thick, fill=#2!20] (0, 1.2) rectangle (\Largeur, 2.4);
-        \draw[ligneecriture] ({\Largeur/2 - 1.5}, 1.58) -- ({\Largeur/2 + 1.5}, 1.58);
-
-        % Une part en trait plein, à compléter par une ligne d'écriture basse et claire
-        \draw[thick, fill=#2!40] (0, 0) rectangle +(\w, 1.2);
-        \pgfmathsetmacro{\dotw}{min(\w*0.25, 0.5)}
-        \draw[ligneecriture] ({\w/2-\dotw}, 0.38) -- ({\w/2+\dotw}, 0.38);
-
-        % Parts à imaginer : pointillés uniquement sur les bords non déjà tracés en plein
-        % La séparation avec la part pleine et la limite avec le multiple restent pleines.
-        \ifnum#1>1
-            \draw[pointillesforts] (\w, 0) -- (\Largeur, 0);
-            \foreach \i in {2,...,#1} {
-                \pgfmathsetmacro{\xpos}{\i*\w}
-                \draw[pointillesforts] (\xpos, 0) -- (\xpos, 1.2);
-            }
-        \fi
+        \pgfmathsetmacro{\dotw}{min(\w*0.30, 0.65)}
+        % La quantité (Haut) : une seule part, ligne d'écriture
+        \draw[thick, fill=#2!20] (0, 1.2) rectangle +(\w, 1.2);
+        \draw[ligneecriture] ({\w/2-\dotw}, 1.58) -- ({\w/2+\dotw}, 1.58);
+        % Les copies (Bas) : une ligne d'écriture dans chaque part
+        \foreach \i in {1,...,#1} {
+            \pgfmathsetmacro{\xpos}{(\i-1)*\w}
+            \draw[thick, fill=#2!40] (\xpos, 0) rectangle +(\w, 1.2);
+            \draw[ligneecriture] ({\xpos+\w/2-\dotw}, 0.38) -- ({\xpos+\w/2+\dotw}, 0.38);
+        }
+        % Le multiple : accolade + ligne d'écriture
+        \draw[thick, decorate, decoration={brace, amplitude=6pt, mirror}] (0, -0.12) -- (\Largeur, -0.12);
+        \draw[ligneecriture] ({\Largeur/2 - 1.5}, -0.85) -- ({\Largeur/2 + 1.5}, -0.85);
     \end{tikzpicture}%
 }
 
@@ -219,19 +210,19 @@
 \vspace{0.6cm}
 
 \noindent
-\gabaritMultipleRempli{2}{color50}{LE DOUBLE}{la quantité} \hfill \gabaritMultipleVide{2}{color50}
+\gabaritMultipleRempli{2}{color50}{LE DOUBLE DE LA QUANTITÉ}{la quantité} \hfill \gabaritMultipleVide{2}{color50}
 \vfill
 \noindent
-\gabaritMultipleRempli{4}{color25}{LE QUADRUPLE}{\scriptsize la quantité} \hfill \gabaritMultipleVide{4}{color25}
+\gabaritMultipleRempli{4}{color25}{LE QUADRUPLE DE LA QUANTITÉ}{\scriptsize la quantité} \hfill \gabaritMultipleVide{4}{color25}
 \vfill
 \noindent
-\gabaritMultipleRempli{3}{color33}{LE TRIPLE}{la quantité} \hfill \gabaritMultipleVide{3}{color33}
+\gabaritMultipleRempli{3}{color33}{LE TRIPLE DE LA QUANTITÉ}{la quantité} \hfill \gabaritMultipleVide{3}{color33}
 \vfill
 \noindent
-\gabaritMultipleRempli{5}{color20}{LE QUINTUPLE}{\empile{\scriptsize la}{\scriptsize quantité}} \hfill \gabaritMultipleVide{5}{color20}
+\gabaritMultipleRempli{5}{color20}{LE QUINTUPLE DE LA QUANTITÉ}{\empile{\scriptsize la}{\scriptsize quantité}} \hfill \gabaritMultipleVide{5}{color20}
 \vfill
 \noindent
-\gabaritMultipleRempli{10}{color10}{LE DÉCUPLE}{\scalebox{0.62}{\empile{\tiny la}{\tiny quantité}}} \hfill \gabaritMultipleVide{10}{color10}
+\gabaritMultipleRempli{10}{color10}{LE DÉCUPLE DE LA QUANTITÉ}{\scalebox{0.62}{\empile{\tiny la}{\tiny quantité}}} \hfill \gabaritMultipleVide{10}{color10}
 
 \vspace*{\fill}
 

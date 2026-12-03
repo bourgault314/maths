@@ -877,7 +877,7 @@ window.MATHSGO_CATALOGUE = {
       "primaryGroup": "imprimer",
       "collections": [],
       "tags": ["fractions", "multiples", "divisibilite", "quantite", "gabarit", "plastifier", "imprimable"],
-      "thumbnail": "assets/img/thumbnails/fractions/fractions-quantite.png?v=2",
+      "thumbnail": "assets/img/thumbnails/fractions/fractions-quantite.png?v=3",
       "cardDescription": "Un gabarit plastifiable à compléter pour représenter la moitié, le quart, le tiers, le double, le triple et d’autres rapports simples."
     },
     "outils/fractions/fractions_produit_manipulation.html": {
