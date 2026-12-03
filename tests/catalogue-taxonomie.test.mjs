@@ -34,7 +34,7 @@ const allowedGroups = new Set([
 ]);
 
 const expectedGroupCounts = {
-  manipuler: 44, // + Le volume du pavé droit et du cube (26/11/2026)
+  manipuler: 45, // + Le volume du pavé droit et du cube (26/11/2026), + Un nombre, trois écritures — au tableau (03/12/2026)
   entrainer: 31, // + Flash Anzan (22/10/2026)
   generer: 34,
   imprimer: 31, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
@@ -45,7 +45,7 @@ const expectedGroupCounts = {
 };
 
 const expectedVisibleCardCounts = {
-  manipuler: 40, // + Le volume du pavé droit et du cube (26/11/2026)
+  manipuler: 41, // + Le volume du pavé droit et du cube (26/11/2026), + Un nombre, trois écritures — au tableau (03/12/2026)
   entrainer: 29,
   generer: 34,
   imprimer: 28, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
@@ -67,10 +67,10 @@ function assertPathsInGroup(group, paths) {
   }
 }
 
-test("le catalogue conserve 193 entrées dont 183 publiées", () => {
+test("le catalogue conserve 194 entrées dont 184 publiées", () => {
   assert.equal(catalogue.schemaVersion, 5);
-  assert.equal(resources.length, 193); // + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026)
-  assert.equal(published.length, 183);
+  assert.equal(resources.length, 194); // + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026), + son outil au tableau (03/12/2026)
+  assert.equal(published.length, 184);
   assert.equal(new Set(resources.map((resource) => resource.path)).size, resources.length, "Chaque chemin doit être unique.");
 });
 
@@ -431,7 +431,7 @@ test("les familles regroupent toutes leurs variantes sans perte ni chevauchement
   for (const family of families) visibleCardsByGroup[family.group] += 1;
 
   assert.equal(representedResourceCount, published.length, "Aucune variante publiée ne doit disparaître du catalogue.");
-  assert.equal(visibleCardCount, 165, "Les 183 ressources doivent être représentées par 165 cartes après regroupement.");
+  assert.equal(visibleCardCount, 166, "Les 184 ressources doivent être représentées par 166 cartes après regroupement.");
   assert.deepEqual(visibleCardsByGroup, expectedVisibleCardCounts);
 });
 

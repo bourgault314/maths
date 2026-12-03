@@ -905,6 +905,15 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/fractions/gabarit-un-nombre-trois-ecritures.png?v=2",
       "cardDescription": "Trois droites alignées, fractions, décimaux et pourcentages : même verticale, même nombre. Un rectangle de 0 à 1 à partager au-dessus."
     },
+    "outils/fractions/un_nombre_trois_ecritures.html": {
+      "primaryNotion": "fractions",
+      "alsoInNotions": ["pourcentages"],
+      "primaryGroup": "manipuler",
+      "collections": [],
+      "tags": ["droite-graduee", "fractions", "decimaux", "pourcentages", "partage", "projeter", "gabarit", "imprimer"],
+      "thumbnail": "assets/img/thumbnails/fractions/un-nombre-trois-ecritures-tableau.png?v=1",
+      "cardDescription": "Couper la barre et voir naître les graduations, reporter la part, faire apparaître fraction, décimal et pourcentage. Puis imprimer son gabarit."
+    },
     "outils/fractions/disque_maker.html": {
       "primaryNotion": "fractions",
       "primaryGroup": "generer",
@@ -3670,7 +3679,7 @@ window.MATHSGO_CATALOGUE = {
     {
       "id": "outils-fractions-gabarit-un-nombre-trois-ecritures-pdf",
       "title": "Gabarit — un nombre, trois écritures",
-      "description": "Deux pages A4 paysage à plastifier : un rectangle de 0 à 1 à partager, puis trois droites alignées pour écrire un même nombre en fraction, en écriture décimale et en pourcentage (de 0 à 3 en dixièmes, puis de 0 à 1 en centièmes).",
+      "description": "Trois pages A4 paysage à plastifier : un rectangle de 0 à 1 à partager, puis trois droites alignées pour écrire un même nombre en fraction, en écriture décimale et en pourcentage (de 0 à 3 en dixièmes, de 0 à 1 en centièmes, puis de 0 à 1 en huitièmes).",
       "path": "outils/fractions/gabarit_un_nombre_trois_ecritures.pdf",
       "domains": [
         "nombres-calculs",
@@ -3702,6 +3711,53 @@ window.MATHSGO_CATALOGUE = {
         "écritures équivalentes"
       ],
       "kind": "document",
+      "status": "published",
+      "featured": false,
+      "recent": true
+    },
+    {
+      "id": "outils-fractions-un-nombre-trois-ecritures-html",
+      "title": "Un nombre, trois écritures — au tableau",
+      "description": "Trois droites alignées, fractions, écriture décimale et pourcentages, de 0 à 1, 2, 3, 4 ou 5. On coupe la barre de 0 à 1 et chaque coupure descend en graduation sur les trois droites, on coupe chaque part en deux, on reporte la part 1/n, on fait apparaître les écritures d'une graduation. Les réglages choisissent le partage et les droites affichées ; Imprimer donne la feuille A4 paysage à plastifier.",
+      "path": "outils/fractions/un_nombre_trois_ecritures.html",
+      "domains": [
+        "nombres-calculs",
+        "proportionnalite-mesures"
+      ],
+      "notions": [
+        "fractions",
+        "pourcentages"
+      ],
+      "uses": [
+        "projeter",
+        "manipuler",
+        "imprimer"
+      ],
+      "types": [
+        "plateau",
+        "imprimable"
+      ],
+      "filters": [
+        "materiel-imprimer"
+      ],
+      "keywords": [
+        "droite graduée",
+        "graduations",
+        "partage de l'unité",
+        "fraction",
+        "fractions",
+        "huitièmes",
+        "tiers",
+        "quarts",
+        "fractions égales",
+        "nombres décimaux",
+        "écriture décimale",
+        "pourcentage",
+        "pourcentages",
+        "écritures équivalentes",
+        "gabarit"
+      ],
+      "kind": "tool",
       "status": "published",
       "featured": false,
       "recent": true

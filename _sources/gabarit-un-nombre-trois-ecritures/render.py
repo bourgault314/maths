@@ -2,7 +2,8 @@
 # Régénère ../../outils/fractions/gabarit_un_nombre_trois_ecritures.pdf (2 pages A4 paysage)
 # et la source lisible gabarit_un_nombre_trois_ecritures.html, à partir des réglages ci-dessous.
 #   recto : trois droites de 0 à 3, graduées en dixièmes ;
-#   verso : trois droites de 0 à 1, graduées en centièmes ;
+#   page 2 : trois droites de 0 à 1, graduées en centièmes ;
+#   page 3 : trois droites de 0 à 1, graduées en huitièmes (demis, quarts, huitièmes) ;
 #   sur chaque page, un rectangle vide de 0 à 1 au-dessus des droites, à partager au feutre.
 # Usage : python3 render.py   (pip install playwright && playwright install chromium)
 # Police : DejaVu Sans (celle des fiches de cours). Rendre sous Linux, comme les livrets SPLAT!.
@@ -27,6 +28,8 @@ PAGES = [
     ("fraction · écriture décimale · pourcentage", 0, 3, 70, 10,
      "Deux écritures qui tombent sur <b>la même verticale</b> désignent <b>le même nombre</b>."),
     ("de 0 à 1, en centièmes", 0, 1, 210, 100,
+     "Deux écritures qui tombent sur <b>la même verticale</b> désignent <b>le même nombre</b>."),
+    ("de 0 à 1, en huitièmes", 0, 1, 210, 8,
      "Deux écritures qui tombent sur <b>la même verticale</b> désignent <b>le même nombre</b>."),
 ]
 TITRE_W = 50      # place des noms des droites, à gauche (mm)
@@ -62,6 +65,9 @@ def droites(de, a, unite, par_unite):
             x = TITRE_W + k * unite / par_unite
             if par_unite == 10:          # dixièmes : unité, demi-unité, dixième
                 t, ep = (2.6, 0.5) if k % 10 == 0 else (1.8, 0.28) if k % 5 == 0 else (1.1, 0.28)
+            elif par_unite == 8:         # huitièmes : unité, demi, quart, huitième
+                t, ep = ((2.6, 0.5) if k % 8 == 0 else (2.1, 0.4) if k % 4 == 0
+                         else (1.7, 0.32) if k % 2 == 0 else (1.3, 0.28))
             else:                        # centièmes : unité, dixième, demi-dixième, centième
                 t, ep = ((2.6, 0.5) if k % 100 == 0 else (1.9, 0.32) if k % 10 == 0
                          else (1.3, 0.25) if k % 5 == 0 else (0.8, 0.18))
@@ -71,8 +77,13 @@ def droites(de, a, unite, par_unite):
                 lab = f"{v * 100}{NB}%" if li == 2 else fmt(v)
                 o.append(f'<text x="{x:.2f}" y="{y + 6.8}" font-size="{TAILLE}" font-weight="700" '
                          f'fill="{MARINE}" text-anchor="middle">{lab}</text>')
-    # pointillés « même verticale » : aux entiers (recto), aux dixièmes (verso)
-    reperes = [de + i for i in range(a - de + 1)] if par_unite == 10 else [i / 10 for i in range(11)]
+    # pointillés « même verticale » : aux entiers (page 1), aux dixièmes (page 2), aux huitièmes (page 3)
+    if par_unite == 10:
+        reperes = [de + i for i in range(a - de + 1)]
+    elif par_unite == 8:
+        reperes = [i / 8 for i in range(9)]
+    else:
+        reperes = [i / 10 for i in range(11)]
     for v in reperes:
         x = TITRE_W + (v - de) * unite
         for li in range(2):

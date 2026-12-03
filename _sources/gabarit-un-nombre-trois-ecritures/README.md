@@ -1,14 +1,20 @@
-# Gabarit « Un nombre, trois écritures » (2 pages A4 paysage, à plastifier)
+# Gabarit « Un nombre, trois écritures » (3 pages A4 paysage, à plastifier)
 
 Trois droites alignées — fractions, décimaux, pourcentages — avec le même 0 et le même 1 :
 deux écritures qui tombent sur la même verticale désignent le même nombre.
 
 - recto : de 0 à 3, graduées en dixièmes (pointillés aux entiers) ;
-- verso : de 0 à 1, graduées en centièmes (pointillés aux dixièmes).
+- page 2 : de 0 à 1, graduées en centièmes (pointillés aux dixièmes) ;
+- page 3 : de 0 à 1, graduées en huitièmes, graduations plus longues aux quarts et au demi
+  (pointillés à chaque huitième) — idée d'une collègue, pour les demis, quarts et huitièmes.
 - sur chaque page, un rectangle vide de 0 à 1 posé au-dessus des droites (pas collé), relié à 0 et à 1
   par des pointillés : on le partage au feutre (en 2, en 4, en 5…) puis on descend le bout de la part sur les droites.
 
 Usage en classe : un gabarit A3 plastifié par groupe, on y écrit au feutre effaçable.
+
+Pour une autre unité ou un autre partage (en 3, en 6, en 12…), l'outil en ligne
+`outils/fractions/un_nombre_trois_ecritures.html` dessine le même gabarit, au tableau
+(barre qu'on coupe, part qu'on reporte, écritures qu'on fait apparaître) ou à imprimer.
 
 ## Fichiers
 
