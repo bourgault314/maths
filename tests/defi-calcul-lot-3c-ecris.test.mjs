@@ -54,6 +54,8 @@ function evaluer(expression) {
   const lire = () => {
     const j = jetons[i++];
     if (j === "(") { const v = somme(); i += 1; return v; }
+    // (Lot 5e-A2 : un nombre négatif, « −3 + 8 », « 5 + (−8) ».)
+    if (j === "−") return -lire();
     return valeurDe(j);
   };
   const fraction = () => {
@@ -156,7 +158,8 @@ function verifierDessins(cle, calcul, ecris) {
   svgs.forEach((svg, k) => {
     if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} ${calcul.texte} : le dessin ${k} perd un morceau trouvé`);
   });
-  if (!FRACTIONS.has(id)) {
+  // (Lot 5e-A2 : la droite graduée écrit ses graduations — c'est l'outil.)
+  if (!FRACTIONS.has(id) && ecris.dessins[0].outil !== "droite-relatifs") {
     const reponses = ecris.etapes.map(etape => Number(etape.reponse));
     // (Les nombres du calcul et de la consigne sont écrits dès le début :
     // double de 15 = 10 + 10 + 5 + 5, le 10 du dessin n'est pas « 5 + 5 ».)
@@ -256,7 +259,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 164, "lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;

@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 164, "lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -85,6 +85,14 @@ const AUTRE_SORTE = Object.freeze({
   // (Lot V2 : J'écris sur la proportion, « 3 sur 10, c'est ? % ».)
   "P1-1": "décidé : On te montre le décimal, J'écris la proportion",
   "P2-1": "décidé : On te montre 25 %, J'écris 75 %",
+  // Lot 5e-A2 : les relatifs — J'écris prend un autre cas que « On te
+  // montre », pour que l'élève en rencontre deux (le bilan dit les deux).
+  "R1-1": "décidé : On te montre 4 − 9, J'écris −3 + 8 (lot 5e-A2)",
+  "R2-1": "décidé : On te montre 5 + (−8), J'écris 11 + (−4) (lot 5e-A2)",
+  "R3-1": "décidé : On te montre 3 − (−4), J'écris −2 − (−7) (lot 5e-A2)",
+  "R2-2": "décidé : On te montre −2,5 + 4, J'écris −1,5 + (−2,3) (lot 5e-A2)",
+  "R4-1": "décidé : On te montre sans parenthèses, J'écris avec (lot 5e-A2)",
+  "R4-2": "décidé : On te montre −3 + □ = 5, J'écris □ − 7 = −12 (lot 5e-A2)",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
   // qu'il s'arrête à 12 parts.)

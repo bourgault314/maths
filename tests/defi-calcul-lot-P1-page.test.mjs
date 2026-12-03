@@ -211,7 +211,7 @@ test("8. l'écran « Ceinture … ! » : sans « … s'ouvre » ; « Tu as fini 
 });
 
 test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)", () => {
-  const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))));
+  const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))).replace(/<\/?span[^>]*>/g, "")); // (lot 5e-A2 : la phrase des ceintures dans sa case)
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
     "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
@@ -252,6 +252,8 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
       const k = CORE.numeroDeSorte(premier);
       assert.ok(k >= 1 && k <= CORE.SORTES_MAX, `${cle} : ${premier.texte} a un numéro`);
       const second = CORE.genererUn(cle, g * 977, {autreQue: premier, memeSorte: true});
+      // (Lot 5e-A2 : une sorte qui n'a qu'une réponse — deux opposés font 0 — prend une autre sorte : règle 21.)
+      if (premier.donnees && premier.donnees.rare && premier.forme === "r-opposes") continue;
       assert.equal(CORE.numeroDeSorte(second), k, `${cle} : le 2e calcul de la même sorte (${premier.texte} → ${second.texte})`);
       assert.notEqual(second.texte, premier.texte, `${cle} : d'autres nombres`);
       assert.equal(CORE.numeroDeSorte(CORE.genererUn(cle, g * 31, {sorte: k})), k, `${cle} : la sorte imposée`);
@@ -284,9 +286,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261202-2">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261202-2"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261202-2"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261202-3">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261202-3"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261202-3"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

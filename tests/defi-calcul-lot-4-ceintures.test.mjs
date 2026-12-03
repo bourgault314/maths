@@ -117,13 +117,13 @@ test("la page : l'écran de la ceinture à la fin de l'étape, puis le bilan ; r
   assert.ok((PAGE.match(/CORE\.elementCeinture\(document, /g) || []).length >= 5);
   // « Comment ça marche ? » : la phrase validée le 25/11 ; lot P1 (planche
   // P1-9 A, choix du 27/11) : tout est ouvert.
-  assert.match(PAGE, /<p><b>Mes ceintures\.<\/b> Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\.<\/p>/);
+  assert.match(PAGE, /<p><b>Mes ceintures\.<\/b> Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\.<\/span><\/p>/); // (lot 5e-A2 : la phrase suit les ceintures que l'élève voit)
 });
 
 test("compter : un palier se compte sur ce qui est construit", () => {
   // Les comptes : palier 3 sur ses compétences construites, pas sur toutes.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), {modules: CARTE.modules.filter(f => f.construit), ordre: CARTE.ordre});
-  assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6].map(n => duPalier(n).length));
+  assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6, 7].map(n => duPalier(n).length));
   // (Lot V2 « les étoiles coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.)
-  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24], "lot K1b : six étages");
+  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24, 6], "lot K1b : six étages ; lot 5e-A2 : la 5e");
 });

@@ -64,6 +64,8 @@ function evaluer(texte) {
   function facteur() {
     const j = prendre();
     if (j === "(") { const v = somme(); assert.equal(prendre(), ")"); return v; }
+    // (Lot 5e-A2 : un nombre négatif, « −3 + 8 », « −(9 − 4) ».)
+    if (j === "−") return -facteur();
     if (j === "½") return facteur() / 2;
     if (j === "‼") return facteur() * 2;
     return Number(j.replace(",", "."));
@@ -100,7 +102,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 164, "163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
+  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";
@@ -197,7 +199,8 @@ test("« À retenir » : la règle en phrase, puis le calcul seul (le bilan ne c
   // (Lot C4d : « au-delà de 20 » devient un calcul seul, sous ses flèches.)
   // (Lot K1b : les neuf niveaux neufs écrivent chacun leur calcul — 89.)
   // (Lot V2 : 93 — les leçons neuves des sommes du CP, des doubles et moitiés, des centièmes.)
-  assert.equal(coupes, 93, "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
+  // (Lot 5e-A2 : 94 — « Passer sous zéro » finit par son calcul.)
+  assert.equal(coupes, 94, "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
   ["A3-2", "A3-3", "M12-1"].forEach(cle => {
     const lignes = espaces(CORE.niveauDe(cle).niveau.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d])/).map(t => AIDES.bilanEnDeux(t));
     assert.equal(lignes.length, 2, cle);

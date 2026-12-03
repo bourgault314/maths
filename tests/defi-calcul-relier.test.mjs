@@ -38,7 +38,7 @@ const vertsDe = svg => (svg.match(new RegExp(`(fill|stroke)="${VERT}"`, "g")) ||
 const viewBox = svg => svg.match(/viewBox="([^"]+)"/)[1];
 
 test("J'écris : un dessin par étape, de la même taille, vide de vert au début", () => {
-  assert.equal(NIVEAUX.length, 164, "les 53 modules construits (169 niveaux depuis le lot V2, dont six bases des tables sans leçon ; 151 niveaux depuis le lot « la 6e complète » ; 141 depuis le lot K1b ; 132 depuis le lot 6 « programmes 2 ») : A1, A10, A11, A2, A5, M1, M2, D2, A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), F2, F5, F6, F8 (modules lot 6), puis F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)");
+  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six relatifs ; les 53 modules construits (169 niveaux depuis le lot V2, dont six bases des tables sans leçon ; 151 niveaux depuis le lot « la 6e complète » ; 141 depuis le lot K1b ; 132 depuis le lot 6 « programmes 2 ») : A1, A10, A11, A2, A5, M1, M2, D2, A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), F2, F5, F6, F8 (modules lot 6), puis F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)");
   NIVEAUX.forEach(({niveau, cle}) => {
     const ecris = niveau.apprends.ecris;
     assert.equal(ecris.dessins.length, ecris.etapes.length + 1, `${cle} : un dessin avant la première étape, puis un par étape`);
@@ -86,7 +86,9 @@ test("J'écris : chaque égalité juste fait apparaître son morceau, jamais un 
       // avant la 1re étape), sauf celles qu'une étape faite a déjà écrites.
       const trouvees = new Set(reponses.slice(0, k));
       const interdites = reponses.slice(k).filter(r => !trouvees.has(r));
-      for (const n of nombresDu(svg)) assert.ok(!interdites.includes(n), `${cle} : ${n} est écrit dans le dessin ${k}, avant que l'élève l'ait trouvé`);
+      // (Lot 5e-A2 : la droite graduée écrit ses graduations — c'est l'outil ; la
+      // réponse cachée est contrôlée par tests/defi-calcul-lot-5e-A2.test.mjs.)
+      if (ecris.dessins[0].outil !== "droite-relatifs") for (const n of nombresDu(svg)) assert.ok(!interdites.includes(n), `${cle} : ${n} est écrit dans le dessin ${k}, avant que l'élève l'ait trouvé`);
       // Le vert ne fait que grandir : ce qui est trouvé reste trouvé.
       if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} : le dessin ${k} perd un morceau trouvé`);
     });
