@@ -77,6 +77,8 @@
     .hint-box { padding: 0px 40px; display: none; justify-content: center; }
     .correction-box { padding: 0px 40px 10px 40px; text-align: center; display: none; margin-top: -15px; }
     .correction-text { font-size: 2.8rem; font-weight: bold; margin: 0; }
+    /* Écran étroit : le schéma rapetisse, la remontée de -15px cachait le nombre vert sous l'accolade. */
+    @media (max-width: 760px) { .correction-box { margin-top: 0; } }
     
     .stage-wrap { display: flex; justify-content: center; align-items: flex-start; width: 100%; }
     svg { width: 100%; max-width: 950px; height: auto; max-height: 50vh; }
@@ -741,14 +743,16 @@
         if (q.mode === 'direct' && q.den !== 1 && q.num < q.den) {
             // Un peu plus de respiration sous les nouveaux gabarits à flèche.
             // 220/255 était trop serré ; 240/270 reste plus compact que l'ancien 300.
-            return (isCorrection && q.num > 1) ? 270 : 240;
+            // Niveau 0 (objets) : accolade au-dessus et en dessous en correction, même pour une moitié.
+            return (isCorrection && (q.num > 1 || q.level === 0)) ? 270 : 240;
         }
         if (q.mode === 'direct' && q.den !== 1 && q.num > q.den) {
             // Fractions supérieures à 1 : accolade globale en correction.
             return isCorrection ? 275 : 240;
         }
-        if (q.mode === 'direct' && q.den === 1) {
-            return 240;
+        if (q.den === 1 && (q.mode === 'direct' || q.mode === 'find_frac')) {
+            // Multiples « barres collées » : accolade sous les copies.
+            return 270;
         }
         return 300;
     }
@@ -789,6 +793,62 @@
         }
     }
 
+    // Niveau 0 des gabarits « barres collées » : objets étalés sur la barre, un par place.
+    // Même écart en haut et en bas, donc les objets du tout tombent au-dessus de ceux des parts.
+    function drawObjetsEtales(svg, x, y, w, h, count, emoji, op = 1) {
+        if (!count) return;
+        const sp = w / count;
+        const taille = Math.min(26, sp * 0.72);
+        for (let i = 0; i < count; i++) {
+            let txt = createSVG("text", {
+                x: x + sp/2 + i*sp, y: y + h/2 + taille*0.32,
+                "text-anchor": "middle", "font-size": taille.toFixed(1), opacity: op
+            });
+            txt.textContent = emoji;
+            svg.appendChild(txt);
+        }
+    }
+
+    // Trait d'écriture pâle au milieu d'une case (fiche imprimée avec gabarits).
+    function drawTraitEcriture(svg, xPart, wPart, y, minHalf = 24) {
+        let lineHalf = Math.min(70, Math.max(minHalf, wPart * 0.32));
+        svg.appendChild(createSVG("line", {
+            x1: xPart + wPart/2 - lineHalf, y1: y,
+            x2: xPart + wPart/2 + lineHalf, y2: y,
+            stroke: "#1f2a44", "stroke-width": "2.5", opacity: "0.25"
+        }));
+    }
+
+    // Valeur d'une part, écrite au milieu de la case (correction).
+    function drawValeurPart(svg, xPart, wPart, y, hBar, value, opacity = null) {
+        let fSize = wPart < 65 ? "16" : (wPart < 100 ? "20" : "30");
+        let attrs = {
+            x: xPart + wPart/2, y: y + hBar/2 + 10,
+            "text-anchor": "middle", "font-weight": "bold", "font-size": fSize, fill: "#1f2a44"
+        };
+        if (opacity !== null) attrs.opacity = opacity;
+        let txt = createSVG("text", attrs);
+        txt.textContent = fmt(value);
+        svg.appendChild(txt);
+    }
+
+    // Deux mots empilés dans une case (indice) : « une / part », « un / tiers »…
+    function drawDeuxMots(svg, xPart, wPart, y, mot1, mot2) {
+        let fSize = wPart < 65 ? "14" : "20";
+        let t1 = createSVG("text", {
+            x: xPart + wPart/2, y: y + (wPart < 65 ? 22 : 24),
+            "text-anchor": "middle", "font-weight": "bold", "font-size": fSize, fill: "#1f2a44"
+        });
+        t1.textContent = mot1;
+        svg.appendChild(t1);
+        let t2 = createSVG("text", {
+            x: xPart + wPart/2, y: y + (wPart < 65 ? 42 : 46),
+            "text-anchor": "middle", "font-weight": "bold", "font-size": fSize, fill: "#1f2a44"
+        });
+        t2.textContent = mot2;
+        svg.appendChild(t2);
+    }
+
     function drawSVGFraction(q, isCorrection, svgContainer, yOffset = 0, reqW = 1000, forceX = null, isPrint = false) {
       let wTop = 600; 
       let baseParts = q.den === 1 ? q.num : q.den;
@@ -814,93 +874,99 @@
       const familyNumber = q.den === 1 ? q.num : q.den;
       const baseColor = colors[familyNumber] || "var(--c-10)";
 
-      // Nouveau gabarit « collection de départ -> multiple »
-      // Catégorie 2 : double, triple, quadruple, quintuple, décuple.
-      // En haut : la collection de départ répétée ; en bas : le multiple complet.
-      if (q.mode === 'direct' && q.den === 1) {
+      // Gabarit « barres collées » des multiples (03/12/2026)
+      // Catégorie 2 : double, triple, quadruple, quintuple, décuple, et « Trouver un multiple ».
+      // En haut : la quantité, UNE seule part. En bas, collées dessous : les copies de la quantité,
+      // toutes coloriées. Une accolade sous les copies donne le multiple : la barre du bas est
+      // donc 2, 3… 10 fois plus longue que celle du haut (le double ne ressemble plus à la moitié).
+      if (q.den === 1 && (q.mode === 'direct' || q.mode === 'find_frac')) {
           const mults_names = { 2: "DOUBLE", 3: "TRIPLE", 4: "QUADRUPLE", 5: "QUINTUPLE", 10: "DÉCUPLE" };
-          const partVal = q.totalVal;
+          const ink = "#1f2a44";
+          const cherche = q.mode === 'find_frac';
+          // « Trouver un multiple » avant la correction : gris neutre, la couleur de la famille donnerait la réponse.
+          const neutre = cherche && !isCorrection;
+          const neutreFill = isPrint ? "white" : "#e2e8f0";
 
-          // Flèche courbe : passage de la collection de départ vers le multiple.
+          // Flèche courbe : de la quantité vers le multiple.
           svgContainer.appendChild(createSVG("path", {
               d: `M ${xStart - 24} ${yTop + hBar/2} C ${xStart - 52} ${yTop + hBar*0.70}, ${xStart - 52} ${yBot + hBar*0.30}, ${xStart - 18} ${yBot + hBar/2}`,
               fill: "none", stroke: "#5f6368", "stroke-width": "2.5",
               "marker-end": "url(#arrowHead)", opacity: "0.85"
           }));
 
-          // Haut : première collection coloriée, répétitions blanches et pointillées.
+          // Haut : la quantité, une seule part.
+          svgContainer.appendChild(createSVG("rect", {
+              x: xStart, y: yTop, width: wPart, height: hBar,
+              fill: neutre ? neutreFill : baseColor, stroke: ink, "stroke-width": "2.5",
+              "fill-opacity": neutre ? "1" : "0.15"
+          }));
+          if (isPrint) {
+              if (cherche) drawValeurPart(svgContainer, xStart, wPart, yTop, hBar, q.totalVal, "0.3");
+              else drawTraitEcriture(svgContainer, xStart, wPart, yTop + hBar/2, 18);
+          } else if (q.level === 0) {
+              drawObjetsEtales(svgContainer, xStart, yTop, wPart, hBar, q.totalVal, q.emoji);
+          } else if (isCorrection || cherche) {
+              drawValeurPart(svgContainer, xStart, wPart, yTop, hBar, q.totalVal);
+          } else {
+              drawDeuxMots(svgContainer, xStart, wPart, yTop, "une", "part");
+          }
+
+          if (neutre) {
+              // « Trouver un multiple », indice : on connaît la longueur d'arrivée, pas le nombre de copies.
+              svgContainer.appendChild(createSVG("rect", {
+                  x: xStart, y: yBot, width: wTop, height: hBar,
+                  fill: neutreFill, stroke: ink, "stroke-width": "2.5", "fill-opacity": "1"
+              }));
+              if (q.level === 0 && !isPrint) {
+                  drawObjetsEtales(svgContainer, xStart, yBot, wTop, hBar, q.calcVal, q.emoji);
+              } else {
+                  drawValeurPart(svgContainer, xStart, wTop, yBot, hBar, q.calcVal, isPrint ? "0.3" : null);
+              }
+              if (!isPrint) {
+                  let txtQ = createSVG("text", {
+                      x: xStart + wTop/2, y: yBot + hBar + 52,
+                      "text-anchor": "middle", "font-weight": "bold", "font-size": "30", fill: ink
+                  });
+                  txtQ.textContent = "LE … ?";
+                  svgContainer.appendChild(txtQ);
+              }
+              return;
+          }
+
+          // Bas : les copies, collées sous la quantité, toutes coloriées.
           for (let i = 0; i < q.num; i++) {
               let xPart = xStart + i*wPart;
-              let rectAttrs = {
-                  x: xPart, y: yTop, width: wPart, height: hBar,
-                  fill: i === 0 ? baseColor : "white",
-                  stroke: "#1f2a44", "stroke-width": "2.5",
-                  "fill-opacity": i === 0 ? "0.35" : "0"
-              };
-              if (i > 0) rectAttrs["stroke-dasharray"] = "6,4";
-              svgContainer.appendChild(createSVG("rect", rectAttrs));
-
+              svgContainer.appendChild(createSVG("rect", {
+                  x: xPart, y: yBot, width: wPart, height: hBar,
+                  fill: baseColor, stroke: ink, "stroke-width": "2.5", "fill-opacity": "0.35"
+              }));
               if (isPrint) {
-                  if (i === 0) {
-                      let lineHalf = Math.min(70, Math.max(18, wPart * 0.32));
-                      svgContainer.appendChild(createSVG("line", {
-                          x1: xPart + wPart/2 - lineHalf, y1: yTop + hBar/2,
-                          x2: xPart + wPart/2 + lineHalf, y2: yTop + hBar/2,
-                          stroke: "#1f2a44", "stroke-width": "2.5", opacity: "0.25"
-                      }));
-                  }
+                  drawTraitEcriture(svgContainer, xPart, wPart, yBot + hBar/2, 18);
               } else if (q.level === 0) {
-                  if (isCorrection || i === 0) {
-                      drawEmojiGroup(svgContainer, xPart, yTop, wPart, hBar, partVal, q.emoji, i === 0 ? 1 : 0.65, false);
-                  }
+                  if (isCorrection) drawObjetsEtales(svgContainer, xPart, yBot, wPart, hBar, q.totalVal, q.emoji);
               } else if (isCorrection) {
-                  let fSizeTop = wPart < 65 ? "16" : (wPart < 100 ? "20" : "30");
-                  let txtTopPart = createSVG("text", {
-                      x: xPart + wPart/2, y: yTop + hBar/2 + 10,
-                      "text-anchor": "middle", "font-weight": "bold", "font-size": fSizeTop, fill: "#1f2a44"
-                  });
-                  txtTopPart.textContent = fmt(partVal);
-                  svgContainer.appendChild(txtTopPart);
-              } else if (i === 0) {
-                  let fSizePart = wPart < 65 ? "14" : "20";
-                  let txtPref = createSVG("text", {
-                      x: xPart + wPart/2, y: yTop + (wPart < 65 ? 22 : 24),
-                      "text-anchor": "middle", "font-weight": "bold", "font-size": fSizePart, fill: "#1f2a44"
-                  });
-                  txtPref.textContent = "une";
-                  svgContainer.appendChild(txtPref);
-                  let txtWord = createSVG("text", {
-                      x: xPart + wPart/2, y: yTop + (wPart < 65 ? 42 : 46),
-                      "text-anchor": "middle", "font-weight": "bold", "font-size": fSizePart, fill: "#1f2a44"
-                  });
-                  txtWord.textContent = "part";
-                  svgContainer.appendChild(txtWord);
+                  drawValeurPart(svgContainer, xPart, wPart, yBot, hBar, q.totalVal);
+              } else {
+                  drawDeuxMots(svgContainer, xPart, wPart, yBot, "une", "part");
               }
           }
 
-          // Bas : le multiple complet.
-          svgContainer.appendChild(createSVG("rect", {
-              x: xStart, y: yBot, width: wTop, height: hBar,
-              fill: baseColor, stroke: "#1f2a44", "stroke-width": "2.5", "fill-opacity": "0.15"
-          }));
+          // Niveau 0, correction : la quantité de départ au-dessus de la part du haut.
+          if (!isPrint && isCorrection && q.level === 0) {
+              drawBrace(svgContainer, xStart, yTop - 6, wPart, fmt(q.totalVal), true, ink, "26");
+          }
 
+          // Accolade sous les copies : le multiple.
+          const yBrace = yBot + hBar + 10;
           if (isPrint) {
-              svgContainer.appendChild(createSVG("line", {
-                  x1: xStart + wTop/2 - 110, y1: yBot + hBar/2,
-                  x2: xStart + wTop/2 + 110, y2: yBot + hBar/2,
-                  stroke: "#1f2a44", "stroke-width": "2.5", opacity: "0.25"
-              }));
-          } else if (q.level === 0) {
-              if (isCorrection) {
-                  drawEmojiGroup(svgContainer, xStart, yBot, wTop, hBar, q.calcVal, q.emoji, 1, true);
-              }
+              drawBrace(svgContainer, xStart, yBrace, wTop, "", false, ink);
+              drawTraitEcriture(svgContainer, xStart, wTop, yBrace + 48);
           } else {
-              let txtBottom = createSVG("text", {
-                  x: xStart + wTop/2, y: yBot + hBar/2 + 8,
-                  "text-anchor": "middle", "font-weight": "bold", "font-size": "26", fill: "#1f2a44"
-              });
-              txtBottom.textContent = isCorrection ? fmt(q.calcVal) : "LE " + mults_names[q.num];
-              svgContainer.appendChild(txtBottom);
+              let label;
+              if (cherche) label = "LE " + mults_names[q.num] + " DE " + fmt(q.totalVal);   // le multiple DE la quantité
+              else if (isCorrection) label = fmt(q.calcVal);
+              else label = "LE " + mults_names[q.num];
+              drawBrace(svgContainer, xStart, yBrace, wTop, label, false, isCorrection ? "var(--success)" : ink, "32");
           }
 
           return;
@@ -935,7 +1001,8 @@
                   stroke: "#1f2a44", "stroke-width": "2.5", opacity: "0.25"
               }));
           } else if (q.level === 0) {
-              drawEmojiGroup(svgContainer, xStart, yTop, wTop, hBar, q.totalVal, q.emoji, 1, true);
+              // Objets étalés sur tout le tout, au-dessus de ceux des parts (plus serrés au milieu).
+              drawObjetsEtales(svgContainer, xStart, yTop, wTop, hBar, q.totalVal, q.emoji);
           } else {
               let topText = isCorrection ? fmt(q.totalVal) : "LE TOUT";
               let txtTopSVG = createSVG("text", {
@@ -963,7 +1030,7 @@
                   }));
               } else if (q.level === 0) {
                   if (isCorrection) {
-                      drawEmojiGroup(svgContainer, xPart, yBot, wPart, hBar, partVal, q.emoji, 1, false);
+                      drawObjetsEtales(svgContainer, xPart, yBot, wPart, hBar, partVal, q.emoji);
                   }
               } else if (isCorrection) {
                   let fSizeBot = wPart < 65 ? "16" : (wPart < 100 ? "20" : "30");
@@ -1009,9 +1076,25 @@
               }
           }
 
+          // Parts non prises : elles valent autant que les autres (« 10 et 10 » pour la moitié de 20).
+          // Fiche : un trait d'écriture dans chaque part ; correction : la valeur, ou les objets pâles.
+          for (let i = highlightedParts; i < q.den; i++) {
+              let xPart = xStart + i*wPart;
+              if (isPrint) {
+                  drawTraitEcriture(svgContainer, xPart, wPart, yBot + hBar/2);
+              } else if (isCorrection) {
+                  if (q.level === 0) drawObjetsEtales(svgContainer, xPart, yBot, wPart, hBar, partVal, q.emoji, 0.45);
+                  else drawValeurPart(svgContainer, xPart, wPart, yBot, hBar, partVal);
+              }
+          }
+
           // Correction des fractions composées : valeur de chaque part + résultat regroupé.
-          if (!isPrint && isCorrection && highlightedParts > 1) {
+          // Niveau 0 (objets) : accolade aussi pour une seule part prise, et le tout au-dessus.
+          if (!isPrint && isCorrection && (highlightedParts > 1 || q.level === 0)) {
               drawBrace(svgContainer, xStart, yBot + hBar + 10, highlightedParts*wPart, fmt(q.calcVal), false, "var(--success)", "32");
+          }
+          if (!isPrint && isCorrection && q.level === 0) {
+              drawBrace(svgContainer, xStart, yTop - 6, wTop, fmt(q.totalVal), true, "#1f2a44", "26");
           }
 
           return;
@@ -1044,7 +1127,8 @@
                   stroke: "#1f2a44", "stroke-width": "2.5", opacity: "0.25"
               }));
           } else if (q.level === 0) {
-              drawEmojiGroup(svgContainer, xStart, yTop, wTop, hBar, q.totalVal, q.emoji, 1, true);
+              // Objets étalés sur tout le tout, au-dessus de ceux des parts (plus serrés au milieu).
+              drawObjetsEtales(svgContainer, xStart, yTop, wTop, hBar, q.totalVal, q.emoji);
           } else {
               let topText = isCorrection ? fmt(q.totalVal) : "LE TOUT";
               let txtTopSVG = createSVG("text", {
@@ -1072,7 +1156,7 @@
                   }));
               } else if (q.level === 0) {
                   if (isCorrection) {
-                      drawEmojiGroup(svgContainer, xPart, yBot, wPart, hBar, partVal, q.emoji, 1, false);
+                      drawObjetsEtales(svgContainer, xPart, yBot, wPart, hBar, partVal, q.emoji);
                   }
               } else if (isCorrection) {
                   let fSizeBot = wPart < 65 ? "16" : (wPart < 100 ? "20" : "30");
@@ -1113,6 +1197,10 @@
           // Correction : accolade globale sous toute la fraction demandée.
           if (!isPrint && isCorrection) {
               drawBrace(svgContainer, xStart, yBot + hBar + 10, q.num*wPart, fmt(q.calcVal), false, "var(--success)", "32");
+          }
+          // Niveau 0 (objets) : le tout au-dessus de la barre du haut.
+          if (!isPrint && isCorrection && q.level === 0) {
+              drawBrace(svgContainer, xStart, yTop - 6, wTop, fmt(q.totalVal), true, "#1f2a44", "26");
           }
 
           return;
