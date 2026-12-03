@@ -2269,7 +2269,13 @@
     const vu = cle => !cache || finiVu || (ecrit && ordre.indexOf(cle) < o.trouves);
     // Un nombre venu d'une accolade prend la place d'une case (plus large).
     const largeurs = l => l.jetons.map((t, k) => ((l.nouveaux || []).includes(k) ? Math.max(48, largeurJeton(t) + 14) : largeurJeton(t)));
-    const W = Math.max(260, ...o.lignes.map(l => largeurs(l).reduce((a, b) => a + b, 0))) + 2 * marge;
+    // Lot 5e-B1 (choix de Gwenaël du 03/12) : au collège (`egal`), un « = »
+    // au début de chaque ligne après la première, en colonne, et les lignes
+    // alignées à gauche, comme au cahier.
+    const EGAL = o.egal ? 36 : 0;
+    const plusLongue = Math.max(...o.lignes.map(l => largeurs(l).reduce((a, b) => a + b, 0)));
+    const W = Math.max(260, plusLongue + EGAL) + 2 * marge;
+    const debutAligne = (W - plusLongue - EGAL) / 2 + EGAL;
     const H = haut + o.lignes.length * ligne;
     // À sa taille (un peu réduite) : un escalier étroit ne prend pas toute
     // la largeur, il deviendrait trop haut.
@@ -2278,7 +2284,8 @@
       const y = haut + i * ligne;
       const ws = largeurs(l);
       const total = ws.reduce((a, b) => a + b, 0);
-      let x = (W - total) / 2;
+      let x = o.egal ? debutAligne : (W - total) / 2;
+      if (o.egal && i > 0) s += `<text x="${debutAligne - EGAL / 2}" y="${y + 31}" text-anchor="middle" font-size="${police}" font-weight="400" fill="#143451">=</text>`;
       const bords = [];
       l.jetons.forEach((t, k) => {
         const venu = (l.nouveaux || []).indexOf(k);
@@ -2309,6 +2316,12 @@
     const vu = !o.masque || Boolean(o.fini);
     const premiere = o.lignes[0].jetons.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
     const fin = o.lignes[o.lignes.length - 1].valeurs[0];
+    if (o.egal) {
+      const [a, b] = o.lignes[0].sous[0];
+      let jetons = o.lignes[0].jetons.slice(a, b + 1);
+      if (jetons[0] === "(" && jetons[jetons.length - 1] === ")") jetons = jetons.slice(1, -1);
+      return `${premiere} : d’abord ${jetons.join(" ")}, puis le reste, une ligne après l’autre. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
+    }
     return `${premiere} : d'abord ce qui est entre parenthèses, puis le reste. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
   }
 
@@ -5243,12 +5256,228 @@
     return `${o.texte}${o.ecrit ? `, c’est ${o.ecrit}` : ""}. Les positifs : ${relatif(o.sp)}. Les négatifs : ${relatif(o.sm)}. ${cache ? "Le résultat est à trouver." : `Le résultat : ${relatif(exact(o.sp + o.sm))}.`}`;
   }
 
+  // ------------------------------------- le carré quadrillé (lot 5e-B1, X1)
+
+  // L'aide des carrés (comme Automatismes V2 et le cours de Gwenaël) : un
+  // carré de n carreaux de côté.
+  //   o : {n, mode : "aire" (le côté est donné, l'aire « ? ») | "cote" (les
+  //        n² carreaux, le côté « ? ») | "decomposition" (11² et 12² : le
+  //        carré coupé après 10 colonnes), masque, trouves (J'écris : les
+  //        étapes faites), fini}
+  // Rien de vert au début ; ce qui est trouvé passe au vert ; révélé : tout
+  // écrit, sans vert.
+  const QUADRILLE = Object.freeze({cote: 180, gauche: 72, haut: 50, fond: "#dce7f7", trait: "#9fb6c6", bord: "#143451"});
+  function carreQuadrille(o) {
+    const {cote, gauche, haut, fond, trait, bord} = QUADRILLE;
+    const n = o.n;
+    const cache = Boolean(o.masque);
+    const fait = Number.isInteger(o.trouves) ? o.trouves : 0;
+    const finiVu = !cache || Boolean(o.fini);
+    const etat = vu => (!cache ? "" : vu ? "trouve" : "cherche");
+    const decompose = o.mode === "decomposition";
+    if (n === 0) {
+      return `<svg class="dc-quadrille" viewBox="0 0 300 64" role="img" aria-label="${decrireQuadrille(o)}">`
+        + `<text x="150" y="40" text-anchor="end" font-size="22" font-weight="700" fill="${bord}">0 × 0 =</text>`
+        + pastille(186, 33, finiVu ? "0" : "?", etat(finiVu), 21) + "</svg>";
+    }
+    const c = cote / n;
+    const r = n - 10;
+    const droite = gauche + cote;
+    const W = droite + (decompose ? 130 : 40);
+    const H = haut + cote + 64;
+    let s = `<svg class="dc-quadrille" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireQuadrille(o)}">`;
+    if (decompose) {
+      s += `<rect x="${gauche}" y="${haut}" width="${10 * c}" height="${cote}" fill="${cache && fait >= 1 ? "#e5f7eb" : fond}"/>`;
+      s += hachuresSvg(gauche + 10 * c, haut, r * c, cote, "#5d86c8");
+    } else {
+      s += `<rect x="${gauche}" y="${haut}" width="${cote}" height="${cote}" fill="${cache && finiVu ? "#e5f7eb" : fond}"/>`;
+    }
+    for (let k = 1; k < n; k += 1) {
+      s += `<line x1="${gauche + k * c}" y1="${haut}" x2="${gauche + k * c}" y2="${haut + cote}" stroke="${trait}" stroke-width="1"/>`;
+      s += `<line x1="${gauche}" y1="${haut + k * c}" x2="${droite}" y2="${haut + k * c}" stroke="${trait}" stroke-width="1"/>`;
+    }
+    s += `<rect x="${gauche}" y="${haut}" width="${cote}" height="${cote}" fill="none" stroke="${bord}" stroke-width="2.6"/>`;
+    // Le côté : en haut et à gauche (« ? » quand on le cherche).
+    const coteCherche = o.mode === "cote" && cache && !finiVu;
+    const texteCote = coteCherche ? "?" : nombre(n);
+    if (decompose) {
+      s += `<line x1="${gauche + 10 * c}" y1="${haut - 6}" x2="${gauche + 10 * c}" y2="${haut + cote + 6}" stroke="${bord}" stroke-width="5"/>`;
+      s += accoladeHaut(gauche + 2, gauche + 10 * c - 2, haut - 3, "10") + accoladeHaut(gauche + 10 * c + 2, droite - 2, haut - 3, nombre(r));
+    } else if (o.mode === "cote") {
+      s += `<path d="M${gauche + 2} ${haut - 3} Q${gauche + 2} ${haut - 11} ${gauche + 12} ${haut - 11} L${droite - 12} ${haut - 11} Q${droite - 2} ${haut - 11} ${droite - 2} ${haut - 3}" fill="none" stroke="${bord}" stroke-width="2"/>`;
+      s += pastille((gauche + droite) / 2, haut - 30, texteCote, etat(finiVu), 18);
+    } else {
+      s += accoladeHaut(gauche + 2, droite - 2, haut - 3, nombre(n));
+    }
+    s += `<line x1="${gauche - 14}" y1="${haut}" x2="${gauche - 14}" y2="${haut + cote}" stroke="${bord}" stroke-width="2"/>`
+      + `<line x1="${gauche - 20}" y1="${haut}" x2="${gauche - 8}" y2="${haut}" stroke="${bord}" stroke-width="2"/>`
+      + `<line x1="${gauche - 20}" y1="${haut + cote}" x2="${gauche - 8}" y2="${haut + cote}" stroke="${bord}" stroke-width="2"/>`;
+    s += o.mode === "cote"
+      ? pastille(gauche - 46, haut + cote / 2, texteCote, etat(finiVu), 17)
+      : `<text x="${gauche - 22}" y="${haut + cote / 2 + 7}" text-anchor="end" font-size="19" font-weight="700" fill="${bord}">${nombre(n)}</text>`;
+    const y = haut + cote + 36;
+    const mx = (gauche + droite) / 2;
+    if (decompose) {
+      // Les deux morceaux, chacun son produit ; dessous, le carré entier.
+      const boite = (cx, cy, calcul, valeur, vu) => {
+        const lw = Math.max(calcul.length * 11 + 14, 56);
+        return `<rect x="${cx - lw / 2}" y="${cy - 34}" width="${lw}" height="30" rx="8" fill="#fff" stroke="${trait}" stroke-width="1.5"/>`
+          + `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="18" fill="${bord}">${calcul}</text>`
+          + pastille(cx, cy + 18, vu ? valeur : "?", etat(vu), 19);
+      };
+      s += boite(gauche + 5 * c, haut + cote / 2, `${nombre(n)} × 10`, nombre(10 * n), !cache || fait >= 1);
+      const xd = droite + 66;
+      s += `<line x1="${gauche + (10 + r / 2) * c}" y1="${haut + cote / 2}" x2="${xd - 36}" y2="${haut + cote / 2}" stroke="${trait}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += boite(xd, haut + cote / 2, `${nombre(n)} × ${nombre(r)}`, nombre(n * r), !cache || fait >= 2);
+      s += `<text x="${mx - 4}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${bord}">${nombre(n)}² =</text>`
+        + pastille(mx + 36, y, finiVu ? nombre(n * n) : "?", etat(finiVu), 20);
+    } else if (o.mode === "cote") {
+      s += `<text x="${mx}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${bord}">${nombre(n * n)} carreaux</text>`;
+    } else {
+      s += `<text x="${mx + 6}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${bord}">${nombre(n)} × ${nombre(n)} =</text>`
+        + pastille(mx + 44, y, finiVu ? nombre(n * n) : "?", etat(finiVu), 20);
+    }
+    return s + "</svg>";
+  }
+  function decrireQuadrille(o) {
+    const vu = !o.masque || Boolean(o.fini);
+    const n = o.n;
+    if (n === 0) return `Zéro carreau de côté : 0 × 0 = ${vu ? "0" : "un nombre à trouver"}.`;
+    if (o.mode === "cote") return `Un carré de ${nombre(n * n)} carreaux. Son côté : ${vu ? `${nombre(n)} carreaux` : "un nombre à trouver"}.`;
+    if (o.mode === "decomposition") return `Un carré de ${nombre(n)} carreaux de côté, coupé après 10 colonnes : ${nombre(n)} × 10 et ${nombre(n)} × ${nombre(n - 10)}. En tout : ${vu ? nombre(n * n) : "un nombre à trouver"}.`;
+    return `Un carré de ${nombre(n)} carreaux de côté : ${nombre(n)} rangées de ${nombre(n)}. En tout : ${vu ? nombre(n * n) : "un nombre à trouver"}.`;
+  }
+
+  // ------------------------------------------- le cube (lot 5e-B1, X1-3)
+
+  // n couches de n × n petits cubes, en perspective cavalière (comme l'appli
+  // du pavé droit de maths&go) : chaque face visible quadrillée.
+  //   o : {n, cote (on cherche le nombre : « 125 = □³ »), masque, trouves, fini}
+  const CUBE = Object.freeze({arete: 120, fuite: 0.5, gauche: 50, haut: 16, face: "#dce7f7", dessus: "#eef4fb", cote: "#c3d6ef", trait: "#5b7286", bord: "#143451"});
+  function cubeImage(o) {
+    const {arete: E, fuite, gauche, haut} = CUBE;
+    const n = o.n;
+    const cache = Boolean(o.masque);
+    const finiVu = !cache || Boolean(o.fini);
+    const etat = vu => (!cache ? "" : vu ? "trouve" : "cherche");
+    const dx = E * fuite * Math.cos(Math.PI / 4);
+    const dy = E * fuite * Math.sin(Math.PI / 4);
+    const x0 = gauche;
+    const y0 = haut + dy;
+    const mx = x0 + (E + dx) / 2;
+    const etapes = Number.isInteger(o.trouves) ? o.trouves : 0;
+    const milieu = !o.cote && cache && etapes >= 1 && !finiVu ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
+    const ligne = o.cote ? "" : `${nombre(n)} × ${nombre(n)} × ${nombre(n)}${milieu} =`;
+    const W = Math.max(x0 + E + dx + 24, mx + ligne.length * 5.6 + 80);
+    const H = y0 + E + 64;
+    const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    let s = `<svg class="dc-cube" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${decrireCube(o)}">`;
+    s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E, y0)} Z" fill="${CUBE.dessus}"/>`;
+    s += `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + E - dy)} L${p(x0 + E, y0 + E)} Z" fill="${CUBE.cote}"/>`;
+    s += `<rect x="${x0}" y="${y0}" width="${E}" height="${E}" fill="${CUBE.face}"/>`;
+    const c = E / n;
+    let g = "";
+    for (let k = 1; k < n; k += 1) {
+      g += `M${p(x0 + k * c, y0)} L${p(x0 + k * c, y0 + E)} M${p(x0, y0 + k * c)} L${p(x0 + E, y0 + k * c)}`;
+      g += ` M${p(x0 + k * c, y0)} L${p(x0 + k * c + dx, y0 - dy)} M${p(x0 + k * dx / n, y0 - k * dy / n)} L${p(x0 + E + k * dx / n, y0 - k * dy / n)}`;
+      g += ` M${p(x0 + E + k * dx / n, y0 - k * dy / n)} L${p(x0 + E + k * dx / n, y0 + E - k * dy / n)} M${p(x0 + E, y0 + k * c)} L${p(x0 + E + dx, y0 + k * c - dy)}`;
+    }
+    s += `<path d="${g}" stroke="${CUBE.trait}" stroke-width="1" fill="none"/>`;
+    s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + E - dy)} L${p(x0 + E, y0 + E)} L${p(x0, y0 + E)} Z M${p(x0, y0)} L${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} M${p(x0 + E, y0)} L${p(x0 + E, y0 + E)}" stroke="${CUBE.bord}" stroke-width="2.4" fill="none" stroke-linejoin="round"/>`;
+    // L'arête, à gauche : n (ou « ? »).
+    const encre = o.cote && cache ? (finiVu ? "#147447" : "#0755b8") : CUBE.bord;
+    const cote = o.cote && cache && !finiVu ? "?" : nombre(n);
+    s += `<line x1="${x0 - 14}" y1="${y0}" x2="${x0 - 14}" y2="${y0 + E}" stroke="${CUBE.bord}" stroke-width="2"/>`
+      + `<line x1="${x0 - 20}" y1="${y0}" x2="${x0 - 8}" y2="${y0}" stroke="${CUBE.bord}" stroke-width="2"/>`
+      + `<line x1="${x0 - 20}" y1="${y0 + E}" x2="${x0 - 8}" y2="${y0 + E}" stroke="${CUBE.bord}" stroke-width="2"/>`
+      + `<text x="${x0 - 22}" y="${y0 + E / 2 + 7}" text-anchor="end" font-size="19" font-weight="700" fill="${encre}">${cote}</text>`;
+    const y = y0 + E + 36;
+    if (o.cote) {
+      s += `<text x="${mx}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${encre}">${cote} × ${cote} × ${cote} = ${nombre(n ** 3)}</text>`;
+    } else {
+      s += `<text x="${mx + 20}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${CUBE.bord}">${ligne}</text>`
+        + pastille(mx + 64, y, finiVu ? nombre(n ** 3) : "?", etat(finiVu), 20);
+    }
+    return s + "</svg>";
+  }
+  function decrireCube(o) {
+    const vu = !o.masque || Boolean(o.fini);
+    if (o.cote) return `Un cube de ${nombre(o.n ** 3)} petits cubes. Sur une arête : ${vu ? nombre(o.n) : "un nombre à trouver"}.`;
+    return `Un cube de ${nombre(o.n)} couches de ${nombre(o.n)} × ${nombre(o.n)} petits cubes. En tout : ${vu ? nombre(o.n ** 3) : "un nombre à trouver"}.`;
+  }
+
+  // ------------------------------ le facteur commun (lot 5e-B1, C5-1)
+
+  // 17 × 5 + 3 × 5 : deux rectangles de même hauteur (5) collés, 17 et 3 de
+  // long : ensemble, 20 × 5. 8 × 34 − 8 × 4 : le rectangle de 34, dont on
+  // retire une bande de 4 (hachurée) : il reste 30 × 8.
+  //   o : {k, a, b, diff, textes (les deux produits, comme écrits), masque,
+  //        trouves (J'écris : 1, la somme des facteurs ; 2, le produit)}
+  // (Plus étroit que le rectangle d'M8 : au téléphone, ses calculs restent
+  // lisibles.)
+  const FACTEUR = Object.freeze({largeur: 440, gauche: 56, droite: 426, haut: 46, hauteur: 104, petit: 112});
+  function facteurCommun(o) {
+    const {largeur: W, gauche, droite, haut, hauteur, petit} = FACTEUR;
+    const L = droite - gauche;
+    const cache = Boolean(o.masque);
+    const etape = cache ? (Number.isInteger(o.trouves) ? o.trouves : 0) : 2;
+    const total = o.diff ? o.a - o.b : o.a + o.b;
+    const H = haut + hauteur + 72;
+    const wb = Math.max(petit, L * o.b / (o.diff ? o.a : o.a + o.b));
+    const xb = droite - wb;
+    let s = `<svg class="dc-facteur" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireFacteur(o)}">`;
+    s += `<line x1="${gauche - 16}" y1="${haut}" x2="${gauche - 16}" y2="${haut + hauteur}" stroke="#143451" stroke-width="2"/>`
+      + `<line x1="${gauche - 22}" y1="${haut}" x2="${gauche - 10}" y2="${haut}" stroke="#143451" stroke-width="2"/>`
+      + `<line x1="${gauche - 22}" y1="${haut + hauteur}" x2="${gauche - 10}" y2="${haut + hauteur}" stroke="#143451" stroke-width="2"/>`
+      + `<text x="${gauche - 26}" y="${haut + hauteur / 2 + 7}" text-anchor="end" font-size="19" font-weight="700" fill="#143451">${nombre(o.k)}</text>`;
+    const etiquette = (cx, texte) => {
+      const lw = Math.max(texte.length * 12 + 16, 60);
+      return `<rect x="${cx - lw / 2}" y="${haut + hauteur / 2 - 17}" width="${lw}" height="34" rx="8" fill="#fff" stroke="#9fb6c6" stroke-width="1.5"/>`
+        + `<text x="${cx}" y="${haut + hauteur / 2 + 7}" text-anchor="middle" font-size="21" fill="#143451">${texte}</text>`;
+    };
+    const fondGarde = cache && etape >= 2 ? "#e5f7eb" : "#dce7f7";
+    if (o.diff) {
+      s += `<rect x="${gauche}" y="${haut}" width="${xb - gauche}" height="${hauteur}" fill="${fondGarde}"/>`;
+      s += hachuresSvg(xb, haut, wb, hauteur, "#5b7286");
+      s += `<rect x="${gauche}" y="${haut}" width="${L}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3"/>`;
+      s += `<rect x="${xb}" y="${haut}" width="${wb}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3" stroke-dasharray="9 5"/>`;
+      s += accoladeHaut(gauche + 3, droite - 3, haut - 3, nombre(o.a));
+      s += etiquette((gauche + xb) / 2, o.textes[0]) + etiquette(xb + wb / 2, o.textes[1]);
+      s += `<text x="${xb + wb / 2}" y="${haut + hauteur + 30}" text-anchor="middle" font-size="17" font-weight="700" fill="#5b7286">on retire</text>`;
+    } else {
+      s += `<rect x="${gauche}" y="${haut}" width="${L}" height="${hauteur}" fill="${fondGarde}"/>`;
+      s += `<rect x="${gauche}" y="${haut}" width="${L}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3"/>`;
+      s += `<line x1="${xb}" y1="${haut - 6}" x2="${xb}" y2="${haut + hauteur + 6}" stroke="#143451" stroke-width="5"/>`;
+      s += accoladeHaut(gauche + 3, xb - 3, haut - 3, nombre(o.a)) + accoladeHaut(xb + 3, droite - 3, haut - 3, nombre(o.b));
+      s += etiquette((gauche + xb) / 2, o.textes[0]) + etiquette(xb + wb / 2, o.textes[1]);
+    }
+    const fin = o.diff ? xb : droite;
+    // (Le facteur commun à sa place : « 7 × ? » quand il est à gauche.)
+    const produit = t => (o.gauche ? `${nombre(o.k)} × ${t}` : `${t} × ${nombre(o.k)}`);
+    const t = etape === 0 ? produit("?") : etape === 1 ? `${produit(nombre(total))} = ?` : `${produit(nombre(total))} = ${nombre(total * o.k)}`;
+    s += accolade(gauche + 2, fin - 2, haut + hauteur + 4, t, cache && etape < 2, cache && etape >= 2);
+    return s + "</svg>";
+  }
+  function decrireFacteur(o) {
+    const cache = Boolean(o.masque);
+    const etape = cache ? (Number.isInteger(o.trouves) ? o.trouves : 0) : 2;
+    const total = o.diff ? o.a - o.b : o.a + o.b;
+    const debut = o.diff
+      ? `Un rectangle de ${nombre(o.a)} sur ${nombre(o.k)}, dont on retire une bande de ${nombre(o.b)} sur ${nombre(o.k)}`
+      : `Deux rectangles de même hauteur, ${nombre(o.k)} : ${nombre(o.a)} et ${nombre(o.b)} de long, collés`;
+    return `${debut}. Il reste ${etape >= 1 ? nombre(total) : "un nombre à trouver"} sur ${nombre(o.k)} : ${etape >= 2 ? nombre(total * o.k) : "un nombre à trouver"}.`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
     // (Lot 5e-A2 : les relatifs.)
     if (image.outil === "droite-relatifs") return droiteRelatifs(image);
     if (image.outil === "jetons-relatifs") return jetonsRelatifs(image);
     if (image.outil === "relatifs-ranges") return relatifsRanges(image);
+    // (Lot 5e-B1 : les carrés, les cubes, le facteur commun.)
+    if (image.outil === "carre-quadrille") return carreQuadrille(image);
+    if (image.outil === "cube") return cubeImage(image);
+    if (image.outil === "facteur-commun") return facteurCommun(image);
     if (image.outil === "carre-produit") return carreProduit(image);
     if (image.outil === "arrondis") return arrondis(image);
     if (image.outil === "tableau-fleches") return tableauFleches(image);

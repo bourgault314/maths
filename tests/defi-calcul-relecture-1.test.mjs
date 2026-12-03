@@ -57,7 +57,7 @@ const SANS_LIGNE = new Set(["M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-
 function evaluer(texte) {
   const jetons = espaces(texte).replace(/\b(g|€|L|kg|m)\b/g, "").replace(/moitié de/g, "½").replace(/double de/g, "‼")
     .replace(/(\d+)\/(\d+) de/g, "($1/$2)*").replace(/(\d) (?=\d{3}\b)/g, "$1")
-    .match(/\d+(,\d+)?|[()+−×÷/*½‼]/g);
+    .match(/\d+(,\d+)?|[()+−×÷/*½‼²³]/g);
   let i = 0;
   const voir = () => jetons[i];
   const prendre = () => jetons[i++];
@@ -68,7 +68,11 @@ function evaluer(texte) {
     if (j === "−") return -facteur();
     if (j === "½") return facteur() / 2;
     if (j === "‼") return facteur() * 2;
-    return Number(j.replace(",", "."));
+    // (Lot 5e-B1 : un carré, un cube — « 4² = 4 × 4 ».)
+    const v = Number(j.replace(",", "."));
+    if (voir() === "²") { prendre(); return v * v; }
+    if (voir() === "³") { prendre(); return v * v * v; }
+    return v;
   }
   function produit() {
     let v = facteur();
@@ -102,7 +106,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 170, "lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
+  assert.equal(NIVEAUX.length, 178, "lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";

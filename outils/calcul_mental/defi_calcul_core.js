@@ -2083,7 +2083,10 @@
     "M11-3",
     // palier 7, la 5e (lot 5e-A2, 02/12/2026, carte v3 du collège) : la
     // ligne des relatifs, dans l'ordre de la carte.
-    "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"
+    "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2",
+    // (Lot 5e-B1, 03/12/2026 : les priorités, les carrés et les cubes, les
+    // deux lignes à tour de rôle, chacune dans son ordre.)
+    "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2158,7 +2161,11 @@
     // Lot 5e-A2 (02/12/2026, carte v3 du collège) : « La 5e », sa première
     // ligne. Les autres lignes viennent aux lots 5e-B et 5e-C.
     7: Object.freeze([
-      Object.freeze(["Relatifs\u00a0: + et −", Object.freeze(["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"])])
+      Object.freeze(["Relatifs\u00a0: + et −", Object.freeze(["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"])]),
+      // (Lot 5e-B1 : « Décomposer avec les tables » viendra au bout de la
+      // ligne des carrés, au lot 5e-B2.)
+      Object.freeze(["Priorités", Object.freeze(["C2-1", "C2-2", "C2-3", "C2-4", "C5-1"])]),
+      Object.freeze(["Tables, carrés et cubes", Object.freeze(["X1-1", "X1-2", "X1-3"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -7010,17 +7017,21 @@
   // parenthèses). L'escalier (planche « choix-4 ») : à chaque ligne, les
   // parenthèses les plus à l'intérieur (ou, quand il n'en reste plus, le
   // dernier calcul) ; leur nombre prend leur place à la ligne suivante.
-  const OPERATIONS = Object.freeze({"+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b});
+  // (Lot 5e-B1 : le quotient et la puissance — « 36 ÷ 4 × 3 », « 3 × 5² »
+  // ; un nœud {op: "^", g, d} s'écrit en un seul jeton, « 5² ».)
+  const OPERATIONS = Object.freeze({"+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b, "^": (a, b) => a ** b});
+  const EXPOSANTS_ESCALIER = Object.freeze({2: "²", 3: "³"});
   const op = (signe, g, d, par = false) => Object.freeze({op: signe, g, d, par});
   const valeurDe = arbre => (typeof arbre === "number" ? arbre : OPERATIONS[arbre.op](valeurDe(arbre.g), valeurDe(arbre.d)));
   function jetonsDe(arbre) {
     if (typeof arbre === "number") return [f(arbre)];
+    if (arbre.op === "^") return [`${f(arbre.g)}${EXPOSANTS_ESCALIER[arbre.d]}`];
     const dedans = [...jetonsDe(arbre.g), arbre.op, ...jetonsDe(arbre.d)];
     return arbre.par ? ["(", ...dedans, ")"] : dedans;
   }
   // « 3 × (10 − 6) » : pas d'espace après « ( » ni avant « ) ».
   const ecrireJetons = jetons => jetons.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
-  const nombresDe = arbre => (typeof arbre === "number" ? [arbre] : [...nombresDe(arbre.g), ...nombresDe(arbre.d)]);
+  const nombresDe = arbre => (typeof arbre === "number" ? [arbre] : arbre.op === "^" ? [arbre.g] : [...nombresDe(arbre.g), ...nombresDe(arbre.d)]);
   // De gauche à droite, sans les parenthèses (3 × (10 − 6) → 3 × 10 − 6 = 24).
   function gaucheADroite(arbre) {
     const jetons = jetonsDe(arbre).filter(t => t !== "(" && t !== ")");
@@ -7045,7 +7056,21 @@
         chercher(noeud.g); chercher(noeud.d);
       };
       chercher(courant);
-      if (!cibles.length) cibles.push(courant);
+      // (Lot 5e-B1 : sans parenthèses, les calculs dont les deux côtés sont
+      // déjà des nombres — « 3 + 4 × 8 » : 4 × 8 ; « 10 − 3 + 2 » : 10 − 3 ;
+      // « 3² + 4² » : les deux carrés. À l'école, il n'en reste qu'un : le
+      // tout, comme avant.)
+      if (!cibles.length) {
+        const nombreOuVenu = noeud => typeof noeud === "number" || noeud.feuille;
+        const prets = [];
+        const voir = noeud => {
+          if (nombreOuVenu(noeud)) return;
+          if (nombreOuVenu(noeud.g) && nombreOuVenu(noeud.d)) { prets.push(noeud); return; }
+          voir(noeud.g); voir(noeud.d);
+        };
+        voir(courant);
+        cibles.push(...(prets.length ? prets : [courant]));
+      }
       // Les jetons, et la place de chaque cible et de chaque nombre venu.
       const jetons = [];
       const places = new Map();
@@ -7057,6 +7082,8 @@
           const valeur = typeof noeud === "number" ? noeud : noeud.valeur;
           if (noeud.feuille) { nouveaux.push(jetons.length); origines.push(noeud.origine); }
           jetons.push(f(valeur));
+        } else if (noeud.op === "^") {
+          jetons.push(`${f(noeud.g)}${EXPOSANTS_ESCALIER[noeud.d]}`);
         } else {
           if (noeud.par) jetons.push("(");
           ecrire(noeud.g); jetons.push(noeud.op); ecrire(noeud.d);
@@ -15822,6 +15849,663 @@
     return majuscule(phrase);
   };
 
+  // ============================================ lot 5e-B1 (03/12/2026) : priorités, carrés et cubes
+  //
+  // Deux lignes de « La 5e » (carte v3 du collège, partie 1), dans les
+  // modules réservés par le lot 5e-A à leur taille — aucune donnée d'élève
+  // ne change :
+  //  - « Priorités » : C2-1 De gauche à droite, C2-2 Le produit d'abord,
+  //    C2-3 Le quotient d'abord, C2-4 Parenthèses et produit, C5-1 Mettre en
+  //    facteur pour calculer ;
+  //  - « Tables, carrés et cubes » : X1-1 Carrés : de 0 à 6, X1-2 Carrés :
+  //    de 7 à 12 (par cœur), X1-3 Carrés et cubes dans un calcul.
+  //    (M4-9 « Décomposer avec les tables » vient au lot 5e-B2, au bout de la
+  //    ligne : sa case à deux nombres, « toute bonne décomposition est
+  //    juste », est un travail à part.)
+  // Choix de Gwenaël du 03/12 au matin : l'aide des priorités est l'escalier
+  // de « Parenthèses et trous » (CM1) — le calcul à faire en premier souligné
+  // par une accolade qui porte son nombre, la ligne suivante dessous —, avec
+  // au collège un « = » au début de chaque ligne, en colonne (`egal`) ;
+  // « De gauche à droite » pose « − puis − » et « ÷ puis ÷ » au lieu de
+  // « + puis − » et « × puis ÷ » (ceux-là donnent le même résultat dans
+  // n'importe quel ordre) ; pas de touche « − » dans les carrés. Les carrés
+  // reprennent l'aide d'Automatismes V2 et du cours de Gwenaël : le carré
+  // quadrillé (le côté, l'aire ; 11² et 12² coupés après 10 colonnes).
+  // Sources : S096 (BO du 5 mars 2026) p. 7-8 ; S097 p. 13 (« 3 × 5² − 7 ») ;
+  // S318 p. 22 ; NCETM (l'ordre des opérations montré sur l'expression).
+  const PRIO_EXPOSANTS = Object.freeze({2: "²", 3: "³"});
+  const puiss = (g, d) => Object.freeze({op: "^", g, d, par: false});
+  // La clé : le module, le niveau, puis le texte en lettres simples.
+  const prioCle = (module, niveau, texte) => `${module}-${niveau}-${String(texte).replace(/\s/g, "").replace(/=□$/, "")
+    .replace(/×/g, "f").replace(/÷/g, "q").replace(/\+/g, "p").replace(/−/g, "m").replace(/²/g, "c").replace(/³/g, "k")
+    .replace(/\(/g, "o").replace(/\)/g, "r").replace(/□/g, "x").replace(/=/g, "e").replace(/[^\w]/g, "")}`;
+  // Un jeton en nombre (« 5² » vaut 25).
+  function prioLire(jeton) {
+    const t = String(jeton).replace(/[\s  ]/g, "");
+    const m = /^(\d+)([²³]?)$/.exec(t);
+    if (!m) return NaN;
+    return m[2] === "²" ? Number(m[1]) ** 2 : m[2] === "³" ? Number(m[1]) ** 3 : Number(m[1]);
+  }
+  const PRIO_OPS = Object.freeze({"+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b});
+  // Les erreurs d'ordre, sur les jetons sans parenthèses : de gauche à
+  // droite (sans priorités), de droite à gauche, avec les priorités.
+  function prioGauche(jetons) {
+    let v = prioLire(jetons[0]);
+    for (let k = 1; k < jetons.length; k += 2) v = PRIO_OPS[jetons[k]](v, prioLire(jetons[k + 1]));
+    return exact(v);
+  }
+  function prioDroite(jetons) {
+    let v = prioLire(jetons[jetons.length - 1]);
+    for (let k = jetons.length - 2; k > 0; k -= 2) v = PRIO_OPS[jetons[k]](prioLire(jetons[k - 1]), v);
+    return exact(v);
+  }
+  function prioAvecPriorites(jetons) {
+    const termes = [prioLire(jetons[0])];
+    const signes = [];
+    for (let k = 1; k < jetons.length; k += 2) {
+      const o = jetons[k];
+      const w = prioLire(jetons[k + 1]);
+      if (o === "×" || o === "÷") termes[termes.length - 1] = PRIO_OPS[o](termes[termes.length - 1], w);
+      else { signes.push(o); termes.push(w); }
+    }
+    let v = termes[0];
+    signes.forEach((o, i) => { v = PRIO_OPS[o](v, termes[i + 1]); });
+    return exact(v);
+  }
+  const prioUtile = (v, r) => (Number.isInteger(v) && v > 0 && !memeNombre(v, r) ? v : -1);
+  // Un calcul : son arbre, son escalier (`lignes`, comme C1), et les
+  // réponses fausses connues (pour les erreurs et la page du professeur).
+  function prioCalcul(module, niveau, forme, arbre, extra = {}) {
+    const r = exact(valeurDe(arbre));
+    const lignes = escalierDe(arbre);
+    const jetons = jetonsDe(arbre);
+    const plats = jetons.filter(t => t !== "(" && t !== ")");
+    const avecPar = jetons.includes("(");
+    const inter = lignes.slice(0, -1).flatMap(l => l.valeurs);
+    const texte = `${ecrireJetons(jetons)} = ${CASE}`;
+    const donnees = Object.assign({
+      r,
+      gauche: plats.length > 3 || avecPar ? prioUtile(prioGauche(plats), r) : -1,
+      droite: plats.length > 3 && !avecPar ? prioUtile(prioDroite(plats), r) : -1,
+      sansPar: avecPar ? prioUtile(prioAvecPriorites(plats), r) : -1,
+      p1: inter.length ? prioUtile(inter[0], r) : -1,
+      p2: inter.length > 1 ? prioUtile(inter[1], r) : -1
+    }, extra);
+    return Object.freeze({texte, reponse: r, forme, module, niveau, cle: prioCle(module, niveau, texte), donnees: Object.freeze(donnees), lignes});
+  }
+  // Les nombres écrits d'un calcul (« 5² » compte 5).
+  const prioNombres = calcul => (String(calcul.texte).replace(` = ${CASE}`, "").match(/\d+(?:[\s  ]\d{3})*/g) || []).map(t => Number(t.replace(/[\s  ]/g, "")));
+  const prioSansRecopie = calcul => !prioNombres(calcul).some(n => memeNombre(n, calcul.reponse));
+  const prioUniques = liste => Object.freeze([...new Map(liste.map(c => [c.texte, c])).values()]);
+  const prioFige = v => Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, prioUniques(l)])));
+
+  // ------------------------------------------------- les viviers
+  // C2-1 « De gauche à droite » : − puis +, − puis −, ÷ puis ×, ÷ puis ÷
+  // (choix de Gwenaël du 03/12) — le calcul de droite à gauche donne
+  // toujours un autre résultat.
+  function prio1Vivier() {
+    const v = {"g-moins-plus": [], "g-moins-moins": [], "g-div-fois": [], "g-div-div": []};
+    const garder = (forme, arbre) => {
+      const c = prioCalcul("C2", 1, forme, arbre);
+      if (c.reponse >= 2 && Number.isInteger(c.reponse) && prioSansRecopie(c) && !memeNombre(prioDroite(jetonsDe(arbre)), c.reponse)) v[forme].push(c);
+    };
+    entre(12, 40).forEach(a => entre(2, 9).forEach(b => entre(2, 9).forEach(c => {
+      if ((a + 2 * b + 3 * c) % 4) return;
+      if (a - b >= 2 && a - b + c <= 45) garder("g-moins-plus", op("+", op("−", a, b), c));
+      if (b !== c && a - b - c >= 2) garder("g-moins-moins", op("−", op("−", a, b), c));
+    })));
+    entre(2, 9).forEach(b => entre(2, 9).forEach(q => entre(2, 9).forEach(c => {
+      if ((b + q + c) % 2 === 0 && q * c <= 63) garder("g-div-fois", op("×", op("÷", b * q, b), c));
+    })));
+    entre(2, 6).forEach(b => entre(2, 5).forEach(c => entre(2, 9).forEach(q => {
+      if (b * c * q <= 120 && b !== c) garder("g-div-div", op("÷", op("÷", b * c * q, b), c));
+    })));
+    // (Ceux de la leçon et les imposés, toujours là.)
+    garder("g-moins-moins", op("−", op("−", 23, 8), 5));
+    garder("g-moins-plus", op("+", op("−", 13, 4), 3));
+    garder("g-moins-moins", op("−", op("−", 20, 6), 3));
+    return prioFige(v);
+  }
+  // C2-2 « Le produit d'abord » : le produit à droite ou à gauche d'une
+  // somme, d'une différence (toutes ses places) ; le mauvais ordre donne un
+  // autre résultat.
+  function prio2Vivier() {
+    const v = {"p-somme-d": [], "p-somme-g": [], "p-diff-d": [], "p-diff-g": []};
+    const garder = (forme, arbre, faux) => {
+      const c = prioCalcul("C2", 2, forme, arbre);
+      if (c.reponse >= 2 && prioSansRecopie(c) && !memeNombre(faux === "gauche" ? prioGauche(jetonsDe(arbre)) : prioDroite(jetonsDe(arbre)), c.reponse)) v[forme].push(c);
+    };
+    entre(2, 9).forEach(b => entre(2, 9).forEach(c => entre(2, 30).forEach(a => {
+      if ((a + b + 2 * c) % 3) return;
+      if (a <= 20) garder("p-somme-d", op("+", a, op("×", b, c)), "gauche");
+      if (a <= 20) garder("p-somme-g", op("+", op("×", b, c), a), "droite");
+      if (a <= 20 && b * c - a >= 2) garder("p-diff-g", op("−", op("×", b, c), a), "droite");
+    })));
+    entre(2, 9).forEach(b => entre(2, 9).forEach(c => [20, 25, 30, 35, 40, 45, 50, 60, 70, 80].forEach(a => {
+      if ((a / 5 + b + c) % 2) return;
+      if (a - b * c >= 2) garder("p-diff-d", op("−", a, op("×", b, c)), "gauche");
+    })));
+    garder("p-somme-d", op("+", 5, op("×", 3, 7)), "gauche");
+    garder("p-diff-d", op("−", 40, op("×", 6, 5)), "gauche");
+    garder("p-somme-d", op("+", 3, op("×", 4, 8)), "gauche");
+    garder("p-somme-g", op("+", op("×", 4, 7), 3), "droite");
+    garder("p-diff-d", op("−", 30, op("×", 4, 5)), "gauche");
+    return prioFige(v);
+  }
+  // C2-3 « Le quotient d'abord » : pareil, avec un quotient qui tombe juste.
+  function prio3Vivier() {
+    const v = {"q-somme-d": [], "q-somme-g": [], "q-diff-d": [], "q-diff-g": []};
+    const garder = (forme, arbre, faux) => {
+      const c = prioCalcul("C2", 3, forme, arbre);
+      if (c.reponse >= 2 && Number.isInteger(c.reponse) && prioSansRecopie(c) && !memeNombre(faux === "gauche" ? prioGauche(jetonsDe(arbre)) : prioDroite(jetonsDe(arbre)), c.reponse)) v[forme].push(c);
+    };
+    const quotients = [];
+    entre(2, 9).forEach(c => entre(2, 9).forEach(q => quotients.push([c * q, c, q])));
+    quotients.forEach(([b, c, q]) => entre(2, 30).forEach(a => {
+      if ((a + b + q) % 3) return;
+      if (a <= 20) garder("q-somme-d", op("+", a, op("÷", b, c)), "gauche");
+      if (a <= 20) garder("q-somme-g", op("+", op("÷", b, c), a), "droite");
+      if (a >= 10 && a - q >= 2) garder("q-diff-d", op("−", a, op("÷", b, c)), "gauche");
+      if (a <= 20 && q - a >= 2) garder("q-diff-g", op("−", op("÷", b, c), a), "droite");
+    }));
+    garder("q-diff-g", op("−", op("÷", 35, 5), 3), "droite");
+    garder("q-somme-g", op("+", op("÷", 20, 4), 3), "droite");
+    return prioFige(v);
+  }
+  // C2-4 « Parenthèses et produit » : les six places de la carte v3. Aucun
+  // calcul de « Une paire de parenthèses » (CM1) : les sommes valent 10 à
+  // 13, les différences partent d'un nombre à un chiffre.
+  function prio4Vivier() {
+    const v = {"par-somme-fois": [], "fois-par-somme": [], "par-diff-fois": [], "fois-par-diff": [], "par-somme-div": [], "div-par-diff": []};
+    const cm1 = new Set(Object.values(C1_VIVIERS[1]).flat().map(c => sansEspace(c.texte)));
+    const garder = (forme, arbre) => {
+      const c = prioCalcul("C2", 4, forme, arbre);
+      const plats = jetonsDe(arbre).filter(t => t !== "(" && t !== ")");
+      if (c.reponse >= 2 && Number.isInteger(c.reponse) && prioSansRecopie(c) && !memeNombre(prioAvecPriorites(plats), c.reponse) && !cm1.has(sansEspace(c.texte))) v[forme].push(c);
+    };
+    entre(2, 11).forEach(a => entre(2, 11).forEach(b => entre(2, 9).forEach(c => {
+      const s = a + b;
+      if (s >= 10 && s <= 13 && a !== b && (a + c) % 2 === 0) {
+        garder("par-somme-fois", op("×", op("+", a, b, true), c));
+        garder("fois-par-somme", op("×", c, op("+", a, b, true)));
+      }
+      if (a <= 9 && a - b >= 2 && b >= 2) {
+        garder("par-diff-fois", op("×", op("−", a, b, true), c));
+        garder("fois-par-diff", op("×", c, op("−", a, b, true)));
+      }
+    })));
+    entre(2, 9).forEach(c => entre(2, 9).forEach(q => entre(2, c * q - 2).forEach(a => {
+      const b = c * q - a;
+      if (b >= 2 && a !== b && (a + q) % 3 === 0) garder("par-somme-div", op("÷", op("+", a, b, true), c));
+    })));
+    entre(2, 9).forEach(d => entre(2, 9).forEach(q => entre(d + 2, 20).forEach(a => {
+      const b = a - d;
+      if (b >= 2 && (a + q) % 3 === 0) garder("div-par-diff", op("÷", d * q, op("−", a, b, true)));
+    })));
+    garder("par-somme-div", op("÷", op("+", 12, 8, true), 4));
+    garder("div-par-diff", op("÷", 48, op("−", 11, 3, true)));
+    garder("fois-par-somme", op("×", 3, op("+", 5, 7, true)));
+    garder("par-diff-fois", op("×", op("−", 9, 2, true), 4));
+    garder("par-somme-fois", op("×", op("+", 7, 5, true), 3));
+    return prioFige(v);
+  }
+  // C5-1 « Mettre en facteur pour calculer » : deux produits qui ont un
+  // facteur commun ; les deux autres facteurs font un nombre rond (10, 20,
+  // 30, 40, 50 ou 100). La place du facteur commun alterne.
+  function factCalcul(forme, k, a, b) {
+    const diff = forme === "f-diff";
+    const total = diff ? a - b : a + b;
+    const r = k * total;
+    const gauche = forme === "f-gauche" || forme === "f-diff";
+    const pa = gauche ? `${f(k)} × ${f(a)}` : `${f(a)} × ${f(k)}`;
+    const pb = forme === "f-droite" ? `${f(b)} × ${f(k)}` : forme === "f-deux-places" ? `${f(b)} × ${f(k)}` : `${f(k)} × ${f(b)}`;
+    const premier = forme === "f-deux-places" ? `${f(k)} × ${f(a)}` : pa;
+    const texte = `${premier} ${diff ? "−" : "+"} ${pb} = ${CASE}`;
+    return Object.freeze({texte, reponse: r, forme, module: "C5", niveau: 1, cle: prioCle("C5", 1, texte),
+      donnees: Object.freeze({k, a, b, total, diff, pa: k * a, pb: k * b, r})});
+  }
+  function factVivier() {
+    const v = {"f-droite": [], "f-gauche": [], "f-diff": [], "f-deux-places": []};
+    const ronds = [10, 20, 30, 40, 50, 100];
+    entre(2, 9).forEach(k => ronds.forEach(t => entre(2, 9).forEach(b => {
+      const a = t - b;
+      if ((k + b + t / 10) % 2 || a < 2 || a % 10 === 0 || b % 10 === 0) return;
+      ["f-droite", "f-gauche", "f-deux-places"].forEach((forme, i) => { if ((b + i) % 3 !== 1) v[forme].push(factCalcul(forme, k, a, b)); });
+      if (t <= 50) v["f-diff"].push(factCalcul("f-diff", k, t + b, b));
+    })));
+    // (Ceux de la leçon et les imposés, toujours là.)
+    [["f-droite", 5, 17, 3], ["f-gauche", 7, 23, 7], ["f-diff", 8, 34, 4], ["f-deux-places", 6, 13, 7], ["f-droite", 4, 26, 4]].forEach(([forme, k, a, b]) => v[forme].push(factCalcul(forme, k, a, b)));
+    const garde = c => prioSansRecopie(c) && c.donnees.a !== c.donnees.b;
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, prioUniques(l.filter(garde))])));
+  }
+  // X1-1, X1-2 : les carrés par cœur — le carré (« 6² = □ »), le nombre au
+  // carré (« □² = 36 »), en français (« le carré de 6 = □ », « le carré de
+  // □ = 36 »). 0 et 1 : seulement le carré (« □² = 1 » se recopie).
+  function carreFait(niveau, forme, n) {
+    const c = n * n;
+    const texte = forme === "carre" ? `${f(n)}² = ${CASE}` : forme === "racine" ? `${CASE}² = ${f(c)}`
+      : forme === "fr-carre" ? `le carré de ${f(n)} = ${CASE}` : `le carré de ${CASE} = ${f(c)}`;
+    const direct = forme === "carre" || forme === "fr-carre";
+    return Object.freeze({texte, reponse: direct ? c : n, forme, module: "X1", niveau, cle: prioCle("X1", niveau, texte.replace("le carré de", "lc")),
+      donnees: Object.freeze({n, c, r: direct ? c : n, foisDeux: direct && n > 2 ? 2 * n : -1, moitie: !direct && c % 2 === 0 && c / 2 !== n ? c / 2 : -1})});
+  }
+  function carresVivier(niveau, bases) {
+    const v = {carre: [], racine: [], "fr-carre": [], "fr-racine": []};
+    bases.forEach(n => {
+      v.carre.push(carreFait(niveau, "carre", n));
+      v["fr-carre"].push(carreFait(niveau, "fr-carre", n));
+      if (n >= 2) { v.racine.push(carreFait(niveau, "racine", n)); v["fr-racine"].push(carreFait(niveau, "fr-racine", n)); }
+    });
+    return prioFige(v);
+  }
+  // X1-3 : le cube, le nombre au cube, le carré dans un produit, dans une
+  // somme (ou une différence), deux carrés, le cube de 10 (un calcul au
+  // plus).
+  function cubeCalcul(forme, n) {
+    const c = n ** 3;
+    const texte = forme === "racine-cube" ? `${f(c)} = ${CASE}³` : `${f(n)}³ = ${CASE}`;
+    const r = forme === "racine-cube" ? n : c;
+    return Object.freeze({texte, reponse: r, forme, module: "X1", niveau: 3, cle: prioCle("X1", 3, texte),
+      donnees: Object.freeze({n, c, r, bases: Object.freeze([n]), foisExp: forme === "racine-cube" ? -1 : 3 * n, rare: n === 10})});
+  }
+  function x13Vivier() {
+    const v = {"cube": [], "racine-cube": [], "carre-produit": [], "carre-somme": [], "deux-carres": []};
+    // (Jusqu’à 6³ = 216 : sinon le nombre au cube ne prend que trois valeurs, règle 17.)
+    entre(2, 6).forEach(n => { v.cube.push(cubeCalcul("cube", n)); v["racine-cube"].push(cubeCalcul("racine-cube", n)); });
+    // (Le cube de 10, toujours 1 000 : un cube parmi les autres, rare.)
+    v.cube.push(cubeCalcul("cube", 10));
+    const avec = (forme, arbre, bases, foisExp, gauche) => {
+      const c = prioCalcul("X1", 3, forme, arbre, {bases: Object.freeze(bases), foisExp: prioUtile(foisExp, valeurDe(arbre)), gaucheX: prioUtile(gauche, valeurDe(arbre))});
+      if (c.reponse >= 2 && prioSansRecopie(c)) v[forme].push(c);
+    };
+    entre(2, 9).forEach(a => entre(2, 9).forEach(n => {
+      if (a !== n && a * n * n <= 250 && (a + n) % 2 === 0) avec("carre-produit", op("×", a, puiss(n, 2)), [n], a * 2 * n, (a * n) ** 2);
+    }));
+    entre(2, 9).forEach(n => entre(2, 20).forEach(a => {
+      if ((n + a) % 3) return;
+      avec("carre-somme", op("+", puiss(n, 2), a), [n], 2 * n + a, (n + a) ** 2);
+      if (n * n - a >= 2) avec("carre-somme", op("−", puiss(n, 2), a), [n], 2 * n - a, (n - a) ** 2);
+    }));
+    entre(2, 8).forEach(n => entre(n + 1, 9).forEach(m => avec("deux-carres", op("+", puiss(n, 2), puiss(m, 2)), [n, m], 2 * n + 2 * m, -1)));
+    return prioFige(v);
+  }
+  const PRIO_VIVIERS = Object.freeze({"C2-1": prio1Vivier(), "C2-2": prio2Vivier(), "C2-3": prio3Vivier(), "C2-4": prio4Vivier(),
+    "C5-1": factVivier(), "X1-1": carresVivier(1, [0, 1, 2, 3, 4, 5, 6]), "X1-2": carresVivier(2, [7, 8, 9, 10, 11, 12]), "X1-3": x13Vivier()});
+  function prioDe(cleNiveau, texte) {
+    const trouve = Object.values(PRIO_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const prioLecon = (cleNiveau, texte) => pourApprendre(prioDe(cleNiveau, texte));
+
+  // ------------------------------------------------- les dessins
+  // L'escalier, au collège : un « = » au début de chaque ligne, en colonne
+  // (choix de Gwenaël du 03/12).
+  const prioImage = calcul => ({outil: "parentheses", lignes: calcul.lignes, egal: true});
+  const prioAide = calcul => Object.assign(prioImage(calcul), {masque: true});
+  const prioPhrase = calcul => c1Phrase(calcul);
+  const factImage = calcul => {
+    const d = calcul.donnees;
+    return {outil: "facteur-commun", k: d.k, a: d.a, b: d.b, diff: d.diff, gauche: calcul.forme !== "f-droite", textes: String(calcul.texte).replace(` = ${CASE}`, "").split(d.diff ? " − " : " + ")};
+  };
+  const factAide = calcul => Object.assign(factImage(calcul), {masque: true});
+  function factPhrase(calcul) {
+    const d = calcul.donnees;
+    return fr(`Regarde : ${f(d.a)} fois ${f(d.k)}, ${d.diff ? "moins" : "et encore"} ${f(d.b)} fois ${f(d.k)} : c’est ${f(d.total)} fois ${f(d.k)}. ${f(d.total)} × ${f(d.k)} = ${f(calcul.reponse)}.`);
+  }
+  const estCube = calcul => ["cube", "racine-cube"].includes(calcul.forme);
+  const estFaitCarre = calcul => ["carre", "racine", "fr-carre", "fr-racine"].includes(calcul.forme);
+  const deNiveauX1 = calcul => (calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau || calcul.niveau);
+  function x1Image(calcul) {
+    const d = calcul.donnees;
+    if (estFaitCarre(calcul)) {
+      const direct = calcul.forme === "carre" || calcul.forme === "fr-carre";
+      return {outil: "carre-quadrille", n: d.n, mode: direct ? (d.n >= 11 ? "decomposition" : "aire") : "cote"};
+    }
+    if (estCube(calcul)) return {outil: "cube", n: d.n, cote: calcul.forme === "racine-cube"};
+    return prioImage(calcul);
+  }
+  const x1Aide = calcul => Object.assign(x1Image(calcul), {masque: true});
+  function x1Phrase(calcul) {
+    const d = calcul.donnees;
+    if (estFaitCarre(calcul)) {
+      const direct = calcul.forme === "carre" || calcul.forme === "fr-carre";
+      if (d.n >= 11 && direct) return fr(`Regarde : ${f(d.n)}² = ${f(d.n)} × 10 + ${f(d.n)} × ${f(d.n - 10)} = ${f(10 * d.n)} + ${f(d.n * (d.n - 10))} = ${f(d.c)}.`);
+      return direct
+        ? fr(`Regarde : ${f(d.n)}², c’est ${f(d.n)} × ${f(d.n)}. Le carré de ${f(d.n)} carreaux de côté a ${f(d.c)} carreaux. ${f(d.n)}² = ${f(d.c)}.`)
+        : fr(`Regarde : ${f(d.n)} × ${f(d.n)} = ${f(d.c)}. Le carré de ${f(d.c)} carreaux a ${f(d.n)} carreaux de côté. ${f(d.n)}² = ${f(d.c)}.`);
+    }
+    if (estCube(calcul)) {
+      return calcul.forme === "racine-cube"
+        ? fr(`Regarde : ${f(d.n)} × ${f(d.n)} × ${f(d.n)} = ${f(d.c)}. ${f(d.c)} = ${f(d.n)}³.`)
+        : fr(`Regarde : ${f(d.n)}³, c’est ${f(d.n)} × ${f(d.n)} × ${f(d.n)} : ${f(d.n)} couches de ${f(d.n)} × ${f(d.n)} = ${f(d.n * d.n)} petits cubes. ${f(d.n)}³ = ${f(d.c)}.`);
+    }
+    return c1Phrase(calcul);
+  }
+  const PRIO_RANGS = Object.freeze({"g-moins-plus": 0, "g-moins-moins": 1, "g-div-fois": 2, "g-div-div": 3, "p-somme-d": 0, "p-somme-g": 1, "p-diff-d": 2, "p-diff-g": 3,
+    "q-somme-d": 0, "q-somme-g": 1, "q-diff-d": 2, "q-diff-g": 3, "par-somme-fois": 0, "fois-par-somme": 1, "par-diff-fois": 2, "fois-par-diff": 3, "par-somme-div": 4, "div-par-diff": 5,
+    "f-droite": 0, "f-gauche": 1, "f-diff": 2, "f-deux-places": 3, carre: 0, "fr-carre": 1, racine: 2, "fr-racine": 3,
+    cube: 0, "racine-cube": 1, "carre-produit": 2, "carre-somme": 3, "deux-carres": 4});
+  // (Les carrés par cœur : tous les faits se valent — 5² n'est pas « plus
+  // facile » que 6², on les sait tous.)
+  const prioDifficulte = calcul => (PRIO_RANGS[calcul.forme] || 0) * 1000 + (estFaitCarre(calcul) || estCube(calcul) ? 0 : Math.min(999, Math.round(Math.abs(calcul.reponse))));
+
+  // ------------------------------------------------- les erreurs connues
+  const premiereAccolade = calcul => texteAccolade(calcul.lignes[0], 0);
+  const PRIO_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 3, nom: "les parenthèses oubliées",
+      test: sauf((calcul, reponse) => Boolean(calcul.lignes) && calcul.donnees.sansPar > 0 && memeNombre(reponse, calcul.donnees.sansPar)),
+      retour: calcul => fr(`Les parenthèses d’abord : ${premiereAccolade(calcul)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 1, nom: "calculé de gauche à droite",
+      test: sauf((calcul, reponse) => Boolean(calcul.lignes) && calcul.donnees.gauche > 0 && memeNombre(reponse, calcul.donnees.gauche)),
+      retour: (calcul, reponse) => fr(`${f(reponse)} : tu as calculé de gauche à droite. D’abord ${premiereAccolade(calcul)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "commencé par le mauvais calcul",
+      test: sauf((calcul, reponse) => Boolean(calcul.lignes) && calcul.donnees.droite > 0 && memeNombre(reponse, calcul.donnees.droite)),
+      retour: (calcul, reponse) => (calcul.module === "C2" && deNiveauX1(calcul) === 1
+        ? fr(`${f(reponse)} : tu as commencé par la droite. Avec seulement + et −, ou seulement × et ÷, on calcule de gauche à droite.`)
+        : fr(`${f(reponse)} : tu n’as pas commencé par le bon calcul. D’abord ${premiereAccolade(calcul)}.`)),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "une étape seulement",
+      test: sauf((calcul, reponse) => Boolean(calcul.lignes) && ["p1", "p2"].some(k => calcul.donnees[k] > 0 && memeNombre(reponse, calcul.donnees[k]))),
+      retour: (calcul, reponse) => {
+        let texte = "";
+        calcul.lignes.slice(0, -1).forEach(l => l.valeurs.forEach((v, k) => { if (!texte && memeNombre(v, reponse)) texte = texteAccolade(l, k); }));
+        return fr(`${f(reponse)}, c’est ${texte || "une étape"}. Il reste à finir le calcul.`);
+      },
+      gras: 0
+    })
+  ]);
+  const FACT_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "un seul produit",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.pa) || memeNombre(reponse, calcul.donnees.pb)),
+      retour: calcul => {
+        const d = calcul.donnees;
+        return fr(`Il y a deux produits : ${f(d.a)} fois ${f(d.k)} et ${f(d.b)} fois ${f(d.k)}.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "le facteur oublié",
+      test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.total)),
+      retour: calcul => {
+        const d = calcul.donnees;
+        return fr(`${f(d.total)}, c’est ${f(d.a)} ${d.diff ? "−" : "+"} ${f(d.b)}. Il reste à multiplier par ${f(d.k)}.`);
+      },
+      gras: 0
+    })
+  ]);
+  const X1_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "l’exposant multiplié",
+      test: sauf((calcul, reponse) => {
+        const d = calcul.donnees;
+        return (d.foisDeux > 0 && memeNombre(reponse, d.foisDeux)) || (d.foisExp > 0 && memeNombre(reponse, d.foisExp));
+      }),
+      retour: calcul => {
+        const d = calcul.donnees;
+        if (estCube(calcul)) return fr(`${f(d.n)}³, c’est ${f(d.n)} × ${f(d.n)} × ${f(d.n)}, pas ${f(d.n)} × 3.`);
+        // (2² = 2 × 2 = 2 + 2 : on parle du plus grand nombre au carré.)
+        const b = d.bases ? d.bases[d.bases.length - 1] : d.n;
+        return fr(`${f(b)}², c’est ${f(b)} × ${f(b)}, pas ${f(b)} × 2.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "la moitié",
+      test: sauf((calcul, reponse) => calcul.donnees.moitie > 0 && memeNombre(reponse, calcul.donnees.moitie)),
+      retour: (calcul, reponse) => fr(`${f(reponse)} × ${f(reponse)} ne fait pas ${f(calcul.donnees.c)}. Cherche le nombre qui, multiplié par lui-même, donne ${f(calcul.donnees.c)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "calculé de gauche à droite",
+      test: sauf((calcul, reponse) => calcul.donnees.gaucheX > 0 && memeNombre(reponse, calcul.donnees.gaucheX)),
+      retour: calcul => fr(`Le carré d’abord : ${premiereAccolade(calcul)}.`),
+      gras: 0
+    })
+  ]);
+
+  // ------------------------------------------------- J'écris
+  // La ligne du dessus : une égalité vraie, sans mot, qui commence par le
+  // calcul cherché et n'écrit pas la réponse (relecture 1). Les priorités :
+  // les parenthèses qu'on ne voit pas (« 3 + 4 × 8 = 3 + (4 × 8) ») ; une
+  // parenthèse déjà écrite : le calcul seul avec « ? » ; un carré, un cube :
+  // le produit (« 3 × 5² = 3 × 5 × 5 »).
+  function prioConsigne(calcul) {
+    const l = calcul.lignes[0];
+    const debut = calcul.texte.replace(` = ${CASE}`, "");
+    if (l.jetons.includes("(")) return `${debut} = ?`;
+    if (l.jetons.some(t => /[²³]$/.test(t))) {
+      const produit = t => {
+        const m = /^(\d+)([²³])$/.exec(t);
+        return m ? Array.from({length: m[2] === "²" ? 2 : 3}, () => m[1]).join(" × ") : t;
+      };
+      return `${debut} = ${ecrireJetons(l.jetons.map(produit))}`;
+    }
+    const [a, b] = l.sous[0];
+    const jetons = l.jetons.slice();
+    jetons.splice(b + 1, 0, ")");
+    jetons.splice(a, 0, "(");
+    return `${debut} = ${ecrireJetons(jetons)}`;
+  }
+  function recettePriorites(calcul) {
+    if (!calcul || !calcul.lignes) return null;
+    const etapes = c1Etapes(calcul);
+    return ecrisAvecDessins({
+      consigne: fr(prioConsigne(calcul)),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: prioImage(calcul), phrase: prioPhrase(calcul)})
+    }, escalierDessins(prioImage(calcul), etapes.length));
+  }
+  // C5-1 : la somme des facteurs, puis le produit.
+  function recetteFacteur(calcul) {
+    if (!calcul || calcul.module !== "C5") return null;
+    const d = calcul.donnees;
+    // (Le facteur commun reste à sa place : « 7 × 23 + 7 × 7 = 7 × (23 + 7) ».)
+    const aGauche = calcul.forme !== "f-droite";
+    const etapes = [[`${f(d.a)} ${d.diff ? "−" : "+"} ${f(d.b)} = ?`, d.total],
+      [aGauche ? `${f(d.k)} × ${f(d.total)} = ?` : `${f(d.total)} × ${f(d.k)} = ?`, calcul.reponse, [[aGauche ? 2 : 0, null, 0]]]];
+    const image = factImage(calcul);
+    const dessin = (vus, revele = false) => (revele ? Object.freeze(Object.assign({}, image))
+      : Object.freeze(Object.assign({}, image, {masque: true, trouves: vus.length})));
+    return ecrisAvecDessins({
+      consigne: fr(`${calcul.texte.replace(` = ${CASE}`, "")} = ${aGauche ? `${f(d.k)} × (${f(d.a)} ${d.diff ? "−" : "+"} ${f(d.b)})` : `(${f(d.a)} ${d.diff ? "−" : "+"} ${f(d.b)}) × ${f(d.k)}`}`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: Object.freeze(image), phrase: factPhrase(calcul)})
+    }, dessinsDe([{}, {}], 2, dessin));
+  }
+  // X1 : un carré (« 4² = 4 × 4 »), 11² et 12² coupés après 10 colonnes,
+  // un cube ; les calculs (« 3 × 5² ») : l'escalier.
+  function recetteCarres(calcul) {
+    if (!calcul || calcul.module !== "X1") return null;
+    if (calcul.lignes) return recettePriorites(calcul);
+    const d = calcul.donnees;
+    const image = x1Image(calcul);
+    const dessin = (vus, revele = false) => (revele ? Object.freeze(Object.assign({}, image))
+      : Object.freeze(Object.assign({}, image, {masque: true, trouves: vus.length, fini: vus.length >= nb})));
+    let etapes;
+    let consigne;
+    if (estCube(calcul)) {
+      consigne = calcul.forme === "racine-cube" ? calcul.texte.replace(CASE, "?") : `${f(d.n)}³ = ${f(d.n)} × ${f(d.n)} × ${f(d.n)}`;
+      etapes = calcul.forme === "racine-cube" ? [[`? × ? × ? = ${f(d.c)}`, d.n]] : [[`${f(d.n)} × ${f(d.n)} = ?`, d.n * d.n], [`${f(d.n * d.n)} × ${f(d.n)} = ?`, d.c, [[0, null, 0]]]];
+    } else if (calcul.forme === "racine" || calcul.forme === "fr-racine") {
+      consigne = `?² = ${f(d.c)}`;
+      etapes = [[`?² = ${f(d.c)}`, d.n]];
+    } else if (d.n >= 11) {
+      const r = d.n - 10;
+      consigne = `${f(d.n)}² = ${f(d.n)} × 10 + ${f(d.n)} × ${f(r)}`;
+      etapes = [[`${f(d.n)} × 10 = ?`, 10 * d.n], [`${f(d.n)} × ${f(r)} = ?`, d.n * r], [`${f(10 * d.n)} + ${f(d.n * r)} = ?`, d.c, [[0, null, 0], [2, null, 1]]]];
+    } else {
+      consigne = `${f(d.n)}² = ${f(d.n)} × ${f(d.n)}`;
+      etapes = [[`${f(d.n)} × ${f(d.n)} = ?`, d.c]];
+    }
+    const nb = etapes.length;
+    return ecrisAvecDessins({
+      consigne: fr(consigne),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: Object.freeze(image), phrase: x1Phrase(calcul)})
+    }, dessinsDe(Array.from({length: nb}, () => ({})), nb, dessin));
+  }
+
+  // ------------------------------------------------- J'apprends
+  // Les priorités : comme « Parenthèses et trous » — toucher le calcul à
+  // faire en premier, l'escalier, puis J'écris.
+  function prioApprends({manipule, represente, ecris, consigne, bilan}) {
+    const m = c1Manipulation(manipule);
+    return Object.freeze({
+      exemple: exempleDe(manipule),
+      manipule: Object.freeze({outil: "toucher", lignes: m.lignes, consigne: m.consigne, refus: null, traces: m.traces}),
+      represente: Object.freeze({
+        outil: "parentheses", consigne: fr(consigne),
+        texte: represente.texte, reponse: represente.reponse,
+        image: Object.freeze(prioAide(represente)),
+        solution: Object.freeze({image: prioImage(represente), phrase: prioPhrase(represente)})
+      }),
+      ecris: recettePriorites(ecris),
+      bilan: frBilan(bilan),
+      image: Object.freeze(prioImage(manipule)),
+      calculs: Object.freeze({montre: manipule, ecris}),
+      textes: Object.freeze([manipule.texte, represente.texte, ecris.texte])
+    });
+  }
+  const C2 = {
+    id: "C2", nom: "Priorités", exemple: "3 + 4 × 8",
+    famille: "C", construit: true,
+    aide_entraine: "parentheses",
+    erreurs: PRIO_ERREURS, image: prioImage, aide: prioAide, phrase: prioPhrase, manipulation: c1Manipulation, difficulte: prioDifficulte
+  };
+  const prioNiveau = ({cle, n, titre, nom, parts, imposes, manipule, represente, ecris, consigne, bilan}) => ({
+    n, titre, nom, palier: 7, type: "P",
+    composer: vivierNiveau(PRIO_VIVIERS[cle], parts),
+    imposes: imposes.map(t => prioDe(cle, t)),
+    apprends: prioApprends({manipule: prioLecon(cle, manipule), represente: prioLecon(cle, represente), ecris: prioLecon(cle, ecris), consigne, bilan})
+  });
+  C2.niveaux = [
+    prioNiveau({
+      cle: "C2-1", n: 1, titre: "de gauche à droite", nom: "De gauche à droite",
+      parts: [3, 3, 2, 2],
+      imposes: ["23 − 8 − 5 = □", "48 ÷ 4 ÷ 2 = □"],
+      manipule: "13 − 4 + 3 = □", represente: "36 ÷ 4 × 3 = □", ecris: "20 − 6 − 3 = □",
+      consigne: "Seulement × et ÷ : je calcule de gauche à droite.",
+      bilan: "Avec seulement + et −, ou seulement × et ÷ : de gauche à droite. 13 − 4 + 3 = 9 + 3 = 12. 20 − 6 − 3 = 14 − 3 = 11."
+    }),
+    prioNiveau({
+      cle: "C2-2", n: 2, titre: "le produit d’abord", nom: "Le produit d’abord",
+      parts: [3, 2, 3, 2],
+      imposes: ["5 + 3 × 7 = □", "40 − 6 × 5 = □"],
+      manipule: "3 + 4 × 8 = □", represente: "4 × 7 + 3 = □", ecris: "30 − 4 × 5 = □",
+      consigne: "Le produit d’abord : 4 × 7.",
+      bilan: "Le produit se calcule avant la somme et la différence, à gauche comme à droite. 3 + 4 × 8 = 3 + 32 = 35. 30 − 4 × 5 = 30 − 20 = 10."
+    }),
+    prioNiveau({
+      cle: "C2-3", n: 3, titre: "le quotient d’abord", nom: "Le quotient d’abord",
+      parts: [3, 2, 3, 2],
+      imposes: ["5 + 24 ÷ 6 = □", "35 ÷ 5 − 3 = □"],
+      manipule: "3 + 12 ÷ 4 = □", represente: "20 ÷ 4 + 3 = □", ecris: "18 − 12 ÷ 4 = □",
+      consigne: "Le quotient d’abord : 20 ÷ 4.",
+      bilan: "Le quotient se calcule avant la somme et la différence. 3 + 12 ÷ 4 = 3 + 3 = 6. 18 − 12 ÷ 4 = 18 − 3 = 15."
+    }),
+    prioNiveau({
+      cle: "C2-4", n: 4, titre: "parenthèses et produit", nom: "Parenthèses et produit",
+      parts: [2, 2, 2, 2, 1, 1],
+      imposes: ["(7 + 5) × 3 = □", "48 ÷ (11 − 3) = □"],
+      manipule: "3 × (5 + 7) = □", represente: "(9 − 2) × 4 = □", ecris: "(12 + 8) ÷ 4 = □",
+      consigne: "D’abord ce qui est entre parenthèses : 9 − 2.",
+      bilan: "Les parenthèses passent avant tout. 3 × (5 + 7) = 3 × 12 = 36. (12 + 8) ÷ 4 = 20 ÷ 4 = 5."
+    })
+  ];
+  const C5 = {
+    id: "C5", nom: "Factoriser pour calculer", exemple: "17 × 5 + 3 × 5",
+    famille: "C", construit: true,
+    aide_entraine: "facteur-commun",
+    erreurs: FACT_ERREURS, image: factImage, aide: factAide, phrase: factPhrase, manipulation: () => null, difficulte: prioDifficulte,
+    enReserve: 1
+  };
+  C5.niveaux = [{
+    n: 1, titre: "mettre en facteur", nom: "Mettre en facteur pour calculer", palier: 7, type: "P",
+    composer: vivierNiveau(PRIO_VIVIERS["C5-1"], [3, 3, 2, 2]),
+    imposes: [prioDe("C5-1", "26 × 4 + 4 × 4 = □")],
+    apprends: apprendsRecette({
+      fiche: C5, recette: recetteFacteur,
+      represente: prioLecon("C5-1", "17 × 5 + 3 × 5 = □"), ecris: prioLecon("C5-1", "7 × 23 + 7 × 7 = □"),
+      consigne: "17 fois 5 et encore 3 fois 5 : 20 fois 5.",
+      bilan: "Deux produits qui ont un facteur commun : j’ajoute les autres facteurs. 17 × 5 + 3 × 5 = 20 × 5 = 100. 8 × 34 − 8 × 4 = 8 × 30 = 240."
+    })
+  }];
+  const X1 = {
+    id: "X1", nom: "Carrés et cubes", exemple: "7²",
+    famille: "X", construit: true,
+    aide_entraine: "carre-quadrille",
+    erreurs: X1_ERREURS, image: x1Image, aide: x1Aide, phrase: x1Phrase, manipulation: c => (c && c.lignes ? c1Manipulation(c) : null), difficulte: prioDifficulte
+  };
+  // J'apprends d'une étoile de carrés par cœur : l'exemple, le carré
+  // quadrillé (On te montre), puis J'écris.
+  function carresApprends({represente, ecris, consigne, bilan}) {
+    return Object.freeze({
+      exemple: exempleDe(represente),
+      manipule: null,
+      represente: Object.freeze({
+        outil: "carre-quadrille", consigne: fr(consigne),
+        texte: represente.texte, reponse: represente.reponse,
+        image: Object.freeze(x1Aide(represente)),
+        solution: Object.freeze({image: Object.freeze(x1Image(represente)), phrase: x1Phrase(represente)})
+      }),
+      ecris: recetteCarres(ecris),
+      bilan: frBilan(bilan),
+      image: Object.freeze(x1Image(represente)),
+      calculs: Object.freeze({montre: represente, ecris}),
+      textes: Object.freeze([represente.texte, represente.texte, ecris.texte])
+    });
+  }
+  X1.niveaux = [
+    {
+      n: 1, titre: "les carrés de 0 à 6", nom: "Carrés : de 0 à 6", palier: 7, type: "F",
+      composer: vivierNiveau(PRIO_VIVIERS["X1-1"], [3, 3, 2, 2]),
+      imposes: [prioDe("X1-1", "□² = 25")],
+      apprends: carresApprends({
+        represente: prioLecon("X1-1", "6² = □"), ecris: prioLecon("X1-1", "4² = □"),
+        consigne: "6 rangées de 6 carreaux.",
+        bilan: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même. 6² = 6 × 6 = 36 : le carré de 6 carreaux de côté a 36 carreaux."
+      })
+    },
+    {
+      n: 2, titre: "les carrés de 7 à 12", nom: "Carrés : de 7 à 12", palier: 7, type: "F",
+      composer: vivierNiveau(PRIO_VIVIERS["X1-2"], [3, 3, 2, 2]),
+      imposes: [prioDe("X1-2", "□² = 49")],
+      apprends: carresApprends({
+        represente: prioLecon("X1-2", "9² = □"), ecris: prioLecon("X1-2", "12² = □"),
+        consigne: "9 rangées de 9 carreaux.",
+        bilan: "9² = 9 × 9 = 81. Pour 11² et 12², je coupe après 10 colonnes : 12² = 12 × 10 + 12 × 2 = 120 + 24 = 144."
+      })
+    },
+    {
+      n: 3, titre: "carrés et cubes dans un calcul", nom: "Carrés et cubes dans un calcul", palier: 7, type: "P",
+      composer: vivierNiveau(PRIO_VIVIERS["X1-3"], [2, 2, 3, 3, 2]),
+      imposes: [prioDe("X1-3", "3² + 4² = □")],
+      apprends: apprendsRecette({
+        fiche: X1, recette: recetteCarres,
+        represente: prioLecon("X1-3", "4³ = □"), ecris: prioLecon("X1-3", "3 × 5² = □"),
+        consigne: "4 couches de 4 × 4 petits cubes.",
+        bilan: "4³ = 4 × 4 × 4 = 64. Dans un calcul, le carré d’abord : 3 × 5² = 3 × 25 = 75."
+      })
+    }
+  ];
+  // Les méthodes des exemples résolus (« Un exemple ») : les écritures que la
+  // leçon ne montre pas.
+  const prioMethode = calcul => {
+    const fiche = moduleDe(calcul.module);
+    return majuscule(fiche.phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+  };
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -15897,15 +16581,17 @@
     REL_FICHES.R4,
     reserveSansPalier("R5", "Multiplier, diviser des relatifs", "−7 × 3", 3),
     reserveSansPalier("R6", "Somme ou produit\u00a0?", "−3 × (−5)", 2),
-    reserveSansPalier("X1", "Carrés et cubes", "7²", 3),
+    // (Lot 5e-B1 : carrés et cubes, construits à leur taille réservée.)
+    X1,
     reserveSansPalier("X2", "Puissances simples", "2³", 2),
     reserveSansPalier("X3", "Racines carrées", "√81", 2),
     reserveSansPalier("X4", "Puissances de 10", "10⁴", 2),
     reserveSansPalier("X5", "Exposants négatifs", "10⁻²", 2),
     reserveSansPalier("X6", "Notation scientifique", "0,00084", 2),
     reserveSansPalier("X7", "Produits et quotients de puissances", "2³ × 2⁴", 3),
-    reserveSansPalier("C2", "Priorités", "6 + 4 × 2", 4),
-    reserveSansPalier("C5", "Factoriser pour calculer", "12 × 7 + 12 × 3", 2),
+    // (Lot 5e-B1 : les priorités ; C5-2 reste réservé, pour la 3e.)
+    C2,
+    C5,
     // Lot « la 6e complète » (27/11/2026) : un module neuf, à la fin — aucun
     // rang ne bouge dans les tableaux enregistrés.
     D16,
@@ -16176,6 +16862,18 @@
     "R2-2": parFormes(["ajouter", "r-dec-ajouter"], ["deux négatifs", "r-dec-deux-neg"], ["soustraire", "r-dec-soustraire"]),
     "R4-1": parFormes(["trois termes sans parenthèses", "r-trois-sans"], ["trois termes avec parenthèses", "r-trois-avec"], ["deux opposés à repérer", "r-paire-opposes"]),
     "R4-2": parFormes(["+ □", "r-trou-plus"], ["□ − a", "r-trou-moins"], ["le trou est négatif", "r-trou-negatif"], ["+ un négatif", "r-trou-plus-neg"]),
+    // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
+    // de la carte v3 ; « De gauche à droite » : choix de Gwenaël du 03/12.)
+    "C2-1": parFormes(["− puis +", "g-moins-plus"], ["− puis −", "g-moins-moins"], ["÷ puis ×", "g-div-fois"], ["÷ puis ÷", "g-div-div"]),
+    "C2-2": parFormes(["produit à droite d’une somme", "p-somme-d"], ["produit à gauche d’une somme", "p-somme-g"], ["produit à droite d’une différence", "p-diff-d"], ["produit à gauche d’une différence", "p-diff-g"]),
+    "C2-3": parFormes(["quotient à droite d’une somme", "q-somme-d"], ["quotient à gauche d’une somme", "q-somme-g"], ["quotient à droite d’une différence", "q-diff-d"], ["quotient à gauche d’une différence", "q-diff-g"]),
+    // (Quatre sortes au plus : les six places de la parenthèse sont des
+    // écritures, elles tombent toutes à chaque « Je tente ».)
+    "C2-4": parFormes(["une somme entre parenthèses, × un nombre", "par-somme-fois", "fois-par-somme"], ["une différence entre parenthèses, × un nombre", "par-diff-fois", "fois-par-diff"], ["avec une division", "par-somme-div", "div-par-diff"]),
+    "C5-1": parFormes(["facteur commun à droite", "f-droite"], ["facteur commun à gauche", "f-gauche"], ["une différence", "f-diff"], ["le facteur à deux places", "f-deux-places"]),
+    "X1-1": parFormes(["le carré", "carre"], ["le nombre au carré", "racine"], ["en français", "fr-carre", "fr-racine"]),
+    "X1-2": parFormes(["le carré", "carre"], ["le nombre au carré", "racine"], ["en français", "fr-carre", "fr-racine"]),
+    "X1-3": parFormes(["le cube", "cube"], ["le nombre au cube", "racine-cube"], ["un carré dans un calcul", "carre-produit", "carre-somme"], ["deux carrés", "deux-carres"]),
     "M11-3": [["diviseur de 11 à 19", (c, d) => d.r > 0 && d.d < 20 && 3 * d.r < 2 * d.d], ["diviseur de 21 à 49", (c, d) => d.r > 0 && d.d > 20 && 3 * d.r < 2 * d.d],
       ["un reste grand", (c, d) => d.r > 0], ["la division tombe juste", toutes]],
     "A9-1": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
@@ -16337,7 +17035,13 @@
       ...retrouveDe([{chemin: "6/5 = 12/10 = 1,2", liste: [2, 3, 4, 6, 7, 8, 9].map(n => `${n}/5 = ${2 * n}/10 = ${nb(n / 5)}`), colonnes: 2}])]},
     // (Lot V2 : les 11 pourcentages usuels, chacun en fraction.)
     "P1-4": {titre: "Les pourcentages usuels", blocs: coeurDe([{liste: [[10, 1, 10], [20, 1, 5], [25, 1, 4], [30, 3, 10], [40, 2, 5], [50, 1, 2],
-      [60, 3, 5], [70, 7, 10], [75, 3, 4], [80, 4, 5], [90, 9, 10]].map(([a, n, d]) => `${pourcent(a)} = ${n}/${d}`), colonnes: 2}])}
+      [60, 3, 5], [70, 7, 10], [75, 3, 4], [80, 4, 5], [90, 9, 10]].map(([a, n, d]) => `${pourcent(a)} = ${n}/${d}`), colonnes: 2}])},
+    // (Lot 5e-B1 : les carrés de 0 à 12 ; 11² et 12² se retrouvent en
+    // coupant le carré après 10 colonnes, comme dans Automatismes.)
+    "X1-1": {titre: "Sous chaque nombre, son carré", blocs: coeurDe([{table: [rangee(0, 6), rangee(0, 6).map(n => n * n)], ligneTete: true, carre: true}])},
+    "X1-2": {titre: "Sous chaque nombre, son carré", blocs: [
+      ...coeurDe([{table: [rangee(7, 10), rangee(7, 10).map(n => n * n)], ligneTete: true, carre: true}]),
+      ...retrouveDe([{chemin: "12² = 12 × 10 + 12 × 2 = 144", liste: ["11² = 121", "12² = 144"], colonnes: 2}])]}
   });
   // Lot 3b (demande de Gwenaël du 13/11/2026) : le petit schéma d'À retenir
   // d'un niveau « par cœur », au-dessus de sa carte — le dessin du calcul
@@ -17280,6 +17984,10 @@
     "M1-2": m1MoitieDe, "M1-6": m1MoitieDe, "M1-13": m1MoitieDe, "M1-10": m1DixDe,
     "M4-3": m4FaitBase, "M4-4": m4FaitBase, "M4-5": m4FaitBase, "M4-6": m4FaitBase, "M4-7": m4FaitBase, "M4-8": m4FaitBase,
     "M5-1": m5FaitDe, "M5-2": m5FaitDe,
+    // (Lot 5e-B1 : les carrés par cœur — le nombre ; le sens : le carré
+    // (« 6² », « le carré de 6 »), ou le nombre au carré.)
+    "X1-1": c => [String(c.donnees.n), c.forme === "carre" || c.forme === "fr-carre" ? "direct" : "inverse"],
+    "X1-2": c => [String(c.donnees.n), c.forme === "carre" || c.forme === "fr-carre" ? "direct" : "inverse"],
     // (Lot V2b, retouche D : les dixièmes et les centièmes n'ont plus que le
     // décimal à trouver — le sens, c'est la place de la case : « 7/10 = □ »,
     // « □ = 7/10 ».)
@@ -17379,7 +18087,10 @@
   // pas une écriture à faire tomber à chaque fois.)
   // (Lot « décomposition » : « Fraction : entier et reste » n'a plus qu'une
   // écriture, « 17/5 = □ + □/5 » — plus rien à regrouper.)
-  const ECRITURES_TENTATIVE = Object.freeze({"F11-2": Object.freeze({"produit-gauche": "produit"})});
+  // (Lot 5e-B1 : les carrés en français, dans les deux sens, sont une seule
+  // écriture.)
+  const ECRITURES_TENTATIVE = Object.freeze({"F11-2": Object.freeze({"produit-gauche": "produit"}),
+    "X1-1": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"}), "X1-2": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"})});
   // (Lot V2b, point 5 : « × 11, × 12, × 21, × 31 » — la case sur l'un ou
   // l'autre produit compte pour une seule place, à tour de rôle.)
   const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"})});
@@ -17401,7 +18112,9 @@
   // (Lot 5e-A2 : les relatifs qui se recopient — l'opposé, la somme de deux
   // opposés, la paire d'opposés : un calcul au plus, règle 16.)
   const relatifRare = calcul => Boolean(calcul && /^R[1-4]$/.test(calcul.module) && calcul.donnees && calcul.donnees.rare);
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare]);
+  // (Lot 5e-B1 : le cube de 10, toujours 1 000 — un calcul au plus.)
+  const cubeDix = calcul => Boolean(calcul && calcul.module === "X1" && calcul.forme === "cube" && calcul.donnees && calcul.donnees.n === 10);
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix]);
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
@@ -17718,6 +18431,9 @@
     // Un choix, calcul après calcul : d'abord ce qui apporte des cas qui
     // manquent (les plus rares d'abord), puis la variété.
     const avecVoulue = Boolean(regle) && vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue);
+    // (Lot 5e-B1 : 10³, toujours 1 000, ne vient qu'une fois sur trois
+    // environ — sinon il serait dans chaque « Je tente », la même réponse.)
+    const avecCubeDix = vivier.some(c => cubeDix(c.calcul)) ? rng() < 0.35 : true;
     const choisir = () => {
       const pris = [];
       const couverts = new Set();
@@ -17732,7 +18448,13 @@
         // (Et un seul reste nul : « 12 = □ × 4 + □ » — sinon, avec deux
         // écritures à tour de rôle, la moitié des restes valaient 0.)
         if (RARES_TENTATIVE.some(rare => rare(c.calcul) && pris.some(p => rare(p.calcul)))) return -Infinity;
+        if (cubeDix(c.calcul) && !avecCubeDix) return -Infinity;
         let points = 0;
+        // (Lot 5e-B1, carte v3 : jamais le même nombre en carré, en cube et
+        // en racine dans un « Je tente » de « Carrés et cubes dans un
+        // calcul ».)
+        const bases = c.calcul.donnees && c.calcul.donnees.bases;
+        if (bases && pris.some(p => p.calcul.donnees && p.calcul.donnees.bases && p.calcul.donnees.bases.some(b => bases.includes(b)))) points -= 5000;
         c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) points += 1000 + 600 * plusRare / presences.get(a); });
         if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
         const siens = new Set(nombresChangeants(c));
@@ -18194,6 +18916,35 @@
     "r-trou-moins": "on cherche le nombre de départ",
     "r-trou-negatif": "on cherche ce qu’on a ajouté",
     "r-trou-plus-neg": "on cherche le nombre de départ",
+    // (Lot 5e-B1 : les priorités, les carrés et les cubes.)
+    "g-moins-plus": "− puis + : de gauche à droite",
+    "g-moins-moins": "deux soustractions : de gauche à droite",
+    "g-div-fois": "÷ puis × : de gauche à droite",
+    "g-div-div": "deux divisions : de gauche à droite",
+    "p-somme-d": "le produit est à droite",
+    "p-somme-g": "le produit est à gauche",
+    "p-diff-d": "le produit est à droite d’une différence",
+    "p-diff-g": "le produit est à gauche d’une différence",
+    "q-somme-d": "le quotient est à droite",
+    "q-somme-g": "le quotient est à gauche",
+    "q-diff-d": "le quotient est à droite d’une différence",
+    "q-diff-g": "le quotient est à gauche d’une différence",
+    "par-somme-fois": "la parenthèse est à gauche",
+    "fois-par-somme": "la parenthèse est à droite",
+    "par-diff-fois": "une différence entre parenthèses",
+    "fois-par-diff": "une différence entre parenthèses",
+    "par-somme-div": "une parenthèse, puis une division",
+    "div-par-diff": "on divise par une parenthèse",
+    "f-droite": "le facteur commun est à droite",
+    "f-gauche": "le facteur commun est à gauche",
+    "f-diff": "une différence de deux produits",
+    "f-deux-places": "le facteur commun change de place",
+    "fr-carre": "en français : le carré d’un nombre",
+    "fr-racine": "en français : on cherche le nombre",
+    "racine-cube": "on cherche le nombre au cube",
+    "carre-produit": "un carré dans un produit",
+    "carre-somme": "un carré dans un calcul",
+    "deux-carres": "deux carrés",
     // (Lot « la 6e complète », « Où va la virgule ? » : la réponse à choisir.)
     proche: "je choisis la bonne réponse",
     virgule: "le produit des entiers est donné, je choisis où va la virgule",
@@ -18992,6 +19743,11 @@
     ...Object.fromEntries(["r-deux-neg", "r-contraires-pos", "r-contraires-neg", "r-opposes", "r-dec-ajouter", "r-dec-deux-neg", "r-dec-soustraire"].map(f => [`R2|${f}`, relMethode])),
     ...Object.fromEntries(["r-moins-neg", "r-neg-moins-neg", "r-neg-moins-pos", "r-res-neg"].map(f => [`R3|${f}`, relMethode])),
     ...Object.fromEntries(["r-trois-sans", "r-trois-avec", "r-paire-opposes", "r-trou-plus", "r-trou-moins", "r-trou-negatif", "r-trou-plus-neg"].map(f => [`R4|${f}`, relMethode])),
+    // Lot 5e-B1 : les priorités, les carrés et les cubes.
+    ...Object.fromEntries(["g-moins-plus", "g-moins-moins", "g-div-fois", "g-div-div", "p-somme-d", "p-somme-g", "p-diff-d", "p-diff-g",
+      "q-somme-d", "q-somme-g", "q-diff-d", "q-diff-g", "par-somme-fois", "fois-par-somme", "par-diff-fois", "fois-par-diff", "par-somme-div", "div-par-diff"].map(f => [`C2|${f}`, prioMethode])),
+    ...Object.fromEntries(["f-droite", "f-gauche", "f-diff", "f-deux-places"].map(f => [`C5|${f}`, prioMethode])),
+    ...Object.fromEntries(["carre", "racine", "fr-carre", "fr-racine", "cube", "racine-cube", "carre-produit", "carre-somme", "deux-carres"].map(f => [`X1|${f}`, prioMethode])),
     "P2-1|dixiemes": calcul => {
       const {a, N, n, d, p} = calcul.p2;
       return n === 1 ? `${pourcent(a)}, c’est 1/${d} : ${exC3(N)} ÷ ${d} = ${exC3(calcul.reponse)}.` : `${pourcent(a)}, c’est ${n}/${d} : ${exC3(N)} ÷ ${d} = ${exC3(p)}, puis ${n} × ${exC3(p)} = ${exC3(calcul.reponse)}.`;
@@ -19859,6 +20615,9 @@
     // Lot 7d.
     // Lot 5e-A2 : les relatifs.
     "R1-1": recetteRelatifs, "R2-1": recetteRelatifs, "R3-1": recetteRelatifs, "R2-2": recetteRelatifs, "R4-1": recetteRelatifs, "R4-2": recetteRelatifs,
+    // Lot 5e-B1 : les priorités, les carrés et les cubes.
+    "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
+    "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».

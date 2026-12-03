@@ -73,13 +73,13 @@ const tenir = (cles, options) => P.normaliserParcours(cles.reduce((p, k) => pose
 // (Lot V2 « les étoiles coupées » : 169 étoiles — le CP 20, le CE1 26, le
 // CE2 23, le CM1 34, la 6e 23.)
 test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque ligne suit l'ordre de la carte", () => {
-  assert.equal(CARTE.ordre.length, 176); // (lot 5e-A2 : six relatifs)
+  assert.equal(CARTE.ordre.length, 184); // (lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs)
   const rang = new Map(CARTE.ordre.map((k, i) => [k, i]));
   const dans = CARTE.lignes.flatMap(l => l.cles);
-  assert.equal(dans.length, 176);
-  assert.equal(new Set(dans).size, 176, "aucune étoile dans deux lignes");
+  assert.equal(dans.length, 184);
+  assert.equal(new Set(dans).size, 184, "aucune étoile dans deux lignes");
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
-  assert.equal(CARTE.lignes.length, 41); // (lot 5e-A2 : « Relatifs : + et − »)
+  assert.equal(CARTE.lignes.length, 43); // (lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes »)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]);
   CARTE.lignes.forEach(l => {
     assert.ok(l.nom.length > 3, "une ligne a un nom d'élève");
@@ -126,7 +126,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
       assert.deepEqual(CORE.genererTentative(k, {graine}).map(c => c.texte), serie.map(c => c.texte), "la même graine rend la même série");
     }
   }
-  assert.deepEqual(CORE.genererTentative("X1-1"), [], "un module réservé n'a pas de « Je tente »");
+  assert.deepEqual(CORE.genererTentative("X2-1"), [], "un module réservé n'a pas de « Je tente »"); // (lot 5e-B1 : X1 est construit)
 });
 
 // ------------------------------------------------------------ les états
@@ -165,7 +165,7 @@ test("une étoile fermée ne se joue pas : ni « Je tente », ni J'apprends — 
     const a = apprendre(p, k, lecon(), J, true);
     assert.deepEqual([a.refuse, a.verdict, JSON.stringify(a.parcours)], ["fermee", null, avant], `J'apprends ${k}`);
   }
-  assert.equal(tenter(p, "X1-1").refuse, "inconnue");
+  assert.equal(tenter(p, "X2-1").refuse, "inconnue"); // (lot 5e-B1 : X1 est construit)
   assert.equal(retour(p, "A1-1", true).refuse, "pasGagnee", "un retour sur une étoile pas gagnée ne fait rien");
   assert.equal(P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "encore", reponses: lecon()}, o()).refuse, "pasGagnee", "« Je m'entraîne encore » : sur une étoile gagnée seulement");
 });
@@ -943,7 +943,7 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   p = P.normaliserParcours(p, {aujourdhui: J});
   for (let n = 0; n < 3; n += 1) p = apprendre(p, "A2-1", arretee(), plus(n - 3)).parcours;
   const r = P.resumeProf(p, CARTE, J);
-  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 176]);
+  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 184]);
   const a1 = r.modules.find(m => m.id === "A1");
   // (Lot V2 : A1 a huit étoiles — les cinq neuves, jamais touchées.)
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir", "gris", "gris", "gris", "gris", "gris"], [3, 5, 0, 0, 0, 0, 0, 0], false, [0, 0, 1, 0, 0, 0, 0, 0]]);
