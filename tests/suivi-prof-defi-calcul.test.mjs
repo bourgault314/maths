@@ -280,7 +280,7 @@ test("exempleErreur : un calcul regénéré pour chacune des 200 causes des 53 m
       trouves += 1;
     });
   });
-  assert.equal(trouves, 200); // (lot « cinq aides » : D10, le nombre cherché — une colonne de trop ou de moins)
+  assert.equal(trouves, 212); // (lot 5e-A2 : les 12 causes des relatifs) // (lot « cinq aides » : D10, le nombre cherché — une colonne de trop ou de moins)
   // Lot « la 6e complète » : « Où va la virgule ? », la réponse fausse est une des deux autres
   // valeurs proposées ; F11-3 a ses trois causes, sur ses calculs.
   [1, 2].forEach(cause => {

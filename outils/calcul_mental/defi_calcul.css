@@ -1008,6 +1008,15 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-touches:empty { display: none; }
 .dc-touches button { min-height: calc(var(--touche-h, 56px) * .82); border: 0; border-radius: 13px; color: var(--ink); background: #cfdbe5; font-size: 1.9rem; font-weight: 950; line-height: 1; cursor: pointer; }
 .dc-touches button:disabled { opacity: .45; cursor: default; }
+/* Lot 5e-A2 : la touche « − » des relatifs, au milieu, juste au-dessus du
+   « 2 » (trois colonnes comme le pavé, même largeur qu'une touche) ; la
+   virgule à droite dans « Relatifs décimaux » : la touche « − » ne bouge pas
+   d'une étoile à l'autre. */
+.dc-touches.avec-signe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0 4px; }
+.dc-touches.avec-signe button { margin: 0 var(--touche-ecart, 3px); }
+.dc-touches.avec-signe .dc-touche-signe { grid-column: 2; }
+.dc-touches.avec-signe .dc-touche-virgule { grid-column: 3; }
+.dc-touches button[hidden] { display: none; }
 
 /* ---- modules lot 5 (04/11/2026) : les décimaux ----
    Les fractions s'écrivent comme sur le cahier : le numérateur, la barre,

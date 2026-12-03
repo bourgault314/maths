@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261202-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261202-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -209,7 +209,11 @@
           <div id="expression" class="expression" tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></div>
           <div class="answer-feedback"><p id="answer-feedback" class="dc-bulle" role="status" aria-live="polite"></p></div>
           <div id="aide" class="dc-aide" hidden></div>
-          <div id="touches" class="dc-touches" hidden><button type="button" data-key="," aria-label="Virgule">,</button></div>
+          <!-- Lot « les relatifs » (02/12/2026 ; choix de Gwenaël le 03/12) :
+               la touche « − » des relatifs, au milieu de la ligne au-dessus du
+               pavé (au-dessus du « 2 ») ; la virgule à droite quand elle sert.
+               Le pavé lui-même ne change jamais. -->
+          <div id="touches" class="dc-touches" hidden><button type="button" data-key="−" class="dc-touche-signe" aria-label="Moins (le signe du nombre)" hidden>−</button><button type="button" data-key="," class="dc-touche-virgule" aria-label="Virgule">,</button></div>
           <div class="keypad" role="group" aria-label="Clavier numérique">
             <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
             <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
@@ -284,16 +288,16 @@
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Apprise&nbsp;: demain, puis dans 3&nbsp;jours, 7&nbsp;jours… Un calcul faux&nbsp;? Un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
           <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
           <p><b>J’apprends.</b> On me montre, puis je fais avec l’aide&nbsp;; c’est réussi à 5&nbsp;justes sur les 6&nbsp;derniers, sans aide. Ici, se tromper ne compte pas.</p>
-          <p><b>Mes ceintures.</b> Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</p>
+          <p><b>Mes ceintures.</b> Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
       </div>
     </section>
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261202-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261202-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261202-2"></script>
+  <script src="./defi_calcul_core.js?v=20261202-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261202-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261202-3"></script>
   <script>
     (() => {
       "use strict";
@@ -2806,10 +2810,29 @@
       // est un entier ; modules lot 5).
       // Modules lot 6b : la touche suit aussi le niveau (F3 : le niveau 3
       // seulement) ; dans J'apprends, celui de la série.
+      // Lot 5e-A2 : la touche « − » des relatifs, au milieu ; la virgule à
+      // droite quand l'étoile en a besoin, sa place gardée sinon (la touche
+      // « − » ne bouge pas d'une étoile des relatifs à l'autre). Sans « − »,
+      // la virgule seule, sur toute la largeur, comme avant.
       function renderTouches(id, texte = "", niveau = null) {
-        $("touches").hidden = !CORE.virguleDuTexte(id, texte, niveau);
-        $("touches").style.visibility = "";
+        const virgule = CORE.virguleDuTexte(id, texte, niveau);
+        const signe = CORE.signeDuTexte(id, texte, niveau);
+        const touches = $("touches");
+        touches.hidden = !virgule && !signe;
+        touches.style.visibility = "";
+        touches.classList.toggle("avec-signe", signe);
+        touches.querySelector(".dc-touche-signe").hidden = !signe;
+        touches.querySelector(".dc-touche-virgule").style.visibility = virgule ? "" : "hidden";
       }
+      // La virgule (ou le signe) se tape seulement quand sa touche se voit.
+      const toucheVisible = classe => {
+        const touches = $("touches");
+        const touche = touches.querySelector(classe);
+        return !touches.hidden && !touche.hidden && touche.style.visibility !== "hidden";
+      };
+      // Le signe se met DEVANT le nombre, même tapé après les chiffres ; une
+      // 2e fois, il s'en va (« −5 » redevient « 5 »).
+      const basculerSigne = texte => (texte.startsWith("−") ? texte.slice(1) : `−${texte}`);
 
       // Relecture 2b (11/11/2026, remarque 56) : la case a, dès le début, la
       // largeur de la plus longue réponse du niveau (CORE.modeleReponse) ;
@@ -5267,20 +5290,42 @@
         // touchée ; pas de virgule. (Lot « décomposition » : de même pour
         // chaque case d'un calcul à plusieurs cases.)
         if (saisieFraction()) {
+          // (Lot 5e-A2 : le signe d'une case — plus tard, « □𝑥 + (□) » ou
+          // le numérateur d'une fraction négative — se met devant la case
+          // touchée.)
+          if (digit === "−" && toucheVisible(".dc-touche-signe")) {
+            const n = casesFraction().length;
+            const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+            const i = rangPartie(state.partie);
+            morceaux[i] = basculerSigne(morceaux[i]);
+            state.answer = morceaux.some(Boolean) ? morceaux.join("/") : "";
+            renderInlineAnswer();
+            clearAnswerError();
+            return;
+          }
           if (!/^\d$/.test(digit)) return;
           const n = casesFraction().length;
           const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
           const i = rangPartie(state.partie);
-          if (morceaux[i].length >= chiffresDeLaFraction()) return;
+          if (morceaux[i].replace("−", "").length >= chiffresDeLaFraction()) return;
           morceaux[i] += digit;
           state.answer = morceaux.join("/");
           renderInlineAnswer();
           clearAnswerError();
           return;
         }
-        if (state.answer.length >= CHIFFRES_MAX) return;
+        // (Lot 5e-A2 : le signe « − », seulement là où sa touche est
+        // montrée ; il ne compte pas dans la longueur.)
+        if (digit === "−") {
+          if (!toucheVisible(".dc-touche-signe")) return;
+          state.answer = basculerSigne(state.answer);
+          renderInlineAnswer();
+          clearAnswerError();
+          return;
+        }
+        if (state.answer.replace("−", "").length >= CHIFFRES_MAX) return;
         // Une seule virgule, et seulement là où la touche est montrée.
-        if (digit === "," && ($("touches").hidden || state.answer.includes(","))) return;
+        if (digit === "," && (!toucheVisible(".dc-touche-virgule") || state.answer.includes(","))) return;
         state.answer += digit;
         renderInlineAnswer();
         clearAnswerError();
@@ -5842,8 +5887,21 @@
       });
       $("prof-quitter").addEventListener("click", quitterModeProf);
       // Lot 1 : « 10 minutes » ou « 15 minutes », la durée réglée.
+      // Lot 5e-A2 (décision prise en l'absence de Gwenaël, réversible) : la
+      // phrase des ceintures suit les étages que l'élève voit — « Six
+      // ceintures, de la blanche-jaune à la bleue » (comme avant, le réglage
+      // par défaut), « Sept ceintures, de la blanche-jaune à la violette »
+      // quand la 5e est ouverte.
+      const NOMBRES_CEINTURES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf"];
+      function phraseCeintures() {
+        const etages = carteDuJour().etages;
+        const court = e => (CORE.CEINTURES[e.etage] || CORE.CEINTURES[1]).court;
+        if (etages.length <= 1) return `Une ceinture, la ${court(etages[0] || {etage: 1})}, à gagner.`;
+        return `${NOMBRES_CEINTURES[etages.length] || etages.length} ceintures, de la ${court(etages[0])} à la ${court(etages[etages.length - 1])}, à gagner dans l’ordre que je veux.`;
+      }
       $("acc-notice-bouton").addEventListener("click", () => {
         $("notice-minutes").textContent = `${reglagesSeance().minutes}\u00a0minutes`;
+        $("notice-ceintures").textContent = phraseCeintures();
         show("notice");
       });
       $("acc-effacer").addEventListener("click", () => {
@@ -5928,6 +5986,8 @@
         }
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
+        // (Lot 5e-A2 : « - » au clavier, dans les étoiles des relatifs.)
+        else if ((event.key === "-" || event.key === "−") && !manip && toucheVisible(".dc-touche-signe")) enterDigit("−");
         else if (event.key === "Backspace" && !manip) effacer(false);
         else if ((event.key === "Delete" || event.key === "Escape") && !manip) effacer(true);
         else if (event.key === "Enter") {

@@ -180,6 +180,8 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       });
     }
     groupes.forEach((v, k) => {
+      // (Lot 5e-A2 : deux opposés font toujours 0 — un calcul rare, au plus un par « Je tente ».)
+      if (cle === "R2-1" && k.startsWith("r-opposes|")) return;
       if (v.textes.size >= 4 && v.reponses.size === 1 && !REGLE_CONSTANTE.has(cle)) constantes.push(`${cle} ${k} → ${[...v.reponses][0]} (${[...v.textes].slice(0, 3).join(" ; ")})`);
     });
   });
@@ -279,7 +281,9 @@ test("lot V2b (B) : encadrer une fraction, « □ < 30/9 < □ » — deux cases
 });
 
 test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses réponses se lisent « 3 et 4 »", () => {
-  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 1], "<");
+  // (Lot 5e-A2 : « l’opposé » au bout, après « < ».)
+  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 2], "<");
+  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 1], "l’opposé");
   assert.ok(PARCOURS.MORCEAUX.length <= 100);
   const p = PARCOURS.noterRate(PARCOURS.creerParcours(), {module: "F5", niveau: 2, texte: "□ < 30/9 < □", ecrit: "3/5", attendue: "3/4", activite: PARCOURS.ACTIVITES.tente},
     {aujourdhui: "2026-12-01", minute: 10});
@@ -472,7 +476,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-2/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261202-2/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261202-3/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261202-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261202-3/);
 });

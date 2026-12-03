@@ -4981,8 +4981,270 @@
     return `${nombre(o.a)} est proche de ${lu(o.ra, 1)}, ${nombre(o.b)} est proche de ${lu(o.rb, 2)} : produit des arrondis, ${lu(o.e, 3)}.${choix ? ` Les trois réponses : ${choix}.` : ""}${o.bonne !== null && o.bonne !== undefined && !o.sansChoix ? ` La bonne : ${nombre(o.bonne)}.` : ""}`;
   }
 
+
+  // ------------------------------------------- lot 5e-A2 : les relatifs
+  //
+  // Les aides des six étoiles « Relatifs : + et − » (dessins de la nuit du
+  // 27/11, carte v2 du collège, décisions 5 et 11, validées) :
+  //  - la droite graduée, zéro au milieu (R1-1, R2-2, R4-2) : les sauts
+  //    au-dessus, le passage par 0 quand on le traverse ;
+  //  - les jetons +1 (vert) et −1 (rouge), le signe écrit dedans — lisibles
+  //    en noir et blanc ; une paire (un + sur un −) fait 0 (R2-1, R3-1) ;
+  //  - les positifs et les négatifs rangés à part (R4-1).
+  // `masque` : la réponse est à trouver (« ? ») ; `etape` : J'écris, ce qui
+  // est déjà trouvé (0 : rien ; 1 : la première ligne).
+  // (Le vert des jetons +1 et des positifs n'est pas celui du « trouvé » :
+  // dans les dessins, le vert #147447 veut dire « l'élève l'a trouvé ».)
+  const REL = Object.freeze({largeur: 480, encre: "#143451", bleu: "#0755b8", vert: "#1e7a46", rouge: "#c62828",
+    vertClair: "#e3f3ea", rougeClair: "#fbe5e5", gris: "#5b7286", trouve: "#147447"});
+  // Un nombre avec son signe (« −5 », « 1,5 ») ; nombre() n'écrit pas le
+  // signe.
+  const relatif = v => `${v < 0 ? "−" : ""}${nombre(Math.abs(v))}`;
+  const sautTexte = v => `${v < 0 ? "−" : "+"} ${nombre(Math.abs(v))}`;
+  let compteurRelatifs = 0;
+
+  // Le pas des graduations : 1, 0,5, 0,25 ou 0,1, le plus grand qui tombe
+  // juste sur tous les nombres du dessin.
+  function pasRelatifs(valeurs) {
+    return [1, 0.5, 0.25, 0.1].find(p => valeurs.every(v => Math.abs(v / p - Math.round(v / p)) < 1e-6)) || 0.1;
+  }
+  function droiteRelatifs(o) {
+    const W = REL.largeur;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    const etape = fini ? 9 : (o.etape || 0);
+    compteurRelatifs += 1;
+    const id = `dc-rel-${compteurRelatifs}`;
+    // Les nombres du dessin.
+    const sauts = (o.sauts || []).map(([a, b]) => [a, b]);
+    const valeurs = o.oppose ? [o.n, -o.n, 0] : [0, ...sauts.flat()];
+    const pas = pasRelatifs(valeurs);
+    let min = Math.min(...valeurs);
+    let max = Math.max(...valeurs);
+    const marge = Math.max(pas, Math.ceil((max - min) * 0.08 / pas) * pas);
+    min = Math.floor((min - marge) / pas) * pas;
+    max = Math.ceil((max + marge) / pas) * pas;
+    if (max - min < 6 * pas) { min -= 2 * pas; max += 2 * pas; }
+    const gauche = 24;
+    const droite = W - 30;
+    const X = v => gauche + (v - min) / (max - min) * (droite - gauche);
+    const y = 112;
+    const H = o.trouSaut ? 210 : 178;
+    // Le nombre à trouver (pas d'étiquette sur l'axe à sa place tant qu'il
+    // est caché).
+    const cherche = o.oppose ? -o.n : o.trouDepart ? o.depart : o.trouSaut ? null : o.arrivee;
+    const chercheCache = cache && !fini && cherche !== null && cherche !== undefined && (o.trouDepart || o.oppose || !o.trouSaut);
+    let s = `<svg class="dc-relatifs dc-droite-relatifs" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroiteRelatifs(o)}">`
+      + `<defs><marker id="${id}-b" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="${REL.bleu}"/></marker>`
+      + `<marker id="${id}-n" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" fill="${REL.encre}"/></marker></defs>`;
+    s += `<line x1="${gauche - 14}" y1="${y}" x2="${droite + 18}" y2="${y}" stroke="${REL.encre}" stroke-width="2.5" marker-end="url(#${id}-n)"/>`;
+    // Les graduations : un trait par pas ; les entiers plus longs, écrits
+    // (un sur deux quand ils sont serrés) ; 0 en gras.
+    const n = Math.round((max - min) / pas);
+    const entiers = Math.round(max) - Math.round(min);
+    const sautEntiers = entiers > 16 ? 2 : 1;
+    for (let i = 0; i <= n; i += 1) {
+      const v = Math.round((min + i * pas) * 1e6) / 1e6;
+      const entier = Math.abs(v - Math.round(v)) < 1e-9;
+      s += `<line x1="${X(v)}" y1="${y - (entier ? 8 : 4)}" x2="${X(v)}" y2="${y + (entier ? 8 : 4)}" stroke="${REL.encre}" stroke-width="${v === 0 ? 3.2 : entier ? 1.8 : 1.2}"/>`;
+      const ecrit = entier && (v === 0 || Math.round(v) % sautEntiers === 0);
+      const estCherche = chercheCache && Math.abs(v - cherche) < 1e-9;
+      if (ecrit && !estCherche) s += `<text x="${X(v)}" y="${y + 30}" text-anchor="middle" font-size="${v === 0 ? 18 : 16}" font-weight="${v === 0 ? 900 : 700}" fill="${REL.encre}">${relatif(v)}</text>`;
+    }
+    // Un point marqué, avec son nombre dans une pastille sous l'axe quand il
+    // n'est pas écrit sur l'axe (un décimal), ou « ? » quand on le cherche.
+    const point = (v, {cherche: c = false, trouve = false} = {}) => {
+      let t = `<circle cx="${X(v)}" cy="${y}" r="6.5" fill="${c ? "#fff" : trouve ? REL.trouve : REL.bleu}" stroke="${trouve ? REL.trouve : REL.bleu}" stroke-width="3"/>`;
+      const entier = Math.abs(v - Math.round(v)) < 1e-9;
+      const surAxe = entier && (v === 0 || Math.round(v) % sautEntiers === 0);
+      if (c) t += pastille(X(v), y + 52, "?", "cherche", 18);
+      else if (!surAxe) t += pastille(X(v), y + 52, relatif(v), trouve ? "trouve" : "", 16);
+      return t;
+    };
+    // Les sauts : un arc au-dessus, son étiquette (« − 4 », « + ? »).
+    const arc = (a, b, texte, etat = "") => {
+      const xa = X(a);
+      const xb = X(b);
+      const m = (xa + xb) / 2;
+      const h = Math.min(52, 20 + Math.abs(xb - xa) * 0.22);
+      const retour = b < a;
+      const x2 = retour ? xb + 5 : xb - 5;
+      return `<path d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none" stroke="${REL.bleu}" stroke-width="3"${retour ? ' stroke-dasharray="7 4"' : ""} marker-end="url(#${id}-b)"/>`
+        + pastille(m, y - 10 - h - 4, texte, etat, 17);
+    };
+    if (o.oppose) {
+      // L'opposé : deux arcs depuis 0, de même longueur, de chaque côté.
+      s += arc(0, o.n, `${nombre(Math.abs(o.n))} pas`) + arc(0, -o.n, `${nombre(Math.abs(o.n))} pas`);
+      s += point(o.n) + point(-o.n, {cherche: chercheCache, trouve: cache && !chercheCache});
+      return s + "</svg>";
+    }
+    if (o.trouDepart) {
+      // « □ − 7 = −12 » : on part d'un nombre caché, on arrive au nombre donné.
+      const [[a, b]] = sauts;
+      s += arc(a, b, (o.etiquettes || [sautTexte(b - a)])[0]);
+      s += point(b) + point(a, {cherche: chercheCache, trouve: cache && !chercheCache});
+      return s + "</svg>";
+    }
+    if (o.trouSaut) {
+      // « −3 + □ = 5 » : les deux points sont donnés ; les sauts à trouver
+      // (étape 0 : « ? » ; étape 1 : leurs longueurs ; la fin : le saut
+      // entier, sous l'axe).
+      sauts.forEach(([a, b]) => { s += arc(a, b, etape >= 1 ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && etape >= 1 ? "trouve" : ""); });
+      s += point(o.depart) + point(o.arrivee);
+      // (Le saut entier, sous l'axe, entre les deux points : au-dessus, il
+      // cachait les étiquettes des sauts.)
+      if (fini) s += pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17);
+      return s + "</svg>";
+    }
+    // Une somme : le départ, (0), l'arrivée.
+    sauts.forEach(([a, b], k) => {
+      const vu = !cache || k === 0 || etape >= 1;
+      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "");
+    });
+    s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
+    return s + "</svg>";
+  }
+  function decrireDroiteRelatifs(o) {
+    const cache = Boolean(o.masque);
+    if (o.oppose) return `Droite graduée, zéro au milieu : ${relatif(o.n)} et ${cache ? "un nombre à trouver" : relatif(-o.n)}, à ${nombre(Math.abs(o.n))} pas de 0, de chaque côté.`;
+    const morceaux = (o.sauts || []).map(([a, b]) => `${sautTexte(b - a)}`).join(", puis ");
+    if (o.trouDepart) return `Droite graduée, zéro au milieu : on part d’un nombre ${cache ? "à trouver" : relatif(o.depart)}, ${morceaux}, et on arrive à ${relatif(o.arrivee)}.`;
+    if (o.trouSaut) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ?" : ` : ${morceaux}`}.`;
+    return `Droite graduée, zéro au milieu : on part de ${relatif(o.depart)}, ${morceaux} : on arrive à ${cache ? "un nombre à trouver" : relatif(o.arrivee)}.`;
+  }
+
+  // Les jetons. Une somme « a + b » : la rangée du haut, les jetons de a ;
+  // celle du bas, ceux de b ; une colonne + sur − est une paire (0), dans
+  // des pointillés. Une soustraction « a − b » : les jetons de a ; s'il en
+  // manque pour retirer b, des paires ajoutées (0) ; les jetons retirés
+  // sont barrés.
+  function jetonRelatif(x, y, plus, {barre = false, r = 13} = {}) {
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${plus ? REL.vertClair : REL.rougeClair}" stroke="${plus ? REL.vert : REL.rouge}" stroke-width="2.4"${barre ? ' opacity=".5"' : ""}/>`
+      + `<text x="${x}" y="${y + 6.5}" text-anchor="middle" font-size="20" font-weight="900" fill="${plus ? REL.vert : REL.rouge}"${barre ? ' opacity=".6"' : ""}>${plus ? "+" : "−"}</text>`
+      + (barre ? `<path d="M${x - 12} ${y + 12}L${x + 12} ${y - 12}" stroke="${REL.encre}" stroke-width="2.6"/>` : "");
+  }
+  function jetonsRelatifs(o) {
+    const W = REL.largeur;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    // Les colonnes : en haut les +, en bas les − (une paire = une colonne
+    // pleine).
+    let colonnes = [];
+    let legende;
+    if (o.soustraire) {
+      const depart = Math.abs(o.depart);
+      const plusDepart = o.depart > 0;
+      // Les jetons de départ.
+      for (let i = 0; i < depart; i += 1) colonnes.push({haut: plusDepart ? {} : null, bas: plusDepart ? null : {}});
+      // Les paires ajoutées.
+      for (let i = 0; i < o.paires; i += 1) colonnes.push({haut: {}, bas: {}, paire: true});
+      // Les jetons retirés : du signe de b, les premiers trouvés (d'abord
+      // dans les paires ajoutées).
+      const plusRetire = o.retire > 0;
+      let aRetirer = Math.abs(o.retire);
+      [...colonnes].reverse().forEach(c => {
+        const ligne = plusRetire ? "haut" : "bas";
+        if (aRetirer > 0 && c[ligne]) { c[ligne].barre = true; aRetirer -= 1; }
+      });
+      // (Masqué, au début de J'écris : sans leur nombre — c'est ce qu'on
+      // ajoute, la première ligne le fait trouver.)
+      legende = !o.paires ? "" : cache && !fini && !o.aide && !(o.etape >= 1) ? "des paires ajoutées (= 0)" : `${o.paires} ${o.paires > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)`;
+    } else {
+      if (Math.sign(o.a) === Math.sign(o.b)) {
+        // Deux nombres du même signe : une rangée chacun, rien ne s'annule.
+        const k = Math.max(Math.abs(o.a), Math.abs(o.b));
+        for (let i = 0; i < k; i += 1) colonnes.push({haut: i < Math.abs(o.a) ? {signe: o.a > 0} : null, bas: i < Math.abs(o.b) ? {signe: o.b > 0} : null, seul: true});
+        legende = "";
+      } else {
+        const plus = [o.a, o.b].filter(v => v > 0).reduce((s, v) => s + v, 0);
+        const moins = [o.a, o.b].filter(v => v < 0).reduce((s, v) => s - v, 0);
+        const k = Math.max(plus, moins);
+        for (let i = 0; i < k; i += 1) colonnes.push({haut: i < plus ? {} : null, bas: i < moins ? {} : null, paire: i < Math.min(plus, moins)});
+        legende = Math.min(plus, moins) ? `${Math.min(plus, moins)} ${Math.min(plus, moins) > 1 ? "paires" : "paire"} : 0` : "";
+      }
+    }
+    const dx = Math.min(38, (W - 40) / Math.max(colonnes.length, 1));
+    const r = Math.min(15, dx * 0.42);
+    const x0 = (W - dx * (colonnes.length - 1)) / 2;
+    const yh = 30;
+    const yb = 72;
+    let s = `<svg class="dc-relatifs dc-jetons-relatifs" viewBox="0 0 ${W} 178" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
+    // Les paires, entourées de pointillés.
+    let debut = -1;
+    colonnes.forEach((c, i) => {
+      const paire = !c.seul && (c.paire || (c.haut && c.bas));
+      if (paire && debut < 0) debut = i;
+      if ((!paire || i === colonnes.length - 1) && debut >= 0) {
+        const fin = paire ? i : i - 1;
+        s += `<rect x="${x0 + debut * dx - dx / 2 + 2}" y="${yh - r - 7}" width="${(fin - debut + 1) * dx - 4}" height="${yb - yh + 2 * r + 14}" rx="12" fill="none" stroke="${REL.gris}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+        debut = -1;
+      }
+    });
+    colonnes.forEach((c, i) => {
+      const x = x0 + i * dx;
+      if (c.haut) s += jetonRelatif(x, yh, c.seul ? c.haut.signe : true, {barre: c.haut.barre, r});
+      if (c.bas) s += jetonRelatif(x, yb, c.seul ? c.bas.signe : false, {barre: c.bas.barre, r});
+    });
+    if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
+    // Ce qui reste.
+    const reste = o.reste;
+    const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
+    const mot = tous ? "en tout" : "il reste";
+    const texte = fini ? (reste ? `${mot} ${nombre(Math.abs(reste))} ${Math.abs(reste) > 1 ? "jetons" : "jeton"} ${reste > 0 ? "+" : "−"} : ${relatif(reste)}` : "il ne reste rien : 0") : `${mot} : ?`;
+    s += pastille(W / 2, 156, texte, !cache ? "" : fini ? "trouve" : "cherche", 19);
+    return s + "</svg>";
+  }
+  function decrireJetonsRelatifs(o) {
+    const fin = o.masque ? "Combien en reste-t-il ? À trouver." : `Il reste : ${relatif(o.reste)}.`;
+    if (o.soustraire) return `Jetons : au départ ${nombre(Math.abs(o.depart))} jetons ${o.depart > 0 ? "+" : "−"}. On retire ${nombre(Math.abs(o.retire))} jetons ${o.retire > 0 ? "+" : "−"}${o.paires ? `, après avoir ajouté ${o.paires} paires d’un jeton + et d’un jeton − (elles valent 0)` : ""}. ${fin}`;
+    return `Jetons : ${relatif(o.a)} et ${relatif(o.b)}. Un jeton + et un jeton − font 0. ${fin}`;
+  }
+
+  // Les positifs et les négatifs rangés (R4-1) : deux boîtes, puis le
+  // calcul qui reste.
+  function relatifsRanges(o) {
+    const W = REL.largeur;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    const etape = fini ? 9 : (o.etape || 0);
+    // La boîte qui a deux nombres se calcule d'abord (étape 1).
+    const deuxPlus = o.plus.length > 1;
+    const vuPlus = !cache || !deuxPlus || etape >= 1;
+    const vuMoins = !cache || deuxPlus || etape >= 1;
+    const H = o.ecrit ? 206 : 178;
+    let y = 30;
+    let s = `<svg class="dc-relatifs dc-ranges" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireRanges(o)}">`;
+    s += `<text x="${W / 2}" y="${y}" text-anchor="middle" font-size="22" font-weight="900" fill="${REL.encre}">${o.texte}</text>`;
+    if (o.ecrit) {
+      y += 30;
+      s += `<text x="${W / 2}" y="${y}" text-anchor="middle" font-size="19" font-weight="800" fill="${REL.gris}">= ${o.ecrit}</text>`;
+    }
+    const yb = y + 18;
+    const boite = (x, titre, valeurs, somme, vu, plus) => {
+      const [fond, bord] = plus ? [REL.vertClair, REL.vert] : [REL.rougeClair, REL.rouge];
+      const detail = valeurs.length > 1 ? `${valeurs.map((v, i) => (i === 0 ? relatif(v) : `${v < 0 ? "−" : "+"} ${nombre(Math.abs(v))}`)).join(" ")} = ${vu ? relatif(somme) : "?"}` : relatif(somme);
+      const lb = (W - 3 * 20) / 2;
+      return `<rect x="${x}" y="${yb}" width="${lb}" height="74" rx="12" fill="${fond}" stroke="${bord}" stroke-width="2.4"/>`
+        + `<text x="${x + lb / 2}" y="${yb + 26}" text-anchor="middle" font-size="16" font-weight="800" fill="${bord}">${titre}</text>`
+        + `<text x="${x + lb / 2}" y="${yb + 56}" text-anchor="middle" font-size="21" font-weight="900" fill="${bord}">${detail}</text>`;
+    };
+    s += boite(20, "les positifs", o.plus, o.sp, vuPlus, true) + boite(W / 2 + 10, "les négatifs", o.moins, o.sm, vuMoins, false);
+    const fin = `${vuPlus ? relatif(o.sp) : "?"} − ${vuMoins ? nombre(Math.abs(o.sm)) : "?"} = ${fini ? relatif(exact(o.sp + o.sm)) : "?"}`;
+    s += pastille(W / 2, yb + 104, fin, !cache ? "" : fini ? "trouve" : "cherche", 20);
+    return s + "</svg>";
+  }
+  const exact = x => Math.round(x * 1e6) / 1e6;
+  function decrireRanges(o) {
+    const cache = Boolean(o.masque);
+    return `${o.texte}${o.ecrit ? `, c’est ${o.ecrit}` : ""}. Les positifs : ${relatif(o.sp)}. Les négatifs : ${relatif(o.sm)}. ${cache ? "Le résultat est à trouver." : `Le résultat : ${relatif(exact(o.sp + o.sm))}.`}`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
+    // (Lot 5e-A2 : les relatifs.)
+    if (image.outil === "droite-relatifs") return droiteRelatifs(image);
+    if (image.outil === "jetons-relatifs") return jetonsRelatifs(image);
+    if (image.outil === "relatifs-ranges") return relatifsRanges(image);
     if (image.outil === "carre-produit") return carreProduit(image);
     if (image.outil === "arrondis") return arrondis(image);
     if (image.outil === "tableau-fleches") return tableauFleches(image);
@@ -5107,6 +5369,9 @@
     ecrireTexte,
     bilanEnDeux,
     souderCalculs,
+    droiteRelatifs,
+    jetonsRelatifs,
+    relatifsRanges,
     dessinerImage
   });
 });

@@ -38,9 +38,9 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 80);
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 170);
+  assert.equal(jouables.length, 176); // (lot 5e-A2 : les six relatifs)
   assert.ok(jouables.includes("M11-3"));
-  ["M4-9", "R1-1", "E1-1", "L2-8", "P4-4", "X6-2"].forEach(cle => assert.ok(!jouables.includes(cle), cle));
+  ["M4-9", "E1-1", "L2-8", "P4-4", "X6-2"].forEach(cle => assert.ok(!jouables.includes(cle), cle));
 });
 
 test("les rangs (règle 14) : chaque place de la version 18 garde son rang ; les places neuves viennent après, une fois chacune", () => {
@@ -151,7 +151,8 @@ test("la 6e commencée : M11-3 est au bout de « Je multiplie, je divise », fer
   const etoile = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour}).etages.find(e => e.etage === 6).lignes.flatMap(l => l.etoiles).find(e => e.cle === "M11-3");
   const avant = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour}).etages.find(e => e.etage === 6).lignes.flatMap(l => l.etoiles).find(e => e.cle === "M9-2");
   assert.equal(etoile.etat, avant.etat === "gagnee" ? "aGagner" : "fermee");
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 1], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
+  // (Lot 5e-A2 : la dernière de la 6e ; les relatifs viennent après, au palier 7.)
+  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6).slice(-1)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
 });
 
 test("une copie de version 18 trafiquée ne donne rien aux places qu'une page d'avant ne jouait pas (M4-9, M11-3, R1, E1…)", () => {
@@ -334,8 +335,8 @@ test("« La 5e » est cachée : le défaut reste la 6e, le réglage 7 l'ouvre ; 
   assert.deepEqual(parDefaut.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   // En mode professeur aussi : jusqu'à la 6e, sauf « ?essai=1 ».
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
-  // Les étages 7 à 9 sont déclarés, sans étoile dans ce lot : jamais montrés, même au réglage 7, et leur ceinture ne se gagne pas.
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
+  // Les étages 8 et 9 sont déclarés, sans étoile : jamais montrés. (Lot 5e-A2 : la 5e a ses six relatifs, le réglage 7 la montre.)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"]]);
   // Le serveur : 7 est un choix, 6 le défaut.
   const applis = await lire("../_serveur/public/lib/applis.php");

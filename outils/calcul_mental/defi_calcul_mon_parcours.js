@@ -4265,7 +4265,9 @@
     "de", "c’est", "moitié", "double", "billes", "cm", "kg", "L", "m", "est", "élèves", "proche", "donc", "g", "œufs", "sur", "entre", "et",
     // Lot V2b (retouche B, 30/11/2026) : « □ < 30/9 < □ », encadrer une
     // fraction entre deux entiers.
-    "<"]);
+    "<",
+    // Lot 5e-A2 (02/12/2026) : « l’opposé de −7 = □ » (Passer sous zéro).
+    "l’opposé"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;

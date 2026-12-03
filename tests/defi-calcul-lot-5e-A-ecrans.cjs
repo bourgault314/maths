@@ -162,9 +162,10 @@ async function demarrerServeur(etats) {
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : six étages tant que la 5e n'a pas d'étoile`, async () => {
+    // (Lot 5e-A2 : la 5e a ses six relatifs — sept étages avec « ?essai=1 ».)
+    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : sept étages, la 5e a ses relatifs`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {sansCode: true, page: PAGE_ESSAI});
-      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), 6);
+      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), AVANT ? 6 : 7);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });

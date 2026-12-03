@@ -249,7 +249,15 @@
   // Lot 6 « fraction à deux cases » (18/11/2026) : « 5/6 », tapé dans
   // une fraction à deux cases, est le nombre 5/6 ; « 10/12 » aussi. Une
   // case vide (« 5/ ») ou un dénominateur nul : null.
+  // Lot 5e-A2 : un nombre négatif (« −5 », « −0,75 ») — le signe « − » (ou
+  // « - ») devant, une fois.
   function lireReponse(texte) {
+    const brut = String(texte == null ? "" : texte).replace(/[\s  ]/g, "").replace(/^[−-]/, "");
+    const negatif = brut.length < String(texte == null ? "" : texte).replace(/[\s  ]/g, "").length;
+    const lu = lireReponsePositive(brut);
+    return negatif && lu !== null ? -lu : lu;
+  }
+  function lireReponsePositive(texte) {
     const propre = String(texte == null ? "" : texte).replace(/[\s  ]/g, "").replace(",", ".");
     const fraction = /^(\d+)\/(\d+)$/.exec(propre);
     if (fraction) return Number(fraction[2]) > 0 ? Number(fraction[1]) / Number(fraction[2]) : null;
@@ -2072,7 +2080,10 @@
     "P2-1", "F10-1",
     // Lot 5e-A (02/12/2026, carte v3 du collège, question 1) : « Quotient et
     // reste : diviseur à deux chiffres », au bout de sa ligne.
-    "M11-3"
+    "M11-3",
+    // palier 7, la 5e (lot 5e-A2, 02/12/2026, carte v3 du collège) : la
+    // ligne des relatifs, dans l'ordre de la carte.
+    "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2143,6 +2154,11 @@
       Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "F11-3", "F10-1"])]),
       Object.freeze(["Pourcentages", Object.freeze(["P1-1", "P1-4", "P2-1"])])
+    ]),
+    // Lot 5e-A2 (02/12/2026, carte v3 du collège) : « La 5e », sa première
+    // ligne. Les autres lignes viennent aux lots 5e-B et 5e-C.
+    7: Object.freeze([
+      Object.freeze(["Relatifs\u00a0: + et −", Object.freeze(["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -15178,6 +15194,634 @@
   const reserve = (id, nom, exemple, niveaux) =>
     ({id, nom, exemple, famille: id[0], construit: false, niveaux: niveaux.map(niveau => Object.assign({}, niveau))});
   // Un identifiant réservé (palier 0, jamais affiché) : ses niveaux sans palier.
+  // ============================================ lot 5e-A2 (02/12/2026) : les relatifs + et −
+  //
+  // La ligne « Relatifs : + et − » de « La 5e » (carte v3 du collège, partie
+  // 1) : six étoiles, dans les modules réservés par le lot 5e-A à leur
+  // taille (R1 1, R2 2, R3 1, R4 2) — aucune donnée d'élève ne change.
+  //  - R1-1 Passer sous zéro      4 − 9 ; −3 + 8 ; −3 − 4 ; l'opposé de −7
+  //  - R2-1 Ajouter deux relatifs −5 + (−3) ; 11 + (−4) ; 5 + (−8) ; −6 + 6
+  //  - R3-1 Soustraire un relatif 3 − (−4) ; −5 − (−8) ; −2 − (+6) ; −9 − (−4)
+  //  - R2-2 Relatifs décimaux     −2,5 + 4 ; −1,5 + (−2,3) ; −1,25 − (−0,5)
+  //  - R4-1 Plusieurs relatifs    −3 + 7 − 5 ; 4 + (−6) − (−3) ; −7 + 5 + 7
+  //  - R4-2 Le nombre manquant    −3 + □ = 5 ; □ − 7 = −12 ; 4 + □ = −2 ; □ + (−6) = 1
+  // Les aides (nuit du 27/11, carte v2, décisions 5 et 11, validées) : la
+  // droite graduée, zéro au milieu ; les jetons +1 (vert) et −1 (rouge), le
+  // signe écrit dedans (lisibles en noir et blanc) — une paire fait 0 ; les
+  // positifs et les négatifs rangés à part. Sources : S096 (BO du 5 mars
+  // 2026) p. 7-8 ; Éduscol S097 p. 11-12 (« soustraire, c'est ajouter
+  // l'opposé ») ; NCETM (zero pairs) ; manuels japonais (la droite prolongée
+  // à gauche de 0).
+  // Règles de construction (0 à 25) : quatre cas au plus ; une réponse
+  // jamais égale (au signe près) à un nombre de l'énoncé ; les calculs qui
+  // se recopient (l'opposé, la somme de deux opposés, la paire d'opposés)
+  // sont RARES — un calcul au plus par « Je tente » (règle 16).
+  // Un terme écrit : {op: null (le premier) | "+" | "−", v: sa valeur avec
+  // son signe, par: écrit entre parenthèses avec son signe}. Le premier
+  // terme négatif s'écrit sans parenthèses (« −3 + 7 »), un terme sans
+  // parenthèses après un signe est positif (« − 5 »).
+  const relS = v => f(v);
+  const relTerme = (t, i) => {
+    const nb = t.trou ? CASE : t.par ? `(${t.v < 0 ? "" : "+"}${relS(t.v)})` : relS(Math.abs(t.v));
+    if (i === 0) return t.trou ? CASE : relS(t.v);
+    return `${t.op} ${nb}`;
+  };
+  const relApport = t => (t.op === "−" ? -t.v : t.v);
+  const relSomme = termes => exact(termes.reduce((s, t) => s + relApport(t), 0));
+  // La clé d'un calcul : le module, le niveau, puis le texte en lettres
+  // simples (− « m », + « p », la case « x »).
+  const relCle = (module, niveau, texte) => `${module}-${niveau}-${String(texte).replace(/\s/g, "").replace(/−/g, "m").replace(/\+/g, "p").replace(/□/g, "x").replace(/,/g, "d").replace(/=/g, "e").replace(/[()’]/g, "").replace(/[^\w]/g, "")}`;
+  function relFaire(module, niveau, forme, texte, reponse, donnees) {
+    return Object.freeze({texte, reponse: exact(reponse), forme, module, niveau,
+      cle: relCle(module, niveau, texte), donnees: Object.freeze(Object.assign({}, donnees))});
+  }
+  // Une somme écrite, « … = □ ».
+  function relExpression(module, niveau, forme, termes, extra = {}) {
+    const lus = termes.map(t => Object.freeze(Object.assign({}, t)));
+    const texte = `${lus.map(relTerme).join(" ")} = ${CASE}`;
+    const r = relSomme(lus);
+    const apports = lus.map(relApport);
+    // Les réponses fausses connues : le signe oublié (−r) ; les grandeurs
+    // ajoutées au lieu d'être retirées ; le signe d'un terme soustrait gardé.
+    // (Les nombres seuls, avec leur signe, pour la page du professeur : elle
+    // cherche ses exemples d'erreurs parmi les nombres du calcul.)
+    const seuls = Object.fromEntries(lus.map((t, i) => [`t${i}`, t.v]));
+    // (La réponse de qui garde le signe du nombre soustrait : la cause 3.)
+    const garde = lus.find(t => t.op === "−" && t.par);
+    if (garde) seuls.signeGarde = exact(r + 2 * garde.v);
+    return relFaire(module, niveau, forme, texte, r, Object.assign({termes: Object.freeze(lus), apports: Object.freeze(apports), r}, seuls, extra));
+  }
+  const relT = (v, op = null, par = false) => ({op, v, par});
+  // « l'opposé de −7 = □ ».
+  const relOppose = (niveau, n) => relFaire("R1", niveau, "r-oppose", `l’opposé de ${relS(n)} = ${CASE}`, -n, {n, oppose: true, rare: true, r: -n});
+  // « −3 + □ = 5 », « □ − 7 = −12 » : la case est un des deux termes.
+  function relTrou(niveau, forme, termes, c) {
+    const lus = termes.map(t => Object.freeze(Object.assign({}, t)));
+    const texte = `${lus.map(relTerme).join(" ")} = ${relS(c)}`;
+    const k = lus.findIndex(t => t.trou);
+    const connu = lus.filter(t => !t.trou).reduce((s, t) => s + relApport(t), 0);
+    const apport = exact(c - connu);
+    const x = lus[k].op === "−" ? -apport : apport;
+    return relFaire("R4", niveau, forme, texte, x, {termes: Object.freeze(lus), c, trou: k, connu: exact(connu), r: exact(x)});
+  }
+  // Une réponse égale (au signe près) à un nombre de l'énoncé : jamais,
+  // sauf dans les calculs rares qui se recopient.
+  const relNombres = calcul => (calcul.donnees.termes || []).filter(t => !t.trou).map(t => Math.abs(t.v)).concat(calcul.donnees.c !== undefined ? [Math.abs(calcul.donnees.c)] : []);
+  const relSansRecopie = calcul => calcul.reponse !== 0 && !relNombres(calcul).some(n => memeNombre(n, Math.abs(calcul.reponse)));
+  const relUniques = liste => Object.freeze([...new Map(liste.map(c => [c.texte, c])).values()]);
+
+  // ------------------------------------------------- les viviers
+  // R1-1 : de petits nombres (1 à 9, l'écart jusqu'à 12), autour de 0.
+  function rel1Vivier() {
+    const v = {"r-petit-grand": [], "r-neg-plus": [], "r-neg-moins": [], "r-oppose": []};
+    entre(1, 9).forEach(a => entre(a + 1, 12).forEach(b => {
+      const c = relExpression("R1", 1, "r-petit-grand", [relT(a), relT(b, "−")]);
+      if (relSansRecopie(c)) v["r-petit-grand"].push(c);
+    }));
+    entre(1, 9).forEach(a => entre(1, 9).forEach(b => {
+      if (a === b) return;
+      const c = relExpression("R1", 1, "r-neg-plus", [relT(-a), relT(b, "+")]);
+      if (relSansRecopie(c)) v["r-neg-plus"].push(c);
+    }));
+    entre(1, 9).forEach(a => entre(1, 9).forEach(b => {
+      if (a === b || a + b > 15) return;
+      v["r-neg-moins"].push(relExpression("R1", 1, "r-neg-moins", [relT(-a), relT(b, "−")]));
+    }));
+    entre(2, 15).forEach(n => { v["r-oppose"].push(relOppose(1, -n)); v["r-oppose"].push(relOppose(1, n)); });
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  // R2-1 : des jetons (12 au plus par rangée) ; « −a + b » sans parenthèses
+  // seulement quand un des deux nombres passe 9 (au-dessous, c'est « Passer
+  // sous zéro » : deux étoiles d'une ligne sans calcul commun).
+  function rel2Vivier() {
+    const v = {"r-deux-neg": [], "r-contraires-pos": [], "r-contraires-neg": [], "r-opposes": []};
+    entre(2, 12).forEach(a => entre(2, 12).forEach(b => {
+      if (a === b) return;
+      v["r-deux-neg"].push(relExpression("R2", 1, "r-deux-neg", [relT(-a), relT(-b, "+", true)]));
+    }));
+    entre(1, 12).forEach(a => entre(1, 12).forEach(b => {
+      if (a === b) return;
+      const ajout = relExpression("R2", 1, a > b ? "r-contraires-pos" : "r-contraires-neg", [relT(a), relT(-b, "+", true)]);
+      if (relSansRecopie(ajout)) v[ajout.forme].push(ajout);
+      if (Math.max(a, b) >= 10) {
+        const neg = relExpression("R2", 1, b > a ? "r-contraires-pos" : "r-contraires-neg", [relT(-a), relT(b, "+")]);
+        if (relSansRecopie(neg)) v[neg.forme].push(neg);
+      }
+    }));
+    entre(2, 12).forEach(a => {
+      v["r-opposes"].push(relExpression("R2", 1, "r-opposes", [relT(-a), relT(a, "+")], {rare: true}));
+      v["r-opposes"].push(relExpression("R2", 1, "r-opposes", [relT(a), relT(-a, "+", true)], {rare: true}));
+    });
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  // R3-1 : les jetons, 14 colonnes au plus (le départ et les paires
+  // ajoutées).
+  const rel3Colonnes = (a, b) => {
+    // a : la valeur de départ ; b : la valeur retirée (avec son signe).
+    const memeSigne = Math.sign(a) === Math.sign(b);
+    const manque = memeSigne ? Math.max(0, Math.abs(b) - Math.abs(a)) : Math.abs(b);
+    return Math.abs(a) + manque;
+  };
+  function rel3Vivier() {
+    const v = {"r-moins-neg": [], "r-neg-moins-neg": [], "r-neg-moins-pos": [], "r-res-neg": []};
+    const pousser = (forme, a, b) => {
+      if (rel3Colonnes(a, b) > 14) return;
+      const c = relExpression("R3", 1, forme, [relT(a), relT(b, "−", true)]);
+      if (relSansRecopie(c)) v[forme].push(c);
+    };
+    entre(1, 9).forEach(a => entre(1, 9).forEach(b => {
+      if (a !== b) pousser("r-moins-neg", a, -b);
+      if (b > a) pousser("r-neg-moins-neg", -a, -b);
+      pousser("r-neg-moins-pos", -a, b);
+      if (a > b) pousser("r-res-neg", -a, -b);
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  // R2-2 : des dixièmes (0,5 à 4,5), et des quarts pour soustraire
+  // (« −1,25 − (−0,5) ») ; au moins un nombre à virgule.
+  function rel22Vivier() {
+    const v = {"r-dec-ajouter": [], "r-dec-deux-neg": [], "r-dec-soustraire": []};
+    // (Seize nombres, de 0,5 à 4,5 : assez pour ne jamais se répéter, sans
+    // alourdir le chargement de la page.)
+    const dixiemes = [0.5, 0.6, 0.8, 1, 1.2, 1.5, 1.7, 2, 2.3, 2.5, 2.7, 3, 3.4, 3.5, 4, 4.5];
+    const decimal = (...xs) => xs.some(x => !Number.isInteger(x));
+    const ok = c => relSansRecopie(c) && decimal(...c.donnees.termes.map(t => t.v), c.reponse) && Math.abs(c.reponse) <= 6;
+    dixiemes.forEach((x, i) => dixiemes.forEach((y, j) => {
+      if (x !== y) {
+        [[relT(-x), relT(y, "+")], [relT(x), relT(-y, "+", true)]].forEach(t => {
+          const a = relExpression("R2", 2, "r-dec-ajouter", t);
+          if (ok(a)) v["r-dec-ajouter"].push(a);
+        });
+      }
+      if (x + y <= 6) {
+        const d = relExpression("R2", 2, "r-dec-deux-neg", [relT(-x), relT(-y, "+", true)]);
+        if (ok(d)) v["r-dec-deux-neg"].push(d);
+      }
+      if (x !== y) {
+        const k = (i + 2 * j) % 3;
+        const s = relExpression("R2", 2, "r-dec-soustraire", k === 0 ? [relT(-x), relT(-y, "−", true)] : k === 1 ? [relT(x), relT(-y, "−", true)] : [relT(-x), relT(y, "−", true)]);
+        if (ok(s)) v["r-dec-soustraire"].push(s);
+      }
+    }));
+    // Des quarts : 0,25, 0,75, 1,25… avec des demis.
+    const quarts = [0.25, 0.75, 1.25, 1.75, 2.25];
+    const demis = [0.5, 1.5, 2.5];
+    quarts.forEach(x => demis.forEach(y => {
+      [[relT(-x), relT(-y, "−", true)], [relT(y), relT(-x, "−", true)], [relT(-y), relT(x, "−", true)]].forEach(t => {
+        const s = relExpression("R2", 2, "r-dec-soustraire", t);
+        if (ok(s)) v["r-dec-soustraire"].push(s);
+      });
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  // R4-1 : trois termes (deux étapes), de 1 à 12 ; des deux signes ; jamais
+  // deux opposés, sauf dans la sorte rare qui les fait repérer.
+  function rel41Vivier() {
+    const v = {"r-trois-sans": [], "r-trois-avec": [], "r-paire-opposes": []};
+    const nombres = [2, 3, 4, 5, 6, 7, 8, 9, 11, 12];
+    const bon = c => {
+      const ap = c.donnees.apports;
+      const signes = new Set(ap.map(Math.sign));
+      if (signes.size < 2) return false;
+      for (let i = 0; i < ap.length; i += 1) for (let j = i + 1; j < ap.length; j += 1) if (memeNombre(ap[i], -ap[j])) return false;
+      return relSansRecopie(c) && Math.abs(c.reponse) <= 15;
+    };
+    nombres.forEach((a, i) => nombres.forEach((b, j) => nombres.forEach((c, k) => {
+      // (Un triplet sur trois : la page se charge vite, il en reste des
+      // centaines.)
+      if (a === b || b === c || a === c || (i + 2 * j + k) % 3) return;
+      // Sans parenthèses : « −3 + 7 − 5 », « 6 − 9 + 2 »…
+      [[relT(-a), relT(b, "+"), relT(c, "−")], [relT(a), relT(b, "−"), relT(c, "+")], [relT(-a), relT(b, "−"), relT(c, "+")], [relT(a), relT(b, "−"), relT(c, "−")]].forEach(sans => {
+        const x = relExpression("R4", 1, "r-trois-sans", sans);
+        if (bon(x)) v["r-trois-sans"].push(x);
+      });
+      // Avec parenthèses : « 4 + (−6) − (−3) », « −5 − (+2) + (−4) »…
+      [[relT(a), relT(-b, "+", true), relT(-c, "−", true)], [relT(-a), relT(b, "−", true), relT(-c, "+", true)],
+        [relT(a), relT(-b, "−", true), relT(-c, "+", true)], [relT(-a), relT(-b, "−", true), relT(c, "+", true)]].forEach(avec => {
+        const y = relExpression("R4", 1, "r-trois-avec", avec);
+        if (bon(y)) v["r-trois-avec"].push(y);
+      });
+    })));
+    // (Ceux de la leçon et les imposés, toujours là.)
+    [[relT(-3), relT(7, "+"), relT(5, "−")], [relT(-2), relT(9, "+"), relT(4, "−")]].forEach(t => v["r-trois-sans"].push(relExpression("R4", 1, "r-trois-sans", t)));
+    [[relT(4), relT(-6, "+", true), relT(-3, "−", true)], [relT(6), relT(-8, "+", true), relT(-5, "−", true)]].forEach(t => v["r-trois-avec"].push(relExpression("R4", 1, "r-trois-avec", t)));
+    // La paire d'opposés : « −7 + 5 + 7 » (la réponse est le terme qui
+    // reste : un calcul au plus).
+    nombres.forEach((a, i) => nombres.forEach(b => {
+      if (a === b) return;
+      const rangs = [[relT(-a), relT(b, "+"), relT(a, "+")], [relT(a), relT(b, "−"), relT(a, "−")], [relT(-b), relT(a, "+"), relT(a, "−")]][i % 3];
+      v["r-paire-opposes"].push(relExpression("R4", 1, "r-paire-opposes", rangs, {rare: true}));
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  // R4-2 : le nombre manquant, sur la droite (de 1 à 9, le résultat jusqu'à
+  // 15).
+  function rel42Vivier() {
+    const v = {"r-trou-plus": [], "r-trou-moins": [], "r-trou-negatif": [], "r-trou-plus-neg": []};
+    const garder = c => relSansRecopie(c) && Math.abs(c.reponse) <= 15 && Math.abs(c.reponse) >= 2;
+    entre(1, 9).forEach(a => entre(1, 9).forEach(c => {
+      // −3 + □ = 5 → 8
+      const p = relTrou(2, "r-trou-plus", [relT(-a), {op: "+", trou: true}], c);
+      if (garder(p)) v["r-trou-plus"].push(p);
+      // 4 + □ = −2 → −6
+      const n = relTrou(2, "r-trou-negatif", [relT(a), {op: "+", trou: true}], -c);
+      if (garder(n)) v["r-trou-negatif"].push(n);
+    }));
+    entre(2, 9).forEach(a => entre(1, 15).forEach(c => {
+      // □ − 7 = −12 → −5 (la réponse est négative)
+      const m = relTrou(2, "r-trou-moins", [{trou: true}, relT(a, "−")], -c);
+      if (garder(m) && m.reponse < 0) v["r-trou-moins"].push(m);
+    }));
+    entre(2, 9).forEach(b => entre(-6, 9).forEach(c => {
+      if (!c) return;
+      // □ + (−6) = 1 → 7
+      const q = relTrou(2, "r-trou-plus-neg", [{trou: true}, relT(-b, "+", true)], c);
+      if (garder(q)) v["r-trou-plus-neg"].push(q);
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
+  }
+  const REL_VIVIERS = Object.freeze({"R1-1": rel1Vivier(), "R2-1": rel2Vivier(), "R3-1": rel3Vivier(), "R2-2": rel22Vivier(), "R4-1": rel41Vivier(), "R4-2": rel42Vivier()});
+  // Un calcul d'un vivier, par son texte (les imposés, la leçon).
+  function relDe(cleNiveau, texte) {
+    const trouve = Object.values(REL_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const relLecon = (cleNiveau, texte) => pourApprendre(relDe(cleNiveau, texte));
+
+  // ------------------------------------------------- les dessins
+  // Ce que montre l'aide, selon l'étoile : la droite (R1, R2-2, R4-2), les
+  // jetons (R2-1, R3-1), les positifs et les négatifs rangés (R4-1).
+  const relCle2 = calcul => `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau || calcul.niveau}`;
+  function relOutil(calcul) {
+    const cle = relCle2(calcul);
+    if (calcul.forme === "r-oppose") return "droite-relatifs";
+    if (cle === "R2-1" || cle === "R3-1") return "jetons-relatifs";
+    if (cle === "R4-1") return "relatifs-ranges";
+    return "droite-relatifs";
+  }
+  // La droite : le départ, le passage par 0 quand on le traverse, l'arrivée.
+  function relSauts(depart, apport) {
+    const arrivee = exact(depart + apport);
+    if (depart !== 0 && arrivee !== 0 && Math.sign(depart) !== Math.sign(arrivee)) return [[depart, 0], [0, arrivee]];
+    return [[depart, arrivee]];
+  }
+  function relDroite(calcul) {
+    const d = calcul.donnees;
+    let sauts;
+    let points;
+    let cherche;
+    if (calcul.forme === "r-oppose") {
+      points = [d.n, -d.n, 0];
+      return {outil: "droite-relatifs", oppose: true, n: d.n, points, cherche: -d.n};
+    }
+    if (calcul.module === "R4") {
+      // Le nombre manquant : de connu à c (« −3 + □ = 5 ») ; ou de □ à c
+      // (« □ − 7 = −12 »).
+      const k = d.trou;
+      if (k === 0) {
+        const apport = relApport(d.termes[1]);
+        const depart = calcul.reponse;
+        sauts = [[depart, d.c]];
+        return {outil: "droite-relatifs", sauts, cherche: depart, depart, arrivee: d.c, trouDepart: true, etiquettes: [`${apport < 0 ? "−" : "+"} ${f(Math.abs(apport))}`]};
+      }
+      const depart = d.termes[0].v;
+      sauts = relSauts(depart, d.c - depart);
+      return {outil: "droite-relatifs", sauts, cherche: null, depart, arrivee: d.c, trouSaut: true, total: calcul.reponse};
+    }
+    const depart = d.apports[0];
+    sauts = relSauts(depart, d.apports[1]);
+    cherche = calcul.reponse;
+    return {outil: "droite-relatifs", sauts, cherche, depart, arrivee: calcul.reponse};
+  }
+  // Les jetons : la première rangée (les +), la seconde (les −), en
+  // colonnes ; une paire (un + au-dessus d'un −) fait 0.
+  function relJetons(calcul) {
+    const [a, b] = calcul.donnees.apports;
+    const t = calcul.donnees.termes;
+    if (calcul.module === "R3") {
+      // a − (b) : au départ |a| jetons du signe de a ; on doit retirer
+      // |b| jetons du signe de b ; s'il en manque, on ajoute des paires.
+      const depart = t[0].v;
+      const retire = t[1].v;
+      const memeSigne = Math.sign(depart) === Math.sign(retire);
+      const manque = memeSigne ? Math.max(0, Math.abs(retire) - Math.abs(depart)) : Math.abs(retire);
+      return {outil: "jetons-relatifs", soustraire: true, depart, retire, paires: manque, reste: calcul.reponse};
+    }
+    return {outil: "jetons-relatifs", a, b, reste: calcul.reponse};
+  }
+  function relRanges(calcul) {
+    const ap = calcul.donnees.apports;
+    const plus = ap.filter(x => x > 0);
+    const moins = ap.filter(x => x < 0);
+    return {outil: "relatifs-ranges", apports: ap.slice(), plus, moins, sp: exact(plus.reduce((s, x) => s + x, 0)), sm: exact(moins.reduce((s, x) => s + x, 0)),
+      texte: calcul.texte.replace(` = ${CASE}`, ""), ecrit: calcul.donnees.termes.some(t => t.par) ? relSansParentheses(calcul) : null};
+  }
+  // « 4 + (−6) − (−3) » → « 4 − 6 + 3 ».
+  function relSansParentheses(calcul) {
+    return calcul.donnees.apports.map((x, i) => (i === 0 ? relS(x) : `${x < 0 ? "−" : "+"} ${relS(Math.abs(x))}`)).join(" ");
+  }
+  function relImage(calcul) {
+    const outil = relOutil(calcul);
+    const image = outil === "jetons-relatifs" ? relJetons(calcul) : outil === "relatifs-ranges" ? relRanges(calcul) : relDroite(calcul);
+    return Object.freeze(image);
+  }
+  const relAide = calcul => Object.freeze(Object.assign({}, relImage(calcul), {masque: true, etape: 1, aide: true}));
+
+  // ------------------------------------------------- les phrases
+  const relMag = x => f(Math.abs(x));
+  const relDansCase = x => (x < 0 ? `(${relS(x)})` : relS(x));
+  // Le calcul écrit avec sa réponse : une réponse négative après un signe
+  // se met entre parenthèses (« 4 + (−6) = −2 »).
+  function relResolu(calcul) {
+    const texte = String(calcul.texte);
+    const i = texte.indexOf(CASE);
+    const avant = texte.slice(0, i).trimEnd();
+    const apresSigne = /[+−]$/.test(avant);
+    return texte.replace(CASE, apresSigne ? relDansCase(calcul.reponse) : relS(calcul.reponse));
+  }
+  function relPhraseDroite(depart, apport, arrivee) {
+    const verbe = apport > 0 ? "je monte" : "je descends";
+    if (depart !== 0 && arrivee !== 0 && Math.sign(depart) !== Math.sign(arrivee)) {
+      return `de ${relS(depart)}, ${verbe} de ${relMag(depart)} jusqu’à 0, puis encore de ${relMag(arrivee)}`;
+    }
+    return `de ${relS(depart)}, ${verbe} de ${relMag(apport)}`;
+  }
+  function relPhrase(calcul) {
+    const d = calcul.donnees;
+    const cle = relCle2(calcul);
+    if (calcul.forme === "r-oppose") return fr(`Regarde : ${relS(d.n)} et ${relS(-d.n)} sont à la même distance de 0, de chaque côté. L’opposé de ${relS(d.n)}, c’est ${relS(-d.n)}.`);
+    if (cle === "R4-2") {
+      if (d.trou === 0) {
+        const apport = relApport(d.termes[1]);
+        return fr(`Regarde : je pars de ${relS(d.c)} et je fais le chemin à l’envers : ${relS(d.c)} ${apport < 0 ? "+" : "−"} ${relMag(apport)} = ${relS(calcul.reponse)}. ${relResolu(calcul)}.`);
+      }
+      const depart = d.termes[0].v;
+      return fr(`Regarde : ${relPhraseDroite(depart, d.c - depart, d.c)} : en tout, ${relS(calcul.reponse)}. ${relResolu(calcul)}.`);
+    }
+    if (cle === "R2-1") {
+      const [a, b] = d.apports;
+      if (Math.sign(a) === Math.sign(b)) return fr(`Regarde : ${relMag(a)} jetons − et ${relMag(b)} jetons −, cela fait ${relMag(calcul.reponse)} jetons −. ${relResolu(calcul)}.`);
+      if (!calcul.reponse) return fr(`Regarde : ${relMag(a)} jetons + et ${relMag(b)} jetons − font ${relMag(a)} paires : 0. ${relResolu(calcul)}.`);
+      const n = Math.abs(calcul.reponse);
+      return fr(`Regarde : un jeton + et un jeton − font 0. Il reste ${relMag(calcul.reponse)} ${n > 1 ? "jetons" : "jeton"} ${calcul.reponse > 0 ? "+" : "−"}. ${relResolu(calcul)}.`);
+    }
+    if (cle === "R3-1") {
+      const [t0, t1] = d.termes;
+      return fr(`Regarde : soustraire ${relS(t1.v)}, c’est ajouter ${relS(-t1.v)}. ${relResolu(calcul).replace(/ = .*/, "")} = ${relS(t0.v)} + ${relDansCase(-t1.v)} = ${relS(calcul.reponse)}.`);
+    }
+    if (cle === "R4-1" && calcul.forme === "r-paire-opposes") {
+      const ap = d.apports;
+      const i = ap.findIndex((x, k) => ap.some((y, j) => j !== k && memeNombre(x, -y)));
+      const reste = ap.find(x => !ap.some(y => memeNombre(x, -y)));
+      return fr(`Regarde : ${relS(Math.abs(ap[i]))} et ${relS(-Math.abs(ap[i]))} sont opposés : ensemble, ils font 0. Il reste ${relS(reste)}. ${relResolu(calcul)}.`);
+    }
+    if (cle === "R4-1") {
+      const im = relRanges(calcul);
+      const debut = im.ecrit ? `${im.texte} = ${im.ecrit}. ` : "";
+      const p = im.plus.length > 1 ? `${im.plus.map(relS).join(" + ")} = ${relS(im.sp)}` : relS(im.sp);
+      const m = im.moins.length > 1 ? `${im.moins.map(x => relS(x)).join(" ").replace(/ −/g, " −")} = ${relS(im.sm)}`.replace(/(\d) (−)/g, "$1 $2 ") : relS(im.sm);
+      return fr(`Regarde : ${debut}${debut ? "Les" : "les"} positifs : ${p}. Les négatifs : ${m}. ${relS(im.sp)} − ${relMag(im.sm)} = ${relS(calcul.reponse)}.`);
+    }
+    // R1-1, R2-2 : la droite.
+    return fr(`Regarde : ${relPhraseDroite(d.apports[0], d.apports[1], calcul.reponse)}. ${relResolu(calcul)}.`);
+  }
+  const relDifficulte = calcul => Math.round(Math.abs(calcul.reponse) * 10) + (calcul.donnees.rare ? 0 : 100)
+    + ((calcul.donnees.termes || []).filter(t => t.par).length * 300) + (Number.isInteger(calcul.reponse) ? 0 : 500)
+    + ((calcul.donnees.termes || []).length > 2 ? 1000 : 0);
+
+  // ------------------------------------------------- les erreurs connues
+  const relNeg = (calcul, reponse) => calcul.reponse !== 0 && memeNombre(reponse, -calcul.reponse);
+  const REL_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "le signe oublié",
+      test: sauf(relNeg),
+      retour: () => fr("Le nombre est juste, pas le signe. Regarde de quel côté de 0 on arrive."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "les deux nombres ajoutés",
+      test: sauf((calcul, reponse) => {
+        const ap = calcul.donnees.apports;
+        if (!ap || ap.length !== 2 || Math.sign(ap[0]) === Math.sign(ap[1])) return false;
+        const s = Math.abs(ap[0]) + Math.abs(ap[1]);
+        return memeNombre(Math.abs(reponse), exact(s));
+      }),
+      retour: () => fr("Un + et un − se compensent : on n’ajoute pas, on fait la différence."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "le signe du nombre retiré gardé",
+      test: sauf((calcul, reponse) => {
+        const t = calcul.donnees.termes;
+        if (!t || calcul.module === "R4" && calcul.niveau === 2) return false;
+        const k = t.findIndex(x => x.op === "−" && x.par);
+        if (k < 0) return false;
+        return memeNombre(reponse, exact(calcul.reponse + 2 * t[k].v));
+      }),
+      retour: calcul => {
+        const t = calcul.donnees.termes.find(x => x.op === "−" && x.par);
+        return fr(`Soustraire ${relS(t.v)}, c’est ajouter son opposé, ${relS(-t.v)}.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "un nombre oublié",
+      test: sauf((calcul, reponse) => {
+        const ap = calcul.donnees.apports;
+        return Boolean(ap) && ap.length > 2 && ap.some(x => memeNombre(reponse, exact(calcul.reponse - x)));
+      }),
+      retour: () => fr("Un nombre est oublié : range tous les positifs, puis tous les négatifs."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 5, nom: "le calcul à l’envers",
+      test: sauf((calcul, reponse) => {
+        const d = calcul.donnees;
+        if (calcul.module !== "R4" || d.trou === undefined) return false;
+        return memeNombre(reponse, exact(d.c + d.connu));
+      }),
+      retour: (calcul, reponse) => fr(`Vérifie en remplaçant : avec ${relS(reponse)}, on ne trouve pas ${relS(calcul.donnees.c)}.`),
+      gras: 0
+    })
+  ]);
+
+  // ------------------------------------------------- J'écris
+  // Deux lignes : la grandeur (des nombres positifs, de tête), puis le
+  // calcul avec son signe. R3-1 : soustraire, c'est ajouter l'opposé
+  // (« 3 − (−4) = 3 + □ »), puis le calcul. R4-1 : un signe à la fois
+  // (« −3 − 5 = □ »), puis le reste.
+  function relEtapes(calcul) {
+    const d = calcul.donnees;
+    const cle = relCle2(calcul);
+    if (calcul.forme === "r-oppose") return [[calcul.texte.replace(CASE, "?"), calcul.reponse]];
+    if (cle === "R4-1") {
+      const im = relRanges(calcul);
+      const grand = im.plus.length > 1 ? im.plus : im.moins;
+      const somme = exact(grand.reduce((s, x) => s + x, 0));
+      const premiere = grand.map((x, i) => (i === 0 ? relS(x) : `${x < 0 ? "−" : "+"} ${relMag(x)}`)).join(" ");
+      const autre = im.plus.length > 1 ? im.sm : im.sp;
+      const ligne2 = `${relS(somme)} ${autre < 0 ? "−" : "+"} ${relMag(autre)} = ?`;
+      return [[`${premiere} = ?`, somme], [ligne2, calcul.reponse]];
+    }
+    if (cle === "R4-2") {
+      if (d.trou === 0) {
+        // (« □ − 7 = −12 » : je remonte de 7 depuis −12 — d'abord la
+        // grandeur, 12 − 7, puis le nombre avec son signe.)
+        const retour = -relApport(d.termes[1]);
+        const memeSigne = Math.sign(d.c) === Math.sign(retour);
+        const ligne1 = memeSigne ? `${relMag(d.c)} + ${relMag(retour)} = ?` : `${f(Math.max(Math.abs(d.c), Math.abs(retour)))} − ${f(Math.min(Math.abs(d.c), Math.abs(retour)))} = ?`;
+        return [[ligne1, exact(Math.abs(calcul.reponse))], [calcul.texte.replace(CASE, "?"), calcul.reponse]];
+      }
+      const depart = d.termes[0].v;
+      const traverse = Math.sign(depart) !== Math.sign(d.c);
+      const grandeur = traverse ? exact(Math.abs(depart) + Math.abs(d.c)) : exact(Math.abs(d.c - depart));
+      const ligne1 = traverse ? `${relMag(depart)} + ${relMag(d.c)} = ?` : `${f(Math.max(Math.abs(depart), Math.abs(d.c)))} − ${f(Math.min(Math.abs(depart), Math.abs(d.c)))} = ?`;
+      return [[ligne1, grandeur], [calcul.texte.replace(CASE, "?"), calcul.reponse]];
+    }
+    // La droite (R1-1, R2-2) et les jetons (R2-1) : la grandeur, puis le
+    // signe.
+    const [a, b] = d.apports;
+    const memeSigne = Math.sign(a) === Math.sign(b);
+    const grandeur = exact(Math.abs(calcul.reponse));
+    const ligne1 = memeSigne ? `${relMag(a)} + ${relMag(b)} = ?` : `${f(Math.max(Math.abs(a), Math.abs(b)))} − ${f(Math.min(Math.abs(a), Math.abs(b)))} = ?`;
+    return [[ligne1, grandeur], [calcul.texte.replace(CASE, "?"), calcul.reponse]];
+  }
+  // La ligne de J'écris : une égalité vraie, sans mot, qui annonce la
+  // méthode sans écrire la réponse (relecture 1) — « 4 − 9 = −(9 − 4) » :
+  // le résultat est négatif, sa grandeur est 9 − 4 ; « −(−4) = 4 » : l'opposé
+  // de ce qu'on soustrait ; « −3 + 7 − 5 = 7 − 3 − 5 » : les positifs
+  // d'abord ; « □ = −12 + 7 » : le chemin à l'envers.
+  const relSigne = x => (x < 0 ? "−" : "+");
+  function relConsigne(calcul) {
+    const cle = relCle2(calcul);
+    const d = calcul.donnees;
+    if (cle === "R3-1") {
+      // « 3 − (−4) = 3 + 4 », « −2 − (+6) = −2 + (−6) » : soustraire, c'est
+      // ajouter l'opposé.
+      const [t0, t1] = d.termes;
+      return `${calcul.texte.replace(` = ${CASE}`, "")} = ${relS(t0.v)} + ${relDansCase(-t1.v)}`;
+    }
+    if (cle === "R4-1") {
+      const im = relRanges(calcul);
+      if (im.ecrit) return `${im.texte} = ${im.ecrit}`;
+      const ranges = [...im.plus, ...im.moins];
+      return `${im.texte} = ${ranges.map((x, i) => (i === 0 ? relS(x) : `${relSigne(x)} ${relMag(x)}`)).join(" ")}`;
+    }
+    // (Un trou : le calcul seul, avec son « ? » — relecture 1.)
+    if (cle === "R4-2") return calcul.texte.replace(CASE, "?");
+    const [a, b] = d.apports;
+    const r = calcul.reponse;
+    const grand = f(Math.max(Math.abs(a), Math.abs(b)));
+    const petit = f(Math.min(Math.abs(a), Math.abs(b)));
+    const grandeur = Math.sign(a) === Math.sign(b) ? `${relMag(a)} + ${relMag(b)}` : `${grand} − ${petit}`;
+    const debut = calcul.texte.replace(` = ${CASE}`, "");
+    return r < 0 ? `${debut} = −(${grandeur})` : `${debut} = ${grandeur}`;
+  }
+  // Les dessins de J'écris : un par étape (rien de vert au début), puis le
+  // dessin fini, ce qui est trouvé en vert ; révélé (la réponse donnée) :
+  // tout écrit, sans vert.
+  function relDessins(calcul, n) {
+    const image = relImage(calcul);
+    const vu = k => Object.freeze(Object.assign({}, image, {masque: true, etape: k}));
+    return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => vu(k)), Object.freeze(Object.assign({}, image, {masque: true, etape: n, fini: true}))]), revele: image};
+  }
+  function recetteRelatifs(calcul) {
+    if (!calcul || !/^R[1-4]$/.test(calcul.module)) return null;
+    const etapes = relEtapes(calcul);
+    return ecrisAvecDessins({
+      consigne: fr(relConsigne(calcul)),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: relImage(calcul), phrase: relPhrase(calcul)})
+    }, relDessins(calcul, etapes.length));
+  }
+
+  // ------------------------------------------------- les modules
+  // Chaque module garde les erreurs qui peuvent lui arriver (la page du
+  // professeur en montre un exemple pour chacune) : R1, ni soustraction
+  // entre parenthèses ni trois termes ; R4, deux étoiles à trois termes ou
+  // à trou.
+  const REL_CAUSES = Object.freeze({R1: [1, 2], R2: [1, 2, 3], R3: [1, 2, 3], R4: [1, 3, 4, 5]});
+  const relFiche = (id, nom, exemple, aide) => ({
+    id, nom, exemple, famille: "R", construit: true, signe: true,
+    aide_entraine: aide,
+    erreurs: Object.freeze(REL_ERREURS.filter(e => REL_CAUSES[id].includes(e.c))),
+    image: relImage, aide: relAide, phrase: relPhrase, manipulation: () => null, difficulte: relDifficulte
+  });
+  const relNiveau = ({cle, n, titre, nom, parts, imposes, montre, ecris, consigne, bilan, virgule}) => {
+    const fiche = REL_FICHES[cle.split("-")[0]];
+    return Object.assign({
+      n, titre, nom, palier: 7, type: "P",
+      composer: vivierNiveau(REL_VIVIERS[cle], parts),
+      imposes: imposes.map(t => relDe(cle, t)),
+      apprends: apprendsRecette({
+        fiche, recette: recetteRelatifs,
+        represente: relLecon(cle, montre), ecris: relLecon(cle, ecris),
+        consigne, bilan
+      })
+    }, virgule ? {virgule: true} : {});
+  };
+  const REL_FICHES = {
+    R1: relFiche("R1", "Passer sous zéro", "4 − 9", "droite-relatifs"),
+    R2: relFiche("R2", "Ajouter deux relatifs", "−3 + 7", "jetons-relatifs"),
+    R3: relFiche("R3", "Soustraire un relatif", "7 − (−5)", "jetons-relatifs"),
+    R4: relFiche("R4", "Plusieurs relatifs", "−3 + 7 − 5", "relatifs-ranges")
+  };
+  // (Les parts : la sorte rare, un calcul sur dix ; « Je tente » n'en garde
+  // qu'un au plus — RARES_TENTATIVE.)
+  REL_FICHES.R1.niveaux = [relNiveau({
+    cle: "R1-1", n: 1, titre: "passer sous zéro, l’opposé", nom: "Passer sous zéro",
+    parts: [3, 3, 3, 1],
+    imposes: ["2 − 7 = □", "−6 + 4 = □"],
+    montre: "4 − 9 = □", ecris: "−3 + 8 = □",
+    consigne: "4 − 9 : je descends de 4 jusqu’à 0, puis encore de 5.",
+    bilan: "Je passe par 0. 4 − 9 : je descends de 4 jusqu’à 0, puis encore de 5 : 4 − 9 = −5. −3 + 8 : je monte de 3 jusqu’à 0, puis encore de 5 : −3 + 8 = 5."
+  })];
+  REL_FICHES.R2.niveaux = [relNiveau({
+    cle: "R2-1", n: 1, titre: "deux relatifs, les jetons", nom: "Ajouter deux relatifs",
+    parts: [3, 3, 3, 1],
+    imposes: ["−4 + (−7) = □", "3 + (−11) = □"],
+    montre: "5 + (−8) = □", ecris: "11 + (−4) = □",
+    consigne: "Un jeton + et un jeton − font 0. Il reste 3 jetons −.",
+    bilan: "Un jeton + et un jeton − font 0 : je fais la différence, et je garde le signe du plus grand nombre. 5 + (−8) = −3. Deux négatifs : je les ajoute, le résultat est négatif. −5 + (−3) = −8."
+  }), relNiveau({
+    cle: "R2-2", n: 2, titre: "relatifs décimaux, la droite", nom: "Relatifs décimaux", virgule: true,
+    parts: [4, 3, 3],
+    imposes: ["−3,5 + 1,2 = □", "−0,6 + (−2,7) = □"],
+    montre: "−2,5 + 4 = □", ecris: "−1,5 + (−2,3) = □",
+    consigne: "−2,5 + 4 : je monte de 2,5 jusqu’à 0, puis encore de 1,5.",
+    bilan: "Comme avec les entiers : je passe par 0. −2,5 + 4 = 1,5. Deux négatifs : −1,5 + (−2,3) = −3,8."
+  })];
+  REL_FICHES.R3.niveaux = [relNiveau({
+    cle: "R3-1", n: 1, titre: "soustraire, c’est ajouter l’opposé", nom: "Soustraire un relatif",
+    parts: [3, 2, 3, 2],
+    imposes: ["5 − (−3) = □", "−4 − (+5) = □"],
+    montre: "3 − (−4) = □", ecris: "−2 − (−7) = □",
+    consigne: "Pour retirer 4 jetons −, j’ajoute 4 paires (elles valent 0), puis je les retire.",
+    bilan: "Soustraire un nombre, c’est ajouter son opposé. 3 − (−4) = 3 + 4 = 7. −2 − (+6) = −2 + (−6) = −8."
+  })];
+  REL_FICHES.R4.niveaux = [relNiveau({
+    cle: "R4-1", n: 1, titre: "trois relatifs", nom: "Plusieurs relatifs",
+    parts: [5, 4, 1],
+    imposes: ["−2 + 9 − 4 = □", "6 + (−8) − (−5) = □"],
+    montre: "−3 + 7 − 5 = □", ecris: "4 + (−6) − (−3) = □",
+    consigne: "Je regroupe les positifs (7) et les négatifs (−3 − 5 = −8).",
+    bilan: "Je range les positifs ensemble, les négatifs ensemble. −3 + 7 − 5 : 7 et −8, donc −1. Avec des parenthèses, je les enlève d’abord : 4 + (−6) − (−3) = 4 − 6 + 3 = 1."
+  }), relNiveau({
+    cle: "R4-2", n: 2, titre: "le nombre manquant", nom: "Le nombre manquant",
+    parts: [3, 3, 2, 2],
+    imposes: ["−4 + □ = 3", "□ + (−5) = 2"],
+    montre: "−3 + □ = 5", ecris: "□ − 7 = −12",
+    consigne: "De −3 à 5 : je monte de 3 jusqu’à 0, puis encore de 5.",
+    bilan: "Le saut sur la droite : de −3 à 5, je monte de 3 puis de 5, donc □ = 8. □ − 7 = −12 : je remonte de 7 depuis −12, □ = −5."
+  })];
+  // Les méthodes des exemples résolus (« Un exemple ») : les écritures que la
+  // leçon ne montre pas.
+  const relMethode = calcul => {
+    const phrase = relPhrase(calcul).replace(/^Regarde ?\s*:\s*/, "");
+    return majuscule(phrase);
+  };
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -15246,10 +15890,11 @@
     P2,
     reserveSansPalier("P3", "Pourcentages composés", "20 % de 120", 3),
     reserveSansPalier("P4", "Augmenter, diminuer", "800 × 1,1", 4),
-    reserveSansPalier("R1", "Passer sous zéro", "4 − 9", 1),
-    reserveSansPalier("R2", "Ajouter deux relatifs", "−3 + 7", 2),
-    reserveSansPalier("R3", "Soustraire un relatif", "7 − (−5)", 1),
-    reserveSansPalier("R4", "Plusieurs relatifs", "−3 + 7 − 5", 2),
+    // (Lot 5e-A2 : les relatifs + et −, construits à leur taille réservée.)
+    REL_FICHES.R1,
+    REL_FICHES.R2,
+    REL_FICHES.R3,
+    REL_FICHES.R4,
     reserveSansPalier("R5", "Multiplier, diviser des relatifs", "−7 × 3", 3),
     reserveSansPalier("R6", "Somme ou produit\u00a0?", "−3 × (−5)", 2),
     reserveSansPalier("X1", "Carrés et cubes", "7²", 3),
@@ -15524,6 +16169,13 @@
     // (Lot 5e-A, carte v3 : quatre cas — diviseur de 11 à 19, de 21 à 49, un
     // reste grand (deux tiers du diviseur ou plus), la division qui tombe
     // juste.)
+    // (Lot 5e-A2 : les relatifs, une sorte par cas de la carte v3.)
+    "R1-1": parFormes(["le plus petit moins le plus grand", "r-petit-grand"], ["d’un négatif, j’ajoute", "r-neg-plus"], ["d’un négatif, je retire", "r-neg-moins"], ["l’opposé", "r-oppose"]),
+    "R2-1": parFormes(["deux négatifs", "r-deux-neg"], ["signes contraires, résultat positif", "r-contraires-pos"], ["signes contraires, résultat négatif", "r-contraires-neg"], ["deux opposés", "r-opposes"]),
+    "R3-1": parFormes(["moins un négatif", "r-moins-neg"], ["négatif moins négatif", "r-neg-moins-neg"], ["négatif moins positif", "r-neg-moins-pos"], ["résultat négatif", "r-res-neg"]),
+    "R2-2": parFormes(["ajouter", "r-dec-ajouter"], ["deux négatifs", "r-dec-deux-neg"], ["soustraire", "r-dec-soustraire"]),
+    "R4-1": parFormes(["trois termes sans parenthèses", "r-trois-sans"], ["trois termes avec parenthèses", "r-trois-avec"], ["deux opposés à repérer", "r-paire-opposes"]),
+    "R4-2": parFormes(["+ □", "r-trou-plus"], ["□ − a", "r-trou-moins"], ["le trou est négatif", "r-trou-negatif"], ["+ un négatif", "r-trou-plus-neg"]),
     "M11-3": [["diviseur de 11 à 19", (c, d) => d.r > 0 && d.d < 20 && 3 * d.r < 2 * d.d], ["diviseur de 21 à 49", (c, d) => d.r > 0 && d.d > 20 && 3 * d.r < 2 * d.d],
       ["un reste grand", (c, d) => d.r > 0], ["la division tombe juste", toutes]],
     "A9-1": parFormes(["trois nombres", "trois"], ["quatre nombres", "quatre"]),
@@ -16746,7 +17398,10 @@
   const paquetsDeDeux = calcul => enPlusieursCases(calcul) && calcul.module === "M11" && Boolean(calcul.donnees) && calcul.donnees.d === 2;
   // Un seul calcul de chacun de ces genres par « Je tente » (et jamais deux
   // de suite en J'apprends).
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux]);
+  // (Lot 5e-A2 : les relatifs qui se recopient — l'opposé, la somme de deux
+  // opposés, la paire d'opposés : un calcul au plus, règle 16.)
+  const relatifRare = calcul => Boolean(calcul && /^R[1-4]$/.test(calcul.module) && calcul.donnees && calcul.donnees.rare);
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare]);
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
@@ -17516,6 +18171,29 @@
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
   // annonce quand elle arrive.
   const ANNONCES = Object.freeze({
+    // (Lot 5e-A2 : les relatifs.)
+    "r-petit-grand": "le plus petit moins le plus grand : je passe sous 0",
+    "r-neg-plus": "on part d’un nombre négatif et on ajoute",
+    "r-neg-moins": "on part d’un nombre négatif et on retire",
+    "r-oppose": "l’opposé : à la même distance de 0, de l’autre côté",
+    "r-deux-neg": "deux nombres négatifs",
+    "r-contraires-pos": "deux signes contraires",
+    "r-contraires-neg": "deux signes contraires",
+    "r-opposes": "deux opposés : ils font 0",
+    "r-moins-neg": "on soustrait un nombre négatif",
+    "r-neg-moins-neg": "on soustrait un nombre négatif",
+    "r-neg-moins-pos": "on soustrait un nombre positif",
+    "r-res-neg": "on soustrait un nombre négatif",
+    "r-dec-ajouter": "deux signes contraires",
+    "r-dec-deux-neg": "deux nombres négatifs",
+    "r-dec-soustraire": "on soustrait un relatif",
+    "r-trois-sans": "trois nombres",
+    "r-trois-avec": "des parenthèses : je les enlève d’abord",
+    "r-paire-opposes": "deux opposés font 0",
+    "r-trou-plus": "on cherche ce qu’on a ajouté",
+    "r-trou-moins": "on cherche le nombre de départ",
+    "r-trou-negatif": "on cherche ce qu’on a ajouté",
+    "r-trou-plus-neg": "on cherche le nombre de départ",
     // (Lot « la 6e complète », « Où va la virgule ? » : la réponse à choisir.)
     proche: "je choisis la bonne réponse",
     virgule: "le produit des entiers est donné, je choisis où va la virgule",
@@ -17625,6 +18303,19 @@
   }
   function virguleDuTexte(module, texte, niveau = null) {
     return virguleDe({module, texte}, niveau);
+  }
+  // Lot 5e-A2 : la touche « − », dans les étoiles qui en ont besoin (les
+  // relatifs : `signe` sur la fiche, ou sur le niveau). Jamais ailleurs :
+  // les élèves de l'école ne la voient pas.
+  function signeDe(calcul, niveau = null) {
+    const fiche = calcul ? moduleDe(calcul.module) : null;
+    if (!fiche) return false;
+    const n = Number.isInteger(niveau) && niveau > 0 ? niveau : calcul.niveau;
+    const leNiveau = fiche.niveaux.find(x => x.n === n);
+    return Boolean(leNiveau && leNiveau.signe !== undefined ? leNiveau.signe : fiche.signe);
+  }
+  function signeDuTexte(module, texte, niveau = null) {
+    return signeDe({module, texte}, niveau);
   }
 
   function annonceDe(calcul) {
@@ -18296,6 +18987,11 @@
       const {n, d} = calcul.p1;
       return `Sur 100 : ${n} sur ${d}, c’est ${n} × ${100 / d} = ${exC3(calcul.reponse)} sur 100, ${pourcent(calcul.reponse)}.`;
     },
+    // Lot 5e-A2 : les relatifs — la phrase de la correction.
+    ...Object.fromEntries(["r-petit-grand", "r-neg-plus", "r-neg-moins", "r-oppose"].map(f => [`R1|${f}`, relMethode])),
+    ...Object.fromEntries(["r-deux-neg", "r-contraires-pos", "r-contraires-neg", "r-opposes", "r-dec-ajouter", "r-dec-deux-neg", "r-dec-soustraire"].map(f => [`R2|${f}`, relMethode])),
+    ...Object.fromEntries(["r-moins-neg", "r-neg-moins-neg", "r-neg-moins-pos", "r-res-neg"].map(f => [`R3|${f}`, relMethode])),
+    ...Object.fromEntries(["r-trois-sans", "r-trois-avec", "r-paire-opposes", "r-trou-plus", "r-trou-moins", "r-trou-negatif", "r-trou-plus-neg"].map(f => [`R4|${f}`, relMethode])),
     "P2-1|dixiemes": calcul => {
       const {a, N, n, d, p} = calcul.p2;
       return n === 1 ? `${pourcent(a)}, c’est 1/${d} : ${exC3(N)} ÷ ${d} = ${exC3(calcul.reponse)}.` : `${pourcent(a)}, c’est ${n}/${d} : ${exC3(N)} ÷ ${d} = ${exC3(p)}, puis ${n} × ${exC3(p)} = ${exC3(calcul.reponse)}.`;
@@ -19161,6 +19857,8 @@
     // Lot 7c.
     "F4-1": f4Ecris, "F4-2": f4Ecris, "F9-1": f9Ecris, "F9-2": c => avecBlocs(f9Ecris(c)), "F9-3": c => avecBlocs(f9Ecris(c)), "F11-1": c => avecBlocs(f11Ecris(c)), "F11-2": c => avecBlocs(f11Ecris(c)),
     // Lot 7d.
+    // Lot 5e-A2 : les relatifs.
+    "R1-1": recetteRelatifs, "R2-1": recetteRelatifs, "R3-1": recetteRelatifs, "R2-2": recetteRelatifs, "R4-1": recetteRelatifs, "R4-2": recetteRelatifs,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».
@@ -19347,6 +20045,7 @@
     exempleAvant,
     virguleDe,
     virguleDuTexte,
+    signeDuTexte,
     diagnostiquer,
     imageDe,
     // Lot « la 6e complète » : la phrase de méthode d'un calcul (la correction

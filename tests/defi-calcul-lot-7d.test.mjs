@@ -52,8 +52,8 @@ test("lot 7d : 8 compétences construites ; les 125 de la carte le sont ; M11 au
   });
   const carte = CORE.carte();
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1.)
-  assert.equal(carte.modules.filter(m => m.construit && m.niveaux).reduce((s, m) => s + m.niveaux, 0), 181); // (lot V2 : 169 construits et les mêmes 12 réservés) // (lot « la 6e complète » : 151 construits et les 12 niveaux encore réservés des modules ouverts — D10 1, D11 2, D12 1, D14 2, F10 2, P1 2, P2 2) // (lot K1b : neuf de plus, 132 avant)
-  assert.equal(P.parcoursConstruit(carte).length, 170); // (lot V2)
+  assert.equal(carte.modules.filter(m => m.construit && m.niveaux).reduce((s, m) => s + m.niveaux, 0), 187); // (lot 5e-A2 : six relatifs) // (lot V2 : 169 construits et les mêmes 12 réservés) // (lot « la 6e complète » : 151 construits et les 12 niveaux encore réservés des modules ouverts — D10 1, D11 2, D12 1, D14 2, F10 2, P1 2, P2 2) // (lot K1b : neuf de plus, 132 avant)
+  assert.equal(P.parcoursConstruit(carte).length, 176); // (lot V2 ; lot 5e-A2 : six relatifs)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => P.parcoursConstruit(carte).filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [20, 26, 23, 34, 43, 24] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
   // M11 : juste avant « Diviser en décomposant » (un module et son voisin se suivent).
   const o = [...CORE.ORDRE];
@@ -97,7 +97,9 @@ test("lot 7d : les bornes (rapport de Codex du 14/11)", () => {
   // et les × 0 des tables, M4-1.)
   CORE.MODULES.filter(m => m.construit).forEach(m => m.niveaux.forEach(n => {
     // (Lot V2 : les × 0 des tables sont dans « Table de 2 », M4-3.)
+    // (Lot 5e-A2 : deux opposés font 0, un calcul rare des relatifs.)
     if (m.id === "M11" || `${m.id}-${n.n}` === "M4-3") return;
+    if (`${m.id}-${n.n}` === "R2-1") { assert.ok(CORE.genererSerie("R2-1", {graine: 4}).every(c => c.reponse !== 0 || c.forme === "r-opposes"), "R2-1"); return; }
     const serie = CORE.genererSerie(`${m.id}-${n.n}`, {graine: 4});
     assert.ok(serie.every(c => c.reponse !== 0), `${m.id}-${n.n}`);
   }));
@@ -264,7 +266,7 @@ test("lot 7d : les erreurs connues, chacune la sienne", () => {
   // (Lot 6 « fraction à deux cases » : 3 de plus, la fraction cherchée — 174.
   // Lot 6 « programmes 2 » : « × 0 : le nombre recopié », dans la liste des
   // faits de M4 — 175.)
-  assert.equal(CORE.MODULES.filter(m => m.construit).reduce((s, m) => s + m.erreurs.length, 0), 200); // (lot « la 6e complète » : 24 de plus — D10 3, D11 3, D12 2, D14 2, D16 2, F10 2, F11-3 3, P1 3, P2 4 ; lot « cinq aides » : D10, le nombre cherché — une colonne de trop ou de moins)
+  assert.equal(CORE.MODULES.filter(m => m.construit).reduce((s, m) => s + m.erreurs.length, 0), 212); // (lot 5e-A2 : 12 causes pour les quatre modules des relatifs — R1 2, R2 3, R3 3, R4 4) // (lot « la 6e complète » : 24 de plus — D10 3, D11 3, D12 2, D14 2, D16 2, F10 2, F11-3 3, P1 3, P2 4 ; lot « cinq aides » : D10, le nombre cherché — une colonne de trop ou de moins)
 });
 
 test("lot 7d : À retenir reprend le calcul de On te montre, une égalité par ligne ; pas de 69", () => {
@@ -282,12 +284,12 @@ test("lot 7d : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7d : la page — adresses de cache, copie du moteur pour la page prof, VERSION, À retenir coupe aussi devant « ( »", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261202-2/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261202-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261202-3/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261202-3/);
   assert.ok(page.includes("(?=[A-ZÀ-ÖØ-Þ\\d(]|(?:double|moitié) de )"));
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(coeur.equals(copie), "la copie de la page prof est identique, octet pour octet");
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

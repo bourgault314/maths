@@ -133,6 +133,8 @@ function resoudre(texte) {
     const pente = ecart(1) - ecart(0);
     if (pente !== 0) return Math.round(-ecart(0) / pente * 1e6) / 1e6;
   }
+  // (Lot 5e-A2 : « l’opposé de −7 = □ ».)
+  if ((r = /^l’opposé de (−?\d+) = □$/.exec(m))) return -Number(r[1].replace("−", "-"));
   throw new Error(`forme inconnue : ${texte}`);
 }
 
@@ -163,23 +165,24 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot « la 6e complète » : 53 modules dans la carte — D10, D11, D12, D14,
   // F10, P1, P2 construits, D16 neuf ; 22 réservés. Lot 5e-A : 27 réservés,
   // avec E1, L1, L2, F15, M14.)
-  assert.equal(dansLaCarte.length, 53);
-  assert.equal(CORE.MODULES.length - dansLaCarte.length, 27);
+  // (Lot 5e-A2 : R1, R2, R3, R4 construits — 57 dans la carte, 23 réservés.)
+  assert.equal(dansLaCarte.length, 57);
+  assert.equal(CORE.MODULES.length - dansLaCarte.length, 23);
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
   // 132 — doubles et moitiés en deux niveaux, M1 et D8. Lot K1b : 141 — les
   // neuf niveaux des bases coupés par classe.)
   // (Lot « la 6e complète » : 151 — dix étoiles neuves en 6e.)
   // (Lot V2 « les étoiles coupées » : 169 — dix étoiles coupées, dix-huit neuves.)
-  assert.equal(competences.length, 170);
+  assert.equal(competences.length, 176); // (lot 5e-A2 : les six relatifs)
   // (Lot 7e-2 : F8-3 passe du CM2 au CM1. Lot 7c : F4-2 passe de la 6e au CM2.
   // Lot C2 : trois niveaux de M1 de plus aux bases, F3-3 passe du CM1 au CM2,
   // deux niveaux de D8 de plus au CM2.)
   // (Lot K1b : six paliers — le CP 14, le CE1 20, le CE2 19 ; le CM1, le
   // CM2 et la 6e ne changent pas.)
   // (Lot V2 : le CP 20, le CE1 26, le CE2 23, le CM1 34, la 6e 23.)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 24]);
-  competences.forEach(c => assert.ok([1, 2, 3, 4, 5, 6].includes(c.palier) && ["F", "P"].includes(c.type), c.cle));
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 24, 6]);
+  competences.forEach(c => assert.ok([1, 2, 3, 4, 5, 6, 7].includes(c.palier) && ["F", "P"].includes(c.type), c.cle));
   assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.palier), [1, 3, 3, 5, 2], "A5 : « + 9 » au CP, puis au CE1 (à 3 chiffres) ; « + 19 », « + 8 » au CE2 ; « + 98 » au CM2");
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.palier), [4, 5, 5, 6]);
   assert.deepEqual(CORE.moduleDe("A2").niveaux.map(n => n.palier), [1, 2, 2, 4, 4, 2]);
@@ -191,12 +194,12 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e"]);
   assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"]]);
   // L'ordre du parcours : les 141 compétences (lot K1b), une fois chacune, le palier croissant.
-  assert.equal(CORE.ORDRE.length, 170);
-  assert.equal(new Set(CORE.ORDRE).size, 170);
+  assert.equal(CORE.ORDRE.length, 176);
+  assert.equal(new Set(CORE.ORDRE).size, 176);
   const paliersDeLOrdre = CORE.ORDRE.map(cle => CORE.niveauDe(cle).niveau.palier);
   assert.deepEqual(paliersDeLOrdre, [...paliersDeLOrdre].sort(), "palier 1, puis 2, 3, 4, 5, 6");
   assert.deepEqual(CORE.ORDRE.slice(0, 6), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7"]);
-  assert.deepEqual(CORE.ORDRE.slice(-3), ["P2-1", "F10-1", "M11-3"]); // (lot 5e-A : M11-3 à la fin)
+  assert.deepEqual(CORE.ORDRE.slice(-7), ["M11-3", "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"]); // (lot 5e-A : M11-3 à la fin de la 6e ; lot 5e-A2 : les relatifs, palier 7)
   // La carte v3 (06/11/2026) fixe l’ordre entier : une compétence déplacée,
   // même dans son palier (A2-5 au milieu du CM1), se voit.
   assert.deepEqual([...CORE.ORDRE], [
@@ -219,7 +222,9 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot « la 6e complète » : dix étoiles neuves, chacune à sa place dans sa ligne.)
     "D2-4", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
     "D7-2", "M12-3", "D14-1", "F11-2", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "D16-1",
-    "P2-1", "F10-1", "M11-3"
+    "P2-1", "F10-1", "M11-3",
+    // Palier 7, la 5e (lot 5e-A2) : « Relatifs : + et − ».
+    "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"
   ]);
   // Les niveaux d'un module se suivent dans l'ordre (un module est une
   // échelle) — sauf dans les six modules coupés par classe au lot K1b : la
@@ -258,7 +263,10 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
 
 const CONSTRUITS = ["A1", "A10", "A11", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "M4", "M1", "M2", "M3", "M5", "M6", "M13", "M7", "M8", "M9", "M10", "M11", "M12", "C1", "C3", "C4", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "F2", "F1", "F3", "F4", "F5", "F6", "F8", "F9", "F11",
   // Lot « la 6e complète ».
-  "D10", "D11", "D12", "D14", "F10", "P1", "P2", "D16"];
+  "D10", "D11", "D12", "D14", "F10", "P1", "P2",
+  // Lot 5e-A2 : les relatifs + et −.
+  "R1", "R2", "R3", "R4",
+  "D16"];
 
 test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M1 (modules lot 1), A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), puis F2, F5, F6, F8 (modules lot 6), F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)", () => {
   assert.deepEqual(CORE.MODULES.filter(fiche => fiche.construit).map(fiche => fiche.id), CONSTRUITS);
@@ -402,6 +410,15 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
             return;
           }
           assert.equal(calcul.reponse, resoudre(calcul.texte), `${cle} : ${calcul.texte}`);
+          // (Lot 5e-A2 : les relatifs — des réponses négatives, 0 pour deux opposés
+          // (un calcul rare), une clé faite de leur texte ; leurs propres bancs :
+          // tests/defi-calcul-lot-5e-A2.test.mjs.)
+          if (/^R[1-4]$/.test(calcul.module)) {
+            assert.match(calcul.cle, new RegExp(`^${cle}-\\w+$`), "clé stable");
+            if (textes.has(calcul.cle)) assert.equal(textes.get(calcul.cle), calcul.texte, "une clé = un seul calcul");
+            textes.set(calcul.cle, calcul.texte);
+            return;
+          }
           // (Lot 7d : la seule réponse 0, le reste nul de « Quotient et reste ».
           // Lot 6 « programmes 2 » : et les × 0 des tables, M4-1.)
           // (Lot V2 : les × 0 sont dans « Table de 2 », M4-3 ; « + 0 », dans « Sommes jusqu'à 5 ».)
@@ -1145,6 +1162,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
   NIVEAUX_CONSTRUITS.forEach(({fiche, cle}) => {
     CORE.genererSerie(cle, {graine: 11}).forEach(c => {
       // Modules lot 4 et lot 5 : leur propre contrôle (plus bas).
+      // (Lot 5e-A2 : les relatifs, contrôlés par tests/defi-calcul-lot-5e-A2.test.mjs.)
+      if (/^R[1-4]$/.test(c.module)) return;
       if (LOT4.includes(c.module)) { verifierOutilLot4(c); return; }
       if (LOT5.includes(c.module)) { verifierOutilLot5(c); return; }
       if (LOT6.includes(c.module)) { verifierOutilLot6(c); return; }
@@ -1327,6 +1346,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
     a.ecris.etapes.forEach(etape => assert.ok(etape.texte.includes("□") && Number.isFinite(etape.reponse), `${cle} : chaque étape a sa case et sa réponse`));
     assert.ok(a.ecris.solution.phrase.endsWith(".") && a.represente.solution.phrase.endsWith("."), `${cle} : la phrase du 2e essai faux`);
     assert.ok(a.ecris.solution.image && a.represente.solution.image, `${cle} : la réponse sur l'outil au 2e essai faux`);
+    if (/^R[1-4]$/.test(fiche.id)) return; // (lot 5e-A2 : son test)
     if (LOT4.includes(fiche.id)) { verifierApprendsLot4(fiche, niveau, cle); return; }
     if (LOT5.includes(fiche.id)) { verifierApprendsLot5(fiche, niveau, cle); return; }
     if (LOT6.includes(fiche.id)) { verifierApprendsLot6(fiche, niveau, cle); return; }
