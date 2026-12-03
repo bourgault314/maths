@@ -2106,10 +2106,12 @@
       };
     });
     // L'étage où l'élève travaille : dans l'ordre de « Continuer », le
-    // premier qui a encore une étoile à gagner (le premier quand tout est
-    // gagné).
+    // premier qui a encore une étoile à gagner.
+    // (Retours d'élèves du 03/12/2026 : quand tout est gagné, le DERNIER
+    // étage — avant, le premier : Mon espace montrait la ceinture
+    // blanche-jaune à un élève qui avait fini la 6e.)
     const ordre = ordreDesEtages(reglage).map(n => etages.find(e => e.etage === n)).filter(Boolean);
-    const courant = ordre.find(e => e.etoiles < e.total) || ordre[0] || null;
+    const courant = ordre.find(e => e.etoiles < e.total) || ordre[ordre.length - 1] || null;
     return {etages, courant: courant ? courant.etage : 0,
       etoiles: etages.reduce((s, e) => s + e.etoiles, 0), total: etages.reduce((s, e) => s + e.total, 0),
       ceintures: etages.filter(e => e.ceinture).length};
