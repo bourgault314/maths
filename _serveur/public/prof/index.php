@@ -901,6 +901,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      calculs faux, jour par jour ; dans l'onglet, ceux de la classe, étoile
      par étoile. Lisible en noir et blanc : le calcul en gras, la réponse
      barrée, la bonne en clair. */
+  /* Lot 5e-C2a (03/12/2026) : le 𝑥 rond des calculs de Défi calcul (« Pour
+     𝑥 = 4 : 3𝑥 + 2 », « 𝑥 + 7 = 12 »), la police SplatLettres de SPLAT!
+     (copiée dans ../polices/). Avec unicode-range, elle ne sert QUE pour
+     les lettres mathématiques : en tête de la liste, le reste du texte
+     garde sa police. Déclarée droite ET italique : jamais penchée deux
+     fois. */
+  @font-face { font-family: SplatLettres; src: url(../polices/SplatLettres-Italic.woff2) format("woff2"); font-style: normal; font-weight: 100 599; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+  @font-face { font-family: SplatLettres; src: url(../polices/SplatLettres-BoldItalic.woff2) format("woff2"); font-style: normal; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+  @font-face { font-family: SplatLettres; src: url(../polices/SplatLettres-Italic.woff2) format("woff2"); font-style: italic; font-weight: 100 599; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+  @font-face { font-family: SplatLettres; src: url(../polices/SplatLettres-BoldItalic.woff2) format("woff2"); font-style: italic; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+  body { font-family: SplatLettres, var(--sans); }
   .dc-rates { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .9rem; }
   .dc-rates li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
   .dc-rates .dc-rate-calcul { font-weight: 700; color: var(--ink); white-space: nowrap; }

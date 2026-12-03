@@ -13,6 +13,18 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <style>
+  /* Lot 5e-C2a de Défi calcul (03/12/2026) : le 𝑥 rond. La page écrivait
+     « SplatLettres » dans ctx.font sans charger la police : son 𝑥 dépendait
+     de l'appareil (droit avec DejaVu). Comme SPLAT! Équations : avec
+     unicode-range, elle ne sert QUE pour les lettres mathématiques (chiffres
+     et texte gardent leur police), EN TÊTE des listes de polices ; droite ET
+     italique, pour ne jamais pencher deux fois ; fin jusqu'à 599, gras
+     au-delà. */
+  @font-face{font-family:SplatLettres;src:url('../assets/fonts/SplatLettres-Italic.woff2') format('woff2');font-style:normal;font-weight:100 599;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+  @font-face{font-family:SplatLettres;src:url('../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2');font-style:normal;font-weight:600 900;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+  @font-face{font-family:SplatLettres;src:url('../assets/fonts/SplatLettres-Italic.woff2') format('woff2');font-style:italic;font-weight:100 599;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+  @font-face{font-family:SplatLettres;src:url('../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2');font-style:italic;font-weight:600 900;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+
   :root{
     --bg:#f5f7fb;
     --panel:#ffffff;
@@ -40,7 +52,7 @@
       radial-gradient(circle at bottom right, rgba(22,163,74,.10), transparent 34rem),
       var(--bg);
     color:var(--ink);
-    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-family:SplatLettres, system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   }
 
   header{
@@ -731,13 +743,13 @@
   }
 
   .piece.x .pieceValue{
-    font-family:Georgia, 'Times New Roman', serif;
+    font-family:SplatLettres, Georgia, 'Times New Roman', serif;
     font-style:italic;
     color:#1d4ed8;
   }
 
   .piece.x .pieceValue.splatValue{
-    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-family:SplatLettres, system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     font-style:normal;
     color:inherit;
   }
@@ -1228,7 +1240,7 @@
   /* PATCH 2D — retour menu prof sobre + signes + plus lisibles */
 
   .chip.mathChip{
-    font-family:Arial, Helvetica, sans-serif;
+    font-family:SplatLettres, Arial, Helvetica, sans-serif;
     font-variant-numeric:tabular-nums;
     letter-spacing:.01em;
     line-height:1;
@@ -1237,7 +1249,7 @@
   .chip.mathChip .mathPlus{
     display:inline-block;
     padding:0 .24em;
-    font-family:Arial, Helvetica, sans-serif;
+    font-family:SplatLettres, Arial, Helvetica, sans-serif;
     font-weight:950;
     line-height:1;
     transform:translateY(-.02em);
@@ -1278,7 +1290,7 @@
   .equationInput{
     font-size:17px;
     font-weight:900;
-    font-family:Arial, Helvetica, sans-serif;
+    font-family:SplatLettres, Arial, Helvetica, sans-serif;
   }
 
   .buildHelp{
@@ -2835,7 +2847,7 @@
   }
 
   .opLabel{
-    font-family:Arial, Helvetica, sans-serif;
+    font-family:SplatLettres, Arial, Helvetica, sans-serif;
     font-variant-numeric:tabular-nums;
     letter-spacing:-.02em;
   }
@@ -3648,7 +3660,7 @@
     }
 
     .opArrowLabel{
-      font-family:Arial, Helvetica, sans-serif;
+      font-family:SplatLettres, Arial, Helvetica, sans-serif;
       font-weight:950;
       fill:currentColor;
       font-variant-numeric:tabular-nums;

@@ -4273,7 +4273,9 @@
     "²", "³", "le", "carré",
     // Lot 5e-C1 (03/12/2026) : remplacer la lettre (« Pour 𝑥 = 4 : 3𝑥 + 2
     // = □ ») — le 𝑥 rond, un seul caractère (deux unités de texte).
-    "Pour", "𝑥"]);
+    "Pour", "𝑥",
+    // Lot 5e-C2a (03/12/2026) : les équations (« 𝑥 + 7 = 12 ; 𝑥 = □ »).
+    ";"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;

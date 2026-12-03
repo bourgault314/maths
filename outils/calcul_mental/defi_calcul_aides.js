@@ -5828,9 +5828,223 @@
     return `Trois droites de 0 à 2, le même 0 et le même 1 : fractions, décimaux, pourcentages. ${ecrit[o.donnee]} est placé ; sur la même verticale, ${vu ? ecrit[o.cherchee] : "un nombre à trouver"}.`;
   }
 
+  // ------------------------------- lot 5e-C2a (03/12/2026) : les équations
+  //
+  // « 𝑥 + 7 = 12 ; 𝑥 = □ » (E1-1). Trois dessins (choix de Gwenaël du
+  // 03/12, planche « planche-5e-C2-1 ») :
+  //  - `barre` : le schéma en barres — le tout en haut, les parts dessous,
+  //    la case cherchée en bleu (« ? »), les autres parts « 𝑥 » ; dessous,
+  //    la ligne du calcul (« 𝑥 = 12 − 7 = ? »). La correction écrit la
+  //    réponse en vert dans les parts ;
+  //  - `cotes` : la solution en fraction — les deux côtés alignés sur « = »,
+  //    « ÷ 4 » des deux côtés (flèches orange), puis « 𝑥 = 7 ÷ 4 = ? » ; la
+  //    correction écrit la fraction, et le décimal quand il tombe juste ;
+  //  - `splat` : SPLAT! — deux plateaux, une barre entre les deux (même
+  //    quantité de chaque côté) ; la tache de SPLAT! Équations (blobPath,
+  //    copiée telle quelle : 40 points, 5 lobes, noir, contour
+  //    rgba(0,0,0,0.18) de 5) porte le 𝑥 rond en blanc ; les jetons enlevés
+  //    sont hachurés, jamais barrés ; les jetons des relatifs sont vert et
+  //    rouge (REL), le signe écrit dedans.
+  //   o : {sorte: "barre", tout, parts [{x} | {v}], valeur, ligne, masque, fini, donne}
+  //       {sorte: "cotes", a, c, membre, valeur ("7/4"), decimal, masque, fini, donne}
+  //       {sorte: "splat", gauche, droite [{tache, marque} | {v, barre, trouve, marque}],
+  //        lignes [{texte, valeur, gris, trouve}], rel, places, masque, fini, donne}
+  const EQUATION = Object.freeze({largeur: 480, encre: "#143451", bleu: "#0755b8", vert: "#147447", vertClair: "#e5f7eb",
+    gris: "#5b7286", clair: "#f3f6fa", orange: "#c86a12", plateau: "#f7f8fa", bordPlateau: "#c5ccd3"});
+  const LETTRE_X = "𝑥";
+  let compteurEquations = 0;
+  // La tache de SPLAT! (outils/splat_equations.html, blobPath).
+  function blobPath(cx, cy, r) {
+    const n = 40;
+    const lobes = 5;
+    const pts = [];
+    for (let i = 0; i < n; i += 1) {
+      const a = (Math.PI * 2 * i) / n;
+      const k = 0.90 + 0.16 * Math.sin(lobes * a) + 0.04 * Math.sin(2 * lobes * a);
+      pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
+    }
+    const v = x => x.toFixed(1);
+    let d = `M ${v(pts[0][0])} ${v(pts[0][1])}`;
+    for (let i = 0; i < n; i += 1) {
+      const p0 = pts[(i - 1 + n) % n];
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % n];
+      const p3 = pts[(i + 2) % n];
+      d += ` C ${v(p1[0] + (p2[0] - p0[0]) / 6)} ${v(p1[1] + (p2[1] - p0[1]) / 6)}, ${v(p2[0] - (p3[0] - p1[0]) / 6)} ${v(p2[1] - (p3[1] - p1[1]) / 6)}, ${v(p2[0])} ${v(p2[1])}`;
+    }
+    return `${d} Z`;
+  }
+  // Un nombre écrit avec son signe (« −9 »).
+  const nombreSigne = v => (typeof v === "number" ? `${v < 0 ? "−" : ""}${nombre(Math.abs(v))}` : String(v));
+  // La largeur d'un texte (une estimation : les chiffres et les signes).
+  const largeurTexte = (texte, taille) => Array.from(String(texte)).length * taille * 0.56;
+  // Ce que montre le dessin : la réponse (correction, fin de J'écris) ou
+  // le « ? ».
+  const equationFini = o => !o.masque || Boolean(o.fini) || Boolean(o.donne);
+  const couleurTrouvee = o => (o.donne ? EQUATION.encre : EQUATION.vert);
+
+  function equationBarre(o) {
+    const {largeur: W, encre, bleu, clair, vertClair} = EQUATION;
+    const G = 20;
+    const L = W - 2 * G;
+    const R = 52;
+    const y1 = 6;
+    const y2 = y1 + R;
+    const fini = equationFini(o);
+    const vert = couleurTrouvee(o);
+    let s = `<rect x="${G}" y="${y1}" width="${L}" height="${R}" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
+      + `<text x="${G + L / 2}" y="${y1 + 34}" text-anchor="middle" font-size="23" font-weight="700" fill="${encre}">${nombre(o.tout)}</text>`;
+    // Les parts : 𝑥 + 7, à leur longueur (une petite part garde de quoi
+    // porter son nombre) ; a𝑥, a parts égales.
+    const ws = o.parts.length === 2 && o.parts.some(p => !p.x)
+      ? largeursDe(o.parts.map(p => (p.x ? o.valeur : p.v)), L, 96)
+      : o.parts.map(() => L / o.parts.length);
+    const premiere = o.parts.findIndex(p => p.x);
+    let x = G;
+    let dessus = "";
+    o.parts.forEach((p, i) => {
+      const w = ws[i];
+      if (p.x) {
+        const cherchee = i === premiere;
+        const fond = fini ? (o.donne ? "#fff" : vertClair) : cherchee ? clair : "#fff";
+        const texte = fini ? nombre(o.valeur) : cherchee ? "?" : LETTRE_X;
+        const couleur = fini ? vert : cherchee ? bleu : encre;
+        s += `<rect x="${x}" y="${y2}" width="${w}" height="${R}" fill="${fond}" stroke="${encre}" stroke-width="2.5"/>`
+          + `<text x="${x + w / 2}" y="${y2 + 34}" text-anchor="middle" font-size="${w < 48 ? 19 : 22}" font-weight="700" fill="${couleur}">${texte}</text>`;
+        if (cherchee) dessus += `<rect x="${x + 1.7}" y="${y2 + 1.7}" width="${w - 3.4}" height="${R - 3.4}" fill="none" stroke="${fini ? vert : bleu}" stroke-width="3.5"/>`;
+      } else {
+        s += `<rect x="${x}" y="${y2}" width="${w}" height="${R}" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
+          + `<text x="${x + w / 2}" y="${y2 + 34}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${nombre(p.v)}</text>`;
+      }
+      x += w;
+    });
+    s += dessus;
+    const fin = fini ? nombre(o.valeur) : "?";
+    s += `<text x="${W / 2}" y="${y2 + R + 34}" text-anchor="middle" font-size="22" font-weight="800" fill="${fini ? vert : bleu}">${o.ligne}${fin}</text>`;
+    const H = y2 + R + 46;
+    return `<svg class="dc-equation" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
+  }
+
+  function equationCotes(o) {
+    const {largeur: W, encre, bleu, gris, orange} = EQUATION;
+    const fini = equationFini(o);
+    const vert = couleurTrouvee(o);
+    const cx = W / 2;
+    const div = `÷ ${nombre(o.a)}`;
+    let s = `<text x="${cx - 14}" y="38" text-anchor="end" font-size="28" font-weight="800" fill="${encre}">${o.membre}</text>`
+      + `<text x="${cx}" y="38" text-anchor="middle" font-size="28" font-weight="800" fill="${encre}">=</text>`
+      + `<text x="${cx + 14}" y="38" text-anchor="start" font-size="28" font-weight="800" fill="${encre}">${nombre(o.c)}</text>`;
+    // Les deux flèches, et « ÷ 4 » de chaque côté.
+    const fleche = (xf, xp) => `<line x1="${xf}" y1="52" x2="${xf}" y2="100" stroke="${orange}" stroke-width="2.6"/>`
+      + `<path d="M${xf - 6} 93 l6 8 l6 -8" fill="none" stroke="${orange}" stroke-width="2.6"/>`
+      + `<rect x="${xp - 32}" y="62" width="64" height="28" rx="14" fill="#fff" stroke="${orange}" stroke-width="2"/>`
+      + `<text x="${xp}" y="82" text-anchor="middle" font-size="18" font-weight="800" fill="${orange}">${div}</text>`;
+    s += fleche(cx - 40, cx - 86) + fleche(cx + 34, cx + 80);
+    // « 𝑥 = 7 ÷ 4 = ? », la fraction à la française quand elle est trouvée.
+    const debut = `${LETTRE_X} = ${nombre(o.c)} ${div} = `;
+    const [num, den] = String(o.valeur).split("/");
+    const wFin = fini ? Math.max(num.length, den.length) * 24 * 0.62 + 6 : largeurTexte("?", 26);
+    const wDebut = largeurTexte(debut, 26);
+    const x0 = cx - (wDebut + wFin) / 2;
+    s += `<text x="${x0 + wDebut}" y="138" text-anchor="end" font-size="26" font-weight="800" fill="${fini ? vert : bleu}">${debut.trim()}</text>`;
+    s += fini ? fractionSvg(x0 + wDebut + wFin / 2 + 4, 131, num, den, {taille: 23, encre: vert})
+      : `<text x="${x0 + wDebut + 4}" y="138" text-anchor="start" font-size="26" font-weight="800" fill="${bleu}">?</text>`;
+    let H = 166;
+    if (fini && o.decimal !== null && o.decimal !== undefined) {
+      s += `<text x="${cx}" y="${H + 14}" text-anchor="middle" font-size="19" font-weight="700" fill="${gris}">en décimal\u00a0: ${nombre(o.decimal)}\u00a0; et ${nombre(o.decimal)} × ${nombre(o.a)} = ${nombre(o.c)}</text>`;
+      H += 30;
+    }
+    return `<svg class="dc-equation" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
+  }
+
+  function equationSplat(o) {
+    const {largeur: W, encre, bleu, gris, plateau, bordPlateau} = EQUATION;
+    const vert = couleurTrouvee(o);
+    const id = `dc-hachure-${(compteurEquations += 1)}`;
+    const m = W / 2;
+    const pw = m - 14;
+    const places = Math.max(o.places || 0, o.gauche.length, o.droite.length);
+    const deuxRangs = places > 4;
+    const parRang = deuxRangs ? Math.ceil(places / 2) : Math.max(places, 1);
+    const pas = Math.min(56, (pw - 12) / parRang);
+    const r = Math.min(23, pas * 0.43);
+    const H = deuxRangs ? 128 : 84;
+    let s = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(255,255,255,0.35)"/><rect width="2.5" height="8" fill="rgba(91,114,134,0.5)"/></pattern></defs>`;
+    s += `<rect x="6" y="4" width="${pw}" height="${H}" rx="9" fill="${plateau}" stroke="${bordPlateau}" stroke-width="2"/>`
+      + `<rect x="${m + 8}" y="4" width="${pw}" height="${H}" rx="9" fill="${plateau}" stroke="${bordPlateau}" stroke-width="2"/>`
+      + `<line x1="${m + 1}" y1="0" x2="${m + 1}" y2="${H + 8}" stroke="${encre}" stroke-width="4"/>`;
+    const objet = (obj, cx, cy) => {
+      let t = "";
+      if (obj.tache) {
+        // (La tache déborde de son rayon — ses lobes, son contour : quatre
+        // taches côte à côte ne se touchent pas.)
+        const rt = Math.min(r, pas * 0.39);
+        t += `<path d="${blobPath(cx, cy, rt)}" fill="#000" stroke="rgba(0,0,0,0.18)" stroke-width="5"/>`
+          + `<text class="dc-lettre" x="${cx}" y="${cy + rt * 0.32}" text-anchor="middle" font-size="${Math.round(rt * 0.95)}" font-weight="700" fill="#fff">${LETTRE_X}</text>`;
+      } else {
+        const neg = obj.v < 0;
+        const trouve = Boolean(obj.trouve);
+        const fond = trouve ? EQUATION.vertClair : o.rel ? (neg ? REL.rougeClair : REL.vertClair) : "#fff";
+        const bord = trouve ? EQUATION.vert : o.rel ? (neg ? REL.rouge : REL.vert) : encre;
+        const texte = nombreSigne(obj.v);
+        const couleur = trouve ? EQUATION.vert : bord;
+        t += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fond}" stroke="${bord}" stroke-width="2.5"/>`
+          + `<text x="${cx}" y="${cy + 6.5}" text-anchor="middle" font-size="${texte.length > 2 ? Math.min(17, r * 0.8) : Math.min(20, r * 0.95)}" font-weight="800" fill="${couleur}">${texte}</text>`;
+        // Enlevé : hachuré, comme dans SPLAT! (jamais barré).
+        if (obj.barre) t += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})" stroke="${gris}" stroke-width="2.5"/>`;
+      }
+      // « Une tache, une part » : les deux entourés.
+      if (obj.marque) t += `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+      return t;
+    };
+    const placer = (liste, x0) => {
+      const n = liste.length;
+      const rangs = deuxRangs && n > parRang ? 2 : 1;
+      const parLigne = Math.ceil(n / rangs);
+      liste.forEach((obj, i) => {
+        const rang = Math.floor(i / parLigne);
+        const dansRang = rang === rangs - 1 ? n - parLigne * (rangs - 1) : parLigne;
+        const k = i - rang * parLigne;
+        const cx = x0 + pw / 2 + (k - (dansRang - 1) / 2) * pas;
+        const cy = 4 + (rangs === 2 ? (rang === 0 ? H * 0.29 : H * 0.71) : H / 2);
+        s += objet(obj, cx, cy);
+      });
+    };
+    placer(o.gauche, 6);
+    placer(o.droite, m + 8);
+    let y = H + 36;
+    (o.lignes || []).forEach(l => {
+      const voile = o.masque && !o.fini && !o.donne && !l.trouve;
+      const valeur = l.valeur === undefined ? "" : voile ? "?" : l.valeur;
+      const couleur = l.gris ? gris : valeur === "?" ? bleu : (l.trouve || !o.masque) && l.valeur !== undefined ? vert : encre;
+      s += `<text x="${W / 2}" y="${y}" text-anchor="middle" font-size="${l.gris ? 18 : 21}" font-weight="${l.gris ? 700 : 800}" fill="${couleur}">${l.texte}${valeur}</text>`;
+      y += 32;
+    });
+    return `<svg class="dc-equation dc-splat" viewBox="0 0 ${W} ${y - 18}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
+  }
+
+  function equationImage(o) {
+    if (o.sorte === "cotes") return equationCotes(o);
+    if (o.sorte === "splat") return equationSplat(o);
+    return equationBarre(o);
+  }
+  function decrireEquation(o) {
+    const fini = equationFini(o);
+    if (o.sorte === "barre") {
+      const parts = o.parts.map(p => (p.x ? "𝑥" : nombre(p.v))).join(", ");
+      return `Le schéma en barres : le tout, ${nombre(o.tout)} ; dessous, les parts : ${parts}. ${fini ? `𝑥 = ${nombre(o.valeur)}` : "𝑥, un nombre à trouver"}.`;
+    }
+    if (o.sorte === "cotes") return `${o.membre} = ${nombre(o.c)} : je divise par ${nombre(o.a)} de chaque côté. ${fini ? `𝑥 = ${String(o.valeur).replace("/", " sur ")}` : "𝑥, un nombre à trouver"}.`;
+    const cote = liste => liste.map(obj => (obj.tache ? "une tache 𝑥" : `${nombreSigne(obj.v)}${obj.barre ? " (enlevé)" : ""}`)).join(", ");
+    const lignes = (o.lignes || []).map(l => `${l.texte}${l.valeur === undefined ? "" : o.masque && !o.fini && !o.donne && !l.trouve ? "?" : l.valeur}`).join(". ");
+    return `SPLAT!, deux plateaux, la même quantité de chaque côté. À gauche : ${cote(o.gauche)}. À droite : ${cote(o.droite)}. ${lignes}.`.replace(/\?\./g, "un nombre à trouver.");
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
+    // (Lot 5e-C2a : les équations — la barre, les deux côtés, SPLAT!)
+    if (image.outil === "equation") return equationImage(image);
     if (image.outil === "trois-droites") return troisDroites(image);
     if (image.outil === "multiples-communs") return multiplesCommuns(image);
     if (image.outil === "barre-cent") return barreCent(image);
@@ -5976,6 +6190,9 @@
     droiteRelatifs,
     jetonsRelatifs,
     relatifsRanges,
+    equationImage,
+    decrireEquation,
+    blobPath,
     dessinerImage
   });
 });

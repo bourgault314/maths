@@ -55,7 +55,7 @@ test("« Décomposer avec les tables » au bout de sa ligne ; la ligne « Décim
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[2][1]], ["X1-1", "X1-2", "X1-3", "M4-9"]);
   assert.deepEqual([...lignes[3][1]], DECIMAUX);
-  assert.deepEqual(CORE.ORDRE.slice(-10, -5), ETOILES); // (lot 5e-C1 : cinq de plus après)
+  assert.deepEqual(CORE.ORDRE.slice(-11, -6), ETOILES); // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus)
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -63,7 +63,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 24); // (lot 5e-C1 : cinq de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 25); // (lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus)
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
@@ -294,7 +294,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
   ETOILES.forEach(cle => {
     for (let g = 1; g <= 60; g += 1) tenter(cle, g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`));
   });
-  assert.deepEqual(P.MORCEAUX.slice(-6, -2), ["²", "³", "le", "carré"], "aucun mot neuf (lot 5e-C1 : « Pour » et 𝑥 après)");
+  assert.deepEqual(P.MORCEAUX.slice(-7, -3), ["²", "³", "le", "carré"], "aucun mot neuf (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; »)");
   const c = tenter("M4-9", 1)[0];
   assert.equal(espaces(CORE.reponseLisible(c, "7/9")), "7 × 9");
   assert.equal(CORE.ecrireReponse(c, [7, 9]), "7/9");

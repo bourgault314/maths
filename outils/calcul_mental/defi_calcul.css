@@ -5,6 +5,18 @@
    n'a pas (le parcours par palier, les niveaux, les aides, la phrase-bilan),
    repris des maquettes de l'étape 2. Défi tables n'est pas touché : rien
    n'est partagé entre les deux applis. */
+/* Lot 5e-C2a (03/12/2026) : le 𝑥 rond (police SplatLettres, comme SPLAT!
+   Équations). Défi calcul ne la chargeait pas : son 𝑥 dépendait de
+   l'appareil (droit avec DejaVu). Avec unicode-range, elle ne sert QUE pour
+   les lettres mathématiques — chiffres et texte gardent leur police ; elle
+   est donc EN TÊTE des listes de polices. Ses lettres sont déjà penchées :
+   les déclarations droite ET italique empêchent le navigateur de les
+   pencher une seconde fois. Fin jusqu'à la graisse 599, gras au-delà. */
+@font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-Italic.woff2') format('woff2'); font-style: normal; font-weight: 100 599; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+@font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2'); font-style: normal; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+@font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-Italic.woff2') format('woff2'); font-style: italic; font-weight: 100 599; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+@font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2'); font-style: italic; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+
 :root {
   --ink: #143451;
   --muted: #506b7d;
@@ -16,11 +28,11 @@
   --red: #a93030;
   --red-soft: #ffebeb;
   color-scheme: light;
-  font-family: Inter, ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
+  font-family: SplatLettres, Inter, ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
 }
 
 @media (min-width: 1024px) {
-  :root { font-family: Inter, ui-rounded, Nunito, "Arial Rounded MT Bold", "Segoe UI", sans-serif; }
+  :root { font-family: SplatLettres, Inter, ui-rounded, Nunito, "Arial Rounded MT Bold", "Segoe UI", sans-serif; }
 }
 
 * { box-sizing: border-box; }

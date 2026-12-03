@@ -9,7 +9,7 @@
 //   SORTIE=captures/ … : les captures (les planches).
 //
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
-//   carte     « La 5e » : ses six lignes, 24 étoiles ;
+//   carte     « La 5e » : ses six lignes, 25 étoiles (lot 5e-C2a : une de plus) ;
 //   tente     « Je tente » de chaque étoile : une réponse juste, une fausse ;
 //             pas de touche « − » ; la virgule où il faut ; 5/6 + 3/8 =
 //             □/□ : la fraction à deux cases ;
@@ -120,12 +120,12 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
   console.log("Recette du lot 5e-C1");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : les six lignes de « La 5e », 24 étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : les six lignes de « La 5e », 25 étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {"Fractions et pourcentages": ["F10-2", "P1-2", "P2-2"], "La lettre": ["L1-1", "L1-2"]};
+      const voulues = {"Fractions et pourcentages": ["F10-2", "P1-2", "P2-2"], "La lettre": ["L1-1", "L1-2", "E1-1"]}; // (lot 5e-C2a : les équations au bout)
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
@@ -133,7 +133,7 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
       });
       assert.equal(lignes.length, 6);
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 24");
+      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 25");
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("La lettre")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);
