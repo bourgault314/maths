@@ -4270,7 +4270,10 @@
     "l’opposé",
     // Lot 5e-B1 (03/12/2026) : les carrés et les cubes (« 6² = □ »,
     // « 125 = □³ », « le carré de 6 = □ »).
-    "²", "³", "le", "carré"]);
+    "²", "³", "le", "carré",
+    // Lot 5e-C1 (03/12/2026) : remplacer la lettre (« Pour 𝑥 = 4 : 3𝑥 + 2
+    // = □ ») — le 𝑥 rond, un seul caractère (deux unités de texte).
+    "Pour", "𝑥"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -4299,10 +4302,11 @@
         i = fin;
         continue;
       }
-      const caractere = source[i];
+      // (Lot 5e-C1 : un caractère entier, même en deux unités — le 𝑥 rond.)
+      const caractere = String.fromCodePoint(source.codePointAt(i));
       if (!INDEX_MORCEAU.has(caractere) || caractere === "") return null;
       morceaux.push(INDEX_MORCEAU.get(caractere));
-      i += 1;
+      i += caractere.length;
     }
     return morceaux;
   }

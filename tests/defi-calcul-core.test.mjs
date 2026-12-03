@@ -50,6 +50,22 @@ function resoudre(texte) {
   // (Lot « les fractions de 6e » : « 3 ÷ 7 = □/□ » → 3/7.)
   const division = /^(\d+) ÷ (\d+) = □\/□$/.exec(texte);
   if (division) return Number(division[1]) / Number(division[2]);
+  // (Lot 5e-C1 : « 5/6 + 3/8 = □/□ » → 29/24, le dénominateur à trouver.)
+  const somme = /^(\d+)\/(\d+) ([+−]) (\d+)\/(\d+) = □\/□$/.exec(texte);
+  if (somme) {
+    const [a, d1, b, d2] = [somme[1], somme[2], somme[4], somme[5]].map(Number);
+    const n = a * d2 + (somme[3] === "+" ? 1 : -1) * b * d1;
+    const p = (x, y) => (y ? p(y, x % y) : x);
+    const k = p(n, d1 * d2);
+    return (n / k) / (d1 * d2 / k);
+  }
+  // (Lot 5e-C1 : « Pour 𝑥 = 4 : 3𝑥 + 2 = □ » — la lettre remplacée, le ×
+  // qui réapparaît, le carré.)
+  const lettre = /^Pour 𝑥 = (\d+)[\u00a0 ]: (.+) = □$/.exec(texte);
+  if (lettre) {
+    const expression = lettre[2].replace(/(\d)(𝑥|\()/g, "$1*$2").replace(/(\d|\))²/g, "$1**2").replace(/𝑥²/g, "(x**2)").replace(/𝑥/g, "(x)").replace(/−/g, "-");
+    return Function("x", `return ${expression};`)(Number(lettre[1]));
+  }
   // (Lot V2b : « □ < 30/9 < □ » → les deux entiers, écrits « 3/4 ».)
   const encadre = /^□ < (\d+)\/(\d+) < □$/.exec(texte);
   if (encadre) { const n = Math.floor(Number(encadre[1]) / Number(encadre[2])); return n / (n + 1); }
@@ -174,22 +190,23 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot 5e-A2 : R1, R2, R3, R4 construits — 57 dans la carte, 23 réservés.)
   // (Lot 5e-B1 : X1, C2, C5 construits — 60 dans la carte, 20 réservés.)
   // (Lot 5e-B2 : D13, D15 construits — 62 dans la carte, 18 réservés.)
-  assert.equal(dansLaCarte.length, 62);
-  assert.equal(CORE.MODULES.length - dansLaCarte.length, 18);
+  // (Lot 5e-C1 : L1 construit — 63 dans la carte, 17 réservés.)
+  assert.equal(dansLaCarte.length, 63);
+  assert.equal(CORE.MODULES.length - dansLaCarte.length, 17);
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
   // 132 — doubles et moitiés en deux niveaux, M1 et D8. Lot K1b : 141 — les
   // neuf niveaux des bases coupés par classe.)
   // (Lot « la 6e complète » : 151 — dix étoiles neuves en 6e.)
   // (Lot V2 « les étoiles coupées » : 169 — dix étoiles coupées, dix-huit neuves.)
-  assert.equal(competences.length, 189); // (lot 5e-A2 : les six relatifs ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+  assert.equal(competences.length, 194); // (lot 5e-A2 : les six relatifs ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   // (Lot 7e-2 : F8-3 passe du CM2 au CM1. Lot 7c : F4-2 passe de la 6e au CM2.
   // Lot C2 : trois niveaux de M1 de plus aux bases, F3-3 passe du CM1 au CM2,
   // deux niveaux de D8 de plus au CM2.)
   // (Lot K1b : six paliers — le CP 14, le CE1 20, le CE2 19 ; le CM1, le
   // CM2 et la 6e ne changent pas.)
   // (Lot V2 : le CP 20, le CE1 26, le CE2 23, le CM1 34, la 6e 23.)
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 24, 19]); // (lot 5e-B2 : la 5e, 19)
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(p => competences.filter(c => c.palier === p).length), [20, 26, 23, 34, 43, 24, 24]); // (lot 5e-B2 : la 5e, 19)
   competences.forEach(c => assert.ok([1, 2, 3, 4, 5, 6, 7].includes(c.palier) && ["F", "P"].includes(c.type), c.cle));
   assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.palier), [1, 3, 3, 5, 2], "A5 : « + 9 » au CP, puis au CE1 (à 3 chiffres) ; « + 19 », « + 8 » au CE2 ; « + 98 » au CM2");
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.palier), [4, 5, 5, 6]);
@@ -202,12 +219,12 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e"]);
   assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"]]);
   // L'ordre du parcours : les 141 compétences (lot K1b), une fois chacune, le palier croissant.
-  assert.equal(CORE.ORDRE.length, 189); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
-  assert.equal(new Set(CORE.ORDRE).size, 189);
+  assert.equal(CORE.ORDRE.length, 194); // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+  assert.equal(new Set(CORE.ORDRE).size, 194);
   const paliersDeLOrdre = CORE.ORDRE.map(cle => CORE.niveauDe(cle).niveau.palier);
   assert.deepEqual(paliersDeLOrdre, [...paliersDeLOrdre].sort(), "palier 1, puis 2, 3, 4, 5, 6");
   assert.deepEqual(CORE.ORDRE.slice(0, 6), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7"]);
-  assert.deepEqual(CORE.ORDRE.slice(-20), ["M11-3", "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1", "M4-9", "D11-2", "D13-1", "D15-1", "D15-2"]); // (lot 5e-A : M11-3 à la fin de la 6e ; lot 5e-A2 : les relatifs, palier 7 ; lot 5e-B1 : priorités, carrés et cubes ; lot 5e-B2 : décomposer avec les tables, les décimaux)
+  assert.deepEqual(CORE.ORDRE.slice(-25), ["M11-3", "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1", "M4-9", "D11-2", "D13-1", "D15-1", "D15-2", "F10-2", "P1-2", "P2-2", "L1-1", "L1-2"]); // (lot 5e-C1 : cinq de plus) // (lot 5e-A : M11-3 à la fin de la 6e ; lot 5e-A2 : les relatifs, palier 7 ; lot 5e-B1 : priorités, carrés et cubes ; lot 5e-B2 : décomposer avec les tables, les décimaux)
   // La carte v3 (06/11/2026) fixe l’ordre entier : une compétence déplacée,
   // même dans son palier (A2-5 au milieu du CM1), se voit.
   assert.deepEqual([...CORE.ORDRE], [
@@ -236,7 +253,9 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2",
     "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1",
     // (Lot 5e-B2 : « Décomposer avec les tables », puis la ligne des décimaux.)
-    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2"
+    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2",
+    // (Lot 5e-C1 : les fractions et les pourcentages, puis la lettre.)
+    "F10-2", "P1-2", "P2-2", "L1-1", "L1-2"
   ]);
   // Les niveaux d'un module se suivent dans l'ordre (un module est une
   // échelle) — sauf dans les six modules coupés par classe au lot K1b : la
@@ -267,7 +286,8 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // construit, `enReserve`, comptent dans la progression.)
     assert.equal(fiche.niveaux.length + (fiche.enReserve || 0), PARCOURS.NIVEAUX[fiche.id], `niveaux de ${fiche.id}`);
     // (Lot V2 : P1-4 vient après les deux niveaux réservés P1-2 et P1-3.)
-    if (fiche.id === "P1") assert.deepEqual(fiche.niveaux.map(niveau => niveau.n), [1, 4]);
+    // (Lot 5e-C1 : P1-2, « Un nombre, plusieurs écritures », en 5e — après P1-4 sur la carte.)
+    if (fiche.id === "P1") assert.deepEqual(fiche.niveaux.map(niveau => niveau.n), [1, 4, 2]);
     else fiche.niveaux.forEach((niveau, index) => assert.equal(niveau.n, index + 1, `${fiche.id} : niveaux numérotés à la suite`));
   });
   assert.equal("avant" in CORE.moduleDe("A2"), false, "plus de verrous « avant » : l'ordre de la carte fait foi");
@@ -280,7 +300,9 @@ const CONSTRUITS = ["A1", "A10", "A11", "A2", "A3", "A4", "A5", "A6", "A7", "A8"
   "R1", "R2", "R3", "R4",
   // Lot 5e-B1 : carrés et cubes, priorités, factoriser pour calculer.
   "X1", "C2", "C5",
-  "D16"];
+  "D16",
+  // Lot 5e-C1 : remplacer la lettre.
+  "L1"];
 
 test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M1 (modules lot 1), A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), puis F2, F5, F6, F8 (modules lot 6), F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)", () => {
   assert.deepEqual(CORE.MODULES.filter(fiche => fiche.construit).map(fiche => fiche.id), CONSTRUITS);
@@ -1186,6 +1208,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       // (Lot 5e-B2 : décomposer avec les tables, les décimaux de la 5e —
       // tests/defi-calcul-lot-5e-B2.test.mjs.)
       if (/^(M4-9|D11-2|D13-1|D15-[12])$/.test(cle)) return;
+      // (Lot 5e-C1 : remplacer la lettre — tests/defi-calcul-lot-5e-C1.test.mjs.)
+      if (/^L1-[12]$/.test(cle)) return;
       if (LOT4.includes(c.module)) { verifierOutilLot4(c); return; }
       if (LOT5.includes(c.module)) { verifierOutilLot5(c); return; }
       if (LOT6.includes(c.module)) { verifierOutilLot6(c); return; }
@@ -1370,6 +1394,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
     assert.ok(a.ecris.solution.image && a.represente.solution.image, `${cle} : la réponse sur l'outil au 2e essai faux`);
     if (/^(R[1-4]|C2|C5|X1)$/.test(fiche.id)) return; // (lots 5e-A2 et 5e-B1 : leur test)
     if (/^(M4-9|D11-2|D13-1|D15-[12])$/.test(cle)) return; // (lot 5e-B2 : son test)
+    if (/^L1-[12]$/.test(cle)) return; // (lot 5e-C1 : son test)
     if (LOT4.includes(fiche.id)) { verifierApprendsLot4(fiche, niveau, cle); return; }
     if (LOT5.includes(fiche.id)) { verifierApprendsLot5(fiche, niveau, cle); return; }
     if (LOT6.includes(fiche.id)) { verifierApprendsLot6(fiche, niveau, cle); return; }
@@ -4143,7 +4168,9 @@ test("lot 7c : les niveaux de la carte v3 (nombre, paliers, types), à leur plac
 // « × 0,1 ; × 0,01 ; × 0,001 » ; J'apprends a ses trois temps.
 const LOT6E = ["D10", "D11", "D12", "D14", "D16", "F10", "P1", "P2"];
 const OUTILS_6E = Object.freeze({"D10-1": "tableau-fleches", "D10-2": "tableau-fleches", "D11-1": "tableau-rang", "D14-1": "tableau-rang",
-  "D12-1": ["carre-produit", "tableau-rang"], "D16-1": "arrondis", "F10-1": ["barre-droite", "fois-fraction", "fois-fractions"], "P1-1": "carre", "P1-4": "carre", "P2-1": "tout-parts", "F11-3": "tout-parts"});
+  "D12-1": ["carre-produit", "tableau-rang"], "D16-1": "arrondis", "F10-1": ["barre-droite", "fois-fraction", "fois-fractions"], "P1-1": "carre", "P1-4": "carre", "P2-1": "tout-parts", "F11-3": "tout-parts",
+  // (Lot 5e-C1 : les étoiles de la 5e de ces modules — les multiples et les flèches, les trois droites, les 100 cases.)
+  "F10-2": "multiples-communs", "P1-2": "trois-droites", "P2-2": "barre-cent"});
 // (Lot V2 : « Pourcentages usuels en fraction », P1-4, sur le carré de 100 comme P1-1.)
 function verifierOutilLot6e(c) {
   const cle = `${c.module}-${c.niveau}`;

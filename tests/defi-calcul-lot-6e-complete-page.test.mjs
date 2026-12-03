@@ -122,10 +122,10 @@ test("5. J'écris de « Où va la virgule ? » : les arrondis s'écrivent un à 
 });
 
 test("6. les adresses de cache neuves (moteur, progression, aides, feuille)", () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261203-2/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261203-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261203-2/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261203-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261203-3/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261203-3/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261203-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261203-3/);
 });
 
 test("7. les causes d'erreur : « Une fraction d'un nombre » a les siennes, les deux autres étoiles de la ligne gardent les leurs", () => {

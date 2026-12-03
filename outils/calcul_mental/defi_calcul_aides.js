@@ -2255,8 +2255,11 @@
   const ESCALIER = Object.freeze({haut: 14, ligne: 104, police: 32, marge: 16, echelle: 0.95});
   function largeurJeton(t) {
     if (t === "(" || t === ")") return 15;
+    // (Lot 5e-C1 : « (3𝑥)² » — la parenthèse et son carré.)
+    if (t === ")²") return 26;
     if (/^[×÷+−=]$/.test(t)) return 36;
-    return Math.max(26, t.length * 19 + 8);
+    // (Lot 5e-C1 : le 𝑥 rond compte pour une lettre.)
+    return Math.max(26, Array.from(t).length * 19 + 8);
   }
   function parenthesesEscalier(o) {
     const {haut, ligne, police, marge} = ESCALIER;
@@ -2268,7 +2271,7 @@
     const finiVu = !cache || (ecrit && Boolean(o.fini));
     const vu = cle => !cache || finiVu || (ecrit && ordre.indexOf(cle) < o.trouves);
     // Un nombre venu d'une accolade prend la place d'une case (plus large).
-    const largeurs = l => l.jetons.map((t, k) => ((l.nouveaux || []).includes(k) ? Math.max(48, largeurJeton(t) + 14) : largeurJeton(t)));
+    const largeurs = l => l.jetons.map((t, k) => ((l.nouveaux || []).includes(k) || (l.donnes || []).includes(k) ? Math.max(48, largeurJeton(t) + 14) : largeurJeton(t)));
     // Lot 5e-B1 (choix de Gwenaël du 03/12) : au collège (`egal`), un « = »
     // au début de chaque ligne après la première, en colonne, et les lignes
     // alignées à gauche, comme au cahier.
@@ -2291,6 +2294,9 @@
         const venu = (l.nouveaux || []).indexOf(k);
         let texte = t;
         let etat = "";
+        // (Lot 5e-C1 : `donnes` — le nombre mis à la place de la lettre,
+        // dans une case donnée : « 3 × [4] + 2 ».)
+        if ((l.donnes || []).includes(k)) s += `<rect x="${x + 3}" y="${y}" width="${ws[k] - 6}" height="42" rx="8" fill="#eaf2ff" stroke="#0755b8" stroke-width="2.5"/>`;
         if (venu >= 0) {
           const [li, ki] = l.origines[venu];
           const trouve = vu(`${li}-${ki}`);
@@ -2304,6 +2310,8 @@
         bords.push([x, x + ws[k]]);
         x += ws[k];
       });
+      // (Lot 5e-C1 : sous la ligne de la lettre, « 𝑥 = 4 ».)
+      if (i === 0 && o.pour) s += `<text x="${W / 2}" y="${y + 80}" text-anchor="middle" font-size="24" font-weight="800" fill="#0755b8">↓ ${o.pour}</text>`;
       l.sous.forEach(([a, b], k) => {
         const derniere = i === o.lignes.length - 1;
         const montre = derniere ? finiVu : vu(`${i}-${k}`);
@@ -2316,6 +2324,11 @@
     const vu = !o.masque || Boolean(o.fini);
     const premiere = o.lignes[0].jetons.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
     const fin = o.lignes[o.lignes.length - 1].valeurs[0];
+    // (Lot 5e-C1 : remplacer la lettre.)
+    if (o.pour) {
+      const remplace = o.lignes[1].jetons.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
+      return `${premiere}, ${o.pour} : on écrit ${remplace}, puis on calcule, une ligne après l’autre. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
+    }
     if (o.egal) {
       const [a, b] = o.lignes[0].sous[0];
       let jetons = o.lignes[0].jetons.slice(a, b + 1);
@@ -2981,7 +2994,13 @@
     let s = `<svg class="dc-carre" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${decrireCarre(o)}">`;
     for (let k = 0; k < nb; k += 1) {
       const plein = k < unites;
-      s += carreSvg(M + (k % parRangee) * (cote + CARRE.ecart), M + Math.floor(k / parRangee) * (cote + CARRE.ecart), cote, plein ? 10 : o.dixiemes || 0, plein ? 0 : o.centiemes || 0);
+      const x = M + (k % parRangee) * (cote + CARRE.ecart);
+      const y = M + Math.floor(k / parRangee) * (cote + CARRE.ecart);
+      s += carreSvg(x, y, cote, plein ? 10 : o.dixiemes || 0, plein ? 0 : o.centiemes || 0);
+      // (Lot 5e-C1 : `parts` — le carré coupé en demis ou en
+      // cinquièmes, d'un trait épais : 1,2 = 6/5, chaque cinquième fait 20
+      // petits carrés.)
+      if (o.parts === 2 || o.parts === 5) for (let p = 1; p < o.parts; p += 1) s += `<line x1="${x + p * cote / o.parts}" y1="${y - 3}" x2="${x + p * cote / o.parts}" y2="${y + cote + 3}" stroke="${CARRE.trait}" stroke-width="4"/>`;
     }
     return s + "</svg>";
   }
@@ -5618,8 +5637,203 @@
     return `Une droite de 0 à ${nombre(o.fin)}, en sauts de ${nombre(o.pas)}. ${fini ? `${nombre(Math.round(o.fin / o.pas))} sauts` : "Combien de sauts ? Un nombre à trouver"}.`;
   }
 
+  // ------------------------------- lot 5e-C1 (03/12/2026) : les multiples, la barre de 100 cases
+  //
+  // « Dénominateurs plus grands » (5/6 + 3/8 = □/□, F10-2) : les deux
+  // lignes de multiples, 6, 12, 18, 24… et 8, 16, 24… ; le premier nombre
+  // commun est entouré à la correction (et dans J'écris, quand l'élève l'a
+  // trouvé). Dessous, `suite` : les flèches de « Dénominateurs différents »
+  // (fois-fractions), au même dénominateur.
+  //   o : {a, b, D, masque, trouve, suite}
+  function multiplesCommuns(o) {
+    const W = 420;
+    const g = 66;
+    // (Chaque ligne va jusqu'au nombre commun, et un de plus quand il y a la
+    // place ; les cases rétrécissent pour tenir dans 420.)
+    const plusLongue = Math.max(o.D / o.a, o.D / o.b);
+    const ecart = 5;
+    const c = Math.min(44, Math.floor((W - g - 4) / plusLongue) - ecart);
+    const cache = Boolean(o.masque);
+    const vu = !cache || Boolean(o.trouve);
+    const vert = o.donne ? "#143451" : "#147447";
+    const ligne = (d, y) => {
+      const n = Math.min(Math.floor((W - g - 4) / (c + ecart)), o.D / d + 1);
+      let t = `<text x="${g - 14}" y="${y + 29}" text-anchor="end" font-size="20" font-weight="800" fill="#143451">× ${d}</text>`;
+      for (let k = 1; k <= n; k += 1) {
+        const x = g + (k - 1) * (c + ecart);
+        const v = k * d;
+        const on = vu && v === o.D;
+        t += `<rect x="${x}" y="${y}" width="${c}" height="42" rx="7" fill="${on ? (o.donne ? "#eaf2ff" : "#e5f7eb") : "#fff"}" stroke="${on ? vert : "#9fb6c6"}" stroke-width="${on ? 3 : 1.6}"/>`
+          + `<text x="${x + c / 2}" y="${y + 29}" text-anchor="middle" font-size="${v >= 100 || c < 38 ? 17 : 20}" font-weight="${on ? 800 : 600}" fill="${on ? vert : "#2c4a63"}">${nombre(v)}</text>`;
+      }
+      return t;
+    };
+    let s = ligne(o.a, 14) + ligne(o.b, 66);
+    const texte = `Le premier nombre des deux lignes : ${vu ? nombre(o.D) : "?"}`;
+    s += `<text x="${W / 2}" y="${148}" text-anchor="middle" font-size="19" font-weight="800" fill="${!cache ? "#143451" : vu ? vert : "#0755b8"}">${texte}</text>`;
+    let H = 164;
+    if (o.suite) {
+      const dedans = dessinerImage(o.suite);
+      const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(dedans);
+      if (m) {
+        const [w, h] = [Number(m[1]), Number(m[2])];
+        const larg = Math.min(W, w);
+        const haut = h * larg / w;
+        s += dedans.replace(/^<svg[^>]*>/, `<svg x="${(W - larg) / 2}" y="${H + 6}" width="${larg}" height="${haut}" viewBox="0 0 ${w} ${h}">`);
+        H += haut + 10;
+      }
+    }
+    return `<svg class="dc-multiples" viewBox="0 0 ${W} ${Math.round(H)}" role="img" aria-label="${decrireMultiples(o)}">${s}</svg>`;
+  }
+  function decrireMultiples(o) {
+    const vu = !o.masque || Boolean(o.trouve);
+    return `Les multiples de ${nombre(o.a)} et de ${nombre(o.b)}, sur deux lignes. Le premier nombre des deux lignes : ${vu ? nombre(o.D) : "un nombre à trouver"}.`;
+  }
+
+  // « 1 % d'un nombre » (P2-2) : le gabarit de Gwenaël — la barre du
+  // nombre, dessous la barre de 100 cases toutes pareilles (comme le
+  // générateur de pourcentages du site). Retouche de Gwenaël du 03/12 : pas
+  // de loupe — on écrit d'abord 1 % (une case, sa flèche), puis on prend
+  // 3 % (l'accolade sous les cases prises). `etape` (J'écris) : 1, le 1 %
+  // est écrit ; `fini` : tout.
+  //   o : {N, a, une, r, masque, etape, fini}
+  function barreCent(o) {
+    const W = 420;
+    const gauche = 14;
+    const droite = 406;
+    const L = droite - gauche;
+    const w = L / 100;
+    const y0 = 40;
+    const R0 = 46;
+    const y1 = y0 + R0;
+    const R1 = 44;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    const uneVue = fini || Number(o.etape) >= 1;
+    const vert = o.donne ? "#143451" : "#147447";
+    const pris = Math.min(100, o.a);
+    let s = `<rect x="${gauche}" y="${y0}" width="${L}" height="${R0}" fill="#fff" stroke="#143451" stroke-width="2.5"/>`
+      + `<text x="${(gauche + droite) / 2}" y="${y0 + 32}" text-anchor="middle" font-size="24" font-weight="800" fill="#143451">${nombre(o.N)}</text>`
+      + `<text x="${gauche}" y="${y0 - 10}" font-size="17" font-weight="800" fill="#143451">1 case = 1 %</text>`
+      + `<text x="${droite}" y="${y0 - 10}" text-anchor="end" font-size="17" font-weight="700" fill="#143451">100 %</text>`;
+    s += `<rect x="${gauche}" y="${y1}" width="${pris * w}" height="${R1}" fill="#5d86c8"/>`;
+    for (let k = 1; k < 100; k += 1) s += `<line x1="${gauche + k * w}" y1="${y1}" x2="${gauche + k * w}" y2="${y1 + R1}" stroke="#143451" stroke-width="0.9"/>`;
+    s += `<rect x="${gauche}" y="${y1}" width="${L}" height="${R1}" fill="none" stroke="#143451" stroke-width="2.5"/>`;
+    // 1 % : la flèche vers la première case, et ce qu'elle vaut.
+    const y2 = y1 + R1;
+    const etiquette = (x, y, texte, etat) => {
+      const lw = Array.from(texte).length * 11 + 22;
+      const [fond, bord, encre] = etat === "cherche" ? ["#fff", "#0755b8", "#0755b8"] : etat === "trouve" ? ["#e5f7eb", vert, vert] : ["#fff", "#143451", "#143451"];
+      return `<rect x="${x}" y="${y}" width="${lw}" height="34" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${etat ? 3 : 2}"/>`
+        + `<text x="${x + lw / 2}" y="${y + 24}" text-anchor="middle" font-size="19" font-weight="800" fill="${encre}">${texte}</text>`;
+    };
+    const unePart = o.a === 1;
+    const texteUn = `1 % ${unePart ? `de ${nombre(o.N)} ` : ""}= ${uneVue ? nombre(o.une) : "?"}`;
+    const etatUn = !cache ? "" : uneVue ? "trouve" : "cherche";
+    // (10 % et 50 %, le rappel de la 6e : la moitié, le dixième — pas de
+    // 1 % à écrire.)
+    const avecUn = o.a < 10;
+    if (avecUn) {
+      s += `<path d="M${gauche + w / 2} ${y2 + 2} L${gauche + w / 2 + 34} ${y2 + 26}" stroke="#143451" stroke-width="2"/>`
+        + `<path d="M${gauche + w / 2} ${y2 + 2} l2 9 l6 -6 Z" fill="#143451"/>`
+        + etiquette(gauche + w / 2 + 36, y2 + 12, texteUn, etatUn);
+    }
+    let H = y2 + 56;
+    // Puis les a cases prises : l'accolade, « 3 % de 210 = ? ».
+    if (o.a > 1) {
+      const yA = avecUn ? y2 + 56 : y2 + 4;
+      const x2 = gauche + pris * w;
+      const mx = (gauche + x2) / 2;
+      const texte = `${nombre(o.a)} % de ${nombre(o.N)} = ${fini ? nombre(o.r) : "?"}`;
+      s += `<path d="M${gauche + 1} ${yA} Q${gauche + 1} ${yA + 8} ${Math.min(gauche + 8, mx)} ${yA + 8} L${mx} ${yA + 8} L${mx} ${yA + 15} M${mx} ${yA + 8} L${Math.max(x2 - 8, mx)} ${yA + 8} Q${x2 - 1} ${yA + 8} ${x2 - 1} ${yA}" fill="none" stroke="#143451" stroke-width="2.4"/>`
+        + etiquette(gauche, yA + 20, texte, !cache ? "" : fini ? "trouve" : "cherche");
+      H = yA + 64;
+    }
+    return `<svg class="dc-barre-cent" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireBarreCent(o)}">${s}</svg>`;
+  }
+  function decrireBarreCent(o) {
+    const fini = !o.masque || Boolean(o.fini);
+    const uneVue = fini || Number(o.etape) >= 1;
+    return `Schéma : la barre de ${nombre(o.N)}, et dessous 100 cases : une case, c’est 1 %${uneVue && o.a < 10 ? `, ${nombre(o.une)}` : ""}. ${nombre(o.a)} % de ${nombre(o.N)} : ${fini ? nombre(o.r) : "un nombre à trouver"}.`;
+  }
+
+  // « Un nombre, plusieurs écritures » (P1-2, choix de Gwenaël du 03/12) :
+  // les trois droites de sa séance d'AP de 4e — fractions, décimaux,
+  // pourcentages, de 0 à 2, le même 0 et le même 1 : même verticale, même
+  // nombre. L'écriture donnée est placée (une croix) ; l'écriture cherchée
+  // est « ? » sur sa droite, puis écrite à la correction.
+  //   o : {v (le nombre), d (graduation de la droite des fractions), n
+  //        (numérateur, sur d), donnee, cherchee ("fraction" | "decimal" |
+  //        "pourcent"), masque, donne}
+  const TROIS_DROITES = Object.freeze([["fraction", "fractions"], ["decimal", "décimaux"], ["pourcent", "pourcentages"]]);
+  function troisDroites(o) {
+    const W = 420;
+    const gauche = 30;
+    const droite = 376;
+    const X = v => gauche + (v / 2) * (droite - gauche);
+    const cache = Boolean(o.masque);
+    const vert = o.donne ? "#143451" : "#147447";
+    const ecart = 118;
+    const y0 = 78;
+    const x = X(o.v);
+    const fraction = (cx, y, num, den, couleur, taille = 19) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${num}</text>`
+      + `<line x1="${cx - Math.max(13, Math.max(num.length, den.length) * 5.5)}" y1="${y + 6}" x2="${cx + Math.max(13, Math.max(num.length, den.length) * 5.5)}" y2="${y + 6}" stroke="${couleur}" stroke-width="2.2"/>`
+      + `<text x="${cx}" y="${y + 6 + taille + 2}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${den}</text>`;
+    let s = `<line x1="${x}" y1="${y0 - 52}" x2="${x}" y2="${y0 + 2 * ecart + 6}" stroke="#0755b8" stroke-width="2" stroke-dasharray="5 4"/>`;
+
+    TROIS_DROITES.forEach(([sorte, nom], i) => {
+      const y = y0 + i * ecart;
+      const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
+      s += `<text x="${gauche - 4}" y="${y - 44}" font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+        + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
+        + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
+      const n = Math.round(2 / pas);
+      for (let k = 0; k <= n; k += 1) {
+        const v = k * pas;
+        const entier = Math.abs(v - Math.round(v)) < 1e-9;
+        s += `<line x1="${X(v)}" y1="${y - (entier ? 9 : 5)}" x2="${X(v)}" y2="${y + (entier ? 9 : 5)}" stroke="#143451" stroke-width="${entier ? 2.4 : 1.3}"/>`;
+      }
+      [0, 1, 2].forEach(e => {
+        const t = sorte === "pourcent" ? `${e * 100} %` : String(e);
+        // (Sous la croix, rien : l'écriture du nombre est au-dessus.)
+        s += `<text x="${X(e)}" y="${y + 30}" text-anchor="middle" font-size="21" font-weight="700" fill="#143451">${t}</text>`;
+      });
+      // L'écriture de ce nombre sur cette droite.
+      const donnee = sorte === o.donnee;
+      const cherchee = sorte === o.cherchee;
+      // (Sans fraction simple — 1,35 —, la droite des fractions reste
+      // graduée en dixièmes, sans écriture.)
+      if (sorte === "fraction" && (o.n === null || o.n === undefined)) return;
+      const montree = donnee || !cache || (cherchee && Boolean(o.fini));
+      const couleur = donnee ? "#143451" : cache && cherchee ? vert : "#143451";
+      if (donnee) s += `<path d="M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x - 7} ${y + 7} L${x + 7} ${y - 7}" stroke="#143451" stroke-width="3"/>`;
+      const yE = y - 16;
+      const largeur = sorte === "fraction" ? Math.max(40, Math.max(String(o.n).length, String(o.d).length) * 14 + 16) : 88;
+      const hauteur = sorte === "fraction" ? 58 : 36;
+      const cx = Math.min(Math.max(x, gauche + largeur / 2), droite - largeur / 2);
+      if (!montree && !cherchee) return;
+      const fond = !montree ? "#fff" : donnee ? "#eaf2ff" : cache ? "#e5f7eb" : "#fff";
+      const bord = !montree ? "#0755b8" : donnee ? "#0755b8" : cache ? vert : "#143451";
+      s += `<rect x="${cx - largeur / 2}" y="${yE - hauteur}" width="${largeur}" height="${hauteur}" rx="8" fill="${fond}" stroke="${bord}" stroke-width="2.5"/>`;
+      if (!montree) s += `<text x="${cx}" y="${yE - hauteur / 2 + 8}" text-anchor="middle" font-size="25" font-weight="800" fill="#0755b8">?</text>`;
+      else if (sorte === "fraction") s += fraction(cx, yE - hauteur + 23, String(o.n), String(o.d), couleur, 20);
+      else s += `<text x="${cx}" y="${yE - 10}" text-anchor="middle" font-size="23" font-weight="800" fill="${couleur}">${sorte === "pourcent" ? `${nombre(Math.round(o.v * 100))} %` : nombre(o.v)}</text>`;
+    });
+    const H = y0 + 2 * ecart + 40;
+    return `<svg class="dc-trois-droites" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireTroisDroites(o)}">${s}</svg>`;
+  }
+  function decrireTroisDroites(o) {
+    const ecrit = {fraction: `${nombre(o.n)} sur ${nombre(o.d)}`, decimal: nombre(o.v), pourcent: `${nombre(Math.round(o.v * 100))} %`};
+    const vu = !o.masque || Boolean(o.fini);
+    return `Trois droites de 0 à 2, le même 0 et le même 1 : fractions, décimaux, pourcentages. ${ecrit[o.donnee]} est placé ; sur la même verticale, ${vu ? ecrit[o.cherchee] : "un nombre à trouver"}.`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
+    // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
+    if (image.outil === "trois-droites") return troisDroites(image);
+    if (image.outil === "multiples-communs") return multiplesCommuns(image);
+    if (image.outil === "barre-cent") return barreCent(image);
     // (Lot 5e-A2 : les relatifs.)
     if (image.outil === "droite-relatifs") return droiteRelatifs(image);
     if (image.outil === "jetons-relatifs") return jetonsRelatifs(image);

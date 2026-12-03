@@ -121,7 +121,7 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
   console.log("Recette du lot 5e-B2");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : les quatre lignes de « La 5e », 19 étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : les lignes de « La 5e » (six depuis le lot 5e-C1), 24 étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
@@ -132,9 +132,9 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
         assert.deepEqual(l[1], cles);
       });
-      assert.equal(lignes.length, 4);
+      assert.equal(lignes.length, 6); // (lot 5e-C1 : deux lignes de plus)
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 19");
+      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 24");
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Décimaux")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);

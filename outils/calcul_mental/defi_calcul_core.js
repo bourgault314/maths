@@ -2175,7 +2175,10 @@
     "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1",
     // (Lot 5e-B2, 03/12/2026 : « Décomposer avec les tables » au bout de sa
     // ligne, puis la ligne des décimaux, dans son ordre.)
-    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2"
+    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2",
+    // (Lot 5e-C1, 03/12/2026 : la ligne des fractions et des pourcentages,
+    // puis le début de celle de la lettre, chacune dans son ordre.)
+    "F10-2", "P1-2", "P2-2", "L1-1", "L1-2"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2255,7 +2258,11 @@
       // (Lot 5e-B2 : « Décomposer avec les tables » au bout de la ligne des
       // carrés ; la ligne des décimaux.)
       Object.freeze(["Tables, carrés et cubes", Object.freeze(["X1-1", "X1-2", "X1-3", "M4-9"])]),
-      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2"])])
+      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2"])]),
+      // (Lot 5e-C1 : les fractions et les pourcentages ; la lettre — ses
+      // équations et son calcul littéral viendront au lot 5e-C2.)
+      Object.freeze(["Fractions et pourcentages", Object.freeze(["F10-2", "P1-2", "P2-2"])]),
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -13317,7 +13324,9 @@
   // (Lot C4c : au CM1, une unité n'est jamais coupée en plus de 12 parts —
   // au-delà, les flèches « × 2 en haut et en bas », comme les fractions
   // égales.)
-  const f9Grand = calcul => (calcul.module === "F9" || calcul.module === "F10") && (!tientSurLaBarre(f9Valeur(calcul), Math.max(...densDe(calcul.lu)))
+  // (Lot 5e-C1 : un calcul de « Dénominateurs plus grands » n'a pas de
+  // lecture — son jumeau l'a ; ses dessins sont les siens.)
+  const f9Grand = calcul => (calcul.module === "F9" || calcul.module === "F10") && Boolean(calcul.lu) && (!tientSurLaBarre(f9Valeur(calcul), Math.max(...densDe(calcul.lu)))
     || (NIVEAUX_BLOCS.has(`${calcul.module}-${calcul.deNiveau || calcul.niveau}`) && Math.max(...densDe(calcul.lu)) > BLOCS_PARTS));
   // La fraction à réécrire (celle aux grandes parts) : a/d → A/D.
   function f9Conversion(calcul) {
@@ -13446,7 +13455,7 @@
   // puis l'accolade ; au-delà de 30 parts, les deux flèches.
   function f9Ecris(calcul) {
     // (Lot « la 6e complète » : et F10, deux fractions réécrites.)
-    if (!calcul || (calcul.module !== "F9" && calcul.module !== "F10")) return null;
+    if (!calcul || (calcul.module !== "F9" && calcul.module !== "F10") || !calcul.lu) return null;
     const termes = calcul.lu.cotes[0];
     const D = Math.max(...densDe(calcul.lu));
     const conv = f9Conversion(calcul);
@@ -16985,6 +16994,570 @@
   ];
   const decMethode = calcul => majuscule(moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
 
+  // ============================================ lot 5e-C1 (03/12/2026) : fractions et pourcentages, remplacer la lettre
+  //
+  // Cinq étoiles de « La 5e » (carte v3 du collège, partie 1), dans les
+  // places réservées par le lot 5e-A — aucune donnée d'élève ne change :
+  //  - une ligne neuve, « Fractions et pourcentages » : F10-2 Dénominateurs
+  //    plus grands (« 5/6 + 3/8 = □/□ », le dénominateur à trouver), P1-2
+  //    Un nombre, plusieurs écritures (« 120 % = □ », « 1,2 = □/5 »…), P2-2
+  //    1 % d'un nombre (« 3 % de 210 = □ ») ;
+  //  - une ligne neuve, « La lettre et les équations » (ses quatre autres
+  //    étoiles au lot 5e-C2) : L1-1 Remplacer la lettre, L1-2 Remplacer la
+  //    lettre : avec un carré.
+  // Choix de Gwenaël du 03/12 (planches « planche-5e-C1-1 » et « -2 ») :
+  // les deux lignes de multiples, puis les flèches de « Dénominateurs
+  // différents » ; les trois droites de sa séance d'AP de 4e (fractions,
+  // décimaux, pourcentages : même verticale, même nombre) ; son gabarit
+  // « 1 case = 1 % » (les 100 cases toutes pareilles, comme le générateur de
+  // pourcentages du site ; une loupe sur les 10 premières) ; la lettre
+  // remplacée dans une case, puis l'escalier des priorités.
+  // Sources : S096 (BO du 5 mars 2026) p. 8 (5e : additionner des fractions
+  // de dénominateurs quelconques mais simples ; un nombre, plusieurs
+  // écritures ; substituer une valeur à une lettre), p. 18 (prendre 1 %,
+  // 10 % ou 50 % d'un nombre) ; Éduscol, évaluation nationale de 4e (1,5 ≠
+  // 1/5) ; NCETM (les multiples communs).
+
+  // ------------------------------------------------- F10-2 : dénominateurs plus grands
+  // Quatre sortes : un multiple commun plus petit que le produit (5/6 +
+  // 3/8) ; des dénominateurs sans diviseur commun (3/4 + 2/7) ; soustraire ;
+  // un résultat plus grand que 1. Le dénominateur n'est plus écrit (Codex) :
+  // la fraction à deux cases (« □/□ ») ; toute fraction égale est juste. Le
+  // résultat est toujours irréductible (simplifier, c'est en 4e). Chaque
+  // calcul porte son « jumeau » à une case (« 5/6 + 3/8 = □/24 ») : les
+  // flèches de « Dénominateurs différents » se dessinent sur lui, et la
+  // leçon (On te montre) le garde.
+  const F102_CODES = Object.freeze({"f-commun": 1, "f-premiers": 2, "f-difference": 3, "f-plus-un": 4});
+  function f102Calcul(forme, a, d1, b, d2) {
+    const D = ppcm(d1, d2);
+    const moins = forme === "f-difference";
+    const A = a * D / d1;
+    const B = b * D / d2;
+    const N = moins ? A - B : A + B;
+    const signe = moins ? "−" : "+";
+    const jumeau = fracCalcul("F10", 2, moins ? "difference" : "somme", `${a}/${d1} ${signe} ${b}/${d2} = ${CASE}/${D}`, 10 + F102_CODES[forme]);
+    const f102 = {a, d1, b, d2, D, A, B, N, moins};
+    const twin = Object.freeze(Object.assign({}, jumeau, {forme, f102: Object.freeze(Object.assign({}, f102))}));
+    const pas = valeur => (valeur > 0 && !memeNombre(valeur, N / D) ? valeur : -1);
+    return Object.freeze(Object.assign({}, finirCalcul({
+      texte: `${a}/${d1} ${signe} ${b}/${d2} = ${FRACTION_A_CASES}`, reponse: N / D, ecrite: `${N}/${D}`, forme, module: "F10", niveau: 2,
+      cle: `F10-2-${F102_CODES[forme]}-${a}-${d1}-${b}-${d2}`
+    }, {
+      // Les réponses fausses connues : les numérateurs et les dénominateurs
+      // ajoutés (5/6 + 3/8 → 8/14) ; les numérateurs ajoutés sur le produit
+      // des dénominateurs (8/48).
+      colles: moins ? -1 : pas((a + b) / (d1 + d2)),
+      surProduit: pas((moins ? a - b : a + b) / (d1 * d2))
+    }), {f102: Object.freeze(Object.assign({twin}, f102))}));
+  }
+  function f102Vivier() {
+    const familles = {"f-commun": [], "f-premiers": [], "f-difference": [], "f-plus-un": []};
+    const ajouter = (famille, a, d1, b, d2) => {
+      if (pgcd(a, d1) !== 1 || pgcd(b, d2) !== 1 || a >= d1 || b >= d2) return;
+      const D = ppcm(d1, d2);
+      const A = a * D / d1;
+      const B = b * D / d2;
+      const N = famille === "f-difference" ? A - B : A + B;
+      // (Jamais 1/30 : un numérateur 1 se devine presque.)
+      if (N <= 1 || pgcd(N, D) !== 1 || [a, b, d1, d2].includes(N) || D / Math.min(d1, d2) > 9) return;
+      if (famille === "f-plus-un" ? !(N > D && N < 2 * D) : N >= D) return;
+      const c = f102Calcul(famille, a, d1, b, d2);
+      if (!c.texte.includes("69") && !c.ecrite.includes("69")) familles[famille].push(c);
+    };
+    // Un multiple commun plus petit que le produit (jamais l'un multiple de
+    // l'autre : c'était « Dénominateurs multiples »).
+    const communs = [[6, 8], [8, 12], [9, 12], [6, 10], [10, 12], [6, 9], [4, 6], [4, 10], [6, 15], [10, 15]];
+    // Sans diviseur commun, un produit plus grand qu'en 6e (de 18 à 40).
+    const premiers = [[3, 7], [4, 7], [3, 8], [5, 6], [4, 9], [5, 7], [2, 9], [3, 10], [5, 8], [4, 5]];
+    const deuxSens = liste => liste.flatMap(([x, y]) => [[x, y], [y, x]]);
+    deuxSens(communs).forEach(([d1, d2]) => entre(1, d1 - 1).forEach(a => entre(1, d2 - 1).forEach(b => {
+      ajouter("f-commun", a, d1, b, d2);
+      ajouter("f-difference", a, d1, b, d2);
+      ajouter("f-plus-un", a, d1, b, d2);
+    })));
+    deuxSens(premiers).forEach(([d1, d2]) => entre(1, d1 - 1).forEach(a => entre(1, d2 - 1).forEach(b => {
+      ajouter("f-premiers", a, d1, b, d2);
+      ajouter("f-difference", a, d1, b, d2);
+      ajouter("f-plus-un", a, d1, b, d2);
+    })));
+    const propre = liste => Object.freeze(liste.filter((c, i) => liste.findIndex(x => x.cle === c.cle) === i));
+    return Object.freeze(Object.fromEntries(Object.entries(familles).map(([k, v]) => [k, propre(v)])));
+  }
+  const F102_VIVIER = f102Vivier();
+  const f102 = dansVivier(F102_VIVIER, "F10-2");
+  // Le jumeau à une case d'un calcul (« 5/6 + 3/8 = □/24 »), pour la leçon.
+  const f102Jumeau = calcul => calcul.f102.twin || calcul;
+  const estF102 = calcul => Boolean(calcul && calcul.f102);
+  const f102Multiples = (calcul, extra) => Object.freeze(Object.assign({outil: "multiples-communs", a: calcul.f102.d1, b: calcul.f102.d2, D: calcul.f102.D}, extra));
+  // L'aide : les multiples, rien d'entouré (le jumeau : 24 est écrit, il
+  // est entouré) ; les flèches, avec « ? ».
+  const f102Aide = calcul => f102Multiples(calcul, {masque: true, trouve: !calcul.f102.twin, suite: f9FlechesToutes(f102Jumeau(calcul))});
+  const f102Image = calcul => f102Multiples(calcul, {suite: f9FlechesToutes(f102Jumeau(calcul), {revele: true})});
+  function f102Phrase(calcul) {
+    const {a, d1, b, d2, D, A, B, N, moins} = calcul.f102;
+    return fr(`Regarde : ${D} est le premier multiple commun de ${d1} et de ${d2}. ${a}/${d1} = ${A}/${D} et ${b}/${d2} = ${B}/${D}, donc ${a}/${d1} ${moins ? "−" : "+"} ${b}/${d2} = ${N}/${D}.`);
+  }
+  const F102_RANGS = Object.freeze({"f-commun": 0, "f-premiers": 1, "f-difference": 2, "f-plus-un": 3});
+  const f102Difficulte = calcul => F102_RANGS[calcul.forme] * 1000 + calcul.f102.D * 10 + Math.min(9, calcul.f102.N % 10);
+  const F102_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 3, nom: "les numérateurs et les dénominateurs ajoutés",
+      test: sauf((calcul, reponse) => estF102(calcul) && calcul.donnees.colles > 0 && memeNombre(reponse, calcul.donnees.colles)),
+      retour: calcul => fr(`On n’ajoute pas les dénominateurs. D’abord, les mêmes parts : le premier multiple commun de ${calcul.f102.d1} et de ${calcul.f102.d2}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "les numérateurs seuls, sur le produit des dénominateurs",
+      test: sauf((calcul, reponse) => estF102(calcul) && calcul.donnees.surProduit > 0 && memeNombre(reponse, calcul.donnees.surProduit)),
+      retour: calcul => fr(`Tu as changé les parts, pas les numérateurs. ${calcul.f102.a}/${calcul.f102.d1} = ?/${calcul.f102.D}, ${calcul.f102.b}/${calcul.f102.d2} = ?/${calcul.f102.D}.`),
+      gras: 0
+    })
+  ]);
+  // J'écris : le calcul cherché (« 5/6 − 3/8 = ? ») ; chaque fraction
+  // réécrite, la différence en 24es, puis la fraction à deux cases.
+  function recetteF102(calcul) {
+    if (!estF102(calcul)) return null;
+    const {a, d1, b, d2, D, A, B, N, moins} = calcul.f102;
+    const twin = f102Jumeau(calcul);
+    const s = moins ? "−" : "+";
+    const etapes = [
+      ...etapesEcris([[`${a}/${d1} = ?/${D}`, A], [`${b}/${d2} = ?/${D}`, B], [`${A}/${D} ${s} ${B}/${D} = ?/${D}`, N, [[0, 0, 0], [2, 0, 1]]]]),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse, ecrite: calcul.ecrite})
+    ];
+    // (Au téléphone, les multiples et les flèches ensemble seraient trop
+    // petits : J'écris garde les flèches seules, comme « Dénominateurs
+    // différents » — le dénominateur commun est dans la première ligne.
+    // Ce qui est trouvé reste vert.)
+    const dessin = (k, total = false) => f9FlechesToutes(twin, {faits: k, verts: Array.from({length: k}, (_, i) => i), total});
+    return ecrisAvecDessins({
+      // (La fraction cherchée : la ligne est le calcul seul, comme « Fraction
+      // et quotient ».)
+      consigne: fr(`${a}/${d1} ${s} ${b}/${d2} = ?`),
+      etapes: Object.freeze(etapes), reponse: calcul.reponse, ecrite: calcul.ecrite,
+      solution: Object.freeze({image: f102Image(calcul), phrase: f102Phrase(calcul)})
+    // (La réponse donnée au 2e essai faux : écrite, pas peinte comme trouvée.)
+    }, {dessins: Object.freeze([dessin(0), dessin(1), dessin(2), dessin(2, true), dessin(2, true)]),
+      revele: f9FlechesToutes(twin, {faits: 2, total: true})});
+  }
+  // (Les dessins de l'étoile neuve, avant sa leçon : elle les lit.)
+  {
+    const deF10 = {image: F10.image, aide: F10.aide, phrase: F10.phrase, manipulation: F10.manipulation, difficulte: F10.difficulte};
+    Object.assign(F10, {
+      // (Les causes de F10-1 ne parlent jamais d'un calcul de F10-2, et
+      // inversement.)
+      erreurs: Object.freeze([...F10_ERREURS.map(e => Object.freeze(Object.assign({}, e, {test: (calcul, ...reste) => !estF102(calcul) && e.test(calcul, ...reste)}))), ...F102_ERREURS]),
+      image: c => (estF102(c) ? f102Image(c) : deF10.image(c)),
+      aide: c => (estF102(c) ? f102Aide(c) : deF10.aide(c)),
+      phrase: c => (estF102(c) ? f102Phrase(c) : deF10.phrase(c)),
+      manipulation: c => (estF102(c) ? null : deF10.manipulation(c)),
+      difficulte: c => (estF102(c) ? f102Difficulte(c) : deF10.difficulte(c))
+    });
+  }  F10.niveaux.push({
+    n: 2, titre: "le dénominateur commun à trouver", nom: "Dénominateurs plus grands", palier: 7, type: "P",
+    composer: vivierNiveau(F102_VIVIER, [2, 2, 1, 1]),
+    imposes: [f102("5/6 + 3/8 = □/□"), f102("7/10 + 3/4 = □/□")],
+    apprends: apprendsRecette({
+      fiche: F10, recette: recetteF102,
+      // (La leçon garde une case : le jumeau, « 3/4 + 1/6 = □/12 ».)
+      represente: pourApprendre(f102Jumeau(f102("3/4 + 1/6 = □/□"))), ecris: pourApprendre(f102("5/6 − 3/8 = □/□")),
+      consigne: "4, 8, 12… et 6, 12… : 12 est le premier nombre des deux lignes.",
+      bilan: "Je cherche le premier multiple commun des dénominateurs : 12 pour 4 et 6. 3/4 = 9/12 et 1/6 = 2/12, donc 3/4 + 1/6 = 11/12."
+    })
+  });
+  delete F10.enReserve;
+
+
+  // ------------------------------------------------- P1-2 : un nombre, plusieurs écritures
+  // Quatre sortes (la carte en a cinq cas : le pourcentage en décimal et le
+  // décimal en pourcentage sont deux écritures d'une même sorte) :
+  // au-delà de 100 % en décimal, et l'inverse (120 % = □ ; 1,35 = □ %) ;
+  // un décimal en fraction (1,2 = □/5) ; une fraction en pourcentage (8/5 =
+  // □ %) ; un pourcentage en fraction (150 % = □/2). Jamais « a % =
+  // □/100 » (règle 16). Au-dessous et au-dessus de 100 % : la fraction
+  // peut être plus petite que 1 (3/5 = □ %). L'aide : les trois droites.
+  const P12_CODES = Object.freeze({"pc-decimal": 1, "pc-pourcent": 2, "pc-dec-frac": 3, "pc-frac-pct": 4, "pc-pct-frac": 5});
+  function p12Calcul(forme, a, n, d) {
+    const v = exact(a / 100);
+    let texte;
+    let reponse;
+    if (forme === "pc-decimal") { texte = `${pourcent(a)} = ${CASE}`; reponse = v; }
+    else if (forme === "pc-pourcent") { texte = `${f(v)} = ${CASE}\u00a0%`; reponse = a; }
+    else if (forme === "pc-dec-frac") { texte = `${f(v)} = ${CASE}/${d}`; reponse = n; }
+    else if (forme === "pc-frac-pct") { texte = `${n}/${d} = ${CASE}\u00a0%`; reponse = a; }
+    else { texte = `${pourcent(a)} = ${CASE}/${d}`; reponse = n; }
+    const pas = valeur => (valeur > 0 && !memeNombre(valeur, reponse) ? exact(valeur) : -1);
+    // Les réponses fausses connues : les chiffres collés (8/5 → 85 % ; 1,2 =
+    // □/5 → 12) ; un rang de trop ou de moins (120 % → 12 ou 0,12 ; 1,35 →
+    // 13,5 %) ; le pourcentage divisé par le dénominateur (150 % = □/2 → 75).
+    const colles = forme === "pc-frac-pct" ? Number(`${n}${d}`) : forme === "pc-dec-frac" ? Number(String(f(v)).replace(/\D/g, "")) : -1;
+    const rangs = forme === "pc-decimal" ? [exact(v * 10), exact(v / 10)] : forme === "pc-pourcent" ? [exact(a / 10), exact(a * 10)] : [];
+    return finirCalcul({texte, reponse, forme, module: "P1", niveau: 2, cle: `P1-2-${P12_CODES[forme]}-${a}-${n}-${d}`, p1: Object.freeze({a, n, d})},
+      {recopie: -1, rang: -1, mille: -1, numerateur: -1, colles: pas(colles), rang1: pas(rangs[0] || -1), rang2: pas(rangs[1] || -1),
+        // (Seulement quand il tombe juste : dans une case de numérateur, il
+        // n'y a pas de virgule — 175 % = □/4 ne peut pas recevoir 43,75.)
+        parD: forme === "pc-pct-frac" && Number.isInteger(a / d) ? pas(a / d) : -1});
+  }
+  function p12Vivier() {
+    const pd = [];
+    const df = [];
+    const fp = [];
+    const pf = [];
+    // Au-delà de 100 % : 1, 2 ou 3 rangs à lire (120 %, 135 %, 105 % ; règle
+    // 19), dans les deux sens.
+    entre(101, 199).filter(a => a !== 169 && a !== 110 && a !== 100).forEach(a => {
+      if (a % 10 === 0 || a % 5 === 0 || a < 110) pd.push(p12Calcul(a % 2 ? "pc-pourcent" : "pc-decimal", a, 0, 0));
+      if (a % 10 === 0 && a !== 150) pd.push(p12Calcul("pc-pourcent", a, 0, 0));
+    });
+    // Les fractions simples de la séance d'AP de Gwenaël (03/12 : « on
+    // s'était limité au dixième, au cinquième, au quart et au demi »), plus
+    // grandes que 1 surtout, et quelques-unes plus petites.
+    const fractions = [];
+    [[2, [3, 1]], [4, [5, 7, 3]], [5, [6, 7, 8, 9, 2, 3, 4]], [10, [11, 13, 17, 19, 3, 7, 9]]].forEach(([d, ns]) => ns.forEach(n => fractions.push([n, d])));
+    fractions.forEach(([n, d]) => {
+      const a = n * 100 / d;
+      if (!Number.isInteger(a) || a === 69) return;
+      // (« 1,3 = □/10 » : 13 se recopie, règle 16 — pas de dixièmes ici.)
+      // (Ni 1 ni 2 en réponse : ils sont écrits sous les droites.)
+      if (d <= 5 && n > 2) df.push(p12Calcul("pc-dec-frac", a, n, d));
+      fp.push(p12Calcul("pc-frac-pct", a, n, d));
+      if (d <= 5 && n > 2) pf.push(p12Calcul("pc-pct-frac", a, n, d));
+    });
+    // (Jamais une réponse lisible : « 1,2 = □/5 » ne donne pas 12.)
+    const propre = liste => Object.freeze(liste.filter((c, i) => liste.findIndex(x => x.cle === c.cle) === i && !c.texte.includes("69")));
+    return Object.freeze({"pc-dec-pct": propre(pd), "pc-dec-frac": propre(df), "pc-frac-pct": propre(fp), "pc-pct-frac": propre(pf)});
+  }
+  const P12_VIVIER = p12Vivier();
+  const p12 = dansVivier(P12_VIVIER, "P1-2");
+  const p12Famille = c => (c.forme === "pc-decimal" || c.forme === "pc-pourcent" ? "pc-dec-pct" : c.forme);
+  // Les trois droites : l'écriture donnée, l'écriture cherchée. La droite
+  // des fractions est graduée dans le dénominateur (en dixièmes quand le
+  // calcul n'a pas de fraction ; la fraction n'est alors pas écrite).
+  const P12_DONNEE = Object.freeze({"pc-decimal": ["pourcent", "decimal"], "pc-pourcent": ["decimal", "pourcent"], "pc-dec-frac": ["decimal", "fraction"],
+    "pc-frac-pct": ["fraction", "pourcent"], "pc-pct-frac": ["pourcent", "fraction"]});
+  function p12Dessin(calcul, extra) {
+    const {a, n, d} = calcul.p1;
+    const [donnee, cherchee] = P12_DONNEE[calcul.forme];
+    // (Sans fraction simple, Gwenaël lit 1,35 « 135 centièmes » : 135/100
+    // sur la droite des fractions, graduée en dixièmes.)
+    return Object.freeze(Object.assign({outil: "trois-droites", v: exact(a / 100), n: d ? n : a, d: d || 100, grad: d || 10, donnee, cherchee}, extra));
+  }
+  const estP12 = calcul => Boolean(calcul && calcul.module === "P1" && P12_CODES[calcul.forme]);
+  const p12Aide = calcul => p12Dessin(calcul, {masque: true});
+  const p12Image = calcul => p12Dessin(calcul, {});
+  function p12Phrase(calcul) {
+    const {a, n, d} = calcul.p1;
+    const v = f(exact(a / 100));
+    const fraction = d ? ` = ${n}/${d}` : ` = ${a}/100`;
+    return fr(`Regarde : sur la même verticale, ${v}${fraction} = ${pourcent(a)}.${d ? ` ${pourcent(a)}, c’est ${a}/100.` : ""}`);
+  }
+  const P12_RANGS = Object.freeze({"pc-decimal": 0, "pc-pourcent": 0, "pc-dec-frac": 1, "pc-pct-frac": 2, "pc-frac-pct": 3});
+  const p12Difficulte = calcul => P12_RANGS[calcul.forme] * 1000 + (calcul.p1.d || 0) * 10 + calcul.p1.a / 100;
+  const P12_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 4, nom: "les chiffres collés",
+      test: sauf((calcul, reponse) => estP12(calcul) && calcul.donnees.colles > 0 && memeNombre(reponse, calcul.donnees.colles)),
+      retour: calcul => fr(`Les chiffres ne se recopient pas. ${calcul.forme === "pc-frac-pct" ? `${calcul.p1.n}/${calcul.p1.d}, c’est ${calcul.p1.n} ÷ ${calcul.p1.d} : plus grand ou plus petit que 1 ?` : `${f(exact(calcul.p1.a / 100))}, c’est combien de ${nomParts(calcul.p1.d) || "parts"} ?`}`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 5, nom: "un rang de trop ou de moins",
+      test: sauf((calcul, reponse) => estP12(calcul) && [calcul.donnees.rang1, calcul.donnees.rang2].some(v => v > 0 && memeNombre(reponse, v))),
+      retour: calcul => fr(`${pourcent(calcul.p1.a)}, c’est ${calcul.p1.a} centièmes : ${calcul.p1.a > 100 ? "plus" : "moins"} que 1.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 6, nom: "le pourcentage divisé par le dénominateur",
+      test: sauf((calcul, reponse) => estP12(calcul) && calcul.donnees.parD > 0 && memeNombre(reponse, calcul.donnees.parD)),
+      retour: calcul => fr(`${pourcent(calcul.p1.a)} = ${calcul.p1.a}/100. Combien de ${nomParts(calcul.p1.d)} ?`),
+      gras: 0
+    })
+  ]);
+  // J'écris : en centièmes d'abord (« 1,2 = ?/100 »), puis l'écriture
+  // cherchée.
+  function recetteP12(calcul) {
+    if (!estP12(calcul)) return null;
+    const {a, n, d} = calcul.p1;
+    const v = f(exact(a / 100));
+    const cherche = calcul.texte.replace(CASE, "?");
+    let etapes;
+    if (calcul.forme === "pc-decimal") etapes = [[`${pourcent(a)} = ?/100`, a], [cherche, calcul.reponse]];
+    else if (calcul.forme === "pc-pourcent") etapes = [[`${v} = ?/100`, a], [cherche, calcul.reponse]];
+    else if (calcul.forme === "pc-dec-frac") etapes = [[`${v} = ?/100`, a], [cherche, n]];
+    else if (calcul.forme === "pc-frac-pct") etapes = [[`${n}/${d} = ?/100`, a], [cherche, a]];
+    else etapes = [[`${pourcent(a)} = ?/100`, a], [cherche, n]];
+    // (Remarque de Gwenaël du 03/12 : la partie 1 de sa séance d'AP compte
+    // en centimes sur la grille de 100. J'écris se fait sur les carrés de
+    // 100 — vides, puis coloriés, coupés en demis ou en cinquièmes ; les
+    // trois droites sont l'aide et la leçon. Les deux ensemble seraient trop
+    // petits au téléphone.)
+    const parts = d === 2 || d === 5 ? {parts: d} : {};
+    const carre = centiemes => Object.freeze(Object.assign(d1Carre(centiemes / 100), {places: Math.ceil(a / 100)}, parts));
+    return ecrisAvecDessins({
+      consigne: fr(cherche),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: p12Image(calcul), phrase: p12Phrase(calcul)})
+    }, {dessins: Object.freeze([carre(0), carre(a), carre(a)]), revele: carre(a)});
+  }
+  // (Les dessins de l'étoile neuve, avant sa leçon : elle les lit.)
+  {
+    const deP1 = {image: P1.image, aide: P1.aide, phrase: P1.phrase, difficulte: P1.difficulte};
+    Object.assign(P1, {
+      erreurs: Object.freeze([...P1_ERREURS.map(e => Object.freeze(Object.assign({}, e, {test: (calcul, ...reste) => !estP12(calcul) && e.test(calcul, ...reste)}))), ...P12_ERREURS]),
+      image: c => (estP12(c) ? p12Image(c) : deP1.image(c)),
+      aide: c => (estP12(c) ? p12Aide(c) : deP1.aide(c)),
+      phrase: c => (estP12(c) ? p12Phrase(c) : deP1.phrase(c)),
+      difficulte: c => (estP12(c) ? p12Difficulte(c) : deP1.difficulte(c))
+    });
+  }  P1.niveaux.push({
+    n: 2, titre: "au-delà de 100 %, en fraction, en décimal", nom: "Un nombre, plusieurs écritures", palier: 7, type: "P",
+    composer: vivierFamilles(P12_VIVIER, [2, 2, 2, 2], p12Famille),
+    imposes: [p12(`${pourcent(120)} = ${CASE}`), p12(`8/5 = ${CASE}\u00a0%`)],
+    apprends: apprendsRecette({
+      fiche: P1, recette: recetteP12,
+      represente: pourApprendre(p12("1,4 = □/5")), ecris: pourApprendre(p12(`${pourcent(175)} = ${CASE}/4`)),
+      consigne: "1,4 est sur la même verticale que 7/5 : je compte les cinquièmes.",
+      bilan: "Sur la même verticale, c’est le même nombre : 1,4 = 7/5 = 140 %. 175 % = 175/100 = 7/4."
+    })
+  });
+  P1.enReserve = 1;
+
+
+  // ------------------------------------------------- P2-2 : 1 % d'un nombre
+  // Quatre sortes : 1 % (1 % de 300 = 3) ; 2 %, 3 %, 4 % (3 % de 210 =
+  // 6,3) ; un résultat décimal (1 % de 80 = 0,8) ; 10 % ou 50 %, un calcul
+  // de rappel (la 6e ; le programme dit « 1 %, 10 % ou 50 % ») — un calcul
+  // au plus par « Je tente », jamais assez pour gagner. Bases variées,
+  // jamais 100 (1 % de 100 se lit). L'aide : le gabarit « 1 case = 1 % ».
+  function p22Calcul(forme, a, N) {
+    const une = exact(N / 100);
+    const r = exact(a * N / 100);
+    const pas = valeur => (valeur > 0 && !memeNombre(valeur, r) ? exact(valeur) : -1);
+    return finirCalcul({texte: `${pourcent(a)} de ${f(N)} = ${CASE}`, reponse: r, forme, module: "P2", niveau: 2, cle: `P2-2-${a}-${N}`,
+      p2: Object.freeze({a, N, n: a, d: 100, p: une})},
+    {une: a > 1 ? pas(une) : -1, recopie: pas(a), rang: pas(r / 10), dix: pas(r * 10), reste: pas(N - r)});
+  }
+  function p22Vivier() {
+    const un = [];
+    const petits = [];
+    const decimal = [];
+    const rappel = [];
+    [200, 300, 400, 500, 600, 700, 800, 900, 1200, 1500, 2400, 3500].forEach(N => un.push(p22Calcul("pc-un", 1, N)));
+    [2, 3, 4].forEach(a => [120, 130, 140, 150, 160, 180, 210, 230, 240, 250, 270, 310, 320, 340, 360, 410, 420, 450, 520, 640, 730, 850].forEach(N => {
+      const r = a * N / 100;
+      // (Une décimale au plus ; jamais un nombre de la base.)
+      if (Number.isInteger(r * 10) && !String(N).includes(String(r))) petits.push(p22Calcul("pc-petits", a, N));
+    }));
+    [20, 30, 40, 50, 60, 70, 80, 90, 45, 65, 85, 250, 350, 450, 750, 25, 75].forEach(N => decimal.push(p22Calcul("pc-un-dec", 1, N)));
+    [46, 58, 74, 92, 36, 84].forEach(N => rappel.push(p22Calcul("pc-rappel", 50, N)));
+    [230, 340, 470, 560, 820, 190].forEach(N => rappel.push(p22Calcul("pc-rappel", 10, N)));
+    const sans = liste => Object.freeze(liste.filter(c => !c.texte.includes("69") && !f(c.reponse).includes("69")));
+    return Object.freeze({"pc-un": sans(un), "pc-petits": sans(petits), "pc-un-dec": sans(decimal), "pc-rappel": sans(rappel)});
+  }
+  const P22_VIVIER = p22Vivier();
+  const p22 = dansVivier(P22_VIVIER, "P2-2");
+  const estP22 = calcul => Boolean(calcul && calcul.module === "P2" && calcul.p2 && calcul.p2.d === 100);
+  const p22Dessin = (calcul, extra) => Object.freeze(Object.assign({outil: "barre-cent", N: calcul.p2.N, a: calcul.p2.a, une: calcul.p2.p, r: calcul.reponse}, extra));
+  const p22Aide = calcul => p22Dessin(calcul, {masque: true});
+  const p22Image = calcul => p22Dessin(calcul, {});
+  function p22Phrase(calcul) {
+    const {a, N, p} = calcul.p2;
+    if (a === 1) return fr(`Regarde : 1 %, c’est 1/100. ${f(N)} ÷ 100 = ${f(p)}.`);
+    if (a === 50) return fr(`Regarde : 50 %, c’est la moitié. ${f(N)} ÷ 2 = ${f(calcul.reponse)}.`);
+    return fr(`Regarde : 1 % de ${f(N)}, c’est ${f(N)} ÷ 100 = ${f(p)}. ${pourcent(a)}, c’est ${a} fois plus : ${a} × ${f(p)} = ${f(calcul.reponse)}.`);
+  }
+  const P22_RANGS = Object.freeze({"pc-rappel": 0, "pc-un": 1, "pc-un-dec": 2, "pc-petits": 3});
+  const p22Difficulte = calcul => P22_RANGS[calcul.forme] * 1000 + calcul.p2.a * 100 + Math.min(99, calcul.p2.N / 10);
+  // J'écris : « 210 ÷ 100 = ? » (une case), puis « 3 × 2,1 = ? ».
+  function recetteP22(calcul) {
+    if (!estP22(calcul)) return null;
+    const {a, N, p} = calcul.p2;
+    const etapes = a === 1 ? [[`${f(N)} ÷ 100 = ?`, p]] : a === 50 ? [[`${f(N)} ÷ 2 = ?`, calcul.reponse]]
+      : [[`${f(N)} ÷ 100 = ?`, p], [`${a} × ${f(p)} = ?`, calcul.reponse, [[2, null, 0]]]];
+    const dessins = a > 1 && a < 10 ? [p22Dessin(calcul, {masque: true}), p22Dessin(calcul, {masque: true, etape: 1}), p22Dessin(calcul, {masque: true, fini: true})]
+      : [p22Dessin(calcul, {masque: true}), p22Dessin(calcul, {masque: true, fini: true})];
+    return ecrisAvecDessins({
+      consigne: fr(`${pourcent(a)} de ${f(N)} = ${a === 50 ? `${f(N)} ÷ 2` : a === 1 ? `${f(N)} ÷ 100` : `${a} × (${f(N)} ÷ 100)`}`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: p22Image(calcul), phrase: p22Phrase(calcul)})
+    }, {dessins: Object.freeze(dessins), revele: p22Dessin(calcul, {masque: true, fini: true, donne: true})});
+  }
+  // (Les dessins de l'étoile neuve, avant sa leçon : elle les lit.)
+  {
+    const deP2 = {image: P2.image, aide: P2.aide, phrase: P2.phrase, difficulte: P2.difficulte};
+    Object.assign(P2, {
+      image: c => (estP22(c) ? p22Image(c) : deP2.image(c)),
+      aide: c => (estP22(c) ? p22Aide(c) : deP2.aide(c)),
+      phrase: c => (estP22(c) ? p22Phrase(c) : deP2.phrase(c)),
+      difficulte: c => (estP22(c) ? p22Difficulte(c) : deP2.difficulte(c))
+    });
+  }  P2.niveaux.push({
+    n: 2, titre: "1 %, 2 %, 3 %, 4 % d’un nombre", nom: "1 % d’un nombre", palier: 7, type: "P", virgule: true,
+    composer: vivierNiveau(P22_VIVIER, [2, 2, 2, 1]),
+    imposes: [p22(`${pourcent(3)} de 210 = ${CASE}`), p22(`${pourcent(1)} de 80 = ${CASE}`)],
+    apprends: apprendsRecette({
+      fiche: P2, recette: recetteP22,
+      represente: pourApprendre(p22(`${pourcent(1)} de 600 = ${CASE}`)), ecris: pourApprendre(p22(`${pourcent(4)} de 320 = ${CASE}`)),
+      consigne: "600 en 100 cases : une case, c’est 1 %.",
+      bilan: "1 %, c’est 1/100 : 1 % de 600 = 600 ÷ 100 = 6. 4 % de 320 : 1 % = 3,2, puis 4 × 3,2 = 12,8."
+    })
+  });
+  P2.enReserve = 1;
+
+
+  // ------------------------------------------------- L1 : remplacer la lettre
+  // « Pour 𝑥 = 4 : 3𝑥 + 2 = □ ». L'aide (choix de Gwenaël du 03/12) : la
+  // lettre remplacée par le nombre, dans une case (« 3 × [4] + 2 » — le ×
+  // réapparaît), puis l'escalier des priorités, les « = » en colonne. 𝑥
+  // jamais 0 ni 1 (règle 20) ; deux étapes au plus ; jamais une réponse
+  // écrite dans l'énoncé (règle 16).
+  // L1-1, quatre sortes : a𝑥 + b ; b − a𝑥 ; 𝑥 + a𝑥 ; a(𝑥 + b).
+  // L1-2, trois sortes : 𝑥² + b ; a𝑥² ; (a𝑥)² — jamais 3𝑥² et (3𝑥)² avec
+  // les mêmes nombres dans un « Je tente ».
+  const X = "𝑥";
+  const L1_CODES = Object.freeze({"l-ax-b": 1, "l-b-ax": 2, "l-x-ax": 3, "l-a-par": 4, "l-x2-b": 5, "l-ax2": 6, "l-ax-2": 7});
+  function l1Lignes(forme, a, b, x) {
+    const s = String;
+    const carre = v => `${v}²`;
+    if (forme === "l-ax-b") return [[[`${a}${X}`, "+", s(b)]], [[s(a), "×", s(x), "+", s(b)], [2], [[0, 2]], [a * x]], [[s(a * x), "+", s(b)], null, [[0, 2]], [a * x + b], [0]]];
+    if (forme === "l-b-ax") return [[[s(b), "−", `${a}${X}`]], [[s(b), "−", s(a), "×", s(x)], [4], [[2, 4]], [a * x]], [[s(b), "−", s(a * x)], null, [[0, 2]], [b - a * x], [2]]];
+    if (forme === "l-x-ax") return [[[X, "+", `${a}${X}`]], [[s(x), "+", s(a), "×", s(x)], [0, 4], [[2, 4]], [a * x]], [[s(x), "+", s(a * x)], null, [[0, 2]], [x + a * x], [2]]];
+    if (forme === "l-a-par") return [[[s(a), "(", X, "+", s(b), ")"]], [[s(a), "×", "(", s(x), "+", s(b), ")"], [3], [[2, 6]], [x + b]], [[s(a), "×", s(x + b)], null, [[0, 2]], [a * (x + b)], [2]]];
+    if (forme === "l-x2-b") return [[[`${X}²`, "+", s(b)]], [[carre(x), "+", s(b)], [0], [[0, 0]], [x * x]], [[s(x * x), "+", s(b)], null, [[0, 2]], [x * x + b], [0]]];
+    if (forme === "l-ax2") return [[[`${a}${X}²`]], [[s(a), "×", carre(x)], [2], [[2, 2]], [x * x]], [[s(a), "×", s(x * x)], null, [[0, 2]], [a * x * x], [2]]];
+    return [[["(", `${a}${X}`, ")²"]], [["(", s(a), "×", s(x), ")²"], [3], [[1, 3]], [a * x]], [["(", s(a * x), ")²"], null, [[0, 2]], [a * a * x * x], [1]]];
+  }
+  function l1Calcul(niveau, forme, a, b, x) {
+    const brutes = l1Lignes(forme, a, b, x);
+    const lignes = Object.freeze(brutes.map(([jetons, donnes, sous = [], valeurs = [], nouveaux], i) => Object.freeze(Object.assign(
+      {jetons: Object.freeze(jetons), sous: Object.freeze(sous.map(p => Object.freeze(p))), valeurs: Object.freeze(valeurs)},
+      donnes ? {donnes: Object.freeze(donnes)} : {},
+      nouveaux ? {nouveaux: Object.freeze(nouveaux), origines: Object.freeze([Object.freeze([i - 1, 0])])} : {}))));
+    const reponse = lignes[2].valeurs[0];
+    // (« 4(𝑥 + 5) » : le facteur collé à sa parenthèse.)
+    const expression = ecrireJetons(brutes[0][0]).replace(/(\d) \(/g, "$1(");
+    const remplace = ecrireJetons(brutes[1][0]);
+    // Les réponses fausses connues : 3𝑥 lu « 34 » (le chiffre collé) ; la
+    // somme avant le produit ; le carré oublié (𝑥² lu 2 × 𝑥) ; le carré
+    // de tout (3𝑥² lu (3𝑥)², et l'inverse).
+    const pas = v => (Number.isInteger(v) && v > 0 && v !== reponse ? v : -1);
+    const donnees = {a, b, x, r: reponse,
+      colle: forme === "l-ax-b" ? pas(Number(`${a}${x}`) + b) : forme === "l-b-ax" ? pas(b - Number(`${a}${x}`)) : forme === "l-ax2" ? pas(Number(`${a}${x}`) ** 2) : -1,
+      ordre: forme === "l-ax-b" ? pas(a * (x + b)) : forme === "l-a-par" ? pas(a * x + b) : forme === "l-x-ax" ? pas((x + a) * x) : forme === "l-b-ax" ? pas((b - a) * x) : -1,
+      double: forme === "l-x2-b" ? pas(2 * x + b) : forme === "l-ax2" ? pas(a * 2 * x) : forme === "l-ax-2" ? pas(a * x * 2) : -1,
+      tout: forme === "l-ax2" ? pas(a * a * x * x) : forme === "l-ax-2" ? pas(a * x * x) : -1};
+    return Object.freeze({texte: `Pour ${X} = ${x}\u00a0: ${expression} = ${CASE}`, reponse, forme, module: "L1", niveau,
+      cle: `L1-${niveau}-${L1_CODES[forme]}-${a}-${b}-${x}`, lignes, donnees: Object.freeze(donnees), l1: Object.freeze({expression, remplace, x})});
+  }
+  function l1Vivier(niveau) {
+    const formes = niveau === 1 ? ["l-ax-b", "l-b-ax", "l-x-ax", "l-a-par"] : ["l-x2-b", "l-ax2", "l-ax-2"];
+    const viviers = Object.fromEntries(formes.map(forme => [forme, []]));
+    const ajouter = (forme, a, b, x) => {
+      const c = l1Calcul(niveau, forme, a, b, x);
+      const r = c.reponse;
+      // (La réponse : ni dans l'énoncé, ni 0 ou 1, ni 69 ; deux étapes.)
+      if (r < 2 || [a, b, x].includes(r) || c.texte.includes("69") || String(r).includes("69")) return;
+      viviers[forme].push(c);
+    };
+    entre(2, 9).forEach(x => entre(2, 9).forEach(a => {
+      if (niveau === 1) {
+        entre(1, 9).forEach(b => { if (a * x <= 50) ajouter("l-ax-b", a, b, x); });
+        [20, 25, 30, 40, 50].forEach(b => { if (b - a * x >= 2) ajouter("l-b-ax", a, b, x); });
+        if (a <= 5) ajouter("l-x-ax", a, 0, x);
+        if (a <= 6) entre(1, 6).forEach(b => { if (a * (x + b) <= 90) ajouter("l-a-par", a, b, x); });
+      } else {
+        if (a === 2) entre(1, 12).forEach(b => ajouter("l-x2-b", 0, b, x));
+        // (Jamais les mêmes nombres pour a𝑥² et (a𝑥)² : deux viviers sans
+        // paire commune.)
+        const carreDeTout = a <= 4 && a * x <= 12;
+        if (carreDeTout) ajouter("l-ax-2", a, 0, x);
+        else if (a <= 5 && x <= 6) ajouter("l-ax2", a, 0, x);
+      }
+    }));
+    return Object.freeze(Object.fromEntries(Object.entries(viviers).map(([k, v]) => [k, Object.freeze(v)])));
+  }
+  const L11_VIVIER = l1Vivier(1);
+  const L12_VIVIER = l1Vivier(2);
+  const l11 = dansVivier(L11_VIVIER, "L1-1");
+  const l12 = dansVivier(L12_VIVIER, "L1-2");
+  const l1Image = calcul => Object.freeze({outil: "parentheses", lignes: calcul.lignes, egal: true, pour: `${X} = ${calcul.l1.x}`});
+  const l1Aide = calcul => Object.freeze(Object.assign({}, l1Image(calcul), {masque: true}));
+  function l1Phrase(calcul) {
+    // (« (6)² » s'écrit « 6² ».)
+    const morceaux = calcul.lignes.slice(1).map(l => ecrireJetons(l.jetons).replace(/^\((\d+)\)²$/, "$1²"));
+    return fr(`Regarde : je remplace ${X} par ${calcul.l1.x}. ${calcul.l1.expression} = ${[...morceaux, f(calcul.reponse)].join(" = ")}.`);
+  }
+  const L1_RANGS = Object.freeze({"l-ax-b": 0, "l-x-ax": 1, "l-b-ax": 2, "l-a-par": 3, "l-x2-b": 0, "l-ax2": 1, "l-ax-2": 2});
+  const l1Difficulte = calcul => L1_RANGS[calcul.forme] * 1000 + Math.min(999, calcul.reponse);
+  const L1_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "le chiffre et la lettre collés",
+      test: sauf((calcul, reponse) => calcul.donnees.colle > 0 && memeNombre(reponse, calcul.donnees.colle)),
+      retour: calcul => fr(`${calcul.donnees.a}${X}, c’est ${calcul.donnees.a} × ${X} : ${calcul.donnees.a} × ${calcul.l1.x}, pas ${calcul.donnees.a}${calcul.l1.x}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "les priorités oubliées",
+      test: sauf((calcul, reponse) => calcul.donnees.ordre > 0 && memeNombre(reponse, calcul.donnees.ordre)),
+      retour: calcul => fr(`${calcul.l1.remplace} : ${calcul.forme === "l-a-par" ? "d’abord la parenthèse" : "d’abord le produit"}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "le carré pris pour un double",
+      test: sauf((calcul, reponse) => calcul.donnees.double > 0 && memeNombre(reponse, calcul.donnees.double)),
+      retour: calcul => fr(`${calcul.l1.x}², c’est ${calcul.l1.x} × ${calcul.l1.x}, pas 2 × ${calcul.l1.x}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "le carré mis au mauvais endroit",
+      test: sauf((calcul, reponse) => calcul.donnees.tout > 0 && memeNombre(reponse, calcul.donnees.tout)),
+      retour: calcul => fr(calcul.forme === "l-ax2" ? `${calcul.donnees.a}${X}², c’est ${calcul.donnees.a} × ${X}² : seul ${X} est au carré.` : `(${calcul.donnees.a}${X})², c’est ${calcul.donnees.a}${X} × ${calcul.donnees.a}${X} : tout est au carré.`),
+      gras: 0
+    })
+  ]);
+  // J'écris : « 3𝑥 + 2 = 3 × 4 + 2 », puis l'escalier, une accolade à la
+  // fois.
+  function recetteL1(calcul) {
+    if (!calcul || calcul.module !== "L1") return null;
+    const etapes = c1Etapes(calcul);
+    return ecrisAvecDessins({
+      consigne: fr(`${calcul.l1.expression} = ${calcul.l1.remplace}`),
+      etapes: etapesEcris(etapes), reponse: calcul.reponse,
+      solution: Object.freeze({image: l1Image(calcul), phrase: l1Phrase(calcul)})
+    }, escalierDessins(l1Image(calcul), etapes.length));
+  }
+  const L1 = {
+    id: "L1", nom: "Remplacer la lettre", exemple: `3${X} + 2 pour ${X} = 4`,
+    famille: "L", construit: true,
+    aide_entraine: "parentheses",
+    erreurs: L1_ERREURS, image: l1Image, aide: l1Aide, phrase: l1Phrase, manipulation: () => null, difficulte: l1Difficulte,
+    enReserve: 2
+  };
+  L1.niveaux = [
+      {
+        n: 1, titre: `remplacer ${X} par un nombre`, nom: "Remplacer la lettre", palier: 7, type: "P",
+        composer: vivierNiveau(L11_VIVIER, [2, 2, 1, 1]),
+        imposes: [l11(`Pour ${X} = 4\u00a0: 20 − 3${X} = ${CASE}`), l11(`Pour ${X} = 5\u00a0: ${X} + 2${X} = ${CASE}`)],
+        apprends: apprendsRecette({
+          fiche: L1, recette: recetteL1,
+          represente: pourApprendre(l11(`Pour ${X} = 4\u00a0: 3${X} + 2 = ${CASE}`)), ecris: pourApprendre(l11(`Pour ${X} = 3\u00a0: 4(${X} + 5) = ${CASE}`)),
+          consigne: `3${X}, c’est 3 × ${X} : je remplace ${X} par 4.`,
+          bilan: `Je remplace ${X} par le nombre, et le × réapparaît : pour ${X} = 4, 3${X} + 2 = 3 × 4 + 2 = 14. Puis les priorités.`
+        })
+      },
+      {
+        n: 2, titre: `remplacer ${X}\u00a0: avec un carré`, nom: "Remplacer la lettre\u00a0: avec un carré", palier: 7, type: "P",
+        composer: vivierNiveau(L12_VIVIER, [2, 2, 2]),
+        imposes: [l12(`Pour ${X} = 2\u00a0: (3${X})² = ${CASE}`), l12(`Pour ${X} = 5\u00a0: 4${X}² = ${CASE}`)],
+        apprends: apprendsRecette({
+          fiche: L1, recette: recetteL1,
+          represente: pourApprendre(l12(`Pour ${X} = 3\u00a0: ${X}² + 5 = ${CASE}`)), ecris: pourApprendre(l12(`Pour ${X} = 5\u00a0: 3${X}² = ${CASE}`)),
+          consigne: `${X}², c’est ${X} × ${X} : je remplace ${X} par 3.`,
+          bilan: `Pour ${X} = 3, ${X}² + 5 = 3² + 5 = 9 + 5 = 14 : le carré d’abord. 3${X}², c’est 3 × ${X}² ; (3${X})², c’est tout au carré.`
+        })
+      }
+  ];
+
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -17079,7 +17652,8 @@
     // Lot 5e-A (02/12/2026, carte v3 du collège) : les cinq modules neufs
     // du collège, à la fin, réservés (les rangs sont figés : rangDe).
     reserveSansPalier("E1", "Équations", "𝑥 + 7 = 12", 6),
-    reserveSansPalier("L1", "Remplacer la lettre", "3𝑥 + 2 pour 𝑥 = 4", 4),
+    // (Lot 5e-C1 : remplacer la lettre, ses deux premières étoiles.)
+    L1,
     reserveSansPalier("L2", "Calcul littéral", "3(𝑥 + 2)", 8),
     reserveSansPalier("F15", "Plusieurs opérations avec des fractions", "1/3 + 1/4 × 2", 2),
     reserveSansPalier("M14", "Facteurs premiers", "60", 1)
@@ -17352,6 +17926,14 @@
     "D13-1": parFormes(["× 0,5", "fois-demi"], ["× 0,25", "fois-quart"], ["un décimal × 0,5", "dec-demi"], ["0,25 à gauche", "quart-gauche"]),
     "D15-1": parFormes(["÷ 0,5", "div-demi"], ["÷ 0,1", "div-dixieme"], ["÷ 0,25", "div-quart"]),
     "D15-2": parFormes(["en dixièmes", "dixiemes"], ["avec des unités", "unites"], ["en centièmes", "centiemes"]),
+    // (Lot 5e-C1 : fractions et pourcentages, remplacer la lettre — une
+    // sorte par cas de la carte v3 ; le pourcentage en décimal et l'inverse
+    // font une sorte, deux écritures.)
+    "F10-2": parFormes(["un multiple commun plus petit que le produit", "f-commun"], ["aucun diviseur commun", "f-premiers"], ["soustraire", "f-difference"], ["plus grand que 1", "f-plus-un"]),
+    "P1-2": parFormes(["au-delà de 100 %, en décimal et en %", "pc-decimal", "pc-pourcent"], ["un décimal en fraction", "pc-dec-frac"], ["un pourcentage en fraction", "pc-pct-frac"], ["une fraction en %", "pc-frac-pct"]),
+    "P2-2": parFormes(["1 %", "pc-un"], ["2 %, 3 %, 4 %", "pc-petits"], ["un résultat décimal", "pc-un-dec"], ["10 % ou 50 %", "pc-rappel"]),
+    "L1-1": parFormes(["a𝑥 + b", "l-ax-b"], ["b − a𝑥", "l-b-ax"], ["𝑥 + a𝑥", "l-x-ax"], ["a(𝑥 + b)", "l-a-par"]),
+    "L1-2": parFormes(["𝑥² + b", "l-x2-b"], ["a𝑥²", "l-ax2"], ["(a𝑥)²", "l-ax-2"]),
     "C2-1": parFormes(["− puis +", "g-moins-plus"], ["− puis −", "g-moins-moins"], ["÷ puis ×", "g-div-fois"], ["÷ puis ÷", "g-div-div"]),
     "C2-2": parFormes(["produit à droite d’une somme", "p-somme-d"], ["produit à gauche d’une somme", "p-somme-g"], ["produit à droite d’une différence", "p-diff-d"], ["produit à gauche d’une différence", "p-diff-g"]),
     "C2-3": parFormes(["quotient à droite d’une somme", "q-somme-d"], ["quotient à gauche d’une somme", "q-somme-g"], ["quotient à droite d’une différence", "q-diff-d"], ["quotient à gauche d’une différence", "q-diff-g"]),
@@ -18605,7 +19187,10 @@
   // (Lot 5e-B2 : « avec 10 », « 70 = □ × □ » — le 10 se lit presque dans le
   // nombre : un calcul au plus.)
   const decoDix = calcul => Boolean(calcul && estDeco(calcul) && calcul.forme === "deco-dix");
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix]);
+  // (Lot 5e-C1 : 10 % ou 50 %, le rappel de la 6e dans « 1 % d'un nombre »
+  // — un calcul au plus, jamais assez pour gagner.)
+  const pourcentRappel = calcul => Boolean(calcul && calcul.module === "P2" && calcul.forme === "pc-rappel");
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel]);
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
@@ -19384,6 +19969,27 @@
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
   // annonce quand elle arrive.
   const ANNONCES = Object.freeze({
+    // (Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.)
+    "f-commun": "un multiple commun plus petit que le produit",
+    "f-premiers": "des dénominateurs sans diviseur commun",
+    "f-difference": "une différence : le dénominateur à trouver",
+    "f-plus-un": "le résultat dépasse 1",
+    "pc-decimal": "au-delà de 100 % : en décimal",
+    "pc-pourcent": "un décimal plus grand que 1 : en %",
+    "pc-dec-frac": "un décimal en fraction",
+    "pc-frac-pct": "une fraction en pourcentage",
+    "pc-pct-frac": "un pourcentage en fraction",
+    "pc-un": "1 % : un centième",
+    "pc-petits": "2 %, 3 %, 4 % : d’abord 1 %",
+    "pc-un-dec": "1 % : un résultat décimal",
+    "pc-rappel": "10 % ou 50 %, comme en 6e",
+    "l-ax-b": "a𝑥 + b : je remplace 𝑥",
+    "l-b-ax": "b − a𝑥 : le produit d’abord",
+    "l-x-ax": "𝑥 deux fois",
+    "l-a-par": "une parenthèse",
+    "l-x2-b": "𝑥² + b",
+    "l-ax2": "a𝑥² : seul 𝑥 est au carré",
+    "l-ax-2": "(a𝑥)² : tout est au carré",
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.)
     "deco-une": "une seule façon dans les tables",
     "deco-plusieurs": "plusieurs façons dans les tables",
@@ -20247,6 +20853,11 @@
     ...Object.fromEntries(["r-deux-neg", "r-contraires-pos", "r-contraires-neg", "r-opposes", "r-dec-ajouter", "r-dec-deux-neg", "r-dec-soustraire"].map(f => [`R2|${f}`, relMethode])),
     ...Object.fromEntries(["r-moins-neg", "r-neg-moins-neg", "r-neg-moins-pos", "r-res-neg"].map(f => [`R3|${f}`, relMethode])),
     ...Object.fromEntries(["r-trois-sans", "r-trois-avec", "r-paire-opposes", "r-trou-plus", "r-trou-moins", "r-trou-negatif", "r-trou-plus-neg"].map(f => [`R4|${f}`, relMethode])),
+    // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
+    ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "f-plus-un"].map(f => [`F10|${f}`, decMethode])),
+    ...Object.fromEntries(["pc-decimal", "pc-pourcent", "pc-dec-frac", "pc-frac-pct", "pc-pct-frac"].map(f => [`P1|${f}`, decMethode])),
+    ...Object.fromEntries(["pc-un", "pc-petits", "pc-un-dec", "pc-rappel"].map(f => [`P2|${f}`, decMethode])),
+    ...Object.fromEntries(["l-ax-b", "l-b-ax", "l-x-ax", "l-a-par", "l-x2-b", "l-ax2", "l-ax-2"].map(f => [`L1|${f}`, decMethode])),
     // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
     ...Object.fromEntries(["deco-une", "deco-plusieurs", "deco-carre", "deco-dix"].map(f => [`M4-9|${f}`, decMethode])),
     "D11-2|produit": decMethode, "D11-2|produit-gauche": decMethode,
@@ -21130,6 +21741,8 @@
     "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,
     // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
     "M4-9": recetteDeco, "D11-2": rangEcris, "D13-1": recetteD13, "D15-1": recetteD15, "D15-2": recetteD15,
+    // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
+    "F10-2": recetteF102, "P1-2": recetteP12, "P2-2": recetteP22, "L1-1": recetteL1, "L1-2": recetteL1,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».
