@@ -57,20 +57,21 @@ test("F10-2, P1-2, P2-2, L1-1, L1-2 : construits dans leurs places réservées, 
   assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
   assert.equal(CORE.niveauDe("F10-2").niveau.nom, "Dénominateurs plus grands");
   assert.equal(espaces(CORE.niveauDe("P2-2").niveau.nom), "1 % d’un nombre");
-  // (L1-3, L1-4 restent réservés ; E1 et L2 aussi, au lot 5e-C2.)
-  assert.ok(!CORE.moduleDe("E1").construit && !CORE.moduleDe("L2").construit);
+  // (L1-3, L1-4 restent réservés ; L2 aussi, au lot 5e-C2b — E1 est
+  // construit au lot 5e-C2a.)
+  assert.ok(!CORE.moduleDe("L2").construit);
 });
 
 test("deux lignes neuves, dans l'ordre de la carte v3 ; la 5e a vingt-quatre étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...lignes[4][1]], FRACTIONS);
-  assert.deepEqual([...lignes[5][1]], LETTRE);
-  assert.deepEqual(CORE.ORDRE.slice(-5), ETOILES);
+  assert.deepEqual([...lignes[5][1]].slice(0, 2), LETTRE); // (lot 5e-C2a : les équations au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-6, -1), ETOILES); // (lot 5e-C2a : les équations après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 24);
+  assert.equal(etages(7).find(e => e.etage === 7).total, 25); // (lot 5e-C2a : une de plus)
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });
 
@@ -284,8 +285,8 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (�
       assert.ok(m, `${c.texte} : s'écrit`);
     });
   });
-  assert.deepEqual(P.MORCEAUX.slice(-2), ["Pour", "𝑥"], "deux morceaux neufs, au bout");
+  assert.deepEqual(P.MORCEAUX.slice(-3, -1), ["Pour", "𝑥"], "deux morceaux neufs, au bout (lot 5e-C2a : « ; » après)");
   assert.ok(P.enMorceaux("𝑥").length === 1, "le 𝑥 rond est un seul morceau");
   // Les anciens textes s'écrivent comme avant (rien ne se décale).
-  assert.equal(P.MORCEAUX.indexOf("carré"), P.MORCEAUX.length - 3);
+  assert.equal(P.MORCEAUX.indexOf("carré"), P.MORCEAUX.length - 4);
 });

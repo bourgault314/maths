@@ -39,7 +39,9 @@ const espaces = texte => String(texte).replace(/[  ]/g, " ");
 // « 350, c’est 35 dizaines. ».)
 // (Lot C4b : A2-1 a sa phrase « Dans 433, le chiffre des unités est 3. », comme A2-2 au lot C4a.)
 // (Lot K1b : A3-5 et A2-6, les moitiés du CE1 d'A3-1 et d'A2-1, gardent leur phrase — « Dans 234, le chiffre des dizaines est 3. »)
-const GARDEES = new Set(["A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
+// (Lot 5e-C2a, retouche du 03/12 : « Équations » annonce l'équation seule,
+// « 4𝑥 = 28 » — la page écrit dessous « 𝑥 = □ », les « = » alignés.)
+const GARDEES = new Set(["E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
   // (Lot C4d : je compte dans le rang, comme C4a — « 5,73 + 0,6 : 7 dixièmes
   // + 6 dixièmes », « moitié de 15,8 = 158 dixièmes ÷ 2 ».)
   "D4-3", "D8-2", "D8-3", "D8-4", "D8-5",
@@ -111,7 +113,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 188, "lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
+  assert.equal(NIVEAUX.length, 189, "lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";

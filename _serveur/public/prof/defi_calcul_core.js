@@ -2178,7 +2178,10 @@
     "M4-9", "D11-2", "D13-1", "D15-1", "D15-2",
     // (Lot 5e-C1, 03/12/2026 : la ligne des fractions et des pourcentages,
     // puis le début de celle de la lettre, chacune dans son ordre.)
-    "F10-2", "P1-2", "P2-2", "L1-1", "L1-2"
+    "F10-2", "P1-2", "P2-2", "L1-1", "L1-2",
+    // (Lot 5e-C2a, 03/12/2026 : les équations, au bout de la ligne de la
+    // lettre.)
+    "E1-1"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2262,7 +2265,9 @@
       // (Lot 5e-C1 : les fractions et les pourcentages ; la lettre — ses
       // équations et son calcul littéral viendront au lot 5e-C2.)
       Object.freeze(["Fractions et pourcentages", Object.freeze(["F10-2", "P1-2", "P2-2"])]),
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2"])])
+      // (Lot 5e-C2a : les équations ; le calcul littéral viendra au lot
+      // 5e-C2b.)
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -17558,6 +17563,270 @@
   ];
 
 
+
+  // ============================================ lot 5e-C2a (03/12/2026) : les équations
+  //
+  // La troisième étoile de « La lettre et les équations » (carte v3 du
+  // collège, partie 1) : E1-1 « Équations : 𝑥 + b = c et a𝑥 = c », la
+  // première place du module E1 réservé par le lot 5e-A (6 places : 5e 1,
+  // 4e 2, 3e 3) — aucune donnée d'élève ne change.
+  // « 𝑥 + 7 = 12 ; 𝑥 = □ ». Quatre sortes (règle 27) : 𝑥 + b = c ; a𝑥 = c
+  // (la solution entière) ; la solution en fraction (4𝑥 = 7 ; 𝑥 = □/□) ;
+  // la solution négative (𝑥 + 9 = 4). Les côtés échangés (12 = 𝑥 + 7,
+  // 30 = 6𝑥) sont des écritures des deux premières : elles tombent toutes.
+  // Les aides (choix de Gwenaël du 03/12, planche « planche-5e-C2-1 ») :
+  //  - l'aide pendant le calcul : le schéma en barres (le tout en haut, les
+  //    parts dessous, la case cherchée en bleu, la ligne du calcul dessous :
+  //    « 𝑥 = 12 − 7 = ? ») — l'image de ses élèves depuis le CE1 (Éduscol :
+  //    le même schéma d'année en année ; NCETM : les équations à une étape
+  //    avec la barre). La barre ne change pas quand les côtés s'échangent ;
+  //  - la leçon (On te montre) et J'écris : SPLAT! pas à pas — deux
+  //    plateaux, une barre entre les deux (« même quantité de chaque
+  //    côté »), la vraie tache de SPLAT!, les jetons enlevés hachurés ; deux
+  //    lignes au plus ; un seul dessin, de la même taille (règle 29) ;
+  //  - la solution en fraction : on quitte le dessin (SPLAT! s'arrête aux
+  //    entiers) — les deux lignes alignées sur « = », « ÷ 4 » des deux
+  //    côtés, puis « 𝑥 = 7 ÷ 4 = ? » (l'aide de NC27 dans Automatismes) ; la
+  //    correction ajoute le décimal quand il tombe juste (demis, quarts,
+  //    cinquièmes) ;
+  //  - la solution négative : la barre ne peut pas la dessiner — SPLAT! avec
+  //    les jetons verts et rouges des relatifs : « j'ajoute −9 de chaque
+  //    côté », 9 + (−9) = 0. La touche « − » est là pour toute l'étoile.
+  // Sources : S096 (BO du 5 mars 2026) p. 8-9 (5e : résoudre a𝑥 = b, 𝑥 + a
+  // = b) ; Éduscol, « Le calcul littéral au cycle 4 » (le schéma en barres) ;
+  // NCETM (bar model, one-step equations) ; SPLAT! Équations du site.
+  const E1_CODES = Object.freeze({"e-plus": 1, "e-plus-ech": 2, "e-fois": 3, "e-fois-ech": 4, "e-frac": 5, "e-neg": 6});
+  const E1_FORMES = Object.freeze(Object.keys(E1_CODES));
+  // (Un calcul ne se coupe pas en fin de ligne : « 𝑥 = 23 −⏎8 », « 𝑥⏎= 4 »
+  // au téléphone.)
+  const e1Fr = texte => fr(texte).replace(/ ([−÷×+=]) /g, "\u00a0$1\u00a0");
+  // a : le coefficient (1 pour « 𝑥 + b ») ; b : le nombre ajouté ; c : le
+  // second membre ; `devant` : « 7 + 𝑥 » au lieu de « 𝑥 + 7 ».
+  function e1Calcul(forme, a, b, c, {devant = false} = {}) {
+    const plus = forme === "e-plus" || forme === "e-plus-ech" || forme === "e-neg";
+    const membre = plus ? (devant ? `${f(b)} + ${X}` : `${X} + ${f(b)}`) : `${a}${X}`;
+    const ech = forme === "e-plus-ech" || forme === "e-fois-ech";
+    const eq = ech ? `${f(c)} = ${membre}` : `${membre} = ${f(c)}`;
+    const frac = forme === "e-frac";
+    const x = plus ? c - b : c / a;
+    const texte = `${eq}\u00a0; ${X} = ${frac ? FRACTION_A_CASES : CASE}`;
+    // Les réponses fausses connues : l'opération à l'envers (12 + 7, 28 ×
+    // 4) ; la fraction à l'envers (4/7) ; le signe oublié (5 au lieu de −5).
+    // (Les nombres positifs qui les donnent, pour la page du professeur.)
+    const donnees = {a, b, c, r: x, envers: plus ? c + b : c * a};
+    if (frac) donnees.renverse = a / c;
+    if (forme === "e-neg") donnees.oubli = b - c;
+    return Object.freeze(Object.assign({texte, reponse: x, forme, module: "E1", niveau: 1,
+      cle: `E1-1-${E1_CODES[forme]}a${a}b${b}c${c}${devant ? "d" : ""}`,
+      donnees: Object.freeze(donnees), e1: Object.freeze({eq, a, b, c, x, devant, plus, frac})},
+    frac ? {ecrite: `${c}/${a}`} : {}));
+  }
+  function e1Vivier() {
+    const v = Object.fromEntries(E1_FORMES.map(forme => [forme, []]));
+    // (Jamais une réponse écrite dans l'énoncé, au signe près — règles 16
+    // et 26 — ; jamais 69.)
+    const ajouter = (forme, a, b, c, options) => {
+      const calcul = e1Calcul(forme, a, b, c, options);
+      const r = Math.abs(calcul.reponse);
+      if ([a, b, c].some(n => n > 1 && memeNombre(n, r)) || calcul.texte.includes("69") || String(calcul.reponse).includes("69")) return;
+      v[forme].push(calcul);
+    };
+    // 𝑥 + b = c : b de 3 à 29 (jamais une dizaine entière : la méthode
+    // serait inutile, règle 20), c jusqu'à 60.
+    entre(3, 29).filter(b => b % 10 !== 0).forEach(b => entre(3, 40).forEach(x => {
+      const c = x + b;
+      if (c > 60 || x === b) return;
+      ajouter("e-plus", 1, b, c, {devant: (b + x) % 3 === 0});
+      ajouter("e-plus-ech", 1, b, c, {devant: (b + x) % 4 === 0});
+    }));
+    // a𝑥 = c : les tables, 𝑥 de 2 à 12 (jamais 10, jamais a).
+    entre(2, 9).forEach(a => entre(2, 12).forEach(x => {
+      if (x === 10 || x === a) return;
+      ajouter("e-fois", a, 0, a * x);
+      ajouter("e-fois-ech", a, 0, a * x);
+    }));
+    // La solution en fraction : a𝑥 = c, c pas multiple de a, la fraction
+    // irréductible (toute fraction égale reste juste) ; jamais 1/a.
+    // (Une solution plus petite que 4 : « Fraction et quotient » de 6e.)
+    entre(2, 9).forEach(a => entre(2, 4 * a - 1).forEach(c => {
+      if (pgcd(a, c) === 1) ajouter("e-frac", a, 0, c);
+    }));
+    // La solution négative : 𝑥 + b = c, c plus petit que b ; de −1 à −9,
+    // comme « Passer sous zéro ».
+    entre(3, 15).forEach(b => entre(1, 9).forEach(n => { if (b - n >= 1) ajouter("e-neg", 1, b, b - n); }));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
+  }
+  const E1_VIVIER = e1Vivier();
+  const e1 = dansVivier(E1_VIVIER, "E1-1");
+  // Le décimal de la fraction, quand il tombe juste (demis, quarts,
+  // cinquièmes) : « 7/4 = 1,75 ».
+  const e1Decimal = calcul => (calcul.e1.frac && [2, 4, 5].includes(calcul.e1.a) ? exact(calcul.e1.c / calcul.e1.a) : null);
+  const e1Op = calcul => (calcul.e1.plus ? `${f(calcul.e1.c)} − ${f(calcul.e1.b)}` : `${f(calcul.e1.c)} ÷ ${calcul.e1.a}`);
+  // La valeur écrite d'un jeton relatif (« −9 »), et sa parenthèse après un
+  // signe (« 4 + (−9) »).
+  const e1Neg = v => `(${f(v)})`;
+  // Les dessins : le schéma en barres (l'aide), les deux côtés (la
+  // fraction), SPLAT! (la leçon, J'écris, la solution négative).
+  function e1Image(calcul) {
+    const {a, b, c, x, plus, frac, devant} = calcul.e1;
+    if (frac) return Object.freeze({outil: "equation", sorte: "cotes", a, c, membre: `${a}${X}`, valeur: calcul.ecrite, decimal: e1Decimal(calcul)});
+    if (calcul.forme === "e-neg") {
+      return Object.freeze({outil: "equation", sorte: "splat", rel: true,
+        gauche: [{tache: true}, {v: b, barre: true}, {v: -b, barre: true}], droite: [{v: c}, {v: -b}],
+        lignes: [{texte: `J’ajoute ${f(-b)} de chaque côté\u00a0: ${f(b)} + ${e1Neg(-b)} = 0`, gris: true},
+          {texte: `${X} = ${f(c)} + ${e1Neg(-b)} = `, valeur: f(x)}]});
+    }
+    const parts = plus ? (devant ? [{v: b}, {x: true}] : [{x: true}, {v: b}]) : Array.from({length: a}, () => ({x: true}));
+    return Object.freeze({outil: "equation", sorte: "barre", tout: c, parts, valeur: x,
+      ligne: `${X} = ${e1Op(calcul)} = `});
+  }
+  const e1Aide = calcul => Object.freeze(Object.assign({}, e1Image(calcul), {masque: true}));
+  function e1Phrase(calcul) {
+    const {a, b, c, x, plus, frac} = calcul.e1;
+    if (frac) {
+      const d = e1Decimal(calcul);
+      return e1Fr(`Regarde : je divise par ${a} de chaque côté. ${X} = ${c} ÷ ${a} = ${c}/${a}.${d !== null ? ` En décimal : ${f(d)} ; et ${f(d)} × ${a} = ${c}.` : ""}`);
+    }
+    if (calcul.forme === "e-neg") return e1Fr(`Regarde : j’ajoute ${f(-b)} de chaque côté, et ${f(b)} + ${e1Neg(-b)} = 0. ${X} = ${f(c)} + ${e1Neg(-b)} = ${f(x)}.`);
+    if (plus) return e1Fr(`Regarde : ${X} et ${f(b)} font ${f(c)}. ${X} = ${f(c)} − ${f(b)} = ${f(x)}. Je vérifie : ${f(x)} + ${f(b)} = ${f(c)}.`);
+    return e1Fr(`Regarde : ${a} fois ${X} font ${f(c)}. ${X} = ${f(c)} ÷ ${a} = ${f(x)}. Je vérifie : ${a} × ${f(x)} = ${f(c)}.`);
+  }
+  const E1_RANGS = Object.freeze({"e-plus": 0, "e-plus-ech": 1, "e-fois": 2, "e-fois-ech": 3, "e-neg": 4, "e-frac": 5});
+  const e1Difficulte = calcul => E1_RANGS[calcul.forme] * 1000 + Math.min(999, Math.round(Math.abs(calcul.e1.c) * 10 + Math.abs(calcul.reponse)));
+  const E1_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "l’opération à l’envers",
+      test: sauf((calcul, reponse) => calcul.module === "E1" && memeNombre(reponse, calcul.donnees.envers)),
+      retour: calcul => e1Fr(calcul.forme === "e-neg"
+        ? `${calcul.e1.eq} : j’ajoute ${f(-calcul.e1.b)} de chaque côté, donc ${X} = ${f(calcul.e1.c)} + ${e1Neg(-calcul.e1.b)}.`
+        : calcul.e1.plus
+        ? `${calcul.e1.eq} : ${X} + ${f(calcul.e1.b)} fait ${f(calcul.e1.c)}, donc ${X} = ${f(calcul.e1.c)} − ${f(calcul.e1.b)}.`
+        : `${calcul.e1.eq} : ${calcul.e1.a} fois ${X} fait ${f(calcul.e1.c)}, donc ${X} = ${f(calcul.e1.c)} ÷ ${calcul.e1.a}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "la fraction à l’envers",
+      test: sauf((calcul, reponse) => calcul.module === "E1" && calcul.e1.frac && memeNombre(reponse, calcul.donnees.renverse)),
+      retour: calcul => e1Fr(`${X} = ${calcul.e1.c} ÷ ${calcul.e1.a} : le nombre partagé, ${calcul.e1.c}, est en haut de la fraction.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "le signe oublié",
+      test: sauf((calcul, reponse) => calcul.module === "E1" && calcul.forme === "e-neg" && memeNombre(reponse, calcul.donnees.oubli)),
+      retour: calcul => e1Fr(`${f(calcul.e1.b)} est plus grand que ${f(calcul.e1.c)} : ${X} est négatif. ${X} = ${f(calcul.e1.c)} + ${e1Neg(-calcul.e1.b)}.`),
+      gras: 0
+    })
+  ]);
+  // SPLAT! pas à pas (la leçon et J'écris) : trois dessins de la même
+  // taille — avant la première ligne, après, à la fin. Ce qui est enlevé
+  // est hachuré ; ce qui est trouvé est vert.
+  //  - 𝑥 + 7 = 12 : je décompose 12 en 7 + ? ; j'enlève 7 de chaque côté ;
+  //  - 4𝑥 = 28 : je partage 28 en 4 ; une tache, une part ;
+  //  - 𝑥 + 9 = 4 : j'ajoute −9 de chaque côté ; la tache vaut 4 + (−9).
+  function e1Splat(calcul, k, {donne = false} = {}) {
+    const {a, b, c, x, plus} = calcul.e1;
+    const ech = calcul.forme === "e-plus-ech" || calcul.forme === "e-fois-ech";
+    const vert = v => ({v, trouve: !donne, donne});
+    let membre;
+    let autre;
+    let lignes;
+    if (calcul.forme === "e-neg") {
+      membre = [{tache: true}, {v: b, barre: true}, {v: -b, barre: true}];
+      autre = k === 0 ? [{v: c}, {v: -b}] : [vert(x)];
+      lignes = [{texte: `J’ajoute ${f(-b)} de chaque côté\u00a0: ${f(b)} + ${e1Neg(-b)} = 0`, gris: true},
+        k === 0 ? {texte: `${X} = ${f(c)} + ${e1Neg(-b)} = `, valeur: "?"} : {texte: `${X} = ${f(c)} + ${e1Neg(-b)} = `, valeur: f(x), trouve: k >= 1 && !donne}];
+      if (k >= 2) lignes[1] = {texte: `${X} = `, valeur: f(x), trouve: !donne};
+    } else if (plus) {
+      const sept = (o = {}) => Object.assign({v: b}, o);
+      membre = devantDe(calcul) ? [sept(k >= 1 ? {barre: true} : {}), {tache: true}] : [{tache: true}, sept(k >= 1 ? {barre: true} : {})];
+      autre = k === 0 ? [{v: c}] : [sept({barre: true}), vert(x)];
+      lignes = k === 0 ? [{texte: `Je décompose ${f(c)}\u00a0: ${f(c)} = ${f(b)} + `, valeur: "?"}]
+        : [{texte: `J’enlève ${f(b)} de chaque côté\u00a0: ${X} = `, valeur: k >= 2 ? f(x) : "?", trouve: k >= 2 && !donne}];
+    } else {
+      membre = Array.from({length: a}, (_, i) => ({tache: true, marque: k >= 1 && i === 0}));
+      autre = k === 0 ? [{v: c}] : Array.from({length: a}, (_, i) => Object.assign(vert(x), {marque: i === 0}));
+      lignes = k === 0 ? [{texte: `Je partage ${f(c)} en ${a}\u00a0: ${f(c)} = ${a} × `, valeur: "?"}]
+        : [{texte: `Une tache, une part\u00a0: ${X} = `, valeur: k >= 2 ? f(x) : "?", trouve: k >= 2 && !donne}];
+    }
+    return Object.freeze({outil: "equation", sorte: "splat", rel: calcul.forme === "e-neg", masque: true,
+      gauche: ech ? autre : membre, droite: ech ? membre : autre, lignes, places: e1Places(calcul)});
+  }
+  const devantDe = calcul => Boolean(calcul.e1.devant);
+  // (La place des plateaux : la même du début à la fin — règle 29.)
+  const e1Places = calcul => (calcul.e1.plus ? 3 : calcul.e1.a);
+  // Les lignes de J'écris (et de la leçon) : deux au plus.
+  function e1Etapes(calcul) {
+    const {a, b, c, x, plus, frac} = calcul.e1;
+    if (frac) return etapesEcris([[calcul.texte, calcul.reponse]]).map(e => Object.freeze(Object.assign({}, e, {texte: calcul.texte, ecrite: calcul.ecrite})));
+    const premiere = calcul.forme === "e-neg" ? `${f(c)} + ${e1Neg(-b)} = ?` : plus ? `${f(c)} = ${f(b)} + ?` : `${f(c)} = ${a} × ?`;
+    return Object.freeze([...etapesEcris([[premiere, x]]), Object.freeze({texte: calcul.texte, reponse: calcul.reponse})]);
+  }
+  // J'écris : SPLAT! pas à pas ; la fraction, le calcul seul sous ses deux
+  // côtés. La consigne est l'équation (« 4𝑥 = 28 ») ; la page écrit la
+  // dernière ligne en deux, « 4𝑥 = 28 », puis « 𝑥 = □ », les « = » alignés
+  // (retouche de Gwenaël du 03/12).
+  function recetteE1(calcul) {
+    if (!calcul || calcul.module !== "E1") return null;
+    const etapes = e1Etapes(calcul);
+    if (calcul.e1.frac) {
+      const cotes = plus => Object.freeze(Object.assign({}, e1Image(calcul), {masque: true}, plus));
+      return ecrisAvecDessins({
+        consigne: calcul.e1.eq,
+        etapes, reponse: calcul.reponse, ecrite: calcul.ecrite,
+        solution: Object.freeze({image: e1Image(calcul), phrase: e1Phrase(calcul)})
+      }, {dessins: Object.freeze([cotes({}), cotes({fini: true})]), revele: cotes({fini: true, donne: true})});
+    }
+    return ecrisAvecDessins({
+      consigne: calcul.e1.eq,
+      etapes, reponse: calcul.reponse,
+      solution: Object.freeze({image: e1Splat(calcul, 2), phrase: e1Phrase(calcul)})
+    }, {dessins: Object.freeze([e1Splat(calcul, 0), e1Splat(calcul, 1), e1Splat(calcul, 2)]), revele: e1Splat(calcul, 2, {donne: true})});
+  }
+  // La leçon : « On te montre » est SPLAT! à étapes (𝑥 + 7 = 12), J'écris
+  // aussi (4𝑥 = 28) ; l'aide des calculs reste le schéma en barres.
+  function apprendsE1({represente, ecris, consigne, bilan}) {
+    const montre = recetteE1(represente);
+    return Object.freeze({
+      exemple: Object.freeze({texte: `${represente.e1.eq}\u00a0; ${X} = ?`, reponse: represente.reponse}),
+      manipule: null,
+      represente: Object.freeze({
+        outil: "equation", consigne: fr(consigne),
+        texte: represente.texte, reponse: represente.reponse,
+        image: montre.dessins[0],
+        solution: Object.freeze({image: e1Splat(represente, 2), phrase: e1Phrase(represente)}),
+        etapes: montre.etapes, dessins: montre.dessins
+      }),
+      ecris: recetteE1(ecris),
+      bilan: frBilan(bilan),
+      image: e1Splat(represente, 2),
+      calculs: Object.freeze({montre: represente, ecris}),
+      textes: Object.freeze([represente.texte, represente.texte, ecris.texte])
+    });
+  }
+  const E1 = {
+    id: "E1", nom: "Équations", exemple: `${X} + 7 = 12`,
+    famille: "E", construit: true,
+    aide_entraine: "equation",
+    erreurs: E1_ERREURS, image: e1Image, aide: e1Aide, phrase: e1Phrase, manipulation: () => null, difficulte: e1Difficulte,
+    enReserve: 5
+  };
+  E1.niveaux = [
+    {
+      n: 1, titre: `${X} + b = c et a${X} = c`, nom: `Équations\u00a0: ${X} + b = c et a${X} = c`, palier: 7, type: "P",
+      // (La touche « − » : la solution négative est dans l'étoile.)
+      signe: true,
+      composer: vivierNiveau(E1_VIVIER, [2, 1, 2, 1, 2, 2]),
+      imposes: [e1(`${X} + 9 = 4\u00a0; ${X} = ${CASE}`), e1(`30 = 6${X}\u00a0; ${X} = ${CASE}`)],
+      apprends: apprendsE1({
+        // (Les calculs de la leçon, écrits à la main : « 𝑥 + 7 = 12 » s'écrit
+        // « 7 + 𝑥 » dans le vivier.)
+        represente: pourApprendre(e1Calcul("e-plus", 1, 7, 12)), ecris: pourApprendre(e1Calcul("e-fois", 4, 0, 28)),
+        consigne: "Même quantité de chaque côté : ce que je fais d’un côté, je le fais de l’autre.",
+        bilan: `Même quantité de chaque côté. ${X} + 7 = 12 : j’enlève 7 de chaque côté, ${X} = 12 − 7 = 5. 4${X} = 28 : je partage 28 en 4, ${X} = 28 ÷ 4 = 7.`
+      })
+    }
+  ];
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -17651,7 +17920,8 @@
     D16,
     // Lot 5e-A (02/12/2026, carte v3 du collège) : les cinq modules neufs
     // du collège, à la fin, réservés (les rangs sont figés : rangDe).
-    reserveSansPalier("E1", "Équations", "𝑥 + 7 = 12", 6),
+    // (Lot 5e-C2a : les équations, la première étoile.)
+    E1,
     // (Lot 5e-C1 : remplacer la lettre, ses deux premières étoiles.)
     L1,
     reserveSansPalier("L2", "Calcul littéral", "3(𝑥 + 2)", 8),
@@ -17934,6 +18204,9 @@
     "P2-2": parFormes(["1 %", "pc-un"], ["2 %, 3 %, 4 %", "pc-petits"], ["un résultat décimal", "pc-un-dec"], ["10 % ou 50 %", "pc-rappel"]),
     "L1-1": parFormes(["a𝑥 + b", "l-ax-b"], ["b − a𝑥", "l-b-ax"], ["𝑥 + a𝑥", "l-x-ax"], ["a(𝑥 + b)", "l-a-par"]),
     "L1-2": parFormes(["𝑥² + b", "l-x2-b"], ["a𝑥²", "l-ax2"], ["(a𝑥)²", "l-ax-2"]),
+    // (Lot 5e-C2a : les côtés échangés sont des écritures des deux premières
+    // sortes.)
+    "E1-1": parFormes(["𝑥 + b = c", "e-plus", "e-plus-ech"], ["a𝑥 = c", "e-fois", "e-fois-ech"], ["une solution en fraction", "e-frac"], ["une solution négative", "e-neg"]),
     "C2-1": parFormes(["− puis +", "g-moins-plus"], ["− puis −", "g-moins-moins"], ["÷ puis ×", "g-div-fois"], ["÷ puis ÷", "g-div-div"]),
     "C2-2": parFormes(["produit à droite d’une somme", "p-somme-d"], ["produit à gauche d’une somme", "p-somme-g"], ["produit à droite d’une différence", "p-diff-d"], ["produit à gauche d’une différence", "p-diff-g"]),
     "C2-3": parFormes(["quotient à droite d’une somme", "q-somme-d"], ["quotient à gauche d’une somme", "q-somme-g"], ["quotient à droite d’une différence", "q-diff-d"], ["quotient à gauche d’une différence", "q-diff-g"]),
@@ -19990,6 +20263,13 @@
     "l-x2-b": "𝑥² + b",
     "l-ax2": "a𝑥² : seul 𝑥 est au carré",
     "l-ax-2": "(a𝑥)² : tout est au carré",
+    // (Lot 5e-C2a : les équations.)
+    "e-plus": "𝑥 + b = c : j’enlève b de chaque côté",
+    "e-plus-ech": "les côtés échangés : c = 𝑥 + b",
+    "e-fois": "a𝑥 = c : je partage c en a",
+    "e-fois-ech": "les côtés échangés : c = a𝑥",
+    "e-frac": "la solution est une fraction",
+    "e-neg": "la solution est négative",
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.)
     "deco-une": "une seule façon dans les tables",
     "deco-plusieurs": "plusieurs façons dans les tables",
@@ -20858,6 +21138,8 @@
     ...Object.fromEntries(["pc-decimal", "pc-pourcent", "pc-dec-frac", "pc-frac-pct", "pc-pct-frac"].map(f => [`P1|${f}`, decMethode])),
     ...Object.fromEntries(["pc-un", "pc-petits", "pc-un-dec", "pc-rappel"].map(f => [`P2|${f}`, decMethode])),
     ...Object.fromEntries(["l-ax-b", "l-b-ax", "l-x-ax", "l-a-par", "l-x2-b", "l-ax2", "l-ax-2"].map(f => [`L1|${f}`, decMethode])),
+    // Lot 5e-C2a : les équations.
+    ...Object.fromEntries(["e-plus", "e-plus-ech", "e-fois", "e-fois-ech", "e-frac", "e-neg"].map(f => [`E1|${f}`, decMethode])),
     // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
     ...Object.fromEntries(["deco-une", "deco-plusieurs", "deco-carre", "deco-dix"].map(f => [`M4-9|${f}`, decMethode])),
     "D11-2|produit": decMethode, "D11-2|produit-gauche": decMethode,
@@ -21743,6 +22025,8 @@
     "M4-9": recetteDeco, "D11-2": rangEcris, "D13-1": recetteD13, "D15-1": recetteD15, "D15-2": recetteD15,
     // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
     "F10-2": recetteF102, "P1-2": recetteP12, "P2-2": recetteP22, "L1-1": recetteL1, "L1-2": recetteL1,
+    // Lot 5e-C2a : les équations.
+    "E1-1": recetteE1,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».

@@ -661,10 +661,14 @@ verifier("le manifeste connaît la page Infos", function () {
     // Nunito, polices/nunito-latin-wght-normal.woff2 et polices/nunito-latin-ext-wght-normal.woff2.
     // 75 depuis l'icône de l'écran d'accueil (lot E « Arriver », 21/11/2026) :
     // app.webmanifest, icone-192.png, icone-512.png, icone-masquable-512.png.
-    vrai((bool)preg_match('/^fichiers 75$/m', $manifeste),
-        "le serveur compte 75 fichiers depuis l'icône de l'écran d'accueil (lot E)");
+    // 78 depuis le 𝑥 rond (Défi calcul, lot 5e-C2a, 03/12/2026) : la police
+    // SplatLettres de SPLAT!, polices/SplatLettres-Italic.woff2,
+    // polices/SplatLettres-BoldItalic.woff2 et sa licence, polices/SplatLettres-LICENCE-OFL.txt.
+    vrai((bool)preg_match('/^fichiers 78$/m', $manifeste),
+        "le serveur compte 78 fichiers depuis le 𝑥 rond (lot 5e-C2a)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
+              'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
               'lib/evaluation.php', 'prof/defi_tables_core.js', 'prof/coffres-parcours.js', 'prof/flash_anzan_parcours.js',
               'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
