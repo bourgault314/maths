@@ -2105,7 +2105,7 @@
   //        l'aide), masque, trouves, fini}
   const FACTEURS = Object.freeze({largeur: 420, tuile: 70, signe: 32});
   function facteursRegroupes(o) {
-    const {largeur: W, tuile, signe} = FACTEURS;
+    const {tuile, signe} = FACTEURS;
     const cache = Boolean(o.masque);
     const ecrit = cache && o.trouves !== undefined;
     // Dans l'aide, le groupe connu (5 × 2 = 10, 4 × 25 = 100) est écrit :
@@ -2125,8 +2125,12 @@
     const trou = cache && !finiVu ? o.trou || null : null;
     const coupe = trou === "reste" && o.coupe !== undefined;
     const y2 = y1 + 92 + (coupe ? 40 : 0);
-    const H = y2 + (trou ? 60 : 104);
+    const H = y2 + (trou ? 60 : 108);
     const largeurTuile = t => Math.max(tuile, String(t).length * 15 + 26);
+    // (Correctif du 03/12 : « 16 × 25 = 4 × 4 × 25 » sortait à droite ; le
+    // dessin s'élargit pour tenir les facteurs et le calcul de départ.)
+    const largeurHaut = o.facteurs.reduce((a, v) => a + largeurTuile(nombre(v)), 0) + signe * (o.facteurs.length - 1) + avantLargeur + 24;
+    const W = Math.max(FACTEURS.largeur, Math.ceil(largeurHaut));
     const rangee = (valeurs, y, etats, decale = 0) => {
       const ws = valeurs.map(largeurTuile);
       const total = ws.reduce((a, b) => a + b, 0) + signe * (valeurs.length - 1);
@@ -5029,7 +5033,7 @@
     const droite = W - 30;
     const X = v => gauche + (v - min) / (max - min) * (droite - gauche);
     const y = 112;
-    const H = o.trouSaut ? 210 : 178;
+    const H = o.trouSaut ? 210 : 186; // (186 : la pastille sous l’axe, bord compris, tient entière)
     // Le nombre à trouver (pas d'étiquette sur l'axe à sa place tant qu'il
     // est caché).
     const cherche = o.oppose ? -o.n : o.trouDepart ? o.depart : o.trouSaut ? null : o.arrivee;
