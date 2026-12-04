@@ -60,7 +60,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)
 const AVEC_SIGNE = [...ETOILES, "E1-1"];
-test("la touche « − » : seulement dans les six étoiles des relatifs ; la virgule dans « Relatifs décimaux »", () => {
+test("la touche « − » : seulement dans les six étoiles des relatifs ; la virgule dans « Relatifs décimaux » et « Plusieurs relatifs »", () => {
   const carte = CORE.carte();
   carte.modules.filter(m => m.construit).map(m => CORE.moduleDe(m.id)).forEach(fiche => fiche.niveaux.forEach(niveau => {
     const cle = `${fiche.id}-${niveau.n}`;
@@ -71,7 +71,9 @@ test("la touche « − » : seulement dans les six étoiles des relatifs ; la vi
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
     const c = CORE.genererUn(cle, 2);
-    assert.equal(CORE.virguleDuTexte(id, c.texte, Number(n)), cle === "R2-2", `${cle} : la virgule`);
+    // (Lot 5e-D : « Plusieurs relatifs » enchaîne aussi des décimaux — la
+    // virgule pour toute l'étoile.)
+    assert.equal(CORE.virguleDuTexte(id, c.texte, Number(n)), cle === "R2-2" || cle === "R4-1", `${cle} : la virgule`);
   });
 });
 

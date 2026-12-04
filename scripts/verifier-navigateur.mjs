@@ -162,6 +162,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-5e-C2a-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-retours-03-12-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-5e-C2b-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-5e-D-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :
@@ -227,6 +228,7 @@ export const RECETTES = [
 
 /* Fichiers de tests/ qui ne sont pas des recettes à jouer, chacun avec sa raison. */
 export const ECARTEES = [
+  { fichier: "tests/defi-calcul-verif-exact.cjs", raison: "le vérificateur indépendant de Défi calcul (lot 5e-D) : un module que les tests chargent, pas une recette." },
   { fichier: "tests/automatismes-v2-reperage-regression.cjs",
     raison: "pilote Automatismes V2, gelé depuis le 21/10/2026 et hors catalogue : à 320 px le repère fait 264 px " +
       "pour 278 exigés, et derrière, un texte de l'aide déborde de l'écran (audit du 11/11/2026). " +

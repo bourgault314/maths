@@ -29,9 +29,9 @@ const reponseLue = c => (c.ecrite || String(c.reponse));
 const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, essai, base: g * 7 + 3});
 const memeTexte = (a, b) => espaces(a) === espaces(b);
 const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
-function trouver(cle, forme) {
+function trouver(cle, forme, filtre = () => true) {
   for (let g = 1; g <= 200; g += 1) {
-    const c = tenter(cle, g).find(x => x.forme === forme);
+    const c = tenter(cle, g).find(x => x.forme === forme && filtre(x));
     if (c) return c;
   }
   throw new Error(`${cle} ${forme}`);
@@ -163,7 +163,8 @@ test("les erreurs connues : chaque cause a son calcul ; aucune ne tombe sur la b
   assert.equal(CORE.diagnostiquer(fp, fp.donnees.colles).c, 4, `${fp.texte} : ${fp.donnees.colles}`);
   const pd = trouver("P1-2", "pc-decimal");
   assert.equal(CORE.diagnostiquer(pd, pd.donnees.rang1).c, 5);
-  const pf = trouver("P1-2", "pc-pct-frac");
+  // (Lot 5e-D : un calcul où le pourcentage divisé tombe juste.)
+  const pf = trouver("P1-2", "pc-pct-frac", c => c.donnees.parD > 0);
   assert.equal(CORE.diagnostiquer(pf, pf.donnees.parD).c, 6);
   const p2 = trouver("P2-2", "pc-petits");
   assert.equal(CORE.diagnostiquer(p2, p2.donnees.une).c, 1);
@@ -224,7 +225,8 @@ test("J'apprends : la leçon (« On te montre » à une case), J'écris tiré, l
       assert.equal(tire.ecris.dessins.length, tire.ecris.etapes.length + 1, `${cle} : un dessin par étape`);
     }
   });
-  assert.equal(espaces(CORE.niveauDe("F10-2").niveau.apprends.represente.texte), "3/4 + 1/6 = □/12");
+  // (Lot 5e-D, règle 28 : un exemple moyen, « 5/6 + 3/8 ».)
+  assert.equal(espaces(CORE.niveauDe("F10-2").niveau.apprends.represente.texte), "5/6 + 3/8 = □/24");
   assert.equal(espaces(CORE.niveauDe("F10-2").niveau.apprends.ecris.consigne), "5/6 − 3/8 = ?");
   assert.equal(espaces(CORE.niveauDe("L1-1").niveau.apprends.ecris.consigne), "4(𝑥 + 5) = 4 × (3 + 5)");
   assert.equal(espaces(CORE.niveauDe("P2-2").niveau.apprends.ecris.consigne), "4 % de 320 = 4 × (320 ÷ 100)");

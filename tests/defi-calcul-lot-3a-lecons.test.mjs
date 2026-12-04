@@ -69,7 +69,8 @@ const AUTRE_SORTE = Object.freeze({
   "F1-4": "décidé : ? = 7/100 (lot V2b)",
   // (Lot 5e-B2 : la leçon montre une sorte, J'écris la suivante — la même méthode.)
   // (Lot 5e-C1 : la leçon montre une sorte, J'écris la suivante — la même méthode.)
-  "F10-2": "taille : un multiple commun plus petit que le produit (3/4 + 1/6), puis une différence (5/6 − 3/8)",
+  // (Lot 5e-D : un exemple moyen, plus grand que 1.)
+  "F10-2": "taille : un résultat plus grand que 1 (5/6 + 3/8), puis une différence (5/6 − 3/8)",
   "P1-2": "taille : un décimal en fraction (1,4 = 7/5), puis un pourcentage en fraction (175 % = 7/4), les mêmes droites",
   "P2-2": "taille : 1 % (1 % de 600), puis 4 % (d'abord 1 %, puis 4 fois plus)",
   "L1-1": "taille : a𝑥 + b (3𝑥 + 2), puis une parenthèse (4(𝑥 + 5)), la même lettre remplacée",
@@ -111,7 +112,7 @@ const AUTRE_SORTE = Object.freeze({
   // puis une division, le carré dans un calcul) : l'élève en voit deux.
   "C2-1": "décidé : On te montre − puis +, J'écris − puis − (lot 5e-B1)",
   "C2-2": "décidé : On te montre 3 + 4 × 8, J'écris 30 − 4 × 5 (lot 5e-B1)",
-  "C2-3": "décidé : On te montre 3 + 12 ÷ 4, J'écris 18 − 12 ÷ 4 (lot 5e-B1)",
+  "C2-3": "décidé : On te montre 12 + 54 ÷ 9 (lot 5e-D : un calcul moyen), J'écris 18 − 12 ÷ 4 (lot 5e-B1)",
   "C2-4": "décidé : On te montre 3 × (5 + 7), J'écris (12 + 8) ÷ 4 (lot 5e-B1)",
   "C5-1": "décidé : On te montre le facteur à droite, J'écris le facteur à gauche (lot 5e-B1)",
   "X1-3": "décidé : On te montre 4³, J'écris 3 × 5² (lot 5e-B1)",

@@ -78,7 +78,8 @@ test("la tuile de Mon espace : la ceinture bleue, pleine, et les étoiles de la 
 
 test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la fraction", () => {
   const css = lire("../outils/calcul_mental/defi_calcul.css");
-  assert.match(css, /\n\.inline-answer\[data-partie\]\.est-active \{ border-color: var\(--blue\); background: #f2f7ff; box-shadow: inset 0 0 0 \.03em var\(--blue\), 0 0 0 \.07em #d5e5fb; \}/);
+  // (Lot 5e-D, idée d'un élève du 04/12 : la même règle pour une case seule.)
+  assert.match(css, /\n\.inline-answer\.est-active \{ border-color: var\(--blue\); background: #f2f7ff; box-shadow: inset 0 0 0 \.03em var\(--blue\), 0 0 0 \.07em #d5e5fb; \}/);
   assert.match(css, /\n\.inline-answer\[data-partie\] \{ cursor: pointer;/);
   assert.doesNotMatch(css, /\.dc-frac-cases \.inline-answer\.est-active/, "plus de règle réservée à la fraction");
   // Toutes les écritures à plusieurs cases de la carte : chaque case porte
@@ -108,8 +109,8 @@ test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la frac
 
 test("la page : le cache monté ; les copies du professeur identiques", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261203-7`)));
-  assert.match(page, /defi_calcul\.css\?v=20261203-7/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261204-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261204-1/);
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(lire(`../outils/calcul_mental/${f}`), lire(`../_serveur/public/prof/${f}`), f);
   }

@@ -132,10 +132,17 @@ test("par cœur : le sens alterne d'un « Je tente » à l'autre", () => {
   });
 });
 
-test("« Carrés et cubes dans un calcul » : jamais le même nombre en carré, en cube et en racine dans un « Je tente »", () => {
+// (Lot 5e-D, règle 32 : huit calculs, dix nombres pour neuf valeurs — de 2 à
+// 9, et 10 pour le cube rare : deux reprises au plus, jamais trois fois le
+// même nombre, jamais un cube et sa racine du même nombre.)
+test("« Carrés et cubes dans un calcul » : un nombre au plus deux fois, deux reprises au plus, jamais un cube et sa racine du même nombre", () => {
   for (let g = 1; g <= TIRAGES; g += 1) {
-    const bases = tenter("X1-3", g).flatMap(c => [...c.donnees.bases]);
-    assert.equal(new Set(bases).size, bases.length, `graine ${g} : ${bases.join(" ")}`);
+    const t = tenter("X1-3", g);
+    const bases = t.flatMap(c => [...c.donnees.bases]);
+    assert.ok(bases.length - new Set(bases).size <= 2, `graine ${g} : ${bases.join(" ")}`);
+    assert.ok(bases.every(b => bases.filter(x => x === b).length <= 2), `graine ${g} : ${bases.join(" ")}`);
+    const cubes = t.filter(c => c.forme === "cube").map(c => c.donnees.bases[0]);
+    assert.ok(!t.some(c => c.forme === "racine-cube" && cubes.includes(c.donnees.bases[0])), `graine ${g} : un cube et sa racine`);
   }
 });
 

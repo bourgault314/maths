@@ -5134,6 +5134,17 @@
       s += point(o.depart) + point(o.arrivee);
       // (Le saut entier, sous l'axe, entre les deux points : au-dessus, il
       // cachait les étiquettes des sauts.)
+      // (Lot 5e-D : « 5 − □ = 8 » — le saut est + 3, mais □ est −3 :
+      // « − □ = + 3 » dès que le saut est trouvé, puis « donc □ = −3 ».)
+      if (o.retire) {
+        if (fini || etape >= 1) {
+          const texte = `− □ = ${sautTexte(o.arrivee - o.depart)}${fini ? `, donc □ = ${relatif(o.total)}` : ""}`;
+          const w = Math.max(40, texte.length * 17 * 0.6 + 18);
+          const xm = Math.min(Math.max((X(o.depart) + X(o.arrivee)) / 2, w / 2 + 6), W - w / 2 - 6);
+          s += pastille(xm, y + 74, texte, fini && cache ? "trouve" : "", 17);
+        }
+        return s + "</svg>";
+      }
       if (fini) s += pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17);
       return s + "</svg>";
     }
@@ -5150,6 +5161,7 @@
     if (o.oppose) return `Droite graduée, zéro au milieu : ${relatif(o.n)} et ${cache ? "un nombre à trouver" : relatif(-o.n)}, à ${nombre(Math.abs(o.n))} pas de 0, de chaque côté.`;
     const morceaux = (o.sauts || []).map(([a, b]) => `${sautTexte(b - a)}`).join(", puis ");
     if (o.trouDepart) return `Droite graduée, zéro au milieu : on part d’un nombre ${cache ? "à trouver" : relatif(o.depart)}, ${morceaux}, et on arrive à ${relatif(o.arrivee)}.`;
+    if (o.trouSaut && o.retire) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ? Retirer le nombre cherché, c’est avancer d’autant." : ` : ${morceaux} ; retirer ${relatif(o.total)}, c’est avancer de ${nombre(Math.abs(o.total))}`}.`;
     if (o.trouSaut) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ?" : ` : ${morceaux}`}.`;
     return `Droite graduée, zéro au milieu : on part de ${relatif(o.depart)}, ${morceaux} : on arrive à ${cache ? "un nombre à trouver" : relatif(o.arrivee)}.`;
   }

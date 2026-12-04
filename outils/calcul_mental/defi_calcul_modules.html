@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261203-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261204-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261203-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261203-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261203-7"></script>
+  <script src="./defi_calcul_core.js?v=20261204-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261204-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261204-1"></script>
   <script>
     (() => {
       "use strict";
@@ -3125,7 +3125,11 @@
         // la taille d'avant ne doit pas rester.
         if (!slot) { ajusterCalcul(); return; }
         slot.textContent = state.answer || " ";
-        slot.className = `inline-answer${status ? ` ${status}` : ""}`;
+        // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
+        // même bord bleu partout, aussi quand elle est seule — avant, une
+        // case seule gardait le bord gris-bleu d'une case pas encore choisie.)
+        const active = !status && !state.waitingForContinue;
+        slot.className = `inline-answer${status ? ` ${status}` : ""}${active ? " est-active" : ""}`;
         slot.setAttribute("aria-label", state.answer ? `Réponse ${state.answer}` : "Réponse à saisir");
         ajusterCalcul();
       }
