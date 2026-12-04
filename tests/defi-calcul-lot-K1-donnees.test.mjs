@@ -163,8 +163,8 @@ test("la référence tient dans ce que le serveur accepte, et ne porte que des c
   // plus d'identifiants d'essai `es`.)
   // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles de plus, au bout de six lignes —
   // aucune clé de plus, 1 159 octets de plus dans la référence complète, 1 224 au pire.)
-  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2191, octets: 38781}); // (lot V3 : `rates`)
-  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2191, octets: 43507});
+  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2191, octets: 39379}); // (lot V3 : `rates`)
+  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2191, octets: 44105});
   // Les listes ne comptent pas comme des clés : une case par étoile ne coûte rien.
   assert.equal(P.mesurer({b: [1, 2, 3, 4, 5], e: [null, null]}).cles, 2);
 });
@@ -304,15 +304,19 @@ test("resumeSuivi : un jour de travail par séance, ses cinq comptes, la séance
   let p = tenterApresRate(P.creerParcours(), "A1", 1, plus(LUNDI, -1), false);
   p = seance(p, LUNDI, {etoile: ["A10", 1]});
   let s = P.resumeSuivi(p, {aujourdhui: MERCREDI});
-  assert.deepEqual(s.jours, [{jour: LUNDI, lignes: [{calculs: 1, justes: 1, nouveautes: 0, prouvees: 1, rouges: 0, modules: ["A10"]}]}]);
+  // (Lot « le jour validé », 04/12/2026 : le « Je tente » raté et le « Je tente » réussi, hors séance,
+  // samedi et dimanche, sont des jours de travail — `hors`, sans comptes ; le module joué ce jour-là.)
+  const hors = modules => ({hors: 1, calculs: null, justes: null, nouveautes: null, prouvees: null, rouges: null, modules});
+  assert.deepEqual(s.jours, [{jour: plus(LUNDI, -2), lignes: [hors([])]}, {jour: plus(LUNDI, -1), lignes: [hors(["A1"])]},
+    {jour: LUNDI, lignes: [{calculs: 1, justes: 1, nouveautes: 0, prouvees: 1, rouges: 0, modules: ["A10"]}]}]);
   assert.deepEqual([s.appli, s.dernier, s.aider, s.feliciter], ["defi-calcul", LUNDI, [], []]);
   assert.ok(!JSON.stringify(s).includes("minutes"), "aucun temps passé n'est rendu");
   // Mercredi, une séance ouverte, un calcul fait : le jour compte déjà.
   p = P.ouvrirSeance(p, CARTE, {aujourdhui: MERCREDI, alea: .3});
   p = P.appliquerRetour(p, {module: "A10", niveau: 1, juste: true, ms: 1500, type: "P"}, {aujourdhui: MERCREDI}).parcours;
   s = P.resumeSuivi(p, {aujourdhui: MERCREDI});
-  assert.deepEqual(s.jours.map(j => j.jour), [LUNDI, MERCREDI]);
-  assert.deepEqual(s.jours[1].lignes[0], {calculs: 1, justes: 1, nouveautes: 0, prouvees: 0, rouges: 0, modules: []});
+  assert.deepEqual(s.jours.map(j => j.jour), [plus(LUNDI, -2), plus(LUNDI, -1), LUNDI, MERCREDI]);
+  assert.deepEqual(s.jours[3].lignes[0], {calculs: 1, justes: 1, nouveautes: 0, prouvees: 0, rouges: 0, modules: []});
   // Une étoile perdue : « rouges » ; une ceinture gagnée cette semaine : à féliciter.
   // (Lot P1, la règle B : un retour raté, l'étoile revient le lendemain ; raté encore, elle part.)
   const perdu = seance(seance(tenterApresRate(P.creerParcours(), "A1", 1, plus(LUNDI, -2), false), plus(LUNDI, -1), {juste: () => false}), LUNDI, {juste: () => false});

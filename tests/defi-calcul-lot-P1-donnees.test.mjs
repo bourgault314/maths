@@ -64,7 +64,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     assert.deepEqual(etoiles.filter(e => e.aRegagner).map(e => e.cle), t.vu.aRegagner, "à regagner");
     const ouvertes = new Set(etoiles.filter(e => e.etat !== "fermee").map(e => e.cle));
     t.vu.ouvertes.forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
-    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6], "tout est ouvert");
+    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7], "tout est ouvert"); // (lot « le jour validé » : la 5e aussi)
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = (p, moteur) => moteur.tirerCalculsDuJour(p, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
     assert.deepEqual(dus(apres, P), dus(avant, P), "Mes calculs du jour");
@@ -133,11 +133,11 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
   // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1870, octets: 35620});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1871, octets: 35632}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(envoyee), {cles: 1870, octets: 36218});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1871, octets: 36230}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2191, octets: 38781});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2191, octets: 39379});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2191, octets: 43507}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2191, octets: 44105}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

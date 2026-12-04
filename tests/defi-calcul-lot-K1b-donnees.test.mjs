@@ -57,7 +57,7 @@ test("le format : version 13, six étages, les neuf étoiles de plus à la fin d
     jours: [], ceintures: [null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0], rates: []
   });
   assert.deepEqual(P.SEUILS.ceintures, {nombre: 9, quarts: 4, barrettes: 3});
-  assert.equal(P.SEUILS.seance.paliers, 6);
+  assert.equal(P.SEUILS.seance.paliers, 7); // (lot « le jour validé » : la 5e par défaut)
   CORE.MODULES.forEach(fiche => assert.equal(P.NIVEAUX[fiche.id], fiche.niveaux.length + (fiche.enReserve || 0), fiche.id));
   // (Lot V2 : et les étoiles neuves du lot, à la fin de leur module.)
   Object.entries(NIVEAUX_12).forEach(([id, avant]) => assert.equal(P.NIVEAUX[id], avant + MOITIES[id].length + V2_EN_PLUS(id), `${id} : ${MOITIES[id].length} niveau(x) de plus`));
@@ -174,7 +174,7 @@ test("une progression de version 12 se relit en version 13 sans rien perdre : ch
 
 test("ce que l'élève voyait est encore là : les étoiles tenues, celles à regagner, les étages ouverts, la ceinture jaune d'avant", () => {
   TEMOINS.forEach(([nom, {parcours, vu}]) => {
-    const carte = P.carteEleve(parcours, CARTE, {aujourdhui: vu.jour});
+    const carte = P.carteEleve(parcours, CARTE, {aujourdhui: vu.jour, palier: 6}); // (lot « le jour validé » : vu jusqu'à la 6e)
     const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
     assert.equal(par.size, 170, `${nom} : 170 étoiles`); // (lot « la 6e complète » : dix de plus ; lot V2 : dix-huit de plus)
     vu.tenues.forEach(cle => {
@@ -200,7 +200,7 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   });
   // La ceinture jaune d'avant donne les trois ceintures, le même jour ; la porte du CM1 reste ouverte.
   const jaune = V12.temoins["ceinture-jaune"];
-  const c = P.carteEleve(jaune.parcours, CARTE, {aujourdhui: jaune.vu.jour});
+  const c = P.carteEleve(jaune.parcours, CARTE, {aujourdhui: jaune.vu.jour, palier: 6}); // (lot « le jour validé » : vu jusqu'à la 6e)
   assert.deepEqual(c.etages.map(e => e.ceinture), [jaune.vu.ceintures[0], jaune.vu.ceintures[0], jaune.vu.ceintures[0], null, null, null]);
   // (Lot V2 : les étoiles neuves sont à gagner ; la ceinture reste portée.)
   assert.deepEqual(c.etages.slice(0, 3).map(e => [e.etoiles, e.total]), [[14, 20], [20, 26], [19, 23]]);
@@ -209,7 +209,7 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   assert.equal(P.etatCeintures(jaune.parcours, CARTE).porte, 3, "il porte la ceinture jaune-orange");
   // Les 14 étoiles du CP tenues, sans la ceinture jaune d'avant : la ceinture blanche-jaune est donnée par la relecture.
   const cp = V12.temoins["cp-complet"];
-  const d = P.carteEleve(cp.parcours, CARTE, {aujourdhui: cp.vu.jour});
+  const d = P.carteEleve(cp.parcours, CARTE, {aujourdhui: cp.vu.jour, palier: 6});
   assert.deepEqual(cp.vu.ceintures, [null, null, null, null], "aucune ceinture en version 12");
   const dernier = Object.values(cp.parcours.modules).flatMap(l => l.d).filter(Boolean).sort();
   const lu = P.normaliserParcours(cp.parcours, {aujourdhui: cp.vu.jour});
@@ -392,17 +392,18 @@ function fauxStockage() {
 
 test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'ancien `palier` (1 à 4) se relit toujours dans SA numérotation", () => {
   const lu = r => P.reglagesDeSeance({"defi-calcul": r});
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 6});
-  assert.deepEqual(lu({}), {minutes: 10, palier: 6});
+  // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e.)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
+  assert.deepEqual(lu({}), {minutes: 10, palier: 7});
   [1, 2, 3, 4, 5, 6, 7].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`));
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
-  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 6]);
+  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 7]);
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 8, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 6, `etage ${JSON.stringify(v)}`));
-  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 6, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
+  [0, 8, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 7, `etage ${JSON.stringify(v)}`));
+  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 7, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
-  assert.equal(P.palierDeSeance(9), 6);
+  assert.equal(P.palierDeSeance(9), 7);
   // Dans l'onglet : écrit avec la clé neuve ; un onglet d'avant le lot (la clé `palier`) se relit dans l'ancienne numérotation.
   const code = "ABC234";
   const onglet = fauxStockage();
@@ -414,8 +415,8 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   // Un serveur d'avant le lot (le site est mis à jour avant le dépôt FTP) : sa réponse se range dans la numérotation d'aujourd'hui.
   assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {palier: 1}}), true);
   assert.deepEqual(JSON.parse(onglet.brut("mathsgo-defi-calcul-reglages")), {code, minutes: 10, etage: 3});
-  // Le défaut ne s'écrit pas.
-  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 6}}), true);
+  // Le défaut ne s'écrit pas (lot « le jour validé » : 7, la 5e).
+  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 7}}), true);
   assert.equal(onglet.getItem("mathsgo-defi-calcul-reglages"), null);
   // Le réglage borne la carte : au CE1, deux étages, 34 étoiles.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: "2026-11-26", palier: lu({etage: 2}).palier});

@@ -70,9 +70,9 @@ test("deux lignes neuves, dans l'ordre de la carte v3 ; la 5e a vingt-quatre ét
   assert.deepEqual(CORE.ORDRE.slice(-9, -4), ETOILES); // (lot 5e-C2a : les équations après ; lot 5e-C2b : le calcul littéral)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
-  assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
+  assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 28); // (lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
+  assert.equal(P.reglagesParDefaut().palier, 7, "lot « le jour validé » : le défaut est la 5e");
 });
 
 test("les touches : jamais « − » ; la virgule dans « 1 % d'un nombre » et pour un décimal à écrire ; jamais dans une fraction ni pour la lettre", () => {

@@ -7506,8 +7506,8 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // 34 344 octets ; le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) 2 055 clés, 41 887 octets.
     // Correctif V3 après Codex : la minute de chaque calcul raté — 34 368 octets ; le pire cas 42 037.
     // Lot 5e-A (version 19) : la table du collège — cinq modules neufs (26 clés chacun), M4 et M11 une place de plus,
-    // les réservés à leur taille, neuf ceintures : 1 870 clés, 35 620 octets ; le pire cas 2 190 clés, 43 495 octets.
-    egal(35620, strlen($attendu), 'la référence versionnée, sans le prénom : 35 620 octets');
+    // les réservés à leur taille, neuf ceintures : 1 870 clés, 36 218 octets ; le pire cas 2 190 clés, 44 093 octets (lot « le jour validé » : 60 jours de travail au lieu de 14 ; 35 620 et 43 495 avant).
+    egal(36218, strlen($attendu), 'la référence versionnée, sans le prénom : 36 218 octets');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
@@ -8263,10 +8263,10 @@ verifier("defi-calcul lot 1 — minutes et étage : le défaut ne s'écrit pas, 
     egal(['defi-calcul' => ['minutes' => 15, 'etage' => 2, 'palier' => 1]], echanger($billet, ['appli' => 'defi-calcul'])['json']['reglages'], 'l’élève, par le billet');
     // Avec « avant » : en retard → 409 ; juste → écrit. Le défaut revient à « {} ».
     $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'avant' => ['reglages' => ['defi-calcul' => ['minutes' => 15]]],
-        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 6]]], ['jeton' => $jetonS1]);
+        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 7]]], ['jeton' => $jetonS1]);
     egal(409, $r['code'], 'un « avant » en retard : refusé, rien d’écrit');
     $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'avant' => ['reglages' => ['defi-calcul' => ['minutes' => 15, 'etage' => 2]]],
-        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 6]]], ['jeton' => $jetonS1]);
+        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 7]]], ['jeton' => $jetonS1]);
     egal(200, $r['code'], 'un « avant » juste : écrit');
     vrai(str_contains($r['texte'], '"reglages":{}'), 'revenu au défaut : « {} »');
     egal(null, classe_en_base($id)['reglages'], 'en base : NULL');
@@ -8305,7 +8305,8 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     egal('{"defi-calcul":{"minutes":15}}', classe_en_base($id)['reglages'], 'la classe n’a pas bougé');
     $maj = bd_test()->prepare('UPDATE classes SET reglages = ? WHERE id = ?');
     foreach ([['{"defi-calcul":{"minutes":12}}', '{}'], ['{"defi-calcul":{"minutes":"15"}}', '{}'], ['{"defi-calcul":{"minutes":10}}', '{}'],
-              ['{"defi-calcul":{"etage":6}}', '{}'], ['{"defi-calcul":{"etage":9}}', '{}'],
+              // (Lot « le jour validé » : 7, la 5e, est le défaut ; 6 se garde.)
+              ['{"defi-calcul":{"etage":7}}', '{}'], ['{"defi-calcul":{"etage":6}}', '{"defi-calcul":{"etage":6,"palier":4}}'], ['{"defi-calcul":{"etage":9}}', '{}'],
               ['{"defi-calcul":{"etage":3,"intrus":7}}', '{"defi-calcul":{"etage":3,"palier":1}}'], ['{"defi-calcul":[3]}', '{}']] as [$brut, $attendu]) {
         $maj->execute([$brut, $id]);
         vrai(str_contains(identite($eleve['code'])['texte'], '"reglages":' . $attendu), "« $brut » → $attendu");
@@ -8314,9 +8315,9 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $eleve['id'], 'avant' => new stdClass(),
         'ajouts' => ['defi-calcul' => ['minutes' => 15]]], ['jeton' => $jetonS1]);
     egal(400, $r['code'], 'un choix ne se donne pas « en plus »');
-    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [6, 1, 2, 3, 4, 5, 7]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
+    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
     egal([], listes_declarees('defi-calcul'), 'aucune liste par élève');
-    egal(['minutes' => [10, 15], 'etage' => [6, 1, 2, 3, 4, 5, 7]], choix_declares('defi-calcul'), 'deux choix');
+    egal(['minutes' => [10, 15], 'etage' => [7, 1, 2, 3, 4, 5, 6]], choix_declares('defi-calcul'), 'deux choix');
     egal(true, est_reglage_choix(['choix' => [10, 15]]));
     foreach ([['choix' => [10]], ['choix' => [10, 10]], ['choix' => ['10', 15]], ['choix' => [10, 15], 'x' => 1], [10, 15], true, ['de' => 1, 'a' => 3]] as $faux) {
         egal(false, est_reglage_choix($faux), json_encode($faux));
@@ -8335,7 +8336,7 @@ verifier("defi-calcul lot 1 — autrement pour quelques élèves (eleves.reglage
         'reglages' => ['defi-calcul' => ['minutes' => 15, 'etage' => 6]]], ['jeton' => $jetonS1]);
     egal(200, $r['code'], 'accepté : ' . $r['texte']);
     egal(['defi-calcul' => ['minutes' => 15, 'etage' => 6]], $r['json']['reglages'], 'le rangé');
-    egal(['defi-calcul' => ['etage' => 6, 'minutes' => 15]], $r['json']['acces']['reglages'], 'le calculé : l’élève l’emporte, même avec le défaut');
+    egal(['defi-calcul' => ['etage' => 6, 'minutes' => 15]], $r['json']['acces']['reglages'], 'le calculé : l’élève l’emporte (6 n’est plus le défaut depuis le lot « le jour validé »)');
     $ligne = bd_test()->prepare('SELECT ajouts, reglages_eleve FROM eleves WHERE id = ?');
     $ligne->execute([$rania['id']]);
     $enBase = $ligne->fetch();
@@ -10173,7 +10174,7 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
 // le dit encore (étage 4) — jamais « jusqu'au CE1 ».
 verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base se relit dans SA numérotation (classe et élève, par le code, le billet et le tableau), disparaît au premier enregistrement, et n'est plus accepté d'une page", function () use (&$jetonS1) {
     vider_compteurs();
-    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 6], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4]]],
+    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 7], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4]]],
         CATALOGUE_APPLIS['defi-calcul']['reglages_anciens'] ?? null, 'la table de reprise est déclarée (correctif K1b : et ce qui est rendu à une page de version 12)');
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
         if ($cle !== 'defi-calcul') vrai(!array_key_exists('reglages_anciens', $fiche), "$cle : aucun réglage ancien");
@@ -10191,7 +10192,7 @@ verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base 
         // Correctif K1b : à côté d'« etage », l'élève reçoit l'ancien « palier » dans son ancienne numérotation
         // (pour une page de version 12 restée ouverte ; son test est plus bas). Vérifié ici à chaque lecture, puis
         // mis de côté : ce test regarde le NOUVEAU nom.
-        $rendu = [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4];
+        $rendu = [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4];
         egal(isset($lu['etage']) ? $rendu[$lu['etage']] : null, $lu['palier'] ?? null, 'l’ancien « palier » rendu à côté d’« etage » ' . json_encode($lu));
         unset($lu['palier']);
         return $lu;
@@ -10229,13 +10230,14 @@ verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base 
     egal('{"defi-calcul":{"etage":4,"minutes":15}}', classe_en_base($id)['reglages'], 'la classe n’a pas bougé');
     // 4. L'élève réglé à part : son ancien palier se relit aussi, et l'emporte sur la classe — même « tout ».
     $majClasse->execute(['{"defi-calcul":{"etage":2}}', $id]);
-    foreach ([[1, 3], [2, 4], [3, 5], [4, 6]] as [$palier, $etage]) {
+    // (Lot « le jour validé » : l'ancien 4, « tout », est la 5e.)
+    foreach ([[1, 3], [2, 4], [3, 5], [4, 7]] as [$palier, $etage]) {
         $majEleve->execute(['{"defi-calcul":{"palier":' . $palier . '}}', $rania['id']]);
         egal(['etage' => $etage], $recu($rania), "élève, ancien palier $palier → étage $etage, par-dessus la classe (étage 2)");
     }
     egal(['etage' => 2], $recu($lucas), 'Lucas suit la classe');
     $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1]);
-    egal(['defi-calcul' => ['etage' => 6]], array_column($t['json']['eleves'], null, 'id')[$rania['id']]['reglages'], 'le tableau montre le réglage de Rania sous le nouveau nom');
+    egal(['defi-calcul' => ['etage' => 7]], array_column($t['json']['eleves'], null, 'id')[$rania['id']]['reglages'], 'le tableau montre le réglage de Rania sous le nouveau nom');
     $majEleve->execute(['{"defi-calcul":{"palier":7}}', $rania['id']]);
     egal(['etage' => 2], $recu($rania), 'un ancien palier abîmé ne donne rien : Rania suit la classe');
     // Le professeur le règle de nouveau : « avant » est ce qu'il a vu (le nouveau nom) ; l'ancien nom est refusé.
@@ -10801,9 +10803,9 @@ verifier("defi-calcul lot K1b, correctif — un ancien « palier » écrit « 2.
         $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1]);
         egal($etage, $t['json']['classe']['reglages']['defi-calcul']['etage'] ?? null, "classe, palier $texte : le tableau du professeur");
     }
-    // L'élève réglé à part : la même règle (4.0, « tout », s'écrit pour lui : étage 6).
+    // L'élève réglé à part : la même règle (4.0, « tout », s'écrit pour lui : étage 7 depuis le lot « le jour validé »).
     $majClasse->execute(['{"defi-calcul":{"etage":1}}', $id]);
-    foreach ([['1.0', 3], ['2.0', 4], ['3.0', 5], ['4.0', 6], ['2.5', 1], ['"2"', 1]] as [$texte, $etage]) {
+    foreach ([['1.0', 3], ['2.0', 4], ['3.0', 5], ['4.0', 7], ['2.5', 1], ['"2"', 1]] as [$texte, $etage]) {
         $majEleve->execute(['{"defi-calcul":{"palier":' . $texte . '}}', $rania['id']]);
         egal($etage, $etageRecu($rania), "élève, palier $texte (la classe est à l’étage 1)");
     }
@@ -11185,17 +11187,17 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     vider_compteurs();
 });
 
-verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la table de tout le collège, pire cas ; version 19 : 2 190 clés, 43 495 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la table de tout le collège, pire cas ; version 19 : 2 190 clés, 44 093 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
     egal(2190, compter_cles($pire), '2 190 clés (comme le moteur les compte ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
-    egal(43495, strlen($texte), '43 495 octets (42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
+    egal(44093, strlen($texte), '44 093 octets (43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
     $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
-    egal([2190, 46853], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 190 clés, 46 853 octets (810 clés et 13 147 octets sous les plafonds)');
+    egal([2190, 47451], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 190 clés, 47 451 octets (810 clés et 12 549 octets sous les plafonds ; lot « le jour validé » : 60 jours de travail)');
     egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -11335,15 +11337,15 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     // d'avant le lot (sans « etages ») ne change pas un étage 7 qu'elle ne
     // montre pas ; la page du lot (« etages » 7), si.
     $classe = fn (array $corps) => appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id] + $corps, ['jeton' => $jetonS1]);
+    // (Lot « le jour validé » : 7 est le défaut d'une classe — rien d'écrit ; la garde ne vaut plus que pour un
+    // 7 rangé, celui d'un élève, plus bas.)
     egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 7]], 'etages' => 7])['code'], 'la classe passe à 7');
-    $r = $classe(['reglages' => ['defi-calcul' => ['etage' => 5]]]);
-    egal([400, "Cette page date d'avant une mise à jour de Ma classe : recharge-la, puis refais ton choix."], [$r['code'], $r['json']['erreur'] ?? null], 'ancienne page : le 7 de la classe n’est pas remplacé');
     egal(200, $classe(['reglages' => ['defi-calcul' => ['minutes' => 15]]])['code'], 'ancienne page : la durée seule passe');
     $lue = bd_test()->prepare('SELECT reglages FROM classes WHERE id = ?');
     $lue->execute([$id]);
     $col = json_decode((string)$lue->fetchColumn(), true);
     $lue->closeCursor();
-    egal([7, 15], [$col['defi-calcul']['etage'] ?? null, $col['defi-calcul']['minutes'] ?? null], 'le 7 est resté, la durée a changé');
+    egal([null, 15], [$col['defi-calcul']['etage'] ?? null, $col['defi-calcul']['minutes'] ?? null], 'le 7, le défaut, ne s’écrit pas ; la durée a changé');
     egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 5]], 'etages' => 7])['code'], 'la page du lot change le 7');
     $eleveRegle = fn (array $avant, array $reglages, ?int $etages) => appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => (int)$eleve['id'], 'avant' => $avant, 'reglages' => $reglages] + ($etages === null ? [] : ['etages' => $etages]), ['jeton' => $jetonS1]);
     egal(200, $eleveRegle([], ['defi-calcul' => ['etage' => 7]], 7)['code'], 'l’élève passe à 7');

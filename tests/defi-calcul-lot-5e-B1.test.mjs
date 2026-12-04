@@ -59,9 +59,9 @@ test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l
 test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses quatorze étoiles ; pas de touche « − »", () => {
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
-  assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
+  assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 28); // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
+  assert.equal(P.reglagesParDefaut().palier, 7, "lot « le jour validé » : le défaut est la 5e");
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
     const c = CORE.genererUn(cle, 1);

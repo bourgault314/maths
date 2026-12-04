@@ -636,10 +636,10 @@
     // première est toujours permise. Durées (en secondes) : « Je tente » 1
     // minute, J'apprends 4 (simulateur du lot K0).
     // `paliers` : jusqu'où va l'appli (lot K1b : 1 le CP, 2 le CE1, 3 le CE2,
-    // 4 le CM1, 5 le CM2, 6 vers la 6e : tout), réglé par le professeur ;
-    // au-delà, rien ne se montre.
+    // 4 le CM1, 5 le CM2, 6 la 6e, 7 la 5e : tout depuis le lot « le jour
+    // validé »), réglé par le professeur ; au-delà, rien ne se montre.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 6, etagesMax: 7}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 7, etagesMax: 7}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -649,7 +649,11 @@
     // fini (ni étape, ni calcul du jour) compte quand même pour son jour à
     // partir d'une minute de travail.
     journal: Object.freeze({compte: 999, minutes: 90, secondes: 5400, tempsSeul: 60}),
-    jours: Object.freeze({garder: 14}),
+    // `jours` : les jours où l'élève a fait au moins un calcul, séance ou
+    // pas (correctif F4). Lot « le jour validé » (04/12/2026) : ce sont eux
+    // qui valident le jour vert de Mon espace et de la fiche du professeur
+    // (resumeSuivi) ; gardés 60 jours, comme les séances (avant : 14).
+    jours: Object.freeze({garder: 60}),
     compteur: 9999,
     causes: 12,
     // Les ceintures : une par étage, dans l'ordre. Celle de l'étage en cours
@@ -783,9 +787,10 @@
   }
 
   // Jusqu'à quel étage va l'appli : 1 à 6 ; tout le reste vaut 6 (tout).
-  // Lot 5e-A : 7 aussi, « jusqu'à la 5e » (SEUILS.seance.etagesMax) ; le
-  // défaut reste 6 (`paliers`) — la 5e ne se montre que si le professeur
-  // la choisit (ou `?essai=1` pour un visiteur sans code).
+  // Lot 5e-A : 7 aussi, « jusqu'à la 5e » (SEUILS.seance.etagesMax).
+  // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est
+  // finie, le défaut (`paliers`) devient 7 — tout le monde la voit. Pour la
+  // 4e : 8 aux deux, et dans lib/applis.php et la page du professeur.
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -797,7 +802,9 @@
   // l'ancienne numérotation — un 2 d'avant veut dire CM1 (l'étage 4), jamais
   // CE1. Rien d'un ancien numéro ne peut donc ouvrir moins, ni plus, que ce
   // qu'il ouvrait.
-  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 6});
+  // (Lot « le jour validé » : l'ancien 4, « tout », est tout — la 5e aussi,
+  // comme le serveur, lib/applis.php.)
+  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 7});
   function etageRegle(lu) {
     const r = lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
     if (Object.prototype.hasOwnProperty.call(r, "etage")) return palierDeSeance(r.etage);
@@ -2845,7 +2852,9 @@
       manip: serie.manip !== false, tempsFini: serie.tempsFini === true});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi};
     ajouterCauses(ligne, serie.causes);
-    noterJour(copie, aujourdhui);
+    // (Lot « le jour validé » : une série remise sans un seul calcul fait —
+    // J'apprends ouvert puis refermé — ne fait pas un jour de travail.)
+    if (reponses.length) noterJour(copie, aujourdhui);
     if (apprends) {
       // Le journal : les calculs faits sans aide, et combien étaient justes
       // (le rappel au dessin d'une écriture nouvelle ne compte pas).
@@ -4747,9 +4756,23 @@
       passees.push({jour: ouverte.jour, entree});
       passees.sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0));
     }
+    // Lot « le jour validé » (choix de Gwenaël du 04/12/2026, remarque d'une
+    // élève : « ma journée n'est pas validée ») : TOUT travail compte, comme
+    // dans Défi tables. Un jour où l'élève a fait au moins un calcul
+    // (`jours` : « Je tente », même raté, J'apprends, Mes calculs du jour —
+    // depuis la carte ou par « Continuer ») est un jour de travail, même sans
+    // séance. Sans rien changer aux données : `jours` est noté depuis le
+    // correctif F4 (18/11), seule la semaine de l'appli le lisait. Sa ligne,
+    // `hors: 1`, n'a pas de comptes (null : pas connus) ; le nombre de
+    // séances ne change pas.
+    const avecSeance = new Set(passees.map(paire => paire.jour));
+    parcours.jours.filter(jour => jour <= aujourdhui && !avecSeance.has(jour)).forEach(jour => {
+      passees.push({jour, entree: JOURNAL.map(() => -1), hors: true});
+    });
+    passees.sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0));
     const jours = [];
-    passees.filter(paire => paire.jour >= debut).forEach(({jour, entree}) => {
-      const ligne = {};
+    passees.filter(paire => paire.jour >= debut).forEach(({jour, entree, hors}) => {
+      const ligne = hors ? {hors: 1} : {};
       // (Les cinq comptes du lot S1, pas plus : la page « Suivre ses
       // élèves » lit la même forme pour les cinq applis.)
       ["calculs", "justes", "nouveautes", "prouvees", "rouges"].forEach(champ => { ligne[champ] = nombre(entree[JOURNAL.indexOf(champ)]); });
@@ -4758,12 +4781,15 @@
       else jours.push({jour, lignes: [ligne]});
     });
     jours.forEach(j => {
+      const derniere = j.lignes[j.lignes.length - 1];
       const modules = Object.keys(parcours.modules).sort().filter(id => {
         if (!Object.prototype.hasOwnProperty.call(NIVEAUX, id)) return false;
         const ligne = ligneDe(parcours, id);
-        return ligne.d.includes(j.jour) || ligne.s.includes(j.jour);
+        // (Un jour sans séance : aussi le module joué ce jour-là pour la
+        // dernière fois, `vu` — un « Je tente » raté n'a pas d'autre trace.)
+        return ligne.d.includes(j.jour) || ligne.s.includes(j.jour) || (derniere.hors === 1 && ligne.vu === j.jour);
       });
-      j.lignes[j.lignes.length - 1].modules = modules;
+      derniere.modules = modules;
     });
     let classe = 0;
     let rougesVues = 0;
