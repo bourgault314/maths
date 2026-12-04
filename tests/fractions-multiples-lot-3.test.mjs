@@ -31,10 +31,11 @@ function tirages(f, graines = 80) {
     }
 }
 
-test("les tirages ne bougent pas : mêmes nombres, mêmes thèmes qu'au main du 04/12 (seul le texte change)", () => {
+// lot 4 (04/12/2026) : la marche des niveaux change les tirages des niveaux 1 à 3 ; empreinte mise à jour (avant : 9416b949bdf1a59b)
+test("les tirages sont épinglés : mêmes nombres, mêmes thèmes d'une version à l'autre (lot 4)", () => {
   const h = createHash("sha256");
   tirages((q) => h.update([q.num, q.den, q.totalVal, q.calcVal, q.mode, q.unit, q.emoji].join("|") + "\n"), 40);
-  assert.equal(h.digest("hex").slice(0, 16), "9416b949bdf1a59b");
+  assert.equal(h.digest("hex").slice(0, 16), "d3874bd717642708");
 });
 
 test("chaque énoncé commence par une majuscule ; plus de « Le Tout »", () => {
