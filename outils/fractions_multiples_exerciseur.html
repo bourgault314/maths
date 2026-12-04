@@ -401,10 +401,10 @@
         <div class="config-block">
           <label>Niveau :</label>
           <select id="selLevel">
-            <option value="0" selected>Niveau 0 (Objets / Manipulation)</option>
-            <option value="1">Niveau 1 (Tables & Réflexes)</option>
-            <option value="2">Niveau 2 (Astuces & Intermédiaires)</option>
-            <option value="3">Niveau 3 (Grands nombres)</option>
+            <option value="0" selected>Niveau 0 (Objets)</option>
+            <option value="1">Niveau 1 (Tables et réflexes)</option>
+            <option value="2">Niveau 2 (Nombres ronds)</option>
+            <option value="3">Niveau 3 (Nombres moins ronds)</option>
           </select>
         </div>
         <div class="config-block">
@@ -787,7 +787,7 @@
               if (q.den === 1) { 
                   // « Trouver un multiple » : la réponse est un mot (« C'est le triple »), pas un écart ni un nombre de fois
                   if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet durait <strong>${fmt(t)} min</strong>. Il dure maintenant <strong>${fmt(c)} min</strong>.<br>Quel mot décrit la nouvelle durée par rapport à l'ancienne ?`; }
-                  else if (cType === 'brut') { qHtml = `Quel terme mathématique (le double, le triple...) décrit le passage de <strong>${fmt(t)}${unit}</strong> à <strong>${fmt(c)}${unit}</strong> ?`; } 
+                  else if (cType === 'brut') { qHtml = `Quel mot décrit <strong>${fmt(c)}${unit}</strong> par rapport à <strong>${fmt(t)}${unit}</strong> ?`; } 
                   else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Le prix est passé de <strong>${fmt(t)} €</strong> à <strong>${fmt(c)} €</strong>.<br>Quel mot décrit le nouveau prix par rapport à l'ancien ?`; } 
                   else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${t < 40 ? 'Un groupe' : 'Une école'} passe de <strong>${fmt(t)}</strong> à <strong>${fmt(c)} élèves</strong>.<br>Quel mot décrit le nouvel effectif par rapport à l'ancien ?`; } 
                   else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `La distance passe de <strong>${fmt(t)} km</strong> à <strong>${fmt(c)} km</strong>.<br>Quel mot décrit la nouvelle distance par rapport à l'ancienne ?`; }
@@ -868,6 +868,17 @@
       return { qHtml, cHtml, unit, uniteRep: cleanUnit, uniteRep1: cleanUnit1, mathLine, sentenceLine };
     }
 
+    // lot 4 : les réflexes du niveau 1 (une heure, 100 €…), choisis par le dénominateur (par le multiple pour « le double »…) ;
+    // avant, « deux dixièmes » prenait le réflexe de la moitié (50 €) et donnait un tout de 500 € au niveau 1
+    function reflexes(den, num) {
+      const d = den === 1 ? num : den;
+      if (d === 2) return [{v:50, t:'argent'}, {v:30, t:'temps'}, {v:10, t:'brut'}, {v:20, t:'brut'}];
+      if (d === 3) return [{v:20, t:'temps'}];
+      if (d === 4) return [{v:25, t:'argent'}, {v:15, t:'temps'}];
+      if (d === 5) return [{v:20, t:'argent'}, {v:12, t:'temps'}];
+      if (d === 10) return [{v:10, t:'argent'}, {v:6, t:'temps'}];
+      return [];
+    }
     function getBaseData(den, num, level) {
       let val, forcedTheme = null;
       let roll = seededRandom();
@@ -885,43 +896,21 @@
           forcedTheme = 'niveau0|' + it.n + '|' + it.e;
       }
       else if (level === 1) {
-          if (roll > 0.3) { 
-              val = rand(2, 10);
-          } else { 
-              if (den === 2 || num === 2) { 
-                  let opts = [{v:50, t:'argent'}, {v:30, t:'temps'}, {v:10, t:'brut'}, {v:20, t:'brut'}];
-                  let choice = pick(opts); val = choice.v; forcedTheme = choice.t; 
-              }
-              else if (den === 3 || num === 3) { val = 20; forcedTheme = 'temps'; }
-              else if (den === 4 || num === 4) { 
-                  let opts = [{v:25, t:'argent'}, {v:15, t:'temps'}];
-                  let choice = pick(opts); val = choice.v; forcedTheme = choice.t; 
-              }
-              else if (den === 5 || num === 5) { 
-                  let opts = [{v:20, t:'argent'}, {v:12, t:'temps'}];
-                  let choice = pick(opts); val = choice.v; forcedTheme = choice.t; 
-              }
-              else if (den === 10 || num === 10) { 
-                  let opts = [{v:10, t:'argent'}, {v:6, t:'temps'}];
-                  let choice = pick(opts); val = choice.v; forcedTheme = choice.t; 
-              }
-              else { val = rand(2, 10); }
-          }
+          // lot 4 : les tables (une case de 2 à 10) ou un réflexe (l'heure, 100 €), choisi par le dénominateur ; le tout ≤ 100
+          const r = reflexes(den, num);
+          if (roll > 0.3 || !r.length) { val = rand(2, 10); }
+          else { const choice = pick(r); val = choice.v; forcedTheme = choice.t; }
       }
       else if (level === 2) {
-          if (seededRandom() > 0.5) {
-              val = rand(2, 10) * pick([10, 100]); 
-              if (val * Math.max(den, num) > 1500) val = rand(2, 10) * 10;
-          } else {
-              let limit = Math.floor(300 / Math.max(den, num));
-              if(limit < 11) limit = 11;
-              val = rand(11, Math.max(limit, 25));
-          }
+          // lot 4 : que des nombres ronds (une case de 20 à 90, ou de 100 à 900) ; le tout ≤ 1 000 ; jamais un réflexe du niveau 1
+          const m = Math.max(den, num), r = reflexes(den, num).map(x => x.v);
+          if (seededRandom() > 0.5) { do { val = rand(2, 9) * 10; } while (r.includes(val)); }
+          else { val = rand(1, Math.floor(10 / m)) * 100; }
       }
-      else { 
-          let maxVal = Math.floor(1000 / Math.max(den, num));
-          if(maxVal < 51) maxVal = 51;
-          do { val = rand(31, maxVal); } while (val % 10 === 0);
+      else {
+          // lot 4 : que des nombres moins ronds (une case de 11 à 1 000 ÷ m, jamais un multiple de 10, jamais un réflexe) ; le tout ≤ 1 000
+          const m = Math.max(den, num), r = reflexes(den, num).map(x => x.v);
+          do { val = rand(11, Math.floor(1000 / m)); } while (val % 10 === 0 || r.includes(val));
       }
       
       let totalVal = val * den; 
@@ -1003,20 +992,28 @@
       return q;
     }
 
-    // la série d'une seed (lot 3 : sortie de getQuizData pour que le lien sache si la série est plus courte) ;
-    // mêmes tirages, dans le même ordre, qu'avant
+    // la série d'une seed (lot 3 : sortie de getQuizData pour que le lien sache si la série est plus courte)
+    // lot 4 : chaque case cochée sort autant de fois, à une question près ; les cases qui ont une question de plus
+    // (ou qui sortent, quand il y a moins de questions que de cases) sont tirées parmi toutes les cases cochées.
+    // Chaque sorte commence sa liste de fractions à un endroit tiré par la seed (avant : toujours 1/2, 1/3, 1/4).
+    function melanger(liste) {
+      for (let i = liste.length - 1; i > 0; i--) {
+          const j = Math.floor(seededRandom() * (i + 1));
+          [liste[i], liste[j]] = [liste[j], liste[i]];
+      }
+      return liste;
+    }
     function tirerSerie(types, level, targetCount, seed) {
       setSeed(seed);
+      const base = Math.floor(targetCount / types.length), enPlus = melanger(types.slice()).slice(0, targetCount % types.length);
       let distributedTypes = [];
-      for (let i = 0; i < targetCount; i++) { distributedTypes.push(types[i % types.length]); }
-      for (let i = distributedTypes.length - 1; i > 0; i--) {
-          const j = Math.floor(seededRandom() * (i + 1));
-          [distributedTypes[i], distributedTypes[j]] = [distributedTypes[j], distributedTypes[i]];
-      }
+      for (const t of types) for (let k = 0; k < base + (enPlus.includes(t) ? 1 : 0); k++) distributedTypes.push(t);
+      melanger(distributedTypes);
+      // 60 : un multiple de 3, 4 et 5 (les longueurs des listes de fractions), pour que chaque départ ait la même chance
       const serie = [], historique = new Set(), typeCounters = {};
-      for (let i = 0; i < targetCount; i++) {
+      for (const t of types) typeCounters[t] = Math.floor(seededRandom() * 60);
+      for (let i = 0; i < distributedTypes.length; i++) {
         let t = distributedTypes[i];
-        if (typeCounters[t] === undefined) typeCounters[t] = 0;
         let q = createUniqueQuestion(t, level, typeCounters[t], historique);
         if (q !== null) {
             serie.push(q);
