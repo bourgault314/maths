@@ -54,8 +54,9 @@ test("correctif (audit Codex) : la phrase de correction donne toujours la répon
   assert.ok(vus > 30000);
   P.setSeed(5);
   const q = P.buildQuestionLogic("find_tot_great", 0, 0);
-  assert.match(q.qHtml, /^Pour préparer <strong>[^<]+<\/strong> d'une recette, il faut <strong>\d+ /);
-  assert.match(q.qHtml, /faut-il pour la recette entière \?$/);
+  // lot 3 : la recette pour ce qui se mange, la boîte pour les billes, ballons, étoiles
+  assert.match(q.qHtml, /^(Pour préparer <strong>[^<]+<\/strong> d'une recette, il faut|<strong>[^<]+<\/strong> d'une boîte font) <strong>\d+\u00a0/);
+  assert.match(q.qHtml, /(faut-il pour la recette entière|y a-t-il (de |d')[^ ]+ dans une boîte) \?$/);
   assert.ok(!/ de [aeiouéè]/.test(q.qHtml), q.qHtml);
   assert.ok(!/J'ai allégé mon sac/.test(html), "le sac : « Mon sac pesait … »");
 });
