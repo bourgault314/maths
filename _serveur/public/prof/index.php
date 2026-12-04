@@ -4772,13 +4772,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     [2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"], [3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"],
     [4, "Ceinture orange · CM1", "Ceinture orange · CM1"], [5, "Ceinture verte · CM2", "Ceinture verte · CM2"],
     [6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"],
-    // Lot 5e-A (02/12/2026) : « La 5e » se construit cachée ; le défaut
-    // reste la 6e. À choisir pour un élève (un compte d'essai) ou une classe.
-    [7, "Ceinture violette · 5e (en préparation)", "Ceinture violette · 5e"]];
+    // Lot 5e-A (02/12/2026) : « La 5e » s'est construite cachée. Lot « le
+    // jour validé » (04/12/2026, choix de Gwenaël) : elle est finie, tout le
+    // monde la voit — c'est le défaut.
+    [7, "Ceinture violette · 5e", "Ceinture violette · 5e"]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
-  // (Lot 5e-A : le défaut reste la 6e — « rien d'écrit » vaut 6, pas le
-  // dernier choix de la liste, qui est la 5e en préparation.)
-  const PALIER_CALCUL_DEFAUT = 6;
+  // Le défaut (« rien d'écrit ») : le dernier étage de la liste, tout ce qui
+  // est construit. Pour ouvrir la 4e : une ligne [8, …] ci-dessus, 8 en tête
+  // des choix d'« etage » dans lib/applis.php et SEUILS.seance (paliers,
+  // etagesMax) dans defi_calcul_mon_parcours.js.
+  const PALIER_CALCUL_DEFAUT = PALIERS_CALCUL.length;
   const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIERS_CALCUL.length ? n : PALIER_CALCUL_DEFAUT);
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
@@ -7110,8 +7113,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const SIGNES_GRILLE = {tenu: "●", gagnee: "○", rate: "↻", perdue: "✗", essai: "◇", classe: "?", vide: "·"};
   // Une étoile que l'élève a (même ratée à son dernier retour : elle reste).
   const gagneeGrille = etat => etat === "tenu" || etat === "gagnee" || etat === "rate";
-  // « CP », « CE1 », … « 6e » : la classe d'un étage, en un mot.
-  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e"};
+  // « CP », « CE1 », … « 6e » : la classe d'un étage, en un mot. Lot « le
+  // jour validé » (04/12/2026) : la 5e (7) manquait — l'onglet de la grille
+  // disait « 7 », le détail d'une étoile de 5e n'avait pas de classe. Les
+  // étages du collège sont tous là d'avance (comme dans defi_calcul_core.js).
+  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e"};
 
   // « Compléments à 100 » : le nom court d'une compétence (le noyau), et le
   // nom du module.
@@ -10418,7 +10424,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // (Lot K2 : les mots des étoiles.)
       if (connu(l.prouvees) && l.prouvees > 0) morceaux.push(`${pluriel(l.prouvees, "étoile gagnée", "étoiles gagnées")} à « Je tente »`);
       if (connu(l.nouveautes) && l.nouveautes > 0) morceaux.push(`${pluriel(l.nouveautes, "étoile gagnée", "étoiles gagnées")} par J’apprends`);
-      if (!morceaux.length) morceaux.push(connu(l.calculs) ? "révisions seulement" : "une séance");
+      // Lot « le jour validé » (04/12/2026) : un jour de travail sans séance
+      // (`hors`) dit ses modules comme une séance ; quand le module n'est
+      // plus connu, « des calculs » (choix de Gwenaël, question à choix).
+      if (!morceaux.length) morceaux.push(l.hors === 1 ? "des calculs" : connu(l.calculs) ? "révisions seulement" : "une séance");
       score(l.justes, l.calculs, "calculs du jour ");
     } else if (cle === "flash-anzan") {
       const grade = l.grade && ANZAN && ANZAN.nomGrade ? ANZAN.nomGrade(l.grade) : "";
@@ -10838,7 +10847,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const cetteSemaine = new Set();
     lignes.forEach(eleve => {
       const suivi = suiviApp("defi-calcul", eleve, aujourdhui);
-      (suivi ? suivi.jours : []).forEach(j => {
+      // (Lot « le jour validé » : « Qui s'entraîne » compte les SÉANCES,
+      // comme il le dit — un jour de travail sans séance, `hors`, n'y est pas.)
+      (suivi ? suivi.jours : []).filter(j => j.lignes.some(l => l.hors !== 1)).forEach(j => {
         parJour.set(j.jour, (parJour.get(j.jour) || 0) + 1);
         if (j.jour >= lundi) cetteSemaine.add(eleve.id);
       });
@@ -10897,7 +10908,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const suivi = suiviApp(cle, eleve, fin);
       if (!suivi) break;
       suivi.jours.slice().reverse().forEach(j => {
-        if (j.jour >= suivi.debut && j.jour <= fin) j.lignes.slice().reverse().forEach(ligne => seances.push({jour: j.jour, ligne}));
+        // (Lot « le jour validé » : un jour de travail sans séance de Défi
+        // calcul, `hors`, n'est pas une séance — il est dans « Activité ».)
+        if (j.jour >= suivi.debut && j.jour <= fin) j.lignes.slice().reverse().forEach(ligne => { if (!(cle === "defi-calcul" && ligne.hors === 1)) seances.push({jour: j.jour, ligne}); });
       });
       const avant = suiviApp(cle, eleve, jourPlus(suivi.debut, -1));
       fin = avant && avant.dernier && avant.dernier < suivi.debut ? avant.dernier : null;

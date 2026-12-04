@@ -29,8 +29,8 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF\}\);/);
   [...page.matchAll(/PARCOURS\.(commencerPaquet|tirerCalculsDuJour|terminerCalculsDuJour)\(parcours, [^\n]*/g)].map(m => m[0])
     .forEach(appel => assert.match(appel, /palier: palierRegle\(\)|\(parcours, options\)/, `sans le palier : ${appel}`)); // (`options` : celles de finish, palier compris)
-  // (Lot 5e-A : sans code, « ?essai=1 » ouvre aussi « La 5e » ; sinon, le défaut.)
-  assert.match(page, /function reglagesSeance\(\) \{\s*if \(MODE_PROF \|\| !codeSuivi\) \{\s*const defaut = PARCOURS\.reglagesParDefaut\(\);\s*return ESSAI_5E \? Object\.assign\(\{\}, defaut, \{palier: PARCOURS\.SEUILS\.seance\.etagesMax\}\) : defaut;\s*\}\s*return reglagesDeLEleve;/,
+  // (Lot 5e-A : sans code, « ?essai=1 » ouvrait aussi « La 5e » ; lot « le jour validé » : le défaut l'ouvre, la clé ne sert plus.)
+  assert.match(page, /function reglagesSeance\(\) \{\s*if \(MODE_PROF \|\| !codeSuivi\) return PARCOURS\.reglagesParDefaut\(\);\s*return reglagesDeLEleve;/,
     "10 minutes et tout, en mode professeur et sans code");
   assert.match(page, /function optionsSeance\(aujourdhui = jourCourant\(\)\) \{\s*return Object\.assign\(\{aujourdhui\}, reglagesSeance\(\)\);/);
   // Le palier aussi là où la séance avance (les étapes jouées). (Lot K1 :
@@ -53,7 +53,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261204-2/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261204-3/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {
@@ -84,7 +84,7 @@ test("page prof : « Régler Défi calcul » — la durée et le palier pour la 
   assert.match(page, /el\("h3", "", "Autrement pour quelques élèves"\), el\("p", "aide", "Le choix de l’élève l’emporte sur celui de la classe\."\)/);
   // (Lot K1b : six étages, un par classe ; le réglage part sous le nom « etage ».)
   // (Lot K2 : les mêmes six étages, dits en ceintures, la classe à côté.)
-  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e \(en préparation\)", "Ceinture violette · 5e"\]\];/); // (lot 5e-A : la 5e, cachée par défaut)
+  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\]\];/); // (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
   assert.match(page, /const palier = palierValable\(r\.etage\);/);
   assert.doesNotMatch(page, /r\.palier\b|propre\.palier\b|pourLAppli\.palier\b/, "plus rien ne part ni ne se lit sous l'ancien nom");
   // Une ligne par valeur différente de celle de la classe.

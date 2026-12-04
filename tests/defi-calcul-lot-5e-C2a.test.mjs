@@ -61,9 +61,9 @@ test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles
   assert.equal(CORE.ORDRE[CORE.ORDRE.length - 4], CLE); // (lot 5e-C2b : le calcul littéral après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
-  assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
+  assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 28); // (lot 5e-C2b : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
+  assert.equal(P.reglagesParDefaut().palier, 7, "lot « le jour validé » : le défaut est la 5e");
 });
 
 test("les touches : la touche « − » pour toute l'étoile (la solution négative), jamais la virgule", () => {

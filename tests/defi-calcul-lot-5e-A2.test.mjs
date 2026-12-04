@@ -50,12 +50,12 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
 test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses six étoiles", () => {
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-02", palier}).etages;
-  assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
+  assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   const cinquieme = etages(7).find(e => e.etage === 7);
   assert.ok(cinquieme, "réglé à 7 : la 5e");
   assert.equal(cinquieme.total, 28); // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
-  assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
+  assert.equal(P.reglagesParDefaut().palier, 7, "lot « le jour validé » : le défaut est la 5e");
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)

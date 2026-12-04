@@ -393,9 +393,17 @@ const CATALOGUE_APPLIS = [
         // changé, posé sur ce qui est enregistré) : rien ne s'efface. Une
         // page d'élève de version 12 ne reçoit pas de « palier » pour 7 : elle
         // n'a pas d'étage au-delà de « tout ».
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [6, 1, 2, 3, 4, 5, 7]]],
-        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 6],
-            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4]]],
+        // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est
+        // finie, tout le monde la voit — 7 devient le défaut (il ne s'écrit
+        // plus) et 6 s'écrit. Une classe réglée sur une ceinture de l'école
+        // (1 à 5) garde son réglage ; « rien d'écrit » (le défaut d'avant, la
+        // 6e) vaut désormais la 5e. Pour la 4e : 8 en tête.
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6]]],
+        // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
+        // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
+        // pour 7 comme pour 6, son « tout ».)
+        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 7],
+            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
         // plus basse qu'on accepte À L'ÉCRITURE (api/parcours.php). Une page
         // d'avant F1 (version 3), restée ouverte dans un onglet, lirait une
@@ -1856,6 +1864,9 @@ function etages_de_la_page(mixed $etages): int
 {
     return is_int($etages) && $etages >= 1 && $etages <= 99 ? $etages : ETAGES_PAGE_SANS_MARQUE;
 }
+// (Lot « le jour validé », 04/12/2026 : 7 est le défaut d'une classe, il ne
+// s'écrit plus — une classe « jusqu'à la 5e » n'a rien de rangé, une page
+// d'avant le lot 5e-A peut donc la régler ; elle n'existe plus ouverte.)
 function etage_change_sans_le_voir(array $avant, array $apres, int $etages): bool
 {
     $etageAvant = $avant['defi-calcul']['etage'] ?? null;

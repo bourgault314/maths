@@ -116,8 +116,9 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
   console.log("Recette du lot 5e-A2");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, réglage par défaut : six onglets, rien de la 5e`, async () => {
-      const s = await ouvrir(nav, base, largeur, hauteur);
+    // (Lot « le jour validé » : la 5e est ouverte par défaut — ici, une classe réglée sur la 6e.)
+    await cas(`${f} carte, classe réglée sur la 6e : six onglets, rien de la 5e`, async () => {
+      const s = await ouvrir(nav, base, largeur, hauteur, {etage: 6});
       assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), 6);
       assert.equal(await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne h3")].some(h => h.textContent.includes("Relatifs"))), false);
       assert.deepEqual(s.erreurs, []);

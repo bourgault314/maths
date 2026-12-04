@@ -58,8 +58,12 @@ test("le palier réglé par le professeur : au-delà, rien à gagner ; « fini �
   assert.deepEqual([e1.porte, e1.prochaine, e1.barrettes, e1.fini], [1, null, 0, true], "jusqu'au CP : tout est fini");
   const e2 = P.etatCeintures(jaune, CARTE, 2);
   assert.deepEqual([e2.porte, e2.prochaine, e2.fini], [1, 2, false]);
-  const bleue = P.etatCeintures(parcoursOu(c => ({b: 4}), ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06"]), CARTE);
+  const sixieme = parcoursOu(c => ({b: 4}), ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06"]);
+  const bleue = P.etatCeintures(sixieme, CARTE, 6);
   assert.deepEqual([bleue.porte, bleue.prochaine, bleue.fini], [6, null, true]);
+  // (Lot « le jour validé » : réglé « tout », c'est jusqu'à la 5e — la violette est à gagner.)
+  const tout = P.etatCeintures(sixieme, CARTE);
+  assert.deepEqual([tout.porte, tout.prochaine, tout.fini], [6, 7, false]);
   // Quatre ceintures sur six, réglé « tout » : la cinquième est à gagner ; réglé jusqu'au CM1, tout est fini.
   const orange = parcoursOu(c => ({b: 4}), ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", null, null]);
   const e6 = P.etatCeintures(orange, CARTE);

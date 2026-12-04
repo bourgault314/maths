@@ -115,7 +115,8 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     assert.deepEqual(lu.paliers, [...avant.paliers, null, null, null]);
     assert.deepEqual(lu.quarts, [...avant.quarts, 0, 0, 0]);
     // Ce que l'élève voit : les mêmes états pour chaque étoile d'avant, les mêmes ceintures.
-    const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour});
+    // (Lot « le jour validé » : la 5e se montre par défaut ; le témoin a été vu jusqu'à la 6e.)
+    const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour, palier: 6});
     const etats = Object.fromEntries(carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles)).map(e => [e.cle, e.etat]));
     Object.entries(t.vu.etats).forEach(([cle, etat]) => assert.equal(etats[cle], etat, cle));
     carte.etages.forEach(e => {
@@ -312,13 +313,13 @@ test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la 
 test("la place : le pire cas de toute la table du collège tient sous les plafonds de Défi calcul (3 000 clés, 60 000 octets)", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2191, octets: 43507}, "la carte v3 l'estimait à 2 190 clés et 47 500 octets");
+  assert.deepEqual(pire, {cles: 2191, octets: 44105}, "la carte v3 l'estimait à 2 190 clés et 47 500 octets");
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   // Correctif 5e-A (relecture de Codex) : le majorant — chaque champ de chaque place à sa plus grande largeur, même quand
-  // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 13 147 octets de marge.
+  // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 12 549 octets de marge (lot « le jour validé » : 60 jours de travail au lieu de 14).
   const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const majorant = majorantParChamp();
-  assert.deepEqual(P.mesurer(majorant), {cles: 2190, octets: 46853});
+  assert.deepEqual(P.mesurer(majorant), {cles: 2190, octets: 47451});
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");
@@ -327,33 +328,30 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 
 // ------------------------------------------------------------ la 5e cachée
 
-test("« La 5e » est cachée : le défaut reste la 6e, le réglage 7 l'ouvre ; un étage sans étoile ne se montre jamais", async () => {
-  assert.equal(P.SEUILS.seance.paliers, 6, "le défaut");
+// Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est finie,
+// elle n'est plus cachée — le défaut devient 7 (voir
+// defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
+test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e, 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
+  assert.equal(P.SEUILS.seance.paliers, 7, "le défaut");
   assert.equal(P.SEUILS.seance.etagesMax, 7, "le plus haut réglage");
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 6});
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7);
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 6, "8 n'existe pas encore : la 6e");
-  assert.equal(P.reglagesDeSeance({}).palier, 6);
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 7, "8 n'existe pas encore : tout");
+  assert.equal(P.reglagesDeSeance({}).palier, 7);
   const p = P.creerParcours();
-  const parDefaut = P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"});
-  assert.deepEqual(parDefaut.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
-  // En mode professeur aussi : jusqu'à la 6e, sauf « ?essai=1 ».
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
-  // Les étages 8 et 9 sont déclarés, sans étoile : jamais montrés. (Lot 5e-A2 : la 5e a ses six relatifs, le réglage 7 la montre.)
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  // Les étages 8 et 9 sont déclarés, sans étoile : jamais montrés.
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"]]);
-  // Le serveur : 7 est un choix, 6 le défaut.
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[6, 1, 2, 3, 4, 5, 7\]\]/);
-  // La page : « ?essai=1 » seulement sans code (ni code, ni billet dans l'onglet).
+  assert.match(applis, /'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6\]\]/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /const ESSAI_5E = !eleveDansOnglet && REQUETE\.get\("essai"\) === "1";/);
-  // La page du professeur : le choix 7, et la carte de la classe jusqu'au plus haut réglage.
+  assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");
-  assert.match(prof, /\[7, "Ceinture violette · 5e \(en préparation\)", "Ceinture violette · 5e"\]\]/);
+  assert.match(prof, /\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\]\]/);
   assert.match(prof, /haut = Math\.max\(6, c\.palier, \.\.\.c\.elevePalier\.values\(\)\);/);
-  // (Rien d'écrit : la 6e, pas le dernier choix de la liste — trouvé par la recette d'écrans.)
-  assert.match(prof, /const PALIER_CALCUL_DEFAUT = 6;\s+const palierValable = n => \(Number\.isInteger\(n\) && n >= 1 && n <= PALIERS_CALCUL\.length \? n : PALIER_CALCUL_DEFAUT\);/);
+  assert.match(prof, /const PALIER_CALCUL_DEFAUT = PALIERS_CALCUL\.length;\s+const palierValable = n => \(Number\.isInteger\(n\) && n >= 1 && n <= PALIERS_CALCUL\.length \? n : PALIER_CALCUL_DEFAUT\);/);
 });
 
 test("les ceintures du collège : violette, marron, noire, le nom écrit à côté ; la page du professeur les nomme", async () => {

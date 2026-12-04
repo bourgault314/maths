@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261204-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261204-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261204-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261204-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261204-2"></script>
+  <script src="./defi_calcul_core.js?v=20261204-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261204-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261204-3"></script>
   <script>
     (() => {
       "use strict";
@@ -481,18 +481,13 @@
       // attendant qu'il réponde. Sans code, et en mode professeur : 10
       // minutes, tout.
       let reglagesDeLEleve = PARCOURS.chargerReglagesOnglet(stockageSession(), codeSuivi);
-      // Lot 5e-A (02/12/2026) : « La 5e » se construit cachée — le réglage
-      // du professeur l'ouvre (« jusqu'à la 5e ») ; sans code, la clé
-      // « ?essai=1 » la montre (comme les mondes en préparation de SPLAT!),
-      // et rien ne part au serveur (un visiteur sans code n'envoie rien). Un
-      // élève qui a un code n'en tient aucun compte : c'est son professeur
-      // qui règle.
-      const ESSAI_5E = !eleveDansOnglet && REQUETE.get("essai") === "1";
+      // Lot 5e-A (02/12/2026) : « La 5e » s'est construite cachée, montrée
+      // sans code par la clé « ?essai=1 ». Lot « le jour validé » (04/12,
+      // choix de Gwenaël) : elle est finie, tout le monde la voit (le défaut
+      // du moteur) ; la clé ne sert plus à rien, un lien qui l'a gardée
+      // marche toujours.
       function reglagesSeance() {
-        if (MODE_PROF || !codeSuivi) {
-          const defaut = PARCOURS.reglagesParDefaut();
-          return ESSAI_5E ? Object.assign({}, defaut, {palier: PARCOURS.SEUILS.seance.etagesMax}) : defaut;
-        }
+        if (MODE_PROF || !codeSuivi) return PARCOURS.reglagesParDefaut();
         return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;

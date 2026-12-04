@@ -52,7 +52,7 @@ function servir() {
 }
 const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeout(30); };
 const appel = (p, n, ...a) => p.evaluate(([n, a]) => window.__MATHSGO_DEFI_CALCUL_TEST__[n](...a), [n, a]);
-async function ouvrir(nav, base, largeur, hauteur, {sansCode = false, page = PAGE} = {}) {
+async function ouvrir(nav, base, largeur, hauteur, {sansCode = false, page = PAGE, etage = 0} = {}) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
   await p.clock.install({time: new Date("2026-12-02T09:00:00+04:00")});
@@ -60,7 +60,7 @@ async function ouvrir(nav, base, largeur, hauteur, {sansCode = false, page = PAG
   await p.route("https://suivi.mathsgo.re/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}");
     const ok = d => r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(d)});
-    if (r.request().url().endsWith("/api/eleve.php")) return ok({ok: true, prenom: "Léa", classe: "405", applis: [], reglages: {}});
+    if (r.request().url().endsWith("/api/eleve.php")) return ok({ok: true, prenom: "Léa", classe: "405", applis: [], reglages: etage ? {"defi-calcul": {etage}} : {}});
     if (c.lire) return ok({ok: true, existe: true, parcours: P.creerParcours(), revision: 1});
     return ok({ok: true, revision: 2});
   });
@@ -131,8 +131,9 @@ async function demarrerServeur(etats) {
   console.log(`Recette du lot 5e-A${AVANT ? " (avant)" : ""}`);
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
+    // (Lot « le jour validé » : la 5e est ouverte par défaut — ici, une classe réglée sur la 6e.)
     await cas(`${f} carte : six onglets, la classe sous la ceinture, M11-3 au bout de sa ligne`, async () => {
-      const s = await ouvrir(nav, base, largeur, hauteur);
+      const s = await ouvrir(nav, base, largeur, hauteur, {etage: 6});
       await photo(s.p, `${f}-carte-cp`);
       const onglets = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].length);
       assert.equal(onglets, 6);
@@ -230,7 +231,8 @@ async function demarrerServeur(etats) {
   if (phpPresent()) {
     const s = await demarrerServeur({"Inès": P.creerParcours()});
     for (const [format, vp] of [["telephone", {width: 390, height: 844}], ["ordinateur", {width: 1366, height: 657}]]) {
-      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 6e par défaut, la 5e en préparation`, async () => {
+      // (Lot « le jour validé » : la 5e est le défaut, plus « en préparation ».)
+      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 5e par défaut`, async () => {
         const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
         await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
         const page = await ctx.newPage();
@@ -247,9 +249,9 @@ async function demarrerServeur(etats) {
         if (SORTIE) { fs.mkdirSync(SORTIE, {recursive: true}); await page.screenshot({path: path.join(SORTIE, `prof-${format}-reglage.png`)}); }
         const reglage = espaces(await page.evaluate(() => document.getElementById("regler-corps").innerText));
         if (!AVANT) {
-          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e \(en préparation\) Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
+          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "6", "le défaut reste la 6e");
+          assert.equal(coche, "7", "le défaut : la 5e");
           const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
           assert.equal(new Set(xs).size, 1, "les sept ceintures l'une sous l'autre");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, "rien ne sort sur le côté");

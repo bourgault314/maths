@@ -350,7 +350,8 @@ test("lot K2 — le plan de la carte : six étages, 151 étoiles, chacune avec s
   assert.deepEqual(plan.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   const etoiles = o.etoilesDuPlan();
   assert.equal(etoiles.length, plan.reduce((s, e) => s + e.total, 0));
-  assert.equal(etoiles.length, CALCUL.carteEleve(CALCUL.creerParcours(), CARTE, {aujourdhui: JOUR}).total);
+  // (Sans classe, le plan va jusqu'à la 6e ; lot « le jour validé » : le défaut du moteur va jusqu'à la 5e.)
+  assert.equal(etoiles.length, CALCUL.carteEleve(CALCUL.creerParcours(), CARTE, {aujourdhui: JOUR, palier: 6}).total);
   assert.deepEqual(etoiles[0], {cle: "A1-1", module: "A1", niveau: 1, etage: 1, ligne: "Jusqu’à 20"});
   assert.equal(new Set(etoiles.map(x => x.cle)).size, etoiles.length, "chaque étoile une fois");
 });

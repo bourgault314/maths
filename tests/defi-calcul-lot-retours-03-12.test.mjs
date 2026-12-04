@@ -69,11 +69,15 @@ test("la tuile de Mon espace : la ceinture bleue, pleine, et les étoiles de la 
   const window = {MATHSGO_DEFI_CALCUL_CORE: CORE};
   const lecteur = vm.runInNewContext(`(${source})`, {window});
   const p = toutGagne(6);
-  const vu = lecteur(P, p, {});
+  // (Lot « le jour validé » : une classe réglée sur la 6e — par défaut, la 5e est ouverte.)
+  const vu = lecteur(P, p, {"defi-calcul": {etage: 6}});
   const sixieme = P.carteEleve(p, CARTE, {aujourdhui: J, palier: 6}).etages.find(e => e.etage === 6);
   assert.deepEqual([vu.ceinture.n, vu.ceinture.rempli], [6, 1]);
   assert.equal(vu.compte, `${CORE.CEINTURES[6].nom} · ${sixieme.total} étoiles sur ${sixieme.total}`);
   assert.doesNotMatch(vu.compte, /blanche-jaune/);
+  // Par défaut (lot « le jour validé ») : la 5e est ouverte, la violette est à gagner.
+  const cinquieme = P.carteEleve(p, CARTE, {aujourdhui: J}).etages.find(e => e.etage === 7);
+  assert.equal(lecteur(P, p, {}).compte, `${CORE.CEINTURES[7].nom} · 0 étoile sur ${cinquieme.total}`);
 });
 
 test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la fraction", () => {
@@ -109,8 +113,8 @@ test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la frac
 
 test("la page : le cache monté ; les copies du professeur identiques", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261204-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261204-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261204-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261204-3/);
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(lire(`../outils/calcul_mental/${f}`), lire(`../_serveur/public/prof/${f}`), f);
   }
