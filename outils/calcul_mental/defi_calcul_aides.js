@@ -2725,7 +2725,10 @@
     const propre = chaine.replace(/[\u00a0\u202f]/g, " ");
     // (Lot 5e-B2 : « 56 = □ × □ » — deux nombres des tables.)
     const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre)
-      || /^\d+ = □ × □$/.test(propre);
+      || /^\d+ = □ × □$/.test(propre)
+      // (Lot 5e-C2b : le calcul littéral — « 3(2𝑥 − 5) = □𝑥 − □ »,
+      // « 6𝑥 + 9 = 3(□𝑥 + □) » : le nombre devant 𝑥, puis le nombre seul.)
+      || (/𝑥/u.test(propre) && !/□\/□/.test(propre) && (propre.match(/□/g) || []).length === 2);
     let casesPosees = 0;
     const partieSuivante = () => (casesPosees++ === 0 ? "num" : "den");
     const ajouterTexte = t => {
@@ -6040,11 +6043,214 @@
     return `SPLAT!, deux plateaux, la même quantité de chaque côté. À gauche : ${cote(o.gauche)}. À droite : ${cote(o.droite)}. ${lignes}.`.replace(/\?\./g, "un nombre à trouver.");
   }
 
+  // ============================================ lot 5e-C2b : le calcul littéral
+  // Choix de Gwenaël du 03/12 (planche « planche-5e-C2-1 ») : ses tuiles
+  // vert et rouge dans « On te montre » (son générateur, ses fiches de 3e),
+  // puis l'abstraction — son tableau (« × | 2𝑥 | −5 » sur « 3 | ? | ? », et
+  // à l'envers pour factoriser), les deux familles marquées pour réduire.
+  // Les « ? » ont un nom (`id`) ; `trouves` : ceux déjà trouvés (J'écris,
+  // la leçon) ; sans `masque`, tout est trouvé (la correction, en vert) ;
+  // `donne` : la réponse montrée (« Je ne sais pas »), à l'encre.
+  // (Le vert des tuiles n'est pas le vert « trouvé », règle 26.)
+  const LITTERAL = Object.freeze({largeur: 380, tuileV: "#6cc070", tuileVB: "#2e7d32", tuileR: "#e8483e", tuileRB: "#a61b13", texteTuile: "#10261a"});
+  const litTrouve = (o, id) => !o.masque || Boolean(o.donne) || (o.trouves || []).includes(id);
+  // Une ligne : du texte et des {id, v} — « ? » tant que pas trouvé.
+  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : "?")).join("");
+  const litLigneFinie = (o, ligne) => ligne.every(m => typeof m === "string" || litTrouve(o, m.id));
+  const litCouleurLigne = (o, ligne, attente = EQUATION.bleu) => (!litLigneFinie(o, ligne) ? attente : o.donne ? EQUATION.encre : EQUATION.vert);
+  // (La largeur d'un texte, à peu près : pour placer les cadres des familles.)
+  const litLargeur = (texte, fs) => [...texte].reduce((t, c) => t + (c === " " ? 0.28 : /[(),]/.test(c) ? 0.36 : 0.6) * fs, 0);
+  function litTuile(x, y, w, h, lab, neg, fs) {
+    const {tuileV, tuileVB, tuileR, tuileRB, texteTuile} = LITTERAL;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${neg ? tuileR : tuileV}" stroke="${neg ? tuileRB : tuileVB}" stroke-width="2"/>`
+      + (lab ? `<text x="${x + w / 2}" y="${y + h / 2 + fs * 0.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${texteTuile}">${lab}</text>` : "");
+  }
+  const litVide = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${EQUATION.clair}" stroke="${EQUATION.bleu}" stroke-width="2" stroke-dasharray="5 3"/>`;
+  // Réduire : les termes, les 𝑥 encadrés en bleu, les nombres entourés en
+  // orange pointillé ; le « − » reste dans le cadre de son terme. Dessous,
+  // une ligne par famille.
+  function litFamilles(o) {
+    const W = LITTERAL.largeur;
+    const {encre, bleu, orange} = EQUATION;
+    const fs = 23;
+    const pad = 8;
+    const sep = litLargeur(" + ", fs) + 4;
+    const morceaux = o.termes.map((t, i) => ({t, ecrit: (i && t.op === "−" ? "− " : "") + t.t, plus: i > 0 && t.op !== "−"}));
+    const largeurs = morceaux.map(m => litLargeur(m.ecrit, fs) + 2 * pad);
+    const total = largeurs.reduce((a, b) => a + b, 0) + morceaux.slice(1).reduce((a, m) => a + (m.plus ? sep : 10), 0);
+    let x = (W - total) / 2;
+    const y = 10;
+    const h = 38;
+    let s = "";
+    morceaux.forEach((m, i) => {
+      if (i) {
+        if (m.plus) { s += `<text x="${x + sep / 2}" y="${y + 27}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${encre}">+</text>`; x += sep; }
+        else x += 10;
+      }
+      const w = largeurs[i];
+      s += m.t.x
+        ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="${bleu}" stroke-width="2.5"/>`
+        : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+      s += `<text x="${x + w / 2}" y="${y + 27}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${encre}">${m.ecrit}</text>`;
+      x += w;
+    });
+    let yl = y + h + 36;
+    (o.lignes || []).forEach(ligne => {
+      const famille = ligne.some(m => typeof m !== "string" && m.id === "n") ? orange : bleu;
+      s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, ligne, famille)}">${litLigne(o, ligne)}</text>`;
+      yl += 32;
+    });
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl - 18}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
+  // Le tableau de ses fiches : « × », le bord du haut, le bord de gauche,
+  // les cases ; dessous, la ligne du calcul.
+  function litTableau(o) {
+    const {encre, bleu, clair, vertClair} = EQUATION;
+    const W = LITTERAL.largeur;
+    const cw = 92;
+    const ch = 46;
+    const x0 = (W - cw * (o.haut.length + 1)) / 2;
+    const y0 = 6;
+    const cellule = (x, y, texte, id, gras) => {
+      const cherche = (o.cherche || []).includes(id);
+      const trouve = cherche && litTrouve(o, id);
+      const vert = o.donne ? encre : EQUATION.vert;
+      const [ecrit, couleur, fond] = !cherche ? [texte, encre, "#fff"] : trouve ? [texte, vert, o.donne ? "#fff" : vertClair] : ["?", bleu, clair];
+      let r = `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fond}" stroke="${encre}" stroke-width="2"/>`
+        + `<text x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
+      if (cherche) r += `<rect x="${x + 1.7}" y="${y + 1.7}" width="${cw - 3.4}" height="${ch - 3.4}" fill="none" stroke="${trouve ? vert : bleu}" stroke-width="3.5"/>`;
+      return r;
+    };
+    let s = `<rect x="${x0}" y="${y0}" width="${cw}" height="${ch}" fill="${clair}" stroke="${encre}" stroke-width="2"/>`
+      + `<text x="${x0 + cw / 2}" y="${y0 + 31}" text-anchor="middle" font-size="23" font-weight="700" fill="${encre}">×</text>`;
+    o.haut.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0, t, `h${i}`, true); });
+    s += cellule(x0, y0 + ch, o.k, "k", true);
+    o.cases.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0 + ch, t, `c${i}`, false); });
+    const yl = y0 + 2 * ch + 38;
+    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
+  // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
+  // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1
+  // ensemble, la paire nulle entourée (« = 0 »). La taille ne change pas.
+  function litRangee(o) {
+    const {bleu, orange} = EQUATION;
+    const pas = 30;
+    const tl = 26;
+    const hx = 74;
+    const tuiles = [];
+    o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i}); });
+    const etape = o.masque ? (o.donne ? 2 : Math.min(2, o.etape || 0)) : 2;
+    let groupes;
+    if (etape === 0) groupes = [tuiles];
+    else {
+      const xs = tuiles.filter(t => t.x);
+      const uns = tuiles.filter(t => !t.x);
+      if (etape === 1) groupes = [xs, uns];
+      else {
+        const pos = uns.filter(t => !t.neg);
+        const neg = uns.filter(t => t.neg);
+        const paires = Math.min(pos.length, neg.length);
+        const ordre = pos.slice(0, pos.length - paires).concat(neg.slice(paires));
+        for (let k = 0; k < paires; k += 1) ordre.push(Object.assign({paire: k, debut: true}, pos[pos.length - paires + k]), Object.assign({paire: k}, neg[k]));
+        groupes = [xs, ordre];
+      }
+    }
+    const ecart = 22;
+    const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
+    // (La largeur au plus juste : au téléphone, le dessin prend la place.)
+    // (La même largeur à chaque étape : l'écart des deux groupes compte
+    // dès le début.)
+    const W = Math.max(tuiles.length * pas + ecart + 40, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    let x = (W - largeur) / 2;
+    const y = 10;
+    let s = "";
+    groupes.forEach((g, gi) => {
+      if (gi) x += ecart;
+      const debut = x;
+      g.forEach(t => {
+        s += t.x ? litTuile(x, y, tl, hx, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y + hx - tl, tl, tl, t.neg ? "−1" : "1", t.neg, 13);
+        if (t.debut) {
+          s += `<rect x="${x - 4}" y="${y + hx - tl - 4}" width="${pas + tl + 8}" height="${tl + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
+            + `<text x="${x + (pas + tl) / 2}" y="${y + hx + 26}" text-anchor="middle" font-size="18" font-weight="800" fill="${orange}">= 0</text>`;
+        }
+        x += pas;
+      });
+      if (etape >= 1 && gi === 0) s += `<rect x="${debut - 5}" y="${y - 5}" width="${x - debut - pas + tl + 10}" height="${hx + 10}" rx="8" fill="none" stroke="${bleu}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    });
+    const yl = y + hx + 58;
+    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
+  // « On te montre », développer et factoriser : le rectangle de k
+  // rangées, le bord du haut (a𝑥 ± b), le bord de gauche (k), la croix du
+  // tableau. Développer : les bords sont là, l'intérieur se remplit (les 𝑥
+  // à la 1re ligne, les 1 à la 2e). Factoriser : l'intérieur est là, je
+  // cherche le bord du haut.
+  function litRectangle(o) {
+    const {encre, bleu} = EQUATION;
+    const ux = 56;
+    const u1 = 29;
+    const h = 29;
+    const neg = o.b < 0;
+    const nb = Math.abs(o.b);
+    const L = o.a * ux + nb * u1;
+    // (La largeur au plus juste : au téléphone, le dessin prend la place ;
+    // la ligne la plus longue est celle qui est finie.)
+    const W = Math.max(L + 84, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const x0 = (W - L) / 2 + 18;
+    const y0 = h + 12;
+    const dev = o.mode === "developper";
+    const xsVus = dev ? litTrouve(o, "c0") : litTrouve(o, "h0");
+    const unsVus = dev ? litTrouve(o, "c1") : litTrouve(o, "h1");
+    let s = "";
+    // Le bord du haut.
+    let x = x0;
+    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, LETTRE_X, false, 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
+    for (let i = 0; i < nb; i += 1) { s += dev || unsVus ? litTuile(x, y0 - h - 6, u1, h, neg ? "−1" : "1", neg, 12) : litVide(x, y0 - h - 6, u1, h); x += u1; }
+    // Le bord de gauche : k.
+    for (let j = 0; j < o.k; j += 1) s += litTuile(x0 - h - 6, y0 + j * h, h, h, "1", false, 12);
+    // L'intérieur.
+    for (let j = 0; j < o.k; j += 1) {
+      x = x0;
+      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, LETTRE_X, false, 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
+      for (let i = 0; i < nb; i += 1) { s += !dev || unsVus ? litTuile(x, y0 + j * h, u1, h, neg ? "−1" : "1", neg, 12) : litVide(x, y0 + j * h, u1, h); x += u1; }
+    }
+    // La croix du tableau.
+    s += `<line x1="${x0 - h - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
+      + `<line x1="${x0 - 3}" y1="${y0 - h - 10}" x2="${x0 - 3}" y2="${y0 + o.k * h + 4}" stroke="${encre}" stroke-width="2"/>`;
+    const yl = y0 + o.k * h + 40;
+    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne, bleu)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
+  function litteralImage(o) {
+    if (o.sorte === "tableau") return litTableau(o);
+    if (o.sorte === "tuiles") return litRangee(o);
+    if (o.sorte === "rectangle") return litRectangle(o);
+    return litFamilles(o);
+  }
+  function decrireLitteral(o) {
+    const ligne = l => litLigne(o, l).replace(/\?/g, "un nombre à trouver");
+    if (o.sorte === "familles") {
+      const xs = o.termes.filter(t => t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
+      const ns = o.termes.filter(t => !t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
+      return `Les deux familles : les termes en 𝑥, ${xs}${ns ? ` ; les nombres, ${ns}` : ""}. ${(o.lignes || []).map(ligne).join(". ")}.`;
+    }
+    if (o.sorte === "tableau") {
+      const cellule = (t, id) => ((o.cherche || []).includes(id) && !litTrouve(o, id) ? "un nombre à trouver" : t);
+      return `Le tableau : sur le bord du haut, ${o.haut.map((t, i) => cellule(t, `h${i}`)).join(" et ")} ; sur le bord de gauche, ${cellule(o.k, "k")} ; dans les cases, ${o.cases.map((t, i) => cellule(t, `c${i}`)).join(" et ")}. ${ligne(o.ligne)}.`;
+    }
+    if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
+    return `Le rectangle de tuiles : ${o.k} rangées de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
     // (Lot 5e-C2a : les équations — la barre, les deux côtés, SPLAT!)
     if (image.outil === "equation") return equationImage(image);
+    // (Lot 5e-C2b : le calcul littéral — les tuiles, le tableau, les familles.)
+    if (image.outil === "litteral") return litteralImage(image);
     if (image.outil === "trois-droites") return troisDroites(image);
     if (image.outil === "multiples-communs") return multiplesCommuns(image);
     if (image.outil === "barre-cent") return barreCent(image);

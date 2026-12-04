@@ -123,6 +123,14 @@ function phraseVraie(texte, calcul) {
     const [g, d] = [remplacer(m[1]), remplacer(m[2])];
     return g === null || d === null ? null : proches(g, d);
   }
+  // (Lot 5e-C2b : le calcul littéral — « 6𝑥 + 𝑥 = 7𝑥 », « 3 × 2𝑥 = 6𝑥 »,
+  // « 3𝑥 + 5𝑥 = (3 + 5)𝑥 = 8𝑥 » : vraie pour 𝑥 = 2 et pour 𝑥 = 3.)
+  if (/𝑥/u.test(t) && / = /.test(t) && !/;|Pour/.test(t)) {
+    const pour = x => t.split(" = ").map(cote => evaluer(cote.replace(/(\d|\))𝑥/gu, "$1 × 𝑥").replace(/𝑥/gu, `(${x})`).replace(/(\d)\(/g, "$1 × (")));
+    const deux = [pour(2), pour(3)];
+    if (deux.flat().some(v => v === null)) return null;
+    return deux.every(membres => membres.every(v => proches(v, membres[0])));
+  }
   // (Lot « décomposition en deux cases » : « Dans la table de 7, juste avant
   // 51 : 49 » — le plus grand multiple de 7 qui ne dépasse pas 51.)
   if ((m = /^Dans la table de (\d+), juste avant (\d+) : (\d+)$/.exec(t))) {
@@ -274,7 +282,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 189, "lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 192, "lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;

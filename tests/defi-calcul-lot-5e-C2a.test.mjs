@@ -51,18 +51,18 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
   assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 19;/, "la version de la progression ne bouge pas");
   assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
-  // (Le calcul littéral : au lot 5e-C2b.)
-  assert.ok(!CORE.moduleDe("L2").construit);
+  // (Le calcul littéral : au lot 5e-C2b, construit.)
+  assert.ok(CORE.moduleDe("L2").construit);
 });
 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE]);
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 1], CLE);
+  assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE, "L2-1", "L2-2", "L2-3"]); // (lot 5e-C2b : le calcul littéral au bout)
+  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 4], CLE); // (lot 5e-C2b : le calcul littéral après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 25);
+  assert.equal(etages(7).find(e => e.etage === 7).total, 28); // (lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });
 

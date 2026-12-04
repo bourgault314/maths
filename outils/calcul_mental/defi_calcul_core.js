@@ -2181,7 +2181,10 @@
     "F10-2", "P1-2", "P2-2", "L1-1", "L1-2",
     // (Lot 5e-C2a, 03/12/2026 : les équations, au bout de la ligne de la
     // lettre.)
-    "E1-1"
+    "E1-1",
+    // (Lot 5e-C2b, 03/12/2026 : le calcul littéral, au bout de la ligne de
+    // la lettre.)
+    "L2-1", "L2-2", "L2-3"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2267,7 +2270,7 @@
       Object.freeze(["Fractions et pourcentages", Object.freeze(["F10-2", "P1-2", "P2-2"])]),
       // (Lot 5e-C2a : les équations ; le calcul littéral viendra au lot
       // 5e-C2b.)
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1"])])
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -17827,6 +17830,466 @@
     }
   ];
 
+  // ============================================ lot 5e-C2b (03/12/2026) : le calcul littéral
+  //
+  // Les trois dernières étoiles de « La lettre et les équations » (carte v3
+  // du collège, partie 1) : L2-1 « Réduire », L2-2 « Développer : k(a𝑥 +
+  // b) », L2-3 « Factoriser : k𝑥 + kb », dans les trois premières places du
+  // module L2 réservé par le lot 5e-A (8 places : 5e 3, 4e 2, 3e 3) — aucune
+  // donnée d'élève ne change. La 5e passe à 28 étoiles sur 28.
+  // La réponse en cases dans l'expression (« 3(𝑥 + 2) = □𝑥 + □ ») ; le
+  // signe « mixte » (choix de Gwenaël du 02/12) : écrit dans l'expression
+  // (« 3(2𝑥 − 5) = □𝑥 − □ »), le facteur extérieur reste positif en 5e —
+  // jamais de touche « − ». k jamais 1 ; jamais « 4𝑥 + 4 = 4(𝑥 + □) »
+  // (toujours 1) ; « 𝑥 + 𝑥 » (toujours 2) n'est pas tiré ; le facteur
+  // donné n'est jamais une réponse.
+  // Les aides (choix de Gwenaël du 03/12, planche « planche-5e-C2-1 ») :
+  // « on passe par les tuiles, mais à un moment on quitte les tuiles et on
+  // va vers l'abstraction » — la progression de ses fiches de 3e (Cours,
+  // Fiches classe 1 à 3, marche 7 « je cherche les bords ») :
+  //  - « On te montre » : ses tuiles vert et rouge (son générateur) — les
+  //    𝑥 ensemble, les 1 ensemble, la paire nulle entourée ; le rectangle,
+  //    k rangées de a𝑥 ± b ; les tuiles en k rangées, je cherche les bords ;
+  //  - l'aide pendant le calcul et J'écris : ses tableaux — « × | 2𝑥 | −5 »
+  //    sur « 3 | ? | ? » ; à l'envers, « × | ? | ? » sur « 3 | 6𝑥 | 9 » (le
+  //    bord de gauche pour « □(3𝑥 + 2) ») ; réduire : les deux familles
+  //    marquées dans l'expression (les 𝑥 en bleu, les nombres en orange
+  //    pointillé, le signe avec son terme), puis « 3𝑥 + 2𝑥 = ?𝑥 » et
+  //    « 5 − 1 = ? ». La correction remplit en vert.
+  // Sources : S096 (BO du 5 mars 2026) p. 9 (5e : réduire, k(a + b) pour
+  // développer ou factoriser) ; Éduscol, « Le calcul littéral au cycle 4 »
+  // (les tuiles algébriques, le tableau) ; ses fiches de 3e.
+  const L2_CODES = Object.freeze({"r-plus": 1, "r-moins": 2, "r-un": 3, "r-un-d": 4, "r-un-m": 5, "r-deux": 6, "r-deux-d": 7,
+    "d-un-plus": 1, "d-un-moins": 2, "d-un-droite": 3, "d-plus": 4, "d-droite": 5, "d-moins": 6,
+    "f-plus": 1, "f-moins": 2, "f-facteur": 3});
+  // (Un calcul ne se coupe pas en fin de ligne, comme e1Fr.)
+  const l2Fr = texte => fr(texte).replace(/ ([−÷×+=]) /g, " $1 ");
+  // « 3𝑥 », « 𝑥 » (le 1 caché).
+  const enX = a => (a === 1 ? X : `${a}${X}`);
+  // Les cases d'une réponse à deux cases : le nombre devant 𝑥, le nombre
+  // seul ; « □𝑥 + □ », « □𝑥 − □ ».
+  // (Le niveau de l'étoile : une leçon est au niveau 0, `deNiveau`.)
+  const l2N = calcul => calcul.deNiveau || calcul.niveau;
+  const L2_NOMS = Object.freeze(["le nombre devant 𝑥", "le nombre seul"]);
+  function l2Objet(niveau, forme, texte, attendus, modele, donnees, l2) {
+    const cle = `L2-${niveau}-${L2_CODES[forme]}${Object.entries(l2.cle).map(([k, v]) => `${k}${v}`).join("")}`;
+    const base = {texte, forme, module: "L2", niveau, cle, donnees: Object.freeze(donnees), l2: Object.freeze(l2)};
+    if (attendus.length === 1) return Object.freeze(Object.assign(base, {reponse: attendus[0]}));
+    const cases = avecCases(attendus, {noms: L2_NOMS, modele});
+    return Object.freeze(Object.assign(base, {reponse: cases.attendus}, cases, {ecrite: attendus.join("/")}));
+  }
+
+  // ------------------------------------------------- L2-1 : réduire
+  // Quatre sortes (règle 27) : a𝑥 + b𝑥 ; a𝑥 − b𝑥 ; le 1 caché (𝑥 + a𝑥,
+  // a𝑥 + 𝑥, a𝑥 − 𝑥 : une écriture à tour de rôle) ; deux familles (dans
+  // l'ordre, « 3𝑥 + 5 + 2𝑥 − 1 », et dans le désordre, « 2 + 6𝑥 + 7 + 𝑥 »).
+  // Les termes : [{t, x, op}] — op : « + » ou « − » devant le terme (rien
+  // pour le premier) ; le signe reste avec son terme.
+  function l2Reduire(forme, a, b, c = 0, d = 0, s = "+", t = "+") {
+    let termes;
+    let ax;
+    let n = null;
+    if (forme === "r-plus") { termes = [{t: enX(a), x: a}, {op: "+", t: enX(b), x: b}]; ax = a + b; }
+    else if (forme === "r-moins") { termes = [{t: enX(a), x: a}, {op: "−", t: enX(b), x: b}]; ax = a - b; }
+    else if (forme === "r-un") { termes = [{t: X, x: 1}, {op: "+", t: enX(a), x: a}]; ax = a + 1; }
+    else if (forme === "r-un-d") { termes = [{t: enX(a), x: a}, {op: "+", t: X, x: 1}]; ax = a + 1; }
+    else if (forme === "r-un-m") { termes = [{t: enX(a), x: a}, {op: "−", t: X, x: 1}]; ax = a - 1; }
+    else if (forme === "r-deux") {
+      termes = [{t: enX(a), x: a}, {op: "+", t: String(c), n: c}, {op: s, t: enX(b), x: b}, {op: t, t: String(d), n: d}];
+      ax = s === "+" ? a + b : a - b;
+      n = t === "+" ? c + d : c - d;
+    } else {
+      termes = [{t: String(c), n: c}, {op: "+", t: enX(a), x: a}, {op: "+", t: String(d), n: d}, {op: "+", t: enX(b), x: b}];
+      ax = a + b;
+      n = c + d;
+    }
+    const expression = termes.map((terme, i) => (i ? ` ${terme.op} ${terme.t}` : terme.t)).join("");
+    const deux = n !== null;
+    const texte = `${expression} = ${CASE}${X}${deux ? ` + ${CASE}` : ""}`;
+    // Les réponses fausses connues : le 1 oublié (𝑥 + 4𝑥 → 4) ; le signe
+    // oublié (7𝑥 − 2𝑥 → 9 ; 5 − 1 → 6). (Les nombres positifs qui les
+    // donnent, pour la page du professeur : `p`, le nombre seul faux.)
+    const xTermes = termes.filter(terme => terme.x);
+    const nTermes = termes.filter(terme => terme.n !== undefined);
+    const somme = liste => liste.reduce((tot, terme) => tot + (terme.x || terme.n), 0);
+    const signeX = xTermes.some(terme => terme.op === "−") ? somme(xTermes) : -1;
+    const signeN = nTermes.some(terme => terme.op === "−") ? somme(nTermes) : -1;
+    const unOublie = xTermes.some(terme => terme.x === 1) ? (forme === "r-un-m" ? a : ax - 1) : -1;
+    // (Pas de clé `d` : recopieUneCase la lit — le 1 caché de « Développer »
+    // s'en sert.)
+    const donnees = {a, b, c, q: d, r: ax, un: unOublie, signeX, signeN};
+    if (deux) donnees.p = signeN > 0 ? signeN : n + 1;
+    return l2Objet(1, forme, texte, deux ? [ax, n] : [ax], `${CASE}${X} + ${CASE}`, donnees,
+      {termes: Object.freeze(termes.map(terme => Object.freeze(terme))), expression, ax, n, a, b, c, d, cle: {a, b, c, d, s: s === "+" ? 1 : 0, t: t === "+" ? 1 : 0}});
+  }
+  // (Jamais une réponse écrite dans l'énoncé — règle 16 — ; jamais 69 ;
+  // une réponse de 2 au moins.)
+  const l2Propre = (calcul, nombres) => {
+    const reponses = calcul.attendus || [calcul.reponse];
+    return reponses.every(r => r >= 2 && !nombres.includes(r)) && !calcul.texte.includes("69") && !reponses.some(r => String(r).includes("69"));
+  };
+  function l21Vivier() {
+    const v = {"r-plus": [], "r-moins": [], "r-un": [], "r-un-d": [], "r-un-m": [], "r-deux": [], "r-deux-d": []};
+    const ajouter = (calcul, nombres) => { if (l2Propre(calcul, nombres)) v[calcul.forme].push(calcul); };
+    entre(2, 9).forEach(a => entre(2, 9).forEach(b => {
+      if (a !== b) ajouter(l2Reduire("r-plus", a, b), [a, b]);
+    }));
+    entre(3, 15).forEach(a => entre(2, 9).forEach(b => {
+      if (a > b) ajouter(l2Reduire("r-moins", a, b), [a, b]);
+    }));
+    entre(2, 9).forEach(a => {
+      ajouter(l2Reduire("r-un", a, 0), [a]);
+      ajouter(l2Reduire("r-un-d", a, 0), [a]);
+      if (a >= 3) ajouter(l2Reduire("r-un-m", a, 0), [a]);
+    });
+    // Deux familles : un tirage régulier (un sur quatre, un sur trois) pour
+    // garder des viviers de taille raisonnable ; les deux réponses
+    // différentes.
+    entre(2, 9).forEach(a => entre(2, 9).forEach(b => entre(2, 9).forEach(c => entre(1, 9).forEach(d => {
+      if (a === b || c === d) return;
+      [["+", "+"], ["+", "−"], ["−", "+"]].forEach(([s, t], k) => {
+        if ((a * 7 + b * 3 + c * 5 + d + k) % 4 !== 0) return;
+        if (s === "−" && a <= b) return;
+        if (t === "−" && c <= d) return;
+        const calcul = l2Reduire("r-deux", a, b, c, d, s, t);
+        if (calcul.attendus[0] !== calcul.attendus[1]) ajouter(calcul, [a, b, c, d]);
+      });
+    }))));
+    entre(2, 9).forEach(a => entre(1, 9).forEach(b => entre(2, 9).forEach(c => entre(2, 9).forEach(d => {
+      if (a === b || c === d || (a * 5 + b * 7 + c * 3 + d) % 3 !== 0) return;
+      const calcul = l2Reduire("r-deux-d", a, b, c, d);
+      if (calcul.attendus[0] !== calcul.attendus[1]) ajouter(calcul, [a, b, c, d]);
+    }))));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
+  }
+
+  // ------------------------------------------------- L2-2 : développer
+  // Trois sortes : k(𝑥 ± b), le 1 caché (k(𝑥 + b), k(𝑥 − b), (𝑥 + b) × k :
+  // une écriture à tour de rôle, un calcul par « Je tente » — sa case
+  // « □𝑥 » vaut k) ; k(a𝑥 + b) (et le facteur à droite, (a𝑥 + b) × k) ;
+  // k(a𝑥 − b), dès la 5e.
+  function l2Developper(forme, k, a, b) {
+    const moins = forme === "d-un-moins" || forme === "d-moins";
+    const droite = forme === "d-un-droite" || forme === "d-droite";
+    const signe = moins ? "−" : "+";
+    const par = `(${enX(a)} ${signe} ${b})`;
+    const expression = droite ? `${par} × ${k}` : `${k}${par}`;
+    const texte = `${expression} = ${CASE}${X} ${signe} ${CASE}`;
+    // La réponse fausse connue : la parenthèse oubliée (3(2𝑥 + 5) → 6𝑥 + 5) ;
+    // `p` : le nombre seul faux, pour la page du professeur.
+    // (Le 1 caché, k(𝑥 + b) : la case « □𝑥 » vaut k, elle se recopie — `d`,
+    // un calcul au plus par « Je tente », recopieUneCase.)
+    return l2Objet(2, forme, texte, [k * a, k * b], `${CASE}${X} ${signe} ${CASE}`, Object.assign({k, a, b, p: b, r: k * b}, a === 1 ? {d: k} : {}),
+      {k, a, b, moins, droite, expression, haut: Object.freeze([enX(a), `${moins ? "−" : ""}${b}`]), cases: Object.freeze([enX(k * a), `${moins ? "−" : ""}${k * b}`]),
+        cle: {k, a, b}});
+  }
+  function l22Vivier() {
+    const v = {"d-un-plus": [], "d-un-moins": [], "d-un-droite": [], "d-plus": [], "d-droite": [], "d-moins": []};
+    const ajouter = (calcul, nombres) => { if (l2Propre(calcul, nombres)) v[calcul.forme].push(calcul); };
+    // (La case « □𝑥 » du 1 caché vaut k : elle se recopie — elle n'est pas
+    // regardée ici, mais un seul calcul par « Je tente », recopieUneCase.)
+    entre(2, 9).forEach(k => entre(2, 9).forEach(b => {
+      if (b === k) return;
+      ajouter(l2Developper("d-un-plus", k, 1, b), [b]);
+      ajouter(l2Developper("d-un-moins", k, 1, b), [b]);
+      ajouter(l2Developper("d-un-droite", k, 1, b), [b]);
+    }));
+    entre(2, 9).forEach(k => entre(2, 6).forEach(a => entre(2, 9).forEach(b => {
+      if (a === b || pgcd(a, b) !== 1 || k * b > 72 || k * a > 45) return;
+      ajouter(l2Developper("d-plus", k, a, b), [k, a, b]);
+      ajouter(l2Developper("d-droite", k, a, b), [k, a, b]);
+      ajouter(l2Developper("d-moins", k, a, b), [k, a, b]);
+    })));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
+  }
+
+  // ------------------------------------------------- L2-3 : factoriser
+  // Trois sortes : les cases dans la parenthèse (6𝑥 + 9 = 3(□𝑥 + □)) ; une
+  // différence (10𝑥 − 15 = 5(□𝑥 − □)) ; le facteur à trouver (12𝑥 + 8 =
+  // □(3𝑥 + 2)). a et b de 2 à 9, sans facteur commun (factorisé jusqu'au
+  // bout), jamais égaux à k (le facteur donné n'est jamais une réponse).
+  function l2Factoriser(forme, k, a, b) {
+    const moins = forme === "f-moins";
+    const signe = moins ? "−" : "+";
+    const somme = `${enX(k * a)} ${signe} ${k * b}`;
+    const facteur = forme === "f-facteur";
+    const texte = facteur ? `${somme} = ${CASE}(${enX(a)} ${signe} ${b})` : `${somme} = ${k}(${CASE}${X} ${signe} ${CASE})`;
+    // La réponse fausse connue : le produit écrit à la place de ce que k
+    // multiplie (6𝑥 + 9 = 3(6𝑥 + …)) ; `p` : le produit, pour la page du
+    // professeur.
+    return l2Objet(3, forme, texte, facteur ? [k] : [a, b], `${k}(${CASE}${X} ${signe} ${CASE})`, {k, a, b, ka: k * a, kb: k * b, p: k * a, r: facteur ? k : b},
+      {k, a, b, moins, facteur, somme, haut: Object.freeze([enX(a), `${moins ? "−" : ""}${b}`]), cases: Object.freeze([enX(k * a), `${moins ? "−" : ""}${k * b}`]),
+        cle: {k, a, b}});
+  }
+  function l23Vivier() {
+    const v = {"f-plus": [], "f-moins": [], "f-facteur": []};
+    const ajouter = (calcul, nombres) => { if (l2Propre(calcul, nombres)) v[calcul.forme].push(calcul); };
+    entre(2, 9).forEach(k => entre(2, 9).forEach(a => entre(2, 9).forEach(b => {
+      if (a === b || a === k || b === k || pgcd(a, b) !== 1 || k * a > 60 || k * b > 60) return;
+      ajouter(l2Factoriser("f-plus", k, a, b), [k, k * a, k * b]);
+      ajouter(l2Factoriser("f-moins", k, a, b), [k, k * a, k * b]);
+      ajouter(l2Factoriser("f-facteur", k, a, b), [a, b, k * a, k * b]);
+    })));
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
+  }
+  const L21_VIVIER = l21Vivier();
+  const L22_VIVIER = l22Vivier();
+  const L23_VIVIER = l23Vivier();
+  const l21 = dansVivier(L21_VIVIER, "L2-1");
+  const l22 = dansVivier(L22_VIVIER, "L2-2");
+  const l23 = dansVivier(L23_VIVIER, "L2-3");
+
+  // ------------------------------------------------- les dessins
+  // Les « ? » d'un dessin ont un nom (`id`) : « x », « n » (réduire), « c0 »,
+  // « c1 » (les cases du tableau), « h0 », « h1 », « k » (ses bords). Une
+  // ligne est une liste de morceaux : du texte, ou {id, v} (« ? » tant qu'il
+  // n'est pas trouvé). `trouves` : les noms déjà trouvés (J'écris, la
+  // leçon) ; sans `masque`, tout est trouvé (la correction).
+  const morceau = (id, v) => Object.freeze({id, v: String(v)});
+  const fige = liste => Object.freeze(liste.map(x => (typeof x === "string" ? x : Object.freeze(x))));
+  // La ligne du calcul sous le tableau : « 3(2𝑥 − 5) = ?𝑥 − ? ».
+  function l2LigneCalcul(calcul) {
+    const l = calcul.l2;
+    if (l2N(calcul) === 2) return fige([`${l.expression} = `, morceau("c0", l.k * l.a), `${X} ${l.moins ? "−" : "+"} `, morceau("c1", l.k * l.b)]);
+    if (l.facteur) return fige([`${l.somme} = `, morceau("k", l.k), `(${enX(l.a)} ${l.moins ? "−" : "+"} ${l.b})`]);
+    return fige([`${l.somme} = ${l.k}(`, morceau("h0", l.a), `${X} ${l.moins ? "−" : "+"} `, morceau("h1", l.b), ")"]);
+  }
+  // Réduire : les familles dans l'expression, puis une ligne par famille.
+  function l2LignesFamilles(calcul) {
+    const {termes, ax, n} = calcul.l2;
+    const xs = termes.filter(t => t.x);
+    const ns = termes.filter(t => t.n !== undefined);
+    // (Une seule famille : « (3 + 5)𝑥 = ?𝑥 » — 𝑥, c'est 1𝑥.)
+    if (n === null) return fige([fige([`(${xs.map((t, i) => (i ? ` ${t.op} ${t.x}` : String(t.x))).join("")})${X} = `, morceau("x", ax), X])]);
+    const ecrire = liste => liste.map((t, i) => (i ? ` ${t.op} ${t.t}` : (t.op === "−" ? `−${t.t}` : t.t))).join("");
+    return fige([fige([`${ecrire(xs)} = `, morceau("x", ax), X]), fige([`${ecrire(ns)} = `, morceau("n", n)])]);
+  }
+  function l2Image(calcul) {
+    const l = calcul.l2;
+    if (l2N(calcul) === 1) {
+      return Object.freeze({outil: "litteral", sorte: "familles", termes: l.termes, lignes: l2LignesFamilles(calcul)});
+    }
+    if (l2N(calcul) === 2) {
+      return Object.freeze({outil: "litteral", sorte: "tableau", k: String(l.k), haut: l.haut, cases: l.cases,
+        cherche: Object.freeze(["c0", "c1"]), ligne: l2LigneCalcul(calcul)});
+    }
+    return Object.freeze({outil: "litteral", sorte: "tableau", k: String(l.k), haut: l.haut, cases: l.cases,
+      cherche: Object.freeze(l.facteur ? ["k"] : ["h0", "h1"]), ligne: l2LigneCalcul(calcul)});
+  }
+  const l2Aide = calcul => Object.freeze(Object.assign({}, l2Image(calcul), {masque: true, trouves: Object.freeze([])}));
+  // Les « ? » dans l'ordre des lignes de J'écris (et de la leçon).
+  function l2Ordre(calcul) {
+    if (l2N(calcul) === 1) return calcul.l2.n === null ? ["x"] : ["x", "n"];
+    if (l2N(calcul) === 2) return ["c0", "c1"];
+    return calcul.l2.facteur ? ["k"] : ["h0", "h1"];
+  }
+  // Les tuiles de « On te montre » : réduire, une rangée ; développer et
+  // factoriser, le rectangle de k rangées. `etape` : 0 (rien de fait), 1, 2.
+  function l2Tuiles(calcul, etape, {donne = false} = {}) {
+    const l = calcul.l2;
+    const ordre = l2Ordre(calcul);
+    const trouves = Object.freeze(ordre.slice(0, etape));
+    const commun = {outil: "litteral", masque: true, trouves, etape, donne, ligne: l2N(calcul) === 1
+      ? fige([`${l.expression} = `, morceau("x", l.ax), `${X} + `, morceau("n", l.n)])
+      : l2LigneCalcul(calcul)};
+    if (l2N(calcul) === 1) {
+      return Object.freeze(Object.assign(commun, {sorte: "tuiles",
+        termes: Object.freeze(l.termes.map(t => Object.freeze({x: Boolean(t.x), nombre: t.x || t.n, neg: t.op === "−"})))}));
+    }
+    return Object.freeze(Object.assign(commun, {sorte: "rectangle", mode: l2N(calcul) === 2 ? "developper" : "factoriser",
+      k: l.k, a: l.a, b: l.moins ? -l.b : l.b}));
+  }
+
+  function l2Phrase(calcul) {
+    const l = calcul.l2;
+    if (l2N(calcul) === 1) {
+      const lignes = l2LignesFamilles(calcul).map(ligne => ligne.map(m => (typeof m === "string" ? m : m.v)).join(""));
+      if (l.n === null) {
+        const un = l.termes.some(t => t.x === 1) ? `${X}, c’est 1${X}. ` : "";
+        return l2Fr(`Regarde : ${un}${l.expression} = ${lignes[0]}.`);
+      }
+      return l2Fr(`Regarde : les ${X} ensemble, ${lignes[0]} ; les nombres ensemble, ${lignes[1]}. ${l.expression} = ${enX(l.ax)} + ${l.n}.`);
+    }
+    const signe = l.moins ? "−" : "+";
+    if (l2N(calcul) === 2) {
+      const premier = l.droite ? `${enX(l.a)} × ${l.k} = ${enX(l.k * l.a)}` : `${l.k} × ${enX(l.a)} = ${enX(l.k * l.a)}`;
+      const second = l.droite ? `${l.b} × ${l.k} = ${l.k * l.b}` : `${l.k} × ${l.b} = ${l.k * l.b}`;
+      return l2Fr(`Regarde : ${l.k} multiplie chaque terme. ${premier} et ${second}. ${l.expression} = ${enX(l.k * l.a)} ${signe} ${l.k * l.b}.`);
+    }
+    return l2Fr(`Regarde : ${enX(l.k * l.a)} = ${l.k} × ${enX(l.a)} et ${l.k * l.b} = ${l.k} × ${l.b}. ${l.somme} = ${l.k}(${enX(l.a)} ${signe} ${l.b}).`);
+  }
+  const L2_RANGS = Object.freeze({"r-plus": 0, "r-un": 1, "r-un-d": 1, "r-moins": 2, "r-un-m": 2, "r-deux": 3, "r-deux-d": 4,
+    "d-un-plus": 0, "d-un-droite": 1, "d-un-moins": 1, "d-plus": 2, "d-droite": 3, "d-moins": 4,
+    "f-plus": 0, "f-moins": 1, "f-facteur": 2});
+  const l2Difficulte = calcul => L2_RANGS[calcul.forme] * 1000 + Math.min(999, (calcul.attendus || [calcul.reponse]).reduce((s, r) => s + r, 0));
+  const deuxDe = (reponse, x, y) => Array.isArray(reponse) && reponse[0] === x && reponse[1] === y;
+  const L2_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "le 1 oublié devant 𝑥",
+      // (𝑥 + 4𝑥 → 4 ; « 2 + 6𝑥 + 7 + 𝑥 » → 6𝑥 + 9.)
+      test: (calcul, reponse) => calcul.module === "L2" && l2N(calcul) === 1 && calcul.donnees.un > 0
+        && (Array.isArray(reponse) ? enPlusieursCases(calcul) && deuxDe(reponse, calcul.donnees.un, calcul.attendus[1]) : !memeNombre(reponse, calcul.reponse) && memeNombre(reponse, calcul.donnees.un)),
+      retour: calcul => l2Fr(`${X}, c’est 1${X} : il compte pour 1 dans les ${X}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "le signe oublié",
+      // (7𝑥 − 2𝑥 → 9 ; 3𝑥 + 5 + 2𝑥 − 1 → 5𝑥 + 6.)
+      test: (calcul, reponse) => calcul.module === "L2" && l2N(calcul) === 1 && (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && ((calcul.donnees.signeX > 0 && deuxDe(reponse, calcul.donnees.signeX, calcul.attendus[1]))
+          || (calcul.donnees.signeN > 0 && deuxDe(reponse, calcul.attendus[0], calcul.donnees.signeN)))
+        : !memeNombre(reponse, calcul.reponse) && calcul.donnees.signeX > 0 && memeNombre(reponse, calcul.donnees.signeX)),
+      retour: calcul => {
+        const moins = calcul.l2.termes.find(t => t.op === "−");
+        return l2Fr(`Le signe reste avec son terme : « − ${moins.t} », je l’enlève.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "la parenthèse oubliée",
+      // (3(2𝑥 + 5) → 6𝑥 + 5 : le facteur ne multiplie que le premier terme.)
+      test: (calcul, reponse) => calcul.module === "L2" && l2N(calcul) === 2 && enPlusieursCases(calcul)
+        && deuxDe(reponse, calcul.attendus[0], calcul.l2.b) && calcul.l2.b !== calcul.attendus[1],
+      retour: calcul => l2Fr(`${calcul.l2.k} multiplie chaque terme de la parenthèse : ${calcul.l2.k} × ${calcul.l2.b} aussi.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "le produit à la place du facteur",
+      // (6𝑥 + 9 = 3(6𝑥 + …) ; 12𝑥 + 8 = 12(3𝑥 + 2).)
+      test: (calcul, reponse) => calcul.module === "L2" && l2N(calcul) === 3 && (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && !listeJuste(calcul, reponse) && (reponse[0] === calcul.donnees.ka || reponse[1] === calcul.donnees.kb)
+        : calcul.l2.facteur && !memeNombre(reponse, calcul.reponse) && (memeNombre(reponse, calcul.donnees.ka) || memeNombre(reponse, calcul.donnees.kb))),
+      retour: calcul => (calcul.l2.facteur
+        ? l2Fr(`${enX(calcul.donnees.ka)}, c’est ? × ${enX(calcul.l2.a)} : le facteur, c’est ce qui multiplie ${enX(calcul.l2.a)}.`)
+        : l2Fr(`${enX(calcul.donnees.ka)}, c’est ${calcul.l2.k} × ?${X} : dans la parenthèse, ce que ${calcul.l2.k} multiplie.`)),
+      gras: 0
+    })
+  ]);
+  // Lot 5e-C2b : la bulle d'une réponse fausse à deux cases (retourDeuxCases).
+  function l2RetourDeuxCases(calcul, ok) {
+    const l = calcul.l2;
+    const [u, v] = calcul.attendus;
+    if (l2N(calcul) === 1) {
+      const [lx, ln] = l2LignesFamilles(calcul).map(ligne => ligne.map(m => (typeof m === "string" ? m : m.v)).join(""));
+      if (ok[0]) return l2Fr(`Les ${X} sont justes : ${lx}. Les nombres : ${ln}.`);
+      if (ok[1]) return l2Fr(`Les nombres sont justes. Les ${X} : ${lx}.`);
+      return l2Fr(`${lx}, et ${ln}.`);
+    }
+    if (l2N(calcul) === 2) {
+      const px = `${l.k} × ${enX(l.a)} = ${enX(u)}`;
+      const pn = `${l.k} × ${l.b} = ${v}`;
+      if (ok[0]) return l2Fr(`Le nombre devant ${X} est juste : ${px}. Le nombre seul : ${pn}.`);
+      if (ok[1]) return l2Fr(`Le nombre seul est juste. Devant ${X} : ${px}.`);
+      return l2Fr(`${px}, et ${pn}.`);
+    }
+    const px = `${enX(l.k * l.a)} = ${l.k} × ${enX(u)}`;
+    const pn = `${l.k * l.b} = ${l.k} × ${v}`;
+    if (ok[0]) return l2Fr(`Le nombre devant ${X} est juste : ${px}. Le nombre seul : ${pn}.`);
+    if (ok[1]) return l2Fr(`Le nombre seul est juste. Devant ${X} : ${px}.`);
+    return l2Fr(`${px}, et ${pn}.`);
+  }
+
+  // Les lignes de J'écris (une case chacune) : réduire, une ligne par
+  // famille (une seule famille : « 3𝑥 + 5𝑥 = (3 + 5)𝑥 = □𝑥 ») ;
+  // développer, « 3 × 2𝑥 = □𝑥 », « 3 × 5 = □ » ; factoriser, « 3 × □𝑥 =
+  // 6𝑥 », « 3 × □ = 9 » (le facteur : « □ × 3𝑥 = 12𝑥 »).
+  function l2Lignes(calcul) {
+    const l = calcul.l2;
+    if (l2N(calcul) === 1) {
+      const lignes = l2LignesFamilles(calcul);
+      if (l.n === null) return [[`${l.expression} = ${lignes[0][0]}?${X}`, l.ax]];
+      return lignes.map(ligne => [`${ligne[0]}?${ligne[2] || ""}`, Number(ligne[1].v)]);
+    }
+    if (l2N(calcul) === 2) {
+      return l.droite
+        ? [[`${enX(l.a)} × ${l.k} = ?${X}`, l.k * l.a], [`${l.b} × ${l.k} = ?`, l.k * l.b]]
+        : [[`${l.k} × ${enX(l.a)} = ?${X}`, l.k * l.a], [`${l.k} × ${l.b} = ?`, l.k * l.b]];
+    }
+    if (l.facteur) return [[`? × ${enX(l.a)} = ${enX(l.k * l.a)}`, l.k]];
+    return [[`${l.k} × ?${X} = ${enX(l.k * l.a)}`, l.a], [`${l.k} × ? = ${l.k * l.b}`, l.b]];
+  }
+  // (Les lignes d'une case, comme « Quotient et reste » : la dernière donne
+  // la dernière case ; le tableau rempli montre l'expression entière.)
+  const l2Etapes = calcul => etapesEcris(l2Lignes(calcul));
+  // J'écris : le tableau (ou les familles), rempli ligne après ligne.
+  function recetteL2(calcul) {
+    if (!calcul || calcul.module !== "L2") return null;
+    const etapes = l2Etapes(calcul);
+    const ordre = l2Ordre(calcul);
+    const image = l2Image(calcul);
+    const dessin = k => Object.freeze(Object.assign({}, image, {masque: true, trouves: Object.freeze(ordre.slice(0, k))}));
+    const dessins = Object.freeze(etapes.map((_, k) => dessin(k)).concat([dessin(ordre.length)]));
+    return ecrisAvecDessins({
+      consigne: fr(calcul.texte.replace(/□/g, "?")),
+      etapes, reponse: calcul.reponse,
+      solution: Object.freeze({image, phrase: l2Phrase(calcul)})
+    }, {dessins, revele: Object.freeze(Object.assign({}, image, {donne: true}))});
+  }
+  // La leçon : « On te montre » avec les tuiles, à étapes (les lignes d'une
+  // case, la ligne du calcul se remplit sous les tuiles) ; J'écris avec le
+  // tableau (l'abstraction) ; l'aide des calculs reste le tableau.
+  function apprendsL2({represente, ecris, consigne, bilan}) {
+    const etapes = etapesEcris(l2Lignes(represente));
+    const dessins = Object.freeze(Array.from({length: etapes.length + 1}, (_, k) => l2Tuiles(represente, k)));
+    const fin = l2Tuiles(represente, etapes.length);
+    return Object.freeze({
+      exemple: Object.freeze({texte: fr(represente.texte.replace(/□/g, "?")), reponse: represente.reponse}),
+      manipule: null,
+      represente: Object.freeze({
+        outil: "litteral", consigne: fr(consigne),
+        texte: represente.texte, reponse: represente.reponse,
+        image: dessins[0],
+        solution: Object.freeze({image: Object.freeze(Object.assign({}, fin, {masque: false})), phrase: l2Phrase(represente)}),
+        etapes, dessins
+      }),
+      ecris: recetteL2(ecris),
+      bilan: frBilan(bilan),
+      image: Object.freeze(Object.assign({}, fin, {masque: false})),
+      calculs: Object.freeze({montre: represente, ecris}),
+      textes: Object.freeze([represente.texte, represente.texte, ecris.texte])
+    });
+  }
+  const L2 = {
+    id: "L2", nom: "Calcul littéral", exemple: `3(${X} + 2)`,
+    famille: "L", construit: true,
+    aide_entraine: "litteral",
+    erreurs: L2_ERREURS, image: l2Image, aide: l2Aide, phrase: l2Phrase, manipulation: () => null, difficulte: l2Difficulte,
+    enReserve: 5
+  };
+  L2.niveaux = [
+    {
+      n: 1, titre: "réduire", nom: "Réduire", palier: 7, type: "P",
+      composer: vivierNiveau(L21_VIVIER, [2, 2, 1, 1, 1, 2, 2]),
+      imposes: [l21(`7${X} − 3${X} = ${CASE}${X}`), l21(`2 + 3${X} + 8 + ${X} = ${CASE}${X} + ${CASE}`)],
+      apprends: apprendsL2({
+        represente: pourApprendre(l2Reduire("r-deux", 3, 2, 5, 1, "+", "−")), ecris: pourApprendre(l2Reduire("r-deux-d", 6, 1, 4, 9)),
+        consigne: `Je range les tuiles : les ${X} ensemble, les 1 ensemble.`,
+        bilan: `Les ${X} ensemble, les nombres ensemble ; le signe reste avec son terme. 3${X} + 5 + 2${X} − 1 = 5${X} + 4. ${X}, c’est 1${X} : ${X} + 4${X} = 5${X}.`
+      })
+    },
+    {
+      n: 2, titre: `développer : k(a${X} + b)`, nom: `Développer : k(a${X} + b)`, palier: 7, type: "P",
+      composer: vivierNiveau(L22_VIVIER, [1, 1, 1, 3, 2, 3]),
+      imposes: [l22(`5(${X} − 4) = ${CASE}${X} − ${CASE}`), l22(`(2${X} + 7) × 4 = ${CASE}${X} + ${CASE}`)],
+      apprends: apprendsL2({
+        represente: pourApprendre(l22(`3(2${X} − 5) = ${CASE}${X} − ${CASE}`)), ecris: pourApprendre(l22(`4(3${X} − 2) = ${CASE}${X} − ${CASE}`)),
+        consigne: `3 rangées de 2${X} − 5 : je compte les tuiles.`,
+        bilan: `Le facteur multiplie chaque terme de la parenthèse : 3(2${X} − 5) = 3 × 2${X} − 3 × 5 = 6${X} − 15.`
+      })
+    },
+    {
+      n: 3, titre: `factoriser : k${X} + kb`, nom: `Factoriser : k${X} + kb`, palier: 7, type: "P",
+      composer: vivierNiveau(L23_VIVIER, [2, 2, 2]),
+      imposes: [l23(`10${X} − 15 = 5(${CASE}${X} − ${CASE})`), l23(`12${X} + 8 = ${CASE}(3${X} + 2)`)],
+      apprends: apprendsL2({
+        represente: pourApprendre(l23(`6${X} + 15 = 3(${CASE}${X} + ${CASE})`)), ecris: pourApprendre(l23(`20${X} + 8 = 4(${CASE}${X} + ${CASE})`)),
+        consigne: "Les tuiles en 3 rangées : je cherche les bords.",
+        bilan: `Je cherche le facteur commun : 6${X} + 15 = 3 × 2${X} + 3 × 5 = 3(2${X} + 5).`
+      })
+    }
+  ];
+
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -17924,7 +18387,8 @@
     E1,
     // (Lot 5e-C1 : remplacer la lettre, ses deux premières étoiles.)
     L1,
-    reserveSansPalier("L2", "Calcul littéral", "3(𝑥 + 2)", 8),
+    // (Lot 5e-C2b : le calcul littéral, ses trois étoiles de 5e.)
+    L2,
     reserveSansPalier("F15", "Plusieurs opérations avec des fractions", "1/3 + 1/4 × 2", 2),
     reserveSansPalier("M14", "Facteurs premiers", "60", 1)
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
@@ -18207,6 +18671,10 @@
     // (Lot 5e-C2a : les côtés échangés sont des écritures des deux premières
     // sortes.)
     "E1-1": parFormes(["𝑥 + b = c", "e-plus", "e-plus-ech"], ["a𝑥 = c", "e-fois", "e-fois-ech"], ["une solution en fraction", "e-frac"], ["une solution négative", "e-neg"]),
+    // (Lot 5e-C2b : le calcul littéral.)
+    "L2-1": parFormes(["a𝑥 + b𝑥", "r-plus"], ["a𝑥 − b𝑥", "r-moins"], ["le 1 caché", "r-un", "r-un-d", "r-un-m"], ["deux familles", "r-deux", "r-deux-d"]),
+    "L2-2": parFormes(["le 1 caché : k(𝑥 ± b)", "d-un-plus", "d-un-moins", "d-un-droite"], ["k(a𝑥 + b)", "d-plus", "d-droite"], ["k(a𝑥 − b)", "d-moins"]),
+    "L2-3": parFormes(["les cases dans la parenthèse", "f-plus"], ["une différence", "f-moins"], ["le facteur à trouver", "f-facteur"]),
     "C2-1": parFormes(["− puis +", "g-moins-plus"], ["− puis −", "g-moins-moins"], ["÷ puis ×", "g-div-fois"], ["÷ puis ÷", "g-div-div"]),
     "C2-2": parFormes(["produit à droite d’une somme", "p-somme-d"], ["produit à gauche d’une somme", "p-somme-g"], ["produit à droite d’une différence", "p-diff-d"], ["produit à gauche d’une différence", "p-diff-g"]),
     "C2-3": parFormes(["quotient à droite d’une somme", "q-somme-d"], ["quotient à gauche d’une somme", "q-somme-g"], ["quotient à droite d’une différence", "q-diff-d"], ["quotient à gauche d’une différence", "q-diff-g"]),
@@ -19433,7 +19901,11 @@
   // (Lot 5e-B1 : les carrés en français, dans les deux sens, sont une seule
   // écriture.)
   const ECRITURES_TENTATIVE = Object.freeze({"F11-2": Object.freeze({"produit-gauche": "produit"}),
-    "X1-1": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"}), "X1-2": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"})});
+    "X1-1": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"}), "X1-2": Object.freeze({"fr-carre": "francais", "fr-racine": "francais"}),
+    // (Lot 5e-C2b : le 1 caché — trois écritures à tour de rôle, une par
+    // « Je tente ».)
+    "L2-1": Object.freeze({"r-un-d": "r-un", "r-un-m": "r-un"}),
+    "L2-2": Object.freeze({"d-un-moins": "d-un-plus", "d-un-droite": "d-un-plus"})});
   // (Lot V2b, point 5 : « × 11, × 12, × 21, × 31 » — la case sur l'un ou
   // l'autre produit compte pour une seule place, à tour de rôle.)
   const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"})});
@@ -19538,6 +20010,13 @@
   // nombre de départ, quand ce nombre change d'un calcul à l'autre dans le
   // niveau (994 + 8 et 994 + 9 ; pas le 9 d'« Ajouter 9 »).
   function presquePareils(a, b, cible) {
+    // (Lot 5e-C2b : le calcul littéral — les mêmes nombres, un autre signe
+    // ou le facteur de l'autre côté, « 8𝑥 + 𝑥 » et « 8𝑥 − 𝑥 », « 2(3𝑥 + 8) »
+    // et « (3𝑥 + 8) × 2 », sont presque pareils.)
+    if (a.module === "L2" && b.module === "L2" && a.l2 && b.l2) {
+      const tries = c => nombresV1(c.texte).slice().sort((x, y) => x - y).join(" ");
+      if (tries(a) === tries(b)) return true;
+    }
     const s = squeletteV1(a.texte);
     if (s !== squeletteV1(b.texte)) return false;
     const na = nombresV1(a.texte);
@@ -20270,6 +20749,23 @@
     "e-fois-ech": "les côtés échangés : c = a𝑥",
     "e-frac": "la solution est une fraction",
     "e-neg": "la solution est négative",
+    // (Lot 5e-C2b : le calcul littéral.)
+    "r-plus": "a𝑥 + b𝑥 : j’ajoute les 𝑥",
+    "r-moins": "a𝑥 − b𝑥 : j’enlève des 𝑥",
+    "r-un": "le 1 caché : 𝑥 + a𝑥",
+    "r-un-d": "le 1 caché : a𝑥 + 𝑥",
+    "r-un-m": "le 1 caché : a𝑥 − 𝑥",
+    "r-deux": "deux familles, dans l’ordre",
+    "r-deux-d": "deux familles, dans le désordre",
+    "d-un-plus": "k(𝑥 + b) : k × 𝑥 = k𝑥",
+    "d-un-moins": "k(𝑥 − b) : le signe reste",
+    "d-un-droite": "(𝑥 + b) × k : le facteur à droite",
+    "d-plus": "k(a𝑥 + b) : chaque terme",
+    "d-droite": "(a𝑥 + b) × k : le facteur à droite",
+    "d-moins": "k(a𝑥 − b) : le signe reste",
+    "f-plus": "les cases dans la parenthèse",
+    "f-moins": "une différence",
+    "f-facteur": "le facteur à trouver",
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.)
     "deco-une": "une seule façon dans les tables",
     "deco-plusieurs": "plusieurs façons dans les tables",
@@ -21140,6 +21636,8 @@
     ...Object.fromEntries(["l-ax-b", "l-b-ax", "l-x-ax", "l-a-par", "l-x2-b", "l-ax2", "l-ax-2"].map(f => [`L1|${f}`, decMethode])),
     // Lot 5e-C2a : les équations.
     ...Object.fromEntries(["e-plus", "e-plus-ech", "e-fois", "e-fois-ech", "e-frac", "e-neg"].map(f => [`E1|${f}`, decMethode])),
+    // Lot 5e-C2b : le calcul littéral.
+    ...Object.fromEntries(Object.keys(L2_CODES).map(f => [`L2|${f}`, decMethode])),
     // Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷.
     ...Object.fromEntries(["deco-une", "deco-plusieurs", "deco-carre", "deco-dix"].map(f => [`M4-9|${f}`, decMethode])),
     "D11-2|produit": decMethode, "D11-2|produit-gauche": decMethode,
@@ -21274,6 +21772,8 @@
     const [e, r] = calcul.attendus;
     const ok = [reponse[0] === e, reponse[1] === r];
     if (ok[0] && ok[1]) return "";
+    // (Lot 5e-C2b : le calcul littéral.)
+    if (calcul.module === "L2" && calcul.l2) return l2RetourDeuxCases(calcul, ok);
     const genre = calcul.module === "F5" ? "decomposition" : calcul.module === "M11" ? "division" : null;
     if (genre === "decomposition") {
       const {a, d, multiple: m} = calcul.donnees;
@@ -22027,6 +22527,7 @@
     "F10-2": recetteF102, "P1-2": recetteP12, "P2-2": recetteP22, "L1-1": recetteL1, "L1-2": recetteL1,
     // Lot 5e-C2a : les équations.
     "E1-1": recetteE1,
+    "L2-1": recetteL2, "L2-2": recetteL2, "L2-3": recetteL2,
     "M11-1": recetteQuotientReste, "M11-2": recetteQuotientReste, "M11-3": recetteQuotientReste, "A9-1": recetteRegrouperTermes, "A9-2": recetteRegrouperTermes,
     "C4-1": recetteRemonter, "C4-2": recetteRemonter, "M9-1": recetteRetrancher, "M9-2": recetteRetrancher,
     // Lot « la 6e complète ».

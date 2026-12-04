@@ -43,7 +43,7 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
     assert.deepEqual([...lignes[0][1]], ETOILES);
   }
   if (etage) assert.ok(etage);
-  assert.deepEqual(CORE.ORDRE.slice(-25, -19), ETOILES, "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus)");
+  assert.deepEqual(CORE.ORDRE.slice(-28, -22), ETOILES, "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -53,7 +53,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(!etages(6).some(e => e.etage === 7), "défaut : pas de 5e");
   const cinquieme = etages(7).find(e => e.etage === 7);
   assert.ok(cinquieme, "réglé à 7 : la 5e");
-  assert.equal(cinquieme.total, 25); // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+  assert.equal(cinquieme.total, 28); // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });

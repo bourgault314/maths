@@ -34,7 +34,7 @@ test("lot 7b : 8 compétences construites, au CM2 (l'étage 5 depuis le lot K1b,
   });
   const carte = CORE.carte();
   const construits = P.parcoursConstruit(carte);
-  assert.equal(construits.length, 195); // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot V2 : dix-huit de plus, 151 avant) // (lot K1b : neuf de plus, 132 avant) // (lot 6 « programmes 2 » : F9-1, F6-2 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)
+  assert.equal(construits.length, 198); // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot V2 : dix-huit de plus, 151 avant) // (lot K1b : neuf de plus, 132 avant) // (lot 6 « programmes 2 » : F9-1, F6-2 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9) // (lot 5e-C2b : trois de plus)
   assert.equal(construits.filter(c => P.palierDe(carte, c.module, c.niveau) === 5).length, 43); // (lot C2 : D8 en cinq niveaux, F3-3 au CM2 ; lot 7c : F4-1, F4-2, F9-2, F11-1 ; F9-1 au CM1, F11-2 en 6e ; lot 7d : A9-1, C4-1, C4-2 ; M11 au CM1)
   assert.equal(CORE.moduleDe("D8").niveaux[0].type, "F", "la moitié des impairs jusqu'à 15 : un fait à savoir");
 });

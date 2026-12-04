@@ -89,7 +89,8 @@ let echecs = 0;
 async function cas(nom, f) {
   try { await f(); console.log(`  ✓ ${nom}`); } catch (e) { echecs += 1; console.log(`  ✗ ${nom}\n      ${String(e && e.message || e).split("\n").join("\n      ")}`); }
 }
-const ETOILES = [["M11", 2, "quotient"], ["F5", 1, "decomposition"], ["F10", 2, "fraction"], ["M4", 9, "tables-5e"]];
+// (Lot 5e-C2b : le calcul littéral — « □𝑥 + □ », « 3(□𝑥 − □) ».)
+const ETOILES = [["M11", 2, "quotient"], ["F5", 1, "decomposition"], ["F10", 2, "fraction"], ["M4", 9, "tables-5e"], ["L2", 1, "reduire"], ["L2", 2, "developper"], ["L2", 3, "factoriser"]];
 
 (async () => {
   const serveur = await servir();
