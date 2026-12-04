@@ -60,14 +60,14 @@ test("la barre : couper, couper chaque part en 2, 3, 4 ou 5, reporter la part, r
   assert.match(page, /function visible\(k\)\{ var r = k % etat\.n; return r === 0 \|\| r <= etat\.coupes; \}/);
   // couper chaque part en k garde la longueur de ce qui est reporté ou colorié (1/2 devient 3/6)
   assert.match(page, /<select id="kParts"[^>]*><option>2<\/option><option>3<\/option><option>4<\/option><option>5<\/option><\/select>/);
-  assert.match(page, /etat\.reports \*= k; etat\.parts \*= k;/);
+  assert.match(page, /etat\.parts \*= k;/);
   // le nombre de parts se tape, et l'on peut n'écrire que 0 et 1 sous les droites
   assert.match(page, /<input class="valeur" id="nVal" type="number"[^>]*min="1" max="100"/);
   assert.match(page, /id="rep01">Seulement 0 et 1</);
   // le tiroir se pose par-dessus le dessin : il ne fait rien bouger
   assert.match(page, /<section class="tiroir" id="tiroir" hidden/);
   assert.match(page, /\.tiroir\{position:absolute;/);
-  for (const r of ["Droites", "Coupures dans la barre"]) assert.match(page, new RegExp(`<h2>${r}</h2>`));
+  assert.match(page, /<h2>Droites<\/h2>/);
 });
 
 test("écritures décimales et pourcentages exacts, ou premiers chiffres suivis de « … »", () => {
@@ -98,4 +98,36 @@ test("la carte s'affiche dans Manipuler et aussi dans Créer / personnaliser", (
   const script = lire("assets/js/catalogue-refonte.js");
   assert.match(script, /resourceClassification\(item\.resource\)\.alsoInGroups \|\| \[\]\)\.forEach/);
   assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=trois-ecritures-20261203-2/);
+});
+
+test("lot 3 : changer le partage redonne toutes les graduations ; seul ↺ vide les droites", () => {
+  const corps = page.slice(page.indexOf("function changerPartage(n){"), page.indexOf("PUCES.forEach"));
+  assert.match(corps, /etat\.n = n; etat\.coupes = n - 1;/);
+  assert.doesNotMatch(corps, /enCours/);
+  // « Couper » n'est bloqué que quand tout est coupé (plus de limite à 50 : l'impasse à 100)
+  assert.match(page, /\$\("btnCouper"\)\.disabled = toutCoupe\(\);/);
+  // retaper le même nombre (Entrée) redonne les graduations
+  assert.match(page, /if \(e\.key === "Enter"\) \{ e\.preventDefault\(\); nombreTape\(\);/);
+});
+
+test("lot 3 : 100 parts — dixièmes, demi-dixièmes, centièmes ; pointillés aux dixièmes seulement ; 200 graduations au plus", () => {
+  const ctx = vm.createContext({});
+  const debut = page.indexOf("function pgcd(");
+  vm.runInContext(page.slice(debut, page.indexOf("\n}\n", debut) + 3) + page.slice(page.indexOf("function niveau(k, n){"), page.indexOf("// pas des écritures")) + "this.niveau = niveau; this.pointillee = pointillee;", ctx);
+  const n = [0, 10, 25, 5, 37, 50, 75, 100].map((k) => ctx.niveau(k, 100));
+  assert.deepEqual(n, [0, 1, 2, 2, 3, 1, 2, 0], "0,25 et 0,75 sont des demi-dixièmes comme 0,05, plus des grandes graduations");
+  assert.ok(ctx.pointillee(30, 100) && !ctx.pointillee(25, 100) && !ctx.pointillee(5, 100));
+  assert.deepEqual([4, 2, 6, 1].map((k) => ctx.niveau(k, 8)), [1, 2, 2, 3], "huitièmes : demi, quarts, huitièmes");
+  assert.match(page, /var TOTAL_MAX = 200;/);
+});
+
+test("lot 3 : la part se reporte DANS la barre ; au-delà de 1, la barre suivante apparaît ; « Barre partagée » dans La barre", () => {
+  assert.doesNotMatch(page, /etat\.reports/);
+  assert.match(page, /var nbBarres = Math\.max\(1, Math\.min\(a, Math\.ceil\(etat\.parts \/ n\)\)\);/);
+  const carte = page.slice(page.indexOf("<h2>La barre</h2>"), page.indexOf("<h2>Les écritures</h2>"));
+  assert.match(carte, /id="rPartage" aria-pressed="false">Barre partagée</);
+  assert.doesNotMatch(page, /id="rVide"/);
+  // réglages et impression en haut à droite, à côté du plein écran
+  const entete = page.slice(page.indexOf('<header class="bandeau">'), page.indexOf("</header>"));
+  for (const id of ["btnReglages", "btnImprimer", "btnEcran"]) assert.match(entete, new RegExp(`id="${id}"`));
 });

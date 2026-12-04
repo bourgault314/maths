@@ -912,7 +912,7 @@ window.MATHSGO_CATALOGUE = {
       "alsoInGroups": ["generer"],
       "collections": [],
       "tags": ["droite-graduee", "fractions", "decimaux", "pourcentages", "partage", "projeter", "gabarit", "imprimer"],
-      "thumbnail": "assets/img/thumbnails/fractions/un-nombre-trois-ecritures-tableau.png?v=1",
+      "thumbnail": "assets/img/thumbnails/fractions/un-nombre-trois-ecritures-tableau.png?v=2",
       "cardDescription": "Couper la barre et voir naître les graduations, reporter la part, faire apparaître fraction, décimal et pourcentage. Puis imprimer son gabarit."
     },
     "outils/fractions/disque_maker.html": {
