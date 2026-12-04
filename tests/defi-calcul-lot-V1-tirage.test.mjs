@@ -83,15 +83,19 @@ test("lot V1 : jamais deux calculs presque pareils, le nombre qui change tourne"
     const departs = CORE.genererTentative("A10-3", {graine: graine(g)}).map(c => c.donnees.n);
     assert.equal(new Set(departs).size, departs.length);
   }
-  // « Un chiffre × 11 à 19 » : six facteurs différents ; × 11 (sa sorte) à chaque fois, et × 14 aussi
+  // « Un chiffre × 11 à 19 » : six facteurs différents (lot CE1-6e : × 11 deux fois, cinq facteurs) ; × 11 (sa sorte) à chaque fois, et × 14 aussi
   // souvent que × 12, × 13… (avant : 7 « Je tente » sur 100 contre 100).
   const compte = new Map();
   for (let g = 1; g <= 900; g += 1) {
     const facteurs = CORE.genererTentative("M8-1", {graine: graine(g)}).map(c => c.donnees.b);
-    assert.equal(new Set(facteurs).size, facteurs.length);
+    // (Lot CE1-6e, règle 32 : × 11, sa sorte, deux fois ; les quatre autres
+    // facteurs tous différents.)
+    assert.equal(facteurs.filter(b => b === 11).length, 2);
+    const autres = facteurs.filter(b => b !== 11);
+    assert.equal(new Set(autres).size, autres.length);
     facteurs.forEach(b => compte.set(b, (compte.get(b) || 0) + 1));
   }
-  assert.equal(compte.get(11), 900);
+  assert.equal(compte.get(11), 1800);
   compte.delete(11);
   const valeurs = [...compte.values()];
   assert.equal(compte.size, 8);
@@ -173,8 +177,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261204-1"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261204-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261204-2"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261204-2"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {
