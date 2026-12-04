@@ -121,7 +121,7 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
         assert.deepEqual(l[1], cles);
       });
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 25"); // (lot 5e-B2 : cinq de plus)
+      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 28"); // (lot 5e-B2 : cinq de plus)
       await photo(s.p, `${f}-carte-5e`);
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Tables, carrés")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
