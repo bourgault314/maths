@@ -20049,7 +20049,12 @@
     "D16-1": c => (c.forme === "virgule" ? `rangs ${decimalesDe(c.donnees.a) + decimalesDe(c.donnees.b)}` : `≈ ${c.reponse}`),
     // (Lot V2b, point 6 : la règle « n × 1/n = 1 », avec 10, 100 ou 1 000.)
     "D10-2": c => d10Regle(c),
-    "A11-1": c => nombresV1(c.texte)[1]
+    "A11-1": c => nombresV1(c.texte)[1],
+    // (Lot CE1-6e : 8, 18, 28, 38 à tour de rôle ; les tiers, cinquièmes,
+    // sixièmes à tour de rôle.)
+    "A5-3": c => nombresV1(c.texte)[1],
+    "A6-3": c => nombresV1(c.texte)[1],
+    "F3-2": c => c.forme
   });
   // Le fait d'un calcul d'une étoile par cœur jouée un calcul par fait, et
   // son sens : [fait, "direct" | "inverse"] ; null pour les autres étoiles.
@@ -20119,8 +20124,8 @@
   //  d'opposés, « avec 10 », le rappel 10 % ou 50 %…). Deux écritures d'une
   //  même idée (a𝑥 + b𝑥 et a𝑥 − b𝑥) font une sorte, pas deux : sinon le
   //  « Je tente » passe 9 (règle 32).
-  // Seules les étoiles de « La 5e » ; les ceintures d'avant ne changent pas
-  // dans ce lot.
+  // Les étoiles de « La 5e » (lot 5e-D), puis du CE1 à la 6e (lot
+  // CE1-6e) ; le CP ne change pas.
   const REGLE_32 = Object.freeze({
     "R1-1": {rares: [3]}, "R2-1": {rares: [3]}, "R3-1": {}, "R2-2": {}, "R4-1": {rares: [2]}, "R4-2": {},
     "C2-1": {}, "C2-2": {}, "C2-3": {}, "C2-4": {}, "C5-1": {},
@@ -20128,7 +20133,41 @@
     "D11-2": {}, "D13-1": {}, "D15-1": {}, "D15-2": {},
     "F10-2": {}, "P1-2": {}, "P2-2": {rares: [3]},
     "L1-1": {}, "L1-2": {}, "E1-1": {},
-    "L2-1": {rares: [4]}, "L2-2": {rares: [0]}, "L2-3": {}
+    "L2-1": {rares: [4]}, "L2-2": {rares: [0]}, "L2-3": {},
+    // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
+    // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
+    // une sorte pouvait être ratée en entier, et dix autres où elle l'était
+    // parfois (A4-3 à D11-1 : même longueur, 6).
+    //  `groupes` : des sortes déclarées comptées ensemble (« un seul geste »,
+    //  « deux familles ») — les numéros de SORTES ne changent pas, les
+    //  retours passent toujours par chacune ; le nombre tourne (`TOURNE`).
+    //  `max` : le plafond de chaque sorte, quand il n'est pas le même pour toutes ;
+    //  `fois` : combien de calculs il faut à chaque sorte, quand ce n'est pas
+    //  deux — les cas que la leçon nomme y tombent tous (lot V1 : ÷ 10,
+    //  ÷ 100, ÷ 1 000 ; on retire des dixièmes, des centièmes, des millièmes).
+    // CE1
+    "A3-5": {}, "A3-2": {}, "M1-9": {}, "M8-1": {max: [2, 4]}, "F8-1": {rares: [1]}, "F8-2": {},
+    // CE2 (« Ajouter 8, 18, 28, 38 » : un seul geste, deux sortes — + 8 deux
+    // fois, + 18, + 28, + 38 dans chaque « Je tente », l'un des trois deux
+    // fois, à tour de rôle.)
+    "A5-3": {groupes: [{nom: "jusqu’à la dizaine suivante (+ 8)", sortes: [0]}, {nom: "plusieurs dizaines plus loin (+ 18, + 28, + 38)", sortes: [1, 2, 3]}], max: [2, 4]},
+    // CM1
+    "A6-3": {groupes: [{nom: "jusqu’à la dizaine d’avant (− 8)", sortes: [0]}, {nom: "plusieurs dizaines plus loin (− 18, − 28, − 38)", sortes: [1, 2, 3]}], max: [2, 4]},
+    // (« × 1 000, trous, divisions » : ÷ 10, ÷ 100, ÷ 1 000 tombent tous,
+    // comme × 10, × 100, × 1 000 — la division trois fois, 9 calculs.)
+    "A8-2": {}, "M2-2": {fois: [2, 3, 2, 2]}, "M8-3": {}, "M11-1": {rares: [1]}, "M12-1": {}, "M11-2": {rares: [1]}, "D1-2": {}, "F5-1": {rares: [0]},
+    // (« Tiers, cinquième… » : 1/3, 1/5, 1/6 tous les trois, l'un deux fois,
+    // à tour de rôle ; 1/8 deux fois.)
+    "F3-2": {groupes: [{nom: "diviser par la table (1/3, 1/5, 1/6)", sortes: [0, 1, 2]}, {nom: "1/8 par trois moitiés", sortes: [3]}], max: [4, 2]},
+    "F8-3": {}, "C3-1": {},
+    // CM2
+    "A3-4": {}, "M3-3": {}, "M12-2": {}, "D1-3": {}, "D3-3": {}, "D4-2": {fois: [2, 2, 3]}, "D5-1": {rares: [0]}, "F9-3": {},
+    "F3-3": {groupes: [{nom: "par moitiés (1/2, 1/4)", sortes: [0, 1]}, {nom: "par cinq ou par dix (1/5, 1/10)", sortes: [2, 3]}]},
+    "F4-2": {}, "C4-1": {},
+    // 6e
+    "D5-2": {rares: [0]}, "D7-3": {}, "D2-4": {}, "D10-1": {}, "D14-1": {}, "M11-3": {rares: [3]}, "F11-2": {rares: [0]}, "F10-1": {},
+    // (Une sorte parfois ratée en entier : 6 calculs, comme avant.)
+    "A4-3": {}, "A11-1": {}, "A5-5": {}, "A6-1": {}, "M4-1": {}, "M4-2": {}, "M3-1": {max: [2, 4]}, "A3-3": {}, "A7-3": {}, "D11-1": {}
   });
   const R32 = Object.freeze({fois: 2, auMoins: 6, auPlus: 9});
   // Les sortes comptées d'une étoile de la règle 32 : [{n, nom, sortes (son
@@ -20138,7 +20177,9 @@
     if (!REGLE_32[cleNiveau]) return null;
     if (SORTES_TENTATIVE.has(cleNiveau)) return SORTES_TENTATIVE.get(cleNiveau);
     const regle = REGLE_32[cleNiveau];
-    const liste = Object.freeze(sortesDe(cleNiveau).map((sorte, i) => Object.freeze({n: i, nom: sorte.nom, sortes: Object.freeze([sorte.n]), rare: (regle.rares || []).includes(sorte.n)})));
+    const liste = regle.groupes
+      ? Object.freeze(regle.groupes.map((g, i) => Object.freeze({n: i, nom: g.nom, sortes: Object.freeze(g.sortes.slice()), rare: Boolean(g.rare)})))
+      : Object.freeze(sortesDe(cleNiveau).map((sorte, i) => Object.freeze({n: i, nom: sorte.nom, sortes: Object.freeze([sorte.n]), rare: (regle.rares || []).includes(sorte.n)})));
     SORTES_TENTATIVE.set(cleNiveau, liste);
     return liste;
   }
@@ -20156,7 +20197,8 @@
     const liste = sortesTentative(cleNiveau);
     const communes = liste.filter(g => !g.rare).length;
     const rares = liste.length - communes;
-    const juste = R32.fois * communes + rares;
+    const fois = REGLE_32[cleNiveau].fois || [];
+    const juste = liste.reduce((t, g) => t + (g.rare ? 1 : fois[g.n] || R32.fois), 0);
     const total = Math.min(R32.auPlus, Math.max(R32.auMoins, juste));
     // (6 au moins : le reste va aux sortes communes, une de plus chacune
     // au plus.)
@@ -20411,8 +20453,13 @@
     // (Lot V2c : un cas qu'apporte un exemple mis à part ne fait plus
     // chercher d'autres tirages — l'exemple est repris plus bas.)
     const aPart = new Set();
+    // (Lot CE1-6e, règle 32 : assez de calculs de chaque sorte comptée pour
+    // en prendre deux — « depuis une dizaine » de « Soustraire en passant
+    // la centaine » n'en avait parfois qu'un après deux tirages.)
+    const r32Liste = REGLE_32[cleNiveau] ? sortesTentative(cleNiveau) : null;
+    const r32Court = () => Boolean(r32Liste) && r32Liste.some(g => vivier.filter(c => g.sortes.includes(sorteBrute(cleNiveau, c.calcul))).length < (g.rare ? 1 : (REGLE_32[cleNiveau].max || [])[g.n] || Math.max((REGLE_32[cleNiveau].fois || [])[g.n] || 0, compteRegle32(cleNiveau).plafond)));
     const manque = () => cible.axes.some(a => !presents.has(a) && !aPart.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
-      || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue));
+      || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue)) || r32Court();
     // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
     // tirage — 0,05 × 10, deux par tirage.)
     const presences = new Map();
@@ -20496,8 +20543,13 @@
     const r32 = REGLE_32[cleNiveau] ? sortesTentative(cleNiveau) : null;
     const r32Compte = r32 ? compteRegle32(cleNiveau) : null;
     if (r32) vivier.forEach(c => { c.s32 = sorteDeTentative(cleNiveau, c.calcul); });
-    const r32Voulu = g => (g.rare ? 1 : R32.fois);
-    const r32Plafond = g => (g.rare ? 1 : r32Compte.plafond);
+    const r32Fois = (REGLE_32[cleNiveau] && REGLE_32[cleNiveau].fois) || [];
+    const r32Voulu = g => (g.rare ? 1 : r32Fois[g.n] || R32.fois);
+    // (Lot CE1-6e : `max`, le plafond d'une sorte quand son vivier est
+    // petit — « petit produit » d'« Un chiffre × dizaines » : 12 calculs,
+    // 4 réponses ; deux, et les quatre autres pour les produits à 2 chiffres.)
+    const r32Max = REGLE_32[cleNiveau] && REGLE_32[cleNiveau].max;
+    const r32Plafond = g => (g.rare ? 1 : (r32Max && r32Max[g.n]) || Math.max(r32Fois[g.n] || 0, r32Compte.plafond));
     const choisir = () => {
       const pris = [];
       const couverts = new Set();
@@ -20543,6 +20595,15 @@
           // (Par cœur, tous les faits tombent : double de 12 et double de 13
           // sont deux faits, pas deux calculs presque pareils.)
           if (!lireFait && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
+          // (Lot CE1-6e, règle 9 : « moitié de 52 », puis « moitié de 520 » —
+          // le même calcul, dix fois plus grand ; les sortes deux fois le
+          // rendaient plus fréquent.)
+          // (Pas dans les étoiles des × 10, ÷ 100… : là, le dix fois plus
+          // grand est le calcul lui-même.)
+          if (r32 && !lireFait && ![c, p].some(x => x.nombres.some(n => n === 10 || n === 100 || n === 1000))) {
+            const leurs = nombresChangeants(p);
+            if ([...siens].some(a => a >= 10 && leurs.some(b => b >= 10 && (b === a * 10 || a === b * 10)))) points -= 400;
+          }
           if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) points -= 25; });
           p.operandes.forEach(op => { if (c.operandes.includes(op)) points -= 60; });
           if (c.tourne !== null && c.tourne === p.tourne) points -= 300;

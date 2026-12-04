@@ -1,5 +1,6 @@
 // Défi calcul — le vérificateur indépendant (audit de la 5e, 04/12/2026 ;
-// lot 5e-D, règle 32). Il NE se sert PAS du code de l'appli : il remplace
+// lot 5e-D, règle 32 ; lot CE1-6e : les moitiés, les doubles, les fractions
+// d'une quantité). Il NE se sert PAS du code de l'appli : il remplace
 // chaque case □ par la réponse attendue et teste l'égalité en rationnels
 // exacts (BigInt). Avec 𝑥 : une équation (« 4𝑥 = 7 ; 𝑥 = □/□ ») se vérifie
 // en remplaçant 𝑥 par la solution ; une identité (« 3(2𝑥 − 5) = □𝑥 − □ »,
@@ -87,6 +88,9 @@ function verifier(c) {
   let m;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
   s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/le carr[ée] de (□|-?[\d.]+)/g, "($1)^2");
+  // (Lot CE1-6e : « moitié de 52 », « double de 141 », « 3/4 de 7 m, c'est □ m. ».)
+  s = s.replace(/moiti[ée] de (□|[\d.]+)/g, "(($1)/2)").replace(/double de (□|[\d.]+)/g, "(2*($1))");
+  if ((m = s.match(/^(\d+)\/(\d+) de ([\d.]+) [^,]*, c'est (□|[\d.]+) [^=]*$/))) s = `${m[1]}/${m[2]}*${m[3]} = ${m[4]}`;
   s = s.replace(/(\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
   const cases = valeursDesCases(c);
   // Une équation : « 4x = 7 ; x = □/□ ».

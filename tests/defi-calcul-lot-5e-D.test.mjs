@@ -67,7 +67,8 @@ function tous(cle, n = 30) {
 }
 
 test("règle 32 : la longueur de chaque « Je tente » de la 5e, les sortes rares marquées", () => {
-  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).sort(), "toutes les étoiles de procédure de la 5e");
+  // (Lot CE1-6e : la règle 32 vaut aussi du CE1 à la 6e — ici, la 5e.)
+  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).filter(cle => CINQUIEME.includes(cle)).sort(), "toutes les étoiles de procédure de la 5e");
   CINQUIEME.forEach(cle => {
     if (CORE.niveauDe(cle).niveau.type === "F") { assert.equal(CORE.REGLE_32[cle], undefined, `${cle} : par cœur, un calcul par fait`); return; }
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], `${cle} : ${LONGUEURS[cle]} calculs`);
@@ -85,7 +86,7 @@ test("règle 32 : la longueur de chaque « Je tente » de la 5e, les sortes rare
 });
 
 test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 « Je tente » par étoile, la longueur juste à chaque fois", () => {
-  Object.keys(CORE.REGLE_32).forEach(cle => {
+  Object.keys(LONGUEURS).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     for (let g = 1; g <= TIRAGES; g += 1) {
       const t = tenter(cle, g);
@@ -102,7 +103,7 @@ test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 «
 test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais l'étoile (0 % sur 600 « Je tente »)", () => {
   // (La mesure de l'audit, `t8.cjs` : la sorte ratée en entier, tout le
   // reste juste.)
-  Object.keys(CORE.REGLE_32).forEach(cle => {
+  Object.keys(LONGUEURS).forEach(cle => {
     const permis = CORE.fauxPermisTentative(CORE.tailleTentative(cle));
     CORE.sortesTentative(cle).filter(s => !s.rare).forEach(s => {
       let gagne = 0;
@@ -112,6 +113,8 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
   });
 });
 
+// (Lot CE1-6e : les empreintes des 38 étoiles qu’il change ont été reprises ;
+// les autres sont celles d'avant le lot 5e-D.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {
