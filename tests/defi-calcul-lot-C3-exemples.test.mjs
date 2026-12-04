@@ -236,12 +236,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261203-7/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261203-7/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261203-7/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261204-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261204-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261204-1/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -316,5 +316,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261203-7/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261204-1/);
 });

@@ -78,7 +78,8 @@ function resoudre(texte) {
   // « 12𝑥 + 8 = □(3𝑥 + 2) » : l'égalité vraie pour tout 𝑥, essayée pour
   // 𝑥 = 1 et 𝑥 = 2, la case là où les deux côtés se croisent.)
   if (/𝑥/u.test(texte) && /□/.test(texte) && !/;|Pour/.test(texte)) {
-    const js = t => t.replace(/[\u00a0\u202f]/g, " ").replace(/□/g, "U").replace(/𝑥/gu, "x").replace(/([\dUx)])\s*(?=[xU(])/g, "$1*").replace(/−/g, "-").replace(/×/g, "*");
+    // (Lot 5e-D : un décimal, « 1,5𝑥 + 2,3𝑥 = □𝑥 ».)
+    const js = t => t.replace(/[\u00a0\u202f]/g, " ").replace(/(\d),(\d)/g, "$1.$2").replace(/□/g, "U").replace(/𝑥/gu, "x").replace(/([\dUx)])\s*(?=[xU(])/g, "$1*").replace(/−/g, "-").replace(/×/g, "*");
     const [g, d] = texte.split(" = ").map(t => Function("x", "U", `return ${js(t)};`));
     const ecart = (x, u) => g(x, u) - d(x, u);
     const u = -ecart(1, 0) / (ecart(1, 1) - ecart(1, 0));

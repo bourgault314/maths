@@ -21,16 +21,19 @@ const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
 const TIRAGES = 300;
 const ETOILES = {
-  "L2-1": {sortes: ["a𝑥 + b𝑥", "a𝑥 − b𝑥", "le 1 caché", "deux familles"], ecritures: ["r-plus", "r-moins", "r-un", "r-deux", "r-deux-d"], groupes: {"r-un-d": "r-un", "r-un-m": "r-un"}},
-  "L2-2": {sortes: ["le 1 caché : k(𝑥 ± b)", "k(a𝑥 + b)", "k(a𝑥 − b)"], ecritures: ["d-un-plus", "d-plus", "d-droite", "d-moins"], groupes: {"d-un-moins": "d-un-plus", "d-un-droite": "d-un-plus"}},
+  // (Lot 5e-D, règle 32 : a𝑥 + b𝑥 et a𝑥 − b𝑥 une seule sorte, un décimal rare ;
+  // le facteur à droite, une sorte de « Développer ».)
+  "L2-1": {sortes: ["a𝑥 ± b𝑥", "le 1 caché", "deux familles", "un décimal"], ecritures: ["r-plus", "r-moins", "r-un", "r-deux", "r-deux-d"], groupes: {"r-un-d": "r-un", "r-un-m": "r-un"}},
+  "L2-2": {sortes: ["le 1 caché : k(𝑥 ± b)", "k(a𝑥 + b)", "k(a𝑥 − b)", "le facteur à droite"], ecritures: ["d-un-plus", "d-plus", "d-droite", "d-moins"], groupes: {"d-un-moins": "d-un-plus", "d-un-droite": "d-un-plus"}},
   "L2-3": {sortes: ["les cases dans la parenthèse", "une différence", "le facteur à trouver"], ecritures: ["f-plus", "f-moins", "f-facteur"], groupes: {}}
 };
 const CLES = Object.keys(ETOILES);
 const espaces = t => String(t).replace(/[  ]/g, " ");
 const reponses = c => c.attendus || [c.reponse];
 const reponseLue = c => (c.ecrite || String(c.reponse));
-const nombresEnonce = c => (espaces(c.texte).split(" = ")[0].match(/\d+/g) || []).map(Number).concat(
-  (espaces(c.texte).split(" = ")[1].match(/\d+/g) || []).map(Number));
+// (Lot 5e-D : un décimal se lit entier, « 1,6 ».)
+const lus = t => (t.match(/\d+(?:,\d+)?/g) || []).map(x => Number(x.replace(",", ".")));
+const nombresEnonce = c => lus(espaces(c.texte).split(" = ")[0]).concat(lus(espaces(c.texte).split(" = ")[1]));
 const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, essai, base: g * 7 + 3});
 const lireFichier = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 // Un calcul d'une écriture, pris dans les tirages.
@@ -71,11 +74,11 @@ test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles
   assert.equal(P.reglagesParDefaut().palier, 6, "le défaut reste la 6e");
 });
 
-test("les touches : ni « − » ni virgule (le signe est écrit dans l'expression, le facteur reste positif)", () => {
+test("les touches : jamais « − » (le signe est écrit dans l'expression, le facteur reste positif) ; la virgule dans « Réduire » seulement (lot 5e-D : un décimal)", () => {
   CLES.forEach(cle => { for (let g = 1; g <= 30; g += 1) tenter(cle, g).forEach(c => {
     assert.equal(CORE.signeDuTexte("L2", c.texte, c.niveau), false, c.texte);
-    assert.equal(CORE.virguleDuTexte("L2", c.texte, c.niveau), false, c.texte);
-    reponses(c).forEach(r => assert.ok(Number.isInteger(r) && r >= 1, `${c.texte} → ${r}`));
+    assert.equal(CORE.virguleDuTexte("L2", c.texte, c.niveau), cle === "L2-1", c.texte);
+    reponses(c).forEach(r => assert.ok((Number.isInteger(r) || (cle === "L2-1" && c.l2.dec)) && r >= 1, `${c.texte} → ${r}`));
   }); });
 });
 
@@ -87,7 +90,7 @@ test("bancs de tirage : toutes les sortes et toutes les écritures tombent, pas 
     const premiers = new Map();
     for (let g = 1; g <= TIRAGES; g += 1) {
       const t = tenter(cle, g);
-      assert.equal(t.length, 6, `${cle} : ${t.length} calculs`);
+      assert.equal(t.length, CORE.tailleTentative(cle), `${cle} : ${t.length} calculs`);
       const vues = new Set(t.map(c => CORE.sorteDe(c)));
       sortes.forEach(n => assert.ok(vues.has(n), `${cle} graine ${g} : la sorte ${n} tombe`));
       const ecritures = new Set(t.map(c => voulu.groupes[c.forme] || c.forme));
@@ -253,7 +256,7 @@ test("les dessins : le tableau (et à l'envers), les familles ; l'aide cache la 
     assert.ok(aide.includes(">?<") || aide.includes("?𝑥") || aide.includes("= ?"), `${c.texte} : l'aide a son « ? »`);
     assert.ok(!aide.includes("#147447"), `${c.texte} : l'aide ne montre rien en vert`);
     assert.ok(correction.includes("#147447") && !correction.includes(">?<") && !/\?/.test(correction.replace(/aria-label="[^"]*"/, "")), `${c.texte} : la correction en vert`);
-    reponses(c).forEach(r => assert.ok(correction.includes(String(r)), `${c.texte} : ${r} dans la correction`));
+    reponses(c).forEach(r => assert.ok(correction.includes(CORE.formaterNombre(r)), `${c.texte} : ${r} dans la correction`));
     const phrase = fiche.phrase(c);
     assert.ok(!/ [−+=×] /.test(phrase), `${phrase} : les signes collés`);
     assert.ok(!/undefined|NaN/.test(phrase + aide + correction), c.texte);
@@ -274,7 +277,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261203-7"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261204-1"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

@@ -1,0 +1,118 @@
+// Défi calcul — le vérificateur indépendant (audit de la 5e, 04/12/2026 ;
+// lot 5e-D, règle 32). Il NE se sert PAS du code de l'appli : il remplace
+// chaque case □ par la réponse attendue et teste l'égalité en rationnels
+// exacts (BigInt). Avec 𝑥 : une équation (« 4𝑥 = 7 ; 𝑥 = □/□ ») se vérifie
+// en remplaçant 𝑥 par la solution ; une identité (« 3(2𝑥 − 5) = □𝑥 − □ »,
+// « 6𝑥 + 9 = 3(□𝑥 + □) », « 3𝑥 + 5 + 2𝑥 − 1 = □𝑥 + □ ») pour six valeurs
+// de 𝑥 — deux polynômes du premier degré égaux en deux points sont égaux.
+//
+//   const {verifier} = require("./defi-calcul-verif-exact.cjs");
+//   verifier(calcul) → {ok, detail}
+"use strict";
+const pgcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+class Q {
+  constructor(n, d = 1n) { if (d < 0n) { n = -n; d = -d; } const g = pgcd(n, d) || 1n; this.n = n / g; this.d = d / g; }
+  static of(s) {
+    s = String(s);
+    const neg = s.startsWith("-");
+    if (neg) s = s.slice(1);
+    if (s.includes("/")) { const [a, b] = s.split("/"); const q = Q.of(a).div(Q.of(b)); return neg ? q.neg() : q; }
+    const [i, f = ""] = s.split(".");
+    const q = new Q(BigInt(i + f), 10n ** BigInt(f.length));
+    return neg ? q.neg() : q;
+  }
+  add(o) { return new Q(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return this.add(o.neg()); }
+  neg() { return new Q(-this.n, this.d); }
+  mul(o) { return new Q(this.n * o.n, this.d * o.d); }
+  div(o) { if (o.n === 0n) throw new Error("division par 0"); return new Q(this.n * o.d, this.d * o.n); }
+  pow(k) { let r = new Q(1n); for (let i = 0; i < k; i += 1) r = r.mul(this); return r; }
+  eq(o) { return this.n === o.n && this.d === o.d; }
+  toString() { return this.d === 1n ? `${this.n}` : `${this.n}/${this.d}`; }
+}
+// Une expression en ASCII (« 3*(2x-5) », « 12/4+3 »), 𝑥 valant `x` (un Q).
+function evaluer(src, x = null) {
+  const t = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === " ") { i += 1; continue; }
+    if (/[0-9.]/.test(c)) { let j = i; while (j < src.length && /[0-9.]/.test(src[j])) j += 1; t.push({k: "n", v: Q.of(src.slice(i, j))}); i = j; continue; }
+    t.push({k: c}); i += 1;
+  }
+  // (La multiplication sous-entendue : « 3(… », « 2x », « )x », « )( ».)
+  const u = [];
+  t.forEach(cur => {
+    const p = u[u.length - 1];
+    if (p && (p.k === "n" || p.k === ")" || p.k === "x") && (cur.k === "(" || cur.k === "x" || (cur.k === "n" && p.k !== "n"))) u.push({k: "*"});
+    u.push(cur);
+  });
+  let p = 0;
+  const voir = () => u[p];
+  const prendre = () => u[p++];
+  function prim() {
+    const tk = prendre();
+    if (!tk) throw new Error("fin");
+    if (tk.k === "n") return tk.v;
+    if (tk.k === "x") { if (!x) throw new Error("𝑥 sans valeur"); return x; }
+    if (tk.k === "(") { const v = somme(); if ((prendre() || {}).k !== ")") throw new Error(")"); return v; }
+    if (tk.k === "-") return puissance().neg();
+    if (tk.k === "+") return puissance();
+    throw new Error(`morceau ${tk.k}`);
+  }
+  function puissance() { let b = prim(); while (voir() && voir().k === "^") { prendre(); const e = prim(); b = b.pow(Number(e.n)); } return b; }
+  function produit() { let v = puissance(); while (voir() && (voir().k === "*" || voir().k === "/")) { const o = prendre().k; const r = puissance(); v = o === "*" ? v.mul(r) : v.div(r); } return v; }
+  function somme() { let v = produit(); while (voir() && (voir().k === "+" || voir().k === "-")) { const o = prendre().k; const r = produit(); v = o === "+" ? v.add(r) : v.sub(r); } return v; }
+  const v = somme();
+  if (p !== u.length) throw new Error(`reste : ${src}`);
+  return v;
+}
+// Le texte d'un calcul en ASCII : − → -, × → *, ÷ → /, 1,5 → 1.5, 𝑥 → x.
+function ascii(s) {
+  return String(s).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1").replace(/[  ]/g, " ")
+    .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3")
+    .replace(/(\d),(\d)/g, "$1.$2").replace(/𝑥/g, "x").replace(/’/g, "'");
+}
+// Les valeurs attendues des cases, dans l'ordre (en texte ASCII).
+function valeursDesCases(c) {
+  if (Array.isArray(c.attendus)) return c.attendus.map(v => String(v));
+  if (Array.isArray(c.reponse)) return c.reponse.map(v => String(v));
+  if (typeof c.ecrite === "string" && c.ecrite.includes("/") && !/[^\d/]/.test(c.ecrite)) return [c.ecrite];
+  const r = Number(c.reponse);
+  return [Number.isInteger(r) ? String(r) : r.toFixed(12).replace(/0+$/, "")];
+}
+const VALEURS_X = ["0", "1", "2", "5", "-3", "7/3"].map(v => Q.of(v));
+function verifier(c) {
+  let s = ascii(c.texte);
+  let m;
+  if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
+  s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/le carr[ée] de (□|-?[\d.]+)/g, "($1)^2");
+  s = s.replace(/(\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
+  const cases = valeursDesCases(c);
+  // Une équation : « 4x = 7 ; x = □/□ ».
+  if ((m = s.match(/^(.*) ; x = (.*)$/))) {
+    const [g, d] = m[1].split(" = ");
+    const xv = Q.of(cases.length === 2 && /□\/□/.test(m[2]) ? `${cases[0]}/${cases[1]}` : cases[0]);
+    const ok = evaluer(g, xv).eq(evaluer(d, xv));
+    return {ok, detail: `x = ${xv}`};
+  }
+  // Une décomposition en produit : « 56 = □ × □ ».
+  if (/□ \* □/.test(s) && !/x/.test(s)) {
+    const [g] = s.split(" = ");
+    const ok = evaluer(g).eq(Q.of(cases[0]).mul(Q.of(cases[1])));
+    return {ok, detail: `${cases[0]} × ${cases[1]}`};
+  }
+  // Une fraction à deux cases : « 5/6 + 3/8 = □/□ ».
+  if (/□\/□/.test(s)) s = s.replace("□/□", `(${cases.length > 1 ? `${cases[0]}/${cases[1]}` : cases[0]})`);
+  else { let k = 0; s = s.replace(/□/g, () => `(${cases[Math.min(k++, cases.length - 1)]})`); }
+  const [g, d] = s.split(" = ");
+  if (d === undefined) return {ok: false, detail: "pas de ="};
+  // Une identité en 𝑥 : vraie pour six valeurs.
+  if (/x/.test(s)) {
+    const faux = VALEURS_X.find(x => !evaluer(g, x).eq(evaluer(d, x)));
+    return {ok: !faux, detail: faux ? `faux pour x = ${faux}` : "identité"};
+  }
+  const ok = evaluer(g).eq(evaluer(d));
+  return {ok, detail: `${evaluer(g)} contre ${evaluer(d)}`};
+}
+module.exports = {verifier, Q, evaluer, ascii};

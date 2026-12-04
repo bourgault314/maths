@@ -198,7 +198,7 @@ test("La page : la place de la touche « , » gardée dans J'écris ; les adress
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /etapes\.slice\(serie\.etape\)\.some\(e => CORE\.virguleDuTexte\(module, e\.texte, niveau\)\)/);
   assert.match(page, /\$\("touches"\)\.style\.visibility = "hidden";/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261203-7/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261203-7/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261204-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261204-1/);
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
 });

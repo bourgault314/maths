@@ -1063,7 +1063,9 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    très clair. Les autres cases gardent le bord gris. */
 .inline-answer[data-partie] { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dc-soude { white-space: nowrap; }
-.inline-answer[data-partie].est-active { border-color: var(--blue); background: #f2f7ff; box-shadow: inset 0 0 0 .03em var(--blue), 0 0 0 .07em #d5e5fb; }
+/* Lot 5e-D (04/12/2026, idée d'un élève) : le même dessin pour une case
+   seule — la case où l'on tape est toujours celle-là. */
+.inline-answer.est-active { border-color: var(--blue); background: #f2f7ff; box-shadow: inset 0 0 0 .03em var(--blue), 0 0 0 .07em #d5e5fb; }
 /* Relecture 2b (11/11/2026, remarque 62) : à côté d'une fraction, le signe
    « = » (et +, −, ×, ÷) à la taille des fractions, plus à celle du texte. */
 .dc-signe { font-size: .72em; margin: 0 .08em; }

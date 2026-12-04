@@ -172,7 +172,7 @@ const ETOILES = [
     });
     for (const [id, n, nom, textes] of ETOILES) {
       const cle = `${id}-${n}`;
-      await cas(`${f} ${nom} « Je tente » : juste, puis faux ; ni « − », ni virgule ; le bord bleu suit la case`, async () => {
+      await cas(`${f} ${nom} « Je tente » : juste, puis faux ; jamais « − », la virgule dans « Réduire » seulement ; le bord bleu suit la case`, async () => {
         for (const mode of ["juste", "faux"]) {
           // (Une écriture à deux cases pour « juste », au cas où.)
           let s = null;
@@ -186,7 +186,9 @@ const ETOILES = [
             await s.ctx.close();
           }
           assert.equal(await signeVisible(s.p), false, "pas de touche « − »");
-          assert.equal(await virguleVisible(s.p), false, "pas de virgule");
+          // (Lot 5e-D : « Réduire » a un calcul décimal rare — la virgule pour
+          // toute l'étoile ; ni « Développer » ni « Factoriser ».)
+          assert.equal(await virguleVisible(s.p), cle === "L2-1", cle === "L2-1" ? "la virgule" : "pas de virgule");
           const deux = (String(c.texte).match(/□/g) || []).length === 2;
           if (deux) {
             const v = await casesVues(s.p);
