@@ -59,6 +59,15 @@
     .btn-main { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 10px 20px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: 0.1s; }
     .btn-main.print { background: var(--inverse); }
     .btn-main:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    /* lot 3 : « 🔗 Copier le lien » sous le bouton de lancement, et le message du menu (repris des conversions) */
+    .btn-wrap { align-items: flex-start; }
+    .lancer-col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+    .btn-lien { background: white; color: var(--text); border: 2px solid #cfd8ea; border-radius: 8px; padding: 6px 14px; font-weight: bold; font-size: 0.9rem; font-family: Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+    .btn-lien:hover { background: #f1f5f9; }
+    .config-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-weight: bold; font-size: 0.95rem; }
+    .config-msg[hidden] { display: none; }
+    .config-msg.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .config-msg input { display: block; width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #6ee7b7; border-radius: 6px; font: inherit; font-weight: normal; color: var(--text); background: white; }
 
     /* LAYOUT DIAPORAMA */
     .diapo-container { background: white; border-radius: 18px; box-shadow: var(--shadow); width: 100%; max-width: 1000px; display: none; flex-direction: column; overflow: hidden; border: 1px solid var(--panel-border); margin-top: 20px; }
@@ -132,6 +141,11 @@
 
     .diapo-container .entr-entete, .diapo-container .entr-pied, .diapo-container .entr-piste, .diapo-container .ligne-rep,
     .entr-msg[hidden], .entr-bilan[hidden], .voile[hidden], .pave[hidden], .mots[hidden], .entr-astuce[hidden], .entr-btn[hidden] { display: none; }
+    /* lot 3, téléphone : la légende des cases étroites, sous le schéma (cachée ailleurs) */
+    .hint-box { flex-wrap: wrap; }
+    .legende-tel { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 6px; font: bold 1.1rem Arial, sans-serif; color: var(--text); }
+    .legende-tel[hidden] { display: none; }
+    .legende-tel .pastille { display: inline-block; width: 34px; height: 22px; border: 2.5px solid var(--text); opacity: .75; flex-shrink: 0; }
     .diapo-container:not(.entr) .entr-msg { display: none; }
     .diapo-container.entr .diapo-header, .diapo-container.entr .thumbnails-bar { display: none !important; }
     .diapo-container.entr .entr-entete { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 10px 24px; background: #f8fafc; border-bottom: 1px solid #e7edf8; flex-shrink: 0; }
@@ -260,6 +274,8 @@
       .config-block select { min-width: 0; max-width: 70%; }
       .btn-wrap { flex-direction: column; }
       .btn-main { width: 100%; }
+      .lancer-col { width: 100%; }
+      .btn-lien { min-height: 44px; }
 
       .diapo-container { margin-top: 8px; }
       .diapo-header { flex-wrap: wrap; gap: 6px; padding: 8px; }
@@ -365,8 +381,8 @@
         <h3>🎢 4. Variations</h3>
         <div class="checkbox-list">
           <label class="cb-row"><input type="checkbox" value="var_reste"> <div><strong>Calcul du Reste</strong><span class="cb-desc">J'ai dépensé 1/4. Reste = ?</span></div></label>
-          <label class="cb-row"><input type="checkbox" value="var_dim"> <div><strong>Diminution</strong><span class="cb-desc">Le prix baisse d'1/3.</span></div></label>
-          <label class="cb-row"><input type="checkbox" value="var_aug"> <div><strong>Augmentation</strong><span class="cb-desc">Le trajet est rallongé d'1/5.</span></div></label>
+          <label class="cb-row"><input type="checkbox" value="var_dim"> <div><strong>Diminution</strong><span class="cb-desc">Le prix baisse de 1/3.</span></div></label>
+          <label class="cb-row"><input type="checkbox" value="var_aug"> <div><strong>Augmentation</strong><span class="cb-desc">Le trajet est rallongé de 1/5.</span></div></label>
         </div>
       </div>
 
@@ -426,10 +442,14 @@
       </div>
 
       <div class="btn-wrap" style="margin-top:10px;">
-        <button class="btn-main" id="btnLancer" onclick="lancer()">💻 Générer le diapo</button>
+        <div class="lancer-col">
+          <button class="btn-main" id="btnLancer" onclick="lancer()">💻 Générer le diapo</button>
+          <button class="btn-lien" id="btnLien" type="button" onclick="copierLien()">🔗 Copier le lien</button>
+        </div>
         <button class="btn-main print" onclick="generatePrint()">🖨️ Fiche PDF/Papier</button>
       </div>
     </div>
+    <p id="msgConfig" class="config-msg" role="alert" hidden></p>
   </div>
 
   <div class="diapo-container" id="diapoContainer">
@@ -449,7 +469,7 @@
     </div>
     <div class="entr-piste" aria-hidden="true"><b id="entrPiste"></b></div>
     <div class="question-box"><p class="question-text" id="qText"></p><div class="ligne-rep" id="ligneRep"></div><div class="mots" id="mots" hidden></div><div class="entr-msg" id="entrMsg" role="status" aria-live="polite" hidden></div></div>
-    <div class="hint-box" id="hBox"><div class="stage-wrap"><svg id="svgStage" viewBox="0 0 1000 300"></svg></div></div>
+    <div class="hint-box" id="hBox"><div class="stage-wrap"><svg id="svgStage" viewBox="0 0 1000 300"></svg></div><div class="legende-tel" id="legendeTel" hidden></div></div>
     <div class="correction-box" id="cBox"><div class="correction-text" id="cText"></div></div>
     <div class="thumbnails-bar" id="thumbBar"></div>
     <!-- « Je m'entraîne » : le pavé (écran tactile), le bouton, l'astuce du clavier ; les boutons de mots sont sous la question -->
@@ -493,14 +513,21 @@
     function fmt(n) { return n.toString().replace('.', ','); }
     function frPlural(n, singular, plural) { return Math.abs(Number(n)) === 1 ? singular : plural; }
 
+    // la seed : vide → au hasard ; sinon un entier de 1 à 99999 (lot 3 : « -10 » faisait planter la page sans rien dire)
     function initSeed() {
-        let seedInput = document.getElementById('inputSeed').value.trim();
+        const champ = document.getElementById('inputSeed');
+        const seedInput = champ.value.trim();
         let s;
-        if (!seedInput || isNaN(seedInput)) {
+        if (!seedInput) {
             s = Math.floor(Math.random() * 9999) + 1;
-            document.getElementById('inputSeed').value = ""; 
-            document.getElementById('inputSeed').placeholder = s; 
-        } else { s = parseInt(seedInput, 10); }
+            champ.value = ""; 
+            champ.placeholder = s; 
+        } else if (/^[1-9]\d{0,4}$/.test(seedInput)) {
+            s = parseInt(seedInput, 10);
+        } else {
+            montrerMessage("⚠️ La seed doit être un nombre entier de 1 à 99999 (ou une case vide).");
+            return null;
+        }
         setSeed(s); return s;
     }
 
@@ -550,12 +577,29 @@
         return getFractionNaturalText(num, den);
     }
 
+    // « baisse d'un quart » (lettres) ; « baisse de 1/4 », « de la moitié » (lot 3 : plus de « d'1/4 »)
     function getDePrefix(fs, qNum, qDen, formatSetting) {
-        if (fs.startsWith("un ") || fs.startsWith("1/") || fs.includes(">1<") || fs.includes(">1/<")) {
-            if (qNum === 1 && qDen === 2 && formatSetting === 'lettres') return "de "; 
-            return "d'";
-        }
-        return "de ";
+        return (formatSetting === 'lettres' && fs.startsWith("un ")) ? "d'" : "de ";
+    }
+
+    // lot 3 (audit des textes, 04/12/2026) : majuscules, accords, singulier, élisions, espaces insécables,
+    // énoncés réécrits (choix de Gwenaël : toute la liste), mots qui suivent la taille du nombre.
+    // Aucun tirage en plus : seuls les deux pick() d'origine choisissent le thème et l'unité.
+    const ESP = '\u00a0';   // espace insécable : un nombre ne quitte pas son unité en fin de ligne
+    const OBJETS_SINGULIER = { pommes: 'pomme', bonbons: 'bonbon', ballons: 'ballon', billes: 'bille', 'étoiles': 'étoile', cookies: 'cookie' };
+    const OBJETS_A_MANGER = ['pommes', 'bonbons', 'cookies'];
+    function majuscule(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    function deNom(nom) { return /^[aeiouyéèêh]/i.test(nom) ? `d'${nom}` : `de ${nom}`; }
+    // « 30 min » → « 30 min » insécable ; « 6 pommes 🍎 » aussi (déjà fait pour « Je m'entraîne » au lot 2)
+    function insecables(html) { return String(html).replace(/(\d) (?=[A-Za-zÀ-ÿ€])/g, '$1' + ESP); }
+    // la ligne de calcul de « Trouver le tout » (choix du 04/12 : avec les étapes)
+    function ligneDuTout(q, format) {
+        const f = getFractionSymbolicText(q.num, q.den, format, true);
+        const une = getFractionSymbolicText(1, q.den, format, true);
+        const part = q.calcVal / q.num;
+        let l = `${f} du tout = ${fmt(q.calcVal)}`;
+        if (q.num > 1) l += ` ➔ ${une} = ${fmt(q.calcVal)} &divide; ${q.num} = ${fmt(part)}`;
+        return l + ` ➔ le tout = ${fmt(part)} &times; ${q.den} = ${fmt(q.totalVal)}`;
     }
 
     function buildText(q) {
@@ -578,13 +622,18 @@
       }
 
       const t = q.totalVal; 
-      const ecoleLieu = t < 40 ? "une classe" : "une école";
-      const ecoleLieuCap = ecoleLieu.charAt(0).toUpperCase() + ecoleLieu.slice(1);
+      const c = q.calcVal;
+      // les mots suivent la taille du nombre : pas d'« école de 6 élèves », pas de « seau de 100 L »
+      const ecoleLieu = t < 12 ? "un groupe" : (t < 40 ? "une classe" : "une école");
+      const ecoleLieuCap = majuscule(ecoleLieu);
       
       const distLieu = t < 10 ? "une randonnée à pied" : (t <= 100 ? "une balade à vélo" : "un voyage");
       const poidsObjet = t < 10 ? "un colis" : (t <= 50 ? "une valise" : "un chargement");
+      const poidsDef = t < 10 ? "le colis" : (t <= 50 ? "la valise" : "le chargement");
       const capObjet = t < 5 ? "Une bouteille" : (t <= 50 ? "Un seau" : "Une cuve");
+      const capDef = t < 5 ? "la bouteille" : (t <= 50 ? "le seau" : "la cuve");
       const argentObjet = t < 20 ? "un livre" : (t <= 150 ? "un vêtement" : "un appareil");
+      const argentNom = argentObjet.slice(3);
 
       let formatSetting = document.getElementById('selFormat').value;
       let fracStr = "";
@@ -595,66 +644,80 @@
       } else {
           fracStr = getFractionNaturalText(q.num, q.den);
       }
+      const fracCap = majuscule(fracStr);
+      // le verbe s'accorde avec la fraction : « deux tiers … valent », « la moitié … vaut »
+      const pl = q.den !== 1 && q.num > 1;
+      const plusQueLeTout = q.den !== 1 && q.num > q.den;
 
       let dePrefix = getDePrefix(fracStr, q.num, q.den, formatSetting);
       let mathLine = "";
       let sentenceLine = "";
       let cleanUnit = unit.replace(q.emoji, '').trim();
-      let unitWithEmoji = cleanUnit ? cleanUnit + " " + q.emoji : q.emoji;
+      let unitWithEmoji = cleanUnit ? cleanUnit + ESP + q.emoji : q.emoji;
+      let cleanUnit1 = "";   // le nom au singulier (niveau 0) : « 1 pomme »
 
       if (q.level === 0) {
-          if (q.num > q.den && q.den !== 1 && q.mode === 'find_total') {
-              // correctif du lot 2 (audit Codex) : on connaît les trois demis, on cherche la recette entière
-              const deUnite = /^[aeiouyéèêh]/i.test(cleanUnit) ? `d'${cleanUnit}` : `de ${cleanUnit}`;
-              qHtml = `Pour préparer <strong>${fracStr}</strong> d'une recette, il faut <strong>${fmt(q.calcVal)} ${unitWithEmoji}</strong>.<br>Combien ${deUnite} faut-il pour la recette entière ?`;
-              sentenceLine = `La recette entière demande ${fmt(t)} ${cleanUnit}.`;
-          } else if (q.num > q.den && q.den !== 1) {
-              qHtml = `Une recette demande <strong>${fmt(t)} ${unitWithEmoji}</strong>.<br>Je veux préparer <strong>${fracStr}</strong> de cette recette.<br>Combien me faut-il de ${cleanUnit} ?`;
-              sentenceLine = `Il me faut ${fmt(q.calcVal)} ${cleanUnit}.`;
+          const nom = cleanUnit, nom1 = OBJETS_SINGULIER[nom] || nom;
+          cleanUnit1 = nom1;
+          const accord = (n) => (n === 1 ? nom1 : nom);
+          const avecEmoji = (n) => accord(n) + ESP + q.emoji;
+          const aManger = OBJETS_A_MANGER.includes(nom);
+          if (plusQueLeTout && q.mode === 'find_total') {
+              // correctif 2b : on connaît les trois demis, on cherche le tout ; lot 3 : la recette seulement pour ce qui se mange
+              if (aManger) {
+                  qHtml = `Pour préparer <strong>${fracStr}</strong> d'une recette, il faut <strong>${fmt(c)} ${avecEmoji(c)}</strong>.<br>Combien ${deNom(nom)} faut-il pour la recette entière ?`;
+                  sentenceLine = `La recette entière demande ${fmt(t)} ${accord(t)}.`;
+              } else {
+                  qHtml = `<strong>${fracCap}</strong> d'une boîte font <strong>${fmt(c)} ${avecEmoji(c)}</strong>.<br>Combien y a-t-il ${deNom(nom)} dans une boîte ?`;
+                  sentenceLine = `Une boîte contient ${fmt(t)} ${accord(t)}.`;
+              }
+          } else if (plusQueLeTout) {
+              if (aManger) qHtml = `Une recette demande <strong>${fmt(t)} ${avecEmoji(t)}</strong>.<br>Je veux préparer <strong>${fracStr}</strong> de cette recette.<br>Combien me faut-il ${deNom(nom)} ?`;
+              else qHtml = `Une boîte contient <strong>${fmt(t)} ${avecEmoji(t)}</strong>.<br>Il me faut <strong>${fracStr}</strong> de cette boîte.<br>Combien me faut-il ${deNom(nom)} ?`;
+              sentenceLine = `Il me faut ${fmt(c)} ${accord(c)}.`;
           } else if (q.mode === 'var_reste' || q.mode === 'var_dim') {
-              qHtml = `J'avais <strong>${fmt(t)} ${unitWithEmoji}</strong>.<br>J'en ai perdu (ou mangé) <strong>${fracStr}</strong>.<br>Combien m'en reste-t-il ?`;
-              sentenceLine = `Il m'en reste ${fmt(q.calcVal)} ${cleanUnit}.`;
+              qHtml = `J'avais <strong>${fmt(t)} ${avecEmoji(t)}</strong>.<br>J'en ai ${aManger ? 'mangé' : 'perdu'} <strong>${fracStr}</strong>.<br>Combien m'en reste-t-il ?`;
+              sentenceLine = `Il m'en reste ${fmt(c)} ${accord(c)}.`;
           } else if (q.mode === 'var_aug') {
-              qHtml = `J'ai <strong>${fmt(t)} ${unitWithEmoji}</strong>.<br>Mon ami m'en donne <strong>${fracStr}</strong> en plus.<br>Combien en ai-je maintenant ?`;
-              sentenceLine = `J'ai maintenant ${fmt(q.calcVal)} ${cleanUnit}.`;
+              qHtml = `J'ai <strong>${fmt(t)} ${avecEmoji(t)}</strong>.<br>Mon ami m'en donne <strong>${fracStr}</strong> en plus.<br>Combien en ai-je maintenant ?`;
+              sentenceLine = `J'ai maintenant ${fmt(c)} ${accord(c)}.`;
           } else if (q.mode === 'find_total') {
               if (q.den === 1) { 
-                  qHtml = `Léo a <strong>${fmt(q.calcVal)} ${unitWithEmoji}</strong>.<br>C'est <strong>${fracStr}</strong> de ce que j'ai.<br>Combien ai-je de ${cleanUnit} ?`;
+                  qHtml = `Léo a <strong>${fmt(c)} ${avecEmoji(c)}</strong>.<br>C'est <strong>${fracStr}</strong> de ce que j'ai.<br>Combien ai-je ${deNom(nom)} ?`;
               } else {
-                  let startWord = fracStr.charAt(0).toUpperCase() + fracStr.slice(1);
-                  qHtml = `<strong>${startWord}</strong> de mon paquet représente <strong>${fmt(q.calcVal)} ${unitWithEmoji}</strong>.<br>Combien y a-t-il de ${cleanUnit} au total dans le paquet ?`;
+                  qHtml = `<strong>${fracCap}</strong> de mon paquet ${pl ? 'représentent' : 'représente'} <strong>${fmt(c)} ${avecEmoji(c)}</strong>.<br>Combien y a-t-il ${deNom(nom)} au total dans le paquet ?`;
               }
-              sentenceLine = `Le total est de ${fmt(t)} ${cleanUnit}.`;
+              sentenceLine = `Le total est de ${fmt(t)} ${accord(t)}.`;
           } else if (q.mode === 'find_frac') {
               if (q.den === 1) {
-                  qHtml = `J'ai <strong>${fmt(t)} ${unitWithEmoji}</strong>. Léo en a <strong>${fmt(q.calcVal)}</strong>.<br>Quel mot (le double, le triple...) décrit la quantité de Léo ?`;
-                  sentenceLine = `C'est ${fracMathStr}.`;
+                  qHtml = `J'ai <strong>${fmt(t)} ${avecEmoji(t)}</strong>. Léo en a <strong>${fmt(c)}</strong>.<br>Quel mot (le double, le triple...) décrit la quantité de Léo ?`;
+                  sentenceLine = `C'est ${getFractionNaturalText(q.num, 1)}.`;
               } else {
-                  qHtml = `J'ai pris <strong>${fmt(q.calcVal)} ${unitWithEmoji}</strong> dans un paquet qui en contenait <strong>${fmt(t)}</strong>.<br>Quelle fraction du paquet ai-je prise ?`;
+                  qHtml = `J'ai pris <strong>${fmt(c)} ${avecEmoji(c)}</strong> dans un paquet qui en contenait <strong>${fmt(t)}</strong>.<br>Quelle fraction du paquet ai-je prise ?`;
                   sentenceLine = `J'ai pris ${fracMathStr} du paquet.`;
               }
           } else { 
               if (q.den === 1) { 
-                  qHtml = `Léo a <strong>${fmt(t)} ${unitWithEmoji}</strong>. J'en ai <strong>${fracStr}</strong>.<br>Combien ai-je de ${cleanUnit} ?`;
-                  sentenceLine = `J'ai ${fmt(q.calcVal)} ${cleanUnit}.`;
+                  qHtml = `Léo a <strong>${fmt(t)} ${avecEmoji(t)}</strong>. J'en ai <strong>${fracStr}</strong>.<br>Combien ai-je ${deNom(nom)} ?`;
+                  sentenceLine = `J'ai ${fmt(c)} ${accord(c)}.`;
               } else {
-                  qHtml = `J'ai un paquet de <strong>${fmt(t)} ${unitWithEmoji}</strong>.<br>Je veux en prendre <strong>${fracStr}</strong>.<br>Combien dois-je en prendre ?`;
-                  sentenceLine = `Je dois en prendre ${fmt(q.calcVal)} ${cleanUnit}.`;
+                  qHtml = `J'ai un paquet de <strong>${fmt(t)} ${avecEmoji(t)}</strong>.<br>Je veux en prendre <strong>${fracStr}</strong>.<br>Combien dois-je en prendre ?`;
+                  sentenceLine = `Je dois en prendre ${fmt(c)} ${accord(c)}.`;
               }
           }
 
           if (q.mode === 'find_frac') {
-              mathLine = q.den === 1 ? `${fmt(t)} &times; ? = ${fmt(q.calcVal)} ➔ ${fracMathStr}` : `${fmt(q.calcVal)} sur ${fmt(t)} = ${fracMathStr}`;
+              mathLine = q.den === 1 ? `${fmt(t)} &times; ? = ${fmt(c)} ➔ ${fracMathStr}` : `${fmt(c)} sur ${fmt(t)} = ${fracMathStr}`;
           } else if (q.mode === 'find_total') {
-              mathLine = `${fracMathStr} = ${fmt(q.calcVal)} ➔ Le Tout = ${fmt(t)}`;
+              mathLine = ligneDuTout(q, formatSetting);
           } else if (q.mode === 'var_reste' || q.mode === 'var_dim') {
               let part = (t / q.den) * q.num;
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(q.calcVal)}`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(c)}`;
           } else if (q.mode === 'var_aug') {
               let part = (t / q.den) * q.num;
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} + ${fmt(part)} = ${fmt(q.calcVal)}`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} + ${fmt(part)} = ${fmt(c)}`;
           } else {
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(q.calcVal)}`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(c)}`;
           }
 
       } else {
@@ -662,78 +725,85 @@
           if (q.mode === 'var_reste') {
               if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `J'avais <strong>${fmt(t)} €</strong>. J'ai dépensé <strong>${fracStr}</strong> de mon argent.<br>Combien me reste-t-il ?`; }
               else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Sur un trajet de <strong>${fmt(t)} km</strong>, j'ai déjà parcouru <strong>${fracStr}</strong>.<br>Combien de kilomètres me reste-t-il à faire ?`; }
-              else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `Une cuve contenait <strong>${fmt(t)} L</strong> d'eau. On en a utilisé <strong>${fracStr}</strong>.<br>Combien de litres reste-t-il dans la cuve ?`; }
-              else if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Sur un examen de <strong>${fmt(t)} min</strong>, j'ai passé <strong>${fracStr}</strong> du temps sur un exercice.<br>Combien de temps me reste-t-il ?`; }
+              else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `${capObjet} contenait <strong>${fmt(t)} L</strong> d'eau. On en a utilisé <strong>${fracStr}</strong>.<br>Combien de litres reste-t-il dans ${capDef} ?`; }
+              else if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `J'ai prévu <strong>${fmt(t)} min</strong> pour un travail. J'en ai déjà utilisé <strong>${fracStr}</strong>.<br>Combien de temps me reste-t-il ?`; }
               else if (cType === 'brut') { qHtml = `Calcule le reste si l'on enlève <strong>${fracStr}</strong> de <strong>${fmt(t)}${unit}</strong>.`; }
-              else { unit = " kg"; cleanUnit = "kg"; qHtml = `On a consommé <strong>${fracStr}</strong> d'un sac de riz de <strong>${fmt(t)} kg</strong>.<br>Combien pèse le reste du sac ?`; }
+              else { unit = " kg"; cleanUnit = "kg"; qHtml = `Une réserve contenait <strong>${fmt(t)} kg</strong> de riz. On en a utilisé <strong>${fracStr}</strong>.<br>Quelle masse de riz reste-t-il ?`; }
               
               let part = (t / q.den) * q.num;
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(q.calcVal)}`;
-              sentenceLine = cleanUnit ? `Il reste ${fmt(q.calcVal)} ${cleanUnit}.` : `Il reste ${fmt(q.calcVal)}.`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(c)}`;
+              sentenceLine = cleanUnit ? `Il reste ${fmt(c)} ${cleanUnit}.` : `Il reste ${fmt(c)}.`;
           }
           else if (q.mode === 'var_dim') {
               if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Un objet coûtait <strong>${fmt(t)} €</strong>. Son prix baisse ${dePrefix}<strong>${fracStr}</strong>.<br>Quel est son nouveau prix ?`; }
               else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${ecoleLieuCap} de <strong>${fmt(t)} élèves</strong> voit ses effectifs baisser ${dePrefix}<strong>${fracStr}</strong>.<br>Combien d'élèves y a-t-il cette année ?`; }
-              else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Mon sac pesait <strong>${fmt(t)} kg</strong>. J'ai retiré <strong>${fracStr}</strong> de son poids.<br>Combien pèse-t-il maintenant ?`; }
+              else if (cType === 'poids') {
+                  unit = " kg"; cleanUnit = "kg";
+                  qHtml = t <= 30
+                      ? `Mon sac pesait <strong>${fmt(t)} kg</strong>. J'ai retiré <strong>${fracStr}</strong> de son poids.<br>Combien pèse-t-il maintenant ?`
+                      : `Un camion transportait <strong>${fmt(t)} kg</strong> de sable. On en a déchargé <strong>${fracStr}</strong>.<br>Quelle masse de sable reste-t-il dans le camion ?`;
+              }
               else if (cType === 'brut') { qHtml = `Diminue <strong>${fmt(t)}${unit}</strong> ${dePrefix}<strong>${fracStr}</strong> de sa quantité totale.`; }
               else { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet prenait <strong>${fmt(t)} min</strong>. On a réduit le temps ${dePrefix}<strong>${fracStr}</strong>.<br>Quelle est la nouvelle durée ?`; }
               
               let part = (t / q.den) * q.num;
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(q.calcVal)}`;
-              sentenceLine = cleanUnit ? `Le nouveau total est ${fmt(q.calcVal)} ${cleanUnit}.` : `On trouve ${fmt(q.calcVal)}.`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} - ${fmt(part)} = ${fmt(c)}`;
+              sentenceLine = cleanUnit ? `Le nouveau total est ${fmt(c)} ${cleanUnit}.` : `On trouve ${fmt(c)}.`;
           }
           else if (q.mode === 'var_aug') {
               if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Un objet coûte <strong>${fmt(t)} €</strong>. Son prix augmente ${dePrefix}<strong>${fracStr}</strong>.<br>Quel est son nouveau prix ?`; }
               else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${ecoleLieuCap} de <strong>${fmt(t)} élèves</strong> voit ses effectifs augmenter ${dePrefix}<strong>${fracStr}</strong>.<br>Combien d'élèves y a-t-il cette année ?`; }
               else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Un trajet de <strong>${fmt(t)} km</strong> a été rallongé ${dePrefix}<strong>${fracStr}</strong> suite à des travaux.<br>Quelle est la nouvelle distance ?`; }
               else if (cType === 'brut') { qHtml = `Augmente <strong>${fmt(t)}${unit}</strong> ${dePrefix}<strong>${fracStr}</strong> de sa quantité totale.`; }
-              else { unit = " min"; cleanUnit = "min"; qHtml = `Une réunion de <strong>${fmt(t)} min</strong> a débordé et pris <strong>${fracStr}</strong> de temps en plus.<br>Combien de temps a-t-elle duré au total ?`; }
+              else { unit = " min"; cleanUnit = "min"; qHtml = `Un travail devait durer <strong>${fmt(t)} min</strong>. Il a pris <strong>${fracStr}</strong> de ce temps en plus.<br>Combien de temps a-t-il duré au total ?`; }
               
               let part = (t / q.den) * q.num;
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} + ${fmt(part)} = ${fmt(q.calcVal)}`;
-              sentenceLine = cleanUnit ? `Le nouveau total est ${fmt(q.calcVal)} ${cleanUnit}.` : `On trouve ${fmt(q.calcVal)}.`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(part)}<br>${fmt(t)} + ${fmt(part)} = ${fmt(c)}`;
+              sentenceLine = cleanUnit ? `Le nouveau total est ${fmt(c)} ${cleanUnit}.` : `On trouve ${fmt(c)}.`;
           }
           else if (q.mode === 'find_total') {
-              if (q.den === 1) { 
-                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet a été rallongé et dure <strong>${fmt(q.calcVal)} min</strong>. Il représente <strong>${fracStr}</strong> du trajet initial.<br>Quelle était la durée initiale ?`; }
-                  else if (cType === 'brut') { qHtml = `<strong>${fracStr}</strong> d'une quantité vaut <strong>${fmt(q.calcVal)}${unit}</strong>.<br>Quelle est cette quantité totale ?`; } 
-                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Le nouveau prix d'un objet est <strong>${fmt(q.calcVal)} €</strong>, ce qui représente <strong>${fracStr}</strong> de son prix de départ.<br>Quel était le prix de départ ?`; } 
-                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Une école compte <strong>${fmt(q.calcVal)} élèves</strong>, ce qui représente <strong>${fracStr}</strong> d'une petite école voisine.<br>Combien y a-t-il d'élèves dans la petite école ?`; } 
-                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Tu as parcouru <strong>${fmt(q.calcVal)} km</strong>, ce qui est <strong>${fracStr}</strong> de la distance d'hier.<br>Quelle distance as-tu parcourue hier ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Un colis pèse <strong>${fmt(q.calcVal)} kg</strong>, soit <strong>${fracStr}</strong> d'un petit paquet.<br>Quel est le poids du petit paquet ?`; }
-                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `Une cuve contient <strong>${fmt(q.calcVal)} L</strong>, ce qui représente <strong>${fracStr}</strong> d'un seau.<br>Quelle est la contenance du seau ?`; }
-              } else { 
-                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `<strong>${fracStr}</strong> d'un trajet prend <strong>${fmt(q.calcVal)} min</strong>.<br>Quelle est la durée totale ?`; }
-                  else if (cType === 'brut') { qHtml = `<strong>${fracStr}</strong> d'une quantité vaut <strong>${fmt(q.calcVal)}${unit}</strong>.<br>Quelle est cette quantité totale ?`; } 
-                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `<strong>${fracStr}</strong> du prix d'${argentObjet} correspond à <strong>${fmt(q.calcVal)} €</strong>.<br>Quel est le prix total ?`; } 
-                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Dans ${ecoleLieu}, <strong>${fracStr}</strong> des élèves font du sport. Cela représente <strong>${fmt(q.calcVal)} élèves</strong>.<br>Combien y a-t-il d'élèves au total ?`; } 
-                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Tu as parcouru <strong>${fmt(q.calcVal)} km</strong>, ce qui représente <strong>${fracStr}</strong> du trajet.<br>Quelle est la distance totale ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `<strong>${fracStr}</strong> du poids d'${poidsObjet} pèse <strong>${fmt(q.calcVal)} kg</strong>.<br>Quel est le poids total ?`; }
-                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `${capObjet} contient <strong>${fmt(q.calcVal)} L</strong>, ce qui représente <strong>${fracStr}</strong> de sa contenance.<br>Quelle est la contenance totale ?`; }
+              // (les sortes « Trouver le tout » ont toujours une vraie fraction : den ≠ 1)
+              if (cType === 'temps') {
+                  unit = " min"; cleanUnit = "min";
+                  qHtml = plusQueLeTout
+                      ? `Après un détour, un trajet dure <strong>${fmt(c)} min</strong>. C'est <strong>${fracStr}</strong> de sa durée habituelle.<br>Quelle est sa durée habituelle ?`
+                      : `<strong>${fracCap}</strong> d'un trajet ${pl ? 'prennent' : 'prend'} <strong>${fmt(c)} min</strong>.<br>Quelle est la durée totale ?`;
               }
-              mathLine = `${fracMathStr} = ${fmt(q.calcVal)} ➔ Le Tout = ${fmt(t)}`;
+              else if (cType === 'brut') { qHtml = `<strong>${fracCap}</strong> d'une quantité ${pl ? 'valent' : 'vaut'} <strong>${fmt(c)}${unit}</strong>.<br>${plusQueLeTout ? 'Quelle est cette quantité ?' : 'Quelle est cette quantité totale ?'}`; } 
+              else if (cType === 'argent') {
+                  unit = " €"; cleanUnit = "€";
+                  qHtml = plusQueLeTout
+                      ? `Après une hausse, ${argentObjet} coûte <strong>${fmt(c)} €</strong>. C'est <strong>${fracStr}</strong> de son ancien prix.<br>Quel était son ancien prix ?`
+                      : `<strong>${fracCap}</strong> du prix d'${argentObjet} ${pl ? 'correspondent' : 'correspond'} à <strong>${fmt(c)} €</strong>.<br>Quel est le prix total ?`;
+              } 
+              else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Dans ${ecoleLieu}, <strong>${fracStr}</strong> des élèves font du sport. Cela représente <strong>${fmt(c)} élèves</strong>.<br>Combien y a-t-il d'élèves au total ?`; } 
+              else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Tu as parcouru <strong>${fmt(c)} km</strong>, ce qui représente <strong>${fracStr}</strong> du trajet.<br>Quelle est la distance totale ?`; }
+              else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `<strong>${fracCap}</strong> du poids d'${poidsObjet}, c'est <strong>${fmt(c)} kg</strong>.<br>Combien pèse ${poidsDef} ?`; }
+              else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `${capObjet} contient <strong>${fmt(c)} L</strong>, ce qui représente <strong>${fracStr}</strong> de sa contenance.<br>Quelle est la contenance totale ?`; }
+              mathLine = ligneDuTout(q, formatSetting);
               sentenceLine = cleanUnit ? `Le total est de ${fmt(t)} ${cleanUnit}.` : `Le total est de ${fmt(t)}.`;
           }
           else if (q.mode === 'find_frac') {
               if (q.den === 1) { 
-                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet passait de <strong>${fmt(t)} min</strong> à <strong>${fmt(q.calcVal)} min</strong>.<br>Quel mot (le double, le triple...) décrit ce rallongement ?`; }
-                  else if (cType === 'brut') { qHtml = `Quel terme mathématique (le double, le triple...) décrit le passage de <strong>${fmt(t)}${unit}</strong> à <strong>${fmt(q.calcVal)}${unit}</strong> ?`; } 
-                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Le prix est passé de <strong>${fmt(t)} €</strong> à <strong>${fmt(q.calcVal)} €</strong>.<br>Combien de fois est-il plus cher ?`; } 
-                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Une école passe de <strong>${fmt(t)}</strong> à <strong>${fmt(q.calcVal)} élèves</strong>.<br>Par combien les effectifs ont-ils été multipliés ?`; } 
-                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `La distance passe de <strong>${fmt(t)} km</strong> à <strong>${fmt(q.calcVal)} km</strong>.<br>Quel terme décrit cette différence ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Le poids passe de <strong>${fmt(t)} kg</strong> à <strong>${fmt(q.calcVal)} kg</strong>.<br>Quel mot permet de décrire cet écart ?`; }
-                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `La contenance passe de <strong>${fmt(t)} L</strong> à <strong>${fmt(q.calcVal)} L</strong>.<br>Combien de fois est-elle plus grande ?`; }
-                  mathLine = `${fmt(t)} &times; ? = ${fmt(q.calcVal)} ➔ ${fracMathStr}`;
-                  sentenceLine = `C'est ${fracMathStr}.`;
+                  // « Trouver un multiple » : la réponse est un mot (« C'est le triple »), pas un écart ni un nombre de fois
+                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet durait <strong>${fmt(t)} min</strong>. Il dure maintenant <strong>${fmt(c)} min</strong>.<br>Quel mot décrit la nouvelle durée par rapport à l'ancienne ?`; }
+                  else if (cType === 'brut') { qHtml = `Quel terme mathématique (le double, le triple...) décrit le passage de <strong>${fmt(t)}${unit}</strong> à <strong>${fmt(c)}${unit}</strong> ?`; } 
+                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Le prix est passé de <strong>${fmt(t)} €</strong> à <strong>${fmt(c)} €</strong>.<br>Quel mot décrit le nouveau prix par rapport à l'ancien ?`; } 
+                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${t < 40 ? 'Un groupe' : 'Une école'} passe de <strong>${fmt(t)}</strong> à <strong>${fmt(c)} élèves</strong>.<br>Quel mot décrit le nouvel effectif par rapport à l'ancien ?`; } 
+                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `La distance passe de <strong>${fmt(t)} km</strong> à <strong>${fmt(c)} km</strong>.<br>Quel mot décrit la nouvelle distance par rapport à l'ancienne ?`; }
+                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Le poids passe de <strong>${fmt(t)} kg</strong> à <strong>${fmt(c)} kg</strong>.<br>Quel mot décrit le nouveau poids par rapport à l'ancien ?`; }
+                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `La contenance passe de <strong>${fmt(t)} L</strong> à <strong>${fmt(c)} L</strong>.<br>Quel mot décrit la nouvelle contenance par rapport à l'ancienne ?`; }
+                  mathLine = `${fmt(t)} &times; ? = ${fmt(c)} ➔ ${fracMathStr}`;
+                  sentenceLine = `C'est ${getFractionNaturalText(q.num, 1)}.`;
               } else { 
-                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet initial de <strong>${fmt(t)} min</strong> a été raccourci. On a mis <strong>${fmt(q.calcVal)} min</strong>.<br>Quelle fraction de la durée initiale cela représente-t-il ?`; }
-                  else if (cType === 'brut') { qHtml = `Quelle fraction représente <strong>${fmt(q.calcVal)}${unit}</strong> par rapport à <strong>${fmt(t)}${unit}</strong> ?`; } 
-                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `${argentObjet.charAt(0).toUpperCase() + argentObjet.slice(1)} coûtait <strong>${fmt(t)} €</strong>. Le nouveau prix est de <strong>${fmt(q.calcVal)} €</strong>.<br>Quelle fraction du prix de base cela représente-t-il ?`; } 
-                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${ecoleLieuCap} de <strong>${fmt(t)} élèves</strong> compte <strong>${fmt(q.calcVal)} externes</strong>.<br>Quelle fraction cela représente-t-il ?`; } 
-                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Sur ${distLieu} de <strong>${fmt(t)} km</strong>, <strong>${fmt(q.calcVal)} km</strong> ont été parcourus.<br>Quelle fraction du trajet a été effectuée ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `${poidsObjet.charAt(0).toUpperCase() + poidsObjet.slice(1)} pèse <strong>${fmt(t)} kg</strong>. Un deuxième objet pèse <strong>${fmt(q.calcVal)} kg</strong>.<br>Quelle fraction du premier objet représente le second ?`; }
-                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `Sur ${capObjet.toLowerCase()} de <strong>${fmt(t)} L</strong>, on a utilisé <strong>${fmt(q.calcVal)} L</strong>.<br>Quelle fraction a été utilisée ?`; }
-                  mathLine = `${fmt(q.calcVal)} sur ${fmt(t)} = ${fracMathStr}`;
+                  if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet initial de <strong>${fmt(t)} min</strong> a été raccourci. On a mis <strong>${fmt(c)} min</strong>.<br>Quelle fraction de la durée initiale cela représente-t-il ?`; }
+                  else if (cType === 'brut') { qHtml = `Quelle fraction représente <strong>${fmt(c)}${unit}</strong> par rapport à <strong>${fmt(t)}${unit}</strong> ?`; } 
+                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `${majuscule(argentObjet)} coûtait <strong>${fmt(t)} €</strong>. Le nouveau prix est de <strong>${fmt(c)} €</strong>.<br>Quelle fraction du prix de base cela représente-t-il ?`; } 
+                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${ecoleLieuCap} de <strong>${fmt(t)} élèves</strong> compte <strong>${fmt(c)} externes</strong>.<br>Les externes représentent quelle fraction des élèves ?`; } 
+                  else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Sur ${distLieu} de <strong>${fmt(t)} km</strong>, <strong>${fmt(c)} km</strong> ont été parcourus.<br>Quelle fraction du trajet a été effectuée ?`; }
+                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `${majuscule(poidsObjet)} pèse <strong>${fmt(t)} kg</strong>. On en retire <strong>${fmt(c)} kg</strong>.<br>Quelle fraction du poids a-t-on retirée ?`; }
+                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `${capObjet} contenait <strong>${fmt(t)} L</strong> d'eau. On en a utilisé <strong>${fmt(c)} L</strong>.<br>Quelle fraction de l'eau a-t-on utilisée ?`; }
+                  mathLine = `${fmt(c)} sur ${fmt(t)} = ${fracMathStr}`;
                   sentenceLine = `Cela représente ${fracMathStr}.`;
               }
           }
@@ -742,31 +812,60 @@
                   if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Calcule <strong>${fracStr}</strong> de <strong>${fmt(t)} min</strong>.`; }
                   else if (cType === 'brut') { qHtml = `Calcule <strong>${fracStr}</strong> de <strong>${fmt(t)}${unit}</strong>.`; } 
                   else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Un objet coûte <strong>${fmt(t)} €</strong>. Un autre coûte <strong>${fracStr}</strong>.<br>Combien coûte le deuxième objet ?`; } 
-                  else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Il y a <strong>${fmt(t)} élèves</strong> dans une classe. Une école en possède <strong>${fracStr}</strong>.<br>Combien y a-t-il d'élèves dans cette école ?`; } 
+                  else if (cType === 'ecole') {
+                      unit = " élèves"; cleanUnit = "élèves";
+                      qHtml = t < 40
+                          ? `Un groupe compte <strong>${fmt(t)} élèves</strong>. Un autre en compte <strong>${fracStr}</strong>.<br>Combien d'élèves y a-t-il dans le deuxième groupe ?`
+                          : `Une école compte <strong>${fmt(t)} élèves</strong>. Une autre en compte <strong>${fracStr}</strong>.<br>Combien d'élèves y a-t-il dans la deuxième école ?`;
+                  } 
                   else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Un trajet fait <strong>${fmt(t)} km</strong>. Un autre fait <strong>${fracStr}</strong>.<br>Combien de kilomètres fait le deuxième trajet ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Un colis pèse <strong>${fmt(t)} kg</strong>. Un autre pèse <strong>${fracStr}</strong>.<br>Combien pèse le deuxième colis ?`; }
-                  else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `Un seau contient <strong>${fmt(t)} L</strong>. Une cuve en contient <strong>${fracStr}</strong>.<br>Combien de litres contient la cuve ?`; }
+                  else if (cType === 'poids') {
+                      unit = " kg"; cleanUnit = "kg";
+                      const p = t <= 10 ? 'colis' : 'chargement';
+                      qHtml = `Un ${p} pèse <strong>${fmt(t)} kg</strong>. Un autre pèse <strong>${fracStr}</strong>.<br>Combien pèse le deuxième ${p} ?`;
+                  }
+                  else if (cType === 'capacite') {
+                      unit = " L"; cleanUnit = "L";
+                      qHtml = t <= 20
+                          ? `Un seau contient <strong>${fmt(t)} L</strong>. Une cuve en contient <strong>${fracStr}</strong>.<br>Combien de litres contient la cuve ?`
+                          : `Une cuve contient <strong>${fmt(t)} L</strong>. Une citerne en contient <strong>${fracStr}</strong>.<br>Combien de litres contient la citerne ?`;
+                  }
               } else { 
                   if (cType === 'temps') { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet dure <strong>${fmt(t)} min</strong>. Calcule <strong>${fracStr}</strong> de cette durée.`; }
                   else if (cType === 'brut') { qHtml = `Calcule <strong>${fracStr}</strong> de <strong>${fmt(t)}${unit}</strong>.`; } 
-                  else if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `${argentObjet.charAt(0).toUpperCase() + argentObjet.slice(1)} coûte <strong>${fmt(t)} €</strong>. Tu dois payer <strong>${fracStr}</strong> du prix.<br>Quel montant dois-tu payer ?`; } 
+                  else if (cType === 'argent') {
+                      unit = " €"; cleanUnit = "€";
+                      qHtml = plusQueLeTout
+                          ? `${majuscule(argentObjet)} coûte <strong>${fmt(t)} €</strong>. Un autre coûte <strong>${fracStr}</strong> de ce prix.<br>Combien coûte le deuxième ${argentNom} ?`
+                          : `${majuscule(argentObjet)} coûte <strong>${fmt(t)} €</strong>. Tu dois payer <strong>${fracStr}</strong> du prix.<br>Quel montant dois-tu payer ?`;
+                  } 
                   else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `Dans ${ecoleLieu} de <strong>${fmt(t)} élèves</strong>, <strong>${fracStr}</strong> mangent à la cantine.<br>Combien d'élèves mangent à la cantine ?`; } 
                   else if (cType === 'distance') { unit = " km"; cleanUnit = "km"; qHtml = `Sur ${distLieu} de <strong>${fmt(t)} km</strong>, tu as parcouru <strong>${fracStr}</strong>.<br>Combien de kilomètres as-tu parcourus ?`; }
-                  else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `${poidsObjet.charAt(0).toUpperCase() + poidsObjet.slice(1)} pèse <strong>${fmt(t)} kg</strong>. Tu dois soulever <strong>${fracStr}</strong> de ce poids.<br>Quelle masse cela représente-t-il ?`; }
+                  else if (cType === 'poids') {
+                      unit = " kg"; cleanUnit = "kg";
+                      qHtml = t > 50
+                          ? `${majuscule(poidsObjet)} pèse <strong>${fmt(t)} kg</strong>. On en décharge <strong>${fracStr}</strong>.<br>Quelle masse a-t-on déchargée ?`
+                          : `${majuscule(poidsObjet)} pèse <strong>${fmt(t)} kg</strong>. Tu dois soulever <strong>${fracStr}</strong> de ce poids.<br>Quelle masse cela représente-t-il ?`;
+                  }
                   else if (cType === 'capacite') { unit = " L"; cleanUnit = "L"; qHtml = `${capObjet} contient <strong>${fmt(t)} L</strong> d'eau. On en récupère <strong>${fracStr}</strong>.<br>Combien de litres a-t-on récupérés ?`; }
               }
-              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(q.calcVal)}`;
-              sentenceLine = cleanUnit ? `On trouve ${fmt(q.calcVal)} ${cleanUnit}.` : `On trouve ${fmt(q.calcVal)}.`;
+              mathLine = `${fracMathStr} de ${fmt(t)} = ${fmt(c)}`;
+              sentenceLine = cleanUnit ? `On trouve ${fmt(c)} ${cleanUnit}.` : `On trouve ${fmt(c)}.`;
           }
       }
+
+      // un nombre ne quitte pas son unité en fin de ligne, dans les deux modes et sur la fiche
+      qHtml = insecables(qHtml);
+      sentenceLine = insecables(sentenceLine);
 
       let cHtml = `
           <div style="font-size: 0.65em; margin-bottom: 8px; color: var(--muted); font-weight: 600; line-height: 1.3;">${mathLine}</div>
           <div style="font-size: 1.1em; color: var(--success);">${sentenceLine}</div>
       `;
 
-      // lot 2 : « uniteRep », « mathLine », « sentenceLine » servent à « Je m'entraîne » (aucun tirage en plus)
-      return { qHtml, cHtml, unit, uniteRep: cleanUnit, mathLine, sentenceLine };
+      // lot 2 : « uniteRep », « mathLine », « sentenceLine » servent à « Je m'entraîne » (aucun tirage en plus) ;
+      // lot 3 : « uniteRep1 », le nom au singulier quand l'élève tape 1 (niveau 0)
+      return { qHtml, cHtml, unit, uniteRep: cleanUnit, uniteRep1: cleanUnit1, mathLine, sentenceLine };
     }
 
     function getBaseData(den, num, level) {
@@ -829,14 +928,14 @@
       return { totalVal, forcedTheme };
     }
 
-    function createUniqueQuestion(type, level, typeIndex) {
+    function createUniqueQuestion(type, level, typeIndex, historique = questionHistory) {
       let attempts = 0;
       let q = null;
       while (attempts < 100) {
           q = buildQuestionLogic(type, level, typeIndex);
           let key = `${q.den}-${q.num}-${q.totalVal}-${q.mode}`;
-          if (!questionHistory.has(key)) {
-              questionHistory.add(key);
+          if (!historique.has(key)) {
+              historique.add(key);
               return q;
           }
           attempts++;
@@ -900,45 +999,53 @@
       let q = { num, den, totalVal, calcVal, mode, phase: 0, forcedTheme: data.forcedTheme, level: level };
       let texts = buildText(q);
       q.qHtml = texts.qHtml; q.cHtml = texts.cHtml; q.unit = texts.unit;
-      q.uniteRep = texts.uniteRep; q.mathLine = texts.mathLine; q.sentenceLine = texts.sentenceLine;
+      q.uniteRep = texts.uniteRep; q.uniteRep1 = texts.uniteRep1; q.mathLine = texts.mathLine; q.sentenceLine = texts.sentenceLine;
       return q;
     }
 
-    function getQuizData() {
-      const checkboxes = document.querySelectorAll('.theme-grid input[type="checkbox"]:checked');
-      if (checkboxes.length === 0) { alert("⚠️ Cochez au moins un type de question !"); return false; }
-      
-      quizSeed = initSeed();
-      let types = Array.from(checkboxes).map(cb => cb.value);
-      let targetCount = parseInt(document.getElementById('selCount').value, 10);
-      const level = parseInt(document.getElementById('selLevel').value, 10); 
-      
+    // la série d'une seed (lot 3 : sortie de getQuizData pour que le lien sache si la série est plus courte) ;
+    // mêmes tirages, dans le même ordre, qu'avant
+    function tirerSerie(types, level, targetCount, seed) {
+      setSeed(seed);
       let distributedTypes = [];
       for (let i = 0; i < targetCount; i++) { distributedTypes.push(types[i % types.length]); }
       for (let i = distributedTypes.length - 1; i > 0; i--) {
           const j = Math.floor(seededRandom() * (i + 1));
           [distributedTypes[i], distributedTypes[j]] = [distributedTypes[j], distributedTypes[i]];
       }
-
-      quizData = [];
-      questionHistory.clear();
-      let typeCounters = {};
-
+      const serie = [], historique = new Set(), typeCounters = {};
       for (let i = 0; i < targetCount; i++) {
         let t = distributedTypes[i];
         if (typeCounters[t] === undefined) typeCounters[t] = 0;
-        let q = createUniqueQuestion(t, level, typeCounters[t]);
+        let q = createUniqueQuestion(t, level, typeCounters[t], historique);
         if (q !== null) {
-            quizData.push(q);
+            serie.push(q);
             typeCounters[t]++;
         }
       }
+      return serie;
+    }
+
+    function getQuizData() {
+      const checkboxes = document.querySelectorAll('.theme-grid input[type="checkbox"]:checked');
+      if (checkboxes.length === 0) { montrerMessage("⚠️ Cochez au moins un type de question !"); return false; }
+      
+      const s = initSeed();
+      if (s === null) return false;
+      quizSeed = s;
+      let types = Array.from(checkboxes).map(cb => cb.value);
+      let targetCount = parseInt(document.getElementById('selCount').value, 10);
+      const level = parseInt(document.getElementById('selLevel').value, 10); 
+
+      quizData = tirerSerie(types, level, targetCount, quizSeed);
+      questionHistory = new Set(quizData.map(q => `${q.den}-${q.num}-${q.totalVal}-${q.mode}`));
 
       if (quizData.length === 0) {
-          alert("Impossible de générer des questions avec ces paramètres.");
+          montrerMessage("Impossible de générer des questions avec ces paramètres.");
           return false;
       }
-      
+      // lot 3 : une série plus courte que demandé est annoncée (« Dixième » seul au niveau 0 : 2 questions possibles)
+      montrerMessage(seriePlusCourte(quizData.length, targetCount));
       return true;
     }
 
@@ -1719,6 +1826,7 @@
             drawSVGFraction(q, isCorr, stage, 0, reqW);
         }
         cadrerSchema(stage);
+        lisibleAuTelephone(stage, q, isCorr);
       }
       updateThumbnails();
     }
@@ -1733,6 +1841,116 @@
       if (!bb || !bb.width) return;
       const m = 8;
       svg.setAttribute("viewBox", `${(bb.x - m).toFixed(1)} ${(bb.y - m).toFixed(1)} ${(bb.width + 2*m).toFixed(1)} ${(bb.height + 2*m).toFixed(1)}`);
+    }
+
+    // lot 3, téléphone (choix du 04/12 : option B) : les mots ne descendent plus sous 16 px à l'écran.
+    // 1. Un schéma plus large que le tout passe à la ligne : un tout par ligne (5/2 = trois lignes ; une augmentation :
+    //    le tout, puis les parts en plus), l'accolade du dessous se redresse à droite des lignes.
+    // 2. Les mots ou nombres des cases trop étroites sortent dans une légende sous le schéma (« Chaque case = un dixième »).
+    // 3. Les autres textes passent à 16 px au moins. Ordinateur, tablette et fiche imprimée : rien ne change.
+    const LISIBLE = 16;
+    function estEmoji(s) { return /\p{Extended_Pictographic}/u.test(s); }
+    function lisibleAuTelephone(svg, q, isCorr) {
+      const leg = document.getElementById('legendeTel');
+      if (leg) { leg.hidden = true; leg.textContent = ''; }
+      if (!telephone() || !svg.getBBox) return;
+      const wTop = 600, wPart = wTop / (q.den === 1 ? q.num : q.den);
+      const xStart = (q.mode === 'var_aug' || (q.den !== 1 && q.num > q.den))
+        ? (getReqW(q) - wPart * (q.mode === 'var_aug' ? (q.den === 1 ? q.num : q.den) + q.num : Math.max(q.den, q.num))) / 2
+        : (getReqW(q) - wTop) / 2;
+      const yBot = 120, hBar = 60;
+      try {
+        if (q.mode === 'var_aug' || (q.den !== 1 && q.num > q.den)) uneLigneParTout(svg, q, xStart, yBot, hBar);
+        const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+        if (!r.width || !vb.width) return;
+        const s = Math.min(r.width / vb.width, r.height / vb.height || Infinity);
+        // les textes des cases : le plus petit rectangle de la hauteur d'une barre qui contient le point d'ancrage
+        const rects = Array.from(svg.querySelectorAll('rect')).filter(x => Math.abs(parseFloat(x.getAttribute('height')) - hBar) < 0.5 && parseFloat(x.getAttribute('width')) < wTop - 1);
+        const cases = [];
+        for (const t of svg.querySelectorAll('text')) {
+          if (estEmoji(t.textContent) || t.textContent === '?') continue;
+          const m = t.transform.baseVal.consolidate();
+          const dx = m ? m.matrix.e : 0, dy = m ? m.matrix.f : 0;
+          const x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y'));
+          let best = null;
+          for (const rc of rects) {
+            const rm = rc.transform.baseVal.consolidate(), rx = parseFloat(rc.getAttribute('x')) + (rm ? rm.matrix.e : 0), ry = parseFloat(rc.getAttribute('y')) + (rm ? rm.matrix.f : 0), rw = parseFloat(rc.getAttribute('width'));
+            if (x + dx >= rx - 0.5 && x + dx <= rx + rw + 0.5 && y + dy >= ry && y + dy <= ry + hBar && (!best || rw < best.w)) best = { w: rw, cle: `${rx.toFixed(1)}|${ry.toFixed(1)}`, y0: parseFloat(rc.getAttribute('y')) };
+          }
+          if (best) cases.push({ t, ...best, x });
+        }
+        // un rectangle peut porter plusieurs cases (les parts non prises, en pointillés) : une case par abscisse
+        const parRect = new Map();
+        for (const o of cases) { if (!parRect.has(o.cle)) parRect.set(o.cle, new Set()); parRect.get(o.cle).add(o.x.toFixed(1)); }
+        for (const o of cases) { o.w = o.w / parRect.get(o.cle).size; o.cle += '|' + o.x.toFixed(1); }
+        // une case = un mot (« 20 ») ou deux mots l'un sous l'autre (« un / dixième ») : largeur qu'il leur faut à 16 px, sur une ligne
+        const groupes = new Map();
+        for (const o of cases) { if (!groupes.has(o.cle)) groupes.set(o.cle, []); groupes.get(o.cle).push(o); }
+        const largeur = (g) => g.reduce((n, o) => n + o.t.getComputedTextLength() / parseFloat(o.t.getAttribute('font-size')) * LISIBLE, 0) + (g.length - 1) * LISIBLE * 0.3;
+        const tient = (g) => largeur(g) <= g[0].w * s - 8;
+        const etroites = [...groupes.values()].filter(g => Math.abs(g[0].w - wPart) < 0.5);
+        const tropEtroit = etroites.some(g => !tient(g));
+        let mot = '';
+        if (tropEtroit) {
+          const nombres = etroites.map(g => g[0].t.textContent).filter(x => /^[\d,]+$/.test(x));
+          if (nombres.length) mot = (nombres.length > 1 ? 'Chaque case vaut ' : 'Cette case vaut ') + nombres[0];
+          else mot = 'Chaque case = ' + (q.den === 1 ? 'une part' : (q.den === 2 ? 'une moitié' : getFractionNaturalText(1, q.den)));
+          etroites.forEach(g => g.forEach(o => o.t.remove()));
+        }
+        const dansUneCase = new Set();
+        for (const g of groupes.values()) {
+          if (tropEtroit && etroites.includes(g)) continue;
+          g.forEach(o => dansUneCase.add(o.t));
+          if (!tient(g)) continue;   // une case trop petite pour 16 px garde sa taille (elle ne déborde pas)
+          const t0 = g[0].t, fs = Math.max(parseFloat(t0.getAttribute('font-size')), LISIBLE / s);
+          if (g.length > 1) {   // « un / dixième » → « un dixième », sur une ligne, au milieu de la case
+            t0.textContent = g.map(o => o.t.textContent).join(' ');
+            g.slice(1).forEach(o => o.t.remove());
+            t0.setAttribute('y', (g[0].y0 + hBar / 2 + fs * 0.35).toFixed(1));
+          }
+          t0.setAttribute('font-size', fs.toFixed(1));
+        }
+        for (const t of svg.querySelectorAll('text')) {
+          if (estEmoji(t.textContent) || dansUneCase.has(t)) continue;
+          const fs = parseFloat(t.getAttribute('font-size'));
+          if (fs * s < LISIBLE) t.setAttribute('font-size', (LISIBLE / s).toFixed(1));
+        }
+        if (mot && leg) {
+          const fam = q.den === 1 ? q.num : q.den;
+          const r0 = tropEtroit ? rects.find(x => Math.abs(parseFloat(x.getAttribute('width')) - wPart) < 0.5 && !/url\(/.test(x.getAttribute('fill') || '')) : null;
+          const pastille = leg.appendChild(document.createElement('span'));
+          pastille.className = 'pastille';
+          pastille.style.background = (r0 && r0.getAttribute('fill')) || colors[fam] || 'white';
+          leg.appendChild(document.createElement('span')).textContent = mot;
+          leg.hidden = false;
+        }
+      } catch (e) { /* le schéma reste tel quel */ }
+    }
+    function uneLigneParTout(svg, q, xStart, yBot, hBar) {
+      const wTop = 600, pas = hBar + 26, enBas = [], dessous = [];
+      for (const el of Array.from(svg.children)) {
+        let bb; try { bb = el.getBBox(); } catch (e) { continue; }
+        const cy = bb.y + bb.height / 2;
+        if (cy > yBot - 8 && cy < yBot + hBar + 8 && bb.height <= hBar + 12) enBas.push({ el, bb });
+        else if (bb.y >= yBot + hBar) dessous.push({ el, bb });
+      }
+      let lignes = 1;
+      for (const o of enBas) {
+        if (o.el.tagName === 'line' && o.bb.height > hBar) { o.el.remove(); continue; }   // les traits forts entre deux touts
+        const k = Math.max(0, Math.floor((o.bb.x + o.bb.width / 2 - xStart) / wTop + 1e-6));
+        lignes = Math.max(lignes, k + 1);
+        if (k) o.el.setAttribute('transform', `translate(${-k * wTop} ${k * pas})`);
+      }
+      if (lignes < 2) return;
+      let label = null, couleur = '#1f2a44';
+      for (const o of dessous) { if (o.el.tagName === 'text') { label = o.el.textContent; couleur = o.el.getAttribute('fill') || couleur; } o.el.remove(); }
+      if (label !== null) {
+        const x = xStart + wTop + 14, y1 = yBot, y2 = yBot + (lignes - 1) * pas + hBar, m = (y1 + y2) / 2;
+        svg.appendChild(createSVG('path', { d: `M ${x} ${y1} Q ${x + 12} ${y1}, ${x + 12} ${y1 + 10} L ${x + 12} ${m - 8} Q ${x + 12} ${m}, ${x + 18} ${m} Q ${x + 12} ${m}, ${x + 12} ${m + 8} L ${x + 12} ${y2 - 10} Q ${x + 12} ${y2}, ${x} ${y2}`, fill: 'none', stroke: couleur, 'stroke-width': '3' }));
+        const t = createSVG('text', { x: x + 26, y: m + 11, 'font-size': '32', 'font-weight': 'bold', fill: couleur });
+        t.textContent = label; svg.appendChild(t);
+      }
+      cadrerSchema(svg);
     }
 
     function loadSlide(index, startPhase = 0) { currentIndex = index; quizData[currentIndex].phase = startPhase; document.getElementById('btnNext').disabled = false; updateUI(); }
@@ -1777,7 +1995,6 @@
       if (sorte) return `… ${sorte.p}`;
       return '';
     }
-    function insecables(html) { return String(html).replace(/(\d) (?=[A-Za-zÀ-ÿ€])/g, '$1' + NBSP); }
     function motsMultiple(k) { const m = MULTIPLES.find(x => x.k === k); return m ? m.t : ''; }
     // une fraction égale est juste (« deux quarts » pour la moitié) ; la page dit alors le nom le plus simple
     function estJusteFraction(q, n, d) { return !!n && !!d && n * q.den === q.num * d; }
@@ -1857,6 +2074,7 @@
       drawSVGFraction(q, isCorr, stage, 0, reqW);
       document.getElementById('hBox').style.display = 'flex';
       cadrerSchema(stage);
+      lisibleAuTelephone(stage, q, isCorr);
     }
     function texteReponse(q, st) {
       const g = genreDe(q);
@@ -1878,7 +2096,8 @@
       champ.classList.toggle('faux', st.faux || st.etat === 'revoir');
       champ.classList.toggle('juste', st.fini && st.etat !== 'revoir');
       if (g === 'nombre' && !st.fini && !st.faux) champ.appendChild(creer('span', 'car'));
-      if (g === 'nombre' && q.uniteRep) ligne.appendChild(creer('span', '', q.uniteRep));
+      // lot 3 : « 1 pomme » au singulier quand l'élève tape 1 (niveau 0)
+      if (g === 'nombre' && q.uniteRep) ligne.appendChild(creer('span', '', lireSaisie(t) === 1 && q.uniteRep1 ? q.uniteRep1 : q.uniteRep));
     }
     function dessinerMots(q, st) {
       const box = document.getElementById('mots');
@@ -2186,6 +2405,97 @@
       setTimeout(() => { window.print(); }, 300);
     }
 
+
+    /* =========================================
+       LE LIEN DE PARTAGE (lot 3, 04/12/2026), repris de l'exerciseur de conversions
+       ?cases=unit_2,var_aug&niveau=1&questions=10&format=lettres&serie=4821&mode=entrainement&aide=demande
+       La page lit l'adresse : seules les valeurs de ces listes fermées passent, tout le reste est ignoré
+       sans message, et rien de l'adresse n'entre dans la page en HTML.
+       Sans paramètre, rien ne change : la page s'ouvre sur « Je projette » (choix du lot 2).
+       Un lien ouvre la série dans le mode choisi au moment de le copier (choix du 04/12).
+       ========================================= */
+    const CASES_LIEN = ['unit_2', 'unit_3', 'unit_4', 'unit_5', 'unit_10', 'comp_less_1', 'comp_greater_1', 'find_frac_unit', 'find_frac_comp', 'find_mult',
+      'mult_2', 'mult_3', 'mult_4', 'mult_5', 'mult_10', 'var_reste', 'var_dim', 'var_aug', 'find_tot_unit', 'find_tot_comp', 'find_tot_great'];
+    const NIVEAUX_LIEN = ['0', '1', '2', '3'], QUESTIONS_LIEN = ['3', '5', '10', '15', '20'], FORMATS_LIEN = ['lettres', 'chiffres'];
+    const SERIE_LIEN = /^[1-9]\d{0,4}$/;
+    function lireLien(recherche) {
+      let p;
+      try { p = new URLSearchParams(String(recherche || '').slice(0, 2000)); } catch (e) { return null; }
+      const lues = String(p.get('cases') || '').split(',').slice(0, 30).map(m => m.trim());
+      const cases = CASES_LIEN.filter(v => lues.includes(v));
+      if (!cases.length) return null;
+      const lire = (cle, liste, defaut) => (liste.includes(p.get(cle)) ? p.get(cle) : defaut);
+      const serie = String(p.get('serie') || '');
+      // sans mode : « Je m'entraîne » (un lien est fait pour les élèves) ; l'aide n'existe que dans ce mode
+      const mode = lire('mode', MODES, 'entrainement');
+      return {
+        cases, niveau: lire('niveau', NIVEAUX_LIEN, null), questions: lire('questions', QUESTIONS_LIEN, null),
+        format: lire('format', FORMATS_LIEN, null), serie: SERIE_LIEN.test(serie) ? serie : '',
+        mode, aide: mode === 'entrainement' ? lire('aide', AIDES, 'demande') : 'demande'
+      };
+    }
+    function ecrireLien(r) {
+      const q = [`cases=${r.cases.filter(v => CASES_LIEN.includes(v)).join(',')}`];
+      if (NIVEAUX_LIEN.includes(String(r.niveau))) q.push(`niveau=${r.niveau}`);
+      if (QUESTIONS_LIEN.includes(String(r.questions))) q.push(`questions=${r.questions}`);
+      if (FORMATS_LIEN.includes(r.format)) q.push(`format=${r.format}`);
+      if (SERIE_LIEN.test(String(r.serie))) q.push(`serie=${r.serie}`);
+      if (MODES.includes(r.mode)) q.push(`mode=${r.mode}`);
+      if (r.mode === 'entrainement' && AIDES.includes(r.aide)) q.push(`aide=${r.aide}`);
+      return '?' + q.join('&');
+    }
+    function seriePlusCourte(n, demande) {
+      return n < demande ? `ℹ️ Avec ces réglages, il n'y a que ${n} questions différentes : la série n'en a que ${n} (sur ${demande}).` : '';
+    }
+    function montrerMessage(texte, ok = false) {
+      const el = document.getElementById('msgConfig');
+      if (!el) return;
+      el.textContent = texte || '';
+      el.classList.toggle('ok', !!ok);
+      el.hidden = !texte;
+    }
+    function copierLien() {
+      const cases = Array.from(document.querySelectorAll('.theme-grid input[type="checkbox"]:checked')).map(cb => cb.value).filter(v => CASES_LIEN.includes(v));
+      if (!cases.length) { montrerMessage("⚠️ Cochez au moins un type de question !"); return; }
+      const champ = document.getElementById('inputSeed');
+      let code = champ.value.trim();
+      if (!code) code = String(Math.floor(Math.random() * 9999) + 1);
+      if (!SERIE_LIEN.test(code)) { montrerMessage("⚠️ La seed doit être un nombre entier de 1 à 99999 (ou une case vide)."); return; }
+      // le code du lien devient la seed du menu : « Générer » redonne exactement la série du lien
+      champ.value = code;
+      const r = { cases, niveau: document.getElementById('selLevel').value, questions: document.getElementById('selCount').value,
+        format: document.getElementById('selFormat').value, serie: code, mode: modeMenu, aide: aideDuMenu() };
+      const lien = location.origin + location.pathname + ecrireLien(r);
+      const court = seriePlusCourte(tirerSerie(cases, Number(r.niveau), Number(r.questions), Number(code)).length, Number(r.questions));
+      const enMode = r.mode === 'diapo' ? '💻 Je projette' : "✍️ Je m'entraîne";
+      const afficher = (copie) => {
+        montrerMessage((copie
+          ? `✅ Lien copié ! Colle-le dans Pronote ou l'ENT : chaque élève qui l'ouvre a exactement cette série (code ${code}), en ${enMode}.`
+          : `🔗 Voici le lien de cette série (code ${code}), en ${enMode} : copie-le et colle-le dans Pronote ou l'ENT.`) + (court ? ` ${court}` : ''), true);
+        const champLien = document.createElement('input');
+        champLien.readOnly = true; champLien.value = lien; champLien.setAttribute('aria-label', 'Lien de la série');
+        champLien.addEventListener('focus', () => champLien.select());
+        document.getElementById('msgConfig').appendChild(champLien);
+        if (!copie) champLien.select();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lien).then(() => afficher(true), () => afficher(false));
+      else afficher(false);
+    }
+    // à l'ouverture d'un lien : le menu se règle tout seul et la série démarre, dans le mode du lien
+    function ouvrirLien() {
+      const r = lireLien(location.search);
+      if (!r) return;
+      document.querySelectorAll('.theme-grid input[type="checkbox"]').forEach(cb => { cb.checked = r.cases.includes(cb.value); });
+      if (r.niveau) document.getElementById('selLevel').value = r.niveau;
+      if (r.questions) document.getElementById('selCount').value = r.questions;
+      if (r.format) document.getElementById('selFormat').value = r.format;
+      document.getElementById('inputSeed').value = r.serie;
+      document.getElementById('selAide').value = r.aide;
+      choisirMode(r.mode);
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (r.mode === 'diapo') generateQuiz(); else commencerEntrainement(false);
+    }
+
     // lot 2 : la page s'ouvre TOUJOURS sur « Je projette » (rien n'est retenu, décision du 03/12/2026)
     if (typeof window !== 'undefined' && typeof location !== 'undefined') {
       choisirMode('diapo');
@@ -2196,6 +2506,11 @@
           else if (document.getElementById('diapoContainer').style.display === 'flex' && quizData.length) updateUI();
         }, 150);
       });
+    }
+    // lot 3 : un lien de partage ouvert lance la série une fois la page posée
+    if (typeof window !== 'undefined' && typeof location !== 'undefined' && location.search) {
+      if (document.readyState === 'complete') ouvrirLien();
+      else window.addEventListener('load', ouvrirLien);
     }
   </script>
 </body>
