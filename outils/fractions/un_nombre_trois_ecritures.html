@@ -367,6 +367,9 @@ function dessin(pourPapier){
   lignes.forEach(function(li){ places[li] = rangees(li); });
   var derniere = places[lignes[nl - 1]], plusBas = 0;
   for (var c in derniere) plusBas = Math.max(plusBas, derniere[c]);
+  // à l'écran, la place des deux crans sous la dernière droite est toujours réservée : une écriture qui descend
+  // (12,5 % trop près de 0 %) ne fait plus grandir le dessin, donc ne le fait plus rétrécir ni bouger
+  if (!pourPapier) plusBas = 2;
   var H = (nl - 1) * ECART + 23 + (HAUT - 14) + plusBas * (lignes[nl - 1] === 0 ? 11 : 6);
   var o = [], k, i, x, y;
   var attrs = pourPapier ? 'width="' + W + 'mm" height="' + H + 'mm"' : 'preserveAspectRatio="xMidYMid meet"';
@@ -494,12 +497,14 @@ function afficher(){
   $("nVal").max = nm;
   Array.prototype.forEach.call($("puces").children, function(b){ b.classList.toggle("on", +b.dataset.n === n); b.disabled = +b.dataset.n > nm; });
   Array.prototype.forEach.call($("droites").children, function(b){ b.classList.toggle("on", etat.droites[+b.dataset.l]); });
-  $("rPartage").classList.toggle("on", etat.barrePartagee);
-  $("rPartage").setAttribute("aria-pressed", String(etat.barrePartagee));
+  var partagee = etat.barrePartagee && etat.coupes > 0;   // allumé seulement si la barre montre des coupures
+  $("rPartage").classList.toggle("on", partagee);
+  $("rPartage").setAttribute("aria-pressed", String(partagee));
   $("rPartage").disabled = n < 2;
   $("btnCouper").disabled = toutCoupe();
-  $("btnEnParts").disabled = 2 * n > nm;
-  Array.prototype.forEach.call($("kParts").options, function(o){ o.disabled = +o.value * n > nm; });
+  var base = partsDeLaBarre();
+  $("btnEnParts").disabled = !base || 2 * base > nm;
+  Array.prototype.forEach.call($("kParts").options, function(o){ o.disabled = !base || +o.value * base > nm; });
   if ($("kParts").selectedOptions[0] && $("kParts").selectedOptions[0].disabled) $("kParts").value = "2";
   $("repTous").classList.toggle("on", !etat.seulement01);
   $("rep01").classList.toggle("on", etat.seulement01);
@@ -507,6 +512,9 @@ function afficher(){
   $("btnReporter").disabled = n < 2 || !toutCoupe() || etat.parts >= total;
   $("txtPremier").textContent = "1/" + n;
   $("btnPremier").disabled = n < 2 || etat.coupes < 1;
+  $("btnTout").disabled = n < 2 || etat.coupes < 1;          // après ↺ : rien à montrer
+  var rien = true; for (var kk = 1; kk < total && rien; kk++) if (estMontre(kk)) rien = false;
+  $("btnRien").disabled = rien;                             // rien d'écrit : rien à cacher
   $("btnSimplifier").classList.toggle("on", etat.simplifier);
   $("btnSimplifier").setAttribute("aria-pressed", String(etat.simplifier));
   var u = new URL(location.href);
@@ -551,9 +559,13 @@ $("btnCouper").addEventListener("click", function(){
   nouveau = { coupes: [etat.coupes] };
   afficher();
 });
+// les parts égales de la barre : n quand tout est coupé, 1 quand la barre est vide (après ↺),
+// 0 quand elle n'est coupée qu'en partie (les morceaux ne sont pas égaux : rien à couper « en parts »)
+function partsDeLaBarre(){ return toutCoupe() ? etat.n : etat.coupes === 0 ? 1 : 0; }
 // couper chaque part en k : n devient k × n, les anciens traits restent, les nouveaux descendent
 $("btnEnParts").addEventListener("click", function(){
-  var k = +$("kParts").value, n = etat.n; if (k * n > nMax()) return;
+  var k = +$("kParts").value, n = partsDeLaBarre(); if (!n || k * n > nMax()) return;
+  if (n === 1) { etat.coupes = 0; etat.montre = {}; }
   var avant = etat.coupes, neufs = [];
   etat.n = k * n;
   etat.coupes = Math.min(k * (avant + 1) - 1, etat.n - 1);
@@ -571,7 +583,7 @@ $("btnReporter").addEventListener("click", function(){
 });
 $("btnZero").addEventListener("click", function(){
   etat.coupes = 0; viderTraces();
-  if (etat.n >= 2) etat.barrePartagee = true;
+  etat.barrePartagee = false;            // barre vide : « Barre partagée » s'éteint ; Couper le rallume
   afficher();
 });
 
@@ -590,7 +602,14 @@ $("droites").addEventListener("click", function(e){
   if (etat.droites[l] && lignesVisibles().length === 1) return;   // il reste toujours une droite
   etat.droites[l] = !etat.droites[l]; afficher();
 });
-$("rPartage").addEventListener("click", function(){ etat.barrePartagee = !etat.barrePartagee; afficher(); });
+$("rPartage").addEventListener("click", function(){
+  if (etat.coupes === 0 && etat.n >= 2) {          // après ↺ : la barre se partage en entier, comme au départ
+    etat.coupes = etat.n - 1; etat.barrePartagee = true;
+    var neufs = []; for (var i = 1; i < etat.n; i++) neufs.push(i);
+    nouveau = { coupes: neufs };
+  } else etat.barrePartagee = !etat.barrePartagee;
+  afficher();
+});
 $("repTous").addEventListener("click", function(){ etat.seulement01 = false; afficher(); });
 $("rep01").addEventListener("click", function(){ etat.seulement01 = true; afficher(); });
 $("btnSimplifier").addEventListener("click", function(){ etat.simplifier = !etat.simplifier; afficher(); });
