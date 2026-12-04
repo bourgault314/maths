@@ -603,7 +603,12 @@
       let unitWithEmoji = cleanUnit ? cleanUnit + " " + q.emoji : q.emoji;
 
       if (q.level === 0) {
-          if (q.num > q.den && q.den !== 1) {
+          if (q.num > q.den && q.den !== 1 && q.mode === 'find_total') {
+              // correctif du lot 2 (audit Codex) : on connaît les trois demis, on cherche la recette entière
+              const deUnite = /^[aeiouyéèêh]/i.test(cleanUnit) ? `d'${cleanUnit}` : `de ${cleanUnit}`;
+              qHtml = `Pour préparer <strong>${fracStr}</strong> d'une recette, il faut <strong>${fmt(q.calcVal)} ${unitWithEmoji}</strong>.<br>Combien ${deUnite} faut-il pour la recette entière ?`;
+              sentenceLine = `La recette entière demande ${fmt(t)} ${cleanUnit}.`;
+          } else if (q.num > q.den && q.den !== 1) {
               qHtml = `Une recette demande <strong>${fmt(t)} ${unitWithEmoji}</strong>.<br>Je veux préparer <strong>${fracStr}</strong> de cette recette.<br>Combien me faut-il de ${cleanUnit} ?`;
               sentenceLine = `Il me faut ${fmt(q.calcVal)} ${cleanUnit}.`;
           } else if (q.mode === 'var_reste' || q.mode === 'var_dim') {
@@ -669,7 +674,7 @@
           else if (q.mode === 'var_dim') {
               if (cType === 'argent') { unit = " €"; cleanUnit = "€"; qHtml = `Un objet coûtait <strong>${fmt(t)} €</strong>. Son prix baisse ${dePrefix}<strong>${fracStr}</strong>.<br>Quel est son nouveau prix ?`; }
               else if (cType === 'ecole') { unit = " élèves"; cleanUnit = "élèves"; qHtml = `${ecoleLieuCap} de <strong>${fmt(t)} élèves</strong> voit ses effectifs baisser ${dePrefix}<strong>${fracStr}</strong>.<br>Combien d'élèves y a-t-il cette année ?`; }
-              else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `J'ai allégé mon sac de <strong>${fmt(t)} kg</strong> en enlevant <strong>${fracStr}</strong> de son poids.<br>Combien pèse-t-il maintenant ?`; }
+              else if (cType === 'poids') { unit = " kg"; cleanUnit = "kg"; qHtml = `Mon sac pesait <strong>${fmt(t)} kg</strong>. J'ai retiré <strong>${fracStr}</strong> de son poids.<br>Combien pèse-t-il maintenant ?`; }
               else if (cType === 'brut') { qHtml = `Diminue <strong>${fmt(t)}${unit}</strong> ${dePrefix}<strong>${fracStr}</strong> de sa quantité totale.`; }
               else { unit = " min"; cleanUnit = "min"; qHtml = `Un trajet prenait <strong>${fmt(t)} min</strong>. On a réduit le temps ${dePrefix}<strong>${fracStr}</strong>.<br>Quelle est la nouvelle durée ?`; }
               

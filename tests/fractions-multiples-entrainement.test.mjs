@@ -43,6 +43,23 @@ test("toutes les réponses à taper sont des entiers d'au plus 4 chiffres : pas 
   assert.ok(!/taper\(','\)/.test(html), "le pavé n'a pas de virgule");
 });
 
+test("correctif (audit Codex) : la phrase de correction donne toujours la réponse que la page attend", () => {
+  let vus = 0;
+  tirages((q, t, niveau) => {
+    if (P.genreDe(q) !== "nombre") return;
+    const nombres = (q.sentenceLine.replace(/<[^>]+>/g, " ").match(/\d+/g) || []);
+    assert.ok(nombres.includes(String(P.bonneReponse(q))), `${t} niveau ${niveau} : « ${q.sentenceLine} » ne dit pas ${P.bonneReponse(q)}`);
+    vus++;
+  });
+  assert.ok(vus > 30000);
+  P.setSeed(5);
+  const q = P.buildQuestionLogic("find_tot_great", 0, 0);
+  assert.match(q.qHtml, /^Pour préparer <strong>[^<]+<\/strong> d'une recette, il faut <strong>\d+ /);
+  assert.match(q.qHtml, /faut-il pour la recette entière \?$/);
+  assert.ok(!/ de [aeiouéè]/.test(q.qHtml), q.qHtml);
+  assert.ok(!/J'ai allégé mon sac/.test(html), "le sac : « Mon sac pesait … »");
+});
+
 test("la bonne réponse : le tout pour « Trouver le tout », le résultat sinon", () => {
   tirages((q) => {
     if (q.mode === "find_total") assert.equal(P.bonneReponse(q), q.totalVal);
