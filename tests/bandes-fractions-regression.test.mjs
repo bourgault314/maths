@@ -319,3 +319,16 @@ test('les quatre outils de fractions partagent les vingt couleurs', () => {
   assert.deepEqual(sur20(table(lire('outils/fractions/mur_fractions.html'), 'const pedagogicalColors = {')), attendu);
   assert.deepEqual(sur20(table(lire('outils/fractions/disque_maker.html'), 'var denomColorsPedago = {')), attendu);
 });
+
+test('pointillés bien visibles sans changer la largeur des parts ; plus de reflet blanc', () => {
+  // Les pointillés sont tracés par un pseudo-élément : une bordure sur .seg
+  // rendait la première part plus étroite que les autres (≈ 1,5 px mesuré).
+  assert.doesNotMatch(html, /\.seg \+ \.seg\{\s*border-left/);
+  assert.match(html, /\.seg \+ \.seg::before\{[^}]*position: absolute;[^}]*border-left: 2px dashed rgba\(0,0,0,0\.55\);/);
+  assert.match(html, /\.seg\.on-dark \+ \.seg\.on-dark::before\{ border-left-color: rgba\(255,255,255,0\.7\); \}/);
+  assert.match(html, /body\.strips-monochrome \.seg \+ \.seg::before,\s*body\.strips-monochrome \.spawn-seg \+ \.spawn-seg\{\s*border-left-color:#000000 !important;/);
+  assert.match(html, /\.spawn-seg \+ \.spawn-seg\{ border-left: 1px dashed rgba\(0,0,0,0\.5\); \}/);
+  // Le reflet blanc sous les écritures (effet « gravé ») a disparu.
+  assert.doesNotMatch(html, /text-shadow: 0 [12]px 0 rgba\(255,255,255/);
+  assert.doesNotMatch(html, /drop-shadow\(0 1px 0 rgba\(255,255,255/);
+});
