@@ -60,7 +60,8 @@ test("J'écris : une ligne qui attend son tour cache le nombre que l'élève doi
       // (Un diviseur ne se devine jamais ; une recette peut le cacher
       // elle-même : « 10 ÷ 5 » sous « 25 ÷ □ = 5 ».)
       if (!ecris.etapes[j].caches) assert.notEqual(morceaux[i - 1], "÷", `${cle} : ${texte}`);
-      const nombre = espaces(morceaux[i]).match(/\d+(?: \d{3})*(?:,\d+)?/)[0];
+      // (Lot 4e-A1 : un nombre négatif caché garde son signe, « −6 + 9 ».)
+      const nombre = espaces(morceaux[i]).match(/−?\d+(?: \d{3})*(?:,\d+)?/)[0];
       assert.equal(nombre, espaces(CORE.reponseEcrite(ecris.etapes[k])), `${cle} : ${texte} (ligne ${j + 1})`);
     })));
   });
@@ -138,8 +139,8 @@ test("ordinateur : « Avec le dessin » prend sa place dans la ligne, après « 
   assert.match(css, /#play \.status \.seance-fil \{ position: static; min-height: 0; margin: 0; \}/);
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261204-3/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261204-3/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261204-3/);
+  assert.match(page, /defi_calcul\.css\?v=20261204-4/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261204-4/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261204-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });

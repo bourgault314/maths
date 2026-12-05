@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261204-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261204-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261204-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261204-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261204-3"></script>
+  <script src="./defi_calcul_core.js?v=20261204-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261204-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261204-4"></script>
   <script>
     (() => {
       "use strict";
@@ -486,8 +486,13 @@
       // choix de Gwenaël) : elle est finie, tout le monde la voit (le défaut
       // du moteur) ; la clé ne sert plus à rien, un lien qui l'a gardée
       // marche toujours.
+      // Lot 4e-A1 (04/12/2026) : « La 4e » se construit cachée — le mode
+      // professeur la montre (jusqu'au plus haut étage, SEUILS.seance
+      // .etagesMax) ; un visiteur sans code a le défaut (la 5e) ; un élève,
+      // ce que son professeur a réglé.
       function reglagesSeance() {
-        if (MODE_PROF || !codeSuivi) return PARCOURS.reglagesParDefaut();
+        if (MODE_PROF) return Object.assign({}, PARCOURS.reglagesParDefaut(), {palier: PARCOURS.SEUILS.seance.etagesMax});
+        if (!codeSuivi) return PARCOURS.reglagesParDefaut();
         return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;

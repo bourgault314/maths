@@ -66,7 +66,7 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
-  assert.deepEqual(CORE.ORDRE.slice(-4), ["E1-1", ...CLES]);
+  assert.deepEqual(CORE.ORDRE.slice(-9, -5), ["E1-1", ...CLES]); // (lot 4e-A1 : la 4e après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
@@ -277,7 +277,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261204-3"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261204-4"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

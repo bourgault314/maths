@@ -38,7 +38,7 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 80);
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 198); // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus)
+  assert.equal(jouables.length, 203); // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
@@ -333,25 +333,30 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 // defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
 test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e, 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
   assert.equal(P.SEUILS.seance.paliers, 7, "le défaut");
-  assert.equal(P.SEUILS.seance.etagesMax, 7, "le plus haut réglage");
+  assert.equal(P.SEUILS.seance.etagesMax, 8, "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle)");
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 7, "8 n'existe pas encore : tout");
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 8, "lot 4e-A1 : 8 se règle");
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 9}}).palier, 7, "9 n'existe pas encore : le défaut");
   assert.equal(P.reglagesDeSeance({}).palier, 7);
   const p = P.creerParcours();
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
-  // Les étages 8 et 9 sont déclarés, sans étoile : jamais montrés.
+  // L'étage 9 est déclaré, sans étoile : jamais montré. (Lot 4e-A1 : le 8
+  // a ses étoiles, caché par défaut — tests/defi-calcul-lot-4e-A1.test.mjs.)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 8}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"]]);
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6\]\]/);
+  assert.match(applis, /'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6, 8\]\]/); // (lot 4e-A1 : 8, la 4e cachée)
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");
-  assert.match(prof, /\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\]\]/);
+  assert.match(prof, /\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],/); // (lot 4e-A1 : la 4e en préparation après)
   assert.match(prof, /haut = Math\.max\(6, c\.palier, \.\.\.c\.elevePalier\.values\(\)\);/);
-  assert.match(prof, /const PALIER_CALCUL_DEFAUT = PALIERS_CALCUL\.length;\s+const palierValable = n => \(Number\.isInteger\(n\) && n >= 1 && n <= PALIERS_CALCUL\.length \? n : PALIER_CALCUL_DEFAUT\);/);
+  // (Lot 4e-A1 : « le défaut » et « le plus haut » se séparent — la 4e est
+  // en préparation : le défaut reste la 5e, le plus haut devient 8.)
+  assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;\s+const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);\s+const palierValable = n => \(Number\.isInteger\(n\) && n >= 1 && n <= PALIER_CALCUL_HAUT \? n : PALIER_CALCUL_DEFAUT\);/);
 });
 
 test("les ceintures du collège : violette, marron, noire, le nom écrit à côté ; la page du professeur les nomme", async () => {

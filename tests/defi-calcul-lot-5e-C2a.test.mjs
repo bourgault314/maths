@@ -58,7 +58,7 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
 test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE, "L2-1", "L2-2", "L2-3"]); // (lot 5e-C2b : le calcul littéral au bout)
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 4], CLE); // (lot 5e-C2b : le calcul littéral après)
+  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 9], CLE); // (lot 4e-A1 : les cinq de la 4e après) // (lot 5e-C2b : le calcul littéral après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");

@@ -341,7 +341,7 @@ test("les données ne changent pas : version 11 (12 au lot K1 « la carte »), c
   TIRAGES["D7-3"].forEach(c => assert.match(c.cle, /^D7-3-\d+(d\d)?-\d+(d\d)?$/, c.cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261204-3/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261204-3/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261204-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261204-4/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });
