@@ -1364,7 +1364,7 @@
         // WebKit, lot A2 bis).
         // (Lot 3b-3 : des réponses en mots, « sept heures moins le quart » :
         // « mots », elles passent sur plusieurs lignes dans leur bouton.)
-        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" ? " mots" : ""}`);
+        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" ? " mots" : ""}`);
         if (m.sorte === "objets") choixEl.classList.add("objets");
         question.choix.forEach((texte, i) => {
           const b = el("button", "", question.forme === "vrai-faux" ? texte : (m.sorte === "valeur" ? T(`${texte} ${m.apres}`) : texte));
