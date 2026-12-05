@@ -55,7 +55,7 @@ test("« Décomposer avec les tables » au bout de sa ligne ; la ligne « Décim
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[2][1]], ["X1-1", "X1-2", "X1-3", "M4-9"]);
   assert.deepEqual([...lignes[3][1]], DECIMAUX);
-  assert.deepEqual(CORE.ORDRE.slice(-26, -21), ETOILES); // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-34, -29), ETOILES); // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -294,7 +294,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
   ETOILES.forEach(cle => {
     for (let g = 1; g <= 60; g += 1) tenter(cle, g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`));
   });
-  assert.deepEqual(P.MORCEAUX.slice(-8, -4), ["²", "³", "le", "carré"], "aucun mot neuf (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; » ; lot 4e-A2 : « l’inverse »)");
+  assert.deepEqual(P.MORCEAUX.slice(-18, -14), ["²", "³", "le", "carré"], "aucun mot neuf (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; » ; lot 4e-A2 : « l’inverse »)");
   const c = tenter("M4-9", 1)[0];
   assert.equal(espaces(CORE.reponseLisible(c, "7/9")), "7 × 9");
   assert.equal(CORE.ecrireReponse(c, [7, 9]), "7/9");

@@ -1345,9 +1345,12 @@
     // « × 0,1 » sur le tableau de ÷ 10 (multiplier par 0,1, c'est diviser
     // par 10).
     const etiquette = o.etiquette && !(o.masque && !o.etiquetteTrouvee) ? o.etiquette : `${o.operation} ${o.masque && !o.etiquetteTrouvee ? "?" : nombre(o.p)}`;
+    // (Lot 4e-B1 : « × 10⁴ » ; l'exposant cherché, `etiquetteCachee` « × 10^? » :
+    // le « ? » s'écrit en haut, comme un exposant.)
+    const cachee = o.masque && !o.etiquetteTrouvee && o.etiquetteCachee;
     // Dans J'écris, la pilule a déjà la largeur de « × 100 » : rien ne bouge
     // quand l'élève l'écrit.
-    const lw = ("etiquetteTrouvee" in o ? o.etiquette || `${o.operation} ${nombre(o.p)}` : etiquette).length * 10 + 18;
+    const lw = (cachee ? "× 10 ?" : "etiquetteTrouvee" in o ? o.etiquette || `${o.operation} ${nombre(o.p)}` : etiquette).length * 10 + 18;
     const marge = lw + 10;
     const gaucheEtiquette = plan.k < 0;
     const W = B * 2 + n * C + (n - 1) * E + marge;
@@ -1404,7 +1407,7 @@
     const lx = gaucheEtiquette ? B + lw / 2 : W - B - lw / 2;
     const verte = Boolean(o.masque && o.etiquetteTrouvee);
     s += `<rect x="${lx - lw / 2}" y="${yHaut + R + G / 2 - 13}" width="${lw}" height="26" rx="13" fill="${verte ? "#e5f7eb" : "#eaf2ff"}" stroke="${verte ? "#147447" : "#0755b8"}" stroke-width="${verte ? 2.5 : 2}"/>`
-      + `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${etiquette}</text>`;
+      + `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
     return s + "</svg>";
   }
 
@@ -2729,13 +2732,59 @@
     // (Lot 5e-B2 : « 56 = □ × □ » — deux nombres des tables.)
     const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre)
       || /^\d+ = □ × □$/.test(propre)
+      // (Lot 4e-B1 : « □ < √17 < □ » — l'entier d'avant, puis celui d'après.)
+      || /^□ < √\d+ < □$/.test(propre)
       // (Lot 5e-C2b : le calcul littéral — « 3(2𝑥 − 5) = □𝑥 − □ »,
       // « 6𝑥 + 9 = 3(□𝑥 + □) » : le nombre devant 𝑥, puis le nombre seul.)
       || (/𝑥/u.test(propre) && !/□\/□/.test(propre) && (propre.match(/□/g) || []).length === 2);
     let casesPosees = 0;
     const partieSuivante = () => (casesPosees++ === 0 ? "num" : "den");
+    // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.
+    // LA CASE EN EXPOSANT, « ^□ » : petite et en haut, assez grande pour le
+    // doigt (choix de Gwenaël du 05/12, « la case moyenne ») ; « ^? » dans
+    // une phrase. LA RACINE, « √81 », « √□ » : le signe dessiné, la barre
+    // au-dessus du nombre ou de la case.)
+    const caseDe = () => {
+      const partie = encadre ? partieSuivante() : undefined;
+      return caseReponse ? (partie ? caseReponse(partie) : caseReponse()) : document.createTextNode("□");
+    };
+    const exposant = contenu => {
+      const xp = document.createElement("span");
+      xp.className = "dc-xp";
+      const e = document.createElement("span");
+      e.className = "dc-exp";
+      e.append(contenu);
+      xp.append(e);
+      return xp;
+    };
+    const racine = contenu => {
+      const r = document.createElement("span");
+      r.className = "dc-rac";
+      const lu = document.createElement("span");
+      lu.className = "sr-only";
+      lu.textContent = "racine carrée de ";
+      const sig = document.createElement("span");
+      sig.className = "dc-rac-sig";
+      sig.setAttribute("aria-hidden", "true");
+      sig.innerHTML = '<svg viewBox="0 0 62 100" preserveAspectRatio="none" focusable="false"><path d="M2 58 L14 50 L30 94 L58 4 L66 4" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+      const sous = document.createElement("span");
+      sous.className = "dc-rac-sous";
+      sous.append(contenu);
+      r.append(lu, sig, sous);
+      return r;
+    };
     const ajouterTexte = t => {
       if (!t) return;
+      if (/\^[□?]|√/.test(t)) {
+        t.split(/(\^□|\^\?|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach(bout => {
+          if (!bout) return;
+          if (bout === "^□") morceaux.push(exposant(caseDe()));
+          else if (bout === "^?") morceaux.push(exposant(document.createTextNode("?")));
+          else if (bout[0] === "√") morceaux.push(racine(bout === "√□" ? caseDe() : document.createTextNode(insecable(bout.slice(1)))));
+          else ajouterTexte(bout);
+        });
+        return;
+      }
       const parts = t.split("□");
       parts.forEach((part, i) => {
         if (part) ecrire(part);
@@ -4731,7 +4780,40 @@
   }
   function membreLargeur(o, m, taille) {
     if (m.f) return Math.max(chaineJetons(o, m.f[0], taille).total, chaineJetons(o, m.f[1], taille).total) + 14;
-    return Math.max(chaineLargeur(String(m.t), taille), chaineLargeur("?", taille)) + 16;
+    // (Lot 4e-B1 : `vu`, ce qu'un « ? » devient une fois trouvé ; `exp`,
+    // l'exposant écrit en petit, en haut à droite.)
+    if (m.petit) return chaineLargeur(String(m.t), Math.round(taille * .72)) + 16;
+    const base = Math.max(chaineLargeur(String(m.t), taille), chaineLargeur("?", taille), m.vu !== undefined ? chaineLargeur(String(m.vu), taille) : 0) + (o.serre ? 9 : 16);
+    return base + chaineExpLargeur(m, taille);
+  }
+  // L'exposant d'un membre (lot 4e-B1) : « 2⁵ », « 5^? » (`expCache` : à
+  // trouver, `expVu` une fois trouvé). Sa largeur ne dépend pas de ce qui
+  // est caché.
+  const chaineExpTaille = taille => Math.round(taille * .62);
+  const chaineExpLargeur = (m, taille) => (m.exp === undefined ? 0
+    : Math.max(...[m.exp, m.expVu, "?"].filter(v => v !== undefined).map(v => chaineLargeur(String(v), chaineExpTaille(taille)))) + 4);
+  function chaineMembreSimple(o, m, x, w, yb, tailleLigne) {
+    // (`petit` : une phrase dans la chaîne, « 6 facteurs en tout ».)
+    const taille = m.petit ? Math.round(tailleLigne * .72) : tailleLigne;
+    const etat = chaineEtat(o, m.cache);
+    const texte = etat === "cherche" ? "?" : m.vu !== undefined ? String(m.vu) : String(m.t);
+    const we = chaineExpLargeur(m, taille);
+    const cx = x + (w - we) / 2;
+    const y = yb + 9;
+    let s = "";
+    // (La parenthèse entourée : l'exposant touche ce qui est dedans.)
+    if (m.entoure) {
+      const lt = chaineLargeur(texte, taille);
+      s += `<rect x="${(cx - lt / 2 - 9).toFixed(1)}" y="${(y - taille * .86).toFixed(1)}" width="${(lt + 18).toFixed(1)}" height="${(taille * 1.12).toFixed(1)}" rx="${(taille * .5).toFixed(1)}" fill="none" stroke="${FQ.orange}" stroke-width="2.6"/>`;
+    }
+    s += `<text x="${cx.toFixed(1)}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="${/^[×÷−+=()]$/.test(m.t) ? 500 : 800}" fill="${chaineCouleur(etat)}">${texte}</text>`;
+    if (m.exp !== undefined) {
+      const ee = chaineEtat(o, m.expCache);
+      const e = ee === "cherche" ? "?" : m.expVu !== undefined ? m.expVu : m.exp;
+      const lt = chaineLargeur(texte, taille);
+      s += `<text x="${(cx + lt / 2 + (m.entoure ? 10 : 1)).toFixed(1)}" y="${(y - taille * .48).toFixed(1)}" font-size="${chaineExpTaille(taille)}" font-weight="800" fill="${chaineCouleur(ee)}">${e}</text>`;
+    }
+    return s;
   }
   // Une ligne de la chaîne : {svg, largeur, bords (les x de chaque membre)}.
   function chaineLigne(o, membres, x0, yb, taille) {
@@ -4745,10 +4827,7 @@
         s += chaineJetonsSvg(o, m.f[0], cx, yb - 8, taille)
           + `<line x1="${(x + 4).toFixed(1)}" y1="${yb}" x2="${(x + w - 4).toFixed(1)}" y2="${yb}" stroke="${FQ.encre}" stroke-width="2.6" stroke-linecap="round"/>`
           + chaineJetonsSvg(o, m.f[1], cx, yb + taille + 2, taille);
-      } else {
-        const etat = chaineEtat(o, m.cache);
-        s += `<text x="${cx.toFixed(1)}" y="${yb + 9}" text-anchor="middle" font-size="${taille}" font-weight="${/^[×÷−+=()]$/.test(m.t) ? 500 : 800}" fill="${chaineCouleur(etat)}">${chaineLu(o, m.t, m.cache)}</text>`;
-      }
+      } else s += chaineMembreSimple(o, m, x, w, yb, taille);
       if (m.note) s += `<text x="${cx.toFixed(1)}" y="${yb - taille - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="${FQ.orange}">${m.note}</text>`;
       bords.push([x, x + w]);
       x += w;
@@ -4907,7 +4986,16 @@
       y += m.hauteur + 8;
     });
     const x0 = (W - largeurChaine) / 2;
+    // (Lot 4e-B1, `serre` : une ligne sans fraction ne garde pas la place
+    // d'un numérateur, et ses accolades — `accolades`, plusieurs, le
+    // nombre de facteurs dessous — touchent presque les nombres (« trop
+    // éloignée », Gwenaël, 05/12).)
+    const avecFraction = i => (o.lignes[i] || []).some(m => m.f);
     lignes.forEach((l, i) => {
+      if (o.serre && !avecFraction(i)) {
+        y = chaineLigneSerree(o, l, i, x0, y, taille, egal(i), EGAL, (t) => { s += t; }, W);
+        return;
+      }
       const haut = 2 * taille + 26;
       if (l.note) y += 20;
       s += `<g transform="translate(${x0.toFixed(1)} ${y})">`;
@@ -4932,10 +5020,46 @@
     });
     return `<svg class="dc-chaine" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(y + 4)}" role="img" aria-label="${decrireFractionsChaine(o)}">${s}</svg>`;
   }
+  // Une ligne serrée (lot 4e-B1) : le texte, puis ses accolades juste
+  // dessous ; rend le y de la ligne suivante.
+  function chaineLigneSerree(o, l, i, x0, y, taille, egal, EGAL, ecrire, W) {
+    const monte = taille - 14;
+    let s = `<g transform="translate(${x0.toFixed(1)} ${y - monte})">`;
+    if (egal) s += `<text x="${EGAL / 2}" y="${taille + 23}" text-anchor="middle" font-size="${taille}" font-weight="500" fill="${FQ.encre}">=</text>`;
+    s += l.s;
+    const accs = (o.accolades || []).filter(a => a.ligne === i);
+    const ya = taille + 31;
+    // (Deux accolades étroites côte à côte — « 3 × 3² » : 1 facteur, 2
+    // facteurs — : l'étiquette qui toucherait la précédente descend d'un rang.)
+    let droite = -Infinity;
+    let rangs = 1;
+    accs.forEach(acc => {
+      const [x1] = l.bords[acc.de];
+      const [, x2] = l.bords[acc.a];
+      const etat = chaineEtat(o, acc.cache);
+      const mx = (x1 + x2) / 2;
+      s += `<path d="M${x1 + 5} ${ya} Q${x1 + 5} ${ya + 8} ${x1 + 14} ${ya + 8} L${mx - 7} ${ya + 8} Q${mx} ${ya + 8} ${mx} ${ya + 14} Q${mx} ${ya + 8} ${mx + 7} ${ya + 8} L${x2 - 14} ${ya + 8} Q${x2 - 5} ${ya + 8} ${x2 - 5} ${ya}" fill="none" stroke="${FQ.orange}" stroke-width="2.4"/>`;
+      const sous = etat === "cherche" ? acc.texte : acc.vu !== undefined ? acc.vu : acc.texte;
+      // (L'étiquette reste dans le dessin, même sous une accolade étroite au bord.)
+      const lw = chaineLargeur(sous, 17) / 2 + 4;
+      const cx = Math.min(Math.max(mx, -x0 + lw), W - x0 - lw);
+      // (La place se mesure sur le plus long des deux textes, « ? facteurs »
+      // ou « 2 facteurs » : le dessin garde sa taille d'une étape à l'autre.)
+      const lm = Math.max(chaineLargeur(acc.texte, 17), chaineLargeur(acc.vu !== undefined ? acc.vu : acc.texte, 17)) / 2 + 4;
+      const bas = cx - lm < droite ? 1 : 0;
+      if (!bas) droite = cx + lm;
+      else rangs = 2;
+      s += chaineTexteSvg(cx, ya + 33 + bas * 20, sous, {taille: 17, encre: etat ? chaineCouleur(etat) : FQ.orange});
+    });
+    ecrire(s + "</g>");
+    return y + taille + 26 + (accs.length ? 44 + (rangs - 1) * 20 : 0);
+  }
   function decrireFractionsChaine(o) {
     const lu = (v, cache) => chaineLu(o, v, cache);
     const jetons = js => js.map(j => `${lu(j.v, j.cache)}${j.barre ? " (barré)" : ""}`).join(" ");
-    const membre = m => (m.f ? `${jetons(m.f[0])} sur ${jetons(m.f[1])}` : lu(m.t, m.cache));
+    // (Lot 4e-B1 : l'exposant se lit, « 2 exposant 5 ».)
+    const exposant = m => (m.exp === undefined ? "" : ` exposant ${lu(m.expVu !== undefined ? m.expVu : m.exp, m.expCache)}`);
+    const membre = m => (m.f ? `${jetons(m.f[0])} sur ${jetons(m.f[1])}` : `${lu(m.vu !== undefined ? m.vu : m.t, m.cache)}${exposant(m)}`);
     const phrases = [];
     if (o.titre) phrases.push(o.titre);
     if (o.table) phrases.push(`La table de ${o.table.k} : ${o.table.entoures.map(nombre).join(" et ")} y sont entourés.`);
@@ -4943,7 +5067,10 @@
     if (o.paquets) phrases.push(`${o.paquets.n} rangées de ${o.paquets.c} parts de 1/${o.paquets.d}.`);
     if (o.unite) phrases.push(`L’unité coupée en ${o.unite.n} parts.`);
     if (o.barre) phrases.push(`La barre coupée en parts de 1/${o.barre.d}.`);
-    (o.lignes || []).forEach((l, i) => phrases.push(`${i && !o.sansEgal ? "égale " : ""}${l.map(membre).join(" ")}`));
+    (o.lignes || []).forEach((l, i) => {
+      phrases.push(`${i && !o.sansEgal ? "égale " : ""}${l.map(membre).join(" ")}`);
+      (o.accolades || []).filter(a => a.ligne === i).forEach(a => phrases.push(`(dessous : ${chaineEtat(o, a.cache) === "cherche" ? a.texte : a.vu !== undefined ? a.vu : a.texte})`));
+    });
     return phrases.join(" ").replace(/"/g, "");
   }
 
@@ -6259,6 +6386,56 @@
     return `Trois droites de 0 à 2, le même 0 et le même 1 : fractions, décimaux, pourcentages. ${ecrit[o.donnee]} est placé ; sur la même verticale, ${vu ? ecrit[o.cherchee] : "un nombre à trouver"}.`;
   }
 
+  // ------------------------------- lot 4e-B1 (05/12/2026) : la droite des carrés
+  //
+  // « □ < √17 < □ » (X3-2, choix de Gwenaël du 05/12) : les carrés
+  // parfaits sur une droite, à intervalles égaux ; le nombre placé d'une
+  // croix (comme les trois droites de P1-2), entre ses deux carrés voisins,
+  // écrits en orange. Sous ces deux carrés, leurs racines : « ? » dans
+  // l'aide — l'élève doit savoir que 16 = 4² —, puis écrites en vert. Sous
+  // les autres carrés, rien : la droite ne donne pas la réponse (règle 40).
+  //   o : {n, k (√n est entre k et k + 1), masque, trouves (J'écris : 1, la
+  //        racine d'avant trouvée ; 2, les deux), fini}
+  function droiteCarres(o) {
+    const {n, k} = o;
+    const de = Math.max(0, Math.min(k - 3, 6));
+    const a = Math.min(12, Math.max(k + 4, de + 6));
+    const pas = 62;
+    const g = 34;
+    const W = g * 2 + (a - de) * pas;
+    const X = r => g + (r - de) * pas;
+    const y = 78;
+    const vu = i => !o.masque || o.fini || (Number.isInteger(o.trouves) && o.trouves > i);
+    const xn = X(k) + (n - k * k) / (2 * k + 1) * pas;
+    let s = `<line x1="${g - 18}" y1="${y}" x2="${W - g + 18}" y2="${y}" stroke="#143451" stroke-width="2.4"/>`
+      + `<path d="M${W - g + 18} ${y - 5} L${W - g + 27} ${y} L${W - g + 18} ${y + 5} Z" fill="#143451"/>`;
+    for (let r = de; r <= a; r += 1) {
+      const voisin = r === k || r === k + 1;
+      s += `<line x1="${X(r)}" y1="${y - 9}" x2="${X(r)}" y2="${y + 9}" stroke="#143451" stroke-width="2.4"/>`
+        + `<text x="${X(r)}" y="${y - 18}" text-anchor="middle" font-size="${voisin ? 22 : 19}" font-weight="800" fill="${voisin ? FQ.orange : "#143451"}">${nombre(r * r)}</text>`;
+      if (voisin) {
+        const i = r - k;
+        const etat = !o.masque ? "" : vu(i) ? "trouve" : "cherche";
+        s += `<text x="${X(r)}" y="${y + 38}" text-anchor="middle" font-size="22" font-weight="800" fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : r}</text>`;
+      }
+    }
+    // Le nombre : une croix sur la droite, son nom au-dessus (un trait le
+    // relie, au-dessus des carrés) ; √n dessous, à la correction.
+    // (Le trait s'arrête au-dessus des carrés : il ne barre pas 49 quand le
+    // nombre est 50.)
+    s += `<line x1="${xn}" y1="${y - 52}" x2="${xn}" y2="${y - 40}" stroke="${FQ.encre}" stroke-width="1.6" stroke-dasharray="4 3"/>`
+      + `<text x="${xn}" y="${y - 58}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">${nombre(n)}</text>`
+      + `<path d="M${xn - 7} ${y - 7} L${xn + 7} ${y + 7} M${xn - 7} ${y + 7} L${xn + 7} ${y - 7}" stroke="${FQ.encre}" stroke-width="3.2" stroke-linecap="round"/>`;
+    if (!o.masque || o.fini) s += `<text x="${xn}" y="${y + 66}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">√${nombre(n)}</text>`;
+    const H = y + 76;
+    return `<svg class="dc-droite-carres" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroiteCarres(o)}">${s}</svg>`;
+  }
+  function decrireDroiteCarres(o) {
+    const vu = i => !o.masque || o.fini || (Number.isInteger(o.trouves) && o.trouves > i);
+    const racine = i => (vu(i) ? `sa racine, ${nombre(o.k + i)}` : "sa racine à trouver");
+    return `La droite des carrés parfaits. ${nombre(o.n)} est placé entre ${nombre(o.k * o.k)}, ${racine(0)}, et ${nombre((o.k + 1) ** 2)}, ${racine(1)}.`;
+  }
+
   // ------------------------------- lot 5e-C2a (03/12/2026) : les équations
   //
   // « 𝑥 + 7 = 12 ; 𝑥 = □ » (E1-1). Trois dessins (choix de Gwenaël du
@@ -6692,6 +6869,8 @@
     if (image.outil === "facteurs-relatifs") return facteursRelatifs(image);
     // (Lot 5e-B1 : les carrés, les cubes, le facteur commun.)
     if (image.outil === "carre-quadrille") return carreQuadrille(image);
+    // (Lot 4e-B1 : la droite des carrés.)
+    if (image.outil === "droite-carres") return droiteCarres(image);
     // (Lot 5e-B2 : la table, la barre coupée, les sauts.)
     if (image.outil === "table-produits") return tableProduits(image);
     if (image.outil === "fois-part") return foisPart(image);

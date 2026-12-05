@@ -55,9 +55,9 @@ const negative = c => Boolean(c.donnees && c.donnees.signe);
 // ------------------------------------------------------------- la ligne
 
 test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × et ÷ », sept étoiles, palier 8 ; F7-2 et F15-2 en réserve", () => {
-  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷"]);
+  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines"]); // (lot 4e-B1 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][1][1]], ETOILES);
-  assert.deepEqual(CORE.ORDRE.slice(-7), ETOILES);
+  assert.deepEqual(CORE.ORDRE.slice(-15, -8), ETOILES); // (lot 4e-B1 : huit de plus après)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -74,21 +74,21 @@ test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × 
   assert.equal(CORE.carte().modules.find(m => m.id === "F15").niveaux, 2);
 });
 
-test("toujours cachée : sans réglage, sept ceintures ; réglé à 8, la 4e a douze étoiles en deux lignes", () => {
+test("toujours cachée : sans réglage, sept ceintures ; réglé à 8, la 4e a vingt étoiles en quatre lignes (lot 4e-B1 ; douze en deux au lot 4e-A2)", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 12);
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7]);
+  assert.equal(marron.total, 20); // (lot 4e-B1 : huit de plus)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7, 4, 4]);
   assert.equal(P.SEUILS.seance.paliers, 7);
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261205-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261205-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261205-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261205-4/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });

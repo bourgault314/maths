@@ -4293,7 +4293,11 @@
     // Lot 5e-C2a (03/12/2026) : les équations (« 𝑥 + 7 = 12 ; 𝑥 = □ »).
     ";",
     // Lot 4e-A2 (05/12/2026) : l’inverse (« l’inverse de 5/3 = □/□ »).
-    "l’inverse"]);
+    "l’inverse",
+    // Lot 4e-B1 (05/12/2026) : les puissances et les racines — les exposants
+    // écrits en exposant (« 2⁵ », « 2¹⁰ »), la case en exposant (« 3^□ »),
+    // la racine (« √81 »).
+    "^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -4488,7 +4492,8 @@
   // porte les cases : « 51/7 = □ + □/7 » → « 7 + 3/7 », « 31 = □ × 4 + □ »
   // → « 7 × 4 + 3 » (plus tard « 56 = □ × □ » → « 7 × 8 ») —, jamais comme
   // la fraction 7/3.
-  const ENCADREMENT_RATE = /^□ < \d+\/\d+ < □$/;
+  // (Lot 4e-B1 : « □ < √17 < □ » aussi, « 4 et 5 ».)
+  const ENCADREMENT_RATE = /^□ < (?:\d+\/\d+|√\d+) < □$/;
   function modeleDeCases(texte) {
     const t = String(texte || "").replace(/[\u00a0\u202f]/g, " ");
     const n = (t.match(/□/g) || []).length;

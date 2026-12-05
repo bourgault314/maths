@@ -49,7 +49,14 @@ function evaluer(expression) {
     .replace(/ (g|kg|L|m|cm|€|billes|élèves)\b/g, "").replace(/ €/g, "")
     // (Lot 5e-B1 : un carré, un cube — « 7² » vaut 7 × 7.)
     .replace(/(\d+)²/g, "($1 × $1)").replace(/(\d+)³/g, "($1 × $1 × $1)");
-  if (/[a-zA-Zéèàù?]/.test(t)) return null;
+  // (Lot 4e-B1 : toutes les puissances — « 6⁴ », « (−5)² », « 3^7 » — et la
+  // racine d'un carré parfait, « √81 ».)
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const puissance = (base, exp) => { const n = Number(exp); return n === 0 ? "1" : `(${Array(n).fill(base).join(" × ")})`; };
+  t = t.replace(/(\((?:−)?\d+(?:,\d+)?\)|\d+(?: \d{3})*(?:,\d+)?)(?:\^(\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g,
+    (_, base, a, b) => puissance(base, a || [...b].map(c => SUP.indexOf(c)).join("")))
+    .replace(/√(\d+)/g, (_, n) => (Number.isInteger(Math.sqrt(n)) ? String(Math.sqrt(n)) : `√${n}`));
+  if (/[a-zA-Zéèàù?√]/.test(t)) return null;
   const jetons = t.match(/\d+(?: \d{3})*(?:,\d+)?|[()+−×÷/]/g);
   if (!jetons || jetons.join("").replace(/ /g, "") !== t.replace(/ /g, "")) return null;
   let i = 0;
@@ -113,6 +120,8 @@ function phraseVraie(texte, calcul) {
     return proches(nb(m[2]), 10 ** Math.round(Math.log10(v)));
   }
   if ((m = /^(.+), donc (.+)$/.exec(t))) return egaliteVraie(m[1]) === true && egaliteVraie(m[2]) === true;
+  // (Lot 4e-B1 : un encadrement, « 5 < √30 < 6 » — les carrés dans l'ordre.)
+  if ((m = /^([\d ,]+) < √(\d+) < ([\d ,]+)$/.exec(t))) return nb(m[1]) ** 2 < Number(m[2]) && Number(m[2]) < nb(m[3]) ** 2 && nb(m[3]) === nb(m[1]) + 1;
   // (Lot V2, « Pourcentage, décimal, proportion » : « 3 sur 10 = 30 sur 100 ».)
   if ((m = /^([\d ,]+) sur ([\d ,]+) = ([\d ,]+) sur ([\d ,]+)$/.exec(t))) return proches(nb(m[1]) / nb(m[2]), nb(m[3]) / nb(m[4]));
   if ((m = /^([\d ,]+) sur ([\d ,]+), c’est ([\d ,]+) %\.$/.exec(t))) return proches(nb(m[1]) / nb(m[2]) * 100, nb(m[3]));
@@ -185,9 +194,10 @@ function verifierDessins(cle, calcul, ecris) {
   });
   // (Lot 5e-A2 : la droite graduée écrit ses graduations — c'est l'outil.)
   // (Lot 5e-B2 : la table de multiplication écrit tous ses nombres — c'est l'outil, on y cherche.)
+  // (Lot 4e-B1 : la droite des carrés écrit ses carrés — c'est l'outil.)
   // (Lot 5e-C1 : les lignes de multiples et les trois droites écrivent leurs nombres — c'est l'outil ;
   // « Dénominateurs plus grands » écrit ses flèches « × 2 » dès le début, comme les fractions.)
-  if (!FRACTIONS.has(id) && cle !== "F10-2" && !["droite-relatifs", "table-produits", "multiples-communs", "trois-droites"].includes(ecris.dessins[0].outil)) {
+  if (!FRACTIONS.has(id) && cle !== "F10-2" && !["droite-relatifs", "table-produits", "multiples-communs", "trois-droites", "droite-carres"].includes(ecris.dessins[0].outil)) {
     const reponses = ecris.etapes.map(etape => Number(etape.reponse));
     // (Les nombres du calcul et de la consigne sont écrits dès le début :
     // double de 15 = 10 + 10 + 5 + 5, le 10 du dessin n'est pas « 5 + 5 ».)
@@ -290,7 +300,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 204, "lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 212, "lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
