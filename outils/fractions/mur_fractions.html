@@ -119,6 +119,7 @@
     align-items:center;
     gap:10px;
   }
+  .range-row[hidden]{display:none}
   input[type="range"]{
     width:100%;
     accent-color:var(--blue);
@@ -238,8 +239,6 @@
       box-shadow:none;
       border-radius:0;
       overflow:hidden;
-      page-break-after:always;
-      break-after:page;
     }
     #wallSvg{width:var(--page-w);height:var(--page-h)}
     @page{size:A4 landscape;margin:0}
@@ -265,12 +264,22 @@
           <button type="button" class="ghost" id="presetAll">Tout jusqu’à 24</button>
         </div>
         <div class="denom-grid" id="denomGrid" aria-label="Choix des dénominateurs"></div>
-        <div class="hint">Maximum conseillé : 24 lignes sur une page A4 paysage. Les bandes s’agrandissent automatiquement quand il y a peu de lignes.</div>
+        <div class="hint">Maximum conseillé : 24 lignes sur une page A4 paysage.</div>
         <div class="mini-note" id="densityNote">Beaucoup de lignes : le mur tient sur une page, mais l’écriture sera plus petite.</div>
       </fieldset>
 
       <fieldset>
         <legend>Affichage</legend>
+        <label class="basic" for="rowMode">Hauteur des bandes</label>
+        <select id="rowMode">
+          <option value="fixed" selected>Toujours la même hauteur</option>
+          <option value="fill">Remplir toute la page</option>
+        </select>
+        <div class="range-row" id="rowHeightRow">
+          <input id="rowHeight" type="range" min="8" max="30" step="1" value="21" aria-label="Hauteur d’une bande" />
+          <span class="range-value" id="rowHeightValue">21&nbsp;mm</span>
+        </div>
+
         <label class="basic" for="textMode">Écriture</label>
         <select id="textMode">
           <option value="all" selected>Dans toutes les parts</option>
@@ -378,6 +387,11 @@
   const summaryEl = document.getElementById('summary');
   const statusEl = document.getElementById('status');
   const densityNote = document.getElementById('densityNote');
+  const rowModeEl = document.getElementById('rowMode');
+  const rowHeightEl = document.getElementById('rowHeight');
+  const rowHeightValueEl = document.getElementById('rowHeightValue');
+  const rowHeightRowEl = document.getElementById('rowHeightRow');
+  const DENSITY_TEXT = densityNote.textContent;
 
   function make(tag, attrs){
     const el = document.createElementNS(SVG_NS, tag);
@@ -808,7 +822,13 @@
     const gap = 0;
     const usableW = PAGE.w - 2*PAGE.mx;
     const usableH = PAGE.h - 2*PAGE.my;
-    const rowH = usableH / n;
+    const fillH = usableH / n;
+    const fixedMode = rowModeEl.value === 'fixed';
+    const wantedH = Number(rowHeightEl.value) || 21;
+    // Hauteur fixe : chaque bande garde sa hauteur et le mur est plus ou moins haut.
+    // Si les lignes ne tiennent plus sur la page, elles sont réduites juste assez pour tenir.
+    const rowH = fixedMode ? Math.min(wantedH, fillH) : fillH;
+    const reduced = fixedMode && wantedH > fillH + 1e-9;
 
     const left = PAGE.mx;
     let y = PAGE.my;
@@ -864,7 +884,18 @@
     const maxD = Math.max(...denoms);
     const formatLabel = {fraction:'fractions', fractionUnit:'fractions avec u', words:'lettres', percent:'pourcentages', decimal:'décimaux'}[labelFormatEl.value] || 'fractions';
     summaryEl.textContent = `${n} ${lineWord} · jusqu’à 1/${maxD} · ${formatLabel} · A4 paysage`;
-    densityNote.style.display = n >= 18 ? 'block' : 'none';
+    if(reduced){
+      densityNote.textContent = `Avec ${n} lignes, des bandes de ${wantedH}\u00a0mm ne tiennent pas sur la page : elles sont réduites à ${formatFrenchNumber(rowH, 1)}\u00a0mm.`;
+      densityNote.style.display = 'block';
+    }else{
+      densityNote.textContent = DENSITY_TEXT;
+      densityNote.style.display = n >= 18 ? 'block' : 'none';
+    }
+  }
+
+  function updateRowHeightControls(){
+    rowHeightValueEl.textContent = `${rowHeightEl.value}\u00a0mm`;
+    rowHeightRowEl.hidden = rowModeEl.value !== 'fixed';
   }
 
   function svgToString(){
@@ -952,6 +983,8 @@
   document.getElementById('copyBtn').addEventListener('click', copyImage);
   document.getElementById('downloadBtn').addEventListener('click', downloadImage);
   document.getElementById('printBtn').addEventListener('click', () => window.print());
+  rowModeEl.addEventListener('change', () => { updateRowHeightControls(); render(); });
+  rowHeightEl.addEventListener('input', () => { updateRowHeightControls(); render(); });
   textModeEl.addEventListener('change', render);
   labelFormatEl.addEventListener('change', render);
   textScaleEl.addEventListener('input', () => { updateScaleLabel(); render(); });
@@ -959,6 +992,7 @@
 
   buildGrid();
   updateScaleLabel();
+  updateRowHeightControls();
   render();
 })();
 </script>
