@@ -839,5 +839,7 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(css, /@media \(max-width: 899px\) \{\s*\.zone:has\(\.rel-donc\) \{ padding-top: 2\.125rem; \}/, "au téléphone, la relation monte à côté de l'étiquette");
   // Le cadre se réajuste à l'image suivante (« ResizeObserver loop » au grand écran).
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
-  ["conversions_generateurs.js", "defi_conversions_aides.js", "defi_conversions.css"].forEach(f => assert.ok(html.includes(`${f}?v=20261125-mul`), `${f} rechargé`));
+  // (Lot 2 de la reprise, 05/12 : les deux scripts ont un cachet plus récent.)
+  assert.ok(html.includes("defi_conversions.css?v=20261125-mul"), "defi_conversions.css rechargé");
+  ["conversions_generateurs.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261205-etoiles`), `${f} rechargé`));
 });

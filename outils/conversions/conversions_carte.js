@@ -1979,6 +1979,147 @@
   const PRETES = ORDRE.filter(code => PAR_CODE[code].pret);
   const PARCOURS = PRETES.filter(code => palierPret(PAR_CODE[code].palier));
 
+  // ============================================================ LES ÉTOILES
+  // Lot 2 de la reprise (05/12/2026) : la carte à étoiles de Défi calcul.
+  // Une ÉTOILE est ce que l'élève gagne (« Je tente » ou « J'apprends ») et
+  // ce qui revient dans « Mes conversions du jour ». 54 étapes → 59 étoiles :
+  // cinq étapes avaient 6 ou 7 sortes de questions (la règle de Défi calcul
+  // en veut 4 au plus), elles sont coupées en deux. La première moitié garde
+  // le code et le rang de l'étape ; la seconde prend un code neuf (le code
+  // de l'étape et « b ») et un RANG neuf, de 55 à 59. Comme pour les étapes,
+  // les codes et les rangs des étoiles sont DÉFINITIFS.
+  // La leçon (« On te montre », « À retenir ») reste celle de l'étape
+  // (`etape`) ; les sortes de questions sont celles de conversions_
+  // generateurs.js (la table SORTES), sous le code de l'étape.
+  //   [code, rang, étape, {sortes, rares, hors, coeur, choix, nom, court}]
+  //   sortes : les sortes de l'étoile ; deux sortes proches entre crochets
+  //     comptent pour une (une idée = une sorte) ;
+  //   rares : les cas rares, posés une fois dans « Je tente » (un fait qui
+  //     n'a qu'une question, un cas à part) ; « A1.grand » : une sorte d'une
+  //     étoile d'avant de la même ligne (l'autre sens, pour qu'une seule
+  //     règle de lecture ne suffise pas) ;
+  //   hors : les sortes qui n'ont que des questions à deux choix (vrai ou
+  //     faux, lequel des deux) : apprises dans « J'apprends », jamais posées
+  //     dans « Je tente » ni dans un retour (une chance sur deux au hasard) ;
+  //   coeur : une étoile « par cœur », le nombre de faits à savoir ; « Je
+  //     tente » pose une question par fait (6 au moins, 10 au plus) ;
+  //   trois : les sortes qui n'ont que des questions à choix (trois ou
+  //     quatre réponses proposées) : posées TROIS fois dans « Je tente »,
+  //     pour qu'on ne la gagne pas en répondant au hasard à cette sorte ;
+  //   choix : une étoile qui n'a que des questions à choix ; « Je tente » en
+  //     pose 8, un retour en pose 2 (justes toutes les deux) ;
+  //   nom, court : le nom de l'étoile quand ce n'est pas celui de l'étape.
+  const TENTE = {minimum: 6, maximum: 9, coeurMaximum: 10, toutChoix: 8, fauxPermis: 1, fauxPermisToutChoix: 0};
+  const ETOILES_BRUTES = [
+    // Ceinture jaune · CE1 · CE2
+    ["R1", 1, "R1", {sortes: ["regle", "nom", "repere"], coeur: 10}],
+    ["R2", 2, "R2", {sortes: ["grandeur", "nombre", "unite"], choix: true}],
+    ["P1", 3, "P1", {sortes: ["fois", "grand", "petit"], coeur: 10}],
+    ["C1", 4, "C1", {sortes: ["somme", "petit"]}],
+    ["C2", 5, "C2", {sortes: ["ranger", "deux", "grand"]}],
+    ["D1", 6, "D1", {sortes: ["min-h", "h-min"]}],
+    ["Q1", 7, "Q1", {sortes: ["pb"], hors: ["vrai"]}],
+    // Ceinture orange · CM1
+    ["R3", 8, "R3", {sortes: ["repere"], hors: ["comparer"], coeur: 10}],
+    ["R4", 9, "R4", {sortes: ["repere"], hors: ["comparer"], coeur: 6}],
+    ["R5", 10, "R5", {sortes: ["repere"], hors: ["comparer"], coeur: 5}],
+    ["R6", 11, "R6", {sortes: ["choisir"], hors: ["juger"], choix: true}],
+    ["P2", 12, "P2", {sortes: ["prefixe", "fois", "relation"], coeur: 6}],
+    ["P3", 13, "P3", {sortes: ["grand", "petit"], coeur: 6}],
+    ["P4", 14, "P4", {sortes: ["fois", "grand", "petit"], hors: ["comparer"], coeur: 10}],
+    ["C3", 15, "C3", {sortes: ["zero", "grand", "petit"]}],
+    ["C4", 16, "C4", {sortes: ["zero", "grand", "petit"]}],
+    ["C5", 17, "C5", {sortes: ["somme", ["deux", "decomp"], ["intrus", "plusieurs"], "conv"]}],
+    ["C6", 18, "C6", {sortes: ["part", "frac"], trois: ["part"]}],
+    ["C7", 19, "C7", {sortes: ["cocher", "comparer", "ranger"], trois: ["comparer"]}],
+    ["C8", 20, "C8", {sortes: ["complement", "calcul"]}],
+    ["D2", 21, "D2", {sortes: ["heure-mots", "lire", "mots-min"], trois: ["lire"], rares: ["quarts"]}],
+    ["Q2", 22, "Q2", {sortes: ["reunir", "partie", "comparer"], rares: ["balance"]}],
+    // Ceinture verte · CM2
+    ["R7", 23, "R7", {sortes: ["calcul", "reporte", "fois"], choix: true}],
+    ["R8", 24, "R8", {sortes: ["repere", "ranger"], hors: ["comparer"], coeur: 6}],
+    ["R9", 25, "R9", {sortes: ["grandeur", "perim-aire", "piege"], choix: true}],
+    ["A1", 26, "A1", {sortes: ["rangees", "grand", "petit"]}],
+    ["A2", 27, "A2", {sortes: ["zero", "petit"], rares: ["A1.grand"]}],
+    ["D3", 28, "D3", {sortes: ["min-s", "s-min", "lire"]}],
+    ["Q3", 29, "Q3", {sortes: ["deux", "planches", "diviser", "multiplier"]}],
+    ["Q4", 30, "Q4", {sortes: ["decimal", "fraction"]}],
+    // Ceinture bleue · 6e
+    ["A3", 31, "A3", {sortes: ["zero", "grand"], rares: ["carre", "centieme"]}],
+    ["V1", 32, "V1", {sortes: ["comparer", "compter"], trois: ["comparer"], rares: ["fait"]}],
+    ["D4", 33, "D4", {sortes: ["mult", "comparer", "paquets"], trois: ["comparer"], rares: ["fait"]}],
+    ["D5", 34, "D5", {sortes: ["comparer", "min-h", "h-min"], trois: ["comparer"]}],
+    ["Q5", 35, "Q5", {sortes: ["perimetre", "aire", ["partager", "fois"]], rares: ["carreaux"]}],
+    ["Q6", 36, "Q6", {sortes: ["semaine", "covoit", "duree", "arrivee"], trois: ["covoit"]}],
+    // Ceinture violette · 5e
+    ["A4", 37, "A4", {sortes: ["ranger", "grand", "petit"], hors: ["fait"]}],
+    ["R10", 38, "R10", {sortes: ["repere"], rares: ["objet"], hors: ["comparer"], coeur: 4}],
+    ["V2", 39, "V2", {sortes: ["compter", "grand", "petit"], hors: ["vraifaux"]}],
+    ["V3", 40, "V3", {sortes: ["eau", "pont", "conv"], trois: ["pont"]}],
+    ["V4", 41, "V4", {sortes: ["ranger", "conv"], rares: ["objet"]}],
+    ["Q7", 42, "Q7", {sortes: ["pignon", "carre", "figure"]}],
+    ["Q8", 43, "Q8", {sortes: ["seaux", "pave"], rares: ["eau"]}],
+    // Ceinture noire · 4e · 3e
+    ["D6", 44, "D6", {sortes: ["comparer", "min-h", "h-min"], trois: ["comparer"], rares: ["tiers", "secondes"]}],
+    ["G1", 45, "G1", {sortes: ["comparer", "ms-kmh", ["kmh-ms", "m-min"]], trois: ["comparer"], rares: ["sens"]}],
+    ["P5", 46, "P5", {sortes: ["prefixe", "grand", "petit"], rares: ["pb"], hors: ["comparer"]}],
+    ["P6", 47, "P6", {sortes: ["puiss", "prefixe"], trois: ["prefixe"], hors: ["comparer"], nom: "Préfixes et puissances de 10"}],
+    ["Q9", 48, "Q9", {sortes: ["vitesse", "debit"], rares: ["calcul"], nom: "Problèmes : vitesses et débits", court: "Vitesses et débits"}],
+    // Les étapes ajoutées (carte v3 et v4)
+    ["E1", 49, "E1", {sortes: ["pieces", "etiquette", "c-euro", "euro-c"]}],
+    ["D7", 50, "D7", {sortes: ["depart", "arrivee", "duree"]}],
+    ["Q10", 51, "Q10", {sortes: ["tableau", "depart", "arrivee", "duree"]}],
+    ["A5", 52, "A5", {sortes: ["encadrer", "comparer", "compter"], trois: ["comparer"]}],
+    ["C9", 53, "C9", {sortes: ["grand", "petit", "arrondi", "entiere"]}],
+    ["Q11", 54, "Q11", {sortes: ["inverse", "carte"], rares: ["aire"]}],
+    // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
+    ["Q2b", 55, "Q2", {sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
+    ["C9b", 56, "C9", {sortes: ["somme", "deux", "intrus"], trois: ["intrus"], nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
+    ["D3b", 57, "D3", {sortes: ["duree", "depart"], rares: ["jours"], nom: "Durées avec des secondes"}],
+    ["P6b", 58, "P6", {sortes: ["mantisse", "grand"], rares: ["volume"], nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
+    ["Q9b", 59, "Q9", {sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}]
+  ];
+  const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
+    const e = PAR_CODE[codeEtape];
+    const sortes = o.sortes.map(s => (Array.isArray(s) ? s.slice() : [s]));
+    const rares = (o.rares || []).slice();
+    const coeur = o.coeur || 0;
+    // Le nombre de questions de « Je tente » : chaque sorte deux fois, les
+    // rares une fois, entre 6 et 9 ; par cœur, une par fait (6 à 10) ; tout
+    // en choix, 8.
+    const questions = coeur ? Math.max(TENTE.minimum, Math.min(TENTE.coeurMaximum, coeur))
+      : o.choix ? TENTE.toutChoix
+        : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length));
+    return {code, rang, etape: codeEtape, palier: e.palier, famille: e.famille, classe: e.classe,
+      nom: o.nom ? typo(o.nom) : e.nom, nomCourt: o.court ? typo(o.court) : o.nom ? typo(o.nom) : e.nomCourt,
+      sortes, rares, hors: (o.hors || []).slice(), trois: (o.trois || []).slice(), parCoeur: coeur, toutChoix: Boolean(o.choix),
+      // (Gwenaël, 05/12 : aucune erreur permise dans une étoile tout en choix.)
+      questions, fauxPermis: o.choix ? TENTE.fauxPermisToutChoix : TENTE.fauxPermis};
+  });
+  const ETOILE_PAR_CODE = {};
+  ETOILES_T.forEach(x => { ETOILE_PAR_CODE[x.code] = x; });
+  // L'ordre de la carte : ceinture, ligne (la famille), l'étape, puis
+  // l'étoile (la seconde moitié d'une étape juste après la première).
+  const ORDRE_ETOILES = ETOILES_T.filter(x => !PAR_CODE[x.etape].cachee).sort((a, b) => a.palier - b.palier
+    || FAMILLE_RANG[a.famille] - FAMILLE_RANG[b.famille] || PAR_CODE[a.etape].rang - PAR_CODE[b.etape].rang || a.rang - b.rang).map(x => x.code);
+  function etoile(code) {
+    return ETOILE_PAR_CODE[code] || null;
+  }
+  // Les étoiles d'une ceinture, dans l'ordre de la carte.
+  function etoilesDuPalier(n) {
+    return ORDRE_ETOILES.filter(code => ETOILE_PAR_CODE[code].palier === n).map(code => ETOILE_PAR_CODE[code]);
+  }
+  // Les lignes d'une ceinture, avec leurs étoiles : [{code, nom, etoiles}].
+  function lignesDuPalier(n) {
+    const noms = NOMS_FAMILLES_PAR_PALIER[n] || {};
+    return FAMILLES.map(f => ({code: f.code, nom: noms[f.code] || f.nom,
+      etoiles: etoilesDuPalier(n).filter(x => x.famille === f.code)})).filter(f => f.etoiles.length);
+  }
+  // Les étoiles d'une étape (une, ou deux pour une étape coupée).
+  function etoilesDeLEtape(code) {
+    return ORDRE_ETOILES.filter(c => ETOILE_PAR_CODE[c].etape === code).map(c => ETOILE_PAR_CODE[c]);
+  }
+
   return geler({
     PALIERS: PALIERS_T,
     FAMILLES,
@@ -1989,6 +2130,14 @@
     ORDRE,
     PRETES,
     PARCOURS,
+    // lot 2 de la reprise : les étoiles
+    ETOILES: ETOILES_T,
+    ORDRE_ETOILES,
+    TENTE,
+    etoile,
+    etoilesDuPalier,
+    lignesDuPalier,
+    etoilesDeLEtape,
     typo,
     etape,
     repere,
