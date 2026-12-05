@@ -212,3 +212,110 @@ test('le crayon conserve aussi un point seul et le redessine', () => {
   assert.ok(calls.includes('fill'));
   assert.match(html, /_currentStroke\.pts\.length >= 1/);
 });
+
+// --- Bande au choix (2 à 20) et palette commune des outils de fractions (05/12/2026) ---
+
+const COULEURS_DECIDEES = {
+  1:'#fff7e6', 2:'#facc15', 3:'#e9d5ff', 4:'#84cc16', 5:'#38bdf8',
+  6:'#f97316', 7:'#99ccff', 8:'#f472b6', 9:'#fca5a5', 10:'#b91c1c',
+  11:'#cc99ff', 12:'#99ffff', 13:'#ffd6a5', 14:'#caffbf', 15:'#2dd4bf',
+  16:'#bdb2ff', 17:'#a8a29e', 18:'#fdffb6', 19:'#4ade80', 20:'#d0f4de'
+};
+
+function bandeHelpers(){
+  const match = html.match(/\/\* BANDES_FRACTIONS_PURE_START \*\/([\s\S]*?)\/\* BANDES_FRACTIONS_PURE_END \*\//);
+  assert.ok(match);
+  const context = vm.createContext({});
+  new vm.Script(`${match[1]}\n;globalThis.h = { DENOM_COLORS, ALLOWED_DENOMS, PALETTE_DENOMS, UNIT_FRACTION_NAMES, normalizeCustomDenom, contrastRatio, textColorForFill, fractionConfig, formatTextFraction, sanitizeSnapshotTokens, formatRationalLabel };`).runInContext(context);
+  return context.h;
+}
+const plat = v => JSON.parse(JSON.stringify(v));
+
+test('les vingt couleurs décidées ne bougent pas, et la palette garde ses neuf bandes', () => {
+  const h = bandeHelpers();
+  assert.deepEqual(plat(h.DENOM_COLORS), COULEURS_DECIDEES);
+  assert.deepEqual(plat(h.PALETTE_DENOMS), [1, 2, 3, 4, 5, 6, 8, 10, 12]);
+  assert.deepEqual(plat(h.ALLOWED_DENOMS), Array.from({length:20}, (_, i) => i + 1));
+});
+
+test('chaque écriture se lit sur sa couleur (contraste ≥ 4,5) ; dixièmes en blanc', () => {
+  const h = bandeHelpers();
+  for(let d = 1; d <= 20; d++){
+    const cfg = h.fractionConfig(d);
+    assert.ok(h.contrastRatio(cfg.color, cfg.text) >= 4.5, `contraste trop faible pour 1/${d}`);
+  }
+  assert.equal(h.fractionConfig(10).text, '#ffffff');
+  assert.equal(h.fractionConfig(5).text, '#111827');
+  assert.equal(h.fractionConfig(12).color, '#99ffff');
+  assert.equal(h.fractionConfig(5).color, '#38bdf8');
+});
+
+test('les noms en lettres vont jusqu’aux vingtièmes, au singulier et au pluriel', () => {
+  const h = bandeHelpers();
+  assert.equal(h.formatTextFraction(1, 7), 'un septième');
+  assert.equal(h.formatTextFraction(2, 14), 'deux quatorzièmes');
+  assert.equal(h.formatTextFraction(1, 17), 'un dix-septième');
+  assert.equal(h.formatTextFraction(3, 20), 'trois vingtièmes');
+  assert.equal(h.formatTextFraction(7, 7), 'une unité');
+  for(let d = 2; d <= 20; d++) assert.equal(h.UNIT_FRACTION_NAMES[d].length, 2);
+  assert.equal(h.fractionConfig(18).plural, 'Dix-huitièmes');
+});
+
+test('la bande au choix ne garde qu’un entier de 2 à 20', () => {
+  const h = bandeHelpers();
+  assert.equal(h.normalizeCustomDenom(9), 9);
+  assert.equal(h.normalizeCustomDenom(20), 20);
+  assert.equal(h.normalizeCustomDenom(2), 2);
+  for(const bad of [1, 21, 0, -3, 7.5, '9', null, undefined, NaN, Infinity, {}, '<img>']){
+    assert.equal(h.normalizeCustomDenom(bad), 7, `valeur acceptée à tort : ${String(bad)}`);
+  }
+});
+
+test('une séance relue accepte 1 à 20 et rien d’autre (audit « données reçues »)', () => {
+  const h = bandeHelpers();
+  const tokens = [7, 13, 20, 21, 0, '7', 7.5, '<b>', null].map((denom, i) => ({id:i + 1, denom, kind:'piece', side:'front', x:0, y:0, z:0}));
+  const propres = h.sanitizeSnapshotTokens(tokens, h.ALLOWED_DENOMS);
+  assert.deepEqual(plat(propres.map(t => t.denom)), [7, 13, 20]);
+  assert.match(html, /app\.customDenom = normalizeCustomDenom\(snap\.customDenom\);/);
+  assert.match(html, /this\.customDenom = normalizeCustomDenom\(snap\.customDenom, this\.customDenom\);/);
+});
+
+test('couper et fusionner suivent la limite de 20', () => {
+  const prototype = appPrototype();
+  const self = { DENOM_SET: new Set(Array.from({length:20}, (_, i) => i + 1)), pieceW: d => 420 / d };
+  const canCut = d => prototype.canCut.call(self, {denom:d});
+  assert.equal(canCut(7), true);   // septième → quatorzièmes
+  assert.equal(canCut(10), true);  // dixième → vingtièmes
+  assert.equal(canCut(12), false); // 24 > 20
+  const rangee = denoms => { let x = 0; return denoms.map((d, i) => { const t = {id:i, denom:d, kind:'piece', side:'front', x, y:0}; x += 420 / d; return t; }); };
+  const fuse = denoms => plat(prototype.getFusionPlan.call(self, rangee(denoms)));
+  assert.equal(fuse([14, 14]).resultDenom, 7);
+  assert.equal(fuse([20, 20]).resultDenom, 10);
+  assert.equal(fuse([9, 18]).resultDenom, 6);       // 1/9 + 1/18 = 1/6
+  assert.equal(fuse([14, 7, 14]).ok, false);       // 2/7 : pas une fraction unitaire
+  assert.equal(fuse([7, 7, 7, 7, 7, 7, 7]).resultKind, 'band');
+  assert.equal(fuse([20, 5]).resultDenom, 4);      // 1/20 + 1/5 = 1/4
+});
+
+test('la palette place la bande au choix sous l’unité ; touches 7 et 9 ; menu Grad.', () => {
+  assert.match(html, /custom:\{r:2,c:1\}/);
+  assert.match(html, /Digit7: 7, Numpad7: 7/);
+  assert.match(html, /Digit9: 9, Numpad9: 9/);
+  assert.match(html, /\[\.\.\.new Set\(\[0, \.\.\.PALETTE_DENOMS, this\.customDenom, d\]\)\]/);
+  assert.match(html, /#projection-palette-bar\{ justify-content: safe center; \}/);
+});
+
+test('les quatre outils de fractions partagent les vingt couleurs', () => {
+  const lire = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+  const table = (source, debut) => {
+    const i = source.indexOf(debut);
+    assert.ok(i >= 0, debut);
+    const bloc = source.slice(i, source.indexOf('}', i));
+    return Object.fromEntries([...bloc.matchAll(/(\d+)\s*:\s*'(#[0-9a-f]{6})'/gi)].map(m => [Number(m[1]), m[2].toLowerCase()]));
+  };
+  const attendu = Object.fromEntries(Object.entries(COULEURS_DECIDEES).map(([k, v]) => [Number(k), v]));
+  const sur20 = t => Object.fromEntries(Object.entries(t).filter(([k]) => Number(k) <= 20));
+  assert.deepEqual(sur20(table(lire('outils/fractions/bandes_maker_v2.html'), 'var denomColors = {')), attendu);
+  assert.deepEqual(sur20(table(lire('outils/fractions/mur_fractions.html'), 'const pedagogicalColors = {')), attendu);
+  assert.deepEqual(sur20(table(lire('outils/fractions/disque_maker.html'), 'var denomColorsPedago = {')), attendu);
+});
