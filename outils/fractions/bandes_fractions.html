@@ -295,11 +295,23 @@
       font-weight: 600;
       letter-spacing: 0;
       line-height: 1;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.35);
       text-align: center;
       transition: opacity 0.2s; 
+      position: relative;
     }
-    .seg + .seg{ border-left: 1px dashed rgba(0,0,0,0.22); }
+    /* Pointillés entre les parts : tracés par-dessus (pseudo-élément), pour que
+       chaque part garde exactement la même largeur. Foncés sur toutes les bandes,
+       clairs sur les bandes à écriture blanche (dixièmes). */
+    .seg + .seg::before{
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -1px;
+      border-left: 2px dashed rgba(0,0,0,0.55);
+      pointer-events: none;
+    }
+    .seg.on-dark + .seg.on-dark::before{ border-left-color: rgba(255,255,255,0.7); }
 
     /* fraction verticale */
     .frac{
@@ -308,7 +320,6 @@
       align-items: center;
       line-height: 1;
       transform: translateY(-1px);
-      filter: drop-shadow(0 1px 0 rgba(255,255,255,0.35));
     }
     .frac .num, .frac .den{ font-weight: 700; }
     .frac .bar{
@@ -322,14 +333,12 @@
     .back-one{
       font-weight: 800;
       font-size: 1.35rem;
-      text-shadow: 0 2px 0 rgba(255,255,255,0.35);
     }
 
     .text-label {
       font-weight: 800;
       line-height: 1;
       text-align: center;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.4);
       white-space: nowrap;
     }
     .text-rotated {
@@ -370,7 +379,8 @@
     .spawn-tile:active{ cursor: grabbing; }
 
     .spawn-seg{ flex: 1 1 auto; display:flex; align-items:center; justify-content:center; font-weight:800; font-size: 10px; }
-    .spawn-seg + .spawn-seg{ border-left: 1px dashed rgba(0,0,0,0.22); }
+    .spawn-seg + .spawn-seg{ border-left: 1px dashed rgba(0,0,0,0.5); }
+    .spawn-seg.on-dark + .spawn-seg.on-dark{ border-left-color: rgba(255,255,255,0.7); }
 
     /* Bande au choix (2 à 20) : sélecteur « − 7 + » dans la case sous l’unité. */
     .custom-stepper{
@@ -396,8 +406,6 @@
     body.projection-mode .palette-item[data-denom="1"] .palette-picks{ margin-left:80px; }
 
     /* Écriture blanche sur fond foncé (dixièmes) : contraste d’au moins 4,5. */
-    .on-dark, .on-dark .text-label, .on-dark .back-one{ text-shadow:none !important; }
-    .on-dark .frac{ filter:none; }
     .on-dark .frac .bar{ background: rgba(255,255,255,0.92); }
     body.strips-monochrome .on-dark{ color:#111827 !important; }
 
@@ -501,7 +509,7 @@
     body.strips-monochrome .seam-cover{
       background:#ffffff !important;
     }
-    body.strips-monochrome .seg + .seg,
+    body.strips-monochrome .seg + .seg::before,
     body.strips-monochrome .spawn-seg + .spawn-seg{
       border-left-color:#000000 !important;
     }
