@@ -235,9 +235,39 @@ test("sur la machine de GitHub, quatre fichiers à la fois, et la batterie compl
   }
   assert.ok(lancements.includes("node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4"), "la batterie, une part sur quatre");
   assert.match(workflow, /part: \[1, 2, 3, 4\]/, "les quatre parts tournent toutes");
-  assert.ok(lancements.includes("node --test --test-concurrency=4 $CIBLES"), "les tests choisis, sur une pull request");
+  assert.ok(lancements.includes("node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 $CIBLES"),
+    "les tests choisis, sur une pull request, une part sur quatre eux aussi");
   assert.match(workflow, /if \[ -z "\$CIBLES" \]; then echo "aucun fichier de test concerné"; exit 0; fi/,
     "une liste vide ne doit pas lancer « node --test » sans fichier, qui jouerait tout");
+});
+
+// Les tests choisis pour une pull request se partagent entre les quatre machines
+// (lot « tests ciblés en quatre parts », 05/12/2026) : sur une seule, une pull
+// request de Défi calcul attendait 30 min. Sabotages attendus (rendent ce test
+// rouge) : remettre les tests ciblés dans « controles » ; ne lancer la batterie
+// que sur « tout » ; laisser le bilan vert quand la batterie, qui avait des
+// tests à jouer, a été sautée.
+test("sur une pull request, les tests choisis tournent dans les quatre parts de la batterie", () => {
+  const workflow = lire(WORKFLOW);
+  const controles = workflow.slice(workflow.indexOf("\n  controles:"), workflow.indexOf("\n  batterie:"));
+  assert.doesNotMatch(controles.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"), /node --test/, "les tests Node ne tournent plus sur la seule machine de « controles »");
+  const batterie = workflow.slice(workflow.indexOf("\n  batterie:"), workflow.indexOf("\n  verifications:"));
+  assert.match(batterie,
+    /if: needs\.changements\.outputs\.tests_tout == 'true' \|\| needs\.changements\.outputs\.tests_cibles != ''/,
+    "la batterie tourne pour la batterie complète ET pour les tests choisis");
+  const etapes = batterie.split("\n      - name: ").slice(1);
+  const complete = etapes.find((e) => e.startsWith("Tests Node (une part sur quatre)"));
+  const ciblee = etapes.find((e) => e.startsWith("Tests Node de la pull request (une part sur quatre)"));
+  assert.ok(complete && /if: needs\.changements\.outputs\.tests_tout == 'true'/.test(complete),
+    "la batterie complète seulement quand le tri dit « tout »");
+  assert.ok(ciblee && /if: needs\.changements\.outputs\.tests_tout != 'true'/.test(ciblee),
+    "les tests choisis seulement quand il ne dit pas « tout »");
+  assert.match(ciblee, /CIBLES: \$\{\{ needs\.changements\.outputs\.tests_cibles \}\}/, "la liste vient du tri");
+  const verifications = workflow.slice(workflow.indexOf("\n  verifications:"), workflow.indexOf("\n  serveur-sqlite:"));
+  assert.match(verifications, /CIBLES: \$\{\{ needs\.changements\.outputs\.tests_cibles \}\}/);
+  assert.match(verifications,
+    /if \[ "\$TOUT" = "true" \] \|\| \[ -n "\$CIBLES" \]; then\s*\n\s*\[ "\$BATTERIE" = "success" \] \|\| \{[^}]*exit 1; \}/,
+    "des tests à jouer et une batterie qui n'est pas verte (rouge, ou sautée) : la coche rougit");
 });
 
 // ---------------------------------------------------------------------------
