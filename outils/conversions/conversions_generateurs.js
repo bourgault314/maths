@@ -15159,6 +15159,48 @@
     return marquer(liste, etoile);
   }
 
+  // La leçon d'une étoile, rangée par sorte (05/12/2026, « l'outil une fois
+  // par sorte ») : {sortes, questions}. `sortes` : les sortes de l'étoile
+  // qu'on apprend (les deux choix et les cas rares aussi, pas les faits),
+  // de la plus facile à la plus difficile ; `questions` : `parSorte`
+  // questions au plus pour chacune, sans doublon, chacune avec `sorteLecon`.
+  // La page pose la question de la sorte que demande P.suivreLecon.
+  function lecon(code, {graine = 1, parSorte = 6} = {}) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !ETAPES[etoile.etape]) return {sortes: [], questions: []};
+    const regles = SORTES[etoile.etape] || [];
+    const ids = [...new Set([...etoile.sortes.flat(), ...etoile.rares.filter(r => !r.includes(".")), ...etoile.hors])]
+      .filter(id => regles.some(r => r.id === id && !r.fait));
+    const par = {};
+    ids.forEach(id => { par[id] = []; });
+    const vues = new Set();
+    for (let k = 0; k < 30 && ids.some(id => par[id].length < parSorte); k += 1) {
+      serieBrute(etoile.etape, {usage: "entraine", graine: (graine + k * 0x51ed27) >>> 0}).forEach(x => {
+        const id = sorte(x).id;
+        if (!par[id] || par[id].length >= parSorte || vues.has(baseDe(x))) return;
+        vues.add(baseDe(x));
+        par[id].push(x);
+      });
+    }
+    ids.forEach(id => {
+      if (par[id].length) return;
+      const x = chercherSorte(etoile.etape, id, graine, vues);
+      if (x) par[id].push(x);
+    });
+    const pleines = ids.filter(id => par[id].length);
+    pleines.forEach(id => { par[id].forEach((x, i) => { x.place0 = i; }); par[id].sort((a, b) => a.degre - b.degre || a.place0 - b.place0); });
+    const rangRegle = id => regles.findIndex(r => r.id === id);
+    pleines.sort((a, b) => par[a][0].degre - par[b][0].degre || rangRegle(b) - rangRegle(a));
+    const questions = [];
+    pleines.forEach(id => par[id].forEach(x => {
+      delete x.place0;
+      x.sorteLecon = id;
+      x.sorteEtoile = (etoile.sortes.find(grp => grp.includes(id)) || [id]).join("+");
+      questions.push(x);
+    }));
+    return {sortes: pleines, questions: marquer(questions, etoile)};
+  }
+
   // Une conversion posée en phrase ou en nombre (la forme imposée).
   // (« objet » s'affiche comme une phrase : sa forme reste « phrase ».)
   // Lot 3b : aucun objet vraisemblable pour cette mesure → null (le
@@ -15352,6 +15394,7 @@
     tente,
     retour,
     apprends,
+    lecon,
     choixDe,
     regleDe,
     faitsDe,

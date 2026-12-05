@@ -2008,7 +2008,8 @@
   //     pour qu'on ne la gagne pas en répondant au hasard à cette sorte ;
   //   choix : une étoile qui n'a que des questions à choix ; « Je tente » en
   //     pose 8, un retour en pose 2 (justes toutes les deux) ;
-  //   nom, court : le nom de l'étoile quand ce n'est pas celui de l'étape.
+  //   nom, court : le nom de l'étoile quand ce n'est pas celui de l'étape ;
+  //   montre, retenir : la leçon d'une étoile coupée (voir plus bas).
   const TENTE = {minimum: 6, maximum: 9, coeurMaximum: 10, toutChoix: 8, fauxPermis: 1, fauxPermisToutChoix: 0};
   const ETOILES_BRUTES = [
     // Ceinture jaune · CE1 · CE2
@@ -2073,11 +2074,11 @@
     ["C9", 53, "C9", {sortes: ["grand", "petit", "arrondi", "entiere"]}],
     ["Q11", 54, "Q11", {sortes: ["inverse", "carte"], rares: ["aire"]}],
     // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
-    ["Q2b", 55, "Q2", {sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
-    ["C9b", 56, "C9", {sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
-    ["D3b", 57, "D3", {sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
-    ["P6b", 58, "P6", {sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
-    ["Q9b", 59, "Q9", {sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}]
+    ["Q2b", 55, "Q2", {montre: [2], sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
+    ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
+    ["D3b", 57, "D3", {montre: [2], sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
+    ["P6b", 58, "P6", {montre: [2], sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
+    ["Q9b", 59, "Q9", {montre: [], retenir: "Je range les deux grandeurs dans un tableau, dans les mêmes unités.\n1 m³ de béton pèse 2,4 t : 0,5 m³ pèse 1,2 t = 1 200 kg.\n4 € le litre : 25 cL = 0,25 L coûtent 1 €.\n1 pouce = 2,54 cm : 50 pouces = 127 cm = 1,27 m.", sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
     const e = PAR_CODE[codeEtape];
@@ -2097,6 +2098,12 @@
       nom: o.nom ? typo(o.nom) : e.nom, nomCourt: o.court ? typo(o.court) : o.nom ? typo(o.nom) : e.nomCourt,
       sortes, rares, hors: (o.hors || []).slice(), trois: (o.trois || []).slice(), parCoeur: coeur, toutChoix: Boolean(o.choix),
       // (Gwenaël, 05/12 : aucune erreur permise dans une étoile tout en choix.)
+      // (05/12, la leçon d'une étoile coupée : `montre`, les temps de « On te
+      // montre » de l'étape qui sont à elle — aucun : la leçon commence par
+      // « À toi », chaque sorte y a son exemple déjà fait ; `retenir` : son
+      // « À retenir » quand celui de l'étape ne parle pas d'elle. null : la
+      // leçon de l'étape, entière.)
+      montre: o.montre ? o.montre.slice() : null, retenir: o.retenir ? typo(o.retenir) : null,
       questions, fauxPermis: o.choix ? TENTE.fauxPermisToutChoix : TENTE.fauxPermis};
   });
   const ETOILE_PAR_CODE = {};

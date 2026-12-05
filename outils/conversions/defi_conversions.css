@@ -1824,3 +1824,13 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
   .bo-etoile .tx { flex-direction: column; gap: 0; }
 }
 .bo-etoile svg { flex: 0 0 auto; }
+
+/* 05/12/2026 : le carnet a deux pages, « Mes repères » et « Mes conversions ». */
+.carnet-onglets { display: flex; gap: .5rem; margin: .25rem 0 .375rem; }
+.carnet-onglets button { flex: 1; min-height: 2.5rem; border: .125rem solid #d4e3ed; border-radius: .75rem; background: #fff; color: var(--muted); font: inherit; font-weight: 900; font-size: .9375rem; cursor: pointer; }
+.carnet-onglets button.ici { border-color: var(--blue); border-width: .1875rem; background: #f1f6ff; color: var(--ink); }
+.carnet-onglets button:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; }
+.carnet-conv.ecran-defile { display: grid; grid-template-columns: 1fr; gap: .5rem; align-content: start; }
+.carnet-conv .carte { padding: .5rem .75rem; }
+.carnet-conv .relations span { font-size: 1.0625rem; padding: .125rem 0; }
+@media (min-width: 56.25rem) { .carnet-conv.ecran-defile { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

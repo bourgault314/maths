@@ -549,6 +549,105 @@ async function scenarioCeinture(navigateur, base, taille) {
 }
 
 // Le mode professeur : la même carte, tout ouvert, rien n'est enregistré.
+// Lot « l'aide par sorte » (05/12/2026, choix de Gwenaël : « l'outil une fois
+// par sorte »). Dans « À toi », la première question de chaque sorte vient
+// avec son outil, puis toutes les sortes passent sans aide ; une erreur
+// ramène l'image sur la même sorte. Une étoile coupée a sa leçon à elle.
+// Le carnet a une page « Mes conversions ».
+// « On te montre » : chaque temps (le premier appui joue le geste), jusqu'à
+// la première question ou au premier exemple de « À toi ».
+async function passerOnTeMontre(page) {
+  for (let k = 0; k < 12 && !(await ici(page)); k += 1) {
+    await page.locator("#cadre .action").click();
+    await page.waitForTimeout(k ? 400 : 3500);
+  }
+}
+async function phaseAToi(page) {
+  return page.evaluate(() => { const z = document.querySelector("#cadre .zone"); return z.classList.contains("outil") ? "outil" : z.classList.contains("image") ? "image" : "aucun"; });
+}
+async function scenarioAideParSorte(navigateur, base, taille) {
+  let {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
+  const ou = `${taille.nom} aide par sorte`;
+  // « Une mesure, plusieurs écritures » : 6 sortes, 6 outils, puis 6 sans aide.
+  await toucherEtoile(page, "C5");
+  await bouton(page, "J'apprends");
+  await passerOnTeMontre(page);
+  const suite = [];
+  let photo = false;
+  for (let i = 0; i < 25 && !(await page.locator(".retenir").count()); i += 1) {
+    await passerExemple(page);
+    const q = await ici(page);
+    const phase = await phaseAToi(page);
+    suite.push(`${phase}:${q.sorte}`);
+    await tientEntier(page, `${ou}, question ${i + 1}`);
+    if (q.sorte === "intrus" && phase === "outil" && !photo) { photo = true; await capture(page, taille, "60-a-toi-intrus-avec-outil"); }
+    if (i === 6) await capture(page, taille, "61-a-toi-sans-aide");
+    await repondre(page, true);
+  }
+  const sortes = [...new Set(suite.map(x => x.split(":")[1]))];
+  assert.equal(sortes.length, 6, `${ou} : les 6 sortes de l'étoile (${suite.join(" ")})`);
+  assert.equal(suite.length, 12, `${ou} : 6 questions avec l'outil, 6 sans aide (${suite.join(" ")})`);
+  assert.deepEqual(suite.slice(0, 6).map(x => x.split(":")[0]), Array(6).fill("outil"), `${ou} : la première question de chaque sorte avec son outil`);
+  assert.equal(new Set(suite.slice(0, 6)).size, 6, `${ou} : un outil par sorte`);
+  assert.deepEqual(suite.slice(6).map(x => x.split(":")[0]), Array(6).fill("aucun"), `${ou} : puis sans aide`);
+  assert.equal(new Set(suite.slice(6)).size, 6, `${ou} : chaque sorte passe sans aide`);
+  assert.ok(photo, `${ou} : « Trouve l'intrus » a eu son outil`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+  // Une erreur sans aide : l'image revient, sur la même sorte.
+  ({page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true}));
+  await toucherEtoile(page, "C1");
+  await bouton(page, "J'apprends");
+  await passerOnTeMontre(page);
+  const debut = [];
+  for (let i = 0; i < 4; i += 1) { await passerExemple(page); debut.push(await phaseAToi(page)); await repondre(page, true); }
+  assert.deepEqual(debut, ["outil", "outil", "image", "image"], `${ou} : deux sortes, comme avant (outil, outil, image, image)`);
+  await passerExemple(page);
+  assert.equal(await phaseAToi(page), "aucun");
+  const ratee = await repondre(page, false);
+  await bouton(page, "Suivant");
+  await passerExemple(page);
+  assert.equal(await phaseAToi(page), "image", `${ou} : après une erreur, l'image revient`);
+  assert.equal((await ici(page)).sorte, ratee.sorte, `${ou} : l'image revient sur la même sorte`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+  ({page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true}));
+  // Une étoile coupée : « Masses volumiques, prix, pouces » ne montre plus
+  // les vitesses et les débits ; chaque sorte a son exemple déjà fait.
+  await toucherEtoile(page, "Q9b");
+  await bouton(page, "J'apprends");
+  await page.waitForTimeout(100);
+  const premier = await ici(page);
+  assert.ok(premier && premier.exemple, `${ou} : la leçon de l'étoile coupée commence par un exemple de l'étoile`);
+  assert.equal(await page.locator(".bseance .chip").getByText("1 / 3").count(), 0, `${ou} : plus de « On te montre » de l'autre moitié`);
+  await tientEntier(page, `${ou}, l'exemple de l'étoile coupée`);
+  await capture(page, taille, "62-etoile-coupee-un-exemple");
+  let exemples = 0;
+  for (let i = 0; i < 25 && !(await page.locator(".retenir").count()); i += 1) { exemples += await passerExemple(page); await repondre(page, true); }
+  assert.equal(exemples, 3, `${ou} : un exemple pour chacune des trois sortes`);
+  assert.equal(await page.locator(".retenir").getByText("pouce", {exact: false}).count(), 1, `${ou} : « À retenir » parle de l'étoile`);
+  await tientEntier(page, `${ou}, à retenir de l'étoile coupée`);
+  await capture(page, taille, "63-etoile-coupee-a-retenir");
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+  // Le carnet : « Mes repères » et « Mes conversions ».
+  let p = P.creer();
+  ["R1", "P1", "D1", "D2", "E1"].forEach(c => { p = P.noterRetour(P.gagner(p, c, P.ajouterJours(JOUR, -2), {parTente: true}).parcours, c, "juste", P.ajouterJours(JOUR, -1)); });
+  const eleve = await ouvrir(navigateur, base, taille, {parcours: p});
+  await bouton(eleve.page, "Mon carnet");
+  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 10, `${ou} : le carnet garde ses repères`);
+  await eleve.page.locator(".carnet-onglets button").nth(1).click();
+  await eleve.page.waitForTimeout(60);
+  const lignes = (await eleve.page.locator(".carnet-conv .relations span").allTextContents()).map(t => t.replace(/\s/g, " "));
+  assert.equal(lignes.length, 14, `${ou} : 10 relations des bases, 3 durées, la monnaie (${lignes.join(" ; ")})`);
+  ["1 m = 100 cm", "1 kg = 1 000 g", "1 h = 60 min", "un quart d'heure = 15 min", "1 € = 100 c"].forEach(t => assert.ok(lignes.includes(t), `${ou} : « ${t} » dans le carnet`));
+  await tientEntier(eleve.page, `${ou}, mes conversions`);
+  await capture(eleve.page, taille, "64-carnet-mes-conversions");
+  await eleve.page.locator(".carnet-onglets button").nth(0).click();
+  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 10);
+  assert.deepEqual(eleve.erreurs, [], `${ou} : aucune erreur de page`);
+  await eleve.contexte.close();
+}
 async function scenarioProf(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} prof`;
@@ -724,6 +823,7 @@ async function scenarioTonnes(navigateur, base, taille) {
       await scenarioProf(navigateur, base, taille);
       await scenarioConcret(navigateur, base, taille);
       await scenarioTonnes(navigateur, base, taille);
+      await scenarioAideParSorte(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {

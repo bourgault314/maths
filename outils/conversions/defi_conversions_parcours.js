@@ -631,6 +631,66 @@
     return {outil, reussi, fini: reussi || liste.length >= maximum, total: liste.length, justes, objectif: sansOutil, fenetre};
   }
 
+  // « À toi » d'une étoile (05/12/2026, choix de Gwenaël : « l'outil une fois
+  // par sorte ») : l'aide suit la SORTE de question, plus la place dans la
+  // série. `sortes` : les sortes de la leçon, de la plus facile à la plus
+  // difficile (G.lecon) ; `reponses` : [{juste, outil, sorte, jnsp?}].
+  //   1. Le début aidé : la première question de chaque sorte avec son
+  //      outil (deux fois au moins), puis l'image jusqu'à 4 questions aidées
+  //      en tout (2 sortes : outil, outil, image, image, comme avant). Une
+  //      erreur garde la sorte et donne l'outil.
+  //   2. Sans aide : les sortes passent à tour de rôle. Une erreur ramène
+  //      l'image SUR LA MÊME SORTE ; deux de suite, ou « Je ne sais pas »,
+  //      son outil (la fenêtre repart alors de zéro).
+  // Réussi : chaque sorte juste sans aide, et `objectif` justes (5, ou le
+  // nombre de sortes s'il y en a plus) parmi les `objectif + 1` dernières
+  // réponses sans aide. Rend aussi `sorte` : la sorte de la question à poser.
+  function suivreLecon(reponses, sortes) {
+    const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
+    const ids = Array.isArray(sortes) && sortes.length ? sortes.slice() : ["?"];
+    const n = ids.length;
+    const {avecOutil, sansOutil, erreurs, maximum} = SEUILS.entraine;
+    const objectif = Math.max(sansOutil, n);
+    const fenetre = objectif + 1;
+    const plan = ids.map(id => [id, "outil"]);
+    while (plan.length < avecOutil) plan.push([ids[plan.length % n], "outil"]);
+    for (let k = 0; plan.length < 2 * avecOutil; k += 1) plan.push([ids[n - 1 - (k % n)], "image"]);
+    let pas = 0;
+    let retour = null;
+    let erreursDeSuite = 0;
+    let tour = 0;
+    let sansAide = [];
+    const couvertes = new Set();
+    liste.forEach(r => {
+      const juste = Boolean(r.juste && !r.jnsp);
+      if (pas < plan.length) {
+        if (juste) pas += 1;
+        else plan[pas] = [plan[pas][0], "outil"];
+        return;
+      }
+      const sorte = ids.includes(r.sorte) ? r.sorte : ids[0];
+      if (r.outil === "aucun") sansAide.push(juste);
+      if (juste) {
+        erreursDeSuite = 0;
+        if (r.outil === "aucun") { couvertes.add(sorte); tour += 1; }
+        retour = null;
+        return;
+      }
+      erreursDeSuite += 1;
+      couvertes.delete(sorte);
+      const outil = r.jnsp || erreursDeSuite >= erreurs || r.outil === "outil" || (retour && retour.outil === "outil") ? "outil" : "image";
+      if (outil === "outil" && !(retour && retour.outil === "outil")) { sansAide = []; couvertes.clear(); }
+      retour = {sorte, outil};
+    });
+    const justes = sansAide.slice(-fenetre).filter(Boolean).length;
+    const reussi = pas >= plan.length && !retour && justes >= objectif && ids.every(id => couvertes.has(id));
+    let suite;
+    if (pas < plan.length) suite = {sorte: plan[pas][0], outil: plan[pas][1]};
+    else if (retour) suite = retour;
+    else suite = {sorte: ids.find(id => !couvertes.has(id)) || ids[tour % n], outil: "aucun"};
+    return {outil: suite.outil, sorte: suite.sorte, reussi, fini: reussi || liste.length >= maximum, total: liste.length, justes, objectif, fenetre};
+  }
+
   // ---------------------------------------------------------- ce qu'on lit
 
   function tenues(parcours, codes) {
@@ -732,6 +792,7 @@
     ceintures,
     suivreTente,
     suivreEntrainement,
+    suivreLecon,
     tenues,
     mesurer,
     resumeProf,
