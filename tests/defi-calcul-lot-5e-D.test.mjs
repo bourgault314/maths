@@ -34,6 +34,10 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
 const AVANT = require("./defi-calcul-lot-5e-D-avant.json");
+// (Lot « la variété des tirages », 05/12/2026 : les empreintes refaites —
+// le choix d'un « Je tente » ne laisse plus les petites ressemblances
+// désigner toujours le même calcul ; 136 étoiles tirent d'autres calculs,
+// les longueurs ne changent pas, les étoiles par cœur non plus.)
 
 const TIRAGES = 600;
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");

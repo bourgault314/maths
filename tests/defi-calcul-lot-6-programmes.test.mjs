@@ -43,7 +43,8 @@ test("lot 6 « programmes » : les × 9 et les 19 × un chiffre sont dans les ba
   // Les quatre chiffres : 3, 6, 7, 9 (× 2, × 4, × 8, × 5 : leurs modules).
   ["M8-1", "M8-2"].forEach(cle => assert.deepEqual([...new Set(tous(cle).map(c => c.donnees.a))].sort((x, y) => x - y), [3, 6, 7, 9], cle));
   // « Retrancher » niveau 1 : × 9 d'un nombre à trois chiffres, × 19 d'un nombre à deux chiffres.
-  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n >= 101 && c.donnees.n <= 199 : c.donnees.n >= 11 && c.donnees.n <= 25, espaces(c.texte)));
+  // (Lot « la variété des tirages » : × 19 aussi de 32 à 35, comme × 99.)
+  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n >= 101 && c.donnees.n <= 199 : c.donnees.n >= 11 && c.donnees.n <= 35, espaces(c.texte)));
   assert.ok(tous("M9-1").some(c => c.donnees.m === 9) && tous("M9-1").some(c => c.donnees.m === 19));
   // Aucun produit en commun entre les deux modules, dans un sens ou dans l'autre.
   const produit = c => { const m = espaces(c.texte).match(/^(\d+) × (\d+) = □$/); return m ? [+m[1], +m[2]].sort((x, y) => x - y).join("×") : null; };
@@ -96,10 +97,10 @@ test("lot 6 « programmes » : « ÷ 4, ÷ 8 » prend aussi les nombres qui ne f
 
 test("lot 6 « programmes » : la page — adresse de cache du moteur, copie pour la page prof, VERSION", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261205-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261205-2/);
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(coeur.equals(copie), "la copie de la page prof est identique, octet pour octet");
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots 6 « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });
