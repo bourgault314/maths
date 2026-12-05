@@ -34,6 +34,14 @@
 # Avant ce lot : 15 min par pull request, la batterie rejouée par la publication
 # (12 min de plus après chaque fusion). Le dépôt est public depuis le 21/11/2026 :
 # GitHub prête des machines à quatre processeurs, sans compter les minutes.
+#
+# Depuis le lot « tests ciblés en quatre parts » (05/12/2026), les tests choisis
+# pour une pull request se partagent, eux aussi, entre les quatre machines du job
+# « batterie ». Avant, ils tournaient tous sur la seule machine de « controles » :
+# une pull request de Défi calcul choisit ~120 fichiers de test, dont une dizaine
+# tirent des centaines de « Je tente » pour chaque étoile (≈ 95 min de calcul en
+# tout) ; sur une machine, la PR #1364 a attendu 30 min. Sur quatre, ≈ 15 min.
+# Ce qui est joué ne change pas : seulement le nombre de machines qui le jouent.
 
 name: Vérifications
 
@@ -177,8 +185,8 @@ jobs:
           fi
           node scripts/tests-cibles.mjs "$BASE" "$TETE" --github
 
-  # Les contrôles rapides du site (quelques secondes), à chaque passage, et sur
-  # une pull request les tests Node choisis par « changements ».
+  # Les contrôles rapides du site (quelques secondes), à chaque passage. Les
+  # tests Node, eux, tournent dans « batterie » (ciblés ou complets).
   controles:
     needs: changements
     runs-on: ubuntu-latest
@@ -215,30 +223,22 @@ jobs:
       - name: Moteur d'aimantation Pythagore
         run: node scripts/validate-pythagore-snap-engine.mjs
 
-      # Quatre fichiers à la fois : la machine prêtée à un dépôt public a quatre
-      # processeurs. La liste vient de l'environnement (jamais écrite dans le
-      # script) ; vide, rien ne tourne — « node --test » sans fichier jouerait tout.
-      - name: Tests Node de la pull request
-        if: needs.changements.outputs.tests_tout != 'true'
-        env:
-          CIBLES: ${{ needs.changements.outputs.tests_cibles }}
-        run: |
-          if [ -z "$CIBLES" ]; then echo "aucun fichier de test concerné"; exit 0; fi
-          echo "$CIBLES" | tr ' ' '\n'
-          node --test --test-concurrency=4 $CIBLES
-
       - name: Audit mobile (informatif, ne bloque pas)
         run: node scripts/audit-mobile.mjs
         continue-on-error: true
 
-  # La batterie complète de « node --test », partagée en quatre parts qui
-  # tournent en même temps sur quatre machines (--test-shard). À l'arrivée sur
-  # main, le dimanche, sur « Run workflow », et sur une pull request qui touche
-  # l'outillage des tests.
+  # Les tests de « node --test », partagés en quatre parts qui tournent en même
+  # temps sur quatre machines (--test-shard), quatre fichiers à la fois sur
+  # chacune (la machine prêtée à un dépôt public a quatre processeurs) :
+  #   - la batterie complète à l'arrivée sur main, le dimanche, sur « Run
+  #     workflow », et sur une pull request qui touche l'outillage des tests ;
+  #   - sinon, sur une pull request, les seuls fichiers choisis par
+  #     « changements », partagés de la même façon.
+  # Une pull request qui ne concerne aucun fichier de test saute ce job.
   batterie:
     name: batterie (${{ matrix.part }}/4)
     needs: changements
-    if: needs.changements.outputs.tests_tout == 'true'
+    if: needs.changements.outputs.tests_tout == 'true' || needs.changements.outputs.tests_cibles != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -254,7 +254,21 @@ jobs:
           node-version: 22
 
       - name: Tests Node (une part sur quatre)
+        if: needs.changements.outputs.tests_tout == 'true'
         run: node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4
+
+      # La liste vient de l'environnement (jamais écrite dans le script) ; vide,
+      # rien ne tourne — « node --test » sans fichier jouerait tout. Une part
+      # qui ne reçoit aucun fichier (moins de quatre fichiers choisis) finit
+      # verte sans rien jouer.
+      - name: Tests Node de la pull request (une part sur quatre)
+        if: needs.changements.outputs.tests_tout != 'true'
+        env:
+          CIBLES: ${{ needs.changements.outputs.tests_cibles }}
+        run: |
+          if [ -z "$CIBLES" ]; then echo "aucun fichier de test concerné"; exit 0; fi
+          echo "$CIBLES" | tr ' ' '\n'
+          node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 $CIBLES
 
   # La coche « verifications », exigée par le ruleset : verte seulement si les
   # contrôles rapides ET les tests (ciblés ou complets) le sont. Elle tourne
@@ -271,12 +285,15 @@ jobs:
           CONTROLES: ${{ needs.controles.result }}
           BATTERIE: ${{ needs.batterie.result }}
           TOUT: ${{ needs.changements.outputs.tests_tout }}
+          CIBLES: ${{ needs.changements.outputs.tests_cibles }}
         run: |
           echo "changements : $CHANGEMENTS ; contrôles : $CONTROLES ; batterie : $BATTERIE (complète : $TOUT)"
           [ "$CHANGEMENTS" = "success" ] || { echo "le tri a échoué"; exit 1; }
-          [ "$CONTROLES" = "success" ] || { echo "les contrôles rapides ou les tests ciblés ont échoué"; exit 1; }
-          if [ "$TOUT" = "true" ]; then
-            [ "$BATTERIE" = "success" ] || { echo "la batterie complète a échoué"; exit 1; }
+          [ "$CONTROLES" = "success" ] || { echo "les contrôles rapides ont échoué"; exit 1; }
+          # Des tests à jouer (tous, ou ceux de la pull request) : la batterie doit
+          # être verte. Sautée, elle ne l'est que s'il n'y avait rien à jouer.
+          if [ "$TOUT" = "true" ] || [ -n "$CIBLES" ]; then
+            [ "$BATTERIE" = "success" ] || { echo "les tests (complets : $TOUT) ont échoué ou n'ont pas tourné"; exit 1; }
           fi
           echo "tout est vert"
 
