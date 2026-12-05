@@ -5104,7 +5104,9 @@
         if (!cache) dessin.appendChild(svg("line", {x1: 130, y1: 8, x2: 130, y2: 62, stroke: tr, "stroke-width": 1.8, "stroke-dasharray": "5 4"}));
         co(130, 110, t.base);
         co(228, 96, t.hauteur, {"text-anchor": "start"});
-        co(138, 48, t.toit, {"text-anchor": "start"});
+        // (Lot 2 de la reprise, 05/12/2026 : la hauteur du toit, plus petite
+        // et plus bas — « 150 cm » touchait la pente du toit.)
+        co(137, 58, t.toit, {"text-anchor": "start", "font-size": vert ? 17 : 15});
       }
     }
     dessiner();

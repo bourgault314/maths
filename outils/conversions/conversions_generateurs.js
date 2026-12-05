@@ -13444,7 +13444,16 @@
     ["Une cuve de 1 000 L pleine d'eau : l'eau pèse", "1 000 L d'eau : 1 000 kg = ", "1", "t", 2],
     ["Un verre de 20 cL d'eau : l'eau pèse", "20 cL = 200 mL : ", "200", "g", 3],
     ["Une piscine gonflable de 5 m³ d'eau : l'eau pèse", "5 m³ = 5 000 L : ", "5", "t", 3],
-    ["Une cuillère de 5 mL d'eau : l'eau pèse", "5 mL d'eau : ", "5", "g", 3]
+    ["Une cuillère de 5 mL d'eau : l'eau pèse", "5 mL d'eau : ", "5", "g", 3],
+    // (Lot 2 de la reprise, 05/12/2026 : huit de plus.)
+    ["Un arrosoir de 12 L d'eau : l'eau pèse", "12 L d'eau : ", "12", "kg", 1],
+    ["Un chauffe-eau de 200 L d'eau : l'eau pèse", "200 L d'eau : ", "200", "kg", 1],
+    ["Un jerrican de 20 L d'eau : l'eau pèse", "20 L d'eau : ", "20", "kg", 2],
+    ["Une citerne de 3 m³ pleine d'eau : l'eau pèse", "3 m³ = 3 000 L : ", "3", "t", 2],
+    ["Un flacon de 50 mL d'eau : l'eau pèse", "50 mL d'eau : ", "50", "g", 2],
+    ["Une petite bouteille de 33 cL d'eau : l'eau pèse", "33 cL = 330 mL : ", "330", "g", 3],
+    ["Un bassin de 2,5 m³ d'eau : l'eau pèse", "2,5 m³ = 2 500 L : ", "2,5", "t", 3],
+    ["Une bouteille de 50 cL d'eau : l'eau pèse", "50 cL = 500 mL : ", "500", "g", 3]
   ].map(([t, l, ...r]) => [CARTE.typo(t), CARTE.typo(l), ...r]);
   function eauV3(degre, rng) {
     const vivier = EAU_V3.map((s, k) => [s, k]).filter(([s]) => s[4] <= degre);
@@ -13832,7 +13841,20 @@
     ["panneau", "Un panneau en parallélogramme", "para", ["1,2", "m"], ["45", "cm"], "m", "m²", 2],
     ["terrain", "Un terrain en parallélogramme", "para", ["0,2", "km"], ["75", "m"], "m", "ha", 3],
     ["savane", "Une savane en triangle", "tri", ["1,5", "km"], ["400", "m"], "m", "ha", 3],
-    ["vitre", "Une vitre en triangle", "tri", ["60", "cm"], ["0,5", "m"], "cm", "dm²", 3]
+    ["vitre", "Une vitre en triangle", "tri", ["60", "cm"], ["0,5", "m"], "cm", "dm²", 3],
+    // (Lot 2 de la reprise, 05/12/2026 : onze figures de plus, pour qu'un
+    // « Je tente » ne repose pas toujours les mêmes.)
+    ["jardin", "Un jardin en parallélogramme", "para", ["8", "m"], ["350", "cm"], "m", "m²", 1],
+    ["nappe", "Une nappe en parallélogramme", "para", ["15", "dm"], ["80", "cm"], "dm", "dm²", 1],
+    ["drapeau", "Un drapeau en triangle", "tri", ["60", "cm"], ["4", "dm"], "cm", "cm²", 1],
+    ["toit", "Un pan de toit en triangle", "tri", ["5", "m"], ["240", "cm"], "m", "m²", 1],
+    ["bananiers", "Un champ de bananiers en parallélogramme", "para", ["300", "m"], ["90", "m"], "m", "ha", 2],
+    ["ananas", "Un champ d'ananas en triangle", "tri", ["200", "m"], ["80", "m"], "m", "a", 2],
+    ["store", "Un store en parallélogramme", "para", ["2,5", "m"], ["80", "cm"], "m", "m²", 2],
+    ["potager", "Un potager en triangle", "tri", ["40", "m"], ["25", "m"], "m", "a", 2],
+    ["foret", "Une forêt en parallélogramme", "para", ["1,2", "km"], ["500", "m"], "m", "ha", 3],
+    ["prairie", "Une prairie en triangle", "tri", ["0,8", "km"], ["300", "m"], "m", "ha", 3],
+    ["miroir", "Un miroir en parallélogramme", "para", ["70", "cm"], ["0,4", "m"], "cm", "dm²", 3]
   ];
   // Le pignon d'une case : [le modèle, base, mur, toit (la hauteur du
   // triangle), l'unité de calcul, le degré].
@@ -13840,10 +13862,17 @@
     ["case", ["6", "m"], ["2,5", "m"], ["150", "cm"], "m", 2],
     ["kiosque", ["4", "m"], ["2", "m"], ["120", "cm"], "m", 2],
     ["cabane", ["3", "m"], ["200", "cm"], ["1,2", "m"], "m", 3],
-    ["varangue", ["8", "m"], ["3", "m"], ["250", "cm"], "m", 3]
+    ["varangue", ["8", "m"], ["3", "m"], ["250", "cm"], "m", 3],
+    // (Lot 2 de la reprise : quatre de plus.)
+    ["abri", ["5", "m"], ["2", "m"], ["80", "cm"], "m", 2],
+    ["garage", ["4", "m"], ["2,5", "m"], ["150", "cm"], "m", 2],
+    ["boutique", ["6", "m"], ["300", "cm"], ["1,5", "m"], "m", 3],
+    ["gite", ["5", "m"], ["250", "cm"], ["1,6", "m"], "m", 3]
   ];
   // Le carré d'une aire en ha ou en a : son côté, son périmètre.
-  const CARRES_Q7 = [["1", "ha", "100"], ["4", "ha", "200"], ["9", "a", "30"], ["1", "a", "10"], ["0,25", "ha", "50"], ["16", "a", "40"]];
+  const CARRES_Q7 = [["1", "ha", "100"], ["4", "ha", "200"], ["9", "a", "30"], ["1", "a", "10"], ["0,25", "ha", "50"], ["16", "a", "40"],
+    // (Lot 2 de la reprise : six de plus, au degré 3 comme les deux d'avant.)
+    ["25", "a", "50"], ["36", "a", "60"], ["64", "a", "80"], ["9", "ha", "300"], ["16", "ha", "400"], ["2,25", "ha", "150"]];
   const enQ7 = (n, u, cu) => convertir(milli(n), u, cu);
   function finirQ7(spec, rng = null, vrai = null) {
     const {sorte, modele, degre, enonce, vers} = spec;
@@ -13905,7 +13934,8 @@
     const tri = foisB52(B, T) / 2n;
     const rep = rect + tri;
     const ua = UNITE_AIRE_B52[cu];
-    const nomCase = {case: "La façade d'une case créole", kiosque: "Le pignon d'un kiosque", cabane: "Le pignon d'une cabane", varangue: "Le pignon d'une varangue"}[modele];
+    const nomCase = {case: "La façade d'une case créole", kiosque: "Le pignon d'un kiosque", cabane: "Le pignon d'une cabane", varangue: "Le pignon d'une varangue",
+      abri: "Le pignon d'un abri de jardin", garage: "Le pignon d'un garage", boutique: "La façade d'une boutique", gite: "Le pignon d'un gîte"}[modele];
     return {sorte: "pignon", modele, degre, enonce: `${nomCase} : un mur de ${mes(milli(b), ub)} sur ${mes(milli(m), um)}, et un toit en triangle de ${mes(milli(t), ut)} de haut.`, avant: "Aire :", vers: ua, reponse: rep,
       fig: {forme: "maison", base: mes(milli(b), ub), hauteur: mes(milli(m), um), toit: mes(milli(t), ut), titre: nomCase},
       figCorr: {base: mes(B, cu), hauteur: mes(M, cu), toit: mes(T, cu)},
@@ -14017,7 +14047,16 @@
     ["cuve", "Une cuve", [["1,2", "m"], ["1", "m"], ["80", "cm"]], "dm", "L", 2],
     ["bassin", "Un bassin", [["2,5", "m"], ["1,2", "m"], ["40", "cm"]], "m", "m³", 3],
     ["boite", "Une boîte", [["25", "cm"], ["12", "cm"], ["8", "cm"]], "cm", "L", 3],
-    ["citerne", "Une citerne", [["2", "m"], ["1,5", "m"], ["1,2", "m"]], "m", "L", 3]
+    ["citerne", "Une citerne", [["2", "m"], ["1,5", "m"], ["1,2", "m"]], "m", "L", 3],
+    // (Lot 2 de la reprise, 05/12/2026 : huit pavés de plus.)
+    ["evier", "Un évier", [["50", "cm"], ["40", "cm"], ["20", "cm"]], "dm", "L", 1],
+    ["glaciere", "Une glacière", [["40", "cm"], ["30", "cm"], ["30", "cm"]], "dm", "L", 1],
+    ["abreuvoir", "Un abreuvoir", [["2", "m"], ["50", "cm"], ["40", "cm"]], "dm", "L", 2],
+    ["bassin2", "Un bassin à poissons", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "m³", 2],
+    ["reservoir", "Un réservoir", [["1,5", "m"], ["1", "m"], ["60", "cm"]], "dm", "L", 2],
+    ["recup", "Un bac de récupération d'eau", [["1,5", "m"], ["80", "cm"], ["50", "cm"]], "m", "L", 3],
+    ["carton", "Un carton", [["40", "cm"], ["25", "cm"], ["20", "cm"]], "cm", "L", 3],
+    ["piscine3", "Une piscine", [["10", "m"], ["5", "m"], ["1,2", "m"]], "m", "m³", 3]
   ];
   const VOL_B52 = {cm: "cm³", dm: "dm³", m: "m³"};
   function paveQ8Spec(degre, rng, vrai = null) {
@@ -14035,7 +14074,7 @@
     const tailles = D.map(x => Number(x) / 1000);
     return {sorte: "pave", modele, degre, enonce: `${nom} : ${mes(milli(dims[0][0]), dims[0][1])} sur ${mes(milli(dims[1][0]), dims[1][1])}, et ${mes(milli(dims[2][0]), dims[2][1])} de haut.`,
       avant: dans, vers, reponse: rep,
-      pave: {l: mes(milli(dims[0][0]), dims[0][1]), p: mes(milli(dims[1][0]), dims[1][1]), h: mes(milli(dims[2][0]), dims[2][1]), dims: tailles, eau: modele === "boite" ? 0 : 0.85, titre: nom},
+      pave: {l: mes(milli(dims[0][0]), dims[0][1]), p: mes(milli(dims[1][0]), dims[1][1]), h: mes(milli(dims[2][0]), dims[2][1]), dims: tailles, eau: modele === "boite" || modele === "carton" || modele === "glaciere" ? 0 : 0.85, titre: nom},
       paveCorr: {l: mes(D[0], cu), p: mes(D[1], cu), h: mes(D[2], cu)},
       note: conv.length ? "Je mets tout dans la même unité." : "Volume : longueur × largeur × hauteur.",
       image: ["Volume : longueur × largeur × hauteur.", vers === "L" ? "1 L = 1 dm³ ; 1 m³ = 1 000 L." : "Les trois longueurs en m."],
@@ -14053,7 +14092,16 @@
     ["{P} met 2,7 L de confiture dans des pots de 300 cm³.", ["2,7", "L"], ["300", "cm³"], "pots", 2],
     ["{P} remplit un réservoir de 0,5 m³ avec des bidons de 20 L.", ["0,5", "m³"], ["20", "L"], "bidons", 2],
     ["{P} partage 2 L de sirop en flacons de 125 cm³.", ["2", "L"], ["125", "cm³"], "flacons", 3],
-    ["{P} remplit un aquarium de 72 dm³ avec un seau de 8 L.", ["72", "dm³"], ["8", "L"], "seaux", 2]
+    ["{P} remplit un aquarium de 72 dm³ avec un seau de 8 L.", ["72", "dm³"], ["8", "L"], "seaux", 2],
+    // (Lot 2 de la reprise, 05/12/2026 : huit de plus.)
+    ["{P} remplit un bac de 60 dm³ avec un arrosoir de 12 L.", ["60", "dm³"], ["12", "L"], "arrosoirs", 1],
+    ["{P} verse 3 L de jus de goyavier dans des gobelets de 200 cm³.", ["3", "L"], ["200", "cm³"], "gobelets", 1],
+    ["{P} remplit un bassin de 0,3 m³ avec un seau de 15 L.", ["0,3", "m³"], ["15", "L"], "seaux", 2],
+    ["{P} met 4,5 L de miel dans des pots de 500 cm³.", ["4,5", "L"], ["500", "cm³"], "pots", 2],
+    ["{P} partage 1,2 L de sirop de canne en flacons de 150 cm³.", ["1,2", "L"], ["150", "cm³"], "flacons", 2],
+    ["{P} verse 2,4 L de soupe dans des bols de 300 cm³.", ["2,4", "L"], ["300", "cm³"], "bols", 2],
+    ["{P} remplit une baignoire de 0,15 m³ avec un seau de 10 L.", ["0,15", "m³"], ["10", "L"], "seaux", 3],
+    ["{P} vide une cuve de 0,9 m³ avec des bidons de 30 L.", ["0,9", "m³"], ["30", "L"], "bidons", 3]
   ];
   function seauxQ8(degre, rng) {
     const vivier = SEAUX_Q8.filter(s => s[4] <= degre);
@@ -14066,7 +14114,7 @@
     const P = choisir(rng, PRENOMS);
     const enonce = texte.replace("{P}", P);
     const pluriel = noms;
-    return {sorte: "seaux", modele: `seaux-${t}${ut}-${p}${up}`, degre, enonce: `${enonce} Combien de ${pluriel}${NB}?`, avant: "", apres: pluriel, compte: true,
+    return {sorte: "seaux", modele: `seaux-${t}${ut}-${p}${up}`, degre, enonce: `${enonce} Combien ${/^[aeiouyéè]/i.test(pluriel) ? "d'" : "de "}${pluriel}${NB}?`, avant: "", apres: pluriel, compte: true,
       vers: up, reponse: n * MILLE,
       barre: {tout: mes(T, ut), parts: partsQ3(Number(n), mes(Pp, up)), dessous: `?${NB}${pluriel}`},
       barreCorr: {tout: `${mes(T, ut)} = ${mes(Tc, up)}`, parts: partsQ3(Number(n), mes(Pp, up)), dessous: ""},
@@ -14080,7 +14128,11 @@
   const EAUX_Q8 = [
     ["Un aquarium plein d'eau", [["50", "cm"], ["30", "cm"], ["40", "cm"]], "dm", "kg", 2],
     ["Une piscine gonflable pleine d'eau", [["2", "m"], ["1,5", "m"], ["50", "cm"]], "m", "t", 3],
-    ["Une cuve pleine d'eau", [["1", "m"], ["1", "m"], ["1,2", "m"]], "m", "t", 3]
+    ["Une cuve pleine d'eau", [["1", "m"], ["1", "m"], ["1,2", "m"]], "m", "t", 3],
+    // (Lot 2 de la reprise : trois de plus.)
+    ["Un bac plein d'eau", [["80", "cm"], ["50", "cm"], ["50", "cm"]], "dm", "kg", 2],
+    ["Un abreuvoir plein d'eau", [["1", "m"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
+    ["Un bassin plein d'eau", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "t", 3]
   ];
   function eauQ8(degre, rng) {
     const [nom, dims, cu, vers] = choisir(rng, EAUX_Q8.filter(e => e[4] <= Math.max(2, degre)));
@@ -14728,6 +14780,385 @@
       || chercherSorte(code, id, g, new Set([...clesExemples(code), apres].filter(Boolean)));
   }
 
+  // ============================================================ LES ÉTOILES
+  // Lot 2 de la reprise (05/12/2026) : la carte à étoiles de Défi calcul.
+  // Les étoiles sont dans la carte (CARTE.ETOILES) : leurs sortes, leurs cas
+  // rares, les sortes jamais posées (deux choix), par cœur ou méthode.
+  //   C.tente(code, {graine})    → les questions d'un « Je tente »
+  //   C.retour(code, {numero, graine, exclure, sorteRatee, reponseRatee})
+  //                              → la ou les questions d'un retour
+  //   C.apprends(code, {graine}) → les questions de « À toi » (J'apprends)
+  // Les questions viennent des générateurs de l'étape (`serieBrute`), rangées
+  // par sorte dans un VIVIER ; elles gardent le code de leur étape (la
+  // correction, les aides et `verifier` ne changent pas) et reçoivent
+  // `etoile`, le code de l'étoile.
+  //
+  // Trois règles de variété, propres aux conversions (conception du 05/12) :
+  //  a. une question où l'on écrit, relie ou range passe avant une question
+  //     à choix ; une question à deux choix n'est jamais posée (sauf dans
+  //     une étoile qui n'a rien d'autre : « Qu'est-ce qu'on mesure ? ») ;
+  //  b. jamais plus de la moitié des questions d'un « Je tente » avec la
+  //     même règle de lecture (« × 100 », « ÷ 10 »…) ;
+  //  c. jamais deux fois la même question, ni deux réponses égales de suite.
+
+  // Le nombre de réponses proposées (0 : l'élève écrit, relie, range, coche).
+  function choixDe(question) {
+    if (!question) return 0;
+    if (question.forme === "vrai-faux") return 2;
+    if (question.forme === "qcm") return (question.choix || []).length;
+    return 0;
+  }
+  // Le rang d'une forme, de la plus sûre à la plus devinable.
+  function rangForme(question) {
+    const n = choixDe(question);
+    return n === 0 ? 0 : n >= 4 ? 1 : n === 3 ? 2 : 3;
+  }
+  // La règle de lecture d'une conversion : « × 100 », « ÷ 10 »… ou null
+  // (ce n'est pas une conversion d'une unité vers une autre).
+  function regleDe(question) {
+    const d = (question && question.donnees) || {};
+    if (typeof d.de !== "string" || typeof d.vers !== "string") return null;
+    const a = exposant(d.de);
+    const b = exposant(d.vers);
+    if (a === null || b === null || a === undefined || b === undefined || a === b || grandeurDe(d.de) !== grandeurDe(d.vers)) return null;
+    return `${a > b ? "×" : "÷"}10^${Math.abs(a - b)}`;
+  }
+  // Les faits à savoir qu'une question demande (une étoile « par cœur » en
+  // demande un neuf à chaque question).
+  function faitsDe(question) {
+    const d = (question && question.donnees) || {};
+    if (Array.isArray(d.paires)) return d.paires.map(p => `u:${p.slice().sort().join("-")}`);
+    if (Array.isArray(d.prefixes)) return d.prefixes.map(p => `p:${p}`);
+    if (d.type === "associer" && Array.isArray(d.reperes)) return d.reperes.map(r => `r:${r}`);
+    if (d.repere) return [`r:${d.repere}${d.type === "nom" ? ":nom" : ""}`];
+    if (d.prefixe) return [`p:${d.prefixe}`];
+    if (d.grande && d.petite) return [`u:${[d.grande, d.petite].sort().join("-")}`];
+    if (d.type === "conv" && d.de && d.vers) return [`u:${[d.de, d.vers].sort().join("-")}`];
+    return [`q:${question.cleBase || question.cle}`];
+  }
+  const baseDe = x => x.cleBase || x.cle;
+  const reponseDe = x => (Array.isArray(x.reponse) ? x.reponse.join("|") : String(x.reponse));
+
+  // Le vivier d'une étape : ses questions rangées par sorte, sans doublon,
+  // tirées de plusieurs séries (« Je valide » et l'exerciseur : tous les
+  // degrés, toutes les sortes). Il s'arrête quand chaque sorte voulue a
+  // trois fois `cible` questions, ou quand plus rien de neuf n'arrive.
+  // Un vivier coûte quelques séries : il est gardé en mémoire. La graine
+  // choisit l'une de ses `variantes` (six viviers différents par étape) ;
+  // le tirage dans le vivier, lui, dépend de toute la graine. Les questions
+  // d'un vivier ne sont jamais données telles quelles : `copieDe`.
+  const VIVIER = {depart: 3, maximum: 26, patience: 6, cible: 10, variantes: 6};
+  const VIVIERS = new Map();
+  function vivier(codeEtape, graine, ids, cible = VIVIER.cible) {
+    const variante = (graine >>> 0) % VIVIER.variantes;
+    const nom = `${codeEtape}|${variante}|${cible}|${ids.join(",")}`;
+    if (VIVIERS.has(nom)) return VIVIERS.get(nom);
+    const base = graineDe(`vivier:${codeEtape}:${variante}`);
+    const par = {};
+    ids.forEach(id => { par[id] = []; });
+    const vues = new Set();
+    let sansNeuf = 0;
+    for (let k = 0; k < VIVIER.maximum; k += 1) {
+      const g = (base + (k + 1) * 0x51ed27) >>> 0;
+      let neuf = 0;
+      // (« À toi » aussi dans les premières séries : certaines sortes n'ont
+      // toutes leurs questions que là ; plus lent, donc pas à chaque fois.)
+      [["valide", null], ["exerciseur", 12]].concat(k < 4 ? [["entraine", null]] : []).forEach(([usage, nombre]) => {
+        serieBrute(codeEtape, {usage, nombre, graine: g}).forEach(x => {
+          const id = sorte(x).id;
+          if (!par[id] || vues.has(x.cle)) return;
+          vues.add(x.cle);
+          if (par[id].length < cible * 3) neuf += 1;
+          par[id].push(x);
+        });
+      });
+      // (Plein : trois fois la cible pour chaque sorte — une petite liste
+      // fermée, vingt situations, y entre alors tout entière, pas seulement
+      // ses questions les plus faciles, que chaque série tire d'abord.)
+      const plein = ids.every(id => par[id].length >= cible * 3);
+      sansNeuf = neuf ? 0 : sansNeuf + 1;
+      if (k + 1 >= VIVIER.depart && (plein || sansNeuf >= VIVIER.patience)) break;
+    }
+    VIVIERS.set(nom, par);
+    return par;
+  }
+  // Une question sortie du vivier : une copie (le vivier reste intact, la
+  // même question peut resservir dans un autre tirage).
+  function copieDe(x) {
+    try { return structuredClone(x); } catch (e) { return Object.assign({}, x); }
+  }
+  // Les questions qu'on a le droit de poser pour une sorte : la forme la
+  // plus sûre qu'elle a ; s'il y en a trop peu (moins de 6), la suivante
+  // s'ajoute. Deux choix : seulement si `deuxChoix` (l'étoile n'a rien
+  // d'autre).
+  function posables(liste, deuxChoix, besoin = 6) {
+    const permis = liste.filter(x => rangForme(x) < 3 || deuxChoix);
+    let garde = [];
+    for (let rang = 0; rang <= 3 && new Set(garde.map(baseDe)).size < besoin; rang += 1) garde = garde.concat(permis.filter(x => rangForme(x) === rang));
+    return garde;
+  }
+  // Les sortes d'une étoile, prêtes pour un tirage : [{ids, rare, questions}].
+  // (Un cas rare « A1.grand » vient du vivier d'une autre étape.)
+  function sortesPretes(etoile, graine) {
+    const locales = [...etoile.sortes.flat(), ...etoile.rares.filter(r => !r.includes("."))];
+    // (Une étoile d'une seule sorte et de dix questions : il lui faut un
+    // vivier plus grand, et assez de questions posables.)
+    const besoin = Math.max(6, Math.ceil(etoile.questions / etoile.sortes.length));
+    const v = vivier(etoile.etape, graine, locales, Math.max(VIVIER.cible, 2 * besoin));
+    // Deux choix : seulement pour une étoile tout en choix dont une sorte
+    // n'a que cela (R9).
+    const deux = id => etoile.toutChoix && v[id].length > 0 && v[id].every(x => rangForme(x) === 3);
+    const groupes = etoile.sortes.map(ids => ({ids, rare: false, parId: ids.map(id => posables(v[id], deux(id), besoin))}));
+    const rares = etoile.rares.map(r => {
+      if (!r.includes(".")) return {ids: [r], rare: true, parId: [posables(v[r], false)]};
+      const [autre, id] = r.split(".");
+      return {ids: [r], rare: true, parId: [posables(vivier(autre, graine ^ 0x7a11, [id])[id], false)]};
+    });
+    return groupes.concat(rares);
+  }
+  const chiffresDe = x => String((x.donnees && x.donnees.valeur) || "").replace(/[^1-9]/g, "");
+  // Deux questions presque pareilles : la même situation, ou la même
+  // conversion aux mêmes chiffres (« 3,5 m = … cm » puis « 35 m = … cm »).
+  function presquePareilles(a, b) {
+    if (baseDe(a) === baseDe(b)) return true;
+    const ra = regleDe(a);
+    return Boolean(ra && ra === regleDe(b) && a.donnees.de === b.donnees.de && chiffresDe(a) && chiffresDe(a) === chiffresDe(b));
+  }
+  // Le gabarit d'une question : son texte sans ses nombres ni ses prénoms
+  // (la même situation avec d'autres nombres a le même gabarit).
+  const RE_PRENOMS = new RegExp(PRENOMS.join("|"), "g");
+  function gabaritDe(x) {
+    return String(x.texte).replace(RE_PRENOMS, "@").replace(/\d+(?:[\s\u00a0\u202f]\d{3})*(?:,\d+)?/g, "#");
+  }
+  // Mélanger sans blocs : pas deux questions de la même sorte à la suite
+  // quand on peut l'éviter, jamais deux réponses égales ni deux questions
+  // presque pareilles à la suite.
+  function entrelacer(rng, liste) {
+    const cout = l => {
+      let c = 0;
+      for (let i = 1; i < l.length; i += 1) {
+        if (l[i].sorteEtoile === l[i - 1].sorteEtoile) c += 3;
+        if (reponseDe(l[i]) === reponseDe(l[i - 1])) c += 20;
+        if (presquePareilles(l[i], l[i - 1])) c += 20;
+        if (gabaritDe(l[i]) === gabaritDe(l[i - 1])) c += 8;
+        if (i > 1 && l[i].sorteEtoile === l[i - 2].sorteEtoile && l[i - 1].sorteEtoile === l[i].sorteEtoile) c += 6;
+      }
+      return c;
+    };
+    let meilleure = melanger(rng, liste);
+    let m = cout(meilleure);
+    for (let essai = 0; essai < 250 && m > 0; essai += 1) {
+      const l = melanger(rng, liste);
+      const c = cout(l);
+      if (c < m) { meilleure = l; m = c; }
+    }
+    // (Puis des échanges deux à deux, tant qu'ils améliorent.)
+    for (let tour = 0; tour < 4 && m > 0; tour += 1) {
+      for (let i = 0; i < meilleure.length && m > 0; i += 1) {
+        for (let j = i + 1; j < meilleure.length && m > 0; j += 1) {
+          const l = meilleure.slice();
+          [l[i], l[j]] = [l[j], l[i]];
+          const c = cout(l);
+          if (c < m) { meilleure = l; m = c; }
+        }
+      }
+    }
+    return meilleure;
+  }
+  const marquer = (liste, etoile) => liste.map((x, i) => Object.assign(x, {etoile: etoile.code, place: i + 1}));
+
+  // Une préférence ne s'applique que si elle laisse assez de choix (4, ou
+  // tout le vivier s'il est plus petit) : sinon les mêmes questions
+  // reviendraient à chaque « Je tente ».
+  const preferer = (liste, garde, minimum = 4) => {
+    const g = liste.filter(garde);
+    return g.length >= Math.min(minimum, liste.length) && g.length ? g : liste;
+  };
+  // Un « Je tente » : chaque sorte deux fois (trois fois pour une sorte qui
+  // n'a que des questions à choix : `trois`), les cas rares une fois, de 6
+  // à 9 questions (par cœur : une question par fait ; tout en choix : 8).
+  // Même graine, même « Je tente » ; la graine se tire par élève et par
+  // essai. [] si l'étoile n'existe pas.
+  function tente(code, {graine = 1} = {}) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !ETAPES[etoile.etape]) return [];
+    const rng = mulberry32((graineDe(`tente:${code}`) ^ graine) >>> 0);
+    const pretes = sortesPretes(etoile, (graine ^ graineDe(code)) >>> 0);
+    const n = etoile.questions;
+    const normales = pretes.filter(p => !p.rare);
+    const rares = pretes.filter(p => p.rare);
+    const nom = p => p.ids.join("+");
+    // Le plan : les sortes à tour de rôle, deux fois ; une troisième fois
+    // les sortes tout en choix ; les rares ; puis de nouveau les sortes
+    // s'il manque des questions (celles à choix d'abord).
+    const plan = [];
+    if (etoile.parCoeur) {
+      for (let i = 0; plan.length < n - Math.min(rares.length, 1); i += 1) plan.push({p: normales[i % normales.length], tour: Math.floor(i / normales.length)});
+      rares.slice(0, 1).forEach(p => plan.push({p, tour: 0}));
+    } else {
+      [0, 1].forEach(tour => normales.forEach(p => plan.push({p, tour})));
+      const trois = normales.filter(p => etoile.trois.includes(nom(p)));
+      trois.forEach(p => plan.push({p, tour: 2}));
+      rares.forEach(p => plan.push({p, tour: 0}));
+      const reste = trois.concat(normales.filter(p => !trois.includes(p)));
+      for (let i = 0; plan.length < n; i += 1) plan.push({p: reste[i % reste.length], tour: 3 + Math.floor(i / reste.length), enPlus: true});
+      // (Plus de 9 : les rares en trop s'en vont, jamais une sorte.)
+      while (plan.length > n && plan.some(x => x.p.rare)) plan.splice(plan.findIndex(x => x.p.rare), 1);
+    }
+    const plafond = Math.floor(n / 2);
+    const regles = {};
+    const prises = [];
+    const faits = new Set();
+    const gabarits = new Set();
+    const libre = x => !prises.some(y => y.cle === x.cle || baseDe(y) === baseDe(x));
+    const sousPlafond = x => { const r = regleDe(x); return !r || (regles[r] || 0) < plafond; };
+    const faitNeuf = x => faitsDe(x).some(f => !faits.has(f));
+    const tirer = (p, tour, place, neuf = false) => {
+      // Dans un groupe de deux sortes proches : l'une, puis l'autre.
+      const k = (tour + (p.ids.length > 1 ? place : 0)) % p.ids.length;
+      for (let o = 0; o < p.parId.length; o += 1) {
+        // (La règle de lecture : jamais plus de la moitié des questions.)
+        let candidates = p.parId[(k + o) % p.parId.length].filter(x => libre(x) && sousPlafond(x) && (!neuf || faitNeuf(x)));
+        if (!candidates.length) continue;
+        // (La variété d'abord : une situation pas encore posée, une
+        // réponse pas encore donnée ; puis le degré — la question courante,
+        // puis la difficile, la plus facile seulement s'il n'y a qu'elle.)
+        candidates = preferer(candidates, x => !gabarits.has(gabaritDe(x)), 8);
+        candidates = preferer(candidates, x => !prises.some(y => reponseDe(y) === reponseDe(x)));
+        if (!etoile.parCoeur) {
+          // (Seulement dans un grand vivier : une sorte qui n'a que vingt
+          // questions les pose toutes, les faciles aussi.)
+          candidates = preferer(candidates, x => x.degre >= 2, 8);
+          candidates = preferer(candidates, x => x.degre === (tour % 2 === 0 ? 2 : 3), 8);
+        }
+        return choisir(rng, candidates);
+      }
+      return null;
+    };
+    plan.forEach(({p, tour, enPlus}, place) => {
+      let choisie = null;
+      let de = p;
+      // (Par cœur : un fait pas encore demandé, dans cette sorte ou, s'il
+      // n'en reste pas, dans une autre.)
+      if (etoile.parCoeur) {
+        const ordre = [p].concat(p.rare ? [] : normales.filter(x => x !== p));
+        for (let i = 0; i < ordre.length && !choisie; i += 1) { de = ordre[i]; choisie = tirer(de, tour, place, true); }
+        if (!choisie) de = p;
+      }
+      if (!choisie) choisie = tirer(p, tour, place);
+      // (Une question en plus, ou une sorte dont toutes les questions
+      // passeraient la moitié : une autre sorte la remplace.)
+      for (let i = 0; i < normales.length && !choisie; i += 1) {
+        de = normales[(place + i) % normales.length];
+        choisie = de === p ? null : tirer(de, tour, place);
+      }
+      // (Rien sous le plafond : la variété passe avant une question en moins.)
+      if (!choisie && !enPlus) {
+        de = p;
+        const reste = p.parId.flat().filter(libre);
+        if (reste.length) choisie = choisir(rng, reste);
+      }
+      if (!choisie) return;
+      choisie = copieDe(choisie);
+      const r = regleDe(choisie);
+      if (r) regles[r] = (regles[r] || 0) + 1;
+      faitsDe(choisie).forEach(f => faits.add(f));
+      gabarits.add(gabaritDe(choisie));
+      choisie.sorteEtoile = nom(de);
+      choisie.rare = de.rare;
+      prises.push(choisie);
+    });
+    return marquer(entrelacer(rng, prises), etoile);
+  }
+
+  // Un retour (« Mes conversions du jour ») : UNE question de l'étoile (deux
+  // pour une étoile tout en choix), les sortes à tour de rôle d'après
+  // `numero` (le nombre de retours déjà faits de cette étoile) ; les cas
+  // rares une fois par tour complet.
+  // Après un raté : `sorteRatee` (le `sorteEtoile` de la question ratée) et
+  // `reponseRatee` → une autre question de la même sorte, une autre réponse.
+  // `exclure` : des clés déjà posées aujourd'hui.
+  function retour(code, {numero = 0, graine = 1, exclure = [], sorteRatee = null, reponseRatee = null} = {}) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !ETAPES[etoile.etape]) return [];
+    const g = (graine ^ graineDe(`retour:${code}:${numero}:${sorteRatee || ""}`)) >>> 0;
+    const rng = mulberry32(g);
+    const pretes = sortesPretes(etoile, g);
+    const normales = pretes.filter(p => !p.rare);
+    const cycle = normales.concat(normales, pretes.filter(p => p.rare));
+    const interdites = new Set(exclure);
+    const prises = [];
+    const tirer = (p, tour) => {
+      const k = tour % p.ids.length;
+      for (let o = 0; o < p.parId.length; o += 1) {
+        let candidates = p.parId[(k + o) % p.parId.length].filter(x => !interdites.has(x.cle) && !interdites.has(baseDe(x))
+          && !prises.some(y => baseDe(y) === baseDe(x)));
+        // (Une autre réponse que la question ratée, quand la sorte en a
+        // une autre : « 10 mm = … cm », « 10 dm = … m » ont toutes 1.)
+        if (reponseRatee !== null) candidates = preferer(candidates, x => reponseDe(x) !== String(reponseRatee), 1);
+        candidates = preferer(candidates, x => x.degre >= 2, 8);
+        if (candidates.length) {
+          const x = copieDe(choisir(rng, candidates));
+          x.sorteEtoile = p.ids.join("+");
+          x.rare = p.rare;
+          prises.push(x);
+          return true;
+        }
+      }
+      return false;
+    };
+    const tour = Math.floor(numero / cycle.length);
+    if (sorteRatee) {
+      const p = pretes.find(x => x.ids.join("+") === sorteRatee);
+      if (p) tirer(p, tour + 1);
+      // (Un cas rare qui n'a qu'une question : une autre sorte de l'étoile.)
+      for (let i = 0; i < normales.length && !prises.length; i += 1) tirer(normales[(numero + i) % normales.length], tour);
+      return marquer(prises, etoile);
+    }
+    const combien = etoile.toutChoix ? 2 : 1;
+    for (let i = 0; i < cycle.length && prises.length < combien; i += 1) {
+      const p = cycle[(numero * combien + i) % cycle.length];
+      if (prises.some(y => y.sorteEtoile === p.ids.join("+")) && normales.length > 1) continue;
+      tirer(p, tour);
+    }
+    return marquer(prises, etoile);
+  }
+
+  // « À toi » (J'apprends) d'une étoile : ses questions, toutes ses sortes
+  // dans les premières (TETE), du plus facile au plus difficile. Les sortes
+  // à deux choix y sont (on les apprend), les cas rares aussi.
+  // Une étoile qui est toute son étape : la série « entraîne » de l'étape.
+  function apprends(code, {graine = 1, nombre = 25} = {}) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !ETAPES[etoile.etape]) return [];
+    const ids = new Set([...etoile.sortes.flat(), ...etoile.rares.filter(r => !r.includes(".")), ...etoile.hors]);
+    const toutes = (SORTES[etoile.etape] || []).every(r => ids.has(r.id));
+    if (toutes) return marquer(serie(etoile.etape, {usage: "entraine", graine}), etoile);
+    const prises = [];
+    const vues = new Set();
+    for (let k = 0; k < 30 && prises.length < nombre; k += 1) {
+      serieBrute(etoile.etape, {usage: "entraine", graine: (graine + k * 0x51ed27) >>> 0}).forEach(x => {
+        const r = sorte(x);
+        if (!ids.has(r.id) || r.fait || vues.has(baseDe(x)) || prises.length >= nombre) return;
+        vues.add(baseDe(x));
+        prises.push(x);
+      });
+    }
+    prises.forEach((x, i) => { x.place0 = i; });
+    const premieres = [];
+    const autres = [];
+    const dedans = new Set();
+    prises.slice().sort((a, b) => a.degre - b.degre || a.place0 - b.place0).forEach(x => {
+      const id = sorte(x).id;
+      if (!dedans.has(id)) { dedans.add(id); premieres.push(x); } else autres.push(x);
+    });
+    const n = Math.max(0, TETE - premieres.length);
+    const tete = premieres.concat(autres.slice(0, n)).sort((a, b) => a.degre - b.degre || a.place0 - b.place0);
+    const liste = tete.concat(autres.slice(n));
+    liste.forEach(x => { delete x.place0; x.sorteEtoile = (etoile.sortes.find(grp => grp.includes(sorte(x).id)) || [sorte(x).id]).join("+"); });
+    return marquer(liste, etoile);
+  }
+
   // Une conversion posée en phrase ou en nombre (la forme imposée).
   // (« objet » s'affiche comme une phrase : sa forme reste « phrase ».)
   // Lot 3b : aucun objet vraisemblable pour cette mesure → null (le
@@ -14917,6 +15348,13 @@
     sortes,
     exemple,
     serieBrute,
+    // lot 2 de la reprise : les étoiles (« Je tente », les retours, « À toi »)
+    tente,
+    retour,
+    apprends,
+    choixDe,
+    regleDe,
+    faitsDe,
     // lot « la multiplication » : la ligne sous la relation de l'outil
     doncOutil,
     // outils exposés pour les aides, les tests et l'exerciseur
