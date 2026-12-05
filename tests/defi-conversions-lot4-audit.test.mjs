@@ -73,3 +73,51 @@ test("la masse de l'eau : recopier le nombre de l'énoncé ne gagne plus trois f
   });
   assert.ok(p < 0.6, `recopier gagne ${Math.round(100 * p)} %`);
 });
+
+test("les retours : toutes les sortes et tous les cas rares d'une étoile sont vus une fois en six retours au plus", () => {
+  // (Choix de Gwenaël du 05/12 : une question par retour, mais les cas rares
+  // passent après le premier tour des sortes. Six retours : deux mois.)
+  C.ETOILES.forEach(e => {
+    const attendues = e.sortes.map(grp => grp.join("+")).concat(e.rares);
+    const vues = new Set();
+    for (let numero = 0; numero < 6; numero += 1) G.retour(e.code, {numero, graine: 3 + numero}).forEach(q => vues.add(q.sorteEtoile));
+    attendues.forEach(s => assert.ok(vues.has(s), `${e.code} : ${s} n'est pas revenue en six retours`));
+  });
+});
+
+test("la décomposition : une fois sur deux, recopier un chiffre de la mesure ne suffit plus", () => {
+  let vues = 0;
+  let dures = 0;
+  for (let g = 1; g <= 600; g += 1) {
+    G.tente("C5", {graine: g}).filter(q => q.donnees && q.donnees.type === "decomp").forEach(q => {
+      vues += 1;
+      assert.equal(G.verifier(q, String(q.reponse)).juste, true, q.texte);
+      if (!q.donnees.dur) return;
+      dures += 1;
+      assert.ok(String(q.reponse).length === 2, `${q.texte} : ${q.reponse}`);
+      if (q.donnees.dur === "petite") assert.equal(G.verifier(q, q.donnees.chiffre).erreur, 6, q.texte);
+    });
+  }
+  assert.ok(vues >= 100 && dures / vues > 0.35 && dures / vues < 0.65, `${dures} dures sur ${vues}`);
+});
+
+test("le retour complet : une question de chaque sorte et de chaque cas rare, à partir de la boîte d'une semaine", () => {
+  const P = require("../outils/conversions/defi_conversions_parcours.js");
+  C.ETOILES.forEach(e => {
+    const attendues = e.sortes.map(grp => grp.join("+")).concat(e.rares);
+    const s = G.retour(e.code, {numero: 2, graine: 11, complet: true});
+    if (attendues.length <= (e.toutChoix ? 2 : 1)) { assert.equal(s.length, e.toutChoix ? 2 : 1, e.code); return; }
+    assert.deepEqual(s.map(q => q.sorteEtoile).sort(), attendues.slice().sort(), `${e.code} : une question par sorte`);
+    assert.equal(new Set(s.map(q => q.cleBase || q.cle)).size, s.length, `${e.code} : deux fois la même question`);
+    s.forEach(q => assert.equal(q.etoile, e.code));
+  });
+  // Le parcours dit quand : boîtes 2 et 3, une question ; boîte 4 et après, tout.
+  let p = P.creer();
+  p = P.gagner(p, "P1", "2026-11-01", {parTente: false}).parcours;
+  assert.equal(P.paquetDuJour(p, "2026-11-02").paquet[0].complet, false);
+  p = P.noterRetour(p, "P1", "juste", "2026-11-02");
+  assert.equal(P.paquetDuJour(p, "2026-11-05").paquet[0].complet, false);
+  p = P.noterRetour(p, "P1", "juste", "2026-11-05");
+  assert.equal(P.paquetDuJour(p, "2026-11-12").paquet[0].complet, true);
+  assert.equal(P.SEUILS.questions, 12);
+});

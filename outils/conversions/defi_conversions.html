@@ -742,6 +742,13 @@
     function remplirErreur(ui, qn, retour, note, ronds, options = {}) {
       remplirErreurZone(ui.zone, qn, {animer: true, phrase: Boolean(options.phrase)});
       ajusterZone(ui.zone);
+      // (Retour de Code du 05/12, « Les préfixes de nano à giga » au petit
+      // iPhone : avec l'aide par sorte, la correction au glisse-unité tombait
+      // à 75 %. Quand elle serait réduite de plus d'un cinquième, la phrase
+      // qui l'accompagne s'efface : le tableau et la réponse restent lisibles.)
+      const dedans = ui.zone.querySelector(":scope > .zone-in");
+      const phrase = ui.zone.querySelector(".phrase-glisse");
+      if (dedans && phrase && Number(dedans.dataset.echelle || 1) < 0.8) { phrase.remove(); ajusterZone(ui.zone); }
       remplirErreurBas(ui.bas, retour, note, ronds, options);
     }
 
@@ -1147,7 +1154,7 @@
     const sensPourRobot = x => { const f = G.fauxDeSens(x); return f ? Object.assign({grandit: G.sensDe(x).grandit}, f) : null; };
     window.MATHSGO_DEFI_CONVERSIONS_ECRAN = Object.freeze({
       question: () => (ici ? {forme: ici.forme, reponse: ici.reponse, choix: ici.choix || null, bon: ici.bon, bonnes: ici.bonnes || null,
-        ordre: ici.ordre || null, bons: ici.bons || null, code: ici.code, sorte: ici.sorteLecon || null, cle: cleDe(ici), sens: sensPourRobot(ici), resume: ici.resume, exemple: iciExemple} : null)
+        ordre: ici.ordre || null, bons: ici.bons || null, code: ici.code, sorte: ici.sorteLecon || null, sorteEtoile: ici.sorteEtoile || null, cle: cleDe(ici), sens: sensPourRobot(ici), resume: ici.resume, exemple: iciExemple} : null)
     });
 
     // Le nom d'un objet à relier (lot 3b-2) : au téléphone peu haut, son
@@ -1376,7 +1383,7 @@
         // (Correctif B3-3 : trois durées côte à côte, « 52 min 24 s », sortaient
         // du cadre au téléphone ; une durée ne se coupe pas : la réponse se fait
         // un peu plus petite dans son bouton, jamais sous 14 px.)
-        if (["D3", "Q3", "Q4", "D4", "D5", "Q6", "Q9"].includes(question.code) && !choixEl.classList.contains("mots")) {
+        if (["D3", "Q3", "Q4", "D4", "D5", "Q6", "Q9", "C9"].includes(question.code) && !choixEl.classList.contains("mots")) {
           choixEl.classList.add("ajuste");
           choixEl.querySelectorAll("button").forEach(b => {
             const taille = parseFloat(getComputedStyle(b).fontSize);
@@ -2527,8 +2534,11 @@
       const items = du.paquet.map(it => {
         const noms = sortesEtoile(it.code);
         const ratee = it.sorte ? noms[it.sorte - 1] || null : null;
+        // (Le retour complet : à partir d'une semaine, une question de chaque
+        // sorte. Une étoile dont la 2e question attend, ou qui revient après
+        // un raté, garde sa question seule.)
         let qs = ratee ? G.retour(it.code, {numero: it.numero, graine: graine(), exclure: prises, sorteRatee: ratee})
-          : G.retour(it.code, {numero: it.numero, graine: graine(), exclure: prises});
+          : G.retour(it.code, {numero: it.numero, graine: graine(), exclure: prises, complet: Boolean(it.complet)});
         if (!qs.length) qs = G.retour(it.code, {numero: it.numero, graine: graine()});
         // (La 2e question attendait déjà : une seule question, la sienne.)
         if (it.attente) qs = qs.slice(0, 1);
@@ -2536,6 +2546,11 @@
         const secondes = qs.map(q => { const d = deuxiemeQuestion(it.code, it.numero, q, prises); if (d) prises.push(d.cle, cleDe(d)); return d; });
         return {code: it.code, qs, secondes, deuxieme: it.attente};
       }).filter(it => it.qs.length);
+      // (Au plus `questions` questions par paquet : les étoiles en trop
+      // attendent le paquet suivant, la plus anciennement due passe d'abord.)
+      let compte = 0;
+      const tient = items.findIndex(it => { compte += it.qs.length; return compte > P.SEUILS.questions; });
+      if (tient > 0) { du.reste += items.length - tient; items.length = tient; }
       if (!items.length) { noterPaquetFait(); continuer(); return; }
       const total = items.length;
       const resultats = [];
@@ -2581,9 +2596,19 @@
             if (v.juste) {
               // (Une étoile tout en choix : ses deux questions justes.)
               if (!deuxieme && j + 1 < it.qs.length) { noterSeance(); apresDelai(() => poser(k, j + 1, false)); return; }
-              finir(deuxieme ? "retrouve" : "juste", v);
-              tete(ui.zone, it.code, deuxieme, deuxieme ? "Tu gardes ton étoile. Elle revient demain." : PHRASE);
-              apresDelai(() => aller(k + 1), deuxieme ? 1400 : 650);
+              // (Le retour complet : après une 2e chance réussie, les autres
+              // sortes passent encore ; l'étoile reviendra demain.)
+              if (deuxieme && !it.deuxieme && j + 1 < it.qs.length) {
+                it.retrouvee = true;
+                noterSeance();
+                tete(ui.zone, it.code, true, "Juste. On continue.");
+                apresDelai(() => poser(k, j + 1, false), 900);
+                return;
+              }
+              const issue = deuxieme || it.retrouvee ? "retrouve" : "juste";
+              finir(issue, v);
+              tete(ui.zone, it.code, deuxieme, issue === "retrouve" ? "Tu gardes ton étoile. Elle revient demain." : PHRASE);
+              apresDelai(() => aller(k + 1), issue === "retrouve" ? 1400 : 650);
               return;
             }
             const seconde = deuxieme ? null : it.secondes[j];
@@ -2737,7 +2762,7 @@
       titre("Gagner une étoile");
       para("« Je tente » : quelques questions sans aide. Une seule erreur est permise, et aucune quand il n'y a que des réponses à choisir. « J'apprends » : on te montre, puis tu t'entraînes. Chaque sorte de question vient d'abord avec son outil, puis sans aide. Après une erreur, l'image revient. À la fin de la leçon, l'étoile est gagnée.");
       titre("Mes conversions du jour");
-      para("Tes étoiles reviennent : le lendemain, encore le lendemain, puis 3 jours, une semaine, deux semaines, un mois et deux mois après. « Mes boîtes » te montre où en est chaque étoile. Une question par étoile. Juste : elle reviendra plus tard. Fausse : tu as une deuxième chance. Fausse deux fois : l'étoile part, et tu la regagnes sur la carte.");
+      para("Tes étoiles reviennent : le lendemain, encore le lendemain, puis 3 jours, une semaine, deux semaines, un mois et deux mois après. « Mes boîtes » te montre où en est chaque étoile. Les deux premières fois, une seule question. Ensuite, une question de chaque sorte de l'étoile. Tout juste : elle reviendra plus tard. Fausse : tu as une deuxième chance. Fausse deux fois : l'étoile part, et tu la regagnes sur la carte.");
       titre("Les ceintures");
       para("Quand tu as toutes les étoiles d'une ceinture, elle est à toi, et on ne te la reprend pas : jaune, orange, verte, bleue, violette, puis noire.");
       titre("Une séance");

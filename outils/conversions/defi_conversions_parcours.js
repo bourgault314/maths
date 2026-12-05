@@ -98,7 +98,12 @@
     // (Retouche du 05/12 : gagnée du premier coup à « Je tente », l'étoile
     // entre en boîte 2 comme les autres, elle revient le lendemain ;
     // `duPremierCoup: 4` = Défi calcul, 7 jours.)
-    boites: Object.freeze({nombre: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 2, solide: 4}),
+    boites: Object.freeze({nombre: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 2, solide: 4, complet: 4}),
+    // (Choix de Gwenaël du 05/12 au soir : à partir de la boîte `complet`
+    // (une semaine), un retour pose une question de CHAQUE sorte de l'étoile ;
+    // avant, une seule. `questions` : au plus tant de questions par paquet,
+    // les étoiles qui ne tiennent pas attendent le paquet suivant.)
+    questions: 12,
     // Mes conversions du jour : par paquets de 10 étoiles.
     paquet: 10,
     sortes: 60,
@@ -513,7 +518,7 @@
     const dus = retoursDus(p, jour);
     const item = code => {
       const e = etoileDe(p, code);
-      return {code, numero: e[E.retours], sorte: e[E.sorte], attente: e[E.attente] === 1};
+      return {code, numero: e[E.retours], sorte: e[E.sorte], attente: e[E.attente] === 1, complet: e[E.boite] >= SEUILS.boites.complet};
     };
     return {paquet: dus.slice(0, SEUILS.paquet).map(item), reste: Math.max(0, dus.length - SEUILS.paquet), total: dus.length};
   }

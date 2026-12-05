@@ -4523,6 +4523,7 @@
   // Décomposer : « 215 cm = 2 m + … dm + 5 cm » (d2 : depuis « 2,15 m »).
   // Un chiffre par unité ; la case est à l'une des trois places.
   const DECOMPOSER = [["m", "dm", "cm"], ["L", "dL", "cL"]];
+  const PLUS_PETITE = {cm: "mm", cL: "mL"};
   function questionDecomposer(code, degre, rng) {
     const us = choisir(rng, DECOMPOSER);
     const ch = [entre(rng, 1, 9), entre(rng, 1, 9), entre(rng, 1, 9)];
@@ -4540,6 +4541,31 @@
     // « 699 cm = … m + 9 dm + 9 cm » ne tenait pas sur une ligne avec la
     // case au petit téléphone.)
     const phrase = `${mes(v, de)} = ${[0, 1, 2].map(morceau).join(" + ")}`;
+    // (Lot 4, choix de Gwenaël du 05/12/2026 : dans la forme ci-dessus, il
+    // suffit de recopier le chiffre qui manque. Une fois sur deux, la partie
+    // cherchée ne se recopie pas : « 5,88 m = 5 m + … cm » (88), ou
+    // « 5,88 m = 5 m + 8 dm + … mm » (80).)
+    if (rng() < 0.5) {
+      // (« 1 cm = 10 mm » est dans l'image : pas de « … mm » pour 1 cm.)
+      const deux = rng() < 0.5 || ch[2] === 1;
+      const petite = PLUS_PETITE[us[2]];
+      const [n, u] = deux ? [ch[1] * 10 + ch[2], us[2]] : [ch[2] * 10, petite];
+      const debut = deux ? [mes(milli(ch[0]), us[0])] : [mes(milli(ch[0]), us[0]), mes(milli(ch[1]), us[1])];
+      const dur = `${mes(v, de)} = ${debut.concat(`${CASE}${NB}${u}`).join(" + ")}`;
+      const resumeDur = `${mes(v, de)} = ${debut.concat(mes(milli(n), u)).join(" + ")}`;
+      return q({
+        code, degre, forme: "phrase", texte: dur,
+        morceaux: {phrase: dur, apres: u},
+        reponse: String(n), reponseTexte: mes(milli(n), u), unite: u, resume: resumeDur,
+        relation: relationTexte(us[0], us[2]), outil: "glisse-unite", glisse: glisse(v, de, vers, {cm1: true, decimaux: true}),
+        image: deux ? [relationTexte(us[0], us[1]), relationTexte(us[1], us[2])] : [relationTexte(us[1], us[2]), relationTexte(us[2], petite)],
+        correction: [deux ? `${mes(milli(ch[1]), us[1])} + ${mes(milli(ch[2]), us[2])} = ${mes(milli(n), u)}` : `${mes(milli(ch[2]), us[2])} = ${mes(milli(n), u)}`, resumeDur],
+        grandeur: grandeurDe(de), relationCle: `${us[0]}-${us[2]}`, sorteC5: "decomposer",
+        donnees: {type: "decomp", valeur: brut(v), de, dur: deux ? "deux" : "petite", chiffre: String(ch[2]),
+          parts: (deux ? [[String(ch[0]), us[0]]] : [[String(ch[0]), us[0]], [String(ch[1]), us[1]]]).concat([[String(n), u]]), cache: deux ? 1 : 2},
+        cle: `${code}:${brut(v)}${de}>dec${deux ? "D" : "P"}`
+      });
+    }
     return q({
       code, degre, forme: "phrase", texte: phrase,
       morceaux: {phrase, apres: us[k]},
@@ -4608,6 +4634,8 @@
       return null;
     }
     if (d.type === "decomp") {
+      if (d.dur === "petite") return lu === milli(d.chiffre) ? {erreur: 6, retour: `${mes(lu, d.parts[1][1] === "dm" ? "cm" : "cL")}, c'est ${mes(lu * 10n, d.parts[2][1])}.`} : null;
+      if (d.dur) return null;
       if (lu >= 10n * MILLE) return {erreur: 8, retour: "Un seul chiffre par unité."};
       return null;
     }
@@ -15109,14 +15137,17 @@
   // Après un raté : `sorteRatee` (le `sorteEtoile` de la question ratée) et
   // `reponseRatee` → une autre question de la même sorte, une autre réponse.
   // `exclure` : des clés déjà posées aujourd'hui.
-  function retour(code, {numero = 0, graine = 1, exclure = [], sorteRatee = null, reponseRatee = null} = {}) {
+  function retour(code, {numero = 0, graine = 1, exclure = [], sorteRatee = null, reponseRatee = null, complet = false} = {}) {
     const etoile = CARTE.etoile(code);
     if (!etoile || !ETAPES[etoile.etape]) return [];
     const g = (graine ^ graineDe(`retour:${code}:${numero}:${sorteRatee || ""}`)) >>> 0;
     const rng = mulberry32(g);
     const pretes = sortesPretes(etoile, g);
     const normales = pretes.filter(p => !p.rare);
-    const cycle = normales.concat(normales, pretes.filter(p => p.rare));
+    // (Lot 4, 05/12/2026 : les cas rares passent après le PREMIER tour des
+    // sortes, plus après le deuxième : tout est vu une fois en six retours au
+    // plus, deux mois, au lieu d'un an.)
+    const cycle = normales.concat(pretes.filter(p => p.rare), normales);
     const interdites = new Set(exclure);
     const prises = [];
     const tirer = (p, tour) => {
@@ -15154,6 +15185,12 @@
       return marquer(prises, etoile);
     }
     const combien = etoile.toutChoix ? 2 : 1;
+    // (Le retour complet, choix de Gwenaël du 05/12 : une question de chaque
+    // sorte et de chaque cas rare, le même jour.)
+    if (complet && pretes.length > combien) {
+      pretes.forEach(p => tirer(p, tour));
+      return marquer(prises, etoile);
+    }
     for (let i = 0; i < cycle.length && prises.length < combien; i += 1) {
       const p = cycle[(numero * combien + i) % cycle.length];
       if (prises.some(y => y.sorteEtoile === p.ids.join("+")) && normales.length > 1) continue;

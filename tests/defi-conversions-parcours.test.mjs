@@ -208,10 +208,10 @@ test("les retours : juste, la boîte monte (1, 1, 3, 7, 14, 30, 60 jours) ; l'ac
   jour = p.etoiles.R1[E.echeance];
   p = P.noterRetour(p, "R1", "attend", jour, 2);
   assert.deepEqual([p.etoiles.R1[E.boite], p.etoiles.R1[E.attente], p.etoiles.R1[E.sorte]], [7, 1, 2]);
-  assert.deepEqual(P.paquetDuJour(p, jour).paquet, [{code: "R1", numero: 6, sorte: 2, attente: true}], "la 2e question attend, même après avoir fermé la page");
+  assert.deepEqual(P.paquetDuJour(p, jour).paquet, [{code: "R1", numero: 6, sorte: 2, attente: true, complet: true}], "la 2e question attend, même après avoir fermé la page");
   p = P.noterRetour(p, "R1", "retrouve", jour, 2);
   assert.deepEqual([p.etoiles.R1[E.boite], p.etoiles.R1[E.attente], p.etoiles.R1[E.sorte], p.etoiles.R1[E.echeance]], [7, 0, 2, P.ajouterJours(jour, 1)]);
-  assert.deepEqual(P.paquetDuJour(p, P.ajouterJours(jour, 1)).paquet, [{code: "R1", numero: 7, sorte: 2, attente: false}]);
+  assert.deepEqual(P.paquetDuJour(p, P.ajouterJours(jour, 1)).paquet, [{code: "R1", numero: 7, sorte: 2, attente: false, complet: true}]);
   // Un retour juste efface la sorte ratée.
   const q = P.noterRetour(p, "R1", "juste", P.ajouterJours(jour, 1));
   assert.equal(q.etoiles.R1[E.sorte], 0);

@@ -565,6 +565,50 @@ async function passerOnTeMontre(page) {
 async function phaseAToi(page) {
   return page.evaluate(() => { const z = document.querySelector("#cadre .zone"); return z.classList.contains("outil") ? "outil" : z.classList.contains("image") ? "image" : "aucun"; });
 }
+// Le retour complet (choix de Gwenaël du 05/12 au soir) : une étoile qui
+// revient après une semaine ou plus pose une question de CHAQUE sorte.
+async function scenarioRetourComplet(navigateur, base, taille) {
+  let p = P.creer();
+  ["P1", "C1"].forEach(c => {
+    p = P.gagner(p, c, P.ajouterJours(JOUR, -20), {parTente: false}).parcours;
+    p = P.noterRetour(p, c, "juste", P.ajouterJours(JOUR, -19));
+    p = P.noterRetour(p, c, "juste", P.ajouterJours(JOUR, -16));
+  });
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
+  const ou = `${taille.nom} retour complet`;
+  assert.equal((await stocke(page)).etoiles.P1[E.boite], 4);
+  await bouton(page, "Continuer");
+  // « Les relations des bases » : trois sortes, trois questions.
+  const sortes = [];
+  sortes.push((await ici(page)).sorteEtoile);
+  await repondre(page);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/2", `${ou} : la même étoile continue`);
+  // La 2e : fausse, puis la deuxième chance juste ; la 3e sorte passe encore.
+  sortes.push((await ici(page)).sorteEtoile);
+  await repondre(page, false);
+  await tientEntier(page, `${ou}, la correction`);
+  await bouton(page, "Réessayer");
+  await repondre(page);
+  await page.waitForTimeout(1100);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/2", `${ou} : après la deuxième chance, la troisième sorte`);
+  sortes.push((await ici(page)).sorteEtoile);
+  await tientEntier(page, `${ou}, la troisième question`);
+  await repondre(page);
+  await page.waitForTimeout(1600);
+  assert.equal(new Set(sortes).size, 3, `${ou} : trois sortes différentes (${sortes})`);
+  let s = await stocke(page);
+  assert.equal(s.etoiles.P1[E.boite], 4, `${ou} : une deuxième chance, l'étoile reste dans sa boîte`);
+  assert.equal(s.etoiles.P1[E.echeance], P.ajouterJours(JOUR, 1), `${ou} : elle revient demain`);
+  // « Vers une unité plus petite » : deux sortes, tout juste, une boîte de plus.
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/2");
+  await repondre(page);
+  await repondre(page);
+  await page.waitForTimeout(900);
+  s = await stocke(page);
+  assert.equal(s.etoiles.C1[E.boite], 5, `${ou} : tout juste, une boîte de plus`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
 async function scenarioAideParSorte(navigateur, base, taille) {
   let {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} aide par sorte`;
@@ -824,6 +868,7 @@ async function scenarioTonnes(navigateur, base, taille) {
       await scenarioConcret(navigateur, base, taille);
       await scenarioTonnes(navigateur, base, taille);
       await scenarioAideParSorte(navigateur, base, taille);
+      await scenarioRetourComplet(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {

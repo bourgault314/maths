@@ -1270,6 +1270,12 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .zone .aire-corr.col .aire-boite { max-width: 100%; }
 .zone .aire-corr.col .dessin.aire-c { height: 6rem; }
 .zone .aire-corr.col.encadrer .dessin.aire-c { height: 4.75rem; }
+/* Lot « l'aide par sorte » : l'image de l'encadrement (le dessin, deux
+   lignes dessous) sous la tache et au-dessus du pavé ; peu haut (petit
+   iPhone, 375 × 548), elle était réduite à 71 %. */
+@media (max-height: 600px) {
+  .zone .dessin.aire-z.tache-image { height: 4.75rem; }
+}
 .zone .aire-corr.col .aire-lignes { text-align: center; line-height: 1.25; }
 /* Sans aide (Je valide, Je me souviens) : la zone est libre, la figure de
    la question est plus grande (on compte sur elle). */

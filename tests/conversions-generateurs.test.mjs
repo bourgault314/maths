@@ -152,7 +152,9 @@ function attendue(q) {
     case "decomp": {
       const total = d.parts.reduce((t, [n, u]) => t + versUnite(lire(n), u, d.de), 0n);
       assert.equal(total, lire(d.valeur), "les morceaux ne font pas la mesure");
-      d.parts.forEach(([n]) => assert.match(n, /^[1-9]$/, "un chiffre par morceau"));
+      // (Lot 4 : une fois sur deux, la partie cherchée ne se recopie pas —
+      // « 5 m + … cm » (88) ou « 5 m + 8 dm + … mm » (80).)
+      d.parts.forEach(([n], i) => assert.match(n, d.dur && i === d.cache ? (d.dur === "deux" ? /^[1-9][1-9]$/ : /^[1-9]0$/) : /^[1-9]$/, "un chiffre par morceau"));
       return [lire(d.parts[d.cache][0])];
     }
     // Lot B2-2a : C6, n⁄d de l'unité (et `a` unités entières), recalculé.
@@ -1390,7 +1392,7 @@ test("lot B2-1b : C5 — les sortes, les séries à zéro, les erreurs, « Coche
   const dc = trouve(q => q.forme === "deux-cases" && q.donnees.grande === "m" && /^\d$/.test(q.reponse[1]));
   assert.equal(G.verifier(dc, [dc.reponse[0], `${dc.reponse[1]}0`]).erreur, 6);
   // Décomposer : un seul chiffre par colonne.
-  const dec = trouve(q => q.donnees.type === "decomp");
+  const dec = trouve(q => q.donnees.type === "decomp" && !q.donnees.dur);
   assert.equal(G.verifier(dec, "15").erreur, 8);
   // Les conversions officielles : un nombre entier vers la grande unité ;
   // une erreur de sens y lance « Je prévois ».
