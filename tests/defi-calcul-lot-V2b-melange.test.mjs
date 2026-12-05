@@ -30,7 +30,8 @@ const CARTE = CORE.carte();
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 const NOMBRE = /\d{1,3}(?:[  ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
 const nombres = t => (String(t).match(NOMBRE) || []).map(x => Number(x.replace(/[  ]/g, "").replace(",", ".")));
-const squelette = t => String(t).replace(NOMBRE, "n").replace(/[\s  ]/g, "");
+// (Lot 4e-B1 : un exposant est un nombre qui change, « 2³ × 2⁴ » comme « 5² × 5⁶ ».)
+const squelette = t => String(t).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "ⁿ").replace(NOMBRE, "n").replace(/[\s  ]/g, "");
 const egales = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-9 : JSON.stringify(a) === JSON.stringify(b));
 const paire = (cle, c) => `${CORE.sorteDansNiveau(cle, c)}|${c.forme}`;
 const PAR_COEUR = CARTE.ordre.filter(cle => CORE.cibleTentative(cle).faits);
@@ -165,7 +166,9 @@ test("lot V2b : le sens des faits par cœur part d'une base tirée à chaque vis
 // Les faits-règles : un fait par cœur toujours écrit pareil, ou dont la
 // réponse est dans l'énoncé par nature (« × 0 », « + 0 », « 1/2 + 1/2 »,
 // « 10 % = 1/10 »…). Gwenaël, 30/11 : ce ne sont pas des défauts.
-const REGLE_CONSTANTE = new Set(["M4-3", "A1-1", "F2-1", "F2-2", "F1-2", "D10-2", "M1-10", "D8-1", "P1-4", "F1-3", "M5-1", "A1-2"]);
+// (Lot 4e-B1 : « le produit écrit en puissance », « 2 × 2 × 2 × 2 = 2^□ » —
+// la définition, compter les facteurs ; un calcul au plus par « Je tente ».)
+const REGLE_CONSTANTE = new Set(["M4-3", "A1-1", "F2-1", "F2-2", "F1-2", "D10-2", "M1-10", "D8-1", "P1-4", "F1-3", "M5-1", "A1-2", "X2-1"]);
 test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nombres changent (hors faits-règles)", () => {
   const constantes = [];
   CARTE.ordre.forEach(cle => {
@@ -184,6 +187,10 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       if (cle === "R2-1" && k.startsWith("r-opposes|")) return;
       // (Lot 4e-A2 : a/b × b/a fait toujours 1 — un calcul rare, au plus un par « Je tente ».)
       if (cle === "F12-2" && k.startsWith("fa-un|")) return;
+      // (Lot 4e-B1 : « 845 = 8,45 × □ », la puissance de 10 cherchée — un calcul rare, au plus un par « Je tente ».)
+      // (« 700 = 7 × 10^□ », « 4 000 = 4 × 10^□ » : la réponse change avec le nombre
+      // de chiffres, que le squelette ne voit pas — compter les rangs, c'est la méthode.)
+      if ((cle === "X4-2" && k.startsWith("a-puissance|")) || (cle === "X4-1" && k.startsWith("d-ecrit|"))) return;
       if (v.textes.size >= 4 && v.reponses.size === 1 && !REGLE_CONSTANTE.has(cle)) constantes.push(`${cle} ${k} → ${[...v.reponses][0]} (${[...v.textes].slice(0, 3).join(" ; ")})`);
     });
   });
@@ -285,7 +292,7 @@ test("lot V2b (B) : encadrer une fraction, « □ < 30/9 < □ » — deux cases
 test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses réponses se lisent « 3 et 4 »", () => {
   // (Lot 5e-A2 : « l’opposé » au bout, après « < ».)
   assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.indexOf("<") + 1], "l’opposé"); // (lots 5e-A2 et 5e-B1 : des mots neufs après lui)
-  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 5], "carré"); // (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout)
+  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 15], "carré"); // (lot 4e-B1 : dix morceaux de plus au bout) (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout)
   assert.ok(PARCOURS.MORCEAUX.length <= 100);
   const p = PARCOURS.noterRate(PARCOURS.creerParcours(), {module: "F5", niveau: 2, texte: "□ < 30/9 < □", ecrit: "3/5", attendue: "3/4", activite: PARCOURS.ACTIVITES.tente},
     {aujourdhui: "2026-12-01", minute: 10});
@@ -478,7 +485,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-3/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-3/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261205-3/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-4/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-4/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261205-4/);
 });

@@ -1975,3 +1975,15 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .expression.dc-choix-expression { flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 0; line-height: 1; }
 .dc-choix-calcul { display: block; white-space: nowrap; font-size: .8em; }
 .dc-choix-ligne { display: block; margin-top: .14em; white-space: nowrap; font-size: .46em; font-weight: 700; }
+
+/* Lot 4e-B1 (05/12/2026) : la case en exposant (« 3^□ = 81 », la case
+   moyenne, choix de Gwenaël du 05/12) et la racine (« √81 », « √□ ») : le
+   signe dessiné, la barre au-dessus du nombre ou de la case. */
+.dc-xp .dc-exp { display: inline-block; font-size: .72em; position: relative; top: -.62em; margin-left: .04em; line-height: 1; }
+.dc-xp .dc-exp .inline-answer { min-width: 1.3em; min-height: 1.25em; margin: 0; border-width: .1em; border-radius: .22em; }
+.dc-rac { display: inline-flex; align-items: stretch; vertical-align: middle; }
+.dc-rac-sig { width: .62em; display: inline-block; flex: none; }
+.dc-rac-sig svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dc-rac-sig path { stroke-width: .08em; }
+.dc-rac-sous { border-top: .08em solid currentColor; padding: .06em .08em 0; line-height: 1.1; display: inline-flex; align-items: center; }
+.dc-rac-sous .inline-answer { margin: .08em 0 0; }

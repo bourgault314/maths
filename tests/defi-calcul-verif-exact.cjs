@@ -6,6 +6,9 @@
 // en remplaçant 𝑥 par la solution ; une identité (« 3(2𝑥 − 5) = □𝑥 − □ »,
 // « 6𝑥 + 9 = 3(□𝑥 + □) », « 3𝑥 + 5 + 2𝑥 − 1 = □𝑥 + □ ») pour six valeurs
 // de 𝑥 — deux polynômes du premier degré égaux en deux points sont égaux.
+// Lot 4e-B1 : les exposants en chiffres en exposant (« 2⁵ ») et la case en
+// exposant (« 3^□ ») ; la racine d'un carré parfait (« √81 », « √□ ») ;
+// l'encadrement d'une racine, « □ < √17 < □ ».
 // Lot 4e-A2 : une fraction écrite (« 3/8 ») est un seul nombre — « 3/4 ÷
 // 3/8 » se lit (3/4) ÷ (3/8) ; « l’inverse de 5/3 » est 1 ÷ (5/3) ; « 3/4
 // de 2/9 » est 3/4 × 2/9 ; une réponse « −20/49 ».
@@ -80,7 +83,9 @@ function evaluer(src, x = null) {
 // Le texte d'un calcul en ASCII : − → -, × → *, ÷ → /, 1,5 → 1.5, 𝑥 → x.
 function ascii(s) {
   return String(s).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1").replace(/[  ]/g, " ")
-    .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, ":").replace(/²/g, "^2").replace(/³/g, "^3")
+    .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, ":")
+    // (Lot 4e-B1 : tous les exposants écrits en chiffres en exposant, « 10⁶ ».)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, e => `^${[...e].map(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch)).join("")}`)
     .replace(/(\d),(\d)/g, "$1.$2").replace(/𝑥/g, "x").replace(/’/g, "'");
 }
 // Les valeurs attendues des cases, dans l'ordre (en texte ASCII).
@@ -104,6 +109,15 @@ function verifier(c) {
   s = s.replace(/l'inverse de (-?[\d.]+(?:\/\d+)?)/g, "(1:($1))").replace(/(\d+\/\d+) de (\d+\/\d+)/g, "($1)*($2)");
   s = s.replace(/(\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
   const cases = valeursDesCases(c);
+  // (Lot 4e-B1 : « □ < √17 < □ » — deux entiers qui se suivent, le carré du
+  // premier sous le nombre, celui du second au-dessus.)
+  if ((m = s.match(/^(□|\d+) < √(\d+) < (□|\d+)$/))) {
+    const vals = [...cases];
+    const [a, b] = [m[1], m[3]].map(t => BigInt(t === "□" ? vals.shift() : t));
+    m = [m[0], m[2]];
+    const n = BigInt(m[1]);
+    return {ok: b === a + 1n && a * a < n && n < b * b, detail: `${a} < √${n} < ${b}`};
+  }
   // Une équation : « 4x = 7 ; x = □/□ ».
   if ((m = s.match(/^(.*) ; x = (.*)$/))) {
     const [g, d] = m[1].split(" = ");
@@ -120,6 +134,16 @@ function verifier(c) {
   // Une fraction à deux cases : « 5/6 + 3/8 = □/□ ».
   if (/□\/□/.test(s)) s = s.replace("□/□", `(${cases.length > 1 ? `${cases[0]}/${cases[1]}` : cases[0]})`);
   else { let k = 0; s = s.replace(/□/g, () => `(${cases[Math.min(k++, cases.length - 1)]})`); }
+  // (Lot 4e-B1 : « √81 », « √(49) » — la racine exacte d'un carré parfait,
+  // et rien d'autre.)
+  s = s.replace(/√\(?(\d+)\)?/g, (tout, n) => {
+    const v = BigInt(n);
+    let r = BigInt(Math.round(Math.sqrt(Number(n))));
+    while (r * r > v) r -= 1n;
+    while ((r + 1n) * (r + 1n) <= v) r += 1n;
+    if (r * r !== v) throw new Error(`√${n} n'est pas entière`);
+    return `(${r})`;
+  });
   const [g, d] = s.split(" = ");
   if (d === undefined) return {ok: false, detail: "pas de ="};
   // Une identité en 𝑥 : vraie pour six valeurs.

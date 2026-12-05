@@ -2219,7 +2219,9 @@
     // construit cachée (le défaut reste la 5e).
     "R5-1", "R5-2", "R5-3", "R6-1", "R6-2",
     // (Lot 4e-A2 : « Fractions : × et ÷ ».)
-    "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"
+    "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1",
+    // (Lot 4e-B1 : « Puissances », « Puissances de 10 et racines ».)
+    "X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2312,7 +2314,10 @@
     // Les autres lignes viennent aux lots 4e-A2, 4e-B1 et 4e-B2.
     8: Object.freeze([
       Object.freeze(["Relatifs\u00a0: × et ÷", Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2"])]),
-      Object.freeze(["Fractions\u00a0: × et ÷", Object.freeze(["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"])])
+      Object.freeze(["Fractions\u00a0: × et ÷", Object.freeze(["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"])]),
+      // (Lot 4e-B1.)
+      Object.freeze(["Puissances", Object.freeze(["X2-1", "X2-2", "X7-1", "X7-2"])]),
+      Object.freeze(["Puissances de 10 et racines", Object.freeze(["X4-1", "X4-2", "X3-1", "X3-2"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -19886,6 +19891,669 @@
     return fr(`Encore simplifiable : ${num} et ${den} sont tous les deux dans la table de ${g}.`);
   }
 
+
+
+
+  // ============================================ lot 4e-B1 (05/12/2026) : puissances, puissances de 10, racines
+  //
+  // Les lignes « Puissances » et « Puissances de 10 et racines » de « La
+  // 4e » (carte v3 du collège, partie 1) : huit étoiles, dans les modules
+  // réservés par le lot 5e-A à leur taille (X2 2, X3 2, X4 2, X7 3) —
+  // aucune donnée d'élève ne change. X7-3 (diviser des puissances) reste
+  // réservé pour la 3e.
+  //  - X2-1 Puissance et produit             2⁵ ; 3^□ = 81 ; (5 × 5 × 5 = 5^□, un calcul)
+  //  - X2-2 Petites puissances, le signe     (−3)² ; −4² ; (−2)³
+  //  - X7-1 Même nombre : multiplier         2³ × 2⁴ ; 10³ × 10⁴ ; 3 × 3² × 3⁴ ; 5² × 5^□ = 5⁶
+  //  - X7-2 Même exposant : multiplier       2³ × 5³ = □³ ; 4² × 25² = □² ; □³ × 5³ = 10³
+  //  - X4-1 Les puissances de 10             10⁴ ; 1 000 000 = 10^□ ; 3 × 10⁴ ; 70 000 = 7 × 10^□
+  //  - X4-2 a × 10ⁿ                          1 200 = 1,2 × 10^□ ; 3,2 × 10³ ; 0,45 × 10² ; 12,5 × 10² ; (1 200 = 1,2 × □, un calcul)
+  //  - X3-1 Racines des carrés parfaits      √81 = □ ; √□ = 7 (par cœur, de √9 à √144)
+  //  - X3-2 Encadrer une racine              □ < √17 < □ (deux cases)
+  // Deux écritures neuves (carte v3, partie 6), pensées pour servir aussi
+  // en 3e : LA CASE EN EXPOSANT, « ^□ » dans le texte (« 3^□ = 81 ») —
+  // la page la pose petite et en haut, assez grande pour le doigt (choix de
+  // Gwenaël du 05/12, « la case moyenne ») ; et LA RACINE, « √ » collé à
+  // son nombre ou à sa case (« √81 », « √□ ») — la page tire la barre au-
+  // dessus. Les exposants donnés s'écrivent en chiffres en exposant
+  // (« 2⁵ »). Les aides : le livret de 4e de Gwenaël (PUI-01 à PUI-06, RAC-
+  // 01 à RAC-03) et la fiche 4e-13/4e-14 de son dossier d'études : le
+  // produit écrit en entier, les facteurs comptés ; la parenthèse entourée ;
+  // les paires ; le tableau à flèches (le glisse-nombre de l'école) ; le
+  // carré quadrillé de la 5e, à l'envers ; la droite des carrés (choix de
+  // Gwenaël du 05/12 : les carrés voisins écrits, leurs racines cachées).
+  // Règles de construction 0 à 40 dès la construction : chaque sorte deux
+  // fois (règle 32), le signe ne se devine pas (règle 37), aucun calcul dans
+  // plus d'un « Je tente » sur six (règles 38, 39), une aide ne donne pas
+  // la réponse par sa forme (règle 40). Sources : S096 (BO du 5 mars 2026)
+  // p. 9 (4e : puissances d'exposant positif, produits de puissances d'un
+  // même nombre, de même exposant, puissances de 10) et p. 10 (racine
+  // carrée, encadrer entre deux entiers consécutifs).
+
+  // ------------------------------------------------- les écritures
+  const PX_EXPOSANTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  // « 12 » → « ¹² ».
+  const pxSup = n => String(n).split("").map(c => PX_EXPOSANTS[Number(c)]).join("");
+  const pxPuiss = (a, n) => `${a}${pxSup(n)}`;
+  // La case en exposant (« 3^□ ») et la racine (« √81 », « √□ »).
+  const PX_CASE_EXP = `^${CASE}`;
+  // La clé : le texte, sans rien de libre (les exposants « e », « ^ » h,
+  // « √ » v, « × » f, « ( » o, « ) » r, « − » m, « < » l, « □ » x, « , » d,
+  // « = » e, « … » z).
+  const pxCle = (module, niveau, texte) => `${module}-${niveau}-${String(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => `e${PX_EXPOSANTS.indexOf(c)}`).replace(/\s/g, "")
+    .replace(/\^/g, "h").replace(/√/g, "v").replace(/×/g, "f").replace(/\(/g, "o").replace(/\)/g, "r").replace(/−/g, "m").replace(/</g, "l")
+    .replace(/□/g, "x").replace(/,/g, "d").replace(/=/g, "q").replace(/…/g, "z").replace(/[^\w]/g, "")}`;
+  // Un calcul : `px` porte ce que les dessins et les phrases lisent.
+  function pxCalcul(module, niveau, forme, texte, reponse, px, donnees = {}, extra = {}) {
+    return Object.freeze(Object.assign({texte, reponse, forme, module, niveau, cle: pxCle(module, niveau, texte),
+      donnees: Object.freeze(Object.assign({}, donnees)), px: Object.freeze(Object.assign({}, px))}, extra));
+  }
+  const pxVivier = v => Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze([...new Map(l.map(c => [c.texte, c])).values()])])));
+  const pxPas = (v, r) => (Number.isFinite(v) && v !== 0 && !memeNombre(v, r) ? v : -1);
+  // Un produit écrit en entier : « 2 × 2 × 2 » (« 2 × 2 × … × 2 » au-delà
+  // de cinq facteurs, le dessin reste lisible au téléphone).
+  const pxFacteurs = (a, n) => (n <= 5 ? Array.from({length: n}, () => String(a)) : [String(a), String(a), "…", String(a)]);
+  const pxProduit = (a, n) => pxFacteurs(a, n).join(" × ");
+  // Les morceaux d'un dessin (la chaîne des fractions du lot 4e-A2) : un
+  // membre par facteur et par signe ; `exp` : l'exposant écrit en petit,
+  // en haut (`expCache` : à trouver) ; `entoure` : la parenthèse entourée.
+  const pxM = (t, extra = {}) => fqT(t, extra);
+  const pxChaineProduit = (a, n) => pxFacteurs(a, n).flatMap((v, i) => (i ? [pxM("×"), pxM(v)] : [pxM(v)]));
+  const pxImage = (calcul, extra = {}) => Object.freeze(Object.assign({}, calcul.px.image, extra));
+  // (Le tableau à flèches de l'école : la rangée du bas à trouver, « ? »
+  // dans chaque case — ou, l'exposant cherché, l'étiquette « × 10^? ».)
+  const pxMasque = (calcul, extra = {}) => (calcul.px.image.outil === "tableau-fleches"
+    ? (calcul.px.image.cherche === "bas" ? Object.assign({inconnue: true}, extra) : Object.assign({masque: true}, calcul.forme === "a-puissance" ? {} : {etiquetteCachee: "× 10^?"}, extra))
+    : Object.assign({masque: true, trouves: 0}, extra));
+  const pxAide = calcul => pxImage(calcul, pxMasque(calcul));
+
+  // ------------------------------------------------- X2-1 : puissance et produit
+  // Trois sortes : calculer une puissance (« 2⁵ = □ ») ; l'exposant cherché
+  // (« 3^□ = 81 ») ; le produit écrit en puissance (« 5 × 5 × 5 = 5^□ »),
+  // une sorte rare (compter n'est pas calculer, règle 18). Les exposants de
+  // 3 à 10, jamais le carré (la 5e) ni un cube de 2 à 6 dans le calcul (« 4³
+  // = □ » est en 5e) ; « 3^□ = 27 » : l'exposant n'est jamais la base.
+  function px1Calcul(forme, a, n) {
+    const v = a ** n;
+    if (forme === "p-calcul") {
+      const texte = `${pxPuiss(a, n)} = ${CASE}`;
+      const lignes = [[pxM(a, {exp: String(n)}), pxM("="), ...pxChaineProduit(a, n)], [pxM(f(v), {cache: 0})]];
+      const phrase = fr(`Regarde : ${pxPuiss(a, n)}, c’est ${n} facteurs ${a} : ${pxProduit(a, n)} = ${f(v)}.`);
+      return pxCalcul("X2", 1, forme, texte, v, {a, n, v, image: {outil: "fractions-chaine", serre: true, lignes, accolades: [{ligne: 0, de: 2, a: lignes[0].length - 1, texte: `${n} facteurs`, petit: true}]}, phrase},
+        {a, n, foisExp: pxPas(a * n, v), autre: n !== a && n ** a <= 100000 ? pxPas(n ** a, v) : -1});
+    }
+    if (forme === "p-exposant") {
+      const texte = `${a}${PX_CASE_EXP} = ${f(v)}`;
+      // (Les deux premiers produits écrits ; le reste, « … », se compte.)
+      // (Trois facteurs : la ligne de a³ serait déjà la réponse — elle n'est
+      // écrite qu'à partir de quatre facteurs.)
+      const lignes = [[pxM(a), pxM("×"), pxM(a), pxM("="), pxM(f(a * a))], ...(n > 3 ? [[pxM(a), pxM("×"), pxM(a), pxM("×"), pxM(a), pxM("="), pxM(f(a ** 3))]] : []),
+        [pxM(a), pxM("×"), pxM("…"), pxM("×"), pxM(a), pxM("="), pxM(f(v))]];
+      const phrase = fr(`Regarde : je multiplie par ${a} jusqu’à ${f(v)}, et je compte les facteurs : ${pxProduit(a, n)} = ${f(v)}. ${n} facteurs : ${pxPuiss(a, n)} = ${f(v)}.`);
+      return pxCalcul("X2", 1, forme, texte, n, {a, n, v, image: {outil: "fractions-chaine", serre: true, sansEgal: true, lignes, accolades: [{ligne: lignes.length - 1, de: 0, a: 4, texte: "? facteurs", petit: true, cache: 0, vu: `${n} facteurs`}]}, phrase},
+        {a, n, unDeMoins: pxPas(n - 1, n)});
+    }
+    // (Le produit écrit, rare.)
+    const texte = `${pxProduit(a, n).replace("…", "…")} = ${a}${PX_CASE_EXP}`;
+    const lignes = [pxChaineProduit(a, n)];
+    const phrase = fr(`Regarde : ${n} facteurs ${a}. ${pxProduit(a, n)} = ${pxPuiss(a, n)}.`);
+    return pxCalcul("X2", 1, forme, texte, n, {a, n, v, image: {outil: "fractions-chaine", serre: true, lignes, accolades: [{ligne: 0, de: 0, a: lignes[0].length - 1, texte: "? facteurs", petit: true, cache: 0, vu: `${n} facteurs`}]}, phrase},
+      {a, n, unDeMoins: pxPas(n - 1, n), rare: 1});
+  }
+  function px1Vivier() {
+    const v = {"p-calcul": [], "p-exposant": [], "p-produit": []};
+    // (Lot 4e-B1, la variété : assez de puissances pour qu'aucune ne revienne
+    // dans plus d'un « Je tente » sur six — règle 38.)
+    [[2, 4, 10], [3, 4, 7], [4, 4, 5], [5, 4, 5], [6, 4, 4], [7, 3, 4], [8, 3, 3], [9, 3, 3], [11, 3, 3], [12, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => v["p-calcul"].push(px1Calcul("p-calcul", a, n))));
+    [[2, 3, 10], [3, 3, 6], [4, 3, 3], [5, 3, 4], [6, 3, 3], [7, 3, 3], [8, 3, 3], [9, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => {
+      if (n !== a) v["p-exposant"].push(px1Calcul("p-exposant", a, n));
+    }));
+    // (Jamais plus de cinq facteurs : « 2 × 2 × … × 2 » ne se compte pas.)
+    [[2, 4], [2, 5], [3, 4], [3, 5], [5, 3], [5, 4], [6, 3], [6, 4], [7, 4], [7, 5], [8, 3], [8, 5], [9, 4], [9, 5]].forEach(([a, n]) => v["p-produit"].push(px1Calcul("p-produit", a, n)));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X2-2 : petites puissances, le signe
+  // Trois sortes (carte v3) : le carré d'un négatif, (−3)² → 9 ; l'opposé
+  // d'un carré, −4² → −16 ; le cube d'un négatif, (−2)³ → −8. Le signe ne se
+  // devine pas (règle 37) : deux réponses positives, quatre négatives dans
+  // chaque « Je tente » — un élève qui met « − » partout fait deux fautes.
+  // Jamais le même nombre deux fois dans un « Je tente » (presquePareils).
+  function px2Calcul(forme, a, n) {
+    const oppose = forme === "s-oppose";
+    const r = oppose ? -(a ** n) : (-a) ** n;
+    const texte = oppose ? `−${pxPuiss(a, n)} = ${CASE}` : `(−${a})${pxSup(n)} = ${CASE}`;
+    const facteur = oppose ? String(a) : `(−${a})`;
+    const facteurs = Array.from({length: n}, () => facteur).flatMap((v, i) => (i ? [pxM("×"), pxM(v)] : [pxM(v)]));
+    const lignes = oppose
+      ? [[pxM("−"), pxM(a, {exp: String(n), entoure: true}), pxM("="), pxM("−"), pxM("("), ...facteurs, pxM(")"), pxM("="), pxM(relS(r), {cache: 0})]]
+      : [[pxM(`(−${a})`, {exp: String(n), entoure: true}), pxM("="), ...facteurs, pxM("="), pxM(relS(r), {cache: 0})]];
+    const titre = oppose ? `Pas de parenthèse : ${n === 2 ? "le carré" : "l’exposant"} touche seulement ${a}.`
+      : `La parenthèse entourée : ${n === 2 ? "le carré" : n === 3 ? "le cube" : "l’exposant"} touche −${a}.`;
+    const phrase = oppose
+      ? fr(`Regarde : sans parenthèse, ${n === 2 ? "le carré" : "l’exposant"} touche seulement ${a}. −${pxPuiss(a, n)} = −(${Array.from({length: n}, () => a).join(" × ")}) = ${relS(r)}.`)
+      : fr(`Regarde : ${n === 2 ? "le carré" : n === 3 ? "le cube" : "l’exposant"} touche −${a} : ${n} facteurs négatifs, ${n % 2 ? "un nombre impair : le produit est négatif" : "un nombre pair : le produit est positif"}. (−${a})${pxSup(n)} = ${relS(r)}.`);
+    return pxCalcul("X2", 2, forme, texte, r, {a, n, image: {outil: "fractions-chaine", serre: true, titre, lignes}, phrase},
+      {a, n, signe: r < 0 ? 1 : 0, opposeR: -r, foisExp: pxPas(Math.sign(r) * a * n, r), foisExpOppose: pxPas(-Math.sign(r) * a * n, r)});
+  }
+  function px2Vivier() {
+    const v = {"s-carre-neg": [], "s-oppose": [], "s-cube-neg": []};
+    entre(2, 9).forEach(a => {
+      v["s-carre-neg"].push(px2Calcul("s-carre-neg", a, 2));
+      v["s-oppose"].push(px2Calcul("s-oppose", a, 2));
+    });
+    [[2, 4], [3, 4], [10, 2], [11, 2], [12, 2], [2, 6], [4, 4], [5, 4]].forEach(([a, n]) => v["s-carre-neg"].push(px2Calcul("s-carre-neg", a, n)));
+    [[2, 4], [3, 4], [2, 3], [3, 3], [10, 2], [11, 2], [12, 2], [2, 6], [5, 3], [4, 4]].forEach(([a, n]) => v["s-oppose"].push(px2Calcul("s-oppose", a, n)));
+    [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [2, 5], [3, 5], [2, 7], [10, 3], [10, 5]].forEach(([a, n]) => v["s-cube-neg"].push(px2Calcul("s-cube-neg", a, n)));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X7-1 : même nombre, multiplier
+  // Quatre sortes (carte v3) : la même base (2³ × 2⁴ = 2^□) ; les puissances
+  // de 10 (10³ × 10⁴ = 10^□) ; trois facteurs, dont un nombre seul (3 × 3²
+  // × 3⁴ = 3^□, « un nombre seul compte pour un facteur », livret PUI-02) ;
+  // l'exposant manquant (5² × 5^□ = 5⁶). Je compte les facteurs : ni les
+  // exposants multipliés, ni les bases. La réponse n'est jamais la base ni
+  // un exposant de l'énoncé (règle 16) ; jamais 2² × 2² (2 + 2 = 2 × 2).
+  function px7Calcul(forme, a, exps, place = 0) {
+    const s = exps.reduce((x, y) => x + y, 0);
+    let texte;
+    let r = s;
+    let groupes = exps.map(e => [a, e]);
+    if (forme === "m-manque") {
+      const [p, q] = exps;
+      r = q;
+      texte = `${pxPuiss(a, p)} × ${a}${PX_CASE_EXP} = ${pxPuiss(a, s)}`;
+    } else {
+      const ecrit = exps.map(e => (e === 1 ? String(a) : pxPuiss(a, e)));
+      texte = `${ecrit.join(" × ")} = ${a}${PX_CASE_EXP}`;
+    }
+    // Le dessin : chaque puissance en facteurs, son nombre de facteurs
+    // dessous ; puis « a^? ». L'exposant manquant : ses facteurs sont « … »,
+    // « ? facteurs ».
+    const ligne = [];
+    const accolades = [];
+    groupes.forEach(([b, e], i) => {
+      if (i) ligne.push(pxM("×"));
+      const debut = ligne.length;
+      const cache = forme === "m-manque" && i === 1;
+      if (cache) ligne.push(pxM(b), pxM("×"), pxM("…"), pxM("×"), pxM(b));
+      else ligne.push(...pxChaineProduit(b, e));
+      accolades.push({ligne: 1, de: debut, a: ligne.length - 1, texte: cache ? "? facteurs" : `${e} facteur${e > 1 ? "s" : ""}`, petit: true, cache: cache ? 0 : undefined, vu: `${e} facteur${e > 1 ? "s" : ""}`});
+    });
+    const tete = forme === "m-manque"
+      ? [pxM(a, {exp: String(exps[0])}), pxM("×"), pxM(a, {exp: "?", expCache: 0, expVu: String(exps[1])}), pxM("="), pxM(a, {exp: String(s)})]
+      : exps.flatMap((e, i) => [...(i ? [pxM("×")] : []), e === 1 ? pxM(a) : pxM(a, {exp: String(e)})]);
+    const fin = forme === "m-manque" ? [pxM(`${s} facteurs en tout`, {petit: true})] : [pxM(a, {exp: "?", expCache: 0, expVu: String(s)})];
+    const lignes = [tete, ligne, fin];
+    const phrase = forme === "m-manque"
+      ? fr(`Regarde : ${exps[0]} facteurs ${a} déjà là ; ${s} facteurs en tout. ${s} − ${exps[0]} = ${r} : ${pxPuiss(a, exps[0])} × ${pxPuiss(a, r)} = ${pxPuiss(a, s)}.`)
+      : fr(`Regarde : je compte tous les facteurs ${a}. ${exps.join(" + ")} = ${s} : ${texte.replace(PX_CASE_EXP, pxSup(s))}.`);
+    const [p, q] = exps;
+    return pxCalcul("X7", 1, forme, texte, r, {a, exps: Object.freeze(exps.slice()), s, image: {outil: "fractions-chaine", serre: true, sansEgal: true, lignes, accolades}, phrase},
+      {a, foisExp: forme === "m-base" || forme === "m-dix" ? pxPas(p * q, r) : -1, seulOublie: forme === "m-trois" ? pxPas(s - 1, r) : -1,
+        ajoute: forme === "m-manque" ? pxPas(s + p, r) : -1, quotient: forme === "m-manque" && s % p === 0 ? pxPas(s / p, r) : -1, place});
+  }
+  function px7Vivier() {
+    const v = {"m-base": [], "m-dix": [], "m-trois": [], "m-manque": []};
+    [2, 3, 4, 5, 6, 7].forEach(a => entre(2, 6).forEach(p => entre(2, 6).forEach(q => {
+      const s = p + q;
+      if (s > 9 || s === a || (p === 2 && q === 2)) return;
+      if (p < q || (a + p + q) % 2 === 0) v["m-base"].push(px7Calcul("m-base", a, [p, q]));
+      // (Trois facteurs, le nombre seul à l'une des trois places.)
+      if (s + 1 <= 9 && s + 1 !== a && p !== q) {
+        const place = (a + p * q) % 3;
+        const exps = place === 0 ? [1, p, q] : place === 1 ? [p, 1, q] : [p, q, 1];
+        v["m-trois"].push(px7Calcul("m-trois", a, exps, place));
+      }
+      // (L'exposant manquant n'est ni la base ni l'exposant donné.)
+      if (q !== p && q !== a && s <= 9 && (a + q) % 2 === 1) v["m-manque"].push(px7Calcul("m-manque", a, [p, q]));
+    })));
+    entre(2, 8).forEach(p => entre(2, 8).forEach(q => {
+      // (Jamais 10⁴ × 10⁶ = 10^□ : la réponse serait la base, règle 16.)
+      if (p + q <= 12 && p + q !== 10 && !(p === 2 && q === 2)) v["m-dix"].push(px7Calcul("m-dix", 10, [p, q]));
+    }));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X7-2 : même exposant, multiplier
+  // Trois sortes (carte v3) : même exposant (2³ × 5³ = □³) ; des carrés qui
+  // font un nombre rond (4² × 25² = □²) ; le facteur manquant (□³ × 5³ =
+  // 10³). Je range les facteurs par paires (livret PUI-03) : la réponse est
+  // le produit d'une paire, jamais leur somme. Bases variées (règle 39) ;
+  // un décimal du livret (2,5³ × 4³).
+  function px72Calcul(forme, a, b, n) {
+    const manque = forme === "e-manque";
+    const c = a * b;
+    const ecrire = x => f(x);
+    const texte = manque ? `${CASE}${pxSup(n)} × ${pxPuiss(ecrire(b), n)} = ${pxPuiss(c, n)}` : `${pxPuiss(ecrire(a), n)} × ${pxPuiss(ecrire(b), n)} = ${CASE}${pxSup(n)}`;
+    const r = manque ? a : c;
+    const ligne = [];
+    const accolades = [];
+    for (let i = 0; i < n; i += 1) {
+      if (i) ligne.push(pxM("×"));
+      const debut = ligne.length;
+      ligne.push(pxM("("), pxM(manque ? "?" : ecrire(a), manque ? {cache: 0, vu: ecrire(a)} : {}), pxM("×"), pxM(ecrire(b)), pxM(")"));
+      accolades.push({ligne: 1, de: debut, a: ligne.length - 1, texte: manque ? f(c) : "?", petit: true, cache: manque ? undefined : 0, vu: f(c)});
+    }
+    const tete = manque ? [pxM("?", {exp: String(n), cache: 0, vu: ecrire(a)}), pxM("×"), pxM(ecrire(b), {exp: String(n)}), pxM("="), pxM(c, {exp: String(n)})]
+      : [pxM(ecrire(a), {exp: String(n)}), pxM("×"), pxM(ecrire(b), {exp: String(n)})];
+    const fin = manque ? [pxM(`${n} paires qui font ${f(c)}`, {petit: true})] : [pxM(f(c), {exp: String(n), cache: 0})];
+    const phrase = manque
+      ? fr(`Regarde : ${n} paires qui font chacune ${f(c)}. ${f(c)} ÷ ${ecrire(b)} = ${ecrire(a)} : ${pxPuiss(ecrire(a), n)} × ${pxPuiss(ecrire(b), n)} = ${pxPuiss(c, n)}.`)
+      : fr(`Regarde : je range chaque ${ecrire(a)} avec un ${ecrire(b)} : ${n} paires, qui valent toutes ${ecrire(a)} × ${ecrire(b)} = ${f(c)}. ${pxPuiss(ecrire(a), n)} × ${pxPuiss(ecrire(b), n)} = ${pxPuiss(f(c), n)}.`);
+    return pxCalcul("X7", 2, forme, texte, r, {a, b, c, n, image: {outil: "fractions-chaine", serre: true, sansEgal: true, lignes: [tete, ligne, fin], accolades}, phrase},
+      {additionne: manque ? -1 : pxPas(a + b, r), soustrait: manque ? pxPas(c - b, r) : -1, fois: manque ? -1 : pxPas((a * b) ** n, r)});
+  }
+  function px72Vivier() {
+    const v = {"e-produit": [], "e-carres": [], "e-manque": []};
+    const paires = [];
+    entre(2, 9).forEach(a => entre(2, 9).forEach(b => { if (a < b && a * b <= 45) paires.push([a, b]); }));
+    paires.forEach(([a, b]) => [3, 4].forEach(n => {
+      if ((a + b + n) % 2 === 0) v["e-produit"].push(px72Calcul("e-produit", a, b, n));
+      else v["e-produit"].push(px72Calcul("e-produit", b, a, n));
+    }));
+    // (Le décimal du livret, PUI-03 : 2,5³ × 4³ = 10³.)
+    v["e-produit"].push(px72Calcul("e-produit", 2.5, 4, 3));
+    [[4, 25], [2, 50], [5, 20], [25, 4], [20, 5], [2, 15], [3, 20], [5, 6], [2, 25], [4, 15], [5, 8], [6, 5], [3, 30], [4, 20], [5, 12], [2, 35], [5, 14], [6, 15]].forEach(([a, b]) => v["e-carres"].push(px72Calcul("e-carres", a, b, 2)));
+    [10, 12, 14, 15, 18, 20, 21, 24, 28, 30, 35, 40].forEach(c => entre(2, 9).forEach(b => {
+      const a = c / b;
+      if (!Number.isInteger(a) || a < 2 || a > 9 || a === b) return;
+      // (La réponse n'est jamais l'exposant : « □³ × 7³ = 21³ » passe à la puissance 4.)
+      const n = (a + b + c) % 2 ? 3 : 4;
+      v["e-manque"].push(px72Calcul("e-manque", a, b, n === a ? 7 - n : n));
+    }));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X4-1 : les puissances de 10
+  // Quatre sortes (carte v3) : 10ⁿ en nombre ; l'exposant cherché ; un
+  // nombre × 10ⁿ ; le nombre écrit avec 10ⁿ. « Compter les zéros » est le
+  // sens de l'écriture, pas la seule façon de gagner : les deux dernières
+  // sortes demandent le produit (Codex). Le dessin : le tableau à flèches
+  // du glisse-nombre de l'école, « × 10⁴ », chaque chiffre glisse de 4
+  // rangs ; la rangée du bas à trouver (« ? »), ou le nombre de rangs.
+  const pxDix = n => 10 ** n;
+  const pxTableau = (depart, arrivee, n, {cherche = "bas"} = {}) => Object.freeze({outil: "tableau-fleches", depart, arrivee, p: pxDix(n), operation: "×",
+    virgule: !Number.isInteger(depart), etiquette: `× 10${pxSup(n)}`, cherche});
+  function px4Calcul(forme, a, n) {
+    const N = Math.round(a * pxDix(n) * 1000) / 1000;
+    let texte;
+    let r;
+    let phrase;
+    let cherche = "bas";
+    if (forme === "d-nombre") { texte = `10${pxSup(n)} = ${CASE}`; r = N; phrase = fr(`Regarde : ${n} facteurs 10, ${pxProduit(10, n)}. Le 1 glisse de ${n} rangs vers la gauche : 10${pxSup(n)} = ${f(N)}.`); }
+    else if (forme === "d-exposant") { texte = `${f(N)} = 10${PX_CASE_EXP}`; r = n; cherche = "rangs"; phrase = fr(`Regarde : dans ${f(N)}, le 1 est passé des unités aux ${RANGS_NOMS[n]} : ${n} rangs, ${n} facteurs 10. ${f(N)} = 10${pxSup(n)}.`); }
+    else if (forme === "d-fois") { texte = `${a} × 10${pxSup(n)} = ${CASE}`; r = N; phrase = fr(`Regarde : 10${pxSup(n)} = ${f(pxDix(n))}. ${a} × ${f(pxDix(n))} = ${f(N)} : le ${a} glisse de ${n} rangs vers la gauche.`); }
+    else { texte = `${f(N)} = ${a} × 10${PX_CASE_EXP}`; r = n; cherche = "rangs"; phrase = fr(`Regarde : le ${a} est passé des unités aux ${RANGS_NOMS[n]} : ${n} rangs vers la gauche. ${f(N)} = ${a} × 10${pxSup(n)}.`); }
+    const image = pxTableau(forme === "d-nombre" || forme === "d-exposant" ? 1 : a, N, n, {cherche});
+    return pxCalcul("X4", 1, forme, texte, r, {a, n, N, image, phrase},
+      {n, a, dixFois: forme === "d-nombre" ? pxPas(10 * n, r) : -1, chiffres: forme === "d-exposant" || forme === "d-ecrit" ? pxPas(n + 1, r) : -1,
+        unZeroDeMoins: forme === "d-fois" || forme === "d-nombre" ? pxPas(N / 10, r) : -1});
+  }
+  const RANGS_NOMS = Object.freeze({1: "dizaines", 2: "centaines", 3: "milliers", 4: "dizaines de mille", 5: "centaines de mille", 6: "millions", 7: "dizaines de millions"});
+  function px4Vivier() {
+    const v = {"d-nombre": [], "d-exposant": [], "d-fois": [], "d-ecrit": []};
+    // (Jusqu’à 10⁶ : 1 000 000 tient dans la case, neuf signes au plus.)
+    entre(2, 6).forEach(n => v["d-nombre"].push(px4Calcul("d-nombre", 1, n)));
+    entre(2, 7).forEach(n => v["d-exposant"].push(px4Calcul("d-exposant", 1, n)));
+    entre(2, 9).forEach(a => entre(2, 5).forEach(n => { if ((a + n) % 2 === 0 || n >= 4) v["d-fois"].push(px4Calcul("d-fois", a, n)); }));
+    entre(2, 9).forEach(a => entre(2, 6).forEach(n => { if (n !== a && ((a + n) % 2 === 1 || n <= 3)) v["d-ecrit"].push(px4Calcul("d-ecrit", a, n)); }));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X4-2 : a × 10ⁿ
+  // Trois sortes et un cas rare (carte v3) : l'exposant cherché (1 200 =
+  // 1,2 × 10^□) ; le nombre cherché (3,2 × 10³ = □) ; un coefficient plus
+  // petit que 1 ou plus grand que 10 (0,45 × 10², 12,5 × 10²) ; la puissance
+  // de 10 cherchée (1 200 = 1,2 × □ → 1 000), une sorte rare (sa réponse
+  // n'a que quatre valeurs, règle 17). Trois sens d'écriture (Codex) ; le
+  // coefficient n'est pas encore « scientifique ». Les réponses sont
+  // entières (pas de virgule à taper). Le dessin : le tableau à flèches,
+  // virgule comprise.
+  function px42Calcul(forme, a, n) {
+    const N = Math.round(a * pxDix(n) * 1e6) / 1e6;
+    const zeros = (String(N).match(/0+$/) || [""])[0].length;
+    let texte;
+    let r;
+    let phrase;
+    let cherche = "bas";
+    const glisse = `chaque chiffre glisse de ${n} rang${n > 1 ? "s" : ""} vers la gauche`;
+    if (forme === "a-exposant") { texte = `${f(N)} = ${f(a)} × 10${PX_CASE_EXP}`; r = n; cherche = "rangs"; phrase = fr(`Regarde : de ${f(a)} à ${f(N)}, ${glisse}. ${f(N)} = ${f(a)} × 10${pxSup(n)}.`); }
+    else if (forme === "a-puissance") { texte = `${f(N)} = ${f(a)} × ${CASE}`; r = pxDix(n); cherche = "rangs"; phrase = fr(`Regarde : de ${f(a)} à ${f(N)}, ${glisse} : × ${f(pxDix(n))}. ${f(N)} = ${f(a)} × ${f(pxDix(n))}.`); }
+    else { texte = `${f(a)} × 10${pxSup(n)} = ${CASE}`; r = N; phrase = fr(`Regarde : 10${pxSup(n)} = ${f(pxDix(n))} : ${glisse}. ${f(a)} × 10${pxSup(n)} = ${f(N)}.`); }
+    const image = pxTableau(a, N, n, {cherche});
+    return pxCalcul("X4", 2, forme, texte, r, {a, n, N, image, phrase},
+      {n, a, zeros: forme === "a-exposant" ? pxPas(zeros, r) : -1, rangDeMoins: forme === "a-nombre" || forme === "a-hors" ? pxPas(Math.round(a * pxDix(n - 1) * 1e6) / 1e6, r) : -1,
+        rangDePlus: forme === "a-nombre" || forme === "a-hors" ? pxPas(Math.round(a * pxDix(n + 1) * 1e6) / 1e6, r) : -1, rare: forme === "a-puissance" ? 1 : 0});
+  }
+  function px42Vivier() {
+    const v = {"a-exposant": [], "a-nombre": [], "a-hors": [], "a-puissance": []};
+    // Des coefficients de 1 à 10, un ou deux chiffres après la virgule.
+    const coefs = [1.2, 1.5, 2.4, 2.7, 3.2, 3.5, 4.5, 4.8, 5.6, 6.3, 7.5, 8.1, 9.2, 1.25, 2.35, 3.75, 4.05, 6.25, 7.02, 8.45];
+    coefs.forEach((a, i) => entre(1, 4).forEach(n => {
+      const N = Math.round(a * pxDix(n) * 1e6) / 1e6;
+      if (!Number.isInteger(N) || N < 10) return;
+      v["a-exposant"].push(px42Calcul("a-exposant", a, n));
+      v["a-nombre"].push(px42Calcul("a-nombre", a, n));
+      if ((i + n) % 4 === 1 && n >= 2) v["a-puissance"].push(px42Calcul("a-puissance", a, n));
+    }));
+    // (Un coefficient plus petit que 1, plus grand que 10.)
+    [0.45, 0.3, 0.72, 0.06, 0.8, 0.125, 0.35, 0.09].forEach(a => entre(1, 4).forEach(n => {
+      const N = Math.round(a * pxDix(n) * 1e6) / 1e6;
+      if (Number.isInteger(N) && N >= 3 && n >= 2) v["a-hors"].push(px42Calcul("a-hors", a, n));
+    }));
+    [12.5, 23.4, 15, 37, 10.8, 45.6, 18.25, 60.5].forEach(a => entre(1, 3).forEach(n => {
+      const N = Math.round(a * pxDix(n) * 1e6) / 1e6;
+      if (Number.isInteger(N) && N > a) v["a-hors"].push(px42Calcul("a-hors", a, n));
+    }));
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X3-1 : racines des carrés parfaits
+  // Par cœur : 10 faits, de √9 à √144 (√0, √1, √4 restent dans les carrés
+  // de la 5e), dans le désordre, deux sens (règle 10) : la racine (√81 = □)
+  // et le carré sous la racine (√□ = 7). Le dessin : le carré quadrillé de
+  // la 5e, à l'envers (l'aire donnée, le côté cherché).
+  function racineFait(forme, n) {
+    const c = n * n;
+    const direct = forme === "rac";
+    const texte = direct ? `√${f(c)} = ${CASE}` : `√${CASE} = ${n}`;
+    const image = Object.freeze({outil: "carre-quadrille", n, mode: direct ? "cote" : n >= 11 ? "decomposition" : "aire"});
+    const phrase = direct
+      ? fr(`Regarde : je cherche le nombre positif qui, multiplié par lui-même, donne ${f(c)}. ${n} × ${n} = ${f(c)} : √${f(c)} = ${n}.`)
+      : fr(`Regarde : le carré de côté ${n} a ${f(c)} carreaux. ${n} × ${n} = ${f(c)} : √${f(c)} = ${n}.`);
+    return pxCalcul("X3", 1, forme, texte, direct ? n : c, {n, c, image, phrase},
+      {n, c, moitie: direct && c % 2 === 0 ? pxPas(c / 2, n) : -1, double: direct ? -1 : pxPas(2 * n, c)});
+  }
+  function px31Vivier() {
+    const v = {rac: [], "rac-inv": []};
+    entre(3, 12).forEach(n => { v.rac.push(racineFait("rac", n)); v["rac-inv"].push(racineFait("rac-inv", n)); });
+    return pxVivier(v);
+  }
+
+  // ------------------------------------------------- X3-2 : encadrer une racine
+  // « □ < √17 < □ » : les deux entiers qui se suivent (règle 2, comme
+  // « □ < 30/9 < □ »), en deux cases. Trois sortes : près d'un carré (juste
+  // au-dessus, 17, ou juste au-dessous, 35 : les deux écritures tombent) ;
+  // au milieu (30) ; au-delà de 100 (130). Le dessin : la droite des carrés,
+  // les carrés parfaits en haut, leurs racines dessous (choix de Gwenaël du
+  // 05/12 : les deux carrés voisins écrits, leurs racines cachées).
+  function encadreRacine(forme, n) {
+    const k = Math.floor(Math.sqrt(n));
+    const texte = `${CASE} < √${n} < ${CASE}`;
+    const image = Object.freeze({outil: "droite-carres", n, k});
+    const phrase = fr(`Regarde : ${k * k} < ${n} < ${(k + 1) ** 2}, et ${k * k} = ${k}², ${(k + 1) ** 2} = ${k + 1}². Donc ${k} < √${n} < ${k + 1}.`);
+    const cases = avecCases([k, k + 1], {noms: ["l’entier d’avant", "l’entier d’après"], modele: "□ et □"});
+    const ecart = n - k * k;
+    const position = forme === "r-pres" ? (ecart <= 2 ? "juste au-dessus d’un carré" : "juste au-dessous d’un carré") : null;
+    return Object.freeze(Object.assign({}, pxCalcul("X3", 2, forme, texte, Object.freeze([k, k + 1]), {n, k, image, phrase},
+      // (`p`, le carré d'avant : la page du professeur en tire l'exemple de
+      // « les carrés au lieu des racines », 16 et 5 pour √17.)
+      {n, k, carres: k * k, p: k * k, position}), cases, {ecrite: `${k}/${k + 1}`}));
+  }
+  // (« On te montre » à une case, règle 34 : « 5 < √30 < □ » — l'entier
+  // d'avant donné. Seulement dans la leçon.)
+  function encadreUneCase(n) {
+    const c = encadreRacine("r-milieu", n);
+    return pxCalcul("X3", 2, "r-milieu", `${c.px.k} < √${n} < ${CASE}`, c.px.k + 1, c.px, {n, k: c.px.k, carres: c.px.k * c.px.k});
+  }
+  function px32Vivier() {
+    const v = {"r-pres": [], "r-milieu": [], "r-cent": []};
+    entre(5, 143).forEach(n => {
+      const k = Math.floor(Math.sqrt(n));
+      if (k * k === n) return;
+      const bas = n - k * k;
+      const haut = (k + 1) ** 2 - n;
+      // (√10 : 3 et 4 ; jamais 2 < √5 < 3, trop près des petits carrés.)
+      if (n > 100) { if (n !== 101) v["r-cent"].push(encadreRacine("r-cent", n)); return; }
+      if (k < 3) return;
+      if (bas <= 2 || haut <= 2) v["r-pres"].push(encadreRacine("r-pres", n));
+      else if (Math.abs(bas - haut) <= 3) v["r-milieu"].push(encadreRacine("r-milieu", n));
+    });
+    return pxVivier(v);
+  }
+
+  const PX_VIVIERS = Object.freeze({"X2-1": px1Vivier(), "X2-2": px2Vivier(), "X7-1": px7Vivier(), "X7-2": px72Vivier(),
+    "X4-1": px4Vivier(), "X4-2": px42Vivier(), "X3-1": px31Vivier(), "X3-2": px32Vivier()});
+  function pxDe(cleNiveau, texte) {
+    const trouve = Object.values(PX_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === sansEspace(texte));
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const pxLecon = (cleNiveau, texte) => pourApprendre(pxDe(cleNiveau, texte));
+
+  // ------------------------------------------------- les phrases, J'écris
+  const pxPhrase = calcul => calcul.px.phrase;
+  const pxMethode = calcul => majuscule(pxPhrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+  // Les dessins de J'écris : les caches trouvés un à un, puis la correction.
+  function pxDessins(calcul, n) {
+    const image = calcul.px.image;
+    // (Le carré quadrillé de la 5e compte ses étapes par `trouves` et
+    // `fini` ; le tableau à flèches, par `trouves` des rangs.)
+    // (Les caches du dessin sont les dernières réponses : un cache ne
+    // s'ouvre qu'à l'étape qui le trouve — « 3³ = 27 » n'ouvre pas le 81.)
+    const caches = image.outil === "droite-carres" ? 2 : new Set((JSON.stringify(pxImage(calcul, {masque: true, trouves: 0})).match(/"cache":\d+/g) || [])).size;
+    const avant = Math.max(0, n - caches);
+    const fin = pxImage(calcul, {masque: true, trouves: n, fini: true});
+    // (Le tableau à flèches masqué écrit un chiffre par case : la réponse
+    // donnée garde ce tableau-là, à la même taille.)
+    return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => pxImage(calcul, {masque: true, trouves: Math.max(0, k - avant)})), fin]), revele: image.outil === "tableau-fleches" ? fin : pxImage(calcul)};
+  }
+  // (En deux cases, « □ < √17 < □ », J'écris finit sur la dernière.)
+  const pxFin = calcul => Object.freeze(Object.assign({texte: calcul.texte, reponse: aPlusieursCases(calcul) ? calcul.attendus[calcul.attendus.length - 1] : calcul.reponse}, calcul.ecrite ? {ecrite: calcul.ecrite} : {}, aPlusieursCases(calcul) ? {attendus: calcul.attendus, cases: calcul.cases} : {}));
+  function pxRecette(calcul, consigne, etapes) {
+    const lignes = aPlusieursCases(calcul) ? etapesEcris(etapes) : [...etapesEcris(etapes), pxFin(calcul)];
+    return ecrisAvecDessins({
+      consigne: fr(consigne),
+      etapes: Object.freeze(lignes), reponse: calcul.reponse, ...(calcul.ecrite ? {ecrite: calcul.ecrite} : {}),
+      solution: Object.freeze({image: pxImage(calcul), phrase: calcul.px.phrase})
+    }, pxDessins(calcul, lignes.length));
+  }
+  // J'écris, étoile par étoile : une égalité sans mot qui annonce la
+  // méthode (relecture 1), des lignes d'une case, puis le calcul.
+  function recettePx(calcul) {
+    if (!calcul || !calcul.px) return null;
+    const q = calcul.px;
+    const a = q.a;
+    switch (calcul.forme) {
+      case "p-calcul":
+        return pxRecette(calcul, `${pxPuiss(a, q.n)} = ${pxProduit(a, q.n)}`, [[`${pxPuiss(a, q.n - 1)} = ?`, a ** (q.n - 1)]]);
+      case "p-exposant":
+        return pxRecette(calcul, `${a}^? = ${f(q.v)}`, [[`${f(q.v)} ÷ ${a} = ?`, q.v / a]]);
+      case "p-produit":
+        return pxRecette(calcul, `${calcul.texte.replace(` = ${a}${PX_CASE_EXP}`, "")} = ${a}^?`, []);
+      case "s-carre-neg": case "s-cube-neg": {
+        const n = q.n;
+        if (n === 2) return pxRecette(calcul, `(−${a})² = (−${a}) × (−${a})`, []);
+        return pxRecette(calcul, `(−${a})${pxSup(n)} = ${Array.from({length: n}, () => `(−${a})`).join(" × ")}`, [[`${a}${pxSup(n)} = ?`, a ** n]]);
+      }
+      case "s-oppose":
+        return pxRecette(calcul, `−${pxPuiss(a, q.n)} = −(${Array.from({length: q.n}, () => a).join(" × ")})`, [[`${pxPuiss(a, q.n)} = ?`, a ** q.n]]);
+      case "m-base": case "m-dix": case "m-trois":
+        return pxRecette(calcul, `${calcul.texte.replace(` = ${a}${PX_CASE_EXP}`, "")} = ${q.exps.map(e => (e === 1 ? String(a) : `(${pxProduit(a, e)})`)).join(" × ")}`, [[`${q.exps.join(" + ")} = ?`, q.s]]);
+      case "m-manque":
+        return pxRecette(calcul, `${calcul.texte.replace(/ =.*$/, "").replace(PX_CASE_EXP, "^?")} = ${pxPuiss(a, q.s)}`, [[`${q.s} − ${q.exps[0]} = ?`, calcul.reponse]]);
+      case "e-produit": case "e-carres":
+        return pxRecette(calcul, `${calcul.texte.replace(/ =.*$/, "")} = ${Array.from({length: q.n}, () => `(${f(q.a)} × ${f(q.b)})`).join(" × ")}`, [[`${f(q.a)} × ${f(q.b)} = ?`, q.c]]);
+      case "e-manque":
+        return pxRecette(calcul, `${Array.from({length: q.n}, () => `(? × ${f(q.b)})`).join(" × ")} = ${pxPuiss(q.c, q.n)}`, [[`? × ${f(q.b)} = ${f(q.c)}`, q.a]]);
+      case "d-nombre":
+        return pxRecette(calcul, `10${pxSup(q.n)} = ${pxProduit(10, q.n)}`, [[`10${pxSup(q.n - 1)} = ?`, pxDix(q.n - 1)]]);
+      case "d-exposant":
+        return pxRecette(calcul, `${f(q.N)} = ${pxProduit(10, q.n).replace(/10/g, "10")}`, [[`${f(q.N)} ÷ 10 = ?`, q.N / 10]]);
+      case "d-fois":
+        return pxRecette(calcul, `${a} × 10${pxSup(q.n)} = ${a} × ${f(pxDix(q.n))}`, [[`10${pxSup(q.n)} = ?`, pxDix(q.n)]]);
+      case "d-ecrit":
+        return pxRecette(calcul, `${f(q.N)} = ${a} × ?`, [[`${f(q.N)} ÷ ${a} = ?`, pxDix(q.n)]]);
+      case "a-exposant": case "a-puissance":
+        return pxRecette(calcul, `${f(q.N)} = ${f(a)} × ?`, [[`${f(q.N)} ÷ ${f(a)} = ?`, pxDix(q.n)]].slice(0, calcul.forme === "a-puissance" ? 0 : 1));
+      case "a-nombre": case "a-hors":
+        return pxRecette(calcul, `${f(a)} × 10${pxSup(q.n)} = ${f(a)} × ${f(pxDix(q.n))}`, [[`10${pxSup(q.n)} = ?`, pxDix(q.n)]]);
+      case "rac":
+        return pxRecette(calcul, `? × ? = ${f(q.c)}`, []);
+      case "rac-inv":
+        return pxRecette(calcul, `√? = ${q.n}`, [[`${q.n} × ${q.n} = ?`, q.c]].slice(0, 0));
+      case "r-pres": case "r-milieu": case "r-cent":
+        // (Deux cases : comme « 24 = □ × □ », les étapes trouvent l'une puis
+        // l'autre — les racines des deux carrés autour, écrits par la droite.)
+        return pxRecette(calcul, `${f(q.k * q.k)} < ${f(q.n)} < ${f((q.k + 1) ** 2)}`, [[`√${f(q.k * q.k)} = ?`, q.k], [`√${f((q.k + 1) ** 2)} = ?`, q.k + 1]]);
+      default: return null;
+    }
+  }
+  const PX_RANGS = Object.freeze({"p-calcul": 0, "p-exposant": 1, "p-produit": 2, "s-carre-neg": 0, "s-oppose": 1, "s-cube-neg": 2,
+    "m-base": 0, "m-dix": 1, "m-trois": 2, "m-manque": 3, "e-produit": 0, "e-carres": 1, "e-manque": 2,
+    "d-nombre": 0, "d-exposant": 1, "d-fois": 2, "d-ecrit": 3, "a-nombre": 0, "a-exposant": 1, "a-hors": 2, "a-puissance": 3,
+    rac: 0, "rac-inv": 0, "r-pres": 0, "r-milieu": 1, "r-cent": 2});
+  // (Par cœur, les faits se valent, règle 27.)
+  const pxDifficulte = calcul => (PX_RANGS[calcul.forme] || 0) * 1000 + (calcul.module === "X3" && calcul.niveau !== 2 && (calcul.deNiveau || calcul.niveau) === 1 ? 0
+    // (Les puissances de 10 : le rang du dernier chiffre compte, pas la
+    // valeur — 10⁶ est plus dur que 10³, 5 × 10⁴ que 5 × 10³.)
+    : calcul.module === "X4" ? Math.min(999, Math.round(100 * Math.log10(1 + Math.abs(calcul.reponse)) + Number(String(calcul.px.a || 0).replace(/\D/g, "").length) * 10))
+    : Math.min(999, Math.round(Math.abs(Array.isArray(calcul.reponse) ? calcul.reponse[0] : calcul.reponse))));
+
+  // ------------------------------------------------- les erreurs connues
+  const PX_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "le signe oublié",
+      test: sauf((calcul, reponse) => calcul.module === "X2" && calcul.niveau === 2 && memeNombre(reponse, calcul.donnees.opposeR)),
+      retour: calcul => fr(calcul.forme === "s-oppose" ? `Le nombre est juste, pas le signe. Sans parenthèse, ${calcul.px.n === 2 ? "le carré" : "l’exposant"} touche seulement ${calcul.px.a} : le − reste devant.`
+        : `Le nombre est juste, pas le signe. ${calcul.px.n} facteurs négatifs : ${calcul.px.n % 2 ? "un nombre impair, le produit est négatif" : "un nombre pair, le produit est positif"}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "l’exposant multiplié",
+      test: sauf((calcul, reponse) => [calcul.donnees.foisExp, calcul.donnees.foisExpOppose].some(v => typeof v === "number" && v !== -1 && memeNombre(reponse, v))),
+      retour: calcul => (calcul.module === "X7"
+        ? fr("Je ne multiplie pas les exposants : je compte tous les facteurs.")
+        : fr(`L’exposant compte les facteurs : ${pxPuiss(calcul.px.a, calcul.px.n)}, c’est ${pxProduit(calcul.px.a, calcul.px.n)}, pas ${calcul.px.a} × ${calcul.px.n}.`)),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "un facteur de moins",
+      test: sauf((calcul, reponse) => calcul.donnees.unDeMoins > 0 && memeNombre(reponse, calcul.donnees.unDeMoins)),
+      retour: () => fr("Je compte les facteurs, pas les « × » entre eux."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "le nombre seul oublié",
+      test: sauf((calcul, reponse) => calcul.donnees.seulOublie > 0 && memeNombre(reponse, calcul.donnees.seulOublie)),
+      retour: calcul => fr(`Le ${calcul.px.a} tout seul compte aussi : c’est un facteur ${calcul.px.a}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 5, nom: "additionné au lieu de multiplier",
+      test: sauf((calcul, reponse) => (calcul.donnees.additionne > 0 && memeNombre(reponse, calcul.donnees.additionne)) || (calcul.donnees.ajoute > 0 && memeNombre(reponse, calcul.donnees.ajoute))),
+      retour: calcul => fr(calcul.forme === "m-manque" ? `Il faut ${calcul.px.s} facteurs en tout : combien en manque-t-il ?` : `Je range les facteurs par paires : chaque paire vaut ${f(calcul.px.a)} × ${f(calcul.px.b)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 6, nom: "les zéros comptés de travers",
+      test: sauf((calcul, reponse) => ["dixFois", "chiffres", "unZeroDeMoins", "zeros", "rangDeMoins", "rangDePlus"].some(k => calcul.donnees[k] > 0 && memeNombre(reponse, calcul.donnees[k]))),
+      retour: calcul => fr(calcul.module === "X4" && calcul.niveau === 2
+        ? `Chaque chiffre glisse de ${calcul.px.n} rang${calcul.px.n > 1 ? "s" : ""} : la virgule compte, pas seulement les zéros.`
+        : `10${pxSup(calcul.px.n)}, c’est 1 suivi de ${calcul.px.n} zéros : ${f(pxDix(calcul.px.n))}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 7, nom: "la moitié",
+      test: sauf((calcul, reponse) => (calcul.donnees.moitie > 0 && memeNombre(reponse, calcul.donnees.moitie)) || (calcul.donnees.double > 0 && memeNombre(reponse, calcul.donnees.double))),
+      retour: calcul => fr(`La racine carrée n’est pas la moitié : je cherche le nombre qui, multiplié par lui-même, donne ${f(calcul.px.c)}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 8, nom: "les carrés au lieu des racines",
+      test: sauf((calcul, reponse) => calcul.module === "X3" && Array.isArray(reponse) && calcul.px.k !== undefined && memeNombre(reponse[0], calcul.px.k * calcul.px.k)),
+      retour: calcul => fr(`${calcul.px.k * calcul.px.k} et ${(calcul.px.k + 1) ** 2} sont les carrés. Leurs racines : les deux entiers.`),
+      gras: 0
+    })
+  ]);
+  const PX_CAUSES = Object.freeze({X2: [1, 2, 3], X3: [7, 8], X4: [6], X7: [2, 4, 5]});
+
+  // ------------------------------------------------- les modules
+  const pxFiche = (id, nom, exemple, aideEntraine, enReserve = 0) => Object.assign({
+    id, nom, exemple, famille: "X", construit: true,
+    aide_entraine: aideEntraine,
+    erreurs: Object.freeze(PX_ERREURS.filter(e => PX_CAUSES[id].includes(e.c))),
+    image: pxImage, aide: pxAide, phrase: pxPhrase, manipulation: () => null, difficulte: pxDifficulte
+  }, enReserve ? {enReserve} : {});
+  const PX_FICHES = {
+    X2: pxFiche("X2", "Puissances simples", "2³", "fractions-chaine"),
+    X3: pxFiche("X3", "Racines carrées", "√81", "carre-quadrille"),
+    X4: pxFiche("X4", "Puissances de 10", "10⁴", "tableau-fleches"),
+    X7: pxFiche("X7", "Produits et quotients de puissances", "2³ × 2⁴", "fractions-chaine", 1)
+  };
+  const pxNiveau = ({cle, n, nom, titre = nom.toLowerCase(), parts, imposes, montre, ecris, consigne, bilan, signe = false, type = "P"}) => Object.assign({
+    n, titre, nom, palier: 8, type,
+    composer: vivierNiveau(PX_VIVIERS[cle], parts),
+    imposes: imposes.map(t => pxDe(cle, t)),
+    apprends: apprendsRecette({
+      fiche: PX_FICHES[cle.split("-")[0]], recette: recettePx,
+      represente: typeof montre === "string" ? pxLecon(cle, montre) : pourApprendre(montre), ecris: pxLecon(cle, ecris),
+      consigne, bilan
+    })
+  }, signe ? {signe: true} : {});
+  PX_FICHES.X2.niveaux = [pxNiveau({
+    cle: "X2-1", n: 1, nom: "Puissance et produit",
+    parts: [5, 4, 1],
+    imposes: ["3^□ = 81", "2⁶ = □"],
+    montre: "2⁵ = □", ecris: "3⁴ = □",
+    consigne: "2⁵ : 5 facteurs 2.",
+    bilan: "Une puissance, c’est une multiplication répétée : l’exposant compte les facteurs. 2⁵ = 2 × 2 × 2 × 2 × 2 = 32, pas 2 × 5. 3 × 3 × 3 × 3 = 81 : 4 facteurs, 81 = 3⁴."
+  }), pxNiveau({
+    cle: "X2-2", n: 2, nom: "Petites puissances, le signe", signe: true,
+    parts: [4, 3, 3],
+    imposes: ["(−3)² = □", "−4² = □"],
+    montre: "(−5)² = □", ecris: "−6² = □",
+    consigne: "La parenthèse entourée : le carré touche −5.",
+    bilan: "Avec la parenthèse, l’exposant touche le nombre négatif : (−5)² = (−5) × (−5) = 25. Sans parenthèse, il touche seulement le nombre : −4² = −(4 × 4) = −16. (−2)³ : trois facteurs négatifs, −8."
+  })];
+  PX_FICHES.X7.niveaux = [pxNiveau({
+    cle: "X7-1", n: 1, nom: "Même nombre : multiplier",
+    parts: [3, 2, 3, 2],
+    imposes: ["2³ × 2⁴ = 2^□", "5² × 5^□ = 5⁶"],
+    montre: "3² × 3⁵ = 3^□", ecris: "10³ × 10⁴ = 10^□",
+    consigne: "2 facteurs puis 5 facteurs.",
+    bilan: "Pour multiplier des puissances d’un même nombre, je compte tous les facteurs. 3² × 3⁵ = 3⁷ : 2 facteurs puis 5 facteurs, 7 facteurs. Un nombre seul compte pour un facteur : 3 × 3² × 3⁴ = 3⁷."
+  }), pxNiveau({
+    cle: "X7-2", n: 2, nom: "Même exposant : multiplier",
+    parts: [4, 3, 3],
+    imposes: ["2³ × 5³ = □³", "4² × 25² = □²"],
+    montre: "3⁴ × 5⁴ = □⁴", ecris: "4³ × 5³ = □³",
+    consigne: "Je range chaque 3 avec un 5 : 4 paires.",
+    bilan: "Même exposant : je range les facteurs par paires, une de chaque puissance. 3⁴ × 5⁴ = (3 × 5) × (3 × 5) × (3 × 5) × (3 × 5) = 15⁴. L’exposant ne change pas."
+  })];
+  PX_FICHES.X4.niveaux = [pxNiveau({
+    cle: "X4-1", n: 1, nom: "Les puissances de 10",
+    parts: [2, 2, 3, 3],
+    imposes: ["1 000 000 = 10^□", "70 000 = 7 × 10^□"],
+    montre: "10⁴ = □", ecris: "3 × 10⁴ = □",
+    consigne: "10⁴ = 10 × 10 × 10 × 10 : le 1 glisse de 4 rangs.",
+    bilan: "10ⁿ, c’est n facteurs 10 : 1 suivi de n zéros. 10⁴ = 10 000. Multiplier par 10⁴, c’est faire glisser chaque chiffre de 4 rangs vers la gauche : 3 × 10⁴ = 30 000."
+  }), pxNiveau({
+    // (« a × 10ⁿ » se lisait « A × 10ⁿ » en tête de phrase : un mot d'abord.)
+    cle: "X4-2", n: 2, nom: "Un nombre × 10ⁿ",
+    parts: [3, 3, 3, 1],
+    imposes: ["1 200 = 1,2 × 10^□", "12,5 × 10² = □"],
+    montre: "3,2 × 10³ = □", ecris: "0,45 × 10² = □",
+    consigne: "× 10³ : chaque chiffre glisse de 3 rangs vers la gauche.",
+    bilan: "Multiplier par 10ⁿ, c’est faire glisser chaque chiffre de n rangs vers la gauche. 3,2 × 10³ = 3 200. 1 200 = 1,2 × 10³ : le 1 passe des unités aux milliers, 3 rangs."
+  })];
+  PX_FICHES.X3.niveaux = [pxNiveau({
+    cle: "X3-1", n: 1, nom: "Racines des carrés parfaits", type: "F",
+    parts: [5, 5],
+    imposes: ["√49 = □"],
+    montre: "√81 = □", ecris: "√□ = 7",
+    consigne: "Un carré de 81 carreaux : combien de carreaux de côté ?",
+    bilan: "La racine carrée de 81, c’est le nombre positif qui, multiplié par lui-même, donne 81 : √81 = 9, car 9 × 9 = 81. Le carré de côté 9 a une aire de 81. Ce n’est pas la moitié."
+  }), pxNiveau({
+    cle: "X3-2", n: 2, nom: "Encadrer une racine",
+    parts: [4, 3, 3],
+    imposes: ["□ < √130 < □"],
+    montre: encadreUneCase(30), ecris: "□ < √17 < □",
+    consigne: "30 est entre deux carrés qui se suivent : 25 et 36.",
+    bilan: "Je cherche les deux carrés qui se suivent autour du nombre : 25 < 30 < 36. Leurs racines encadrent √30 : 5 < √30 < 6. J’encadre par 5 et 6, pas par 25 et 36."
+  })];
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -19966,12 +20634,12 @@
     MUL_FICHES.R6,
     // (Lot 5e-B1 : carrés et cubes, construits à leur taille réservée.)
     X1,
-    reserveSansPalier("X2", "Puissances simples", "2³", 2),
-    reserveSansPalier("X3", "Racines carrées", "√81", 2),
-    reserveSansPalier("X4", "Puissances de 10", "10⁴", 2),
+    PX_FICHES.X2,
+    PX_FICHES.X3,
+    PX_FICHES.X4,
     reserveSansPalier("X5", "Exposants négatifs", "10⁻²", 2),
     reserveSansPalier("X6", "Notation scientifique", "0,00084", 2),
-    reserveSansPalier("X7", "Produits et quotients de puissances", "2³ × 2⁴", 3),
+    PX_FICHES.X7,
     // (Lot 5e-B1 : les priorités ; C5-2 reste réservé, pour la 3e.)
     C2,
     C5,
@@ -20270,6 +20938,17 @@
     "F13-2": parFormes(["combien de parts dans un entier", "fc-entier"], ["combien de parts dans une fraction", "fc-fraction"]),
     "F13-3": parFormes(["une fraction par une fraction", "fd-frac"], ["une fraction par un entier", "fd-par-entier"], ["un entier par une fraction", "fd-entier"]),
     "F15-1": parFormes(["le produit d’abord", "fo-prod"], ["la parenthèse, puis le produit", "fo-par-fois"], ["le quotient d’abord", "fo-quot"], ["la parenthèse, puis le quotient", "fo-par-quot"]),
+    // (Lot 4e-B1 : les puissances et les racines, une sorte par cas de la
+    // carte v3 ; le produit écrit en puissance et la puissance de 10
+    // cherchée sont rares, REGLE_32.)
+    "X2-1": parFormes(["calculer une puissance", "p-calcul"], ["l’exposant cherché", "p-exposant"], ["le produit écrit en puissance", "p-produit"]),
+    "X2-2": parFormes(["le carré d’un négatif", "s-carre-neg"], ["l’opposé d’un carré", "s-oppose"], ["le cube d’un négatif", "s-cube-neg"]),
+    "X7-1": parFormes(["la même base", "m-base"], ["les puissances de 10", "m-dix"], ["un nombre seul en plus", "m-trois"], ["l’exposant manquant", "m-manque"]),
+    "X7-2": parFormes(["même exposant", "e-produit"], ["des carrés qui font un nombre rond", "e-carres"], ["le facteur manquant", "e-manque"]),
+    "X4-1": parFormes(["10ⁿ en nombre", "d-nombre"], ["l’exposant cherché", "d-exposant"], ["un nombre fois 10ⁿ", "d-fois"], ["le nombre écrit avec 10ⁿ", "d-ecrit"]),
+    "X4-2": parFormes(["le nombre cherché", "a-nombre"], ["l’exposant cherché", "a-exposant"], ["moins de 1 ou plus de 10", "a-hors"], ["la puissance de 10 cherchée", "a-puissance"]),
+    "X3-1": parFormes(["la racine", "rac"], ["le carré sous la racine", "rac-inv"]),
+    "X3-2": parFormes(["près d’un carré", "r-pres"], ["au milieu", "r-milieu"], ["au-delà de 100", "r-cent"]),
     // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
     // de la carte v3 ; « De gauche à droite » : choix de Gwenaël du 03/12.)
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷ — une
@@ -20478,7 +21157,10 @@
     "X1-1": {titre: "Sous chaque nombre, son carré", blocs: coeurDe([{table: [rangee(0, 6), rangee(0, 6).map(n => n * n)], ligneTete: true, carre: true}])},
     "X1-2": {titre: "Sous chaque nombre, son carré", blocs: [
       ...coeurDe([{table: [rangee(7, 10), rangee(7, 10).map(n => n * n)], ligneTete: true, carre: true}]),
-      ...retrouveDe([{chemin: "12² = 12 × 10 + 12 × 2 = 144", liste: ["11² = 121", "12² = 144"], colonnes: 2}])]}
+      ...retrouveDe([{chemin: "12² = 12 × 10 + 12 × 2 = 144", liste: ["11² = 121", "12² = 144"], colonnes: 2}])]},
+    // (Lot 4e-B1 : les racines des carrés parfaits, de √9 à √144 — les
+    // carrés de la 5e, lus à l'envers.)
+    "X3-1": {titre: "Sur chaque carré, sa racine", blocs: coeurDe([{table: [rangee(3, 12).map(n => n * n), rangee(3, 12)], ligneTete: true, racine: true}])}
   });
   // Lot 3b (demande de Gwenaël du 13/11/2026) : le petit schéma d'À retenir
   // d'un niveau « par cœur », au-dessus de sa carte — le dessin du calcul
@@ -21425,6 +22107,9 @@
     // (« 6² », « le carré de 6 »), ou le nombre au carré.)
     "X1-1": c => [String(c.donnees.n), c.forme === "carre" || c.forme === "fr-carre" ? "direct" : "inverse"],
     "X1-2": c => [String(c.donnees.n), c.forme === "carre" || c.forme === "fr-carre" ? "direct" : "inverse"],
+    // (Lot 4e-B1 : les racines par cœur — le nombre ; la racine, ou le carré
+    // sous la racine.)
+    "X3-1": c => [String(c.donnees.n), c.forme === "rac" ? "direct" : "inverse"],
     // (Lot V2b, retouche D : les dixièmes et les centièmes n'ont plus que le
     // décimal à trouver — le sens, c'est la place de la case : « 7/10 = □ »,
     // « □ = 7/10 ».)
@@ -21589,7 +22274,10 @@
   // produit qui fait 1, « 3/4 × 4/3 », un calcul au plus.)
   const fractionNegative = calcul => Boolean(calcul && /^F1[235]$/.test(calcul.module) && calcul.fq && calcul.donnees && calcul.donnees.signe);
   const produitUn = calcul => Boolean(calcul && calcul.module === "F12" && calcul.forme === "fa-un");
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient, fractionNegative, produitUn]);
+  // (Lot 4e-B1 : le produit écrit en puissance, « 5 × 5 × 5 = 5^□ », et la
+  // puissance de 10 cherchée, « 1 200 = 1,2 × □ » : un calcul au plus.)
+  const puissanceRare = calcul => Boolean(calcul && calcul.px && calcul.donnees && calcul.donnees.rare);
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient, fractionNegative, produitUn, puissanceRare]);
   // Lot 5e-D « l'audit de la 5e » (04/12/2026, règle 32, choix de Gwenaël) :
   // CHAQUE SORTE AU MOINS DEUX FOIS dans un « Je tente », un cas rare une
   // fois. Avec une erreur permise, une sorte qui ne tombait qu'une fois
@@ -21616,6 +22304,8 @@
     "R5-1": {}, "R5-2": {}, "R5-3": {}, "R6-1": {}, "R6-2": {},
     // Lot 4e-A2 (05/12/2026) : « Fractions : × et ÷ », de la 4e.
     "F7-1": {}, "F12-1": {}, "F12-2": {}, "F13-1": {}, "F13-2": {}, "F13-3": {}, "F15-1": {},
+    // Lot 4e-B1 (05/12/2026) : les puissances et les racines.
+    "X2-1": {rares: [2]}, "X2-2": {}, "X7-1": {}, "X7-2": {}, "X4-1": {}, "X4-2": {rares: [3]}, "X3-2": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
     // une sorte pouvait être ratée en entier, et dix autres où elle l'était
@@ -21767,6 +22457,13 @@
   // nombre de départ, quand ce nombre change d'un calcul à l'autre dans le
   // niveau (994 + 8 et 994 + 9 ; pas le 9 d'« Ajouter 9 »).
   function presquePareils(a, b, cible) {
+    // (Lot 4e-B1 : les puissances — les mêmes nombres dans un autre ordre,
+    // « 2³ × 5³ » et « 5³ × 2³ », ou la même réponse : presque pareils.)
+    if (a.px && b.px && a.module === b.module && a.niveau === b.niveau) {
+      const tries = c => (String(c.texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => ` ^${m}`).match(/[\d,^⁰¹²³⁴⁵⁶⁷⁸⁹]+/g) || []).slice().sort().join(" ");
+      if (tries(a) === tries(b)) return true;
+      if (!Array.isArray(a.reponse) && memeNombre(a.reponse, b.reponse) && a.forme === b.forme && a.module !== "X3") return true;
+    }
     // (Lot 4e-A2 : les fractions × et ÷ — les mêmes nombres dans un autre
     // ordre ou à un signe près, « 2/3 × 4/5 » et « 4/5 × 2/3 », « 3/4 de
     // 2/9 » et « 3/4 × 2/9 », ou la même réponse au signe près : presque
@@ -22716,6 +23413,33 @@
     "fo-par-fois": "d’abord la parenthèse",
     "fo-quot": "le quotient d’abord",
     "fo-par-quot": "d’abord la parenthèse",
+    // (Lot 4e-B1 : les puissances et les racines.)
+    "p-calcul": "l’exposant compte les facteurs",
+    "p-exposant": "je compte les facteurs",
+    "p-produit": "je compte les facteurs",
+    "s-carre-neg": "la parenthèse : le carré touche le négatif",
+    "s-oppose": "sans parenthèse, le carré touche le nombre",
+    "s-cube-neg": "trois facteurs négatifs",
+    "m-base": "je compte tous les facteurs",
+    "m-dix": "je compte tous les facteurs 10",
+    "m-trois": "un nombre seul compte pour un facteur",
+    "m-manque": "combien de facteurs manquent",
+    "e-produit": "je range les facteurs par paires",
+    "e-carres": "des paires qui font un nombre rond",
+    "e-manque": "chaque paire fait le même nombre",
+    "d-nombre": "1 suivi de zéros",
+    "d-exposant": "les rangs comptés",
+    "d-fois": "le chiffre glisse de n rangs",
+    "d-ecrit": "les rangs comptés",
+    "a-nombre": "chaque chiffre glisse de n rangs",
+    "a-exposant": "les rangs comptés",
+    "a-hors": "chaque chiffre glisse, la virgule compte",
+    "a-puissance": "les rangs comptés",
+    "rac": "le nombre qui, multiplié par lui-même",
+    "rac-inv": "le carré du nombre",
+    "r-pres": "les deux carrés qui se suivent",
+    "r-milieu": "les deux carrés qui se suivent",
+    "r-cent": "les deux carrés qui se suivent",
     // (Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.)
     "f-commun": "un multiple commun plus petit que le produit",
     "f-premiers": "des dénominateurs sans diviseur commun",
@@ -23635,6 +24359,11 @@
     ...Object.fromEntries([["F7", ["fs-table", "fs-grand", "fs-dix"]], ["F12", ["fx-unitaire", "fx-quelconque", "fx-entier", "fa-avant", "fa-de", "fa-un"]],
       ["F13", ["fi-fraction", "fi-entier", "fi-unitaire", "fi-decimal", "fi-produit", "fc-entier", "fc-fraction", "fd-frac", "fd-par-entier", "fd-entier"]],
       ["F15", ["fo-prod", "fo-par-fois", "fo-quot", "fo-par-quot"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, fqMethode]))),
+    // (Lot 4e-B1 : les puissances et les racines.)
+    ...Object.fromEntries([["X2", ["p-calcul", "p-exposant", "p-produit", "s-carre-neg", "s-oppose", "s-cube-neg"]],
+      ["X7", ["m-base", "m-dix", "m-trois", "m-manque", "e-produit", "e-carres", "e-manque"]],
+      ["X4", ["d-nombre", "d-exposant", "d-fois", "d-ecrit", "a-nombre", "a-exposant", "a-hors", "a-puissance"]],
+      ["X3", ["rac", "rac-inv", "r-pres", "r-milieu", "r-cent"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, pxMethode]))),
     // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
     ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "f-plus-un"].map(f => [`F10|${f}`, decMethode])),
     ...Object.fromEntries(["pc-decimal", "pc-pourcent", "pc-dec-frac", "pc-frac-pct", "pc-pct-frac"].map(f => [`P1|${f}`, decMethode])),
@@ -24526,6 +25255,7 @@
     "R1-1": recetteRelatifs, "R2-1": recetteRelatifs, "R3-1": recetteRelatifs, "R2-2": recetteRelatifs, "R4-1": recetteRelatifs, "R4-2": recetteRelatifs,
     // Lot 4e-A1 : les relatifs × et ÷.
     "R5-1": recetteMul, "R5-2": recetteMul, "R5-3": recetteMul, "R6-1": recetteMul, "R6-2": recetteMul,
+    "X2-1": recettePx, "X2-2": recettePx, "X7-1": recettePx, "X7-2": recettePx, "X4-1": recettePx, "X4-2": recettePx, "X3-1": recettePx, "X3-2": recettePx,
     "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq,
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
@@ -24556,6 +25286,10 @@
   // (Fraction d'une quantité : l'unité peut changer, la méthode est la même.)
   const UNITES_LIBRES = new Set(["F3-1", "F3-2", "F3-3", "F4-1", "F4-2"]);
   const gabaritDe = texte => String(texte).replace(/\d+(?:[\s  ]\d{3})*(?:,\d+)?/g, "#");
+  // (Lot 4e-B1 : dans les puissances, l'exposant varie aussi — « 3⁴ = □ »
+  // tire « 2⁶ = □ » ; « 10³ × 10⁴ », « 10⁵ × 10² ».)
+  const PX_GABARIT = /^X[2347]-/;
+  const exposantsLibres = texte => gabaritDe(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "ⁿ");
   // Une consigne ou une étape qui écrirait la réponse, par hasard (13 − 8 =
   // 13 − 3 − 5 : le saut vaut la réponse) : ce calcul n'est pas pris.
   const nombresDuTexte = texte => (String(texte).match(/\d+(?:[\s\u202f\u00a0]\d{3})*(?:,\d+)?/g) || [])
@@ -24594,7 +25328,7 @@
       for (const calcul of melanger(rng, trouve.niveau.composer(rng, 40, []))) {
         if (interdits.has(calcul.texte) || interdits.has(calcul.cle)) continue;
         if (calcul.forme !== modele.forme || sorteBrute(cleNiveau, calcul) !== sorte) continue;
-        if (!UNITES_LIBRES.has(cleNiveau) && gabaritDe(calcul.texte) !== gabarit) continue;
+        if (!UNITES_LIBRES.has(cleNiveau) && gabaritDe(calcul.texte) !== gabarit && !(PX_GABARIT.test(cleNiveau) && exposantsLibres(calcul.texte) === exposantsLibres(modele.texte))) continue;
         // (Le repli : le plus dur trouvé, à un cran près — il change avec la
         // graine.)
         if (!assezDur(calcul) && plusDur && rangDansEcriture(calcul, cleNiveau) < rangDansEcriture(plusDur.calcul, cleNiveau) - ORDRE_SERIE.cran) continue;

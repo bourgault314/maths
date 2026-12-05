@@ -29,8 +29,9 @@ const jourDe = n => new Date(Date.parse("2026-12-01T12:00:00Z") + n * 86400000).
 const paire = c => `${CORE.sorteDe(c)}|${c.forme}`;
 const fait = (cle, c) => { const f = CORE.faitDeTentative(cle, c); return f ? f[0] : null; };
 const PAR_COEUR = CARTE.ordre.filter(cle => CORE.cibleTentative(cle).faits);
-const NOMBRE = /\d{1,3}(?:[  ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
-const nombres = t => (String(t).match(NOMBRE) || []).map(x => Number(x.replace(/[  ]/g, "").replace(",", ".")));
+// (Lot 4e-B1 : « 3 125 », la réponse écrite avec une espace insécable, est un seul nombre.)
+const NOMBRE = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
+const nombres = t => (String(t).match(NOMBRE) || []).map(x => Number(x.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")));
 const sac = c => [...nombres(c.texte), ...nombres(CORE.reponseEcrite(c))].sort((a, b) => a - b).join("|");
 const egales = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-9 : JSON.stringify(a) === JSON.stringify(b));
 const corps = nom => {
@@ -275,8 +276,8 @@ test("aucune donnée d'élève ne change : progression 18, carte 18, la copie pr
   assert.equal(CORE.VERSION_CARTE, 19);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-3/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2)$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-4/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1)$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });

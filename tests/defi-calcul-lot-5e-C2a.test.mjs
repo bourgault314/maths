@@ -58,7 +58,7 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
 test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE, "L2-1", "L2-2", "L2-3"]); // (lot 5e-C2b : le calcul littéral au bout)
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 16], CLE); // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après)
+  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 24], CLE); // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
@@ -257,8 +257,8 @@ test("les dessins : la barre (𝑥 + b, a𝑥, les côtés échangés), les deux
 
 test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (« ; » au bout)", () => {
   for (let g = 1; g <= 80; g += 1) tenter(g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`));
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 2], ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)");
-  assert.deepEqual(P.MORCEAUX.slice(-4, -2), ["Pour", "𝑥"], "rien ne se décale");
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 12], ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)");
+  assert.deepEqual(P.MORCEAUX.slice(-14, -12), ["Pour", "𝑥"], "rien ne se décale");
   assert.ok(P.enMorceaux("−5"), "une réponse négative s'écrit");
 });
 

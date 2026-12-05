@@ -83,7 +83,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261205-3/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261205-4/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {

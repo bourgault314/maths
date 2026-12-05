@@ -37,9 +37,9 @@ const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2"
 const BASES = {"M4-3": 2, "M4-4": 5, "M4-5": 3, "M4-6": 4, "M4-7": 6, "M4-8": 10};
 
 test("la carte : 169 étoiles, les dix-huit neuves au bout de leur module, chacune juste après l'étoile d'où elle vient", () => {
-  assert.equal(CORE.ORDRE.length, 210); // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
+  assert.equal(CORE.ORDRE.length, 218); // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
   assert.deepEqual([...CORE.NEUVES_V2], NEUVES);
-  assert.equal(new Set(CORE.ORDRE).size, 210); // (lot 4e-A1) (lot 4e-A2)
+  assert.equal(new Set(CORE.ORDRE).size, 218); // (lot 4e-A1) (lot 4e-A2) (lot 4e-B1)
   assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [8, 13, 9, 2, 4, 4]); // (lot 5e-A : M4-9, réservé)
   // Les identifiants ne bougent pas : les niveaux neufs sont après ceux d'avant.
   const avant = {A1: 3, M1: 9, M4: 2, M5: 1, F1: 3, P1: 1};
@@ -128,7 +128,7 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
       const module = CARTE.modules.find(m => m.id === id);
       // (Lot 5e-A2 : les relatifs, réservés jusqu'à la version 19, ne se jouaient pas non plus.)
       // (Lot 5e-B2 : décomposer avec les tables et les décimaux de la 5e, pareil.)
-      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15)$/.test(id); // (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte)
+      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15|X2|X3|X4|X7)$/.test(id); // (lot 4e-B1 : X2, X3, X4, X7) (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte)
       const k = Math.min(l[champ].length, P.NIVEAUX[id]);
       attendu.slice(0, k).forEach((v, i) => { if (jouable(i)) assert.deepEqual(lu.modules[id][champ][i], v, `${id}.${champ}[${i}] : les places d'avant`); });
       lu.modules[id][champ].forEach((v, i) => { if (!jouable(i)) assert.ok(!v, `${id}.${champ}[${i}] : une place qu'aucune page ne jouait reste vide`); });

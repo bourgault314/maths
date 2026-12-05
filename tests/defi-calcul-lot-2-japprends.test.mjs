@@ -50,7 +50,9 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
     // (Lot « la 6e complète » : « 0,1 et 1/10 : les produits à connaître », en 6e — 18 cartes.)
     "D10-2", "P1-4",
     // (Lot 5e-B1 : les carrés de la 5e.)
-    "X1-1", "X1-2"]);
+    "X1-1", "X1-2",
+    // (Lot 4e-B1 : les racines des carrés parfaits.)
+    "X3-1"]);
   parCoeur.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
   CORE.ORDRE.filter(cle => !parCoeur.includes(cle)).forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
   assert.ok(Object.isFrozen(CORE.carteParCoeur("M5-2").blocs[0].table[1]));
@@ -101,6 +103,8 @@ test("les cartes disent vrai : chaque calcul de la carte est juste", () => {
         if (bloc.ligneTete && bloc.moitie) { assert.deepEqual(lignes[0], tete.map(n => n / 2), `${cle} : les moitiés`); return; }
         // (Lot 5e-B1 : X1-1, X1-2, sous chaque nombre, son carré.)
         if (bloc.ligneTete && bloc.carre) { assert.deepEqual(lignes[0], tete.map(n => n * n), `${cle} : les carrés`); return; }
+        // (Lot 4e-B1 : X3-1, sous chaque carré, sa racine.)
+        if (bloc.ligneTete && bloc.racine) { assert.deepEqual(lignes[0].map(n => n * n), tete, `${cle} : les racines`); return; }
         if (bloc.ligneTete) { assert.deepEqual(lignes[0], tete.map(n => 2 * n), `${cle} : les doubles`); return; }
         // (Lot 3b : une case vide — au-delà de 10 —, une case {texte, fort}.)
         const lire = v => (v && typeof v === "object" ? Number(v.texte) : v);

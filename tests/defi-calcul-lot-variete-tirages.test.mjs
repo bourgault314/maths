@@ -64,7 +64,11 @@ const EXCEPTIONS = {
   "M10-2": [38, "les nombres qui se coupent par 4 : treize nombres"],
   "M9-2": [37, "les nombres exacts du programme (13 à 19, 22 à 25, 32 à 35)"],
   "P2-2": [37, "1 % d'un nombre rond : seize calculs"],
-  "M13-3": [34, "÷ 4 et ÷ 8 d'un nombre rond : vingt-cinq calculs"]
+  "M13-3": [34, "÷ 4 et ÷ 8 d'un nombre rond : vingt-cinq calculs"],
+  // (Lot 4e-B1, 05/12 : les puissances.)
+  "X4-1": [110, "10ⁿ en nombre : de 10² à 10⁶ seulement (1 000 000 est la plus grande réponse qui tient dans la case), deux par « Je tente »"],
+  "X2-1": [40, "les puissances qui se calculent de tête sont peu nombreuses : vingt-deux calculs, deux par « Je tente »"],
+  "X2-2": [45, "les carrés et les cubes de négatifs qui se calculent de tête : moins de vingt par sorte, deux par « Je tente »"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {
@@ -113,7 +117,9 @@ test("règle 32 toujours tenue : chaque sorte deux fois, les rares une fois ; to
 });
 
 test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () => {
-  const AVANT = {"A1-1":"9c4b7bbf582248fa","A1-4":"2f73adab853bd50a","A1-5":"2993bb453929ee3a","A1-6":"4bc49ebca9c3d024","A1-2":"339ed21fc07c788d","A1-7":"af10eeee1f382c38","A1-8":"451b1bf097bcc8d8","M1-1":"77822e0e4faa5861","M1-2":"bbfdadf0f0540aa3","M1-10":"2904176cbebad577","M4-3":"bbc2ec9b23ab1603","M4-4":"00956595c19c20a8","M4-5":"b6d4b81d205723d9","M4-6":"26d238668d2129f5","M4-7":"4d12128d587d1607","M4-8":"66600f2ad591c796","M1-7":"84f69a59a95510f7","M1-8":"ea3097acbfc7d615","M1-5":"5acd6977522f0217","M1-11":"9cb5cb5aa97125aa","M1-12":"d3d4cc83d163b617","M5-1":"a6a9564c5a8bd020","M5-2":"746e5dcc5b2a9c2d","M1-6":"bff03ab2eee7b3f9","M1-13":"8b973e3b29203809","F2-1":"111bbe43b88458f1","F1-1":"6c33cc6551b606a0","F1-4":"aa3d3a5b49ffec8d","F2-2":"cf9ed95e45c91df1","D8-1":"8f8fd6e3f8820052","F1-2":"cfff1fb506e036df","F1-3":"e2fbc7c8632eeb79","D10-2":"92a0e95635f809fa","P1-4":"ea66190e9ef5ab9a","X1-1":"84709a6f15a2b4e5","X1-2":"3391fbf901527d47"};
+  const AVANT = {"A1-1":"9c4b7bbf582248fa","A1-4":"2f73adab853bd50a","A1-5":"2993bb453929ee3a","A1-6":"4bc49ebca9c3d024","A1-2":"339ed21fc07c788d","A1-7":"af10eeee1f382c38","A1-8":"451b1bf097bcc8d8","M1-1":"77822e0e4faa5861","M1-2":"bbfdadf0f0540aa3","M1-10":"2904176cbebad577","M4-3":"bbc2ec9b23ab1603","M4-4":"00956595c19c20a8","M4-5":"b6d4b81d205723d9","M4-6":"26d238668d2129f5","M4-7":"4d12128d587d1607","M4-8":"66600f2ad591c796","M1-7":"84f69a59a95510f7","M1-8":"ea3097acbfc7d615","M1-5":"5acd6977522f0217","M1-11":"9cb5cb5aa97125aa","M1-12":"d3d4cc83d163b617","M5-1":"a6a9564c5a8bd020","M5-2":"746e5dcc5b2a9c2d","M1-6":"bff03ab2eee7b3f9","M1-13":"8b973e3b29203809","F2-1":"111bbe43b88458f1","F1-1":"6c33cc6551b606a0","F1-4":"aa3d3a5b49ffec8d","F2-2":"cf9ed95e45c91df1","D8-1":"8f8fd6e3f8820052","F1-2":"cfff1fb506e036df","F1-3":"e2fbc7c8632eeb79","D10-2":"92a0e95635f809fa","P1-4":"ea66190e9ef5ab9a","X1-1":"84709a6f15a2b4e5","X1-2":"3391fbf901527d47",
+    // (Lot 4e-B1 : « Racines des carrés parfaits », une étoile par cœur neuve.)
+    "X3-1":"e19c9b6917abaff1"};
   const coeur = etoiles("F");
   assert.equal(coeur.length, Object.keys(AVANT).length);
   coeur.forEach(cle => {
