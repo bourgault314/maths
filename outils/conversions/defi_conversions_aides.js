@@ -2973,7 +2973,10 @@
       return;
     }
     if (a.sorte === "encadrer") {
-      aireTache(zone, a.tache, {});
+      // (Lot « l'aide par sorte » : l'image vient maintenant aussi sur
+      // l'encadrement, avec le pavé ; au petit iPhone, le dessin se fait plus
+      // bas, `tache-image`, pour que les deux lignes tiennent.)
+      aireTache(zone, a.tache, {classe: "dessin aire aire-z tache-image"});
       zone.appendChild(lignes("rel petite libre", question.image.join("\n")));
       return;
     }

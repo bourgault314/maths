@@ -152,7 +152,9 @@ function attendue(q) {
     case "decomp": {
       const total = d.parts.reduce((t, [n, u]) => t + versUnite(lire(n), u, d.de), 0n);
       assert.equal(total, lire(d.valeur), "les morceaux ne font pas la mesure");
-      d.parts.forEach(([n]) => assert.match(n, /^[1-9]$/, "un chiffre par morceau"));
+      // (Lot 4 : une fois sur deux, la partie cherchée ne se recopie pas —
+      // « 5 m + … cm » (88) ou « 5 m + 8 dm + … mm » (80).)
+      d.parts.forEach(([n], i) => assert.match(n, d.dur && i === d.cache ? (d.dur === "deux" ? /^[1-9][1-9]$/ : /^[1-9]0$/) : /^[1-9]$/, "un chiffre par morceau"));
       return [lire(d.parts[d.cache][0])];
     }
     // Lot B2-2a : C6, n⁄d de l'unité (et `a` unités entières), recalculé.
@@ -1150,7 +1152,11 @@ test("lot 3b-2 : la règle à lire — la bonne longueur, les deux vraies erreur
       const L = fin - debut;
       assert.ok(debut >= 2 && debut <= 5 && fin <= 10 && L >= 2, `${objet} de ${debut} à ${fin}`);
       // la bonne, « lu au bout » (fin), « les traits comptés » (L + 1)
-      assert.deepEqual(q.choix.map(Number).sort((a, b) => a - b), [L, L + 1, fin].sort((a, b) => a - b));
+      // (Lot 4 : une fois sur deux, le troisième choix est plus petit que
+      // la bonne longueur, « lu au début » : le plus petit ne gagne plus.)
+      const petit = debut < L ? debut : L - 1;
+      const tri = q.choix.map(Number).sort((a, b) => a - b).join(" ");
+      assert.ok([[L, L + 1, fin], [L, petit, fin]].some(c => c.sort((a, b) => a - b).join(" ") === tri), `${objet} : ${q.choix}`);
       assert.equal(Number(q.choix[q.bon]), L);
       assert.equal(q.morceaux.apres, "cm");
       assert.deepEqual(q.morceaux.regle, {objet, debut, fin});
@@ -1386,7 +1392,7 @@ test("lot B2-1b : C5 — les sortes, les séries à zéro, les erreurs, « Coche
   const dc = trouve(q => q.forme === "deux-cases" && q.donnees.grande === "m" && /^\d$/.test(q.reponse[1]));
   assert.equal(G.verifier(dc, [dc.reponse[0], `${dc.reponse[1]}0`]).erreur, 6);
   // Décomposer : un seul chiffre par colonne.
-  const dec = trouve(q => q.donnees.type === "decomp");
+  const dec = trouve(q => q.donnees.type === "decomp" && !q.donnees.dur);
   assert.equal(G.verifier(dec, "15").erreur, 8);
   // Les conversions officielles : un nombre entier vers la grande unité ;
   // une erreur de sens y lance « Je prévois ».
@@ -2375,7 +2381,9 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
           // Les trois choix : ÷ 10, le bon, × 10.
           const t = q.choix.map(mes);
           const r = t[q.bon].v;
-          assert.deepEqual(t.map(x => x.v).sort((a, b) => a - b).map(v => v / r).map(x => Math.round(x * 100) / 100), [0.1, 1, 10], `${ou} : ${q.choix}`);
+          const rapports = t.map(x => x.v).sort((a, b) => a - b).map(v => v / r).map(x => Math.round(x * 100) / 100).join(" ");
+          // (Lot 4 : la bonne n'est plus toujours celle du milieu.)
+          assert.ok(["0.1 1 10", "1 10 100", "0.01 0.1 1"].includes(rapports), `${ou} : ${q.choix}`);
           // La réponse n'est pas dans l'énoncé (ni « 25 m » ni « 25 »).
           assert.ok(!contient(q.texte, q.reponseTexte), `${ou} : la réponse dans l'énoncé`);
           // Ni dans l'outil.
