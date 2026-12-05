@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261205-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261205-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -295,9 +295,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261205-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261205-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261205-2"></script>
+  <script src="./defi_calcul_core.js?v=20261205-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261205-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261205-3"></script>
   <script>
     (() => {
       "use strict";
@@ -4042,6 +4042,9 @@
         if (completerFraction()) return;
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); secouerConsigne(); return; }
+        // (Lot 4e-A2 : une fraction encore simplifiable, quand l'irréductible
+        // est demandée — refusée sans compter, la bulle dit pourquoi.)
+        if (CORE.refusDesCases && CORE.refusDesCases(calculDesCases(), state.answer)) { showAnswerError(); return; }
         const ecris = aEtapes(nom);
         const attendue = ecris ? serie.apprends.ecris.etapes[serie.etape] : serie.apprends.represente;
         const ecrit = state.answer;

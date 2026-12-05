@@ -43,7 +43,7 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
     assert.deepEqual([...lignes[0][1]], ETOILES);
   }
   if (etage) assert.ok(etage);
-  assert.deepEqual(CORE.ORDRE.slice(-33, -27), ETOILES, // (lot 4e-A1 : cinq étoiles de la 4e après)
+  assert.deepEqual(CORE.ORDRE.slice(-40, -34), ETOILES, // (lot 4e-A1 : cinq étoiles de la 4e après ; lot 4e-A2 : sept de plus)
     "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
@@ -60,7 +60,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)
-const AVEC_SIGNE = [...ETOILES, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2"]; // (lot 4e-A1 : les relatifs × et ÷)
+const AVEC_SIGNE = [...ETOILES, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F12-1", "F13-3", "F15-1"]; // (lot 4e-A1 : les relatifs × et ÷) // (lot 4e-A2 : une fraction négative)
 test("la touche « − » : seulement dans les six étoiles des relatifs ; la virgule dans « Relatifs décimaux » et « Plusieurs relatifs »", () => {
   const carte = CORE.carte();
   carte.modules.filter(m => m.construit).map(m => CORE.moduleDe(m.id)).forEach(fiche => fiche.niveaux.forEach(niveau => {

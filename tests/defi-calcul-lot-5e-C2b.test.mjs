@@ -66,7 +66,7 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
-  assert.deepEqual(CORE.ORDRE.slice(-9, -5), ["E1-1", ...CLES]); // (lot 4e-A1 : la 4e après)
+  assert.deepEqual(CORE.ORDRE.slice(-16, -12), ["E1-1", ...CLES]); // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
@@ -272,12 +272,12 @@ test("les dessins : le tableau (et à l'envers), les familles ; l'aide cache la 
 
 test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, sans caractère neuf", () => {
   CLES.forEach(cle => { for (let g = 1; g <= 80; g += 1) tenter(cle, g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`)); });
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 1], ";", "l'alphabet ne change pas");
+  assert.equal(P.MORCEAUX[P.MORCEAUX.indexOf("l’inverse") - 1], ";", "l'alphabet ne change pas (lot 4e-A2 : « l’inverse » après)");
 });
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261205-2"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261205-3"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
