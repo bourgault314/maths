@@ -138,6 +138,7 @@ const AIDES_VUES = [
   ["R5-2", "facteur-manquant", c => c.forme === "m-manque-pos"],
   ["R5-3", "trois-facteurs", c => c.forme === "m-trois-impair"],
   ["R5-3", "quatre-facteurs", c => c.forme === "m-quatre"],
+  ["R5-3", "cinq-facteurs", c => c.forme === "m-cinq" && c.donnees.facteurs.filter(x => x < 0).length >= 3],
   ["R6-1", "somme", c => c.forme === "s-somme-contr"],
   ["R6-1", "produit", c => c.forme === "s-produit-neg"],
   ["R6-2", "enchainer", c => c.forme === "e-prod-d"]

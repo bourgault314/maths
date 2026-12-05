@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-4e-A1
-genere_le 2026-12-04
+lot defi-calcul-lot-4e-A1-correctif
+genere_le 2026-12-05
 fichiers 78
-manifeste c5f1201384c25617ab7b8a2e6f7cfb177ae534dec23a65e258cc82b48c454aa8
+manifeste f0c9e7311b4b44e22a8b786e75a0ab81ceb13476e71761c70bc28d4f8dc13cb4
 672e650f12f5ea1ff6ca5598de902761850fdc4adb890ffec08367259c993d6c  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -50,7 +50,7 @@ b476cc832c9b7497eed6194afecee863a686469e9162ad1832bd7e7732ccc304  mathsgo-logo-p
 2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960  polices/nunito-latin-ext-wght-normal.woff2
 ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793  polices/nunito-latin-wght-normal.woff2
 95248821578c48f890d325ad0cee74eabffdad8c5459ea1e1e4b47a3d0935fd6  prof/coffres-parcours.js
-881e9cdc8e9b987aa01d645a34aff883e4c5ef4918361d15ec6664ee0aa31f33  prof/defi_calcul_core.js
+614daeced238a591f534b3eecef64d5f8d453eaeabefe5438bf52472b3f58c42  prof/defi_calcul_core.js
 f29192555e1272d549fcb27d590bb72b2ac3fe55c57b1a55f3780dd30ce8877a  prof/defi_calcul_mon_parcours.js
 a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tables_core.js
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js

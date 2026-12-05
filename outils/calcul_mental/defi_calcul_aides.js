@@ -5311,7 +5311,7 @@
   //        trouvée), fini}
   // Rien de vert au début ; ce qui est trouvé passe au vert ; révélé : tout
   // écrit, sans vert.
-  const CERCLES = ["①", "②", "③", "④"];
+  const CERCLES = ["①", "②", "③", "④", "⑤"];
   function facteursRelatifs(o) {
     const W = REL.largeur;
     const cache = Boolean(o.masque);
@@ -5349,8 +5349,10 @@
         const [fond, bord] = negatif ? [REL.rougeClair, REL.rouge] : ["#fff", REL.encre];
         s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="${negatif ? 2.6 : 2}"/>`
           + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${negatif ? REL.rouge : REL.encre}">${relatif(m.v)}</text>`;
-        // (Un produit ne se compte pas parmi les facteurs.)
-        if (negatif && !m.produit && !trou) {
+        // (Un produit ne se compte pas parmi les facteurs. Les numéros dès
+        // trois facteurs seulement : avec deux, on voit qu'il y en a deux —
+        // choix de Gwenaël, 05/12.)
+        if (negatif && !m.produit && !trou && o.facteurs.length >= 3) {
           s += `<text x="${x + w / 2}" y="${y + h + 22}" text-anchor="middle" font-size="18" font-weight="800" fill="${REL.rouge}">${CERCLES[rang] || ""}</text>`;
           rang += 1;
         }

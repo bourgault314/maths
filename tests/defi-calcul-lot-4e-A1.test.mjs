@@ -118,8 +118,8 @@ test("le serveur : 8 se règle, 7 reste le défaut (en tête, il ne s'écrit pas
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261204-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261204-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261205-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261205-1/);
 });
 
 // ------------------------------------------------------------- la règle 32
@@ -221,20 +221,52 @@ test("« Diviser » : les deux quotients négatifs de la carte, la case à gauch
   }
 });
 
-test("« Plusieurs facteurs » : trois facteurs (un nombre pair et impair de négatifs), quatre avec la paire 2 et 5 ; deux étapes", () => {
+test("« Plusieurs facteurs » (correctif du 05/12) : trois, quatre et cinq facteurs, de petits nombres, de 1 à n négatifs, le produit jusqu'à 100", () => {
+  const vus = new Set();
   tous("R5-3").forEach(c => {
     const fs = c.donnees.facteurs;
-    assert.ok(Math.abs(c.reponse) <= 100, c.texte);
+    assert.ok(Math.abs(c.reponse) >= 12 && Math.abs(c.reponse) <= 100, c.texte);
     const neg = fs.filter(x => x < 0).length;
+    assert.ok(neg >= 1, `${c.texte} : au moins un négatif`);
+    assert.ok(!fs.includes(1), `${c.texte} : 1 n'est qu'un signe, toujours « (−1) »`);
     if (c.forme === "m-trois-pair") assert.ok(fs.length === 3 && neg % 2 === 0, c.texte);
     if (c.forme === "m-trois-impair") assert.ok(fs.length === 3 && neg % 2 === 1, c.texte);
-    if (c.forme === "m-quatre") {
-      assert.equal(fs.length, 4);
-      assert.deepEqual(fs.map(Math.abs).filter(x => x === 2 || x === 5).sort(), [2, 5], c.texte);
-      assert.ok(fs.includes(-1), `${c.texte} : −1 change le signe`);
-    }
+    if (c.forme === "m-quatre") assert.ok(fs.length === 4 && !fs.includes(-1), `${c.texte} : quatre vrais facteurs`);
+    if (c.forme === "m-cinq") assert.ok(fs.length === 5 && fs.filter(x => x === -1).length <= 1, c.texte);
+    if (fs.length > 3) vus.add(`${fs.length}:${neg}`);
   });
   assert.ok(tous("R5-3").some(c => c.donnees.facteurs.length === 3 && c.donnees.facteurs.every(x => x < 0)), "trois négatifs aussi");
+  ["4:1", "4:2", "4:3", "4:4", "5:1", "5:2", "5:3", "5:4", "5:5"].forEach(k => assert.ok(vus.has(k), `${k} négatifs`));
+});
+
+test("Correctif du 05/12 : chaque « Je tente » de « Plusieurs facteurs » a trois, quatre et cinq facteurs, deux réponses de chaque signe, jamais deux fois le même produit au signe près", () => {
+  for (let g = 1; g <= 300; g += 1) {
+    const t = CORE.genererTentative("R5-3", {graine: g});
+    [3, 4, 5].forEach(n => assert.equal(t.filter(c => c.donnees.facteurs.length === n).length, 2, `#${g} : ${n} facteurs`));
+    assert.ok(t.filter(c => c.reponse > 0).length >= 2 && t.filter(c => c.reponse < 0).length >= 2, `#${g} : les signes`);
+    const abs = t.map(c => Math.abs(c.reponse));
+    assert.equal(new Set(abs).size, abs.length, `#${g} : ${abs}`);
+  }
+});
+
+test("Correctif du 05/12 : aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile)", () => {
+  ETOILES.forEach(cle => {
+    const vus = new Map();
+    for (let g = 1; g <= 200; g += 1) CORE.genererTentative(cle, {graine: g}).forEach(c => vus.set(c.texte, (vus.get(c.texte) || 0) + 1));
+    const [texte, n] = [...vus].sort((x, y) => y[1] - x[1])[0];
+    assert.ok(n <= 33, `${cle} : « ${texte} » dans ${n} « Je tente » sur 200`);
+  });
+});
+
+test("Correctif du 05/12 : les numéros ①②③ sous les facteurs négatifs dès trois facteurs seulement (choix de Gwenaël)", () => {
+  const t = (cle, texte) => tous(cle, 60).find(c => espaces(c.texte) === texte) || CORE.niveauDe(cle).niveau.imposes.find(c => espaces(c.texte) === texte);
+  const deux = t("R5-1", "(−7) × (−4) = □");
+  assert.ok(!/[①②③④⑤]/.test(AIDES.dessinerImage(CORE.aideDe(deux))), "deux facteurs : le rouge seul");
+  const trois = t("R5-3", "(−4) × 3 × 7 = □");
+  assert.ok(/①/.test(AIDES.dessinerImage(CORE.aideDe(trois))), "trois facteurs : numérotés");
+  const cinq = tous("R5-3").find(c => c.forme === "m-cinq" && c.donnees.facteurs.every(x => x < 0));
+  const svg = AIDES.dessinerImage(CORE.aideDe(cinq));
+  ["①", "②", "③", "④", "⑤"].forEach(n => assert.ok(svg.includes(n), `${cinq.texte} : ${n}`));
 });
 
 test("« Enchaîner » : un relatif dans chaque calcul, le mauvais ordre donne un autre résultat (règle 27), deux étapes, toutes les places", () => {
