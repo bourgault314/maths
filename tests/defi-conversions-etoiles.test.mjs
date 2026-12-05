@@ -168,7 +168,9 @@ test("un retour : une question, les sortes à tour de rôle, une autre après un
         assert.ok(q2, `${ou} : rien après un raté`);
         assert.notEqual(q2.cleBase || q2.cle, q.cleBase || q.cle, `${ou} : la même question après un raté`);
         // (Un cas rare peut n'avoir qu'une question : une autre sorte la remplace.)
-        if (!q.rare) assert.equal(q2.sorteEtoile, q.sorteEtoile, `${ou} : la sorte après un raté`);
+        // (Lot 4 : une sorte dont toutes les réponses valent celle qui vient
+        // d'être corrigée laisse sa place : la correction ne donne pas la suite.)
+        if (!q.rare && q2.sorteEtoile !== q.sorteEtoile) assert.notEqual(String(q2.reponse), String(q.reponse), `${ou} : la sorte après un raté`);
       });
     }
     // En deux tours complets, toutes les sortes et tous les cas rares sont passés.

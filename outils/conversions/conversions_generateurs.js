@@ -580,7 +580,12 @@
     const longueur = entre(rng, a, b);
     const debut = entre(rng, 2, Math.min(5, 10 - longueur));
     const fin = debut + longueur;
-    const choix = melanger(rng, [longueur, fin, longueur + 1].map(String));
+    // (Audit Codex du 05/12 : la bonne réponse était TOUJOURS le plus petit
+    // des trois choix. Une fois sur deux, le troisième choix est plus petit
+    // qu'elle : le nombre lu au début de l'objet, ou un centimètre de moins.)
+    const petit = debut < longueur ? debut : longueur - 1;
+    const troisieme = rng() < 0.5 && petit >= 1 ? petit : longueur + 1;
+    const choix = melanger(rng, [longueur, fin, troisieme].map(String));
     const phrase = `Combien mesure ${ce}${NB}?`;
     return q({
       code: "R1", degre, forme: "qcm", texte: phrase,
@@ -2812,7 +2817,7 @@
     ["Une baignoire contient environ", ["150", "L"], [["150", "cL"], ["150", "mL"], ["15", "cL"]], "", 2],
     ["Une marmite de cari contient environ", ["5", "L"], [["5", "mL"], ["5", "cL"], ["500", "L"]], "", 2, true],
     ["Une cuillère à soupe contient", ["15", "mL"], [["15", "L"], ["15", "cL"], ["1,5", "L"]], "", 3],
-    ["Le réservoir d'une voiture contient environ", ["50", "L"], [["50", "cL"], ["50", "mL"], ["5", "cL"]], "", 3],
+    ["Le réservoir d'une voiture contient environ", ["50", "L"], [["50", "cL"], ["50", "mL"], ["500", "L"]], "", 3],
     ["Un pot de yaourt contient environ", ["12", "cL"], [["12", "L"], ["12", "mL"], ["1,2", "L"]], "", 3]
   ];
   const TROP = {longueur: ["beaucoup trop court", "beaucoup trop long"], masse: ["beaucoup trop léger", "beaucoup trop lourd"],
@@ -3114,7 +3119,11 @@
       // entiers).
       if (total % 10 !== 0 || total < 100) continue;
       // (Lot B3-1c : mélangés ; la bonne réponse était toujours au milieu.)
-      const trois = melanger(rng, [total / 10, total, total * 10]);
+      // (Audit Codex du 05/12 : la bonne réponse était TOUJOURS la valeur du
+      // milieu. Elle est maintenant la plus petite, celle du milieu ou la
+      // plus grande : 100 fois moins, ou 100 fois plus, à la place d'un choix.)
+      const fenetres = [[total / 10, total, total * 10], [total, total * 10, total * 100]].concat(total % 100 === 0 && total >= 1000 ? [[total / 100, total / 10, total]] : []);
+      const trois = melanger(rng, choisir(rng, fenetres));
       const choix = trois.map(M).map(t => CARTE.typo(t));
       const bon = trois.indexOf(total);
       // (Une réponse n'est jamais un nombre de l'énoncé, ni un arrondi de
@@ -3123,7 +3132,7 @@
       const texte = CARTE.typo(`${c.texte} est proche de…`);
       const lignes = c.nombres.map((x, k) => (c.sansUnite === k && c.op !== "÷" ? [NB_TXT(x), NB_TXT(c.ronds[k])] : c.op === "÷" && k === 1 ? null : [M(x), M(c.ronds[k])])).filter(Boolean);
       const pourquoi = {};
-      trois.forEach((v, k) => { if (v !== total) pourquoi[k] = v < total ? "Un zéro de moins." : "Un zéro de trop."; });
+      trois.forEach((v, k) => { if (v !== total) pourquoi[k] = v * 100 === total ? "Deux zéros de moins." : v === total * 100 ? "Deux zéros de trop." : v < total ? "Un zéro de moins." : "Un zéro de trop."; });
       // (« 100 000 kg » sortait de son bouton à 360 px avec une police
       // large : les réponses longues en plus petit, comme des mots.)
       const longues = choix.some(c => c.length > 8);
@@ -7078,13 +7087,17 @@
   }
   // « 20 min = … h » : un tiers d'heure (attendus de 4e : « 1⁄3 h, pas
   // 0,2 h ni 0,3 h »).
-  const TIERS_D6 = [[10, "1⁄6", ["0,1", "0,6"]], [20, "1⁄3", ["0,2", "0,3"]], [40, "2⁄3", ["0,4", "0,6"]], [50, "5⁄6", ["0,5", "0,8"]]];
+  // (Audit Codex du 05/12 : la bonne réponse était la seule fraction des
+  // trois choix. Un des deux faux est maintenant une fraction : [fraction
+  // fausse, ses minutes].)
+  const TIERS_D6 = [[10, "1⁄6", ["0,1", ["1⁄10", 6]]], [20, "1⁄3", ["0,2", ["1⁄2", 30]]], [40, "2⁄3", ["0,4", ["3⁄4", 45]]], [50, "5⁄6", ["0,5", ["3⁄4", 45]]]];
   function tiersD6(degre, rng) {
-    const [m, f, faux] = choisir(rng, TIERS_D6);
+    const [m, f, [dec, [frac, minFrac]]] = choisir(rng, TIERS_D6);
     const bonne = `${f}${NB}h`;
-    const choix = melanger(rng, [bonne, ...faux.map(y => `${y}${NB}h`)]);
+    const choix = melanger(rng, [bonne, `${dec}${NB}h`, `${frac}${NB}h`]);
     const pourquoi = {};
-    faux.forEach(y => { pourquoi[choix.indexOf(`${y}${NB}h`)] = `${y}${NB}h = ${minDe(Number(y.split(",")[1]) * 10)}${NB}min.`; });
+    pourquoi[choix.indexOf(`${dec}${NB}h`)] = `${dec}${NB}h = ${minDe(Number(dec.split(",")[1]) * 10)}${NB}min.`;
+    pourquoi[choix.indexOf(`${frac}${NB}h`)] = `${frac}${NB}h = ${minFrac}${NB}min.`;
     const phrase = `${m}${NB}min = ${CASE}`;
     const ligne = `${m}${NB}min = ${m}⁄60${NB}h = ${bonne}`;
     return q({
@@ -8404,7 +8417,7 @@
       grandeur: U9[u2][2], outil: "tableau-p", tableauP: tableauQ, relation, relationCorr, relationOutil,
       noteOutil: null, image: [], correction: [ligne], ligneQ9: ligne, vertQ9: vert,
       sorteQ9: sorte, modeleQ9: spec.modele, fautesQ9: fautes.map(([v, t]) => [brut(v), t]),
-      donnees: {type: "q9", taux: [[brut(n), un], [brut(d), ud]], x: [brut(xv), xu], cherche},
+      donnees: {type: "q9", sorte, taux: [[brut(n), un], [brut(d), ud]], x: [brut(xv), xu], cherche},
       cle: `Q9:${spec.modele}:${brut(xv)}${xu}:${brut(n)}${un}/${brut(d)}${ud}>${cherche}`
     });
   }
@@ -13453,11 +13466,22 @@
     ["Un flacon de 50 mL d'eau : l'eau pèse", "50 mL d'eau : ", "50", "g", 2],
     ["Une petite bouteille de 33 cL d'eau : l'eau pèse", "33 cL = 330 mL : ", "330", "g", 3],
     ["Un bassin de 2,5 m³ d'eau : l'eau pèse", "2,5 m³ = 2 500 L : ", "2,5", "t", 3],
-    ["Une bouteille de 50 cL d'eau : l'eau pèse", "50 cL = 500 mL : ", "500", "g", 3]
+    ["Une bouteille de 50 cL d'eau : l'eau pèse", "50 cL = 500 mL : ", "500", "g", 3],
+    // (Lot 4, 05/12/2026 : l'audit gagnait trois fois sur quatre en recopiant
+    // le nombre. Six de plus où l'unité change, et une question sur deux y est
+    // prise : recopier ne suffit plus.)
+    ["Une gourde de 1 L d'eau : l'eau pèse", "1 L d'eau : 1 kg = ", "1000", "g", 1],
+    ["Une bouteille de 2 L d'eau : l'eau pèse", "2 L d'eau : 2 kg = ", "2000", "g", 1],
+    ["Un bidon de 5 L d'eau : l'eau pèse", "5 L d'eau : 5 kg = ", "5000", "g", 1],
+    ["Une cuve de 2 000 L pleine d'eau : l'eau pèse", "2 000 L d'eau : 2 000 kg = ", "2", "t", 2],
+    ["Un aquarium de 0,5 m³ d'eau : l'eau pèse", "0,5 m³ = 500 L : ", "500", "kg", 2],
+    ["Un grand verre de 250 mL d'eau : l'eau pèse", "250 mL = 0,25 L : ", "0,25", "kg", 3]
   ].map(([t, l, ...r]) => [CARTE.typo(t), CARTE.typo(l), ...r]);
   function eauV3(degre, rng) {
     const vivier = EAU_V3.map((s, k) => [s, k]).filter(([s]) => s[4] <= degre);
-    const [[debut, ligne, n, u], k] = choisir(rng, vivier);
+    const change = vivier.filter(([s]) => !s[0].includes(`${s[2].replace(/(\d)(?=(\d{3})+$)/g, `$1${FINE}`)}${NB}`));
+    const garde = vivier.filter(x => !change.includes(x));
+    const [[debut, ligne, n, u], k] = choisir(rng, change.length && garde.length ? (rng() < 0.5 ? change : garde) : vivier);
     const R = mes(milli(n), u);
     return q({code: "V3", degre, forme: "nombre", texte: `${debut} ${CASE}${NB}${u}`, morceaux: {avant: debut, apres: u},
       reponse: brut(milli(n)), reponseTexte: R, unite: u, grandeur: "masse", resume: `${debut} ${R}.`,
@@ -14643,8 +14667,11 @@
     P5: [R("prefixe", "le sens d'un préfixe", true, /\|(sens-p5|associer-p5)\|/), R("comparer", "comparer deux mesures", false, /\|comparer-p5\|/), R("pb", "combien de fois dans…", true, /\|pb-p5\|/), R("grand", "vers l'unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers l'unité plus petite", true, /\|conv\|/)],
     P6: [R("comparer", "comparer deux écritures", false, /\|comparer-p6\|/), R("prefixe", "retrouver l'unité", false, /\|prefixe-p6\|/), R("grand", "un grand nombre en puissance de 10", false, /\|exposant\|grand\|/), R("volume", "les volumes en puissances de 10", false, /\|exposant\|volume\|/),
       R("mantisse", "un nombre fois une puissance de 10", true, /\|(exposant\|mantisse|ecriture-p6)\|/), R("puiss", "le préfixe en puissance de 10", true, /\|exposant\|puiss\|/)],
-    Q9: [R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|\|(g|kg|t)\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|\|€\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|\|m\|/),
-      R("vitesse", "une vitesse", true, /\|(q9-piege\||q9\|\|km\|)/), R("debit", "un débit", true, /\|q9\|/)],
+    // (Audit Codex du 05/12 : les sortes se lisaient sur l'unité cherchée —
+    // « combien de mètres en 1 min ? » à vélo passait pour des pouces, un
+    // écran en cm pour un débit. Elles se lisent sur la situation, `sorte`.)
+    Q9: [R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|prix\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
+      R("vitesse", "une vitesse", true, /\|(q9-piege\||q9\|(vitesse|vmoy|temps)\|)/), R("debit", "un débit", true, /\|q9\|/)],
     E1: [R("pieces", "compter les pièces", false, /\|argent\|pieces\|/), R("etiquette", "lire une étiquette", true, /\|argent\|prix\|/), R("c-euro", "des centimes aux euros", true, /\|argent\|(versE|versEdec|deux|plus)\|/), R("euro-c", "des euros aux centimes", true, /\|argent\|/)],
     D7: [R("depart", "trouver l'heure de départ", false, /\|entre\|\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|entre\|\|arrivee\|/), R("duree", "trouver la durée", true, /\|entre\|/)],
     Q10: [R("tableau", "lire un tableau d'horaires", false, /\|q10\|(maree|car)\|/), R("depart", "trouver l'heure de départ", true, /\|q10\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|q10\|(arrivee|deux)\|/), R("duree", "trouver la durée", true, /\|q10\|duree\|/)],
@@ -15015,7 +15042,11 @@
     const faitNeuf = x => faitsDe(x).some(f => !faits.has(f));
     const tirer = (p, tour, place, neuf = false) => {
       // Dans un groupe de deux sortes proches : l'une, puis l'autre.
-      const k = (tour + (p.ids.length > 1 ? place : 0)) % p.ids.length;
+      // (Audit Codex du 05/12 : avec `place`, un groupe posé deux fois dans
+      // une étoile de trois sortes donnait toujours la même — « m par
+      // minute » de « km/h et m/s », « plusieurs fois » de « Périmètres et
+      // aires » ne tombaient jamais. La graine choisit celle du premier tour.)
+      const k = (tour + (p.ids.length > 1 ? (graine >>> 0) % p.ids.length : 0)) % p.ids.length;
       for (let o = 0; o < p.parId.length; o += 1) {
         // (La règle de lecture : jamais plus de la moitié des questions.)
         let candidates = p.parId[(k + o) % p.parId.length].filter(x => libre(x) && sousPlafond(x) && (!neuf || faitNeuf(x)));
@@ -15110,9 +15141,16 @@
     const tour = Math.floor(numero / cycle.length);
     if (sorteRatee) {
       const p = pretes.find(x => x.ids.join("+") === sorteRatee);
-      if (p) tirer(p, tour + 1);
+      // (Audit Codex du 05/12 : « 1 cm² est … de 1 dm² » raté, la correction
+      // dit « le centième », et la deuxième chance était « 1 dm² est … de
+      // 1 m² » : le centième aussi. Une sorte dont toutes les questions ont
+      // la réponse qui vient d'être corrigée laisse sa place à une autre.)
+      const autreReponse = p && (reponseRatee === null || p.parId.some(liste => liste.some(x => reponseDe(x) !== String(reponseRatee))));
+      if (p && autreReponse) tirer(p, tour + 1);
       // (Un cas rare qui n'a qu'une question : une autre sorte de l'étoile.)
-      for (let i = 0; i < normales.length && !prises.length; i += 1) tirer(normales[(numero + i) % normales.length], tour);
+      const autres = autreReponse ? normales : normales.filter(x => x !== p);
+      const repli = autres.length ? autres : normales;
+      for (let i = 0; i < repli.length && !prises.length; i += 1) tirer(repli[(numero + i) % repli.length], tour);
       return marquer(prises, etoile);
     }
     const combien = etoile.toutChoix ? 2 : 1;

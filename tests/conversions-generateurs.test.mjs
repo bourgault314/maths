@@ -1150,7 +1150,11 @@ test("lot 3b-2 : la règle à lire — la bonne longueur, les deux vraies erreur
       const L = fin - debut;
       assert.ok(debut >= 2 && debut <= 5 && fin <= 10 && L >= 2, `${objet} de ${debut} à ${fin}`);
       // la bonne, « lu au bout » (fin), « les traits comptés » (L + 1)
-      assert.deepEqual(q.choix.map(Number).sort((a, b) => a - b), [L, L + 1, fin].sort((a, b) => a - b));
+      // (Lot 4 : une fois sur deux, le troisième choix est plus petit que
+      // la bonne longueur, « lu au début » : le plus petit ne gagne plus.)
+      const petit = debut < L ? debut : L - 1;
+      const tri = q.choix.map(Number).sort((a, b) => a - b).join(" ");
+      assert.ok([[L, L + 1, fin], [L, petit, fin]].some(c => c.sort((a, b) => a - b).join(" ") === tri), `${objet} : ${q.choix}`);
       assert.equal(Number(q.choix[q.bon]), L);
       assert.equal(q.morceaux.apres, "cm");
       assert.deepEqual(q.morceaux.regle, {objet, debut, fin});
@@ -2375,7 +2379,9 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
           // Les trois choix : ÷ 10, le bon, × 10.
           const t = q.choix.map(mes);
           const r = t[q.bon].v;
-          assert.deepEqual(t.map(x => x.v).sort((a, b) => a - b).map(v => v / r).map(x => Math.round(x * 100) / 100), [0.1, 1, 10], `${ou} : ${q.choix}`);
+          const rapports = t.map(x => x.v).sort((a, b) => a - b).map(v => v / r).map(x => Math.round(x * 100) / 100).join(" ");
+          // (Lot 4 : la bonne n'est plus toujours celle du milieu.)
+          assert.ok(["0.1 1 10", "1 10 100", "0.01 0.1 1"].includes(rapports), `${ou} : ${q.choix}`);
           // La réponse n'est pas dans l'énoncé (ni « 25 m » ni « 25 »).
           assert.ok(!contient(q.texte, q.reponseTexte), `${ou} : la réponse dans l'énoncé`);
           // Ni dans l'outil.

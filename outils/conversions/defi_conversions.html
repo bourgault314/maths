@@ -1459,7 +1459,15 @@
         if (gesteEl) {
           // Chaque objet relié (ou chaque mesure rangée) : juste ou faux.
           gesteEl.classList.add("fige");
-          if (jeNeSaisPas) { /* rien de relié : la correction dit tout */ } else if (question.forme === "associer") {
+          // (Lot 4, audit Codex du 05/12 : dans « Je tente », la correction
+          // attend la fin. Une réponse fausse est rouge en entier : ni les
+          // cartes oubliées, ni les rangs justes ne se voient.)
+          const cache = apres.montrerBon === false && !verdict.juste;
+          if (jeNeSaisPas) { /* rien de relié : la correction dit tout */ } else if (cache) {
+            if (question.forme === "associer") gesteEl.querySelectorAll(".obj, .mes").forEach(b => b.classList.add("faux"));
+            else if (question.forme === "plusieurs") [...gesteEl.children].forEach((b, k) => b.classList.add(coche.includes(k) ? "faux" : "eteint"));
+            else range.forEach(k => gesteEl.children[k].classList.add("faux"));
+          } else if (question.forme === "associer") {
             relie.lien.forEach((j, i) => {
               const ok = j === question.bonnes[i];
               gesteEl.querySelectorAll(".obj")[i].classList.add(ok ? "bon" : "faux");
