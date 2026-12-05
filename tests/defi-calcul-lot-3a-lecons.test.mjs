@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 197, "lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 204, "lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -56,6 +56,13 @@ const AUTRE_SORTE = Object.freeze({
   // On te montre et J'écris en sont tous les deux.)
   "R6-1": "décidé : On te montre un produit, J'écris une somme — lot 4e-A1",
   "R6-2": "décidé : On te montre le produit d'abord, J'écris le quotient d'abord — lot 4e-A1",
+  // (Lot 4e-A2 : « Simplifier avant » se montre sur un produit, J'écris
+  // passe à « de » — les deux écritures de la carte, dans la leçon.)
+  "F13-1": "décidé : On te montre l’inverse de 1/5 (l’unité coupée), J'écris l’inverse de 0,4 (le décimal, d'abord en fraction) — lot 4e-A2",
+  "F13-2": "décidé : On te montre 3 ÷ 1/4 (un entier), J'écris 3/5 ÷ 1/10 (une fraction) — lot 4e-A2",
+  "F13-3": "décidé : On te montre 4 ÷ 2/3 (un entier, le résultat entier), J'écris 5/6 ÷ 10/9 (deux fractions) — lot 4e-A2",
+  "F15-1": "décidé : On te montre le produit d'abord, J'écris la parenthèse d'abord — lot 4e-A2",
+  "F12-2": "décidé : On te montre 2/3 × 9/10 (barrer avant), J'écris 3/4 de 2/9 (« de », c'est ×) — lot 4e-A2",
   // (Lot V2 : la leçon des amis de 10, d'A1-1, passe à « Les amis de 10 », A1-6.)
   "A1-6": "taille : 10 = 8 + ?, la même paire écrite à l'envers",
   "A11-1": "taille", "A10-5": "taille : le saut grandit (+ 5, puis + 7)", "A11-4": "taille", "A11-3": "taille",

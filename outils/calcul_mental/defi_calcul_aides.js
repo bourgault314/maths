@@ -4656,6 +4656,297 @@
     return `<svg class="dc-fois dc-fois-deux" viewBox="0 0 ${W} ${H}" role="img" aria-label="${lus.join(" ")}${ligne}">${s}</svg>`;
   }
 
+  // ------------------------------------------- lot 4e-A2 : fractions × et ÷
+  //
+  // Les aides des sept étoiles « Fractions : × et ÷ » (planche
+  // « planche-4e-A2-0-aides-proposees », choix de Gwenaël du 05/12/2026 :
+  // « oui, comme la planche »), prises dans son livret de 4e (FRA-07 à
+  // FRA-11, ARI-05) : une CHAÎNE d'égalités de fractions écrites à la
+  // française, où les facteurs communs sont barrés en haut et en bas ;
+  // au-dessus, selon l'étoile, la table commune (les deux nombres
+  // entourés), le carré unité découpé, les paquets de parts, l'unité coupée
+  // en parts, la barre coupée et numérotée.
+  //   o : {titre, table: {k, n, entoures, rangs}, carre: {a, b, c, d},
+  //        paquets: {n, c, d}, unite: {n}, barre: {unites, num, den, d},
+  //        lignes: [[membre]], accolade: {ligne, de, a, texte, cache},
+  //        masque, trouves, fini}
+  //   un membre : {t, cache} (un signe, un mot, un nombre) ou {f: [haut, bas]},
+  //   haut et bas : [{v, barre, cache}] (« 3 × 5 », le 5 barré).
+  // `cache` : le rang de ce que l'élève trouve (J'écris : 0, 1, 2…) — « ? »
+  // en bleu tant que `masque` et pas trouvé ; trouvé (trouves > cache), en
+  // vert ; sans `masque` (la correction), à l'encre.
+  const FQ = Object.freeze({taille: 26, encre: "#143451", bleu: "#0755b8", vert: "#147447", orange: "#c86a12", plein: "#5d86c8", clair: "#dce7f7"});
+  // (`connus` : les caches que l'élève a déjà — le dénominateur donné de
+  // « 15/35 = □/7 ».)
+  const chaineEtat = (o, cache) => (cache === undefined || cache === null || !o.masque || (o.connus || []).includes(cache) ? "" : o.fini || (Number.isInteger(o.trouves) && o.trouves > cache) ? "trouve" : "cherche");
+  const chaineCouleur = etat => (etat === "trouve" ? FQ.vert : etat === "cherche" ? FQ.bleu : FQ.encre);
+  const chaineLu = (o, v, cache) => (chaineEtat(o, cache) === "cherche" ? "?" : String(v));
+  function chaineLargeur(texte, taille) {
+    return Array.from(String(texte)).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
+  }
+  // Une ligne de texte où chaque fraction (« 1/4 », « −1/2 ») s'écrit à
+  // la française, centrée sur x : jamais de barre oblique à l'écran.
+  function chaineTexteSvg(x, y, texte, {taille = 17, encre = FQ.encre} = {}) {
+    const morceaux = String(texte).split(/(−?\d+\/\d+)/).filter(t => t !== "");
+    const tf = taille * .82;
+    const larg = t => {
+      const m = /^(−?)(\d+)\/(\d+)$/.exec(t);
+      return m ? Math.max(m[2].length, m[3].length) * tf * .62 + 8 + (m[1] ? tf * .7 : 0) : chaineLargeur(t, taille);
+    };
+    const W = morceaux.reduce((a, t) => a + larg(t), 0);
+    let cx = x - W / 2;
+    let out = "";
+    morceaux.forEach(t => {
+      const w = larg(t);
+      const m = /^(−?)(\d+)\/(\d+)$/.exec(t);
+      if (m) {
+        if (m[1]) out += `<text x="${(cx + tf * .35).toFixed(1)}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">−</text>`;
+        out += fractionSvg(cx + (m[1] ? tf * .7 : 0) + (w - (m[1] ? tf * .7 : 0)) / 2, y - taille * .35, m[2], m[3], {taille: tf, encre});
+      } else out += `<text x="${cx.toFixed(1)}" y="${y}" font-size="${taille}" font-weight="800" fill="${encre}">${t.replace(/ /g, "\u00a0")}</text>`;
+      cx += w;
+    });
+    return out;
+  }
+  function chaineJetons(o, jetons, taille) {
+    const espace = taille * .3;
+    const textes = jetons.map(j => chaineLu(o, j.v, j.cache));
+    // (La largeur ne dépend pas de ce qui est caché : le dessin garde sa
+    // taille d'une étape à l'autre.)
+    const largeurs = jetons.map(j => Math.max(chaineLargeur(String(j.v), taille), chaineLargeur("?", taille)));
+    const total = largeurs.reduce((a, b) => a + b, 0) + espace * Math.max(0, jetons.length - 1);
+    return {textes, largeurs, total, espace};
+  }
+  function chaineJetonsSvg(o, jetons, cx, y, taille) {
+    const m = chaineJetons(o, jetons, taille);
+    let x = cx - m.total / 2;
+    let s = "";
+    jetons.forEach((j, i) => {
+      const w = m.largeurs[i];
+      s += `<text x="${(x + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${chaineCouleur(chaineEtat(o, j.cache))}">${m.textes[i]}</text>`;
+      // (Un « ? » ne se barre pas : le facteur se barre quand il est trouvé.)
+      if (j.barre && chaineEtat(o, j.cache) !== "cherche") s += `<line x1="${(x - 2).toFixed(1)}" y1="${(y + 4).toFixed(1)}" x2="${(x + w + 2).toFixed(1)}" y2="${(y - taille * .78).toFixed(1)}" stroke="${FQ.orange}" stroke-width="3" stroke-linecap="round"/>`;
+      x += w + m.espace;
+    });
+    return s;
+  }
+  function membreLargeur(o, m, taille) {
+    if (m.f) return Math.max(chaineJetons(o, m.f[0], taille).total, chaineJetons(o, m.f[1], taille).total) + 14;
+    return Math.max(chaineLargeur(String(m.t), taille), chaineLargeur("?", taille)) + 16;
+  }
+  // Une ligne de la chaîne : {svg, largeur, bords (les x de chaque membre)}.
+  function chaineLigne(o, membres, x0, yb, taille) {
+    let x = x0;
+    let s = "";
+    const bords = [];
+    membres.forEach(m => {
+      const w = membreLargeur(o, m, taille);
+      const cx = x + w / 2;
+      if (m.f) {
+        s += chaineJetonsSvg(o, m.f[0], cx, yb - 8, taille)
+          + `<line x1="${(x + 4).toFixed(1)}" y1="${yb}" x2="${(x + w - 4).toFixed(1)}" y2="${yb}" stroke="${FQ.encre}" stroke-width="2.6" stroke-linecap="round"/>`
+          + chaineJetonsSvg(o, m.f[1], cx, yb + taille + 2, taille);
+      } else {
+        const etat = chaineEtat(o, m.cache);
+        s += `<text x="${cx.toFixed(1)}" y="${yb + 9}" text-anchor="middle" font-size="${taille}" font-weight="${/^[×÷−+=()]$/.test(m.t) ? 500 : 800}" fill="${chaineCouleur(etat)}">${chaineLu(o, m.t, m.cache)}</text>`;
+      }
+      if (m.note) s += `<text x="${cx.toFixed(1)}" y="${yb - taille - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="${FQ.orange}">${m.note}</text>`;
+      bords.push([x, x + w]);
+      x += w;
+    });
+    return {s, largeur: x - x0, bords, note: membres.some(m => m.note)};
+  }
+  // La table commune : « × 5 : 5 10 15 20… », les deux nombres entourés,
+  // dessous « 3 × 5 », « 7 × 5 » (« ? × 5 » à trouver).
+  function chaineTable(o, t, y) {
+    const c = 36;
+    const e = 4;
+    const g = 56;
+    let s = `<text x="${g - 10}" y="${y + 25}" text-anchor="end" font-size="19" font-weight="800" fill="${FQ.encre}">× ${t.k}</text>`;
+    // (Deux nombres entourés côte à côte, « 12 » et « 18 » dans la table de
+    // 6 : leurs « ? × 6 » se marchaient dessus — le second descend d'une ligne.)
+    const voisins = t.entoures.length === 2 && Math.abs(t.entoures[0] - t.entoures[1]) === t.k;
+    for (let i = 1; i <= t.n; i += 1) {
+      const v = i * t.k;
+      const x = g + (i - 1) * (c + e);
+      const k = t.entoures.indexOf(v);
+      const on = k >= 0;
+      s += `<rect x="${x}" y="${y + 2}" width="${c}" height="34" rx="7" fill="${on ? "#fff3e6" : "#fff"}" stroke="${on ? FQ.orange : "#9fb6c6"}" stroke-width="${on ? 3 : 1.4}"/>`
+        + `<text x="${x + c / 2}" y="${y + 25}" text-anchor="middle" font-size="${v >= 100 ? 14 : 17}" font-weight="${on ? 800 : 600}" fill="${on ? FQ.orange : "#2c4a63"}">${nombre(v)}</text>`;
+      if (on) {
+        const cache = t.caches ? t.caches[k] : undefined;
+        s += `<text x="${x + c / 2}" y="${y + 56 + (voisins && v === Math.max(...t.entoures) ? 20 : 0)}" text-anchor="middle" font-size="15" font-weight="800" fill="${chaineCouleur(chaineEtat(o, cache)) === FQ.encre ? FQ.orange : chaineCouleur(chaineEtat(o, cache))}">${chaineLu(o, t.rangs[k], cache)} × ${t.k}</text>`;
+      }
+    }
+    return {s, largeur: g + t.n * (c + e), hauteur: voisins ? 84 : 64};
+  }
+  // Le carré unité découpé : b colonnes, d rangées ; a colonnes en bleu
+  // clair, c rangées hachurées ; les cases des deux, pleines.
+  function chaineCarre(o, q, y) {
+    const cote = 150;
+    const x0 = 70;
+    const y0 = y + 26;
+    const cw = cote / q.b;
+    const rh = cote / q.d;
+    let s = `<rect x="${x0}" y="${y0}" width="${cote}" height="${cote}" fill="#fff"/>`;
+    s += `<rect x="${x0}" y="${y0}" width="${(q.a * cw).toFixed(1)}" height="${cote}" fill="${FQ.clair}"/>`;
+    s += hachuresSvg(x0, y0 + cote - q.c * rh, cote, q.c * rh, FQ.plein).replace(/<rect[^>]*\/>/, "");
+    s += `<rect x="${x0}" y="${(y0 + cote - q.c * rh).toFixed(1)}" width="${(q.a * cw).toFixed(1)}" height="${(q.c * rh).toFixed(1)}" fill="${FQ.plein}"/>`;
+    for (let k = 1; k < q.b; k += 1) s += `<line x1="${(x0 + k * cw).toFixed(1)}" y1="${y0}" x2="${(x0 + k * cw).toFixed(1)}" y2="${y0 + cote}" stroke="${FQ.encre}" stroke-width="1.4"/>`;
+    for (let k = 1; k < q.d; k += 1) s += `<line x1="${x0}" y1="${(y0 + k * rh).toFixed(1)}" x2="${x0 + cote}" y2="${(y0 + k * rh).toFixed(1)}" stroke="${FQ.encre}" stroke-width="1.4"/>`;
+    s += `<rect x="${x0}" y="${y0}" width="${cote}" height="${cote}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
+    s += `<text x="${(x0 + q.a * cw / 2).toFixed(1)}" y="${y0 - 8}" text-anchor="middle" font-size="15" font-weight="800" fill="${FQ.encre}">${q.a} sur ${q.b}</text>`;
+    s += `<text x="${x0 - 8}" y="${(y0 + cote - q.c * rh / 2 + 5).toFixed(1)}" text-anchor="end" font-size="15" font-weight="800" fill="${FQ.encre}">${q.c} sur ${q.d}</text>`;
+    const tx = x0 + cote + 18;
+    const ligne = (yy, texte, couleur = FQ.encre) => `<text x="${tx}" y="${yy}" font-size="17" font-weight="800" fill="${couleur}">${texte}</text>`;
+    const vu = (v, cache) => {
+      const etat = chaineEtat(o, cache);
+      return `<tspan fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : v}</tspan>`;
+    };
+    s += ligne(y0 + 22, `${q.a} bande${q.a > 1 ? "s" : ""} sur ${q.b}`);
+    s += ligne(y0 + 48, `${q.c} rangée${q.c > 1 ? "s" : ""} sur ${q.d}`);
+    s += ligne(y0 + 84, `le carré : ${q.b} × ${q.d} = ${vu(q.b * q.d, 1)} cases`);
+    s += ligne(y0 + 110, `les deux : ${q.a} × ${q.c} = ${vu(q.a * q.c, 0)} cases`);
+    return {s, largeur: tx + 250, hauteur: cote + 40};
+  }
+  // Des paquets de parts : n rangées de c parts de 1/d (« 3 × 5/4 » : 3
+  // rangées de 5 quarts).
+  function chainePaquets(o, p, y) {
+    const w = Math.min(46, 330 / Math.max(p.c, 1));
+    const h = 30;
+    let s = "";
+    for (let r = 0; r < p.n; r += 1) {
+      const yy = y + 4 + r * (h + 6);
+      s += `<text x="${22}" y="${yy + 21}" text-anchor="middle" font-size="15" font-weight="800" fill="${FQ.encre}">${r + 1}</text>`;
+      for (let k = 0; k < p.c; k += 1) {
+        const x = 40 + k * w;
+        s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${w.toFixed(1)}" height="${h}" fill="${FQ.clair}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
+        if (w >= 30) s += fractionSvg(x + w / 2, yy + 14, 1, p.d, {taille: 11});
+      }
+    }
+    const H = p.n * (h + 6) + 8;
+    return {s, largeur: 40 + p.c * w + 10, hauteur: H};
+  }
+  // L'unité coupée en n parts de 1/n : « n parts de 1/n font 1 ».
+  function chaineUnite(o, u, y) {
+    const L = 360;
+    const g = 20;
+    const h = 40;
+    const y0 = y + 42;
+    const pw = L / u.n;
+    let s = `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="${FQ.clair}"/>`;
+    for (let k = 1; k < u.n; k += 1) s += `<line x1="${(g + k * pw).toFixed(1)}" y1="${y0}" x2="${(g + k * pw).toFixed(1)}" y2="${y0 + h}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
+    if (pw >= 26) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11});
+    s += `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
+    s += `<text x="${g}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">0</text><text x="${g + L}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">1</text>`;
+    const etat = chaineEtat(o, u.cache);
+    s += chaineTexteSvg(g + L / 2, y + 24, `${etat === "cherche" ? "?" : u.n} parts de 1/${u.n} font 1`, {encre: chaineCouleur(etat)});
+    return {s, largeur: L + 2 * g, hauteur: h + 66};
+  }
+  // La barre coupée : « combien de 1/d dans … ? ». Les unités (traits
+  // épais), coupées en d parts ; la longueur prise en bleu clair, la
+  // première part pleine ; les parts prises numérotées quand elles se
+  // voient ; l'accolade : « ? fois 1/d ».
+  function chaineBarre(o, b, y) {
+    const L = 372;
+    const g = 16;
+    const h = 44;
+    const total = b.unites || 1;
+    const u = L / total;
+    const pris = b.unites ? b.unites : b.num / b.den;
+    const parts = Math.round(pris * b.d);
+    const pw = u / b.d;
+    // (« 1/7 ÷ 1/14 » : les deux étiquettes, 1/14 et 1/7, se touchaient —
+    // la fraction prise monte d'un étage.)
+    const proche = !b.unites && pris * u / 2 - Math.max(pw / 2, 12) < 34;
+    const y0 = y + (proche ? 64 : 30);
+    const etat = chaineEtat(o, b.cache);
+    let s = `<rect x="${g}" y="${y0}" width="${(pris * u).toFixed(1)}" height="${h}" fill="${FQ.clair}"/>`;
+    s += `<rect x="${g}" y="${y0}" width="${pw.toFixed(1)}" height="${h}" fill="${FQ.plein}"/>`;
+    for (let k = 1; k < total * b.d; k += 1) {
+      const x = g + k * pw;
+      s += `<line x1="${x.toFixed(1)}" y1="${y0}" x2="${x.toFixed(1)}" y2="${y0 + h}" stroke="${FQ.encre}" stroke-width="${k % b.d ? 1.2 : 2.8}"/>`;
+    }
+    if (!b.unites) for (let k = 1; k < b.den; k += 1) { const x = g + k * u / b.den; s += `<line x1="${x.toFixed(1)}" y1="${y0 - 7}" x2="${x.toFixed(1)}" y2="${y0}" stroke="${FQ.encre}" stroke-width="2.2"/>`; }
+    s += `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
+    if (etat !== "cherche" && pw >= 15) for (let k = 1; k <= parts; k += 1) s += `<text x="${(g + (k - .5) * pw).toFixed(1)}" y="${y0 + h / 2 + 6}" text-anchor="middle" font-size="${pw < 24 ? 12 : 15}" font-weight="800" fill="${k === 1 ? "#fff" : chaineCouleur(etat)}">${k}</text>`;
+    for (let k = 0; k <= total; k += 1) s += `<text x="${(g + k * u).toFixed(1)}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">${k}</text>`;
+    s += fractionSvg(g + Math.max(pw / 2, 12), y0 - 22, 1, b.d, {taille: 13, encre: FQ.plein});
+    if (proche) s += `<line x1="${(g + pris * u / 2).toFixed(1)}" y1="${y0 - 44}" x2="${(g + pris * u / 2).toFixed(1)}" y2="${y0 - 8}" stroke="${FQ.encre}" stroke-width="1.2"/>`;
+    if (!b.unites) s += fractionSvg(g + pris * u / 2 + (proche ? 14 : 0), y0 - (proche ? 56 : 22), b.num, b.den, {taille: 13});
+    const ya = y0 + h + 28;
+    const x2 = g + pris * u;
+    s += `<path d="M${g} ${ya} Q${g} ${ya + 9} ${g + 10} ${ya + 9} L${(g + x2) / 2 - 8} ${ya + 9} Q${(g + x2) / 2} ${ya + 9} ${(g + x2) / 2} ${ya + 17} Q${(g + x2) / 2} ${ya + 9} ${(g + x2) / 2 + 8} ${ya + 9} L${x2 - 10} ${ya + 9} Q${x2} ${ya + 9} ${x2} ${ya}" fill="none" stroke="${FQ.encre}" stroke-width="2.4"/>`;
+    s += chaineTexteSvg((g + x2) / 2, ya + 38, `${etat === "cherche" ? "?" : parts} fois 1/${b.d}`, {taille: 18, encre: chaineCouleur(etat)});
+    return {s, largeur: L + 2 * g, hauteur: ya + 60 - y};
+  }
+  function fractionsChaine(o) {
+    const taille = o.taille || FQ.taille;
+    const morceaux = [];
+    if (o.titre) morceaux.push({s: `<text x="0" y="18" font-size="17" font-weight="800" fill="${FQ.encre}">${o.titre}</text>`, largeur: chaineLargeur(o.titre, 17) * 1.02, hauteur: 26, gauche: true});
+    if (o.table) morceaux.push(Object.assign(chaineTable(o, o.table, 0)));
+    if (o.carre) morceaux.push(chaineCarre(o, o.carre, 0));
+    if (o.paquets) morceaux.push(chainePaquets(o, o.paquets, 0));
+    if (o.unite) morceaux.push(chaineUnite(o, o.unite, 0));
+    if (o.barre) morceaux.push(chaineBarre(o, o.barre, 0));
+    // Les lignes de la chaîne (la 2e et les suivantes commencent par « = »).
+    const EGAL = 34;
+    // (`sansEgal` : des lignes qui ne se suivent pas par « = » — l'inverse
+    // d'un décimal, « 1,75 = 7/4 », puis « 7/4 × ? = 1 ».)
+    const egal = i => (i && !o.sansEgal ? EGAL : 0);
+    const lignes = (o.lignes || []).map((membres, i) => chaineLigne(o, membres, egal(i), taille + 14, taille));
+    const largeurChaine = lignes.length ? Math.max(...lignes.map((l, i) => l.largeur + egal(i))) : 0;
+    // (Une note au-dessus d'un membre, « l’inverse » : de la place en haut
+    // et sur les côtés.)
+    const notes = lignes.some(l => l.note);
+    const W = Math.max(260, largeurChaine + (notes ? 44 : 12), ...morceaux.map(m => m.largeur + 8));
+    let y = 6;
+    let s = "";
+    morceaux.forEach(m => {
+      const x = m.gauche ? 6 : (W - m.largeur) / 2;
+      s += `<g transform="translate(${x.toFixed(1)} ${y})">${m.s}</g>`;
+      y += m.hauteur + 8;
+    });
+    const x0 = (W - largeurChaine) / 2;
+    lignes.forEach((l, i) => {
+      const haut = 2 * taille + 26;
+      if (l.note) y += 20;
+      s += `<g transform="translate(${x0.toFixed(1)} ${y})">`;
+      if (egal(i)) s += `<text x="${EGAL / 2}" y="${taille + 23}" text-anchor="middle" font-size="${taille}" font-weight="500" fill="${FQ.encre}">=</text>`;
+      s += l.s;
+      const acc = o.accolade && o.accolade.ligne === i ? o.accolade : null;
+      if (acc) {
+        const [x1] = l.bords[acc.de];
+        const [, x2] = l.bords[acc.a];
+        const etat = chaineEtat(o, acc.cache);
+        const ya = haut - 2;
+        const mx = (x1 + x2) / 2;
+        s += `<path d="M${x1 + 3} ${ya} Q${x1 + 3} ${ya + 9} ${x1 + 13} ${ya + 9} L${mx - 8} ${ya + 9} Q${mx} ${ya + 9} ${mx} ${ya + 16} Q${mx} ${ya + 9} ${mx + 8} ${ya + 9} L${x2 - 13} ${ya + 9} Q${x2 - 3} ${ya + 9} ${x2 - 3} ${ya}" fill="none" stroke="${FQ.orange}" stroke-width="2.6"/>`;
+        // (Le résultat de l'étape sous l'accolade : une fraction, ou « ? ».)
+        const sous = etat === "cherche" ? "?" : acc.q ? (acc.q[1] === 1 ? String(acc.q[0]).replace("-", "−") : `${acc.q[0] < 0 ? "−" : ""}${Math.abs(acc.q[0])}/${acc.q[1]}`) : acc.texte;
+        // (Lot 4e-A2, relecture de la ceinture : la fraction sous l'accolade
+        // était trop petite — elle prend la taille d'un nombre du calcul.)
+        s += chaineTexteSvg(mx, ya + 52, sous, {taille: 26, encre: etat ? chaineCouleur(etat) : FQ.orange});
+      }
+      s += "</g>";
+      y += haut + (acc ? 70 : 4);
+    });
+    return `<svg class="dc-chaine" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(y + 4)}" role="img" aria-label="${decrireFractionsChaine(o)}">${s}</svg>`;
+  }
+  function decrireFractionsChaine(o) {
+    const lu = (v, cache) => chaineLu(o, v, cache);
+    const jetons = js => js.map(j => `${lu(j.v, j.cache)}${j.barre ? " (barré)" : ""}`).join(" ");
+    const membre = m => (m.f ? `${jetons(m.f[0])} sur ${jetons(m.f[1])}` : lu(m.t, m.cache));
+    const phrases = [];
+    if (o.titre) phrases.push(o.titre);
+    if (o.table) phrases.push(`La table de ${o.table.k} : ${o.table.entoures.map(nombre).join(" et ")} y sont entourés.`);
+    if (o.carre) phrases.push(`Le carré unité : ${o.carre.a} bandes sur ${o.carre.b}, ${o.carre.c} rangées sur ${o.carre.d}.`);
+    if (o.paquets) phrases.push(`${o.paquets.n} rangées de ${o.paquets.c} parts de 1/${o.paquets.d}.`);
+    if (o.unite) phrases.push(`L’unité coupée en ${o.unite.n} parts.`);
+    if (o.barre) phrases.push(`La barre coupée en parts de 1/${o.barre.d}.`);
+    (o.lignes || []).forEach((l, i) => phrases.push(`${i && !o.sansEgal ? "égale " : ""}${l.map(membre).join(" ")}`));
+    return phrases.join(" ").replace(/"/g, "");
+  }
+
   // L'image d'une aide, quelle qu'elle soit (la page ne connaît que ça).
 
   // ============================================ lot 7d (18/11/2026)
@@ -6385,6 +6676,8 @@
     if (!image) return "";
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
     // (Lot 5e-C2a : les équations — la barre, les deux côtés, SPLAT!)
+    // (Lot 4e-A2 : les fractions × et ÷ — la chaîne barrée.)
+    if (image.outil === "fractions-chaine") return fractionsChaine(image);
     if (image.outil === "equation") return equationImage(image);
     // (Lot 5e-C2b : le calcul littéral — les tuiles, le tableau, les familles.)
     if (image.outil === "litteral") return litteralImage(image);

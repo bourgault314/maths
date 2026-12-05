@@ -6,6 +6,9 @@
 // en remplaçant 𝑥 par la solution ; une identité (« 3(2𝑥 − 5) = □𝑥 − □ »,
 // « 6𝑥 + 9 = 3(□𝑥 + □) », « 3𝑥 + 5 + 2𝑥 − 1 = □𝑥 + □ ») pour six valeurs
 // de 𝑥 — deux polynômes du premier degré égaux en deux points sont égaux.
+// Lot 4e-A2 : une fraction écrite (« 3/8 ») est un seul nombre — « 3/4 ÷
+// 3/8 » se lit (3/4) ÷ (3/8) ; « l’inverse de 5/3 » est 1 ÷ (5/3) ; « 3/4
+// de 2/9 » est 3/4 × 2/9 ; une réponse « −20/49 ».
 //
 //   const {verifier} = require("./defi-calcul-verif-exact.cjs");
 //   verifier(calcul) → {ok, detail}
@@ -38,7 +41,13 @@ function evaluer(src, x = null) {
   while (i < src.length) {
     const c = src[i];
     if (c === " ") { i += 1; continue; }
-    if (/[0-9.]/.test(c)) { let j = i; while (j < src.length && /[0-9.]/.test(src[j])) j += 1; t.push({k: "n", v: Q.of(src.slice(i, j))}); i = j; continue; }
+    if (/[0-9.]/.test(c)) {
+      let j = i;
+      while (j < src.length && /[0-9.]/.test(src[j])) j += 1;
+      // (Une fraction écrite, « 3/8 » : un seul nombre.)
+      if (src[j] === "/" && /[0-9]/.test(src[j + 1] || "")) { j += 1; while (j < src.length && /[0-9]/.test(src[j])) j += 1; }
+      t.push({k: "n", v: Q.of(src.slice(i, j))}); i = j; continue;
+    }
     t.push({k: c}); i += 1;
   }
   // (La multiplication sous-entendue : « 3(… », « 2x », « )x », « )( ».)
@@ -62,7 +71,7 @@ function evaluer(src, x = null) {
     throw new Error(`morceau ${tk.k}`);
   }
   function puissance() { let b = prim(); while (voir() && voir().k === "^") { prendre(); const e = prim(); b = b.pow(Number(e.n)); } return b; }
-  function produit() { let v = puissance(); while (voir() && (voir().k === "*" || voir().k === "/")) { const o = prendre().k; const r = puissance(); v = o === "*" ? v.mul(r) : v.div(r); } return v; }
+  function produit() { let v = puissance(); while (voir() && (voir().k === "*" || voir().k === "/" || voir().k === ":")) { const o = prendre().k; const r = puissance(); v = o === "*" ? v.mul(r) : v.div(r); } return v; }
   function somme() { let v = produit(); while (voir() && (voir().k === "+" || voir().k === "-")) { const o = prendre().k; const r = produit(); v = o === "+" ? v.add(r) : v.sub(r); } return v; }
   const v = somme();
   if (p !== u.length) throw new Error(`reste : ${src}`);
@@ -71,14 +80,14 @@ function evaluer(src, x = null) {
 // Le texte d'un calcul en ASCII : − → -, × → *, ÷ → /, 1,5 → 1.5, 𝑥 → x.
 function ascii(s) {
   return String(s).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1").replace(/[  ]/g, " ")
-    .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3")
+    .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, ":").replace(/²/g, "^2").replace(/³/g, "^3")
     .replace(/(\d),(\d)/g, "$1.$2").replace(/𝑥/g, "x").replace(/’/g, "'");
 }
 // Les valeurs attendues des cases, dans l'ordre (en texte ASCII).
 function valeursDesCases(c) {
   if (Array.isArray(c.attendus)) return c.attendus.map(v => String(v));
   if (Array.isArray(c.reponse)) return c.reponse.map(v => String(v));
-  if (typeof c.ecrite === "string" && c.ecrite.includes("/") && !/[^\d/]/.test(c.ecrite)) return [c.ecrite];
+  if (typeof c.ecrite === "string" && /^[−-]?\d+\/\d+$/.test(c.ecrite)) return [c.ecrite.replace("−", "-")];
   const r = Number(c.reponse);
   return [Number.isInteger(r) ? String(r) : r.toFixed(12).replace(/0+$/, "")];
 }
@@ -91,6 +100,8 @@ function verifier(c) {
   // (Lot CE1-6e : « moitié de 52 », « double de 141 », « 3/4 de 7 m, c'est □ m. ».)
   s = s.replace(/moiti[ée] de (□|[\d.]+)/g, "(($1)/2)").replace(/double de (□|[\d.]+)/g, "(2*($1))");
   if ((m = s.match(/^(\d+)\/(\d+) de ([\d.]+) [^,]*, c'est (□|[\d.]+) [^=]*$/))) s = `${m[1]}/${m[2]}*${m[3]} = ${m[4]}`;
+  // (Lot 4e-A2 : « l'inverse de 5/3 », « 3/4 de 2/9 ».)
+  s = s.replace(/l'inverse de (-?[\d.]+(?:\/\d+)?)/g, "(1:($1))").replace(/(\d+\/\d+) de (\d+\/\d+)/g, "($1)*($2)");
   s = s.replace(/(\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
   const cases = valeursDesCases(c);
   // Une équation : « 4x = 7 ; x = □/□ ».

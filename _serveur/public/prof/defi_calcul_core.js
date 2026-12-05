@@ -400,6 +400,11 @@
   // Le message d'une décomposition juste mais hors des tables (« 1 × 56 »,
   // « 2 × 28 ») ; "" sinon.
   function refusDesCases(calcul, ecrit) {
+    // (Lot 4e-A2 : une fraction juste mais encore simplifiable, dans les
+    // étoiles qui demandent la fraction irréductible — refusée sans
+    // compter, la page dit pourquoi.)
+    const simplifiable = fqEncoreSimplifiable(calcul, ecrit);
+    if (simplifiable) return simplifiable;
     if (!enProduit(calcul)) return "";
     const lues = lireCases(calcul, ecrit);
     if (lues.some(v => v === null) || !memeNombre(lues[0] * lues[1], calcul.cases.produit) || produitJuste(calcul, lues)) return "";
@@ -430,6 +435,9 @@
   // ([7, 2]) quand le calcul en a plusieurs (null si une case est vide), le
   // nombre lu sinon (lireReponse).
   function lireReponseDe(calcul, ecrit) {
+    // (Lot 4e-A2 : « 6/14 » pour 3/7, quand l'irréductible est demandée —
+    // null, comme une case vide.)
+    if (fqEncoreSimplifiable(calcul, ecrit)) return null;
     if (!enPlusieursCases(calcul)) return lireReponse(ecrit);
     const lues = lireCases(calcul, ecrit);
     // (Lot 5e-B2 : « 1 × 56 » est refusé, il ne compte pas — null, comme une
@@ -496,7 +504,8 @@
     if (!attendu || typeof attendu.ecrite !== "string" || !String(ecrit).includes("/")) return null;
     const entiers = texte => {
       const morceaux = morceauxFraction(String(texte).replace(/[\s\u00a0\u202f]/g, ""));
-      return morceaux.every(m => /^\d+$/.test(m)) ? morceaux.map(BigInt) : null;
+      // (Lot 4e-A2 : le « − » d'une fraction négative, « −8/15 ».)
+      return morceaux.every(m => /^[−-]?\d+$/.test(m)) ? morceaux.map(m => BigInt(m.replace("−", "-"))) : null;
     };
     const a = entiers(attendu.ecrite);
     const e = entiers(ecrit);
@@ -519,7 +528,7 @@
     // que si elle est l'une des trois valeurs proposées — la bonne.
     if (Array.isArray(attendu.choix) && !attendu.choix.some(v => memeNombre(v, valeur))) return false;
     if (!attendu.irreductible || !String(ecrit).includes("/")) return true;
-    const [num, den] = morceauxFraction(ecrit).map(Number);
+    const [num, den] = morceauxFraction(ecrit).map(t => Math.abs(Number(String(t).replace("−", "-"))));
     return pgcdEntiers(num, den) === 1;
   }
   // Une fraction égale, écrite autrement que la réponse (10/12 pour 5/6) :
@@ -527,7 +536,7 @@
   function fractionEgaleAutrement(attendu, ecrit) {
     if (!attendu || attendu.encadre || aPlusieursCases(attendu) || typeof attendu.ecrite !== "string" || !attendu.ecrite.includes("/") || !String(ecrit).includes("/")) return false;
     if (!memeNombre(lireReponse(ecrit), attendu.reponse)) return false;
-    const [num, den] = morceauxFraction(ecrit).map(t => String(Number(t)));
+    const [num, den] = morceauxFraction(ecrit).map(t => String(Number(String(t).replace("−", "-"))).replace("-", "−"));
     return `${num}/${den}` !== attendu.ecrite;
   }
   // Une valeur écrite comme la réponse d'un calcul l'est : une fraction
@@ -544,7 +553,8 @@
     if (calcul && aDeuxCases(calcul.texte) && typeof valeur === "number" && Number.isFinite(valeur) && !Number.isInteger(valeur)) {
       for (let den = 2; den <= 99; den += 1) {
         const num = Math.round(valeur * den);
-        if (Math.abs(num / den - valeur) < 1e-9) return `${num}/${den}`;
+        // (Lot 4e-A2 : une fraction négative s'écrit avec le vrai signe moins, « −15/49 ».)
+        if (Math.abs(num / den - valeur) < 1e-9) return `${num < 0 ? "−" : ""}${Math.abs(num)}/${den}`;
       }
     }
     return formaterNombre(valeur);
@@ -2207,7 +2217,9 @@
     // palier 8, la 4e (lot 4e-A1, 04/12/2026, carte v3 du collège) : la
     // ligne des relatifs × et ÷, dans l'ordre de la carte. « La 4e » se
     // construit cachée (le défaut reste la 5e).
-    "R5-1", "R5-2", "R5-3", "R6-1", "R6-2"
+    "R5-1", "R5-2", "R5-3", "R6-1", "R6-2",
+    // (Lot 4e-A2 : « Fractions : × et ÷ ».)
+    "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2299,7 +2311,8 @@
     // ligne, cachée tant que le professeur ne choisit pas « jusqu'à la 4e ».
     // Les autres lignes viennent aux lots 4e-A2, 4e-B1 et 4e-B2.
     8: Object.freeze([
-      Object.freeze(["Relatifs\u00a0: × et ÷", Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2"])])
+      Object.freeze(["Relatifs\u00a0: × et ÷", Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2"])]),
+      Object.freeze(["Fractions\u00a0: × et ÷", Object.freeze(["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -19025,6 +19038,854 @@
   const mulMethode = calcul => majuscule(mulPhrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
 
 
+
+
+  // ============================================ lot 4e-A2 (05/12/2026) : les fractions × et ÷
+  //
+  // La ligne « Fractions : × et ÷ » de « La 4e » (carte v3 du collège,
+  // partie 1) : sept étoiles, dans les modules réservés par le lot 5e-A à
+  // leur taille (F7 2, F12 2, F13 3, F15 2) — aucune donnée d'élève ne
+  // change. F7-2 et F15-2 restent réservés (la 3e).
+  //  - F7-1  Simplifier par une table        15/35 ; 63/14 ; 40/70
+  //  - F12-1 Fraction × fraction             1/3 × 2/5 ; 2/3 × 4/5 ; 3 × 5/4
+  //  - F12-2 Simplifier avant, fraction d'une fraction  2/3 × 3/4 ; 3/4 de 2/9 ; 5/7 × 7/5
+  //  - F13-1 L'inverse                       de 3/4 ; de 4 ; de 1/7 ; de 0,25 ; 3/5 × □/□ = 1
+  //  - F13-2 Combien de … dans … ?           3 ÷ 1/4 ; 3/5 ÷ 1/10
+  //  - F13-3 Diviser par une fraction        2/3 ÷ 4/5 ; 6/7 ÷ 3 ; 4 ÷ 2/3
+  //  - F15-1 Deux opérations sur les fractions  1 − 2/3 × 3/4 ; (1/2 + 1/4) × 2/5 ; 3/4 ÷ 3/8 − 1/3 ; 4/5 ÷ (1 − 2/5)
+  // Choix de Gwenaël du 05/12 (questions à choix) : les sept aides de la
+  // planche (« oui, comme la planche ») ; une fraction négative, UN calcul
+  // par « Je tente », dans « Fraction × fraction », « Diviser par une
+  // fraction » et « Deux opérations » (le − tapé dans la case du haut, la
+  // touche « − » dans toute l'étoile, règle 30) ; la fraction IRRÉDUCTIBLE
+  // exigée dans les deux étoiles « Simplifier » (une fraction égale non
+  // simplifiée est refusée sans compter : « Encore simplifiable ») ;
+  // ailleurs, une fraction égale est juste (« Bravo ! 10/12 = 5/6 »).
+  // Les aides (le livret de 4e de Gwenaël, FRA-07 à FRA-11 et ARI-05 ; les
+  // fiches 4e-09 et 4e-10 de son dossier d'études) : la table commune, les
+  // deux nombres entourés, et le facteur barré en haut et en bas ; le carré
+  // unité découpé (2 bandes sur 3, 4 rangées sur 5 : 8 cases sur 15) ; les
+  // facteurs communs barrés (« je ne calcule pas 6 × 14 ») ; « le nombre
+  // qui, multiplié, donne 1 », l'unité coupée en parts ; la barre coupée et
+  // numérotée (« combien de huitièmes dans 3/4 ») ; « ÷ 4/5 devient × 5/4 » ;
+  // l'escalier des priorités, avec des fractions.
+  // Règles de construction 0 à 39 dès la construction : chaque sorte deux
+  // fois (règle 32), aucun calcul dans plus d'un « Je tente » sur six
+  // (règles 38, 39), jamais deux calculs avec les mêmes nombres ni la même
+  // réponse dans un « Je tente » (presquePareils), le produit qui fait 1 et
+  // la fraction négative un calcul au plus (RARES_TENTATIVE), le mauvais
+  // ordre qui piège (règle 27). Sources : S096 (BO du 5 mars 2026) p. 9
+  // (4e : produit, inverse, quotient de fractions, expressions à plusieurs
+  // opérations) et p. 10 (3e, automatismes : 15/35, 63/14).
+
+  // ------------------------------------------------- les fractions exactes
+  // Une fraction : [numérateur, dénominateur], réduite, le signe en haut.
+  const fqN = (n, d = 1) => {
+    const s = d < 0 ? -1 : 1;
+    const g = pgcd(Math.abs(n), Math.abs(d)) || 1;
+    return Object.freeze([s * n / g, s * d / g]);
+  };
+  const fqMul = (a, b) => fqN(a[0] * b[0], a[1] * b[1]);
+  const fqDiv = (a, b) => fqN(a[0] * b[1], a[1] * b[0]);
+  const fqAdd = (a, b) => fqN(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const fqSub = (a, b) => fqN(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+  const fqInv = a => fqN(a[1], a[0]);
+  const fqEgal = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const fqVal = a => a[0] / a[1];
+  // « 3/4 », « −8/15 », « 2 » (à la française dans la page : la barre
+  // n'est que dans le texte).
+  const fqEcrit = a => (a[1] === 1 ? f(a[0]) : `${a[0] < 0 ? "−" : ""}${Math.abs(a[0])}/${a[1]}`);
+  // Une fraction négative dans un calcul : entre parenthèses, « (−2/3) ».
+  const fqDans = a => (a[0] < 0 ? `(${fqEcrit(a)})` : fqEcrit(a));
+  // La clé : le texte, sans rien de libre (« / » s, « × » f, « ÷ » q,
+  // « ( » o, « ) » r, « − » m, « □ » x, « l’inverse de » i).
+  const fqCle = (module, niveau, texte) => `${module}-${niveau}-${String(texte).replace(/l’inverse de/g, "i").replace(/\s/g, "").replace(/\//g, "s").replace(/×/g, "f").replace(/÷/g, "q").replace(/\(/g, "o").replace(/\)/g, "r").replace(/−/g, "m").replace(/\+/g, "p").replace(/□/g, "x").replace(/,/g, "d").replace(/=/g, "e").replace(/[^\w]/g, "")}`;
+  // Un calcul : la réponse en nombre (`reponse`), écrite quand c'est une
+  // fraction (`ecrite`, « 3/7 », « −8/15 ») ; `fq` : ce que les dessins et
+  // les phrases lisent.
+  function fqCalcul(module, niveau, forme, texte, r, fq, donnees = {}, extra = {}) {
+    const deuxCases = aFractionACases(texte);
+    return Object.freeze(Object.assign({texte, reponse: (fqVal(r)), forme, module, niveau, cle: fqCle(module, niveau, texte),
+      donnees: Object.freeze(Object.assign({}, donnees)), fq: Object.freeze(Object.assign({r}, fq))},
+    deuxCases ? {ecrite: fqEcrit(r)} : {}, extra));
+  }
+  // Le jumeau à une case d'un calcul « □/□ » (« On te montre » a toujours
+  // une case, règle 34) : « 15/35 = □/7 ».
+  function fqJumeau(calcul) {
+    const r = calcul.fq.r;
+    const texte = calcul.texte.replace(FRACTION_A_CASES, `${CASE}/${r[1]}`);
+    // (Le dénominateur est donné : le dessin l'écrit, `connus`.)
+    const image = Object.freeze(Object.assign({}, calcul.fq.image, {connus: Object.freeze([calcul.module === "F15" ? 2 : 1])}));
+    const fq = Object.freeze(Object.assign({}, calcul.fq, {image}));
+    return Object.freeze(Object.assign({}, calcul, {texte, reponse: r[0], cle: `${calcul.cle}j`, jumeau: true, ecrite: undefined, irreductible: undefined, fq}));
+  }
+  // Les nombres d'un calcul, sans signe (« (−2/3) × 4/5 » : 2 3 4 5).
+  const fqNombres = calcul => (String(calcul.texte).replace(/ = (□\/□|□)$/, "").match(/\d+(?:,\d+)?/g) || []).map(t => Number(t.replace(",", ".")));
+  const fqVivier = v => Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze([...new Map(l.map(c => [c.texte, c])).values()].filter(c => !/69/.test(c.texte) && !/69/.test(c.ecrite || "")))])));
+  // Un tirage reproductible (les viviers trop grands sont réduits).
+  // (Les calculs des leçons et les imposés restent toujours dans le vivier.)
+  const FQ_GARDES = new Set(["28/63 = □/□", "40/70 = □/□", "15/35 = □/□", "24/54 = □/□",
+    "1/3 × 2/5 = □/□", "3 × 5/4 = □/□", "2/3 × 4/5 = □/□", "3/5 × 2/7 = □/□",
+    "5/6 × 3/10 = □/□", "2/3 de 9/10 = □/□", "2/3 × 9/10 = □/□", "3/4 de 2/9 = □/□",
+    "6/7 ÷ 3 = □/□", "2/3 ÷ 4/5 = □/□", "4 ÷ 2/3 = □", "5/6 ÷ 10/9 = □/□",
+    "3/4 ÷ 3/8 − 1/3 = □/□", "4/5 ÷ (1 − 2/5) = □/□", "1 − 2/3 × 3/4 = □/□", "(1/2 + 1/4) × 2/5 = □/□"]);
+  function fqReduire(liste, garder, graine) {
+    if (liste.length <= garder) return liste;
+    const gardes = liste.filter(c => FQ_GARDES.has(c.texte));
+    liste = liste.filter(c => !FQ_GARDES.has(c.texte));
+    garder -= gardes.length;
+    let g = graine;
+    const hasard = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+    const t = liste.slice();
+    for (let i = t.length - 1; i > 0; i -= 1) { const j = Math.floor(hasard() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+    return gardes.concat(t.slice(0, garder));
+  }
+
+  // ------------------------------------------------- les morceaux des dessins
+  // Un jeton : {v, barre, cache} ; un membre : {t} ou {f: [haut, bas]}.
+  const fqJ = (v, extra = {}) => Object.freeze(Object.assign({v: String(v)}, extra));
+  const fqT = (t, extra = {}) => Object.freeze(Object.assign({t: String(t)}, extra));
+  const fqF = (haut, bas, extra = {}) => Object.freeze(Object.assign({f: Object.freeze([Object.freeze(haut), Object.freeze(bas)])}, extra));
+  // Une fraction en membres (« − » à part, un entier seul) ; `caches` :
+  // [rang du numérateur, rang du dénominateur] quand l'élève les trouve.
+  function fqMembres(a, {caches = null, note = null} = {}) {
+    const [cn, cd] = caches || [undefined, undefined];
+    const c = k => (k === undefined ? {} : {cache: k});
+    const signe = a[0] < 0 ? [fqT("−", c(cn))] : [];
+    if (a[1] === 1) return [...signe, fqT(f(Math.abs(a[0])), Object.assign(c(cn), note ? {note} : {}))];
+    return [...signe, fqF([fqJ(Math.abs(a[0]), c(cn))], [fqJ(a[1], c(cd))], note ? {note} : {})];
+  }
+  // (Un facteur négatif entre parenthèses, comme dans le calcul.)
+  const fqMembresDans = (a, extra) => (a[0] < 0 ? [fqT("("), ...fqMembres(a, extra), fqT(")")] : fqMembres(a, extra));
+  const fqX = () => fqT("×");
+  // Le produit de deux fractions, écrit en une seule fraction, les facteurs
+  // communs barrés (livret FRA-07, exemple 2) : a/b × c/d → les facteurs de
+  // a et d (pgcd g1), de c et b (pgcd g2). « 2/3 × 3/4 » → (2 × 3)/(3 × 2 × 2).
+  function fqBarres(x, y) {
+    const [a, b] = [Math.abs(x[0]), x[1]];
+    const [c, d] = [Math.abs(y[0]), y[1]];
+    const g1 = pgcd(a, d);
+    const g2 = pgcd(c, b);
+    const morceau = (v, g) => (g > 1 ? (v / g > 1 ? [fqJ(v / g), fqJ("×"), fqJ(g, {barre: true})] : [fqJ(g, {barre: true})]) : [fqJ(v)]);
+    const haut = [...morceau(a, g1), fqJ("×"), ...morceau(c, g2)];
+    // (Un entier n'a pas de « 1 » en bas : « 12 × 3/4 = (3 × 4 × 3)/4 ».)
+    const bas = b === 1 ? morceau(d, g1) : d === 1 ? morceau(b, g2) : [...morceau(b, g2), fqJ("×"), ...morceau(d, g1)];
+    return {membre: fqF(haut, bas), g1, g2, haut: a * c / (g1 * g2), bas: b * d / (g1 * g2)};
+  }
+  // L'image : « fractions-chaine » (defi_calcul_aides.js).
+  const fqImage = (calcul, extra = {}) => Object.freeze(Object.assign({outil: "fractions-chaine"}, calcul.fq.image, extra));
+  const fqAide = calcul => fqImage(calcul, {masque: true, trouves: 0});
+  // Les dessins de J'écris : les caches trouvés un à un (n lignes), puis la
+  // correction.
+  function fqDessins(calcul, n) {
+    return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => fqImage(calcul, {masque: true, trouves: k})), fqImage(calcul, {masque: true, trouves: n, fini: true})]), revele: fqImage(calcul)};
+  }
+  const fqFin = calcul => Object.freeze(Object.assign({texte: calcul.texte, reponse: calcul.reponse}, calcul.ecrite ? {ecrite: calcul.ecrite} : {}, calcul.irreductible ? {irreductible: true} : {}));
+  function fqRecette(calcul, consigne, etapes) {
+    const lignes = [...etapesEcris(etapes), fqFin(calcul)];
+    return ecrisAvecDessins({
+      consigne: fr(consigne),
+      etapes: Object.freeze(lignes), reponse: calcul.reponse, ...(calcul.ecrite ? {ecrite: calcul.ecrite} : {}),
+      solution: Object.freeze({image: fqImage(calcul), phrase: calcul.fq.phrase})
+    }, fqDessins(calcul, lignes.length));
+  }
+
+  // ------------------------------------------------- F7-1 : simplifier par une table
+  // « 15/35 = □/□ » → 3/7 (la fraction irréductible) : les deux nombres
+  // dans une même table (de 2 à 9), un seul geste. Trois sortes : la même
+  // table (le numérateur plus petit) ; une fraction plus grande que 1 ;
+  // la table de 10. Le numérateur et le dénominateur de la réponse : de 2
+  // à 9, sans diviseur commun.
+  function fs1Calcul(forme, p, q, k) {
+    const a = p * k;
+    const b = q * k;
+    const table = {k, n: Math.min(10, Math.max(p, q) + 1), entoures: [a, b], rangs: [p, q], caches: [0, 1]};
+    const lignes = [[fqF([fqJ(a)], [fqJ(b)]), fqT("="), fqF([fqJ(p, {cache: 0}), fqJ("×"), fqJ(k, {barre: true})], [fqJ(q, {cache: 1}), fqJ("×"), fqJ(k, {barre: true})]), fqT("="), ...fqMembres([p, q], {caches: [0, 1]})]];
+    const phrase = fr(`Regarde : ${a} et ${b} sont dans la table de ${k}. ${a} = ${p} × ${k} et ${b} = ${q} × ${k} : je barre × ${k} en haut et en bas. ${a}/${b} = ${p}/${q}.`);
+    const pas = v => (v > 0 && !memeNombre(v, p / q) ? v : -1);
+    return fqCalcul("F7", 1, forme, `${a}/${b} = ${FRACTION_A_CASES}`, [p, q], {a, b, k, p, q, image: Object.freeze({table: Object.freeze(table), lignes: Object.freeze(lignes)}), phrase},
+      {k, hautSeul: pas(p / b), basSeul: pas(a / q), retournee: pas(q / p)}, {irreductible: true});
+  }
+  function fs1Vivier() {
+    const v = {"fs-table": [], "fs-grand": [], "fs-dix": []};
+    entre(2, 9).forEach(p => entre(2, 9).forEach(q => {
+      if (p === q || pgcd(p, q) !== 1) return;
+      entre(2, 9).forEach(k => v[p < q ? "fs-table" : "fs-grand"].push(fs1Calcul(p < q ? "fs-table" : "fs-grand", p, q, k)));
+      v["fs-dix"].push(fs1Calcul("fs-dix", p, q, 10));
+    }));
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F12-1 : fraction × fraction
+  // Trois sortes : une fraction unitaire (1/3 × 2/5) ; deux fractions
+  // quelconques (2/3 × 4/5) ; un entier × une fraction (3 × 5/4). Les
+  // dénominateurs de 2 à 7 (le carré unité se découpe), des fractions plus
+  // petites que 1 ; l'entier de 2 à 6, jamais un résultat entier. Une
+  // fraction négative (« (−2/3) × 4/5 »), un calcul par « Je tente ».
+  function fx1Calcul(forme, x, y, {signe = 0} = {}) {
+    const xs = signe === 1 ? fqN(-x[0], x[1]) : x;
+    const ys = signe === 2 ? fqN(-y[0], y[1]) : y;
+    const r = fqMul(xs, ys);
+    const texte = `${fqDans(xs)} × ${fqDans(ys)} = ${FRACTION_A_CASES}`;
+    const entier = x[1] === 1 || y[1] === 1;
+    const [n, fr0] = entier ? (x[1] === 1 ? [x[0], y] : [y[0], x]) : [null, null];
+    const haut = Math.abs(x[0] * y[0]);
+    const bas = x[1] * y[1];
+    const produit = entier ? fqF([fqJ(n), fqJ("×"), fqJ(fr0[0])], [fqJ(fr0[1])]) : fqF([fqJ(Math.abs(x[0])), fqJ("×"), fqJ(Math.abs(y[0]))], [fqJ(x[1]), fqJ("×"), fqJ(y[1])]);
+    const signeM = signe ? [fqT("−")] : [];
+    const debut = [...fqMembresDans(xs), fqX(), ...fqMembresDans(ys)];
+    const lignes = [[...debut, fqT("="), ...signeM, produit, fqT("="), ...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([haut, bas], {caches: entier ? [0, 1] : [0, 1]}).map(m => m)]];
+    const image = entier
+      ? {paquets: Object.freeze({n, c: fr0[0], d: fr0[1]}), lignes}
+      : Object.assign({carre: Object.freeze({a: Math.abs(x[0]), b: x[1], c: Math.abs(y[0]), d: y[1]}), lignes}, signe ? {titre: "Un facteur négatif : le produit est négatif."} : {});
+    // (Une fraction encore simplifiable : la phrase finit sur l'irréductible,
+    // « 6/7 × 1/2 = 6/14 = 3/7 ».)
+    const puis = Math.abs(r[0]) !== haut || r[1] !== bas ? ` = ${fqEcrit(r)}` : "";
+    const phrase = entier
+      ? fr(`Regarde : ${n} fois ${fr0[0]}/${fr0[1]}, c’est ${n} × ${fr0[0]} = ${haut} parts de 1/${fr0[1]}. ${fqEcrit(x)} × ${fqEcrit(y)} = ${haut}/${bas}${puis}.`)
+      : signe
+        ? fr(`Regarde : un facteur négatif, le produit est négatif. ${Math.abs(x[0])} × ${Math.abs(y[0])} = ${haut} et ${x[1]} × ${y[1]} = ${bas}. ${texte.replace(` = ${FRACTION_A_CASES}`, "")} = −${haut}/${bas}${puis}.`)
+        : fr(`Regarde : ${Math.abs(x[0])} bande${Math.abs(x[0]) > 1 ? "s" : ""} sur ${x[1]} et ${Math.abs(y[0])} rangée${Math.abs(y[0]) > 1 ? "s" : ""} sur ${y[1]} : ${haut} case${haut > 1 ? "s" : ""} sur ${bas}. ${fqEcrit(x)} × ${fqEcrit(y)} = ${haut}/${bas}${puis}.`);
+    const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
+    return fqCalcul("F12", 1, forme, texte, r, {x: xs, y: ys, n, haut, bas, signe, image: Object.freeze(image), phrase,
+      consigne: entier ? `${fqEcrit(x)} × ${fqEcrit(y)} = (${n} × ${fr0[0]})/${fr0[1]}` : `${texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${signe ? "−" : ""}(${Math.abs(x[0])} × ${Math.abs(y[0])})/(${x[1]} × ${y[1]})`},
+    {signe: signe ? 1 : 0, haut, bas, enHautEtEnBas: entier ? pas(fqVal(fr0)) : -1, additionnes: entier ? -1 : pas((Math.abs(x[0]) + Math.abs(y[0])) / (x[1] + y[1]))});
+  }
+  function fx1Vivier() {
+    const v = {"fx-unitaire": [], "fx-quelconque": [], "fx-entier": []};
+    const propres = [];
+    entre(2, 7).forEach(d => entre(1, d - 1).forEach(c => { if (pgcd(c, d) === 1) propres.push([c, d]); }));
+    propres.forEach(x => propres.forEach(y => {
+      if (fqEgal(x, y)) return;
+      if (x[0] === 1 && y[0] > 1) v["fx-unitaire"].push(fx1Calcul("fx-unitaire", x, y));
+      if (y[0] === 1 && x[0] > 1) v["fx-unitaire"].push(fx1Calcul("fx-unitaire", x, y));
+      if (x[0] > 1 && y[0] > 1) {
+        v["fx-quelconque"].push(fx1Calcul("fx-quelconque", x, y));
+        // (Une fraction négative, à gauche ou à droite.)
+        v["fx-quelconque"].push(fx1Calcul("fx-quelconque", x, y, {signe: (x[0] + y[1]) % 2 ? 1 : 2}));
+      }
+    }));
+    entre(2, 6).forEach(n => entre(2, 9).forEach(d => entre(2, 2 * d - 1).forEach(c => {
+      if (pgcd(c, d) !== 1 || (n * c) % d === 0) return;
+      const avant = (n + c + d) % 2 === 0;
+      v["fx-entier"].push(fx1Calcul("fx-entier", avant ? [n, 1] : [c, d], avant ? [c, d] : [n, 1]));
+    })));
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F12-2 : simplifier avant, fraction d'une fraction
+  // « 2/3 × 3/4 = □/□ » → 1/2 : j'écris une seule fraction sans calculer,
+  // je barre les facteurs communs (au moins un dans chaque calcul) ; la
+  // réponse irréductible. « 3/4 de 2/9 » : la fraction d'une fraction,
+  // c'est un produit. Le produit qui fait 1 (« 5/7 × 7/5 = □ »), un calcul
+  // au plus (règle 16).
+  function fa2Calcul(forme, x, y) {
+    const r = fqMul(x, y);
+    const de = forme === "fa-de";
+    const un = forme === "fa-un";
+    const texte = `${fqEcrit(x)} ${de ? "de" : "×"} ${fqEcrit(y)} = ${un ? CASE : FRACTION_A_CASES}`;
+    const b = fqBarres(x, y);
+    const fin = un ? [fqT("1", {cache: 0})] : fqMembres(r, {caches: [0, 1]});
+    const lignes = de
+      ? [[...fqMembres(x), fqT("de"), ...fqMembres(y), fqT("="), ...fqMembres(x), fqX(), ...fqMembres(y)], [b.membre, fqT("="), ...fin]]
+      : [[...fqMembres(x), fqX(), ...fqMembres(y), fqT("="), b.membre, fqT("="), ...fin]];
+    const barres = [b.g1, b.g2].filter(g => g > 1);
+    const phrase = un
+      ? fr(`Regarde : en haut et en bas, les mêmes facteurs. Je barre tout : il reste 1, pas 0. ${fqEcrit(x)} × ${fqEcrit(y)} = 1.`)
+      : fr(`Regarde : ${de ? `${fqEcrit(x)} de ${fqEcrit(y)}, c’est ${fqEcrit(x)} × ${fqEcrit(y)}. ` : ""}${de ? "J" : "j"}’écris une seule fraction sans calculer, et je barre ${barres.join(" et ")} en haut et en bas. Il reste ${r[0]}/${r[1]}.`);
+    const pas = v => (v > 0 && !memeNombre(v, fqVal(r)) ? v : -1);
+    return fqCalcul("F12", 2, forme, texte, r, {x, y, haut: b.haut, bas: b.bas, image: Object.freeze({lignes: Object.freeze(lignes)}), phrase,
+      consigne: `${fqEcrit(x)} × ${fqEcrit(y)} = (${x[0]} × ${y[0]})/(${x[1]} × ${y[1]})`},
+    {additionnes: pas((x[0] + y[0]) / (x[1] + y[1]))}, un ? {} : {irreductible: true});
+  }
+  function fa2Vivier() {
+    const v = {"fa-avant": [], "fa-de": [], "fa-un": []};
+    const fractions = [];
+    entre(1, 12).forEach(a => entre(2, 12).forEach(b => { if (a !== b && pgcd(a, b) === 1) fractions.push([a, b]); }));
+    fractions.forEach(x => fractions.forEach(y => {
+      if (fqEgal(x, y)) return;
+      if (fqEgal(x, fqInv(y))) {
+        if (x[0] > 1 && x[1] <= 9 && x[0] <= 9) v["fa-un"].push(fa2Calcul("fa-un", x, y));
+        return;
+      }
+      const g1 = pgcd(x[0], y[1]);
+      const g2 = pgcd(y[0], x[1]);
+      if (g1 === 1 && g2 === 1) return;
+      const r = fqMul(x, y);
+      if (r[1] === 1 || r[0] > 12 || r[1] > 15 || fqEgal(r, x) || fqEgal(r, y)) return;
+      // (Une fraction unitaire de chaque côté : trop peu à barrer.)
+      if (x[0] === 1 && y[0] === 1) return;
+      v["fa-avant"].push(fa2Calcul("fa-avant", x, y));
+      if (x[0] < x[1] && x[0] > 1) v["fa-de"].push(fa2Calcul("fa-de", x, y));
+    }));
+    v["fa-avant"] = fqReduire(v["fa-avant"], 240, 11);
+    v["fa-de"] = fqReduire(v["fa-de"], 200, 23);
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F13-1 : l'inverse
+  // « Le nombre qui, multiplié, donne 1 » (livret FRA-09). Quatre sortes :
+  // d'une fraction (l'inverse de 3/4) ; d'un entier ou d'une fraction
+  // unitaire (de 4 : 1/4 ; de 1/7 : 7) ; d'un décimal (de 0,25 : 4 ; de
+  // 0,4 : 5/2) ; le produit qui fait 1 (3/5 × □/□ = 1). Retourner la
+  // fraction ne suffit pas pour le décimal (règle 19). Jamais 0, jamais 1.
+  const FI_DECIMAUX = Object.freeze([[0.5, [1, 2]], [0.25, [1, 4]], [0.2, [1, 5]], [0.1, [1, 10]], [0.05, [1, 20]], [0.04, [1, 25]], [0.02, [1, 50]], [0.01, [1, 100]],
+    [0.4, [2, 5]], [0.8, [4, 5]], [0.6, [3, 5]], [0.75, [3, 4]], [1.25, [5, 4]], [2.5, [5, 2]], [1.5, [3, 2]], [1.2, [6, 5]], [0.3, [3, 10]], [0.7, [7, 10]], [0.9, [9, 10]], [3.5, [7, 2]], [1.75, [7, 4]], [4.5, [9, 2]]]);
+  const FI_TITRE = "L’inverse : le nombre qui, multiplié, donne 1.";
+  function fi1Calcul(forme, x, {decimal = null, gauche = false} = {}) {
+    const r = fqInv(x);
+    const caseR = r[1] === 1 ? CASE : FRACTION_A_CASES;
+    const texte = forme === "fi-produit"
+      ? (gauche ? `${FRACTION_A_CASES} × ${fqEcrit(x)} = 1` : `${fqEcrit(x)} × ${FRACTION_A_CASES} = 1`)
+      : `l’inverse de ${decimal !== null ? f(decimal) : fqEcrit(x)} = ${caseR}`;
+    // (Un décimal : J'écris cherche d'abord le numérateur de la fraction
+    // simplifiée, « 0,4 = □/5 » — caché d'abord (cache 0), comme l'inverse
+    // ensuite (cache 1).)
+    const rM = fqMembres(r, {caches: decimal !== null ? [1, 1] : [0, 1]});
+    const xM = fqMembres(x, decimal !== null ? {caches: [0, undefined]} : {});
+    let image;
+    let phrase;
+    if (forme === "fi-entier" || forme === "fi-unitaire") {
+      const n = Math.max(x[0], x[1]);
+      const ligne = forme === "fi-entier" ? [fqT(n), fqX(), ...rM, fqT("="), fqT("1")] : [...xM, fqX(), ...rM, fqT("="), fqT("1")];
+      image = {unite: Object.freeze({n}), lignes: [ligne]};
+      phrase = forme === "fi-entier" ? fr(`Regarde : ${n} parts de 1/${n} font 1. ${n} × 1/${n} = 1 : l’inverse de ${n} est 1/${n}.`) : fr(`Regarde : ${n} parts de 1/${n} font 1. 1/${n} × ${n} = 1 : l’inverse de 1/${n} est ${n}.`);
+    } else {
+      // (Les facteurs qui viennent de l'inverse restent cachés pendant le
+      // calcul : « 10/11 × ?/? = (10 × ?)/(11 × ?) » — sinon le produit
+      // croisé donnait la réponse.)
+      const deX = (v) => fqJ(v, {barre: true});
+      const deR = (v, k) => fqJ(v, {barre: true, cache: k});
+      const croise = gauche
+        ? fqF([deR(r[0], 0), fqJ("×"), deX(x[0])], [deR(r[1], 1), fqJ("×"), deX(x[1])])
+        : fqF([deX(x[0]), fqJ("×"), deR(r[0], 0)], [deX(x[1]), fqJ("×"), deR(r[1], 1)]);
+      const produit = gauche ? [...rM, fqX(), ...xM] : [...xM, fqX(), ...rM];
+      const lignes = decimal !== null
+        ? (() => {
+          // (« 1,75 = 175/100 = 7/4 » : la fraction décimale, puis simplifiée.)
+          const base = 10 ** decimalesDe(decimal);
+          const brute = x[1] === base ? [] : [fqF([fqJ(Math.round(decimal * base))], [fqJ(base)]), fqT("=")];
+          return [[fqT(f(decimal)), fqT("="), ...brute, ...xM], [...produit, fqT("="), fqT("1")]];
+        })()
+        : [[...produit, fqT("="), croise, fqT("="), fqT("1")]];
+      image = Object.assign({titre: FI_TITRE, lignes}, decimal !== null ? {sansEgal: true} : {});
+      phrase = decimal !== null
+        ? fr(`Regarde : ${f(decimal)} = ${fqEcrit(x)}, et ${fqEcrit(x)} × ${fqEcrit(r)} = 1. L’inverse de ${f(decimal)} est ${fqEcrit(r)}.`)
+        : fr(`Regarde : ${fqEcrit(x)} × ${fqEcrit(r)} = ${x[0] * x[1]}/${x[0] * x[1]} = 1. ${forme === "fi-produit" ? `Le facteur qui manque est ${fqEcrit(r)}` : `L’inverse de ${fqEcrit(x)} est ${fqEcrit(r)}`}.`);
+    }
+    return fqCalcul("F13", 1, forme, texte, r, {x, decimal, image: Object.freeze(image), phrase},
+      {recopie: decimal === null && fqVal(x) > 0 && !memeNombre(fqVal(x), fqVal(r)) ? (fqVal(x)) : -1});
+  }
+  function fi1Vivier() {
+    const v = {"fi-fraction": [], "fi-entier": [], "fi-unitaire": [], "fi-decimal": [], "fi-produit": []};
+    entre(2, 12).forEach(a => entre(2, 12).forEach(b => {
+      if (a === b || pgcd(a, b) !== 1) return;
+      v["fi-fraction"].push(fi1Calcul("fi-fraction", [a, b]));
+      if (a <= 9 && b <= 9) v["fi-produit"].push(fi1Calcul("fi-produit", [a, b], {gauche: (a + b) % 3 === 0}));
+    }));
+    // (Les entiers et les fractions unitaires jusqu'à 25 : assez de calculs
+    // pour qu'aucun ne revienne dans plus d'un « Je tente » sur six.)
+    entre(2, 25).forEach(n => {
+      v["fi-entier"].push(fi1Calcul("fi-entier", [n, 1]));
+      v["fi-unitaire"].push(fi1Calcul("fi-unitaire", [1, n]));
+    });
+    FI_DECIMAUX.forEach(([d, x]) => v["fi-decimal"].push(fi1Calcul("fi-decimal", fqN(x[0], x[1]), {decimal: d})));
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F13-2 : combien de … dans … ?
+  // « 3 ÷ 1/4 = □ » → 12 : combien de quarts dans 3 ? (livret FRA-10,
+  // exemple 1). Deux sortes : un entier (de 2 à 9, jamais ÷ 1/10 : ce
+  // serait multiplier par 10) ; une fraction (3/5 ÷ 1/10 : les parts de la
+  // fraction se coupent en parts plus petites). La barre se dessine : 40
+  // parts au plus.
+  function fc2Calcul(forme, x, d) {
+    const r = fqDiv(x, [1, d]);
+    const texte = `${fqEcrit(x)} ÷ 1/${d} = ${CASE}`;
+    const entier = x[1] === 1;
+    const lignes = entier
+      ? [[fqT(x[0]), fqT("÷"), ...fqMembres([1, d]), fqT("="), fqT(x[0]), fqX(), fqT(d), fqT("="), fqT(r[0], {cache: 0})]]
+      : [[...fqMembres(x), fqT("="), fqF([fqJ(r[0], {cache: 0})], [fqJ(d)])], [fqT(r[0], {cache: 0}), fqT("fois"), ...fqMembres([1, d])]];
+    const barre = entier ? {unites: x[0], d, cache: 0} : {num: x[0], den: x[1], d, cache: 0};
+    const phrase = entier
+      ? fr(`Regarde : dans 1, il y a ${d} parts de 1/${d} ; dans ${x[0]}, ${x[0]} × ${d} = ${r[0]}. ${fqEcrit(x)} ÷ 1/${d} = ${r[0]}.`)
+      : fr(`Regarde : ${fqEcrit(x)} = ${r[0]}/${d} : il y a ${r[0]} parts de 1/${d}. ${fqEcrit(x)} ÷ 1/${d} = ${r[0]}.`);
+    return fqCalcul("F13", 2, forme, texte, r, {x, d, image: Object.freeze({barre: Object.freeze(barre), lignes}), phrase},
+      // (Un entier : « 3 ÷ 1/4 → 3/4 », c'est diviser par 4 — et aussi multiplier
+      // par 1/4 ; la cause « divisé au lieu de compter les parts » le prend,
+      // son retour parle des parts.)
+      {divise: entier ? x[0] / d : -1, multiplie: entier ? -1 : fqVal(x) / d});
+  }
+  function fc2Vivier() {
+    const v = {"fc-entier": [], "fc-fraction": []};
+    entre(2, 9).forEach(n => entre(2, 9).forEach(d => { if (n * d <= 40 && n !== d) v["fc-entier"].push(fc2Calcul("fc-entier", [n, 1], d)); }));
+    entre(2, 8).forEach(b => entre(2, 6).forEach(m => entre(1, b - 1).forEach(a => {
+      const d = b * m;
+      if (pgcd(a, b) !== 1 || d > 24 || a * m > 20) return;
+      const r = a * m;
+      if ([a, b, d].includes(r) || r < 2) return;
+      v["fc-fraction"].push(fc2Calcul("fc-fraction", [a, b], d));
+    })));
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F13-3 : diviser par une fraction
+  // « Diviser, c'est multiplier par l'inverse » (livret FRA-10). Trois
+  // sortes : une fraction ÷ une fraction (2/3 ÷ 4/5) ; une fraction ÷ un
+  // entier (6/7 ÷ 3) ; un entier ÷ une fraction (4 ÷ 2/3 = 6). Jamais deux
+  // fractions égales (le quotient 1), jamais un diviseur unitaire (c'est
+  // « Combien de … dans … ? »). Une fraction négative, un calcul par
+  // « Je tente ».
+  function fd3Calcul(forme, x, y, {signe = 0} = {}) {
+    const xs = signe === 1 ? fqN(-x[0], x[1]) : x;
+    const ys = signe === 2 ? fqN(-y[0], y[1]) : y;
+    const r = fqDiv(xs, ys);
+    const texte = `${fqDans(xs)} ÷ ${fqDans(ys)} = ${r[1] === 1 && forme === "fd-entier" ? CASE : FRACTION_A_CASES}`;
+    const inv = fqInv(y);
+    const b = fqBarres(x, inv);
+    const signeM = signe ? [fqT("−")] : [];
+    const fin = forme === "fd-entier" ? [fqT(r[0], {cache: 0})] : [...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([Math.abs(r[0]), r[1]], {caches: [0, 1]})];
+    const lignes = [[...fqMembresDans(xs), fqT("÷"), ...fqMembresDans(ys), fqT("="), ...signeM, ...fqMembres(x), fqX(), ...fqMembres(inv, {note: "l’inverse"})], [...signeM, b.membre, fqT("="), ...fin]];
+    const image = Object.assign({lignes}, signe ? {titre: "Un nombre négatif : le quotient est négatif."} : {});
+    const phrase = fr(`Regarde : diviser par ${fqEcrit(y)}, c’est multiplier par son inverse, ${fqEcrit(inv)}. ${signe ? "Un nombre négatif : le quotient est négatif. " : ""}${texte.replace(/ = □(\/□)?$/, "")} = ${fqEcrit(r)}.`);
+    const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
+    return fqCalcul("F13", 3, forme, texte, r, {x: xs, y: ys, haut: b.haut, bas: b.bas, signe, image: Object.freeze(image), phrase,
+      consigne: `${texte.replace(/ = □(\/□)?$/, "")} = ${fqDans(xs)} × ${fqDans(signe === 2 ? fqN(-inv[0], inv[1]) : inv)}`},
+    {signe: signe ? 1 : 0, multiplie: pas(Math.abs(fqVal(fqMul(x, y)))), premierRetourne: pas(Math.abs(fqVal(fqMul(fqInv(x), y))))});
+  }
+  function fd3Vivier() {
+    const v = {"fd-frac": [], "fd-par-entier": [], "fd-entier": []};
+    const fractions = [];
+    entre(1, 10).forEach(a => entre(2, 10).forEach(b => { if (a !== b && pgcd(a, b) === 1) fractions.push([a, b]); }));
+    fractions.forEach(x => fractions.forEach(y => {
+      if (fqEgal(x, y) || y[0] === 1 || fqEgal(x, fqInv(y))) return;
+      const r = fqDiv(x, y);
+      if (r[1] === 1 || r[0] > 20 || r[1] > 20 || [x, y, fqInv(x), fqInv(y)].some(z => fqEgal(z, r))) return;
+      // (Des nombres de tête : le produit en croix sans simplifier, 60 au plus.)
+      if (x[0] * y[1] > 60 || x[1] * y[0] > 60) return;
+      v["fd-frac"].push(fd3Calcul("fd-frac", x, y));
+      v["fd-frac"].push(fd3Calcul("fd-frac", x, y, {signe: (x[0] + y[0]) % 2 ? 1 : 2}));
+    }));
+    v["fd-frac"] = fqReduire(v["fd-frac"], 320, 37);
+    fractions.forEach(x => entre(2, 6).forEach(n => {
+      const r = fqDiv(x, [n, 1]);
+      if (r[1] > 40 || fqEgal(r, x) || x[0] === 1) return;
+      v["fd-par-entier"].push(fd3Calcul("fd-par-entier", x, [n, 1]));
+    }));
+    entre(2, 6).forEach(a => entre(2, 9).forEach(b => entre(2, 4).forEach(k => {
+      const n = a * k;
+      if (pgcd(a, b) !== 1 || a === b || n > 12) return;
+      const r = k * b;
+      if ([n, a, b].includes(r)) return;
+      v["fd-entier"].push(fd3Calcul("fd-entier", [n, 1], [a, b]));
+    })));
+    return fqVivier(v);
+  }
+
+  // ------------------------------------------------- F15-1 : deux opérations sur les fractions
+  // Quatre sortes (la carte) : le produit d'abord (1 − 2/3 × 3/4) ; la
+  // parenthèse puis le produit ((1/2 + 1/4) × 2/5) ; le quotient d'abord
+  // (3/4 ÷ 3/8 − 1/3) ; la parenthèse puis le quotient (4/5 ÷ (1 − 2/5)).
+  // Le mauvais ordre donne toujours un autre résultat (règle 27) ; deux
+  // étapes de tête (des dénominateurs de 2 à 6, 24 au plus au bout). Un
+  // résultat négatif (« 1/4 − 2/3 × 3/4 = −1/4 »), un calcul par
+  // « Je tente ».
+  const FO_OPS = Object.freeze({"+": fqAdd, "−": fqSub, "×": fqMul, "÷": fqDiv});
+  const foV = n => (Array.isArray(n) ? n : foV(FO_OPS[n.op](foV(n.g), foV(n.d))));
+  const foNoeud = (o, g, d, par = false) => Object.freeze({op: o, g, d, par});
+  const foTexte = n => (Array.isArray(n) ? fqEcrit(n) : `${n.par ? "(" : ""}${foTexte(n.g)} ${n.op} ${foTexte(n.d)}${n.par ? ")" : ""}`);
+  const foMembres = (n, extra) => (Array.isArray(n) ? fqMembres(n, extra) : [...(n.par ? [fqT("(")] : []), ...foMembres(n.g), fqT(n.op), ...foMembres(n.d), ...(n.par ? [fqT(")")] : [])]);
+  // De gauche à droite sans les priorités (sans les parenthèses).
+  function foGauche(n) {
+    const plats = [];
+    const lire = x => { if (Array.isArray(x)) plats.push(x); else { lire(x.g); plats.push(x.op); lire(x.d); } };
+    lire(n);
+    let v = plats[0];
+    for (let k = 1; k < plats.length; k += 2) { if (plats[k + 1][1] === 0 || (plats[k] === "÷" && plats[k + 1][0] === 0)) return null; v = FO_OPS[plats[k]](v, plats[k + 1]); }
+    return v;
+  }
+  // Le mauvais ordre d'un calcul (règle 27) : sans les parenthèses ; de
+  // gauche à droite quand le produit est à droite (« 1/4 − 2/3 × 3/4 ») ;
+  // le + ou le − d'abord quand il est à gauche (« 3/4 ÷ 3/8 − 1/3 » lu
+  // « 3/4 ÷ (3/8 − 1/3) »). null si le mauvais ordre n'a pas de sens.
+  function foFautif(arbre, etape) {
+    if (etape.par) return foSansPar(arbre);
+    if (arbre.d === etape) return foGauche(arbre);
+    const n = foNoeud(etape.op, etape.g, foNoeud(arbre.op, etape.d, arbre.d, true));
+    const v = foV(foNoeud(arbre.op, etape.d, arbre.d));
+    return v[0] === 0 && etape.op === "÷" ? null : foV(n);
+  }
+  // Sans les parenthèses, avec les priorités (× et ÷ d'abord).
+  function foSansPar(n) {
+    const plats = [];
+    const lire = x => { if (Array.isArray(x)) plats.push(x); else { lire(x.g); plats.push(x.op); lire(x.d); } };
+    lire(n);
+    const termes = [plats[0]];
+    const signes = [];
+    for (let k = 1; k < plats.length; k += 2) {
+      if (plats[k] === "×" || plats[k] === "÷") { if (plats[k] === "÷" && plats[k + 1][0] === 0) return null; termes[termes.length - 1] = FO_OPS[plats[k]](termes[termes.length - 1], plats[k + 1]); }
+      else { signes.push(plats[k]); termes.push(plats[k + 1]); }
+    }
+    let v = termes[0];
+    signes.forEach((o, i) => { v = FO_OPS[o](v, termes[i + 1]); });
+    return v;
+  }
+  function fo1Calcul(forme, arbre, etape) {
+    // `etape` : le nœud calculé d'abord (le produit, le quotient, la
+    // parenthèse).
+    const r = foV(arbre);
+    const p = foV(etape);
+    const texte = `${foTexte(arbre)} = ${FRACTION_A_CASES}`;
+    const reste = n => (n === etape ? p : Array.isArray(n) ? n : foNoeud(n.op, reste(n.g), reste(n.d), n.par && n !== etape));
+    const apres = reste(arbre);
+    // L'escalier : la ligne du calcul, l'accolade sous la première étape ;
+    // la ligne d'après (l'étape remplacée par sa valeur) ; le résultat.
+    const ligne0 = foMembres(arbre);
+    // (Les membres de l'étape, repérés dans la ligne par leur texte.)
+    const membresEtape = foMembres(etape);
+    let de = -1;
+    for (let i = 0; i + membresEtape.length <= ligne0.length && de < 0; i += 1) {
+      if (membresEtape.every((m, k) => JSON.stringify(m) === JSON.stringify(ligne0[i + k]))) de = i;
+    }
+    const pM = fqMembres(p, {caches: [0, 0]});
+    // (Dans la 2e ligne, la valeur de l'étape — trouvée à la 1re ligne de J'écris.)
+    const l1 = (() => {
+      const plat1 = [];
+      const ecrire = n => {
+        if (n === p) { plat1.push(...pM); return; }
+        if (Array.isArray(n)) { plat1.push(...fqMembres(n)); return; }
+        if (n.par) plat1.push(fqT("("));
+        ecrire(n.g); plat1.push(fqT(n.op)); ecrire(n.d);
+        if (n.par) plat1.push(fqT(")"));
+      };
+      ecrire(apres);
+      return plat1;
+    })();
+    // (Le résultat en une fraction, le « − » dans le numérateur : le dessin
+    // ne dit pas d'avance s'il est négatif — règle 37.)
+    const fin = [fqF([fqJ(`${r[0] < 0 ? "−" : ""}${Math.abs(r[0])}`, {cache: 1})], [fqJ(r[1], {cache: 2})])];
+    const lignes = [ligne0, l1, fin];
+    const accolade = {ligne: 0, de, a: de + membresEtape.length - 1, q: p, cache: 0};
+    const signe = r[0] < 0 ? 1 : 0;
+    const pTexte = fqEcrit(p);
+    const phrase = fr(`Regarde : d’abord ${foTexte(etape).replace(/^\(|\)$/g, "")} = ${pTexte}. Puis ${foTexte(apres)} = ${fqEcrit(r)}.`);
+    const g = foFautif(arbre, etape);
+    const pas = v => (v && v[1] !== 0 && !fqEgal(v, r) && fqVal(v) > 0 ? (fqVal(v)) : -1);
+    return fqCalcul("F15", 1, forme, texte, r, {arbre, etape, p, apres, signe, faute: g, image: Object.freeze({lignes, accolade: Object.freeze(accolade)}), phrase,
+      etapes: [`${foTexte(etape).replace(/^\(|\)$/g, "")} = ${p[1] === 1 ? CASE : FRACTION_A_CASES}`, `${foTexte(apres)} = ${FRACTION_A_CASES}`]},
+    {signe, faute: pas(g), etape: pas(p)}, {fautes: Object.freeze({faute: g})});
+  }
+  function fo1Vivier() {
+    const v = {"fo-prod": [], "fo-par-fois": [], "fo-quot": [], "fo-par-quot": []};
+    const petites = [];
+    entre(1, 5).forEach(a => entre(2, 6).forEach(b => { if (pgcd(a, b) === 1 && a !== b) petites.push(fqN(a, b)); }));
+    const termes = [[1, 1], ...petites.filter(x => x[0] < x[1])];
+    const facteurs = [];
+    entre(1, 9).forEach(a => entre(2, 9).forEach(b => { if (pgcd(a, b) === 1 && a !== b) facteurs.push(fqN(a, b)); }));
+    const bon = (r, feuilles, etape) => {
+      if (r[0] === 0 || r[1] === 1 || Math.abs(r[0]) > 20 || r[1] > 24) return false;
+      if (feuilles.some(x => fqEgal(x, r) || fqEgal(x, fqN(-r[0], r[1])))) return false;
+      if (fqEgal(etape, r) || etape[1] > 12 || etape[0] > 12 || etape[0] === 0) return false;
+      return true;
+    };
+    const garder = (forme, arbre, etape, feuilles, fautif) => {
+      const r = foV(arbre);
+      const p = foV(etape);
+      if (!bon(r, feuilles, p)) return;
+      if (!fautif || fqEgal(fautif, r)) return;
+      // (Un résultat négatif seulement dans « le produit d'abord ».)
+      if (r[0] < 0 && forme !== "fo-prod") return;
+      v[forme].push(fo1Calcul(forme, arbre, etape));
+    };
+    // Le produit d'abord : x ± y × z, ou y × z ± x.
+    termes.forEach(x => facteurs.forEach(y => facteurs.forEach(z => {
+      if (fqEgal(y, z) || fqEgal(y, fqInv(z)) || (y[1] > 6 && z[1] > 6)) return;
+      const yz = fqMul(y, z);
+      if (yz[1] > 12 || pgcd(y[0], z[1]) === 1 && pgcd(z[0], y[1]) === 1 && y[1] * z[1] > 12) return;
+      ["−", "+"].forEach((o, k) => {
+        const prod = foNoeud("×", y, z);
+        const droite = foNoeud(o, x, prod);
+        const gauche = foNoeud(o, prod, x);
+        if ((x[0] + y[0] + z[1] + k) % 2) garder("fo-prod", droite, prod, [x, y, z], foFautif(droite, prod));
+        else garder("fo-prod", gauche, prod, [x, y, z], foFautif(gauche, prod));
+      });
+    })));
+    // La parenthèse, puis le produit : (x ± y) × z ou z × (x ± y).
+    termes.forEach(x => petites.forEach(y => facteurs.forEach(z => {
+      if (fqEgal(x, y)) return;
+      const s = fqAdd(x, y);
+      if (s[1] > 12) return;
+      ["+", "−"].forEach((o, k) => {
+        const par = foNoeud(o, x, y, true);
+        if (fqVal(foV(par)) <= 0) return;
+        const a = (x[1] + y[0] + z[0] + k) % 2 ? foNoeud("×", par, z) : foNoeud("×", z, par);
+        garder("fo-par-fois", a, par, [x, y, z], foSansPar(a));
+      });
+    })));
+    // Le quotient d'abord : y ÷ z ± x, ou x ± y ÷ z.
+    termes.forEach(x => facteurs.forEach(y => facteurs.forEach(z => {
+      if (fqEgal(y, z) || z[0] === 1) return;
+      const q = foNoeud("÷", y, z);
+      ["−", "+"].forEach((o, k) => {
+        const a = (x[1] + y[1] + z[0] + k) % 2 ? foNoeud(o, q, x) : foNoeud(o, x, q);
+        // (L'ordre fautif : de gauche à droite, ou le quotient pris en dernier.)
+        garder("fo-quot", a, q, [x, y, z], foFautif(a, q));
+      });
+    })));
+    // La parenthèse, puis le quotient : z ÷ (x ± y) ou (x ± y) ÷ z.
+    termes.forEach(x => petites.forEach(y => facteurs.forEach(z => {
+      if (fqEgal(x, y)) return;
+      ["−", "+"].forEach((o, k) => {
+        const par = foNoeud(o, x, y, true);
+        if (fqVal(foV(par)) <= 0) return;
+        const a = (x[0] + y[1] + z[1] + k) % 2 ? foNoeud("÷", z, par) : foNoeud("÷", par, z);
+        garder("fo-par-quot", a, par, [x, y, z], foSansPar(a));
+      });
+    })));
+    // (Les exemples de la carte, toujours là ; puis un tirage réduit.)
+    const carte = [
+      ["fo-prod", foNoeud("−", [1, 1], foNoeud("×", [2, 3], [3, 4])), n => n.d],
+      ["fo-par-fois", foNoeud("×", foNoeud("+", [1, 2], [1, 4], true), [2, 5]), n => n.g],
+      ["fo-quot", foNoeud("−", foNoeud("÷", [3, 4], [3, 8]), [1, 3]), n => n.g],
+      ["fo-par-quot", foNoeud("÷", [4, 5], foNoeud("−", [1, 1], [2, 5], true)), n => n.d]
+    ];
+    Object.keys(v).forEach((k, i) => { v[k] = fqReduire(v[k], 200, 41 + i); });
+    carte.forEach(([forme, arbre, etape]) => v[forme].push(fo1Calcul(forme, arbre, etape(arbre))));
+    return fqVivier(v);
+  }
+
+  const FQ_VIVIERS = Object.freeze({"F7-1": fs1Vivier(), "F12-1": fx1Vivier(), "F12-2": fa2Vivier(), "F13-1": fi1Vivier(), "F13-2": fc2Vivier(), "F13-3": fd3Vivier(), "F15-1": fo1Vivier()});
+  function fqDe(cleNiveau, texte) {
+    const trouve = Object.values(FQ_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const fqLecon = (cleNiveau, texte, jumeau = false) => pourApprendre(jumeau ? fqJumeau(fqDe(cleNiveau, texte)) : fqDe(cleNiveau, texte));
+
+  // ------------------------------------------------- les phrases, J'écris
+  const fqPhrase = calcul => calcul.fq.phrase;
+  const fqMethode = calcul => majuscule(fqPhrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+  // J'écris, étoile par étoile : une égalité sans mot qui annonce la
+  // méthode (relecture 1), des lignes d'une case, puis le calcul.
+  function recetteFq(calcul) {
+    if (!calcul || !calcul.fq || calcul.jumeau) return null;
+    const q = calcul.fq;
+    const x = q.x;
+    switch (calcul.forme) {
+      case "fs-table": case "fs-grand": case "fs-dix":
+        return fqRecette(calcul, `${q.a}/${q.b} = (? × ${q.k})/(? × ${q.k})`, [[`${q.a} = ? × ${q.k}`, q.p], [`${q.b} = ? × ${q.k}`, q.q]]);
+      case "fx-unitaire": case "fx-quelconque":
+        return fqRecette(calcul, q.consigne, [[`${Math.abs(x[0])} × ${Math.abs(q.y[0])} = ?`, q.haut], [`${x[1]} × ${q.y[1]} = ?`, q.bas]]);
+      case "fx-entier":
+        return fqRecette(calcul, q.consigne, [[`${q.n} × ${x[1] === 1 ? q.y[0] : x[0]} = ?`, q.haut]]);
+      case "fa-avant": case "fa-de":
+        return fqRecette(calcul, q.consigne, [["En haut, il reste : ?", q.haut], ["En bas, il reste : ?", q.bas]]);
+      case "fa-un":
+        return fqRecette(calcul, q.consigne, [[`${x[0]} × ${q.y[0]} = ?`, x[0] * q.y[0]]]);
+      case "fi-fraction": case "fi-produit":
+        return fqRecette(calcul, `${fqEcrit(x)} × ?/? = 1`, [[`${fqEcrit(x)} × ?/${x[0]} = 1`, x[1]]]);
+      case "fi-entier":
+        return fqRecette(calcul, `${x[0]} × ?/? = 1`, [[`${x[0]} × 1/? = 1`, x[0]]]);
+      case "fi-unitaire":
+        return fqRecette(calcul, `1/${x[1]} × ? = 1`, [[`1/${x[1]} × ? = ${x[1]}/${x[1]}`, x[1]]]);
+      case "fi-decimal": {
+        const den = x[1] === 1 ? 1 : x[1];
+        return fqRecette(calcul, `${f(q.decimal)} × ? = 1`, [[`${f(q.decimal)} = ?/${den}`, x[0]]]);
+      }
+      case "fc-entier":
+        return fqRecette(calcul, `${x[0]} ÷ 1/${q.d} = ${x[0]} × ?`, [[`1 = ?/${q.d}`, q.d]]);
+      case "fc-fraction":
+        return fqRecette(calcul, `${fqEcrit(x)} = ?/${q.d}`, [[`${fqEcrit(x)} = ?/${q.d}`, calcul.reponse]]);
+      case "fd-frac": case "fd-par-entier":
+        return fqRecette(calcul, q.consigne, [["En haut, il reste : ?", q.haut], ["En bas, il reste : ?", q.bas]]);
+      case "fd-entier":
+        return fqRecette(calcul, q.consigne, [[`${x[0]} ÷ ${q.y[0]} = ?`, x[0] / q.y[0]]]);
+      case "fo-prod": case "fo-par-fois": case "fo-quot": case "fo-par-quot": {
+        const p = q.p;
+        const premiere = Object.freeze(Object.assign({texte: q.etapes[0], reponse: (fqVal(p))}, p[1] === 1 ? {} : {ecrite: fqEcrit(p)}));
+        const lignes = [premiere, fqFin(calcul)];
+        return ecrisAvecDessins({
+          consigne: fr(`${foTexte(q.arbre)} = ?`),
+          etapes: Object.freeze(lignes), reponse: calcul.reponse, ecrite: calcul.ecrite,
+          solution: Object.freeze({image: fqImage(calcul), phrase: q.phrase})
+        }, fqDessins(calcul, lignes.length));
+      }
+      default: return null;
+    }
+  }
+  const FQ_RANGS = Object.freeze({"fs-table": 0, "fs-grand": 1, "fs-dix": 2, "fx-unitaire": 0, "fx-quelconque": 1, "fx-entier": 2, "fa-avant": 0, "fa-de": 1, "fa-un": 2,
+    "fi-entier": 0, "fi-unitaire": 0, "fi-fraction": 1, "fi-decimal": 2, "fi-produit": 3, "fc-entier": 0, "fc-fraction": 1, "fd-frac": 0, "fd-par-entier": 1, "fd-entier": 2,
+    "fo-prod": 0, "fo-par-fois": 1, "fo-quot": 2, "fo-par-quot": 3});
+  // (La valeur de la fraction résultat, pas la réponse de la case : le
+  // jumeau à une case de la leçon — « 15/35 = □/7 », réponse 3 — se range
+  // comme « 15/35 = □/□ ».)
+  const fqDifficulte = calcul => {
+    const r = calcul.fq && calcul.fq.r;
+    const valeur = r ? r[0] / r[1] : calcul.reponse;
+    return (FQ_RANGS[calcul.forme] || 0) * 1000 + Math.min(999, Math.round(Math.abs(valeur) * 10) + (r ? r[1] : 0));
+  };
+
+  // ------------------------------------------------- les erreurs connues
+  const fqLaReponse = calcul => (calcul.fq ? fqEcrit(calcul.fq.r) : f(calcul.reponse));
+  const FQ_ERREURS = Object.freeze([
+    Object.freeze({
+      c: 1, nom: "le signe oublié",
+      test: sauf((calcul, reponse) => Boolean(calcul.donnees.signe) && memeNombre(reponse, -calcul.reponse)),
+      retour: calcul => fr(calcul.module === "F15" ? "Le nombre est juste, pas le signe. Le résultat est plus petit que 0." : calcul.module === "F13" ? "Le nombre est juste, pas le signe. Un nombre négatif : le quotient est négatif." : "Le nombre est juste, pas le signe. Un facteur négatif : le produit est négatif."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 2, nom: "multiplié en haut et en bas",
+      test: sauf((calcul, reponse) => calcul.donnees.enHautEtEnBas > 0 && memeNombre(reponse, calcul.donnees.enHautEtEnBas)),
+      retour: calcul => fr(`Seul le numérateur se multiplie : ${calcul.fq.n} fois ${calcul.fq.x[1] === 1 ? fqEcrit(calcul.fq.y) : fqEcrit(calcul.fq.x)}, ce sont des parts de 1/${calcul.fq.x[1] === 1 ? calcul.fq.y[1] : calcul.fq.x[1]}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 3, nom: "additionné au lieu de multiplier",
+      test: sauf((calcul, reponse) => calcul.donnees.additionnes > 0 && memeNombre(reponse, calcul.donnees.additionnes)),
+      retour: () => fr("Pour multiplier, je multiplie les numérateurs entre eux et les dénominateurs entre eux."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 4, nom: "la fraction recopiée",
+      test: sauf((calcul, reponse) => calcul.donnees.recopie > 0 && memeNombre(reponse, calcul.donnees.recopie)),
+      retour: () => fr("C’est le même nombre. L’inverse : le nombre qui, multiplié, donne 1."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 5, nom: "multiplié au lieu de diviser",
+      test: sauf((calcul, reponse) => calcul.donnees.multiplie > 0 && memeNombre(reponse, calcul.donnees.multiplie)),
+      retour: () => fr("C’est le produit. Diviser, c’est multiplier par l’inverse du diviseur."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 6, nom: "le premier nombre retourné",
+      test: sauf((calcul, reponse) => calcul.donnees.premierRetourne > 0 && memeNombre(reponse, calcul.donnees.premierRetourne)),
+      retour: () => fr("J’inverse seulement le diviseur, le nombre après ÷."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 7, nom: "divisé au lieu de compter les parts",
+      test: sauf((calcul, reponse) => calcul.donnees.divise > 0 && memeNombre(reponse, calcul.donnees.divise)),
+      retour: calcul => fr(`Combien de parts de 1/${calcul.fq.d} dans ${fqEcrit(calcul.fq.x)} ? Dans 1, il y en a ${calcul.fq.d}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 8, nom: "simplifié en haut ou en bas seulement",
+      test: sauf((calcul, reponse) => [calcul.donnees.hautSeul, calcul.donnees.basSeul].some(v => v > 0 && memeNombre(reponse, v))),
+      retour: calcul => fr(`Je divise en haut ET en bas par le même nombre : ${calcul.fq.a} et ${calcul.fq.b} sont dans la table de ${calcul.fq.k}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 9, nom: "la fraction retournée",
+      test: sauf((calcul, reponse) => calcul.donnees.retournee > 0 && memeNombre(reponse, calcul.donnees.retournee)),
+      retour: () => fr("Le numérateur reste en haut, le dénominateur en bas."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 10, nom: "calculé dans le mauvais ordre",
+      test: sauf((calcul, reponse) => calcul.donnees.faute > 0 && memeNombre(reponse, calcul.donnees.faute)),
+      retour: calcul => fr(`Pas dans cet ordre : d’abord ${foTexte(calcul.fq.etape).replace(/^\(|\)$/g, "")}.`),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 11, nom: "une étape seulement",
+      test: sauf((calcul, reponse) => calcul.donnees.etape > 0 && memeNombre(reponse, calcul.donnees.etape)),
+      retour: calcul => fr(`C’est ${foTexte(calcul.fq.etape).replace(/^\(|\)$/g, "")}. Il reste à finir le calcul.`),
+      gras: 0
+    })
+  ]);
+  const FQ_CAUSES = Object.freeze({F7: [8, 9], F12: [1, 2, 3], F13: [1, 4, 5, 6, 7], F15: [1, 10, 11]});
+
+  // ------------------------------------------------- les modules
+  const fqFiche = (id, nom, exemple, enReserve = 0) => Object.assign({
+    id, nom, exemple, famille: "F", construit: true,
+    aide_entraine: "fractions-chaine",
+    erreurs: Object.freeze(FQ_ERREURS.filter(e => FQ_CAUSES[id].includes(e.c))),
+    image: fqImage, aide: fqAide, phrase: fqPhrase, manipulation: () => null, difficulte: fqDifficulte
+  }, enReserve ? {enReserve} : {});
+  const FQ_FICHES = {
+    F7: fqFiche("F7", "Simplifier", "15/35", 1),
+    F12: fqFiche("F12", "Multiplier deux fractions", "2/3 × 5/7"),
+    F13: fqFiche("F13", "Inverse et division", "5 ÷ 1/2"),
+    F15: fqFiche("F15", "Plusieurs opérations avec des fractions", "1/3 + 1/4 × 2", 1)
+  };
+  const fqNiveau = ({cle, n, nom, parts, imposes, montre, jumeau = false, ecris, consigne, bilan, signe = false}) => Object.assign({
+    n, titre: nom.toLowerCase(), nom, palier: 8, type: "P",
+    composer: vivierNiveau(FQ_VIVIERS[cle], parts),
+    imposes: imposes.map(t => fqDe(cle, t)),
+    apprends: apprendsRecette({
+      fiche: FQ_FICHES[cle.split("-")[0]], recette: recetteFq,
+      represente: fqLecon(cle, montre, jumeau), ecris: fqLecon(cle, ecris),
+      consigne, bilan
+    })
+  }, signe ? {signe: true} : {});
+  FQ_FICHES.F7.niveaux = [fqNiveau({
+    cle: "F7-1", n: 1, nom: "Simplifier par une table",
+    parts: [4, 3, 3],
+    imposes: ["28/63 = □/□", "40/70 = □/□"],
+    montre: "15/35 = □/□", jumeau: true, ecris: "24/54 = □/□",
+    consigne: "15 et 35 sont tous les deux dans la table de 5.",
+    bilan: "Je cherche une table où sont les deux nombres, et je barre ce facteur en haut et en bas. 15/35 = (3 × 5)/(7 × 5) = 3/7. 3 et 7 ne sont pas dans une même table : 3/7 est irréductible."
+  })];
+  FQ_FICHES.F12.niveaux = [fqNiveau({
+    cle: "F12-1", n: 1, nom: "Fraction × fraction", signe: true,
+    parts: [3, 4, 3],
+    imposes: ["1/3 × 2/5 = □/□", "3 × 5/4 = □/□"],
+    montre: "2/3 × 4/5 = □/□", jumeau: true, ecris: "3/5 × 2/7 = □/□",
+    consigne: "2 bandes sur 3, 4 rangées sur 5 : les cases des deux.",
+    bilan: "Je multiplie les numérateurs entre eux et les dénominateurs entre eux. 2/3 × 4/5 = (2 × 4)/(3 × 5) = 8/15. Un entier : 3 × 5/4 = 15/4. Un facteur négatif : le produit est négatif."
+  }), fqNiveau({
+    cle: "F12-2", n: 2, nom: "Simplifier avant, fraction d’une fraction",
+    parts: [5, 4, 1],
+    imposes: ["5/6 × 3/10 = □/□", "2/3 de 9/10 = □/□"],
+    montre: "2/3 × 9/10 = □/□", jumeau: true, ecris: "3/4 de 2/9 = □/□",
+    consigne: "Je ne calcule pas 2 × 9 : je barre 2 et 3 en haut et en bas.",
+    bilan: "J’écris une seule fraction sans calculer, je barre les facteurs communs en haut et en bas, puis je multiplie ce qui reste. 2/3 × 9/10 = (2 × 3 × 3)/(3 × 2 × 5) = 3/5. 3/4 de 2/9, c’est 3/4 × 2/9 = 1/6."
+  })];
+  FQ_FICHES.F13.niveaux = [fqNiveau({
+    cle: "F13-1", n: 1, nom: "L’inverse",
+    parts: [3, 2, 2, 2, 3],
+    imposes: ["l’inverse de 5/3 = □/□", "l’inverse de 0,25 = □"],
+    montre: "l’inverse de 1/5 = □", ecris: "l’inverse de 0,4 = □/□",
+    consigne: "5 parts de 1/5 font 1 : 1/5 × 5 = 1.",
+    bilan: "L’inverse d’un nombre, c’est le nombre qui, multiplié par lui, donne 1. L’inverse de 3/4 est 4/3 : 3/4 × 4/3 = 1. L’inverse de 5 est 1/5. 0,4 = 2/5 : l’inverse de 0,4 est 5/2."
+  }), fqNiveau({
+    cle: "F13-2", n: 2, nom: "Combien de … dans …\u00a0?",
+    parts: [5, 5],
+    imposes: ["5 ÷ 1/3 = □", "3/4 ÷ 1/8 = □"],
+    montre: "3 ÷ 1/4 = □", ecris: "3/5 ÷ 1/10 = □",
+    consigne: "Combien de quarts dans 3 ? Chaque unité en a 4.",
+    bilan: "3 ÷ 1/4, c’est : combien de quarts dans 3 ? Dans 1, il y en a 4 ; dans 3, 3 × 4 = 12. 3/5 = 6/10 : dans 3/5, il y a 6 dixièmes."
+  }), fqNiveau({
+    cle: "F13-3", n: 3, nom: "Diviser par une fraction", signe: true,
+    parts: [4, 3, 3],
+    imposes: ["6/7 ÷ 3 = □/□", "2/3 ÷ 4/5 = □/□"],
+    montre: "4 ÷ 2/3 = □", ecris: "5/6 ÷ 10/9 = □/□",
+    consigne: "Diviser par 2/3, c’est multiplier par son inverse, 3/2.",
+    bilan: "Diviser par une fraction, c’est multiplier par son inverse. J’inverse seulement le diviseur. 4 ÷ 2/3 = 4 × 3/2 = 6. 5/6 ÷ 10/9 = 5/6 × 9/10 = 3/4."
+  })];
+  FQ_FICHES.F15.niveaux = [fqNiveau({
+    cle: "F15-1", n: 1, nom: "Deux opérations sur les fractions", signe: true,
+    parts: [3, 2, 3, 2],
+    imposes: ["3/4 ÷ 3/8 − 1/3 = □/□", "4/5 ÷ (1 − 2/5) = □/□"],
+    montre: "1 − 2/3 × 3/4 = □/□", jumeau: true, ecris: "(1/2 + 1/4) × 2/5 = □/□",
+    consigne: "Le produit d’abord : 2/3 × 3/4.",
+    bilan: "Les mêmes priorités qu’avec les entiers : les parenthèses, puis × et ÷, puis + et −. 1 − 2/3 × 3/4 = 1 − 1/2 = 1/2. (1/2 + 1/4) × 2/5 = 3/4 × 2/5 = 3/10."
+  })];
+
+  // Le « − » tapé dans une case d'une fraction (« −8/15 ») ; et la fraction
+  // à simplifier encore, refusée sans compter (choix de Gwenaël du 05/12).
+  function fqEncoreSimplifiable(calcul, ecrit) {
+    if (!calcul || !calcul.irreductible || typeof ecrit !== "string" || !ecrit.includes("/")) return "";
+    const [num, den] = morceauxFraction(ecrit).map(t => Number(String(t).replace(/[−-]/g, "")));
+    if (!Number.isInteger(num) || !Number.isInteger(den) || den === 0 || num === 0) return "";
+    if (!memeNombre(lireReponse(ecrit), calcul.reponse)) return "";
+    const g = pgcdEntiers(num, den);
+    if (g === 1) return "";
+    return fr(`Encore simplifiable : ${num} et ${den} sont tous les deux dans la table de ${g}.`);
+  }
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -19087,10 +19948,10 @@
     D14,
     // (Lot 5e-B2 : diviser par un décimal, construit à sa taille réservée.)
     D15,
-    reserveSansPalier("F7", "Simplifier", "15/35", 2),
+    FQ_FICHES.F7,
     F10,
-    reserveSansPalier("F12", "Multiplier deux fractions", "2/3 × 5/7", 2),
-    reserveSansPalier("F13", "Inverse et division", "5 ÷ 1/2", 3),
+    FQ_FICHES.F12,
+    FQ_FICHES.F13,
     P1,
     P2,
     reserveSansPalier("P3", "Pourcentages composés", "20 % de 120", 3),
@@ -19125,7 +19986,7 @@
     L1,
     // (Lot 5e-C2b : le calcul littéral, ses trois étoiles de 5e.)
     L2,
-    reserveSansPalier("F15", "Plusieurs opérations avec des fractions", "1/3 + 1/4 × 2", 2),
+    FQ_FICHES.F15,
     reserveSansPalier("M14", "Facteurs premiers", "60", 1)
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
@@ -19399,6 +20260,16 @@
     "R5-3": parFormes(["trois facteurs", "m-trois-pair", "m-trois-impair"], ["quatre facteurs", "m-quatre"], ["cinq facteurs", "m-cinq"]),
     "R6-1": parFormes(["somme de deux négatifs", "s-somme-neg"], ["produit de deux négatifs", "s-produit-neg"], ["somme de signes contraires", "s-somme-contr"], ["produit de signes contraires", "s-produit-contr"]),
     "R6-2": parFormes(["le produit d’abord, à gauche", "e-prod-g"], ["la parenthèse, puis le produit", "e-par-fois", "e-fois-par"], ["le quotient d’abord", "e-quot-g", "e-quot-d"], ["le produit d’abord, à droite", "e-prod-d"]),
+    // (Lot 4e-A2 : les fractions × et ÷, une sorte par cas de la carte ; la
+    // fraction négative est un cas, pas une sorte — un calcul par « Je
+    // tente », AXES_TENTATIVE et RARES_TENTATIVE.)
+    "F7-1": parFormes(["plus petite que 1", "fs-table"], ["plus grande que 1", "fs-grand"], ["dans la table de 10", "fs-dix"]),
+    "F12-1": parFormes(["une fraction unitaire", "fx-unitaire"], ["deux fractions", "fx-quelconque"], ["un entier et une fraction", "fx-entier"]),
+    "F12-2": parFormes(["simplifier avant de multiplier", "fa-avant", "fa-un"], ["la fraction d’une fraction", "fa-de"]),
+    "F13-1": parFormes(["l’inverse d’une fraction", "fi-fraction"], ["l’inverse d’un entier ou d’une fraction unitaire", "fi-entier", "fi-unitaire"], ["l’inverse d’un décimal", "fi-decimal"], ["le produit qui fait 1", "fi-produit"]),
+    "F13-2": parFormes(["combien de parts dans un entier", "fc-entier"], ["combien de parts dans une fraction", "fc-fraction"]),
+    "F13-3": parFormes(["une fraction par une fraction", "fd-frac"], ["une fraction par un entier", "fd-par-entier"], ["un entier par une fraction", "fd-entier"]),
+    "F15-1": parFormes(["le produit d’abord", "fo-prod"], ["la parenthèse, puis le produit", "fo-par-fois"], ["le quotient d’abord", "fo-quot"], ["la parenthèse, puis le quotient", "fo-par-quot"]),
     // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
     // de la carte v3 ; « De gauche à droite » : choix de Gwenaël du 03/12.)
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷ — une
@@ -20618,7 +21489,13 @@
     // (Lot 4e-A1 : les deux quotients négatifs de la carte, « 28 ÷ (−7) » et
     // « −36 ÷ 4 », tombent tous les deux ; le facteur manquant à gauche et à
     // droite.)
-    "R5-2": c => (c.forme === "m-quot-neg" ? [c.donnees.dividende < 0 ? "dividende négatif" : "diviseur négatif"] : c.donnees.trou !== undefined ? [`la case ${c.donnees.trou ? "à droite" : "à gauche"}`] : [])
+    "R5-2": c => (c.forme === "m-quot-neg" ? [c.donnees.dividende < 0 ? "dividende négatif" : "diviseur négatif"] : c.donnees.trou !== undefined ? [`la case ${c.donnees.trou ? "à droite" : "à gauche"}`] : []),
+    // (Lot 4e-A2 : une fraction négative dans chaque « Je tente » de
+    // « Fraction × fraction », « Diviser par une fraction » et « Deux
+    // opérations » — une seule, RARES_TENTATIVE.)
+    "F12-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
+    "F13-3": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
+    "F15-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : [])
   });
   // Le nombre qui tourne d'un « Je tente » à l'autre (tiré à égalité de
   // chances parmi ceux du niveau, au lieu d'en suivre les fréquences).
@@ -20708,7 +21585,11 @@
   // calcul par « Je tente », ni plus ni moins : AXES_TENTATIVE le fait
   // tomber.)
   const grandQuotient = calcul => Boolean(calcul && calcul.module === "D15" && calcul.niveau === 2 && calcul.reponse > 10);
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient]);
+  // (Lot 4e-A2 : une fraction négative, un calcul par « Je tente » ; le
+  // produit qui fait 1, « 3/4 × 4/3 », un calcul au plus.)
+  const fractionNegative = calcul => Boolean(calcul && /^F1[235]$/.test(calcul.module) && calcul.fq && calcul.donnees && calcul.donnees.signe);
+  const produitUn = calcul => Boolean(calcul && calcul.module === "F12" && calcul.forme === "fa-un");
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient, fractionNegative, produitUn]);
   // Lot 5e-D « l'audit de la 5e » (04/12/2026, règle 32, choix de Gwenaël) :
   // CHAQUE SORTE AU MOINS DEUX FOIS dans un « Je tente », un cas rare une
   // fois. Avec une erreur permise, une sorte qui ne tombait qu'une fois
@@ -20733,6 +21614,8 @@
     // Lot 4e-A1 (04/12/2026) : « Relatifs : × et ÷ », de la 4e — la règle 32
     // dès la construction (chaque sorte deux fois, aucune sorte rare).
     "R5-1": {}, "R5-2": {}, "R5-3": {}, "R6-1": {}, "R6-2": {},
+    // Lot 4e-A2 (05/12/2026) : « Fractions : × et ÷ », de la 4e.
+    "F7-1": {}, "F12-1": {}, "F12-2": {}, "F13-1": {}, "F13-2": {}, "F13-3": {}, "F15-1": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
     // une sorte pouvait être ratée en entier, et dix autres où elle l'était
@@ -20884,6 +21767,15 @@
   // nombre de départ, quand ce nombre change d'un calcul à l'autre dans le
   // niveau (994 + 8 et 994 + 9 ; pas le 9 d'« Ajouter 9 »).
   function presquePareils(a, b, cible) {
+    // (Lot 4e-A2 : les fractions × et ÷ — les mêmes nombres dans un autre
+    // ordre ou à un signe près, « 2/3 × 4/5 » et « 4/5 × 2/3 », « 3/4 de
+    // 2/9 » et « 3/4 × 2/9 », ou la même réponse au signe près : presque
+    // pareils.)
+    if (a.fq && b.fq && a.module === b.module) {
+      const tries = c => fqNombres(c).slice().sort((x, y) => x - y).join(" ");
+      if (tries(a) === tries(b)) return true;
+      if (fqEgal([Math.abs(a.fq.r[0]), a.fq.r[1]], [Math.abs(b.fq.r[0]), b.fq.r[1]])) return true;
+    }
     // (Lot 4e-A1 : les relatifs × et ÷ — les mêmes nombres, au signe et à
     // la place près, « (−5) × 3 » et « 5 × (−3) », « 28 ÷ (−7) » et
     // « (−7) × □ = 28 », « −3 + (−5) » et « −3 × (−5) » : jamais le même
@@ -21800,6 +22692,30 @@
     "e-fois-par": "d’abord la parenthèse",
     "e-quot-g": "le quotient d’abord",
     "e-quot-d": "le quotient d’abord",
+    // (Lot 4e-A2 : les fractions × et ÷.)
+    "fs-table": "une table où sont les deux nombres",
+    "fs-grand": "une fraction plus grande que 1",
+    "fs-dix": "la table de 10",
+    "fx-unitaire": "une fraction unitaire",
+    "fx-quelconque": "les numérateurs entre eux, les dénominateurs entre eux",
+    "fx-entier": "un entier fois une fraction",
+    "fa-avant": "je barre avant de multiplier",
+    "fa-de": "« de », c’est ×",
+    "fa-un": "tout se barre : il reste 1",
+    "fi-fraction": "l’inverse d’une fraction",
+    "fi-entier": "l’inverse d’un entier",
+    "fi-unitaire": "l’inverse d’une fraction unitaire",
+    "fi-decimal": "l’inverse d’un décimal : d’abord la fraction",
+    "fi-produit": "le produit qui fait 1",
+    "fc-entier": "combien de parts dans un entier",
+    "fc-fraction": "combien de parts dans une fraction",
+    "fd-frac": "multiplier par l’inverse",
+    "fd-par-entier": "diviser par un entier",
+    "fd-entier": "un entier divisé par une fraction",
+    "fo-prod": "le produit d’abord",
+    "fo-par-fois": "d’abord la parenthèse",
+    "fo-quot": "le quotient d’abord",
+    "fo-par-quot": "d’abord la parenthèse",
     // (Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.)
     "f-commun": "un multiple commun plus petit que le produit",
     "f-premiers": "des dénominateurs sans diviseur commun",
@@ -22715,6 +23631,10 @@
     ...Object.fromEntries(["m-neg-gauche", "m-neg-droite", "m-deux-neg", "m-decimal", "m-quot-neg", "m-quot-pos", "m-manque-neg", "m-manque-pos",
       "m-trois-pair", "m-trois-impair", "m-quatre", "m-cinq"].map(f => [`R5|${f}`, mulMethode])),
     ...Object.fromEntries(["s-somme-neg", "s-produit-neg", "s-somme-contr", "s-produit-contr", "e-prod-g", "e-par-fois", "e-fois-par", "e-quot-g", "e-quot-d", "e-prod-d"].map(f => [`R6|${f}`, mulMethode])),
+    // (Lot 4e-A2 : les fractions × et ÷.)
+    ...Object.fromEntries([["F7", ["fs-table", "fs-grand", "fs-dix"]], ["F12", ["fx-unitaire", "fx-quelconque", "fx-entier", "fa-avant", "fa-de", "fa-un"]],
+      ["F13", ["fi-fraction", "fi-entier", "fi-unitaire", "fi-decimal", "fi-produit", "fc-entier", "fc-fraction", "fd-frac", "fd-par-entier", "fd-entier"]],
+      ["F15", ["fo-prod", "fo-par-fois", "fo-quot", "fo-par-quot"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, fqMethode]))),
     // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
     ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "f-plus-un"].map(f => [`F10|${f}`, decMethode])),
     ...Object.fromEntries(["pc-decimal", "pc-pourcent", "pc-dec-frac", "pc-frac-pct", "pc-pct-frac"].map(f => [`P1|${f}`, decMethode])),
@@ -23606,6 +24526,7 @@
     "R1-1": recetteRelatifs, "R2-1": recetteRelatifs, "R3-1": recetteRelatifs, "R2-2": recetteRelatifs, "R4-1": recetteRelatifs, "R4-2": recetteRelatifs,
     // Lot 4e-A1 : les relatifs × et ÷.
     "R5-1": recetteMul, "R5-2": recetteMul, "R5-3": recetteMul, "R6-1": recetteMul, "R6-2": recetteMul,
+    "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq,
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
     "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,

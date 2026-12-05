@@ -131,6 +131,14 @@ function phraseVraie(texte, calcul) {
     if (deux.flat().some(v => v === null)) return null;
     return deux.every(membres => membres.every(v => proches(v, membres[0])));
   }
+  // (Lot 4e-A2 : « En haut, il reste : 1 » — ce qui reste du numérateur,
+  // du dénominateur, une fois les facteurs communs barrés.)
+  if ((m = /^En (haut|bas), il reste : (\d+)$/.exec(t)) && calcul.fq) return Number(m[2]) === calcul.fq[m[1]];
+  // (« L’inverse de 0,4 = 5/2 » : le produit des deux vaut 1.)
+  if ((m = /^l’inverse de (.+) = (.+)$/.exec(t))) {
+    const [a, b] = [evaluer(m[1]), evaluer(m[2])];
+    return a === null || b === null ? null : proches(a * b, 1);
+  }
   // (Lot « décomposition en deux cases » : « Dans la table de 7, juste avant
   // 51 : 49 » — le plus grand multiple de 7 qui ne dépasse pas 51.)
   if ((m = /^Dans la table de (\d+), juste avant (\d+) : (\d+)$/.exec(t))) {
@@ -160,7 +168,7 @@ const vertsDe = svg => (svg.match(new RegExp(`(fill|stroke)="${VERT}"`, "g")) ||
 const viewBox = svg => svg.match(/viewBox="([^"]+)"/)[1];
 // Les fractions et les décimaux de F1 : une graduation (« 1 », « 0,2 ») n'est
 // pas une réponse écrite trop tôt — leur contrôle est à part.
-const FRACTIONS = new Set(["F1", "F2", "F3", "F5", "F6", "F8", "F4", "F9", "F11"]);
+const FRACTIONS = new Set(["F1", "F2", "F3", "F5", "F6", "F8", "F4", "F9", "F11", "F7", "F12", "F13", "F15"]); // (lot 4e-A2 : les fractions × et ÷)
 
 function verifierDessins(cle, calcul, ecris) {
   const id = cle.split("-")[0];
@@ -282,7 +290,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 197, "lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 204, "lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
@@ -304,7 +312,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
     // (Le calcul de la leçon est, par définition, un calcul de la leçon.)
     const {calcul, ecris} = {calcul: lecon.calculs.ecris, ecris: lecon.ecris};
-    const ecrite = avecReponse(ecris.etapes[0].texte, ecris.etapes[0].reponse);
+    const ecrite = avecReponse(ecris.etapes[0].texte, ecris.etapes[0].reponse, ecris.etapes[0].ecrite);
     assert.equal(egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });

@@ -171,6 +171,10 @@ export const RECETTES = [
   // pour un élève réglé à 8, le mode professeur), les cinq étoiles des
   // relatifs × et ÷ jouées, leurs aides, le réglage de la page « Ma classe ».
   { fichier: "tests/defi-calcul-lot-4e-A1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot 4e-A2 de Défi calcul (05/12/2026) : la ligne « Fractions : × et ÷ » de la 4e — les sept étoiles
+  // jouées (la fraction en haut, puis en bas ; la touche « − »), leurs aides sans barre oblique,
+  // « Encore simplifiable » refusé sans compter, « On te montre » de « L’inverse ».
+  { fichier: "tests/defi-calcul-lot-4e-A2-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :
