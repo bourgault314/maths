@@ -5106,7 +5106,9 @@
         co(228, 96, t.hauteur, {"text-anchor": "start"});
         // (Lot 2 de la reprise, 05/12/2026 : la hauteur du toit, plus petite
         // et plus bas — « 150 cm » touchait la pente du toit.)
-        co(137, 58, t.toit, {"text-anchor": "start", "font-size": vert ? 17 : 15});
+        // (Lot 3 de la reprise : dans la correction, un peu plus haut — la
+        // virgule de « 2,5 m » frôlait le bas du toit, remarque de Code.)
+        co(137, vert ? 54 : 58, t.toit, {"text-anchor": "start", "font-size": vert ? 17 : 15});
       }
     }
     dessiner();

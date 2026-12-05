@@ -126,7 +126,7 @@
     {n: 2, nom: "Le CM1", classes: "CM1", ceinture: "orange", couleur: "#f58220"},
     {n: 3, nom: "Le CM2", classes: "CM2", ceinture: "verte", couleur: "#147447"},
     {n: 4, nom: "La 6e", classes: "6e", ceinture: "bleue", couleur: "#0b67b2"},
-    {n: 5, nom: "La 5e", classes: "5e", ceinture: "marron", couleur: "#7a4a24"},
+    {n: 5, nom: "La 5e", classes: "5e", ceinture: "violette", couleur: "#7b42b4"},
     {n: 6, nom: "La 4e et la 3e", classes: "4e · 3e", ceinture: "noire", couleur: "#1f2329"}
   ];
 
@@ -387,8 +387,8 @@
       // cartes des repères disent tout, le texte s'en va.
       retenir: "",
       cahier: "Je les note dans mon cahier et je les apprends par cœur.",
-      // (Après À toi, la même liste revient avant Je valide : on la relit.)
-      cahierApres: "Je relis mes repères, puis je valide.",
+      // (Après À toi, la même liste revient : on la relit.)
+      cahierApres: "Je relis mes repères dans mon cahier.",
       reperes: ["l1", "l10", "l15", "l13", "l14", "m7", "m4", "m6", "c2", "c3"]
     },
     // Lot R1-refonte (Gwenaël, 18/11) : trois travaux séparés, un par
@@ -2074,9 +2074,9 @@
     ["Q11", 54, "Q11", {sortes: ["inverse", "carte"], rares: ["aire"]}],
     // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
     ["Q2b", 55, "Q2", {sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
-    ["C9b", 56, "C9", {sortes: ["somme", "deux", "intrus"], trois: ["intrus"], nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
-    ["D3b", 57, "D3", {sortes: ["duree", "depart"], rares: ["jours"], nom: "Durées avec des secondes"}],
-    ["P6b", 58, "P6", {sortes: ["mantisse", "grand"], rares: ["volume"], nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
+    ["C9b", 56, "C9", {sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
+    ["D3b", 57, "D3", {sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
+    ["P6b", 58, "P6", {sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
     ["Q9b", 59, "Q9", {sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
@@ -2091,6 +2091,9 @@
       : o.choix ? TENTE.toutChoix
         : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length));
     return {code, rang, etape: codeEtape, palier: e.palier, famille: e.famille, classe: e.classe,
+      // (Lot 3 : l'exemple écrit dans le panneau de l'étoile ; celui de l'étape,
+      // sauf pour une étoile coupée.)
+      exemple: typo(o.ex || (o.nom ? "" : e.exemple) || ""),
       nom: o.nom ? typo(o.nom) : e.nom, nomCourt: o.court ? typo(o.court) : o.nom ? typo(o.nom) : e.nomCourt,
       sortes, rares, hors: (o.hors || []).slice(), trois: (o.trois || []).slice(), parCoeur: coeur, toutChoix: Boolean(o.choix),
       // (Gwenaël, 05/12 : aucune erreur permise dans une étoile tout en choix.)

@@ -11,23 +11,20 @@
 //
 // Ce qui est joué (hasard figé : Math.random = 0,5 ; la page donne au test
 // la question à l'écran, MATHSGO_DEFI_CONVERSIONS_ECRAN.question(), pour y
-// répondre juste ou faux — lot 3a : les séries mêlées et sans les questions
-// déjà vues ne se recalculent plus de l'extérieur) :
-//   - l'accueil d'un nouveau visiteur, sans pied de page ;
-//   - « Mes premiers repères » de bout en bout : On te montre, À toi (une
-//     erreur, « Je ne sais pas »), À retenir, puis Je valide JUSTE APRÈS
-//     (lot 3a : une erreur corrigée tout de suite, « Je ne sais pas »), la
-//     coche le jour même ;
-//   - une séance avec des étapes qui reviennent : « Je me souviens » (une
-//     erreur, « Je ne sais pas »), Je valide mêlé (3 questions des étapes
-//     d'avant aux places 3, 6 et 9), « Avant de partir », l'étape suivante ;
-//   - la ceinture jaune gagnée, puis l'accueil avec ses étoiles ;
-//   - « Effacer mon historique » posé par-dessus l'écran ;
-//   - Mon parcours, Mon carnet, Comment ça marche ?, le mode professeur et
-//     « Voir une série » ;
-//   - (audit du 12/11) le concret de On te montre : le verre doseur, la
-//     balance (10 tablettes), l'horloge ; et dans À toi des durées, chaque
-//     question tient dans sa largeur (elles sortaient de l'écran).
+// répondre juste ou faux). Lot 3 de la reprise (05/12/2026) : la carte à
+// étoiles de Défi calcul a remplacé le parcours guidé.
+//   - le premier jour : la carte d'un nouveau visiteur, le panneau d'une
+//     étoile, « Je tente » raté (rien n'est corrigé pendant le test, les
+//     erreurs corrigées à la fin), « J'apprends » de bout en bout (On te
+//     montre, À toi, À retenir, l'étoile gagnée), « Je tente » réussi du
+//     premier coup, Mon carnet, Comment ça marche ?, Effacer mon historique ;
+//   - le lendemain : Mes conversions du jour (une erreur, la deuxième chance,
+//     l'étoile gardée, l'étoile qui part), la fin, puis l'étoile suivante ;
+//   - la ceinture jaune gagnée, « Séance terminée », la carte orange ;
+//   - le mode professeur : la carte ouverte, le panneau, « Voir une série » ;
+//   - le concret de On te montre : le verre doseur, la balance (10
+//     tablettes), l'horloge ; et dans À toi des durées, chaque question tient
+//     dans sa largeur ; les tonnes.
 // À chaque écran : le cadre tient entier dans la fenêtre. Pendant une
 // séance : RIEN NE BOUGE — question, zone d'aide, pavé et bouton gardent leur
 // place et leur taille pendant la frappe, quand la zone d'aide se remplit ou
@@ -235,44 +232,113 @@ async function glisserPoignee(page, cible) {
   await page.waitForTimeout(250);
 }
 
+
+// ------------------------------------------------------------------
+// Lot 3 de la reprise (05/12/2026) : la carte chez l'élève.
+const CLE = "mathsgo-defi-conversions-parcours";
+const E = P.E;
+async function stocke(page) {
+  return page.evaluate(cle => JSON.parse(localStorage.getItem(cle)), CLE);
+}
+// Toucher une étoile de la carte (son panneau s'ouvre).
+async function toucherEtoile(page, code) {
+  const palier = CARTE.etoile(code).palier;
+  await page.locator(".ce-onglet").nth(palier - 1).click();
+  await page.locator(`.ce-case[data-code="${code}"]`).click();
+  await page.waitForTimeout(60);
+}
+// « Je ne sais pas » pendant « Je tente » : pas de correction, on avance.
+async function jeNeSaisPasTente(page) {
+  const q = await ici(page);
+  await page.locator("#cadre .jnsp").click();
+  await page.waitForTimeout(950);
+  return q;
+}
+// « Je tente » jusqu'au bout : `faux` (les places ratées), `jnsp`.
+async function jouerTente(page, ou, taille, {faux = [], jnsp = [], captures = false} = {}) {
+  const total = Number((await page.locator(".bseance .chip").textContent()).split("/")[1]);
+  const avant = await places(page);
+  const vus = [];
+  for (let k = 0; k < total; k += 1) {
+    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}/${total}`, `${ou} : question ${k + 1}`);
+    memesPlaces(avant, await places(page), `${ou}, Je tente ${k + 1}`);
+    await tientEntier(page, `${ou}, Je tente ${k + 1}`);
+    await questionEntiere(page, `${ou}, Je tente ${k + 1}`);
+    if (k === 0 && captures) await capture(page, taille, "03-je-tente");
+    if (jnsp.includes(k)) vus.push(await jeNeSaisPasTente(page));
+    else if (faux.includes(k)) {
+      vus.push(await repondre(page, false));
+      // Pas de correction pendant le test (choix de Gwenaël du 05/12).
+      assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count(), 0, `${ou} : pas de correction pendant « Je tente »`);
+      assert.equal(await page.locator(".zone .dix i.ko").count(), faux.concat(jnsp).filter(x => x <= k).length, `${ou} : la case de l'erreur`);
+      if (captures) await capture(page, taille, "04-je-tente-apres-erreur");
+      await page.waitForTimeout(800);
+    } else vus.push(await repondre(page));
+  }
+  assert.equal(new Set(vus.map(q => q.cle)).size, total, `${ou} : des questions toutes différentes`);
+  return vus;
+}
+
 async function scenarioPremierJour(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille);
   const ou = `${taille.nom} premier jour`;
-  await tientEntier(page, `${ou}, accueil`);
+  await tientEntier(page, `${ou}, la carte`);
   assert.equal(await page.locator("footer, .site-footer").count(), 0, "pas de pied de page");
-  assert.equal(await page.getByText("Mes premiers repères").count(), 1);
-  assert.equal(await page.getByText("Tu connais déjà").count(), 1);
-  // Lot 3a : pas de « Je me souviens » le premier jour ; les six ceintures.
-  assert.equal(await page.locator(".etape3 div").count(), 2, "le premier jour : J'apprends, Je valide");
-  assert.equal(await page.locator(".cc-rang .cc").count(), 6, "les six ceintures");
-  assert.equal(await page.locator(".cc-rang .cc.gagnee").count(), 0);
-  await capture(page, taille, "01-accueil");
+  assert.equal(await page.locator(".ce-onglet").count(), 6, "les six ceintures");
+  assert.equal(await page.locator(".ce-porteur").getByText("Ceinture jaune").count(), 1);
+  assert.equal(await page.locator(".ce-case").count(), 10, "les 10 étoiles de la ceinture jaune");
+  assert.equal(await page.locator(".ce-case.aGagner").count(), 5, "la première étoile de chaque ligne est ouverte");
+  assert.equal(await page.locator(".ce-case.fermee").count(), 5);
+  assert.equal(await page.locator(".ce-case.suivante").getAttribute("data-code"), "R1");
+  assert.equal(await page.getByText("Tu connais déjà").count(), 0, "plus de « Tu connais déjà ? »");
+  assert.equal(await page.getByText("Mes conversions du jour").count(), 0, "rien ne revient le premier jour");
+  await capture(page, taille, "01-carte");
+  // Une étoile fermée : son panneau dit laquelle gagner d'abord.
+  await page.locator('.ce-case[data-code="R2"]').click();
+  assert.equal(await page.locator("#voile .ce-phrase").getByText("D'abord").count(), 1);
+  assert.equal(await page.locator("#voile").getByText("Je tente").count(), 0, "une étoile fermée ne se tente pas");
+  await page.locator(".ce-fermer").click();
+  // Le panneau de la première étoile : Je tente, J'apprends.
+  await toucherEtoile(page, "R1");
+  assert.equal(await page.locator("#voile .ce-choix .btn").count(), 2);
+  assert.equal(await page.locator("#voile").getByText("10 questions · 9 justes pour gagner").count(), 1);
+  await capture(page, taille, "02-panneau");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#voile").isHidden(), true, "Échap ferme le panneau");
+  // « Commencer » : l'étoile proposée, par « Je tente ».
   await bouton(page, "Commencer");
-  // (Lot R1-refonte : « Mes premiers repères », un temps par repère, puis la
-  // liste à recopier, avant À toi.)
+  assert.equal(await page.locator(".bseance").getByText("Je tente").count(), 1);
+  await jouerTente(page, ou, taille, {faux: [3], jnsp: [5], captures: true});
+  assert.equal(await page.getByText("Pas encore.").count(), 1);
+  assert.equal(await page.getByText("8 justes sur 10 · il en faut 9").count(), 1);
+  assert.equal(await page.locator(".corr div").count(), 2, "les deux erreurs corrigées à la fin");
+  assert.equal(await page.locator(".corr").getByText("je ne savais pas").count(), 1);
+  await tientEntier(page, `${ou}, pas encore`);
+  await capture(page, taille, "05-pas-encore");
+  let s = await stocke(page);
+  assert.equal(s.version, 3);
+  assert.equal(s.etoiles.R1[E.boite], 0);
+  assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
+  // J'apprends : On te montre (un temps par repère), la liste, À toi.
+  await bouton(page, "J'apprends");
   const nTemps = await page.evaluate(() => window.MATHSGO_CONVERSIONS_CARTE.etape("R1").apprends.length);
-  assert.equal(nTemps, 10, "dix repères");
   for (let i = 0; i < nTemps; i += 1) {
     await tientEntier(page, `${ou}, on te montre ${i + 1}`);
-    if (i === 0) await capture(page, taille, "02-on-te-montre");
+    if (i === 0) await capture(page, taille, "06-on-te-montre");
     await bouton(page, "Suivant");
-    // « Suivant » sans le geste le joue : on reste sur ce temps.
     await page.waitForTimeout(i ? 50 : 3500);
     if (await page.locator(".bseance .chip").count() && (await page.locator(".bseance .chip").textContent()).replace(/\s/g, "") === `${i + 1}/${nTemps}`) await bouton(page, "Suivant");
   }
   assert.equal(await page.locator(".liste-avant .carte-rep").count(), 10, "la liste des dix repères avant À toi");
   await tientEntier(page, `${ou}, la liste à recopier`);
-  await capture(page, taille, "02b-liste-a-recopier");
   await bouton(page, "À toi");
-  // À toi : une erreur, « Je ne sais pas », puis juste jusqu'au bout. Rien ne bouge.
   const avant = await places(page);
   await tientEntier(page, `${ou}, à toi`);
-  await capture(page, taille, "03-a-toi-outil");
+  await capture(page, taille, "07-a-toi-outil");
   await repondre(page, false);
   memesPlaces(avant, await places(page), `${ou}, après une erreur`);
-  await capture(page, taille, "04-a-toi-erreur");
+  await capture(page, taille, "08-a-toi-erreur");
   await bouton(page, "Suivant");
-  memesPlaces(avant, await places(page), `${ou}, la question après l'erreur`);
   await jeNeSaisPas(page);
   memesPlaces(avant, await places(page), `${ou}, après « Je ne sais pas »`);
   await bouton(page, "Suivant");
@@ -284,271 +350,255 @@ async function scenarioPremierJour(navigateur, base, taille) {
   }
   assert.ok(await page.locator(".retenir, .cahier").count(), "À retenir après « À toi »");
   await tientEntier(page, `${ou}, à retenir`);
-  assert.equal(await page.getByText("Je valide s'ouvre demain").count(), 0, "lot 3a : plus d'attente");
-  await capture(page, taille, "05-a-retenir");
-  let stocke = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-parcours")));
-  assert.equal(stocke.version, 2);
-  assert.equal(stocke.etapes.R1[1], JOUR, "« À toi » réussi enregistré");
-  assert.equal(stocke.etapes.R1[2], null, "pas encore validée");
-  // Je valide, juste après : une erreur à la 4e, corrigée tout de suite ;
-  // « Je ne sais pas » à la 6e. Rien ne bouge.
-  await bouton(page, "Je valide");
-  assert.equal(await page.locator(".bseance").getByText("Je valide").count(), 1);
-  const vus = [];
-  const avantV = await places(page);
-  for (let k = 0; k < 10; k += 1) {
-    memesPlaces(avantV, await places(page), `${ou}, Je valide ${k + 1}`);
-    if (k === 3) {
-      vus.push(await repondre(page, false));
-      memesPlaces(avantV, await places(page), `${ou}, Je valide après l'erreur`);
-      assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count(), 1, "la correction tout de suite");
-      assert.equal(await page.getByText("Tu verras la correction à la fin.").count(), 0);
-      await tientEntier(page, `${ou}, Je valide, la correction`);
-      await capture(page, taille, "06-je-valide-erreur");
-      await bouton(page, "Suivant");
-    } else if (k === 5) {
-      vus.push(await jeNeSaisPas(page));
-      memesPlaces(avantV, await places(page), `${ou}, Je valide après « Je ne sais pas »`);
-      await bouton(page, "Suivant");
-    } else vus.push(await repondre(page));
-  }
-  assert.equal(new Set(vus.map(q => q.cle)).size, 10, "dix questions différentes");
-  assert.equal(await page.getByText("Étape validée").count(), 1);
-  assert.equal(await page.locator(".corr div").count(), 2, "les deux erreurs rappelées à la fin");
-  assert.equal(await page.locator(".corr").getByText("je ne savais pas").count(), 1);
-  await tientEntier(page, `${ou}, validée`);
-  await capture(page, taille, "07-validee");
-  stocke = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-parcours")));
-  assert.equal(stocke.etapes.R1[2], JOUR, "la coche le jour même");
-  assert.equal(stocke.etapes.R1[3], 1);
-  const s = Object.values(stocke.seances);
-  assert.equal(s.length, 1);
-  assert.deepEqual([s[0][1], s[0][2], s[0][3], s[0][4]], [1, 1, 1, 1], "séance : étape R1, On te montre vu, À toi réussi, Je valide réussie");
-  // Revenu à l'accueil : l'étape suivante ; rien à se rappeler aujourd'hui.
-  await bouton(page, "Accueil");
+  await capture(page, taille, "09-a-retenir");
+  // La leçon finie donne l'étoile : boîte 2, elle revient demain.
+  s = await stocke(page);
+  assert.equal(s.etoiles.R1[E.boite], 2, "la leçon donne l'étoile, en boîte 2");
+  assert.equal(s.etoiles.R1[E.echeance], P.ajouterJours(JOUR, 1));
+  assert.equal(s.etoiles.R1[E.gagnee], JOUR);
+  await bouton(page, "Continuer");
+  assert.equal(await page.getByText("Étoile gagnée").count(), 1);
+  assert.equal(await page.getByText("Elle revient demain").count(), 1);
+  await tientEntier(page, `${ou}, étoile gagnée`);
+  await capture(page, taille, "10-etoile-gagnee");
+  // « Étoile suivante » : R2, tout en choix, aucune erreur permise ; du
+  // premier coup : boîte 2 comme les autres (choix de Gwenaël, 05/12), elle
+  // revient demain.
+  await bouton(page, "Étoile suivante");
+  assert.equal(await page.locator(".bseance small").getByText("Quelle unité choisir").count(), 1);
+  assert.equal(await page.getByText("8 justes sur 8 pour gagner").count(), 1);
+  await jouerTente(page, `${ou} R2`, taille);
+  assert.equal(await page.getByText("Étoile gagnée").count(), 1);
+  assert.equal(await page.getByText("Du premier coup").count(), 1);
+  assert.equal(await page.getByText("Elle revient demain").count(), 1);
+  await tientEntier(page, `${ou}, du premier coup`);
+  await capture(page, taille, "11-du-premier-coup");
+  s = await stocke(page);
+  assert.equal(s.etoiles.R2[E.boite], 2);
+  assert.equal(s.etoiles.R2[E.echeance], P.ajouterJours(JOUR, 1));
+  const se = Object.values(s.seances);
+  assert.equal(se.length, 1, "une séance");
+  assert.deepEqual([se[0][P.I.tentes], se[0][P.I.reussis], se[0][P.I.lecons], se[0][P.I.gagnees]], [2, 1, 1, 2], "séance : 2 « Je tente », 1 réussi, 1 leçon, 2 étoiles");
+  // La carte : deux étoiles, la suivante proposée ; rien à revoir aujourd'hui.
+  await bouton(page, "La carte");
   await page.reload();
   await page.waitForSelector("#cadre > *");
-  assert.equal(await page.locator(".carte.bleue").getByText("Quelle unité choisir").count(), 1);
-  assert.equal(await page.locator(".etape3 div").count(), 2, "rien ne revient le jour même");
-  await tientEntier(page, `${ou}, accueil le même jour`);
-  // Effacer mon historique : par-dessus, rien ne bouge derrière.
-  const cadreAvant = await page.locator("#cadre").boundingBox();
-  await page.getByText("Effacer mon historique").click();
-  assert.ok(await page.locator("#voile").isVisible());
-  assert.deepEqual(await page.locator("#cadre").boundingBox(), cadreAvant, "le cadre ne bouge pas sous la question");
-  await capture(page, taille, "08-effacer");
-  await page.getByText("Oui, tout effacer").click();
-  assert.equal(await page.getByText("Commencer").count(), 1);
-  const efface = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-parcours")));
-  assert.deepEqual(efface, {version: 2, epoque: 1, etapes: {}, reperes: {}, seances: {}});
+  assert.equal(await page.locator(".ce-case.gagnee").count(), 2);
+  assert.equal(await page.locator(".ce-porteur").getByText("2 étoiles sur 10").count(), 1);
+  assert.equal(await page.locator(".ce-continuer").getByText("Continuer").count(), 1);
+  assert.equal(await page.locator(".ce-case.suivante").getAttribute("data-code"), "P1");
+  await tientEntier(page, `${ou}, la carte après`);
+  await capture(page, taille, "12-carte-deux-etoiles");
+  // Une étoile gagnée : son panneau, « Revoir la leçon ».
+  await toucherEtoile(page, "R1");
+  assert.equal(await page.locator("#voile").getByText("Elle revient demain").count(), 1);
+  assert.equal(await page.locator("#voile").getByText("Revoir la leçon").count(), 1);
+  assert.equal(await page.locator("#voile").getByText("Je tente").count(), 0);
+  await capture(page, taille, "13-panneau-gagnee");
+  await page.locator(".ce-fermer").click();
+  // Mon carnet : les repères de l'étoile gagnée.
+  await bouton(page, "Mon carnet");
+  assert.equal(await page.locator(".carnet .carte-rep").count(), 10);
+  await tientEntier(page, `${ou}, carnet`);
+  await capture(page, taille, "14-carnet");
+  await page.locator(".tete-ecran .rond").click();
+  // Mes boîtes : les deux étoiles gagnées sont dans la boîte 2 ; toucher une
+  // étoile ouvre son panneau sur la carte.
+  await bouton(page, "Mes boîtes");
+  assert.equal(await page.locator(".bo-rang").count(), 7);
+  assert.equal(await page.locator('.bo-rang[data-boite="2"] .bo-etoile').count(), 2);
+  assert.equal(await page.locator(".bo-etoile").count(), 2);
+  await tientEntier(page, `${ou}, mes boîtes`);
+  await capture(page, taille, "14b-mes-boites");
+  await page.locator('.bo-etoile[data-code="R1"]').click();
+  assert.equal(await page.locator("#voile").getByText("Revoir la leçon").count(), 1);
+  await page.locator(".ce-fermer").click();
+  await page.locator(".ce-aide").click();
+  assert.equal(await page.getByText("Une carte d'étoiles").count(), 1);
+  await tientEntier(page, `${ou}, comment ça marche`);
+  await capture(page, taille, "15-comment-ca-marche");
+  await page.locator(".tete-ecran .rond").click();
+  // « Effacer mon historique », par-dessus l'écran.
+  await bouton(page, "Effacer mon historique");
+  await capture(page, taille, "16-effacer");
+  await bouton(page, "Non, je garde tout");
+  assert.equal((await stocke(page)).etoiles.R1[E.boite], 2);
+  await bouton(page, "Effacer mon historique");
+  await bouton(page, "Oui, tout effacer");
+  assert.equal(await page.locator(".ce-case.gagnee").count(), 0);
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
 
+// Le lendemain : « Mes conversions du jour ». Trois étoiles reviennent.
+// R1 : juste (elle monte). R2 (tout en choix, deux questions) : la 2e
+// fausse, la deuxième chance juste (rien ne bouge, elle revient demain).
+// P1 : fausse deux fois (elle part).
 async function scenarioLendemain(navigateur, base, taille) {
-  // Quatre étapes validées les jours d'avant (elles reviennent toutes
-  // aujourd'hui), « À toi » de la cinquième réussi ce matin : la séance
-  // commence par « Je me souviens », puis Je valide (mêlé).
+  const hier = P.ajouterJours(JOUR, -1);
   let p = P.creer();
-  [["R1", "2026-11-05"], ["R2", "2026-11-06"], ["P1", "2026-11-07"], ["C1", "2026-11-09"]].forEach(([c, d]) => {
-    p = P.marquerEntrainee(p, c, d);
-    p = P.noterValidation(p, c, true, d);
-  });
-  p = P.marquerEntrainee(p, "C2", JOUR);
-  const prets = [...CARTE.PARCOURS];
-  const souvenirs = P.tirerSouvenirs(p, JOUR, prets);
-  assert.deepEqual(souvenirs.map(x => x.code), ["R1", "R2", "P1", "C1"]);
+  ["R1", "R2", "P1"].forEach(c => { p = P.gagner(p, c, hier, {parTente: false}).parcours; });
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
   const ou = `${taille.nom} lendemain`;
-  assert.deepEqual(await page.locator(".etape3 div").allTextContents(), ["①Je me souviens", "✓J'apprends", "③Je valide"]);
-  await tientEntier(page, `${ou}, accueil`);
-  await capture(page, taille, "09-accueil-souvenirs");
-  await bouton(page, "C'est parti");
-  // Je me souviens : 8 questions (2 par étape, mêlées), une erreur à la 1re,
-  // « Je ne sais pas » à la 2e.
-  assert.equal(await page.locator(".bseance").getByText("Je me souviens").count(), 1);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/8");
+  await tientEntier(page, `${ou}, la carte`);
+  assert.equal((await page.locator(".ce-continuer small").textContent()).replace(/\s/g, " "), "D'abord : tes 3 conversions du jour");
+  await capture(page, taille, "20-carte-conversions-du-jour");
+  await bouton(page, "Continuer");
+  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
   const avant = await places(page);
-  await capture(page, taille, "10-je-me-souviens");
-  const vus = [await repondre(page, false)];
-  memesPlaces(avant, await places(page), `${ou}, Je me souviens après l'erreur`);
-  await tientEntier(page, `${ou}, Je me souviens, la correction`);
-  await capture(page, taille, "11-je-me-souviens-erreur");
+  await tientEntier(page, `${ou}, retour 1`);
+  await capture(page, taille, "21-conversions-du-jour");
+  // R1 : juste.
+  await repondre(page);
+  let s = await stocke(page);
+  assert.equal(s.etoiles.R1[E.boite], 3, "un retour juste : une boîte de plus");
+  assert.equal(s.etoiles.R1[E.echeance], P.ajouterJours(JOUR, 3));
+  // R2 : la 1re juste, la 2e fausse → correction, deuxième chance.
+  memesPlaces(avant, await places(page), `${ou}, retour 2`);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3");
+  await repondre(page);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "une étoile tout en choix : deux questions");
+  const ratee = await repondre(page, false);
+  memesPlaces(avant, await places(page), `${ou}, la correction`);
+  assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count(), 1, "la correction tout de suite");
+  await tientEntier(page, `${ou}, la correction`);
+  await capture(page, taille, "22-conversions-du-jour-erreur");
+  s = await stocke(page);
+  assert.equal(s.etoiles.R2[E.attente], 1, "la 2e question attend");
+  assert.equal(s.etoiles.R2[E.boite], 2);
+  await bouton(page, "Réessayer");
+  assert.equal(await page.locator(".zone").getByText("Deuxième chance").count(), 1);
+  memesPlaces(avant, await places(page), `${ou}, la deuxième chance`);
+  await capture(page, taille, "23-deuxieme-chance");
+  const seconde = await ici(page);
+  assert.notEqual(seconde.cle, ratee.cle, "une autre question");
+  await repondre(page);
+  await page.waitForTimeout(800);
+  s = await stocke(page);
+  assert.equal(s.etoiles.R2[E.boite], 2, "un accident : rien ne bouge");
+  assert.equal(s.etoiles.R2[E.attente], 0);
+  assert.equal(s.etoiles.R2[E.echeance], P.ajouterJours(JOUR, 1), "elle revient demain");
+  assert.ok(s.etoiles.R2[E.sorte] >= 1, "son prochain retour commencera par cette sorte");
+  // P1 : fausse deux fois.
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "3/3");
+  await repondre(page, false);
+  await bouton(page, "Réessayer");
+  await jeNeSaisPas(page);
+  memesPlaces(avant, await places(page), `${ou}, l'étoile part`);
+  assert.equal(await page.getByText("L'étoile part").count(), 1);
+  await capture(page, taille, "24-etoile-partie");
+  s = await stocke(page);
+  assert.equal(s.etoiles.P1[E.boite], 0, "deux fois fausse : l'étoile part");
+  assert.equal(s.etoiles.P1[E.perdue], 1);
+  assert.equal(s.etoiles.P1[E.gagnee], hier, "elle a été gagnée une fois");
   await bouton(page, "Suivant");
-  vus.push(await jeNeSaisPas(page));
-  memesPlaces(avant, await places(page), `${ou}, Je me souviens après « Je ne sais pas »`);
-  await bouton(page, "Suivant");
-  for (let k = 2; k < 8; k += 1) {
-    memesPlaces(avant, await places(page), `${ou}, Je me souviens ${k + 1}`);
-    vus.push(await repondre(page));
-  }
-  assert.deepEqual(vus.map(q => q.code), ["R1", "R2", "P1", "C1", "R1", "R2", "P1", "C1"], "les étapes se mêlent");
-  assert.equal(await page.getByText("6 justes sur 8").count(), 1);
-  assert.equal(await page.getByText("Ce que tu as raté revient « Avant de partir ».").count(), 1);
-  await tientEntier(page, `${ou}, fin de Je me souviens`);
-  await capture(page, taille, "12-je-me-souviens-fin");
-  let stocke = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-parcours")));
-  assert.deepEqual(["R1", "R2", "P1", "C1"].map(c => [stocke.etapes[c][5], stocke.etapes[c][6], stocke.etapes[c][7]]),
-    [[0, 1, JOUR], [0, 1, JOUR], [1, 0, JOUR], [1, 0, JOUR]], "les retours notés : R1 et R2 ratés, P1 et C1 réussis");
-  await bouton(page, "Mon étape : Je valide");
-  // Je valide mêlé : aux places 3, 6 et 9, les étapes d'avant (les plus proches d'abord).
-  const plan = P.planValidation(stocke, "C2", CARTE.etapesDuPalier(1).map(e => e.code));
-  assert.deepEqual([plan[2], plan[5], plan[8]], ["C1", "P1", "R2"]);
-  const avantV = await places(page);
-  const vv = [];
-  for (let k = 0; k < 10; k += 1) {
-    memesPlaces(avantV, await places(page), `${ou}, Je valide ${k + 1}`);
-    if (k === 2) await capture(page, taille, "13-je-valide-melange");
-    vv.push(await repondre(page));
-  }
-  assert.deepEqual(vv.map(q => q.code), plan, "Je valide suit le plan mêlé");
-  vv.forEach(q => assert.ok(!vus.some(x => x.cle === q.cle), `${ou} : « ${q.cle} » déjà vue dans Je me souviens`));
-  assert.equal(await page.getByText("Étape validée").count(), 1);
-  await tientEntier(page, `${ou}, validée`);
-  // Avant de partir : ce qui a été raté (R1, R2), redemandé ; rien n'est compté.
-  await bouton(page, "Avant de partir");
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/2");
-  await capture(page, taille, "14-avant-de-partir");
-  const avantD = await places(page);
-  const vd = [await repondre(page, false)];
-  memesPlaces(avantD, await places(page), `${ou}, Avant de partir après l'erreur`);
-  await bouton(page, "Suivant");
-  vd.push(await repondre(page));
-  assert.deepEqual(vd.map(q => q.code), ["R1", "R2"]);
-  assert.equal(await page.getByText("rien n'est compté", {exact: false}).count(), 1);
-  await tientEntier(page, `${ou}, fin de Avant de partir`);
-  await capture(page, taille, "15-avant-de-partir-fin");
-  const apres = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-parcours")));
-  assert.deepEqual(apres.etapes.R1, stocke.etapes.R1, "Avant de partir n'enregistre rien");
-  assert.equal(apres.etapes.C2[2], JOUR);
-  const s = Object.values(apres.seances);
-  assert.equal(s.length, 1);
-  assert.deepEqual([s[0][1], s[0][4], s[0][5], s[0][6], s[0][7], s[0][8]], [5, 1, 8, 6, 1, 2], "séance : C2, Je valide réussie, 8 souvenirs, 6 justes, R1 et R2 ratés");
-  // L'étape suivante enchaîne sur J'apprends.
-  await bouton(page, "Étape suivante");
-  assert.equal(await page.locator(".bseance").getByText("Les euros et les centimes").count(), 1);
-  await tientEntier(page, `${ou}, étape suivante`);
-  // Mon parcours, Mon carnet, Comment ça marche ?
-  await page.locator(".bseance .rond").click();
-  await page.getByText("Mon parcours").click();
-  await tientEntier(page, `${ou}, mon parcours`);
-  assert.equal(await page.locator(".li2.ok").count(), 5);
-  assert.equal(await page.locator(".pceinture").getByText("Ceinture jaune : 5 étapes validées sur 10").count(), 1);
-  await capture(page, taille, "16-mon-parcours");
-  // (Lot B5-2 : le palier 5 est ouvert ; plus aucun palier en préparation.)
-  await page.locator(".pal-tabs button").nth(4).click();
-  assert.equal(await page.getByText("Ce palier est en préparation").count(), 0);
-  assert.equal(await page.locator(".li2").filter({hasText: "Problèmes : plans et cartes"}).count() + await page.locator(".li2").filter({hasText: "Plans et cartes"}).count() > 0, true);
-  await page.locator(".tete-ecran .rond").click();
-  await page.getByText("Mon carnet").click();
-  await tientEntier(page, `${ou}, carnet`);
-  assert.equal(await page.locator(".carnet .carte-rep").count(), 10); // lot A2 ter : la règle (1 mm) en plus
-  await capture(page, taille, "17-carnet");
-  await page.locator(".tete-ecran .rond").click();
-  await page.getByText("Comment ça marche ?").click();
-  await tientEntier(page, `${ou}, comment ça marche`);
-  assert.equal(await page.getByText("Pour le professeur : lancer l'appli en classe").count(), 1);
-  assert.equal(await page.getByText("échauffement", {exact: false}).count(), 0, "lot 3a : plus d'échauffement");
+  assert.equal(await page.getByText("2 étoiles gardées sur 3").count(), 1);
+  await tientEntier(page, `${ou}, la fin`);
+  await capture(page, taille, "25-conversions-du-jour-fin");
+  const se = Object.values(s.seances);
+  assert.deepEqual([se[0][P.I.posees], se[0][P.I.justes], se[0][P.I.perdues]], [3, 1, 1], "séance : 3 étoiles revues, 1 juste du premier coup, 1 partie");
+  // La carte : l'étoile partie est à regagner ; le paquet est fait.
+  await bouton(page, "La carte");
+  assert.equal(await page.locator('.ce-case[data-code="P1"].aGagner').count(), 1);
+  assert.equal(await page.locator(".ce-continuer small").getByText("Ensuite").count(), 1, "le paquet du jour est fait");
+  await capture(page, taille, "26-carte-apres");
+  await toucherEtoile(page, "P1");
+  assert.equal(await page.locator("#voile").getByText("Cette étoile est partie").count(), 1);
+  await capture(page, taille, "27-panneau-partie");
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
 
-// La ceinture jaune : neuf étapes validées depuis longtemps, solides pour
-// six d'entre elles, « À toi » de la dixième réussi ce matin.
+// La ceinture jaune : la dernière étoile gagnée. Puis « Séance terminée »
+// après 10 minutes de travail (une fois).
 async function scenarioCeinture(navigateur, base, taille) {
-  const prets = [...CARTE.PARCOURS];
+  const hier = P.ajouterJours(JOUR, -1);
+  const codes = CARTE.etoilesDuPalier(1).map(e => e.code);
+  const derniere = codes[codes.length - 1];
   let p = P.creer();
-  prets.slice(0, 9).forEach((c, i) => {
-    const d = P.ajouterJours(JOUR, -(40 - i));
-    p = P.noterTest(p, c, d);
-    [1, 4, 11, 25].forEach((n, k) => { if (k < 3 || i < 6) p = P.noterRetour(p, c, true, P.ajouterJours(d, n), 100 + k); });
-  });
-  p = P.marquerEntrainee(p, prets[9], JOUR);
+  // (Gagnées avant-hier, revenues justes hier : boîte 3, rien ne revient aujourd'hui.)
+  codes.slice(0, -1).forEach(c => { p = P.noterRetour(P.gagner(p, c, P.ajouterJours(hier, -1), {parTente: true}).parcours, c, "juste", hier); });
+  p = P.noterSeance(p, {id: 7, jour: JOUR, posees: 0, justes: 0, tentes: 3, reussis: 3, lecons: 0, gagnees: 3, perdues: 0, secondes: 620}, JOUR).parcours;
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
   const ou = `${taille.nom} ceinture`;
-  assert.match(await page.locator(".acc-palier .etoiles").textContent(), /9\s★/);
-  await tientEntier(page, `${ou}, accueil`);
-  await bouton(page, "C'est parti");
-  for (let k = 0; k < 14 && !(await page.locator(".titre-fin").count()); k += 1) await repondre(page);
-  if (await page.locator(".bseance").getByText("Je me souviens").count()) await page.locator("#cadre > .btn").last().click();
-  for (let k = 0; k < 10 && !(await page.getByText("Étape validée").count()); k += 1) await repondre(page);
+  assert.equal(await page.locator(".ce-porteur").getByText("9 étoiles sur 10").count(), 1);
+  assert.equal(await page.locator(".ce-case.suivante").getAttribute("data-code"), derniere);
+  assert.equal((await page.locator(".ce-continuer").textContent()).includes("10 minutes"), false, "après 10 minutes : « Continuer » tout court");
   await bouton(page, "Continuer");
-  assert.equal(await page.getByText("Ceinture jaune !").count(), 1);
-  assert.equal(await page.locator(".ceinture-gde svg").count(), 1);
+  await jouerTente(page, ou, taille);
+  assert.equal(await page.getByText("Étoile gagnée").count(), 1);
+  await bouton(page, "Continuer");
+  assert.equal(await page.getByText("Nouvelle ceinture").count(), 1);
+  assert.equal(await page.locator(".titre-fin").getByText("Ceinture jaune").count(), 1);
   await tientEntier(page, `${ou}, ceinture gagnée`);
-  await capture(page, taille, "18-ceinture-gagnee");
+  await capture(page, taille, "30-ceinture-gagnee");
+  const s = await stocke(page);
+  assert.equal(s.ceintures[0], JOUR);
   await bouton(page, "Continuer");
-  await page.waitForTimeout(100);
-  assert.equal(await page.locator(".cc-rang .cc.gagnee").count(), 1, "la ceinture jaune sur l'accueil");
-  assert.equal(await page.locator(".cc-tete").getByText("1 sur 6").count(), 1);
-  await tientEntier(page, `${ou}, accueil avec la ceinture`);
-  await capture(page, taille, "19-accueil-ceinture");
+  // 10 minutes de travail aujourd'hui : « Séance terminée », une fois.
+  assert.equal(await page.getByText("Séance terminée").count(), 1);
+  await tientEntier(page, `${ou}, séance terminée`);
+  await capture(page, taille, "31-seance-terminee");
+  await bouton(page, "La carte");
+  assert.equal(await page.locator(".ce-onglet").first().getByText("gagnée").count(), 1);
+  assert.equal(await page.locator(".ce-porteur").getByText("Ceinture orange").count(), 1, "la carte passe à la ceinture suivante");
+  await tientEntier(page, `${ou}, la carte orange`);
+  await capture(page, taille, "32-carte-ceinture-orange");
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
 
+// Le mode professeur : la même carte, tout ouvert, rien n'est enregistré.
 async function scenarioProf(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} prof`;
-  await tientEntier(page, `${ou}, accueil`);
-  assert.equal(await page.getByText("toutes les étapes, rien n'est enregistré").count(), 1);
-  await page.getByText("Changer d'étape").click();
-  await tientEntier(page, `${ou}, changer d'étape`);
-  await page.getByText("Vers une unité plus petite").click();
-  await page.getByText("Voir une série").click();
+  assert.equal(await page.getByText("Mode professeur").count(), 1);
+  assert.equal(await page.locator(".ce-case.fermee").count(), 0, "toutes les étoiles sont ouvertes");
+  await tientEntier(page, `${ou}, la carte`);
+  await capture(page, taille, "40-prof-carte");
+  for (let n = 0; n < 6; n += 1) {
+    await page.locator(".ce-onglet").nth(n).click();
+    assert.equal(await page.locator(".ce-case").count(), CARTE.etoilesDuPalier(n + 1).length, `ceinture ${n + 1}`);
+    await tientEntier(page, `${ou}, ceinture ${n + 1}`);
+    if (n === 1) await capture(page, taille, "41-prof-carte-orange");
+  }
+  await toucherEtoile(page, "C9b");
+  assert.equal(await page.locator("#voile").getByText("Voir une série et ses réponses").count(), 1);
+  await capture(page, taille, "42-prof-panneau");
+  await page.locator("#voile").getByText("Voir une série et ses réponses").click();
+  assert.equal(await page.locator("table.serie tr").count(), CARTE.etoile("C9b").questions);
   await tientEntier(page, `${ou}, voir une série`);
-  assert.equal(await page.locator("table.serie tr").count(), 10);
-  const v = G.serie("C1", {usage: "valide", graine: GRAINE});
-  assert.equal(await page.locator("table.serie tr").first().locator(".rp").textContent(), v[0].reponseTexte);
-  await capture(page, taille, "13-voir-une-serie");
+  await capture(page, taille, "43-voir-une-serie");
+  await page.locator(".onglets button").nth(1).click();
+  assert.ok(await page.locator("table.serie tr").count() >= 10, "la série d'« À toi »");
+  await page.locator(".onglets button").nth(2).click();
+  assert.ok(await page.locator("table.serie tr").count() >= 4, "les retours");
   await page.locator(".tete-ecran .rond").click();
-  // À toi en mode prof : rien n'est enregistré ; les places tiennent.
-  await page.getByText("J'apprends : à toi").click();
-  const avant = await places(page);
-  const caseAvant = (await places(page)).case;
-  await page.keyboard.press("4");
-  await page.keyboard.press("5");
-  assert.deepEqual((await places(page)).case, caseAvant, "la case ne change pas de taille pendant la frappe");
-  // Le glisse-unité de Gwenaël (lot A2) : on fait glisser la poignée
-  // « L'unité de mesure » jusqu'à la dernière unité, au doigt (souris) ; les
-  // deux poignées vont ensemble, les zéros remplissent, rien ne bouge autour.
-  await glisserPoignee(page, page.locator(".gu2-tete button:not([disabled])").last());
-  assert.equal(await page.locator(".gu2-tete button:not([disabled])").last().evaluate(b => b.classList.contains("on")), true, `${ou} : la poignée est arrivée`);
-  // Lot 3a (« remettre les mots le chiffre des unités ») : les deux poignées
-  // partout, au téléphone comme à l'ordinateur, et elles glissent ensemble.
-  const pointes = await page.evaluate(() => [...document.querySelectorAll(".gu2-pointe")].filter(e => getComputedStyle(e).display !== "none").map(e => Math.round(e.getBoundingClientRect().x)));
-  assert.equal(pointes.length, 2, `${ou} : les deux poignées sont là`);
-  assert.equal(pointes[0], pointes[1], `${ou} : les deux poignées glissent ensemble`);
-  assert.equal(await page.locator(".gu2-poignee.dessous").evaluate(e => getComputedStyle(e).display !== "none" && e.textContent), "Le chiffre des unités");
-  // Le cadre du curseur entoure le chiffre en entier (il le coupait au téléphone).
-  const coupe = await page.evaluate(() => {
-    const c = document.querySelector(".gu2-curseur").getBoundingClientRect();
-    const u = document.querySelector(".gu2-chiffres span.unite").getBoundingClientRect();
-    return c.bottom + 0.5 < u.bottom || c.top - 0.5 > u.top;
-  });
-  assert.equal(coupe, false, `${ou} : le cadre du curseur coupe le chiffre`);
-  memesPlaces(avant, await places(page), `${ou}, glisse-unité`);
-  await tientEntier(page, `${ou}, à toi`);
-  assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-conversions-parcours")), null, "rien n'est enregistré");
+  // Une étoile gagnée devant la classe : rien n'est enregistré.
+  await toucherEtoile(page, "R2");
+  await page.locator("#voile").getByText("Je tente").click();
+  await jouerTente(page, ou, taille);
+  assert.equal(await page.getByText("Étoile gagnée").count(), 1);
+  assert.equal(await page.getByText("rien n'est enregistré").count(), 1);
+  await bouton(page, "La carte");
+  assert.equal(await page.locator(".ce-case.gagnee").count(), 0);
+  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), null, "rien n'est enregistré");
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
 
-// Le concret de On te montre (audit du 12/11) et les durées au téléphone.
 async function scenarioConcret(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} concret`;
-  const choisir = async nom => {
-    await page.getByText("Changer d'étape").click();
-    await page.locator("#cadre").getByText(nom, {exact: true}).first().click();
-  };
+  // (Lot 3 de la reprise : l'étoile sur la carte, puis son panneau.)
+  const choisir = async code => { await toucherEtoile(page, code); };
   const caseRemplie = async attendu => {
     const t = await page.locator(".q .case").first().textContent();
     assert.equal(t.replace(/\s/g, ""), attendu, `${ou} : la case de On te montre`);
   };
   // Les relations des bases : la règle, le verre doseur, la balance.
-  await choisir("Les relations des bases");
-  await page.getByText("J'apprends : on te montre").click();
+  await choisir("P1");
+  await page.locator("#voile").getByText("J'apprends").click();
   // Lot A2 ter : « Suivant » sans avoir touché le mètre joue le geste (le
   // mètre s'ouvre tout seul, la case se remplit) ; le second appui passe au
   // temps suivant.
@@ -577,7 +627,7 @@ async function scenarioConcret(navigateur, base, taille) {
   await caseRemplie("1000");
   await dessinEntier(page, `${ou}, balance`);
   await tientEntier(page, `${ou}, balance`);
-  await capture(page, taille, "15-balance");
+  await capture(page, taille, "51-balance");
   await tempsSuivant();
   assert.equal(await chip(), "8/11");
   await page.locator(".zone .metre").click();
@@ -590,7 +640,7 @@ async function scenarioConcret(navigateur, base, taille) {
   await caseRemplie("100");
   await dessinEntier(page, `${ou}, verre doseur`);
   await tientEntier(page, `${ou}, verre doseur gradué`);
-  await capture(page, taille, "14-verre-doseur");
+  await capture(page, taille, "50-verre-doseur");
   await tempsSuivant();
   await page.locator(".dessin.verre").click();
   await caseRemplie("10");
@@ -601,26 +651,26 @@ async function scenarioConcret(navigateur, base, taille) {
   await page.waitForTimeout(900);
   await caseRemplie("1");
   await tientEntier(page, `${ou}, l'autre sens`);
-  await capture(page, taille, "15-autre-sens");
-  await tempsSuivant();
+  await capture(page, taille, "52-autre-sens");
+  await page.locator(".bseance .rond").click();
   // Heures et minutes : l'horloge, 4 quarts d'heure.
-  await choisir("Heures et minutes");
-  await page.getByText("J'apprends : on te montre").click();
+  await choisir("D1");
+  await page.locator("#voile").getByText("J'apprends").click();
   for (let k = 0; k < 3; k += 1) await page.locator(".dessin.horloge").click();
   assert.equal((await page.locator(".q .case").first().textContent()).trim(), "", `${ou} : 3 quarts d'heure, pas encore`);
   await page.locator(".dessin.horloge").click();
   await caseRemplie("60");
   await dessinEntier(page, `${ou}, horloge`);
   await tientEntier(page, `${ou}, horloge`);
-  await capture(page, taille, "16-horloge");
+  await capture(page, taille, "53-horloge");
   await page.getByText("Suivant").click();
   await page.getByText("Suivant").click();
   await questionEntiere(page, `${ou}, 1 h 10 min`);
   // À toi des durées : chaque question tient dans sa largeur, rien ne bouge.
   for (const [nom, code] of [["Heures et minutes", "D1"], ["La demi-heure, le quart d'heure", "D2"]]) {
     await page.locator(".bseance .rond").click();
-    await choisir(nom);
-    await page.getByText("J'apprends : à toi").click();
+    await choisir(code);
+    await page.locator("#voile").getByText("Aller à").click();
     const avant = await places(page);
     for (let i = 0; i < 6; i += 1) {
       // (Lot « cohérence » : l'exemple tient entier, rien ne bouge autour.)
@@ -628,13 +678,13 @@ async function scenarioConcret(navigateur, base, taille) {
         await page.waitForTimeout(600);
         await tientEntier(page, `${ou}, ${code} un exemple`);
         memesPlaces({q: avant.q, zone: avant.zone}, (({q, zone}) => ({q, zone}))(await places(page)), `${ou}, ${code} un exemple`);
-        await capture(page, taille, `17-${code}-un-exemple`);
+        await capture(page, taille, `54-${code}-un-exemple`);
         await passerExemple(page);
       }
       await questionEntiere(page, `${ou}, ${code} question ${i + 1}`);
       memesPlaces(avant, await places(page), `${ou}, ${code} question ${i + 1}`);
       await tientEntier(page, `${ou}, ${code} question ${i + 1}`);
-      if (i === 0) await capture(page, taille, `17-${code}-a-toi`);
+      if (i === 0) await capture(page, taille, `54-${code}-a-toi`);
       await repondre(page);
     }
   }
@@ -661,7 +711,6 @@ async function scenarioTonnes(navigateur, base, taille) {
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
-
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
