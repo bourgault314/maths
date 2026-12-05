@@ -105,7 +105,7 @@ const PALIERS_ETOILES = {};
 const E = P.E;
 const gagner = (p, code, jour, parTente = false) => P.gagner(p, code, jour, {parTente}).parcours;
 
-test("version 3 : les 59 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
+test("version 3 : les 62 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
   assert.equal(P.VERSION, 3);
   assert.deepEqual([...P.CODES].sort(), CARTE.ETOILES.map(e => e.code).sort(), "le moteur et la carte ont les mêmes étoiles");
   CARTE.ETOILES.forEach(e => { assert.match(e.code, P.MOTIF_ETOILE); assert.equal(P.RANG[e.code], e.rang, e.code); });
@@ -280,7 +280,7 @@ test("les ceintures : toutes les étoiles tenues en même temps ; gagnée, elle 
   const jour = P.ajouterJours(J, 7);
   p = P.noterRetour(P.noterRetour(p, "R1", "attend", jour, 1), "R1", "perdue", jour);
   assert.deepEqual(P.ceintures(p, PALIERS_ETOILES)[0], {n: 1, total: 10, tenues: 9, gagnee: true, jour: J});
-  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 6, 8, 7], "59 étoiles");
+  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 6, 8, 10], "62 étoiles");
 });
 
 test("« Je tente » : on va au bout ; une erreur permise, aucune pour une étoile tout en choix", () => {
@@ -420,7 +420,7 @@ test("le pire cas tient dans les bornes du serveur (2 000 clés, 40 000 octets)"
   P.CODES.forEach(c => { p.etoiles[c] = [7, "2026-12-31", "2026-12-01", 9, 9, 2, 9, 999, 60, 1, "2026-12-31"]; });
   for (let k = 1; k <= 150; k += 1) p.seances[String(k)] = ["2026-12-31", 999, 999, 99, 99, 99, 99, 99, 7200, 999000 + k, 999000 + k];
   const n = P.normaliser(p);
-  assert.equal(Object.keys(n.etoiles).length, 59);
+  assert.equal(Object.keys(n.etoiles).length, 62);
   assert.equal(n.etoiles.R1.join(), p.etoiles.R1.join(), "le pire cas est bien gardé tel quel");
   const m = P.mesurer(p);
   assert.ok(m.cles <= 300, `${m.cles} clés (le serveur en accepte 2 000)`);
@@ -654,6 +654,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261205-aide`), `${f} rechargé`));
-  assert.ok(html.includes("conversions_generateurs.js?v=20261205-aide"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261206-brevet`), `${f} rechargé`));
+  assert.ok(html.includes("conversions_generateurs.js?v=20261206-brevet"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });

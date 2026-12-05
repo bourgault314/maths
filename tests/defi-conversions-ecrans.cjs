@@ -692,6 +692,45 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   assert.deepEqual(eleve.erreurs, [], `${ou} : aucune erreur de page`);
   await eleve.contexte.close();
 }
+// Les trois étoiles de 3e (06/12/2026), « Problèmes de brevet » : « Je
+// tente » en entier, puis « J'apprends » (un exemple déjà fait par sorte,
+// l'outil, « À retenir »), chaque écran tient au téléphone.
+async function scenarioBrevet(navigateur, base, taille) {
+  for (const [code, mot] of [["Q9c", "km/h"], ["Q9d", "1 000 cm³"], ["Q9e", "100 km"]]) {
+    const ou = `${taille.nom} brevet ${code}`;
+    let {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
+    await toucherEtoile(page, code);
+    assert.equal(await page.locator("#voile").getByText("Problèmes de brevet", {exact: false}).count() > 0, true, `${ou} : le nom de l'étoile`);
+    await tientEntier(page, `${ou}, le panneau`);
+    if (code === "Q9c") await capture(page, taille, "70-brevet-panneau");
+    await bouton(page, "Je tente");
+    const vus = await jouerTente(page, ou, taille);
+    assert.equal(vus.length, CARTE.etoile(code).questions, `${ou} : toutes les questions de « Je tente »`);
+    assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+    await contexte.close();
+    ({page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true}));
+    await toucherEtoile(page, code);
+    await bouton(page, "J'apprends");
+    await page.waitForTimeout(100);
+    const premier = await ici(page);
+    assert.ok(premier && premier.exemple, `${ou} : la leçon commence par un exemple déjà fait`);
+    await tientEntier(page, `${ou}, l'exemple`);
+    await capture(page, taille, `71-brevet-${code}-exemple`);
+    let exemples = 0;
+    for (let i = 0; i < 30 && !(await page.locator(".retenir").count()); i += 1) {
+      exemples += await passerExemple(page);
+      await tientEntier(page, `${ou}, à toi ${i + 1}`);
+      if (i === 0) await capture(page, taille, `72-brevet-${code}-a-toi`);
+      await repondre(page, true);
+    }
+    assert.equal(exemples, 4, `${ou} : un exemple pour chacune des quatre sortes`);
+    assert.equal(await page.locator(".retenir").getByText(mot, {exact: false}).count() > 0, true, `${ou} : « À retenir » parle de l'étoile`);
+    await tientEntier(page, `${ou}, à retenir`);
+    await capture(page, taille, `73-brevet-${code}-a-retenir`);
+    assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+    await contexte.close();
+  }
+}
 async function scenarioProf(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} prof`;
@@ -869,6 +908,7 @@ async function scenarioTonnes(navigateur, base, taille) {
       await scenarioTonnes(navigateur, base, taille);
       await scenarioAideParSorte(navigateur, base, taille);
       await scenarioRetourComplet(navigateur, base, taille);
+      await scenarioBrevet(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {

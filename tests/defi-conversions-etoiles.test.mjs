@@ -1,6 +1,6 @@
 // Défi conversions — les étoiles (lot 2 de la reprise, 05/12/2026).
 //
-// La table des 59 étoiles (conversions_carte.js) et les trois tirages de
+// La table des 62 étoiles (conversions_carte.js) et les trois tirages de
 // conversions_generateurs.js : « Je tente », un retour, « À toi ».
 //   node --test tests/defi-conversions-etoiles.test.mjs
 // Le grand banc (200 « Je tente » par étoile, la variété mesurée) est à
@@ -24,11 +24,11 @@ function bonneSaisie(q) {
   return q.reponse;
 }
 
-test("la carte : 59 étoiles, des codes et des rangs définitifs", () => {
-  assert.equal(C.ETOILES.length, 59);
-  assert.equal(C.ORDRE_ETOILES.length, 59);
-  assert.deepEqual(C.ETOILES.map(e => e.rang).sort((a, b) => a - b), Array.from({length: 59}, (_, i) => i + 1));
-  assert.equal(new Set(C.ETOILES.map(e => e.code)).size, 59);
+test("la carte : 62 étoiles, des codes et des rangs définitifs", () => {
+  assert.equal(C.ETOILES.length, 62);
+  assert.equal(C.ORDRE_ETOILES.length, 62);
+  assert.deepEqual(C.ETOILES.map(e => e.rang).sort((a, b) => a - b), Array.from({length: 62}, (_, i) => i + 1));
+  assert.equal(new Set(C.ETOILES.map(e => e.code)).size, 62);
   // Les 54 premières gardent le code et le rang de leur étape.
   C.ETAPES.forEach(etape => {
     const e = C.etoile(etape.code);
@@ -37,15 +37,17 @@ test("la carte : 59 étoiles, des codes et des rangs définitifs", () => {
     assert.equal(e.etape, etape.code);
     assert.equal(e.palier, etape.palier);
   });
-  // Les cinq neuves : rangs 55 à 59, dans l'ordre où elles ont été créées.
+  // Les cinq neuves : rangs 55 à 59, dans l'ordre où elles ont été créées ;
+  // puis les trois étoiles de 3e (06/12), rangs 60 à 62.
   assert.deepEqual(C.ETOILES.filter(e => e.rang > 54).map(e => `${e.rang}:${e.code}:${e.etape}`),
-    ["55:Q2b:Q2", "56:C9b:C9", "57:D3b:D3", "58:P6b:P6", "59:Q9b:Q9"]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => C.etoilesDuPalier(n).length), [10, 17, 11, 6, 8, 7]);
+    ["55:Q2b:Q2", "56:C9b:C9", "57:D3b:D3", "58:P6b:P6", "59:Q9b:Q9", "60:Q9c:Q9", "61:Q9d:Q9", "62:Q9e:Q9"]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => C.etoilesDuPalier(n).length), [10, 17, 11, 6, 8, 10]);
   // La seconde moitié d'une étape est juste après la première.
   ["Q2", "C9", "D3", "P6", "Q9"].forEach(code => {
     const i = C.ORDRE_ETOILES.indexOf(code);
     assert.equal(C.ORDRE_ETOILES[i + 1], `${code}b`, code);
-    assert.deepEqual(C.etoilesDeLEtape(code).map(e => e.code), [code, `${code}b`]);
+    // (06/12 : l'étape Q9 porte aussi les trois étoiles de 3e.)
+    assert.deepEqual(C.etoilesDeLEtape(code).map(e => e.code), code === "Q9" ? ["Q9", "Q9b", "Q9c", "Q9d", "Q9e"] : [code, `${code}b`]);
   });
   // Les lignes d'une ceinture reprennent toutes ses étoiles.
   [1, 2, 3, 4, 5, 6].forEach(n => {
@@ -62,7 +64,7 @@ test("la carte : 59 étoiles, des codes et des rangs définitifs", () => {
 
 test("chaque sorte d'une étape est dans une étoile, une seule fois", () => {
   C.ETAPES.forEach(etape => {
-    const ids = G.sortes(etape.code).map(s => s.id);
+    const ids = G.sortes(etape.code, {toutes: true}).map(s => s.id);
     const vues = {};
     C.etoilesDeLEtape(etape.code).forEach(e => {
       [...e.sortes.flat(), ...e.rares.filter(r => !r.includes(".")), ...e.hors].forEach(id => {
@@ -191,7 +193,7 @@ test("« À toi » : toutes les sortes de l'étoile dans les premières question
         assert.ok(miennes.has(G.sorte(q).id), `${ou} : la sorte ${G.sorte(q).id} est d'une autre étoile`);
       });
       const tete = new Set(s.slice(0, 9).map(q => G.sorte(q).id));
-      G.sortes(e.etape).filter(r => miennes.has(r.id) && !r.fait).forEach(r => assert.ok(tete.has(r.id), `${ou} : la sorte ${r.id} absente des 9 premières`));
+      G.sortes(e.etape, {toutes: true}).filter(r => miennes.has(r.id) && !r.fait).forEach(r => assert.ok(tete.has(r.id), `${ou} : la sorte ${r.id} absente des 9 premières`));
       // Une étoile coupée : ses premières questions montent.
       if (C.etoilesDeLEtape(e.etape).length > 1) {
         for (let i = 1; i < Math.min(9, s.length); i += 1) assert.ok(s[i].degre >= s[i - 1].degre, `${ou} : la tête monte`);
