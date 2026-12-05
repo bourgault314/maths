@@ -280,6 +280,13 @@
           <span class="range-value" id="rowHeightValue">21&nbsp;mm</span>
         </div>
 
+        <label class="basic" for="wallWidth">Longueur de la bande unité</label>
+        <div class="range-row">
+          <input id="wallWidth" type="range" min="100" max="277" step="1" value="277" />
+          <span class="range-value" id="wallWidthValue">277&nbsp;mm</span>
+        </div>
+        <div class="mini-note" id="textNote"></div>
+
         <label class="basic" for="textMode">Écriture</label>
         <select id="textMode">
           <option value="all" selected>Dans toutes les parts</option>
@@ -392,6 +399,11 @@
   const rowHeightValueEl = document.getElementById('rowHeightValue');
   const rowHeightRowEl = document.getElementById('rowHeightRow');
   const DENSITY_TEXT = densityNote.textContent;
+  const wallWidthEl = document.getElementById('wallWidth');
+  const wallWidthValueEl = document.getElementById('wallWidthValue');
+  const textNote = document.getElementById('textNote');
+  // Parts trop étroites pour leur écriture, comptées à chaque dessin du mur.
+  let hiddenLabels = 0;
 
   function make(tag, attrs){
     const el = document.createElementNS(SVG_NS, tag);
@@ -550,7 +562,24 @@
     return denom === 1 ? '1' : `1/${denom}`;
   }
 
+  // Largeur réelle du texte (police du mur, graisse 600), pour une taille de 1.
+  // L'ancienne estimation comptait « % » aussi étroit qu'un « i » : les pourcentages débordaient de leur part.
+  const LABEL_FONT = 'system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+  const measureCtx = (() => {
+    try{ return document.createElement('canvas').getContext('2d'); }catch(err){ return null; }
+  })();
+  const measureCache = new Map();
   function estimateTextWidthAtOne(text){
+    if(measureCtx){
+      if(measureCache.has(text)) return measureCache.get(text);
+      measureCtx.font = `600 100px ${LABEL_FONT}`;
+      const measured = measureCtx.measureText(text).width / 100;
+      if(measured > 0){
+        const w = Math.max(measured, 0.5);
+        measureCache.set(text, w);
+        return w;
+      }
+    }
     let w = 0;
     for(const ch of text){
       if(ch === ' ') w += 0.28;
@@ -610,9 +639,21 @@
     // Dernier filet de sécurité : si le meilleur choix déborde encore, on réduit jusqu’à ce que ça rentre.
     const widest = Math.max(...best.lines.map(line => estimateTextWidthAtOne(line)));
     const lineGap = 1.08;
-    best.fs = Math.min(best.fs, maxW / widest, maxH / (best.lines.length * lineGap));
-    best.fs = clamp(best.fs, 1.15, maxFs);
+    const fitFs = Math.min(best.fs, maxW / widest, maxH / (best.lines.length * lineGap));
+    // Trop étroit même en très petit : on n'écrit pas plutôt que de déborder sur la part voisine.
+    if(fitFs < 1.15) return null;
+    best.fs = clamp(fitFs, 1.15, maxFs);
     return best;
+  }
+
+  // Taille d'une fraction à étage : celle d'avant, mais jamais plus large que sa part.
+  // extra = place du « u » à droite (fraction avec u), en tailles de police.
+  function fractionFontSize(rowH, segW, denom, extra){
+    const wanted = clamp(Math.min(rowH * 0.34, segW * 0.34), 2.15, 5.8) * textScale();
+    const widthAtOne = estimateTextWidthAtOne(String(denom)) + extra;
+    const fitByWidth = (segW * 0.84) / widthAtOne;
+    const fs = Math.min(wanted, fitByWidth);
+    return fs < 1.3 ? null : fs;
   }
 
   function fractionBarHalf(fs, segW, denom, withUnit){
@@ -629,6 +670,7 @@
 
   function appendPlainLabel(group, cx, cy, text, rowH, segW, ink, format){
     const fitted = chooseFittedLines(text, rowH, segW, format);
+    if(!fitted){ hiddenLabels++; return; }
     const lines = fitted.lines;
     const fs = fitted.fs;
     const lineGap = 1.08;
@@ -681,7 +723,8 @@
       return;
     }
 
-    const fs = clamp(Math.min(rowH * 0.34, segW * 0.34), 2.15, 5.8) * textScale();
+    const fs = fractionFontSize(rowH, segW, denom, 0);
+    if(fs === null){ hiddenLabels++; return; }
     const barHalf = fractionBarHalf(fs, segW, denom, false);
     const strokeW = clamp(rowH * 0.015, 0.11, 0.21);
     const fracOffset = fs * 0.74;
@@ -722,7 +765,10 @@
   }
 
   function appendFractionWithUnitLabel(group, cx, cy, denom, rowH, segW, ink){
-    const fs = clamp(Math.min(rowH * 0.34, segW * 0.34), 2.15, 5.8) * textScale();
+    const fs = denom === 1
+      ? clamp(Math.min(rowH * 0.34, segW * 0.34), 2.15, 5.8) * textScale()
+      : fractionFontSize(rowH, segW, denom, 0.9);
+    if(fs === null){ hiddenLabels++; return; }
 
     if(denom === 1){
       const t = make('text', {
@@ -814,13 +860,16 @@
       svg.appendChild(t);
       summaryEl.textContent = '0 ligne';
       densityNote.style.display = 'none';
+      textNote.style.display = 'none';
       return;
     }
 
     const n = denoms.length;
     // Mur = briques collées : aucune gouttière entre les bandes.
     const gap = 0;
-    const usableW = PAGE.w - 2*PAGE.mx;
+    const pageW = PAGE.w - 2*PAGE.mx;
+    // Longueur de la bande unité : toute la largeur utile par défaut ; plus courte, le mur est centré.
+    const usableW = clamp(Number(wallWidthEl.value) || pageW, 100, pageW);
     const usableH = PAGE.h - 2*PAGE.my;
     const fillH = usableH / n;
     const fixedMode = rowModeEl.value === 'fixed';
@@ -830,9 +879,10 @@
     const rowH = fixedMode ? Math.min(wantedH, fillH) : fillH;
     const reduced = fixedMode && wantedH > fillH + 1e-9;
 
-    const left = PAGE.mx;
+    const left = (PAGE.w - usableW) / 2;
     let y = PAGE.my;
     const textMode = textModeEl.value;
+    hiddenLabels = 0;
     const strokeW = clamp(rowH * 0.027, 0.16, 0.34);
     const sepW = clamp(rowH * 0.023, 0.14, 0.28);
 
@@ -884,6 +934,12 @@
     const maxD = Math.max(...denoms);
     const formatLabel = {fraction:'fractions', fractionUnit:'fractions avec u', words:'lettres', percent:'pourcentages', decimal:'décimaux'}[labelFormatEl.value] || 'fractions';
     summaryEl.textContent = `${n} ${lineWord} · jusqu’à 1/${maxD} · ${formatLabel} · A4 paysage`;
+    if(hiddenLabels > 0){
+      textNote.textContent = 'Certaines parts sont trop étroites pour leur écriture : elle n’y est pas écrite. Allonge la bande unité ou choisis les fractions.';
+      textNote.style.display = 'block';
+    }else{
+      textNote.style.display = 'none';
+    }
     if(reduced){
       densityNote.textContent = `Avec ${n} lignes, des bandes de ${wantedH}\u00a0mm ne tiennent pas sur la page : elles sont réduites à ${formatFrenchNumber(rowH, 1)}\u00a0mm.`;
       densityNote.style.display = 'block';
@@ -891,6 +947,10 @@
       densityNote.textContent = DENSITY_TEXT;
       densityNote.style.display = n >= 18 ? 'block' : 'none';
     }
+  }
+
+  function updateWallWidthLabel(){
+    wallWidthValueEl.textContent = `${wallWidthEl.value}\u00a0mm`;
   }
 
   function updateRowHeightControls(){
@@ -985,6 +1045,7 @@
   document.getElementById('printBtn').addEventListener('click', () => window.print());
   rowModeEl.addEventListener('change', () => { updateRowHeightControls(); render(); });
   rowHeightEl.addEventListener('input', () => { updateRowHeightControls(); render(); });
+  wallWidthEl.addEventListener('input', () => { updateWallWidthLabel(); render(); });
   textModeEl.addEventListener('change', render);
   labelFormatEl.addEventListener('change', render);
   textScaleEl.addEventListener('input', () => { updateScaleLabel(); render(); });
@@ -993,6 +1054,7 @@
   buildGrid();
   updateScaleLabel();
   updateRowHeightControls();
+  updateWallWidthLabel();
   render();
 })();
 </script>
