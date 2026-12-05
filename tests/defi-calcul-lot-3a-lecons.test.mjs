@@ -52,7 +52,8 @@ const AUTRE_SORTE = Object.freeze({
   // deux sortes, comme les relatifs + et −.)
   "R5-1": "décidé : On te montre 3 × (−5) (les paquets), J'écris (−7) × (−4) (deux négatifs) — lot 4e-A1",
   "R5-2": "décidé : On te montre un quotient, J'écris un facteur manquant — lot 4e-A1",
-  "R5-3": "décidé : On te montre deux négatifs, J'écris un seul — lot 4e-A1",
+  // (Correctif 4e-A1 du 05/12 : « trois facteurs » est une seule sorte —
+  // On te montre et J'écris en sont tous les deux.)
   "R6-1": "décidé : On te montre un produit, J'écris une somme — lot 4e-A1",
   "R6-2": "décidé : On te montre le produit d'abord, J'écris le quotient d'abord — lot 4e-A1",
   // (Lot V2 : la leçon des amis de 10, d'A1-1, passe à « Les amis de 10 », A1-6.)

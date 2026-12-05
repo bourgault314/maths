@@ -18585,7 +18585,7 @@
   // 100 (deux étapes) ; quatre facteurs seulement avec la paire 2 et 5,
   // qui fait 10 tout de suite (Codex), le produit jusqu'à 100.
   function mul3Vivier() {
-    const v = {"m-trois-pair": [], "m-trois-impair": [], "m-quatre": []};
+    const v = {"m-trois-pair": [], "m-trois-impair": [], "m-quatre": [], "m-cinq": []};
     const signes3 = [[-1, 1, -1], [1, -1, -1], [-1, -1, 1], [-1, 1, 1], [1, -1, 1], [1, 1, -1], [-1, -1, -1]];
     entre(2, 9).forEach(a => entre(2, 9).forEach(b => entre(2, 9).forEach(c => {
       if (a === b || b === c || a === c || a * b * c > 100) return;
@@ -18598,19 +18598,37 @@
         v[negatifs % 2 ? "m-trois-impair" : "m-trois-pair"].push(mulProduit("R5", 3, negatifs % 2 ? "m-trois-impair" : "m-trois-pair", facteurs));
       });
     })));
-    // Quatre facteurs : 2, 5, k et −1 (le produit jusqu'à 100, deux
-    // étapes : 2 × 5 = 10, puis × k ; −1 ne change que le signe).
-    const places = [[0, 2, 1, 3], [0, 1, 2, 3], [1, 3, 0, 2], [0, 3, 1, 2], [2, 0, 3, 1]];
-    const signes4 = [[-1, -1, 1, -1], [-1, 1, -1, 1], [1, -1, -1, -1], [-1, 1, 1, 1], [-1, -1, -1, -1], [1, 1, -1, -1], [1, -1, 1, 1]];
-    [[3, 1], [4, 1], [6, 1], [7, 1], [8, 1], [9, 1]].forEach(([k, m], i) => places.forEach((p, j) => signes4.forEach((s, l) => {
-      if ((i + j + l) % 2) return;
-      const nombres = [2, 5, k, m];
-      const facteurs = [];
-      p.forEach((rang, place) => { facteurs[place] = nombres[rang] * s[place]; });
-      // (Le 1 seul n'est qu'un signe : toujours « (−1) ».)
-      if (facteurs.some(x => x === 1)) return;
-      v["m-quatre"].push(mulProduit("R5", 3, "m-quatre", facteurs));
-    })));
+    // Quatre et cinq facteurs (correctif du 05/12, Gwenaël : « jusqu'à
+    // 5 facteurs ») : de petits nombres de 2 à 9, le produit de 12 à 100
+    // pour qu'il se calcule de tête ; un même nombre deux fois au plus (2 :
+    // trois fois). 1 n'est qu'un signe : jamais avec quatre facteurs (ce
+    // serait un produit de trois), une fois au plus avec cinq, toujours
+    // « (−1) ». Les places et les signes changent d'un calcul à l'autre : de
+    // 1 à n facteurs négatifs, le premier négatif ou non. Le compte des
+    // négatifs devient le vrai travail.
+    let germe = 7;
+    const hasard = () => { germe = (germe * 1103515245 + 12345) % 2147483648; return germe / 2147483648; };
+    const melange = l => { const t = l.slice(); for (let i = t.length - 1; i > 0; i -= 1) { const j = Math.floor(hasard() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; };
+    const multiensembles = (n, debut = 1) => (n === 0 ? [[]] : entre(debut, 9).flatMap(a => multiensembles(n - 1, a).map(r => [a, ...r])));
+    [[4, "m-quatre", 0, 4], [5, "m-cinq", 1, 4]].forEach(([n, forme, unsMax, parEnsemble]) => {
+      multiensembles(n).forEach(ens => {
+        const p = ens.reduce((x, y) => x * y, 1);
+        const uns = ens.filter(x => x === 1).length;
+        if (p < 12 || p > 100 || uns > unsMax || ens.some(x => x > 1 && ens.filter(y => y === x).length > (x === 2 ? 3 : 2))) return;
+        const vus = new Set();
+        for (let essai = 0; essai < 12 && vus.size < parEnsemble; essai += 1) {
+          const ordre = melange(ens);
+          // (Le nombre de négatifs : de 1 à n, au hasard ; les 1 d'abord.)
+          const k = Math.max(uns, 1 + Math.floor(hasard() * n));
+          const autres = melange(ordre.map((v, i) => i).filter(i => ordre[i] !== 1)).slice(0, k - uns);
+          const facteurs = ordre.map((v, i) => (v === 1 || autres.includes(i) ? -v : v));
+          const cle = facteurs.join("|");
+          if (vus.has(cle)) continue;
+          vus.add(cle);
+          v[forme].push(mulProduit("R5", 3, forme, facteurs));
+        }
+      });
+    });
     // (Ceux de la leçon et l'imposé, toujours là.)
     [[-2, 3, -5], [-3, -2, 6]].forEach(t => v["m-trois-pair"].push(mulProduit("R5", 3, "m-trois-pair", t)));
     [[4, -2, 5], [-4, 3, 7]].forEach(t => v["m-trois-impair"].push(mulProduit("R5", 3, "m-trois-impair", t)));
@@ -18809,7 +18827,7 @@
     return fr(`Regarde : c’est une somme. Un jeton + et un jeton − font 0 : il reste ${relMag(calcul.reponse)} ${n > 1 ? "jetons" : "jeton"} ${calcul.reponse > 0 ? "+" : "−"}. ${relResolu(calcul)}.`);
   }
   const MUL_RANGS = Object.freeze({"m-neg-gauche": 0, "m-neg-droite": 1, "m-deux-neg": 2, "m-decimal": 3, "m-quot-neg": 0, "m-quot-pos": 1, "m-manque-neg": 2, "m-manque-pos": 3,
-    "m-trois-pair": 0, "m-trois-impair": 1, "m-quatre": 2, "s-somme-neg": 0, "s-produit-neg": 1, "s-somme-contr": 2, "s-produit-contr": 3,
+    "m-trois-pair": 0, "m-trois-impair": 0, "m-quatre": 1, "m-cinq": 2, "s-somme-neg": 0, "s-produit-neg": 1, "s-somme-contr": 2, "s-produit-contr": 3,
     "e-prod-g": 0, "e-par-fois": 1, "e-fois-par": 1, "e-quot-g": 2, "e-quot-d": 2, "e-prod-d": 3});
   const mulDifficulte = calcul => (MUL_RANGS[calcul.forme] || 0) * 1000 + Math.min(999, Math.round(Math.abs(calcul.reponse) * 10));
 
@@ -18953,7 +18971,7 @@
     bilan: "Diviser, c’est chercher le facteur manquant : même règle des signes. 28 ÷ (−7) = −4, car (−7) × (−4) = 28. □ × 4 = −24 : 24 ÷ 4 = 6, et le produit est négatif, donc □ = −6."
   }), mulNiveau({
     cle: "R5-3", n: 3, titre: "plusieurs facteurs", nom: "Plusieurs facteurs",
-    parts: [3, 3, 3],
+    parts: [2, 2, 3, 3],
     imposes: ["(−4) × 3 × 7 = □", "(−3) × (−2) × 6 = □"],
     montre: "(−2) × 3 × (−5) = □", ecris: "4 × (−2) × 5 = □",
     consigne: "Je compte les facteurs négatifs : 2, un nombre pair.",
@@ -19357,7 +19375,7 @@
     // écritures — règle 34 : quatre sortes, six écritures au plus.)
     "R5-1": parFormes(["un facteur négatif à gauche", "m-neg-gauche"], ["un facteur négatif à droite", "m-neg-droite"], ["deux négatifs", "m-deux-neg"], ["un décimal", "m-decimal"]),
     "R5-2": parFormes(["un quotient négatif", "m-quot-neg"], ["le quotient de deux négatifs", "m-quot-pos"], ["le facteur manquant est négatif", "m-manque-neg"], ["le facteur manquant est positif", "m-manque-pos"]),
-    "R5-3": parFormes(["trois facteurs, un nombre pair de négatifs", "m-trois-pair"], ["trois facteurs, un nombre impair de négatifs", "m-trois-impair"], ["quatre facteurs", "m-quatre"]),
+    "R5-3": parFormes(["trois facteurs", "m-trois-pair", "m-trois-impair"], ["quatre facteurs", "m-quatre"], ["cinq facteurs", "m-cinq"]),
     "R6-1": parFormes(["somme de deux négatifs", "s-somme-neg"], ["produit de deux négatifs", "s-produit-neg"], ["somme de signes contraires", "s-somme-contr"], ["produit de signes contraires", "s-produit-contr"]),
     "R6-2": parFormes(["le produit d’abord, à gauche", "e-prod-g"], ["la parenthèse, puis le produit", "e-par-fois", "e-fois-par"], ["le quotient d’abord", "e-quot-g", "e-quot-d"], ["le produit d’abord, à droite", "e-prod-d"]),
     // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
@@ -20732,7 +20750,8 @@
   const R32 = Object.freeze({fois: 2, auMoins: 6, auPlus: 9});
   // Lot 4e-A1 : les étoiles où le signe de la réponse pourrait se deviner —
   // au moins tant de réponses de chaque signe par « Je tente ».
-  const SIGNES_TENTATIVE = Object.freeze({"R6-2": 2});
+  const SIGNES_TENTATIVE = Object.freeze({"R5-3": 2, "R6-2": 2});
+  const NOMBRES_LIBRES = new Set(["R5-3"]);
   // Les sortes comptées d'une étoile de la règle 32 : [{n, nom, sortes (son
   // numéro dans SORTES), rare}] ; null hors de la règle.
   const SORTES_TENTATIVE = new Map();
@@ -20859,6 +20878,15 @@
         if (trois(a) === trois(b)) return true;
       }
       if (a.module === "R6" && ab(a) === ab(b)) return true;
+      // (Correctif du 05/12, « Plusieurs facteurs » jusqu'à cinq : un
+      // « (−1) » de plus ne fait pas un autre calcul — « 5 × 2 × (−2) × 5 »
+      // et « (−5) × 5 × (−2) × (−1) × (−2) » — et le même produit au signe
+      // près ne revient pas.)
+      const plusieurs = c => c.donnees && c.donnees.facteurs && c.donnees.facteurs.length >= 3;
+      if (plusieurs(a) && plusieurs(b)) {
+        const sansUn = c => c.donnees.facteurs.map(Math.abs).filter(n => n !== 1).sort((x, y) => x - y).join(" ");
+        if (sansUn(a) === sansUn(b) || Math.abs(a.reponse) === Math.abs(b.reponse)) return true;
+      }
     }
     // (Lot 5e-C2b : le calcul littéral — les mêmes nombres, un autre signe
     // ou le facteur de l'autre côté, « 8𝑥 + 𝑥 » et « 8𝑥 − 𝑥 », « 2(3𝑥 + 8) »
@@ -21105,6 +21133,12 @@
     // sinon les fractions aux nombres courants ne tombaient plus — audit de
     // Codex rejoué sur le lot : 3/5 jamais dans « Fraction d'une quantité ».)
     const nombresChangeants = c => {
+      // (Correctif 4e-A1 du 05/12 : « Plusieurs facteurs » n'a que de petits
+      // nombres, 2 et 3 partout — compter les nombres en commun y choisissait
+      // toujours les produits aux nombres répétés, « 2 × 2 × (−2) × 4 »,
+      // dans un « Je tente » sur quatre. Là, les nombres ne comptent pas :
+      // le tirage reste au hasard.)
+      if (NOMBRES_LIBRES.has(cleNiveau)) return [];
       const fixes = cible.fixes.get(squeletteV1(c.calcul.texte)) || [];
       const tournants = c.tourne === null ? [] : nombresV1(String(c.tourne).replace("/", " "));
       const restants = c.nombres.filter((n, i) => !fixes[i]);
@@ -21669,7 +21703,8 @@
     "m-manque-neg": "on cherche le facteur manquant",
     "m-trois-pair": "trois facteurs : je compte les négatifs",
     "m-trois-impair": "trois facteurs : je compte les négatifs",
-    "m-quatre": "quatre facteurs : 2 × 5 font 10",
+    "m-quatre": "quatre facteurs : je compte les négatifs",
+    "m-cinq": "cinq facteurs : je compte les négatifs",
     "s-somme-neg": "une somme : les jetons",
     "s-somme-contr": "une somme : les jetons",
     "s-produit-neg": "un produit : je compte les facteurs négatifs",
@@ -22593,7 +22628,7 @@
     ...Object.fromEntries(["r-trois-sans", "r-trois-dec", "r-trois-avec", "r-paire-opposes", "r-trou-plus", "r-trou-moins", "r-trou-retire", "r-trou-negatif", "r-trou-plus-neg"].map(f => [`R4|${f}`, relMethode])),
     // Lot 4e-A1 : les relatifs × et ÷.
     ...Object.fromEntries(["m-neg-gauche", "m-neg-droite", "m-deux-neg", "m-decimal", "m-quot-neg", "m-quot-pos", "m-manque-neg", "m-manque-pos",
-      "m-trois-pair", "m-trois-impair", "m-quatre"].map(f => [`R5|${f}`, mulMethode])),
+      "m-trois-pair", "m-trois-impair", "m-quatre", "m-cinq"].map(f => [`R5|${f}`, mulMethode])),
     ...Object.fromEntries(["s-somme-neg", "s-produit-neg", "s-somme-contr", "s-produit-contr", "e-prod-g", "e-par-fois", "e-fois-par", "e-quot-g", "e-quot-d", "e-prod-d"].map(f => [`R6|${f}`, mulMethode])),
     // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
     ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "f-plus-un"].map(f => [`F10|${f}`, decMethode])),
