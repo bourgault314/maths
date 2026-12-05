@@ -160,7 +160,8 @@ async function pageProf(nav, s, largeur, hauteur) {
         await photo(page, `prof-${format}-reglage`);
         const reglage = espaces(await page.evaluate(() => document.getElementById("regler-corps").innerText));
         if (!AVANT) {
-          assert.doesNotMatch(reglage, /en préparation/);
+          // (Lot 4e-A1 : seule la 4e est « en préparation ».)
+          assert.doesNotMatch(reglage, /5e \(en préparation\)/);
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
           assert.equal(coche, "7", "le défaut : la 5e");
         }

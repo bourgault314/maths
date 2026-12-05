@@ -167,6 +167,10 @@ export const RECETTES = [
   // Lot « le jour validé » (04/12/2026) : la 5e sur la carte sans réglage, Mon espace (le jour vert sans séance), la
   // page prof (le réglage, l'onglet « 5e », la fiche) — sur le vrai serveur (PHP absent : ces cas ne sont pas joués).
   { fichier: "tests/defi-calcul-lot-jour-valide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot 4e-A1 de Défi calcul (04/12/2026) : « La 4e » cachée (huit ceintures
+  // pour un élève réglé à 8, le mode professeur), les cinq étoiles des
+  // relatifs × et ÷ jouées, leurs aides, le réglage de la page « Ma classe ».
+  { fichier: "tests/defi-calcul-lot-4e-A1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

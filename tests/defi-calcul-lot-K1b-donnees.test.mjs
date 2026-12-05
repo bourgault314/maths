@@ -395,12 +395,12 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e.)
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
   assert.deepEqual(lu({}), {minutes: 10, palier: 7});
-  [1, 2, 3, 4, 5, 6, 7].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`));
+  [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot 4e-A1 : 8, la 4e cachée)
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
   assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 7]);
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 8, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 7, `etage ${JSON.stringify(v)}`));
+  [0, 9, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 7, `etage ${JSON.stringify(v)}`));
   [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 7, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
   assert.equal(P.palierDeSeance(9), 7);

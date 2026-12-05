@@ -186,10 +186,10 @@ test("lib/applis.php déclare pour « defi-calcul » les clés du moteur, les 74
   // Lot F1 (07/11/2026) : un seul réglage de classe, le nombre de
   // nouveautés par séance (1 à 3, 1 par défaut).
   // (Lot K1b : six étages — le réglage s'appelle « etage », 6 par défaut ; l'ancien « palier » se relit encore.)
-  assert.match(bloc, /'reglages' => \['minutes' => \['choix' => \[10, 15\]\], 'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6\]\]\],/, "lot 1 : la durée ; lot K1b : l'étage ; lot 5e-A : 7, « jusqu'à la 5e » ; lot « le jour validé » : 7, le défaut");
+  assert.match(bloc, /'reglages' => \['minutes' => \['choix' => \[10, 15\]\], 'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6, 8\]\]\],/, "lot 1 : la durée ; lot K1b : l'étage ; lot 5e-A : 7, « jusqu'à la 5e » ; lot « le jour validé » : 7, le défaut ; lot 4e-A1 : 8, la 4e cachée");
   // (Correctif K1b : « rendu » — l'ancien « palier » que reçoit, à côté d'« etage », une page de version 12 restée ouverte.)
   // (Lot « le jour validé » : l'ancien 4, « tout », se relit 7 ; 7 se rend 4 à une page de version 12.)
-  assert.match(bloc, /'reglages_anciens' => \['palier' => \['vers' => 'etage', 'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 7\],\s+'rendu' => \[1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4\]\]\],/);
+  assert.match(bloc, /'reglages_anciens' => \['palier' => \['vers' => 'etage', 'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 7\],\s+'rendu' => \[1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4\]\]\],/); // (lot 4e-A1 : 8 se rend 4)
   assert.match(await lire("../_serveur/public/api/parcours.php"), /const APPLIS_CONNUES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat'\];/);
   assert.match(await lire("../_serveur/public/api/prof.php"), /const APPLIS_PROPOSABLES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat', 'cours'\];/);
   // La référence écrite pour le serveur est bien celle du générateur.
@@ -258,5 +258,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261204-3/);
+  assert.match(page, /defi_calcul\.css\?v=20261204-4/);
 });

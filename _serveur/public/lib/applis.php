@@ -398,12 +398,16 @@ const CATALOGUE_APPLIS = [
         // plus) et 6 s'écrit. Une classe réglée sur une ceinture de l'école
         // (1 à 5) garde son réglage ; « rien d'écrit » (le défaut d'avant, la
         // 6e) vaut désormais la 5e. Pour la 4e : 8 en tête.
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6]]],
+        // Lot 4e-A1 (04/12/2026) : 8, « jusqu'à la 4e » — la 4e se construit
+        // cachée ; le défaut reste 7 (en tête, il ne s'écrit pas). Une page
+        // du professeur d'avant le lot (sept ceintures), restée ouverte, ne
+        // remplace pas un 8 sans le voir (etage_change_sans_le_voir).
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6, 8]]],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
-        // pour 7 comme pour 6, son « tout ».)
+        // pour 7 comme pour 6, son « tout » ; lot 4e-A1 : pour 8 aussi.)
         'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 7],
-            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4]]],
+            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
         // plus basse qu'on accepte À L'ÉCRITURE (api/parcours.php). Une page
         // d'avant F1 (version 3), restée ouverte dans un onglet, lirait une

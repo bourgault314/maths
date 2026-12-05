@@ -50,7 +50,7 @@ test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-22, -14), ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après)");
+  assert.deepEqual(CORE.ORDRE.slice(-27, -19), ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
   assert.equal(espaces(CORE.niveauDe("X1-1").niveau.nom), "Carrés : de 0 à 6");
   assert.equal(CORE.niveauDe("C2-1").niveau.nom, "De gauche à droite");

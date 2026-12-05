@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 192, "lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 197, "lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -48,6 +48,13 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
 //  - « décidé » : J'écris choisi par Gwenaël (cahier du lot 3a) ;
 //  - « 3b » : à reprendre au lot 3b (chaque sorte annoncée, fractions).
 const AUTRE_SORTE = Object.freeze({
+  // (Lot 4e-A1 : les relatifs × et ÷ — On te montre et J'écris prennent
+  // deux sortes, comme les relatifs + et −.)
+  "R5-1": "décidé : On te montre 3 × (−5) (les paquets), J'écris (−7) × (−4) (deux négatifs) — lot 4e-A1",
+  "R5-2": "décidé : On te montre un quotient, J'écris un facteur manquant — lot 4e-A1",
+  "R5-3": "décidé : On te montre deux négatifs, J'écris un seul — lot 4e-A1",
+  "R6-1": "décidé : On te montre un produit, J'écris une somme — lot 4e-A1",
+  "R6-2": "décidé : On te montre le produit d'abord, J'écris le quotient d'abord — lot 4e-A1",
   // (Lot V2 : la leçon des amis de 10, d'A1-1, passe à « Les amis de 10 », A1-6.)
   "A1-6": "taille : 10 = 8 + ?, la même paire écrite à l'envers",
   "A11-1": "taille", "A10-5": "taille : le saut grandit (+ 5, puis + 7)", "A11-4": "taille", "A11-3": "taille",

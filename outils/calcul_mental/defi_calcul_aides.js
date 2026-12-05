@@ -2315,7 +2315,10 @@
       l.sous.forEach(([a, b], k) => {
         const derniere = i === o.lignes.length - 1;
         const montre = derniere ? finiVu : vu(`${i}-${k}`);
-        s += accolade(bords[a][0] + 3, bords[b][1] - 3, y + 44, montre ? nombre(l.valeurs[k]) : "?", cache && !montre, ecrit && montre);
+        // (Lot 4e-A1 : une valeur négative garde son signe — nombre() ne
+        // l'écrit pas ; à l'école, il n'y en a jamais.)
+        const valeur = l.valeurs[k] < 0 ? `−${nombre(-l.valeurs[k])}` : nombre(l.valeurs[k]);
+        s += accolade(bords[a][0] + 3, bords[b][1] - 3, y + 44, montre ? valeur : "?", cache && !montre, ecrit && montre);
       });
     });
     return s + "</svg>";
@@ -2327,15 +2330,15 @@
     // (Lot 5e-C1 : remplacer la lettre.)
     if (o.pour) {
       const remplace = o.lignes[1].jetons.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
-      return `${premiere}, ${o.pour} : on écrit ${remplace}, puis on calcule, une ligne après l’autre. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
+      return `${premiere}, ${o.pour} : on écrit ${remplace}, puis on calcule, une ligne après l’autre. Résultat : ${vu ? (fin < 0 ? `−${nombre(-fin)}` : nombre(fin)) : "un nombre à trouver"}.`;
     }
     if (o.egal) {
       const [a, b] = o.lignes[0].sous[0];
       let jetons = o.lignes[0].jetons.slice(a, b + 1);
       if (jetons[0] === "(" && jetons[jetons.length - 1] === ")") jetons = jetons.slice(1, -1);
-      return `${premiere} : d’abord ${jetons.join(" ")}, puis le reste, une ligne après l’autre. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
+      return `${premiere} : d’abord ${jetons.join(" ")}, puis le reste, une ligne après l’autre. Résultat : ${vu ? (fin < 0 ? `−${nombre(-fin)}` : nombre(fin)) : "un nombre à trouver"}.`;
     }
-    return `${premiere} : d'abord ce qui est entre parenthèses, puis le reste. Résultat : ${vu ? nombre(fin) : "un nombre à trouver"}.`;
+    return `${premiere} : d'abord ce qui est entre parenthèses, puis le reste. Résultat : ${vu ? (fin < 0 ? `−${nombre(-fin)}` : nombre(fin)) : "un nombre à trouver"}.`;
   }
 
   // -------------------------------------------- deux barres égales (C3)
@@ -5292,6 +5295,126 @@
     return `${o.texte}${o.ecrit ? `, c’est ${o.ecrit}` : ""}. Les positifs : ${relatif(o.sp)}. Les négatifs : ${relatif(o.sm)}. ${cache ? "Le résultat est à trouver." : `Le résultat : ${relatif(exact(o.sp + o.sm))}.`}`;
   }
 
+  // ------------------------------------- lot 4e-A1 : les relatifs × et ÷
+  //
+  // « Le signe, puis la distance à zéro » (le cours de Gwenaël, livret
+  // 4e-REL-06 et 4e-REL-07) : les facteurs posés côte à côte, les négatifs
+  // entourés de rouge et numérotés ①②③ ; dessous, le signe (pair :
+  // positif ; impair : négatif), puis le produit des distances à zéro, puis
+  // le résultat. Un quotient, un facteur manquant : la même multiplication,
+  // une case « ? » à la place du facteur cherché, le produit au bout. Avec
+  // un seul facteur négatif et de petits nombres (3 × (−5)) : les paquets de
+  // jetons −1, comme dans le cours.
+  //   o : {facteurs [valeurs, null pour la case], produit (un trou),
+  //        negatifs, distance (« 7 × 4 »), grandeur, cherche, paquets
+  //        {nombre, taille}, masque, etape (J'écris : 1, la distance est
+  //        trouvée), fini}
+  // Rien de vert au début ; ce qui est trouvé passe au vert ; révélé : tout
+  // écrit, sans vert.
+  const CERCLES = ["①", "②", "③", "④"];
+  function facteursRelatifs(o) {
+    const W = REL.largeur;
+    const cache = Boolean(o.masque);
+    const fini = !cache || Boolean(o.fini);
+    const etape = fini ? 9 : (o.etape || 0);
+    const distanceVue = !cache || etape >= 1;
+    const etat = vu => (!cache ? "" : vu ? "trouve" : "cherche");
+    if (o.paquets) return paquetsRelatifs(o, {cache, fini, etape, distanceVue, etat});
+    const trou = o.produit !== undefined && o.produit !== null;
+    // Les cases : les facteurs, « × » entre eux, « = produit » au bout.
+    const morceaux = [];
+    o.facteurs.forEach((v, i) => {
+      if (i) morceaux.push({signe: "×"});
+      morceaux.push(v === null ? {trou: true} : {v});
+    });
+    if (trou) morceaux.push({signe: "="}, {v: o.produit, produit: true});
+    const largeur = m => (m.signe ? 30 : m.trou ? 58 : Math.max(52, relatif(m.v).length * 15 + 22));
+    const total = morceaux.reduce((t, m) => t + largeur(m), 0);
+    let x = (W - total) / 2;
+    const y = 16;
+    const h = 46;
+    let s = `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} 222" role="img" aria-label="${decrireFacteursRelatifs(o)}">`;
+    let rang = 0;
+    morceaux.forEach(m => {
+      const w = largeur(m);
+      if (m.signe) {
+        s += `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
+      } else if (m.trou) {
+        const e = etat(fini);
+        const [fond, bord] = e === "trouve" ? ["#e5f7eb", REL.trouve] : e === "cherche" ? ["#fff", REL.bleu] : ["#fff", REL.encre];
+        s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="3"/>`
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${bord}">${fini ? relatif(o.cherche) : "?"}</text>`;
+      } else {
+        const negatif = m.v < 0;
+        const [fond, bord] = negatif ? [REL.rougeClair, REL.rouge] : ["#fff", REL.encre];
+        s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="${negatif ? 2.6 : 2}"/>`
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${negatif ? REL.rouge : REL.encre}">${relatif(m.v)}</text>`;
+        // (Un produit ne se compte pas parmi les facteurs.)
+        if (negatif && !m.produit && !trou) {
+          s += `<text x="${x + w / 2}" y="${y + h + 22}" text-anchor="middle" font-size="18" font-weight="800" fill="${REL.rouge}">${CERCLES[rang] || ""}</text>`;
+          rang += 1;
+        }
+      }
+      x += w;
+    });
+    // Le signe : pair, positif ; impair, négatif. Un trou : le produit et le
+    // facteur connu disent le signe de la case.
+    let signe;
+    if (trou) {
+      const connu = o.facteurs.find(v => v !== null);
+      const meme = Math.sign(connu) === Math.sign(o.produit);
+      signe = `${relatif(o.produit)} est ${o.produit > 0 ? "positif" : "négatif"}, ${relatif(connu)} est ${connu > 0 ? "positif" : "négatif"} : ${meme ? "? est positif" : "? est négatif"}`;
+    } else {
+      const n = o.negatifs;
+      signe = `${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : ${n % 2 ? "impair, le produit est négatif" : "pair, le produit est positif"}`;
+    }
+    s += `<text x="${W / 2}" y="${y + h + 58}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${signe}</text>`;
+    // La distance à zéro.
+    const dist = `${o.distance} = ${distanceVue ? nombre(o.grandeur) : "?"}`;
+    s += pastille(W / 2, y + h + 96, `distance à zéro : ${dist}`, etat(distanceVue), 18);
+    // Le résultat.
+    const fin = `résultat : ${fini ? relatif(o.cherche) : "?"}`;
+    s += pastille(W / 2, y + h + 138, fin, etat(fini), 19);
+    return s + "</svg>";
+  }
+  // Les paquets : 3 × (−5), c'est 3 paquets de 5 jetons −.
+  function paquetsRelatifs(o, {cache, fini, etat}) {
+    const W = REL.largeur;
+    const {nombre: k, taille: n} = o.paquets;
+    const r = 9;
+    const pas = 22;
+    const cols = n > 6 ? 3 : 2;
+    const lignes = Math.ceil(n / cols);
+    const lp = cols * pas + 14;
+    const ecart = 12;
+    const total = k * lp + (k - 1) * ecart;
+    const x0 = (W - total) / 2;
+    const y0 = 18;
+    const hp = lignes * pas + 14;
+    let s = `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${y0 + hp + 118}" role="img" aria-label="${decrireFacteursRelatifs(o)}">`;
+    for (let g = 0; g < k; g += 1) {
+      const x = x0 + g * (lp + ecart);
+      s += `<rect x="${x}" y="${y0}" width="${lp}" height="${hp}" rx="10" fill="none" stroke="${REL.gris}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+      for (let j = 0; j < n; j += 1) {
+        const cx = x + 7 + pas / 2 + (j % cols) * pas;
+        const cy = y0 + 7 + pas / 2 + Math.floor(j / cols) * pas;
+        s += jetonRelatif(cx, cy, false, {r});
+      }
+      s += `<text x="${x + lp / 2}" y="${y0 + hp + 22}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.rouge}">−${nombre(n)}</text>`;
+    }
+    const texte = fini ? `${nombre(k * n)} jetons − : ${relatif(-k * n)}` : "en tout : ?";
+    s += `<text x="${W / 2}" y="${y0 + hp + 52}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${nombre(k)} paquets de ${nombre(n)} jetons −</text>`;
+    s += pastille(W / 2, y0 + hp + 90, texte, etat(fini), 19);
+    return s + "</svg>";
+  }
+  function decrireFacteursRelatifs(o) {
+    const fin = o.masque && !o.fini ? "Le résultat est à trouver." : `Le résultat : ${relatif(o.cherche)}.`;
+    if (o.paquets) return `${nombre(o.paquets.nombre)} paquets de ${nombre(o.paquets.taille)} jetons −1. ${fin}`;
+    const ecrits = o.facteurs.map(v => (v === null ? "?" : relatif(v))).join(" × ");
+    if (o.produit !== undefined && o.produit !== null) return `${ecrits} = ${relatif(o.produit)}. On cherche le facteur ? : même règle des signes. ${fin}`;
+    return `Les facteurs : ${ecrits}. ${o.negatifs} ${o.negatifs > 1 ? "facteurs négatifs" : "facteur négatif"}. Distance à zéro : ${o.distance}. ${fin}`;
+  }
+
   // ------------------------------------- le carré quadrillé (lot 5e-B1, X1)
 
   // L'aide des carrés (comme Automatismes V2 et le cours de Gwenaël) : un
@@ -6270,6 +6393,8 @@
     if (image.outil === "droite-relatifs") return droiteRelatifs(image);
     if (image.outil === "jetons-relatifs") return jetonsRelatifs(image);
     if (image.outil === "relatifs-ranges") return relatifsRanges(image);
+    // (Lot 4e-A1 : les relatifs × et ÷.)
+    if (image.outil === "facteurs-relatifs") return facteursRelatifs(image);
     // (Lot 5e-B1 : les carrés, les cubes, le facteur commun.)
     if (image.outil === "carre-quadrille") return carreQuadrille(image);
     // (Lot 5e-B2 : la table, la barre coupée, les sauts.)
@@ -6408,6 +6533,7 @@
     droiteRelatifs,
     jetonsRelatifs,
     relatifsRanges,
+    facteursRelatifs,
     equationImage,
     decrireEquation,
     blobPath,

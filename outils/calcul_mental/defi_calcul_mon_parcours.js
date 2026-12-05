@@ -638,8 +638,12 @@
     // `paliers` : jusqu'où va l'appli (lot K1b : 1 le CP, 2 le CE1, 3 le CE2,
     // 4 le CM1, 5 le CM2, 6 la 6e, 7 la 5e : tout depuis le lot « le jour
     // validé »), réglé par le professeur ; au-delà, rien ne se montre.
+    // `paliers` est le DÉFAUT (rien d'écrit), `etagesMax` le plus haut
+    // réglage permis. Lot 4e-A1 (04/12/2026) : « La 4e » (8) se construit
+    // cachée — 8 se règle (un compte d'essai, une classe), le défaut reste
+    // la 5e. Le jour où la 4e s'ouvre : `paliers` à 8 aussi.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 7, etagesMax: 7}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 7, etagesMax: 8}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -789,8 +793,9 @@
   // Jusqu'à quel étage va l'appli : 1 à 6 ; tout le reste vaut 6 (tout).
   // Lot 5e-A : 7 aussi, « jusqu'à la 5e » (SEUILS.seance.etagesMax).
   // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est
-  // finie, le défaut (`paliers`) devient 7 — tout le monde la voit. Pour la
-  // 4e : 8 aux deux, et dans lib/applis.php et la page du professeur.
+  // finie, le défaut (`paliers`) devient 7 — tout le monde la voit.
+  // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax` ; la 4e reste
+  // cachée par défaut.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }

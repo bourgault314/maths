@@ -4775,14 +4775,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot 5e-A (02/12/2026) : « La 5e » s'est construite cachée. Lot « le
     // jour validé » (04/12/2026, choix de Gwenaël) : elle est finie, tout le
     // monde la voit — c'est le défaut.
-    [7, "Ceinture violette · 5e", "Ceinture violette · 5e"]];
+    [7, "Ceinture violette · 5e", "Ceinture violette · 5e"],
+    // Lot 4e-A1 (04/12/2026) : « La 4e » se construit cachée — à choisir
+    // pour un élève (un compte d'essai) ou une classe ; le défaut reste la
+    // 5e. Une ligne « en préparation » porte `true` en 4e place.
+    [8, "Ceinture marron · 4e (en préparation)", "Ceinture marron · 4e", true]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
-  // Le défaut (« rien d'écrit ») : le dernier étage de la liste, tout ce qui
-  // est construit. Pour ouvrir la 4e : une ligne [8, …] ci-dessus, 8 en tête
-  // des choix d'« etage » dans lib/applis.php et SEUILS.seance (paliers,
-  // etagesMax) dans defi_calcul_mon_parcours.js.
-  const PALIER_CALCUL_DEFAUT = PALIERS_CALCUL.length;
-  const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIERS_CALCUL.length ? n : PALIER_CALCUL_DEFAUT);
+  // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
+  // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce
+  // qui est ouvert à tous. Pour ouvrir la 4e : retirer `true` de sa ligne,
+  // 8 en tête des choix d'« etage » dans lib/applis.php, SEUILS.seance
+  // .paliers à 8 dans defi_calcul_mon_parcours.js.
+  const PALIER_CALCUL_HAUT = PALIERS_CALCUL.length;
+  const PALIER_CALCUL_DEFAUT = Math.max(...PALIERS_CALCUL.filter(ligne => !ligne[3]).map(([n]) => n));
+  const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : PALIER_CALCUL_DEFAUT);
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
@@ -4796,7 +4802,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     (eleves || []).forEach(eleve => {
       const propre = (eleve.reglages && eleve.reglages["defi-calcul"]) || {};
       if (MINUTES_CALCUL.includes(propre.minutes) && propre.minutes !== minutes) eleveMinutes.set(eleve.id, propre.minutes);
-      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIERS_CALCUL.length && propre.etage !== palier) elevePalier.set(eleve.id, propre.etage);
+      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT && propre.etage !== palier) elevePalier.set(eleve.id, propre.etage);
     });
     return {minutes, palier, eleveMinutes, elevePalier};
   }
@@ -5195,7 +5201,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // (d'avant le lot 5e-A) change un étage au-delà de la 6e.
   function avecEtages(...reglages) {
     const touche = reglages.some(r => r && r["defi-calcul"] && r["defi-calcul"].etage !== undefined);
-    return touche ? {etages: PALIERS_CALCUL.length} : {};
+    return touche ? {etages: PALIER_CALCUL_HAUT} : {};
   }
   async function appelBorne(action, corps) {
     const garde = new AbortController();

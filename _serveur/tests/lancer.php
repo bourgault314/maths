@@ -8293,7 +8293,7 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
         [['minutes' => [15]], 'Valeur hors des choix.', 'une liste'],
         [['minutes' => null], 'Valeur hors des choix.', 'null'],
         [['etage' => 0], 'Valeur hors des choix.', 'étage 0'],
-        [['etage' => 8], 'Valeur hors des choix.', 'étage 8 (7, « jusqu’à la 5e », depuis le lot 5e-A)'],
+        [['etage' => 9], 'Valeur hors des choix.', 'étage 9 (7, « jusqu’à la 5e », depuis le lot 5e-A ; 8, « jusqu’à la 4e », depuis le lot 4e-A1)'],
         [['palier' => 2], 'Réglage inconnu.', '« palier », le nom d’avant le lot K1b : une page du professeur restée ouverte se recharge'],
         [['records' => false], 'Réglage inconnu.', 'les records sont à Défi tables'],
         [['mondes' => [1]], 'Réglage inconnu.', 'les mondes sont à SPLAT!'],
@@ -8315,9 +8315,9 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $eleve['id'], 'avant' => new stdClass(),
         'ajouts' => ['defi-calcul' => ['minutes' => 15]]], ['jeton' => $jetonS1]);
     egal(400, $r['code'], 'un choix ne se donne pas « en plus »');
-    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
+    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [7, 1, 2, 3, 4, 5, 6, 8]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
     egal([], listes_declarees('defi-calcul'), 'aucune liste par élève');
-    egal(['minutes' => [10, 15], 'etage' => [7, 1, 2, 3, 4, 5, 6]], choix_declares('defi-calcul'), 'deux choix');
+    egal(['minutes' => [10, 15], 'etage' => [7, 1, 2, 3, 4, 5, 6, 8]], choix_declares('defi-calcul'), 'deux choix');
     egal(true, est_reglage_choix(['choix' => [10, 15]]));
     foreach ([['choix' => [10]], ['choix' => [10, 10]], ['choix' => ['10', 15]], ['choix' => [10, 15], 'x' => 1], [10, 15], true, ['de' => 1, 'a' => 3]] as $faux) {
         egal(false, est_reglage_choix($faux), json_encode($faux));
@@ -8381,7 +8381,7 @@ verifier("defi-calcul lot 1 — autrement pour quelques élèves (eleves.reglage
     egal(['defi-calcul' => ['etage' => 2, 'palier' => 1]], identite($rania['code'])['json']['reglages'], 'Rania suit la classe');
     // La règle, seule : la classe n'a pas Défi calcul → le réglage de l'élève ne lui donne pas l'appli.
     egal(['applis' => [], 'reglages' => []], acces_de_l_eleve(['applis' => '', 'reglages' => null], null, '{"defi-calcul":{"minutes":15}}'), 'un réglage n’ouvre rien');
-    egal(['defi-calcul' => ['minutes' => 15]], reglages_eleve_lus('{"defi-calcul":{"minutes":15,"etage":8,"x":1},"splat":{"mondes":[1]}}'), 'lecture : le valide seulement');
+    egal(['defi-calcul' => ['minutes' => 15]], reglages_eleve_lus('{"defi-calcul":{"minutes":15,"etage":9,"x":1},"splat":{"mondes":[1]}}'), 'lecture : le valide seulement');
     egal(['etage' => 1], acces_de_l_eleve(['applis' => 'defi-calcul', 'reglages' => '{"defi-calcul":{"etage":3}}'], null, '{"defi-calcul":{"etage":1}}')['reglages']['defi-calcul'], 'élève 1 > classe 3');
     egal(true, in_array('eleves.reglages', ACTIONS_JOURNAL, true), 'au journal');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
@@ -10174,7 +10174,7 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
 // le dit encore (étage 4) — jamais « jusqu'au CE1 ».
 verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base se relit dans SA numérotation (classe et élève, par le code, le billet et le tableau), disparaît au premier enregistrement, et n'est plus accepté d'une page", function () use (&$jetonS1) {
     vider_compteurs();
-    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 7], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4]]],
+    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 7], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4]]],
         CATALOGUE_APPLIS['defi-calcul']['reglages_anciens'] ?? null, 'la table de reprise est déclarée (correctif K1b : et ce qui est rendu à une page de version 12)');
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
         if ($cle !== 'defi-calcul') vrai(!array_key_exists('reglages_anciens', $fiche), "$cle : aucun réglage ancien");
@@ -11328,11 +11328,17 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     $w = ecrire($code, $intrus, 2, 'defi-calcul');
     egal(200, $w['code'], 'enregistré');
     vrai(!isset($lireEn(19)['json']['parcours']['modules']['Z9']), 'Z9 n’est pas gardé');
-    // Le réglage : 7 pour un élève, 8 refusé.
+    // Le réglage : 7 pour un élève, 9 refusé. (Lot 4e-A1 : 8, « jusqu’à la
+    // 4e », se règle — la 4e est cachée par défaut.)
     egal(['defi-calcul' => ['etage' => 7]], reglages_eleve_recus(['defi-calcul' => ['etage' => 7]]), '7 : « jusqu’à la 5e »');
+    egal(['defi-calcul' => ['etage' => 8]], reglages_eleve_recus(['defi-calcul' => ['etage' => 8]]), '8 : « jusqu’à la 4e »');
     $refus = null;
-    try { reglages_eleve_recus(['defi-calcul' => ['etage' => 8]]); } catch (InvalidArgumentException $e) { $refus = $e->getMessage(); }
-    egal('Valeur hors des choix.', $refus, '8 : refusé');
+    try { reglages_eleve_recus(['defi-calcul' => ['etage' => 9]]); } catch (InvalidArgumentException $e) { $refus = $e->getMessage(); }
+    egal('Valeur hors des choix.', $refus, '9 : refusé');
+    // (Lot 4e-A1 : une page du professeur d'avant le lot — sept ceintures —
+    // ne remplace pas un 8 qu'elle ne montre pas.)
+    vrai(etage_change_sans_le_voir(['defi-calcul' => ['etage' => 8]], ['defi-calcul' => ['etage' => 7]], 7), '8 changé par une page de sept ceintures : refusé');
+    vrai(!etage_change_sans_le_voir(['defi-calcul' => ['etage' => 8]], ['defi-calcul' => ['etage' => 7]], 8), 'par la page du lot : permis');
     // Correctif 5e-A (relecture de Codex, point 4) : une page du professeur
     // d'avant le lot (sans « etages ») ne change pas un étage 7 qu'elle ne
     // montre pas ; la page du lot (« etages » 7), si.
