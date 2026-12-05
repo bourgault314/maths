@@ -4760,8 +4760,10 @@
 
   // A8-1 : deux nombres à deux chiffres, de part et d'autre d'une dizaine,
   // à moins de 10 l'un de l'autre (73 − 68 ; 52 − 47).
+  // (Lot « la variété des tirages », 05/12 : le petit nombre jusqu'à 89 —
+  // « 91 − 89 », « 93 − 89 » ; l'écart de 2 n'avait que sept calculs.)
   const a8Niveau1 = a8Niveau(1, rng => {
-    const petit = entierEntre(rng, 11, 88);
+    const petit = entierEntre(rng, 11, 89);
     // Relecture 2b (11/11/2026, remarque 54) : « proches » = un écart de 5
     // au plus (21 − 12, écart 9, n'est pas proche).
     const grand = petit + entierEntre(rng, 2, 5);
@@ -6904,7 +6906,10 @@
     // 400, 800 (M10-2 : 25 × 120 = 25 × 4 × 30).
     const coupes = gauche => (niveau === 1
       ? m10Nombres(11, 49).map(a => m10Couper(1, a, 20, gauche))
-      : [40, 80, 120, 160, 240, 400, 800, 1200].map(b => m10Couper(2, 25, b, gauche)));
+      // (Lot « la variété des tirages », 05/12, choix de Gwenaël : et 200,
+      // 280, 320, 360, 1 600 — avant, 8 nombres, « 1 200 × 25 » dans un
+      // « Je tente » sur trois.)
+      : [40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 800, 1200, 1600].map(b => m10Couper(2, 25, b, gauche)));
     // Lot V2b (retouche D, recommandation acceptée par Gwenaël le 30/11) :
     // « 2 × 91 × 5 = 91 × □ » répondait toujours 10 (« … = 39 × □ »,
     // toujours 100) — on demande le résultat, « 2 × 91 × 5 = □ ».
@@ -9839,7 +9844,9 @@
   function m13Vivier(niveau) {
     if (niveau === 3) {
       const quatre = entre(30, 590, 20).map(n => m13Calcul(3, "division", n, 4));
-      const huit = entre(20, 780, 40).map(n => m13Calcul(3, "division", n, 8));
+      // (Lot « la variété des tirages », 05/12 : ÷ 8 jusqu'à 980 — avant,
+      // jusqu'à 780 : « 100 ÷ 8 » dans un « Je tente » sur quatre.)
+      const huit = entre(20, 980, 40).map(n => m13Calcul(3, "division", n, 8));
       return Object.freeze({division: Object.freeze([...quatre, ...huit])});
     }
     const d = niveau === 1 ? 4 : 8;
@@ -10703,9 +10710,11 @@
   // 25 et de 32 à 35 ; × 98 : de 13 à 19 et de 22 à 25.
   const M9_NOMBRES = Object.freeze({
     9: entre(101, 199).filter(n => n % 10 !== 0),
-    19: [...entre(13, 18), ...entre(22, 25)],
+    // (Lot « la variété des tirages », 05/12 : × 19 et × 98 aussi de 32 à
+    // 35, comme × 99 — avant, 10 et 11 nombres.)
+    19: [...entre(13, 18), ...entre(22, 25), ...entre(32, 35)],
     99: [...entre(13, 19), ...entre(22, 25), ...entre(32, 35)],
-    98: [...entre(13, 19), ...entre(22, 25)]
+    98: [...entre(13, 19), ...entre(22, 25), ...entre(32, 35)]
   });
   function m9Vivier(niveau) {
     const v = {produit: [], "produit-gauche": []};
@@ -13028,7 +13037,10 @@
     entre(11, 29).filter(N => N % 10).forEach((N, k) => [3, 7, 9].forEach(a => {
       if (a * N <= 120 && F4_SANS_69(N, a * N / 10)) dixiemes.push(f4Calcul(2, a, 10, N, f4Unite(a, 10, N, mesures2, k + a)));
     }));
-    entre(3, 15, 2).forEach((N, k) => centiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k + 1))));
+    // (Lot « la variété des tirages », 05/12 : 3/4 d'un nombre impair
+    // jusqu'à 29 — avant, jusqu'à 15 : 7 calculs, « 3/4 de 15 € » dans plus
+    // d'un « Je tente » sur deux. La part reste à 7,5 au plus.)
+    entre(3, 29, 2).filter(N => F4_SANS_69(N, 3 * N / 4)).forEach((N, k) => centiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k + 1))));
     return Object.freeze({dixiemes: f4Uniques(dixiemes), centiemes: f4Uniques(centiemes)});
   }
   const F4_VIVIERS = Object.freeze({1: f4Vivier(1), 2: f4Vivier(2)});
@@ -16993,10 +17005,13 @@
     const demi = [];
     const dixieme = [];
     const quart = [];
-    [2, 3, 4, 5, 6, 7, 8, 1.5, 3.5, 4.5, 6.5].forEach(x => { if (lisible(x, 2 * x)) demi.push(d15Calcul(1, "div-demi", x, 0.5)); });
+    // (Lot « la variété des tirages » : et 9, 5,5, 7,5, 8,5 ÷ 0,5.)
+    [2, 3, 4, 5, 6, 7, 8, 9, 1.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5].forEach(x => { if (lisible(x, 2 * x)) demi.push(d15Calcul(1, "div-demi", x, 0.5)); });
     entre(11, 89).forEach(N => { if (N % 10 && N % 11 && sans69(N / 10, N)) dixieme.push(d15Calcul(1, "div-dixieme", N / 10, 0.1)); });
     [3, 4, 7, 8, 9].forEach(x => dixieme.push(d15Calcul(1, "div-dixieme", x, 0.1)));
-    [1, 2, 3, 4, 0.5, 1.5, 2.5, 3.5, 0.75].forEach(x => { if (lisible(x, 4 * x)) quart.push(d15Calcul(1, "div-quart", x, 0.25)); });
+    // (Lot « la variété des tirages », 05/12 : et 5, 6, 4,5, 2,25, 1,25 ÷ 0,25
+    // — avant, 9 calculs, « 3 ÷ 0,25 » dans un « Je tente » sur trois.)
+    [1, 2, 3, 4, 5, 6, 0.5, 1.5, 2.5, 3.5, 4.5, 0.75, 1.25, 2.25].forEach(x => { if (lisible(x, 4 * x)) quart.push(d15Calcul(1, "div-quart", x, 0.25)); });
     return Object.freeze({"div-demi": Object.freeze(demi), "div-dixieme": Object.freeze(dixieme), "div-quart": Object.freeze(quart)});
   }
   function d152Vivier() {
@@ -17475,7 +17490,10 @@
     const petits = [];
     const decimal = [];
     const rappel = [];
-    [200, 300, 400, 500, 600, 700, 800, 900, 1200, 1500, 2400, 3500].forEach(N => un.push(p22Calcul("pc-un", 1, N)));
+    // (Lot « la variété des tirages », 05/12 : et 1 000, 1 100, 1 800,
+    // 2 500 — avant, 12 calculs, « 1 % de 1 200 » dans un « Je tente » sur
+    // quatre.)
+    [200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1500, 1800, 2400, 2500, 3500].forEach(N => un.push(p22Calcul("pc-un", 1, N)));
     [2, 3, 4].forEach(a => [120, 130, 140, 150, 160, 180, 210, 230, 240, 250, 270, 310, 320, 340, 360, 410, 420, 450, 520, 640, 730, 850].forEach(N => {
       const r = a * N / 100;
       // (Une décimale au plus ; jamais un nombre de la base.)
@@ -17602,9 +17620,12 @@
         if (a === 2) entre(1, 12).forEach(b => ajouter("l-x2-b", 0, b, x));
         // (Jamais les mêmes nombres pour a𝑥² et (a𝑥)² : deux viviers sans
         // paire commune.)
-        const carreDeTout = a <= 4 && a * x <= 12;
+        // (Lot « la variété des tirages » : et (5𝑥)² pour 𝑥 = 2.)
+        const carreDeTout = a <= 5 && a * x <= 12;
         if (carreDeTout) ajouter("l-ax-2", a, 0, x);
-        else if (a <= 5 && x <= 6) ajouter("l-ax2", a, 0, x);
+        // (Lot « la variété des tirages » : a𝑥² jusqu'à 6𝑥² et 𝑥 = 7 — avant,
+        // 10 calculs, « 5𝑥² pour 𝑥 = 2 » dans un « Je tente » sur trois.)
+        else if (a <= 6 && x <= 7 && a * x * x <= 300) ajouter("l-ax2", a, 0, x);
       }
     }));
     return Object.freeze(Object.fromEntries(Object.entries(viviers).map(([k, v]) => [k, Object.freeze(v)])));
@@ -20741,7 +20762,7 @@
     // CM2
     "A3-4": {}, "M3-3": {}, "M12-2": {}, "D1-3": {}, "D3-3": {}, "D4-2": {fois: [2, 2, 3]}, "D5-1": {rares: [0]}, "F9-3": {},
     "F3-3": {groupes: [{nom: "par moitiés (1/2, 1/4)", sortes: [0, 1]}, {nom: "par cinq ou par dix (1/5, 1/10)", sortes: [2, 3]}]},
-    "F4-2": {}, "C4-1": {},
+    "F4-2": {max: [4, 2]}, "C4-1": {},
     // 6e
     "D5-2": {rares: [0]}, "D7-3": {}, "D2-4": {}, "D10-1": {}, "D14-1": {}, "M11-3": {rares: [3]}, "F11-2": {rares: [0]}, "F10-1": {},
     // (Une sorte parfois ratée en entier : 6 calculs, comme avant.)
@@ -21040,6 +21061,54 @@
     const trouve = niveauDe(cleNiveau);
     return new Set(trouve && trouve.niveau.apprends ? (trouve.niveau.apprends.textes || []).filter(Boolean) : []);
   };
+  // Lot « la variété des tirages » (05/12/2026, règle 39) : le choix d'un
+  // « Je tente » a deux étages.
+  //  - Les RÈGLES (ce qui manque, la règle 32, pas presque pareils, pas la
+  //    même réponse, pas le même calcul à l'envers…)
+  //    départagent : on garde les calculs à `regles` points du meilleur.
+  //  - Les RESSEMBLANCES (un nombre ou un opérande en commun, la même
+  //    écriture ou la même sorte qu'un calcul déjà pris, une réponse écrite
+  //    dans un autre calcul, le cas le plus rare d'abord) ne choisissent plus le gagnant : parmi ces calculs, tous ceux
+  //    à `ressemblance` points du plus différent ont la même chance. Avant,
+  //    ces petits points désignaient presque toujours le même calcul (« 1 −
+  //    1/8 » dans 90 « Je tente » sur 200 : 7 et 8 sont rarement écrits
+  //    ailleurs).
+  //  - Un nombre qui tourne (TOURNE) avec moins de calculs que la moyenne
+  //    des nombres qui tournent n'a plus une part entière, seulement celle de
+  //    ses calculs (« 3 × 3/2 », seul demi d'« Entier × fraction », revenait
+  //    dans un « Je tente » sur deux).
+  const CHOIX_TENTATIVE = Object.freeze({regles: 10, ressemblance: 250});
+  // Ce qui suit la case — « /8 », « 𝑥 », « % », « ² », « ³ » ; "" si rien ;
+  // null si la réponse n'est pas un nombre.
+  const suiteDeCase = calcul => {
+    if (typeof calcul.reponse !== "number") return null;
+    const m = String(calcul.texte).replace(/[\s  ]/g, "").match(/□(\/\d+|𝑥|%|²|³)?/u);
+    return m ? (m[1] || "") : "";
+  };
+  // (Lot « la variété des tirages » : une réponse se compare à ce qui
+  // s'écrit vraiment — « 3/8 » n'est pas « 3/10 », « 10𝑥 » n'est pas « 10 ».
+  // Avant, une fraction se lisait par son seul numérateur : les petits
+  // numérateurs s'écartaient les uns les autres, et « 1 − 1/8 = 7/8 »
+  // gagnait toujours.)
+  function memeReponseTentative(a, b) {
+    const sa = suiteDeCase(a);
+    const sb = suiteDeCase(b);
+    if (sa === null || sb === null) return memeReponseV2b(a.reponse, b.reponse);
+    return sa === sb && memeReponseV2b(a.reponse, b.reponse);
+  }
+  // La réponse de `a` est-elle écrite dans `b` (« 61 % = □ », puis « 0,61 =
+  // □ % ») ? Avec ce qui suit sa case : « 7/8 », « 8𝑥 », « 61 % ».
+  function reponseEcriteDans(a, b) {
+    const suite = suiteDeCase(a);
+    if (suite === null) return false;
+    if (!suite) return nombresV1(b.texte).some(n => memeReponseV2b(n, a.reponse));
+    const terme = `${formaterNombre(a.reponse)}${suite}`.replace(/[\s  ]/g, "");
+    const t = String(b.texte).replace(/[\s  ]/g, "");
+    for (let k = t.indexOf(terme); k >= 0; k = t.indexOf(terme, k + 1)) {
+      if (!/[\d,]/.test(t[k - 1] || "") && !/[\d,]/.test(t[k + terme.length] || "")) return true;
+    }
+    return false;
+  }
   function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
@@ -21105,7 +21174,10 @@
     const sacs = new Set(vivier.map(c => c.sac));
     if (misAPart.length && sacs.size < nombre) {
       const tels = exempleDeLecon.textes(cleNiveau);
-      const ordre = misAPart.filter(c => !repris.has(c) && !tels.has(c.texte)).concat(misAPart.filter(c => !repris.has(c) && tels.has(c.texte)));
+      // (Lot « la variété des tirages », 05/12 : dans un ordre tiré — avant,
+      // toujours le même exemple repris, « 60 + □ = 100 » dans chaque « Je
+      // tente ».)
+      const ordre = melanger(rng, misAPart.filter(c => !repris.has(c) && !tels.has(c.texte))).concat(melanger(rng, misAPart.filter(c => !repris.has(c) && tels.has(c.texte))));
       ordre.forEach(calcul => {
         const sac = nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))]);
         if (sacs.size >= nombre || sacs.has(sac)) return;
@@ -21127,6 +21199,9 @@
     // celle de sa fréquence dans le vivier).
     const frequences = new Map();
     vivier.forEach(c => { if (c.tourne !== null) frequences.set(c.tourne, (frequences.get(c.tourne) || 0) + 1); });
+    // (Lot « la variété des tirages » : un nombre qui tourne avec moins de
+    // calculs que la moyenne n'a que la part de ses calculs.)
+    const moyenneTour = frequences.size ? [...frequences.values()].reduce((t, n) => t + n, 0) / frequences.size : 1;
     const plusRare = Math.min(...[...presences.values()]);
     // (Les nombres du nombre qui tourne — 3 et 5 de « 3/5 » — ne comptent pas
     // comme nombres répétés : c'est le tour de rôle qui les fait varier ;
@@ -21179,6 +21254,10 @@
         if (RARES_TENTATIVE.some(rare => rare(c.calcul) && pris.some(p => rare(p.calcul)))) return -Infinity;
         if (cubeDix(c.calcul) && !avecCubeDix) return -Infinity;
         let points = 0;
+        // (Lot « la variété des tirages » : les ressemblances, à part — sauf
+        // par cœur, où rien ne change : tous les faits tombent.)
+        let doux = 0;
+        const ressemble = v => { if (lireFait) points -= v; else doux -= v; };
         if (r32) {
           const g = r32[c.s32];
           if (!g) return -Infinity;
@@ -21207,7 +21286,7 @@
           const s = Math.sign(c.calcul.reponse);
           if (pris.filter(p => Math.sign(p.calcul.reponse) === s).length < SIGNES_TENTATIVE[cleNiveau]) points += 5000;
         }
-        c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) points += 1000 + 600 * plusRare / presences.get(a); });
+        c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) { points += 1000; ressemble(-600 * plusRare / presences.get(a)); } });
         if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
         const siens = new Set(nombresChangeants(c));
         pris.forEach(p => {
@@ -21223,12 +21302,12 @@
             const leurs = nombresChangeants(p);
             if ([...siens].some(a => a >= 10 && leurs.some(b => b >= 10 && (b === a * 10 || a === b * 10)))) points -= 400;
           }
-          if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) points -= 25; });
-          p.operandes.forEach(op => { if (c.operandes.includes(op)) points -= 60; });
+          if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) doux -= 25; });
+          p.operandes.forEach(op => { if (c.operandes.includes(op)) ressemble(60); });
           if (c.tourne !== null && c.tourne === p.tourne) points -= 300;
           // (Lot V2b : une procédure ne donne pas deux fois la même réponse
           // dans un « Je tente » quand le vivier le permet.)
-          if (!lireFait && memeReponseV2b(c.calcul.reponse, p.calcul.reponse)) points -= 250;
+          if (!lireFait && memeReponseTentative(c.calcul, p.calcul)) points -= 250;
           // (Lot V2c, choix de Gwenaël du 01/12 : jamais le MÊME calcul à
           // l'envers dans un « Je tente » de procédure — « 30 + □ = 100 »
           // puis « 100 − 70 = □ », les mêmes nombres, réponses comprises :
@@ -21236,25 +21315,31 @@
           if (!lireFait && c.sac === p.sac) points -= 900;
           // (Lot V2b : les écritures et les sortes à tour de rôle — pas trois
           // « 56 × 5 = □ × 10 » sur six calculs quand l'étoile en a d'autres.)
-          if (!lireFait && c.calcul.forme === p.calcul.forme) points -= 150;
-          if (!lireFait && c.sorte === p.sorte) points -= 100;
+          if (!lireFait && c.calcul.forme === p.calcul.forme) doux -= 150;
+          if (!lireFait && c.sorte === p.sorte) doux -= 100;
           // (Lot V2b : ce qu'un calcul demande n'est pas écrit dans un autre
           // calcul du même « Je tente » — « 61 % = □ », puis « 0,61 = □ % ».)
-          if (!lireFait && (typeof c.calcul.reponse === "number" && p.nombres.some(n => memeReponseV2b(n, c.calcul.reponse))
-            || typeof p.calcul.reponse === "number" && c.nombres.some(n => memeReponseV2b(n, p.calcul.reponse)))) points -= 200;
+          // (Lot « la variété des tirages » : une ressemblance — le même calcul
+          // à l'envers, « 61 % = □ » puis « 0,61 = □ % », a les mêmes nombres
+          // et reste écarté plus haut, −900 ; « 3 ÷ 0,5 = 6 » et « 6 ÷ 0,25 »
+          // ne se donnent rien.)
+          if (!lireFait && (reponseEcriteDans(c.calcul, p.calcul) || reponseEcriteDans(p.calcul, c.calcul))) doux -= 200;
           // (Lot « décomposition » : pour une paire, le premier entier — l'entier,
           // le quotient — n'est pas écrit dans un autre calcul.)
           if (!lireFait && (enPlusieursCases(c.calcul) && c.calcul.attendus[0] > 1 && p.nombres.includes(c.calcul.attendus[0])
             || enPlusieursCases(p.calcul) && p.calcul.attendus[0] > 1 && c.nombres.includes(p.calcul.attendus[0]))) points -= 120;
         });
+        c.doux = doux;
         return points;
       };
       while (pris.length < nombre) {
         const notes = vivier.map(c => ({c, n: note(c)})).filter(x => x.n > -Infinity);
         if (!notes.length) break;
         const meilleure = Math.max(...notes.map(x => x.n));
-        const egaux = notes.filter(x => x.n >= meilleure - 10);
-        const poids = egaux.map(x => (x.c.tourne !== null ? 1 / frequences.get(x.c.tourne) : 1));
+        const bons = notes.filter(x => x.n >= meilleure - CHOIX_TENTATIVE.regles);
+        const plusDifferent = Math.max(...bons.map(x => x.c.doux));
+        const egaux = bons.filter(x => x.c.doux >= plusDifferent - CHOIX_TENTATIVE.ressemblance);
+        const poids = egaux.map(x => (x.c.tourne !== null ? 1 / (lireFait ? frequences.get(x.c.tourne) : Math.max(moyenneTour, frequences.get(x.c.tourne))) : 1));
         let tirage = rng() * poids.reduce((t, p) => t + p, 0);
         let choisi = egaux[egaux.length - 1].c;
         for (let i = 0; i < egaux.length; i += 1) { tirage -= poids[i]; if (tirage <= 0) { choisi = egaux[i].c; break; } }
