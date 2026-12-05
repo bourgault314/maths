@@ -3,18 +3,19 @@
 // Le même pour tous les lots suivants. Pour CHAQUE étape prête, il joue tous
 // les écrans, à 4 tailles et dans 2 moteurs (Chromium ; WebKit, celui de
 // Safari et de l'iPhone) :
-//   On te montre (les 3 temps, geste fait), À toi (l'outil, une erreur,
-//   l'image, sans aide), À retenir, Je valide (une question, une erreur, la
-//   fin), Tu connais déjà ? (l'annonce, une marche), Je me souviens (une
-//   question, une erreur, la fin), Avant de partir.
-// Lot 3a (le nouveau rythme) : « Je ne sais pas » dans À toi, Je valide et
-// Je me souviens ; Je valide mêlé et corrigé tout de suite ; le glisse-unité
-// et ses deux poignées au téléphone.
-// Puis les écrans communs : accueil (nouveau, en cours, avec des étoiles et
-// une ceinture), Mon parcours (avec ses étoiles), Mon carnet, Comment ça
-// marche ?, Effacer mon historique, Je me souviens et Avant de partir d'un
-// élève, la ceinture gagnée, la fin du test, « À toi » sans réussir, le mode
-// professeur (accueil, Changer d'étape, Voir une série).
+//   le panneau de l'étoile, On te montre (chaque temps, geste fait), À toi
+//   (l'outil, une erreur, « Je ne sais pas », l'image, sans aide), À retenir,
+//   « Étoile gagnée », puis « Je tente » de chaque étoile de l'étape (une
+//   erreur, « Je ne sais pas », la fin et ses erreurs corrigées).
+// Lot 3 de la reprise (05/12/2026) : la carte à étoiles de Défi calcul a
+// remplacé le couloir (plus de « Je valide », de « Tu connais déjà ? », de
+// « Je me souviens » ni d'« Avant de partir »).
+// Puis les écrans communs : la carte (nouveau, les six ceintures, des
+// étoiles qui reviennent, toutes les étoiles), les panneaux, Mes
+// conversions du jour (une erreur, la deuxième chance, l'étoile qui part,
+// un paquet de 10), la ceinture gagnée, « Séance terminée », Mon carnet,
+// Comment ça marche ?, Effacer mon historique, « À toi » sans réussir, le
+// mode professeur (la carte, le panneau, Voir une série).
 //
 // À chaque écran, il vérifie et note :
 //   - le cadre blanc tient ENTIER dans la fenêtre, rien ne déborde de lui ;
@@ -56,13 +57,11 @@ const path = require("node:path");
 const playwright = require("playwright");
 
 const RACINE = path.resolve(__dirname, "..");
-const G = require(path.join(RACINE, "outils/conversions/conversions_generateurs.js"));
 const P = require(path.join(RACINE, "outils/conversions/defi_conversions_parcours.js"));
 const CARTE = require(path.join(RACINE, "outils/conversions/conversions_carte.js"));
 const PAGE = "/outils/conversions/defi_conversions.html";
 const CLE = "mathsgo-defi-conversions-parcours";
 const PLANCHES = process.env.DEFI_CONVERSIONS_PLANCHES || "";
-const GRAINE = 50000;
 const JOUR = "2026-11-11";
 // Lot A2 ter (13/11/2026, après l'essai de Gwenaël sur son iPhone) : cinq
 // tailles de plus, les fenêtres RÉELLES des téléphones des élèves (barres du
@@ -105,30 +104,7 @@ const MOTEURS = (process.env.DEFI_CONVERSIONS_MOTEURS || "chromium,webkit").spli
 // professeur) ; les écrans communs suivent le parcours de l'élève (les
 // paliers prêts).
 const PRETS = [...CARTE.PRETES];
-const PARCOURS = [...CARTE.PARCOURS];
-// Lot B2-3b-2 : le palier 2 s'ouvre ; les écrans de la ceinture jaune
-// gardent le palier 1, et de nouveaux écrans suivent un élève au palier 2.
-const PALIER1 = PARCOURS.filter(c => CARTE.etape(c).palier === 1);
-const PALIER2 = PARCOURS.filter(c => CARTE.etape(c).palier === 2);
-// Lot B6-3 : le palier 6 s'ouvre après le palier 2 (les paliers 3 à 5 sont
-// encore en construction) ; un élève qui finit le palier 2 y continue.
-const PALIER6 = PARCOURS.filter(c => CARTE.etape(c).palier === 6);
-// Lot B3-3 : le palier 3 s'ouvre ; un élève qui finit le palier 2 continue
-// au palier 3, puis au palier 6 (les paliers 4 et 5 sont en construction).
-const PALIER3 = PARCOURS.filter(c => CARTE.etape(c).palier === 3);
-// Le palier qui suit le palier 2 : le 3 s'il est ouvert, sinon le 6.
-const APRES2 = PALIER3.length ? 3 : 6;
-// Lot B4-2 : le palier 4 s'ouvre ; un élève qui finit le palier 3 continue
-// au palier 4 (par A3), puis au palier 6 (le palier 5 est en construction).
-const PALIER4 = PARCOURS.filter(c => CARTE.etape(c).palier === 4);
-const APRES3 = PALIER4.length ? 4 : 6;
-// Lot B5-2 : le palier 5 s'ouvre ; un élève qui finit le palier 4 continue
-// au palier 5 (par A4), puis au palier 6 ; tous les paliers sont ouverts.
-const PALIER5 = PARCOURS.filter(c => CARTE.etape(c).palier === 5);
-const APRES4 = PALIER5.length ? 5 : 6;
 const ETAPES = filtre("DEFI_CONVERSIONS_ETAPES", PRETS.concat(["commun"]), x => x);
-const REPERES_PAR_ETAPE = {};
-CARTE.ETAPES.forEach(e => { if (e.reperes && e.reperes.length) REPERES_PAR_ETAPE[e.code] = e.reperes; });
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon"};
 
@@ -167,8 +143,9 @@ async function controler(page, taille) {
       return b.width > 0 && b.height > 0;
     };
     // Ce qui est dans une liste qui défile, ou sous le voile, ne compte pas
-    // pour le débordement (ça défile, c'est voulu).
-    const dansDefile = e => Boolean(e.closest(".ecran-defile, .voile"));
+    // pour le débordement (ça défile, c'est voulu ; lot 3 de la reprise : les
+    // lignes d'étoiles de la carte aussi, sur un écran peu haut).
+    const dansDefile = e => Boolean(e.closest(".ecran-defile, .ce-lignes, .voile"));
     const hors = [...cadre.querySelectorAll("*")].filter(e => !dansDefile(e) && visible(e)).filter(e => {
       const b = e.getBoundingClientRect();
       return b.left < rc.left - 1 || b.right > rc.right + 1 || b.top < rc.top - 1 || b.bottom > rc.bottom + 1;
@@ -239,7 +216,7 @@ async function controler(page, taille) {
         .filter(e => !(ouvert ? false : e.closest("#voile")) && !e.closest(".gu2") && !e.disabled && visible(e) && getComputedStyle(e).pointerEvents !== "none")
         .map(e => {
           const b = e.getBoundingClientRect();
-          const liste = e.closest(".ecran-defile");
+          const liste = e.closest(".ecran-defile, .ce-lignes");
           const lb = liste ? liste.getBoundingClientRect() : {top: 0, bottom: vh, left: 0, right: vw};
           if (b.top < Math.max(0, lb.top) - 0.5 || b.bottom > Math.min(vh, lb.bottom) + 0.5) return null;
           const x = b.left + b.width / 2;
@@ -755,35 +732,114 @@ async function planche(navigateur, carnet) {
 }
 
 // ------------------------------------------------------------ une étape
+// Lot 3 de la reprise (05/12/2026) : la carte. En mode professeur, pour
+// chaque étoile de l'étape : son panneau ; « J'apprends » (On te montre, À
+// toi, À retenir, « Étoile gagnée ») pour la première, « À toi » seul pour
+// les autres (la leçon est celle de l'étape) ; puis « Je tente » (une
+// erreur, « Je ne sais pas », la fin et ses erreurs corrigées).
+async function toucherEtoile(page, code) {
+  await appuyer(page, page.locator(".ce-onglet").nth(CARTE.etoile(code).palier - 1));
+  await attendre(page, 30);
+  await appuyer(page, page.locator(`.ce-case[data-code="${code}"]`));
+  await attendre(page, 50);
+}
+async function retourCarte(page) {
+  const b = page.locator("#cadre").getByText("La carte", {exact: true});
+  if (await b.count()) await appuyer(page, b.first());
+  else await appuyer(page, page.locator(".bseance .rond").first());
+  await attendre(page, 50);
+}
+async function jouerAToi(page, carnet, nom) {
+  const reference = await places(page);
+  const vus = new Set();
+  let bouge = [];
+  for (let i = 0; i < 25 && !(await page.locator(".retenir, .cahier").count()); i += 1) {
+    await passerExemple(page, carnet, reference);
+    const phase = await page.evaluate(() => {
+      const z = document.querySelector(".zone");
+      return z ? (z.classList.contains("outil") ? "outil" : z.classList.contains("image") ? "image" : "seul") : null;
+    });
+    bouge = bouge.concat(ecarts(reference, await places(page)).map(e => `${e} (question ${i + 1})`));
+    if (!vus.has(phase)) {
+      vus.add(phase);
+      // L'outil glisse-unité : il se glisse au doigt (lot A2 ter).
+      if (phase === "outil" && await page.locator(".zone .gu2").count()) {
+        const e = await glisserUnite(page);
+        if (e) bouge.push(e);
+      }
+      await carnet.photo(page, `${nom} · ${phase === "outil" ? "l'outil" : phase === "image" ? "l'image" : "sans aide"}`, bouge);
+      bouge = [];
+    }
+    if (i === 0) {
+      await repondre(page, null, false);
+      // La correction se joue (le glisse-unité glisse jusqu'à la réponse).
+      await attendre(page, 3000);
+      await carnet.photo(page, `${nom} · une erreur`, ecarts(reference, await places(page)));
+      await suivant(page);
+    } else if (i === 2 && (await page.evaluate(() => (window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question() || {}).sens))) {
+      // Lot 3b-2 : une erreur de sens, « Je prévois » (grandir ou
+      // rapetisser ?), la bonne réponse, puis la question reposée, juste.
+      const q = await page.evaluate(() => window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question());
+      await repondreSens(page, q.sens);
+      if (!(await page.locator(".prevois-choix").count())) bouge.push("« Je prévois » ne vient pas après une erreur de sens");
+      await carnet.photo(page, `${nom} · Je prévois`, bouge.concat(ecarts(reference, await places(page))));
+      bouge = [];
+      if (await page.locator(".prevois-choix").count()) {
+        await appuyer(page, page.locator(".prevois-choix button").nth(q.sens.grandit ? 0 : 1));
+        await carnet.photo(page, `${nom} · Je prévois, la réponse`, ecarts(reference, await places(page)));
+        await cliquerTexte(page, "Réessayer");
+        await repondre(page, null);
+      }
+    } else if (i === 1) {
+      // Lot 3a : « Je ne sais pas » : la correction, sans reproche ; rien ne bouge.
+      await jeNeSaisPas(page);
+      await attendre(page, 3000);
+      await carnet.photo(page, `${nom} · Je ne sais pas`, ecarts(reference, await places(page)));
+      await suivant(page);
+    } else await repondre(page, null);
+  }
+  return bouge;
+}
+// « Je tente » : une erreur à la 2e question, « Je ne sais pas » à la 4e ;
+// pas de correction pendant le test ; à la fin, « Mes erreurs, corrigées ».
+async function jouerTente(page, carnet, nom) {
+  const ref = await places(page);
+  let bouge = [];
+  const ratees = [];
+  for (let i = 0; i < 12 && !(await page.locator(".titre-fin").count()); i += 1) {
+    bouge = bouge.concat(ecarts(ref, await places(page)).map(e => `${e} (question ${i + 1})`));
+    if (i === 0) await carnet.photo(page, `${nom} · question`);
+    if (i === 1 || i === 3) {
+      ratees.push(await page.evaluate(() => window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question().resume));
+      if (i === 1) await repondre(page, null, false); else await jeNeSaisPas(page);
+      const corrige = await page.locator(".zone .etiq").getByText("La bonne réponse").count();
+      if (i === 1) await carnet.photo(page, `${nom} · après une erreur`, ecarts(ref, await places(page)).concat(corrige ? ["une correction pendant « Je tente »"] : []));
+      await attendre(page, 1000);
+    } else await repondre(page, null);
+  }
+  // (Lot 3b-3 bis, F06 : chaque ligne de « Mes erreurs, corrigées » est le
+  // texte entier de la question ratée.)
+  const lignesFin = await page.evaluate(() => [...document.querySelectorAll(".corr > div > span:first-child")].map(e => e.textContent));
+  const abimees = ratees.filter(r => r && !lignesFin.includes(r));
+  const pasEncore = await page.getByText("Pas encore.").count();
+  await carnet.photo(page, `${nom} · la fin`, bouge.concat(abimees.length ? [`une erreur mal recopiée dans la liste : « ${abimees[0].slice(0, 40)} »`] : [])
+    .concat(pasEncore ? [] : ["deux erreurs, et l'étoile est gagnée"]));
+}
 async function jouerEtape(navigateur, base, taille, code, carnet) {
   const etape = CARTE.etape(code);
+  const etoiles = CARTE.etoilesDeLEtape(code);
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
-  const choisir = async () => {
-    await cliquerTexte(page, "Changer d'étape");
-    // (Lot B5-2 : le nom au début de la ligne, en entier ; « Volumes et
-    // contenances » (Q8) trouvait « Convertir volumes et contenances » (V4),
-    // « Heures décimales » (D6) trouvait « Les heures décimales usuelles »
-    // (D5) : le robot jouait deux fois la même étape.)
-    const exact = new RegExp(`^\\s*${etape.nomCourt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-    await appuyer(page, page.locator("#cadre .li2").filter({hasText: exact}).first());
-    await attendre(page, 50);
-  };
-  const accueilProf = async () => {
-    const b = page.locator("#cadre").getByText("Accueil", {exact: true});
-    if (await b.count()) await appuyer(page, b.first());
-    else await appuyer(page, page.locator(".bseance .rond").first());
-    await attendre(page, 50);
-  };
-  await choisir();
+  await toucherEtoile(page, etoiles[0].code);
+  await carnet.photo(page, "Le panneau de l'étoile");
+  await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
+  await attendre(page, 50);
 
-  // On te montre : les 3 temps, le geste fait.
+  // On te montre : les temps, le geste fait.
   // Lot A2 ter : au 1er temps, l'élève appuie sur « Suivant » sans faire le
   // geste (Gwenaël, le 13/11 : « Est-ce que l'élève va penser à toucher ? »).
   // Ce premier appui joue le geste à sa place : la case se remplit,
-  // l'explication apparaît, et on reste sur ce temps. Aux 2e et 3e temps, le
+  // l'explication apparaît, et on reste sur ce temps. Aux temps suivants, le
   // robot fait le geste lui-même.
-  await cliquerTexte(page, "J'apprends : on te montre");
-  // (Lot R1-refonte : « Mes premiers repères » a un temps par repère, 10.)
   const nTemps = etape.apprends.length;
   for (let t = 0; t < nTemps; t += 1) {
     const nomT = `On te montre ${t + 1} · ${etape.apprends[t].etiquette}`;
@@ -812,143 +868,36 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
     await carnet.photo(page, nomT, geste);
     await suivant(page);
   }
-
-  // Lot R1-refonte : la liste à recopier vient avant À toi (son bouton, en
-  // mode professeur : « Accueil »).
+  // Lot R1-refonte : la liste à recopier vient avant À toi.
   if (await page.locator(".liste-avant").count()) {
     await carnet.photo(page, "La liste à recopier (avant À toi)");
-    await appuyer(page, page.locator("#cadre button").filter({hasText: "Accueil"}).first());
+    await appuyer(page, page.locator("#cadre button").filter({hasText: "À toi"}).first());
     await attendre(page, 50);
   }
-
   // À toi : une erreur à la 1re question, puis juste jusqu'au bout.
-  await cliquerTexte(page, "J'apprends : à toi");
-  const serie = G.serie(code, {usage: "entraine", graine: GRAINE});
-  const reference = await places(page);
-  const vus = new Set();
-  let bouge = [];
-  for (let i = 0; i < 25 && !(await page.locator(".retenir, .cahier").count()); i += 1) {
-    await passerExemple(page, carnet, reference);
-    const phase = await page.evaluate(() => {
-      const z = document.querySelector(".zone");
-      return z ? (z.classList.contains("outil") ? "outil" : z.classList.contains("image") ? "image" : "seul") : null;
-    });
-    bouge = bouge.concat(ecarts(reference, await places(page)).map(e => `${e} (question ${i + 1})`));
-    if (!vus.has(phase)) {
-      vus.add(phase);
-      // L'outil glisse-unité : il se glisse au doigt (lot A2 ter).
-      if (phase === "outil" && await page.locator(".zone .gu2").count()) {
-        const e = await glisserUnite(page);
-        if (e) bouge.push(e);
-      }
-      await carnet.photo(page, `À toi · ${phase === "outil" ? "l'outil" : phase === "image" ? "l'image" : "sans aide"}`, bouge);
-      bouge = [];
-    }
-    if (i === 0) {
-      await repondre(page, serie[i], false);
-      // La correction se joue (le glisse-unité glisse jusqu'à la réponse).
-      await attendre(page, 3000);
-      await carnet.photo(page, "À toi · une erreur", ecarts(reference, await places(page)));
-      await suivant(page);
-    } else if (i === 2 && (await page.evaluate(() => (window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question() || {}).sens))) {
-      // Lot 3b-2 : une erreur de sens, « Je prévois » (grandir ou
-      // rapetisser ?), la bonne réponse, puis la question reposée, juste.
-      const q = await page.evaluate(() => window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question());
-      await repondreSens(page, q.sens);
-      if (!(await page.locator(".prevois-choix").count())) bouge.push("« Je prévois » ne vient pas après une erreur de sens");
-      await carnet.photo(page, "À toi · Je prévois", bouge.concat(ecarts(reference, await places(page))));
-      bouge = [];
-      if (await page.locator(".prevois-choix").count()) {
-        await appuyer(page, page.locator(".prevois-choix button").nth(q.sens.grandit ? 0 : 1));
-        await carnet.photo(page, "À toi · Je prévois, la réponse", ecarts(reference, await places(page)));
-        await cliquerTexte(page, "Réessayer");
-        await repondre(page, null);
-      }
-    } else if (i === 1) {
-      // Lot 3a : « Je ne sais pas » : la correction, sans reproche ; rien ne bouge.
-      await jeNeSaisPas(page);
-      await attendre(page, 3000);
-      await carnet.photo(page, "À toi · Je ne sais pas", ecarts(reference, await places(page)));
-      await suivant(page);
-    } else await repondre(page, serie[i]);
-  }
+  const bouge = await jouerAToi(page, carnet, "À toi");
   await carnet.photo(page, "À retenir", bouge);
-  await accueilProf();
+  await cliquerTexte(page, "Continuer");
+  await carnet.photo(page, "Étoile gagnée", (await page.getByText("Étoile gagnée").count()) ? [] : ["la leçon finie ne montre pas « Étoile gagnée »"]);
+  await retourCarte(page);
 
-  // Je valide (lot 3a : mêlé aux étapes d'avant, corrigé tout de suite) :
-  // une erreur à la 4e, « Je ne sais pas » à la 6e, la liste à la fin.
-  await appuyer(page, page.locator("#cadre .act").filter({hasText: "Je valide"}).first());
-  await attendre(page, 50);
-  const refV = await places(page);
-  bouge = [];
-  const ratees = [];
-  for (let i = 0; i < 10 && !(await page.locator(".titre-fin").count()); i += 1) {
-    bouge = bouge.concat(ecarts(refV, await places(page)).map(e => `${e} (question ${i + 1})`));
-    if (i === 0) await carnet.photo(page, "Je valide · question");
-    if (i === 2) await carnet.photo(page, "Je valide · une question d'une étape d'avant");
-    if (i === 3 || i === 5) {
-      // (Lot 3b-3 bis : le texte de la question ratée, pour la liste de la fin.)
-      ratees.push(await page.evaluate(() => window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question().resume));
-      if (i === 3) await repondre(page, null, false); else await jeNeSaisPas(page);
-      await attendre(page, 3000);
-      await carnet.photo(page, i === 3 ? "Je valide · une erreur, corrigée tout de suite" : "Je valide · Je ne sais pas", ecarts(refV, await places(page)));
-      await suivant(page);
-    } else await repondre(page, null);
-  }
-  // Lot 3b-3 bis (rapport de Codex, F06) : chaque ligne de « Mes erreurs,
-  // corrigées » est le texte entier de la question ratée (« Une voiture :
-  // environ 4 m de l4 m » : le repère coupé, la réponse collée derrière).
-  const lignesFin = await page.evaluate(() => [...document.querySelectorAll(".corr > div > span:first-child")].map(e => e.textContent));
-  const abimees = ratees.filter(r => r && !lignesFin.includes(r));
-  await carnet.photo(page, "Je valide · la fin", bouge.concat(abimees.length ? [`une erreur mal recopiée dans la liste : « ${abimees[0].slice(0, 40)} »`] : []));
-  await accueilProf();
-
-  // Tu connais déjà ? : l'annonce, une marche.
-  await cliquerTexte(page, "Tu connais déjà ?");
-  await carnet.photo(page, "Tu connais déjà ? · l'annonce");
-  await cliquerTexte(page, "Je commence");
-  await carnet.photo(page, "Tu connais déjà ? · une marche");
-  await cliquerTexte(page, "Je m'arrête là");
-  await carnet.photo(page, "Tu connais déjà ? · la fin");
-  await accueilProf();
-
-  // Je me souviens (l'élève fictif du mode professeur : les étapes d'avant
-  // reviennent) : une erreur, « Je ne sais pas », la fin, puis Avant de partir.
-  await appuyer(page, page.locator("#cadre .act").filter({hasText: "Je me souviens"}).first());
-  await attendre(page, 50);
-  if (await page.locator(".bseance").count()) {
-    const refE = await places(page);
-    await carnet.photo(page, "Je me souviens · question");
-    await repondre(page, null, false);
-    await attendre(page, 3000);
-    await carnet.photo(page, "Je me souviens · une erreur", ecarts(refE, await places(page)));
-    await suivant(page);
-    bouge = [];
-    let n = 1;
-    if (!(await page.locator(".titre-fin").count())) {
-      await jeNeSaisPas(page);
-      await attendre(page, 3000);
-      await carnet.photo(page, "Je me souviens · Je ne sais pas", ecarts(refE, await places(page)));
-      await suivant(page);
-      n = 2;
+  for (const [k, e] of etoiles.entries()) {
+    const nom = etoiles.length > 1 ? `${e.code} · ` : "";
+    if (k) {
+      // Une étoile coupée : son « À toi » à elle.
+      await toucherEtoile(page, e.code);
+      await carnet.photo(page, `${nom}Le panneau de l'étoile`);
+      await appuyer(page, page.locator("#voile").getByText("Aller à").first());
+      await attendre(page, 50);
+      const b2 = await jouerAToi(page, carnet, `${nom}À toi`);
+      await carnet.photo(page, `${nom}À retenir`, b2);
+      await retourCarte(page);
     }
-    for (let i = n; i < 12 && !(await page.locator(".titre-fin").count()); i += 1) {
-      bouge = bouge.concat(ecarts(refE, await places(page)).map(e => `${e} (question ${i + 1})`));
-      await repondre(page, null);
-    }
-    await carnet.photo(page, "Je me souviens · la fin", bouge);
-    await appuyer(page, page.locator("#cadre > .btn").last());
+    await toucherEtoile(page, e.code);
+    await appuyer(page, page.locator("#voile .btn").filter({hasText: "Je tente"}).first());
     await attendre(page, 50);
-    if (await page.locator(".bseance").getByText("Avant de partir").count() && await page.locator(".q").count()) {
-      const refA = await places(page);
-      await carnet.photo(page, "Avant de partir · question");
-      bouge = [];
-      for (let i = 0; i < 3 && !(await page.locator(".titre-fin").count()); i += 1) {
-        bouge = bouge.concat(ecarts(refA, await places(page)).map(e => `${e} (question ${i + 1})`));
-        await repondre(page, null);
-      }
-      await carnet.photo(page, "Avant de partir · la fin", bouge);
-    }
+    await jouerTente(page, carnet, `${nom}Je tente`);
+    await retourCarte(page);
   }
   if (erreurs.length) carnet.ecrans.push({nom: "Erreurs de la page", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
   await contexte.close();
@@ -956,375 +905,158 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
 
 // ------------------------------------------------------------ les écrans communs
 async function jouerCommun(navigateur, base, taille, carnet) {
+  const hier = P.ajouterJours(JOUR, -1);
+  const gagner = (p, c, jour, parTente = false) => P.gagner(p, c, jour, {parTente}).parcours;
   // Un nouveau visiteur.
   {
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille);
-    await carnet.photo(page, "Accueil · nouveau");
-    // Lot A2 ter (Gwenaël, le 13/11 : « les deux cercles ne sont pas
-    // alignés, le 1 est décalé ») : le rond de la flèche des écrans à titre
-    // prend la place exacte du rond du palier de l'accueil (même centre, même
-    // taille) ; en passant de l'un à l'autre, rien ne saute.
-    const rondAccueil = await page.locator(".acc-palier .acc-ceinture").first().boundingBox();
-    const memePlace = async () => {
-      const r = await page.locator(".tete-ecran .rond").first().boundingBox();
-      if (!r || !rondAccueil) return [];
-      const ecart = Math.max(Math.abs(r.x + r.width / 2 - rondAccueil.x - rondAccueil.width / 2), Math.abs(r.y + r.height / 2 - rondAccueil.y - rondAccueil.height / 2),
-        Math.abs(r.width - rondAccueil.width));
-      return ecart > 1 ? [`le rond de la flèche n'est pas à la place du rond du palier (${Math.round(ecart)} px d'écart)`] : [];
-    };
-    await cliquerTexte(page, "Comment ça marche ?");
-    await carnet.photo(page, "Comment ça marche ?", await memePlace());
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Mon parcours · nouveau", await memePlace());
+    await carnet.photo(page, "La carte · nouveau");
+    await appuyer(page, page.locator('.ce-case[data-code="R1"]'));
+    await carnet.photo(page, "Le panneau · une étoile à gagner");
+    await appuyer(page, page.locator(".ce-fermer"));
+    await appuyer(page, page.locator('.ce-case[data-code="R2"]'));
+    await carnet.photo(page, "Le panneau · une étoile fermée");
+    await appuyer(page, page.locator(".ce-fermer"));
+    for (let n = 1; n < 6; n += 1) {
+      await appuyer(page, page.locator(".ce-onglet").nth(n));
+      await carnet.photo(page, `La carte · ceinture ${CARTE.palier(n + 1).ceinture}`);
+    }
+    await appuyer(page, page.locator(".ce-aide"));
+    await carnet.photo(page, "Comment ça marche ?");
     await appuyer(page, page.locator(".tete-ecran .rond"));
     await cliquerTexte(page, "Mon carnet");
-    await carnet.photo(page, "Mon carnet · vide", await memePlace());
+    await carnet.photo(page, "Mon carnet · vide");
+    await appuyer(page, page.locator(".tete-ecran .rond"));
+    await cliquerTexte(page, "Mes boîtes");
+    await carnet.photo(page, "Mes boîtes · vides");
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (nouveau)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
-  // Un élève en cours : 4 étapes validées les jours d'avant (elles
-  // reviennent), « À toi » de la 5e réussi ce matin (Je valide juste après).
+  // Le lendemain : Mes conversions du jour (juste ; l'accident ; l'étoile part).
   {
     let p = P.creer();
-    [["R1", "2026-11-05"], ["R2", "2026-11-06"], ["P1", "2026-11-07"], ["C1", "2026-11-09"]].forEach(([c, d]) => {
-      p = P.marquerEntrainee(p, c, d);
-      p = P.noterValidation(p, c, true, d);
-    });
-    p = P.marquerEntrainee(p, "C2", JOUR);
+    ["R1", "R2", "P1", "C1"].forEach(c => { p = gagner(p, c, hier); });
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Accueil · en cours (Je me souviens)");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Mon parcours · en cours");
-    // (Lot B5-2 : plus de palier en préparation ; l'onglet du palier 5.)
-    await appuyer(page, page.locator(".pal-tabs button").nth(4));
+    await carnet.photo(page, "La carte · des étoiles reviennent");
+    await appuyer(page, page.locator("#carte-continuer"));
     await attendre(page, 50);
-    await carnet.photo(page, "Mon parcours · le palier 5");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
+    const ref = await places(page);
+    await carnet.photo(page, "Mes conversions du jour · question");
+    await repondre(page, null);
+    // R2 (tout en choix) : deux questions, la 2e fausse, la deuxième chance juste.
+    await repondre(page, null);
+    await repondre(page, null, false);
+    await attendre(page, 3000);
+    await carnet.photo(page, "Mes conversions du jour · une erreur", ecarts(ref, await places(page)));
+    await cliquerTexte(page, "Réessayer");
+    await carnet.photo(page, "Mes conversions du jour · la deuxième chance", ecarts(ref, await places(page)));
+    await repondre(page, null);
+    await attendre(page, 1500);
+    // P1 : fausse deux fois, l'étoile part.
+    await repondre(page, null, false);
+    await attendre(page, 3000);
+    await cliquerTexte(page, "Réessayer");
+    await jeNeSaisPas(page);
+    await attendre(page, 3000);
+    await carnet.photo(page, "Mes conversions du jour · l'étoile part", ecarts(ref, await places(page)));
+    await suivant(page);
+    // C1 : juste.
+    await carnet.photo(page, "Mes conversions du jour · la dernière", ecarts(ref, await places(page)));
+    await repondre(page, null);
+    await attendre(page, 800);
+    await carnet.photo(page, "Mes conversions du jour · la fin", (await page.getByText("3 étoiles gardées sur 4").count()) ? [] : ["le bilan n'est pas « 3 étoiles gardées sur 4 »"]);
+    await retourCarte(page);
+    await carnet.photo(page, "La carte · après les conversions du jour");
+    await appuyer(page, page.locator('.ce-case[data-code="R1"]'));
+    await carnet.photo(page, "Le panneau · une étoile gagnée");
+    await appuyer(page, page.locator(".ce-fermer"));
+    await appuyer(page, page.locator('.ce-case[data-code="P1"]'));
+    await carnet.photo(page, "Le panneau · une étoile partie");
+    await appuyer(page, page.locator(".ce-fermer"));
     await cliquerTexte(page, "Mon carnet");
-    await carnet.photo(page, "Mon carnet · 10 repères");
+    await carnet.photo(page, "Mon carnet · dix repères");
+    await appuyer(page, page.locator(".tete-ecran .rond"));
+    await cliquerTexte(page, "Mes boîtes");
+    await carnet.photo(page, "Mes boîtes · des étoiles");
     await appuyer(page, page.locator(".tete-ecran .rond"));
     await cliquerTexte(page, "Effacer mon historique");
     await carnet.photo(page, "Effacer mon historique");
-    await page.keyboard.press("Escape");
-    // La séance : Je me souviens (une erreur), Je valide, Avant de partir.
-    await cliquerTexte(page, "C'est parti");
-    await repondre(page, null, false);
-    await suivant(page);
-    for (let i = 1; i < 12 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    await carnet.photo(page, "Je me souviens · la fin (élève)");
-    await appuyer(page, page.locator("#cadre > .btn").last());
+    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (lendemain)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
+    await contexte.close();
+  }
+  // Plus de 10 étoiles reviennent : un paquet de 10, le reste sur la carte.
+  {
+    let p = P.creer();
+    CARTE.etoilesDuPalier(1).concat(CARTE.etoilesDuPalier(2).slice(0, 3)).forEach(e => { p = gagner(p, e.code, hier); });
+    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
+    await appuyer(page, page.locator("#carte-continuer"));
     await attendre(page, 50);
-    for (let i = 0; i < 10 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    await carnet.photo(page, "Je valide · la fin, avant de partir (élève)");
-    await cliquerTexte(page, "Avant de partir");
-    await carnet.photo(page, "Avant de partir · question (élève)");
-    await repondre(page, null, false);
-    await attendre(page, 3000);
-    await carnet.photo(page, "Avant de partir · une erreur (élève)");
-    await suivant(page);
-    for (let i = 1; i < 3 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    await carnet.photo(page, "Avant de partir · la fin (élève)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (en cours)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
+    const ref = await places(page);
+    let bouge = [];
+    for (let i = 0; i < 24 && !(await page.locator(".titre-fin").count()); i += 1) {
+      bouge = bouge.concat(ecarts(ref, await places(page)).map(e => `${e} (question ${i + 1})`));
+      await repondre(page, null);
+      await attendre(page, 300);
+    }
+    await carnet.photo(page, "Mes conversions du jour · un paquet de 10, la fin", bouge);
+    await retourCarte(page);
+    await carnet.photo(page, "La carte · encore des conversions du jour", (await page.locator(".ce-jour").count()) ? [] : ["le reste du jour n'est pas proposé"]);
+    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (paquet)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
-  // Correctif « polices » (14/11) : l'accueil le plus chargé, une étape pas
-  // commencée (« Tu connais déjà ? ») et des étapes qui reviennent (trois
-  // pastilles) ; il dépassait du cadre sans la police Inter.
+  // La dernière étoile de la ceinture jaune, du premier coup ; la ceinture ;
+  // « Séance terminée » (10 minutes de travail aujourd'hui).
   {
+    const codes = CARTE.etoilesDuPalier(1).map(e => e.code);
     let p = P.creer();
-    [["R1", "2026-11-05"], ["R2", "2026-11-06"], ["P1", "2026-11-07"], ["C1", "2026-11-09"]].forEach(([c, d]) => {
-      p = P.marquerEntrainee(p, c, d);
-      p = P.noterValidation(p, c, true, d);
-    });
+    // (Gagnées avant-hier, revenues justes hier : rien ne revient aujourd'hui.)
+    codes.slice(0, -1).forEach(c => { p = P.noterRetour(gagner(p, c, P.ajouterJours(hier, -1), true), c, "juste", hier); });
+    p = P.noterSeance(p, {id: 7, jour: JOUR, tentes: 3, reussis: 3, gagnees: 3, secondes: 620}, JOUR).parcours;
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Accueil · étape pas commencée, des étapes qui reviennent");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (étape pas commencée)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Les étoiles et la ceinture jaune : 9 étapes validées depuis longtemps
-  // (6 solides), « À toi » de la dernière réussi ce matin.
-  {
-    let p = P.creer();
-    PALIER1.slice(0, 9).forEach((c, i) => {
-      const d = P.ajouterJours(JOUR, -(40 - i));
-      p = P.noterTest(p, c, d);
-      [1, 4, 11].forEach((n, k) => { if (k < 2 || i < 6) p = P.noterRetour(p, c, true, P.ajouterJours(d, n), 100 + k); });
-      p = P.noterRetour(p, c, true, P.ajouterJours(d, 25), 104);
-    });
-    p = P.marquerEntrainee(p, PALIER1[9], JOUR);
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Accueil · des étoiles");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Mon parcours · des étoiles");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "C'est parti");
-    for (let i = 0; i < 14 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    if (await page.locator(".bseance").getByText("Je me souviens").count()) { await appuyer(page, page.locator("#cadre > .btn").last()); await attendre(page, 50); }
-    for (let i = 0; i < 10 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
+    await carnet.photo(page, "La carte · une étoile avant la ceinture");
+    await appuyer(page, page.locator("#carte-continuer"));
+    await attendre(page, 50);
+    for (let i = 0; i < 12 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
+    await carnet.photo(page, "Étoile gagnée · du premier coup", (await page.getByText("Du premier coup").count()) ? [] : ["pas « Du premier coup »"]);
     await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "La ceinture gagnée");
+    await carnet.photo(page, "Ceinture gagnée");
     await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Accueil · la ceinture jaune");
+    await carnet.photo(page, "Séance terminée", (await page.getByText("Séance terminée").count()) ? [] : ["« Séance terminée » ne vient pas après 10 minutes"]);
+    await retourCarte(page);
+    await carnet.photo(page, "La carte · ceinture jaune gagnée");
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (ceinture)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
-  // La ceinture par le test : tout le palier 1 sauf la dernière étape.
+  // Toutes les étoiles : les six ceintures.
   {
     let p = P.creer();
-    PALIER1.slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(20 - i))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(19 - i)), 9); });
+    const paliers = {};
+    [1, 2, 3, 4, 5, 6].forEach(n => { paliers[n] = CARTE.etoilesDuPalier(n).map(e => e.code); paliers[n].forEach(c => { p = gagner(p, c, hier, true); }); });
+    p = P.majCeintures(p, paliers, hier).parcours;
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    // (Lot B2-3b-2 : le palier 2 ouvert, l'escalier continue à sa première
-    // marche ; la ceinture vient quand l'élève s'arrête.)
-    if (await page.getByText("Je m'arrête là").count()) {
-      await carnet.photo(page, "Tu connais déjà ? · la marche suivante, au palier 2");
-      await cliquerTexte(page, "Je m'arrête là");
-    }
-    await carnet.photo(page, "La ceinture · par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Tu connais déjà ? · fin avec ceinture");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (test)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Lot B2-3b-2 : le palier 2 s'ouvre. Un élève qui a fini le palier 1 :
-  // l'accueil, Mon parcours (le palier 2), « Tu connais déjà ? » (l'escalier
-  // des 16 marches) ; un élève en cours au palier 2 : Je me souviens, Je
-  // valide mêlé, Avant de partir avec des étapes du palier 2 ; la ceinture du
-  // palier 2 par le test, puis l'accueil (« Le palier 3 arrive bientôt »).
-  if (PALIER2.length) {
-    let p = P.creer();
-    PALIER1.forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - i))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - i)), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Palier 2 · accueil (palier 1 fini)");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Palier 2 · Mon parcours");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await carnet.photo(page, "Palier 2 · Tu connais déjà ? (l'annonce)");
-    await cliquerTexte(page, "Je commence");
-    await repondre(page, null);
-    await carnet.photo(page, "Palier 2 · Tu connais déjà ? (une marche)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 2 ouvert)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER2.length) {
-    let p = P.creer();
-    PALIER1.forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(60 - i))); });
-    PALIER2.slice(0, 6).forEach((c, i) => {
-      const d = P.ajouterJours(JOUR, -(12 - i));
-      p = P.marquerEntrainee(p, c, d);
-      p = P.noterValidation(p, c, true, d);
-    });
-    p = P.marquerEntrainee(p, PALIER2[6], JOUR);
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Palier 2 · accueil en cours");
-    await cliquerTexte(page, "C'est parti");
-    await carnet.photo(page, "Palier 2 · Je me souviens (question)");
-    for (let i = 0; i < 12 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    if (await page.locator(".bseance").getByText("Je me souviens").count()) { await appuyer(page, page.locator("#cadre > .btn").last()); await attendre(page, 50); }
-    await carnet.photo(page, "Palier 2 · Je valide mêlé (question)");
-    for (let i = 0; i < 10 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-    await carnet.photo(page, "Palier 2 · Je valide (la fin)");
-    if (await page.getByText("Avant de partir").count()) {
-      await cliquerTexte(page, "Avant de partir");
-      await carnet.photo(page, "Palier 2 · Avant de partir (question)");
-      for (let i = 0; i < 3 && !(await page.locator(".titre-fin").count()); i += 1) await repondre(page, null);
-      await carnet.photo(page, "Palier 2 · Avant de partir (la fin)");
-    }
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 2 en cours)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER2.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2).slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    // (Lot B6-3 : le palier 6 ouvert, l'escalier continue à sa première
-    // marche ; la ceinture vient quand l'élève s'arrête. Lot B3-3 : c'est
-    // maintenant le palier 3.)
-    if (await page.getByText("Je m'arrête là").count()) {
-      await carnet.photo(page, `Tu connais déjà ? · la marche suivante, au palier ${APRES2}`);
-      await cliquerTexte(page, "Je m'arrête là");
-    }
-    await carnet.photo(page, "Palier 2 · la ceinture par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Palier 2 · Tu connais déjà ? (fin avec ceinture)");
-    if (await page.getByText("Continuer").count()) await cliquerTexte(page, "Continuer");
-    if (await page.locator("#cadre").getByText("Accueil", {exact: true}).count()) await appuyer(page, page.locator("#cadre").getByText("Accueil", {exact: true}).first());
-    await carnet.photo(page, "Palier 2 · accueil (palier 2 fini)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 2 fini)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Lot B3-3 : le palier 3 ouvert. Un élève qui a fini les paliers 1 et 2 :
-  // l'accueil, Mon parcours (l'onglet du palier 3), « Tu connais déjà ? »
-  // (l'escalier du palier 3) ; puis le palier 3 fini sauf Q4 : la ceinture
-  // du palier 3 par le test, et l'escalier qui continue au palier 6.
-  if (PALIER3.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Palier 3 · accueil (palier 2 fini)");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Palier 3 · Mon parcours");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await carnet.photo(page, "Palier 3 · Tu connais déjà ? (l'escalier du palier 3)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 3 ouvert)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER3.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3).slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    if (await page.getByText("Je m'arrête là").count()) {
-      await carnet.photo(page, `Tu connais déjà ? · la marche suivante, au palier ${APRES3}`);
-      await cliquerTexte(page, "Je m'arrête là");
-    }
-    await carnet.photo(page, "Palier 3 · la ceinture par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Palier 3 · Tu connais déjà ? (fin avec ceinture)");
-    if (await page.getByText("Continuer").count()) await cliquerTexte(page, "Continuer");
-    if (await page.locator("#cadre").getByText("Accueil", {exact: true}).count()) await appuyer(page, page.locator("#cadre").getByText("Accueil", {exact: true}).first());
-    await carnet.photo(page, "Palier 3 · accueil (palier 3 fini)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 3 fini)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Lot B4-2 : le palier 4 ouvert. Un élève qui a fini les paliers 1 à 3 :
-  // l'accueil (la première étape du palier 4, A3), Mon parcours (l'onglet du
-  // palier 4), « Tu connais déjà ? » (l'escalier du palier 4) ; puis le
-  // palier 4 fini sauf Q6 : la ceinture du palier 4 par le test, et
-  // l'escalier qui continue au palier 6.
-  if (PALIER4.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Palier 4 · accueil (palier 3 fini)");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Palier 4 · Mon parcours");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await carnet.photo(page, "Palier 4 · Tu connais déjà ? (l'escalier du palier 4)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 4 ouvert)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER4.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3, PALIER4).slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    if (await page.getByText("Je m'arrête là").count()) {
-      await carnet.photo(page, `Tu connais déjà ? · la marche suivante, au palier ${APRES4}`);
-      await cliquerTexte(page, "Je m'arrête là");
-    }
-    await carnet.photo(page, "Palier 4 · la ceinture par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Palier 4 · Tu connais déjà ? (fin avec ceinture)");
-    if (await page.getByText("Continuer").count()) await cliquerTexte(page, "Continuer");
-    if (await page.locator("#cadre").getByText("Accueil", {exact: true}).count()) await appuyer(page, page.locator("#cadre").getByText("Accueil", {exact: true}).first());
-    await carnet.photo(page, "Palier 4 · accueil (palier 4 fini)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 4 fini)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Lot B5-2 : le palier 5 ouvert. Un élève qui a fini les paliers 1 à 4 :
-  // l'accueil (la première étape du palier 5, A4), Mon parcours (l'onglet du
-  // palier 5), « Tu connais déjà ? » (l'escalier du palier 5) ; puis le
-  // palier 5 fini sauf Q11 : la ceinture marron par le test, et l'escalier
-  // qui continue au palier 6.
-  if (PALIER5.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3, PALIER4).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "Palier 5 · accueil (palier 4 fini)");
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Palier 5 · Mon parcours");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await carnet.photo(page, "Palier 5 · Tu connais déjà ? (l'escalier du palier 5)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 5 ouvert)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER5.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3, PALIER4, PALIER5).slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    if (await page.getByText("Je m'arrête là").count()) {
-      await carnet.photo(page, "Tu connais déjà ? · la marche suivante, au palier 6");
-      await cliquerTexte(page, "Je m'arrête là");
-    }
-    await carnet.photo(page, "Palier 5 · la ceinture par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Palier 5 · Tu connais déjà ? (fin avec ceinture)");
-    if (await page.getByText("Continuer").count()) await cliquerTexte(page, "Continuer");
-    if (await page.locator("#cadre").getByText("Accueil", {exact: true}).count()) await appuyer(page, page.locator("#cadre").getByText("Accueil", {exact: true}).first());
-    await carnet.photo(page, "Palier 5 · accueil (palier 5 fini)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 5 fini)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  // Lot B6-3 : le palier 6 ouvert. Un élève qui a fini les paliers d'avant :
-  // Mon parcours (l'onglet du palier 6) ; puis tout fini sauf Q9 : la
-  // ceinture du palier 6 par le test, et l'accueil (« Le palier 5 arrive
-  // bientôt »). (Lot B3-3 : le palier 3 compte parmi ceux d'avant ; lot
-  // B4-2 : le palier 4 aussi.)
-  if (PALIER6.length) {
-    let p = P.creer();
-    PALIER1.concat(PALIER2, PALIER3, PALIER4, PALIER5).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, `Palier 6 · accueil (palier ${PALIER5.length ? 5 : PALIER4.length ? 4 : PALIER3.length ? 3 : 2} fini)`);
-    await cliquerTexte(page, "Mon parcours");
-    await carnet.photo(page, "Palier 6 · Mon parcours");
-    await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await carnet.photo(page, "Palier 6 · Tu connais déjà ? (l'escalier du palier 6)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 6 ouvert)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
-    await contexte.close();
-  }
-  if (PALIER6.length) {
-    let p = P.creer();
-    PARCOURS.slice(0, -1).forEach((c, i) => { p = P.noterTest(p, c, P.ajouterJours(JOUR, -(40 - (i % 30)))); p = P.noterRetour(p, c, true, P.ajouterJours(JOUR, -(39 - (i % 30))), 9); });
-    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await cliquerTexte(page, "Tu connais déjà ?");
-    await cliquerTexte(page, "Je commence");
-    for (let i = 0; i < 3; i += 1) await repondre(page, null);
-    await carnet.photo(page, "Palier 6 · la ceinture par le test");
-    await cliquerTexte(page, "Continuer");
-    await carnet.photo(page, "Palier 6 · Tu connais déjà ? (fin avec ceinture)");
-    if (await page.getByText("Continuer").count()) await cliquerTexte(page, "Continuer");
-    // (La fin de « Tu connais déjà ? » se quitte par « Accueil ».)
-    if (await page.locator("#cadre").getByText("Accueil", {exact: true}).count()) await appuyer(page, page.locator("#cadre").getByText("Accueil", {exact: true}).first());
-    await carnet.photo(page, "Palier 6 · accueil (tout fini)");
-    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (palier 6 fini)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
+    await carnet.photo(page, "La carte · toutes les étoiles");
+    await appuyer(page, page.locator(".ce-onglet").nth(1));
+    await carnet.photo(page, "La carte · ceinture orange, toutes les étoiles");
+    if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (tout)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
   // Le mode professeur, et « À toi » sans réussir (25 erreurs).
   {
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
-    await carnet.photo(page, "Mode professeur · accueil");
-    await cliquerTexte(page, "Changer d'étape");
-    await carnet.photo(page, "Mode professeur · Changer d'étape");
-    await appuyer(page, page.locator("#cadre .li2").filter({hasText: CARTE.etape("C1").nomCourt}).first());
-    await cliquerTexte(page, "Voir une série");
+    await carnet.photo(page, "Mode professeur · la carte");
+    await toucherEtoile(page, "C1");
+    await carnet.photo(page, "Mode professeur · le panneau");
+    await appuyer(page, page.locator("#voile").getByText("Voir une série").first());
     await carnet.photo(page, "Mode professeur · Voir une série");
     await appuyer(page, page.locator(".tete-ecran .rond"));
-    await cliquerTexte(page, "J'apprends : à toi");
-    const serie = G.serie("C1", {usage: "entraine", graine: GRAINE});
-    for (let i = 0; i < 25 && !(await page.getByText("On continue la prochaine fois").count()); i += 1) {
-      await repondre(page, serie[i], false);
+    await toucherEtoile(page, "C1");
+    await appuyer(page, page.locator("#voile").getByText("Aller à").first());
+    await attendre(page, 50);
+    for (let i = 0; i < 25 && !(await page.getByText("On continue demain").count()); i += 1) {
+      await repondre(page, null, false);
       await suivant(page);
     }
-    await carnet.photo(page, "À toi · sans réussir (25 questions)");
+    await carnet.photo(page, "À toi · sans réussir (25 questions)", (await page.getByText("On continue demain").count()) ? [] : ["« On continue demain » ne vient pas"]);
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (prof)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }

@@ -1,75 +1,65 @@
-// Défi conversions — la progression d'un élève (lot 1, 11/11/2026 ; le
-// nouveau rythme, lot 3a, 14/11/2026).
+// Défi conversions — la progression d'un élève.
 //
-// Copié puis adapté de Défi calcul et du modèle de fusion d'Anzan
-// (outils/calcul_mental/flash_anzan_parcours.js, AGENTS.md « Fusion des
-// données ») ; jamais partagé. Ce fichier ira tel quel sur le serveur de
-// suivi (copie octet pour octet, pour la page prof et Mon espace) : il ne
-// dépend d'aucun autre fichier et n'écrit aucun texte libre.
+// VERSION 3 (lot 3 de la reprise, 05/12/2026) : LA CARTE À ÉTOILES de Défi
+// calcul remplace le couloir (« Tu connais déjà ? », « Je valide », « Je me
+// souviens », « Avant de partir », l'étoile « solide », la Légende). Les
+// règles sont celles de Défi calcul (defi_calcul_mon_parcours.js, versions 14
+// à 17), recopiées, jamais partagées :
+//  - une ÉTOILE par compétence (59, la table est dans conversions_carte.js) ;
+//    par ceinture, des lignes ; dans une ligne, les étoiles dans l'ordre :
+//    la suivante s'ouvre quand celle d'avant a été gagnée une fois. Tout le
+//    reste est ouvert dès le premier jour ;
+//  - une étoile se GAGNE par « Je tente » (les questions de l'étoile, une
+//    erreur permise — aucune pour une étoile tout en choix) ou par
+//    « J'apprends » (le finir la donne). Gagnée DU PREMIER COUP à « Je
+//    tente » (jamais ratée, jamais perdue, aucune leçon commencée), elle
+//    entre en boîte 4 et revient dans 7 jours ; sinon en boîte 2 : demain ;
+//  - elle ne BOUGE que dans « Mes conversions du jour » : une question ;
+//    juste, elle monte d'une boîte (1, 1, 3, 7, 14, 30, 60 jours) ; fausse,
+//    une 2e question de la même sorte ; juste, c'était un accident (rien ne
+//    bouge, elle revient demain, et son prochain retour commence par cette
+//    sorte) ; fausse aussi, l'étoile PART et se regagne ;
+//  - une ceinture : toutes les étoiles de son palier tenues en même temps ;
+//    une ceinture gagnée ne se reprend jamais.
 //
-// LE RYTHME (choix de Gwenaël du 14/11, lot 3a)
-//   - Une séance : « Je me souviens » (les étapes dont le retour est dû, 6
-//     étapes au plus, les plus anciennes dues d'abord), puis Mon étape
-//     (On te montre → À toi → Je valide, juste après), puis « Avant de
-//     partir » (ce qui a été raté au début, redemandé ; rien n'y est compté).
-//   - L'étape se valide LE JOUR MÊME (la coche) et elle REVIENT : le
-//     lendemain (2 questions), 3 jours après, 1 semaine après, 2 semaines
-//     après, puis une fois par mois (1 question). Trois retours réussis de
-//     suite : l'étape est SOLIDE (l'étoile).
-//     (Lot 3a-1 : le robot-élève du lot 2, rejoué sur ce fichier, avait
-//     mesuré ces chiffres avec 6 ÉTAPES au plus et le retour à 2 semaines ;
-//     avec 6 questions au plus et sans les 2 semaines, l'élève fragile ne
-//     sait plus que 40 % à 6 semaines au lieu de 62 %.) Un retour raté ne retire rien : l'étape revient le
-//     lendemain (2 questions), et le compteur repart de zéro.
-//   - Une ceinture par palier (toutes ses étapes cochées), un liseré doré
-//     quand toutes ses étoiles sont là ; la Légende des conversions : les
-//     six ceintures dorées.
+// Aucun élève n'a joué avant la version 3 (l'appli n'est pas ouverte) : une
+// progression de version 1 ou 2 REPART DE ZÉRO (seule son époque est gardée).
 //
-// LE FORMAT ENREGISTRÉ (version 2)
+// LE FORMAT ENREGISTRÉ
 //
-//   {version: 2, epoque, etapes: {code: [10 valeurs]}, reperes: {code:
-//   [jour, rate]}, seances: {"1": [13 valeurs], …}}
+//   {version: 3, epoque, etoiles: {code: [11 valeurs]}, ceintures: [6 dates
+//   ou null], seances: {"1": [11 valeurs], …}}
 //
-//   etapes[code] :
-//     0 vue          le premier « J'apprends » ouvert (date ou null)
-//     1 entraînée    « À toi » réussi (date ou null) : « Je valide » se fait
-//                    CE JOUR-LÀ, juste après. Un autre jour, « À toi » est à
-//                    refaire d'abord. Repasse à null quand « Je valide » rate.
-//     2 validée      la coche (date ou null) ; ne repasse jamais à null
-//                    (sauf époque)
-//     3 mode         0 pas validée · 1 par « Je valide » · 2 par « Tu
-//                    connais déjà ? »
-//     4 validations ratées de suite (0 à 9) : 2 → J'apprends en entier
-//                    (« On te montre » compris) ; 3 → à reprendre en classe
-//     5 retours réussis de suite (0 à 9) : 3 → solide
-//     6 retours ratés de suite (0 à 9) : 3 → à reprendre en classe
-//     7 dernier retour (date ou null)
-//     8 solide       l'étoile (date ou null) ; ne repasse jamais à null
-//     9 graine du dernier retour (0 aucune, 1 à 99 999) : la page refait la
-//                    question du dernier retour pour ne pas la reposer
-//   Le prochain retour n'est PAS enregistré : il se déduit (dernier retour,
-//   ou la validation, plus 1, 3, 7, 14 ou 30 jours selon les retours réussis
-//   de suite). Deux appareils ne peuvent donc pas se désaccorder sur lui.
+//   etoiles[code] :
+//     0 boîte        0 l'étoile n'est pas tenue · 1 à 7 gagnée
+//     1 échéance     le jour où elle revient (tenue), sinon null
+//     2 gagnée       le jour de son premier gain (date ou null) ; ne repasse
+//                    jamais à null
+//     3 « Je tente » ratés (0 à 9)
+//     4 perdue       combien de fois (0 à 9)
+//     5 leçon        0 jamais ouverte · 1 commencée · 2 finie une fois
+//     6 arrêts       « On continue demain » dans la leçon (0 à 9) ; 3 : « à
+//                    voir en classe » (pour le professeur ; l'étoile d'après
+//                    s'ouvre)
+//     7 retours      combien de retours finis (0 à 999) : les sortes de
+//                    questions y passent à tour de rôle
+//     8 sorte ratée  0 aucune · 1 à 60 : le rang (à partir de 1) de la sorte
+//                    de la question ratée au dernier retour
+//     9 attente      1 : la 2e question de cette sorte attend (la page a été
+//                    fermée entre les deux) ; 0 sinon
+//    10 dernier geste (date ou null) : à la fusion de deux appareils, le
+//                    geste le plus récent gagne, étoile par étoile
 //
-//   La version 1 (7 valeurs : … 5 échauffements ratés, 6 dernier
-//   échauffement) se lit encore : elle devient une version 2 à la lecture,
-//   sans retour réussi ; le dernier échauffement, s'il vient après la
-//   validation, devient le dernier retour.
+//   seances[n] : 11 valeurs
+//     0 jour · 1 retours posés (questions) · 2 retours justes · 3 « Je
+//     tente » joués · 4 réussis · 5 leçons finies · 6 étoiles gagnées ·
+//     7 étoiles perdues · 8 secondes de travail (0 à 7 200) ·
+//     9 identifiant · 10 ordre
 //
-//   reperes[code] : [jour, rate] la dernière fois que ce repère a été demandé
-//     dans un retour de son étape (« Mes premiers repères »…), raté (1) ou
-//     non (0) : le repère raté revient en premier, puis le plus ancien.
-//
-//   seances[n] : 13 valeurs, au modèle commun d'Anzan
-//     0 jour · 1 rang de l'étape travaillée (0 si aucune) ·
-//     2 « On te montre » vu (0/1) · 3 « À toi » (0 rien · 1 réussi ·
-//     2 commencé) · 4 « Je valide » (0 rien · 1 réussie · 2 ratée) ·
-//     5 « Je me souviens » : questions posées (0 à 12) · 6 justes (0 à 12) ·
-//     7-9 rangs des étapes ratées (3 au plus) · 10 test : étapes validées ·
-//     11 identifiant · 12 ordre
-//
-// Aucun prénom, aucun calcul, aucune réponse : des codes, des entiers, des
+// Aucun prénom, aucune question, aucune réponse : des codes, des entiers, des
 // dates. Les mêmes données donnent toujours le même JSON, octet pour octet.
+// Ce fichier ne charge pas la carte (il doit pouvoir rester seul sur le
+// serveur, lot 5) : la page lui donne les lignes et les paliers.
 (function initDefiConversionsParcours(root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -77,64 +67,55 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
 
-  const VERSION = 2;
+  const VERSION = 3;
   const APPLI = "defi-conversions";
   const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours";
 
-  // Les codes figés (fiche § 1.4) et leurs rangs. Ce fichier ne charge pas
-  // la carte : il doit rester seul sur le serveur.
+  // Les codes figés des étoiles et leurs rangs (1 à 54 : les étapes ; 55 à
+  // 59 : les cinq étoiles coupées au lot 2 de la reprise).
   const CODES = Object.freeze(["R1", "R2", "P1", "C1", "C2", "D1", "Q1", "R3", "R4", "R5", "R6", "P2", "P3", "P4", "C3", "C4",
     "C5", "C6", "C7", "C8", "D2", "Q2", "R7", "R8", "R9", "A1", "A2", "D3", "Q3", "Q4", "A3", "V1", "D4", "D5", "Q5", "Q6",
     "A4", "R10", "V2", "V3", "V4", "Q7", "Q8", "D6", "G1", "P5", "P6", "Q9",
-    // Carte v3 (12/11/2026) : rangs 49 à 52.
-    "E1", "D7", "Q10", "A5",
-    // Carte v4 (14/11/2026, lot 3b) : rangs 53 et 54.
-    "C9", "Q11"]);
+    "E1", "D7", "Q10", "A5", "C9", "Q11",
+    "Q2b", "C9b", "D3b", "P6b", "Q9b"]);
   const RANG = {};
   CODES.forEach((c, i) => { RANG[c] = i + 1; });
-  const RANG_MAX = CODES.length;
-  const MOTIF_ETAPE = /^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1)$/;
-  // (Lot B1-1 : la planche 7, l12, m9, c6 et c7. Lot R1-refonte : l13 la
-  // poignée de porte, l14 les 10 terrains de foot, l15 la main. À reporter
-  // sur le serveur, phase D.)
-  const MOTIF_REPERE = /^(?:l(?:[1-9]|1[0-5])|m[1-9]|c[1-7]|a[1-7]|v[1-5])$/;
+  const MOTIF_ETOILE = /^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9b)$/;
 
   const SEUILS = Object.freeze({
-    // Je valide : 10 questions, 8 justes ; arrêt dès la 3e erreur (« Je ne
-    // sais pas » compte comme une erreur). 7 questions de l'étape et 3 des
-    // étapes déjà validées du palier, aux places 3, 6 et 9 (10 de l'étape
-    // s'il n'y en a pas).
-    valide: Object.freeze({questions: 10, justes: 8, arret: 3, dAvant: 3, places: Object.freeze([2, 5, 8])}),
-    // À toi (réglages de Défi calcul du 30/10) : l'outil 2 justes, l'image 2
-    // justes, puis rien jusqu'à 5 justes de suite ; une erreur ramène
-    // l'image, deux de suite l'outil ; « Je ne sais pas » ramène l'outil ;
-    // 25 au plus.
-    entraine: Object.freeze({avecOutil: 2, sansOutil: 5, erreurs: 2, maximum: 25}),
-    // Tu connais déjà ? : 3 questions par étape, une 4e si une est fausse,
-    // 3 justes pour valider.
-    test: Object.freeze({questions: 3, departage: 4, justes: 3}),
-    // Les retours : dans combien de jours, selon les retours réussis de
-    // suite (0, 1, 2, 3, puis 4 et plus) ; 2 questions au premier (le
-    // lendemain, ou après un retour raté), 1 ensuite ; 6 étapes au plus
-    // dans « Je me souviens » (12 questions au plus) ; 3 réussis de suite :
-    // solide ; 3 ratés de suite : à reprendre.
-    retours: Object.freeze({intervalles: Object.freeze([1, 3, 7, 14, 30]), questionsPremier: 2, questions: 1, etapesParSeance: 6,
-      pourSolide: 3, aReprendre: 3, max: 9}),
-    // Avant de partir : 3 questions au plus.
-    avantDePartir: 3,
-    ratees: Object.freeze({apprendsEnEntier: 2, aReprendre: 3, max: 9}),
+    // À toi (réglages de Défi calcul, lot F4) : l'outil 2 justes, l'image 2
+    // justes, puis sans aide ; réussi à 5 justes sur les 6 dernières
+    // réponses sans aide ; une erreur ramène l'image, deux de suite l'outil ;
+    // « Je ne sais pas » ramène l'outil ; 25 questions au plus.
+    entraine: Object.freeze({avecOutil: 2, sansOutil: 5, fenetre: 6, erreurs: 2, maximum: 25}),
+    // La leçon ne se rate pas : au bout de 25 questions, « On continue
+    // demain » ; au 3e arrêt, l'étoile est « à voir en classe ».
+    // (Retouche du 05/12, choix de Gwenaël à confirmer : une étoile « à voir
+    // en classe » n'ouvre PAS la suivante de sa ligne — en conversions, elle
+    // s'appuie sur celle d'avant ; `ouvreLaSuite: true` = Défi calcul.)
+    apprends: Object.freeze({arrets: 3, max: 9, ouvreLaSuite: false}),
+    // Les boîtes : 1, 1, 3, 7, 14, 30, 60 jours.
+    // (Retouche du 05/12 : gagnée du premier coup à « Je tente », l'étoile
+    // entre en boîte 2 comme les autres, elle revient le lendemain ;
+    // `duPremierCoup: 4` = Défi calcul, 7 jours.)
+    boites: Object.freeze({nombre: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 2, solide: 4}),
+    // Mes conversions du jour : par paquets de 10 étoiles.
+    paquet: 10,
+    sortes: 60,
+    compteur: 9,
+    retours: 999,
+    // La séance : 10 minutes de travail.
+    minutes: 10,
+    secondes: 7200,
     seances: 150
   });
 
   const ID_MAX = 999999;
   const ORDRE_MAX = 1000000;
-  const GRAINE_MAX = 99999;
-  const LONGUEUR = 10;
-  const I = Object.freeze({jour: 0, etape: 1, montre: 2, atoi: 3, valide: 4, posees: 5, justes: 6, r1: 7, r2: 8, r3: 9, test: 10, id: 11, ordre: 12});
-  // Les places d'une étape (pour lire le code sans compter).
-  const E = Object.freeze({vue: 0, entrainee: 1, validee: 2, mode: 3, ratees: 4, reussis: 5, rates: 6, retour: 7, solide: 8, graine: 9});
-  const Q_MAX = SEUILS.retours.etapesParSeance * SEUILS.retours.questionsPremier;
-  const BORNES_SEANCE = [null, [0, RANG_MAX], [0, 1], [0, 2], [0, 2], [0, Q_MAX], [0, Q_MAX], [0, RANG_MAX], [0, RANG_MAX], [0, RANG_MAX], [0, RANG_MAX], [1, ID_MAX], [1, ORDRE_MAX]];
+  const LONGUEUR = 11;
+  const E = Object.freeze({boite: 0, echeance: 1, gagnee: 2, tentes: 3, perdue: 4, lecon: 5, arrets: 6, retours: 7, sorte: 8, attente: 9, geste: 10});
+  const I = Object.freeze({jour: 0, posees: 1, justes: 2, tentes: 3, reussis: 4, lecons: 5, gagnees: 6, perdues: 7, secondes: 8, id: 9, ordre: 10});
+  const BORNES_SEANCE = [null, [0, 999], [0, 999], [0, 99], [0, 99], [0, 99], [0, 99], [0, 99], [0, SEUILS.secondes], [1, ID_MAX], [1, ORDRE_MAX]];
 
   // ---------------------------------------------------------------- outils
 
@@ -171,61 +152,49 @@
     if (!b) return a;
     return a <= b ? a : b;
   }
-  function plusRecente(a, b) {
-    if (!a) return b;
-    if (!b) return a;
-    return a >= b ? a : b;
-  }
 
   // ---------------------------------------------------------------- le format
 
   function creer() {
-    return {version: VERSION, epoque: 0, etapes: {}, reperes: {}, seances: {}};
+    return {version: VERSION, epoque: 0, etoiles: {}, ceintures: [null, null, null, null, null, null], seances: {}};
   }
 
-  function etapeVide() {
-    return [null, null, null, 0, 0, 0, 0, null, null, 0];
+  function etoileVide() {
+    return [0, null, null, 0, 0, 0, 0, 0, 0, 0, null];
   }
 
-  // Une étape de la version 1 (7 valeurs) devient une étape de la version 2.
-  function depuisVersion1(brut) {
-    const validee = dateOuNull(brut[2]);
-    const ech = dateOuNull(brut[6]);
-    return [brut[0], brut[1], brut[2], brut[3], brut[4], 0, 0, validee && ech && ech > validee ? ech : null, null, 0];
-  }
-
-  function normaliserEtape(brut) {
-    if (!Array.isArray(brut)) return null;
-    if (brut.length === 7) brut = depuisVersion1(brut);
-    if (brut.length !== LONGUEUR) return null;
-    const max = SEUILS.retours.max;
-    const e = [dateOuNull(brut[0]), dateOuNull(brut[1]), dateOuNull(brut[2]), entier(brut[3], 0, 2, 0),
-      entier(brut[4], 0, SEUILS.ratees.max, 0), entier(brut[5], 0, max, 0), entier(brut[6], 0, max, 0), dateOuNull(brut[7]),
-      dateOuNull(brut[8]), entier(brut[9], 0, GRAINE_MAX, 0)];
-    if (!e[E.validee]) e[E.mode] = 0;
-    else if (!e[E.mode]) e[E.mode] = 1;
-    if (e[E.validee]) e[E.ratees] = 0;
-    // Pas de retour avant la validation (ni sans elle) ; un compteur ne va
-    // pas sans son dernier retour ; on ne réussit et rate pas à la fois.
-    if (!e[E.validee] || (e[E.retour] && e[E.retour] < e[E.validee])) e[E.retour] = null;
-    if (!e[E.retour]) { e[E.reussis] = 0; e[E.rates] = 0; e[E.graine] = 0; }
-    if (e[E.reussis] && e[E.rates]) e[E.rates] = 0;
-    if (!e[E.validee] || (e[E.solide] && e[E.solide] < e[E.validee])) e[E.solide] = null;
-    // L'étoile vient avec le 3e retour réussi ; une fois là, elle reste.
-    if (!e[E.solide] && e[E.reussis] >= SEUILS.retours.pourSolide) e[E.solide] = e[E.retour];
+  function normaliserEtoile(brut) {
+    if (!Array.isArray(brut) || brut.length !== LONGUEUR) return null;
+    const c = SEUILS.compteur;
+    const e = [entier(brut[0], 0, SEUILS.boites.nombre, 0), dateOuNull(brut[1]), dateOuNull(brut[2]), entier(brut[3], 0, c, 0), entier(brut[4], 0, c, 0),
+      entier(brut[5], 0, 2, 0), entier(brut[6], 0, SEUILS.apprends.max, 0), entier(brut[7], 0, SEUILS.retours, 0), entier(brut[8], 0, SEUILS.sortes, 0),
+      entier(brut[9], 0, 1, 0), dateOuNull(brut[10])];
+    // Une étoile tenue a une échéance et un premier gain ; une étoile pas
+    // tenue n'a ni échéance, ni 2e question qui attend.
+    if (e[E.boite] > 0) {
+      if (!e[E.gagnee]) e[E.gagnee] = e[E.geste] || e[E.echeance];
+      if (!e[E.gagnee]) return null;
+      if (!e[E.echeance]) e[E.echeance] = e[E.geste] || e[E.gagnee];
+    } else {
+      e[E.echeance] = null;
+      e[E.sorte] = 0;
+      e[E.attente] = 0;
+    }
+    if (!e[E.sorte]) e[E.attente] = 0;
     return e;
   }
 
-  function estEtapeVide(e) {
-    return e.every((v, i) => v === etapeVide()[i]);
+  function estEtoileVide(e) {
+    const vide = etoileVide();
+    return e.every((v, i) => v === vide[i]);
   }
 
   function normaliserSeance(brut) {
-    if (!Array.isArray(brut) || brut.length !== 13) return null;
+    if (!Array.isArray(brut) || brut.length !== 11) return null;
     const jour = dateOuNull(brut[0]);
     if (!jour) return null;
     const s = [jour];
-    for (let i = 1; i < 13; i += 1) {
+    for (let i = 1; i < 11; i += 1) {
       const [min, max] = BORNES_SEANCE[i];
       const v = typeof brut[i] === "number" || typeof brut[i] === "string" ? entier(brut[i], -1e15, 1e15, null) : null;
       if (v === null) return null;
@@ -233,6 +202,7 @@
       s.push(Math.min(max, Math.max(min, v)));
     }
     if (s[I.justes] > s[I.posees]) s[I.justes] = s[I.posees];
+    if (s[I.reussis] > s[I.tentes]) s[I.reussis] = s[I.tentes];
     return s;
   }
 
@@ -244,17 +214,9 @@
   }
 
   // La plus avancée de deux vues d'une même séance : le plus de travail
-  // fait, puis le plus petit ordre, puis un choix fixe sur le texte (le
-  // même dans les deux sens de la fusion).
-  function avancement(s) {
-    const atoi = s[I.atoi] === 1 ? 2 : s[I.atoi] === 2 ? 1 : 0;
-    const valide = s[I.valide] ? 1 : 0;
-    return [s[I.posees], valide, atoi, s[I.montre], s[I.test], s[I.justes]];
-  }
+  // fait, puis un choix fixe sur le texte (le même dans les deux sens).
   function plusAvancee(a, b) {
-    const x = avancement(a);
-    const y = avancement(b);
-    for (let i = 0; i < x.length; i += 1) if (x[i] !== y[i]) return y[i] > x[i] ? b : a;
+    for (const i of [I.posees, I.tentes, I.lecons, I.gagnees, I.secondes, I.justes, I.reussis, I.perdues]) if (a[i] !== b[i]) return b[i] > a[i] ? b : a;
     if (a[I.ordre] !== b[I.ordre]) return b[I.ordre] < a[I.ordre] ? b : a;
     return JSON.stringify(b) > JSON.stringify(a) ? b : a;
   }
@@ -279,25 +241,21 @@
 
   // À chaque lecture : un code inconnu est jeté, une date fausse devient
   // null, un entier sorti de ses bornes est ramené, une séance abîmée est
-  // jetée. Les étapes et repères sont rangés par code (même JSON partout).
-  // Une donnée de la version 1 devient une version 2.
+  // jetée. Les étoiles sont rangées par rang (même JSON partout). Une donnée
+  // d'une version d'avant (1 ou 2 : le couloir) repart de zéro, son époque
+  // gardée.
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
     p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
-    const etapes = brut.etapes && typeof brut.etapes === "object" && !Array.isArray(brut.etapes) ? brut.etapes : {};
+    if (brut.version !== VERSION) return p;
+    const etoiles = brut.etoiles && typeof brut.etoiles === "object" && !Array.isArray(brut.etoiles) ? brut.etoiles : {};
     CODES.forEach(code => {
-      if (!Object.prototype.hasOwnProperty.call(etapes, code) || !MOTIF_ETAPE.test(code)) return;
-      const e = normaliserEtape(etapes[code]);
-      if (e && !estEtapeVide(e)) p.etapes[code] = e;
+      if (!Object.prototype.hasOwnProperty.call(etoiles, code)) return;
+      const e = normaliserEtoile(etoiles[code]);
+      if (e && !estEtoileVide(e)) p.etoiles[code] = e;
     });
-    const reperes = brut.reperes && typeof brut.reperes === "object" && !Array.isArray(brut.reperes) ? brut.reperes : {};
-    Object.keys(reperes).filter(c => MOTIF_REPERE.test(c)).sort().forEach(code => {
-      const r = reperes[code];
-      if (!Array.isArray(r) || r.length !== 2) return;
-      const jour = dateOuNull(r[0]);
-      if (jour) p.reperes[code] = [jour, entier(r[1], 0, 1, 0)];
-    });
+    if (Array.isArray(brut.ceintures)) p.ceintures = p.ceintures.map((_, k) => dateOuNull(brut.ceintures[k]));
     const seances = brut.seances && typeof brut.seances === "object" && !Array.isArray(brut.seances) ? brut.seances : {};
     const propres = [];
     Object.keys(seances).forEach(cle => {
@@ -310,7 +268,7 @@
 
   function estVide(brut) {
     const p = normaliser(brut);
-    return !Object.keys(p.etapes).length && !Object.keys(p.reperes).length && !Object.keys(p.seances).length;
+    return !Object.keys(p.etoiles).length && !Object.keys(p.seances).length && p.ceintures.every(c => !c);
   }
 
   function cloner(p) {
@@ -318,39 +276,23 @@
   }
 
   // ---------------------------------------------------------------- la fusion
-  // La même dans les deux sens (fiche § 3.3).
-
-  // Les retours d'un appareil : [réussis, ratés, dernier, graine], en bloc.
-  // Celui du retour le plus récent gagne ; le même jour sur les deux
-  // appareils, le plus de réussis, puis le moins de ratés, puis la plus
-  // grande graine (un choix fixe, le même dans les deux sens).
-  function blocRetours(e) {
-    return [e[E.reussis], e[E.rates], e[E.retour], e[E.graine]];
-  }
-  function meilleurBloc(a, b) {
-    const da = a[2] || "";
-    const db = b[2] || "";
-    if (da !== db) return da > db ? a : b;
-    if (a[0] !== b[0]) return a[0] > b[0] ? a : b;
-    if (a[1] !== b[1]) return a[1] < b[1] ? a : b;
-    return a[3] >= b[3] ? a : b;
-  }
-
-  function fusionnerEtapes(a, b) {
-    const e = etapeVide();
-    e[E.vue] = plusAncienne(a[E.vue], b[E.vue]);
-    e[E.entrainee] = plusRecente(a[E.entrainee], b[E.entrainee]);
-    e[E.validee] = plusAncienne(a[E.validee], b[E.validee]);
-    if (e[E.validee]) {
-      const ma = a[E.validee] === e[E.validee] ? a[E.mode] : 9;
-      const mb = b[E.validee] === e[E.validee] ? b[E.mode] : 9;
-      e[E.mode] = Math.min(ma, mb);
-    }
-    e[E.ratees] = e[E.validee] ? 0 : Math.max(a[E.ratees], b[E.ratees]);
-    const bloc = meilleurBloc(blocRetours(a), blocRetours(b));
-    [e[E.reussis], e[E.rates], e[E.retour], e[E.graine]] = bloc;
-    e[E.solide] = plusAncienne(a[E.solide], b[E.solide]);
-    return normaliserEtape(e);
+  // La même dans les deux sens. Étoile par étoile : le geste le plus récent
+  // gagne en bloc ; le même jour, le plus prudent (une 2e question qui
+  // attend, puis la boîte la plus basse), puis un choix fixe sur le texte.
+  // Ce qui ne recule jamais est gardé des deux côtés : le premier gain, les
+  // compteurs, la leçon.
+  function fusionnerEtoiles(a, b) {
+    const ga = a[E.geste] || "";
+    const gb = b[E.geste] || "";
+    let base;
+    if (ga !== gb) base = ga > gb ? a : b;
+    else if (a[E.attente] !== b[E.attente]) base = a[E.attente] > b[E.attente] ? a : b;
+    else if (a[E.boite] !== b[E.boite]) base = a[E.boite] < b[E.boite] ? a : b;
+    else base = JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+    const e = base.slice();
+    e[E.gagnee] = plusAncienne(a[E.gagnee], b[E.gagnee]);
+    [E.tentes, E.perdue, E.lecon, E.arrets, E.retours].forEach(i => { e[i] = Math.max(a[i], b[i]); });
+    return normaliserEtoile(e);
   }
 
   function fusionner(premier, second) {
@@ -360,18 +302,12 @@
     const f = creer();
     f.epoque = a.epoque;
     CODES.forEach(code => {
-      const ea = a.etapes[code];
-      const eb = b.etapes[code];
-      if (ea || eb) f.etapes[code] = fusionnerEtapes(ea || etapeVide(), eb || etapeVide());
+      const ea = a.etoiles[code];
+      const eb = b.etoiles[code];
+      if (ea && eb) f.etoiles[code] = fusionnerEtoiles(ea, eb);
+      else if (ea || eb) f.etoiles[code] = (ea || eb).slice();
     });
-    const codesReperes = [...new Set([...Object.keys(a.reperes), ...Object.keys(b.reperes)])];
-    codesReperes.forEach(code => {
-      const ra = a.reperes[code];
-      const rb = b.reperes[code];
-      if (!ra || !rb) { f.reperes[code] = (ra || rb).slice(); return; }
-      if (ra[0] !== rb[0]) f.reperes[code] = (ra[0] > rb[0] ? ra : rb).slice();
-      else f.reperes[code] = [ra[0], Math.max(ra[1], rb[1])];
-    });
+    f.ceintures = a.ceintures.map((d, k) => plusAncienne(d, b.ceintures[k]));
     ranger(f, listes(a).concat(listes(b)));
     return normaliser(f);
   }
@@ -402,341 +338,304 @@
     return listes(p).find(s => s[I.id] === id) || null;
   }
 
-  // Note la séance en cours (`seance` : {id, ordre?, jour?, etape: code,
-  // montre, atoi, valide, posees, justes, ratees: [codes], test} ; posees,
-  // justes et ratees : « Je me souviens »). Une séance déjà connue (même
-  // identifiant) garde son ORDRE et son JOUR ; sinon l'ordre et le jour que
-  // la page a gardés depuis la première note, sinon l'ordre suivant. Rend
-  // {parcours, ordre, jour}.
+  // Note la séance en cours (`seance` : {id, ordre?, jour?, posees, justes,
+  // tentes, reussis, lecons, gagnees, perdues, secondes}). Une séance déjà
+  // connue (même identifiant) garde son ORDRE et son JOUR. Rend {parcours,
+  // ordre, jour}.
   function noterSeance(parcours, seance, jour) {
     const p = normaliser(parcours);
     const s = seance || {};
     const id = entier(s.id, 1, ID_MAX, null);
     if (id === null || id !== s.id) return {parcours: p, ordre: null, jour: null};
-    const ratees = (Array.isArray(s.ratees) ? s.ratees : []).map(c => RANG[c] || 0).filter(Boolean).slice(0, 3);
     const deja = seanceDeId(p, id);
     let ordre;
     let leJour;
     if (deja) { ordre = deja[I.ordre]; leJour = deja[I.jour]; }
     else if (Number.isInteger(s.ordre) && s.ordre >= 1 && s.ordre <= ORDRE_MAX) { ordre = s.ordre; leJour = dateOuNull(s.jour) || dateOuNull(jour) || jourLocal(); }
     else { ordre = ordreSuivant(p); leJour = dateOuNull(jour) || jourLocal(); }
-    const ligne = normaliserSeance([leJour, RANG[s.etape] || 0, s.montre ? 1 : 0, entier(s.atoi, 0, 2, 0), entier(s.valide, 0, 2, 0),
-      entier(s.posees, 0, Q_MAX, 0), entier(s.justes, 0, Q_MAX, 0), ratees[0] || 0, ratees[1] || 0, ratees[2] || 0, entier(s.test, 0, RANG_MAX, 0), id, ordre]);
+    const n = (v, i) => entier(v, BORNES_SEANCE[i][0], BORNES_SEANCE[i][1], 0);
+    const ligne = normaliserSeance([leJour, n(s.posees, 1), n(s.justes, 2), n(s.tentes, 3), n(s.reussis, 4), n(s.lecons, 5), n(s.gagnees, 6), n(s.perdues, 7),
+      n(Math.round(Number(s.secondes) || 0), 8), id, ordre]);
     const autres = listes(p).filter(l => l[I.id] !== id);
     ranger(p, autres.concat([ligne]));
     return {parcours: p, ordre, jour: leJour};
   }
 
-  // ---------------------------------------------------------- l'état des étapes
+  // Les secondes de travail déjà notées ce jour-là (toutes ses séances).
+  function secondesDuJour(parcours, jour) {
+    return listes(normaliser(parcours)).filter(s => s[I.jour] === jour).reduce((t, s) => t + s[I.secondes], 0);
+  }
 
-  function etapeDe(parcours, code) {
-    const e = parcours.etapes[code];
-    return e ? e.slice() : etapeVide();
+  // ---------------------------------------------------------- l'état des étoiles
+
+  function etoileDe(parcours, code) {
+    const e = parcours.etoiles[code];
+    return e ? e.slice() : etoileVide();
   }
 
   function poser(p, code, e) {
-    if (!MOTIF_ETAPE.test(code)) return p;
-    const propre = normaliserEtape(e);
-    if (propre && !estEtapeVide(propre)) p.etapes[code] = propre;
-    else delete p.etapes[code];
+    if (!MOTIF_ETOILE.test(code)) return p;
+    const propre = normaliserEtoile(e);
+    if (propre && !estEtoileVide(propre)) p.etoiles[code] = propre;
+    else delete p.etoiles[code];
     const range = {};
-    CODES.forEach(c => { if (p.etapes[c]) range[c] = p.etapes[c]; });
-    p.etapes = range;
+    CODES.forEach(c => { if (p.etoiles[c]) range[c] = p.etoiles[c]; });
+    p.etoiles = range;
     return p;
   }
 
-  function estValidee(parcours, code) {
-    return Boolean(etapeDe(parcours, code)[E.validee]);
+  function estTenue(parcours, code) {
+    return etoileDe(parcours, code)[E.boite] > 0;
   }
-  function estSolide(parcours, code) {
-    return Boolean(etapeDe(parcours, code)[E.solide]);
-  }
-
-  // Ce que l'élève fait sur cette étape aujourd'hui :
-  //   "apprends"  J'apprends en entier (jamais vue, ou 2 validations ratées
-  //               de suite) ;
-  //   "a-toi"     « À toi » (vue un autre jour, une validation ratée, ou
-  //               « À toi » réussi un autre jour sans « Je valide ») ;
-  //   "valide"    Je valide (« À toi » réussi aujourd'hui : juste après) ;
-  //   "validee"
-  // `prof` : en mode professeur, Je valide s'ouvre dès « À toi » réussi.
-  function actionDe(parcours, code, jour, {prof = false} = {}) {
-    const e = etapeDe(parcours, code);
-    if (e[E.validee]) return "validee";
-    if (e[E.entrainee] && (e[E.entrainee] === jour || prof)) return "valide";
-    if (!e[E.vue] || e[E.ratees] === SEUILS.ratees.apprendsEnEntier) return "apprends";
-    return "a-toi";
+  // « À voir en classe » : la leçon s'est arrêtée trois fois sans la donner.
+  function aVoirEnClasse(e) {
+    return e[E.boite] === 0 && e[E.arrets] >= SEUILS.apprends.arrets;
   }
 
-  // Mon étape : la première pas validée dans l'ordre du parcours, parmi
-  // `codes` (les étapes prêtes des paliers ouverts) ; null si tout l'est.
-  function monEtape(parcours, codes) {
-    return codes.find(code => !estValidee(parcours, code)) || null;
+  // La carte d'une ligne (`codes` : ses étoiles, dans l'ordre) : pour chaque
+  // étoile, « gagnee » (tenue), « aGagner » (ouverte) ou « fermee ». La
+  // première est ouverte ; la suivante s'ouvre quand celle d'avant a été
+  // gagnée une fois (même perdue depuis). « À voir en classe » : elle reste
+  // fermée (`SEUILS.apprends.ouvreLaSuite`).
+  function etatsDeLaLigne(parcours, codes) {
+    const p = normaliser(parcours);
+    let ouverte = true;
+    return (codes || []).map(code => {
+      const e = etoileDe(p, code);
+      const etat = e[E.boite] > 0 ? "gagnee" : ouverte ? "aGagner" : "fermee";
+      ouverte = ouverte && (Boolean(e[E.gagnee]) || (SEUILS.apprends.ouvreLaSuite && aVoirEnClasse(e)));
+      return {code, etat, perdue: e[E.boite] === 0 && Boolean(e[E.gagnee]), boite: e[E.boite], echeance: e[E.echeance], tentes: e[E.tentes], lecon: e[E.lecon],
+        aVoir: aVoirEnClasse(e)};
+    });
+  }
+
+  // « Continuer » : l'étoile que la carte propose. `lignes` : toutes les
+  // lignes de la carte, dans l'ordre des ceintures ([{palier, codes}]). La
+  // première étoile ouverte de la première ceinture pas finie, ligne par
+  // ligne ; une étoile dont le « Je tente » vient d'être raté, ou « à voir
+  // en classe », passe après les autres étoiles ouvertes de sa ceinture.
+  // `eviter` : l'étoile qu'on vient de jouer (on ne la repropose pas tout de
+  // suite s'il y en a une autre).
+  function etoileSuivante(parcours, lignes, {eviter = null} = {}) {
+    const p = normaliser(parcours);
+    const paliers = [...new Set((lignes || []).map(l => l.palier))];
+    for (const n of paliers) {
+      const ouvertes = [];
+      (lignes || []).filter(l => l.palier === n).forEach(l => {
+        const o = etatsDeLaLigne(p, l.codes).find(x => x.etat === "aGagner");
+        if (o) ouvertes.push(o);
+      });
+      if (!ouvertes.length) continue;
+      const poids = o => (o.code === eviter ? 4 : 0) + (o.aVoir ? 2 : 0) + (o.tentes > 0 ? 1 : 0);
+      const tri = ouvertes.map((o, k) => ({o, k})).sort((x, y) => poids(x.o) - poids(y.o) || x.k - y.k);
+      const choix = tri[0].o;
+      // Ce que « Continuer » lance : la leçon si « Je tente » a déjà été
+      // raté ou si la leçon est commencée ; sinon « Je tente ».
+      return {code: choix.code, palier: n, action: choix.tentes > 0 || choix.lecon === 1 ? "apprends" : "tente"};
+    }
+    return null;
   }
 
   // ---------------------------------------------------------- les gestes
   // Chacun rend un parcours NEUF.
 
-  function marquerVue(parcours, code, jour) {
+  // L'étoile est gagnée (par « Je tente » : `parTente`, ou par la leçon).
+  // Rend {parcours, duPremierCoup}.
+  function gagner(parcours, code, jour, {parTente = false} = {}) {
     const p = normaliser(parcours);
-    const e = etapeDe(p, code);
-    if (!e[E.vue]) e[E.vue] = jour;
+    const e = etoileDe(p, code);
+    if (!MOTIF_ETOILE.test(code) || e[E.boite] > 0) return {parcours: p, duPremierCoup: false};
+    const duPremierCoup = parTente && e[E.tentes] === 0 && e[E.perdue] === 0 && e[E.lecon] === 0 && !e[E.gagnee];
+    const b = SEUILS.boites;
+    e[E.boite] = duPremierCoup ? b.duPremierCoup : b.entree;
+    e[E.echeance] = ajouterJours(jour, b.delais[e[E.boite] - 1]);
+    if (!e[E.gagnee]) e[E.gagnee] = jour;
+    if (!parTente) e[E.lecon] = 2;
+    e[E.sorte] = 0;
+    e[E.attente] = 0;
+    e[E.geste] = jour;
+    return {parcours: poser(p, code, e), duPremierCoup};
+  }
+
+  // Un « Je tente » raté : rien ne se ferme, le compte sert à « Continuer »
+  // et au professeur.
+  function noterTenteRate(parcours, code, jour) {
+    const p = normaliser(parcours);
+    const e = etoileDe(p, code);
+    if (e[E.boite] > 0) return p;
+    e[E.tentes] = Math.min(SEUILS.compteur, e[E.tentes] + 1);
+    e[E.geste] = jour;
     return poser(p, code, e);
   }
 
-  // « À toi » réussi : « Je valide » vient juste après.
-  function marquerEntrainee(parcours, code, jour) {
+  // La leçon : ouverte (« commencee »), ou arrêtée sur « On continue
+  // demain » (« arretee »). La finir donne l'étoile : `gagner`.
+  function noterLecon(parcours, code, quoi, jour) {
     const p = normaliser(parcours);
-    const e = etapeDe(p, code);
-    if (!e[E.vue]) e[E.vue] = jour;
-    e[E.entrainee] = jour;
-    return poser(p, code, e);
-  }
-
-  // La fin de « Je valide ». Réussie : la coche, une fois pour toutes (mode
-  // 1) ; le premier retour sera le lendemain. Ratée : « À toi » à refaire
-  // (entraînée → null), une ratée de plus.
-  function noterValidation(parcours, code, reussie, jour) {
-    const p = normaliser(parcours);
-    const e = etapeDe(p, code);
-    if (e[E.validee]) return p;
-    if (reussie) { e[E.validee] = jour; e[E.mode] = 1; e[E.ratees] = 0; }
-    else { e[E.entrainee] = null; e[E.ratees] = Math.min(SEUILS.ratees.max, e[E.ratees] + 1); }
-    return poser(p, code, e);
-  }
-
-  // Une étape validée par « Tu connais déjà ? » (mode 2). Elle revient
-  // ensuite comme les autres.
-  function noterTest(parcours, code, jour) {
-    const p = normaliser(parcours);
-    const e = etapeDe(p, code);
-    if (e[E.validee]) return p;
-    e[E.validee] = jour;
-    e[E.mode] = 2;
-    e[E.ratees] = 0;
+    const e = etoileDe(p, code);
+    if (e[E.boite] > 0) return p;
+    if (e[E.lecon] === 0) e[E.lecon] = 1;
+    if (quoi === "arretee") e[E.arrets] = Math.min(SEUILS.apprends.max, e[E.arrets] + 1);
+    e[E.geste] = jour;
     return poser(p, code, e);
   }
 
   // ---------------------------------------------------------- les retours
 
-  // La date du prochain retour d'une étape validée (null sinon) : le dernier
-  // retour (ou la validation) plus 1, 3, 7, 14 ou 30 jours.
-  function prochainRetourDe(e) {
-    if (!e[E.validee]) return null;
-    const depuis = e[E.retour] || e[E.validee];
-    const k = SEUILS.retours.intervalles;
-    return ajouterJours(depuis, k[Math.min(e[E.reussis], k.length - 1)]);
-  }
-
-  // Le prochain retour vu d'aujourd'hui : un dernier retour (ou une
-  // validation) daté APRÈS aujourd'hui vient d'une horloge fausse (ou d'une
-  // donnée trafiquée) : l'étape est due tout de suite, sinon elle ne
-  // reviendrait plus avant longtemps.
+  // Le jour où une étoile tenue revient, vu d'aujourd'hui : un dernier geste
+  // daté APRÈS aujourd'hui vient d'une horloge fausse (ou d'une donnée
+  // trafiquée) : l'étoile est due tout de suite.
   function dueLe(e, jour) {
-    const d = prochainRetourDe(e);
-    if (!d) return null;
-    return (e[E.retour] || e[E.validee]) > jour ? jour : d;
+    if (e[E.boite] === 0) return null;
+    return e[E.geste] && e[E.geste] > jour ? jour : e[E.echeance];
   }
 
-  // Les étapes dont le retour est dû ce jour-là, parmi `codes` : la plus
-  // anciennement due d'abord, puis dans l'ordre des rangs.
-  function retoursDus(parcours, jour, codes) {
+  // Les étoiles qui reviennent ce jour-là : la plus anciennement due
+  // d'abord, puis dans l'ordre des rangs.
+  function retoursDus(parcours, jour) {
     const p = normaliser(parcours);
-    return (codes || CODES).filter(c => {
-      const d = dueLe(etapeDe(p, c), jour);
+    return CODES.filter(c => {
+      const d = dueLe(etoileDe(p, c), jour);
       return d && d <= jour;
     }).sort((x, y) => {
-      const dx = dueLe(etapeDe(p, x), jour);
-      const dy = dueLe(etapeDe(p, y), jour);
+      const dx = dueLe(etoileDe(p, x), jour);
+      const dy = dueLe(etoileDe(p, y), jour);
       return dx === dy ? RANG[x] - RANG[y] : (dx < dy ? -1 : 1);
     });
   }
 
-  // « Je me souviens » : [{code, questions}] — les 6 premières étapes dues,
-  // dans l'ordre de retoursDus ; 2 questions quand aucun retour n'est réussi
-  // de suite (le lendemain de la validation, ou d'un retour raté), 1 sinon.
-  // Les autres attendent la séance suivante. Vide le premier jour (rien
-  // n'est dû).
-  function tirerSouvenirs(parcours, jour, codes) {
+  // Mes conversions du jour : le paquet (10 étoiles au plus) et ce qui
+  // reste après lui. Pour chaque étoile : {code, numero (ses retours déjà
+  // finis : la sorte à tour de rôle), sorte (le rang, à partir de 1, de la
+  // sorte ratée la dernière fois, 0 sinon), attente (la 2e question attend)}.
+  function paquetDuJour(parcours, jour) {
     const p = normaliser(parcours);
-    const r = SEUILS.retours;
-    return retoursDus(p, jour, codes).slice(0, r.etapesParSeance).map(code => ({
-      code, questions: etapeDe(p, code)[E.reussis] === 0 ? r.questionsPremier : r.questions
-    }));
+    const dus = retoursDus(p, jour);
+    const item = code => {
+      const e = etoileDe(p, code);
+      return {code, numero: e[E.retours], sorte: e[E.sorte], attente: e[E.attente] === 1};
+    };
+    return {paquet: dus.slice(0, SEUILS.paquet).map(item), reste: Math.max(0, dus.length - SEUILS.paquet), total: dus.length};
   }
 
-  // Un retour fini (toutes ses questions justes, ou non). `graine` : celle
-  // des questions posées (la page la refait au retour suivant pour ne pas
-  // reposer les mêmes). Réussi : un de plus de suite ; au 3e, l'étoile.
-  // Raté : la coche et l'étoile restent ; l'étape revient le lendemain.
-  function noterRetour(parcours, code, reussi, jour, graine) {
+  // Un retour, pas à pas. `issue` :
+  //   "juste"     la question est juste : l'étoile monte d'une boîte ;
+  //   "attend"    la question est fausse : la 2e de la même sorte attend
+  //               (`sorte` : son rang à partir de 1) ;
+  //   "retrouve"  la 2e est juste : rien ne bouge, elle revient demain, et
+  //               son prochain retour commencera par cette sorte ;
+  //   "perdue"    la 2e est fausse aussi : l'étoile part.
+  function noterRetour(parcours, code, issue, jour, sorte = 0) {
     const p = normaliser(parcours);
-    const e = etapeDe(p, code);
-    if (!e[E.validee]) return p;
-    const max = SEUILS.retours.max;
-    if (reussi) { e[E.reussis] = Math.min(max, e[E.reussis] + 1); e[E.rates] = 0; }
-    else { e[E.reussis] = 0; e[E.rates] = Math.min(max, e[E.rates] + 1); }
-    e[E.retour] = jour;
-    e[E.graine] = entier(graine, 0, GRAINE_MAX, 0);
-    if (!e[E.solide] && e[E.reussis] >= SEUILS.retours.pourSolide) e[E.solide] = jour;
+    const e = etoileDe(p, code);
+    if (e[E.boite] === 0) return p;
+    const b = SEUILS.boites;
+    if (issue === "juste") {
+      e[E.boite] = Math.min(b.nombre, e[E.boite] + 1);
+      e[E.echeance] = ajouterJours(jour, b.delais[e[E.boite] - 1]);
+      e[E.retours] = Math.min(SEUILS.retours, e[E.retours] + 1);
+      e[E.sorte] = 0;
+      e[E.attente] = 0;
+    } else if (issue === "attend") {
+      e[E.sorte] = entier(sorte, 1, SEUILS.sortes, 1);
+      e[E.attente] = 1;
+    } else if (issue === "retrouve") {
+      e[E.echeance] = ajouterJours(jour, 1);
+      e[E.retours] = Math.min(SEUILS.retours, e[E.retours] + 1);
+      if (!e[E.sorte]) e[E.sorte] = entier(sorte, 0, SEUILS.sortes, 0);
+      e[E.attente] = 0;
+    } else if (issue === "perdue") {
+      e[E.boite] = 0;
+      e[E.echeance] = null;
+      e[E.perdue] = Math.min(SEUILS.compteur, e[E.perdue] + 1);
+      e[E.retours] = Math.min(SEUILS.retours, e[E.retours] + 1);
+      e[E.sorte] = 0;
+      e[E.attente] = 0;
+    } else return p;
+    e[E.geste] = jour;
     return poser(p, code, e);
   }
 
-  // Le repère à demander dans le retour d'une étape de repères : `codes`
-  // ses repères ; le raté de la dernière fois d'abord, puis celui qui n'a
-  // pas été demandé depuis le plus longtemps (jamais demandé passe devant),
-  // puis par code. `nombre` : combien (1 ou 2).
-  function reperesARedemander(parcours, codes, nombre = 1) {
+  // ------------------------------------------------------- les ceintures
+  // `paliers` : {n: [codes]}. Une ceinture se gagne quand toutes les étoiles
+  // de son palier sont tenues en même temps ; gagnée, elle reste.
+  function majCeintures(parcours, paliers, jour) {
     const p = normaliser(parcours);
-    return (codes || []).filter(c => MOTIF_REPERE.test(c)).slice().sort((x, y) => {
-      const rx = p.reperes[x];
-      const ry = p.reperes[y];
-      const ratex = rx && rx[1] === 1 ? 0 : 1;
-      const ratey = ry && ry[1] === 1 ? 0 : 1;
-      if (ratex !== ratey) return ratex - ratey;
-      const jx = rx ? rx[0] : "";
-      const jy = ry ? ry[0] : "";
-      if (jx !== jy) return jx < jy ? -1 : 1;
-      return x < y ? -1 : x > y ? 1 : 0;
-    }).slice(0, nombre);
-  }
-
-  // Un repère demandé dans un retour.
-  function noterRepere(parcours, code, juste, jour) {
-    const p = normaliser(parcours);
-    if (!MOTIF_REPERE.test(code)) return p;
-    p.reperes[code] = [jour, juste ? 0 : 1];
-    return normaliser(p);
-  }
-
-  // « À reprendre en classe » (pour la page prof) : 3 « Je valide » ratés de
-  // suite, ou 3 retours ratés de suite. L'élève n'est jamais bloqué.
-  function aReprendre(parcours, code) {
-    const e = etapeDe(normaliser(parcours), code);
-    return e[E.ratees] >= SEUILS.ratees.aReprendre || e[E.rates] >= SEUILS.retours.aReprendre;
-  }
-
-  // ------------------------------------------------------- Je valide mélangé
-
-  // Les 10 questions de « Je valide » : le code de l'étape à chaque place,
-  // sauf aux places 3, 6 et 9, une étape déjà validée du même palier (`codes`
-  // : les étapes du palier, dans l'ordre du parcours) — les plus proches
-  // avant elle d'abord, puis après elle (validées par « Tu connais déjà ? »),
-  // trois différentes si possible, sinon on recommence la liste. Aucune
-  // validée : les 10 de l'étape.
-  function planValidation(parcours, code, codes) {
-    const p = normaliser(parcours);
-    const v = SEUILS.valide;
-    const liste = codes || [];
-    const ici = liste.indexOf(code);
-    const avantIci = liste.slice(0, Math.max(0, ici)).reverse();
-    const apresIci = ici >= 0 ? liste.slice(ici + 1) : [];
-    const autres = avantIci.concat(apresIci).filter(c => c !== code && estValidee(p, c));
-    const plan = Array.from({length: v.questions}, () => code);
-    if (autres.length) v.places.forEach((place, k) => { plan[place] = autres[k % autres.length]; });
-    return plan;
-  }
-
-  // ------------------------------------------------------- À toi (l'entraînement)
-  // `reponses` : [{juste, outil: "outil" | "image" | "aucun", jnsp?}].
-  // « Je ne sais pas » (jnsp) compte comme une erreur et ramène l'outil.
-  function suivreEntrainement(reponses) {
-    const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
-    const {avecOutil, sansOutil, erreurs, maximum} = SEUILS.entraine;
-    let outil = "outil";
-    let outilDuDebut = true;
-    let justesAvecAide = 0;
-    let justesSansAide = 0;
-    let erreursDeSuite = 0;
-    liste.forEach(r => {
-      if (r.juste && !r.jnsp) {
-        erreursDeSuite = 0;
-        if (r.outil === "aucun") justesSansAide += 1;
-        else { justesAvecAide += 1; justesSansAide = 0; }
-        if (outil === "outil" && outilDuDebut) {
-          if (justesAvecAide >= avecOutil) { outil = "image"; justesAvecAide = 0; outilDuDebut = false; }
-        } else if (outil === "outil") outil = "image";
-        else if (outil === "image" && justesAvecAide >= avecOutil) { outil = "aucun"; justesAvecAide = 0; }
-      } else {
-        erreursDeSuite += 1;
-        justesAvecAide = 0;
-        justesSansAide = 0;
-        // Une erreur avec l'outil sous les yeux garde l'outil (choix de
-        // Gwenaël du 11/11 au soir : moins d'aide après une erreur n'a pas
-        // de sens). Ailleurs : une erreur ramène l'image, deux l'outil ;
-        // « Je ne sais pas » ramène l'outil (choix du 14/11).
-        if (outil !== "outil") {
-          outilDuDebut = false;
-          outil = r.jnsp || erreursDeSuite >= erreurs ? "outil" : "image";
-        }
-      }
+    const nouvelles = [];
+    Object.keys(paliers || {}).map(Number).sort((a, b) => a - b).forEach(n => {
+      const codes = paliers[n] || [];
+      if (n < 1 || n > 6 || p.ceintures[n - 1] || !codes.length) return;
+      if (codes.every(c => estTenue(p, c))) { p.ceintures[n - 1] = jour; nouvelles.push(n); }
     });
-    const reussi = justesSansAide >= sansOutil;
-    return {outil, reussi, fini: reussi || liste.length >= maximum, total: liste.length, justesDeSuite: justesSansAide, objectif: sansOutil};
+    return {parcours: p, nouvelles};
   }
 
-  // Je valide : où en est-on ? `resultats` : [true/false…] (« Je ne sais
-  // pas » : false).
-  function suivreValidation(resultats) {
-    const r = Array.isArray(resultats) ? resultats : [];
-    const erreurs = r.filter(x => !x).length;
-    const justes = r.length - erreurs;
-    const arrete = erreurs >= SEUILS.valide.arret;
-    const fini = arrete || r.length >= SEUILS.valide.questions;
-    return {justes, erreurs, fini, reussie: fini && !arrete && justes >= SEUILS.valide.justes};
-  }
-
-  // Tu connais déjà ? : une marche (une étape). 3 questions ; une 4e si
-  // une est fausse ; 3 justes pour valider ; 2 fausses, c'est raté.
-  function suivreMarche(resultats) {
-    const r = Array.isArray(resultats) ? resultats : [];
-    const erreurs = r.filter(x => !x).length;
-    const justes = r.length - erreurs;
-    if (justes >= SEUILS.test.justes) return {fini: true, reussie: true, total: erreurs ? 4 : 3};
-    if (erreurs >= 2) return {fini: true, reussie: false, total: erreurs ? 4 : 3};
-    return {fini: false, reussie: false, total: erreurs ? 4 : 3};
-  }
-
-  // ---------------------------------------------------------- ce qu'on lit
-
-  function validees(parcours, codes) {
-    const p = normaliser(parcours);
-    return (codes || CODES).filter(c => estValidee(p, c));
-  }
-  function solides(parcours, codes) {
-    const p = normaliser(parcours);
-    return (codes || CODES).filter(c => estSolide(p, c));
-  }
-
-  // Le carnet : les repères des étapes validées (rien n'est enregistré :
-  // il se déduit, deux appareils ne peuvent pas se désaccorder).
-  function carnet(parcours, reperesParEtape) {
-    const p = normaliser(parcours);
-    const liste = [];
-    Object.keys(reperesParEtape || {}).forEach(code => {
-      if (estValidee(p, code)) reperesParEtape[code].forEach(r => liste.push({code: r, etape: code}));
-    });
-    return liste;
-  }
-
-  // Les ceintures (jaune, orange, verte, bleue, marron, noire : les couleurs
-  // sont dans la carte). `paliers` : {n: [codes]}. Une ceinture : toutes les
-  // étapes du palier cochées ; dorée : toutes solides aussi.
   function ceintures(parcours, paliers) {
     const p = normaliser(parcours);
     return Object.keys(paliers || {}).map(Number).sort((a, b) => a - b).map(n => {
       const codes = paliers[n] || [];
-      const v = codes.filter(c => estValidee(p, c)).length;
-      const s = codes.filter(c => estSolide(p, c)).length;
-      const gagnee = codes.length > 0 && v === codes.length;
-      return {n, total: codes.length, validees: v, solides: s, gagnee, doree: gagnee && s === codes.length};
+      const tenues = codes.filter(c => estTenue(p, c)).length;
+      return {n, total: codes.length, tenues, gagnee: Boolean(p.ceintures[n - 1]), jour: p.ceintures[n - 1] || null};
     });
   }
 
-  // La Légende des conversions : toutes les étapes cochées et solides.
-  function legende(parcours) {
+  // ------------------------------------------------------- « Je tente »
+  // `resultats` : [true/false…] (« Je ne sais pas » : false). On va au bout ;
+  // l'étoile est gagnée avec `fauxPermis` erreurs au plus.
+  function suivreTente(resultats, total, fauxPermis) {
+    const r = Array.isArray(resultats) ? resultats : [];
+    const erreurs = r.filter(x => !x).length;
+    const fini = r.length >= total;
+    return {justes: r.length - erreurs, erreurs, fini, reussi: fini && erreurs <= fauxPermis, perdu: erreurs > fauxPermis, pourGagner: Math.max(0, total - fauxPermis)};
+  }
+
+  // ------------------------------------------------------- À toi (la leçon)
+  // `reponses` : [{juste, outil: "outil" | "image" | "aucun", jnsp?}].
+  // « Je ne sais pas » (jnsp) compte comme une erreur et ramène l'outil.
+  // Réussi : 5 justes parmi les 6 dernières réponses données sans aide (la
+  // fenêtre est gardée quand une aide revient pour une question).
+  function suivreEntrainement(reponses) {
+    const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
+    const {avecOutil, sansOutil, fenetre, erreurs, maximum} = SEUILS.entraine;
+    let outil = "outil";
+    let outilDuDebut = true;
+    let justesAvecAide = 0;
+    let erreursDeSuite = 0;
+    let sansAide = [];
+    liste.forEach(r => {
+      if (r.outil === "aucun") sansAide.push(Boolean(r.juste && !r.jnsp));
+      if (r.juste && !r.jnsp) {
+        erreursDeSuite = 0;
+        if (r.outil !== "aucun") justesAvecAide += 1;
+        if (outil === "outil" && outilDuDebut) {
+          if (justesAvecAide >= avecOutil) { outil = "image"; justesAvecAide = 0; outilDuDebut = false; }
+        } else if (outil === "outil") outil = "image";
+        else if (outil === "image" && (justesAvecAide >= avecOutil || sansAide.length)) { outil = "aucun"; justesAvecAide = 0; }
+      } else {
+        erreursDeSuite += 1;
+        justesAvecAide = 0;
+        // Une erreur avec l'outil sous les yeux garde l'outil. Ailleurs : une
+        // erreur ramène l'image (pour une question), deux de suite l'outil ;
+        // « Je ne sais pas » ramène l'outil — et la fenêtre repart alors de
+        // zéro : l'élève a eu besoin de l'outil.
+        if (outil !== "outil") {
+          outilDuDebut = false;
+          outil = r.jnsp || erreursDeSuite >= erreurs ? "outil" : "image";
+          if (outil === "outil") sansAide = [];
+        }
+      }
+    });
+    const derniers = sansAide.slice(-fenetre);
+    const justes = derniers.filter(Boolean).length;
+    const reussi = justes >= sansOutil;
+    return {outil, reussi, fini: reussi || liste.length >= maximum, total: liste.length, justes, objectif: sansOutil, fenetre};
+  }
+
+  // ---------------------------------------------------------- ce qu'on lit
+
+  function tenues(parcours, codes) {
     const p = normaliser(parcours);
-    return CODES.every(c => estSolide(p, c));
+    return (codes || CODES).filter(c => estTenue(p, c));
   }
 
   // Le poids du parcours pour le serveur : clés (à tous les niveaux) et
@@ -751,60 +650,22 @@
     return {cles, octets: new TextEncoder().encode(JSON.stringify(p)).length};
   }
 
-  // ----------------------------------------- ce que verront la page prof et
-  // Mon espace (phase D ; gardé simple ici, éprouvé par les tests).
-  function resumeTuile(parcours, {codes, aujourdhui} = {}) {
-    const p = normaliser(parcours);
-    const liste = codes || CODES;
-    const v = liste.filter(c => estValidee(p, c));
-    const debut = aujourdhui ? ajouterJours(aujourdhui, -6) : "";
-    const gainSemaine = v.filter(c => etapeDe(p, c)[E.validee] >= debut).length;
-    return {validees: v.length, solides: liste.filter(c => estSolide(p, c)).length, total: liste.length, legende: legende(p), gainSemaine};
-  }
-
+  // Ce que verra la page du professeur (lot 5 ; gardé simple ici).
   function resumeProf(parcours, {aujourdhui} = {}) {
     const p = normaliser(parcours);
-    const jours = new Set(listes(p).filter(s => s[I.valide] === 1 || s[I.test] > 0).map(s => s[I.jour]));
-    const etapes = CODES.map(code => {
-      const e = etapeDe(p, code);
-      return {code, etat: e[E.validee] ? "validee" : e[E.vue] ? "en-cours" : "a-faire", validee: e[E.validee], mode: e[E.mode],
-        solide: e[E.solide], rateesDeSuite: e[E.ratees], retoursRatesDeSuite: e[E.rates], prochainRetour: prochainRetourDe(e),
-        aReprendre: e[E.ratees] >= SEUILS.ratees.aReprendre || e[E.rates] >= SEUILS.retours.aReprendre,
-        sansSeance: Boolean(e[E.validee]) && !jours.has(e[E.validee])};
-    });
-    const debut = aujourdhui ? ajouterJours(aujourdhui, -6) : "";
-    const souvRates = {};
-    listes(p).filter(s => s[I.jour] >= debut).forEach(s => {
-      [s[I.r1], s[I.r2], s[I.r3]].filter(Boolean).forEach(r => {
-        const code = CODES[r - 1];
-        (souvRates[code] = souvRates[code] || []).push(s[I.jour]);
-      });
+    const etoiles = CODES.map(code => {
+      const e = etoileDe(p, code);
+      return {code, tenue: e[E.boite] > 0, boite: e[E.boite], solide: e[E.boite] >= SEUILS.boites.solide, echeance: e[E.echeance], gagnee: e[E.gagnee],
+        tentesRates: e[E.tentes], perdue: e[E.perdue], lecon: e[E.lecon], aVoirEnClasse: aVoirEnClasse(e)};
     });
     const toutes = listes(p);
-    return {etapes, validees: etapes.filter(e => e.validee).length, solides: etapes.filter(e => e.solide).length,
-      derniere: toutes.length ? toutes[toutes.length - 1][I.jour] : null,
-      souvenirsRates: Object.keys(souvRates).map(code => ({code, jours: souvRates[code]})), legende: legende(p)};
-  }
-
-  function resumeSuivi(parcours, {aujourdhui} = {}) {
-    const p = normaliser(parcours);
-    const parJour = {};
-    listes(p).forEach(s => {
-      (parJour[s[I.jour]] = parJour[s[I.jour]] || []).push({
-        etape: s[I.etape] ? CODES[s[I.etape] - 1] : null, apprends: s[I.montre] === 1 || s[I.atoi] > 0, entraine: s[I.atoi] === 1,
-        valide: s[I.valide], souvPosees: s[I.posees], souvJustes: s[I.justes],
-        souvRates: [s[I.r1], s[I.r2], s[I.r3]].filter(Boolean).map(r => CODES[r - 1]), test: s[I.test]
-      });
-    });
-    const jours = Object.keys(parJour).sort().map(jour => ({jour, lignes: parJour[jour]}));
-    return {appli: APPLI, aujourdhui: aujourdhui || null, connuDepuis: jours.length ? jours[0].jour : null,
-      dernier: jours.length ? jours[jours.length - 1].jour : null, jours};
+    return {etoiles, tenues: etoiles.filter(e => e.tenue).length, solides: etoiles.filter(e => e.solide).length, total: CODES.length,
+      ceintures: p.ceintures.slice(), derniere: toutes.length ? toutes[toutes.length - 1][I.jour] : null,
+      enRetard: aujourdhui ? retoursDus(p, aujourdhui).length : 0};
   }
 
   // ---------------------------------------------------------- le stockage
-  // Sans code : sur l'appareil, sous mathsgo-defi-conversions-parcours. Une
-  // donnée de la version 1 est lue, puis réécrite en version 2 au premier
-  // geste (sauver).
+  // Sans code : sur l'appareil, sous mathsgo-defi-conversions-parcours.
   function charger(stockage) {
     try {
       const brut = stockage && stockage.getItem(CLE_STOCKAGE);
@@ -846,9 +707,7 @@
     E,
     ID_MAX,
     ORDRE_MAX,
-    GRAINE_MAX,
-    MOTIF_ETAPE,
-    MOTIF_REPERE,
+    MOTIF_ETOILE,
     creer,
     normaliser,
     estVide,
@@ -857,37 +716,25 @@
     idLibre,
     noterSeance,
     seanceDeId,
+    secondesDuJour,
     listes: parcours => listes(normaliser(parcours)),
-    etapeDe: (parcours, code) => etapeDe(normaliser(parcours), code),
-    estValidee: (parcours, code) => estValidee(normaliser(parcours), code),
-    estSolide: (parcours, code) => estSolide(normaliser(parcours), code),
-    actionDe: (parcours, code, jour, options) => actionDe(normaliser(parcours), code, jour, options),
-    monEtape: (parcours, codes) => monEtape(normaliser(parcours), codes),
-    marquerVue,
-    marquerEntrainee,
-    noterValidation,
-    noterTest,
-    prochainRetour: (parcours, code) => prochainRetourDe(etapeDe(normaliser(parcours), code)),
+    etoileDe: (parcours, code) => etoileDe(normaliser(parcours), code),
+    estTenue: (parcours, code) => estTenue(normaliser(parcours), code),
+    etatsDeLaLigne,
+    etoileSuivante,
+    gagner,
+    noterTenteRate,
+    noterLecon,
     retoursDus,
-    tirerSouvenirs,
+    paquetDuJour,
     noterRetour,
-    graineRetour: (parcours, code) => etapeDe(normaliser(parcours), code)[E.graine],
-    reperesARedemander,
-    noterRepere,
-    aReprendre,
-    planValidation,
-    suivreEntrainement,
-    suivreValidation,
-    suivreMarche,
-    validees,
-    solides,
-    carnet,
+    majCeintures,
     ceintures,
-    legende,
+    suivreTente,
+    suivreEntrainement,
+    tenues,
     mesurer,
-    resumeTuile,
     resumeProf,
-    resumeSuivi,
     charger,
     sauver,
     effacer,

@@ -21,7 +21,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261125-mul">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261205-carte">
   <script>
     // Un code d'élève ou un billet dans l'adresse n'est pas lu (lot 1) : il
     // est seulement effacé, pour qu'il ne reste ni dans l'historique ni au
@@ -44,10 +44,10 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261205-etoiles"></script>
+  <script src="./conversions_carte.js?v=20261205-carte"></script>
   <script src="./conversions_generateurs.js?v=20261205-etoiles"></script>
-  <script src="./defi_conversions_parcours.js?v=20261118-r1"></script>
-  <script src="./defi_conversions_aides.js?v=20261205-etoiles"></script>
+  <script src="./defi_conversions_parcours.js?v=20261205-carte"></script>
+  <script src="./defi_conversions_aides.js?v=20261205-carte"></script>
   <script>
   (function () {
     "use strict";
@@ -68,8 +68,14 @@
     const PRETS = PROF ? CARTE.PRETES : CARTE.PARCOURS;
     const REPERES_PAR_ETAPE = {};
     CARTE.ETAPES.forEach(e => { if (e.reperes && e.reperes.length) REPERES_PAR_ETAPE[e.code] = e.reperes; });
-    const PALIERS_CODES = {};
-    CARTE.PALIERS.forEach(p => { PALIERS_CODES[p.n] = CARTE.etapesDuPalier(p.n).map(e => e.code); });
+
+    // Lot 3 de la reprise : la carte. Les ceintures ouvertes, leurs lignes
+    // d'étoiles (dans l'ordre de la carte) et les étoiles de chaque ceinture.
+    const PALIERS_OUVERTS = CARTE.PALIERS.filter(p => PROF || CARTE.palierPret(p.n)).map(p => p.n);
+    const LIGNES = [];
+    PALIERS_OUVERTS.forEach(n => CARTE.lignesDuPalier(n).forEach(l => LIGNES.push({palier: n, code: l.code, nom: l.nom, codes: l.etoiles.map(e => e.code)})));
+    const PALIERS_ETOILES = {};
+    PALIERS_OUVERTS.forEach(n => { PALIERS_ETOILES[n] = CARTE.etoilesDuPalier(n).map(e => e.code); });
 
     function stockage() {
       try { return window.localStorage; } catch (e) { return null; }
@@ -79,13 +85,14 @@
       jour: P.jourLocal(),
       parcours: PROF ? P.creer() : P.charger(stockage()),
       seance: null,
-      profEtape: PRETS[0],
-      profSerie: {usage: "valide", graine: 0},
-      // Lot 3a : les questions déjà vues aujourd'hui (leurs clés), et ce
-      // qui a été raté dans « Je me souviens », à redemander « Avant de
-      // partir » (3 au plus).
-      vues: new Set(),
-      aRedemander: []
+      // La carte : la ceinture regardée, l'étoile dont on suit la leçon, le
+      // paquet du jour (fait une fois par jour), la série du mode professeur.
+      etage: null,
+      lecon: null,
+      paquetFait: null,
+      profSerie: {code: "R1", usage: "tente", graine: 0},
+      // Les questions déjà vues aujourd'hui (leurs clés).
+      vues: new Set()
     };
 
     const app = document.getElementById("app");
@@ -191,20 +198,35 @@
     function sauver() {
       if (!PROF) P.sauver(stockage(), etat.parcours);
     }
+    // La séance : ce qui a été fait depuis l'ouverture de la page, et le
+    // temps de travail (ce qui s'écoule entre deux gestes, 90 secondes au
+    // plus par geste : un élève parti ne compte pas).
     function nouvelleSeance() {
-      etat.seance = {id: P.idLibre(etat.parcours), ordre: null, jour: etat.jour, etape: null, montre: 0, atoi: 0, valide: 0,
-        posees: 0, justes: 0, ratees: [], test: 0};
+      etat.seance = {id: P.idLibre(etat.parcours), ordre: null, jour: etat.jour, posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes: 0};
+      etat.top = Date.now();
     }
-    function noterSeance(changement) {
+    // Le début d'une activité : le temps part de là.
+    function top() {
       if (!etat.seance) nouvelleSeance();
-      Object.assign(etat.seance, changement || {});
+      etat.top = Date.now();
+    }
+    function noterSeance(plus) {
+      if (!etat.seance) nouvelleSeance();
+      const s = etat.seance;
+      const maintenant = Date.now();
+      s.secondes += Math.min(90, Math.max(0, (maintenant - etat.top) / 1000));
+      etat.top = maintenant;
+      Object.keys(plus || {}).forEach(k => { s[k] += plus[k]; });
       if (PROF) return;
-      const r = P.noterSeance(etat.parcours, etat.seance, etat.jour);
+      const r = P.noterSeance(etat.parcours, s, etat.jour);
       etat.parcours = r.parcours;
-      if (r.ordre) { etat.seance.ordre = r.ordre; etat.seance.jour = r.jour; }
+      if (r.ordre) { s.ordre = r.ordre; s.jour = r.jour; }
       sauver();
     }
+    // (En mode professeur, rien ne change : toutes les étoiles restent à
+    // gagner.)
     function changer(fonction) {
+      if (PROF) return;
       etat.parcours = fonction(etat.parcours);
       sauver();
     }
@@ -214,24 +236,51 @@
     function nomEtape(code) {
       return CARTE.etape(code).nom;
     }
+    function nomEtoile(code) {
+      return CARTE.etoile(code).nom;
+    }
+    // Le nom écrit en tête d'une leçon : celui de l'étoile qu'on apprend
+    // (une étape coupée en deux étoiles a une seule leçon).
+    function nomLecon(codeEtape) {
+      const e = etat.lecon ? CARTE.etoile(etat.lecon) : null;
+      return e && e.etape === codeEtape ? e.nom : nomEtape(codeEtape);
+    }
+    // Le carnet : les repères des étoiles gagnées au moins une fois.
     function carnet() {
-      return P.carnet(etat.parcours, REPERES_PAR_ETAPE);
-    }
-    function ceintures(source) {
-      return P.ceintures(source || etat.parcours, PALIERS_CODES);
-    }
-    // Ce qui vient d'être gagné entre deux états des ceintures (lot 3a) :
-    // une ceinture, un liseré doré, puis la Légende des conversions.
-    function recompensesGagnees(avant, legendeAvant) {
-      if (PROF) return [];
       const liste = [];
-      ceintures().forEach((c, k) => {
-        const a = avant[k];
-        if (c.gagnee && !a.gagnee) liste.push({n: c.n, sorte: c.doree ? "doree" : "gagnee"});
-        else if (c.doree && !a.doree) liste.push({n: c.n, sorte: "doree"});
+      Object.keys(REPERES_PAR_ETAPE).forEach(code => {
+        if (CARTE.etoilesDeLEtape(code).some(e => P.etoileDe(etat.parcours, e.code)[P.E.gagnee])) REPERES_PAR_ETAPE[code].forEach(r => liste.push({code: r, etape: code}));
       });
-      if (!legendeAvant && P.legende(etat.parcours)) liste.push({sorte: "legende"});
       return liste;
+    }
+    function ceintures() {
+      return P.ceintures(etat.parcours, PALIERS_ETOILES);
+    }
+    // L'étoile est gagnée (« Je tente » : `parTente` ; sinon la leçon). Rend
+    // {neuve, duPremierCoup, ceintures : celles qu'elle fait gagner}.
+    function gagnerEtoile(code, parTente) {
+      if (PROF || P.estTenue(etat.parcours, code)) return {neuve: false, duPremierCoup: false, ceintures: []};
+      const r = P.gagner(etat.parcours, code, etat.jour, {parTente});
+      const c = P.majCeintures(r.parcours, PALIERS_ETOILES, etat.jour);
+      etat.parcours = c.parcours;
+      sauver();
+      return {neuve: true, duPremierCoup: r.duPremierCoup, ceintures: c.nouvelles};
+    }
+    // Les états des étoiles d'une ligne. En mode professeur, tout est à
+    // gagner, dans n'importe quel ordre.
+    function etatsLigne(ligne) {
+      const liste = P.etatsDeLaLigne(etat.parcours, ligne.codes);
+      return PROF ? liste.map(x => Object.assign({}, x, {etat: "aGagner", perdue: false})) : liste;
+    }
+    function ligneDe(code) {
+      return LIGNES.find(l => l.codes.includes(code));
+    }
+    // « demain », « dans 7 jours »…
+    function dansCombien(echeance) {
+      if (!echeance || echeance <= etat.jour) return "aujourd'hui";
+      let n = 1;
+      while (n < 400 && P.ajouterJours(etat.jour, n) < echeance) n += 1;
+      return n === 1 ? "demain" : n === 7 ? "dans une semaine" : T(`dans ${n} jours`);
     }
 
     // ------------------------------------------------- les questions vues
@@ -270,202 +319,225 @@
       }
       return G.serie(code, Object.assign({}, options, {exclure: []}));
     }
-    // Les questions d'un retour (« Je me souviens ») ou de « Avant de
-    // partir » : `n` (1 ou 2) d'une étape.
-    // - Une étape de repères : les repères à redemander (celui raté la
-    //   dernière fois d'abord, puis le plus ancien).
-    // - Sinon, la série « retour » d'une graine, toujours tirée sans rien
-    //   exclure (la même graine redonne les mêmes questions : le retour
-    //   suivant les évite), en prenant la première graine dont les questions
-    //   ne sont ni vues aujourd'hui ni celles du retour d'avant.
-    function questionsRetour(source, code, n, {avantDePartir = false} = {}) {
-      const reps = REPERES_PAR_ETAPE[code];
-      if (reps) {
-        const choisis = P.reperesARedemander(source, reps, n);
-        return {graine: 0, qs: choisis.map((r, k) => G.questionRepere(r, graine() + k)).filter(Boolean)};
+    // ============================================================ LA CARTE
+    // Lot 3 de la reprise (05/12/2026) : l'accueil, c'est la carte de Défi
+    // calcul. En haut les six ceintures ; dessous la ceinture choisie et ses
+    // lignes d'étoiles (gagnée, à gagner, fermée) ; en bas « Mes conversions
+    // du jour » et « Commencer ». Toucher une étoile ouvre son panneau :
+    // « Je tente » ou « J'apprends », au choix de l'élève.
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const FORME_ETOILE = "M15 2.2l3.35 6.9 7.55 1.05-5.47 5.32 1.3 7.5L15 19.4l-6.73 3.57 1.3-7.5L4.1 10.15l7.55-1.05z";
+    // Une étoile : pleine (gagnée), vide au trait bleu (à gagner), ou un
+    // cadenas (fermée). Lisible en noir et blanc : plein, vide, cadenas.
+    function dessinEtoile(sorte, taille = 30) {
+      const s = document.createElementNS(SVG_NS, "svg");
+      const poser = (noeud, attributs) => { Object.keys(attributs).forEach(k => noeud.setAttribute(k, attributs[k])); return noeud; };
+      poser(s, {viewBox: "0 0 30 26", width: String(taille), height: String(Math.round((taille * 26) / 30)), "aria-hidden": "true", focusable: "false", "class": "ce-etoile"});
+      if (sorte === "fermee") {
+        const g = poser(document.createElementNS(SVG_NS, "g"), {transform: "translate(8.5 4)"});
+        g.append(poser(document.createElementNS(SVG_NS, "rect"), {x: "0", y: "7.5", width: "13", height: "10.5", rx: "2.4", fill: "#7d93a3"}),
+          poser(document.createElementNS(SVG_NS, "path"), {d: "M2.9 7.8V5.2a3.6 3.6 0 0 1 7.2 0V7.8", fill: "none", stroke: "#7d93a3", "stroke-width": "2.3"}));
+        s.append(g);
+        return s;
       }
-      const interdits = new Set(etat.vues);
-      const g0 = avantDePartir ? 0 : P.graineRetour(source, code);
-      if (g0) G.serie(code, {usage: "retour", graine: g0}).forEach(q => interdits.add(cleDe(q)));
-      let g = graine();
-      let qs = [];
-      for (let essai = 0; essai < 40; essai += 1) {
-        qs = G.serie(code, {usage: "retour", graine: g}).slice(0, n);
-        if (qs.length === n && qs.every(q => !interdits.has(cleDe(q)))) break;
-        g = g >= 99999 ? 1 : g + 1;
-      }
-      return {graine: g, qs};
-    }
-    function suivante(code) {
-      const i = PRETS.indexOf(code);
-      return PRETS.slice(i + 1).find(c => !P.estValidee(etat.parcours, c)) || null;
-    }
-
-    // ============================================================ L'ACCUEIL
-    function accueil() {
-      if (PROF) { accueilProf(); return; }
-      etat.seance = null;
-      ecran({rond: true, forme: "accueil"});
-      // Deux colonnes sur un grand écran (mon étape à gauche, mes ceintures
-      // et mes tuiles à droite) ; au téléphone, les colonnes s'effacent
-      // (display: contents) et l'ordre reste le même.
-      const gauche = el("div", "col col-g");
-      const droite = el("div", "col col-d");
-      cadre.append(gauche, droite);
-      const ajouterG = (...e) => e.filter(Boolean).forEach(x => gauche.appendChild(x));
-      const ajouterD = (...e) => e.filter(Boolean).forEach(x => droite.appendChild(x));
-      const p = etat.parcours;
-      const code = P.monEtape(p, PRETS);
-      // (Lot B6-3 : tout fini, l'accueil montre le dernier palier ouvert, pas
-      // le palier 1.)
-      const palierN = code ? CARTE.etape(code).palier : PRETS.length ? CARTE.etape(PRETS[PRETS.length - 1]).palier : 1;
-      const codesPalier = PALIERS_CODES[palierN];
-      const valideesPalier = codesPalier.filter(c => P.estValidee(p, c)).length;
-      const solidesPalier = codesPalier.filter(c => P.estSolide(p, c)).length;
-      const lesCeintures = ceintures();
-      const ici = lesCeintures[palierN - 1];
-
-      // Lot 3a : la ceinture du palier, à la place exacte du rond de la
-      // flèche des autres écrans (même boîte, même centre : rien ne saute).
-      const haut = el("div", "acc-palier");
-      const boite = el("span", "acc-ceinture");
-      boite.appendChild(ceintureEl(palierN, {gagnee: ici.gagnee, doree: ici.doree, taille: 40}));
-      haut.appendChild(boite);
-      const info = el("div", "info");
-      info.appendChild(el("span", "eti", `Palier ${palierN} · ${CARTE.palier(palierN).nom}`));
-      const ligne = el("b", "", T(`${valideesPalier} ${valideesPalier > 1 ? "étapes validées" : "étape validée"} sur ${codesPalier.length}`));
-      if (solidesPalier) ligne.appendChild(el("span", "etoiles", ` · ${solidesPalier}${NB}★`));
-      info.appendChild(ligne);
-      const prog = el("div", "prog");
-      const barre = el("i");
-      barre.style.width = `${(100 * valideesPalier) / codesPalier.length}%`;
-      prog.appendChild(barre);
-      info.appendChild(prog);
-      haut.appendChild(info);
-      ajouterG(haut);
-
-      // Mon étape. Lot 3a : la séance du jour en pastilles — « Je me
-      // souviens » (s'il y a des étapes qui reviennent), J'apprends, Je
-      // valide (le jour même).
-      const souvenirs = P.tirerSouvenirs(p, etat.jour, PRETS);
-      const carteEtape = el("div", "carte bleue");
-      carteEtape.appendChild(el("div", "eti", "Mon étape"));
-      if (!code) {
-        // (Lot B6-3 : les paliers qui restent en construction, « Les
-        // paliers 3 à 5 arrivent bientôt » ; « Le palier 2 arrive bientôt »
-        // était faux dès l'ouverture du palier 2.)
-        const aVenir = CARTE.PALIERS.map(x => x.n).filter(n => !CARTE.palierPret(n));
-        // (Lot B3-3 : deux paliers, « Les paliers 4 et 5 », pas « 4 à 5 ».)
-        const suiteA = aVenir.length > 2 && aVenir.every((n, i) => !i || n === aVenir[i - 1] + 1);
-        carteEtape.appendChild(el("h2", "", !aVenir.length ? "Tu as tout fini !"
-          : aVenir.length === 1 ? `Le palier ${aVenir[0]} arrive bientôt`
-            : `Les paliers ${suiteA ? `${aVenir[0]} à ${aVenir[aVenir.length - 1]}` : `${aVenir.slice(0, -1).join(", ")} et ${aVenir[aVenir.length - 1]}`} arrivent bientôt`));
-        carteEtape.appendChild(el("div", "petit", souvenirs.length ? "Tu as fini tout ce qui est prêt. Tes étapes reviennent : elles restent en mémoire."
-          : "Tu as fini tout ce qui est prêt. Tes étapes reviendront dans les prochains jours."));
-        if (souvenirs.length) carteEtape.appendChild(bouton("Je me souviens →", "", () => lancerSeance()));
-      } else {
-        const action = P.actionDe(p, code, etat.jour);
-        carteEtape.appendChild(el("h2", "", nomEtape(code)));
-        const pastilles = el("div", `etape3${souvenirs.length ? "" : " deux"}`);
-        const pastille = (classe, marque, texte) => {
-          const d = el("div", classe);
-          d.append(el("em", "", marque), document.createTextNode(texte));
-          return d;
-        };
-        const numeros = ["①", "②", "③"];
-        let k = 0;
-        if (souvenirs.length) pastilles.appendChild(pastille("ici", numeros[k++], "Je me souviens"));
-        const appris = action === "valide";
-        pastilles.appendChild(pastille(appris ? "fait" : souvenirs.length ? "" : "ici", appris ? "✓" : numeros[k], "J'apprends"));
-        k += 1;
-        pastilles.appendChild(pastille(appris && !souvenirs.length ? "ici" : "", numeros[k], "Je valide"));
-        carteEtape.appendChild(pastilles);
-        carteEtape.appendChild(bouton(P.estVide(p) ? "Commencer →" : "C'est parti →", "", () => lancerSeance()));
-      }
-      ajouterG(carteEtape);
-
-      if (code && !P.etapeDe(p, code)[0]) {
-        const test = el("button", "test-carte");
-        test.type = "button";
-        test.appendChild(AIDES.icone("escalier")).style.fontSize = rem(30);
-        const t = el("div");
-        t.appendChild(el("b", "", T("Tu connais déjà ?")));
-        t.appendChild(el("span", "petit", "Un petit test : tu sautes les étapes que tu sais."));
-        test.appendChild(t);
-        test.appendChild(el("span", "fl", "→"));
-        test.addEventListener("click", () => introTest(code));
-        ajouterG(test);
-      }
-
-      // Mes ceintures (lot 3a) : les six, la gagnée à sa couleur, les autres
-      // en pointillés, chacune avec son nom (on voit la suite).
-      const nbGagnees = lesCeintures.filter(c => c.gagnee).length;
-      const legende = P.legende(p);
-      const carteC = el("div", "carte ceintures-carte");
-      const teteC = el("div", "cc-tete");
-      teteC.append(el("b", "", legende ? "Légende des conversions" : "Mes ceintures"), el("span", "petit", T(`${nbGagnees} sur 6`)));
-      carteC.appendChild(teteC);
-      const rangC = el("div", "cc-rang");
-      lesCeintures.forEach(c => {
-        const f = el("div", `cc${c.gagnee ? " gagnee" : ""}`);
-        f.appendChild(ceintureEl(c.n, {gagnee: c.gagnee, doree: c.doree, taille: 44}));
-        f.appendChild(el("span", "", c.doree ? `${CARTE.palier(c.n).ceinture}${NB}★` : CARTE.palier(c.n).ceinture));
-        rangC.appendChild(f);
-      });
-      carteC.appendChild(rangC);
-      ajouterD(carteC);
-
-      const nbValidees = P.validees(p).length;
-      const nbReperes = carnet().length;
-      const tuiles = el("div", "tuiles");
-      const tParcours = el("button", "tuile");
-      tParcours.type = "button";
-      const ic = el("span", "ic");
-      ic.appendChild(iconeCarte());
-      tParcours.append(ic, el("b", "", "Mon parcours"), el("span", "petit", T(nbValidees ? `${nbValidees} ${nbValidees > 1 ? "étapes" : "étape"} sur ${CARTE.ORDRE.length}` : `6 paliers, ${CARTE.ORDRE.length} étapes`)));
-      tParcours.addEventListener("click", () => monParcours(palierN));
-      const tCarnet = el("button", "tuile");
-      tCarnet.type = "button";
-      const icCarnet = el("span", "ic");
-      icCarnet.appendChild(AIDES.icone("carnet"));
-      tCarnet.append(icCarnet, el("b", "", "Mon carnet"), el("span", "petit", nbReperes ? T(`${nbReperes} ${nbReperes > 1 ? "repères" : "repère"}`) : "tes repères"));
-      tCarnet.addEventListener("click", monCarnet);
-      tuiles.append(tParcours, tCarnet);
-      ajouterD(tuiles, espace());
-
-      const vide = P.estVide(p);
-      const liens = el("div", "liens2");
-      liens.appendChild(lien(T("Comment ça marche ?"), commentCaMarche));
-      if (vide) liens.appendChild(lien("Mode professeur", allerProf));
-      else liens.appendChild(lien("Effacer mon historique", confirmerEffacer));
-      ajouterD(liens);
-      // (Lot 3b-3 bis : « Mode professeur » dans la même grille : à
-      // l'ordinateur sur sa ligne, comme avant ; au téléphone, les trois
-      // liens sur une seule rangée, chacun avec sa zone de 40 px.)
-      if (!vide) {
-        liens.classList.add("trois");
-        liens.appendChild(lien("Mode professeur", allerProf, "seul"));
-      }
-    }
-
-    function iconeCarte() {
-      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      s.setAttribute("width", "34");
-      s.setAttribute("height", "30");
-      s.setAttribute("viewBox", "0 0 34 30");
-      s.setAttribute("aria-hidden", "true");
-      const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      p1.setAttribute("d", "M2 5l9-3 12 4 9-3v22l-9 3-12-4-9 3z");
-      p1.setAttribute("fill", "none");
-      p1.setAttribute("stroke", "#087a71");
-      p1.setAttribute("stroke-width", "2.5");
-      p1.setAttribute("stroke-linejoin", "round");
-      const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      p2.setAttribute("d", "M11 2v22M23 6v22");
-      p2.setAttribute("stroke", "#087a71");
-      p2.setAttribute("stroke-width", "2.5");
-      s.append(p1, p2);
+      const pleine = sorte === "gagnee";
+      s.append(poser(document.createElementNS(SVG_NS, "path"), {d: FORME_ETOILE, fill: pleine ? "#f9bf3b" : "#ffffff", stroke: pleine ? "#143451" : "#0755b8",
+        "stroke-width": pleine ? "1.9" : "2", "stroke-linejoin": "round"}));
       return s;
+    }
+    const motEtoiles = n => (n > 1 ? "étoiles" : "étoile");
+    const MOTS_ETAT = {gagnee: "gagnée", aGagner: "à gagner", fermee: "fermée"};
+
+    // Le temps de travail du jour, en secondes (les séances déjà notées).
+    function secondesDuJour() {
+      return PROF ? 0 : P.secondesDuJour(etat.parcours, etat.jour);
+    }
+    const SECONDES_SEANCE = P.SEUILS.minutes * 60;
+
+    function accueil(palier) {
+      etat.lecon = null;
+      etat.aToiEnCours = etat.aToiEnCours && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
+      ecran({rond: true, forme: "carte"});
+      clavier = null;
+      const p = etat.parcours;
+      const suite = PROF ? null : P.etoileSuivante(p, LIGNES);
+      const du = PROF ? {paquet: [], reste: 0, total: 0} : P.paquetDuJour(p, etat.jour);
+      const n = palier || etat.etage || (suite ? suite.palier : PALIERS_OUVERTS[0]);
+      etat.etage = n;
+      const lesCeintures = ceintures();
+      const ici = lesCeintures.find(c => c.n === n);
+      const pal = CARTE.palier(n);
+      if (PROF) ajouter(bandeauProf());
+
+      // Les six ceintures : un onglet chacune.
+      const haut = el("div", "ce-haut");
+      const onglets = el("div", "ce-etages");
+      onglets.setAttribute("role", "group");
+      onglets.setAttribute("aria-label", "Les ceintures");
+      lesCeintures.forEach(c => {
+        const b = el("button", `ce-onglet${c.n === n ? " ici" : ""}`);
+        b.type = "button";
+        b.setAttribute("aria-label", T(`Ceinture ${CARTE.palier(c.n).ceinture} : ${c.gagnee ? "gagnée" : `${c.tenues} ${motEtoiles(c.tenues)} sur ${c.total}`}`));
+        if (c.n === n) b.setAttribute("aria-current", "true");
+        // (La ceinture à sa couleur, pour la reconnaître ; pâle tant qu'elle
+        // n'est pas gagnée, et le mot « gagnée » le dit en noir et blanc.)
+        const dessinC = AIDES.ceinture(c.n, {etat: "gagnee", taille: 40, titre: ""});
+        if (!c.gagnee) dessinC.classList.add("pale");
+        b.append(dessinC, el("span", "", c.gagnee ? "gagnée" : `${c.tenues}/${c.total}`));
+        b.addEventListener("click", () => accueil(c.n));
+        onglets.appendChild(b);
+      });
+      const porteur = el("div", "ce-porteur");
+      const txt = el("div", "txt");
+      txt.append(el("b", "", `Ceinture ${pal.ceinture}`), el("span", "", T(`${pal.classes} · ${ici.tenues} ${motEtoiles(ici.tenues)} sur ${ici.total}`)));
+      const aide = el("button", "ce-aide", "?");
+      aide.type = "button";
+      aide.setAttribute("aria-label", T("Comment ça marche ?"));
+      aide.addEventListener("click", commentCaMarche);
+      porteur.append(ceintureEl(n, {gagnee: ici.gagnee, taille: 64}), txt, aide);
+      haut.append(onglets, porteur);
+      ajouter(haut);
+
+      // Les lignes de la ceinture.
+      const lignes = el("div", "ce-lignes");
+      LIGNES.filter(l => l.palier === n).forEach(l => {
+        const etats = etatsLigne(l);
+        const bloc = el("div", "ce-ligne");
+        const h = el("h3");
+        h.append(el("span", "", l.nom), el("small", "", T(`${etats.filter(x => x.etat === "gagnee").length} sur ${etats.length}`)));
+        const cases = el("div", "ce-cases");
+        etats.forEach(x => {
+          const b = el("button", `ce-case ${x.etat}${suite && suite.code === x.code ? " suivante" : ""}`);
+          b.type = "button";
+          b.dataset.code = x.code;
+          b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${MOTS_ETAT[x.etat]}`));
+          b.appendChild(dessinEtoile(x.etat));
+          b.addEventListener("click", () => ouvrirPanneau(x.code));
+          cases.appendChild(b);
+        });
+        bloc.append(h, cases);
+        lignes.appendChild(bloc);
+      });
+      ajouter(lignes);
+
+      // Le bas : Mes conversions du jour, puis le bouton de la séance.
+      const bas = el("div", "ce-bas");
+      if (!PROF) {
+        const paquetFait = etat.paquetFait === etat.jour;
+        if (du.total && paquetFait) {
+          const j = el("button", "ce-jour");
+          j.type = "button";
+          j.append(el("span", "", "Mes conversions du jour"), el("em", "", T(`encore ${du.total} →`)));
+          j.addEventListener("click", () => conversionsDuJour());
+          bas.appendChild(j);
+        }
+        const dAbord = du.total && !paquetFait;
+        if (dAbord || suite) {
+          const fait = secondesDuJour() >= SECONDES_SEANCE;
+          const c = el("button", "btn ce-continuer");
+          c.type = "button";
+          c.id = "carte-continuer";
+          c.appendChild(document.createTextNode(fait ? "Continuer" : T(`${P.estVide(p) ? "Commencer" : "Continuer"} · ${P.SEUILS.minutes} minutes`)));
+          const nb = Math.min(P.SEUILS.paquet, du.total);
+          c.appendChild(el("small", "", T(dAbord ? `D'abord : ${nb > 1 ? `tes ${nb} conversions` : "ta conversion"} du jour` : `Ensuite : ${nomEtoile(suite.code)}`)));
+          c.addEventListener("click", () => continuer());
+          bas.appendChild(c);
+        } else if (!du.total) {
+          bas.appendChild(el("p", "ce-tout", "Tu as toutes les étoiles ! Elles reviendront dans tes conversions du jour.".replace(" !", `${NB}!`)));
+        }
+      }
+      ajouter(bas);
+
+      // Retouche du 05/12 (choix de Gwenaël) : deux vrais boutons sous la
+      // carte, « Mes boîtes » (où en est chaque étoile gagnée) et « Mon
+      // carnet » (son dessin d'avant), à la place d'un lien.
+      const nbBoites = PROF ? 0 : P.resumeProf(p).tenues;
+      const nbReperes = carnet().length;
+      const tuiles = el("div", "tuiles ce-tuiles");
+      const tuile = (id, icone, titre, sous, action) => {
+        const t = el("button", "tuile");
+        t.type = "button";
+        t.id = id;
+        const ic = el("span", "ic");
+        ic.appendChild(icone);
+        const txt = el("span", "tx");
+        txt.append(el("b", "", titre), el("span", "petit", T(sous)));
+        t.append(ic, txt);
+        t.addEventListener("click", action);
+        return t;
+      };
+      if (!PROF) tuiles.appendChild(tuile("carte-boites", iconeBoites(), T("Mes boîtes"), nbBoites ? `${nbBoites} ${nbBoites > 1 ? "étoiles" : "étoile"}` : "tes étoiles gagnées", mesBoites));
+      tuiles.appendChild(tuile("carte-carnet", AIDES.icone("carnet"), "Mon carnet", nbReperes ? `${nbReperes} ${nbReperes > 1 ? "repères" : "repère"}` : "tes repères", monCarnet));
+      if (PROF) tuiles.classList.add("une");
+      ajouter(tuiles);
+
+      const liens = el("div", "liens2 ce-pied");
+      if (PROF) liens.classList.add("un");
+      else if (P.estVide(p)) { liens.classList.add("un"); liens.appendChild(lien("Mode professeur", allerProf)); }
+      else { liens.appendChild(lien("Effacer mon historique", confirmerEffacer)); liens.appendChild(lien("Mode professeur", allerProf)); }
+      ajouter(liens);
+      // L'étoile proposée se voit sans faire défiler.
+      const visee = lignes.querySelector(".ce-case.suivante");
+      if (visee && visee.scrollIntoView) visee.scrollIntoView({block: "nearest"});
+    }
+
+    // Le panneau d'une étoile, par-dessus la carte : rien ne bouge dessous.
+    function fermerPanneau() {
+      voile.hidden = true;
+      voile.textContent = "";
+      voile.classList.remove("ce-voile");
+    }
+    function ouvrirPanneau(code) {
+      const e = CARTE.etoile(code);
+      const ligne = ligneDe(code);
+      const etats = etatsLigne(ligne);
+      const x = etats.find(y => y.code === code);
+      voile.textContent = "";
+      voile.classList.add("ce-voile");
+      const boite = el("div", "boite ce-panneau");
+      boite.setAttribute("role", "dialog");
+      boite.setAttribute("aria-modal", "true");
+      boite.setAttribute("aria-label", e.nom);
+      const fermer = el("button", "ce-fermer");
+      fermer.type = "button";
+      fermer.setAttribute("aria-label", "Fermer");
+      fermer.addEventListener("click", fermerPanneau);
+      const h = el("h2");
+      h.append(dessinEtoile(x.etat, 36), el("span", "", e.nom));
+      boite.append(fermer, h);
+      if (e.exemple) boite.appendChild(el("div", "ce-exemple", e.exemple));
+      const choix = (...paires) => {
+        const d = el("div", `ce-choix n${paires.length}`);
+        paires.forEach(([texte, classe, action, petit]) => {
+          const c = el("div");
+          c.appendChild(bouton(texte, classe, () => { fermerPanneau(); action(); }));
+          if (petit) c.appendChild(el("span", "petit", T(petit)));
+          d.appendChild(c);
+        });
+        return d;
+      };
+      const tente = ["Je tente", "", () => jeTente(code), e.fauxPermis ? `${e.questions} questions · ${e.questions - e.fauxPermis} justes pour gagner` : `${e.questions} questions · toutes justes pour gagner`];
+      const apprends = ["J'apprends", "cl", () => jApprends(code), "On te montre, puis tu t'entraînes."];
+      if (x.etat === "fermee") {
+        const avant = etats.find(y => y.etat === "aGagner");
+        boite.appendChild(el("p", "ce-phrase", T(`D'abord : « ${nomEtoile(avant.code)} ».`)));
+        boite.appendChild(choix(["Voir cette étoile", "", () => ouvrirPanneau(avant.code)]));
+      } else if (x.etat === "gagnee") {
+        boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));
+        boite.appendChild(choix(["Revoir la leçon", "cl", () => jApprends(code), "Rien ne change pour ton étoile."]));
+      } else {
+        if (x.perdue) boite.appendChild(el("p", "ce-phrase", "Cette étoile est partie. Tu peux la regagner."));
+        boite.appendChild(choix(tente, apprends));
+      }
+      if (PROF) {
+        const l = el("div", "liens2");
+        l.appendChild(lien("Voir une série et ses réponses", () => { fermerPanneau(); etat.profSerie = {code, usage: "tente", graine: graine()}; voirSerie(); }));
+        l.appendChild(lien(T("Aller à « À toi »"), () => { fermerPanneau(); etat.lecon = code; aToi(e.etape, {etoile: code}); }));
+        boite.appendChild(l);
+      }
+      voile.appendChild(boite);
+      voile.hidden = false;
+      fermer.focus();
     }
 
     function allerProf() {
@@ -476,14 +548,18 @@
     // rien ne bouge derrière (choix de Gwenaël du 06/11).
     function confirmerEffacer() {
       voile.textContent = "";
+      voile.classList.remove("ce-voile");
       const boite = el("div", "boite");
       boite.setAttribute("role", "dialog");
       boite.setAttribute("aria-modal", "true");
       boite.append(el("b", "", "Effacer tout ton historique ?".replace(" ?", `${NB}?`)),
-        el("div", "petit", "Tes étapes validées, tes étoiles, tes ceintures et ton carnet seront effacés sur cet appareil. On ne peut pas revenir en arrière."));
+        el("div", "petit", "Tes étoiles, tes ceintures et ton carnet seront effacés sur cet appareil. On ne peut pas revenir en arrière."));
       boite.lastChild.style.fontSize = rem(15);
       const oui = bouton("Oui, tout effacer", "rouge", () => {
         etat.parcours = P.effacer(stockage());
+        etat.seance = null;
+        etat.etage = null;
+        etat.paquetFait = null;
         accueil();
       });
       const non = bouton("Non, je garde tout", "cl", () => { voile.hidden = true; voile.textContent = ""; });
@@ -494,34 +570,48 @@
     }
 
     // ============================================================ LA SÉANCE
-    // Lot 3a (choix de Gwenaël du 14/11) : une séance = « Je me souviens »
-    // (les étapes qui reviennent ; rien le premier jour), puis Mon étape (On
-    // te montre → À toi → Je valide, juste après), puis « Avant de partir »
-    // (ce qui a été raté au début, redemandé ; rien n'y est compté).
-    function lancerSeance() {
-      nouvelleSeance();
-      if (P.tirerSouvenirs(etat.parcours, etat.jour, PRETS).length) jeMeSouviens(() => monEtape());
-      else monEtape();
+    // « Commencer » : d'abord Mes conversions du jour (un paquet de 10 étoiles
+    // au plus, une fois par jour), puis l'étoile que la carte propose. Rien
+    // n'est imposé : l'élève peut toucher une autre étoile.
+    function continuer(eviter) {
+      if (PROF) { accueil(); return; }
+      const du = P.paquetDuJour(etat.parcours, etat.jour);
+      if (du.total && etat.paquetFait !== etat.jour) { conversionsDuJour(); return; }
+      const s = P.etoileSuivante(etat.parcours, LIGNES, {eviter});
+      if (!s) { accueil(); return; }
+      etat.etage = s.palier;
+      if (s.action === "apprends") jApprends(s.code);
+      else jeTente(s.code);
     }
-    function monEtape(code) {
-      const c = code || P.monEtape(etat.parcours, PRETS);
-      // Plus d'étape prête (le palier est fini) : la séance finit par « Avant
-      // de partir » s'il y a quelque chose à redemander.
-      if (!c) { if (etat.aRedemander.length) avantDePartir([["Accueil", "", accueil]]); else accueil(); return; }
-      const action = PROF ? "apprends" : P.actionDe(etat.parcours, c, etat.jour);
-      if (action === "validee") { accueil(); return; }
-      noterSeance({etape: c});
-      if (action === "valide") { jeValide(c); return; }
-      changer(p => P.marquerVue(p, c, etat.jour));
-      if (action === "apprends") onTeMontre(c, () => aToi(c));
-      else aToi(c);
+    // Après 10 minutes de travail dans la journée : « Séance terminée », une
+    // fois ; l'élève peut continuer s'il veut.
+    const CLE_FIN = "mathsgo-defi-conversions-fin";
+    function finDejaMontree() {
+      try { return window.sessionStorage.getItem(CLE_FIN) === etat.jour; } catch (e) { return etat.finMontree === etat.jour; }
     }
-    // Les boutons de la fin d'une étape : « Avant de partir → » d'abord s'il
-    // y a quelque chose à redemander (ses boutons viendront après), sinon
-    // les boutons eux-mêmes. `boutons` : [[texte, classe, action]…].
-    function ajouterSuite(boutons) {
-      if (etat.aRedemander.length) { ajouter(bouton("Avant de partir →", "", () => avantDePartir(boutons))); return; }
-      boutons.forEach(([texte, classe, action]) => ajouter(bouton(texte, classe, action)));
+    function suiteOuFin(action) {
+      return () => {
+        if (PROF || finDejaMontree() || etat.finMontree === etat.jour || secondesDuJour() < SECONDES_SEANCE) { action(); return; }
+        etat.finMontree = etat.jour;
+        try { window.sessionStorage.setItem(CLE_FIN, etat.jour); } catch (e) { /* rien */ }
+        seanceTerminee();
+      };
+    }
+    function seanceTerminee() {
+      ecran({serre: false, forme: "fin"});
+      clavier = null;
+      const duJour = P.listes(etat.parcours).filter(s => s[P.I.jour] === etat.jour);
+      const somme = i => duJour.reduce((t, s) => t + s[i], 0);
+      const gagnees = somme(P.I.gagnees);
+      const posees = somme(P.I.posees);
+      const t = el("div", "titre-fin", "Séance terminée");
+      t.appendChild(el("small", "", T(`${P.SEUILS.minutes} minutes de travail aujourd'hui.`)));
+      const lignes = el("div", "listev");
+      const ligne = texte => { const d = el("div", "ok"); d.append(el("span", "r", "✓"), document.createTextNode(T(texte))); lignes.appendChild(d); };
+      if (posees) ligne("Mes conversions du jour");
+      if (gagnees) ligne(`${gagnees} ${motEtoiles(gagnees)} ${gagnees > 1 ? "gagnées" : "gagnée"} aujourd'hui`);
+      ajouter(el("div", "eti centre", "Bravo"), grosDessin("fete"), t, lignes, el("div", "verd neutre", "Tu peux t'arrêter là, ou continuer si tu veux."), espace(),
+        bouton("La carte", "", () => accueil()));
     }
 
     // --------------------------------------------------- l'écran d'une question
@@ -535,7 +625,7 @@
     // `jnsp` (lot 3a) : le bouton « Je ne sais pas », à gauche de
     // « Valider », dans la même rangée : sa place est toujours là (il se
     // cache sans rien faire bouger).
-    function ecranQuestion({petit, titre, chip, chemin, retour, hauteur, hauteurPx, zone: sorteZone = "aide", hauteurZone, jnsp = false}) {
+    function ecranQuestion({petit, titre, chip, retour, hauteur, hauteurPx, zone: sorteZone = "aide", hauteurZone, jnsp = false}) {
       ecran({serre: true, forme: "seance"});
       if (sorteZone === "aucune") cadre.classList.add("sans-aide");
       // Une aide à côté du pavé (À toi) ou l'escalier (Tu connais
@@ -551,16 +641,11 @@
       const r = el("button", "rond"); r.appendChild(fleche());
       r.type = "button";
       r.setAttribute("aria-label", "Retour à l'accueil");
-      r.addEventListener("click", retour || accueil);
+      r.addEventListener("click", retour || (() => accueil()));
       const t = el("div", "t");
-      t.append(el("small", "", petit), el("b", "", titre));
+      t.append(el("small", "", petit), el("b", titre.length > 18 ? "long" : "", titre));
       const c = el("span", "chip", chip || "");
       b.append(r, t, c);
-      const ch = el("div", "chemin");
-      chemin.noms.forEach((n, i) => {
-        if (i) ch.appendChild(el("s"));
-        ch.appendChild(el("i", i < chemin.ici ? "fait" : i === chemin.ici ? "ici" : "", n));
-      });
       const q = el("div", "q");
       const zone = sorteZone === "aucune" ? null : el("div", `zone ${sorteZone === "info" ? "info" : sorteZone === "montre" ? "outil montre" : "vide"}`);
       const bas = el("div", "bas");
@@ -573,7 +658,7 @@
         rangee = el("div", "duo duo-jnsp");
         rangee.append(jnspEl, action);
       }
-      ajouter(b, ch, q, zone, bas, rangee);
+      ajouter(b, q, zone, bas, rangee);
       raccourcir(t.firstChild);
       return {q, zone, bas, action, chip: c, jnsp: jnspEl};
     }
@@ -1438,19 +1523,13 @@
       l.append(AIDES.icone("crayon", "emoji-calme"), document.createTextNode(T("C'est à toi !")));
       return l;
     }
+    // (Lot 3 de la reprise : 5 justes parmi les 6 dernières réponses données
+    // sans aide, comme Défi calcul ; une erreur ne remet plus tout à zéro.)
     function suiteRonds(n, total = 5, legende = true, grand = false) {
       const s = el("div", `suite${grand ? " grand" : ""}`);
       for (let i = 0; i < total; i += 1) s.appendChild(el("i", i < n ? "ok" : ""));
-      if (legende) s.appendChild(el("span", "", "justes de suite"));
+      if (legende) s.appendChild(el("span", "", "justes sans aide"));
       return s;
-    }
-    function dixCases(resultats, ici) {
-      const d = el("div", "dix");
-      for (let i = 0; i < 10; i += 1) {
-        const r = resultats[i];
-        d.appendChild(el("i", r === true ? "ok" : r === false ? "ko" : i === ici ? "ici" : "", r === true ? "✓" : r === false ? "✗" : String(i + 1)));
-      }
-      return d;
     }
     // Lot B2-3b-1 (Q2, décidé le 20/11, avant / après dans la notice) : le
     // schéma complété, la réponse en vert à la place du « ? », puis le
@@ -1670,7 +1749,7 @@
       let i = 0;
       const temps = () => {
         const ex = etape.apprends[i];
-        const ui = ecranQuestion({petit: etape.nom, titre: "J'apprends", chip: `${i + 1} / ${n}`, chemin: {noms: ["J'apprends", "Je valide"], ici: 0},
+        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `${i + 1} / ${n}`,
           retour, hauteur: ex.question.support ? 176 : ex.question.enonce ? 160 : ex.question.cases || (ex.question.avant || "").length > 14 ? 112 : 70, zone: "montre"});
         ui.bas.remove();
         // La question, sa case remplie quand le geste est fait.
@@ -1782,9 +1861,9 @@
             return;
           }
           i += 1;
+          noterSeance();
           if (i < n) temps();
           else {
-            noterSeance({montre: 1});
             if (etape.listeAvant) listeAvantAToi(code, ensuite, {retour, suite});
             else ensuite();
           }
@@ -1888,36 +1967,17 @@
       cadre.style.setProperty("--z-h", `${hauteurZone}px`);
       return {hauteurQ, hauteurZone};
     }
-    // Mode prof : les exemples d'une étape, l'un après l'autre, dans les
-    // mêmes hauteurs que « À toi ».
-    function voirExemples() {
-      const code = etat.profEtape;
-      const etape = CARTE.etape(code);
-      const serie = serieSure(code, {usage: "entraine", graine: graine()});
-      const liste = Object.values(exemplesAToi(code, serie));
-      let k = 0;
-      let h = null;
-      const suivant = () => {
-        if (k >= liste.length) { accueilProf(); return; }
-        const ui = ecranQuestion({petit: etape.nom, titre: "J'apprends", chip: "", chemin: {noms: ["J'apprends", "Je valide"], ici: 0},
-          retour: accueilProf, hauteurPx: h ? h.hauteurQ : 0, hauteurZone: h ? h.hauteurZone : 0, jnsp: true});
-        if (!h) h = mesurerAToi(ui, code, serie, liste);
-        k += 1;
-        montrerExemple(ui, liste[k - 1], suivant, `${k} / ${liste.length}`);
-      };
-      suivant();
-    }
-
-    function aToi(code, {retour, fin} = {}) {
+    function aToi(code, {retour, fin, etoile = null} = {}) {
       const etape = CARTE.etape(code);
       // Lot R1-refonte (Gwenaël, 18/11 : « Précédent change la question ») :
       // l'élève qui sort de À toi par la flèche et y revient le même jour
       // retrouve sa série là où il l'avait laissée (avant, une nouvelle
       // série était tirée, sans les questions déjà vues : ce n'était pas
       // voulu). Gardée en mémoire le temps de l'onglet.
-      const garde = !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
-      // Lot 3a : sans les questions déjà vues aujourd'hui (« Je me souviens »).
-      const enCours = garde || {code, jour: etat.jour, serie: serieSure(code, {usage: "entraine", graine: graine()}), reponses: [], i: 0};
+      const garde = !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.etoile === etoile && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
+      // Lot 3 de la reprise : les questions de l'étoile (G.apprends), toutes
+      // ses sortes dans les premières.
+      const enCours = garde || {code, etoile, jour: etat.jour, serie: etoile ? G.apprends(etoile, {graine: graine(), nombre: P.SEUILS.entraine.maximum}) : serieSure(code, {usage: "entraine", graine: graine()}), reponses: [], i: 0};
       // Lot « cohérence » (25/11) : une sorte de question que la leçon n'a pas
       // montrée a son exemple déjà fait, juste avant sa première question.
       // Les exemples sont tirés une fois, avec la série (ils comptent dans
@@ -1928,26 +1988,29 @@
       const {serie, reponses} = enCours;
       let hauteurZone = 0;
       let hauteurQ = 0;
-      noterSeance({atoi: 2});
       const question = () => {
         const suivi = P.suivreEntrainement(reponses);
         const i = enCours.i;
         if (suivi.reussi) {
           etat.aToiEnCours = null;
-          noterSeance({atoi: 1});
-          changer(p => P.marquerEntrainee(p, code, etat.jour));
-          aRetenir(code, {retour, fin});
+          // La leçon est finie : elle donne l'étoile (rien ne change pour
+          // une étoile déjà tenue, ni en mode professeur).
+          const gain = etoile ? gagnerEtoile(etoile, false) : null;
+          noterSeance({lecons: 1, gagnees: gain && gain.neuve ? 1 : 0});
+          aRetenir(code, {retour, fin, etoile, gain});
           return;
         }
         if (suivi.fini || i >= serie.length) {
           etat.aToiEnCours = null;
           // (Lot R1-refonte : les repères ratés, à revoir.)
           const rates = [...new Set(reponses.filter(r => !r.juste).flatMap(r => r.reperes || []))];
-          finAToiSansReussir(code, {retour, fin, rates});
+          if (etoile) changer(p => P.noterLecon(p, etoile, "arretee", etat.jour));
+          noterSeance();
+          finAToiSansReussir(code, {retour, fin, rates, etoile});
           return;
         }
         const qn = serie[i];
-        const ui = ecranQuestion({petit: etape.nom, titre: "J'apprends", chip: `à toi · ${i + 1}`, chemin: {noms: ["J'apprends", "Je valide"], ici: 0},
+        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `à toi · ${i + 1}`,
           retour, hauteurPx: hauteurQ, hauteurZone, jnsp: true});
         if (!hauteurQ) ({hauteurQ, hauteurZone} = mesurerAToi(ui, code, serie, exemplesListe));
         const so = G.sorte(qn).id;
@@ -1962,16 +2025,17 @@
           avant(zone) {
             if (phase === "outil") { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); }
             else if (phase === "image") { remplirZone(zone, "image", ["image", "L'image"]); AIDES.image(zone, qn); }
-            else { remplirZone(zone, "vide", ["sans", "Sans aide"]); zone.append(cEstAToi(), suiteRonds(suivi.justesDeSuite, 5, true, true)); }
+            else { remplirZone(zone, "vide", ["sans", "Sans aide"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, 5, true, true)); }
           },
           apres: {fait(v) {
             if (!deuxieme) {
               reponses.push({juste: v.juste, outil: phase, jnsp: Boolean(v.jnsp),
                 reperes: qn.forme === "associer" ? qn.reperes : qn.repere ? [qn.repere] : []});
               enCours.i += 1;
+              noterSeance();
             }
             if (v.juste) {
-              if (phase === "aucun" && !deuxieme) { const s = ui.zone.querySelector(".suite"); if (s) s.replaceWith(suiteRonds(suivi.justesDeSuite + 1, 5, true, true)); }
+              if (phase === "aucun" && !deuxieme) { const s = ui.zone.querySelector(".suite"); if (s) s.replaceWith(suiteRonds(P.suivreEntrainement(reponses).justes, 5, true, true)); }
               apresDelai(question);
               return;
             }
@@ -1985,7 +2049,7 @@
             // question, » passait sur deux lignes et réduisait le panneau
             // au petit iPhone.)
             remplirErreur(ui, qn, deuxieme ? null : v.retour, phase === "outil" ? "Tu gardes l'outil." : apresErreur.outil === "outil" ? "L'outil revient." : "L'image revient.",
-              suiteRonds(0), {neutre: v.jnsp, phrase: true});
+              suiteRonds(apresErreur.justes), {neutre: v.jnsp, phrase: true});
             ui.action.style.visibility = "";
             ui.action.textContent = "Suivant →";
             ui.action.onclick = question;
@@ -2049,13 +2113,13 @@
       clavier = ev => { if (ev.key === "1" || ev.key === "2") repondre(ev.key === "1"); };
     }
 
-    function finAToiSansReussir(code, {retour, fin, rates = []} = {}) {
-      const etape = CARTE.etape(code);
-      ecranQuestionFin(etape.nom, "J'apprends", 0, retour);
+    function finAToiSansReussir(code, {retour, fin, rates = [], etoile = null} = {}) {
+      ecranQuestionFin(nomLecon(code), "J'apprends", retour);
+      const aVoir = etoile && !PROF && P.etatsDeLaLigne(etat.parcours, [etoile])[0].aVoir;
       // Lot R1-refonte (choix de Gwenaël, 18/11) : une étape de repères
       // montre les repères ratés, leur dessin et leur mesure.
       if (rates.length) {
-        const t = el("div", "titre-fin", "On continue la prochaine fois.");
+        const t = el("div", "titre-fin", "On continue demain.");
         const defile = el("div", "ecran-defile");
         defile.appendChild(el("div", "eti", "À revoir :"));
         const liste = el("div", "carnet refs");
@@ -2064,30 +2128,28 @@
         ajouter(t, defile);
       } else {
         ajouter(grosDessin("calendrier"));
-        const t = el("div", "titre-fin", "On continue la prochaine fois");
-        t.appendChild(el("small", "", "25 questions aujourd'hui : c'est beaucoup ! Tu reprendras « À toi » à ta prochaine séance.".replace(/« /g, `«${NB}`).replace(/ »/g, `${NB}»`)));
+        const t = el("div", "titre-fin", "On continue demain");
+        t.appendChild(el("small", "", T("25 questions aujourd'hui : c'est beaucoup ! Tu reprendras cette leçon demain.")));
         ajouter(t, espace());
       }
-      if (fin) ajouter(bouton("Accueil", "", fin));
-      else ajouterSuite([["Accueil", "", accueil]]);
+      if (aVoir) ajouter(el("div", "verd neutre", "Parles-en à ton professeur : on la reverra en classe."));
+      if (fin) { ajouter(bouton("La carte", "", fin)); return; }
+      const autre = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: etoile});
+      if (autre && autre.code !== etoile) ajouter(bouton("Une autre étoile →", "", suiteOuFin(() => continuer(etoile))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
     }
 
-    function ecranQuestionFin(petit, titre, ici, retour, noms = ["J'apprends", "Je valide"]) {
+    function ecranQuestionFin(petit, titre, retour) {
       ecran({serre: false, forme: "fin"});
       const b = el("div", "bseance");
       const r = el("button", "rond"); r.appendChild(fleche());
       r.type = "button";
       r.setAttribute("aria-label", "Retour à l'accueil");
-      r.addEventListener("click", retour || accueil);
+      r.addEventListener("click", retour || (() => accueil()));
       const t = el("div", "t");
-      t.append(el("small", "", petit), el("b", "", titre));
+      t.append(el("small", "", petit), el("b", titre.length > 18 ? "long" : "", titre));
       b.append(r, t, el("span", "chip", "fini"));
-      const ch = el("div", "chemin");
-      noms.forEach((n, i) => {
-        if (i) ch.appendChild(el("s"));
-        ch.appendChild(el("i", i < ici ? "fait" : i === ici ? "ici" : "", n));
-      });
-      ajouter(b, ch);
+      ajouter(b);
       raccourcir(t.firstChild);
       clavier = null;
     }
@@ -2095,7 +2157,7 @@
     // nom court quand le long ne tient pas (au téléphone, « Combien de temps
     // entre deux heur… » devient « Entre deux heures »).
     function raccourcir(petitEl) {
-      const e = CARTE.ETAPES.find(x => x.nom === petitEl.textContent);
+      const e = CARTE.ETOILES.find(x => x.nom === petitEl.textContent) || CARTE.ETAPES.find(x => x.nom === petitEl.textContent);
       if (e && e.nomCourt && e.nomCourt !== e.nom && petitEl.scrollWidth > petitEl.clientWidth + 1) petitEl.textContent = e.nomCourt;
     }
 
@@ -2144,7 +2206,7 @@
     // même liste revient, à relire avant Je valide.
     function listeAvantAToi(code, ensuite, {retour, suite = "À toi →"} = {}) {
       const etape = CARTE.etape(code);
-      ecranQuestionFin(etape.nom, "J'apprends", 0, retour);
+      ecranQuestionFin(nomLecon(code), "J'apprends", retour);
       const defile = el("div", "ecran-defile liste-avant");
       casesRetenir(code).forEach(c => defile.appendChild(c));
       const cahier = el("div", "cahier");
@@ -2152,9 +2214,9 @@
       ajouter(defile, cahier, bouton(suite, "", ensuite));
       clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); ensuite(); } };
     }
-    function aRetenir(code, {retour, fin} = {}) {
+    function aRetenir(code, {retour, fin, etoile = null, gain = null} = {}) {
       const etape = CARTE.etape(code);
-      ecranQuestionFin(etape.nom, "J'apprends", 0, retour);
+      ecranQuestionFin(nomLecon(code), "J'apprends", retour);
       const defile = el("div", "ecran-defile");
       if (etape.retenir) defile.appendChild(blocRetenir(code));
       casesRetenir(code).forEach(c => defile.appendChild(c));
@@ -2164,114 +2226,11 @@
       // défile, toujours visible ; au petit téléphone, il était coupé à
       // moitié au bas de la liste.)
       ajouter(defile, cahier);
-      if (fin) { ajouter(bouton("Accueil", "", fin)); return; }
-      // Lot 3a : Je valide vient juste après, le jour même.
-      ajouter(bouton("Je valide →", "", () => jeValide(code)));
-    }
-
-    // ------------------------------------------------------------- Je valide
-    // Lot 3a (choix de Gwenaël du 14/11) : le jour même, juste après « À
-    // toi ». 10 questions, 8 justes, arrêt à la 3e erreur.
-    // - Le mélange : 7 questions de l'étape et, aux places 3, 6 et 9, 3 des
-    //   étapes déjà validées du palier (P.planValidation).
-    // - La correction vient TOUT DE SUITE après une erreur : la bonne
-    //   réponse, la relation, le glisse-unité qui glisse, comme dans « À
-    //   toi » ; à la fin, la liste des erreurs est rappelée.
-    // - « Je ne sais pas » compte comme une erreur.
-    // - Aucune question vue aujourd'hui (dans « À toi » ou « Je me
-    //   souviens ») ne revient.
-
-    // La sorte d'une question (pour garder les questions à ranger, à relier,
-    // en phrase… quand on n'en garde que 7).
-    function sorteDe(q) {
-      const d = q.donnees || {};
-      return [q.forme, q.somme ? "somme" : "", d.type || "", d.sorte || "", d.cherche || ""].join("/");
-    }
-    // 7 questions de l'étape sur ses 10 : on retire une question de chaque
-    // degré (1, 2 et 3), celle dont la sorte est la plus répétée dans la
-    // série, jamais la dernière (une somme, deux cases, relier…).
-    function retirerTrois(s) {
-      if (s.length !== 10) return s.slice(0, 7);
-      const garde = s.map(() => true);
-      [[0, 1, 2], [3, 4, 5, 6], [7, 8]].forEach(groupe => {
-        const compte = q => s.filter((x, k) => garde[k] && sorteDe(x) === sorteDe(q)).length;
-        const milieu = (groupe[0] + groupe[groupe.length - 1]) / 2;
-        let meilleur = null;
-        groupe.forEach(k => {
-          const c = compte(s[k]);
-          if (!meilleur || c > meilleur.c || (c === meilleur.c && Math.abs(k - milieu) < Math.abs(meilleur.k - milieu))) meilleur = {k, c};
-        });
-        garde[meilleur.k] = false;
-      });
-      return s.filter((x, k) => garde[k]);
-    }
-    // Les 10 questions de Je valide, dans l'ordre du plan.
-    function questionsValidation(code, source) {
-      const plan = P.planValidation(source, code, PALIERS_CODES[CARTE.etape(code).palier]);
-      const g = graine();
-      const autres = plan.filter(c => c !== code);
-      const siennes = serieSure(code, {usage: "valide", graine: g});
-      const propres = autres.length ? retirerTrois(siennes) : siennes;
-      const series = {};
-      const deja = {};
-      let k = 0;
-      const questions = plan.map(c => {
-        if (c === code) return propres[k++];
-        // Une étape d'avant : une question de degré 2 de sa série (la 4e,
-        // puis la 5e et la 6e si elle revient).
-        series[c] = series[c] || serieSure(c, {usage: "valide", graine: g + 1});
-        deja[c] = (deja[c] || 0) + 1;
-        return series[c][2 + deja[c]] || series[c][deja[c]];
-      });
-      return {plan, questions: questions.every(Boolean) ? questions : siennes};
-    }
-
-    function jeValide(code, {retour, fin, source = null} = {}) {
-      const etape = CARTE.etape(code);
-      const {plan, questions} = questionsValidation(code, source || etat.parcours);
-      const resultats = [];
-      const erreurs = [];
-      const avantC = ceintures();
-      const legendeAvant = P.legende(etat.parcours);
-      let i = 0;
-      let hauteurQ = 0;
-      let hauteurZone = 0;
-      // Sans aide : les 10 cases et la consigne, au milieu de leur zone.
-      const consigne = zone => {
-        remplirZone(zone, "info fixe centre");
-        zone.appendChild(dixCases(resultats, resultats.length < 10 ? resultats.length : -1));
-        zone.appendChild(texteLignes("calme", "Sans aide.\n8 justes sur 10 pour valider l'étape."));
-      };
-      const question = () => {
-        const suivi = P.suivreValidation(resultats);
-        if (suivi.fini) { finValidation(code, suivi, erreurs, avantC, legendeAvant, resultats, {retour, fin}); return; }
-        const qn = questions[i];
-        const ui = ecranQuestion({petit: etape.nom, titre: "Je valide", chip: `${i + 1} / 10`, chemin: {noms: ["J'apprends", "Je valide"], ici: 1},
-          retour, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
-        cadre.classList.add("bas-court");
-        if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, plan, questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
-        // La place de la correction, mesurée une fois : rien ne bouge
-        // quand elle vient.
-        if (!hauteurZone) {
-          hauteurZone = mesurerZone(ui.zone, [consigne].concat(questions.map(x => z => remplirErreurZone(z, x))));
-          cadre.style.setProperty("--z-h", `${hauteurZone}px`);
-        }
-        interroger(ui, qn, {
-          avant(zone) { consigne(zone); },
-          apres: {fait(v) {
-            resultats.push(v.juste);
-            i += 1;
-            if (v.juste) { consigne(ui.zone); apresDelai(question, 500); return; }
-            erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
-            remplirErreur(ui, qn, v.retour, choisi(qn, v), dixCases(resultats, -1), {neutre: v.jnsp});
-            ui.action.style.visibility = "";
-            ui.action.textContent = "Suivant →";
-            ui.action.disabled = false;
-            ui.action.onclick = question;
-          }}
-        });
-      };
-      question();
+      if (fin) { ajouter(bouton("La carte", "", fin)); return; }
+      // La leçon finie donne l'étoile : son écran vient juste après. (Une
+      // leçon revue, étoile déjà tenue : retour à la carte.)
+      if (etoile && gain && (gain.neuve || PROF)) ajouter(bouton("Continuer →", "", () => ecranEtoileGagnee(etoile, gain)));
+      else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
     }
 
     // Une réponse à choix ratée : ce qui a été choisi (les réponses ont
@@ -2307,94 +2266,7 @@
       return c;
     }
 
-    function finValidation(code, suivi, erreurs, avantC, legendeAvant, resultats, {retour, fin} = {}) {
-      const etape = CARTE.etape(code);
-      const reussie = suivi.reussie;
-      const avantRatees = P.etapeDe(etat.parcours, code)[P.E.ratees];
-      if (!PROF) {
-        noterSeance({valide: reussie ? 1 : 2});
-        changer(p => P.noterValidation(p, code, reussie, etat.jour));
-      }
-      ecranQuestionFin(etape.nom, "Je valide", reussie ? 2 : 1, retour);
-      if (reussie) {
-        ajouter(grosDessin("fete"));
-        const t = el("div", "titre-fin", "Étape validée !".replace(" !", `${NB}!`));
-        t.appendChild(el("small", "", T(`${suivi.justes} justes sur 10 · « ${etape.nom} »`)));
-        ajouter(t);
-      } else {
-        const t = el("div", "titre-fin", `Pas encore : ${suivi.erreurs} erreurs`.replace(" :", `${NB}:`));
-        t.style.fontSize = rem(23);
-        t.appendChild(el("small", "", "8 sur 10 n'est plus possible, on s'arrête là."));
-        ajouter(t);
-      }
-      ajouter(dixCases(resultats, -1));
-      // Lot 3a : la correction a été vue tout de suite ; la liste la rappelle.
-      if (erreurs.length) ajouter(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
-      if (fin) { ajouter(espace(), bouton("Accueil", "", fin)); return; }
-      if (reussie) {
-        ajouter(el("div", "verd neutre", "Elle revient demain dans « Je me souviens ».".replace(/« /g, `«${NB}`).replace(/ »/g, `${NB}»`)), espace());
-        const apres = suivante(code);
-        const boutons = apres ? [["Étape suivante →", "", () => { nouvelleSeance(); monEtape(apres); }], ["Accueil", "cl", accueil]] : [["Accueil", "", accueil]];
-        const nouvelles = recompensesGagnees(avantC, legendeAvant);
-        if (nouvelles.length) { ajouter(bouton("Continuer →", "", () => montrerRecompenses(nouvelles, () => suiteSeule(boutons)))); return; }
-        ajouterSuite(boutons);
-      } else {
-        const enEntier = avantRatees + 1 === P.SEUILS.ratees.apprendsEnEntier;
-        ajouter(el("div", "verd neutre", enEntier ? "Tu refais J'apprends en entier, puis Je valide." : "Tu refais « À toi », puis Je valide.".replace(/« /g, `«${NB}`).replace(/ »/g, `${NB}»`)), espace());
-        ajouterSuite([[enEntier ? "J'apprends →" : "J'apprends : À toi →", "", () => { nouvelleSeance(); monEtape(code); }]]);
-      }
-    }
-    // Après une ceinture : « Avant de partir » s'il le faut, sinon
-    // l'accueil, où elle est.
-    function suiteSeule(boutons) {
-      if (etat.aRedemander.length) avantDePartir(boutons);
-      else accueil();
-    }
-
-    // ------------------------------------------------------------ les ceintures
-    // Lot 3a (choix de Gwenaël du 14/11) : une ceinture par palier (toutes
-    // ses étapes validées), de la jaune à la noire ; un liseré doré quand
-    // toutes ses étoiles sont là ; les six dorées : la Légende des
-    // conversions. Un écran pour chacune, à la place de l'ancienne médaille.
-    function montrerRecompenses(liste, ensuite) {
-      if (!liste.length) { ensuite(); return; }
-      ecranCeinture(liste[0], () => montrerRecompenses(liste.slice(1), ensuite));
-    }
-    function ecranCeinture(r, ensuite) {
-      ecran({serre: false, forme: "fin"});
-      clavier = null;
-      const haut = el("div", "eti centre");
-      const dessin = el("div", "ceinture-gde");
-      let titre;
-      let phrase;
-      if (r.sorte === "legende") {
-        haut.textContent = "Toutes les ceintures";
-        CARTE.PALIERS.forEach(pal => dessin.appendChild(ceintureEl(pal.n, {gagnee: true, doree: true, taille: 72})));
-        dessin.classList.add("six");
-        titre = `Légende des conversions${NB}!`;
-        phrase = "Toutes les étapes sont solides ★.\nTu sais convertir, du CE1 à la 3e.";
-      } else {
-        const pal = CARTE.palier(r.n);
-        haut.textContent = r.sorte === "doree" ? "Liseré doré" : "Nouvelle ceinture";
-        dessin.appendChild(ceintureEl(r.n, {gagnee: true, doree: r.sorte === "doree", taille: 220}));
-        titre = r.sorte === "doree" ? `Ceinture ${pal.ceinture} dorée${NB}!` : `Ceinture ${pal.ceinture}${NB}!`;
-        phrase = r.sorte === "doree" ? `Toutes les étapes du palier ${r.n} sont solides ★.\nTa ceinture est sur ton accueil.`
-          : `Tu as validé les ${PALIERS_CODES[r.n].length} étapes du palier ${r.n}.\nTa ceinture est sur ton accueil.`;
-      }
-      ajouter(haut, dessin, el("div", "titre-fin", titre), texteLignes("note", phrase), espace(), bouton("Continuer →", "", ensuite));
-    }
-
-    // ---------------------------------------------------------- Je me souviens
-    // Lot 3a (choix de Gwenaël du 14/11 : ses « trois choses à retenir »,
-    // dans l'ordre « demander d'abord ») : au début de la séance, les étapes
-    // qui reviennent (P.tirerSouvenirs : 6 au plus, les plus anciennes dues
-    // d'abord ; rien le premier jour), sans aide. 2 questions au premier
-    // retour d'une étape, 1 ensuite ; les étapes se mêlent. Une erreur (ou
-    // « Je ne sais pas ») : la correction tout de suite (la bonne réponse,
-    // la relation, le glisse-unité qui glisse) ; ce qui est raté revient
-    // « Avant de partir ». Un retour réussi (toutes ses questions justes)
-    // compte pour l'étoile ; un retour raté ne retire rien.
-    // La séance en cours : les petites cases de ses questions.
+    // Les petites cases d'une série : juste, faux, la question en cours.
     function casesSerie(resultats, total, ici) {
       const d = el("div", `dix${total > 8 ? " serre" : ""}`);
       for (let k = 0; k < total; k += 1) {
@@ -2402,54 +2274,6 @@
         d.appendChild(el("i", r === true ? "ok" : r === false ? "ko" : k === ici ? "ici" : "", r === true ? "✓" : r === false ? "✗" : String(k + 1)));
       }
       return d;
-    }
-    // Ce qui est écrit au-dessus de la question : l'étape qui revient, les
-    // cases, une phrase calme.
-    function zoneRetour(zone, code, resultats, total, phrase) {
-      remplirZone(zone, "info fixe centre");
-      const nom = el("div", "souv-nom");
-      nom.append(el("span", "eti", "Ça revient"), el("b", "", nomEtape(code)));
-      zone.append(nom, casesSerie(resultats, total, resultats.length < total ? resultats.length : -1), texteLignes("calme", phrase));
-    }
-    // Une série de questions de retour (Je me souviens, Avant de partir) :
-    // `liste` [{code, qn}], `noter(element, verdict)` après chaque réponse,
-    // `finir(bilan)` à la fin.
-    function serieRetours({liste, titre, chemin, retour, phrase, noter, finir}) {
-      const bilan = [];
-      const resultats = [];
-      let i = 0;
-      let hauteurQ = 0;
-      let hauteurZone = 0;
-      const questions = liste.map(x => x.qn);
-      const question = () => {
-        if (i >= liste.length) { finir(bilan); return; }
-        const item = liste[i];
-        const qn = item.qn;
-        const ui = ecranQuestion({petit: "Ma séance du jour", titre, chip: `${i + 1} / ${liste.length}`, chemin, retour, hauteurPx: hauteurQ,
-          zone: "info", hauteurZone, jnsp: true});
-        cadre.classList.add("bas-court");
-        if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, liste.map(x => x.code), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
-        if (!hauteurZone) {
-          hauteurZone = mesurerZone(ui.zone, liste.map(x => z => zoneRetour(z, x.code, [], liste.length, phrase)).concat(questions.map(x => z => remplirErreurZone(z, x))));
-          cadre.style.setProperty("--z-h", `${hauteurZone}px`);
-        }
-        interroger(ui, qn, {
-          avant(zone) { zoneRetour(zone, item.code, resultats, liste.length, phrase); },
-          apres: {fait(v) {
-            resultats.push(v.juste);
-            bilan.push({juste: v.juste, texte: qn.resume, code: item.code});
-            i += 1;
-            noter(item, v, bilan);
-            if (v.juste) { zoneRetour(ui.zone, item.code, resultats, liste.length, phrase); apresDelai(question); return; }
-            remplirErreur(ui, qn, v.retour, choisi(qn, v), casesSerie(resultats, liste.length, -1), {neutre: v.jnsp});
-            ui.action.style.visibility = "";
-            ui.action.textContent = "Suivant →";
-            ui.action.disabled = false;
-            ui.action.onclick = question;
-          }}
-        });
-      };
-      question();
     }
     function listeBilan(bilan) {
       const liste = el("div", "listev");
@@ -2461,313 +2285,357 @@
       return liste;
     }
 
-    function jeMeSouviens(ensuite, {source = null, retour} = {}) {
-      const p0 = source || etat.parcours;
-      const items = P.tirerSouvenirs(p0, etat.jour, PRETS).map(it => Object.assign({code: it.code, resultats: []}, questionsRetour(p0, it.code, it.questions)));
-      // Les étapes se mêlent : la 1re question de chacune, puis les 2es.
-      const liste = [];
-      [0, 1].forEach(k => items.forEach(it => { if (it.qs[k]) liste.push({code: it.code, qn: it.qs[k], etape: it}); }));
-      if (!liste.length) { ensuite(); return; }
-      const avantC = ceintures();
-      const legendeAvant = P.legende(etat.parcours);
-      const etoiles = [];
-      const ratees = [];
-      serieRetours({
-        liste, titre: "Je me souviens", chemin: {noms: ["Je me souviens", "Mon étape"], ici: 0}, retour,
-        phrase: "Sans aide. Une erreur ne t'enlève rien.",
-        noter(item, v, bilan) {
-          const e = item.etape;
-          e.resultats.push(v.juste);
-          if (!v.juste) {
-            if (!ratees.includes(item.code)) ratees.push(item.code);
-            const deja = etat.aRedemander.some(x => x.code === item.code && x.repere === (item.qn.repere || null));
-            if (!deja && etat.aRedemander.length < P.SEUILS.avantDePartir) etat.aRedemander.push({code: item.code, repere: item.qn.repere || null});
-          }
-          if (PROF) return;
-          if (item.qn.repere) changer(p => P.noterRepere(p, item.qn.repere, v.juste, etat.jour));
-          // Le retour de l'étape est fini quand toutes ses questions le sont.
-          if (e.resultats.length === e.qs.length) {
-            const avant = P.estSolide(etat.parcours, e.code);
-            changer(p => P.noterRetour(p, e.code, e.resultats.every(Boolean), etat.jour, e.graine));
-            if (!avant && P.estSolide(etat.parcours, e.code)) etoiles.push(e.code);
-          }
-          noterSeance({posees: bilan.length, justes: bilan.filter(b => b.juste).length, ratees: ratees.slice(0, 3)});
-        },
-        finir(bilan) { finSouvenirs(bilan, etoiles, recompensesGagnees(avantC, legendeAvant), ensuite, retour); }
-      });
+    // ------------------------------------------------------------- Je tente
+    // Lot 3 de la reprise (05/12/2026), comme Défi calcul : les questions de
+    // l'étoile (G.tente : de 6 à 10), sans aide, jusqu'au bout. Pendant le
+    // test, une case dit juste ou faux et on passe à la suite ; les erreurs
+    // sont corrigées à la fin (« Mes erreurs »). Une erreur permise (aucune
+    // pour une étoile tout en choix). « Je ne sais pas » compte comme une
+    // erreur.
+    // (`CORRIGER_TOUT_DE_SUITE` : l'autre choix proposé à Gwenaël le 05/12,
+    // la correction dessinée juste après l'erreur, comme l'ancien « Je
+    // valide ».)
+    const CORRIGER_TOUT_DE_SUITE = false;
+    // Un « Je tente » qui reprend le moins possible de questions déjà vues
+    // aujourd'hui (parmi 6 tirages).
+    function questionsTente(code) {
+      let mieux = null;
+      for (let k = 0; k < 6; k += 1) {
+        const qs = G.tente(code, {graine: graine()});
+        const vues = qs.filter(q => etat.vues.has(cleDe(q))).length;
+        if (!mieux || vues < mieux.vues) mieux = {qs, vues};
+        if (!vues) break;
+      }
+      return mieux.qs;
     }
-    function finSouvenirs(bilan, etoiles, recompenses, ensuite, retour) {
-      const justes = bilan.filter(b => b.juste).length;
-      ecranQuestionFin("Ma séance du jour", "Je me souviens", 1, retour, ["Je me souviens", "Mon étape"]);
-      const t = el("div", "titre-fin", justes === bilan.length ? `Tout est juste${NB}!` : "Je me souviens");
-      t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} sur ${bilan.length}`)));
+    function jeTente(code) {
+      const e = CARTE.etoile(code);
+      const questions = questionsTente(code);
+      const total = questions.length;
+      if (!total) { accueil(); return; }
+      const resultats = [];
+      const erreurs = [];
+      let hauteurQ = 0;
+      let hauteurZone = 0;
+      etat.lecon = null;
+      top();
+      const pour = total - e.fauxPermis;
+      const phrase = e.fauxPermis ? `Sans aide. ${pour} justes sur ${total} pour gagner l'étoile.` : `Sans aide. ${total} justes sur ${total} pour gagner l'étoile.`;
+      const consigne = zone => {
+        remplirZone(zone, "info fixe centre");
+        zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
+        zone.appendChild(texteLignes("calme", T(phrase)));
+      };
+      const question = () => {
+        const i = resultats.length;
+        if (i >= total) { finTente(code, resultats, erreurs); return; }
+        const qn = questions[i];
+        const ui = ecranQuestion({petit: e.nom, titre: "Je tente", chip: `${i + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        cadre.classList.add("bas-court");
+        if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
+        if (!hauteurZone) {
+          hauteurZone = mesurerZone(ui.zone, [consigne].concat(CORRIGER_TOUT_DE_SUITE ? questions.map(x => z => remplirErreurZone(z, x)) : []));
+          cadre.style.setProperty("--z-h", `${hauteurZone}px`);
+        }
+        interroger(ui, qn, {
+          avant(zone) { consigne(zone); },
+          apres: {montrerBon: CORRIGER_TOUT_DE_SUITE, fait(v) {
+            resultats.push(v.juste);
+            noterSeance();
+            if (!v.juste) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
+            if (v.juste || !CORRIGER_TOUT_DE_SUITE) {
+              consigne(ui.zone);
+              ui.action.disabled = true;
+              apresDelai(question, v.juste ? 500 : 800);
+              return;
+            }
+            remplirErreur(ui, qn, v.retour, choisi(qn, v), casesSerie(resultats, total, -1), {neutre: v.jnsp});
+            ui.action.style.visibility = "";
+            ui.action.textContent = "Suivant →";
+            ui.action.disabled = false;
+            ui.action.onclick = question;
+          }}
+        });
+      };
+      question();
+    }
+    function finTente(code, resultats, erreurs) {
+      const e = CARTE.etoile(code);
+      const total = resultats.length;
+      const suivi = P.suivreTente(resultats, total, e.fauxPermis);
+      if (suivi.reussi) {
+        const gain = gagnerEtoile(code, true);
+        noterSeance({tentes: 1, reussis: 1, gagnees: gain.neuve ? 1 : 0});
+        ecranEtoileGagnee(code, gain, {resultats, erreurs});
+        return;
+      }
+      changer(p => P.noterTenteRate(p, code, etat.jour));
+      noterSeance({tentes: 1});
+      ecranQuestionFin(e.nom, "Je tente");
+      const t = el("div", "titre-fin", "Pas encore.");
+      t.appendChild(el("small", "", T(`${suivi.justes} ${suivi.justes > 1 ? "justes" : "juste"} sur ${total} · il en faut ${suivi.pourGagner}`)));
       const defile = el("div", "ecran-defile");
-      // Une nouvelle étoile : l'étape est solide (3 retours réussis de suite).
-      etoiles.forEach(code => {
-        const e = el("div", "etoile-nouvelle");
-        e.append(el("span", "etoile", "★"), el("span", "", T(`Nouvelle étoile : « ${nomEtape(code)} » est solide.`)));
-        defile.appendChild(e);
-      });
+      defile.append(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
+      ajouter(t, casesSerie(resultats, total, -1), defile, el("div", "verd neutre", "Ton étoile t'attend. Apprends, puis retente."));
+      ajouter(bouton("J'apprends →", "", suiteOuFin(() => jApprends(code))));
+      const duo = el("div", "duo");
+      duo.append(bouton("Je retente", "cl", suiteOuFin(() => jeTente(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      ajouter(duo);
+    }
+
+    // « Étoile gagnée » : par « Je tente » ou à la fin de la leçon. Puis les
+    // ceintures qu'elle fait gagner, puis l'étoile suivante ou la carte.
+    function ecranEtoileGagnee(code, gain, {resultats = null, erreurs = []} = {}) {
+      const e = CARTE.etoile(code);
+      ecran({serre: false, forme: "fin"});
+      clavier = null;
+      const dessin = el("div", "ce-grande");
+      dessin.appendChild(dessinEtoile("gagnee", 132));
+      const t = el("div", "titre-fin", `Étoile gagnée${NB}!`);
+      t.appendChild(el("small", "", T(`« ${e.nom} »`)));
+      ajouter(el("div", "eti centre", gain.duPremierCoup ? "Du premier coup" : "Bravo"), dessin, t);
+      if (resultats) ajouter(casesSerie(resultats, resultats.length, -1));
+      if (erreurs.length) {
+        const defile = el("div", "ecran-defile");
+        defile.append(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
+        ajouter(defile);
+      }
+      const x = PROF ? null : P.etatsDeLaLigne(etat.parcours, [code])[0];
+      ajouter(el("div", "verd neutre", T(PROF ? "Mode professeur : rien n'est enregistré."
+        : `Elle revient ${dansCombien(x.echeance)} dans « Mes conversions du jour ».`)), espace());
+      // Après une ceinture : la carte (la ceinture gagnée y est), à la
+      // ceinture de l'étoile suivante.
+      const suite = () => {
+        const s = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: code});
+        if (s) etat.etage = s.palier;
+        suiteOuFin(() => accueil())();
+      };
+      const boutons = () => {
+        const s = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: code});
+        if (s) ajouter(bouton("Étoile suivante →", "", suiteOuFin(() => continuer(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+        else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
+      };
+      if (gain.ceintures && gain.ceintures.length) ajouter(bouton("Continuer →", "", () => montrerCeintures(gain.ceintures, suite)));
+      else boutons();
+    }
+    // ------------------------------------------------------------ les ceintures
+    // Une ceinture : toutes les étoiles de son niveau tenues en même temps.
+    // Gagnée, elle reste (comme Défi calcul).
+    function montrerCeintures(liste, ensuite) {
+      if (!liste.length) { ensuite(); return; }
+      ecranCeinture(liste[0], () => montrerCeintures(liste.slice(1), ensuite));
+    }
+    function ecranCeinture(n, ensuite) {
+      ecran({serre: false, forme: "fin"});
+      clavier = null;
+      const pal = CARTE.palier(n);
+      const dessin = el("div", "ceinture-gde");
+      dessin.appendChild(ceintureEl(n, {gagnee: true, taille: 220}));
+      ajouter(el("div", "eti centre", "Nouvelle ceinture"), dessin, el("div", "titre-fin", `Ceinture ${pal.ceinture}${NB}!`),
+        texteLignes("note", T(`Tu as les ${PALIERS_ETOILES[n].length} étoiles de la ceinture ${pal.ceinture}.\nElle est à toi : on ne te la reprend pas.`)),
+        espace(), bouton("Continuer →", "", ensuite));
+    }
+
+    // ------------------------------------------------------------ J'apprends
+    // La leçon de l'étoile : « On te montre » (la leçon de son étape), puis
+    // « À toi » avec les questions de l'étoile (G.apprends). La leçon ne se
+    // rate pas : réussie (5 justes parmi les 6 dernières sans aide), elle
+    // donne l'étoile ; après 25 questions, « On continue demain ».
+    function jApprends(code) {
+      const e = CARTE.etoile(code);
+      etat.lecon = code;
+      top();
+      const tenue = !PROF && P.estTenue(etat.parcours, code);
+      if (!tenue) changer(p => P.noterLecon(p, code, "commencee", etat.jour));
+      noterSeance();
+      const enCours = etat.aToiEnCours;
+      if (!PROF && enCours && enCours.etoile === code && enCours.jour === etat.jour) { aToi(e.etape, {etoile: code}); return; }
+      onTeMontre(e.etape, () => aToi(e.etape, {etoile: code}));
+    }
+
+    // ---------------------------------------------- Mes conversions du jour
+    // Les étoiles gagnées reviennent (demain, 3 jours, une semaine, deux,
+    // un mois, deux mois) : un paquet de 10 étoiles au plus, une fois par
+    // jour, avant le reste de la séance. Pour chaque étoile, une question
+    // sans aide (deux pour une étoile tout en choix).
+    // - Juste : l'étoile monte d'une boîte.
+    // - Fausse : la correction tout de suite, puis une 2e question de la
+    //   même sorte. Juste : c'était un accident, rien ne bouge, l'étoile
+    //   revient demain. Fausse aussi : l'étoile part, elle se regagne.
+    const CLE_PAQUET = "mathsgo-defi-conversions-paquet";
+    function noterPaquetFait() {
+      etat.paquetFait = etat.jour;
+      if (PROF) return;
+      try { window.sessionStorage.setItem(CLE_PAQUET, etat.jour); } catch (e) { /* rien */ }
+    }
+    try { if (!PROF && window.sessionStorage.getItem(CLE_PAQUET) === etat.jour) etat.paquetFait = etat.jour; } catch (e) { /* rien */ }
+
+    // Les sortes d'une étoile, dans l'ordre : le rang (à partir de 1) est ce
+    // que la progression garde d'un raté.
+    function sortesEtoile(code) {
+      const e = CARTE.etoile(code);
+      return e.sortes.map(g => g.join("+")).concat(e.rares);
+    }
+    function deuxiemeQuestion(code, numero, qn, prises) {
+      const reponse = Array.isArray(qn.reponse) ? qn.reponse.join("|") : String(qn.reponse);
+      const qs = G.retour(code, {numero, graine: graine(), exclure: prises, sorteRatee: qn.sorteEtoile, reponseRatee: reponse});
+      return qs[0] || G.retour(code, {numero: numero + 1, graine: graine(), sorteRatee: qn.sorteEtoile})[0] || null;
+    }
+    function conversionsDuJour() {
+      const du = PROF ? {paquet: []} : P.paquetDuJour(etat.parcours, etat.jour);
+      if (!du.paquet.length) { noterPaquetFait(); continuer(); return; }
+      etat.lecon = null;
+      top();
+      // Les questions de chaque étoile, tirées une fois (la 2e question de
+      // chacune aussi : elle compte dans les hauteurs, rien ne bouge).
+      const prises = [...etat.vues];
+      const items = du.paquet.map(it => {
+        const noms = sortesEtoile(it.code);
+        const ratee = it.sorte ? noms[it.sorte - 1] || null : null;
+        let qs = ratee ? G.retour(it.code, {numero: it.numero, graine: graine(), exclure: prises, sorteRatee: ratee})
+          : G.retour(it.code, {numero: it.numero, graine: graine(), exclure: prises});
+        if (!qs.length) qs = G.retour(it.code, {numero: it.numero, graine: graine()});
+        // (La 2e question attendait déjà : une seule question, la sienne.)
+        if (it.attente) qs = qs.slice(0, 1);
+        qs.forEach(q => prises.push(q.cle, cleDe(q)));
+        const secondes = qs.map(q => { const d = deuxiemeQuestion(it.code, it.numero, q, prises); if (d) prises.push(d.cle, cleDe(d)); return d; });
+        return {code: it.code, qs, secondes, deuxieme: it.attente};
+      }).filter(it => it.qs.length);
+      if (!items.length) { noterPaquetFait(); continuer(); return; }
+      const total = items.length;
+      const resultats = [];
+      const bilan = [];
+      const toutes = items.flatMap(it => it.qs.concat(it.secondes.filter(Boolean)));
+      const codesToutes = items.flatMap(it => it.qs.concat(it.secondes.filter(Boolean)).map(() => CARTE.etoile(it.code).etape));
+      let hauteurQ = 0;
+      let hauteurZone = 0;
+      const tete = (zone, code, deuxieme, phrase) => {
+        remplirZone(zone, "info fixe centre");
+        const nom = el("div", "souv-nom");
+        nom.append(el("span", "eti", deuxieme ? "Deuxième chance" : "Ça revient"), el("b", "", CARTE.etoile(code).nomCourt || nomEtoile(code)));
+        zone.append(nom, casesSerie(resultats, total, resultats.length < total ? resultats.length : -1), texteLignes("calme", T(phrase)));
+      };
+      const PHRASE = "Sans aide.";
+      const PHRASE_2 = "Juste : tu gardes ton étoile.";
+      // `k` : l'étoile ; `j` : sa question ; `deuxieme` : la 2e chance (une
+      // étoile dont la 2e question attendait déjà commence par elle).
+      const aller = k => poser(k, 0, k < total && items[k].deuxieme);
+      const poser = (k, j, deuxieme) => {
+        if (k >= total) { finConversions(bilan, du); return; }
+        const it = items[k];
+        const qn = deuxieme ? (it.deuxieme ? it.qs[0] : it.secondes[j]) : it.qs[j];
+        const ui = ecranQuestion({petit: "Ma séance", titre: "Mes conversions du jour", chip: `${k + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        cadre.classList.add("bas-court");
+        if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, codesToutes, toutes); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
+        if (!hauteurZone) {
+          hauteurZone = mesurerZone(ui.zone, items.map(x => z => tete(z, x.code, true, PHRASE_2)).concat(toutes.map(x => z => remplirErreurZone(z, x))));
+          cadre.style.setProperty("--z-h", `${hauteurZone}px`);
+        }
+        const finir = (issue, v) => {
+          const rang = Math.max(1, sortesEtoile(it.code).indexOf(qn.sorteEtoile) + 1);
+          changer(p => P.noterRetour(p, it.code, issue, etat.jour, rang));
+          if (issue === "attend") { noterSeance(); return; }
+          const gardee = issue !== "perdue";
+          resultats.push(gardee);
+          bilan.push({code: it.code, issue, juste: gardee, texte: T(issue === "juste" ? nomEtoile(it.code) : issue === "retrouve" ? `${nomEtoile(it.code)} : elle revient demain` : `${nomEtoile(it.code)} : l'étoile est partie`)});
+          noterSeance({posees: 1, justes: issue === "juste" ? 1 : 0, perdues: gardee ? 0 : 1});
+        };
+        interroger(ui, qn, {
+          avant(zone) { tete(zone, it.code, deuxieme, deuxieme ? PHRASE_2 : PHRASE); },
+          apres: {fait(v) {
+            if (v.juste) {
+              // (Une étoile tout en choix : ses deux questions justes.)
+              if (!deuxieme && j + 1 < it.qs.length) { noterSeance(); apresDelai(() => poser(k, j + 1, false)); return; }
+              finir(deuxieme ? "retrouve" : "juste", v);
+              tete(ui.zone, it.code, deuxieme, deuxieme ? "Tu gardes ton étoile. Elle revient demain." : PHRASE);
+              apresDelai(() => aller(k + 1), deuxieme ? 1400 : 650);
+              return;
+            }
+            const seconde = deuxieme ? null : it.secondes[j];
+            finir(deuxieme || !seconde ? "perdue" : "attend", v);
+            remplirErreur(ui, qn, v.retour, deuxieme || !seconde ? "L'étoile part. Tu peux la regagner." : choisi(qn, v) || "Une autre question arrive.",
+              casesSerie(resultats, total, -1), {neutre: v.jnsp});
+            ui.action.style.visibility = "";
+            ui.action.textContent = deuxieme || !seconde ? "Suivant →" : "Réessayer →";
+            ui.action.disabled = false;
+            ui.action.onclick = () => (deuxieme || !seconde ? aller(k + 1) : poser(k, j, true));
+          }}
+        });
+      };
+      aller(0);
+    }
+    function finConversions(bilan, du) {
+      noterPaquetFait();
+      ecranQuestionFin("Ma séance", "Mes conversions du jour");
+      const gardees = bilan.filter(b => b.juste).length;
+      const t = el("div", "titre-fin", gardees === bilan.length ? `Toutes tes étoiles sont là${NB}!` : "Mes conversions du jour");
+      t.appendChild(el("small", "", T(`${gardees} ${motEtoiles(gardees)} ${gardees > 1 ? "gardées" : "gardée"} sur ${bilan.length}`)));
+      const defile = el("div", "ecran-defile");
       defile.appendChild(listeBilan(bilan));
       ajouter(t, defile);
-      if (justes < bilan.length) ajouter(el("div", "verd neutre", !etat.aRedemander.length ? "Une erreur ne t'enlève rien."
-        : "Ce que tu as raté revient « Avant de partir ».".replace(/« /g, `«${NB}`).replace(/ »/g, `${NB}»`)));
-      const code = PROF ? null : P.monEtape(etat.parcours, PRETS);
-      const action = code ? P.actionDe(etat.parcours, code, etat.jour) : null;
-      const texte = PROF ? "Suivant →" : action === "valide" ? "Mon étape : Je valide →" : code ? "Mon étape : J'apprends →" : etat.aRedemander.length ? "Avant de partir →" : "Accueil";
-      ajouter(bouton(texte, "", () => montrerRecompenses(recompenses, ensuite)));
-    }
-
-    // ---------------------------------------------------------- Avant de partir
-    // Lot 3a : ce qui a été raté dans « Je me souviens », redemandé en fin de
-    // séance, 3 au plus : une nouvelle question de la même étape (jamais deux
-    // fois la même question dans une séance), ou le même repère pour une
-    // étape de repères (c'est lui qu'on retient). Rien n'y est compté faux,
-    // rien n'est enregistré. `boutons` : la suite, à la fin.
-    function avantDePartir(boutons, {retour} = {}) {
-      const items = etat.aRedemander.slice(0, P.SEUILS.avantDePartir);
-      etat.aRedemander = [];
-      const liste = items.map(it => ({code: it.code, qn: it.repere ? G.questionRepere(it.repere, graine() + 7)
-        : questionsRetour(etat.parcours, it.code, 1, {avantDePartir: true}).qs[0]})).filter(x => x.qn);
-      const fin = bilan => {
-        ecranQuestionFin("Ma séance du jour", "Avant de partir", 3, retour, ["Je me souviens", "Mon étape", "Avant de partir"]);
-        const justes = bilan.filter(b => b.juste).length;
-        const t = el("div", "titre-fin", justes === bilan.length ? `Tu t'en souviens${NB}!` : "À retenir");
-        if (bilan.length) t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} sur ${bilan.length} · rien n'est compté`)));
-        ajouter(t, listeBilan(bilan), espace());
-        boutons.forEach(([texte, classe, action]) => ajouter(bouton(texte, classe, action)));
-      };
-      if (!liste.length) { fin([]); return; }
-      serieRetours({
-        liste, titre: "Avant de partir", chemin: {noms: ["Je me souviens", "Mon étape", "Avant de partir"], ici: 2}, retour,
-        phrase: "Tout à l'heure, c'était raté.\nRien n'est compté : c'est pour retenir.",
-        noter() {},
-        finir: fin
-      });
-    }
-
-    // ------------------------------------------------------ Tu connais déjà ?
-    function introTest(depart, {retour, fin} = {}) {
-      const palierN = CARTE.etape(depart).palier;
-      ecranQuestionFin(`Palier ${palierN} · ${CARTE.palier(palierN).nom}`, T("Tu connais déjà ?"), -1, retour, []);
-      cadre.querySelector(".chemin").remove();
-      cadre.querySelector(".chip").textContent = "";
-      // (Lot 3b-3 : les tailles dans le CSS, plus serrées au petit
-      // téléphone : avec une police plus large, « Plus tard » sortait du
-      // cadre.)
-      const e = grosDessin("escalier");
-      e.classList.add("esc-annonce");
-      const t = el("div", "titre-fin", T("Tu connais déjà ?"));
-      t.appendChild(el("small", "", "On monte marche par marche, une marche par étape."));
-      const c = texteLignes("carte regles-test", "• 3 questions par étape, sans aide.\n• 3 justes : l'étape est validée, tu montes.\n• Une erreur : une 4e question.\n• Tu t'arrêtes quand tu veux : ce qui est validé reste validé.");
-      ajouter(e, t, c, espace(), bouton("Je commence →", "", () => test(depart, {retour, fin})), bouton("Plus tard", "cl", fin || accueil));
-    }
-
-    function test(depart, {retour, fin} = {}) {
-      if (!PROF) nouvelleSeance();
-      const sur = PROF ? P.creer() : null;
-      const valideeIci = code => (PROF ? P.estValidee(sur, code) : P.estValidee(etat.parcours, code));
-      const avantRecompenses = {ceintures: ceintures(), legende: P.legende(etat.parcours)};
-      const marches = PRETS.slice(PRETS.indexOf(depart)).filter(c => !valideeIci(c));
-      const faites = [];
-      let ratee = null;
-      let k = 0;
-      let hauteurZone = 0;
-      const remplirMarche = (zone, code, resultats, total) => {
-        const etape = CARTE.etape(code);
-        const dansPalier = PALIERS_CODES[etape.palier];
-        remplirZone(zone, "info");
-        zone.appendChild(escalier(dansPalier, faites.concat(PROF ? [] : dansPalier.filter(c => P.estValidee(etat.parcours, c))), code, null));
-        const nomMarche = nom => `Marche ${dansPalier.indexOf(code) + 1} : ${nom}`.replace(" :", `${NB}:`);
-        const m = el("div", "marche-nom", nomMarche(etape.nom));
-        zone.appendChild(m);
-        // (Lot B1-2 : sur deux lignes, le nom court ; « Marche 7 : Toutes les
-        // relations à connaître » cachait « question 1 sur 3 » au petit
-        // téléphone, l'escalier du palier 2 ayant 16 marches.)
-        if (etape.nomCourt !== etape.nom && m.getBoundingClientRect().height > parseFloat(getComputedStyle(m).fontSize) * 1.9) m.textContent = nomMarche(etape.nomCourt);
-        const s = suiteRonds(resultats.filter(Boolean).length, total, false);
-        s.appendChild(el("span", "", `question ${resultats.length + 1} sur ${total}`));
-        zone.appendChild(s);
-      };
-      const marche = () => {
-        if (k >= marches.length) { finTest(faites, null, avantRecompenses, {retour, fin}); return; }
-        const code = marches[k];
-        const serie = G.serie(code, {usage: "test", graine: graine()});
-        const resultats = [];
-        const question = () => {
-          const suivi = P.suivreMarche(resultats);
-          if (suivi.fini) {
-            if (suivi.reussie) {
-              faites.push(code);
-              if (!PROF) {
-                changer(p => P.noterTest(p, code, etat.jour));
-                noterSeance({test: faites.length});
-              }
-              k += 1;
-              marche();
-            } else { ratee = code; finTest(faites, ratee, avantRecompenses, {retour, fin}); }
-            return;
-          }
-          const qn = serie[resultats.length];
-          const etape = CARTE.etape(code);
-          const palierN = etape.palier;
-          const dansPalier = PALIERS_CODES[palierN];
-          const ui = ecranQuestion({petit: `Palier ${palierN} · ${CARTE.palier(palierN).nom}`, titre: T("Tu connais déjà ?"),
-            chip: `marche ${dansPalier.indexOf(code) + 1}`, chemin: {noms: [], ici: 0}, retour: () => finTest(faites, null, avantRecompenses, {retour, fin}),
-            zone: "info", hauteurZone});
-          cadre.style.setProperty("--q-h", `${hauteurSerie(ui.q, code, serie)}px`);
-          cadre.classList.add("bas-court");
-          cadre.querySelector(".chemin").remove();
-          // La même hauteur pour toutes les marches (un nom d'étape long
-          // passe sur deux lignes) : rien ne bouge en montant.
-          if (!hauteurZone) {
-            hauteurZone = mesurerZone(ui.zone, marches.map(c => z => remplirMarche(z, c, [], 4)));
-            cadre.style.setProperty("--z-h", `${hauteurZone}px`);
-          }
-          ui.zone.classList.add("fixe");
-          interroger(ui, qn, {
-            avant(zone) { remplirMarche(zone, code, resultats, suivi.total); zone.classList.add("fixe"); },
-            apres: {montrerBon: false, fait(v) {
-              resultats.push(v.juste);
-              apresDelai(question, v.juste ? 450 : 900);
-            }}
-          });
-          // « Je m'arrête là » à côté de Valider, toujours à la même place.
-          const duo = el("div", "duo");
-          ui.action.replaceWith(duo);
-          duo.append(ui.action, bouton("Je m'arrête là", "cl", () => finTest(faites, null, avantRecompenses, {retour, fin})));
-          if (qn.choix) { ui.action.style.visibility = "hidden"; }
-        };
-        question();
-      };
-      marche();
-    }
-
-    function escalier(codes, ok, ici, ko) {
-      // Les marches montent régulièrement, quel que soit leur nombre (le
-      // palier 1 en a 10 depuis le lot A2 bis).
-      const e = el("div", "esc");
-      codes.forEach((c, i) => {
-        const etatM = ok.includes(c) ? "ok" : c === ko ? "ko" : c === ici ? "ici" : "";
-        const b = el("i", etatM, etatM === "ok" ? "✓" : etatM === "ko" ? "✗" : String(i + 1));
-        // (Lot 3b-3 : la 1re marche garde la hauteur de son numéro, même
-        // dans un escalier bas, au petit téléphone ; les autres montent
-        // régulièrement jusqu'en haut.)
-        b.style.height = `calc(1.25rem + (100% - 1.25rem) * ${(i / Math.max(1, codes.length - 1)).toFixed(4)})`;
-        e.appendChild(b);
-      });
-      return e;
-    }
-
-    function finTest(faites, ratee, avantRecompenses, {retour, fin} = {}) {
-      const nouvelles = recompensesGagnees(avantRecompenses.ceintures, avantRecompenses.legende);
-      const resultat = () => {
-        const premier = faites[0] || ratee || PRETS[0];
-        const palierN = CARTE.etape(premier).palier;
-        ecranQuestionFin(`Palier ${palierN} · ${CARTE.palier(palierN).nom}`, T("Tu connais déjà ?"), -1, retour, []);
-        cadre.querySelector(".chemin").remove();
-        const t = el("div", "titre-fin");
-        t.style.marginTop = rem(6);
-        if (faites.length) {
-          t.textContent = `${faites.length} ${faites.length > 1 ? "étapes validées" : "étape validée"}${NB}!`;
-          t.appendChild(el("small", "", "Tu as sauté ce que tu savais déjà."));
-        } else {
-          t.textContent = "On commence par cette étape";
-          t.appendChild(el("small", "", "Tu vas l'apprendre pas à pas."));
-        }
-        ajouter(t);
-        const dansPalier = PALIERS_CODES[palierN];
-        const okPalier = PROF ? faites : dansPalier.filter(c => P.estValidee(etat.parcours, c));
-        ajouter(escalier(dansPalier, okPalier, null, ratee));
-        const liste = el("div", "listev");
-        faites.forEach(c => {
-          const d = el("div", "ok");
-          d.append(el("span", "r", "✓"), document.createTextNode(nomEtape(c)));
-          liste.appendChild(d);
-        });
-        if (ratee) {
-          const d = el("div", "ko");
-          d.append(el("span", "r", "✗"), document.createTextNode(nomEtape(ratee)), el("small", "", "ton étape"));
-          liste.appendChild(d);
-        }
-        ajouter(liste, espace());
-        if (fin) { ajouter(bouton("Accueil", "", fin)); return; }
-        if (ratee) ajouter(bouton(`J'apprends : ${nomEtape(ratee)} →`.replace(" :", `${NB}:`), "", () => { nouvelleSeance(); monEtape(ratee); }));
-        else ajouter(bouton("Accueil", "", accueil));
-      };
-      montrerRecompenses(nouvelles, resultat);
-    }
-
-    // ------------------------------------------------------------ Mon parcours
-    function monParcours(palierN) {
-      ecran();
-      const p = etat.parcours;
-      ajouter(teteEcran("Mon parcours", accueil));
-      const n = P.validees(p).length;
-      const s = el("div", "petit");
-      s.appendChild(el("b", "", T(`${n} ${n > 1 ? "étapes validées" : "étape validée"} sur ${CARTE.ORDRE.length}`))).style.color = "var(--ink)";
-      ajouter(s);
-      const tabs = el("div", "pal-tabs");
-      CARTE.PALIERS.forEach(pal => {
-        const pret = CARTE.palierPret(pal.n);
-        const b = el("button", `${pret ? "" : "prep"}${pal.n === palierN ? " ici" : ""}`, String(pal.n));
-        b.type = "button";
-        b.setAttribute("aria-label", `Palier ${pal.n}`);
-        const codes = PALIERS_CODES[pal.n];
-        b.appendChild(el("small", "", pret ? `${codes.filter(c => P.estValidee(p, c)).length}/${codes.length}` : "bientôt"));
-        b.addEventListener("click", () => monParcours(pal.n));
-        tabs.appendChild(b);
-      });
-      ajouter(tabs);
-      const pal = CARTE.palier(palierN);
-      ajouter(el("div", "palier-titre", `Palier ${palierN} · ${pal.nom}`));
-      // Lot 3a : la ceinture du palier, toujours avec son nom.
-      const c = ceintures()[palierN - 1];
-      const ligneC = el("div", "pceinture");
-      ligneC.appendChild(ceintureEl(palierN, {gagnee: c.gagnee, doree: c.doree, taille: 44}));
-      const nomC = `Ceinture ${pal.ceinture}`;
-      ligneC.appendChild(el("span", "", T(c.doree ? `${nomC} dorée : toutes les étapes sont solides ★`
-        : c.gagnee ? `${nomC} gagnée · ${c.solides} ★ sur ${c.total}` : `${nomC} : ${c.validees} ${c.validees > 1 ? "étapes validées" : "étape validée"} sur ${c.total}`)));
-      ajouter(ligneC);
-      const defile = el("div", "ecran-defile");
-      const pret = CARTE.palierPret(palierN);
-      if (!pret) {
-        const prep = el("div", "bandeau-prep");
-        prep.append(AIDES.icone("chantier"), document.createTextNode(" Ce palier est en préparation : ses étapes arrivent bientôt. Tu peux déjà voir leurs noms."));
-        defile.appendChild(prep);
-      }
-      defile.appendChild(listeEtapes(palierN, {prep: !pret, cours: P.monEtape(p, PRETS), validee: x => P.estValidee(p, x), solide: x => P.estSolide(p, x)}));
-      if (pret) defile.appendChild(el("div", "note legende-etapes", T("✓ étape validée · ★ étape solide : réussie trois fois de suite quand elle revient")));
-      ajouter(defile);
-    }
-
-    function listeEtapes(palierN, {prep, cours, validee, solide, choisir, possible = () => true}) {
-      const bloc = el("div");
-      bloc.className = "familles";
-      CARTE.famillesDuPalier(palierN).forEach(f => {
-        const groupe = el("div", "fam-groupe");
-        bloc.appendChild(groupe);
-        groupe.appendChild(el("div", "fam", f.nom));
-        f.etapes.forEach(e => {
-          const peut = possible(e.code);
-          const classe = prep || !peut ? "prep" : solide && solide(e.code) ? "ok solide" : validee && validee(e.code) ? "ok" : e.code === cours ? "cours" : "";
-          const ligne = el(choisir && peut ? "button" : "div", `li2 ${classe}`);
-          if (choisir && peut) { ligne.type = "button"; ligne.addEventListener("click", () => choisir(e.code)); }
-          ligne.append(el("span", "r"), el("span", "", e.nomCourt), el("small", "", e.exemple));
-          groupe.appendChild(ligne);
-        });
-      });
-      return bloc;
+      if (gardees < bilan.length) ajouter(el("div", "verd neutre", "Une étoile partie se regagne sur la carte."));
+      const s = P.etoileSuivante(etat.parcours, LIGNES);
+      if (s) ajouter(bouton("Continuer →", "", suiteOuFin(() => continuer())), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
     }
 
     // ------------------------------------------------------------ Mon carnet
+    // ------------------------------------------------------------ Mes boîtes
+    // Retouche du 05/12 (choix de Gwenaël, « la vraie grille comme les
+    // tables ») : les 7 boîtes, chaque étoile gagnée dans la sienne, et
+    // quand elle revient. Toucher une étoile ouvre son panneau sur la carte.
+    function iconeBoites() {
+      const s = document.createElementNS(SVG_NS, "svg");
+      const poser = (noeud, attributs) => { Object.keys(attributs).forEach(k => noeud.setAttribute(k, attributs[k])); return noeud; };
+      poser(s, {viewBox: "0 0 36 30", width: "36", height: "30", "aria-hidden": "true", focusable: "false"});
+      [[2, 14, "#fff"], [13, 8, "#fdf0c4"], [24, 2, "#f9bf3b"]].forEach(([x, y, fond]) => {
+        s.append(poser(document.createElementNS(SVG_NS, "rect"), {x: String(x), y: String(y), width: "10", height: String(28 - y), rx: "2", fill: fond, stroke: "#10294a", "stroke-width": "1.8"}));
+      });
+      return s;
+    }
+    function mesBoites() {
+      ecran();
+      ajouter(teteEcran(T("Mes boîtes"), () => accueil()));
+      const b = P.SEUILS.boites;
+      const tenues = P.resumeProf(etat.parcours).etoiles.filter(e => e.tenue);
+      ajouter(el("div", "petit", T("Une étoile gagnée entre dans la boîte 2. Quand elle revient : juste, elle avance d'une boîte ; fausse deux fois, elle sort des boîtes.")));
+      const defile = el("div", "ecran-defile bo-liste");
+      if (!tenues.length) defile.appendChild(el("div", "bandeau-prep", T("Tes boîtes se remplissent quand tu gagnes une étoile.")));
+      for (let n = 1; n <= b.nombre; n += 1) {
+        const dedans = tenues.filter(e => e.boite === n).sort((x, y) => String(x.echeance).localeCompare(String(y.echeance)) || CARTE.etoile(x.code).rang - CARTE.etoile(y.code).rang);
+        const rang = el("div", `bo-rang${dedans.length ? "" : " vide"}`);
+        rang.dataset.boite = String(n);
+        const tete = el("div", "bo-tete");
+        const d = b.delais[n - 1];
+        tete.append(el("b", "", T(`Boîte ${n}`)), el("span", "", T(n === b.nombre ? `puis tous les ${d} jours` : d === 1 ? "revient le lendemain" : `revient ${d} jours après`)));
+        rang.appendChild(tete);
+        const corps = el("div", "bo-corps");
+        dedans.forEach(e => {
+          const et = CARTE.etoile(e.code);
+          const c = el("button", "bo-etoile");
+          c.type = "button";
+          c.dataset.code = e.code;
+          c.style.borderLeftColor = CARTE.palier(et.palier).couleur;
+          const quand = dansCombien(e.echeance);
+          const tx = el("span", "tx");
+          tx.append(el("b", "", T(et.nom)), el("em", quand === "aujourd'hui" ? "du" : "", quand));
+          c.append(dessinEtoile("gagnee", 22), tx);
+          c.addEventListener("click", () => { accueil(et.palier); ouvrirPanneau(e.code); });
+          corps.appendChild(c);
+        });
+        rang.appendChild(corps);
+        defile.appendChild(rang);
+      }
+      ajouter(defile, el("div", "note", T(`${tenues.length} ${tenues.length > 1 ? "étoiles" : "étoile"} dans tes boîtes sur ${CARTE.ETOILES.length}`)));
+    }
+
     function monCarnet() {
       ecran();
-      ajouter(teteEcran("Mon carnet de repères", accueil));
+      ajouter(teteEcran("Mon carnet de repères", () => accueil()));
       const reps = carnet();
-      ajouter(el("div", "petit", "Les repères de tes étapes validées. Je les recopie dans mon cahier et je les apprends par cœur."));
+      ajouter(el("div", "petit", "Les repères de tes étoiles gagnées. Je les recopie dans mon cahier et je les apprends par cœur."));
       const defile = el("div", "ecran-defile carnet");
-      if (!reps.length) defile.appendChild(el("div", "bandeau-prep", "Ton carnet se remplit quand tu valides une étape de repères. La première : « Mes premiers repères ».".replace(/« /g, `«${NB}`).replace(/ »/g, `${NB}»`)));
+      if (!reps.length) defile.appendChild(el("div", "bandeau-prep", T("Ton carnet se remplit quand tu gagnes une étoile de repères. La première : « Mes premiers repères ».")));
       reps.forEach(r => defile.appendChild(AIDES.carteRepere(r.code)));
       ajouter(defile, el("div", "note", T(`${reps.length} ${reps.length > 1 ? "repères" : "repère"} sur ${CARTE.REPERES.length}`)));
     }
@@ -2775,32 +2643,32 @@
     // ----------------------------------------------------- Comment ça marche ?
     function commentCaMarche() {
       ecran();
-      ajouter(teteEcran(T("Comment ça marche ?"), PROF ? accueilProf : accueil));
+      ajouter(teteEcran(T("Comment ça marche ?"), () => accueil()));
       const d = el("div", "ecran-defile aide-texte");
       const titre = t => d.appendChild(el("h3", "", T(t)));
       const para = t => d.appendChild(el("p", "", T(t)));
-      titre("Un parcours d'étapes");
-      para("Les conversions s'apprennent étape par étape, en 6 paliers, des bases du CE1 jusqu'à la 3e.");
-      titre("Une séance");
-      para("① Je me souviens : les étapes qui reviennent, sans aide (pas le premier jour). ② Mon étape : on te montre, puis c'est à toi (avec l'outil, puis l'image, puis sans aide), puis Je valide, juste après : 8 justes sur 10, sans aide. ③ Avant de partir : ce que tu as raté au début, redemandé. Rien n'y est compté faux.");
-      titre("La coche, puis l'étoile");
-      para("Une étape validée reçoit sa coche ✓. Elle revient ensuite : le lendemain, 3 jours après, 1 semaine après, 2 semaines après, puis une fois par mois. Réussie trois fois de suite, elle devient solide : l'étoile ★. Une erreur ne t'enlève rien : l'étape revient le lendemain.");
+      titre("Une carte d'étoiles");
+      para("Chaque chose à savoir sur les conversions est une étoile. Les étoiles sont rangées par ceinture, du CE1 à la 3e. Touche une étoile pour la choisir.");
+      titre("Gagner une étoile");
+      para("« Je tente » : quelques questions sans aide. Une seule erreur est permise, et aucune quand il n'y a que des réponses à choisir. « J'apprends » : on te montre, puis tu t'entraînes avec l'outil, avec l'image, puis sans aide. À la fin de la leçon, l'étoile est gagnée.");
+      titre("Mes conversions du jour");
+      para("Tes étoiles reviennent : le lendemain, encore le lendemain, puis 3 jours, une semaine, deux semaines, un mois et deux mois après. « Mes boîtes » te montre où en est chaque étoile. Une question par étoile. Juste : elle reviendra plus tard. Fausse : tu as une deuxième chance. Fausse deux fois : l'étoile part, et tu la regagnes sur la carte.");
       titre("Les ceintures");
-      para("Un palier validé, c'est une ceinture : jaune, orange, verte, bleue, marron, puis noire. Toutes les étoiles du palier : un liseré doré. Les six ceintures dorées : « Légende des conversions ».");
+      para("Quand tu as toutes les étoiles d'une ceinture, elle est à toi, et on ne te la reprend pas : jaune, orange, verte, bleue, violette, puis noire.");
+      titre("Une séance");
+      para("10 minutes : d'abord tes conversions du jour, puis de nouvelles étoiles. Après 10 minutes, l'appli te le dit. Tu peux continuer si tu veux.");
       titre("Je ne sais pas");
-      para("Tu ne sais pas ? Touche « Je ne sais pas » : tu vois la correction. Ça compte comme une erreur.");
-      titre("Tu connais déjà ?");
-      para("Un petit test pour sauter les étapes que tu sais déjà. Tu t'arrêtes quand tu veux.");
+      para("Tu ne sais pas ? Touche « Je ne sais pas ». Ça compte comme une erreur.");
       titre("Mon carnet");
-      para("Les repères de tes étapes validées : la poignée de la porte est à environ 1 m du sol, une brique de lait contient 1 L… Recopie-les dans ton cahier.");
+      para("Les repères de tes étoiles gagnées : la poignée de la porte est à environ 1 m du sol, une brique de lait contient 1 L… Recopie-les dans ton cahier.");
       const prof = el("div", "prof");
       prof.appendChild(el("h3", "", "Pour le professeur : lancer l'appli en classe"));
       const ol = el("ol");
-      ["Une première séance projetée en mode professeur : une étape faite devant les élèves, ensemble.",
-        "Puis chaque élève passe « Tu connais déjà ? » : il saute ce qu'il sait.",
-        "Ensuite, 10 minutes en rituel ou à la maison : « Je me souviens », puis son étape."].forEach(t => ol.appendChild(el("li", "", T(t))));
+      ["Une première séance projetée en mode professeur : une étoile gagnée devant les élèves, ensemble.",
+        "Ensuite, 10 minutes en rituel ou à la maison : « Continuer » lance les conversions du jour, puis l'étoile suivante.",
+        "Chaque élève peut aussi toucher l'étoile de son choix : « Je tente » s'il sait déjà, « J'apprends » sinon."].forEach(t => ol.appendChild(el("li", "", T(t))));
       prof.appendChild(ol);
-      const p2 = el("p", "", "Le mode professeur ouvre toutes les étapes, sans rien enregistrer, et montre les séries avec leurs réponses.");
+      const p2 = el("p", "", "Le mode professeur ouvre toutes les étoiles, sans rien enregistrer, et montre les séries avec leurs réponses.");
       p2.style.marginTop = rem(6);
       prof.appendChild(p2);
       d.appendChild(prof);
@@ -2808,7 +2676,9 @@
     }
 
     // ============================================================ MODE PROFESSEUR
-    // Toutes les étapes, rien n'est enregistré (comme Défi calcul).
+    // La même carte, toutes les étoiles ouvertes, rien n'est enregistré
+    // (comme Défi calcul). Le panneau d'une étoile offre en plus « Voir une
+    // série et ses réponses ».
     function bandeauProf() {
       const b = el("div", "bprof");
       b.appendChild(document.createTextNode("Mode professeur · "));
@@ -2816,120 +2686,45 @@
       q.href = window.location.pathname;
       b.appendChild(q);
       b.appendChild(el("br"));
-      const s = el("span", "", "toutes les étapes, rien n'est enregistré");
+      const s = el("span", "", "toutes les étoiles, rien n'est enregistré");
       s.style.fontWeight = "600";
       b.appendChild(s);
       return b;
     }
-    // Un élève fictif, pour « Je me souviens » et le mélange de Je valide :
-    // les étapes avant celle choisie validées les jours d'avant (elles
-    // reviennent toutes aujourd'hui).
-    function parcoursFictif(code) {
-      let p = P.creer();
-      const avant = PRETS.slice(0, Math.max(1, PRETS.indexOf(code)));
-      avant.forEach((c, i) => {
-        const jour = P.ajouterJours(etat.jour, -(avant.length - i) * 2);
-        p = P.noterTest(p, c, jour);
-      });
-      return p;
+    const USAGES_PROF = [["tente", "Je tente"], ["apprends", "À toi"], ["retour", "Les retours"]];
+    function serieProf(code, usage, g) {
+      if (usage === "tente") return G.tente(code, {graine: g});
+      if (usage === "apprends") return G.apprends(code, {graine: g});
+      // Les retours l'un après l'autre : les sortes à tour de rôle.
+      const liste = [];
+      const tours = sortesEtoile(code).length * 2 + 2;
+      for (let numero = 0; numero < tours && liste.length < 12; numero += 1) G.retour(code, {numero, graine: g}).forEach(q => liste.push(q));
+      return liste;
     }
-    function accueilProf() {
-      ecran({rond: true, serre: true});
-      clavier = null;
-      const code = etat.profEtape;
-      const e = CARTE.etape(code);
-      ajouter(bandeauProf());
-      const c = el("div", "carte");
-      c.style.padding = `${rem(10)} ${rem(12)}`;
-      const l = el("div");
-      l.style.cssText = "display:flex;justify-content:space-between;align-items:baseline";
-      l.append(el("span", "eti", `Palier ${e.palier} · ${CARTE.palier(e.palier).nom}`), lien("Changer d'étape", changerEtapeProf, "bleu"));
-      const h = el("h2", "", e.nom);
-      h.style.cssText = `font-size:${rem(22)};margin:${rem(4)} 0 0`;
-      c.append(l, h);
-      ajouter(c);
-      const fin = accueilProf;
-      const acts = [
-        ["1", "J'apprends : on te montre", e.listeAvant ? "un temps par repère, puis la liste" : "les trois temps", () => onTeMontre(code, fin, {retour: fin, suite: "Accueil"})],
-        ["2", "J'apprends : à toi", "l'outil, l'image, puis sans rien, et « À retenir »", () => aToi(code, {retour: fin, fin})],
-        ["3", "Je valide", "10 questions sans aide, dont 3 des étapes d'avant", () => jeValide(code, {retour: fin, fin, source: parcoursFictif(code)})],
-        ["4", "Tu connais déjà ?", "l'escalier, à partir de cette étape", () => introTest(code, {retour: fin, fin})],
-        ["5", "Je me souviens", "les étapes qui reviennent, pour un élève qui a fait les étapes d'avant", () => {
-          etat.aRedemander = [];
-          jeMeSouviens(() => (etat.aRedemander.length ? avantDePartir([["Accueil", "", fin]], {retour: fin}) : fin()), {source: parcoursFictif(code), retour: fin});
-        }],
-        [AIDES.icone("oeil"), "Voir une série", "10 questions et leurs réponses", () => { etat.profSerie = {usage: "valide", graine: graine()}; voirSerie(); }]
-      ];
-      const d = el("div", "ecran-defile acts");
-      acts.forEach(([n, t, p, action], i) => {
-        const b = el("button", `act${i === 5 ? " violet" : ""}`);
-        b.type = "button";
-        const txt = el("div");
-        txt.append(el("b", "", T(t)), el("span", "petit", T(p)));
-        const rond = el("span", "n", typeof n === "string" ? n : "");
-        if (typeof n !== "string") rond.appendChild(n);
-        b.append(rond, txt, el("span", "fl", "→"));
-        b.addEventListener("click", action);
-        d.appendChild(b);
-      });
-      // (Lot « cohérence » : les exemples déjà faits de l'étape, s'il y en a.)
-      const avecExemples = G.sortes(code).some(so => so.montree === false);
-      const lc = el("div", avecExemples ? "liens2" : "liens2 un");
-      lc.appendChild(lien(T("Comment ça marche ?"), commentCaMarche));
-      if (avecExemples) lc.appendChild(lien("Voir les exemples", voirExemples));
-      d.appendChild(lc);
-      ajouter(d);
-    }
-    function changerEtapeProf() {
-      ecran({rond: true, serre: true});
-      ajouter(bandeauProf());
-      const t = teteEcran("Changer d'étape", accueilProf);
-      t.querySelector("b").style.cssText = `font-size:${rem(21)};text-align:left;margin:0`;
-      ajouter(t);
-      const d = el("div", "ecran-defile");
-      CARTE.PALIERS.forEach(pal => {
-        const pret = CARTE.palierPret(pal.n);
-        // (Lot B1-1 : un palier en construction montre ses étapes prêtes, à
-        // essayer ; les autres restent grises.)
-        const ouvert = CARTE.etapesDuPalier(pal.n).some(e => e.pret);
-        const titre = el("div", "palier-titre", `Palier ${pal.n} · ${pal.nom}`);
-        if (!pret) titre.style.color = "#8ea1af";
-        d.appendChild(titre);
-        if (ouvert) d.appendChild(listeEtapes(pal.n, {cours: etat.profEtape, choisir: c => { etat.profEtape = c; accueilProf(); }, possible: c => CARTE.etape(c).pret}));
-        else {
-          const b = el("div", "bandeau-prep", T(`En préparation · ${pal.etapes} étapes`));
-          b.style.cssText = `font-size:${rem(13)};padding:${rem(6)} ${rem(10)}`;
-          d.appendChild(b);
-        }
-      });
-      ajouter(d);
-    }
-    const USAGES_PROF = [["valide", "Je valide · 10"], ["entraine", "J'apprends · 25"], ["test", "Test"]];
     function voirSerie() {
       ecran({rond: true, serre: true});
-      const code = etat.profEtape;
-      const {usage, graine: g} = etat.profSerie;
+      const {code, usage, graine: g} = etat.profSerie;
       ajouter(bandeauProf());
       const t = el("div", "tete-ecran");
       const r = el("button", "rond"); r.appendChild(fleche());
       r.type = "button";
       r.setAttribute("aria-label", "Retour");
-      r.addEventListener("click", accueilProf);
+      r.addEventListener("click", () => accueil());
       const tt = el("div");
       const b = el("b", "", "Voir une série");
       b.style.cssText = `font-size:${rem(20)};display:block;text-align:left;margin:0`;
-      tt.append(b, el("span", "petit", nomEtape(code)));
+      tt.append(b, el("span", "petit", nomEtoile(code)));
       t.append(r, tt);
       ajouter(t);
       const onglets = el("div", "onglets");
       USAGES_PROF.forEach(([u, nom]) => {
         const o = el("button", u === usage ? "ici" : "", T(nom));
         o.type = "button";
-        o.addEventListener("click", () => { etat.profSerie = {usage: u, graine: g}; voirSerie(); });
+        o.addEventListener("click", () => { etat.profSerie = {code, usage: u, graine: g}; voirSerie(); });
         onglets.appendChild(o);
       });
       ajouter(onglets);
-      const serie = G.serie(code, {usage, graine: g});
+      const serie = serieProf(code, usage, g);
       const d = el("div", "ecran-defile");
       const table = el("table", "serie");
       serie.forEach((qn, i) => {
@@ -2953,10 +2748,10 @@
       ret.addEventListener("submit", ev => {
         ev.preventDefault();
         const n = Number(String(champ.value).replace(/\D/g, ""));
-        if (n >= 1 && n <= 99999) { etat.profSerie = {usage, graine: n}; voirSerie(); }
+        if (n >= 1 && n <= 99999) { etat.profSerie = {code, usage, graine: n}; voirSerie(); }
       });
       d.appendChild(ret);
-      ajouter(d, bouton("Une autre série ↻", "", () => { etat.profSerie = {usage, graine: graine()}; voirSerie(); }));
+      ajouter(d, bouton("Une autre série ↻", "", () => { etat.profSerie = {code, usage, graine: graine()}; voirSerie(); }));
     }
 
     // Lot « police » : l'appli mesure ses écrans (hauteur de la question, de
