@@ -372,6 +372,35 @@
     .spawn-seg{ flex: 1 1 auto; display:flex; align-items:center; justify-content:center; font-weight:800; font-size: 10px; }
     .spawn-seg + .spawn-seg{ border-left: 1px dashed rgba(0,0,0,0.22); }
 
+    /* Bande au choix (2 à 20) : sélecteur « − 7 + » dans la case sous l’unité. */
+    .custom-stepper{
+      display:flex; align-items:stretch; height:40px; flex:0 0 auto;
+      background:#ffffff; border:1px solid #cbd5e1; border-radius:10px;
+      box-shadow:0 1px 2px rgba(15,23,42,0.08); overflow:hidden;
+      font-family:'Fredoka', sans-serif; user-select:none;
+    }
+    .custom-step{
+      width:22px; border:none; background:#f1f5f9; color:#1e3a8a;
+      font-size:17px; font-weight:800; line-height:1; cursor:pointer; padding:0;
+    }
+    .custom-step:hover:not(:disabled){ background:#dbeafe; }
+    .custom-step:disabled{ color:#cbd5e1; cursor:default; }
+    .custom-step:focus-visible{ outline:2px solid #2563eb; outline-offset:-2px; }
+    .custom-value{
+      width:26px; display:flex; align-items:center; justify-content:center;
+      font-size:16px; font-weight:800; color:#0f172a; font-variant-numeric:tabular-nums;
+    }
+    .custom-piece-slot{ display:flex; align-items:center; flex:0 0 auto; }
+    /* La bande unité s’aligne sur la bande au choix juste en dessous
+       (largeur du sélecteur 72 px + écart 8 px). */
+    body.projection-mode .palette-item[data-denom="1"] .palette-picks{ margin-left:80px; }
+
+    /* Écriture blanche sur fond foncé (dixièmes) : contraste d’au moins 4,5. */
+    .on-dark, .on-dark .text-label, .on-dark .back-one{ text-shadow:none !important; }
+    .on-dark .frac{ filter:none; }
+    .on-dark .frac .bar{ background: rgba(255,255,255,0.92); }
+    body.strips-monochrome .on-dark{ color:#111827 !important; }
+
     .frac.menu{ transform: none; filter: none; font-size: inherit; }
     .frac.menu .bar{ width: 0.9em; height: 2px; margin: 2px 0; background: rgba(0,0,0,0.70); }
 
@@ -404,6 +433,9 @@
        les lecteurs d'écran grâce au title et à l'aria-label du bouton. */
     @media (min-width: 641px) and (max-width: 1500px){
       #header-left{ gap:4px !important; }
+      /* Écran étroit : les outils passent sur une deuxième ligne plutôt que de
+         sortir de l’écran sans ascenseur. */
+      #header-left{ flex-wrap:wrap; row-gap:6px; overflow:visible !important; }
       #selection-actions{ gap:4px !important; }
       #selection-actions button{ padding:8px !important; }
       #selection-actions button > span{ display:none; }
@@ -455,6 +487,7 @@
 
     /* Palette escamotable : sa commande reste dans la barre d’outils. */
     body.palette-collapsed #projection-palette-bar{ display:none !important; }
+    #projection-palette-bar{ justify-content: safe center; }
 
     /* Bandes sans aplats de couleur : captures et impressions noir et blanc.
        Le mode reste purement visuel : les objets et les scènes ne sont pas modifiés. */
@@ -807,6 +840,7 @@
           <ul class="list-disc pl-5 space-y-1">
             <li><b>Main</b> : cliquer une bande pour la sélectionner, puis <b>glisser</b> pour déplacer.</li>
             <li><b>Double-clic</b> sur une bande : la <b>retourner</b> (recto/verso).</li>
+            <li><b>Bande au choix</b> (sous l’unité) : <b>−</b> et <b>+</b> règlent le nombre de parts, de 2 à 20.</li>
             <li><b>Ctrl/Cmd + clic</b> ou <b>Shift + clic</b> : sélectionner plusieurs bandes.</li>
             <li><b>Ctrl/Cmd + glisser sur le vide</b> : sélectionner plusieurs bandes via un rectangle.</li>
             <li><b>Glisser sur le vide</b> : déplacer le plateau.</li>
@@ -833,7 +867,7 @@
             <li><b>Masquer</b> : cacher / afficher le contenu d’une bande ou d’une pièce.</li>
             <li><b>Retourner</b> : passer du recto au verso.</li>
             <li><b>Séparer</b> : découper une bande en pièces.</li>
-            <li><b>Couper</b> : couper en deux quand le double existe, par exemple sixième → douzièmes.</li>
+            <li><b>Couper</b> : couper en deux jusqu’aux vingtièmes, par exemple sixième → douzièmes, septième → quatorzièmes.</li>
             <li><b>Fusionner</b> : regrouper des pièces compatibles, y compris certaines fusions mixtes.</li>
             <li><b>Dupliquer</b> et <b>Supprimer</b> : copier ou retirer la sélection.</li>
             <li><b>N&amp;B</b> : retirer les aplats de couleur des bandes et de la palette pour une capture ou une impression en noir et blanc.</li>
@@ -847,7 +881,7 @@
             <li><b>Suppr</b> (Delete / Backspace) : supprimer les bandes sélectionnées, ou la droite sélectionnée s’il n’y a aucune bande sélectionnée.</li>
             <li><b>Échap</b> : désélectionner.</li>
             <li><b>D</b> : dupliquer ; <b>T</b> : retourner ; <b>S</b> : séparer ; <b>C</b> : couper ; <b>F</b> : fusionner.</li>
-            <li><b>1,2,3,4,5,6,8,0</b> : créer rapidement une bande au centre du plateau (0 = dixième). Le douzième se prend dans la palette.</li>
+            <li><b>1</b> à <b>9</b> et <b>0</b> : créer rapidement une pièce au centre du plateau (1 = unité, 0 = dixième). Les douzièmes et la bande au choix se prennent dans la palette.</li>
             <li><b>?</b> ou <b>F1</b> : ouvrir / fermer cette aide.</li>
           </ul>
         </div>
@@ -861,20 +895,76 @@
 
 
 <script>
-  // --- Configuration couleurs ---
-  const FRACTIONS = [
-    { denom: 1,  name: 'Unité',     color: '#fff7e6', border: '#cbd5e1', text: '#111827' },
-    { denom: 2,  name: 'Demi',      color: '#facc15', border: '#a16207', text: '#111827' },
-    { denom: 3,  name: 'Tiers',     color: '#e9d5ff', border: '#7c3aed', text: '#111827' },
-    { denom: 4,  name: 'Quart',     color: '#84cc16', border: '#3f6212', text: '#111827' },
-    { denom: 5,  name: 'Cinquième', color: '#0ea5e9', border: '#075985', text: '#0b1220' },
-    { denom: 6,  name: 'Sixième',   color: '#f97316', border: '#9a3412', text: '#111827' },
-    { denom: 8,  name: 'Huitième',  color: '#f472b6', border: '#be185d', text: '#111827' },
-    { denom: 10, name: 'Dixième',   color: '#b91c1c', border: '#7f1d1d', text: '#111827' },
-    { denom: 12, name: 'Douzième',  color: '#7dd3fc', border: '#0369a1', text: '#0b1220' },
-  ];
 
   /* BANDES_FRACTIONS_PURE_START */
+  // --- Dénominateurs et couleurs ---
+  // La palette garde ses neuf bandes ; la bande au choix va de 2 à 20.
+  // Couleurs décidées le 05/12/2026, les mêmes dans tous les outils de
+  // fractions du site : elles ne changent plus (des bandes sont imprimées).
+  const MAX_DENOM = 20;
+  const PALETTE_DENOMS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+  const ALLOWED_DENOMS = Array.from({length: MAX_DENOM}, (_, i) => i + 1);
+  const CUSTOM_DENOM_MIN = 2;
+  const CUSTOM_DENOM_DEFAULT = 7;
+  const DENOM_COLORS = {
+    1:'#fff7e6', 2:'#facc15', 3:'#e9d5ff', 4:'#84cc16', 5:'#38bdf8',
+    6:'#f97316', 7:'#99ccff', 8:'#f472b6', 9:'#fca5a5', 10:'#b91c1c',
+    11:'#cc99ff', 12:'#99ffff', 13:'#ffd6a5', 14:'#caffbf', 15:'#2dd4bf',
+    16:'#bdb2ff', 17:'#a8a29e', 18:'#fdffb6', 19:'#4ade80', 20:'#d0f4de'
+  };
+  const UNIT_FRACTION_NAMES = {
+    2:['demi','demis'], 3:['tiers','tiers'], 4:['quart','quarts'],
+    5:['cinquième','cinquièmes'], 6:['sixième','sixièmes'],
+    7:['septième','septièmes'], 8:['huitième','huitièmes'],
+    9:['neuvième','neuvièmes'], 10:['dixième','dixièmes'],
+    11:['onzième','onzièmes'], 12:['douzième','douzièmes'],
+    13:['treizième','treizièmes'], 14:['quatorzième','quatorzièmes'],
+    15:['quinzième','quinzièmes'], 16:['seizième','seizièmes'],
+    17:['dix-septième','dix-septièmes'], 18:['dix-huitième','dix-huitièmes'],
+    19:['dix-neuvième','dix-neuvièmes'], 20:['vingtième','vingtièmes']
+  };
+  const TEXT_DARK = '#111827';
+  const TEXT_LIGHT = '#ffffff';
+
+  function isAllowedDenom(d){
+    return typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= MAX_DENOM;
+  }
+
+  // Bande au choix : un entier de 2 à 20, sinon la valeur par défaut.
+  function normalizeCustomDenom(value, fallback = CUSTOM_DENOM_DEFAULT){
+    return (typeof value === 'number' && Number.isInteger(value) && value >= CUSTOM_DENOM_MIN && value <= MAX_DENOM)
+      ? value
+      : fallback;
+  }
+
+  function relativeLuminance(hex){
+    const h = String(hex || '').replace('#', '');
+    if(!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+    const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map(v => (v <= 0.03928) ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+
+  function contrastRatio(a, b){
+    const la = relativeLuminance(a);
+    const lb = relativeLuminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  // Écriture foncée tant qu'elle se lit bien (contraste d'au moins 4,5), sinon blanche.
+  function textColorForFill(hex){
+    return contrastRatio(hex, TEXT_DARK) >= 4.5 ? TEXT_DARK : TEXT_LIGHT;
+  }
+
+  function fractionConfig(denom){
+    const d = isAllowedDenom(denom) ? denom : 1;
+    const color = DENOM_COLORS[d];
+    const pair = UNIT_FRACTION_NAMES[d];
+    const name = (d === 1) ? 'Unité' : pair[0].charAt(0).toUpperCase() + pair[0].slice(1);
+    const plural = (d === 1) ? 'Unité' : pair[1].charAt(0).toUpperCase() + pair[1].slice(1);
+    return { denom: d, name, plural, color, border: '#000000', text: textColorForFill(color) };
+  }
+
   const LABEL_MODES = new Set(['numeric', 'text', 'percent', 'decimal', 'empty']);
 
   function normalizeLabelMode(mode, fallback='numeric'){
@@ -912,13 +1002,7 @@
       const units = denominator <= 1 ? numerator : numerator / denominator;
       return units === 1 ? 'une unité' : `${frenchCardinal(units)} unités`;
     }
-    const names = {
-      2:['demi','demis'], 3:['tiers','tiers'], 4:['quart','quarts'],
-      5:['cinquième','cinquièmes'], 6:['sixième','sixièmes'],
-      8:['huitième','huitièmes'], 10:['dixième','dixièmes'],
-      12:['douzième','douzièmes']
-    };
-    const pair = names[denominator] || [`${denominator}e`,`${denominator}es`];
+    const pair = UNIT_FRACTION_NAMES[denominator] || [`${denominator}e`,`${denominator}es`];
     return `${frenchCardinal(numerator)} ${numerator === 1 ? pair[0] : pair[1]}`;
   }
 
@@ -953,7 +1037,7 @@
 
   // Audit « données reçues » (15/10/2026) : une scène relue de l'appareil ou
   // d'un fichier importé n'est pas un objet de confiance. Chaque pièce ne garde
-  // qu'un dénominateur de la palette, un type et une face connus, des nombres :
+  // qu'un dénominateur entier de 1 à 20, un type et une face connus, des nombres :
   // le dénominateur s'écrit dans le HTML de l'étiquette, il ne doit jamais
   // être un texte.
   const TOKEN_KINDS = new Set(['band', 'piece']);
@@ -973,6 +1057,60 @@
       }));
   }
   /* BANDES_FRACTIONS_PURE_END */
+
+  const FRACTIONS = PALETTE_DENOMS.map(fractionConfig);
+
+  function paintSegText(seg, cfg){
+    seg.style.color = cfg.text;
+    seg.classList.toggle('on-dark', cfg.text === TEXT_LIGHT);
+  }
+
+  // Place de chaque bande dans la grille de la palette (2 lignes × 5 colonnes).
+  // La bande au choix occupe la case libre sous l’unité.
+  const PALETTE_GRID = {
+    1:{r:1,c:1}, 2:{r:1,c:2}, 3:{r:1,c:3}, 4:{r:1,c:4}, 5:{r:1,c:5},
+    custom:{r:2,c:1}, 6:{r:2,c:2}, 8:{r:2,c:3}, 10:{r:2,c:4}, 12:{r:2,c:5},
+  };
+
+  function layoutPaletteItems(palette){
+    if(!palette || !document.body.classList.contains('projection-mode')) return;
+    palette.querySelectorAll('.palette-item').forEach(item=>{
+      // Nom au-dessus de la bande (affiché seulement en écriture « lettres »).
+      item.classList.add('flex','flex-col','items-start');
+      item.classList.remove('items-center');
+      const lab = item.querySelector('.palette-label');
+      if(lab) lab.classList.add('hidden');
+      const picks = item.querySelector('.palette-picks');
+      if(picks){
+        picks.classList.remove('flex-col','items-start','gap-1','gap-3');
+        picks.classList.add('items-center','flex-nowrap','gap-2');
+      }
+      const pos = PALETTE_GRID[item.dataset.denom];
+      item.style.gridRowStart = pos ? pos.r : '';
+      item.style.gridColumnStart = pos ? pos.c : '';
+    });
+  }
+
+  // Largeur des bandes du menu : 140 px, réduite sur écran étroit pour que
+  // la palette tienne entière (1024 px de large au moins).
+  const MENU_BAND_MAX = 140;
+  const MENU_BAND_MIN = 96;
+  function fitPaletteWidth(){
+    const app = window.app;
+    const palette = document.getElementById('palette');
+    const bar = document.getElementById('projection-palette-bar');
+    if(!app || !palette || !bar || !document.body.classList.contains('projection-mode')) return;
+    const style = getComputedStyle(bar);
+    const avail = bar.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0);
+    if(!(avail > 0)) return;
+    let w = MENU_BAND_MAX;
+    const rebuild = () => { app.menuBandW = w; try{ app.buildPalette(); }catch(_){} };
+    rebuild();
+    while(palette.getBoundingClientRect().width > avail && w > MENU_BAND_MIN){
+      w -= 4;
+      rebuild();
+    }
+  }
 
   const SCENES_KEY = 'fractionstrips_scenes_v1';
 
@@ -999,48 +1137,15 @@
 
         // Mise en page projection : palette compacte en 2 lignes (blocs horizontaux)
 // Ligne 1 : unité, 1/2, 1/3, 1/4, 1/5
-// Ligne 2 : 1/6, 1/8, 1/10, 1/12
-// En projection on réduit la largeur des bandes du menu pour que tout rentre sans prendre trop de hauteur.
-if(window.app){
-  const desired = 140;
-  if(window.app.menuBandW !== desired){
-    window.app.menuBandW = desired;
-    try{ window.app.buildPalette(); }catch(_){}
-  }
-}
-
+// Ligne 2 : bande au choix, 1/6, 1/8, 1/10, 1/12
 palette.classList.remove('flex','flex-col','gap-3','px-3','px-0');
 palette.classList.remove('flex-row','items-start','gap-4','flex-nowrap');
 palette.classList.add('inline-grid','grid-cols-[repeat(5,max-content)]','grid-rows-2','gap-x-4','gap-y-1','content-start','items-center','justify-items-start','px-0');
 
-// Chaque item : duo horizontal (bande + pièce), sans libellé
-palette.querySelectorAll('.palette-item').forEach(item=>{
-  item.classList.remove('flex-col');
-  item.classList.add('flex','items-center');
-
-  const lab = item.querySelector('.palette-label');
-  if(lab) lab.classList.add('hidden');
-
-  const picks = item.querySelector('.palette-picks');
-  if(picks){
-    picks.classList.remove('flex-col','items-start','gap-1');
-    picks.classList.add('items-center','flex-nowrap','gap-2');
-    picks.classList.remove('gap-3');
-  }
-
-  const denom = parseInt(item.dataset.denom || '', 10);
-  const map = {
-    1:{r:1,c:1}, 2:{r:1,c:2}, 3:{r:1,c:3}, 4:{r:1,c:4}, 5:{r:1,c:5},
-    6:{r:2,c:2}, 8:{r:2,c:3}, 10:{r:2,c:4}, 12:{r:2,c:5},
-  };
-  if(map[denom]){
-    item.style.gridRowStart = map[denom].r;
-    item.style.gridColumnStart = map[denom].c;
-  }else{
-    item.style.gridRowStart = '';
-    item.style.gridColumnStart = '';
-  }
-});
+// Chaque item : duo horizontal (bande + pièce), sans libellé ; la largeur des
+// bandes s’adapte à l’écran (fitPaletteWidth), la grille ne bouge pas.
+layoutPaletteItems(palette);
+fitPaletteWidth();
       }else{
         bar.classList.add('hidden');
 
@@ -1113,6 +1218,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
     if(label) label.textContent = 'Bandes';
 
     requestAnimationFrame(()=>{
+      if(!isCollapsed) fitPaletteWidth();
       if(window.app){
         try{ window.app.updateTransform?.(); }catch(_){}
         try{ window.app.updateNumberLineEl?.(); }catch(_){}
@@ -1170,6 +1276,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       pan: {...app.pan},
       scale: app.scale,
       labelMode: app.labelMode,
+      customDenom: app.customDenom,
       numberLine: app.serializeNumberLine?.() || null
     };
   }
@@ -1178,13 +1285,15 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
     if(!snap || !Array.isArray(snap.tokens)) throw new Error('Snapshot invalide');
     if(pushUndo) app.saveState();
     app.clearAllTokens(false);
-    app.tokens = normalizeTokenLabelModes(sanitizeSnapshotTokens(snap.tokens, FRACTIONS.map(f => f.denom)), snap.labelMode || 'numeric');
+    app.tokens = normalizeTokenLabelModes(sanitizeSnapshotTokens(snap.tokens, ALLOWED_DENOMS), snap.labelMode || 'numeric');
     app.nextId = snap.nextId || (Math.max(0, ...app.tokens.map(t=>t.id)) + 1);
     app.topZ = snap.topZ || 200;
     app.selectedId = snap.selectedId ?? null;
     app.pan = snap.pan || {x:0,y:0};
     app.scale = snap.scale || 1;
     app.labelMode = normalizeLabelMode(snap.labelMode);
+    // Séance sans bande au choix (enregistrée avant) : septièmes par défaut.
+    app.customDenom = normalizeCustomDenom(snap.customDenom);
     if(app.numberLine){
       app.numberLine = app.normalizeNumberLineState(snap.numberLine || {});
     }
@@ -1279,6 +1388,12 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
   }
 
   function setupExtraUI(app){
+    // Écran redimensionné : la palette se réajuste pour tenir entière.
+    let fitRAF = null;
+    window.addEventListener('resize', () => {
+      if(fitRAF) cancelAnimationFrame(fitRAF);
+      fitRAF = requestAnimationFrame(() => { fitRAF = null; fitPaletteWidth(); });
+    });
     // Boutons barre du haut
     document.getElementById('btn-help')?.addEventListener('click', ()=> toggleHelp(true));
     document.getElementById('btn-help-close')?.addEventListener('click', ()=> toggleHelp(false));
@@ -1401,6 +1516,8 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       this.drawPoints = [];
       this.basePenPx = 2.55;
       this.menuBandW = 170; // largeur (px) des bandes dans la palette
+      this.customDenom = CUSTOM_DENOM_DEFAULT; // bande au choix (2 à 20)
+      this._customDenomUndoArmed = false;
       this.strokes = [];
       this._currentStroke = null;
 
@@ -1448,7 +1565,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
 
       this._nlRAF = null;
 
-      this.DENOM_SET = new Set(FRACTIONS.map(f => f.denom));
+      this.DENOM_SET = new Set(ALLOWED_DENOMS);
 
       this.buildPalette();
       this.initUI();
@@ -1506,7 +1623,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
 
     normalizeNumberLineState(raw){
       const source = raw && typeof raw === 'object' ? raw : {};
-      const allowedDenoms = new Set([0, 1, ...FRACTIONS.map(f => f.denom)]);
+      const allowedDenoms = new Set([0, ...ALLOWED_DENOMS]);
       let rows = Array.isArray(source.rows)
         ? source.rows.map((row, index) => ({
             id: Number.isFinite(Number(row?.id)) ? Number(row.id) : index + 1,
@@ -1553,6 +1670,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
     }
 
     saveState(){
+      this._customDenomUndoArmed = false;
       const snapshot = {
         tokens: this.tokens.map(t => ({
           id:t.id, 
@@ -1572,6 +1690,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
         pan: {...this.pan},
         scale: this.scale,
         labelMode: this.labelMode,
+        customDenom: this.customDenom,
         numberLine: this.serializeNumberLine()
       };
       this.history.push(snapshot);
@@ -1602,6 +1721,8 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       this.pan = snap.pan;
       this.scale = snap.scale;
       this.labelMode = normalizeLabelMode(snap.labelMode);
+      this.customDenom = normalizeCustomDenom(snap.customDenom, this.customDenom);
+      this._customDenomUndoArmed = false;
       if(snap.numberLine && this.numberLine){
         this.numberLine = this.normalizeNumberLineState(snap.numberLine);
       }
@@ -1617,16 +1738,13 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
     }
 
     getTextLabel(denom){
-      const map = {
-        1: 'une unité', 2: 'un demi', 3: 'un tiers', 4: 'un quart',
-        5: 'un cinquième', 6: 'un sixième', 8: 'un huitième', 10: 'un dixième',
-        12: 'un douzième'
-      };
-      return map[denom] || '';
+      if(denom === 1) return 'une unité';
+      const pair = UNIT_FRACTION_NAMES[denom];
+      return pair ? `un ${pair[0]}` : '';
     }
 
     isRotatedText(denom){
-      return (denom >= 5 && denom !== 7 && denom !== 9); 
+      return denom >= 5;
     }
 
     getLabelHTML(denom, isBackOfBand = false, requestedMode = this.labelMode){
@@ -1648,7 +1766,11 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
         const rotated = this.isRotatedText(denom);
         let fs;
         if(rotated){
-           if(denom >= 12) fs = '9px';
+           if(denom >= 13){
+             // « un dix-septième » doit tenir dans la hauteur de la bande.
+             fs = Math.max(6, Math.min(9, Math.floor((this.stripH - 8) / (txt.length * 0.56)))) + 'px';
+           }
+           else if(denom >= 12) fs = '9px';
            else if(denom >= 10) fs = '10px';
            else if(denom === 8) fs = '10px';
            else if(denom === 6) fs = '11px';
@@ -1659,25 +1781,19 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
         const cls = rotated ? 'text-label text-rotated' : 'text-label';
         return `<span class="${cls}" style="font-size:${fs};">${txt}</span>`;
       } 
-      else if(mode === 'percent'){
+      else if(mode === 'percent' || mode === 'decimal'){
         const txt = formatRationalLabel(1, denom, mode);
-        let fs = '14px';
-        if(denom >= 12) fs = '9px';
-        else if(denom >= 10) fs = '10px';
-        else if(denom >= 8) fs = '10px';
-        else if(denom >= 6) fs = '11px';
-        else if(denom === 5) fs = '12px';
-        return `<span class="text-label" style="font-size:${fs};">${txt}</span>`;
-      }
-      else if(mode === 'decimal'){
-        const txt = formatRationalLabel(1, denom, mode);
-        let fs = '15px';
-        if(denom >= 12) fs = '9px';
-        else if(denom >= 10) fs = '10px';
-        else if(denom >= 8) fs = '10px';
-        else if(denom >= 6) fs = '11px';
-        else if(denom === 5) fs = '12px';
-        return `<span class="text-label" style="font-size:${fs};">${txt}</span>`;
+        let px = (mode === 'percent') ? 14 : 15;
+        if(denom >= 12) px = 9;
+        else if(denom >= 10) px = 10;
+        else if(denom >= 8) px = 10;
+        else if(denom >= 6) px = 11;
+        else if(denom === 5) px = 12;
+        // Une écriture plus large que sa part (≈ 8,33 % des douzièmes) se
+        // met à la verticale, comme dans la palette.
+        const rotated = (txt.length * 0.56 * px) > (this.unitW / denom - 6);
+        const cls = rotated ? 'text-label text-rotated' : 'text-label';
+        return `<span class="${cls}" style="font-size:${px}px;">${txt}</span>`;
       }
       else {
         if(denom === 1) return `<span class="back-one">1</span>`;
@@ -1690,12 +1806,16 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       if(mode === 'empty') return 0;
       if(mode !== 'numeric') return 16;
       if(kind === 'piece'){
+        if(denom >= 16) return 11;
+        if(denom >= 13) return 12;
         if(denom >= 12) return 13;
         if(denom >= 10) return 14;
         if(denom >= 8) return 15;
         if(denom >= 6) return 16;
         return 17;
       }
+      if(denom >= 16) return 11;
+      if(denom >= 13) return 12;
       if(denom >= 12) return 14;
       if(denom >= 10) return 15;
       if(denom >= 8) return 16;
@@ -1707,6 +1827,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       const mode = normalizeLabelMode(requestedMode, this.labelMode);
       if(mode === 'empty') return 0;
       if(mode === 'numeric'){
+        if(denom >= 13) return 7;
         if(denom >= 12) return 8;
         if(denom >= 10) return 9;
         if(denom >= 8) return 10;
@@ -1737,9 +1858,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
         row.dataset.denom = String(f.denom);
         const label = document.createElement('div');
         label.className = 'palette-label text-xs font-bold text-slate-500 mb-1 ml-1 capitalize';
-        let text = f.name;
-        if(f.denom > 1 && !text.endsWith('s')) text += 's';
-        label.textContent = text;
+        label.textContent = f.plural;
         row.appendChild(label);
         const picks = document.createElement('div');
         picks.className = 'palette-picks flex items-center gap-3 flex-nowrap';
@@ -1748,10 +1867,85 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
         row.appendChild(picks);
         this.palette.appendChild(row);
       });
+      this.palette.appendChild(this.buildCustomPaletteItem());
+      layoutPaletteItems(this.palette);
+    }
+
+    // Bande au choix : « − 7 + », la bande, la pièce. La case garde la même
+    // largeur quel que soit le nombre de parts (rien ne bouge autour).
+    buildCustomPaletteItem(){
+      const d = this.customDenom;
+      const cfg = fractionConfig(d);
+      const row = document.createElement('div');
+      row.className = 'palette-item palette-custom flex flex-col';
+      row.dataset.denom = 'custom';
+      const label = document.createElement('div');
+      label.className = 'palette-label text-xs font-bold text-slate-500 mb-1 ml-1';
+      label.textContent = `${cfg.plural} (au choix)`;
+      row.appendChild(label);
+
+      const picks = document.createElement('div');
+      picks.className = 'palette-picks flex items-center gap-3 flex-nowrap';
+
+      const stepper = document.createElement('div');
+      stepper.className = 'custom-stepper';
+      stepper.setAttribute('role', 'group');
+      stepper.setAttribute('aria-label', 'Bande au choix : nombre de parts');
+      const minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'custom-step';
+      minus.textContent = '−';
+      minus.disabled = d <= CUSTOM_DENOM_MIN;
+      minus.title = 'Une part de moins';
+      minus.setAttribute('aria-label', 'Une part de moins');
+      const value = document.createElement('span');
+      value.className = 'custom-value';
+      value.textContent = String(d);
+      value.setAttribute('aria-live', 'polite');
+      value.title = `${d} parts`;
+      const plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'custom-step';
+      plus.textContent = '+';
+      plus.disabled = d >= MAX_DENOM;
+      plus.title = 'Une part de plus';
+      plus.setAttribute('aria-label', 'Une part de plus');
+      minus.addEventListener('click', () => this.setCustomDenom(this.customDenom - 1, 'minus'));
+      plus.addEventListener('click', () => this.setCustomDenom(this.customDenom + 1, 'plus'));
+      stepper.append(minus, value, plus);
+      picks.appendChild(stepper);
+
+      picks.appendChild(this.makeSpawnTile(d, 'band'));
+      const slot = document.createElement('div');
+      slot.className = 'custom-piece-slot';
+      const menuBandW = this.menuBandW || 170;
+      slot.style.width = Math.max(18, Math.round(menuBandW / CUSTOM_DENOM_MIN)) + 'px';
+      slot.appendChild(this.makeSpawnTile(d, 'piece'));
+      picks.appendChild(slot);
+      row.appendChild(picks);
+      return row;
+    }
+
+    setCustomDenom(value, focus){
+      const next = normalizeCustomDenom(value, this.customDenom);
+      if(next === this.customDenom) return;
+      // Une série de clics sur − / + ne fait qu’une seule étape d’annulation.
+      if(!this._customDenomUndoArmed){
+        this.saveState();
+        this._customDenomUndoArmed = true;
+      }
+      this.customDenom = next;
+      this.buildPalette();
+      this.updateNumberLineGradUI();
+      if(focus){
+        const btn = this.palette.querySelector(`.palette-custom .custom-step:${focus === 'minus' ? 'first-child' : 'last-child'}`);
+        const target = (btn && !btn.disabled) ? btn : this.palette.querySelector('.palette-custom .custom-step:not(:disabled)');
+        try{ target?.focus({preventScroll:true}); }catch(_){}
+      }
     }
 
     getFractionConfig(denom){
-      return FRACTIONS.find(f => f.denom === denom) || FRACTIONS[0];
+      return fractionConfig(denom);
     }
 
     makeSpawnTile(denom, kind){
@@ -1770,10 +1964,14 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       tile.style.width = w + 'px';
       
       const segCount = (kind === 'band') ? denom : 1;
+      // Bande du menu : une part de moins de 9 px reste sans écriture
+      // (vingtièmes) ; la pièce à côté porte l’écriture.
+      const segTooNarrow = kind === 'band' && (w / segCount) < 9;
       for(let i=0;i<segCount;i++){
         const seg = document.createElement('div');
         seg.className = 'spawn-seg';
-        seg.style.color = cfg.text;
+        paintSegText(seg, cfg);
+        if(segTooNarrow){ tile.appendChild(seg); continue; }
         
         const fsMenu = this.menuLabelFontSize(denom, this.labelMode);
         seg.style.fontSize = fsMenu + 'px';
@@ -1783,7 +1981,14 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
           if(label){
             label.style.fontSize = `${fsMenu}px`;
             const compactVertical = denom >= 6 && (this.labelMode === 'percent' || this.labelMode === 'decimal');
-            if(compactVertical) label.classList.add('text-rotated');
+            // Écriture plus large que sa part (palette réduite sur écran étroit) :
+            // à la verticale, et plus petite si elle dépasse la hauteur de la bande.
+            const estimated = label.textContent.length * 0.56 * fsMenu;
+            const tooWide = estimated > (w / segCount) - 3;
+            if(compactVertical || tooWide){
+              label.classList.add('text-rotated');
+              if(estimated > 36) label.style.fontSize = `${Math.max(5, Math.floor(36 / (label.textContent.length * 0.56)))}px`;
+            }
           }
         }
         tile.appendChild(seg);
@@ -1813,7 +2018,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       for(let i=0;i<segCount;i++){
         const seg = document.createElement('div');
         seg.className = 'seg';
-        seg.style.color = cfg.text;
+        paintSegText(seg, cfg);
         seg.style.fontSize = `${fs}px`;
         if(side === 'front'){
           seg.innerHTML = this.getLabelHTML(denom, false);
@@ -2016,7 +2221,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       const row = this.getSelectedNumberLineRow();
       if(!row) return;
       const d = Number(denom || 0);
-      const allowed = new Set([0, 1, ...FRACTIONS.map(f => f.denom)]);
+      const allowed = new Set([0, ...ALLOWED_DENOMS]);
       const next = allowed.has(d) ? d : 0;
       if(next === row.gradDenom) return;
       this.saveState();
@@ -2030,6 +2235,20 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       if(!sel || !this.numberLine) return;
       const row = this.getSelectedNumberLineRow();
       const d = Number(row?.gradDenom || 0);
+      // Le menu propose aussi la bande au choix en cours (et la graduation de la
+      // droite sélectionnée si elle vient d’une autre valeur).
+      const wanted = [...new Set([0, ...PALETTE_DENOMS, this.customDenom, d])]
+        .filter(v => v === 0 || isAllowedDenom(v))
+        .sort((a, b) => a - b);
+      const current = [...sel.options].map(o => Number(o.value));
+      if(wanted.join(',') !== current.join(',')){
+        sel.replaceChildren(...wanted.map(v => {
+          const o = document.createElement('option');
+          o.value = String(v);
+          o.textContent = v === 0 ? 'Grad. —' : (v === 1 ? 'Grad. 1' : `Grad. 1/${v}`);
+          return o;
+        }));
+      }
       sel.disabled = !row;
       sel.value = String(d);
       if(d === 0) sel.title = 'Graduation : aucune';
@@ -2416,7 +2635,9 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
             Digit4: 4, Numpad4: 4,
             Digit5: 5, Numpad5: 5,
             Digit6: 6, Numpad6: 6,
+            Digit7: 7, Numpad7: 7,
             Digit8: 8, Numpad8: 8,
+            Digit9: 9, Numpad9: 9,
             Digit0: 0, Numpad0: 0,
           };
           if(e.code in map){
@@ -2438,6 +2659,7 @@ palette.querySelectorAll('.palette-item').forEach(item=>{
       document.body.classList.toggle('show-text-labels', this.labelMode === 'text');
       this.updateModeUI();
       this.buildPalette();
+      fitPaletteWidth();
     }
 
     updateModeUI(){
@@ -2778,7 +3000,7 @@ window.addEventListener('resize', () => {
       for(let i=0;i<segCountFront;i++){
         const seg = document.createElement('div');
         seg.className = 'seg';
-        seg.style.color = cfg.text;
+        paintSegText(seg, cfg);
         seg.style.fontSize = `${this.fontSizeFor(token.denom, token.kind, token.labelMode)}px`;
         seg.innerHTML = this.getLabelHTML(token.denom, false, token.labelMode);
         faceFront.appendChild(seg);
@@ -2786,7 +3008,7 @@ window.addEventListener('resize', () => {
 
       const backSeg = document.createElement('div');
       backSeg.className = 'seg';
-      backSeg.style.color = cfg.text;
+      paintSegText(backSeg, cfg);
       
       const isBandBack = (token.kind === 'band' || token.denom === 1);
       backSeg.style.fontSize = `${this.fontSizeFor(isBandBack ? 1 : token.denom, isBandBack ? 'band' : 'piece', token.labelMode)}px`;
@@ -4174,6 +4396,7 @@ for(let i=0;i<this.tokens.length;i++){
       const hasDuplicate = denoms.some((d, i) => denoms.indexOf(d) !== i);
       if(hasDuplicate) throw new Error('Dénominateur dupliqué dans FRACTIONS');
       if(!denoms.includes(12)) throw new Error('Douzièmes absents de FRACTIONS');
+      if(ALLOWED_DENOMS.some(d => !DENOM_COLORS[d] || (d > 1 && !UNIT_FRACTION_NAMES[d]))) throw new Error('Couleur ou nom manquant (1 à 20)');
     }catch(err){
       console.error('[SelfTest] Erreur vérifications:', err);
       return { ok:false, missing:[], err };

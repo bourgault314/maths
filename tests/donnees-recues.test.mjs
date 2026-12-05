@@ -58,7 +58,7 @@ test("Solèy v1 (page non reliée) : même nettoyage des fruits", async () => {
 // ------------------------------------------------------ Bandes de fractions
 test("Bandes de fractions : une scène relue ne garde que des pièces de la palette (dénominateur de la liste, nombres)", async () => {
   const html = await lire("outils/fractions/bandes_fractions.html");
-  assert.match(html, /app\.tokens = normalizeTokenLabelModes\(sanitizeSnapshotTokens\(snap\.tokens, FRACTIONS\.map\(f => f\.denom\)\), snap\.labelMode \|\| 'numeric'\);/);
+  assert.match(html, /app\.tokens = normalizeTokenLabelModes\(sanitizeSnapshotTokens\(snap\.tokens, ALLOWED_DENOMS\), snap\.labelMode \|\| 'numeric'\);/);
   const bloc = html.match(/\/\* BANDES_FRACTIONS_PURE_START \*\/([\s\S]*?)\/\* BANDES_FRACTIONS_PURE_END \*\//);
   assert.ok(bloc, "le bloc de fonctions pures doit rester extractible");
   const contexte = vm.createContext({});
