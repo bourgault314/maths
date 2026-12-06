@@ -483,10 +483,13 @@
           apres: ["100 cm + 100 cm + 100 cm", "= 300 cm"]},
         {etiquette: "Je représente", question: {avant: "4 kg =", reponse: "4 000", apres: "g"},
           relation: ["1 kg = 1 000 g", "donc 4 kg = 4 × 1 000 g"],
-          aide: {type: "glisse-nombre", nombre: "4", rangs: 3, sens: "×", calcul: "4 × 1 000"},
-          apres: ["Le 4 glisse de 3 colonnes : 4 × 1 000 = 4 000.", "Donc 4 kg = 4 000 g."]},
+          // (06/12/2026, choix de Gwenaël : un seul tableau dans les leçons, celui
+          // où l'unité glisse. Le tableau où le nombre glisse est remplacé par
+          // les barres et le calcul ; la relation reste écrite au-dessus.)
+          aide: {type: "barres", n: 4, grande: "kg", petite: "g", facteur: 1000},
+          apres: ["4 × 1 000 g", "= 4 000 g"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "5 L =", reponse: "500", apres: "cL"},
-          consigne: "Le nombre ne bouge pas :\nc'est l'unité qui change de place.",
+          relation: ["1 L = 100 cL", "donc 5 L = 5 × 100 cL = 500 cL"],
           aide: {type: "glisse-unite", grandeur: "contenance", nombre: "5", de: "L", vers: "cL"},
           apres: ["Je glisse l'unité de L à cL.", "Le 5 reste sous L, les 0 remplissent dL et cL."]}
       ],
@@ -505,10 +508,10 @@
           apres: ["5 paquets de 100 cm", "= 5 m"]},
         {etiquette: "Je représente", question: {avant: "3 000 g =", reponse: "3", apres: "kg"},
           relation: ["1 kg = 1 000 g", "donc 3 000 g = 3 000 ÷ 1 000 kg"],
-          aide: {type: "glisse-nombre", nombre: "3000", rangs: 3, sens: "÷", calcul: "3 000 ÷ 1 000"},
-          apres: ["Les chiffres glissent de 3 colonnes : 3 000 ÷ 1 000 = 3.", "Donc 3 000 g = 3 kg."]},
+          aide: {type: "barres", n: 3, grande: "kg", petite: "g", facteur: 1000, regrouper: true},
+          apres: ["3 paquets de 1 000 g", "= 3 kg"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "40 mm =", reponse: "4", apres: "cm"},
-          consigne: "Le nombre ne bouge pas :\nc'est l'unité qui change de place.",
+          relation: ["1 cm = 10 mm", "donc 40 mm = 40 ÷ 10 cm = 4 cm"],
           aide: {type: "glisse-unite", grandeur: "longueur", nombre: "40", de: "mm", vers: "cm"},
           apres: ["Je glisse l'unité de mm à cm.", "Le 4 est sous cm : 40 mm = 4 cm."]}
       ],
@@ -1504,10 +1507,10 @@
           legende: "3,5 m : trois mètres et un demi-mètre."},
         {etiquette: "Je représente", question: {avant: "2,4 L =", reponse: "24", apres: "dL"},
           relation: ["1 L = 10 dL", "donc 2,4 L = 2,4 × 10 dL"],
-          aide: {type: "glisse-nombre", nombre: "2,4", rangs: 1, sens: "×", calcul: "2,4 × 10"},
-          apres: ["Le 4 glisse aux unités :", "un dixième devient une unité."]},
+          aide: {type: "barres", n: 2, reste: "0,4", grande: "L", petite: "dL", facteur: 10},
+          apres: ["20 dL + 4 dL", "= 24 dL"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "45 cm =", reponse: "0,45", apres: "m"},
-          consigne: "La virgule repère le chiffre des unités.",
+          relation: ["1 m = 100 cm", "donc 45 cm = 45 ÷ 100 m = 0,45 m"],
           aide: {type: "glisse-unite", grandeur: "longueur", nombre: "45", de: "cm", vers: "m", pale: false},
           apres: ["Sous m, le 0 : le chiffre des unités.", "La virgule le suit : 0,45 m."]}
       ],
