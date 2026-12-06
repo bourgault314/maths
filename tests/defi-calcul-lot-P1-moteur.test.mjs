@@ -58,7 +58,7 @@ test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gag
   ["classes", "ceinture"].forEach(cle => assert.ok(!(cle in P.SEUILS), `SEUILS.${cle} n'existe plus`));
   ["classeDe", "classeEleve", "definirClasse", "calculsDuTestDeCeinture", "appliquerTestCeinture"].forEach(nom => assert.equal(P[nom], undefined, `${nom} n'existe plus`));
   assert.ok(!("classe" in P.creerParcours()), "pas de classe dans la progression");
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7}, "pas de classe dans les réglages"); // (lot « le jour validé » : la 5e)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8}, "pas de classe dans les réglages"); // (lot « le jour validé » : la 5e ; lot « ouvrir la 4e » : la 4e)
   assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: 15, etage: 3, classe: 8}}), {minutes: 15, palier: 3}, "une classe envoyée est ignorée");
 });
 
@@ -66,7 +66,7 @@ test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gag
 
 test("tout ouvert : un élève neuf a tous les étages ouverts, la première étoile de chaque ligne à gagner (sauf lien « d'abord »)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.equal(carte.etages.length, 7); // (lot « le jour validé » : la 5e aussi)
+  assert.equal(carte.etages.length, 8); // (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
   carte.etages.forEach(e => assert.equal(e.ouvert, true, `étage ${e.etage} ouvert`));
   carte.etages.forEach(e => e.lignes.forEach(l => {
     assert.ok(["aGagner", "fermee"].includes(l.etoiles[0].etat));

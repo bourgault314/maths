@@ -126,17 +126,17 @@ async function pageProf(nav, s, largeur, hauteur) {
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot « le jour validé »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : une classe sans réglage voit la 5e`, async () => {
+    await cas(`${format} carte : une classe sans réglage voit la 5e (lot « ouvrir la 4e » : et la 4e)`, async () => {
       const s = await ouvrirCarte(nav, base, largeur, hauteur);
       await photo(s.p, `${format}-carte`);
       const onglets = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => o.textContent.trim()));
-      if (!AVANT) assert.equal(onglets.length, 7, onglets.join(" | "));
+      if (!AVANT) assert.equal(onglets.length, 8, onglets.join(" | ")); // (lot « ouvrir la 4e » : huit)
       await s.p.evaluate(() => { const o = [...document.querySelectorAll("#carte-etages .ck-onglet")].pop(); o.click(); });
       await s.p.clock.runFor(300); await s.p.waitForTimeout(50);
       await photo(s.p, `${format}-carte-dernier-onglet`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 5e · 0 étoile sur 28/, porteur);
+        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur); // (lot « ouvrir la 4e » : la dernière, la 4e)
       }
       await large(s.p, "la carte");
       assert.deepEqual(s.erreurs, []);
@@ -151,7 +151,7 @@ async function pageProf(nav, s, largeur, hauteur) {
     const s = await demarrerServeur({"Inès": ines, "Noé": P.creerParcours()});
     const nomA1 = CORE.moduleDe("A1").nom;
     for (const [format, largeur, hauteur] of FORMATS) {
-      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 5e par défaut`, async () => {
+      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 4e par défaut (lot « ouvrir la 4e »)`, async () => {
         const {ctx, page, erreurs} = await pageProf(nav, s, largeur, hauteur);
         await page.evaluate(() => document.getElementById("regler-appli").click());
         await page.waitForTimeout(600);
@@ -163,7 +163,7 @@ async function pageProf(nav, s, largeur, hauteur) {
           // (Lot 4e-A1 : seule la 4e est « en préparation ».)
           assert.doesNotMatch(reglage, /5e \(en préparation\)/);
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "7", "le défaut : la 5e");
+          assert.equal(coche, "8", "le défaut : la 4e (lot « ouvrir la 4e »)");
         }
         await large(page, "le réglage");
         assert.deepEqual(erreurs, []);
@@ -179,7 +179,9 @@ async function pageProf(nav, s, largeur, hauteur) {
         await page.evaluate(() => document.getElementById("dc-ouest").scrollIntoView({block: "start"}));
         await photo(page, `prof-${format}-grille`);
         if (!AVANT) {
-          assert.equal(onglets[onglets.length - 1], "5e · 28", onglets.join(" | "));
+          // (Lot « ouvrir la 4e » : la 4e est la dernière ; la 5e dit toujours « 5e ».)
+          assert.ok(onglets.includes("5e · 28"), onglets.join(" | "));
+          assert.equal(onglets[onglets.length - 1], "4e · 31", onglets.join(" | "));
           assert.ok(onglets.every(t => !/^\d+ ·/.test(t)), onglets.join(" | "));
         }
         assert.deepEqual(erreurs, []);

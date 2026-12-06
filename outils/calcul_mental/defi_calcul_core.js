@@ -20712,7 +20712,8 @@
     const lignes = [{texte: `${pc(10)} de ${f(N)} = ${f(N)} ÷ 10 = `, valeur: f(dix)}];
     const etapes = [[`${pc(10)} de ${f(N)} = ?`, dix]];
     if (demi) {
-      lignes.push({texte: `${pc(5)} = ? ÷ 2 = `, texteVu: `${pc(5)} = ${f(dix)} ÷ 2 = `, valeur: f(cinq)});
+      // (Relecture Codex du 06/12 : « 5 % = 6 ÷ 2 » était faux — 5 % de 60.)
+      lignes.push({texte: `${pc(5)} de ${f(N)} = ? ÷ 2 = `, texteVu: `${pc(5)} de ${f(N)} = ${f(dix)} ÷ 2 = `, valeur: f(cinq)});
       etapes.push([`${f(dix)} ÷ 2 = ?`, cinq]);
     }
     if (k >= 1) {
@@ -20732,7 +20733,7 @@
     return b2Calcul("P3", 1, forme, texte, r, {t, N, k, demi, dix,
       image: {outil: "gabarit-pourcent", mode: "composer", N, t, r, lignes},
       etapes, phrase, consigne: `${pc(t)} = ${decoupe}`},
-    {dix: k > 1 || demi ? dix : -1, rang: r * 10, reste: N - r, recopie: t});
+    {dix: k > 1 || demi ? dix : -999, rang: r * 10, reste: N - r, recopie: t});
   }
   function p31Vivier() {
     const v = {"co-diz": [], "co-cinq": [], "co-demi": [], "co-dec": []};
@@ -20769,7 +20770,7 @@
     return b2Calcul("P3", 2, forme, texte, t, {t, N, dix, cases,
       image: {outil: "gabarit-pourcent", mode: "cherche", N, t, r, lignes},
       etapes, phrase, consigne: `${f(r)} = ?/100 × ${f(N)}`},
-    {cases: cases !== t ? cases : -1, envers: exact(N / r * 100), reste: 100 - t});
+    {cases: cases !== t ? cases : -999, envers: exact(N / r * 100), reste: 100 - t});
   }
   function p32Vivier() {
     const v = {"ch-case": [], "ch-prog": [], "ch-grand": []};
@@ -21302,7 +21303,9 @@
     + Math.min(999, Math.round((Array.isArray(calcul.reponse) ? calcul.reponse : [calcul.reponse]).reduce((s, r) => s + Math.abs(r), 0) * 10));
 
   // ------------------------------------------------- les erreurs connues
-  const b2Vaut = (reponse, v) => typeof v === "number" && v !== -999 && v !== -1 && memeNombre(reponse, v);
+  // (Relecture Codex du 06/12 : −1 est une vraie réponse fausse — « rien »
+  // s'écrit −999, jamais −1.)
+  const b2Vaut = (reponse, v) => typeof v === "number" && v !== -999 && memeNombre(reponse, v);
   const B2_ERREURS = Object.freeze([
     Object.freeze({
       c: 1, nom: "10 % seulement",

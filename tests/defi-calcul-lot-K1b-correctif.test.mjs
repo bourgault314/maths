@@ -417,8 +417,9 @@ function fauxStockage() {
 
 test("DÉTAIL — l'ancien `palier` écrit `2.0` dans le texte JSON vaut 2 pour les deux lecteurs du navigateur (le moteur, l'onglet) : CM1, l'étage 4", () => {
   // Le texte tel qu'il arrive : JSON.parse ne distingue pas 2.0 de 2.
-  // (Lot « le jour validé » : « tout » et le défaut, c'est 7 — la 5e.)
-  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 7], ["2", 4], ["2e0", 4], ["2.5", 7], ["\"2\"", 7], ["0.0", 7], ["5.0", 7]].forEach(([texte, etage]) => {
+  // (Lot « le jour validé » : « tout » et le défaut, c'est 7 — la 5e ; lot
+  // « ouvrir la 4e » : 8, la 4e.)
+  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 8], ["2", 4], ["2e0", 4], ["2.5", 8], ["\"2\"", 8], ["0.0", 8], ["5.0", 8]].forEach(([texte, etage]) => {
     const lu = JSON.parse(`{"defi-calcul": {"palier": ${texte}}}`);
     assert.equal(P.reglagesDeSeance(lu).palier, etage, `le moteur, palier ${texte}`);
     const stockage = fauxStockage();

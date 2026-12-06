@@ -56,7 +56,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(cinquieme, "réglé à 7 : la 5e");
   assert.equal(cinquieme.total, 28); // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
-  assert.equal(P.reglagesParDefaut().palier, 7, "lot « le jour validé » : le défaut est la 5e");
+  assert.equal(P.reglagesParDefaut().palier, 8, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e");
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)

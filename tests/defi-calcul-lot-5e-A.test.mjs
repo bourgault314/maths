@@ -331,24 +331,26 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est finie,
 // elle n'est plus cachée — le défaut devient 7 (voir
 // defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
-test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e, 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
-  assert.equal(P.SEUILS.seance.paliers, 7, "le défaut");
+test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (la 4e depuis le lot « ouvrir la 4e »), 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
+  assert.equal(P.SEUILS.seance.paliers, 8, "le défaut (lot « ouvrir la 4e » : la 4e)");
   assert.equal(P.SEUILS.seance.etagesMax, 8, "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle)");
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 8, "lot 4e-A1 : 8 se règle");
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 9}}).palier, 7, "9 n'existe pas encore : le défaut");
-  assert.equal(P.reglagesDeSeance({}).palier, 7);
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 9}}).palier, 8, "9 n'existe pas encore : le défaut");
+  assert.equal(P.reglagesDeSeance({}).palier, 8);
+  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7, "lot « ouvrir la 4e » : 7 se règle");
   const p = P.creerParcours();
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   // L'étage 9 est déclaré, sans étoile : jamais montré. (Lot 4e-A1 : le 8
   // a ses étoiles, caché par défaut — tests/defi-calcul-lot-4e-A1.test.mjs.)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 8}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"]]);
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6, 8\]\]/); // (lot 4e-A1 : 8, la 4e cachée)
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/); // (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut)
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");

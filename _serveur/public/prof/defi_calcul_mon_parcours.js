@@ -647,9 +647,10 @@
     // `paliers` est le DÉFAUT (rien d'écrit), `etagesMax` le plus haut
     // réglage permis. Lot 4e-A1 (04/12/2026) : « La 4e » (8) se construit
     // cachée — 8 se règle (un compte d'essai, une classe), le défaut reste
-    // la 5e. Le jour où la 4e s'ouvre : `paliers` à 8 aussi.
+    // la 5e. Lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : la 4e est
+    // finie (lot 4e-B2), `paliers` passe à 8 — tout le monde la voit.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 7, etagesMax: 8}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 8, etagesMax: 8}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -800,8 +801,8 @@
   // Lot 5e-A : 7 aussi, « jusqu'à la 5e » (SEUILS.seance.etagesMax).
   // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est
   // finie, le défaut (`paliers`) devient 7 — tout le monde la voit.
-  // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax` ; la 4e reste
-  // cachée par défaut.)
+  // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax`. Lot « ouvrir
+  // la 4e » (06/12/2026) : 8 est aussi le défaut.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -814,8 +815,8 @@
   // CE1. Rien d'un ancien numéro ne peut donc ouvrir moins, ni plus, que ce
   // qu'il ouvrait.
   // (Lot « le jour validé » : l'ancien 4, « tout », est tout — la 5e aussi,
-  // comme le serveur, lib/applis.php.)
-  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 7});
+  // comme le serveur, lib/applis.php ; lot « ouvrir la 4e » : la 4e aussi.)
+  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 8});
   function etageRegle(lu) {
     const r = lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
     if (Object.prototype.hasOwnProperty.call(r, "etage")) return palierDeSeance(r.etage);

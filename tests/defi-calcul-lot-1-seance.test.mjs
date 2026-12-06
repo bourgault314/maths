@@ -60,12 +60,13 @@ test("les réglages dans l'onglet : la durée et l'étage, liés au code ; rien 
   // tests/defi-calcul-lot-K1b-donnees.test.mjs.
   const m = new Map();
   const onglet = {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k)};
-  // (Lot « le jour validé », 04/12/2026 : le défaut est 7, la 5e.)
-  assert.deepEqual(P.chargerReglagesOnglet(onglet, "7K3M9P"), {minutes: 10, palier: 7});
+  // (Lot « le jour validé », 04/12/2026 : le défaut est 7, la 5e ; lot
+  // « ouvrir la 4e », 06/12/2026 : 8, la 4e.)
+  assert.deepEqual(P.chargerReglagesOnglet(onglet, "7K3M9P"), {minutes: 10, palier: 8});
   assert.equal(P.sauverReglagesOnglet(onglet, "7K3M9P", {"defi-calcul": {minutes: 15, etage: 2}}), true);
   assert.deepEqual(P.chargerReglagesOnglet(onglet, "7K3M9P"), {minutes: 15, palier: 2});
-  assert.deepEqual(P.chargerReglagesOnglet(onglet, "2222AA"), {minutes: 10, palier: 7}, "un autre code");
-  assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: "15", etage: 9, nouveautes: 3}}), {minutes: 10, palier: 7});
+  assert.deepEqual(P.chargerReglagesOnglet(onglet, "2222AA"), {minutes: 10, palier: 8}, "un autre code");
+  assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: "15", etage: 9, nouveautes: 3}}), {minutes: 10, palier: 8});
   assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: 15, palier: 2}}), {minutes: 15, palier: 4}, "l'ancien réglage : 2 voulait dire « jusqu'au CM1 », l'étage 4");
   P.sauverReglagesOnglet(onglet, "7K3M9P", {});
   assert.equal(m.size, 0, "les défauts : rien de rangé");
