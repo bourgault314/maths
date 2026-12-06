@@ -93,11 +93,11 @@ DEFI_SCHEMAS = {
              barres=[dict(parts=[dict(v=22), dict(v=16, t="?", cache=True)], calcul="? = 38 − 22 = 16", sous=["il restait", "puisé"])]),
     ], habit=dict(noms={16: "puisé"}, reponse="Hugo a puisé {puisé} L d’eau.", verifs=["38 − 16 + 25 = 47 ✓"])),
     "D4": dict(etapes=[
-        dict(titre="Le matin, puis le soir : ce qu’il reste, la dépense, et le don (2 fois la dépense)",
-             barres=[dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True)], calcul="le matin : 36 €", sous=["ce qu’il reste", "dépensé"]),
-                     dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True), dict(v=9, t="?", cache=True)], calcul="le soir : 45 €", sous=["ce qu’il reste", "le don", ""])]),
-        dict(titre="Du matin au soir, il y a une dépense de plus",
-             barres=[dict(parts=[dict(v=36), dict(v=9, t="?", cache=True)], calcul="? = 45 − 36 = 9", sous=["le matin", "une dépense"])]),
+        dict(titre="Avant, puis maintenant : ce qu’il reste, la dépense, et le don (2 fois la dépense)",
+             barres=[dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True)], calcul="avant : 36 €", sous=["ce qu’il reste", "dépensé"]),
+                     dict(parts=[dict(v=27, t="reste", cache=True), dict(v=9, t="?", cache=True), dict(v=9, t="?", cache=True)], calcul="maintenant : 45 €", sous=["ce qu’il reste", "le don", ""])]),
+        dict(titre="D’avant à maintenant, il y a une dépense de plus",
+             barres=[dict(parts=[dict(v=36), dict(v=9, t="?", cache=True)], calcul="? = 45 − 36 = 9", sous=["avant", "une dépense"])]),
         dict(titre="Le don : 2 fois la dépense",
              barres=[dict(totalTexte="don", parts=[dict(v=9), dict(v=9)], calcul="don : 2 × 9 = 18")]),
     ], habit=dict(noms={9: "dépensé", 18: "reçu"}, reponse="Lina a dépensé {dépensé} €, sa grand-mère lui a donné {reçu} €.",
@@ -149,6 +149,10 @@ def nb(s):
     for a in [" ?", " :", " ;", " !"]:
         s = s.replace(a, "&nbsp;" + a[1:])
     s = UNITE.sub(r"\1&nbsp;", s)
+    # (06/12/2026, relecture) un nombre ne se sépare jamais du mot qui le suit (« 2 fois », « 3 dessins »,
+    # « Tom a 1 paquet »), et un mot composé ne se coupe pas à son tiret (« grand‑mère », « pop‑corn », « met‑il »)
+    s = re.sub(r"(\d) (?=[A-Za-zÀ-ÖØ-öø-ÿ])", r"\1&nbsp;", s)
+    s = re.sub(r"(?<=[A-Za-zÀ-ÖØ-öø-ÿ])-(?=[A-Za-zÀ-ÖØ-öø-ÿ])", "‑", s)
     return s.replace("-t-", "‑t‑").replace("a-t-elle", "a‑t‑elle").replace("a-t-il", "a‑t‑il")
 
 def probleme(code):
@@ -378,7 +382,7 @@ def page_couverture(ex, corr=None):
       <div class="carte"{' style="flex-basis:97mm"' if corr else ''}><div class="lg">Son modèle dans SPLAT!</div>
         <svg class="ex-carte" viewBox="100 10 1460 830" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La carte SPLAT! de l’histoire">{ex["carte"]}</svg></div>
     </div>
-    <p class="intro"><b>Les {ex["total"]} coquillages sont les jetons&nbsp;; Lila, Noa et Tom sont les trois taches.</b>
+    <p class="intro"><b>Les {ex["total"]} coquillages sont les {ex["total"]} jetons&nbsp;: chaque tache cache les coquillages d’un enfant.</b>
       <span>Chaque histoire du livret se résout comme une carte SPLAT!&nbsp;: avec un schéma en barres, ou avec une équation. La page&nbsp;2 résout celle-ci pas à pas.</span></p>
     <p class="atoi">{CRAYON}<span><b>À toi&nbsp;!</b> Sous chaque problème, la place est pour toi&nbsp;: <b>dessine un schéma en barres ou écris une équation</b>, puis réponds par une phrase.</span></p>
   </section>

@@ -38,7 +38,7 @@ FICHES = [
  ]),
  ("2", "De plus, de moins", "Monde 3 · SPLAT! Enquête, partie 1", [
   P("2.1", "Samedi, les deux équipes de handball du collège ont marqué 47 buts à elles deux. Les filles ont marqué 5 buts de plus que les garçons.",
-    "Combien de buts pour chaque équipe ?",
+    "Combien de buts chaque équipe a-t-elle marqués ?",
     "Écart « de plus », deux quantités", "TOTAL 47 · A = B + 5", "Garçons : 21 buts · filles : 26 buts",
     dict(g=21, f=26), ["g+f==47", "f==g+5"], "nombre"),
   P("2.2", "Léo fait ses devoirs pendant 44 minutes : des maths et du français. Le français lui prend 18 minutes de moins que les maths.",

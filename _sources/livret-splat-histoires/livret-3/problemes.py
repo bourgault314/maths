@@ -143,7 +143,7 @@ FICHES = [
     "Plateaux : A + B + 2 C = 53 · A + 3 B = 41 · 2 A + B = 47", "Atelier : 20 min · jeu : 7 min · conte : 13 min",
     dict(a=20, j=7, h=13), ["a+j+2*h==53", "a+3*j==41", "2*a+j==47"], "durée"),
   P("15.4", "Au cinéma, Inès paie 12 € pour un pop-corn et un soda. Lucas paie 24 € pour un billet, un pop-corn, un soda et des lunettes 3D à 2 €. Tom paie 17 € pour un billet et un pop-corn.",
-    "Combien coûtent un billet, un pop-corn et un soda ?",
+    "Combien coûte un billet ? un pop-corn ? un soda ?",
     "Le mélange (comme la fiche 28d) : trois articles (1d), un prix connu, les achats dans le désordre",
     "Plateaux : A + B + C + 2 = 24 · A + B = 17 · B + C = 12 (dits dans le désordre)", "Billet : 10 € · pop-corn : 7 € · soda : 5 €",
     dict(bi=10, po=7, so=5), ["bi+po+so+2==24", "bi+po==17", "po+so==12"], "prix"),

@@ -56,6 +56,18 @@ le total ET chaque indice. Les livrets de l'Enquête et l'outil ne changent pas 
 - « je complète » : les trois morceaux du schéma regroupé ont la même longueur (`habit.js`, `enqueteLargeursCases`) ;
 - apostrophes courbes ; `nb()` lie toujours un nombre et son unité ; le pied en `#334155` (photocopie).
 
+**Relecture du 06/12/2026 (langue, justesse, cohérence ; décisions de Gwenaël)** — aucune erreur de calcul trouvée :
+- couvertures : la tache **cache** des jetons, elle n'est pas un groupe. Livret 1 : « Les 26 élèves sont les 26 jetons :
+  la tache noire cache les filles, la tache verte cache les garçons » (`livret-1/render.py` vérifie que la carte dit bien
+  que la verte en cache 8 de plus) ; livret 2 : « …chaque tache cache les coquillages d’un enfant » ; livret 3 : « Chaque
+  paquet est caché sous une tache… » ;
+- `nb()` des trois livrets : un nombre ne se sépare plus du mot qui le suit (« 2 fois », « 3 dessins »), et un mot composé
+  ne se coupe plus à son tiret (« grand‑mère », « pop‑corn », « met‑il ») ;
+- 2.1 « Combien de buts chaque équipe a‑t‑elle marqués ? » ; 15.4 « Combien coûte un billet ? un pop‑corn ? un soda ? » ;
+- corrigés : 7.4 « Schéma de comparaison — je remplace le volcan » et « La partie sur la mer dure donc… » ; défi 2 du
+  livret 2 en « avant / maintenant » (l’histoire n’a ni matin ni soir) ; 9.1-9.2 en équations « 23 − 5 », « 86 − 6 »
+  après l’équation regroupée (`habillage.py`, clé `moinsRegroupe`).
+
 ## Refaire un livret (un texte, un nombre ou une graine changés)
 
 1. `MATHS_RACINE=<racine du dépôt> HISTOIRES_SORTIE=<dossier> python3 livret-N/render.py`
@@ -80,4 +92,7 @@ le total ET chaque indice. Les livrets de l'Enquête et l'outil ne changent pas 
 
 (et chacun son `…_a_plier.pdf`). Les trois livrets ont été rendus le 15/10/2026 sur main 980fed5
 (#991) : identiques, page à page, aux PDF relus. Rendus à nouveau le 17/10/2026 sur main acc576b (#1007)
-pour le lot A : comparés page à page à ceux du site, seules les pages touchées ont changé. Rendus à nouveau le 29/11/2026 sur main 2784ab9 (#1323) pour le lot de publication.
+pour le lot A : comparés page à page à ceux du site, seules les pages touchées ont changé. Rendus à nouveau le 29/11/2026 sur main 2784ab9 (#1323) pour le lot de publication. Rendus à nouveau le 06/12/2026 sur main 9a2dbe7 (#1383) pour la relecture : le
+rendu du main sans changement redonne les PDF du site à l’identique (livret 1, page à page), puis seules les pages touchées
+ont changé. (Ce jour-là, le conteneur n’avait que le Chromium 1243 : Playwright 1.56.0 le trouve si
+`/opt/pw-browsers/chromium-1194/chrome-linux` pointe vers `chromium-1243/chrome-linux64`.)

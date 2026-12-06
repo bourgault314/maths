@@ -211,6 +211,10 @@ def nb(s):
     for a in [" ?", " :", " ;", " !"]:
         s = s.replace(a, "&nbsp;" + a[1:])
     s = UNITE.sub(r"\1&nbsp;", s)
+    # (06/12/2026, relecture) un nombre ne se sépare jamais du mot qui le suit (« 2 fois », « 3 dessins »,
+    # « Tom a 1 paquet »), et un mot composé ne se coupe pas à son tiret (« grand‑mère », « pop‑corn », « met‑il »)
+    s = re.sub(r"(\d) (?=[A-Za-zÀ-ÖØ-öø-ÿ])", r"\1&nbsp;", s)
+    s = re.sub(r"(?<=[A-Za-zÀ-ÖØ-öø-ÿ])-(?=[A-Za-zÀ-ÖØ-öø-ÿ])", "‑", s)
     return s.replace("-t-", "‑t‑").replace("a-t-elle", "a‑t‑elle").replace("a-t-il", "a‑t‑il")
 
 def probleme(code):
@@ -507,7 +511,7 @@ def page_couverture(ex, corr=None):
       <div class="carte"{' style="flex-basis:97mm"' if corr else ''}><div class="lg">Son modèle dans SPLAT!</div>
         <svg class="ex-carte" viewBox="{vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La carte SPLAT! de l’histoire">{c["svg"].replace("qu'à", "qu’à")}</svg></div>
     </div>
-    <p class="intro"><b>Les paquets sont les taches, les cartes en plus sont les jetons&nbsp;; Léa et Tom sont les deux plateaux.</b>
+    <p class="intro"><b>Chaque paquet est caché sous une tache, les cartes en plus sont les jetons&nbsp;; Léa et Tom sont les deux plateaux.</b>
       <span>Chaque histoire du livret se résout comme une carte SPLAT!&nbsp;: avec un schéma en barres, ou avec une équation. La page&nbsp;2 résout celle-ci pas à pas.</span></p>
     <p class="atoi">{CRAYON}<span><b>À toi&nbsp;!</b> Sous chaque problème, la place est pour toi&nbsp;: <b>dessine un schéma en barres ou écris une équation</b>, puis réponds par une phrase.</span></p>
   </section>

@@ -60,8 +60,8 @@ H = {
    reponse="Le fil blanc mesure {blanc} cm, le bleu {bleu} cm, le rouge {rouge} cm."),
  "7.4": dict(inconnue="la durée de la partie sur la mer, en min", noms={11: "mer", 18: "forêt", 36: "volcan"},
    articles={"mer": "la mer", "forêt": "la forêt", "volcan": "le volcan"},
-   phrases={"mer": "La mer dure donc {d} min", "forêt": "La forêt dure donc {d} min", "volcan": "Le volcan dure donc {d} min"},
-   titre1="Schéma de comparaison — j’écris la durée du volcan avec deux fois la durée de la forêt",
+   phrases={"mer": "La partie sur la mer dure donc {d} min", "forêt": "Celle sur la forêt dure donc {d} min", "volcan": "Celle sur le volcan dure donc {d} min"},
+   titre1="Schéma de comparaison — je\u00a0remplace\u00a0le\u00a0volcan",   # (06/12/2026) coupé après le tiret, pas après « je »
    reponse="La partie sur la mer dure {mer} min, celle sur la forêt {forêt} min et celle sur le volcan {volcan} min."),
  # ---------------------------------------------------------------- fiche H8 : les indices qui se cachent
  "8.1": dict(inconnue="le nombre d’adultes", noms={10: "adultes", 25: "enfants"}, articles={"adultes": "les adultes", "enfants": "les enfants"},
@@ -81,11 +81,11 @@ H = {
  # ---------------------------------------------------------------- fiche H9 : des paquets
  "9.1": dict(regroupe=dict(titre="Les achats dans l’ordre : lundi, puis mardi", groupes=[["?", "?", 3], ["?", 2]], sous=["lundi", "mardi"]),
    inconnue="le prix d’un cahier, en €", noms={6: "cahier"}, paquets=[3, 2],
-   equation=["2 × 𝑥 + 3 + 𝑥 + 2 = 23", "3 × 𝑥 + 5 = 23"],
+   equation=["2 × 𝑥 + 3 + 𝑥 + 2 = 23", "3 × 𝑥 + 5 = 23"], moinsRegroupe=True,
    reponse="Un cahier coûte {cahier} €.", verifs=["2 × 6 + 3 + 6 + 2 = 23 ✓"]),
  "9.2": dict(regroupe=dict(titre="La frise dans l’ordre, de gauche à droite", groupes=[["?", "?", "?", 4], ["?", "?", 2]], sous=[]),
    inconnue="la largeur d’un dessin, en cm", noms={16: "dessin"}, paquets=[4, 2],
-   equation=["3 × 𝑥 + 4 + 2 × 𝑥 + 2 = 86", "5 × 𝑥 + 6 = 86"],
+   equation=["3 × 𝑥 + 4 + 2 × 𝑥 + 2 = 86", "5 × 𝑥 + 6 = 86"], moinsRegroupe=True,
    reponse="Un dessin mesure {dessin} cm de large.", verifs=["3 × 16 + 4 + 2 × 16 + 2 = 86 ✓"]),
  "9.3": dict(inconnue="la durée d’un exercice court, en min", noms={10: "long", 7: "court"}, articles={"long": "un exercice long", "court": "un exercice court"},
    retourne="Je retourne : un long dure 3 min de plus qu’un court.",
