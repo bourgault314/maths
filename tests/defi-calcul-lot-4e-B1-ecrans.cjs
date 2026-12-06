@@ -8,7 +8,7 @@
 //   (la planche « avant »).
 //
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
-//   carte     un élève réglé « jusqu'à la 4e » : « La 4e · 0 étoile sur 20 »,
+//   carte     un élève réglé « jusqu'à la 4e » : « La 4e · 0 étoile sur 31 »,
 //             les quatre lignes, « Puissances » et « Puissances de 10 et
 //             racines », huit étoiles ;
 //   tente     un « Je tente » de chaque étoile, joué jusqu'au bout : la case
@@ -165,17 +165,17 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 4e-B1 « Puissances », « Puissances de 10 et racines »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e · 0 étoile sur 20 », les lignes « Puissances » et « Puissances de 10 et racines »`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e · 0 étoile sur 31 », les lignes « Puissances » et « Puissances de 10 et racines »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-4e`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 4e · 0 étoile sur 20/, porteur);
+        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur); // (lot 4e-B2 : onze de plus)
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Relatifs : × et ÷[\s\S]*Fractions : × et ÷[\s\S]*Puissances[\s\S]*Puissances de 10 et racines/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 20);
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 31); // (lot 4e-B2 : onze de plus)
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
       await s.p.evaluate(() => { const l = document.querySelector("#carte-lignes"); if (l) l.lastElementChild && l.lastElementChild.scrollIntoView({block: "end"}); });

@@ -57,7 +57,7 @@ test("le format : version 13, six étages, les neuf étoiles de plus à la fin d
     jours: [], ceintures: [null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0], rates: []
   });
   assert.deepEqual(P.SEUILS.ceintures, {nombre: 9, quarts: 4, barrettes: 3});
-  assert.equal(P.SEUILS.seance.paliers, 7); // (lot « le jour validé » : la 5e par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 8); // (lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e)
   CORE.MODULES.forEach(fiche => assert.equal(P.NIVEAUX[fiche.id], fiche.niveaux.length + (fiche.enReserve || 0), fiche.id));
   // (Lot V2 : et les étoiles neuves du lot, à la fin de leur module.)
   Object.entries(NIVEAUX_12).forEach(([id, avant]) => assert.equal(P.NIVEAUX[id], avant + MOITIES[id].length + V2_EN_PLUS(id), `${id} : ${MOITIES[id].length} niveau(x) de plus`));
@@ -395,18 +395,19 @@ function fauxStockage() {
 
 test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'ancien `palier` (1 à 4) se relit toujours dans SA numérotation", () => {
   const lu = r => P.reglagesDeSeance({"defi-calcul": r});
-  // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e.)
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 7});
-  assert.deepEqual(lu({}), {minutes: 10, palier: 7});
+  // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e ;
+  // lot « ouvrir la 4e », 06/12/2026 : 8, la 4e.)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
+  assert.deepEqual(lu({}), {minutes: 10, palier: 8});
   [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot 4e-A1 : 8, la 4e cachée)
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
-  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 7]);
+  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 8]);
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 9, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 7, `etage ${JSON.stringify(v)}`));
-  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 7, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
+  [0, 9, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 8, `etage ${JSON.stringify(v)}`));
+  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 8, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
-  assert.equal(P.palierDeSeance(9), 7);
+  assert.equal(P.palierDeSeance(9), 8); // (lot « ouvrir la 4e » : le défaut)
   // Dans l'onglet : écrit avec la clé neuve ; un onglet d'avant le lot (la clé `palier`) se relit dans l'ancienne numérotation.
   const code = "ABC234";
   const onglet = fauxStockage();
@@ -418,8 +419,8 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   // Un serveur d'avant le lot (le site est mis à jour avant le dépôt FTP) : sa réponse se range dans la numérotation d'aujourd'hui.
   assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {palier: 1}}), true);
   assert.deepEqual(JSON.parse(onglet.brut("mathsgo-defi-calcul-reglages")), {code, minutes: 10, etage: 3});
-  // Le défaut ne s'écrit pas (lot « le jour validé » : 7, la 5e).
-  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 7}}), true);
+  // Le défaut ne s'écrit pas (lot « le jour validé » : 7, la 5e ; lot « ouvrir la 4e » : 8, la 4e).
+  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 8}}), true);
   assert.equal(onglet.getItem("mathsgo-defi-calcul-reglages"), null);
   // Le réglage borne la carte : au CE1, deux étages, 34 étoiles.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: "2026-11-26", palier: lu({etage: 2}).palier});

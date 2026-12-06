@@ -82,25 +82,25 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
   assert.deepEqual(["P3", "P4", "L1", "E1", "L2"].map(id => CORE.carte().modules.find(m => m.id === id).niveaux), [3, 4, 4, 6, 8]);
 });
 
-test("toujours cachée : sans réglage, sept ceintures ; réglé à 8, la 4e a trente et une étoiles en six lignes", () => {
+test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a trente et une étoiles en six lignes", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
   assert.equal(marron.total, 31);
   assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7, 4, 4, 6, 5]);
   assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle)), [POURCENTAGES, LETTRE]);
-  assert.equal(P.SEUILS.seance.paliers, 7);
+  assert.equal(P.SEUILS.seance.paliers, 8); // (lot « ouvrir la 4e »)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-3/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-4e-B2$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e)$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -364,6 +364,10 @@ test("les erreurs connues : 10 % seulement, la virgule, ce qui reste, les cases,
   const dev = imposé("L2-5", "−2(𝑥 + 4) = □𝑥 + (□)");
   assert.equal(d(dev, [-2, 8], "-2/8"), "un signe oublié");
   assert.equal(d(dev, [-2, 4], "-2/4"), "la parenthèse oubliée");
+  // (Relecture Codex du 06/12 : −1 est une réponse fausse comme une autre.)
+  const moinsUn = tous("L1-3").find(c => espaces(c.texte) === "Pour 𝑥 = −4 : 𝑥² + 15 = □");
+  assert.ok(moinsUn);
+  assert.equal(d(moinsUn, -1, "-1"), "le carré d’un négatif");
   assert.deepEqual(fiche("P3").erreurs.map(x => x.c), [1, 2, 3, 4, 5]);
   assert.deepEqual(fiche("P4").erreurs.map(x => x.c), [6, 7, 8, 9]);
   // (Les erreurs des étoiles de la 5e ne changent pas.)

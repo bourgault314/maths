@@ -62,7 +62,7 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
   assert.ok(CORE.CEINTURES.every(c => Object.isFrozen(c) && Object.isFrozen(c.couleurs)));
   // Une ceinture par étage, dans l'ordre : la ceinture n se gagne à l'étage n.
   assert.equal(CORE.CEINTURES.length, CORE.PALIERS.length + 1);
-  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers, P.SEUILS.seance.etagesMax], [9, 7, 8]); // (lot 4e-A1 : la 4e, cachée, se règle) // (lot 5e-A : neuf places, la 5e au plus ; lot « le jour validé » : la 5e par défaut)
+  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers, P.SEUILS.seance.etagesMax], [9, 8, 8]); // (lot 4e-A1 : la 4e, cachée, se règle ; lot « ouvrir la 4e » : la 4e par défaut) // (lot 5e-A : neuf places, la 5e au plus ; lot « le jour validé » : la 5e par défaut)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [20, 26, 23, 34, 43, 24] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
   assert.equal(CORE.ORDRE.length, 229); // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot V2 : dix-huit de plus, 151 avant) // (lot 5e-C2b : trois de plus)
   assert.deepEqual(CARTE.modules.flatMap(m => m.paliers).filter(Boolean).sort(), CORE.ORDRE.map(etageDe).sort(), "la carte donnée au moteur porte les mêmes étages");
@@ -142,7 +142,7 @@ test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a qu
   // Passer la dizaine demande le complément à la dizaine de la même taille ; ajouter 9, d'ajouter des dizaines.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
   // (Lot P1 : tout est ouvert dès le premier jour.)
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 24], [7, true, 28]]); // (lot 5e-A : M11-3 ; lot « le jour validé » : la 5e par défaut)
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 24], [7, true, 28], [8, true, 31]]); // (lot 5e-A : M11-3 ; lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e)
   const aGagner = carte.etages[0].lignes.flatMap(l => l.etoiles).filter(e => e.etat === "aGagner").map(e => e.cle);
   assert.deepEqual(aGagner, ["A1-1", "A10-1", "A2-1", "M1-1"], "la première étoile de chaque ligne");
   // Le réglage du professeur : la carte s'arrête à son étage.

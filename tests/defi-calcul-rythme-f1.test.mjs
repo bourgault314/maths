@@ -54,7 +54,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261206-2/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261206-3/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {
@@ -85,7 +85,7 @@ test("page prof : « Régler Défi calcul » — la durée et le palier pour la 
   assert.match(page, /el\("h3", "", "Autrement pour quelques élèves"\), el\("p", "aide", "Le choix de l’élève l’emporte sur celui de la classe\."\)/);
   // (Lot K1b : six étages, un par classe ; le réglage part sous le nom « etage ».)
   // (Lot K2 : les mêmes six étages, dits en ceintures, la classe à côté.)
-  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],\s+(\/\/[^\n]*\s+)*\[8, "Ceinture marron · 4e \(en préparation\)", "Ceinture marron · 4e", true\]\];/); // (lot 4e-A1 : la 4e en préparation) (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
+  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],\s+(\/\/[^\n]*\s+)*\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\]\];/); // (lot 4e-A1 : la 4e en préparation ; lot « ouvrir la 4e » : ouverte, le défaut) (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
   assert.match(page, /const palier = palierValable\(r\.etage\);/);
   assert.doesNotMatch(page, /r\.palier\b|propre\.palier\b|pourLAppli\.palier\b/, "plus rien ne part ni ne se lit sous l'ancien nom");
   // Une ligne par valeur différente de celle de la classe.

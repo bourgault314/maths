@@ -63,23 +63,26 @@ test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq ét
   assert.equal(fiche("R5").nom, "Multiplier, diviser des relatifs");
 });
 
-test("le défaut reste la 5e, le plus haut réglage devient 8 (deux constantes)", () => {
+test("le plus haut réglage devient 8 ; depuis le lot « ouvrir la 4e », le défaut aussi (deux constantes)", () => {
   // (Lot « le jour validé » : « le défaut, c'est tout ce qui est construit »
-  // — paliers === etagesMax. Avec la 4e cachée, les deux se séparent.)
-  assert.equal(P.SEUILS.seance.paliers, 7);
+  // — paliers === etagesMax. Avec la 4e cachée, les deux se séparaient ;
+  // lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : 8 tous les deux.)
+  assert.equal(P.SEUILS.seance.paliers, 8);
   assert.equal(P.SEUILS.seance.etagesMax, 8);
-  assert.equal(P.reglagesParDefaut().palier, 7);
+  assert.equal(P.reglagesParDefaut().palier, 8);
   const r = etage => P.reglagesDeSeance({"defi-calcul": {etage}}).palier;
   assert.equal(r(8), 8);
   assert.equal(r(7), 7);
-  assert.equal(r(9), 7, "la 3e n'existe pas encore : le défaut");
-  assert.equal(P.reglagesDeSeance({}).palier, 7);
+  assert.equal(r(9), 8, "la 3e n'existe pas encore : le défaut");
+  assert.equal(P.reglagesDeSeance({}).palier, 8);
 });
 
-test("la carte : sans réglage, pas de 4e ; réglé à 8, la ceinture marron et ses cinq étoiles ; le mode professeur la voit", () => {
+test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; réglé à 8, la ceinture marron et ses cinq étoiles ; le mode professeur la voit", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8], "lot « ouvrir la 4e » : la 4e sans réglage");
+  const sept = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 7});
+  assert.deepEqual(sept.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7], "« jusqu'à la 5e » se règle encore");
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   assert.deepEqual(huit.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   const marron = huit.etages.find(e => e.etage === 8);
@@ -97,12 +100,12 @@ test("la carte : sans réglage, pas de 4e ; réglé à 8, la ceinture marron et 
   assert.match(page, /"Huit"/);
 });
 
-test("le serveur : 8 se règle, 7 reste le défaut (en tête, il ne s'écrit pas) ; la page du professeur sépare le défaut du plus haut", () => {
+test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en tête, il ne s'écrit pas), 7 s'écrit ; la page du professeur sépare le défaut du plus haut", () => {
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[7, 1, 2, 3, 4, 5, 6, 8\]\]/);
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/);
   assert.match(applis, /6 => 4, 7 => 4, 8 => 4\]/, "une page de version 12 reçoit « tout » pour 8");
   const prof = lire("_serveur/public/prof/index.php");
-  assert.match(prof, /\[8, "Ceinture marron · 4e \(en préparation\)", "Ceinture marron · 4e", true\]\]/);
+  assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\]\]/, "lot « ouvrir la 4e » : plus en préparation");
   assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;/);
   assert.match(prof, /const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);/);
   assert.match(prof, /\{etages: PALIER_CALCUL_HAUT\}/, "la page dit qu'elle sait montrer huit ceintures");
@@ -118,8 +121,8 @@ test("le serveur : 8 se règle, 7 reste le défaut (en tête, il ne s'écrit pas
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-3/);
 });
 
 // ------------------------------------------------------------- la règle 32

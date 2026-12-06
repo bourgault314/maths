@@ -4776,10 +4776,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // jour validé » (04/12/2026, choix de Gwenaël) : elle est finie, tout le
     // monde la voit — c'est le défaut.
     [7, "Ceinture violette · 5e", "Ceinture violette · 5e"],
-    // Lot 4e-A1 (04/12/2026) : « La 4e » se construit cachée — à choisir
-    // pour un élève (un compte d'essai) ou une classe ; le défaut reste la
-    // 5e. Une ligne « en préparation » porte `true` en 4e place.
-    [8, "Ceinture marron · 4e (en préparation)", "Ceinture marron · 4e", true]];
+    // Lot 4e-A1 (04/12/2026) : « La 4e » s'est construite cachée (une ligne
+    // « en préparation » porte `true` en 4e place). Lot « ouvrir la 4e »
+    // (06/12/2026, choix de Gwenaël) : elle est finie, tout le monde la
+    // voit — c'est le défaut.
+    [8, "Ceinture marron · 4e", "Ceinture marron · 4e"]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce

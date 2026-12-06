@@ -64,7 +64,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     assert.deepEqual(etoiles.filter(e => e.aRegagner).map(e => e.cle), t.vu.aRegagner, "à regagner");
     const ouvertes = new Set(etoiles.filter(e => e.etat !== "fermee").map(e => e.cle));
     t.vu.ouvertes.forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
-    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7], "tout est ouvert"); // (lot « le jour validé » : la 5e aussi)
+    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8], "tout est ouvert"); // (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = (p, moteur) => moteur.tirerCalculsDuJour(p, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
     assert.deepEqual(dus(apres, P), dus(avant, P), "Mes calculs du jour");
