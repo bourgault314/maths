@@ -859,6 +859,48 @@
       cle: `R2:g:${i}`
     });
   }
+  // Lot « la grandeur et l'unité » (06/12/2026, idée d'une amie de Gwenaël
+  // qui essayait l'appli ; son choix : « une 4e sorte de question ») : une
+  // situation, et l'élève dit la grandeur ET l'unité, « Je mesure une
+  // longueur, en cm ». Quatre réponses : la bonne ; la bonne grandeur avec
+  // une unité au mauvais ordre de grandeur (le km pour une armoire) ; deux
+  // autres grandeurs avec une de leurs unités. Une contenance n'a pas
+  // d'unité sûrement fausse (L ou cL) : trois autres grandeurs.
+  // [la situation, la grandeur, la bonne unité, la fausse de même grandeur, degré]
+  const SITUATIONS_UNITE = [
+    ["Je pose la règle le long de mon cahier.", "longueur", "cm", "km", 1], ["Je pose la pastèque sur la balance.", "masse", "kg", "t", 1],
+    ["Je verse le jus dans le verre doseur.", "contenance", "cL", null, 1], ["Je veux savoir combien de temps dure la récréation.", "duree", "min", "jours", 1],
+    ["Je pèse une pomme chez le marchand.", "masse", "g", "t", 1], ["Je déroule un grand ruban le long de la piscine.", "longueur", "m", "mm", 1],
+    ["Je veux savoir si l'armoire passe par la porte.", "longueur", "cm", "km", 2], ["Je veux savoir si mon cartable est trop lourd.", "masse", "kg", "t", 2],
+    ["Je veux savoir combien d'eau tient dans l'arrosoir.", "contenance", "L", null, 2], ["Je veux savoir combien de temps dure une nuit de sommeil.", "duree", "h", "jours", 2],
+    ["Je veux savoir quelle distance il y a de Saint‑Denis à Saint‑Pierre.", "longueur", "km", "mm", 2], ["Je pèse le sac de letchis au marché.", "masse", "kg", "t", 2],
+    ["Je veux savoir combien de farine il faut pour le gâteau.", "masse", "g", "t", 3], ["Je veux savoir combien de sirop il y a dans une cuillère.", "contenance", "cL", null, 3],
+    ["Je veux savoir combien de temps cuisent les pâtes.", "duree", "min", "jours", 3], ["Je veux savoir si la table rentre dans la voiture.", "longueur", "cm", "km", 3],
+    ["Je veux savoir combien pèse un éléphant.", "masse", "t", "g", 3], ["Je veux savoir quelle est l'épaisseur d'une pièce de 1 €.", "longueur", "mm", "km", 3],
+    ["Je veux savoir combien de temps durent les vacances de Noël.", "duree", "jours", "min", 3], ["Je veux savoir combien d'eau tient dans la marmite du cari.", "contenance", "L", null, 3]
+  ];
+  // (Une unité courante de chaque grandeur, pour les réponses des autres grandeurs.)
+  const UNITES_COURANTES = {longueur: ["cm", "m"], masse: ["kg", "g"], contenance: ["L", "cL"], duree: ["min", "h"]};
+  function questionGrandeurUnite(degre, rng) {
+    const vivier = SITUATIONS_UNITE.map((o, i) => [o, i]).filter(([o]) => o[4] === degre);
+    const [[phrase, grandeur, unite, fausse], i] = choisir(rng, vivier);
+    // (« en » et l'unité ne se séparent pas : au téléphone, « une longueur, » puis « en m ».)
+    const dire = (g, u) => `${CARTE.typo(GRANDEURS_CHOIX[GRANDEURS_CLES.indexOf(g)])}, en${NB}${u}`;
+    const autres = melanger(rng, GRANDEURS_CLES.filter(g => g !== grandeur)).slice(0, fausse ? 2 : 3);
+    const bonne = dire(grandeur, unite);
+    const choix = melanger(rng, [bonne].concat(fausse ? [dire(grandeur, fausse)] : []).concat(autres.map(g => dire(g, choisir(rng, UNITES_COURANTES[g])))));
+    const bon = choix.indexOf(bonne);
+    const texte = CARTE.typo(phrase);
+    return q({
+      code: "R2", degre, forme: "qcm", texte: CARTE.typo(`${phrase} Je mesure…`),
+      morceaux: {phrase: texte, sorte: "grandeur", consigne: CARTE.typo("Je mesure…")},
+      choix, bon, reponse: bonne, reponseTexte: bonne,
+      unite: null, resume: CARTE.typo(`${phrase.replace(/\.$/, "")} : ${bonne}.`), outil: "grandeurs", grandeur,
+      correction: [CARTE.typo(`Je mesure ${bonne}.`)],
+      donnees: {type: "grandeur-unite", situation: i, grandeur, unite},
+      cle: `R2:gu:${i}`
+    });
+  }
   function questionUniteDuree(degre, rng) {
     const vivier = DUREES_UNITE.map((o, i) => [o, i]).filter(([o]) => o[3] === degre);
     const [[debut, nombre, unite], i] = choisir(rng, vivier);
@@ -990,9 +1032,10 @@
     formes(usage) {
       if (usage === "valide") return {0: "grandeur", 1: "uniteG", 2: "sans", 3: "duree", 4: "unite", 5: "unite", 6: "unite", 7: "nombre", 8: "nombre", 9: "nombre"};
       if (usage === "entraine") {
-        return {0: "grandeur", 1: "uniteG", 2: "sans", 3: "unite", 4: "unite", 5: "duree", 6: "nombre", 7: "unite", 8: "nombre",
-          9: "grandeur", 10: "unite", 11: "nombre", 12: "uniteG", 13: "duree", 14: "nombre", 15: "unite", 16: "nombre", 17: "sans",
-          18: "nombre", 19: "unite", 20: "duree", 21: "nombre", 22: "unite", 23: "grandeur", 24: "nombre"};
+        // (Lot « la grandeur et l'unité » : « deux », aux places 4, 12 et 19.)
+        return {0: "grandeur", 1: "uniteG", 2: "sans", 3: "unite", 4: "deux", 5: "duree", 6: "nombre", 7: "unite", 8: "nombre",
+          9: "grandeur", 10: "unite", 11: "nombre", 12: "deux", 13: "duree", 14: "nombre", 15: "unite", 16: "nombre", 17: "sans",
+          18: "nombre", 19: "deux", 20: "duree", 21: "nombre", 22: "unite", 23: "grandeur", 24: "nombre"};
       }
       return {};
     },
@@ -1004,6 +1047,7 @@
         f = degre === 1 ? (r < 0.4 ? "grandeur" : r < 0.7 ? "uniteG" : "sans") : degre === 2 ? (r < 0.25 ? "duree" : "unite") : (r < 0.6 ? "nombre" : "unite");
       }
       if (f === "grandeur") return questionGrandeur(degre, rng);
+      if (f === "deux") return questionGrandeurUnite(degre, rng);
       if (f === "duree") return questionUniteDuree(degre, rng);
       if (f === "sans") return questionSansNombre(degre, rng);
       if (f === "uniteG") return questionObjet(degre, rng, 1);
@@ -14795,7 +14839,7 @@
   const REPERE_COMPARER = R("comparer", "comparer deux repères", false, /\|repere-comparer\|/);
   const SORTES = {
     R1: [R("regle", "lire une longueur sur la règle", false, /\|regle\|/), R("nom", "le nom et le symbole de l'unité", true, /\|nom\|/), REPERE],
-    R2: [R("grandeur", "dire ce qu'on mesure", true, /\|grandeur\|/), R("nombre", "choisir le nombre", true, /\|nombre\|/), R("unite", "choisir l'unité", true, /\|unite/)],
+    R2: [R("grandeur", "dire ce qu'on mesure", true, /\|grandeur\|/), R("deux", "dire la grandeur et l'unité", false, /\|grandeur-unite\|/), R("nombre", "choisir le nombre", true, /\|nombre\|/), R("unite", "choisir l'unité", true, /\|unite/)],
     P1: [R("fois", "combien de fois", false, /\|fois\|/), R("grand", "vers l'unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers l'unité plus petite", true, /\|(conv|associer-rel)\|/)],
     C1: [R("somme", "deux unités dans la mesure", false, /\|somme\|/), R("petit", "vers une unité plus petite", true, /\|conv\|/)],
     C2: [R("ranger", "ranger des mesures", false, /^ranger\|/), R("deux", "en deux unités", false, /\|deux\|/), R("grand", "vers une unité plus grande", true, /\|conv\|/)],

@@ -1019,7 +1019,7 @@ test("banc d'essai : lot A2 bis — la bonne réponse à toutes les places, aucu
     }
   }
   const attendu = {"R1 associer objet 0": 3, "R1 associer objet 1": 3, "R1 associer objet 2": 3, "R1 qcm unite": 3, "R1 qcm valeur": 3,
-    "R2 grandeur": 4, "R2 unite-duree": 3, "R2 unite": 4, "R2 unite-sans": 3, "C2 ranger la plus petite": 4, "C2 ranger la plus grande": 4};
+    "R2 grandeur": 4, "R2 grandeur-unite": 4, "R2 unite-duree": 3, "R2 unite": 4, "R2 unite-sans": 3, "C2 ranger la plus petite": 4, "C2 ranger la plus grande": 4};
   Object.keys(attendu).forEach(k => assert.equal(places[k] ? places[k].size : 0, attendu[k], `${k} : la bonne réponse aux places ${places[k] ? [...places[k]] : []}`));
   // Les exemples de « On te montre » ne reviennent jamais (E1, D7, R2).
   for (const code of ["E1", "D7", "R2"]) {
