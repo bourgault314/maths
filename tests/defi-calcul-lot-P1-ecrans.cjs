@@ -446,7 +446,7 @@ async function cas(n, f) {
       assert.match(t, /si c’est trop dur, il me propose plus facile\./);
       assert.match(t, /Gagnée du premier coup : dans une semaine\. Sinon, demain : 3 calculs, un faux permis\. Ensuite, dans 3 jours, 7 jours…/ /* (lot « parcours d’une étoile ») */);
       assert.match(t, /Raté \? Je peux retenter, apprendre, ou essayer plus facile\./); // (lot correctif 28-11)
-      assert.match(t, /Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
+      assert.match(t, /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
       assert.doesNotMatch(t, /Tente toute|s’ouvre/);
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");
       await photo(s.page, `${f}-14-notice`);

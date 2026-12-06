@@ -269,10 +269,13 @@ test("le tirage : jamais plus de 3 calculs de suite avec le même opérande dans
 test("le tirage reste le même pour une même graine, et ne prend jamais un calcul de la leçon", () => {
   for (const cle of ["A10-2", "M3-1", "A1-1", "D2-2", "F11-2"]) {
     const exclure = CORE.niveauDe(cle).niveau.apprends.textes;
-    const a = CORE.genererSerie(cle, {graine: 42, genre: "entraine", total: 25, exclure});
-    const b = CORE.genererSerie(cle, {graine: 42, genre: "entraine", total: 25, exclure});
+    // (Lot « réparations de l'audit élève » : « Sommes jusqu'à 5 » sans « + 0 »
+    // n'a plus que 17 calculs hors de la leçon ; on en demande 15.)
+    const total = cle === "A1-1" ? 15 : 25;
+    const a = CORE.genererSerie(cle, {graine: 42, genre: "entraine", total, exclure});
+    const b = CORE.genererSerie(cle, {graine: 42, genre: "entraine", total, exclure});
     assert.deepEqual(a.map(c => c.texte), b.map(c => c.texte));
-    assert.equal(a.length, 25);
+    assert.equal(a.length, total);
     assert.ok(!a.some(c => exclure.includes(c.texte) || exclure.includes(c.cle)), cle);
     assert.equal(new Set(a.map(c => c.cle)).size, a.length, `${cle} : pas de doublon`);
   }

@@ -95,7 +95,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     "Pas encore.", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
     "Tu l’avais gagnée.", "Regagne ton étoile.", "On reprend là où tu en étais.",
     // « Je tente », les bilans
-    "justes pour l’étoile", "Étoile gagnée", "Étoile suivante", "La carte", "Elle reviendra demain dans tes calculs du jour.",
+    "justes pour l’étoile", "Étoile gagnée", "La carte", "Elle reviendra demain dans tes calculs du jour.",
     "Ceinture suivante", "Toutes les étoiles sont gagnées",
     // L'étoile qui part (§ 12.8)
     "Deux calculs faux : l’étoile est partie. Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
@@ -113,7 +113,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     "Mes calculs du jour. Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
     "Je tente. 6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     "J’apprends. On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
-    "Mes ceintures. Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
+    "Mes ceintures. Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ].join(" "));
   // Un nombre et son unité ne se séparent jamais : les textes de la page passent par soude.
   // (Lot « l'accueil, c'est la carte » : la durée est dans le bouton, « Commencer · 10 minutes ».)

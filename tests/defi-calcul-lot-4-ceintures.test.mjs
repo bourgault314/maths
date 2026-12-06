@@ -121,7 +121,7 @@ test("la page : l'écran de la ceinture à la fin de l'étape, puis le bilan ; r
   assert.ok((PAGE.match(/CORE\.elementCeinture\(document, /g) || []).length >= 5);
   // « Comment ça marche ? » : la phrase validée le 25/11 ; lot P1 (planche
   // P1-9 A, choix du 27/11) : tout est ouvert.
-  assert.match(PAGE, /<p><b>Mes ceintures\.<\/b> Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\.<\/span><\/p>/); // (lot 5e-A2 : la phrase suit les ceintures que l'élève voit)
+  assert.match(PAGE, /<p><b>Mes ceintures\.<\/b> Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. Une ceinture est à moi quand j’ai toutes ses étoiles\. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\.<\/span><\/p>/); // (lot 5e-A2 : la phrase suit les ceintures que l'élève voit)
 });
 
 test("compter : un palier se compte sur ce qui est construit", () => {
