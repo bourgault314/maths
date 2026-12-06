@@ -14089,14 +14089,14 @@
     // (Lot 2 de la reprise, 05/12/2026 : onze figures de plus, pour qu'un
     // « Je tente » ne repose pas toujours les mêmes.)
     ["jardin", "Un jardin en parallélogramme", "para", ["8", "m"], ["350", "cm"], "m", "m²", 1],
-    ["nappe", "Une nappe en parallélogramme", "para", ["15", "dm"], ["80", "cm"], "dm", "dm²", 1],
+    ["nappe", "Une plate-bande en parallélogramme", "para", ["15", "dm"], ["80", "cm"], "dm", "dm²", 1],
     ["drapeau", "Un drapeau en triangle", "tri", ["60", "cm"], ["4", "dm"], "cm", "cm²", 1],
     ["toit", "Un pan de toit en triangle", "tri", ["5", "m"], ["240", "cm"], "m", "m²", 1],
     ["bananiers", "Un champ de bananiers en parallélogramme", "para", ["300", "m"], ["90", "m"], "m", "ha", 2],
     ["ananas", "Un champ d'ananas en triangle", "tri", ["200", "m"], ["80", "m"], "m", "a", 2],
     ["store", "Un store en parallélogramme", "para", ["2,5", "m"], ["80", "cm"], "m", "m²", 2],
     ["potager", "Un potager en triangle", "tri", ["40", "m"], ["25", "m"], "m", "a", 2],
-    ["foret", "Une forêt en parallélogramme", "para", ["1,2", "km"], ["500", "m"], "m", "ha", 3],
+    ["foret", "Une parcelle de forêt en parallélogramme", "para", ["1,2", "km"], ["500", "m"], "m", "ha", 3],
     ["prairie", "Une prairie en triangle", "tri", ["0,8", "km"], ["300", "m"], "m", "ha", 3],
     ["miroir", "Un miroir en parallélogramme", "para", ["70", "cm"], ["0,4", "m"], "cm", "dm²", 3]
   ];
@@ -14116,7 +14116,7 @@
   // Le carré d'une aire en ha ou en a : son côté, son périmètre.
   const CARRES_Q7 = [["1", "ha", "100"], ["4", "ha", "200"], ["9", "a", "30"], ["1", "a", "10"], ["0,25", "ha", "50"], ["16", "a", "40"],
     // (Lot 2 de la reprise : six de plus, au degré 3 comme les deux d'avant.)
-    ["25", "a", "50"], ["36", "a", "60"], ["64", "a", "80"], ["9", "ha", "300"], ["16", "ha", "400"], ["2,25", "ha", "150"]];
+    ["25", "a", "50"], ["36", "a", "60"], ["64", "a", "80"], ["9", "ha", "300"], ["16", "ha", "400"], ["49", "a", "70"]];
   const enQ7 = (n, u, cu) => convertir(milli(n), u, cu);
   function finirQ7(spec, rng = null, vrai = null) {
     const {sorte, modele, degre, enonce, vers} = spec;
@@ -14298,8 +14298,8 @@
     ["abreuvoir", "Un abreuvoir", [["2", "m"], ["50", "cm"], ["40", "cm"]], "dm", "L", 2],
     ["bassin2", "Un bassin à poissons", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "m³", 2],
     ["reservoir", "Un réservoir", [["1,5", "m"], ["1", "m"], ["60", "cm"]], "dm", "L", 2],
-    ["recup", "Un bac de récupération d'eau", [["1,5", "m"], ["80", "cm"], ["50", "cm"]], "m", "L", 3],
-    ["carton", "Un carton", [["40", "cm"], ["25", "cm"], ["20", "cm"]], "cm", "L", 3],
+    ["recup", "Un bac de récupération d'eau", [["2", "m"], ["60", "cm"], ["50", "cm"]], "m", "L", 3],
+    ["carton", "Une caisse de rangement", [["40", "cm"], ["25", "cm"], ["20", "cm"]], "cm", "L", 3],
     ["piscine3", "Une piscine", [["10", "m"], ["5", "m"], ["1,2", "m"]], "m", "m³", 3]
   ];
   const VOL_B52 = {cm: "cm³", dm: "dm³", m: "m³"};
@@ -14500,17 +14500,30 @@
   // Les sentiers et les plans : [l'énoncé, 1 cm représente [n, u], la
   // mesure sur la carte (cm), l'unité de la réponse, le degré].
   const PLANS_Q11 = [
-    ["Sur le plan de la case, 1 cm représente 2 m. La varangue mesure 3,5 cm sur le plan.", ["2", "m"], "3,5", "m", 1],
-    ["Sur le plan du jardin, 1 cm représente 5 m. L'allée mesure 6 cm sur le plan.", ["5", "m"], "6", "m", 1],
-    ["Sur le plan de la classe, 1 cm représente 50 cm. Le tableau mesure 7 cm sur le plan.", ["50", "cm"], "7", "m", 2],
-    ["Sur une carte de randonnée, 1 cm représente 500 m. Le sentier mesure 7 cm sur la carte.", ["500", "m"], "7", "km", 2],
-    ["Sur une carte de randonnée, 1 cm représente 250 m. Le sentier mesure 9 cm sur la carte.", ["250", "m"], "9", "km", 3],
-    ["Sur le plan du collège, 1 cm représente 10 m. Le préau mesure 2,5 cm sur le plan.", ["10", "m"], "2,5", "m", 2],
-    ["Sur le plan de la cuisine, 1 cm représente 25 cm. Le plan de travail mesure 9 cm sur le plan.", ["25", "cm"], "9", "m", 3]
+    ["Sur le plan de la case, 1 cm représente 2 m. La varangue mesure {D} cm sur le plan.", ["2", "m"], "3,5|4,5|6", "m", 1],
+    ["Sur le plan du jardin, 1 cm représente 5 m. L'allée mesure {D} cm sur le plan.", ["5", "m"], "6|4|8", "m", 1],
+    ["Sur le plan de la classe, 1 cm représente 50 cm. Le tableau mesure {D} cm sur le plan.", ["50", "cm"], "7|5|8", "m", 2],
+    ["Sur une carte de randonnée, 1 cm représente 500 m. Le sentier mesure {D} cm sur la carte.", ["500", "m"], "7|5|9", "km", 2],
+    ["Sur une carte de randonnée, 1 cm représente 250 m. Le sentier mesure {D} cm sur la carte.", ["250", "m"], "9|6|10", "km", 3],
+    ["Sur le plan du collège, 1 cm représente 10 m. Le préau mesure {D} cm sur le plan.", ["10", "m"], "2,5|1,5|3,5", "m", 2],
+    ["Sur le plan de la cuisine, 1 cm représente 25 cm. Le plan de travail mesure {D} cm sur le plan.", ["25", "cm"], "9|6|10", "m", 3],
+    // (06/12/2026, l'étoile de 6e : neuf de plus.)
+    ["Sur le plan du stade, 1 cm représente 10 m. La piste mesure {D} cm sur le plan.", ["10", "m"], "9|7,5|8,5", "m", 1],
+    ["Sur le plan de la chambre, 1 cm représente 50 cm. Le lit mesure {D} cm sur le plan.", ["50", "cm"], "4|3|3,8", "m", 2],
+    ["Sur une carte de randonnée, 1 cm représente 200 m. Le sentier mesure {D} cm sur la carte.", ["200", "m"], "8|6|9", "km", 2],
+    ["Sur le plan du quartier, 1 cm représente 20 m. La rue mesure {D} cm sur le plan.", ["20", "m"], "6,5|4,5|8", "m", 2],
+    ["Sur le plan du jardin, 1 cm représente 2 m. La haie mesure {D} cm sur le plan.", ["2", "m"], "7,5|5,5|9", "m", 1],
+    ["Sur le plan de la cour, 1 cm représente 5 m. Le terrain de basket mesure {D} cm sur le plan.", ["5", "m"], "5|5,5|6", "m", 2],
+    ["Sur le plan de la salle, 1 cm représente 50 cm. L'armoire mesure {D} cm sur le plan.", ["50", "cm"], "3|2,4|3,6", "m", 2],
+    ["Sur une carte du littoral, 1 cm représente 500 m. Le sentier mesure {D} cm sur la carte.", ["500", "m"], "3|8|11", "km", 2],
+    ["Sur le plan du marché, 1 cm représente 4 m. L'allée mesure {D} cm sur le plan.", ["4", "m"], "5|7,5|9", "m", 2]
   ].map(([t, ...r]) => [CARTE.typo(t), ...r]);
   // Le plan à l'échelle 1/n (degré 3) : [n, le lieu, la mesure (cm), le nom].
   const ECHELLE_N_Q11 = [[100, "de la chambre", "3,5", "La chambre mesure"], [200, "de la case", "4", "La case mesure"], [500, "du collège", "8", "La cour mesure"],
-    [1000, "du quartier", "6", "La rue mesure"], [200, "de l'appartement", "2,5", "Le salon mesure"]];
+    [1000, "du quartier", "6", "La rue mesure"], [200, "de l'appartement", "2,5", "Le salon mesure"],
+    // (06/12/2026 : cinq de plus, l'étoile de 5e pose deux « 1/200 » à chaque « Je tente ».)
+    [100, "du salon", "4,5", "Le salon mesure"], [500, "du stade", "9", "La piste mesure"], [1000, "du village", "3,5", "Le chemin mesure"],
+    [200, "du gymnase", "7", "Le terrain mesure"], [100, "de la classe", "8", "La classe mesure"]];
   function finirQ11(spec, rng = null, vrai = null) {
     const {sorte, degre, enonce, vers} = spec;
     const rep = spec.reponse;
@@ -14569,7 +14582,11 @@
   }
   function planQ11(degre, rng) {
     const vivier = PLANS_Q11.map((p, k) => [p, k]).filter(([p]) => p[4] === degre || (degre === 3 && p[4] === 2));
-    const [[enonce, [n, u], dT, vers], k] = choisir(rng, vivier);
+    // (06/12/2026 : la mesure sur le plan, {D}, est tirée parmi trois —
+    // l'étoile de 6e pose trois plans à chaque « Je tente ».)
+    const [[modeleEnonce, [n, u], mesures, vers], k] = choisir(rng, vivier);
+    const dT = choisir(rng, mesures.split("|"));
+    const enonce = modeleEnonce.replace("{D}", dT);
     const d = milli(dT);
     const vraiU = foisB52(d, milli(n));
     const rep = convertir(vraiU, u, vers);
@@ -14580,7 +14597,7 @@
       note: conv ? `Puis en ${vers}.` : "Sur le plan en haut, en vrai en bas.", image: [`1 cm : ${n} ${u}.`, conv ? `Puis en ${vers}.` : `${dT} cm : ${dT} fois plus.`],
       lignes: R => (conv ? [`${dT} × ${n} ${u} = ${mes(vraiU, u)}`, [`${mes(vraiU, u)} = `, R, ""]] : [[`${dT} × ${n} ${u} = `, R, ""]]),
       controle: `${dT} × ${n} ${u} = ${mes(vraiU, u)}.`,
-      donnees: {d: dT, n, u}, cle: `Q11:p:${k}`};
+      donnees: {d: dT, n, u}, cle: `Q11:p:${k}:${dT}`};
   }
   // « 1/200 » (degré 3) : toujours avec sa phrase.
   function echelleNQ11(degre, rng) {
@@ -14904,7 +14921,7 @@
     A5: [R("encadrer", "encadrer une aire", false, /\|aire\|encadrer\|/), R("comparer", "comparer deux aires", true, /\|aire\|(comparer|meme)\|/), R("compter", "compter les carreaux", true, /\|aire\|compter\|/)],
     C9: [R("arrondi", "arrondir à l'unité", true, /\|arrondi\|/), R("entiere", "le nombre d'unités entières", false, /\|entiere\|/), R("somme", "deux unités vers une seule", "acquis:C5", /\|somme\|/), R("deux", "une mesure en deux unités", "acquis:C5", /\|deux\|/), R("intrus", "trouver l'intrus", "acquis:C5", /\|intrus\|/),
       R("grand", "vers une unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers une unité plus petite", true, /\|conv\|/)],
-    Q11: [R("inverse", "du vrai vers la carte", false, /\|q11\|inverse\|/), R("aire", "une aire sur un quadrillage", true, /\|q11\|aire\|/), R("carte", "de la carte au vrai", true, /\|q11\|(carte|plan|echelle)\|/)]
+    Q11: [R("inverse", "du vrai vers la carte", false, /\|q11\|inverse\|/), R("aire", "une aire sur un quadrillage", true, /\|q11\|aire\|/), R("echelle", "un plan au 1/200", true, /\|q11\|echelle\|/), R("plan", "du plan au vrai, puis l'unité", true, /\|q11\|plan\|/), R("carte", "de la carte au vrai", true, /\|q11\|carte\|/)]
   };
   const SORTE_INCONNUE = Object.freeze({id: "?", nom: "", montree: true, fait: false});
   // La sorte d'une question : {id, nom, montree, fait}.
