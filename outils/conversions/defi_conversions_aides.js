@@ -375,8 +375,11 @@
     const total = r ? `${G.ecrire(BigInt(aide.n) * 1000n + reste)}${NB}${aide.grande}` : `${n}${NB}${aide.grande}`;
     function dessiner() {
       dessin.textContent = "";
-      dessin.appendChild(svg("path", {d: `M${x0} 22 v-8 h${W} v8`, fill: "none", stroke: "#143451", "stroke-width": 2}));
-      dessin.appendChild(svg("text", {x: x0 + W / 2, y: 10, "text-anchor": "middle", "font-size": 15, fill: "#143451"},
+      // (06/12/2026, Gwenaël : « le 3 est coupé ». Le total, « 3 m », était
+      // écrit tout en haut du dessin : le haut des chiffres sortait du cadre
+      // et le bas frôlait l'accolade. Le texte descend, l'accolade aussi.)
+      dessin.appendChild(svg("path", {d: `M${x0} 25 v-7 h${W} v7`, fill: "none", stroke: "#143451", "stroke-width": 2}));
+      dessin.appendChild(svg("text", {x: x0 + W / 2, y: 13, "text-anchor": "middle", "font-size": 15, fill: "#143451"},
         aide.regrouper ? `${G.ecrire(BigInt(n * aide.facteur) * 1000n)}${NB}${aide.petite}` : total));
       for (let i = 0; i < n; i += 1) {
         const x = x0 + i * pas;
@@ -565,8 +568,9 @@
     function dessiner() {
       dessin.textContent = "";
       if (touche) dessin.appendChild(svg("rect", {x: 0, y: 0, width: 340, height: 124, fill: "transparent"}));
-      dessin.appendChild(svg("path", {d: `M${x0} 22 v-7 h${x1 - x0} v7`, fill: "none", stroke: ENCRE, "stroke-width": 2}));
-      dessin.appendChild(svg("text", {x: (x0 + x1) / 2, y: 11, "text-anchor": "middle", "font-size": 14.5, "font-weight": 900, fill: ENCRE},
+      // (06/12/2026 : comme les barres du mètre, le texte un peu plus bas.)
+      dessin.appendChild(svg("path", {d: `M${x0} 24 v-6 h${x1 - x0} v6`, fill: "none", stroke: ENCRE, "stroke-width": 2}));
+      dessin.appendChild(svg("text", {x: (x0 + x1) / 2, y: 13, "text-anchor": "middle", "font-size": 14.5, "font-weight": 900, fill: ENCRE},
         `1${NB}${aide.haut} = ${G.ecrire(unite)}${NB}${aide.bas}`));
       const n = coupee ? parts : 1;
       const pas = (x1 - x0) / n;
@@ -1026,12 +1030,19 @@
   // Le nombre en haut (bande grise) ; on touche « × 1 000 » : les chiffres
   // glissent de 3 colonnes vers la gauche, les zéros arrivent en gris.
   const NOMS_RANGS = ["Unités", "Dizaines", "Centaines", "Milliers", "Dizaines de milliers", "Centaines de milliers"];
-  function glisseNombre(zone, {nombre, rangs, sens}, fini) {
-    if (String(nombre).includes(",")) return glisseNombreDecimal(zone, {nombre, rangs, sens}, fini);
+  // (06/12/2026, Gwenaël : « on a l'impression que le 4 est multiplié par 1 ».
+  // Le glisse-nombre ne parle que du NOMBRE : `calcul` écrit au-dessus le
+  // calcul qu'il fait, celui de la phrase d'à côté, sur son bouton — « 4 × 1 000 ».
+  // Deux essais refusés par Gwenaël le même jour, ne pas y revenir : une
+  // rangée d'unités sous les colonnes (« on lit 3 g = 3 kg ») et l'unité
+  // devant chaque rangée (« ça embrouille »). Les unités restent dans la
+  // phrase et dans le tableau de conversion du temps suivant.)
+  function glisseNombre(zone, {nombre, rangs, sens, calcul = ""}, fini) {
+    if (String(nombre).includes(",")) return glisseNombreDecimal(zone, {nombre, rangs, sens, calcul}, fini);
     const chiffres = String(nombre).split("");
     const largeur = Math.max(chiffres.length + (sens === "×" ? rangs : 0), 4);
     const boite = el("div", "gn-boite");
-    const bouton = el("button", "ope", `${sens} ${gen().ecrire(10n ** BigInt(rangs) * 1000n)}`);
+    const bouton = el("button", "ope", calcul ? carte().typo(calcul) : `${sens} ${gen().ecrire(10n ** BigInt(rangs) * 1000n)}`);
     bouton.type = "button";
     const table = el("table", "gn");
     const tete = el("tr");
@@ -1078,7 +1089,7 @@
   // colonne, un dixième devient une unité. Les colonnes : de la plus
   // grande utile aux centièmes.
   const RANGS_DEC = [["c", "Centièmes"], ["d", "Dixièmes"], ["u", "Unités"], ["D", "Dizaines"], ["C", "Centaines"], ["M", "Milliers"]];
-  function glisseNombreDecimal(zone, {nombre, rangs, sens}, fini) {
+  function glisseNombreDecimal(zone, {nombre, rangs, sens, calcul = ""}, fini) {
     const [ent, dec = ""] = String(nombre).split(",");
     // Les chiffres avec leur rang : 0 = unités, -1 = dixièmes, 1 = dizaines.
     const depart = [];
@@ -1092,7 +1103,7 @@
     const cols = [];
     for (let r = haut; r >= bas; r -= 1) cols.push(r);
     const boite = el("div", "gn-boite");
-    const bouton = el("button", "ope", `${sens} ${gen().ecrire(10n ** BigInt(rangs) * 1000n)}`);
+    const bouton = el("button", "ope", calcul ? carte().typo(calcul) : `${sens} ${gen().ecrire(10n ** BigInt(rangs) * 1000n)}`);
     bouton.type = "button";
     const table = el("table", "gn dec");
     const tete = el("tr");

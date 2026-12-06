@@ -507,7 +507,10 @@
   // toutes ; on prend un triplet libre (aucun repère à éviter), sinon rien
   // (la série tire une autre question : avant, un triplet qui ne
   // respectait pas la règle pouvait sortir sans bruit).
-  const NOMS_COURTS = {l1: "La plus petite graduation", l10: "Mon petit doigt", l13: "La poignée de la porte", l14: "10 terrains", l15: "Ma main"};
+  // (06/12/2026, Gwenaël : « il dit la poignée de porte au lieu de la hauteur
+  // de la poignée ». Un repère nomme la GRANDEUR mesurée, pas l'objet : la
+  // hauteur de la poignée, la largeur de la main, la largeur du petit doigt.)
+  const NOMS_COURTS = {l1: "La plus petite graduation", l10: "La largeur de mon petit doigt", l13: "La hauteur de la poignée", l14: "10 terrains", l15: "La largeur de ma main"};
   const NOMS_RELIER = {l1: "La plus petite graduation", l14: "10 terrains de foot"};
   const TRIPLETS_R1 = {};
   function tripletsR1(degre) {
@@ -872,7 +875,7 @@
 
   // Les repères de « Mes premiers repères », du plus petit au plus grand,
   // pour les corrections (lot R1-refonte).
-  const NOMS_COMPARER = {l1: "la plus petite graduation", l10: "mon petit doigt", l15: "ma main", l13: "la poignée de porte",
+  const NOMS_COMPARER = {l1: "la plus petite graduation", l10: "la largeur de mon petit doigt", l15: "la largeur de ma main", l13: "la hauteur de la poignée de porte",
     l14: "10 terrains de foot", m7: "un trombone", m4: "un paquet de riz", m6: "une petite voiture", c2: "une canette", c3: "une brique de lait"};
   const MOTS_COMPARER = {longueur: ["Plus que", "moins que", "À peu près comme"], masse: ["Plus lourd que", "plus léger que", "À peu près comme"],
     contenance: ["Plus que", "moins que", "À peu près comme"]};
@@ -2475,10 +2478,10 @@
   // Le nom court d'un repère, sous son dessin, au téléphone (relier, l'objet
   // à trouver) : deux lignes au plus.
   const COURTS_2 = {l1: "La plus petite graduation", l2: "Une pièce de 1 centime", l5: "Un tour de piste", l6: "Le viaduc du Littoral",
-    l7: "St‑Pierre à St‑Denis", l8: "Le Piton des Neiges", l9: "La Diagonale des Fous", l10: "Mon petit doigt",
+    l7: "St‑Pierre à St‑Denis", l8: "Le Piton des Neiges", l9: "La Diagonale des Fous", l10: "Largeur de mon petit doigt",
     l11: "Un très grand pas", m5: "Un pack d'eau", m8: "1 L d'eau", m9: "Une ramette", c1: "Une cuillère à café", c4: "Un chauffe-eau solaire",
     // Lot R1-refonte
-    l13: "La poignée de la porte", l14: "10 terrains de foot", l15: "Ma main", m6: "Une petite voiture",
+    l13: "La hauteur de la poignée", l14: "10 terrains de foot", l15: "La largeur de ma main", m6: "Une petite voiture",
     // Lot B3-1
     a1: "Un carreau de 1 cm", a6: "L'ongle du pouce", a7: "La paume de ma main", a3: "Une affiche A0", a4: "Un terrain de foot",
     // Lot B5-1
@@ -2959,7 +2962,7 @@
     ["Le sentier jusqu'à la cascade mesure environ…", "Le sentier", "l14", "100 m", 8, 32, "800 m", ["80 m", "800 m", "8 km"], "8 terrains de foot : environ 800 m", 3]
   ];
   const NOMS_REPORTE = {l4: ["voiture", "voitures", "Une voiture : environ 4 m."], l11: ["grand pas", "grands pas", "Un très grand pas : environ 1 m."],
-    l12: ["empan", "empans", "Mon empan : environ 15 cm."], l15: ["main", "mains", "Ma main : environ 10 cm."],
+    l12: ["empan", "empans", "Mon empan : environ 15 cm."], l15: ["main", "mains", "La largeur de ma main : environ 10 cm."],
     l14: ["terrain de foot", "terrains de foot", "Un terrain de foot : environ 100 m."]};
   // Le repère compté, sans dessin : [la phrase, le repère (ou null quand
   // la phrase le donne), n, la réponse, les trois choix, la ligne de la

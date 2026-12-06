@@ -947,15 +947,23 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 50);
     const ref = await places(page);
     await carnet.photo(page, "Mes conversions du jour · question");
-    // C1 : juste.
+    // (Lot « réglage des retours », 06/12/2026 : une étoile de méthode qui
+    // revient pose une question de chacune de ses sortes.)
+    // C1 : ses deux sortes, justes.
     await repondre(page, null);
-    // R2 (tout en choix) : deux questions, la 2e fausse, la deuxième chance juste.
+    await attendre(page, 800);
     await repondre(page, null);
+    await attendre(page, 800);
+    // R2 : trois sortes ; la 2e fausse, la deuxième chance juste, puis la 3e.
+    await repondre(page, null);
+    await attendre(page, 800);
     await repondre(page, null, false);
     await attendre(page, 3000);
     await carnet.photo(page, "Mes conversions du jour · une erreur", ecarts(ref, await places(page)));
     await cliquerTexte(page, "Réessayer");
     await carnet.photo(page, "Mes conversions du jour · la deuxième chance", ecarts(ref, await places(page)));
+    await repondre(page, null);
+    await attendre(page, 1500);
     await repondre(page, null);
     await attendre(page, 1500);
     // P1, par cœur : dix faits ; le premier raté (il reviendra demain), les autres sus.
@@ -965,9 +973,8 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await carnet.photo(page, "Mes conversions du jour · un fait raté", ecarts(ref, await places(page)).concat((await page.getByText("L'étoile part").count()) ? ["un fait raté fait partir l'étoile"] : []));
     await suivant(page);
     for (let i = 0; i < 9; i += 1) { await repondre(page, null); await attendre(page, 800); }
-    // C2 : juste.
-    await repondre(page, null);
-    await attendre(page, 800);
+    // C2 : ses trois sortes, justes.
+    for (let i = 0; i < 3; i += 1) { await repondre(page, null); await attendre(page, 800); }
     // D1 : fausse deux fois, l'étoile part.
     await carnet.photo(page, "Mes conversions du jour · la dernière", ecarts(ref, await places(page)));
     await repondre(page, null, false);
@@ -977,7 +984,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 3000);
     await carnet.photo(page, "Mes conversions du jour · l'étoile part", ecarts(ref, await places(page)));
     await suivant(page);
-    await carnet.photo(page, "Mes conversions du jour · la fin", ((await page.getByText("3 étoiles gardées sur 4").count()) ? [] : ["le bilan n'est pas « 3 étoiles gardées sur 4 »"])
+    await carnet.photo(page, "Mes conversions du jour · la fin", ((await page.getByText("4 étoiles gardées sur 5").count()) ? [] : ["le bilan n'est pas « 4 étoiles gardées sur 5 »"])
       .concat((await page.getByText("9 sur 10, le reste revient demain").count()) ? [] : ["le bilan ne dit pas « 9 sur 10, le reste revient demain »"]));
     await retourCarte(page);
     await carnet.photo(page, "La carte · après les conversions du jour");
@@ -1007,7 +1014,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 50);
     const ref = await places(page);
     let bouge = [];
-    for (let i = 0; i < 24 && !(await page.locator(".titre-fin").count()); i += 1) {
+    for (let i = 0; i < 60 && !(await page.locator(".titre-fin").count()); i += 1) {
       bouge = bouge.concat(ecarts(ref, await places(page)).map(e => `${e} (question ${i + 1})`));
       await repondre(page, null);
       await attendre(page, 300);

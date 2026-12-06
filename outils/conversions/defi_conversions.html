@@ -21,7 +21,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261206-en-tete">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261206-reglage">
   <script>
     // Un code d'élève ou un billet dans l'adresse n'est pas lu (lot 1) : il
     // est seulement effacé, pour qu'il ne reste ni dans l'historique ni au
@@ -44,10 +44,10 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261206-retours"></script>
-  <script src="./conversions_generateurs.js?v=20261206-retours"></script>
-  <script src="./defi_conversions_parcours.js?v=20261206-retours"></script>
-  <script src="./defi_conversions_aides.js?v=20261206-retours"></script>
+  <script src="./conversions_carte.js?v=20261206-reglage"></script>
+  <script src="./conversions_generateurs.js?v=20261206-reglage"></script>
+  <script src="./defi_conversions_parcours.js?v=20261206-reglage"></script>
+  <script src="./defi_conversions_aides.js?v=20261206-reglage"></script>
   <script>
   (function () {
     "use strict";
@@ -478,26 +478,29 @@
         bloc.append(h, cases);
         lignes.appendChild(bloc);
       });
-      if (paliersQuiReviennent.has(n)) {
-        const legende = el("p", "ce-legende");
-        const combien = [...reviennent].filter(c => palierDe[c] === n).length;
-        legende.append(marqueRevient(), document.createTextNode(T(combien > 1 ? ` ${combien} étoiles reviennent aujourd'hui` : " 1 étoile revient aujourd'hui")));
-        lignes.appendChild(legende);
-      }
       ajouter(lignes);
 
       // Le bas : Mes conversions du jour, puis le bouton de la séance.
       const bas = el("div", "ce-bas");
+      // (Retour de Code, 06/12 : la ligne « N étoiles reviennent » était sous
+      // les lignes, hors de vue au petit téléphone. Elle est au-dessus du
+      // bouton, toujours visible.)
+      if (paliersQuiReviennent.has(n)) {
+        const legende = el("p", "ce-legende");
+        const combien = [...reviennent].filter(c => palierDe[c] === n).length;
+        legende.append(marqueRevient(), document.createTextNode(T(combien > 1 ? ` ${combien} étoiles reviennent aujourd'hui` : " 1 étoile revient aujourd'hui")));
+        bas.appendChild(legende);
+      }
       if (!PROF) {
         const paquetFait = etat.paquetFait === etat.jour;
-        if (du.total && paquetFait) {
+        const dAbord = retoursDAbord(du);
+        if (du.total && paquetFait && !dAbord) {
           const j = el("button", "ce-jour");
           j.type = "button";
           j.append(el("span", "", "Mes conversions du jour"), el("em", "", T(`encore ${du.total} ${motEtoiles(du.total)} →`)));
           j.addEventListener("click", () => conversionsDuJour());
           bas.appendChild(j);
         }
-        const dAbord = du.total && !paquetFait;
         if (dAbord || suite) {
           const fait = secondesDuJour() >= SECONDES_SEANCE;
           const c = el("button", "btn ce-continuer");
@@ -644,10 +647,23 @@
     // « Commencer » : d'abord Mes conversions du jour (un paquet de 10 étoiles
     // au plus, une fois par jour), puis l'étoile que la carte propose. Rien
     // n'est imposé : l'élève peut toucher une autre étoile.
+    // « Continuer » garde la place pour revoir (étude du 06/12/2026) : le
+    // paquet du jour d'abord ; puis, tant que des étoiles attendent encore,
+    // UNE étoile neuve seulement ce jour-là, ensuite un autre paquet. La
+    // carte reste libre : l'élève qui touche une étoile la joue.
+    const CLE_NEUVE = "mathsgo-defi-conversions-neuve";
+    function noterEtoileNeuve() {
+      etat.neuveFaite = etat.jour;
+      try { window.sessionStorage.setItem(CLE_NEUVE, etat.jour); } catch (e) { /* rien */ }
+    }
+    try { if (!PROF && window.sessionStorage.getItem(CLE_NEUVE) === etat.jour) etat.neuveFaite = etat.jour; } catch (e) { /* rien */ }
+    function retoursDAbord(du) {
+      return Boolean(du.total) && (etat.paquetFait !== etat.jour || etat.neuveFaite === etat.jour);
+    }
     function continuer(eviter) {
       if (PROF) { accueil(); return; }
       const du = P.paquetDuJour(etat.parcours, etat.jour);
-      if (du.total && etat.paquetFait !== etat.jour) { conversionsDuJour(); return; }
+      if (retoursDAbord(du)) { conversionsDuJour(); return; }
       const s = P.etoileSuivante(etat.parcours, LIGNES, {eviter});
       if (!s) { accueil(); return; }
       etat.etage = s.palier;
@@ -2385,7 +2401,7 @@
     // Les petites cases d'une série : juste, faux, la question en cours.
     function casesSerie(resultats, total, ici) {
       // (Plus de 12 : des points sans numéro — un paquet du jour peut avoir
-      // 20 questions depuis les boîtes par fait, 06/12/2026.)
+      // 30 questions depuis le lot « réglage des retours », 06/12/2026.)
       const points = total > 12;
       const d = el("div", `dix${points ? " points" : total > 8 ? " serre" : ""}`);
       for (let k = 0; k < total; k += 1) {
@@ -2431,6 +2447,7 @@
     }
     function jeTente(code) {
       const e = CARTE.etoile(code);
+      if (!PROF) noterEtoileNeuve();
       const questions = questionsTente(code);
       const total = questions.length;
       if (!total) { accueil(); return; }
@@ -2568,6 +2585,7 @@
       top();
       const tenue = !PROF && P.estTenue(etat.parcours, code);
       if (!tenue) changer(p => P.noterLecon(p, code, "commencee", etat.jour));
+      if (!PROF && !tenue) noterEtoileNeuve();
       noterSeance();
       const enCours = etat.aToiEnCours;
       if (!PROF && enCours && enCours.etoile === code && enCours.jour === etat.jour) { aToi(e.etape, {etoile: code}); return; }
@@ -2650,7 +2668,7 @@
       // attendent le paquet suivant, la plus anciennement due passe d'abord.)
       // (06/12/2026 : le paquet dure quelques minutes. Une question de fait
       // se répond en quelques secondes : elle compte pour 1 ; une question
-      // de méthode compte pour 2 — 20 faits, ou 10 questions de méthode.)
+      // de méthode compte pour 2 — 30 faits, ou 15 questions de méthode.)
       let compte = 0;
       const tient = items.findIndex(it => { compte += it.fait ? 1 : 2 * it.qs.length; return compte > P.SEUILS.questions; });
       if (tient > 0) { du.reste += items.length - tient; items.length = tient; }
@@ -2771,11 +2789,14 @@
         if (x.etat !== "gagnee") { l.suite = "à regagner"; return; }
         if (l.faits ? l.juste : l.issue === "juste") l.suite = T(`revient ${dansCombien(x.echeance)}`);
       });
-      const lesEtoiles = parEtoile.filter(l => !l.faits);
+      // (Retour de Code, 06/12 : le titre compte toutes les lignes ; une
+      // étoile par cœur est toujours gardée.)
+      const lesEtoiles = parEtoile;
+      const perdues = parEtoile.filter(l => !l.faits && !l.juste).length;
       bilan = parEtoile;
-      const gardees = lesEtoiles.filter(b => b.juste).length;
+      const gardees = lesEtoiles.length - perdues;
       const toutSu = bilan.every(b => b.juste);
-      const t = el("div", "titre-fin", toutSu ? (lesEtoiles.length ? `Toutes tes étoiles sont là${NB}!` : `Tout est su${NB}!`) : "Mes conversions du jour");
+      const t = el("div", "titre-fin", toutSu ? `Toutes tes étoiles sont là${NB}!` : "Mes conversions du jour");
       if (lesEtoiles.length) t.appendChild(el("small", "", T(`${gardees} ${motEtoiles(gardees)} ${gardees > 1 ? "gardées" : "gardée"} sur ${lesEtoiles.length}`)));
       const defile = el("div", "ecran-defile");
       defile.appendChild(listeBilan(bilan));
@@ -2919,7 +2940,7 @@
       titre("Gagner une étoile");
       para("« Je tente » : quelques questions sans aide. Une seule erreur est permise, et aucune quand il n'y a que des réponses à choisir. « J'apprends » : on te montre, puis tu t'entraînes. Chaque sorte de question vient d'abord avec son outil, puis sans aide. Après une erreur, l'image revient. À la fin de la leçon, tu passes « Je tente » pour gagner l'étoile.");
       titre("Mes conversions du jour");
-      para("Tes étoiles reviennent : le lendemain, encore le lendemain, puis 3 jours, une semaine, deux semaines, un mois et deux mois après. « Mes boîtes » te montre où en est chaque étoile. Les deux premières fois, une seule question. Ensuite, une question de chaque sorte de l'étoile. Tout juste : elle reviendra plus tard. Fausse : tu as une deuxième chance. Fausse deux fois : l'étoile part, et tu la regagnes sur la carte.");
+      para("Tes étoiles reviennent : le lendemain, encore le lendemain, puis 3 jours, une semaine, deux semaines, un mois et deux mois après. « Mes boîtes » te montre où en est chaque étoile. Chaque fois, une question de chaque sorte de l'étoile. Tout juste : elle reviendra plus tard. Fausse : tu as une deuxième chance. Fausse deux fois : l'étoile part, et tu la regagnes sur la carte.");
       para("Une étoile à savoir par cœur revient chose par chose. Ce que tu sais revient de plus en plus tard. Ce que tu as oublié revient le lendemain, et tu gardes ton étoile.");
       titre("Les ceintures");
       para("Quand tu as toutes les étoiles d'une ceinture, elle est à toi, et on ne te la reprend pas : jaune, orange, verte, bleue, violette, puis noire.");
@@ -2953,15 +2974,16 @@
     function bandeauEssai() {
       const b = el("div", "bprof bessai");
       const n = joursEssai();
-      const date = new Date(`${etat.jour}T12:00:00`).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-      b.appendChild(document.createTextNode(T(`Mode d'essai · jour ${n + 1} (${date})`)));
-      b.appendChild(el("br"));
+      const date = new Date(`${etat.jour}T12:00:00`).toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"});
+      // (Deux lignes seulement, même sur un petit téléphone : « Quitter » monte
+      // sur la première. Remarque de Code du 06/12/2026.)
+      b.appendChild(document.createTextNode(T(`Essai · jour ${n + 1} (${date}) · `)));
       const aller = k => { try { window.sessionStorage.setItem(CLE_ESSAI_JOUR, String(k)); } catch (e) { /* rien */ } window.location.reload(); };
       const lienB = (texte, action) => { const a = el("a", "", T(texte)); a.href = "#"; a.addEventListener("click", ev => { ev.preventDefault(); action(); }); return a; };
       const quitter = el("a", "", "Quitter");
       quitter.href = window.location.pathname;
-      b.append(lienB("Jour suivant →", () => aller(n + 1)), document.createTextNode(" · "), lienB("+ 7 jours", () => aller(n + 7)), document.createTextNode(" · "),
-        lienB("Recommencer", () => { P.effacer(stockage()); aller(0); }), document.createTextNode(" · "), quitter);
+      b.append(quitter, el("br"), lienB("Jour suivant →", () => aller(n + 1)), document.createTextNode(" · "), lienB("+ 7 j", () => aller(n + 7)), document.createTextNode(" · "),
+        lienB("Recommencer", () => { P.effacer(stockage()); aller(0); }));
       return b;
     }
     function bandeauProf() {

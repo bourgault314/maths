@@ -401,8 +401,8 @@ button.li2 { cursor: pointer; }
 /* mode professeur */
 .bprof { background: #3b1a5a; color: #fff; border-radius: .875rem; padding: .5rem .75rem; text-align: center; font-weight: 800; font-size: .90625rem; line-height: 1.35; flex: 0 0 auto; }
 .bprof a { color: #fff; }
-.bessai { line-height: 1.2; }
-.bessai a { display: inline-block; padding: .5rem .125rem; margin: 0 !important; white-space: nowrap; }
+.bessai { line-height: 1.2; padding: .3125rem .5rem; font-size: .8125rem; }
+.bessai a { display: inline-block; padding: .4375rem .0625rem; margin: 0 !important; white-space: nowrap; }
 .act { display: flex; align-items: center; gap: .625rem; border: .125rem solid #d9e7f0; border-radius: .8125rem; padding: .5rem .6875rem; background: #fbfdff; width: 100%; text-align: left; cursor: pointer; flex: 0 0 auto; }
 .act .n { flex: 0 0 1.75rem; height: 1.75rem; border-radius: 50%; background: #e6eef5; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: .875rem; }
 .act b { display: block; font-size: 1rem; }
@@ -1743,7 +1743,7 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-case, .ce-onglet { position: relative; }
 .ce-revient { position: absolute; top: -.375rem; right: -.25rem; width: 1.125rem; height: 1.125rem; display: block; pointer-events: none; }
 .ce-point { position: absolute; top: -.25rem; right: -.25rem; width: .625rem; height: .625rem; border-radius: 50%; background: #0755b8; border: .125rem solid #fff; pointer-events: none; }
-.ce-legende { grid-column: 1 / -1; display: flex; align-items: center; gap: .375rem; margin: .25rem 0 0; font-size: .8125rem; font-weight: 700; color: var(--muted); }
+.ce-legende { grid-column: 1 / -1; display: flex; align-items: center; gap: .375rem; margin: 0 0 .25rem; font-size: .8125rem; font-weight: 700; color: var(--muted); }
 .ce-legende .ce-revient { position: static; flex: none; }
 .ce-case.suivante { box-shadow: 0 0 0 .1875rem #fff, 0 0 0 .34375rem var(--blue); }
 .ce-case:focus-visible, .ce-onglet:focus-visible, .ce-aide:focus-visible, .ce-fermer:focus-visible, .ce-jour:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; }
