@@ -72,15 +72,17 @@
   const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours";
 
   // Les codes figés des étoiles et leurs rangs (1 à 54 : les étapes ; 55 à
-  // 59 : les cinq étoiles coupées au lot 2 de la reprise).
+  // 59 : les cinq étoiles coupées au lot 2 de la reprise ; 60 à 62 : les
+  // trois étoiles de 3e « Problèmes de brevet », 06/12/2026).
   const CODES = Object.freeze(["R1", "R2", "P1", "C1", "C2", "D1", "Q1", "R3", "R4", "R5", "R6", "P2", "P3", "P4", "C3", "C4",
     "C5", "C6", "C7", "C8", "D2", "Q2", "R7", "R8", "R9", "A1", "A2", "D3", "Q3", "Q4", "A3", "V1", "D4", "D5", "Q5", "Q6",
     "A4", "R10", "V2", "V3", "V4", "Q7", "Q8", "D6", "G1", "P5", "P6", "Q9",
     "E1", "D7", "Q10", "A5", "C9", "Q11",
-    "Q2b", "C9b", "D3b", "P6b", "Q9b"]);
+    "Q2b", "C9b", "D3b", "P6b", "Q9b",
+    "Q9c", "Q9d", "Q9e"]);
   const RANG = {};
   CODES.forEach((c, i) => { RANG[c] = i + 1; });
-  const MOTIF_ETOILE = /^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9b)$/;
+  const MOTIF_ETOILE = /^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-e])$/;
 
   const SEUILS = Object.freeze({
     // À toi (réglages de Défi calcul, lot F4) : l'outil 2 justes, l'image 2

@@ -155,7 +155,7 @@
     {code: "P1", rang: 3, palier: 1, famille: "relations", classe: "CE1 · CE2", nom: "Les relations des bases", exemple: "1 m = 100 cm"},
     {code: "C1", rang: 4, palier: 1, famille: "convertir", classe: "CE2", nom: "Vers une unité plus petite", exemple: "3 m = 300 cm"},
     {code: "C2", rang: 5, palier: 1, famille: "convertir", classe: "CE2", nom: "Vers une unité plus grande", exemple: "500 cm = 5 m"},
-    {code: "D1", rang: 6, palier: 1, famille: "durees", classe: "CE1", nom: "Heures et minutes", exemple: "1 h = 60 min"},
+    {code: "D1", rang: 6, palier: 1, famille: "durees", classe: "CE2", nom: "Heures et minutes", exemple: "1 h = 60 min"},
     {code: "Q1", rang: 7, palier: 1, famille: "problemes", classe: "CE2", nom: "Problèmes : mettre bout à bout, couper", nomCourt: "Mettre bout à bout, couper", exemple: ""},
     // Palier 2 · Le CM1
     {code: "R3", rang: 8, palier: 2, famille: "reperes", classe: "CM1", nom: "Mes repères de longueur", exemple: "Piton des Neiges : 3 km"},
@@ -205,7 +205,7 @@
     {code: "Q9", rang: 48, palier: 6, famille: "problemes", classe: "4e", nom: "Problèmes : vitesses, débits et masses volumiques", nomCourt: "Grandeurs composées", exemple: "km/h, L/min, kg/m³"},
     // Carte v3 (12/11) : les ajouts du programme.
     {code: "E1", rang: 49, palier: 1, famille: "convertir", classe: "CE1 · CE2", nom: "Les euros et les centimes", exemple: "1 € = 100 c"},
-    {code: "D7", rang: 50, palier: 1, famille: "durees", classe: "CE1 · CE2", nom: "Combien de temps entre deux heures ?", nomCourt: "Entre deux heures", exemple: "de 8 h 30 à 10 h 50"},
+    {code: "D7", rang: 50, palier: 1, famille: "durees", classe: "CE2", nom: "Combien de temps entre deux heures ?", nomCourt: "Entre deux heures", exemple: "de 8 h 30 à 10 h 50"},
     {code: "Q10", rang: 51, palier: 2, famille: "problemes", classe: "CM1", nom: "Problèmes : durées et horaires", nomCourt: "Durées et horaires", exemple: ""},
     {code: "A5", rang: 52, palier: 2, famille: "aires", classe: "CM1", nom: "L'aire en carreaux", exemple: "6 carreaux = 6 cm²"},
     // Carte v4 (14/11, lot 1 « audit du contenu ») : deux ajouts d'office
@@ -2078,7 +2078,15 @@
     ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
     ["D3b", 57, "D3", {montre: [2], sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
     ["P6b", 58, "P6", {montre: [2], sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
-    ["Q9b", 59, "Q9", {montre: [], retenir: "Je range les deux grandeurs dans un tableau, dans les mêmes unités.\n1 m³ de béton pèse 2,4 t : 0,5 m³ pèse 1,2 t = 1 200 kg.\n4 € le litre : 25 cL = 0,25 L coûtent 1 €.\n1 pouce = 2,54 cm : 50 pouces = 127 cm = 1,27 m.", sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}]
+    ["Q9b", 59, "Q9", {montre: [], retenir: "Je range les deux grandeurs dans un tableau, dans les mêmes unités.\n1 m³ de béton pèse 2,4 t : 0,5 m³ pèse 1,2 t = 1 200 kg.\n4 € le litre : 25 cL = 0,25 L coûtent 1 €.\n1 pouce = 2,54 cm : 50 pouces = 127 cm = 1,27 m.", sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}],
+    // Les trois étoiles de 3e (06/12/2026) : « comme au brevet », la
+    // conversion cachée dans un problème en deux étapes. Sur l'étape Q9 (le
+    // même tableau de proportionnalité), sans « On te montre » : chaque
+    // sorte a son exemple déjà fait. `classe` : la classe de l'étoile quand
+    // ce n'est pas celle de l'étape.
+    ["Q9c", 60, "Q9", {classe: "3e", montre: [], retenir: "Au brevet, la conversion est cachée dans le problème.\nUne durée : 15 km à 20 km/h, c'est 0,75 h = 45 min.\nUne vitesse : 3 000 m en 10 min, c'est 18 000 m en 1 h = 18 km/h.\nPour comparer deux vitesses, je les mets dans la même unité.", sortes: ["b-duree", "b-vitesse", "b-rapide"], trois: ["b-rapide"], rares: ["b-kmmin"], ex: "3 000 m en 10 min = 18 km/h", nom: "Problèmes de brevet : vitesses et durées", court: "Brevet : vitesses et durées"}],
+    ["Q9d", 61, "Q9", {classe: "3e", montre: [], retenir: "Avant de calculer un volume, je mets les longueurs dans la même unité.\nUne dalle de 24 m², épaisse de 25 cm = 0,25 m : 24 × 0,25 = 6 m³.\n1 L = 1 dm³ = 1 000 cm³ : 60 000 cm³ = 60 L.\n1 m³ = 1 000 L : 45 m³ = 45 000 L.", sortes: ["b-meme", "b-cm3", "b-m3"], rares: ["b-objets"], ex: "60 000 cm³ = 60 L", nom: "Problèmes de brevet : volumes des solides", court: "Brevet : volumes des solides"}],
+    ["Q9e", 62, "Q9", {classe: "3e", montre: [], retenir: "Une grandeur « par » : je range les deux grandeurs dans un tableau, dans les mêmes unités.\n6 L pour 100 km : pour 400 km, 6 L × 4 = 24 L.\n2 400 kg par m³ : 10 L = 0,01 m³ pèsent 24 kg.\n750 kg par m³ : 16 m³ pèsent 12 000 kg = 12 t.", sortes: ["b-conso", "b-mvvol", "b-mvmasse"], rares: ["b-fuite"], ex: "6 L pour 100 km", nom: "Problèmes de brevet : consommations et masses volumiques", court: "Brevet : consommations et masses"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
     const e = PAR_CODE[codeEtape];
@@ -2091,7 +2099,7 @@
     const questions = coeur ? Math.max(TENTE.minimum, Math.min(TENTE.coeurMaximum, coeur))
       : o.choix ? TENTE.toutChoix
         : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length));
-    return {code, rang, etape: codeEtape, palier: e.palier, famille: e.famille, classe: e.classe,
+    return {code, rang, etape: codeEtape, palier: e.palier, famille: e.famille, classe: o.classe || e.classe,
       // (Lot 3 : l'exemple écrit dans le panneau de l'étoile ; celui de l'étape,
       // sauf pour une étoile coupée.)
       exemple: typo(o.ex || (o.nom ? "" : e.exemple) || ""),

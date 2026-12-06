@@ -17,7 +17,7 @@ const G = require("../outils/conversions/conversions_generateurs.js");
 const P = require("../outils/conversions/defi_conversions_parcours.js");
 
 const sortesApprises = e => [...new Set([...e.sortes.flat(), ...e.rares.filter(r => !r.includes(".")), ...e.hors])]
-  .filter(id => G.sortes(e.etape).some(s => s.id === id && !s.fait));
+  .filter(id => G.sortes(e.etape, {toutes: true}).some(s => s.id === id && !s.fait));
 // Un élève qui répond tout juste : la suite des questions posées.
 function toutJuste(sortes) {
   const reponses = [];
@@ -63,7 +63,7 @@ test("tout juste : chaque sorte a son outil, puis passe sans aide ; 9 à 12 ques
     assert.ok(suite.length >= 9 && suite.length <= 12, `${e.code} : ${suite.length} questions`);
     longueurs[suite.length] = (longueurs[suite.length] || 0) + 1;
   });
-  assert.deepEqual(longueurs, {9: 54, 10: 4, 12: 1});
+  assert.deepEqual(longueurs, {9: 57, 10: 4, 12: 1});
 });
 
 test("deux sortes : comme avant (outil, outil, image, image, puis 5 sans aide)", () => {
@@ -116,7 +116,7 @@ test("jamais réussi sans une sorte ; 25 questions au plus", () => {
 
 test("les étoiles coupées ont leur leçon", () => {
   const coupees = C.ETOILES.filter(e => e.montre);
-  assert.deepEqual(coupees.map(e => e.code).sort(), ["C9b", "D3b", "P6b", "Q2b", "Q9b"]);
+  assert.deepEqual(coupees.map(e => e.code).sort(), ["C9b", "D3b", "P6b", "Q2b", "Q9b", "Q9c", "Q9d", "Q9e"]);
   coupees.forEach(e => {
     e.montre.forEach(k => assert.ok(C.etape(e.etape).apprends[k], `${e.code} : le temps ${k + 1} existe`));
     // Une sorte que les temps gardés ne montrent pas a son exemple déjà fait.

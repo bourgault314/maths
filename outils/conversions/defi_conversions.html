@@ -21,7 +21,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261205-aide">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261206-brevet">
   <script>
     // Un code d'élève ou un billet dans l'adresse n'est pas lu (lot 1) : il
     // est seulement effacé, pour qu'il ne reste ni dans l'historique ni au
@@ -44,10 +44,10 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261205-aide"></script>
-  <script src="./conversions_generateurs.js?v=20261205-aide"></script>
-  <script src="./defi_conversions_parcours.js?v=20261205-aide"></script>
-  <script src="./defi_conversions_aides.js?v=20261205-aide"></script>
+  <script src="./conversions_carte.js?v=20261206-brevet"></script>
+  <script src="./conversions_generateurs.js?v=20261206-brevet"></script>
+  <script src="./defi_conversions_parcours.js?v=20261206-brevet"></script>
+  <script src="./defi_conversions_aides.js?v=20261206-brevet"></script>
   <script>
   (function () {
     "use strict";
@@ -1364,7 +1364,7 @@
         // WebKit, lot A2 bis).
         // (Lot 3b-3 : des réponses en mots, « sept heures moins le quart » :
         // « mots », elles passent sur plusieurs lignes dans leur bouton.)
-        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" ? " mots" : ""}`);
+        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" ? " mots" : ""}`);
         if (m.sorte === "objets") choixEl.classList.add("objets");
         question.choix.forEach((texte, i) => {
           const b = el("button", "", question.forme === "vrai-faux" ? texte : (m.sorte === "valeur" ? T(`${texte} ${m.apres}`) : texte));
@@ -1962,7 +1962,7 @@
       const coupee = Boolean(etoile && CARTE.etoile(etoile) && CARTE.etoile(etoile).montre);
       const exemples = {};
       const prises = serie.flatMap(q => [q.cle, q.cleBase || q.cle]).concat([...etat.vues]);
-      G.sortes(code).filter(so => (so.montree === false || (coupee && so.montree !== true)) && serie.some(q => G.sorte(q).id === so.id)).forEach(so => {
+      G.sortes(code, {toutes: true}).filter(so => (so.montree === false || (coupee && so.montree !== true)) && serie.some(q => G.sorte(q).id === so.id)).forEach(so => {
         const suit = serie.find(q => G.sorte(q).id === so.id);
         const x = G.exemple(code, so.id, {graine: graine(), exclure: prises, apres: suit ? suit.cleBase || suit.cle : null});
         if (x) { exemples[so.id] = x; prises.push(x.cle, x.cleBase || x.cle); }

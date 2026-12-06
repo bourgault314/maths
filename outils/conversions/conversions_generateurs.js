@@ -8293,6 +8293,7 @@
     s: [1n, 1n, "duree"], min: [60n, 1n, "duree"], h: [3600n, 1n, "duree"], j: [86400n, 1n, "duree"],
     mL: [1n, 1n, "volume"], cL: [10n, 1n, "volume"], L: [1000n, 1n, "volume"], "cm³": [1n, 1n, "volume"], "dm³": [1000n, 1n, "volume"],
     "m³": [1000000n, 1n, "volume"],
+    balles: [1n, 1n, "nombre"],
     g: [1n, 1n, "masse"], kg: [1000n, 1n, "masse"], t: [1000000n, 1n, "masse"],
     mm: [1n, 1n, "longueur"], cm: [10n, 1n, "longueur"], m: [1000n, 1n, "longueur"], km: [1000000n, 1n, "longueur"],
     pouce: [254n, 10n, "longueur"], mille: [1852000n, 1n, "longueur"],
@@ -8300,9 +8301,9 @@
   };
   const NOMS_U9 = {s: "secondes", min: "minutes", h: "heures", L: "litres", mL: "millilitres", cL: "centilitres", "m³": "m³", g: "grammes",
     kg: "kilogrammes", t: "tonnes", cm: "centimètres", km: "kilomètres", m: "mètres", "€": "euros"};
-  const NOMS_LIGNE_Q9 = {duree: "Durée", volume: "Volume", masse: "Masse", longueur: "Distance", prix: "Prix"};
+  const NOMS_LIGNE_Q9 = {duree: "Durée", volume: "Volume", masse: "Masse", longueur: "Distance", prix: "Prix", nombre: "Nombre"};
   // L'unité écrite (« 1 pouce », « 50 pouces »).
-  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u);
+  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u === "balles" ? (m > MILLE ? "balles" : "balle") : u);
   const mesQ9 = (m, u) => `${ecrire(m)}${NB}${symQ9(u, m)}`;
   // m (en u) vers v : exact, ou null.
   function convQ9(m, u, v) {
@@ -8749,7 +8750,146 @@
     return x;
   }
 
+  // ============================== les trois étoiles de 3e (06/12/2026)
+  // « Problèmes de brevet » : la conversion cachée dans un problème en deux
+  // étapes (relevé des sujets 2018-2026, 114 questions : les notions sont
+  // dans les étoiles de 5e et de 4e, pas leur enchaînement). Accord de
+  // Gwenaël du 06/12 sur le document des questions. Des nombres de tête ;
+  // aucun chiffre inventé pour un lieu nommé. Elles passent par `finirQ9`
+  // (le même tableau de proportionnalité) ; leurs sortes commencent par
+  // « b- » ; elles ne sont jamais tirées dans une série de l'étape (« À
+  // toi », « Je valide », l'exerciseur ne changent pas) : le vivier des
+  // étoiles les demande une à une, par `tirerSorte`.
+  // [modèle, (valeurs, prénom) → énoncé, avant, unité de la case, valeurs,
+  // valeurs → spec de finirQ9].
+  const eB = v => ecrire(milli(v));
+  const BREVET_Q9 = {
+    "b-duree": [
+      ["b-course", ([a, b], P) => `${P} court ${eB(b)} km à ${eB(a)} km/h.`, "Durée :", "min", [[20, 15], [10, 4], [12, 3], [12, 7], [15, 4], [12, 10]],
+        ([a, b]) => ({taux: [[a, "km"], [1, "h"]], x: [b, "km"], cherche: "min"})],
+      ["b-sentier", ([a, b], P) => `Il reste ${eB(b)} km de sentier. ${P} marche à ${eB(a)} km/h.`, "Durée :", "min", [[4, 6], [4, 5], [3, 4], [5, 6], [4, 7], [3, 5]],
+        ([a, b]) => ({taux: [[a, "km"], [1, "h"]], x: [b, "km"], cherche: "min"})],
+      ["b-nage", ([a, b], P) => `${P} nage ${eB(b)} m à ${eB(a)} km/h.`, "Durée :", "min", [[3, 500], [2, 400], [3, 750], [3, 250], [2, 600]],
+        ([a, b]) => ({taux: [[a, "km"], [1, "h"]], x: [b, "m"], cherche: "min"})]
+    ],
+    "b-vitesse": [
+      ["b-cycliste", ([a, b]) => `Un cycliste fait ${eB(a)} m en ${eB(b)} min. Sa vitesse en km/h ?`, "", "km/h", [[3000, 10], [4000, 12], [2500, 10], [6000, 15], [3500, 6], [1800, 12]],
+        ([a, b]) => ({taux: [[a, "m"], [b, "min"]], x: [1, "h"], cherche: "km", suffixe: `en 1${NB}h`})],
+      ["b-coureur", ([a, b], P) => `${P} court ${eB(a)} km en ${eB(b)} min. Sa vitesse ?`, "", "km/h", [[9, 45], [6, 40], [14, 40], [12, 45], [15, 50]],
+        ([a, b]) => ({taux: [[a, "km"], [b, "min"]], x: [1, "h"], cherche: "km", suffixe: `en 1${NB}h`})]
+    ],
+    "b-kmmin": [
+      ["b-comete", ([a]) => `Une comète file à ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[2400], [1200], [600], [1800], [300]],
+        ([a]) => ({taux: [[a, "km"], [1, "min"]], x: [1, "s"], cherche: "m", suffixe: `en 1${NB}s`})],
+      ["b-avion", ([a]) => `Un avion parcourt ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[15], [12], [18], [9]],
+        ([a]) => ({taux: [[a, "km"], [1, "min"]], x: [1, "s"], cherche: "m", suffixe: `en 1${NB}s`})]
+    ],
+    "b-meme": [
+      ["b-dalle", ([a, b]) => `Une dalle de ${eB(a)} m² a ${eB(b)} cm d'épaisseur.`, "Béton :", "m³", [[24, 25], [30, 10], [40, 20], [50, 10], [36, 25], [24, 10]],
+        ([a, b]) => ({taux: [[a, "m³"], [1, "m"]], x: [b, "cm"], cherche: "m³", noms: ["Épaisseur", "Volume"]})],
+      ["b-toit", ([a, b]) => `Un toit de ${eB(a)} m² reçoit ${eB(b)} cm d'isolant.`, "Isolant :", "m³", [[96, 10], [80, 20], [60, 5], [120, 10], [90, 20]],
+        ([a, b]) => ({taux: [[a, "m³"], [1, "m"]], x: [b, "cm"], cherche: "m³", noms: ["Épaisseur", "Volume"]})],
+      ["b-allee", ([a, b]) => `Une allée de ${eB(a)} m² est couverte de ${eB(b)} cm de gravier.`, "Gravier :", "m³", [[15, 4], [25, 4], [50, 5], [40, 5], [75, 4]],
+        ([a, b]) => ({taux: [[a, "m³"], [1, "m"]], x: [b, "cm"], cherche: "m³", noms: ["Épaisseur", "Volume"]})]
+    ],
+    "b-cm3": [
+      ["b-aquarium", ([a, b, c]) => `Un aquarium : ${eB(a)} cm, ${eB(b)} cm, ${eB(c)} cm.`, "Contenance :", "L", [[50, 30, 40], [40, 35, 20], [60, 50, 30], [100, 40, 30], [150, 30, 30], [80, 50, 50], [20, 20, 25]],
+        ([a, b, c]) => ({taux: [[1, "L"], [1000, "cm³"]], x: [a * b * c, "cm³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}L = 1${FINE}000${NB}cm³`,
+          fautes: [[a * b * c, `1${NB}L, c'est 1${FINE}000${NB}cm³.`]]})],
+      ["b-bac", ([a, b]) => `Un bac : un fond de ${eB(a)} cm², ${eB(b)} cm de haut.`, "Contenance :", "L", [[1200, 50], [600, 25], [2000, 40], [800, 25], [1500, 30]],
+        ([a, b]) => ({taux: [[1, "L"], [1000, "cm³"]], x: [a * b, "cm³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}L = 1${FINE}000${NB}cm³`,
+          fautes: [[a * b, `1${NB}L, c'est 1${FINE}000${NB}cm³.`]]})]
+    ],
+    "b-m3": [
+      ["b-piscine", ([a, b, c]) => `Une piscine : ${eB(a)} m, ${eB(b)} m, ${eB(c)} m.`, "Contenance :", "L", [[6, 5, "1,5", 45], [8, 4, "1,5", 48], [5, 4, 1, 20], [10, 5, 2, 100], [4, 3, "1,5", 18], [5, 2, "1,2", 12]],
+        ([, , , v]) => ({taux: [[1000, "L"], [1, "m³"]], x: [v, "m³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}m³ = 1${FINE}000${NB}L`,
+          fautes: [[v, "La réponse est en litres."]]})],
+      ["b-bassin", ([a, b, c, , p]) => `Un bassin : ${eB(a)} m, ${eB(b)} m, ${eB(c)} m. L'eau coûte ${eB(p)} € les 1 000 L.`, "Coût :", "€",
+        [[25, 10, 2, 500, 4], [10, 5, 2, 100, 3], [8, 5, "1,5", 60, 4], [10, 4, "1,5", 60, 3], [20, 5, 2, 200, 3]],
+        ([, , , v, p]) => ({taux: [[p, "€"], [1000, "L"]], x: [v, "m³"], cherche: "€", noms: ["Volume", "Prix"]})]
+    ],
+    "b-objets": [
+      ["b-balles", ([a, b]) => `Un bac de ${eB(a)} L. Une balle occupe ${eB(b)} cm³.`, "Au plus :", "balles", [[10, 40], [5, 25], [20, 50], [3, 20], [12, 40]],
+        ([a, b]) => ({taux: [[1, "balles"], [b, "cm³"]], x: [a, "L"], cherche: "balles", noms: ["Volume", "Nombre"]})]
+    ],
+    "b-conso": [
+      ["b-retour", ([a, b]) => `Un trajet de ${eB(b)} km, aller et retour. ${eB(a)} L aux 100 km.`, "Carburant :", "L", [[6, 200], [5, 150], [8, 125], [7, 150], [4, 350], [6, 250]],
+        ([a, b]) => ({taux: [[a, "L"], [100, "km"]], x: [2 * b, "km"], cherche: "L", noms: ["Distance", "Carburant"], fautes: [[milli(a) * BigInt(b) / 100n, "Aller puis retour : deux fois."]]})],
+      ["b-plein", ([a, b, p]) => `Une voiture : ${eB(a)} L aux 100 km, ${eB(p)} € le litre. Elle fait ${eB(b)} km.`, "Coût :", "€", [[6, 250, 2, 12], [5, 400, 2, 10], [8, 150, 2, 16], [7, 200, 2, 14], [6, 200, "1,5", 9], [4, 450, 2, 8]],
+        ([, b, , e]) => ({taux: [[e, "€"], [100, "km"]], x: [b, "km"], cherche: "€", noms: ["Distance", "Prix"]})]
+    ],
+    "b-mvvol": [
+      ["b-seau", ([a]) => `Un seau : ${eB(a)} L de béton. Le béton pèse 2 400 kg par m³.`, "Masse :", "kg", [[10], [5], [20], [50], [250]],
+        ([a]) => ({taux: [[2400, "kg"], [1, "m³"]], x: [a, "L"], cherche: "kg"})],
+      ["b-poutre", ([a]) => `Une poutre en chêne : ${eB(a)} dm³. Le chêne pèse 800 kg par m³.`, "Masse :", "kg", [[50], [25], [200], [100]],
+        ([a]) => ({taux: [[800, "kg"], [1, "m³"]], x: [a, "dm³"], cherche: "kg"})],
+      ["b-sable", ([a]) => `Un sac : ${eB(a)} L de sable. Le sable pèse 1 600 kg par m³.`, "Masse :", "kg", [[10], [20], [5], [500]],
+        ([a]) => ({taux: [[1600, "kg"], [1, "m³"]], x: [a, "L"], cherche: "kg"})]
+    ],
+    "b-mvmasse": [
+      ["b-bronze", ([a]) => `Une statue en bronze : ${eB(a)} dm³. Le bronze pèse 9 g par cm³.`, "Masse :", "kg", [[2], [5], [3], [10]],
+        ([a]) => ({taux: [[9, "g"], [1, "cm³"]], x: [a, "dm³"], cherche: "kg"})],
+      ["b-silo", ([a]) => `Un silo : ${eB(a)} m³ de granulés, à 750 kg par m³.`, "Masse :", "t", [[16], [40], [12], [24]],
+        ([a]) => ({taux: [[750, "kg"], [1, "m³"]], x: [a, "m³"], cherche: "t"})],
+      ["b-ble", ([a]) => `Un silo contient ${eB(a)} m³ de blé. 1 m³ de blé pèse 800 kg.`, "Masse :", "t", [[200], [30], [50], [150]],
+        ([a]) => ({taux: [[800, "kg"], [1, "m³"]], x: [a, "m³"], cherche: "t"})],
+      ["b-alu", ([a]) => `Une pièce en aluminium : ${eB(a)} cm³, à 2,7 g par cm³.`, "Masse :", "kg", [[4000], [2000], [3000], [500]],
+        ([a]) => ({taux: [["2,7", "g"], [1, "cm³"]], x: [a, "cm³"], cherche: "kg"})]
+    ],
+    "b-fuite": [
+      ["b-gouttes", ([g, d, u]) => `Un robinet : ${g === 1 ? "1 goutte" : `${g} gouttes`} par seconde. 20 gouttes font 1 mL. En ${eB(d)} ${u} ?`, "Perte :", "mL",
+        [[1, 1, "h"], [2, 1, "h"], [1, 3, "h"], [1, 30, "min"], [2, 2, "h"]],
+        ([g, d, u]) => ({taux: [[1, "mL"], [20 / g, "s"]], x: [d, u], cherche: "mL"})]
+    ]
+  };
+  // (Un nombre et son unité ne se coupent pas, « 24 m² » et « 50 dm³ »
+  // non plus.)
+  const tyB = s => remplirQ9(s, {a: "", b: ""}).replace(/(\d) (?=m²|cm²|dm³|km\/h|balles)/g, `$1${NB}`);
+  function brevetQ9(degre, rng, sorte) {
+    if (degre < 3) return null;
+    const [modele, enonceDe, avant, apres, valeurs, faire] = choisir(rng, BREVET_Q9[sorte]);
+    const v = choisir(rng, valeurs);
+    const av = typeof avant === "function" ? avant(v) : avant;
+    return finirQ9(Object.assign({sorte, degre, modele, enonce: tyB(enonceDe(v, choisir(rng, PRENOMS))), avant: av ? tyB(av) : "", apres}, faire(v)));
+  }
+  // « Qui est le plus rapide ? » : l'un en mètres et en secondes, l'autre en
+  // km/h ; trois choix (l'un, l'autre, la même vitesse).
+  // [modèle, A (sujet et verbe), mètres, secondes, B, km/h].
+  const RAPIDES_Q9 = [
+    ["jade", "Une nageuse fait", 100, 50, "Un poisson", 5], ["cabine", "Un téléphérique fait", 450, 90, "Un vélo", 20],
+    ["sprint", "Un sprinteur court", 100, 10, "Un scooter", 45], ["chien", "Un chien court", 200, 20, "Un cycliste", 30],
+    ["tram", "Un tram fait", 300, 30, "Un bus", 36], ["tortue", "Une tortue nage", 50, 100, "Un marcheur", 4],
+    ["surf", "Un surfeur glisse sur", 150, 30, "Un kayak", 9], ["drone", "Un drone vole", 600, 40, "Une voiture", 54]
+  ];
+  function rapideQ9(degre, rng) {
+    if (degre < 3) return null;
+    const [modele, A, m, s, B, kmh] = choisir(rng, RAPIDES_Q9);
+    const va = milli(m) * 3600n / BigInt(s) / 1000n;
+    const vb = milli(kmh);
+    const nomA = A.replace(/ \S+( sur)?$/, "");
+    const egal = "La même vitesse";
+    const gagnant = va === vb ? egal : va > vb ? nomA : B;
+    const choix = rng() < 0.5 ? [nomA, B, egal] : [B, nomA, egal];
+    const bon = choix.indexOf(gagnant);
+    const enonce = tyB(`${A} ${eB(m)} m en ${eB(s)} s. ${B} avance à ${eB(kmh)} km/h.`);
+    const consigne = `Le plus rapide${NB}?`;
+    const k = 3600 / s;
+    const ligne = tyB(`${eB(m)} m × ${eB(k)} = ${eB(m * k)} m = ${ecrire(va)} km en 1 h`);
+    const pourquoi = {};
+    choix.forEach((c, i) => { if (i !== bon) pourquoi[i] = `Compare en km/h.`; });
+    const tabl = {noms: ["Durée", "Distance"], lignes: [[`${eB(s)}${NB}s`, `3${FINE}600${NB}s`], [`${eB(m)}${NB}m`, null]], fleches: [`×${NB}${eB(k)}`], rep: null};
+    return q({
+      code: "Q9", degre, forme: "qcm", texte: `${enonce} ${consigne}`, morceaux: {enonce, consigne, serre: true, sorte: "b-rapide"},
+      choix, bon, pourquoi, reponse: gagnant, reponseTexte: gagnant, unite: null, resume: ligne, resumeVert: ligne, grandeur: null,
+      outil: "tableau-p", tableauP: tabl, relation: `1${NB}h = 3${FINE}600${NB}s`,
+      image: [], correction: [ligne], ligneQ9: ligne, vertQ9: null,
+      sorteQ9: "b-rapide", modeleQ9: `b-rapide:${modele}`, donnees: {type: "q9-rapide", m, s, kmh}, cle: `Q9:b-rapide:${modele}`
+    });
+  }
+
   function tirerQ9Brut(rng, degre, sorte) {
+    if (sorte === "b-rapide") return rapideQ9(degre, rng);
+    if (BREVET_Q9[sorte]) return brevetQ9(degre, rng, sorte);
     if (sorte === "graphe") return grapheQ9(degre, rng);
     if (sorte === "piege") return piegeQ9(degre, rng);
     if (sorte === "calcul") return calculQ9(degre, rng);
@@ -8794,6 +8934,11 @@
     clesExemples: ["Q9:tuyau:1h:15L/1min>L", "Q9:bus:20min:9km/1h>km", "Q9:bassin:3m³:50L/1min>min"],
     tirer(rng, degre, i, usage, forme) {
       return tirerQ9(rng, degre, forme);
+    },
+    // (06/12 : une question d'une sorte « b- », pour le vivier des étoiles
+    // de 3e ; null pour les autres sortes, qui viennent des séries.)
+    tirerSorte(rng, id) {
+      return BREVET_Q9[id] || id === "b-rapide" ? tirerQ9(rng, 3, id) : null;
     },
     formes(usage, rng) {
       const p = PLACES_Q9[usage];
@@ -14698,7 +14843,13 @@
     // (Audit Codex du 05/12 : les sortes se lisaient sur l'unité cherchée —
     // « combien de mètres en 1 min ? » à vélo passait pour des pouces, un
     // écran en cm pour un débit. Elles se lisent sur la situation, `sorte`.)
-    Q9: [R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|prix\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
+    // (06/12 : les sortes des trois étoiles de 3e, avant les autres.)
+    // (Dans la leçon, les sortes passent dans l'ordre inverse de cette liste :
+    // le cas rare de chaque étoile est donc écrit en premier.)
+    Q9: [R("b-kmmin", "des km par minute aux m/s", false, /\|q9\|b-kmmin\|/), R("b-rapide", "comparer deux vitesses", false, /\|q9-rapide\|/), R("b-vitesse", "une vitesse en km/h", false, /\|q9\|b-vitesse\|/), R("b-duree", "une durée en minutes", false, /\|q9\|b-duree\|/),
+      R("b-objets", "combien d'objets", false, /\|q9\|b-objets\|/), R("b-m3", "des m³ aux litres, aux euros", false, /\|q9\|b-m3\|/), R("b-cm3", "des cm³ aux litres", false, /\|q9\|b-cm3\|/), R("b-meme", "les longueurs dans la même unité", false, /\|q9\|b-meme\|/),
+      R("b-fuite", "une fuite goutte à goutte", false, /\|q9\|b-fuite\|/), R("b-mvmasse", "masse volumique : la masse à convertir", false, /\|q9\|b-mvmasse\|/), R("b-mvvol", "masse volumique : le volume à convertir", false, /\|q9\|b-mvvol\|/), R("b-conso", "une consommation", false, /\|q9\|b-conso\|/),
+      R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|prix\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
       R("vitesse", "une vitesse", true, /\|(q9-piege\||q9\|(vitesse|vmoy|temps)\|)/), R("debit", "un débit", true, /\|q9\|/)],
     E1: [R("pieces", "compter les pièces", false, /\|argent\|pieces\|/), R("etiquette", "lire une étiquette", true, /\|argent\|prix\|/), R("c-euro", "des centimes aux euros", true, /\|argent\|(versE|versEdec|deux|plus)\|/), R("euro-c", "des euros aux centimes", true, /\|argent\|/)],
     D7: [R("depart", "trouver l'heure de départ", false, /\|entre\|\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|entre\|\|arrivee\|/), R("duree", "trouver la durée", true, /\|entre\|/)],
@@ -14716,8 +14867,12 @@
     const d = descripteur(question);
     return regles.find(r => r.motif.test(d)) || SORTE_INCONNUE;
   }
-  function sortes(code) {
-    return (SORTES[code] || []).map(({id, nom, montree, fait}) => ({id, nom, montree, fait}));
+  // Les sortes d'une étape. (06/12 : les sortes « b- » de Q9, les
+  // « Problèmes de brevet », ne sont jamais dans une série de l'étape :
+  // elles ne sont données qu'avec `toutes`, pour les étoiles.)
+  const horsSerie = id => /^b-/.test(id);
+  function sortes(code, {toutes = false} = {}) {
+    return (SORTES[code] || []).filter(r => toutes || !horsSerie(r.id)).map(({id, nom, montree, fait}) => ({id, nom, montree, fait}));
   }
   // Lot « la multiplication » (25/11/2026, choix de Gwenaël) : dans « À
   // toi », sous la relation de l'outil (« 1 L = 10 dL »), la ligne que la
@@ -14753,6 +14908,16 @@
   function chercherSorte(code, id, graine, interdites) {
     const base = x => x.cleBase || x.cle;
     let meilleure = null;
+    // (06/12 : une sorte que les séries ne tirent pas, voir `vivier`.)
+    const directe = ETAPES[code] && ETAPES[code].tirerSorte;
+    if (directe) {
+      const rng = mulberry32((graine ^ graineDe(`exemple:${code}:${id}`)) >>> 0);
+      for (let essai = 0; essai < 60; essai += 1) {
+        const x = directe(rng, id);
+        if (!x) { if (essai > 20) break; continue; }
+        if (!interdites.has(x.cle) && !interdites.has(base(x))) return x;
+      }
+    }
     for (let k = 1; k <= 40 && !(meilleure && (meilleure.degre === 1 || k > 6)); k += 1) {
       const g = (graine + k * 0x51ed27) >>> 0;
       const tirees = serieBrute(code, {usage: "entraine", graine: g}).concat(serieBrute(code, {usage: "valide", graine: g}));
@@ -14769,7 +14934,7 @@
   // 25 questions tirées est cherchée ailleurs. La tête reste rangée du plus
   // facile au plus difficile.
   function couvrir(code, s, graine, exclure) {
-    const voulues = SORTES[code].filter(r => !r.fait).map(r => r.id);
+    const voulues = SORTES[code].filter(r => !r.fait && !horsSerie(r.id)).map(r => r.id);
     const vues = new Set();
     const premieres = [];
     const autres = [];
@@ -14933,6 +15098,21 @@
       const plein = ids.every(id => par[id].length >= cible * 3);
       sansNeuf = neuf ? 0 : sansNeuf + 1;
       if (k + 1 >= VIVIER.depart && (plein || sansNeuf >= VIVIER.patience)) break;
+    }
+    // (06/12 : les sortes que les séries de l'étape ne tirent jamais, les
+    // « Problèmes de brevet » de Q9, sont demandées une à une.)
+    const directe = ETAPES[codeEtape] && ETAPES[codeEtape].tirerSorte;
+    if (directe) {
+      ids.filter(id => !par[id].length).forEach(id => {
+        const rng = mulberry32(graineDe(`vivier:${codeEtape}:${variante}:${id}`));
+        for (let essai = 0; essai < 120 && par[id].length < cible * 3; essai += 1) {
+          const x = directe(rng, id);
+          if (!x) { if (essai > 40 && !par[id].length) break; continue; }
+          if (vues.has(x.cle)) continue;
+          vues.add(x.cle);
+          par[id].push(x);
+        }
+      });
     }
     VIVIERS.set(nom, par);
     return par;
@@ -15207,10 +15387,21 @@
     const etoile = CARTE.etoile(code);
     if (!etoile || !ETAPES[etoile.etape]) return [];
     const ids = new Set([...etoile.sortes.flat(), ...etoile.rares.filter(r => !r.includes(".")), ...etoile.hors]);
-    const toutes = (SORTES[etoile.etape] || []).every(r => ids.has(r.id));
+    const toutes = (SORTES[etoile.etape] || []).every(r => ids.has(r.id) || horsSerie(r.id));
     if (toutes) return marquer(serie(etoile.etape, {usage: "entraine", graine}), etoile);
     const prises = [];
     const vues = new Set();
+    // (06/12 : les sortes que les séries ne tirent pas viennent du vivier,
+    // une de chaque à tour de rôle.)
+    const directes = [...ids].filter(horsSerie);
+    if (directes.length) {
+      const v = vivier(etoile.etape, graine, directes);
+      const rng = mulberry32((graineDe(`apprends:${code}`) ^ graine) >>> 0);
+      const files = directes.map(id => melanger(rng, v[id]));
+      for (let tour = 0; prises.length < nombre && files.some(f => f.length > tour); tour += 1) {
+        files.forEach(f => { if (f[tour] && prises.length < nombre && !vues.has(baseDe(f[tour]))) { vues.add(baseDe(f[tour])); prises.push(copieDe(f[tour])); } });
+      }
+    }
     for (let k = 0; k < 30 && prises.length < nombre; k += 1) {
       serieBrute(etoile.etape, {usage: "entraine", graine: (graine + k * 0x51ed27) >>> 0}).forEach(x => {
         const r = sorte(x);
@@ -15256,6 +15447,17 @@
         vues.add(baseDe(x));
         par[id].push(x);
       });
+    }
+    // (06/12 : les sortes que les séries ne tirent pas viennent du vivier.)
+    const directes = ids.filter(horsSerie);
+    if (directes.length) {
+      const v = vivier(etoile.etape, graine, directes);
+      const rng = mulberry32((graineDe(`lecon:${code}`) ^ graine) >>> 0);
+      directes.forEach(id => melanger(rng, v[id]).forEach(x => {
+        if (par[id].length >= parSorte || vues.has(baseDe(x))) return;
+        vues.add(baseDe(x));
+        par[id].push(copieDe(x));
+      }));
     }
     ids.forEach(id => {
       if (par[id].length) return;

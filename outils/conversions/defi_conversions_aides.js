@@ -2294,7 +2294,15 @@
         const Y = y => (dessus ? H - y : y);
         const tx = (x1 + x2) / 2;
         const ty = dessus ? tl * 0.8 : H - tl * 0.12;
-        const svgA = svg("svg", {class: "tp-trace", viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, width: W.toFixed(1), height: H.toFixed(1), "aria-hidden": "true"});
+        // (Brevet, 06/12/2026 : deux flèches qui se suivent ont chacune leur
+        // dessin, qui couvrait ses deux colonnes ; les deux dessins se
+        // recouvraient sur la case du milieu (vu par le robot, Q9c). Le
+        // dessin ne prend plus que la largeur de sa flèche ; le trait, la
+        // pointe et le texte restent à la même place, le texte peut déborder.)
+        const x0 = Math.max(0, x1 - 2);
+        const larg = Math.min(W, x2 + 2) - x0;
+        const svgA = svg("svg", {class: "tp-trace", viewBox: `${x0.toFixed(1)} 0 ${larg.toFixed(1)} ${H.toFixed(1)}`, width: larg.toFixed(1), height: H.toFixed(1), "aria-hidden": "true"});
+        svgA.style.left = `${x0.toFixed(1)}px`;
         // Une arche : les points de contrôle rentrés vers le milieu ; la
         // pointe suit la direction de la courbe à son bout (pas toujours
         // verticale), la courbe s'arrête à la base de la pointe.
