@@ -2083,7 +2083,7 @@
     // premier temps rappelle « 1 cm représente… ».)
     ["Q11", 54, "Q11", {sortes: ["inverse", "echelle"], rares: ["aire"], ex: "plan au 1/200"}],
     // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
-    ["Q2b", 55, "Q2", {montre: [2], sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
+    ["Q2b", 55, "Q2", {montre: [2], retenir: "Le périmètre, c'est le tour de la figure : j'ajoute tous les côtés, dans la même unité.\nUn rectangle de 3 m sur 45 cm : 2 × 300 cm + 2 × 45 cm = 690 cm.\nEn deux étapes, je cherche d'abord la mesure qui manque.", sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
     ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
     ["D3b", 57, "D3", {montre: [2], sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
     ["P6b", 58, "P6", {montre: [2], sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
