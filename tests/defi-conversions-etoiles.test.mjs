@@ -1,6 +1,6 @@
 // Défi conversions — les étoiles (lot 2 de la reprise, 05/12/2026).
 //
-// La table des 62 étoiles (conversions_carte.js) et les trois tirages de
+// La table des 63 étoiles (conversions_carte.js) et les trois tirages de
 // conversions_generateurs.js : « Je tente », un retour, « À toi ».
 //   node --test tests/defi-conversions-etoiles.test.mjs
 // Le grand banc (200 « Je tente » par étoile, la variété mesurée) est à
@@ -24,11 +24,11 @@ function bonneSaisie(q) {
   return q.reponse;
 }
 
-test("la carte : 62 étoiles, des codes et des rangs définitifs", () => {
-  assert.equal(C.ETOILES.length, 62);
-  assert.equal(C.ORDRE_ETOILES.length, 62);
-  assert.deepEqual(C.ETOILES.map(e => e.rang).sort((a, b) => a - b), Array.from({length: 62}, (_, i) => i + 1));
-  assert.equal(new Set(C.ETOILES.map(e => e.code)).size, 62);
+test("la carte : 63 étoiles, des codes et des rangs définitifs", () => {
+  assert.equal(C.ETOILES.length, 63);
+  assert.equal(C.ORDRE_ETOILES.length, 63);
+  assert.deepEqual(C.ETOILES.map(e => e.rang).sort((a, b) => a - b), Array.from({length: 63}, (_, i) => i + 1));
+  assert.equal(new Set(C.ETOILES.map(e => e.code)).size, 63);
   // Les 54 premières gardent le code et le rang de leur étape.
   C.ETAPES.forEach(etape => {
     const e = C.etoile(etape.code);
@@ -40,9 +40,12 @@ test("la carte : 62 étoiles, des codes et des rangs définitifs", () => {
   // Les cinq neuves : rangs 55 à 59, dans l'ordre où elles ont été créées ;
   // puis les trois étoiles de 3e (06/12), rangs 60 à 62.
   assert.deepEqual(C.ETOILES.filter(e => e.rang > 54).map(e => `${e.rang}:${e.code}:${e.etape}`),
-    ["55:Q2b:Q2", "56:C9b:C9", "57:D3b:D3", "58:P6b:P6", "59:Q9b:Q9", "60:Q9c:Q9", "61:Q9d:Q9", "62:Q9e:Q9"]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => C.etoilesDuPalier(n).length), [10, 17, 11, 6, 8, 10]);
+    ["55:Q2b:Q2", "56:C9b:C9", "57:D3b:D3", "58:P6b:P6", "59:Q9b:Q9", "60:Q9c:Q9", "61:Q9d:Q9", "62:Q9e:Q9", "63:Q11b:Q11"]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => C.etoilesDuPalier(n).length), [10, 17, 11, 7, 8, 10]);
   // La seconde moitié d'une étape est juste après la première.
+  // (06/12 : Q11b est dans la ceinture d'avant, mais la liste de l'étape commence par Q11.)
+  assert.deepEqual(C.etoilesDeLEtape("Q11").map(e => e.code), ["Q11", "Q11b"]);
+  assert.deepEqual([C.etoile("Q11b").palier, C.etoile("Q11").palier, C.etape("Q11").palier], [4, 5, 5]);
   ["Q2", "C9", "D3", "P6", "Q9"].forEach(code => {
     const i = C.ORDRE_ETOILES.indexOf(code);
     assert.equal(C.ORDRE_ETOILES[i + 1], `${code}b`, code);

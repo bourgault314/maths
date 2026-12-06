@@ -2072,7 +2072,13 @@
     ["Q10", 51, "Q10", {sortes: ["tableau", "depart", "arrivee", "duree"]}],
     ["A5", 52, "A5", {sortes: ["encadrer", "comparer", "compter"], trois: ["comparer"]}],
     ["C9", 53, "C9", {sortes: ["grand", "petit", "arrondi", "entiere"]}],
-    ["Q11", 54, "Q11", {sortes: ["inverse", "carte"], rares: ["aire"]}],
+    // (06/12/2026 : l'étoile coupée en deux. Le programme de 6e demande de
+    // « s'initier aux problèmes d'échelles » : lire une longueur réelle sur
+    // un plan ou une carte avec « 1 cm représente… » (S004 p. 20). C'est
+    // l'étoile Q11b, dans la ceinture bleue. Le retour vers la carte, le
+    // « 1/200 » et les aires restent en 5e, ici, avec la leçon entière : son
+    // premier temps rappelle « 1 cm représente… ».)
+    ["Q11", 54, "Q11", {sortes: ["inverse", "echelle"], rares: ["aire"], ex: "plan au 1/200"}],
     // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
     ["Q2b", 55, "Q2", {montre: [2], sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
     ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
@@ -2086,7 +2092,11 @@
     // ce n'est pas celle de l'étape.
     ["Q9c", 60, "Q9", {classe: "3e", montre: [], retenir: "Au brevet, la conversion est cachée dans le problème.\nUne durée : 15 km à 20 km/h, c'est 0,75 h = 45 min.\nUne vitesse : 3 000 m en 10 min, c'est 18 000 m en 1 h = 18 km/h.\nPour comparer deux vitesses, je les mets dans la même unité.", sortes: ["b-duree", "b-vitesse", "b-rapide"], trois: ["b-rapide"], rares: ["b-kmmin"], ex: "3 000 m en 10 min = 18 km/h", nom: "Problèmes de brevet : vitesses et durées", court: "Brevet : vitesses et durées"}],
     ["Q9d", 61, "Q9", {classe: "3e", montre: [], retenir: "Avant de calculer un volume, je mets les longueurs dans la même unité.\nUne dalle de 24 m², épaisse de 25 cm = 0,25 m : 24 × 0,25 = 6 m³.\n1 L = 1 dm³ = 1 000 cm³ : 60 000 cm³ = 60 L.\n1 m³ = 1 000 L : 45 m³ = 45 000 L.", sortes: ["b-meme", "b-cm3", "b-m3"], rares: ["b-objets"], ex: "60 000 cm³ = 60 L", nom: "Problèmes de brevet : volumes des solides", court: "Brevet : volumes des solides"}],
-    ["Q9e", 62, "Q9", {classe: "3e", montre: [], retenir: "Une grandeur « par » : je range les deux grandeurs dans un tableau, dans les mêmes unités.\n6 L pour 100 km : pour 400 km, 6 L × 4 = 24 L.\n2 400 kg par m³ : 10 L = 0,01 m³ pèsent 24 kg.\n750 kg par m³ : 16 m³ pèsent 12 000 kg = 12 t.", sortes: ["b-conso", "b-mvvol", "b-mvmasse"], rares: ["b-fuite"], ex: "6 L pour 100 km", nom: "Problèmes de brevet : consommations et masses volumiques", court: "Brevet : consommations et masses"}]
+    ["Q9e", 62, "Q9", {classe: "3e", montre: [], retenir: "Une grandeur « par » : je range les deux grandeurs dans un tableau, dans les mêmes unités.\n6 L pour 100 km : pour 400 km, 6 L × 4 = 24 L.\n2 400 kg par m³ : 10 L = 0,01 m³ pèsent 24 kg.\n750 kg par m³ : 16 m³ pèsent 12 000 kg = 12 t.", sortes: ["b-conso", "b-mvvol", "b-mvmasse"], rares: ["b-fuite"], ex: "6 L pour 100 km", nom: "Problèmes de brevet : consommations et masses volumiques", court: "Brevet : consommations et masses"}],
+    // L'étoile de 6e de « Plans et cartes » (06/12/2026) : sur l'étape Q11,
+    // mais dans la ceinture bleue (`palier` : la ceinture de l'étoile quand
+    // ce n'est pas celle de l'étape).
+    ["Q11b", 63, "Q11", {palier: 4, classe: "6e", montre: [0], retenir: "« 1 cm représente 5 km » : 10 cm sur la carte, c'est 10 × 5 km = 50 km.\nSur un plan, 1 cm représente 2 m : 3,5 cm, c'est 3,5 × 2 m = 7 m.\nJe donne la réponse dans l'unité demandée : 7 × 500 m = 3 500 m = 3,5 km.", sortes: ["carte", "plan"], ex: "1 cm représente 5 km", nom: "Problèmes : lire un plan, une carte", court: "Lire un plan, une carte"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
     const e = PAR_CODE[codeEtape];
@@ -2099,7 +2109,7 @@
     const questions = coeur ? Math.max(TENTE.minimum, Math.min(TENTE.coeurMaximum, coeur))
       : o.choix ? TENTE.toutChoix
         : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length));
-    return {code, rang, etape: codeEtape, palier: e.palier, famille: e.famille, classe: o.classe || e.classe,
+    return {code, rang, etape: codeEtape, palier: o.palier || e.palier, famille: e.famille, classe: o.classe || e.classe,
       // (Lot 3 : l'exemple écrit dans le panneau de l'étoile ; celui de l'étape,
       // sauf pour une étoile coupée.)
       exemple: typo(o.ex || (o.nom ? "" : e.exemple) || ""),
@@ -2135,7 +2145,9 @@
   }
   // Les étoiles d'une étape (une, ou deux pour une étape coupée).
   function etoilesDeLEtape(code) {
-    return ORDRE_ETOILES.filter(c => ETOILE_PAR_CODE[c].etape === code).map(c => ETOILE_PAR_CODE[c]);
+    // (06/12 : l'étoile de l'étape d'abord, elle porte sa leçon entière —
+    // Q11b est dans une ceinture d'avant, mais vient après Q11 ici.)
+    return ORDRE_ETOILES.filter(c => ETOILE_PAR_CODE[c].etape === code).sort((a, b) => (b === code) - (a === code)).map(c => ETOILE_PAR_CODE[c]);
   }
 
   return geler({
