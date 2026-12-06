@@ -572,6 +572,74 @@
     .total-badge.eleve-ko { animation: eleveShake .3s; }
     .total-badge.eleve-ko .eleve-input { background: #fee2e2; color: #b91c1c; }
 
+    /* ===== « Projeter » : une carte à la fois (06/12/2026) =====
+       La scène prend toute la place à droite des réglages ; la barre de commande est celle du
+       monde 2 (outils/splat.html). La carte et son schéma sont dimensionnés sur --h, la hauteur
+       du dessin (300 × 200), calculée sur la place réellement disponible (unités de conteneur) :
+       la carte grandit avec la fenêtre et en plein écran, le schéma garde la largeur du dessin.
+       Rien ici ne touche la fiche, l'interactif ni le parcours élève (tout est sous .proj-…). */
+    body.projeter-mode #mainArea { padding: 12px; gap: 0; align-items: stretch; }
+    .proj-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid rgba(0,0,0,.10); border-radius: 14px; padding: 10px; }
+    .proj-stage:fullscreen { border: none; border-radius: 0; padding: 14px 18px; }
+    .proj-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; flex: 0 0 auto; }
+    .proj-groupe { display: flex; align-items: center; gap: 8px; }
+    .proj-compteur { font-size: 17px; font-weight: 800; color: #0b1220; white-space: nowrap; margin-left: 2px; }
+    .proj-btn { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex: 0 0 46px; padding: 0; font: inherit; font-size: 19px; line-height: 1; border-radius: 12px; border: 1px solid rgba(0,0,0,.14); background: #eef2f8; color: #0b1220; cursor: pointer; font-weight: 650; }
+    .proj-btn:hover { background: #e3e9f4; }
+    .proj-btn:active { transform: translateY(1px); }
+    .proj-btn.primaire { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .proj-btn.primaire:hover { background: #1d4ed8; }
+    .proj-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .proj-btn svg { width: 22px; height: 22px; display: block; }
+    /* ⏮ ⏭ dessinés : la pointe des triangles au milieu de la barre (le caractère de la police la décalait) */
+    .proj-btn .icoSaut { width: 20px; height: 20px; fill: currentColor; }
+    .proj-btn .fsSortir { display: none; font-size: 24px; font-weight: 800; }
+    .proj-stage:fullscreen .proj-btn .fsEntrer { display: none; }
+    .proj-stage:fullscreen .proj-btn .fsSortir { display: block; }
+    /* les points : un sommaire cliquable, comme une télécommande */
+    .proj-points { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; flex: 1 1 0; min-width: 0; }
+    .proj-point { width: 26px; height: 26px; padding: 0; border: none; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+    .proj-point::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #94a3b8; box-sizing: border-box; }
+    .proj-point:hover::before { border-color: #2563eb; }
+    .proj-point.cur::before { background: #2563eb; border-color: #2563eb; }
+    .proj-point:focus-visible { outline: 3px solid #93c5fd; }
+    .proj-corps { --h: min(40vh, 36vw); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+    @supports (container-type: size) {
+        .proj-corps { container-type: size; --h: min(64cqh, 64cqw); }
+    }
+    .proj-carte { position: relative; width: calc(var(--h) * 1.5); height: var(--h); flex: 0 0 auto; cursor: pointer; border-radius: 12px; outline: none; }
+    .proj-carte:focus-visible { box-shadow: 0 0 0 3px #93c5fd; }
+    .proj-carte .splat-svg { width: 100%; height: 100%; }
+    .proj-carte .splat-path { filter: none; transition: opacity .7s ease; }
+    .proj-corps.revele .proj-carte .splat-path { opacity: .15; }
+    .proj-carte .solution-dot { opacity: 0; transition: opacity .6s ease; }
+    .proj-corps.revele .proj-carte .solution-dot { opacity: 1; }
+    .proj-corps.revele .hidden-val { opacity: 1; }
+    .proj-carte .total-badge { top: 0; right: 0; width: calc(var(--h) * .2); height: calc(var(--h) * .2); font-size: calc(var(--h) * .12); border-width: 3px; }
+    .proj-schema { flex: 0 0 auto; width: calc(var(--h) * 1.5); margin: calc(var(--h) * .07) 0 0; cursor: pointer; }
+    .proj-schema .diagram-inner { border-width: 3px; }
+    .proj-schema .row-top { border-bottom-width: 3px; }
+    .proj-schema .row-top, .proj-schema .row-bottom, .proj-schema .part-box { min-height: calc(var(--h) * .2); font-size: calc(var(--h) * .12); }
+    .proj-schema .part-box { flex-basis: 0; min-width: calc(var(--h) * .1); border-right-width: 3px; }
+    .proj-schema .proj-vis { background: white; color: #2563eb; }
+    .proj-schema .proj-tache { background: #e2e8f0; color: #111827; }
+    .proj-message { text-align: center; font-weight: 800; color: #334155; font-size: 17px; line-height: 1.5; padding: 20px; }
+    /* plein écran : de gros boutons, lisibles du fond de la classe (comme au monde 2) */
+    .proj-stage:fullscreen .proj-btn { width: 60px; height: 60px; flex-basis: 60px; font-size: 24px; border-radius: 16px; }
+    .proj-stage:fullscreen .proj-btn svg { width: 28px; height: 28px; }
+    .proj-stage:fullscreen .proj-btn .icoSaut { width: 26px; height: 26px; }
+    .proj-stage:fullscreen .proj-compteur { font-size: 24px; }
+    .proj-stage:fullscreen .proj-point { width: 32px; height: 32px; }
+    .proj-stage:fullscreen .proj-point::before { width: 15px; height: 15px; }
+    @media (max-width: 700px) {
+        body.projeter-mode #mainArea { padding: 8px; }
+        .proj-btn { width: 42px; height: 42px; flex-basis: 42px; }
+        .proj-compteur { font-size: 15px; }
+        .proj-points { order: 3; flex-basis: 100%; gap: 2px; }
+        .proj-point { width: 24px; height: 24px; }
+        .proj-point::before { width: 11px; height: 11px; }
+    }
+
     /* ===== Appareil tactile : le pavé de chiffres de la page =====
        Toucher une case ouvrait le clavier du système : la zone visible tombait
        de moitié et iOS faisait défiler la page vers la case touchée, donc le
@@ -637,6 +705,7 @@
         <select id="supportMode" onchange="toggleMode()" style="background: white; border-color: #93c5fd; font-weight: 800; color: #1e40af;">
             <option value="print" selected>📄 Fiche (Impression PDF)</option>
             <option value="tbi">💻 Interactif : clic pour révéler</option>
+            <option value="projeter">📽️ Projeter : une carte à la fois</option>
             <option value="eleve">🎮 Parcours élève : je réponds</option>
         </select>
     </div>
@@ -868,6 +937,8 @@ let state = [];
 let isRVMode = false; 
 let isTBI = false;
 let isEleve = false;
+/* « Projeter » (06/12/2026) : une carte à la fois, en grand, pour la classe — voir renderProjeter */
+let isProjeter = false, projIdx = 0, projRevele = false;
 let parcoursId = '';
 let eleveIdx = 0, eleveEtoiles = 0, eleveErreurs = 0, eleveSerie = [], eleveResultats = [], eleveCarteFautee = false;
 /* échecs sur la carte en cours (au 3e, on propose la réponse) et file des cartes rouges à rejouer */
@@ -1359,11 +1430,13 @@ function toggleMode() {
     const supportChoice = document.getElementById('supportMode').value;
     isTBI = supportChoice === 'tbi';
     isEleve = supportChoice === 'eleve';
+    isProjeter = supportChoice === 'projeter';
     document.body.classList.toggle('eleve-mode', isEleve);
+    document.body.classList.toggle('projeter-mode', isProjeter);
     const printSection = document.getElementById('printOptionsSection');
     const printBtn = document.getElementById('printBtn');
     
-    if (isTBI || isEleve) {
+    if (isTBI || isEleve || isProjeter) {
         printSection.style.display = 'none';
         printBtn.style.display = 'none';
     } else {
@@ -1406,6 +1479,7 @@ function startGen() {
   
   state = [];
   eleveIdx = 0;
+  projIdx = 0; projRevele = false; /* nouvelles cartes : la projection repart de la carte 1 */
   /* Sans quoi le parcours élève rejouerait les cartes d'avant : la série
      doit être reconstruite à partir des cartes qui viennent d'être générées. */
   eleveSerie = [];
@@ -2592,6 +2666,7 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
 function renderPages() {
   const main = document.getElementById('mainArea');
   if (isEleve) { renderEleve(main); return; }
+  if (isProjeter) { renderProjeter(main); return; }
   const isCorr = document.getElementById('showCorr').checked;
   main.innerHTML = '';
   elevePaveSynchroniser(); /* fiche ou interactif : plus rien à saisir, le pavé s'efface */
@@ -3762,6 +3837,181 @@ function renderEleveEtapeReussie(main) {
     main.appendChild(scene);
     document.getElementById('eleveNouvellesCartes').onclick = eleveRouvrirNouvellesCartes;
 }
+
+/* ===== « Projeter » : une carte à la fois, pour la classe (06/12/2026) =====
+   Demande d'une collègue de cycle 2 : donner la fiche aux élèves et projeter les cartes une à une.
+   Comme le « Projeter » du monde 2 (outils/splat.html) : une carte en grand, ⏮ ⏭ et ◀ ▶ pour
+   avancer ou revenir librement, un clic sur la carte (ou ▶) dévoile la réponse, plein écran.
+   - Les cartes sont CELLES DE LA FICHE : le même « state », même graine, même ordre.
+   - Rien n'est enregistré : ni reprise, ni étoile, ni suivi (aucune fonction eleve… n'est appelée).
+   - La réponse dévoilée : le schéma rempli, et la tache s'éclaircit pour montrer les jetons cachés.
+     « Dessine les jetons » : la carte dessinée apparaît (jetons visibles + total dans la case),
+     c'est le corrigé de la fiche.
+   - Les petits points du haut : un sommaire cliquable (aller à une carte).
+   Le mode « Parcours élève : je réponds » ne change pas : il n'a ni « suivant » ni points
+   cliquables (les élèves du QR « je rejoue en ligne » y arrivent). */
+function projValeur(v) { return `<span class="hidden-val">${v}</span>`; }
+
+function projCarteHtml(item) {
+    const estConstruct = item.mode === 'construct';
+    /* jetons cachés dessinés sous la tache ; « Dessine » : les jetons visibles n'apparaissent qu'au dévoilement */
+    const svg = getSplatSvg(item, true, estConstruct, true);
+    const badge = estConstruct ? projValeur(item.total) : item.total;
+    let haut, basVis = '', basTaches = '';
+    const flexVis = Math.max(item.visible, item.total * 0.05, 1);
+    const flexHid = Math.max(item.hiddenPerSplat, item.total * 0.05, 1);
+    if (estConstruct) {
+        /* comme la fiche : le total et la partie donnée sont écrits, l'autre partie se dévoile */
+        const indiceVisible = item.clueGiven === 'visible';
+        haut = item.total;
+        if (item.visible > 0) basVis = indiceVisible ? item.visible : projValeur(item.visible);
+        basTaches = indiceVisible ? projValeur(item.hiddenPerSplat) : item.hiddenPerSplat;
+    } else {
+        /* « Complète le schéma » : les trois nombres se dévoilent ensemble */
+        haut = projValeur(item.total);
+        if (item.visible > 0) basVis = projValeur(item.visible);
+        basTaches = projValeur(item.hiddenPerSplat);
+    }
+    let bas = '';
+    if (item.visible > 0) bas += `<div class="part-box proj-vis" style="flex-grow: ${flexVis};">${basVis}</div>`;
+    for (let i = 0; i < item.numSplats; i++) bas += `<div class="part-box proj-tache" style="flex-grow: ${flexHid};">${basTaches}</div>`;
+    return `<div class="proj-carte" role="button" tabindex="0" aria-label="Montrer ou cacher la réponse">${svg}` +
+           `<div class="total-badge">${badge}</div></div>` +
+           `<div class="diagram-container proj-schema"><div class="diagram-inner">` +
+           `<div class="row-top">${haut}</div><div class="row-bottom">${bas}</div></div></div>`;
+}
+
+function projPointsHtml() {
+    let out = '';
+    for (let i = 0; i < state.length; i++) {
+        out += `<button type="button" class="proj-point${i === projIdx ? ' cur' : ''}" data-carte="${i}" ` +
+               `aria-label="Carte ${i + 1}"${i === projIdx ? ' aria-current="true"' : ''}></button>`;
+    }
+    return out;
+}
+
+function renderProjeter(main) {
+    let stage = document.getElementById('projStage');
+    if (!stage || stage.parentNode !== main) {
+        main.innerHTML = '';
+        stage = document.createElement('section');
+        stage.className = 'proj-stage';
+        stage.id = 'projStage';
+        /* la barre de commande du monde 2 : à gauche le saut de carte et le compteur,
+           à droite précédent / suivant / plein écran ; au milieu, les points de la série */
+        stage.innerHTML =
+            `<div class="proj-nav">` +
+              `<div class="proj-groupe">` +
+                `<button type="button" class="proj-btn" id="projCartePrec" title="Carte précédente" aria-label="Carte précédente"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="2.6" height="14" rx=".6"/><path d="M13 5v14l-7-7z"/><path d="M21 5v14l-7-7z"/></svg></button>` +
+                `<button type="button" class="proj-btn" id="projCarteSuiv" title="Carte suivante" aria-label="Carte suivante"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l7-7z"/><path d="M11 5v14l7-7z"/><rect x="18.4" y="5" width="2.6" height="14" rx=".6"/></svg></button>` +
+                `<span class="proj-compteur" id="projCompteur"></span>` +
+              `</div>` +
+              `<div class="proj-points" id="projPoints"></div>` +
+              `<div class="proj-groupe">` +
+                `<button type="button" class="proj-btn" id="projPrec" title="Étape précédente / carte précédente" aria-label="Étape précédente / carte précédente">◀</button>` +
+                `<button type="button" class="proj-btn primaire" id="projSuiv" title="Étape suivante / carte suivante" aria-label="Étape suivante / carte suivante">▶</button>` +
+                `<button type="button" class="proj-btn proj-fs" id="projPleinEcran" title="Plein écran (F)" aria-label="Plein écran">` +
+                  `<svg class="fsEntrer" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3H3v5h2V5h3V3zm13 0h-5v2h3v3h2V3zM5 16H3v5h5v-2H5v-3zm16 0h-2v3h-3v2h5v-5z"/></svg>` +
+                  `<span class="fsSortir" aria-hidden="true">✕</span>` +
+                `</button>` +
+              `</div>` +
+            `</div>` +
+            `<div class="proj-corps" id="projCorps"></div>`;
+        main.appendChild(stage);
+        document.getElementById('projCartePrec').onclick = () => projAller(projIdx - 1);
+        document.getElementById('projCarteSuiv').onclick = () => projAller(projIdx + 1);
+        document.getElementById('projPrec').onclick = projPrecedent;
+        document.getElementById('projSuiv').onclick = projSuivant;
+        document.getElementById('projPleinEcran').onclick = projPleinEcran;
+        document.getElementById('projPoints').onclick = ev => {
+            const b = ev.target.closest('.proj-point');
+            if (b) projAller(Number(b.dataset.carte));
+        };
+        const corps = document.getElementById('projCorps');
+        corps.onclick = ev => { if (ev.target.closest('.proj-carte, .proj-schema')) projBasculer(); };
+        corps.onkeydown = ev => {
+            if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.proj-carte')) { ev.preventDefault(); projBasculer(); }
+        };
+    }
+    elevePaveSynchroniser(); /* plus aucune case à remplir : le pavé des tablettes reste rangé */
+    if (projIdx >= state.length) projIdx = 0;
+    projAfficher();
+}
+
+function projAfficher() {
+    const corps = document.getElementById('projCorps');
+    if (!corps) return;
+    const n = state.length;
+    const item = state[projIdx];
+    if (getProblemType() !== 'classic') {
+        corps.innerHTML = '<p class="proj-message">La projection carte par carte existe pour « Petit Splat classique ».<br>Pour les enquêtes et relations, choisis « Interactif : clic pour révéler ».</p>';
+    } else if (!item) {
+        corps.innerHTML = '';
+    } else {
+        corps.innerHTML = projCarteHtml(item);
+    }
+    projMajBarre();
+}
+
+/* la réponse montrée ou cachée, et l'état des boutons — sans redessiner la carte, pour que la
+   tache s'éclaircisse en douceur (même transition que le jeu) */
+function projMajBarre() {
+    const n = state.length;
+    document.getElementById('projCorps').classList.toggle('revele', projRevele);
+    const classique = getProblemType() === 'classic' && n > 0;
+    document.getElementById('projCompteur').textContent = classique ? `Carte ${projIdx + 1} / ${n}` : '';
+    document.getElementById('projPoints').innerHTML = classique ? projPointsHtml() : '';
+    document.getElementById('projCartePrec').disabled = !classique || projIdx <= 0;
+    document.getElementById('projCarteSuiv').disabled = !classique || projIdx >= n - 1;
+    document.getElementById('projPrec').disabled = !classique || (projIdx <= 0 && !projRevele);
+    document.getElementById('projSuiv').disabled = !classique || (projIdx >= n - 1 && projRevele);
+}
+
+/* ⏮ ⏭ et les points : changer de carte, réponse cachée */
+function projAller(i) {
+    if (i < 0 || i >= state.length) return;
+    projIdx = i; projRevele = false;
+    projAfficher();
+}
+/* clic sur la carte : montrer la réponse, ou la recacher */
+function projBasculer() {
+    if (!state[projIdx] || getProblemType() !== 'classic') return;
+    projRevele = !projRevele;
+    projMajBarre();
+}
+/* ▶ : la réponse d'abord, puis la carte suivante (comme au monde 2) */
+function projSuivant() {
+    if (!state.length || getProblemType() !== 'classic') return;
+    if (!projRevele) { projRevele = true; projMajBarre(); return; }
+    if (projIdx < state.length - 1) projAller(projIdx + 1);
+}
+/* ◀ : recacher la réponse, sinon la carte précédente telle qu'on l'avait quittée (réponse montrée) */
+function projPrecedent() {
+    if (!state.length || getProblemType() !== 'classic') return;
+    if (projRevele) { projRevele = false; projMajBarre(); return; }
+    if (projIdx > 0) { projIdx--; projRevele = true; projAfficher(); }
+}
+async function projPleinEcran() {
+    const stage = document.getElementById('projStage');
+    if (!stage) return;
+    try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+            await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen());
+        } else {
+            await (stage.requestFullscreen ? stage.requestFullscreen() : stage.webkitRequestFullscreen());
+        }
+    } catch (e) { /* plein écran refusé : la page reste comme elle est */ }
+}
+/* Clavier et télécommande de présentation (← → et Page précédente / suivante), F pour le plein écran ;
+   jamais pendant qu'on tape dans les réglages. */
+document.addEventListener('keydown', ev => {
+    if (!isProjeter || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t = ev.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'select' || tag === 'textarea' || (t && t.isContentEditable)) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); projSuivant(); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); projPrecedent(); }
+    else if (ev.key === 'f' || ev.key === 'F') { ev.preventDefault(); projPleinEcran(); }
+});
 
 window.onload = () => {
     updateUI();
