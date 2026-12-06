@@ -334,6 +334,9 @@
     font-size:19px;line-height:1;border-radius:12px;
   }
   .navBtn.fsToggle svg{width:22px;height:22px;display:block}
+  /* ⏮ ⏭ dessinés (06/12/2026) : le caractère de la police plaçait la pointe des triangles à côté
+     du milieu de la barre ; ici barre et triangles sont sur le même axe */
+  .navBtn .icoSaut{width:20px;height:20px;display:block;fill:currentColor}
   .viewToggle{display:inline-flex;flex:0 0 auto;height:42px;gap:4px;align-items:center;padding:3px;border:1px solid var(--btn-border);border-radius:12px;background:rgba(255,255,255,0.04)}
   .viewToggle .btn{height:34px;padding:0 12px;font-size:14px;white-space:nowrap;border-radius:9px}
   .navBtn .fsIconExit{display:none;font-size:24px;font-weight:800}
@@ -578,6 +581,7 @@
   .fsHost:fullscreen .navBtn{width:64px;height:64px;flex-basis:64px;font-size:26px;border-radius:18px;border:2px solid rgba(15,23,42,0.18);background:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.12)}
   .fsHost:fullscreen .navBtn.primary{background:#2563eb;color:#fff;border-color:#2563eb}
   .fsHost:fullscreen .navBtn.fsToggle svg{width:28px;height:28px}
+  .fsHost:fullscreen .navBtn .icoSaut{width:26px;height:26px}
   .fsHost:fullscreen .navBtn:active{transform:scale(0.96)}
 
 
@@ -1000,8 +1004,8 @@
            se pose par-dessus la scène, en grand (tablette au tableau). -->
       <div class="nav" id="stageNav">
         <div id="counterNav" class="navGroup">
-          <button class="btn navBtn" id="btnQuestionPrev" title="Carte précédente" aria-label="Carte précédente" style="display:none">⏮</button>
-          <button class="btn navBtn" id="btnQuestionNext" title="Carte suivante" aria-label="Carte suivante" style="display:none">⏭</button>
+          <button class="btn navBtn" id="btnQuestionPrev" title="Carte précédente" aria-label="Carte précédente" style="display:none"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="2.6" height="14" rx=".6"/><path d="M13 5v14l-7-7z"/><path d="M21 5v14l-7-7z"/></svg></button>
+          <button class="btn navBtn" id="btnQuestionNext" title="Carte suivante" aria-label="Carte suivante" style="display:none"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l7-7z"/><path d="M11 5v14l7-7z"/><rect x="18.4" y="5" width="2.6" height="14" rx=".6"/></svg></button>
           <div class="counter" id="counter">0 carte</div>
         </div>
         <div class="navGroup">
