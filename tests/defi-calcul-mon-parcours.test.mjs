@@ -75,7 +75,8 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener,noreferrer"\);/);
   assert.match(page, /lien\.href = "\.\/defi_tables\.html";/);
   // (Lot correctif du 29/11 : et « On fait une pause ».)
-  assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 3, "le renvoi : au bilan de l'entraînement, à la fin de la séance, et à la pause");
+  // (Lot « réparations de l'audit élève » : et le bilan de « Je m'entraîne » sur une étoile gagnée.)
+  assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 4, "le renvoi : aux deux bilans d'entraînement, à la fin de la séance, et à la pause");
   assert.match(page, /lien\.target = "_blank";/, "Défi tables s'ouvre à côté : la séance reste ouverte");
   assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', "").replace('window.open("./defi_tables.html#parcours", "_blank", "noopener,noreferrer");', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
   // Modules lot 4 (décision du 04/11) : C1 se manipule en touchant le calcul
@@ -112,7 +113,7 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // Lot K1 « la carte » (planches K0 et K1 validées) : « La carte »,
   // « Commencer », « Je tente », « Étoile gagnée », « Ceinture suivante »…
   ["Comment ça marche", "Mes calculs du jour", "La carte", "Commencer", "Continuer", "Encore une séance", "À demain",
-    "Je tente", "J’apprends", "Je m’entraîne encore", "Étoile gagnée", "Étoile suivante", "Ceinture suivante",
+    "Je tente", "J’apprends", "Je m’entraîne", "Je refais les cas", "Sans risque pour ton étoile.", "Étoile gagnée", "Ceinture suivante",
     "Arrêter la séance", "Séance terminée", "On continue demain", "Tout est gagné.", "C’est fait.",
     "Deux calculs faux : l’étoile est partie.", "Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
     // Lot correctif du 29/11 : le bilan d'un « Je tente » raté, « Je retente », « On fait une pause ».
@@ -258,5 +259,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261206-3/);
+  assert.match(page, /defi_calcul\.css\?v=20261206-4/);
 });

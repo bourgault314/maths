@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261206-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261206-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -290,16 +290,16 @@
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
           <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
           <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
-          <p><b>Mes ceintures.</b> Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
+          <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
       </div>
     </section>
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261206-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261206-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261206-3"></script>
+  <script src="./defi_calcul_core.js?v=20261206-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261206-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261206-4"></script>
   <script>
     (() => {
       "use strict";
@@ -2217,7 +2217,12 @@
       // « Continuer » passe aux autres pour la journée, dans cet onglet.
       const pauses = {jour: null, cles: new Set()};
       function etoilesEnPause() {
-        return pauses.jour === jourCourant() ? [...pauses.cles] : [];
+        // (Relecture de Codex du lot « réparations de l'audit », P2 : une
+        // étoile dont J'apprends s'est arrêté sur un cas raté deux fois deux
+        // tours reprend DEMAIN — gardé sur l'appareil, même après un
+        // rechargement.)
+        const bloquees = etoilesBloquees();
+        return [...new Set([...(pauses.jour === jourCourant() ? [...pauses.cles] : []), ...bloquees])];
       }
       function mettreEnPause(id, n) {
         if (pauses.jour !== jourCourant()) { pauses.jour = jourCourant(); pauses.cles = new Set(); }
@@ -2254,11 +2259,20 @@
         }
         const etoile = document.createElementNS(SVG, "path");
         const pleine = etat === "gagnee";
-        [["d", FORME_ETOILE], ["fill", pleine ? "#f9bf3b" : "#ffffff"], ["stroke", pleine ? "#143451" : "#0755b8"], ["stroke-width", pleine ? "1.9" : "2"], ["stroke-linejoin", "round"]]
+        // Lot « réparations de l'audit » (planche RA-1, choix de Gwenaël du
+        // 06/12) : une étoile PARTIE (« perdue ») ne ressemble plus à une
+        // étoile jamais gagnée — contour doré en pointillés, comme dans Défi
+        // conversion. En noir et blanc : trait plein ou pointillé.
+        const partie = etat === "perdue";
+        [["d", FORME_ETOILE], ["fill", pleine ? "#f9bf3b" : partie ? "#fff8e1" : "#ffffff"], ["stroke", pleine ? "#143451" : partie ? "#b97f00" : "#0755b8"], ["stroke-width", pleine ? "1.9" : "2"], ["stroke-linejoin", "round"]]
           .forEach(([k, v]) => etoile.setAttribute(k, v));
+        if (partie) etoile.setAttribute("stroke-dasharray", "2.6 2.2");
         svg.append(etoile);
         return svg;
       }
+      // Le dessin d'une étoile de la carte : « perdue » quand elle est à
+      // regagner (elle a été à l'élève), sinon son état.
+      const dessinDe = e => (e && e.etat === "aGagner" && e.aRegagner ? "perdue" : e ? e.etat : "aGagner");
       // La ceinture d'un étage : gagnée (pleine), ou en cours (remplie quart
       // par quart, sans jamais reculer : G9). (Lot P1 : tout est ouvert, plus
       // de ceinture vide d'un étage fermé.)
@@ -2428,10 +2442,11 @@
           ligne.etoiles.forEach(e => {
             const bouton = document.createElement("button");
             bouton.type = "button";
-            bouton.className = `ck-case ${e.etat}${e.cle === vise ? " suivante" : ""}`;
+            const partie = dessinDe(e) === "perdue";
+            bouton.className = `ck-case ${e.etat}${partie ? " partie" : ""}${e.cle === vise ? " suivante" : ""}`;
             bouton.dataset.cle = e.cle;
-            bouton.append(dessinEtoile(e.etat));
-            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? "gagnée" : e.etat === "fermee" ? "fermée" : "à gagner"}`);
+            bouton.append(dessinEtoile(dessinDe(e)));
+            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? "gagnée" : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
             bouton.addEventListener("click", () => ouvrirPanneau(e.module, e.niveau, bouton));
             cases.append(bouton);
           });
@@ -2591,7 +2606,9 @@
       }
       // Le bouton « J'apprends » d'une étoile : [texte, petit texte, action].
       const apprendsDe = (id, n, lancer) => (estBase(id, n) ? ["J’apprends", BOUTON_TABLES, ouvrirDefiTables] : ["J’apprends", BOUTON_APPRENDS, lancer]);
-      const BOUTON_ENCORE = "S’entraîner ne fait perdre aucune étoile.";
+      // (Lot « réparations de l'audit », planche RA-3 : « Je m'entraîne »,
+      // sans risque pour l'étoile.)
+      const BOUTON_ENCORE = "Sans risque pour ton étoile.";
 
       function ouvrirPanneau(id, n, depuis = null) {
         const e = etatEtoile(id, n);
@@ -2599,7 +2616,7 @@
         // (Lot V2b : la ceinture où l'élève était — celle de l'étoile ouverte.)
         if (e && e.etage) state.etageVu = e.etage;
         const titre = $("panneau-titre");
-        titre.replaceChildren(dessinEtoile(e.etat, 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
+        titre.replaceChildren(dessinEtoile(MODE_PROF ? e.etat : dessinDe(e), 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
         const corps = [];
         const exemple = exempleDe(id, n);
         if (exemple) {
@@ -2614,13 +2631,13 @@
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
         const [texteApprends, petitApprends, actionApprends] = apprendsDe(id, n, apprends);
         if (MODE_PROF) {
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends], ["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends], ["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
         } else if (e.etat === "fermee") {
           const fort = document.createElement("b");
           fort.textContent = "Fermée.";
           corps.push(e.dabord ? phrasePanneau(fort, ` D’abord : ${nomDeCle(e.dabord)}.`) : phrasePanneau(fort));
         } else if (e.etat === "gagnee") {
-          corps.push(choixPanneau([["Je m’entraîne encore", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
         } else if (s.obligatoire) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
           corps.push(phrasePanneau(texteAvant(s.obligatoire)));
@@ -3499,7 +3516,22 @@
         const lu = (lireAppareil(CLE_CAS)[codeDuStockage()] || {})[cle];
         return new Set(lu && Array.isArray(lu.vus) ? lu.vus.filter(v => typeof v === "string") : []);
       }
-      function garderCas(cle, vus) {
+      // (Relecture de Codex du lot « réparations de l'audit », P2 : les
+      // « pareil » ratés aujourd'hui par cas, et l'arrêt du jour, sont gardés
+      // à côté des cas vus — un rechargement ne remet pas les tours à zéro.
+      // Sur cet appareil seulement, comme les cas vus.)
+      function toursGardes(cle) {
+        const lu = (lireAppareil(CLE_CAS)[codeDuStockage()] || {})[cle];
+        if (!lu || lu.toursJour !== jourCourant() || !lu.tours || typeof lu.tours !== "object") return {};
+        const sortie = {};
+        Object.keys(lu.tours).forEach(k => { if (Number.isInteger(lu.tours[k]) && lu.tours[k] > 0) sortie[k] = Math.min(lu.tours[k], 99); });
+        return sortie;
+      }
+      function etoilesBloquees() {
+        const parCle = lireAppareil(CLE_CAS)[codeDuStockage()] || {};
+        return Object.keys(parCle).filter(cle => parCle[cle] && parCle[cle].bloque === jourCourant());
+      }
+      function garderCas(cle, vus, {tours = null, bloque = false} = {}) {
         if (MODE_PROF) return;
         const tout = lireAppareil(CLE_CAS);
         const code = codeDuStockage();
@@ -3507,7 +3539,12 @@
         const limite = PARCOURS.ajouterJours ? PARCOURS.ajouterJours(jourCourant(), -30) : "";
         Object.keys(tout).forEach(c => Object.keys(tout[c] || {}).forEach(k => { if (!tout[c][k] || !(tout[c][k].jour >= limite)) delete tout[c][k]; }));
         tout[code] = tout[code] || {};
-        if (vus && vus.length) tout[code][cle] = {jour: jourCourant(), vus: vus.slice(0, 40)}; else delete tout[code][cle];
+        const avant = tout[code][cle] || {};
+        const entree = {jour: jourCourant(), vus: (vus || []).slice(0, 40)};
+        const toursDuJour = tours || (avant.toursJour === jourCourant() ? avant.tours : null);
+        if (vus !== null && toursDuJour && Object.keys(toursDuJour).length) { entree.tours = toursDuJour; entree.toursJour = jourCourant(); }
+        if (bloque || (vus !== null && avant.bloque === jourCourant())) entree.bloque = jourCourant();
+        if (entree.vus.length || entree.tours || entree.bloque) tout[code][cle] = entree; else delete tout[code][cle];
         if (!Object.keys(tout[code]).length) delete tout[code];
         ecrireAppareil(CLE_CAS, tout);
       }
@@ -3613,7 +3650,7 @@
         const nom = etape.module ? nomCompetence(etape.module, etape.niveau) : "";
         if (etape.type === "tente") return `Je tente : ${nom}`;
         if (etape.type === "apprends") return `J’apprends : ${nom}`;
-        return `Je m’entraîne encore : ${nom}`;
+        return `Je m’entraîne : ${nom}`;
       }
 
       // La tête d'une étape : « Ma séance », puis son nom. Au téléphone, seul
@@ -4133,8 +4170,20 @@
         serie.casDejaVus = [...dejaVus].filter(v => !cas.some(c => c.cle === v));
         serie.casListe = cas.map(c => ({cle: c.cle, calculs: c.calculs.slice(), pos: 0}));
         serie.cas = cas.length;
+        // (Les tours déjà ratés aujourd'hui, avant un rechargement : un cas
+        // qui en a deux repart à la fin, au dessin.)
+        const toursDuJour = toursGardes(cle);
+        serie.toursAvant = serie.casListe.map(c => toursDuJour[c.cle] || 0);
+        serie.aLaFin = serie.toursAvant.map((n, k) => (n >= PARCOURS.SEUILS.apprends.tours ? k : -1)).filter(k => k >= 0);
+        if (serie.aLaFin.length && serie.aLaFin.length < cas.length) {
+          // Le premier cas joué n'est pas un cas passé à la fin.
+          const ordre = [...serie.casListe.keys()].filter(k => !serie.aLaFin.includes(k)).concat(serie.aLaFin);
+          serie.casListe = ordre.map(k => serie.casListe[k]);
+          serie.toursAvant = ordre.map(k => serie.toursAvant[k]);
+          serie.aLaFin = serie.toursAvant.map((n, k) => (n >= PARCOURS.SEUILS.apprends.tours ? k : -1)).filter(k => k >= 0);
+        }
         serie.questions = (serie.questions || []).slice(0, Math.max(0, serie.index + 1));
-        serie.questions.push(questionDeCas(serie, 0, "essai"));
+        serie.questions.push(questionDeCas(serie, 0, serie.aLaFin.includes(0) ? "dessin" : "essai"));
         serie.total = serie.questions.length;
         serie.outil = "aucun";
         return serie;
@@ -4155,7 +4204,12 @@
         serie.regles = reglesEntrainement(serie);
         const suivi = PARCOURS.suivreEntrainement(serie.reponses, serie.regles);
         const vus = casVus(serie);
-        garderCas(cleDe(serie.module, serie.niveau), [...(serie.casDejaVus || []), ...[...vus].map(k => serie.casListe[k].cle)]);
+        const ratesDuJour = new Map(PARCOURS.toursRates(serie.reponses));
+        (serie.toursAvant || []).forEach((n, k) => { if (n > 0) ratesDuJour.set(k, (ratesDuJour.get(k) || 0) + n); });
+        const tours = {};
+        ratesDuJour.forEach((n, k) => { if (!vus.has(k) && serie.casListe[k]) tours[serie.casListe[k].cle] = n; });
+        garderCas(cleDe(serie.module, serie.niveau), [...(serie.casDejaVus || []), ...[...vus].map(k => serie.casListe[k].cle)],
+          {tours, bloque: Boolean(suivi.bloque)});
         if (suivi.fini) { finish(); return; }
         const question = serie.questions[serie.index];
         let suivante;
@@ -4163,20 +4217,102 @@
         // cœur — ne repose pas son « pareil » juste après le dessin, l'élève
         // recopierait : il revient après le cas suivant.)
         serie.pareilsEnAttente = serie.pareilsEnAttente || [];
-        const reste = Array.from({length: serie.cas}, (_, k) => (question.cas + 1 + k) % serie.cas).filter(k => !vus.has(k) && k !== question.cas);
+        // Lot « réparations de l'audit » (choix de Gwenaël du 06/12) : un cas
+        // raté deux tours de suite (le dessin, puis un pareil sans aide) passe
+        // à la fin, après les autres cas ; il revient alors au dessin, pour
+        // deux tours de plus (le moteur arrête J'apprends au-delà).
+        serie.aLaFin = serie.aLaFin || [];
+        const parTour = PARCOURS.SEUILS.apprends.tours;
+        const rates = ratesDuJour;
+        const finDeTour = !vus.has(question.cas) && question.role === "pareil" && !serie.reponses[serie.reponses.length - 1].juste
+          && (rates.get(question.cas) || 0) % parTour === 0;
+        if (finDeTour && !serie.aLaFin.includes(question.cas)) serie.aLaFin.push(question.cas);
+        const autres = Array.from({length: serie.cas}, (_, k) => (question.cas + 1 + k) % serie.cas).filter(k => !vus.has(k) && k !== question.cas);
+        // (Les cas passés à la fin, après les autres.)
+        const reste = [...autres.filter(k => !serie.aLaFin.includes(k)), ...autres.filter(k => serie.aLaFin.includes(k))];
+        // (Relecture de Codex du lot, P1 : un « pareil » qui attend passe
+        // avant tout, et une seule fois — sinon deux cas d'un seul calcul,
+        // tous deux à la fin, se renvoyaient le dessin sans fin.)
+        const roleDe = k => (serie.pareilsEnAttente.includes(k) ? "pareil" : serie.aLaFin.includes(k) ? "dessin" : "essai");
+        const vers = k => {
+          const role = roleDe(k);
+          if (role === "pareil") serie.pareilsEnAttente = serie.pareilsEnAttente.filter(j => j !== k);
+          return questionDeCas(serie, k, role);
+        };
         const unSeul = k => new Set(serie.casListe[k].calculs.map(c => c.texte)).size <= 1;
+        // (Le pareil d'un AUTRE cas qui attend passe d'abord : il revient
+        // après un seul cas, pas après tout le tour des cas.)
+        const prochain = () => serie.pareilsEnAttente.find(k => k !== question.cas && !vus.has(k) && reste.includes(k)) ?? reste[0];
         if (!vus.has(question.cas) && question.role === "dessin" && unSeul(question.cas) && reste.length) {
-          serie.pareilsEnAttente.push(question.cas);
-          suivante = questionDeCas(serie, reste[0], serie.pareilsEnAttente.includes(reste[0]) ? "pareil" : "essai");
+          const suivant = prochain();
+          if (!serie.pareilsEnAttente.includes(question.cas)) serie.pareilsEnAttente.push(question.cas);
+          suivante = vers(suivant);
         } else if (vus.has(question.cas)) {
           if (!reste.length) { finish(); return; }
-          suivante = questionDeCas(serie, reste[0], serie.pareilsEnAttente.includes(reste[0]) ? "pareil" : "essai");
+          suivante = vers(prochain());
+        } else if (finDeTour && reste.length) {
+          // Deux tours ratés : le cas suivant (s'il est lui aussi passé à la
+          // fin, c'est son tour) ; celui-ci reviendra après.
+          suivante = vers(prochain());
         } else suivante = questionDeCas(serie, question.cas, question.role === "dessin" ? "pareil" : "dessin");
         serie.questions.splice(serie.index + 1, serie.questions.length, suivante);
         serie.total = serie.questions.length;
         serie.index += 1;
         renderQuestion();
       }
+      // « Je m'entraîne » à l'envers (lot « réparations de l'audit ») : un
+      // essai faux ajoute, juste après lui, un calcul pareil avec le dessin
+      // puis un pareil sans aide (jamais la même réponse : CORE.genererUn) ;
+      // ensuite, la série reprend. Un seul tour : ce n'est pas une leçon.
+      const ROLES_ENCORE = Object.freeze({essai: "Sans aide", dessin: "Avec le dessin", pareil: "Pareil, sans aide"});
+      function avancerEncore(serie) {
+        const question = serie.questions[serie.index];
+        const derniere = serie.reponses[serie.reponses.length - 1];
+        if (question && question.role === "essai" && derniere && !derniere.juste && derniere.calcul === question.calcul) {
+          const cle = cleDe(serie.module, serie.niveau);
+          const graine = nouvelleGraine();
+          // (Relecture de Codex du lot, P2 : le dessin et le pareil sont de LA
+          // MÊME SORTE que le calcul raté, et jamais de la même réponse que
+          // lui ; on cherche sur quelques graines plutôt que d'écarter toute
+          // la série, ce qui faisait retomber sur une autre sorte.)
+          const dejaJoues = new Set(serie.questions.map(q => q.calcul.texte));
+          const sorte = CORE.numeroDeSorte(question.calcul);
+          const chercher = (ecartes, g0) => {
+            let secours = null;
+            for (let i = 0; i < 16; i += 1) {
+              const c = CORE.genererUn(cle, (g0 + i * 7919) >>> 0, {autreQue: ecartes, memeSorte: true});
+              if (!c || ecartes.some(e => e.texte === c.texte || String(e.reponse) === String(c.reponse))) continue;
+              if (sorte && CORE.numeroDeSorte(c) !== sorte) continue;
+              if (!dejaJoues.has(c.texte)) return c;
+              secours = secours || c;
+            }
+            return secours;
+          };
+          const dessin = chercher([question.calcul], graine);
+          const pareil = dessin ? chercher([question.calcul, dessin], (graine + 104729) >>> 0) : null;
+          const ajout = [];
+          if (dessin && dessin.texte !== question.calcul.texte) ajout.push({calcul: dessin, retour: false, cas: question.cas, role: "dessin"});
+          if (pareil && ajout.length && pareil.texte !== dessin.texte && pareil.texte !== question.calcul.texte) ajout.push({calcul: pareil, retour: false, cas: question.cas, role: "pareil"});
+          serie.questions.splice(serie.index + 1, 0, ...ajout);
+          serie.total = serie.questions.length;
+        }
+        if (serie.index + 1 >= serie.questions.length) { finish(); return; }
+        serie.index += 1;
+        renderQuestion();
+      }
+      function majMomentEncore(question) {
+        const serie = state.serie;
+        const faits = serie.reponses.filter(r => r.role === "essai").length;
+        majBarre({compte: `Calcul ${Math.min(serie.essais, (question.cas || 0) + 1)} sur ${serie.essais}`, pastille: "", avance: faits / Math.max(1, serie.essais) * 100});
+        const nom = ROLES_ENCORE[question.role] || ROLES_ENCORE.essai;
+        const fil = $("seance-fil");
+        const fort = document.createElement("b");
+        fort.textContent = nom;
+        fil.replaceChildren(fort);
+        fil.hidden = false;
+        fil.setAttribute("aria-label", `Je m’entraîne : ${nom}`);
+      }
+
       // « Montre-moi » : le dessin sur le même calcul, rien ne compte.
       function montreMoi(serie) {
         const question = serie.questions[serie.index];
@@ -4414,7 +4550,8 @@
           pret.className = "ck-pret";
           pret.append(gras("À toi de jouer !"), " ", soude(finDeSeance ? "L’étoile se gagnera à « Je tente », la prochaine fois." : "L’étoile se gagne à « Je tente »."));
           const tente = ["Je tente", "primary", () => lancerTentative(serie.module, serie.niveau)];
-          const encore = ["Je m’entraîne encore", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: PARCOURS.REPRISE.seul}); })];
+          // (Lot « réparations de l'audit » : « Je refais les cas ».)
+          const encore = ["Je refais les cas", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: PARCOURS.REPRISE.seul}); })];
           if (finDeSeance) $("result-suite").replaceChildren(pret, boutonsDeSuite(["Suivant →", "primary", finDeSeance], revoir));
           else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("Arrêter la séance", quitterSeance));
           else $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("← La carte", () => ouvrirCarte()));
@@ -4539,6 +4676,19 @@
       function lancerSerie(id, n, genre, origine, {sansOutil = false} = {}) {
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve) return;
+        // Lot « réparations de l'audit » (planche RA-3, choix de Gwenaël du
+        // 06/12) : « Je m'entraîne » (étoile gagnée) à l'envers — les calculs
+        // d'un « Je tente », sans aide ; après un faux, la correction, un
+        // pareil avec le dessin, puis un pareil sans aide (avancerEncore).
+        // Rien ne bouge dans les étoiles.
+        if (genre === "rattrape") {
+          const calculs = CORE.genererTentative(`${id}-${n}`, {graine: nouvelleGraine(), essai: 0, base: nouvelleGraine() % 1000003});
+          if (!calculs.length) return;
+          if (origine === "seance") marquerEtape(genre, id, n);
+          demarrerSerie({genre, module: id, niveau: n, total: calculs.length, essais: calculs.length, manip: false, outil: "aucun",
+            questions: calculs.map((calcul, k) => ({calcul, retour: false, cas: k, role: "essai"}))}, origine);
+          return;
+        }
         // Jamais un calcul déjà vu dans « J'apprends ». Assez de calculs pour
         // aller au bout (25 pour Je m'entraîne, 20 pour « encore »).
         const maximum = genre === "rattrape" ? PARCOURS.SEUILS.rattrapage.maximum : PARCOURS.SEUILS.entraine.maximum;
@@ -4712,7 +4862,7 @@
       // son temps (`tempsFini` : J'apprends s'arrête alors sur « On continue
       // demain », dès 4 calculs).
       const reglesEntrainement = (serie, plus = {}) => Object.assign({genre: serie.genre, manip: serie.manip !== false, depart: serie.depart || 0,
-        tempsFini: serie.genre === "apprends" && tempsDeSeanceFini(), cas: serie.cas || 0}, plus);
+        tempsFini: serie.genre === "apprends" && tempsDeSeanceFini(), cas: serie.cas || 0, toursAvant: serie.toursAvant || []}, plus);
       function tempsDeSeanceFini() {
         if (!enSeance() || parcours.seance.p[PARCOURS.PLAN.ouverte] !== 1) return false;
         const minutes = PARCOURS.minutesDeSeance(parcours.seance.p[PARCOURS.PLAN.minutes]);
@@ -4955,9 +5105,10 @@
           // Lot K1 : « Je tente » — sans aide.
           renderPoints();
           majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: "Je tente", avance: serie.index / serie.total * 100});
-        } else if (serie.genre === "apprends") {
+        } else if (serie.genre === "apprends" || serie.genre === "rattrape") {
           // Lot 2 : le nom du moment et la barre de J'apprends sont posés
-          // une fois l'outil choisi (montrerOutil), plus bas.
+          // une fois l'outil choisi (montrerOutil), plus bas. (Pareil pour
+          // « Je m'entraîne » à l'envers.)
         } else if (estEntrainement(serie)) {
           const suivi = PARCOURS.suivreEntrainement(serie.reponses, reglesEntrainement(serie));
           const faits = serie.reponses.length + 1;
@@ -4982,6 +5133,12 @@
         // Lot « parcours d'une étoile » : pendant l'essai d'un cas,
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
+        // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
+        // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
+        if (serie.genre === "rattrape") {
+          $("skip").textContent = "Je ne sais pas";
+          if (question.role !== "dessin") $("question-card").classList.add("no-skip");
+        }
         state.answer = "";
         state.effacerAuProchain = false;
         renderExpression(question.calcul.texte);
@@ -5000,14 +5157,23 @@
           $("annonce").textContent = question.annonceAToi;
           $("annonce").hidden = false;
         }
-        if (estEntrainement(serie)) {
+        if (serie.genre === "rattrape") {
+          // (« Je m'entraîne » à l'envers : rien n'est annoncé, comme à
+          // « Je tente » ; le dessin seulement pour le calcul « avec le dessin ».)
+          montrerOutil(question);
+          majMomentEncore(question);
+        } else if (estEntrainement(serie)) {
           // Une écriture nouvelle est annoncée (« Nouveau : la case est devant »).
           // (Lot C3 : un exemple résolu n'est pas un calcul de la série.)
           const avant = serie.questions.slice(0, serie.index).filter(q => !q.exemple);
           const precedente = avant.length ? avant[avant.length - 1].calcul.forme : null;
           const vue = avant.some(q => q.calcul.forme === question.calcul.forme);
           const annonce = $("annonce");
-          let nouveau = precedente !== null && !vue;
+          // (Lot « réparations de l'audit », point B7 : une écriture que la
+          // leçon a montrée n'est pas « Nouveau » dans les cas de J'apprends.)
+          const calculsLecon = serie.genre === "apprends" && serie.lecon && serie.lecon.calculs ? Object.values(serie.lecon.calculs) : [];
+          const vueALaLecon = calculsLecon.some(c => c && typeof c === "object" && c.forme === question.calcul.forme);
+          let nouveau = precedente !== null && !vue && !vueALaLecon;
           // Lot 3b « Chaque sorte annoncée » : une sorte nouvelle qui change
           // la méthode (« Nouveau : × 100, chaque chiffre glisse de 2
           // colonnes. ») est annoncée, et son dessin revient, même au premier
@@ -5084,6 +5250,8 @@
         // (Les crochets de test qui posent un calcul précis à l'écran — les
         // planches des lots d'avant C3 — le veulent sans son exemple.)
         if (serie.sansExemple) return false;
+        // (« Je m'entraîne » à l'envers : pas d'exemple résolu, comme « Je tente ».)
+        if (serie.genre === "rattrape") return false;
         const jour = serie.genre === "jour";
         if (!jour && !estEntrainement(serie)) return false;
         const calcul = question.calcul;
@@ -5161,6 +5329,9 @@
         if (serie.genre === "apprends") {
           majMomentApprends({calcul, outil: serie.outil});
           $("question-count").textContent = "Un exemple";
+          // (Lot « réparations de l'audit », point B7 : l'exemple montre le
+          // dessin et la réponse — il ne porte plus « Sans aide ».)
+          $("seance-fil").hidden = true;
         }
         ajusterEchelle();
         // Un petit écran d'ordinateur, à l'échelle la plus petite : si c'est
@@ -5229,6 +5400,7 @@
           return;
         }
         if (serie.genre === "apprends" && serie.casListe) { avancerCas(serie); return; }
+        if (serie.genre === "rattrape") { avancerEncore(serie); return; }
         if (estEntrainement(serie)) {
           // Correctif F4 (point 3) : les règles avec lesquelles l'écran juge
           // la série sont gardées, et le moteur enregistre avec elles.
@@ -5500,6 +5672,16 @@
           garderRetrouves(r);
         }
         if (m.perdue && !serie.perdues.some(e => e.module === m.module && e.niveau === m.niveau)) serie.perdues.push({module: m.module, niveau: m.niveau});
+        // Lot « réparations de l'audit » (planche RA-2) : ce que devient
+        // chaque étoile revenue, pour le bilan — la dernière réponse réglée
+        // de l'étoile fait foi.
+        if (m.regle && !m.perime) {
+          serie.reglees = serie.reglees || [];
+          const deja = serie.reglees.findIndex(e => e.module === m.module && e.niveau === m.niveau);
+          const issue = {module: m.module, niveau: m.niveau, perdue: Boolean(m.perdue), monte: Boolean(m.monte), rate: Boolean(m.accident || m.rate), jours: m.jours || 0};
+          if (deja >= 0) serie.reglees[deja] = issue;
+          else serie.reglees.push(issue);
+        }
         return m;
       }
 
@@ -5735,7 +5917,7 @@
             module: serie.module, niveau: serie.niveau, genre: serie.genre === "rattrape" ? "encore" : serie.genre,
             reponses: serie.reponses.map(reponse => Object.assign({juste: reponse.juste, outil: reponse.outil}, reponse.rappel ? {rappel: true} : {},
               Number.isInteger(reponse.cas) ? {cas: reponse.cas, role: reponse.role} : {})), causes: serie.causes,
-            manip: regles.manip, tempsFini: regles.tempsFini === true, cas: serie.cas || 0
+            manip: regles.manip, tempsFini: regles.tempsFini === true, cas: serie.cas || 0, toursAvant: serie.toursAvant || []
           }, options);
           // (Lot « parcours d'une étoile » : refusée — le mode professeur —,
           // l'écran dit quand même si tous les cas ont été vus.)
@@ -5880,20 +6062,6 @@
         return carte;
       }
 
-      // L'étoile suivante de sa ligne, si elle est à gagner : « Étoile
-      // suivante » ouvre son panneau sur la carte.
-      function etoileSuivanteDansLaLigne(id, n) {
-        const carte = carteDuJour();
-        for (const etage of carte.etages) {
-          for (const ligne of etage.lignes) {
-            const i = ligne.etoiles.findIndex(e => e.module === id && e.niveau === n);
-            if (i < 0) continue;
-            const suivante = ligne.etoiles.slice(i + 1).find(e => e.etat === "aGagner");
-            return suivante ? {etage: etage.etage, module: suivante.module, niveau: suivante.niveau} : null;
-          }
-        }
-        return null;
-      }
       function ouvrirEtoileSurLaCarte(cible) {
         ouvrirCarte(cible.etage);
         const bouton = document.querySelector(`#carte-lignes [data-cle="${cleDe(cible.module, cible.niveau)}"]`);
@@ -5913,12 +6081,15 @@
         const apprendre = estBase(serie.module, serie.niveau) ? ouvrirDefiTables
           : () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
         if (suivi.reussi) {
-          const suivante = etoileSuivanteDansLaLigne(serie.module, serie.niveau);
+          // (Lot « réparations de l'audit », point C3 : un seul nom et un seul
+          // geste après une étoile gagnée — « Continuer », comme partout ;
+          // « Étoile suivante » ouvrait le panneau, il fallait toucher deux fois.)
           $("result").classList.add("is-fete");
           $("result-suite").replaceChildren(
             carteResultat({petitTitre: "Étoile gagnée", etat: "gagnee", titre: nom, texte: `${suivi.justes} justes sur ${suivi.total}. ${quand}`}),
-            ...basDeBilan(fin, suivante ? ["Étoile suivante", "primary", () => ouvrirEtoileSurLaCarte(suivante)] : ["Continuer", "primary", continuerSeance],
-              ["La carte", "secondary", () => ouvrirCarte()]));
+            // (Relecture de Codex : un seul bouton ; la carte en lien discret.)
+            ...basDeBilan(fin, ["Continuer", "primary", continuerSeance]),
+            ...(fin ? [] : [lienDiscret("← La carte", () => ouvrirCarte())]));
         } else {
           // Lot correctif du 29/11 (choix de Gwenaël) : « Pas encore. » ;
           // « Mes N erreurs » dessous (les corrections) ; « J'apprends » (en
@@ -5974,10 +6145,51 @@
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance
           // neuve : lancerTentative et lancerDepuisCarte s'en chargent.)
-          ligne.append(dessinEtoile("aGagner", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
+          ligne.append(dessinEtoile("perdue", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
           return ligne;
         });
-        $("result-suite").replaceChildren(...lignes, ...basDeBilan(fin));
+        $("result-suite").replaceChildren(...lignes, ...blocEtoilesDuJour(serie), ...basDeBilan(fin));
+      }
+
+      // Lot « réparations de l'audit » (planche RA-2, choix de Gwenaël du
+      // 06/12) : une ligne par étoile revenue — « tient : revient dans
+      // 2 semaines », « un calcul raté : revient demain ». L'étoile partie a
+      // déjà sa ligne au-dessus (avec Je tente et J'apprends) ; elle compte
+      // dans « 8 gardées sur 9 ». Les mots suivent la règle des retours
+      // d'aujourd'hui.
+      function dansCombien(jours) {
+        if (jours <= 1) return "demain";
+        if (jours % 7 === 0) return `dans ${jours / 7} semaine${jours > 7 ? "s" : ""}`;
+        return `dans ${jours} jours`;
+      }
+      function blocEtoilesDuJour(serie) {
+        const reglees = serie.reglees || [];
+        if (!reglees.length) return [];
+        const gardees = reglees.filter(e => !e.perdue);
+        const bloc = document.createElement("div");
+        bloc.className = "ck-etoiles-jour";
+        const tete = document.createElement("p");
+        tete.className = "ck-etoiles-jour-tete";
+        const fort = document.createElement("b");
+        fort.textContent = soude("Tes étoiles du jour");
+        const combien = document.createElement("span");
+        combien.textContent = soude(` · ${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
+        tete.append(fort, combien);
+        bloc.append(tete);
+        // D'abord celles qui reviennent demain, puis celles qui tiennent.
+        const demain = e => !e.monte || e.jours <= 1;
+        [...gardees.filter(demain), ...gardees.filter(e => !demain(e))].forEach(e => {
+          const ligne = document.createElement("div");
+          ligne.className = `ck-etoile-jour${demain(e) ? " demain" : ""}`;
+          const nom = document.createElement("b");
+          ecrireAvecFractions(nom, nomCompetence(e.module, e.niveau));
+          const quand = document.createElement("span");
+          const debut = e.rate ? "un calcul raté" : e.monte ? "tient" : "juste, mais lent";
+          quand.append(soude(`${debut} :`), document.createElement("br"), soude(`revient ${e.monte ? dansCombien(e.jours) : "demain"}`));
+          ligne.append(dessinEtoile("gagnee", 26), nom, quand);
+          bloc.append(ligne);
+        });
+        return [bloc];
       }
 
       // M4 (modules lot 3, décision du 01/11) : une table ratée 2 fois dans
@@ -6000,6 +6212,19 @@
       // « Je m'entraîne encore » (sur une étoile gagnée ; rien ne bouge dans
       // les étoiles) et J'apprends hors séance (mode professeur).
       function renderBilanEntrainement(serie, suivi, sur, fin) {
+        // Lot « réparations de l'audit » (planche RA-3) : « Je m'entraîne » à
+        // l'envers — les justes du premier coup, et l'étoile qui ne change pas.
+        if (serie.genre === "rattrape") {
+          const essais = serie.reponses.filter(r => r.role === "essai");
+          const justes = essais.filter(r => r.juste).length;
+          poserVerdict({classe: justes === essais.length ? "is-fete" : "is-neutre", icone: "", titre: "Entraînement fini.",
+            score: soude(`${justes} juste${justes > 1 ? "s" : ""} du premier coup sur ${essais.length}`)});
+          const phrase = document.createElement("p");
+          phrase.className = "ck-pret";
+          phrase.append(gras("Ton étoile ne change pas."), justes < essais.length ? " " + soude(`${essais.length - justes > 1 ? "Les calculs ratés" : "Le calcul raté"}, tu ${essais.length - justes > 1 ? "les as refaits" : "l’as refait"} avec le dessin, puis seul.`) : "");
+          $("result-suite").replaceChildren(phrase, ...renvoiTables(serie), ...basDeBilan(fin, ...(enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant()) ? [] : [["La carte", "primary", versAccueil]])));
+          return;
+        }
         const verdict = suivi.verdict || {reussi: false};
         if (verdict.reussi) poserVerdict({titre: "Entraînement réussi !", score: sur});
         // Lot correctif du 29/11 (vieux code G4) : rien n'est programmé pour
@@ -6069,6 +6294,10 @@
       function renderArret(serie, suivi, fin) {
         const arret = (suivi.evenements || []).find(evenement => evenement.type === "arrete");
         const pause = Boolean(arret && arret.pause);
+        // (Relecture de Codex du lot, P2 : arrêté sur un cas raté deux fois
+        // deux tours, l'étoile reprend demain — « Continuer » passe aux
+        // autres pour aujourd'hui.)
+        if (arret && arret.bloque) mettreEnPause(serie.module, serie.niveau);
         if (!pause) {
           poserVerdict({classe: "is-neutre", icone: "", titre: "On continue demain", score: nomCompetence(serie.module, serie.niveau)});
           $("result-suite").replaceChildren(...cheminApprends(serie, suivi), ...renvoiTables(serie), ...basDeBilan(fin));

@@ -165,7 +165,7 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
       assert.match(fin, /À RETENIR|À retenir/);
       assert.match(fin, /À toi de jouer ! L’étoile se gagne à « Je tente »\./);
       const boutons = await p.evaluate(() => [...document.querySelectorAll("#result-suite button")].map(b => b.textContent.trim()));
-      assert.deepEqual(boutons.slice(0, 2), ["Je tente", "Je m’entraîne encore"]);
+      assert.deepEqual(boutons.slice(0, 2), ["Je tente", "Je refais les cas"]);
       assert.doesNotMatch(fin, /Réussi|Étoile gagnée/);
       const l = (await appel(p, "parcours")).modules.M2;
       assert.equal(l.b[1], 0, "pas d'étoile");
