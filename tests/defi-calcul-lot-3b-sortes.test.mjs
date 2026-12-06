@@ -159,11 +159,13 @@ test("les cartes « par cœur » : tout ce que le niveau demande s'y lit", () =>
   const cellules = cle => CORE.carteParCoeur(cle).blocs.flatMap(b => (b.table || []).flat().map(v => (v && typeof v === "object" ? v.texte : v)));
   const lignes = cle => CORE.carteParCoeur(cle).blocs.flatMap(b => b.liste || []).map(espaces);
   // (Lot V2 « les étoiles coupées » : une carte par étoile du CP.)
-  // Sommes jusqu'à 5 : la table de 0 à 5.
+  // Sommes jusqu'à 5 : la table de 1 à 4. (Lot « réparations de l'audit » :
+  // plus de « + 0 » dans l'étoile, ni sur sa carte.)
   const a11 = CORE.carteParCoeur("A1-1").blocs.find(b => b.table).table;
-  assert.equal(a11[1][1], 0);
-  assert.equal(a11[4][3], 5, "3 + 2");
-  assert.equal(a11[5][4], "", "4 + 3 n'est pas jusqu'à 5");
+  assert.deepEqual(a11[0], ["+", 1, 2, 3, 4]);
+  assert.equal(a11[1][1], 2, "1 + 1");
+  assert.equal(a11[3][2], 5, "3 + 2");
+  assert.equal(a11[4][3], "", "4 + 3 n'est pas jusqu'à 5");
   assert.deepEqual(lignes("A1-4"), ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"]);
   assert.deepEqual(lignes("A1-5"), ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"]);
   assert.ok(lignes("A1-6").includes("3 + 7 = 10"));

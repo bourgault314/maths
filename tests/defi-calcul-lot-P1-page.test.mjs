@@ -219,9 +219,9 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
     "6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     // (Lot « parcours d'une étoile » : J'apprends par cas, l'étoile à « Je tente ».)
     "On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
-    "Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
+    "Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ]) assert.ok(notice.includes(phrase), phrase.slice(0, 50));
-  assert.ok(!/Tente toute|s’ouvre|Ma classe/.test(notice));
+  assert.ok(!/Tente toute|s’ouvre(?!nt l’une)|Ma classe/.test(notice));
 });
 
 test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au moteur ; le 2e calcul de la même sorte ; plus d'exemple au premier retour", () => {
@@ -291,9 +291,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261206-3">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261206-3"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261206-3"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261206-4">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261206-4"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261206-4"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

@@ -553,7 +553,12 @@
     // Lot « parcours d'une étoile » : J'apprends passe par tous les cas de
     // « Je tente » (jusqu'à `casMax`) ; 40 calculs au plus (la leçon et
     // jusqu'à 3 calculs par cas avant l'arrêt « On fait une pause »).
-    apprends: Object.freeze({maximum: 40, avantArret: 4, arrets: 3, casMax: 12}),
+    // Lot « réparations de l'audit » (choix de Gwenaël du 06/12) : un cas
+    // raté a `tours` tours (le dessin, puis un pareil sans aide) ; raté
+    // encore, il passe à la fin, après les autres cas, pour `tours` tours de
+    // plus ; raté encore, J'apprends s'arrête (« On continue demain ») et
+    // reprend aux cas. Avant, un même cas revenait jusqu'à 19 fois de suite.
+    apprends: Object.freeze({maximum: 40, avantArret: 4, arrets: 3, casMax: 12, tours: 2, passages: 2}),
     // « Je m'entraîne encore » (sur une étoile gagnée, sans effet sur les
     // boîtes) : commence au dessin, fini à 3 justes de suite sans aide, 20
     // calculs au plus. (Le nom `rattrapage` date du « rouge d'abord ».)
@@ -2667,6 +2672,16 @@
   // 0) ; pendant les cas, aux cas (`dessin`, 1) ; tous les cas vus : `seul`
   // (2), l'élève est prêt pour « Je tente ». (Un élève prêt qui s'arrête en
   // refaisant les cas reste prêt : appliquerSerie n'écrit rien.)
+  // Les tours ratés de chaque cas de J'apprends : [cas, nombre de « pareil
+  // sans aide » faux].
+  function toursRates(reponses) {
+    const compte = new Map();
+    (Array.isArray(reponses) ? reponses : []).forEach(r => {
+      if (r && Number.isInteger(r.cas) && r.cas >= 0 && r.role === "pareil" && !r.juste) compte.set(r.cas, (compte.get(r.cas) || 0) + 1);
+    });
+    return [...compte.entries()];
+  }
+
   function suivreApprends(liste, {cas = 0, manip = true, depart = 0, tempsFini = false} = {}) {
     const lecon = liste.filter(r => !Number.isInteger(r.cas));
     const base = suivreEntrainement(lecon, {genre: "entraine", manip, depart});
@@ -2674,10 +2689,19 @@
     const vus = new Set(deCas.filter(r => r.juste && r.outil === "aucun" && (r.role === "essai" || r.role === "pareil")).map(r => r.cas));
     const nombre = entier(cas, 0, SEUILS.apprends.casMax);
     const vu = nombre > 0 && vus.size >= nombre && [...vus].every(k => k < nombre);
-    const arrete = !vu && (liste.length >= SEUILS.apprends.maximum || (tempsFini && liste.length >= SEUILS.apprends.avantArret));
+    // (Lot « réparations de l'audit » : un cas pas vu dont les « pareil »
+    // sont ratés `tours` × `passages` fois arrête J'apprends.)
+    const bloque = !vu && toursRates(deCas).some(([k, rates]) => !vus.has(k) && rates >= SEUILS.apprends.tours * SEUILS.apprends.passages);
+    // (Lot « réparations de l'audit », point C7 : le temps passé arrête
+    // J'apprends ENTRE DEUX CAS — jamais après un essai faux ou un calcul
+    // avec le dessin, qui attendent leur suite ; pendant la leçon, comme
+    // avant.)
+    const derniere = liste[liste.length - 1];
+    const entreDeuxCas = !derniere || !Number.isInteger(derniere.cas) || derniere.role === "pareil" || (derniere.role === "essai" && derniere.juste);
+    const arrete = !vu && (bloque || liste.length >= SEUILS.apprends.maximum || (tempsFini && entreDeuxCas && liste.length >= SEUILS.apprends.avantArret));
     const auxCas = deCas.length > 0 || entier(depart, 0, REPRISE.seul) === REPRISE.seul;
     return {
-      outil: auxCas ? "aucun" : base.outil, reussi: false, vu, fini: vu || arrete, arrete,
+      outil: auxCas ? "aucun" : base.outil, reussi: false, vu, fini: vu || arrete, arrete, bloque,
       justes: liste.filter(r => r.juste).length, total: liste.length,
       vus: vus.size, cas: nombre, justesDeSuite: 0, sur: 0, objectif: nombre,
       // (Relecture de Codex, 4b : arrêté pendant la leçon — avant les cas —,
@@ -2689,6 +2713,17 @@
   function suivreEntrainement(reponses, {genre = "entraine", manip = true, depart = 0, tempsFini = false, cas = 0} = {}) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
     if (genre === "apprends") return suivreApprends(liste, {cas, manip, depart, tempsFini});
+    // Lot « réparations de l'audit » (planche RA-3, choix de Gwenaël du
+    // 06/12) : « Je m'entraîne » sur une étoile gagnée se joue à l'envers —
+    // une série sans aide, comme « Je tente » (les « essai ») ; un faux
+    // ajoute un calcul pareil avec le dessin, puis un pareil sans aide. La
+    // page la mène au bout ; le compte : les essais justes du premier coup.
+    if (genre === "rattrape" && liste.some(r => r.role)) {
+      const essais = liste.filter(r => r.role === "essai");
+      const justes = essais.filter(r => r.juste).length;
+      return {outil: "aucun", reussi: essais.length > 0 && justes === essais.length, fini: false, arrete: false,
+        justes, total: essais.length, justesDeSuite: 0, sur: 0, objectif: 1};
+    }
     const encore = genre === "rattrape";
     const apprends = genre === "apprends";
     const {avecOutil, erreurs, fenetre: tailleFenetre} = SEUILS.entraine;
@@ -5041,6 +5076,7 @@
     garderRemplissage,
     // J'apprends, « Je m'entraîne encore ».
     suivreEntrainement,
+    toursRates,
     verdictEntrainement,
     appliquerSerie,
     // « Je tente », « Tente toute la ceinture ».
