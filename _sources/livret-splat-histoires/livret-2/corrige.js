@@ -418,8 +418,11 @@ window.__equation = function(spec){
       const kx = k === 1 ? X : `${k} × ${X}`;
       /* l'ordre de l'énoncé : « 5 minutes d'échauffement, puis 6 matchs » → 5 + 6 × 𝑥 (visiblesAvant) */
       blocs.push(['J’écris l’équation', h.equation ? h.equation.slice() : [k === 1 || h.visiblesAvant ? `${vis.join(' + ')} + ${kx} = ${T}` : `${kx} + ${vis.join(' + ')} = ${T}`]]);
-      const res = k === 1 ? [`${X} = ${T} − ${vis.join(' − ')} = ${T - V}`]
-        : [`${kx} = ${T} − ${vis.join(' − ')} = ${T - V}`, `${X} = ${T - V} ÷ ${k} = ${x}`];
+      /* (06/12/2026, relecture) quand l'équation vient d'être regroupée (« 3 × 𝑥 + 5 = 23 », H9.1-H9.2),
+         on retire ce 5 d'un coup : « 23 − 5 », pas « 23 − 3 − 2 » (clé moinsRegroupe de habillage.py) */
+      const moins = h.moinsRegroupe ? String(V) : vis.join(' − ');
+      const res = k === 1 ? [`${X} = ${T} − ${moins} = ${T - V}`]
+        : [`${kx} = ${T} − ${moins} = ${T - V}`, `${X} = ${T - V} ÷ ${k} = ${x}`];
       blocs.push(['Je résous', res]);
     }else if(spec.famille === 'X'){
       spec.blocs.forEach(b => blocs.push(b));

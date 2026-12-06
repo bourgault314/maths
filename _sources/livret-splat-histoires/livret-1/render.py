@@ -148,6 +148,10 @@ def nb(s):
     for a in [" ?", " :", " ;", " !"]:
         s = s.replace(a, "&nbsp;" + a[1:])
     s = UNITE.sub(r"\1&nbsp;", s)
+    # (06/12/2026, relecture) un nombre ne se sépare jamais du mot qui le suit (« 2 fois », « 3 dessins »,
+    # « Tom a 1 paquet »), et un mot composé ne se coupe pas à son tiret (« grand‑mère », « pop‑corn », « met‑il »)
+    s = re.sub(r"(\d) (?=[A-Za-zÀ-ÖØ-öø-ÿ])", r"\1&nbsp;", s)
+    s = re.sub(r"(?<=[A-Za-zÀ-ÖØ-öø-ÿ])-(?=[A-Za-zÀ-ÖØ-öø-ÿ])", "‑", s)
     for a in ["6e A", "6e B", "6e C"]:
         s = s.replace(a, a.replace(" ", "&nbsp;"))
     return s.replace("-t-", "‑t‑")
@@ -227,6 +231,11 @@ async def dessins_outil(nav, lettres, equations=False):
     ex = await pg.evaluate("(s) => window.__exemple(s)", dict(graine=graine, valeurs=sorted(c["v"]), habit=habit_js("Ex")))
     if ex.get("erreur"):
         raise SystemExit(f"exemple : {ex['erreur']}")
+    # (06/12/2026, relecture) la couverture dit « la tache noire cache les filles, la tache verte
+    # cache les garçons » : la carte doit dire que la verte (les garçons) en cache 8 de plus
+    indice = " ".join(re.sub(r"<[^>]+>", " ", ex["carte"]).replace("&nbsp;", " ").split())
+    if "tache verte, il y a 8 jetons de plus que sous la tache noire" not in indice:
+        raise SystemExit("exemple : la carte ne dit plus que la tache verte (les garçons) cache 8 jetons de plus que la noire")
     # les deux défis du dos
     defis = {False: {}, True: {}, "eq": {}}
     if equations:
@@ -379,7 +388,7 @@ def page_couverture(ex, corr=None):
       <div class="carte"{' style="flex-basis:97mm"' if corr else ''}><div class="lg">Son modèle dans SPLAT!</div>
         <svg class="ex-carte" viewBox="100 10 1460 830" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La carte SPLAT! de l’histoire">{ex["carte"]}</svg></div>
     </div>
-    <p class="intro"><b>Les {ex["total"]} élèves sont les jetons, les filles et les garçons sont les deux taches.</b>
+    <p class="intro"><b>Les {ex["total"]} élèves sont les {ex["total"]} jetons&nbsp;:<br>la tache noire cache les filles, la tache verte cache les garçons.</b>
       <span>Chaque histoire du livret se résout comme une carte SPLAT!&nbsp;: avec un schéma en barres, ou avec une équation. La page&nbsp;2 résout celle-ci pas à pas.</span></p>
     <p class="atoi">{CRAYON}<span><b>À toi&nbsp;!</b> Sous chaque problème, la place est pour toi&nbsp;: <b>dessine un schéma en barres ou écris une équation</b>, puis réponds par une phrase.</span></p>
   </section>
