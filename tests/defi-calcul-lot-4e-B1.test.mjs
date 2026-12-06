@@ -99,7 +99,7 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
   assert.match(page, /defi_calcul\.css\?v=20261206-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures

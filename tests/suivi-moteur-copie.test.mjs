@@ -109,6 +109,28 @@ for (const [ORIGINAL_CALCUL, COPIE_CALCUL] of [
   });
 }
 
+// Défi conversions (lot 5, 06/12/2026) : même règle pour ses DEUX fichiers —
+// la carte (paliers, étoiles, noms) et le moteur de la progression. La tuile
+// de l'espace élève et « Ma classe » les chargent d'ici. Tout lot qui touche
+// outils/conversions/conversions_carte.js ou defi_conversions_parcours.js
+// recopie les fichiers dans _serveur/public/prof/ ET les met dans la liste
+// des fichiers à déposer par FTP.
+for (const [ORIGINAL_CONV, COPIE_CONV] of [
+  ["outils/conversions/conversions_carte.js", "_serveur/public/prof/conversions_carte.js"],
+  ["outils/conversions/defi_conversions_parcours.js", "_serveur/public/prof/defi_conversions_parcours.js"]
+]) {
+  test(`le moteur Défi conversions servi par suivi.mathsgo.re (${COPIE_CONV}) est la copie exacte de celui de l'appli`, () => {
+    const original = readFileSync(join(racine, ORIGINAL_CONV));
+    const copie = readFileSync(join(racine, COPIE_CONV));
+    assert.ok(original.length > 1000, `${ORIGINAL_CONV} doit être le vrai moteur`);
+    assert.ok(
+      original.equals(copie),
+      `${COPIE_CONV} diffère de ${ORIGINAL_CONV} (${copie.length} contre ${original.length} octets) : `
+        + `recopie le fichier (cp ${ORIGINAL_CONV} ${COPIE_CONV}) et ajoute-le à la liste FTP.`
+    );
+  });
+}
+
 test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur contenu", () => {
   const page = readFileSync(join(racine, "_serveur/public/index.php"), "utf8");
   assert.match(page, /url: "prof\/defi_tables_mon_parcours\.js\?v=<\?= htmlspecialchars\(\$versionMoteur, ENT_QUOTES\) \?>"/);
@@ -124,6 +146,11 @@ test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur 
   assert.match(page, /url: "prof\/defi_calcul_mon_parcours\.js\?v=<\?= htmlspecialchars\(\$versionCalcul, ENT_QUOTES\) \?>"/);
   assert.match(page, /\$versionCalculCore = version_moteur\('defi_calcul_core\.js'\);/);
   assert.match(page, /\$versionCalcul = version_moteur\('defi_calcul_mon_parcours\.js'\);/);
+  assert.match(page, /avant: \{url: "prof\/conversions_carte\.js\?v=<\?= htmlspecialchars\(\$versionConversionsCarte, ENT_QUOTES\) \?>"/,
+    "Défi conversions : la carte d'abord");
+  assert.match(page, /url: "prof\/defi_conversions_parcours\.js\?v=<\?= htmlspecialchars\(\$versionConversions, ENT_QUOTES\) \?>"/);
+  assert.match(page, /\$versionConversionsCarte = version_moteur\('conversions_carte\.js'\);/);
+  assert.match(page, /\$versionConversions = version_moteur\('defi_conversions_parcours\.js'\);/);
   assert.doesNotMatch(page, /https?:\/\/[^"']*\.js/, "aucun script d'un autre domaine");
 });
 

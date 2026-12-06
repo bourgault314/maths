@@ -1,0 +1,83 @@
+// Défi conversions, lot 5 (06/12/2026) : les deux parcours de référence que
+// le serveur de suivi doit garder À L'IDENTIQUE (_serveur/tests/lancer.php,
+// « defi-conversions ») :
+//  - parcours-reference-defi-conversions.json : un élève ordinaire, fabriqué
+//    par les gestes du moteur (étoiles gagnées par « Je tente », une étoile
+//    par cœur et ses faits, un retour raté puis retrouvé, une étoile partie,
+//    une ceinture, des séances) ;
+//  - parcours-pire-defi-conversions.json : le pire cas — les 63 étoiles, les
+//    139 faits, les six ceintures, 150 séances, chaque champ à sa plus grande
+//    largeur — pour mesurer les plafonds (2 000 clés, 40 000 octets).
+// tests/defi-conversions-lot-5-serveur.test.mjs vérifie que les deux fichiers
+// sont à jour.
+//
+// Usage : node scripts/generer-parcours-reference-defi-conversions.mjs
+import { createRequire } from "node:module";
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const charger = createRequire(import.meta.url);
+const P = charger("../outils/conversions/defi_conversions_parcours.js");
+const G = charger("../outils/conversions/conversions_generateurs.js");
+const CARTE = charger("../outils/conversions/conversions_carte.js");
+
+export function parcoursOrdinaire() {
+  const J = "2026-12-01";
+  const jour = n => P.ajouterJours(J, n);
+  let p = P.creer();
+  const gagner = (code, n) => {
+    const e = CARTE.etoile(code);
+    p = P.gagner(p, code, jour(n), {parTente: true, faits: e.parCoeur ? G.faitsEtoile(code) : null, parJour: e.parCoeur || 0}).parcours;
+  };
+  // Le premier jour : deux étoiles de la ceinture jaune, une leçon.
+  p = P.noterLecon(p, "R1", "commencee", J);
+  p = P.noterLecon(p, "R1", "finie", J);
+  gagner("R1", 0);
+  p = P.noterTenteRate(p, "R2", J);
+  gagner("R2", 0);
+  p = P.noterSeance(p, {id: 4242, posees: 0, justes: 0, tentes: 3, reussis: 2, lecons: 1, gagnees: 2, perdues: 0, secondes: 612}, J).parcours;
+  // Le lendemain : les faits de R1 qui reviennent (un raté), R2 juste.
+  P.faitsDeLEtoile(p, "R1").slice(0, 10).forEach((f, i) => { p = P.noterFait(p, "R1", f.fait, i !== 3, jour(1)); });
+  p = P.noterRetour(p, "R2", "juste", jour(1));
+  gagner("P1", 1);
+  gagner("C1", 1);
+  p = P.noterSeance(p, {id: 777, posees: 11, justes: 10, tentes: 2, reussis: 2, lecons: 0, gagnees: 2, perdues: 0, secondes: 600}, jour(1)).parcours;
+  // Le jour d'après : C1 ratée deux fois, elle part ; un retour retrouvé.
+  p = P.noterRetour(p, "C1", "attend", jour(2), 2);
+  p = P.noterRetour(p, "C1", "perdue", jour(2), 2);
+  p = P.noterRetour(p, "P1", "attend", jour(2), 1);
+  p = P.noterRetour(p, "P1", "retrouve", jour(2), 1);
+  p = P.noterSeance(p, {id: 99001, posees: 14, justes: 11, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 1, secondes: 540}, jour(2)).parcours;
+  // La ceinture jaune, gagnée plus tard (toutes ses étoiles tenues).
+  ["C1", "C2", "D1", "Q1", "D2", "E1", "D7"].forEach(c => gagner(c, 3));
+  const paliers = {1: CARTE.etoilesDuPalier(1).map(e => e.code)};
+  p = P.majCeintures(p, paliers, jour(3)).parcours;
+  p = P.noterSeance(p, {id: 5, posees: 6, justes: 6, tentes: 9, reussis: 7, lecons: 2, gagnees: 7, perdues: 0, secondes: 1500}, jour(3)).parcours;
+  return P.pourServeur(p);
+}
+
+export function parcoursPire() {
+  const p = P.creer();
+  p.epoque = P.ORDRE_MAX;
+  const D = "2026-12-31";
+  P.CODES.forEach(c => { p.etoiles[c] = [7, D, D, 9, 9, 2, 9, 999, 60, 1, D]; });
+  CARTE.ETOILES.filter(e => e.parCoeur).forEach(e => {
+    const f = {};
+    G.faitsEtoile(e.code).forEach(k => { f[k] = [7, D, D]; });
+    p.faits[e.code] = f;
+  });
+  p.ceintures = Array(6).fill(D);
+  for (let i = 1; i <= P.SEUILS.seances; i += 1) {
+    p.seances[String(i)] = [D, 999, 999, 99, 99, 99, 99, 99, P.SEUILS.secondes, P.ID_MAX - P.SEUILS.seances + i, P.ORDRE_MAX - P.SEUILS.seances + i];
+  }
+  return P.pourServeur(p);
+}
+
+export const CHEMIN = new URL("../_serveur/tests/parcours-reference-defi-conversions.json", import.meta.url);
+export const CHEMIN_PIRE = new URL("../_serveur/tests/parcours-pire-defi-conversions.json", import.meta.url);
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  writeFileSync(CHEMIN, JSON.stringify(parcoursOrdinaire(), null, 2) + "\n");
+  writeFileSync(CHEMIN_PIRE, JSON.stringify(parcoursPire()) + "\n");
+  console.log("_serveur/tests/parcours-reference-defi-conversions.json et parcours-pire-defi-conversions.json régénérés.");
+}

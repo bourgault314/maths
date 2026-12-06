@@ -191,8 +191,8 @@ test("lib/applis.php déclare pour « defi-calcul » les clés du moteur, les 74
   // (Correctif K1b : « rendu » — l'ancien « palier » que reçoit, à côté d'« etage », une page de version 12 restée ouverte.)
   // (Lot « le jour validé » : l'ancien 4, « tout », se relit 7 ; 7 se rend 4 à une page de version 12.)
   assert.match(bloc, /'reglages_anciens' => \['palier' => \['vers' => 'etage', 'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 8\],\s+'rendu' => \[1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4\]\]\],/); // (lot 4e-A1 : 8 se rend 4 ; lot « ouvrir la 4e » : l’ancien 4, tout, se relit 8)
-  assert.match(await lire("../_serveur/public/api/parcours.php"), /const APPLIS_CONNUES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat'\];/);
-  assert.match(await lire("../_serveur/public/api/prof.php"), /const APPLIS_PROPOSABLES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat', 'cours'\];/);
+  assert.match(await lire("../_serveur/public/api/parcours.php"), /const APPLIS_CONNUES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat'\];/);
+  assert.match(await lire("../_serveur/public/api/prof.php"), /const APPLIS_PROPOSABLES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours'\];/);
   // La référence écrite pour le serveur est bien celle du générateur.
   const ecrite = JSON.parse(await lire("../_serveur/tests/parcours-reference-defi-calcul.json"));
   assert.deepEqual(ecrite, parcoursComplet(), "_serveur/tests/parcours-reference-defi-calcul.json est à regénérer : node scripts/generer-parcours-reference-defi-calcul.mjs --ecrire");

@@ -58,6 +58,17 @@
 //     7 étoiles perdues · 8 secondes de travail (0 à 7 200) ·
 //     9 identifiant · 10 ordre
 //
+// LE SERVEUR DE SUIVI (lot 5, 06/12/2026). L'élève venu de Mon espace (un
+// billet #b=… échangé contre son code, jamais le code dans l'adresse) a SA
+// case sur l'appareil (la clé porte l'empreinte du code) et son parcours
+// part au serveur sous « defi-conversions » : le client (creerClient) est
+// celui d'Anzan, recopié — lecture, envoi groupé (700 ms), relances, conflit
+// 409 puis fusion, sendBeacon à la fermeture, « C'est toujours toi ? » après
+// dix minutes sans geste. Le serveur ne garde que ce qui est déclaré
+// (_serveur/public/lib/applis.php) ; ce fichier est copié octet pour octet
+// dans _serveur/public/prof/ (la tuile de Mon espace, Ma classe : carteEleve,
+// resumeTuile, resumeSuivi, resumeProf). Sans code, rien ne change.
+//
 // Aucun prénom, aucune question, aucune réponse : des codes, des entiers, des
 // dates. Les mêmes données donnent toujours le même JSON, octet pour octet.
 // Ce fichier ne charge pas la carte (il doit pouvoir rester seul sur le
@@ -72,6 +83,17 @@
   const VERSION = 3;
   const APPLI = "defi-conversions";
   const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours";
+  // Lot 5 (06/12/2026) : le serveur de suivi. Sous un code, la case porte
+  // l'empreinte du code ; son état d'envoi est rangé à côté ; le sel est
+  // tiré une fois par appareil. Les clés d'onglet sont celles de toutes les
+  // applis suivies, volontairement les mêmes (Défi tables, SPLAT!, Coffres,
+  // Anzan, Défi calcul).
+  const SUIVI_URL = "https://suivi.mathsgo.re";
+  const CLE_SYNC = "mathsgo-defi-conversions-sync";
+  const CLE_SEL = "mathsgo-defi-conversions-sel";
+  const CLE_CODE = "mathsgo-suivi-code";
+  const CLE_IDENTITE = "mathsgo-suivi-identite";
+  const CLE_DERNIER_GESTE = "mathsgo-suivi-dernier-geste";
 
   // Les codes figés des étoiles et leurs rangs (1 à 54 : les étapes ; 55 à
   // 59 : les cinq étoiles coupées au lot 2 de la reprise ; 60 à 62 : les
@@ -850,29 +872,368 @@
       enRetard: aujourdhui ? retoursDus(p, aujourdhui).length : 0};
   }
 
-  // ---------------------------------------------------------- le stockage
-  // Sans code : sur l'appareil, sous mathsgo-defi-conversions-parcours.
-  function charger(stockage) {
+  // ------------------------------------------------- pour le serveur de suivi
+  // (Lot 5, 06/12/2026.) Ce qui part au serveur : le parcours propre, rien
+  // d'autre — des codes d'étoiles, des noms de faits, des entiers, des dates.
+  function pourServeur(parcours) {
+    return normaliser(parcours);
+  }
+
+  // La carte d'un élève, ceinture par ceinture, pour la tuile de Mon espace
+  // et la page du professeur. `carte` : conversions_carte.js (la page le
+  // donne ; ce fichier ne le charge pas). Seules les ceintures prêtes
+  // comptent (celles que l'élève voit). Rend {ceintures: [{n, nom, classes,
+  // total, tenues, gagnee, jour}], courant (la première ceinture pas
+  // gagnée, sinon la dernière), portee (la plus haute ceinture gagnée, 0
+  // sinon), tenues, total, dues (les étoiles qui reviennent `aujourdhui`)}.
+  function carteEleve(parcours, carte, {aujourdhui} = {}) {
+    const p = normaliser(parcours);
+    const paliers = carte && Array.isArray(carte.PALIERS) ? carte.PALIERS.filter(x => typeof carte.palierPret !== "function" || carte.palierPret(x.n)) : [];
+    const liste = paliers.map(x => {
+      const codes = typeof carte.etoilesDuPalier === "function" ? carte.etoilesDuPalier(x.n).map(e => e.code) : [];
+      const jour = p.ceintures[x.n - 1] || null;
+      return {n: x.n, nom: x.ceinture, classes: x.classes, total: codes.length, tenues: codes.filter(c => estTenue(p, c)).length, gagnee: Boolean(jour), jour};
+    });
+    const courant = liste.find(c => !c.gagnee) || liste[liste.length - 1] || null;
+    const gagnees = liste.filter(c => c.gagnee);
+    return {
+      ceintures: liste,
+      courant: courant ? courant.n : null,
+      portee: gagnees.length ? gagnees[gagnees.length - 1].n : 0,
+      tenues: liste.reduce((t, c) => t + c.tenues, 0),
+      total: liste.reduce((t, c) => t + c.total, 0),
+      dues: dateOuNull(aujourdhui) ? retoursDus(p, aujourdhui).length : 0
+    };
+  }
+
+  // La tuile de Mon espace : rien tant qu'aucune étoile n'est tenue et
+  // qu'aucune ceinture n'est gagnée (une barre vide ressemble à un reproche,
+  // la règle des autres applis) ; sinon la ceinture en cours et ses étoiles,
+  // « Ceinture orange · 5 étoiles sur 17 ».
+  function resumeTuile(parcours, carte) {
+    const c = carteEleve(parcours, carte);
+    if (!c.tenues && !c.portee) return {vide: true};
+    const ici = c.ceintures.find(x => x.n === c.courant);
+    const n = ici ? ici.tenues : 0;
+    return {vide: false, ceinture: ici ? ici.n : null, nom: ici ? ici.nom : "", fait: n, total: ici ? ici.total : 0,
+      texte: `${ici ? `Ceinture ${ici.nom} · ` : ""}${n} étoile${n > 1 ? "s" : ""} sur ${ici ? ici.total : 0}`, portee: c.portee};
+  }
+
+  // Le chantier « Suivre ses élèves » (lot S1) : la même réponse que les
+  // autres moteurs suivis. Un jour de travail : une séance avec du travail
+  // (une question posée, un « Je tente », une leçon finie, une minute de
+  // travail). Une ligne par séance : {retours (questions de « Mes
+  // conversions du jour »), justes, tentes, reussis, lecons, gagnees,
+  // perdues, minutes}. À aider : rien (aucune règle décidée). À féliciter,
+  // depuis lundi : une ceinture gagnée ({type: "ceinture", ceinture}) et les
+  // étoiles gagnées pour la première fois ({type: "etoiles", etoiles}).
+  function jourPlus(jour, nombre) {
+    return ajouterJours(jour, nombre);
+  }
+  function lundiDu(jour) {
+    const [a, m, j] = jour.split("-").map(Number);
+    const d = new Date(Date.UTC(a, m - 1, j));
+    return ajouterJours(jour, -((d.getUTCDay() + 6) % 7));
+  }
+  function resumeSuivi(parcours, options) {
+    const o = typeof options === "string" ? {aujourdhui: options} : (options || {});
+    const aujourdhui = dateOuNull(o.aujourdhui) || jourLocal();
+    const p = normaliser(parcours);
+    const lundi = lundiDu(aujourdhui);
+    const debut = jourPlus(lundi, -21);
+    const toutes = listes(p);
+    const travail = s => s[I.posees] > 0 || s[I.tentes] > 0 || s[I.lecons] > 0 || s[I.gagnees] > 0 || s[I.secondes] >= 60;
+    const faites = toutes.filter(s => travail(s) && s[I.jour] <= aujourdhui).sort((x, y) => (x[I.jour] < y[I.jour] ? -1 : x[I.jour] > y[I.jour] ? 1 : 0));
+    const jours = [];
+    faites.filter(s => s[I.jour] >= debut).forEach(s => {
+      const ligne = {retours: s[I.posees], justes: s[I.justes], tentes: s[I.tentes], reussis: s[I.reussis], lecons: s[I.lecons],
+        gagnees: s[I.gagnees], perdues: s[I.perdues], minutes: Math.round(s[I.secondes] / 60)};
+      const dernierJour = jours[jours.length - 1];
+      if (dernierJour && dernierJour.jour === s[I.jour]) dernierJour.lignes.push(ligne);
+      else jours.push({jour: s[I.jour], lignes: [ligne]});
+    });
+    const feliciter = [];
+    p.ceintures.forEach((jour, k) => { if (jour && jour >= lundi && jour <= aujourdhui) feliciter.push({type: "ceinture", ceinture: k + 1}); });
+    const neuves = CODES.filter(c => { const g = etoileDe(p, c)[E.gagnee]; return g && g >= lundi && g <= aujourdhui; }).length;
+    if (neuves) feliciter.push({type: "etoiles", etoiles: neuves});
+    const dates = toutes.map(s => s[I.jour]).sort();
+    return {
+      appli: APPLI,
+      aujourdhui,
+      debut,
+      connuDepuis: toutes.length >= SEUILS.seances && dates.length ? dates[0] : null,
+      dernier: faites.length ? faites.map(s => s[I.jour]).sort().pop() : null,
+      jours,
+      aider: [],
+      feliciter
+    };
+  }
+
+  // ------------------------------------------------------------- empreintes
+  //
+  // Lot 5 : le rangement d'Anzan, de Défi tables (lot 8) et de Coffres,
+  // recopié — la clé d'une case à code porte l'EMPREINTE du code, pas le
+  // code : SHA-256 répété ITERATIONS_EMPREINTE fois de « sel:code », tronqué
+  // à 16 caractères, le sel étant tiré une fois par appareil. Qui lit le
+  // stockage d'une tablette n'en tire aucun code.
+
+  const SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  const ITERATIONS_EMPREINTE = 10000;
+  const LONGUEUR_EMPREINTE = 16;
+  const memoEmpreintes = new Map();
+
+  function octetsUtf8(texte) {
+    const chaine = String(texte);
+    const octets = [];
+    for (let i = 0; i < chaine.length; i += 1) {
+      let point = chaine.charCodeAt(i);
+      if (point >= 0xd800 && point <= 0xdbff && i + 1 < chaine.length) {
+        const suivant = chaine.charCodeAt(i + 1);
+        if (suivant >= 0xdc00 && suivant <= 0xdfff) {
+          point = 0x10000 + ((point - 0xd800) << 10) + (suivant - 0xdc00);
+          i += 1;
+        }
+      }
+      if (point < 0x80) octets.push(point);
+      else if (point < 0x800) octets.push(0xc0 | (point >> 6), 0x80 | (point & 63));
+      else if (point < 0x10000) octets.push(0xe0 | (point >> 12), 0x80 | ((point >> 6) & 63), 0x80 | (point & 63));
+      else octets.push(0xf0 | (point >> 18), 0x80 | ((point >> 12) & 63), 0x80 | ((point >> 6) & 63), 0x80 | (point & 63));
+    }
+    return octets;
+  }
+
+  function sha256Octets(source) {
+    const octets = source.slice();
+    const longueurBits = octets.length * 8;
+    octets.push(0x80);
+    while (octets.length % 64 !== 56) octets.push(0);
+    for (let i = 7; i >= 0; i -= 1) octets.push(Math.floor(longueurBits / Math.pow(2, i * 8)) & 255);
+    const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const w = new Array(64);
+    for (let debut = 0; debut < octets.length; debut += 64) {
+      for (let t = 0; t < 16; t += 1) {
+        const o = debut + t * 4;
+        w[t] = ((octets[o] << 24) | (octets[o + 1] << 16) | (octets[o + 2] << 8) | octets[o + 3]) >>> 0;
+      }
+      for (let t = 16; t < 64; t += 1) {
+        const x = w[t - 15];
+        const y = w[t - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+      }
+      let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (let t = 0; t < 64; t += 1) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (hh + S1 + ch + SHA256_K[t] + w[t]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+    }
+    const resultat = [];
+    h.forEach(mot => resultat.push((mot >>> 24) & 255, (mot >>> 16) & 255, (mot >>> 8) & 255, mot & 255));
+    return resultat;
+  }
+
+  function enHex(octets) {
+    return octets.map(o => o.toString(16).padStart(2, "0")).join("");
+  }
+
+  function sha256Hex(texte) {
+    return enHex(sha256Octets(octetsUtf8(texte)));
+  }
+
+
+  // Le sel est-il déjà sur l'appareil ? (charger ne le crée pas.)
+  function selPresent(stockage) {
     try {
-      const brut = stockage && stockage.getItem(CLE_STOCKAGE);
+      const sel = stockage.getItem(CLE_SEL);
+      return typeof sel === "string" && /^[0-9a-f]{32}$/.test(sel);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function selAppareil(stockage) {
+    try {
+      if (!stockage) return "";
+      const existant = stockage.getItem(CLE_SEL);
+      if (typeof existant === "string" && /^[0-9a-f]{32}$/.test(existant)) return existant;
+      const octets = new Array(16);
+      let tire = false;
+      try {
+        const alea = typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.getRandomValues;
+        if (alea) {
+          const tampon = new Uint8Array(16);
+          globalThis.crypto.getRandomValues(tampon);
+          for (let i = 0; i < 16; i += 1) octets[i] = tampon[i];
+          tire = true;
+        }
+      } catch (_) {}
+      if (!tire) for (let i = 0; i < 16; i += 1) octets[i] = Math.floor(Math.random() * 256);
+      const sel = octets.map(o => o.toString(16).padStart(2, "0")).join("");
+      stockage.setItem(CLE_SEL, sel);
+      return sel;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function empreinteCode(code, sel) {
+    const memo = sel + ":" + code;
+    const connue = memoEmpreintes.get(memo);
+    if (connue) return connue;
+    let h = sha256Octets(octetsUtf8(memo));
+    for (let i = 1; i < ITERATIONS_EMPREINTE; i += 1) h = sha256Octets(h);
+    const empreinte = enHex(h).slice(0, LONGUEUR_EMPREINTE);
+    memoEmpreintes.set(memo, empreinte);
+    return empreinte;
+  }
+
+  function estEmpreinte(valeur) {
+    return typeof valeur === "string" && valeur.length === LONGUEUR_EMPREINTE && /^[0-9a-f]+$/.test(valeur);
+  }
+
+  // ------------------------------------------------------------- le code élève
+
+  const ALPHABET_CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const LONGUEUR_CODE = 6;
+
+  function normaliserCode(brut) {
+    if (typeof brut !== "string") return "";
+    return brut.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LONGUEUR_CODE);
+  }
+
+  function codeValide(brut) {
+    const code = normaliserCode(brut);
+    if (code.length !== LONGUEUR_CODE) return false;
+    for (let i = 0; i < code.length; i += 1) if (ALPHABET_CODE.indexOf(code[i]) < 0) return false;
+    return true;
+  }
+
+  function chargerCode(stockage) {
+    try {
+      const code = stockage && stockage.getItem(CLE_CODE);
+      return codeValide(code) ? normaliserCode(code) : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function sauverCode(stockage, brut) {
+    try {
+      if (!stockage || !codeValide(brut)) return false;
+      stockage.setItem(CLE_CODE, normaliserCode(brut));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function effacerCode(stockage) {
+    try {
+      if (stockage) {
+        stockage.removeItem(CLE_CODE);
+        stockage.removeItem(CLE_IDENTITE);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  const PRENOM_MAX = 24;
+
+  function nettoyerPrenom(valeur) {
+    if (typeof valeur !== "string") return "";
+    return valeur.replace(/\s+/g, " ").trim().slice(0, PRENOM_MAX);
+  }
+
+  function chargerIdentiteOnglet(stockage, code) {
+    try {
+      const propre = normaliserCode(code || "");
+      const brut = stockage && codeValide(propre) ? stockage.getItem(CLE_IDENTITE) : null;
+      if (!brut) return null;
+      const lu = JSON.parse(brut);
+      if (!lu || typeof lu !== "object" || lu.code !== propre) return null;
+      return {prenom: nettoyerPrenom(lu.prenom), classe: typeof lu.classe === "string" ? lu.classe.slice(0, 40) : ""};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sauverIdentiteOnglet(stockage, code, identite) {
+    try {
+      const propre = normaliserCode(code || "");
+      if (!stockage || !codeValide(propre) || !identite || typeof identite !== "object") return false;
+      stockage.setItem(CLE_IDENTITE, JSON.stringify({
+        code: propre,
+        prenom: nettoyerPrenom(identite.prenom),
+        classe: typeof identite.classe === "string" ? identite.classe.slice(0, 40) : ""
+      }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ------------------------------------------------------- les cases locales
+  // Sans code : la case de l'appareil, sous mathsgo-defi-conversions-parcours
+  // (celle d'avant le lot 5, inchangée). Sous un code : la même clé suivie de
+  // l'EMPREINTE du code (jamais le code en clair) — deux élèves sur une
+  // tablette ont chacun leur case.
+
+  function cleStockage(code, stockage) {
+    const propre = normaliserCode(code || "");
+    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+  }
+
+  // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
+  // à code ne peut exister.
+  function charger(stockage, code) {
+    try {
+      if (!stockage) return creer();
+      if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
+      const brut = stockage.getItem(cleStockage(code, stockage));
       return normaliser(brut ? JSON.parse(brut) : null);
     } catch (e) {
       return creer();
     }
   }
-  function sauver(stockage, parcours) {
+  function sauver(stockage, parcours, code) {
     try {
-      if (stockage) stockage.setItem(CLE_STOCKAGE, JSON.stringify(normaliser(parcours)));
+      if (stockage) stockage.setItem(cleStockage(code, stockage), JSON.stringify(normaliser(parcours)));
       return true;
     } catch (e) {
       return false;
     }
   }
   // « Effacer mon historique » (visiteur sans code) : l'époque monte, rien
-  // d'autre ne reste.
-  function effacer(stockage) {
+  // d'autre ne reste. Une case à code est retirée : son époque est celle du
+  // serveur (l'élève connecté n'a pas ce lien ; « Revenir à… » est au
+  // professeur).
+  function effacer(stockage, code) {
     try {
-      const avantEffacer = charger(stockage);
+      if (codeValide(normaliserCode(code || ""))) {
+        if (stockage) stockage.removeItem(cleStockage(code, stockage));
+        return creer();
+      }
+      const avantEffacer = charger(stockage, "");
       const p = creer();
       p.epoque = Math.min(ORDRE_MAX, avantEffacer.epoque + 1);
       if (stockage) stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
@@ -881,6 +1242,810 @@
       return creer();
     }
   }
+
+  // L'état de synchronisation d'une case, rangé À CÔTÉ d'elle : la dernière
+  // révision connue du serveur, si du travail attend d'être envoyé (dirty), si
+  // le code a été refusé (detache), quand la case a bougé (maj).
+  function cleSync(code, stockage) {
+    const propre = normaliserCode(code || "");
+    return codeValide(propre) ? CLE_SYNC + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_SYNC;
+  }
+
+  function syncNeutre() {
+    return {revision: 0, dirty: false, detache: false, maj: 0};
+  }
+
+  function normaliserSync(lu) {
+    const sync = syncNeutre();
+    if (!lu || typeof lu !== "object") return sync;
+    sync.revision = entier(lu.revision, 0, 1000000000, 0);
+    sync.dirty = Boolean(lu.dirty);
+    sync.detache = Boolean(lu.detache);
+    sync.maj = entier(lu.maj, 0, Number.MAX_SAFE_INTEGER, 0);
+    return sync;
+  }
+
+  function lireSyncBrut(stockage, cle) {
+    try {
+      const brut = stockage && stockage.getItem(cle);
+      return brut ? normaliserSync(JSON.parse(brut)) : syncNeutre();
+    } catch (_) {
+      return syncNeutre();
+    }
+  }
+
+  function chargerSync(stockage, code) {
+    try {
+      return lireSyncBrut(stockage, cleSync(code, stockage));
+    } catch (_) {
+      return syncNeutre();
+    }
+  }
+
+  function sauverSync(stockage, code, sync) {
+    try {
+      if (!stockage) return false;
+      stockage.setItem(cleSync(code, stockage), JSON.stringify(normaliserSync(Object.assign(syncNeutre(), sync || {}))));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function effacerSync(stockage, code) {
+    try {
+      if (stockage) stockage.removeItem(cleSync(code, stockage));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clesDuStockage(stockage) {
+    const cles = [];
+    try {
+      if (!stockage || typeof stockage.length !== "number" || typeof stockage.key !== "function") return cles;
+      for (let i = 0; i < stockage.length; i += 1) {
+        const cle = stockage.key(i);
+        if (typeof cle === "string") cles.push(cle);
+      }
+    } catch (_) {}
+    return cles;
+  }
+
+  // Vrai si une clé du stockage laisse lire un code élève : ce que le lot 8 de
+  // Défi tables interdit, et ce que les tests vérifient après une séance.
+  function clesRevelentUnCode(stockage) {
+    return clesDuStockage(stockage).some(cle => {
+      return cle.split(":").slice(1).some(morceau => morceau.length === LONGUEUR_CODE && codeValide(morceau));
+    });
+  }
+
+  // La purge : une case à code que personne n'a ouverte depuis 90 jours quitte
+  // l'appareil (élève parti, tablette de CDI). Le serveur garde tout. La case
+  // active (« garder »), la case sans code et une case sans date ne bougent pas.
+  const DUREE_CONSERVATION_MS = 90 * 24 * 60 * 60 * 1000;
+
+  function purger(stockage, options) {
+    const o = options || {};
+    const maintenant = typeof o.maintenant === "number" ? o.maintenant : Date.now();
+    const duree = typeof o.duree === "number" ? o.duree : DUREE_CONSERVATION_MS;
+    let retirees = 0;
+    try {
+      if (!stockage) return 0;
+      const gardee = codeValide(o.garder || "") ? cleSync(o.garder, stockage) : null;
+      clesDuStockage(stockage).forEach(cle => {
+        if (cle.indexOf(CLE_SYNC + ":") !== 0 || cle === gardee) return;
+        const empreinte = cle.slice(CLE_SYNC.length + 1);
+        if (!estEmpreinte(empreinte)) return;
+        const sync = lireSyncBrut(stockage, cle);
+        if (!sync.maj || maintenant - sync.maj <= duree) return;
+        stockage.removeItem(cle);
+        stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        retirees += 1;
+      });
+    } catch (_) {}
+    return retirees;
+  }
+
+  // ordinaire (#enq-bonus) n'est pas une entrée.
+  function lireEntree(fenetre) {
+    const e = fenetre && fenetre.MATHSGO_ENTREE;
+    if (e && typeof e === "object") return {billet: String(e.billet || "")};
+    let adresse = "";
+    try { adresse = (fenetre && fenetre.location && fenetre.location.hash) || ""; } catch (_) { adresse = ""; }
+    const fragment = adresse.replace(/^#/, "");
+    if (!/(^|&)b=/.test(fragment)) return {billet: ""};
+    try {
+      return {billet: new URLSearchParams(fragment).get("b") || ""};
+    } catch (_) {
+      return {billet: ""};
+    }
+  }
+  const GARDE_INACTIVITE_MS = 10 * 60 * 1000;
+  const GARDE_ESSAIS_MAX = 3;
+  const ENVOI_GROUPE_MS = 700;
+  const PALIERS_RELANCE_MS = [2000, 10000, 60000];
+
+  // Les textes du repère de suivi, les mêmes que Défi tables ; chaque page les
+  // dessine à sa façon (bandeau sur la carte, pastille dans les outils).
+  const TEXTES = Object.freeze({
+    detache: "Ton code ne marche plus · demande le nouveau à ton professeur",
+    erreur: "Suivi par ton professeur · impossible d’envoyer ce travail",
+    horsLigne: "Suivi par ton professeur · travail gardé ici, pas encore envoyé",
+    suivi: "Suivi par ton professeur",
+    expire: "Ce lien a expiré, repasse par ton espace",
+    injoignable: "Le serveur ne répond pas, repasse par ton espace",
+    sortie: "Se déconnecter",
+    espace: "Mon espace"
+  });
+
+  // env : { fenetre, document, navigator, fetch, stockage(), stockageSession(),
+  //         horloge (Date), rendre: {parcours(), repere(), garde()}, enJeu() }
+  // Tout est facultatif : sans fenêtre ni réseau, le client reste muet et la
+  // case sans code fonctionne comme aujourd'hui.
+  function creerClient(env) {
+    const o = env || {};
+    const fenetre = o.fenetre || (typeof window !== "undefined" ? window : null);
+    const doc = o.document || (typeof document !== "undefined" ? document : null);
+    const nav = o.navigator || (typeof navigator !== "undefined" ? navigator : null);
+    const horloge = o.horloge || Date;
+    const appelReseau = o.fetch || (typeof fetch === "function" ? fetch : null);
+    const stockage = typeof o.stockage === "function" ? o.stockage : () => {
+      try { return fenetre ? fenetre.localStorage : null; } catch (_) { return null; }
+    };
+    const stockageSession = typeof o.stockageSession === "function" ? o.stockageSession : () => {
+      try { return fenetre ? fenetre.sessionStorage : null; } catch (_) { return null; }
+    };
+    const rendre = Object.assign({parcours() {}, repere() {}, garde() {}}, o.rendre || {});
+    const enJeu = typeof o.enJeu === "function" ? o.enJeu : () => false;
+    const minuteur = (fn, ms) => (fenetre && typeof fenetre.setTimeout === "function" ? fenetre.setTimeout(fn, ms) : setTimeout(fn, ms));
+    const annuler = id => { if (fenetre && typeof fenetre.clearTimeout === "function") fenetre.clearTimeout(id); else clearTimeout(id); };
+    const maintenant = () => horloge.now();
+
+    const ENTREE = lireEntree(fenetre);
+
+    // Le code actif : celui de l'onglet, et rien d'autre. Un billet est une
+    // entrée NEUVE : l'identité que l'onglet gardait ne compte plus, et le code
+    // n'arrive qu'après l'échange avec le serveur.
+    if (ENTREE.billet) effacerCode(stockageSession());
+    let codeSuivi = ENTREE.billet ? "" : chargerCode(stockageSession());
+    purger(stockage(), {maintenant: maintenant(), garder: codeSuivi});
+    let parcours = charger(stockage(), codeSuivi);
+    let sync = chargerSync(stockage(), codeSuivi);
+    let suiviIdentite = chargerIdentiteOnglet(stockageSession(), codeSuivi);
+    // « Prêt » : le serveur a été lu (ou n'a pas pu l'être, ou personne n'est
+    // suivi) — l'appli attend ce moment pour connaître les réglages du compte
+    // et l'historique. Résolu une seule fois, avec {actif, lu}.
+    let resoudrePret = null;
+    let pretResolu = false;
+    const pret = new Promise(resoudre => { resoudrePret = resoudre; });
+    function direPret(lu) {
+      if (pretResolu) return;
+      pretResolu = true;
+      resoudrePret({actif: suiviActif(), lu: Boolean(lu)});
+    }
+    let suiviHorsLigne = false;
+    // Repris d'Anzan (les marches du Flash, relecture Codex du 29/11/2026) :
+    // rien ne part au serveur tant qu'une lecture n'a pas montré qu'il connaît
+    // Défi conversions et protège sa version 3 (« version_min » dans sa
+    // réponse, lib/applis.php). Le site mis en ligne AVANT le FTP du serveur
+    // (« Application inconnue », 400) garde donc le travail sur l'appareil,
+    // comme hors ligne, jusqu'au rechargement.
+    let serveurPret = false;
+    let serveurAncien = false;
+    let lectureEnVol = false;
+    let envoiEnAttente = null;
+    // Vrai tant qu'un envoi groupé est programmé et n'est pas encore parti.
+    // Tenu à part de l'identifiant du minuteur : un minuteur qui s'exécute
+    // avant de rendre son identifiant (les tests) laisserait l'identifiant
+    // debout après le départ.
+    let envoiGroupe = false;
+    let envoiEnVol = false;
+    let renvoiDemande = false;
+    let relance = null;
+    let echecsSuccessifs = 0;
+    let fusionsSuccessives = 0;
+    let erreurDefinitive = false;
+    let entreeRefusee = null; // "expire" | "injoignable" | null
+    let billetEnCours = false;
+
+    function suiviActif() { return Boolean(codeSuivi); }
+
+    function ecrireSync() {
+      if (!sync.maj) sync.maj = maintenant();
+      sauverSync(stockage(), codeSuivi, sync);
+    }
+
+    function sauverCase() {
+      sauver(stockage(), parcours, codeSuivi);
+    }
+
+    function prenomAffiche() {
+      return suiviActif() && suiviIdentite && suiviIdentite.prenom ? suiviIdentite.prenom : "";
+    }
+
+    // Un seul point de contact avec le serveur : il n'échoue jamais, il renvoie
+    // un statut 0 quand rien n'a répondu.
+    async function appelSuivi(chemin, options) {
+      if (!appelReseau) return {statut: 0, donnees: null};
+      try {
+        const controle = typeof AbortController === "function" ? new AbortController() : null;
+        const garde = controle ? minuteur(() => controle.abort(), 8000) : null;
+        try {
+          const reponse = await appelReseau(SUIVI_URL + chemin, Object.assign(
+            {cache: "no-store"}, controle ? {signal: controle.signal} : {}, options || {}));
+          const donnees = await reponse.json().catch(() => null);
+          let reessai = null;
+          try {
+            const valeur = reponse.headers && reponse.headers.get ? reponse.headers.get("Retry-After") : null;
+            if (valeur && /^\d+$/.test(valeur)) reessai = parseInt(valeur, 10);
+          } catch (_) {}
+          return {statut: reponse.status, donnees, reessai};
+        } finally {
+          if (garde !== null) annuler(garde);
+        }
+      } catch (_) {
+        return {statut: 0, donnees: null};
+      }
+    }
+
+    const corpsTexte = objet => ({
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=UTF-8"},
+      body: JSON.stringify(objet)
+    });
+
+    // Le code ne voyage JAMAIS dans l'adresse d'une requête (journaux de
+    // l'hébergeur) : il part dans le corps, comme l'enregistrement.
+    // La version du moteur part avec la lecture (comme Anzan) : le serveur ne
+    // sert pas une progression à une page plus ancienne qu'elle, et une page
+    // qui ne dit rien vaut la version 2 — refusée (lib/applis.php,
+    // « version_sans_declaration »).
+    function lireParcoursDuServeur(code) {
+      return appelSuivi("/api/parcours.php", corpsTexte({code, appli: APPLI, lire: true, version: VERSION}));
+    }
+
+    function lireIdentiteDuServeur(code) {
+      return appelSuivi("/api/eleve.php", corpsTexte({code}));
+    }
+
+    function echangerBillet(billet) {
+      return appelSuivi("/api/eleve.php", corpsTexte({billet, appli: APPLI}));
+    }
+
+    // base_revision : la révision que cet appareil a lue en dernier. Le serveur
+    // refuse (409) d'écrire par-dessus un état qu'on n'a pas vu, et le renvoie :
+    // on fusionne, on renvoie.
+    function paquetParcours(code, source, baseRevision) {
+      const paquet = {code, appli: APPLI, parcours: pourServeur(source)};
+      if (Number.isInteger(baseRevision)) paquet.base_revision = baseRevision;
+      return JSON.stringify(paquet);
+    }
+
+    function envoiPossible() {
+      // Lot « code en cases » (exigence de l'audit GPT, F01) : pendant que
+      // « C'est toujours toi ? » est posée — ou dès que l'absence a assez duré
+      // pour qu'elle le soit —, RIEN ne part : ni envoi groupé, ni relance, ni
+      // envoi de fermeture d'onglet. Le travail reste rangé ici et part quand
+      // l'élève a retapé son code (ou à sa prochaine entrée sur cet appareil).
+      return suiviActif() && !sync.detache && !erreurDefinitive && !envoisRetenus();
+    }
+
+    // try : appelée avant que la garde soit déclarée plus bas, elle répond « non ».
+    function envoisRetenus() {
+      try { return gardeVisible || absenceTropLongue(); } catch (_) { return false; }
+    }
+
+    // Envoi groupé : jamais plus d'une fois par 700 ms, jamais deux en même temps.
+    function envoyerParcours() {
+      if (!envoiPossible()) return;
+      annulerEnvoiGroupe();
+      envoiGroupe = true;
+      envoiEnAttente = minuteur(() => {
+        envoiEnAttente = null;
+        envoiGroupe = false;
+        envoyerMaintenant();
+      }, ENVOI_GROUPE_MS);
+    }
+
+    function annulerEnvoiGroupe() {
+      if (envoiEnAttente !== null) annuler(envoiEnAttente);
+      envoiEnAttente = null;
+      envoiGroupe = false;
+    }
+
+    function envoyerMaintenant() {
+      if (!envoiPossible()) return;
+      // Pas encore de lecture qui montre un serveur prêt (hors ligne au
+      // démarrage) : on relit d'abord ; la lecture fusionne et envoie.
+      if (!serveurPret) { if (!serveurAncien && !lectureEnVol) lireEtFusionner(codeSuivi, true); return; }
+      if (envoiEnVol) { renvoiDemande = true; return; }
+      envoiEnVol = true;
+      renvoiDemande = false;
+      const code = codeSuivi;
+      const base = sync.revision;
+      appelSuivi("/api/parcours.php", {
+        method: "POST",
+        headers: {"Content-Type": "text/plain;charset=UTF-8"},
+        body: paquetParcours(code, parcours, base)
+      }).then(reponse => {
+        envoiEnVol = false;
+        // Réponse tardive d'un élève qui n'est plus là : elle ne touche à rien.
+        if (code !== codeSuivi) return;
+        traiterReponseEnvoi(reponse, base);
+      });
+    }
+
+    function planifierRelance(delai) {
+      if (relance !== null) annuler(relance);
+      relance = minuteur(() => {
+        relance = null;
+        if (sync.dirty) envoyerMaintenant();
+      }, delai);
+    }
+
+    //  200  parti — on note la révision ; du nouveau pendant le vol repart aussitôt ;
+    //  409  l'état a bougé ailleurs — fusion avec ce que le serveur renvoie, sa
+    //       révision, renvoi (deux fois de suite au plus, puis 10 s) ;
+    //  404  le code ne vaut plus rien — détaché, tout est gardé ici ;
+    //  400/413  refusé pour de bon — pas de relance ;
+    //  429  trop de demandes — on attend ce que le serveur demande (Retry-After) ;
+    //  5xx/0  panne ou coupure — relances à 2 s, 10 s, 60 s, puis au retour du
+    //       réseau et au prochain démarrage.
+    function traiterReponseEnvoi(reponse, base) {
+      const donnees = reponse.donnees;
+      if (reponse.statut === 200 && donnees && donnees.ok) {
+        sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
+        // Du nouveau pendant le vol : soit un envoi direct demandé (renvoiDemande),
+        // soit un envoi GROUPÉ encore en attente (relecture de Code, lot 1 SPLAT!, repris ici) —
+        // dans les deux cas la case n'est pas à jour sur le serveur, « dirty »
+        // reste levé, sinon une fermeture d'onglet avant les 700 ms perdrait la
+        // dernière série (sendBeacon ne part que si dirty).
+        sync.dirty = renvoiDemande || envoiGroupe;
+        echecsSuccessifs = 0;
+        fusionsSuccessives = 0;
+        suiviHorsLigne = false;
+        ecrireSync();
+        rendre.repere();
+        if (suiviIdentite === null) chargerIdentite(codeSuivi);
+        if (renvoiDemande) envoyerMaintenant();
+        return;
+      }
+      if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
+        parcours = fusionner(parcours, normaliser(donnees.parcours));
+        sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base;
+        sync.dirty = true;
+        sauverCase();
+        ecrireSync();
+        if (!enJeu()) rendre.parcours();
+        fusionsSuccessives += 1;
+        if (fusionsSuccessives <= 2) envoyerMaintenant();
+        else planifierRelance(10000);
+        return;
+      }
+      if (reponse.statut === 404) {
+        detacher();
+        return;
+      }
+      if (reponse.statut === 400 || reponse.statut === 413) {
+        erreurDefinitive = true;
+        suiviHorsLigne = true;
+        rendre.repere();
+        try { console.warn("Défi conversions : envoi refusé par le serveur (" + reponse.statut + ")", donnees); } catch (_) {}
+        return;
+      }
+      suiviHorsLigne = true;
+      rendre.repere();
+      if (reponse.statut === 429) {
+        planifierRelance((reponse.reessai || 60) * 1000);
+        return;
+      }
+      if (echecsSuccessifs < PALIERS_RELANCE_MS.length) planifierRelance(PALIERS_RELANCE_MS[echecsSuccessifs]);
+      echecsSuccessifs += 1;
+    }
+
+    // À la fermeture de la page, le navigateur se charge de l'envoi tout seul ;
+    // sa réponse ne se lit pas : « dirty » reste levé, le prochain démarrage
+    // confirmera (au pire par un 409 sans conséquence).
+    function envoyerAvantDeFermer() {
+      if (!envoiPossible() || !sync.dirty || !serveurPret) return;
+      annulerEnvoiGroupe();
+      const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
+      try {
+        if (nav && typeof nav.sendBeacon === "function") {
+          nav.sendBeacon(SUIVI_URL + "/api/parcours.php", new Blob([paquet], {type: "text/plain;charset=UTF-8"}));
+          return;
+        }
+      } catch (_) {}
+      appelSuivi("/api/parcours.php", {method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: paquet});
+    }
+
+    // Le parcours a bougé sur cet appareil : on range la case, et sous un code
+    // on marque « à envoyer » puis on envoie (groupé).
+    function noterChangement() {
+      sauverCase();
+      if (suiviActif()) {
+        sync.dirty = true;
+        sync.maj = maintenant();
+        ecrireSync();
+      }
+      envoyerParcours();
+    }
+
+    // Rien de neuf (la page range après chaque geste) : rien ne part.
+    function sauverParcours(nouveau) {
+      const propre = nouveau ? normaliser(nouveau) : parcours;
+      if (JSON.stringify(propre) === JSON.stringify(parcours)) return;
+      parcours = propre;
+      noterChangement();
+    }
+
+
+    // Le code a été refusé pour de bon : plus d'envoi, l'élève reste dans SA
+    // case, son travail continue de s'y ranger.
+    function detacher() {
+      sync.detache = true;
+      ecrireSync();
+      suiviIdentite = null;
+      suiviHorsLigne = false;
+      if (relance !== null) { annuler(relance); relance = null; }
+      rendre.repere();
+    }
+
+    function reprendreLesEnvois() {
+      if (envoiPossible() && sync.dirty) envoyerMaintenant();
+    }
+
+    async function chargerIdentite(code) {
+      const reponse = await lireIdentiteDuServeur(code);
+      if (code !== codeSuivi) return;
+      if (reponse.statut === 200 && reponse.donnees && reponse.donnees.ok) {
+        suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
+        sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
+      } else if (reponse.statut === 404) {
+        suiviIdentite = null;
+      }
+      rendre.repere();
+      if (!enJeu()) rendre.parcours();
+    }
+
+    // L'état du repère, pour que chaque page le dessine : etat ∈ cache
+    // (personne n'est suivi), refuse (billet refusé), detache, erreur,
+    // hors-ligne, ok ; le texte à lire ; prénom et classe à part.
+    function etatRepere() {
+      if (!suiviActif() && entreeRefusee) {
+        return {etat: "refuse", texte: entreeRefusee === "expire" ? TEXTES.expire : TEXTES.injoignable, prenom: "", classe: ""};
+      }
+      if (!suiviActif()) return {etat: "cache", texte: "", prenom: "", classe: ""};
+      const prenom = prenomAffiche();
+      const classe = suiviIdentite && suiviIdentite.classe ? suiviIdentite.classe : "";
+      if (sync.detache) return {etat: "detache", texte: TEXTES.detache, prenom, classe};
+      if (erreurDefinitive) return {etat: "erreur", texte: TEXTES.erreur, prenom, classe};
+      if (suiviHorsLigne) return {etat: "hors-ligne", texte: TEXTES.horsLigne, prenom, classe};
+      return {etat: "ok", texte: TEXTES.suivi + (prenom ? " · " + prenom : "") + (classe ? " · " + classe : ""), prenom, classe};
+    }
+
+    // Adopter un code en cours de route (après l'échange d'un billet) : la case
+    // de ce code, son état d'envoi, et rien de l'état d'avant.
+    function adopterCode(code) {
+      codeSuivi = code;
+      noterDernierGeste(maintenant());
+      entreeRefusee = null;
+      suiviIdentite = null;
+      suiviHorsLigne = false;
+      erreurDefinitive = false;
+      echecsSuccessifs = 0;
+      fusionsSuccessives = 0;
+      parcours = charger(stockage(), codeSuivi);
+      sync = chargerSync(stockage(), codeSuivi);
+      rendre.repere();
+      rendre.parcours();
+    }
+
+    // L'entrée par un billet : l'échange d'abord, puis tout se passe comme si le
+    // code était dans l'onglet. Un billet refusé laisse la page sans code et le dit.
+    async function entrerParBillet(billet) {
+      billetEnCours = true;
+      rendre.parcours();
+      const reponse = await echangerBillet(billet);
+      billetEnCours = false;
+      const donnees = reponse.statut === 200 && reponse.donnees && reponse.donnees.ok ? reponse.donnees : null;
+      const code = donnees && donnees.type === "entree" ? normaliserCode(donnees.code || "") : "";
+      if (!codeValide(code)) {
+        entreeRefusee = reponse.statut === 404 || donnees ? "expire" : "injoignable";
+        rendre.repere();
+        if (!enJeu()) rendre.parcours();
+        direPret(false);
+        return false;
+      }
+      adopterCode(code);
+      suiviIdentite = {prenom: donnees.prenom || "", classe: donnees.classe || ""};
+      sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
+      demarrerSuivi();
+      return true;
+    }
+
+    // « Se déconnecter » : on envoie ce qui restait, on oublie le code, on
+    // revient à la case sans code (celle de l'élève reste sur l'appareil), puis
+    // l'espace élève oublie lui aussi ce code dans cet onglet (?oublier=1).
+    function quitterSuivi() {
+      envoyerAvantDeFermer();
+      if (relance !== null) { annuler(relance); relance = null; }
+      annulerEnvoiGroupe();
+      codeSuivi = "";
+      entreeRefusee = null;
+      suiviIdentite = null;
+      suiviHorsLigne = false;
+      erreurDefinitive = false;
+      echecsSuccessifs = 0;
+      fusionsSuccessives = 0;
+      gardeVisible = false;
+      gardeErreur = "";
+      gardeEssais = 0;
+      noterDernierGeste(maintenant());
+      effacerCode(stockageSession());
+      parcours = charger(stockage(), "");
+      sync = chargerSync(stockage(), "");
+      rendre.repere();
+      rendre.garde();
+      rendre.parcours();
+      try { fenetre.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {}
+    }
+
+    // Le garde-fou de temps (Défi tables, lot « appareil partagé ») : après dix
+    // minutes sans un geste, ou quand la page redevient visible après une aussi
+    // longue absence, on redemande « C'est toujours toi ? » — et il faut RETAPER
+    // le code (comparaison locale, aucun appel) ; trois erreurs rendent l'onglet
+    // au camarade suivant. L'instant du dernier geste vit dans l'ONGLET (un F5 ne
+    // remet pas le compteur à zéro), sous la clé de Défi tables.
+    function lireDernierGeste() {
+      try {
+        const onglet = stockageSession();
+        const brut = onglet ? onglet.getItem(CLE_DERNIER_GESTE) : null;
+        if (brut !== null && brut !== "") {
+          const lu = Number(brut);
+          if (Number.isFinite(lu) && lu >= 0 && lu <= maintenant()) return lu;
+        }
+      } catch (_) {}
+      return maintenant();
+    }
+
+    function noterDernierGeste(instant) {
+      derniereActivite = instant;
+      try {
+        const onglet = stockageSession();
+        if (onglet) onglet.setItem(CLE_DERNIER_GESTE, String(instant));
+      } catch (_) {}
+    }
+
+    let derniereActivite = lireDernierGeste();
+    let gardeVisible = false;
+    let gardeEssais = 0;
+    let gardeErreur = "";
+
+    function absenceTropLongue() {
+      return suiviActif() && maintenant() - derniereActivite >= GARDE_INACTIVITE_MS;
+    }
+
+    function verifierGarde() {
+      if (gardeVisible || !absenceTropLongue()) return false;
+      gardeVisible = true;
+      gardeEssais = 0;
+      gardeErreur = "";
+      rendre.garde();
+      return true;
+    }
+
+    function retenir(evenement) {
+      if (!evenement || typeof evenement.preventDefault !== "function") return;
+      evenement.preventDefault();
+      if (typeof evenement.stopPropagation === "function") evenement.stopPropagation();
+    }
+
+    // À brancher sur pointerdown / keydown / touchstart (capture). `dansLaGarde`
+    // dit si le geste vise la question elle-même : tant qu'elle est posée, seuls
+    // ses boutons répondent.
+    function noterActivite(evenement, dansLaGarde) {
+      if (gardeVisible) {
+        if (!dansLaGarde) retenir(evenement);
+        return;
+      }
+      if (absenceTropLongue()) {
+        retenir(evenement);
+        verifierGarde();
+        return;
+      }
+      noterDernierGeste(maintenant());
+    }
+
+    function nettoyerCodeSaisi(brut) {
+      let propre = "";
+      const base = normaliserCode(brut);
+      for (let i = 0; i < base.length; i += 1) if (ALPHABET_CODE.indexOf(base[i]) >= 0) propre += base[i];
+      return propre;
+    }
+
+    function repondreGarde(cestMoi, codeTape) {
+      if (!cestMoi) {
+        gardeErreur = "";
+        gardeEssais = 0;
+        quitterSuivi();
+        return false;
+      }
+      if (nettoyerCodeSaisi(codeTape) === codeSuivi && suiviActif()) {
+        gardeVisible = false;
+        gardeErreur = "";
+        gardeEssais = 0;
+        noterDernierGeste(maintenant());
+        rendre.garde();
+        // Ce qui attendait pendant la question part maintenant (le démarrage
+        // remis à après la question relit le serveur et envoie lui-même).
+        if (demarrageEnAttente) demarrerSuivi();
+        else if (sync.dirty) envoyerParcours();
+        return true;
+      }
+      gardeEssais += 1;
+      if (gardeEssais >= GARDE_ESSAIS_MAX) {
+        gardeErreur = "";
+        gardeEssais = 0;
+        quitterSuivi();
+        return false;
+      }
+      gardeErreur = "Ce n’est pas le bon code.";
+      rendre.garde();
+      return false;
+    }
+
+    // Les écouteurs de la page : retour du réseau et retour du cache arrière-
+    // avant (ce qui attendait part), fermeture (sendBeacon), gestes et
+    // visibilité (la garde), un contrôle par minute.
+    let branche = false;
+    function brancher() {
+      if (branche) return;
+      branche = true;
+      try {
+        if (fenetre && typeof fenetre.addEventListener === "function") {
+          fenetre.addEventListener("online", reprendreLesEnvois);
+          fenetre.addEventListener("pageshow", evenement => { if (evenement && evenement.persisted) reprendreLesEnvois(); });
+          fenetre.addEventListener("pagehide", envoyerAvantDeFermer);
+        }
+        if (doc && typeof doc.addEventListener === "function") {
+          doc.addEventListener("visibilitychange", () => {
+            if (doc.visibilityState === "hidden") envoyerAvantDeFermer();
+            if (doc.visibilityState === "visible") verifierGarde();
+          });
+          // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
+      // s'ouvre parfois sans « pointerdown » ; repris de l'audit GPT).
+      ["pointerdown", "keydown", "touchstart", "click", "auxclick"].forEach(type => {
+            doc.addEventListener(type, evenement => {
+              const cible = evenement && evenement.target;
+              const dansLaGarde = Boolean(cible && typeof cible.closest === "function" && cible.closest("[data-suivi-garde]"));
+              noterActivite(evenement, dansLaGarde);
+            }, true);
+          });
+        }
+        if (fenetre && typeof fenetre.setInterval === "function") fenetre.setInterval(verifierGarde, 60000);
+      } catch (_) {}
+      verifierGarde();
+      rendre.garde();
+    }
+
+    // Au démarrage sous un code : le serveur fait foi, fusion avec la case du
+    // code, renvoi seulement si cet appareil apporte quelque chose.
+    // Démarrage remis à après la question (relecture GPT, D01) ; var : lue
+    // avant que cette ligne ne soit passée, elle vaut « non ».
+    var demarrageEnAttente = false;
+    function demarrerSuivi() {
+      if (!suiviActif()) { direPret(false); return; }
+      sauverCode(stockageSession(), codeSuivi);
+      // Du travail dans la case et aucune révision confirmée : à envoyer.
+      if (!sync.detache && sync.revision === 0 && !sync.dirty && !estVide(parcours)) {
+        sync.dirty = true;
+        ecrireSync();
+      }
+      rendre.repere();
+      if (sync.detache) { direPret(false); return; }
+      // Lot « code en cases », relecture GPT (D01) : rouverte (F5, adresse
+      // retapée) alors que la question est due, l'appli ne relit RIEN au serveur
+      // — ni l'identité, ni le parcours, ni l'évaluation : le démarrage attend le
+      // bon code (repondreGarde le relance).
+      if (envoisRetenus()) { demarrageEnAttente = true; direPret(false); return; }
+      demarrageEnAttente = false;
+      chargerIdentite(codeSuivi);
+      lireEtFusionner(codeSuivi, false);
+    }
+
+    // Lire le parcours au serveur, fusionner, renvoyer si cet appareil apporte
+    // quelque chose. `relance` : une lecture refaite avant un envoi (le
+    // démarrage avait trouvé le serveur injoignable) — en cas d'échec, les
+    // mêmes paliers que les envois (2 s, 10 s, 60 s), puis plus rien jusqu'au
+    // retour du réseau.
+    function lireEtFusionner(code, relance) {
+      // Après une lecture refaite avant un envoi, l'envoi part tout de suite.
+      const partir = () => (relance ? envoyerMaintenant() : envoyerParcours());
+      lectureEnVol = true;
+      lireParcoursDuServeur(code).then(reponse => {
+        lectureEnVol = false;
+        if (code !== codeSuivi) { direPret(false); return; }
+        if (reponse.statut === 404) {
+          detacher();
+          if (!enJeu()) rendre.parcours();
+          direPret(false);
+          return;
+        }
+        suiviHorsLigne = reponse.statut !== 200 || !reponse.donnees || !reponse.donnees.ok;
+        // Un serveur qui ne dit pas protéger la version 3 : d'avant le FTP.
+        if (!suiviHorsLigne && !(Number.isInteger(reponse.donnees.version_min) && reponse.donnees.version_min >= VERSION)) {
+          serveurAncien = true;
+          suiviHorsLigne = true;
+          try { console.warn("Défi conversions : le serveur de suivi n'est pas encore à jour, rien n'est envoyé."); } catch (_) {}
+        }
+        if (!suiviHorsLigne) serveurPret = true;
+        if (!suiviHorsLigne && reponse.donnees.existe) {
+          const distant = normaliser(reponse.donnees.parcours);
+          const fusion = fusionner(parcours, distant);
+          sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
+          // Relecture Codex du 29/11/2026 : on renvoie seulement si la fusion
+          // diffère de ce que le serveur a. « dirty » seul ne suffit plus : un
+          // onglet resté sur l'ancien moteur le lève (son envoi refusé) sans
+          // rien avoir de neuf pour ce compte — la fusion le montre.
+          // (Comparée APRÈS sauverCase : la case de la version 1 rangée avec
+          // elle peut y ajouter ce qu'un onglet d'avant a fait.)
+          parcours = fusion;
+          sauverCase();
+          sync.dirty = JSON.stringify(pourServeur(parcours)) !== JSON.stringify(pourServeur(distant));
+          ecrireSync();
+          if (sync.dirty) partir();
+        } else if (!suiviHorsLigne) {
+          sync.revision = 0;
+          ecrireSync();
+          if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }
+        } else if (sync.dirty && !serveurAncien) {
+          if (!relance) planifierRelance(2000);
+          else {
+            if (echecsSuccessifs < PALIERS_RELANCE_MS.length) planifierRelance(PALIERS_RELANCE_MS[echecsSuccessifs]);
+            echecsSuccessifs += 1;
+          }
+        }
+        rendre.repere();
+        if (!enJeu()) rendre.parcours();
+        direPret(!suiviHorsLigne);
+      });
+    }
+
+    // Tout en un, pour une page : brancher les écouteurs, puis entrer (billet
+    // ou code d'onglet). Rend une promesse qui se résout quand on sait qui joue.
+    async function demarrer() {
+      brancher();
+      if (ENTREE.billet) return entrerParBillet(ENTREE.billet);
+      demarrerSuivi();
+      return suiviActif();
+    }
+
+
+    return {
+      get codeSuivi() { return codeSuivi; },
+      get parcours() { return parcours; },
+      get sync() { return sync; },
+      get suiviHorsLigne() { return suiviHorsLigne; },
+      get suiviIdentite() { return suiviIdentite; },
+      get erreurDefinitive() { return erreurDefinitive; },
+      get entreeRefusee() { return entreeRefusee; },
+      get billetEnCours() { return billetEnCours; },
+      pret: () => pret,
+      get gardeVisible() { return gardeVisible; },
+      get gardeErreur() { return gardeErreur; },
+      ENTREE, TEXTES, GARDE_INACTIVITE_MS, GARDE_ESSAIS_MAX,
+      suiviActif, prenomAffiche, etatRepere,
+      appelSuivi, echangerBillet, lireParcoursDuServeur, paquetParcours,
+      envoyerParcours, envoyerMaintenant, envoyerAvantDeFermer,
+      sauverParcours,
+      demarrer, demarrerSuivi, entrerParBillet, adopterCode, quitterSuivi, brancher,
+      verifierGarde, noterActivite, repondreGarde
+    };
+  }
+
 
   return Object.freeze({
     VERSION,
@@ -925,9 +2090,37 @@
     tenues,
     mesurer,
     resumeProf,
+    carteEleve,
+    resumeTuile,
+    resumeSuivi,
+    pourServeur,
     charger,
     sauver,
     effacer,
+    // lot 5 : le serveur de suivi
+    SUIVI_URL,
+    CLE_SYNC,
+    CLE_SEL,
+    CLE_CODE,
+    CLE_IDENTITE,
+    CLE_DERNIER_GESTE,
+    LONGUEUR_CODE,
+    LONGUEUR_EMPREINTE,
+    normaliserCode,
+    codeValide,
+    chargerCode,
+    sauverCode,
+    effacerCode,
+    selAppareil,
+    empreinteCode,
+    cleStockage,
+    chargerSync,
+    sauverSync,
+    effacerSync,
+    clesRevelentUnCode,
+    purger,
+    lireEntree,
+    creerClient,
     dateOuNull,
     jourLocal,
     ajouterJours

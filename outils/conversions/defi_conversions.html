@@ -6,10 +6,9 @@
   <title>Défi conversions | maths&amp;go</title>
   <meta name="description" content="Apprendre à convertir des mesures, palier par palier : repères, relations, conversions, durées et problèmes.">
   <!-- Lot 1 (11/11/2026) : en ligne par lien direct, HORS catalogue (ni
-       vignette, ni sitemap, ni moteur de recherche) tant que le serveur de
-       suivi et la page prof (lot 2) ne sont pas là. Le code d'élève est
-       ignoré : tout le monde est visiteur, la progression reste sur
-       l'appareil. -->
+       vignette, ni sitemap, ni moteur de recherche). Lot 5 (06/12/2026) :
+       l'élève venu de Mon espace (un billet #b=…) est suivi par son
+       professeur ; le visiteur garde sa progression sur l'appareil. -->
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -21,15 +20,58 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261206-retenir">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261207-suivi">
   <script>
-    // Un code d'élève ou un billet dans l'adresse n'est pas lu (lot 1) : il
-    // est seulement effacé, pour qu'il ne reste ni dans l'historique ni au
-    // tableau.
-    (function (w) {
+    // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
+    // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
+    // barre d'adresse avant tout. L'espace élève ouvre l'appli avec un BILLET
+    // (#b=…, usage unique, deux minutes), jamais le code ; la page l'échange
+    // ensuite contre le code (defi_conversions_parcours.js). Un #code= ou un
+    // #fiche= tapé à la main n'ouvre rien : il est seulement effacé. Le mode
+    // professeur (?prof=1) et le mode d'essai (?essai=1) ne sont jamais une
+    // séance d'élève : le billet y est effacé sans être échangé.
+    (function (window) {
+      var entree = {billet: ""};
+      var reste = [];
+      var aEffacer = false;
+      var horsSuivi = /[?&](prof|essai)=1(&|$)/.test(String(window.location.search || ""));
       try {
-        var h = String(w.location.hash || "");
-        if (/(^#|&)(code|fiche|b)=/.test(h)) w.history.replaceState(null, "", w.location.pathname + w.location.search);
+        var brut = String(window.location.hash || "").replace(/^#/, "");
+        if (brut) {
+          var morceaux = brut.split("&");
+          for (var i = 0; i < morceaux.length; i++) {
+            var egal = morceaux[i].indexOf("=");
+            var cle = egal < 0 ? morceaux[i] : morceaux[i].slice(0, egal);
+            var valeur = egal < 0 ? "" : morceaux[i].slice(egal + 1);
+            try { cle = decodeURIComponent(cle); valeur = decodeURIComponent(valeur); } catch (e) {}
+            if (cle === "code" || cle === "fiche") aEffacer = true;
+            else if (cle === "b") { aEffacer = true; if (!horsSuivi) entree.billet = valeur; }
+            else if (morceaux[i]) reste.push(morceaux[i]);
+          }
+        }
+      } catch (e) {}
+      window.MATHSGO_ENTREE = entree;
+      // L'élève qui arrive de son espace (un billet, ou son code déjà dans
+      // l'onglet) a l'en-tête du modèle commun dès le premier affichage : ni
+      // logo, ni lien vers le site. La page le confirme ensuite.
+      try {
+        var codeOnglet = "";
+        try { codeOnglet = window.sessionStorage.getItem("mathsgo-suivi-code") || ""; } catch (e) {}
+        if (!horsSuivi && (entree.billet || codeOnglet)) window.document.documentElement.className += " suivi-eleve";
+      } catch (e) {}
+      if (aEffacer) {
+        try {
+          window.history.replaceState(null, "", window.location.pathname
+            + window.location.search + (reste.length ? "#" + reste.join("&") : ""));
+        } catch (e) {}
+      }
+      // Un lien #b= posé sur une page DÉJÀ ouverte n'est pas un nouveau
+      // document : ce script ne rejouerait pas. On recharge.
+      try {
+        window.addEventListener("hashchange", function () {
+          var hash = String(window.location.hash || "");
+          if (/(^#|&)(code|fiche|b)=/.test(hash)) window.location.reload();
+        });
       } catch (e) {}
     })(window);
   </script>
@@ -44,10 +86,14 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261206-retenir"></script>
-  <script src="./conversions_generateurs.js?v=20261206-retenir"></script>
-  <script src="./defi_conversions_parcours.js?v=20261206-retenir"></script>
-  <script src="./defi_conversions_aides.js?v=20261206-retenir"></script>
+  <script src="./conversions_carte.js?v=20261207-suivi"></script>
+  <script src="./conversions_generateurs.js?v=20261207-suivi"></script>
+  <script src="./defi_conversions_parcours.js?v=20261207-suivi"></script>
+  <script src="./defi_conversions_aides.js?v=20261207-suivi"></script>
+  <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
+       l'habillage du suivi. -->
+  <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
+  <script src="./defi_conversions_suivi.js?v=20261207-suivi"></script>
   <script>
   (function () {
     "use strict";
@@ -94,9 +140,24 @@
       } catch (e) { return null; }
     }
 
+    // Le serveur de suivi (lot 5, 06/12/2026) : l'habillage crée le client du
+    // moteur (le code de l'onglet est lu, sa case choisie) ; rien ne part
+    // avant SUIVI.lancer(). Jamais en mode professeur ni en mode d'essai.
+    // Sans code dans l'onglet, rien ne change : la case de l'appareil.
+    let surRepere = () => {};
+    let surParcours = () => {};
+    const SUIVI = !PROF && !ESSAI && window.MathsGoDefiConversionsSuivi
+      ? window.MathsGoDefiConversionsSuivi.creer({surRepere: () => surRepere(), surParcours: () => surParcours(), enJeu: () => false})
+      : null;
+    // Vrai quand le travail de l'élève est celui de son code (pas celui de
+    // l'appareil).
+    function suivi() {
+      return Boolean(SUIVI && SUIVI.actif());
+    }
+
     const etat = {
       jour: ESSAI ? P.ajouterJours(P.jourLocal(), joursEssai()) : P.jourLocal(),
-      parcours: PROF ? P.creer() : P.charger(stockage()),
+      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.charger(stockage()),
       seance: null,
       // La carte : la ceinture regardée, l'étoile dont on suit la leçon, le
       // paquet du jour (fait une fois par jour), la série du mode professeur.
@@ -112,16 +173,48 @@
     // par cœur tenue est remise d'accord avec celle du jour (une étoile
     // gagnée avant, un fait ajouté depuis). Rien n'est écrit si rien ne
     // change.
-    if (!PROF) {
+    function harmoniserFaits() {
+      if (PROF) return;
       let p = etat.parcours;
       CARTE.ETOILES.filter(e => e.parCoeur && P.estTenue(p, e.code)).forEach(e => { p = P.completerFaits(p, e.code, G.faitsEtoile(e.code), etat.jour); });
-      if (JSON.stringify(p) !== JSON.stringify(etat.parcours)) { etat.parcours = p; P.sauver(stockage(), p); }
+      if (JSON.stringify(p) !== JSON.stringify(etat.parcours)) { etat.parcours = p; sauver(); }
     }
 
     const app = document.getElementById("app");
     const cadre = document.getElementById("cadre");
     const voile = document.getElementById("voile");
     const retourSite = document.getElementById("retour-site");
+
+    // ------------------------------------------------ le suivi (lot 5)
+    // La ligne de suivi : UN élément, déplacé d'un écran à l'autre (jamais une
+    // copie) ; la flèche du haut mène à Mon espace sous un code, jamais au
+    // site (« l'élève connecté ne retombe jamais sur le site »).
+    const repere = document.createElement("div");
+    repere.id = "suivi-repere";
+    repere.className = "suivi-repere";
+    repere.hidden = true;
+    const RETOUR_SITE = {href: retourSite.getAttribute("href"), label: retourSite.getAttribute("aria-label"), mot: "Conversions"};
+    function dessinerRepere() {
+      if (!SUIVI) return;
+      SUIVI.dessinerBloc(repere);
+      const eleve = suivi() || SUIVI.attente() || Boolean(SUIVI.client.entreeRefusee);
+      retourSite.setAttribute("href", eleve ? SUIVI.adresseEspace() : RETOUR_SITE.href);
+      retourSite.setAttribute("aria-label", eleve ? "Retour à Mon espace" : RETOUR_SITE.label);
+      const mot = retourSite.querySelector(".retour-site-mot");
+      if (mot) mot.textContent = eleve ? "Mon espace" : RETOUR_SITE.mot;
+    }
+    surRepere = dessinerRepere;
+    // Le serveur a apporté du neuf (une lecture, un conflit fusionné) : la
+    // page reprend le parcours du client, même au milieu d'une activité (ses
+    // gestes partent toujours de etat.parcours) ; la carte se redessine.
+    surParcours = () => {
+      if (!SUIVI || PROF || !parti || SUIVI.attente()) return;
+      const neuf = suivi() ? P.normaliser(SUIVI.lire()) : P.charger(stockage());
+      if (JSON.stringify(neuf) === JSON.stringify(etat.parcours)) return;
+      etat.parcours = neuf;
+      harmoniserFaits();
+      if (app.dataset.forme === "carte" && voile.hidden) accueil(etat.etage);
+    };
 
     // ------------------------------------------------------------ outils DOM
     function el(tag, classe, texte) {
@@ -218,8 +311,12 @@
     }
 
     // ------------------------------------------------------------ données
+    // Sous un code (lot 5), le client range la case de l'élève et envoie
+    // (groupé) ; sinon, la case de l'appareil, comme avant.
     function sauver() {
-      if (!PROF) P.sauver(stockage(), etat.parcours);
+      if (PROF) return;
+      if (suivi()) SUIVI.ecrire(etat.parcours);
+      else P.sauver(stockage(), etat.parcours);
     }
     // La séance : ce qui a été fait depuis l'ouverture de la page, et le
     // temps de travail (ce qui s'écoule entre deux gestes, 90 secondes au
@@ -417,6 +514,10 @@
       const pal = CARTE.palier(n);
       if (PROF) ajouter(bandeauProf());
       if (ESSAI) ajouter(bandeauEssai());
+      // (Lot 5 : la ligne de suivi, « ● Suivi · Léa · 405 · Se
+      // déconnecter », en haut de la carte.)
+      // (Un visiteur sans code ni billet : pas de ligne, rien dans le cadre.)
+      if (SUIVI) { dessinerRepere(); if (suivi() || SUIVI.attente() || SUIVI.client.entreeRefusee) ajouter(repere); }
 
       // Les six ceintures : un onglet chacune.
       const haut = el("div", "ce-haut");
@@ -540,8 +641,11 @@
       if (PROF) tuiles.classList.add("une");
       ajouter(tuiles);
 
+      // (Lot 5 : l'élève suivi n'a ni « Effacer » — son travail est chez son
+      // professeur — ni le mode professeur.)
       const liens = el("div", "liens2 ce-pied");
       if (PROF) liens.classList.add("un");
+      else if (suivi() || (SUIVI && SUIVI.attente())) liens.hidden = true;
       else if (P.estVide(p)) { liens.classList.add("un"); liens.appendChild(lien("Mode professeur", allerProf)); }
       else { liens.appendChild(lien("Effacer mon historique", confirmerEffacer)); liens.appendChild(lien("Mode professeur", allerProf)); }
       ajouter(liens);
@@ -3071,7 +3175,24 @@
     // premier écran, une seconde et demie au plus (sinon, elle part avec la
     // police de secours, comme avant).
     let parti = false;
-    const partir = () => { if (!parti) { parti = true; accueil(); } };
+    const partir = () => {
+      if (parti) return;
+      parti = true;
+      if (!SUIVI) { harmoniserFaits(); accueil(); return; }
+      // Un billet arrive : on ne sait pas encore QUI entre — rien de la case
+      // de l'appareil ne se montre (peut-être celle d'un autre élève).
+      const attendre = SUIVI.attente();
+      if (attendre) {
+        ecran({forme: "fin"});
+        ajouter(el("p", "ce-attente", "Un instant…"));
+      } else { harmoniserFaits(); accueil(); }
+      Promise.resolve(SUIVI.lancer()).then(() => {
+        if (!attendre) return;
+        etat.parcours = suivi() ? P.normaliser(SUIVI.lire()) : P.charger(stockage());
+        harmoniserFaits();
+        accueil();
+      });
+    };
     if (document.fonts && document.fonts.load) {
       document.fonts.load("900 1rem Nunito").then(partir, partir);
       setTimeout(partir, 1500);

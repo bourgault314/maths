@@ -239,6 +239,8 @@ function lire(string $code, ?string $appli = null, array $options = []): array
     // Les marches du Flash (28/11/2026) : Anzan en version 2, sa lecture
     // protégée de la même façon (une page de version 1 ne dit rien).
     if ($appli === 'flash-anzan') $corps['version'] = 2;
+    // Défi conversions (lot 5, 06/12/2026) : la page dit sa version 3.
+    if ($appli === 'defi-conversions') $corps['version'] = 3;
     return appel('/api/parcours.php', $corps, $options);
 }
 
@@ -664,8 +666,10 @@ verifier("le manifeste connaît la page Infos", function () {
     // 78 depuis le 𝑥 rond (Défi calcul, lot 5e-C2a, 03/12/2026) : la police
     // SplatLettres de SPLAT!, polices/SplatLettres-Italic.woff2,
     // polices/SplatLettres-BoldItalic.woff2 et sa licence, polices/SplatLettres-LICENCE-OFL.txt.
-    vrai((bool)preg_match('/^fichiers 78$/m', $manifeste),
-        "le serveur compte 78 fichiers depuis le 𝑥 rond (lot 5e-C2a)");
+    // 80 depuis Défi conversions sur le suivi (lot 5, 06/12/2026) : ses deux
+    // fichiers servis d'ici, prof/conversions_carte.js et prof/defi_conversions_parcours.js.
+    vrai((bool)preg_match('/^fichiers 80$/m', $manifeste),
+        "le serveur compte 80 fichiers depuis Défi conversions (lot 5)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -4995,7 +4999,7 @@ verifier("coffres-suivi — le catalogue déclare exactement ce que le moteur ex
     vrai((bool)preg_match('#const NOMBRE_NIVEAUX = (\d);#', $moteur, $mn) && (int)$mn[1] === CATALOGUE_APPLIS['coffres']['reglages']['niveaux'], 'autant de niveaux que le moteur');
     vrai((bool)preg_match('#const NOMBRE_OPERATIONS = (\d);#', $moteur, $mo) && (int)$mo[1] === CATALOGUE_APPLIS['coffres']['reglages']['operations'], 'autant d’opérations que le moteur');
     egal([], CATALOGUE_APPLIS['coffres']['mots'], 'aucun mot : le parcours n’a que des nombres, des booléens et des dates');
-    egal(['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat', 'cours', 'soley'], array_keys(CATALOGUE_APPLIS), 'Coffres juste après Défi tables, puis Anzan (lot 4a, 23/10/2026), puis Cours (lot « cours-appli », 08/11/2026) : l’ordre des tuiles');
+    egal(['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley'], array_keys(CATALOGUE_APPLIS), 'Coffres juste après Défi tables, puis Anzan (lot 4a, 23/10/2026), puis Cours (lot « cours-appli », 08/11/2026), Défi conversions après Défi calcul (lot 5 de Défi conversions, 06/12/2026) : l’ordre des tuiles');
 });
 
 // ------------------------------------------------ lot « Qui voit quoi » (22/10/2026)
@@ -7407,6 +7411,13 @@ verifier("anzan-suivi — le billet d'entrée s'échange pour « flash-anzan »,
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Anzan servi localement#u', $v['texte']), 'verifier.php a sa ligne « Moteur Anzan servi localement », verte');
 });
 
+// Défi conversions, lot 5 (06/12/2026) : verifier.php voit ses deux
+// fichiers dans prof/ (ici, tant que verifier.php est encore en place).
+verifier("defi-conversions — verifier.php a sa ligne « Moteurs Défi conversions servis localement », verte", function () {
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteurs Défi conversions servis localement#u', $v['texte']), 'verifier.php a sa ligne « Moteurs Défi conversions servis localement », verte');
+});
+
 // -------------------------------- lot « Qui voit quoi », lot 4b : Anzan dans « Ma classe » (24/10/2026)
 //
 // La page prof seule change : l'onglet Anzan, sa case dans ⚙ Réglages, la
@@ -8455,7 +8466,7 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // tables, SPLAT! et Coffres en ont une depuis le lot S1 « les journaux » :
     // voir le test du lot S1 plus bas).
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
+        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan', 'defi-conversions'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
     }
     // Anzan a la sienne depuis les marches du Flash (28/11/2026) : la version 2.
     $w = ecrire($code, ['version' => 1, 'seances' => new stdClass()], 0, 'flash-anzan');
@@ -8549,7 +8560,7 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     egal(20, $w['json']['parcours']['version'] ?? null);
     // Les autres applis ne déclarent rien : leur lecture ne change pas.
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'flash-anzan'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
     }
     egal(200, lire($code, 'defi-tables')['code'], 'Défi tables se lit comme avant, sans dire de version');
     // G5 : des listes abîmées, écrites puis relues.
@@ -10152,7 +10163,9 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
     vrai(str_contains($accueil['texte'], "      version: Number(\"$format\") || null,\n"), 'la page porte ce format, pour Défi calcul');
     // Les marches du Flash (29/11/2026) : Anzan aussi, avec le format de SON moteur (2).
     vrai(str_contains($accueil['texte'], "      version: Number(\"2\") || null,\n"), 'la page porte le format d’Anzan (2)');
-    egal(2, substr_count($accueil['texte'], '      version: '), 'Défi calcul et Anzan seulement : les autres activités ne disent rien, comme avant');
+    // Défi conversions (lot 5, 06/12/2026) : lui aussi, avec le format de SON moteur (3).
+    vrai(str_contains($accueil['texte'], "      version: Number(\"3\") || null,\n"), 'la page porte le format de Défi conversions (3)');
+    egal(3, substr_count($accueil['texte'], '      version: '), 'Défi calcul, Anzan et Défi conversions seulement : les autres activités ne disent rien, comme avant');
     vrai(str_contains($accueil['texte'], 'JSON.stringify(Object.assign({code, appli: cle, lire: true}, format))'), 'la lecture du parcours l’envoie');
     // Le trajet du serveur : avec ce que la page envoie, la progression de version 16 est servie ; sans, refusée.
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'K1c16', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -10399,7 +10412,7 @@ verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus s
         egal([200, true, false], [$r['code'], $r['json']['ok'], $r['json']['existe']], 'Défi tables, ' . json_encode($enPlus) . ' : lu');
     }
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'flash-anzan'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
     }
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -11366,6 +11379,144 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     egal([1, 0, 0], [preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], 'E1'), preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], "E1\n"), preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][1], "3\n")], 'un code suivi d’un saut de ligne est refusé');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
+});
+
+// -------------------------------- Défi conversions, lot 5 : le serveur apprend « defi-conversions » (06/12/2026)
+//
+// La clé « defi-conversions », juste après Défi calcul au catalogue ; ses clés
+// (version, epoque, etoiles, faits, ceintures, seances : des listes de
+// scalaires), ses motifs (les 63 codes d'étoile, les noms des faits par cœur,
+// les numéros de séance), aucun mot, son compteur (les séances), la copie de
+// ses deux fichiers dans prof/, aucun réglage de classe. La page dit sa
+// version 3 ; une page qui ne dit rien (celle d'avant le lot) ne lit ni
+// n'écrit. Rien ne change pour un élève tant qu'aucune classe ni aucun élève
+// n'a « defi-conversions ».
+
+verifier("defi-conversions — les parcours de référence (ordinaire et le plus gros) ressortent identiques du filtre, sous les bornes", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    foreach (['parcours-reference-defi-conversions.json', 'parcours-pire-defi-conversions.json'] as $nom) {
+        $chemin = __DIR__ . '/' . $nom;
+        vrai(is_file($chemin), "tests/$nom manque : node scripts/generer-parcours-reference-defi-conversions.mjs");
+        $texte = (string)file_get_contents($chemin);
+        $attendu = json_encode(json_decode($texte, false), JSON_UNESCAPED_UNICODE);
+        $obtenu = json_encode(filtrer_progression('defi-conversions', json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
+        egal($attendu, $obtenu, "$nom : le filtre jette un champ que le moteur produit : compléter 'cles'/'motifs' de « defi-conversions » dans lib/applis.php");
+        vrai(strlen($attendu) < (CATALOGUE_APPLIS['defi-conversions']['octets_max'] ?? 40000), "$nom : sous la borne d'octets (" . strlen($attendu) . ')');
+    }
+    $pire = json_decode((string)file_get_contents(__DIR__ . '/parcours-pire-defi-conversions.json'), false);
+    egal(63, count(get_object_vars($pire->etoiles)), 'le plus gros parcours tient les 63 étoiles');
+    egal(3, $pire->version, 'version 3');
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), false);
+    egal(count(get_object_vars($reference->seances)), compter_elements_declares('defi-conversions', json_encode($reference)), '« Revenir à… » compte les séances');
+});
+
+verifier("defi-conversions — un prénom, un texte libre, un code d'étoile ou un nom de fait inconnus sont retirés", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $propre = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), false);
+    $sale = json_decode(json_encode($propre, JSON_UNESCAPED_UNICODE), false);
+    $sale->prenom = 'Rania';
+    $sale->etoiles->ZZ9 = [1, '2026-12-02', '2026-12-01', 0, 0, 0, 0, 0, 0, 0, '2026-12-02'];
+    $sale->etoiles->R1[] = 'mardi';
+    $sale->etoiles->R1[] = [1, 2];
+    $sale->faits->R1->{'Rania aime les maths'} = [1, '2026-12-02', '2026-12-01'];
+    $sale->faits->R1->{'r:c2:prenom'} = [1, '2026-12-02', '2026-12-01'];
+    $sale->faits->R1->{"r:c2\n"} = [1, '2026-12-02', '2026-12-01'];
+    $sale->seances->{'0'} = ['2026-12-01', 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    $sale->seances->{'abc'} = ['2026-12-01', 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    $sale->reponses = ['3 kg', '4 000 g'];
+    $obtenu = filtrer_progression('defi-conversions', $sale);
+    vrai(!isset($obtenu->prenom), 'le prénom reste sur l’appareil');
+    vrai(!isset($obtenu->etoiles->ZZ9), 'un code d’étoile inconnu saute');
+    vrai(!isset($obtenu->faits->R1->{'Rania aime les maths'}) && !isset($obtenu->faits->R1->{'r:c2:prenom'}) && !isset($obtenu->faits->R1->{"r:c2\n"}), 'un nom de fait hors motif saute');
+    egal($propre->etoiles->R1, $obtenu->etoiles->R1, 'dans une étoile, un texte libre et une liste imbriquée sont retirés');
+    vrai(!isset($obtenu->seances->{'0'}) && !isset($obtenu->seances->{'abc'}), 'un numéro de séance hors motif saute');
+    vrai(!isset($obtenu->reponses), 'les réponses de l’élève ne sont jamais gardées');
+    $texte = json_encode($obtenu, JSON_UNESCAPED_UNICODE);
+    vrai(!str_contains($texte, 'Rania') && !str_contains($texte, 'mardi') && !str_contains($texte, '4 000'), 'aucun texte libre ne ressort');
+    // Le filtre est propre à chaque appli : sous « defi-calcul », pas d'étoile de conversions.
+    vrai(!str_contains(json_encode(filtrer_progression('flash-anzan', $propre)), '"R1"'), 'les étoiles des conversions ne sont pas des clés d’Anzan');
+});
+
+$classeConversions = null;
+verifier("defi-conversions — l'appli s'enregistre et se relit par l'API élève en version 3, à sa place du catalogue, et se donne à un seul élève", function () use (&$jetonS1, &$classeConversions) {
+    vider_compteurs();
+    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-conversions', 'applis' => ['splat', 'defi-conversions', 'defi-calcul']], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'classe créée avec Défi conversions : ' . $r['texte']);
+    $classe = $r['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
+    $classeConversions = ['id' => $classe, 'eleves' => $eleves];
+    $code = $eleves[0]['code'];
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), true);
+    $vide = lire($code, 'defi-conversions');
+    egal([200, false, 3], [$vide['code'], $vide['json']['existe'] ?? null, $vide['json']['version_min'] ?? null], 'rien avant le premier envoi ; la lecture annonce la version 3');
+    $w = ecrire($code, $reference, 0, 'defi-conversions');
+    egal(200, $w['code'], 'premier envoi accepté (révision 0) : ' . $w['texte']);
+    $r = lire($code, 'defi-conversions');
+    egal(true, $r['json']['existe']);
+    egal($reference, $r['json']['parcours'], 'relu exactement tel que le moteur l’a envoyé');
+    // Conflit : une page restée sur la révision 0 reçoit l'état actuel (409) et fusionne.
+    $c = ecrire($code, $reference, 0, 'defi-conversions');
+    egal(409, $c['code'], 'révision dépassée : conflit');
+    egal($reference, $c['json']['parcours'] ?? null, 'le conflit rend l’état actuel pour la fusion');
+    $ligne = bd_test()->prepare("SELECT calculs FROM versions WHERE eleve_id = ? AND appli = 'defi-conversions'");
+    $ligne->execute([(int)$eleves[0]['id']]);
+    $compte = (int)$ligne->fetchColumn();
+    $ligne->closeCursor();
+    egal(count($reference['seances']), $compte, 'la version du jour est comptée en séances');
+    $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classe, 'appli' => 'defi-conversions'], ['jeton' => $jetonS1]);
+    egal(200, $t['code'], 'le tableau de la classe se demande pour Défi conversions');
+    $lu = null;
+    foreach ($t['json']['eleves'] as $e) if ((int)$e['id'] === (int)$eleves[0]['id']) $lu = $e;
+    vrai($lu !== null && count($lu['parcours']['etoiles'] ?? []) === count($reference['etoiles']), 'le tableau rend les étoiles de l’élève');
+    $classes = appel('/api/prof.php', ['action' => 'classes.liste'], ['jeton' => $jetonS1])['json']['classes'];
+    $trouvee = null;
+    foreach ($classes as $cl) if ((int)$cl['id'] === (int)$classe) $trouvee = $cl;
+    egal(['defi-calcul', 'defi-conversions', 'splat'], $trouvee['applis'], 'juste après Défi calcul, quel que soit l’ordre envoyé');
+    $applis = identite($code)['json']['applis'] ?? [];
+    egal(['defi-calcul', 'defi-conversions', 'splat'], array_column($applis, 'cle'), 'l’espace élève reçoit les tuiles dans cet ordre');
+    egal(['cle' => 'defi-conversions', 'nom' => 'Défi conversions', 'description' => 'Convertir des mesures, ceinture après ceinture.',
+        'url' => 'https://mathsgo.re/outils/conversions/defi_conversions.html', 'ancre' => null, 'disponible' => true], $applis[1],
+        'la tuile : nom, phrase, adresse ; pas de « cles » ni de « motifs »');
+    // Décochée : la tuile disparaît, le parcours reste ; donnée à un seul élève : lui seul la voit.
+    appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $classe, 'applis' => ['splat']], ['jeton' => $jetonS1]);
+    egal(['splat'], array_column(identite($code)['json']['applis'], 'cle'), 'décochée : la tuile disparaît');
+    egal(true, lire($code, 'defi-conversions')['json']['existe'], 'et le parcours reste en base');
+    $d = donner((int)$eleves[0]['id'], ['defi-conversions' => new stdClass()], $jetonS1);
+    egal(200, $d['code'], 'eleves.acces accepte « defi-conversions » : ' . $d['texte']);
+    egal(['defi-conversions', 'splat'], array_column(identite($code)['json']['applis'], 'cle'), 'l’élève la voit');
+    egal(['splat'], array_column(identite($eleves[1]['code'])['json']['applis'], 'cle'), 'sa camarade non');
+    egal(400, donner((int)$eleves[0]['id'], ['defi-conversions' => ['mondes' => [1]]], $jetonS1)['code'], 'aucun réglage à donner par morceaux');
+});
+
+verifier("defi-conversions — une page qui ne dit pas sa version, ou qui dit 2, ne lit ni n'écrit ; au-delà de 3, refusé", function () use (&$classeConversions) {
+    $code = $classeConversions['eleves'][1]['code'];
+    $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-conversions', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
+    foreach ([null, 2] as $v) {
+        $r = $lireEn($v);
+        egal([400, 'Page ancienne : recharge la page.'], [$r['code'], $r['json']['erreur'] ?? null], 'lecture par une page en version ' . var_export($v, true));
+    }
+    $p = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), true);
+    $p2 = $p; $p2['version'] = 2;
+    egal(400, ecrire($code, $p2, 0, 'defi-conversions')['code'], 'une version 2 ne s’écrit pas');
+    $p4 = $p; $p4['version'] = 4;
+    egal(400, ecrire($code, $p4, 0, 'defi-conversions')['code'], 'une version 4 non plus');
+    egal(false, $lireEn(3)['json']['existe'], 'rien n’a été écrit');
+    egal(200, ecrire($code, $p, 0, 'defi-conversions')['code'], 'la version 3 s’écrit');
+});
+
+verifier("defi-conversions — le billet s'échange pour « defi-conversions » ; les deux fichiers sont servis d'ici", function () use (&$classeConversions) {
+    $code = $classeConversions['eleves'][0]['code'];
+    $billet = appel('/api/eleve.php', ['code' => $code, 'billet' => true])['json']['billet'];
+    $b = echanger($billet, ['appli' => 'defi-conversions']);
+    egal(200, $b['code'], 'l’échange : ' . $b['texte']);
+    egal($code, $b['json']['code'] ?? null, 'le code revient à l’appli, dans le corps');
+    $r = page('/prof/defi_conversions_parcours.js');
+    egal(200, $r['code'], 'prof/defi_conversions_parcours.js est servi');
+    vrai(str_contains($r['texte'], 'MATHSGO_DEFI_CONVERSIONS_PARCOURS'), 'et c’est bien le moteur');
+    $c = page('/prof/conversions_carte.js');
+    vrai($c['code'] === 200 && str_contains($c['texte'], 'MATHSGO_CONVERSIONS_CARTE'), 'la carte est servie');
 });
 
 // ---------------------------------------------------------------------- résultat

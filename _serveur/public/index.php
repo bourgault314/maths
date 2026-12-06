@@ -23,6 +23,10 @@ $versionCoffres = version_moteur('coffres-parcours.js');
 $versionAnzan = version_moteur('flash_anzan_parcours.js');
 $versionCalculCore = version_moteur('defi_calcul_core.js');
 $versionCalcul = version_moteur('defi_calcul_mon_parcours.js');
+// Défi conversions (lot 5, 06/12/2026) : la carte (paliers, étoiles) puis le
+// moteur de la progression.
+$versionConversionsCarte = version_moteur('conversions_carte.js');
+$versionConversions = version_moteur('defi_conversions_parcours.js');
 // Correctif K1 de Défi calcul (26/11/2026, relecture de Codex) : le FORMAT
 // que sait lire un moteur servi d'ici (sa ligne « const VERSION = 12; »). La
 // page l'annonce en lisant le parcours (api/parcours.php : le serveur ne sert
@@ -43,6 +47,8 @@ $formatCalcul = format_moteur('defi_calcul_mon_parcours.js');
 // sa lecture par version depuis sa version 2 ; sans ce format annoncé, la
 // tuile d'Anzan recevait un refus et restait vide dès le FTP.
 $formatAnzan = format_moteur('flash_anzan_parcours.js');
+// Défi conversions (lot 5) : sa lecture est protégée de la même façon (version 3).
+$formatConversions = format_moteur('defi_conversions_parcours.js');
 // Serveur pro (31/10/2026) : la charte commune, chargée AVANT le style de la
 // page, avec son empreinte dans l'adresse (comme prof/index.php).
 $charte = __DIR__ . '/suivi.css';
@@ -1052,6 +1058,17 @@ try {
       + '<path d="M11 27.5l8 8M19 27.5l-8 8"/><path d="M26.5 31.5h9"/></g>'
       + '<g fill="#d95f02"><circle cx="31" cy="26.5" r="2.2"/><circle cx="31" cy="36.5" r="2.2"/></g>'
       + '</svg>',
+    // Défi conversions (lot 5, 06/12/2026) : une règle graduée et une
+    // flèche de conversion, aux couleurs de l'appli.
+    "defi-conversions":
+      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
+      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/>'
+      + '<rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/>'
+      + '<g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round">'
+      + '<path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g>'
+      + '<g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">'
+      + '<path d="M11 31h22M28 26l5 5-5 5"/></g>'
+      + '</svg>',
     // Coffres magiques (21/10/2026) : le coffre — couvercle bombé, ferrure
     // dorée et serrure — aux couleurs de la vignette du site (bois, or).
     "coffres":
@@ -1392,6 +1409,25 @@ try {
           bonus: ""
         };
       }
+    },
+    // Défi conversions (lot 5, 06/12/2026) : comme Défi calcul — la ceinture
+    // en cours et « Ceinture jaune · 7 étoiles sur 10 », le compte de la
+    // carte de l'appli (resumeTuile). Rien tant qu'aucune étoile n'est
+    // tenue. Deux fichiers : la carte d'abord, puis le moteur.
+    "defi-conversions": {
+      avant: {url: "prof/conversions_carte.js?v=<?= htmlspecialchars($versionConversionsCarte, ENT_QUOTES) ?>", global: "MATHSGO_CONVERSIONS_CARTE"},
+      url: "prof/defi_conversions_parcours.js?v=<?= htmlspecialchars($versionConversions, ENT_QUOTES) ?>",
+      global: "MATHSGO_DEFI_CONVERSIONS_PARCOURS",
+      version: Number("<?= $formatConversions === null ? '' : (int)$formatConversions ?>") || null,
+      lecteur: (P, brut) => {
+        const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
+        if (!CARTE || typeof P.resumeTuile !== "function") return null;
+        const r = P.resumeTuile(brut, CARTE);
+        if (r.vide || !r.ceinture) return null;
+        const palier = (CARTE.PALIERS || []).find(x => x.n === r.ceinture);
+        return {fait: r.fait, total: r.total, compte: r.texte,
+          ceintureConv: palier ? {nom: palier.ceinture, couleur: palier.couleur} : null};
+      }
     }
   };
   const moteursEnCours = {};
@@ -1688,6 +1724,16 @@ try {
       }));
       return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
     }
+    if (cle === "defi-conversions") {
+      // Lot 5 (06/12/2026) : une ceinture gagnée depuis lundi, sinon les
+      // étoiles gagnées pour la première fois (resumeSuivi.feliciter).
+      const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
+      const ceintures = nombres("ceinture", "ceinture");
+      const palier = ceintures.length && CARTE ? (CARTE.PALIERS || []).find(x => x.n === ceintures[ceintures.length - 1]) : null;
+      if (palier) return `↑ ceinture ${palier.ceinture} gagnée cette semaine`;
+      const n = f.filter(x => x && x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
+      return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
+    }
     return "";
   }
 
@@ -1747,6 +1793,7 @@ try {
     "coffres":      {fond: "#fdf0e3", bord: "#a77b50"},
     "flash-anzan":  {fond: "#fdfbf6", bord: "#10294a"},
     "defi-calcul":  {fond: "#e6f6f5", bord: "#08aaa5"},
+    "defi-conversions": {fond: "#eaf1fa", bord: "#f9bf3b"},
     "splat":        {fond: "#ffffff", bord: "#be185d"},
     "automatismes": {fond: "#eff6ff", bord: "#f58220"},
     "soley":        {fond: "#ffffff", bord: "#241b4d"}
@@ -1818,6 +1865,17 @@ try {
       insigne.setAttribute("aria-label", ceinture.nom);
       return insigne;
     }
+    if (cle === "defi-conversions" && jauge.ceintureConv && typeof jauge.ceintureConv.nom === "string") {
+      // Lot 5 : la ceinture en cours de Défi conversions, une pastille de sa
+      // couleur et son nom (la couleur vient de la carte, pas du serveur).
+      const point = document.createElement("i");
+      point.setAttribute("aria-hidden", "true");
+      const couleur = /^#[0-9a-f]{6}$/i.test(jauge.ceintureConv.couleur || "") ? jauge.ceintureConv.couleur : "#9aa7b1";
+      point.style.background = couleur;
+      insigne.append(point, document.createTextNode(texteCourt(jauge.ceintureConv.nom)));
+      insigne.setAttribute("aria-label", `Ceinture ${texteCourt(jauge.ceintureConv.nom)}`);
+      return insigne;
+    }
     if (cle === "flash-anzan" && jauge.grade) {
       insigne.append(dessinPerle(), document.createTextNode(texteCourt(jauge.grade)));
       insigne.setAttribute("aria-label", `Flash : ${texteCourt(jauge.grade)} réussi`);
@@ -1858,6 +1916,10 @@ try {
     if (cle === "defi-calcul" && jauge.fait) {
       // (Lot K1 : les étoiles de l'étage en cours, comme sur l'accueil de l'appli.)
       ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
+      return ligne;
+    }
+    if (cle === "defi-conversions" && jauge.fait) {
+      ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
       return ligne;
     }
     if (cle === "splat" && jauge.fait) {

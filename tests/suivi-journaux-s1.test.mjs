@@ -783,7 +783,7 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   // Anzan : version 2 depuis les marches du Flash (28/11/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.
   const anzan = bloc("flash-anzan", "defi-calcul");
   assert.match(anzan, /'version_min' => 2,\s*'version_sans_declaration' => 1,\s*'version_max' => 2,/);
-  assert.equal((applis.match(/'version_min' =>/g) || []).length, 5, "Défi calcul, Défi tables, Coffres, Anzan, SPLAT!");
+  assert.equal((applis.match(/'version_min' =>/g) || []).length, 6, "Défi calcul, Défi tables, Coffres, Anzan, SPLAT!, Défi conversions (lot 5, 06/12/2026)");
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));
   const infos = await lire("../_serveur/public/infos.php");

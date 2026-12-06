@@ -468,6 +468,25 @@ if ($autorise) {
         }
         return "en place (" . implode(', ', $morceaux) . ")";
     });
+    // Défi conversions (lot 5, 06/12/2026) : la carte et le moteur de la
+    // progression, servis d'ici pour la même raison. S'il en manque un, la
+    // tuile Défi conversions de l'espace élève reste sans sa ligne et « Ma
+    // classe » ne saura pas lire les étoiles.
+    verif($lignes, "Moteurs Défi conversions servis localement", function () {
+        $attendus = ['prof/conversions_carte.js' => 'MATHSGO_CONVERSIONS_CARTE', 'prof/defi_conversions_parcours.js' => 'MATHSGO_DEFI_CONVERSIONS_PARCOURS'];
+        $morceaux = [];
+        foreach ($attendus as $fichier => $marque) {
+            $chemin = __DIR__ . '/' . $fichier;
+            if (!is_file($chemin) || filesize($chemin) === 0) {
+                throw new RuntimeException("$fichier absent : à déposer (copie de outils/conversions/" . basename($fichier) . " du dépôt).");
+            }
+            if (!str_contains((string)file_get_contents($chemin), $marque)) {
+                throw new RuntimeException("$fichier n'est pas le moteur attendu.");
+            }
+            $morceaux[] = basename($fichier) . " " . substr(md5_file($chemin), 0, 10);
+        }
+        return "en place (" . implode(', ', $morceaux) . ")";
+    });
     // Lot 7 (03/09/2026) : le logo et les icônes sont servis d'ici, la
     // politique de contenu n'accepte plus d'image d'un autre domaine. S'ils
     // manquent, les deux pages s'affichent sans logo et sans favicon.

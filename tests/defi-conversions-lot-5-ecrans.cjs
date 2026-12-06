@@ -1,0 +1,220 @@
+// Défi conversions, lot 5 (06/12/2026) : la recette des écrans, sur une
+// copie du VRAI serveur (PHP, SQLite) et la VRAIE appli, au navigateur.
+//  1. « Ma classe » (ordinateur 1366 × 657, téléphone 390 × 844) : l'onglet
+//     Défi conversions — Ceinture, Étoiles, Revient aujourd'hui, Dernier
+//     jour — et la fiche d'un élève ;
+//  2. Mon espace d'un élève : la porte Défi conversions, sa ceinture et sa
+//     ligne ;
+//  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
+//     haut de la carte, « ← Mon espace », les étoiles du serveur sur la
+//     carte ; un geste part au serveur, en version 3, et se relit.
+// Aucune erreur de page, rien ne sort sur le côté.
+//
+// Hors CI : ni « npm run verifier » ni « node --test » ne lancent ce fichier.
+//   node tests/defi-conversions-lot-5-ecrans.cjs
+// Captures : SORTIE=<dossier> node tests/defi-conversions-lot-5-ecrans.cjs
+// Il faut php dans le PATH ; CHROMIUM_EXECUTABLE_PATH pour un Chrome à soi.
+"use strict";
+const assert = require("node:assert/strict");
+const cp = require("node:child_process");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const playwright = require("playwright");
+const RACINE = path.join(__dirname, "..");
+const SORTIE = process.env.SORTIE || "";
+if (SORTIE) fs.mkdirSync(SORTIE, {recursive: true});
+const P = require(path.join(RACINE, "outils/conversions/defi_conversions_parcours.js"));
+const G = require(path.join(RACINE, "outils/conversions/conversions_generateurs.js"));
+const CARTE = require(path.join(RACINE, "outils/conversions/conversions_carte.js"));
+const AUJ = P.jourLocal();
+const jour = n => P.ajouterJours(AUJ, n);
+
+// Des élèves fabriqués par le moteur (les gestes de l'appli).
+function eleve(codes, depuis) {
+  let p = P.creer();
+  codes.forEach((code, i) => {
+    const e = CARTE.etoile(code);
+    const j = jour(depuis + Math.floor(i / 3));
+    p = P.noterLecon(p, code, "finie", j);
+    p = P.gagner(p, code, j, {parTente: true, faits: e.parCoeur ? G.faitsEtoile(code) : null, parJour: e.parCoeur || 0}).parcours;
+  });
+  // Les ceintures, comme la page les range après un gain.
+  const paliers = Object.fromEntries(CARTE.PALIERS.map(x => [x.n, CARTE.etoilesDuPalier(x.n).map(e => e.code)]));
+  p = P.majCeintures(p, paliers, jour(-1)).parcours;
+  p = P.noterSeance(p, {id: 4242, posees: 6, justes: 5, tentes: codes.length, reussis: codes.length, lecons: codes.length, gagnees: codes.length, perdues: 0, secondes: 540}, jour(-1)).parcours;
+  return P.pourServeur(p);
+}
+const jaune = CARTE.etoilesDuPalier(1).map(e => e.code);
+const orange = CARTE.etoilesDuPalier(2).map(e => e.code);
+const ETATS = {
+  Rania: eleve(jaune.slice(0, 7), -6),
+  "Noé": eleve(jaune.concat(orange.slice(0, 3)), -12),
+  Lou: eleve(jaune.slice(0, 2), -3),
+  "Inès": eleve(jaune.slice(0, 4), -20)
+};
+const SANS_RIEN = ["Camille"];
+
+function phpPresent() {
+  try { return cp.spawnSync("php", ["-v"], {encoding: "utf8"}).status === 0; } catch (_) { return false; }
+}
+const portLibre = () => new Promise(r => { const t = require("node:net").createServer(); t.listen(0, "127.0.0.1", () => { const n = t.address().port; t.close(() => r(n)); }); });
+
+async function demarrer() {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-conv-"));
+  fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, {recursive: true});
+  const base = path.join(dossier, "test.sqlite");
+  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${base}'], 'origines' => ['https://mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
+  const port = await portLibre();
+  const php = cp.spawn("php", ["-S", `127.0.0.1:${port}`, "-t", dossier], {stdio: "ignore"});
+  const url = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 100; i += 1) { try { await fetch(url + "/api/eleve.php", {method: "POST", body: "{}"}); break; } catch (_) { await new Promise(r => setTimeout(r, 200)); } }
+  const api = async (corps, jeton) => (await (await fetch(url + "/api/prof.php", {method: "POST", headers: Object.assign({"Content-Type": "application/json"}, jeton ? {Authorization: `Bearer ${jeton}`} : {}), body: JSON.stringify(corps)})).json());
+  await fetch(url + "/installer.php", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams({jeton: "JETON-DE-TEST", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})});
+  const connexion = async () => (await api({action: "connexion", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})).jeton;
+  const jeton = await connexion();
+  const classe = (await api({action: "classes.creer", libelle: "405", applis: ["defi-calcul", "defi-conversions"]}, jeton)).id;
+  const prenoms = [...Object.keys(ETATS), ...SANS_RIEN];
+  const ajoutes = (await api({action: "eleves.ajouter", classe_id: classe, nombre: prenoms.length}, jeton)).eleves.sort((a, b) => a.id - b.id);
+  for (let i = 0; i < prenoms.length; i += 1) await api({action: "eleves.nommer", eleve_id: ajoutes[i].id, prenom: prenoms[i], initiale: ""}, jeton);
+  // Les parcours, écrits par l'API élève (comme l'appli), en version 3.
+  for (let i = 0; i < Object.keys(ETATS).length; i += 1) {
+    const r = await (await fetch(url + "/api/parcours.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: ajoutes[i].code, appli: "defi-conversions", parcours: ETATS[prenoms[i]], base_revision: 0})})).json();
+    assert.ok(r.ok, `parcours de ${prenoms[i]} : ${JSON.stringify(r)}`);
+  }
+  const codes = Object.fromEntries(prenoms.map((p, i) => [p, ajoutes[i].code]));
+  return {url, connexion, codes, arreter: () => php.kill()};
+}
+
+// Le site, servi d'ici (l'appli) ; « suivi.mathsgo.re » détourné vers la copie du serveur.
+function serveurSite() {
+  const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json"};
+  return http.createServer((req, res) => {
+    const f = path.join(RACINE, decodeURIComponent(new URL(req.url, "http://x").pathname));
+    if (!f.startsWith(RACINE)) { res.writeHead(403); res.end(); return; }
+    fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, {"Content-Type": TYPES[path.extname(f)] || "application/octet-stream"}); res.end(d); });
+  });
+}
+async function detourner(page, url, journal) {
+  await page.route("https://suivi.mathsgo.re/**", async route => {
+    const req = route.request();
+    const cible = req.url().replace("https://suivi.mathsgo.re", url);
+    const corps = req.postData() || undefined;
+    if (corps && /parcours\.php/.test(cible)) journal.push(JSON.parse(corps));
+    const r = await fetch(cible, {method: req.method(), headers: {"Content-Type": "application/json"}, body: req.method() === "POST" ? corps : undefined});
+    const texte = await r.text();
+    await route.fulfill({status: r.status, contentType: "application/json", body: texte, headers: {"Access-Control-Allow-Origin": "*"}});
+  });
+}
+
+(async () => {
+  if (!phpPresent()) { console.log("Défi conversions, lot 5 : PHP absent sur ce poste — la recette (le vrai serveur) n'est pas jouée ici."); return; }
+  const s = await demarrer();
+  const site = serveurSite();
+  await new Promise(ok => site.listen(0, "127.0.0.1", ok));
+  const SITE = `http://127.0.0.1:${site.address().port}`;
+  const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
+  const mesures = {};
+  try {
+    for (const [format, vp] of [["ordinateur", {width: 1366, height: 657}], ["telephone", {width: 390, height: 844}]]) {
+      const m = mesures[format] = {erreurs: []};
+      // 1. Ma classe.
+      const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
+      const page = await ctx.newPage();
+      page.on("pageerror", e => m.erreurs.push("prof : " + String(e)));
+      await page.goto(s.url + "/prof/index.php");
+      await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 5, null, {timeout: 30000});
+      await page.evaluate(() => document.querySelector('[data-appli="defi-conversions"]').click());
+      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("entete-defi-conversions").hidden
+        && document.querySelectorAll("#tableau tbody tr").length >= 5 && /Ceinture/.test(document.getElementById("tableau").innerText), null, {timeout: 30000});
+      await page.waitForTimeout(600);
+      m.largeur = await page.evaluate(() => document.documentElement.scrollWidth);
+      m.tableau = await page.evaluate(() => document.getElementById("tableau").innerText);
+      m.classe = await page.evaluate(() => document.getElementById("resume-classe").innerText);
+      if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-ma-classe.png`), fullPage: true});
+      await page.evaluate(() => [...document.querySelectorAll("#tableau button.lien-eleve")].find(x => x.textContent === "Noé").click());
+      await page.waitForTimeout(800);
+      await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
+      await page.waitForTimeout(600);
+      m.fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
+      if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Noe.png`)});
+      await ctx.close();
+
+      // 2. Mon espace de Rania.
+      const ctx2 = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      // (Un geste récent : sinon Mon espace demande « C'est toujours toi ? ».)
+      await ctx2.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Rania);
+      const espace = await ctx2.newPage();
+      espace.on("pageerror", e => m.erreurs.push("espace : " + String(e)));
+      await espace.goto(s.url + "/");
+      try {
+        await espace.waitForFunction(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return p && /étoile/.test(p.innerText); }, null, {timeout: 30000});
+      } catch (e) {
+        console.error("Mon espace :", m.erreurs, await espace.evaluate(() => document.body.innerText.slice(0, 1500)));
+        throw e;
+      }
+      await espace.waitForTimeout(500);
+      m.porte = await espace.evaluate(() => document.querySelector('.porte[data-cle="defi-conversions"]').innerText);
+      m.largeurEspace = await espace.evaluate(() => document.documentElement.scrollWidth);
+      if (SORTIE) await espace.screenshot({path: path.join(SORTIE, `${format}-mon-espace.png`), fullPage: true});
+      await ctx2.close();
+
+      // 3. L'appli, par le billet de Mon espace.
+      const ctx3 = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      const appli = await ctx3.newPage();
+      appli.on("pageerror", e => m.erreurs.push("appli : " + String(e)));
+      const envois = [];
+      await detourner(appli, s.url, envois);
+      const billet = (await (await fetch(s.url + "/api/eleve.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: s.codes.Lou, billet: true})})).json()).billet;
+      await appli.goto(`${SITE}/outils/conversions/defi_conversions.html#b=${encodeURIComponent(billet)}`);
+      await appli.waitForFunction(() => { const r = document.getElementById("suivi-repere"); return r && !r.hidden && /Lou/.test(r.textContent); }, null, {timeout: 30000});
+      await appli.waitForTimeout(800);
+      m.repere = await appli.evaluate(() => document.getElementById("suivi-repere").innerText);
+      m.retour = await appli.evaluate(() => { const r = document.getElementById("retour-site"); return [r.getAttribute("href"), r.textContent.trim()]; });
+      m.logo = await appli.evaluate(() => { const a = document.querySelector(".hautv > a"); return a ? a.offsetParent !== null : false; });
+      m.adresse = appli.url();
+      m.gagnees = await appli.evaluate(() => document.querySelectorAll(".ce-case.gagnee").length);
+      m.largeurAppli = await appli.evaluate(() => document.documentElement.scrollWidth);
+      m.cles = await appli.evaluate(() => Object.keys(localStorage).join(" "));
+      m.codeLou = s.codes.Lou;
+      if (SORTIE) await appli.screenshot({path: path.join(SORTIE, `${format}-appli.png`)});
+      // Un geste : la leçon d'une étoile à gagner, finie (« J'apprends ») — elle part au serveur.
+      await appli.click(".ce-case.aGagner");
+      await appli.waitForTimeout(300);
+      await appli.getByRole("button", {name: "J'apprends"}).click();
+      await appli.waitForTimeout(2500);
+      m.envois = envois.map(c => (c.lire ? {lire: true, version: c.version} : {base_revision: c.base_revision, version: c.parcours && c.parcours.version}));
+      await ctx3.close();
+    }
+  } finally {
+    await nav.close();
+    s.arreter();
+    site.close();
+  }
+  if (SORTIE) fs.writeFileSync(path.join(SORTIE, "mesures.json"), JSON.stringify(mesures, null, 2));
+  for (const [format, m] of Object.entries(mesures)) {
+    const vu = {ordinateur: 1366, telephone: 390}[format];
+    assert.deepEqual(m.erreurs, [], `${format} : aucune erreur de page`);
+    assert.equal(m.largeur, vu, `${format} : Ma classe, rien ne sort sur le côté`);
+    assert.equal(m.largeurEspace, vu, `${format} : Mon espace, rien ne sort sur le côté`);
+    assert.equal(m.largeurAppli, vu, `${format} : l'appli, rien ne sort sur le côté`);
+    assert.match(m.tableau, /Noé[\s\S]*Ceinture orange[\s\S]*3 étoiles sur/, `${format} : Noé, ceinture jaune gagnée, en orange`);
+    assert.match(m.tableau, /Rania[\s\S]*Ceinture jaune[\s\S]*7 étoiles sur/, `${format} : Rania, 7 étoiles de la jaune`);
+    assert.match(m.tableau, /Camille\s+—/, `${format} : Camille, rien reçu`);
+    assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
+    assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);
+    assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
+    assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
+    assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);
+    assert.equal(m.retour[0], "https://suivi.mathsgo.re/?retour=1", `${format} : elle mène à Mon espace (?retour=1 sous un code)`);
+    assert.equal(m.logo, false, `${format} : le logo du site est caché`);
+    assert.doesNotMatch(m.adresse, /#b=/, `${format} : le billet a quitté l'adresse`);
+    assert.equal(m.gagnees, 2, `${format} : les 2 étoiles de Lou, lues au serveur`);
+    assert.ok(!m.cles.includes(m.codeLou), `${format} : aucune clé ne dit le code`);
+    assert.ok(m.envois.some(e => e.lire && e.version === 3), `${format} : la lecture dit la version 3`);
+    assert.ok(m.envois.some(e => e.version === 3 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 3 (${JSON.stringify(m.envois)})`);
+  }
+  console.log("Défi conversions, lot 5 : recette des écrans réussie (ordinateur et téléphone).");
+})().catch(e => { console.error(e); process.exit(1); });

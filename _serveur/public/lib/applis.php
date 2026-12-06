@@ -637,6 +637,67 @@ const CATALOGUE_APPLIS = [
         'motifs' => [],
         'compteur' => null,
     ],
+    // Défi conversions (lot 5 de la reprise, 06/12/2026) : le serveur apprend
+    // l'appli. Après Automatismes (sans appli, jamais vue), donc juste après
+    // Défi calcul chez l'élève : l'ordre des tuiles (le calcul, puis
+    // les mesures). Comme toute appli neuve, elle n'est vue d'un élève que si
+    // le professeur l'a mise dans la liste de sa classe (ou ajoutée à
+    // l'élève) : FERMÉE À TOUS tant que personne ne l'ouvre (l'ouverture est
+    // le lot 6). Une ligne par élève, écrite par le moteur
+    // outils/conversions/defi_conversions_parcours.js (copie dans prof/,
+    // version 3) — des codes d'étoiles, des noms de faits, des entiers, des
+    // dates, null :
+    //   { version, epoque,
+    //     etoiles:   { "R1": [boîte, échéance, gagnée, ratés, perdue, leçon,
+    //                arrêts, retours, sorte, attente, dernier geste], … } — les
+    //                63 codes de la carte (le motif ci-dessous, gardé d'accord
+    //                avec CODES du moteur par un test) ;
+    //     faits:     { "R1": { "r:l13": [boîte, échéance, dernier geste], … } }
+    //                — une boîte par fait pour les 10 étoiles par cœur (139
+    //                faits, 40 au plus par étoile) ; un nom de fait n'est
+    //                jamais un texte libre : un repère (« r:l13 », « r:l13:nom »),
+    //                une relation entre deux unités (« u:cm-m »), un préfixe
+    //                (« p:déci »), une sorte de question (« s:regle ») ;
+    //     ceintures: [six dates ou null] — les ceintures gagnées ;
+    //     seances:   { "1": [jour, retours posés, justes, « Je tente » joués,
+    //                réussis, leçons finies, étoiles gagnées, perdues, secondes,
+    //                identifiant, ordre], … } — les 150 dernières. }
+    // Aucun prénom, aucune question, aucune réponse. Le pire cas (63 étoiles,
+    // 139 faits, 150 séances, chaque champ à sa plus grande largeur) : 368
+    // clés, 19 074 octets, sous les plafonds par défaut (2 000 / 40 000 ;
+    // _serveur/tests/parcours-pire-defi-conversions.json, mesuré par
+    // tests/defi-conversions-lot-5-serveur.test.mjs et relu par
+    // _serveur/tests/lancer.php). Version 3 : la plus
+    // basse acceptée à l'écriture et à la lecture (« version_min »), la seule
+    // (« version_max ») ; une page qui ne dit pas sa version en lisant vaut
+    // la version 2, refusée (« version_sans_declaration », comme Anzan) — la
+    // page attend de lire « version_min » avant d'envoyer quoi que ce soit :
+    // le site publié AVANT le FTP garde le travail sur l'appareil. SI UN JOUR
+    // LA VERSION MONTE, les trois bornes montent ensemble.
+    'defi-conversions' => [
+        'nom' => 'Défi conversions',
+        'description' => 'Convertir des mesures, ceinture après ceinture.',
+        'url' => 'https://mathsgo.re/outils/conversions/defi_conversions.html',
+        'ancre' => null,
+        'disponible' => true,
+        'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances'],
+        'mots' => [],
+        'motifs' => [
+            // Les 63 étoiles (CODES du moteur).
+            '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-e]|Q11b)\z/',
+            // Les faits des étoiles par cœur.
+            '/^(?:r:[a-z][0-9]{1,2}(?::nom)?|u:[mgLkcdaht]{1,3}-[mgLkcdaht]{1,3}|p:(?:milli|centi|déci|déca|hecto|kilo)|s:(?:regle|ranger|objet))\z/u',
+            // Les places des séances (1 à 150).
+            '/^[1-9]\d{0,2}\z/',
+        ],
+        // « Revenir à… » nomme une version par ce compte : les séances.
+        'compteur' => 'seances',
+        // Pas de réglage de classe au lot 5a (la ceinture de départ selon la
+        // classe viendra au lot 5b).
+        'version_min' => 3,
+        'version_sans_declaration' => 2,
+        'version_max' => 3,
+    ],
     // L'univers SPLAT! (lot « splat-suivi-3 », 07/10/2026), à la place de
     // « splat-equations », qui n'avait jamais servi : l'élève arrive sur la
     // carte des mondes, qui ouvre les trois outils. Une ligne par élève :
