@@ -92,6 +92,25 @@ function egaliteVraie(texte) {
   if (membres.some(v => v === null) || membres.length < 2) return null;
   return membres.every(v => proches(v, membres[0]));
 }
+// Lot 4e-B2 : les pourcentages et les équations en deux temps — « × 1,36 →
+// 136 % », « × 1,36 : hausse de 36 % », « 180 augmenté de 5 % = 189 »,
+// « 480 diminué de 25 % = 360 », « 3𝑥 = 40 − 13 = 27 » (le calcul du milieu
+// donne le nombre de droite, et ce nombre est a fois la solution). null : pas
+// une telle écriture.
+function ecritureB2(texte, calcul) {
+  const t = blanc(texte);
+  const nb = x => valeurDe(x);
+  let m;
+  if ((m = /^× ([\d ,]+) → ([\d ,]+) %$/.exec(t))) return proches(nb(m[1]) * 100, nb(m[2]));
+  if ((m = /^× ([\d ,]+) : (hausse|baisse) de ([\d ,]+) %$/.exec(t))) return proches(nb(m[1]) * 100, m[2] === "hausse" ? 100 + nb(m[3]) : 100 - nb(m[3]));
+  if ((m = /^([\d ,]+) (augmenté|diminué) de ([\d ,]+) % = ([\d ,]+)$/.exec(t))) return proches(nb(m[1]) * (m[2] === "augmenté" ? 100 + nb(m[3]) : 100 - nb(m[3])) / 100, nb(m[4]));
+  if ((m = /^(\d+)𝑥 = (.+) = ([−\d ,]+)$/.exec(t))) {
+    const [milieu, fin] = [evaluer(m[2]), evaluer(m[3])];
+    if (milieu === null || fin === null) return null;
+    return proches(milieu, fin) && (!Number.isFinite(Number(calcul && calcul.reponse)) || proches(Number(m[1]) * Number(calcul.reponse), fin));
+  }
+  return null;
+}
 // Lot 7e-2 (choix de Gwenaël) : la fraction d'une quantité s'écrit en mots,
 // sans signe = (« Une part, c’est 50 g. », « 1/10 de 500 g, c’est 50 g. »,
 // « La moitié de 14 L, c’est 7 L. ») : la phrase est vraie quand son nombre
@@ -263,7 +282,7 @@ function verifierEcris(cle, tire, lecon) {
     assert.equal(etape.texte.replace("□/□", CORE.CASE).split(CORE.CASE).length, 2, `${nom} : l'étape ${k + 1} a une case`);
     assert.ok(Number.isFinite(Number(etape.reponse)), `${nom} : l'étape ${k + 1} a une réponse`);
     const ecrite = avecReponse(etape.texte, etape.reponse, etape.ecrite);
-    assert.equal(egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
+    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
   // l'entier, puis le reste ; la dernière donne la dernière case.)
@@ -304,7 +323,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 212, "lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 223, "lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
@@ -327,7 +346,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     // (Le calcul de la leçon est, par définition, un calcul de la leçon.)
     const {calcul, ecris} = {calcul: lecon.calculs.ecris, ecris: lecon.ecris};
     const ecrite = avecReponse(ecris.etapes[0].texte, ecris.etapes[0].reponse, ecris.etapes[0].ecrite);
-    assert.equal(egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
+    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });
 });

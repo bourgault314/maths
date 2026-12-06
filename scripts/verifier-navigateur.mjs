@@ -179,6 +179,10 @@ export const RECETTES = [
   // étoiles jouées (la case en exposant, la racine, les deux cases de « Encadrer une racine », la touche
   // « − »), leurs aides, les deux écritures neuves mesurées, « On te montre » de « Encadrer une racine ».
   { fichier: "tests/defi-calcul-lot-4e-B1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot 4e-B2 de Défi calcul (06/12/2026) : « Pourcentages » et « La lettre et les équations » — la 4e
+  // finie (31 étoiles) ; les onze étoiles jouées (la virgule, la touche « − », les deux cases de
+  // « Développer avec un signe − », le signe tapé), leurs aides, « □/100 × 1 200 » empilé.
+  { fichier: "tests/defi-calcul-lot-4e-B2-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « parcours d'une étoile » de Défi calcul (05/12/2026) : J'apprends par cas, l'écran « Tu as vu tous les cas », le premier retour, les aides des décimaux.
   { fichier: "tests/defi-calcul-lot-parcours-etoile-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,

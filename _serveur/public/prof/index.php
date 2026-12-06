@@ -7223,6 +7223,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const d = calcul.donnees && calcul.donnees.d;
       // (Jamais un quotient de 0 : « 21 = 0 × 3 + 7 » ne parle à personne.)
       const p = calcul.donnees && calcul.donnees.p;
+      // (Lot 4e-B2 : « −2(𝑥 + 4) = □𝑥 + (□) », l'élève tape le signe — des
+      // cases négatives ; un signe changé, ou le nombre de la parenthèse
+      // recopié, sont des réponses fausses possibles.)
+      const signe = calcul.attendus.some(v => v < 0) || calcul.texte.includes("(" + "□)");
+      if (signe) {
+        const sb = calcul.b2 && typeof calcul.b2.sb === "number" ? calcul.b2.sb : null;
+        return [[y, x], [-x, y], [x, -y], [-x, -y], ...(sb !== null ? [[x, sb], [x, -sb]] : [])].filter(([a, b]) => !(a === x && b === y));
+      }
       return [[y, x], ...(d ? [[x - 1, y + d], [x, y + d]] : []), ...(typeof p === "number" ? [[x, p], [p, y], [x + 1, y], [x - 1, y]] : [])].filter(([a, b]) => a > 0 && b >= 0 && !(a === x && b === y));
     }
     const valeurs = [calcul.reponse, ...Object.values(calcul.donnees || {}).filter(v => typeof v === "number")];

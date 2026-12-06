@@ -4411,7 +4411,11 @@
     // Lot 4e-B1 (05/12/2026) : les puissances et les racines — les exposants
     // écrits en exposant (« 2⁵ », « 2¹⁰ »), la case en exposant (« 3^□ »),
     // la racine (« √81 »).
-    "^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]);
+    "^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹",
+    // Lot 4e-B2 (06/12/2026) : augmenter, diminuer, le coefficient
+    // (« 60 augmenté de 25 % = □ », « Hausse de 15 % : × □ », « × 0,92 :
+    // baisse de □ % »).
+    "augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;

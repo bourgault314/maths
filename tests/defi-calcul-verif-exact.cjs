@@ -107,7 +107,13 @@ function verifier(c) {
   if ((m = s.match(/^(\d+)\/(\d+) de ([\d.]+) [^,]*, c'est (□|[\d.]+) [^=]*$/))) s = `${m[1]}/${m[2]}*${m[3]} = ${m[4]}`;
   // (Lot 4e-A2 : « l'inverse de 5/3 », « 3/4 de 2/9 ».)
   s = s.replace(/l'inverse de (-?[\d.]+(?:\/\d+)?)/g, "(1:($1))").replace(/(\d+\/\d+) de (\d+\/\d+)/g, "($1)*($2)");
-  s = s.replace(/(\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
+  // (Lot 4e-B2 : le coefficient — « Hausse de 15 % : × □ », « × 0,92 :
+  // baisse de □ % » ; « 60 augmenté de 25 % », « 120 diminué de 75 % » ;
+  // le pourcentage cherché, « 18 = □ % de 60 ».)
+  s = s.replace(/^(Hausse|Baisse) de (□|[\d.]+) % : \* (□|[\d.]+)$/, (m, sens, t, k) => `1 ${sens === "Hausse" ? "+" : "-"} (${t})/100 = ${k}`)
+    .replace(/^\* (□|[\d.]+) : (hausse|baisse) de (□|[\d.]+) %$/, (m, k, sens, t) => `${k} = 1 ${sens === "hausse" ? "+" : "-"} (${t})/100`)
+    .replace(/([\d.]+) augment[ée] de (□|[\d.]+) %/g, "($1*(1+($2)/100))").replace(/([\d.]+) diminu[ée] de (□|[\d.]+) %/g, "($1*(1-($2)/100))");
+  s = s.replace(/(□|\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
   const cases = valeursDesCases(c);
   // (Lot 4e-B1 : « □ < √17 < □ » — deux entiers qui se suivent, le carré du
   // premier sous le nombre, celui du second au-dessus.)
