@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot mon-espace-insigne-ceinture
+lot defi-calcul-lot-ouvrir-4e
 genere_le 2026-12-06
 fichiers 78
 manifeste 4c94cf522377dad78e37e3cbcc86543dba6e953e84a4ff3475bd15ed4d3ea7ec
