@@ -79,11 +79,11 @@ const tenir = (cles, options) => P.normaliserParcours(cles.reduce((p, k) => pose
 // (Lot V2 « les étoiles coupées » : 169 étoiles — le CP 20, le CE1 26, le
 // CE2 23, le CM1 34, la 6e 23.)
 test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque ligne suit l'ordre de la carte", () => {
-  assert.equal(CARTE.ordre.length, 229); // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
+  assert.equal(CARTE.ordre.length, 232); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
   const rang = new Map(CARTE.ordre.map((k, i) => [k, i]));
   const dans = CARTE.lignes.flatMap(l => l.cles);
-  assert.equal(dans.length, 229); // (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus)
-  assert.equal(new Set(dans).size, 229, "aucune étoile dans deux lignes");
+  assert.equal(dans.length, 232); // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus)
+  assert.equal(new Set(dans).size, 232, "aucune étoile dans deux lignes");
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
   assert.equal(CARTE.lignes.length, 52); // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]);
@@ -139,7 +139,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 20, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 43, 0, 0], [6, true, 24, 0, 0], [7, true, 28, 0, 0], [8, true, 31, 0, 0]]); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi)
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 20, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 43, 0, 0], [6, true, 24, 0, 0], [7, true, 29, 0, 0], [8, true, 33, 0, 0]]); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi)
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -956,7 +956,7 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   p = P.normaliserParcours(p, {aujourdhui: J});
   for (let n = 0; n < 3; n += 1) p = apprendre(p, "A2-1", arretee(), plus(n - 3)).parcours;
   const r = P.resumeProf(p, CARTE, J);
-  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 229]); // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus)
+  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 232]); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus)
   const a1 = r.modules.find(m => m.id === "A1");
   // (Lot V2 : A1 a huit étoiles — les cinq neuves, jamais touchées.)
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir", "gris", "gris", "gris", "gris", "gris"], [3, 5, 0, 0, 0, 0, 0, 0], false, [0, 0, 1, 0, 0, 0, 0, 0]]);

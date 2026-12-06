@@ -49,8 +49,8 @@ function trouver(cle, forme, filtre = () => true) {
 test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées de L2, rien ne change dans les données", () => {
   const fiche = CORE.moduleDe("L2");
   assert.ok(fiche && fiche.construit, "L2 construit");
-  assert.equal(fiche.niveaux.length, 5); // (lot 4e-B2 : L2-4 et L2-5 dans les places suivantes)
-  assert.equal(fiche.enReserve, 3);
+  assert.equal(fiche.niveaux.length, 6); // (lot 4e-B2 : L2-4 et L2-5 dans les places suivantes ; lot « compléter le cycle 4 » : L2-6)
+  assert.equal(fiche.enReserve, 2);
   assert.equal(fiche.niveaux.length + fiche.enReserve, P.NIVEAUX.L2, "la taille de la progression ne bouge pas");
   assert.deepEqual(CLES.map(cle => espaces(CORE.niveauDe(cle).niveau.nom)), ["Réduire", "Développer : k(a𝑥 + b)", "Factoriser : k𝑥 + kb"]);
   CLES.forEach(cle => {
@@ -66,11 +66,11 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
-  assert.deepEqual(CORE.ORDRE.slice(-35, -31), ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-37, -33), ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 28);
+  assert.equal(etages(7).find(e => e.etage === 7).total, 29);
   assert.equal(P.reglagesParDefaut().palier, 8, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e");
 });
 
@@ -183,7 +183,7 @@ test("les erreurs connues : le 1 oublié, le signe oublié, la parenthèse oubli
   const facteur = trouver("L2-3", "f-facteur");
   voir(facteur, facteur.donnees.ka, 4);
   CLES.forEach(cle => { for (let g = 1; g <= 60; g += 1) tenter(cle, g).forEach(c => assert.equal(CORE.diagnostiquer(c, c.reponse, c.ecrite || ""), null, c.texte)); });
-  assert.equal(CORE.moduleDe("L2").erreurs.length, 8); // (lot 4e-B2 : quatre causes de la 4e)
+  assert.equal(CORE.moduleDe("L2").erreurs.length, 10); // (lot 4e-B2 : quatre causes de la 4e ; lot « compléter le cycle 4 » : deux de plus)
 });
 
 test("deux cases : corrigées case par case ; la bulle dit ce qui est juste puis la case fausse", () => {
@@ -277,7 +277,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261206-4"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261206-6"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

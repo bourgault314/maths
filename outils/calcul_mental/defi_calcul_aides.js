@@ -6758,19 +6758,23 @@
     o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i}); });
     const etape = o.masque ? (o.donne ? 2 : Math.min(2, o.etape || 0)) : 2;
     let groupes;
+    // (Les paires nulles d'une famille : ce qui reste d'abord, puis chaque
+    // tuile et son opposée, entourées.)
+    const apparier = liste => {
+      const pos = liste.filter(t => !t.neg);
+      const neg = liste.filter(t => t.neg);
+      const paires = Math.min(pos.length, neg.length);
+      const ordre = pos.slice(0, pos.length - paires).concat(neg.slice(paires));
+      for (let k = 0; k < paires; k += 1) ordre.push(Object.assign({paire: k, debut: true}, pos[pos.length - paires + k]), Object.assign({paire: k}, neg[k]));
+      return ordre;
+    };
     if (etape === 0) groupes = [tuiles];
     else {
-      const xs = tuiles.filter(t => t.x);
+      // (Lot « compléter le cycle 4 », « Réduire avec des négatifs » : les
+      // paires 𝑥 et −𝑥 aussi, dès que les 𝑥 sont ensemble — `pairesX`.)
+      const xs = o.pairesX ? apparier(tuiles.filter(t => t.x)) : tuiles.filter(t => t.x);
       const uns = tuiles.filter(t => !t.x);
-      if (etape === 1) groupes = [xs, uns];
-      else {
-        const pos = uns.filter(t => !t.neg);
-        const neg = uns.filter(t => t.neg);
-        const paires = Math.min(pos.length, neg.length);
-        const ordre = pos.slice(0, pos.length - paires).concat(neg.slice(paires));
-        for (let k = 0; k < paires; k += 1) ordre.push(Object.assign({paire: k, debut: true}, pos[pos.length - paires + k]), Object.assign({paire: k}, neg[k]));
-        groupes = [xs, ordre];
-      }
+      groupes = [xs, etape === 1 ? uns : apparier(uns)];
     }
     const ecart = 22;
     const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
@@ -6786,7 +6790,10 @@
       const debut = x;
       g.forEach(t => {
         s += t.x ? litTuile(x, y, tl, hx, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y + hx - tl, tl, tl, t.neg ? "−1" : "1", t.neg, 13);
-        if (t.debut) {
+        if (t.debut && t.x) {
+          s += `<rect x="${x - 4}" y="${y - 4}" width="${pas + tl + 8}" height="${hx + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
+            + `<text x="${x + (pas + tl) / 2}" y="${y + hx + 26}" text-anchor="middle" font-size="18" font-weight="800" fill="${orange}">= 0</text>`;
+        } else if (t.debut) {
           s += `<rect x="${x - 4}" y="${y + hx - tl - 4}" width="${pas + tl + 8}" height="${tl + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
             + `<text x="${x + (pas + tl) / 2}" y="${y + hx + 26}" text-anchor="middle" font-size="18" font-weight="800" fill="${orange}">= 0</text>`;
         }
@@ -6861,7 +6868,7 @@
       const cellule = (t, id) => ((o.cherche || []).includes(id) && !litTrouve(o, id) ? "un nombre à trouver" : t);
       return `Le tableau : sur le bord du haut, ${o.haut.map((t, i) => cellule(t, `h${i}`)).join(" et ")} ; sur le bord de gauche, ${cellule(o.k, "k")} ; dans les cases, ${o.cases.map((t, i) => cellule(t, `c${i}`)).join(" et ")}. ${ligne(o.ligne)}.`;
     }
-    if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
+    if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
     return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }

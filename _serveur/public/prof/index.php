@@ -7239,7 +7239,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Lot 6 : une réponse en fraction à deux cases garde sa valeur exacte,
     // 6/5 ou 7/3 — arrondie au millième, 7/3 ne se reconnaîtrait plus.)
     const exacte = Boolean(CALCUL_CORE.aFractionACases && CALCUL_CORE.aFractionACases(calcul.texte));
-    const ajouter = v => { if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v !== calcul.reponse) trouves.add(exacte ? v : Math.round(v * 1000) / 1000); };
+    // (Lot « compléter le cycle 4 » : avec des relatifs, une réponse fausse
+    // peut être négative — « −5 − (−3) » lu « −5 − 3 » donne −8.)
+    const relatif = /^R\d+$/.test(String(calcul.module));
+    const ajouter = v => { if (typeof v === "number" && Number.isFinite(v) && (v >= 0 || relatif) && v !== calcul.reponse) trouves.add(exacte ? v : Math.round(v * 1000) / 1000); };
     valeurs.forEach(v => {
       for (let k = -3; k <= 3; k += 1) ajouter(v * Math.pow(10, k));
       [1, 2, 10, 20, 100, 1000].forEach(d => { ajouter(v + d); ajouter(v - d); });

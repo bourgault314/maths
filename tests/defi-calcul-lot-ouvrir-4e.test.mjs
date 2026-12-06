@@ -30,7 +30,7 @@ test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e »
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.equal(sans.etages[7].total, 31);
+  assert.equal(sans.etages[7].total, 33);
   const sept = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 7});
   assert.deepEqual(sept.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
 });
@@ -46,11 +46,11 @@ test("le serveur : 8 en tête (le défaut, il ne s'écrit pas), 7 s'écrit ; l'a
 
 test("la page : le cache monté ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit|completer-cycle4)$/m);
 });
 
 test("relecture Codex : −1 est une réponse fausse reconnue ; « 5 % de 60 = 6 ÷ 2 = 3 », une égalité vraie", () => {

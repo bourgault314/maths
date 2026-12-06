@@ -2204,7 +2204,7 @@
     "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1",
     // (Lot 5e-B2, 03/12/2026 : « Décomposer avec les tables » au bout de sa
     // ligne, puis la ligne des décimaux, dans son ordre.)
-    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2",
+    "M4-9", "D11-2", "D13-1", "D15-1", "D15-2", "D14-2",
     // (Lot 5e-C1, 03/12/2026 : la ligne des fractions et des pourcentages,
     // puis le début de celle de la lettre, chacune dans son ordre.)
     "F10-2", "P1-2", "P2-2", "L1-1", "L1-2",
@@ -2220,11 +2220,14 @@
     "R5-1", "R5-2", "R5-3", "R6-1", "R6-2",
     // (Lot 4e-A2 : « Fractions : × et ÷ ».)
     "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1",
+    // (Lot « compléter le cycle 4 » : « Les quatre opérations sur les
+    // fractions », venue de la 3e, au bout de sa ligne.)
+    "F15-2",
     // (Lot 4e-B1 : « Puissances », « Puissances de 10 et racines ».)
     "X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2",
     // (Lot 4e-B2 : « Pourcentages », « La lettre et les équations » — la
     // fin de la 4e.)
-    "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-4", "L2-5"
+    "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2304,7 +2307,7 @@
       // (Lot 5e-B2 : « Décomposer avec les tables » au bout de la ligne des
       // carrés ; la ligne des décimaux.)
       Object.freeze(["Tables, carrés et cubes", Object.freeze(["X1-1", "X1-2", "X1-3", "M4-9"])]),
-      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2"])]),
+      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2", "D14-2"])]),
       // (Lot 5e-C1 : les fractions et les pourcentages ; la lettre — ses
       // équations et son calcul littéral viendront au lot 5e-C2.)
       Object.freeze(["Fractions et pourcentages", Object.freeze(["F10-2", "P1-2", "P2-2"])]),
@@ -2317,13 +2320,13 @@
     // Les autres lignes viennent aux lots 4e-A2, 4e-B1 et 4e-B2.
     8: Object.freeze([
       Object.freeze(["Relatifs\u00a0: × et ÷", Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2"])]),
-      Object.freeze(["Fractions\u00a0: × et ÷", Object.freeze(["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"])]),
+      Object.freeze(["Fractions\u00a0: × et ÷", Object.freeze(["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2"])]),
       // (Lot 4e-B1.)
       Object.freeze(["Puissances", Object.freeze(["X2-1", "X2-2", "X7-1", "X7-2"])]),
       Object.freeze(["Puissances de 10 et racines", Object.freeze(["X4-1", "X4-2", "X3-1", "X3-2"])]),
       // (Lot 4e-B2 : la fin de la 4e.)
       Object.freeze(["Pourcentages", Object.freeze(["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"])]),
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "E1-2", "E1-3", "L2-4", "L2-5"])])
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -5510,13 +5513,16 @@
 
   // Un niveau tiré dans des viviers fixes, par écriture (comme M1) :
   // `viviers` {forme: [calculs]}, `parts` les proportions des écritures.
-  function vivierNiveau(viviers, parts) {
+  // (Lot « compléter le cycle 4 » : `casDe` dit dans quel vivier compte un
+  // imposé, quand les viviers ne sont pas rangés par écriture — D14-2, par
+  // cas d'origine.)
+  function vivierNiveau(viviers, parts, casDe = c => c.forme) {
     const formes = Object.keys(viviers);
     return function composer(rng, total, imposes) {
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = formes.flatMap((forme, i) => {
-        const deja = imposes.filter(c => c.forme === forme).length;
+        const deja = imposes.filter(c => casDe(c) === forme).length;
         return melanger(rng, viviers[forme]).filter(c => !pris.has(c.cle)).slice(0, Math.max(0, nombres[i] - deja));
       });
       return [...tires, ...imposes];
@@ -17223,6 +17229,131 @@
       })
     }
   ];
+  // ------------------------------------------------- D14-2 : décimaux, les quatre opérations (lot « compléter le cycle 4 »)
+  // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël) : une étoile
+  // neuve de 5e, au bout de « Décimaux : × et ÷ », dans la place D14-2
+  // (libre depuis le lot « la 6e complète », jamais jouée) — aucune donnée
+  // d'élève ne change. Une opération par calcul, à une ou deux décimales
+  // (automatismes 5e-06, 5e-07), chacune deux fois (8 calculs), un cas
+  // forcé pour chaque calcul :
+  //  - additionner : avec un échange (2,7 + 1,4), dixièmes et centièmes ;
+  //  - soustraire : je casse une unité (3,4 − 0,8), dixièmes et centièmes ;
+  //  - multiplier : par un chiffre (0,6 × 7), par un décimal (0,3 × 0,4) ;
+  //  - diviser : par un chiffre (4,8 ÷ 4), par un décimal (12 ÷ 0,5).
+  // Les calculs viennent des étoiles qui apprennent chaque opération
+  // (« Additionner / Soustraire avec un échange de dixièmes », « … :
+  // dixièmes et centièmes », « Décimal × un chiffre », « Décimal ×
+  // décimal », « Décimal ÷ un chiffre ») ; leurs aides, leurs phrases et
+  // leurs erreurs aussi. Le calcul garde son étoile d'origine dans
+  // `origine` ; `deMelange` le rend tel qu'il était pour ses aides. Diviser
+  // par un décimal : des nombres que « Diviser par 0,1 ; 0,5 ; 0,25 » et
+  // « Diviser par un décimal » (même ligne) n'ont pas — deux étoiles d'une
+  // ligne n'ont aucun calcul commun.
+  const MELANGE_FORMES = Object.freeze({"+": "dm-plus", "−": "dm-moins", "×": "dm-fois", "÷": "dm-div"});
+  const melangeIci = (cas, op) => c => Object.freeze(Object.assign({}, c, {
+    module: "D14", niveau: 2, forme: MELANGE_FORMES[op],
+    cle: c.cle.replace(/^D(\d+)-\d+-/, "D14-2-$1-"),
+    origine: Object.freeze({module: c.module, niveau: c.niveau, forme: c.forme, cle: c.cle, cas})
+  }));
+  // (Le calcul tel que son étoile d'origine le fabrique : la leçon garde
+  // son niveau 0.)
+  const deMelange = c => {
+    if (!c || !c.origine) return c;
+    const o = c.origine;
+    return Object.freeze(Object.assign({}, c, {module: o.module, forme: o.forme, cle: o.cle, origine: undefined},
+      c.niveau === 0 ? {niveau: 0, deNiveau: o.niveau} : {niveau: o.niveau}));
+  };
+  const estMelange = c => Boolean(c && c.origine && c.module === "D14");
+  function melangeVivier() {
+    const decimal = x => !Number.isInteger(x);
+    const ligne = new Set([D112_VIVIER, D13_VIVIER, D151_VIVIER, D152_VIVIER].flatMap(v => Object.values(v).flat()).map(c => c.texte));
+    const parDecimal = [];
+    const ajoute = c => { if (!ligne.has(c.texte) && lisible(c.donnees.x, c.donnees.q)) parDecimal.push(c); };
+    [9.5, 10, 11, 12, 13, 14, 15].forEach(x => ajoute(d15Calcul(1, "div-demi", x, 0.5)));
+    [7, 8, 10].forEach(x => ajoute(d15Calcul(1, "div-quart", x, 0.25)));
+    entre(2, 9).forEach(M => entre(11, 20).forEach(q => {
+      if (M === 5 || M * q >= 100 || !sans69(M * q) || (M * q) % 10 === q % 10) return;
+      ajoute(d15Calcul(2, "dixiemes", exact(M * q / 10), M / 10));
+    }));
+    const v = {
+      echange: D6_LISTES[2].filter(c => decimal(c.donnees.a) && decimal(c.donnees.b) && decimal(c.donnees.r)).map(melangeIci("avec un échange", "+")),
+      plusCentiemes: D6_LISTES[3].map(melangeIci("dixièmes et centièmes", "+")),
+      casse: D7_LISTES[2].filter(c => decimal(c.donnees.a) && decimal(c.donnees.r)).map(melangeIci("je casse une unité", "−")),
+      moinsCentiemes: D7_LISTES[3].filter(c => decimal(c.donnees.a)).map(melangeIci("dixièmes et centièmes", "−")),
+      foisChiffre: Object.values(D11_VIVIER).flat().map(melangeIci("par un chiffre", "×")),
+      foisDecimal: Object.values(D12_VIVIER).flat().map(melangeIci("par un décimal", "×")),
+      divChiffre: [...D14_VIVIER.rangs, ...D14_VIVIER.dixiemes].map(melangeIci("par un chiffre", "÷")),
+      divDecimal: parDecimal.map(melangeIci("par un décimal", "÷"))
+    };
+    // (Une ou deux décimales, le résultat aussi : 0,9 × 0,05 = 0,045 reste
+    // à « Décimal × décimal ».)
+    const court = c => decimalesDe(c.reponse) <= 2 && !ligne.has(c.texte);
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.filter(court))])));
+  }
+  const MELANGE_VIVIER = melangeVivier();
+  const melangeDe = texte => {
+    const trouve = Object.values(MELANGE_VIVIER).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`D14-2 : ${texte}`);
+    return trouve;
+  };
+  // Les fiches d'origine, et le J'écris de chacune (« Additionner » et
+  // « Soustraire » n'en ont pas : le J'écris de la leçon reste).
+  const MELANGE_FICHES = Object.freeze({D6, D7, D11, D12, D14: Object.assign({}, D14), D15});
+  const MELANGE_ECRIS = Object.freeze({D11: rangEcris, D14: rangEcris, D12: d12Ecris, D15: recetteD15});
+  const recetteMelange = c => {
+    const o = deMelange(c);
+    const recette = MELANGE_ECRIS[o.module];
+    return recette ? recette(o) : null;
+  };
+  const MELANGE_RANGS = Object.freeze({"dm-plus": 0, "dm-moins": 1, "dm-fois": 2, "dm-div": 3});
+  // (Ce qui revient à tour de rôle : l'étoile d'origine, numérotée, pour
+  // que six tours de suite passent par les six — la page du professeur
+  // cherche l'exemple d'une erreur en six tours ; le cas reste forcé dans
+  // « Je tente », par le second axe.)
+  const MELANGE_TOURS = Object.freeze({D6: 1, D7: 2, D11: 3, D14: 4, D12: 5, D15: 6});
+  // Les causes : celles de chaque étoile d'origine, sous des numéros du
+  // module D14 (1 et 2, les siennes ; 3 et 4 « Décimal × un chiffre » ; 5 à
+  // 7 « Additionner » ; 8 à 10 « Soustraire » ; 11 et 12 « Décimal ×
+  // décimal » ; 13 à 15 « Diviser par un décimal »). Une cause ne vaut que
+  // pour les calculs de son étoile.
+  const MELANGE_ERREURS = (() => {
+    const deLa = (modules, e, c) => Object.freeze(Object.assign({}, e, {c,
+      test: (calcul, ...reste) => (estMelange(calcul) ? modules.includes(calcul.origine.module) && e.test(deMelange(calcul), ...reste) : modules.includes("D14") && e.test(calcul, ...reste)),
+      retour: (calcul, ...reste) => e.retour(deMelange(calcul), ...reste)
+    }));
+    return Object.freeze([
+      deLa(["D14", "D11"], D14_ERREURS[0], 1), deLa(["D14"], D14_ERREURS[1], 2),
+      deLa(["D11"], RANG_CAUSES[1], 3), deLa(["D11"], RANG_CAUSES[2], 4),
+      ...D6_ERREURS.map((e, i) => deLa(["D6"], e, 5 + i)),
+      ...D7_ERREURS.map((e, i) => deLa(["D7"], e, 8 + i)),
+      ...D12_ERREURS.map((e, i) => deLa(["D12"], e, 11 + i)),
+      ...D15_ERREURS.map((e, i) => deLa(["D15"], e, 13 + i))
+    ]);
+  })();
+  {
+    const par = nom => c => {
+      const o = deMelange(c);
+      const fiche = estMelange(c) ? MELANGE_FICHES[o.module] : MELANGE_FICHES.D14;
+      return fiche[nom](o);
+    };
+    Object.assign(D14, {
+      erreurs: MELANGE_ERREURS,
+      image: par("image"), aide: par("aide"), phrase: par("phrase"), manipulation: par("manipulation"),
+      difficulte: c => (estMelange(c) ? 100000 + MELANGE_RANGS[c.forme] * 10000 + Math.min(9999, par("difficulte")(c)) : rangDifficulte(c))
+    });
+  }
+  D14.niveaux.push({
+    n: 2, titre: "les quatre opérations", nom: "Décimaux : les quatre opérations", palier: 7, type: "P",
+    composer: vivierNiveau(MELANGE_VIVIER, [1, 1, 1, 1, 1, 1, 1, 1], c => Object.keys(MELANGE_VIVIER).find(k => MELANGE_VIVIER[k].some(x => x.cle === c.cle))),
+    imposes: [melangeDe("3,4 − 0,8 = □"), melangeDe("12 ÷ 0,5 = □")],
+    apprends: apprendsRecette({
+      fiche: D14, recette: recetteMelange,
+      represente: pourApprendre(melangeDe("2,7 + 1,4 = □")), ecris: pourApprendre(melangeDe("0,3 × 0,4 = □")),
+      consigne: "D’abord, je regarde l’opération : une addition. Les dixièmes avec les dixièmes : 10 dixièmes font 1 unité.",
+      bilan: "D’abord, je regarde l’opération. + et − : les unités avec les unités, les dixièmes avec les dixièmes. 2,7 + 1,4 = 4,1. × et ÷ : je compte dans le bon rang. 0,3 × 0,4 = 0,12 : un dixième d’un dixième, c’est un centième. 4,8 ÷ 4 = 1,2."
+    })
+  });
+  D14.enReserve = 1;
   const decMethode = calcul => majuscule(moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
 
   // ============================================ lot 5e-C1 (03/12/2026) : fractions et pourcentages, remplacer la lettre
@@ -18694,6 +18825,47 @@
       // Le facteur manquant est positif : (−3) × □ = −21 ; □ × (−6) = −42.
       v["m-manque-pos"].push(mulManquant("m-manque-pos", -b, 1, -p), mulManquant("m-manque-pos", -b, 0, -p));
     }));
+    // (Lot « compléter le cycle 4 », 06/12/2026, choix de Gwenaël : des
+    // décimaux aussi — « −4,8 ÷ 4 », « 3,5 ÷ (−0,5) », « (−0,5) × □ = 3 ».
+    // Ils entrent dans les quatre sortes (le signe de la réponse) ; un
+    // quotient et un facteur manquant décimaux tombent dans chaque « Je
+    // tente » (AXES_TENTATIVE) : il ne s'allonge pas. Un quotient sur
+    // quatre environ : les tables restent le gros du travail.)
+    const dec = c => Object.freeze(Object.assign({}, c, {donnees: Object.freeze(Object.assign({}, c.donnees, {dec: true}))}));
+    const signeQ = (dividende, diviseur) => (dividende / diviseur < 0 ? "m-quot-neg" : "m-quot-pos");
+    const signeM = (connu, produit) => (produit / connu < 0 ? "m-manque-neg" : "m-manque-pos");
+    // Un décimal ÷ un chiffre : −4,8 ÷ 4 = −1,2 ; 2,4 ÷ (−3) = −0,8 ;
+    // −3,6 ÷ (−4) = 0,9.
+    [0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 1.2, 1.3, 1.4, 1.6].forEach((q, i) => entre(2, 6).forEach((b, j) => {
+      const p = exact(q * b);
+      if (Number.isInteger(p) || (i + j) % 2) return;
+      const k = (i + 2 * j) % 3;
+      const [dd, dv] = k === 0 ? [-p, b] : k === 1 ? [p, -b] : [-p, -b];
+      v[signeQ(dd, dv)].push(dec(mulQuotient(signeQ(dd, dv), dd, dv)));
+    }));
+    // Diviser par 0,5 ou 0,2 : 3,5 ÷ (−0,5) = −7 ; −1,6 ÷ (−0,2) = 8.
+    [[0.5, [3, 4, 5, 6, 7, 9]], [0.2, [3, 4, 6, 7, 8, 9]]].forEach(([d, qs]) => qs.forEach((q, i) => {
+      const p = exact(q * d);
+      const [dd, dv] = i % 3 === 0 ? [p, -d] : i % 3 === 1 ? [-p, d] : [-p, -d];
+      v[signeQ(dd, dv)].push(dec(mulQuotient(signeQ(dd, dv), dd, dv)));
+    }));
+    // Le facteur manquant : (−0,5) × □ = 3 → −6 ; □ × 4 = −2,8 → −0,7.
+    [[0.5, [3, 4, 7, 8, 9]], [0.2, [3, 4, 6, 7]]].forEach(([d, xs]) => xs.forEach((x, i) => {
+      const p = exact(x * d);
+      // (Le produit entier : 0,5 × 8 = 4 ; sinon un décimal.)
+      const connu = i % 2 ? d : -d;
+      const produit = i % 3 === 1 || connu > 0 ? -p : p;
+      v[signeM(connu, produit)].push(dec(mulManquant(signeM(connu, produit), connu, i % 2, produit)));
+    }));
+    [0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 1.2].forEach((x, i) => [3, 4, 5, 6].forEach((b, j) => {
+      if ((i + j) % 3) return;
+      const p = exact(x * b);
+      if (Number.isInteger(p)) return;
+      // (Jamais deux positifs : un relatif dans chaque calcul.)
+      const k = (i + 2 * j) % 3;
+      const [connu, produit] = k === 0 ? [b, -p] : k === 1 ? [-b, p] : [-b, -p];
+      v[signeM(connu, produit)].push(dec(mulManquant(signeM(connu, produit), connu, (i + 2 * j) % 2, produit)));
+    }));
     Object.keys(v).forEach(k => { v[k] = v[k].filter(mulSansRecopie); });
     return mulFige(v);
   }
@@ -18750,25 +18922,84 @@
     [[4, -2, 5], [-4, 3, 7]].forEach(t => v["m-trois-impair"].push(mulProduit("R5", 3, "m-trois-impair", t)));
     return mulFige(v);
   }
-  // R6-1 : la somme et le produit, de petits nombres (12 au plus pour une
-  // somme : les jetons ; tables de 2 à 9 pour un produit).
-  function som1Vivier() {
-    const v = {"s-somme-neg": [], "s-produit-neg": [], "s-somme-contr": [], "s-produit-contr": []};
+  // R6-1 « Les quatre opérations » (lot « compléter le cycle 4 »,
+  // 06/12/2026, choix de Gwenaël : « une étoile difficile, qui couvre tous
+  // les cas de signes » ; avant, « Somme ou produit ? »). Une seule
+  // opération par calcul, des entiers ; chaque opération est une sorte
+  // (deux calculs), et son cas de signes tombe une fois chacun
+  // (AXES_TENTATIVE, `cas`) :
+  //  - + : deux négatifs (−7 + (−5)) ; signes contraires (9 + (−14), −5 + 12) ;
+  //  - − : moins un négatif (−8 − (−3), 4 − (−6)) ; un résultat négatif (3 − 11) ;
+  //  - × : deux négatifs (−3 × (−9)) ; signes contraires (6 × (−4)) ;
+  //  - ÷ : deux négatifs (−36 ÷ (−4)) ; signes contraires (42 ÷ (−6)).
+  // Le neuvième calcul est le PIÈGE (PIEGES_TENTATIVE) : les mêmes nombres
+  // qu'un autre calcul de la série, dans une autre opération (−8 − (−3),
+  // puis −8 × (−3)). Les sommes : 12 au plus (les jetons) ; les produits et
+  // les quotients : les tables de 2 à 9.
+  const o4Cas = (c, cas) => Object.freeze(Object.assign({}, c, {donnees: Object.freeze(Object.assign({}, c.donnees, {cas}))}));
+  // Le quotient, comme « Diviser » (mulQuotient), dans le module R6.
+  function o4Quotient(dividende, diviseur) {
+    const q = exact(dividende / diviseur);
+    const texte = `${relS(dividende)} ÷ ${mulFacteur(diviseur, 1)} = ${CASE}`;
+    return mulFaire("R6", 1, "o4-div", texte, q, {dividende, diviseur, produit: dividende, connu: diviseur, quotient: true, r: q, abs: Math.abs(q),
+      cas: Math.sign(dividende) === Math.sign(diviseur) ? "deux négatifs" : "signes contraires"});
+  }
+  const o4Somme = (x, y) => {
+    const c = o4Cas(relExpression("R6", 1, "o4-plus", [relT(x), relT(y, "+", y < 0)]), x < 0 && y < 0 ? "deux négatifs" : "signes contraires");
+    // (La distance à zéro, comme le quotient : la page du professeur en tire
+    // l'exemple de « la règle du produit dans une somme », −5 + (−7) → 12.)
+    return Object.freeze(Object.assign({}, c, {donnees: Object.freeze(Object.assign({}, c.donnees, {abs: Math.abs(exact(x + y))}))}));
+  };
+  const o4Difference = (x, y) => {
+    const c = relExpression("R6", 1, "o4-moins", [relT(x), relT(y, "−", y < 0)]);
+    return o4Cas(c, y < 0 ? "moins un négatif" : "un résultat négatif");
+  };
+  const o4Produit = (x, y) => mulProduit("R6", 1, "o4-fois", [x, y], {tete: true,
+    extra: {somme: exact(x + y), cas: x < 0 && y < 0 ? "deux négatifs" : "signes contraires"}});
+  // (Un calcul qui ne se recopie pas, ni 0 ni ±1 — sauf le quotient, qui
+  // vaut au moins 2.)
+  const o4Bon = c => c.reponse !== 0 && Math.abs(c.reponse) >= 2 && (c.donnees.termes ? relSansRecopie(c) : mulSansRecopie(c));
+  function quatreOpsVivier() {
+    const v = {"o4-plus": [], "o4-fois": [], "o4-moins": [], "o4-div": []};
+    const garder = c => { if (o4Bon(c)) v[c.forme].push(c); };
     entre(2, 12).forEach(a => entre(2, 12).forEach(b => {
       if (a === b) return;
-      v["s-somme-neg"].push(relExpression("R6", 1, "s-somme-neg", [relT(-a), relT(-b, "+", true)]));
-      const contraire = (a + b) % 2 ? [relT(-a), relT(b, "+")] : [relT(a), relT(-b, "+", true)];
-      const c = relExpression("R6", 1, "s-somme-contr", contraire);
-      // (« −10 + 11 = 1 » : trop peu.)
-      if (relSansRecopie(c) && Math.abs(c.reponse) >= 2) v["s-somme-contr"].push(c);
+      // + deux négatifs ; + signes contraires (le négatif d'un côté ou de
+      // l'autre).
+      if (a + b <= 20) garder(o4Somme(-a, -b));
+      garder((a + b) % 2 ? o4Somme(-a, b) : o4Somme(a, -b));
+      // − moins un négatif (le départ positif ou négatif, 14 jetons au
+      // plus) ; − un résultat négatif (un petit moins un grand).
+      [a, -a].forEach(x => { if (rel3Colonnes(x, -b) <= 14) garder(o4Difference(x, -b)); });
+      if (b > a) garder(o4Difference(a, b));
     }));
     entre(2, 9).forEach(a => entre(2, 9).forEach(b => {
       if (a === b) return;
-      v["s-produit-neg"].push(mulProduit("R6", 1, "s-produit-neg", [-a, -b], {tete: true, extra: {somme: -a - b}}));
-      const contr = (a + b) % 2 ? [-a, b] : [a, -b];
-      v["s-produit-contr"].push(mulProduit("R6", 1, "s-produit-contr", contr, {tete: true, extra: {somme: exact(contr[0] + contr[1])}}));
+      garder(o4Produit(-a, -b));
+      garder((a + b) % 2 ? o4Produit(-a, b) : o4Produit(a, -b));
+      const p = a * b;
+      garder(o4Quotient(-p, -b));
+      garder((a + 2 * b) % 3 === 0 ? o4Quotient(-p, b) : o4Quotient(p, -b));
     }));
     return mulFige(v);
+  }
+  // Le piège : les mêmes nombres qu'un calcul pris, dans une autre
+  // opération — les calculs possibles (aucun : ce calcul n'en a pas).
+  // « −8 − (−3) » → « −8 + (−3) », « −8 × (−3) » ; « −36 ÷ (−4) » → « −36 −
+  // (−4) »… Chacun suit les règles de l'étoile : un cas de signes de la
+  // liste, rien qui se recopie, une autre réponse que son modèle.
+  function o4Echos(calcul) {
+    const d = calcul.donnees;
+    const paire = d.termes ? [d.termes[0].v, d.termes[1].v] : d.quotient ? [d.dividende, d.diviseur] : d.facteurs;
+    if (!paire || paire.length !== 2) return [];
+    const [x, y] = paire;
+    const possibles = [];
+    if (calcul.forme !== "o4-plus" && (x < 0 || y < 0) && Math.abs(x) <= 12 && Math.abs(y) <= 12) possibles.push(o4Somme(x, y));
+    if (calcul.forme !== "o4-moins" && (y < 0 ? rel3Colonnes(x, y) <= 14 : x > 0 && y > x && y <= 12)) possibles.push(o4Difference(x, y));
+    if (calcul.forme !== "o4-fois" && (x < 0 || y < 0) && Math.abs(x) <= 9 && Math.abs(y) <= 9 && Math.abs(x) >= 2 && Math.abs(y) >= 2) possibles.push(o4Produit(x, y));
+    if (calcul.forme !== "o4-div" && (x < 0 || y < 0) && Math.abs(y) >= 2 && Math.abs(y) <= 9 && Number.isInteger(x / y)) possibles.push(o4Quotient(x, y));
+    return possibles.filter(c => o4Bon(c) && !memeNombre(c.reponse, calcul.reponse))
+      .map(c => Object.freeze(Object.assign({}, c, {donnees: Object.freeze(Object.assign({}, c.donnees, {piege: calcul.texte}))})));
   }
   // R6-2 : deux étapes avec des relatifs ; l'escalier de la 5e (lot 5e-B1).
   // Un nombre négatif après un signe s'écrit entre parenthèses
@@ -18868,7 +19099,7 @@
     forcer("e-quot-g", op("+", op("÷", -24, 4), 9));
     return mulFige(v);
   }
-  const MUL_VIVIERS = Object.freeze({"R5-1": mul1Vivier(), "R5-2": mul2Vivier(), "R5-3": mul3Vivier(), "R6-1": som1Vivier(), "R6-2": ench2Vivier()});
+  const MUL_VIVIERS = Object.freeze({"R5-1": mul1Vivier(), "R5-2": mul2Vivier(), "R5-3": mul3Vivier(), "R6-1": quatreOpsVivier(), "R6-2": ench2Vivier()});
   // Un calcul d'un vivier, par son texte (les imposés, la leçon).
   function mulDe(cleNiveau, texte) {
     const trouve = Object.values(MUL_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
@@ -18879,7 +19110,10 @@
 
   // ------------------------------------------------- les dessins
   const mulCle2 = calcul => `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau || calcul.niveau}`;
-  const estSomme6 = calcul => calcul.module === "R6" && /^s-somme/.test(calcul.forme);
+  // (Lot « compléter le cycle 4 » : dans « Les quatre opérations »,
+  // l'addition et la soustraction se font avec les jetons, comme en 5e.)
+  const estSomme6 = calcul => calcul.module === "R6" && (calcul.forme === "o4-plus" || calcul.forme === "o4-moins");
+  const estDifference6 = calcul => calcul.module === "R6" && calcul.forme === "o4-moins";
   const estEnch = calcul => Boolean(calcul.lignes) && calcul.module === "R6";
   // Les facteurs comptés : chaque facteur, le nombre de facteurs négatifs,
   // le produit des distances ; avec un seul facteur négatif et de petits
@@ -18906,6 +19140,14 @@
   }
   function mulImage(calcul) {
     if (estEnch(calcul)) return Object.freeze(prioImage(calcul));
+    if (estDifference6(calcul)) {
+      // (Comme « Soustraire un relatif » : je retire ; s'il manque des
+      // jetons, j'ajoute des paires.)
+      const [t0, t1] = calcul.donnees.termes;
+      const memeSigne = Math.sign(t0.v) === Math.sign(t1.v);
+      const manque = memeSigne ? Math.max(0, Math.abs(t1.v) - Math.abs(t0.v)) : Math.abs(t1.v);
+      return Object.freeze({outil: "jetons-relatifs", soustraire: true, depart: t0.v, retire: t1.v, paires: manque, reste: calcul.reponse});
+    }
     if (estSomme6(calcul)) {
       const [a, b] = calcul.donnees.apports;
       return Object.freeze({outil: "jetons-relatifs", a, b, reste: calcul.reponse});
@@ -18918,10 +19160,15 @@
   const mulSigne = n => (n % 2 ? `${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : le produit est négatif` : `${n} facteurs négatifs : le produit est positif`);
   function mulPhrase(calcul) {
     if (estEnch(calcul)) return c1Phrase(calcul);
+    if (estDifference6(calcul)) {
+      const [t0, t1] = calcul.donnees.termes;
+      return fr(`Regarde : c’est une soustraction. Soustraire ${relS(t1.v)}, c’est ajouter ${relS(-t1.v)}. ${relResolu(calcul).replace(/ = [^=]*$/, "")} = ${relS(t0.v)} + ${relDansCase(-t1.v)} = ${relS(calcul.reponse)}.`);
+    }
     if (estSomme6(calcul)) return relPhraseSomme(calcul);
     const d = calcul.donnees;
     if (d.quotient) {
-      return fr(`Regarde : ${mulProduitTexte([d.connu, calcul.reponse])} = ${relS(d.produit)}, donc ${relResolu(calcul)}.`);
+      const debut = calcul.module === "R6" ? "c’est un quotient. " : "";
+      return fr(`Regarde : ${debut}${mulProduitTexte([d.connu, calcul.reponse])} = ${relS(d.produit)}, donc ${relResolu(calcul)}.`);
     }
     if (d.trou !== undefined) {
       const facteurs = d.trou === 0 ? [calcul.reponse, d.connu] : [d.connu, calcul.reponse];
@@ -18932,9 +19179,10 @@
       const {nombre, taille} = im.paquets;
       return fr(`Regarde : ${nombre} paquets de ${taille} jetons −, cela fait ${f(nombre * taille)} jetons −. ${relResolu(calcul)}.`);
     }
-    return fr(`Regarde : ${mulSigne(im.negatifs)}. ${im.distance} = ${f(im.grandeur)}. ${relResolu(calcul)}.`);
+    const debut = calcul.module === "R6" ? "c’est un produit. " : "";
+    return fr(`Regarde : ${debut}${mulSigne(im.negatifs)}. ${im.distance} = ${f(im.grandeur)}. ${relResolu(calcul)}.`);
   }
-  // La somme de « Somme ou produit ? » : les jetons, comme « Ajouter deux
+  // L'addition des « Quatre opérations » : les jetons, comme « Ajouter deux
   // relatifs ».
   function relPhraseSomme(calcul) {
     const [a, b] = calcul.donnees.apports;
@@ -18943,13 +19191,37 @@
     return fr(`Regarde : c’est une somme. Un jeton + et un jeton − font 0 : il reste ${relMag(calcul.reponse)} ${n > 1 ? "jetons" : "jeton"} ${calcul.reponse > 0 ? "+" : "−"}. ${relResolu(calcul)}.`);
   }
   const MUL_RANGS = Object.freeze({"m-neg-gauche": 0, "m-neg-droite": 1, "m-deux-neg": 2, "m-decimal": 3, "m-quot-neg": 0, "m-quot-pos": 1, "m-manque-neg": 2, "m-manque-pos": 3,
-    "m-trois-pair": 0, "m-trois-impair": 0, "m-quatre": 1, "m-cinq": 2, "s-somme-neg": 0, "s-produit-neg": 1, "s-somme-contr": 2, "s-produit-contr": 3,
+    "m-trois-pair": 0, "m-trois-impair": 0, "m-quatre": 1, "m-cinq": 2, "o4-plus": 0, "o4-fois": 1, "o4-moins": 2, "o4-div": 3,
     "e-prod-g": 0, "e-par-fois": 1, "e-fois-par": 1, "e-quot-g": 2, "e-quot-d": 2, "e-prod-d": 3});
   const mulDifficulte = calcul => (MUL_RANGS[calcul.forme] || 0) * 1000 + Math.min(999, Math.round(Math.abs(calcul.reponse) * 10));
 
   // ------------------------------------------------- les erreurs connues
   // (Les numéros sont ceux du module : R5 et R6 ont chacun leur liste.)
   const MUL_ERREURS = Object.freeze([
+    // (Lot « compléter le cycle 4 », « Les quatre opérations » : deux
+    // erreurs des sommes, reconnues AVANT le signe oublié — elles donnent
+    // parfois la même réponse, et disent mieux ce qui s'est passé.)
+    Object.freeze({
+      c: 7, nom: "la règle du produit dans une somme",
+      test: sauf((calcul, reponse) => {
+        const ap = calcul.donnees.apports;
+        return calcul.forme === "o4-plus" && Array.isArray(ap) && ap[0] < 0 && ap[1] < 0 && memeNombre(reponse, -calcul.reponse);
+      }),
+      retour: () => fr("C’est une somme : deux négatifs ensemble, cela fait plus de négatifs. « Deux négatifs donnent un positif », c’est pour un produit."),
+      gras: 0
+    }),
+    Object.freeze({
+      c: 8, nom: "« − (−3) » lu « − 3 »",
+      test: sauf((calcul, reponse) => {
+        const t = calcul.donnees.termes;
+        return calcul.forme === "o4-moins" && Array.isArray(t) && t[1].v < 0 && memeNombre(reponse, exact(calcul.reponse + 2 * t[1].v));
+      }),
+      retour: calcul => {
+        const t = calcul.donnees.termes[1];
+        return fr(`Soustraire ${relS(t.v)}, c’est ajouter son opposé, ${relS(-t.v)}.`);
+      },
+      gras: 0
+    }),
     Object.freeze({
       c: 1, nom: "le signe oublié",
       test: sauf(relNeg),
@@ -19035,8 +19307,12 @@
       // (La somme : comme « Ajouter deux relatifs » — la grandeur, puis le
       // signe.)
       const etapes = relEtapes(calcul);
+      // (La soustraction : « −8 − (−3) = −8 + 3 », comme « Soustraire un
+      // relatif ».)
+      const [t0, t1] = calcul.donnees.termes;
+      const consigne = estDifference6(calcul) ? `${calcul.texte.replace(` = ${CASE}`, "")} = ${relS(t0.v)} + ${relDansCase(-t1.v)}` : relConsigne(calcul);
       return ecrisAvecDessins({
-        consigne: fr(relConsigne(calcul)),
+        consigne: fr(consigne),
         etapes: etapesEcris(etapes), reponse: calcul.reponse,
         solution: Object.freeze({image: mulImage(calcul), phrase: mulPhrase(calcul)})
       }, mulDessins(calcul, etapes.length));
@@ -19050,7 +19326,7 @@
   }
 
   // ------------------------------------------------- les modules
-  const MUL_CAUSES = Object.freeze({R5: [1, 4], R6: [1, 2, 3, 5, 6]});
+  const MUL_CAUSES = Object.freeze({R5: [1, 4], R6: [7, 8, 1, 2, 3, 5, 6]});
   const mulFiche = (id, nom, exemple, aide) => ({
     id, nom, exemple, famille: "R", construit: true, signe: true,
     aide_entraine: aide,
@@ -19059,7 +19335,7 @@
   });
   const MUL_FICHES = {
     R5: mulFiche("R5", "Multiplier, diviser des relatifs", "(−7) × 3", "facteurs-relatifs"),
-    R6: mulFiche("R6", "Somme ou produit ?", "−3 × (−5)", "facteurs-relatifs")
+    R6: mulFiche("R6", "Les quatre opérations, enchaîner", "−8 − (−3)", "facteurs-relatifs")
   };
   const mulNiveau = ({cle, n, titre, nom, parts, imposes, montre, ecris, consigne, bilan, virgule}) => Object.assign({
     n, titre, nom, palier: 8, type: "P",
@@ -19079,12 +19355,12 @@
     consigne: "3 × (−5), c’est 3 paquets de 5 jetons −.",
     bilan: "Je multiplie les distances à zéro, puis je trouve le signe. Deux facteurs de même signe : le produit est positif ; de signes contraires : il est négatif. 3 × (−5) = −15. (−7) × (−4) = 28."
   }), mulNiveau({
-    cle: "R5-2", n: 2, titre: "diviser, le facteur manquant", nom: "Diviser, le facteur manquant",
+    cle: "R5-2", n: 2, titre: "diviser, le facteur manquant", nom: "Diviser, le facteur manquant", virgule: true,
     parts: [3, 3, 3, 3],
     imposes: ["−42 ÷ 6 = □", "□ × 3 = −27"],
     montre: "28 ÷ (−7) = □", ecris: "□ × 4 = −24",
     consigne: "28 ÷ (−7), c’est le nombre qui, multiplié par −7, donne 28.",
-    bilan: "Diviser, c’est chercher le facteur manquant : même règle des signes. 28 ÷ (−7) = −4, car (−7) × (−4) = 28. □ × 4 = −24 : 24 ÷ 4 = 6, et le produit est négatif, donc □ = −6."
+    bilan: "Diviser, c’est chercher le facteur manquant : même règle des signes. 28 ÷ (−7) = −4, car (−7) × (−4) = 28. □ × 4 = −24 : 24 ÷ 4 = 6, et le produit est négatif, donc □ = −6. Avec des décimaux, la même règle : −4,8 ÷ 4 = −1,2."
   }), mulNiveau({
     cle: "R5-3", n: 3, titre: "plusieurs facteurs", nom: "Plusieurs facteurs",
     parts: [2, 2, 3, 3],
@@ -19094,12 +19370,14 @@
     bilan: "Je compte les facteurs négatifs : pair, le produit est positif ; impair, il est négatif. Puis je multiplie les distances à zéro. (−2) × 3 × (−5) = 30. 4 × (−2) × 5 = −40."
   })];
   MUL_FICHES.R6.niveaux = [mulNiveau({
-    cle: "R6-1", n: 1, titre: "somme ou produit", nom: "Somme ou produit ?",
+    // (Lot « compléter le cycle 4 » : « Somme ou produit ? » devient « Les
+    // quatre opérations » — même place, 9 calculs, 8 justes.)
+    cle: "R6-1", n: 1, titre: "les quatre opérations", nom: "Les quatre opérations",
     parts: [3, 3, 3, 3],
-    imposes: ["−9 + (−4) = □", "−8 × 3 = □"],
-    montre: "−5 × (−3) = □", ecris: "−7 + (−4) = □",
-    consigne: "Un produit : je compte les facteurs négatifs. 2 : le produit est positif.",
-    bilan: "Une somme : les jetons. −7 + (−4) = −11 : deux négatifs s’ajoutent. Un produit : je compte les facteurs négatifs. −5 × (−3) = 15."
+    imposes: ["−9 + (−4) = □", "48 ÷ (−6) = □"],
+    montre: "−5 − (−3) = □", ecris: "−6 × (−4) = □",
+    consigne: "D’abord, je regarde l’opération : une soustraction. Soustraire −3, c’est ajouter 3.",
+    bilan: "D’abord, je regarde l’opération. + et − : les jetons. −7 + (−4) = −11 : deux négatifs s’ajoutent. −5 − (−3) = −5 + 3 = −2. × et ÷ : je compte les négatifs. −6 × (−4) = 24. 42 ÷ (−6) = −7."
   }), (() => {
     // (L'escalier de la 5e : toucher le calcul à faire en premier,
     // l'escalier, puis J'écris — comme « Le produit d'abord ».)
@@ -19955,6 +20233,114 @@
     consigne: "Le produit d’abord : 2/3 × 3/4.",
     bilan: "Les mêmes priorités qu’avec les entiers : les parenthèses, puis × et ÷, puis + et −. 1 − 2/3 × 3/4 = 1 − 1/2 = 1/2. (1/2 + 1/4) × 2/5 = 3/4 × 2/5 = 3/10."
   })];
+
+  // ------------------------------------------------- F15-2 : les quatre opérations (lot « compléter le cycle 4 »)
+  // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël) : « Les
+  // quatre opérations sur les fractions » passe de la 3e (automatisme
+  // 3e-01) à la 4e, au bout de « Fractions : × et ÷ », dans la place F15-2
+  // réservée par le lot 5e-A — aucune donnée d'élève ne change. Une
+  // opération par calcul, chacune deux fois (8 calculs) : additionner
+  // (1/6 + 1/4), soustraire (7/8 − 1/6), multiplier (2/3 × 9/10), diviser
+  // (5/8 ÷ 3/4 ; 10 ÷ 2/5 = 25). Une fraction négative, un calcul par « Je
+  // tente » (« (−4/9) × 3/8 »), comme les autres étoiles de fractions de 4e.
+  // Une fraction égale est juste. Les calculs viennent des étoiles qui
+  // apprennent chaque opération (« Dénominateurs plus grands » de 5e,
+  // « Fraction × fraction », « Diviser par une fraction ») ; leurs aides
+  // aussi : le premier multiple commun et les flèches pour + et − (« ne pas
+  // imposer le produit des dénominateurs » : 12 pour 1/6 + 1/4, pas 24) ;
+  // le carré découpé, l'inverse pour × et ÷.
+  // (Une clé sans tiret après « F15-2- » : « F10-2-1-3-10-1-4 » devient
+  // « F15-2-1_3_10_1_4 », comme les autres clés du collège.)
+  const f152Cle = cle => `F15-2-${cle.replace(/^F10-2-/, "").replace(/-/g, "_")}`;
+  const fq4Ici = c => Object.freeze(Object.assign({}, c, {module: "F15", niveau: 2,
+    cle: c.f102 ? f152Cle(c.cle) : fqCle("F15", 2, c.texte)},
+  c.f102 && c.f102.twin ? {f102: Object.freeze(Object.assign({}, c.f102, {twin: Object.freeze(Object.assign({}, c.f102.twin, {module: "F15", niveau: 2,
+    cle: f152Cle(c.f102.twin.cle)}))}))} : {}));
+  // × et ÷ : les écritures de « Fraction × fraction » et de « Diviser par
+  // une fraction », avec d'autres nombres — deux étoiles d'une ligne n'ont
+  // aucun calcul commun (règle 26) : un dénominateur de 8 à 10 pour ×
+  // (2/3 × 9/10), les quotients que « Diviser par une fraction » n'a pas
+  // gardés pour ÷, un entier jusqu'à 18 (« 10 ÷ 2/3 »).
+  function fq4FoisDiviser() {
+    const ligne = new Set(Object.values(FQ_VIVIERS).flatMap(v => Object.values(v).flat()).map(c => c.texte));
+    const neuf = c => !ligne.has(c.texte);
+    const fois = [];
+    const propres = [];
+    entre(2, 10).forEach(d => entre(2, d - 1).forEach(c => { if (pgcd(c, d) === 1) propres.push([c, d]); }));
+    propres.forEach(x => propres.forEach(y => {
+      if (fqEgal(x, y) || Math.max(x[1], y[1]) < 8 || x[1] * y[1] > 90) return;
+      fois.push(fx1Calcul("fx-quelconque", x, y));
+      fois.push(fx1Calcul("fx-quelconque", x, y, {signe: (x[0] + y[1]) % 2 ? 1 : 2}));
+    }));
+    const frac = [];
+    const fractions = [];
+    entre(1, 10).forEach(a => entre(2, 10).forEach(b => { if (a !== b && pgcd(a, b) === 1) fractions.push([a, b]); }));
+    fractions.forEach(x => fractions.forEach(y => {
+      if (fqEgal(x, y) || y[0] === 1 || fqEgal(x, fqInv(y))) return;
+      const r = fqDiv(x, y);
+      if (r[1] === 1 || r[0] > 20 || r[1] > 20 || [x, y, fqInv(x), fqInv(y)].some(z => fqEgal(z, r))) return;
+      if (x[0] * y[1] > 60 || x[1] * y[0] > 60) return;
+      frac.push(fd3Calcul("fd-frac", x, y));
+      frac.push(fd3Calcul("fd-frac", x, y, {signe: (x[0] + y[0]) % 2 ? 1 : 2}));
+    }));
+    const entier = [];
+    entre(2, 6).forEach(a => entre(2, 9).forEach(b => entre(2, 6).forEach(k => {
+      const n = a * k;
+      if (pgcd(a, b) !== 1 || a === b || n > 18) return;
+      const r = k * b;
+      if ([n, a, b].includes(r) || r > 40) return;
+      entier.push(fd3Calcul("fd-entier", [n, 1], [a, b]));
+    })));
+    return {"fx-quelconque": fqReduire(fois.filter(neuf), 200, 41), "fd-frac": fqReduire(frac.filter(neuf), 200, 43), "fd-entier": entier.filter(neuf)};
+  }
+  function fq4Vivier() {
+    // (Les sommes de « Dénominateurs plus grands » plus petites que 1 : les
+    // fractions de tête de la 3e ; les dénominateurs jusqu'à 12.)
+    const petit = c => c.f102.D <= 24 && c.f102.d1 <= 12 && c.f102.d2 <= 12;
+    const v = {
+      "f-commun": F102_VIVIER["f-commun"].filter(petit),
+      "f-premiers": F102_VIVIER["f-premiers"].filter(petit),
+      "f-difference": F102_VIVIER["f-difference"].filter(petit),
+      ...fq4FoisDiviser()
+    };
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.map(fq4Ici))])));
+  }
+  const FQ4_VIVIER = fq4Vivier();
+  const fq4De = texte => {
+    const trouve = Object.values(FQ4_VIVIER).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`F15-2 : ${texte}`);
+    return trouve;
+  };
+  const recetteFq4 = calcul => (estF102(calcul) ? recetteF102(calcul) : recetteFq(calcul));
+  // (Les causes de « Dénominateurs plus grands », sous des numéros du module
+  // F15 : 12 et 13.)
+  const FQ4_ERREURS = Object.freeze(F102_ERREURS.map((e, i) => Object.freeze(Object.assign({}, e, {c: 12 + i}))));
+  {
+    const deF15 = {erreurs: FQ_FICHES.F15.erreurs, image: FQ_FICHES.F15.image, aide: FQ_FICHES.F15.aide, phrase: FQ_FICHES.F15.phrase, difficulte: FQ_FICHES.F15.difficulte};
+    // (Les causes de « Fraction × fraction » et de « Diviser par une
+    // fraction » qui valent pour leurs calculs — elles lisent les données du
+    // calcul, jamais celles de « Deux opérations ».)
+    const fq = FQ_ERREURS.filter(e => [3, 5, 6].includes(e.c));
+    Object.assign(FQ_FICHES.F15, {
+      erreurs: Object.freeze([...deF15.erreurs, ...fq, ...FQ4_ERREURS]),
+      image: c => (estF102(c) ? f102Image(c) : deF15.image(c)),
+      aide: c => (estF102(c) ? f102Aide(c) : deF15.aide(c)),
+      phrase: c => (estF102(c) ? f102Phrase(c) : deF15.phrase(c)),
+      difficulte: c => (estF102(c) ? F102_RANGS[c.forme] * 300 + c.f102.D * 10 : 1000 + deF15.difficulte(c))
+    });
+  }
+  FQ_FICHES.F15.niveaux.push({
+    n: 2, titre: "les quatre opérations", nom: "Les quatre opérations sur les fractions", palier: 8, type: "P", signe: true,
+    composer: vivierNiveau(FQ4_VIVIER, [2, 2, 3, 3, 2, 1]),
+    imposes: [fq4De("7/8 − 1/6 = □/□"), fq4De("10 ÷ 2/5 = □")],
+    apprends: apprendsRecette({
+      fiche: FQ_FICHES.F15, recette: recetteFq4,
+      represente: pourApprendre(f102Jumeau(fq4De("1/6 + 1/4 = □/□"))), ecris: pourApprendre(fq4De("5/8 ÷ 3/4 = □/□")),
+      consigne: "D’abord, je regarde l’opération : une addition. 6, 12… et 4, 8, 12… : 12 est le premier multiple commun.",
+      bilan: "D’abord, je regarde l’opération. + et − : le premier multiple commun des dénominateurs. 1/6 + 1/4 = 2/12 + 3/12 = 5/12. × : en haut et en bas. ÷ : je multiplie par l’inverse. 5/8 ÷ 3/4 = 5/8 × 4/3 = 5/6."
+    })
+  });
+  delete FQ_FICHES.F15.enReserve;
 
   // Le « − » tapé dans une case d'une fraction (« −8/15 ») ; et la fraction
   // à simplifier encore, refusée sans compter (choix de Gwenaël du 05/12).
@@ -21212,9 +21598,106 @@
       trouves: Object.freeze(q.ordre.slice(0, etape)), ligne: q.image.ligne, k: q.k, a: q.a, b: q.sb});
   }
 
+  // ------------------------------------------------- L2-6 : réduire avec des négatifs (lot « compléter le cycle 4 »)
+  // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël) : une étoile
+  // neuve de 4e, dans « La lettre et les équations », avant « Multiplier :
+  // a𝑥 × b𝑥 », dans la place L2-6 (empruntée à la 3e, jamais jouée ; le lot
+  // 3e-B recrée une place pour « Factoriser » avec le module du ratio).
+  // Trois sortes (règle 32, chacune deux fois) : des 𝑥 de signes
+  // contraires (3𝑥 − 7𝑥 = □𝑥 → −4 ; −2𝑥 + 7𝑥 → 5) ; deux 𝑥 négatifs
+  // (−𝑥 − 3𝑥 → −4, le 1 caché, ou −2𝑥 − 5𝑥) ; deux familles (−2𝑥 + 5 − 4𝑥 +
+  // 1 = □𝑥 + (□) : l'élève tape le signe, comme « Développer avec un signe
+  // − »). Le signe ne se devine pas (règle 37) : un cas forcé par signe
+  // dans chaque sorte qui le permet, et les deux familles ont toujours une
+  // réponse positive et une négative. L'aide : les familles de « Réduire »
+  // (5e) ; la leçon : ses tuiles, avec les tuiles retournées de la 4e-B2 —
+  // une tuile 𝑥 et une tuile −𝑥 font 0, comme 1 et −1.
+  // Les termes : [{t, x | n, op}] comme « Réduire » ; le premier peut être
+  // négatif (« −2𝑥 », sans op).
+  const l26X = c => (c < 0 ? `−${enX(-c)}` : enX(c));
+  const l26Suite = (c, texte) => ` ${c < 0 ? "−" : "+"} ${texte}`;
+  function l26Calcul(forme, A, B, C = 0, D = 0) {
+    const deux = forme === "rn-deux";
+    const termes = deux
+      ? [{t: l26X(A), x: Math.abs(A), neg: A < 0}, {op: C < 0 ? "−" : "+", t: String(Math.abs(C)), n: Math.abs(C), neg: C < 0},
+        {op: B < 0 ? "−" : "+", t: enX(Math.abs(B)), x: Math.abs(B), neg: B < 0}, {op: D < 0 ? "−" : "+", t: String(Math.abs(D)), n: Math.abs(D), neg: D < 0}]
+      : [{t: l26X(A), x: Math.abs(A), neg: A < 0}, {op: B < 0 ? "−" : "+", t: enX(Math.abs(B)), x: Math.abs(B), neg: B < 0}];
+    const expr = termes.map((t, i) => (i ? ` ${t.op} ${t.t}` : t.t)).join("");
+    const ax = A + B;
+    const n = deux ? C + D : null;
+    const famX = `${l26X(A)}${l26Suite(B, enX(Math.abs(B)))}`;
+    const famN = deux ? `${f(C)}${l26Suite(D, String(Math.abs(D)))}` : "";
+    const modele = deux ? `${CASE}${X} + (${CASE})` : `${CASE}${X}`;
+    const texte = `${expr} = ${modele}`;
+    const lignes = deux
+      ? fige([fige([`${famX} = `, morceau("x", f(ax)), X]), fige([`${famN} = `, morceau("n", f(n))])])
+      : fige([fige([`(${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = `, morceau("x", f(ax)), X])]);
+    const ligne = deux ? fige([`${expr} = `, morceau("x", f(ax)), `${X} + (`, morceau("n", f(n)), ")"]) : fige([`${expr} = `, morceau("x", f(ax)), X]);
+    const image = {outil: "litteral", sorte: "familles", termes: fige(termes), lignes};
+    const etapes = deux ? [[`${famX} = ?${X}`, ax], [`${famN} = ?`, n]] : [[`(${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = ?${X}`, ax]];
+    const un = [A, B].some(c => Math.abs(c) === 1) ? `${l26X([A, B].find(c => Math.abs(c) === 1))}, c’est ${f([A, B].find(c => Math.abs(c) === 1))}${X}. ` : "";
+    const phrase = l2Fr(deux
+      ? `Regarde : ${un}${un ? "Les" : "les"} ${X} ensemble, ${famX} = ${f(ax)}${X} ; les nombres ensemble, ${famN} = ${f(n)}. ${expr} = ${f(ax)}${X} + (${f(n)}) = ${f(ax)}${X} ${n < 0 ? "−" : "+"} ${Math.abs(n)}.`
+      : `Regarde : ${un}${expr} = (${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = ${f(ax)}${X}.`);
+    const cas = forme === "rn-contraires" ? (ax < 0 ? "négatif" : "positif")
+      : forme === "rn-negatifs" ? ([A, B].some(c => c === -1) ? "le 1 caché" : "sans 1")
+        : ax < 0 ? "𝑥 négatif" : "nombre négatif";
+    const attendus = deux ? [ax, n] : [ax];
+    const somme = Math.abs(A) + Math.abs(B);
+    const b2 = {A, B, C, D, ax, n, deux, expr, famX, famN, termes: fige(termes), image, etapes, phrase, cas, ligne,
+      ordre: deux ? ["x", "n"] : ["x"], consigne: texte.replace(/□/g, "?")};
+    // (Les réponses fausses connues, positives pour la page du professeur :
+    // le signe du résultat changé, les nombres ajoutés sans leur signe.)
+    const donnees = {oppose: Math.abs(ax), somme, sommeN: deux ? Math.abs(C) + Math.abs(D) : -999};
+    const cle = `L2-6-${{"rn-contraires": 1, "rn-negatifs": 2, "rn-deux": 3}[forme]}${[A, B, C, D].map(v => `${v < 0 ? "m" : "p"}${Math.abs(v)}`).join("")}`;
+    const objet = b2Calcul("L2", 6, forme, texte, deux ? attendus : ax, b2, donnees,
+      deux ? Object.assign(avecCases(attendus, {noms: L25_NOMS, modele}), {ecrite: attendus.join("/")}) : {});
+    return Object.freeze(Object.assign({}, objet, {cle}));
+  }
+  function l26Vivier() {
+    const v = {"rn-contraires": [], "rn-negatifs": [], "rn-deux": []};
+    // (Règles 16 et 26 : jamais une réponse écrite dans le calcul au signe
+    // près ; une réponse de 2 au moins.)
+    const ajouter = c => {
+      const reponses = c.b2.deux ? [c.b2.ax, c.b2.n] : [c.b2.ax];
+      if (reponses.every(r => Math.abs(r) >= 2) && b2Propre(c)) v[c.forme].push(c);
+    };
+    entre(1, 9).forEach(a => entre(2, 9).forEach(b => {
+      if (b <= a + 1) return;
+      ajouter(l26Calcul("rn-contraires", a, -b));
+      ajouter(l26Calcul("rn-contraires", -a, b));
+    }));
+    entre(1, 9).forEach(a => entre(1, 9).forEach(b => {
+      if (a === b || a + b > 15) return;
+      ajouter(l26Calcul("rn-negatifs", -a, -b));
+    }));
+    // Deux familles : un tirage régulier (un sur trois) ; toujours un 𝑥
+    // négatif, et une réponse de chaque signe.
+    const signes = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(k => [k, -k]);
+    signes.forEach(A => signes.forEach(B => signes.forEach(C => signes.forEach(D => {
+      if (Math.abs(A) > 7 || Math.abs(B) > 7 || (A > 0 && B > 0) || A === B || C === D) return;
+      if ((Math.abs(A) * 7 + Math.abs(B) * 3 + Math.abs(C) * 5 + Math.abs(D) + (A < 0 ? 1 : 0) + (C < 0 ? 2 : 0)) % 3) return;
+      const ax = A + B;
+      const n = C + D;
+      if (ax * n >= 0) return;
+      ajouter(l26Calcul("rn-deux", A, B, C, D));
+    }))));
+    // (L'exemple de la carte, construit directement — règle 33.)
+    ajouter(l26Calcul("rn-deux", -2, -4, 5, 1));
+    return b2Vivier(v);
+  }
+  // Les tuiles de « On te montre » : une rangée, comme « Réduire » ; les
+  // tuiles retournées (−𝑥, −1) ; les paires 𝑥 et −𝑥 entourées aussi.
+  function l26Tuiles(calcul, etape, {donne = false} = {}) {
+    const q = calcul.b2;
+    return Object.freeze({outil: "litteral", sorte: "tuiles", masque: true, etape, donne, pairesX: true,
+      trouves: Object.freeze(q.ordre.slice(0, etape)), ligne: q.ligne,
+      termes: Object.freeze(q.termes.map(t => Object.freeze({x: Boolean(t.x), nombre: t.x || t.n, neg: Boolean(t.neg)})))});
+  }
+
   // ------------------------------------------------- les dessins, les phrases, J'écris
   const B2_VIVIERS_LISTE = {"P3-1": p31Vivier, "P3-2": p32Vivier, "P3-3": p33Vivier, "P4-1": p41Vivier, "P4-2": p42Vivier, "P4-3": p43Vivier,
-    "L1-3": l13Vivier, "E1-2": e12Vivier, "E1-3": e13Vivier, "L2-4": l24Vivier, "L2-5": l25Vivier};
+    "L1-3": l13Vivier, "E1-2": e12Vivier, "E1-3": e13Vivier, "L2-4": l24Vivier, "L2-5": l25Vivier, "L2-6": l26Vivier};
   Object.entries(B2_VIVIERS_LISTE).forEach(([cle, fabrique]) => { B2_VIVIERS[cle] = fabrique(); });
   const estB2 = calcul => Boolean(calcul && calcul.b2);
   const b2Litteral = calcul => calcul.module === "L2";
@@ -21275,7 +21758,10 @@
   // « On te montre » remplit le dessin ligne après ligne, comme J'écris.
   function b2ApprendsEtapes({represente, ecris, consigne, bilan, tuiles = false}) {
     const montre = b2Recette(represente);
-    const dessins = tuiles ? Object.freeze(montre.dessins.map((_, k) => l25Tuiles(represente, Math.min(k, 2)))) : montre.dessins;
+    // (Lot « compléter le cycle 4 » : `tuiles` peut dire quelles tuiles —
+    // la rangée de « Réduire avec des négatifs ».)
+    const dessiner = typeof tuiles === "function" ? tuiles : l25Tuiles;
+    const dessins = tuiles ? Object.freeze(montre.dessins.map((_, k) => dessiner(represente, Math.min(k, 2)))) : montre.dessins;
     const fin = dessins[dessins.length - 1];
     const solution = tuiles ? Object.freeze(Object.assign({}, fin, {masque: false})) : b2Etape(represente, 2, {fin: true});
     return Object.freeze({
@@ -21299,7 +21785,8 @@
     "qp-mult": 0, "qp-pas": 1, "qp-haut": 2, "k-hausse": 0, "k-baisse": 1, "k-lire-h": 2, "k-lire-b": 3,
     "ag-diz": 0, "ag-quart": 1, "ag-cinq": 2, "ag-demi": 3, "di-diz": 0, "di-quart": 1, "di-fort": 2, "di-dec": 3,
     "ln-ax": 0, "ln-bax": 1, "ln-x2": 2, "e2-plus": 0, "e2-ech": 1, "e2-moins": 2, "e2-neg": 3, "e3-simple": 0, "e3-grand": 1, "e3-ecart": 2,
-    "lm-somme": 0, "lm-un": 0, "lm-nx": 1, "lm-xx": 2, "dn-un": 0, "dn-bx": 1, "dn-kpos": 2, "dn-ax": 3});
+    "lm-somme": 0, "lm-un": 0, "lm-nx": 1, "lm-xx": 2, "dn-un": 0, "dn-bx": 1, "dn-kpos": 2, "dn-ax": 3,
+    "rn-contraires": 0, "rn-negatifs": 1, "rn-deux": 2});
   const b2Difficulte = calcul => (B2_RANGS[calcul.forme] || 0) * 1000
     + Math.min(999, Math.round((Array.isArray(calcul.reponse) ? calcul.reponse : [calcul.reponse]).reduce((s, r) => s + Math.abs(r), 0) * 10));
 
@@ -21438,6 +21925,42 @@
       test: (calcul, reponse) => estB2(calcul) && calcul.module === "L2" && nvB2(calcul) === 5 && !calcul.b2.bx && enPlusieursCases(calcul) && Array.isArray(reponse)
         && reponse[0] === calcul.attendus[0] && reponse[1] === calcul.b2.sb && calcul.b2.sb !== calcul.attendus[1],
       retour: calcul => l2Fr(`${f(calcul.b2.k)} multiplie chaque terme de la parenthèse : ${f(calcul.b2.k)} × ${b2Par(calcul.b2.sb)} aussi.`),
+      gras: 0
+    }),
+    // (Lot « compléter le cycle 4 » : « Réduire avec des négatifs ».)
+    Object.freeze({
+      c: 9, nom: "le signe du résultat",
+      test: (calcul, reponse) => estB2(calcul) && calcul.module === "L2" && nvB2(calcul) === 6 && (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse.length === 2 && !listeJuste(calcul, reponse) && reponse.every((r, i) => typeof r === "number" && Math.abs(r) === Math.abs(calcul.attendus[i]))
+        : typeof reponse === "number" && !memeNombre(reponse, calcul.reponse) && memeNombre(reponse, -calcul.reponse)),
+      retour: (calcul, reponse) => {
+        const q = calcul.b2;
+        const nombres = Array.isArray(reponse) && reponse[0] === calcul.attendus[0];
+        const coefs = nombres ? [q.C, q.D] : [q.A, q.B];
+        const [u, uNeg] = nombres ? ["1", "−1"] : [X, `−${X}`];
+        const pos = coefs.filter(c => c > 0).reduce((s, c) => s + c, 0);
+        const neg = coefs.filter(c => c < 0).reduce((s, c) => s - c, 0);
+        const famille = nombres ? q.famN : q.famX;
+        const tuiles = (k, nom) => `${k} tuile${k > 1 ? "s" : ""} ${nom}`;
+        if (!pos) return l2Fr(`${famille} : que des tuiles ${uNeg}, le résultat est négatif.`);
+        return l2Fr(`${famille} : ${tuiles(pos, u)} et ${tuiles(neg, uNeg)}. Une tuile ${u} et une tuile ${uNeg} font 0 : il reste des tuiles ${pos > neg ? u : uNeg}.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 10, nom: "les signes oubliés",
+      test: (calcul, reponse) => estB2(calcul) && calcul.module === "L2" && nvB2(calcul) === 6 && (Array.isArray(reponse)
+        ? enPlusieursCases(calcul) && reponse.length === 2 && !listeJuste(calcul, reponse)
+          && ((typeof reponse[0] === "number" && Math.abs(reponse[0]) === calcul.donnees.somme && calcul.donnees.somme !== Math.abs(calcul.attendus[0]))
+            || (typeof reponse[1] === "number" && Math.abs(reponse[1]) === calcul.donnees.sommeN && calcul.donnees.sommeN !== Math.abs(calcul.attendus[1])))
+        : typeof reponse === "number" && Math.abs(reponse) === calcul.donnees.somme && calcul.donnees.somme !== Math.abs(calcul.reponse)),
+      retour: (calcul, reponse) => {
+        // (La famille où le signe est oublié : les 𝑥, ou les nombres.)
+        const nombres = Array.isArray(reponse) && !(Math.abs(reponse[0]) === calcul.donnees.somme && calcul.donnees.somme !== Math.abs(calcul.attendus[0]));
+        const famille = calcul.b2.termes.filter(t => (nombres ? t.n !== undefined : t.x !== undefined));
+        const moins = famille.find(t => t.neg && t !== calcul.b2.termes[0]);
+        return l2Fr(moins ? `Le signe reste avec son terme : « − ${moins.t} », j’enlève ${moins.t}.` : `Le signe reste avec son terme : « ${calcul.b2.termes[0].t} », ce sont des tuiles retournées.`);
+      },
       gras: 0
     })
   ]);
@@ -21580,7 +22103,17 @@
     consigne: "2 rangées de tuiles retournées : chaque tuile change de couleur.",
     bilan: `Le facteur multiplie chaque terme, avec son signe : −2(${X} + 4) = −2${X} + (−8) = −2${X} − 8. −3(2${X} − 5) = −6${X} + 15 : deux négatifs, un positif.`
   }));
-  L2.enReserve = 3;
+  // (Lot « compléter le cycle 4 » : « Réduire avec des négatifs », dans la
+  // place L2-6.)
+  L2.niveaux.push(b2Niveau({
+    cle: "L2-6", n: 6, nom: "Réduire avec des négatifs", signe: true, etapes: true, tuiles: l26Tuiles,
+    parts: [3, 3, 3],
+    imposes: [`3${X} − 7${X} = ${CASE}${X}`, `−2${X} + 5 − 4${X} + 1 = ${CASE}${X} + (${CASE})`],
+    montre: l26Calcul("rn-deux", 4, -1, 1, -6), ecris: l26Calcul("rn-deux", -3, -2, 7, -3),
+    consigne: `Je range les tuiles : les ${X} ensemble, les 1 ensemble. Une tuile ${X} et une tuile −${X} font 0.`,
+    bilan: `Les ${X} ensemble, les nombres ensemble ; le signe reste avec son terme. Une tuile ${X} et une tuile −${X} font 0 : 3${X} − 7${X} = −4${X}. 4${X} + 1 − ${X} − 6 = 3${X} + (−5) = 3${X} − 5.`
+  }));
+  L2.enReserve = 2;
 
 
   const reserveSansPalier = (id, nom, exemple, nombre) =>
@@ -21959,7 +22492,10 @@
     "R5-1": parFormes(["un facteur négatif à gauche", "m-neg-gauche"], ["un facteur négatif à droite", "m-neg-droite"], ["deux négatifs", "m-deux-neg"], ["un décimal", "m-decimal"]),
     "R5-2": parFormes(["un quotient négatif", "m-quot-neg"], ["le quotient de deux négatifs", "m-quot-pos"], ["le facteur manquant est négatif", "m-manque-neg"], ["le facteur manquant est positif", "m-manque-pos"]),
     "R5-3": parFormes(["trois facteurs", "m-trois-pair", "m-trois-impair"], ["quatre facteurs", "m-quatre"], ["cinq facteurs", "m-cinq"]),
-    "R6-1": parFormes(["somme de deux négatifs", "s-somme-neg"], ["produit de deux négatifs", "s-produit-neg"], ["somme de signes contraires", "s-somme-contr"], ["produit de signes contraires", "s-produit-contr"]),
+    // (Lot « compléter le cycle 4 » : « Les quatre opérations », une sorte
+    // par opération — les deux premières gardent à peu près leur sens
+    // d'avant, une somme, un produit.)
+    "R6-1": parFormes(["une addition", "o4-plus"], ["une multiplication", "o4-fois"], ["une soustraction", "o4-moins"], ["une division", "o4-div"]),
     "R6-2": parFormes(["le produit d’abord, à gauche", "e-prod-g"], ["la parenthèse, puis le produit", "e-par-fois", "e-fois-par"], ["le quotient d’abord", "e-quot-g", "e-quot-d"], ["le produit d’abord, à droite", "e-prod-d"]),
     // (Lot 4e-A2 : les fractions × et ÷, une sorte par cas de la carte ; la
     // fraction négative est un cas, pas une sorte — un calcul par « Je
@@ -21971,6 +22507,9 @@
     "F13-2": parFormes(["combien de parts dans un entier", "fc-entier"], ["combien de parts dans une fraction", "fc-fraction"]),
     "F13-3": parFormes(["une fraction par une fraction", "fd-frac"], ["une fraction par un entier", "fd-par-entier"], ["un entier par une fraction", "fd-entier"]),
     "F15-1": parFormes(["le produit d’abord", "fo-prod"], ["la parenthèse, puis le produit", "fo-par-fois"], ["le quotient d’abord", "fo-quot"], ["la parenthèse, puis le quotient", "fo-par-quot"]),
+    // (Lot « compléter le cycle 4 » : une sorte par opération.)
+    "F15-2": parFormes(["additionner", "f-commun", "f-premiers"], ["soustraire", "f-difference"], ["multiplier", "fx-quelconque"], ["diviser", "fd-frac", "fd-entier"]),
+    "D14-2": parFormes(["une addition", "dm-plus"], ["une soustraction", "dm-moins"], ["une multiplication", "dm-fois"], ["une division", "dm-div"]),
     // (Lot 4e-B1 : les puissances et les racines, une sorte par cas de la
     // carte v3 ; le produit écrit en puissance et la puissance de 10
     // cherchée sont rares, REGLE_32.)
@@ -21996,6 +22535,7 @@
     "E1-3": parFormes(["a𝑥 = 𝑥 + c", "e3-simple"], ["un 𝑥 d’écart", "e3-ecart"], ["a𝑥 = b𝑥 + c", "e3-grand"]),
     "L2-4": parFormes(["a𝑥 × b𝑥", "lm-xx"], ["a × b𝑥", "lm-nx"], ["la somme, pour comparer", "lm-somme"], ["𝑥 × a𝑥", "lm-un"]),
     "L2-5": parFormes(["−k(𝑥 ± b)", "dn-un"], ["−k(a𝑥 ± b)", "dn-ax"], ["k(a𝑥 − b)", "dn-kpos"], ["k(b − a𝑥)", "dn-bx"]),
+    "L2-6": parFormes(["des 𝑥 de signes contraires", "rn-contraires"], ["deux 𝑥 négatifs", "rn-negatifs"], ["deux familles", "rn-deux"]),
     // (Lot 5e-B1 : les priorités, les carrés et les cubes, une sorte par cas
     // de la carte v3 ; « De gauche à droite » : choix de Gwenaël du 03/12.)
     // (Lot 5e-B2 : décomposer avec les tables, les décimaux × et ÷ — une
@@ -23239,13 +23779,32 @@
     // (Lot 4e-A1 : les deux quotients négatifs de la carte, « 28 ÷ (−7) » et
     // « −36 ÷ 4 », tombent tous les deux ; le facteur manquant à gauche et à
     // droite.)
-    "R5-2": c => (c.forme === "m-quot-neg" ? [c.donnees.dividende < 0 ? "dividende négatif" : "diviseur négatif"] : c.donnees.trou !== undefined ? [`la case ${c.donnees.trou ? "à droite" : "à gauche"}`] : []),
+    // (Relecture de Gwenaël, 06/12 : dans « Multiplier deux relatifs », les
+    // deux calculs avec un décimal donnent un résultat entier et un résultat
+    // décimal — (−2,5) × (−2) = 5 ; (−0,4) × 6 = −2,4 —, plus au hasard.)
+    // (Lot « compléter le cycle 4 » : dans « Les quatre opérations », les
+    // deux cas de signes de chaque opération tombent.)
+    // (Lot « compléter le cycle 4 » : ce qui revient à tour de rôle d'abord
+    // — × et ÷ entiers, + et − avec leur cas de signes : six tours pour
+    // tout voir, la page du professeur cherche l'exemple d'une erreur en six
+    // tours ; le cas de signes de × et ÷ reste forcé dans « Je tente » par
+    // le second axe.)
+    "R6-1": c => (c.donnees && c.donnees.cas ? [/^o4-(plus|moins)$/.test(c.forme) ? `${c.forme} ${c.donnees.cas}` : c.forme, `${c.forme} ${c.donnees.cas}`] : []),
+    "R5-1": c => (c.forme === "m-decimal" ? [Number.isInteger(Number(c.reponse)) ? "résultat entier" : "résultat décimal"] : []),
+    // (Lot « compléter le cycle 4 » : un quotient décimal et un facteur
+    // manquant décimal dans chaque « Je tente » — « −4,8 ÷ 4 », « (−0,5) ×
+    // □ = 3 » ; les cas d'avant restent ceux des tables.)
+    "R5-2": c => (c.donnees.dec ? [c.donnees.quotient ? "un quotient décimal" : "un facteur manquant décimal"]
+      : c.forme === "m-quot-neg" ? [c.donnees.dividende < 0 ? "dividende négatif" : "diviseur négatif"] : c.donnees.trou !== undefined ? [`la case ${c.donnees.trou ? "à droite" : "à gauche"}`] : []),
     // (Lot 4e-A2 : une fraction négative dans chaque « Je tente » de
     // « Fraction × fraction », « Diviser par une fraction » et « Deux
     // opérations » — une seule, RARES_TENTATIVE.)
     "F12-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
     "F13-3": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
-    "F15-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : [])
+    "F15-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
+    "F15-2": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
+    "D14-2": c => (c.origine ? [`${MELANGE_TOURS[c.origine.module]} ${c.origine.module}`, `${c.forme} ${c.origine.cas}`] : []),
+    "L2-6": c => (c.b2 && c.b2.cas ? [`${c.forme} ${c.b2.cas}`] : [])
   });
   // Le nombre qui tourne d'un « Je tente » à l'autre (tiré à égalité de
   // chances parmi ceux du niveau, au lieu d'en suivre les fréquences).
@@ -23368,9 +23927,11 @@
     "L2-1": {rares: [4]}, "L2-2": {rares: [0]}, "L2-3": {},
     // Lot 4e-A1 (04/12/2026) : « Relatifs : × et ÷ », de la 4e — la règle 32
     // dès la construction (chaque sorte deux fois, aucune sorte rare).
-    "R5-1": {}, "R5-2": {}, "R5-3": {}, "R6-1": {}, "R6-2": {},
+    "R5-1": {}, "R5-2": {}, "R5-3": {}, "R6-2": {},
     // Lot 4e-A2 (05/12/2026) : « Fractions : × et ÷ », de la 4e.
     "F7-1": {}, "F12-1": {}, "F12-2": {}, "F13-1": {}, "F13-2": {}, "F13-3": {}, "F15-1": {},
+    // Lot « compléter le cycle 4 » (06/12/2026).
+    "F15-2": {}, "R6-1": {}, "D14-2": {}, "L2-6": {},
     // Lot 4e-B1 (05/12/2026) : les puissances et les racines.
     "X2-1": {rares: [2]}, "X2-2": {}, "X7-1": {}, "X7-2": {}, "X4-1": {}, "X4-2": {rares: [3]}, "X3-2": {},
     // Lot 4e-B2 (06/12/2026) : les pourcentages, la lettre et les équations.
@@ -23416,8 +23977,18 @@
   // au moins tant de réponses de chaque signe par « Je tente ».
   // (Lot 4e-B2 : « Remplacer la lettre : un négatif », « Équations : a𝑥 + b
   // = c » — la solution négative.)
-  const SIGNES_TENTATIVE = Object.freeze({"R5-3": 2, "R6-2": 2, "L1-3": 2, "E1-2": 2});
+  // (Lot « compléter le cycle 4 » : « Les quatre opérations », trois de
+  // chaque signe au moins sur les huit calculs choisis, avant le piège.)
+  const SIGNES_TENTATIVE = Object.freeze({"R5-3": 2, "R6-2": 2, "L1-3": 2, "E1-2": 2, "R6-1": 3});
   const NOMBRES_LIBRES = new Set(["R5-3"]);
+  // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël : 9 calculs,
+  // 8 justes) : le PIÈGE de « Les quatre opérations » — un calcul de plus,
+  // ajouté après le choix des huit autres : les mêmes nombres que l'un
+  // d'eux, dans une autre opération (−8 − (−3), puis −8 × (−3)). Il n'est
+  // jamais dans le vivier : il se fabrique sur le calcul tiré (o4Echos). Il
+  // est d'une sorte de l'étoile (son opération) : rater toute une
+  // opération fait toujours deux erreurs au moins (règle 32).
+  const PIEGES_TENTATIVE = Object.freeze({"R6-1": o4Echos});
   // Les sortes comptées d'une étoile de la règle 32 : [{n, nom, sortes (son
   // numéro dans SORTES), rare}] ; null hors de la règle.
   const SORTES_TENTATIVE = new Map();
@@ -23516,7 +24087,9 @@
   // par cœur (12 au plus), 6 sinon. Et les erreurs permises.
   function tailleTentative(cleNiveau) {
     // (Lot 5e-D, règle 32 : chaque sorte deux fois, une sorte rare une fois.)
-    if (REGLE_32[cleNiveau] && niveauDe(cleNiveau)) return compteRegle32(cleNiveau).total;
+    // (Lot « compléter le cycle 4 » : un piège de plus — « Les quatre
+    // opérations », 8 + 1.)
+    if (REGLE_32[cleNiveau] && niveauDe(cleNiveau)) return compteRegle32(cleNiveau).total + (PIEGES_TENTATIVE[cleNiveau] ? 1 : 0);
     const cible = FAITS_TENTATIVE[cleNiveau] ? cibleTentative(cleNiveau) : null;
     // (Lot V2 : « Table de 10 » a 5 faits — 5 calculs, une erreur permise.)
     return cible && cible.faits.length ? Math.min(TENTATIVE.maximum, Math.max(TENTATIVE.auMoins, cible.faits.length)) : TENTATIVE.calculs;
@@ -23786,6 +24359,9 @@
     const cible = cibleTentative(cleNiveau);
     const lireFait = FAITS_TENTATIVE[cleNiveau];
     const nombre = tailleTentative(cleNiveau);
+    // (Le piège se fabrique après le choix : il n'est pas choisi.)
+    const piege = PIEGES_TENTATIVE[cleNiveau] || null;
+    const aChoisir = nombre - (piege ? 1 : 0);
     const rng = mulberry32((graine + trouve.niveau.n * 7919) >>> 0);
     // Le vivier : des tirages du niveau, jusqu'à avoir tous les cas (et tous
     // les faits) ; jamais deux fois le même texte.
@@ -24003,7 +24579,7 @@
         c.doux = doux;
         return points;
       };
-      while (pris.length < nombre) {
+      while (pris.length < aChoisir) {
         const notes = vivier.map(c => ({c, n: note(c)})).filter(x => x.n > -Infinity);
         if (!notes.length) break;
         const meilleure = Math.max(...notes.map(x => x.n));
@@ -24036,9 +24612,30 @@
       if (autre.manquants < meilleur.manquants || (autre.manquants === meilleur.manquants && autre.reprises < meilleur.reprises)) meilleur = autre;
     }
     const pris = meilleur.pris;
+    const choisis = pris.map(({calcul}) => calcul);
+    if (piege) {
+      // Le piège : un calcul tiré parmi ceux qui en ont un, puis un de ses
+      // échos — de préférence une réponse qui n'est pas déjà dans la série,
+      // et une opération qui n'a encore que ses deux calculs.
+      const textes = new Set(choisis.map(c => c.texte));
+      // (Lot « compléter le cycle 4 » : jamais un exemple de la leçon, ni le
+      // même calcul à l'envers — « 2 × (−9) » après « 18 ÷ (−9) » : les mêmes
+      // nombres au signe près, règle du 01/12.)
+      const sacSansSigne = c => nombresTries([...nombresV1(c.texte), ...nombresV1(reponseEcrite(c))].map(Math.abs));
+      const sacsPris = new Set(choisis.map(sacSansSigne));
+      const echos = melanger(rng, choisis.flatMap(c => piege(c))).filter(e => !textes.has(e.texte) && !(exemple && exemple(e)) && !sacsPris.has(sacSansSigne(e)));
+      const libre = e => !choisis.some(c => memeReponseV2b(c.reponse, e.reponse));
+      // (Le vrai piège change de famille : une somme après un produit, un
+      // produit après une soustraction — « deux négatifs donnent un
+      // positif » ne vaut que pour l'un des deux.)
+      const famille = forme => (forme === "o4-plus" || forme === "o4-moins" ? "+" : "×");
+      const croise = e => famille(e.forme) !== famille(choisis.find(c => c.texte === e.donnees.piege).forme);
+      const echo = echos.find(e => croise(e) && libre(e)) || echos.find(libre) || echos[0];
+      if (echo) choisis.push(echo);
+    }
     // (Lot V2b : plus de rangement du plus simple au plus dur — un ordre
     // tiré, puis entrelacé.)
-    return ordonnerTentative(cleNiveau, pris.map(({calcul}) => Object.assign({}, calcul, {sorte: sorteDe(calcul)})), rng,
+    return ordonnerTentative(cleNiveau, choisis.map(calcul => Object.assign({}, calcul, {sorte: sorteDe(calcul)})), rng,
       cible.faits ? rangsDesFaits(cible.faits) : null);
   }
 
@@ -24608,10 +25205,15 @@
     "m-trois-impair": "trois facteurs : je compte les négatifs",
     "m-quatre": "quatre facteurs : je compte les négatifs",
     "m-cinq": "cinq facteurs : je compte les négatifs",
-    "s-somme-neg": "une somme : les jetons",
-    "s-somme-contr": "une somme : les jetons",
-    "s-produit-neg": "un produit : je compte les facteurs négatifs",
-    "s-produit-contr": "un produit : je compte les facteurs négatifs",
+    "o4-plus": "une addition : les jetons",
+    // (Lot « compléter le cycle 4 » : « Décimaux : les quatre opérations ».)
+    "dm-plus": "une addition : les dixièmes avec les dixièmes",
+    "dm-moins": "une soustraction : les dixièmes avec les dixièmes",
+    "dm-fois": "une multiplication : je compte dans le bon rang",
+    "dm-div": "une division : je compte dans le bon rang",
+    "o4-moins": "une soustraction : j’ajoute l’opposé",
+    "o4-fois": "un produit : je compte les facteurs négatifs",
+    "o4-div": "un quotient : je compte les négatifs",
     "e-prod-g": "le produit d’abord",
     "e-prod-d": "le produit d’abord",
     "e-par-fois": "d’abord la parenthèse",
@@ -24707,6 +25309,9 @@
     "lm-somme": "une somme : j’ajoute des 𝑥",
     "lm-un": "𝑥, c’est 1𝑥",
     "dn-un": "le facteur négatif, avec son signe",
+    "rn-contraires": "des 𝑥 et des −𝑥 : une paire fait 0",
+    "rn-negatifs": "que des −𝑥",
+    "rn-deux": "les 𝑥 ensemble, les nombres ensemble, avec leur signe",
     "dn-ax": "le facteur négatif, avec son signe",
     "dn-kpos": "un moins dans la parenthèse",
     "dn-bx": "le nombre d’abord, puis les 𝑥",
@@ -25624,7 +26229,7 @@
     // Lot 4e-A1 : les relatifs × et ÷.
     ...Object.fromEntries(["m-neg-gauche", "m-neg-droite", "m-deux-neg", "m-decimal", "m-quot-neg", "m-quot-pos", "m-manque-neg", "m-manque-pos",
       "m-trois-pair", "m-trois-impair", "m-quatre", "m-cinq"].map(f => [`R5|${f}`, mulMethode])),
-    ...Object.fromEntries(["s-somme-neg", "s-produit-neg", "s-somme-contr", "s-produit-contr", "e-prod-g", "e-par-fois", "e-fois-par", "e-quot-g", "e-quot-d", "e-prod-d"].map(f => [`R6|${f}`, mulMethode])),
+    ...Object.fromEntries(["o4-plus", "o4-fois", "o4-moins", "o4-div", "e-prod-g", "e-par-fois", "e-fois-par", "e-quot-g", "e-quot-d", "e-prod-d"].map(f => [`R6|${f}`, mulMethode])),
     // (Lot 4e-A2 : les fractions × et ÷.)
     ...Object.fromEntries([["F7", ["fs-table", "fs-grand", "fs-dix"]], ["F12", ["fx-unitaire", "fx-quelconque", "fx-entier", "fa-avant", "fa-de", "fa-un"]],
       ["F13", ["fi-fraction", "fi-entier", "fi-unitaire", "fi-decimal", "fi-produit", "fc-entier", "fc-fraction", "fd-frac", "fd-par-entier", "fd-entier"]],
@@ -25638,9 +26243,18 @@
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
       ["P4", ["k-hausse", "k-baisse", "k-lire-b", "k-lire-h", "ag-diz", "ag-quart", "ag-demi", "ag-cinq", "di-diz", "di-quart", "di-dec", "di-fort"]],
       ["L1", ["ln-ax", "ln-x2", "ln-bax"]], ["E1", ["e2-plus", "e2-moins", "e2-ech", "e2-neg", "e3-simple", "e3-ecart", "e3-grand"]],
-      ["L2", ["lm-xx", "lm-nx", "lm-somme", "lm-un", "dn-un", "dn-ax", "dn-kpos", "dn-bx"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, decMethode]))),
+      ["L2", ["lm-xx", "lm-nx", "lm-somme", "lm-un", "dn-un", "dn-ax", "dn-kpos", "dn-bx", "rn-contraires", "rn-negatifs", "rn-deux"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, decMethode]))),
     // Lot 5e-C1 : fractions et pourcentages, remplacer la lettre.
     ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "f-plus-un"].map(f => [`F10|${f}`, decMethode])),
+    // (Lot « compléter le cycle 4 » : « Les quatre opérations sur les fractions ».)
+    ...Object.fromEntries(["f-commun", "f-premiers", "f-difference", "fx-quelconque", "fd-frac", "fd-entier"].map(f => [`F15|${f}`, decMethode])),
+    // (Lot « compléter le cycle 4 » : « Décimaux : les quatre opérations » dit
+    // la méthode de l'étoile d'origine de chaque calcul.)
+    ...Object.fromEntries(["dm-plus", "dm-moins", "dm-fois", "dm-div"].map(f => [`D14|${f}`, calcul => {
+      const o = deMelange(calcul);
+      const m = methodeDe(o);
+      return m ? m(o) : decMethode(o);
+    }])),
     ...Object.fromEntries(["pc-decimal", "pc-pourcent", "pc-dec-frac", "pc-frac-pct", "pc-pct-frac"].map(f => [`P1|${f}`, decMethode])),
     ...Object.fromEntries(["pc-un", "pc-petits", "pc-un-dec", "pc-rappel"].map(f => [`P2|${f}`, decMethode])),
     ...Object.fromEntries(["l-ax-b", "l-b-ax", "l-x-ax", "l-a-par", "l-x2-b", "l-ax2", "l-ax-2"].map(f => [`L1|${f}`, decMethode])),
@@ -26535,8 +27149,8 @@
     "X2-1": recettePx, "X2-2": recettePx, "X7-1": recettePx, "X7-2": recettePx, "X4-1": recettePx, "X4-2": recettePx, "X3-1": recettePx, "X3-2": recettePx,
     // Lot 4e-B2 : les pourcentages, la lettre et les équations.
     "P3-1": b2Recette, "P3-2": b2Recette, "P3-3": b2Recette, "P4-1": b2Recette, "P4-2": b2Recette, "P4-3": b2Recette,
-    "L1-3": recetteL1, "E1-2": b2Recette, "E1-3": b2Recette, "L2-4": b2Recette, "L2-5": b2Recette,
-    "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq,
+    "L1-3": recetteL1, "E1-2": b2Recette, "E1-3": b2Recette, "L2-4": b2Recette, "L2-5": b2Recette, "L2-6": b2Recette,
+    "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq, "F15-2": recetteFq4, "D14-2": recetteMelange,
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
     "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,

@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 223, "lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 226, "lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -151,6 +151,10 @@ const AUTRE_SORTE = Object.freeze({
   "E1-3": "décidé : On te montre 5𝑥 = 2𝑥 + 12, J'écris 6𝑥 + 1 = 5𝑥 + 9 (un 𝑥 d'écart) (lot 4e-B2)",
   "L2-4": "décidé : On te montre 3𝑥 × 2𝑥, J'écris 4 × 5𝑥 (lot 4e-B2)",
   "L2-5": "décidé : On te montre −2(𝑥 + 4), J'écris −3(2𝑥 − 5) (lot 4e-B2)",
+  // (Lot « compléter le cycle 4 » : une étoile de mélange — les deux exemples
+  // prennent une opération de chaque famille.)
+  "D14-2": "décidé : On te montre 2,7 + 1,4 (une addition), J'écris 0,3 × 0,4 (une multiplication) (lot « compléter le cycle 4 »)",
+  "F15-2": "décidé : On te montre 1/6 + 1/4 (une addition), J'écris 5/8 ÷ 3/4 (une division) (lot « compléter le cycle 4 »)",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
   // qu'il s'arrête à 12 parts.)
