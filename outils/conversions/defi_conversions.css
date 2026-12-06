@@ -1788,6 +1788,8 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
   .cadre[data-forme="carte"] { width: 100%; max-width: 46rem; align-self: center; }
+  /* L'en-tête de la carte (logo, « ← Conversions ») tient aux bords du cadre, comme dans Défi calcul. */
+  .app[data-forme="carte"] .hautv { box-sizing: border-box; width: 100%; max-width: 46rem; align-self: center; padding-left: 0; padding-right: 0; }
   .ce-lignes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.5rem; align-content: start; }
   .voile.ce-voile { align-items: center; justify-content: center; }
   .voile .boite.ce-panneau { max-width: 30rem; border-radius: 1.375rem; }
