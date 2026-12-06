@@ -67,28 +67,31 @@ test("chaque étape garde son identifiant d'étoile et son numéro (.n), dans l'
   });
 });
 
-test("aucun lien ne change : exactement les liens des données, plus la page des livrets et le diaporama", () => {
+test("aucun lien ne change : exactement les liens des données (sauf le jeu de l'élève), plus la page des livrets et le diaporama", () => {
+  /* (06/12/2026, Gwenaël) plus de « Jeu de l'élève » dans la vue prof : ouvert sur l'ordinateur du prof,
+     le jeu reprenait la série en cours ; il reste dans la vue Élève (« Je joue »). Aucun e.j ici. */
   let total = 0;
   MONDES.forEach((m, mi) => {
     const attendu = new Set();
     if (mi === 0) attendu.add("/outils/splat_intro.html?suite=" + encodeURIComponent("/outils/splat_univers.html?prof=1") + "&depuis=carte");
     attendu.add("/outils/livrets_splat.html#monde-" + (mi + 1)); /* chaque monde a sa page des livrets */
     m.etapes.forEach((e) => {
-      for (const k of ["jp", "j", "f", "fe", "c", "c2", "cl"]) if (e[k]) attendu.add(e[k]);
+      for (const k of ["jp", "f", "fe", "c", "c2", "cl"]) if (e[k]) attendu.add(e[k]);
       (e.parties || []).forEach((p) => { attendu.add(p.jp); attendu.add(p.f); });
       (ctx.eqSeuleLiens(e) || ctx.eqBarreLiens(m, e) || []).forEach((u) => attendu.add(u));
     });
     /* (03/10/2026) le deuxième tour du monde 3 : dix lignes sous la partie 3, mêmes boutons */
-    if (m.idp === "enq") ctx.X.ENQ_TOUR2.forEach((f) => { for (const k of ["jp", "j", "f", "c"]) attendu.add(f[k]); });
+    if (m.idp === "enq") ctx.X.ENQ_TOUR2.forEach((f) => { for (const k of ["jp", "f", "c"]) attendu.add(f[k]); });
     /* lot M4-4 : le Bonus du monde 4 (25d à 28d, le livret cycle 4 depuis le lot M4-7), avec ses
        corrigés — taches, lettres, et en équations depuis le lot M4-8 ; sa fiche s'imprime avec
        « Le système » (systeme=1) */
-    if (m.idp === "sys") ctx.X.SYS_TOUR2.forEach((f) => { for (const k of ["jp", "j", "f", "c", "cl", "ce"]) attendu.add(f[k]); });
+    if (m.idp === "sys") ctx.X.SYS_TOUR2.forEach((f) => { for (const k of ["jp", "f", "c", "cl", "ce"]) attendu.add(f[k]); });
     const vus = new Set(hrefs(html(mi)));
+    m.etapes.forEach((e) => assert.ok(!e.j || !vus.has(e.j), `${m.nom}, ${e.t} : le jeu de l'élève n'est plus dans la vue prof`));
     assert.deepEqual([...vus].sort(), [...attendu].sort(), m.nom);
     total += vus.size;
   });
-  assert.ok(total > 360, `${total} liens`);
+  assert.ok(total > 300, `${total} liens`);
   /* les six mondes ont leurs livrets (le monde 6 depuis le lot R2) : pas de texte vide */
   assert.equal(ctx.X.LIVRET_TEXTE.length, 6);
   ctx.X.LIVRET_TEXTE.forEach((t, mi) => assert.ok(t.length > 20, `monde ${mi + 1}`));
@@ -96,21 +99,24 @@ test("aucun lien ne change : exactement les liens des données, plus la page des
 
 test("les mêmes mots partout, un seul bouton plein par fiche, et ni émoticône ni encadré", () => {
   // (lot M4-4 : le Système a deux corrigés, comme ses livrets — « taches » et « lettres »)
-  const MOTS = new Set(["Projeter", "Jeu de l’élève", "Jeu de l’élève (les 12 cartes)", "Fiche", "Corrigé", "tableau", "équation", "4 par page", "2 par page", "taches", "lettres"]);
+  const MOTS = new Set(["Projeter", "Fiche", "Corrigé", "tableau", "équation", "4 par page", "2 par page", "taches", "lettres"]);
   MONDES.forEach((m, mi) => {
     const h = html(mi);
     assert.doesNotMatch(h, EMOJI, `${m.nom} : une émoticône`);
     assert.doesNotMatch(h, /noteProf|eqListeProf|descProf|introLien|introNote|Projeter l’outil|Correction/, m.nom);
     m.etapes.forEach((e, ei) => {
       const b = etapeHtml(h, ctx.idEtape(m, e, ei));
-      assert.equal((b.match(/class="plein"/g) || []).length, 1, `${m.nom}, ${e.t} : un seul bouton plein`);
+      /* une fiche = un bouton plein ; l'étape du monde 2 en activités : un « Projeter » plein par activité */
+      assert.equal((b.match(/class="plein"/g) || []).length, e.parties ? e.parties.length : 1, `${m.nom}, ${e.t} : un bouton plein par fiche`);
+      assert.doesNotMatch(b, /Jeu de l’élève/, `${m.nom}, ${e.t} : plus de jeu de l'élève dans la vue prof`);
       const pAct = b.slice(b.indexOf('<div class="pAct">'), b.indexOf('<div class="cartes"') > 0 ? b.indexOf('<div class="cartes"') : undefined);
       const libelles = [...pAct.matchAll(/<a [^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/a>|<span class="seg"><span><svg[\s\S]*?<\/svg>([^<]+)<\/span>/g)].map((x) => (x[1] || x[2]).trim());
       assert.ok(libelles.length >= 1, `${e.t} : ${libelles}`);
       libelles.forEach((l) => assert.ok(MOTS.has(l), `${m.nom}, ${e.t} : libellé « ${l} »`));
-      /* le principal est « Projeter » quand la fiche se projette, sinon le jeu de l'élève */
-      const plein = b.match(/<a class="plein" href="([^"]*)">/)[1];
-      assert.equal(plein, e.parties ? e.j : (e.jp || e.j), `${e.t} : le bouton plein`);
+      /* le principal est toujours « Projeter » : chaque fiche se projette */
+      const pleins = [...b.matchAll(/<a class="plein" href="([^"]*)">/g)].map((x) => x[1]);
+      assert.deepEqual(pleins, e.parties ? J(e.parties.map((pa) => pa.jp)) : [e.jp], `${e.t} : le bouton plein`);
+      assert.ok(e.parties || e.jp, `${m.nom}, ${e.t} : la fiche se projette`);
     });
   });
 });
