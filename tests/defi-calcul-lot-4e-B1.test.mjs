@@ -60,10 +60,10 @@ const cleReponse = c => JSON.stringify(c.reponse);
 // ------------------------------------------------------------- les lignes
 
 test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après « Fractions : × et ÷ », huit étoiles, palier 8 ; X7-3 en réserve", () => {
-  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines"]);
+  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]); // (lot 4e-B2 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][2][1]], ETOILES.slice(0, 4));
   assert.deepEqual([...CORE.LIGNES[8][3][1]], ETOILES.slice(4));
-  assert.deepEqual(CORE.ORDRE.slice(-8), ETOILES);
+  assert.deepEqual(CORE.ORDRE.slice(-19, -11), ETOILES); // (lot 4e-B2 : onze de plus après)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -88,18 +88,18 @@ test("toujours cachée : sans réglage, sept ceintures ; réglé à 8, la 4e a v
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 20);
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7, 4, 4]);
+  assert.equal(marron.total, 31); // (lot 4e-B2 : onze de plus)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7, 4, 4, 6, 5]); // (lot 4e-B2)
   assert.equal(P.SEUILS.seance.paliers, 7);
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2)$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -147,8 +147,8 @@ test("la case en exposant et la racine : la page les dessine, la case en exposan
 
 test("le calcul raté s'enregistre : les exposants, « ^ » et « √ » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-10), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]);
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 11], "l’inverse", "rien n'est inséré avant");
+  assert.deepEqual(P.MORCEAUX.slice(-16, -6), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]);
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 17], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${c.texte} : ${m && m.length}`);

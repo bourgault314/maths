@@ -38,11 +38,11 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 80);
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 218); // (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷)
+  assert.equal(jouables.length, 229); // (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
-  ["E1-2", "L2-8", "P4-4", "X6-2"].forEach(cle => assert.ok(!jouables.includes(cle), cle));
+  ["E1-4", "L2-8", "P4-4", "X6-2"] /* (lot 4e-B2 : E1-2 se joue) */.forEach(cle => assert.ok(!jouables.includes(cle), cle));
   assert.ok(jouables.includes("E1-1"));
   assert.ok(jouables.includes("M4-9"));
 });
