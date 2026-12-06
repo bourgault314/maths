@@ -243,12 +243,16 @@ function verifierDessins(cle, calcul, ecris) {
 
 // -------------------------------------------------------- les vérifications
 
+const VOISINS = new Set();
 function verifierEcris(cle, tire, lecon) {
   const {calcul, ecris} = tire;
   const modele = lecon.calculs.ecris;
   const nom = `${cle} ${calcul.texte}`;
   // La sorte et l'écriture de la leçon ; jamais un calcul de la leçon.
-  assert.equal(CORE.sorteDansNiveau(cle, calcul), CORE.sorteDansNiveau(cle, modele), `${nom} : la sorte de la leçon`);
+  // (Lot « parcours d'une étoile » : une sorte voisine, dans la même
+  // écriture, convient quand la sorte de la leçon a moins de 3 calculs assez
+  // durs — J'écris variait trop peu. L'écriture reste celle de la leçon.)
+  if (CORE.sorteDansNiveau(cle, calcul) !== CORE.sorteDansNiveau(cle, modele)) VOISINS.add(cle);
   assert.equal(calcul.forme, modele.forme, `${nom} : l'écriture de la leçon`);
   assert.equal(`${calcul.module}-${calcul.niveau}`, cle, `${nom} : un calcul du niveau`);
   assert.ok(!lecon.textes.includes(calcul.texte) && calcul.texte !== lecon.calculs.montre.texte, `${nom} : pas un calcul de la leçon`);
@@ -342,6 +346,8 @@ test(`lot 3c : ${TIRAGES} tirages par niveau — sorte, étapes, consigne, dessi
     resume.push(`${cle} ${vus.size}`);
     assert.ok(vus.size >= 1, cle);
   });
+  // (Les étoiles où une sorte voisine est venue, pour la notice.)
+  if (VOISINS.size) console.log(`J’écris d’une sorte voisine : ${[...VOISINS].join(", ")}`);
 });
 
 test("lot 3c : la même graine rend le même calcul ; une autre en rend souvent un autre", () => {

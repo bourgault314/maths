@@ -257,7 +257,10 @@ test("« Un exemple » : chaque écriture que la leçon ne montre pas a sa phras
 });
 
 test("les dessins : la table, le tableau des rangs, la barre coupée, les sauts, le tableau à flèches ; l'aide cache la réponse, la correction la montre", () => {
-  const outils = {"M4-9": ["table-produits"], "D11-2": ["tableau-rang"], "D13-1": ["fois-part"], "D15-1": ["sauts-comptes", "tableau-fleches"], "D15-2": ["sauts-comptes"]};
+  // (Lot « parcours d'une étoile » : D11-2 et D15-1 ont leurs lignes — la
+  // règle, le contrôle —, planche PE-2 ; « ÷ 0,5 » n'a plus de « ? » : les
+  // sauts de 0 à 1 et « c'est × 2 » sont l'aide.)
+  const outils = {"M4-9": ["table-produits"], "D11-2": ["avec-lignes"], "D13-1": ["fois-part"], "D15-1": ["avec-lignes"], "D15-2": ["sauts-comptes"]};
   ETOILES.forEach(cle => {
     for (let g = 1; g <= 40; g += 1) tenter(cle, g).forEach(c => {
       const aide = CORE.aideDe(c);
@@ -278,12 +281,18 @@ test("les dessins : la table, le tableau des rangs, la barre coupée, les sauts,
         return;
       }
       const ecrit = espaces(CORE.formaterNombre(c.reponse));
-      const textesAide = [...espaces(svgAide).matchAll(/>([^<]+)</g)].map(m => m[1].trim());
+      // (Lot « parcours d'une étoile » : le tableau à flèches montre les
+      // chiffres du départ — « 800 » —, comme partout ; ce sont les lignes
+      // qui ne doivent pas écrire la réponse.)
+      // (Et les sauts de 0 à 1 de « ÷ 0,5 » comptent 1, 2 : ce n'est pas la réponse.)
+      const lignesSeules = aide.outil === "avec-lignes" && aide.image && !aide.image.masque;
+      const svgLu = lignesSeules ? AIDES.dessinerImage({outil: "avec-lignes", avant: aide.avant, apres: aide.apres}) + (/>\?</.test(svgAide) ? "<x>?</x>" : "") : svgAide;
+      const textesAide = [...espaces(svgLu).matchAll(/>([^<]+)</g)].map(m => m[1].trim());
       assert.ok(!textesAide.includes(ecrit) && !textesAide.some(t => t.endsWith(`= ${ecrit}`) || t === `${ecrit} sauts de ${espaces(CORE.formaterNombre(c.donnees.m || 0))}`), `${c.texte} : l'aide écrit la réponse ${ecrit} (${textesAide.join(" | ")})`);
-      assert.ok(textesAide.some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
+      if (!(cle === "D15-1" && aide.image && aide.image.outil === "sauts-comptes" && !aide.image.masque)) assert.ok(textesAide.some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
       // (Le tableau des rangs montre le compte dans le rang — « 210 »
       // centièmes —, comme « Décimal × un chiffre » ; la phrase dit 2,1.)
-      const montre = aide.outil === "tableau-rang" ? espaces(CORE.formaterNombre(c.donnees.R)) : ecrit;
+      const montre = image.outil === "tableau-rang" ? espaces(CORE.formaterNombre(c.donnees.R)) : ecrit;
       assert.ok(espaces(svgImage).includes(montre), `${c.texte} : la correction montre la réponse`);
       assert.ok(espaces(CORE.phraseDe(c)).includes(ecrit), `${c.texte} : la phrase dit la réponse`);
     });

@@ -286,7 +286,7 @@ async function cas(n, f) {
       // sur une rangée à part, dessous.)
       assert.doesNotMatch(panneau, /Tu as déjà tenté|retenter demain/);
       assert.ok(panneau.includes("Je tente 6 calculs · 5 justes pour gagner") /* (lot V1 : jusqu’au bout) */, panneau);
-      assert.ok(panneau.includes("J’apprends On te montre, puis tu t’entraînes."));
+      assert.ok(panneau.includes("J’apprends On te montre, puis tu essaies chaque cas."));
       assert.ok(panneau.includes(`Plus facile ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
       const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => b.textContent.trim())));
       assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Plus facile"]], "« Plus facile » sur sa rangée, sous les deux boutons");
@@ -444,7 +444,7 @@ async function cas(n, f) {
       await pause(s.page, 300);
       const t = await texte(s.page, "#notice");
       assert.match(t, /si c’est trop dur, il me propose plus facile\./);
-      assert.match(t, /Gagnée du premier coup : dans une semaine\. Apprise : demain, puis dans 3 jours, 7 jours…/);
+      assert.match(t, /Gagnée du premier coup : dans une semaine\. Sinon, demain : 3 calculs, un faux permis\. Ensuite, dans 3 jours, 7 jours…/ /* (lot « parcours d’une étoile ») */);
       assert.match(t, /Raté \? Je peux retenter, apprendre, ou essayer plus facile\./); // (lot correctif 28-11)
       assert.match(t, /Tout est ouvert\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
       assert.doesNotMatch(t, /Tente toute|s’ouvre/);

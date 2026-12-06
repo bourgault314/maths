@@ -258,12 +258,14 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
   const ouvertes = () => etoilesVues(neuf, J20).filter(e => e.etat === "aGagner").map(e => e.cle);
   const hauteOuverte = HAUTES.find(cle => ouvertes().includes(cle));
   assert.ok(hauteOuverte, "une moitié du haut est à gagner dès que le CP est fini");
-  // J'apprends réussi, J'apprends arrêté.
-  const lecon = [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))];
-  const apprise = P.appliquerSerie(neuf, Object.assign(de(hauteOuverte), {genre: "apprends", reponses: lecon}), Object.assign(o(J20), {seance: false}));
+  // J'apprends fini (lot « parcours d'une étoile » : tous les cas vus, l'étoile
+  // n'est pas encore gagnée), J'apprends arrêté.
+  const lecon = [{juste: true, outil: "image"}, {juste: true, outil: "image"},
+    {juste: true, outil: "aucun", cas: 0, role: "essai"}, {juste: true, outil: "aucun", cas: 1, role: "essai"}];
+  const apprise = P.appliquerSerie(neuf, Object.assign(de(hauteOuverte), {genre: "apprends", reponses: lecon, cas: 2}), Object.assign(o(J20), {seance: false}));
   assert.equal(apprise.refuse, undefined);
-  assert.deepEqual([etat(apprise.parcours, hauteOuverte).b > 0, etat(apprise.parcours, hauteOuverte).g], [true, JOUE + 1], `${hauteOuverte} : gagnée par J'apprends`);
-  const arretee = P.appliquerSerie(neuf, Object.assign(de(hauteOuverte), {genre: "apprends", reponses: Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}))}), Object.assign(o(J20), {seance: false}));
+  assert.deepEqual([etat(apprise.parcours, hauteOuverte).b, etat(apprise.parcours, hauteOuverte).g], [0, JOUE + 1], `${hauteOuverte} : J'apprends fini, pas encore gagnée`);
+  const arretee = P.appliquerSerie(neuf, Object.assign(de(hauteOuverte), {genre: "apprends", cas: 2, reponses: Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun", cas: 0, role: i % 2 ? "pareil" : "essai"}))}), Object.assign(o(J20), {seance: false}));
   assert.equal(arretee.refuse, undefined);
   assert.deepEqual([etat(arretee.parcours, hauteOuverte).b, etat(arretee.parcours, hauteOuverte).g], [0, JOUE + 1], `${hauteOuverte} : J'apprends arrêté`);
   // (Lot P1 : « Tente toute la ceinture » n'existe plus — son geste est retiré de ce test ; note

@@ -57,7 +57,9 @@ test("1. la réponse à choisir : trois cases « radio », la case touchée dite
   assert.match(maj, /bouton\.disabled = fini \|\| state\.waitingForContinue/, "plus de choix pendant la correction");
   // (La valeur choisie passe par state.answer, comme une réponse tapée.)
   assert.match(corps("choisirValeur"), /state\.answer = CORE\.formaterNombre\(valeur\)/);
-  contient('? "Touche une réponse." : "Touche une réponse, ou « Je ne sais pas »."');
+  // (Lot « parcours d'une étoile » : le nom du bouton — « Je ne sais pas »,
+  // ou « Montre-moi » pendant l'essai d'un cas de J'apprends.)
+  contient('? "Touche une réponse." : `Touche une réponse, ou « ${$("skip").textContent} ».`');
   // Le clavier : les flèches choisissent, les chiffres ne tapent rien.
   contient('if (!manip && choixDuMoment()) {\n          if (event.key === "ArrowLeft" || event.key === "ArrowRight") { choisirVoisine(');
   contient('if (/^\\d$/.test(event.key) || [",", ".", "Backspace", "Delete", "Escape"].includes(event.key)) { event.preventDefault(); return; }\n        }');
@@ -122,10 +124,10 @@ test("5. J'écris de « Où va la virgule ? » : les arrondis s'écrivent un à 
 });
 
 test("6. les adresses de cache neuves (moteur, progression, aides, feuille)", () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261205-4/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-4/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-4/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261205-4/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261205-5/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-5/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-5/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261205-5/);
 });
 
 test("7. les causes d'erreur : « Une fraction d'un nombre » a les siennes, les deux autres étoiles de la ligne gardent les leurs", () => {

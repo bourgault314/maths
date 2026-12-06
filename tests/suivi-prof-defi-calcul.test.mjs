@@ -315,11 +315,12 @@ const de = cle => { const [module, niveau] = cle.split("-"); return {module, niv
 const o6 = jour => ({aujourdhui: jour, carte: CARTE, seance: false, source: 7});
 const justes = () => Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12)
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
-const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
+// (Lot « parcours d'une étoile » : arrêté à SEUILS.apprends.maximum calculs, pendant les cas.)
+const arretee = () => Array.from({length: CALCUL.SEUILS.apprends.maximum}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun", cas: 0, role: i % 2 ? "pareil" : "essai"}));
 const exigerK2 = (r, quoi) => { assert.equal(r.refuse, undefined, `${quoi} : ${r.refuse}`); return r.parcours; };
 const tenter = (p, cle, jour) => exigerK2(CALCUL.appliquerTentative(p, Object.assign(de(cle), {reponses: justes()}), o6(jour)), `Je tente ${cle}`);
 const rater = (p, cle, jour) => exigerK2(CALCUL.appliquerTentative(p, Object.assign(de(cle), {reponses: rates()}), o6(jour)), `Je tente raté ${cle}`);
-const arreter = (p, cle, jour) => exigerK2(CALCUL.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: arretee()}), o6(jour)), `J'apprends arrêté ${cle}`);
+const arreter = (p, cle, jour) => exigerK2(CALCUL.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: arretee(), cas: 2}), o6(jour)), `J'apprends arrêté ${cle}`);
 const retour = (p, cle, jour, juste) => exigerK2(CALCUL.appliquerRetour(p, Object.assign(de(cle), {juste, ms: 1500, type: "P"}), {aujourdhui: jour, carte: CARTE}), `retour ${cle}`);
 const rateRetour = (p, cle, jour) => retour(retour(p, cle, jour, false), cle, jour, false);
 const luDe = (p, jour = plus(10)) => CALCUL.resumeProf(p, CARTE, jour);
@@ -495,8 +496,8 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
   const plusTard = CALCUL.ajouterJours(CALCUL.jourLocal(), 6);
   assert.equal(o.suiteCalcul({etat: "rate", echeance: demain}), "ratée à son dernier retour · elle reste et revient demain ; ratée encore, elle part");
   // (Lot « le prof et le serveur », 29/11 : un retour raté, c'est deux calculs faux, et l'étoile part ; « Je tente » est libre.)
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 1}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends");
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 1}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir)");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir) · perdue 2 fois");
   assert.equal(o.suiteCalcul({etat: "essai", tentes: 2}), "« Je tente » : 2 essais ratés ou plus");
   assert.equal(o.suiteCalcul({etat: "essai", tentes: 2, tenteLe: "2026-11-27"}), "« Je tente » : 2 essais ratés ou plus, le dernier le ven. 27/11");
   assert.equal(o.suiteCalcul({etat: "essai", tentes: 1, tenteLe: "2026-11-27"}), "« Je tente » raté le ven. 27/11");
@@ -701,8 +702,8 @@ test("correctif du lot prof-serveur (relecture Codex) — « combien de fois » 
     vus.push(o.suiteCalcul(o.etoileDe(luDe(p, jour), "A1-1")));
   }
   assert.deepEqual(vus.slice(2).map(t => t.replace(/ : à voir en classe$/, "")), ["J’apprends arrêté 3 fois", "J’apprends arrêté 4 fois", "J’apprends arrêté 5 fois", "J’apprends arrêté 6 fois", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus", "J’apprends arrêté 7 fois ou plus"], "au-delà de 6 : jamais un nombre qui pourrait reculer");
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 2 fois");
-  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 3}), "perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends · perdue 3 fois ou plus");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir) · perdue 2 fois");
+  assert.equal(o.suiteCalcul({etat: "perdue", perdues: 3}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir) · perdue 3 fois ou plus");
 });
 
 test("correctif du lot prof-serveur (relecture Codex) — « calculs du jour » dit le nombre de séances vraiment comptées", () => {

@@ -331,16 +331,21 @@ test("J'apprends : le moteur enregistre avec les règles de l'écran (pas d'outi
   const apprendre = (reponses, plusSerie = {}) => P.appliquerSerie(P.creerParcours(), Object.assign({module: "A1", niveau: 1, genre: "apprends", reponses}, plusSerie), o(MERCREDI, false));
   // (Lot correctif du 29/11, vieux code B1 : « toutes les formes vues » ne retient plus la série — 5 justes
   // sans aide, l'étoile est gagnée.)
-  let r = apprendre(lecon(), {toutesFormesVues: false});
-  assert.deepEqual([r.verdict.reussi, r.parcours.modules.A1.b[0], P.arretsDe(r.parcours.modules.A1, 0)], [true, 2, 0]);
-  // Le temps passé, 4 calculs faits : il s'arrête, « On continue demain » ; il reprendra au dessin.
+  // (Lot « parcours d'une étoile » : J'apprends ne gagne plus ; tous les cas
+  // vus, la leçon est faite.)
+  const cas = [{juste: true, outil: "aucun", cas: 0, role: "essai"}, {juste: true, outil: "aucun", cas: 1, role: "essai"}];
+  let r = apprendre([...lecon(), ...cas], {toutesFormesVues: false, cas: 2});
+  assert.deepEqual([r.verdict.reussi, r.verdict.vu, r.parcours.modules.A1.b[0], P.arretsDe(r.parcours.modules.A1, 0)], [false, true, 0, 0]);
+  // Le temps passé, 4 calculs faits : il s'arrête, « On continue demain ».
+  // (Lot « parcours d'une étoile », relecture de Codex 4b : arrêté pendant la
+  // leçon, avant les cas, il reprendra la leçon.)
   r = apprendre([{juste: true, outil: "manip"}, {juste: true, outil: "manip"}, {juste: true, outil: "image"}, {juste: false, outil: "image"}], {tempsFini: true});
-  assert.deepEqual(r.evenements, [{type: "arrete", module: "A1", niveau: 1, reprise: P.REPRISE.dessin, arrets: 1, aVoir: false, retour: null, pause: false}]);
+  assert.deepEqual(r.evenements, [{type: "arrete", module: "A1", niveau: 1, reprise: P.REPRISE.montre, arrets: 1, aVoir: false, retour: null, pause: false}]);
   assert.equal(P.etatEtoile(r.parcours, CARTE, "A1", 1, {aujourdhui: MERCREDI}).enCours, true);
   // Sans outil à manipuler, il commence au dessin ; la reprise suit le moteur, pas la page.
   assert.equal(P.suivreEntrainement([], {genre: "apprends", manip: false}).outil, "image");
-  const repris = P.appliquerSerie(r.parcours, {module: "A1", niveau: 1, genre: "apprends", reponses: lecon()}, o(plus(MERCREDI, 1), false));
-  assert.deepEqual([repris.verdict.reussi, repris.parcours.modules.A1.b[0], repris.parcours.modules.A1.ar[0], repris.parcours.modules.A1.a[0]], [true, 2, 0, 1]);
+  const repris = P.appliquerSerie(r.parcours, {module: "A1", niveau: 1, genre: "apprends", reponses: cas, cas: 2}, o(plus(MERCREDI, 1), false));
+  assert.deepEqual([repris.verdict.vu, repris.parcours.modules.A1.b[0], repris.parcours.modules.A1.ar[0], repris.parcours.modules.A1.a[0]], [true, 0, 1 * 3 + P.REPRISE.seul, 1]);
   // Les calculs faits sans aide comptent au journal de la séance (pas le rappel au dessin d'une écriture nouvelle).
   const s = P.ouvrirSeance(P.creerParcours(), CARTE, {aujourdhui: MERCREDI, alea: .5});
   const avecRappel = [...lecon(), {juste: true, outil: "aucun", rappel: true}, {juste: false, outil: "aucun"}, {juste: true, outil: "image"}, {juste: true, outil: "aucun"}];

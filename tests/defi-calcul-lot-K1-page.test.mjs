@@ -91,7 +91,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     // plus de « Tu as déjà tenté aujourd'hui », « Tu pourras retenter demain », « Ce calcul, on l'apprend
     // ensemble » ni « ton professeur le reverra avec toi » ; « Pas encore. », « Je retente ».)
     // (Lot V1, choix du 29/11 : jusqu'au bout — « 6 calculs · 5 justes pour gagner », le compte de l'étoile.)
-    " calculs · ", " justes pour gagner", "On te montre, puis tu t’entraînes.", "Fermée.", " D’abord : ",
+    " calculs · ", " justes pour gagner", "On te montre, puis tu essaies chaque cas.", "Fermée.", " D’abord : ",
     "Pas encore.", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
     "Tu l’avais gagnée.", "Regagne ton étoile.", "On reprend là où tu en étais.",
     // « Je tente », les bilans
@@ -109,9 +109,10 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
   assert.equal(notice, [
     // (Lot P1, planche P1-9 A, choix de Gwenaël du 27/11.)
     "Ma séance. 10 minutes : d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. « Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes calculs du jour. Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    // (Lot « parcours d'une étoile » : le premier retour à 3 calculs ; J'apprends par cas.)
+    "Mes calculs du jour. Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
     "Je tente. 6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
-    "J’apprends. On me montre, puis je fais avec l’aide ; c’est réussi à 5 justes sur les 6 derniers, sans aide. Ici, se tromper ne compte pas.",
+    "J’apprends. On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
     "Mes ceintures. Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ].join(" "));
   // Un nombre et son unité ne se séparent jamais : les textes de la page passent par soude.

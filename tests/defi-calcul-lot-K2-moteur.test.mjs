@@ -23,13 +23,17 @@ const de = cle => { const [module, niveau] = cle.split("-"); return {module, niv
 const o = jour => ({aujourdhui: jour, carte: CARTE, seance: false, source: 7});
 const justes = () => Array.from({length: 6}, () => ({juste: true, ms: 1500}));
 const rates = () => [{juste: false, ms: 1500}, {juste: false, ms: 1500}];
-const lecon = () => [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))];
-const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
+// (Lot « parcours d'une étoile » : J'apprends ne donne plus l'étoile —
+// `apprendre` fait la leçon et ses deux cas, puis « Je tente » gagné ; il
+// s'arrête à SEUILS.apprends.maximum calculs.)
+const lecon = () => [{juste: true, outil: "image"}, {juste: true, outil: "image"},
+  {juste: true, outil: "aucun", cas: 0, role: "essai"}, {juste: true, outil: "aucun", cas: 1, role: "essai"}];
+const arretee = () => Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun", cas: 0, role: i % 2 ? "pareil" : "essai"}));
 const exiger = (r, quoi) => { assert.equal(r.refuse, undefined, `${quoi} : ${r.refuse}`); return r.parcours; };
 const tenter = (p, cle, jour) => exiger(P.appliquerTentative(p, Object.assign(de(cle), {reponses: justes()}), o(jour)), `Je tente ${cle}`);
 const rater = (p, cle, jour) => exiger(P.appliquerTentative(p, Object.assign(de(cle), {reponses: rates()}), o(jour)), `Je tente raté ${cle}`);
-const apprendre = (p, cle, jour) => exiger(P.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: lecon()}), o(jour)), `J'apprends ${cle}`);
-const arreter = (p, cle, jour) => exiger(P.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: arretee()}), o(jour)), `J'apprends arrêté ${cle}`);
+const apprendre = (p, cle, jour) => tenter(exiger(P.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: lecon(), cas: 2}), o(jour)), `J'apprends ${cle}`), cle, jour);
+const arreter = (p, cle, jour) => exiger(P.appliquerSerie(p, Object.assign(de(cle), {genre: "apprends", reponses: arretee(), cas: 2}), o(jour)), `J'apprends arrêté ${cle}`);
 const retour = (p, cle, jour, juste) => exiger(P.appliquerRetour(p, Object.assign(de(cle), {juste, ms: 1500, type: "P"}), {aujourdhui: jour, carte: CARTE}), `retour ${cle}`);
 const rateRetour = (p, cle, jour) => retour(retour(p, cle, jour, false), cle, jour, false);
 // L'étoile telle que la page la lit.

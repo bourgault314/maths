@@ -142,7 +142,10 @@ test("la page : J'apprends réussi — « ✓ Réussi ! » et À retenir sur un 
   assert.match(PAGE, /<p id="retenir-reussi" class="dc-reussi" hidden><\/p>\s*<div id="result-retenir" class="dc-retenir" hidden>/);
   assert.match(PAGE, /fort\.textContent = soude\("✓ Réussi !"\);/);
   // (Lot K1 : J'apprends réussi donne l'étoile ; elle revient toujours demain.)
-  assert.match(PAGE, /\{reussi: `\$\{nomCompetence\(serie\.module, serie\.niveau\)\} revient demain\.`, finDeSeance: fin\}/);
+  // (Lot « parcours d'une étoile » : J'apprends ne la donne plus — « ✓ Tu as
+  // vu tous les cas. », À retenir, puis « Je tente ».)
+  assert.match(PAGE, /\{vu: true, finDeSeance: fin\}/);
+  assert.match(PAGE, /fort\.textContent = soude\("✓ Tu as vu tous les cas\."\);/);
   assert.ok(!PAGE.includes('"Je m’entraîne →"'), "plus de bouton « Je m'entraîne → » sous À retenir");
   // (Lot 3b : la carte vient sur son écran, « Ma carte à apprendre ».)
   // (Lot 7e-2 : une carte en deux parties, seule la première s'apprend par cœur.)
@@ -152,6 +155,6 @@ test("la page : J'apprends réussi — « ✓ Réussi ! » et À retenir sur un 
   assert.match(CSS, /\.dc-coeur \{[^}]*border: 2px solid var\(--ink\);/);
   // « Comment ça marche ? » (sans mot genré). (Lot K1 : la carte de séance
   // et sa ligne « on me montre, puis à moi » sont parties avec l'ancien accueil.)
-  assert.match(PAGE, /c’est réussi à 5&nbsp;justes sur les 6&nbsp;derniers, sans aide\./); // (correctif F4 : la règle des 6 derniers)
+  assert.match(PAGE, /Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;»\./); // (lot « parcours d'une étoile » ; avant, correctif F4 : 5 justes sur les 6 derniers)
   assert.ok(!/justes de suite, seul\./.test(PAGE));
 });

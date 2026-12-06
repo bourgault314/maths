@@ -7821,7 +7821,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       return `perdue ${foisPertes(e.perdues || 3)} : à voir en classe`;
     }
     if (e.etat === "rate") return `ratée à son dernier retour · elle reste et revient ${quand(e.echeance) || "à sa prochaine séance"} ; ratée encore, elle part`;
-    if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner par « Je tente » ou J’apprends${e.perdues > 1 ? ` · perdue ${foisPertes(e.perdues)}` : ""}`;
+    if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir)${e.perdues > 1 ? ` · perdue ${foisPertes(e.perdues)}` : ""}`;
     if (e.etat === "essai") {
       // (Le moteur compte les essais ratés jusqu'à 2 : au-delà, il en reste 2.)
       if (e.tentes >= 2) return `« Je tente » : 2 essais ratés ou plus${e.tenteLe ? `, le dernier le ${jourCourtCalcul(e.tenteLe)}` : ""}`;
@@ -9600,7 +9600,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             // du lot correctif du 29/11 — un retour raté, l'étoile part
             // aussitôt et se regagne le jour même.)
             ajouter("revoir", cle, `${nom}${plus} ratée${comps.length > 1 ? "s" : ""} au retour ou perdue${comps.length > 1 ? "s" : ""}`,
-              "Ratée au retour, elle est partie : l’élève peut la regagner tout de suite, par « Je tente » ou J’apprends.");
+              "Ratée au retour, elle est partie : l’élève peut la regagner tout de suite à « Je tente », ou revoir d’abord J’apprends.");
           }
         } else if (cle === "splat" && a.type === "reponses-vues") {
           ajouter("aide", cle, `${pluriel(a.vues, "réponse vue", "réponses vues")} cette semaine`, "Refaire l’étape ensemble, sans regarder la réponse.");
@@ -10429,7 +10429,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (modules.length) morceaux.push(modules.join(", "));
       // (Lot K2 : les mots des étoiles.)
       if (connu(l.prouvees) && l.prouvees > 0) morceaux.push(`${pluriel(l.prouvees, "étoile gagnée", "étoiles gagnées")} à « Je tente »`);
-      if (connu(l.nouveautes) && l.nouveautes > 0) morceaux.push(`${pluriel(l.nouveautes, "étoile gagnée", "étoiles gagnées")} par J’apprends`);
+      if (connu(l.nouveautes) && l.nouveautes > 0) morceaux.push(`${pluriel(l.nouveautes, "étoile gagnée", "étoiles gagnées")} avec un passage par J’apprends`);
       // Lot « le jour validé » (04/12/2026) : un jour de travail sans séance
       // (`hors`) dit ses modules comme une séance ; quand le module n'est
       // plus connu, « des calculs » (choix de Gwenaël, question à choix).
@@ -10953,7 +10953,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // étoiles gagnées à « Je tente » ; `nouveautes` : par J'apprends ;
       // `rouges` : les étoiles perdues).
       if (connu(s.prouvees) && s.prouvees > 0) quoi.push(`${s.prouvees} gagnée${s.prouvees > 1 ? "s" : ""} à « Je tente »`);
-      if (connu(s.nouveautes) && s.nouveautes > 0) quoi.push(`${s.nouveautes} gagnée${s.nouveautes > 1 ? "s" : ""} par J’apprends`);
+      if (connu(s.nouveautes) && s.nouveautes > 0) quoi.push(`${s.nouveautes} gagnée${s.nouveautes > 1 ? "s" : ""} avec un passage par J’apprends`);
       if (connu(s.rouges) && s.rouges > 0) quoi.push(`${s.rouges} perdue${s.rouges > 1 ? "s" : ""}`);
       tr.append(calculs, el("td", "", quoi.join(" · ") || "—"));
       tbody.append(tr);

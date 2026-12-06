@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-4e-B1
+lot defi-calcul-lot-parcours-etoile
 genere_le 2026-12-05
 fichiers 78
-manifeste cbc5604c91d71340e2f98574dc03e34f8d1626402e635ebc3d7653b2b0c569d3
+manifeste bcedc0b118cf4f8c33ba6b122db63be773109a8bbd9c1670b3724c6ded02259d
 672e650f12f5ea1ff6ca5598de902761850fdc4adb890ffec08367259c993d6c  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -50,13 +50,13 @@ b476cc832c9b7497eed6194afecee863a686469e9162ad1832bd7e7732ccc304  mathsgo-logo-p
 2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960  polices/nunito-latin-ext-wght-normal.woff2
 ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793  polices/nunito-latin-wght-normal.woff2
 95248821578c48f890d325ad0cee74eabffdad8c5459ea1e1e4b47a3d0935fd6  prof/coffres-parcours.js
-65fa17ed248ad8e4eea1ab70f5880448da0981bbd5028bb2c1b409caf78c005b  prof/defi_calcul_core.js
-8a4f58b9d50f89bb84b0984df5e43a24a6e7bf44b08f32a362aeba1ffb1c0a1a  prof/defi_calcul_mon_parcours.js
+d30091fb6ee20a2b983864a7f40115039d1a541acadf8693d239fc0ef71e7dfb  prof/defi_calcul_core.js
+1ae4e724f3149c63bbdb26a9760163d1deb25049ad176c8b4a0abfc1cd0752c2  prof/defi_calcul_mon_parcours.js
 a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tables_core.js
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js
 99f574761497a6a413747acf1a7d7214e62bb92f40809955c69e71fc65454caa  prof/direct.php
 6e3dfcf83bbf330fa3c0960265a6b070fceb170060a10235a8468a1fd05a0aa9  prof/flash_anzan_parcours.js
-f36c1540f550b5f52a71668d588e0eac3755981337adc8fc57aee6b934ccd44c  prof/index.php
+d56304c4d983c2878825f4cf6206a6c51ea1dca9cfe070edc0225cfb1d1dda81  prof/index.php
 ba33d317ad596cccb6c1eb1026c46fc9fd4183dbda4b2a06ebd44f23306eb1b5  prof/questionnaire.js
 f3de9050065385c16323b78a0e4a9040f3e3d5973f831e8fe3ed151c84070596  prof/splat-parcours.js
 53399653d399c9f7013eb5bdd5edcd9d8fbe5a2115e4930fcf1a13a535b87082  suivi.css

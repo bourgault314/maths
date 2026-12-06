@@ -118,7 +118,10 @@ const resultat = page => visible(page, "#result");
 // calculs vus, dans l'ordre, avec leur outil ; la photo du calcul qui suit
 // l'erreur.
 async function jouer(page, f, id, n, {rate = 0, nom = ""} = {}) {
-  await appel(page, "reprendre", id, n, 1);
+  // (Lot « parcours d'une étoile » : J'apprends passe par les cas ; la
+  // montée se regarde dans Je m'entraîne, commencé au dessin comme la
+  // reprise d'avant.)
+  await appel(page, "entrainer", id, n, "entraine", true);
   await pause(page, 600);
   const vus = [];
   for (let tour = 0; tour < 40 && !(await resultat(page)); tour += 1) {

@@ -174,8 +174,10 @@ test("Mes calculs du jour : le moteur sait encore quel retour est le premier d'u
   assert.equal(P.premierRetourSansLecon(retour(p, false, aujourdhui), "A1", 1), true);
   assert.equal(P.premierRetourSansLecon(retour(retour(p, false, aujourdhui), false, aujourdhui), "A1", 1), false, "les deux calculs faux : elle est revenue");
   // J'apprends : sa leçon est faite — jamais.
-  const reponses = Array.from({length: 9}, () => ({juste: true, outil: "aucun"}));
-  let q = P.appliquerSerie(P.creerParcours(), {module: "A1", niveau: 1, genre: "apprends", reponses, causes: {}}, {aujourdhui: avant(4), carte}).parcours;
+  // (Lot « parcours d'une étoile » : J'apprends ne gagne plus — la leçon,
+  // puis « Je tente ».)
+  let q = P.noterLeconCommencee(P.creerParcours(), {module: "A1", niveau: 1}, {aujourdhui: avant(4)});
+  q = P.appliquerTentative(q, {module: "A1", niveau: 1, reponses: six}, {aujourdhui: avant(4), carte}).parcours;
   assert.equal(P.premierRetourSansLecon(q, "A1", 1), false);
   q = retour(q, true, avant(3));
   assert.deepEqual([q.modules.A1.b[0], P.premierRetourSansLecon(q, "A1", 1)], [3, false]);
@@ -236,12 +238,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-4/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-4/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261205-4/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261205-5/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261205-5/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261205-5/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$|^lot defi-calcul-lot-parcours-etoile$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -316,5 +318,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261205-4/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261205-5/);
 });

@@ -136,7 +136,10 @@ test("après une erreur : un cran plus facile, de la même écriture (et de la m
   const s = CORE.genererSerie("M1-3", {graine: 5, total: 25});
   const dur = s.filter(c => c.forme === "double").sort((a, b) => CORE.difficulte(b) - CORE.difficulte(a))[0];
   const f = CORE.unCranPlusFacile(dur, s.reserve);
-  assert.ok(f && CORE.rangDansEcriture(dur) - CORE.rangDansEcriture(f) <= .4, `${espaces(dur.texte)} → ${f && espaces(f.texte)}`);
+  // (Lot « parcours d'une étoile » : l'ordre par paquets prend plus de
+  // doubles à 3 chiffres dans la série ; la réserve garde des doubles à 2
+  // chiffres, à un demi de rang au plus — jamais « double de 4 ».)
+  assert.ok(f && CORE.rangDansEcriture(dur) - CORE.rangDansEcriture(f) <= .55, `${espaces(dur.texte)} → ${f && espaces(f.texte)}`);
   assert.equal(CORE.unCranPlusFacile(null, s.reserve), null);
   assert.equal(CORE.unCranPlusFacile(dur, []), null);
 });
@@ -194,9 +197,9 @@ test("la page : la réserve suit la série, un cran plus facile après une erreu
   assert.match(amener, /serie\.questions\.splice\(suivant, 0, choisi\.question\)/);
   const allonger = page.slice(page.indexOf("function allongerSerie("), page.indexOf("function placerUnCranPlusFacile("));
   assert.match(allonger, /encore\.slice\(encore\.fenetre \|\| 0\)/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261205-4/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261205-5/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile)$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$/m); // (lots E « Arriver » et M corrigé : le manifeste change de nom ; lot C2 : le cœur)
 });
 
 test("les données ne changent pas : progression en version 10 (11 au lot C2, 12 au lot K1, 13 au lot K1b, 14 au lot P1), mêmes compétences, mêmes sortes (en nombre)", () => {

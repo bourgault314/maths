@@ -14492,7 +14492,38 @@
       res: {cells: [CIBLE_T]}, valeur: P, etape: {texte: `${A} × ${B} = ${CASE}`, reponse: P}}, revele ? "trouve" : "aide");
   }
   const d12Image = calcul => d12Dessin(calcul, true);
-  const d12Aide = calcul => d12Dessin(calcul, false);
+  // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
+  // 05/12 ; tes choix pédagogiques : « la position de la virgule vient de
+  // la valeur du produit », toujours un ordre de grandeur) : hors du carré,
+  // le compte dans le rang est écrit (« 1,6, c'est 16 dixièmes ; 0,2, c'est
+  // 2 dixièmes », « 16 × 2 = 32 »), la règle en grand (« dixièmes ×
+  // dixièmes = centièmes »), l'étape « 32 centièmes = ? » et le contrôle.
+  // Le carré de 100 reste quand il se dessine.
+  const D12_NOMS = Object.freeze({1: "dixièmes", 2: "centièmes", 3: "millièmes"});
+  function d12Aide(calcul) {
+    const {a, b, A, B, P, rang} = calcul.donnees;
+    // (2e relecture de Codex, point 9 : le carré de 100 aussi a la règle,
+    // l'étape « 12 centièmes = ? » et le contrôle, comme la planche PE-2.)
+    if (calcul.donnees.carre) {
+      return {outil: "avec-lignes", image: d12Dessin(calcul, false),
+        avant: [{texte: "dixièmes × dixièmes = centièmes", ton: "regle"}],
+        apres: [{texte: `${P} centièmes = ?`, ton: "fort"}, {texte: fr("Contrôle : plus petit que chacun des deux nombres."), ton: "controle"}]};
+    }
+    const da = decimalesDe(a);
+    const db = decimalesDe(b);
+    const ra = Math.round(a);
+    // (Relecture de Codex, 5a : 1,5 × 0,4 n'est pas « presque 2 × 0,4 » —
+    // loin d'un entier, l'encadrement : entre 1 × 0,4 et 2 × 0,4.)
+    const bas = Math.floor(a);
+    const pres = Math.abs(a - ra) <= 0.2 + 1e-9;
+    const controle = a < 1 ? `Contrôle : plus petit que ${f(b)}.`
+      : pres ? `Contrôle : c’est presque ${f(ra)} × ${f(b)} = ${f(exact(ra * b))}.`
+        : `Contrôle : entre ${f(bas)} × ${f(b)} = ${f(exact(bas * b))} et ${f(bas + 1)} × ${f(b)} = ${f(exact((bas + 1) * b))}.`;
+    return {outil: "avec-lignes",
+      avant: [{texte: `${f(a)}, c’est ${A} ${D12_NOMS[da]} ; ${f(b)}, c’est ${B} ${D12_NOMS[db]}.`}, {texte: `${A} × ${B} = ${f(P)}`, ton: "vert"},
+        {texte: `${D12_NOMS[da]} × ${D12_NOMS[db]} = ${D12_NOMS[rang]}`, ton: "regle"}, {texte: `${f(P)} ${D12_NOMS[rang]} = ?`, ton: "fort"}],
+      apres: [{texte: fr(controle), ton: "controle"}]};
+  }
   function d12Phrase(calcul) {
     const {A, B, P, rang, a, b} = calcul.donnees;
     const noms = {1: "dixième", 2: "centième"};
@@ -14524,7 +14555,9 @@
     if (!calcul || calcul.module !== "D12") return null;
     const {A, B, P} = calcul.donnees;
     const etapes = [Object.freeze({texte: `${A} × ${B} = ${CASE}`, reponse: P}), Object.freeze({texte: calcul.texte, reponse: calcul.reponse})];
-    const aide = d12Aide(calcul);
+    // (Le dessin seul, sans les lignes de l'aide : « 12 centièmes = ? »
+    // écrirait la réponse de la 1re étape — comme avant le lot.)
+    const aide = d12Dessin(calcul, false);
     const trouve = calcul.donnees.carre ? Object.freeze(Object.assign({}, aide, {compte: true})) : tableauRempli(aide, "trouve");
     return ecrisAvecDessins({
       consigne: fr(`${calcul.texte.replace(` = ${CASE}`, "")} : ${A} × ${B}, en ${NOMS_DEC[calcul.donnees.rang]}.`),
@@ -15204,7 +15237,7 @@
     id: "D11", nom: "Décimal × un chiffre", exemple: "0,4 × 3",
     famille: "D", construit: true, virgule: true,
     aide_entraine: "tableau-rang",
-    erreurs: D11_ERREURS, image: rangImage, aide: rangAide, phrase: rangPhrase, manipulation: () => null, difficulte: rangDifficulte,
+    erreurs: D11_ERREURS, image: rangImage, aide: calcul => (calcul.niveau === 2 ? d112Aide(calcul) : rangAide(calcul)), phrase: rangPhrase, manipulation: () => null, difficulte: rangDifficulte,
     niveaux: [
       {
         n: 1, titre: "dixièmes, centièmes × un chiffre", nom: "Décimal × un chiffre", palier: 6, type: "P",
@@ -15236,7 +15269,7 @@
           represente: Object.freeze({
             outil: "carre-produit", consigne: fr("4 bandes et 3 rangées : les petits carrés des deux."),
             texte: d12("0,4 × 0,3 = □").texte, reponse: 0.12,
-            image: d12Aide(pourApprendre(d12("0,4 × 0,3 = □"))),
+            image: d12Dessin(pourApprendre(d12("0,4 × 0,3 = □")), false),
             solution: Object.freeze({image: d12Image(pourApprendre(d12("0,4 × 0,3 = □"))), phrase: d12Phrase(d12("0,4 × 0,3 = □"))})
           }),
           ecris: d12Ecris(pourApprendre(d12("0,5 × 0,6 = □"))),
@@ -16885,6 +16918,21 @@
     return Object.freeze({"dizaines-centiemes": Object.freeze(dc), "centaines-dixiemes": Object.freeze(cd), "autre-sens": Object.freeze(autre)});
   }
   const D112_VIVIER = d112Vivier();
+  // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
+  // 05/12 ; Éduscol, le calcul en ligne au cycle 3 : 15 × 0,32 = 15 × 32
+  // centièmes = 480 centièmes = 4,8) : le compte dans le rang est écrit
+  // (« 2 centièmes × 400 = 800 centièmes »), puis le passage difficile se
+  // fait sur le tableau à flèches déjà connu (800 ÷ 100), avec un contrôle.
+  // Avant : la case « centièmes », × 400, « ? » — 800 centièmes = 8 se
+  // faisait de tête, sans aide.
+  function d112Aide(calcul) {
+    const {a, k, N, R, rang, p} = calcul.donnees;
+    const nom = NOMS_DEC[rang];
+    return {outil: "avec-lignes",
+      avant: [{texte: `${f(a)} = ${f(N)} ${nom}`, ton: "vert"}, {texte: `${f(N)} ${nom} × ${f(k)} = ${f(R)} ${nom}`, ton: "vert"}],
+      image: {outil: "tableau-fleches", depart: R, arrivee: calcul.reponse, p, operation: "÷", virgule: true, inconnue: true},
+      apres: [{texte: `${f(R)} ${nom} = ${f(R)} ÷ ${f(p)} = ?`, ton: "fort"}, {texte: `Contrôle : ${f(a)}, c’est moins que 1, donc plus petit que ${f(k)}.`, ton: "controle"}]};
+  }
   const d112 = dansVivier(D112_VIVIER, "D11-2");
   // (Les familles, comme D11-1 : les deux premières ont la même écriture.)
   const d112Famille = c => (c.forme === "produit" ? "autre-sens" : c.donnees.rang === 2 ? "dizaines-centiemes" : "centaines-dixiemes");
@@ -17062,7 +17110,29 @@
     if (d15Fleches(calcul)) return {outil: "tableau-fleches", depart: x, arrivee: q, p: 10, operation: "×", virgule: true, etiquette: "÷ 0,1"};
     return {outil: "sauts-comptes", fin: x, pas: m, n: q};
   }
-  const d15Aide = calcul => (d15Fleches(calcul) ? Object.assign(d15Image(calcul), {inconnue: true}) : Object.assign(d15Image(calcul), {masque: true}));
+  // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
+  // 05/12 ; Éduscol, cycle 4, nombres décimaux : « diviser par un nombre
+  // plus petit que 1 donne plus grand ») : le dessin de l'entraînement
+  // montre les sauts de 0 à 1 seulement (« 2 sauts de 0,5 »), puis la règle en grand (« ÷ 0,5, c'est × 2 ») et le contrôle ;
+  // ÷ 0,1 : le tableau à flèches dit « ÷ 0,1 = × 10 ». Avant : tous les
+  // sauts jusqu'au nombre, à compter (20 pour 5 ÷ 0,25), et la règle au
+  // bilan seulement.
+  const D15_CONTROLE = Object.freeze({texte: fr("Divisé par moins que 1 : plus grand."), ton: "controle"});
+  function d15Aide(calcul) {
+    const {m} = calcul.donnees;
+    // (« Diviser par un décimal », D15-2 : son aide ne change pas.)
+    if (calcul.niveau === 2 || calcul.deNiveau === 2) return Object.assign(d15Image(calcul), {masque: true});
+    if (d15Fleches(calcul)) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {inconnue: true, etiquette: "÷ 0,1 = × 10"}), apres: [D15_CONTROLE]};
+    const parUn = Math.round(1 / m);
+    // (1 ÷ 0,25 : les sauts de 0 à 1 et « × 4 » écriraient la réponse — les
+    // sauts jusqu'à 1, à compter, comme avant.)
+    if (calcul.donnees.x === 1) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {masque: true}), apres: [D15_CONTROLE]};
+    // (2e relecture de Codex, point 10 : un nombre plus petit que 1 — 0,75 ÷
+    // 0,25 — : le numéro du saut qui arrive à lui n'est pas écrit.)
+    const cache = calcul.donnees.x < 1 ? {cacheNumero: calcul.donnees.q} : {};
+    return {outil: "avec-lignes", image: Object.assign({outil: "sauts-comptes", fin: 1, pas: m, n: parUn}, cache),
+      apres: [{texte: `÷ ${f(m)}, c’est × ${parUn}`, ton: "regle"}, D15_CONTROLE]};
+  }
   function d15Phrase(calcul) {
     const {x, m, q, rang, X, M} = calcul.donnees;
     if (calcul.niveau === 2 || calcul.deNiveau === 2) return fr(`Regarde : on compte en ${D15_RANG[rang]}. ${f(x)}, c’est ${f(X)} ${D15_RANG[rang]} ; ${f(m)}, c’est ${f(M)} ${D15_RANG[rang]}. ${f(X)} ÷ ${f(M)} = ${f(q)}.`);
@@ -21499,7 +21569,15 @@
       // rangée, entre deux calculs qui ne se recopient pas.)
       const x = serie[i];
       const k = serie.findIndex((c, m) => m >= fenetre && m < i - 1 && m > 0 && !recopieUneCase(c) && !recopieUneCase(serie[m - 1]));
-      if (k < 0) continue;
+      if (k < 0) {
+        // (Lot « parcours d'une étoile » : la suite non rangée a trop de
+        // calculs qui se recopient pour les séparer tous — il prend la place
+        // d'un calcul de la réserve, de son écriture, qui ne se recopie pas.)
+        const reserve = Array.isArray(serie.reserve) ? serie.reserve : [];
+        const r = reserve.findIndex(c => !recopieUneCase(c) && c.forme === x.forme && (i + 1 >= serie.length || !recopieUneCase(serie[i + 1])));
+        if (i >= fenetre && r >= 0) [serie[i], reserve[r]] = [reserve[r], x];
+        continue;
+      }
       serie.splice(i, 1);
       serie.splice(k, 0, x);
     }
@@ -21653,7 +21731,7 @@
   //     écriture (`unCranPlusFacile`, choisi par la page dans `reserve`).
   // Relecture 2 (fenêtre de 7, « tardif ») : la fenêtre passe à 9 ; un
   // calcul qu'une fiche dit « tardif » (M4-2 : × 10) n'y entre pas.
-  const ORDRE_SERIE = Object.freeze({fenetre: 9, outil: 2, aides: 4, cran: 1 / 8});
+  const ORDRE_SERIE = Object.freeze({fenetre: 9, outil: 2, aides: 4, cran: 1 / 8, paquet: 1 / 6});
   function ordonnerSerie(calculs, {cleNiveau = null, nombre = calculs.length, rng = mulberry32(1), formeLecon = null, aides: aidesVoulus = null, completer = null} = {}) {
     const vide = Object.defineProperties([], {reserve: {value: []}, fenetre: {value: 0}});
     if (!calculs.length || nombre <= 0) return vide;
@@ -21750,6 +21828,16 @@
         const ecartMeilleur = Math.abs(rang.get(meilleur) - vise);
         return ecart < ecartMeilleur - 1e-9 ? calcul : meilleur;
       });
+      // Lot « parcours d'une étoile » (audit des aides du 05/12 : 15 étoiles
+      // servaient presque toujours la même suite) : « du plus facile au plus
+      // dur » PAR PAQUETS — le calcul est tiré parmi ceux qui sont à un
+      // paquet (ORDRE_SERIE.paquet) de la place visée, plus toujours le plus
+      // proche. La suite monte toujours (le plancher de son écriture).
+      if (!premiereFois) {
+        const proche = Math.abs(rang.get(choisi) - vise);
+        const paquet = candidats.filter(calcul => Math.abs(rang.get(calcul) - vise) <= proche + ORDRE_SERIE.paquet + 1e-9);
+        if (paquet.length > 1) choisi = paquet[Math.floor(rng() * paquet.length)];
+      }
       // Lot V2c « retours et J'apprends » (01/12/2026, règle 22) : le premier
       // calcul d'une écriture est TIRÉ parmi ses plus faciles — ceux à un cran
       // du plus facile, et au moins les deux plus faciles —, plus toujours
@@ -22980,6 +23068,149 @@
   // Lot V2c : `paquet` (calculDeRetour) — une fonction (axe, n, k) qui rend
   // la place (0 à n − 1) prise au k-ième tour pour « sorte », « forme:… »
   // ou « valeur » ; sans elle, k modulo n (comme avant).
+  // Lot « parcours d'une étoile » (05/12/2026, choix de Gwenaël) : les CAS
+  // de J'apprends. Après la leçon (On te montre, l'outil, le dessin,
+  // J'écris), l'élève passe par chaque cas que « Je tente » peut poser — la
+  // sorte, l'écriture, la place de la case, les cas nommés
+  // (axesTentative) ; par cœur, chaque fait. Un cas = des calculs qui ont
+  // exactement les mêmes axes (« pareils ») : le premier est ESSAYÉ seul,
+  // le 2e sert au dessin, le 3e au « pareil, sans aide ». Les cas sont
+  // choisis pour couvrir tous les axes avec le moins de cas possible (ceux
+  // que montre « On te montre » sont déjà vus), puis rangés du plus facile
+  // au plus dur (règle 6) ; `rates` (les calculs ratés de l'élève à « Je
+  // tente », leurs textes ou les calculs) : leurs cas passent devant.
+  // Toujours deux cas au moins. Rien d'enregistré ici : la page les joue.
+  function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
+    const trouve = niveauDe(cleNiveau);
+    if (!trouve || typeof trouve.niveau.composer !== "function") return [];
+    const rng = mulberry32((graine ^ 0x2545f491) >>> 0);
+    const interdits = new Set(exclure);
+    const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
+    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : axesTentative(cleNiveau, calcul));
+    const signature = calcul => axesDe(calcul).slice().sort().join("|");
+    const groupes = new Map();
+    const textes = new Set();
+    for (let tour = 0; tour < 8; tour += 1) {
+      trouve.niveau.composer(rng, 40, []).forEach(calcul => {
+        if (textes.has(calcul.texte) || interdits.has(calcul.texte) || interdits.has(calcul.cle)) return;
+        textes.add(calcul.texte);
+        const cle = signature(calcul);
+        if (!groupes.has(cle)) groupes.set(cle, {cle, axes: axesDe(calcul), calculs: []});
+        groupes.get(cle).calculs.push(calcul);
+      });
+    }
+    const cible = cibleTentative(cleNiveau);
+    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : cible.axes);
+    const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
+    if (!lireFait && lecon) axesDe(lecon).forEach(axe => reste.delete(axe));
+    // (Un cas que seuls les calculs de la leçon portent — un fait par cœur
+    // que J'écris montrait, mais J'écris est tiré — : repris, hormis
+    // l'exemple de « On te montre ».)
+    const couverts = new Set([...groupes.values()].flatMap(g => g.axes));
+    if ([...reste].some(axe => !couverts.has(axe))) {
+      const montre = lecon ? lecon.texte : null;
+      for (let tour = 0; tour < 8; tour += 1) {
+        trouve.niveau.composer(rng, 40, []).forEach(calcul => {
+          if (textes.has(calcul.texte) || calcul.texte === montre) return;
+          const axes = axesDe(calcul);
+          if (!axes.some(axe => reste.has(axe) && !couverts.has(axe))) return;
+          textes.add(calcul.texte);
+          const cle = signature(calcul);
+          if (!groupes.has(cle)) groupes.set(cle, {cle, axes, calculs: []});
+          groupes.get(cle).calculs.push(calcul);
+        });
+      }
+    }
+    // (Un texte se compare sans ses espaces : la liste des calculs ratés
+    // les relit fines ou insécables.)
+    const net = t => String(t).replace(/\s/g, "");
+    const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net));
+    const signaturesRatees = new Set(rates.filter(r => r && typeof r === "object" && r.forme).map(signature));
+    // (Un calcul raté que ce tirage n'a pas : cherché dans d'autres tirages,
+    // pour connaître son cas.)
+    const manquants = new Set([...textesRates].filter(t => ![...groupes.values()].some(g => g.calculs.some(c => net(c.texte) === t))));
+    const rngRates = mulberry32((graine ^ 0x68e31da4) >>> 0);
+    for (let tour = 0; tour < 20 && manquants.size; tour += 1) {
+      trouve.niveau.composer(rngRates, 40, []).forEach(calcul => {
+        if (!manquants.has(net(calcul.texte))) return;
+        manquants.delete(net(calcul.texte));
+        signaturesRatees.add(signature(calcul));
+      });
+    }
+    // (2e relecture de Codex, point 7 : le cas d'un calcul raté que ce tirage
+    // n'a pas du tout — des calculs de ce cas, cherchés dans d'autres
+    // tirages.)
+    const casManquants = () => [...signaturesRatees].filter(cle => !groupes.has(cle) || groupes.get(cle).calculs.length < 3);
+    for (let tour = 0; tour < 20 && casManquants().length; tour += 1) {
+      trouve.niveau.composer(rngRates, 40, []).forEach(calcul => {
+        const cle = signature(calcul);
+        if (!signaturesRatees.has(cle) || textes.has(calcul.texte) || interdits.has(calcul.texte) || interdits.has(calcul.cle)) return;
+        if (!groupes.has(cle)) groupes.set(cle, {cle, axes: axesDe(calcul), calculs: []});
+        if (groupes.get(cle).calculs.length >= 3) return;
+        textes.add(calcul.texte);
+        groupes.get(cle).calculs.push(calcul);
+      });
+    }
+    const rate = g => g.calculs.some(c => textesRates.has(net(c.texte))) || signaturesRatees.has(g.cle);
+    const libres = [...groupes.values()];
+    const pris = [];
+    // (2e relecture de Codex, point 7 : les cas ratés à « Je tente » sont
+    // pris D'ABORD, puis la couverture des autres axes se complète.)
+    libres.filter(rate).forEach(g => {
+      libres.splice(libres.indexOf(g), 1);
+      g.axes.forEach(axe => reste.delete(axe));
+      pris.push(g);
+    });
+    // Le cas qui couvre le plus d'axes pas encore vus ; à égalité, celui qui
+    // a assez de calculs pour l'essai, le dessin et le pareil, puis le hasard.
+    while (reste.size && libres.length) {
+      const note = g => g.axes.filter(axe => reste.has(axe)).length * 10 + Math.min(3, g.calculs.length);
+      const meilleure = Math.max(...libres.map(note));
+      if (meilleure < 10) break;
+      const egaux = libres.filter(g => note(g) === meilleure);
+      const choisi = egaux[Math.floor(rng() * egaux.length)];
+      libres.splice(libres.indexOf(choisi), 1);
+      choisi.axes.forEach(axe => reste.delete(axe));
+      pris.push(choisi);
+    }
+    // (Deux cas au moins : une étoile dont la leçon montre presque tout.)
+    while (pris.length < 2 && libres.length) {
+      libres.sort((a, b) => b.calculs.length - a.calculs.length);
+      pris.push(libres.shift());
+    }
+    const facilite = g => g.calculs.reduce((somme, c) => somme + difficulte(c), 0) / g.calculs.length;
+    pris.sort((a, b) => Number(rate(b)) - Number(rate(a)) || facilite(a) - facilite(b));
+    return pris.map(g => {
+      const calculs = melanger(rng, g.calculs.slice());
+      // (Un cas d'un seul calcul — un fait par cœur dans un seul sens — se
+      // repose tel quel.)
+      while (calculs.length < 3) calculs.push(calculs[calculs.length % g.calculs.length]);
+      return Object.freeze({cle: g.cle, axes: Object.freeze(g.axes.slice()), rate: rate(g), calculs: Object.freeze(calculs)});
+    });
+  }
+
+  // Lot « parcours d'une étoile » (choix de Gwenaël du 05/12) : le PREMIER
+  // RETOUR d'une étoile (le lendemain du gain) a 3 calculs de sortes
+  // différentes, à la suite ; par cœur, 3 faits différents. Pris dans un
+  // « Je tente » tiré (tout y tombe, rien de devinable), les sortes d'abord.
+  function premierRetour(cleNiveau, graine, {nombre = 3} = {}) {
+    const tirage = genererTentative(cleNiveau, {graine});
+    if (!tirage.length) return [];
+    const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
+    const genreDe = calcul => (lireFait ? lireFait(calcul)[0] : numeroDeSorte(calcul) || calcul.forme);
+    const pris = [];
+    const genres = new Set();
+    const prendre = calcul => { if (pris.length < nombre && !genres.has(genreDe(calcul)) && !pris.some(p => p.texte === calcul.texte)) { genres.add(genreDe(calcul)); pris.push(calcul); } };
+    tirage.forEach(prendre);
+    // (2e relecture de Codex, point 8 : une sorte de plus cherchée dans
+    // d'autres tirages de la même graine avant d'en répéter une.)
+    for (let tour = 1; tour <= 12 && pris.length < nombre; tour += 1) {
+      genererTentative(cleNiveau, {graine: (graine + tour * 7919) >>> 0}).forEach(prendre);
+    }
+    tirage.forEach(calcul => { if (pris.length < nombre && !pris.includes(calcul)) pris.push(calcul); });
+    return pris;
+  }
+
   function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, sorte = 0, paquet = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
@@ -25304,6 +25535,7 @@
   // de `exclure` (textes ou clés : la série en cours). La même graine rend
   // le même calcul. null : le niveau n'a pas de recette (on garde le
   // J'écris de la leçon).
+  const ECRIS_VARIES = 3;
   function ecrisTire(cleNiveau, {graine = 1, exclure = []} = {}) {
     const trouve = niveauDe(cleNiveau);
     const lecon = trouve && trouve.niveau.apprends;
@@ -25324,20 +25556,39 @@
       : rangDansEcriture(calcul, cleNiveau) >= rangDansEcriture(montre, cleNiveau) - 1e-9);
     let plusDur = null;
     const rng = mulberry32(graine >>> 0);
+    // Lot « parcours d'une étoile » (audit des aides du 05/12 : J'écris
+    // presque toujours le même calcul dans 13 étoiles) : les calculs qui
+    // conviennent sont d'abord tous réunis, puis l'un d'eux est TIRÉ, chacun
+    // avec la même chance (avant : le premier venu — les calculs que la
+    // fiche compose souvent revenaient presque toujours). Une sorte voisine
+    // de la même écriture convient aussi quand la sorte de la leçon n'a
+    // qu'un ou deux calculs assez durs.
+    const bons = new Map();
+    const voisins = new Map();
     for (let essai = 0; essai < 12; essai += 1) {
       for (const calcul of melanger(rng, trouve.niveau.composer(rng, 40, []))) {
         if (interdits.has(calcul.texte) || interdits.has(calcul.cle)) continue;
-        if (calcul.forme !== modele.forme || sorteBrute(cleNiveau, calcul) !== sorte) continue;
+        if (calcul.forme !== modele.forme) continue;
+        if (sorteBrute(cleNiveau, calcul) !== sorte) {
+          if (!voisins.has(calcul.texte) && assezDur(calcul) && (UNITES_LIBRES.has(cleNiveau) || gabaritDe(calcul.texte) === gabarit)) {
+            const ecrisVoisin = ecrisDuCalcul(cleNiveau, calcul);
+            if (ecrisVoisin && (voulu || !devoile(calcul, ecrisVoisin))) voisins.set(calcul.texte, {calcul, ecris: ecrisVoisin});
+          }
+          continue;
+        }
         if (!UNITES_LIBRES.has(cleNiveau) && gabaritDe(calcul.texte) !== gabarit && !(PX_GABARIT.test(cleNiveau) && exposantsLibres(calcul.texte) === exposantsLibres(modele.texte))) continue;
         // (Le repli : le plus dur trouvé, à un cran près — il change avec la
         // graine.)
         if (!assezDur(calcul) && plusDur && rangDansEcriture(calcul, cleNiveau) < rangDansEcriture(plusDur.calcul, cleNiveau) - ORDRE_SERIE.cran) continue;
         const ecris = ecrisDuCalcul(cleNiveau, calcul);
         if (!ecris || (!voulu && devoile(calcul, ecris))) continue;
-        if (assezDur(calcul)) return Object.freeze({calcul, ecris});
+        if (assezDur(calcul)) { if (!bons.has(calcul.texte)) bons.set(calcul.texte, {calcul, ecris}); continue; }
         if (!plusDur || rangDansEcriture(calcul, cleNiveau) > rangDansEcriture(plusDur.calcul, cleNiveau) + ORDRE_SERIE.cran) plusDur = {calcul, ecris};
       }
     }
+    let choix = [...bons.values()];
+    if (choix.length < ECRIS_VARIES) choix = choix.concat([...voisins.values()]);
+    if (choix.length) return Object.freeze(choix[Math.floor(rng() * choix.length)]);
     return plusDur ? Object.freeze(plusDur) : null;
   }
 
@@ -25432,6 +25683,8 @@
     ORDRE_TENTATIVE,
     ordonnerTentative,
     genererTentative,
+    casDApprendre,
+    premierRetour,
     genererUn,
     sortesDe,
     sorteDe,

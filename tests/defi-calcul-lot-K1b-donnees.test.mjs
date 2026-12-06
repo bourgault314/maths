@@ -229,7 +229,10 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   // (Lot correctif du 29/11 : « Je tente » n'est plus jamais fermé — les deux ratés restent comptés.)
   assert.deepEqual([etat("A10", 1).tente, etat("A10", 1).rate, etat("A10", 1).actions.tente], ["", true, true], "A10-1 : ses ratés sont gardés, « Je tente » reste");
   assert.deepEqual([etat("A10", 4).tente, etat("A10", 4).dejaGagnee], ["", false], "A10-4 : rien");
-  assert.equal(etat("A11", 2).enCours, true, "A11-2 : son J'apprends reprend");
+  // (Lot « parcours d'une étoile » : arrêté quand il était sans aide —
+  // la reprise « seul » —, il est lu « prêt » : « Je tente » ou « Je
+  // m'entraîne encore ».)
+  assert.deepEqual([etat("A11", 2).enCours, etat("A11", 2).pret], [false, true], "A11-2 : arrêté sans aide, prêt pour « Je tente »");
   assert.equal(etat("A11", 4).enCours, false);
   assert.equal(etat("M1", 1).aVoir, true, "M1-1 : à voir en classe");
   assert.equal(etat("M1", 7).aVoir, false);

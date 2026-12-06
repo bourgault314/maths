@@ -82,11 +82,14 @@ function fabriquerClasse() {
           minutes += 1; p = P.noterTemps(p, 60);
         } else {
           const ok = alea() < apprend;
-          const rep = ok ? [...Array(4).fill({juste: true, outil: "image"}), ...Array(6).fill({juste: true, outil: "aucun"})]
+          // (Lot « parcours d'une étoile » : J'apprends passe par les cas — deux
+          // ici — puis « Je tente » gagne l'étoile.)
+          const rep = ok ? [...Array(4).fill({juste: true, outil: "image"}), {juste: true, outil: "aucun", cas: 0, role: "essai"}, {juste: true, outil: "aucun", cas: 1, role: "essai"}]
             : [{juste: true, outil: "image"}, {juste: false, outil: "image"}, {juste: false, outil: "aucun"}, {juste: false, outil: "aucun"}];
           // (Lot correctif 28-11, G3 : un J'apprends qui n'a pas réussi ne compte un arrêt que si la
           // série a vraiment été arrêtée — ici, au temps de la séance.)
-          p = P.appliquerSerie(p, {module: c.module, niveau: c.niveau, genre: "apprends", reponses: rep, tempsFini: !ok, causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
+          p = P.appliquerSerie(p, {module: c.module, niveau: c.niveau, genre: "apprends", reponses: rep, cas: 2, tempsFini: !ok, causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
+          if (ok) p = P.appliquerTentative(p, {module: c.module, niveau: c.niveau, reponses: Array(12).fill({juste: true, ms: 2200})}, {aujourdhui: J, carte: C, seance: true}).parcours;
           minutes += 3; p = P.noterTemps(p, 180);
         }
       }

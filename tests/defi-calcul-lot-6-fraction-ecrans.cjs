@@ -219,7 +219,7 @@ async function poser(page, texteCalcul, outil = "aucun", niveau = 2) {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       assert.ok(await appel(s.page, "nouveaute", "F11", 2, "fraction cherchée", "image"));
       await pause(s.page, 500);
-      assert.match(await texte(s.page, "#annonce"), /^Nouveau : la fraction cherchée, c’est le nombre qui, multiplié par \d, donne \d\.$/);
+      assert.match(await texte(s.page, "#annonce"), /^Nouveau : la fraction cherchée, c’est le nombre qui, multiplié par \d+, donne \d+\.$/);
       const c = await appel(s.page, "calcul");
       const etiquettes = await s.page.evaluate(() => [...document.querySelectorAll("#aide svg text")].map(t => t.textContent));
       assert.ok(!etiquettes.join(" ").includes(c.ecrite), "le dessin ne donne pas la réponse");

@@ -147,8 +147,9 @@ test("5. « Je tente » réussi : « dans une semaine » quand l'étoile est gag
   assert.ok(bilan.includes('const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);'));
   assert.ok(bilan.includes('const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";'));
   assert.ok(bilan.includes("texte: `${suivi.justes} justes sur ${suivi.total}. ${quand}`"));
-  // Après J'apprends, « … revient demain. » ne change pas.
-  assert.ok(PAGE.includes("{reussi: `${nomCompetence(serie.module, serie.niveau)} revient demain.`"));
+  // (Lot « parcours d'une étoile » : J'apprends ne gagne plus — « ✓ Tu as vu
+  // tous les cas. » ; l'étoile se gagne à « Je tente », et revient demain.)
+  assert.ok(PAGE.includes("{vu: true, finDeSeance: fin}"));
   // Le moteur : du premier coup, puis après un raté.
   const six = Array.from({length: 12}, () => ({juste: true, ms: 1500})); // (lot V1 : jusqu'à 12 calculs)
   let p = P.creerParcours();
@@ -214,9 +215,10 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
   const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))).replace(/<\/?span[^>]*>/g, "")); // (lot 5e-A2 : la phrase des ceintures dans sa case)
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Apprise : demain, puis dans 3 jours, 7 jours… Un calcul faux ? Un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
     "6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
-    "On me montre, puis je fais avec l’aide ; c’est réussi à 5 justes sur les 6 derniers, sans aide. Ici, se tromper ne compte pas.",
+    // (Lot « parcours d'une étoile » : J'apprends par cas, l'étoile à « Je tente ».)
+    "On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
     "Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."
   ]) assert.ok(notice.includes(phrase), phrase.slice(0, 50));
   assert.ok(!/Tente toute|s’ouvre|Ma classe/.test(notice));
@@ -289,9 +291,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261205-4">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261205-4"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261205-4"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261205-5">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261205-5"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261205-5"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
