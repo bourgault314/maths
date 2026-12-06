@@ -2959,9 +2959,10 @@
   // (Les trous des niveaux 7 et 8 — 7 + □ = 15 — sont ceux de « Différences
   // et trous jusqu'à 20 » : un calcul n'est que dans une étoile.)
   const lesDeuxOrdres = liste => Object.freeze(liste.flatMap(([a, b]) => (a === b ? [[a, b]] : [[a, b], [b, a]])));
-  // A1-1 : jusqu'à 5, et un calcul avec + 0 (0 + 4, 3 + 0).
+  // A1-1 : jusqu'à 5. (Lot « réparations de l'audit », 06/12, choix de
+  // Gwenaël : plus de « + 0 » — règle 3, la réponse se lit dans l'énoncé ;
+  // et aux perles, « Retire 0 perle » était l'impasse de la première leçon.)
   const A1_JUSQUA_5 = lesDeuxOrdres([[1, 1], [2, 1], [3, 1], [4, 1], [2, 2], [3, 2]]);
-  const A1_PLUS_ZERO = Object.freeze([1, 2, 3, 4, 5].flatMap(x => [[x, 0], [0, x]]));
   const A1_DIX_TROUS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [10, x]));
   // A1-4 : les sommes qui font 6 et 7 ; A1-5 : 8 et 9.
   const A1_SIX_SEPT = lesDeuxOrdres([[5, 1], [4, 2], [3, 3], [6, 1], [5, 2], [4, 3]]);
@@ -3372,8 +3373,8 @@
         // Lot V2 (point 6 du 29/11) : « Sommes jusqu'à 10 » garde sa clé et
         // devient « Sommes jusqu'à 5 » ; ses amis de 10 vont au niveau 6,
         // avec sa leçon d'avant.
-        n: 1, titre: "sommes jusqu’à 5, et + 0", nom: "Sommes jusqu’à 5", palier: 1, type: "F",
-        composer: a1Faits(1, [{forme: "somme", liste: A1_JUSQUA_5}, {forme: "somme", liste: A1_PLUS_ZERO}, {forme: "complement", liste: A1_JUSQUA_5}], [3, 1, 2]),
+        n: 1, titre: "sommes jusqu’à 5", nom: "Sommes jusqu’à 5", palier: 1, type: "F",
+        composer: a1Faits(1, [{forme: "somme", liste: A1_JUSQUA_5}, {forme: "complement", liste: A1_JUSQUA_5}], [3, 2]),
         imposes: [ligne("A1", 1, 3, 2)],
         apprends: a1SommesApprends({
           manipule: ligne("A1", 0, 2, 1), represente: ligne("A1", 0, 3, 2), ecris: ligne("A1", 0, 1, 4),
@@ -21742,7 +21743,9 @@
     // (Lot V2 : « Sommes jusqu'à 10 » et « Sommes jusqu'à 20 » coupées — les
     // sortes d'avant vont avec leurs calculs : les amis de 10, au niveau 6 ;
     // les presque-doubles, au niveau 7 ; passer 10, au niveau 8.)
-    "A1-1": [["+ 0", (c, d) => d.n === 0 || d.d === 0], ["a + b", formeEst("somme")], ["a + □ = c", toutes]],
+    // (Lot « réparations de l'audit » : la sorte « + 0 » est partie ; son
+    // numéro reste réservé, jamais tiré — règle 34.)
+    "A1-1": [["+ 0", () => false], ["a + b", formeEst("somme")], ["a + □ = c", toutes]],
     "A1-2": parFormes(["10 + a", "somme"], ["10 + □ = c", "complement"]),
     "A1-4": parFormes(["a + b", "somme"], ["a + □ = c", "complement"], ["c = a + □", "complement-egal"]),
     "A1-5": parFormes(["a + b", "somme"], ["a + □ = c", "complement"], ["c = a + □", "complement-egal"]),
@@ -22093,7 +22096,7 @@
     // (Lot V2 « les étoiles coupées » : une carte par étoile coupée, avec
     // seulement ses faits.)
     "A1-1": {titre: "Les sommes jusqu’à 5", blocs: coeurDe([
-      {table: tablePlus(rangee(0, 5), rangee(0, 5)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 5 ? "" : v)))}])},
+      {table: tablePlus(rangee(1, 4), rangee(1, 4)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 5 ? "" : v)))}])},
     "A1-4": {titre: "Les sommes qui font 6 et 7", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
     "A1-5": {titre: "Les sommes qui font 8 et 9", blocs: coeurDe([{liste: ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
     "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
@@ -24429,6 +24432,10 @@
   // étoiles dont les écritures changent (les progressions gardent, dans `x`,
   // le numéro d'une sorte ratée ; aucune donnée d'élève ne change).
   const SORTES_FIGEES = Object.freeze(Object.fromEntries(Object.entries({
+    // Lot « réparations de l'audit élève » (06/12/2026) : « Sommes jusqu'à
+    // 5 » n'a plus de « + 0 ». Son numéro (le 1er) reste, vide : un retour
+    // raté qui le gardait retombe sur un autre calcul de l'étoile.
+    "A1-1": ["0|somme", "1|somme", "2|complement"],
     "A1-4": ["0|somme", "1|complement"],
     "A1-5": ["0|somme", "1|complement"],
     "A1-6": ["0|somme", "1|complement", "2|complement-egal"],

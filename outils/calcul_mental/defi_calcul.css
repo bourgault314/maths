@@ -1803,6 +1803,8 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .ck-case.aGagner { border-color: var(--blue); }
 .ck-case.gagnee { border-color: #e2b54e; background: #fff8e6; }
 .ck-case.fermee { border-style: dashed; border-color: #b4c6d3; background: #f6f9fb; }
+/* Lot « réparations de l'audit » (planche RA-1) : l'étoile partie, à regagner — dorée en pointillés, comme Défi conversion. */
+.ck-case.partie { border-color: #b97f00; border-style: dashed; background: #fffdf5; }
 .ck-case.suivante { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--blue); }
 .ck-case:focus-visible { outline: 3px solid #f58220; outline-offset: 3px; }
 .ck-bas { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin: 0 -2px; padding: 10px 2px 12px; border-top: 1px solid var(--line); background: #fff; }
@@ -1990,3 +1992,13 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .dc-rac-sig path { stroke-width: .08em; }
 .dc-rac-sous { border-top: .08em solid currentColor; padding: .06em .08em 0; line-height: 1.1; display: inline-flex; align-items: center; }
 .dc-rac-sous .inline-answer { margin: .08em 0 0; }
+
+/* Lot « réparations de l'audit » (planche RA-2) : la fin des calculs du jour, une ligne par étoile revenue. */
+.ck-etoiles-jour { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; text-align: left; }
+.ck-etoiles-jour-tete { margin: 0 0 6px; color: var(--ink, #143451); }
+.ck-etoiles-jour-tete span { color: #4b6478; font-size: .92em; }
+.ck-etoile-jour { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #e6eef5; color: var(--ink, #143451); }
+.ck-etoile-jour svg { flex: none; }
+.ck-etoile-jour b { flex: 1; min-width: 0; }
+.ck-etoile-jour span { flex: none; max-width: 52%; text-align: right; color: #4b6478; }
+.ck-etoile-jour.demain span { color: #9a5b00; font-weight: 700; }

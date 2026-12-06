@@ -286,7 +286,7 @@ async function cas(nom, f) {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       await s.page.click("#acc-notice-bouton");
       await pause(s.page, 300);
-      assert.match(await texte(s.page, "#notice"), /Tout est ouvert\. .*Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\./); // (lot P1 : tout est ouvert, plus de « la suivante s’ouvre »)
+      assert.match(await texte(s.page, "#notice"), /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. .*Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\./); // (lot P1 : tout est ouvert, plus de « la suivante s’ouvre »)
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");
       await photo(s.page, `${largeur}x${hauteur}-notice`);
       assert.deepEqual(s.erreurs, []);

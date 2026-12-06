@@ -466,7 +466,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
 
 // Lot V2 : les étoiles coupées et leurs morceaux — le nombre de leurs calculs
 // différents (un fait dans ses écritures).
-const PETITES = {"A1-1": 30, "A1-4": 33, "A1-5": 45, "A1-6": 27, "A1-2": 29, "A1-7": 16, "A1-8": 20, "M1-1": 20, "M1-2": 20, "M1-10": 16,
+const PETITES = {"A1-1": 20, "A1-4": 33, "A1-5": 45, "A1-6": 27, "A1-2": 29, "A1-7": 16, "A1-8": 20, "M1-1": 20, "M1-2": 20, "M1-10": 16, // (lot « réparations de l'audit » : A1-1 sans « + 0 », 20 calculs)
   "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "M1-6": 16, "M1-13": 15, "P1-4": 22};
 test("générateurs : nombre de calculs, réponse recalculée, clés, déterminisme", () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, niveau, cle}) => {

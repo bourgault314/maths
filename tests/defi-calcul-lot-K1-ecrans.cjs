@@ -265,7 +265,7 @@ async function cas(nom, f) {
         // Gagnée : « Je m'entraîne encore ».
         await s.page.click('#carte-lignes [data-cle="A10-4"]');
         await pause(s.page, 300);
-        assert.match(await texte(s.page, "#panneau-corps"), /Je m’entraîne encore/);
+        assert.match(await texte(s.page, "#panneau-corps"), /Je m’entraîne/);
         await s.page.click("#carte-voile", {position: {x: 5, y: 5}});
         await pause(s.page, 200);
         assert.equal(await s.page.isVisible("#carte-panneau"), false, "toucher le voile le ferme");
@@ -359,7 +359,7 @@ async function cas(nom, f) {
         await s.page.click('#carte-lignes [data-cle="A2-1"]');
         await pause(s.page, 300);
         const corps = await texte(s.page, "#panneau-corps");
-        ["Je tente", "J’apprends", "Je m’entraîne encore"].forEach(b => assert.ok(corps.includes(b), b));
+        ["Je tente", "J’apprends", "Je m’entraîne"].forEach(b => assert.ok(corps.includes(b), b));
         await tient(s.page, largeur, hauteur, "panneau du professeur");
         await photo(s.page, `${f}-prof-panneau`);
         assert.equal(await s.page.evaluate(() => Object.keys(localStorage).filter(k => /defi-calcul/.test(k)).length), 0, "rien d'enregistré");
