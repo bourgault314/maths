@@ -481,7 +481,9 @@ footer a{color:var(--blue)}
 /* ================= VUE PROFESSEUR (lot « vue prof », 27/09/2026) =================
    Maquette validée par Gwenaël : une page de travail sobre. Ni encadré pastel à
    liseré, ni émoticône ; un seul bouton plein par fiche (« Projeter », à la couleur
-   du monde) ; les mêmes mots partout (Projeter · Jeu de l'élève · Fiche · Corrigé).
+   du monde) ; les mêmes mots partout (Projeter · Fiche · Corrigé). Plus de « Jeu de
+   l'élève » ici (06/12/2026, Gwenaël) : sur l'ordinateur du prof, le jeu reprenait la série
+   là où on l'avait laissée ; le jeu est dans la vue Élève (« Je joue »).
    La phrase écrite pour l'élève (desc du monde, « o » des étapes) n'y paraît plus.
    Rendu par renderProf() ; la vue élève garde sa boucle et ses styles. */
 body.prof{background:#f4f6f9}
@@ -1362,9 +1364,9 @@ function eqBarreLiens(m,e){
    six mondes ; dans chaque monde, « L'intention » (NOTES_MONDE) et un cadre « Pour la
    classe » (diaporama, page des livrets) ; pour chaque fiche, la note du prof
    (NOTES_PROF), une rangée de boutons aux mêmes mots partout — « Projeter » seul bouton
-   plein, puis Jeu de l'élève, Fiche, Corrigé — et les 12 cartes repliées. La phrase
-   écrite pour l'élève (m.desc, e.o) n'y paraît plus. Aucun lien ne change : ce sont
-   les mêmes e.jp, e.j, e.f, e.fe, e.c, e.c2, et les mêmes liens ÉquaBarre / ÉquaSplat
+   plein, puis Fiche, Corrigé — et les 12 cartes repliées. La phrase écrite pour l'élève
+   (m.desc, e.o) n'y paraît plus. Aucun lien ne change : ce sont les mêmes e.jp, e.f, e.fe,
+   e.c, e.c2 (e.j, le jeu, reste dans la vue Élève), et les mêmes liens ÉquaBarre / ÉquaSplat
    pour chaque carte. Les ids des étapes et l'élément .n restent (majAffichage). */
 const IC={ /* petits pictogrammes au trait, une seule famille (plus d'émoticônes) */
   projeter:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>',
@@ -1424,13 +1426,15 @@ function cartesHtml(e,m,cid){
 function actionsHtml(e,m,cid){
   const a=[], nb=e.eqs?e.eqs.length:0;
   const btnCartes=e.eqs?'<button class="cartesBtn" type="button" aria-expanded="false" aria-controls="'+cid+'">Les '+nb+' cartes '+IC.chev+'</button>':'';
-  if(e.parties){ /* monde 2, fiche 7 : le jeu enchaîne les trois activités, chacune se projette et s'imprime à part */
-    if(m.actif) a.push(btnPlein(e.j,'jeu','Jeu de l’élève (les '+nb+' cartes)'));
-    return '<div class="pAct">'+a.join('')+btnCartes+'</div>'+
-      '<div class="acts">'+e.parties.map(pa=>'<span class="an">'+pa.nom+'</span><div class="pAct">'+btnTrait(pa.jp,'projeter','Projeter')+btnTrait(pa.f,'fiche','Fiche','Ouvre l’outil prêt à imprimer la fiche')+'</div>').join('')+'</div>';
+  /* Pas de « Jeu de l'élève » dans la vue prof (06/12/2026, Gwenaël) : ouvert sur l'ordinateur du
+     prof, le jeu reprend la série là où on l'a laissée ; « Projeter » part de la carte 1 et va dans
+     l'ordre qu'on veut. Le jeu reste dans la vue Élève (« Je joue »). */
+  if(e.parties){ /* monde 2 : chaque activité se projette et s'imprime à part (une fiche chacune) */
+    /* « Les N cartes » sous les trois activités : la grille s'ouvre juste en dessous */
+    return '<div class="acts">'+e.parties.map(pa=>'<span class="an">'+pa.nom+'</span><div class="pAct">'+btnPlein(pa.jp,'projeter','Projeter')+btnTrait(pa.f,'fiche','Fiche','Ouvre l’outil prêt à imprimer la fiche')+'</div>').join('')+'</div>'+
+      '<div class="pAct">'+btnCartes+'</div>';
   }
-  if(e.jp){ a.push(btnPlein(e.jp,'projeter','Projeter')); if(m.actif) a.push(btnTrait(e.j,'jeu','Jeu de l’élève')); }
-  else if(m.actif) a.push(btnPlein(e.j,'jeu','Jeu de l’élève'));
+  if(e.jp) a.push(btnPlein(e.jp,'projeter','Projeter'));
   if(e.f&&e.fe) a.push(btnSeg('fiche','Fiche',[['tableau',e.f],['équation',e.fe]]));
   else if(e.f) a.push(btnTrait(e.f,'fiche','Fiche','Ouvre l’outil prêt à imprimer la fiche'));
   if(e.c&&e.cl&&e.ce) a.push(btnSeg('corrige','Corrigé',[['taches',e.c],['lettres',e.cl],['équations',e.ce]]));
@@ -1515,7 +1519,7 @@ function renderProf(main){
   /* en-tête : le guide du professeur, puis le sommaire des six mondes */
   const hero=document.querySelector(".hero");
   hero.querySelector("h1").innerHTML='<small>Guide du professeur</small>L’univers <span class="splat">SPLAT!</span>';
-  hero.querySelector("p.sub").textContent="Chaque fiche se projette, se joue et s’imprime, avec les mêmes cartes.";
+  hero.querySelector("p.sub").textContent="Chaque fiche se projette et s’imprime, avec les mêmes cartes. Pour jouer\u00a0: vue\u00a0Élève.";
   const som=document.createElement("nav"); som.className="sommaire"; som.setAttribute("aria-label","Les six mondes");
   som.innerHTML=sommaireProfHtml(plages);
   hero.after(som);
