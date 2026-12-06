@@ -2738,7 +2738,7 @@
   // cherché ; celle d'un passage ne donne pas le découpage.
   function plusPerles(calcul) {
     const {n, d, m} = calcul.donnees;
-    if (Math.max(n, m) > 100) return null;
+    if (Math.max(n, m) > 100 || d === 0) return null;
     const {palier, sauts} = sautsDuCalcul(calcul);
     const trou = estTrou(calcul);
     const op = signe(d);
