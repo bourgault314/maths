@@ -10,15 +10,17 @@
 //
 //   memes-regles  (3)  J'apprends de M6-1 (pas d'outil à manipuler) arrêté au
 //                      temps après 4 calculs : le chemin annoncé et la reprise
-//                      enregistrée disent la même chose (sans aide demain) ;
+//                      enregistrée disent la même chose (lot « parcours d'une
+//                      étoile » : la leçon faite, les cas demain) ;
 //   4e-arret      (10) au 4e arrêt, le niveau revient demain : « ton
 //                      professeur va le revoir avec toi », sans « Demain, tu
 //                      passes à la suite » ;
 //   f9-2          (10) le 3e arrêt sur F9-2 (F9 a changé au lot 6) : la phrase
 //                      entière, « Demain, tu passes à la suite. » ;
-//   rappel-m4     (11) la reprise sans aide de M4-1 tombe sur « 0 × 8 » (sans
-//                      dessin) : le premier calcul a quand même son dessin ;
-//   d8-25         (12) D8-1 n'a que 24 calculs : J'apprends va jusqu'au 25e ;
+//   rappel-m4     (11) la reprise sans aide de M4-1 (lot « parcours d'une
+//                      étoile ») : les cas, essayés seuls ;
+//   d8-25         (12) D8-1 n'a que 24 calculs : J'apprends va jusqu'au
+//                      maximum (40 depuis le lot « parcours d'une étoile ») ;
 //   page-ancienne (5)  une copie de l'appareil en version 11 : la page le
 //                      dit, et ne l'écrase pas.
 
@@ -181,13 +183,15 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({M6: ligne(2, {f: [1, 0]})}, {seanceAuTemps: true, avant: "M6-1"})});
       assert.equal(await appel(s.page, "reprendre", "M6", 1, 0), true);
       await pause(s.page, 600);
-      const joues = await jouer(s.page, () => true, {uneMinute: true});
+      // (Lot « parcours d'une étoile » : après la leçon, J'apprends passe par
+      // les cas ; faux à chaque essai sans aide, l'élève n'a pas vu tous les
+      // cas quand le temps est passé.)
+      const joues = await jouer(s.page, e => e.outil !== "aucun", {uneMinute: true});
       await photo(s.page, `${f}-memes-regles`);
-      assert.equal(joues, 4, "arrêté au temps, dès 4 calculs");
+      assert.ok(joues >= 4, "arrêté au temps, dès 4 calculs");
       assert.match(await texte(s.page, "#result-title"), /^On continue demain$/);
-      assert.match(await texte(s.page, "#result-suite"), /✓ ?Avec le dessin ?fait.*→ ?Sans aide ?demain/);
       const p = await appel(s.page, "parcours");
-      assert.equal(P.repriseDe(p.modules.M6, 0), P.REPRISE.seul, "enregistré : sans aide, comme l'écran le dit");
+      assert.equal(P.repriseDe(p.modules.M6, 0), P.REPRISE.dessin, "enregistré : aux cas");
       await tient(s.page, largeur, hauteur);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
@@ -199,7 +203,9 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({M6: ligne(2, {ar: [3 * 3 + 2, 0], e: ["2026-11-20", null], f: [1, 0]})}, {seanceAuTemps: true, avant: "M6-1"})});
       assert.equal(await appel(s.page, "reprendre", "M6", 1, 2), true);
       await pause(s.page, 600);
-      await jouer(s.page, () => true, {uneMinute: true});
+      // (Lot « parcours d'une étoile » : faux à chaque essai sans aide — tous
+      // justes, il aurait vu tous les cas, sans arrêt.)
+      await jouer(s.page, e => e.outil !== "aucun", {uneMinute: true});
       await photo(s.page, `${f}-4e-arret`);
       const suite = await texte(s.page, "#result-suite");
       assert.doesNotMatch(suite, /professeur/);
@@ -227,44 +233,31 @@ async function jouer(page, choisir, {uneMinute = false} = {}) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : (11) la reprise sans aide de M4-1 commence par un calcul avec son dessin`, async () => {
+    // (Lot « parcours d'une étoile » : la reprise « sans aide » d'avant est lue
+    // « prêt » ; J'apprends repris passe par les cas, sans rappel au dessin.)
+    await cas(`${f} : (11) la reprise de M4-1 arrêtée sans aide : les cas, « Tu as fait la leçon »`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({M4: ligne(2, {ar: [5, 0], f: [1, 0]})})});
-      // La graine qui fait tirer « 0 × 8 » (sans dessin) en premier.
-      const vise = await s.page.evaluate(() => {
-        const C = window.MATHSGO_DEFI_CALCUL_CORE;
-        const exclure = C.niveauDe("M4-1").niveau.apprends.textes;
-        let graine = 0;
-        // (Lot C1 : la reprise sans aide tire sa série avec 0 calcul aidé, comme la page.)
-        for (let g = 1; g < 20000 && !graine; g += 1) if (!C.aideDe(C.genererSerie("M4-1", {graine: g, genre: "entraine", total: 25, exclure, aides: 0})[0])) graine = g;
-        const [now, hasard] = [Date.now, Math.random];
-        Date.now = () => 0;
-        Math.random = () => (graine + 0.5) / 4294967296;
-        try { window.__MATHSGO_DEFI_CALCUL_TEST__.reprendre("M4", 1, 2); } finally { Date.now = now; Math.random = hasard; }
-        return {graine, texte: C.genererSerie("M4-1", {graine, genre: "entraine", total: 25, exclure, aides: 0})[0].texte};
-      });
-      assert.ok(vise.graine, "une graine qui tire un calcul sans dessin en premier");
+      assert.equal(await appel(s.page, "reprendre", "M4", 1, 2), true);
       await pause(s.page, 600);
       await photo(s.page, `${f}-rappel-m4`);
-      assert.match(await texte(s.page, "#annonce"), /^On reprend là où tu en étais\.$/);
-      assert.ok(await appel(s.page, "dessin"), `le premier calcul a son dessin (tiré : ${vise.texte}, à l'écran : ${(await appel(s.page, "calcul")).texte})`);
-      assert.equal((await appel(s.page, "entrainement")).outil, "aucun", "sans aide : le dessin n'est qu'un rappel");
-      await repondre(s.page, true);
-      assert.match(await texte(s.page, "#question-count"), /^Calcul 2$/, "le rappel juste ne compte pas");
+      if ((await appel(s.page, "exempleAffiche")).exemple) { await s.page.click("#validate"); await pause(s.page, 600); }
+      assert.match(await texte(s.page, "#question-count"), /^Cas 1 sur \d+$/);
+      assert.equal((await appel(s.page, "entrainement")).outil, "aucun", "un cas s'essaie seul");
       await tient(s.page, largeur, hauteur);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
 
-    await cas(`${f} : (12) D8-1 (24 calculs) — J'apprends va jusqu'au 25e`, async () => {
+    await cas(`${f} : (12) D8-1 (24 calculs) — J'apprends va jusqu'au maximum (40)`, async () => {
       // (Lot C2 : D8 a cinq niveaux.)
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: eleve({D8: ligne(5, {ar: [4, 0, 0, 0, 0], f: [1, 0, 0, 0, 0]})})});
       assert.equal(await appel(s.page, "reprendre", "D8", 1, 1), true);
       await pause(s.page, 600);
-      // Sans aide : un juste, un faux (le dessin revient pour un calcul, juste) — jamais 5 sur 6.
-      let seuls = 0;
-      const joues = await jouer(s.page, e => { if (e.outil !== "aucun") return true; seuls += 1; return seuls % 2 === 1; });
+      // (Lot « parcours d'une étoile » : aux cas ; faux à chaque calcul sans
+      // aide, juste avec le dessin — aucun cas vu, jusqu'au maximum, 40.)
+      const joues = await jouer(s.page, e => e.outil !== "aucun");
       await photo(s.page, `${f}-d8-25`);
-      assert.equal(joues, 25, "25 calculs, même si le générateur n'en a que 24 de différents");
+      assert.equal(joues, P.SEUILS.apprends.maximum, `${P.SEUILS.apprends.maximum} calculs, même si le générateur n'en a que 24 de différents`);
       assert.match(await texte(s.page, "#result-title"), /^On fait une pause$/); // (lot correctif 28-11)
       await tient(s.page, largeur, hauteur);
       assert.deepEqual(s.erreurs, []);

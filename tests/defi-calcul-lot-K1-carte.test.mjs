@@ -28,9 +28,15 @@ const de = k => { const [module, n] = k.split("-"); return {module, niveau: Numb
 const etat = (p, k, jour = J, plusOptions = {}) => P.etatEtoile(p, CARTE, de(k).module, de(k).niveau, Object.assign({aujourdhui: jour}, plusOptions));
 const justes = (n = 6) => Array.from({length: n}, () => ({juste: true, ms: 1500}));
 const tenter = (p, k, reponses = justes(), jour = J, seance = false) => P.appliquerTentative(p, Object.assign(de(k), {reponses}), o(jour, seance));
-const lecon = () => [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))];
-const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
-const apprendre = (p, k, reponses = lecon(), jour = J, seance = false) => P.appliquerSerie(p, Object.assign(de(k), {genre: "apprends", reponses}), o(jour, seance));
+// (Lot « parcours d'une étoile » : J'apprends finit quand tous les cas sont
+// vus — ici deux — et ne donne plus l'étoile ; il s'arrête à
+// SEUILS.apprends.maximum calculs. `apprendreEtTenter` : la leçon, puis
+// « Je tente » gagné — le chemin qui gagne après J'apprends.)
+const lecon = () => [{juste: true, outil: "image"}, {juste: true, outil: "image"},
+  {juste: true, outil: "aucun", cas: 0, role: "essai"}, {juste: true, outil: "aucun", cas: 1, role: "essai"}];
+const arretee = () => Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun", cas: 0, role: i % 2 ? "pareil" : "essai"}));
+const apprendre = (p, k, reponses = lecon(), jour = J, seance = false) => P.appliquerSerie(p, Object.assign(de(k), {genre: "apprends", reponses, cas: 2}), o(jour, seance));
+const apprendreEtTenter = (p, k, jour = J, seance = false) => P.appliquerTentative(apprendre(p, k, lecon(), jour, seance).parcours, Object.assign(de(k), {reponses: justes(12)}), o(jour, seance));
 const retour = (p, k, juste, jour = J, plusRetour = {}) => P.appliquerRetour(p, Object.assign(de(k), {juste, ms: 1500, type: "P"}, plusRetour), {aujourdhui: jour, carte: CARTE});
 const ETAGE = {};
 CARTE.modules.forEach(m => m.paliers.forEach((palier, i) => { if (palier) ETAGE[`${m.id}-${i + 1}`] = palier; }));
@@ -213,10 +219,12 @@ test("« Je tente » raté (lot correctif du 29/11, choix de Gwenaël du 28/11) 
   const g = tenter(p, "A1-1", justes(), plus(9));
   assert.equal(g.reussi, true);
   assert.deepEqual([g.parcours.modules.A1.b[0], g.parcours.modules.A1.r[0], g.parcours.modules.A1.q[0]], [2, 0, null]);
-  // J'apprends la donne aussi ; les essais repartent de zéro.
+  // (Lot « parcours d'une étoile » : J'apprends ne la donne plus. Tous ses
+  // cas vus, les essais repartent de zéro et « Continuer » propose « Je tente ».)
   r = apprendre(p, "A1-1", lecon(), plus(9));
-  assert.equal(r.verdict.reussi, true);
-  assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.r[0], r.parcours.modules.A1.q[0], r.parcours.modules.A1.a[0]], [2, 0, null, 1]);
+  assert.deepEqual([r.verdict.reussi, r.verdict.vu], [false, true]);
+  assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.r[0], r.parcours.modules.A1.q[0], r.parcours.modules.A1.a[0]], [0, 0, null, 1]);
+  assert.equal(P.continuer(r.parcours, CARTE, {aujourdhui: plus(9)}).action, "tente");
 });
 
 test("« Je tente » d'un niveau « par cœur » : la vitesse ne refuse plus une étoile (lot P1) — les réponses lentes sont comptées à part", () => {
@@ -235,9 +243,11 @@ test("« Je tente » d'un niveau « par cœur » : la vitesse ne refuse plus une
 
 // ------------------------------------------------------------ J'apprends
 
-test("J'apprends : le finir donne l'étoile ; arrêté, il reprend ; au 3e arrêt « à voir en classe » pour le professeur — lot correctif du 29/11 : elle reste jouable, la suivante de la ligne s'ouvre", () => {
+test("J'apprends : le finir ne donne plus l'étoile (lot « parcours d'une étoile ») — « Je tente » ensuite, elle revient demain ; arrêté, il reprend ; au 3e arrêt « à voir en classe » pour le professeur — lot correctif du 29/11 : elle reste jouable, la suivante de la ligne s'ouvre", () => {
   let r = apprendre(P.creerParcours(), "A1-1");
-  assert.deepEqual(r.evenements, [{type: "gagnee", module: "A1", niveau: 1, par: "apprends"}]);
+  assert.deepEqual(r.evenements, [{type: "vu", module: "A1", niveau: 1}]);
+  assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.a[0]], [0, 1]);
+  r = apprendreEtTenter(P.creerParcours(), "A1-1");
   assert.deepEqual([r.parcours.modules.A1.b[0], r.parcours.modules.A1.e[0], r.parcours.modules.A1.a[0]], [2, plus(1), 1]);
   assert.equal(etat(r.parcours, "A1-1").premierRetour, false, "sa leçon est faite : pas d'exemple résolu à son retour");
   // Trois arrêts.
@@ -246,8 +256,9 @@ test("J'apprends : le finir donne l'étoile ; arrêté, il reprend ; au 3e arrê
   assert.equal(r.verdict.reussi, false);
   assert.deepEqual(r.evenements.map(e => [e.type, e.arrets, e.aVoir]), [["arrete", 1, false]]);
   p = r.parcours;
-  assert.deepEqual([etat(p, "A1-1").enCours, etat(p, "A1-1").reprise, etat(p, "A1-2").etat], [true, P.REPRISE.seul, "fermee"]);
-  assert.deepEqual(P.continuer(p, CARTE, {aujourdhui: plus(1)}), {type: "etoile", module: "A1", niveau: 1, raison: "enCours", action: "apprends", depart: P.REPRISE.seul,
+  // (Arrêté pendant les cas : il reprend aux cas, `dessin`.)
+  assert.deepEqual([etat(p, "A1-1").enCours, etat(p, "A1-1").reprise, etat(p, "A1-2").etat], [true, P.REPRISE.dessin, "fermee"]);
+  assert.deepEqual(P.continuer(p, CARTE, {aujourdhui: plus(1)}), {type: "etoile", module: "A1", niveau: 1, raison: "enCours", action: "apprends", depart: P.REPRISE.dessin,
     etage: 1, ligne: "Jusqu’à 20", resteLigne: 8});
   p = apprendre(p, "A1-1", arretee(), plus(1)).parcours;
   r = apprendre(p, "A1-1", arretee(), plus(2));
@@ -304,7 +315,8 @@ test("un retour : un calcul ; faux, un 2e ; le 2e juste, c'était un accident �
 
 test("un retour raté (les deux calculs faux) : lot correctif du 29/11 (choix de Gwenaël) — l'étoile part tout de suite, sort des boîtes, et se regagne le jour même — rien de ce qui est ouvert ne se referme", () => {
   // (Lot P1 : `ratesDeSuite` 2, la règle B. Lot correctif du 29/11 : 1 — l'étoile part au premier retour raté.)
-  assert.deepEqual(P.SEUILS.retour, {ratesDeSuite: 1, perdues: 3});
+  // (Lot « parcours d'une étoile » : le premier retour a 3 calculs, deux faux le font partir.)
+  assert.deepEqual(P.SEUILS.retour, {ratesDeSuite: 1, perdues: 3, premierCalculs: 3, premierFaux: 2});
   let p = tenir(["A1-1", "A1-2"], {b: 5, e: J});
   p = retour(p, "A1-1", false).parcours;
   const r = retour(p, "A1-1", false);
@@ -638,13 +650,14 @@ test("la séance finie compte au journal, avec ce qu'elle a fait ; quittée au m
   p = retour(p, "A1-2", true).parcours;
   p = P.terminerCalculsDuJour(p, {aujourdhui: J, carte: CARTE}).parcours;
   p = tenter(p, "A1-1", justes(), J, true).parcours;
-  p = apprendre(p, "A1-3", lecon(), J, true).parcours;
+  // (Lot « parcours d'une étoile » : la leçon, puis « Je tente » gagné — `nouveautes`.)
+  p = apprendreEtTenter(p, "A1-3", J, true).parcours;
   p = P.noterTemps(p, 700);
   const r = tenter(p, "A10-1", [{juste: false}, {juste: false}], J, true);
   assert.equal(r.finie, true);
   p = r.parcours;
   const derniere = P.resumeProf(p, CARTE, J).journal.pop();
-  assert.deepEqual(derniere, {jour: J, calculs: 3, justes: 1, nouveautes: 1, prouvees: 1, rouges: 1, minutes: 12, seuls: 5, seulsJustes: 5, tests: 0, testsRates: 0});
+  assert.deepEqual(derniere, {jour: J, calculs: 3, justes: 1, nouveautes: 1, prouvees: 1, rouges: 1, minutes: 12, seuls: 2, seulsJustes: 2, tests: 0, testsRates: 0});
   assert.equal(p.journal.numero[0], 10000 + 1234, "le numéro : le rang dans la journée, puis l'identité de la séance");
   assert.equal(p.seance.n, 1);
   // Quittée au milieu, le temps passé : `aFermer`.

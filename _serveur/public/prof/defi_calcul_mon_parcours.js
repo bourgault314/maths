@@ -550,7 +550,10 @@
     // reste jouable, ses deux boutons restent ; « à voir en classe » reste
     // pour le professeur, l'étoile d'après dans sa ligne s'ouvre, et
     // « Continuer » passe aux autres étoiles avant de la reproposer.
-    apprends: Object.freeze({maximum: 25, avantArret: 4, arrets: 3}),
+    // Lot « parcours d'une étoile » : J'apprends passe par tous les cas de
+    // « Je tente » (jusqu'à `casMax`) ; 40 calculs au plus (la leçon et
+    // jusqu'à 3 calculs par cas avant l'arrêt « On fait une pause »).
+    apprends: Object.freeze({maximum: 40, avantArret: 4, arrets: 3, casMax: 12}),
     // « Je m'entraîne encore » (sur une étoile gagnée, sans effet sur les
     // boîtes) : commence au dessin, fini à 3 justes de suite sans aide, 20
     // calculs au plus. (Le nom `rattrapage` date du « rouge d'abord ».)
@@ -617,7 +620,10 @@
     // 1 — deux calculs faux au même retour, l'étoile part le jour même ;
     // elle se regagne aussitôt (« Je tente » ou J'apprends) et, regagnée,
     // rentre en boîte 2 : elle revient le lendemain.
-    retour: Object.freeze({ratesDeSuite: 1, perdues: 3}),
+    // Lot « parcours d'une étoile » (choix de Gwenaël du 05/12) : le premier
+    // retour (boîte d'entrée) a `premierCalculs` calculs ; `premierFaux`
+    // faux font partir l'étoile, un seul la fait revenir le lendemain.
+    retour: Object.freeze({ratesDeSuite: 1, perdues: 3, premierCalculs: 3, premierFaux: 2}),
     // Mes calculs du jour : ce qui est dû, un calcul par étoile, par PAQUETS
     // de 10, les plus anciennes d'abord (choix de Gwenaël du 21/11, 21 h 10).
     // Le premier paquet est le seul passage obligé ; « Continuer » propose
@@ -1887,7 +1893,9 @@
   //   aRegagner     pas tenue, mais déjà gagnée un jour (« Tu l'avais gagnée.
   //                 Regagne ton étoile. ») ;
   //   enCours       un J'apprends commencé (« On reprend là où tu en
-  //                 étais. »), `reprise` : 1 au dessin, 2 sans aide ;
+  //                 étais. »), `reprise` : 1 aux cas (lot « parcours d'une
+  //                 étoile » ; avant : au dessin), 2 tous les cas vus ;
+  //   pret          tous les cas de J'apprends vus : « Je tente » d'abord ;
   //   aVoir         « à voir en classe » ; `attend` : le jour où elle se
   //                 rejoue (null : elle se joue) ;
   //   tente         toujours "" (lot correctif du 29/11 : « Je tente » n'est
@@ -1905,7 +1913,7 @@
     const visible = etoile.etage <= reglage;
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
       type: etoile.type, tables: etoile.tables, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
-      aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, reprise: 0, attend: null, tente: "", rate: false,
+      aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, pret: false, reprise: 0, attend: null, tente: "", rate: false,
       due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
       // (Lot P1 : `premierRetour` reste lu par la page du professeur, mais
@@ -1918,7 +1926,11 @@
     if (!porte || bloque) return Object.assign(base, {etat: "fermee", dabord: bloque});
     // Lot correctif du 29/11 : « Je tente » et « J'apprends » toujours côte
     // à côte, sans limite d'essais, et plus d'attente de 7 jours.
-    return Object.assign(base, {etat: "aGagner", aRegagner: dejaGagnee(ligne, i), enCours: ligne.ar[i] > 0, reprise: repriseDe(ligne, i),
+    // Lot « parcours d'une étoile » : `pret` — tous les cas de J'apprends
+    // vus (la reprise est `seul`) : l'étoile se gagne à « Je tente » ; ce
+    // n'est plus un J'apprends « en cours ».
+    const pret = repriseDe(ligne, i) === REPRISE.seul;
+    return Object.assign(base, {etat: "aGagner", aRegagner: dejaGagnee(ligne, i), enCours: ligne.ar[i] > 0 && !pret, pret, reprise: repriseDe(ligne, i),
       rate: ligne.r[i] > 0, actions: {tente: true, apprends: true, entraine: false}});
   }
 
@@ -2639,8 +2651,43 @@
   //  - `depart` : où il commence (0 normal, 1 au dessin, 2 sans aide), la
   //    reprise d'un J'apprends arrêté.
   // Je m'entraîne encore (« rattrape ») garde 3 justes de suite sans aide.
-  function suivreEntrainement(reponses, {genre = "entraine", manip = true, depart = 0, tempsFini = false} = {}) {
+  // Lot « parcours d'une étoile » (05/12/2026, choix de Gwenaël) —
+  // J'apprends NE DONNE PLUS L'ÉTOILE. Après la leçon (l'outil, le dessin,
+  // J'écris : les réponses sans `cas`, comptées comme avant), l'élève passe
+  // par les `cas` cas de « Je tente » (`cas` : combien, donné par la page,
+  // CORE.casDApprendre) ; une réponse d'un cas porte son numéro (`cas`, de
+  // 0) et son rôle (`role` : "essai", essayé seul ; "dessin" ; "pareil", un
+  // calcul pareil sans aide). Un cas est VU quand son essai est juste du
+  // premier coup, ou qu'un « pareil » est juste. Tous vus : `vu` (et `fini`)
+  // — l'élève choisit alors « Je tente » ou « Je m'entraîne encore ».
+  // `reussi` reste faux pour J'apprends : seul « Je tente » gagne l'étoile.
+  // Arrêts inchangés (le temps de la séance, ou `apprends.maximum` calculs) ;
+  // la reprise d'un J'apprends arrêté : pendant la leçon, la leçon (`montre`,
+  // 0) ; pendant les cas, aux cas (`dessin`, 1) ; tous les cas vus : `seul`
+  // (2), l'élève est prêt pour « Je tente ». (Un élève prêt qui s'arrête en
+  // refaisant les cas reste prêt : appliquerSerie n'écrit rien.)
+  function suivreApprends(liste, {cas = 0, manip = true, depart = 0, tempsFini = false} = {}) {
+    const lecon = liste.filter(r => !Number.isInteger(r.cas));
+    const base = suivreEntrainement(lecon, {genre: "entraine", manip, depart});
+    const deCas = liste.filter(r => Number.isInteger(r.cas) && r.cas >= 0);
+    const vus = new Set(deCas.filter(r => r.juste && r.outil === "aucun" && (r.role === "essai" || r.role === "pareil")).map(r => r.cas));
+    const nombre = entier(cas, 0, SEUILS.apprends.casMax);
+    const vu = nombre > 0 && vus.size >= nombre && [...vus].every(k => k < nombre);
+    const arrete = !vu && (liste.length >= SEUILS.apprends.maximum || (tempsFini && liste.length >= SEUILS.apprends.avantArret));
+    const auxCas = deCas.length > 0 || entier(depart, 0, REPRISE.seul) === REPRISE.seul;
+    return {
+      outil: auxCas ? "aucun" : base.outil, reussi: false, vu, fini: vu || arrete, arrete,
+      justes: liste.filter(r => r.juste).length, total: liste.length,
+      vus: vus.size, cas: nombre, justesDeSuite: 0, sur: 0, objectif: nombre,
+      // (Relecture de Codex, 4b : arrêté pendant la leçon — avant les cas —,
+      // il reprend la leçon, J'écris compris ; pendant les cas, aux cas.)
+      reprise: vu ? REPRISE.seul : auxCas || entier(depart, 0, REPRISE.seul) >= REPRISE.dessin ? REPRISE.dessin : REPRISE.montre
+    };
+  }
+
+  function suivreEntrainement(reponses, {genre = "entraine", manip = true, depart = 0, tempsFini = false, cas = 0} = {}) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
+    if (genre === "apprends") return suivreApprends(liste, {cas, manip, depart, tempsFini});
     const encore = genre === "rattrape";
     const apprends = genre === "apprends";
     const {avecOutil, erreurs, fenetre: tailleFenetre} = SEUILS.entraine;
@@ -2854,8 +2901,8 @@
     // plus lu.)
     const depart = apprends ? repriseDe(ligne, n - 1) : 0;
     const suivi = suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
-      manip: serie.manip !== false, tempsFini: serie.tempsFini === true});
-    const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi};
+      manip: serie.manip !== false, tempsFini: serie.tempsFini === true, cas: serie.cas});
+    const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi, vu: Boolean(suivi.vu)};
     ajouterCauses(ligne, serie.causes);
     // (Lot « le jour validé » : une série remise sans un seul calcul fait —
     // J'apprends ouvert puis refermé — ne fait pas un jour de travail.)
@@ -2868,10 +2915,29 @@
         compterEnCours(copie, EN_COURS.seuls, seuls.length, source);
         compterEnCours(copie, EN_COURS.seulsJustes, seuls.filter(r => r.juste).length, source);
       }
-      if (verdict.reussi) {
-        gagner(id, ligne, n - 1, aujourdhui, {lecon: true});
-        evenements.push({type: "gagnee", module: id, niveau: n, par: "apprends"});
-        if (seance) compterEnCours(copie, EN_COURS.nouveautes, 1, source);
+      if (suivi.vu) {
+        // Lot « parcours d'une étoile » : tous les cas sont vus — la leçon
+        // est faite (`a`), l'étoile n'est PAS gagnée (« Je tente » la
+        // donne ; gagnée ensuite, elle revient le lendemain). La reprise
+        // passe aux cas (`seul`) : J'apprends rouvert va droit aux cas
+        // (« Je m'entraîne encore ») ; le compte des arrêts ne change pas.
+        // Le format ne change pas (version 19).
+        const avant = ligne.ar[n - 1];
+        poserArret(ligne, n - 1, arretsDe(ligne, n - 1), REPRISE.seul);
+        ligne.ar[n - 1] = Math.max(avant, ligne.ar[n - 1]);
+        ligne.a[n - 1] = 1;
+        // Le « Je tente » raté d'avant est repris par la leçon : « Continuer »
+        // propose maintenant « Je tente » (plus J'apprends, plus « Plus facile »).
+        ligne.r[n - 1] = 0;
+        ligne.q[n - 1] = null;
+        marquer(id, ligne, n - 1);
+        evenements.push({type: "vu", module: id, niveau: n});
+      } else if (suivi.arrete && repriseDe(ligne, n - 1) === REPRISE.seul) {
+        // Lot « parcours d'une étoile » (relecture de Codex, 1a) : un élève
+        // qui avait vu tous les cas et s'arrête dans « Je m'entraîne encore »
+        // reste prêt — rien n'est écrit, ni arrêt, ni reprise.
+        evenements.push({type: "arrete", module: id, niveau: n, reprise: REPRISE.seul, arrets: arretsDe(ligne, n - 1), aVoir: false, retour: null,
+          pause: suivi.total >= SEUILS.apprends.maximum});
       } else if (suivi.arrete) {
         // Lot correctif du 29/11 (vieux code G3) : un arrêt n'est écrit que
         // si le suivi le déclare (le temps de la séance passé, ou 25
@@ -2969,9 +3035,14 @@
       // noterLeconCommencee) — avant, seul un arrêt avec des réponses
       // comptait.
       const duPremierCoup = !ligne.r[n - 1] && !ligne.pe[n - 1] && !ligne.ar[n - 1] && !ligne.a[n - 1];
+      // (Lot « parcours d'une étoile » : J'apprends ne gagne plus ; une
+      // étoile gagnée à « Je tente » après tous les cas de J'apprends (la
+      // reprise est `seul`) compte au journal comme avant celles de
+      // J'apprends, `nouveautes` ; sinon, `prouvees`.)
+      const apresLecon = repriseDe(ligne, n - 1) === REPRISE.seul;
       gagner(id, ligne, n - 1, aujourdhui, {duPremierCoup});
       evenements.push({type: "gagnee", module: id, niveau: n, par: "tente", duPremierCoup, retour: ligne.e[n - 1]});
-      if (seance) compterEnCours(copie, EN_COURS.prouvees, 1, source);
+      if (seance) compterEnCours(copie, apresLecon ? EN_COURS.nouveautes : EN_COURS.prouvees, 1, source);
     } else {
       ligne.r[n - 1] = Math.min(SEUILS.tente.essais, ligne.r[n - 1] + 1);
       // (Correctif du 30/11, relecture de Codex, bloquant 4 : le plus récent
@@ -3059,6 +3130,20 @@
   // `mouvement` dit ce qui s'est passé : {module, niveau, avant, apres,
   // regle, secondAVenir, deuxieme, accident, rate, perdue, lent, monte,
   // sens, aVoir, jours}.
+  // Le premier retour d'une étoile (lot « parcours d'une étoile ») : elle
+  // est dans la boîte d'entrée (gagnée, pas encore remontée) et aucun 2e
+  // calcul n'attend.
+  // (2e relecture de Codex, point 5 : seulement juste après le GAIN — le
+  // dernier geste réglé `w`, quand on le donne, est un gain ou un regain.
+  // Après un premier retour à un faux, l'étoile reste en boîte d'entrée, mais
+  // son retour du lendemain est un retour ordinaire, qui commence par la
+  // sorte ratée.)
+  function estPremierRetour(boite, attendu = false, w = null) {
+    if (boite !== SEUILS.revision.entree || attendu) return false;
+    if (!Number.isInteger(w) || w <= 0) return true;
+    return rangDeW(w) === RANG.regle || rangDeW(w) === RANG.regagnee;
+  }
+
   function appliquerRetour(parcours, retour, {aujourdhui = jourLocal(), carte = null, source = 0} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const id = retour && retour.module;
@@ -3093,12 +3178,22 @@
     }
     const ligne = ligneAChanger(copie, id, aujourdhui);
     noterJour(copie, aujourdhui);
-    const juste = retour.juste === true;
+    // Lot « parcours d'une étoile » (choix de Gwenaël du 05/12) : le PREMIER
+    // RETOUR d'une étoile gagnée (boîte d'entrée, `SEUILS.revision.entree` :
+    // le lendemain du gain ; rien d'attendu) se joue en `premier.calculs`
+    // calculs de sortes différentes (3), remis ensemble avec leurs `faux` :
+    // aucun faux, elle monte ; un faux, elle reste et revient le lendemain
+    // (comme un 2e calcul juste) ; deux faux, elle part (comme deux faux).
+    // Les retours suivants ne changent pas.
+    const premier = estPremierRetour(boite, attendu, avant.w[index]) && retour.premier && typeof retour.premier === "object"
+      ? {calculs: entier(retour.premier.calculs, 1, SEUILS.retour.premierCalculs, SEUILS.retour.premierCalculs), faux: entier(retour.premier.faux, 0, SEUILS.retour.premierCalculs)} : null;
+    const juste = premier ? premier.faux < SEUILS.retour.premierFaux : retour.juste === true;
     // Le journal : un calcul du jour de plus dans la séance ouverte, juste
     // ou pas — le 2e calcul compte aussi.
-    compterEnCours(copie, EN_COURS.calculs, 1, source);
-    if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
-    const deuxieme = Boolean(ligne.x[index] & X_SECOND);
+    compterEnCours(copie, EN_COURS.calculs, premier ? premier.calculs : 1, source);
+    if (premier) compterEnCours(copie, EN_COURS.justes, Math.max(0, premier.calculs - premier.faux), source);
+    else if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
+    const deuxieme = premier ? premier.faux > 0 : Boolean(ligne.x[index] & X_SECOND);
     const type = retour.type === "F" || retour.type === "P" ? retour.type : carte ? typeDe(carte, id, index + 1) : "P";
     const mouvement = {module: id, niveau: index + 1, avant: boite, apres: boite, regle: true, secondAVenir: false, deuxieme,
       accident: false, rate: false, perdue: false, lent: false, monte: false, sens: "reste", aVoir: false, jours: 0};
@@ -3138,9 +3233,14 @@
     if (juste && deuxieme) {
       ligne.e[index] = ajouterJours(aujourdhui, 1);
       ligne.x[index] &= ~X_RATE;
+      // (Premier retour à un faux : la sorte ratée, que la page envoie, ouvre
+      // le retour du lendemain.)
+      if (premier && sorte) poserSorte(ligne, index, sorte);
       mouvement.accident = true;
     } else if (juste) {
-      const lent = type === "F" && Number(retour.ms) > SEUILS.jour.lentMs;
+      // (2e relecture de Codex, point 6 : pas de lenteur au premier retour —
+      // il se décide au nombre de faux.)
+      const lent = !premier && type === "F" && Number(retour.ms) > SEUILS.jour.lentMs;
       if (lent) {
         ligne.e[index] = ajouterJours(aujourdhui, 1);
         ligne.x[index] &= ~X_RATE;
@@ -4075,6 +4175,20 @@
     ligne.r[i] = Math.max(a.r[i], b.r[i]);
     ligne.ar[i] = Math.max(a.ar[i], b.ar[i]);
     ligne.q[i] = ligne.r[i] ? dateLaPlusRecente(a.r[i] ? a.q[i] : null, b.r[i] ? b.q[i] : null) : null;
+    // Lot « parcours d'une étoile » (2e relecture de Codex, bloquant 2) : le
+    // nombre d'arrêts et la reprise se réunissent CHACUN à part (le plus
+    // grand de chaque) — un arrêt fait sur un autre appareil n'efface plus
+    // « prêt » (tous les cas vus). Et un côté prêt face à un côté qui ne
+    // l'est pas : ses « Je tente » ratés valent (la leçon a repris ceux
+    // d'avant ; l'autre côté ne les a jamais vus repris).
+    const pretA = repriseDe(a, i) === REPRISE.seul;
+    const pretB = repriseDe(b, i) === REPRISE.seul;
+    ligne.ar[i] = Math.max(arretsDe(a, i), arretsDe(b, i)) * 3 + Math.max(repriseDe(a, i), repriseDe(b, i));
+    if (pretA !== pretB) {
+      const pret = pretA ? a : b;
+      ligne.r[i] = pret.r[i];
+      ligne.q[i] = pret.r[i] ? pret.q[i] : null;
+    }
     return undefined;
   }
 
@@ -4935,6 +5049,7 @@
     // Mes calculs du jour.
     tirerCalculsDuJour,
     appliquerRetour,
+    estPremierRetour,
     deuxiemeEnAttente,
     commencerPaquet,
     terminerCalculsDuJour,

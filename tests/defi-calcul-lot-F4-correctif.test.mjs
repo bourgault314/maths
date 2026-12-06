@@ -21,7 +21,9 @@ const opts = (jour = J, seance = true, palier = 4) => ({aujourdhui: jour, carte:
 const types = (p, jour = J, palier = 4) => P.fileSeance(p, CARTE, {aujourdhui: jour, palier}).etapes.map(e => e.type);
 const ouvrir = (p, jour = J) => P.ouvrirSeance(p, CARTE, {aujourdhui: jour});
 const duPalier = palier => P.parcoursConstruit(CARTE).filter(c => P.palierDe(CARTE, c.module, c.niveau) === palier);
-const arretee = () => Array.from({length: 25}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
+// (Lot « parcours d'une étoile » : J'apprends s'arrête à SEUILS.apprends.maximum
+// calculs — 40, la leçon et tous les cas.)
+const arretee = () => Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => ({juste: i % 3 !== 0, outil: "aucun"}));
 const vide = k => ({b: Array(k).fill(0), e: Array(k).fill(null), a: Array(k).fill(0), f: Array(k).fill(0), x: Array(k).fill(0),
   t: Array(k).fill(0), l: Array(k).fill(0), d: Array(k).fill(null), s: Array(k).fill(null), ar: Array(k).fill(0), c: {}});
 // Toutes les bases entrées (boîte 4, retour lointain), sauf ce que `sauf` dit.
@@ -145,24 +147,27 @@ test("12. une série d'entraînement qui manque de calculs se reconstitue jusqu'
 test("13. le compteur dit « N justes sur M » des M derniers calculs sans aide (6 au plus) : jamais « 6 justes sur 5 »", async () => {
   const six = [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 6}, () => ({juste: true, outil: "aucun"}))];
   // (Lot correctif du 29/11 : l'option ne retient plus la série — elle est finie au 5e juste.)
-  const s = P.suivreEntrainement(six, {genre: "apprends", toutesFormesVues: false});
+  // (Lot « parcours d'une étoile » : J'apprends ne compte plus « 5 sur 6 » —
+  // ses cas ; le compteur reste celui de Je m'entraîne.)
+  const s = P.suivreEntrainement(six, {genre: "entraine", toutesFormesVues: false});
   assert.equal(s.reussi, true);
   assert.equal(s.justesDeSuite, 6);
   assert.equal(s.sur, 6, "sur les 6 derniers");
-  const un = P.suivreEntrainement([{juste: true, outil: "aucun"}, {juste: false, outil: "aucun"}, {juste: true, outil: "image"}, {juste: true, outil: "aucun"}], {genre: "apprends", depart: 2});
+  const un = P.suivreEntrainement([{juste: true, outil: "aucun"}, {juste: false, outil: "aucun"}, {juste: true, outil: "image"}, {juste: true, outil: "aucun"}], {genre: "entraine", depart: 2});
   assert.deepEqual([un.justesDeSuite, un.sur], [2, 3], "2 justes sur 3 (le calcul au dessin ne compte pas)");
   for (let n = 0; n <= 12; n += 1) {
-    const r = P.suivreEntrainement(Array.from({length: n}, (_, i) => ({juste: i % 4 !== 3, outil: "aucun"})), {genre: "apprends", depart: 2, toutesFormesVues: false});
+    const r = P.suivreEntrainement(Array.from({length: n}, (_, i) => ({juste: i % 4 !== 3, outil: "aucun"})), {genre: "entraine", depart: 2, toutesFormesVues: false});
     assert.ok(r.justesDeSuite <= r.sur && r.sur <= 6, `${r.justesDeSuite} sur ${r.sur}`);
   }
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page.slice(page.indexOf("function texteJustes("), page.indexOf("function majMomentApprends(")), /sur \$\{suivi\.sur\}/);
 });
 
-test("13. « Comment ça marche ? » dit 5 justes sur les 6 derniers, comme le texte de l'étape", async () => {
+test("13. « Comment ça marche ? » dit ce que fait J'apprends (lot « parcours d'une étoile » : chaque cas, puis « Je tente » ; avant : 5 justes sur les 6 derniers)", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   const notice = page.slice(page.indexOf("<b>J’apprends.</b>"), page.indexOf("</p>", page.indexOf("<b>J’apprends.</b>")));
-  assert.match(notice, /5&nbsp;justes sur les 6&nbsp;derniers, sans aide/);
+  assert.match(notice, /j’essaie chaque cas seul/);
+  assert.match(notice, /l’étoile se gagne à «&nbsp;Je tente&nbsp;»/);
   assert.doesNotMatch(notice, /de suite/);
 });
 

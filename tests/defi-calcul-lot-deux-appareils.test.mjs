@@ -137,8 +137,9 @@ test("9. une étoile gagnée d'un côté n'est jamais défaite par des essais ra
   const gagnee = tenter(VIDE, "2026-11-20", TELEPHONE, true);
   const ratee = tenter(arreter(VIDE, "2026-11-21", COLLEGE), "2026-11-22", COLLEGE, false);
   assert.equal(fusion(gagnee, ratee, "2026-11-22").boite, 4, "gagnée du premier coup au téléphone : boîte 4");
-  const lecon = exiger(P.appliquerSerie(VIDE, {module: M, niveau: N, genre: "apprends", manip: true,
-    reponses: [{juste: true, outil: "perles"}, {juste: true, outil: "perles"}, {juste: true, outil: "dessin"}, {juste: true, outil: "dessin"}, ...Array.from({length: 6}, () => ({juste: true, outil: "aucun"}))]}, o("2026-11-20", COLLEGE)), "J'apprends réussi");
+  // (Lot « parcours d'une étoile » : J'apprends, ses cas vus, puis « Je tente » gagné.)
+  const lecon = tenter(exiger(P.appliquerSerie(VIDE, {module: M, niveau: N, genre: "apprends", manip: true, cas: 1,
+    reponses: [{juste: true, outil: "perles"}, {juste: true, outil: "perles"}, {juste: true, outil: "dessin"}, {juste: true, outil: "dessin"}, {juste: true, outil: "aucun", cas: 0, role: "essai"}]}, o("2026-11-20", COLLEGE)), "J'apprends fini"), "2026-11-20", COLLEGE, true);
   assert.equal(P.normaliserParcours(lecon, {aujourdhui: "2026-11-20"}).modules[M].b[0], 2);
   assert.equal(fusion(gagnee, lecon, "2026-11-20").boite, 2);
 });
@@ -558,10 +559,10 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
   const page = lire("_serveur/public/prof/index.php");
   const aider = page.slice(page.indexOf("function aiderDe(bilan)"), page.indexOf("function feliciterDe(bilan)"));
   assert.ok(aider.length > 500, "aiderDe est trouvée");
-  assert.ok(aider.includes("\"Ratée au retour, elle est partie : l’élève peut la regagner tout de suite, par « Je tente » ou J’apprends.\""));
+  assert.ok(aider.includes("\"Ratée au retour, elle est partie : l’élève peut la regagner tout de suite à « Je tente », ou revoir d’abord J’apprends.\""));
   assert.ok(!page.includes("Ratée une fois, elle revient le lendemain"));
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile)$/m);
 });

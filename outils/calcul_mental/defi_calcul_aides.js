@@ -6185,7 +6185,9 @@
       const x2 = x1 + pas;
       const haut = Math.min(30, pas * 0.6 + 8);
       s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
-      if (fini) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
+      // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
+      if (fini && k + 1 !== o.cacheNumero) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
     s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
@@ -6849,8 +6851,63 @@
     return `Le rectangle de tuiles : ${o.k} rangées de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
 
+  // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
+  // 05/12, aides des décimaux) : un dessin avec des lignes écrites autour —
+  // au-dessus (`avant`), en dessous (`apres`). Une ligne : {texte, ton} ;
+  // ton "vert" (ce qui est déjà fait), "regle" (la règle, dans un cadre
+  // bleu : « ÷ 0,5, c'est × 2 »), "controle" (🔎 l'ordre de grandeur, en
+  // gris), "fort" (l'étape à faire, plus grande) ; sinon une phrase. Le
+  // dessin (`image`, facultatif) garde son tracé, centré. Une seule image
+  // SVG, pour que la page la mesure comme les autres.
+  const AL_TONS = Object.freeze({
+    phrase: {taille: 18, haut: 30, couleur: "#143451"},
+    vert: {taille: 19, haut: 31, couleur: "#147447"},
+    fort: {taille: 22, haut: 36, couleur: "#143451"},
+    regle: {taille: 20, haut: 48, couleur: "#0755b8"},
+    controle: {taille: 16, haut: 28, couleur: "#5b6b7c"}
+  });
+  const alEchapper = texte => String(texte).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function avecLignes(o) {
+    const dedans = o.image ? dessinerImage(o.image) : "";
+    const m = /^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(dedans);
+    let W = 0, H = 0, corps = "", label = "";
+    if (m) {
+      const vb = /viewBox="([^"]+)"/.exec(m[1]);
+      const [, , w, h] = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 0, 0];
+      W = w; H = h; corps = m[2];
+      label = (/aria-label="([^"]*)"/.exec(m[1]) || [])[1] || "";
+    }
+    const ton = l => AL_TONS[l.ton] || AL_TONS.phrase;
+    const texteDe = l => (l.ton === "controle" ? `🔎 ${l.texte}` : l.texte);
+    const largeurDe = l => Array.from(texteDe(l)).length * ton(l).taille * 0.56 + (l.ton === "regle" ? 40 : 12);
+    const avant = Array.isArray(o.avant) ? o.avant : [];
+    const apres = Array.isArray(o.apres) ? o.apres : [];
+    const largeur = Math.ceil(Math.max(W, 260, ...[...avant, ...apres].map(largeurDe)));
+    let y = 6;
+    let s = "";
+    const ligne = l => {
+      const t = ton(l);
+      const milieu = y + t.haut / 2;
+      if (l.ton === "regle") {
+        const w = Math.min(largeur - 4, largeurDe(l));
+        s += `<rect x="${((largeur - w) / 2).toFixed(1)}" y="${(y + 4).toFixed(1)}" width="${w.toFixed(1)}" height="${t.haut - 8}" rx="14" fill="#f2f7ff" stroke="${t.couleur}" stroke-width="3"/>`;
+      }
+      s += `<text x="${largeur / 2}" y="${(milieu + t.taille * 0.35).toFixed(1)}" text-anchor="middle" font-size="${t.taille}" font-weight="${l.ton === "controle" ? 700 : 800}" fill="${t.couleur}">${alEchapper(texteDe(l))}</text>`;
+      y += t.haut;
+    };
+    avant.forEach(ligne);
+    if (corps) {
+      s += `<g transform="translate(${((largeur - W) / 2).toFixed(1)} ${y.toFixed(1)})">${corps}</g>`;
+      y += H + 4;
+    }
+    apres.forEach(ligne);
+    const aria = [...avant.map(l => alEchapper(texteDe(l))), label, ...apres.map(l => alEchapper(texteDe(l)))].filter(Boolean).join(" ");
+    return `<svg class="dc-avec-lignes" viewBox="0 0 ${largeur} ${Math.ceil(y + 4)}" role="img" aria-label="${aria}">${s}</svg>`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
+    if (image.outil === "avec-lignes") return avecLignes(image);
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
     // (Lot 5e-C2a : les équations — la barre, les deux côtés, SPLAT!)
     // (Lot 4e-A2 : les fractions × et ÷ — la chaîne barrée.)

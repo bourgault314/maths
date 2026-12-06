@@ -215,7 +215,9 @@ test("Défi calcul : la dernière ligne d'un jour porte les modules avancés ce 
     const et = D.continuer(p, carte, {aujourdhui: MARDI});
     if (et.type !== "etoile" || !D.seanceOuverte(p, MARDI)) break;
     p = D.noterTemps(p, 200);
-    p = D.appliquerSerie(p, {module: et.module, niveau: et.niveau, genre: "apprends", reponses: Array(8).fill({juste: true, outil: "aucun"}), causes: {}}, {aujourdhui: MARDI, carte, seance: true}).parcours;
+    // (Lot « parcours d'une étoile » : J'apprends, son cas vu, puis « Je tente » gagné.)
+    p = D.appliquerSerie(p, {module: et.module, niveau: et.niveau, genre: "apprends", cas: 1, reponses: [{juste: true, outil: "image"}, {juste: true, outil: "aucun", cas: 0, role: "essai"}], causes: {}}, {aujourdhui: MARDI, carte, seance: true}).parcours;
+    p = D.appliquerTentative(p, {module: et.module, niveau: et.niveau, reponses: Array.from({length: 12}, () => ({juste: true, ms: 1500}))}, {aujourdhui: MARDI, carte, seance: true}).parcours;
   }
   if (D.seanceOuverte(p, MARDI)) p = D.fermerSeance(p, carte, {aujourdhui: MARDI, force: true}).parcours;
   const r = D.resumeSuivi(p, VENDREDI);
@@ -271,7 +273,7 @@ test("Page prof, « Activité » : chaque ligne dit ce qui a été fait — sans
   assert.deepEqual(texteLigne("coffres", {tresors: null, parfaits: null, aides: null, solutions: null, cles: null, partie: 1, niveau: 1})[0], "partie en cours : 1 clé sur 10 · niveau 1");
   assert.deepEqual(texteLigne("coffres", {tresors: null, parfaits: null, aides: null, solutions: null})[0], "une partie", "jamais une ligne vide");
   const nom = DCORE.moduleDe("A1").nom;
-  assert.deepEqual(texteLigne("defi-calcul", {calculs: 0, justes: 0, nouveautes: 1, prouvees: 0, rouges: 0, modules: ["A1", "ZZ9"]})[0], `${nom} · 1 étoile gagnée par J’apprends`, "un code sans nom n'est jamais écrit");
+  assert.deepEqual(texteLigne("defi-calcul", {calculs: 0, justes: 0, nouveautes: 1, prouvees: 0, rouges: 0, modules: ["A1", "ZZ9"]})[0], `${nom} · 1 étoile gagnée avec un passage par J’apprends`, "un code sans nom n'est jamais écrit");
   assert.match(texteLigne("flash-anzan", {mode: "grade", calculs: 10, justes: 6, prevus: 10, grade: 1, reussi: 0})[0], / · pas encore$/);
   assert.match(texteLigne("flash-anzan", {mode: "grade", calculs: 10, justes: 10, prevus: 10, grade: 1, reussi: 1})[0], / · réussi ✓$/);
   // Barème révisé (22/11/2026) : la ligne dit l'étape, quand le grade en a plusieurs.
@@ -291,5 +293,5 @@ test("Copies du moteur dans prof/ : identiques octet pour octet ; cache-busters 
   assert.match(lire("../outils/calcul_mental/coffres_magiques_solo.html"), /coffres-parcours\.js\?v=20261111-3"/);
   assert.match(lire("../outils/splat.html"), /splat-parcours\.js\?v=20261111-2"/);
   assert.match(lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261129-1"/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261205-4"/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261205-5"/);
 });

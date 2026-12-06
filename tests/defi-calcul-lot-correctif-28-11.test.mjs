@@ -46,7 +46,10 @@ test("J'apprends : réussi dès 5 justes sur les 6 derniers sans aide — les so
   // Le cas d'Axelle (A10-2) et de l'audit (M3-1, 25 justes sur 25) : la page
   // passait toutesFormesVues: false, et le moteur ne finissait jamais.
   const cinq = [dessin(true), dessin(true), seul(true), seul(true), seul(true), seul(true), seul(true)];
-  for (const genre of ["apprends", "entraine"]) {
+  // (Lot « parcours d'une étoile » : J'apprends ne gagne plus l'étoile — la
+  // règle des 5 sur 6 reste celle de « Je m'entraîne ».)
+  assert.equal(P.suivreEntrainement(cinq, {genre: "apprends", depart: 1, toutesFormesVues: false}).reussi, false, "J'apprends ne gagne plus");
+  for (const genre of ["entraine"]) {
     const s = P.suivreEntrainement(cinq, {genre, depart: 1, toutesFormesVues: false});
     assert.equal(s.reussi, true, `${genre} : 5 justes sur 5, l'option ignorée`);
     assert.equal(s.fini, true);
@@ -54,7 +57,7 @@ test("J'apprends : réussi dès 5 justes sur les 6 derniers sans aide — les so
   }
   // « 5 justes sur 6 » au compteur = fini, avec un faux au milieu.
   const avecUnFaux = [seul(true), seul(false), dessin(true), seul(true), seul(true), seul(true), seul(true)];
-  const s = P.suivreEntrainement(avecUnFaux, {genre: "apprends", depart: 2});
+  const s = P.suivreEntrainement(avecUnFaux, {genre: "entraine", depart: 2});
   assert.equal(`${s.justesDeSuite}/${s.sur}`, "5/6");
   assert.equal(s.reussi, true, "le compteur dit 5 sur 6 : la série s'arrête, l'étoile est gagnée");
   // Et la page ne passe plus la règle cachée.
@@ -62,14 +65,14 @@ test("J'apprends : réussi dès 5 justes sur les 6 derniers sans aide — les so
   assert.match(PAGE, /serie\.regles = reglesEntrainement\(serie\);/);
 });
 
-test("J'apprends enregistre avec la même règle : 5 justes sur 6, l'étoile est gagnée (le moteur ignore toutesFormesVues)", () => {
+test("J'apprends enregistre sans gagner (lot « parcours d'une étoile ») : 5 justes sur 6, l'étoile n'est pas gagnée (le moteur ignore toutesFormesVues)", () => {
   const p = P.creerParcours();
   const reponses = [dessin(true), dessin(true), seul(true), seul(true), seul(true), seul(true), seul(true)];
   const r = P.appliquerSerie(p, Object.assign(de("A1-1"), {genre: "apprends", reponses, toutesFormesVues: false}), o(J));
   assert.equal(r.refuse, undefined);
-  assert.equal(r.verdict.reussi, true);
-  assert.ok(r.evenements.some(e => e.type === "gagnee" && e.par === "apprends"));
-  assert.equal(ligne(r.parcours, "A1-1").b, P.SEUILS.revision.entree, "en boîte 2 : elle revient demain");
+  assert.equal(r.verdict.reussi, false);
+  assert.ok(!r.evenements.some(e => e.type === "gagnee"));
+  assert.equal(ligne(r.parcours, "A1-1").b, 0, "pas en boîte : l'étoile se gagne à « Je tente »");
 });
 
 test("vieux code G3 : une série remise avant sa fin n'écrit aucun arrêt", () => {
@@ -80,11 +83,11 @@ test("vieux code G3 : une série remise avant sa fin n'écrit aucun arrêt", () 
   assert.equal(ligne(r.parcours, "A1-1").ar, 0, "rien d'écrit");
 });
 
-test("J'apprends arrêté au bout des 25 calculs : « pause » ; au 3e arrêt, « à voir en classe » pour le professeur, mais l'étoile reste jouable (plus de 7 jours d'attente)", () => {
+test("J'apprends arrêté au bout des SEUILS.apprends.maximum calculs (40 depuis le lot « parcours d'une étoile ») : « pause » ; au 3e arrêt, « à voir en classe » pour le professeur, mais l'étoile reste jouable (plus de 7 jours d'attente)", () => {
   let p = P.creerParcours();
-  const vingtCinq = Array.from({length: 25}, (_, i) => seul(i % 3 !== 0));
+  const vingtCinq = Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => Object.assign(seul(i % 3 !== 0), {cas: 0, role: i % 2 ? "pareil" : "essai"}));
   for (let k = 1; k <= 3; k += 1) {
-    const r = serie(p, "A1-1", J, vingtCinq);
+    const r = P.appliquerSerie(p, Object.assign(de("A1-1"), {genre: "apprends", reponses: vingtCinq, cas: 2}), o(J));
     p = exiger(r, `arrêt ${k}`);
     const arret = r.evenements.find(e => e.type === "arrete");
     assert.ok(arret, `arrêt ${k}`);
@@ -99,11 +102,13 @@ test("J'apprends arrêté au bout des 25 calculs : « pause » ; au 3e arrêt, �
   assert.equal(ligne(p, "A1-1").e, null, "pas d'échéance");
   // L'étoile d'après dans sa ligne s'ouvre.
   assert.equal(etat(p, "A1-2").etat, "aGagner");
-  // Un 4e J'apprends se joue, et la gagne.
-  const lecon = [dessin(true), dessin(true), seul(true), seul(true), seul(true), seul(true), seul(true)];
-  const g = serie(p, "A1-1", J, lecon);
+  // Un 4e J'apprends se joue (lot « parcours d'une étoile » : tous les cas
+  // vus), puis « Je tente » la gagne.
+  const lecon = [dessin(true), dessin(true), Object.assign(seul(true), {cas: 0, role: "essai"}), Object.assign(seul(true), {cas: 1, role: "essai"})];
+  const g = P.appliquerSerie(p, Object.assign(de("A1-1"), {genre: "apprends", reponses: lecon, cas: 2}), o(J));
   assert.equal(g.refuse, undefined);
-  assert.equal(g.verdict.reussi, true);
+  assert.equal(g.verdict.vu, true);
+  assert.equal(exiger(tenter(g.parcours, "A1-1", J, six()), "Je tente").modules.A1.b[0] > 0, true);
 });
 
 test("le temps de la séance passé : un arrêt ordinaire (« On continue demain »), pas une pause", () => {
@@ -115,8 +120,8 @@ test("le temps de la séance passé : un arrêt ordinaire (« On continue demain
 
 test("une ancienne copie avec une date d'attente (7 jours) : l'étoile se joue quand même, la date est oubliée", () => {
   let p = P.creerParcours();
-  const vingtCinq = Array.from({length: 25}, (_, i) => seul(i % 3 !== 0));
-  for (let k = 0; k < 3; k += 1) p = exiger(serie(p, "A1-1", J, vingtCinq), "arrêt");
+  const vingtCinq = Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => Object.assign(seul(i % 3 !== 0), {cas: 0, role: i % 2 ? "pareil" : "essai"}));
+  for (let k = 0; k < 3; k += 1) p = exiger(P.appliquerSerie(p, Object.assign(de("A1-1"), {genre: "apprends", reponses: vingtCinq, cas: 2}), o(J)), "arrêt");
   const vieille = JSON.parse(JSON.stringify(p));
   vieille.modules.A1.e[0] = plus(6);
   const e = etat(vieille, "A1-1");
@@ -165,8 +170,8 @@ test("« Continuer » : après un « Je tente » raté, il propose J'apprends de
 
 test("« Continuer » passe une étoile « à voir en classe » après toutes les autres ; `sauf` écarte une étoile (« Une autre étoile » après une pause)", () => {
   let p = P.creerParcours();
-  const vingtCinq = Array.from({length: 25}, (_, i) => seul(i % 3 !== 0));
-  for (let k = 0; k < 3; k += 1) p = exiger(serie(p, "A1-1", J, vingtCinq), "arrêt");
+  const vingtCinq = Array.from({length: P.SEUILS.apprends.maximum}, (_, i) => Object.assign(seul(i % 3 !== 0), {cas: 0, role: i % 2 ? "pareil" : "essai"}));
+  for (let k = 0; k < 3; k += 1) p = exiger(P.appliquerSerie(p, Object.assign(de("A1-1"), {genre: "apprends", reponses: vingtCinq, cas: 2}), o(J)), "arrêt");
   const c = P.continuer(p, CARTE, {aujourdhui: J, sansPaquet: true});
   assert.notDeepEqual([c.module, c.niveau], ["A1", 1], "une autre étoile d'abord");
   assert.notEqual(c.raison, "aVoir");
@@ -334,7 +339,9 @@ test("les textes du 29/11 : « Jusqu'à 6 calculs · 5 justes pour gagner », «
   }
   // La ligne « ✓ fait » a toujours un nom d'étape.
   assert.match(PAGE, /"perles-deux-barres": "avec les perles", "perles-barres": "avec les perles"/);
-  assert.match(PAGE, /\.\.\.\(serie\.manip && outil \? \[/);
+  // (Lot « parcours d'une étoile » : le chemin est « La leçon », « Les cas
+  // (k sur N) », « Je tente » — chaque étape a son nom.)
+  assert.match(PAGE, /\{nom: "La leçon", etat: /);
   // « Plus facile » : une rangée à part, sous les deux boutons.
   assert.match(PAGE, /const facile = e\.rate \? PARCOURS\.plusFacile\(/);
   assert.match(CSS, /\.ck-choix\.ck-facile \{/);

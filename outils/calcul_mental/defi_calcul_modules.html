@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261205-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261205-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -283,11 +283,13 @@
                (planche P1-9 A, choix de Gwenaël des 26 et 27/11) : tout est
                ouvert, « Plus facile », la règle B, la règle neuve des
                retours. Lot correctif du 29/11 (choix de Gwenaël) : l'étoile
-               part au premier retour raté ; « Je tente » sans limite. -->
+               part au premier retour raté ; « Je tente » sans limite. Lot « parcours
+               d'une étoile » (05/12) : J'apprends par cas, ne gagne plus ; le
+               premier retour à 3 calculs. -->
           <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.</p>
-          <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Apprise&nbsp;: demain, puis dans 3&nbsp;jours, 7&nbsp;jours… Un calcul faux&nbsp;? Un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
+          <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
           <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
-          <p><b>J’apprends.</b> On me montre, puis je fais avec l’aide&nbsp;; c’est réussi à 5&nbsp;justes sur les 6&nbsp;derniers, sans aide. Ici, se tromper ne compte pas.</p>
+          <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
           <p><b>Mes ceintures.</b> Tout est ouvert. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
       </div>
@@ -295,9 +297,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261205-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261205-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261205-4"></script>
+  <script src="./defi_calcul_core.js?v=20261205-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261205-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261205-5"></script>
   <script>
     (() => {
       "use strict";
@@ -2572,7 +2574,9 @@
         const compte = PARCOURS.compteDeTentative(PARCOURS.calculsDeTentative(CARTE, id, n));
         return `${compte.calculs}\u00a0calculs · ${compte.justes}\u00a0justes pour\u00a0gagner`;
       };
-      const BOUTON_APPRENDS = "On te montre, puis tu t’entraînes.";
+      // (Lot « parcours d'une étoile » : J'apprends passe par chaque cas ; il ne
+      // donne plus l'étoile.)
+      const BOUTON_APPRENDS = "On te montre, puis tu essaies chaque cas.";
       // Lot V2 « les étoiles coupées » (point 9 du 29/11, l'idée de Gwenaël) :
       // les bases des tables (« Table de 2 »…) s'apprennent dans Défi
       // tables — leur « J'apprends » l'ouvre, dans un autre onglet (comme
@@ -2623,6 +2627,8 @@
           corps.push(choixPanneau([["Commencer", "", "primary", () => { fermerPanneau(false); lancerSeance(); }]]));
         } else {
           if (e.enCours) corps.push(phrasePanneau("On reprend là où tu en étais."));
+          // Lot « parcours d'une étoile » : tous les cas vus.
+          else if (e.pret) corps.push(phrasePanneau(`Tu as vu tous les cas. L’étoile se gagne à « Je tente ».`));
           else if (e.aRegagner) {
             const fort = document.createElement("b");
             fort.textContent = soude("Regagne ton étoile.");
@@ -3291,10 +3297,10 @@
           // hors des tables — refusé sans compter, l'élève retape.)
           $("answer-feedback").textContent = soude(CORE.refusDesCases(calcul, state.answer));
         } else $("answer-feedback").textContent = choixDuMoment()
-          ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : "Touche une réponse, ou « Je ne sais pas ».")
+          ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : `Touche une réponse, ou « ${$("skip").textContent} ».`)
           : $("question-card").classList.contains("no-skip")
             ? "Tape une réponse."
-            : "Tape une réponse, ou « Je ne sais pas ».";
+            : `Tape une réponse, ou « ${$("skip").textContent} ».`;
         $("expression").focus?.({preventScroll: true});
       }
 
@@ -3451,6 +3457,59 @@
           const s = parcours.seance || {};
           if (!MODE_PROF && s.i) stockageSession().setItem(CLE_RETROUVES, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, justes: r.justes, total: r.total}));
         } catch (_) {}
+      }
+      // Lot « parcours d'une étoile » (relecture de Codex, 3a ; 2e relecture,
+      // point 3) : le premier retour (3 calculs) n'est noté qu'au bout ; ce
+      // qui a déjà été joué est gardé SUR L'APPAREIL (le jour, l'élève,
+      // l'étoile et son compteur) — la page rechargée, ou rouverte le même
+      // jour, reprend au calcul suivant, le faux compte encore. (Sur un autre
+      // appareil, les 3 calculs reprennent au début : les mêmes calculs, tirés
+      // du jour, de l'élève et du compteur.)
+      // Et (2e relecture, point 4) les CAS de J'apprends déjà vus d'une étoile
+      // arrêtée : gardés sur l'appareil, J'apprends rouvert reprend au premier
+      // cas qui reste. Effacés quand tous les cas sont vus.
+      const CLE_PREMIERS = "mathsgo-defi-calcul-premiers";
+      const CLE_CAS = "mathsgo-defi-calcul-cas";
+      const codeDuStockage = () => String(codeSuivi || "");
+      function lireAppareil(cleStockage) {
+        try {
+          const lu = JSON.parse(storage().getItem(cleStockage) || "null");
+          return lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
+        } catch (_) { return {}; }
+      }
+      function ecrireAppareil(cleStockage, valeur) {
+        if (MODE_PROF) return;
+        try { storage().setItem(cleStockage, JSON.stringify(valeur)); } catch (_) {}
+      }
+      function premiersGardes() {
+        const lu = lireAppareil(CLE_PREMIERS)[codeDuStockage()];
+        return lu && lu.jour === jourCourant() && lu.cles && typeof lu.cles === "object" ? lu : {jour: jourCourant(), cles: {}};
+      }
+      function garderPremier(cle, valeur) {
+        if (MODE_PROF) return;
+        const tout = lireAppareil(CLE_PREMIERS);
+        // (Un seul jour gardé : les autres jours, les autres élèves d'avant-hier, partent.)
+        Object.keys(tout).forEach(code => { if (!tout[code] || tout[code].jour !== jourCourant()) delete tout[code]; });
+        const lu = premiersGardes();
+        if (valeur) lu.cles[cle] = valeur; else delete lu.cles[cle];
+        tout[codeDuStockage()] = lu;
+        ecrireAppareil(CLE_PREMIERS, tout);
+      }
+      function casGardes(cle) {
+        const lu = (lireAppareil(CLE_CAS)[codeDuStockage()] || {})[cle];
+        return new Set(lu && Array.isArray(lu.vus) ? lu.vus.filter(v => typeof v === "string") : []);
+      }
+      function garderCas(cle, vus) {
+        if (MODE_PROF) return;
+        const tout = lireAppareil(CLE_CAS);
+        const code = codeDuStockage();
+        // (Gardés 30 jours au plus.)
+        const limite = PARCOURS.ajouterJours ? PARCOURS.ajouterJours(jourCourant(), -30) : "";
+        Object.keys(tout).forEach(c => Object.keys(tout[c] || {}).forEach(k => { if (!tout[c][k] || !(tout[c][k].jour >= limite)) delete tout[c][k]; }));
+        tout[code] = tout[code] || {};
+        if (vus && vus.length) tout[code][cle] = {jour: jourCourant(), vus: vus.slice(0, 40)}; else delete tout[code][cle];
+        if (!Object.keys(tout[code]).length) delete tout[code];
+        ecrireAppareil(CLE_CAS, tout);
       }
       function nouvelleSeance() {
         state.seance = {gagnees: [], but: null, etape: null, retrouves: retrouvesGardes(), ceintures: []};
@@ -3961,6 +4020,14 @@
       // il ne compte pas : le rappel de la relecture 2b).
       function commencerPratique(lecon, {depart = 0} = {}) {
         const {module: id, niveau: n} = lecon;
+        // Lot « parcours d'une étoile » : la leçon déjà faite (ou un
+        // J'apprends arrêté pendant les cas) reprend aux cas.
+        if (depart >= PARCOURS.REPRISE.dessin) {
+          const manipAussi = CORE.genererSerie(`${id}-${n}`, {graine: 1, genre: "entraine", total: 6}).some(calcul => CORE.manipulationDe(calcul));
+          demarrerSerie(Object.assign(serieDeCas({module: id, niveau: n, lecon: lecon.base, questions: [], index: -1, depart}),
+            {genre: "apprends", module: id, niveau: n, manip: manipAussi, lecon: lecon.base, ecrisFait: true, depart, barre: 0, outil: "aucun", index: 0}), state.origine);
+          return;
+        }
         // (Lot C1 : la série sait combien de calculs aidés viendront d'abord —
         // repris au dessin, 2 ; sans aide, aucun.)
         const aides = depart === PARCOURS.REPRISE.seul ? 0 : depart === PARCOURS.REPRISE.dessin ? 2 : null;
@@ -4017,11 +4084,105 @@
         state.serie = pratique;
         state.running = true;
         pratique.ecrisFait = true;
+        // Lot « parcours d'une étoile » : après J'écris, les cas de « Je
+        // tente », chacun essayé seul d'abord.
+        if (pratique.genre === "apprends") {
+          serieDeCas(pratique);
+          pratique.index += 1;
+          renderQuestion();
+          ajusterEchelle();
+          return;
+        }
         allongerSerie(pratique);
         pratique.index += 1;
         if (pratique.index >= pratique.questions.length) { finish(); return; }
         renderQuestion();
         ajusterEchelle();
+      }
+
+      // ------------------------------------------- les cas de J'apprends
+      //
+      // Lot « parcours d'une étoile » (05/12/2026, planche PE-1 validée par
+      // Gwenaël) : après la leçon, l'élève passe par chaque cas que « Je
+      // tente » peut poser (CORE.casDApprendre). Chaque cas est d'abord
+      // ESSAYÉ seul (« Essaie seul ») ; « Montre-moi » (à la place de « Je
+      // ne sais pas ») ne coûte rien : le dessin s'affiche sur le même
+      // calcul. Juste du premier coup, le cas est vu. Faux : la correction,
+      // puis un autre calcul du cas avec le dessin (« Avec le dessin »),
+      // puis un pareil sans aide (« Pareil, sans aide ») ; faux encore, le
+      // dessin revient. Après un « Je tente » raté, les cas ratés d'abord.
+      // Tous vus : « Tu as vu tous les cas », puis « Je tente » ou « Je
+      // m'entraîne encore ». Le moteur refait le compte (suivreEntrainement).
+      const ROLES_CAS = Object.freeze({essai: "Essaie seul", dessin: "Avec le dessin", pareil: "Pareil, sans aide"});
+      function serieDeCas(serie) {
+        const cle = cleDe(serie.module, serie.niveau);
+        const trouve = CORE.niveauDe(cle);
+        const lecon = serie.lecon || (trouve && trouve.niveau.apprends) || {};
+        const joues = (serie.questions || []).slice(0, Math.max(0, serie.index + 1)).map(q => q.calcul.texte);
+        let rates = [];
+        try {
+          rates = PARCOURS.ratesDe(parcours.rates).filter(r => r.module === serie.module && r.niveau === serie.niveau && r.activite === PARCOURS.ACTIVITES.tente).map(r => r.texte);
+        } catch (_) { rates = []; }
+        const tous = CORE.casDApprendre(cle, {graine: nouvelleGraine(), exclure: [...(lecon.textes || []), ...joues], rates});
+        // (2e relecture de Codex, point 4 : J'apprends repris aux cas — les
+        // cas déjà vus sur cet appareil ne reviennent pas ; un cas raté
+        // depuis à « Je tente » revient toujours.)
+        const dejaVus = serie.depart >= PARCOURS.REPRISE.dessin ? casGardes(cle) : new Set();
+        let cas = tous.filter(c => c.rate || !dejaVus.has(c.cle));
+        if (!cas.length) cas = tous.slice(0, 1);
+        serie.casDejaVus = [...dejaVus].filter(v => !cas.some(c => c.cle === v));
+        serie.casListe = cas.map(c => ({cle: c.cle, calculs: c.calculs.slice(), pos: 0}));
+        serie.cas = cas.length;
+        serie.questions = (serie.questions || []).slice(0, Math.max(0, serie.index + 1));
+        serie.questions.push(questionDeCas(serie, 0, "essai"));
+        serie.total = serie.questions.length;
+        serie.outil = "aucun";
+        return serie;
+      }
+      // Le calcul suivant d'un cas, jamais celui qui vient d'être joué.
+      function questionDeCas(serie, k, role) {
+        const c = serie.casListe[k];
+        const avant = serie.questions.length ? serie.questions[serie.questions.length - 1].calcul : null;
+        let calcul = c.calculs[c.pos % c.calculs.length];
+        c.pos += 1;
+        if (avant && calcul.texte === avant.texte && c.calculs.length > 1) { calcul = c.calculs[c.pos % c.calculs.length]; c.pos += 1; }
+        return {calcul, retour: false, cas: k, role};
+      }
+      function casVus(serie) {
+        return new Set(serie.reponses.filter(r => Number.isInteger(r.cas) && r.juste && r.outil === "aucun" && (r.role === "essai" || r.role === "pareil")).map(r => r.cas));
+      }
+      function avancerCas(serie) {
+        serie.regles = reglesEntrainement(serie);
+        const suivi = PARCOURS.suivreEntrainement(serie.reponses, serie.regles);
+        const vus = casVus(serie);
+        garderCas(cleDe(serie.module, serie.niveau), [...(serie.casDejaVus || []), ...[...vus].map(k => serie.casListe[k].cle)]);
+        if (suivi.fini) { finish(); return; }
+        const question = serie.questions[serie.index];
+        let suivante;
+        // (Relecture de Codex, 5b : un cas d'un seul calcul — un fait par
+        // cœur — ne repose pas son « pareil » juste après le dessin, l'élève
+        // recopierait : il revient après le cas suivant.)
+        serie.pareilsEnAttente = serie.pareilsEnAttente || [];
+        const reste = Array.from({length: serie.cas}, (_, k) => (question.cas + 1 + k) % serie.cas).filter(k => !vus.has(k) && k !== question.cas);
+        const unSeul = k => new Set(serie.casListe[k].calculs.map(c => c.texte)).size <= 1;
+        if (!vus.has(question.cas) && question.role === "dessin" && unSeul(question.cas) && reste.length) {
+          serie.pareilsEnAttente.push(question.cas);
+          suivante = questionDeCas(serie, reste[0], serie.pareilsEnAttente.includes(reste[0]) ? "pareil" : "essai");
+        } else if (vus.has(question.cas)) {
+          if (!reste.length) { finish(); return; }
+          suivante = questionDeCas(serie, reste[0], serie.pareilsEnAttente.includes(reste[0]) ? "pareil" : "essai");
+        } else suivante = questionDeCas(serie, question.cas, question.role === "dessin" ? "pareil" : "dessin");
+        serie.questions.splice(serie.index + 1, serie.questions.length, suivante);
+        serie.total = serie.questions.length;
+        serie.index += 1;
+        renderQuestion();
+      }
+      // « Montre-moi » : le dessin sur le même calcul, rien ne compte.
+      function montreMoi(serie) {
+        const question = serie.questions[serie.index];
+        question.role = "dessin";
+        question.montre = true;
+        renderQuestion();
       }
 
       // Une réponse dans « je représente » ou « j'écris ». Juste : le temps
@@ -4154,16 +4315,20 @@
       // au-dessus ; `finDeSeance` : la séance s'est finie avec cette étape,
       // le bouton mène à son bilan. Un niveau « par cœur » (décision 8) : la
       // carte de tous ses calculs à la place du dessin.
-      function renderRetenir(serie, {reussi = null, finDeSeance = null, carte = false} = {}) {
+      function renderRetenir(serie, {reussi = null, finDeSeance = null, carte = false, vu = false} = {}) {
         const result = $("result");
         result.classList.remove("is-fete", "is-rate", "is-neutre");
         $("result-ceinture").hidden = true;
         $("result-verdict").hidden = true;
         $("result-retenir").hidden = false;
         const ligneReussi = $("retenir-reussi");
-        ligneReussi.hidden = reussi === null;
+        ligneReussi.hidden = reussi === null && !vu;
         ligneReussi.replaceChildren();
-        if (reussi !== null) {
+        if (vu) {
+          const fort = document.createElement("b");
+          fort.textContent = soude("✓ Tu as vu tous les cas.");
+          ligneReussi.append(fort);
+        } else if (reussi !== null) {
           const fort = document.createElement("b");
           fort.textContent = soude("✓ Réussi !");
           ligneReussi.append(fort, ...(reussi ? [" ", soude(reussi)] : []));
@@ -4237,9 +4402,22 @@
         const revoir = ["Revoir l’exemple", "secondary", () => lancerApprends(serie.module, serie.niveau, state.origine, {revoir: true})];
         if (coeur && !surCarte) {
           $("result-suite").replaceChildren(boutonsDeSuite(["Ma carte à apprendre →", "primary", () => {
-            renderRetenir(serie, {finDeSeance, carte: true});
+            renderRetenir(serie, {finDeSeance, carte: true, vu});
             show("result");
           }], revoir));
+        } else if (vu) {
+          // Tous les cas vus : « À toi de jouer ! », puis « Je tente » (en
+          // premier) et « Je m'entraîne encore » (les cas, sans la leçon).
+          // La séance finie avec ce J'apprends : « Je tente » attend la
+          // prochaine fois, « Suivant → » mène au bilan de la séance.
+          const pret = document.createElement("p");
+          pret.className = "ck-pret";
+          pret.append(gras("À toi de jouer !"), " ", soude(finDeSeance ? "L’étoile se gagnera à « Je tente », la prochaine fois." : "L’étoile se gagne à « Je tente »."));
+          const tente = ["Je tente", "primary", () => lancerTentative(serie.module, serie.niveau)];
+          const encore = ["Je m’entraîne encore", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: PARCOURS.REPRISE.seul}); })];
+          if (finDeSeance) $("result-suite").replaceChildren(pret, boutonsDeSuite(["Suivant →", "primary", finDeSeance], revoir));
+          else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("Arrêter la séance", quitterSeance));
+          else $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("← La carte", () => ouvrirCarte()));
         } else if (finDeSeance) {
           $("result-suite").replaceChildren(boutonsDeSuite(["Suivant →", "primary", finDeSeance], revoir));
         } else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) {
@@ -4358,7 +4536,7 @@
         ajusterEchelle();
       }
 
-      function lancerSerie(id, n, genre, origine) {
+      function lancerSerie(id, n, genre, origine, {sansOutil = false} = {}) {
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve) return;
         // Jamais un calcul déjà vu dans « J'apprends ». Assez de calculs pour
@@ -4370,7 +4548,8 @@
         if (!calculs.length) return;
         // Je m'entraîne commence à l'outil à manipuler quand le niveau en a
         // un (pas de perles au-delà de 100 : à l'image) ; « encore », à l'image.
-        const manip = calculs.some(calcul => CORE.manipulationDe(calcul));
+        // (`sansOutil` : le crochet de test, pour commencer au dessin.)
+        const manip = !sansOutil && calculs.some(calcul => CORE.manipulationDe(calcul));
         if (origine === "seance") marquerEtape(genre, id, n);
         demarrerSerie({
           genre, module: id, niveau: n, total: calculs.length, manip,
@@ -4473,7 +4652,29 @@
           const tour = Math.round(Date.parse(`${jour}T12:00:00Z`) / 86400000);
           return CORE.genererUn(cleDe(tire.module, tire.niveau), (CORE.graineDe(`${jour}:${codeSuivi}`) + rang * 977) >>> 0, {tour: tour + rang, sorte: tire.sorte || 0});
         };
-        const questions = [...seconds, ...ordre].map(tire => {
+        // Lot « parcours d'une étoile » (choix de Gwenaël du 05/12) : le
+        // PREMIER retour d'une étoile gagnée (boîte d'entrée, rien
+        // d'attendu) : 3 calculs de sortes différentes, à la suite (les
+        // mêmes sur deux appareils : le jour, l'élève, le compteur). Aucun
+        // faux, elle monte ; un faux, elle revient demain ; deux, elle part.
+        const premiers = tire => {
+          const ligne = parcours.modules && parcours.modules[tire.module];
+          const boite = ligne && Array.isArray(ligne.b) ? ligne.b[tire.niveau - 1] : 0;
+          const w = ligne && Array.isArray(ligne.w) ? ligne.w[tire.niveau - 1] : null;
+          if (tire.second || !PARCOURS.estPremierRetour(boite, false, w)) return null;
+          const cle = cleDe(tire.module, tire.niveau);
+          const compteur = compteurDEtoile(tire.module, tire.niveau);
+          const calculs = CORE.premierRetour(cle, CORE.graineDe(`${aujourdhui}:${empreinte}:${cle}:${compteur}`),
+            {nombre: PARCOURS.SEUILS.retour.premierCalculs});
+          if (calculs.length < 2) return null;
+          // (Déjà joué dans cet onglet, la page rechargée : on reprend après.)
+          const garde = premiersGardes().cles[cle];
+          const deja = garde && garde.compteur === compteur && Number.isInteger(garde.calculs) && garde.calculs > 0 && garde.calculs < calculs.length ? garde : null;
+          return calculs.map((calcul, rang) => ({calcul, retour: false, premier: {cle, rang, nombre: calculs.length, compteur, liste: calculs, deja}}))
+            .slice(deja ? deja.calculs : 0);
+        };
+        const questions = [...seconds, ...ordre].flatMap(tire => premiers(tire) || [tire]).map(tire => {
+          if (tire.premier) return tire;
           // (Correctif K1, relecture de Codex du 26/11 : le 2e calcul qui
           // attendait — la page fermée entre les deux — est un AUTRE calcul
           // que le premier, retrouvé par le jour où il a été posé ; avant, il
@@ -4511,7 +4712,7 @@
       // son temps (`tempsFini` : J'apprends s'arrête alors sur « On continue
       // demain », dès 4 calculs).
       const reglesEntrainement = (serie, plus = {}) => Object.assign({genre: serie.genre, manip: serie.manip !== false, depart: serie.depart || 0,
-        tempsFini: serie.genre === "apprends" && tempsDeSeanceFini()}, plus);
+        tempsFini: serie.genre === "apprends" && tempsDeSeanceFini(), cas: serie.cas || 0}, plus);
       function tempsDeSeanceFini() {
         if (!enSeance() || parcours.seance.p[PARCOURS.PLAN.ouverte] !== 1) return false;
         const minutes = PARCOURS.minutesDeSeance(parcours.seance.p[PARCOURS.PLAN.minutes]);
@@ -4557,11 +4758,14 @@
         const serie = state.serie;
         const carte = $("question-card");
         let outil = serie.outil;
+        // Lot « parcours d'une étoile » : un calcul d'un cas — essayé seul,
+        // avec le dessin, ou pareil sans aide (jamais de rappel imposé).
+        if (question.role) { outil = question.role === "dessin" ? "image" : "aucun"; nouveau = false; }
         const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
         if (outil === "manip" && !manipulation) outil = "image";
         // Lot F4 : la reprise sans aide commence par un calcul avec son
         // dessin, pour se rappeler (juste, il ne compte pas).
-        const rappelDepart = serie.rappelDepart && serie.index === 0;
+        const rappelDepart = serie.rappelDepart && serie.index === 0 && !question.role;
         if (outil === "aucun" && (nouveau || rappelDepart) && CORE.aideDe(question.calcul)) {
           outil = "image";
           question.rappel = true;
@@ -4693,6 +4897,19 @@
       function majMomentApprends(question) {
         const serie = state.serie;
         const suivi = PARCOURS.suivreEntrainement(serie.reponses, reglesEntrainement(serie));
+        if (question.role && serie.cas) {
+          // Lot « parcours d'une étoile » : « Cas 2 sur 5 », le moment du cas.
+          const nomCas = ROLES_CAS[question.role] || ROLES_CAS.essai;
+          const vus = casVus(serie).size;
+          majBarre({compte: `Cas ${question.cas + 1} sur ${serie.cas}`, pastille: "", avance: BARRE_APPRENDS.sansAide + (100 - BARRE_APPRENDS.sansAide) * vus / serie.cas});
+          const filCas = $("seance-fil");
+          const fortCas = document.createElement("b");
+          fortCas.textContent = nomCas;
+          filCas.replaceChildren(fortCas);
+          filCas.hidden = false;
+          filCas.setAttribute("aria-label", `J’apprends : ${nomCas}`);
+          return;
+        }
         const outil = question.rappel ? "aucun" : question.outil;
         const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
         const nom = outil === "manip" ? NOMS_OUTIL[manipulation && manipulation.outil] || NOMS_OUTIL.perles : outil === "image" ? NOM_DESSIN : NOM_SANS_AIDE;
@@ -4762,6 +4979,9 @@
           });
         }
         $("question-card").classList.remove("no-skip");
+        // Lot « parcours d'une étoile » : pendant l'essai d'un cas,
+        // « Montre-moi » à la place de « Je ne sais pas ».
+        $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
         state.answer = "";
         state.effacerAuProchain = false;
         renderExpression(question.calcul.texte);
@@ -4806,7 +5026,8 @@
             annonce.hidden = false;
           } else if (serie.depart && serie.index === 0) {
             // Lot F4 : la reprise d'un J'apprends arrêté la veille.
-            annonce.textContent = "On reprend là où tu en étais.";
+            // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
+            annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
           }
           montrerOutil(question, {nouveau});
@@ -4854,6 +5075,12 @@
         if (!serie || !Array.isArray(serie.questions)) return false;
         const question = serie.questions[serie.index];
         if (!question || question.exemple || question.aToi || question.deuxieme || question.retour) return false;
+        // (Lot « parcours d'une étoile » : un cas s'essaie d'abord seul — sauf
+        // une écriture que l'élève n'a jamais vue : son exemple résolu passe
+        // d'abord, comme avant (lot C3), puis « À toi ». Jamais celle de la
+        // leçon, ni pendant le dessin ou le « pareil ».)
+        if (question.role && question.role !== "essai") return false;
+        if (question.role && serie.lecon && serie.lecon.calculs && serie.lecon.calculs.montre && serie.lecon.calculs.montre.forme === question.calcul.forme) return false;
         // (Les crochets de test qui posent un calcul précis à l'écran — les
         // planches des lots d'avant C3 — le veulent sans son exemple.)
         if (serie.sansExemple) return false;
@@ -5001,6 +5228,7 @@
           renderQuestion();
           return;
         }
+        if (serie.genre === "apprends" && serie.casListe) { avancerCas(serie); return; }
         if (estEntrainement(serie)) {
           // Correctif F4 (point 3) : les règles avec lesquelles l'écran juge
           // la série sont gardées, et le moteur enregistre avec elles.
@@ -5254,14 +5482,14 @@
       // Correctif P1 (relecture de Codex du 27/11) : avec un 2e calcul, le
       // jour où le premier a été raté (`premierLe`) — le moteur refuse un 2e
       // calcul resté à l'écran d'un retour déjà réglé sur un autre appareil.
-      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null) {
+      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {
         verserTempsActif();
-        const suivi = PARCOURS.appliquerRetour(parcours, {
+        const suivi = PARCOURS.appliquerRetour(parcours, Object.assign({
           module: calcul.module, niveau: calcul.niveau, juste, ms, deuxieme: Boolean(deuxieme),
           premierLe: deuxieme && premierLe ? premierLe : undefined,
           type: PARCOURS.typeDe(CARTE, calcul.module, calcul.niveau), cause: cause ? cause.c : 0,
           sorte: CORE.numeroDeSorte(calcul)
-        }, {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
+        }, premier ? {premier} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
         parcours = suivi.parcours;
         sauverParcours();
         const m = suivi.mouvement || {};
@@ -5337,8 +5565,30 @@
           if (!juste && !MODE_PROF) noterCalculRate(serie, question, passe);
           serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: question.outil || "aucun"},
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
-            question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {}));
-          if (serie.genre === "jour" && !serie.perimee) {
+            question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
+            Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
+          if (serie.genre === "jour" && !serie.perimee && question.premier) {
+            // Lot « parcours d'une étoile » : un des 3 calculs du premier
+            // retour — noté ensemble, au dernier ou au 2e faux (les calculs
+            // qui restaient s'en vont). Le premier faux donne sa sorte.
+            const p = question.premier;
+            serie.premiers = serie.premiers || {};
+            const d = p.deja;
+            const compte = serie.premiers[p.cle] || (serie.premiers[p.cle] = d
+              ? {calculs: d.calculs, faux: Math.max(0, Math.floor(Number(d.faux)) || 0), ms: Math.max(0, Number(d.ms) || 0), rate: Number.isInteger(d.rateRang) && p.liste[d.rateRang] ? p.liste[d.rateRang] : null, rateRang: d.rateRang, cause: d.cause || null}
+              : {calculs: 0, faux: 0, ms: 0, rate: null, rateRang: null, cause: null});
+            compte.calculs += 1;
+            compte.ms += ms;
+            if (!juste) { compte.faux += 1; if (!compte.rate) { compte.rate = question.calcul; compte.rateRang = p.rang; compte.cause = cause; } }
+            const fini = compte.faux >= PARCOURS.SEUILS.retour.premierFaux || p.rang >= p.nombre - 1;
+            garderPremier(p.cle, fini ? null : {compteur: p.compteur, calculs: compte.calculs, faux: compte.faux, ms: compte.ms, rateRang: compte.rateRang, cause: compte.cause});
+            if (fini) {
+              noterRetour(serie, compte.rate || question.calcul, compte.faux === 0, Math.round(compte.ms / compte.calculs), compte.cause, false, null, {calculs: compte.calculs, faux: compte.faux});
+              const reste = serie.questions.slice(serie.index + 1).filter(q => !(q.premier && q.premier.cle === p.cle));
+              serie.questions.splice(serie.index + 1, serie.questions.length, ...reste);
+              serie.total = serie.questions.filter(q => !q.deuxieme).length || 1;
+            }
+          } else if (serie.genre === "jour" && !serie.perimee) {
             const mouvement = noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);
             // Lot 1 (planche 4, choix de Gwenaël) : un faux appelle un 2e
             // calcul du même niveau, tout de suite après la correction. Le
@@ -5370,6 +5620,9 @@
         if (!state.running || !state.serie) return;
         // (Lot « la 6e complète » : « Je ne sais pas » — la case touchée ne compte pas.)
         if (passe && !state.waitingForContinue) state.choixTape = null;
+        // Lot « parcours d'une étoile » : « Montre-moi » pendant les cas.
+        const enCas = state.serie.casListe && state.serie.questions && state.serie.questions[state.serie.index];
+        if (passe && !state.waitingForContinue && enCas && enCas.role !== "dessin" && !estTemps(state.serie)) { montreMoi(state.serie); return; }
         if (estTemps(state.serie)) { if (!passe) repondreTemps(); }
         else repondreSerie(passe);
       }
@@ -5480,10 +5733,14 @@
           const regles = serie.regles || reglesEntrainement(serie);
           suivi = PARCOURS.appliquerSerie(parcours, {
             module: serie.module, niveau: serie.niveau, genre: serie.genre === "rattrape" ? "encore" : serie.genre,
-            reponses: serie.reponses.map(reponse => Object.assign({juste: reponse.juste, outil: reponse.outil}, reponse.rappel ? {rappel: true} : {})), causes: serie.causes,
-            manip: regles.manip, tempsFini: regles.tempsFini === true
+            reponses: serie.reponses.map(reponse => Object.assign({juste: reponse.juste, outil: reponse.outil}, reponse.rappel ? {rappel: true} : {},
+              Number.isInteger(reponse.cas) ? {cas: reponse.cas, role: reponse.role} : {})), causes: serie.causes,
+            manip: regles.manip, tempsFini: regles.tempsFini === true, cas: serie.cas || 0
           }, options);
-          if (!suivi.verdict) suivi.verdict = {justes, total: serie.reponses.length, reussi: false};
+          // (Lot « parcours d'une étoile » : refusée — le mode professeur —,
+          // l'écran dit quand même si tous les cas ont été vus.)
+          if (!suivi.verdict) suivi.verdict = {justes, total: serie.reponses.length, reussi: false,
+            vu: serie.genre === "apprends" && Boolean(PARCOURS.suivreEntrainement(serie.reponses, Object.assign({}, regles, {cas: serie.cas || 0})).vu)};
         }
         // Le mode professeur n'enregistre rien (sauverParcours le sait) ; une
         // remise refusée par le moteur ne change rien. Le professeur joue une
@@ -5526,11 +5783,14 @@
       // Le bilan d'une étape finie. `fin` : la séance s'est finie avec elle
       // (« Séance terminée » vient après).
       function suiteDuBilan(serie, suivi, sur, fin) {
-        // Lot 2 : J'apprends réussi — « À retenir », sur le même écran que
-        // « ✓ Réussi ! » ; l'étoile est gagnée.
-        if (serie.genre === "apprends" && suivi.verdict && suivi.verdict.reussi) {
+        // Lot « parcours d'une étoile » (planche PE-1 validée) : tous les cas
+        // vus — « À retenir », sous « ✓ Tu as vu tous les cas. » ; l'étoile
+        // n'est pas gagnée : « Je tente » (en premier) ou « Je m'entraîne
+        // encore ». (Avant : J'apprends réussi donnait l'étoile.)
+        if (serie.genre === "apprends" && suivi.verdict && suivi.verdict.vu) {
+          garderCas(cleDe(serie.module, serie.niveau), null);
           renderRetenir({module: serie.module, niveau: serie.niveau, apprends: serie.lecon},
-            {reussi: `${nomCompetence(serie.module, serie.niveau)} revient demain.`, finDeSeance: fin});
+            {vu: true, finDeSeance: fin});
           $("corrections").replaceChildren();
           show("result");
           return;
@@ -5762,12 +6022,18 @@
       function cheminApprends(serie, suivi = null, {pause = false} = {}) {
         const arret = suivi && suivi.evenements ? suivi.evenements.find(evenement => evenement.type === "arrete") : null;
         const reprise = arret ? arret.reprise : PARCOURS.repriseDe(ligneDe(serie.module), serie.niveau - 1);
-        const apprends = CORE.niveauDe(`${serie.module}-${serie.niveau}`).niveau.apprends;
-        const outil = REPRISE[outilApprends(apprends)] || "";
+        // Lot « parcours d'une étoile » : le chemin est celui de J'apprends
+        // par cas — la leçon, les cas (combien sont vus), puis « Je tente ».
+        // (Les noms d'outils de REPRISE ne s'y écrivent plus.)
+        const auxCas = Array.isArray(serie.casListe) || (serie.depart || 0) >= PARCOURS.REPRISE.dessin;
+        const pret = reprise === PARCOURS.REPRISE.seul && !Array.isArray(serie.casListe);
+        // (Relecture de Codex, 4a : les cas vus ne sont pas gardés d'un jour
+        // à l'autre — ils reviennent tous, vite quand ils sont sus —, donc
+        // pas de compte « 2 sur 5 ».)
         const etapes = [
-          ...(serie.manip && outil ? [{nom: outil.charAt(0).toUpperCase() + outil.slice(1), etat: "fait"}] : []),
-          {nom: NOM_DESSIN, etat: reprise === PARCOURS.REPRISE.seul ? "fait" : "demain"},
-          {nom: NOM_SANS_AIDE, etat: reprise === PARCOURS.REPRISE.seul ? "demain" : "apres"}
+          {nom: "La leçon", etat: auxCas || pret ? "fait" : "demain"},
+          {nom: "Les cas", etat: pret ? "fait" : auxCas ? "demain" : "apres"},
+          {nom: "« Je tente »", etat: pret ? "demain" : "apres"}
         ];
         const ligne = document.createElement("div");
         ligne.className = "chemin";
@@ -6345,8 +6611,10 @@
               }
               if (entree === "test") p = PARCOURS.appliquerTentative(p, {module: id, niveau: n, reponses: six}, {aujourdhui: avant, carte: CARTE}).parcours;
               else {
-                const reponses = Array.from({length: 9}, () => ({juste: true, outil: "aucun"}));
-                p = PARCOURS.appliquerSerie(p, {module: id, niveau: n, genre: "apprends", reponses, causes: {}}, {aujourdhui: avant, carte: CARTE}).parcours;
+                // (Lot « parcours d'une étoile » : J'apprends ne gagne plus — la
+                // leçon, puis « Je tente » gagné : boîte 2.)
+                p = PARCOURS.noterLeconCommencee(p, {module: id, niveau: n}, {aujourdhui: avant});
+                p = PARCOURS.appliquerTentative(p, {module: id, niveau: n, reponses: six}, {aujourdhui: avant, carte: CARTE}).parcours;
                 p = PARCOURS.appliquerRetour(p, {module: id, niveau: n, juste: true, ms: 3000, type: "P", cause: 0}, {aujourdhui: PARCOURS.ajouterJours(aujourdhui, -3), carte: CARTE}).parcours;
               }
               parcours = p;
@@ -6365,6 +6633,8 @@
               return q ? {exemple: Boolean(q.exemple), aToi: Boolean(q.aToi), texte: q.calcul.texte, reponses: (serie.reponses || []).length,
                 annonce: $("annonce").hidden ? "" : $("annonce").textContent, compte: $("question-count").textContent, bouton: $("validate").textContent} : null;
             },
+            // (2e relecture de Codex, point 4 : les cas de la série, par leur clé.)
+            casDeLaSerie: () => (state.serie && state.serie.casListe ? state.serie.casListe.map(c => c.cle) : null),
             // Lot F4 : J'apprends d'un niveau, repris au dessin (1) ou sans
             // aide (2), comme le lendemain d'un arrêt — dans une séance.
             reprendre: (id, n, depart) => {
@@ -6373,6 +6643,17 @@
               state.seance = {gagnees: [], etape: {type: "apprends", module: id, niveau: n, depart, numero: 2, total: 4}};
               state.origine = "seance";
               commencerPratique({module: id, niveau: n, base: trouve.niveau.apprends}, {depart});
+              return true;
+            },
+            // Lot « parcours d'une étoile » : J'apprends passe par les cas ;
+            // la montée « du plus facile au plus dur » reste celle de Je
+            // m'entraîne (« entraine ») et de « Je m'entraîne encore »
+            // (« rattrape ») — lancée ici, dans une séance.
+            entrainer: (id, n, genre = "entraine", sansOutil = false) => {
+              if (!CORE.niveauDe(`${id}-${n}`)) return false;
+              state.seance = {gagnees: [], etape: {type: "entraine", module: id, niveau: n, numero: 2, total: 4}};
+              state.origine = "seance";
+              lancerSerie(id, n, genre, "seance", {sansOutil});
               return true;
             },
             // Le temps actif de la séance est-il passé (lot F4) ?

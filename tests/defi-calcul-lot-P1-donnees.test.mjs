@@ -110,7 +110,9 @@ test("la fusion : la paire de version 13 fusionnée en 15 tient ce que fusionnai
   assert.deepEqual(f.ceintures, neufPlaces("ceintures", paire.fusion.ceintures));
   // Deux appareils : sur l'un, A1-1 ratée à son retour (sorte 5) ; l'autre n'a rien fait.
   const J = "2026-06-01";
-  let base = P.appliquerSerie(P.creerParcours(), {module: "A1", niveau: 1, genre: "apprends", reponses: [{juste: true, outil: "image"}, {juste: true, outil: "image"}, ...Array.from({length: 5}, () => ({juste: true, outil: "aucun"}))]}, {aujourdhui: J, carte: CARTE}).parcours;
+  // (Lot « parcours d'une étoile » : J'apprends, puis « Je tente » gagné — l'étoile en boîte 2.)
+  const apprise = P.appliquerSerie(P.creerParcours(), {module: "A1", niveau: 1, genre: "apprends", cas: 1, reponses: [{juste: true, outil: "image"}, {juste: true, outil: "image"}, {juste: true, outil: "aucun", cas: 0, role: "essai"}]}, {aujourdhui: J, carte: CARTE}).parcours;
+  let base = P.appliquerTentative(apprise, {module: "A1", niveau: 1, reponses: Array.from({length: 12}, () => ({juste: true, ms: 1500}))}, {aujourdhui: J, carte: CARTE}).parcours;
   const jour = P.ajouterJours(J, 1);
   // (Lot correctif du 29/11 : le premier calcul faux — le 2e attend, avec la sorte ; les deux faux, l'étoile part.)
   let a = P.appliquerRetour(base, {module: "A1", niveau: 1, juste: false, ms: 1500, type: "P", sorte: 5}, {aujourdhui: jour, carte: CARTE}).parcours;

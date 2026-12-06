@@ -3983,7 +3983,11 @@ function verifierOutilLot7a(c) {
   }
   assert.equal(aide.outil, "carre-op", c.texte);
   assert.equal(image.outil, "carre-op", c.texte);
-  sansLaReponse(AIDES.dessinerImage(aide), c.reponse, `${c.texte} (aide)`);
+  // (Lot « parcours d'une étoile » : l'ordre par paquets fait venir « 3,8 +
+  // 4,2 » — le lecteur d'écran dit « 8 bandes », les dixièmes de 3,8 : la
+  // réponse 8 par hasard, déjà écrite dans le calcul. Comme « 9/20 − 1/4 ».)
+  const dixiemesDuCalcul = (avecEspaces(c.texte).match(/,(\d)/g) || []).map(x => Number(x[1]));
+  sansLaReponse(AIDES.dessinerImage(aide), c.reponse, `${c.texte} (aide)`, {aria: !dixiemesDuCalcul.includes(c.reponse)});
   // Ce que le dessin montre est juste : les cases lues donnent la partie décimale.
   const {xa, xb, x, dec} = c.donnees;
   if (c.module === "D5") assert.equal(image.bleu + image.autre, 100, c.texte);
@@ -4235,7 +4239,10 @@ function verifierOutilLot6e(c) {
   const aide = CORE.aideDe(c);
   const image = CORE.imageDe(c);
   const voulus = [OUTILS_6E[cle]].flat();
-  assert.ok(aide && voulus.includes(aide.outil), `${c.texte} : l'aide (${aide && aide.outil})`);
+  // (Lot « parcours d'une étoile », planche PE-2 : hors du carré, l'aide de
+  // « Décimal × décimal » écrit le compte dans le rang, la règle, le contrôle.)
+  const voulusAide = cle === "D12-1" ? [...voulus, "avec-lignes"] : voulus;
+  assert.ok(aide && voulusAide.includes(aide.outil), `${c.texte} : l'aide (${aide && aide.outil})`);
   assert.ok(image && voulus.includes(image.outil), `${c.texte} : la correction`);
   const svgAide = AIDES.dessinerImage(aide);
   const svgImage = AIDES.dessinerImage(image);

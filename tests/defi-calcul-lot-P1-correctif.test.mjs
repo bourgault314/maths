@@ -167,7 +167,7 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
 
 test("la page : premierLe transmis avec le 2e calcul ; la leçon ouverte notée ; les retrouvés gardés dans l'onglet", () => {
   const noter = corps("noterRetour");
-  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null) {"));
+  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {"));
   assert.ok(noter.includes("premierLe: deuxieme && premierLe ? premierLe : undefined,"));
   assert.ok(PAGE.includes("const mouvement = noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);"));
   assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant()}"), "le 2e calcul posé après un faux");

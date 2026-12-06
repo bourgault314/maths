@@ -192,7 +192,9 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
         await tient(s.p, largeur, hauteur, "l'aide");
         // (Le tableau des rangs se joue à étapes, comme en 6e : le compte
         // dans le rang d'abord — « 2 × 50 = 100 » —, puis le calcul.)
-        if (id === "D11") { await taper(s.p, String(c.donnees.R)); await valider(s.p); await pause(s.p, 300); }
+        // (Lot « parcours d'une étoile » : « Dizaines × décimal » a l'aide de
+        // la planche PE-2 — les centièmes écrits, sans étape à taper.)
+        if (id === "D11" && await appel(s.p, "caseDuDessin")) { await taper(s.p, String(c.donnees.R)); await valider(s.p); await pause(s.p, 300); }
         await repondre(s.p, c, fausse(c));
         await pause(s.p, 300);
         await photo(s.p, `${f}-${cle}-aide-faux`);

@@ -144,22 +144,26 @@ test("l'entraînement à couches : les perles 2 justes, l'image 2 justes, puis r
   assert.equal(s([...debut, a, a, a, a, faux("aucun"), faux("image")]).outil, "manip", "deux erreurs de suite : on repart des perles");
   assert.equal(s([...debut, a, a, a, a, faux("aucun"), faux("image"), m, i, a]).justesDeSuite, 1, "et la fenêtre repart");
   // J'apprends ne se rate plus (lot F4) : arrêté quand la séance a passé
-  // son temps (4 calculs au moins), au plus tard au bout de 25.
-  const ap = {genre: "apprends"};
+  // son temps (4 calculs au moins), au plus tard au bout de
+  // SEUILS.apprends.maximum calculs (lot « parcours d'une étoile » : 40).
+  const ap = {genre: "apprends", cas: 2};
+  const max = P.SEUILS.apprends.maximum;
+  const longue = n => Array.from({length: n}, (_, k) => ratee()[k % 25]);
   assert.equal(s([m, m, i], Object.assign({tempsFini: true}, ap)).fini, false, "3 calculs : on continue");
   assert.deepEqual([s([m, m, i, i], Object.assign({tempsFini: true}, ap)).fini, s([m, m, i, i], Object.assign({tempsFini: true}, ap)).arrete], [true, true]);
   assert.equal(s([m, m, i, i], {tempsFini: true, genre: "entraine"}).fini, false, "Je m'entraîne (le professeur) : pas d'arrêt au temps");
-  assert.equal(s(ratee(), ap).arrete, true, "25 calculs");
-  assert.equal(s(ratee().slice(0, 24), ap).fini, false);
-  // Où il reprendra : au dessin, ou sans aide s'il y était.
-  assert.equal(s([m, m, i, i], ap).reprise, 1);
-  assert.equal(s([m, m, i, i, a], ap).reprise, 2);
-  assert.equal(s([m, m, i, i, a, faux("aucun")], ap).reprise, 2, "le dessin d'un calcul : toujours sans aide");
-  assert.equal(s([m, m, i, i, a, faux("aucun"), faux("image")], ap).reprise, 1, "deux erreurs de suite : au dessin");
-  // La reprise : sans aide d'emblée, ou au dessin (jamais « on te montre »).
+  assert.equal(s(longue(max), ap).arrete, true, `${max} calculs`);
+  assert.equal(s(longue(max - 1), ap).fini, false);
+  // Où il reprendra (lot « parcours d'une étoile ») : aux cas (1), ou prêt
+  // pour « Je tente » (2) quand tous les cas sont vus ; J'apprends ne gagne
+  // jamais l'étoile.
+  assert.equal(s([m, m, i, i], ap).reprise, 0, "arrêté pendant la leçon : la leçon (relecture de Codex, 4b)");
+  assert.equal(s([m, m, i, i, a, a, a, a, a], ap).reussi, false, "plus d'étoile à J'apprends");
+  const cas = (k, juste = true) => ({juste, outil: "aucun", cas: k, role: "essai"});
+  assert.equal(s([m, m, i, i, cas(0)], ap).reprise, 1, "un cas sur deux : aux cas");
+  assert.deepEqual([s([m, m, i, i, cas(0), cas(1)], ap).vu, s([m, m, i, i, cas(0), cas(1)], ap).reprise, s([m, m, i, i, cas(0), cas(1)], ap).reussi], [true, 2, false]);
+  // La reprise prête : sans aide d'emblée.
   assert.equal(s([], Object.assign({depart: 2}, ap)).outil, "aucun");
-  assert.equal(s([], Object.assign({depart: 1}, ap)).outil, "image");
-  assert.equal(s([a, a, a, a, a], Object.assign({depart: 2}, ap)).reussi, true);
   // Je m'entraîne encore : l'image d'abord, fini à 3 justes de suite sans aide (toutes les écritures : pas exigé), 20 au plus.
   const e = {genre: "rattrape"};
   assert.equal(s([], e).outil, "image");

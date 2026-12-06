@@ -118,8 +118,8 @@ test("le serveur : 8 se règle, 7 reste le défaut (en tête, il ne s'écrit pas
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261205-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261205-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261205-5`)));
+  assert.match(page, /defi_calcul\.css\?v=20261205-5/);
 });
 
 // ------------------------------------------------------------- la règle 32
