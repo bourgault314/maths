@@ -15057,6 +15057,20 @@
     return [`q:${question.cleBase || question.cle}`];
   }
   const baseDe = x => x.cleBase || x.cle;
+  // Les faits d'une étoile par cœur (ses repères, leurs noms, ses
+  // relations, ses préfixes), dans un ordre fixe : ceux des six viviers de
+  // son étape. Gardés en mémoire.
+  const FAITS_PAR_COEUR = new Map();
+  function faitsParCoeur(etoile) {
+    if (!FAITS_PAR_COEUR.has(etoile.code)) {
+      const faits = new Set();
+      for (let v = 0; v < VIVIER.variantes; v += 1) {
+        sortesPretes(etoile, v).filter(p => !p.rare).forEach(p => p.parId.flat().forEach(x => faitsDe(x).forEach(f => { if (!f.startsWith("q:")) faits.add(f); })));
+      }
+      FAITS_PAR_COEUR.set(etoile.code, [...faits].sort());
+    }
+    return FAITS_PAR_COEUR.get(etoile.code);
+  }
   const reponseDe = x => (Array.isArray(x.reponse) ? x.reponse.join("|") : String(x.reponse));
 
   // Le vivier d'une étape : ses questions rangées par sorte, sans doublon,
@@ -15310,6 +15324,65 @@
     return marquer(entrelacer(rng, prises), etoile);
   }
 
+  // UNE BOÎTE PAR FAIT (choix de Gwenaël du 06/12/2026). Les faits d'une
+  // étoile par cœur, pour le parcours : ses vrais faits (`faitsParCoeur`),
+  // puis « s:<sorte> » pour chaque sorte de question qui n'en est pas un
+  // (lire la règle, ranger) et chaque cas rare. [] pour une autre étoile.
+  function sortesAPart(etoile) {
+    const pretes = sortesPretes(etoile, 0);
+    const unFait = x => faitsDe(x).some(f => !f.startsWith("q:"));
+    return pretes.filter(p => p.rare || !p.parId.flat().some(unFait));
+  }
+  function faitsEtoile(code) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !etoile.parCoeur || !ETAPES[etoile.etape]) return [];
+    // (Les noms des unités après les repères : quand les faits reviennent
+    // par paquets, les repères d'abord.)
+    const nom = f => (f.endsWith(":nom") ? 1 : 0);
+    return faitsParCoeur(etoile).slice().sort((x, y) => nom(x) - nom(y) || (x < y ? -1 : x > y ? 1 : 0)).concat(sortesAPart(etoile).map(p => `s:${p.ids.join("+")}`));
+  }
+  // La question d'un fait qui revient : une question de l'étoile qui le
+  // demande — lui seul si possible (associer trois repères en demande
+  // trois). `exclure` : des clés déjà posées aujourd'hui. null si le fait
+  // n'a plus de question.
+  function questionDuFait(code, fait, {graine = 1, exclure = []} = {}) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || !ETAPES[etoile.etape]) return null;
+    const interdites = new Set(exclure);
+    const libre = x => !interdites.has(x.cle) && !interdites.has(baseDe(x));
+    for (let essai = 0; essai < VIVIER.variantes; essai += 1) {
+      const g = (graine ^ graineDe(`fait:${code}:${fait}`)) >>> 0;
+      const rng = mulberry32((g + essai) >>> 0);
+      const pretes = sortesPretes(etoile, (g + essai) >>> 0);
+      let trouvees = [];
+      if (fait.startsWith("s:")) {
+        const p = pretes.find(x => x.ids.join("+") === fait.slice(2));
+        trouvees = p ? p.parId.flat().map(x => ({x, p})) : [];
+      } else {
+        // (Les sortes à tour de rôle d'après la graine : « 1 m = … cm »,
+        // puis « combien de fois plus grand », puis l'autre sens.)
+        const normales = pretes.filter(p => !p.rare);
+        for (let o = 0; o < normales.length && !trouvees.length; o += 1) {
+          const p = normales[((graine >>> 0) + o) % normales.length];
+          trouvees = p.parId.flat().filter(x => faitsDe(x).includes(fait)).map(x => ({x, p}));
+          const seuls = trouvees.filter(t => faitsDe(t.x).length === 1);
+          if (seuls.length) trouvees = seuls;
+          if (!trouvees.some(t => libre(t.x))) trouvees = [];
+        }
+      }
+      const libres = trouvees.filter(t => libre(t.x));
+      const parmi = libres.length ? libres : essai === VIVIER.variantes - 1 ? trouvees : [];
+      if (!parmi.length) continue;
+      const t = choisir(rng, parmi);
+      const q = copieDe(t.x);
+      q.sorteEtoile = t.p.ids.join("+");
+      q.rare = t.p.rare;
+      q.fait = fait;
+      return marquer([q], etoile)[0];
+    }
+    return null;
+  }
+
   // Un retour (« Mes conversions du jour ») : UNE question de l'étoile (deux
   // pour une étoile tout en choix), les sortes à tour de rôle d'après
   // `numero` (le nombre de retours déjà faits de cette étoile) ; les cas
@@ -15363,6 +15436,55 @@
       const repli = autres.length ? autres : normales;
       for (let i = 0; i < repli.length && !prises.length; i += 1) tirer(repli[(numero + i) % repli.length], tour);
       return marquer(prises, etoile);
+    }
+    // (Choix de Gwenaël du 06/12 : une étoile PAR CŒUR qui revient pose une
+    // question par fait, à chaque retour — avant, une question tirée au
+    // hasard : rien ne garantissait qu'un repère ou une relation repasse un
+    // jour. Les faits de l'étoile (ses repères, leurs noms, ses relations,
+    // ses préfixes) sont rangés dans un ordre fixe ; le retour `numero` en
+    // demande `parCoeur` au plus, à la suite de ceux du retour d'avant :
+    // tous les faits passent en un retour (les 10 relations des bases), en
+    // deux à quatre quand l'étoile en a plus (15 repères de longueur, 25
+    // relations). Un fait n'est demandé qu'une fois par retour ; les sortes
+    // alternent. Le retour « complet » d'une étoile par cœur est le même.)
+    if (etoile.parCoeur) {
+      const univers = faitsParCoeur(etoile);
+      const demandes = new Set();
+      // (Une sorte qui n'est pas un fait — lire la règle — et un cas rare
+      // ont une question chacun, à la fin : `parCoeur` questions en tout.)
+      const unFait = x => faitsDe(x).some(f => !f.startsWith("q:"));
+      const aPart = normales.filter(p => !p.parId.flat().some(unFait)).concat(pretes.filter(p => p.rare));
+      const combien = Math.max(1, Math.min(etoile.parCoeur - aPart.length, univers.length));
+      const depart = (numero * combien) % (univers.length || 1);
+      // (La fenêtre avance de `parCoeur` faits par retour ; une question
+      // qui en demande plusieurs — associer trois repères — en couvre
+      // d'autres : la fenêtre continue alors plus loin, jusqu'à `parCoeur`
+      // questions ou jusqu'au dernier fait.)
+      for (let i = 0; i < univers.length && prises.length < combien; i += 1) {
+        const fait = univers[(depart + i) % univers.length];
+        if (demandes.has(fait)) continue;
+        // La sorte change d'une question à l'autre ; d'abord une question
+        // dont aucun fait n'a déjà été demandé.
+        let choisie = null;
+        for (let o = 0; o < normales.length && !choisie; o += 1) {
+          const p = normales[(numero + prises.length + o) % normales.length];
+          if (aPart.includes(p)) continue;
+          let candidates = p.parId.flat().filter(x => faitsDe(x).includes(fait) && !interdites.has(x.cle) && !interdites.has(baseDe(x))
+            && !prises.some(y => baseDe(y) === baseDe(x)));
+          if (!candidates.length) continue;
+          candidates = preferer(candidates, x => faitsDe(x).every(f => !demandes.has(f)), 1);
+          choisie = copieDe(choisir(rng, candidates));
+          choisie.sorteEtoile = p.ids.join("+");
+          choisie.rare = false;
+        }
+        if (!choisie) continue;
+        faitsDe(choisie).forEach(f => demandes.add(f));
+        prises.push(choisie);
+      }
+      const faites = entrelacer(rng, prises);
+      prises.length = 0;
+      aPart.forEach(p => tirer(p, tour));
+      if (faites.length) return marquer(faites.concat(prises), etoile);
     }
     const combien = etoile.toutChoix ? 2 : 1;
     // (Le retour complet, choix de Gwenaël du 05/12 : une question de chaque
@@ -15675,6 +15797,8 @@
     choixDe,
     regleDe,
     faitsDe,
+    faitsEtoile,
+    questionDuFait,
     // lot « la multiplication » : la ligne sous la relation de l'outil
     doncOutil,
     // outils exposés pour les aides, les tests et l'exerciseur

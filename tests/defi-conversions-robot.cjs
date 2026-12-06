@@ -58,6 +58,7 @@ const playwright = require("playwright");
 
 const RACINE = path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/conversions/defi_conversions_parcours.js"));
+const G = require(path.join(RACINE, "outils/conversions/conversions_generateurs.js"));
 const CARTE = require(path.join(RACINE, "outils/conversions/conversions_carte.js"));
 const PAGE = "/outils/conversions/defi_conversions.html";
 const CLE = "mathsgo-defi-conversions-parcours";
@@ -876,9 +877,8 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
   }
   // À toi : une erreur à la 1re question, puis juste jusqu'au bout.
   const bouge = await jouerAToi(page, carnet, "À toi");
-  await carnet.photo(page, "À retenir", bouge);
-  await cliquerTexte(page, "Continuer");
-  await carnet.photo(page, "Étoile gagnée", (await page.getByText("Étoile gagnée").count()) ? [] : ["la leçon finie ne montre pas « Étoile gagnée »"]);
+  // (06/12/2026 : la leçon finie ne donne plus l'étoile, elle mène à « Je tente ».)
+  await carnet.photo(page, "À retenir", bouge.concat((await page.locator("#cadre button").filter({hasText: "Je tente"}).count()) ? [] : ["la leçon finie ne propose pas « Je tente »"]));
   await retourCarte(page);
 
   for (const [k, e] of etoiles.entries()) {
@@ -932,16 +932,22 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (nouveau)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
-  // Le lendemain : Mes conversions du jour (juste ; l'accident ; l'étoile part).
+  // Le lendemain : Mes conversions du jour (juste ; l'accident ; une étoile
+  // par cœur, fait par fait, un fait raté ; l'étoile part).
   {
     let p = P.creer();
-    ["R1", "R2", "P1", "C1"].forEach(c => { p = gagner(p, c, hier); });
+    // (C1 due depuis plus longtemps : la première. Puis, dans l'ordre des
+    // rangs : R2, P1 et ses dix faits, C2, D1.)
+    p = gagner(p, "C1", P.ajouterJours(hier, -1), true);
+    ["R2", "C2", "D1"].forEach(c => { p = gagner(p, c, hier, true); });
+    p = P.gagner(p, "P1", hier, {parTente: true, faits: G.faitsEtoile("P1"), parJour: 10}).parcours;
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "La carte · des étoiles reviennent");
+    await carnet.photo(page, "La carte · des étoiles reviennent", (await page.locator(".ce-case.revient").count()) === 5 ? [] : ["les cinq étoiles qui reviennent ne sont pas marquées"]);
     await appuyer(page, page.locator("#carte-continuer"));
     await attendre(page, 50);
     const ref = await places(page);
     await carnet.photo(page, "Mes conversions du jour · question");
+    // C1 : juste.
     await repondre(page, null);
     // R2 (tout en choix) : deux questions, la 2e fausse, la deuxième chance juste.
     await repondre(page, null);
@@ -952,7 +958,18 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await carnet.photo(page, "Mes conversions du jour · la deuxième chance", ecarts(ref, await places(page)));
     await repondre(page, null);
     await attendre(page, 1500);
-    // P1 : fausse deux fois, l'étoile part.
+    // P1, par cœur : dix faits ; le premier raté (il reviendra demain), les autres sus.
+    await carnet.photo(page, "Mes conversions du jour · un fait", ecarts(ref, await places(page)));
+    await repondre(page, null, false);
+    await attendre(page, 3000);
+    await carnet.photo(page, "Mes conversions du jour · un fait raté", ecarts(ref, await places(page)).concat((await page.getByText("L'étoile part").count()) ? ["un fait raté fait partir l'étoile"] : []));
+    await suivant(page);
+    for (let i = 0; i < 9; i += 1) { await repondre(page, null); await attendre(page, 800); }
+    // C2 : juste.
+    await repondre(page, null);
+    await attendre(page, 800);
+    // D1 : fausse deux fois, l'étoile part.
+    await carnet.photo(page, "Mes conversions du jour · la dernière", ecarts(ref, await places(page)));
     await repondre(page, null, false);
     await attendre(page, 3000);
     await cliquerTexte(page, "Réessayer");
@@ -960,21 +977,18 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 3000);
     await carnet.photo(page, "Mes conversions du jour · l'étoile part", ecarts(ref, await places(page)));
     await suivant(page);
-    // C1 : juste.
-    await carnet.photo(page, "Mes conversions du jour · la dernière", ecarts(ref, await places(page)));
-    await repondre(page, null);
-    await attendre(page, 800);
-    await carnet.photo(page, "Mes conversions du jour · la fin", (await page.getByText("3 étoiles gardées sur 4").count()) ? [] : ["le bilan n'est pas « 3 étoiles gardées sur 4 »"]);
+    await carnet.photo(page, "Mes conversions du jour · la fin", ((await page.getByText("3 étoiles gardées sur 4").count()) ? [] : ["le bilan n'est pas « 3 étoiles gardées sur 4 »"])
+      .concat((await page.getByText("9 sur 10, le reste revient demain").count()) ? [] : ["le bilan ne dit pas « 9 sur 10, le reste revient demain »"]));
     await retourCarte(page);
     await carnet.photo(page, "La carte · après les conversions du jour");
-    await appuyer(page, page.locator('.ce-case[data-code="R1"]'));
+    await appuyer(page, page.locator('.ce-case[data-code="C1"]'));
     await carnet.photo(page, "Le panneau · une étoile gagnée");
     await appuyer(page, page.locator(".ce-fermer"));
-    await appuyer(page, page.locator('.ce-case[data-code="P1"]'));
+    await appuyer(page, page.locator('.ce-case[data-code="D1"]'));
     await carnet.photo(page, "Le panneau · une étoile partie");
     await appuyer(page, page.locator(".ce-fermer"));
     await cliquerTexte(page, "Mon carnet");
-    await carnet.photo(page, "Mon carnet · dix repères");
+    await carnet.photo(page, "Mon carnet · mes conversions");
     await appuyer(page, page.locator(".tete-ecran .rond"));
     await cliquerTexte(page, "Mes boîtes");
     await carnet.photo(page, "Mes boîtes · des étoiles");

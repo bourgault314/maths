@@ -106,6 +106,8 @@ test("le retour complet : une question de chaque sorte et de chaque cas rare, à
   C.ETOILES.forEach(e => {
     const attendues = e.sortes.map(grp => grp.join("+")).concat(e.rares);
     const s = G.retour(e.code, {numero: 2, graine: 11, complet: true});
+    // (Une étoile par cœur : une question par fait, à chaque retour.)
+    if (e.parCoeur) { assert.ok(s.length >= 2 && s.length <= e.parCoeur + 1, e.code); return; }
     if (attendues.length <= (e.toutChoix ? 2 : 1)) { assert.equal(s.length, e.toutChoix ? 2 : 1, e.code); return; }
     assert.deepEqual(s.map(q => q.sorteEtoile).sort(), attendues.slice().sort(), `${e.code} : une question par sorte`);
     assert.equal(new Set(s.map(q => q.cleBase || q.cle)).size, s.length, `${e.code} : deux fois la même question`);
@@ -119,5 +121,5 @@ test("le retour complet : une question de chaque sorte et de chaque cas rare, à
   assert.equal(P.paquetDuJour(p, "2026-11-05").paquet[0].complet, false);
   p = P.noterRetour(p, "P1", "juste", "2026-11-05");
   assert.equal(P.paquetDuJour(p, "2026-11-12").paquet[0].complet, true);
-  assert.equal(P.SEUILS.questions, 12);
+  assert.equal(P.SEUILS.questions, 20);
 });

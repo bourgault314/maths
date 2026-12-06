@@ -9,9 +9,11 @@
 //    par ceinture, des lignes ; dans une ligne, les étoiles dans l'ordre :
 //    la suivante s'ouvre quand celle d'avant a été gagnée une fois. Tout le
 //    reste est ouvert dès le premier jour ;
-//  - une étoile se GAGNE par « Je tente » (les questions de l'étoile, une
-//    erreur permise — aucune pour une étoile tout en choix) ou par
-//    « J'apprends » (le finir la donne). Gagnée DU PREMIER COUP à « Je
+//  - une étoile se GAGNE par « Je tente » seulement (les questions de
+//    l'étoile, une erreur permise — aucune pour une étoile tout en choix).
+//    « J'apprends » prépare et ne donne plus l'étoile (choix de Gwenaël du
+//    06/12/2026, comme Défi calcul : la leçon finie mène à « Je tente »).
+//    Gagnée DU PREMIER COUP à « Je
 //    tente » (jamais ratée, jamais perdue, aucune leçon commencée), elle
 //    entre en boîte 4 et revient dans 7 jours ; sinon en boîte 2 : demain ;
 //  - elle ne BOUGE que dans « Mes conversions du jour » : une question ;
@@ -105,7 +107,7 @@
     // (une semaine), un retour pose une question de CHAQUE sorte de l'étoile ;
     // avant, une seule. `questions` : au plus tant de questions par paquet,
     // les étoiles qui ne tiennent pas attendent le paquet suivant.)
-    questions: 12,
+    questions: 20,
     // Mes conversions du jour : par paquets de 10 étoiles.
     paquet: 10,
     sortes: 60,
@@ -163,7 +165,7 @@
   // ---------------------------------------------------------------- le format
 
   function creer() {
-    return {version: VERSION, epoque: 0, etoiles: {}, ceintures: [null, null, null, null, null, null], seances: {}};
+    return {version: VERSION, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}};
   }
 
   function etoileVide() {
@@ -188,6 +190,40 @@
       e[E.attente] = 0;
     }
     if (!e[E.sorte]) e[E.attente] = 0;
+    return e;
+  }
+
+  // LES FAITS D'UNE ÉTOILE PAR CŒUR (choix de Gwenaël du 06/12/2026 : « une
+  // boîte par fait », comme Défi calcul). `faits[code]` : {fait: [boîte,
+  // échéance, dernier geste]} — un repère, le nom d'une unité, une relation,
+  // un préfixe ; « s:… » pour une sorte de question qui n'est pas un fait.
+  // Le moteur ne connaît pas la liste : la page la lui donne au gain
+  // (`gagner`, option `faits`) et la tient à jour (`completerFaits`). Un
+  // fait su monte d'une boîte, un fait raté retombe en boîte 1 et revient
+  // demain : l'étoile, elle, ne part plus. Sa boîte et son échéance sont
+  // celles de son fait le plus bas et de son fait le plus proche : la carte,
+  // « Mes boîtes » et le paquet du jour les lisent comme avant.
+  const MOTIF_FAIT = /^[a-z]:[^\s"\\]{1,32}$/;
+  const FAITS_MAX = 40;
+  function normaliserFaits(brut) {
+    if (!brut || typeof brut !== "object" || Array.isArray(brut)) return null;
+    const f = {};
+    Object.keys(brut).filter(k => MOTIF_FAIT.test(k)).sort().slice(0, FAITS_MAX).forEach(k => {
+      const v = brut[k];
+      if (!Array.isArray(v) || v.length !== 3) return;
+      const echeance = dateOuNull(v[1]);
+      if (!echeance) return;
+      f[k] = [entier(v[0], 1, SEUILS.boites.nombre, 1), echeance, dateOuNull(v[2])];
+    });
+    return Object.keys(f).length ? f : null;
+  }
+  // La boîte et l'échéance de l'étoile, d'après ses faits. Modifie e.
+  function deriver(e, faits) {
+    const liste = Object.keys(faits).map(k => faits[k]);
+    e[E.boite] = Math.min(...liste.map(v => v[0]));
+    e[E.echeance] = liste.map(v => v[1]).sort()[0];
+    e[E.sorte] = 0;
+    e[E.attente] = 0;
     return e;
   }
 
@@ -260,7 +296,12 @@
     CODES.forEach(code => {
       if (!Object.prototype.hasOwnProperty.call(etoiles, code)) return;
       const e = normaliserEtoile(etoiles[code]);
-      if (e && !estEtoileVide(e)) p.etoiles[code] = e;
+      if (!e || estEtoileVide(e)) return;
+      // (Les faits d'une étoile tenue seulement.)
+      const f = e[E.boite] > 0 && brut.faits && typeof brut.faits === "object" && !Array.isArray(brut.faits) && Object.prototype.hasOwnProperty.call(brut.faits, code)
+        ? normaliserFaits(brut.faits[code]) : null;
+      if (f) { p.faits[code] = f; deriver(e, f); }
+      p.etoiles[code] = e;
     });
     if (Array.isArray(brut.ceintures)) p.ceintures = p.ceintures.map((_, k) => dateOuNull(brut.ceintures[k]));
     const seances = brut.seances && typeof brut.seances === "object" && !Array.isArray(brut.seances) ? brut.seances : {};
@@ -313,6 +354,21 @@
       const eb = b.etoiles[code];
       if (ea && eb) f.etoiles[code] = fusionnerEtoiles(ea, eb);
       else if (ea || eb) f.etoiles[code] = (ea || eb).slice();
+      // Fait par fait : le geste le plus récent ; le même jour, la boîte la
+      // plus basse, puis l'échéance la plus proche.
+      const fa = a.faits[code];
+      const fb = b.faits[code];
+      if (!f.etoiles[code] || f.etoiles[code][E.boite] === 0 || (!fa && !fb)) return;
+      const tous = {};
+      [...new Set(Object.keys(fa || {}).concat(Object.keys(fb || {})))].sort().forEach(k => {
+        const x = fa && fa[k];
+        const y = fb && fb[k];
+        if (!x || !y) { tous[k] = (x || y).slice(); return; }
+        const gx = x[2] || "";
+        const gy = y[2] || "";
+        tous[k] = (gx !== gy ? (gx > gy ? x : y) : x[0] !== y[0] ? (x[0] < y[0] ? x : y) : x[1] <= y[1] ? x : y).slice();
+      });
+      f.faits[code] = tous;
     });
     f.ceintures = a.ceintures.map((d, k) => plusAncienne(d, b.ceintures[k]));
     ranger(f, listes(a).concat(listes(b)));
@@ -388,6 +444,7 @@
     const range = {};
     CODES.forEach(c => { if (p.etoiles[c]) range[c] = p.etoiles[c]; });
     p.etoiles = range;
+    if (p.faits[code] && (!p.etoiles[code] || p.etoiles[code][E.boite] === 0)) delete p.faits[code];
     return p;
   }
 
@@ -438,7 +495,7 @@
       const choix = tri[0].o;
       // Ce que « Continuer » lance : la leçon si « Je tente » a déjà été
       // raté ou si la leçon est commencée ; sinon « Je tente ».
-      return {code: choix.code, palier: n, action: choix.tentes > 0 || choix.lecon === 1 ? "apprends" : "tente"};
+      return {code: choix.code, palier: n, action: choix.lecon === 1 || (choix.tentes > 0 && choix.lecon !== 2) ? "apprends" : "tente"};
     }
     return null;
   }
@@ -448,7 +505,11 @@
 
   // L'étoile est gagnée (par « Je tente » : `parTente`, ou par la leçon).
   // Rend {parcours, duPremierCoup}.
-  function gagner(parcours, code, jour, {parTente = false} = {}) {
+  // `faits` : pour une étoile par cœur, la liste de ses faits ; chacun entre
+  // dans la même boîte que l'étoile. `parJour` : quand l'étoile a plus de
+  // faits que cela (20 repères et noms, 25 relations), ils reviennent par
+  // paquets de `parJour`, un paquet par jour — pas tous le lendemain.
+  function gagner(parcours, code, jour, {parTente = false, faits = null, parJour = 0} = {}) {
     const p = normaliser(parcours);
     const e = etoileDe(p, code);
     if (!MOTIF_ETOILE.test(code) || e[E.boite] > 0) return {parcours: p, duPremierCoup: false};
@@ -461,7 +522,52 @@
     e[E.sorte] = 0;
     e[E.attente] = 0;
     e[E.geste] = jour;
-    return {parcours: poser(p, code, e), duPremierCoup};
+    poser(p, code, e);
+    if (Array.isArray(faits) && faits.length && p.etoiles[code]) {
+      const f = {};
+      const n = entier(parJour, 0, FAITS_MAX, 0);
+      faits.forEach((k, i) => { f[k] = [e[E.boite], n ? ajouterJours(e[E.echeance], Math.floor(i / n)) : e[E.echeance], jour]; });
+      const propres = normaliserFaits(f);
+      if (propres) p.faits[code] = propres;
+    }
+    return {parcours: p, duPremierCoup};
+  }
+
+  // La liste des faits d'une étoile par cœur TENUE, remise d'accord avec
+  // celle du jour : un fait neuf (la liste a grandi, ou l'étoile vient d'un
+  // parcours d'avant les boîtes par fait) entre dans la boîte de l'étoile,
+  // dû comme elle ; un fait qui n'existe plus s'en va.
+  function completerFaits(parcours, code, faits, jour) {
+    const p = normaliser(parcours);
+    const e = etoileDe(p, code);
+    if (e[E.boite] === 0 || !Array.isArray(faits) || !faits.length) return p;
+    const avant = p.faits[code] || {};
+    const f = {};
+    faits.forEach(k => { f[k] = avant[k] ? avant[k] : [e[E.boite], e[E.echeance], e[E.geste] || jour]; });
+    const propres = normaliserFaits(f);
+    if (!propres) return p;
+    p.faits[code] = propres;
+    return poser(p, code, deriver(e, propres));
+  }
+
+  // Un fait repassé dans « Mes conversions du jour » : juste, il monte d'une
+  // boîte ; faux, il retombe en boîte 1 et revient demain. L'étoile reste.
+  function noterFait(parcours, code, fait, juste, jour) {
+    const p = normaliser(parcours);
+    const e = etoileDe(p, code);
+    const f = p.faits[code];
+    if (e[E.boite] === 0 || !f || !f[fait]) return p;
+    const b = SEUILS.boites;
+    const boite = juste ? Math.min(b.nombre, f[fait][0] + 1) : 1;
+    f[fait] = [boite, ajouterJours(jour, b.delais[boite - 1]), jour];
+    e[E.retours] = Math.min(SEUILS.retours, e[E.retours] + 1);
+    e[E.geste] = jour;
+    return poser(p, code, deriver(e, f));
+  }
+  // Les faits d'une étoile : [{fait, boite, echeance}], [] si elle n'en a pas.
+  function faitsDeLEtoile(parcours, code) {
+    const f = normaliser(parcours).faits[code] || {};
+    return Object.keys(f).map(k => ({fait: k, boite: f[k][0], echeance: f[k][1]}));
   }
 
   // Un « Je tente » raté : rien ne se ferme, le compte sert à « Continuer »
@@ -476,12 +582,15 @@
   }
 
   // La leçon : ouverte (« commencee »), ou arrêtée sur « On continue
-  // demain » (« arretee »). La finir donne l'étoile : `gagner`.
+  // demain » (« arretee »), ou finie (« finie » : elle ne donne plus
+  // l'étoile depuis le 06/12/2026, « Continuer » mène alors à « Je tente »).
+  // Une leçon rouverte après avoir été finie redevient « commencée ».
   function noterLecon(parcours, code, quoi, jour) {
     const p = normaliser(parcours);
     const e = etoileDe(p, code);
     if (e[E.boite] > 0) return p;
-    if (e[E.lecon] === 0) e[E.lecon] = 1;
+    if (quoi === "finie") e[E.lecon] = 2;
+    else if (quoi === "commencee" || e[E.lecon] === 0) e[E.lecon] = 1;
     if (quoi === "arretee") e[E.arrets] = Math.min(SEUILS.apprends.max, e[E.arrets] + 1);
     e[E.geste] = jour;
     return poser(p, code, e);
@@ -520,7 +629,10 @@
     const dus = retoursDus(p, jour);
     const item = code => {
       const e = etoileDe(p, code);
-      return {code, numero: e[E.retours], sorte: e[E.sorte], attente: e[E.attente] === 1, complet: e[E.boite] >= SEUILS.boites.complet};
+      // (Une étoile par cœur : ses faits dus, le plus anciennement dû d'abord.)
+      const f = p.faits[code];
+      const faits = f ? Object.keys(f).filter(k => f[k][1] <= jour || (f[k][2] && f[k][2] > jour)).sort((x, y) => (f[x][1] === f[y][1] ? (x < y ? -1 : 1) : f[x][1] < f[y][1] ? -1 : 1)) : null;
+      return {code, numero: e[E.retours], sorte: e[E.sorte], attente: e[E.attente] === 1, complet: e[E.boite] >= SEUILS.boites.complet, faits};
     };
     return {paquet: dus.slice(0, SEUILS.paquet).map(item), reste: Math.max(0, dus.length - SEUILS.paquet), total: dus.length};
   }
@@ -536,6 +648,8 @@
     const p = normaliser(parcours);
     const e = etoileDe(p, code);
     if (e[E.boite] === 0) return p;
+    // (Une étoile par cœur bouge fait par fait : `noterFait`.)
+    if (p.faits[code]) return p;
     const b = SEUILS.boites;
     if (issue === "juste") {
       e[E.boite] = Math.min(b.nombre, e[E.boite] + 1);
@@ -792,6 +906,9 @@
     gagner,
     noterTenteRate,
     noterLecon,
+    completerFaits,
+    noterFait,
+    faitsDeLEtoile,
     retoursDus,
     paquetDuJour,
     noterRetour,
