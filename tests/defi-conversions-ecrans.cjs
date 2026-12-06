@@ -469,8 +469,8 @@ async function scenarioLendemain(navigateur, base, taille) {
   let s = await stocke(page);
   assert.equal(s.etoiles.C1[E.boite], 3, "un retour juste : une boîte de plus");
   assert.equal(s.etoiles.C1[E.echeance], P.ajouterJours(JOUR, 3));
-  // R2 (trois sortes, une question de chacune) : la 1re juste, la 2e fausse
-  // → correction, deuxième chance juste, puis la 3e sorte passe encore.
+  // R2 (une question de chacune de ses sortes) : la 1re juste, la 2e fausse
+  // → correction, deuxième chance juste, puis les autres sortes passent encore.
   memesPlaces(avant, await places(page), `${ou}, retour 2`);
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3");
   await repondre(page);

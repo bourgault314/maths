@@ -937,12 +937,14 @@ async function jouerCommun(navigateur, base, taille, carnet) {
   {
     let p = P.creer();
     // (C1 due depuis plus longtemps : la première. Puis, dans l'ordre des
-    // rangs : R2, P1 et ses dix faits, C2, D1.)
+    // rangs : R2, P1 et ses dix faits, D1. Lot « la grandeur et l'unité » :
+    // C2 est sortie du scénario — avec les quatre sortes de R2, le paquet
+    // de 30 était plein avant D1.)
     p = gagner(p, "C1", P.ajouterJours(hier, -1), true);
-    ["R2", "C2", "D1"].forEach(c => { p = gagner(p, c, hier, true); });
+    ["R2", "D1"].forEach(c => { p = gagner(p, c, hier, true); });
     p = P.gagner(p, "P1", hier, {parTente: true, faits: G.faitsEtoile("P1"), parJour: 10}).parcours;
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
-    await carnet.photo(page, "La carte · des étoiles reviennent", (await page.locator(".ce-case.revient").count()) === 5 ? [] : ["les cinq étoiles qui reviennent ne sont pas marquées"]);
+    await carnet.photo(page, "La carte · des étoiles reviennent", (await page.locator(".ce-case.revient").count()) === 4 ? [] : ["les quatre étoiles qui reviennent ne sont pas marquées"]);
     await appuyer(page, page.locator("#carte-continuer"));
     await attendre(page, 50);
     const ref = await places(page);
@@ -954,7 +956,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 800);
     await repondre(page, null);
     await attendre(page, 800);
-    // R2 : trois sortes ; la 2e fausse, la deuxième chance juste, puis la 3e.
+    // R2 : toutes ses sortes ; la 2e fausse, la deuxième chance juste, puis les autres.
     await repondre(page, null);
     await attendre(page, 800);
     await repondre(page, null, false);
@@ -964,8 +966,8 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await carnet.photo(page, "Mes conversions du jour · la deuxième chance", ecarts(ref, await places(page)));
     await repondre(page, null);
     await attendre(page, 1500);
-    await repondre(page, null);
-    await attendre(page, 1500);
+    // (Lot « la grandeur et l'unité » : R2 a quatre sortes.)
+    for (let i = 2; i < CARTE.etoile("R2").sortes.length; i += 1) { await repondre(page, null); await attendre(page, 1500); }
     // P1, par cœur : dix faits ; le premier raté (il reviendra demain), les autres sus.
     await carnet.photo(page, "Mes conversions du jour · un fait", ecarts(ref, await places(page)));
     await repondre(page, null, false);
@@ -973,8 +975,6 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await carnet.photo(page, "Mes conversions du jour · un fait raté", ecarts(ref, await places(page)).concat((await page.getByText("L'étoile part").count()) ? ["un fait raté fait partir l'étoile"] : []));
     await suivant(page);
     for (let i = 0; i < 9; i += 1) { await repondre(page, null); await attendre(page, 800); }
-    // C2 : ses trois sortes, justes.
-    for (let i = 0; i < 3; i += 1) { await repondre(page, null); await attendre(page, 800); }
     // D1 : fausse deux fois, l'étoile part.
     await carnet.photo(page, "Mes conversions du jour · la dernière", ecarts(ref, await places(page)));
     await repondre(page, null, false);
@@ -984,7 +984,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 3000);
     await carnet.photo(page, "Mes conversions du jour · l'étoile part", ecarts(ref, await places(page)));
     await suivant(page);
-    await carnet.photo(page, "Mes conversions du jour · la fin", ((await page.getByText("4 étoiles gardées sur 5").count()) ? [] : ["le bilan n'est pas « 4 étoiles gardées sur 5 »"])
+    await carnet.photo(page, "Mes conversions du jour · la fin", ((await page.getByText("3 étoiles gardées sur 4").count()) ? [] : ["le bilan n'est pas « 3 étoiles gardées sur 4 »"])
       .concat((await page.getByText("9 sur 10, le reste revient demain").count()) ? [] : ["le bilan ne dit pas « 9 sur 10, le reste revient demain »"]));
     await retourCarte(page);
     await carnet.photo(page, "La carte · après les conversions du jour");

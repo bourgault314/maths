@@ -2014,7 +2014,7 @@
   const ETOILES_BRUTES = [
     // Ceinture jaune · CE1 · CE2
     ["R1", 1, "R1", {sortes: ["regle", "nom", "repere"], coeur: 10}],
-    ["R2", 2, "R2", {sortes: ["grandeur", "nombre", "unite"], choix: true}],
+    ["R2", 2, "R2", {sortes: ["grandeur", "deux", "nombre", "unite"], choix: true}],
     ["P1", 3, "P1", {sortes: ["fois", "grand", "petit"], coeur: 10}],
     ["C1", 4, "C1", {sortes: ["somme", "petit"]}],
     ["C2", 5, "C2", {sortes: ["ranger", "deux", "grand"]}],
