@@ -365,8 +365,14 @@
         return s;
       }
       const pleine = sorte === "gagnee";
-      s.append(poser(document.createElementNS(SVG_NS, "path"), {d: FORME_ETOILE, fill: pleine ? "#f9bf3b" : "#ffffff", stroke: pleine ? "#143451" : "#0755b8",
-        "stroke-width": pleine ? "1.9" : "2", "stroke-linejoin": "round"}));
+      // (06/12/2026 : une étoile PARTIE ne ressemble plus à une étoile jamais
+      // gagnée — son contour doré en pointillés dit qu'elle a été à l'élève
+      // et qu'elle se regagne. En noir et blanc : trait plein ou pointillé.)
+      const partie = sorte === "perdue";
+      const forme = poser(document.createElementNS(SVG_NS, "path"), {d: FORME_ETOILE, fill: pleine ? "#f9bf3b" : partie ? "#fff8e1" : "#ffffff", stroke: pleine ? "#143451" : partie ? "#b97f00" : "#0755b8",
+        "stroke-width": pleine ? "1.9" : "2", "stroke-linejoin": "round"});
+      if (partie) forme.setAttribute("stroke-dasharray", "2.6 2.2");
+      s.append(forme);
       return s;
     }
     // La marque d'une étoile qui revient aujourd'hui : une flèche qui tourne
@@ -455,11 +461,12 @@
         h.append(el("span", "", l.nom), el("small", "", T(`${etats.filter(x => x.etat === "gagnee").length} sur ${etats.length}`)));
         const cases = el("div", "ce-cases");
         etats.forEach(x => {
-          const b = el("button", `ce-case ${x.etat}${suite && suite.code === x.code ? " suivante" : ""}`);
+          const partie = x.etat === "aGagner" && x.perdue;
+          const b = el("button", `ce-case ${x.etat}${partie ? " partie" : ""}${suite && suite.code === x.code ? " suivante" : ""}`);
           b.type = "button";
           b.dataset.code = x.code;
-          b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${MOTS_ETAT[x.etat]}`));
-          b.appendChild(dessinEtoile(x.etat));
+          b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${partie ? "partie, à regagner" : MOTS_ETAT[x.etat]}`));
+          b.appendChild(dessinEtoile(partie ? "perdue" : x.etat));
           if (reviennent.has(x.code)) {
             b.classList.add("revient");
             b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée, elle revient aujourd'hui`));
@@ -486,7 +493,7 @@
         if (du.total && paquetFait) {
           const j = el("button", "ce-jour");
           j.type = "button";
-          j.append(el("span", "", "Mes conversions du jour"), el("em", "", T(`encore ${du.total} →`)));
+          j.append(el("span", "", "Mes conversions du jour"), el("em", "", T(`encore ${du.total} ${motEtoiles(du.total)} →`)));
           j.addEventListener("click", () => conversionsDuJour());
           bas.appendChild(j);
         }
@@ -498,7 +505,7 @@
           c.id = "carte-continuer";
           c.appendChild(document.createTextNode(fait ? "Continuer" : T(`${P.estVide(p) ? "Commencer" : "Continuer"} · ${P.SEUILS.minutes} minutes`)));
           const nb = Math.min(P.SEUILS.paquet, du.total);
-          c.appendChild(el("small", "", T(dAbord ? `D'abord : ${nb > 1 ? `tes ${nb} conversions` : "ta conversion"} du jour` : `Ensuite : ${nomEtoile(suite.code)}`)));
+          c.appendChild(el("small", "", T(dAbord ? `D'abord : ${nb > 1 ? `${nb} étoiles` : "1 étoile"} à revoir` : `Ensuite : ${nomEtoile(suite.code)}`)));
           c.addEventListener("click", () => continuer());
           bas.appendChild(c);
         } else if (!du.total) {
@@ -562,7 +569,7 @@
       fermer.setAttribute("aria-label", "Fermer");
       fermer.addEventListener("click", fermerPanneau);
       const h = el("h2");
-      h.append(dessinEtoile(x.etat, 36), el("span", "", e.nom));
+      h.append(dessinEtoile(x.etat === "aGagner" && x.perdue ? "perdue" : x.etat, 36), el("span", "", e.nom));
       boite.append(fermer, h);
       if (e.exemple) boite.appendChild(el("div", "ce-exemple", e.exemple));
       const choix = (...paires) => {
@@ -2391,7 +2398,9 @@
       const liste = el("div", "listev");
       bilan.forEach(b => {
         const d = el("div", b.juste ? "ok" : "ko");
-        d.append(el("span", "r", b.juste ? "✓" : "✗"), document.createTextNode(b.texte));
+        d.append(el("span", "r", b.juste ? "✓" : "✗"), el("span", "tx", b.texte));
+        // (06/12/2026 : ce que devient l'étoile, « revient dans 3 jours ».)
+        if (b.suite) d.appendChild(el("small", "", b.suite));
         liste.appendChild(d);
       });
       return liste;
@@ -2639,8 +2648,11 @@
       }).flat().filter(it => it.qs.length);
       // (Au plus `questions` questions par paquet : les étoiles en trop
       // attendent le paquet suivant, la plus anciennement due passe d'abord.)
+      // (06/12/2026 : le paquet dure quelques minutes. Une question de fait
+      // se répond en quelques secondes : elle compte pour 1 ; une question
+      // de méthode compte pour 2 — 20 faits, ou 10 questions de méthode.)
       let compte = 0;
-      const tient = items.findIndex(it => { compte += it.qs.length; return compte > P.SEUILS.questions; });
+      const tient = items.findIndex(it => { compte += it.fait ? 1 : 2 * it.qs.length; return compte > P.SEUILS.questions; });
       if (tient > 0) { du.reste += items.length - tient; items.length = tient; }
       if (!items.length) { noterPaquetFait(); continuer(); return; }
       const total = items.length;
@@ -2752,6 +2764,12 @@
         if (!l.faits) return;
         l.juste = l.sus === l.faits;
         l.texte = T(l.juste ? `${nomEtoile(l.code)} : ${l.faits > 1 ? `${l.faits} sur ${l.faits}` : "su"}` : `${nomEtoile(l.code)} : ${l.sus} sur ${l.faits}, le reste revient demain`);
+      });
+      // Ce que devient chaque étoile : quand elle revient, ou à regagner.
+      parEtoile.forEach(l => {
+        const x = P.etatsDeLaLigne(etat.parcours, [l.code])[0];
+        if (x.etat !== "gagnee") { l.suite = "à regagner"; return; }
+        if (l.faits ? l.juste : l.issue === "juste") l.suite = T(`revient ${dansCombien(x.echeance)}`);
       });
       const lesEtoiles = parEtoile.filter(l => !l.faits);
       bilan = parEtoile;

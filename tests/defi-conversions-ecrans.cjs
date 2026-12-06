@@ -450,7 +450,7 @@ async function scenarioLendemain(navigateur, base, taille) {
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
   const ou = `${taille.nom} lendemain`;
   await tientEntier(page, `${ou}, la carte`);
-  assert.equal((await page.locator(".ce-continuer small").textContent()).replace(/\s/g, " "), "D'abord : tes 3 conversions du jour");
+  assert.equal((await page.locator(".ce-continuer small").textContent()).replace(/\s/g, " "), "D'abord : 3 étoiles à revoir");
   // La carte marque les étoiles qui reviennent aujourd'hui (06/12/2026).
   assert.deepEqual(await page.locator(".ce-case.revient").evaluateAll(l => l.map(b => b.dataset.code).sort()), ["C1", "D1", "R2"], `${ou} : les trois étoiles qui reviennent sont marquées`);
   assert.equal((await page.locator(".ce-legende").textContent()).replace(/\s/g, " ").trim(), "3 étoiles reviennent aujourd'hui");
