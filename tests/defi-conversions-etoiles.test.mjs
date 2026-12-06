@@ -152,7 +152,8 @@ test("« Je tente » : la longueur, chaque sorte, les rares, pas de doublon, la 
 });
 
 test("un retour : une question, les sortes à tour de rôle, une autre après un raté", () => {
-  C.ETOILES.forEach(e => {
+  // (Les étoiles par cœur : une question par fait, test à part plus bas.)
+  C.ETOILES.filter(e => !e.parCoeur).forEach(e => {
     const vues = new Set();
     const tours = 2 * e.sortes.length + e.rares.length;
     for (let numero = 0; numero < 2 * tours; numero += 1) {
@@ -178,6 +179,43 @@ test("un retour : une question, les sortes à tour de rôle, une autre après un
     // En deux tours complets, toutes les sortes et tous les cas rares sont passés.
     e.sortes.forEach(grp => assert.ok(vues.has(nomDe(grp)), `${e.code} : la sorte ${nomDe(grp)} ne revient jamais`));
     e.rares.forEach(r => assert.ok(vues.has(r), `${e.code} : le cas rare ${r} ne revient jamais`));
+  });
+});
+
+test("le retour d'une étoile par cœur : une question par fait, tous les faits repassent", () => {
+  // (Choix de Gwenaël du 06/12/2026.) Le nombre de retours pour revoir tous
+  // les faits de l'étoile, au pire : écrit ici à part, étoile par étoile.
+  const RETOURS = {R1: 6, P1: 1, R3: 2, R4: 2, R5: 2, P2: 4, P3: 3, P4: 3, R8: 2, R10: 2};
+  const vrai = f => !f.startsWith("q:");
+  const coeur = C.ETOILES.filter(e => e.parCoeur);
+  assert.deepEqual(coeur.map(e => e.code).sort(), Object.keys(RETOURS).sort());
+  coeur.forEach(e => {
+    const univers = new Set();
+    for (let g = 1; g <= 200; g += 1) G.tente(e.code, {graine: g * 31}).forEach(q => G.faitsDe(q).filter(vrai).forEach(f => univers.add(f)));
+    for (let essai = 0; essai < 30; essai += 1) {
+      const vus = new Set();
+      const sortes = new Set();
+      let n = 0;
+      for (; n < 8 && [...univers].some(f => !vus.has(f)); n += 1) {
+        const s = G.retour(e.code, {numero: n, graine: essai * 7919 + n * 104729});
+        const ou = `${e.code} essai ${essai} retour ${n}`;
+        assert.ok(s.length >= 2 && s.length <= e.parCoeur + 1, `${ou} : ${s.length} questions`);
+        assert.equal(new Set(s.map(q => q.cleBase || q.cle)).size, s.length, `${ou} : deux fois la même question`);
+        // Un fait n'est demandé qu'une fois par retour (une question qui en
+        // associe trois peut en redire un).
+        s.forEach(q => {
+          assert.equal(q.etoile, e.code);
+          assert.equal(G.verifier(q, bonneSaisie(q)).juste, true, `${ou} : « ${q.texte} »`);
+          sortes.add(q.sorteEtoile);
+          G.faitsDe(q).filter(vrai).forEach(f => vus.add(f));
+          // Après un raté : une autre question.
+          const [q2] = G.retour(e.code, {numero: n, graine: 5 + n, sorteRatee: q.sorteEtoile, reponseRatee: String(q.reponse), exclure: [q.cle, q.cleBase || q.cle]});
+          assert.ok(q2 && (q2.cleBase || q2.cle) !== (q.cleBase || q.cle), `${ou} : rien de neuf après un raté`);
+        });
+      }
+      assert.ok(n <= RETOURS[e.code], `${e.code} : ${n} retours pour revoir tous ses faits (${RETOURS[e.code]} au plus)`);
+      if (essai === 0) e.sortes.concat(e.rares.map(r => [r])).forEach(grp => assert.ok(sortes.has(nomDe(grp)) || n < 2, `${e.code} : la sorte ${nomDe(grp)} ne revient pas`));
+    }
   });
 });
 

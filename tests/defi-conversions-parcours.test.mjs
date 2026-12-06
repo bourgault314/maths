@@ -112,7 +112,7 @@ test("version 3 : les 62 étoiles, la même liste que la carte ; mêmes données
   assert.ok(!P.MOTIF_ETOILE.test("C10") && !P.MOTIF_ETOILE.test("Q12") && !P.MOTIF_ETOILE.test("R1b"));
   assert.deepEqual(LIGNES.flatMap(l => l.codes).sort(), [...P.CODES].sort(), "chaque étoile est dans une ligne, une seule fois");
   const p = P.creer();
-  assert.deepEqual(p, {version: 3, epoque: 0, etoiles: {}, ceintures: [null, null, null, null, null, null], seances: {}});
+  assert.deepEqual(p, {version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}});
   assert.equal(P.estVide(p), true);
   const a = gagner(gagner(P.creer(), "R1", J), "C1", J, true);
   const b = gagner(gagner(P.creer(), "C1", J, true), "R1", J);
@@ -208,10 +208,10 @@ test("les retours : juste, la boîte monte (1, 1, 3, 7, 14, 30, 60 jours) ; l'ac
   jour = p.etoiles.R1[E.echeance];
   p = P.noterRetour(p, "R1", "attend", jour, 2);
   assert.deepEqual([p.etoiles.R1[E.boite], p.etoiles.R1[E.attente], p.etoiles.R1[E.sorte]], [7, 1, 2]);
-  assert.deepEqual(P.paquetDuJour(p, jour).paquet, [{code: "R1", numero: 6, sorte: 2, attente: true, complet: true}], "la 2e question attend, même après avoir fermé la page");
+  assert.deepEqual(P.paquetDuJour(p, jour).paquet, [{code: "R1", numero: 6, sorte: 2, attente: true, complet: true, faits: null}], "la 2e question attend, même après avoir fermé la page");
   p = P.noterRetour(p, "R1", "retrouve", jour, 2);
   assert.deepEqual([p.etoiles.R1[E.boite], p.etoiles.R1[E.attente], p.etoiles.R1[E.sorte], p.etoiles.R1[E.echeance]], [7, 0, 2, P.ajouterJours(jour, 1)]);
-  assert.deepEqual(P.paquetDuJour(p, P.ajouterJours(jour, 1)).paquet, [{code: "R1", numero: 7, sorte: 2, attente: false, complet: true}]);
+  assert.deepEqual(P.paquetDuJour(p, P.ajouterJours(jour, 1)).paquet, [{code: "R1", numero: 7, sorte: 2, attente: false, complet: true, faits: null}]);
   // Un retour juste efface la sorte ratée.
   const q = P.noterRetour(p, "R1", "juste", P.ajouterJours(jour, 1));
   assert.equal(q.etoiles.R1[E.sorte], 0);
@@ -254,6 +254,13 @@ test("« Continuer » : l'étoile proposée, « Je tente » d'abord, la leçon a
   const seule = [{palier: 1, codes: ["R1", "R2"]}];
   assert.deepEqual(P.etoileSuivante(p, seule), {code: "R1", palier: 1, action: "apprends"});
   assert.deepEqual(P.etoileSuivante(P.noterLecon(P.creer(), "R1", "commencee", J), seule), {code: "R1", palier: 1, action: "apprends"});
+  // (06/12/2026 : la leçon finie ne donne plus l'étoile ; « Continuer »
+  // mène alors à « Je tente », même après un « Je tente » raté avant elle.)
+  let finie = P.noterLecon(P.noterTenteRate(P.creer(), "R1", J), "R1", "commencee", J);
+  finie = P.noterLecon(finie, "R1", "finie", J);
+  assert.deepEqual([finie.etoiles.R1[E.boite], finie.etoiles.R1[E.lecon]], [0, 2], "la leçon finie ne donne pas l'étoile");
+  assert.deepEqual(P.etoileSuivante(finie, seule), {code: "R1", palier: 1, action: "tente"});
+  assert.equal(P.noterLecon(finie, "R1", "commencee", J).etoiles.R1[E.lecon], 1, "une leçon rouverte redevient commencée");
   // `eviter` : l'étoile qu'on vient de jouer n'est pas reproposée tout de suite.
   assert.notEqual(P.etoileSuivante(P.creer(), LIGNES, {eviter: "R1"}).code, "R1");
   assert.equal(P.etoileSuivante(P.creer(), seule, {eviter: "R1"}).code, "R1", "s'il n'y en a pas d'autre, c'est elle");
@@ -654,6 +661,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261206-brevet`), `${f} rechargé`));
-  assert.ok(html.includes("conversions_generateurs.js?v=20261206-brevet"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261206-retours`), `${f} rechargé`));
+  assert.ok(html.includes("conversions_generateurs.js?v=20261206-retours"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });
