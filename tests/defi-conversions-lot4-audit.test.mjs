@@ -113,13 +113,15 @@ test("le retour complet : une question de chaque sorte et de chaque cas rare, à
     assert.equal(new Set(s.map(q => q.cleBase || q.cle)).size, s.length, `${e.code} : deux fois la même question`);
     s.forEach(q => assert.equal(q.etoile, e.code));
   });
-  // Le parcours dit quand : boîtes 2 et 3, une question ; boîte 4 et après, tout.
+  // Le parcours dit quand : à chaque retour, dès le lendemain (lot « réglage
+  // des retours », 06/12/2026, après l'étude sur élèves simulés ; avant :
+  // à partir de la boîte d'une semaine).
   let p = P.creer();
   p = P.gagner(p, "P1", "2026-11-01", {parTente: false}).parcours;
-  assert.equal(P.paquetDuJour(p, "2026-11-02").paquet[0].complet, false);
+  assert.equal(P.SEUILS.boites.complet, 2);
+  assert.equal(P.paquetDuJour(p, "2026-11-02").paquet[0].complet, true);
   p = P.noterRetour(p, "P1", "juste", "2026-11-02");
-  assert.equal(P.paquetDuJour(p, "2026-11-05").paquet[0].complet, false);
-  p = P.noterRetour(p, "P1", "juste", "2026-11-05");
-  assert.equal(P.paquetDuJour(p, "2026-11-12").paquet[0].complet, true);
-  assert.equal(P.SEUILS.questions, 20);
+  assert.equal(P.paquetDuJour(p, "2026-11-05").paquet[0].complet, true);
+  // Le paquet du jour : 30 (choix de Gwenaël du 06/12/2026, « paquet plus long »).
+  assert.equal(P.SEUILS.questions, 30);
 });

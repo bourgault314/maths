@@ -150,7 +150,7 @@
   // nomCourt : le nom sous le titre de sa famille (Mon parcours, mode prof).
   const ETAPES = [
     // Palier 1 · Les bases
-    {code: "R1", rang: 1, palier: 1, famille: "reperes", classe: "CE1 · CE2", nom: "Mes premiers repères", exemple: "poignée : 1 m"},
+    {code: "R1", rang: 1, palier: 1, famille: "reperes", classe: "CE1 · CE2", nom: "Mes premiers repères", exemple: "hauteur de la poignée : 1 m"},
     {code: "R2", rang: 2, palier: 1, famille: "reperes", classe: "CE1 · CE2", nom: "Quelle unité choisir ?", exemple: ""},
     {code: "P1", rang: 3, palier: 1, famille: "relations", classe: "CE1 · CE2", nom: "Les relations des bases", exemple: "1 m = 100 cm"},
     {code: "C1", rang: 4, palier: 1, famille: "convertir", classe: "CE2", nom: "Vers une unité plus petite", exemple: "3 m = 300 cm"},
@@ -285,7 +285,7 @@
     // (ACTIONS_DB) et du programme du cycle 2 (S440 : « la hauteur de la
     // porte »). Un repère est approché (« environ ») ; une relation est
     // exacte (« = ») : jamais « = » pour un repère approché.
-    {code: "l13", grandeur: "longueur", etape: "R1", objet: "La poignée de la porte", valeur: "à environ 1 m du sol", debut: "La poignée de la porte est à environ", nombre: "1", unite: "m", fin: "du sol"},
+    {code: "l13", grandeur: "longueur", etape: "R1", objet: "La hauteur de la poignée de la porte", valeur: "environ 1 m", debut: "La poignée de la porte est à environ", nombre: "1", unite: "m", fin: "du sol"},
     {code: "l14", grandeur: "longueur", etape: "R1", objet: "10 terrains de foot bout à bout", valeur: "environ 1 km", debut: "10 terrains de foot bout à bout mesurent environ", nombre: "1", unite: "km", fin: ""},
     {code: "l15", grandeur: "longueur", etape: "R1", objet: "La largeur de ma main", valeur: "environ 1 dm (10 cm)", debut: "Ma main a une largeur d'environ", nombre: "1", unite: "dm", fin: ""}
   ];
@@ -406,7 +406,7 @@
           legende: "Un crayon : plus long que mon petit doigt,\nbien plus court qu'un mètre : 15 cm."},
         {etiquette: "Je vois", question: {avant: "La hauteur d'une porte :", reponse: "2", apres: "m"},
           consigne: "L'unité est trouvée : le mètre.\nJe compare encore à mon repère pour le nombre.", aide: {type: "repere", repere: "l13"},
-          legende: "La porte : à peu près deux fois la poignée.\n2 m, pas 20 m ni 200 m."}
+          legende: "La porte : à peu près deux fois la hauteur de la poignée.\n2 m, pas 20 m ni 200 m."}
       ],
       retenir: "Je me demande ce que je mesure : une longueur, une masse, une contenance, une durée.\nJe compare à mes repères : un crayon, 15 cm, pas 15 m ; une porte, 2 m, pas 20 m.",
       cahier: "Je recopie cela dans mon cahier.",
@@ -483,8 +483,8 @@
           apres: ["100 cm + 100 cm + 100 cm", "= 300 cm"]},
         {etiquette: "Je représente", question: {avant: "4 kg =", reponse: "4 000", apres: "g"},
           relation: ["1 kg = 1 000 g", "donc 4 kg = 4 × 1 000 g"],
-          aide: {type: "glisse-nombre", nombre: "4", rangs: 3, sens: "×"},
-          apres: ["Le 4 glisse de 3 colonnes :", "il vaut 1 000 fois plus."]},
+          aide: {type: "glisse-nombre", nombre: "4", rangs: 3, sens: "×", calcul: "4 × 1 000"},
+          apres: ["Le 4 glisse de 3 colonnes : 4 × 1 000 = 4 000.", "Donc 4 kg = 4 000 g."]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "5 L =", reponse: "500", apres: "cL"},
           consigne: "Le nombre ne bouge pas :\nc'est l'unité qui change de place.",
           aide: {type: "glisse-unite", grandeur: "contenance", nombre: "5", de: "L", vers: "cL"},
@@ -505,8 +505,8 @@
           apres: ["5 paquets de 100 cm", "= 5 m"]},
         {etiquette: "Je représente", question: {avant: "3 000 g =", reponse: "3", apres: "kg"},
           relation: ["1 kg = 1 000 g", "donc 3 000 g = 3 000 ÷ 1 000 kg"],
-          aide: {type: "glisse-nombre", nombre: "3000", rangs: 3, sens: "÷"},
-          apres: ["Les chiffres glissent de 3 colonnes :", "le 3 vaut 1 000 fois moins."]},
+          aide: {type: "glisse-nombre", nombre: "3000", rangs: 3, sens: "÷", calcul: "3 000 ÷ 1 000"},
+          apres: ["Les chiffres glissent de 3 colonnes : 3 000 ÷ 1 000 = 3.", "Donc 3 000 g = 3 kg."]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "40 mm =", reponse: "4", apres: "cm"},
           consigne: "Le nombre ne bouge pas :\nc'est l'unité qui change de place.",
           aide: {type: "glisse-unite", grandeur: "longueur", nombre: "40", de: "mm", vers: "cm"},
@@ -1504,7 +1504,7 @@
           legende: "3,5 m : trois mètres et un demi-mètre."},
         {etiquette: "Je représente", question: {avant: "2,4 L =", reponse: "24", apres: "dL"},
           relation: ["1 L = 10 dL", "donc 2,4 L = 2,4 × 10 dL"],
-          aide: {type: "glisse-nombre", nombre: "2,4", rangs: 1, sens: "×"},
+          aide: {type: "glisse-nombre", nombre: "2,4", rangs: 1, sens: "×", calcul: "2,4 × 10"},
           apres: ["Le 4 glisse aux unités :", "un dixième devient une unité."]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "45 cm =", reponse: "0,45", apres: "m"},
           consigne: "La virgule repère le chiffre des unités.",

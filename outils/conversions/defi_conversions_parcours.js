@@ -102,12 +102,15 @@
     // (Retouche du 05/12 : gagnée du premier coup à « Je tente », l'étoile
     // entre en boîte 2 comme les autres, elle revient le lendemain ;
     // `duPremierCoup: 4` = Défi calcul, 7 jours.)
-    boites: Object.freeze({nombre: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 2, solide: 4, complet: 4}),
+    boites: Object.freeze({nombre: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 2, solide: 4, complet: 2}),
+    // (Étude du 06/12/2026 sur des élèves simulés : `complet` passe de 4 à 2,
+    // toutes les sortes reviennent à CHAQUE retour — 4 à 8 points de plus au
+    // contrôle sur les étoiles de sa classe, pour quinze secondes par jour.)
     // (Choix de Gwenaël du 05/12 au soir : à partir de la boîte `complet`
     // (une semaine), un retour pose une question de CHAQUE sorte de l'étoile ;
     // avant, une seule. `questions` : au plus tant de questions par paquet,
     // les étoiles qui ne tiennent pas attendent le paquet suivant.)
-    questions: 20,
+    questions: 30,
     // Mes conversions du jour : par paquets de 10 étoiles.
     paquet: 10,
     sortes: 60,

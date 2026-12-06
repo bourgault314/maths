@@ -461,23 +461,26 @@ async function scenarioLendemain(navigateur, base, taille) {
   const avant = await places(page);
   await tientEntier(page, `${ou}, retour 1`);
   await capture(page, taille, "21-conversions-du-jour");
-  // C1 : juste.
+  // C1 : ses deux sortes, justes.
   await repondre(page);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/3", "la même étoile continue");
+  await repondre(page);
+  await page.waitForTimeout(900);
   let s = await stocke(page);
   assert.equal(s.etoiles.C1[E.boite], 3, "un retour juste : une boîte de plus");
   assert.equal(s.etoiles.C1[E.echeance], P.ajouterJours(JOUR, 3));
-  // R2 : la 1re juste, la 2e fausse → correction, deuxième chance.
+  // R2 (trois sortes, une question de chacune) : la 1re juste, la 2e fausse
+  // → correction, deuxième chance juste, puis la 3e sorte passe encore.
   memesPlaces(avant, await places(page), `${ou}, retour 2`);
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3");
   await repondre(page);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "une étoile tout en choix : deux questions");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "la même étoile continue : toutes ses sortes");
   const ratee = await repondre(page, false);
   memesPlaces(avant, await places(page), `${ou}, la correction`);
   assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count(), 1, "la correction tout de suite");
   await tientEntier(page, `${ou}, la correction`);
   await capture(page, taille, "22-conversions-du-jour-erreur");
   s = await stocke(page);
-  assert.equal(s.etoiles.R2[E.attente], 1, "la 2e question attend");
   assert.equal(s.etoiles.R2[E.boite], 2);
   await bouton(page, "Réessayer");
   assert.equal(await page.locator(".zone").getByText("Deuxième chance").count(), 1);
@@ -486,12 +489,14 @@ async function scenarioLendemain(navigateur, base, taille) {
   const seconde = await ici(page);
   assert.notEqual(seconde.cle, ratee.cle, "une autre question");
   await repondre(page);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1100);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "après la deuxième chance, la sorte suivante");
+  for (let i = 2; i < CARTE.etoile("R2").sortes.length; i += 1) { await repondre(page); await page.waitForTimeout(1100); }
+  await page.waitForTimeout(500);
   s = await stocke(page);
   assert.equal(s.etoiles.R2[E.boite], 2, "un accident : rien ne bouge");
   assert.equal(s.etoiles.R2[E.attente], 0);
   assert.equal(s.etoiles.R2[E.echeance], P.ajouterJours(JOUR, 1), "elle revient demain");
-  assert.ok(s.etoiles.R2[E.sorte] >= 1, "son prochain retour commencera par cette sorte");
   // D1 : fausse deux fois.
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "3/3");
   await repondre(page, false);
@@ -657,6 +662,38 @@ async function scenarioEssai(navigateur, base, taille) {
   await page.locator(".bessai").getByText("Recommencer").click();
   await page.waitForFunction(() => document.querySelector(".bessai") && document.querySelector(".bessai").textContent.includes("jour 1"));
   assert.equal(await page.locator(".ce-case.gagnee").count(), 0, `${ou} : « Recommencer » efface le parcours d'essai`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
+// Lot « réglage des retours » (06/12/2026, après l'étude sur élèves simulés) :
+// quand des étoiles attendent encore après le paquet du jour, « Continuer »
+// laisse apprendre UNE étoile neuve, puis ramène aux retours. La carte reste
+// libre : toucher une étoile marche toujours.
+async function scenarioNeuveParJour(navigateur, base, taille) {
+  const hier = P.ajouterJours(JOUR, -1);
+  let p = P.creer();
+  ["C1", "R2"].forEach(c => { p = P.gagner(p, c, hier, {parTente: true}).parcours; });
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
+  const ou = `${taille.nom} une neuve par jour`;
+  const petit = async () => (await page.locator(".ce-continuer small").textContent()).replace(/\s/g, " ");
+  assert.equal(await petit(), "D'abord : 2 étoiles à revoir", `${ou} : les retours d'abord`);
+  // Le paquet du jour est fait, il reste des étoiles à revoir : une étoile neuve.
+  await page.evaluate(jour => sessionStorage.setItem("mathsgo-defi-conversions-paquet", jour), JOUR);
+  await page.reload();
+  await page.waitForSelector("#cadre > *");
+  assert.ok((await petit()).startsWith("Ensuite"), `${ou} : le paquet fait, une étoile neuve (${await petit()})`);
+  assert.equal(await page.locator(".ce-jour").count(), 1, `${ou} : « Mes conversions du jour » reste proposé`);
+  await tientEntier(page, `${ou}, la carte après le paquet`);
+  await bouton(page, "Continuer");
+  await page.waitForSelector(".bseance");
+  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 0, `${ou} : une étoile neuve, pas les retours`);
+  // Revenu sur la carte : les retours qui attendent passent de nouveau d'abord.
+  await page.reload();
+  await page.waitForSelector("#cadre > *");
+  assert.equal(await petit(), "D'abord : 2 étoiles à revoir", `${ou} : après une étoile neuve, les retours d'abord`);
+  await bouton(page, "Continuer");
+  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
 }
@@ -1012,6 +1049,7 @@ async function scenarioTonnes(navigateur, base, taille) {
       await scenarioRetourComplet(navigateur, base, taille);
       await scenarioParCoeur(navigateur, base, taille);
       await scenarioEssai(navigateur, base, taille);
+      await scenarioNeuveParJour(navigateur, base, taille);
       await scenarioBrevet(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
