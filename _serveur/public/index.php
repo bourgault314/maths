@@ -492,6 +492,13 @@ try {
              border: 1px solid rgba(16, 41, 74, .14); color: var(--ink); font-size: 13px; font-weight: 900;
              line-height: 1; white-space: nowrap; }
   .insigne svg { display: block; flex: none; }
+  /* Correctif du 06/12/2026 (retour de Gwenaël) : sur une porte étroite (deux
+     par rangée au téléphone), l'insigne « blanche-jaune » passait sur le
+     dessin de Défi calcul et cachait le « − ». Un nom de ceinture en deux
+     mots s'efface alors : la ceinture dessinée reste, à ses couleurs (le nom
+     est toujours lu, aria-label). La largeur est celle de la PORTE. */
+  .porte { container: porte / inline-size; }
+  @container porte (max-width: 224px) { .insigne .insigne-nom.long { display: none; } .insigne:has(.insigne-nom.long) { padding: 0 7px; } }
   .insigne.legende, .insigne.etoiles, .insigne.or { background: linear-gradient(135deg, #fff1c2, #ffe08a); color: #6b4a00; border-color: #e6c25a; }
   .insigne.bronze { background: #f7e9dc; color: #7a4416; border-color: #e6c9ad; }
   .insigne.argent { background: #eef1f4; color: #465563; border-color: #d3dbe3; }
@@ -1801,7 +1808,13 @@ try {
       const rempli = Math.max(0, Math.min(1, Number(jauge.ceinture.rempli) || 0));
       const ceinture = CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture) return null;
-      insigne.append(CORE.elementCeinture(document, n, {rempli, taille: 22}), document.createTextNode(ceinture.court));
+      // (Correctif du 06/12/2026 : le nom dans son élément — un nom en deux
+      // mots, « blanche-jaune », « jaune-orange », s'efface sur une porte
+      // étroite, où il passait sur le dessin. Voir .insigne-nom.long.)
+      const nom = document.createElement("span");
+      nom.className = ceinture.court.includes("-") ? "insigne-nom long" : "insigne-nom";
+      nom.textContent = ceinture.court;
+      insigne.append(CORE.elementCeinture(document, n, {rempli, taille: 22}), nom);
       insigne.setAttribute("aria-label", ceinture.nom);
       return insigne;
     }

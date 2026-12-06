@@ -212,6 +212,16 @@ test("l'insigne : seulement ce qui est gagné, jamais « débutant »", () => {
   assert.equal(laPorte("defi-calcul", null, {MATHSGO_DEFI_CALCUL_CORE: CORE}).insigne, null, "aucune étoile : pas d'insigne");
   const calcul = laPorte("defi-calcul", {fait: 17, total: 44, ceinture: {n: 1, rempli: .25}}, {MATHSGO_DEFI_CALCUL_CORE: CORE});
   assert.deepEqual([calcul.texteInsigne, calcul.texteLigne], ["jaune", "17\u00a0étoiles sur 44"]);
+  // Correctif du 06/12/2026 : un nom de ceinture en deux mots (« blanche-jaune »,
+  // « jaune-orange ») s'efface sur une porte étroite, où il passait sur le
+  // dessin de la porte (le « − ») ; la ceinture dessinée reste.
+  const DEUX_MOTS = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture blanche-jaune", court: "blanche-jaune"},
+    {nom: "Ceinture violette", court: "violette"}, {nom: "Ceinture noire", court: "noire"}], elementCeinture: () => new Noeud("svg")};
+  const nomDe = n => laPorte("defi-calcul", {fait: 2, total: 20, ceinture: {n, rempli: .25}}, {MATHSGO_DEFI_CALCUL_CORE: DEUX_MOTS})
+    .insigne.tous().find(x => x.className.startsWith("insigne-nom"));
+  assert.deepEqual([1, 2].map(n => [nomDe(n).textContent, nomDe(n).className]),
+    [["blanche-jaune", "insigne-nom long"], ["violette", "insigne-nom"]]);
+  assert.match(page, /\.porte \{ container: porte \/ inline-size; \}\n\s*@container porte \(max-width: 224px\) \{ \.insigne \.insigne-nom\.long \{ display: none; \}/);
   assert.equal(laPorte("defi-calcul", {fait: 1, total: 44, ceinture: {n: 1, rempli: 0}}, {MATHSGO_DEFI_CALCUL_CORE: CORE}).texteLigne, "1\u00a0étoile sur 44");
   const anzan = laPorte("flash-anzan", {texte: "162 calculs · 11 jours d’entraînement", grade: "10e kyu", colonne: "8e kyu"});
   assert.deepEqual([anzan.texteInsigne, anzan.texteLigne], ["10e kyu", "Colonne : 8e kyu"], "choix 1 : Flash dans l'insigne, Colonne dessous");
