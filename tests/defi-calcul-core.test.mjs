@@ -1412,7 +1412,11 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // par 0 ou par 1 — le tableau, pas le détour : pas de perles à pousser.
         assert.equal(m, null, `${cle} : ${c.texte} — pas de détour sur les perles`);
         assert.equal(aide.outil, "tableau-rang", `${cle} : ${c.texte} — le tableau`);
-      } else if (fiche.id === "A5" ? c.donnees.n + c.donnees.a <= 100 : fiche.id === "A6" ? c.donnees.n <= 100 : fiche.id === "A2" ? c.donnees.cible <= 100 : Math.max(c.donnees.n, c.donnees.m) <= 100) {
+      } else if (fiche.id === "A1" && c.donnees.d === 0) {
+        // Correctif « l'impasse des perles » (06/12, accord de Gwenaël) :
+        // « n + 0 » n'a plus de perles — « Retire 0 perle » bloquait l'élève.
+        assert.equal(m, null, `${cle} : ${c.texte} — pas de perles pour un saut nul`);
+      } else if (fiche.id === "A5" ?c.donnees.n + c.donnees.a <= 100 : fiche.id === "A6" ? c.donnees.n <= 100 : fiche.id === "A2" ? c.donnees.cible <= 100 : Math.max(c.donnees.n, c.donnees.m) <= 100) {
         assert.equal(m.outil, "perles", `${cle} : ${c.texte}`);
         const etats = AIDES.etatsDe(m.depart);
         m.gestes.forEach(geste => {
