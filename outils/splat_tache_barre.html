@@ -594,6 +594,9 @@
     /* ⏮ ⏭ dessinés : la pointe des triangles au milieu de la barre (le caractère de la police la décalait) */
     .proj-btn .icoSaut { width: 20px; height: 20px; fill: currentColor; }
     .proj-btn .fsSortir { display: none; font-size: 24px; font-weight: 800; }
+    /* « Résoudre » (07/12/2026) : le bouton vert du monde 2, dans la barre (la carte ne bouge pas) */
+    .proj-btn.proj-resoudre { width: auto; flex: 0 0 auto; padding: 0 16px; background: rgba(22,163,74,.13); border: 3px solid #16a34a; color: #166534; font-weight: 950; font-size: 18px; }
+    .proj-btn.proj-resoudre:hover { background: rgba(22,163,74,.24); }
     .proj-stage:fullscreen .proj-btn .fsEntrer { display: none; }
     .proj-stage:fullscreen .proj-btn .fsSortir { display: block; }
     /* les points : un sommaire cliquable, comme une télécommande */
@@ -626,6 +629,7 @@
     .proj-message { text-align: center; font-weight: 800; color: #334155; font-size: 17px; line-height: 1.5; padding: 20px; }
     /* plein écran : de gros boutons, lisibles du fond de la classe (comme au monde 2) */
     .proj-stage:fullscreen .proj-btn { width: 60px; height: 60px; flex-basis: 60px; font-size: 24px; border-radius: 16px; }
+    .proj-stage:fullscreen .proj-btn.proj-resoudre { width: auto; flex-basis: auto; padding: 0 22px; font-size: 23px; }
     .proj-stage:fullscreen .proj-btn svg { width: 28px; height: 28px; }
     .proj-stage:fullscreen .proj-btn .icoSaut { width: 26px; height: 26px; }
     .proj-stage:fullscreen .proj-compteur { font-size: 24px; }
@@ -634,6 +638,9 @@
     @media (max-width: 700px) {
         body.projeter-mode #mainArea { padding: 8px; }
         .proj-btn { width: 42px; height: 42px; flex-basis: 42px; }
+        .proj-btn.proj-resoudre { width: auto; flex-basis: auto; padding: 0 10px; font-size: 15px; }
+        /* avec « Résoudre », ◀ ▶ passent à la ligne au téléphone : ils restent à droite, comme sur ordinateur */
+        .proj-nav > .proj-groupe:last-child { margin-left: auto; }
         .proj-compteur { font-size: 15px; }
         .proj-points { order: 3; flex-basis: 100%; gap: 2px; }
         .proj-point { width: 24px; height: 24px; }
@@ -3908,6 +3915,7 @@ function renderProjeter(main) {
               `</div>` +
               `<div class="proj-points" id="projPoints"></div>` +
               `<div class="proj-groupe">` +
+                `<button type="button" class="proj-btn proj-resoudre" id="projResoudre" title="Ouvrir cette carte dans ÉquaBarre (nouvel onglet)" aria-label="Résoudre : ouvrir cette carte dans ÉquaBarre">Résoudre</button>` +
                 `<button type="button" class="proj-btn" id="projPrec" title="Étape précédente / carte précédente" aria-label="Étape précédente / carte précédente">◀</button>` +
                 `<button type="button" class="proj-btn primaire" id="projSuiv" title="Étape suivante / carte suivante" aria-label="Étape suivante / carte suivante">▶</button>` +
                 `<button type="button" class="proj-btn proj-fs" id="projPleinEcran" title="Plein écran (F)" aria-label="Plein écran">` +
@@ -3923,6 +3931,7 @@ function renderProjeter(main) {
         document.getElementById('projPrec').onclick = projPrecedent;
         document.getElementById('projSuiv').onclick = projSuivant;
         document.getElementById('projPleinEcran').onclick = projPleinEcran;
+        document.getElementById('projResoudre').onclick = projResoudre;
         document.getElementById('projPoints').onclick = ev => {
             const b = ev.target.closest('.proj-point');
             if (b) projAller(Number(b.dataset.carte));
@@ -3963,6 +3972,7 @@ function projMajBarre() {
     document.getElementById('projPoints').innerHTML = classique ? projPointsHtml() : '';
     document.getElementById('projCartePrec').disabled = !classique || projIdx <= 0;
     document.getElementById('projCarteSuiv').disabled = !classique || projIdx >= n - 1;
+    document.getElementById('projResoudre').disabled = !classique || !state[projIdx];
     document.getElementById('projPrec').disabled = !classique || (projIdx <= 0 && !projRevele);
     document.getElementById('projSuiv').disabled = !classique || (projIdx >= n - 1 && projRevele);
 }
@@ -3991,6 +4001,59 @@ function projPrecedent() {
     if (projRevele) { projRevele = false; projMajBarre(); return; }
     if (projIdx > 0) { projIdx--; projRevele = true; projAfficher(); }
 }
+/* « Résoudre » (07/12/2026) : la carte projetée s'ouvre dans ÉquaBarre, dans un nouvel onglet,
+   comme le bouton vert du monde 2 (outils/splat.html, buildABEquabarPayload). Visible tout le temps,
+   avant comme après le dévoilement (décision de Gwenaël) : on peut chercher avec la classe.
+   L'inconnue est CE QUE L'ON CHERCHE, pas forcément la tache :
+   - « Compléter le schéma » et « Dessiner les jetons » quand les jetons visibles sont donnés :
+     on cherche la tache → total en haut ; en bas les jetons visibles puis une case par tache,
+     dessinée comme une tache (affichage « splat » d'ÉquaBarre, plus parlant qu'une lettre en cycle 2).
+   - « Dessiner les jetons » quand le nombre de la tache est donné (un tirage sur deux) : on cherche
+     les jetons à dessiner → en bas « ? » pour les jetons visibles, puis la valeur écrite dans
+     chaque case de tache (le même ordre que le schéma de la carte : visibles à gauche).
+   - Tache donnée et aucun jeton visible (le tirage le permet) : rien à chercher ; on envoie la
+     barre de la tache, la seule qui ait une inconnue.
+   Rien n'est enregistré : ÉquaBarre reçoit la carte dans l'adresse (#data=), comme au monde 2. */
+const PROJ_EQUABARRE_URL = './equabarre.html';
+
+function projEquabarreDonnees(item) {
+    const n = Math.max(1, Number(item.numSplats) || 1);
+    const chercheJetons = item.mode === 'construct' && item.clueGiven === 'hidden' && item.visible > 0;
+    const bas = [];
+    if (chercheJetons) {
+        bas.push({ type: 'x' });
+        for (let i = 0; i < n; i++) bas.push({ type: 'number', value: Number(item.hiddenPerSplat) });
+    } else {
+        if (item.visible > 0) bas.push({ type: 'number', value: Number(item.visible) });
+        for (let i = 0; i < n; i++) bas.push({ type: 'x' });
+    }
+    return {
+        source: 'splat', family: 'U', variable: 'x',
+        unknownDisplay: chercheJetons ? 'question' : 'splat',
+        fullscreenSize: 'compact',
+        lhsSide: 'bottom', /* convention d'ÉquaBarre import : l'équation s'écrit bas = haut */
+        x: chercheJetons ? Number(item.visible) : Number(item.hiddenPerSplat),
+        top: [{ type: 'number', value: Number(item.total) }],
+        bottom: bas
+    };
+}
+
+function projEquabarreAdresse(item) {
+    const json = JSON.stringify(projEquabarreDonnees(item));
+    const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    return `${PROJ_EQUABARRE_URL}#data=${b64}`;
+}
+
+function projResoudre() {
+    const item = state[projIdx];
+    if (!item || getProblemType() !== 'classic') return;
+    try { window.open(projEquabarreAdresse(item), '_blank', 'noopener'); }
+    catch (e) { console.error("Impossible d'ouvrir ÉquaBarre", e); }
+    /* le focus quitte le bouton : la flèche, Espace ou Entrée ne rouvrent pas un onglet */
+    const btn = document.getElementById('projResoudre');
+    if (btn) btn.blur();
+}
+
 async function projPleinEcran() {
     const stage = document.getElementById('projStage');
     if (!stage) return;
