@@ -113,8 +113,8 @@ test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la frac
 
 test("la page : le cache monté ; les copies du professeur identiques", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261207-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261207-1/);
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(lire(`../outils/calcul_mental/${f}`), lire(`../_serveur/public/prof/${f}`), f);
   }

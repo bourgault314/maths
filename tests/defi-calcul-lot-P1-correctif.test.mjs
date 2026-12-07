@@ -106,7 +106,7 @@ test("une copie de version 13 abîmée (x = 241) est lue comme la lisait la vers
 test("une échéance abîmée bien au-delà du plus long délai (le 31/12/9999) : l'étoile revient ; une échéance normale ne bouge pas", () => {
   const p = P.creerParcours();
   p.modules.A1 = {b: [4], e: ["9999-12-31"]};
-  assert.equal(P.tirerCalculsDuJour(p, carte, options(7)).length, 1);
+  assert.equal(P.tirerCalculsDuJour(p, carte, options(7)).filter(c => c.role !== "autre").length, 1);
   const q = P.creerParcours();
   q.modules.A1 = {b: [7], e: [jour(7 + 60)]};
   assert.equal(P.normaliserParcours(q, {aujourdhui: jour(7)}).modules.A1.e[0], jour(67), "60 jours : légitime");
@@ -167,11 +167,11 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
 
 test("la page : premierLe transmis avec le 2e calcul ; la leçon ouverte notée ; les retrouvés gardés dans l'onglet", () => {
   const noter = corps("noterRetour");
-  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {"));
+  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null, question = null) {"));
   assert.ok(noter.includes("premierLe: deuxieme && premierLe ? premierLe : undefined,"));
-  assert.ok(PAGE.includes("const mouvement = noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);"));
-  assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant()}"), "le 2e calcul posé après un faux");
-  assert.ok(PAGE.includes("tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui} : {}"), "le 2e calcul repris après un rechargement");
+  assert.ok(PAGE.includes(": noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe, null, question);"));
+  assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),"), "le 2e calcul posé après un faux");
+  assert.ok(PAGE.includes("tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui, sorteAttendue: tire.sorte || 0}"), "le 2e calcul repris après un rechargement");
   const lecon = corps("lancerApprends");
   assert.ok(/if \(!MODE_PROF && !revoir && !toute\) \{\n\s+const avant = parcours;\n\s+parcours = PARCOURS\.noterLeconCommencee\(parcours, \{module: id, niveau: n\}, \{aujourdhui: jourCourant\(\)\}\);/.test(lecon));
   assert.ok(lecon.indexOf("noterLeconCommencee") < lecon.indexOf("state.serie = toute"), "avant « On te montre »");

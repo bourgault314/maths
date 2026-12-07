@@ -245,17 +245,17 @@ test("ordinateur : un écran qui ne tient pas descend jusqu'à ×0,7 plutôt que
 });
 
 test("la bande « Mode professeur » : au téléphone, « Mode professeur · Quitter », puis la phrase seule", () => {
-  assert.match(PAGE, /<p id="prof-pilule" class="prof-pilule" hidden><b>Mode professeur<\/b><span class="pp-point" aria-hidden="true">·<\/span><span class="pp-texte">tous les menus, rien n’est enregistré<\/span><span class="pp-point" aria-hidden="true">·<\/span><button id="prof-quitter" type="button">Quitter<\/button><\/p>/);
+  assert.match(PAGE, /<p id="prof-pilule" class="prof-pilule" hidden><b>Mode professeur<\/b><span class="pp-point" aria-hidden="true">·<\/span><span class="pp-texte">tous les menus, rien n’est enregistré<\/span><span class="pp-point" aria-hidden="true">·<\/span><button id="prof-quitter" type="button">Quitter<\/button><span class="pp-essai">/);
   const bloc = CSS.slice(CSS.indexOf("@media (max-width: 520px) {\n  .prof-pilule"));
   assert.match(bloc, /\.prof-pilule:not\(\.est-refus\) \.pp-point:first-of-type \{ display: none; \}/);
   assert.match(bloc, /\.prof-pilule:not\(\.est-refus\) \.pp-texte \{ order: 3; flex-basis: 100%;/);
 });
 
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261206-6/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261207-1/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261206-6/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261206-6/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261207-1/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261207-1/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

@@ -22939,6 +22939,9 @@
           types: numeros.map(niveau => (niveau ? niveau.type || "P" : "P")),
           // (Lot V1 : les calculs du « Je tente » de chaque niveau.)
           tentes: numeros.map(niveau => (niveau && fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs)),
+          // (Lot « les retours » : les cartes d'un tour des retours de chaque
+          // niveau, tourDeRetour.)
+          tours: numeros.map(niveau => (niveau && fiche.construit ? tourDeRetour(`${fiche.id}-${niveau.n}`) : 1)),
           // (Lot V2 : une base des tables — sa table, que J'apprends ouvre
           // dans Défi tables ; 0 : une étoile qui s'apprend ici.)
           tables: numeros.map(niveau => (niveau && niveau.defiTables) || 0),
@@ -24802,9 +24805,20 @@
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, sorte = 0, paquet = null} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, memeFait = false, sorte = 0, paquet = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
+    if (autreQue && memeFait && parFaits(cleNiveau)) {
+      // (Relecture Codex, point 3 : « un autre pareil » d'une étoile par cœur
+      // = LE MÊME FAIT — écrit autrement si possible, sinon le même calcul.)
+      const premier = [].concat(autreQue).filter(Boolean)[0];
+      const tournant = tournantDeRetour(cleNiveau);
+      const fait = premier ? tournant.de(premier) : null;
+      if (fait !== null && fait !== undefined) {
+        return chercherDansLaGraine(cleNiveau, graine, serie, calcul => tournant.de(calcul) === fait && calcul.texte !== premier.texte,
+          calcul => tournant.de(calcul) === fait) || premier;
+      }
+    }
     const choix = (axe, n, k) => (typeof paquet === "function" ? paquet(axe, n, k) : ((k % n) + n) % n);
     if (autreQue && memeSorte) {
       // Lot V2c « retours et J'apprends » (01/12/2026, règle 21) : le 2e
@@ -24948,7 +24962,86 @@
   function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0} = {}) {
     const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
     const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
+    // (Relecture Codex du lot « les retours », point 3 : pour une étoile par
+    // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
+    const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
+    if (fait) return fait;
     return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau)});
+  }
+  // Relecture Codex du lot « les retours » (07/12, point 3) : pour une étoile
+  // PAR CŒUR (tables, doubles… : FAITS_TENTATIVE), la règle dit « une sorte
+  // = un fait ». Le numéro gardé par le moteur pour un calcul raté
+  // (numeroDeRetour) est alors le rang du fait (1, 2…) ; le 2e calcul
+  // (genererUn `memeFait`) et le retour du lendemain portent sur ce fait.
+  function parFaits(cleNiveau) {
+    return Boolean(FAITS_TENTATIVE[cleNiveau]) && !AXES_TENTATIVE[cleNiveau] && Boolean(tournantDeRetour(cleNiveau));
+  }
+  function numeroDeRetour(calcul) {
+    if (!calcul || !calcul.module) return 0;
+    const cle = `${calcul.module}-${calcul.niveau}`;
+    if (!parFaits(cle)) return numeroDeSorte(calcul);
+    const tournant = tournantDeRetour(cle);
+    const rang = tournant.valeurs.findIndex(v => v.valeur === tournant.de(calcul)) + 1;
+    return rang > 0 && rang <= 60 ? rang : numeroDeSorte(calcul);
+  }
+  function calculDuFait(cleNiveau, graine, rang) {
+    const tournant = tournantDeRetour(cleNiveau);
+    const voulu = tournant && tournant.valeurs[rang - 1];
+    if (!voulu) return null;
+    const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
+    return serie.length ? chercherDansLaGraine(cleNiveau, graine, serie, calcul => tournant.de(calcul) === voulu.valeur) : null;
+  }
+  // Lot « les retours » (07/12/2026, règle des retours du 06/12, point 5 :
+  // « un tour complet ») : combien de cartes compte un TOUR des retours
+  // d'une étoile — la taille du plus grand des paquets que tire
+  // calculDeRetour (les paires sorte + écriture, ce qui tourne : le fait,
+  // le cas, le nombre). Le calcul qui compte et les autres sortes sont pris
+  // carte après carte (le compteur de l'étoile) : au bout de `tourDeRetour`
+  // cartes alignées, chaque sorte (chaque fait) est passée. Au moins 1.
+  // Figé dans TOURS_RETOUR (la carte du moteur le lit sans tirer de série) ;
+  // un test le compare au calcul.
+  const TOURS_RETOUR = Object.freeze({
+    "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 10, "A1-8": 10, "A1-3": 3,
+    "A10-1": 9, "M1-1": 10, "A2-1": 2, "A10-2": 2, "A11-2": 2, "M1-2": 10, "M1-10": 8, "A3-1": 2,
+    "A4-1": 2, "A4-2": 2, "A5-1": 2, "M1-4": 2, "A10-4": 2, "A11-1": 9, "A2-6": 2, "A10-5": 2,
+    "A11-4": 3, "A3-5": 4, "M4-3": 11, "M4-4": 9, "M4-5": 8, "M4-6": 7, "M4-1": 4, "A2-2": 3,
+    "A5-5": 3, "A6-1": 3, "M1-3": 2, "A2-3": 3, "M4-7": 10, "M4-8": 5, "M4-2": 4, "A3-2": 3,
+    "F8-1": 4, "A7-1": 2, "M1-9": 4, "A4-3": 3, "F8-2": 3, "M8-1": 9, "A10-3": 3, "A11-3": 3,
+    "M1-7": 9, "M2-1": 4, "A5-2": 3, "A6-2": 3, "M1-8": 9, "M3-1": 4, "A7-2": 3, "M1-5": 8,
+    "M1-11": 10, "M1-12": 7, "M5-1": 8, "M5-2": 6, "M6-1": 4, "A8-1": 4, "M1-6": 10, "M1-13": 11,
+    "F6-1": 2, "A5-3": 4, "F9-1": 2, "M6-2": 4, "M8-2": 4, "A2-4": 3, "A6-3": 4, "D1-1": 3,
+    "M2-2": 6, "F2-1": 9, "A3-3": 4, "D2-1": 4, "D3-1": 3, "M7-1": 4, "A7-3": 2, "F1-1": 9,
+    "F1-4": 9, "A2-5": 3, "M3-2": 4, "D1-2": 4, "F3-1": 3, "A4-4": 2, "M7-2": 4, "D4-1": 4,
+    "F3-2": 4, "C1-1": 6, "A8-2": 3, "F5-1": 2, "M8-3": 5, "C3-1": 5, "M10-1": 4, "C3-2": 2,
+    "F6-2": 6, "M11-1": 2, "F5-2": 3, "F8-3": 4, "M12-1": 3, "M11-2": 2, "F9-2": 2, "A5-4": 2,
+    "A6-4": 2, "D2-2": 3, "D3-2": 3, "M3-3": 3, "F2-2": 10, "D8-1": 8, "F3-3": 4, "M13-1": 2,
+    "D1-3": 4, "D2-3": 2, "D3-3": 3, "F1-2": 10, "D6-1": 3, "M7-3": 4, "D4-2": 6, "D5-1": 2,
+    "F4-1": 6, "D6-2": 3, "M13-2": 2, "D8-2": 2, "D8-3": 2, "F6-3": 3, "A3-4": 7, "D4-3": 3,
+    "C1-2": 5, "D7-1": 3, "M10-2": 3, "F6-4": 2, "D8-4": 2, "D8-5": 4, "D9-1": 4, "C3-3": 2,
+    "M12-2": 3, "D9-2": 4, "M13-3": 2, "A9-1": 2, "C1-3": 2, "F11-1": 9, "C4-1": 4, "F9-3": 4,
+    "C4-2": 3, "F4-2": 7, "D2-4": 4, "D5-2": 2, "M9-1": 4, "F1-3": 8, "D10-1": 3, "D6-3": 2,
+    "M10-3": 4, "D11-1": 8, "A9-2": 2, "D10-2": 6, "D7-2": 3, "M12-3": 2, "D14-1": 3, "F11-2": 7,
+    "P1-1": 7, "P1-4": 11, "M9-2": 4, "D7-3": 5, "D12-1": 3, "F11-3": 3, "D16-1": 7, "P2-1": 5,
+    "F10-1": 6, "M11-3": 4, "R1-1": 4, "R2-1": 4, "R3-1": 5, "R2-2": 3, "R4-1": 4, "R4-2": 5,
+    "C2-1": 4, "X1-1": 7, "C2-2": 4, "X1-2": 6, "C2-3": 4, "X1-3": 5, "C2-4": 6, "C5-1": 4,
+    "M4-9": 4, "D11-2": 3, "D13-1": 4, "D15-1": 3, "D15-2": 3, "D14-2": 6, "F10-2": 4, "P1-2": 5,
+    "P2-2": 4, "L1-1": 4, "L1-2": 3, "E1-1": 6, "L2-1": 9, "L2-2": 6, "L2-3": 3, "R5-1": 4,
+    "R5-2": 6, "R5-3": 4, "R6-1": 6, "R6-2": 6, "F7-1": 3, "F12-1": 3, "F12-2": 3, "F13-1": 5,
+    "F13-2": 2, "F13-3": 3, "F15-1": 4, "F15-2": 6, "X2-1": 3, "X2-2": 3, "X7-1": 4, "X7-2": 3,
+    "X4-1": 4, "X4-2": 4, "X3-1": 10, "X3-2": 3, "P3-1": 4, "P3-2": 3, "P4-1": 4, "P4-2": 4,
+    "P4-3": 4, "P3-3": 3, "L1-3": 3, "E1-2": 4, "E1-3": 3, "L2-6": 6, "L2-4": 4, "L2-5": 4
+  });
+  const TOURS_CALCULES = new Map();
+  function tourDeRetourCalcule(cleNiveau) {
+    if (TOURS_CALCULES.has(cleNiveau)) return TOURS_CALCULES.get(cleNiveau);
+    const paires = pairesDeRetour(cleNiveau).length;
+    const tournant = tournantDeRetour(cleNiveau);
+    const n = Math.max(1, paires, tournant ? tournant.valeurs.length : 0);
+    TOURS_CALCULES.set(cleNiveau, n);
+    return n;
+  }
+  function tourDeRetour(cleNiveau) {
+    return Object.prototype.hasOwnProperty.call(TOURS_RETOUR, cleNiveau) ? TOURS_RETOUR[cleNiveau] : tourDeRetourCalcule(cleNiveau);
   }
   // Lot V1 : ce qui tourne d'un retour à l'autre dans une étoile — le cas
   // (AXES_TENTATIVE), sinon le fait (FAITS_TENTATIVE), sinon le nombre
@@ -27336,9 +27429,13 @@
     casAVoir,
     casDe,
     tournantDeRetour,
+    tourDeRetour,
+    tourDeRetourCalcule,
     // Lot V2c : le premier calcul d'un retour (l'élève, l'étoile, son compteur).
     empreinteDeRetours,
     calculDeRetour,
+    numeroDeRetour,
+    parFaits,
     // Lot V2c (règle 23) : un calcul est-il un exemple de la leçon d'une procédure ?
     exempleDeLecon,
     placeDeCase,

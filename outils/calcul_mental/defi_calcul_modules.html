@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261206-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261207-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -125,7 +125,10 @@
     <section class="panel">
       <!-- Le mode professeur (?prof=1) : tous les menus, rien n'est
            enregistré. La pilule est sur l'accueil et sur l'écran d'un module. -->
-      <p id="prof-pilule" class="prof-pilule" hidden><b>Mode professeur</b><span class="pp-point" aria-hidden="true">·</span><span class="pp-texte">tous les menus, rien n’est enregistré</span><span class="pp-point" aria-hidden="true">·</span><button id="prof-quitter" type="button">Quitter</button></p>
+      <p id="prof-pilule" class="prof-pilule" hidden><b>Mode professeur</b><span class="pp-point" aria-hidden="true">·</span><span class="pp-texte">tous les menus, rien n’est enregistré</span><span class="pp-point" aria-hidden="true">·</span><button id="prof-quitter" type="button">Quitter</button><span class="pp-essai"><span aria-hidden="true">·</span> <button id="prof-essai" type="button">Mode d’essai</button></span></p>
+      <!-- Le mode d'essai (?essai=1, lot « les retours », planche R-4) : un
+           parcours d'essai rangé dans l'onglet, jour après jour. -->
+      <p id="essai-bandeau" class="prof-pilule essai-bandeau" hidden><span id="essai-jour"></span><span aria-hidden="true">·</span><button id="essai-quitter" type="button">Quitter</button><span class="eb-ligne"></span><button id="essai-suivant" type="button">Jour suivant →</button><span aria-hidden="true">·</span><button id="essai-semaine" type="button">+ 7 j</button><span aria-hidden="true">·</span><button id="essai-recommencer" type="button">Recommencer</button></p>
       <p id="prof-refus" class="prof-pilule est-refus" hidden><b>Mode professeur</b><span>· déconnecte-toi d’abord</span></p>
       <!-- La carte (lot K1) : les étages (une ceinture chacun), la ceinture
            de l'étage et son compte, les lignes d'étoiles ; en bas, le but du
@@ -157,6 +160,12 @@
           <!-- Le but du jour (lot P1, planche P1-2 A), coché en fin de séance ;
                lot K2 : « Ton professeur te demande » prendra cette place. -->
           <p id="acc-but" class="ck-but-jour" hidden><span class="ck-coche" aria-hidden="true"></span><span id="acc-but-texte"></span></p>
+          <!-- Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
+               « 6 étoiles reviennent aujourd'hui », au-dessus du bouton, et une
+               petite flèche bleue sur chaque étoile qui revient (Gwenaël,
+               07/12 : l'élève arrive sur la carte) ; pas de point sur les
+               onglets. -->
+          <p id="carte-reviennent" class="ck-reviennent" hidden></p>
           <button id="carte-jour" class="ck-jour" type="button" hidden><span>Mes calculs du jour</span><em id="carte-jour-encore"></em></button>
           <p id="carte-tout" class="ck-tout-ligne" hidden></p>
           <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
@@ -204,6 +213,9 @@
         </div>
         <div class="progress-track" aria-hidden="true"><b id="progress"></b></div>
         <article id="question-card" class="question">
+          <!-- Lot « les retours » (planche R-2) : dans Mes calculs du jour,
+               le nom de l'étoile au-dessus de chaque calcul. -->
+          <p id="nom-etoile" class="dc-nom-etoile" hidden></p>
           <div id="escalier" class="dc-escalier" hidden></div>
           <p id="annonce" class="dc-annonce-forme" hidden></p>
           <div id="expression" class="expression" tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -287,7 +299,7 @@
                d'une étoile » (05/12) : J'apprends par cas, ne gagne plus ; le
                premier retour à 3 calculs. -->
           <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.</p>
-          <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite.</p>
+          <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir&nbsp;: ils ne font pas monter l’étoile.</p>
           <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
           <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
           <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
@@ -297,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261206-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261206-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261206-6"></script>
+  <script src="./defi_calcul_core.js?v=20261207-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261207-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261207-1"></script>
   <script>
     (() => {
       "use strict";
@@ -321,11 +333,39 @@
       // Deux stockages, deux durées de vie. Les parcours (une case par code,
       // plus la case « sans code ») restent sur l'appareil. L'identité — QUEL
       // code est actif — ne vit que le temps de l'onglet.
+      // Lot « les retours » (planche R-4) : le mode d'essai (`?essai=1`,
+      // repris de Défi conversion) range un parcours d'essai dans la mémoire
+      // de l'onglet, jamais dans celle de l'appareil : `storage()` rend alors
+      // cette mémoire, chaque clé précédée de « essai: ». Le vrai parcours
+      // n'est ni lu ni écrit. (`essaiActif` est décidé plus bas, avec le mode
+      // professeur.)
+      let essaiActif = false;
       function storage() {
+        if (essaiActif) return stockageEssai();
         try { return window.localStorage; } catch (_) { return null; }
       }
       function stockageSession() {
         try { return window.sessionStorage; } catch (_) { return null; }
+      }
+      const PREFIXE_ESSAI = "essai:";
+      function stockageEssai() {
+        const s = stockageSession();
+        if (!s) return null;
+        const cles = () => {
+          const liste = [];
+          for (let i = 0; i < s.length; i += 1) {
+            const cle = s.key(i);
+            if (cle && cle.startsWith(PREFIXE_ESSAI)) liste.push(cle.slice(PREFIXE_ESSAI.length));
+          }
+          return liste;
+        };
+        return {
+          getItem: cle => s.getItem(PREFIXE_ESSAI + cle),
+          setItem: (cle, valeur) => s.setItem(PREFIXE_ESSAI + cle, valeur),
+          removeItem: cle => s.removeItem(PREFIXE_ESSAI + cle),
+          key: i => cles()[i] ?? null,
+          get length() { return cles().length; }
+        };
       }
 
       // L'état de l'écran. `running` : une activité est en cours (J'apprends
@@ -443,7 +483,24 @@
       }
       const eleveDansOnglet = Boolean(codeSuivi || ENTREE.billet);
       const PROF_REFUSE = REQUETE.get("prof") === "1" && eleveDansOnglet;
-      const MODE_PROF = !eleveDansOnglet && (REQUETE.get("prof") === "1" || cleProfDansOnglet());
+      const ESSAI_DEMANDE = !eleveDansOnglet && REQUETE.get("essai") === "1";
+      const MODE_PROF = !eleveDansOnglet && !ESSAI_DEMANDE && (REQUETE.get("prof") === "1" || cleProfDansOnglet());
+      // Le mode d'essai (lot « les retours ») : jamais pour un élève (un code
+      // ou un billet dans l'onglet), jamais avec le mode professeur. Le jour
+      // joué avance à la main (« Jour suivant », « + 7 j ») : le décalage est
+      // gardé dans l'onglet, un an au plus.
+      essaiActif = ESSAI_DEMANDE;
+      // (Relecture Codex, gênant 4 : le mode d'essai ne compte pas de visite
+      // — la marque « se taire » de assets/js/compteur.js, lu après cette
+      // page ; « Jour suivant » recharge l'onglet.)
+      if (ESSAI_DEMANDE) {
+        try { window.sessionStorage.setItem("mathsgo-compteur-taire", "1"); } catch (e) {}
+      }
+      const CLE_ESSAI_JOUR = "mathsgo-defi-calcul-essai-jour";
+      function joursEssai() {
+        try { return Math.max(0, Math.min(365, Math.floor(Number(stockageSession().getItem(CLE_ESSAI_JOUR))) || 0)); } catch (_) { return 0; }
+      }
+      const DECALAGE_ESSAI = essaiActif ? joursEssai() : 0;
       try {
         // Un élève qui entre dans un onglet où le professeur est passé : la
         // clé gardée s'efface, sans rien lui dire.
@@ -2085,6 +2142,7 @@
       // module. Avec un code d'élève, la clé est ignorée et l'accueil le dit.
       function majPilule(name) {
         $("prof-pilule").hidden = !(MODE_PROF && name === ACCUEIL);
+        $("essai-bandeau").hidden = !(essaiActif && name === ACCUEIL);
         $("prof-refus").hidden = !(PROF_REFUSE && suiviActif() && name === ACCUEIL);
       }
 
@@ -2186,7 +2244,7 @@
       // lignes, « Continuer » collé en bas ; une étoile touchée ouvre son
       // panneau PAR-DESSUS la carte (rien ne bouge dessous).
 
-      const jourCourant = () => PARCOURS.jourLocal();
+      const jourCourant = () => (DECALAGE_ESSAI ? PARCOURS.ajouterJours(PARCOURS.jourLocal(), DECALAGE_ESSAI) : PARCOURS.jourLocal());
       // Le nom d'une étoile, avec sa majuscule (« Compléments à 100 »,
       // « Retirer 9 ») : comme sur les planches.
       const nomCompetence = (id, n) => { const nom = CORE.nomCompetence(id, n); return nom.charAt(0).toUpperCase() + nom.slice(1); };
@@ -2294,7 +2352,15 @@
       // téléphone).
       // « Avant : tes 6 calculs du jour. » — le vrai nombre (lot P1 : souvent
       // moins de 10) ; un seul : « Avant : ton calcul du jour. »
-      const texteAvant = n => soude(n > 1 ? `Avant : tes ${n} calculs du jour.` : "Avant : ton calcul du jour.");
+      // Lot « les retours » (planche R-1) : le paquet compte des POINTS
+      // (30 au plus, environ 4 minutes) — « Avant : tes calculs du jour,
+      // 4 minutes environ. »
+      const minutesDuPaquet = points => Math.max(1, Math.round(points / PARCOURS.SEUILS.jour.paquet * 4));
+      const texteAvant = points => {
+        const m = minutesDuPaquet(points);
+        return soude(`Avant : tes calculs du jour, ${m} minute${m > 1 ? "s" : ""} environ.`);
+      };
+      const texteReviennent = n => soude(n > 1 ? `${n} étoiles reviennent aujourd’hui` : "1 étoile revient aujourd’hui");
       const soudeCourts = texte => String(texte).replace(/ (?=\S{1,2}(?: |$))/g, "\u00a0");
       function texteBut(but) {
         return but && but.type === "etoile" && but.ligne ? soude(`Aujourd’hui : la ligne ${soudeCourts(but.ligne)}`) : "";
@@ -2446,7 +2512,12 @@
             bouton.className = `ck-case ${e.etat}${partie ? " partie" : ""}${e.cle === vise ? " suivante" : ""}`;
             bouton.dataset.cle = e.cle;
             bouton.append(dessinEtoile(dessinDe(e)));
-            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? "gagnée" : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
+            // Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
+            // une petite flèche bleue sur l'étoile qui revient aujourd'hui (ou
+            // en retard) ; elle part dès que son calcul est fait.
+            const revient = !MODE_PROF && e.etat === "gagnee" && revientAujourdhui(e.module, e.niveau);
+            if (revient) bouton.append(flecheDuRetour());
+            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? (revient ? "gagnée, revient aujourd’hui" : "gagnée") : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
             bouton.addEventListener("click", () => ouvrirPanneau(e.module, e.niveau, bouton));
             cases.append(bouton);
           });
@@ -2458,13 +2529,17 @@
         const encore = s.encore + (s.obligatoire ? 0 : s.paquet);
         const jour = $("carte-jour");
         jour.hidden = MODE_PROF || s.obligatoire > 0 || !encore;
-        $("carte-jour-encore").textContent = soude(`encore ${encore} →`);
+        // (Lot « les retours » : `encore` compte des points — « encore → ».)
+        $("carte-jour-encore").textContent = soude("encore →");
         const bouton = $("carte-continuer");
         const petit = document.createElement("small");
         // (Correctif K1 : dans une séance ouverte où plus rien ne tient dans
         // le temps, « Continuer » reste — il mène à « Séance terminée ».)
         const fin = suite.type === "rien" && !(s.ouverte && suite.tempsFini);
         bouton.hidden = fin;
+        const reviennent = !MODE_PROF && !fin && suite.type === "paquet" ? s.reviennent || 0 : 0;
+        $("carte-reviennent").hidden = !reviennent;
+        $("carte-reviennent").textContent = reviennent ? texteReviennent(reviennent) : "";
         $("carte-tout").hidden = !fin || !suite.toutGagne;
         $("carte-tout").textContent = fin && suite.toutGagne ? soude(`Tout est gagné. ${texteRetour(suite.prochainRetour)}`) : "";
         if (!fin) {
@@ -2637,6 +2712,11 @@
           fort.textContent = "Fermée.";
           corps.push(e.dabord ? phrasePanneau(fort, ` D’abord : ${nomDeCle(e.dabord)}.`) : phrasePanneau(fort));
         } else if (e.etat === "gagnee") {
+          // Lot « les retours » (planche R-5, choix de Gwenaël du 07/12) :
+          // quand l'étoile revient — « aujourd'hui » le jour où elle est due
+          // (ou en retard), sinon le jour. Pas d'écran « Mes boîtes ».
+          const retour = texteDuRetour(id, n);
+          if (retour) corps.unshift(retour);
           corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
         } else if (s.obligatoire) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
@@ -2664,12 +2744,63 @@
             corps.push(rangee);
           }
         }
+        // Le mode d'essai : gagner l'étoile sans jouer (pour voir ses
+        // retours les jours suivants).
+        if (essaiActif && e.etat !== "gagnee" && e.etat !== "fermee") {
+          const lien = lienDiscret("Essai : gagner cette étoile sans jouer", () => { fermerPanneau(false); gagnerEnEssai(id, n); });
+          lien.classList.add("ck-essai-gagner");
+          corps.push(lien);
+        }
         $("panneau-corps").replaceChildren(...corps);
         // Par-dessus la carte : la carte ne bouge pas, ne défile pas.
         $("carte-voile").hidden = false;
         $("carte-panneau").hidden = false;
         document.body.classList.add("panneau-ouvert");
         $("panneau-fermer").focus?.({preventScroll: true});
+      }
+      // L'étoile revient aujourd'hui : son échéance est passée ou tombe ce jour.
+      function revientAujourdhui(id, n) {
+        const ligne = parcours.modules && parcours.modules[id];
+        const echeance = ligne && Array.isArray(ligne.e) ? ligne.e[n - 1] : null;
+        return Boolean(echeance) && echeance <= jourCourant();
+      }
+      // La flèche du retour (planche R-1) : un rond bleu, une flèche qui tourne.
+      function flecheDuRetour() {
+        const svg = document.createElementNS(SVG, "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("class", "ck-revient");
+        const rond = document.createElementNS(SVG, "circle");
+        [["cx", "8"], ["cy", "8"], ["r", "7.4"], ["fill", "#0755b8"], ["stroke", "#fff"], ["stroke-width", "1.2"]].forEach(([k, v]) => rond.setAttribute(k, v));
+        const arc = document.createElementNS(SVG, "path");
+        [["d", "M11.6 8a3.6 3.6 0 1 1-1.2-2.7"], ["fill", "none"], ["stroke", "#fff"], ["stroke-width", "1.5"], ["stroke-linecap", "round"]].forEach(([k, v]) => arc.setAttribute(k, v));
+        const pointe = document.createElementNS(SVG, "path");
+        [["d", "M10.9 3.2v2.6H8.3"], ["fill", "none"], ["stroke", "#fff"], ["stroke-width", "1.5"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]].forEach(([k, v]) => pointe.setAttribute(k, v));
+        svg.append(rond, arc, pointe);
+        return svg;
+      }
+      // « Elle revient lundi 7 décembre, dans tes calculs du jour. »
+      function texteDuRetour(id, n) {
+        const ligne = ligneDe(id);
+        const echeance = ligne && Array.isArray(ligne.e) ? ligne.e[n - 1] : null;
+        if (!echeance) return null;
+        const aujourdhui = jourCourant();
+        const date = document.createElement("b");
+        date.className = "ck-date-retour";
+        date.textContent = soude(echeance <= aujourdhui ? "aujourd’hui"
+          : new Date(`${echeance}T12:00:00`).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}));
+        return phrasePanneau("Elle revient ", date, ", dans tes calculs du jour.");
+      }
+      // Le mode d'essai : l'étoile gagnée comme par un « Je tente » sans
+      // faute (le parcours d'essai seulement).
+      function gagnerEnEssai(id, n) {
+        if (!essaiActif) return;
+        const reponses = Array.from({length: CORE.tailleTentative(cleDe(id, n))}, () => ({juste: true, ms: 2000}));
+        const suivi = PARCOURS.appliquerTentative(parcours, {module: id, niveau: n, reponses}, {aujourdhui: jourCourant(), carte: CARTE, palier: palierRegle(), source: SOURCE});
+        if (suivi.refuse) return;
+        parcours = suivi.parcours;
+        sauverParcours();
+        renderCarte();
       }
       // « Plus facile » : le panneau de l'étoile plus facile, sur son étage.
       function ouvrirPlusFacile(cible) {
@@ -2791,6 +2922,8 @@
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
         $("annonce").hidden = true;
+        $("nom-etoile").hidden = true;
+        $("nom-etoile").replaceChildren();
       }
 
       // Lot K2 (correctif du 28/11, relecture Codex) : le professeur a remis
@@ -4433,7 +4566,7 @@
         bouton.type = "button";
         bouton.className = "primary ck-continuer";
         const petit = document.createElement("small");
-        if (suite.type === "paquet") petit.textContent = soude(`Mes calculs du jour : encore ${s.paquet + s.encore}`);
+        if (suite.type === "paquet") petit.textContent = soude("Ensuite : tes calculs du jour");
         else if (suite.type === "etoile") ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
         bouton.append(document.createTextNode("Continuer"), ...(petit.textContent ? [petit] : []));
         bouton.addEventListener("click", continuerSeance);
@@ -4781,13 +4914,37 @@
         const empreinte = empreinteDesRetours();
         const graine = CORE.graineDe(`${aujourdhui}:${empreinte}`);
         const rng = CORE.mulberry32(graine);
-        // L'ordre est mélangé (le 2e calcul qui attend reste en tête).
+        // L'ordre (lot « les retours », règle point 7) : le 2e calcul qui
+        // attend en tête, puis les sortes ratées la veille, puis les calculs
+        // qui comptent, puis les autres sortes — chaque groupe mélangé. Si
+        // l'élève s'arrête en route, l'essentiel est fait.
+        const melanger = liste => {
+          for (let i = liste.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(rng() * (i + 1));
+            [liste[i], liste[j]] = [liste[j], liste[i]];
+          }
+          return liste;
+        };
         const seconds = tirage.filter(t => t.second);
-        const ordre = tirage.filter(t => !t.second);
-        for (let i = ordre.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(rng() * (i + 1));
-          [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
-        }
+        // (Relecture Codex du lot, point 1 : les autres sortes d'une même
+        // étoile gardent l'ordre de leurs cartes — 7, 8, 9 — une fois
+        // mélangées : la page rechargée reprend à la carte suivante sans en
+        // sauter une.)
+        const autres = melanger(tirage.filter(t => t.role === "autre"));
+        const cartes = new Map();
+        autres.forEach(t => { const cle = cleDe(t.module, t.niveau); cartes.set(cle, [...(cartes.get(cle) || []), t.carte].sort((a, b) => a - b)); });
+        const rangs = new Map();
+        const autresEnOrdre = autres.map(t => {
+          const cle = cleDe(t.module, t.niveau);
+          const rang = rangs.get(cle) || 0;
+          rangs.set(cle, rang + 1);
+          return Object.assign({}, t, {carte: cartes.get(cle)[rang]});
+        });
+        const ordre = [
+          ...melanger(tirage.filter(t => !t.second && t.role === "rate")),
+          ...melanger(tirage.filter(t => !t.second && t.role !== "rate" && t.role !== "autre")),
+          ...autresEnOrdre
+        ];
         // Le premier calcul d'une étoile : toujours le même pour le jour,
         // l'élève et le compteur de l'étoile, ici comme sur un autre
         // appareil. Lot P1 : de la sorte que le moteur rend (`sorte` : celle
@@ -4823,8 +4980,16 @@
           return calculs.map((calcul, rang) => ({calcul, retour: false, premier: {cle, rang, nombre: calculs.length, compteur, liste: calculs, deja}}))
             .slice(deja ? deja.calculs : 0);
         };
-        const questions = [...seconds, ...ordre].flatMap(tire => premiers(tire) || [tire]).map(tire => {
-          if (tire.premier) return tire;
+        const questions = [...seconds, ...ordre].flatMap(tire => (tire.role === "autre" ? null : premiers(tire)) || [tire]).map(tire => {
+          if (tire.calcul && tire.premier) return tire;
+          // Lot « les retours » : une AUTRE sorte de l'étoile, s'il reste de
+          // la place — la carte suivante de son tour (`carte` : le compteur
+          // qu'elle aura quand elle sera posée). Elle ne fait jamais monter
+          // l'étoile ; ratée, la même règle (un autre pareil, tout de suite).
+          if (tire.role === "autre") {
+            const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0});
+            return calcul ? {calcul, retour: false, autre: true, carte: tire.carte} : null;
+          }
           // (Correctif K1, relecture de Codex du 26/11 : le 2e calcul qui
           // attendait — la page fermée entre les deux — est un AUTRE calcul
           // que le premier, retrouvé par le jour où il a été posé ; avant, il
@@ -4834,10 +4999,14 @@
           // le 2e n'a jamais la même réponse que lui.)
           const compteur = compteurDEtoile(tire.module, tire.niveau);
           const calcul = tire.second
-            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true,
+            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, memeFait: true,
               autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
             : premierCalcul(tire, aujourdhui, compteur);
-          return calcul ? Object.assign({calcul, retour: false}, tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui} : {}) : null;
+          // (Relecture Codex, point 2 : le 2e calcul dit la sorte qui
+          // l'attend, le calcul qui compte sa carte — le moteur refuse ce
+          // qu'un autre appareil a déjà joué.)
+          return calcul ? Object.assign({calcul, retour: false}, tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui, sorteAttendue: tire.sorte || 0}
+            : tire.sorte ? {} : {carte: compteur}) : null;
         }).filter(Boolean);
         if (!questions.length) {
           // (Correctif K1 : le temps d'abord, puis l'étape — rangés ensemble.)
@@ -5148,9 +5317,17 @@
         clearAnswerFeedback();
         // Lot 1 (planche 4, phrase de Gwenaël) : le 2e calcul après un faux,
         // annoncé dans le bandeau des écritures nouvelles.
+        // (Lot « les retours », planche R-2 : « Un autre pareil, pour
+        // vérifier. » ; le nom de l'étoile au-dessus du calcul.)
         if (question.deuxieme) {
-          $("annonce").textContent = "Un autre, pour vérifier.";
+          $("annonce").textContent = "Un autre pareil, pour vérifier.";
           $("annonce").hidden = false;
+        }
+        if (serie.genre === "jour" && question.calcul) {
+          const nom = document.createElement("span");
+          ecrireAvecFractions(nom, nomCompetence(question.calcul.module, question.calcul.niveau));
+          $("nom-etoile").replaceChildren(dessinEtoile("gagnee", 22), nom);
+          $("nom-etoile").hidden = false;
         }
         // Lot C3 : le calcul qui suit un exemple résolu (« À toi : … »).
         if (question.aToi) {
@@ -5654,14 +5831,18 @@
       // Correctif P1 (relecture de Codex du 27/11) : avec un 2e calcul, le
       // jour où le premier a été raté (`premierLe`) — le moteur refuse un 2e
       // calcul resté à l'écran d'un retour déjà réglé sur un autre appareil.
-      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {
+      // (Relecture Codex du lot « les retours » : la sorte d'une étoile par
+      // cœur est le FAIT — CORE.numeroDeRetour ; `question` : la sorte que
+      // le 2e calcul attend, la carte du calcul qui compte.)
+      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null, question = null) {
         verserTempsActif();
+        const attendue = question && question.sorteAttendue;
         const suivi = PARCOURS.appliquerRetour(parcours, Object.assign({
           module: calcul.module, niveau: calcul.niveau, juste, ms, deuxieme: Boolean(deuxieme),
           premierLe: deuxieme && premierLe ? premierLe : undefined,
           type: PARCOURS.typeDe(CARTE, calcul.module, calcul.niveau), cause: cause ? cause.c : 0,
-          sorte: CORE.numeroDeSorte(calcul)
-        }, premier ? {premier} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
+          sorte: attendue || CORE.numeroDeRetour(calcul)
+        }, premier ? {premier} : {}, question && Number.isInteger(question.carte) ? {carte: question.carte} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
         parcours = suivi.parcours;
         sauverParcours();
         const m = suivi.mouvement || {};
@@ -5678,11 +5859,39 @@
         if (m.regle && !m.perime) {
           serie.reglees = serie.reglees || [];
           const deja = serie.reglees.findIndex(e => e.module === m.module && e.niveau === m.niveau);
-          const issue = {module: m.module, niveau: m.niveau, perdue: Boolean(m.perdue), monte: Boolean(m.monte), rate: Boolean(m.accident || m.rate), jours: m.jours || 0};
+          const issue = {module: m.module, niveau: m.niveau, perdue: Boolean(m.perdue), monte: Boolean(m.monte), tient: Boolean(m.tient), rate: Boolean(m.accident || m.rate), jours: m.jours || 0};
           if (deja >= 0) serie.reglees[deja] = issue;
           else serie.reglees.push(issue);
         }
         return m;
+      }
+
+      // Lot « les retours » (règle point 5) : une AUTRE sorte d'une étoile
+      // revenue. Juste, rien ne bouge (elle ne fait jamais monter l'étoile) ;
+      // fausse, un autre pareil tout de suite (`secondAVenir`), réglé comme
+      // le 2e calcul d'un retour. Au bilan, une étoile revenue seulement par
+      // ses autres sortes « tient ».
+      function noterAutre(serie, calcul, juste, cause, carte = null) {
+        verserTempsActif();
+        const suivi = PARCOURS.appliquerAutre(parcours, Object.assign({module: calcul.module, niveau: calcul.niveau, juste,
+          sorte: CORE.numeroDeRetour(calcul), cause: cause ? cause.c : 0}, Number.isInteger(carte) ? {carte} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
+        if (suivi.refuse) return {};
+        parcours = suivi.parcours;
+        sauverParcours();
+        const m = suivi.mouvement || {};
+        serie.reglees = serie.reglees || [];
+        if (juste && !serie.reglees.some(e => e.module === m.module && e.niveau === m.niveau)) {
+          serie.reglees.push({module: m.module, niveau: m.niveau, perdue: false, monte: false, tient: true, rate: false, jours: m.jours || 0});
+        }
+        return m;
+      }
+      // Les calculs qui restent d'une étoile : tous (`tous` : elle est
+      // partie), sinon ses autres sortes.
+      function retirerDuPaquet(serie, calcul, tous) {
+        const deLEtoile = q => q.calcul && q.calcul.module === calcul.module && q.calcul.niveau === calcul.niveau;
+        const reste = serie.questions.slice(serie.index + 1).filter(q => !(deLEtoile(q) && (tous || q.autre)));
+        serie.questions.splice(serie.index + 1, serie.questions.length, ...reste);
+        serie.total = serie.questions.filter(q => !q.deuxieme).length || 1;
       }
 
       // Lot V3 « les calculs ratés » : l'activité d'un calcul (le moteur la
@@ -5771,15 +5980,22 @@
               serie.total = serie.questions.filter(q => !q.deuxieme).length || 1;
             }
           } else if (serie.genre === "jour" && !serie.perimee) {
-            const mouvement = noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);
+            const mouvement = question.autre
+              ? noterAutre(serie, question.calcul, juste, cause, question.carte)
+              : noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe, null, question);
+            // Lot « les retours » : une étoile partie n'a plus rien dans le
+            // paquet ; un premier faux (un pareil vient tout de suite) retire
+            // ses autres sortes (une seule sorte ratée est gardée par étoile).
+            if (mouvement.perdue || mouvement.secondAVenir) retirerDuPaquet(serie, question.calcul, mouvement.perdue);
             // Lot 1 (planche 4, choix de Gwenaël) : un faux appelle un 2e
             // calcul du même niveau, tout de suite après la correction. Le
             // calcul raté ne revient plus en fin de série : le 2e calcul le
             // remplace. Lot P1 (choix du 26/11) : DE LA MÊME SORTE, avec
             // d'autres nombres (avant : d'une autre sorte).
             if (mouvement.secondAVenir) {
-              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true});
-              if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant()});
+              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true, memeFait: true});
+              if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),
+                sorteAttendue: CORE.numeroDeRetour(question.calcul)});
             }
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
           }
@@ -6127,8 +6343,10 @@
       function renderBilanDuJour(serie, suivi, sur, fin) {
         const reste = suivi.encore || 0;
         const justes = serie.reponses.filter(r => r.juste).length;
+        // (Lot « les retours », planche R-3 : le paquet joué, ils sont faits
+        // — « Encore des calculs du jour » dessous, s'il en reste, si tu veux.)
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
-          titre: reste ? "Mes calculs du jour" : "Tes calculs du jour sont faits.",
+          titre: "Tes calculs du jour sont faits.",
           score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
@@ -6148,7 +6366,19 @@
           ligne.append(dessinEtoile("perdue", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
           return ligne;
         });
-        $("result-suite").replaceChildren(...lignes, ...blocEtoilesDuJour(serie), ...basDeBilan(fin));
+        $("result-suite").replaceChildren(...lignes, ...blocEtoilesDuJour(serie), ...(reste && !MODE_PROF ? [boutonEncoreDuJour()] : []), ...basDeBilan(fin));
+      }
+      // « Encore des calculs du jour — si tu veux, un autre paquet » (planche
+      // R-3) : rien n'est imposé.
+      function boutonEncoreDuJour() {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "ck-encore-jour";
+        const petit = document.createElement("small");
+        petit.textContent = soude("si tu veux, un autre paquet");
+        bouton.append(document.createTextNode(soude("Encore des calculs du jour")), petit);
+        bouton.addEventListener("click", () => lancerDepuisCarte(lancerCalculsDuJour));
+        return bouton;
       }
 
       // Lot « réparations de l'audit » (planche RA-2, choix de Gwenaël du
@@ -6177,15 +6407,19 @@
         tete.append(fort, combien);
         bloc.append(tete);
         // D'abord celles qui reviennent demain, puis celles qui tiennent.
-        const demain = e => !e.monte || e.jours <= 1;
+        // (Lot « les retours », planche R-3 : « un calcul raté : il revient
+        // demain » — l'étoile garde sa place ; « tient » aussi pour une
+        // étoile qui reprend sa place sans monter.)
+        const tient = e => !e.rate && (e.monte || e.tient);
+        const demain = e => !tient(e) || e.jours <= 1;
         [...gardees.filter(demain), ...gardees.filter(e => !demain(e))].forEach(e => {
           const ligne = document.createElement("div");
-          ligne.className = `ck-etoile-jour${demain(e) ? " demain" : ""}`;
+          ligne.className = `ck-etoile-jour${e.rate || !tient(e) ? " demain" : ""}`;
           const nom = document.createElement("b");
           ecrireAvecFractions(nom, nomCompetence(e.module, e.niveau));
           const quand = document.createElement("span");
-          const debut = e.rate ? "un calcul raté" : e.monte ? "tient" : "juste, mais lent";
-          quand.append(soude(`${debut} :`), document.createElement("br"), soude(`revient ${e.monte ? dansCombien(e.jours) : "demain"}`));
+          const debut = e.rate ? "un calcul raté" : tient(e) ? "tient" : "juste, mais lent";
+          quand.append(soude(`${debut} :`), document.createElement("br"), soude(e.rate ? "il revient demain" : `revient ${tient(e) ? dansCombien(e.jours) : "demain"}`));
           ligne.append(dessinEtoile("gagnee", 26), nom, quand);
           bloc.append(ligne);
         });
@@ -6474,6 +6708,35 @@
         if (event.key === "Escape" && !$("carte-panneau").hidden) { event.preventDefault(); fermerPanneau(); }
       });
       $("prof-quitter").addEventListener("click", quitterModeProf);
+      // Le mode d'essai (planche R-4) : changer de jour recharge la page —
+      // une nouvelle séance, comme un élève qui revient. « Recommencer »
+      // efface le parcours d'essai (rien d'autre).
+      $("prof-essai").addEventListener("click", () => {
+        try { window.location.assign(`${window.location.pathname}?essai=1`); } catch (_) {}
+      });
+      function allerAuJourDEssai(decalage) {
+        try { stockageSession().setItem(CLE_ESSAI_JOUR, String(Math.max(0, Math.min(365, decalage)))); } catch (_) {}
+        try { window.location.reload(); } catch (_) {}
+      }
+      if (essaiActif) {
+        const date = new Date(`${jourCourant()}T12:00:00`).toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"});
+        $("essai-jour").textContent = soude(`Essai · jour ${DECALAGE_ESSAI + 1} (${date})`);
+      }
+      $("essai-quitter").addEventListener("click", () => {
+        try { stockageSession().removeItem(CLE_ESSAI_JOUR); } catch (_) {}
+        try { window.location.assign(window.location.pathname); } catch (_) {}
+      });
+      $("essai-suivant").addEventListener("click", () => allerAuJourDEssai(DECALAGE_ESSAI + 1));
+      $("essai-semaine").addEventListener("click", () => allerAuJourDEssai(DECALAGE_ESSAI + 7));
+      $("essai-recommencer").addEventListener("click", () => {
+        const s = stockageSession();
+        try {
+          const cles = [];
+          for (let i = 0; i < s.length; i += 1) { const cle = s.key(i); if (cle && cle.startsWith(PREFIXE_ESSAI)) cles.push(cle); }
+          cles.forEach(cle => s.removeItem(cle));
+        } catch (_) {}
+        allerAuJourDEssai(0);
+      });
       // Lot 1 : « 10 minutes » ou « 15 minutes », la durée réglée.
       // Lot 5e-A2 (décision prise en l'absence de Gwenaël, réversible) : la
       // phrase des ceintures suit les étages que l'élève voit — « Six

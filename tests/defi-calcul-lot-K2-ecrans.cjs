@@ -184,7 +184,7 @@ function phpPresent() {
     assert.equal(lu.lignes, 25, "24 élèves et « Gagnée par »");
     // (Lot correctif 28-11 : la classe simulée ne finit plus à la même ceinture.)
     assert.ok(lu.cases > 0 && lu.cases % 24 === 0, `une ligne d’étoiles par élève (${lu.cases})`);
-    assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*ratée au dernier retour[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
+    assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*une sorte à revoir[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
     assert.match(lu.peu, /^Moins de 3 séances cette semaine : /);
     assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Séances · 4 semaines", "Dernière activité"]);
     assert.match(lu.resume, /151 étoiles ouvertes dans l’appli, sur les 151 de la carte/);

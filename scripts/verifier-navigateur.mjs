@@ -188,6 +188,10 @@ export const RECETTES = [
   // Lot « réparations de l'audit élève » de Défi calcul (06/12/2026) : le bilan des étoiles du jour, l'étoile perdue en
   // pointillés, « Je m'entraîne » sans aide d'abord, deux tours par cas puis « On continue demain ».
   { fichier: "tests/defi-calcul-lot-reparations-audit-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « les retours » de Défi calcul (07/12/2026) : « 12 étoiles reviennent aujourd'hui », le paquet de 30 points
+  // (le nom de l'étoile, « Un autre pareil, pour vérifier. », les autres sortes), le bilan et « Encore des calculs
+  // du jour », la date du retour dans le panneau, le mode d'essai « Jour suivant ».
+  { fichier: "tests/defi-calcul-lot-retours-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot K2 de Défi calcul « le professeur » (28/11/2026) : l'onglet Défi calcul de « Ma classe » (À aider,
   // À reprendre en classe, la grille, Qui s'entraîne, le tableau), la fiche et sa feuille, le réglage en
   // ceintures, « Recommencer Défi calcul à zéro » défait par « Revenir à… » — sur le vrai serveur (PHP absent :

@@ -153,7 +153,7 @@ test("LA RÈGLE NEUVE — gagnée du premier coup à « Je tente » : boîte 4, 
   assert.deepEqual([ev.par, ev.duPremierCoup, ev.retour], ["tente", true, plus(7)], "l'événement le dit (la page écrit « dans une semaine »)");
   // Pas due avant 7 jours : ni le lendemain, ni le 6e jour.
   [1, 3, 6].forEach(n => assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: plus(n), maximum: 99}).length, 0, `rien de dû au jour ${n}`));
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: plus(7), maximum: 99}).length, 1, "due au 7e jour");
+  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: plus(7), maximum: 99}).filter(c => c.role !== "autre").length, 1, "due au 7e jour");
   const ecarts = [];
   let jour;
   for (let n = 0; n < 5; n += 1) { [p, jour] = reussir(p, "A1-1"); ecarts.push([etoile(p, "A1-1").b, P.ecartJours ? P.ecartJours(jour, etoile(p, "A1-1").e) : null]); }
@@ -268,16 +268,6 @@ test("le journal : `tests` compte les premiers retours À 7 JOURS (étoiles gagn
 });
 
 // ------------------------------------------------------------------ la charge
-
-test("la pile une semaine après : un élève qui gagne tout le CP du premier coup n'a aucun calcul du jour pendant 6 jours ; le 7e, un paquet de 10 au plus, le reste suit", () => {
-  let p = P.creerParcours();
-  for (let tour = 0; tour < 6; tour += 1) etage(1).forEach(cle => { const r = tenter(p, cle, J); if (!r.refuse) p = r.parcours; });
-  assert.ok(P.normaliserParcours(p).ceintures[0], "le CP en une séance");
-  for (let n = 1; n < 7; n += 1) assert.equal(P.etatSeance(p, CARTE, {aujourdhui: plus(n)}).obligatoire, 0, `jour ${n} : aucun calcul du jour`);
-  const s = P.etatSeance(p, CARTE, {aujourdhui: plus(7)});
-  assert.equal(s.obligatoire, 10, "le 7e jour : un paquet de 10");
-  assert.equal(s.encore, etage(1).length - 10, "le reste est dû, pas imposé");
-});
 
 test("marquer : chaque geste fait monter le compteur de l'étoile (« Je tente » réussi ou raté, J'apprends, un retour)", () => {
   let p = P.creerParcours();

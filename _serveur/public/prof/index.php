@@ -1178,7 +1178,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      (flex-wrap) — ils ne se chevauchent jamais (planche K2-4). */
   /* Lot K2 : « Où en est chacun », la grille. Une case par étoile, sept
      états lisibles en noir et blanc : plein foncé (a réussi un retour),
-     plein clair (gagnée), plein clair et tirets (ratée au dernier retour),
+     plein clair (gagnée), plein clair et tirets (une sorte à revoir),
      tirets (perdue), contour (essayée), contour et « ? » (à voir en
      classe), gris pâle (pas encore). Les prénoms restent à gauche quand la
      grille défile de côté. */
@@ -7245,7 +7245,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Les sept états d'une étoile dans la grille (le moteur, etatGrille), leurs
   // mots, et leur signe sur une feuille en noir et blanc.
   const ETATS_GRILLE = ["tenu", "gagnee", "rate", "perdue", "essai", "classe", "vide"];
-  const MOTS_GRILLE = {tenu: "a réussi un retour", gagnee: "gagnée", rate: "ratée au dernier retour", perdue: "perdue, à regagner",
+  const MOTS_GRILLE = {tenu: "a réussi un retour", gagnee: "gagnée", rate: "une sorte à revoir", perdue: "perdue, à regagner",
     essai: "essayée, pas encore gagnée", classe: "à voir en classe", vide: "pas encore"};
   const SIGNES_GRILLE = {tenu: "●", gagnee: "○", rate: "↻", perdue: "✗", essai: "◇", classe: "?", vide: "·"};
   // Une étoile que l'élève a (même ratée à son dernier retour : elle reste).
@@ -7962,7 +7962,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (e.arrets >= 3) return `J’apprends arrêté ${foisArrets(e.arrets)} : à voir en classe`;
       return `perdue ${foisPertes(e.perdues || 3)} : à voir en classe`;
     }
-    if (e.etat === "rate") return `ratée à son dernier retour · elle reste et revient ${quand(e.echeance) || "à sa prochaine séance"} ; ratée encore, elle part`;
+    // (Lot « les retours », relecture Codex : depuis le lot, seule une sorte
+    // ratée puis retrouvée met l'étoile dans cet état — elle ne descend pas.)
+    if (e.etat === "rate") return `une sorte ratée puis retrouvée · l’étoile reste et revient ${quand(e.echeance) || "à sa prochaine séance"} pour cette sorte ; deux erreurs de suite, elle part`;
     if (e.etat === "perdue") return `perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir)${e.perdues > 1 ? ` · perdue ${foisPertes(e.perdues)}` : ""}`;
     if (e.etat === "essai") {
       // (Le moteur compte les essais ratés jusqu'à 2 : au-delà, il en reste 2.)

@@ -101,11 +101,7 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
   const accueil = corps("renderCarte");
   assert.ok(accueil.includes('petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";'));
   assert.ok(accueil.includes('$("acc-but-texte").textContent = texteBut(s.but);'));
-  const avant = PAGE.match(/const texteAvant = n => (soude\([^\n]*\));/);
-  assert.ok(avant);
-  const texteAvant = new Function("n", "soude", `return ${avant[1]};`);
-  assert.equal(texteAvant(6, t => t), "Avant : tes 6 calculs du jour.");
-  assert.equal(texteAvant(1, t => t), "Avant : ton calcul du jour.");
+  // (Lot « les retours » : « Avant : tes calculs du jour, 4 minutes environ. » — tests/defi-calcul-lot-retours.test.mjs.)
   // Le but rendu par le moteur porte le nom de la ligne ; un élève neuf (tout
   // gagné du premier coup, la première semaine) n'a aucun calcul du jour.
   let p = P.creerParcours();
@@ -215,7 +211,7 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
   const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))).replace(/<\/?span[^>]*>/g, "")); // (lot 5e-A2 : la phrase des ceintures dans sa case)
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir : ils ne font pas monter l’étoile.",
     "6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     // (Lot « parcours d'une étoile » : J'apprends par cas, l'étoile à « Je tente ».)
     "On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
@@ -226,13 +222,13 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
 
 test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au moteur ; le 2e calcul de la même sorte ; plus d'exemple au premier retour", () => {
   // La page.
-  assert.ok(corps("noterRetour").includes("sorte: CORE.numeroDeSorte(calcul)"));
+  assert.ok(corps("noterRetour").includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));
   const serie = corps("repondreSerie");
-  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true}"), "le 2e calcul, tout de suite après le faux");
+  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true, memeFait: true}"), "le 2e calcul, tout de suite après le faux");
   const jour = corps("lancerCalculsDuJour");
   // (Lot V2c : CORE.calculDeRetour, avec la sorte rendue par le moteur.)
   assert.ok(jour.includes("{jour, empreinte, compteur, sorte: tire.sorte || 0}"), "le retour commence par la sorte rendue par le moteur");
-  assert.ok(jour.includes("{memeSorte: true,\n              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1)"), "le 2e calcul qui attendait");
+  assert.ok(jour.includes("{memeSorte: true, memeFait: true,\n              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1)"), "le 2e calcul qui attendait");
   assert.ok(!PAGE.includes("premierRetourSansLecon"), "la page ne demande plus l'exemple du premier retour");
   assert.ok(/if \(jour\) return false;/.test(corps("poserExemple")));
   // Le noyau : chaque niveau construit a ses sortes numérotées (1 à 60).
@@ -291,9 +287,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261206-6">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261206-6"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261206-6"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261207-1">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261207-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261207-1"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
