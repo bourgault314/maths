@@ -85,3 +85,55 @@ test("⏮ ⏭ dessinés : la pointe des triangles au milieu de la barre, dans le
     assert.match(s, /\.icoSaut ?\{[^}]*fill: ?currentColor/);
   }
 });
+
+/* « Résoudre » dans « Projeter » (07/12/2026). Demande de Gwenaël : comme au monde 2, ouvrir la
+   carte dans ÉquaBarre. Mais l'inconnue n'est pas toujours la tache : dans « Dessiner les jetons »,
+   un tirage sur deux donne le nombre de la tache et fait chercher les jetons visibles. Choix de
+   Gwenaël : le bouton dans la barre du haut (la carte ne bouge pas), visible tout le temps. */
+function fonctionsResoudre() {
+  const debut = petit.indexOf("const PROJ_EQUABARRE_URL");
+  const fin = petit.indexOf("function projResoudre()");
+  assert.ok(debut > 0 && fin > debut, "fonctions de « Résoudre » trouvées");
+  return new Function(`${petit.slice(debut, fin)}; return { projEquabarreDonnees, projEquabarreAdresse };`)();
+}
+
+test("« Résoudre » : dans la barre du haut, juste avant ◀, actif dès que la carte est affichée", () => {
+  const bloc = petit.slice(petit.indexOf("function renderProjeter"), petit.indexOf("function projAfficher"));
+  assert.match(bloc, /<button type="button" class="proj-btn proj-resoudre" id="projResoudre"[^>]*>Résoudre<\/button>` \+\s*`<button type="button" class="proj-btn" id="projPrec"/);
+  assert.match(bloc, /getElementById\('projResoudre'\)\.onclick = projResoudre;/);
+  // pas de condition sur projRevele : visible avant comme après le dévoilement
+  assert.match(petit, /getElementById\('projResoudre'\)\.disabled = !classique \|\| !state\[projIdx\];/);
+  assert.match(petit, /window\.open\(projEquabarreAdresse\(item\), '_blank', 'noopener'\)/);
+});
+
+test("« Résoudre » : l'inconnue est ce que l'on cherche (la tache, ou les jetons à dessiner)", () => {
+  const { projEquabarreDonnees, projEquabarreAdresse } = fonctionsResoudre();
+  // Compléter le schéma : 18 = 14 + tache (la carte de la capture de Gwenaël)
+  const a = projEquabarreDonnees({ mode: "find_hidden", clueGiven: "visible", total: 18, visible: 14, hiddenPerSplat: 4, numSplats: 1 });
+  assert.deepEqual(a.top, [{ type: "number", value: 18 }]);
+  assert.deepEqual(a.bottom, [{ type: "number", value: 14 }, { type: "x" }]);
+  assert.equal(a.unknownDisplay, "splat");
+  assert.equal(a.x, 4);
+  // le tirage « clueGiven » ne compte pas dans « Compléter le schéma »
+  assert.deepEqual(projEquabarreDonnees({ mode: "find_hidden", clueGiven: "hidden", total: 18, visible: 14, hiddenPerSplat: 4, numSplats: 1 }).bottom, a.bottom);
+  // trois taches, jetons visibles donnés : une case tache par tache
+  const b = projEquabarreDonnees({ mode: "construct", clueGiven: "visible", total: 17, visible: 5, hiddenPerSplat: 4, numSplats: 3 });
+  assert.deepEqual(b.bottom, [{ type: "number", value: 5 }, { type: "x" }, { type: "x" }, { type: "x" }]);
+  assert.equal(b.unknownDisplay, "splat");
+  assert.equal(b.x, 4);
+  // Dessiner les jetons, tache donnée : on cherche les jetons visibles → « ? » à gauche, la tache écrite
+  const c = projEquabarreDonnees({ mode: "construct", clueGiven: "hidden", total: 17, visible: 5, hiddenPerSplat: 4, numSplats: 3 });
+  assert.deepEqual(c.bottom, [{ type: "x" }, { type: "number", value: 4 }, { type: "number", value: 4 }, { type: "number", value: 4 }]);
+  assert.equal(c.unknownDisplay, "question");
+  assert.equal(c.x, 5);
+  // tache donnée, aucun jeton visible : la seule barre qui ait une inconnue (celle de la tache)
+  const d = projEquabarreDonnees({ mode: "construct", clueGiven: "hidden", total: 8, visible: 0, hiddenPerSplat: 4, numSplats: 2 });
+  assert.deepEqual(d.bottom, [{ type: "x" }, { type: "x" }]);
+  assert.equal(d.x, 4);
+  // toujours la convention d'ÉquaBarre import (bas = haut) et une adresse que la page sait lire
+  for (const p of [a, b, c, d]) assert.equal(p.lhsSide, "bottom");
+  const adresse = projEquabarreAdresse({ mode: "construct", clueGiven: "hidden", total: 17, visible: 5, hiddenPerSplat: 4, numSplats: 3 });
+  assert.match(adresse, /^\.\/equabarre\.html#data=[A-Za-z0-9_-]+$/);
+  const lu = JSON.parse(Buffer.from(adresse.split("#data=")[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+  assert.deepEqual(lu, c);
+});
