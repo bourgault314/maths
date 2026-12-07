@@ -1035,6 +1035,54 @@ async function scenarioTonnes(navigateur, base, taille) {
   assert.deepEqual(erreurs, []);
   await contexte.close();
 }
+// « Je m'entraîne » sur une étoile gagnée (07/12/2026, comme Défi calcul) :
+// le panneau propose « Je m'entraîne » et « Revoir la leçon » ; une série
+// au hasard, sans aide ; après une erreur, la correction puis une pareille ;
+// à la fin « Ton étoile ne change pas », et rien n'a bougé dans le parcours.
+async function scenarioEntraine(navigateur, base, taille) {
+  const vrai = P.gagner(P.creer(), "R1", P.ajouterJours(JOUR, -1), {parTente: true, faits: G.faitsEtoile("R1"), parJour: CARTE.etoile("R1").parCoeur}).parcours;
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: vrai});
+  const ou = `${taille.nom} je m'entraîne`;
+  await toucherEtoile(page, "R1");
+  const boutons = (await page.locator("#voile .btn").allTextContents()).map(t => t.trim());
+  assert.deepEqual(boutons, ["Je m'entraîne", "Revoir la leçon"], `${ou} : les deux choix d'une étoile gagnée`);
+  await tientEntier(page, `${ou}, le panneau`);
+  await capture(page, taille, "80-etoile-gagnee-panneau");
+  const avant = JSON.stringify(await stocke(page));
+  await bouton(page, "Je m'entraîne");
+  const total = Number((await page.locator(".bseance .chip").textContent()).split("/")[1]);
+  assert.equal(total, CARTE.etoile("R1").questions, `${ou} : les questions d'un « Je tente »`);
+  // La première fausse : la correction tout de suite, puis une pareille.
+  const q1 = await repondre(page, false);
+  assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count() > 0 || await page.locator("#cadre .verd.ko").count() > 0, true, `${ou} : la correction après l'erreur`);
+  await tientEntier(page, `${ou}, la correction`);
+  await capture(page, taille, "81-je-m-entraine-correction");
+  await page.locator("#cadre .action").click();
+  await page.waitForTimeout(80);
+  assert.equal((await page.locator(".bseance .chip").textContent()).trim(), "Une pareille", `${ou} : une pareille après l'erreur`);
+  const q2 = await ici(page);
+  assert.equal(q2.sorteEtoile, q1.sorteEtoile, `${ou} : la pareille est de la même sorte`);
+  assert.notEqual(q2.cle, q1.cle, `${ou} : la pareille est une autre question`);
+  await tientEntier(page, `${ou}, la pareille`);
+  await capture(page, taille, "82-je-m-entraine-pareille");
+  await repondre(page);
+  for (let k = 1; k < total; k += 1) {
+    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}/${total}`, `${ou} : question ${k + 1}`);
+    await tientEntier(page, `${ou}, question ${k + 1}`);
+    await repondre(page);
+  }
+  await page.waitForSelector("#cadre .titre-fin");
+  assert.equal((await page.locator("#cadre .titre-fin").textContent()).startsWith("Entraînement fini."), true);
+  assert.equal(await page.locator("#cadre .verd.neutre").getByText("Ton étoile ne change pas.").count(), 1);
+  await tientEntier(page, `${ou}, la fin`);
+  await capture(page, taille, "83-je-m-entraine-fin");
+  const apres = await stocke(page);
+  const sansTemps = x => { const c = JSON.parse(typeof x === "string" ? x : JSON.stringify(x)); delete c.seances; delete c.temps; return JSON.stringify([c.etoiles, c.faits, c.ceintures]); };
+  assert.equal(sansTemps(apres), sansTemps(avant), `${ou} : rien ne bouge dans les étoiles`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
@@ -1052,6 +1100,7 @@ async function scenarioTonnes(navigateur, base, taille) {
       await scenarioRetourComplet(navigateur, base, taille);
       await scenarioParCoeur(navigateur, base, taille);
       await scenarioEssai(navigateur, base, taille);
+      await scenarioEntraine(navigateur, base, taille);
       await scenarioNeuveParJour(navigateur, base, taille);
       await scenarioBrevet(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);

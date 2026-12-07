@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261207-reperes">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261207-validation">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -89,14 +89,14 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261207-reperes"></script>
-  <script src="./conversions_generateurs.js?v=20261207-reperes"></script>
-  <script src="./defi_conversions_parcours.js?v=20261207-reperes"></script>
-  <script src="./defi_conversions_aides.js?v=20261207-reperes"></script>
+  <script src="./conversions_carte.js?v=20261207-validation"></script>
+  <script src="./conversions_generateurs.js?v=20261207-validation"></script>
+  <script src="./defi_conversions_parcours.js?v=20261207-validation"></script>
+  <script src="./defi_conversions_aides.js?v=20261207-validation"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_conversions_suivi.js?v=20261207-reperes"></script>
+  <script src="./defi_conversions_suivi.js?v=20261207-validation"></script>
   <script>
   (function () {
     "use strict";
@@ -700,7 +700,9 @@
         boite.appendChild(choix(["Voir cette étoile", "", () => ouvrirPanneau(avant.code)]));
       } else if (x.etat === "gagnee") {
         boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));
-        boite.appendChild(choix(["Revoir la leçon", "cl", () => jApprends(code), "Rien ne change pour ton étoile."]));
+        // (07/12/2026 : « Je m'entraîne », une série au hasard, comme Défi
+        // calcul ; « Revoir la leçon », J'apprends en entier.)
+        boite.appendChild(choix(["Je m'entraîne", "", () => jeMEntraine(code), "Sans risque pour ton étoile."], ["Revoir la leçon", "cl", () => jApprends(code), "On te montre, puis tu t'entraînes."]));
       } else {
         if (x.perdue) boite.appendChild(el("p", "ce-phrase", "Cette étoile est partie. Tu peux la regagner."));
         boite.appendChild(choix(tente, apprends));
@@ -2625,6 +2627,88 @@
       ajouter(bouton("J'apprends →", "", suiteOuFin(() => jApprends(code))));
       const duo = el("div", "duo");
       duo.append(bouton("Je retente", "cl", suiteOuFin(() => jeTente(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      ajouter(duo);
+    }
+
+    // « Je m'entraîne » sur une étoile gagnée (07/12/2026, Gwenaël : « dans
+    // Défi calcul, quand une étoile est validée, on peut quand même refaire,
+    // ça joue pas sur l'étoile »). Comme le « Je m'entraîne » de Défi
+    // calcul : les questions d'un « Je tente » tiré au hasard, sans aide ;
+    // après une erreur, la correction tout de suite, puis une question
+    // pareille (la même sorte, une autre réponse), seul. Rien ne bouge dans
+    // les étoiles ni dans les boîtes ; le temps compte dans la séance.
+    function jeMEntraine(code) {
+      const e = CARTE.etoile(code);
+      const questions = questionsTente(code);
+      const total = questions.length;
+      if (!total) { accueil(); return; }
+      const prises = [...etat.vues].concat(questions.flatMap(q => [q.cle, cleDe(q)]));
+      const resultats = [];
+      const erreurs = [];
+      let hauteurQ = 0;
+      let hauteurZone = 0;
+      etat.lecon = null;
+      top();
+      const consigne = (zone, pareille) => {
+        remplirZone(zone, "info fixe centre");
+        zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
+        zone.appendChild(texteLignes("calme", T(pareille ? "Une pareille, seul." : "Sans aide. Ton étoile ne change pas.")));
+      };
+      const poser = (qn, pareille) => {
+        const i = resultats.length;
+        const ui = ecranQuestion({petit: e.nom, titre: "Je m'entraîne", chip: pareille ? "Une pareille" : `${i + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        cadre.classList.add("bas-court");
+        if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
+        if (!hauteurZone) {
+          hauteurZone = mesurerZone(ui.zone, [z => consigne(z, false)].concat(questions.map(x => z => remplirErreurZone(z, x))));
+          cadre.style.setProperty("--z-h", `${hauteurZone}px`);
+        }
+        interroger(ui, qn, {
+          avant(zone) { consigne(zone, pareille); },
+          apres: {montrerBon: true, fait(v) {
+            noterSeance();
+            if (!pareille) resultats.push(v.juste);
+            if (!v.juste && !pareille) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
+            if (v.juste) {
+              consigne(ui.zone, pareille);
+              ui.action.disabled = true;
+              apresDelai(suivante, 500);
+              return;
+            }
+            // (Après une erreur : la correction, puis une pareille ; après
+            // une pareille ratée : la correction, et on continue.)
+            const d = pareille ? null : deuxiemeQuestion(code, 0, qn, prises);
+            if (d) prises.push(d.cle, cleDe(d));
+            remplirErreur(ui, qn, v.retour, choisi(qn, v), casesSerie(resultats, total, -1), {neutre: v.jnsp});
+            ui.action.style.visibility = "";
+            ui.action.textContent = "Suivant →";
+            ui.action.disabled = false;
+            ui.action.onclick = d ? () => poser(d, true) : suivante;
+          }}
+        });
+      };
+      const suivante = () => {
+        if (resultats.length >= total) { finEntraine(code, resultats, erreurs); return; }
+        poser(questions[resultats.length], false);
+      };
+      suivante();
+    }
+    function finEntraine(code, resultats, erreurs) {
+      const e = CARTE.etoile(code);
+      const total = resultats.length;
+      const justes = resultats.filter(Boolean).length;
+      ecranQuestionFin(e.nom, "Je m'entraîne");
+      const t = el("div", "titre-fin", "Entraînement fini.");
+      t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} du premier coup sur ${total}`)));
+      ajouter(t, casesSerie(resultats, total, -1));
+      if (erreurs.length) {
+        const defile = el("div", "ecran-defile");
+        defile.append(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
+        ajouter(defile);
+      }
+      ajouter(el("div", "verd neutre", "Ton étoile ne change pas."));
+      const duo = el("div", "duo");
+      duo.append(bouton("Je m'entraîne encore", "cl", suiteOuFin(() => jeMEntraine(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       ajouter(duo);
     }
 

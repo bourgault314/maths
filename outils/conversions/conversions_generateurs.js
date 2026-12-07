@@ -15243,7 +15243,31 @@
   // plus sûre qu'elle a ; s'il y en a trop peu (moins de 6), la suivante
   // s'ajoute. Deux choix : seulement si `deuxChoix` (l'étoile n'a rien
   // d'autre).
+  // (07/12, Gwenaël : « jamais j'ai eu à deviner des objets ». « Qu'est-ce
+  // qui pèse environ 1 kg ? » demande l'autre sens — la mesure, puis
+  // l'objet : une compétence à part, pas une forme plus facile de « Relie ».
+  // Elle compte comme une question où l'on écrit.)
+  const SENS_INVERSE = new Set(["repere-quoi"]);
+  // (07/12, suite : « Un paquet de riz pèse … kg » — la réponse est 1 pour
+  // presque tous les premiers repères : écrire ce nombre ne prouve rien.
+  // Pour un repère qui vaut 1, c'est l'UNITÉ qu'on demande (« Un trombone
+  // pèse environ 1 … » : g, kg ou t), et elle compte comme une question
+  // où l'on écrit.)
+  const vautUn = x => { const d = x.donnees || {}; const r = d.type === "repere" && d.repere ? CARTE.repere(d.repere) : null; return Boolean(r && String(r.nombre) === "1"); };
+  // (Et « Relie » trois repères de grandeurs différentes — 1 m, 1 kg,
+  // 1 L — se fait avec les unités seules : écarté dès qu'il existe des
+  // « Relie » d'une seule grandeur, dans « Je tente », les retours, la
+  // pareille de « Je m'entraîne ».)
+  const relieMele = x => (x.donnees || {}).type === "associer" && Array.isArray(x.donnees.reperes)
+    && new Set(x.donnees.reperes.map(r => (CARTE.repere(r) || {}).grandeur)).size > 1;
+  const sansTrivial = liste => {
+    const l = liste.filter(x => !trivial(x));
+    return l.some(x => (x.donnees || {}).type === "associer" && !relieMele(x)) ? l.filter(x => !relieMele(x)) : l;
+  };
+  const trivial = x => vautUn(x) && (x.donnees.sorte === "saisie" || x.donnees.sorte === "valeur");
+  const rangPosable = x => (SENS_INVERSE.has((x.donnees || {}).type) || (vautUn(x) && x.donnees.sorte === "unite") ? 0 : rangForme(x));
   function posables(liste, deuxChoix, besoin = 6) {
+    const rangForme = rangPosable;
     const permis = liste.filter(x => rangForme(x) < 3 || deuxChoix);
     let garde = [];
     for (let rang = 0; rang <= 3 && new Set(garde.map(baseDe)).size < besoin; rang += 1) garde = garde.concat(permis.filter(x => rangForme(x) === rang));
@@ -15260,7 +15284,7 @@
     // Deux choix : seulement pour une étoile tout en choix dont une sorte
     // n'a que cela (R9).
     const deux = id => etoile.toutChoix && v[id].length > 0 && v[id].every(x => rangForme(x) === 3);
-    const groupes = etoile.sortes.map(ids => ({ids, rare: false, parId: ids.map(id => posables(v[id], deux(id), besoin))}));
+    const groupes = etoile.sortes.map(ids => ({ids, rare: false, parId: ids.map(id => posables(sansTrivial(v[id]), deux(id), besoin))}));
     const rares = etoile.rares.map(r => {
       if (!r.includes(".")) return {ids: [r], rare: true, parId: [posables(v[r], false)]};
       const [autre, id] = r.split(".");
@@ -15331,6 +15355,125 @@
   // à 9 questions (par cœur : une question par fait ; tout en choix : 8).
   // Même graine, même « Je tente » ; la graine se tire par élève et par
   // essai. [] si l'étoile n'existe pas.
+  // UN « JE TENTE » DE REPÈRES (07/12/2026, Gwenaël : « j'ai pas
+  // l'impression de connaître mes repères, ils sont pas tous tombés »).
+  // Avant : 4 « lire la règle » sur 10, 3 noms d'unités, 3 questions de
+  // repères, jamais « Qu'est-ce qui… ? » ; les dix repères ensemble une
+  // fois sur 300. Maintenant :
+  //  - CHAQUE repère de l'étoile au moins une fois (« Relie » en couvre
+  //    trois : juste assez de « Relie » pour tout couvrir) ;
+  //  - les deux sens : au moins deux « Qu'est-ce qui… ? » (la mesure,
+  //    puis l'objet) et au moins un nombre à écrire ;
+  //  - une sorte qui n'est pas un fait (lire la règle, ranger des aires) :
+  //    une question ; les noms des unités : deux (un nom, un symbole) ;
+  //    un cas rare : un.
+  const R_NOM = f => f.startsWith("r:") && f.endsWith(":nom");
+  const R_REPERE = f => f.startsWith("r:") && !f.endsWith(":nom");
+  // Les questions de repères des six viviers de l'étape (et celles de
+  // `grp`, le tirage en cours) : un seul vivier n'a pas toujours un
+  // « Relie » de chaque grandeur, ni une question pour chaque repère.
+  function reperesDesViviers(etoile, grp) {
+    const tous = [];
+    const vues = new Set();
+    for (let v = 0; v < VIVIER.variantes; v += 1) {
+      const g = sortesPretes(etoile, v).find(p => p.ids.includes("repere"));
+      [grp].concat(g ? [g] : []).forEach(p => p.parId.flat().forEach(x => { if (!vues.has(x.cle)) { vues.add(x.cle); tous.push(x); } }));
+    }
+    return tous;
+  }
+  const UNE_SEULE = {R1: ["regle"]};
+  function tenteReperes(etoile, pretes, rng) {
+    const n = etoile.questions;
+    const normales = pretes.filter(p => !p.rare);
+    const rares = pretes.filter(p => p.rare).slice(0, 1);
+    const grp = normales.find(p => p.ids.includes("repere"));
+    const unFait = x => faitsDe(x).some(f => !f.startsWith("q:"));
+    const aPart = normales.filter(p => p !== grp && !p.parId.flat().some(unFait));
+    const noms = normales.filter(p => p !== grp && !aPart.includes(p));
+    const reps = faitsParCoeur(etoile).filter(R_REPERE);
+    const tous = reperesDesViviers(etoile, grp);
+    const repsDe = x => faitsDe(x).filter(R_REPERE);
+    const k = n - aPart.reduce((t, p) => t + ((UNE_SEULE[etoile.code] || []).includes(p.ids.join("+")) ? 1 : 2), 0) - rares.length - 2 * noms.length;
+    // (« Relie » trois objets de grandeurs différentes — 1 m, 1 kg, 1 L —
+    // se fait avec les unités seules, sans connaître un seul repère : on ne
+    // relie que des objets de la MÊME grandeur, un « Relie » par grandeur
+    // quand il y a la place.)
+    const grandeurDuFait = f => (CARTE.repere(f.slice(2)) || {}).grandeur;
+    const uneGrandeur = x => new Set(repsDe(x).map(grandeurDuFait)).size === 1;
+    const tousRelier = tous.filter(x => x.forme === "associer");
+    const relier = tousRelier.some(uneGrandeur) ? tousRelier.filter(uneGrandeur) : tousRelier;
+    const nbGrandeurs = new Set(reps.map(grandeurDuFait)).size;
+    const nbRelier = relier.length ? Math.max(1, Math.min(k - 4, Math.max(nbGrandeurs, Math.ceil((reps.length - k) / 2)))) : 0;
+    const nbQuoi = k - nbRelier >= 7 ? 3 : 2;
+    const seul = (rep, type) => tous.filter(x => x.forme !== "associer" && repsDe(x).length === 1 && repsDe(x)[0] === rep && (!type || (x.donnees || {}).type === type || (x.donnees || {}).sorte === type));
+    let meilleur = null;
+    for (let essai = 0; essai < 40; essai += 1) {
+      const prises = [];
+      const vus = new Set();
+      const seuls = new Set();
+      const libre = x => !prises.some(y => baseDe(y) === baseDe(x));
+      const prendre = (x, p) => { const c = copieDe(x); c.sorteEtoile = p.ids.join("+"); c.rare = p.rare; prises.push(c); faitsDe(x).forEach(f => vus.add(f)); };
+      // « Relie » : trois repères neufs, sinon le plus de neufs.
+      for (let i = 0; i < nbRelier; i += 1) {
+        const libres = relier.filter(libre);
+        if (!libres.length) break;
+        // (Trois repères neufs, et une grandeur pas encore reliée.)
+        const reliees = new Set(prises.filter(x => x.forme === "associer").flatMap(x => repsDe(x).map(grandeurDuFait)));
+        const neufs = x => repsDe(x).filter(f => !vus.has(f)).length * 2 + (reliees.has(grandeurDuFait(repsDe(x)[0])) ? 0 : 1);
+        const m = Math.max(...libres.map(neufs));
+        prendre(choisir(rng, libres.filter(x => neufs(x) === m)), grp);
+      }
+      // Les questions d'un seul repère : d'abord ceux qui ne sont pas encore
+      // tombés ; les « Qu'est-ce qui… ? » d'abord, puis le nombre écrit.
+      let quoi = 0;
+      let ecrit = 0;
+      const ordre = melanger(rng, reps.filter(f => !vus.has(f))).concat(melanger(rng, reps.filter(f => vus.has(f))));
+      for (const rep of ordre) {
+        if (prises.length >= k) break;
+        if (seuls.has(rep)) continue;
+        const veut = quoi < nbQuoi && seul(rep, "repere-quoi").some(libre) ? "repere-quoi" : null;
+        // (Puis le nombre à écrire ; pour un repère qui vaut 1, l'unité.)
+        const liste = (veut ? seul(rep, veut).filter(libre) : []).concat(seul(rep, "saisie").filter(libre), seul(rep, "unite").filter(libre), seul(rep, null).filter(libre));
+        if (!liste.length) continue;
+        // (La première façon voulue qui existe, tirée parmi ses questions.)
+        const x = choisir(rng, liste.filter(y => (y.donnees || {}).type === (liste[0].donnees || {}).type && (y.donnees || {}).sorte === (liste[0].donnees || {}).sorte));
+        if ((x.donnees || {}).type === "repere-quoi") quoi += 1;
+        else if (x.forme === "phrase" || (x.donnees || {}).sorte === "unite") ecrit += 1;
+        seuls.add(rep);
+        prendre(x, grp);
+      }
+      const couverts = reps.filter(f => vus.has(f)).length;
+      const note = couverts * 100 + Math.min(quoi, nbQuoi) * 10 + Math.min(ecrit, 1);
+      if (!meilleur || note > meilleur.note) meilleur = {note, prises};
+      if (couverts === reps.length && quoi >= nbQuoi && ecrit >= 1) break;
+    }
+    const prises = meilleur ? meilleur.prises : [];
+    const libre = x => !prises.some(y => baseDe(y) === baseDe(x));
+    const ajouter = (p, garde = () => true) => {
+      const liste = p.parId.flat().filter(x => libre(x) && garde(x));
+      if (!liste.length) return false;
+      const c = copieDe(choisir(rng, liste));
+      c.sorteEtoile = p.ids.join("+");
+      c.rare = p.rare;
+      prises.push(c);
+      return true;
+    };
+    // Les noms des unités : deux, un nom et un symbole, deux unités.
+    noms.forEach(p => {
+      const sens = x => (x.donnees || {}).sens || "";
+      ajouter(p);
+      const premier = prises[prises.length - 1];
+      const autre = x => sens(x) !== sens(premier) && !faitsDe(x).some(f => faitsDe(premier).includes(f));
+      if (!ajouter(p, autre)) ajouter(p);
+    });
+    // (Une sorte à part a deux questions — une seule, une erreur permise,
+    // se gagnerait au hasard : « ranger des aires » de R8 —, sauf la règle
+    // de « Mes premiers repères », une seule : les 10 questions choisies
+    // par Gwenaël le 07/12.)
+    aPart.forEach(p => { ajouter(p); if (!(UNE_SEULE[etoile.code] || []).includes(p.ids.join("+"))) ajouter(p); });
+    rares.forEach(p => ajouter(p));
+    return prises;
+  }
   function tente(code, {graine = 1} = {}) {
     const etoile = CARTE.etoile(code);
     if (!etoile || !ETAPES[etoile.etape]) return [];
@@ -15344,8 +15487,15 @@
     // les sortes tout en choix ; les rares ; puis de nouveau les sortes
     // s'il manque des questions (celles à choix d'abord).
     const plan = [];
+    // (07/12 : une étoile de repères a son propre tirage, `tenteReperes`.)
+    if (etoile.parCoeur && normales.some(p => p.ids.includes("repere"))) return marquer(entrelacer(rng, tenteReperes(etoile, pretes, rng)), etoile);
     if (etoile.parCoeur) {
-      for (let i = 0; plan.length < n - Math.min(rares.length, 1); i += 1) plan.push({p: normales[i % normales.length], tour: Math.floor(i / normales.length)});
+      // (07/12 : la question en trop d'un tour incomplet allait toujours à
+      // la première sorte de la liste — « combien de fois » de P1, 4 sur 10.
+      // Les sortes qui n'ont que des questions à choix passent en dernier.)
+      const aChoix = p => p.parId.flat().every(x => rangPosable(x) > 0);
+      const tour = normales.filter(p => !aChoix(p)).concat(normales.filter(aChoix));
+      for (let i = 0; plan.length < n - Math.min(rares.length, 1); i += 1) plan.push({p: tour[i % tour.length], tour: Math.floor(i / tour.length)});
       rares.slice(0, 1).forEach(p => plan.push({p, tour: 0}));
     } else {
       [0, 1].forEach(tour => normales.forEach(p => plan.push({p, tour})));
@@ -15362,6 +15512,8 @@
     const prises = [];
     const faits = new Set();
     const gabarits = new Set();
+    const grandeurs = new Set();
+    const grandeurQ = x => { const d = x.donnees || {}; return x.grandeur || (typeof d.de === "string" && grandeurDe(d.de)) || (typeof d.grande === "string" && grandeurDe(d.grande)) || null; };
     const libre = x => !prises.some(y => y.cle === x.cle || baseDe(y) === baseDe(x));
     const sousPlafond = x => { const r = regleDe(x); return !r || (regles[r] || 0) < plafond; };
     const faitNeuf = x => faitsDe(x).some(f => !faits.has(f));
@@ -15387,6 +15539,10 @@
         // (La variété d'abord : une situation pas encore posée, une
         // réponse pas encore donnée ; puis le degré — la question courante,
         // puis la difficile, la plus facile seulement s'il n'y a qu'elle.)
+        // (07/12 : par cœur, une grandeur pas encore demandée d'abord — « Ce
+        // que veulent dire les préfixes » ne parlait que des masses une fois
+        // sur deux.)
+        if (etoile.parCoeur) candidates = preferer(candidates, x => { const g = grandeurQ(x); return !g || !grandeurs.has(g); }, 1);
         candidates = preferer(candidates, x => !gabarits.has(gabaritDe(x)), 8);
         candidates = preferer(candidates, x => !prises.some(y => reponseDe(y) === reponseDe(x)));
         if (!etoile.parCoeur) {
@@ -15428,6 +15584,7 @@
       if (r) regles[r] = (regles[r] || 0) + 1;
       faitsDe(choisie).forEach(f => faits.add(f));
       gabarits.add(gabaritDe(choisie));
+      if (grandeurQ(choisie)) grandeurs.add(grandeurQ(choisie));
       choisie.sorteEtoile = nom(de);
       choisie.rare = de.rare;
       prises.push(choisie);
@@ -15566,13 +15723,13 @@
       const unFait = x => faitsDe(x).some(f => !f.startsWith("q:"));
       const aPart = normales.filter(p => !p.parId.flat().some(unFait)).concat(pretes.filter(p => p.rare));
       const combien = Math.max(1, Math.min(etoile.parCoeur - aPart.length, univers.length));
-      const depart = (numero * combien) % (univers.length || 1);
       // (La fenêtre avance de `parCoeur` faits par retour ; une question
       // qui en demande plusieurs — associer trois repères — en couvre
       // d'autres : la fenêtre continue alors plus loin, jusqu'à `parCoeur`
       // questions ou jusqu'au dernier fait.)
-      for (let i = 0; i < univers.length && prises.length < combien; i += 1) {
-        const fait = univers[(depart + i) % univers.length];
+      const parcourir = (liste, depart, jusqua) => {
+      for (let i = 0; i < liste.length && prises.length < jusqua; i += 1) {
+        const fait = liste[(depart + i) % liste.length];
         if (demandes.has(fait)) continue;
         // La sorte change d'une question à l'autre ; d'abord une question
         // dont aucun fait n'a déjà été demandé.
@@ -15580,7 +15737,10 @@
         for (let o = 0; o < normales.length && !choisie; o += 1) {
           const p = normales[(numero + prises.length + o) % normales.length];
           if (aPart.includes(p)) continue;
-          let candidates = p.parId.flat().filter(x => faitsDe(x).includes(fait) && !interdites.has(x.cle) && !interdites.has(baseDe(x))
+          // (07/12 : les repères, dans les six viviers — sinon un repère
+          // sans question dans ce vivier ne revenait pas.)
+          const liste = p.ids.includes("repere") ? reperesDesViviers(etoile, p) : p.parId.flat();
+          let candidates = liste.filter(x => faitsDe(x).includes(fait) && !interdites.has(x.cle) && !interdites.has(baseDe(x))
             && !prises.some(y => baseDe(y) === baseDe(x)));
           if (!candidates.length) continue;
           candidates = preferer(candidates, x => faitsDe(x).every(f => !demandes.has(f)), 1);
@@ -15592,6 +15752,17 @@
         faitsDe(choisie).forEach(f => demandes.add(f));
         prises.push(choisie);
       }
+      };
+      // (07/12, Gwenaël : un retour de « Mes premiers repères » posait 6
+      // noms d'unités sur 11 questions. Dans une étoile de repères, les noms
+      // des unités ont deux questions au plus, les repères le reste.)
+      const nomsF = univers.filter(R_NOM);
+      const autresF = univers.filter(f => !R_NOM(f));
+      const nbNoms = normales.some(p => p.ids.includes("repere")) && nomsF.length && autresF.length ? Math.min(2, combien - 1) : 0;
+      if (nbNoms) {
+        parcourir(autresF, (numero * (combien - nbNoms)) % autresF.length, combien - nbNoms);
+        parcourir(nomsF, (numero * nbNoms) % nomsF.length, prises.length + nbNoms);
+      } else parcourir(univers, (numero * combien) % (univers.length || 1), combien);
       const faites = entrelacer(rng, prises);
       prises.length = 0;
       aPart.forEach(p => tirer(p, tour));

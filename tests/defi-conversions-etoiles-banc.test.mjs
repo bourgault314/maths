@@ -47,6 +47,12 @@ const PETITS = new Set(["R1", "R2", "P1", "D2", "R3", "R4", "R5", "R6", "P2", "P
 // réponses proposées). Les 4 étoiles tout en choix n'y sont plus : aucune
 // erreur n'y est permise (Gwenaël, 05/12).
 const DEVINABLES = new Set(["P2"]);
+// Les sortes « à côté » d'une étoile, qui n'ont qu'une ou deux questions et
+// ne comptent pas dans « une sorte au hasard » : dans « Mes premiers
+// repères », la règle à lire (1 question) et les noms des unités (2) — les
+// 10 questions choisies par Gwenaël le 07/12/2026 ; l'étoile porte sur les
+// repères, qui tombent tous, et ceux-là ne se devinent pas.
+const A_COTE = {R1: ["regle", "nom"]};
 
 test("le banc : 200 « Je tente » par étoile — le hasard ne gagne pas, les questions ne reviennent pas trop", () => {
   const bilan = [];
@@ -60,7 +66,7 @@ test("le banc : 200 « Je tente » par étoile — le hasard ne gagne pas, les q
       s.forEach(q => { const k = q.cleBase || q.cle; vues[k] = (vues[k] || 0) + 1; });
       const ps = s.map(auHasard);
       toutAuHasard += chance(ps, e.fauxPermis);
-      const sortes = [...new Set(s.filter(q => !q.rare).map(q => q.sorteEtoile))];
+      const sortes = [...new Set(s.filter(q => !q.rare && !(A_COTE[code] || []).includes(q.sorteEtoile)).map(q => q.sorteEtoile))];
       uneSorteAuHasard += Math.max(...sortes.map(id => chance(s.map((q, i) => (q.sorteEtoile === id ? ps[i] : 1)), e.fauxPermis)));
     }
     const max = Math.max(...Object.values(vues)) / N;
