@@ -287,7 +287,14 @@
     // exacte (« = ») : jamais « = » pour un repère approché.
     {code: "l13", grandeur: "longueur", etape: "R1", objet: "La hauteur de la poignée de la porte", valeur: "environ 1 m", debut: "La poignée de la porte est à environ", nombre: "1", unite: "m", fin: "du sol"},
     {code: "l14", grandeur: "longueur", etape: "R1", objet: "10 terrains de foot bout à bout", valeur: "environ 1 km", debut: "10 terrains de foot bout à bout mesurent environ", nombre: "1", unite: "km", fin: ""},
-    {code: "l15", grandeur: "longueur", etape: "R1", objet: "La largeur de ma main", valeur: "environ 1 dm (10 cm)", debut: "Ma main a une largeur d'environ", nombre: "1", unite: "dm", fin: ""}
+    {code: "l15", grandeur: "longueur", etape: "R1", objet: "La largeur de ma main", valeur: "environ 1 dm (10 cm)", debut: "Ma main a une largeur d'environ", nombre: "1", unite: "dm", fin: ""},
+    // Repères et relations (07/12/2026, Gwenaël en jouant : « il faut des
+    // repères pour le litre, le décilitre… pour dire 1 litre, c'est tant de
+    // décilitres »). Le décilitre est au programme du CE2 et n'avait pas de
+    // repère : le petit gobelet en plastique (environ 10 cL). C'est lui qui
+    // montre 1 L = 10 dL dans « Les relations des bases » (la brique remplit
+    // 10 gobelets). Dessin provisoire de Claude, à refaire avec les autres.
+    {code: "c8", grandeur: "contenance", etape: "R1", objet: "Un petit gobelet", valeur: "environ 1 dL (10 cL)", debut: "Un petit gobelet en plastique contient environ", nombre: "1", unite: "dL", fin: ""}
   ];
   // Lot 3b-2 : chaque repère a son illustration (conversions-reperes/,
   // dessinées par ChatGPT d'après les planches du lot 3b, découpées par
@@ -380,7 +387,10 @@
           aide: {type: "repere", repere: "c2"}, geste: "Regarde l'étiquette d'une canette : 33 cL."},
         {etiquette: "Je vois", question: {avant: "Une brique de lait contient", reponse: "1", apres: "L"},
           consigne: "Les contenances : un repère pour chaque unité.",
-          aide: {type: "repere", repere: "c3"}, geste: "Prends une brique de lait : elle contient 1 L."}
+          aide: {type: "repere", repere: "c3"}, geste: "Prends une brique de lait : elle contient 1 L."},
+        {etiquette: "Je vois", question: {avant: "Un petit gobelet en plastique contient environ", reponse: "1", apres: "dL"},
+          consigne: "Les contenances : un repère pour chaque unité.",
+          aide: {type: "repere", repere: "c8"}, geste: "Remplis un petit gobelet d'eau : environ 1 dL."}
       ],
       // Lot A2 ter (choix de Gwenaël, le 13/11 : « ça fait beaucoup à lire
       // là-haut ; on laisse que les trucs que tu as mis en dessous ») : les
@@ -389,7 +399,7 @@
       cahier: "Je les note dans mon cahier et je les apprends par cœur.",
       // (Après À toi, la même liste revient : on la relit.)
       cahierApres: "Je relis mes repères dans mon cahier.",
-      reperes: ["l1", "l10", "l15", "l13", "l14", "m7", "m4", "m6", "c2", "c3"]
+      reperes: ["l1", "l10", "l15", "l13", "l14", "m7", "m4", "m6", "c2", "c3", "c8"]
     },
     // Lot R1-refonte (Gwenaël, 18/11) : trois travaux séparés, un par
     // temps — la grandeur, l'unité dans la même grandeur, le nombre.
@@ -422,49 +432,49 @@
       // que « Je valide » demande une fois sur trois.
       apprends: [
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "100", apres: "cm"},
-          consigne: "Touche le mètre : il s'ouvre en 100 centimètres.",
-          aide: {type: "barres", n: 1, grande: "m", petite: "cm", facteur: 100}, apres: ["1 m = 100 cm"],
-          legende: "Une règle de 1 m a 100 petits traits de 1 cm."},
+          consigne: "Un grand pas, c'est environ 1 m.\nTouche-le : la règle de 1 m se pose dessous.",
+          aide: {type: "objets", n: 1, grande: "m", petite: "cm", facteur: 100}, apres: ["1 m = 100 cm"],
+          legende: "Sous le grand pas, la règle de 1 m : 100 petits traits de 1 cm."},
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "10", apres: "dm"},
-          consigne: "Touche le mètre : il s'ouvre en 10 décimètres.",
-          aide: {type: "barres", n: 1, grande: "m", petite: "dm", facteur: 10}, apres: ["1 m = 10 dm"],
-          legende: "1 dm, c'est la largeur de ma main."},
+          consigne: "Touche le grand pas : combien de mains dessous ?",
+          aide: {type: "objets", n: 1, grande: "m", petite: "dm", facteur: 10}, apres: ["1 m = 10 dm"],
+          legende: "10 mains côte à côte : un grand pas.\n1 dm, c'est la largeur de ma main."},
         {etiquette: "Les longueurs", question: {avant: "1 dm =", reponse: "10", apres: "cm"},
-          consigne: "Touche le décimètre : il s'ouvre en 10 centimètres.",
-          aide: {type: "barres", n: 1, grande: "dm", petite: "cm", facteur: 10}, apres: ["1 dm = 10 cm"],
-          legende: "1 cm, c'est la largeur de mon petit doigt."},
+          consigne: "Touche la main : combien de petits doigts dessous ?",
+          aide: {type: "objets", n: 1, grande: "dm", petite: "cm", facteur: 10}, apres: ["1 dm = 10 cm"],
+          legende: "10 petits doigts : la largeur de ma main.\n1 cm, c'est la largeur de mon petit doigt."},
         {etiquette: "Les longueurs", question: {avant: "1 cm =", reponse: "10", apres: "mm"},
-          consigne: "Touche le centimètre : il s'ouvre en 10 millimètres.",
-          aide: {type: "barres", n: 1, grande: "cm", petite: "mm", facteur: 10}, apres: ["1 cm = 10 mm"],
+          consigne: "Touche le petit doigt : je regarde 1 cm à la loupe.",
+          aide: {type: "objets", n: 1, grande: "cm", petite: "mm", facteur: 10}, apres: ["1 cm = 10 mm"],
           legende: "1 mm : la plus petite graduation de ma règle."},
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "1 000", apres: "mm"},
-          consigne: "Touche le mètre : il s'ouvre en 1 000 millimètres.",
-          aide: {type: "barres", n: 1, grande: "m", petite: "mm", facteur: 1000}, apres: ["1 m = 1 000 mm"],
+          consigne: "Touche le grand pas : la règle de 1 m se pose dessous.",
+          aide: {type: "objets", n: 1, grande: "m", petite: "mm", facteur: 1000}, apres: ["1 m = 1 000 mm"],
           legende: "100 centimètres de 10 mm chacun."},
         {etiquette: "Les longueurs", question: {avant: "1 km =", reponse: "1 000", apres: "m"},
-          consigne: "Touche le kilomètre : il s'ouvre en 1 000 mètres.",
-          aide: {type: "barres", n: 1, grande: "km", petite: "m", facteur: 1000}, apres: ["1 km = 1 000 m"],
-          legende: "1 km : 10 terrains de foot bout à bout."},
+          consigne: "Touche le sentier : 10 terrains de foot bout à bout.",
+          aide: {type: "objets", n: 1, grande: "km", petite: "m", facteur: 1000}, apres: ["1 km = 1 000 m"],
+          legende: "Un terrain de foot : environ 100 m, 100 grands pas.\n10 terrains : 1 000 m."},
         {etiquette: "Les masses", question: {avant: "1 kg =", reponse: "1 000", apres: "g"},
           consigne: "Touche le plateau vide : pose des tablettes de 100 g jusqu'à l'équilibre.",
           aide: {type: "balance", nombre: 10}, apres: ["10 tablettes de 100 g", "= 1 000 g"],
           legende: "kilo veut dire mille : 1 kilogramme = 1 000 grammes."},
         {etiquette: "Les masses", question: {avant: "1 t =", reponse: "1 000", apres: "kg"},
-          consigne: "Touche la tonne : elle s'ouvre en 1 000 kilogrammes.",
-          aide: {type: "barres", n: 1, grande: "t", petite: "kg", facteur: 1000}, apres: ["1 t = 1 000 kg"],
+          consigne: "Touche la petite voiture : environ 1 t.",
+          aide: {type: "objets", n: 1, grande: "t", petite: "kg", facteur: 1000}, apres: ["1 t = 1 000 kg"],
           legende: "Une petite voiture pèse environ 1 t."},
         {etiquette: "Les contenances", question: {avant: "1 L =", reponse: "100", apres: "cL"},
           consigne: "Touche le verre doseur : ses traits comptent les centilitres.",
           aide: {type: "verre", grande: "L", petite: "cL", facteur: 100}, apres: ["1 L = 100 cL"],
           legende: "L'eau arrive au trait du haut : 1 L, c'est 100 cL."},
         {etiquette: "Les contenances", question: {avant: "1 L =", reponse: "10", apres: "dL"},
-          consigne: "Touche le verre doseur : ses traits comptent les décilitres.",
-          aide: {type: "verre", grande: "L", petite: "dL", facteur: 10}, apres: ["1 L = 10 dL"],
-          legende: "1 L, c'est 10 dL."},
+          consigne: "Touche la brique : je la verse dans les petits gobelets.",
+          aide: {type: "objets", n: 1, grande: "L", petite: "dL", facteur: 10}, apres: ["1 L = 10 dL"],
+          legende: "La brique de 1 L remplit 10 petits gobelets.\nUn petit gobelet : 1 dL."},
         {etiquette: "Dans l'autre sens", question: {avant: "100 cm =", reponse: "1", apres: "m"},
           relation: ["1 m = 100 cm", "donc 100 cm = 1 m"],
-          consigne: "Touche les 100 centimètres : ils se regroupent en 1 mètre.",
-          aide: {type: "barres", n: 1, grande: "m", petite: "cm", facteur: 100, regrouper: true}, apres: ["100 cm = 1 m"],
+          consigne: "Touche la règle de 100 cm : un grand pas se pose dessus.",
+          aide: {type: "objets", n: 1, grande: "m", petite: "cm", facteur: 100, regrouper: true}, apres: ["100 cm = 1 m"],
           legende: "Une relation se lit dans les deux sens."}
       ],
       // Lot A2 ter : le tableau des relations dit tout (choix de Gwenaël).
@@ -478,15 +488,15 @@
       aide: {outil: "glisse-unite", image: "relation"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "3 m =", reponse: "300", apres: "cm"},
-          consigne: "Touche chaque mètre : il s'ouvre en 100 centimètres.",
-          aide: {type: "barres", n: 3, grande: "m", petite: "cm", facteur: 100},
+          consigne: "3 grands pas. Touche chaque pas :\nsa règle de 100 cm se pose dessous.",
+          aide: {type: "objets", n: 3, grande: "m", petite: "cm", facteur: 100},
           apres: ["100 cm + 100 cm + 100 cm", "= 300 cm"]},
         {etiquette: "Je représente", question: {avant: "4 kg =", reponse: "4 000", apres: "g"},
           relation: ["1 kg = 1 000 g", "donc 4 kg = 4 × 1 000 g"],
           // (06/12/2026, choix de Gwenaël : un seul tableau dans les leçons, celui
           // où l'unité glisse. Le tableau où le nombre glisse est remplacé par
           // les barres et le calcul ; la relation reste écrite au-dessus.)
-          aide: {type: "barres", n: 4, grande: "kg", petite: "g", facteur: 1000},
+          aide: {type: "objets", n: 4, grande: "kg", petite: "g", facteur: 1000},
           apres: ["4 × 1 000 g", "= 4 000 g"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "5 L =", reponse: "500", apres: "cL"},
           relation: ["1 L = 100 cL", "donc 5 L = 5 × 100 cL = 500 cL"],
@@ -503,12 +513,12 @@
       aide: {outil: "glisse-unite", image: "relation"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "500 cm =", reponse: "5", apres: "m"},
-          consigne: "Touche chaque paquet de 100 cm : il se regroupe en 1 mètre.",
-          aide: {type: "barres", n: 5, grande: "m", petite: "cm", facteur: 100, regrouper: true},
-          apres: ["5 paquets de 100 cm", "= 5 m"]},
+          consigne: "Touche chaque règle de 100 cm :\nun grand pas se pose dessus.",
+          aide: {type: "objets", n: 5, grande: "m", petite: "cm", facteur: 100, regrouper: true},
+          apres: ["5 règles de 100 cm", "= 5 m"]},
         {etiquette: "Je représente", question: {avant: "3 000 g =", reponse: "3", apres: "kg"},
           relation: ["1 kg = 1 000 g", "donc 3 000 g = 3 000 ÷ 1 000 kg"],
-          aide: {type: "barres", n: 3, grande: "kg", petite: "g", facteur: 1000, regrouper: true},
+          aide: {type: "objets", n: 3, grande: "kg", petite: "g", facteur: 1000, regrouper: true},
           apres: ["3 paquets de 1 000 g", "= 3 kg"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "40 mm =", reponse: "4", apres: "cm"},
           relation: ["1 cm = 10 mm", "donc 40 mm = 40 ÷ 10 cm = 4 cm"],
@@ -1501,13 +1511,13 @@
       aide: {outil: "glisse-unite", image: "relation"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "3,5 m =", reponse: "350", apres: "cm"},
-          consigne: "Touche chaque morceau : il s'ouvre en centimètres.",
-          aide: {type: "barres", n: 3, reste: "0,5", grande: "m", petite: "cm", facteur: 100},
+          consigne: "Touche chaque grand pas, puis le demi-mètre.",
+          aide: {type: "objets", n: 3, reste: "0,5", grande: "m", petite: "cm", facteur: 100},
           apres: ["300 cm + 50 cm", "= 350 cm"],
-          legende: "3,5 m : trois mètres et un demi-mètre."},
+          legende: "3,5 m : trois grands pas et un demi-mètre."},
         {etiquette: "Je représente", question: {avant: "2,4 L =", reponse: "24", apres: "dL"},
           relation: ["1 L = 10 dL", "donc 2,4 L = 2,4 × 10 dL"],
-          aide: {type: "barres", n: 2, reste: "0,4", grande: "L", petite: "dL", facteur: 10},
+          aide: {type: "objets", n: 2, reste: "0,4", grande: "L", petite: "dL", facteur: 10},
           apres: ["20 dL + 4 dL", "= 24 dL"]},
         {etiquette: "Je vérifie pourquoi", question: {avant: "45 cm =", reponse: "0,45", apres: "m"},
           relation: ["1 m = 100 cm", "donc 45 cm = 45 ÷ 100 m = 0,45 m"],
@@ -2016,7 +2026,7 @@
   const TENTE = {minimum: 6, maximum: 9, coeurMaximum: 10, toutChoix: 8, fauxPermis: 1, fauxPermisToutChoix: 0};
   const ETOILES_BRUTES = [
     // Ceinture jaune · CE1 · CE2
-    ["R1", 1, "R1", {sortes: ["regle", "nom", "repere"], coeur: 10}],
+    ["R1", 1, "R1", {sortes: ["regle", "nom", "repere"], coeur: 11}],
     ["R2", 2, "R2", {sortes: ["grandeur", "deux", "nombre", "unite"], choix: true}],
     ["P1", 3, "P1", {sortes: ["fois", "grand", "petit"], coeur: 10}],
     ["C1", 4, "C1", {sortes: ["somme", "petit"]}],

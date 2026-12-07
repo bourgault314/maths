@@ -387,7 +387,7 @@ function controlerQuestion(q, ou) {
   // (Lot B2-1 : C3 et C4 aussi.)
   if (["P2", "P3", "P4", "C3", "C4", "C5", "C6", "C7", "C8"].includes(q.code)) {
     const rep = q.reponseTexte.replace(/[\u00a0\u202f]/g, " ");
-    const aide = [...(q.image || []), q.outil === "glisse-unite" && !q.outilSansRelation ? q.relation : ""].join(" | ").replace(/[\u00a0\u202f]/g, " ");
+    const aide = [...(q.image || []), (q.outil === "glisse-unite" || q.doncObjet) && !q.outilSansRelation ? q.relation : ""].join(" | ").replace(/[\u00a0\u202f]/g, " ");
     // (Les bandes de C6 : la réponse est le nom d'une bande, l'image la récrit.)
     if (q.donnees.type !== "comparer-mes" && q.donnees.type !== "bandes" && q.donnees.type !== "comparer-c7") assert.ok(!aide.includes(rep), `${ou} : l'aide « ${aide} » donne « ${rep} »`);
     assert.ok(!aide.includes(q.resume.replace(/[\u00a0\u202f]/g, " ")), `${ou} : l'aide donne le résumé`);
@@ -1234,7 +1234,7 @@ test("lot 3b-2 : chaque repère a son illustration (webp, 600 px au plus, 64 ko 
     }
     assert.equal("emoji" in r, false, `${r.code} : plus d'émoticône`);
   });
-  assert.equal(utilisees.size, 40, "33 illustrations, trois reprises (voiture, feuille A4, brique de lait), les 4 de la planche 7 (lot B1-1) et les 3 du lot R1-refonte");
+  assert.equal(utilisees.size, 41, "33 illustrations, trois reprises (voiture, feuille A4, brique de lait), les 4 de la planche 7 (lot B1-1), les 3 du lot R1-refonte et le petit gobelet (07/12/2026)");
   assert.deepEqual(fs.readdirSync(dossier).filter(n => n.endsWith(".webp")).sort(), [...utilisees].sort(), "aucune image en trop");
   assert.match(CARTE.repere("l8").credit, /Nicolas PAYET.*CC BY-SA 3\.0/);
   const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
@@ -1631,7 +1631,7 @@ test("lot B2-2b-2 : C8 — les sortes, les deux sens, S002, le marathon, les err
 testDeNode("lot R1-noms : le nom de l'unité des repères et la question « 1 cm, c'est… »", () => {
   const sp = t => t.replace(/[\u00a0\u202f]/g, " ");
   const attendus = {l1: "un millimètre", l10: "un centimètre", l15: "un décimètre", l13: "un mètre", l14: "un kilomètre",
-    m7: "un gramme", m4: "un kilogramme", m6: "une tonne", c2: "33 centilitres", c3: "un litre"};
+    m7: "un gramme", m4: "un kilogramme", m6: "une tonne", c2: "33 centilitres", c3: "un litre", c8: "un décilitre"};
   assert.deepEqual(Object.fromEntries(CARTE.etape("R1").reperes.map(c => [c, sp(CARTE.repere(c).lu)])), attendus);
   // Les autres repères n'ont pas de nom écrit (l'élève du CM1 les connaît).
   CARTE.REPERES.filter(r => !CARTE.etape("R1").reperes.includes(r.code)).forEach(r => assert.equal(r.lu, undefined, r.code));
@@ -1678,7 +1678,7 @@ testDeNode("lot R1-noms : le nom de l'unité des repères et la question « 1 cm
   }
   assert.ok(vus > 2000, `seulement ${vus} questions`);
   ["nom", "symbole"].forEach(k => assert.deepEqual([...places[k]].sort(), [0, 1, 2], `${k} : la bonne réponse aux places ${[...places[k]]}`));
-  assert.deepEqual([...unites].sort(), ["L", "cL", "cm", "dm", "g", "kg", "km", "m", "mm", "t"]);
+  assert.deepEqual([...unites].sort(), ["L", "cL", "cm", "dL", "dm", "g", "kg", "km", "m", "mm", "t"]);
 });
 
 // Lot B2-3a : A5 « L'aire en carreaux » — l'aire recomptée à part (les
@@ -2575,7 +2575,7 @@ test("lot B3-2 : C9, A1, A2 — recalculés à part, l'outil sans la réponse, l
           }
           const outilT = [q.calculA2 ? `${q.calculA2.nombre} ${q.calculA2.grande} = ${q.calculA2.nombre} × ${q.calculA2.facteur} ${q.calculA2.petite}` : "",
             ex ? `Dans ${ex.nombre} ${ex.u} : ${ex.entier} ${ex.u} entiers.` : "",
-            q.carreA1 ? q.carreA1.rel : "", q.outil === "glisse-unite" && q.relation ? q.relation : "", ...(q.image || [])].map(sp).join(" | ");
+            q.carreA1 ? q.carreA1.rel : "", (q.outil === "glisse-unite" || q.doncObjet) && q.relation ? q.relation : "", ...(q.image || [])].map(sp).join(" | ");
           // (L'arrondi : l'outil et l'image montrent les deux entiers, c'est
           // la méthode choisie par Gwenaël, la droite de 3 m à 4 m.)
           const choixCandidats = d.type === "arrondi";
@@ -3460,7 +3460,7 @@ test("lot la multiplication : la ligne « donc » de l'outil, recalculée à par
         const d = G.doncOutil(q);
         const so = G.sorte(q).id;
         const ou = `${code} ${g} ${q.cle}`;
-        if (q.outil !== "glisse-unite") { assert.equal(d, null, `${ou} : une ligne sans glisse-unité`); return; }
+        if (q.outil !== "glisse-unite" && !q.doncObjet) { assert.equal(d, null, `${ou} : une ligne sans glisse-unité`); return; }
         if (SANS.has(so)) assert.equal(d, null, `${ou} : « ${so} » ne convertit pas toute la mesure`);
         if (!d) return;
         vus[code] = (vus[code] || 0) + 1;

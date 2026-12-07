@@ -329,7 +329,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
     await page.waitForTimeout(i ? 50 : 3500);
     if (await page.locator(".bseance .chip").count() && (await page.locator(".bseance .chip").textContent()).replace(/\s/g, "") === `${i + 1}/${nTemps}`) await bouton(page, "Suivant");
   }
-  assert.equal(await page.locator(".liste-avant .carte-rep").count(), 10, "la liste des dix repères avant À toi");
+  assert.equal(await page.locator(".liste-avant .carte-rep").count(), 11, "la liste des onze repères avant À toi (le petit gobelet, 07/12/2026)");
   await tientEntier(page, `${ou}, la liste à recopier`);
   await bouton(page, "À toi");
   const avant = await places(page);
@@ -403,7 +403,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await page.locator(".ce-fermer").click();
   // Mon carnet : les repères de l'étoile gagnée.
   await bouton(page, "Mon carnet");
-  assert.equal(await page.locator(".carnet .carte-rep").count(), 10);
+  assert.equal(await page.locator(".carnet .carte-rep").count(), 11);
   await tientEntier(page, `${ou}, carnet`);
   await capture(page, taille, "14-carnet");
   await page.locator(".tete-ecran .rond").click();
@@ -654,8 +654,8 @@ async function scenarioEssai(navigateur, base, taille) {
   await tientEntier(page, `${ou}, le lendemain`);
   await capture(page, taille, "75-mode-essai-lendemain");
   await bouton(page, "Continuer");
-  // Les dix repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/11");
+  // Les onze repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/12");
   assert.deepEqual(await page.evaluate(cle => JSON.parse(localStorage.getItem(cle)), CLE), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
@@ -818,7 +818,7 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   ["R1", "P1", "D1", "D2", "E1"].forEach(c => { p = P.noterRetour(P.gagner(p, c, P.ajouterJours(JOUR, -2), {parTente: true}).parcours, c, "juste", P.ajouterJours(JOUR, -1)); });
   const eleve = await ouvrir(navigateur, base, taille, {parcours: p});
   await bouton(eleve.page, "Mon carnet");
-  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 10, `${ou} : le carnet garde ses repères`);
+  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 11, `${ou} : le carnet garde ses repères`);
   await eleve.page.locator(".carnet-onglets button").nth(1).click();
   await eleve.page.waitForTimeout(60);
   const lignes = (await eleve.page.locator(".carnet-conv .relations span").allTextContents()).map(t => t.replace(/\s/g, " "));
@@ -827,7 +827,7 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   await tientEntier(eleve.page, `${ou}, mes conversions`);
   await capture(eleve.page, taille, "64-carnet-mes-conversions");
   await eleve.page.locator(".carnet-onglets button").nth(0).click();
-  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 10);
+  assert.equal(await eleve.page.locator(".carnet .carte-rep").count(), 11);
   assert.deepEqual(eleve.erreurs, [], `${ou} : aucune erreur de page`);
   await eleve.contexte.close();
 }
@@ -963,9 +963,12 @@ async function scenarioConcret(navigateur, base, taille) {
   await tientEntier(page, `${ou}, verre doseur gradué`);
   await capture(page, taille, "50-verre-doseur");
   await tempsSuivant();
-  await page.locator(".dessin.verre").click();
+  // (Repères et relations, 07/12/2026 : 1 L = 10 dL, la brique et ses 10
+  // petits gobelets, à la place du verre doseur en décilitres.)
+  await page.locator(".zone .metre").click();
+  await page.waitForTimeout(900);
   await caseRemplie("10");
-  await tientEntier(page, `${ou}, verre doseur en décilitres`);
+  await tientEntier(page, `${ou}, la brique et les gobelets`);
   await tempsSuivant();
   assert.equal(await chip(), "11/11");
   await page.locator(".zone .metre").click();

@@ -613,7 +613,7 @@
   // unités des dix repères de R1 ; la question garde son repère (son
   // dessin pour l'image, sa carte pour la correction).
   const FAUX_NOMS = {mm: ["m", "cm"], cm: ["cL", "km"], dm: ["dL", "cm"], m: ["mm", "min"], km: ["kg", "m"],
-    g: ["kg", "L"], kg: ["km", "g"], t: ["kg", "L"], cL: ["cm", "L"], L: ["cL", "m"]};
+    g: ["kg", "L"], kg: ["km", "g"], t: ["kg", "L"], cL: ["cm", "L"], dL: ["dm", "cL"], L: ["cL", "m"]};
   function questionNom(code, degre, rep, rng, sens = null) {
     const r = CARTE.repere(rep);
     const u = r.unite;
@@ -918,7 +918,7 @@
   // Les repères de « Mes premiers repères », du plus petit au plus grand,
   // pour les corrections (lot R1-refonte).
   const NOMS_COMPARER = {l1: "la plus petite graduation", l10: "la largeur de mon petit doigt", l15: "la largeur de ma main", l13: "la hauteur de la poignée de porte",
-    l14: "10 terrains de foot", m7: "un trombone", m4: "un paquet de riz", m6: "une petite voiture", c2: "une canette", c3: "une brique de lait"};
+    l14: "10 terrains de foot", m7: "un trombone", m4: "un paquet de riz", m6: "une petite voiture", c2: "une canette", c3: "une brique de lait", c8: "un petit gobelet"};
   const MOTS_COMPARER = {longueur: ["Plus que", "moins que", "À peu près comme"], masse: ["Plus lourd que", "plus léger que", "À peu près comme"],
     contenance: ["Plus que", "moins que", "À peu près comme"]};
   function que(mot, nom) {
@@ -1087,10 +1087,14 @@
   // qui s'ouvre, le verre doseur, la balance), plus le glisse-unité, qui
   // donnait la réponse sans rien montrer. `haut` : vers l'unité plus
   // grande, les petites unités se regroupent.
+  // (Repères et relations, 07/12/2026 : plus de barres. Le fait se voit sur
+  // les repères : le grand pas et la règle de 1 m, la main, le petit doigt,
+  // le sentier, la brique et ses 10 gobelets ; la balance et le verre doseur
+  // restent.)
   function objetP1(g, p, haut = false) {
     if (g === "kg" && p === "g") return {type: "balance", nombre: 10};
-    if (g === "L") return {type: "verre", grande: "L", petite: p, facteur: Number(facteur(g, p))};
-    return Object.assign({type: "barres", n: 1, grande: g, petite: p, facteur: Number(facteur(g, p))}, haut ? {regrouper: true} : {});
+    if (g === "L" && p !== "dL") return {type: "verre", grande: "L", petite: p, facteur: Number(facteur(g, p))};
+    return Object.assign({type: "objets", n: 1, grande: g, petite: p, facteur: Number(facteur(g, p))}, haut ? {regrouper: true} : {});
   }
   function questionFois(degre, g, p) {
     const f = facteur(g, p);
@@ -1245,7 +1249,8 @@
       code, degre, forme: "phrase", texte: `${gauche} = ${CASE}${NB}${p}`,
       morceaux: {phrase: `${gauche} =`, apres: p},
       reponse: brut(rep), reponseTexte: mes(rep, p), unite: p, resume: `${gauche} = ${mes(rep, p)}`,
-      relation: relationTexte(g, p), outil: "glisse-unite", glisse: glisse(A, g, p), plus: mes(B, p),
+      relation: relationTexte(g, p), outil: code === "C1" ? "objet" : "glisse-unite", objet: code === "C1" ? objetP1(g, p) : undefined, doncObjet: code === "C1",
+      glisse: glisse(A, g, p), plus: mes(B, p),
       image: [`${relationTexte(g, p)}, donc ${mes(A, g)} = ${mes(A * f, p)}`, `${gauche} = ${mes(A * f, p)} + ${mes(B, p)}`],
       correction: [`${mes(A, g)} = ${mes(A * f, p)}`, `${mes(A * f, p)} + ${mes(B, p)} = ${mes(rep, p)}`],
       grandeur: grandeurDe(g), relationCle: `${g}-${p}`, somme: true,
@@ -1347,10 +1352,15 @@
       const valeur = milli(v);
       const rep = convertir(valeur, g, p);
       const x = questionConversion("C1", degre, "nombre", valeur, g, p, {
-        relation: relationTexte(g, p), outil: "glisse-unite", glisse: glisse(valeur, g, p),
-        // L'image dessinée (audit du 12/11) : v paquets « 1 m » de 100 cm,
+        // (Repères et relations, 07/12/2026 : en ceinture jaune, l'outil est
+        // le fait dessiné sur ses repères, « 1 m : un grand pas, 100 cm »,
+        // avec « donc 3 m = 3 × 100 cm » ; le glisse-unité vient à partir de
+        // « Avec des nombres décimaux ». Programme du cycle 2 : pas de
+        // tableau de conversion, on s'appuie sur les relations connues.)
+        relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p), doncObjet: true, glisse: glisse(valeur, g, p),
+        // L'image dessinée (audit du 12/11) : v repères « 1 m » de 100 cm,
         // tant qu'on peut les compter d'un coup d'œil (9 au plus).
-        paquets: v <= 9 ? {n: v, dans: `1${NB}${g}`, sous: mes(facteur(g, p) * MILLE, p)} : null,
+        paquets: v <= 9 ? {n: v, dans: `1${NB}${g}`, sous: mes(facteur(g, p) * MILLE, p), grande: g, petite: p, facteur: Number(facteur(g, p))} : null,
         image: [relationTexte(g, p), `donc ${mes(valeur, g)} = ${ecrire(valeur)} × ${mes(facteur(g, p) * MILLE, p)}`],
         correction: [relationTexte(g, p), `donc ${mes(valeur, g)} = ${ecrire(valeur)} × ${mes(facteur(g, p) * MILLE, p)} = ${mes(rep, p)}`],
         grandeur: grandeurDe(g), relationCle: `${g}-${p}`
@@ -1403,7 +1413,7 @@
       morceaux: {avant: `${gauche} =`, cases: [g, p]},
       reponse: [String(a), String(b)], reponseTexte: `${mes(milli(a), g)} ${mes(milli(b), p)}`, unite: p,
       resume: `${gauche} = ${mes(milli(a), g)} ${mes(milli(b), p)}`,
-      relation: relationTexte(g, p), outil: "glisse-unite", glisse: glisse(valeur, p, g),
+      relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p), doncObjet: true, glisse: glisse(valeur, p, g),
       image: [relationTexte(g, p), `${gauche} = ${mes(milli(a) * f, p)} + ${mes(milli(b), p)}`],
       correction: [relationTexte(g, p), `${gauche} = ${mes(milli(a) * f, p)} + ${mes(milli(b), p)} = ${mes(milli(a), g)} ${mes(milli(b), p)}`],
       grandeur: grandeurDe(g), relationCle: `${g}-${p}`, deux: true,
@@ -1504,9 +1514,9 @@
       const f = facteur(g, p);
       const valeur = milli(r) * f;
       const x = questionConversion("C2", degre, "nombre", valeur, p, g, {
-        relation: relationTexte(g, p), outil: "glisse-unite", glisse: glisse(valeur, p, g),
-        // L'image dessinée : r paquets de 100 cm, chacun fait 1 m.
-        paquets: r <= 9 ? {n: r, dans: mes(f * MILLE, p), sous: `1${NB}${g}`} : null,
+        relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p), doncObjet: true, glisse: glisse(valeur, p, g),
+        // L'image dessinée : r fois 100 cm, chacun fait 1 m.
+        paquets: r <= 9 ? {n: r, dans: mes(f * MILLE, p), sous: `1${NB}${g}`, grande: g, petite: p, facteur: Number(facteur(g, p))} : null,
         image: [`${relationTexte(g, p)} : je regroupe ${mes(f * MILLE, p)} en 1${NB}${g}.`, `donc ${mes(valeur, p)} = ${ecrire(valeur)} ÷ ${ecrire(f * MILLE)}${NB}${g}`],
         correction: [relationTexte(g, p), `donc ${mes(valeur, p)} = ${ecrire(valeur)} ÷ ${ecrire(f * MILLE)}${NB}${g} = ${mes(milli(r), g)}`],
         grandeur: grandeurDe(g), relationCle: `${g}-${p}`
@@ -2613,7 +2623,7 @@
   // s'élève à environ 3 km d'altitude ? »).
   // (Lot R1-refonte : `pool`, les repères parmi lesquels chercher les deux
   // autres — à « Mes premiers repères », ceux de la même grandeur.)
-  const QUOI_RESTE = {l7: "mesure environ", l10: "a une largeur d'environ", m8: "pèse", l14: "mesure environ", l15: "a une largeur d'environ"};
+  const QUOI_RESTE = {l7: "mesure environ", l10: "a une largeur d'environ", m8: "pèse", l14: "mesure environ", l15: "a une largeur d'environ", c8: "contient environ"};
   function questionQuoi(code, degre, rep, rng, pool = null) {
     const r = CARTE.repere(rep);
     const t = taille2(r);
@@ -14976,7 +14986,8 @@
   const MEME_UNITE = {ha: "hm²", a: "dam²"};
   function doncOutil(question) {
     const q = question;
-    if (!q || q.outil !== "glisse-unite" || !q.relation || q.outilSansRelation) return null;
+    // (Repères et relations, 07/12/2026 : aussi sous le fait dessiné de C1 et C2.)
+    if (!q || (q.outil !== "glisse-unite" && !(q.outil === "objet" && q.doncObjet)) || !q.relation || q.outilSansRelation) return null;
     const g = q.glisse || q.glisseOutil;
     if (!g || SANS_DONC.has(sorte(q).id)) return null;
     const m = /^1[ \u00a0\u202f]+(\S+)[ \u00a0\u202f]+=[ \u00a0\u202f]+(\d{1,3}(?:[ \u00a0\u202f]\d{3})*)[ \u00a0\u202f]+(\S+)$/.exec(q.relation);
