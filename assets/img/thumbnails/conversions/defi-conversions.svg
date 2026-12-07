@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="title description">
+  <title id="title">Défi conversions, étoile par étoile</title>
+  <desc id="description">Aperçu de l’appli : la relation 1 kg = 1 000 g, puis 4 kg = 4 × 1 000 g = 4 000 g, et les six ceintures, de la jaune à la noire.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff7e9"/>
+      <stop offset="1" stop-color="#edf5ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#173a5e" flood-opacity=".15"/>
+    </filter>
+    <path id="etoile" d="M0 -11 L3.2 -3.6 L11 -3.4 L4.9 1.6 L6.8 9.2 L0 5 L-6.8 9.2 L-4.9 1.6 L-11 -3.4 L-3.2 -3.6 Z"/>
+  </defs>
+
+  <rect width="720" height="320" fill="url(#background)"/>
+  <circle cx="44" cy="286" r="112" fill="#ffebc5" opacity=".72"/>
+  <circle cx="685" cy="26" r="96" fill="#dceeff" opacity=".78"/>
+
+  <g font-family="Inter, system-ui, sans-serif">
+    <text x="42" y="67" fill="#b45309" font-size="15" font-weight="850" letter-spacing="2.6">CONVERSIONS</text>
+    <text x="40" y="117" fill="#10294a" font-size="30" font-weight="850">Défi conversions</text>
+    <text x="42" y="158" fill="#4f687b" font-size="19" font-weight="680">Étoile par étoile, du CE1 à la 3e</text>
+    <g transform="translate(42 187)">
+      <rect width="118" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
+      <text x="59" y="26" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">longueurs</text>
+      <rect x="130" width="100" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
+      <text x="180" y="26" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">masses</text>
+      <rect y="49" width="92" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
+      <text x="46" y="75" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">durées</text>
+      <rect x="102" y="49" width="140" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
+      <text x="172" y="75" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">aires, volumes</text>
+    </g>
+
+    <g transform="translate(340 19)" filter="url(#shadow)">
+      <rect width="340" height="282" rx="25" fill="#fff" stroke="#d3e2ec" stroke-width="2"/>
+      <rect x="24" y="22" width="292" height="44" rx="14" fill="#e5f7eb"/>
+      <text x="170" y="52" fill="#147447" font-size="22" font-weight="900" text-anchor="middle">1 kg = 1 000 g</text>
+      <text x="170" y="98" fill="#4f687b" font-size="17" font-weight="800" text-anchor="middle">donc 4 kg = 4 × 1 000 g</text>
+      <g font-size="25" font-weight="900" fill="#143451">
+        <text x="150" y="148" text-anchor="end">4 kg =</text>
+        <rect x="160" y="121" width="96" height="38" rx="8" fill="#fff" stroke="#0755b8" stroke-width="3"/>
+        <text x="208" y="149" fill="#0755b8" font-size="23" text-anchor="middle">4 000</text>
+        <text x="266" y="148">g</text>
+      </g>
+      <!-- les six ceintures -->
+      <rect x="24" y="182" width="292" height="78" rx="16" fill="#f3f8fb"/>
+      <g transform="translate(0 212)">
+        <use href="#etoile" transform="translate(62 0) scale(1.35)" fill="#f9bf3b"/>
+        <use href="#etoile" transform="translate(105 0) scale(1.35)" fill="#f58220"/>
+        <use href="#etoile" transform="translate(148 0) scale(1.35)" fill="#147447"/>
+        <use href="#etoile" transform="translate(191 0) scale(1.35)" fill="#0b67b2"/>
+        <use href="#etoile" transform="translate(234 0) scale(1.35)" fill="#7b42b4"/>
+        <use href="#etoile" transform="translate(277 0) scale(1.35)" fill="#1f2329"/>
+      </g>
+      <text x="170" y="249" fill="#4f687b" font-size="15" font-weight="800" text-anchor="middle">six ceintures, de la jaune à la noire</text>
+    </g>
+  </g>
+</svg>
