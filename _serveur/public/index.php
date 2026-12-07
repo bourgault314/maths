@@ -522,6 +522,14 @@ try {
   li.long .mondes { gap: 4px; flex-wrap: nowrap; }
   li.long .monde-p { width: 22px; height: 22px; }
   li.long .mondes { gap: 3px; }
+  /* SPLAT! en case, à côté d'une autre (téléphone, nombre impair de cases) :
+     la porte d'une case, les six mondes sous le compte des étapes. */
+  #applis > li.long.en-paire { grid-column: auto; }
+  li.long.en-paire .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 112px;
+                            padding: 11px 12px 10px; }
+  li.long.en-paire .porte-nom { margin-top: 6px; }
+  li.long.en-paire .mondes { margin-top: 7px; flex-wrap: wrap; }
+  @media (max-width: 899px) { li.long.en-paire .mondes { gap: 2px; } li.long.en-paire .monde-p { width: 20px; height: 20px; } }
   /* Petit téléphone (moins de 360 px) : une porte par ligne, l'insigne ne
      passe jamais sur le dessin. */
   @media (max-width: 359px) {
@@ -2375,11 +2383,16 @@ try {
     // longue) — fixe, quoi que disent les jauges.
     const rang = a => (a.cle === "cours" ? 0 : a.cle === "splat" ? 2 : 1);
     const portes = visibles.map((a, i) => [a, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(x => x[0]);
-    // Un nombre impair de portes courtes : la dernière devient longue.
+    // Un nombre impair de portes courtes : la dernière devient longue. Sauf
+    // quand SPLAT! est là (07/12/2026, retour de Gwenaël : « pourquoi deux
+    // bandes en long ? ») : au téléphone, SPLAT! se met alors en case à côté
+    // d'elle (« en-paire »), et les cases vont toutes par deux.
     const courtes = portes.filter(a => !PORTES_LONGUES.includes(a.cle));
+    const splatEnPaire = courtes.length % 2 === 1 && portes.some(a => a.cle === "splat");
     portes.forEach(appli => {
       const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);
-      if (courtes.length % 2 && appli === courtes[courtes.length - 1]) li.classList.add("long");
+      if (appli.cle === "splat" && splatEnPaire) li.classList.add("en-paire");
+      else if (!splatEnPaire && courtes.length % 2 && appli === courtes[courtes.length - 1]) li.classList.add("long");
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois

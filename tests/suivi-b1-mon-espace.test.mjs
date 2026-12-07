@@ -265,7 +265,11 @@ test("rien du serveur ni de la copie ne devient du HTML ; les teintes sont celle
 test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte courte seule devient longue", () => {
   const espace = fonction("afficherEspace");
   assert.match(espace, /const rang = a => \(a\.cle === "cours" \? 0 : a\.cle === "splat" \? 2 : 1\);/);
-  assert.match(espace, /if \(courtes\.length % 2 && appli === courtes\[courtes\.length - 1\]\) li\.classList\.add\("long"\);/);
+  // (07/12/2026 : avec SPLAT!, un nombre impair de cases met SPLAT! en case à côté de la dernière.)
+  assert.match(espace, /const splatEnPaire = courtes\.length % 2 === 1 && portes\.some\(a => a\.cle === "splat"\);/);
+  assert.match(espace, /if \(appli\.cle === "splat" && splatEnPaire\) li\.classList\.add\("en-paire"\);/);
+  assert.match(espace, /else if \(!splatEnPaire && courtes\.length % 2 && appli === courtes\[courtes\.length - 1\]\) li\.classList\.add\("long"\);/);
+  assert.match(style, /#applis > li\.long\.en-paire \{ grid-column: auto; \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
   assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 14px; \}/);
