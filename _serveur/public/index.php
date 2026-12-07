@@ -525,11 +525,16 @@ try {
   /* SPLAT! en case, à côté d'une autre (téléphone, nombre impair de cases) :
      la porte d'une case, les six mondes sous le compte des étapes. */
   #applis > li.long.en-paire { grid-column: auto; }
-  li.long.en-paire .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 112px;
-                            padding: 11px 12px 10px; }
-  li.long.en-paire .porte-nom { margin-top: 6px; }
-  li.long.en-paire .mondes { margin-top: 7px; flex-wrap: wrap; }
-  @media (max-width: 899px) { li.long.en-paire .mondes { gap: 2px; } li.long.en-paire .monde-p { width: 20px; height: 20px; } }
+  /* Au téléphone seulement : à l'ordinateur, ces règles plus précises
+     passeraient devant celles des portes (plus bas) et la case SPLAT!
+     changerait de marges. */
+  @media (max-width: 899px) {
+    li.long.en-paire .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 112px;
+                              padding: 11px 12px 10px; }
+    li.long.en-paire .porte-nom { margin-top: 6px; }
+    li.long.en-paire .mondes { margin-top: 7px; flex-wrap: wrap; gap: 2px; }
+    li.long.en-paire .monde-p { width: 20px; height: 20px; }
+  }
   /* Petit téléphone (moins de 360 px) : une porte par ligne, l'insigne ne
      passe jamais sur le dessin. */
   @media (max-width: 359px) {
