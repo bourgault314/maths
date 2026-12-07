@@ -79,6 +79,17 @@
     .nb { white-space: nowrap; }
     .print-group { display: flex; gap: 15px; border: 2px dashed #cfd8ea; padding: 8px 15px; border-radius: 8px; background: white; align-items: center;}
     .print-options-col { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: bold;}
+    /* Le lien vers Défi conversions (07/12/2026), à côté d'Imprimer, pour un temps :
+       beaucoup arrivent ici directement et ne savent pas que le parcours existe.
+       Pour l'enlever : ce bloc et le <a class="defi-nouveau"> plus bas. */
+    .defi-nouveau { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; border: 2px solid #f9bf3b; border-radius: 8px; background: #fff8e6; color: #10294a; text-decoration: none; font-family: 'Nunito', sans-serif; transition: 0.1s; }
+    .defi-nouveau:hover { background: #fff1cc; transform: translateY(-1px); }
+    .defi-nouveau:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .defi-nouveau-etoile { font-size: 1.7rem; line-height: 1; color: #f58220; }
+    .defi-nouveau-textes { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+    .defi-nouveau-badge { align-self: flex-start; background: #f58220; color: white; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; }
+    .defi-nouveau-titre { font-size: 1rem; font-weight: 900; }
+    .defi-nouveau-sous { font-size: 0.85rem; font-weight: 700; color: #4f687b; }
 
     /* LAYOUT DIAPORAMA */
     .diapo-container { background: white; border-radius: 18px; box-shadow: var(--shadow); width: 100%; max-width: 1100px; display: none; flex-direction: column; overflow: hidden; border: 1px solid var(--panel-border); margin-top: 20px; min-height: 600px;}
@@ -241,6 +252,7 @@
       .config-options { gap: 10px; }
       .btn-wrap { align-items: stretch; }
       .print-group { flex-wrap: wrap; }
+      .defi-nouveau { width: 100%; }
       .btn-main { min-height: 44px; padding: 9px 10px; }
       .diapo-container { margin-top: 8px; min-height: 100vh; min-height: 100svh; border-radius: 12px; }
       .table-box { padding: 10px 6px; }
@@ -713,6 +725,14 @@
           </div>
           <button class="btn-main print" onclick="generatePrint()">🖨️ Imprimer PDF</button>
         </div>
+        <a class="defi-nouveau" href="./defi_conversions.html">
+          <span class="defi-nouveau-etoile" aria-hidden="true">★</span>
+          <span class="defi-nouveau-textes">
+            <span class="defi-nouveau-badge">Nouveau</span>
+            <span class="defi-nouveau-titre">Défi conversions</span>
+            <span class="defi-nouveau-sous">Apprendre à convertir, étoile par étoile</span>
+          </span>
+        </a>
       </div>
     </div>
     <p id="msgConfig" class="config-msg" role="alert" hidden></p>
