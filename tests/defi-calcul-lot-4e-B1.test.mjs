@@ -95,11 +95,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261207-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261207-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261207-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261207-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -216,7 +216,9 @@ test("tout tombe, pas deux fois le même calcul, jamais deux réponses égales �
       premiers.set(t[0].texte, (premiers.get(t[0].texte) || 0) + 1);
       assert.equal(new Set(t.map(c => c.texte)).size, t.length, `${cle} #${g} : pas deux fois le même calcul`);
     }
-    assert.ok(Math.max(...premiers.values()) <= 30, `${cle} : le premier calcul change`);
+    // (Lot « plages de tête », 07/12 : « Puissance et produit », seulement
+    // la liste de tête — les puissances de 2 ouvrent plus souvent.)
+    assert.ok(Math.max(...premiers.values()) <= (cle === "X2-1" ? 45 : 30), `${cle} : le premier calcul change`);
   });
 });
 
@@ -233,7 +235,8 @@ test("presque pareils : jamais les mêmes nombres dans un autre ordre (« 2³ ×
 test("la variété : les bases ET les exposants changent (règle 39)", () => {
   const bases = cle => new Set(tous(cle).map(c => c.px.a).filter(a => a !== undefined));
   const exposants = cle => new Set(tous(cle).map(c => c.px.n).filter(n => n !== undefined));
-  assert.ok(bases("X2-1").size >= 9 && exposants("X2-1").size >= 6, "Puissance et produit");
+  // (Lot « plages de tête » : 7, 8 et 9 restent dans le produit écrit.)
+  assert.ok(bases("X2-1").size >= 8 && exposants("X2-1").size >= 6, "Puissance et produit");
   assert.ok(bases("X2-2").size >= 10 && exposants("X2-2").size >= 4, "le signe");
   assert.ok(bases("X7-1").size >= 6, "Même nombre");
   assert.ok(new Set(tous("X7-1").map(c => c.px.s)).size >= 6, "Même nombre : les exposants trouvés");
@@ -242,7 +245,9 @@ test("la variété : les bases ET les exposants changent (règle 39)", () => {
   assert.ok(exposants("X4-2").size >= 4 && bases("X4-2").size >= 20, "a × 10ⁿ");
   // (Pour chaque étoile, le calcul le plus fréquent : sous un sur six, sauf
   // les exceptions nommées du lot « la variété des tirages ».)
-  const plafonds = {"X2-1": 40, "X2-2": 45, "X4-1": 110};
+  // (Lot « plages de tête », 07/12 : seulement les puissances de la liste
+  // de tête — l'exception à la règle 38 est plus large.)
+  const plafonds = {"X2-1": 100, "X2-2": 55, "X4-1": 110};
   PROCEDURES.forEach(cle => {
     const vus = new Map();
     for (let g = 1; g <= 200; g += 1) CORE.genererTentative(cle, {graine: g}).forEach(c => vus.set(c.texte, (vus.get(c.texte) || 0) + 1));

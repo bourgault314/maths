@@ -63,7 +63,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // F5 se jouent aussi à étapes — testés au lot « cinq aides ».)
         // (Lot « décomposition en deux cases » : « 51/7 = □ + □/7 » et
         // « 31 = □ × 4 + □ » aussi — testés au lot « décomposition ».)
-        if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d))) return;
+        // (Lot « plages de tête » : « 2/5 + 3/7 = □/35 », le dénominateur
+        // donné de « Dénominateurs plus grands », se joue comme
+        // « Dénominateurs différents » — les deux conversions.)
+        if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;
         niveaux.add(cle);

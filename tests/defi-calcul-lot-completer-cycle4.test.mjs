@@ -233,7 +233,8 @@ test("« Réduire avec des négatifs » : les familles pour l'aide, les tuiles r
   assert.deepEqual(zeros, [0, 1, 2], "4𝑥 + 1 − 𝑥 − 6 : une paire 𝑥, puis une paire 1");
   const c = tous("L2-6").find(x => x.forme === "rn-deux");
   assert.equal(fiche("L2").aide(c).sorte, "familles");
-  assert.match(espaces(c.texte), /= □𝑥 \+ \(□\)$/);
+  // (Lot « plages de tête » : le signe dans la case, « □𝑥 □ ».)
+  assert.match(espaces(c.texte), /= □𝑥 □$/);
   // (« Réduire » de la 5e ne change pas : pas de paires 𝑥.)
   const cinq = CORE.niveauDe("L2-1").niveau.apprends.represente.dessins;
   assert.ok(cinq.every(d => !d.pairesX));
@@ -251,7 +252,7 @@ test("les erreurs connues : chaque étoile d'origine garde les siennes ; le piè
   const l = texte => tous("L2-6").find(c => espaces(c.texte) === texte);
   assert.equal(d(l("3𝑥 − 7𝑥 = □𝑥"), 4), "le signe du résultat");
   assert.equal(d(l("3𝑥 − 7𝑥 = □𝑥"), -10), "les signes oubliés");
-  assert.equal(d(l("−2𝑥 + 5 − 4𝑥 + 1 = □𝑥 + (□)"), [6, 6]), "le signe du résultat");
+  assert.equal(d(l("−2𝑥 + 5 − 4𝑥 + 1 = □𝑥 □"), [6, 6]), "le signe du résultat");
   const o = tous("R6-1").find(c => c.forme === "o4-moins" && c.donnees.cas === "moins un négatif");
   assert.ok(o, "un calcul « moins un négatif »");
 });

@@ -576,6 +576,21 @@
 
   const TROU = Object.freeze({trou: true});
   const CASE = "□";
+  // Lot « plages de tête » (07/12/2026, choix de Gwenaël) : LE SIGNE DANS LA
+  // CASE. Une case collée à un terme, sans opérateur devant — « □𝑥 □ »,
+  // « □ □𝑥 », plus tard « □𝑥² □𝑥 □ » et « (𝑥 □)² » en 3e — reçoit le nombre
+  // avec son signe ; un nombre tapé sans signe s'affiche « + 7 », comme on
+  // lit l'expression au cahier. Jamais dans une case après « = », « + »,
+  // « × », « / », « ( » ni au début.
+  const caseSignee = (texte, i) => {
+    const avant = String(texte).split(CASE).slice(0, i + 1).join(CASE);
+    if (String(texte).split(CASE).length <= i + 1) return false;
+    return /[\d𝑥²³□)]\s+$/u.test(avant);
+  };
+  const ecritureDeCase = (texte, i, morceau) => {
+    const m = String(morceau == null ? "" : morceau);
+    return m && !m.startsWith("−") && caseSignee(texte, i) ? `+ ${m}` : m;
+  };
 
   // Un calcul : le texte avec sa case, la réponse, une clé stable sans texte
   // libre, la forme, et les nombres dont les erreurs connues ont besoin.
@@ -13061,7 +13076,9 @@
     // x,75). Le tout jusqu'à 30, la part jusqu'à 7,5.
     const dixiemes = [];
     const mesures2 = F4_MESURES.filter(u => u !== "g");
-    entre(6, 30, 4).forEach((N, k) => dixiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k))));
+    // (Lot « plages de tête », 07/12 : « 3/4 de » jusqu'à 15 — 3/4 de 30,
+    // c'est 7,5 × 3 : trop pour le CM2.)
+    entre(6, 14, 4).forEach((N, k) => dixiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k))));
     entre(6, 24).filter(N => N % 5).forEach((N, k) => [2, 3, 4].forEach(a => {
       if (a * N <= 75 && F4_SANS_69(N, a * N / 5)) dixiemes.push(f4Calcul(2, a, 5, N, f4Unite(a, 5, N, mesures2, k + a)));
     }));
@@ -13071,7 +13088,10 @@
     // (Lot « la variété des tirages », 05/12 : 3/4 d'un nombre impair
     // jusqu'à 29 — avant, jusqu'à 15 : 7 calculs, « 3/4 de 15 € » dans plus
     // d'un « Je tente » sur deux. La part reste à 7,5 au plus.)
-    entre(3, 29, 2).filter(N => F4_SANS_69(N, 3 * N / 4)).forEach((N, k) => centiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k + 1))));
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : de nouveau jusqu'à
+    // 15 — « 3/4 de 29 cm = 21,75 » ne se fait pas de tête en CM2. Le calcul
+    // revient plus souvent : l'exception à la règle 38 est acceptée.)
+    entre(3, 15, 2).filter(N => F4_SANS_69(N, 3 * N / 4)).forEach((N, k) => centiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k + 1))));
     return Object.freeze({dixiemes: f4Uniques(dixiemes), centiemes: f4Uniques(centiemes)});
   }
   const F4_VIVIERS = Object.freeze({1: f4Vivier(1), 2: f4Vivier(2)});
@@ -17390,7 +17410,7 @@
   // flèches de « Dénominateurs différents » se dessinent sur lui, et la
   // leçon (On te montre) le garde.
   const F102_CODES = Object.freeze({"f-commun": 1, "f-premiers": 2, "f-difference": 3, "f-plus-un": 4});
-  function f102Calcul(forme, a, d1, b, d2) {
+  function f102Calcul(forme, a, d1, b, d2, donne = false) {
     const D = ppcm(d1, d2);
     const moins = forme === "f-difference";
     const A = a * D / d1;
@@ -17401,6 +17421,17 @@
     const f102 = {a, d1, b, d2, D, A, B, N, moins};
     const twin = Object.freeze(Object.assign({}, jumeau, {forme, f102: Object.freeze(Object.assign({}, f102))}));
     const pas = valeur => (valeur > 0 && !memeNombre(valeur, N / D) ? valeur : -1);
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : la moitié des
+    // calculs donnent le dénominateur commun, « 2/5 − 1/4 = □/20 » — le
+    // jumeau devient un calcul de l'étoile. L'erreur connue : les
+    // numérateurs seuls, « 2 − 1 ».)
+    if (donne) {
+      const seuls = moins ? a - b : a + b;
+      return Object.freeze(Object.assign({}, finirCalcul(Object.assign({}, jumeau, {forme, cle: jumeau.cle.replace(`F10-2-${10 + F102_CODES[forme]}-`, `F10-2-${20 + F102_CODES[forme]}-`)}), {
+        colles: -1,
+        surProduit: seuls > 0 && seuls !== N ? seuls : -1
+      }), {f102: Object.freeze(Object.assign({donne: 1}, f102))}));
+    }
     return Object.freeze(Object.assign({}, finirCalcul({
       texte: `${a}/${d1} ${signe} ${b}/${d2} = ${FRACTION_A_CASES}`, reponse: N / D, ecrite: `${N}/${D}`, forme, module: "F10", niveau: 2,
       cle: `F10-2-${F102_CODES[forme]}-${a}-${d1}-${b}-${d2}`
@@ -17422,6 +17453,9 @@
       const N = famille === "f-difference" ? A - B : A + B;
       // (Jamais 1/30 : un numérateur 1 se devine presque.)
       if (N <= 1 || pgcd(N, D) !== 1 || [a, b, d1, d2].includes(N) || D / Math.min(d1, d2) > 9) return;
+      // (Lot « plages de tête » : un dénominateur commun jusqu'à 36 — plus
+      // de 10 et 12 → 60, ni 5 et 8 → 40.)
+      if (D > 36) return;
       if (famille === "f-plus-un" ? !(N > D && N < 2 * D) : N >= D) return;
       const c = f102Calcul(famille, a, d1, b, d2);
       if (!c.texte.includes("69") && !c.ecrite.includes("69")) familles[famille].push(c);
@@ -17447,6 +17481,11 @@
   }
   const F102_VIVIER = f102Vivier();
   const f102 = dansVivier(F102_VIVIER, "F10-2");
+  // (Lot « plages de tête » : l'étoile tire dans les deux écritures — le
+  // dénominateur à trouver, « □/□ », et le dénominateur donné, « □/20 » ;
+  // AXES_TENTATIVE en met une de chaque dans chaque sorte.)
+  const F102_TENTE = Object.freeze(Object.fromEntries(Object.entries(F102_VIVIER).map(([k, l]) => [k, Object.freeze([...l,
+    ...l.map(c => f102Calcul(c.forme, c.f102.a, c.f102.d1, c.f102.b, c.f102.d2, true))])])));
   // Le jumeau à une case d'un calcul (« 5/6 + 3/8 = □/24 »), pour la leçon.
   const f102Jumeau = calcul => calcul.f102.twin || calcul;
   const estF102 = calcul => Boolean(calcul && calcul.f102);
@@ -17516,7 +17555,7 @@
     });
   }  F10.niveaux.push({
     n: 2, titre: "le dénominateur commun à trouver", nom: "Dénominateurs plus grands", palier: 7, type: "P",
-    composer: vivierNiveau(F102_VIVIER, [2, 2, 1, 1]),
+    composer: vivierNiveau(F102_TENTE, [2, 2, 1, 1]),
     imposes: [f102("4/9 + 5/6 = □/□"), f102("7/10 + 3/4 = □/□")],
     apprends: apprendsRecette({
       fiche: F10, recette: recetteF102,
@@ -20412,6 +20451,20 @@
   }
   const pxVivier = v => Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze([...new Map(l.map(c => [c.texte, c])).values()])])));
   const pxPas = (v, r) => (Number.isFinite(v) && v !== 0 && !memeNombre(v, r) ? v : -1);
+  // Lot « plages de tête » (07/12/2026, choix de Gwenaël) : UNE liste des
+  // puissances À CALCULER pour toute l'appli — 2 jusqu'à 2¹⁰ ; 3 jusqu'à
+  // 3⁴ ; 4, 5 et 6 jusqu'au cube ; 7 à 12 au carré ; 10 libre. Trois
+  // « longues » en plus, 3⁵ = 243, 4⁴ = 256, 5⁴ = 625 : un calcul au plus
+  // par « Je tente » (RARES_TENTATIVE, puissanceLongue).
+  const PX_LONGUES = Object.freeze(["3,5", "4,4", "5,4"]);
+  const pxLongue = (a, n) => PX_LONGUES.includes(`${Math.abs(a)},${n}`);
+  const pxDeTete = (a, n) => {
+    const b = Math.abs(a);
+    if (b === 10 || n <= 1) return true;
+    if (pxLongue(b, n)) return true;
+    const max = {2: 10, 3: 4, 4: 3, 5: 3, 6: 3}[b];
+    return max ? n <= max : b <= 12 && n <= 2;
+  };
   // Un produit écrit en entier : « 2 × 2 × 2 » (« 2 × 2 × … × 2 » au-delà
   // de cinq facteurs, le dessin reste lisible au téléphone).
   const pxFacteurs = (a, n) => (n <= 5 ? Array.from({length: n}, () => String(a)) : [String(a), String(a), "…", String(a)]);
@@ -20432,9 +20485,10 @@
   // ------------------------------------------------- X2-1 : puissance et produit
   // Trois sortes : calculer une puissance (« 2⁵ = □ ») ; l'exposant cherché
   // (« 3^□ = 81 ») ; le produit écrit en puissance (« 5 × 5 × 5 = 5^□ »),
-  // une sorte rare (compter n'est pas calculer, règle 18). Les exposants de
-  // 3 à 10, jamais le carré (la 5e) ni un cube de 2 à 6 dans le calcul (« 4³
-  // = □ » est en 5e) ; « 3^□ = 27 » : l'exposant n'est jamais la base.
+  // une sorte rare (compter n'est pas calculer, règle 18). Jamais le carré
+  // (la 5e) ni un cube dans le calcul (« 4³ = □ » est en 5e) ; seulement les
+  // puissances de la liste de tête (pxDeTete) ; « 3^□ = 27 » : l'exposant
+  // n'est jamais la base.
   function px1Calcul(forme, a, n) {
     const v = a ** n;
     if (forme === "p-calcul") {
@@ -20442,7 +20496,7 @@
       const lignes = [[pxM(a, {exp: String(n)}), pxM("="), ...pxChaineProduit(a, n)], [pxM(f(v), {cache: 0})]];
       const phrase = fr(`Regarde : ${pxPuiss(a, n)}, c’est ${n} facteurs ${a} : ${pxProduit(a, n)} = ${f(v)}.`);
       return pxCalcul("X2", 1, forme, texte, v, {a, n, v, image: {outil: "fractions-chaine", serre: true, lignes, accolades: [{ligne: 0, de: 2, a: lignes[0].length - 1, texte: `${n} facteurs`, petit: true}]}, phrase},
-        {a, n, foisExp: pxPas(a * n, v), autre: n !== a && n ** a <= 100000 ? pxPas(n ** a, v) : -1});
+        {a, n, foisExp: pxPas(a * n, v), autre: n !== a && n ** a <= 100000 ? pxPas(n ** a, v) : -1, longue: pxLongue(a, n) ? 1 : 0});
     }
     if (forme === "p-exposant") {
       const texte = `${a}${PX_CASE_EXP} = ${f(v)}`;
@@ -20453,7 +20507,7 @@
         [pxM(a), pxM("×"), pxM("…"), pxM("×"), pxM(a), pxM("="), pxM(f(v))]];
       const phrase = fr(`Regarde : je multiplie par ${a} jusqu’à ${f(v)}, et je compte les facteurs : ${pxProduit(a, n)} = ${f(v)}. ${n} facteurs : ${pxPuiss(a, n)} = ${f(v)}.`);
       return pxCalcul("X2", 1, forme, texte, n, {a, n, v, image: {outil: "fractions-chaine", serre: true, sansEgal: true, lignes, accolades: [{ligne: lignes.length - 1, de: 0, a: 4, texte: "? facteurs", petit: true, cache: 0, vu: `${n} facteurs`}]}, phrase},
-        {a, n, unDeMoins: pxPas(n - 1, n)});
+        {a, n, unDeMoins: pxPas(n - 1, n), longue: pxLongue(a, n) ? 1 : 0});
     }
     // (Le produit écrit, rare.)
     const texte = `${pxProduit(a, n).replace("…", "…")} = ${a}${PX_CASE_EXP}`;
@@ -20464,10 +20518,12 @@
   }
   function px1Vivier() {
     const v = {"p-calcul": [], "p-exposant": [], "p-produit": []};
-    // (Lot 4e-B1, la variété : assez de puissances pour qu'aucune ne revienne
-    // dans plus d'un « Je tente » sur six — règle 38.)
-    [[2, 4, 10], [3, 4, 7], [4, 4, 5], [5, 4, 5], [6, 4, 4], [7, 3, 4], [8, 3, 3], [9, 3, 3], [11, 3, 3], [12, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => v["p-calcul"].push(px1Calcul("p-calcul", a, n))));
-    [[2, 3, 10], [3, 3, 6], [4, 3, 3], [5, 3, 4], [6, 3, 3], [7, 3, 3], [8, 3, 3], [9, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => {
+    // (Lot « plages de tête » : seulement la liste des puissances de tête,
+    // pxDeTete ; les longues 3⁵, 4⁴, 5⁴ une fois au plus. Moins de
+    // puissances : un calcul revient plus souvent, l'exception à la règle 38
+    // est acceptée.)
+    [[2, 4, 10], [3, 4, 5], [4, 4, 4], [5, 4, 4]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => v["p-calcul"].push(px1Calcul("p-calcul", a, n))));
+    [[2, 3, 10], [3, 3, 5], [4, 3, 4], [5, 3, 4], [6, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => {
       if (n !== a) v["p-exposant"].push(px1Calcul("p-exposant", a, n));
     }));
     // (Jamais plus de cinq facteurs : « 2 × 2 × … × 2 » ne se compte pas.)
@@ -20496,7 +20552,7 @@
       ? fr(`Regarde : sans parenthèse, ${n === 2 ? "le carré" : "l’exposant"} touche seulement ${a}. −${pxPuiss(a, n)} = −(${Array.from({length: n}, () => a).join(" × ")}) = ${relS(r)}.`)
       : fr(`Regarde : ${n === 2 ? "le carré" : n === 3 ? "le cube" : "l’exposant"} touche −${a} : ${n} facteurs négatifs, ${n % 2 ? "un nombre impair : le produit est négatif" : "un nombre pair : le produit est positif"}. (−${a})${pxSup(n)} = ${relS(r)}.`);
     return pxCalcul("X2", 2, forme, texte, r, {a, n, image: {outil: "fractions-chaine", serre: true, titre, lignes}, phrase},
-      {a, n, signe: r < 0 ? 1 : 0, opposeR: -r, foisExp: pxPas(Math.sign(r) * a * n, r), foisExpOppose: pxPas(-Math.sign(r) * a * n, r)});
+      {a, n, signe: r < 0 ? 1 : 0, opposeR: -r, foisExp: pxPas(Math.sign(r) * a * n, r), foisExpOppose: pxPas(-Math.sign(r) * a * n, r), longue: pxLongue(a, n) ? 1 : 0});
   }
   function px2Vivier() {
     const v = {"s-carre-neg": [], "s-oppose": [], "s-cube-neg": []};
@@ -20506,7 +20562,7 @@
     });
     [[2, 4], [3, 4], [10, 2], [11, 2], [12, 2], [2, 6], [4, 4], [5, 4]].forEach(([a, n]) => v["s-carre-neg"].push(px2Calcul("s-carre-neg", a, n)));
     [[2, 4], [3, 4], [2, 3], [3, 3], [10, 2], [11, 2], [12, 2], [2, 6], [5, 3], [4, 4]].forEach(([a, n]) => v["s-oppose"].push(px2Calcul("s-oppose", a, n)));
-    [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [2, 5], [3, 5], [2, 7], [10, 3], [10, 5]].forEach(([a, n]) => v["s-cube-neg"].push(px2Calcul("s-cube-neg", a, n)));
+    [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [2, 5], [3, 5], [2, 7], [10, 3], [10, 5]].forEach(([a, n]) => v["s-cube-neg"].push(px2Calcul("s-cube-neg", a, n)));
     return pxVivier(v);
   }
 
@@ -21036,7 +21092,7 @@
   //  - E1-2 Équations : a𝑥 + b = c   3𝑥 + 5 = 20 ; 2𝑥 + 9 = 1
   //  - E1-3 Équations : 𝑥 des deux côtés       5𝑥 = 2𝑥 + 12
   //  - L2-4 Multiplier : a𝑥 × b𝑥      3𝑥 × 2𝑥 = □𝑥² ; 4 × 5𝑥 = □𝑥
-  //  - L2-5 Développer avec un signe −  −2(𝑥 + 4) = □𝑥 + (□)
+  //  - L2-5 Développer avec un signe −  −2(𝑥 + 4) = □𝑥 □
   // Les choix de Gwenaël du 06/12 : les aides des deux planches (les
   // gabarits de son livret 4e-PCT — la barre en 10 cases de 10 %, 5 % la
   // moitié de 10 %, la barre 100 % et la part qui change séparées par une
@@ -21128,9 +21184,13 @@
     const bases = [30, 40, 50, 60, 70, 80, 90, 120, 140, 150, 160, 180, 240, 250, 260, 280, 320, 350, 360, 450];
     [30, 40, 60, 70, 80, 90].forEach(t => bases.forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Composer("co-diz", t, N)); }));
     [40, 60, 80, 120, 140, 160, 180, 220, 240, 260, 280, 320, 340, 360, 420, 440, 480, 520].forEach(N => ajouter(b2Composer("co-cinq", 5, N)));
-    [15, 35, 45, 65].forEach(t => [40, 60, 80, 120, 140, 160, 180, 220, 240, 260, 280].forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Composer("co-demi", t, N)); }));
-    // (Relecture Codex du 06/12 : plus de bases, la variété — règles 38 et 39.)
-    [15, 30, 35, 45, 55, 70, 90].forEach(t => [15, 25, 30, 35, 45, 50, 55, 65, 70, 75, 85, 90, 110, 130, 150, 170, 190, 210, 230].forEach(N => {
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : 15, 35, 45 % sur
+    // des nombres jusqu'à 200 ; 55 et 65 % seulement sur 20, 40, 60, 80 ;
+    // un résultat à virgule seulement avec 5 % et 15 %, sur des nombres
+    // jusqu'à 150.)
+    [15, 35, 45].forEach(t => [20, 40, 60, 80, 120, 140, 160, 180, 200].forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Composer("co-demi", t, N)); }));
+    [55, 65].forEach(t => [20, 40, 60, 80].forEach(N => ajouter(b2Composer("co-demi", t, N))));
+    [5, 15].forEach(t => [30, 50, 70, 90, 110, 130, 150].forEach(N => {
       const r = t * N / 100;
       if (!Number.isInteger(r) && Number.isInteger(Math.round(r * 1e6) / 1e5) && Number.isInteger(Math.round(N / 20 * 1e6) / 1e5)) ajouter(b2Composer("co-dec", t, N));
     }));
@@ -21289,7 +21349,10 @@
     const bases = [20, 30, 40, 50, 60, 70, 80, 90, 120, 140, 150, 160, 180, 220, 240, 250, 260, 280, 320, 350, 360, 420, 450, 480];
     [10, 20, 30, 40].forEach(t => bases.forEach(N => ajouter(b2Evolution("P4", "ag-diz", N, t))));
     [25, 50, 75].forEach(t => bases.forEach(N => ajouter(b2Evolution("P4", "ag-quart", N, t))));
-    [15, 35, 45].forEach(t => bases.forEach(N => ajouter(b2Evolution("P4", "ag-demi", N, t))));
+    // (Lot « plages de tête », 07/12 : le taux en deux morceaux, 15 %
+    // seulement, sur des nombres jusqu'à 200 — 35 % et 45 % restent dans
+    // « Composer un pourcentage ».)
+    [20, 40, 60, 80, 120, 140, 160, 180, 200].forEach(N => ajouter(b2Evolution("P4", "ag-demi", N, 15)));
     bases.concat([440, 520, 640, 820]).forEach(N => ajouter(b2Evolution("P4", "ag-cinq", N, 5)));
     return b2Vivier(v);
   }
@@ -21300,7 +21363,9 @@
     [10, 20, 30, 40].forEach(t => bases.forEach(N => ajouter(b2Evolution("P4", "di-diz", N, t))));
     // (Relecture Codex du 06/12 : plus de bases pour 25 %, la variété.)
     [...bases, 200, 300, 440, 520, 560, 640, 720, 840].forEach(N => ajouter(b2Evolution("P4", "di-quart", N, 25)));
-    [5, 15, 35].forEach(t => [15, 25, 30, 35, 45, 50, 55, 65, 70, 75, 85, 90, 110, 130].forEach(N => ajouter(b2Evolution("P4", "di-dec", N, t), true)));
+    // (Lot « plages de tête », 07/12 : un résultat à virgule seulement avec
+    // 5 % — « 70 − 3,5 ».)
+    [30, 50, 70, 90, 110, 130, 150, 170, 190, 210, 230, 250].forEach(N => ajouter(b2Evolution("P4", "di-dec", N, 5), true));
     [60, 70, 75, 80, 90].forEach(t => bases.forEach(N => ajouter(b2Evolution("P4", "di-fort", N, t))));
     return b2Vivier(v);
   }
@@ -21538,33 +21603,40 @@
   }
 
   // ------------------------------------------------- L2-5 : développer avec un signe −
-  // « −2(𝑥 + 4) = □𝑥 + (□) » : aucun signe donné, l'élève tape le signe de
+  // « −2(𝑥 + 4) = □𝑥 □ » : aucun signe donné, l'élève tape le signe de
   // chaque nombre (choix de Gwenaël du 06/12 — c'est ce que l'étoile
   // apprend ; la question 4 de la carte). Quatre sortes : −k(𝑥 ± b), la
   // première case se recopie (une sorte rare, recopieUneCase) ; −k(a𝑥 ±
   // b) ; k(a𝑥 − b), le facteur positif et un moins dedans ; k(b − a𝑥) =
-  // □ − □𝑥, les signes écrits (la forme « b − 𝑥 » de la carte). L'aide : le
+  // □ □𝑥, le signe dans la case aussi (lot « plages de tête » ; la forme
+  // « b − 𝑥 » de la carte). L'aide : le
   // tableau de la 5e ; la leçon : les tuiles retournées (le bouton
   // « Opposé » de Gwenaël).
   // k, a : signés ; sb : le nombre de la parenthèse, signé (−5).
   const L25_NOMS = Object.freeze(["le nombre devant 𝑥", "le nombre seul"]);
   const b2Par = v => (v < 0 ? `(${f(v)})` : f(v));
+  // (Lot « plages de tête » : le nombre d'une case signée, comme il
+  // s'affiche — « −8 », « + 7 ».)
+  const b2Signe = v => (v < 0 ? f(v) : `+ ${f(v)}`);
   function l25Calcul(forme, k, a, sb) {
     const bx = forme === "dn-bx";
     const expr = bx ? `${f(k)}(${f(sb)} − ${enX(a)})` : `${f(k)}(${enX(a)} ${sb < 0 ? "−" : "+"} ${f(Math.abs(sb))})`;
-    const attendus = bx ? [k * sb, k * a] : [k * a, k * sb];
-    const modele = bx ? `${CASE} − ${CASE}${X}` : `${CASE}${X} + (${CASE})`;
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : le signe dans la
+    // case, comme en 3e — « □𝑥 □ » et « □ □𝑥 » ; l'élève tape −8, un
+    // nombre sans signe s'affiche « + 7 ».)
+    const attendus = bx ? [k * sb, -k * a] : [k * a, k * sb];
+    const modele = bx ? `${CASE} ${CASE}${X}` : `${CASE}${X} ${CASE}`;
     const texte = `${expr} = ${modele}`;
-    const ligne = bx ? fige([`${expr} = `, morceau("c0", f(k * sb)), " − ", morceau("c1", f(k * a)), X])
-      : fige([`${expr} = `, morceau("c0", f(k * a)), `${X} + (`, morceau("c1", f(k * sb)), ")"]);
+    const ligne = bx ? fige([`${expr} = `, morceau("c0", f(k * sb)), " ", morceau("c1", b2Signe(-k * a)), X])
+      : fige([`${expr} = `, morceau("c0", f(k * a)), `${X} `, morceau("c1", b2Signe(k * sb))]);
     const haut = bx ? fige([f(sb), `−${enX(a)}`]) : fige([enX(a), f(sb)]);
     const cases = bx ? fige([f(k * sb), `−${enX(k * a)}`]) : fige([`${f(k * a)}${X}`, f(k * sb)]);
     const image = {outil: "litteral", sorte: "tableau", k: f(k), haut, cases, cherche: fige(["c0", "c1"]), ligne};
-    const etapes = bx ? [[`${k} × ${f(sb)} = ?`, k * sb], [`${k} × ${enX(a)} = ?${X}`, k * a]]
+    const etapes = bx ? [[`${k} × ${f(sb)} = ?`, k * sb], [`${k} × (−${enX(a)}) = ?${X}`, -k * a]]
       : [[`${f(k)} × ${enX(a)} = ?${X}`, k * a], [`${f(k)} × ${b2Par(sb)} = ?`, k * sb]];
-    const fin = bx ? `${f(k * sb)} − ${enX(k * a)}` : `${f(k * a)}${X} + (${f(k * sb)}) = ${f(k * a)}${X} ${k * sb < 0 ? "−" : "+"} ${f(Math.abs(k * sb))}`;
+    const fin = bx ? `${f(k * sb)} − ${enX(k * a)}` : `${f(k * a)}${X} ${k * sb < 0 ? "−" : "+"} ${f(Math.abs(k * sb))}`;
     const phrase = l2Fr(bx
-      ? `Regarde : ${k} multiplie chaque terme. ${k} × ${f(sb)} = ${f(k * sb)} et ${k} × ${enX(a)} = ${enX(k * a)}. ${expr} = ${fin}.`
+      ? `Regarde : ${k} multiplie chaque terme, avec son signe. ${k} × ${f(sb)} = ${f(k * sb)} et ${k} × (−${enX(a)}) = −${enX(k * a)}. ${expr} = ${fin}.`
       : `Regarde : ${f(k)} multiplie chaque terme, avec son signe. ${f(k)} × ${enX(a)} = ${f(k * a)}${X} et ${f(k)} × ${b2Par(sb)} = ${f(k * sb)}. ${expr} = ${fin}.`);
     const cle = `L2-5-${{"dn-un": 1, "dn-ax": 2, "dn-kpos": 3, "dn-bx": 4}[forme]}k${k < 0 ? "m" : ""}${Math.abs(k)}a${a}b${sb < 0 ? "m" : ""}${Math.abs(sb)}`;
     const objet = b2Calcul("L2", 5, forme, texte, attendus, {k, a, sb, bx, expr, image, etapes, phrase, ordre: ["c0", "c1"], consigne: texte.replace(/□/g, "?"), tuiles: !bx},
@@ -21606,7 +21678,7 @@
   // Trois sortes (règle 32, chacune deux fois) : des 𝑥 de signes
   // contraires (3𝑥 − 7𝑥 = □𝑥 → −4 ; −2𝑥 + 7𝑥 → 5) ; deux 𝑥 négatifs
   // (−𝑥 − 3𝑥 → −4, le 1 caché, ou −2𝑥 − 5𝑥) ; deux familles (−2𝑥 + 5 − 4𝑥 +
-  // 1 = □𝑥 + (□) : l'élève tape le signe, comme « Développer avec un signe
+  // 1 = □𝑥 □ : l'élève tape le signe, comme « Développer avec un signe
   // − »). Le signe ne se devine pas (règle 37) : un cas forcé par signe
   // dans chaque sorte qui le permet, et les deux familles ont toujours une
   // réponse positive et une négative. L'aide : les familles de « Réduire »
@@ -21627,17 +21699,18 @@
     const n = deux ? C + D : null;
     const famX = `${l26X(A)}${l26Suite(B, enX(Math.abs(B)))}`;
     const famN = deux ? `${f(C)}${l26Suite(D, String(Math.abs(D)))}` : "";
-    const modele = deux ? `${CASE}${X} + (${CASE})` : `${CASE}${X}`;
+    // (Lot « plages de tête » : le signe dans la case, « □𝑥 □ ».)
+    const modele = deux ? `${CASE}${X} ${CASE}` : `${CASE}${X}`;
     const texte = `${expr} = ${modele}`;
     const lignes = deux
       ? fige([fige([`${famX} = `, morceau("x", f(ax)), X]), fige([`${famN} = `, morceau("n", f(n))])])
       : fige([fige([`(${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = `, morceau("x", f(ax)), X])]);
-    const ligne = deux ? fige([`${expr} = `, morceau("x", f(ax)), `${X} + (`, morceau("n", f(n)), ")"]) : fige([`${expr} = `, morceau("x", f(ax)), X]);
+    const ligne = deux ? fige([`${expr} = `, morceau("x", f(ax)), `${X} `, morceau("n", b2Signe(n))]) : fige([`${expr} = `, morceau("x", f(ax)), X]);
     const image = {outil: "litteral", sorte: "familles", termes: fige(termes), lignes};
     const etapes = deux ? [[`${famX} = ?${X}`, ax], [`${famN} = ?`, n]] : [[`(${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = ?${X}`, ax]];
     const un = [A, B].some(c => Math.abs(c) === 1) ? `${l26X([A, B].find(c => Math.abs(c) === 1))}, c’est ${f([A, B].find(c => Math.abs(c) === 1))}${X}. ` : "";
     const phrase = l2Fr(deux
-      ? `Regarde : ${un}${un ? "Les" : "les"} ${X} ensemble, ${famX} = ${f(ax)}${X} ; les nombres ensemble, ${famN} = ${f(n)}. ${expr} = ${f(ax)}${X} + (${f(n)}) = ${f(ax)}${X} ${n < 0 ? "−" : "+"} ${Math.abs(n)}.`
+      ? `Regarde : ${un}${un ? "Les" : "les"} ${X} ensemble, ${famX} = ${f(ax)}${X} ; les nombres ensemble, ${famN} = ${f(n)}. ${expr} = ${f(ax)}${X} ${n < 0 ? "−" : "+"} ${Math.abs(n)}.`
       : `Regarde : ${un}${expr} = (${f(A)}${l26Suite(B, String(Math.abs(B)))})${X} = ${f(ax)}${X}.`);
     const cas = forme === "rn-contraires" ? (ax < 0 ? "négatif" : "positif")
       : forme === "rn-negatifs" ? ([A, B].some(c => c === -1) ? "le 1 caché" : "sans 1")
@@ -22056,7 +22129,7 @@
   }), b2Niveau({
     cle: "P4-3", n: 3, nom: "Diminuer", fiche: B2_FICHES.P4, virgule: true,
     parts: [3, 2, 2, 3],
-    imposes: [`80 diminué de ${pc(10)} = ${CASE}`, `30 diminué de ${pc(15)} = ${CASE}`],
+    imposes: [`80 diminué de ${pc(10)} = ${CASE}`, `70 diminué de ${pc(5)} = ${CASE}`],
     montre: `120 diminué de ${pc(75)} = ${CASE}`, ecris: `60 diminué de ${pc(25)} = ${CASE}`,
     consigne: "La part de 75 %, hachurée : je l’enlève.",
     bilan: "75 % de 120 = 90 : je l’enlève, 120 − 90 = 30. Ou : il reste 25 %, 120 × 0,25 = 30."
@@ -22098,20 +22171,20 @@
   }), b2Niveau({
     cle: "L2-5", n: 5, nom: "Développer avec un signe −", signe: true, etapes: true, tuiles: true,
     parts: [1, 3, 3, 3],
-    imposes: [`−2(${X} + 4) = ${CASE}${X} + (${CASE})`, `4(3 − 2${X}) = ${CASE} − ${CASE}${X}`],
-    montre: `−2(${X} + 4) = ${CASE}${X} + (${CASE})`, ecris: `−3(2${X} − 5) = ${CASE}${X} + (${CASE})`,
+    imposes: [`−2(${X} + 4) = ${CASE}${X} ${CASE}`, `4(3 − 2${X}) = ${CASE} ${CASE}${X}`],
+    montre: `−2(${X} + 4) = ${CASE}${X} ${CASE}`, ecris: `−3(2${X} − 5) = ${CASE}${X} ${CASE}`,
     consigne: "2 rangées de tuiles retournées : chaque tuile change de couleur.",
-    bilan: `Le facteur multiplie chaque terme, avec son signe : −2(${X} + 4) = −2${X} + (−8) = −2${X} − 8. −3(2${X} − 5) = −6${X} + 15 : deux négatifs, un positif.`
+    bilan: `Le facteur multiplie chaque terme, avec son signe : −2 × 4 = −8, donc −2(${X} + 4) = −2${X} − 8. −3(2${X} − 5) = −6${X} + 15 : deux négatifs, un positif. Le signe se tape dans la case.`
   }));
   // (Lot « compléter le cycle 4 » : « Réduire avec des négatifs », dans la
   // place L2-6.)
   L2.niveaux.push(b2Niveau({
     cle: "L2-6", n: 6, nom: "Réduire avec des négatifs", signe: true, etapes: true, tuiles: l26Tuiles,
     parts: [3, 3, 3],
-    imposes: [`3${X} − 7${X} = ${CASE}${X}`, `−2${X} + 5 − 4${X} + 1 = ${CASE}${X} + (${CASE})`],
+    imposes: [`3${X} − 7${X} = ${CASE}${X}`, `−2${X} + 5 − 4${X} + 1 = ${CASE}${X} ${CASE}`],
     montre: l26Calcul("rn-deux", 4, -1, 1, -6), ecris: l26Calcul("rn-deux", -3, -2, 7, -3),
     consigne: `Je range les tuiles : les ${X} ensemble, les 1 ensemble. Une tuile ${X} et une tuile −${X} font 0.`,
-    bilan: `Les ${X} ensemble, les nombres ensemble ; le signe reste avec son terme. Une tuile ${X} et une tuile −${X} font 0 : 3${X} − 7${X} = −4${X}. 4${X} + 1 − ${X} − 6 = 3${X} + (−5) = 3${X} − 5.`
+    bilan: `Les ${X} ensemble, les nombres ensemble ; le signe reste avec son terme. Une tuile ${X} et une tuile −${X} font 0 : 3${X} − 7${X} = −4${X}. 4${X} + 1 − ${X} − 6 = 3${X} − 5.`
   }));
   L2.enReserve = 2;
 
@@ -23775,6 +23848,9 @@
     "F4-1": c => { const m = String(c.texte).match(/\d+\s*\/\s*(\d+)/); return m ? [`sur ${m[1]}`] : []; },
     // (Lot 5e-D : un quotient de 11 à 20 dans chaque « Je tente ».)
     "D15-2": c => (c.reponse > 10 ? ["quotient de 11 à 20"] : []),
+    // (Lot « plages de tête » : dans chaque sorte, un calcul avec le
+    // dénominateur donné, un sans — la moitié.)
+    "F10-2": c => (c.f102 ? [`${c.forme} ${c.f102.donne ? "donné" : "à trouver"}`] : []),
     // (Lot 5e-D : a𝑥 + b𝑥 et a𝑥 − b𝑥 avec des entiers tombent tous les deux —
     // le calcul décimal, rare, ne compte pas pour eux.)
     "L2-1": c => ((c.forme === "r-plus" || c.forme === "r-moins") && c.l2 && !c.l2.dec ? [`entiers ${c.forme}`] : []),
@@ -23904,9 +23980,12 @@
   // (Lot 4e-B1 : le produit écrit en puissance, « 5 × 5 × 5 = 5^□ », et la
   // puissance de 10 cherchée, « 1 200 = 1,2 × □ » : un calcul au plus.)
   const puissanceRare = calcul => Boolean(calcul && calcul.px && calcul.donnees && calcul.donnees.rare);
+  // (Lot « plages de tête » : 3⁵, 4⁴, 5⁴, les puissances longues — un calcul
+  // au plus.)
+  const puissanceLongue = calcul => Boolean(calcul && calcul.px && calcul.donnees && calcul.donnees.longue);
   // (Lot 4e-B2 : « 𝑥 × 7𝑥 = □𝑥² » se recopie — un calcul au plus.)
   const lettreRare = calcul => Boolean(calcul && calcul.b2 && calcul.donnees && calcul.donnees.rare);
-  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient, fractionNegative, produitUn, puissanceRare, lettreRare]);
+  const RARES_TENTATIVE = Object.freeze([recopieUneCase, resteNul, entierUn, paquetsDeDeux, relatifRare, cubeDix, decoDix, pourcentRappel, grandQuotient, fractionNegative, produitUn, puissanceRare, puissanceLongue, lettreRare]);
   // Lot 5e-D « l'audit de la 5e » (04/12/2026, règle 32, choix de Gwenaël) :
   // CHAQUE SORTE AU MOINS DEUX FOIS dans un « Je tente », un cas rare une
   // fois. Avec une erreur permise, une sorte qui ne tombait qu'une fois
@@ -24105,6 +24184,9 @@
   // nombre de départ, quand ce nombre change d'un calcul à l'autre dans le
   // niveau (994 + 8 et 994 + 9 ; pas le 9 d'« Ajouter 9 »).
   function presquePareils(a, b, cible) {
+    // (Lot « plages de tête » : « 2/5 − 1/4 = □/□ » et « 2/5 − 1/4 = □/20 »,
+    // le même calcul — presque pareils.)
+    if (a.f102 && b.f102 && ["a", "d1", "b", "d2"].every(k => a.f102[k] === b.f102[k])) return true;
     // (Lot 4e-B2 : les mêmes nombres dans un autre ordre, ou à un signe
     // près — « 3𝑥 × 2𝑥 » et « 2𝑥 × 3𝑥 », « −2(𝑥 + 4) » et « −2(𝑥 − 4) » — ou
     // la même réponse dans la même sorte : presque pareils.)
@@ -25000,6 +25082,8 @@
   // cartes alignées, chaque sorte (chaque fait) est passée. Au moins 1.
   // Figé dans TOURS_RETOUR (la carte du moteur le lit sans tirer de série) ;
   // un test le compare au calcul.
+  // (Lot « plages de tête », 07/12 : « Dénominateurs plus grands » passe
+  // de 4 à 8 — chaque sorte avec et sans le dénominateur donné.)
   const TOURS_RETOUR = Object.freeze({
     "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 10, "A1-8": 10, "A1-3": 3,
     "A10-1": 9, "M1-1": 10, "A2-1": 2, "A10-2": 2, "A11-2": 2, "M1-2": 10, "M1-10": 8, "A3-1": 2,
@@ -25024,7 +25108,7 @@
     "P1-1": 7, "P1-4": 11, "M9-2": 4, "D7-3": 5, "D12-1": 3, "F11-3": 3, "D16-1": 7, "P2-1": 5,
     "F10-1": 6, "M11-3": 4, "R1-1": 4, "R2-1": 4, "R3-1": 5, "R2-2": 3, "R4-1": 4, "R4-2": 5,
     "C2-1": 4, "X1-1": 7, "C2-2": 4, "X1-2": 6, "C2-3": 4, "X1-3": 5, "C2-4": 6, "C5-1": 4,
-    "M4-9": 4, "D11-2": 3, "D13-1": 4, "D15-1": 3, "D15-2": 3, "D14-2": 6, "F10-2": 4, "P1-2": 5,
+    "M4-9": 4, "D11-2": 3, "D13-1": 4, "D15-1": 3, "D15-2": 3, "D14-2": 6, "F10-2": 8, "P1-2": 5,
     "P2-2": 4, "L1-1": 4, "L1-2": 3, "E1-1": 6, "L2-1": 9, "L2-2": 6, "L2-3": 3, "R5-1": 4,
     "R5-2": 6, "R5-3": 4, "R6-1": 6, "R6-2": 6, "F7-1": 3, "F12-1": 3, "F12-2": 3, "F13-1": 5,
     "F13-2": 2, "F13-3": 3, "F15-1": 4, "F15-2": 6, "X2-1": 3, "X2-2": 3, "X7-1": 4, "X7-2": 3,
@@ -27376,6 +27460,10 @@
     casesJustes, casesAttendues, nomsDesCases, retourDeuxCases,
     // Lot 5e-B2 : l'ordre « produit » des cases (« 56 = □ × □ »).
     enProduit, faconsDe, refusDesCases, reponseEcritePour, autresFacons, listeJuste, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
+    // Lot « plages de tête » : la liste des puissances à calculer de tête.
+    PX_LONGUES, pxDeTete: (a, n) => pxDeTete(a, n),
+    // Lot « plages de tête » : le signe dans la case (« □𝑥 □ » → « + 7 »).
+    caseSignee, ecritureDeCase,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,

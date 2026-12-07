@@ -141,7 +141,10 @@ test("aucune écriture dont la réponse ne change jamais ; deux étoiles d'une m
 });
 
 test("Dénominateurs plus grands : le dénominateur à trouver, toute fraction égale est juste, le résultat irréductible, jamais un dénominateur multiple de l'autre", () => {
-  for (let g = 1; g <= 100; g += 1) tenter("F10-2", g).forEach(c => {
+  // (Lot « plages de tête », 07/12 : la moitié des calculs donnent le
+  // dénominateur commun — tests/defi-calcul-lot-plages-de-tete.test.mjs ;
+  // ce test garde l'autre moitié.)
+  for (let g = 1; g <= 100; g += 1) tenter("F10-2", g).filter(c => !c.f102.donne).forEach(c => {
     assert.match(espaces(c.texte), /^\d+\/\d+ [+−] \d+\/\d+ = □\/□$/, c.texte);
     const {d1, d2, D, N} = c.f102;
     assert.ok(d1 % d2 !== 0 && d2 % d1 !== 0, `${c.texte} : un dénominateur multiple de l'autre`);
@@ -156,7 +159,7 @@ test("Dénominateurs plus grands : le dénominateur à trouver, toute fraction �
 });
 
 test("les erreurs connues : chaque cause a son calcul ; aucune ne tombe sur la bonne réponse", () => {
-  const f = trouver("F10-2", "f-commun");
+  const f = trouver("F10-2", "f-commun", c => !c.f102.donne);
   assert.equal(CORE.diagnostiquer(f, f.donnees.colles).c, 3);
   assert.equal(CORE.diagnostiquer(f, f.donnees.surProduit).c, 4);
   const fp = trouver("P1-2", "pc-frac-pct");
@@ -264,7 +267,9 @@ test("les dessins : les multiples et les flèches, les trois droites, les 100 ca
       assert.ok(textesAide.some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
       if (cle === "F10-2") {
         // Le dénominateur commun n'est pas entouré, la somme pas écrite.
-        assert.ok(!svgAide.includes("#147447"), `${c.texte} : rien de trouvé dans l'aide`);
+        // (Lot « plages de tête » : le dénominateur donné, « □/20 », est
+        // entouré dans l'aide — il est écrit dans le calcul.)
+        if (!c.f102.donne) assert.ok(!svgAide.includes("#147447"), `${c.texte} : rien de trouvé dans l'aide`);
         assert.ok(svgImage.includes(`>${c.f102.N}<`) && svgImage.includes("#147447"), `${c.texte} : la correction`);
         return;
       }

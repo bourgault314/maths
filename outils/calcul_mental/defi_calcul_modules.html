@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261207-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261207-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261207-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261207-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261207-1"></script>
+  <script src="./defi_calcul_core.js?v=20261207-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261207-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261207-2"></script>
   <script>
     (() => {
       "use strict";
@@ -3269,7 +3269,9 @@
             const nom = nomDeCase(i);
             const statut = parCase ? (parCase[i] ? "is-correct" : "is-wrong") : status;
             const fausse = etaitFausse && etaitFausse[i] === false;
-            laCase.textContent = morceaux[i] || " ";
+            // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » :
+            // un nombre tapé sans signe s'affiche « + 7 ».)
+            laCase.textContent = (calcul ? CORE.ecritureDeCase(calcul.texte, i, morceaux[i]) : morceaux[i]) || " ";
             laCase.className = `inline-answer${statut ? ` ${statut}` : ""}${fausse ? " est-fausse" : ""}${active && state.partie === partie ? " est-active" : ""}`;
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${morceaux[i]}${etat}` : `${nom} à saisir`);
@@ -4041,7 +4043,7 @@
             reponse.className = `inline-answer ${index < serie.etape ? (corrigees.includes(index) ? "is-corrected" : "is-correct") : revelees ? "is-corrected" : "est-vide"}${fausse ? " est-fausse" : ""}`;
             // (Lot 6 : une case de la fraction à deux cases, son morceau.)
             const ecrite = CORE.reponseEcrite(etape);
-            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.morceauxCases(ecrite)[rangPartie(partie)] : ecrite) : " ";
+            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : ecrite) : " ";
             return reponse;
           };
           // (Lot « décomposition » : une étape en phrase — « Dans la table de
@@ -6032,7 +6034,7 @@
         // touchée ; pas de virgule. (Lot « décomposition » : de même pour
         // chaque case d'un calcul à plusieurs cases.)
         if (saisieFraction()) {
-          // (Lot 5e-A2 : le signe d'une case — plus tard, « □𝑥 + (□) » ou
+          // (Lot 5e-A2 : le signe d'une case — « □𝑥 □ » ou
           // le numérateur d'une fraction négative — se met devant la case
           // touchée.)
           if (digit === "−" && toucheVisible(".dc-touche-signe")) {
@@ -6658,7 +6660,7 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.morceauxCases(ecrite)[i] : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : ecrite;
             return b;
           };
           expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));

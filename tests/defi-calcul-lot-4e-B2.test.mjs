@@ -96,11 +96,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261207-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261207-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261207-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261207-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -201,7 +201,12 @@ test("la variété (règles 38 et 39) : aucun calcul dans plus d'un « Je tente 
     const vus = new Map();
     for (let g = 1; g <= 200; g += 1) CORE.genererTentative(cle, {graine: g}).forEach(c => vus.set(c.texte, (vus.get(c.texte) || 0) + 1));
     const [texte, n] = [...vus].sort((x, y) => y[1] - x[1])[0];
-    assert.ok(n <= 33, `${cle} : « ${espaces(texte)} » dans ${n} « Je tente » sur 200`);
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : moins de calculs
+    // dans « Composer », « Augmenter », « Diminuer » — la virgule avec 5 %
+    // ou 15 %, le taux en deux morceaux à 15 % seulement : ils reviennent
+    // dans un « Je tente » sur trois au plus.)
+    const plafond = {"P3-1": 66, "P4-2": 66, "P4-3": 50}[cle] || 33;
+    assert.ok(n <= plafond, `${cle} : « ${espaces(texte)} » dans ${n} « Je tente » sur 200`);
     assert.ok(tous(cle).length >= 60, `${cle} : ${tous(cle).length} calculs`);
   });
 });
@@ -244,30 +249,10 @@ test("règle 37 : le signe ne se devine pas ; la touche « − » pour toute l'�
   ETOILES.filter(cle => !AVEC_SIGNE.includes(cle)).forEach(cle => tous(cle, 20).forEach(c => assert.ok(reponses(c).every(v => v > 0), `${cle} : ${espaces(c.texte)}`)));
 });
 
-test("développer avec un signe − : « □𝑥 + (□) », l'élève tape le signe ; « k(b − a𝑥) = □ − □𝑥 » garde ses signes écrits (choix de Gwenaël du 06/12)", () => {
-  const a = imposé("L2-5", "−2(𝑥 + 4) = □𝑥 + (□)");
-  assert.deepEqual(a.reponse, [-2, -8]);
-  const b = imposé("L2-5", "4(3 − 2𝑥) = □ − □𝑥");
-  assert.deepEqual(b.reponse, [12, 8]);
-  // (Un facteur positif avec un moins dedans : 3(2𝑥 − 5) = 6𝑥 + (−15).)
-  const kpos = tous("L2-5").filter(c => c.forme === "dn-kpos");
-  assert.ok(kpos.length >= 6);
-  kpos.forEach(c => {
-    assert.match(espaces(c.texte), /^\d+\(\d+𝑥 − \d+\) = □𝑥 \+ \(□\)$/, c.texte);
-    assert.ok(c.reponse[0] > 0 && c.reponse[1] < 0, c.texte);
-  });
-  tous("L2-5").forEach(c => {
-    const t = espaces(c.texte);
-    if (c.forme === "dn-bx") assert.match(t, /= □ − □𝑥$/, t);
-    else assert.match(t, /= □𝑥 \+ \(□\)$/, t);
-    assert.equal(CORE.nombreDeCases(t), 2, t);
-    assert.ok(CORE.estJuste(c, c.reponse, c.reponse.join("/")), t);
-  });
-  // (Taper le signe : « 2 » et « 8 » pour −2(𝑥 + 4) est faux.)
-  assert.ok(!CORE.estJuste(a, [2, 8], "2/8"));
-  assert.ok(!CORE.estJuste(a, [-2, 8], "-2/8"));
-});
-
+// (Lot « plages de tête », 07/12 : le test « développer avec un signe − :
+// □𝑥 + (□) … □ − □𝑥 garde ses signes écrits » est retiré — l'écriture a
+// changé (le signe dans la case, « □𝑥 □ », « □ □𝑥 ») ; la nouvelle est
+// vérifiée dans tests/defi-calcul-lot-plages-de-tete.test.mjs.)
 test("le coefficient en mots courts : « Hausse de 15 % : × □ », « × 0,92 : baisse de □ % » (choix de Gwenaël du 06/12)", () => {
   assert.equal(imposé("P4-1", "Hausse de 15 % : × □").reponse, 1.15);
   assert.equal(imposé("P4-1", "× 0,92 : baisse de □ %").reponse, 8);
@@ -361,7 +346,7 @@ test("les erreurs connues : 10 % seulement, la virgule, ce qui reste, les cases,
   assert.notEqual(d(imposé("E1-3", "4𝑥 + 2 = 3𝑥 + 7 ; 𝑥 = □"), 1), "l’opération à l’envers");
   assert.equal(d(imposé("L2-4", "3𝑥 × 2𝑥 = □𝑥²"), 5), "la somme au lieu du produit");
   assert.equal(d(imposé("L2-4", "3𝑥 + 5𝑥 = □𝑥"), 15), "le produit au lieu de la somme");
-  const dev = imposé("L2-5", "−2(𝑥 + 4) = □𝑥 + (□)");
+  const dev = imposé("L2-5", "−2(𝑥 + 4) = □𝑥 □");
   assert.equal(d(dev, [-2, 8], "-2/8"), "un signe oublié");
   assert.equal(d(dev, [-2, 4], "-2/4"), "la parenthèse oubliée");
   // (Relecture Codex du 06/12 : −1 est une réponse fausse comme une autre.)
@@ -381,7 +366,7 @@ test("les erreurs connues : 10 % seulement, la virgule, ce qui reste, les cases,
 test("J'apprends : « On te montre » à une case (règle 34 ; deux pour développer, comme en 5e), J'écris pas à pas, un bilan court ; les exemples ne reviennent pas", () => {
   const montres = {"P3-1": "30 % de 60 = □", "P3-2": "21 = □ % de 60", "P4-1": "Baisse de 25 % : × □", "P4-2": "60 augmenté de 25 % = □",
     "P4-3": "120 diminué de 75 % = □", "P3-3": "6/8 = 9/□", "L1-3": "Pour 𝑥 = −2 : 10 − 3𝑥 = □", "E1-2": "3𝑥 + 5 = 20 ; 𝑥 = □",
-    "E1-3": "5𝑥 = 2𝑥 + 12 ; 𝑥 = □", "L2-4": "3𝑥 × 2𝑥 = □𝑥²", "L2-5": "−2(𝑥 + 4) = □𝑥 + (□)"};
+    "E1-3": "5𝑥 = 2𝑥 + 12 ; 𝑥 = □", "L2-4": "3𝑥 × 2𝑥 = □𝑥²", "L2-5": "−2(𝑥 + 4) = □𝑥 □"};
   ETOILES.forEach(cle => {
     const a = CORE.niveauDe(cle).niveau.apprends;
     assert.equal(espaces(a.represente.texte), montres[cle], cle);
@@ -410,7 +395,7 @@ test("J'écris annonce le but par une égalité vraie, sans la réponse (relectu
   // (Relecture Codex du 06/12 : la réponse d'une étape pas encore trouvée
   // s'écrit « ? » — « × 1,3 → ? % », puis « × 1,3 → 130 % ».)
   assert.deepEqual(ETOILES.map(ligne), ["15 % = 10 % + 5 %", "45 = ?/100 × 300", "× 1,3 → ? %", "220 + 5 % × 220", "60 − 25 % × 60", "4/6 = 2/?",
-    "3𝑥 + 4 = 3 × (−5) + 4", "20 = 4𝑥 + 8", "6𝑥 + 1 = 5𝑥 + 9", "4 × 5𝑥 = ?𝑥", "−3(2𝑥 − 5) = ?𝑥 + (?)"]);
+    "3𝑥 + 4 = 3 × (−5) + 4", "20 = 4𝑥 + 8", "6𝑥 + 1 = 5𝑥 + 9", "4 × 5𝑥 = ?𝑥", "−3(2𝑥 − 5) = ?𝑥 ?"]);
   // (Les deux égalités chiffrées sont vraies ; aucune ne donne la réponse de J'écris.)
   assert.equal(4 / 6, 2 / 3);
   ETOILES.forEach(cle => {
