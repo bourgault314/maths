@@ -1,6 +1,6 @@
 // Défi conversions, relecture Codex du lot 5 (07/12/2026) : un test par point
 // corrigé, qui échouait avant la correction.
-//  - point 1 : deux onglets hors ligne sous le même code ne s'écrasent plus ;
+//  - point 1 : abandonné le 07/12 au soir (voir plus bas) ;
 //  - point 4 : une case d'une version inconnue n'est ni lue comme vide pour
 //    l'écraser, ni gagnante d'une fusion ; une case v1/v2 est mise de côté ;
 //  - point 5 : la purge des 90 jours garde une case dont le travail n'est pas
@@ -41,31 +41,17 @@ function onglet(st) {
   return {c, envois};
 }
 
-test("point 1 (moteur) : un onglet en retard qui sauve garde l'étoile que l'autre a rangée", () => {
+// Point 1 (deux onglets hors ligne) : la fusion à l'écriture essayée le
+// 07/12 au matin est abandonnée le soir (elle faisait retomber en boîte 0
+// une étoile ratée puis gagnée le même jour, et la 2e relecture Codex y a
+// trouvé d'autres trous). Écrire remplace la case, comme Défi calcul et
+// Anzan : le dernier onglet qui écrit gagne.
+test("écrire remplace la case : ce que l'onglet range est exactement son état", () => {
   const st = memoire();
-  assert.equal(P.sauver(st, gagner(P.creer(), "R1"), "ABCDEF"), true, "l'onglet A range R1");
-  // L'onglet B a été ouvert avant : il ne connaît pas R1.
-  assert.equal(P.sauver(st, gagner(P.creer(), "R2"), "ABCDEF"), true, "l'onglet B range R2");
-  const p = P.charger(st, "ABCDEF");
-  assert.ok(p.etoiles.R1 && p.etoiles.R2, "les deux étoiles restent sur l'appareil");
-});
-
-test("point 1 (client) : deux onglets hors ligne, chacun gagne une étoile ; l'appareil et le prochain envoi ont les deux", async () => {
-  const st = memoire();
-  const a = onglet(st), b = onglet(st);
-  await a.c.demarrer();
-  await b.c.demarrer();
-  await attendre(20);
-  a.c.sauverParcours(gagner(a.c.parcours, "R1"));
-  b.c.sauverParcours(gagner(b.c.parcours, "R2"));
-  const p = P.charger(st, "ABCDEF");
-  assert.ok(p.etoiles.R1 && p.etoiles.R2, "rien d'écrasé sur l'appareil");
-  assert.ok(b.c.parcours.etoiles.R1, "l'onglet B a repris l'étoile de A");
-  // A envoie après B : son envoi porte aussi l'étoile de B.
-  await a.c.envoyerMaintenant();
-  const dernier = a.envois[a.envois.length - 1];
-  assert.ok(dernier, "un envoi est parti");
-  assert.ok(dernier.parcours.etoiles.R1 && dernier.parcours.etoiles.R2, "l'envoi porte les deux étoiles");
+  P.sauver(st, gagner(P.creer(), "R1"), "ABCDEF");
+  const p = gagner(P.creer(), "R2");
+  P.sauver(st, p, "ABCDEF");
+  assert.equal(JSON.stringify(P.charger(st, "ABCDEF")), JSON.stringify(P.normaliser(p)));
 });
 
 test("point 4 : une case d'une version plus récente n'est jamais écrasée ; une v1/v2 est mise de côté ; époque 0 pour l'inconnu", () => {
@@ -110,4 +96,59 @@ test("point 5 : la purge des 90 jours garde une case dont le travail n'est pas p
   assert.equal(P.purger(st, {maintenant}), 1, "seule la case déjà envoyée part");
   assert.ok(P.charger(st, "ABCDEF").etoiles.R1, "le travail pas envoyé reste");
   assert.ok(!P.charger(st, "GHJKLM").etoiles.R1, "l'autre est purgée");
+});
+
+// Le même jour (2e relecture Codex, 07/12/2026) : une étoile ratée le matin
+// puis gagnée l'après-midi reste gagnée, sur l'appareil, dans l'envoi, et
+// quand elle se fusionne avec l'état du matin (409, relecture du serveur).
+test("même jour (moteur) : raté puis gagné, l'étoile est rangée en boîte 2 avec sa date de retour", () => {
+  for (const code of ["", "ABCDEF"]) {
+    const st = memoire();
+    let p = P.noterTenteRate(P.charger(st, code), "R1", J);
+    P.sauver(st, p, code);
+    p = gagner(p, "R1");
+    P.sauver(st, p, code);
+    const e = P.charger(st, code).etoiles.R1;
+    assert.equal(e[P.E.boite], 2, `boîte 2 (${code || "visiteur"})`);
+    assert.ok(e[P.E.echeance], "une date de retour");
+  }
+});
+
+test("même jour (fusion) : l'état du matin (raté) ne fait jamais retomber l'étoile gagnée, dans les deux sens", () => {
+  const matin = P.noterTenteRate(P.creer(), "R1", J);
+  const soir = gagner(matin, "R1");
+  const autre = gagner(P.creer(), "R2");
+  for (const [x, y] of [[matin, soir], [soir, matin]]) {
+    const f = P.fusionner(x, y);
+    assert.equal(f.etoiles.R1[P.E.boite], 2);
+    assert.ok(f.etoiles.R1[P.E.echeance]);
+    assert.ok(Object.keys(f.faits.R1 || {}).length > 0, "ses faits viennent avec");
+  }
+  // Le conflit (409) : le serveur a l'échec du matin et l'étoile d'un autre appareil.
+  const serveur = P.fusionner(matin, autre);
+  const f = P.fusionner(soir, serveur);
+  assert.equal(f.etoiles.R1[P.E.boite], 2, "R1 reste gagnée");
+  assert.ok(f.etoiles.R2, "R2 de l'autre appareil arrive");
+});
+
+test("même jour (client) : l'élève suivi rate puis gagne ; la case et l'envoi ont l'étoile en boîte 2", async () => {
+  const st = memoire();
+  const a = onglet(st);
+  await a.c.demarrer();
+  await attendre(20);
+  a.c.sauverParcours(P.noterTenteRate(a.c.parcours, "R1", J));
+  a.c.sauverParcours(gagner(a.c.parcours, "R1"));
+  assert.equal(P.charger(st, "ABCDEF").etoiles.R1[P.E.boite], 2, "sur l'appareil");
+  a.c.envoyerMaintenant();
+  await attendre(50);
+  assert.ok(a.envois.length, "un envoi est parti");
+  assert.equal(a.envois[a.envois.length - 1].parcours.etoiles.R1[P.E.boite], 2, "dans l'envoi");
+});
+
+test("même jour, deux appareils qui ont tous deux gagné : toujours le plus prudent (la boîte la plus basse)", () => {
+  const base = gagner(P.creer(), "R1");
+  const haut = JSON.parse(JSON.stringify(base));
+  haut.etoiles.R1[P.E.boite] = 3;
+  assert.equal(P.fusionner(base, haut).etoiles.R1[P.E.boite], 2);
+  assert.equal(P.fusionner(haut, base).etoiles.R1[P.E.boite], 2);
 });

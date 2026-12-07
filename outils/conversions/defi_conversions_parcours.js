@@ -360,7 +360,8 @@
   // ---------------------------------------------------------------- la fusion
   // La même dans les deux sens. Étoile par étoile : le geste le plus récent
   // gagne en bloc ; le même jour, le plus prudent (une 2e question qui
-  // attend, puis la boîte la plus basse), puis un choix fixe sur le texte.
+  // attend ; une étoile gagnée plutôt que jamais gagnée, car c'est l'état
+  // d'après ; puis la boîte la plus basse), puis un choix fixe sur le texte.
   // Ce qui ne recule jamais est gardé des deux côtés : le premier gain, les
   // compteurs, la leçon.
   function fusionnerEtoiles(a, b) {
@@ -369,6 +370,10 @@
     let base;
     if (ga !== gb) base = ga > gb ? a : b;
     else if (a[E.attente] !== b[E.attente]) base = a[E.attente] > b[E.attente] ? a : b;
+    // Le même jour, une étoile jamais gagnée est forcément l'état d'AVANT
+    // (un premier gain ne s'efface jamais) : ratée le matin, gagnée l'après-
+    // midi, c'est le gain qui compte (2e relecture Codex, 07/12/2026).
+    else if (Boolean(a[E.gagnee]) !== Boolean(b[E.gagnee])) base = a[E.gagnee] ? a : b;
     else if (a[E.boite] !== b[E.boite]) base = a[E.boite] < b[E.boite] ? a : b;
     else base = JSON.stringify(a) >= JSON.stringify(b) ? a : b;
     const e = base.slice();
@@ -1222,21 +1227,22 @@
       return creer();
     }
   }
-  // Relecture Codex du lot 5 (07/12/2026, points 1 et 4) : écrire, c'est
-  // FUSIONNER avec ce que la case contient déjà. Deux onglets du même élève
-  // (ou deux onglets visiteurs), hors ligne, gagnent chacun une étoile : le
-  // second ne réécrit plus la case avec sa seule étoile. Une case d'une
-  // version plus récente que ce moteur (un onglet resté sur une vieille page)
-  // n'est jamais réécrite ; une case d'une version d'avant (1 ou 2, le
-  // couloir) est mise de côté telle quelle, une fois, sous « <clé>:v<n> »,
-  // avant d'être remplacée. Rend la case rangée (ou false).
-  // Écrire renvoie la case rangée (fusionnée avec ce qui était là), ou false.
+  // Écrire REMPLACE la case par l'état de la page, comme Défi calcul et
+  // Anzan (07/12/2026, soir). La fusion à l'écriture essayée le matin (point 1
+  // de la relecture Codex : deux onglets hors ligne) faisait retomber en boîte
+  // 0 une étoile ratée puis gagnée le même jour, et ouvrait d'autres trous
+  // (2e relecture Codex) : abandonnée. Deux onglets du même élève hors ligne
+  // en même temps : le dernier qui écrit gagne ; un vrai « un seul onglet à la
+  // fois » se fera à part.
+  // Relecture Codex du lot 5, point 4 : une case d'une version plus récente
+  // que ce moteur n'est jamais réécrite ; une case d'une version d'avant (1
+  // ou 2) est mise de côté telle quelle, une fois, sous « <clé>:v<n> ».
+  // Rend la case rangée (ou false).
   function ecrire(stockage, parcours, code) {
     try {
       if (!stockage) return false;
       const cle = cleStockage(code, stockage);
       const brut = stockage.getItem(cle);
-      let existant = null;
       if (brut) {
         let lu = null;
         try { lu = JSON.parse(brut); } catch (_) { lu = null; }
@@ -1245,9 +1251,9 @@
         if (Number.isInteger(version) && version >= 1 && version < VERSION) {
           const cleAncienne = cle + ":v" + version;
           if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
-        } else if (version === VERSION) existant = lu;
+        }
       }
-      const range = existant ? fusionner(existant, parcours) : normaliser(parcours);
+      const range = normaliser(parcours);
       stockage.setItem(cle, JSON.stringify(range));
       return range;
     } catch (e) {
@@ -1493,20 +1499,8 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
-    // (Relecture Codex du lot 5, point 1 : la case est fusionnée avec ce
-    // qu'un autre onglet y a rangé ; ce que cet onglet ne savait pas lui
-    // revient, et partira avec son prochain envoi.)
     function sauverCase() {
-      const range = ecrire(stockage(), parcours, codeSuivi);
-      if (range && typeof range === "object") parcours = range;
-    }
-
-    // Avant un envoi : ce qu'un autre onglet du même élève a rangé dans la
-    // case et que celui-ci n'a pas encore vu part aussi.
-    function rattraperCase() {
-      if (!suiviActif()) return;
-      const fusion = fusionner(parcours, charger(stockage(), codeSuivi));
-      if (JSON.stringify(fusion) !== JSON.stringify(parcours)) parcours = fusion;
+      ecrire(stockage(), parcours, codeSuivi);
     }
 
     function prenomAffiche() {
@@ -1611,7 +1605,6 @@
       if (envoiEnVol) { renvoiDemande = true; return; }
       envoiEnVol = true;
       renvoiDemande = false;
-      rattraperCase();
       const code = codeSuivi;
       const base = sync.revision;
       appelSuivi("/api/parcours.php", {
@@ -1700,7 +1693,6 @@
     function envoyerAvantDeFermer() {
       if (!envoiPossible() || !sync.dirty || !serveurPret) return;
       annulerEnvoiGroupe();
-      rattraperCase();
       const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
       try {
         if (nav && typeof nav.sendBeacon === "function") {
