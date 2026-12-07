@@ -18,7 +18,7 @@
 
   <g font-family="Inter, system-ui, sans-serif">
     <text x="42" y="67" fill="#b45309" font-size="15" font-weight="850" letter-spacing="2.6">CONVERSIONS</text>
-    <text x="40" y="119" fill="#10294a" font-size="35" font-weight="850">Défi conversions</text>
+    <text x="40" y="117" fill="#10294a" font-size="30" font-weight="850">Défi conversions</text>
     <text x="42" y="158" fill="#4f687b" font-size="19" font-weight="680">Étoile par étoile, du CE1 à la 3e</text>
     <g transform="translate(42 187)">
       <rect width="118" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
@@ -27,8 +27,8 @@
       <text x="180" y="26" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">masses</text>
       <rect y="49" width="92" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
       <text x="46" y="75" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">durées</text>
-      <rect x="102" y="49" width="128" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
-      <text x="166" y="75" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">aires, volumes</text>
+      <rect x="102" y="49" width="140" height="39" rx="12" fill="#fff" stroke="#c8dbe8" stroke-width="2"/>
+      <text x="172" y="75" fill="#0755b8" font-size="16" font-weight="800" text-anchor="middle">aires, volumes</text>
     </g>
 
     <g transform="translate(340 19)" filter="url(#shadow)">
