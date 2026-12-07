@@ -263,6 +263,7 @@ export const RECETTES = [
 /* Fichiers de tests/ qui ne sont pas des recettes à jouer, chacun avec sa raison. */
 export const ECARTEES = [
   { fichier: "tests/defi-calcul-verif-exact.cjs", raison: "le vérificateur indépendant de Défi calcul (lot 5e-D) : un module que les tests chargent, pas une recette." },
+  { fichier: "tests/defi-conversions-exceptions-tombe.cjs", raison: "les absences voulues du test « ce qui tombe » de Défi conversions : un module que tests/defi-conversions-ce-qui-tombe.test.mjs charge, pas une recette." },
   { fichier: "tests/automatismes-v2-reperage-regression.cjs",
     raison: "pilote Automatismes V2, gelé depuis le 21/10/2026 et hors catalogue : à 320 px le repère fait 264 px " +
       "pour 278 exigés, et derrière, un texte de l'aide déborde de l'écran (audit du 11/11/2026). " +

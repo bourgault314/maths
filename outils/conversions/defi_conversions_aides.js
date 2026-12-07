@@ -479,8 +479,15 @@
     const petiteT = i => `${G.ecrire(facteurDe(i))}${NB}${p}`;
     const grandeT = i => (r && i === n - 1 ? `${G.ecrire(reste)}${NB}${g}` : `1${NB}${g}`);
     // Les hauteurs : le repère, son nom, ce qu'il contient, le nombre.
-    const hIcone = seul ? (g === "km" ? 0 : 96) : Math.min(78, w * 0.95);
-    const hDessous = seul ? {regle: 74, mains: 74, doigts: 74, mm: 70, terrains: 118, gobelets: 52, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
+    // (Retour de Code du 07/12 : dans « À toi », sous la relation et
+    // « donc… », le fait dessiné en grand débordait à l'ordinateur et se
+    // réduisait trop au petit iPhone. Hors de la leçon, `compact` : le repère
+    // plus petit, sans la phrase sous la règle ; les textes gardent leur
+    // taille.)
+    const zoneDe = zone.closest ? zone.closest(".zone") : null;
+    const compact = Boolean(zoneDe && !zoneDe.classList.contains("montre"));
+    const hIcone = seul ? (g === "km" ? 0 : compact ? 60 : 96) : Math.min(compact ? 60 : 78, w * 0.95);
+    const hDessous = seul ? {regle: compact ? 36 : 74, mains: 74, doigts: 74, mm: compact ? 48 : 70, terrains: 118, gobelets: 52, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
     const yNom = hIcone + 18;
     const yDessous = yNom + 10;
     const yNombre = yDessous + hDessous + 20;
@@ -516,7 +523,7 @@
           regleFait(gr, x, y, wi, 100, {nombres: {tous: 10, pas: p === "mm" ? 10 : 1}});
           // La loupe : 1 cm, un petit doigt (ou 10 mm).
           const t = p === "mm" ? "100 fois 1 cm, et 1 cm = 10 mm" : "entre deux petits traits : 1 cm, un petit doigt";
-          gr.appendChild(txt(x + wi / 2, y + 50, carte().typo(t), {taille: 13, couleur: ENC, poids: 800}));
+          if (!compact) gr.appendChild(txt(x + wi / 2, y + 50, carte().typo(t), {taille: 13, couleur: ENC, poids: 800}));
         } else regleFait(gr, x, y, wi * partiel, 10);
       } else if (sorte === "mains" || sorte === "doigts") {
         const code = sorte === "mains" ? "l15" : "l10";
@@ -528,7 +535,7 @@
         } else regleFait(gr, x, y, wi * partiel, k);
       } else if (sorte === "mm") {
         regleFait(gr, x + 20, y + 4, wi - 40, 10, {nombres: {tous: 10, pas: 1}, haut: 30});
-        gr.appendChild(txt(x + wi / 2, y + 64, "1 cm à la loupe : 10 petits traits de 1 mm", {taille: 13, poids: 800}));
+        if (!compact) gr.appendChild(txt(x + wi / 2, y + 64, "1 cm à la loupe : 10 petits traits de 1 mm", {taille: 13, poids: 800}));
       } else if (sorte === "gobelets") {
         const k = Math.round(10 * partiel);
         if (seul) {
