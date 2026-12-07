@@ -137,6 +137,9 @@ function verifier(c) {
     const ok = evaluer(g).eq(Q.of(cases[0]).mul(Q.of(cases[1])));
     return {ok, detail: `${cases[0]} × ${cases[1]}`};
   }
+  // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ », « □ □𝑥 » :
+  // la case collée à un terme porte son signe, elle s'ajoute.)
+  s = s.replace(/([\dx)□]) (?=□)/g, "$1 + ");
   // Une fraction à deux cases : « 5/6 + 3/8 = □/□ ».
   if (/□\/□/.test(s)) s = s.replace("□/□", `(${cases.length > 1 ? `${cases[0]}/${cases[1]}` : cases[0]})`);
   else { let k = 0; s = s.replace(/□/g, () => `(${cases[Math.min(k++, cases.length - 1)]})`); }

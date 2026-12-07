@@ -4918,7 +4918,15 @@
     if (!modele || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse)) return reponse;
     const morceaux = reponse.split("/");
     let i = 0;
-    return modele.replace(/□/g, () => morceaux[i++] || "?");
+    // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » se lit
+    // « −9𝑥 − 2 », « 12 − 8𝑥 », « −6𝑥 + 6 ». Une case collée à un terme,
+    // sans opérateur devant, comme CORE.caseSignee.)
+    return modele.replace(/□/g, (tout, place) => {
+      const m = String(morceaux[i++] || "").replace(/^-/, "−");
+      if (!m) return "?";
+      if (!/[\d𝑥²³□)]\s+$/u.test(modele.slice(0, place))) return m;
+      return m.startsWith("−") ? `− ${m.slice(1)}` : `+ ${m}`;
+    });
   }
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {

@@ -16,9 +16,9 @@
 //             virgule (« × 1,15 », « 25,5 »), la touche « − » dans
 //             « Remplacer la lettre : un négatif », « Équations : a𝑥 + b = c »
 //             et « Développer avec un signe − » (l'élève tape le signe dans
-//             « □𝑥 + (□) ») ;
+//             « □𝑥 □ ») ;
 //   ecritures « □/100 × 1 200 » et « 3/12 = 5/□ » en fractions empilées,
-//             « □𝑥 + (□) » et « □ − □𝑥 » à deux cases ;
+//             « □𝑥 □ » et « □ □𝑥 » à deux cases, le signe dans la case ;
 //   aides     chaque aide pendant le calcul : un dessin, jamais la réponse ;
 //   lecon     « On te montre » de « Augmenter » et de « Développer avec un
 //             signe − ».
@@ -240,7 +240,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
         await s.ctx.close();
       });
     }
-    await cas(`${format} les écritures : « □/100 × 1 200 » et « 3/12 = 5/□ » empilées ; « □𝑥 + (□) » et « □ − □𝑥 », deux cases, le signe tapé`, async () => {
+    await cas(`${format} les écritures : « □/100 × 1 200 » et « 3/12 = 5/□ » empilées ; « □𝑥 □ » et « □ □𝑥 », deux cases, le signe dans la case (« + 6 »)`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       const pc = CORE.niveauDe("P3-2").niveau.imposes.find(x => espaces(x.texte) === "60 = □/100 × 1 200");
       assert.ok(await appel(s.p, "poser", "P3", 2, pc.texte, "image"), pc.texte);
@@ -263,9 +263,11 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       await pause(s.p, 700);
       assert.equal(await s.p.evaluate(() => document.querySelectorAll("#expression .dc-frac").length), 2, "deux fractions empilées");
       await photo(s.p, `${format}-6b-fractions`);
-      for (const [texteD, n] of [["−2(𝑥 + 4) = □𝑥 + (□)", 0], ["4(3 − 2𝑥) = □ − □𝑥", 1]]) {
-        const d = CORE.niveauDe("L2-5").niveau.imposes.find(x => espaces(x.texte) === texteD);
-        assert.ok(await appel(s.p, "poser", "L2", 5, d.texte, "image"), d.texte);
+      // (Lot « plages de tête », 07/12 : le signe dans la case — « □𝑥 □ »,
+      // « □ □𝑥 » ; un nombre tapé sans signe s'affiche « + 6 ».)
+      for (const [texteD, n, niv, vu] of [["−2(𝑥 + 4) = □𝑥 □", 0, 5, "−8"], ["4(3 − 2𝑥) = □ □𝑥", 1, 5, "−8"], ["−2𝑥 + 5 − 4𝑥 + 1 = □𝑥 □", 2, 6, "+ 6"]]) {
+        const d = CORE.niveauDe(`L2-${niv}`).niveau.imposes.find(x => espaces(x.texte) === texteD);
+        assert.ok(await appel(s.p, "poser", "L2", niv, d.texte, "image"), d.texte);
         await pause(s.p, 700);
         assert.equal(await s.p.evaluate(() => document.querySelectorAll("#expression .inline-answer").length), 2, `${texteD} : deux cases`);
         const touche = await s.p.evaluate(() => { const t = document.querySelector('#play [data-key="−"]'); return Boolean(t) && getComputedStyle(t).visibility !== "hidden" && getComputedStyle(t).display !== "none"; });
@@ -274,7 +276,9 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
         await taper(s.p, a);
         await valider(s.p);
         await taper(s.p, b);
-        await photo(s.p, `${format}-6${n ? "d" : "c"}-developper-${n ? "b-moins" : "signe"}`);
+        const lues = await s.p.evaluate(() => [...document.querySelectorAll("#expression .inline-answer")].map(e => e.textContent.replace(/\s+/g, " ").trim()));
+        assert.equal(lues[1], vu, `${texteD} : ${JSON.stringify(lues)}`);
+        await photo(s.p, `${format}-6${["c", "d", "e"][n]}-${["developper-signe", "developper-b-moins", "reduire-plus"][n]}`);
         await tient(s.p, largeur, hauteur, texteD);
         await valider(s.p);
         await pause(s.p, 600);

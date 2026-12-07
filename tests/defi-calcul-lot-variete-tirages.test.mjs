@@ -59,7 +59,13 @@ const EXCEPTIONS = {
   "M6-1": [41, "× 4 jusqu'à 25 : douze nombres"],
   "A8-1": [40, "l'écart de 2 en passant la dizaine : de 21 − 19 à 91 − 89"],
   "F11-1": [39, "les dénominateurs à tour de rôle : les tiers et les demis ont peu de calculs"],
-  "F4-2": [39, "3/4 d'un nombre impair jusqu'à 29, la part à 7,5 au plus"],
+  // (Lot « plages de tête », 07/12, choix de Gwenaël : « 3/4 de » de nouveau
+  // jusqu'à 15 ; les pourcentages de 4e resserrés — moins de calculs, ils
+  // reviennent plus souvent.)
+  "F4-2": [80, "3/4 d'un nombre jusqu'à 15 seulement (lot « plages de tête ») : sept calculs en centièmes"],
+  "P3-1": [66, "la virgule seulement avec 5 % et 15 %, sur des nombres jusqu'à 150 : douze calculs"],
+  "P4-2": [66, "le taux en deux morceaux, 15 % seulement, jusqu'à 200 : neuf calculs"],
+  "P4-3": [50, "la virgule seulement avec 5 % : douze calculs"],
   "F10-1": [38, "les fractions unitaires : dix-huit calculs dans la sorte"],
   "M10-2": [38, "les nombres qui se coupent par 4 : treize nombres"],
   "M9-2": [37, "les nombres exacts du programme (13 à 19, 22 à 25, 32 à 35)"],
@@ -67,8 +73,12 @@ const EXCEPTIONS = {
   "M13-3": [34, "÷ 4 et ÷ 8 d'un nombre rond : vingt-cinq calculs"],
   // (Lot 4e-B1, 05/12 : les puissances.)
   "X4-1": [110, "10ⁿ en nombre : de 10² à 10⁶ seulement (1 000 000 est la plus grande réponse qui tient dans la case), deux par « Je tente »"],
-  "X2-1": [40, "les puissances qui se calculent de tête sont peu nombreuses : vingt-deux calculs, deux par « Je tente »"],
-  "X2-2": [45, "les carrés et les cubes de négatifs qui se calculent de tête : moins de vingt par sorte, deux par « Je tente »"]
+  // (Lot « plages de tête », 07/12 : seulement la liste des puissances de
+  // tête — 2 jusqu'à 2¹⁰, 3⁴, les cubes de 4 à 6, les carrés jusqu'à 12 ;
+  // 3⁵, 4⁴, 5⁴ une fois au plus. Choix de Gwenaël : les puissances de 2
+  // reviennent dans un « Je tente » sur deux.)
+  "X2-1": [100, "seulement les puissances de la liste de tête : dix calculs à faire, les puissances de 2 surtout, deux ou trois par « Je tente »"],
+  "X2-2": [55, "les carrés et les cubes de négatifs de la liste de tête : les cubes de 7, 8, 9 retirés"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {
@@ -132,7 +142,8 @@ test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () =>
 
 test("les calculs ajoutés passent toutes les règles : justes (vérificateur indépendant), rien qui se recopie, pas de 69", () => {
   const ajoutes = {
-    "F4-2": c => c.forme !== undefined && /^3\/4 de (1[7-9]|2\d) /.test(espaces(c.texte)),
+    // (Lot « plages de tête », 07/12, choix de Gwenaël : « 3/4 de 17 » à
+    // « 3/4 de 29 » sont retirés — pas de tête en CM2.)
     "L1-2": c => /6𝑥²|: 2𝑥²|𝑥 = 7 |\(5𝑥\)²/.test(espaces(c.texte)),
     "D15-1": c => /^(9|5,5|7,5|8,5) ÷ 0,5 |^(5|6|4,5|1,25|2,25) ÷ 0,25 /.test(espaces(c.texte)),
     "M10-2": c => /(^|× )(200|280|320|360|1 600)( ×| =)/.test(espaces(c.texte)),
