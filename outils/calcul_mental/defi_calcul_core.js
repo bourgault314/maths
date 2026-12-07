@@ -24805,9 +24805,20 @@
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, sorte = 0, paquet = null} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, memeFait = false, sorte = 0, paquet = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
+    if (autreQue && memeFait && parFaits(cleNiveau)) {
+      // (Relecture Codex, point 3 : « un autre pareil » d'une étoile par cœur
+      // = LE MÊME FAIT — écrit autrement si possible, sinon le même calcul.)
+      const premier = [].concat(autreQue).filter(Boolean)[0];
+      const tournant = tournantDeRetour(cleNiveau);
+      const fait = premier ? tournant.de(premier) : null;
+      if (fait !== null && fait !== undefined) {
+        return chercherDansLaGraine(cleNiveau, graine, serie, calcul => tournant.de(calcul) === fait && calcul.texte !== premier.texte,
+          calcul => tournant.de(calcul) === fait) || premier;
+      }
+    }
     const choix = (axe, n, k) => (typeof paquet === "function" ? paquet(axe, n, k) : ((k % n) + n) % n);
     if (autreQue && memeSorte) {
       // Lot V2c « retours et J'apprends » (01/12/2026, règle 21) : le 2e
@@ -24951,7 +24962,34 @@
   function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0} = {}) {
     const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
     const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
+    // (Relecture Codex du lot « les retours », point 3 : pour une étoile par
+    // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
+    const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
+    if (fait) return fait;
     return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau)});
+  }
+  // Relecture Codex du lot « les retours » (07/12, point 3) : pour une étoile
+  // PAR CŒUR (tables, doubles… : FAITS_TENTATIVE), la règle dit « une sorte
+  // = un fait ». Le numéro gardé par le moteur pour un calcul raté
+  // (numeroDeRetour) est alors le rang du fait (1, 2…) ; le 2e calcul
+  // (genererUn `memeFait`) et le retour du lendemain portent sur ce fait.
+  function parFaits(cleNiveau) {
+    return Boolean(FAITS_TENTATIVE[cleNiveau]) && !AXES_TENTATIVE[cleNiveau] && Boolean(tournantDeRetour(cleNiveau));
+  }
+  function numeroDeRetour(calcul) {
+    if (!calcul || !calcul.module) return 0;
+    const cle = `${calcul.module}-${calcul.niveau}`;
+    if (!parFaits(cle)) return numeroDeSorte(calcul);
+    const tournant = tournantDeRetour(cle);
+    const rang = tournant.valeurs.findIndex(v => v.valeur === tournant.de(calcul)) + 1;
+    return rang > 0 && rang <= 60 ? rang : numeroDeSorte(calcul);
+  }
+  function calculDuFait(cleNiveau, graine, rang) {
+    const tournant = tournantDeRetour(cleNiveau);
+    const voulu = tournant && tournant.valeurs[rang - 1];
+    if (!voulu) return null;
+    const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
+    return serie.length ? chercherDansLaGraine(cleNiveau, graine, serie, calcul => tournant.de(calcul) === voulu.valeur) : null;
   }
   // Lot « les retours » (07/12/2026, règle des retours du 06/12, point 5 :
   // « un tour complet ») : combien de cartes compte un TOUR des retours
@@ -27396,6 +27434,8 @@
     // Lot V2c : le premier calcul d'un retour (l'élève, l'étoile, son compteur).
     empreinteDeRetours,
     calculDeRetour,
+    numeroDeRetour,
+    parFaits,
     // Lot V2c (règle 23) : un calcul est-il un exemple de la leçon d'une procédure ?
     exempleDeLecon,
     placeDeCase,

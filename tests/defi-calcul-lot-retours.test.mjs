@@ -243,3 +243,120 @@ test("la page : le nom de l'étoile, le pareil, le bilan, la carte, le panneau, 
   assert.match(PAGE, /const ESSAI_DEMANDE = !eleveDansOnglet && REQUETE\.get\("essai"\) === "1";/);
   assert.match(PAGE, /const MODE_PROF = !eleveDansOnglet && !ESSAI_DEMANDE/);
 });
+
+// ---------------------------------------------------- relecture de Codex (07/12)
+
+test("Codex 2 — deux appareils : une carte déjà jouée ailleurs, ou le 2e calcul d'une autre sorte, est périmé", () => {
+  let p = kevin();
+  const J = "2026-12-14";
+  const g = p.modules.A1.g[0];
+  // Le calcul qui compte posé sur une carte déjà passée : refusé, rien ne bouge.
+  let r = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: true, type: "F", ms: 2000, sorte: 1, carte: g - 1}, {aujourdhui: J, carte: CARTE});
+  assert.equal(r.refuse, "perime");
+  r = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: true, type: "F", ms: 2000, sorte: 1, carte: g}, {aujourdhui: J, carte: CARTE});
+  assert.ok(!r.refuse);
+  p = r.parcours;
+  // Une autre sorte : la carte suivante seulement.
+  const g2 = p.modules.A1.g[0];
+  assert.equal(P.appliquerAutre(p, {module: "A1", niveau: 1, juste: true, sorte: 1, carte: g2 + 1}, {aujourdhui: J, carte: CARTE}).refuse, "perime");
+  r = P.appliquerAutre(p, {module: "A1", niveau: 1, juste: false, sorte: 2, carte: g2}, {aujourdhui: J, carte: CARTE});
+  assert.ok(!r.refuse);
+  p = r.parcours;
+  // Le 2e calcul attend la sorte 2 : un 2e calcul d'une autre sorte (resté
+  // à l'écran d'un autre appareil) est périmé, l'étoile ne part pas.
+  r = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, deuxieme: true, premierLe: J, type: "F", sorte: 3}, {aujourdhui: J, carte: CARTE});
+  assert.equal(r.refuse, "perime");
+  assert.ok(r.parcours.modules.A1.b[0] > 0);
+  r = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, deuxieme: true, premierLe: J, type: "F", sorte: 2}, {aujourdhui: J, carte: CARTE});
+  assert.equal(r.mouvement.perdue, true);
+});
+
+test("Codex 3 — une étoile par cœur : le 2e calcul et le retour du lendemain portent sur le fait raté", () => {
+  assert.equal(CORE.parFaits("M4-3"), true);
+  assert.equal(CORE.parFaits("R1-1"), false);
+  for (let compteur = 0; compteur < 11; compteur += 1) {
+    const premier = CORE.calculDeRetour("M4-3", {jour: "2026-12-14", empreinte: 12345, compteur});
+    const fait = CORE.numeroDeRetour(premier);
+    assert.ok(fait > 0, premier.texte);
+    const pareil = CORE.genererUn("M4-3", 1000 + compteur, {autreQue: premier, memeSorte: true, memeFait: true});
+    assert.equal(CORE.numeroDeRetour(pareil), fait, `${premier.texte} puis ${pareil.texte}`);
+    const demain = CORE.calculDeRetour("M4-3", {jour: "2026-12-15", empreinte: 12345, compteur: compteur + 5, sorte: fait});
+    assert.equal(CORE.numeroDeRetour(demain), fait, `${premier.texte} puis demain ${demain.texte}`);
+  }
+  // Une étoile de méthode garde ses sortes (numeroDeSorte).
+  const c = CORE.calculDeRetour("R1-1", {jour: "2026-12-14", empreinte: 1, compteur: 0});
+  assert.equal(CORE.numeroDeRetour(c), CORE.numeroDeSorte(c));
+});
+
+test("Codex gênant 1 — une autre sorte ratée puis retrouvée, l'étoile due demain : demain, elle ne monte pas", () => {
+  let p = kevin();
+  const J = "2026-12-14";
+  p = P.appliquerRetour(p, {module: "R1", niveau: 1, juste: true, type: "P", ms: 2000, sorte: 1}, {aujourdhui: J, carte: CARTE}).parcours;
+  const boite = p.modules.R1.b[0];
+  // L'étoile revient demain de toute façon (on rapproche son échéance).
+  p.modules.R1.e[0] = P.ajouterJours(J, 1);
+  p = P.appliquerAutre(p, {module: "R1", niveau: 1, juste: false, sorte: 3}, {aujourdhui: J, carte: CARTE}).parcours;
+  assert.ok(p.modules.R1.x[0] & X_RATE);
+  p = P.appliquerRetour(p, {module: "R1", niveau: 1, juste: true, deuxieme: true, premierLe: J, type: "P", sorte: 3}, {aujourdhui: J, carte: CARTE}).parcours;
+  const r = P.appliquerRetour(p, {module: "R1", niveau: 1, juste: true, type: "P", ms: 2000, sorte: 3}, {aujourdhui: P.ajouterJours(J, 1), carte: CARTE});
+  assert.equal(r.mouvement.monte, false);
+  assert.equal(r.parcours.modules.R1.b[0], boite);
+});
+
+test("Codex gênant 2 — un 2e calcul qui attend après le dernier point : la reprise le propose, il ne coûte rien", () => {
+  let p = kevin();
+  const J = "2026-12-14";
+  p = P.commencerPaquet(P.ouvrirSeance(p, CARTE, {aujourdhui: J, palier: 8}), CARTE, {aujourdhui: J, palier: 8});
+  p.seance.p[3] = 1; // le dernier point du paquet
+  p = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, type: "F", ms: 2000, sorte: 1}, {aujourdhui: J, carte: CARTE}).parcours;
+  assert.equal(p.seance.p[3], 0);
+  const repris = P.normaliserParcours(JSON.parse(JSON.stringify(p)), {aujourdhui: J});
+  const s = P.etatSeance(repris, CARTE, {aujourdhui: J, palier: 8});
+  assert.equal(s.continuer.type, "paquet", "« Continuer » reprend le paquet");
+  const paquet = P.tirerCalculsDuJour(P.commencerPaquet(repris, CARTE, {aujourdhui: J, palier: 8}), CARTE, {aujourdhui: J, palier: 8});
+  assert.deepEqual(paquet.map(e => [e.module, e.niveau, e.second, e.points]), [["A1", 1, true, 0]]);
+});
+
+test("les garanties d'avant (K1, P1), en points : ce qui n'est pas joué reste dû, la reprise ne regonfle pas le paquet, la 2e séance n'impose rien, le 7e jour", () => {
+  const J = "2026-12-14";
+  const etage = new Map();
+  CARTE.modules.forEach(m => m.paliers.forEach((e, i) => etage.set(`${m.id}-${i + 1}`, e)));
+  const cles = CARTE.ordre.filter(c => etage.get(c) <= 2).slice(0, 40);
+  let p = P.creerParcours();
+  cles.forEach(cle => { p = gagner(p, cle, "2026-12-07"); });
+  p = P.commencerPaquet(P.ouvrirSeance(p, CARTE, {aujourdhui: J, palier: 8}), CARTE, {aujourdhui: J, palier: 8});
+  const paquet = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J, palier: 8});
+  assert.ok(paquet.reduce((s, e) => s + e.points, 0) <= 30);
+  // Trois calculs, puis la page est fermée : le paquet ne se regonfle pas.
+  const comptes = paquet.filter(e => e.role === "compte");
+  comptes.slice(0, 3).forEach(e => { p = P.appliquerRetour(p, {module: e.module, niveau: e.niveau, juste: true, type: "F", ms: 2000, sorte: 1}, {aujourdhui: J, carte: CARTE}).parcours; });
+  const repris = P.normaliserParcours(JSON.parse(JSON.stringify(p)), {aujourdhui: J});
+  const reste = P.tirerCalculsDuJour(P.commencerPaquet(repris, CARTE, {aujourdhui: J, palier: 8}), CARTE, {aujourdhui: J, palier: 8});
+  assert.ok(reste.reduce((s, e) => s + e.points, 0) <= 27, "le paquet ne se regonfle pas");
+  // Fini sans tout jouer : ce qui n'est pas joué reste dû demain.
+  p = P.terminerCalculsDuJour(p, {aujourdhui: J, carte: CARTE, palier: 8}).parcours;
+  const encoreDues = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: P.ajouterJours(J, 1), palier: 8, maximum: 999}).filter(e => e.role !== "autre" && p.modules[e.module].e[e.niveau - 1] <= J);
+  assert.equal(encoreDues.length, cles.length - 3);
+  // Une 2e séance le même jour : rien d'imposé.
+  p = P.fermerSeance(p, CARTE, {aujourdhui: J, palier: 8, force: true}).parcours;
+  p = P.ouvrirSeance(p, CARTE, {aujourdhui: J, palier: 8});
+  const s = P.etatSeance(p, CARTE, {aujourdhui: J, palier: 8});
+  assert.equal(s.obligatoire, 0);
+  assert.notEqual(s.continuer.type, "paquet");
+  // Gagnées du premier coup le 7 : rien les 6 jours suivants, tout le 7e.
+  let q = P.creerParcours();
+  cles.forEach(cle => { q = gagner(q, cle, "2026-12-07"); });
+  for (let n = 1; n < 7; n += 1) assert.equal(P.etatSeance(q, CARTE, {aujourdhui: P.ajouterJours("2026-12-07", n), palier: 8}).obligatoire, 0, `jour ${n}`);
+  const s7 = P.etatSeance(q, CARTE, {aujourdhui: J, palier: 8});
+  assert.ok(s7.obligatoire > 0 && s7.obligatoire <= 30);
+  assert.equal(s7.reviennent, cles.length);
+});
+
+test("Codex 1, 2, 3 et gênant 4 dans la page : cartes dans l'ordre, carte et sorte attendue envoyées, le fait, pas de visite comptée en essai", () => {
+  assert.match(PAGE, /autresEnOrdre/);
+  assert.match(PAGE, /noterAutre\(serie, question\.calcul, juste, cause, question\.carte\)/);
+  assert.match(PAGE, /sorteAttendue: CORE\.numeroDeRetour\(question\.calcul\)/);
+  assert.match(PAGE, /memeSorte: true, memeFait: true/);
+  assert.match(PAGE, /sorte: CORE\.numeroDeRetour\(calcul\)/);
+  assert.match(PAGE, /if \(ESSAI_DEMANDE\) \{\s*try \{ window\.sessionStorage\.setItem\("mathsgo-compteur-taire", "1"\)/);
+});

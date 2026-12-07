@@ -167,11 +167,11 @@ test("le 2e calcul garde la méthode (la sorte rare de « 20 × 3 ») ; le retou
 
 test("la page : premierLe transmis avec le 2e calcul ; la leçon ouverte notée ; les retrouvés gardés dans l'onglet", () => {
   const noter = corps("noterRetour");
-  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {"));
+  assert.ok(noter.includes("function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null, question = null) {"));
   assert.ok(noter.includes("premierLe: deuxieme && premierLe ? premierLe : undefined,"));
-  assert.ok(PAGE.includes(": noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);"));
-  assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant()}"), "le 2e calcul posé après un faux");
-  assert.ok(PAGE.includes("tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui} : {}"), "le 2e calcul repris après un rechargement");
+  assert.ok(PAGE.includes(": noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe, null, question);"));
+  assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),"), "le 2e calcul posé après un faux");
+  assert.ok(PAGE.includes("tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui, sorteAttendue: tire.sorte || 0}"), "le 2e calcul repris après un rechargement");
   const lecon = corps("lancerApprends");
   assert.ok(/if \(!MODE_PROF && !revoir && !toute\) \{\n\s+const avant = parcours;\n\s+parcours = PARCOURS\.noterLeconCommencee\(parcours, \{module: id, niveau: n\}, \{aujourdhui: jourCourant\(\)\}\);/.test(lecon));
   assert.ok(lecon.indexOf("noterLeconCommencee") < lecon.indexOf("state.serie = toute"), "avant « On te montre »");

@@ -494,7 +494,7 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
   const o = outils([]);
   const demain = CALCUL.ajouterJours(CALCUL.jourLocal(), 1);
   const plusTard = CALCUL.ajouterJours(CALCUL.jourLocal(), 6);
-  assert.equal(o.suiteCalcul({etat: "rate", echeance: demain}), "ratée à son dernier retour · elle reste et revient demain ; ratée encore, elle part");
+  assert.equal(o.suiteCalcul({etat: "rate", echeance: demain}), "une sorte ratée puis retrouvée · l’étoile reste et revient demain pour cette sorte ; deux erreurs de suite, elle part");
   // (Lot « le prof et le serveur », 29/11 : un retour raté, c'est deux calculs faux, et l'étoile part ; « Je tente » est libre.)
   assert.equal(o.suiteCalcul({etat: "perdue", perdues: 1}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir)");
   assert.equal(o.suiteCalcul({etat: "perdue", perdues: 2}), "perdue au retour (retour raté : deux calculs faux) · à regagner à « Je tente » (J’apprends pour revoir) · perdue 2 fois");
@@ -517,7 +517,7 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
 test("lot K2 — les sept états : leurs mots (la légende), leurs signes en noir et blanc, tous différents", () => {
   const o = outils([]);
   assert.deepEqual(o.ETATS_GRILLE, ["tenu", "gagnee", "rate", "perdue", "essai", "classe", "vide"]);
-  assert.deepEqual(o.MOTS_GRILLE, {tenu: "a réussi un retour", gagnee: "gagnée", rate: "ratée au dernier retour", perdue: "perdue, à regagner",
+  assert.deepEqual(o.MOTS_GRILLE, {tenu: "a réussi un retour", gagnee: "gagnée", rate: "une sorte à revoir", perdue: "perdue, à regagner",
     essai: "essayée, pas encore gagnée", classe: "à voir en classe", vide: "pas encore"});
   assert.equal(new Set(Object.values(o.SIGNES_GRILLE)).size, 7, "un signe par état");
   // La note d'impression nomme les deux boutons de Défi calcul.

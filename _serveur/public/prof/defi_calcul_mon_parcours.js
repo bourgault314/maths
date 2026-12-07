@@ -2253,7 +2253,9 @@
       const ligne = parcours.modules[c.etoile.module];
       const i = c.etoile.index;
       const premier = !c.second && estPremierRetour(ligne.b[i], false, ligne.w[i]);
-      const pts = pointsDe(c.etoile) * (premier ? premierCalculs : 1);
+      // (Relecture Codex, gênant 2 : le 2e calcul qui attend — la page
+      // rechargée — ne coûte rien, comme quand il suit tout de suite.)
+      const pts = c.second ? 0 : pointsDe(c.etoile) * (premier ? premierCalculs : 1);
       const rate = c.second || Boolean(c.sorte) || Boolean(ligne.x[i] & X_RATE);
       elements.push({etoile: c.etoile, module: c.etoile.module, niveau: c.etoile.niveau, role: rate ? "rate" : "compte", points: pts, carte: ligne.g[i],
         sorte: c.sorte, second: c.second, premierLe: c.premierLe, premier});
@@ -2307,9 +2309,13 @@
   // premierLe, premier, premierRetour: false, sorte}] — voir composerPaquet.
   function tirerCalculsDuJour(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, maximum = null} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
-    const enCours = seanceOuverte(p, aujourdhui) ? p.seance.p[PLAN.paquet] : 0;
-    const points = Number.isInteger(maximum) && maximum > 0 ? maximum : enCours || SEUILS.jour.paquet;
-    return composerPaquet(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), points).elements
+    const ouverte = seanceOuverte(p, aujourdhui);
+    const enCours = ouverte ? p.seance.p[PLAN.paquet] : 0;
+    const plan = planDeCarte(carte);
+    // (Le paquet épuisé, un 2e calcul qui attend : lui seul — il ne coûte rien.)
+    const seulSecond = ouverte && !enCours && secondEnAttente(p, plan, aujourdhui, palierDeSeance(palier));
+    const points = Number.isInteger(maximum) && maximum > 0 ? maximum : enCours || (seulSecond ? 0 : SEUILS.jour.paquet);
+    return composerPaquet(p, plan, aujourdhui, palierDeSeance(palier), points).elements
       .map(e => ({module: e.module, niveau: e.niveau, du: true, role: e.role, points: e.points, carte: e.carte, second: e.second, premierLe: e.premierLe,
         premier: e.premier, premierRetour: false, sorte: e.sorte}));
   }
@@ -2403,8 +2409,16 @@
 
   // Ce qui reste du paquet en cours : jamais plus que ce qui est dû.
   function resteDuPaquet(parcours, plan, aujourdhui, reglage) {
-    if (!seanceOuverte(parcours, aujourdhui) || !parcours.seance.p[PLAN.paquet]) return 0;
-    return Math.min(parcours.seance.p[PLAN.paquet], compterDues(parcours, plan, aujourdhui, reglage).points);
+    if (!seanceOuverte(parcours, aujourdhui)) return 0;
+    const reste = parcours.seance.p[PLAN.paquet] ? Math.min(parcours.seance.p[PLAN.paquet], compterDues(parcours, plan, aujourdhui, reglage).points) : 0;
+    if (reste) return reste;
+    // (Relecture Codex, gênant 2 : un 2e calcul attend — la page rechargée
+    // après un faux sur le dernier point — : le paquet n'est pas fini, il
+    // reste ce calcul, qui ne coûte rien.)
+    return secondEnAttente(parcours, plan, aujourdhui, reglage) ? 1 : 0;
+  }
+  function secondEnAttente(parcours, plan, aujourdhui, reglage) {
+    return etoilesDues(parcours, plan, aujourdhui, reglage).some(c => c.second);
   }
 
   // Une étape de la carte peut-elle commencer ? La première d'une séance,
@@ -3361,7 +3375,15 @@
     // faisait partir l'étoile.
     const attendu = Boolean(avant.x[index] & X_SECOND);
     const autreRetour = retour.deuxieme === true && attendu && typeof retour.premierLe === "string" && retour.premierLe !== avant.q[index];
-    if ((typeof retour.deuxieme === "boolean" && retour.deuxieme !== attendu) || autreRetour) {
+    // (Relecture Codex du lot « les retours », point 2 : deux appareils. Le
+    // 2e calcul d'une AUTRE sorte que celle qui attend — ratée ailleurs —
+    // est périmé ; un calcul qui compte posé sur une carte que l'autre
+    // appareil a déjà jouée (`carte` ≠ `g`) aussi : sinon une carte du tour
+    // serait sautée.)
+    const sorteAttendue = sorteDe(avant, index);
+    const autreSorte = retour.deuxieme === true && attendu && sorteAttendue && Number.isInteger(retour.sorte) && retour.sorte > 0 && retour.sorte !== sorteAttendue;
+    const autreCarte = !retour.premier && retour.deuxieme !== true && !attendu && !sorteAttendue && Number.isInteger(retour.carte) && retour.carte !== avant.g[index];
+    if ((typeof retour.deuxieme === "boolean" && retour.deuxieme !== attendu) || autreRetour || autreSorte || autreCarte) {
       return {parcours: copie, evenements, refuse: "perime",
         mouvement: {module: id, niveau: index + 1, avant: boite, apres: boite, regle: false, perime: true, secondAVenir: attendu, deuxieme: attendu,
           premierLe: attendu ? avant.q[index] : null,
@@ -3529,6 +3551,9 @@
     if (!avant.b[index]) return {parcours: copie, mouvement: null, evenements, refuse: "pasGagnee"};
     // (Un 2e calcul attend déjà — sur un autre appareil : celui-ci est périmé.)
     if (avant.x[index] & X_SECOND) return {parcours: copie, mouvement: null, evenements, refuse: "perime"};
+    // (Relecture Codex, point 2 : la carte posée n'est plus la suivante — un
+    // autre appareil l'a jouée : périmée, sinon une carte serait sautée.)
+    if (Number.isInteger(autre.carte) && autre.carte !== avant.g[index]) return {parcours: copie, mouvement: null, evenements, refuse: "perime"};
     const ligne = ligneAChanger(copie, id, aujourdhui);
     noterJour(copie, aujourdhui);
     const juste = autre.juste === true;
@@ -3539,8 +3564,9 @@
     const mouvement = {module: id, niveau: index + 1, autre: true, avant: boite, apres: boite, regle: juste, secondAVenir: !juste, deuxieme: false,
       accident: false, rate: false, perdue: false, lent: false, monte: false, sens: "reste", aVoir: false, jours: ligne.e[index] ? ecartJours(aujourdhui, ligne.e[index]) : 0};
     if (!juste) {
-      const plusTard = Boolean(ligne.e[index]) && ligne.e[index] > ajouterJours(aujourdhui, 1);
-      ligne.x[index] = X_SECOND | (plusTard ? X_RATE : 0) | (ligne.x[index] & X_RATE);
+      // (Relecture Codex, gênant 1 : toujours X_RATE — même due demain, la
+      // sorte ratée qui revient ne fait pas monter l'étoile.)
+      ligne.x[index] = X_SECOND | X_RATE;
       poserSorte(ligne, index, entier(autre.sorte, 0, SEUILS.sortes));
       ligne.q[index] = aujourdhui;
       ligne.e[index] = aujourdhui;

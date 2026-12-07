@@ -490,6 +490,12 @@
       // joué avance à la main (« Jour suivant », « + 7 j ») : le décalage est
       // gardé dans l'onglet, un an au plus.
       essaiActif = ESSAI_DEMANDE;
+      // (Relecture Codex, gênant 4 : le mode d'essai ne compte pas de visite
+      // — la marque « se taire » de assets/js/compteur.js, lu après cette
+      // page ; « Jour suivant » recharge l'onglet.)
+      if (ESSAI_DEMANDE) {
+        try { window.sessionStorage.setItem("mathsgo-compteur-taire", "1"); } catch (e) {}
+      }
       const CLE_ESSAI_JOUR = "mathsgo-defi-calcul-essai-jour";
       function joursEssai() {
         try { return Math.max(0, Math.min(365, Math.floor(Number(stockageSession().getItem(CLE_ESSAI_JOUR))) || 0)); } catch (_) { return 0; }
@@ -4920,10 +4926,24 @@
           return liste;
         };
         const seconds = tirage.filter(t => t.second);
+        // (Relecture Codex du lot, point 1 : les autres sortes d'une même
+        // étoile gardent l'ordre de leurs cartes — 7, 8, 9 — une fois
+        // mélangées : la page rechargée reprend à la carte suivante sans en
+        // sauter une.)
+        const autres = melanger(tirage.filter(t => t.role === "autre"));
+        const cartes = new Map();
+        autres.forEach(t => { const cle = cleDe(t.module, t.niveau); cartes.set(cle, [...(cartes.get(cle) || []), t.carte].sort((a, b) => a - b)); });
+        const rangs = new Map();
+        const autresEnOrdre = autres.map(t => {
+          const cle = cleDe(t.module, t.niveau);
+          const rang = rangs.get(cle) || 0;
+          rangs.set(cle, rang + 1);
+          return Object.assign({}, t, {carte: cartes.get(cle)[rang]});
+        });
         const ordre = [
           ...melanger(tirage.filter(t => !t.second && t.role === "rate")),
           ...melanger(tirage.filter(t => !t.second && t.role !== "rate" && t.role !== "autre")),
-          ...melanger(tirage.filter(t => t.role === "autre"))
+          ...autresEnOrdre
         ];
         // Le premier calcul d'une étoile : toujours le même pour le jour,
         // l'élève et le compteur de l'étoile, ici comme sur un autre
@@ -4968,7 +4988,7 @@
           // l'étoile ; ratée, la même règle (un autre pareil, tout de suite).
           if (tire.role === "autre") {
             const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0});
-            return calcul ? {calcul, retour: false, autre: true} : null;
+            return calcul ? {calcul, retour: false, autre: true, carte: tire.carte} : null;
           }
           // (Correctif K1, relecture de Codex du 26/11 : le 2e calcul qui
           // attendait — la page fermée entre les deux — est un AUTRE calcul
@@ -4979,10 +4999,14 @@
           // le 2e n'a jamais la même réponse que lui.)
           const compteur = compteurDEtoile(tire.module, tire.niveau);
           const calcul = tire.second
-            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true,
+            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, memeFait: true,
               autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
             : premierCalcul(tire, aujourdhui, compteur);
-          return calcul ? Object.assign({calcul, retour: false}, tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui} : {}) : null;
+          // (Relecture Codex, point 2 : le 2e calcul dit la sorte qui
+          // l'attend, le calcul qui compte sa carte — le moteur refuse ce
+          // qu'un autre appareil a déjà joué.)
+          return calcul ? Object.assign({calcul, retour: false}, tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui, sorteAttendue: tire.sorte || 0}
+            : tire.sorte ? {} : {carte: compteur}) : null;
         }).filter(Boolean);
         if (!questions.length) {
           // (Correctif K1 : le temps d'abord, puis l'étape — rangés ensemble.)
@@ -5807,14 +5831,18 @@
       // Correctif P1 (relecture de Codex du 27/11) : avec un 2e calcul, le
       // jour où le premier a été raté (`premierLe`) — le moteur refuse un 2e
       // calcul resté à l'écran d'un retour déjà réglé sur un autre appareil.
-      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null) {
+      // (Relecture Codex du lot « les retours » : la sorte d'une étoile par
+      // cœur est le FAIT — CORE.numeroDeRetour ; `question` : la sorte que
+      // le 2e calcul attend, la carte du calcul qui compte.)
+      function noterRetour(serie, calcul, juste, ms, cause, deuxieme = false, premierLe = null, premier = null, question = null) {
         verserTempsActif();
+        const attendue = question && question.sorteAttendue;
         const suivi = PARCOURS.appliquerRetour(parcours, Object.assign({
           module: calcul.module, niveau: calcul.niveau, juste, ms, deuxieme: Boolean(deuxieme),
           premierLe: deuxieme && premierLe ? premierLe : undefined,
           type: PARCOURS.typeDe(CARTE, calcul.module, calcul.niveau), cause: cause ? cause.c : 0,
-          sorte: CORE.numeroDeSorte(calcul)
-        }, premier ? {premier} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
+          sorte: attendue || CORE.numeroDeRetour(calcul)
+        }, premier ? {premier} : {}, question && Number.isInteger(question.carte) ? {carte: question.carte} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
         parcours = suivi.parcours;
         sauverParcours();
         const m = suivi.mouvement || {};
@@ -5843,10 +5871,10 @@
       // fausse, un autre pareil tout de suite (`secondAVenir`), réglé comme
       // le 2e calcul d'un retour. Au bilan, une étoile revenue seulement par
       // ses autres sortes « tient ».
-      function noterAutre(serie, calcul, juste, cause) {
+      function noterAutre(serie, calcul, juste, cause, carte = null) {
         verserTempsActif();
-        const suivi = PARCOURS.appliquerAutre(parcours, {module: calcul.module, niveau: calcul.niveau, juste,
-          sorte: CORE.numeroDeSorte(calcul), cause: cause ? cause.c : 0}, {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
+        const suivi = PARCOURS.appliquerAutre(parcours, Object.assign({module: calcul.module, niveau: calcul.niveau, juste,
+          sorte: CORE.numeroDeRetour(calcul), cause: cause ? cause.c : 0}, Number.isInteger(carte) ? {carte} : {}), {aujourdhui: jourCourant(), carte: CARTE, source: SOURCE});
         if (suivi.refuse) return {};
         parcours = suivi.parcours;
         sauverParcours();
@@ -5953,8 +5981,8 @@
             }
           } else if (serie.genre === "jour" && !serie.perimee) {
             const mouvement = question.autre
-              ? noterAutre(serie, question.calcul, juste, cause)
-              : noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe);
+              ? noterAutre(serie, question.calcul, juste, cause, question.carte)
+              : noterRetour(serie, question.calcul, juste, ms, cause, question.deuxieme, question.premierLe, null, question);
             // Lot « les retours » : une étoile partie n'a plus rien dans le
             // paquet ; un premier faux (un pareil vient tout de suite) retire
             // ses autres sortes (une seule sorte ratée est gardée par étoile).
@@ -5965,8 +5993,9 @@
             // remplace. Lot P1 (choix du 26/11) : DE LA MÊME SORTE, avec
             // d'autres nombres (avant : d'une autre sorte).
             if (mouvement.secondAVenir) {
-              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true});
-              if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant()});
+              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true, memeFait: true});
+              if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),
+                sorteAttendue: CORE.numeroDeRetour(question.calcul)});
             }
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
           }

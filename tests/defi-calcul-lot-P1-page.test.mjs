@@ -222,13 +222,13 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
 
 test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au moteur ; le 2e calcul de la même sorte ; plus d'exemple au premier retour", () => {
   // La page.
-  assert.ok(corps("noterRetour").includes("sorte: CORE.numeroDeSorte(calcul)"));
+  assert.ok(corps("noterRetour").includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));
   const serie = corps("repondreSerie");
-  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true}"), "le 2e calcul, tout de suite après le faux");
+  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true, memeFait: true}"), "le 2e calcul, tout de suite après le faux");
   const jour = corps("lancerCalculsDuJour");
   // (Lot V2c : CORE.calculDeRetour, avec la sorte rendue par le moteur.)
   assert.ok(jour.includes("{jour, empreinte, compteur, sorte: tire.sorte || 0}"), "le retour commence par la sorte rendue par le moteur");
-  assert.ok(jour.includes("{memeSorte: true,\n              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1)"), "le 2e calcul qui attendait");
+  assert.ok(jour.includes("{memeSorte: true, memeFait: true,\n              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1)"), "le 2e calcul qui attendait");
   assert.ok(!PAGE.includes("premierRetourSansLecon"), "la page ne demande plus l'exemple du premier retour");
   assert.ok(/if \(jour\) return false;/.test(corps("poserExemple")));
   // Le noyau : chaque niveau construit a ses sortes numérotées (1 à 60).
