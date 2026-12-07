@@ -63,7 +63,8 @@ test("tout juste : chaque sorte a son outil, puis passe sans aide ; 9 à 12 ques
     assert.ok(suite.length >= 9 && suite.length <= 12, `${e.code} : ${suite.length} questions`);
     longueurs[suite.length] = (longueurs[suite.length] || 0) + 1;
   });
-  assert.deepEqual(longueurs, {9: 58, 10: 4, 12: 1});
+  // (07/12/2026 : D6 a six sortes, 12 questions.)
+  assert.deepEqual(longueurs, {9: 58, 10: 3, 12: 2});
 });
 
 test("deux sortes : comme avant (outil, outil, image, image, puis 5 sans aide)", () => {

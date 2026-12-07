@@ -2051,8 +2051,11 @@
     // Ceinture bleue · 6e
     ["A3", 31, "A3", {sortes: ["zero", "grand"], rares: ["carre", "centieme"]}],
     ["V1", 32, "V1", {sortes: ["comparer", "compter"], trois: ["comparer"], rares: ["fait"]}],
-    ["D4", 33, "D4", {sortes: ["mult", "comparer", "paquets"], trois: ["comparer"], rares: ["fait"]}],
-    ["D5", 34, "D5", {sortes: ["comparer", "min-h", "h-min"], trois: ["comparer"]}],
+    // (07/12/2026, demande de Gwenaël : « Le plus long ? » n'est plus
+    // qu'un cas rare de D4, D5 et D6 — une fois dans « Je tente » au lieu de
+    // trois ; l'élève écrit les conversions.)
+    ["D4", 33, "D4", {sortes: ["mult", "paquets"], rares: ["comparer", "fait"]}],
+    ["D5", 34, "D5", {sortes: ["h-min", "min-h"], rares: ["comparer"], premier: {"h-min": ["dec", "frac"], "min-h": ["inv", "invtot"]}}],
     ["Q5", 35, "Q5", {sortes: ["perimetre", "aire", ["partager", "fois"]], rares: ["carreaux"]}],
     ["Q6", 36, "Q6", {sortes: ["semaine", "covoit", "duree", "arrivee"], trois: ["covoit"]}],
     // Ceinture violette · 5e
@@ -2064,7 +2067,7 @@
     ["Q7", 42, "Q7", {sortes: ["pignon", "carre", "figure"]}],
     ["Q8", 43, "Q8", {sortes: ["seaux", "pave"], rares: ["eau"]}],
     // Ceinture noire · 4e · 3e
-    ["D6", 44, "D6", {sortes: ["comparer", "min-h", "h-min"], trois: ["comparer"], rares: ["tiers", "secondes"]}],
+    ["D6", 44, "D6", {sortes: ["h-hmin", "hmin-h", ["h-min", "min-h"], "secondes"], rares: ["comparer"], premier: {"h-min": ["dec"], "min-h": ["inv"]}}],
     ["G1", 45, "G1", {sortes: ["comparer", "ms-kmh", ["kmh-ms", "m-min"]], trois: ["comparer"], rares: ["sens"]}],
     ["P5", 46, "P5", {sortes: ["prefixe", "grand", "petit"], rares: ["pb"], hors: ["comparer"]}],
     ["P6", 47, "P6", {sortes: ["puiss", "prefixe"], trois: ["prefixe"], hors: ["comparer"], nom: "Préfixes et puissances de 10"}],
@@ -2125,6 +2128,11 @@
       // « À retenir » quand celui de l'étape ne parle pas d'elle. null : la
       // leçon de l'étape, entière.)
       montre: o.montre ? o.montre.slice() : null, retenir: o.retenir ? typo(o.retenir) : null,
+      // (07/12/2026 : `premier`, par sorte, les façons de demander de sa
+      // première question dans « Je tente » — « 0,5 h = … min », « 36 min
+      // = … h » : sans elles, « Je tente » ne posait que des heures et des
+      // minutes, jamais une fraction d'heure seule.)
+      premier: o.premier ? Object.freeze(Object.assign({}, o.premier)) : null,
       questions, fauxPermis: o.choix ? TENTE.fauxPermisToutChoix : TENTE.fauxPermis};
   });
   const ETOILE_PAR_CODE = {};

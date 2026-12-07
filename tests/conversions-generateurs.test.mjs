@@ -188,7 +188,8 @@ function attendue(q) {
       const x = BigInt(d.x);
       assert.equal((x * 60n) % 100n, 0n, "les minutes ne tombent pas juste");
       if (d.vers === "hmin") return [(x / 100n) * 1000n, ((x % 100n) * 60n / 100n) * 1000n];
-      if (d.vers === "h") return [x * 10n];
+      // (07/12/2026, invs : « 75 s = 1,25 min », la réponse en minutes décimales.)
+      if (d.vers === "h" || d.sorte === "invs") return [x * 10n];
       return [(x * 60n / 100n) * 1000n];
     }
     // Lot B6-1 : G1, km/h et m/s (s2 : le double de la vitesse en m/s),
