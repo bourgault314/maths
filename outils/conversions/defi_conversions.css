@@ -1855,3 +1855,12 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .carnet-conv .carte { padding: .5rem .75rem; }
 .carnet-conv .relations span { font-size: 1.0625rem; padding: .125rem 0; }
 @media (min-width: 56.25rem) { .carnet-conv.ecran-defile { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Lot 5 (06/12/2026) : l'élève suivi par son professeur (venu de Mon
+   espace). Ni logo ni lien vers le site : la flèche du haut, seule à gauche,
+   mène à Mon espace (« ← Mon espace ») ; sur la carte, la ligne de suivi
+   « ● Suivi · Léa · 405 · Se déconnecter » (habillage
+   defi_conversions_suivi.js), un trait fin gris dessous (modèle commun). */
+html.suivi-eleve .hautv > a:first-child { display: none; }
+.cadre > .suivi-repere { flex: 0 0 auto; margin: 0 0 .5rem; padding: 0 0 .375rem; border-bottom: 1px solid #e3ebf0; }
+.ce-attente { margin: 3rem 0; text-align: center; color: #506b7d; font-weight: 700; }

@@ -94,7 +94,7 @@ function pageLectures(api) {
     let tableaux = {}, eleves = [], appliAffichee = "defi-tables";
     let classe = {id: 1, applis: ["defi-tables"]}, jeton = "j", generation = 0, lectureClasse = null;
     const moteur = {resumeSuivi() { return {jours: []}; }};
-    let PARCOURS = moteur, CALCUL = moteur, SPLAT = moteur, COFFRES = moteur, ANZAN = moteur;
+    let PARCOURS = moteur, CALCUL = moteur, SPLAT = moteur, COFFRES = moteur, ANZAN = moteur, CONV = moteur;
     ${CONSTANTES}
     function chargerMoteurDe() { return Promise.resolve(null); }
     function elevesLus(cle, liste) { return liste.map(e => Object.assign({}, e, {lu: {lisible: true}})); }
@@ -103,7 +103,7 @@ function pageLectures(api) {
     function surErreur(e, z) { journal.push(["surErreur", z, e.statut]); }
     function raisonDe(e) { return e.message; }
     const redessin = {demander() { journal.push(["redessin"]); }};
-    function nomDeLAppli(cle) { return ({"defi-tables": "Défi tables", "coffres": "Coffres magiques", "splat": "SPLAT!", "defi-calcul": "Défi calcul", "flash-anzan": "Anzan"})[cle]; }
+    function nomDeLAppli(cle) { return ({"defi-tables": "Défi tables", "coffres": "Coffres magiques", "splat": "SPLAT!", "defi-calcul": "Défi calcul", "flash-anzan": "Anzan", "defi-conversions": "Défi conversions"})[cle]; }
     function applisAMontrer() { return classe.applis; }
     function aDuTravail(e) { return Boolean(e.maj_le); }
     ${LECTURES}
@@ -167,33 +167,33 @@ test("point 3 — une panne : UNE lecture, jamais relancée toute seule ; la rai
   p.run(`tableaux = {"defi-tables": [{id: 11, prenom: "Alice"}]};`);
   p.run("lectureDeLaClasse()");
   await attendre();
-  assert.equal(s.demandes.length, 4, "les quatre listes qui manquent, une fois chacune");
+  assert.equal(s.demandes.length, 5, "les cinq listes qui manquent, une fois chacune (Défi conversions : lot 5)");
   s.de("coffres")[0].non(Object.assign(new Error("Le serveur ne répond pas."), {statut: 500}));
   for (let i = 0; i < 5; i += 1) await attendre();
   assert.equal(p.run("lectureClasse.fini"), false, "Coffres a échoué, les autres sont encore en route : la lecture n'est pas finie");
   assert.equal(journal.filter(([quoi]) => quoi === "redessin").length, 0, "rien de redessiné avant la fin");
-  for (const cle of ["splat", "defi-calcul", "flash-anzan"]) s.de(cle)[0].ok({eleves: [ALICE]});
+  for (const cle of ["splat", "defi-calcul", "flash-anzan", "defi-conversions"]) s.de(cle)[0].ok({eleves: [ALICE]});
   for (let i = 0; i < 5; i += 1) await attendre();
   assert.equal(p.run("lectureClasse.fini"), true);
   assert.equal(p.run("lectureClasse.raison"), "Le serveur ne répond pas.");
-  assert.deepEqual(p.run("Object.keys(tableaux).sort()"), ["defi-calcul", "defi-tables", "flash-anzan", "splat"], "une panne n'arrête pas les autres");
+  assert.deepEqual(p.run("Object.keys(tableaux).sort()"), ["defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "splat"], "une panne n'arrête pas les autres");
   assert.deepEqual(p.run("listesManquantes()"), ["coffres"]);
   // Chaque dessin redemande la lecture : rien n'est relancé.
   for (let i = 0; i < 10; i += 1) { p.run("lectureDeLaClasse()"); await attendre(); }
-  assert.equal(s.demandes.length, 4, "après la panne, plus aucun appel tout seul");
+  assert.equal(s.demandes.length, 5, "après la panne, plus aucun appel tout seul");
   assert.equal(journal.filter(([quoi]) => quoi === "redessin").length, 1, "un seul redessin, à la fin de la lecture");
   assert.equal(p.run("textePanne(listesManquantes(), lectureClasse)"), "Coffres magiques n’a pas pu être lu (Le serveur ne répond pas)");
   // Rouvrir la classe (ouvrirClasse : lectureClasse = null, `tableaux` refait) : une nouvelle lecture.
   p.run(`lectureClasse = null; tableaux = Object.assign({}, tableaux);`);
   p.run("lectureDeLaClasse()");
   await attendre();
-  assert.equal(s.demandes.length, 5);
+  assert.equal(s.demandes.length, 6);
 });
 
 test("point 3 — un moteur qui ne se charge pas : une lecture finie, sans boucle", async () => {
   const s = serveurEnAttente();
   const {p} = pageLectures(s.api);
-  p.run(`tableaux = {"defi-tables": [], "splat": [], "defi-calcul": [], "flash-anzan": []}; COFFRES = null;`);
+  p.run(`tableaux = {"defi-tables": [], "splat": [], "defi-calcul": [], "flash-anzan": [], "defi-conversions": []}; COFFRES = null;`);
   p.run("lectureDeLaClasse()");
   await attendre();
   s.de("coffres")[0].ok({eleves: []});
@@ -210,7 +210,7 @@ test("point 3 — une session terminée pendant la lecture passe par surErreur (
   p.run("chargerLaClasse()");
   await attendre();
   s.de("coffres")[0].non(Object.assign(new Error("Session terminée"), {statut: 401}));
-  ["splat", "defi-calcul", "flash-anzan"].forEach(cle => s.de(cle)[0].ok({eleves: []}));
+  ["splat", "defi-calcul", "flash-anzan", "defi-conversions"].forEach(cle => s.de(cle)[0].ok({eleves: []}));
   for (let i = 0; i < 5; i += 1) await attendre();
   assert.deepEqual(journal.filter(([quoi]) => quoi === "surErreur"), [["surErreur", "lc-message", 401]]);
 });
@@ -329,8 +329,8 @@ test("point 4 — une appli fermée depuis : son travail compte toujours, « tou
   assert.equal(alice.absent, null, "elle a travaillé hier dans Défi calcul : ni « jamais venu », ni absente");
   assert.equal(alice.dernier, "2026-11-11");
   assert.ok(alice.jours.has("2026-11-11"));
-  assert.deepEqual(p.applisDuBilan().slice().sort(), ["coffres", "defi-calcul", "defi-tables", "flash-anzan", "splat"], "les cinq applis du catalogue, ouvertes ou non");
-  assert.deepEqual(p.listesManquantes().sort(), ["coffres", "flash-anzan", "splat"], "les listes des applis fermées sont lues aussi (le même appel « tableau »)");
+  assert.deepEqual(p.applisDuBilan().slice().sort(), ["coffres", "defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "splat"], "les six applis du catalogue, ouvertes ou non (Défi conversions : lot 5)");
+  assert.deepEqual(p.listesManquantes().sort(), ["coffres", "defi-conversions", "flash-anzan", "splat"], "les listes des applis fermées sont lues aussi (le même appel « tableau »)");
   for (const nom of ["bilanEleve", "joursDeLaFiche"]) assert.match(fonction(nom), /applisDuBilan\(\)/, `${nom} compte toutes les applis`);
 });
 

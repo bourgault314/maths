@@ -154,7 +154,7 @@ const JOUR = "2026-11-27";
 test("APPLIS, l'onglet, l'en-tête, les tris, le lecteur, le chargement des deux moteurs, la fenêtre, les feuilles", () => {
   const APPLIS = new Function(`${constante("APPLIS")}\nreturn APPLIS;`)();
   assert.deepEqual(APPLIS[3], {cle: "defi-calcul", nom: "Défi calcul", unite: ["séance", "séances"]}, "après Anzan, comme au catalogue");
-  assert.match(page, /<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan<\/button>\s*<button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul<\/button>\s*<button type="button" data-appli="splat"/);
+  assert.match(page, /<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan<\/button>\s*<button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul<\/button>\s*<button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions<\/button>\s*<button type="button" data-appli="splat"/);
   const entete = page.slice(page.indexOf('<tr id="entete-defi-calcul" hidden>'), page.indexOf("</tr>", page.indexOf('<tr id="entete-defi-calcul" hidden>')));
   assert.deepEqual([...entete.matchAll(/<th(?: class="([\w-]+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
     // Lot 4 « les ceintures » : la colonne « Ceinture », cachée au téléphone.

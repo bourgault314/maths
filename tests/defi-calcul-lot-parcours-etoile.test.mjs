@@ -302,7 +302,7 @@ test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les
   assert.doesNotMatch(PAGE, /On te montre, puis tu t’entraînes\./);
   assert.match(PAGE, /defi_calcul_core\.js\?v=20261206-6/);
   assert.match(PAGE, /defi_calcul\.css\?v=20261206-6/);
-  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4)$/m, "VERSION du lot");
+  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4)$|^lot defi-conversions-lot-5-serveur$/m, "VERSION du lot");
   // Les copies du professeur.
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(readFileSync(new URL(`../_serveur/public/prof/${f}`, import.meta.url), "utf8"),

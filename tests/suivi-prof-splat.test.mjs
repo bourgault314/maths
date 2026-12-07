@@ -376,7 +376,7 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
   // puis Anzan (lot « Qui voit quoi », lot 4b, 24/10/2026), comme au catalogue.
   // Défi calcul (lot 2b, 31/10/2026) après Anzan, comme au catalogue.
   // L'appli Cours (lot « cours-appli », 08/11/2026) après SPLAT!, comme au catalogue.
-  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "splat", "cours"]);
+  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "cours"]);
   APPLIS.forEach(appli => {
     const entree = catalogue.slice(catalogue.indexOf(`'${appli.cle}' => [`));
     const bloc = entree.slice(0, entree.indexOf("\n    ],"));

@@ -35,7 +35,7 @@ const MAX_ELEVES_PAR_LOT = 60;
 // son onglet n'a que les prénoms) ; depuis le lot « cours-appli-3 »
 // (14/11/2026), des chapitres se donnent EN PLUS à quelques élèves
 // (eleves.acces, lib/applis.php).
-const APPLIS_PROPOSABLES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat', 'cours'];
+const APPLIS_PROPOSABLES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours'];
 const DROITS_PARTAGE = ['lecture', 'ecriture'];
 
 // ------------------------------------------------------------------- quotas

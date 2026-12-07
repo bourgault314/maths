@@ -42,7 +42,9 @@ function refuser_trop_gros(): never
 // Anzan (lot « Qui voit quoi », lot 4a, 23/10/2026) sous « flash-anzan »
 // (outils/calcul_mental/flash_anzan_parcours.js). Défi calcul (lot 2b,
 // 31/10/2026) sous « defi-calcul » (outils/calcul_mental/defi_calcul_mon_parcours.js).
-const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'splat'];
+// Défi conversions (lot 5 de la reprise, 06/12/2026) sous « defi-conversions »
+// (outils/conversions/defi_conversions_parcours.js).
+const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat'];
 
 function lire_progression(PDO $pdo, int $eleveId, string $appli): ?array
 {

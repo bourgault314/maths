@@ -34,6 +34,14 @@ $moteurCalculCore = __DIR__ . '/defi_calcul_core.js';
 $versionCalculCore = is_file($moteurCalculCore) ? substr(md5_file($moteurCalculCore), 0, 10) : '0';
 $moteurCalcul = __DIR__ . '/defi_calcul_mon_parcours.js';
 $versionCalcul = is_file($moteurCalcul) ? substr(md5_file($moteurCalcul), 0, 10) : '0';
+// Défi conversions (lot 5, 06/12/2026) : ses DEUX fichiers, copies de
+// outils/conversions/conversions_carte.js (les paliers, les étoiles, leurs
+// noms) et defi_conversions_parcours.js (carteEleve, resumeSuivi), chargés
+// seulement quand on ouvre l'onglet Défi conversions.
+$moteurConversionsCarte = __DIR__ . '/conversions_carte.js';
+$versionConversionsCarte = is_file($moteurConversionsCarte) ? substr(md5_file($moteurConversionsCarte), 0, 10) : '0';
+$moteurConversions = __DIR__ . '/defi_conversions_parcours.js';
+$versionConversions = is_file($moteurConversions) ? substr(md5_file($moteurConversions), 0, 10) : '0';
 // Lot E1 « les évaluations en classe » (15/10/2026) : le NOYAU de Défi tables
 // (copie de outils/calcul_mental/defi_tables_core.js, identité vérifiée par un
 // test), pour refaire le tirage d'une évaluation et la corriger ici.
@@ -507,6 +515,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      gagné, en maigre ; la ligne peut se couper après « · » (au téléphone,
      elle n'élargit pas le tableau). */
   .anzan-grade.en-cours { font-weight: 400; white-space: normal; }
+  /* Défi conversions (lot 5) : sous la ceinture, ses étoiles tenues. */
+  .conv-sous { display: block; margin-top: 2px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
   .pa-liste { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
   .pa-liste li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px;
                  min-height: 54px; padding: 6px 12px; border-bottom: 1px solid #edf3f7; }
@@ -1618,6 +1628,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         <button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>
         <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>
         <button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul</button>
+        <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
         <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
         <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
       </div>
@@ -1904,6 +1915,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th class="large"><button type="button" data-tri="surveiller">À surveiller</button></th>
             <th class="large"><button type="button" data-tri="seances">Séances · 4 semaines</button></th>
             <th><button type="button" data-tri="date">Dernière activité</button></th>
+            <th></th>
+            <th class="fin"></th>
+          </tr>
+          <!-- L'onglet Défi conversions (lot 5, 06/12/2026) : la ceinture en
+               cours et ses étoiles tenues, toutes les étoiles tenues, ce qui
+               revient aujourd'hui, le dernier jour de travail. -->
+          <tr id="entete-defi-conversions" hidden>
+            <th><button type="button" data-tri="prenom">Élève</button></th>
+            <th><button type="button" data-tri="c-ceinture">Ceinture</button></th>
+            <th><button type="button" data-tri="c-etoiles">Étoiles</button></th>
+            <th class="large"><button type="button" data-tri="c-revoir">Revient aujourd’hui</button></th>
+            <th class="large"><button type="button" data-tri="date">Dernier jour</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2452,6 +2475,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Défi calcul (lot 2b, 31/10/2026) : après Anzan, comme au catalogue. Le
     // serveur compte les séances finies (son compteur).
     {cle: "defi-calcul", nom: "Défi calcul", unite: ["séance", "séances"]},
+    // Défi conversions (lot 5, 06/12/2026) : après Défi calcul, comme au
+    // catalogue. Le serveur compte les séances (son compteur).
+    {cle: "defi-conversions", nom: "Défi conversions", unite: ["séance", "séances"]},
     {cle: "splat", nom: "SPLAT!", unite: ["étape", "étapes"]},
     // L'appli Cours (lot « cours-appli », 08/11/2026) : un onglet comme les
     // autres, mais SANS SUIVI — aucune progression, rien dans « La classe »,
@@ -2476,6 +2502,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // première ouverture de l'onglet Défi calcul.
   const MOTEUR_CALCUL_CORE = "defi_calcul_core.js?v=<?= htmlspecialchars($versionCalculCore, ENT_QUOTES) ?>";
   const MOTEUR_CALCUL = "defi_calcul_mon_parcours.js?v=<?= htmlspecialchars($versionCalcul, ENT_QUOTES) ?>";
+  // Les deux fichiers de Défi conversions (lot 5) : la carte d'abord, puis
+  // la progression ; chargés à la première ouverture de son onglet.
+  const MOTEUR_CONVERSIONS_CARTE = "conversions_carte.js?v=<?= htmlspecialchars($versionConversionsCarte, ENT_QUOTES) ?>";
+  const MOTEUR_CONVERSIONS = "defi_conversions_parcours.js?v=<?= htmlspecialchars($versionConversions, ENT_QUOTES) ?>";
   // Les tris de chaque activité : ceux de Défi tables sont lus dans la page.
   // Les colonnes qui trient, par appli : celles dont le titre est un bouton
   // (serveur pro, lot 5c : plus de menu « Trier par »). Coffres : « Trésors »
@@ -2491,6 +2521,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot 4 : la ceinture (la ceinture portée, puis ses barrettes).
     // Lot K2 : « Étoiles » (les étoiles gagnées), « À surveiller ».
     "defi-calcul": ["prenom", "ceinture", "etoiles", "surveiller", "seances", "date"],
+    // Défi conversions (lot 5) : la ceinture en cours, les étoiles tenues,
+    // ce qui revient aujourd’hui, le dernier jour.
+    "defi-conversions": ["prenom", "c-ceinture", "c-etoiles", "c-revoir", "date"],
     "splat": ["prenom", "etapes", "date"],
     "cours": ["prenom"]
   };
@@ -2505,6 +2538,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let CALCUL_CORE = window.MATHSGO_DEFI_CALCUL_CORE || null;
   let CALCUL = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS || null;
   let chargementCalcul = null;
+  // Défi conversions (lot 5) : la carte et le moteur de la progression.
+  let CONV_CARTE = window.MATHSGO_CONVERSIONS_CARTE || null;
+  let CONV = window.MATHSGO_DEFI_CONVERSIONS_PARCOURS || null;
+  let chargementConv = null;
   // Lot 4b : l'élève dont « Le parcours de… » (Anzan) est ouvert, et combien
   // de séances on y montre (10, puis 10 de plus à chaque « Voir les séances
   // précédentes », comme l'écran « Mon historique » de l'élève).
@@ -3091,11 +3128,32 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } catch (_) { return vide; }
   }
 
+  // Défi conversions (lot 5, 06/12/2026) : lu par son moteur seul
+  // (carteEleve, resumeSuivi), sur la carte servie d'ici — le moteur
+  // renormalise tout ce qu'il relit. Un élève sans parcours : rien de commencé.
+  function lireConversions(brut) {
+    const vide = {lisible: false, commence: false, tenues: 0, total: 0, ceintures: [], courant: null, portee: 0, dues: 0, dernier: null};
+    if (!CONV || !CONV_CARTE) return vide;
+    try {
+      const aujourdhui = CONV.jourLocal();
+      const parcours = CONV.normaliser(brut || null);
+      const carte = CONV.carteEleve(parcours, CONV_CARTE, {aujourdhui});
+      const suivi = CONV.resumeSuivi(parcours, {aujourdhui});
+      return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier),
+        tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
+        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null};
+    } catch (_) { return vide; }
+  }
+  // La ceinture en cours d'un élève lu : {n, nom, classes, total, tenues}.
+  function ceintureConversions(lu) {
+    return lu && Array.isArray(lu.ceintures) ? lu.ceintures.find(c => c.n === lu.courant) || null : null;
+  }
+
   // L'élève est passé aussi : SPLAT! compte sur SES mondes (lot « Qui voit
   // quoi » : classe + ajouts, eleve.acces), les autres lecteurs l'ignorent.
   function elevesLus(cle, liste) {
     const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : cle === "flash-anzan" ? lireAnzan
-      : cle === "defi-calcul" ? lireCalcul : lireProgression;
+      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : lireProgression;
     return (liste || []).map(eleve => Object.assign({}, eleve, {lu: lire(eleve.parcours, eleve)}));
   }
 
@@ -3195,6 +3253,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "surveiller") { const r = raisonsAider(eleve.lu).filter(x => x.etoile); return r.filter(x => x.rang === 1).length * 1000 + r.length; }
       if (tri.colonne === "seances") return ((eleve.lu.seances && eleve.lu.seances.quatreSemaines) || 0) * 1000 + ((eleve.lu.seances && eleve.lu.seances.total) || 0);
       if (tri.colonne === "date" && appliAffichee === "defi-calcul") return eleve.lu.dernier || "";
+      // Défi conversions (lot 5) : la ceinture en cours, puis ses étoiles ;
+      // les étoiles tenues ; ce qui revient aujourd'hui ; le dernier jour.
+      if (tri.colonne === "c-ceinture") { const c = ceintureConversions(eleve.lu); return eleve.lu.commence && c ? c.n * 1000 + c.tenues : -1; }
+      if (tri.colonne === "c-etoiles") return eleve.lu.commence ? eleve.lu.tenues : -1;
+      if (tri.colonne === "c-revoir") return eleve.lu.commence ? eleve.lu.dues : -1;
+      if (tri.colonne === "date" && appliAffichee === "defi-conversions") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
       if (tri.colonne === "semaine") return eleve.lu.ordreSemaines;
@@ -5536,6 +5600,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "flash-anzan") { dessinerTableauAnzan(corps, ecriture, lignes); fin(); return; }
     // Lot 2b de Défi calcul : son onglet, ses cartes.
     if (appliAffichee === "defi-calcul") { dessinerTableauCalcul(corps, ecriture, lignes); fin(); return; }
+    // Défi conversions (lot 5) : son onglet simple.
+    if (appliAffichee === "defi-conversions") { dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
 
     lignes.forEach(eleve => {
       const ligne = document.createElement("tr");
@@ -5944,6 +6010,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else if (appli === "splat") zone.append(contenuSplat(eleve));
       else if (appli === "coffres") zone.append(contenuCoffres(eleve));
       else if (appli === "defi-calcul") zone.append(contenuCalcul(eleve));
+      else if (appli === "defi-conversions") zone.append(contenuConversions(eleve));
       else if (appli === "flash-anzan") zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
       else montrerParcours(eleve, zone);
     }
@@ -6857,6 +6924,69 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "erreur");
     }
     dessinerPapier();
+  }
+
+  // Défi conversions (lot 5, 06/12/2026) : une ligne par élève — sa
+  // ceinture en cours et ses étoiles tenues dans cette ceinture, toutes ses
+  // étoiles tenues, combien reviennent aujourd'hui, son dernier jour. Les
+  // noms viennent de la carte (jamais un code d'étoile), tout est écrit par
+  // textContent.
+  function dessinerTableauConversions(corps, ecriture, lignes = eleves) {
+    $("fragiles").hidden = true;
+    $("objectif").hidden = true;
+    lignes.forEach(eleve => {
+      const ligne = document.createElement("tr");
+      const cNom = celluleNomTexte(eleve);
+      const lu = eleve.lu || {};
+      const ceinture = ceintureConversions(lu);
+      const sans = td => { td.textContent = "—"; td.className = "sans"; return td; };
+      const cCeinture = document.createElement("td");
+      if (!lu.commence || !ceinture) sans(cCeinture);
+      else {
+        cCeinture.append(el("b", "", `Ceinture ${ceinture.nom}`));
+        cCeinture.append(el("small", "conv-sous", `${ceinture.tenues} étoile${ceinture.tenues > 1 ? "s" : ""} sur ${ceinture.total}`));
+      }
+      const cEtoiles = document.createElement("td");
+      if (!lu.commence) sans(cEtoiles);
+      else cEtoiles.textContent = `${lu.tenues} sur ${lu.total}`;
+      const cRevoir = document.createElement("td");
+      if (!lu.commence) sans(cRevoir);
+      else cRevoir.textContent = lu.dues ? `${lu.dues} étoile${lu.dues > 1 ? "s" : ""}` : "rien";
+      const cDate = document.createElement("td");
+      const quand = jourCourt(lu.dernier);
+      cDate.textContent = quand || "—";
+      if (!quand) cDate.className = "sans";
+      large(cRevoir);
+      large(cDate);
+      ligne.append(cNom, cCeinture, cEtoiles, cRevoir, cDate);
+      finirLigne(ligne, eleve, cNom);
+      if (lu.commence && lu.dernier) indiceTelephone(cNom, jourAnzan(lu.dernier), "");
+      corps.appendChild(ligne);
+    });
+    $("resume-classe").textContent = resumeDeLaClasse(eleves, aDuTravail, "aucune étoile reçue");
+    if (!CONV || !CONV_CARTE) {
+      messager("message-appli",
+        "La progression Défi conversions ne peut pas être détaillée : ses fichiers (prof/conversions_carte.js, prof/defi_conversions_parcours.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
+        "erreur");
+    }
+    dessinerPapier();
+  }
+
+  // La fiche d'un élève dans Défi conversions (lot 5, simple ; la fiche
+  // détaillée viendra au lot 5b) : ses ceintures, une ligne chacune.
+  function contenuConversions(eleve) {
+    const cellule = document.createElement("div");
+    const lu = eleve.lu || {};
+    if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide(lu.lisible ? "Rien reçu pour l’instant." : "Le moteur de Défi conversions n’a pas pu être chargé.")); return cellule; }
+    cellule.append(el("h3", "fe-periode", "Ses ceintures"));
+    cellule.append(ficheChiffres((lu.ceintures || []).map(c => [`Ceinture ${c.nom}`,
+      `${c.tenues} étoile${c.tenues > 1 ? "s" : ""} sur ${c.total}`, c.gagnee ? `gagnée le ${jourCourt(c.jour)}` : ""])));
+    cellule.append(el("h3", "fe-periode", "Aujourd’hui"));
+    cellule.append(ficheChiffres([
+      ["Revient aujourd’hui", lu.dues ? `${lu.dues} étoile${lu.dues > 1 ? "s" : ""}` : "rien"],
+      ["Dernier jour", jourCourt(lu.dernier) || "—"]
+    ]));
+    return cellule;
   }
 
   // « 23 oct. » — l'année en plus quand ce n'est pas celle d'aujourd'hui :
@@ -8916,12 +9046,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return chargementCalcul;
   }
 
+  // Défi conversions (lot 5) : la carte puis le moteur, à la première
+  // ouverture de l'onglet. Rend le moteur, ou null si l'un des deux manque.
+  function chargerMoteurConversions() {
+    if (!CONV_CARTE && window.MATHSGO_CONVERSIONS_CARTE) CONV_CARTE = window.MATHSGO_CONVERSIONS_CARTE;
+    if (!CONV && window.MATHSGO_DEFI_CONVERSIONS_PARCOURS) CONV = window.MATHSGO_DEFI_CONVERSIONS_PARCOURS;
+    if (CONV && CONV_CARTE) return Promise.resolve(CONV);
+    if (!chargementConv) {
+      const charger = (adresse, global) => new Promise(resolve => {
+        if (window[global]) { resolve(window[global]); return; }
+        const script = document.createElement("script");
+        script.src = adresse;
+        script.addEventListener("load", () => resolve(window[global] || null));
+        script.addEventListener("error", () => resolve(null));
+        document.head.appendChild(script);
+      });
+      chargementConv = charger(MOTEUR_CONVERSIONS_CARTE, "MATHSGO_CONVERSIONS_CARTE")
+        .then(carte => { CONV_CARTE = carte; return carte ? charger(MOTEUR_CONVERSIONS, "MATHSGO_DEFI_CONVERSIONS_PARCOURS") : null; })
+        .then(moteur => { CONV = moteur; if (!CONV || !CONV_CARTE) chargementConv = null; return CONV && CONV_CARTE ? CONV : null; });
+    }
+    return chargementConv;
+  }
+
   // Le moteur qu'il faut à une activité (Défi tables : déjà dans la page).
   function chargerMoteurDe(cle) {
     if (cle === "splat") return chargerMoteurSplat();
     if (cle === "coffres") return chargerMoteurCoffres();
     if (cle === "flash-anzan") return chargerMoteurAnzan();
     if (cle === "defi-calcul") return chargerMoteurCalcul();
+    if (cle === "defi-conversions") return chargerMoteurConversions();
     return Promise.resolve(null);
   }
 
@@ -8937,17 +9090,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const coffres = appliAffichee === "coffres";
     const anzan = appliAffichee === "flash-anzan";
     const calcul = appliAffichee === "defi-calcul";
-    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul;
+    const conv = appliAffichee === "defi-conversions";
+    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv;
     $("entete-splat").hidden = !splat;
     $("entete-coffres").hidden = !coffres || periodeCoffres === "semaine";
     $("entete-coffres-semaine").hidden = !coffres || periodeCoffres !== "semaine";
     $("periode-coffres").hidden = !coffres;
     $("entete-anzan").hidden = !anzan;
     $("entete-defi-calcul").hidden = !calcul;
+    $("entete-defi-conversions").hidden = !conv;
     $("note-coffres").hidden = !coffres;
-    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul;
-    if (splat || coffres || anzan || calcul) $("fragiles").hidden = true;
-    if (coffres || anzan) $("objectif").hidden = true;
+    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv;
+    if (splat || coffres || anzan || calcul || conv) $("fragiles").hidden = true;
+    if (coffres || anzan || conv) $("objectif").hidden = true;
     if (!splat) $("splat-mondes").hidden = true;
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
@@ -9232,7 +9387,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « Où il en est ») : celles de l'univers maths&go — le filet teal, le bleu,
   // l'orange et le jaune du dégradé de la marque, et le violet des mondes
   // SPLAT! (déjà dans cette page) pour Anzan.
-  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4"};
+  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00"};
   // Les dessins des applis, ceux des tuiles de Mon espace (index.php du
   // serveur, ICONES), recopiés tels quels : des constantes de la page, jamais
   // une donnée reçue.
@@ -9241,7 +9396,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "defi-calcul": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><g stroke="#0755b8" stroke-width="3.6" stroke-linecap="round"><path d="M15 9.5v9M10.5 14h9"/><path d="M26.5 14h9"/></g><g stroke="#d95f02" stroke-width="3.6" stroke-linecap="round"><path d="M11 27.5l8 8M19 27.5l-8 8"/><path d="M26.5 31.5h9"/></g><g fill="#d95f02"><circle cx="31" cy="26.5" r="2.2"/><circle cx="31" cy="36.5" r="2.2"/></g></svg>',
     "coffres": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><path d="M9 20a14 9 0 0 1 28 0Z" fill="#a77b50" stroke="#62412d" stroke-width="1.8" stroke-linejoin="round"/><rect x="9" y="20" width="28" height="16" rx="2.5" fill="#a77b50" stroke="#62412d" stroke-width="1.8"/><rect x="9" y="18.5" width="28" height="4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><rect x="19.5" y="20.5" width="7" height="9" rx="1.6" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><path d="M23 23.4v3.2" stroke="#62412d" stroke-width="1.8" stroke-linecap="round"/></svg>',
     "flash-anzan": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="7.5" y="9.5" width="31" height="27" rx="3.5" fill="#fff" stroke="#10294a" stroke-width="2.4"/><g stroke="#9fb4c4" stroke-width="1.4"><path d="M15 11v24M23 11v24M31 11v24"/></g><rect x="12" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="28" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="12" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="14.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="27.2" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="30.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="7.5" y="18" width="31" height="2" fill="#10294a"/></svg>',
-    "splat": '<svg viewBox="-2 -2 28 28" aria-hidden="true" focusable="false"><path d="M21.45 12c.529.493 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.916-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.64 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.932-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.267.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.445-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.185.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.805.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.088-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times, serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>'
+    "splat": '<svg viewBox="-2 -2 28 28" aria-hidden="true" focusable="false"><path d="M21.45 12c.529.493 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.916-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.64 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.932-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.267.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.445-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.185.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.805.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.088-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times, serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
+    "defi-conversions": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/><g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round"><path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g><g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 31h22M28 26l5 5-5 5"/></g></svg>'
   };
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
@@ -9334,7 +9490,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ----- ce que disent les moteurs
 
   function moteurSuivi(cle) {
-    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN}[cle];
+    // (Défi conversions, lot 5 : son moteur, s'il est déjà chargé.)
+    const conv = typeof CONV === "undefined" ? null : CONV;
+    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv}[cle];
     return moteur && typeof moteur.resumeSuivi === "function" ? moteur : null;
   }
 
@@ -9665,6 +9823,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // (Lot K2 : en boîte 4 cette semaine — gagnées du premier coup, ou
         // montées par leurs retours.)
         f.filter(x => x.type === "competences").forEach(x => liste.push({appli: cle, texte: `${x.competences} étoiles gagnées ou confirmées cette semaine`, rang: 3, nombre: x.competences}));
+      } else if (cle === "defi-conversions") {
+        // Lot 5 (06/12/2026) : la ceinture gagnée cette semaine, par son nom
+        // (la carte), puis les étoiles gagnées pour la première fois.
+        const paliers = CONV_CARTE && Array.isArray(CONV_CARTE.PALIERS) ? CONV_CARTE.PALIERS : [];
+        f.filter(x => x.type === "ceinture").forEach(x => {
+          const palier = paliers.find(q => q.n === x.ceinture);
+          if (palier) liste.push({appli: cle, texte: `ceinture ${palier.ceinture} gagnée`, rang: 2});
+        });
+        const n = f.filter(x => x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
+        if (n) liste.push({appli: cle, texte: `${n} étoile${n > 1 ? "s" : ""} gagnée${n > 1 ? "s" : ""} cette semaine`, rang: 3, nombre: n});
       } else if (cle === "coffres") {
         // Lot S4a : Coffres n'avait aucune règle. Un trésor, c'est 10 clés
         // (une bonne séance) : 2 trésors ou plus dans la semaine, c'est
@@ -9976,6 +10144,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "splat") return eleve.maj_le ? {fait: lu.faits, total: lu.total, unite: "étapes"} : null;
     if (cle === "coffres") return lu.commence ? {fait: lu.tresors, total: null, unite: lu.tresors > 1 ? "trésors" : "trésor"} : null;
     if (cle === "flash-anzan") return lu.commence ? {fait: lu.calculs, total: null, unite: lu.calculs > 1 ? "calculs" : "calcul"} : null;
+    // Défi conversions (lot 5) : les étoiles tenues, comme son onglet.
+    if (cle === "defi-conversions") return lu.commence ? {fait: lu.tenues, total: lu.total, unite: "étoiles"} : null;
     return null;
   }
 
@@ -10447,6 +10617,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // plus connu, « des calculs » (choix de Gwenaël, question à choix).
       if (!morceaux.length) morceaux.push(l.hors === 1 ? "des calculs" : connu(l.calculs) ? "révisions seulement" : "une séance");
       score(l.justes, l.calculs, "calculs du jour ");
+    } else if (cle === "defi-conversions") {
+      // Lot 5 (06/12/2026) : ce que dit une séance (resumeSuivi) — les
+      // étoiles gagnées et perdues, les « Je tente », les leçons, et les
+      // questions de « Mes conversions du jour ».
+      if (connu(l.gagnees) && l.gagnees > 0) morceaux.push(pluriel(l.gagnees, "étoile gagnée", "étoiles gagnées"));
+      if (connu(l.tentes) && l.tentes > 0) morceaux.push(`${l.tentes} « Je tente »`);
+      if (connu(l.lecons) && l.lecons > 0) morceaux.push(pluriel(l.lecons, "leçon"));
+      if (connu(l.perdues) && l.perdues > 0) morceaux.push(pluriel(l.perdues, "étoile à regagner", "étoiles à regagner"));
+      if (!morceaux.length) morceaux.push(connu(l.retours) && l.retours > 0 ? "retours seulement" : "une séance");
+      score(l.justes, l.retours, "retours ");
     } else if (cle === "flash-anzan") {
       const grade = l.grade && ANZAN && ANZAN.nomGrade ? ANZAN.nomGrade(l.grade) : "";
       // Barème révisé (22/11/2026) : un passage se fait étape par étape.

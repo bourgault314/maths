@@ -220,6 +220,11 @@ export const RECETTES = [
     garde: ["outils/evaluations_nationales/"] },
 
   { fichier: "tests/defi-conversions-ecrans.cjs", appli: "defi-conversions", besoin: ["playwright"], garde: DEFI_CONVERSIONS },
+  // Lot 5 de Défi conversions (06/12/2026) : l'onglet de « Ma classe », la fiche d'un élève, la porte de Mon
+  // espace, et l'appli ouverte par le billet (ligne de suivi, « ← Mon espace », un geste parti en version 3)
+  // — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
+  { fichier: "tests/defi-conversions-lot-5-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CONVERSIONS, "_serveur/public/prof/", "_serveur/public/index.php", "_serveur/public/api/parcours.php", "_serveur/public/lib/applis.php"] },
   // Le robot du lot A2 : tous les écrans de chaque étape, à 4 tailles, dans Chromium ET WebKit
   // (WebKit s'installe une fois : PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install webkit).
   // lot A2 ter : le robot joue 9 tailles dans deux moteurs (environ 40 min) ; lot 3a : Je me souviens,
