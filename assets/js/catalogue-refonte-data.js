@@ -1099,6 +1099,14 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/pourcentages/recherche-pourcentages.png?v=1",
       "cardDescription": "Mener des missions et enquêtes progressives à partir de schémas en barres et de situations concrètes."
     },
+    "outils/conversions/defi_conversions.html": {
+      "primaryNotion": "conversions",
+      "primaryGroup": "entrainer",
+      "collections": [],
+      "tags": ["conversions", "unites", "longueurs", "masses", "contenances", "durees", "aires", "volumes"],
+      "thumbnail": "assets/img/thumbnails/conversions/defi-conversions.svg?v=1",
+      "cardDescription": "Apprendre à convertir, étoile par étoile, du CE1 à la 3e : repères, relations, conversions, durées et problèmes."
+    },
     "outils/conversions/conversions_exerciseur.html": {
       "primaryNotion": "conversions",
       "primaryGroup": "generer",
@@ -3911,6 +3919,36 @@ window.MATHSGO_CATALOGUE = {
       "status": "published",
       "featured": false,
       "recent": false
+    },
+    {
+      "id": "outils-conversions-defi-conversions-html",
+      "title": "Défi conversions",
+      "description": "Apprendre à convertir des mesures, étoile par étoile : longueurs, masses, contenances, durées, aires, volumes et problèmes, du CE1 à la 3e.",
+      "path": "outils/conversions/defi_conversions.html",
+      "domains": [
+        "proportionnalite-mesures"
+      ],
+      "notions": [
+        "conversions"
+      ],
+      "uses": [
+        "entrainer",
+        "projeter"
+      ],
+      "types": [
+        "exerciseur"
+      ],
+      "filters": [],
+      "keywords": [
+        "conversions",
+        "unités de mesure",
+        "étoiles et ceintures",
+        "par cœur"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": true
     },
     {
       "id": "outils-conversions-conversions-exerciseur-html",
