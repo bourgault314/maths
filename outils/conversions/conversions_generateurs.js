@@ -7080,7 +7080,7 @@
       const reponseTexte = cases ? hm(h, md) : `${total}${NB}${P}`;
       let texte;
       let morceaux;
-      if (sorte === "situation" || sorte === "secondes") {
+      if ((sorte === "situation" || sorte === "secondes") && spec.enonce) {
         const enonce = spec.enonce;
         const avant = "Durée :";
         morceaux = cases ? {enonce, avant, cases: [H, P], serre: true, long: true} : {enonce, avant, apres: P, serre: true, long: true};
@@ -7109,25 +7109,28 @@
       }));
     }
     // Des minutes vers les heures décimales.
-    if (["inv", "invhm", "invtot"].includes(sorte)) {
+    if (["inv", "invhm", "invtot", "invs"].includes(sorte)) {
       // (x : la durée en centièmes d'heure ; sa partie décimale tombe en
       // minutes entières.)
-      const gauche = sorte === "invtot" ? `${total}${NB}min` : hm(h, md);
+      // (07/12/2026, invs : des secondes aux minutes décimales, « 75 s =
+      // 1,25 min » : la même chose une unité plus bas, u = min.)
+      const gauche = sorte === "invtot" || sorte === "invs" ? `${total}${NB}${P}` : hm(h, md);
       const reponse = brut(BigInt(x) * 10n);
-      const reponseTexte = decH(x);
-      const texte = `${gauche} = ${CASE}${NB}h`;
+      const reponseTexte = decH(x, H);
+      const texte = `${gauche} = ${CASE}${NB}${H}`;
       const ligne = sorte === "invhm" ? `${gauche} = ${h}${NB}h + ${decH(d)} = ${reponseTexte}`
-        : `${gauche} = (${total}${NB}÷${NB}60)${NB}h = ${reponseTexte}`;
+        : `${gauche} = (${total}${NB}÷${NB}60)${NB}${H} = ${reponseTexte}`;
       const image = sorte === "invhm" ? [`${md}${NB}min = (${md}${NB}÷${NB}60)${NB}h`, `${gauche} = ${h}${NB}h + ${md}${NB}min`]
-        : [`1${NB}h = 60${NB}min`, `${gauche} = (${total}${NB}÷${NB}60)${NB}h`];
+        : [`1${NB}${H} = 60${NB}${P}`, `${gauche} = (${total}${NB}÷${NB}60)${NB}${H}`];
       const note = sorte === "inv" ? `Je cherche ${md}${NB}min sur la droite.` : sorte === "invhm" ? `${h}${NB}h, puis ${md}${NB}min sur la droite.`
-        : "Je fais d'abord des paquets de 60 min.";
+        : sorte === "invs" ? (h ? "Je fais d'abord des paquets de 60 s." : `Je cherche ${md}${NB}s sur la droite.`)
+          : "Je fais d'abord des paquets de 60 min.";
       return q(Object.assign(base, {
-        forme: "nombre", texte, morceaux: {avant: `${gauche} =`, apres: "h"}, reponse, reponseTexte, unite: "h",
-        resume: `${gauche} = ${reponseTexte}`, droiteH: droiteD6(d, "min>h"), noteOutil: CARTE.typo(note), image, correction: [ligne],
+        forme: "nombre", texte, morceaux: {avant: `${gauche} =`, apres: H}, reponse, reponseTexte, unite: H,
+        resume: `${gauche} = ${reponseTexte}`, droiteH: droiteD6(d, "min>h", u), noteOutil: CARTE.typo(note), image, correction: [ligne],
         ligneD6: ligne, vertD6: reponseTexte, modeleD6: sorte,
-        donnees: {type: "d6", sorte, x, u: "h", vers: "h"},
-        cle: `D6:h:${x}<${sorte === "invtot" ? "min" : "hmin"}`
+        donnees: {type: "d6", sorte, x, u, vers: H},
+        cle: sorte === "invs" ? `D6:min:${x}<s` : `D6:h:${x}<${sorte === "invtot" ? "min" : "hmin"}`
       }));
     }
     return null;
@@ -7222,8 +7225,10 @@
   function tirerD6Brut(rng, degre, sorte) {
     // Les heures décimales vers les minutes.
     // (Pas 0,1 h ni 6 min seuls : c'est la relation écrite sur l'outil.)
+    // (07/12/2026 : « 0,2 h = … min » et « 36 min = … h » — les attendus de
+    // 4e — aussi au degré 2, en dixièmes, pour qu'ils tombent à « Je tente ».)
     if (sorte === "dec") {
-      const x = partieD6(rng, degre === 1 ? (rng() < 0.75 ? "dixiemes" : "quarts") : "centiemes");
+      const x = partieD6(rng, degre === 1 ? (rng() < 0.75 ? "dixiemes" : "quarts") : degre === 2 ? "dixiemes" : "centiemes");
       return x === 10 ? null : finirD6({sorte, degre, x});
     }
     if (sorte === "hmin") return finirD6({sorte, degre, x: entre(rng, 1, degre === 3 ? 4 : 5) * 100 + partieD6(rng, degre === 3 ? "centiemes" : "dixiemes")});
@@ -7240,6 +7245,15 @@
       const enonce = remplirQ2(texte, {P, deP: deQ2(P), d: decH(x)});
       return finirD6({sorte, degre, x, enonce, modele});
     }
+    // (07/12/2026 : « 1,25 min = … s » sans situation, deux fois sur cinq.)
+    if (sorte === "secondes" && rng() < 0.4) {
+      const x = entre(rng, 0, 4) * 100 + partieD6(rng, rng() < 0.5 ? "quarts" : "dixiemes");
+      return x === 10 ? null : finirD6({sorte, degre, x, u: "min", modele: "nu"});
+    }
+    if (sorte === "invs") {
+      const x = entre(rng, 0, 4) * 100 + partieD6(rng, rng() < 0.5 ? "quarts" : "dixiemes");
+      return x === 10 ? null : finirD6({sorte, degre, x, u: "min"});
+    }
     if (sorte === "secondes") {
       const [modele, texte, valeurs] = choisir(rng, SECONDES_D6);
       const x = choisir(rng, valeurs);
@@ -7248,7 +7262,7 @@
     }
     // Les minutes vers les heures décimales.
     if (sorte === "inv") {
-      const x = degre === 1 ? (rng() < 0.75 ? partieD6(rng, "dixiemes") : partieD6(rng, "quarts")) : partieD6(rng, "centiemes");
+      const x = degre === 1 ? (rng() < 0.75 ? partieD6(rng, "dixiemes") : partieD6(rng, "quarts")) : degre === 2 ? partieD6(rng, "dixiemes") : partieD6(rng, "centiemes");
       return x === 10 ? null : finirD6({sorte, degre, x});
     }
     if (sorte === "invhm") return finirD6({sorte, degre, x: entre(rng, 1, 4) * 100 + partieD6(rng, degre === 3 ? (rng() < 0.7 ? "centiemes" : "quarts") : "dixiemes")});
@@ -7262,8 +7276,8 @@
     return null;
   }
   // Les sortes de chaque degré (l'exerciseur, et une place sans sorte).
-  const SORTES_D6 = {1: ["dec", "inv"], 2: ["hmin", "total", "invhm", "invtot", "choix", "comparer", "situation"],
-    3: ["dec", "hmin", "invhm", "total", "choix", "tiers", "comparer", "situation", "secondes"]};
+  const SORTES_D6 = {1: ["dec", "inv"], 2: ["hmin", "total", "invhm", "invtot", "choix", "comparer", "situation", "dec", "inv"],
+    3: ["dec", "hmin", "invhm", "total", "choix", "tiers", "comparer", "situation", "secondes", "invs"]};
   // Les places : les dixièmes au degré 1 ; les heures et les minutes, le
   // piège et « le plus long » au degré 2 ; les centièmes, le tiers
   // d'heure, les situations et les secondes au degré 3.
@@ -7271,7 +7285,7 @@
     valide: ["dec", "inv", "dec", "hmin", "invhm", "choix", "comparer", "hmin", "situation|secondes", "tiers|invhm"],
     entraine: ["dec", "inv", "dec", "inv", "dec", "inv",
       "hmin", "total", "invhm", "hmin", "choix", "invtot", "comparer", "situation", "hmin",
-      "dec", "hmin", "invhm", "choix", "situation", "total", "tiers", "secondes", "comparer", "invhm"],
+      "dec", "hmin", "invhm", "choix", "situation", "total", "tiers", "secondes", "invs", "invhm"],
     test: ["hmin", "invhm", "choix|tiers", "invtot|total"],
     aide: ["dec", "hmin", "invhm"],
     retour: ["hmin|invhm", "total|invtot|comparer"],
@@ -7298,6 +7312,12 @@
     const h = Math.floor(x / 100);
     const dd = x % 100;
     const [H, P] = U_D6[d.u || "h"];
+    if (d.sorte === "invs") {
+      const t = minDe(x);
+      if (Math.abs(v[0] - t / 100) < 1e-9) return {erreur: 4, retour: "Je divise par 60, pas par 100."};
+      if (t >= 60 && Math.abs(v[0] - (Math.floor(t / 60) + (t % 60) / 100)) < 1e-9) return {erreur: 4, retour: `${t % 60}${NB}s, ce n'est pas ${decH(t % 60, "min")}.`};
+      return null;
+    }
     if (d.sorte === "inv" || d.sorte === "invhm" || d.sorte === "invtot") {
       const m = d.sorte === "invtot" ? minDe(x) : minDe(dd);
       const lu0 = v[0];
@@ -12549,7 +12569,9 @@
     if (sorte === "situation") return situationD5(degre, rng);
     return null;
   }
-  const SORTES_D5 = {1: ["dec", "frac", "inv"], 2: ["hmin", "invhm", "piege", "fraction", "inv"], 3: ["total", "invtot", "comparer", "situation", "hmin", "invhm"]};
+  // (07/12/2026 : « 0,5 h = … min » aussi au degré 2, pour qu'il tombe à
+  // « Je tente », qui préfère les questions de degré 2 et 3.)
+  const SORTES_D5 = {1: ["dec", "frac", "inv"], 2: ["hmin", "invhm", "piege", "fraction", "inv", "dec"], 3: ["total", "invtot", "comparer", "situation", "hmin", "invhm"]};
   const PLACES_D5 = {
     valide: ["dec", "frac", "inv", "hmin", "piege", "invhm", "fraction", "total", "comparer", "situation|invtot"],
     entraine: ["dec", "frac", "inv", "dec", "inv", "frac",
@@ -12958,7 +12980,7 @@
     echauffement: ["rapide|cinema"]
   };
   function tirerQ6(rng, degre, forme) {
-    const sorte = forme || choisir(rng, {1: ["tot", "bus", "cinema", "cher"], 2: ["rapide", "duree", "semaine", "dans", "cinema"], 3: ["avant", "rapide", "cinema", "duree"]}[degre]);
+    const sorte = forme || choisir(rng, {1: ["tot", "bus", "cinema", "cher"], 2: ["rapide", "duree", "semaine", "dans", "cinema", "bus"], 3: ["avant", "rapide", "cinema", "duree"]}[degre]);
     for (let essai = 0; essai < 80; essai += 1) {
       let x = null;
       if (["rapide", "tot", "cher", "avant", "duree"].includes(sorte)) x = covoitQ6(degre, rng, sorte);
@@ -14899,7 +14921,11 @@
     V4: [R("objet", "choisir l'unité", false, /\|objet-v4\|/), R("ranger", "ranger des contenances", false, /\|ranger-v4\|/), R("conv", "convertir volumes et contenances", true, /\|conv-v4\|/)],
     Q7: [R("pignon", "une figure à découper", false, /\|q7\|pignon\|/), R("carre", "le carré d'aire connue", true, /\|q7\|carre\|/), R("figure", "parallélogramme, triangle", true, /\|q7\|figure\|/)],
     Q8: [R("eau", "la masse de l'eau", false, /\|q8\|eau\|/), R("seaux", "combien de seaux", true, /\|q8\|seaux\|/), R("pave", "la contenance d'un pavé", true, /\|q8\|pave\|/)],
-    D6: [R("comparer", "comparer deux durées", false, /\|d6\|comparer\|/), R("tiers", "les tiers d'heure", false, /\|d6\|tiers\|/), R("secondes", "des minutes décimales aux secondes", false, /\|d6\|secondes\|/), R("min-h", "des minutes aux heures décimales", true, /\|d6\|(inv|invhm|invtot)\|/), R("h-min", "des heures décimales aux minutes", true, /\|d6\|/)],
+    // (07/12/2026, demande de Gwenaël : D6 fait convertir dans les deux
+    // sens, « Le plus long ? » n'est plus qu'un cas rare de l'étoile.)
+    D6: [R("comparer", "comparer deux durées", false, /\|d6\|comparer\|/), R("secondes", "minutes décimales et secondes", false, /\|d6\|(secondes|invs)\|/),
+      R("hmin-h", "des heures et minutes aux heures décimales", true, /\|d6\|invhm\|/), R("min-h", "des minutes aux heures décimales", true, /\|d6\|(inv|invtot|tiers)\|/),
+      R("h-hmin", "des heures décimales aux heures et minutes", true, /\|d6\|(hmin|situation|choix)\|/), R("h-min", "des heures décimales aux minutes", true, /\|d6\|/)],
     G1: [R("comparer", "comparer deux vitesses", false, /\|g1\|comparer\|/), R("sens", "ce que veut dire m/s", true, /\|g1\|sens\|/), R("m-min", "passer par les mètres en 1 min", true, /\|g1\|(par|etape)\|/), R("ms-kmh", "de m/s à km/h", true, /\|g1\|(ms|situation)\|/), R("kmh-ms", "de km/h à m/s", true, /\|g1\|kmh\|/)],
     P5: [R("prefixe", "le sens d'un préfixe", true, /\|(sens-p5|associer-p5)\|/), R("comparer", "comparer deux mesures", false, /\|comparer-p5\|/), R("pb", "combien de fois dans…", true, /\|pb-p5\|/), R("grand", "vers l'unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers l'unité plus petite", true, /\|conv\|/)],
     P6: [R("comparer", "comparer deux écritures", false, /\|comparer-p6\|/), R("prefixe", "retrouver l'unité", false, /\|prefixe-p6\|/), R("grand", "un grand nombre en puissance de 10", false, /\|exposant\|grand\|/), R("volume", "les volumes en puissances de 10", false, /\|exposant\|volume\|/),
@@ -15135,7 +15161,9 @@
     }
     return FAITS_PAR_COEUR.get(etoile.code);
   }
-  const reponseDe = x => (Array.isArray(x.reponse) ? x.reponse.join("|") : String(x.reponse));
+  // (07/12/2026 : « 2 h 6 min » et « 2,6 min » comptent pour la même
+  // réponse — deux questions de suite qui se ressemblent trop, D6.)
+  const reponseDe = x => String(x.reponse);
 
   // Le vivier d'une étape : ses questions rangées par sorte, sans doublon,
   // tirées de plusieurs séries (« Je valide » et l'exerciseur : tous les
@@ -15337,6 +15365,14 @@
         // (La règle de lecture : jamais plus de la moitié des questions.)
         let candidates = p.parId[(k + o) % p.parId.length].filter(x => libre(x) && sousPlafond(x) && (!neuf || faitNeuf(x)));
         if (!candidates.length) continue;
+        // (07/12/2026 : la première question d'une sorte, d'une façon
+        // choisie par l'étoile, `premier` : D5 et D6.)
+        const voulues = tour === 0 && etoile.premier && etoile.premier[p.ids[(k + o) % p.ids.length]];
+        if (voulues) {
+          // (Une des façons, tirée : chacune a sa chance, même rare au vivier.)
+          const une = voulues[Math.floor(rng() * voulues.length)];
+          candidates = preferer(preferer(candidates, x => voulues.includes((x.donnees || {}).sorte), 1), x => (x.donnees || {}).sorte === une, 1);
+        }
         // (La variété d'abord : une situation pas encore posée, une
         // réponse pas encore donnée ; puis le degré — la question courante,
         // puis la difficile, la plus facile seulement s'il n'y a qu'elle.)
@@ -15553,8 +15589,11 @@
     const combien = etoile.toutChoix ? 2 : 1;
     // (Le retour complet, choix de Gwenaël du 05/12 : une question de chaque
     // sorte et de chaque cas rare, le même jour.)
+    // (07/12/2026 : dans un groupe de deux sortes proches, l'une puis
+    // l'autre d'un retour à l'autre — avant, la première seule pendant tout
+    // un tour du cycle : « 75 s = … min » ne revenait jamais.)
     if (complet && pretes.length > combien) {
-      pretes.forEach(p => tirer(p, tour));
+      pretes.forEach(p => tirer(p, p.ids.length > 1 ? tour + numero : tour));
       return marquer(prises, etoile);
     }
     for (let i = 0; i < cycle.length && prises.length < combien; i += 1) {
