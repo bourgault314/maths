@@ -312,13 +312,21 @@
   // À chaque lecture : un code inconnu est jeté, une date fausse devient
   // null, un entier sorti de ses bornes est ramené, une séance abîmée est
   // jetée. Les étoiles sont rangées par rang (même JSON partout). Une donnée
-  // d'une version d'avant (1 ou 2 : le couloir) repart de zéro, son époque
-  // gardée.
+  // d'une autre version (1 ou 2 : le couloir ; 4 : un moteur plus récent) se
+  // lit vide, ÉPOQUE COMPRISE (relecture Codex du lot 5, point 4 : son époque
+  // ne doit pas l'emporter sur un parcours sain à la fusion) ; ses octets
+  // restent dans le stockage (voir sauver).
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    // Version 1 ou 2 (aucun élève n'a joué) : zéro, l'époque gardée. Une
+    // version inconnue (plus récente) : rien, époque 0, pour qu'elle ne gagne
+    // jamais une fusion (relecture Codex du lot 5, point 4).
+    if (brut.version !== VERSION) {
+      if (brut.version === 1 || brut.version === 2) p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
+      return p;
+    }
     p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
-    if (brut.version !== VERSION) return p;
     const etoiles = brut.etoiles && typeof brut.etoiles === "object" && !Array.isArray(brut.etoiles) ? brut.etoiles : {};
     CODES.forEach(code => {
       if (!Object.prototype.hasOwnProperty.call(etoiles, code)) return;
@@ -1215,13 +1223,40 @@
       return creer();
     }
   }
-  function sauver(stockage, parcours, code) {
+  // Relecture Codex du lot 5 (07/12/2026, points 1 et 4) : écrire, c'est
+  // FUSIONNER avec ce que la case contient déjà. Deux onglets du même élève
+  // (ou deux onglets visiteurs), hors ligne, gagnent chacun une étoile : le
+  // second ne réécrit plus la case avec sa seule étoile. Une case d'une
+  // version plus récente que ce moteur (un onglet resté sur une vieille page)
+  // n'est jamais réécrite ; une case d'une version d'avant (1 ou 2, le
+  // couloir) est mise de côté telle quelle, une fois, sous « <clé>:v<n> »,
+  // avant d'être remplacée. Rend la case rangée (ou false).
+  // Écrire renvoie la case rangée (fusionnée avec ce qui était là), ou false.
+  function ecrire(stockage, parcours, code) {
     try {
-      if (stockage) stockage.setItem(cleStockage(code, stockage), JSON.stringify(normaliser(parcours)));
-      return true;
+      if (!stockage) return false;
+      const cle = cleStockage(code, stockage);
+      const brut = stockage.getItem(cle);
+      let existant = null;
+      if (brut) {
+        let lu = null;
+        try { lu = JSON.parse(brut); } catch (_) { lu = null; }
+        const version = lu && typeof lu === "object" ? lu.version : undefined;
+        if (Number.isInteger(version) && version > VERSION) return false;
+        if (Number.isInteger(version) && version >= 1 && version < VERSION) {
+          const cleAncienne = cle + ":v" + version;
+          if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
+        } else if (version === VERSION) existant = lu;
+      }
+      const range = existant ? fusionner(existant, parcours) : normaliser(parcours);
+      stockage.setItem(cle, JSON.stringify(range));
+      return range;
     } catch (e) {
       return false;
     }
+  }
+  function sauver(stockage, parcours, code) {
+    return Boolean(ecrire(stockage, parcours, code));
   }
   // « Effacer mon historique » (visiteur sans code) : l'époque monte, rien
   // d'autre ne reste. Une case à code est retirée : son époque est celle du
@@ -1324,6 +1359,8 @@
   // La purge : une case à code que personne n'a ouverte depuis 90 jours quitte
   // l'appareil (élève parti, tablette de CDI). Le serveur garde tout. La case
   // active (« garder »), la case sans code et une case sans date ne bougent pas.
+  // Ni une case dont le travail n'est pas encore parti (« dirty », relecture
+  // Codex du lot 5, point 5) : elle peut être le seul exemplaire.
   const DUREE_CONSERVATION_MS = 90 * 24 * 60 * 60 * 1000;
 
   function purger(stockage, options) {
@@ -1339,7 +1376,7 @@
         const empreinte = cle.slice(CLE_SYNC.length + 1);
         if (!estEmpreinte(empreinte)) return;
         const sync = lireSyncBrut(stockage, cle);
-        if (!sync.maj || maintenant - sync.maj <= duree) return;
+        if (!sync.maj || maintenant - sync.maj <= duree || sync.dirty) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
         retirees += 1;
@@ -1457,8 +1494,20 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
+    // (Relecture Codex du lot 5, point 1 : la case est fusionnée avec ce
+    // qu'un autre onglet y a rangé ; ce que cet onglet ne savait pas lui
+    // revient, et partira avec son prochain envoi.)
     function sauverCase() {
-      sauver(stockage(), parcours, codeSuivi);
+      const range = ecrire(stockage(), parcours, codeSuivi);
+      if (range && typeof range === "object") parcours = range;
+    }
+
+    // Avant un envoi : ce qu'un autre onglet du même élève a rangé dans la
+    // case et que celui-ci n'a pas encore vu part aussi.
+    function rattraperCase() {
+      if (!suiviActif()) return;
+      const fusion = fusionner(parcours, charger(stockage(), codeSuivi));
+      if (JSON.stringify(fusion) !== JSON.stringify(parcours)) parcours = fusion;
     }
 
     function prenomAffiche() {
@@ -1563,6 +1612,7 @@
       if (envoiEnVol) { renvoiDemande = true; return; }
       envoiEnVol = true;
       renvoiDemande = false;
+      rattraperCase();
       const code = codeSuivi;
       const base = sync.revision;
       appelSuivi("/api/parcours.php", {
@@ -1651,6 +1701,7 @@
     function envoyerAvantDeFermer() {
       if (!envoiPossible() || !sync.dirty || !serveurPret) return;
       annulerEnvoiGroupe();
+      rattraperCase();
       const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
       try {
         if (nav && typeof nav.sendBeacon === "function") {
