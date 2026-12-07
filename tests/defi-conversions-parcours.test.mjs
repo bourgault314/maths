@@ -135,11 +135,12 @@ test("version 3 : la renormalisation jette ce qui est faux ; une version 1 ou 2 
   Object.values(n.seances).forEach(s => { assert.equal(s.length, 11); assert.ok(s[P.I.secondes] <= P.SEUILS.secondes && s[P.I.posees] <= 999 && s[P.I.justes] >= 0); });
   assert.equal(JSON.stringify(P.normaliser(n)), JSON.stringify(n), "stable");
   [null, 7, "x", [], {version: 99}].forEach(x => assert.equal(P.estVide(P.normaliser(x)), true));
-  // Les anciennes versions (aucun élève n'a joué) : zéro, l'époque gardée.
+  // Les anciennes versions : zéro, et l'époque 0 (relecture Codex du lot 5,
+  // point 4 : un document qu'on ne sait pas lire ne gagne jamais une fusion).
   const v2 = {version: 2, epoque: 3, etapes: {R1: [J, J, J, 2, 0, 0, 0, J, J, 5]}, reperes: {l1: [J, 1]}, seances: {1: [J, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 5, 1]}};
   const depuis2 = P.normaliser(v2);
   assert.equal(depuis2.version, 3);
-  assert.equal(depuis2.epoque, 3);
+  assert.equal(depuis2.epoque, 0);
   assert.equal(P.estVide(depuis2), true);
   assert.equal(P.estVide(P.normaliser({version: 1, epoque: 0, etapes: {R1: [J, J, J]}})), true);
 });

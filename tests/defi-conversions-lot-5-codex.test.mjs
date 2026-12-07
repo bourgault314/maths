@@ -88,6 +88,17 @@ test("point 4 : une case d'une version plus récente n'est jamais écrasée ; un
   assert.equal(P.clesRevelentUnCode(st), false, "la clé de côté ne dit pas le code");
 });
 
+test("point 4 : une case v1 ou v2 à l'époque haute ne vide jamais un parcours v3 sain à la fusion", () => {
+  const sain = gagner(gagner(P.creer(), "R1"), "R2");
+  for (const version of [1, 2, 4, 99]) {
+    const ancienne = {version, epoque: 50, etapes: {R1: [J, J, J, 2, 0, 0, 0, J, J, 5]}};
+    assert.equal(P.normaliser(ancienne).epoque, 0, `v${version} : époque 0`);
+    for (const fus of [P.fusionner(ancienne, sain), P.fusionner(sain, ancienne)]) {
+      assert.ok(fus.etoiles.R1 && fus.etoiles.R2, `v${version} : les étoiles du parcours v3 restent`);
+    }
+  }
+});
+
 test("point 5 : la purge des 90 jours garde une case dont le travail n'est pas parti", () => {
   const st = memoire();
   const maintenant = new Date("2026-12-06T10:00:00").getTime();

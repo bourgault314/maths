@@ -319,13 +319,12 @@
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
-    // Version 1 ou 2 (aucun élève n'a joué) : zéro, l'époque gardée. Une
-    // version inconnue (plus récente) : rien, époque 0, pour qu'elle ne gagne
-    // jamais une fusion (relecture Codex du lot 5, point 4).
-    if (brut.version !== VERSION) {
-      if (brut.version === 1 || brut.version === 2) p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
-      return p;
-    }
+    // Une autre version (ancienne v1/v2 ou plus récente) : rien, et l'époque
+    // 0, pour qu'un document qu'on ne sait pas lire ne gagne jamais une fusion
+    // contre un parcours v3 (relecture Codex du lot 5, point 4). Ses octets
+    // restent récupérables : sauver() les met de côté (v1/v2) ou n'y touche
+    // pas (version plus récente).
+    if (brut.version !== VERSION) return p;
     p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
     const etoiles = brut.etoiles && typeof brut.etoiles === "object" && !Array.isArray(brut.etoiles) ? brut.etoiles : {};
     CODES.forEach(code => {
