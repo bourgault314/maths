@@ -1212,20 +1212,44 @@
 
   // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
   // à code ne peut exister.
+  // Ce que CET onglet a lu ou écrit en dernier dans chaque case (07/12/2026,
+  // réparation de #1394). Chaque onglet a son propre moteur et son propre
+  // objet localStorage : une case qui n'a pas bougé depuis est la sienne, il
+  // la remplace ; une case qui a bougé, un autre onglet y a écrit, il fusionne.
+  const VUS = typeof WeakMap === "function" ? new WeakMap() : null;
+  function vu(stockage, cle, brut) {
+    if (!VUS || !stockage || typeof stockage !== "object") return;
+    let m = VUS.get(stockage);
+    if (!m) { m = new Map(); VUS.set(stockage, m); }
+    m.set(cle, brut);
+  }
+  // La case a-t-elle bougé depuis que cet onglet l'a lue ou écrite ? (Jamais
+  // vue : on la tient pour changée, la fusion est le choix sûr.)
+  function aBouge(stockage, cle, brut) {
+    if (brut === null) return false;
+    const m = VUS && stockage && typeof stockage === "object" ? VUS.get(stockage) : null;
+    return !m || !m.has(cle) || m.get(cle) !== brut;
+  }
+
   function charger(stockage, code) {
     try {
       if (!stockage) return creer();
       if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
-      const brut = stockage.getItem(cleStockage(code, stockage));
+      const cle = cleStockage(code, stockage);
+      const brut = stockage.getItem(cle);
+      vu(stockage, cle, brut);
       return normaliser(brut ? JSON.parse(brut) : null);
     } catch (e) {
       return creer();
     }
   }
   // Relecture Codex du lot 5 (07/12/2026, points 1 et 4) : écrire, c'est
-  // FUSIONNER avec ce que la case contient déjà. Deux onglets du même élève
-  // (ou deux onglets visiteurs), hors ligne, gagnent chacun une étoile : le
-  // second ne réécrit plus la case avec sa seule étoile. Une case d'une
+  // FUSIONNER avec ce qu'un AUTRE onglet a rangé dans la case. Deux onglets
+  // du même élève (ou deux onglets visiteurs), hors ligne, gagnent chacun une
+  // étoile : le second ne réécrit plus la case avec sa seule étoile. Mais un
+  // onglet ne se fusionne jamais avec ce qu'il a lui-même rangé : la fusion
+  // garde, le même jour, la boîte la plus basse, et l'étoile ratée le matin
+  // puis gagnée l'après-midi restait en boîte 0 (défaut de #1394). Une case d'une
   // version plus récente que ce moteur (un onglet resté sur une vieille page)
   // n'est jamais réécrite ; une case d'une version d'avant (1 ou 2, le
   // couloir) est mise de côté telle quelle, une fois, sous « <clé>:v<n> »,
@@ -1245,10 +1269,12 @@
         if (Number.isInteger(version) && version >= 1 && version < VERSION) {
           const cleAncienne = cle + ":v" + version;
           if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
-        } else if (version === VERSION) existant = lu;
+        } else if (version === VERSION && aBouge(stockage, cle, brut)) existant = lu;
       }
       const range = existant ? fusionner(existant, parcours) : normaliser(parcours);
-      stockage.setItem(cle, JSON.stringify(range));
+      const texte = JSON.stringify(range);
+      stockage.setItem(cle, texte);
+      vu(stockage, cle, texte);
       return range;
     } catch (e) {
       return false;
@@ -1505,7 +1531,11 @@
     // case et que celui-ci n'a pas encore vu part aussi.
     function rattraperCase() {
       if (!suiviActif()) return;
-      const fusion = fusionner(parcours, charger(stockage(), codeSuivi));
+      const st = stockage();
+      let brut = null;
+      try { brut = st ? st.getItem(cleStockage(codeSuivi, st)) : null; } catch (_) { brut = null; }
+      if (!aBouge(st, st ? cleStockage(codeSuivi, st) : "", brut)) return;
+      const fusion = fusionner(parcours, charger(st, codeSuivi));
       if (JSON.stringify(fusion) !== JSON.stringify(parcours)) parcours = fusion;
     }
 

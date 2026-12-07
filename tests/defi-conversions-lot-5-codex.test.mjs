@@ -14,13 +14,15 @@ const P = require("../outils/conversions/defi_conversions_parcours.js");
 const G = require("../outils/conversions/conversions_generateurs.js");
 
 const J = "2026-12-06";
-function memoire() {
-  const m = new Map();
+// Un localStorage ; vue(st) : le même, vu d'un autre onglet (chaque onglet
+// a son propre objet localStorage sur les mêmes données).
+function memoire(m = new Map()) {
   return {
     getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k),
     key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, _m: m
   };
 }
+const vue = st => memoire(st._m);
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 const gagner = (p, code) => P.gagner(p, code, J, {parTente: true, faits: G.faitsEtoile(code), parJour: 10}).parcours;
 
@@ -43,26 +45,31 @@ function onglet(st) {
 
 test("point 1 (moteur) : un onglet en retard qui sauve garde l'étoile que l'autre a rangée", () => {
   const st = memoire();
-  assert.equal(P.sauver(st, gagner(P.creer(), "R1"), "ABCDEF"), true, "l'onglet A range R1");
+  const b = vue(st);
+  P.sauver(st, P.creer(), "ABCDEF");
   // L'onglet B a été ouvert avant : il ne connaît pas R1.
-  assert.equal(P.sauver(st, gagner(P.creer(), "R2"), "ABCDEF"), true, "l'onglet B range R2");
+  P.charger(b, "ABCDEF");
+  assert.equal(P.sauver(st, gagner(P.creer(), "R1"), "ABCDEF"), true, "l'onglet A range R1");
+  assert.equal(P.sauver(b, gagner(P.creer(), "R2"), "ABCDEF"), true, "l'onglet B range R2");
   const p = P.charger(st, "ABCDEF");
   assert.ok(p.etoiles.R1 && p.etoiles.R2, "les deux étoiles restent sur l'appareil");
 });
 
 test("point 1 (client) : deux onglets hors ligne, chacun gagne une étoile ; l'appareil et le prochain envoi ont les deux", async () => {
   const st = memoire();
-  const a = onglet(st), b = onglet(st);
+  const a = onglet(st), b = onglet(vue(st));
   await a.c.demarrer();
   await b.c.demarrer();
   await attendre(20);
   a.c.sauverParcours(gagner(a.c.parcours, "R1"));
   b.c.sauverParcours(gagner(b.c.parcours, "R2"));
-  const p = P.charger(st, "ABCDEF");
+  // (Lu d'ailleurs : lire avec l'objet de A, ce serait A qui lit.)
+  const p = P.charger(vue(st), "ABCDEF");
   assert.ok(p.etoiles.R1 && p.etoiles.R2, "rien d'écrasé sur l'appareil");
   assert.ok(b.c.parcours.etoiles.R1, "l'onglet B a repris l'étoile de A");
   // A envoie après B : son envoi porte aussi l'étoile de B.
-  await a.c.envoyerMaintenant();
+  a.c.envoyerMaintenant();
+  await attendre(50);
   const dernier = a.envois[a.envois.length - 1];
   assert.ok(dernier, "un envoi est parti");
   assert.ok(dernier.parcours.etoiles.R1 && dernier.parcours.etoiles.R2, "l'envoi porte les deux étoiles");
@@ -110,4 +117,47 @@ test("point 5 : la purge des 90 jours garde une case dont le travail n'est pas p
   assert.equal(P.purger(st, {maintenant}), 1, "seule la case déjà envoyée part");
   assert.ok(P.charger(st, "ABCDEF").etoiles.R1, "le travail pas envoyé reste");
   assert.ok(!P.charger(st, "GHJKLM").etoiles.R1, "l'autre est purgée");
+});
+
+// Réparation de #1394 (07/12/2026, vu par Code) : un onglet ne se fusionne
+// pas avec ce qu'il a lui-même rangé. Avant, la fusion gardait la boîte la
+// plus basse du jour : l'étoile ratée le matin puis gagnée restait en boîte 0.
+test("#1394 (moteur) : un « Je tente » raté puis gagné le même jour range l'étoile en boîte 2, avec sa date de retour", () => {
+  for (const code of ["", "ABCDEF"]) {
+    const st = memoire();
+    let p = P.charger(st, code);
+    p = P.noterTenteRate(p, "R1", J);
+    P.sauver(st, p, code);
+    p = P.gagner(p, "R1", J, {parTente: true, faits: G.faitsEtoile("R1"), parJour: 10}).parcours;
+    P.sauver(st, p, code);
+    const e = P.charger(st, code).etoiles.R1;
+    assert.equal(e[P.E.boite], 2, `boîte 2 (${code || "visiteur"})`);
+    assert.ok(e[P.E.echeance], "une date de retour");
+  }
+});
+
+test("#1394 (client) : l'élève suivi rate puis gagne le même jour ; la case et l'envoi ont l'étoile en boîte 2", async () => {
+  const st = memoire();
+  const a = onglet(st);
+  await a.c.demarrer();
+  await attendre(20);
+  a.c.sauverParcours(P.noterTenteRate(a.c.parcours, "R1", J));
+  a.c.sauverParcours(gagner(a.c.parcours, "R1"));
+  assert.equal(P.charger(st, "ABCDEF").etoiles.R1[P.E.boite], 2, "sur l'appareil");
+  assert.equal(a.c.parcours.etoiles.R1[P.E.boite], 2, "dans la page");
+  a.c.envoyerMaintenant();
+  await attendre(50);
+  assert.equal(a.envois[a.envois.length - 1].parcours.etoiles.R1[P.E.boite], 2, "dans l'envoi");
+});
+
+test("#1394 : un autre onglet a écrit entre-temps, la fusion a toujours lieu", () => {
+  const st = memoire();
+  const b = vue(st);
+  let p = P.charger(st, "");
+  P.charger(b, "");
+  P.sauver(b, gagner(P.creer(), "R2"), "");
+  p = P.noterTenteRate(p, "R1", J);
+  P.sauver(st, p, "");
+  const r = P.charger(st, "");
+  assert.ok(r.etoiles.R1 && r.etoiles.R2, "R2 de l'autre onglet garde sa place");
 });
