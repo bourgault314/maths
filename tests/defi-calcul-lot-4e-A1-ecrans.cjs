@@ -139,8 +139,11 @@ const AIDES_VUES = [
   ["R5-3", "trois-facteurs", c => c.forme === "m-trois-impair"],
   ["R5-3", "quatre-facteurs", c => c.forme === "m-quatre"],
   ["R5-3", "cinq-facteurs", c => c.forme === "m-cinq" && c.donnees.facteurs.filter(x => x < 0).length >= 3],
-  ["R6-1", "somme", c => c.forme === "s-somme-contr"],
-  ["R6-1", "produit", c => c.forme === "s-produit-neg"],
+  // (Lot « compléter le cycle 4 » : « Les quatre opérations », une aide par opération.)
+  ["R6-1", "somme", c => c.forme === "o4-plus" && c.donnees.cas === "signes contraires"],
+  ["R6-1", "difference", c => c.forme === "o4-moins" && c.donnees.cas === "moins un négatif"],
+  ["R6-1", "produit", c => c.forme === "o4-fois" && c.donnees.cas === "signes contraires"],
+  ["R6-1", "quotient", c => c.forme === "o4-div" && c.donnees.cas === "deux négatifs"],
   ["R6-2", "enchainer", c => c.forme === "e-prod-d"]
 ];
 
@@ -202,7 +205,7 @@ async function pageProf(nav, s, largeur, hauteur) {
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${format} carte : un élève réglé « jusqu'à la 4e » — huit ceintures, « La 4e · 0 étoile sur 31 »`, async () => {
+    await cas(`${format} carte : un élève réglé « jusqu'à la 4e » — huit ceintures, « La 4e · 0 étoile sur 33 »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await photo(s.p, `${format}-2-carte-reglee-8`);
       const o = await onglets(s.p);
@@ -226,10 +229,10 @@ async function pageProf(nav, s, largeur, hauteur) {
         assert.deepEqual(apres.map(x => [x.x, x.y, x.w]), o.map(x => [x.x, x.y, x.w]), "les onglets ne bougent pas");
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
         assert.match(porteur, /Ceinture marron/);
-        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
+        assert.match(porteur, /La 4e · 0 étoile sur 33/, porteur); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Relatifs : × et ÷/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 31); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : la ligne des fractions ; lot 4e-B1 : les puissances et les racines)
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 33); // (lot « compléter le cycle 4 » : deux de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : la ligne des fractions ; lot 4e-B1 : les puissances et les racines)
       }
       await large(s.p);
       await tient(s.p, largeur, hauteur, "la carte de la 4e");
@@ -337,7 +340,7 @@ async function pageProf(nav, s, largeur, hauteur) {
         assert.deepEqual(erreurs, []);
         await ctx.close();
       });
-      await cas(`${format} prof : « Où en est chacun » — l'onglet « 4e · 31 » (un élève réglé à 8)`, async () => {
+      await cas(`${format} prof : « Où en est chacun » — l'onglet « 4e · 33 » (un élève réglé à 8)`, async () => {
         const {ctx, page, erreurs} = await pageProf(nav, s, largeur, hauteur);
         await page.evaluate(() => { const d = document.getElementById("dc-ouest"); d.open = true; d.scrollIntoView({block: "start"}); });
         await page.waitForTimeout(400);
@@ -346,7 +349,7 @@ async function pageProf(nav, s, largeur, hauteur) {
         await page.waitForTimeout(400);
         await page.evaluate(() => document.getElementById("dc-ouest").scrollIntoView({block: "start"}));
         await photo(page, `prof-${format}-grille`);
-        if (!AVANT) assert.equal(tabs[tabs.length - 1], "4e · 31", tabs.join(" | ")); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
+        if (!AVANT) assert.equal(tabs[tabs.length - 1], "4e · 33", tabs.join(" | ")); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
         await large(page);
         assert.deepEqual(erreurs, []);
         await ctx.close();

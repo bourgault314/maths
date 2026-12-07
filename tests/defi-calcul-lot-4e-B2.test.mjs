@@ -65,8 +65,8 @@ const reponses = c => [].concat(c.reponse);
 test("« La 4e » : « Pourcentages » et « La lettre et les équations » après « Puissances de 10 et racines », onze étoiles, palier 8 ; P4-4 en réserve", () => {
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
-  assert.deepEqual([...CORE.LIGNES[8][5][1]], LETTRE);
-  assert.deepEqual(CORE.ORDRE.slice(-11), ETOILES);
+  assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6"), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
+  assert.deepEqual(CORE.ORDRE.slice(-12).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,7 +75,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["P3", 3, 0], ["P4", 3, 1], ["L1", 3, 1], ["E1", 3, 3], ["L2", 5, 3]].forEach(([id, n, r]) => {
+  [["P3", 3, 0], ["P4", 3, 1], ["L1", 3, 1], ["E1", 3, 3], ["L2", 6, 2]].forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
@@ -88,19 +88,19 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 31);
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 7, 4, 4, 6, 5]);
-  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle)), [POURCENTAGES, LETTRE]);
+  assert.equal(marron.total, 33);
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 8, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») */;
+  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6")), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
   assert.equal(P.SEUILS.seance.paliers, 8); // (lot « ouvrir la 4e »)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4)$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -373,7 +373,7 @@ test("les erreurs connues : 10 % seulement, la virgule, ce qui reste, les cases,
   // (Les erreurs des étoiles de la 5e ne changent pas.)
   assert.deepEqual(fiche("L1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(fiche("E1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(fiche("L2").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(fiche("L2").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « compléter le cycle 4 » : 9 et 10, réduire avec des négatifs)
 });
 
 // ------------------------------------------------------------- J'apprends

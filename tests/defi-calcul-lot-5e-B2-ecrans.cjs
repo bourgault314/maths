@@ -121,12 +121,12 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
   console.log("Recette du lot 5e-B2");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : les lignes de « La 5e » (six depuis le lot 5e-C1), 28 étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : les lignes de « La 5e » (six depuis le lot 5e-C1), 29 étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {"Tables, carrés et cubes": ["X1-1", "X1-2", "X1-3", "M4-9"], "Décimaux": ["D11-2", "D13-1", "D15-1", "D15-2"]};
+      const voulues = {"Tables, carrés et cubes": ["X1-1", "X1-2", "X1-3", "M4-9"], "Décimaux": ["D11-2", "D13-1", "D15-1", "D15-2", "D14-2"]};
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
@@ -134,7 +134,7 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
       });
       assert.equal(lignes.length, 6); // (lot 5e-C1 : deux lignes de plus)
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 28");
+      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 29");
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Décimaux")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);

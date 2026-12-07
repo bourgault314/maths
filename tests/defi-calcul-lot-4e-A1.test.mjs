@@ -27,7 +27,8 @@ const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[  ]/g, " ");
 const TIRAGES = 600;
 const ETOILES = ["R5-1", "R5-2", "R5-3", "R6-1", "R6-2"];
-const LONGUEURS = {"R5-1": 8, "R5-2": 8, "R5-3": 6, "R6-1": 8, "R6-2": 8};
+// (Lot « compléter le cycle 4 » : « Les quatre opérations », 8 + le piège.)
+const LONGUEURS = {"R5-1": 8, "R5-2": 8, "R5-3": 6, "R6-1": 9, "R6-2": 8};
 const DEJA = new Map();
 const tenter = (cle, g) => {
   const k = `${cle}|${g}`;
@@ -49,14 +50,14 @@ const fiche = id => CORE.MODULES.find(m => m.id === id);
 test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq étoiles, palier 8", () => {
   assert.deepEqual(CORE.PALIERS[7], {n: 8, nom: "La 4e", classes: "4e"});
   assert.equal(CORE.CEINTURES[8].nom, "Ceinture marron");
-  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", ETOILES], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["La lettre et les équations", ["L1-3", "E1-2", "E1-3", "L2-4", "L2-5"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", ETOILES], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["La lettre et les équations", ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2)
   ETOILES.forEach(cle => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
     assert.equal(niveau.palier, 8, cle);
     assert.equal(niveau.type, "P", cle);
   });
-  assert.deepEqual(CORE.ORDRE.slice(-31, -26), ETOILES); // (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-33, -28), ETOILES); // (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
   // (Les modules gardent leur taille réservée : R5 3, R6 2 — aucun rang ne bouge.)
   assert.equal(fiche("R5").niveaux.length, 3);
   assert.equal(fiche("R6").niveaux.length, 2);
@@ -86,8 +87,8 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   assert.deepEqual(huit.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 31); // (lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [ETOILES, ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "E1-2", "E1-3", "L2-4", "L2-5"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2)
+  assert.equal(marron.total, 33); // (lot « compléter le cycle 4 » : deux de plus) (lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [ETOILES, ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2)
   const prof = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8, prof: true});
   assert.ok(prof.etages.some(e => e.etage === 8));
   // (La page : le mode professeur prend le plus haut étage ; un visiteur sans
@@ -121,13 +122,13 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261206-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261206-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261206-6/);
 });
 
 // ------------------------------------------------------------- la règle 32
 
-test("règle 32 : 8, 8, 6, 8, 8 calculs, aucune sorte rare, une erreur permise", () => {
+test("règle 32 : 8, 8, 6, 9, 8 calculs, aucune sorte rare, une erreur permise", () => {
   ETOILES.forEach(cle => {
     assert.ok(CORE.REGLE_32[cle], cle);
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], cle);
@@ -193,7 +194,9 @@ test("jamais le même produit sous deux écritures dans un « Je tente » ; « S
     for (let g = 1; g <= TIRAGES; g += 1) {
       const t = tenter(cle, g);
       const vus = new Set();
-      t.forEach(c => {
+      // (Lot « compléter le cycle 4 » : le piège reprend exprès les nombres
+      // d'un autre calcul.)
+      t.filter(c => !c.donnees.piege).forEach(c => {
         const k = cle === "R5-2" ? trois(c) : cle === "R6-1" ? sac(c) : nombres(c).sort((a, b) => a - b).join(" ");
         assert.ok(!vus.has(k), `${cle} #${g} : ${t.map(x => x.texte).join(" | ")}`);
         vus.add(k);
@@ -304,11 +307,11 @@ test("le vérificateur indépendant recalcule toutes les réponses (calculs, ét
 
 // ------------------------------------------------------------- le pavé, les aides
 
-test("la touche « − » dans les cinq étoiles, la virgule seulement dans « Multiplier deux relatifs »", () => {
+test("la touche « − » dans les cinq étoiles, la virgule dans « Multiplier deux relatifs » et (lot « compléter le cycle 4 ») « Diviser »", () => {
   ETOILES.forEach(cle => {
     const c = tous(cle, 2)[0];
     assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), true, cle);
-    assert.equal(Boolean(CORE.niveauDe(cle).niveau.virgule), cle === "R5-1", cle);
+    assert.equal(Boolean(CORE.niveauDe(cle).niveau.virgule), cle === "R5-1" || cle === "R5-2", cle);
   });
   assert.ok(tous("R5-1").some(c => c.forme === "m-decimal" && !Number.isInteger(c.reponse)));
 });
@@ -325,8 +328,8 @@ test("les aides : les facteurs comptés (ou les paquets de jetons), la case du f
       const fin = AIDES.dessinerImage(f.image(c));
       assert.ok(fin.includes(r), `${c.texte} : la correction montre ${r}`);
     }
-    if (c.module === "R6" && /^s-somme/.test(c.forme)) assert.equal(aide.outil, "jetons-relatifs");
-    if (c.module === "R6" && /^s-produit/.test(c.forme)) assert.equal(aide.outil, "facteurs-relatifs");
+    if (c.module === "R6" && (c.forme === "o4-plus" || c.forme === "o4-moins")) assert.equal(aide.outil, "jetons-relatifs");
+    if (c.module === "R6" && (c.forme === "o4-fois" || c.forme === "o4-div")) assert.equal(aide.outil, "facteurs-relatifs");
     if (c.lignes) { assert.equal(aide.outil, "parentheses"); assert.equal(aide.egal, true); }
   }));
   // (Les paquets : un seul facteur négatif, de petits nombres.)
@@ -350,11 +353,13 @@ test("les erreurs connues : le signe oublié, la somme prise pour un produit (et
   const a = t("R5-1", "(−6) × 4 = □");
   assert.equal(diag(a, 24).c, 1);
   assert.match(diag(a, 24).texte, /Compte les facteurs négatifs/);
-  const b = t("R6-1", "−8 × 3 = □");
-  assert.equal(diag(b, -5).nom, "additionné au lieu de multiplier");
+  const b = t("R6-1", "7 × (−3) = □");
+  assert.equal(diag(b, 4).nom, "additionné au lieu de multiplier");
   const s = t("R6-1", "−9 + (−4) = □");
   assert.equal(diag(s, 36).nom, "multiplié au lieu d’additionner");
-  assert.equal(diag(s, 13).c, 1);
+  // (Lot « compléter le cycle 4 » : 13 pour −9 + (−4), c'est la règle du
+  // produit dans une somme.)
+  assert.equal(diag(s, 13).nom, "la règle du produit dans une somme");
   const p = t("R5-3", "(−4) × 3 × 7 = □");
   assert.equal(diag(p, -12).nom, "un facteur oublié");
   const e = CORE.niveauDe("R6-2").niveau.imposes.find(c => espaces(c.texte) === "4 × (−3) − 5 = □");
@@ -362,7 +367,7 @@ test("les erreurs connues : le signe oublié, la somme prise pour un produit (et
   assert.equal(diag(e, -12).nom, "une étape seulement");
   // (Chaque module ne garde que ses causes.)
   assert.deepEqual(fiche("R5").erreurs.map(x => x.c), [1, 4]);
-  assert.deepEqual(fiche("R6").erreurs.map(x => x.c), [1, 2, 3, 5, 6]);
+  assert.deepEqual(fiche("R6").erreurs.map(x => x.c), [7, 8, 1, 2, 3, 5, 6]);
 });
 
 test("J'apprends : On te montre, J'écris en deux lignes (la distance, puis le signe) ou l'escalier, le bilan", () => {
@@ -372,9 +377,11 @@ test("J'apprends : On te montre, J'écris en deux lignes (la distance, puis le s
   assert.equal(espaces(a1.ecris.consigne), "(−7) × (−4) = 7 × 4");
   const a2 = CORE.niveauDe("R5-2").niveau.apprends;
   assert.deepEqual(a2.ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [["24 ÷ 4 = □", 6], ["□ × 4 = −24", -6]]);
+  // (Lot « compléter le cycle 4 » : « Les quatre opérations » montre une
+  // soustraction aux jetons, J'écris un produit.)
   const a4 = CORE.niveauDe("R6-1").niveau.apprends;
-  assert.equal(a4.represente.outil, "facteurs-relatifs");
-  assert.deepEqual(a4.ecris.etapes.map(e => e.reponse), [11, -11]);
+  assert.equal(a4.represente.outil, "jetons-relatifs");
+  assert.deepEqual(a4.ecris.etapes.map(e => e.reponse), [24, 24]);
   const a5 = CORE.niveauDe("R6-2").niveau.apprends;
   assert.equal(a5.manipule.outil, "toucher");
   assert.equal(a5.represente.outil, "parentheses");

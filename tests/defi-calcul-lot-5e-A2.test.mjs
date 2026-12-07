@@ -43,7 +43,7 @@ test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre d
     assert.deepEqual([...lignes[0][1]], ETOILES);
   }
   if (etage) assert.ok(etage);
-  assert.deepEqual(CORE.ORDRE.slice(-59, -53), ETOILES, /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-A1 : cinq étoiles de la 4e après ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-62, -56), ETOILES, /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-A1 : cinq étoiles de la 4e après ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus)
     "au palier 7, après la 6e (lot 5e-B1 : huit étoiles après elles ; lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus)");
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
@@ -54,13 +54,13 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   const cinquieme = etages(7).find(e => e.etage === 7);
   assert.ok(cinquieme, "réglé à 7 : la 5e");
-  assert.equal(cinquieme.total, 28); // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+  assert.equal(cinquieme.total, 29); // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
   assert.equal(P.reglagesParDefaut().palier, 8, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e");
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)
-const AVEC_SIGNE = [...ETOILES, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F12-1", "F13-3", "F15-1", "X2-2", "L1-3", "E1-2", "L2-5"]; // (lot 4e-A1 : les relatifs × et ÷) // (lot 4e-A2 : une fraction négative) // (lot 4e-B1 : le signe des puissances) // (lot 4e-B2 : un négatif, une solution négative, développer avec −)
+const AVEC_SIGNE = [...ETOILES, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F12-1", "F13-3", "F15-1", "X2-2", "L1-3", "E1-2", "L2-5", "F15-2", "L2-6"]; // (lot « compléter le cycle 4 » : les quatre opérations sur les fractions, réduire avec des négatifs) (lot 4e-A1 : les relatifs × et ÷) // (lot 4e-A2 : une fraction négative) // (lot 4e-B1 : le signe des puissances) // (lot 4e-B2 : un négatif, une solution négative, développer avec −)
 test("la touche « − » : seulement dans les six étoiles des relatifs ; la virgule dans « Relatifs décimaux » et « Plusieurs relatifs »", () => {
   const carte = CORE.carte();
   carte.modules.filter(m => m.construit).map(m => CORE.moduleDe(m.id)).forEach(fiche => fiche.niveaux.forEach(niveau => {

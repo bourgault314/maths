@@ -9,7 +9,7 @@
 //   (la planche « avant »).
 //
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
-//   carte     un élève réglé « jusqu'à la 4e » : « La 4e · 0 étoile sur 31 »,
+//   carte     un élève réglé « jusqu'à la 4e » : « La 4e · 0 étoile sur 33 »,
 //             les six lignes, « Pourcentages » et « La lettre et les
 //             équations », onze étoiles ;
 //   tente     un « Je tente » de chaque étoile, joué jusqu'au bout : la
@@ -43,8 +43,8 @@ const AVANT = process.env.AVANT === "1";
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json"};
 const BLEU = "rgb(7, 85, 184)";
 const FORMATS = [["telephone", 390, 844], ["ordinateur", 1366, 657]];
-const ETOILES = ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-4", "L2-5"];
-const SIGNEES = ["L1-3", "E1-2", "L2-5"];
+const ETOILES = ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"];
+const SIGNEES = ["L1-3", "E1-2", "L2-5", "L2-6"]; // (lot « compléter le cycle 4 » : « Réduire avec des négatifs », l'élève tape le signe)
 
 function servir() {
   const serveur = http.createServer((q, r) => {
@@ -168,17 +168,17 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 4e-B2 « Pourcentages », « La lettre et les équations »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e · 0 étoile sur 31 », les lignes « Pourcentages » et « La lettre et les équations »`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e · 0 étoile sur 33 », les lignes « Pourcentages » et « La lettre et les équations »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-4e`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur);
+        assert.match(porteur, /La 4e · 0 étoile sur 33/, porteur);
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Relatifs : × et ÷[\s\S]*Fractions : × et ÷[\s\S]*Puissances[\s\S]*Puissances de 10 et racines[\s\S]*Pourcentages[\s\S]*La lettre et les équations/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 31);
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 33); // (lot « compléter le cycle 4 » : deux de plus)
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
       await s.p.evaluate(() => { const l = document.querySelector("#carte-lignes"); if (l) l.lastElementChild && l.lastElementChild.scrollIntoView({block: "end"}); });
