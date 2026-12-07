@@ -24,6 +24,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const TIRAGES = 2000;
@@ -161,6 +162,70 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.equal((page.match(/CORE\.ecritureDeCase\(/g) || []).length, 3);
+});
+
+// ------------------------------------------------------------- la relecture de Codex
+
+test("relecture Codex : la correction écrit « −8 », jamais « + -8 » ; le bilan, le professeur et les ratés lisent « 12 − 8𝑥 »", () => {
+  const bx = CORE.niveauDe("L2-5").niveau.imposes.find(c => c.forme === "dn-bx");
+  const ecrite = CORE.reponseEcrite(bx);
+  const morceaux = CORE.morceauxCases(ecrite);
+  assert.deepEqual(morceaux.map((m, i) => CORE.ecritureDeCase(bx.texte, i, m)), ["12", "−8"]);
+  assert.equal(CORE.ecritureDeCase(bx.texte, 1, "-8"), "−8");
+  assert.equal(CORE.reponseLisible(bx, ecrite), "12 − 8𝑥");
+  assert.equal(CORE.reponseLisible(bx, "12/8"), "12 + 8𝑥");
+  const r = CORE.niveauDe("L2-6").niveau.imposes.find(c => CORE.nombreDeCases(c.texte) === 2);
+  assert.equal(CORE.reponseLisible(r, "-6/6"), "−6𝑥 + 6");
+  assert.equal(CORE.reponseLisible(r, "−9/−2"), "−9𝑥 − 2");
+  // (Les ratés gardés dans la progression : la même lecture.)
+  let p = P.creerParcours();
+  p = P.noterRate(p, {module: bx.module, niveau: bx.niveau, texte: bx.texte, ecrit: "12/8", attendue: CORE.ecrireReponse(bx, bx.reponse), activite: 1}, {aujourdhui: "2026-12-07"});
+  const [lu] = P.ratesDe(p.rates);
+  assert.deepEqual([lu.donnee, lu.attendue].map(t => t.replace(/[  ]/g, " ")), ["12 + 8𝑥", "12 − 8𝑥"]);
+  // (Un raté de l'ancienne écriture, « □ − □𝑥 », retrouve son cas dans J'apprends.)
+  const cas = CORE.casDApprendre("L2-5", {graine: 1, rates: ["4(3 − 2𝑥) = □ − □𝑥"]});
+  assert.ok(cas.some(g => g.rate && g.calculs.some(c => c.forme === "dn-bx")));
+});
+
+test("relecture Codex : « Dénominateurs plus grands » — un tour de huit retours passe par les huit cas ; l'entraînement donne la moitié, jamais la même somme des deux façons", () => {
+  assert.equal(CORE.tourDeRetour("F10-2"), 8);
+  [1, 4, 17, 99, 1234].forEach(empreinte => ["2026-12-07", "2027-01-15"].forEach(jour => {
+    const vus = new Set();
+    for (let k = 0; k < 8; k += 1) {
+      const c = CORE.calculDeRetour("F10-2", {jour, empreinte, compteur: k});
+      vus.add(`${c.forme} ${c.f102.donne ? "donné" : "à trouver"}`);
+    }
+    assert.equal(vus.size, 8, `${empreinte} ${jour} : ${[...vus].join(", ")}`);
+  }));
+  // (Une longue série d'entraînement mêle plusieurs tirages : la moitié en
+  // moyenne, jamais moins d'un quart.)
+  let total = 0;
+  for (let graine = 1; graine <= 60; graine += 1) {
+    const serie = CORE.genererSerie("F10-2", {graine, total: 20, genre: "entraine"});
+    const donnes = serie.filter(c => c.f102.donne).length;
+    total += donnes;
+    assert.ok(donnes >= 5 && donnes <= 15, `#${graine} : ${donnes} sur 20`);
+    // (Une même somme ne s'écrit jamais des deux façons dans une série.)
+    const ecritures = new Map();
+    serie.forEach(c => {
+      const cle = [c.f102.a, c.f102.d1, c.f102.moins ? "−" : "+", c.f102.b, c.f102.d2].join();
+      ecritures.set(cle, new Set([...(ecritures.get(cle) || []), Boolean(c.f102.donne)]));
+    });
+    ecritures.forEach((vues, cle) => assert.equal(vues.size, 1, `#${graine} : ${cle} donné et à trouver`));
+    serie.forEach(c => assert.equal(CORE.dessinAEtapesDe(c), null, `${c.texte} : l'aide des multiples, pas le pas à pas`));
+  }
+  assert.ok(total / 60 >= 9 && total / 60 <= 11, `moyenne ${total / 60}`);
+  // (La leçon, « 5/6 + 3/8 = □/24 », compte comme un dénominateur donné.)
+  const lecon = CORE.niveauDe("F10-2").niveau.apprends;
+  assert.ok(JSON.stringify(lecon).includes("□/24"));
+});
+
+test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la même moitié (5 %)", () => {
+  for (let graine = 1; graine <= 80; graine += 1) {
+    const {ecris} = CORE.ecrisTire("P3-1", {graine});
+    const reponses = ecris.etapes.map(e => e.reponse);
+    assert.equal(new Set(reponses).size, reponses.length, `#${graine} : ${ecris.etapes.map(e => e.texte).join(" | ")}`);
+  }
 });
 
 // ------------------------------------------------------------- la livraison

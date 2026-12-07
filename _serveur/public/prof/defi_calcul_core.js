@@ -463,7 +463,8 @@
     const morceaux = morceauxCases(ecrit, calcul.attendus.length);
     if (morceaux.every(t => t === "")) return "";
     let i = 0;
-    return calcul.cases.modele.replace(/□/g, () => morceaux[i++] || "?");
+    const modele = calcul.cases.modele;
+    return modele.replace(/□/g, () => { const k = i++; return morceaux[k] ? lectureDeCase(modele, k, morceaux[k]) : "?"; });
   }
   // La réponse attendue, écrite : « 5/6 », ou le nombre (« 2 700 »).
   function reponseEcrite(attendu) {
@@ -587,9 +588,18 @@
     if (String(texte).split(CASE).length <= i + 1) return false;
     return /[\d𝑥²³□)]\s+$/u.test(avant);
   };
+  // (Relecture Codex : la réponse attendue s'écrit « -8 », la frappe
+  // « −8 » — les deux moins sont des moins.)
   const ecritureDeCase = (texte, i, morceau) => {
-    const m = String(morceau == null ? "" : morceau);
+    const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
     return m && !m.startsWith("−") && caseSignee(texte, i) ? `+ ${m}` : m;
+  };
+  // La réponse lue dans une ligne (bilan, page du professeur) : « 12 − 8𝑥 »,
+  // « −9𝑥 − 2 », « −6𝑥 + 6 ».
+  const lectureDeCase = (texte, i, morceau) => {
+    const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
+    if (!m || !caseSignee(texte, i)) return m;
+    return m.startsWith("−") ? (m === "−" ? m : `− ${m.slice(1)}`) : `+ ${m}`;
   };
 
   // Un calcul : le texte avec sa case, la réponse, une clé stable sans texte
@@ -13487,7 +13497,11 @@
   // □/24 » (4), puis le calcul. `premier[k]` : le dessin quand l'étape k a
   // été donnée (deux fautes) — sa valeur écrite sans vert.
   function f9Etapes(calcul) {
-    if (!calcul || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || !f9Grand(calcul)) return null;
+    // (Relecture Codex du lot « plages de tête » : « Dénominateurs plus
+    // grands » garde son aide, les multiples et les flèches, pour toutes ses
+    // sommes — jamais le pas à pas de « Dénominateurs différents » pour une
+    // partie d'entre elles seulement.)
+    if (!calcul || calcul.f102 || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || !f9Grand(calcul)) return null;
     const conv = f9Conversion(calcul);
     if (conv.length < 2) return null;
     const etapes = [...conv.map(x => ({texte: `${x.n}/${x.d} = ${CASE}/${x.D}`, reponse: x.N})), {texte: calcul.texte, reponse: calcul.reponse}];
@@ -17419,7 +17433,10 @@
     const signe = moins ? "−" : "+";
     const jumeau = fracCalcul("F10", 2, moins ? "difference" : "somme", `${a}/${d1} ${signe} ${b}/${d2} = ${CASE}/${D}`, 10 + F102_CODES[forme]);
     const f102 = {a, d1, b, d2, D, A, B, N, moins};
-    const twin = Object.freeze(Object.assign({}, jumeau, {forme, f102: Object.freeze(Object.assign({}, f102))}));
+    // (Relecture Codex du lot « plages de tête » : le jumeau de la leçon,
+    // « 5/6 + 3/8 = □/24 », fait chercher le numérateur seul — il compte
+    // comme un calcul au dénominateur donné.)
+    const twin = Object.freeze(Object.assign({}, jumeau, {forme, f102: Object.freeze(Object.assign({donne: 1}, f102))}));
     const pas = valeur => (valeur > 0 && !memeNombre(valeur, N / D) ? valeur : -1);
     // (Lot « plages de tête », 07/12, choix de Gwenaël : la moitié des
     // calculs donnent le dénominateur commun, « 2/5 − 1/4 = □/20 » — le
@@ -17482,10 +17499,40 @@
   const F102_VIVIER = f102Vivier();
   const f102 = dansVivier(F102_VIVIER, "F10-2");
   // (Lot « plages de tête » : l'étoile tire dans les deux écritures — le
-  // dénominateur à trouver, « □/□ », et le dénominateur donné, « □/20 » ;
-  // AXES_TENTATIVE en met une de chaque dans chaque sorte.)
-  const F102_TENTE = Object.freeze(Object.fromEntries(Object.entries(F102_VIVIER).map(([k, l]) => [k, Object.freeze([...l,
-    ...l.map(c => f102Calcul(c.forme, c.f102.a, c.f102.d1, c.f102.b, c.f102.d2, true))])])));
+  // dénominateur à trouver, « □/□ », et le dénominateur donné, « □/20 ».
+  // Relecture Codex : le tirage prend chaque somme UNE fois, puis en donne
+  // la moitié avec le dénominateur, sorte par sorte — dans « Je tente »,
+  // l'entraînement et les retours, jamais les deux écritures d'une même
+  // somme ; AXES_TENTATIVE en met une de chaque dans chaque sorte de
+  // « Je tente ».)
+  const F102_DONNES = new Map();
+  const f102Donne = c => {
+    if (!F102_DONNES.has(c.cle)) F102_DONNES.set(c.cle, f102Calcul(c.forme, c.f102.a, c.f102.d1, c.f102.b, c.f102.d2, true));
+    return F102_DONNES.get(c.cle);
+  };
+  function f102Composer(parts) {
+    const base = vivierNiveau(F102_VIVIER, parts);
+    return function composer(rng, total, imposes) {
+      const liste = base(rng, total, imposes);
+      const compte = {};
+      imposes.forEach(c => { compte[c.forme] = compte[c.forme] || {donne: 0, trouve: 0}; compte[c.forme][c.f102 && c.f102.donne ? "donne" : "trouve"] += 1; });
+      // (Une même somme tirée deux fois garde la même écriture : jamais
+      // « 4/7 + 1/5 = □/□ » et « 4/7 + 1/5 = □/35 » dans une même série.)
+      const choix = new Map();
+      return liste.map(c => {
+        if (imposes.includes(c) || !c.f102) return c;
+        const somme = c.cle;
+        if (choix.has(somme)) return choix.get(somme) ? f102Donne(c) : c;
+        const n = compte[c.forme] = compte[c.forme] || {donne: 0, trouve: 0};
+        // (À égalité, une pièce : la première de chaque sorte n'est pas
+        // toujours la même écriture.)
+        const donne = n.donne < n.trouve || (n.donne === n.trouve && rng() < 0.5);
+        n[donne ? "donne" : "trouve"] += 1;
+        choix.set(somme, donne);
+        return donne ? f102Donne(c) : c;
+      });
+    };
+  }
   // Le jumeau à une case d'un calcul (« 5/6 + 3/8 = □/24 »), pour la leçon.
   const f102Jumeau = calcul => calcul.f102.twin || calcul;
   const estF102 = calcul => Boolean(calcul && calcul.f102);
@@ -17555,7 +17602,7 @@
     });
   }  F10.niveaux.push({
     n: 2, titre: "le dénominateur commun à trouver", nom: "Dénominateurs plus grands", palier: 7, type: "P",
-    composer: vivierNiveau(F102_TENTE, [2, 2, 1, 1]),
+    composer: f102Composer([2, 2, 1, 1]),
     imposes: [f102("4/9 + 5/6 = □/□"), f102("7/10 + 3/4 = □/□")],
     apprends: apprendsRecette({
       fiche: F10, recette: recetteF102,
@@ -20522,9 +20569,9 @@
     // pxDeTete ; les longues 3⁵, 4⁴, 5⁴ une fois au plus. Moins de
     // puissances : un calcul revient plus souvent, l'exception à la règle 38
     // est acceptée.)
-    [[2, 4, 10], [3, 4, 5], [4, 4, 4], [5, 4, 4]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => v["p-calcul"].push(px1Calcul("p-calcul", a, n))));
+    [[2, 4, 10], [3, 4, 5], [4, 4, 4], [5, 4, 4]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => { if (pxDeTete(a, n)) v["p-calcul"].push(px1Calcul("p-calcul", a, n)); }));
     [[2, 3, 10], [3, 3, 5], [4, 3, 4], [5, 3, 4], [6, 3, 3]].forEach(([a, de, jusque]) => entre(de, jusque).forEach(n => {
-      if (n !== a) v["p-exposant"].push(px1Calcul("p-exposant", a, n));
+      if (n !== a && pxDeTete(a, n)) v["p-exposant"].push(px1Calcul("p-exposant", a, n));
     }));
     // (Jamais plus de cinq facteurs : « 2 × 2 × … × 2 » ne se compte pas.)
     [[2, 4], [2, 5], [3, 4], [3, 5], [5, 3], [5, 4], [6, 3], [6, 4], [7, 4], [7, 5], [8, 3], [8, 5], [9, 4], [9, 5]].forEach(([a, n]) => v["p-produit"].push(px1Calcul("p-produit", a, n)));
@@ -20563,6 +20610,8 @@
     [[2, 4], [3, 4], [10, 2], [11, 2], [12, 2], [2, 6], [4, 4], [5, 4]].forEach(([a, n]) => v["s-carre-neg"].push(px2Calcul("s-carre-neg", a, n)));
     [[2, 4], [3, 4], [2, 3], [3, 3], [10, 2], [11, 2], [12, 2], [2, 6], [5, 3], [4, 4]].forEach(([a, n]) => v["s-oppose"].push(px2Calcul("s-oppose", a, n)));
     [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [2, 5], [3, 5], [2, 7], [10, 3], [10, 5]].forEach(([a, n]) => v["s-cube-neg"].push(px2Calcul("s-cube-neg", a, n)));
+    // (Relecture Codex : la liste de tête filtre aussi ce vivier.)
+    Object.keys(v).forEach(k => { v[k] = v[k].filter(c => pxDeTete(c.px.a, c.px.n)); });
     return pxVivier(v);
   }
 
@@ -21157,7 +21206,9 @@
     if (demi) {
       // (Relecture Codex du 06/12 : « 5 % = 6 ÷ 2 » était faux — 5 % de 60.)
       lignes.push({texte: `${pc(5)} de ${f(N)} = ? ÷ 2 = `, texteVu: `${pc(5)} de ${f(N)} = ${f(dix)} ÷ 2 = `, valeur: f(cinq)});
-      etapes.push([`${f(dix)} ÷ 2 = ?`, cinq]);
+      // (Relecture Codex du lot « plages de tête » : pour 5 %, la moitié EST
+      // la réponse — J'écris ne la demande pas deux fois.)
+      if (k >= 1) etapes.push([`${f(dix)} ÷ 2 = ?`, cinq]);
     }
     if (k >= 1) {
       const fois = x => (k === 1 ? x : `${k} × ${x}`);
@@ -22601,7 +22652,7 @@
     "P3-2": parFormes(["□ % de", "ch-case"], ["la forme □/100 ×", "ch-prog"], ["une base plus grande", "ch-grand"]),
     "P3-3": parFormes(["un multiple", "qp-mult"], ["pas un multiple", "qp-pas"], ["la case en haut", "qp-haut"]),
     "P4-1": parFormes(["une hausse en coefficient", "k-hausse"], ["une baisse en coefficient", "k-baisse"], ["lire une baisse", "k-lire-b"], ["lire une hausse", "k-lire-h"]),
-    "P4-2": parFormes(["+ 10 % à + 40 %", "ag-diz"], ["+ 25 %, + 50 %, + 75 %", "ag-quart"], ["+ 15 %, + 35 %, + 45 %", "ag-demi"], ["+ 5 %", "ag-cinq"]),
+    "P4-2": parFormes(["+ 10 % à + 40 %", "ag-diz"], ["+ 25 %, + 50 %, + 75 %", "ag-quart"], ["+ 15 %", "ag-demi"], ["+ 5 %", "ag-cinq"]),
     "P4-3": parFormes(["− 10 % à − 40 %", "di-diz"], ["− 25 %", "di-quart"], ["un résultat décimal", "di-dec"], ["une baisse forte", "di-fort"]),
     "L1-3": parFormes(["a𝑥 ± b", "ln-ax"], ["𝑥² ± b", "ln-x2"], ["b − a𝑥", "ln-bax"]),
     "E1-2": parFormes(["a𝑥 + b = c", "e2-plus"], ["a𝑥 − b = c", "e2-moins"], ["les côtés échangés", "e2-ech"], ["une solution négative", "e2-neg"]),
@@ -24800,7 +24851,11 @@
     // (Un texte se compare sans ses espaces : la liste des calculs ratés
     // les relit fines ou insécables.)
     const net = t => String(t).replace(/\s/g, "");
-    const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net));
+    // (Relecture Codex du lot « plages de tête » : un raté gardé dans
+    // l'ancienne écriture, « □𝑥 + (□) » ou « □ − □𝑥 », retrouve son calcul
+    // écrit « □𝑥 □ », « □ □𝑥 ».)
+    const ecritureDuJour = t => t.replace(/□𝑥\+\(□\)$/u, "□𝑥□").replace(/=□−□𝑥$/u, "=□□𝑥");
+    const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net).map(ecritureDuJour));
     const signaturesRatees = new Set(rates.filter(r => r && typeof r === "object" && r.forme).map(signature));
     // (Un calcul raté que ce tirage n'a pas : cherché dans d'autres tirages,
     // pour connaître son cas.)
@@ -24955,6 +25010,12 @@
         const aLui = v === null ? null : calcul => tournant.de(calcul) === v;
         const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, convient);
         const parCoeur = Boolean(FAITS_TENTATIVE[cleNiveau]);
+        // (Lot « plages de tête », relecture Codex : quand le cas dit déjà la
+        // sorte — « Dénominateurs plus grands » : la sorte, avec ou sans le
+        // dénominateur donné —, le cas seul mène : un tour de huit cartes
+        // passe par les huit.)
+        const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
+        if (parCas) return parCas;
         const trouve = (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
           || (aLui && parCoeur ? chercher(aLui) : null)
           || chercher(dansPaire)
@@ -25115,6 +25176,9 @@
     "X4-1": 4, "X4-2": 4, "X3-1": 10, "X3-2": 3, "P3-1": 4, "P3-2": 3, "P4-1": 4, "P4-2": 4,
     "P4-3": 4, "P3-3": 3, "L1-3": 3, "E1-2": 4, "E1-3": 3, "L2-6": 6, "L2-4": 4, "L2-5": 4
   });
+  // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
+  // retour suit le cas seul, genererUn.)
+  const RETOUR_PAR_CAS = new Set(["F10-2"]);
   const TOURS_CALCULES = new Map();
   function tourDeRetourCalcule(cleNiveau) {
     if (TOURS_CALCULES.has(cleNiveau)) return TOURS_CALCULES.get(cleNiveau);
@@ -27463,7 +27527,7 @@
     // Lot « plages de tête » : la liste des puissances à calculer de tête.
     PX_LONGUES, pxDeTete: (a, n) => pxDeTete(a, n),
     // Lot « plages de tête » : le signe dans la case (« □𝑥 □ » → « + 7 »).
-    caseSignee, ecritureDeCase,
+    caseSignee, ecritureDeCase, lectureDeCase,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,

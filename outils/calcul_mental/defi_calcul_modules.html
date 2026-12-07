@@ -3068,8 +3068,12 @@
       function fixerLargeurFraction(expression) {
         const cases = expression.querySelectorAll(".inline-answer[data-partie]");
         if (!cases.length) return;
-        const modele = "0".repeat(chiffresDeLaFraction());
-        cases.forEach(laCase => {
+        const chiffres = "0".repeat(chiffresDeLaFraction());
+        // (Lot « plages de tête », relecture Codex : une case signée se mesure
+        // avec son « + » — elle ne s'élargit pas pendant la frappe.)
+        const calcul = calculDesCases();
+        cases.forEach((laCase, i) => {
+          const modele = calcul && CORE.caseSignee(calcul.texte, i) ? `+ ${chiffres}` : chiffres;
           if (laCase.dataset.modele === modele) return;
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
@@ -3271,10 +3275,11 @@
             const fausse = etaitFausse && etaitFausse[i] === false;
             // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » :
             // un nombre tapé sans signe s'affiche « + 7 ».)
-            laCase.textContent = (calcul ? CORE.ecritureDeCase(calcul.texte, i, morceaux[i]) : morceaux[i]) || " ";
+            const vu = calcul ? CORE.ecritureDeCase(calcul.texte, i, morceaux[i]) : morceaux[i];
+            laCase.textContent = vu || " ";
             laCase.className = `inline-answer${statut ? ` ${statut}` : ""}${fausse ? " est-fausse" : ""}${active && state.partie === partie ? " est-active" : ""}`;
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
-            laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${morceaux[i]}${etat}` : `${nom} à saisir`);
+            laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${vu}${etat}` : `${nom} à saisir`);
           });
           ajusterCalcul();
           return;
