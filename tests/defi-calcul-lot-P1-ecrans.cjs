@@ -238,7 +238,7 @@ async function cas(n, f) {
       await s.ctx.close();
       s = await ouvrir(nav, base, {largeur, hauteur, parcours: EN_COURS});
       assert.equal(await texte(s.page, "#acc-but"), `Aujourd’hui : la ligne ${sEnCours.but.ligne}`);
-      assert.equal(await texte(s.page, "#carte-continuer small"), `Avant : tes ${sEnCours.obligatoire} calculs du jour.`);
+      assert.equal(await texte(s.page, "#carte-continuer small"), `Avant : tes calculs du jour, ${Math.max(1, Math.round(sEnCours.obligatoire / 30 * 4))} minute${Math.max(1, Math.round(sEnCours.obligatoire / 30 * 4)) > 1 ? "s" : ""} environ.`);
       // « − » et « + » ne restent jamais seuls en début de ligne.
       const lignes = await s.page.evaluate(() => { const e = document.getElementById("acc-but-texte"); const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].length; });
       assert.ok(lignes <= 2, `${lignes} lignes`);

@@ -101,11 +101,7 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
   const accueil = corps("renderCarte");
   assert.ok(accueil.includes('petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";'));
   assert.ok(accueil.includes('$("acc-but-texte").textContent = texteBut(s.but);'));
-  const avant = PAGE.match(/const texteAvant = n => (soude\([^\n]*\));/);
-  assert.ok(avant);
-  const texteAvant = new Function("n", "soude", `return ${avant[1]};`);
-  assert.equal(texteAvant(6, t => t), "Avant : tes 6 calculs du jour.");
-  assert.equal(texteAvant(1, t => t), "Avant : ton calcul du jour.");
+  // (Lot « les retours » : « Avant : tes calculs du jour, 4 minutes environ. » — tests/defi-calcul-lot-retours.test.mjs.)
   // Le but rendu par le moteur porte le nom de la ligne ; un élève neuf (tout
   // gagné du premier coup, la première semaine) n'a aucun calcul du jour.
   let p = P.creerParcours();
@@ -215,7 +211,7 @@ test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)"
   const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))).replace(/<\/?span[^>]*>/g, "")); // (lot 5e-A2 : la phrase des ceintures dans sa case)
   for (const phrase of [
     "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
-    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite.",
+    "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir : ils ne font pas monter l’étoile.",
     "6 calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
     // (Lot « parcours d'une étoile » : J'apprends par cas, l'étoile à « Je tente ».)
     "On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
@@ -291,9 +287,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261206-6">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261206-6"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261206-6"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261207-1">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261207-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261207-1"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

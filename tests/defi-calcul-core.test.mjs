@@ -459,10 +459,10 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal(carte.modules.length, 80); // (lot « la 6e complète » : D16, un module neuf)
   // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
   // (Lot V2 : `tables`, la table que J'apprends d'une base ouvre dans Défi tables.)
-  assert.deepEqual(Object.keys(carte.modules[0]), ["id", "niveaux", "paliers", "types", "tentes", "tables", "construit"]);
+  assert.deepEqual(Object.keys(carte.modules[0]), ["id", "niveaux", "paliers", "types", "tentes", "tours", "tables", "construit"]);
   assert.deepEqual(carte.modules.filter(f => f.construit).map(f => f.id), CONSTRUITS);
   assert.deepEqual(carte.ordre, [...CORE.ORDRE]);
-  assert.deepEqual(carte.modules.find(f => f.id === "A2"), {id: "A2", niveaux: 6, paliers: [1, 2, 2, 4, 4, 2], types: ["P", "P", "P", "P", "P", "P"], tentes: [6, 6, 6, 6, 6, 6], tables: [0, 0, 0, 0, 0, 0], construit: true});
+  assert.deepEqual(carte.modules.find(f => f.id === "A2"), {id: "A2", niveaux: 6, paliers: [1, 2, 2, 4, 4, 2], types: ["P", "P", "P", "P", "P", "P"], tentes: [6, 6, 6, 6, 6, 6], tours: [2, 3, 3, 3, 3, 2], tables: [0, 0, 0, 0, 0, 0], construit: true});
   assert.deepEqual(CORE.genererSerie("X5-1", {graine: 1}), [], "un niveau pas encore construit ne génère rien"); // (lot 4e-B1 : X2 est construit) (lot 5e-B1 : C2 est construit) // (lot 7d : M9 est construit)
 });
 

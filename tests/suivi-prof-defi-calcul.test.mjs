@@ -593,7 +593,7 @@ test("lot K2, correctif — une série ouverte quand le professeur remet l'élè
   assert.equal(autre.serie.perimee, undefined, "pas de série en cours : rien");
   // À la fin, la série périmée se referme comme quand on la quitte ; les retours ne se notent plus.
   assert.match(modules, /function finish\(\) \{\s*if \(!state\.running\) return;\s*const serie = state\.serie;\s*if \(serie && serie\.perimee\) \{ quitterSerie\(\); return; \}/);
-  assert.match(modules, /if \(serie\.genre === "jour" && !serie\.perimee\) \{\s*const mouvement = noterRetour\(/);
+  assert.match(modules, /if \(serie\.genre === "jour" && !serie\.perimee\) \{\s*const mouvement = question\.autre\s*\? noterAutre\(/);
 });
 
 // Correctif « grille alignée » (28/11/2026, vu par Gwenaël sur la vraie page) :

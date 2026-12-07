@@ -1367,13 +1367,21 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .prof-pilule b { font-weight: 950; }
 .prof-pilule button { padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .prof-pilule.est-refus { background: #5b7286; }
+.prof-pilule .pp-essai { display: inline-flex; gap: 8px; }
+/* Le mode d'essai (lot « les retours », planche R-4) : deux lignes, le jour
+   joué et « Quitter », puis « Jour suivant → · + 7 j · Recommencer ». */
+.essai-bandeau { border-radius: 16px; }
+.ck-date-retour { color: #0755b8; }
+.ck-essai-gagner { display: block; margin: 10px auto 0; }
+.essai-bandeau .eb-ligne { flex-basis: 100%; height: 0; }
+.essai-bandeau button { padding: 6px 1px; white-space: nowrap; }
 /* Relecture 2 (08/11/2026) : au téléphone, la bande passait sur deux lignes
    avec un « · » en tête de la seconde. Sur un écran étroit : « Mode
    professeur · Quitter » sur la 1re ligne, la phrase seule sur la 2e. */
 @media (max-width: 520px) {
   .prof-pilule:not(.est-refus) { border-radius: 16px; }
   .prof-pilule:not(.est-refus) .pp-point:last-of-type { order: 1; }
-  .prof-pilule:not(.est-refus) #prof-quitter { order: 2; }
+  .prof-pilule:not(.est-refus) #prof-quitter, .prof-pilule:not(.est-refus) .pp-essai { order: 2; }
   .prof-pilule:not(.est-refus) .pp-point:first-of-type { display: none; }
   .prof-pilule:not(.est-refus) .pp-texte { order: 3; flex-basis: 100%; text-align: center; font-weight: 750; }
 }
@@ -1805,12 +1813,24 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .ck-case.fermee { border-style: dashed; border-color: #b4c6d3; background: #f6f9fb; }
 /* Lot « réparations de l'audit » (planche RA-1) : l'étoile partie, à regagner — dorée en pointillés, comme Défi conversion. */
 .ck-case.partie { border-color: #b97f00; border-style: dashed; background: #fffdf5; }
+/* Lot « les retours » (planche R-1) : la flèche bleue de l'étoile qui revient aujourd'hui. */
+.ck-case { position: relative; }
+.ck-revient { position: absolute; top: -6px; right: -4px; width: 18px; height: 18px; display: block; pointer-events: none; }
 .ck-case.suivante { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--blue); }
 .ck-case:focus-visible { outline: 3px solid #f58220; outline-offset: 3px; }
 .ck-bas { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin: 0 -2px; padding: 10px 2px 12px; border-top: 1px solid var(--line); background: #fff; }
 .ck-jour { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-weight: 850; font-size: .95rem; cursor: pointer; }
 .ck-jour[hidden] { display: none; }
 .ck-jour em { color: var(--blue); font-style: normal; font-weight: 900; white-space: nowrap; }
+/* Lot « les retours » (planche R-2) : le nom de l'étoile au-dessus du calcul. */
+.dc-nom-etoile { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 8px; color: var(--ink); font-size: 1rem; font-weight: 800; line-height: 1.25; text-align: center; }
+.dc-nom-etoile[hidden] { display: none; }
+.dc-nom-etoile svg { flex: none; }
+/* Lot « les retours » (planche R-3) : « Encore des calculs du jour », au bilan. */
+.ck-encore-jour { display: grid; justify-items: center; width: min(100%, 420px); min-height: 52px; margin: 0 auto; padding: 8px 12px; border: 2px solid var(--blue); border-radius: 14px; background: #fff; color: var(--blue); font: inherit; font-weight: 850; font-size: 1rem; cursor: pointer; }
+.ck-encore-jour small { display: block; color: var(--muted); font-size: .8rem; font-weight: 650; }
+.ck-reviennent { margin: 0 0 -2px; color: #4a5b6e; font-size: .875rem; font-weight: 700; text-align: center; }
+.ck-reviennent[hidden] { display: none; }
 .ck-tout-ligne { margin: 0; color: var(--ink); font-weight: 850; text-align: center; line-height: 1.35; }
 .ck-tout-ligne[hidden] { display: none; }
 .ck-continuer { display: grid; justify-items: center; gap: 0; width: 100%; min-height: 58px; }
@@ -1930,7 +1950,7 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
   .ck-lignes { grid-template-columns: 1fr 1fr; gap: 12px 30px; padding: 12px 0; }
   .ck-bas { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; border-top: 1px solid var(--line); }
   .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-continuer { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }
-  .ck-bas .ck-but-jour { grid-column: 1 / -1; }
+  .ck-bas .ck-but-jour, .ck-bas .ck-reviennent { grid-column: 1 / -1; }
 }
 .seance-suite > .boutons.ck-paire, .dc-ceinture-gagnee .boutons.ck-paire { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 520px); align-items: stretch; }
 .seance-suite > .boutons.ck-paire > * { width: 100%; min-height: 52px; }

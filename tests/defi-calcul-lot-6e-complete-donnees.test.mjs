@@ -89,7 +89,7 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
     t.vu.ouvertes.forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
     assert.equal(P.etatCeintures(apres, CARTE).porte, t.vu.ceinture, "la ceinture portée");
     // Les mêmes calculs dus, aux mêmes échéances.
-    const dus = P.tirerCalculsDuJour(apres, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
+    const dus = P.tirerCalculsDuJour(apres, CARTE, {aujourdhui: jour, maximum: 999}).filter(c => c.role !== "autre").map(c => `${c.module}-${c.niveau}`).sort();
     assert.deepEqual(dus, t.vu.dus, "Mes calculs du jour");
     // Relue deux fois, par le JSON : la même.
     assert.deepEqual(P.normaliserParcours(copie(apres), {aujourdhui: jour}), apres);

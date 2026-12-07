@@ -221,7 +221,8 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
     assert.equal(etat(premier, haut).g, JOUE + 1, `${haut} : le premier calcul faux`);
     assert.equal(etat(retour(premier, haut, J23, false, true).parcours, haut).g, JOUE + 2, `${haut} : raté`);
     // Le 2e calcul juste (un accident), et le retour réussi.
-    assert.equal(etat(retour(premier, haut, J23, true, true).parcours, haut).g, JOUE + 2, `${haut} : le 2e calcul juste`);
+    // (Lot « les retours », 07/12 : le 2e calcul est la même sorte que le premier, sa carte est passée — le compteur ne bouge pas.)
+    assert.equal(etat(retour(premier, haut, J23, true, true).parcours, haut).g, JOUE + 1, `${haut} : le 2e calcul juste`);
     const monte = reussir(repris, haut, J23);
     assert.equal(etat(monte, haut).g, JOUE + 1, `${haut} : le retour réussi`);
     // Puis elle compte les gestes de la version 13, un par un.
@@ -248,7 +249,10 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
     assert.deepEqual([etat(perdues, haut).b, etat(perdues, haut).g], [0, 4], haut);
     if (etoilesVues(perdues, J23).find(e => e.cle === haut).etat !== "aGagner") return;   // fermée derrière une autre étoile perdue
     regagnees += 1;
-    assert.deepEqual([etat(tenter(perdues, haut, J23), haut).b, etat(tenter(perdues, haut, J23), haut).g], [2, JOUE + 1], `${haut} : regagnée par « Je tente »`);
+    // (Lot « les retours », 07/12 : gagnée, son compteur se cale au début d'un tour de retours — un multiple de CORE.tourDeRetour.)
+    const regagnee = etat(tenter(perdues, haut, J23), haut);
+    assert.equal(regagnee.b, 2, `${haut} : regagnée par « Je tente »`);
+    assert.ok(regagnee.g >= JOUE + 1 && regagnee.g <= JOUE + CORE.tourDeRetour(haut) && regagnee.g % CORE.tourDeRetour(haut) === 0, `${haut} : ${regagnee.g}`);
     assert.equal(etat(tenter(perdues, haut, J23, rates()), haut).g, JOUE + 1, `${haut} : « Je tente » raté`);
   });
   assert.ok(regagnees >= 1, `des moitiés du haut perdues sont à regagner (${regagnees})`);
@@ -272,7 +276,9 @@ test("le compteur d'une moitié du haut : reporté d'avant, 4 999 au plus ; au p
   // « tests retirés » du lot.)
   // « Je tente » réussi : 5 001 aussi.
   const tentee = P.appliquerTentative(neuf, Object.assign(de(hauteOuverte), {reponses: justes()}), Object.assign(o(J20), {seance: false}));
-  assert.deepEqual([etat(tentee.parcours, hauteOuverte).b > 0, etat(tentee.parcours, hauteOuverte).g], [true, JOUE + 1], `${hauteOuverte} : gagnée par « Je tente »`);
+  // (Lot « les retours » : gagnée, le compteur se cale au début d'un tour de retours.)
+  const tour = CORE.tourDeRetour(hauteOuverte);
+  assert.deepEqual([etat(tentee.parcours, hauteOuverte).b > 0, etat(tentee.parcours, hauteOuverte).g], [true, Math.ceil((JOUE + 1) / tour) * tour], `${hauteOuverte} : gagnée par « Je tente »`);
 });
 
 // --------------------------------------------- la check-list du modèle commun

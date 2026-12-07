@@ -119,7 +119,7 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
     // Lot correctif du 29/11 : le bilan d'un « Je tente » raté, « Je retente », « On fait une pause ».
     "Pas encore.", "Je retente", "On fait une pause", "Une autre étoile",
     "Je recopie cela dans mon cahier.", "Suivi · travail gardé ici", "C’est toujours toi", "Nouveau",
-    "Mode professeur", "rien n’est enregistré", "Un autre, pour vérifier.", "Je ne sais pas", "Page ancienne : recharge la page."].forEach(mot => assert.ok(page.includes(mot), mot));
+    "Mode professeur", "rien n’est enregistré", "Un autre pareil, pour vérifier.", "Je ne sais pas", "Page ancienne : recharge la page."].forEach(mot => assert.ok(page.includes(mot), mot));
   // Partis avec l'ancien accueil (lot K1).
   ["Ma séance du jour", "Puis j’avance dans mon parcours", "Refaire une séance", "fois cette semaine", "Module solide ★ !"]
     .forEach(mot => assert.ok(!page.includes(mot), `« ${mot} » est parti`));
@@ -259,5 +259,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261206-6/);
+  assert.match(page, /defi_calcul\.css\?v=20261207-1/);
 });

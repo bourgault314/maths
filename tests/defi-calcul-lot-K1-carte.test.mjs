@@ -370,15 +370,18 @@ test("la même étoile perdue trois fois : « à voir en classe » — signalée
 test("G2 — le 2e calcul n'est jamais perdu : la page fermée entre les deux, il est reposé, même seul, même le lendemain, même sur un autre appareil", () => {
   const depart = tenir(["A10-1"], {b: 3, e: J});
   let p = P.ouvrirSeance(depart, CARTE, {aujourdhui: J, alea: .3});
-  assert.equal(P.etatSeance(p, CARTE, {aujourdhui: J}).obligatoire, 1);
+  // (Lot « les retours » : le paquet compte des points, ses autres sortes comprises.)
+  assert.ok(P.etatSeance(p, CARTE, {aujourdhui: J}).obligatoire >= 1);
   p = retour(p, "A10-1", false).parcours;
   // La page est fermée et rouverte : le parcours est relu tel qu'enregistré.
   p = P.normaliserParcours(JSON.parse(JSON.stringify(p)), {aujourdhui: J});
   const etatS = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.deepEqual([etatS.obligatoire, etatS.continuer], [1, {type: "paquet", calculs: 1, raison: "obligatoire"}], "Mes calculs du jour sont toujours là, pour ce seul calcul");
+  assert.deepEqual([etatS.continuer.type, etatS.continuer.raison], ["paquet", "obligatoire"], "Mes calculs du jour sont toujours là");
+  assert.ok(etatS.obligatoire >= 1);
   // (Correctif K1 : `premierLe`, le jour où le premier calcul a été posé — la page en repose un AUTRE.)
   // (Lot P1 : `sorte`, celle du premier calcul — 0 ici, l'appelant ne l'a pas donnée.)
-  assert.deepEqual(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J}), [{module: "A10", niveau: 1, du: true, second: true, premierLe: J, premierRetour: false, sorte: 0}]);
+  const tire = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J});
+  assert.deepEqual(tire.map(t => ({module: t.module, niveau: t.niveau, du: t.du, second: t.second, premierLe: t.premierLe, premierRetour: t.premierRetour, sorte: t.sorte})), [{module: "A10", niveau: 1, du: true, second: true, premierLe: J, premierRetour: false, sorte: 0}]);
   // Le lendemain, sans y être revenu : c'est encore son 2e calcul.
   assert.deepEqual(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: plus(1)}).map(c => c.second), [true]);
   // Sur un autre appareil, qui avait la copie d'avant le faux.
@@ -387,75 +390,10 @@ test("G2 — le 2e calcul n'est jamais perdu : la page fermée entre les deux, i
   }
   // Avec d'autres étoiles dues : le 2e calcul passe en premier.
   const deux = retour(tenir(["A1-1", "A10-1"], {b: 3, e: plus(-2)}), "A10-1", false).parcours;
-  assert.deepEqual(P.tirerCalculsDuJour(deux, CARTE, {aujourdhui: J}).map(c => [cle(c), c.second]), [["A10-1", true], ["A1-1", false]]);
+  assert.deepEqual(P.tirerCalculsDuJour(deux, CARTE, {aujourdhui: J}).filter(c => c.role !== "autre").map(c => [cle(c), c.second]), [["A10-1", true], ["A1-1", false]]);
 });
 
 // ------------------------------------------------------------ les paquets
-
-test("Mes calculs du jour par paquets de 10 : les plus anciennes d'abord, « encore N », ce qui n'est pas fait reste dû", () => {
-  assert.deepEqual(P.SEUILS.jour, {paquet: 10, retard: 3, lentMs: 5000});
-  // (Lot K1b : le premier étage n'a plus que 14 étoiles — 25 étoiles tenues, sur le CP et le CE1.)
-  const cles = [...duEtage(1), ...duEtage(2)].slice(0, 25);
-  let p = P.creerParcours();
-  cles.forEach((k, i) => poser(p, k, {b: 2 + (i % 3), e: plus(-(i % 4))}));
-  p = P.normaliserParcours(p, {aujourdhui: J});
-  let s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.deepEqual([s.ouverte, s.obligatoire, s.encore], [false, 10, 15], "avant « Commencer » : « Avant : tes 10 calculs du jour. »");
-  p = P.ouvrirSeance(p, CARTE, {aujourdhui: J, alea: .2});
-  const paquet = P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J});
-  assert.equal(paquet.length, 10);
-  const echeances = paquet.map(c => p.modules[c.module].e[c.niveau - 1]);
-  assert.deepEqual(echeances, [...echeances].sort(), "les plus anciennes d'abord");
-  assert.ok(echeances.every(e => e <= plus(-2)), "les 10 plus en retard");
-  // Trois calculs, puis la page est fermée : il reste 7 du paquet obligé.
-  paquet.slice(0, 3).forEach(c => { p = retour(p, cle(c), true).parcours; });
-  s = P.etatSeance(P.normaliserParcours(JSON.parse(JSON.stringify(p))), CARTE, {aujourdhui: J});
-  assert.deepEqual([s.obligatoire, s.paquet, s.encore, s.continuer.raison], [7, 7, 15, "obligatoire"]);
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J}).length, 7, "le paquet ne se regonfle pas");
-  paquet.slice(3).forEach(c => { p = retour(p, cle(c), true).parcours; });
-  let fin = P.terminerCalculsDuJour(p, {aujourdhui: J, carte: CARTE});
-  assert.deepEqual([fin.finie, fin.encore], [false, 15]);
-  p = fin.parcours;
-  s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.deepEqual([s.obligatoire, s.paquet, s.encore], [0, 0, 15], "le premier paquet fait, la carte ; le bouton dit « encore 15 »");
-  // « Mes calculs du jour : encore 15 » : un paquet de 10, pas obligé.
-  p = P.commencerPaquet(p, CARTE, {aujourdhui: J});
-  s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.deepEqual([s.obligatoire, s.paquet, s.encore, s.continuer], [0, 10, 5, {type: "paquet", calculs: 10, raison: "encours"}]);
-  P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J}).forEach(c => { p = retour(p, cle(c), true).parcours; });
-  p = P.terminerCalculsDuJour(p, {aujourdhui: J, carte: CARTE}).parcours;
-  // Les 5 dernières ne sont pas faites : elles restent dues demain.
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: plus(1), maximum: 999}).filter(c => p.modules[c.module].e[c.niveau - 1] <= J).length, 5);
-});
-
-test("une 2e séance le même jour ne refait pas Mes calculs du jour ; « Continuer » propose le paquet suivant dès 3 jours de retard", () => {
-  let p = tenir(duEtage(1).slice(0, 14), {b: 3, e: J});
-  p = P.ouvrirSeance(p, CARTE, {aujourdhui: J, alea: .2});
-  P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J}).forEach(c => { p = retour(p, cle(c), true).parcours; });
-  p = P.terminerCalculsDuJour(p, {aujourdhui: J, carte: CARTE}).parcours;
-  p = P.fermerSeance(p, CARTE, {aujourdhui: J, force: true}).parcours;
-  assert.equal(p.seances.length, 1);
-  p = P.ouvrirSeance(p, CARTE, {aujourdhui: J, alea: .6});
-  let s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.deepEqual([s.finies, s.obligatoire, s.encore, s.continuer.type], [1, 0, 4, "etoile"], "pas de paquet obligé à la 2e séance : la carte, et le bouton « encore 4 »");
-  // Quatorze étoiles en retard de 3 jours : le paquet obligé, puis
-  // « Continuer » propose le reste avant une nouvelle étoile.
-  const tard = plus(5);
-  p = tenir(duEtage(1).slice(0, 14), {b: 3, e: plus(2)});
-  p = P.ouvrirSeance(p, CARTE, {aujourdhui: tard, alea: .7});
-  s = P.etatSeance(p, CARTE, {aujourdhui: tard});
-  assert.deepEqual([s.obligatoire, s.encore, s.continuer.raison], [10, 4, "obligatoire"]);
-  P.tirerCalculsDuJour(p, CARTE, {aujourdhui: tard}).forEach(c => { p = retour(p, cle(c), true, tard).parcours; });
-  p = P.terminerCalculsDuJour(p, {aujourdhui: tard, carte: CARTE}).parcours;
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: tard, maximum: 999}).length, 4);
-  assert.deepEqual(P.continuer(p, CARTE, {aujourdhui: tard}), {type: "paquet", calculs: 4, raison: "retard"}, "3 jours de retard : le paquet passe avant une nouvelle étoile");
-  // Deux jours de retard seulement : après le paquet obligé, la carte d'abord.
-  let q = P.ouvrirSeance(tenir(duEtage(1).slice(0, 14), {b: 3, e: plus(3)}), CARTE, {aujourdhui: tard, alea: .7});
-  P.tirerCalculsDuJour(q, CARTE, {aujourdhui: tard}).forEach(c => { q = retour(q, cle(c), true, tard).parcours; });
-  q = P.terminerCalculsDuJour(q, {aujourdhui: tard, carte: CARTE}).parcours;
-  assert.deepEqual([P.etatSeance(q, CARTE, {aujourdhui: tard}).encore, P.continuer(q, CARTE, {aujourdhui: tard}).type], [4, "etoile"]);
-  assert.equal(P.continuer(p, CARTE, {aujourdhui: tard, sansPaquet: true}).type, "etoile", "le but du jour reste une étoile");
-});
 
 // ------------------------------------------------------------ la porte, la ceinture
 
@@ -542,8 +480,8 @@ test("le réglage du professeur : rien au-delà ; une étoile gagnée au-dessus 
   const regle = {aujourdhui: J, palier: 1};
   const carte = P.carteEleve(p, CARTE, regle);
   assert.deepEqual(carte.etages.map(e => e.etage), [1], "l'étage 2 n'est pas montré");
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, Object.assign({maximum: 999}, regle)).length, 20, "seules les étoiles du réglage reviennent");
-  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J, maximum: 999}).length, 23);
+  assert.equal(P.tirerCalculsDuJour(p, CARTE, Object.assign({maximum: 999}, regle)).filter(c => c.role !== "autre").length, 20, "seules les étoiles du réglage reviennent");
+  assert.equal(P.tirerCalculsDuJour(p, CARTE, {aujourdhui: J, maximum: 999}).filter(c => c.role !== "autre").length, 23);
   assert.equal(p.modules[de(cm1[0]).module].b[de(cm1[0]).niveau - 1], 3, "elle garde son étoile");
   assert.equal(tenter(p, cm1[3], justes(), J, false).reussi, true);
   assert.equal(P.appliquerTentative(p, Object.assign(de(cm1[3]), {reponses: justes()}), {aujourdhui: J, carte: CARTE, palier: 1}).refuse, "fermee", "au-dessus du réglage : fermé");

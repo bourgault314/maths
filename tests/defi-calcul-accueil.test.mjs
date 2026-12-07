@@ -83,7 +83,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261206-6/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261207-1/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {
@@ -118,7 +118,7 @@ test("« Mode professeur » : pour le visiteur sans code seulement, sur la ligne
   assert.ok(bas.includes('id="acc-prof"'), "sur la ligne des liens");
   assert.match(corps(PAGE, "renderCarte"), /\$\("acc-prof"\)\.hidden = !peutEffacer\(\);/);
   // L'élève à code n'entre jamais en mode professeur, même par l'adresse.
-  assert.match(PAGE, /const MODE_PROF = !eleveDansOnglet && \(REQUETE\.get\("prof"\) === "1" \|\| cleProfDansOnglet\(\)\);/);
+  assert.match(PAGE, /const MODE_PROF = !eleveDansOnglet && !ESSAI_DEMANDE && \(REQUETE\.get\("prof"\) === "1" \|\| cleProfDansOnglet\(\)\);/);
   // La pilule du professeur : sur la carte.
   assert.match(corps(PAGE, "majPilule"), /\$\("prof-pilule"\)\.hidden = !\(MODE_PROF && name === ACCUEIL\);/);
 });

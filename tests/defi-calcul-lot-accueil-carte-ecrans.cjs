@@ -201,7 +201,7 @@ async function cas(n, f) {
         assert.equal(a.prof, nom === "visiteur", `${nom} : « Mode professeur »`);
         assert.equal(a.pilule, nom === "prof", `${nom} : la pilule du professeur`);
         assert.equal(a.effacer, false, `${nom} : rien à effacer sur un appareil vide`);
-        if (nom === "avance") assert.equal(await texte(s.page, "#carte-continuer small"), `Avant : tes ${S_AVANCE.obligatoire} calculs du jour.`);
+        if (nom === "avance") assert.equal(await texte(s.page, "#carte-continuer small"), `Avant : tes calculs du jour, ${Math.max(1, Math.round(S_AVANCE.obligatoire / 30 * 4))} minute${Math.max(1, Math.round(S_AVANCE.obligatoire / 30 * 4)) > 1 ? "s" : ""} environ.`);
         await tient(s.page, largeur, hauteur, `arrivée ${nom}`);
         await photo(s.page, `${f}-01-arrivee-${nom}`);
         assert.deepEqual(s.erreurs, [], nom);

@@ -635,7 +635,20 @@
     // le paquet suivant dès qu'une étoile a 3 jours de retard. Pour un
     // niveau « par cœur », un calcul juste au-delà de 5 s ne fait pas
     // monter (et ne fait jamais perdre l'étoile).
-    jour: Object.freeze({paquet: 10, retard: 3, lentMs: 5000}),
+    // Lot « les retours » (07/12/2026, la règle des retours du 06/12,
+    // `vision-finale\REGLE-DES-RETOURS.md`, choix de Gwenaël) : le paquet se
+    // compte en POINTS, `paquet` (30) au plus — un calcul vaut 1 point, `dur`
+    // (2) à partir de l'étage `etageDur` (la 5e, la 4e et au-delà). Le 2e
+    // calcul après une erreur ne compte pas. L'ordre : les sortes ratées
+    // (et un 2e calcul qui attend), puis le calcul qui compte de chaque étoile
+    // revenue (la plus en retard d'abord), puis les AUTRES SORTES de ces
+    // étoiles, celles qui attendent depuis le plus longtemps d'abord ; ce qui
+    // ne rentre pas attend le lendemain. `depuis` : le jour du lot — les
+    // étoiles dont le dernier geste réglé est d'avant n'ont pas d'autres
+    // sortes en attente (leur tour n'a pas commencé). `retard` ne sert plus
+    // qu'à compter (« Continuer » ne relance plus de paquet : « Encore des
+    // calculs du jour », au choix de l'élève).
+    jour: Object.freeze({paquet: 30, dur: 2, etageDur: 7, retard: 3, lentMs: 5000, depuis: "2026-12-07", autresParEtoile: 3}),
     // « Tente toute la ceinture » : 12 calculs (le dernier niveau de chaque
     // module dans l'étage, les derniers de l'ordre de la carte). Un faux
     // permis : tout l'étage est gagné ; sinon les modules dont le calcul est
@@ -1719,6 +1732,12 @@
   }
   // Lot V1 : le nombre de calculs du « Je tente » d'une étoile (6 quand la
   // carte ne le dit pas), et ce qu'il faut pour la gagner.
+  // Lot « les retours » : les cartes d'un tour des retours (CORE.tourDeRetour,
+  // donné par la carte, `tours`) ; 1 : rien d'autre que le calcul qui compte.
+  function tourDeCarte(carte, id, niveau) {
+    const fiche = ficheCarte(carte, id);
+    return fiche && Array.isArray(fiche.tours) ? entier(fiche.tours[niveau - 1], 1, SEUILS.sortes, 1) : 1;
+  }
   function calculsDeTentative(carte, id, niveau) {
     const fiche = ficheCarte(carte, id);
     return fiche && Array.isArray(fiche.tentes) ? entier(fiche.tentes[niveau - 1], SEUILS.tente.auMoins, SEUILS.tente.maximum, SEUILS.tente.calculs) : SEUILS.tente.calculs;
@@ -1761,7 +1780,7 @@
       const cle = `${id}-${niveau}`;
       if (!etage || etage > SEUILS.ceintures.nombre || etoiles.has(cle)) return;
       const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau), tables: tableDe(carte, id, niveau),
-        ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
+        tour: tourDeCarte(carte, id, niveau), ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
       etoiles.set(cle, etoile);
       ordre.push(etoile);
     });
@@ -2170,32 +2189,142 @@
       || p.boite - q.boite || p.etoile.rang - q.etoile.rang);
   }
 
-  // Le paquet à jouer maintenant : `maximum` étoiles dues au plus (10 par
-  // défaut ; dans une séance qui a un paquet en cours, ce qu'il en reste).
-  // [{module, niveau, du: true, second, premierLe, premierRetour}] —
-  // `second` : c'est son 2e calcul qui est attendu (un calcul d'une autre
-  // sorte que le premier ; `premierLe` : le jour où le premier a été posé,
-  // pour que la page le retrouve) ; `premierRetour` : un exemple résolu
-  // d'abord (lot C3).
-  function tirerCalculsDuJour(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, maximum = null} = {}) {
-    const p = normaliserParcours(parcours, {aujourdhui});
-    const dues = etoilesDues(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier));
-    const enCours = seanceOuverte(p, aujourdhui) ? p.seance.p[PLAN.paquet] : 0;
-    const nombre = Number.isInteger(maximum) && maximum > 0 ? maximum : enCours || SEUILS.jour.paquet;
-    // Lot P1 : plus d'exemple résolu avant un premier retour (`premierRetour`
-    // vaut toujours false : l'élève se souvient, il ne recopie pas) ; `sorte` :
-    // la sorte du calcul à poser (celle qui a été ratée la dernière fois, ou
-    // au premier calcul de ce retour ; 0 : au choix de la page).
-    return dues.slice(0, nombre).map(c => ({module: c.etoile.module, niveau: c.etoile.niveau, du: true, second: c.second, premierLe: c.premierLe, premierRetour: false, sorte: c.sorte}));
+  // Lot « les retours » (07/12/2026, la règle des retours du 06/12) — ce que
+  // valent les calculs d'une étoile dans le paquet : 1 point, 2 à partir de
+  // l'étage de la 5e.
+  function pointsDe(etoile) {
+    return etoile && etoile.etage >= SEUILS.jour.etageDur ? SEUILS.jour.dur : 1;
+  }
+  // Le TOUR des retours d'une étoile (point 5 de la règle) : son compteur `g`
+  // est la carte du paquet de retours (CORE.calculDeRetour) ; chaque calcul
+  // posé (le calcul qui compte, ou une autre sorte) fait monter `g` d'un cran
+  // (le 2e calcul après une erreur, non : c'est la même sorte). Un tour =
+  // `tour` cartes alignées (de k × tour à (k + 1) × tour − 1) : toutes les
+  // sortes y passent. Ce qui reste du tour en cours à partir de la carte `g`.
+  const resteDuTour = (g, tour) => (tour > 1 ? (tour - (g % tour)) % tour : 0);
+  // Au gain (et après le premier retour) : le tour suivant commence — rien
+  // ne reste en attente.
+  function alignerTour(ligne, index, tour) {
+    if (!(tour > 1)) return;
+    const reste = resteDuTour(ligne.g[index], tour);
+    if (reste && ligne.g[index] + reste <= SEUILS.compteur) ligne.g[index] += reste;
+  }
+  // Les autres sortes d'une étoile tenue, à poser : {depart, reste, depuis}
+  // — les cartes `depart`, `depart + 1`… (`reste` en tout), en attente
+  // depuis `depuis` ; null : aucune. Une étoile revenue aujourd'hui (son
+  // calcul qui compte est la carte `g`) : les cartes après lui. Une étoile
+  // qui ne revient pas : ce qui reste de son tour, si son dernier geste réglé
+  // date du lot ou d'après. Rien pour une étoile dont un 2e calcul attend,
+  // dont une sorte ratée revient, ni pour son premier retour (3 calculs).
+  function autresSortes(ligne, etoile, aujourdhui) {
+    const i = etoile.index;
+    if (!tenue(ligne, i) || (ligne.x[i] & (X_SECOND | X_RATE)) || sorteDe(ligne, i) || !(etoile.tour > 1)) return null;
+    const due = Boolean(ligne.e[i]) && ligne.e[i] <= aujourdhui;
+    if (due) {
+      if (estPremierRetour(ligne.b[i], false, ligne.w[i])) return null;
+      const depart = ligne.g[i] + 1;
+      const reste = resteDuTour(depart, etoile.tour);
+      return reste ? {depart, reste, depuis: aujourdhui, due} : null;
+    }
+    if (!ligne.w[i] || jourDeW(ligne.w[i]) < indexDuJour(SEUILS.jour.depuis)) return null;
+    const reste = resteDuTour(ligne.g[i], etoile.tour);
+    return reste ? {depart: ligne.g[i], reste, depuis: ajouterJours(JOUR_ZERO, jourDeW(ligne.w[i])), due} : null;
   }
 
-  // Combien d'étoiles sont dues (« Mes calculs du jour : encore 14 »), et
-  // combien ont 3 jours de retard ou plus.
+  // Le paquet du jour (lot « les retours ») : `points` points au plus, dans
+  // l'ordre de la règle. Chaque élément :
+  //   {module, niveau, role, points, carte, sorte, second, premierLe, premier}
+  //   role     "rate" (un 2e calcul qui attend, ou une sorte ratée qui
+  //            revient), "compte" (le calcul qui compte d'une étoile
+  //            revenue), "autre" (une autre sorte : ne fait jamais monter) ;
+  //   carte    le compteur à donner à CORE.calculDeRetour ;
+  //   premier  le premier retour d'une étoile apprise (3 calculs) ;
+  //   points   ce que l'élément coûte (le premier retour : 3 calculs).
+  // Rend aussi `disponibles` : les points de tout ce qui pourrait se jouer
+  // aujourd'hui (le paquet compris) — « Encore » se propose tant qu'il en
+  // reste après le paquet.
+  function composerPaquet(parcours, plan, aujourdhui, reglage, points = SEUILS.jour.paquet) {
+    const budget0 = Math.max(0, Math.floor(points));
+    const elements = [];
+    const autres = [];
+    let disponibles = 0;
+    const premierCalculs = SEUILS.retour.premierCalculs;
+    etoilesDues(parcours, plan, aujourdhui, reglage).forEach(c => {
+      const ligne = parcours.modules[c.etoile.module];
+      const i = c.etoile.index;
+      const premier = !c.second && estPremierRetour(ligne.b[i], false, ligne.w[i]);
+      const pts = pointsDe(c.etoile) * (premier ? premierCalculs : 1);
+      const rate = c.second || Boolean(c.sorte) || Boolean(ligne.x[i] & X_RATE);
+      elements.push({etoile: c.etoile, module: c.etoile.module, niveau: c.etoile.niveau, role: rate ? "rate" : "compte", points: pts, carte: ligne.g[i],
+        sorte: c.sorte, second: c.second, premierLe: c.premierLe, premier});
+    });
+    // (Les ratés d'abord : etoilesDues met le 2e calcul en tête, puis les
+    // plus en retard.)
+    elements.sort((a, b) => Number(b.role === "rate") - Number(a.role === "rate"));
+    plan.ordre.forEach(etoile => {
+      if (etoile.etage > reglage) return;
+      const ligne = parcours.modules[etoile.module];
+      if (!ligne) return;
+      const a = autresSortes(ligne, etoile, aujourdhui);
+      if (a) autres.push(Object.assign({etoile}, a));
+    });
+    let budget = budget0;
+    const pris = [];
+    const comptees = new Set();
+    elements.forEach(e => {
+      disponibles += e.points;
+      if (e.points <= budget) { budget -= e.points; pris.push(e); comptees.add(e.etoile.cle); }
+    });
+    // Les autres sortes : les plus anciennes d'abord ; le même jour, chacune
+    // son tour, étoile après étoile (une carte par étoile à chaque tour).
+    // Celles d'une étoile revenue aujourd'hui seulement si son calcul qui
+    // compte est dans le paquet.
+    const files = autres.filter(a => !a.due || comptees.has(a.etoile.cle));
+    files.forEach(a => { disponibles += a.reste * pointsDe(a.etoile); });
+    const jours = [...new Set(files.map(a => a.depuis))].sort();
+    // (Étude des profils du 07/12, choix de Gwenaël : 3 autres sortes au
+    // plus par étoile dans un paquet — une table ne revient plus 8 fois de
+    // suite ; le reste de son tour attend le paquet suivant.)
+    const maxi = SEUILS.jour.autresParEtoile;
+    jours.forEach(jour => {
+      const groupe = files.filter(a => a.depuis === jour).map(a => Object.assign({}, a, {reste: Math.min(a.reste, maxi)}));
+      for (let k = 0; budget > 0 && groupe.some(a => k < a.reste); k += 1) {
+        groupe.forEach(a => {
+          const pts = pointsDe(a.etoile);
+          if (k >= a.reste || pts > budget) return;
+          budget -= pts;
+          pris.push({etoile: a.etoile, module: a.etoile.module, niveau: a.etoile.niveau, role: "autre", points: pts, carte: a.depart + k,
+            sorte: 0, second: false, premierLe: null, premier: false});
+        });
+      }
+    });
+    return {elements: pris, points: budget0 - budget, disponibles};
+  }
+
+  // Le paquet à jouer maintenant (lot « les retours ») : `maximum` points au
+  // plus (30 par défaut ; dans une séance qui a un paquet en cours, ce qu'il
+  // en reste). [{module, niveau, du: true, role, points, carte, second,
+  // premierLe, premier, premierRetour: false, sorte}] — voir composerPaquet.
+  function tirerCalculsDuJour(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, maximum = null} = {}) {
+    const p = normaliserParcours(parcours, {aujourdhui});
+    const enCours = seanceOuverte(p, aujourdhui) ? p.seance.p[PLAN.paquet] : 0;
+    const points = Number.isInteger(maximum) && maximum > 0 ? maximum : enCours || SEUILS.jour.paquet;
+    return composerPaquet(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), points).elements
+      .map(e => ({module: e.module, niveau: e.niveau, du: true, role: e.role, points: e.points, carte: e.carte, second: e.second, premierLe: e.premierLe,
+        premier: e.premier, premierRetour: false, sorte: e.sorte}));
+  }
+
+  // Combien d'étoiles reviennent aujourd'hui (`dues`), combien ont 3 jours de
+  // retard ou plus, et ce qui se joue encore en POINTS (`points` : tout ce
+  // qui pourrait se jouer aujourd'hui, les autres sortes comprises ; un
+  // paquet en prend 30 au plus).
   function compterDues(parcours, plan, aujourdhui, reglage) {
     const dues = etoilesDues(parcours, plan, aujourdhui, reglage);
     const limite = ajouterJours(aujourdhui, -SEUILS.jour.retard);
-    return {dues: dues.length, enRetard: dues.filter(c => c.echeance <= limite).length};
+    const paquet = composerPaquet(parcours, plan, aujourdhui, reglage, SEUILS.jour.paquet);
+    return {dues: dues.length, enRetard: dues.filter(c => c.echeance <= limite).length, points: paquet.disponibles, paquet: paquet.points};
   }
+
 
   // ------------------------------------------------------------------ la séance
 
@@ -2244,8 +2373,9 @@
     const p = planVide();
     p[PLAN.ouverte] = 1;
     p[PLAN.minutes] = minutesDeSeance(minutes);
-    const dues = aujourdhuiFinie(copie, aujourdhui) ? 0 : compterDues(copie, plan, aujourdhui, reglage).dues;
-    if (dues) { p[PLAN.obligatoire] = 1; p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, dues); }
+    // (Lot « les retours » : le paquet en points, 30 au plus.)
+    const paquet = aujourdhuiFinie(copie, aujourdhui) ? 0 : compterDues(copie, plan, aujourdhui, reglage).paquet;
+    if (paquet) { p[PLAN.obligatoire] = 1; p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, paquet); }
     // (Une identité déjà prise par une séance finie ce jour-là : la suivante.)
     let identite = identiteNeuve(alea);
     while (seanceAuJournal(copie, aujourdhui, identite)) identite = identite % IDENTITE_MAX + 1;
@@ -2274,7 +2404,7 @@
   // Ce qui reste du paquet en cours : jamais plus que ce qui est dû.
   function resteDuPaquet(parcours, plan, aujourdhui, reglage) {
     if (!seanceOuverte(parcours, aujourdhui) || !parcours.seance.p[PLAN.paquet]) return 0;
-    return Math.min(parcours.seance.p[PLAN.paquet], compterDues(parcours, plan, aujourdhui, reglage).dues);
+    return Math.min(parcours.seance.p[PLAN.paquet], compterDues(parcours, plan, aujourdhui, reglage).points);
   }
 
   // Une étape de la carte peut-elle commencer ? La première d'une séance,
@@ -2350,8 +2480,10 @@
       if (reste) return {type: "paquet", calculs: reste, raison: parcours.seance.p[PLAN.obligatoire] ? "obligatoire" : "encours"};
       const compte = compterDues(parcours, plan, aujourdhui, reglage);
       // Avant « Commencer » : le premier paquet de la première séance du jour.
-      if (!seanceOuverte(parcours, aujourdhui) && !aujourdhuiFinie(parcours, aujourdhui) && compte.dues) return {type: "paquet", calculs: Math.min(SEUILS.jour.paquet, compte.dues), raison: "obligatoire"};
-      if (compte.enRetard && !tempsPasse(parcours, aujourdhui)) return {type: "paquet", calculs: Math.min(SEUILS.jour.paquet, compte.dues), raison: "retard"};
+      // (Lot « les retours », règle 8 : après le paquet, rien n'est imposé —
+      // plus de paquet relancé pour un retard ; « Encore des calculs du
+      // jour » est au choix de l'élève. `calculs` : des points.)
+      if (!seanceOuverte(parcours, aujourdhui) && !aujourdhuiFinie(parcours, aujourdhui) && compte.paquet) return {type: "paquet", calculs: compte.paquet, raison: "obligatoire"};
     }
     let enCours = null;
     let aRegagner = null;
@@ -2440,7 +2572,7 @@
     if (resteDuPaquet(parcours, plan, aujourdhui, reglage)) return true;
     if (continuerSur(parcours, plan, aujourdhui, reglage).type !== "rien") return true;
     if (!tientDansLeTemps(parcours, "tente", aujourdhui)) return false;
-    return Boolean(compterDues(parcours, plan, aujourdhui, reglage).dues) && !tempsPasse(parcours, aujourdhui);
+    return Boolean(compterDues(parcours, plan, aujourdhui, reglage).points) && !tempsPasse(parcours, aujourdhui);
   }
 
   // Où en est la séance, pour l'accueil et la carte :
@@ -2463,7 +2595,7 @@
     const ouverte = seanceOuverte(p, aujourdhui);
     const compte = compterDues(p, plan, aujourdhui, reglage);
     const reste = resteDuPaquet(p, plan, aujourdhui, reglage);
-    const premier = !ouverte && !aujourdhuiFinie(p, aujourdhui) ? Math.min(SEUILS.jour.paquet, compte.dues) : 0;
+    const premier = !ouverte && !aujourdhuiFinie(p, aujourdhui) ? compte.paquet : 0;
     const obligatoire = ouverte ? (p.seance.p[PLAN.obligatoire] ? reste : 0) : premier;
     const paquet = ouverte ? reste : premier;
     return {
@@ -2474,7 +2606,10 @@
       etape: ouverte ? p.seance.etape : 0,
       obligatoire,
       paquet,
-      encore: compte.dues - paquet,
+      // (Lot « les retours » : en points — ce qui se joue encore aujourd'hui
+      // après le paquet ; `reviennent` : les étoiles qui reviennent.)
+      encore: Math.max(0, compte.points - paquet),
+      reviennent: compte.dues,
       continuer: continuerSur(p, plan, aujourdhui, reglage, false, sauf),
       but: continuerSur(p, plan, aujourdhui, reglage, true, sauf),
       tempsPasse: ouverte && !tientDansLeTemps(p, "tente", aujourdhui),
@@ -2594,8 +2729,7 @@
     const reglage = palierDeSeance(palier);
     if (!seanceOuverte(copie, aujourdhui)) ouvrir(copie, plan, aujourdhui, minutesDeSeance(copie.seance.p[PLAN.minutes]), reglage, null);
     if (resteDuPaquet(copie, plan, aujourdhui, reglage)) return copie;
-    const dues = compterDues(copie, plan, aujourdhui, reglage).dues;
-    copie.seance.p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, dues);
+    copie.seance.p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, compterDues(copie, plan, aujourdhui, reglage).paquet);
     copie.seance.p[PLAN.obligatoire] = 0;
     marquerSeance(copie);
     return copie;
@@ -2611,11 +2745,11 @@
     const reglage = palierDeSeance(palier);
     const ceintures = gagnerCeintures(copie, carte, aujourdhui, reglage);
     // Sans séance ouverte, il n'y a pas d'étape à compter.
-    if (copie.seance.p[PLAN.ouverte] !== 1) return {parcours: copie, finie: false, encore: compterDues(copie, plan, aujourdhui, reglage).dues, ceintures};
+    if (copie.seance.p[PLAN.ouverte] !== 1) return {parcours: copie, finie: false, encore: compterDues(copie, plan, aujourdhui, reglage).points, ceintures};
     copie.seance.p[PLAN.paquet] = 0;
     copie.seance.p[PLAN.obligatoire] = 0;
     const finie = avancerSeance(copie, plan, aujourdhui, reglage, false);
-    return {parcours: copie, finie, encore: compterDues(copie, plan, aujourdhui, reglage).dues, ceintures};
+    return {parcours: copie, finie, encore: compterDues(copie, plan, aujourdhui, reglage).points, ceintures};
   }
 
   // ---------------------------------------------------------- apprendre, s'entraîner
@@ -2870,7 +3004,9 @@
   // retour le lendemain ; `duPremierCoup` (lot P1, choix de Gwenaël du
   // 27/11) : gagnée du premier coup à « Je tente », en boîte 4, premier
   // retour au bout de 7 jours. `lecon` : par J'apprends (sa leçon est faite).
-  function gagner(id, ligne, index, aujourdhui, {lecon = false, duPremierCoup = false} = {}) {
+  // Lot « les retours » : `tour` (tourDeCarte) — le tour des retours repart
+  // au début (rien en attente).
+  function gagner(id, ligne, index, aujourdhui, {lecon = false, duPremierCoup = false, tour = 1} = {}) {
     const boite = duPremierCoup ? SEUILS.revision.duPremierCoup : SEUILS.revision.entree;
     ligne.b[index] = boite;
     ligne.e[index] = echeanceDeBoite(boite, aujourdhui);
@@ -2888,6 +3024,7 @@
     const regagnee = ligne.w[index] > 0 && jourDeW(ligne.w[index]) >= indexDuJour(aujourdhui);
     poserW(ligne, index, aujourdhui, regagnee ? RANG.regagnee : RANG.regle);
     marquer(id, ligne, index);
+    alignerTour(ligne, index, tour);
   }
 
   // L'étoile est perdue : elle sort des boîtes et se regagne comme une
@@ -3094,7 +3231,7 @@
       // reprise est `seul`) compte au journal comme avant celles de
       // J'apprends, `nouveautes` ; sinon, `prouvees`.)
       const apresLecon = repriseDe(ligne, n - 1) === REPRISE.seul;
-      gagner(id, ligne, n - 1, aujourdhui, {duPremierCoup});
+      gagner(id, ligne, n - 1, aujourdhui, {duPremierCoup, tour: carte ? tourDeCarte(carte, id, n) : 1});
       evenements.push({type: "gagnee", module: id, niveau: n, par: "tente", duPremierCoup, retour: ligne.e[n - 1]});
       if (seance) compterEnCours(copie, apresLecon ? EN_COURS.nouveautes : EN_COURS.prouvees, 1, source);
     } else {
@@ -3242,12 +3379,23 @@
     const premier = estPremierRetour(boite, attendu, avant.w[index]) && retour.premier && typeof retour.premier === "object"
       ? {calculs: entier(retour.premier.calculs, 1, SEUILS.retour.premierCalculs, SEUILS.retour.premierCalculs), faux: entier(retour.premier.faux, 0, SEUILS.retour.premierCalculs)} : null;
     const juste = premier ? premier.faux < SEUILS.retour.premierFaux : retour.juste === true;
+    // Lot « les retours » : ce que coûte ce calcul dans le paquet (pointsDe ;
+    // le premier retour, ses 3 calculs), décompté à la PREMIÈRE réponse — le
+    // 2e calcul après une erreur ne coûte rien.
+    const etoileCarte = carte ? planDeCarte(carte).etoiles.get(`${id}-${index + 1}`) : null;
+    const prix = pointsDe(etoileCarte) * (premier ? premier.calculs : 1);
+    const tour = etoileCarte ? etoileCarte.tour : 1;
     // Le journal : un calcul du jour de plus dans la séance ouverte, juste
     // ou pas — le 2e calcul compte aussi.
     compterEnCours(copie, EN_COURS.calculs, premier ? premier.calculs : 1, source);
     if (premier) compterEnCours(copie, EN_COURS.justes, Math.max(0, premier.calculs - premier.faux), source);
     else if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
     const deuxieme = premier ? premier.faux > 0 : Boolean(ligne.x[index] & X_SECOND);
+    // (Étude des profils du 07/12 : le calcul du jour qui REJOUE une sorte
+    // ratée — la veille, ou plus tôt — ne prend pas la carte suivante du
+    // tour : la sorte de cette carte serait sautée, et le tour ne serait
+    // jamais complet. Le compteur ne bouge pas, comme pour le 2e calcul.)
+    const rejoue = !premier && !deuxieme && Boolean(sorteDe(ligne, index));
     const type = retour.type === "F" || retour.type === "P" ? retour.type : carte ? typeDe(carte, id, index + 1) : "P";
     const mouvement = {module: id, niveau: index + 1, avant: boite, apres: boite, regle: true, secondAVenir: false, deuxieme,
       accident: false, rate: false, perdue: false, lent: false, monte: false, sens: "reste", aVoir: false, jours: 0};
@@ -3261,9 +3409,10 @@
       ligne.q[index] = aujourdhui;
       if (sorte) poserSorte(ligne, index, sorte);
       poserW(ligne, index, aujourdhui, RANG.attend);
-      marquer(id, ligne, index);
+      if (!rejoue) marquer(id, ligne, index);
       if (retour.cause) ajouterCauses(ligne, {[retour.cause]: 1});
       Object.assign(mouvement, {regle: false, secondAVenir: true, premierLe: aujourdhui, jours: ecartJours(aujourdhui, ligne.e[index])});
+      decompterPaquet(copie, prix);
       marquerSeanceOuverte(copie);
       return {parcours: copie, mouvement, evenements};
     }
@@ -3286,7 +3435,9 @@
     // partait après raté, retrouvé, raté.
     if (juste && deuxieme) {
       ligne.e[index] = ajouterJours(aujourdhui, 1);
-      ligne.x[index] &= ~X_RATE;
+      // (Lot « les retours » : X_RATE — une autre sorte ratée, l'étoile a
+      // déjà sa place — reste : demain, cette sorte revient sans faire
+      // monter l'étoile.)
       // (Premier retour à un faux : la sorte ratée, que la page envoie, ouvre
       // le retour du lendemain.)
       if (premier && sorte) poserSorte(ligne, index, sorte);
@@ -3297,8 +3448,14 @@
       const lent = !premier && type === "F" && Number(retour.ms) > SEUILS.jour.lentMs;
       if (lent) {
         ligne.e[index] = ajouterJours(aujourdhui, 1);
-        ligne.x[index] &= ~X_RATE;
         mouvement.lent = true;
+      } else if (ligne.x[index] & X_RATE) {
+        // Lot « les retours » (règle 4) : la sorte ratée d'une étoile qui
+        // avait déjà sa place revient et est juste — l'étoile ne monte pas,
+        // elle reprend sa place (sa boîte, son délai, comptés d'aujourd'hui).
+        ligne.e[index] = echeanceDeBoite(boite, aujourdhui);
+        ligne.x[index] = 0;
+        mouvement.tient = true;
       } else {
         ligne.b[index] = Math.min(SEUILS.revision.boites, boite + 1);
         ligne.e[index] = echeanceDeBoite(ligne.b[index], aujourdhui);
@@ -3333,13 +3490,69 @@
       // (Version 16 : retrouvé au 2e calcul, ou raté sans partir — la règle
       // B, quand `ratesDeSuite` vaut 2 —, au-dessus du premier calcul faux.)
       poserW(ligne, index, aujourdhui, mouvement.accident ? RANG.retrouve : mouvement.rate ? RANG.perdue : RANG.regle);
-      marquer(id, ligne, index);
+      // (Lot « les retours » : le 2e calcul est la même sorte que le premier,
+      // sa carte est déjà passée — le compteur ne bouge pas. Après le premier
+      // retour, le tour des retours repart au début.)
+      if ((!deuxieme && !rejoue) || premier) marquer(id, ligne, index);
+      if (premier) alignerTour(ligne, index, tour);
     }
-    if (copie.seance.p[PLAN.ouverte] === 1 && copie.seance.p[PLAN.paquet] > 0) copie.seance.p[PLAN.paquet] -= 1;
+    if (!deuxieme || premier) decompterPaquet(copie, prix);
     marquerSeanceOuverte(copie);
     const apres = ligne.b[index];
     Object.assign(mouvement, {apres, sens: apres > boite ? "monte" : apres < boite ? "descend" : "reste", aVoir: aVoirEnClasse(ligne, index),
       jours: apres && ligne.e[index] ? ecartJours(aujourdhui, ligne.e[index]) : 0, sorte: sorteDe(ligne, index)});
+    return {parcours: copie, mouvement, evenements};
+  }
+
+  // Lot « les retours » : le paquet en cours perd les points du calcul joué.
+  function decompterPaquet(copie, prix) {
+    if (copie.seance.p[PLAN.ouverte] === 1 && copie.seance.p[PLAN.paquet] > 0) copie.seance.p[PLAN.paquet] = Math.max(0, copie.seance.p[PLAN.paquet] - prix);
+  }
+
+  // Lot « les retours » (règle 4) — une AUTRE SORTE d'une étoile tenue, posée
+  // après les calculs qui comptent (composerPaquet, role "autre") : elle ne
+  // fait jamais monter l'étoile. Juste : le tour avance (le compteur), rien
+  // d'autre. Fausse : comme un premier calcul faux — un 2e calcul pareil est
+  // attendu (X_SECOND, l'étoile revient aujourd'hui : la page le pose tout de
+  // suite, ou après un rechargement), et il se remet à appliquerRetour
+  // (`deuxieme`). Juste, l'étoile garde sa place et cette sorte revient
+  // demain ; fausse aussi, l'étoile part. Si l'étoile avait déjà sa place au
+  // delà de demain, X_RATE : le retour de demain ne la fera pas monter.
+  // `autre` : {module, niveau, juste, sorte, cause}.
+  function appliquerAutre(parcours, autre, {aujourdhui = jourLocal(), carte = null, source = 0} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const id = autre && autre.module;
+    const evenements = [];
+    if (!Object.prototype.hasOwnProperty.call(NIVEAUX, id)) return {parcours: copie, mouvement: null, evenements, refuse: "inconnue"};
+    const index = entier(autre.niveau, 1, NIVEAUX[id], 1) - 1;
+    const avant = ligneDe(copie, id);
+    if (!avant.b[index]) return {parcours: copie, mouvement: null, evenements, refuse: "pasGagnee"};
+    // (Un 2e calcul attend déjà — sur un autre appareil : celui-ci est périmé.)
+    if (avant.x[index] & X_SECOND) return {parcours: copie, mouvement: null, evenements, refuse: "perime"};
+    const ligne = ligneAChanger(copie, id, aujourdhui);
+    noterJour(copie, aujourdhui);
+    const juste = autre.juste === true;
+    const etoileCarte = carte ? planDeCarte(carte).etoiles.get(`${id}-${index + 1}`) : null;
+    compterEnCours(copie, EN_COURS.calculs, 1, source);
+    if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
+    const boite = ligne.b[index];
+    const mouvement = {module: id, niveau: index + 1, autre: true, avant: boite, apres: boite, regle: juste, secondAVenir: !juste, deuxieme: false,
+      accident: false, rate: false, perdue: false, lent: false, monte: false, sens: "reste", aVoir: false, jours: ligne.e[index] ? ecartJours(aujourdhui, ligne.e[index]) : 0};
+    if (!juste) {
+      const plusTard = Boolean(ligne.e[index]) && ligne.e[index] > ajouterJours(aujourdhui, 1);
+      ligne.x[index] = X_SECOND | (plusTard ? X_RATE : 0) | (ligne.x[index] & X_RATE);
+      poserSorte(ligne, index, entier(autre.sorte, 0, SEUILS.sortes));
+      ligne.q[index] = aujourdhui;
+      ligne.e[index] = aujourdhui;
+      // (Le même jour, un geste plus haut déjà posé — une étoile retrouvée
+      // ce matin — reste : `w` ne redescend pas.)
+      if (!(jourDeW(ligne.w[index]) === indexDuJour(aujourdhui) && rangDeW(ligne.w[index]) >= RANG.attend)) poserW(ligne, index, aujourdhui, RANG.attend);
+      if (autre.cause) ajouterCauses(ligne, {[autre.cause]: 1});
+      Object.assign(mouvement, {premierLe: aujourdhui, jours: 0});
+    }
+    marquer(id, ligne, index);
+    decompterPaquet(copie, pointsDe(etoileCarte));
+    marquerSeanceOuverte(copie);
     return {parcours: copie, mouvement, evenements};
   }
 
@@ -5107,6 +5320,8 @@
     ordreDesEtages,
     // Mes calculs du jour.
     tirerCalculsDuJour,
+    appliquerAutre,
+    pointsDe,
     appliquerRetour,
     estPremierRetour,
     deuxiemeEnAttente,

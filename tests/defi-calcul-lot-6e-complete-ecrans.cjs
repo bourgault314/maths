@@ -271,7 +271,7 @@ async function repondreJuste(page, attendu) {
       assert.ok(second && Array.isArray(second.choix), "le 2e calcul est à choisir");
       assert.equal(CORE.sorteDe(second), CORE.sorteDe(premier), "de la même sorte");
       assert.notEqual(second.texte, premier.texte);
-      assert.equal(sp(await texte(s.page, "#annonce")), "Un autre, pour vérifier.");
+      assert.equal(sp(await texte(s.page, "#annonce")), "Un autre pareil, pour vérifier.");
       await photo(s.page, `${f}-jour-deuxieme`);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();

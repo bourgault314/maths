@@ -379,7 +379,7 @@ test("Codex 10 — deux appareils répondent faux au MÊME premier calcul : la 2
   // Le 2e calcul qui attend dit le jour où le premier a été posé : la page retrouve ce premier calcul et en pose un autre.
   const tire = P.tirerCalculsDuJour(a.parcours, CARTE, {aujourdhui: plus(1)});
   // (Lot P1 : `sorte`, celle du premier calcul — 0 ici, l'appelant ne l'a pas donnée.)
-  assert.deepEqual(tire, [{module: "A1", niveau: 1, du: true, second: true, premierLe: J, premierRetour: false, sorte: 0}]);
+  assert.deepEqual(tire.map(t => ({module: t.module, niveau: t.niveau, du: t.du, second: t.second, premierLe: t.premierLe, premierRetour: t.premierRetour, sorte: t.sorte})), [{module: "A1", niveau: 1, du: true, second: true, premierLe: J, premierRetour: false, sorte: 0}]);
   // Ce jour suit l'étoile d'un appareil à l'autre, et s'efface quand le retour est réglé.
   assert.equal(recu.modules.A1.q[0], J);
   assert.equal(retour(recu, "A1-1", true, J, {deuxieme: true}).parcours.modules.A1.q[0], null);

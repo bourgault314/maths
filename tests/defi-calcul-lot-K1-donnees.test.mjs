@@ -89,7 +89,7 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
   const z = Array(7).fill(0);
   const n = Array(7).fill(null);
   assert.deepEqual(p.modules.A1, {vu: MERCREDI, b: [4, ...z], e: [plus(MERCREDI, 7), ...n], a: [0, ...z], x: [0, ...z], r: [0, ...z], q: [null, ...n],
-    pe: [0, ...z], d: [MERCREDI, ...n], s: [MERCREDI, ...n], ar: [0, ...z], g: [1, ...z],
+    pe: [0, ...z], d: [MERCREDI, ...n], s: [MERCREDI, ...n], ar: [0, ...z], g: [CORE.tourDeRetour("A1-1"), ...z], // (lot « les retours » : le compteur calé au début d’un tour)
     // (Lot « deux appareils », version 16 : le dernier geste réglé — gagnée ce jour-là, rang 0.)
     w: [(P.indexDuJour(MERCREDI) + 1) * 5, ...z], c: {}});
   // Un module qui entre prend sa place dans l'ordre des codes : le même parcours s'écrit toujours avec le même JSON.
