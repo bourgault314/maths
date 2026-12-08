@@ -2550,6 +2550,61 @@
     VIVIERS_2[code] = Object.freeze({nouveaux: e.reperes.slice(), anciens, tous: e.reperes.concat(anciens), grandeur: g});
     return VIVIERS_2[code];
   }
+  // ------------------------------------------------ le jeu de paires (08/12)
+  // Gwenaël (07/12 et 08/12) : rendre « J'apprends » des repères plus actif,
+  // un jeu de paires (cartes retournées : l'objet, sa mesure). Il fait
+  // mémoriser, il ne vérifie rien : seulement dans « J'apprends », jamais
+  // dans « Je tente », rien n'est enregistré. De 6 à 8 paires d'une même
+  // grandeur (trois, ce serait trop court) : les repères de l'étoile et ceux
+  // de la même grandeur de « Mes premiers repères » (le vivier de ses
+  // questions). « Mes premiers repères » n'a que 5 longueurs, 3 masses et
+  // 3 contenances : deux parties, les longueurs, puis les masses et les
+  // contenances. « Mes repères de volume » : ses 4 repères et le dé à jouer
+  // de sa leçon (5 paires, il n'y en a pas plus).
+  // Deux cartes vont ensemble quand la mesure écrite est celle de l'objet :
+  // deux objets de même mesure (le paquet de riz et le litre d'eau, 1 kg)
+  // prennent l'un ou l'autre « 1 kg ».
+  const PAIRES_PARTIES = {
+    R1: [{titre: "Les longueurs", parmi: ["l1", "l10", "l15", "l13", "l14"]},
+      {titre: "Les masses et les contenances", parmi: ["m7", "m4", "m6", "c2", "c3", "c8"]}],
+    R10: [{titre: "Les volumes", parmi: ["v1", "v2", "v3", "v4", "v5"]}]
+  };
+  const PAIRES_MAX = 8;
+  const TITRES_PAIRES = {longueur: "Les longueurs", masse: "Les masses", contenance: "Les contenances", aire: "Les aires", volume: "Les volumes"};
+  // Les parties d'une étoile de repères (null : pas de jeu).
+  function partiesPaires(code) {
+    if (PAIRES_PARTIES[code]) return PAIRES_PARTIES[code];
+    const e = CARTE.etape(code);
+    if (!e || !e.reperes || !e.reperes.length) return null;
+    const v = vivier2(code);
+    return [{titre: TITRES_PAIRES[v.grandeur] || "Mes repères", parmi: v.tous.slice()}];
+  }
+  // Une partie : `n` repères tirés (8 au plus), deux cartes chacun, mêlées.
+  // Même graine, même partie.
+  function partiePaires(code, k, graine) {
+    const parties = partiesPaires(code);
+    if (!parties || !parties[k]) return null;
+    const p = parties[k];
+    const rng = mulberry32((graineDe(`paires:${code}:${k}`) ^ (graine >>> 0)) >>> 0);
+    const choisis = melanger(rng, p.parmi).slice(0, PAIRES_MAX).map(c => CARTE.repere(c));
+    const mesure = r => CARTE.typo(`${ecrire(milli(r.nombre))} ${r.unite}`);
+    const cartes = [];
+    choisis.forEach(r => {
+      cartes.push({sorte: "objet", repere: r.code, texte: nomCourt2(r), mesure: mesure(r)});
+      cartes.push({sorte: "mesure", repere: r.code, texte: mesure(r), mesure: mesure(r)});
+    });
+    return {titre: p.titre, n: choisis.length, parties: parties.length,
+      cartes: melanger(rng, cartes),
+      // La phrase du repère, quand sa paire est trouvée (« La poignée de la
+      // porte est à environ 1 m du sol. »).
+      phrases: Object.fromEntries(choisis.map(r => [r.code, CARTE.typo(`${r.debut} ${mesure(r)}${r.fin ? ` ${r.fin}` : ""}.`)]))};
+  }
+  // Deux cartes retournées vont-elles ensemble ? (Un objet et une mesure,
+  // la mesure de l'objet.)
+  function vontEnsemble(a, b) {
+    return Boolean(a && b && a.sorte !== b.sorte && a.mesure === b.mesure);
+  }
+
   // La mesure d'un repère, dans la plus petite unité de sa grandeur (pour
   // comparer deux repères).
   const TAILLES_2 = {};
@@ -16058,6 +16113,10 @@
 
   return Object.freeze({
     serie,
+    // le jeu de paires des repères (08/12/2026)
+    partiesPaires,
+    partiePaires,
+    vontEnsemble,
     verifier,
     erreurDeSens,
     sensDe,

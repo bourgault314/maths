@@ -453,6 +453,45 @@ async function attendre(page, ms = 1000) {
   await page.waitForTimeout(30);
 }
 // Toucher (au téléphone, au doigt : un vrai toucher) ou cliquer.
+// Le jeu de paires (08/12/2026) : le début, deux cartes qui ne vont pas
+// ensemble (elles se referment), puis toutes les paires ; à la fin,
+// « Je rejoue » et le bouton qui continue. Rien ne doit déborder des cartes.
+async function jouerPaires(page, carnet, nom) {
+  await carnet.photo(page, `${nom} · le début`);
+  const cartes = page.locator(".pcarte");
+  const n = await cartes.count();
+  const sortes = await page.evaluate(() => [...document.querySelectorAll(".pcarte")].map(b => (b.classList.contains("objet") ? "o" : "m")));
+  const defauts = [];
+  if (n < 10 || n > 16 || n % 2) defauts.push(`${n} cartes (de 10 à 16 attendues)`);
+  // (Retour de Code, 08/12 : dans WebKit, les cartes fermées montraient leur
+  // face en miroir. Une carte fermée ne laisse voir que son dos.)
+  const visibles = await page.evaluate(() => [...document.querySelectorAll(".pcarte:not(.ouverte):not(.trouvee) .face")].filter(f => getComputedStyle(f).visibility !== "hidden").length);
+  if (visibles) defauts.push(`${visibles} carte(s) fermée(s) dont la face se voit`);
+  const trouvee = i => page.evaluate(k => document.querySelectorAll(".pcarte")[k].classList.contains("trouvee"), i);
+  let premiere = true;
+  for (let i = 0; i < n; i += 1) {
+    if (sortes[i] !== "o") continue;
+    for (let j = 0; j < n; j += 1) {
+      if (sortes[j] !== "m" || await trouvee(j)) continue;
+      await appuyer(page, cartes.nth(i));
+      await appuyer(page, cartes.nth(j));
+      await attendre(page, 450);
+      if (await trouvee(i)) break;
+      if (premiere) {
+        premiere = false;
+        await carnet.photo(page, `${nom} · deux cartes qui ne vont pas ensemble`);
+      }
+    }
+    if (!(await trouvee(i))) defauts.push("une carte objet sans sa mesure");
+  }
+  // Le texte des cartes tient dans la carte.
+  const deborde = await page.evaluate(() => [...document.querySelectorAll(".pcarte .face")].filter(f => f.scrollHeight > f.clientHeight + 2 || f.scrollWidth > f.clientWidth + 2).length);
+  if (deborde) defauts.push(`${deborde} carte(s) dont le texte déborde`);
+  if (!(await page.locator("#cadre button").filter({hasText: "Je rejoue"}).count())) defauts.push("la fin sans « Je rejoue »");
+  await carnet.photo(page, `${nom} · toutes les paires`, defauts);
+  await appuyer(page, page.locator("#cadre .paires-bas button.btn").last());
+  await attendre(page, 50);
+}
 async function appuyer(page, locator) {
   if (page.tactile) await locator.tap();
   else await locator.click();
@@ -873,9 +912,11 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
   // Lot R1-refonte : la liste à recopier vient avant À toi.
   if (await page.locator(".liste-avant").count()) {
     await carnet.photo(page, "La liste à recopier (avant À toi)");
-    await appuyer(page, page.locator("#cadre button").filter({hasText: "À toi"}).first());
+    await appuyer(page, page.locator("#cadre button.btn").last());
     await attendre(page, 50);
   }
+  // Le jeu de paires des repères (08/12/2026), entre la leçon et À toi.
+  for (let partie = 1; partie <= 3 && await page.locator(".paires").count(); partie += 1) await jouerPaires(page, carnet, `Les paires ${partie}`);
   // À toi : une erreur à la 1re question, puis juste jusqu'au bout.
   const bouge = await jouerAToi(page, carnet, "À toi");
   // (06/12/2026 : la leçon finie ne donne plus l'étoile, elle mène à « Je tente ».)

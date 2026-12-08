@@ -331,7 +331,16 @@ async function scenarioPremierJour(navigateur, base, taille) {
   }
   assert.equal(await page.locator(".liste-avant .carte-rep").count(), 11, "la liste des onze repères avant À toi (le petit gobelet, 07/12/2026)");
   await tientEntier(page, `${ou}, la liste à recopier`);
-  await bouton(page, "À toi");
+  // Le jeu de paires (08/12/2026) : deux parties (les longueurs ; les
+  // masses et les contenances), entre la liste et À toi. On le passe.
+  await bouton(page, "Les paires");
+  assert.equal(await page.locator(".paires .pcarte").count(), 10, "5 paires de longueurs");
+  await tientEntier(page, `${ou}, les paires 1`);
+  await capture(page, taille, "06b-paires");
+  await bouton(page, "Partie suivante");
+  assert.equal(await page.locator(".paires .pcarte").count(), 12, "6 paires de masses et de contenances");
+  await tientEntier(page, `${ou}, les paires 2`);
+  await bouton(page, "Passer");
   const avant = await places(page);
   await tientEntier(page, `${ou}, à toi`);
   await capture(page, taille, "07-a-toi-outil");
