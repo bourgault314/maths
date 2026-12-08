@@ -25,7 +25,7 @@ const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 const gagner = (p, code) => P.gagner(p, code, J, {parTente: true, faits: G.faitsEtoile(code), parJour: 10}).parcours;
 
 // Deux onglets sur le même appareil, même code ; les envois n'arrivent pas.
-function onglet(st) {
+function onglet(st, repondre) {
   const session = new Map([["mathsgo-suivi-code", "ABCDEF"]]);
   const stockageSession = {getItem: k => (session.has(k) ? session.get(k) : null), setItem: (k, v) => session.set(k, String(v)), removeItem: k => session.delete(k)};
   const envois = [];
@@ -35,6 +35,7 @@ function onglet(st) {
     // La lecture a eu lieu le matin (serveur à jour) ; ensuite, plus de réseau.
     if (corps.lire) return Promise.resolve({status: 200, json: () => Promise.resolve({ok: true, existe: false, revision: 0, version_min: 3}), headers: {get: () => null}});
     envois.push(corps);
+    if (repondre) { const r = repondre(corps, envois.length); return Promise.resolve({status: r.status, json: () => Promise.resolve(r.corps), headers: {get: () => null}}); }
     return Promise.reject(new Error("hors ligne"));
   };
   const c = P.creerClient({stockage: () => st, stockageSession: () => stockageSession, fetch, horloge: {now: () => new Date("2026-12-06T10:00:00").getTime()}});
@@ -183,4 +184,72 @@ test("deux appareils hors ligne, même étoile, même jour (l'un rate, l'autre g
   assert.equal(ab.etoiles.R1[P.E.boite], 2, "le gain du jour l'emporte");
   assert.ok(ab.etoiles.R1[P.E.echeance], "avec sa date de retour");
   assert.equal(ab.etoiles.R1[P.E.gagnee], veille, "le premier gain reste celui de la veille");
+});
+
+// Correctif de la relecture Codex des cas rares (08/12/2026).
+test("fusion d'une étoile : le regroupement des envois ne change plus la sorte (associativité, contre-exemple de Codex)", () => {
+  const avec = e => { const p = P.creer(); p.etoiles.C1 = e; return P.normaliser(p); };
+  const A = avec([2, "2026-12-10", "2026-12-07", 2, 0, 0, 0, 0, 1, 1, "2026-12-08"]);
+  const B = avec([0, null, null, 2, 0, 0, 0, 0, 0, 0, "2026-12-08"]);
+  const C = avec([2, "2026-12-10", "2026-12-07", 1, 0, 0, 0, 0, 2, 1, "2026-12-08"]);
+  assert.ok(A.etoiles.C1 && B.etoiles.C1 && C.etoiles.C1, "les trois copies sont lues");
+  const gauche = P.fusionner(P.fusionner(A, B), C).etoiles.C1;
+  const droite = P.fusionner(A, P.fusionner(B, C)).etoiles.C1;
+  assert.deepEqual(gauche, droite);
+});
+
+test("après « Revenir à… » : un onglet périmé reprend la case rangée au lieu de jouer sur l'ancien historique", async () => {
+  const st = memoire();
+  const a = onglet(st);
+  await a.c.demarrer();
+  await attendre(20);
+  // Un autre onglet a lu la restauration du professeur : époque 1, R1 seulement.
+  const restauree = gagner(P.creer(), "R1");
+  restauree.epoque = 1;
+  P.sauver(st, restauree, "ABCDEF");
+  a.c.sauverParcours(gagner(a.c.parcours, "R2"));
+  assert.equal(a.c.parcours.epoque, 1, "l'onglet reprend l'époque rangée");
+  assert.ok(a.c.parcours.etoiles.R1 && !a.c.parcours.etoiles.R2, "il voit l'historique restauré");
+  const lu = P.charger(st, "ABCDEF");
+  assert.equal(lu.epoque, 1);
+  assert.ok(!lu.etoiles.R2, "la case restaurée n'est pas touchée");
+});
+
+test("conflit (409) : la case rangée par un autre onglet, même époque, entre dans la fusion", async () => {
+  const st = memoire();
+  const serveur = gagner(P.creer(), "R1");
+  const a = onglet(st, (corps, n) => (n === 1 ? {status: 409, corps: {ok: false, parcours: P.pourServeur(serveur), revision: 5}} : {status: 200, corps: {ok: true, revision: 6 + n}}));
+  await a.c.demarrer();
+  await attendre(20);
+  a.c.sauverParcours(gagner(a.c.parcours, "R2"));
+  // Un autre onglet range R3 dans la même case (même époque), sans pouvoir l'envoyer.
+  const autre = gagner(P.charger(st, "ABCDEF"), "R3");
+  P.sauver(st, autre, "ABCDEF");
+  a.c.envoyerMaintenant();
+  await attendre(80);
+  const lu = P.charger(st, "ABCDEF");
+  assert.ok(lu.etoiles.R1, "R1 du serveur");
+  assert.ok(lu.etoiles.R2, "R2 de cet onglet");
+  assert.ok(lu.etoiles.R3, "R3 de l'autre onglet n'est pas écrasée");
+});
+
+test("fusion d'une étoile, 3 copies tirées au hasard : le regroupement et l'ordre ne changent jamais le résultat", () => {
+  let graine = 11;
+  const alea = n => { graine = (graine * 16807) % 2147483647; return graine % n; };
+  const jours = [null, "2026-12-06", "2026-12-07", "2026-12-08"];
+  const copie = () => {
+    const boite = alea(4);
+    const e = [boite, boite ? "2026-12-1" + alea(4) : null, alea(2) ? jours[1 + alea(2)] : null, alea(3), alea(2), alea(2), alea(3), alea(3),
+      alea(3), alea(2), jours[1 + alea(3)]];
+    const p = P.creer();
+    p.etoiles.C1 = e;
+    return P.normaliser(p);
+  };
+  for (let n = 0; n < 3000; n += 1) {
+    const [a, b, c] = [copie(), copie(), copie()];
+    const ref = P.fusionner(P.fusionner(a, b), c).etoiles.C1;
+    for (const r of [P.fusionner(a, P.fusionner(b, c)), P.fusionner(P.fusionner(c, b), a), P.fusionner(b, P.fusionner(c, a))]) {
+      assert.deepEqual(r.etoiles.C1, ref, `essai ${n}`);
+    }
+  }
 });

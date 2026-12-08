@@ -381,7 +381,14 @@
     // geste que la date du geste : le choix ne dépend plus de l'ordre.
     else if ((a[E.boite] > 0) !== (b[E.boite] > 0)) base = a[E.boite] > 0 ? a : b;
     else if (a[E.boite] !== b[E.boite]) base = a[E.boite] < b[E.boite] ? a : b;
-    else base = JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+    // Le dernier départage ne regarde que ce qui vient en bloc de l'état
+    // choisi — pas le premier gain ni les compteurs, eux-mêmes fusionnés :
+    // sinon le regroupement des envois pouvait changer la sorte (relecture
+    // Codex des cas rares, 08/12/2026).
+    else {
+      const propre = x => JSON.stringify([E.boite, E.echeance, E.sorte, E.attente, E.geste].map(i => x[i]));
+      base = propre(a) >= propre(b) ? a : b;
+    }
     const e = base.slice();
     e[E.gagnee] = plusAncienne(a[E.gagnee], b[E.gagnee]);
     [E.tentes, E.perdue, E.lecon, E.arrets, E.retours].forEach(i => { e[i] = Math.max(a[i], b[i]); });
@@ -1510,8 +1517,19 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
+    // Rend false quand l'onglet est PÉRIMÉ : la case rangée a une époque plus
+    // haute (« Revenir à… » du professeur, lu par un autre onglet). L'onglet
+    // reprend alors la case rangée et redessine : l'élève voit tout de suite
+    // l'historique restauré au lieu de jouer sur l'ancien (relecture Codex
+    // des cas rares, 08/12/2026).
     function sauverCase() {
-      ecrire(stockage(), parcours, codeSuivi);
+      if (ecrire(stockage(), parcours, codeSuivi)) return true;
+      const rangee = charger(stockage(), codeSuivi);
+      if (rangee.epoque <= parcours.epoque) return true;
+      parcours = rangee;
+      sync = chargerSync(stockage(), codeSuivi);
+      rendre.parcours();
+      return false;
     }
 
     function prenomAffiche() {
@@ -1666,7 +1684,10 @@
         return;
       }
       if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
-        parcours = fusionner(parcours, normaliser(donnees.parcours));
+        // (Relecture Codex des cas rares, 08/12/2026 : la case rangée entre
+        // aussi dans la fusion — un autre onglet a pu y ranger un gain de la
+        // même époque ; une case d'époque plus basse, elle, s'efface d'elle-même.)
+        parcours = fusionner(fusionner(parcours, normaliser(donnees.parcours)), charger(stockage(), codeSuivi));
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base;
         sync.dirty = true;
         sauverCase();
@@ -1717,7 +1738,7 @@
     // Le parcours a bougé sur cet appareil : on range la case, et sous un code
     // on marque « à envoyer » puis on envoie (groupé).
     function noterChangement() {
-      sauverCase();
+      if (!sauverCase()) return;
       if (suiviActif()) {
         sync.dirty = true;
         sync.maj = maintenant();
