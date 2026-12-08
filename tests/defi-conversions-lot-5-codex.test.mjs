@@ -152,3 +152,35 @@ test("même jour, deux appareils qui ont tous deux gagné : toujours le plus pru
   assert.equal(P.fusionner(base, haut).etoiles.R1[P.E.boite], 2);
   assert.equal(P.fusionner(haut, base).etoiles.R1[P.E.boite], 2);
 });
+
+// Retouches du 08/12/2026, point 11 : les deux cas rares de la 2e relecture
+// Codex (07/12), qui échouaient avant la correction.
+test("effacement : un onglet visiteur resté ouvert d'avant « Effacer mon historique » ne rétablit plus les étoiles effacées", () => {
+  const st = memoire();
+  P.sauver(st, gagner(P.creer(), "R1"), "");
+  const vieilOnglet = P.charger(st, "");
+  assert.ok(vieilOnglet.etoiles.R1, "l'autre onglet a R1");
+  const efface = P.effacer(st);
+  assert.equal(efface.epoque, 1);
+  // Le vieil onglet joue un geste : il ne réécrit plus la case.
+  assert.equal(P.sauver(st, gagner(vieilOnglet, "R2"), ""), false, "écriture refusée");
+  const lu = P.charger(st, "");
+  assert.equal(lu.epoque, 1, "l'époque de l'effacement tient");
+  assert.deepEqual(Object.keys(lu.etoiles), [], "aucune étoile effacée ne revient");
+  // Un onglet de la même époque écrit normalement.
+  assert.ok(P.sauver(st, gagner(lu, "R2"), ""), "un onglet à jour écrit");
+  assert.ok(P.charger(st, "").etoiles.R2);
+});
+
+test("deux appareils hors ligne, même étoile, même jour (l'un rate, l'autre gagne) : le même résultat quel que soit l'ordre des envois", () => {
+  const veille = "2026-12-05";
+  const serveur = P.gagner(P.creer(), "R1", veille, {parTente: true, faits: G.faitsEtoile("R1"), parJour: 10}).parcours;
+  const rate = P.noterTenteRate(P.creer(), "R1", J);   // appareil A, reparti sans R1
+  const gagne = gagner(P.creer(), "R1");               // appareil B, reparti sans R1
+  const ab = P.fusionner(P.fusionner(serveur, rate), gagne);
+  const ba = P.fusionner(P.fusionner(serveur, gagne), rate);
+  assert.deepEqual(ab.etoiles.R1, ba.etoiles.R1, "même étoile dans les deux ordres");
+  assert.equal(ab.etoiles.R1[P.E.boite], 2, "le gain du jour l'emporte");
+  assert.ok(ab.etoiles.R1[P.E.echeance], "avec sa date de retour");
+  assert.equal(ab.etoiles.R1[P.E.gagnee], veille, "le premier gain reste celui de la veille");
+});
