@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261207-validation">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261208-paires">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -89,14 +89,14 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261207-validation"></script>
-  <script src="./conversions_generateurs.js?v=20261207-validation"></script>
-  <script src="./defi_conversions_parcours.js?v=20261207-validation"></script>
-  <script src="./defi_conversions_aides.js?v=20261207-validation"></script>
+  <script src="./conversions_carte.js?v=20261208-paires"></script>
+  <script src="./conversions_generateurs.js?v=20261208-paires"></script>
+  <script src="./defi_conversions_parcours.js?v=20261208-paires"></script>
+  <script src="./defi_conversions_aides.js?v=20261208-paires"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_conversions_suivi.js?v=20261207-validation"></script>
+  <script src="./defi_conversions_suivi.js?v=20261208-paires"></script>
   <script>
   (function () {
     "use strict";
@@ -185,6 +185,7 @@
 
     const app = document.getElementById("app");
     const cadre = document.getElementById("cadre");
+    let relieSerie = false; // (Relie, 08/12 : voir hauteurSerie.)
     const voile = document.getElementById("voile");
     const retourSite = document.getElementById("retour-site");
 
@@ -259,6 +260,7 @@
       cadre.textContent = "";
       cadre.className = `cadre${serre ? " serre" : ""}`;
       cadre.dataset.forme = forme;
+      if (forme !== "seance") relieSerie = false;
       // Lot A2 ter : la forme de l'écran sur l'appli entière (au téléphone
       // peu haut, la ligne du logo laisse sa place pendant une séance).
       app.dataset.forme = forme;
@@ -823,6 +825,7 @@
     // cache sans rien faire bouger).
     function ecranQuestion({petit, titre, chip, retour, hauteur, hauteurPx, zone: sorteZone = "aide", hauteurZone, jnsp = false}) {
       ecran({serre: true, forme: "seance"});
+      if (relieSerie && sorteZone !== "montre") cadre.classList.add("relie");
       if (sorteZone === "aucune") cadre.classList.add("sans-aide");
       // Une aide à côté du pavé (À toi) ou l'escalier (Tu connais
       // déjà ?) : sur un écran peu haut, le pavé se fait plus court.
@@ -953,7 +956,15 @@
     // de 800 px de haut, ou un grand écran de plus de 700 px), celle d'avant,
     // fixe par étape (rien ne change à l'ordinateur ni au téléphone haut).
     // `codes` : le code de l'étape, ou les codes d'une série mêlée (lot 3a).
+    // Relie (08/12/2026, Gwenaël au téléphone : « mettre un peu plus de
+    // distance entre les cartes, il y a de la place en dessous ») : une
+    // série qui contient un « Relie » donne plus de place aux réponses
+    // (`.cadre.relie`), et cela pour TOUTES ses questions : rien ne bouge
+    // d'une question à l'autre (le pavé grandit avec). Le drapeau vit le
+    // temps de la série ; un écran qui n'est pas une question l'efface.
     function hauteurSerie(qEl, codes, questions) {
+      relieSerie = [].concat(questions).some(q => q && q.forme === "associer");
+      cadre.classList.toggle("relie", relieSerie);
       const mesure = mesurerQuestions(qEl, questions);
       const plusHaute = Math.max(...[].concat(codes).map(hauteurQuestion));
       const px = plusHaute * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
@@ -1424,11 +1435,16 @@
         const r0 = gesteEl.getBoundingClientRect();
         const objs = gesteEl.querySelectorAll(".obj");
         const mess = gesteEl.querySelectorAll(".mes");
+        const enRangees = objs.length && mess.length ? mess[0].getBoundingClientRect().top >= objs[0].getBoundingClientRect().bottom - 1 : false;
         relie.lien.forEach((j, i) => {
           if (j === null) return;
           const a = objs[i].getBoundingClientRect();
           const b = mess[j].getBoundingClientRect();
-          const cote = b.left >= a.right - 1;
+          // (08/12 : au téléphone, les mesures sont SOUS les objets : le
+          // trait part du bas de l'objet, au milieu, même vers la colonne
+          // d'à côté — avant, il partait du bord droit et longeait les
+          // cartes. Côte à côte (ordinateur), du bord droit au bord gauche.)
+          const cote = !enRangees;
           const x1 = (cote ? a.right : a.left + a.width / 2) - r0.left;
           const y1 = (cote ? a.top + a.height / 2 : a.bottom) - r0.top;
           const x2 = (cote ? b.left : b.left + b.width / 2) - r0.left;
@@ -2078,8 +2094,11 @@
           noterSeance();
           if (i < n) temps();
           else {
-            if (etape.listeAvant) listeAvantAToi(code, ensuite, {retour, suite});
-            else ensuite();
+            // (08/12 : le jeu de paires des repères, entre la leçon — et sa
+            // liste — et À toi.)
+            const apres = seuls || !G.partiesPaires(code) ? ensuite : () => jeuPaires(code, ensuite, {retour, suite});
+            if (etape.listeAvant) listeAvantAToi(code, apres, {retour, suite: apres === ensuite ? suite : "Les paires →"});
+            else apres();
           }
         };
         clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); ui.action.click(); } };
@@ -2449,6 +2468,97 @@
       cahier.append(AIDES.icone("crayon"), document.createTextNode(` ${etape.cahier}`));
       ajouter(defile, cahier, bouton(suite, "", ensuite));
       clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); ensuite(); } };
+    }
+    // Le jeu de paires (08/12/2026, Gwenaël : « les cartes qui vont
+    // ensemble… pour apprendre, il en faudrait plus, des paires »). Des
+    // cartes retournées : un objet, une mesure. On en retourne deux ; si
+    // elles vont ensemble, elles restent ouvertes et la phrase du repère
+    // s'écrit dessous ; sinon elles se referment. Rien ne compte, rien
+    // n'est enregistré (il fait mémoriser, il ne vérifie pas : jamais dans
+    // Je tente). « Passer » est toujours là. Une étoile peut avoir deux
+    // parties (« Mes premiers repères » : les longueurs, puis les masses et
+    // les contenances).
+    function jeuPaires(code, ensuite, {retour, suite = "À toi →", k = 0} = {}) {
+      const partie = G.partiePaires(code, k, (Math.random() * 4294967296) >>> 0);
+      if (!partie) { ensuite(); return; }
+      const derniere = k + 1 >= partie.parties;
+      const apres = derniere ? ensuite : () => jeuPaires(code, ensuite, {retour, suite, k: k + 1});
+      ecranQuestionFin(nomLecon(code), "J'apprends", retour);
+      cadre.classList.add("paires-ecran");
+      const chip = cadre.querySelector(".bseance .chip");
+      if (chip) chip.textContent = partie.parties > 1 ? `Paires ${k + 1} / ${partie.parties}` : "Paires";
+      const tete = el("div", "paires-tete");
+      tete.append(el("div", "eti", `Les paires · ${partie.titre}`),
+        el("div", "consigne2", T("Retourne deux cartes : un objet et sa mesure.")));
+      const grille = el("div", `paires n${partie.cartes.length}`);
+      grille.style.setProperty("--nb", String(partie.cartes.length));
+      const phrase = el("div", "paires-phrase", "");
+      phrase.setAttribute("aria-live", "polite");
+      const compte = el("div", "paires-compte", "");
+      let ouvertes = [];
+      let trouvees = 0;
+      let coups = 0;
+      let attente = null;
+      const cartesEl = partie.cartes.map((c, i) => {
+        const b = el("button", `pcarte ${c.sorte}`);
+        b.type = "button";
+        b.setAttribute("aria-label", "Carte retournée");
+        const dos = el("span", "dos", "?");
+        const face = el("span", "face");
+        if (c.sorte === "objet") face.append(AIDES.imageRepere(c.repere), el("span", "t", c.texte));
+        else face.append(el("span", c.texte.replace(/\s/g, "").length > 4 ? "m long" : "m", c.texte));
+        b.append(dos, face);
+        b.addEventListener("click", () => toucher(i));
+        return b;
+      });
+      cartesEl.forEach(b => grille.appendChild(b));
+      const peindreCompte = () => { compte.textContent = `${trouvees} ${trouvees > 1 ? "paires trouvées" : "paire trouvée"} sur ${partie.n}`; };
+      peindreCompte();
+      function refermer() {
+        ouvertes.forEach(j => { cartesEl[j].classList.remove("ouverte", "rate"); cartesEl[j].setAttribute("aria-label", "Carte retournée"); });
+        ouvertes = [];
+        attente = null;
+      }
+      function toucher(i) {
+        const b = cartesEl[i];
+        // (Deux cartes ratées encore ouvertes : toucher n'importe quelle
+        // carte les referme tout de suite, et ouvre celle qu'on touche.)
+        if (attente) { clearTimeout(attente); refermer(); }
+        if (b.classList.contains("trouvee") || ouvertes.includes(i)) return;
+        b.classList.add("ouverte");
+        b.setAttribute("aria-label", partie.cartes[i].texte);
+        ouvertes.push(i);
+        if (ouvertes.length < 2) return;
+        coups += 1;
+        const [a, c] = ouvertes.map(j => partie.cartes[j]);
+        if (G.vontEnsemble(a, c)) {
+          ouvertes.forEach(j => { cartesEl[j].classList.add("trouvee"); cartesEl[j].classList.remove("ouverte"); });
+          const objet = a.sorte === "objet" ? a : c;
+          phrase.textContent = partie.phrases[objet.repere];
+          phrase.classList.add("vue");
+          ouvertes = [];
+          trouvees += 1;
+          peindreCompte();
+          if (trouvees === partie.n) finir();
+        } else {
+          ouvertes.forEach(j => cartesEl[j].classList.add("rate"));
+          attente = setTimeout(refermer, 1100);
+        }
+      }
+      const passer = lien(derniere ? "Passer →" : "Partie suivante →", apres);
+      passer.classList.add("paires-passer");
+      const bas = el("div", "paires-bas");
+      bas.append(compte, passer);
+      function finir() {
+        compte.textContent = `Bravo ! ${partie.n} paires en ${coups} coups.`;
+        compte.classList.add("fini");
+        bas.textContent = "";
+        const duo = el("div", "duo");
+        duo.append(bouton("Je rejoue", "cl", () => jeuPaires(code, ensuite, {retour, suite, k})), bouton(derniere ? suite : "Suite →", "", apres));
+        bas.append(compte, duo);
+      }
+      ajouter(tete, grille, phrase, bas);
+      clavier = null;
     }
     function aRetenir(code, {retour, fin, etoile = null} = {}) {
       const etape = CARTE.etape(code);
