@@ -163,10 +163,11 @@ async function demarrerServeur(etats) {
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    // (Lot 5e-A2 : la 5e a ses six relatifs — sept étages avec « ?essai=1 ».)
-    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : sept étages, la 5e a ses relatifs`, async () => {
+    // (Lot 5e-A2 : la 5e a ses six relatifs — sept étages avec « ?essai=1 ».
+    // 06/12/2026, ba94490 : la 4e ouverte à tout le monde — huit étages.)
+    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : huit étages, la 5e a ses relatifs`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {sansCode: true, page: PAGE_ESSAI});
-      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), AVANT ? 6 : 7);
+      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), AVANT ? 6 : 8);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
@@ -232,7 +233,7 @@ async function demarrerServeur(etats) {
     const s = await demarrerServeur({"Inès": P.creerParcours()});
     for (const [format, vp] of [["telephone", {width: 390, height: 844}], ["ordinateur", {width: 1366, height: 657}]]) {
       // (Lot « le jour validé » : la 5e est le défaut, plus « en préparation ».)
-      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 5e par défaut`, async () => {
+      await cas(`${format} prof : « Jusqu'à quelle ceinture » — la 4e par défaut`, async () => {
         const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
         await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
         const page = await ctx.newPage();
@@ -249,10 +250,11 @@ async function demarrerServeur(etats) {
         if (SORTIE) { fs.mkdirSync(SORTIE, {recursive: true}); await page.screenshot({path: path.join(SORTIE, `prof-${format}-reglage.png`)}); }
         const reglage = espaces(await page.evaluate(() => document.getElementById("regler-corps").innerText));
         if (!AVANT) {
-          // (Lot 4e-A1 : la 4e, en préparation, après la 5e.)
-          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e Ceinture marron · 4e \(en préparation\) Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
+          // (Lot 4e-A1 : la 4e après la 5e. 06/12/2026, ba94490 : la 4e ouverte à
+          // tout le monde, plus « en préparation », et le défaut passe à la 4e.)
+          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e Ceinture marron · 4e Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "7", "le défaut : la 5e");
+          assert.equal(coche, "8", "le défaut : la 4e");
           const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
           assert.equal(new Set(xs).size, 1, "les huit ceintures l'une sous l'autre");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, "rien ne sort sur le côté");

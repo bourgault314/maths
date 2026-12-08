@@ -179,12 +179,12 @@ function phpPresent() {
     // « À aider »
     assert.match(m.aider, /Noé\s+J’apprends arrêté 4 fois : Compléments à la dizaine/, `${format} : le vrai nombre d'arrêts`);
     assert.doesNotMatch(m.aider, /\bLou\b/, `${format} : Lou, réglé jusqu'au CP et qui a tout le CP, n'est plus « à aider » (G8)`);
-    assert.match(m.aider, /Ilona\s+Perdue au retour : Sommes jusqu’à 10/);
+    assert.match(m.aider, /Ilona\s+Perdue au retour : Sommes jusqu’à 5/);  // (08/12/2026 : A1-1 s’appelle maintenant « Sommes jusqu’à 5 ».)
     // La fiche et la bulle
     assert.match(m.ficheNoe.texte, /Compléments à la dizaine[\s\S]*J’apprends arrêté 4 fois : à voir en classe\n/, `${format} : fiche de Noé, plus d'attente`);
     assert.match(m.ficheNoe.texte, /« Je tente » : 2 essais ratés ou plus, le dernier le ven\. 06\/11/, `${format} : fiche de Noé, « Je tente » libre`);
     assert.doesNotMatch(m.ficheNoe.texte, /seulement J’apprends|se rejoue|revient dans ses étoiles/);
-    assert.match(m.fichePerdue.texte, /perdue au retour \(retour raté : deux calculs faux\) · à regagner par « Je tente » ou J’apprends/, `${format} : fiche d'Ilona`);
+    assert.match(m.fichePerdue.texte, /perdue au retour \(retour raté : deux calculs faux\) · à regagner à « Je tente » \(J’apprends pour revoir\)/, `${format} : fiche d'Ilona`);
     assert.match(m.bulle || "", /Noé : à voir en classe\s+J’apprends arrêté 4 fois : à voir en classe\s+ouvrir en classe/, `${format} : la bulle d'une case`);
   }
   console.log("Lot « le prof et le serveur » : recette des écrans réussie (ordinateur et téléphone).");

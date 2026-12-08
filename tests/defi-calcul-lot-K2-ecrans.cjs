@@ -42,6 +42,8 @@ const RACINE = path.join(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
 const C = CORE.carte();
+// (08/12/2026 : la carte a grandi — cycle 4 complet ; le total se lit dans la carte, plus écrit en dur.)
+const TOTAL = C.ordre.length;
 const SORTIE = process.env.SORTIE || "";
 const AUJ = "2026-11-27";
 
@@ -78,7 +80,8 @@ function fabriquerClasse() {
         const et = c.etage || 1;
         if (c.action === "tente") {
           const ok = alea() < tente[et - 1];
-          p = P.appliquerTentative(p, {module: c.module, niveau: c.niveau, reponses: ok ? Array(6).fill({juste: true, ms: 2200}) : [{juste: true, ms: 3000}, {juste: false, ms: 4000}, {juste: false, ms: 5000}], causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
+          // (Lot V1 : un « Je tente » réussi a 12 justes — un par fait par cœur, les tables ; avec 6, le moteur le compte raté.)
+          p = P.appliquerTentative(p, {module: c.module, niveau: c.niveau, reponses: ok ? Array(12).fill({juste: true, ms: 2200}) : [{juste: true, ms: 3000}, {juste: false, ms: 4000}, {juste: false, ms: 5000}], causes: ok ? {} : causeDe(c.module)}, {aujourdhui: J, carte: C, seance: true}).parcours;
           minutes += 1; p = P.noterTemps(p, 60);
         } else {
           const ok = alea() < apprend;
@@ -144,6 +147,8 @@ function phpPresent() {
       const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
       await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
       const page = await ctx.newPage();
+      // (La classe simulée s'arrête au ${AUJ} : la page vit ce jour-là, pas le jour où la recette tourne.)
+      await page.clock.setSystemTime(new Date(`${AUJ}T17:00:00+04:00`));
       const erreurs = [];
       page.on("pageerror", e => erreurs.push(String(e)));
       await page.goto(s.url + "/prof/index.php");
@@ -173,7 +178,8 @@ function phpPresent() {
     });
     // (Lot correctif 28-11 : la classe simulée suit les nouvelles règles — « Je tente » toujours
     // là, un retour raté fait partir l'étoile — et ne finit plus pareil.)
-    assert.deepEqual(lu.prenomsAider, ["Anaïs", "Dylan", "Maël", "Rania", "Wendy", "Zoé"], `${format} : À aider`);
+    // (08/12/2026 : la classe simulée a maintenant 12 justes à un « Je tente » réussi — règle du lot V1 — et vit le ${AUJ} ; huit élèves à aider, chacun pour une raison lisible : J'apprends arrêté, perdue au retour.)
+    assert.deepEqual(lu.prenomsAider, ["Anaïs", "Dylan", "Gaël", "Maël", "Nina", "Rania", "Ugo", "Wendy"], `${format} : À aider`);
     if (format === "ordinateur") {
       assert.ok(lu.aider.x < lu.reprendre.x && Math.abs(lu.aider.y - lu.reprendre.y) < 2, `À aider à gauche, À reprendre à droite, en haut (${JSON.stringify([lu.aider, lu.reprendre])})`);
       assert.ok(Math.abs(lu.objectif.x - lu.aider.x) < 2 && lu.objectif.y > lu.aider.y + lu.aider.h - 1 && lu.objectif.y < lu.aider.y + lu.aider.h + 40, "Notre classe sous À aider, collée");
@@ -187,7 +193,7 @@ function phpPresent() {
     assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*une sorte à revoir[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
     assert.match(lu.peu, /^Moins de 3 séances cette semaine : /);
     assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Séances · 4 semaines", "Dernière activité"]);
-    assert.match(lu.resume, /151 étoiles ouvertes dans l’appli, sur les 151 de la carte/);
+    assert.match(lu.resume, new RegExp(`${TOTAL} étoiles ouvertes dans l’appli, sur les ${TOTAL} de la carte`));
     await sansDebord(page, "l'onglet");
     await capture(page, `${format}-onglet`, {fullPage: true});
     // 2. Une case de la grille : son détail par-dessus, rien ne descend.
@@ -200,11 +206,12 @@ function phpPresent() {
     assert.match(detail, /[A-ZÉ][a-zéèëï]+ : à voir en classe[\s\S]*J’apprends arrêté 3 fois : à voir en classe/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), hauteur, "la page ne bouge pas");
     await capture(page, `${format}-case`);
-    // 3. « N élèves sur 24 » : les prénoms, « Copier la liste ».
+    // 3. « N élèves sur 24 » : les prénoms, « Copier la liste ». (08/12/2026 : le titre est l’erreur la
+    // plus fréquente de la classe simulée, qui change avec le moteur ; seule la forme est vérifiée.)
     await page.mouse.click(2, 2);
     await page.evaluate(() => { const b = document.querySelector("#dc-reprendre .bouton-nombre"); b.scrollIntoView({block: "center"}); b.click(); });
     await page.waitForTimeout(300);
-    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^Double et moitié confondus[\s\S]*[A-ZÉ][a-zéèëï]+, [A-ZÉ][a-zéèëï]+[\s\S]*Copier la liste$/);
+    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^[^\n]+\n[\s\S]*[A-ZÉ][a-zéèëï]+, [A-ZÉ][a-zéèëï]+[\s\S]*Copier la liste$/);
     await capture(page, `${format}-prenoms`);
     assert.deepEqual(erreurs, [], `${format} : aucune erreur de page`);
     await ctx.close();
@@ -216,7 +223,7 @@ function phpPresent() {
     await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
     await page.waitForTimeout(500);
     const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-    assert.match(fiche, /Étoiles\s+\d+ \/ 151[\s\S]*À surveiller\s+\d+[\s\S]*À voir en classe[\s\S]*Ses séances[\s\S]*Ses étoiles[\s\S]*L’appli lui dit : «/);
+    assert.match(fiche, new RegExp(String.raw`Étoiles\s+\d+ \/ ${TOTAL}[\s\S]*À surveiller\s+\d+[\s\S]*À voir en classe[\s\S]*Ses séances[\s\S]*Ses étoiles[\s\S]*L’appli lui dit : «`));
     assert.doesNotMatch(fiche, /prouvée|nouveauté|Compétences sues|mise de côté/);
     await capture(page, `${format}-fiche`);
     await page.evaluate(() => document.getElementById("dc-imprimer").click());
@@ -232,7 +239,7 @@ function phpPresent() {
     await page.evaluate(() => document.getElementById("regler-appli").click());
     await page.waitForTimeout(500);
     const reglage = await page.evaluate(() => document.getElementById("regler-corps").innerText);
-    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e\s+Ceinture violette · 5e\s+Tout est ouvert jusqu’à cette ceinture\./); // (lot 5e-A : la 5e ; lot « le jour validé » : ouverte, le défaut)
+    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e\s+Ceinture violette · 5e\s+Ceinture marron · 4e\s+Tout est ouvert jusqu’à cette ceinture\./); // (lot 5e-A : la 5e ; lot « le jour validé » : ouverte, le défaut)
     const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
     assert.equal(new Set(xs).size, 1, "les six ceintures l'une sous l'autre");
     await page.evaluate(() => document.getElementById("regler-defi-calcul-palier").scrollIntoView({block: "start"}));
@@ -259,7 +266,7 @@ function phpPresent() {
       const ouvrirMenu = async l => { await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await l.locator("details.plus summary").click(); };
       const ligne = page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')});
       // (Lot correctif 28-11 : ses étoiles avant la remise à zéro, lues — la classe simulée a changé.)
-      const etoilesDeRania = ((await ligne.innerText()).match(/(\d+) \/ 151/) || [])[1];
+      const etoilesDeRania = ((await ligne.innerText()).match(new RegExp(`(\\d+) / ${TOTAL}`)) || [])[1];
       assert.ok(etoilesDeRania, "les étoiles de Rania dans le tableau");
       await ouvrirMenu(ligne);
       await page.waitForTimeout(300);
@@ -288,7 +295,7 @@ function phpPresent() {
       await page.waitForTimeout(300);
       await page.click("#boite-oui");
       await page.waitForTimeout(2500);
-      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), new RegExp(`${etoilesDeRania} / 151`), "Revenir à… : ses étoiles reviennent");
+      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), new RegExp(`${etoilesDeRania} / ${TOTAL}`), "Revenir à… : ses étoiles reviennent");
       assert.deepEqual(erreurs, [], "le ⋯ : aucune erreur");
       await ctx.close();
     }
