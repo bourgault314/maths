@@ -599,13 +599,16 @@
     .proj-btn.proj-resoudre:hover { background: rgba(22,163,74,.24); }
     .proj-stage:fullscreen .proj-btn .fsEntrer { display: none; }
     .proj-stage:fullscreen .proj-btn .fsSortir { display: block; }
-    /* les points : un sommaire cliquable, comme une télécommande */
-    .proj-points { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; flex: 1 1 0; min-width: 0; }
-    .proj-point { width: 26px; height: 26px; padding: 0; border: none; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
-    .proj-point::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #94a3b8; box-sizing: border-box; }
-    .proj-point:hover::before { border-color: #2563eb; }
-    .proj-point.cur::before { background: #2563eb; border-color: #2563eb; }
-    .proj-point:focus-visible { outline: 3px solid #93c5fd; }
+    /* « Carte 3 / 12 » cliquable (08/12/2026) : les douze ronds du haut sont partis (bleus et ronds,
+       ils se confondaient avec les jetons qu'on compte). Un clic sur le compteur ouvre la liste
+       des cartes du navigateur, posée par-dessus, invisible ; la flèche ▾ dit qu'on peut cliquer. */
+    .proj-saut { position: relative; display: inline-flex; align-items: center; gap: 4px; border-radius: 10px; padding: 2px 4px; margin: -2px -4px -2px -2px; }
+    .proj-saut .sautFleche { display: none; width: 12px; height: 12px; flex: 0 0 auto; color: #64748b; }
+    .proj-saut.sautActif .sautFleche { display: block; }
+    .proj-saut.sautActif:hover { background: rgba(37,99,235,.08); }
+    .proj-saut:focus-within { outline: 3px solid #93c5fd; outline-offset: 1px; }
+    .proj-saut-liste { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
+    .proj-saut-liste:disabled { display: none; }
     .proj-corps { --h: min(40vh, 36vw); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
     @supports (container-type: size) {
         .proj-corps { container-type: size; --h: min(64cqh, 64cqw); }
@@ -633,8 +636,7 @@
     .proj-stage:fullscreen .proj-btn svg { width: 28px; height: 28px; }
     .proj-stage:fullscreen .proj-btn .icoSaut { width: 26px; height: 26px; }
     .proj-stage:fullscreen .proj-compteur { font-size: 24px; }
-    .proj-stage:fullscreen .proj-point { width: 32px; height: 32px; }
-    .proj-stage:fullscreen .proj-point::before { width: 15px; height: 15px; }
+    .proj-stage:fullscreen .proj-saut .sautFleche { width: 16px; height: 16px; }
     @media (max-width: 700px) {
         body.projeter-mode #mainArea { padding: 8px; }
         .proj-btn { width: 42px; height: 42px; flex-basis: 42px; }
@@ -642,9 +644,6 @@
         /* avec « Résoudre », ◀ ▶ passent à la ligne au téléphone : ils restent à droite, comme sur ordinateur */
         .proj-nav > .proj-groupe:last-child { margin-left: auto; }
         .proj-compteur { font-size: 15px; }
-        .proj-points { order: 3; flex-basis: 100%; gap: 2px; }
-        .proj-point { width: 24px; height: 24px; }
-        .proj-point::before { width: 11px; height: 11px; }
     }
 
     /* ===== Appareil tactile : le pavé de chiffres de la page =====
@@ -3888,13 +3887,18 @@ function projCarteHtml(item) {
            `<div class="row-top">${haut}</div><div class="row-bottom">${bas}</div></div></div>`;
 }
 
-function projPointsHtml() {
-    let out = '';
-    for (let i = 0; i < state.length; i++) {
-        out += `<button type="button" class="proj-point${i === projIdx ? ' cur' : ''}" data-carte="${i}" ` +
-               `aria-label="Carte ${i + 1}"${i === projIdx ? ' aria-current="true"' : ''}></button>`;
+/* « Carte 3 / 12 » cliquable : la liste des cartes, à jour (sans ronds, 08/12/2026) */
+function projSautMaj(classique) {
+    const sel = document.getElementById('projSaut');
+    const n = classique ? state.length : 0;
+    if (sel.options.length !== n) {
+        let h = '';
+        for (let i = 0; i < n; i++) h += `<option value="${i}">Carte ${i + 1}</option>`;
+        sel.innerHTML = h;
     }
-    return out;
+    if (n) sel.value = String(projIdx);
+    sel.disabled = n < 2;
+    sel.parentNode.classList.toggle('sautActif', n > 1);
 }
 
 function renderProjeter(main) {
@@ -3905,15 +3909,15 @@ function renderProjeter(main) {
         stage.className = 'proj-stage';
         stage.id = 'projStage';
         /* la barre de commande du monde 2 : à gauche le saut de carte et le compteur,
-           à droite précédent / suivant / plein écran ; au milieu, les points de la série */
+           à droite précédent / suivant / plein écran (le compteur ouvre la liste des cartes) */
         stage.innerHTML =
             `<div class="proj-nav">` +
               `<div class="proj-groupe">` +
                 `<button type="button" class="proj-btn" id="projCartePrec" title="Carte précédente" aria-label="Carte précédente"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="2.6" height="14" rx=".6"/><path d="M13 5v14l-7-7z"/><path d="M21 5v14l-7-7z"/></svg></button>` +
                 `<button type="button" class="proj-btn" id="projCarteSuiv" title="Carte suivante" aria-label="Carte suivante"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l7-7z"/><path d="M11 5v14l7-7z"/><rect x="18.4" y="5" width="2.6" height="14" rx=".6"/></svg></button>` +
-                `<span class="proj-compteur" id="projCompteur"></span>` +
+                `<span class="proj-saut"><span class="proj-compteur" id="projCompteur"></span><svg class="sautFleche" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` +
+                  `<select class="proj-saut-liste" id="projSaut" aria-label="Aller à la carte" title="Aller à une carte" disabled></select></span>` +
               `</div>` +
-              `<div class="proj-points" id="projPoints"></div>` +
               `<div class="proj-groupe">` +
                 `<button type="button" class="proj-btn proj-resoudre" id="projResoudre" title="Ouvrir cette carte dans ÉquaBarre (nouvel onglet)" aria-label="Résoudre : ouvrir cette carte dans ÉquaBarre">Résoudre</button>` +
                 `<button type="button" class="proj-btn" id="projPrec" title="Étape précédente / carte précédente" aria-label="Étape précédente / carte précédente">◀</button>` +
@@ -3932,9 +3936,13 @@ function renderProjeter(main) {
         document.getElementById('projSuiv').onclick = projSuivant;
         document.getElementById('projPleinEcran').onclick = projPleinEcran;
         document.getElementById('projResoudre').onclick = projResoudre;
-        document.getElementById('projPoints').onclick = ev => {
-            const b = ev.target.closest('.proj-point');
-            if (b) projAller(Number(b.dataset.carte));
+        const saut = document.getElementById('projSaut');
+        saut.onchange = () => { const i = Number(saut.value); saut.blur(); if (i !== projIdx) projAller(i); };
+        /* liste fermée : ← → avancent la projection, comme ailleurs (sous Windows elles changeaient la carte choisie) */
+        saut.onkeydown = ev => {
+            if (ev.altKey || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+            ev.preventDefault(); saut.blur();
+            if (ev.key === 'ArrowLeft') projPrecedent(); else projSuivant();
         };
         const corps = document.getElementById('projCorps');
         corps.onclick = ev => { if (ev.target.closest('.proj-carte, .proj-schema')) projBasculer(); };
@@ -3969,7 +3977,7 @@ function projMajBarre() {
     document.getElementById('projCorps').classList.toggle('revele', projRevele);
     const classique = getProblemType() === 'classic' && n > 0;
     document.getElementById('projCompteur').textContent = classique ? `Carte ${projIdx + 1} / ${n}` : '';
-    document.getElementById('projPoints').innerHTML = classique ? projPointsHtml() : '';
+    projSautMaj(classique);
     document.getElementById('projCartePrec').disabled = !classique || projIdx <= 0;
     document.getElementById('projCarteSuiv').disabled = !classique || projIdx >= n - 1;
     document.getElementById('projResoudre').disabled = !classique || !state[projIdx];
@@ -3977,7 +3985,7 @@ function projMajBarre() {
     document.getElementById('projSuiv').disabled = !classique || (projIdx >= n - 1 && projRevele);
 }
 
-/* ⏮ ⏭ et les points : changer de carte, réponse cachée */
+/* ⏮ ⏭ et la liste des cartes : changer de carte, réponse cachée */
 function projAller(i) {
     if (i < 0 || i >= state.length) return;
     projIdx = i; projRevele = false;

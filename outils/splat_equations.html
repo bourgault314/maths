@@ -578,6 +578,19 @@
   .fsHost:fullscreen .nav{position:absolute;left:18px;right:18px;top:14px;z-index:5;margin:0;pointer-events:none}
   .fsHost:fullscreen .navGroup{pointer-events:auto}
   .fsHost:fullscreen .counter{font-size:24px;padding:0 6px}
+
+  /* « Carte 3 / 12 » cliquable (08/12/2026, demande de Gwenaël) : un clic sur le compteur ouvre la
+     liste des cartes du navigateur, on choisit, on y est (réponse cachée, comme ⏮ ⏭). La liste est
+     posée PAR-DESSUS le compteur, invisible : le texte du compteur et la barre ne changent pas.
+     La petite flèche ▾ dit qu'on peut cliquer ; ni l'une ni l'autre quand il n'y a qu'une carte. */
+  .counterSaut{position:relative;display:inline-flex;align-items:center;gap:4px;border-radius:10px;padding:2px 4px;margin:-2px -4px}
+  .counterSaut .sautFleche{display:none;width:12px;height:12px;flex:0 0 auto;color:#64748b}
+  .counterSaut.sautActif .sautFleche{display:block}
+  .counterSaut.sautActif:hover{background:rgba(37,99,235,.08)}
+  .counterSaut:focus-within{outline:3px solid #93c5fd;outline-offset:1px}
+  .carteSaut{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
+  .carteSaut:disabled{display:none}
+  .fsHost:fullscreen .counterSaut .sautFleche{width:16px;height:16px}
   .fsHost:fullscreen .navBtn{width:64px;height:64px;flex-basis:64px;font-size:26px;border-radius:18px;border:2px solid rgba(15,23,42,0.18);background:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.12)}
   .fsHost:fullscreen .navBtn.primary{background:#2563eb;color:#fff;border-color:#2563eb}
   .fsHost:fullscreen .navBtn.fsToggle svg{width:28px;height:28px}
@@ -1006,7 +1019,7 @@
         <div id="counterNav" class="navGroup">
           <button class="btn navBtn" id="btnQuestionPrev" title="Carte précédente" aria-label="Carte précédente" style="display:none"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="2.6" height="14" rx=".6"/><path d="M13 5v14l-7-7z"/><path d="M21 5v14l-7-7z"/></svg></button>
           <button class="btn navBtn" id="btnQuestionNext" title="Carte suivante" aria-label="Carte suivante" style="display:none"><svg class="icoSaut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l7-7z"/><path d="M11 5v14l7-7z"/><rect x="18.4" y="5" width="2.6" height="14" rx=".6"/></svg></button>
-          <div class="counter" id="counter">0 carte</div>
+          <span class="counterSaut"><div class="counter" id="counter">0 carte</div><svg class="sautFleche" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><select class="carteSaut" id="carteSaut" aria-label="Aller à la carte" title="Aller à une carte" disabled></select></span>
         </div>
         <div class="navGroup">
           <button class="btn navBtn" id="btnPrev" title="Étape précédente / carte précédente" aria-label="Étape précédente / carte précédente">◀</button>
@@ -10416,6 +10429,34 @@ let revealState = 0; // 0: hidden, puis aides/corrections selon le mode
 const counterEl = document.getElementById("counter");
 const fsHost = document.getElementById("fsHost");
 
+/* « Carte 3 / 12 » cliquable (08/12/2026) : la liste posée sur le compteur. Elle ne fait que ce
+   que fait déjà ⏭ (idx, réponse cachée, updateUI) ; elle rend la main tout de suite pour que
+   ← → et la télécommande continuent d'avancer le plateau. */
+var carteSautEl = document.getElementById("carteSaut"); /* var : updateUI peut tourner avant cette ligne */
+function carteSautMaj(){
+  if(!carteSautEl) return;
+  const n = cards.length;
+  if(carteSautEl.options.length !== n){
+    let h = "";
+    for(let i = 0; i < n; i++) h += `<option value="${i}">Carte ${i+1}</option>`;
+    carteSautEl.innerHTML = h;
+  }
+  if(n) carteSautEl.value = String(idx);
+  carteSautEl.disabled = n < 2;
+  carteSautEl.parentNode.classList.toggle("sautActif", n > 1);
+}
+if(carteSautEl){
+  carteSautEl.addEventListener("change", ()=>{
+    const i = Number(carteSautEl.value);
+    if(Number.isInteger(i) && i >= 0 && i < cards.length && i !== idx){ idx = i; revealState = 0; updateUI(); }
+    carteSautEl.blur();
+  });
+  /* liste fermée : ← → reviennent au plateau (sous Windows elles changeaient la carte choisie) */
+  carteSautEl.addEventListener("keydown", e=>{
+    if((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.altKey){ e.preventDefault(); carteSautEl.blur(); }
+  });
+}
+
 function updateUI(){
   syncEquationStepViewButton();
   const card = cards.length ? cards[idx] : null;
@@ -10425,6 +10466,7 @@ function updateUI(){
   counterEl.textContent = cards.length
     ? (stepMode ? `Carte ${idx+1} / ${cards.length} — Étape ${revealState} / ${maxState}` : `Carte ${idx+1} / ${cards.length}`)
     : "0 carte";
+  carteSautMaj();
 
   if(btnQuestionPrevEl) btnQuestionPrevEl.style.display = stepMode ? "inline-flex" : "none";
   if(btnQuestionNextEl) btnQuestionNextEl.style.display = stepMode ? "inline-flex" : "none";

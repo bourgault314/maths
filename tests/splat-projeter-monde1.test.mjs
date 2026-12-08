@@ -44,7 +44,7 @@ test("« Projeter » n'enregistre rien et ne touche pas au parcours élève", ()
   assert.ok(bloc.length > 3000, "bloc trouvé");
   assert.doesNotMatch(bloc, /localStorage|sessionStorage|eleveSauver|eleveSuivi\(|eleveEnregistrer|enregistrerSerie|parcoursId/);
   // le bouton plein du monde 2 et ses mots
-  for (const id of ["projCartePrec", "projCarteSuiv", "projPrec", "projSuiv", "projPleinEcran", "projPoints"]) assert.ok(bloc.includes(`id="${id}"`), id);
+  for (const id of ["projCartePrec", "projCarteSuiv", "projPrec", "projSuiv", "projPleinEcran", "projSaut"]) assert.ok(bloc.includes(`id="${id}"`), id);
   assert.match(bloc, /title="Carte précédente" aria-label="Carte précédente"/);
   assert.match(bloc, /title="Étape précédente \/ carte précédente"/);
   // ▶ : la réponse d'abord, puis la carte suivante ; ◀ : l'inverse
