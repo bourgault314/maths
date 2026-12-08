@@ -161,6 +161,18 @@ async function detourner(page, url, journal) {
       if (SORTIE) await espace.screenshot({path: path.join(SORTIE, `${format}-mon-espace.png`), fullPage: true});
       await ctx2.close();
 
+      // 2 bis. Mon espace de Camille (élève neuf) : la case dit « 0 étoile sur 63 » et montre les 6 ceintures.
+      const ctx2b = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      await ctx2b.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
+      const neuf = await ctx2b.newPage();
+      neuf.on("pageerror", e => m.erreurs.push("espace neuf : " + String(e)));
+      await neuf.goto(s.url + "/");
+      await neuf.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
+      await neuf.waitForTimeout(800);
+      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceintures-conv svg").length}; });
+      if (SORTIE) await neuf.screenshot({path: path.join(SORTIE, `${format}-mon-espace-neuf.png`), fullPage: true});
+      await ctx2b.close();
+
       // 3. L'appli, par le billet de Mon espace.
       const ctx3 = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
       const appli = await ctx3.newPage();
@@ -206,6 +218,9 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
     assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
+    assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
+    assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);
+    assert.match(m.porte, /7 étoiles sur 63/, `${format} : Rania, 7 étoiles sur 63`);
     assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
     assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);
     assert.equal(m.retour[0], "https://suivi.mathsgo.re/?retour=1", `${format} : elle mène à Mon espace (?retour=1 sous un code)`);

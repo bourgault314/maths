@@ -445,10 +445,14 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
   const chargement = bloc.indexOf("chargerMoteur(cle)");
   assert.ok(lecture > 0 && chargement > lecture,
     "70 ko de moteur ne se téléchargent qu'après avoir su qu'il y a quelque chose à afficher");
-  assert.match(bloc, /if \(!parcours\.some\(Boolean\)\) return jauges;/,
-    "aucun parcours : on s'arrête avant le moteur");
-  assert.match(bloc, /parcours\[i\] \? chargerMoteur\(cle\) : null/,
-    "un moteur par activité, et seulement pour celle qui a un parcours");
+  // Retouches du 08/12/2026 : seule exception, Défi conversions charge son
+  // moteur sans parcours pour montrer « 0 étoile sur 63 » et ses 6 ceintures.
+  assert.match(bloc, /const sansParcours = cle => cle === "defi-conversions";/,
+    "l'exception ne vaut que pour Défi conversions");
+  assert.match(bloc, /if \(!parcours\.some\(Boolean\) && !aLire\.some\(sansParcours\)\) return jauges;/,
+    "aucun parcours (et pas de Défi conversions) : on s'arrête avant le moteur");
+  assert.match(bloc, /parcours\[i\] \|\| sansParcours\(cle\) \? chargerMoteur\(cle\) : null/,
+    "un moteur par activité, et seulement pour celle qui a un parcours (ou Défi conversions)");
 });
 
 // Lot 8 (retours du 31/10/2026) : la grille ne se remplit plus sous les yeux

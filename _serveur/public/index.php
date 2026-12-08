@@ -207,6 +207,9 @@ try {
      (en cours), pleine (fini) —, le compte des étapes réussies dessous, et les
      Bonus à part, dans une pastille dorée. */
   .mondes { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* (Retouches du 08/12/2026 : les six ceintures de Défi conversions.) */
+  .ceintures-conv { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
+  .ceintures-conv svg, .insigne svg.ceinture-conv { display: block; flex: none; }
   .monde-p { display: block; flex: 0 0 auto; overflow: visible; }
   /* Les trois coffres d'un niveau (lot « le chemin des coffres », 09/11/2026). */
   .coffres-niveau { display: inline-flex; gap: 2px; }
@@ -1432,14 +1435,28 @@ try {
       url: "prof/defi_conversions_parcours.js?v=<?= htmlspecialchars($versionConversions, ENT_QUOTES) ?>",
       global: "MATHSGO_DEFI_CONVERSIONS_PARCOURS",
       version: Number("<?= $formatConversions === null ? '' : (int)$formatConversions ?>") || null,
+      // (Retouches du 08/12/2026, demandes de Gwenaël du 07/12 : la case
+      // « faisait vide » et sa ceinture était un disque. Elle dit « n étoiles
+      // sur 63 » et montre les six petites ceintures, pleines si gagnées,
+      // même pour un élève qui n'a encore rien fait — `brut` nul ; l'insigne
+      // est la ceinture en cours, dessinée, remplie selon ses étoiles.)
       lecteur: (P, brut) => {
         const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
-        if (!CARTE || typeof P.resumeTuile !== "function") return null;
-        const r = P.resumeTuile(brut, CARTE);
-        if (r.vide || !r.ceinture) return null;
-        const palier = (CARTE.PALIERS || []).find(x => x.n === r.ceinture);
-        return {fait: r.fait, total: r.total, compte: r.texte,
-          ceintureConv: palier ? {nom: palier.ceinture, couleur: palier.couleur} : null};
+        if (!CARTE || typeof P.carteEleve !== "function") return null;
+        const c = P.carteEleve(brut, CARTE);
+        const paliers = CARTE.PALIERS || [];
+        const couleurDe = n => { const x = paliers.find(y => y.n === n); return x ? x.couleur : ""; };
+        const liste = (c.ceintures || []).map(x => ({n: x.n, nom: x.nom, couleur: couleurDe(x.n), gagnee: Boolean(x.gagnee),
+          // (La ceinture en cours, remplie selon ses étoiles.)
+          rempli: x.gagnee ? 1 : (x.n === c.courant && x.total ? x.tenues / x.total : 0)}));
+        if (!liste.length) return null;
+        const total = (c.ceintures || []).reduce((t, x) => t + x.total, 0);
+        const ici = (c.ceintures || []).find(x => x.n === c.courant);
+        const fait = c.tenues || 0;
+        return {fait, total, compte: `${fait} étoile${fait > 1 ? "s" : ""} sur ${total}`, ceinturesConv: liste,
+          // Rien d'encore gagné ni tenu : pas d'insigne (la ligne des six
+          // ceintures suffit).
+          ceintureConv: ici && (fait || c.portee) ? {nom: ici.nom, couleur: couleurDe(ici.n), rempli: ici.gagnee ? 1 : (ici.total ? ici.tenues / ici.total : 0)} : null};
       }
     }
   };
@@ -1757,15 +1774,25 @@ try {
       .map(appli => appli.cle);
     if (!aLire.length) return jauges;
     const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle)));
-    if (!parcours.some(Boolean)) return jauges;
+    // (Retouches du 08/12/2026 : Défi conversions montre ses six ceintures
+    // même à un élève qui n'a encore rien fait.)
+    const sansParcours = cle => cle === "defi-conversions";
+    if (!parcours.some(Boolean) && !aLire.some(sansParcours)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
-    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
+    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] || sansParcours(cle) ? chargerMoteur(cle) : null)));
     // Lot S3 : la semaine, toutes applis ensemble, et les applis ouvertes.
     const aujourdhui = jourDeLAppareil();
     const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i]))};
     aLire.forEach((cle, i) => {
       const P = moteurs[i];
-      if (!parcours[i] || !P) return;
+      if (!P) return;
+      if (!parcours[i]) {
+        if (!sansParcours(cle)) return;
+        let neuve = null;
+        try { neuve = JAUGES[cle].lecteur(P, null, donnees.reglages || {}); } catch (_) { neuve = null; }
+        if (neuve) jauges[cle] = neuve;
+        return;
+      }
       let jauge = null;
       try { jauge = JAUGES[cle].lecteur(P, parcours[i], donnees.reglages || {}); } catch (_) { jauge = null; }
       let semaine = null;
@@ -1843,6 +1870,39 @@ try {
   // Colonne est sur la ligne du bas) ; Coffres, le plus haut niveau où un
   // coffre est gagné. Rien quand rien n'est gagné (pas de « débutant »).
   const CLES_RANG = ["bronze", "argent", "or", "platine", "diamant", "legende", "etoiles"];
+  // Une ceinture de Défi conversions, la forme de l'appli (AIDES.ceinture) :
+  // le tour de taille, le nœud, les deux pans. `rempli` : la part peinte, de
+  // gauche à droite (0 : blanche, en pointillés gris, pas encore). Couleur
+  // vérifiée (#rrggbb), sinon gris.
+  let numeroCeintureConv = 0;
+  function dessinCeintureConv(couleur, {rempli = 1, taille = 22} = {}) {
+    const NS = "http://www.w3.org/2000/svg";
+    const teinte = /^#[0-9a-f]{6}$/i.test(couleur || "") ? couleur : "#9aa7b1";
+    const part = Math.max(0, Math.min(1, Number.isFinite(Number(rempli)) ? Number(rempli) : 0));
+    const creer = (nom, attributs) => {
+      const n = document.createElementNS(NS, nom);
+      Object.keys(attributs).forEach(k => n.setAttribute(k, attributs[k]));
+      return n;
+    };
+    const svg = creer("svg", {"class": "ceinture-conv", viewBox: "-3 1 70 41", width: String(taille), height: String(Math.round(taille * 41 / 70)), "aria-hidden": "true", focusable: "false"});
+    const formes = () => [creer("path", {d: "M27 17L33 18.5L23.5 37.5L16.5 35.5Z"}), creer("path", {d: "M31 18.5L37 17L47.5 35.5L40.5 37.5Z"}),
+      creer("rect", {x: "2", y: "9", width: "60", height: "9", rx: "2.2"}), creer("rect", {x: "24.5", y: "5.5", width: "15", height: "15.5", rx: "3"})];
+    const groupe = attributs => { const g = creer("g", attributs); formes().forEach(f => g.append(f)); svg.append(g); };
+    groupe({fill: "#ffffff"});
+    if (part > 0) {
+      const id = `mgcc${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
+      const clip = creer("clipPath", {id});
+      clip.append(creer("rect", {x: "-3", y: "0", width: (70 * part).toFixed(2), height: "42"}));
+      const defs = creer("defs", {});
+      defs.append(clip);
+      svg.append(defs);
+      groupe({fill: teinte, "clip-path": `url(#${id})`});
+    }
+    groupe(part > 0 ? {fill: "none", stroke: "#143451", "stroke-width": "1.7", "stroke-linejoin": "round"}
+      : {fill: "none", stroke: "#7f95a6", "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-dasharray": "3 2.4"});
+    return svg;
+  }
+
   function insigneDe(cle, jauge) {
     if (!jauge || typeof jauge !== "object") return null;
     const insigne = document.createElement("span");
@@ -1879,14 +1939,17 @@ try {
       return insigne;
     }
     if (cle === "defi-conversions" && jauge.ceintureConv && typeof jauge.ceintureConv.nom === "string") {
-      // Lot 5 : la ceinture en cours de Défi conversions, une pastille de sa
-      // couleur et son nom (la couleur vient de la carte, pas du serveur).
-      const point = document.createElement("i");
-      point.setAttribute("aria-hidden", "true");
-      const couleur = /^#[0-9a-f]{6}$/i.test(jauge.ceintureConv.couleur || "") ? jauge.ceintureConv.couleur : "#9aa7b1";
-      point.style.background = couleur;
-      insigne.append(point, document.createTextNode(texteCourt(jauge.ceintureConv.nom)));
-      insigne.setAttribute("aria-label", `Ceinture ${texteCourt(jauge.ceintureConv.nom)}`);
+      // Lot 5 : la ceinture en cours de Défi conversions et son nom (la
+      // couleur vient de la carte, pas du serveur). Retouches du 08/12/2026
+      // (Gwenaël, 07/12 : « c'est pas une petite ceinture, c'est la couleur
+      // qui est mise ») : une petite ceinture DESSINÉE, comme Défi calcul,
+      // remplie selon ses étoiles.
+      const c = jauge.ceintureConv;
+      const nom = document.createElement("span");
+      nom.className = "insigne-nom";
+      nom.textContent = texteCourt(c.nom);
+      insigne.append(dessinCeintureConv(c.couleur, {rempli: c.rempli, taille: 22}), nom);
+      insigne.setAttribute("aria-label", `Ceinture ${texteCourt(c.nom)}`);
       return insigne;
     }
     if (cle === "flash-anzan" && jauge.grade) {
@@ -1931,7 +1994,9 @@ try {
       ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
       return ligne;
     }
-    if (cle === "defi-conversions" && jauge.fait) {
+    if (cle === "defi-conversions" && Number.isInteger(jauge.total) && jauge.total > 0) {
+      // (Retouches du 08/12/2026 : toutes les étoiles de la carte, « 0 étoile
+      // sur 63 » aussi.)
       ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
       return ligne;
     }
@@ -1976,6 +2041,16 @@ try {
         .map(monde => `Monde ${monde.numero} : ${ETATS_MONDE[monde.etat] || ETATS_MONDE.vide}`).join(", "));
       jauge.mondes.forEach(monde => mondes.append(pastilleMonde(monde)));
       porte.append(mondes);
+    }
+    if (appli.cle === "defi-conversions" && jauge && Array.isArray(jauge.ceinturesConv)) {
+      // (Retouches du 08/12/2026 : les six ceintures, pleines si gagnées.)
+      const rang = document.createElement("span");
+      rang.className = "ceintures-conv";
+      rang.setAttribute("role", "img");
+      rang.setAttribute("aria-label", jauge.ceinturesConv
+        .map(x => `ceinture ${texteCourt(x.nom)} ${x.gagnee ? "gagnée" : "pas encore gagnée"}`).join(", "));
+      jauge.ceinturesConv.forEach(x => rang.append(dessinCeintureConv(x.couleur, {rempli: x.rempli, taille: 22})));
+      porte.append(rang);
     }
     const insigne = insigneDe(appli.cle, jauge);
     if (insigne) porte.append(insigne);
