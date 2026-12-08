@@ -11627,6 +11627,42 @@ verifier("audit de décembre 4 — un billet d'entrée n'est jamais émis sous u
     $decembre['eleves'][0]['code'] = $nouveau;
 });
 
+verifier("relecture Codex de #1401, 4 — l'échange d'un billet lit le code sous le verrou de l'élève : une régénération qui arrive pendant l'échange attend, et le billet rend l'ANCIEN code", function () use (&$decembre) {
+    require_once dirname(__DIR__) . '/public/lib/billets.php';
+    $eleve = $decembre['eleves'][0];
+    $r = appel('/api/eleve.php', ['code' => $eleve['code'], 'billet' => true]);
+    egal(200, $r['code'], 'billet tiré sous le code actuel');
+    $ancien = $eleve['code'];
+    $vol = null;
+    $bloquee = null;
+    // La lecture de l'élève, au milieu de l'échange : on lance la régénération
+    // PENDANT ce moment, elle doit attendre le verrou de la ligne.
+    $lire = function (PDO $pdo, int $eleveId) use (&$vol, &$bloquee, $decembre, $eleve) {
+        $vol = lancer_appel_en_vol('/api/prof.php', ['action' => 'eleves.regenerer', 'eleve_id' => $eleve['id']], $decembre['jeton']);
+        $bloquee = !avancer_appel_en_vol($vol, 400);
+        $requete = $pdo->prepare('SELECT id, code FROM eleves WHERE id = ?');
+        $requete->execute([$eleveId]);
+        $ligne = $requete->fetch();
+        $requete->closeCursor();
+        return $ligne;
+    };
+    $echange = echanger_billet(bd_test(), $r['json']['billet'], $lire);
+    $regeneration = terminer_appel_en_vol($vol);
+    vrai($bloquee === true, 'la régénération attend la fin de l’échange');
+    egal(200, $regeneration['code'], 'puis elle passe');
+    egal($ancien, $echange['eleve']['code'] ?? null, 'le billet a rendu l’ancien code, jamais le nouveau');
+    $nouveau = $regeneration['json']['code'];
+    vrai($nouveau !== $ancien, 'un nouveau code');
+    egal(404, appel('/api/eleve.php', ['code' => $ancien])['code'], 'l’ancien code est mort aussitôt');
+    // Dans l'autre ordre : un billet tiré, la régénération passe, l'échange ne
+    // rend plus rien (le billet est parti avec l'ancien code).
+    $r = appel('/api/eleve.php', ['code' => $nouveau, 'billet' => true]);
+    $regeneration = appel('/api/prof.php', ['action' => 'eleves.regenerer', 'eleve_id' => $eleve['id']], ['jeton' => $decembre['jeton']]);
+    egal(200, $regeneration['code']);
+    egal(404, echanger($r['json']['billet'])['code'], 'billet d’avant la régénération : expiré');
+    $decembre['eleves'][0]['code'] = $regeneration['json']['code'];
+});
+
 verifier("audit de décembre 7 — le serveur ferme une session restée trente minutes sans geste ; les relectures automatiques ne la prolongent pas", function () use (&$decembre) {
     $hash = hash('sha256', $decembre['jeton']);
     $actifLe = fn(): ?string => bd_test()->query("SELECT actif_le FROM sessions_prof WHERE jeton_hash = " . bd_test()->quote($hash))->fetchColumn() ?: null;
@@ -11775,6 +11811,76 @@ verifier("audit de décembre 8 et 9 — menage.php chaque nuit : purge ce qui es
     vrai(str_contains($sortie, 'sessions professeur') && str_contains($sortie, 'billets') && str_contains($sortie, 'compteurs'), 'le compte rendu le dit');
     egal(200, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $decembre['jeton']])['code'], 'une session vivante reste');
     egal(1, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = " . (int)$decembre['classe'])->fetchColumn(), 'une classe de cette année reste');
+});
+
+verifier("relecture Codex de #1401, 9 — le ménage n'emporte pas une classe échue qui tient une évaluation ou une séance, et revérifie sous verrou avant d'effacer", function () use (&$travail, &$decembre) {
+    require_once dirname(__DIR__) . '/public/lib/archives.php';
+    $pdo = bd_test();
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (?, ?, ?, ?)')
+        ->execute([$decembre['profId'], 'an-passe-evaluation', 'defi-tables', '2025-10-01T08:00:00Z']);
+    $idClasse = (int)$pdo->lastInsertId();
+    $ouvrirSeance = function (string $mode, int $expire) use ($pdo, $idClasse, $decembre): int {
+        $pdo->prepare('INSERT INTO directs (classe_id, prof_id, mode, etat, numero, revision, ouvert_le, expire_le) VALUES (?, ?, ?, ?, 0, 1, ?, ?)')
+            ->execute([$idClasse, $decembre['profId'], $mode, 'attente', time() - 60, $expire]);
+        return (int)$pdo->lastInsertId();
+    };
+    $direct = $ouvrirSeance('evaluation', time() + 3600);
+    $pdo->prepare('INSERT INTO directs_questions (direct_id, numero, type) VALUES (?, 1, ?)')->execute([$direct, 'calcul']);
+    $echue = array_values(array_filter(classes_echues($pdo), fn($c) => $c['id'] === $idClasse))[0];
+    vrai($echue['en_seance'] === true && $echue['mure'] === false, 'une évaluation ouverte : la classe sert');
+    egal([], supprimer_classes_echues($pdo, $decembre['profId'], '2026-08-15'), 'la suppression automatique la laisse');
+    $sortie = (string)shell_exec('php ' . escapeshellarg($travail . '/menage.php') . ' 2>&1');
+    vrai(str_contains($sortie, '« an-passe-evaluation »') && str_contains($sortie, 'tient une séance ou une évaluation'), 'menage.php la reporte et le dit — ' . $sortie);
+    egal(1, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = $idClasse")->fetchColumn(), 'la classe est là');
+    egal(1, (int)$pdo->query("SELECT COUNT(*) FROM directs_questions WHERE direct_id = $direct")->fetchColumn(), 'et son évaluation aussi');
+    // La revérification sous verrou : la classe était jugée inutilisée, une
+    // séance s'ouvre avant l'effacement — rien ne part.
+    $pdo->exec("DELETE FROM directs_questions WHERE direct_id = $direct");
+    $pdo->exec("DELETE FROM directs WHERE id = $direct");
+    $echue = array_values(array_filter(classes_echues($pdo), fn($c) => $c['id'] === $idClasse))[0];
+    vrai($echue['mure'] === true, 'sans séance, la classe est mûre');
+    $direct = $ouvrirSeance('eclair', time() + 1200);
+    vrai(supprimer_classe_si_toujours_inutilisee($pdo, $idClasse) === false, 'séance ouverte entre-temps : pas d’effacement');
+    egal(1, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = $idClasse")->fetchColumn(), 'la classe est toujours là');
+    // La purge des séances revérifie l'échéance : prolongée entre la lecture
+    // et l'effacement, la séance reste ; périmée, elle part, puis la classe.
+    require_once dirname(__DIR__) . '/public/lib/direct.php';
+    egal(0, purger_directs($pdo), 'séance valable : pas purgée');
+    $pdo->exec("UPDATE directs SET expire_le = " . (time() - 10) . " WHERE id = $direct");
+    egal(1, purger_directs($pdo), 'séance périmée : purgée');
+    egal([['id' => $idClasse, 'libelle' => 'an-passe-evaluation']], supprimer_classes_echues($pdo, $decembre['profId'], '2026-08-15'), 'sans séance, elle part');
+});
+
+verifier("relecture Codex de #1401, 2, 7 et 15 — délai de sauvegarde gardé, dévoilement automatique sans geste, types des champs présents refusés", function () use (&$decembre, &$travail) {
+    // 2 : une phrase refusée redonne un jeton à la MÊME échéance.
+    vider_compteurs();
+    copy(dirname(__DIR__) . '/public/sauvegarde.php', $travail . '/sauvegarde.php');
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $premier = jeton_operation_sauvegarde($page['texte']);
+    vrai($premier !== '', 'première étape : un jeton — ' . substr(strip_tags($page['texte']), 0, 300));
+    $echeance = fn(string $jeton) => (int)bd_test()->query("SELECT expire_le FROM billets WHERE hash = '" . hash('sha256', $jeton) . "'")->fetchColumn();
+    $avant = $echeance($premier);
+    bd_test()->exec("UPDATE billets SET expire_le = " . ($avant - 120) . " WHERE hash = '" . hash('sha256', $premier) . "'");
+    $page = formulaire('/sauvegarde.php', ['operation' => $premier, 'etape' => 'telecharger', 'phrase' => 'une phrase assez longue', 'repete' => 'une autre phrase longue']);
+    $second = jeton_operation_sauvegarde($page['texte']);
+    vrai($second !== '' && $second !== $premier, 'un jeton neuf pour réessayer');
+    @unlink($travail . '/sauvegarde.php');
+    egal($avant - 120, $echeance($second), 'à l’échéance d’origine, pas cinq minutes de plus');
+    // 7 : direct.devoiler avec « automatique » ne date pas la session.
+    $hash = hash('sha256', $decembre['jeton']);
+    $date = gmdate('Y-m-d\TH:i:s\Z', time() - 600);
+    bd_test()->exec("UPDATE sessions_prof SET actif_le = '$date' WHERE jeton_hash = '$hash'");
+    appel('/api/prof.php', ['action' => 'direct.devoiler', 'classe_id' => $decembre['classe'], 'automatique' => true], ['jeton' => $decembre['jeton']]);
+    egal($date, bd_test()->query("SELECT actif_le FROM sessions_prof WHERE jeton_hash = '$hash'")->fetchColumn(), 'dévoilement automatique : pas un geste');
+    appel('/api/prof.php', ['action' => 'direct.devoiler', 'classe_id' => $decembre['classe']], ['jeton' => $decembre['jeton']]);
+    vrai(bd_test()->query("SELECT actif_le FROM sessions_prof WHERE jeton_hash = '$hash'")->fetchColumn() !== $date, 'dévoilement au clic : un geste');
+    // 15 : un champ présent du mauvais type est refusé.
+    egal(400, appel('/api/prof.php', ['action' => 'evaluation.ouvrir', 'classe_id' => $decembre['classe'], 'modele_id' => 1, 'duree' => '3600'], ['jeton' => $decembre['jeton']])['code'], 'durée en chaîne');
+    egal(400, appel('/api/prof.php', ['action' => 'evaluation.ouvrir', 'classe_id' => $decembre['classe'], 'modele_id' => '1'], ['jeton' => $decembre['jeton']])['code'], 'modèle en chaîne');
+    egal(400, appel('/api/prof.php', ['action' => 'classes.supprimer_echues', 'classes' => ['a' => $decembre['classe']]], ['jeton' => $decembre['jeton']])['code'], 'un objet n’est pas une liste');
+    $code = $decembre['eleves'][1]['code'];
+    egal(400, appel('/api/records.php', ['code' => $code, 'lire' => 'oui'])['code'], '« lire » pas booléen');
+    egal(400, appel('/api/records.php', ['code' => $code, 'depart' => 1])['code'], '« depart » pas booléen');
 });
 
 // ---------------------------------------------------------------------- résultat

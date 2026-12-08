@@ -162,11 +162,30 @@ function consommer_ticket_de_course(PDO $pdo, int $eleveId, string $ticket): boo
     return $suppression->rowCount() === 1;
 }
 
-// Échange un billet : renvoie ['eleve_id', 'type'] et l'EFFACE, ou null s'il
-// est inconnu, périmé ou déjà utilisé. L'usage unique tient à la suppression :
-// deux échanges simultanés du même billet lisent la même ligne, mais un seul
-// DELETE la trouve encore (rowCount = 1) ; l'autre repart avec null.
-function echanger_billet(PDO $pdo, string $billet): ?array
+// Échange un billet : renvoie ['eleve_id', 'type', 'eleve'] et l'EFFACE, ou
+// null s'il est inconnu, périmé, déjà utilisé, ou si l'élève n'existe plus.
+// L'usage unique tient à la suppression : deux échanges simultanés du même
+// billet lisent la même ligne, mais un seul DELETE la trouve encore
+// (rowCount = 1) ; l'autre repart avec null.
+//
+// $lire (relecture Codex de #1401, 08/12/2026, constat 4 bloquant) : lit
+// l'élève (api/eleve.php, identite_eleve). Avant, la page échangeait le
+// billet, PUIS lisait le code, en deux temps : une régénération glissée
+// entre les deux faisait répondre le NOUVEAU code à un billet tiré sous
+// l'ancien. Désormais la consommation du billet et la lecture de l'élève se
+// font dans UNE transaction, sous le verrou de la ligne de l'élève — le
+// verrou que la régénération (api/prof.php, eleves.regenerer) prend en
+// premier par son UPDATE. Soit la régénération est passée avant : sa purge a
+// emporté le billet, le DELETE ne le trouve plus (null). Soit elle passe
+// après : elle attend le verrou, et l'échange a rendu l'ANCIEN code, que la
+// régénération rend aussitôt inutilisable. Aucun ordre ne rend le nouveau.
+//
+// Le billet est d'abord cherché HORS transaction (pour connaître l'élève à
+// verrouiller) : sur MySQL, la première lecture de la transaction est alors
+// le SELECT … FOR UPDATE de l'élève, et la lecture de $lire, qui vient après,
+// voit l'état validé le plus récent, sous le verrou. Même ordre de verrous
+// que la régénération (élève, puis billets) : pas de cycle.
+function echanger_billet(PDO $pdo, string $billet, ?callable $lire = null): ?array
 {
     if (!billet_valide($billet)) return null;
     purger_billets($pdo);
@@ -179,11 +198,35 @@ function echanger_billet(PDO $pdo, string $billet): ?array
     // Un ticket de course n'est pas un billet d'entrée : il n'ouvre rien
     // ici, et il n'est pas consommé (sa course le fera).
     if (!in_array((string)$ligne['type'], TYPES_BILLET_ENTREE, true)) return null;
-    $suppression = $pdo->prepare('DELETE FROM billets WHERE hash = ?');
-    $suppression->execute([$hash]);
-    if ($suppression->rowCount() !== 1) return null;
-    if ((int)$ligne['expire_le'] < time()) return null;
-    return ['eleve_id' => (int)$ligne['eleve_id'], 'type' => (string)$ligne['type']];
+    $type = (string)$ligne['type'];
+    $eleveId = (int)$ligne['eleve_id'];
+    return avec_reprise($pdo, function () use ($pdo, $hash, $type, $eleveId, $lire): ?array {
+        transaction_ouvrir($pdo);
+        try {
+            $verrou = $pdo->prepare('SELECT id FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
+            $verrou->execute([$eleveId]);
+            $existe = $verrou->fetchColumn() !== false;
+            $verrou->closeCursor();
+            $suppression = $pdo->prepare('DELETE FROM billets WHERE hash = ? AND eleve_id = ? AND type = ? AND expire_le >= ?');
+            $suppression->execute([$hash, $eleveId, $type, time()]);
+            if ($suppression->rowCount() !== 1 || !$existe) {
+                // Billet déjà pris, périmé ou purgé par une régénération ;
+                // ou élève supprimé (sa suppression a emporté le billet).
+                transaction_valider($pdo);
+                return null;
+            }
+            $eleve = $lire === null ? null : $lire($pdo, $eleveId);
+            if ($eleve === false) {
+                transaction_valider($pdo);
+                return null;
+            }
+            transaction_valider($pdo);
+            return ['eleve_id' => $eleveId, 'type' => $type, 'eleve' => $eleve];
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
 }
 
 // Un code régénéré ou un élève supprimé emporte ses billets en cours : un

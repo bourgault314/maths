@@ -12934,11 +12934,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // tableau sans rien demander au serveur serait pour lui absent : un geste
   // envoie donc « presence », une fois par minute au plus. Les relectures
   // automatiques (évaluation ouverte) ne comptent pas côté serveur.
+  // Un geste reçu pendant la minute d'attente n'est plus perdu (relecture
+  // Codex de #1401, constat 7) : « presence » part à la fin de la minute.
   let dernierePresence = Date.now();
-  function signalerPresence(maintenant) {
-    if (!jeton || !veille.active() || maintenant - dernierePresence < 60000) return;
-    dernierePresence = maintenant;
+  let presenceEnAttente = 0;
+  function envoyerPresence() {
+    presenceEnAttente = 0;
+    if (!jeton || !veille.active()) return;
+    dernierePresence = Date.now();
     api("presence").catch(() => {});
+  }
+  function signalerPresence(maintenant) {
+    if (!jeton || !veille.active() || presenceEnAttente) return;
+    const attente = 60000 - (maintenant - dernierePresence);
+    if (attente <= 0) envoyerPresence();
+    else presenceEnAttente = window.setTimeout(envoyerPresence, attente);
   }
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(evenement => {
     window.addEventListener(evenement, () => {

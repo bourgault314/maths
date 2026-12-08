@@ -86,8 +86,10 @@ test("l'activité d'une classe, ce n'est pas seulement ce que les élèves enreg
   // cela, une classe entière préparée en août partait trois semaines plus tard.
   const activite = archives.slice(archives.indexOf("function derniere_activite_de_la_classe"));
   const corps = activite.slice(0, activite.indexOf("function classes_echues"));
-  assert.match(corps, /MAX\(p\.maj_le\)/, "les enregistrements des élèves comptent");
-  assert.match(corps, /MAX\(e\.cree_le\)/, "la création des élèves aussi");
+  // Relecture Codex de #1401 : les lignes sont lues une à une (lecture
+  // verrouillante possible), le maximum pris en PHP.
+  assert.match(corps, /SELECT p\.maj_le FROM progressions p JOIN eleves e/, "les enregistrements des élèves comptent");
+  assert.match(corps, /SELECT cree_le FROM eleves WHERE classe_id = \?/, "la création des élèves aussi");
   assert.match(corps, /\$jour = substr\(\$creeLe, 0, 10\);/, "et la création de la classe reste le plancher");
 });
 
@@ -115,7 +117,7 @@ test("il n'y a qu'un seul chemin de suppression dans le serveur", () => {
   }
   assert.match(archives, /oublier_compteurs_du_code/, "et les compteurs des codes");
   assert.match(archives, /oublier_billets_de_l_eleve/, "et les billets d'entrée");
-  assert.match(archives, /supprimer_classes_echues[\s\S]*supprimer_classe\(\$pdo, \$classe\['id'\]\)/,
+  assert.match(archives, /supprimer_classes_echues[\s\S]*supprimer_classe_si_toujours_inutilisee\(\$pdo, \$classe\['id'\]\)[\s\S]*function supprimer_classe_si_toujours_inutilisee[\s\S]*effacer_classe_dans_la_transaction\(\$pdo, \$classeId\)/,
     "la fin d'année passe par la même fonction");
 });
 

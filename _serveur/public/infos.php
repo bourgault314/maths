@@ -91,7 +91,7 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <p>Dans Défi calcul, tes 30 derniers calculs ratés sont aussi gardés : le calcul, ta réponse et la bonne réponse. Ton professeur les voit pour savoir où tu te trompes.</p>
     <p>Dans « Mes cours », seulement le jour où tu as ouvert chaque fiche pour la dernière fois : pas combien de fois, ni combien de temps.</p>
     <p>Pendant une évaluation ou une séance en direct, tes réponses et l’heure où tu commences sont gardées le temps que ton professeur les récupère, puis effacées au plus tard le lendemain.</p>
-    <p>Tout est effacé à la fin de l’année scolaire. Tu peux aussi demander à ton professeur de l’effacer avant.</p>
+    <p>Tout est effacé à la fin de l’année scolaire. C’est à partir du 1er août, quand ta classe n’a plus servi depuis trois semaines. Tu peux aussi demander à ton professeur de l’effacer avant.</p>
     <p>Une copie de secours, chiffrée, est faite chaque mois. On garde les trois dernières : ce qui est effacé disparaît aussi des copies au bout de trois mois au plus.</p>
   </section>
 
@@ -99,7 +99,7 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <h2>Qui peut le voir</h2>
     <p>Ton professeur, et les collègues à qui ton professeur ouvre ta classe.</p>
     <p>Et toute personne qui connaît ton code : c’est pour ça que tes parents peuvent regarder avec toi, et c’est pour ça que ton code ne se prête pas. Si tu penses que quelqu’un l’a, dis-le à ton professeur : tu auras un nouveau code, et l’ancien ne marchera plus.</p>
-    <p>Dans Défi tables, si ta classe a les records, ton meilleur temps apparaît dans un classement que voient les élèves des classes de ton professeur. Ton nom y est « Mystère », sauf si tu choisis d’afficher ton prénom.</p>
+    <p>Dans Défi tables, si ta classe a les records, ton meilleur temps apparaît dans un classement que voient les élèves des classes de ton professeur. Ton nom y est « Mystère », sauf si tu choisis d’afficher ton prénom (avec l’initiale de ton nom si un autre élève a le même prénom).</p>
   </section>
 
   <section class="carte">
@@ -116,8 +116,8 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <h2>Pour les parents</h2>
     <p>Vous pouvez consulter la progression de votre enfant avec son code. Pour la faire corriger ou effacer, ou pour toute question, adressez-vous à son professeur de mathématiques, qui est votre interlocuteur pour ce suivi.</p>
     <p>Pour les cours, seul le jour de la dernière ouverture de chaque fiche est conservé, afin que le professeur sache si elle a été consultée : ni le nombre d’ouvertures, ni le temps passé.</p>
-    <p>Voient la progression : le professeur de mathématiques, et les collègues à qui ce professeur ouvre la classe. Dans Défi tables, le classement des records montre aux autres élèves un temps, sous le nom « Mystère », sauf si votre enfant choisit d’afficher son prénom.</p>
-    <p>Les données sont effacées à partir du 1er août qui suit l’année scolaire. Les copies de secours chiffrées sont gardées trois mois au plus : une donnée effacée en disparaît dans ce délai.</p>
+    <p>Voient la progression : le professeur de mathématiques, et les collègues à qui ce professeur ouvre la classe. Dans Défi tables, le classement des records montre aux autres élèves un temps, sous le nom « Mystère », sauf si votre enfant choisit d’afficher son prénom (suivi de l’initiale du nom en cas d’homonymie).</p>
+    <p>Les données sont effacées à partir du 1er août qui suit l’année scolaire, dès que la classe n’a plus servi depuis trois semaines. Les copies de secours chiffrées sont gardées trois mois au plus : une donnée effacée en disparaît dans ce délai.</p>
     <p>Le texte complet de la politique de confidentialité de maths&amp;go est à l’adresse mathsgo.re/confidentialite.html</p>
   </section>
 

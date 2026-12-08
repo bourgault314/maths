@@ -420,14 +420,22 @@ Vérifie que le JSON est valide avant de répondre.</textarea>
   // trente minutes, et le tableau qu'il relit toutes les secondes et demie
   // ne compte pas comme un geste. Un geste ici envoie donc « presence », une
   // fois par minute au plus.
+  // Un geste reçu pendant la minute d'attente n'est plus perdu (relecture
+  // Codex de #1401, constat 7) : « presence » part à la fin de la minute.
   let dernierePresence = Date.now();
+  let presenceEnAttente = 0;
+  function envoyerPresence() {
+    presenceEnAttente = 0;
+    dernierePresence = Date.now();
+    api("presence").catch(() => {});
+  }
   function noterGeste() {
     const maintenant = Date.now();
     try { sessionStorage.setItem(CLE_GESTE, String(maintenant)); } catch (_) {}
-    if (maintenant - dernierePresence >= 60000) {
-      dernierePresence = maintenant;
-      api("presence").catch(() => {});
-    }
+    if (presenceEnAttente) return;
+    const attente = 60000 - (maintenant - dernierePresence);
+    if (attente <= 0) envoyerPresence();
+    else presenceEnAttente = window.setTimeout(envoyerPresence, attente);
   }
   function veilleDepassee() {
     const dernier = dernierGeste();
@@ -1189,7 +1197,11 @@ Vérifie que le JSON est valide avant de répondre.</textarea>
     const numero = direct.numero;
     devoilementDemande = numero;
     const question = questionDuNumero(numero);
-    agir("direct.devoiler", question && question.bonne ? {bonne: question.bonne} : {}).then(reussi => {
+    // Relecture Codex de #1401, constat 7 : un dévoilement au chrono ou quand
+    // tous ont répondu n'est pas un geste, le serveur ne repousse pas la veille.
+    const corpsDevoiler = question && question.bonne ? {bonne: question.bonne} : {};
+    if (!auClic) corpsDevoiler.automatique = true;
+    agir("direct.devoiler", corpsDevoiler).then(reussi => {
       if (!reussi && devoilementDemande === numero) devoilementDemande = 0;
     });
   }

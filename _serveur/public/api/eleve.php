@@ -99,8 +99,10 @@ try {
             erreur("Application inconnue.", 400);
         }
         $pdo = bd();
-        $echange = echanger_billet($pdo, $billet);
-        $eleve = $echange === null ? false : identite_eleve($pdo, $echange['eleve_id']);
+        // L'élève est lu DANS l'échange, sous le verrou de sa ligne (relecture
+        // Codex de #1401, constat 4) : jamais le code d'après une régénération.
+        $echange = echanger_billet($pdo, $billet, 'identite_eleve');
+        $eleve = $echange === null ? false : $echange['eleve'];
         if ($eleve === false) {
             // Inconnu, périmé, déjà utilisé, ou élève supprimé : même réponse.
             compter_echec_adresse($adresse);

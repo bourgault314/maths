@@ -126,6 +126,9 @@ $etape('fin d\'année', function () use ($pdo): void {
         if (in_array($classe['id'], $parties, true)) continue;
         if ($aujourdhui < $classe['echeance']) {
             echo "  fin d'année : « {$classe['libelle']} » ({$classe['annee']}) partira à partir du {$classe['echeance']}.\n";
+        } elseif (!empty($classe['en_seance'])) {
+            echo "  fin d'année : « {$classe['libelle']} » ({$classe['annee']}) tient une séance ou une évaluation : "
+                . "reportée à une nuit suivante.\n";
         } else {
             echo "  fin d'année : « {$classe['libelle']} » ({$classe['annee']}) encore utilisée le {$classe['derniere_activite']} : "
                 . "reportée (21 jours sans activité). À supprimer depuis Ma classe si elle ne sert plus.\n";

@@ -674,7 +674,12 @@ try {
     }
 
     $jeton = jeton_recu($corps);
-    $profId = prof_de_session($pdo, $jeton, !in_array($action, ACTIONS_AUTOMATIQUES, true));
+    // Le dévoilement AUTOMATIQUE (chrono à zéro, toute la classe a répondu)
+    // passe par direct.devoiler avec « automatique: true » : ce n'est pas un
+    // geste du professeur (relecture Codex de #1401, constat 7).
+    $automatique = in_array($action, ACTIONS_AUTOMATIQUES, true)
+        || ($action === 'direct.devoiler' && ($corps['automatique'] ?? null) === true);
+    $profId = prof_de_session($pdo, $jeton, !$automatique);
     if ($profId === null) {
         erreur("Session expirée, reconnecte-toi.", 401);
     }
@@ -1165,6 +1170,9 @@ try {
             if (!is_array($demandees) || $demandees === []) {
                 erreur("Aucune classe à supprimer.", 400);
             }
+            // Une LISTE JSON, pas un objet à valeurs entières (relecture
+            // Codex de #1401, constat 15).
+            if (!array_is_list($demandees)) erreur("Demande illisible.", 400);
             if (count($demandees) > MAX_CLASSES_PAR_PROF) {
                 erreur("Trop de classes à la fois.", 400);
             }
@@ -1947,11 +1955,14 @@ try {
             // Le modèle est celui du professeur CONNECTÉ (un collègue ouvre
             // avec les siens), relu et revérifié : un modèle rangé avant un
             // changement de règles ne passe pas.
-            $modele = modele_du_prof($pdo, $profId, is_int($corps['modele_id'] ?? null) ? $corps['modele_id'] : 0);
+            // Relecture Codex de #1401, constat 15 : un champ présent mais du
+            // mauvais type est refusé, il ne vaut plus « absent ».
+            if (array_key_exists('duree', $corps) && !is_int($corps['duree'])) erreur("Durée d'ouverture inconnue.", 400);
+            $modele = modele_du_prof($pdo, $profId, identifiant_recu($corps['modele_id'] ?? null));
             if ($modele === null) erreur("Modèle inconnu.", 404);
             $modele['reglage'] = reglage_evaluation($modele['reglage']);
             if ($modele['reglage'] === null) erreur("Ce modèle n'est plus valable : ouvre-le et enregistre-le de nouveau.", 409);
-            $duree = is_int($corps['duree'] ?? null) ? $corps['duree'] : 3600;
+            $duree = $corps['duree'] ?? 3600;
             if (!in_array($duree, DUREES_OUVERTURE_EVALUATION, true)) erreur("Durée d'ouverture inconnue.", 400);
             $evaluation = ouvrir_evaluation($pdo, (int)$classe['id'], $profId, $modele, $duree);
             if ($evaluation === 'eclair') {

@@ -73,30 +73,34 @@ function chiffrement_disponible(): bool
 // Le jeton d'opération : rangé haché dans « billets » (eleve_id 0, type
 // « sauvegarde » — jamais échangé par api/eleve.php, qui n'accepte que les
 // billets d'entrée et de fiche), rendu en clair une seule fois, dans la page.
-function emettre_jeton_sauvegarde(PDO $pdo): string
+// $echeance (relecture Codex de #1401, constat 2) : après des phrases
+// refusées, le jeton neuf garde l'ÉCHÉANCE D'ORIGINE — les cinq minutes
+// comptent depuis le mot de passe, pas depuis le dernier essai.
+function emettre_jeton_sauvegarde(PDO $pdo, ?int $echeance = null): string
 {
     $pdo->prepare('DELETE FROM billets WHERE expire_le < ?')->execute([time()]);
     $jeton = bin2hex(random_bytes(16));
     $pdo->prepare('INSERT INTO billets (hash, eleve_id, type, expire_le) VALUES (?, 0, ?, ?)')
-        ->execute([hash('sha256', $jeton), 'sauvegarde', time() + DUREE_JETON_SAUVEGARDE]);
+        ->execute([hash('sha256', $jeton), 'sauvegarde', $echeance ?? time() + DUREE_JETON_SAUVEGARDE]);
     return $jeton;
 }
 
-// Consomme le jeton : vrai si c'est CET appel qui l'a effacé, et s'il n'était
-// pas périmé. Un jeton se consomme même quand la suite échoue (phrases
-// différentes) : la page en redonne un neuf.
-function consommer_jeton_sauvegarde(PDO $pdo, string $jeton): bool
+// Consomme le jeton : son échéance si c'est CET appel qui l'a effacé et
+// qu'il n'était pas périmé, sinon null. Un jeton se consomme même quand la
+// suite échoue (phrases différentes) : la page en redonne un neuf, à la même
+// échéance.
+function consommer_jeton_sauvegarde(PDO $pdo, string $jeton): ?int
 {
-    if (preg_match('/^[0-9a-f]{32}$/', $jeton) !== 1) return false;
+    if (preg_match('/^[0-9a-f]{32}$/', $jeton) !== 1) return null;
     $hash = hash('sha256', $jeton);
     $requete = $pdo->prepare("SELECT expire_le FROM billets WHERE hash = ? AND type = 'sauvegarde'");
     $requete->execute([$hash]);
     $expire = $requete->fetchColumn();
     $requete->closeCursor();
-    if ($expire === false) return false;
+    if ($expire === false) return null;
     $suppression = $pdo->prepare("DELETE FROM billets WHERE hash = ? AND type = 'sauvegarde'");
     $suppression->execute([$hash]);
-    return $suppression->rowCount() === 1 && (int)$expire >= time();
+    return $suppression->rowCount() === 1 && (int)$expire >= time() ? (int)$expire : null;
 }
 
 // Le fichier SQL, en clair, tel qu'on le rendrait à phpMyAdmin.
@@ -221,7 +225,8 @@ try {
                 . "aucune sauvegarde ne sort d'ici en clair. Demande à OVH d'activer openssl, ou change de version de PHP dans le manager.";
         } elseif ($champ('etape') === 'telecharger') {
             // Seconde étape : le jeton d'opération, pas le mot de passe.
-            if (!consommer_jeton_sauvegarde($pdo, $champ('operation'))) {
+            $echeanceOperation = consommer_jeton_sauvegarde($pdo, $champ('operation'));
+            if ($echeanceOperation === null) {
                 $message = "Le délai de cinq minutes est passé (ou la page a déjà servi) : redonne le mot de passe d'installation.";
             } else {
                 $autorise = true;
@@ -242,9 +247,9 @@ try {
                     exit;
                 }
                 // Phrases refusées : un jeton neuf pour réessayer, sans
-                // redemander le mot de passe.
+                // redemander le mot de passe — à la MÊME échéance.
                 $comptes = comptes_des_tables($pdo);
-                $jetonOperation = emettre_jeton_sauvegarde($pdo);
+                $jetonOperation = emettre_jeton_sauvegarde($pdo, $echeanceOperation);
             }
         } else {
             // Première étape : le frein partagé de lib/limite.php

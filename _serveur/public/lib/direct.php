@@ -257,10 +257,19 @@ function purger_directs(PDO $pdo, ?int $maintenant = null): int
     $requete->execute([$maintenant ?? time()]);
     $perimes = array_map('intval', array_column($requete->fetchAll(), 'id'));
     $requete->closeCursor();
+    // L'échéance est REVÉRIFIÉE au moment d'effacer (relecture Codex de
+    // #1401, constat 9) : entre la lecture et l'effacement, le tableau a pu
+    // prolonger la séance (garder_direct_en_vie). Seule la séance encore
+    // périmée part, avec ses questions et ses réponses.
+    $effacees = 0;
     foreach ($perimes as $directId) {
+        $suppression = $pdo->prepare('DELETE FROM directs WHERE id = ? AND expire_le < ?');
+        $suppression->execute([$directId, $maintenant ?? time()]);
+        if ($suppression->rowCount() !== 1) continue;
         effacer_direct($pdo, $directId);
+        $effacees++;
     }
-    return count($perimes);
+    return $effacees;
 }
 
 // Efface UNE séance et tout ce qui lui appartient. Un seul chemin pour

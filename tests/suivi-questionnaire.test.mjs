@@ -190,7 +190,9 @@ test("la page du tableau : le questionnaire ne part JAMAIS au serveur", () => {
   for (const appel of script.matchAll(/agir\("([^"]+)"[^\n]*question\.bonne[^\n]*/g)) {
     assert.equal(appel[1], "direct.devoiler", `la bonne réponse du fichier ne part qu'avec « Dévoiler » : ${appel[0]}`);
   }
-  assert.match(script, /agir\("direct\.devoiler", question && question\.bonne \? \{bonne: question\.bonne\} : \{\}\)/,
+  // Relecture Codex de #1401 : le corps porte aussi « automatique » quand
+  // le dévoilement n'est pas un clic.
+  assert.match(script, /const corpsDevoiler = question && question\.bonne \? \{bonne: question\.bonne\} : \{\};[\s\S]{0,80}agir\("direct\.devoiler", corpsDevoiler\)/,
     "la bonne réponse du fichier part avec « Dévoiler », et seulement avec lui");
 });
 

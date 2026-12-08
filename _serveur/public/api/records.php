@@ -92,6 +92,14 @@ try {
     // Booléens JSON explicites (constat 15 de l'audit Codex du 07/12/2026) :
     // « lire »: "non", 1 ou [0] n'ouvrent plus la lecture ; l'appli envoie
     // toujours true.
+    // Relecture Codex de #1401 : présents, « lire » et « depart » sont des
+    // booléens, sinon la demande est refusée (avant, un type faux faisait
+    // glisser vers un autre mode).
+    foreach (['lire', 'depart'] as $drapeau) {
+        if (array_key_exists($drapeau, $corps) && !is_bool($corps[$drapeau])) {
+            erreur("Demande illisible.", 400);
+        }
+    }
     if (($corps['lire'] ?? null) === true) {
         $reponse();
     }
