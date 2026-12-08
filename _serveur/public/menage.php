@@ -1,20 +1,31 @@
 <?php
-// Ménage de fin d'année — À LANCER PAR UNE TÂCHE PLANIFIÉE, jamais par le web.
+// Ménage — À LANCER PAR UNE TÂCHE PLANIFIÉE, CHAQUE NUIT, jamais par le web.
 //
-// Il fait deux choses :
-//  - il supprime les classes dont l'année scolaire est passée (prénoms, codes
-//    et progressions : il n'en reste rien) ;
-//  - il efface les lignes de journal de plus de douze mois (lib/journal.php).
+// Depuis le lot « correctifs de l'audit de décembre » (audit Codex du
+// 07/12/2026, constats 8 et 9), il fait deux ménages bien séparés :
+//
+//  1. LE MÉNAGE DE CHAQUE NUIT — ce qui a une durée courte et ne doit pas
+//     attendre qu'un élève ou un professeur passe pour disparaître :
+//       - les séances en direct et les évaluations échues (réponses comprises) ;
+//       - l'historique de plus de sept jours, pour tous les élèves ;
+//       - les sessions professeur périmées ou endormies (30 min sans geste) ;
+//       - les billets et tickets périmés, les compteurs dont la fenêtre est close ;
+//       - le journal de plus de douze mois ;
+//       - les restes sans élève (records, ouvertures de fiches).
+//     Avant, ces purges ne passaient qu'au prochain appel venu, et la tâche ne
+//     tournait que deux fois par an : pendant les vacances, rien ne partait.
+//
+//  2. LA SUPPRESSION DE FIN D'ANNÉE — les classes de l'année écoulée, à partir
+//     du 1er AOÛT qui suit leur année (jour compté à La Réunion), et seulement
+//     après 21 jours sans activité (lib/archives.php). Elle peut donc tourner
+//     chaque nuit sans rien prendre en juillet : avant le 1er août, elle ne
+//     fait rien. Une classe encore utilisée est nommée dans le compte rendu.
 //
 // DEPUIS LE 06/09/2026, C'EST LE SEUL ENDROIT QUI SUPPRIME TOUT SEUL. Ouvrir
-// « Ma classe » ne supprime plus rien : le professeur y est interrogé. C'est
-// donc cette tâche qui tient la promesse du registre — « supprimées au plus
-// tard le 1er août qui suit » — même si personne n'ouvre l'espace professeur
-// de tout l'été.
+// « Ma classe » ne supprime plus rien : le professeur y est interrogé.
 //
-// Chez OVH (Hébergement → Tâches planifiées), en place depuis le 06/09/2026,
-// le 2 août et le 2 septembre à 3 h 08 :
-//     php /home/<login>/www/suivi/menage.php
+// Chez OVH (Hébergement → Tâches planifiées - Cron), CHAQUE JOUR à 3 h 08 :
+//     www/suivi/menage.php   (langage PHP, voir _serveur/EXPLOITATION.md)
 //
 // Le mode ligne de commande ne dépend d'aucune variable d'Apache : PHP_SAPI,
 // puis lib/bd.php (config.php) et la base. Le <Files> du .htaccess ne le gêne
@@ -43,11 +54,63 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/lib/bd.php';
 require __DIR__ . '/lib/archives.php';
 require __DIR__ . '/lib/journal.php';
+require_once __DIR__ . '/lib/auth.php';
+
+// Chaque purge à part : une qui échoue n'empêche pas les autres, mais la
+// tâche finit en échec (code 1), et OVH le signale dans son courriel.
+$echecs = 0;
+$etape = function (string $nom, callable $faire) use (&$echecs): mixed {
+    try {
+        return $faire();
+    } catch (Throwable $e) {
+        $echecs++;
+        error_log("menage ($nom) : " . $e->getMessage());
+        echo "  ÉCHEC : $nom (détail dans le journal d'erreurs).\n";
+        return null;
+    }
+};
 
 try {
     $pdo = bd();
-    $attente = classes_echues($pdo);
-    $supprimees = supprimer_classes_echues($pdo);
+} catch (Throwable $e) {
+    error_log('menage: ' . $e->getMessage());
+    fwrite(STDERR, "Le ménage n'a pas pu se faire : la base ne répond pas (détail dans le journal d'erreurs).\n");
+    exit(1);
+}
+
+echo gmdate('Y-m-d\TH:i:s\Z') . " — ménage de la nuit (jour à La Réunion : " . jour_local() . ")\n";
+
+// ------------------------------------------------------ 1. chaque nuit
+$directs = $etape('séances en direct', fn() => table_existe($pdo, 'directs') ? purger_directs($pdo) : 0);
+if ($directs !== null) echo "  séances en direct et évaluations échues effacées : $directs\n";
+$versions = $etape('historique', fn() => table_existe($pdo, 'versions') ? purger_versions_anciennes($pdo) : 0);
+if ($versions !== null) echo "  historique : $versions version(s) de plus de sept jours effacée(s).\n";
+$sessions = $etape('sessions', fn() => purger_sessions_prof($pdo));
+if ($sessions !== null) echo "  sessions professeur périmées ou endormies effacées : $sessions\n";
+$billets = $etape('billets', function () use ($pdo): int {
+    $requete = $pdo->prepare('DELETE FROM billets WHERE expire_le < ?');
+    $requete->execute([time()]);
+    return $requete->rowCount();
+});
+if ($billets !== null) echo "  billets et tickets périmés effacés : $billets\n";
+$compteurs = $etape('compteurs', function () use ($pdo): int {
+    $requete = $pdo->prepare('DELETE FROM compteurs WHERE fenetre < ?');
+    $requete->execute([time()]);
+    return $requete->rowCount();
+});
+if ($compteurs !== null) echo "  compteurs clos effacés : $compteurs\n";
+$lignesJournal = $etape('journal', fn() => purger_journal($pdo));
+if ($lignesJournal !== null) echo "  journal : $lignesJournal ligne(s) de plus de douze mois effacée(s).\n";
+$orphelins = $etape('records sans élève', fn() => purger_records_orphelins($pdo));
+if ($orphelins) echo "  records : $orphelins record(s) sans élève effacé(s).\n";
+$coursOrphelins = $etape('ouvertures de fiches sans élève', fn() => purger_cours_orphelins($pdo));
+if ($coursOrphelins) echo "  cours : $coursOrphelins ouverture(s) de fiche sans élève effacée(s).\n";
+
+// ------------------------------------- 2. la suppression de fin d'année
+echo "  année scolaire en cours : " . annee_scolaire_courante() . "\n";
+$etape('fin d\'année', function () use ($pdo): void {
+    $aujourdhui = jour_local();
+    $supprimees = supprimer_classes_echues($pdo, null, $aujourdhui);
     // Une ligne de journal par classe emportée, au nom du « ménage
     // automatique » (prof_id = 0) : c'est ce qui distingue, un an plus tard,
     // une classe partie toute seule d'une classe supprimée par quelqu'un.
@@ -55,48 +118,23 @@ try {
         journaliser($pdo, 0, 'classes.menage', 'classe', (int)$classe['id']);
     }
     $noms = array_map(fn(array $classe): string => (string)$classe['libelle'], $supprimees);
-    $lignesJournal = purger_journal($pdo);
-    // Une séance en direct oubliée ouverte est déjà effacée par le premier
-    // appel venu ; la tâche planifiée repasse derrière, pour le principe.
-    $directs = table_existe($pdo, 'directs') ? purger_directs($pdo) : 0;
-    // Lot « correctifs de l'audit Codex » (29/10/2026) :
-    //  - l'historique des sept jours est purgé pour TOUS les élèves, pas
-    //    seulement ceux qui viennent d'écrire (défaut 5) — la même purge que
-    //    api/parcours.php fait à chaque enregistrement, pour le principe ;
-    //  - les records sans élève (défaut 4), restes de l'ancienne suppression
-    //    de compte, partent aussi.
-    $versions = table_existe($pdo, 'versions') ? purger_versions_anciennes($pdo) : 0;
-    $orphelins = purger_records_orphelins($pdo);
-    // Lot « cours-ouvertures » (10/11/2026) : pareil pour le jour
-    // d'ouverture des fiches de « Mes cours » — rien ne devrait en laisser.
-    $coursOrphelins = purger_cours_orphelins($pdo);
-    $restantes = count($attente) - count($supprimees);
-    echo gmdate('Y-m-d\TH:i:s\Z') . " — ménage de fin d'année\n";
-    echo "  année scolaire en cours : " . annee_scolaire_courante() . "\n";
     echo $supprimees === []
-        ? "  aucune classe à supprimer.\n"
-        : "  " . count($supprimees) . " classe(s) supprimée(s) : " . implode(', ', $noms) . "\n";
-    if ($restantes > 0) {
-        echo "  $restantes classe(s) d'une année passée encore utilisée(s) récemment : pas touchées.\n";
+        ? "  fin d'année : aucune classe supprimée.\n"
+        : "  fin d'année : " . count($supprimees) . " classe(s) supprimée(s) : " . implode(', ', $noms) . "\n";
+    $parties = array_column($supprimees, 'id');
+    foreach (classes_echues($pdo) as $classe) {
+        if (in_array($classe['id'], $parties, true)) continue;
+        if ($aujourdhui < $classe['echeance']) {
+            echo "  fin d'année : « {$classe['libelle']} » ({$classe['annee']}) partira à partir du {$classe['echeance']}.\n";
+        } else {
+            echo "  fin d'année : « {$classe['libelle']} » ({$classe['annee']}) encore utilisée le {$classe['derniere_activite']} : "
+                . "reportée (21 jours sans activité). À supprimer depuis Ma classe si elle ne sert plus.\n";
+        }
     }
-    echo $lignesJournal > 0
-        ? "  journal : $lignesJournal ligne(s) de plus de douze mois effacée(s).\n"
-        : "  journal : rien à effacer (douze mois de conservation).\n";
-    if ($directs > 0) {
-        echo "  séances en direct : $directs séance(s) oubliée(s) effacée(s).\n";
-    }
-    echo $versions > 0
-        ? "  historique : $versions version(s) de plus de sept jours effacée(s).\n"
-        : "  historique : rien à effacer (sept jours de conservation).\n";
-    if ($orphelins > 0) {
-        echo "  records : $orphelins record(s) sans élève effacé(s).\n";
-    }
-    if ($coursOrphelins > 0) {
-        echo "  cours : $coursOrphelins ouverture(s) de fiche sans élève effacée(s).\n";
-    }
-    exit(0);
-} catch (Throwable $e) {
-    error_log('menage: ' . $e->getMessage());
-    fwrite(STDERR, "Le ménage n'a pas pu se faire (détail dans le journal d'erreurs).\n");
+});
+
+if ($echecs > 0) {
+    fwrite(STDERR, "Le ménage a échoué sur $echecs étape(s) (détail dans le journal d'erreurs).\n");
     exit(1);
 }
+exit(0);

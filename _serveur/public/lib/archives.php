@@ -160,6 +160,10 @@ function classes_echues(PDO $pdo, ?int $profId = null): array
             'libelle' => (string)$ligne['libelle'],
             'prof_id' => (int)$ligne['prof_id'],
             'annee' => $annee,
+            // Le jour à partir duquel la suppression AUTOMATIQUE peut la
+            // prendre : le 1er août qui suit son année (audit Codex du
+            // 07/12/2026, constat 8).
+            'echeance' => purge_de_l_annee($annee),
             'derniere_activite' => $activite,
             'eleves' => $eleves,
             'mure' => $activite < $limite,
@@ -252,11 +256,23 @@ function purger_records_orphelins(PDO $pdo): int
 //
 // Renvoie [['id' => …, 'libelle' => …], …] : menage.php en tire son résumé et
 // une ligne de journal par classe.
-function supprimer_classes_echues(PDO $pdo, ?int $profId = null): array
+//
+// Audit Codex du 07/12/2026 (constats 8 et 9) : menage.php tourne désormais
+// CHAQUE NUIT. La suppression annuelle ne doit pas partir pour autant dès
+// que l'année scolaire change de nom (le 1er juillet) : une classe n'est
+// prise qu'à partir de SON échéance, le 1er août qui suit son année, jour
+// compté à La Réunion. Avant cette date, elle peut être proposée au
+// professeur dans « Ma classe » (classes_a_proposer, inchangé), jamais
+// effacée toute seule. Le garde-fou des 21 jours reste : une classe encore
+// utilisée attend, et menage.php la nomme chaque nuit dans son compte rendu.
+// $aujourdhui : pour les tests ; sinon le jour à La Réunion.
+function supprimer_classes_echues(PDO $pdo, ?int $profId = null, ?string $aujourdhui = null): array
 {
+    $aujourdhui = $aujourdhui ?? jour_local();
     $supprimees = [];
     foreach (classes_echues($pdo, $profId) as $classe) {
         if (!$classe['mure']) continue;
+        if ($aujourdhui < $classe['echeance']) continue;
         supprimer_classe($pdo, $classe['id']);
         $supprimees[] = ['id' => $classe['id'], 'libelle' => $classe['libelle']];
     }

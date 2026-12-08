@@ -12929,8 +12929,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   });
 
   // ---------------------------------------------------------- veille du poste
+  // Audit Codex du 07/12/2026, constat 7 : le serveur tient lui aussi les
+  // trente minutes, et il ne voit que les appels. Un professeur qui lit son
+  // tableau sans rien demander au serveur serait pour lui absent : un geste
+  // envoie donc « presence », une fois par minute au plus. Les relectures
+  // automatiques (évaluation ouverte) ne comptent pas côté serveur.
+  let dernierePresence = Date.now();
+  function signalerPresence(maintenant) {
+    if (!jeton || !veille.active() || maintenant - dernierePresence < 60000) return;
+    dernierePresence = maintenant;
+    api("presence").catch(() => {});
+  }
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(evenement => {
-    window.addEventListener(evenement, () => veille.geste(Date.now()), {capture: true, passive: true});
+    window.addEventListener(evenement, () => {
+      const maintenant = Date.now();
+      veille.geste(maintenant);
+      signalerPresence(maintenant);
+    }, {capture: true, passive: true});
   });
   function controlerVeille() {
     if (veille.doitFermer(Date.now())) deconnecter({recharger: true, avis: "inactivite"});

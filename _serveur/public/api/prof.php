@@ -133,6 +133,13 @@ const DROIT_PAR_ACTION = [
 // Elles ne portent sur aucune classe : elles ne passent pas par la table
 // ci-dessus, mais elles sont listées ici pour que « qui peut quoi » tienne en
 // un seul endroit lisible.
+// Les interrogations AUTOMATIQUES de la page (audit Codex du 07/12/2026,
+// constat 7) : le tableau de la séance en direct (toutes les secondes et
+// demie) et l'état d'une évaluation ouverte (toutes les trois secondes). Elles
+// lisent la session sans repousser ses trente minutes d'inactivité
+// (lib/auth.php, prof_de_session). Tout autre appel est un geste.
+const ACTIONS_AUTOMATIQUES = ['direct.etat', 'evaluation.etat'];
+
 const ACTIONS_ADMIN = [
     'profs.liste', 'profs.ajouter', 'profs.supprimer',
     'profs.reinitialiser', 'profs.desactiver', 'profs.reactiver',
@@ -256,7 +263,7 @@ function mode_direct_visible(?string $mode, array $prof): ?string
 // se retrouverait dehors, sans personne pour le faire rentrer).
 function autre_prof(PDO $pdo, array $prof, mixed $profIdBrut): array
 {
-    $autreId = (int)$profIdBrut;
+    $autreId = identifiant_recu($profIdBrut);
     if ($autreId === $prof['id']) erreur("Pas sur ton propre compte : passe par « Mon compte ».", 400);
     $requete = $pdo->prepare('SELECT id, identifiant, actif FROM profs WHERE id = ?');
     $requete->execute([$autreId]);
@@ -277,7 +284,7 @@ function autre_prof(PDO $pdo, array $prof, mixed $profIdBrut): array
 // pas journalisé : il ne dit rien, par construction.
 function acces_classe(PDO $pdo, int $profId, mixed $classeIdBrut, string $besoin, ?string $action = null): array
 {
-    $classeId = (int)$classeIdBrut;
+    $classeId = identifiant_recu($classeIdBrut);
     $requete = $pdo->prepare('SELECT * FROM classes WHERE id = ?');
     $requete->execute([$classeId]);
     $classe = $requete->fetch();
@@ -322,7 +329,7 @@ function reglages_eleve_de(PDO $pdo, int $eleveId): ?string
 
 function eleve_pour_action(PDO $pdo, int $profId, mixed $eleveIdBrut, string $action): array
 {
-    $eleveId = (int)$eleveIdBrut;
+    $eleveId = identifiant_recu($eleveIdBrut);
     $requete = $pdo->prepare('SELECT id, classe_id, code FROM eleves WHERE id = ?');
     $requete->execute([$eleveId]);
     $eleve = $requete->fetch();
@@ -485,9 +492,29 @@ function droit_ecriture_sous_verrou(PDO $pdo, int $profId, int $eleveId): bool
 // un élève qui n'existe pas.
 function identifiant_eleve_recu(mixed $brut): int
 {
+    return identifiant_recu($brut);
+}
+
+// Audit Codex du 07/12/2026, constat 15 : un identifiant reçu en JSON est un
+// ENTIER strictement positif, et rien d'autre. (int) ramenait un tableau à 1,
+// « 12abc » à 12, true à 1 ; et « 12 » en chaîne passait aussi. La page envoie
+// toujours les nombres que le serveur lui a donnés. Refusé AVANT toute
+// lecture ou écriture : 400, « Identifiant invalide. ».
+function identifiant_recu(mixed $brut): int
+{
     if (is_int($brut) && $brut > 0) return $brut;
-    if (is_string($brut) && preg_match('/^[1-9][0-9]{0,17}$/', $brut) === 1) return (int)$brut;
-    erreur("Introuvable.", 404);
+    erreur("Identifiant invalide.", 400);
+}
+
+// Une chaîne reçue en JSON (constat 15) : absente, la valeur par défaut ;
+// présente mais pas une chaîne (tableau, nombre, booléen), refusée avant
+// toute conversion — (string) d'un tableau rendait « Array » et un
+// avertissement au journal.
+function chaine_recue(array $corps, string $cle, string $defaut = ''): string
+{
+    if (!array_key_exists($cle, $corps) || $corps[$cle] === null) return $defaut;
+    if (!is_string($corps[$cle])) erreur("Demande illisible.", 400);
+    return $corps[$cle];
 }
 
 // La restauration écrit dans la même ligne que l'appli de l'élève, avec le
@@ -602,7 +629,7 @@ try {
         erreur("Méthode non autorisée.", 405);
     }
     $corps = corps_json(20000);
-    $action = (string)($corps['action'] ?? '');
+    $action = chaine_recue($corps, 'action');
     $pdo = bd();
 
     if ($action === 'connexion') {
@@ -620,14 +647,15 @@ try {
         //    n'importe qui, depuis n'importe où, fermaient le compte visé
         //    pendant dix minutes — au bon mot de passe compris. Un seuil qui
         //    protège un compte ne doit pas être l'outil qui le ferme.
-        $identifiant = (string)($corps['identifiant'] ?? '');
+        $identifiant = chaine_recue($corps, 'identifiant');
+        $motdepasse = chaine_recue($corps, 'motdepasse');
         $adresse = adresse_limitee();
         $cleAdresse = 'connexion-echec:' . $adresse;
         $identifiantCompte = mb_strtolower(trim($identifiant));
         $cleIdentifiant = 'connexion-id:' . $identifiantCompte;
         limiter_deja_atteint($cleAdresse, ECHECS_CONNEXION_PAR_ADRESSE, FENETRE_ECHECS_CONNEXION);
         freiner_identifiant($identifiantCompte);
-        $session = ouvrir_session($pdo, $identifiant, (string)($corps['motdepasse'] ?? ''));
+        $session = ouvrir_session($pdo, $identifiant, $motdepasse);
         if ($session === null) {
             // Les deux compteurs avancent ; seul celui de l'adresse refuse.
             $parAdresse = compter($cleAdresse, FENETRE_ECHECS_CONNEXION);
@@ -646,7 +674,7 @@ try {
     }
 
     $jeton = jeton_recu($corps);
-    $profId = prof_de_session($pdo, $jeton);
+    $profId = prof_de_session($pdo, $jeton, !in_array($action, ACTIONS_AUTOMATIQUES, true));
     if ($profId === null) {
         erreur("Session expirée, reconnecte-toi.", 401);
     }
@@ -654,7 +682,7 @@ try {
 
     // Avec un mot de passe temporaire (donné par l'administrateur), on ne fait
     // rien d'autre que le changer : la page le demande, et le serveur le tient.
-    if ($prof['mdp_temporaire'] && !in_array($action, ['moi', 'deconnexion', 'profs.motdepasse'], true)) {
+    if ($prof['mdp_temporaire'] && !in_array($action, ['moi', 'presence', 'deconnexion', 'profs.motdepasse'], true)) {
         erreur("Choisis d'abord un nouveau mot de passe.", 403);
     }
 
@@ -670,6 +698,13 @@ try {
             fermer_session($pdo, $jeton);
             repondre(['ok' => true]);
 
+        // Constat 7 : la page signale qu'on s'en sert (un geste, une minute
+        // au plus souvent) quand rien d'autre ne part vers le serveur — un
+        // professeur qui lit son tableau sans cliquer n'est pas absent.
+        // prof_de_session() a déjà daté la session : rien d'autre à faire.
+        case 'presence':
+            repondre(['ok' => true]);
+
         case 'moi':
             repondre(['ok' => true, 'identifiant' => $prof['identifiant'], 'admin' => $prof['admin'],
                 'mdp_temporaire' => $prof['mdp_temporaire'],
@@ -683,7 +718,7 @@ try {
             // sert pas à deviner l'ancien mot de passe.
             limiter('motdepasse:' . $profId, 12, 600);
             try {
-                changer_motdepasse($pdo, $profId, $jeton, (string)($corps['ancien'] ?? ''), (string)($corps['nouveau'] ?? ''));
+                changer_motdepasse($pdo, $profId, $jeton, chaine_recue($corps, 'ancien'), chaine_recue($corps, 'nouveau'));
             } catch (InvalidArgumentException $e) {
                 erreur($e->getMessage(), 400);
             }
@@ -764,7 +799,7 @@ try {
             // serveur en tire un temporaire, rendu ici une seule fois, que le
             // collègue remplacera à sa première connexion.
             try {
-                $nouveau = creer_prof_temporaire($pdo, (string)($corps['identifiant'] ?? ''));
+                $nouveau = creer_prof_temporaire($pdo, chaine_recue($corps, 'identifiant'));
             } catch (InvalidArgumentException $e) {
                 erreur($e->getMessage(), 400);
             }
@@ -778,7 +813,9 @@ try {
             // Un compte qui possède des classes n'est supprimé qu'avec un
             // « oui » explicite pour elles : tout part, classes, codes,
             // progressions. La page le demande en montrant les nombres.
-            if ($possessions['classes'] > 0 && empty($corps['avec_classes'])) {
+            // Un « oui » explicite : le booléen JSON true, rien d'autre
+            // (constat 15 : empty() prenait « non », 1 ou [0] pour un oui).
+            if ($possessions['classes'] > 0 && ($corps['avec_classes'] ?? null) !== true) {
                 erreur("Ce compte possède {$possessions['classes']} classe(s) et {$possessions['eleves']} élève(s) : confirme leur suppression.", 409);
             }
             supprimer_prof($pdo, $autre['id']);
@@ -1169,12 +1206,12 @@ try {
 
         case 'partages.ajouter':
             $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
-            $autreId = (int)($corps['prof_id'] ?? 0);
+            $autreId = identifiant_recu($corps['prof_id'] ?? null);
             if ($autreId === $profId) erreur("Cette classe est déjà la tienne.", 400);
             $requete = $pdo->prepare('SELECT id FROM profs WHERE id = ? AND actif = 1');
             $requete->execute([$autreId]);
             if ($requete->fetchColumn() === false) erreur("Professeur introuvable.", 404);
-            $droit = (string)($corps['droit'] ?? 'lecture');
+            $droit = chaine_recue($corps, 'droit', 'lecture');
             if (!in_array($droit, DROITS_PARTAGE, true)) erreur("Droit inconnu.", 400);
 
             $requete = $pdo->prepare('SELECT id FROM partages WHERE classe_id = ? AND prof_id = ?');
@@ -1191,19 +1228,22 @@ try {
 
         case 'partages.supprimer':
             $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
+            $autreId = identifiant_recu($corps['prof_id'] ?? null);
             $retrait = $pdo->prepare('DELETE FROM partages WHERE classe_id = ? AND prof_id = ?');
-            $retrait->execute([(int)$classe['id'], (int)($corps['prof_id'] ?? 0)]);
+            $retrait->execute([(int)$classe['id'], $autreId]);
             // Un billet de fiche déjà pris par le collègue ne survit pas au
             // retrait (constat F06 de l'audit GPT, lib/billets.php).
             if ($retrait->rowCount() > 0) oublier_billets_de_fiche_de_la_classe($pdo, (int)$classe['id']);
-            journaliser($pdo, $profId, 'partages.supprimer', 'partage', (int)($corps['prof_id'] ?? 0));
+            journaliser($pdo, $profId, 'partages.supprimer', 'partage', $autreId);
             repondre(['ok' => true]);
 
         // ------------------------------------------------------------------- élèves
 
         case 'eleves.ajouter':
             $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
-            $nombre = (int)($corps['nombre'] ?? 1);
+            // Un entier JSON (constat 15 de l'audit Codex du 07/12/2026).
+            $nombre = $corps['nombre'] ?? 1;
+            if (!is_int($nombre)) erreur("Nombre d'élèves illisible.", 400);
             if ($nombre < 1 || $nombre > MAX_ELEVES_PAR_LOT) {
                 erreur("Nombre d'élèves à créer entre 1 et " . MAX_ELEVES_PAR_LOT . ".", 400);
             }

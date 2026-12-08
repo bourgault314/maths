@@ -223,6 +223,23 @@ function formulaire(string $chemin, array $champs): array
     return ['code' => $code, 'texte' => $texte];
 }
 
+// sauvegarde.php en deux étapes, comme un humain (audit Codex du 07/12/2026,
+// constat 2) : le mot de passe d'installation, puis le JETON D'OPÉRATION que
+// la page a glissé dans son formulaire — plus jamais le mot de passe recopié.
+function jeton_operation_sauvegarde(string $page): string
+{
+    return preg_match('/name="operation" value="([0-9a-f]{32})"/', $page, $m) === 1 ? $m[1] : '';
+}
+
+function sauvegarde_en_deux_etapes(string $phrase, ?string $repete = null): array
+{
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $operation = jeton_operation_sauvegarde($page['texte']);
+    if ($operation === '') throw new RuntimeException("la première étape de sauvegarde.php ne donne pas de jeton d'opération");
+    return formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger',
+        'phrase' => $phrase, 'repete' => $repete ?? $phrase]);
+}
+
 // Lecture d'une progression et identité d'un élève : comme l'appli, en POST
 // avec le code dans le corps. Le serveur ne connaît plus de lecture par
 // l'adresse : une adresse s'inscrit dans les journaux de l'hébergeur.
@@ -1525,7 +1542,11 @@ verifier("le hachage de remplacement de la connexion est un vrai bcrypt au coût
 });
 
 verifier("un professeur connecté ne distingue pas « inexistant » de « chez un collègue »", function () use (&$jetonClaire, &$eleveDeGwenael, &$classeDeGwenael) {
-    $a = appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => $eleveDeGwenael, 'prenom' => 'X'], ['jeton' => $jetonClaire]);
+    // Audit Codex du 07/12/2026, constat 15 : ce test envoyait la LIGNE de
+    // l'élève (un objet) comme identifiant ; (int) la ramenait à 1, et le 404
+    // venait de là. L'identifiant est maintenant exigé entier : on envoie le
+    // vrai numéro de l'élève du collègue.
+    $a = appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => $eleveDeGwenael['id'], 'prenom' => 'X'], ['jeton' => $jetonClaire]);
     $b = appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => 999999, 'prenom' => 'X'], ['jeton' => $jetonClaire]);
     egal(404, $a['code'], "l'élève d'un collègue");
     egal($a['code'], $b['code'], 'même code HTTP');
@@ -3191,8 +3212,7 @@ verifier("sauvegarde.php rend un fichier chiffré qui se déchiffre par openssl 
         throw new RuntimeException("cette version de PHP n'a pas openssl : le test ne peut pas conclure");
     }
     $phrase = 'phrase-de-sauvegarde-2026';
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger',
-        'phrase' => $phrase, 'repete' => $phrase]);
+    $r = sauvegarde_en_deux_etapes($phrase);
     $brut = $r['texte'];
     egal('Salted__', substr($brut, 0, 8), 'le format d’openssl');
     vrai(!str_contains($brut, 'INSERT INTO'), 'rien ne sort en clair');
@@ -3222,8 +3242,44 @@ verifier("sauvegarde.php rend un fichier chiffré qui se déchiffre par openssl 
     vrai($rate === false || !str_contains((string)$rate, 'maths&go'), 'sans la bonne phrase, le fichier reste illisible');
 
     // Une phrase trop courte est refusée : c'est elle qui protège tout.
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger', 'phrase' => 'court', 'repete' => 'court']);
+    $r = sauvegarde_en_deux_etapes('court');
     vrai(str_contains($r['texte'], '12 caractères'), 'une phrase trop courte est refusée');
+    // … et la page redonne un jeton NEUF pour réessayer, sans le mot de passe.
+    vrai(jeton_operation_sauvegarde($r['texte']) !== '', 'un jeton neuf pour réessayer');
+});
+
+verifier("audit de décembre 1 et 2 — sauvegarde.php : plus de mot de passe dans la page, un jeton d'opération court et à usage unique, jamais d'export en clair", function () {
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(!str_contains($page['texte'], 'JETON-DE-TEST'), 'le mot de passe d’installation n’est plus recopié dans la page');
+    $operation = jeton_operation_sauvegarde($page['texte']);
+    vrai($operation !== '', 'un jeton d’opération à la place');
+    $ligne = bd_test()->query("SELECT eleve_id, expire_le FROM billets WHERE type = 'sauvegarde'")->fetch();
+    vrai($ligne !== false, 'rangé dans billets, type « sauvegarde »');
+    vrai((int)$ligne['expire_le'] <= time() + 300 && (int)$ligne['expire_le'] > time() + 240, 'valable cinq minutes');
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM billets WHERE hash = " . bd_test()->quote($operation))->fetchColumn(), 'rangé haché, jamais en clair');
+    // Le mot de passe d'installation ne remplace pas le jeton à la 2e étape.
+    $phrase = 'phrase-de-sauvegarde-2026';
+    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    vrai(!str_starts_with($r['texte'], 'Salted__') && str_contains($r['texte'], 'délai'), 'sans jeton d’opération, rien ne sort');
+    // Usage unique.
+    $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    egal('Salted__', substr($r['texte'], 0, 8), 'le jeton ouvre le téléchargement une fois');
+    $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    vrai(!str_starts_with($r['texte'], 'Salted__'), 'pas deux');
+    // Périmé.
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $operation = jeton_operation_sauvegarde($page['texte']);
+    bd_test()->exec("UPDATE billets SET expire_le = " . (time() - 1) . " WHERE type = 'sauvegarde'");
+    $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    vrai(!str_starts_with($r['texte'], 'Salted__'), 'un jeton périmé ne sert plus');
+    // Un jeton de sauvegarde n'est pas un billet d'entrée.
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $operation = jeton_operation_sauvegarde($page['texte']);
+    egal(404, appel('/api/eleve.php', ['billet' => $operation])['code'], 'api/eleve.php ne l’échange pas');
+    // Constat 1 : le repli en clair a disparu du fichier.
+    $source = file_get_contents(dirname(__DIR__) . '/public/sauvegarde.php');
+    vrai(!str_contains($source, 'EN-CLAIR') && !str_contains($source, '$corps = $clair'), 'plus de repli en clair dans sauvegarde.php');
+    vrai(str_contains($source, 'openssl_decrypt'), 'le fichier chiffré est relu avant de partir');
 });
 
 // ============================================================ LOT 11 (05/09/2026)
@@ -3382,7 +3438,10 @@ function jouer_action_lot11(string $action, array $lot11, string $jeton): int
             break;
         case 'partages.supprimer':
             $corps['classe_id'] = $lot11['classe'];
-            $corps['prof_id'] = 0; // personne : la vérification du droit passe avant
+            // Personne (un numéro libre) : la vérification du droit passe
+            // avant. Plus 0 depuis le constat 15 de l'audit Codex du
+            // 07/12/2026 : un identifiant est un entier strictement positif.
+            $corps['prof_id'] = 999999;
             break;
         case 'eleves.fiche':
         case 'eleves.regenerer':
@@ -4016,8 +4075,7 @@ verifier("lot A — verifier.php montre le journal, mais seulement avec le mot d
 // ------------------------------------------------ instantané et transaction
 
 verifier("lot A — la sauvegarde est prise dans un instantané : comptes et INSERT d'accord", function () {
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger',
-        'phrase' => 'phrase-de-sauvegarde-2026', 'repete' => 'phrase-de-sauvegarde-2026']);
+    $r = sauvegarde_en_deux_etapes('phrase-de-sauvegarde-2026');
     $brut = $r['texte'];
     $sel = substr($brut, 8, 8);
     $matiere = hash_pbkdf2('sha256', 'phrase-de-sauvegarde-2026', $sel, 200000, 48, true);
@@ -4262,7 +4320,9 @@ verifier("lot B — les freins de secours.php et sauvegarde.php comptent le bloc
     vrai(!str_contains($limite, "'jeton-installation:' . adresse_appelante("), 'et pas l’adresse exacte');
     foreach (['secours.php', 'sauvegarde.php'] as $fichier) {
         $source = (string)file_get_contents(dirname(__DIR__) . '/public/' . $fichier);
-        vrai(str_contains($source, "verdict_jeton_installation((string)(\$_POST['jeton'] ?? ''))"),
+        // Depuis l'audit de décembre (constat 15), le champ passe par
+        // $champ('jeton') : une chaîne, sinon ''.
+        vrai(str_contains($source, "verdict_jeton_installation(\$champ('jeton'))"),
             "$fichier doit passer par le frein partagé");
         vrai(!str_contains($source, "compter('") , "$fichier n’a plus de compteur à lui");
     }
@@ -7158,7 +7218,7 @@ verifier("évaluations — sauvegarde, verifier.php, migrer.php : les modèles s
     // La sauvegarde : les modèles (des réglages du professeur) y sont ; les
     // directs restent en structure seule.
     $phrase = 'phrase-de-sauvegarde-2026';
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    $r = sauvegarde_en_deux_etapes($phrase);
     egal(200, $r['code']);
     $brut = $r['texte'];
     $sel = substr($brut, 8, 8);
@@ -7857,7 +7917,7 @@ verifier("audit Codex 1 — le mot de passe d'installation a UN frein, partagé 
     // son code passe par le même contrôle, et le comportement réel plus bas
     // sur une base neuve.
     $installer = (string)file_get_contents(dirname(__DIR__) . '/public/installer.php');
-    vrai(str_contains($installer, "verdict_jeton_installation((string)(\$_POST['jeton'] ?? ''))"), 'installer.php passe par le frein partagé');
+    vrai(str_contains($installer, "verdict_jeton_installation(\$champ('jeton'))"), 'installer.php passe par le frein partagé');
     $migrer = (string)file_get_contents(dirname(__DIR__) . '/public/migrer.php');
     vrai(str_contains($migrer, "verdict_jeton_installation((string)(\$_POST['jeton'] ?? ''))"), 'migrer.php aussi');
     vrai(!str_contains($migrer, 'hash_equals('), 'migrer.php ne compare plus lui-même');
@@ -7898,9 +7958,14 @@ verifier("audit Codex 1 — installer.php sur une base neuve : dix mauvais mots 
         $texte = $poster(['jeton' => 'JETON-NEUF', 'identifiant' => 'pirate', 'motdepasse' => 'motdepasse-pirate-2026']);
         vrai(str_contains($texte, 'essais depuis cette adresse'), 'le onzième essai est freiné, même avec le bon mot de passe');
         $neuve = new PDO('sqlite:' . $base);
-        egal(0, (int)$neuve->query('SELECT COUNT(*) FROM profs')->fetchColumn(), 'aucun compte créé');
+        // Audit de décembre, constat 2 : RIEN n'est créé avant le mot de
+        // passe — ni compte, ni même la table des comptes. Seule « compteurs »
+        // existe, pour le frein.
+        $tables = $neuve->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
+        egal(['compteurs'], $tables, 'avant le bon mot de passe, seule la table du frein existe (aucun compte, aucun schéma)');
         $neuve->exec('DELETE FROM compteurs');
         vrai(str_contains($poster(['jeton' => 'JETON-NEUF', 'identifiant' => 'gwenael', 'motdepasse' => 'motdepasse-de-test-2026']), 'Compte créé'), 'fenêtre rouverte : le bon mot de passe installe');
+        vrai((int)$neuve->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('profs', 'classes', 'eleves', 'sessions_prof')")->fetchColumn() === 4, 'avec le bon mot de passe, le schéma est créé');
         $neuve = null;
     } finally {
         arreter_serveur($serveur);
@@ -10964,11 +11029,13 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
         egal(400, $recommencer(['eleve_id' => $rania['id'], 'appli' => $appli], $jetonS1)['code'], "appli « $appli » refusée");
     }
     egal(404, $recommencer(['eleve_id' => 999999, 'appli' => 'defi-calcul'], $jetonS1)['code'], 'un élève qui n’existe pas : 404');
-    // L'identifiant : un entier positif, ou son écriture en chiffres — rien d'autre.
-    egal(200, $recommencer(['eleve_id' => (string)$rania['id'], 'appli' => 'defi-calcul'], $jetonS1)['code'], 'l’identifiant en chiffres');
-    foreach ([[(string)$rania['id'] . 'abc'], [[$rania['id']]], [true], ['0'], [-3], [(float)$rania['id'] + 0.5], [' ' . $rania['id']]] as [$brut]) {
-        egal(404, $recommencer(['eleve_id' => $brut, 'appli' => 'defi-calcul'], $jetonS1)['code'], 'identifiant refusé : ' . json_encode($brut));
-        egal(404, appel('/api/prof.php', ['action' => 'eleves.restaurer', 'eleve_id' => $brut, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1])['code'], 'Revenir à… : identifiant refusé : ' . json_encode($brut));
+    // L'identifiant : un entier JSON strictement positif, rien d'autre. Son
+    // écriture en chiffres (« 12 ») était acceptée au lot K2 ; refusée depuis
+    // le constat 15 de l'audit Codex du 07/12/2026 (la page envoie toujours
+    // le nombre). Refus de validation : 400, avant toute lecture.
+    foreach ([[(string)$rania['id']], [(string)$rania['id'] . 'abc'], [[$rania['id']]], [true], ['0'], [-3], [0], [(float)$rania['id'] + 0.5], [' ' . $rania['id']]] as [$brut]) {
+        egal(400, $recommencer(['eleve_id' => $brut, 'appli' => 'defi-calcul'], $jetonS1)['code'], 'identifiant refusé : ' . json_encode($brut));
+        egal(400, appel('/api/prof.php', ['action' => 'eleves.restaurer', 'eleve_id' => $brut, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1])['code'], 'Revenir à… : identifiant refusé : ' . json_encode($brut));
     }
     $temoin = progression_k2((int)$rania['id']);
     $cree = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'k2-collegue'], ['jeton' => $jetonS1])['json'];
@@ -11517,6 +11584,197 @@ verifier("defi-conversions — le billet s'échange pour « defi-conversions » 
     vrai(str_contains($r['texte'], 'MATHSGO_DEFI_CONVERSIONS_PARCOURS'), 'et c’est bien le moteur');
     $c = page('/prof/conversions_carte.js');
     vrai($c['code'] === 200 && str_contains($c['texte'], 'MATHSGO_CONVERSIONS_CARTE'), 'la carte est servie');
+});
+
+// ============================== AUDIT CODEX DU 07/12/2026 — lot « correctifs de l'audit de décembre »
+//
+// Un test par constat corrigé (1, 2 et 15 de sauvegarde.php et installer.php
+// sont plus haut, avec leurs pages). Ceux-ci tournent EN DERNIER : ils
+// vieillissent des sessions et lancent menage.php.
+
+$decembre = [];
+verifier("audit de décembre — préparation : un compte neuf et une classe de deux élèves", function () use (&$jetonS1, &$decembre) {
+    vider_compteurs();
+    $cree = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'decembre'], ['jeton' => $jetonS1])['json'];
+    $jeton = connexion('decembre', $cree['motdepasse'])['json']['jeton'];
+    egal(200, appel('/api/prof.php', ['action' => 'profs.motdepasse', 'ancien' => $cree['motdepasse'], 'nouveau' => 'une phrase de test pour noel 2026'], ['jeton' => $jeton])['code'], 'mot de passe choisi');
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'decembre'], ['jeton' => $jeton])['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 2], ['jeton' => $jeton])['json']['eleves'];
+    $decembre = ['jeton' => $jeton, 'classe' => $classe, 'eleves' => $eleves, 'profId' => (int)$cree['id']];
+    vrai(is_int($classe) && count($eleves) === 2, 'classe prête');
+});
+
+verifier("audit de décembre 4 — un billet d'entrée n'est jamais émis sous un code qui vient d'être remplacé", function () use (&$decembre) {
+    require_once dirname(__DIR__) . '/public/lib/billets.php';
+    $eleve = $decembre['eleves'][0];
+    $avant = (int)bd_test()->query("SELECT COUNT(*) FROM billets WHERE eleve_id = " . (int)$eleve['id'])->fetchColumn();
+    // La fenêtre de l'audit, rejouée à la main : api/eleve.php a lu l'ANCIEN
+    // code, puis la régénération est passée, puis vient l'émission.
+    $r = appel('/api/prof.php', ['action' => 'eleves.regenerer', 'eleve_id' => $eleve['id']], ['jeton' => $decembre['jeton']]);
+    egal(200, $r['code'], 'code régénéré');
+    $nouveau = $r['json']['code'];
+    egal(null, emettre_billet_sous_le_code(bd_test(), (int)$eleve['id'], $eleve['code']), 'sous l’ancien code : aucun billet');
+    egal($avant, (int)bd_test()->query("SELECT COUNT(*) FROM billets WHERE eleve_id = " . (int)$eleve['id'])->fetchColumn(), 'et rien n’est rangé');
+    $billet = emettre_billet_sous_le_code(bd_test(), (int)$eleve['id'], $nouveau);
+    vrai(is_string($billet) && billet_valide($billet), 'sous le code actuel : un billet');
+    // Par l'API : l'ancien code ne donne plus rien, le nouveau donne un billet.
+    egal(404, appel('/api/eleve.php', ['code' => $eleve['code'], 'billet' => true])['code'], 'ancien code : inconnu');
+    $r = appel('/api/eleve.php', ['code' => $nouveau, 'billet' => true]);
+    egal(200, $r['code']);
+    egal($nouveau, echanger($r['json']['billet'])['json']['code'] ?? null, 'le billet rend le code actuel');
+    // Un élève supprimé : plus de billet non plus.
+    egal(null, emettre_billet_sous_le_code(bd_test(), 999999, $nouveau), 'élève inexistant : rien');
+    $decembre['eleves'][0]['code'] = $nouveau;
+});
+
+verifier("audit de décembre 7 — le serveur ferme une session restée trente minutes sans geste ; les relectures automatiques ne la prolongent pas", function () use (&$decembre) {
+    $hash = hash('sha256', $decembre['jeton']);
+    $actifLe = fn(): ?string => bd_test()->query("SELECT actif_le FROM sessions_prof WHERE jeton_hash = " . bd_test()->quote($hash))->fetchColumn() ?: null;
+    $ilYA = fn(int $secondes): string => gmdate('Y-m-d\TH:i:s\Z', time() - $secondes);
+    vrai($actifLe() !== null, 'une session neuve est datée');
+    // Une relecture automatique ne repousse rien.
+    bd_test()->exec("UPDATE sessions_prof SET actif_le = '" . $ilYA(600) . "' WHERE jeton_hash = '$hash'");
+    $date = $actifLe();
+    appel('/api/prof.php', ['action' => 'evaluation.etat', 'classe_id' => $decembre['classe']], ['jeton' => $decembre['jeton']]);
+    appel('/api/prof.php', ['action' => 'direct.etat', 'classe_id' => $decembre['classe']], ['jeton' => $decembre['jeton']]);
+    egal($date, $actifLe(), 'evaluation.etat et direct.etat ne datent pas la session');
+    // Un geste, si : « presence » (la page l'envoie sur un geste) ou toute autre action.
+    egal(200, appel('/api/prof.php', ['action' => 'presence'], ['jeton' => $decembre['jeton']])['code'], 'presence répond');
+    vrai($actifLe() > $date, 'presence date la session');
+    // Une session d'avant migrer.php (actif_le NULL) est datée au premier appel.
+    bd_test()->exec("UPDATE sessions_prof SET actif_le = NULL WHERE jeton_hash = '$hash'");
+    appel('/api/prof.php', ['action' => 'evaluation.etat', 'classe_id' => $decembre['classe']], ['jeton' => $decembre['jeton']]);
+    vrai($actifLe() !== null, 'NULL : datée au premier appel, même automatique');
+    // Trente minutes sans geste : refusée, et effacée.
+    bd_test()->exec("UPDATE sessions_prof SET actif_le = '" . $ilYA(1801) . "' WHERE jeton_hash = '$hash'");
+    egal(401, appel('/api/prof.php', ['action' => 'evaluation.etat', 'classe_id' => $decembre['classe']], ['jeton' => $decembre['jeton']])['code'], 'une relecture automatique après 30 min : 401');
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM sessions_prof WHERE jeton_hash = '$hash'")->fetchColumn(), 'la session est effacée');
+    egal(401, appel('/api/prof.php', ['action' => 'presence'], ['jeton' => $decembre['jeton']])['code'], 'et ne revient pas');
+    // 29 minutes : encore vivante.
+    $decembre['jeton'] = connexion('decembre', 'une phrase de test pour noel 2026')['json']['jeton'];
+    $hash = hash('sha256', $decembre['jeton']);
+    bd_test()->exec("UPDATE sessions_prof SET actif_le = '" . $ilYA(1740) . "' WHERE jeton_hash = '$hash'");
+    egal(200, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $decembre['jeton']])['code'], '29 minutes : la session tient');
+    // Les deux pages envoient « presence » sur un geste.
+    foreach (['prof/index.php', 'prof/direct.php'] as $fichier) {
+        vrai(str_contains((string)file_get_contents(dirname(__DIR__) . '/public/' . $fichier), 'api("presence")'), "$fichier signale les gestes");
+    }
+});
+
+verifier("audit de décembre 10 — le corps est lu au plus jusqu'à la limite, une seule fois, et doit être un objet", function () use (&$decembre) {
+    vider_compteurs();
+    $gros = json_encode(['code' => $decembre['eleves'][1]['code'], 'bourrage' => str_repeat('x', 5000)]);
+    egal(413, appel('/api/eleve.php', $gros)['code'], 'au-delà de 4 000 octets : 413');
+    foreach (['/api/eleve.php', '/api/parcours.php', '/api/records.php', '/api/prof.php', '/api/cours.php', '/api/direct.php'] as $chemin) {
+        $r = appel($chemin, '[{"code": "' . $decembre['eleves'][1]['code'] . '"}]');
+        egal(400, $r['code'], "$chemin : une liste à la racine est refusée");
+    }
+    egal(200, appel('/api/eleve.php', ['code' => $decembre['eleves'][1]['code']])['code'], 'un objet passe');
+    // Le texte brut des applis élèves (sendBeacon) passe toujours.
+    global $url;
+    $ch = curl_init($url . '/api/eleve.php');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['code' => $decembre['eleves'][1]['code']]),
+        CURLOPT_HTTPHEADER => ['Content-Type: text/plain;charset=UTF-8'], CURLOPT_TIMEOUT => 10]);
+    curl_exec($ch);
+    egal(200, curl_getinfo($ch, CURLINFO_HTTP_CODE), 'text/plain est accepté');
+    curl_close($ch);
+    // api/parcours.php : plus de lecture en double de php://input.
+    $source = (string)file_get_contents(dirname(__DIR__) . '/public/api/parcours.php');
+    vrai(!str_contains($source, "php://input"), 'api/parcours.php ne relit plus php://input');
+    $source = (string)file_get_contents(dirname(__DIR__) . '/public/lib/reponse.php');
+    egal(1, substr_count($source, "fopen('php://input'"), 'une seule lecture, dans lib/reponse.php');
+    vrai(!str_contains($source, "file_get_contents('php://input')"), 'et plus de lecture entière');
+});
+
+verifier("audit de décembre 15 — identifiants entiers, booléens explicites, chaînes vérifiées", function () use (&$decembre, &$jetonS1) {
+    $j = ['jeton' => $decembre['jeton']];
+    foreach (['12', [12], true, 0, -1, 1.5] as $brut) {
+        egal(400, appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $brut], $j)['code'], 'classe_id ' . json_encode($brut));
+        egal(400, appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => $brut, 'prenom' => 'X'], $j)['code'], 'eleve_id ' . json_encode($brut));
+    }
+    egal(200, appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $decembre['classe']], $j)['code'], 'un entier passe');
+    $r = appel('/api/prof.php', ['action' => ['tableau'], 'classe_id' => $decembre['classe']], $j);
+    egal(400, $r['code'], 'une action en tableau : 400');
+    egal(400, appel('/api/prof.php', ['action' => 'connexion', 'identifiant' => ['decembre'], 'motdepasse' => 'x'])['code'], 'un identifiant en tableau : 400');
+    egal(400, appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $decembre['classe'], 'nombre' => '2'], $j)['code'], 'un nombre en chaîne : 400');
+    // « avec_classes » : seul true vaut un oui.
+    $autre = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'decembre-bis'], ['jeton' => $jetonS1])['json'];
+    $jAutre = connexion('decembre-bis', $autre['motdepasse'])['json']['jeton'];
+    appel('/api/prof.php', ['action' => 'profs.motdepasse', 'ancien' => $autre['motdepasse'], 'nouveau' => 'une autre phrase pour noel 2026'], ['jeton' => $jAutre]);
+    appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'bis'], ['jeton' => $jAutre]);
+    foreach (['oui', 1, [true]] as $brut) {
+        egal(409, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => (int)$autre['id'], 'avec_classes' => $brut], ['jeton' => $jetonS1])['code'], 'avec_classes ' . json_encode($brut) . ' ne vaut pas un oui');
+    }
+    egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => (int)$autre['id'], 'avec_classes' => true], ['jeton' => $jetonS1])['code'], 'true, si');
+    // records.php : « lire » et « depart » ne s'ouvrent qu'avec true.
+    $code = $decembre['eleves'][1]['code'];
+    $r = appel('/api/records.php', ['code' => $code, 'lire' => 1]);
+    vrai(!isset($r['json']['ouvert']), 'records : lire = 1 n’est pas une lecture (' . $r['code'] . ')');
+    vrai(isset(appel('/api/records.php', ['code' => $code, 'lire' => true])['json']['ouvert']), 'lire = true, si');
+});
+
+verifier("audit de décembre 15 — secours.php : des chaînes, et un numéro de compte en chiffres", function () use (&$travail) {
+    copy(dirname(__DIR__) . '/public/secours.php', $travail . '/secours.php');
+    try {
+        vider_compteurs();
+        $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST', 'prof_id' => '1abc', 'nouveau' => 'une phrase de secours 2026', 'repete' => 'une phrase de secours 2026']);
+        vrai(str_contains(html_entity_decode($r['texte'], ENT_QUOTES), "Ce compte n'existe pas."), '« 1abc » n’est pas le compte 1');
+        $r = formulaire('/secours.php', ['jeton' => ['JETON-DE-TEST']]);
+        vrai(str_contains($r['texte'], 'incorrect'), 'un jeton en tableau est un mauvais mot de passe, sans avertissement');
+        vrai(!str_contains($r['texte'], 'Warning'), 'aucun avertissement PHP');
+    } finally {
+        @unlink($travail . '/secours.php');
+        vider_compteurs();
+    }
+});
+
+verifier("audit de décembre 16 — un code inconnu ne crée aucun compteur par code (eleve, parcours, records)", function () use (&$decembre) {
+    $inconnu = 'ZZZZZZ';
+    foreach ([['/api/eleve.php', ['code' => $inconnu]], ['/api/parcours.php', ['code' => $inconnu, 'lire' => true]], ['/api/records.php', ['code' => $inconnu, 'lire' => true]]] as [$chemin, $corps]) {
+        vider_compteurs();
+        egal(404, appel($chemin, $corps)['code'], "$chemin : code inconnu");
+        egal(1, count(compteurs()), "$chemin : un seul compteur, l'échec de l'adresse");
+    }
+    // Un code connu, lui, a son compteur (et aucun échec).
+    vider_compteurs();
+    egal(200, appel('/api/eleve.php', ['code' => $decembre['eleves'][1]['code']])['code']);
+    egal(1, count(compteurs()), 'code connu : son compteur par code');
+    vider_compteurs();
+});
+
+verifier("audit de décembre 8 et 9 — menage.php chaque nuit : purge ce qui est court, et ne supprime une classe qu'à partir du 1er août qui suit son année", function () use (&$travail, &$decembre) {
+    $pdo = bd_test();
+    $passe = time() - 3600;
+    // Ce qui doit partir chaque nuit.
+    $pdo->prepare('INSERT INTO sessions_prof (jeton_hash, prof_id, expire_le, actif_le) VALUES (?, ?, ?, ?)')
+        ->execute([str_repeat('a', 64), $decembre['profId'], gmdate('Y-m-d\TH:i:s\Z', $passe), gmdate('Y-m-d\TH:i:s\Z', $passe)]);
+    $pdo->prepare('INSERT INTO sessions_prof (jeton_hash, prof_id, expire_le, actif_le) VALUES (?, ?, ?, ?)')
+        ->execute([str_repeat('b', 64), $decembre['profId'], gmdate('Y-m-d\TH:i:s\Z', time() + 3600), gmdate('Y-m-d\TH:i:s\Z', time() - 2000)]);
+    $pdo->prepare('INSERT INTO billets (hash, eleve_id, type, expire_le) VALUES (?, ?, ?, ?)')->execute([str_repeat('c', 64), 1, 'entree', $passe]);
+    $pdo->prepare('INSERT INTO compteurs (cle, fenetre, nombre) VALUES (?, ?, ?)')->execute(['l:decembre-test:300', $passe, 3]);
+    // Une classe de l'an passé, sans élève ni activité.
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (?, ?, ?, ?)')
+        ->execute([$decembre['profId'], 'an-passe-decembre', 'defi-tables', '2025-10-01T08:00:00Z']);
+    $idPasse = (int)$pdo->lastInsertId();
+    // Le 25 juillet 2026, la suppression automatique ne la prend pas : son
+    // échéance est le 1er août 2026 (constat 8). Le 1er août, si.
+    require_once dirname(__DIR__) . '/public/lib/archives.php';
+    $echue = array_values(array_filter(classes_echues($pdo), fn($c) => $c['id'] === $idPasse));
+    egal('2026-08-01', $echue[0]['echeance'] ?? null, 'son échéance');
+    egal([], supprimer_classes_echues($pdo, $decembre['profId'], '2026-07-25'), 'le 25 juillet : rien');
+    egal(1, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = $idPasse")->fetchColumn(), 'la classe est là');
+    // menage.php, aujourd'hui (après le 1er août 2026) : la classe part,
+    // et tout ce qui est court aussi.
+    $sortie = (string)shell_exec('php ' . escapeshellarg($travail . '/menage.php') . ' 2>&1');
+    vrai(str_contains($sortie, 'an-passe-decembre'), 'menage.php nomme la classe supprimée — ' . $sortie);
+    egal(0, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = $idPasse")->fetchColumn(), 'la classe est partie');
+    egal(0, (int)$pdo->query("SELECT COUNT(*) FROM sessions_prof WHERE jeton_hash IN ('" . str_repeat('a', 64) . "', '" . str_repeat('b', 64) . "')")->fetchColumn(), 'sessions périmée et endormie effacées');
+    egal(0, (int)$pdo->query("SELECT COUNT(*) FROM billets WHERE hash = '" . str_repeat('c', 64) . "'")->fetchColumn(), 'billet périmé effacé');
+    egal(0, (int)$pdo->query("SELECT COUNT(*) FROM compteurs WHERE cle = 'l:decembre-test:300'")->fetchColumn(), 'compteur clos effacé');
+    vrai(str_contains($sortie, 'sessions professeur') && str_contains($sortie, 'billets') && str_contains($sortie, 'compteurs'), 'le compte rendu le dit');
+    egal(200, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $decembre['jeton']])['code'], 'une session vivante reste');
+    egal(1, (int)$pdo->query("SELECT COUNT(*) FROM classes WHERE id = " . (int)$decembre['classe'])->fetchColumn(), 'une classe de cette année reste');
 });
 
 // ---------------------------------------------------------------------- résultat

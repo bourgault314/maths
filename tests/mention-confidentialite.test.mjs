@@ -358,7 +358,7 @@ test("confidentialite.html annonce zéro cookie, zéro traceur tiers, et décrit
   assert.match(page, /n’utilise aucun cookie de mesure ni aucun traceur tiers/);
   assert.match(page, /gardent sur votre appareil, et seulement là, vos réglages et votre progression/);
   assert.match(page, /rien n’est transmis/);
-  assert.match(page, /Dernière mise à jour : 22 novembre 2026/);
+  assert.match(page, /Dernière mise à jour : 8 décembre 2026/);
   // Lot « compteur de visites » (06/11/2026) : la page dit ce que reçoit le compteur, et ce qu'il ne garde pas.
   assert.match(page, /un simple compteur de visites, GoatCounter, sans cookie\./);
   assert.match(page, /sans ce qui suit le «&nbsp;\?&nbsp;»/);

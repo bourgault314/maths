@@ -56,7 +56,6 @@ try {
     // (une ouverture d'accueil = une lecture ; une course = un envoi).
     $adresse = adresse_limitee();
     freiner_adresse($adresse);
-    limiter('records:' . $code, 120, 300);
 
     $pdo = bd();
     $requete = $pdo->prepare('SELECT id FROM eleves WHERE code = ?');
@@ -68,6 +67,9 @@ try {
         erreur("Code inconnu.", 404);
     }
     $eleveId = (int)$trouve['id'];
+    // La limite par code, seulement pour un code qui existe (constat 16 de
+    // l'audit Codex du 07/12/2026, l'ordre d'api/cours.php).
+    limiter('records:' . $code, 120, 300);
     if (!records_disponibles($pdo)) {
         erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
     }
@@ -87,7 +89,10 @@ try {
             'record' => record_affichable(record_de($pdo, $eleveId))] + ligue($pdo, $contexte['prof_id'], $eleveId) + $enPlus);
     };
 
-    if (!empty($corps['lire'])) {
+    // Booléens JSON explicites (constat 15 de l'audit Codex du 07/12/2026) :
+    // « lire »: "non", 1 ou [0] n'ouvrent plus la lecture ; l'appli envoie
+    // toujours true.
+    if (($corps['lire'] ?? null) === true) {
         $reponse();
     }
 
@@ -109,7 +114,7 @@ try {
     // l'appli demande un ticket ; le serveur note l'instant. Délivré à tout
     // élève dont la classe a les records ouverts — la marche de la couronne
     // (dont le temps est le premier record) se court AVANT d'être Légende.
-    if (!empty($corps['depart'])) {
+    if (($corps['depart'] ?? null) === true) {
         repondre(['ok' => true, 'course' => emettre_billet($pdo, $eleveId, 'course')]);
     }
 

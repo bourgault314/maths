@@ -22,6 +22,21 @@ require_once __DIR__ . '/archives.php';
 // au bout de 30 minutes sans activité (prof/index.php). Une session oubliée sur
 // un poste de salle des profs ne traverse plus la pause de midi.
 const DUREE_SESSION_HEURES = 4;
+// Audit Codex du 07/12/2026, constat 7 : les trente minutes sans geste sont
+// tenues par le SERVEUR, plus seulement par la page. Avant, le verrou de la
+// page fermait l'onglet, mais la session restait valable côté serveur jusqu'à
+// ses quatre heures : un onglet fermé sans réseau, ou un jeton copié,
+// continuait d'ouvrir les classes. Chaque session porte « actif_le »,
+// l'instant du dernier appel qui vient d'un GESTE du professeur ; au-delà de
+// INACTIVITE_SESSION_SECONDES, elle est effacée au premier appel suivant.
+// Les interrogations automatiques de la page (le tableau de la séance en
+// direct, l'état d'une évaluation ouverte) ne repoussent PAS l'échéance :
+// sinon un onglet oublié sur une évaluation tiendrait la session ouverte
+// quatre heures (api/prof.php, ACTIONS_AUTOMATIQUES).
+const INACTIVITE_SESSION_SECONDES = 1800;
+// L'instant n'est réécrit qu'une fois par minute au plus : une page qui
+// enchaîne dix appels n'écrit pas dix fois la même ligne.
+const ACTIVITE_SESSION_PAS = 60;
 // Les comptes sont hachés en bcrypt à coût fixe : le coût par défaut de PHP
 // change d'une version à l'autre (10 en 8.2, 12 en 8.4) et le hachage de
 // remplacement ci-dessous doit coûter exactement le même temps qu'un compte.
@@ -144,8 +159,13 @@ function ouvrir_session(PDO $pdo, string $identifiant, string $motdepasse): ?arr
     }
     $jeton = bin2hex(random_bytes(32));
     $expire = gmdate('Y-m-d\TH:i:s\Z', time() + DUREE_SESSION_HEURES * 3600);
-    $pdo->prepare('INSERT INTO sessions_prof (jeton_hash, prof_id, expire_le) VALUES (?, ?, ?)')
-        ->execute([hash('sha256', $jeton), (int)$prof['id'], $expire]);
+    if (sessions_avec_activite($pdo)) {
+        $pdo->prepare('INSERT INTO sessions_prof (jeton_hash, prof_id, expire_le, actif_le) VALUES (?, ?, ?, ?)')
+            ->execute([hash('sha256', $jeton), (int)$prof['id'], $expire, maintenant()]);
+    } else {
+        $pdo->prepare('INSERT INTO sessions_prof (jeton_hash, prof_id, expire_le) VALUES (?, ?, ?)')
+            ->execute([hash('sha256', $jeton), (int)$prof['id'], $expire]);
+    }
     $pdo->prepare('DELETE FROM sessions_prof WHERE expire_le < ?')->execute([maintenant()]);
     return ['jeton' => $jeton, 'expire_le' => $expire, 'mdp_temporaire' => (int)$prof['mdp_temporaire'] === 1];
 }
@@ -239,18 +259,59 @@ function supprimer_prof(PDO $pdo, int $profId): void
     });
 }
 
-function prof_de_session(PDO $pdo, string $jeton): ?int
+// La colonne « actif_le » n'existe qu'après migrer.php : avant, les sessions
+// se comportent comme avant ce lot (quatre heures, rien de plus).
+function sessions_avec_activite(PDO $pdo): bool
+{
+    static $connu = null;
+    if ($connu === null) $connu = colonne_existe($pdo, 'sessions_prof', 'actif_le');
+    return $connu;
+}
+
+// $geste : faux pour une interrogation automatique de la page, qui lit la
+// session sans repousser son échéance d'inactivité (constat 7).
+function prof_de_session(PDO $pdo, string $jeton, bool $geste = true): ?int
 {
     if ($jeton === '') return null;
-    $requete = $pdo->prepare('SELECT prof_id, expire_le FROM sessions_prof WHERE jeton_hash = ?');
-    $requete->execute([hash('sha256', $jeton)]);
+    $hash = hash('sha256', $jeton);
+    $avecActivite = sessions_avec_activite($pdo);
+    $requete = $pdo->prepare('SELECT prof_id, expire_le' . ($avecActivite ? ', actif_le' : '') . ' FROM sessions_prof WHERE jeton_hash = ?');
+    $requete->execute([$hash]);
     $session = $requete->fetch();
+    $requete->closeCursor();
     if ($session === false) return null;
-    if ($session['expire_le'] < maintenant()) {
-        $pdo->prepare('DELETE FROM sessions_prof WHERE jeton_hash = ?')->execute([hash('sha256', $jeton)]);
+    $maintenant = time();
+    $instant = gmdate('Y-m-d\TH:i:s\Z', $maintenant);
+    $actif = $avecActivite && $session['actif_le'] !== null ? (string)$session['actif_le'] : null;
+    $endormie = $actif !== null && $actif < gmdate('Y-m-d\TH:i:s\Z', $maintenant - INACTIVITE_SESSION_SECONDES);
+    if ($session['expire_le'] < $instant || $endormie) {
+        $pdo->prepare('DELETE FROM sessions_prof WHERE jeton_hash = ?')->execute([$hash]);
         return null;
     }
+    // Une session d'avant migrer.php (actif_le NULL) est datée au premier
+    // appel venu, geste ou non : elle entre alors dans la règle commune.
+    if ($avecActivite && ($actif === null
+        || ($geste && $actif < gmdate('Y-m-d\TH:i:s\Z', $maintenant - ACTIVITE_SESSION_PAS)))) {
+        $pdo->prepare('UPDATE sessions_prof SET actif_le = ? WHERE jeton_hash = ?')->execute([$instant, $hash]);
+    }
     return (int)$session['prof_id'];
+}
+
+// Les sessions périmées (quatre heures) ou endormies (trente minutes sans
+// geste) : effacées par menage.php chaque nuit, pour qu'aucune ne traîne en
+// base pendant les vacances. Rend le nombre effacé.
+function purger_sessions_prof(PDO $pdo): int
+{
+    $maintenant = time();
+    $requete = $pdo->prepare('DELETE FROM sessions_prof WHERE expire_le < ?');
+    $requete->execute([gmdate('Y-m-d\TH:i:s\Z', $maintenant)]);
+    $nombre = $requete->rowCount();
+    if (sessions_avec_activite($pdo)) {
+        $requete = $pdo->prepare('DELETE FROM sessions_prof WHERE actif_le IS NOT NULL AND actif_le < ?');
+        $requete->execute([gmdate('Y-m-d\TH:i:s\Z', $maintenant - INACTIVITE_SESSION_SECONDES)]);
+        $nombre += $requete->rowCount();
+    }
+    return $nombre;
 }
 
 function fermer_session(PDO $pdo, string $jeton): void

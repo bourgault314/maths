@@ -71,6 +71,53 @@ function emettre_billet(PDO $pdo, int $eleveId, string $type): string
     return $billet;
 }
 
+// Un billet d'ENTRÉE émis seulement si le code saisi est ENCORE celui de
+// l'élève, vérifié sous le verrou de sa ligne (audit Codex du 07/12/2026,
+// constat 4). Avant : api/eleve.php lisait le code, PUIS émettait le billet,
+// en deux temps. Une régénération du code (api/prof.php, eleves.regenerer :
+// nouveau code + purge des billets, dans UNE transaction) glissée entre les
+// deux laissait un billet tiré sous l'ancien code APRÈS la purge — et ce
+// billet, échangé, rendait le NOUVEAU code à qui n'avait que l'ancien.
+//
+// Désormais, dans une seule transaction : la ligne de l'élève est verrouillée
+// (FOR UPDATE sur MySQL ; BEGIN IMMEDIATE sur SQLite), son code relu et
+// comparé, puis le billet rangé. La régénération prend le même verrou en
+// premier (son UPDATE de la ligne) : soit elle est passée avant, et le code
+// relu n'est plus le bon (null, rien n'est rangé) ; soit elle passe après, et
+// sa purge emporte le billet. Aucun ordre ne laisse survivre un billet de
+// l'ancien code. Rend le billet en clair, ou null.
+//
+// La purge des billets périmés se fait AVANT, hors de la transaction : un
+// DELETE par plage dans trente transactions simultanées (une classe qui
+// entre) poserait sur MySQL des verrous d'intervalle croisés, et donc des
+// interblocages. Dans la transaction, il n'y a que le verrou de la ligne de
+// l'élève et l'INSERT du billet.
+function emettre_billet_sous_le_code(PDO $pdo, int $eleveId, string $code): ?string
+{
+    purger_billets($pdo);
+    return avec_reprise($pdo, function () use ($pdo, $eleveId, $code): ?string {
+        transaction_ouvrir($pdo);
+        try {
+            $requete = $pdo->prepare('SELECT code FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
+            $requete->execute([$eleveId]);
+            $actuel = $requete->fetchColumn();
+            $requete->closeCursor();
+            if ($actuel === false || !hash_equals((string)$actuel, $code)) {
+                transaction_annuler($pdo);
+                return null;
+            }
+            $billet = bin2hex(random_bytes(16));
+            $pdo->prepare('INSERT INTO billets (hash, eleve_id, type, expire_le) VALUES (?, ?, ?, ?)')
+                ->execute([empreinte_billet($billet), $eleveId, 'entree', time() + DUREE_BILLET]);
+            transaction_valider($pdo);
+            return $billet;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
+}
+
 // Ne garde que les TICKETS_COURSE_PAR_ELEVE tickets de course les plus
 // récents de l'élève (les plus anciens partent). Deux requêtes plutôt qu'une
 // sous-requête à LIMIT : MySQL n'accepte pas « IN (SELECT … LIMIT) ».

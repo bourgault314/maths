@@ -416,8 +416,18 @@ Vérifie que le JSON est valide avant de répondre.</textarea>
   function dernierGeste() {
     try { return Number(sessionStorage.getItem(CLE_GESTE)) || 0; } catch (_) { return 0; }
   }
+  // Audit Codex du 07/12/2026, constat 7 : le serveur tient lui aussi les
+  // trente minutes, et le tableau qu'il relit toutes les secondes et demie
+  // ne compte pas comme un geste. Un geste ici envoie donc « presence », une
+  // fois par minute au plus.
+  let dernierePresence = Date.now();
   function noterGeste() {
-    try { sessionStorage.setItem(CLE_GESTE, String(Date.now())); } catch (_) {}
+    const maintenant = Date.now();
+    try { sessionStorage.setItem(CLE_GESTE, String(maintenant)); } catch (_) {}
+    if (maintenant - dernierePresence >= 60000) {
+      dernierePresence = maintenant;
+      api("presence").catch(() => {});
+    }
   }
   function veilleDepassee() {
     const dernier = dernierGeste();

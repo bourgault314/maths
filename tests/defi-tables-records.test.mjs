@@ -588,7 +588,8 @@ test("ticket : le serveur — « depart » délivre un billet de type « course 
   assert.match(billets, /const DUREE_TICKET_COURSE = 8 \* 86400;/, "huit jours : une course finie hors ligne peut attendre");
   assert.match(billets, /function lire_ticket_de_course\(PDO \$pdo, int \$eleveId, string \$ticket\): \?array/);
   assert.match(billets, /function consommer_ticket_de_course\(PDO \$pdo, int \$eleveId, string \$ticket\): bool/);
-  assert.match(apiRecords, /if \(!empty\(\$corps\['depart'\]\)\) \{\s*repondre\(\['ok' => true, 'course' => emettre_billet\(\$pdo, \$eleveId, 'course'\)\]\);/);
+  // Audit de décembre (constat 15) : « depart » doit valoir true, plus seulement « non vide ».
+  assert.match(apiRecords, /if \(\(\$corps\['depart'\] \?\? null\) === true\) \{\s*repondre\(\['ok' => true, 'course' => emettre_billet\(\$pdo, \$eleveId, 'course'\)\]\);/);
   assert.match(apiRecords, /\$depart = lire_ticket_de_course\(\$pdo, \$eleveId, \$ticket\);\s*if \(\$depart === null\) \{\s*erreur\("Le temps ne compte pas : la course n'a pas de ticket de départ\.", 400\);/);
   assert.match(apiRecords, /if \(!temps_plausible_depuis\(\$depart\['depart'\], \$temps\)\) \{/);
   // Relecture Codex (R3) : la consommation est jouée DANS la transaction qui écrit le record.

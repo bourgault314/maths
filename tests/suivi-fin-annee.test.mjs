@@ -154,7 +154,9 @@ test("ouvrir « Mes classes » ne supprime plus rien : le serveur PROPOSE, le pr
   assert.match(liste, /'echues' => \$echues/, "sous la clé « echues »");
   // La suppression automatique existe toujours — mais chez menage.php seul.
   const menage = readFileSync(join(racine, "_serveur/public/menage.php"), "utf8");
-  assert.match(menage, /supprimer_classes_echues\(\$pdo\)/,
+  // Depuis l'audit de décembre (constats 8 et 9), elle tourne chaque nuit et
+  // reçoit le jour à La Réunion : avant le 1er août, elle ne prend rien.
+  assert.match(menage, /supprimer_classes_echues\(\$pdo, null, \$aujourdhui\)/,
     "la tâche planifiée reste ce qui tient la promesse du 1er août");
 });
 
