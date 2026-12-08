@@ -511,7 +511,7 @@
         gr.appendChild(txt(x + (k * wi) / traits, y + haut + 12, G.ecrire(BigInt(k * nombres.pas) * 1000n), {taille: petits ? 9.5 : traits > 50 && nombres.pas > 10 ? 10 : 11.5, couleur: "#4d3d00", poids: 800}));
       }
     }
-    const nombresDe = () => (p === "dm" ? {traits: 10, nombres: {tous: 1, pas: 1}} : p === "mm" ? {traits: 100, nombres: {tous: 20, pas: 10}} : {traits: 100, nombres: {tous: 10, pas: 1}});
+    const nombresDe = () => (p === "dm" ? {traits: 10, nombres: {tous: 1, pas: 1}} : p === "mm" ? {traits: 100, nombres: {tous: 20, pas: 10}} : {traits: 100, nombres: {tous: 20, pas: 1}});
     const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
     const boite = el("div", "barres objets-fait fait-longueur");
     const dessin = svg("svg", {class: "metre fait", role: "img",
@@ -593,7 +593,7 @@
       };
     } else {
       // Le terrain de foot et la règle qui le mesure, d'un bout à l'autre.
-      const l = compact ? 240 : 320;
+      const l = compact ? 240 : 290;
       const x = (W - l) / 2;
       const iw = l * 600 / 560;
       const ih = iw * 400 / 600;
