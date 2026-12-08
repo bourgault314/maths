@@ -1235,7 +1235,9 @@ test("lot 3b-2 : chaque repère a son illustration (webp, 600 px au plus, 64 ko 
     assert.equal("emoji" in r, false, `${r.code} : plus d'émoticône`);
   });
   assert.equal(utilisees.size, 41, "33 illustrations, trois reprises (voiture, feuille A4, brique de lait), les 4 de la planche 7 (lot B1-1), les 3 du lot R1-refonte et le petit gobelet (07/12/2026)");
-  assert.deepEqual(fs.readdirSync(dossier).filter(n => n.endsWith(".webp")).sort(), [...utilisees].sort(), "aucune image en trop");
+  // (Retouches du 08/12/2026 : la main sans la règle, « l15-main.webp », pour
+  // « 1 dm = 10 cm » à la même échelle ; ce n'est pas un repère.)
+  assert.deepEqual(fs.readdirSync(dossier).filter(n => n.endsWith(".webp")).sort(), [...utilisees, "l15-main.webp"].sort(), "aucune image en trop");
   assert.match(CARTE.repere("l8").credit, /Nicolas PAYET.*CC BY-SA 3\.0/);
   const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
   ["defi_conversions.html", "defi_conversions_aides.js", "conversions_carte.js", "conversions_generateurs.js"].forEach(n => {

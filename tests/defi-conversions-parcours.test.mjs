@@ -663,6 +663,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-paires`), `${f} rechargé`));
-  assert.ok(html.includes("conversions_generateurs.js?v=20261208-paires"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
+  assert.ok(html.includes("conversions_generateurs.js?v=20261208-retouches"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });
