@@ -14,6 +14,11 @@
 //   node tests/defi-conversions-lot-5-ecrans.cjs
 // Captures : SORTIE=<dossier> node tests/defi-conversions-lot-5-ecrans.cjs
 // Il faut php dans le PATH ; CHROMIUM_EXECUTABLE_PATH pour un Chrome à soi.
+// (Retouches du 08/12/2026 : tous les écrans, aussi dans Safari.)
+//   LOT5_MOTEUR=webkit           (par défaut : chromium)
+//   LOT5_TAILLES=toutes          (les 9 tailles du robot ; ou une liste
+//                                 « 375x548,1440x900 » ; par défaut :
+//                                 ordinateur 1366×657 et téléphone 390×844)
 "use strict";
 const assert = require("node:assert/strict");
 const cp = require("node:child_process");
@@ -49,12 +54,24 @@ function eleve(codes, depuis) {
 const jaune = CARTE.etoilesDuPalier(1).map(e => e.code);
 const orange = CARTE.etoilesDuPalier(2).map(e => e.code);
 const ETATS = {
-  Rania: eleve(jaune.slice(0, 7), -6),
+  // (Relecture Codex de #1404 : ses gains dans une semaine révolue — sinon,
+  // du vendredi au dimanche, la case dit « ↑ +1 étoile cette semaine ».)
+  Rania: eleve(jaune.slice(0, 7), -14),
   "Noé": eleve(jaune.concat(orange.slice(0, 3)), -12),
   Lou: eleve(jaune.slice(0, 2), -3),
   "Inès": eleve(jaune.slice(0, 4), -20)
 };
 const SANS_RIEN = ["Camille"];
+
+// Les tailles (celles du robot de l'appli) et le moteur.
+const MOTEUR = process.env.LOT5_MOTEUR === "webkit" ? "webkit" : "chromium";
+const NEUF_TAILLES = ["375x667", "390x844", "1440x900", "1920x1080", "375x548", "393x660", "430x740", "360x640", "412x780"];
+const FORMATS = (() => {
+  const t = (process.env.LOT5_TAILLES || "").trim();
+  if (!t) return [["ordinateur", {width: 1366, height: 657}], ["telephone", {width: 390, height: 844}]];
+  return (t === "toutes" ? NEUF_TAILLES : t.split(",").map(x => x.trim()).filter(Boolean))
+    .map(x => { const [w, h] = x.split("x").map(Number); return [x, {width: w, height: h}]; });
+})();
 
 function phpPresent() {
   try { return cp.spawnSync("php", ["-v"], {encoding: "utf8"}).status === 0; } catch (_) { return false; }
@@ -114,10 +131,11 @@ async function detourner(page, url, journal) {
   const site = serveurSite();
   await new Promise(ok => site.listen(0, "127.0.0.1", ok));
   const SITE = `http://127.0.0.1:${site.address().port}`;
-  const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
+  const nav = MOTEUR === "webkit" ? await playwright.webkit.launch()
+    : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   const mesures = {};
   try {
-    for (const [format, vp] of [["ordinateur", {width: 1366, height: 657}], ["telephone", {width: 390, height: 844}]]) {
+    for (const [format, vp] of FORMATS) {
       const m = mesures[format] = {erreurs: []};
       // 1. Ma classe.
       const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
@@ -161,6 +179,32 @@ async function detourner(page, url, journal) {
       if (SORTIE) await espace.screenshot({path: path.join(SORTIE, `${format}-mon-espace.png`), fullPage: true});
       await ctx2.close();
 
+      // 2 bis. Mon espace de Camille (élève neuf) : la case dit « 0 étoile sur 63 » et montre les 6 ceintures.
+      const ctx2b = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      await ctx2b.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
+      const neuf = await ctx2b.newPage();
+      neuf.on("pageerror", e => m.erreurs.push("espace neuf : " + String(e)));
+      await neuf.goto(s.url + "/");
+      await neuf.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
+      // (Relecture Codex de #1404 : on attend les six ceintures, pas un délai fixe.)
+      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] .ceintures-conv svg').length === 6, null, {timeout: 30000}).catch(() => {});
+      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); const svg = [...p.querySelectorAll(".ceintures-conv svg")]; return {texte: p.innerText, ceintures: svg.length, lignes: new Set(svg.map(x => Math.round(x.getBoundingClientRect().top))).size}; });
+      if (SORTIE) await neuf.screenshot({path: path.join(SORTIE, `${format}-mon-espace-neuf.png`), fullPage: true});
+      await ctx2b.close();
+
+      // 2 ter. Même élève, mais la lecture du parcours tombe en panne (500) :
+      // pas de « 0 étoile sur 63 » ni de ceintures vides (relecture Codex de #1404).
+      const ctx2c = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      await ctx2c.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
+      const panne = await ctx2c.newPage();
+      panne.on("pageerror", e => m.erreurs.push("espace en panne : " + String(e)));
+      await panne.route("**/api/parcours.php", route => route.fulfill({status: 500, contentType: "application/json", body: "{\"ok\":false}"}));
+      await panne.goto(s.url + "/");
+      await panne.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
+      await panne.waitForTimeout(2500);
+      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceintures-conv svg").length}; });
+      await ctx2c.close();
+
       // 3. L'appli, par le billet de Mon espace.
       const ctx3 = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
       const appli = await ctx3.newPage();
@@ -195,7 +239,7 @@ async function detourner(page, url, journal) {
   }
   if (SORTIE) fs.writeFileSync(path.join(SORTIE, "mesures.json"), JSON.stringify(mesures, null, 2));
   for (const [format, m] of Object.entries(mesures)) {
-    const vu = {ordinateur: 1366, telephone: 390}[format];
+    const vu = Object.fromEntries(FORMATS.map(([f, v]) => [f, v.width]))[format];
     assert.deepEqual(m.erreurs, [], `${format} : aucune erreur de page`);
     assert.equal(m.largeur, vu, `${format} : Ma classe, rien ne sort sur le côté`);
     assert.equal(m.largeurEspace, vu, `${format} : Mon espace, rien ne sort sur le côté`);
@@ -206,6 +250,12 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
     assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
+    assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
+    assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);
+    assert.equal(m.porteNeuf.lignes, 1, `${format} : les 6 ceintures sur une seule ligne`);
+    assert.doesNotMatch(m.portePanne.texte, /étoile/, `${format} : lecture en panne, pas de « 0 étoile sur 63 »`);
+    assert.equal(m.portePanne.ceintures, 0, `${format} : lecture en panne, pas de ceintures vides`);
+    assert.match(m.porte, /7 étoiles sur 63/, `${format} : Rania, 7 étoiles sur 63`);
     assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
     assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);
     assert.equal(m.retour[0], "https://suivi.mathsgo.re/?retour=1", `${format} : elle mène à Mon espace (?retour=1 sous un code)`);
@@ -216,5 +266,5 @@ async function detourner(page, url, journal) {
     assert.ok(m.envois.some(e => e.lire && e.version === 3), `${format} : la lecture dit la version 3`);
     assert.ok(m.envois.some(e => e.version === 3 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 3 (${JSON.stringify(m.envois)})`);
   }
-  console.log("Défi conversions, lot 5 : recette des écrans réussie (ordinateur et téléphone).");
+  console.log(`Défi conversions, lot 5 : recette des écrans réussie (${MOTEUR}, ${FORMATS.map(f => f[0]).join(", ")}).`);
 })().catch(e => { console.error(e); process.exit(1); });

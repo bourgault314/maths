@@ -207,6 +207,13 @@ try {
      (en cours), pleine (fini) —, le compte des étapes réussies dessous, et les
      Bonus à part, dans une pastille dorée. */
   .mondes { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* (Retouches du 08/12/2026 : les six ceintures de Défi conversions.) */
+  /* Toujours sur UNE ligne : au petit téléphone (360 px), les ceintures
+     rétrécissent un peu au lieu de passer à la ligne. */
+  .ceintures-conv { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 6px; max-width: 100%; }
+  .ceintures-conv svg { display: block; flex: 0 1 22px; min-width: 0; width: 22px; height: auto; }
+  .insigne svg.ceinture-conv { display: block; flex: none; }
+  .a-lire-seul { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .monde-p { display: block; flex: 0 0 auto; overflow: visible; }
   /* Les trois coffres d'un niveau (lot « le chemin des coffres », 09/11/2026). */
   .coffres-niveau { display: inline-flex; gap: 2px; }
@@ -1432,14 +1439,28 @@ try {
       url: "prof/defi_conversions_parcours.js?v=<?= htmlspecialchars($versionConversions, ENT_QUOTES) ?>",
       global: "MATHSGO_DEFI_CONVERSIONS_PARCOURS",
       version: Number("<?= $formatConversions === null ? '' : (int)$formatConversions ?>") || null,
+      // (Retouches du 08/12/2026, demandes de Gwenaël du 07/12 : la case
+      // « faisait vide » et sa ceinture était un disque. Elle dit « n étoiles
+      // sur 63 » et montre les six petites ceintures, pleines si gagnées,
+      // même pour un élève qui n'a encore rien fait — `brut` nul ; l'insigne
+      // est la ceinture en cours, dessinée, remplie selon ses étoiles.)
       lecteur: (P, brut) => {
         const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
-        if (!CARTE || typeof P.resumeTuile !== "function") return null;
-        const r = P.resumeTuile(brut, CARTE);
-        if (r.vide || !r.ceinture) return null;
-        const palier = (CARTE.PALIERS || []).find(x => x.n === r.ceinture);
-        return {fait: r.fait, total: r.total, compte: r.texte,
-          ceintureConv: palier ? {nom: palier.ceinture, couleur: palier.couleur} : null};
+        if (!CARTE || typeof P.carteEleve !== "function") return null;
+        const c = P.carteEleve(brut, CARTE);
+        const paliers = CARTE.PALIERS || [];
+        const couleurDe = n => { const x = paliers.find(y => y.n === n); return x ? x.couleur : ""; };
+        const liste = (c.ceintures || []).map(x => ({n: x.n, nom: x.nom, couleur: couleurDe(x.n), gagnee: Boolean(x.gagnee),
+          // (La ceinture en cours, remplie selon ses étoiles.)
+          rempli: x.gagnee ? 1 : (x.n === c.courant && x.total ? x.tenues / x.total : 0)}));
+        if (!liste.length) return null;
+        const total = (c.ceintures || []).reduce((t, x) => t + x.total, 0);
+        const ici = (c.ceintures || []).find(x => x.n === c.courant);
+        const fait = c.tenues || 0;
+        return {fait, total, compte: `${fait} étoile${fait > 1 ? "s" : ""} sur ${total}`, ceinturesConv: liste,
+          // Rien d'encore gagné ni tenu : pas d'insigne (la ligne des six
+          // ceintures suffit).
+          ceintureConv: ici && (fait || c.portee) ? {nom: ici.nom, couleur: couleurDe(ici.n), rempli: ici.gagnee ? 1 : (ici.total ? ici.tenues / ici.total : 0)} : null};
       }
     }
   };
@@ -1538,7 +1559,10 @@ try {
   // Correctif K1 : une activité dont la lecture est protégée par version
   // (Défi calcul, Anzan depuis les marches du Flash) annonce le format que lit son moteur, celui que la page
   // chargera (JAUGES, « version ») ; les autres ne disent rien, comme avant.
-  async function lireParcours(code, cle) {
+  // Retouches du 08/12/2026 (relecture Codex de #1404) : `absents`, s'il est
+  // donné, reçoit la clé quand le serveur répond VRAIMENT « pas de parcours »
+  // (ok, existe: false) — une avarie, elle, reste un simple null.
+  async function lireParcours(code, cle, absents) {
     try {
       const format = JAUGES[cle] && Number.isInteger(JAUGES[cle].version) ? {version: JAUGES[cle].version} : {};
       const reponse = await fetch("api/parcours.php", {
@@ -1549,6 +1573,7 @@ try {
       });
       if (!reponse.ok) return null;
       const donnees = await reponse.json().catch(() => null);
+      if (donnees && donnees.ok === true && donnees.existe === false && absents) absents.add(cle);
       if (!donnees || !donnees.ok || !donnees.existe || !donnees.parcours) return null;
       return donnees.parcours;
     } catch (_) { return null; }
@@ -1750,13 +1775,30 @@ try {
     return "";
   }
 
-  async function lireJauges(donnees, code) {
+  // Retouches du 08/12/2026 : Défi conversions montre ses six ceintures même
+  // à un élève qui n'a encore rien fait — SEULEMENT quand le serveur a dit
+  // « pas de parcours » (une lecture en panne ne montre pas « 0 étoile »), et
+  // À PART : son moteur se charge sans retenir les autres jauges ; la jauge
+  // arrive par `auNeuf(cle, jauge)` quand elle est prête (relecture Codex).
+  const NEUVES = ["defi-conversions"];
+  function jaugeNeuve(cle, donnees, auNeuf) {
+    chargerMoteur(cle).then(P => {
+      if (!P) return;
+      let neuve = null;
+      try { neuve = JAUGES[cle].lecteur(P, null, donnees.reglages || {}); } catch (_) { neuve = null; }
+      if (neuve) auNeuf(cle, neuve);
+    }).catch(() => {});
+  }
+
+  async function lireJauges(donnees, code, auNeuf) {
     const jauges = {};
     const aLire = (donnees.applis || [])
       .filter(appli => appli.disponible && appli.url && JAUGES[appli.cle])
       .map(appli => appli.cle);
     if (!aLire.length) return jauges;
-    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle)));
+    const absents = new Set();
+    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
+    if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
     if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
@@ -1843,6 +1885,41 @@ try {
   // Colonne est sur la ligne du bas) ; Coffres, le plus haut niveau où un
   // coffre est gagné. Rien quand rien n'est gagné (pas de « débutant »).
   const CLES_RANG = ["bronze", "argent", "or", "platine", "diamant", "legende", "etoiles"];
+  // Une ceinture de Défi conversions, la forme de l'appli (AIDES.ceinture) :
+  // le tour de taille, le nœud, les deux pans. `rempli` : la part peinte, de
+  // gauche à droite (0 : blanche, en pointillés gris, pas encore). Couleur
+  // vérifiée (#rrggbb), sinon gris.
+  let numeroCeintureConv = 0;
+  function dessinCeintureConv(couleur, {rempli = 1, taille = 22} = {}) {
+    const NS = "http://www.w3.org/2000/svg";
+    const teinte = /^#[0-9a-f]{6}$/i.test(couleur || "") ? couleur : "#9aa7b1";
+    const part = Math.max(0, Math.min(1, Number.isFinite(Number(rempli)) ? Number(rempli) : 0));
+    const creer = (nom, attributs) => {
+      const n = document.createElementNS(NS, nom);
+      Object.keys(attributs).forEach(k => n.setAttribute(k, attributs[k]));
+      return n;
+    };
+    const svg = creer("svg", {"class": "ceinture-conv", viewBox: "-3 1 70 41", width: String(taille), height: String(Math.round(taille * 41 / 70)), "aria-hidden": "true", focusable: "false"});
+    const formes = () => [creer("path", {d: "M27 17L33 18.5L23.5 37.5L16.5 35.5Z"}), creer("path", {d: "M31 18.5L37 17L47.5 35.5L40.5 37.5Z"}),
+      creer("rect", {x: "2", y: "9", width: "60", height: "9", rx: "2.2"}), creer("rect", {x: "24.5", y: "5.5", width: "15", height: "15.5", rx: "3"})];
+    const groupe = attributs => { const g = creer("g", attributs); formes().forEach(f => g.append(f)); svg.append(g); };
+    groupe({fill: "#ffffff"});
+    if (part > 0) {
+      const id = `mgcc${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
+      const clip = creer("clipPath", {id});
+      // (Relecture Codex de #1404 : la part se prend sur la largeur PEINTE,
+      // de x = 2 à x = 62 ; pleine, tout le dessin.)
+      clip.append(creer("rect", part >= 1 ? {x: "-3", y: "0", width: "70", height: "42"} : {x: "2", y: "0", width: (60 * part).toFixed(2), height: "42"}));
+      const defs = creer("defs", {});
+      defs.append(clip);
+      svg.append(defs);
+      groupe({fill: teinte, "clip-path": `url(#${id})`});
+    }
+    groupe(part > 0 ? {fill: "none", stroke: "#143451", "stroke-width": "1.7", "stroke-linejoin": "round"}
+      : {fill: "none", stroke: "#7f95a6", "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-dasharray": "3 2.4"});
+    return svg;
+  }
+
   function insigneDe(cle, jauge) {
     if (!jauge || typeof jauge !== "object") return null;
     const insigne = document.createElement("span");
@@ -1879,14 +1956,21 @@ try {
       return insigne;
     }
     if (cle === "defi-conversions" && jauge.ceintureConv && typeof jauge.ceintureConv.nom === "string") {
-      // Lot 5 : la ceinture en cours de Défi conversions, une pastille de sa
-      // couleur et son nom (la couleur vient de la carte, pas du serveur).
-      const point = document.createElement("i");
-      point.setAttribute("aria-hidden", "true");
-      const couleur = /^#[0-9a-f]{6}$/i.test(jauge.ceintureConv.couleur || "") ? jauge.ceintureConv.couleur : "#9aa7b1";
-      point.style.background = couleur;
-      insigne.append(point, document.createTextNode(texteCourt(jauge.ceintureConv.nom)));
-      insigne.setAttribute("aria-label", `Ceinture ${texteCourt(jauge.ceintureConv.nom)}`);
+      // Lot 5 : la ceinture en cours de Défi conversions et son nom (la
+      // couleur vient de la carte, pas du serveur). Retouches du 08/12/2026
+      // (Gwenaël, 07/12 : « c'est pas une petite ceinture, c'est la couleur
+      // qui est mise ») : une petite ceinture DESSINÉE, comme Défi calcul,
+      // remplie selon ses étoiles.
+      const c = jauge.ceintureConv;
+      const nom = document.createElement("span");
+      nom.className = "insigne-nom";
+      nom.textContent = texteCourt(c.nom);
+      // (Relecture Codex de #1404 : « Ceinture » dans le texte lu, caché à
+      // l'écran — un aria-label sur un span ne se lit pas partout.)
+      const lu = document.createElement("span");
+      lu.className = "a-lire-seul";
+      lu.textContent = "Ceinture ";
+      insigne.append(dessinCeintureConv(c.couleur, {rempli: c.rempli, taille: 22}), lu, nom);
       return insigne;
     }
     if (cle === "flash-anzan" && jauge.grade) {
@@ -1931,7 +2015,9 @@ try {
       ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
       return ligne;
     }
-    if (cle === "defi-conversions" && jauge.fait) {
+    if (cle === "defi-conversions" && Number.isInteger(jauge.total) && jauge.total > 0) {
+      // (Retouches du 08/12/2026 : toutes les étoiles de la carte, « 0 étoile
+      // sur 63 » aussi.)
       ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
       return ligne;
     }
@@ -1976,6 +2062,16 @@ try {
         .map(monde => `Monde ${monde.numero} : ${ETATS_MONDE[monde.etat] || ETATS_MONDE.vide}`).join(", "));
       jauge.mondes.forEach(monde => mondes.append(pastilleMonde(monde)));
       porte.append(mondes);
+    }
+    if (appli.cle === "defi-conversions" && jauge && Array.isArray(jauge.ceinturesConv)) {
+      // (Retouches du 08/12/2026 : les six ceintures, pleines si gagnées.)
+      const rang = document.createElement("span");
+      rang.className = "ceintures-conv";
+      rang.setAttribute("role", "img");
+      rang.setAttribute("aria-label", jauge.ceinturesConv
+        .map(x => `ceinture ${texteCourt(x.nom)} ${x.gagnee ? "gagnée" : "pas encore gagnée"}`).join(", "));
+      jauge.ceinturesConv.forEach(x => rang.append(dessinCeintureConv(x.couleur, {rempli: x.rempli, taille: 22})));
+      porte.append(rang);
     }
     const insigne = insigneDe(appli.cle, jauge);
     if (insigne) porte.append(insigne);
@@ -2712,7 +2808,20 @@ try {
       // moi ») : l'activité part de maintenant. Une réouverture silencieuse
       // garde l'instant de l'onglet.
       if (!silencieux) noterGeste(Date.now());
-      const lecture = lireJauges(donnees, code).catch(() => ({}));
+      // (Retouches du 08/12/2026 : la jauge d'un élève neuf arrive à part ;
+      // elle complète le dernier dessin, ou attend le premier.)
+      const neuves = {};
+      let dessinees = null;
+      const avecNeuves = j => Object.assign({}, j || {}, neuves);
+      const auNeuf = (cle, jauge) => {
+        if (moi !== ouverture || lireCode() !== code) return;
+        neuves[cle] = jauge;
+        if (!dessinees) return;
+        dessinees = avecNeuves(dessinees);
+        afficherEspace(donnees, code, dessinees);
+        garderCopie(code, donnees, dessinees);
+      };
+      const lecture = lireJauges(donnees, code, auNeuf).catch(() => ({}));
       // Correctif B3 (relecture Codex, point 10) : au retour dans l'onglet, une
       // réponse qui CHANGE la liste du jour de la copie (« Aucun » reçu, une
       // autre liste) s'applique et se garde tout de suite, avec les jauges de
@@ -2729,12 +2838,13 @@ try {
         : Promise.all([lecture, surveillerDirect(code)]).then(([lues]) => lues);
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, jauges || {});
-      if (jauges) { garderCopie(code, donnees, jauges); return; }
+      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {});
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, tardives);
-      garderCopie(code, donnees, tardives);
+      dessinees = avecNeuves(tardives);
+      afficherEspace(donnees, code, dessinees);
+      garderCopie(code, donnees, dessinees);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");

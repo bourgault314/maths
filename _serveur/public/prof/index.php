@@ -3145,6 +3145,40 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } catch (_) { return vide; }
   }
   // La ceinture en cours d'un élève lu : {n, nom, classes, total, tenues}.
+  // Une ceinture de Défi conversions, la forme de l'appli (AIDES.ceinture) :
+  // le tour de taille, le nœud, les deux pans. `rempli` : la part peinte,
+  // de gauche à droite (0 : blanche, en pointillés gris). Couleur vérifiée
+  // (#rrggbb), sinon gris. (Même dessin que Mon espace, index.php.)
+  let numeroCeintureConv = 0;
+  function dessinCeintureConv(couleur, {rempli = 1, taille = 34} = {}) {
+    const NS = "http://www.w3.org/2000/svg";
+    const teinte = /^#[0-9a-f]{6}$/i.test(couleur || "") ? couleur : "#9aa7b1";
+    const part = Math.max(0, Math.min(1, Number.isFinite(Number(rempli)) ? Number(rempli) : 0));
+    const creer = (nom, attributs) => {
+      const n = document.createElementNS(NS, nom);
+      Object.keys(attributs).forEach(k => n.setAttribute(k, attributs[k]));
+      return n;
+    };
+    const svg = creer("svg", {"class": "ceinture", viewBox: "-3 1 70 41", width: String(taille), height: String(Math.round(taille * 41 / 70)), "aria-hidden": "true", focusable: "false"});
+    const formes = () => [creer("path", {d: "M27 17L33 18.5L23.5 37.5L16.5 35.5Z"}), creer("path", {d: "M31 18.5L37 17L47.5 35.5L40.5 37.5Z"}),
+      creer("rect", {x: "2", y: "9", width: "60", height: "9", rx: "2.2"}), creer("rect", {x: "24.5", y: "5.5", width: "15", height: "15.5", rx: "3"})];
+    const groupe = attributs => { const g = creer("g", attributs); formes().forEach(f => g.append(f)); svg.append(g); };
+    groupe({fill: "#ffffff"});
+    if (part > 0) {
+      const id = `mgcp${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
+      const clip = creer("clipPath", {id});
+      // (Relecture Codex de #1404 : la part se prend sur la largeur PEINTE,
+      // de x = 2 à x = 62 ; pleine, tout le dessin.)
+      clip.append(creer("rect", part >= 1 ? {x: "-3", y: "0", width: "70", height: "42"} : {x: "2", y: "0", width: (60 * part).toFixed(2), height: "42"}));
+      const defs = creer("defs", {});
+      defs.append(clip);
+      svg.append(defs);
+      groupe({fill: teinte, "clip-path": `url(#${id})`});
+    }
+    groupe(part > 0 ? {fill: "none", stroke: "#143451", "stroke-width": "1.7", "stroke-linejoin": "round"}
+      : {fill: "none", stroke: "#a9bccb", "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-dasharray": "3 2.4"});
+    return svg;
+  }
   function ceintureConversions(lu) {
     return lu && Array.isArray(lu.ceintures) ? lu.ceintures.find(c => c.n === lu.courant) || null : null;
   }
@@ -6943,7 +6977,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const cCeinture = document.createElement("td");
       if (!lu.commence || !ceinture) sans(cCeinture);
       else {
-        cCeinture.append(el("b", "", `Ceinture ${ceinture.nom}`));
+        // (Retouches du 08/12/2026, proposé par Claude : la ceinture
+        // dessinée, comme dans l'onglet Défi calcul, remplie selon ses
+        // étoiles.)
+        const palier = CONV_CARTE && Array.isArray(CONV_CARTE.PALIERS) ? CONV_CARTE.PALIERS.find(x => x.n === ceinture.n) : null;
+        const bloc = el("span", "dc-ceinture conv-ceinture");
+        const dessin = el("span", "dc-ceinture-dessin");
+        dessin.append(dessinCeintureConv(palier ? palier.couleur : "", {rempli: ceinture.gagnee ? 1 : (ceinture.total ? ceinture.tenues / ceinture.total : 0), taille: 34}));
+        bloc.append(dessin, el("b", "", `Ceinture ${ceinture.nom}`));
+        cCeinture.append(bloc);
         cCeinture.append(el("small", "conv-sous", `${ceinture.tenues} étoile${ceinture.tenues > 1 ? "s" : ""} sur ${ceinture.total}`));
       }
       const cEtoiles = document.createElement("td");

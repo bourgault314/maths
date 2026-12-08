@@ -552,7 +552,7 @@ test("correctif Codex 10 — au retour dans l'onglet, « Aucun » reçu du serve
   assert.deepEqual(jourPourLaCopie({applis, jour: ["flash-anzan", "x", 3, "splat", "defi-tables", "cours"]}), ["flash-anzan", "splat", "defi-tables"], "comme lireCopie la relirait");
   assert.deepEqual(jourPourLaCopie({applis}), []);
   const ouvrir = fonctionDe(page, "ouvrir");
-  const lecture = ouvrir.indexOf("const lecture = lireJauges(donnees, code)");
+  const lecture = ouvrir.indexOf("const lecture = lireJauges(donnees, code");
   const tout = ouvrir.indexOf("if (copie && JSON.stringify(jourPourLaCopie(donnees)) !== JSON.stringify(copie.jour || [])) {");
   const attente = ouvrir.indexOf("const jauges = copie ? await lecture");
   assert.ok(lecture > 0 && tout > lecture && attente > tout, "la lecture des jauges part, la liste du jour s'applique, PUIS on attend les jauges");
