@@ -16,23 +16,33 @@ $termine = false;
 
 try {
     $pdo = bd();
-    installer_tables($pdo);
-    $dejaInstalle = (int)$pdo->query('SELECT COUNT(*) FROM profs')->fetchColumn() > 0;
+    // Audit Codex du 07/12/2026, constat 2 : RIEN n'est créé avant le mot de
+    // passe d'installation. Avant, installer_tables() tournait dès
+    // l'ouverture de la page, pour n'importe qui. Seule exception : la table
+    // « compteurs », dont le frein du mot de passe a besoin pour compter dès
+    // le premier essai (lib/limite.php, verdict_jeton_installation). Elle ne
+    // contient que des clés hachées et des nombres.
+    installer_table_compteurs($pdo);
+    $dejaInstalle = table_existe($pdo, 'profs')
+        && (int)$pdo->query('SELECT COUNT(*) FROM profs')->fetchColumn() > 0;
 
     if ($dejaInstalle) {
         $termine = true;
         $message = "Le serveur est déjà installé. Tu peux supprimer ce fichier installer.php.";
     } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // Le frein partagé de lib/limite.php (audit Codex du 22/10/2026,
-        // défaut 3) : la table « compteurs » vient d'être créée par
-        // installer_tables(), il peut donc compter dès le premier essai.
-        $verdict = verdict_jeton_installation((string)($_POST['jeton'] ?? ''));
+        // défaut 3) : la table « compteurs » existe (ci-dessus), il peut donc
+        // compter dès le premier essai.
+        $champ = fn(string $nom): string => is_string($_POST[$nom] ?? null) ? $_POST[$nom] : '';
+        $verdict = verdict_jeton_installation($champ('jeton'));
         if ($verdict !== 'ok') {
             $message = message_jeton_installation($verdict);
         } else {
+            // Le mot de passe est le bon : maintenant seulement, le schéma.
+            installer_tables($pdo);
             try {
                 // Le tout premier compte est administrateur : lui seul pourra en créer d'autres.
-                creer_prof($pdo, (string)($_POST['identifiant'] ?? ''), (string)($_POST['motdepasse'] ?? ''), true);
+                creer_prof($pdo, $champ('identifiant'), $champ('motdepasse'), true);
                 $termine = true;
                 $message = "Compte créé. SUPPRIME MAINTENANT le fichier installer.php, puis va sur /prof/.";
             } catch (InvalidArgumentException $e) {

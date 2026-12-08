@@ -99,8 +99,10 @@ try {
             erreur("Application inconnue.", 400);
         }
         $pdo = bd();
-        $echange = echanger_billet($pdo, $billet);
-        $eleve = $echange === null ? false : identite_eleve($pdo, $echange['eleve_id']);
+        // L'élève est lu DANS l'échange, sous le verrou de sa ligne (relecture
+        // Codex de #1401, constat 4) : jamais le code d'après une régénération.
+        $echange = echanger_billet($pdo, $billet, 'identite_eleve');
+        $eleve = $echange === null ? false : $echange['eleve'];
         if ($eleve === false) {
             // Inconnu, périmé, déjà utilisé, ou élève supprimé : même réponse.
             compter_echec_adresse($adresse);
@@ -149,8 +151,6 @@ try {
     if (!code_valide($code)) {
         erreur("Code élève invalide.", 400);
     }
-    limiter('eleve:' . $code, 60, 300);
-
     $pdo = bd();
     $requete = $pdo->prepare(
         'SELECT e.id, e.prenom, c.libelle, c.applis' . colonnes_reglages($pdo) . '
@@ -164,6 +164,10 @@ try {
         compter_echec_adresse($adresse);
         erreur("Code inconnu.", 404);
     }
+    // La limite par code, seulement pour un code qui existe (audit Codex du
+    // 07/12/2026, constat 16 ; l'ordre d'api/cours.php) : un code inventé
+    // compte un échec pour l'adresse, il ne crée plus de compteur en base.
+    limiter('eleve:' . $code, 60, 300);
 
     // Lot « Qui voit quoi » (22/10/2026) : « applis » et « reglages » sont ce
     // que voit CET élève — sa classe plus ses ajouts —, sous les mêmes noms et
@@ -195,7 +199,14 @@ try {
     // chaque ouverture sans en avoir besoin, et un billet que personne
     // n'attend est une clé de plus qui traîne, même deux minutes.
     if (($corps['billet'] ?? false) === true) {
-        $reponse['billet'] = emettre_billet($pdo, (int)$eleve['id'], 'entree');
+        $billet = emettre_billet_sous_le_code($pdo, (int)$eleve['id'], $code);
+        if ($billet === null) {
+            // Le code a été régénéré (ou l'élève supprimé) entre la lecture
+            // ci-dessus et l'émission : l'ancien code ne vaut plus rien.
+            compter_echec_adresse($adresse);
+            erreur("Code inconnu.", 404);
+        }
+        $reponse['billet'] = $billet;
     }
     repondre($reponse);
 } catch (Throwable $e) {

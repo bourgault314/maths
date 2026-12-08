@@ -52,6 +52,9 @@ function actionsAdminDuCode() {
 // la matrice. Toute NOUVELLE action devra être ajoutée ici en connaissance de
 // cause, ou entrer dans la matrice.
 const SANS_CLASSE = ["connexion", "deconnexion", "moi", "profs.motdepasse",
+  // Audit de décembre (constat 7) : « presence », un geste du professeur,
+  // pour la règle des 30 minutes tenue par le serveur ; elle ne lit rien.
+  "presence",
   "profs.annuaire", "classes.liste", "classes.creer",
   // Lot « Les records » : la ligue du professeur connecté — ses classes à
   // lui, aucune classe en particulier (lib/records.php, cloisonnement).
@@ -190,8 +193,12 @@ test("verifier.php freine les essais de mot de passe, et ne compte que les éche
   assert.ok(/flock\(\$fichier, LOCK_EX\)/.test(limite), "et verrouillé");
   assert.ok(page.includes("verdict_jeton_installation((string)($_POST['jeton'] ?? ''))"), "verifier.php passe par le contrôle unique");
   assert.ok(!page.includes("compter_echec_jeton_installation"), "et ne compte plus à part");
+  // Audit de décembre (constat 15) : installer, secours et sauvegarde lisent
+  // le champ par $champ('jeton') (une chaîne, sinon '').
   for (const f of ["installer.php", "migrer.php", "secours.php", "sauvegarde.php"]) {
-    assert.ok(lire("_serveur/public/" + f).includes("verdict_jeton_installation((string)($_POST['jeton'] ?? ''))"), f + " passe par le frein partagé");
+    const source = lire("_serveur/public/" + f);
+    assert.ok(source.includes("verdict_jeton_installation((string)($_POST['jeton'] ?? ''))")
+      || source.includes("verdict_jeton_installation($champ('jeton'))"), f + " passe par le frein partagé");
   }
 });
 

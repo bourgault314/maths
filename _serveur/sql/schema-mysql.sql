@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS partages (
 CREATE TABLE IF NOT EXISTS sessions_prof (
   jeton_hash VARCHAR(64) NOT NULL PRIMARY KEY,
   prof_id INTEGER NOT NULL,
-  expire_le VARCHAR(25) NOT NULL
+  expire_le VARCHAR(25) NOT NULL,
+  actif_le VARCHAR(25) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS compteurs (

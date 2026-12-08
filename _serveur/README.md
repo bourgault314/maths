@@ -42,11 +42,13 @@ demie après son dernier geste — voir « La séance en direct ») ·
 des réglages, aucune donnée d'élève — voir « Les évaluations en classe »).
 
 **Combien de temps ?** Les prénoms, les codes et les progressions d'une année
-scolaire sont **supprimés au plus tard le 1er août** qui suit — après la fin des
-cours (début juillet à La Réunion) et avant la rentrée suivante (mi-août). Il
-n'en reste rien : pas de ligne de bilan, pas même le nom de la classe. Ce qui
-rend cette suppression sereine, c'est la sauvegarde mensuelle chiffrée. Voir
-[EXPLOITATION.md](EXPLOITATION.md).
+scolaire sont **supprimés à partir du 1er août** qui suit — après la fin des
+cours (début juillet à La Réunion) et avant la rentrée suivante (mi-août) —,
+dès que la classe n'a plus servi depuis trois semaines (une classe encore
+utilisée attend, et le professeur la supprime lui-même). Il n'en reste rien :
+pas de ligne de bilan, pas même le nom de la classe. Les sauvegardes mensuelles
+chiffrées les gardent encore **trois mois au plus** (on garde les trois
+dernières). Voir [EXPLOITATION.md](EXPLOITATION.md).
 
 Pas de nom de famille, pas de date de naissance, pas d'adresse mail
 d'élève, pas de mot de passe d'élève.
@@ -472,9 +474,12 @@ et `purge_le`. Le professeur les supprime lui-même par
 `classes.supprimer_echues` `{classes: [id, …]}`, qui revérifie chaque
 identifiant côté serveur (propriétaire, année écoulée, trois semaines sans
 activité) et supprime tout ou rien. La suppression AUTOMATIQUE, elle, reste
-chez `menage.php` seul, la **tâche planifiée OVH en place depuis le
-06/09/2026** (2 août et 2 septembre à 3 h 08) : c'est elle qui tient la
-promesse du 1er août, même si personne n'ouvre Ma classe de tout l'été. À
+chez `menage.php` seul, la **tâche planifiée OVH, chaque nuit** depuis le lot
+« correctifs de l'audit de décembre » (avant : 2 août et 2 septembre) : une
+classe n'est prise qu'à partir du 1er août qui suit son année (jour à La
+Réunion) et après trois semaines sans activité. La même tâche purge chaque nuit
+ce qui a une durée courte (séances en direct, historique de sept jours,
+sessions, billets, compteurs, journal). À
 l'ouverture de « Ma classe », le professeur est **interrogé**, jamais surpris. `classes.supprimer`, `classes.supprimer_echues` et le ménage
 passent par **la même fonction** (`lib/archives.php`, `supprimer_classe()`) :
 deux codes qui effacent les mêmes tables, ce serait deux occasions d'en oublier
@@ -496,7 +501,13 @@ dernière création d'élève, création de la classe.
   dernier geste est rangé dans le `sessionStorage` de l'onglet
   (`mathsgo-suivi-prof-dernier-geste`) : le verrou **survit au rechargement**
   — avant, un F5 le remettait à zéro et rendait « Mes classes » à qui trouvait
-  l'onglet, pendant les quatre heures de la session.
+  l'onglet, pendant les quatre heures de la session. Depuis l'audit de
+  décembre (constat 7), **le serveur tient aussi les 30 minutes** :
+  `sessions_prof.actif_le` note le dernier appel venu d'un geste, et une
+  session restée 30 minutes sans geste est effacée au premier appel suivant.
+  Les relectures automatiques (`direct.etat`, `evaluation.etat`) ne la
+  prolongent pas ; la page envoie `presence` sur un geste, une fois par minute
+  au plus, pour qu'un professeur qui lit son tableau sans cliquer reste connecté.
 - CORS limité à `https://mathsgo.re` et `https://suivi.mathsgo.re`.
 - **Le code élève et le jeton prof ne voyagent jamais dans une adresse** :
   les API élève n'acceptent que POST (405 sinon), le jeton passe par

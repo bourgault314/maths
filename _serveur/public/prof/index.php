@@ -12929,8 +12929,33 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   });
 
   // ---------------------------------------------------------- veille du poste
+  // Audit Codex du 07/12/2026, constat 7 : le serveur tient lui aussi les
+  // trente minutes, et il ne voit que les appels. Un professeur qui lit son
+  // tableau sans rien demander au serveur serait pour lui absent : un geste
+  // envoie donc « presence », une fois par minute au plus. Les relectures
+  // automatiques (évaluation ouverte) ne comptent pas côté serveur.
+  // Un geste reçu pendant la minute d'attente n'est plus perdu (relecture
+  // Codex de #1401, constat 7) : « presence » part à la fin de la minute.
+  let dernierePresence = Date.now();
+  let presenceEnAttente = 0;
+  function envoyerPresence() {
+    presenceEnAttente = 0;
+    if (!jeton || !veille.active()) return;
+    dernierePresence = Date.now();
+    api("presence").catch(() => {});
+  }
+  function signalerPresence(maintenant) {
+    if (!jeton || !veille.active() || presenceEnAttente) return;
+    const attente = 60000 - (maintenant - dernierePresence);
+    if (attente <= 0) envoyerPresence();
+    else presenceEnAttente = window.setTimeout(envoyerPresence, attente);
+  }
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(evenement => {
-    window.addEventListener(evenement, () => veille.geste(Date.now()), {capture: true, passive: true});
+    window.addEventListener(evenement, () => {
+      const maintenant = Date.now();
+      veille.geste(maintenant);
+      signalerPresence(maintenant);
+    }, {capture: true, passive: true});
   });
   function controlerVeille() {
     if (veille.doitFermer(Date.now())) deconnecter({recharger: true, avis: "inactivite"});

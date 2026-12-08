@@ -100,28 +100,61 @@ function preavis_de_fin_d_annee(): bool
 // comptaient — préparer une classe entière, saisir vingt-cinq prénoms et la
 // laisser trois semaines sans qu'un élève s'y connecte, ce n'était pas de
 // l'activité. Or c'est exactement ce que fait un professeur en août.
-function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe): string
+function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe, bool $verrou = false): string
 {
+    // $verrou (relecture Codex de #1401, constat 9) : relue SOUS VERROU juste
+    // avant une suppression automatique. Les lignes sont lues une à une et
+    // le maximum pris ici : une lecture verrouillante (FOR UPDATE) avec MAX()
+    // ou une sous-requête se comporte différemment d'un moteur à l'autre.
+    $fin = $verrou ? pour_mise_a_jour($pdo) : '';
     $requete = $pdo->prepare(
-        'SELECT MAX(p.maj_le) FROM progressions p
-         WHERE p.eleve_id IN (SELECT e.id FROM eleves e WHERE e.classe_id = ?)'
+        'SELECT p.maj_le FROM progressions p JOIN eleves e ON e.id = p.eleve_id
+         WHERE e.classe_id = ?' . $fin
     );
     $requete->execute([$classeId]);
-    $maj = $requete->fetchColumn();
+    $maj = array_column($requete->fetchAll(), 'maj_le');
     $requete->closeCursor();
 
-    $requete = $pdo->prepare('SELECT MAX(e.cree_le) FROM eleves e WHERE e.classe_id = ?');
+    $requete = $pdo->prepare('SELECT cree_le FROM eleves WHERE classe_id = ?' . $fin);
     $requete->execute([$classeId]);
-    $dernierEleve = $requete->fetchColumn();
+    $creations = array_column($requete->fetchAll(), 'cree_le');
     $requete->closeCursor();
 
     $jour = substr($creeLe, 0, 10);
-    foreach ([$maj, $dernierEleve] as $candidat) {
+    foreach (array_merge($maj, $creations) as $candidat) {
         if ($candidat === false || $candidat === null || $candidat === '') continue;
         $candidat = substr((string)$candidat, 0, 10);
         if ($candidat > $jour) $jour = $candidat;
     }
     return $jour;
+}
+
+// La classe tient-elle une séance en direct ou une évaluation encore valable
+// (ouverte, ou fermée et gardée pour ses résultats jusqu'à son échéance) ?
+// Relecture Codex de #1401 (08/12/2026, constat 9 bloquant) : une classe
+// échue, sans progression depuis trois semaines, pouvait être emportée par
+// le ménage de la nuit avec l'évaluation qu'elle tenait ouverte — séance,
+// questions et réponses. Une séance valable compte désormais comme de
+// l'activité. $verrou : lecture verrouillante (sur MySQL, la clé unique de
+// « directs » sur la classe bloque aussi l'ouverture d'une séance pendant
+// la suppression).
+function classe_tient_une_seance(PDO $pdo, int $classeId, bool $verrou = false): bool
+{
+    if (!table_existe($pdo, 'directs')) return false;
+    $requete = $pdo->prepare('SELECT expire_le FROM directs WHERE classe_id = ?' . ($verrou ? pour_mise_a_jour($pdo) : ''));
+    $requete->execute([$classeId]);
+    $echeances = array_map('intval', array_column($requete->fetchAll(), 'expire_le'));
+    $requete->closeCursor();
+    $maintenant = time();
+    foreach ($echeances as $echeance) {
+        if ($echeance >= $maintenant) return true;
+    }
+    return false;
+}
+
+function jour_limite_sans_activite(): string
+{
+    return gmdate('Y-m-d', time() - JOURS_SANS_ACTIVITE_AVANT_SUPPRESSION * 86400);
 }
 
 // Les classes dont l'année scolaire est passée. NE MODIFIE RIEN : c'est ce que
@@ -145,7 +178,7 @@ function classes_echues(PDO $pdo, ?int $profId = null): array
     $requete = $pdo->prepare($sql);
     $requete->execute($parametres);
 
-    $limite = gmdate('Y-m-d', time() - JOURS_SANS_ACTIVITE_AVANT_SUPPRESSION * 86400);
+    $limite = jour_limite_sans_activite();
     $echues = [];
     foreach ($requete->fetchAll() as $ligne) {
         $annee = annee_scolaire((string)$ligne['cree_le']);
@@ -155,14 +188,22 @@ function classes_echues(PDO $pdo, ?int $profId = null): array
         $combien->execute([(int)$ligne['id']]);
         $eleves = (int)$combien->fetchColumn();
         $combien->closeCursor();
+        $enSeance = classe_tient_une_seance($pdo, (int)$ligne['id']);
         $echues[] = [
             'id' => (int)$ligne['id'],
             'libelle' => (string)$ligne['libelle'],
             'prof_id' => (int)$ligne['prof_id'],
             'annee' => $annee,
+            // Le jour à partir duquel la suppression AUTOMATIQUE peut la
+            // prendre : le 1er août qui suit son année (audit Codex du
+            // 07/12/2026, constat 8).
+            'echeance' => purge_de_l_annee($annee),
             'derniere_activite' => $activite,
             'eleves' => $eleves,
-            'mure' => $activite < $limite,
+            // Une séance ou une évaluation encore valable : la classe sert
+            // (relecture Codex de #1401, constat 9).
+            'en_seance' => $enSeance,
+            'mure' => $activite < $limite && !$enSeance,
         ];
     }
     return $echues;
@@ -252,15 +293,61 @@ function purger_records_orphelins(PDO $pdo): int
 //
 // Renvoie [['id' => …, 'libelle' => …], …] : menage.php en tire son résumé et
 // une ligne de journal par classe.
-function supprimer_classes_echues(PDO $pdo, ?int $profId = null): array
+//
+// Audit Codex du 07/12/2026 (constats 8 et 9) : menage.php tourne désormais
+// CHAQUE NUIT. La suppression annuelle ne doit pas partir pour autant dès
+// que l'année scolaire change de nom (le 1er juillet) : une classe n'est
+// prise qu'à partir de SON échéance, le 1er août qui suit son année, jour
+// compté à La Réunion. Avant cette date, elle peut être proposée au
+// professeur dans « Ma classe » (classes_a_proposer, inchangé), jamais
+// effacée toute seule. Le garde-fou des 21 jours reste : une classe encore
+// utilisée attend, et menage.php la nomme chaque nuit dans son compte rendu.
+// $aujourdhui : pour les tests ; sinon le jour à La Réunion.
+function supprimer_classes_echues(PDO $pdo, ?int $profId = null, ?string $aujourdhui = null): array
 {
+    $aujourdhui = $aujourdhui ?? jour_local();
     $supprimees = [];
     foreach (classes_echues($pdo, $profId) as $classe) {
         if (!$classe['mure']) continue;
-        supprimer_classe($pdo, $classe['id']);
+        if ($aujourdhui < $classe['echeance']) continue;
+        if (!supprimer_classe_si_toujours_inutilisee($pdo, $classe['id'])) continue;
         $supprimees[] = ['id' => $classe['id'], 'libelle' => $classe['libelle']];
     }
     return $supprimees;
+}
+
+// La suppression AUTOMATIQUE d'une classe : la décision est REPRISE sous
+// verrou, dans la transaction qui efface (relecture Codex de #1401, constat
+// 9). classes_echues() a lu sans verrou ; entre sa lecture et l'effacement,
+// un élève peut avoir enregistré, un professeur ouvert une évaluation. Ici :
+// la classe, ses élèves, leurs progressions et sa séance sont relus en
+// lecture verrouillante (sur SQLite, BEGIN IMMEDIATE réserve toute la
+// base) ; si la classe a servi dans les trois semaines ou tient une séance
+// valable, rien n'est effacé. Vrai si la classe a été supprimée.
+function supprimer_classe_si_toujours_inutilisee(PDO $pdo, int $classeId): bool
+{
+    return avec_reprise($pdo, function () use ($pdo, $classeId): bool {
+        transaction_ouvrir($pdo);
+        try {
+            $requete = $pdo->prepare('SELECT cree_le FROM classes WHERE id = ?' . pour_mise_a_jour($pdo));
+            $requete->execute([$classeId]);
+            $creeLe = $requete->fetchColumn();
+            $requete->closeCursor();
+            $inutilisee = $creeLe !== false
+                && !classe_tient_une_seance($pdo, $classeId, true)
+                && derniere_activite_de_la_classe($pdo, $classeId, (string)$creeLe, true) < jour_limite_sans_activite();
+            if (!$inutilisee) {
+                transaction_valider($pdo);
+                return false;
+            }
+            effacer_classe_dans_la_transaction($pdo, $classeId);
+            transaction_valider($pdo);
+            return true;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
 }
 
 // Les classes échues D'UN professeur, mûres seulement : celles que « Ma

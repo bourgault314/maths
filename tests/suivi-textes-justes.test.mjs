@@ -118,8 +118,14 @@ test("côté élève (choix de Gwenaël du 24/10) : la tuile dit ce qui démarre
   assert.match(espace, /etat\.commence \? "Continuer l’évaluation\." : "Commencer l’évaluation\.";/);
   assert.ok(!infos.includes("pas d’horaire"));
   assert.match(infos, /<p>Pendant une évaluation ou une séance en direct, tes réponses et l’heure où tu commences sont gardées le temps que ton professeur les récupère, puis effacées au plus tard le lendemain\.<\/p>/);
-  // Choix de Gwenaël : « Qui peut le voir » et « Tout est effacé à la fin de
-  // l'année scolaire » ne changent pas.
-  assert.match(infos, /<p>Ton professeur\. Et toute personne qui connaît ton code/);
+  // Choix de Gwenaël : « Tout est effacé à la fin de l'année scolaire » ne
+  // change pas. « Qui peut le voir » nomme aussi, depuis sa décision du
+  // 07/12/2026 (audit Codex, constat 13), les collègues à qui la classe est
+  // ouverte et le classement des records ; les copies de secours (trois mois,
+  // constat 5) sont dites aussi.
+  assert.match(infos, /<p>Ton professeur, et les collègues à qui ton professeur ouvre ta classe\.<\/p>/);
+  assert.match(infos, /<p>Et toute personne qui connaît ton code/);
+  assert.match(infos, /« Mystère », sauf si tu choisis d’afficher ton prénom/);
+  assert.match(infos, /trois mois au plus/);
   assert.match(infos, /<p>Tout est effacé à la fin de l’année scolaire\./);
 });

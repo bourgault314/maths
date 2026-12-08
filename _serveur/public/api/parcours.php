@@ -198,8 +198,12 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
         erreur("Méthode non autorisée.", 405);
     }
-    $brut = file_get_contents('php://input');
-    if (is_string($brut) && strlen($brut) > octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION) {
+    // Le corps est lu UNE fois, au plus jusqu'au plafond du catalogue + 1
+    // octet, et décodé UNE fois (lib/reponse.php ; audit Codex du 07/12/2026,
+    // constat 10) : le contrôle de taille, les champs et la progression
+    // « objets gardés objets » viennent tous de cette seule lecture.
+    $brut = lire_corps(octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION);
+    if ($brut === null) {
         refuser_trop_gros();
     }
     $corps = corps_json(octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION);
@@ -217,7 +221,7 @@ try {
     }
     // Le corps, rapporté au plafond de SON appli (le contrôle d'avant, à
     // 44 000 octets pour toutes, reste vrai pour celles qui gardent 40 000).
-    if (is_string($brut) && strlen($brut) > limites_progression($appli)['octets'] + ENVELOPPE_MAX_PROGRESSION) {
+    if (strlen($brut) > limites_progression($appli)['octets'] + ENVELOPPE_MAX_PROGRESSION) {
         refuser_trop_gros();
     }
 
@@ -226,7 +230,6 @@ try {
     // large parce que l'appli envoie après chaque réponse.
     $adresse = adresse_limitee();
     freiner_adresse($adresse);
-    limiter('code:' . $code, 300, 300);
 
     $pdo = bd();
     $requete = $pdo->prepare('SELECT id FROM eleves WHERE code = ?');
@@ -243,6 +246,11 @@ try {
         erreur("Code inconnu.", 404);
     }
     $eleveId = (int)$eleve['id'];
+    // La limite par code, seulement pour un code qui existe (audit Codex du
+    // 07/12/2026, constat 16 ; le même ordre qu'api/cours.php) : des codes
+    // inventés ne créent plus chacun un compteur en base, ils comptent un
+    // échec pour l'adresse, et c'est tout.
+    limiter('code:' . $code, 300, 300);
 
     // Lecture : POST {"code":…,"lire":true}. Renvoie aussi la révision : l'appli
     // la rendra avec son prochain envoi, et le serveur saura si elle écrit
@@ -303,8 +311,8 @@ try {
     // Écriture. Les données sont relues SANS le mode associatif pour que « {} »
     // reste « {} » (voir lib/progression.php), puis filtrées : le serveur ne
     // garde que ce que l'appli déclare, jamais un prénom ni un texte libre.
-    $objets = json_decode((string)file_get_contents('php://input'), false);
-    $parcoursBrut = is_object($objets) ? ($objets->parcours ?? null) : null;
+    $objets = corps_objets(octets_max_du_catalogue() + ENVELOPPE_MAX_PROGRESSION);
+    $parcoursBrut = $objets->parcours ?? null;
     if (!is_object($parcoursBrut)) {
         erreur("Progression absente.", 400);
     }

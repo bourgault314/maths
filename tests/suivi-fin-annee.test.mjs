@@ -86,8 +86,10 @@ test("l'activité d'une classe, ce n'est pas seulement ce que les élèves enreg
   // cela, une classe entière préparée en août partait trois semaines plus tard.
   const activite = archives.slice(archives.indexOf("function derniere_activite_de_la_classe"));
   const corps = activite.slice(0, activite.indexOf("function classes_echues"));
-  assert.match(corps, /MAX\(p\.maj_le\)/, "les enregistrements des élèves comptent");
-  assert.match(corps, /MAX\(e\.cree_le\)/, "la création des élèves aussi");
+  // Relecture Codex de #1401 : les lignes sont lues une à une (lecture
+  // verrouillante possible), le maximum pris en PHP.
+  assert.match(corps, /SELECT p\.maj_le FROM progressions p JOIN eleves e/, "les enregistrements des élèves comptent");
+  assert.match(corps, /SELECT cree_le FROM eleves WHERE classe_id = \?/, "la création des élèves aussi");
   assert.match(corps, /\$jour = substr\(\$creeLe, 0, 10\);/, "et la création de la classe reste le plancher");
 });
 
@@ -115,7 +117,7 @@ test("il n'y a qu'un seul chemin de suppression dans le serveur", () => {
   }
   assert.match(archives, /oublier_compteurs_du_code/, "et les compteurs des codes");
   assert.match(archives, /oublier_billets_de_l_eleve/, "et les billets d'entrée");
-  assert.match(archives, /supprimer_classes_echues[\s\S]*supprimer_classe\(\$pdo, \$classe\['id'\]\)/,
+  assert.match(archives, /supprimer_classes_echues[\s\S]*supprimer_classe_si_toujours_inutilisee\(\$pdo, \$classe\['id'\]\)[\s\S]*function supprimer_classe_si_toujours_inutilisee[\s\S]*effacer_classe_dans_la_transaction\(\$pdo, \$classeId\)/,
     "la fin d'année passe par la même fonction");
 });
 
@@ -154,7 +156,9 @@ test("ouvrir « Mes classes » ne supprime plus rien : le serveur PROPOSE, le pr
   assert.match(liste, /'echues' => \$echues/, "sous la clé « echues »");
   // La suppression automatique existe toujours — mais chez menage.php seul.
   const menage = readFileSync(join(racine, "_serveur/public/menage.php"), "utf8");
-  assert.match(menage, /supprimer_classes_echues\(\$pdo\)/,
+  // Depuis l'audit de décembre (constats 8 et 9), elle tourne chaque nuit et
+  // reçoit le jour à La Réunion : avant le 1er août, elle ne prend rien.
+  assert.match(menage, /supprimer_classes_echues\(\$pdo, null, \$aujourdhui\)/,
     "la tâche planifiée reste ce qui tient la promesse du 1er août");
 });
 

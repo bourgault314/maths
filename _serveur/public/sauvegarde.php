@@ -12,6 +12,18 @@
 //
 // (Repli sans openssl : php _serveur/outils/dechiffrer.php <fichier>.)
 //
+// Audit Codex du 07/12/2026 :
+//  - constat 1 : SANS CHIFFREMENT, PAS DE SAUVEGARDE. L'ancien repli rendait
+//    le SQL en clair quand l'extension openssl manquait (prénoms, codes,
+//    progressions, hachages des mots de passe, lisibles sur le poste et
+//    partout où le fichier est copié). La page refuse maintenant de fabriquer
+//    l'export, et vérifie que le fichier chiffré se relit avant de l'envoyer ;
+//  - constat 2 : le mot de passe d'installation n'est plus recopié dans un
+//    champ caché de la page. La première étape donne un JETON D'OPÉRATION :
+//    tiré au hasard, rangé haché (table « billets », type « sauvegarde »),
+//    valable DUREE_JETON_SAUVEGARDE secondes, à usage unique, et qui ne sert
+//    qu'à télécharger CETTE sauvegarde.
+//
 // verifier.php devient ROUGE tant que ce fichier reste en ligne.
 // Mode d'emploi complet, rythme et rangement : _serveur/EXPLOITATION.md.
 
@@ -46,6 +58,50 @@ const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'part
 const TABLES_STRUCTURE_SEULE = ['sessions_prof', 'compteurs', 'billets',
     'directs', 'directs_questions', 'directs_reponses'];
 const ITERATIONS_PBKDF2 = 200000;
+// Le jeton d'opération de la seconde étape : cinq minutes pour saisir la
+// phrase deux fois, puis il ne vaut plus rien.
+const DUREE_JETON_SAUVEGARDE = 300;
+
+// Le chiffrement est-il possible ICI ? L'extension, et l'algorithme.
+function chiffrement_disponible(): bool
+{
+    return function_exists('openssl_encrypt') && function_exists('openssl_decrypt')
+        && function_exists('openssl_get_cipher_methods')
+        && in_array('aes-256-cbc', array_map('strtolower', openssl_get_cipher_methods()), true);
+}
+
+// Le jeton d'opération : rangé haché dans « billets » (eleve_id 0, type
+// « sauvegarde » — jamais échangé par api/eleve.php, qui n'accepte que les
+// billets d'entrée et de fiche), rendu en clair une seule fois, dans la page.
+// $echeance (relecture Codex de #1401, constat 2) : après des phrases
+// refusées, le jeton neuf garde l'ÉCHÉANCE D'ORIGINE — les cinq minutes
+// comptent depuis le mot de passe, pas depuis le dernier essai.
+function emettre_jeton_sauvegarde(PDO $pdo, ?int $echeance = null): string
+{
+    $pdo->prepare('DELETE FROM billets WHERE expire_le < ?')->execute([time()]);
+    $jeton = bin2hex(random_bytes(16));
+    $pdo->prepare('INSERT INTO billets (hash, eleve_id, type, expire_le) VALUES (?, 0, ?, ?)')
+        ->execute([hash('sha256', $jeton), 'sauvegarde', $echeance ?? time() + DUREE_JETON_SAUVEGARDE]);
+    return $jeton;
+}
+
+// Consomme le jeton : son échéance si c'est CET appel qui l'a effacé et
+// qu'il n'était pas périmé, sinon null. Un jeton se consomme même quand la
+// suite échoue (phrases différentes) : la page en redonne un neuf, à la même
+// échéance.
+function consommer_jeton_sauvegarde(PDO $pdo, string $jeton): ?int
+{
+    if (preg_match('/^[0-9a-f]{32}$/', $jeton) !== 1) return null;
+    $hash = hash('sha256', $jeton);
+    $requete = $pdo->prepare("SELECT expire_le FROM billets WHERE hash = ? AND type = 'sauvegarde'");
+    $requete->execute([$hash]);
+    $expire = $requete->fetchColumn();
+    $requete->closeCursor();
+    if ($expire === false) return null;
+    $suppression = $pdo->prepare("DELETE FROM billets WHERE hash = ? AND type = 'sauvegarde'");
+    $suppression->execute([$hash]);
+    return $suppression->rowCount() === 1 && (int)$expire >= time() ? (int)$expire : null;
+}
 
 // Le fichier SQL, en clair, tel qu'on le rendrait à phpMyAdmin.
 //
@@ -121,9 +177,16 @@ function chiffrer_comme_openssl(string $clair, string $phrase): string
 {
     $sel = random_bytes(8);
     $matiere = hash_pbkdf2('sha256', $phrase, $sel, ITERATIONS_PBKDF2, 48, true);
-    $chiffre = openssl_encrypt($clair, 'aes-256-cbc', substr($matiere, 0, 32),
-        OPENSSL_RAW_DATA, substr($matiere, 32, 16));
-    if ($chiffre === false) throw new RuntimeException("Le chiffrement a échoué.");
+    $cle = substr($matiere, 0, 32);
+    $iv = substr($matiere, 32, 16);
+    $chiffre = openssl_encrypt($clair, 'aes-256-cbc', $cle, OPENSSL_RAW_DATA, $iv);
+    if (!is_string($chiffre) || $chiffre === '') throw new RuntimeException("Le chiffrement a échoué.");
+    // Relu avant de partir (constat 1) : un fichier qui ne se déchiffre pas
+    // en redonnant exactement le SQL n'est pas une sauvegarde.
+    $relu = openssl_decrypt($chiffre, 'aes-256-cbc', $cle, OPENSSL_RAW_DATA, $iv);
+    if (!is_string($relu) || !hash_equals(hash('sha256', $clair), hash('sha256', $relu))) {
+        throw new RuntimeException("Le fichier chiffré ne se relit pas : rien n'est envoyé.");
+    }
     return "Salted__" . $sel . $chiffre;
 }
 
@@ -147,44 +210,35 @@ function comptes_des_tables(PDO $pdo): array
 $message = '';
 $autorise = false;
 $comptes = [];
-$jetonSaisi = '';
-$chiffrementPossible = function_exists('openssl_encrypt');
+$jetonOperation = '';
+$chiffrementPossible = chiffrement_disponible();
+// Les champs du formulaire : des chaînes, rien d'autre (constat 15).
+$champ = fn(string $nom): string => is_string($_POST[$nom] ?? null) ? $_POST[$nom] : '';
 
 try {
     $pdo = bd();
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        // Le frein partagé de lib/limite.php (verdict_jeton_installation),
-        // le même que secours.php, migrer.php, installer.php et verifier.php
-        // depuis le lot « correctifs de l'audit Codex » (29/10/2026) : dix
-        // échecs par bloc d'adresse et par dix minutes, toutes pages
-        // confondues ; les réussites ne comptent pas. On compte soi-même :
-        // limiter() répondrait en JSON sur une page HTML.
-        $verdict = verdict_jeton_installation((string)($_POST['jeton'] ?? ''));
-        if ($verdict !== 'ok') {
-            $message = message_jeton_installation($verdict);
-        } else {
-            $autorise = true;
-            $jetonSaisi = (string)($_POST['jeton'] ?? '');
-            $comptes = comptes_des_tables($pdo);
-            $phrase = (string)($_POST['phrase'] ?? '');
-            $repete = (string)($_POST['repete'] ?? '');
-            if (($_POST['etape'] ?? '') === 'telecharger') {
+        if (!$chiffrementPossible) {
+            // Constat 1 : on ne fabrique rien, on ne compare même pas le mot
+            // de passe. Rien ne sort en clair.
+            $message = "Le chiffrement (extension openssl, AES-256) manque sur cet hébergement : "
+                . "aucune sauvegarde ne sort d'ici en clair. Demande à OVH d'activer openssl, ou change de version de PHP dans le manager.";
+        } elseif ($champ('etape') === 'telecharger') {
+            // Seconde étape : le jeton d'opération, pas le mot de passe.
+            $echeanceOperation = consommer_jeton_sauvegarde($pdo, $champ('operation'));
+            if ($echeanceOperation === null) {
+                $message = "Le délai de cinq minutes est passé (ou la page a déjà servi) : redonne le mot de passe d'installation.";
+            } else {
+                $autorise = true;
+                $phrase = $champ('phrase');
+                $repete = $champ('repete');
                 if ($phrase !== $repete) {
                     $message = "Les deux phrases saisies ne sont pas les mêmes.";
-                } elseif (strlen($phrase) < 12 && $chiffrementPossible) {
+                } elseif (strlen($phrase) < 12) {
                     $message = "La phrase de chiffrement doit faire au moins 12 caractères : c'est elle qui protège tout le fichier.";
                 } else {
-                    $clair = texte_de_la_sauvegarde($pdo);
-                    $jour = gmdate('Y-m-d');
-                    if ($chiffrementPossible) {
-                        $corps = chiffrer_comme_openssl($clair, $phrase);
-                        $nom = "suivi-$jour.sql.enc";
-                    } else {
-                        // Sans openssl chez l'hébergeur, on rend le fichier EN
-                        // CLAIR plutôt que rien — et on le dit dans son nom.
-                        $corps = $clair;
-                        $nom = "suivi-$jour-EN-CLAIR-A-CHIFFRER.sql";
-                    }
+                    $corps = chiffrer_comme_openssl(texte_de_la_sauvegarde($pdo), $phrase);
+                    $nom = "suivi-" . gmdate('Y-m-d') . ".sql.enc";
                     header('Content-Type: application/octet-stream');
                     header('Content-Disposition: attachment; filename="' . $nom . '"');
                     header('Content-Length: ' . strlen($corps));
@@ -192,6 +246,26 @@ try {
                     echo $corps;
                     exit;
                 }
+                // Phrases refusées : un jeton neuf pour réessayer, sans
+                // redemander le mot de passe — à la MÊME échéance.
+                $comptes = comptes_des_tables($pdo);
+                $jetonOperation = emettre_jeton_sauvegarde($pdo, $echeanceOperation);
+            }
+        } else {
+            // Première étape : le frein partagé de lib/limite.php
+            // (verdict_jeton_installation), le même que secours.php,
+            // migrer.php, installer.php et verifier.php depuis le lot
+            // « correctifs de l'audit Codex » (29/10/2026) : dix échecs par
+            // bloc d'adresse et par dix minutes, toutes pages confondues ; les
+            // réussites ne comptent pas. On compte soi-même : limiter()
+            // répondrait en JSON sur une page HTML.
+            $verdict = verdict_jeton_installation($champ('jeton'));
+            if ($verdict !== 'ok') {
+                $message = message_jeton_installation($verdict);
+            } else {
+                $autorise = true;
+                $comptes = comptes_des_tables($pdo);
+                $jetonOperation = emettre_jeton_sauvegarde($pdo);
             }
         }
     }
@@ -237,8 +311,8 @@ header('X-Robots-Tag: noindex, nofollow');
   la phrase, il est illisible. Note bien cette phrase — sans elle, la sauvegarde
   ne sert à rien.</p>
   <?php if (!$chiffrementPossible): ?>
-    <p class="apres">L'extension openssl manque sur cet hébergement : le fichier sortira EN CLAIR.
-    Chiffre-le toi-même dès qu'il est sur ton ordinateur (archive 7-Zip avec mot de passe, AES-256).</p>
+    <p class="apres">Le chiffrement (openssl) manque sur cet hébergement : la page ne fabrique
+    AUCUNE sauvegarde tant qu'il n'est pas là. Rien ne sort en clair.</p>
   <?php endif; ?>
   <?php if ($message !== ''): ?>
     <p class="message"><?= htmlspecialchars($message, ENT_QUOTES) ?></p>
@@ -246,10 +320,10 @@ header('X-Robots-Tag: noindex, nofollow');
   <form method="post" autocomplete="off">
     <input type="hidden" name="etape" value="<?= $autorise ? 'telecharger' : 'compter' ?>">
     <?php if ($autorise): ?>
-      <!-- Le mot de passe d'installation est gardé ici pour ne pas te le faire
-           retaper à la seconde étape : c'est celui que tu viens de saisir, sur
-           une page que le navigateur n'a pas le droit de mettre en cache. -->
-      <input type="hidden" name="jeton" value="<?= htmlspecialchars($jetonSaisi, ENT_QUOTES) ?>">
+      <!-- Pas le mot de passe d'installation (audit Codex du 07/12/2026,
+           constat 2) : un jeton d'opération, valable cinq minutes, une fois,
+           pour cette seule sauvegarde. -->
+      <input type="hidden" name="operation" value="<?= htmlspecialchars($jetonOperation, ENT_QUOTES) ?>">
     <?php else: ?>
       <label for="jeton">Mot de passe d'installation (celui de config.php)</label>
       <input id="jeton" name="jeton" type="password" required autofocus>

@@ -58,15 +58,23 @@ try {
         // le /64 en IPv6 : M-02, audit du 05/09) et par dix minutes, et le
         // onzième essai n'est même pas comparé. Cette page compte elle-même
         // plutôt que d'appeler limiter() : celui-ci répondrait en JSON.
-        $verdict = verdict_jeton_installation((string)($_POST['jeton'] ?? ''));
+        // Champs de formulaire : une chaîne, et rien d'autre (audit Codex du
+        // 07/12/2026, constat 15). « jeton[]=… » donnait « Array » et un
+        // avertissement au journal ; « prof_id=3abc » valait 3.
+        $champ = fn(string $nom): string => is_string($_POST[$nom] ?? null) ? $_POST[$nom] : '';
+        $verdict = verdict_jeton_installation($champ('jeton'));
         if ($verdict !== 'ok') {
             $message = message_jeton_installation($verdict);
         } else {
             $autorise = true;
             $comptes = comptes_administrateurs($pdo);
-            $profId = (int)($_POST['prof_id'] ?? 0);
-            $nouveau = (string)($_POST['nouveau'] ?? '');
-            $repete = (string)($_POST['repete'] ?? '');
+            $profBrut = $champ('prof_id');
+            $profId = preg_match('/^[1-9][0-9]{0,17}$/', $profBrut) === 1 ? (int)$profBrut : 0;
+            $nouveau = $champ('nouveau');
+            $repete = $champ('repete');
+            if ($profBrut !== '' && $profId === 0) {
+                $message = "Ce compte n'existe pas.";
+            }
             if ($profId > 0) {
                 $cible = null;
                 foreach ($comptes as $compte) if ($compte['id'] === $profId) $cible = $compte;

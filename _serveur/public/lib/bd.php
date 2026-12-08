@@ -118,10 +118,13 @@ function schema(string $pilote): array
         . ($mysql ? ",\n  UNIQUE KEY partages_classe_prof (classe_id, prof_id),\n  KEY partages_prof (prof_id)" : "")
         . "\n)$fin",
 
+        // Audit Codex du 07/12/2026, constat 7 : « actif_le », l'instant du
+        // dernier geste du professeur vu par le SERVEUR (lib/auth.php).
         "CREATE TABLE IF NOT EXISTS sessions_prof (
   jeton_hash VARCHAR(64) NOT NULL PRIMARY KEY,
   prof_id INTEGER NOT NULL,
-  expire_le VARCHAR(25) NOT NULL
+  expire_le VARCHAR(25) NOT NULL,
+  actif_le VARCHAR(25) NULL
 )$fin",
 
         "CREATE TABLE IF NOT EXISTS compteurs (
@@ -302,6 +305,16 @@ function installer_tables(?PDO $pdo = null): void
     }
 }
 
+// La seule table « compteurs » (installer.php, constat 2 de l'audit Codex du
+// 07/12/2026) : le frein du mot de passe d'installation en a besoin AVANT
+// que le mot de passe soit vérifié, et rien d'autre ne doit être créé avant.
+function installer_table_compteurs(PDO $pdo): void
+{
+    foreach (schema(pilote($pdo)) as $sql) {
+        if (str_contains($sql, 'EXISTS compteurs (')) $pdo->exec($sql);
+    }
+}
+
 // Vrai si la table existe déjà : on l'interroge, ce qui marche à l'identique
 // sur MySQL et sur SQLite.
 function table_existe(PDO $pdo, string $table): bool
@@ -404,6 +417,14 @@ function migrer_schema(?PDO $pdo = null): array
     if (table_existe($pdo, 'eleves') && !colonne_existe($pdo, 'eleves', 'reglages_eleve')) {
         $pdo->exec('ALTER TABLE eleves ADD COLUMN reglages_eleve TEXT NULL');
         $faits[] = "Colonne « reglages_eleve » ajoutée aux élèves (une durée de séance ou un palier de Défi calcul différents de la classe).";
+    }
+
+    // Audit Codex du 07/12/2026, constat 7 : le serveur tient lui-même les
+    // trente minutes d'inactivité du professeur. Les sessions déjà ouvertes
+    // reçoivent NULL : leur prochain geste les date (lib/auth.php).
+    if (table_existe($pdo, 'sessions_prof') && !colonne_existe($pdo, 'sessions_prof', 'actif_le')) {
+        $pdo->exec('ALTER TABLE sessions_prof ADD COLUMN actif_le VARCHAR(25) NULL');
+        $faits[] = "Colonne « dernière activité » ajoutée aux sessions des professeurs (30 minutes sans geste : la session se ferme côté serveur).";
     }
 
     // Puis les tables et index absents (dont « partages »), sans toucher au reste.
