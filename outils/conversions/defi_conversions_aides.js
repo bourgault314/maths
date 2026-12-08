@@ -434,6 +434,203 @@
     return enChaine(() => toucher(etat.findIndex(x => x !== !aide.regrouper)), () => etat.some(x => x !== !aide.regrouper), 380);
   }
 
+  // ------------------------------------- les repères qui montrent un fait
+  // Repères et relations (07/12/2026, Gwenaël en jouant : « 1 mètre, il
+  // faudrait voir un pas, et les petits centimètres en dessous » ; les
+  // barres « embrouillent » : à l'écran, la barre de 1 m et celle de 1 cm
+  // avaient la même taille). Chaque unité a son repère de « Mes premiers
+  // repères » (le grand pas, la main, le petit doigt, le paquet de riz, la
+  // petite voiture, la brique, le petit gobelet) ; sous lui, ce qu'il
+  // contient (la règle de 1 m et ses 100 cm, 10 mains, 10 petits doigts,
+  // 10 gobelets ; le sentier de 10 terrains de foot pour le kilomètre). Le
+  // repère dit la taille, environ ; la règle et le nombre disent la relation,
+  // exacte. aide : {n, grande, petite, facteur, reste, regrouper} comme les
+  // barres ; mode « montre » (on touche chaque repère, il s'ouvre ; avec
+  // `regrouper`, les 100 cm se rangent sous le pas) ou « image » (tout
+  // ouvert, rien à toucher : l'outil et l'image d'« À toi »).
+  const ICONES_FAIT = {m: "l11", dm: "l15", cm: "l10", kg: "m4", t: "m6", L: "c3", dL: "c8"};
+  const LEGENDES_FAIT = {m: "un grand pas", dm: "une main", cm: "un petit doigt", kg: "un paquet de riz", t: "une petite voiture", L: "une brique", dL: "un petit gobelet", km: "10 terrains de foot"};
+  function dessousDuFait(g, p) {
+    const k = `${g}-${p}`;
+    return {"m-cm": "regle", "m-mm": "regle", "m-dm": "mains", "dm-cm": "doigts", "cm-mm": "mm", "km-m": "terrains", "L-dL": "gobelets"}[k] || "nombre";
+  }
+  // Le sentier du kilomètre : du départ, à droite, un lacet, puis à gauche.
+  function sentierFait(x, y, wi) {
+    return `M${x + 46} ${y + 22}H${x + wi - 22}Q${x + wi} ${y + 22} ${x + wi} ${y + 52}Q${x + wi} ${y + 82} ${x + wi - 22} ${y + 82}H${x + 46}`;
+  }
+  function imageFait(code) {
+    const r = carte().repere(code);
+    return `./conversions-reperes/${(r && r.image) || `${code}.webp`}`;
+  }
+  function objetsFait(zone, aide, {mode = "montre", fini = () => {}} = {}) {
+    const G = gen();
+    const r = aide.reste ? Number(String(aide.reste).replace(",", ".")) : 0;
+    const n = aide.n + (r ? 1 : 0);
+    const seul = n === 1;
+    const g = aide.grande;
+    const p = aide.petite;
+    const sorte = dessousDuFait(g, p);
+    const W = 360;
+    const ecart = seul ? 0 : 8;
+    const w = seul ? W - 20 : (W - 20 - ecart * (n - 1)) / n;
+    const x0 = 10;
+    const reste = r ? G.milli(String(aide.reste)) : 0n;
+    const facteurDe = i => (r && i === n - 1 ? reste : 1000n) * BigInt(aide.facteur);
+    const petiteT = i => `${G.ecrire(facteurDe(i))}${NB}${p}`;
+    const grandeT = i => (r && i === n - 1 ? `${G.ecrire(reste)}${NB}${g}` : `1${NB}${g}`);
+    // Les hauteurs : le repère, son nom, ce qu'il contient, le nombre.
+    // (Retour de Code du 07/12 : dans « À toi », sous la relation et
+    // « donc… », le fait dessiné en grand débordait à l'ordinateur et se
+    // réduisait trop au petit iPhone. Hors de la leçon, `compact` : le repère
+    // plus petit, sans la phrase sous la règle ; les textes gardent leur
+    // taille.)
+    const zoneDe = zone.closest ? zone.closest(".zone") : null;
+    const compact = Boolean(zoneDe && !zoneDe.classList.contains("montre"));
+    const hIcone = seul ? (g === "km" ? 0 : compact ? 60 : 96) : Math.min(compact ? 60 : 78, w * 0.95);
+    const hDessous = seul ? {regle: compact ? 36 : 74, mains: 74, doigts: 74, mm: compact ? 48 : 70, terrains: 118, gobelets: 52, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
+    const yNom = hIcone + 18;
+    const yDessous = yNom + 10;
+    const yNombre = yDessous + hDessous + 20;
+    const H = yNombre + 10;
+    const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
+    const boite = el("div", "barres objets-fait");
+    const dessin = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "metre fait", role: "img",
+      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g} : ${LEGENDES_FAIT[g] || ""}, ${G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
+    const somme = el("div", "somme");
+    boite.appendChild(dessin);
+    if (!seul && mode === "montre") boite.appendChild(somme);
+    zone.appendChild(boite);
+    const BLEU_F = "#0755b8";
+    const ENC = "#143451";
+    const txt = (x, y, t, {taille = 13, couleur = ENC, poids = 900, ancre = "middle"} = {}) => svg("text", {x: x.toFixed(1), y: y.toFixed(1), "text-anchor": ancre, "font-size": taille, "font-weight": poids, fill: couleur}, t);
+    const image = (code, x, y, wi, hi, extra = {}) => svg("image", Object.assign({href: imageFait(code), x: x.toFixed(1), y: y.toFixed(1), width: wi.toFixed(1), height: hi.toFixed(1), preserveAspectRatio: "xMidYMid meet"}, extra));
+    // Une règle : `traits` graduations, les nombres tous les `tous`.
+    function regleFait(gr, x, y, wi, traits, {nombres = null, haut = 16} = {}) {
+      gr.appendChild(svg("rect", {x: x.toFixed(1), y: y.toFixed(1), width: wi.toFixed(1), height: haut, rx: 2.5, fill: "#ffe27a", stroke: "#a88600", "stroke-width": 1.4}));
+      for (let k = 0; k <= traits; k += 1) {
+        const xx = x + 3 + (k * (wi - 6)) / traits;
+        const fort = nombres && k % nombres.tous === 0;
+        const lg = fort ? haut * 0.8 : traits >= 50 && k % 5 === 0 ? haut * 0.55 : haut * 0.38;
+        gr.appendChild(svg("line", {x1: xx.toFixed(2), y1: y, x2: xx.toFixed(2), y2: (y + lg).toFixed(1), stroke: "#4d3d00", "stroke-width": fort ? 1.3 : 0.7}));
+        if (fort) gr.appendChild(txt(xx, y + haut + 13, String(k * nombres.pas), {taille: traits > 50 && nombres.pas > 1 ? 10.5 : 12, couleur: "#4d3d00", poids: 800}));
+      }
+    }
+    function dessous(gr, i, x, wi) {
+      const y = yDessous;
+      const partiel = r && i === n - 1 ? r : 1;
+      if (sorte === "regle") {
+        if (seul) {
+          regleFait(gr, x, y, wi, 100, {nombres: {tous: 10, pas: p === "mm" ? 10 : 1}});
+          // La loupe : 1 cm, un petit doigt (ou 10 mm).
+          const t = p === "mm" ? "100 fois 1 cm, et 1 cm = 10 mm" : "entre deux petits traits : 1 cm, un petit doigt";
+          if (!compact) gr.appendChild(txt(x + wi / 2, y + 50, carte().typo(t), {taille: 13, couleur: ENC, poids: 800}));
+        } else regleFait(gr, x, y, wi * partiel, 10);
+      } else if (sorte === "mains" || sorte === "doigts") {
+        const code = sorte === "mains" ? "l15" : "l10";
+        const k = Math.round(10 * partiel);
+        if (seul) {
+          const wi1 = wi / 10;
+          for (let j = 0; j < 10; j += 1) gr.appendChild(image(code, x + j * wi1, y, wi1, 36));
+          regleFait(gr, x, y + 38, wi, 10, {nombres: {tous: 1, pas: sorte === "mains" ? 10 : 1}, haut: 12});
+        } else regleFait(gr, x, y, wi * partiel, k);
+      } else if (sorte === "mm") {
+        regleFait(gr, x + 20, y + 4, wi - 40, 10, {nombres: {tous: 10, pas: 1}, haut: 30});
+        if (!compact) gr.appendChild(txt(x + wi / 2, y + 64, "1 cm à la loupe : 10 petits traits de 1 mm", {taille: 13, poids: 800}));
+      } else if (sorte === "gobelets") {
+        const k = Math.round(10 * partiel);
+        if (seul) {
+          const wi1 = Math.min(30, wi / 10.5);
+          const xa = x + (wi - wi1 * 10 - 4 * 9) / 2;
+          for (let j = 0; j < 10; j += 1) gr.appendChild(image("c8", xa + j * (wi1 + 4), y, wi1, 46));
+        } else {
+          const par = 5;
+          const wi1 = Math.min(13, (wi - 4) / par);
+          for (let j = 0; j < k; j += 1) gr.appendChild(image("c8", x + (wi - par * wi1) / 2 + (j % par) * wi1, y + Math.floor(j / par) * 17, wi1 - 1, 16));
+        }
+      } else if (sorte === "terrains" && seul) {
+        // Le sentier : deux lacets, 10 terrains de foot de 100 m.
+        const d = sentierFait(x, y, wi);
+        gr.appendChild(svg("path", {d, fill: "none", stroke: "#c8a46a", "stroke-width": 15, "stroke-linecap": "round"}));
+        gr.appendChild(svg("path", {d, fill: "none", stroke: "#ead6ab", "stroke-width": 10, "stroke-linecap": "round"}));
+        const wt = (wi - 70) / 5;
+        for (let j = 0; j < 10; j += 1) {
+          const ligne = j < 5 ? 0 : 1;
+          const col = ligne === 0 ? j : 9 - j;
+          const xx = x + 48 + col * wt;
+          const yy = y + 8 + ligne * 60;
+          gr.appendChild(image("l14", xx + 2, yy, wt - 4, 28));
+          gr.appendChild(txt(xx + wt / 2, yy + 43, `100${NB}m`, {taille: 11.5, couleur: "#6b4a12", poids: 800}));
+        }
+        gr.appendChild(txt(x, y + 27, "départ", {taille: 12.5, couleur: BLEU_F, ancre: "start"}));
+        gr.appendChild(txt(x, y + 87, `1${NB}km`, {taille: 12.5, couleur: BLEU_F, ancre: "start"}));
+      }
+    }
+    function icone(gr, i, x, wi, plein) {
+      const fin = r && i === n - 1;
+      if (g === "km" && seul) return;
+      if (fin || g === "km" || !ICONES_FAIT[g]) {
+        // Un morceau (« 0,5 m ») ou le kilomètre en petit : une étiquette.
+        gr.appendChild(svg("rect", {x: (x + 2).toFixed(1), y: (hIcone * 0.3).toFixed(1), width: (wi - 4).toFixed(1), height: (hIcone * 0.55).toFixed(1), rx: 6, fill: plein ? "#eef5fd" : "#fff", stroke: plein ? BLEU_F : "#8ea1af", "stroke-width": 2, "stroke-dasharray": fin ? "5 3" : "0"}));
+        if (g === "km" && !fin) {
+          gr.appendChild(svg("path", {d: `M${x + 8} ${hIcone * 0.7}Q${x + wi / 2} ${hIcone * 0.4} ${x + wi - 8} ${hIcone * 0.62}`, fill: "none", stroke: "#c8a46a", "stroke-width": 5, "stroke-linecap": "round", opacity: plein ? 1 : 0.4}));
+        }
+        return;
+      }
+      gr.appendChild(image(ICONES_FAIT[g], x + (wi - Math.min(wi, hIcone * 1.1)) / 2, 2, Math.min(wi, hIcone * 1.1), hIcone - 2, plein ? {} : {opacity: 0.18}));
+    }
+    function dessiner() {
+      dessin.textContent = "";
+      for (let i = 0; i < n; i += 1) {
+        const x = x0 + i * (w + ecart);
+        const gr = svg("g", {class: "barre", tabindex: mode === "montre" ? 0 : -1, role: mode === "montre" ? "button" : "img", "data-i": i});
+        gr.appendChild(svg("rect", {x: x.toFixed(1), y: 0, width: w.toFixed(1), height: H, fill: "transparent"}));
+        const ouvert = etat[i];
+        // Avec `regrouper` : ce qu'il contient d'abord, le repère après.
+        const iconePleine = aide.regrouper ? !ouvert : true;
+        const dessousVu = aide.regrouper ? true : ouvert;
+        icone(gr, i, x, w, iconePleine || mode !== "montre");
+        if (!(g === "km" && seul)) gr.appendChild(txt(x + w / 2, yNom, (iconePleine || mode !== "montre") ? grandeT(i) : "?", {taille: seul ? 15 : w < 56 ? 12 : 14}));
+        if (dessousVu || mode !== "montre") {
+          dessous(gr, i, x, w);
+          gr.appendChild(txt(x + w / 2, yNombre, petiteT(i), {taille: seul ? 16 : w < 56 ? 11.5 : 14, couleur: BLEU_F}));
+        } else {
+          gr.appendChild(txt(x + w / 2, yDessous + hDessous / 2 + 8, w < 70 ? "touche" : "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800}));
+          if (g === "km" && seul) gr.appendChild(svg("path", {d: sentierFait(x, yDessous, w), fill: "none", stroke: "#e5d6b8", "stroke-width": 12, "stroke-linecap": "round"}));
+        }
+        dessin.appendChild(gr);
+      }
+      if (seul || mode !== "montre") return;
+      const faits = aide.regrouper ? etat.filter(x => !x).length : etat.filter(Boolean).length;
+      somme.textContent = "";
+      if (faits) {
+        const texte = aide.regrouper ? `${faits} × ${petiteT(0)} = ${faits}${NB}${g}`
+          : etat.map((x, i) => (x ? petiteT(i) : null)).filter(Boolean).join(" + ");
+        somme.appendChild(el("span", "", texte));
+      }
+    }
+    if (mode !== "montre") {
+      if (aide.regrouper) etat.fill(false);
+      dessiner();
+      return null;
+    }
+    function toucher(i) {
+      if (i < 0 || etat[i] === !aide.regrouper) return;
+      etat[i] = !aide.regrouper;
+      dessiner();
+      if (etat.every(x => x === !aide.regrouper)) fini();
+    }
+    dessin.addEventListener("click", ev => {
+      const gr = ev.target.closest && ev.target.closest(".barre");
+      if (gr) toucher(Number(gr.getAttribute("data-i")));
+    });
+    dessin.addEventListener("keydown", ev => {
+      const gr = ev.target.closest && ev.target.closest(".barre");
+      if (gr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toucher(Number(gr.getAttribute("data-i"))); }
+    });
+    dessiner();
+    return enChaine(() => toucher(etat.findIndex(x => x !== !aide.regrouper)), () => etat.some(x => x !== !aide.regrouper), 380);
+  }
+
   // --------------------------------- les fractions usuelles (lot B2-2a, C6)
   // Choix de Gwenaël du 18/11, sur maquette : l'outil de « À toi », la
   // double droite graduée ; l'image, la barre partagée ; la correction, la
@@ -5224,6 +5421,7 @@
       return null;
     }
     if (aide.type === "barres") return barres(zone, aide, f);
+    if (aide.type === "objets") return objetsFait(zone, aide, {fini: f});
     // Lot « cohérence » : l'échelle des unités d'une grandeur (P3, P4).
     if (aide.type === "echelle") { echelle(zone, aide); f(); return null; }
     // Lot B2-3a : l'aire en carreaux.
@@ -5422,7 +5620,18 @@
 
   function outil(zone, question, {fini = () => {}} = {}) {
     // Lot « cohérence » (P1) : l'objet de la leçon, à toucher.
-    if (question.outil === "objet" && question.objet) { montrer(zone, question.objet, {fini}); return; }
+    if (question.outil === "objet" && question.objet) {
+      // (Repères et relations, 07/12/2026 : C1 et C2, la relation écrite et
+      // « donc 3 m = 3 × 100 cm » au-dessus du fait dessiné.)
+      if (question.doncObjet) {
+        if (question.relation) zone.appendChild(el("div", "rel petite", question.relation));
+        const donc = gen().doncOutil(question);
+        if (donc) zone.appendChild(el("div", "rel-donc", carte().typo(donc)));
+      }
+      montrer(zone, question.objet, {fini});
+      if (question.doncObjet && question.plus) zone.appendChild(el("div", "note", carte().typo(`Puis j'ajoute ${question.plus}.`)));
+      return;
+    }
     // (P2, P3, P4) : l'échelle des unités, les deux unités marquées.
     if (question.outil === "echelle" && question.echelleOutil) { echelle(zone, question.echelleOutil); return; }
     // Lot B2-3a (A5) : la figure à toucher, la tache, B à poser sur A.
@@ -5656,7 +5865,11 @@
     }
     if (question.paquets) {
       zone.appendChild(lignes("rel petite", question.relation));
-      paquets(zone, question.paquets);
+      // (Repères et relations, 07/12/2026 : les repères à la place des
+      // paquets, « 3 grands pas, 100 cm sous chacun ».)
+      const qp = question.paquets;
+      if (qp.grande && qp.n <= 6 && (ICONES_FAIT[qp.grande] || qp.grande === "km")) objetsFait(zone, {n: qp.n, grande: qp.grande, petite: qp.petite, facteur: qp.facteur}, {mode: "image"});
+      else paquets(zone, qp);
       return;
     }
     if (question.image && question.image.length) zone.appendChild(lignes("rel", question.image.join("\n")));

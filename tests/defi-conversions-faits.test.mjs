@@ -16,7 +16,7 @@ const J = "2026-12-07";
 const jour = n => P.ajouterJours(J, n);
 
 // Le nombre de faits de chaque étoile par cœur, écrit à part.
-const FAITS = {R1: 21, P1: 10, R3: 15, R4: 9, R5: 7, P2: 23, P3: 17, P4: 25, R8: 7, R10: 5};
+const FAITS = {R1: 23, P1: 10, R3: 15, R4: 9, R5: 8, P2: 23, P3: 17, P4: 25, R8: 7, R10: 5};
 
 test("les faits de chaque étoile par cœur : une liste fixe, une question pour chacun", () => {
   const coeur = C.ETOILES.filter(e => e.parCoeur);

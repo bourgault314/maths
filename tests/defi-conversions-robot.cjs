@@ -625,7 +625,8 @@ async function faireLeGeste(page, aide) {
       return [];
     } else if (aide.type === "glisse-nombre") {
       await appuyer(page, page.locator(".zone .ope").first());
-    } else if (aide.type === "barres") {
+    } else if (aide.type === "barres" || aide.type === "objets") {
+      // (Repères et relations, 07/12/2026 : les repères se touchent comme les barres.)
       const n = await page.locator(".zone .barre").count();
       await appuyer(page, page.locator(".zone .barre").nth(Math.min(essai, n - 1)));
     } else if (aide.type === "heure") {

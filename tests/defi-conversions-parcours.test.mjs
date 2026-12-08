@@ -56,13 +56,13 @@ test("la carte v4 : 54 étapes, codes et rangs figés, paliers 10/16/9/6/8/5 vus
   assert.equal(P.RANG.C9, 53);
   assert.equal(P.RANG.Q11, 54);
   assert.ok(P.MOTIF_ETOILE.test("C9") && P.MOTIF_ETOILE.test("Q11") && !P.MOTIF_ETOILE.test("C10") && !P.MOTIF_ETOILE.test("Q12"));
-  assert.equal(CARTE.REPERES.length, 43, "36 repères, les 4 de la planche 7 (lot B1-1) et les 3 du lot R1-refonte");
+  assert.equal(CARTE.REPERES.length, 44, "36 repères, les 4 de la planche 7 (lot B1-1), les 3 du lot R1-refonte et le petit gobelet (07/12/2026)");
   CARTE.REPERES.forEach(r => assert.match(r.code, /^[a-z]\d{1,2}$/));
   // Lot A2 ter : la règle (1 mm) rejoint « Mes premiers repères ».
-  assert.equal(CARTE.etape("R1").reperes.length, 10);
+  assert.equal(CARTE.etape("R1").reperes.length, 11);
   assert.equal(CARTE.repere("l1").etape, "R1");
   // Lot R1-refonte : un repère par unité du CE2, dans l'ordre des unités.
-  assert.deepEqual(CARTE.etape("R1").reperes.map(c => CARTE.repere(c).unite), ["mm", "cm", "dm", "m", "km", "g", "kg", "t", "cL", "L"]);
+  assert.deepEqual(CARTE.etape("R1").reperes.map(c => CARTE.repere(c).unite), ["mm", "cm", "dm", "m", "km", "g", "kg", "t", "cL", "L", "dL"]);
   ["l3", "l4", "l7"].forEach(c => assert.equal(CARTE.repere(c).etape, "R3", c));
   ["m3", "m5"].forEach(c => assert.equal(CARTE.repere(c).etape, "R4", c));
   CARTE.ETAPES.forEach(e => (e.reperes || []).forEach(c => assert.equal(CARTE.repere(c).etape, e.code, `${c} dans ${e.code}`)));
@@ -77,7 +77,7 @@ test("la carte : le palier 1 est entier (10 étapes prêtes, textes complets)", 
     // (Lot « cohérence », 25/11 : « Les relations des bases », un temps par
     // relation et un pour l'autre sens ; un temps de plus pour l'autre sens
     // dans « Les euros et les centimes » et « Heures et minutes ».)
-    assert.equal(e.apprends.length, {R1: 10, P1: 11, E1: 4, D1: 4}[code] || 3, code);
+    assert.equal(e.apprends.length, {R1: 11, P1: 11, E1: 4, D1: 4}[code] || 3, code);
     // Lot A2 ter (choix de Gwenaël, le 13/11) : « À retenir » n'a plus de
     // texte quand ses cases (relations, repères) disent tout ; sinon, une ou
     // deux phrases courtes.
@@ -607,9 +607,10 @@ test("lot cohérence : l'outil d'une relation à savoir est l'objet ou l'échell
   for (let i = 0; i < 60; i += 1) {
     GEN.serie("P1", {usage: "entraine", graine: graineCoh(i, 77)}).filter(q => ["conv", "fois"].includes(q.donnees.type)).forEach(q => {
       assert.equal(q.outil, "objet", q.texte);
-      assert.ok(["barres", "verre", "balance"].includes(q.objet.type), q.texte);
+      // (Repères et relations, 07/12/2026 : les repères à la place des barres.)
+      assert.ok(["objets", "verre", "balance"].includes(q.objet.type), q.texte);
       // vers l'unité plus grande : les petites unités se regroupent
-      if (q.donnees.type === "conv" && q.objet.type === "barres") assert.equal(Boolean(q.objet.regrouper), GEN.sorte(q).id === "grand", q.texte);
+      if (q.donnees.type === "conv" && q.objet.type === "objets") assert.equal(Boolean(q.objet.regrouper), GEN.sorte(q).id === "grand", q.texte);
     });
     ["P2", "P3", "P4"].forEach(code => GEN.serie(code, {usage: "entraine", graine: graineCoh(i, 77)}).filter(q => q.glisse && ["conv", "fois"].includes(q.donnees.type)).forEach(q => {
       assert.equal(q.outil, "echelle", `${code} : ${q.texte}`);
@@ -662,6 +663,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261207-durees`), `${f} rechargé`));
-  assert.ok(html.includes("conversions_generateurs.js?v=20261207-durees"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261207-validation`), `${f} rechargé`));
+  assert.ok(html.includes("conversions_generateurs.js?v=20261207-validation"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });
