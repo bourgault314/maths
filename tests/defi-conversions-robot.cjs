@@ -866,24 +866,20 @@ async function jouerTente(page, carnet, nom) {
   await carnet.photo(page, `${nom} · la fin`, bouge.concat(abimees.length ? [`une erreur mal recopiée dans la liste : « ${abimees[0].slice(0, 40)} »`] : [])
     .concat(pasEncore ? [] : ["deux erreurs, et l'étoile est gagnée"]));
 }
-async function jouerEtape(navigateur, base, taille, code, carnet) {
-  const etape = CARTE.etape(code);
-  const etoiles = CARTE.etoilesDeLEtape(code);
-  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
-  await toucherEtoile(page, etoiles[0].code);
-  await carnet.photo(page, "Le panneau de l'étoile");
-  await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
-  await attendre(page, 50);
-
+// On te montre : les temps de la leçon d'une étoile (`temps` : ses indices
+// dans la leçon de l'étape ; une étoile coupée n'en a que quelques-uns,
+// CARTE.etoile(...).montre ; retouches du 08/12/2026, Q2b).
+async function jouerLecon(page, carnet, etape, temps, prefixe = "") {
   // On te montre : les temps, le geste fait.
   // Lot A2 ter : au 1er temps, l'élève appuie sur « Suivant » sans faire le
   // geste (Gwenaël, le 13/11 : « Est-ce que l'élève va penser à toucher ? »).
   // Ce premier appui joue le geste à sa place : la case se remplit,
   // l'explication apparaît, et on reste sur ce temps. Aux temps suivants, le
   // robot fait le geste lui-même.
-  const nTemps = etape.apprends.length;
+  const nTemps = temps.length;
   for (let t = 0; t < nTemps; t += 1) {
-    const nomT = `On te montre ${t + 1} · ${etape.apprends[t].etiquette}`;
+    const ex = etape.apprends[temps[t]];
+    const nomT = `${prefixe}On te montre ${t + 1} · ${ex.etiquette}`;
     const aFaire = Boolean(await page.locator(".q .case").count()) && !(await page.locator(".q .case.vert").count());
     if (t === 0 && aFaire) {
       await suivant(page);
@@ -899,16 +895,30 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
         await suivant(page);
         continue;
       }
-      const geste = ["« Suivant » sans le geste : la case reste vide"].concat(await faireLeGeste(page, etape.apprends[t].aide));
+      const geste = ["« Suivant » sans le geste : la case reste vide"].concat(await faireLeGeste(page, ex.aide));
       await carnet.photo(page, `${nomT} (Suivant sans le geste)`, geste);
       await suivant(page);
       continue;
     }
-    const geste = await faireLeGeste(page, etape.apprends[t].aide);
+    const geste = await faireLeGeste(page, ex.aide);
     await page.waitForTimeout(600); // la fin des petites animations (le glisse-nombre)
     await carnet.photo(page, nomT, geste);
     await suivant(page);
   }
+}
+
+async function jouerEtape(navigateur, base, taille, code, carnet) {
+  const etape = CARTE.etape(code);
+  const etoiles = CARTE.etoilesDeLEtape(code);
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
+  await toucherEtoile(page, etoiles[0].code);
+  await carnet.photo(page, "Le panneau de l'étoile");
+  await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
+  await attendre(page, 50);
+
+  const tous = etape.apprends.map((_, i) => i);
+  const montres = new Set(etoiles[0].montre || tous);
+  await jouerLecon(page, carnet, etape, etoiles[0].montre || tous);
   // Lot R1-refonte : la liste à recopier vient avant À toi.
   if (await page.locator(".liste-avant").count()) {
     await carnet.photo(page, "La liste à recopier (avant À toi)");
@@ -926,11 +936,20 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
   for (const [k, e] of etoiles.entries()) {
     const nom = etoiles.length > 1 ? `${e.code} · ` : "";
     if (k) {
-      // Une étoile coupée : son « À toi » à elle.
+      // Une étoile coupée : son « À toi » à elle ; et sa leçon, quand elle
+      // montre un temps que la première n'a pas montré.
       await toucherEtoile(page, e.code);
       await carnet.photo(page, `${nom}Le panneau de l'étoile`);
-      await appuyer(page, page.locator("#voile").getByText("Aller à").first());
-      await attendre(page, 50);
+      const neufs = (e.montre || []).filter(i => !montres.has(i));
+      if (neufs.length) {
+        e.montre.forEach(i => montres.add(i));
+        await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
+        await attendre(page, 50);
+        await jouerLecon(page, carnet, etape, e.montre, nom);
+      } else {
+        await appuyer(page, page.locator("#voile").getByText("Aller à").first());
+        await attendre(page, 50);
+      }
       const b2 = await jouerAToi(page, carnet, `${nom}À toi`);
       await carnet.photo(page, `${nom}À retenir`, b2);
       await retourCarte(page);
@@ -1038,6 +1057,12 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await appuyer(page, page.locator(".ce-fermer"));
     await cliquerTexte(page, "Mon carnet");
     await carnet.photo(page, "Mon carnet · mes conversions");
+    // (Retouches du 08/12/2026 : l'« À retenir » des étoiles gagnées, une
+    // ligne par étoile qui se déplie.)
+    await appuyer(page, page.locator(".carnet-onglets button", {hasText: "À retenir"}));
+    await carnet.photo(page, "Mon carnet · À retenir", (await page.locator(".ret-ligne").count()) ? [] : ["aucune étoile dans « À retenir »"]);
+    await appuyer(page, page.locator(".ret-ligne summary").first());
+    await carnet.photo(page, "Mon carnet · À retenir, une étoile ouverte", (await page.locator(".ret-ligne[open] p").count()) ? [] : ["la ligne ne s'ouvre pas"]);
     await appuyer(page, page.locator(".tete-ecran .rond"));
     await cliquerTexte(page, "Mes boîtes");
     await carnet.photo(page, "Mes boîtes · des étoiles");

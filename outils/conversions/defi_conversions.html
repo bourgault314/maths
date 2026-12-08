@@ -3193,17 +3193,47 @@
       });
       return groupes.filter(g => g.lignes.length);
     }
+    function retenirsDuCarnet() {
+      return CARTE.ETOILES.slice().sort((a, b) => a.rang - b.rang)
+        .filter(e => P.etoileDe(etat.parcours, e.code)[P.E.gagnee])
+        .map(e => ({etoile: e, texte: e.retenir || (CARTE.etape(e.etape) || {}).retenir || ""}))
+        .filter(x => x.texte);
+    }
     function monCarnet(page = "reperes") {
       ecran();
       ajouter(teteEcran("Mon carnet", () => accueil()));
       const onglets = el("div", "carnet-onglets");
-      [["reperes", "Mes repères"], ["conversions", "Mes conversions"]].forEach(([cle, nom]) => {
+      [["reperes", "Mes repères"], ["conversions", "Mes conversions"], ["retenir", "À retenir"]].forEach(([cle, nom]) => {
         const b = el("button", cle === page ? "ici" : "", T(nom));
         b.type = "button";
         b.addEventListener("click", () => { if (cle !== page) monCarnet(cle); });
         onglets.appendChild(b);
       });
       ajouter(onglets);
+      // (Retouches du 08/12/2026, choix de Gwenaël : « oui, dans Mon
+      // carnet ». L'« À retenir » de chaque étoile gagnée au moins une fois,
+      // dans l'ordre de la carte : une ligne par étoile, elle se déplie. Il
+      // ne se voyait qu'à la fin de « J'apprends ».)
+      if (page === "retenir") {
+        const liste = retenirsDuCarnet();
+        ajouter(el("div", "petit", T("Ce qu'il faut retenir de tes étoiles gagnées. Touche une étoile pour le relire.")));
+        const defile = el("div", "ecran-defile carnet-ret");
+        if (!liste.length) defile.appendChild(el("div", "bandeau-prep", T("Ta page se remplit quand tu gagnes une étoile qui a un « À retenir ».")));
+        liste.forEach(({etoile, texte}) => {
+          const d = el("details", "ret-ligne");
+          d.dataset.code = etoile.code;
+          d.style.borderLeftColor = CARTE.palier(etoile.palier).couleur;
+          const s2 = el("summary");
+          s2.append(dessinEtoile("gagnee", 20), el("span", "", T(etoile.nom)));
+          d.appendChild(s2);
+          const p2 = el("p");
+          texte.split("\n").forEach((l, i) => { if (i) p2.appendChild(el("br")); p2.appendChild(texteNoeud(l)); });
+          d.appendChild(p2);
+          defile.appendChild(d);
+        });
+        ajouter(defile, el("div", "note", T(`${liste.length} ${liste.length > 1 ? "étoiles" : "étoile"}`)));
+        return;
+      }
       if (page === "conversions") {
         const groupes = conversionsDuCarnet();
         ajouter(el("div", "petit", T("Les conversions de tes étoiles gagnées. Je les recopie dans mon cahier et je les apprends par cœur.")));
@@ -3250,7 +3280,7 @@
       titre("Je ne sais pas");
       para("Tu ne sais pas ? Touche « Je ne sais pas ». Ça compte comme une erreur.");
       titre("Mon carnet");
-      para("Les repères de tes étoiles gagnées : la poignée de la porte est à environ 1 m du sol, une brique de lait contient 1 L… Recopie-les dans ton cahier.");
+      para("Les repères de tes étoiles gagnées : la poignée de la porte est à environ 1 m du sol, une brique de lait contient 1 L… Recopie-les dans ton cahier. Tu y retrouves aussi les conversions et l'« À retenir » de tes étoiles.");
       const prof = el("div", "prof");
       prof.appendChild(el("h3", "", "Pour le professeur : lancer l'appli en classe"));
       const ol = el("ol");
