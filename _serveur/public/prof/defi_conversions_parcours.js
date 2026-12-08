@@ -360,7 +360,7 @@
   // ---------------------------------------------------------------- la fusion
   // La même dans les deux sens. Étoile par étoile : le geste le plus récent
   // gagne en bloc ; le même jour, le plus prudent (une 2e question qui
-  // attend ; une étoile gagnée plutôt que jamais gagnée, car c'est l'état
+  // attend ; une étoile tenue plutôt que pas tenue, car c'est l'état
   // d'après ; puis la boîte la plus basse), puis un choix fixe sur le texte.
   // Ce qui ne recule jamais est gardé des deux côtés : le premier gain, les
   // compteurs, la leçon.
@@ -370,12 +370,25 @@
     let base;
     if (ga !== gb) base = ga > gb ? a : b;
     else if (a[E.attente] !== b[E.attente]) base = a[E.attente] > b[E.attente] ? a : b;
-    // Le même jour, une étoile jamais gagnée est forcément l'état d'AVANT
-    // (un premier gain ne s'efface jamais) : ratée le matin, gagnée l'après-
-    // midi, c'est le gain qui compte (2e relecture Codex, 07/12/2026).
-    else if (Boolean(a[E.gagnee]) !== Boolean(b[E.gagnee])) base = a[E.gagnee] ? a : b;
+    // Le même jour, l'étoile TENUE (boîte 1 à 7) l'emporte sur l'étoile pas
+    // tenue (boîte 0) : ratée le matin, gagnée l'après-midi, c'est le gain
+    // qui compte (2e relecture Codex, 07/12/2026). Retouches du 08/12/2026
+    // (même relecture, « l'ordre des synchronisations change le résultat ») :
+    // on regarde la boîte de chaque copie, plus la date du premier gain. Cette
+    // date est fusionnée (la plus ancienne des deux) : une copie ratée
+    // aujourd'hui pouvait en hériter d'une autre, et le résultat dépendait
+    // alors de l'ordre des envois. La boîte, elle, vient toujours du même
+    // geste que la date du geste : le choix ne dépend plus de l'ordre.
+    else if ((a[E.boite] > 0) !== (b[E.boite] > 0)) base = a[E.boite] > 0 ? a : b;
     else if (a[E.boite] !== b[E.boite]) base = a[E.boite] < b[E.boite] ? a : b;
-    else base = JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+    // Le dernier départage ne regarde que ce qui vient en bloc de l'état
+    // choisi — pas le premier gain ni les compteurs, eux-mêmes fusionnés :
+    // sinon le regroupement des envois pouvait changer la sorte (relecture
+    // Codex des cas rares, 08/12/2026).
+    else {
+      const propre = x => JSON.stringify([E.boite, E.echeance, E.sorte, E.attente, E.geste].map(i => x[i]));
+      base = propre(a) >= propre(b) ? a : b;
+    }
     const e = base.slice();
     e[E.gagnee] = plusAncienne(a[E.gagnee], b[E.gagnee]);
     [E.tentes, E.perdue, E.lecon, E.arrets, E.retours].forEach(i => { e[i] = Math.max(a[i], b[i]); });
@@ -1248,6 +1261,11 @@
         try { lu = JSON.parse(brut); } catch (_) { lu = null; }
         const version = lu && typeof lu === "object" ? lu.version : undefined;
         if (Number.isInteger(version) && version > VERSION) return false;
+        // Retouches du 08/12/2026 (relecture Codex du 07/12, « effacement
+        // annulé ») : un onglet resté ouvert d'AVANT « Effacer mon
+        // historique » (ou d'avant un « Revenir à… » du professeur) a une
+        // époque plus ancienne que la case : il ne la réécrit plus.
+        if (version === VERSION && normaliser(lu).epoque > normaliser(parcours).epoque) return false;
         if (Number.isInteger(version) && version >= 1 && version < VERSION) {
           const cleAncienne = cle + ":v" + version;
           if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
@@ -1499,8 +1517,19 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
+    // Rend false quand l'onglet est PÉRIMÉ : la case rangée a une époque plus
+    // haute (« Revenir à… » du professeur, lu par un autre onglet). L'onglet
+    // reprend alors la case rangée et redessine : l'élève voit tout de suite
+    // l'historique restauré au lieu de jouer sur l'ancien (relecture Codex
+    // des cas rares, 08/12/2026).
     function sauverCase() {
-      ecrire(stockage(), parcours, codeSuivi);
+      if (ecrire(stockage(), parcours, codeSuivi)) return true;
+      const rangee = charger(stockage(), codeSuivi);
+      if (rangee.epoque <= parcours.epoque) return true;
+      parcours = rangee;
+      sync = chargerSync(stockage(), codeSuivi);
+      rendre.parcours();
+      return false;
     }
 
     function prenomAffiche() {
@@ -1655,7 +1684,10 @@
         return;
       }
       if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
-        parcours = fusionner(parcours, normaliser(donnees.parcours));
+        // (Relecture Codex des cas rares, 08/12/2026 : la case rangée entre
+        // aussi dans la fusion — un autre onglet a pu y ranger un gain de la
+        // même époque ; une case d'époque plus basse, elle, s'efface d'elle-même.)
+        parcours = fusionner(fusionner(parcours, normaliser(donnees.parcours)), charger(stockage(), codeSuivi));
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base;
         sync.dirty = true;
         sauverCase();
@@ -1706,7 +1738,7 @@
     // Le parcours a bougé sur cet appareil : on range la case, et sous un code
     // on marque « à envoyer » puis on envoie (groupé).
     function noterChangement() {
-      sauverCase();
+      if (!sauverCase()) return;
       if (suiviActif()) {
         sync.dirty = true;
         sync.maj = maintenant();
