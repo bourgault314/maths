@@ -170,6 +170,14 @@
       </div>
     </div>
     <div class="carte">
+      <h2>Pointillés entre les droites</h2>
+      <div class="rangee" id="pointilles">
+        <button type="button" data-p="unites" class="on">Aux unités</button>
+        <button type="button" data-p="tous">À chaque graduation</button>
+        <button type="button" data-p="aucun">Aucun</button>
+      </div>
+    </div>
+    <div class="carte">
       <h2>Fractions</h2>
       <div class="rangee">
         <button type="button" id="btnSimplifier" aria-pressed="false">Fractions simplifiées</button>
@@ -243,7 +251,8 @@ var A_MAX = 5, N_MAX = 100, PUCES = [2, 3, 4, 5, 8, 10, 100];
 // une deuxième barre apparaît) ; montreBout : les écritures du bout de la partie coloriée sont affichées
 var TOTAL_MAX = 200;                  // au-delà, les graduations se collent : illisible au tableau comme sur papier
 var etat = { a: 1, n: 8, coupes: 7, barrePartagee: false, parts: 0, montreBout: false,
-             droites: [true, true, true], montre: {}, simplifier: false, seulement01: false };
+             droites: [true, true, true], montre: {}, simplifier: false, seulement01: false,
+             pointilles: "unites" };   // « unites » (par défaut, comme la page 1 du PDF), « tous » ou « aucun »
 var nouveau = null;                   // ce qui vient d'arriver, pour l'animer une seule fois
 
 // adresse partageable : ?a=1&n=8
@@ -252,6 +261,7 @@ var nouveau = null;                   // ce qui vient d'arriver, pour l'animer u
   var a = parseInt(p.get("a"), 10), n = parseInt(p.get("n"), 10);
   if (a >= 1 && a <= A_MAX) etat.a = a;
   if (n >= 1 && n <= N_MAX) { etat.n = Math.min(n, nMax()); etat.coupes = etat.n - 1; }
+  var pt = p.get("p"); if (pt === "tous" || pt === "aucun") etat.pointilles = pt;   // ?p=tous : à chaque graduation
 })();
 
 function nMax(){ return Math.min(N_MAX, Math.floor(TOTAL_MAX / etat.a)); }
@@ -314,6 +324,13 @@ function graduation(k, n){
 }
 // pointillés « même verticale » : à toutes les graduations jusqu'à 20 parts, sinon aux grandes seulement
 function pointillee(k, n){ return n <= 20 || niveau(k, n) <= 1; }
+// le réglage « Pointillés entre les droites » : aux unités seulement (par défaut), à chaque graduation, ou aucun ;
+// les pointillés orange (écritures qu'on a fait apparaître, bout de la part reportée, coupure qui descend) restent toujours
+function aPointille(k, n){
+  if (etat.pointilles === "aucun") return false;
+  if (etat.pointilles === "unites") return k % n === 0;
+  return pointillee(k, n);
+}
 
 // pas des écritures pour « Tout montrer » : assez de place entre deux étiquettes
 function pasTout(){
@@ -394,13 +411,13 @@ function dessin(pourPapier){
       x = (xb + i * part).toFixed(2);
       var cl = neufs[i] ? ' class="nait"' : '';
       o.push('<line' + cl + ' x1="' + x + '" y1="' + BANDE_Y + '" x2="' + x + '" y2="' + (BANDE_Y + BANDE_H) + '" stroke="' + MARINE + '" stroke-width="' + epaisseurCoupe + '"/>');
-      if (n <= 20) o.push('<line' + cl + ' x1="' + x + '" y1="' + (BANDE_Y + BANDE_H + 1) + '" x2="' + x + '" y2="' + (HAUT - 3.2) + '" stroke="' + TURQ + '" stroke-width="0.25" stroke-dasharray="1,1.2"/>');
+      if (n <= 20 && etat.pointilles === "tous") o.push('<line' + cl + ' x1="' + x + '" y1="' + (BANDE_Y + BANDE_H + 1) + '" x2="' + x + '" y2="' + (HAUT - 3.2) + '" stroke="' + TURQ + '" stroke-width="0.25" stroke-dasharray="1,1.2"/>');
     }
     o.push('<rect x="' + xb.toFixed(2) + '" y="' + BANDE_Y + '" width="' + unite.toFixed(2) + '" height="' + BANDE_H + '" fill="none" stroke="' + MARINE + '" stroke-width="0.5"/>');
     if (coupees && toutCoupe() && !pourPapier) for (i = 0; i < n; i++) {
       o.push('<rect class="clic" data-part="' + (u * n + i) + '" x="' + (xb + i * part).toFixed(2) + '" y="' + BANDE_Y + '" width="' + part.toFixed(2) + '" height="' + BANDE_H + '" fill="transparent"/>');
     }
-    (u === 0 ? [xb, xb + unite] : [xb + unite]).forEach(function(xe){
+    if (etat.pointilles !== "aucun") (u === 0 ? [xb, xb + unite] : [xb + unite]).forEach(function(xe){
       o.push('<line x1="' + xe.toFixed(2) + '" y1="' + (BANDE_Y + BANDE_H + 1) + '" x2="' + xe.toFixed(2) + '" y2="' + (HAUT - 3.2) + '" stroke="' + TURQ + '" stroke-width="0.3" stroke-dasharray="1,1.2"/>');
     });
     o.push('</g>');
@@ -415,7 +432,7 @@ function dessin(pourPapier){
   for (k = 0; k <= total; k++) {
     if (!visible(k)) continue;
     var montre = estMontre(k);
-    if (!pointillee(k, n) && !montre) continue;
+    if (!aPointille(k, n) && !montre) continue;
     x = (TITRE_W + k * pas).toFixed(2);
     for (i = 0; i < nl - 1; i++) {
       var ya = HAUT + i * ECART + (montre ? 3 : 8.5), yb = HAUT + (i + 1) * ECART - 3.2;
@@ -506,6 +523,7 @@ function afficher(){
   $("btnEnParts").disabled = !base || 2 * base > nm;
   Array.prototype.forEach.call($("kParts").options, function(o){ o.disabled = !base || +o.value * base > nm; });
   if ($("kParts").selectedOptions[0] && $("kParts").selectedOptions[0].disabled) $("kParts").value = "2";
+  Array.prototype.forEach.call($("pointilles").children, function(b){ b.classList.toggle("on", b.dataset.p === etat.pointilles); });
   $("repTous").classList.toggle("on", !etat.seulement01);
   $("rep01").classList.toggle("on", etat.seulement01);
   $("txtReporter").textContent = "1/" + n;
@@ -519,6 +537,7 @@ function afficher(){
   $("btnSimplifier").setAttribute("aria-pressed", String(etat.simplifier));
   var u = new URL(location.href);
   u.searchParams.set("a", etat.a); u.searchParams.set("n", n);
+  if (etat.pointilles === "unites") u.searchParams.delete("p"); else u.searchParams.set("p", etat.pointilles);
   try { history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {}
 }
 
@@ -609,6 +628,10 @@ $("rPartage").addEventListener("click", function(){
     nouveau = { coupes: neufs };
   } else etat.barrePartagee = !etat.barrePartagee;
   afficher();
+});
+$("pointilles").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  etat.pointilles = b.dataset.p; afficher();
 });
 $("repTous").addEventListener("click", function(){ etat.seulement01 = false; afficher(); });
 $("rep01").addEventListener("click", function(){ etat.seulement01 = true; afficher(); });
