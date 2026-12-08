@@ -131,3 +131,28 @@ test("lot 3 : la part se reporte DANS la barre ; au-delà de 1, la barre suivant
   const entete = page.slice(page.indexOf('<header class="bandeau">'), page.indexOf("</header>"));
   for (const id of ["btnReglages", "btnImprimer", "btnEcran"]) assert.match(entete, new RegExp(`id="${id}"`));
 });
+
+test("lot pointillés : aux unités par défaut, à chaque graduation ou aucun, dans les Réglages ; les pointillés orange restent", () => {
+  const tiroir = page.slice(page.indexOf('<section class="tiroir"'), page.indexOf("</section>", page.indexOf('<section class="tiroir"')));
+  assert.match(tiroir, /<h2>Pointillés entre les droites<\/h2>/);
+  assert.match(tiroir, /data-p="unites" class="on">Aux unités</);
+  assert.match(tiroir, /data-p="tous">À chaque graduation</);
+  assert.match(tiroir, /data-p="aucun">Aucun</);
+  assert.match(page, /pointilles: "unites" \}/, "par défaut : seulement aux unités");
+  // la règle, jouée sans navigateur
+  const ctx = vm.createContext({ etat: { pointilles: "unites" } });
+  const debut = page.indexOf("function pgcd(");
+  vm.runInContext("var etat = this.etat;\n" + page.slice(debut, page.indexOf("\n}\n", debut) + 3) + page.slice(page.indexOf("function niveau(k, n){"), page.indexOf("// pas des écritures")) + "this.aPointille = aPointille;", ctx);
+  const sur8 = () => [0, 1, 3, 4, 8, 16, 24].map((k) => ctx.aPointille(k, 8));
+  assert.deepEqual(sur8(), [true, false, false, false, true, true, true], "aux unités : 0, 1, 2, 3 seulement");
+  ctx.etat.pointilles = "tous";
+  assert.deepEqual(sur8(), [true, true, true, true, true, true, true]);
+  assert.ok(ctx.aPointille(30, 100) && !ctx.aPointille(25, 100), "à chaque graduation : au-delà de 20 parts, les grandes seulement (comme avant)");
+  ctx.etat.pointilles = "aucun";
+  assert.deepEqual(sur8(), [false, false, false, false, false, false, false]);
+  // une écriture qu'on fait apparaître garde son pointillé orange, quel que soit le réglage
+  assert.match(page, /if \(!aPointille\(k, n\) && !montre\) continue;/);
+  // le choix ne dépend pas du partage : changer 8 en 10 ne le touche pas
+  const corps = page.slice(page.indexOf("function changerPartage(n){"), page.indexOf("PUCES.forEach"));
+  assert.doesNotMatch(corps, /pointilles/);
+});
