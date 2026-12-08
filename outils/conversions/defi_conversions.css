@@ -1874,6 +1874,17 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .carnet-conv .carte { padding: .5rem .75rem; }
 .carnet-conv .relations span { font-size: 1.0625rem; padding: .125rem 0; }
 @media (min-width: 56.25rem) { .carnet-conv.ecran-defile { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* (Retouches du 08/12/2026 : l'« À retenir » des étoiles gagnées, une ligne
+   par étoile qui se déplie, le bord de la couleur de sa ceinture.) */
+.carnet-ret.ecran-defile { display: flex; flex-direction: column; gap: .5rem; }
+.ret-ligne { flex: 0 0 auto; border: .125rem solid #d4e3ed; border-left-width: .5rem; border-radius: .75rem; background: #fff; }
+.ret-ligne summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .25rem .75rem; font-weight: 900; font-size: 1rem; color: var(--ink); cursor: pointer; list-style: none; }
+.ret-ligne summary::-webkit-details-marker { display: none; }
+.ret-ligne summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+.ret-ligne[open] summary::after { content: "▾"; }
+.ret-ligne summary:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; border-radius: .625rem; }
+.ret-ligne p { margin: 0; padding: 0 .875rem .75rem 2.5rem; font-size: 1.03125rem; font-weight: 700; line-height: 1.45; }
+@media (min-width: 56.25rem) { .carnet-ret.ecran-defile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; } }
 
 /* Lot 5 (06/12/2026) : l'élève suivi par son professeur (venu de Mon
    espace). Ni logo ni lien vers le site : la flèche du haut, seule à gauche,

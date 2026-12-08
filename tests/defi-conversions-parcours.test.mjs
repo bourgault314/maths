@@ -491,7 +491,7 @@ test("lots B2-3b-2, B6-3, B3-3, B4-2 et B5-2 : les paliers 2, 6, 3, 4 et 5 s'ouv
   // (Lot B5-2 : au palier 5 aussi.)
   [2, 3, 4, 5, 6].flatMap(n => CARTE.etapesDuPalier(n)).forEach(e => {
     // (Lot « cohérence » : un temps de plus pour l'autre sens ; les préfixes pour les trois unités ; l'échelle de chaque grandeur.)
-    assert.equal(e.apprends.length, {P2: 5, P3: 6, P4: 6, C6: 4, A1: 4, P5: 4, G1: 4}[e.code] || 3, e.code);
+    assert.equal(e.apprends.length, {P2: 5, P3: 6, P4: 6, C6: 4, A1: 4, P5: 4, G1: 4, Q2: 4}[e.code] || 3, e.code);
     if (e.reperes.length) assert.equal(e.retenir, "", e.code);
     else assert.ok(e.retenir.length > 20 && e.retenir.length < (e.palier >= 4 ? 250 : 200), `${e.code} : ${e.retenir.length} signes`);
     assert.ok(e.cahier, e.code);
@@ -663,6 +663,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-paires`), `${f} rechargé`));
-  assert.ok(html.includes("conversions_generateurs.js?v=20261208-paires"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  ["defi_conversions.css", "conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
+  assert.ok(html.includes("conversions_generateurs.js?v=20261208-retouches"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });

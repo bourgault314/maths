@@ -448,11 +448,14 @@
   // barres ; mode « montre » (on touche chaque repère, il s'ouvre ; avec
   // `regrouper`, les 100 cm se rangent sous le pas) ou « image » (tout
   // ouvert, rien à toucher : l'outil et l'image d'« À toi »).
-  const ICONES_FAIT = {m: "l11", dm: "l15", cm: "l10", kg: "m4", t: "m6", L: "c3", dL: "c8"};
-  const LEGENDES_FAIT = {m: "un grand pas", dm: "une main", cm: "un petit doigt", kg: "un paquet de riz", t: "une petite voiture", L: "une brique", dL: "un petit gobelet", km: "10 terrains de foot"};
+  // (Retouches du 08/12/2026 : la ceinture orange, P4, garde ses objets
+  // aussi pour l'hectomètre : un terrain de foot, 100 m, sa règle de 100 m
+  // dessous.)
+  const ICONES_FAIT = {m: "l11", dm: "l15", cm: "l10", kg: "m4", t: "m6", L: "c3", dL: "c8", hm: "l14"};
+  const LEGENDES_FAIT = {m: "un grand pas", dm: "une main", cm: "un petit doigt", kg: "un paquet de riz", t: "une petite voiture", L: "une brique", dL: "un petit gobelet", km: "10 terrains de foot", hm: "un terrain de foot"};
   function dessousDuFait(g, p) {
     const k = `${g}-${p}`;
-    return {"m-cm": "regle", "m-mm": "regle", "m-dm": "mains", "dm-cm": "doigts", "cm-mm": "mm", "km-m": "terrains", "L-dL": "gobelets"}[k] || "nombre";
+    return {"m-cm": "regle", "m-mm": "regle", "hm-m": "regle", "m-dm": "mains", "dm-cm": "doigts", "cm-mm": "mm", "km-m": "terrains", "L-dL": "gobelets"}[k] || "nombre";
   }
   // Le sentier du kilomètre : du départ, à droite, un lacet, puis à gauche.
   function sentierFait(x, y, wi) {
@@ -462,7 +465,195 @@
     const r = carte().repere(code);
     return `./conversions-reperes/${(r && r.image) || `${code}.webp`}`;
   }
+  // ------------------------------------- les longueurs, à la même échelle
+  // (Retouches du 08/12/2026, Gwenaël sur les images : « le mètre est plus
+  // petit que les 10 décimètres, c'est problématique ». Maquette validée à
+  // 12 h 37, avec ses quatre corrections.) Le grand et ce qu'il contient ont
+  // TOUJOURS la même longueur sur le dessin : les pieds du grand pas aux deux
+  // bouts de la règle de 1 m, « 1 m » écrit entre ses jambes ; la main posée
+  // sur une règle de 10 cm exactement aussi large qu'elle, « 1 dm » au-dessus
+  // de la règle, « 0 » et « 10 cm » à ses bouts ; plusieurs pas, chacun sur
+  // SA règle, les règles bout à bout ; le terrain de foot et une règle qui le
+  // mesure exactement. Plus de mains ni de petits doigts sous le repère.
+  // Les mesures prises sur les images : les semelles du grand pas (l11) de
+  // 5 % à 95 % de sa largeur, en bas ; les phalanges de la main sans règle
+  // (l15-main) de 2 % à 93 %, à 47 % de sa hauteur ; le cadre du terrain
+  // (l14) de 20 à 580 sur 600, en bas à 383 sur 400.
+  function estLongueurFait(g, p) {
+    return ["m-cm", "m-dm", "m-mm", "dm-cm", "hm-m"].includes(`${g}-${p}`);
+  }
+  function faitLongueur(zone, aide, {mode = "montre", fini = () => {}} = {}) {
+    const G = gen();
+    const r = aide.reste ? Number(String(aide.reste).replace(",", ".")) : 0;
+    const n = aide.n + (r ? 1 : 0);
+    const g = aide.grande;
+    const p = aide.petite;
+    const seul = n === 1;
+    const zoneDe = zone.closest ? zone.closest(".zone") : null;
+    const compact = Boolean(zoneDe && !zoneDe.classList.contains("montre"));
+    const reste = r ? G.milli(String(aide.reste)) : 0n;
+    const facteurDe = i => (r && i === n - 1 ? reste : 1000n) * BigInt(aide.facteur);
+    const petiteT = i => `${G.ecrire(facteurDe(i))}${NB}${p}`;
+    const grandeT = i => (r && i === n - 1 ? `${G.ecrire(reste)}${NB}${g}` : `1${NB}${g}`);
+    const BLEU_F = "#0755b8";
+    const ENC = "#143451";
+    const txt = (x, y, t, {taille = 13, couleur = ENC, poids = 900, ancre = "middle"} = {}) => svg("text", {x: x.toFixed(1), y: y.toFixed(1), "text-anchor": ancre, "font-size": taille, "font-weight": poids, fill: couleur}, t);
+    const image = (code, x, y, wi, hi, extra = {}) => svg("image", Object.assign({href: imageFait(code), x: x.toFixed(1), y: y.toFixed(1), width: wi.toFixed(1), height: hi.toFixed(1), preserveAspectRatio: "xMidYMid meet"}, extra));
+    function regle(gr, x, y, wi, traits, {nombres = null, haut = 16, petits = false} = {}) {
+      gr.appendChild(svg("rect", {x: x.toFixed(1), y: y.toFixed(1), width: wi.toFixed(1), height: haut, rx: 2, fill: "#ffe27a", stroke: "#a88600", "stroke-width": 1.4}));
+      for (let k = 1; k < traits; k += 1) {
+        const xx = x + (k * wi) / traits;
+        const fort = traits <= 10 || (nombres && k % nombres.tous === 0);
+        const lg = fort ? haut * 0.8 : traits >= 50 && k % 5 === 0 ? haut * 0.55 : haut * 0.38;
+        gr.appendChild(svg("line", {x1: xx.toFixed(2), y1: y, x2: xx.toFixed(2), y2: (y + lg).toFixed(1), stroke: "#4d3d00", "stroke-width": fort ? 1.3 : 0.7}));
+      }
+      if (nombres) for (let k = 0; k <= traits; k += nombres.tous) {
+        gr.appendChild(txt(x + (k * wi) / traits, y + haut + 12, G.ecrire(BigInt(k * nombres.pas) * 1000n), {taille: petits ? 9.5 : traits > 50 && nombres.pas > 10 ? 10 : 11.5, couleur: "#4d3d00", poids: 800}));
+      }
+    }
+    const nombresDe = () => (p === "dm" ? {traits: 10, nombres: {tous: 1, pas: 1}} : p === "mm" ? {traits: 100, nombres: {tous: 20, pas: 10}} : {traits: 100, nombres: {tous: 20, pas: 1}});
+    const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
+    const boite = el("div", "barres objets-fait fait-longueur");
+    const dessin = svg("svg", {class: "metre fait", role: "img",
+      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g}, ${G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
+    const somme = el("div", "somme");
+    boite.appendChild(dessin);
+    if (!seul && mode === "montre") boite.appendChild(somme);
+    zone.appendChild(boite);
+    const W = 360;
+    let H = 0;
+    // Ce qui se dessine, selon l'unité : `dessinerUn(gr, i, ouvert)`.
+    let dessinerUn;
+    if (g === "m") {
+      // Le grand pas, ses semelles aux bouts de sa règle.
+      const largeurU = seul ? (compact ? 150 : aide.petit ? 140 : 175) : null;
+      const total = seul ? largeurU : Math.min(340, aide.petit ? 200 : 340);
+      const u = seul ? largeurU : total / (aide.n + r);
+      const x0 = (W - total) / 2;
+      const iw = u / 0.9;
+      const ih = iw * 361 / 368;
+      const yHaut = seul ? 0 : 24;
+      const yRegle = yHaut + ih * 0.975;
+      const hR = seul ? 20 : 14;
+      const {traits, nombres} = nombresDe();
+      H = yRegle + hR + (seul ? 16 : 4) + (seul ? 26 : 22);
+      const xDe = i => x0 + i * u;
+      const lDe = i => (r && i === n - 1 ? u * r : u);
+      dessinerUn = (gr, i, ouvert) => {
+        const x = xDe(i);
+        const l = lDe(i);
+        const pasVu = aide.regrouper ? !ouvert : true;
+        if (!(r && i === n - 1)) {
+          gr.appendChild(image("l11", x - iw * 0.05, yHaut, iw, ih, pasVu || mode !== "montre" ? {} : {opacity: 0.18}));
+          // « 1 m » entre ses jambes.
+          gr.appendChild(txt(x + l / 2, yHaut + ih * 0.86, pasVu || mode !== "montre" ? grandeT(i) : "?", {taille: seul ? 16 : u < 80 ? 11.5 : 13}));
+        } else {
+          // Le morceau : ce qui reste, sur sa règle, au bout des autres.
+          gr.appendChild(svg("rect", {x: x.toFixed(1), y: (yRegle - 22).toFixed(1), width: l.toFixed(1), height: 18, rx: 3, fill: "#eef5fd", stroke: BLEU_F, "stroke-width": 1.5, "stroke-dasharray": "4 2"}));
+          gr.appendChild(txt(x + l / 2, yRegle - 28, grandeT(i), {taille: 11.5}));
+        }
+        const regleVue = aide.regrouper ? true : ouvert;
+        if (regleVue || mode !== "montre") {
+          if (seul) regle(gr, x, yRegle, l, traits, {nombres, haut: hR});
+          else regle(gr, x, yRegle, l, Math.max(1, Math.round(10 * (l / u))), {haut: hR});
+          gr.appendChild(txt(x + l / 2, yRegle + hR + (seul ? 16 : 4) + 18, petiteT(i), {taille: seul ? 16 : u < 80 ? 11.5 : 13, couleur: BLEU_F}));
+        } else gr.appendChild(txt(x + l / 2, yRegle + 16, u < 70 ? "touche" : "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800}));
+        // (Un petit morceau, « 0,15 m », se touche quand même au doigt.)
+        const lt = Math.max(l, 62);
+        gr.insertBefore(svg("rect", {x: (x + l - lt).toFixed(1), y: 0, width: lt.toFixed(1), height: H, fill: "transparent"}), gr.firstChild);
+      };
+      if (!seul) {
+        // Le tout, au-dessus : « 3 m ».
+        const tout = r ? `${G.ecrire(BigInt(aide.n) * 1000n + reste)}${NB}${g}` : `${aide.n}${NB}${g}`;
+        dessinerUn.tete = d => {
+          d.appendChild(svg("path", {d: `M${x0} 21 v-6 h${total} v6`, fill: "none", stroke: ENC, "stroke-width": 2}));
+          d.appendChild(txt(x0 + total / 2, 11, tout, {taille: 14}));
+        };
+      }
+    } else if (g === "dm") {
+      // La main posée sur sa règle de 10 cm, de sa largeur.
+      const hh = compact ? 150 : 225;
+      const wi = hh * 202 / 417;
+      const x = (W - wi) / 2;
+      const px = x + wi * 0.02;
+      const pw = wi * 0.91;
+      const py = hh * 0.47;
+      H = hh + 4;
+      dessinerUn = (gr, i, ouvert) => {
+        gr.appendChild(svg("rect", {x: x.toFixed(1), y: 0, width: wi.toFixed(1), height: H, fill: "transparent"}));
+        gr.appendChild(image("l15-main", x, 0, wi, hh));
+        if (ouvert || mode !== "montre") {
+          regle(gr, px, py, pw, 10, {haut: 16});
+          gr.appendChild(svg("path", {d: `M${px.toFixed(1)} ${(py - 3).toFixed(1)} v-6 h${pw.toFixed(1)} v6`, fill: "none", stroke: ENC, "stroke-width": 2}));
+          gr.appendChild(svg("rect", {x: (px + pw / 2 - 19).toFixed(1), y: (py - 27).toFixed(1), width: 38, height: 17, rx: 4, fill: "#fff", opacity: 0.85}));
+          gr.appendChild(txt(px + pw / 2, py - 14, grandeT(0), {taille: 13}));
+          gr.appendChild(txt(px - 5, py + 13, "0", {taille: 12.5, couleur: "#4d3d00", ancre: "end"}));
+          gr.appendChild(txt(px + pw + 5, py + 13, petiteT(0), {taille: 14, couleur: BLEU_F, ancre: "start"}));
+        } else gr.appendChild(txt(px + pw + 8, py + 12, "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800, ancre: "start"}));
+      };
+    } else {
+      // Le terrain de foot et la règle qui le mesure, d'un bout à l'autre.
+      const l = compact ? 240 : 290;
+      const x = (W - l) / 2;
+      const iw = l * 600 / 560;
+      const ih = iw * 400 / 600;
+      const ix = x - iw * 20 / 600;
+      const iy = -ih * 17 / 400;
+      const yRegle = iy + ih * 383 / 400;
+      H = yRegle + 16 + 16 + 24;
+      dessinerUn = (gr, i, ouvert) => {
+        gr.appendChild(svg("rect", {x: x.toFixed(1), y: 0, width: l.toFixed(1), height: H, fill: "transparent"}));
+        gr.appendChild(image("l14", ix, iy, iw, ih));
+        gr.appendChild(svg("rect", {x: (x + l / 2 - 20).toFixed(1), y: (yRegle * 0.5 - 13).toFixed(1), width: 40, height: 18, rx: 4, fill: "#fff", opacity: 0.9}));
+        gr.appendChild(txt(x + l / 2, yRegle * 0.5, grandeT(0), {taille: 13}));
+        if (ouvert || mode !== "montre") {
+          regle(gr, x, yRegle, l, 100, {nombres: {tous: 10, pas: 1}, haut: 16});
+          gr.appendChild(txt(x + l / 2, yRegle + 16 + 16 + 18, petiteT(0), {taille: 16, couleur: BLEU_F}));
+        } else gr.appendChild(txt(x + l / 2, yRegle + 22, "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800}));
+      };
+    }
+    dessin.setAttribute("viewBox", `0 0 ${W} ${H.toFixed(1)}`);
+    function dessiner() {
+      dessin.textContent = "";
+      if (dessinerUn.tete) dessinerUn.tete(dessin);
+      for (let i = 0; i < n; i += 1) {
+        const gr = svg("g", {class: "barre", tabindex: mode === "montre" ? 0 : -1, role: mode === "montre" ? "button" : "img", "data-i": i});
+        dessinerUn(gr, i, etat[i]);
+        dessin.appendChild(gr);
+      }
+      if (seul || mode !== "montre") return;
+      const faits = aide.regrouper ? etat.filter(x => !x).length : etat.filter(Boolean).length;
+      somme.textContent = "";
+      if (faits) {
+        const texte = aide.regrouper ? `${faits} × ${petiteT(0)} = ${faits}${NB}${g}`
+          : etat.map((x, i) => (x ? petiteT(i) : null)).filter(Boolean).join(" + ");
+        somme.appendChild(el("span", "", texte));
+      }
+    }
+    if (mode !== "montre") {
+      if (aide.regrouper) etat.fill(false);
+      dessiner();
+      return null;
+    }
+    function toucher(i) {
+      if (i < 0 || etat[i] === !aide.regrouper) return;
+      etat[i] = !aide.regrouper;
+      dessiner();
+      if (etat.every(x => x === !aide.regrouper)) fini();
+    }
+    dessin.addEventListener("click", ev => {
+      const gr = ev.target.closest && ev.target.closest(".barre");
+      if (gr) toucher(Number(gr.getAttribute("data-i")));
+    });
+    dessin.addEventListener("keydown", ev => {
+      const gr = ev.target.closest && ev.target.closest(".barre");
+      if (gr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toucher(Number(gr.getAttribute("data-i"))); }
+    });
+    dessiner();
+    return enChaine(() => toucher(etat.findIndex(x => x !== !aide.regrouper)), () => etat.some(x => x !== !aide.regrouper), 380);
+  }
   function objetsFait(zone, aide, {mode = "montre", fini = () => {}} = {}) {
+    if (estLongueurFait(aide.grande, aide.petite)) return faitLongueur(zone, aide, {mode, fini});
     const G = gen();
     const r = aide.reste ? Number(String(aide.reste).replace(",", ".")) : 0;
     const n = aide.n + (r ? 1 : 0);
@@ -486,12 +677,26 @@
     // taille.)
     const zoneDe = zone.closest ? zone.closest(".zone") : null;
     const compact = Boolean(zoneDe && !zoneDe.classList.contains("montre"));
-    const hIcone = seul ? (g === "km" ? 0 : compact ? 60 : 96) : Math.min(compact ? 60 : 78, w * 0.95);
+    // (Retouches du 08/12/2026, remarque de Code : au petit iPhone, dans
+    // « À toi » de C1 et C2, la brique de l'outil fermé était toute petite,
+    // la vache se devinait à peine : le dessin, haut et étroit, se réduisait
+    // à la hauteur de l'écran. Un seul repère hors de la leçon : le repère
+    // à GAUCHE, en grand, ce qu'il contient à DROITE ; le dessin est large et
+    // bas, il garde sa taille.)
+    const cote = compact && seul && g !== "km";
+    const LC = 104;
+    // (`petit` : une leçon dont la question est haute, P2 « 1 m, c'est … fois
+    // 1 dm », C7 et son énoncé : le repère plus petit, l'aide tient entière
+    // au petit iPhone.)
+    const hIcone = cote ? 92 : seul ? (g === "km" ? 0 : compact ? 60 : aide.petit ? 70 : 96) : Math.min(compact ? 60 : aide.petit ? 44 : 78, w * 0.95);
     const hDessous = seul ? {regle: compact ? 36 : 74, mains: 74, doigts: 74, mm: compact ? 48 : 70, terrains: 118, gobelets: 52, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
     const yNom = hIcone + 18;
-    const yDessous = yNom + 10;
+    const yDessous = cote ? Math.max(8, (yNom - hDessous - 20) / 2) : yNom + 10;
     const yNombre = yDessous + hDessous + 20;
-    const H = yNombre + 10;
+    const H = cote ? Math.max(yNom, yNombre) + 10 : yNombre + 10;
+    // La colonne de ce qu'il contient : sous le repère, ou à sa droite.
+    const xD = x => (cote ? x + LC + 12 : x);
+    const wD = wi => (cote ? wi - LC - 12 : wi);
     const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
     const boite = el("div", "barres objets-fait");
     const dessin = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "metre fait", role: "img",
@@ -522,7 +727,7 @@
         if (seul) {
           regleFait(gr, x, y, wi, 100, {nombres: {tous: 10, pas: p === "mm" ? 10 : 1}});
           // La loupe : 1 cm, un petit doigt (ou 10 mm).
-          const t = p === "mm" ? "100 fois 1 cm, et 1 cm = 10 mm" : "entre deux petits traits : 1 cm, un petit doigt";
+          const t = p === "mm" ? "100 fois 1 cm, et 1 cm = 10 mm" : g === "hm" ? "entre deux petits traits : 1 m, un grand pas" : "entre deux petits traits : 1 cm, un petit doigt";
           if (!compact) gr.appendChild(txt(x + wi / 2, y + 50, carte().typo(t), {taille: 13, couleur: ENC, poids: 800}));
         } else regleFait(gr, x, y, wi * partiel, 10);
       } else if (sorte === "mains" || sorte === "doigts") {
@@ -531,7 +736,10 @@
         if (seul) {
           const wi1 = wi / 10;
           for (let j = 0; j < 10; j += 1) gr.appendChild(image(code, x + j * wi1, y, wi1, 36));
-          regleFait(gr, x, y + 38, wi, 10, {nombres: {tous: 1, pas: sorte === "mains" ? 10 : 1}, haut: 12});
+          // (Retouches du 08/12/2026, remarque de Code : sous les 10 mains,
+          // la règle comptait en cm, « 0 … 100 », pour « 1 m = 10 dm ».
+          // Elle compte les mains, comme les doigts : 0 … 10.)
+          regleFait(gr, x, y + 38, wi, 10, {nombres: {tous: 1, pas: 1}, haut: 12});
         } else regleFait(gr, x, y, wi * partiel, k);
       } else if (sorte === "mm") {
         regleFait(gr, x + 20, y + 4, wi - 40, 10, {nombres: {tous: 10, pas: 1}, haut: 30});
@@ -588,13 +796,14 @@
         // Avec `regrouper` : ce qu'il contient d'abord, le repère après.
         const iconePleine = aide.regrouper ? !ouvert : true;
         const dessousVu = aide.regrouper ? true : ouvert;
-        icone(gr, i, x, w, iconePleine || mode !== "montre");
-        if (!(g === "km" && seul)) gr.appendChild(txt(x + w / 2, yNom, (iconePleine || mode !== "montre") ? grandeT(i) : "?", {taille: seul ? 15 : w < 56 ? 12 : 14}));
+        const wI = cote ? LC : w;
+        icone(gr, i, x, wI, iconePleine || mode !== "montre");
+        if (!(g === "km" && seul)) gr.appendChild(txt(x + wI / 2, yNom, (iconePleine || mode !== "montre") ? grandeT(i) : "?", {taille: seul ? 15 : w < 56 ? 12 : 14}));
         if (dessousVu || mode !== "montre") {
-          dessous(gr, i, x, w);
-          gr.appendChild(txt(x + w / 2, yNombre, petiteT(i), {taille: seul ? 16 : w < 56 ? 11.5 : 14, couleur: BLEU_F}));
+          dessous(gr, i, xD(x), wD(w));
+          gr.appendChild(txt(xD(x) + wD(w) / 2, yNombre, petiteT(i), {taille: seul ? 16 : w < 56 ? 11.5 : 14, couleur: BLEU_F}));
         } else {
-          gr.appendChild(txt(x + w / 2, yDessous + hDessous / 2 + 8, w < 70 ? "touche" : "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800}));
+          gr.appendChild(txt(xD(x) + wD(w) / 2, yDessous + hDessous / 2 + 8, w < 70 ? "touche" : "touche-moi", {taille: 12, couleur: "#8ea1af", poids: 800}));
           if (g === "km" && seul) gr.appendChild(svg("path", {d: sentierFait(x, yDessous, w), fill: "none", stroke: "#e5d6b8", "stroke-width": 12, "stroke-linecap": "round"}));
         }
         dessin.appendChild(gr);

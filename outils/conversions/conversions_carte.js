@@ -86,6 +86,10 @@
     // autour du « × » devant une puissance de 10.)
     t = t.replace(new RegExp(`([⁰¹²³⁴⁵⁶⁷⁸⁹]) (?=(?:${UNITES_TEXTE})(?![\\wÀ-ÿ²³]))`, "g"), `$1${INSECABLE}`);
     t = t.replace(/(\d) × (?=10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/g, `$1${INSECABLE}×${INSECABLE}`);
+    // (Retouches du 08/12/2026, remarque de Code : « 2 × 300 cm » se coupait
+    // après « 2 × » aux petits écrans. Un produit de deux nombres ne se coupe
+    // jamais autour de son « × ».)
+    t = t.replace(/(\d) × (?=\d)/g, `$1${INSECABLE}×${INSECABLE}`);
     t = t.replace(/ ([?!:;»])/g, `${INSECABLE}$1`).replace(/« /g, `«${INSECABLE}`);
     // (Lot B3-1 : un nom de lieu ne se coupe pas à son trait d'union,
     // « Saint- / Paul » : le trait d'union insécable U+2011.)
@@ -432,23 +436,23 @@
       // que « Je valide » demande une fois sur trois.
       apprends: [
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "100", apres: "cm"},
-          consigne: "Un grand pas, c'est environ 1 m.\nTouche-le : la règle de 1 m se pose dessous.",
+          consigne: "Un grand pas, c'est environ 1 m.\nTouche-le : sa règle se pose dessous.",
           aide: {type: "objets", n: 1, grande: "m", petite: "cm", facteur: 100}, apres: ["1 m = 100 cm"],
-          legende: "Sous le grand pas, la règle de 1 m : 100 petits traits de 1 cm."},
+          legende: "Mon grand pas : la règle de 1 m, 100 cm."},
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "10", apres: "dm"},
-          consigne: "Touche le grand pas : combien de mains dessous ?",
+          consigne: "Touche le grand pas : sa règle se pose dessous.",
           aide: {type: "objets", n: 1, grande: "m", petite: "dm", facteur: 10}, apres: ["1 m = 10 dm"],
-          legende: "10 mains côte à côte : un grand pas.\n1 dm, c'est la largeur de ma main."},
+          legende: "La règle de 1 m a 10 cases de 1 dm.\n1 dm, c'est la largeur de ma main."},
         {etiquette: "Les longueurs", question: {avant: "1 dm =", reponse: "10", apres: "cm"},
-          consigne: "Touche la main : combien de petits doigts dessous ?",
+          consigne: "Touche la main : elle se pose sur la règle.",
           aide: {type: "objets", n: 1, grande: "dm", petite: "cm", facteur: 10}, apres: ["1 dm = 10 cm"],
-          legende: "10 petits doigts : la largeur de ma main.\n1 cm, c'est la largeur de mon petit doigt."},
+          legende: "Ma main couvre 10 cm de la règle.\n1 cm, c'est la largeur de mon petit doigt."},
         {etiquette: "Les longueurs", question: {avant: "1 cm =", reponse: "10", apres: "mm"},
           consigne: "Touche le petit doigt : je regarde 1 cm à la loupe.",
           aide: {type: "objets", n: 1, grande: "cm", petite: "mm", facteur: 10}, apres: ["1 cm = 10 mm"],
           legende: "1 mm : la plus petite graduation de ma règle."},
         {etiquette: "Les longueurs", question: {avant: "1 m =", reponse: "1 000", apres: "mm"},
-          consigne: "Touche le grand pas : la règle de 1 m se pose dessous.",
+          consigne: "Touche le grand pas : sa règle se pose dessous.",
           aide: {type: "objets", n: 1, grande: "m", petite: "mm", facteur: 1000}, apres: ["1 m = 1 000 mm"],
           legende: "100 centimètres de 10 mm chacun."},
         {etiquette: "Les longueurs", question: {avant: "1 km =", reponse: "1 000", apres: "m"},
@@ -1400,8 +1404,8 @@
           aide: {type: "numeration", sens: "moins", base: "g", titre: "Les masses"},
           legende: "Un grain de riz pèse environ 25 mg."},
         {etiquette: "Je vérifie", question: {avant: "1 m, c'est", reponse: "10", apres: "fois 1 dm"},
-          consigne: "Touche le mètre : il s'ouvre en décimètres.",
-          aide: {type: "barres", n: 1, grande: "m", petite: "dm", facteur: 10}, apres: ["1 m = 10 dm"],
+          consigne: "Touche le grand pas : sa règle se pose dessous.",
+          aide: {type: "objets", n: 1, grande: "m", petite: "dm", facteur: 10, petit: true}, apres: ["1 m = 10 dm"],
           legende: "Pas 100 fois : déci veut dire un dixième.\n1 dm est le dixième de 1 m."},
         // Lot « cohérence » (25/11) : ce que « Je valide » demande et que la leçon ne montrait pas.
         {etiquette: "Je vois", question: {avant: "1 hL =", reponse: "100", apres: "L"},
@@ -1427,8 +1431,8 @@
       aide: {outil: "glisse-unite", image: "echelle"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "1 dm =", reponse: "10", apres: "cm"},
-          consigne: "Touche le décimètre : il s'ouvre en centimètres.",
-          aide: {type: "barres", n: 1, grande: "dm", petite: "cm", facteur: 10}, apres: ["1 dm = 10 cm"],
+          consigne: "Touche la main : elle se pose sur la règle.",
+          aide: {type: "objets", n: 1, grande: "dm", petite: "cm", facteur: 10}, apres: ["1 dm = 10 cm"],
           legende: "Deux unités voisines : la plus grande vaut 10 fois l'autre."},
         {etiquette: "Je représente", question: {avant: "1 cm =", reponse: "0,1", apres: "dm"},
           relation: ["1 dm = 10 cm", "donc 1 cm est un dixième de dm"],
@@ -1466,8 +1470,8 @@
       aide: {outil: "glisse-unite", image: "echelle"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "1 hm =", reponse: "100", apres: "m"},
-          consigne: "Touche l'hectomètre : il s'ouvre en mètres.",
-          aide: {type: "barres", n: 1, grande: "hm", petite: "m", facteur: 100}, apres: ["1 hm = 100 m"],
+          consigne: "Un terrain de foot, c'est environ 1 hm.\nTouche-le : sa règle se pose dessous.",
+          aide: {type: "objets", n: 1, grande: "hm", petite: "m", facteur: 100}, apres: ["1 hm = 100 m"],
           legende: "Un tour de piste : 400 m, c'est 4 hm."},
         {etiquette: "Je représente", question: {avant: "1 L =", reponse: "1 000", apres: "mL"},
           relation: ["1 L = 10 dL = 100 cL", "et 1 cL = 10 mL"],
@@ -1566,8 +1570,8 @@
       aide: {outil: "glisse-unite", image: "relation"},
       apprends: [
         {etiquette: "Je vois", question: {avant: "2,15 m =", reponse: "215", apres: "cm"},
-          consigne: "Touche chaque morceau : il s'ouvre en centimètres.",
-          aide: {type: "barres", n: 2, reste: "0,15", grande: "m", petite: "cm", facteur: 100},
+          consigne: "2 grands pas et un morceau : touche chacun.",
+          aide: {type: "objets", n: 2, reste: "0,15", grande: "m", petite: "cm", facteur: 100},
           apres: ["100 cm + 100 cm + 15 cm", "= 215 cm"],
           legende: "2,15 m = 2 m 15 cm : le petit morceau, 0,15 m, c'est 15 cm."},
         {etiquette: "Je représente", question: {avant: "34 mm =", reponse: "3,4", apres: "cm"},
@@ -1633,10 +1637,10 @@
       aide: {outil: "ranger", image: "relation"},
       apprends: [
         {etiquette: "Je vois", question: {enonce: "Quelle mesure est la plus grande : 250 cm ou 3 m ?", avant: "3 m =", reponse: "300", apres: "cm"},
-          consigne: "Touche chaque mètre : il s'ouvre en centimètres.",
-          aide: {type: "barres", n: 3, grande: "m", petite: "cm", facteur: 100},
+          consigne: "Touche chaque grand pas : 100 cm dessous.",
+          aide: {type: "objets", n: 3, grande: "m", petite: "cm", facteur: 100, petit: true},
           apres: ["3 m = 300 cm", "250 cm < 300 cm"],
-          legende: "250 est plus grand que 3,\nmais 250 cm < 3 m."},
+          legende: "250 > 3, mais 250 cm < 3 m."},
         {etiquette: "Je représente", question: {enonce: "Range : 1 L ; 75 cL ; 0,9 L ; 800 mL", avant: "75 cL =", reponse: "750", apres: "mL"},
           consigne: "J'écris toutes les mesures en mL.",
           aide: {type: "glisse-unite", grandeur: "contenance", nombre: "75", de: "cL", vers: "mL", pale: false},
@@ -1730,7 +1734,15 @@
         {etiquette: "Je vérifie", question: {enonce: "Izmir achète 3 pains de 210 g et 2 bouteilles d'eau de 1,6 kg. Izmir trouve 3,83 kg en tout.", vraisemblable: true, reponse: "Oui"},
           consigne: "Est-ce vraisemblable ?",
           aide: {type: "schema", tout: "? kg", parts: ["3 × 210 g", "2 × 1,6 kg"], proportions: [1, 1]},
-          apres: ["630 g + 3,2 kg = 0,63 kg + 3,2 kg", "= 3,83 kg"]}
+          apres: ["630 g + 3,2 kg = 0,63 kg + 3,2 kg", "= 3,83 kg"]},
+        // (Retouches du 08/12/2026 : la leçon de Q2b, « deux étapes, le
+        // périmètre », ne montrait aucun périmètre. Le rectangle de son
+        // « À retenir » ; seule Q2b le montre, Q2 garde ses trois temps.)
+        {etiquette: "Je fais le tour", question: {enonce: "Une plate-bande rectangulaire de 3 m sur 45 cm. Quel est son périmètre ?", avant: "Périmètre :", reponse: "690", apres: "cm"},
+          consigne: "Touche : les côtés en cm.\nPérimètre : je fais le tour.",
+          aide: {type: "rect-q5", longueur: "3 m", largeur: "45 cm", apres: {longueur: "3 m = 300 cm", largeur: "45 cm"}},
+          apres: ["300 cm + 45 cm + 300 cm + 45 cm", "= 690 cm"],
+          legende: "Quatre côtés : deux longueurs et deux largeurs.\n2 × 300 cm + 2 × 45 cm = 690 cm."}
       ],
       retenir: "Je fais un schéma en barres, puis j'écris toutes les mesures dans la même unité.\nPour trouver le tout, j'ajoute. Pour trouver une partie ou un écart, j'enlève.",
       cahier: "Je recopie cela dans mon cahier.",
@@ -2048,7 +2060,7 @@
     ["C7", 19, "C7", {sortes: ["cocher", "comparer", "ranger"], trois: ["comparer"]}],
     ["C8", 20, "C8", {sortes: ["complement", "calcul"]}],
     ["D2", 21, "D2", {sortes: ["heure-mots", "lire", "mots-min"], trois: ["lire"], rares: ["quarts"]}],
-    ["Q2", 22, "Q2", {sortes: ["reunir", "partie", "comparer"], rares: ["balance"]}],
+    ["Q2", 22, "Q2", {montre: [0, 1, 2], sortes: ["reunir", "partie", "comparer"], rares: ["balance"]}],
     // Ceinture verte · CM2
     ["R7", 23, "R7", {sortes: ["calcul", "reporte", "fois"], choix: true}],
     ["R8", 24, "R8", {sortes: ["repere", "ranger"], hors: ["comparer"], coeur: 6}],
@@ -2096,7 +2108,7 @@
     // premier temps rappelle « 1 cm représente… ».)
     ["Q11", 54, "Q11", {sortes: ["inverse", "echelle"], rares: ["aire"], ex: "plan au 1/200"}],
     // Les cinq étoiles neuves (05/12/2026) : la seconde moitié d'une étape
-    ["Q2b", 55, "Q2", {montre: [2], retenir: "Le périmètre, c'est le tour de la figure : j'ajoute tous les côtés, dans la même unité.\nUn rectangle de 3 m sur 45 cm : 2 × 300 cm + 2 × 45 cm = 690 cm.\nEn deux étapes, je cherche d'abord la mesure qui manque.", sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
+    ["Q2b", 55, "Q2", {montre: [3, 2], retenir: "Le périmètre, c'est le tour de la figure : j'ajoute tous les côtés, dans la même unité.\nUn rectangle de 3 m sur 45 cm : 2 × 300 cm + 2 × 45 cm = 690 cm.\nEn deux étapes, je cherche d'abord la mesure qui manque.", sortes: ["perimetre", "deux"], nom: "Problèmes : deux étapes, le périmètre", court: "Deux étapes, le périmètre"}],
     ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
     ["D3b", 57, "D3", {montre: [2], sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
     ["P6b", 58, "P6", {montre: [2], sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
