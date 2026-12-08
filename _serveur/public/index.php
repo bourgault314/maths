@@ -208,8 +208,11 @@ try {
      Bonus à part, dans une pastille dorée. */
   .mondes { display: flex; flex-wrap: wrap; gap: 8px; }
   /* (Retouches du 08/12/2026 : les six ceintures de Défi conversions.) */
-  .ceintures-conv { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
-  .ceintures-conv svg, .insigne svg.ceinture-conv { display: block; flex: none; }
+  /* Toujours sur UNE ligne : au petit téléphone (360 px), les ceintures
+     rétrécissent un peu au lieu de passer à la ligne. */
+  .ceintures-conv { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 6px; max-width: 100%; }
+  .ceintures-conv svg { display: block; flex: 0 1 22px; min-width: 0; width: 22px; height: auto; }
+  .insigne svg.ceinture-conv { display: block; flex: none; }
   .monde-p { display: block; flex: 0 0 auto; overflow: visible; }
   /* Les trois coffres d'un niveau (lot « le chemin des coffres », 09/11/2026). */
   .coffres-niveau { display: inline-flex; gap: 2px; }
