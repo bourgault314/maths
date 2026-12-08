@@ -3167,7 +3167,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (part > 0) {
       const id = `mgcp${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
       const clip = creer("clipPath", {id});
-      clip.append(creer("rect", {x: "-3", y: "0", width: (70 * part).toFixed(2), height: "42"}));
+      // (Relecture Codex de #1404 : la part se prend sur la largeur PEINTE,
+      // de x = 2 à x = 62 ; pleine, tout le dessin.)
+      clip.append(creer("rect", part >= 1 ? {x: "-3", y: "0", width: "70", height: "42"} : {x: "2", y: "0", width: (60 * part).toFixed(2), height: "42"}));
       const defs = creer("defs", {});
       defs.append(clip);
       svg.append(defs);

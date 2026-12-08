@@ -54,7 +54,9 @@ function eleve(codes, depuis) {
 const jaune = CARTE.etoilesDuPalier(1).map(e => e.code);
 const orange = CARTE.etoilesDuPalier(2).map(e => e.code);
 const ETATS = {
-  Rania: eleve(jaune.slice(0, 7), -6),
+  // (Relecture Codex de #1404 : ses gains dans une semaine révolue — sinon,
+  // du vendredi au dimanche, la case dit « ↑ +1 étoile cette semaine ».)
+  Rania: eleve(jaune.slice(0, 7), -14),
   "Noé": eleve(jaune.concat(orange.slice(0, 3)), -12),
   Lou: eleve(jaune.slice(0, 2), -3),
   "Inès": eleve(jaune.slice(0, 4), -20)
@@ -184,10 +186,24 @@ async function detourner(page, url, journal) {
       neuf.on("pageerror", e => m.erreurs.push("espace neuf : " + String(e)));
       await neuf.goto(s.url + "/");
       await neuf.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
-      await neuf.waitForTimeout(800);
+      // (Relecture Codex de #1404 : on attend les six ceintures, pas un délai fixe.)
+      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] .ceintures-conv svg').length === 6, null, {timeout: 30000}).catch(() => {});
       m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); const svg = [...p.querySelectorAll(".ceintures-conv svg")]; return {texte: p.innerText, ceintures: svg.length, lignes: new Set(svg.map(x => Math.round(x.getBoundingClientRect().top))).size}; });
       if (SORTIE) await neuf.screenshot({path: path.join(SORTIE, `${format}-mon-espace-neuf.png`), fullPage: true});
       await ctx2b.close();
+
+      // 2 ter. Même élève, mais la lecture du parcours tombe en panne (500) :
+      // pas de « 0 étoile sur 63 » ni de ceintures vides (relecture Codex de #1404).
+      const ctx2c = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
+      await ctx2c.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
+      const panne = await ctx2c.newPage();
+      panne.on("pageerror", e => m.erreurs.push("espace en panne : " + String(e)));
+      await panne.route("**/api/parcours.php", route => route.fulfill({status: 500, contentType: "application/json", body: "{\"ok\":false}"}));
+      await panne.goto(s.url + "/");
+      await panne.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
+      await panne.waitForTimeout(2500);
+      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceintures-conv svg").length}; });
+      await ctx2c.close();
 
       // 3. L'appli, par le billet de Mon espace.
       const ctx3 = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
@@ -237,6 +253,8 @@ async function detourner(page, url, journal) {
     assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
     assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);
     assert.equal(m.porteNeuf.lignes, 1, `${format} : les 6 ceintures sur une seule ligne`);
+    assert.doesNotMatch(m.portePanne.texte, /étoile/, `${format} : lecture en panne, pas de « 0 étoile sur 63 »`);
+    assert.equal(m.portePanne.ceintures, 0, `${format} : lecture en panne, pas de ceintures vides`);
     assert.match(m.porte, /7 étoiles sur 63/, `${format} : Rania, 7 étoiles sur 63`);
     assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
     assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);

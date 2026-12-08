@@ -441,18 +441,19 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
   assert.match(page, /url: "prof\/splat-parcours\.js\?v=/, "même chose pour le moteur de SPLAT!");
   // Lot 8 : la lecture des jauges est dans lireJauges (la pose, à part).
   const bloc = page.slice(page.indexOf("  async function lireJauges"));
-  const lecture = bloc.indexOf("lireParcours(code, cle)");
+  const lecture = bloc.indexOf("lireParcours(code, cle");
   const chargement = bloc.indexOf("chargerMoteur(cle)");
   assert.ok(lecture > 0 && chargement > lecture,
     "70 ko de moteur ne se téléchargent qu'après avoir su qu'il y a quelque chose à afficher");
-  // Retouches du 08/12/2026 : seule exception, Défi conversions charge son
-  // moteur sans parcours pour montrer « 0 étoile sur 63 » et ses 6 ceintures.
-  assert.match(bloc, /const sansParcours = cle => cle === "defi-conversions";/,
-    "l'exception ne vaut que pour Défi conversions");
-  assert.match(bloc, /if \(!parcours\.some\(Boolean\) && !aLire\.some\(sansParcours\)\) return jauges;/,
-    "aucun parcours (et pas de Défi conversions) : on s'arrête avant le moteur");
-  assert.match(bloc, /parcours\[i\] \|\| sansParcours\(cle\) \? chargerMoteur\(cle\) : null/,
-    "un moteur par activité, et seulement pour celle qui a un parcours (ou Défi conversions)");
+  assert.match(bloc, /if \(!parcours\.some\(Boolean\)\) return jauges;/,
+    "aucun parcours : on s'arrête avant le moteur");
+  assert.match(bloc, /parcours\[i\] \? chargerMoteur\(cle\) : null/,
+    "un moteur par activité, et seulement pour celle qui a un parcours");
+  // Retouches du 08/12/2026 (relecture Codex de #1404) : l'élève neuf de Défi
+  // conversions, seulement sur un VRAI « pas de parcours », et à part.
+  assert.match(page, /const NEUVES = \["defi-conversions"\];/, "l'exception ne vaut que pour Défi conversions");
+  assert.match(page, /donnees\.ok === true && donnees\.existe === false && absents/, "une lecture en panne n'est pas un élève neuf");
+  assert.match(bloc, /NEUVES\.includes\(cle\) && absents\.has\(cle\)\) jaugeNeuve\(/, "le moteur de l'élève neuf se charge à part, sans être attendu");
 });
 
 // Lot 8 (retours du 31/10/2026) : la grille ne se remplit plus sous les yeux
@@ -470,7 +471,7 @@ test("la grille se montre d'un coup, jauges posées ; elle ne les attend qu'un i
   assert.ok(jour > 0 && jour < espace.indexOf('$("ecran-espace").hidden = false;'), "le bloc « Aujourd'hui » aussi");
   assert.doesNotMatch(espace, /await/, "afficherEspace n'attend rien : elle dessine ce qu'on lui donne");
   assert.match(page, /const ATTENTE_JAUGES = 1000;/);
-  assert.match(page, /const lecture = lireJauges\(donnees, code\)\.catch\(\(\) => \(\{\}\)\);/, "une lecture qui échoue rend « aucune jauge »");
+  assert.match(page, /const lecture = lireJauges\(donnees, code, auNeuf\)\.catch\(\(\) => \(\{\}\)\);/, "une lecture qui échoue rend « aucune jauge »");
   assert.match(page, /await Promise\.race\(\[pret, attendre\(ATTENTE_JAUGES\)\]\)/, "l'attente est plafonnée");
 });
 
@@ -534,7 +535,7 @@ function jouerHabillage({reponse, moteurCharge = true, applis = ["defi-tables"],
   assert.ok(debut > 0, "la page doit nommer les moteurs qu'elle charge");
   // Lot 8 : la lecture (lireJauges) ; lot B1 : puis une porte par activité
   // (porteDe), jouées ensemble comme le fait la page.
-  const ancre = page.indexOf("  async function lireJauges(donnees, code) {", debut);
+  const ancre = page.indexOf("  async function lireJauges(donnees, code", debut);
   assert.ok(ancre > debut, "la lecture des jauges suit les moteurs");
   const finLecture = page.indexOf("\n  }\n", ancre) + "\n  }".length;
   const debutPortes = page.indexOf("  // ======================================================== lot B1 : les portes");

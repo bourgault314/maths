@@ -213,6 +213,7 @@ try {
   .ceintures-conv { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 6px; max-width: 100%; }
   .ceintures-conv svg { display: block; flex: 0 1 22px; min-width: 0; width: 22px; height: auto; }
   .insigne svg.ceinture-conv { display: block; flex: none; }
+  .a-lire-seul { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .monde-p { display: block; flex: 0 0 auto; overflow: visible; }
   /* Les trois coffres d'un niveau (lot « le chemin des coffres », 09/11/2026). */
   .coffres-niveau { display: inline-flex; gap: 2px; }
@@ -1558,7 +1559,10 @@ try {
   // Correctif K1 : une activité dont la lecture est protégée par version
   // (Défi calcul, Anzan depuis les marches du Flash) annonce le format que lit son moteur, celui que la page
   // chargera (JAUGES, « version ») ; les autres ne disent rien, comme avant.
-  async function lireParcours(code, cle) {
+  // Retouches du 08/12/2026 (relecture Codex de #1404) : `absents`, s'il est
+  // donné, reçoit la clé quand le serveur répond VRAIMENT « pas de parcours »
+  // (ok, existe: false) — une avarie, elle, reste un simple null.
+  async function lireParcours(code, cle, absents) {
     try {
       const format = JAUGES[cle] && Number.isInteger(JAUGES[cle].version) ? {version: JAUGES[cle].version} : {};
       const reponse = await fetch("api/parcours.php", {
@@ -1569,6 +1573,7 @@ try {
       });
       if (!reponse.ok) return null;
       const donnees = await reponse.json().catch(() => null);
+      if (donnees && donnees.ok === true && donnees.existe === false && absents) absents.add(cle);
       if (!donnees || !donnees.ok || !donnees.existe || !donnees.parcours) return null;
       return donnees.parcours;
     } catch (_) { return null; }
@@ -1770,32 +1775,39 @@ try {
     return "";
   }
 
-  async function lireJauges(donnees, code) {
+  // Retouches du 08/12/2026 : Défi conversions montre ses six ceintures même
+  // à un élève qui n'a encore rien fait — SEULEMENT quand le serveur a dit
+  // « pas de parcours » (une lecture en panne ne montre pas « 0 étoile »), et
+  // À PART : son moteur se charge sans retenir les autres jauges ; la jauge
+  // arrive par `auNeuf(cle, jauge)` quand elle est prête (relecture Codex).
+  const NEUVES = ["defi-conversions"];
+  function jaugeNeuve(cle, donnees, auNeuf) {
+    chargerMoteur(cle).then(P => {
+      if (!P) return;
+      let neuve = null;
+      try { neuve = JAUGES[cle].lecteur(P, null, donnees.reglages || {}); } catch (_) { neuve = null; }
+      if (neuve) auNeuf(cle, neuve);
+    }).catch(() => {});
+  }
+
+  async function lireJauges(donnees, code, auNeuf) {
     const jauges = {};
     const aLire = (donnees.applis || [])
       .filter(appli => appli.disponible && appli.url && JAUGES[appli.cle])
       .map(appli => appli.cle);
     if (!aLire.length) return jauges;
-    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle)));
-    // (Retouches du 08/12/2026 : Défi conversions montre ses six ceintures
-    // même à un élève qui n'a encore rien fait.)
-    const sansParcours = cle => cle === "defi-conversions";
-    if (!parcours.some(Boolean) && !aLire.some(sansParcours)) return jauges;
+    const absents = new Set();
+    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
+    if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
+    if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
-    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] || sansParcours(cle) ? chargerMoteur(cle) : null)));
+    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
     // Lot S3 : la semaine, toutes applis ensemble, et les applis ouvertes.
     const aujourdhui = jourDeLAppareil();
     const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i]))};
     aLire.forEach((cle, i) => {
       const P = moteurs[i];
-      if (!P) return;
-      if (!parcours[i]) {
-        if (!sansParcours(cle)) return;
-        let neuve = null;
-        try { neuve = JAUGES[cle].lecteur(P, null, donnees.reglages || {}); } catch (_) { neuve = null; }
-        if (neuve) jauges[cle] = neuve;
-        return;
-      }
+      if (!parcours[i] || !P) return;
       let jauge = null;
       try { jauge = JAUGES[cle].lecteur(P, parcours[i], donnees.reglages || {}); } catch (_) { jauge = null; }
       let semaine = null;
@@ -1895,7 +1907,9 @@ try {
     if (part > 0) {
       const id = `mgcc${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
       const clip = creer("clipPath", {id});
-      clip.append(creer("rect", {x: "-3", y: "0", width: (70 * part).toFixed(2), height: "42"}));
+      // (Relecture Codex de #1404 : la part se prend sur la largeur PEINTE,
+      // de x = 2 à x = 62 ; pleine, tout le dessin.)
+      clip.append(creer("rect", part >= 1 ? {x: "-3", y: "0", width: "70", height: "42"} : {x: "2", y: "0", width: (60 * part).toFixed(2), height: "42"}));
       const defs = creer("defs", {});
       defs.append(clip);
       svg.append(defs);
@@ -1951,8 +1965,12 @@ try {
       const nom = document.createElement("span");
       nom.className = "insigne-nom";
       nom.textContent = texteCourt(c.nom);
-      insigne.append(dessinCeintureConv(c.couleur, {rempli: c.rempli, taille: 22}), nom);
-      insigne.setAttribute("aria-label", `Ceinture ${texteCourt(c.nom)}`);
+      // (Relecture Codex de #1404 : « Ceinture » dans le texte lu, caché à
+      // l'écran — un aria-label sur un span ne se lit pas partout.)
+      const lu = document.createElement("span");
+      lu.className = "a-lire-seul";
+      lu.textContent = "Ceinture ";
+      insigne.append(dessinCeintureConv(c.couleur, {rempli: c.rempli, taille: 22}), lu, nom);
       return insigne;
     }
     if (cle === "flash-anzan" && jauge.grade) {
@@ -2790,7 +2808,20 @@ try {
       // moi ») : l'activité part de maintenant. Une réouverture silencieuse
       // garde l'instant de l'onglet.
       if (!silencieux) noterGeste(Date.now());
-      const lecture = lireJauges(donnees, code).catch(() => ({}));
+      // (Retouches du 08/12/2026 : la jauge d'un élève neuf arrive à part ;
+      // elle complète le dernier dessin, ou attend le premier.)
+      const neuves = {};
+      let dessinees = null;
+      const avecNeuves = j => Object.assign({}, j || {}, neuves);
+      const auNeuf = (cle, jauge) => {
+        if (moi !== ouverture || lireCode() !== code) return;
+        neuves[cle] = jauge;
+        if (!dessinees) return;
+        dessinees = avecNeuves(dessinees);
+        afficherEspace(donnees, code, dessinees);
+        garderCopie(code, donnees, dessinees);
+      };
+      const lecture = lireJauges(donnees, code, auNeuf).catch(() => ({}));
       // Correctif B3 (relecture Codex, point 10) : au retour dans l'onglet, une
       // réponse qui CHANGE la liste du jour de la copie (« Aucun » reçu, une
       // autre liste) s'applique et se garde tout de suite, avec les jauges de
@@ -2807,12 +2838,13 @@ try {
         : Promise.all([lecture, surveillerDirect(code)]).then(([lues]) => lues);
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, jauges || {});
-      if (jauges) { garderCopie(code, donnees, jauges); return; }
+      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {});
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, tardives);
-      garderCopie(code, donnees, tardives);
+      dessinees = avecNeuves(tardives);
+      afficherEspace(donnees, code, dessinees);
+      garderCopie(code, donnees, dessinees);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");
