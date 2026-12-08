@@ -1952,6 +1952,13 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
 .pcarte .face { background: #fff; border: .15625rem solid #9fbbd0; transform: rotateY(180deg); padding: .1875rem; text-align: center; }
 .pcarte.ouverte .dos, .pcarte.trouvee .dos { transform: rotateY(-180deg); }
 .pcarte.ouverte .face, .pcarte.trouvee .face { transform: rotateY(0deg); }
+/* (Retour de Code, 08/12 : dans WebKit, backface-visibility ne cachait pas la
+   face retournée — toutes les cartes fermées montraient leur texte en miroir.
+   La face fermée et le dos ouvert se cachent donc aussi par visibility, à mi-
+   retournement, quand la carte est de profil.) */
+.pcarte .face { visibility: hidden; transition: transform .35s ease, visibility 0s linear .175s; }
+.pcarte.ouverte .face, .pcarte.trouvee .face { visibility: visible; }
+.pcarte.ouverte .dos, .pcarte.trouvee .dos { visibility: hidden; transition: transform .35s ease, visibility 0s linear .175s; }
 .pcarte.trouvee { cursor: default; }
 .pcarte.trouvee .face { border-color: var(--green); background: var(--green-soft); }
 .pcarte.rate .face { border-color: var(--red); background: var(--red-soft); }

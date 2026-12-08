@@ -463,6 +463,10 @@ async function jouerPaires(page, carnet, nom) {
   const sortes = await page.evaluate(() => [...document.querySelectorAll(".pcarte")].map(b => (b.classList.contains("objet") ? "o" : "m")));
   const defauts = [];
   if (n < 10 || n > 16 || n % 2) defauts.push(`${n} cartes (de 10 à 16 attendues)`);
+  // (Retour de Code, 08/12 : dans WebKit, les cartes fermées montraient leur
+  // face en miroir. Une carte fermée ne laisse voir que son dos.)
+  const visibles = await page.evaluate(() => [...document.querySelectorAll(".pcarte:not(.ouverte):not(.trouvee) .face")].filter(f => getComputedStyle(f).visibility !== "hidden").length);
+  if (visibles) defauts.push(`${visibles} carte(s) fermée(s) dont la face se voit`);
   const trouvee = i => page.evaluate(k => document.querySelectorAll(".pcarte")[k].classList.contains("trouvee"), i);
   let premiere = true;
   for (let i = 0; i < n; i += 1) {
