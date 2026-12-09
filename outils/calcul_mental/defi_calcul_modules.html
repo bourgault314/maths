@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261209-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261209-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261209-1"></script>
+  <script src="./defi_calcul_core.js?v=20261209-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261209-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261209-2"></script>
   <script>
     (() => {
       "use strict";
@@ -3319,6 +3319,73 @@
           taille -= 2;
           expression.style.fontSize = `${taille}px`;
         }
+        // (Lot 3e-B : un long calcul de 3e — « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 +
+        // 1) = (𝑥 + 5)(□𝑥 □) », « En 7 : 2, la 1re part vaut 147. Le total
+        // vaut □. » — ne tenait pas à 18 px au téléphone et sortait du cadre.
+        // Il passe à la ligne à un endroit naturel, comme au cahier (avant
+        // le dernier « = », après une phrase, avant « → », après « , »
+        // devant « c'est »), et reprend sa taille ; s'il ne tient toujours
+        // pas, il descend encore, pixel par pixel, jusqu'à 14 px.)
+        if (largeur() <= place || !couperCalcul(expression)) {
+          while (taille > 14 && largeur() > place) {
+            taille -= 1;
+            expression.style.fontSize = `${taille}px`;
+          }
+          return;
+        }
+        expression.style.fontSize = "";
+        taille = parseFloat(window.getComputedStyle(expression).fontSize);
+        while (taille > 18 && largeur() > place) {
+          taille -= 2;
+          expression.style.fontSize = `${taille}px`;
+        }
+        while (taille > 14 && largeur() > place) {
+          taille -= 1;
+          expression.style.fontSize = `${taille}px`;
+        }
+      }
+      // L'endroit où couper un long calcul en deux lignes ; false s'il n'y
+      // en a pas (ou s'il est déjà coupé). Les deux lignes restent dans la
+      // même boîte : les cases ne changent pas.
+      function couperCalcul(expression) {
+        if (expression.querySelector(".dc-ligne")) return false;
+        const textes = [...expression.childNodes].filter(n => n.nodeType === 3);
+        const B = "[ \u00a0\u202f]";
+        // [motif, garder avant (caractères du motif laissés en fin de
+        // ligne), pris de la fin ?]
+        const FACONS = [
+          [new RegExp(`\\.${B}+(?=\\S)`), 1, false],
+          [new RegExp(`,${B}+(?=c’est)`), 1, false],
+          [new RegExp(`${B}+(?=→)`), 0, false],
+          [new RegExp(`${B}+(?==)`, "g"), 0, true]
+        ];
+        for (const [motif, garde, fin] of FACONS) {
+          const ordre = fin ? [...textes].reverse() : textes;
+          for (const noeud of ordre) {
+            const t = noeud.textContent;
+            const trouves = [...t.matchAll(new RegExp(motif.source, "g"))];
+            if (!trouves.length) continue;
+            const m = fin ? trouves[trouves.length - 1] : trouves[0];
+            // (Pas de coupure au tout début ni à la toute fin.)
+            if (noeud === textes[0] && !t.slice(0, m.index).trim() && !noeud.previousSibling) continue;
+            const apres = document.createTextNode(t.slice(m.index + m[0].length));
+            noeud.textContent = t.slice(0, m.index + garde);
+            noeud.after(apres);
+            // Deux lignes, chacune d'un seul tenant (les cases y passent
+            // telles quelles, avec leur toucher).
+            const enfants = [...expression.childNodes];
+            const lignes = [enfants.slice(0, enfants.indexOf(apres)), enfants.slice(enfants.indexOf(apres))].map(morceaux => {
+              const ligne = document.createElement("span");
+              ligne.className = "dc-ligne";
+              ligne.append(...morceaux);
+              return ligne;
+            });
+            expression.append(...lignes);
+            expression.classList.add("dc-deux-lignes");
+            return true;
+          }
+        }
+        return false;
       }
 
       // (Lot 5e-C2b : la police du 𝑥 rond, SplatLettres, arrive après le

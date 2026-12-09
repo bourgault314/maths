@@ -57,7 +57,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
       calculs.forEach(c => {
         const phrase = CORE.methodeExemple(c, cle);
         assert.ok(phrase, `${cle} ${c.texte} : une phrase`);
-        assert.doesNotMatch(phrase, /undefined|NaN|null|\$\{|dernier chiffre/, `${cle} ${c.texte} : ${phrase}`);
+        assert.doesNotMatch(phrase, /undefined|NaN|\bnull\b|\$\{|dernier chiffre/, `${cle} ${c.texte} : ${phrase}`); // (lot 3e-B : « la paire nulle » est un mot, pas null)
         // La phrase est faite sur le calcul : elle dit sa réponse.
         // (Lot « les fractions de 6e » : une réponse en fraction, « 3 ÷ 7 = □/□ » → 3/7.)
         // (Lot V2b : un encadrement, « 5 < 28/5 < 6 », ses deux entiers.)
@@ -69,7 +69,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
         // une phrase de la 3e peut enchaîner les égalités — « … = 8,4 × 10⁻¹ × 10⁻² = 8,4 × 10⁻³ » : le membre de droite suffit.)
         else if (CORE.enPlusieursCases(c)) {
           const plein = c.attendus.reduce((t, v, i) => t.replace(/\^?□/, m => (m[0] === "^" ? (v === 1 ? "" : String(v)).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]) : CORE.caseSignee(c.texte, i) ? `${v < 0 ? "−" : "+"} ${Math.abs(v)}` : espaces(CORE.formaterNombre(v)))), espaces(c.texte)); /* (lot 4e-B2 : « □𝑥 + (□) », une case négative) */
-          assert.ok(espaces(phrase).includes(plein) || (/^(X5|X6|X7|M14)$/.test(c.module) && espaces(phrase).includes(`= ${plein.split(" = ").slice(1).join(" = ")}.`)), `${cle} ${c.texte} : ${phrase}`);
+          assert.ok(espaces(phrase).includes(plein) || espaces(phrase).includes(plein.replace(/(^|[ (−+])1𝑥/gu, "$1𝑥")) /* (lot 3e-B : la case vaut −1, la phrase écrit « −𝑥 + 7 ») */ || espaces(phrase).endsWith(`je tape ${c.attendus.map(v => espaces(CORE.formaterNombre(v))).join(", ")}.`) /* (lot 3e-B : « 𝑥² − 4. Dans les cases, je tape 1, 0, −4. ») */ || (cle === "P5-1" && c.attendus.every(v => new RegExp(`= ${espaces(CORE.formaterNombre(v))}(?!\\d|,\\d)`).test(espaces(phrase)))) /* (lot 3e-B : le ratio, « 4 × 6 = 24, 1 × 6 = 6, 5 × 6 = 30 ») */ || (/^(X5|X6|X7|M14)$/.test(c.module) && espaces(phrase).includes(`= ${plein.split(" = ").slice(1).join(" = ")}.`)) || (CORE.niveauDe(cle).niveau.palier === 9 && / ; 𝑥 = /u.test(espaces(c.texte)) && c.attendus.every(v => new RegExp(`𝑥 = ${espaces(CORE.formaterNombre(v)).replace("-", "−")}(?!\\d|,\\d)`, "u").test(espaces(phrase)))) /* (lot 3e-B : « 𝑥 = □ ou 𝑥 = □ », les deux solutions dans la phrase, « 𝑥 = −3 ou 𝑥 = 3 » ou « 3𝑥 − 3 = 0, 𝑥 = 1 ; ou … 𝑥 = 6 ») */, `${cle} ${c.texte} : ${phrase}`);
         }
         // (Lot 3e-A : l'exposant cherché, « 1/64 = 4^□ », se lit en exposant, « 4⁻³ ».)
         else if (/\^□/.test(c.texte)) assert.ok(espaces(phrase).includes(String(c.reponse).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])), `${cle} ${c.texte} : ${phrase}`);
@@ -247,12 +247,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-1/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261209-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-2/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261209-2/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$|^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$|^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -327,5 +327,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261209-1/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261209-2/);
 });

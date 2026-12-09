@@ -161,17 +161,17 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 3e-A « Fractions et diviseurs », « Puissances », « Notation scientifique »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 3e » — « La 3e · 0 étoile sur 7 », les trois lignes`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 3e » — « La 3e · 0 étoile sur 20 » (lot 3e-B), les trois premières lignes`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: NEUF});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-3e`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 3e · 0 étoile sur 7/, porteur);
+        assert.match(porteur, /La 3e · 0 étoile sur 20/, porteur);
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Fractions et diviseurs[\s\S]*Puissances[\s\S]*Notation scientifique/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 7);
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 20); // (lot 3e-B : 20)
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
       await large(s.p);

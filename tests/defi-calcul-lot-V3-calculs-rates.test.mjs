@@ -73,6 +73,13 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
     const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: "7",
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
     const [lu] = P.ratesDe(p.rates);
+    // (Lot 3e-B : le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 +
+    // 1) = (𝑥 + 5)(□𝑥 □) », a plus de 39 morceaux : il est gardé sans son
+    // texte, comme prévu — l'étoile, la réponse donnée et la bonne restent.)
+    if (calcul.module === "L2" && calcul.forme === "fa-apparent") {
+      if (!lu || lu.texte !== "" || lu.attendue !== CORE.ecrireReponse(calcul, calcul.reponse)) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+      return;
+    }
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
@@ -234,7 +241,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261209-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261209-2"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {

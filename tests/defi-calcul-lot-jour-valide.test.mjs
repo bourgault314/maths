@@ -180,5 +180,5 @@ test("la page du professeur nomme chaque étage du collège (l'onglet de la gril
 test("les copies du serveur sont identiques ; le cache de la page est monté", () => {
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261209-1"/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261209-2"/);
 });

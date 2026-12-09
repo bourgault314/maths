@@ -4823,7 +4823,12 @@
     "augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse",
     // Lot 3e-A (08/12/2026) : l'exposant négatif écrit en exposant
     // (« 10⁻³ », « 2⁻³ = 1/□ »).
-    "⁻"]);
+    "⁻",
+    // Lot 3e-B (09/12/2026) : les équations à deux solutions (« 𝑥² = 49 ;
+    // 𝑥 = □ ou 𝑥 = □ »), le taux d'évolution (« De 80 à 68, c’est une
+    // baisse de □ %. »), le ratio (« 60 partagé en 1 : 2 : 3 → □, □ et □ »,
+    // « En 2 : 3, la 1re part vaut 12. La 2e vaut □. », « Le total vaut □. »).
+    "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -5020,11 +5025,16 @@
   // la fraction 7/3.
   // (Lot 4e-B1 : « □ < √17 < □ » aussi, « 4 et 5 ».)
   const ENCADREMENT_RATE = /^□ < (?:\d+\/\d+|√\d+) < □$/;
+  // (Lot 3e-B : « 𝑥² = 49 ; 𝑥 = □ ou 𝑥 = □ » se relit « 𝑥 = −7 ou 𝑥 =
+  // 7 », « 60 partagé en 1 : 2 : 3 → □, □ et □ » se relit « 10, 20 et
+  // 30 » : ce qui suit le « ; » ou la flèche.)
   function modeleDeCases(texte) {
     const t = String(texte || "").replace(/[\u00a0\u202f]/g, " ");
     const n = (t.match(/□/g) || []).length;
     if (n < 2 || /□\/□/.test(t)) return null;
     if (ENCADREMENT_RATE.test(t)) return "□ et □";
+    const fin = / → (.*)$/.exec(t) || / ; (𝑥 = .* ou 𝑥 = .*)$/u.exec(t);
+    if (fin && (fin[1].match(/□/g) || []).length === n) return fin[1];
     const cotes = t.split(" = ").filter(cote => (cote.match(/□/g) || []).length === n);
     return cotes.length === 1 ? cotes[0] : null;
   }

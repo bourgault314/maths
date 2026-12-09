@@ -56,7 +56,7 @@ const casDe = (cle, c) => CORE.axesTentative(cle, c).filter(a => a.startsWith("c
 // ------------------------------------------------------------- les places
 
 test("les places : D14-2, F15-2 et L2-6 construites dans des places réservées ; la table de la progression ne change pas (version 19)", () => {
-  [["D14", 2, 1, 3], ["F15", 2, 1, 3], ["L2", 6, 4, 10]] /* (lot CP « Jusqu’à 20 » : F15-3, L2-9, L2-10 réservées pour la 3e) */.forEach(([id, n, r, total]) => {
+  [["D14", 2, 1, 3], ["F15", 3, 0, 3], ["L2", 10, 0, 10]] /* (lot 3e-B : F15-3, L2-7 à L2-10 construites) */ /* (lot CP « Jusqu’à 20 » : F15-3, L2-9, L2-10 réservées pour la 3e) */.forEach(([id, n, r, total]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
     assert.equal(P.NIVEAUX[id], total, `${id} : la taille de la progression`);

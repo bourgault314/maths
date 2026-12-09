@@ -136,6 +136,43 @@ function verifier(c) {
     const n = BigInt(m[1]);
     return {ok: b === a + 1n && a * a < n && n < b * b, detail: `${a} < √${n} < ${b}`};
   }
+  // (Lot 3e-B : le taux d'évolution — « De 80 à 68, c'est une baisse de
+  // □ %. » : 80 × (1 − □/100) = 68.)
+  // (Le « □ % » est déjà lu « (□/100) », plus haut.)
+  if ((m = s.match(/^De ([\d.]+) à ([\d.]+), c'est une (hausse|baisse) de \(□\/100\)\.$/))) {
+    const t = Q.of(cases[0]);
+    const ok = Q.of(m[1]).mul(Q.of(1).add(m[3] === "hausse" ? t.div(Q.of(100)) : t.div(Q.of(100)).neg())).eq(Q.of(m[2])) && t.n > 0n;
+    return {ok, detail: `${m[1]} → ${m[2]} : ${m[3]} de ${t} %`};
+  }
+  // (Lot 3e-B : le ratio — « 60 partagé en 1 : 2 : 3 → □, □ et □ » : des
+  // parts proportionnelles aux nombres du ratio, qui font le total ; « En
+  // 2 : 3, la 1re part vaut 12. La 2e vaut □. », « … Le total vaut □. ».)
+  if ((m = s.match(/^(\d+) partagé en ([\d : ]+) → (.*)$/))) {
+    const ratio = m[2].split(" : ").map(x => Q.of(x));
+    // (« 30 partagé en 2 : 3 → □ et 18 » : la leçon montre une part.)
+    const vals = [...cases];
+    const parts = m[3].split(/, | et /).map(t => Q.of(t === "□" ? vals.shift() : t));
+    const somme = ratio.reduce((u, v) => u.add(v), Q.of(0));
+    const ok = parts.length === ratio.length && parts.every((x, i) => x.mul(somme).eq(Q.of(m[1]).mul(ratio[i])));
+    return {ok, detail: `${m[1]} en ${m[2]} : ${parts.join(", ")}`};
+  }
+  if ((m = s.match(/^En (\d+) : (\d+), la (1re|2e) part vaut (\d+)\. (La 1re|La 2e|Le total) vaut □\.$/))) {
+    const ratio = [Q.of(m[1]), Q.of(m[2])];
+    const connue = m[3] === "1re" ? 0 : 1;
+    const unite = Q.of(m[4]).div(ratio[connue]);
+    const voulu = m[5] === "Le total" ? unite.mul(ratio[0].add(ratio[1])) : unite.mul(ratio[m[5] === "La 1re" ? 0 : 1]);
+    const ok = voulu.eq(Q.of(cases[0])) && !(m[5] === `La ${m[3]}`);
+    return {ok, detail: `${m[0]} : ${voulu}`};
+  }
+  // (Lot 3e-B : deux solutions — « x² = 49 ; x = □ ou x = □ », « (x + 5)(x
+  // − 2) = 0 ; x = □ ou x = □ » : les deux cases vérifient l'équation, et
+  // sont différentes — une équation du second degré n'en a pas d'autre.)
+  if ((m = s.match(/^(.*) ; x = □ ou x = □$/))) {
+    const [g, d] = m[1].split(" = ");
+    const [x1, x2] = cases.map(v => Q.of(v));
+    const ok = cases.length === 2 && !x1.eq(x2) && [x1, x2].every(xv => evaluer(g, xv).eq(evaluer(d, xv)));
+    return {ok, detail: `x = ${x1} ou x = ${x2}`};
+  }
   // Une équation : « 4x = 7 ; x = □/□ ».
   if ((m = s.match(/^(.*) ; x = (.*)$/))) {
     const [g, d] = m[1].split(" = ");
@@ -175,9 +212,12 @@ function verifier(c) {
     const faux = membres.slice(1).find(m => !evaluer(g).eq(evaluer(m)));
     return {ok: !faux, detail: faux ? `${g} contre ${faux}` : "chaîne"};
   }
-  // Une identité en 𝑥 : vraie pour six valeurs.
+  // Une identité en 𝑥 : vraie pour six valeurs. (Lot 3e-B : un quotient,
+  // « 12x³ ÷ (6x²) », n'a pas de valeur en 0 — cinq valeurs alors.)
   if (/x/.test(s)) {
-    const faux = VALEURS_X.find(x => !evaluer(g, x).eq(evaluer(d, x)));
+    const essais = VALEURS_X.filter(x => { try { evaluer(g, x); evaluer(d, x); return true; } catch (e) { if (/division par 0/.test(e.message)) return false; throw e; } });
+    if (essais.length < 5) return {ok: false, detail: "trop peu de valeurs"};
+    const faux = essais.find(x => !evaluer(g, x).eq(evaluer(d, x)));
     return {ok: !faux, detail: faux ? `faux pour x = ${faux}` : "identité"};
   }
   const ok = evaluer(g).eq(evaluer(d));

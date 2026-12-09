@@ -108,13 +108,25 @@ function ecritureB2(texte, calcul) {
   const t = blanc(texte);
   const nb = x => valeurDe(x);
   let m;
+  // (Lot 3e-B : « 𝑥 = 12 ou 𝑥 = −12 », les deux solutions de l'équation.)
+  if ((m = t.match(/^𝑥 = ([−\d ,]+) ou 𝑥 = ([−\d ,]+)$/u)) && Array.isArray(calcul.attendus)) {
+    const lues = [m[1], m[2]].map(x => nb(x.replace("−", "-"))).sort((u, w) => u - w);
+    const voulues = [...calcul.attendus].sort((u, w) => u - w);
+    return lues.every((v, i) => Math.abs(v - voulues[i]) < 1e-9);
+  }
+  // (Lot 3e-B : « De 40 à 30, c’est une baisse de 25 %. » — le taux retrouvé.)
+  if ((m = /^De ([\d ,]+) à ([\d ,]+), c’est une (hausse|baisse) de ([\d ,]+) %\.$/.exec(t))) return proches(nb(m[1]) * (m[3] === "hausse" ? 100 + nb(m[4]) : 100 - nb(m[4])) / 100, nb(m[2]));
   if ((m = /^× ([\d ,]+) → ([\d ,]+) %$/.exec(t))) return proches(nb(m[1]) * 100, nb(m[2]));
   if ((m = /^× ([\d ,]+) : (hausse|baisse) de ([\d ,]+) %$/.exec(t))) return proches(nb(m[1]) * 100, m[2] === "hausse" ? 100 + nb(m[3]) : 100 - nb(m[3]));
   if ((m = /^([\d ,]+) (augmenté|diminué) de ([\d ,]+) % = ([\d ,]+)$/.exec(t))) return proches(nb(m[1]) * (m[2] === "augmenté" ? 100 + nb(m[3]) : 100 - nb(m[3])) / 100, nb(m[4]));
-  if ((m = /^(\d+)𝑥 = (.+) = ([−\d ,]+)$/.exec(t))) {
-    const [milieu, fin] = [evaluer(m[2]), evaluer(m[3])];
+  // (Lot 3e-B : un coefficient négatif, « −9𝑥 = −70 − 20 = −90 », et 𝑥²,
+  // « 𝑥² = 49 + 15 = 64 » — deux solutions opposées, leur carré.)
+  if ((m = /^(−?\d*)𝑥(²?) = (.+) = ([−\d ,]+)$/.exec(t))) {
+    const [milieu, fin] = [evaluer(m[3]), evaluer(m[4])];
     if (milieu === null || fin === null) return null;
-    return proches(milieu, fin) && (!Number.isFinite(Number(calcul && calcul.reponse)) || proches(Number(m[1]) * Number(calcul.reponse), fin));
+    const a = m[1] === "" ? 1 : m[1] === "−" ? -1 : Number(m[1].replace("−", "-"));
+    const r = Array.isArray(calcul && calcul.reponse) ? Number(calcul.reponse[0]) : Number(calcul && calcul.reponse);
+    return proches(milieu, fin) && (!Number.isFinite(r) || proches(a * (m[2] ? r * r : r), fin));
   }
   return null;
 }
@@ -161,7 +173,22 @@ function phraseVraie(texte, calcul) {
   // (Lot 5e-C2b : le calcul littéral — « 6𝑥 + 𝑥 = 7𝑥 », « 3 × 2𝑥 = 6𝑥 »,
   // « 3𝑥 + 5𝑥 = (3 + 5)𝑥 = 8𝑥 » : vraie pour 𝑥 = 2 et pour 𝑥 = 3.)
   if (/𝑥/u.test(t) && / = /.test(t) && !/;|Pour/.test(t)) {
-    const pour = x => t.split(" = ").map(cote => evaluer(cote.replace(/(\d|\))𝑥/gu, "$1 × 𝑥").replace(/𝑥/gu, `(${x})`).replace(/(\d)\(/g, "$1 × (")));
+    // (Lot 3e-B : une case signée remplie d'un positif, « (𝑥 5)² », se lit
+    // « (𝑥 + 5)² » ; une parenthèse au carré, « (𝑥 − 5)² », est la
+    // parenthèse fois elle-même ; « (𝑥 + 2)(𝑥 − 2) », le produit.)
+    const signee = t.replace(/([𝑥²³)]) (\d)/gu, "$1 + $2");
+    const carres = u => {
+      let k;
+      while ((k = u.search(/\)[²³]/u)) >= 0) {
+        let n = 0, j = k;
+        for (; j >= 0; j -= 1) { if (u[j] === ")") n += 1; if (u[j] === "(") n -= 1; if (n === 0) break; }
+        if (j < 0) return u;
+        const g = u.slice(j, k + 1);
+        u = u.slice(0, j) + `(${u[k + 1] === "²" ? `${g} × ${g}` : `${g} × ${g} × ${g}`})` + u.slice(k + 2);
+      }
+      return u;
+    };
+    const pour = x => signee.split(" = ").map(cote => evaluer(carres(cote.replace(/(\d|\))𝑥/gu, "$1 × 𝑥").replace(/𝑥/gu, `(${x})`).replace(/(\d)\(/g, "$1 × (").replace(/\)\(/g, ") × ("))));
     const deux = [pour(2), pour(3)];
     if (deux.flat().some(v => v === null)) return null;
     return deux.every(membres => membres.every(v => proches(v, membres[0])));
@@ -213,7 +240,10 @@ function verifierDessins(cle, calcul, ecris) {
   svgs.forEach((svg, k) => assert.equal(viewBox(svg), taille, `${cle} ${calcul.texte} : le dessin ${k} a la taille du premier`));
   const revele = AIDES.dessinerImage(ecris.solution.image);
   assert.equal(viewBox(revele), taille, `${cle} ${calcul.texte} : la réponse donnée a la même taille`);
-  assert.equal(vertsDe(svgs[0]), 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
+  // (Lot 3e-B : « J'enlève 4 de chaque côté : » est une consigne écrite en vert,
+  // comme sur la planche des équations — ce n'est pas un morceau trouvé.)
+  const consignesVertes = (svgs[0].match(/de chaque côté :/g) || []).length * 2;
+  assert.equal(vertsDe(svgs[0]) - consignesVertes, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
   svgs.forEach((svg, k) => {
     if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} ${calcul.texte} : le dessin ${k} perd un morceau trouvé`);
@@ -297,8 +327,13 @@ function verifierEcris(cle, tire, lecon) {
     // (Lot 5e-B2 : « 56 = □ × □ », les deux cases s'échangent — une étape
     // trouve l'une des deux, la dernière la seconde.)
     if (CORE.enProduit(calcul)) assert.ok(ecris.etapes.some(e => calcul.attendus.includes(e.reponse)), `${nom} : une étape trouve une case`);
-    else assert.ok(ecris.etapes.some(e => e.reponse === calcul.attendus[0]), `${nom} : une étape trouve la première case`);
-    assert.equal(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.attendus[calcul.attendus.length - 1], `${nom} : la dernière étape donne la dernière case`);
+    // (Lot 3e-B : « 𝑥 = □ ou 𝑥 = □ », les cases dans n'importe quel ordre —
+    // les étapes trouvent les deux solutions, la dernière en donne une.)
+    else if (calcul.cases && calcul.cases.ordre === "libre") {
+      calcul.attendus.forEach(v => assert.ok(ecris.etapes.some(e => e.reponse === v), `${nom} : une étape trouve ${v}`));
+      assert.ok(calcul.attendus.includes(ecris.etapes[ecris.etapes.length - 1].reponse), `${nom} : la dernière étape donne une case`);
+    } else assert.ok(ecris.etapes.some(e => e.reponse === calcul.attendus[0]), `${nom} : une étape trouve la première case`);
+    if (!(calcul.cases && calcul.cases.ordre === "libre")) assert.equal(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.attendus[calcul.attendus.length - 1], `${nom} : la dernière étape donne la dernière case`);
     assert.deepEqual(ecris.reponse, calcul.reponse, nom);
   } else {
     assert.ok(CORE.memeNombre(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.reponse), `${nom} : la dernière étape donne la réponse`);
@@ -330,7 +365,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 240, "lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 253, "lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;

@@ -41,7 +41,7 @@ const espaces = texte => String(texte).replace(/[  ]/g, " ");
 // (Lot K1b : A3-5 et A2-6, les moitiés du CE1 d'A3-1 et d'A2-1, gardent leur phrase — « Dans 234, le chiffre des dizaines est 3. »)
 // (Lot 5e-C2a, retouche du 03/12 : « Équations » annonce l'équation seule,
 // « 4𝑥 = 28 » — la page écrit dessous « 𝑥 = □ », les « = » alignés.)
-const GARDEES = new Set(["E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
+const GARDEES = new Set([/* (lot 3e-B : comme leurs pareilles de la 4e — « Pour 𝑥 = … », le taux, le ratio ; « 16 = ?² » d'abord pour le carré à factoriser) */ "L1-4", "L2-8", "P4-4", "P5-1", /* (lot 3e-B : l’équation recopiée, comme E1-1) */ "E1-4", "E1-5", "E1-6", "E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
   // (Lot C4d : je compte dans le rang, comme C4a — « 5,73 + 0,6 : 7 dixièmes
   // + 6 dixièmes », « moitié de 15,8 = 158 dixièmes ÷ 2 ».)
   "D4-3", "D8-2", "D8-3", "D8-4", "D8-5",
@@ -85,7 +85,11 @@ const SANS_LIGNE = new Set(["M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-
 // Un petit calcul exact : « 1 002 − 2 − 5 », « 6 × 10 + 6 × 4 », « 3/4 − 1/2 »,
 // « moitié de 28 », « 1/2 de 6 L » (l'unité s'en va), « 58 × 10 ÷ 2 ».
 function evaluer(texte) {
-  const jetons = espaces(texte).replace(/\b(g|€|L|kg|m)\b/g, "").replace(/moitié de/g, "½").replace(/double de/g, "‼")
+  // (Lot 3e-B : une ligne avec la lettre, « (3𝑥 − 2)(2𝑥 − 5) = 3𝑥 × 2𝑥 + … »,
+  // se vérifie pour 𝑥 = 7 : 𝑥 remplacé, les produits sans « × » écrits.)
+  const avecLettre = espaces(texte).replace(/\[/g, "(").replace(/\]/g, ")").replace(/(\d)𝑥/gu, "$1×𝑥").replace(/𝑥/gu, "(7)")
+    .replace(/\)\s*\(/g, ")×(").replace(/(\d)\(/g, "$1×(");
+  const jetons = avecLettre.replace(/\b(g|€|L|kg|m)\b/g, "").replace(/moitié de/g, "½").replace(/double de/g, "‼")
     .replace(/(\d+)\/(\d+) de/g, "($1/$2)*").replace(/(\d) (?=\d{3}\b)/g, "$1")
     // (Lot 4e-B1 : toutes les puissances, « 3⁴ », « (−5)² ».)
     // (Lot 3e-A : un exposant négatif, « 5⁻² ».)
@@ -141,7 +145,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 240, "lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
+  assert.equal(NIVEAUX.length, 253, "lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)"); // (lot 3e-B : treize de plus)
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";
@@ -169,7 +173,7 @@ test("J'écris annonce le but : une ligne pour chaque niveau construit, en égal
     // (Lot 3e-A : la 3e a des cases dans les deux membres — « 60/84 = □/□ »,
     // « 200 = 2^□ × 5^□ », « … = □ × 10^□ » : la ligne commence par le
     // membre de gauche, « 200 = ».)
-    const debut = ["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2"].includes(cle)
+    const debut = ["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", /* (lot 3e-B) */ "F15-3", "C2-5", "E1-4", "E1-5", "E1-6", "L2-9", "L2-7", "C5-2", "L2-10"].includes(cle)
       ? `${cherche(apprends).split(" = ")[0]} = ` : cherche(apprends).replace(/ = \?\/\d+$/, "");
     if (apprends.textes) assert.ok(consigne.startsWith(debut), `${cle} : la ligne commence par le calcul cherché (« ${consigne} »)`);
     if (consigne.includes("?")) {
@@ -245,7 +249,7 @@ test("« À retenir » : la règle en phrase, puis le calcul seul (le bilan ne c
   // (Lot V2 : 93 — les leçons neuves des sommes du CP, des doubles et moitiés, des centièmes.)
   // (Lot 5e-A2 : 94 — « Passer sous zéro » finit par son calcul.)
   // (Lot 5e-C2b : 96 — « Développer » et « Factoriser » finissent par leur calcul.)
-  assert.equal(coupes, 97, "lot CP « Jusqu’à 20 » : + Passer 10 avec 7 et 6 ; " + "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
+  assert.equal(coupes, 98, "lot 3e-B : un bilan de la 3e finit par son calcul ; lot CP « Jusqu’à 20 » : + Passer 10 avec 7 et 6 ; " + "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
   ["A3-2", "A3-3", "M12-1"].forEach(cle => {
     const lignes = espaces(CORE.niveauDe(cle).niveau.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d])/).map(t => AIDES.bilanEnDeux(t));
     assert.equal(lignes.length, 2, cle);
