@@ -2702,7 +2702,11 @@
   function lireFractions(texte) {
     return String(texte).replace(new RegExp(MOTIF_FRACTION.source, "g"), (tout, n, d) => nomFraction(n, d)).replace(/\//g, " sur ");
   }
-  const MOTIF_FRACTION = /(\([\d\u202f\u00a0 ×÷?]+\)|\d[\d\u202f\u00a0]*|□|\?)\/(\([\d\u202f\u00a0 ×÷?]+\)|\d[\d\u202f\u00a0]*\d|\d|□|\?)/g;
+  // (Lot 3e-A : une puissance en haut et en bas, « 7⁶/7² », est une
+  // fraction aussi — les exposants restent collés à leur nombre ; entre
+  // parenthèses, des puissances et « … » : « (10³ × 10⁸) », « (4 × 4 × …
+  // × 4) ».)
+  const MOTIF_FRACTION = /(\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
   const sansParentheses = t => String(t).replace(/^\((.*)\)$/, "$1");
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
@@ -2736,7 +2740,12 @@
       || /^□ < √\d+ < □$/.test(propre)
       // (Lot 5e-C2b : le calcul littéral — « 3(2𝑥 − 5) = □𝑥 − □ »,
       // « 6𝑥 + 9 = 3(□𝑥 + □) » : le nombre devant 𝑥, puis le nombre seul.)
-      || (/𝑥/u.test(propre) && !/□\/□/.test(propre) && (propre.match(/□/g) || []).length === 2);
+      || (/𝑥/u.test(propre) && !/□\/□/.test(propre) && (propre.match(/□/g) || []).length === 2)
+      // (Lot 3e-A : deux cases, dont une en exposant — « 72 = 2^□ × 3^□ »,
+      // « 56 000 = □ × 10^□ » — ou deux facteurs manquants, « 84 = 2² × □ ×
+      // □ » : la première, puis la deuxième.)
+      || (/\^□/.test(propre) && (propre.match(/□/g) || []).length === 2)
+      || /^\d+ = \d+[²³⁴⁵⁶⁷⁸⁹]? × □ × □$/.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => (casesPosees++ === 0 ? "num" : "den");
     // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.
@@ -6438,6 +6447,235 @@
     return `La droite des carrés parfaits. ${nombre(o.n)} est placé entre ${nombre(o.k * o.k)}, ${racine(0)}, et ${nombre((o.k + 1) ** 2)}, ${racine(1)}.`;
   }
 
+  // ------------------------------- lot 3e-A (08/12/2026) : trois dessins neufs
+  //
+  // Comme les planches validées par Gwenaël le 06/12 (planche-3e-1, -1b).
+  // Le « ? » bleu : ce que l'élève cherche ; vert : trouvé (J'écris) ; la
+  // correction écrit tout. Aucun dessin ne donne la réponse (règle 40).
+  const T3D = Object.freeze({encre: "#143451", bleu: "#0755b8", vert: "#147447", orange: "#c86a12", gris: "#5b7286", trait: "#d5dee8", fond: "#fff4e8"});
+  const t3Texte = (x, y, texte, {taille = 22, encre = T3D.encre, poids = 800, ancre = "middle"} = {}) =>
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${ancre}" font-size="${taille}" font-weight="${poids}" fill="${encre}">${String(texte).replace(/ /g, " ")}</text>`;
+  // Une ligne de morceaux {t, exp, cache, vu} centrée sur cx, en un seul
+  // texte : l'exposant en petit et en haut (« exp », ou les chiffres en
+  // exposant d'un morceau, « 10⁻⁵ ») ; un « ? » caché en bleu, trouvé en
+  // vert. Rend aussi une largeur estimée (pour la taille du dessin).
+  const T3_EXPOSANTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  function t3Morceaux(o, morceaux, cx, y, {taille = 24, encre = T3D.encre} = {}) {
+    const haut = Math.round(taille * .42);
+    const petit = Math.round(taille * .62);
+    let enHaut = false;
+    let largeur = 0;
+    let spans = "";
+    const span = (texte, couleur, exposant) => {
+      if (!texte) return;
+      const dy = exposant && !enHaut ? -haut : !exposant && enHaut ? haut : 0;
+      enHaut = exposant;
+      largeur += chaineLargeur(texte, exposant ? petit : taille);
+      spans += `<tspan${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${String(texte).replace(/ /g, " ")}</tspan>`;
+    };
+    morceaux.forEach(m => {
+      const etat = chaineEtat(o, m.cache);
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t);
+      const couleur = etat ? chaineCouleur(etat) : encre;
+      if (m.exp) { span(texte, couleur, true); return; }
+      // (« 10⁻⁵ » écrit dans un morceau : les chiffres en exposant montent.)
+      String(texte).split(/(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).forEach(bout => {
+        if (/^⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/.test(bout)) span(bout.replace("⁻", "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => String(T3_EXPOSANTS.indexOf(c))), couleur, true);
+        else span(bout, couleur, false);
+      });
+    });
+    return {s: `<text x="${cx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${spans}</text>`, largeur};
+  }
+
+  // L'ARBRE DES FACTEURS (M14-1, livret ARI-05) : le nombre cassé en deux
+  // facteurs, puis chacun, jusqu'aux nombres premiers, entourés en orange ;
+  // dessous, le produit des nombres premiers et une accolade « ? facteurs 2 »
+  // par nombre premier qui revient ; enfin la ligne du calcul, « 72 = 2^? ×
+  // 3^? ». Un facteur cherché (les facteurs manquants) est « ? » partout.
+  //   o : {n, arbre {v, premier, cache, f: [gauche, droite]}, groupes [{p, k,
+  //        cache, facteur}], fin [{t, exp, cache, vu}], masque, trouves, fini}
+  function arbreFacteurs(o) {
+    const feuilles = noeud => (noeud.premier ? 1 : feuilles(noeud.f[0]) + feuilles(noeud.f[1]));
+    const profondeur = noeud => (noeud.premier ? 0 : 1 + Math.max(profondeur(noeud.f[0]), profondeur(noeud.f[1])));
+    const pas = 54;
+    const haut = 66;
+    const W = Math.max(340, feuilles(o.arbre) * pas + 40);
+    let s = "";
+    const lu = noeud => {
+      const etat = chaineEtat(o, noeud.cache);
+      return {texte: etat === "cherche" ? "?" : nombre(noeud.v), couleur: etat ? chaineCouleur(etat) : noeud.premier ? T3D.orange : T3D.encre};
+    };
+    const poser = (noeud, x0, y) => {
+      const n = feuilles(noeud);
+      const cx = x0 + n * pas / 2;
+      const {texte, couleur} = lu(noeud);
+      if (noeud.premier) s += `<circle cx="${cx.toFixed(1)}" cy="${(y - 8).toFixed(1)}" r="20" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="2.6"/>`;
+      s += t3Texte(cx, y, texte, {taille: noeud.premier ? 22 : 24, encre: couleur});
+      if (noeud.premier) return;
+      const ng = feuilles(noeud.f[0]);
+      const xg = x0 + ng * pas / 2;
+      const xd = x0 + ng * pas + feuilles(noeud.f[1]) * pas / 2;
+      s += `<line x1="${(cx - 8).toFixed(1)}" y1="${y + 8}" x2="${(xg + 6).toFixed(1)}" y2="${y + haut - 32}" stroke="${T3D.gris}" stroke-width="2"/>`
+        + `<line x1="${(cx + 8).toFixed(1)}" y1="${y + 8}" x2="${(xd - 6).toFixed(1)}" y2="${y + haut - 32}" stroke="${T3D.gris}" stroke-width="2"/>`;
+      poser(noeud.f[0], x0, y + haut);
+      poser(noeud.f[1], x0 + ng * pas, y + haut);
+    };
+    poser(o.arbre, (W - feuilles(o.arbre) * pas) / 2, 30);
+    let y = 30 + profondeur(o.arbre) * haut + 64;
+    // Le produit des nombres premiers, rangés ; une accolade sous chaque
+    // nombre premier qui revient (ou dont on cherche le nombre).
+    const morceaux = [];
+    const accolades = [];
+    o.groupes.forEach((g, i) => {
+      if (i) morceaux.push({t: "×"});
+      const de = morceaux.length;
+      for (let k = 0; k < g.k; k += 1) {
+        if (k) morceaux.push({t: "×"});
+        morceaux.push(g.facteur ? {t: "?", vu: String(g.p), cache: g.cache} : {t: String(g.p)});
+      }
+      if (!g.facteur && (g.k > 1 || g.cache !== undefined)) accolades.push({de, a: morceaux.length - 1, g});
+    });
+    const taille = 24;
+    const larg = morceaux.map(m => Math.max(chaineLargeur(m.t, taille), m.vu ? chaineLargeur(m.vu, taille) : 0) + (m.t === "×" ? 8 : 4));
+    const total = larg.reduce((a, b) => a + b, 0);
+    let x = (W - total) / 2;
+    const bords = [];
+    morceaux.forEach((m, i) => {
+      const etat = chaineEtat(o, m.cache);
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? "?" : m.vu;
+      s += t3Texte(x + larg[i] / 2, y, texte, {taille, encre: etat ? chaineCouleur(etat) : T3D.encre, poids: m.t === "×" ? 500 : 800});
+      bords.push([x, x + larg[i]]);
+      x += larg[i];
+    });
+    let rangs = 0;
+    // (Deux accolades étroites côte à côte — « 2 × 2 × 3 × 3 » — :
+    // l'étiquette qui toucherait la précédente descend d'un rang.)
+    let droite = -Infinity;
+    accolades.forEach(({de, a, g}) => {
+      const x1 = bords[de][0] + 2;
+      const x2 = bords[a][1] - 2;
+      const mx = (x1 + x2) / 2;
+      const ya = y + 8;
+      s += `<path d="M${x1.toFixed(1)} ${ya} Q${x1.toFixed(1)} ${ya + 8} ${(x1 + 9).toFixed(1)} ${ya + 8} L${(mx - 7).toFixed(1)} ${ya + 8} Q${mx.toFixed(1)} ${ya + 8} ${mx.toFixed(1)} ${ya + 15} Q${mx.toFixed(1)} ${ya + 8} ${(mx + 7).toFixed(1)} ${ya + 8} L${(x2 - 9).toFixed(1)} ${ya + 8} Q${x2.toFixed(1)} ${ya + 8} ${x2.toFixed(1)} ${ya}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`;
+      const etat = chaineEtat(o, g.cache);
+      const combien = etat === "cherche" ? "?" : String(g.k);
+      const etiquette = `${combien} facteur${g.k > 1 || etat === "cherche" ? "s" : ""} ${g.p}`;
+      // (La place se mesure sur « ? facteurs 2 » : le dessin ne bouge pas
+      // d'une étape à l'autre.)
+      const demi = chaineLargeur(`${g.k > 9 ? "10" : "?"} facteurs ${g.p}`, 17) / 2 + 6;
+      const bas = mx - demi < droite ? 1 : 0;
+      if (!bas) droite = mx + demi;
+      s += t3Texte(mx, ya + 36 + bas * 22, etiquette, {taille: 17, encre: etat ? chaineCouleur(etat) : T3D.orange});
+      rangs = Math.max(rangs, 1 + bas);
+    });
+    y += rangs === 2 ? 108 : rangs ? 86 : 46;
+    // La ligne du calcul.
+    const fin = t3Morceaux(o, o.fin, W / 2, y, {taille: 26});
+    s += fin.s;
+    const H = y + 16;
+    return `<svg class="dc-arbre-facteurs" viewBox="0 0 ${Math.ceil(Math.max(W, fin.largeur + 20))} ${H}" role="img" aria-label="${decrireArbreFacteurs(o)}">${s}</svg>`;
+  }
+  function decrireArbreFacteurs(o) {
+    const lu = noeud => (chaineEtat(o, noeud.cache) === "cherche" ? "un nombre à trouver" : nombre(noeud.v));
+    const casse = noeud => (noeud.premier ? [] : [`${lu(noeud)} = ${lu(noeud.f[0])} × ${lu(noeud.f[1])}`, ...casse(noeud.f[0]), ...casse(noeud.f[1])]);
+    return `L’arbre de ${nombre(o.n)} : ${casse(o.arbre).join(", ")}. Les nombres premiers sont entourés ; dessous, on compte les facteurs.`;
+  }
+
+  // L'ESCALIER DES PUISSANCES (X5-1, livret PUI-05) : une puissance par
+  // marche, de haut en bas ; à chaque marche vers le bas, « ÷ 2 » (une
+  // flèche orange à droite) ; un pointillé sous l'exposant 0. La dernière
+  // marche est le calcul : la valeur, ou l'exposant, est « ? ».
+  //   o : {base, marches [{e, v, cache, cherche}], pas, masque, trouves, fini}
+  function escalierPuissances(o) {
+    const pasY = 54;
+    const y0 = 40;
+    // (Les flèches à droite de la plus longue valeur : 0,000 001 ne les
+    // touche pas.)
+    const largeurValeur = m => (/\//.test(String(m.v)) ? chaineLargeur(String(m.v).split("/")[1], 21) + 8 : chaineLargeur(String(m.v), 26));
+    const xFleche = 194 + Math.max(...o.marches.map(largeurValeur)) + 26;
+    const W = xFleche + 90;
+    // (L'exposant s'écrit en chiffres, petit et en haut : « 2 » puis « −3 ».)
+    const enChiffres = e => String(e).replace("⁻", "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => String("⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)));
+    let s = "";
+    o.marches.forEach((m, i) => {
+      const y = y0 + i * pasY;
+      const etat = chaineEtat(o, m.cache);
+      const cache = etat === "cherche";
+      const couleur = etat ? chaineCouleur(etat) : T3D.encre;
+      // La puissance, alignée à droite sur « = ».
+      const base = String(o.base);
+      const e = cache && m.cherche === "exposant" ? "?" : enChiffres(m.e);
+      const wb = chaineLargeur(base, 28);
+      const we = chaineLargeur(e, 17) + 2;
+      const xb = 150 - wb - we;
+      s += t3Texte(xb, y, base, {taille: 28, ancre: "start"})
+        + t3Texte(xb + wb + 1, y - 13, e, {taille: 17, encre: m.cherche === "exposant" ? couleur : T3D.encre, ancre: "start"});
+      s += t3Texte(172, y, "=", {taille: 28, poids: 500});
+      const v = cache && m.cherche === "valeur" ? (String(m.v).includes("/") ? `1/?` : "?") : m.v;
+      const ev = m.cherche === "valeur" ? couleur : T3D.encre;
+      const f = /^(\d+)\/(.+)$/.exec(String(v));
+      // (Une fraction : « 1/? » en cherchant, le « ? » en bleu ; trouvée, en vert.)
+      if (f) s += fractionSvg(212, y - 9, f[1], f[2], {taille: 21, encre: etat === "trouve" && m.cherche === "valeur" ? ev : T3D.encre, cherche: true});
+      else s += t3Texte(194, y, v, {taille: 26, encre: ev, ancre: "start"});
+      if (i < o.marches.length - 1) {
+        s += `<path d="M${xFleche} ${y - 6} q24 ${pasY / 2} 0 ${pasY}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + `<path d="M${xFleche - 6} ${y + pasY - 4} l6 4 l-3 -8" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + t3Texte(xFleche + 30, y + pasY / 2 + 6, o.pas, {taille: 18, encre: T3D.orange, ancre: "start"});
+      }
+      if (m.e === "⁰" && i < o.marches.length - 1) s += `<line x1="40" y1="${y + 18}" x2="${xFleche - 8}" y2="${y + 18}" stroke="${T3D.gris}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+    });
+    const H = y0 + (o.marches.length - 1) * pasY + 30;
+    return `<svg class="dc-escalier" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireEscalier(o)}">${s}</svg>`;
+  }
+  function decrireEscalier(o) {
+    const lu = m => {
+      const cache = chaineEtat(o, m.cache) === "cherche";
+      return `${o.base} exposant ${cache && m.cherche === "exposant" ? "à trouver" : m.e.replace("⁻", "moins ").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c))} égale ${cache && m.cherche === "valeur" ? "un nombre à trouver" : String(m.v).replace("/", " sur ")}`;
+    };
+    return `L’escalier des puissances de ${o.base} : à chaque marche vers le bas, on divise par ${o.base}. ${o.marches.map(lu).join(" ; ")}.`;
+  }
+
+  // LA LIGNE DE GWENAËL (X6-1, son aide d'Automatismes, dnb_06 ; choix du
+  // 06/12, seule, sans sauts ni ponts) : le nombre écrit, son premier
+  // chiffre qui n'est pas 0 encadré en orange (« ↑ le premier chiffre qui
+  // n'est pas 0 ») ; dessous, les lignes : ce que vaut ce chiffre, puis le
+  // nombre en « 3,? × 10^? » (en bleu, sous un trait), les mots en petit.
+  //   o : {titre, ecrit, encadre, legende, lignes [{morceaux [{t, exp,
+  //        cache, vu}], bleu, trait, petit}], masque, trouves, fini}
+  function ligneScientifique(o) {
+    const chiffres = Array.from(String(o.ecrit));
+    const tc = 32;
+    const largeurs = chiffres.map(c => (c === "," ? tc * .36 : c === " " || c === " " || c === " " ? tc * .28 : tc * .72));
+    const total = largeurs.reduce((a, b) => a + b, 0);
+    const lignes = o.lignes.map(l => ({l, taille: l.petit ? 15 : 23}));
+    const mesures = lignes.map(({l, taille}) => l.morceaux.reduce((a, m) => a + chaineLargeur(m.vu !== undefined && m.vu.length > m.t.length ? m.vu : m.t, m.exp ? taille * .62 : taille), 0));
+    const W = Math.max(360, total + 40, ...mesures.map(m => m + 30), o.titre ? 0 : 0);
+    let s = "";
+    let y = 14;
+    let x = (W - total) / 2;
+    const yc = y + 34;
+    chiffres.forEach((c, i) => {
+      const cx = x + largeurs[i] / 2;
+      if (i === o.encadre) s += `<rect x="${(cx - 13).toFixed(1)}" y="${yc - 30}" width="26" height="40" rx="5" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="3" stroke-dasharray="6 4"/>`;
+      if (c.trim()) s += t3Texte(cx, yc, c, {taille: tc, encre: i === o.encadre ? T3D.orange : T3D.encre});
+      if (i === o.encadre) s += t3Texte(cx, yc + 32, `↑ ${o.legende}`, {taille: 15, encre: T3D.orange, poids: 700});
+      x += largeurs[i];
+    });
+    y = yc + 76;
+    lignes.forEach(({l, taille}) => {
+      if (l.trait) { y += 14; s += `<line x1="30" y1="${y - taille - 14}" x2="${W - 30}" y2="${y - taille - 14}" stroke="${T3D.trait}" stroke-width="2"/>`; }
+      const encre = l.petit ? T3D.gris : l.bleu ? T3D.bleu : T3D.encre;
+      s += t3Morceaux(o, l.morceaux, W / 2, y, {taille, encre}).s;
+      y += l.petit ? 34 : 42;
+    });
+    const H = y - 12;
+    return `<svg class="dc-ligne-scientifique" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" role="img" aria-label="${decrireLigneScientifique(o)}">${s}</svg>`;
+  }
+  function decrireLigneScientifique(o) {
+    const ligne = l => l.morceaux.map(m => (chaineEtat(o, m.cache) === "cherche" ? " un nombre à trouver " : m.exp ? ` exposant ${m.vu !== undefined ? m.vu : m.t}` : m.vu !== undefined ? m.vu : m.t)).join("");
+    return `${o.ecrit} : le chiffre ${Array.from(String(o.ecrit))[o.encadre]} est encadré, ${o.legende}. ${o.lignes.map(ligne).join(". ")}.`.replace(/\s+/g, " ").replace(/"/g, "");
+  }
+
   // ------------------------------- lot 5e-C2a (03/12/2026) : les équations
   //
   // « 𝑥 + 7 = 12 ; 𝑥 = □ » (E1-1). Trois dessins (choix de Gwenaël du
@@ -7263,6 +7501,10 @@
     if (image.outil === "carre-quadrille") return carreQuadrille(image);
     // (Lot 4e-B1 : la droite des carrés.)
     if (image.outil === "droite-carres") return droiteCarres(image);
+    // (Lot 3e-A : l'arbre des facteurs, l'escalier des puissances, la ligne de Gwenaël.)
+    if (image.outil === "arbre-facteurs") return arbreFacteurs(image);
+    if (image.outil === "escalier-puissances") return escalierPuissances(image);
+    if (image.outil === "ligne-scientifique") return ligneScientifique(image);
     // (Lot 5e-B2 : la table, la barre coupée, les sauts.)
     if (image.outil === "table-produits") return tableProduits(image);
     if (image.outil === "fois-part") return foisPart(image);

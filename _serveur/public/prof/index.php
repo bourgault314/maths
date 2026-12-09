@@ -4878,7 +4878,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // « en préparation » porte `true` en 4e place). Lot « ouvrir la 4e »
     // (06/12/2026, choix de Gwenaël) : elle est finie, tout le monde la
     // voit — c'est le défaut.
-    [8, "Ceinture marron · 4e", "Ceinture marron · 4e"]];
+    [8, "Ceinture marron · 4e", "Ceinture marron · 4e"],
+    // Lot 3e-A (08/12/2026) : « La 3e » se construit cachée, comme la 4e
+    // l'a été — à choisir pour un élève (un compte d'essai) ou une classe ;
+    // le défaut reste la 4e.
+    [9, "Ceinture noire · 3e (en préparation)", "Ceinture noire · 3e", true]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce
@@ -7404,6 +7408,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const sb = calcul.b2 && typeof calcul.b2.sb === "number" ? calcul.b2.sb : null;
         return [[y, x], [-x, y], [x, -y], [-x, -y], ...(sb !== null ? [[x, sb], [x, -sb]] : [])].filter(([a, b]) => !(a === x && b === y));
       }
+      // (Lot 3e-A : la notation scientifique, « □ × 10^□ » — le bon nombre
+      // et les exposants multipliés ; l'exposant peut être négatif.)
+      const m = calcul.donnees && calcul.donnees.exposantsMultiplies;
+      if (typeof m === "number") return [[x, m], [x, -y]].filter(([a, b]) => !(a === x && b === y));
       return [[y, x], ...(d ? [[x - 1, y + d], [x, y + d]] : []), ...(typeof p === "number" ? [[x, p], [p, y], [x + 1, y], [x - 1, y]] : [])].filter(([a, b]) => a > 0 && b >= 0 && !(a === x && b === y));
     }
     const valeurs = [calcul.reponse, ...Object.values(calcul.donnees || {}).filter(v => typeof v === "number")];

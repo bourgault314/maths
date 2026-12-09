@@ -66,7 +66,7 @@ test("les réglages dans l'onglet : la durée et l'étage, liés au code ; rien 
   assert.equal(P.sauverReglagesOnglet(onglet, "7K3M9P", {"defi-calcul": {minutes: 15, etage: 2}}), true);
   assert.deepEqual(P.chargerReglagesOnglet(onglet, "7K3M9P"), {minutes: 15, palier: 2});
   assert.deepEqual(P.chargerReglagesOnglet(onglet, "2222AA"), {minutes: 10, palier: 8}, "un autre code");
-  assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: "15", etage: 9, nouveautes: 3}}), {minutes: 10, palier: 8});
+  assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: "15", etage: 10, nouveautes: 3}}), {minutes: 10, palier: 8});
   assert.deepEqual(P.reglagesDeSeance({"defi-calcul": {minutes: 15, palier: 2}}), {minutes: 15, palier: 4}, "l'ancien réglage : 2 voulait dire « jusqu'au CM1 », l'étage 4");
   P.sauverReglagesOnglet(onglet, "7K3M9P", {});
   assert.equal(m.size, 0, "les défauts : rien de rangé");

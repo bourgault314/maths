@@ -33,7 +33,8 @@ class Q {
   neg() { return new Q(-this.n, this.d); }
   mul(o) { return new Q(this.n * o.n, this.d * o.d); }
   div(o) { if (o.n === 0n) throw new Error("division par 0"); return new Q(this.n * o.d, this.d * o.n); }
-  pow(k) { let r = new Q(1n); for (let i = 0; i < k; i += 1) r = r.mul(this); return r; }
+  // (Lot 3e-A : un exposant négatif, 10⁻³ = 1/10³.)
+  pow(k) { let r = new Q(1n); for (let i = 0; i < Math.abs(k); i += 1) r = r.mul(this); return k < 0 ? new Q(1n).div(r) : r; }
   eq(o) { return this.n === o.n && this.d === o.d; }
   toString() { return this.d === 1n ? `${this.n}` : `${this.n}/${this.d}`; }
 }
@@ -73,7 +74,16 @@ function evaluer(src, x = null) {
     if (tk.k === "+") return puissance();
     throw new Error(`morceau ${tk.k}`);
   }
-  function puissance() { let b = prim(); while (voir() && voir().k === "^") { prendre(); const e = prim(); b = b.pow(Number(e.n)); } return b; }
+  function puissance() {
+    let b = prim();
+    while (voir() && voir().k === "^") {
+      prendre();
+      const e = prim();
+      if (e.d !== 1n) throw new Error("exposant non entier");
+      b = b.pow(Number(e.n));
+    }
+    return b;
+  }
   function produit() { let v = puissance(); while (voir() && (voir().k === "*" || voir().k === "/" || voir().k === ":")) { const o = prendre().k; const r = puissance(); v = o === "*" ? v.mul(r) : v.div(r); } return v; }
   function somme() { let v = produit(); while (voir() && (voir().k === "+" || voir().k === "-")) { const o = prendre().k; const r = produit(); v = o === "+" ? v.add(r) : v.sub(r); } return v; }
   const v = somme();
@@ -85,7 +95,9 @@ function ascii(s) {
   return String(s).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1").replace(/[  ]/g, " ")
     .replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, ":")
     // (Lot 4e-B1 : tous les exposants écrits en chiffres en exposant, « 10⁶ ».)
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, e => `^${[...e].map(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch)).join("")}`)
+    // (Lot 3e-A : l'exposant négatif, « 10⁻³ » ; entre parenthèses, pour que
+    // « 4⁹/4⁶ » ne se lise pas « 4^(9/4)^6 ».)
+    .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, e => `^(${e.startsWith("⁻") ? "-" : ""}${[...e.replace("⁻", "")].map(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch)).join("")})`)
     .replace(/(\d),(\d)/g, "$1.$2").replace(/𝑥/g, "x").replace(/’/g, "'");
 }
 // Les valeurs attendues des cases, dans l'ordre (en texte ASCII).
@@ -131,8 +143,9 @@ function verifier(c) {
     const ok = evaluer(g, xv).eq(evaluer(d, xv));
     return {ok, detail: `x = ${xv}`};
   }
-  // Une décomposition en produit : « 56 = □ × □ ».
-  if (/□ \* □/.test(s) && !/x/.test(s)) {
+  // Une décomposition en produit : « 56 = □ × □ ». (Lot 3e-A : seulement
+  // celle-là — « 84 = 2² × □ × □ » se lit plus bas, case après case.)
+  if (/^\d+ = □ \* □$/.test(s)) {
     const [g] = s.split(" = ");
     const ok = evaluer(g).eq(Q.of(cases[0]).mul(Q.of(cases[1])));
     return {ok, detail: `${cases[0]} × ${cases[1]}`};
@@ -153,8 +166,15 @@ function verifier(c) {
     if (r * r !== v) throw new Error(`√${n} n'est pas entière`);
     return `(${r})`;
   });
-  const [g, d] = s.split(" = ");
+  const membres = s.split(" = ");
+  const [g, d] = membres;
   if (d === undefined) return {ok: false, detail: "pas de ="};
+  // (Lot 3e-A : une chaîne d'égalités, « 8 = 2 × 2 × 2 = 2^□ » : chaque
+  // membre vaut le premier.)
+  if (membres.length > 2 && !/x/.test(s)) {
+    const faux = membres.slice(1).find(m => !evaluer(g).eq(evaluer(m)));
+    return {ok: !faux, detail: faux ? `${g} contre ${faux}` : "chaîne"};
+  }
   // Une identité en 𝑥 : vraie pour six valeurs.
   if (/x/.test(s)) {
     const faux = VALEURS_X.find(x => !evaluer(g, x).eq(evaluer(d, x)));

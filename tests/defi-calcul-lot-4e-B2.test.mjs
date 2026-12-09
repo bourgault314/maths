@@ -66,7 +66,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
   assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6"), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.deepEqual(CORE.ORDRE.slice(-12).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »);
+  assert.deepEqual(CORE.ORDRE.slice(-19, -7).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -96,11 +96,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -120,8 +120,8 @@ test("les écritures : jamais de barre oblique montrée hors des fractions de la
 
 test("le calcul raté s'enregistre : « augmenté », « diminué », « Hausse », « Baisse », « hausse », « baisse » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-6), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]);
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 7], "⁹", "rien n'est inséré avant");
+  assert.deepEqual(P.MORCEAUX.slice(-7, -1), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 8], "⁹", "rien n'est inséré avant"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${espaces(c.texte)} : ${m && m.length}`);

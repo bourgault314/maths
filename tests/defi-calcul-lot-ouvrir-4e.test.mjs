@@ -21,11 +21,10 @@ const espaces = t => String(t).replace(/[  ]/g, " ");
 
 test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e » se règle encore", () => {
   assert.equal(P.SEUILS.seance.paliers, 8);
-  assert.equal(P.SEUILS.seance.etagesMax, 8);
+  assert.equal(P.SEUILS.seance.etagesMax, 9); // (lot 3e-A : la 3e, cachée, se règle)
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
   assert.equal(P.reglagesDeSeance({}).palier, 8);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7);
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 9}}).palier, 8, "la 3e n'existe pas encore");
   assert.equal(P.reglagesDeSeance({"defi-calcul": {palier: 4}}).palier, 8, "l'ancien « tout »");
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
@@ -37,20 +36,20 @@ test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e »
 
 test("le serveur : 8 en tête (le défaut, il ne s'écrit pas), 7 s'écrit ; l'ancien 4 se relit 8 ; la page du professeur sans « en préparation »", () => {
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/);
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7, 9\]\]/); // (lot 3e-A : 9 se règle)
   assert.match(applis, /'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 8\]/);
   const prof = lire("_serveur/public/prof/index.php");
-  assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\]\];/);
+  assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],/); // (lot 3e-A : la 3e après)
   assert.doesNotMatch(prof, /4e \(en préparation\)/);
 });
 
 test("la page : le cache monté ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 test("relecture Codex : −1 est une réponse fausse reconnue ; « 5 % de 60 = 6 ÷ 2 = 3 », une égalité vraie", () => {

@@ -41,11 +41,11 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 87); // (lot CP « Jusqu'à 20 » : sept réservés de plus)
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 233); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷)
+  assert.equal(jouables.length, 240); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
-  ["E1-4", "L2-8", "P4-4", "X6-2"] /* (lot 4e-B2 : E1-2 se joue) */.forEach(cle => assert.ok(!jouables.includes(cle), cle));
+  ["E1-4", "L2-8", "P4-4"] /* (lot 4e-B2 : E1-2 se joue) (lot 3e-A : X6-2 aussi) */.forEach(cle => assert.ok(!jouables.includes(cle), cle));
   assert.ok(jouables.includes("E1-1"));
   assert.ok(jouables.includes("M4-9"));
 });
@@ -351,11 +351,10 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 // defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
 test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (la 4e depuis le lot « ouvrir la 4e »), 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
   assert.equal(P.SEUILS.seance.paliers, 8, "le défaut (lot « ouvrir la 4e » : la 4e)");
-  assert.equal(P.SEUILS.seance.etagesMax, 8, "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle)");
+  assert.equal(P.SEUILS.seance.etagesMax, 9, "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle ; lot 3e-A : la 3e)");
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 8, "lot 4e-A1 : 8 se règle");
-  assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 9}}).palier, 8, "9 n'existe pas encore : le défaut");
   assert.equal(P.reglagesDeSeance({}).palier, 8);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7, "lot « ouvrir la 4e » : 7 se règle");
   const p = P.creerParcours();
@@ -368,7 +367,7 @@ test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"]]);
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/); // (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut)
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7, 9\]\]/); // (lot 3e-A : 9 se règle) (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut)
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");

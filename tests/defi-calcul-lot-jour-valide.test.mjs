@@ -144,7 +144,7 @@ test("la 5e se voit sans code et sans clé, pour une classe sans réglage ; pas 
   // La carte du professeur (mode prof) : la 5e aussi. (Lot 4e-A1 : la page
   // donne au mode prof le plus haut étage, la 4e cachée comprise.)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true, palier: P.SEUILS.seance.etagesMax}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true, palier: P.SEUILS.seance.etagesMax}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot 3e-A : la 3e cachée comprise)
   // La page : plus de clé « ?essai=1 » ; le défaut du moteur sans code et en mode prof.
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   // (Lot « les retours » : « ?essai=1 » revient, pour le mode d’essai « Jour suivant » — plus pour la 5e.)
@@ -157,7 +157,7 @@ test("le serveur : 7 était le défaut (rien d'écrit), 6 s'écrit ; lot « ouvr
   const applis = lire("_serveur/public/lib/applis.php");
   // (Lot 4e-A1 : 8, la 4e en préparation, se règle ; le défaut reste 7.)
   // (Lot « ouvrir la 4e » : 8 est le défaut, en tête ; 7 s'écrit.)
-  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/);
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7, 9\]\]/); // (lot 3e-A : 9 se règle)
   const prof = lire("_serveur/public/prof/index.php");
   assert.doesNotMatch(prof, /5e \(en préparation\)/);
   assert.match(prof, /\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],/);
@@ -166,7 +166,7 @@ test("le serveur : 7 était le défaut (rien d'écrit), 6 s'écrit ; lot « ouvr
   // à tous ; le plus haut : tout ce qui est construit.)
   assert.match(prof, /const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);/);
   assert.equal(P.SEUILS.seance.paliers, 8, "le défaut, tout ce qui est ouvert à tous (lot « ouvrir la 4e »)");
-  assert.equal(P.SEUILS.seance.etagesMax, 8, "le plus haut, tout ce qui est construit");
+  assert.equal(P.SEUILS.seance.etagesMax, 9, "le plus haut, tout ce qui est construit"); // (lot 3e-A : la 3e)
 });
 
 test("la page du professeur nomme chaque étage du collège (l'onglet de la grille disait « 7 »)", () => {
@@ -180,5 +180,5 @@ test("la page du professeur nomme chaque étage du collège (l'onglet de la gril
 test("les copies du serveur sont identiques ; le cache de la page est monté", () => {
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261208-2"/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261209-1"/);
 });

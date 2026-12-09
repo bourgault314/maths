@@ -69,7 +69,15 @@ const GARDEES = new Set(["E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1",
   // « 220 + 5 % × 220 » — ; la quatrième proportionnelle passe par la
   // fraction simple, « 4/6 = 2/3 » ; la lettre remplacée et les équations,
   // comme L1-1 et E1-1. Contrôlées dans defi-calcul-lot-4e-B2.test.mjs.)
-  "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3"]);
+  "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3",
+  // (Lot 3e-A : « Puissances de 10 : exposants relatifs » écrit les facteurs
+  // en fraction, « (10 × 10)/(10 × 10 × … × 10) » — les « … » ne se
+  // calculent pas ; contrôlée dans defi-calcul-lot-3e-A.test.mjs.)
+  "X5-2",
+  // (Lot 3e-A : « Notation scientifique » commence par la ligne de l'aide
+  // choisie par Gwenaël — le premier chiffre seul, « 0,0008 = 8 × 0,0001 »
+  // pour 0,00084 ; contrôlée dans defi-calcul-lot-3e-A.test.mjs.)
+  "X6-1"]);
 const SANS_LIGNE = new Set(["M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
   // (Lot « la 6e complète » : × 0,1, une seule étape, comme D2 et D3.)
   "D10-1"]);
@@ -80,14 +88,15 @@ function evaluer(texte) {
   const jetons = espaces(texte).replace(/\b(g|€|L|kg|m)\b/g, "").replace(/moitié de/g, "½").replace(/double de/g, "‼")
     .replace(/(\d+)\/(\d+) de/g, "($1/$2)*").replace(/(\d) (?=\d{3}\b)/g, "$1")
     // (Lot 4e-B1 : toutes les puissances, « 3⁴ », « (−5)² ».)
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, e => `^${[...e].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("")}`)
-    .match(/\^\d+|\d+(,\d+)?|[()+−×÷/*½‼²³]/g);
+    // (Lot 3e-A : un exposant négatif, « 5⁻² ».)
+    .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, e => `^${[...e].map(c => (c === "⁻" ? "-" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c))).join("")}`)
+    .match(/\^-?\d+|\d+(,\d+)?|[()+−×÷/*½‼²³]/g);
   let i = 0;
   const voir = () => jetons[i];
   const prendre = () => jetons[i++];
   function facteur() {
     const j = prendre();
-    const puissance = v => (/^\^\d+$/.test(voir() || "") ? v ** Number(prendre().slice(1)) : v);
+    const puissance = v => (/^\^-?\d+$/.test(voir() || "") ? v ** Number(prendre().slice(1)) : v);
     if (j === "(") { const v = somme(); assert.equal(prendre(), ")"); return puissance(v); }
     // (Lot 5e-A2 : un nombre négatif, « −3 + 8 », « −(9 − 4) ».)
     if (j === "−") return -facteur();
@@ -132,7 +141,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 233, "lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
+  assert.equal(NIVEAUX.length, 240, "lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)");
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";
@@ -157,7 +166,12 @@ test("J'écris annonce le but : une ligne pour chaque niveau construit, en égal
       return;
     }
     // (Lot 7c : « 3 × 7/4 = ?/4 » cherché, « 3 × 7/4 = 7/4 + 7/4 + 7/4 » écrit.)
-    if (apprends.textes) assert.ok(consigne.startsWith(cherche(apprends).replace(/ = \?\/\d+$/, "")), `${cle} : la ligne commence par le calcul cherché (« ${consigne} »)`);
+    // (Lot 3e-A : la 3e a des cases dans les deux membres — « 60/84 = □/□ »,
+    // « 200 = 2^□ × 5^□ », « … = □ × 10^□ » : la ligne commence par le
+    // membre de gauche, « 200 = ».)
+    const debut = ["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2"].includes(cle)
+      ? `${cherche(apprends).split(" = ")[0]} = ` : cherche(apprends).replace(/ = \?\/\d+$/, "");
+    if (apprends.textes) assert.ok(consigne.startsWith(debut), `${cle} : la ligne commence par le calcul cherché (« ${consigne} »)`);
     if (consigne.includes("?")) {
       // Un trou, un complément, un écart : le calcul cherché seul, avec son « ? ».
       assert.equal(consigne, apprends.textes ? cherche(apprends) + (cherche(apprends).includes("?") ? "" : " = ?") : consigne, `${cle} : un trou, le calcul seul`);

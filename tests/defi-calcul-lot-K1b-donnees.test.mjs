@@ -399,15 +399,15 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   // lot « ouvrir la 4e », 06/12/2026 : 8, la 4e.)
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
   assert.deepEqual(lu({}), {minutes: 10, palier: 8});
-  [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot 4e-A1 : 8, la 4e cachée)
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot 4e-A1 : 8, la 4e cachée) (lot 3e-A : 9, la 3e cachée)
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
   assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 8]);
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 9, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 8, `etage ${JSON.stringify(v)}`));
+  [0, 10, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 8, `etage ${JSON.stringify(v)}`));
   [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 8, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
-  assert.equal(P.palierDeSeance(9), 8); // (lot « ouvrir la 4e » : le défaut)
+  assert.equal(P.palierDeSeance(10), 8); // (lot « ouvrir la 4e » : le défaut) (lot 3e-A : 9 est la 3e, 10 n'existe pas)
   // Dans l'onglet : écrit avec la clé neuve ; un onglet d'avant le lot (la clé `palier`) se relit dans l'ancienne numérotation.
   const code = "ABC234";
   const onglet = fauxStockage();
