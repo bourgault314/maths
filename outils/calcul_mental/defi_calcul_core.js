@@ -5516,8 +5516,9 @@
   //  - M3 : la table, puis le glisse-nombres de M2 (9 × 40 : 9 × 4 = 36, et
   //    36 glisse d'une colonne), puis le tableau à flèches ;
   //  - M4 : pas de manipulation, la bande de la table ; l'élève qui fait 2
-  //    erreurs sur une même table dans une série est envoyé vers Défi tables
-  //    (phrase et bouton à la fin de la série) ;
+  //    erreurs sur une même table dans une série est envoyé vers l'étoile
+  //    de cette table (phrase et bouton à la fin de la série ; avant le lot
+  //    « J'apprends des tables » : vers Défi tables) ;
   //  - M5 : la barre du repère (100, 60) coupée en parts égales ;
   //  - M6 : un seul schéma en barres, rangées collées : 23 | 23 | 23 | 23,
   //    puis 46 | 46, puis 92 (l'accolade) ;
@@ -5819,8 +5820,11 @@
   // qui font réfléchir (3 × □ = 21, 21 = □ × 7, 21 ÷ 3 = □ : la division et
   // le nombre manquant) ; les produits deviennent des « bases », une étoile
   // par table (niveaux 3 à 8), un calcul par fait au « Je tente », chaque
-  // produit dans les deux ordres (2 × 7 et 7 × 2). Leur J'apprends ouvre
-  // Défi tables (`defiTables`) : on ne réapprend pas les tables ici.
+  // produit dans les deux ordres (2 × 7 et 7 × 2).
+  // Lot « J'apprends des tables » (07/12/2026, choix C de Gwenaël) : leur
+  // J'apprends se fait ICI, comme les autres étoiles (avant : il ouvrait
+  // Défi tables dans un autre onglet, sans le code de l'élève — il sortait
+  // de l'appli). Voir m4ApprendsBase.
   //  - 3 : la table de 2, de 2 × 1 à 2 × 10, et un calcul avec × 0 (0 × 7,
   //    7 × 0 : un fait, le nombre tourne) ;
   //  - 4 : la table de 5 (5 × 2 est dans celle de 2) ; 5 : la table de 3 ;
@@ -5878,7 +5882,7 @@
     return dessinsDe(Array.from({length: etapes}, () => ({})), etapes, dessin);
   }
 
-  // La table à revoir dans Défi tables (décision du 01/11) : celle d'une
+  // La table à revoir (décision du 01/11) : celle d'une
   // série d'M4 où l'élève a fait au moins 2 erreurs. Rend le numéro de la
   // table (la plus ratée, la plus petite en cas d'égalité) ou null.
   //   reponses : [{juste, calcul}]
@@ -5892,6 +5896,46 @@
     });
     const ratees = [...erreurs.entries()].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1] || x[0] - y[0]);
     return ratees.length ? ratees[0][0] : null;
+  }
+  // Lot « J'apprends des tables » (07/12/2026) : l'étoile où se revoit une
+  // table — {module, niveau}, ou null (la table de 1 n'a pas d'étoile).
+  const ETOILE_DE_TABLE = Object.freeze({2: 3, 5: 4, 3: 5, 4: 6, 6: 7, 7: 7, 8: 7, 9: 7, 10: 8});
+  function etoileDeTable(table) {
+    return Object.prototype.hasOwnProperty.call(ETOILE_DE_TABLE, table) ? Object.freeze({module: "M4", niveau: ETOILE_DE_TABLE[table]}) : null;
+  }
+
+  // Lot « J'apprends des tables » (07/12/2026, choix C de Gwenaël) : le
+  // J'apprends d'une base, comme celui de « La table de 25 » (M5-2).
+  //  - On te montre : un produit de la table sur sa bande (7 × 2 : 7 fois
+  //    2, on avance de 2 en 2 jusqu'à la case 7) ;
+  //  - J'écris (m4EcrisBase) : le même fait dans les deux ordres — le « Je
+  //    tente » les demande tous les deux ;
+  //  - puis chaque cas, avec la bande (le moteur, comme partout) ;
+  //  - À retenir : la carte des faits de l'étoile (PAR_COEUR).
+  //   montre : [a, table] (a × table, la bande de la table) ; ecris :
+  //   [table, b] (table × b, la table devant — sa table : le plus grand
+  //   facteur dans « Tables de 6 à 9 », comme le vivier).
+  function m4ApprendsBase({montre: [a, t1], ecris: [t2, b], bilan}) {
+    const represente = faitCalcul("M4", 0, "produit", a, t1, t1);
+    const ecris = faitCalcul("M4", 0, "produit", t2, b, t2);
+    const {consigne, etapes} = m4EcrisBase(ecris);
+    return apprendsSansManip({
+      fiche: M4, represente, ecris,
+      consigne: `${a} × ${t1}, c’est ${a} fois ${t1}\u00a0: on avance de ${t1} en ${t1}.`,
+      consigneEcris: consigne, etapes,
+      dessins: (calcul, n) => finiDessins(m4Image(faitCalcul("M4", 0, "produit", b, t2, t2)), n),
+      bilan
+    });
+  }
+  // J'écris d'une base : « table × b » (2 × 8), la table devant — d'abord
+  // « b × table » (8 × 2 : 8 fois 2, lu sur la bande de la table), puis le
+  // calcul lui-même. null : l'autre ordre, × 0, ou les deux facteurs égaux
+  // (rien à retourner).
+  function m4EcrisBase(calcul) {
+    const {a, b, p, table} = calcul.donnees;
+    if (calcul.forme !== "produit" || a !== table || a === b || p === 0) return null;
+    // (La ligne du but : une égalité, sans mot — relecture 1.)
+    return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes: [[`${b} × ${a} = ?`, p], [`${a} × ${b} = ?`, p]]};
   }
 
   const M4 = {
@@ -5949,20 +5993,32 @@
       })
     },
     // Lot V2 : les bases, à la fin du module (les identifiants ne bougent
-    // pas), avant leur étoile « dans tous les sens » sur la carte. Pas de
-    // leçon ici : J'apprends ouvre Défi tables.
-    {n: 3, titre: "la table de 2, et × 0", nom: "Table de 2", palier: 2, type: "F", defiTables: 2,
-      composer: vivierNiveau(M4_VIVIERS[3], [10, 1]), imposes: [M4_VIVIERS[3].produit.find(c => c.donnees.a === 2 && c.donnees.b === 7)], apprends: null},
-    {n: 4, titre: "la table de 5", nom: "Table de 5", palier: 2, type: "F", defiTables: 5,
-      composer: vivierNiveau(M4_VIVIERS[4], [1]), imposes: [M4_VIVIERS[4].produit.find(c => c.donnees.a === 5 && c.donnees.b === 6)], apprends: null},
-    {n: 5, titre: "la table de 3", nom: "Table de 3", palier: 2, type: "F", defiTables: 3,
-      composer: vivierNiveau(M4_VIVIERS[5], [1]), imposes: [M4_VIVIERS[5].produit.find(c => c.donnees.a === 3 && c.donnees.b === 7)], apprends: null},
-    {n: 6, titre: "la table de 4", nom: "Table de 4", palier: 2, type: "F", defiTables: 4,
-      composer: vivierNiveau(M4_VIVIERS[6], [1]), imposes: [M4_VIVIERS[6].produit.find(c => c.donnees.a === 4 && c.donnees.b === 8)], apprends: null},
-    {n: 7, titre: "les tables de 6, 7, 8 et 9", nom: "Tables de 6 à 9", palier: 2, type: "F", defiTables: 6,
-      composer: vivierNiveau(M4_VIVIERS[7], [1]), imposes: [M4_VIVIERS[7].produit.find(c => c.donnees.a === 7 && c.donnees.b === 8)], apprends: null},
-    {n: 8, titre: "la table de 10", nom: "Table de 10", palier: 2, type: "F", defiTables: 10,
-      composer: vivierNiveau(M4_VIVIERS[8], [1]), imposes: [M4_VIVIERS[8].produit.find(c => c.donnees.a === 10 && c.donnees.b === 7)], apprends: null}
+    // pas), avant leur étoile « dans tous les sens » sur la carte.
+    // (Lot « J'apprends des tables » : leur J'apprends est ici, m4ApprendsBase.)
+    {n: 3, titre: "la table de 2, et × 0", nom: "Table de 2", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[3], [10, 1]), imposes: [M4_VIVIERS[3].produit.find(c => c.donnees.a === 2 && c.donnees.b === 7)],
+      apprends: m4ApprendsBase({montre: [7, 2], ecris: [2, 8],
+        bilan: "7 × 2 = 2 × 7 = 14. La table de 2\u00a0: on avance de 2 en 2. Et 7 × 0 = 0 × 7 = 0."})},
+    {n: 4, titre: "la table de 5", nom: "Table de 5", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[4], [1]), imposes: [M4_VIVIERS[4].produit.find(c => c.donnees.a === 5 && c.donnees.b === 6)],
+      apprends: m4ApprendsBase({montre: [6, 5], ecris: [5, 8],
+        bilan: "6 × 5 = 5 × 6 = 30. La table de 5\u00a0: on avance de 5 en 5."})},
+    {n: 5, titre: "la table de 3", nom: "Table de 3", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[5], [1]), imposes: [M4_VIVIERS[5].produit.find(c => c.donnees.a === 3 && c.donnees.b === 7)],
+      apprends: m4ApprendsBase({montre: [7, 3], ecris: [3, 8],
+        bilan: "7 × 3 = 3 × 7 = 21. La table de 3\u00a0: on avance de 3 en 3."})},
+    {n: 6, titre: "la table de 4", nom: "Table de 4", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[6], [1]), imposes: [M4_VIVIERS[6].produit.find(c => c.donnees.a === 4 && c.donnees.b === 8)],
+      apprends: m4ApprendsBase({montre: [8, 4], ecris: [4, 7],
+        bilan: "8 × 4 = 4 × 8 = 32. La table de 4\u00a0: on avance de 4 en 4."})},
+    {n: 7, titre: "les tables de 6, 7, 8 et 9", nom: "Tables de 6 à 9", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[7], [1]), imposes: [M4_VIVIERS[7].produit.find(c => c.donnees.a === 7 && c.donnees.b === 8)],
+      apprends: m4ApprendsBase({montre: [8, 7], ecris: [9, 6],
+        bilan: "8 × 7 = 7 × 8 = 56. 9 × 6 = 6 × 9 = 54."})},
+    {n: 8, titre: "la table de 10", nom: "Table de 10", palier: 2, type: "F",
+      composer: vivierNiveau(M4_VIVIERS[8], [1]), imposes: [M4_VIVIERS[8].produit.find(c => c.donnees.a === 10 && c.donnees.b === 7)],
+      apprends: m4ApprendsBase({montre: [7, 10], ecris: [10, 6],
+        bilan: "7 × 10 = 10 × 7 = 70. La table de 10\u00a0: on avance de 10 en 10."})}
   ];
 
   // ---- M5 : repères 25, 60, 100
@@ -22818,8 +22874,21 @@
         {chemin: "moitié\u00a0de\u00a0700\u00a0= moitié\u00a0de\u00a0600 + moitié\u00a0de\u00a0100", ...moities([140, 160, 180, 700, 900])},
         moities([3000, 5000])])]},
     // (Lot V2 : « Tables de 2 à 5 » et « Toutes les tables » sont devenues
-    // les calculs qui font réfléchir — des procédures, sans carte ; leurs
-    // bases s'apprennent dans Défi tables.)
+    // les calculs qui font réfléchir — des procédures, sans carte.)
+    // Lot « J'apprends des tables » (07/12/2026) : les bases ont leur carte,
+    // avec seulement leurs faits, et l'autre ordre en dessous.
+    "M4-3": {titre: "La table de 2", blocs: coeurDe([{liste: rangee(1, 10).map(n => `2 × ${n} = ${2 * n}`), colonnes: 2},
+      {liste: ["7 × 2 = 2 × 7 = 14", "7 × 0 = 0 × 7 = 0"], colonnes: 1}])},
+    "M4-4": {titre: "La table de 5", blocs: coeurDe([{liste: [1, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `5 × ${n} = ${5 * n}`), colonnes: 2},
+      {liste: ["6 × 5 = 5 × 6 = 30"], colonnes: 1}])},
+    "M4-5": {titre: "La table de 3", blocs: coeurDe([{liste: [1, 3, 4, 6, 7, 8, 9, 10].map(n => `3 × ${n} = ${3 * n}`), colonnes: 2},
+      {liste: ["7 × 3 = 3 × 7 = 21"], colonnes: 1}])},
+    "M4-6": {titre: "La table de 4", blocs: coeurDe([{liste: [1, 4, 6, 7, 8, 9, 10].map(n => `4 × ${n} = ${4 * n}`), colonnes: 2},
+      {liste: ["8 × 4 = 4 × 8 = 32"], colonnes: 1}])},
+    "M4-7": {titre: "Les tables de 6 à 9", blocs: coeurDe([{liste: ["6 × 6 = 36", "6 × 7 = 42", "6 × 8 = 48", "6 × 9 = 54", "7 × 7 = 49", "7 × 8 = 56", "7 × 9 = 63", "8 × 8 = 64", "8 × 9 = 72", "9 × 9 = 81"], colonnes: 2},
+      {liste: ["8 × 7 = 7 × 8 = 56"], colonnes: 1}])},
+    "M4-8": {titre: "La table de 10", blocs: coeurDe([{liste: [6, 7, 8, 9, 10].map(n => `${n} × 10 = ${10 * n}`), colonnes: 2},
+      {liste: ["7 × 10 = 10 × 7 = 70"], colonnes: 1}])},
     "M5-1": {titre: "Faire 60 et 100", blocs: [
       ...coeurDe([{liste: ["60 = 2 × 30 = 3 × 20 = 4 × 15 = 5 × 12 = 6 × 10", "100 = 4 × 25 = 2 × 50"], colonnes: 1}]),
       ...retrouveDe([{liste: ["100 = 5 × 20, car 5 × 2 = 10"], colonnes: 1}])]},
@@ -23066,9 +23135,6 @@
           // (Lot « les retours » : les cartes d'un tour des retours de chaque
           // niveau, tourDeRetour.)
           tours: numeros.map(niveau => (niveau && fiche.construit ? tourDeRetour(`${fiche.id}-${niveau.n}`) : 1)),
-          // (Lot V2 : une base des tables — sa table, que J'apprends ouvre
-          // dans Défi tables ; 0 : une étoile qui s'apprend ici.)
-          tables: numeros.map(niveau => (niveau && niveau.defiTables) || 0),
           construit: Boolean(fiche.construit)
         };
       }),
@@ -26545,7 +26611,8 @@
     if (!calcul) return false;
     const cle = cleNiveau || `${calcul.module}-${calcul.niveau}`;
     if (ECRITURES_MIROIR.has(calcul.forme) || SANS_EXEMPLE.has(`${cle}|${calcul.forme}`)) return false;
-    // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
+    // (Un niveau sans leçon : aucun exemple. Lot « J'apprends des tables » :
+    // les bases des tables ont la leur, comme toutes les étoiles.)
     const trouve = niveauDe(cle);
     if (trouve && !trouve.niveau.apprends) return false;
     return !ecrituresMontrees(cle).has(calcul.forme);
@@ -26826,6 +26893,18 @@
       etapes: etapesEcris(etapes), reponse: calcul.reponse,
       solution: Object.freeze({image: fiche.image(calcul), phrase: fiche.phrase(calcul)})
     }, consigne ? {consigne: fr(consigne)} : {}), dessins(calcul, etapes.length));
+  }
+  // Lot « J'apprends des tables » : J'écris d'une base (m4EcrisBase), sur la
+  // bande de sa table.
+  function recetteBaseTable(calcul) {
+    const base = m4EcrisBase(calcul);
+    if (!base) return null;
+    const {a, b} = calcul.donnees;
+    // (Pas le fait de « On te montre » retourné : 2 × 7 après 7 × 2 = 14.)
+    const trouve = calcul.niveau ? niveauDe(`M4-${calcul.niveau}`) : null;
+    const montre = trouve && trouve.niveau.apprends ? trouve.niveau.apprends.calculs.montre : null;
+    if (montre && montre.donnees.a === b && montre.donnees.b === a) return null;
+    return ecrisSansManip(M4, calcul, base.consigne, base.etapes, (c, n) => finiDessins(m4Image(faitCalcul("M4", 0, "produit", b, a, a)), n));
   }
   // Les tables : une division se lit « combien de fois » (54 ÷ 6 : 6 × □ = 54).
   function recetteDivisionTable(calcul) {
@@ -27353,7 +27432,10 @@
     "M1-10": c => (c.forme === "moitie" || c.forme === "moitie-de-trou" ? recetteMoitie(c, "mots") : recetteDouble(c, "plus")),
     "M1-11": independantes(recetteDoubleCentaines), "M1-12": independantes(c => recetteDouble(c, "fois")),
     "M1-13": independantes(c => recetteMoitie(c, "fois")),
-    "M4-1": recetteDivisionTable, "M4-2": recetteDivisionTable, "M5-1": recetteRepere, "M5-2": recetteVingtCinq,
+    "M4-1": recetteDivisionTable, "M4-2": recetteDivisionTable,
+    // (Lot « J'apprends des tables » : les bases.)
+    "M4-3": recetteBaseTable, "M4-4": recetteBaseTable, "M4-5": recetteBaseTable, "M4-6": recetteBaseTable, "M4-7": recetteBaseTable, "M4-8": recetteBaseTable,
+    "M5-1": recetteRepere, "M5-2": recetteVingtCinq,
     "M6-1": recetteDoubleDouble, "M6-2": recetteDoubleDouble,
     "M8-1": independantes(recetteDecomposer), "M8-2": independantes(recetteDecomposer), "M8-3": independantes(recetteDecomposer),
     "M10-1": recetteRegrouper, "M10-2": recetteRegrouper, "M10-3": recetteQuart,
@@ -27634,6 +27716,7 @@
     // d'une réponse à choisir).
     phraseDe: calcul => { const fiche = calcul && moduleDe(calcul.module); return fiche && typeof fiche.phrase === "function" ? fiche.phrase(calcul) : ""; },
     tableARevoir,
+    etoileDeTable,
     a2Sauts,
     // Lot 3c : J'écris sur un calcul tiré.
     ecrisDuCalcul,

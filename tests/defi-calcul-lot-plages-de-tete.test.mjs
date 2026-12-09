@@ -232,7 +232,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261207-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261208-1/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-plages-de-tete$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables)$/m);
 });

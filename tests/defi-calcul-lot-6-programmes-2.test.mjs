@@ -109,8 +109,8 @@ test("× 0 dans les tables (Table de 2, M4-3 depuis le lot V2) : 7 × 0, 0 × 7 
   assert.equal(espaces(CORE.diagnostiquer(zeros.find(c => espaces(c.texte) === "0 × 7 = □"), 7).texte), "7 : tu as recopié 7. Ici, on ne prend 7 aucune fois.");
   assert.equal(CORE.moduleDe("M5").erreurs.length, 3, "M5 n'a pas de × 0");
   assert.equal(CORE.tableARevoir([{juste: false, calcul: sept}, {juste: false, calcul: sept}]), 7, "Défi tables : la table de 7, jamais une table de 0");
-  // (Lot V2 : la carte des tables est dans Défi tables.)
-  assert.equal(CORE.carteParCoeur("M4-3"), null);
+  // (Lot V2 : la carte des tables était dans Défi tables ; lot « J'apprends des tables » : ici, avec × 0.)
+  assert.ok(CORE.carteParCoeur("M4-3").blocs.some(b => (b.liste || []).includes("7 × 0 = 0 × 7 = 0")));
 });
 
 test("× 9, × 19, × 98, × 99 : tout le programme dans « Distributivité : décomposer » ; « retrancher » prend d'autres facteurs", () => {
@@ -241,8 +241,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261207-2/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261207-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261208-1/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261208-1/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

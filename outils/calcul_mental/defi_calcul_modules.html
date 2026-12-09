@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261207-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261208-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261207-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261207-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261207-2"></script>
+  <script src="./defi_calcul_core.js?v=20261208-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261208-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261208-1"></script>
   <script>
     (() => {
       "use strict";
@@ -2667,20 +2667,11 @@
       // (Lot « parcours d'une étoile » : J'apprends passe par chaque cas ; il ne
       // donne plus l'étoile.)
       const BOUTON_APPRENDS = "On te montre, puis tu essaies chaque cas.";
-      // Lot V2 « les étoiles coupées » (point 9 du 29/11, l'idée de Gwenaël) :
-      // les bases des tables (« Table de 2 »…) s'apprennent dans Défi
-      // tables — leur « J'apprends » l'ouvre, dans un autre onglet (comme
-      // « Ouvrir Défi tables » à la fin d'une série) ; le « Je tente » reste
-      // ici. Défi tables ne sait pas s'ouvrir sur une table : son parcours.
-      const BOUTON_TABLES = "Dans Défi tables.";
-      const estBase = (id, n) => { const t = CORE.niveauDe(`${id}-${n}`); return Boolean(t && t.niveau.defiTables); };
-      // (Correctif V2, relecture de Codex du 30/11 : « noreferrer » — ce que
-      // l'élève aurait ajouté à l'adresse de Défi calcul ne part pas avec.)
-      function ouvrirDefiTables() {
-        window.open("./defi_tables.html#parcours", "_blank", "noopener,noreferrer");
-      }
       // Le bouton « J'apprends » d'une étoile : [texte, petit texte, action].
-      const apprendsDe = (id, n, lancer) => (estBase(id, n) ? ["J’apprends", BOUTON_TABLES, ouvrirDefiTables] : ["J’apprends", BOUTON_APPRENDS, lancer]);
+      // (Lot « J'apprends des tables », 07/12/2026 : les bases des tables
+      // aussi — avant, le leur ouvrait Défi tables dans un autre onglet, sans
+      // le code de l'élève.)
+      const apprendsDe = (id, n, lancer) => ["J’apprends", BOUTON_APPRENDS, lancer];
       // (Lot « réparations de l'audit », planche RA-3 : « Je m'entraîne »,
       // sans risque pour l'étoile.)
       const BOUTON_ENCORE = "Sans risque pour ton étoile.";
@@ -4833,7 +4824,6 @@
         // aller au bout (25 pour Je m'entraîne, 20 pour « encore »).
         const maximum = genre === "rattrape" ? PARCOURS.SEUILS.rattrapage.maximum : PARCOURS.SEUILS.entraine.maximum;
         // (Lot C1 : « encore » commence au dessin — 2 calculs aidés.)
-        // (Lot V2 : une base des tables n'a pas de leçon ici.)
         const calculs = CORE.genererSerie(`${id}-${n}`, {graine: nouvelleGraine(), genre: "entraine", total: maximum, exclure: trouve.niveau.apprends ? trouve.niveau.apprends.textes : [], aides: genre === "rattrape" ? 2 : null});
         if (!calculs.length) return;
         // Je m'entraîne commence à l'outil à manipuler quand le niveau en a
@@ -6301,8 +6291,7 @@
         // semaine ; sinon demain.
         const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);
         const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";
-        const apprendre = estBase(serie.module, serie.niveau) ? ouvrirDefiTables
-          : () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
+        const apprendre = () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
         if (suivi.reussi) {
           // (Lot « réparations de l'audit », point C3 : un seul nom et un seul
           // geste après une étoile gagnée — « Continuer », comme partout ;
@@ -6365,7 +6354,7 @@
           const e = etatEtoile(id, n);
           const boutons = [];
           if (e.actions.tente) boutons.push(["Je tente", "secondary", () => lancerTentative(id, n)]);
-          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", estBase(id, n) ? ouvrirDefiTables : () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
+          if (e.actions.apprends) boutons.push(["J’apprends", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", id, n); lancerApprends(id, n, "seance", {depart: e.reprise || 0}); })]);
           // (Correctif K1, relecture de Codex du 26/11 : les deux boutons
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance
@@ -6434,20 +6423,17 @@
       }
 
       // M4 (modules lot 3, décision du 01/11) : une table ratée 2 fois dans
-      // la série renvoie vers Défi tables.
+      // la série renvoie vers elle. Lot « J'apprends des tables »
+      // (07/12/2026) : vers l'étoile de cette table, sur la carte (son
+      // panneau : J'apprends, Je tente…) — avant, vers Défi tables, dans un
+      // autre onglet, sans le code de l'élève.
       function renvoiTables(serie) {
         const table = serie && serie.reponses ? CORE.tableARevoir(serie.reponses) : null;
-        if (!table) return [];
-        const lien = document.createElement("a");
-        lien.className = "secondary";
-        lien.href = "./defi_tables.html";
-        lien.target = "_blank";
-        lien.rel = "noopener noreferrer";
-        lien.textContent = "Ouvrir Défi tables";
-        const rangee = document.createElement("div");
-        rangee.className = "boutons renvoi-tables";
-        rangee.append(lien);
-        return [cadre(phrase(soude(`La table de ${table} t’a fait trébucher. Va la revoir dans Défi tables.`)), rangee)];
+        const etoile = table ? CORE.etoileDeTable(table) : null;
+        if (!etoile) return [];
+        const rangee = boutonsDeSuite([`Revoir la table de ${table}`, "secondary", () => { versAccueil(); ouvrirPlusFacile(etoile); }]);
+        rangee.classList.add("renvoi-tables");
+        return [cadre(phrase(soude(`La table de ${table} t’a fait trébucher. Va la revoir\u00a0: ${nomCompetence(etoile.module, etoile.niveau)}.`)), rangee)];
       }
 
       // « Je m'entraîne encore » (sur une étoile gagnée ; rien ne bouge dans

@@ -81,13 +81,16 @@ test("chaque étoile a ses calculs, sans clé en double ; les faits par cœur de
   });
 });
 
-test("les bases des tables : pas de leçon ici, J'apprends ouvre Défi tables ; « Table de 10 » se tente sur 5 calculs", () => {
+// (Lot « J'apprends des tables », 07/12/2026 : leur J'apprends se fait ici,
+// comme les autres — avant, il ouvrait Défi tables dans un autre onglet. Voir
+// defi-calcul-lot-japprends-tables.test.mjs.)
+test("les bases des tables : leur J'apprends et leur carte ici ; « Table de 10 » se tente sur 5 calculs", () => {
   Object.entries(BASES).forEach(([cle, table]) => {
     const {niveau} = CORE.niveauDe(cle);
-    assert.equal(niveau.apprends, null, cle);
-    assert.equal(niveau.defiTables, table, cle);
+    assert.ok(niveau.apprends, cle);
+    assert.equal(niveau.defiTables, undefined, cle);
     assert.equal(niveau.type, "F", cle);
-    assert.equal(CORE.carteParCoeur(cle), null, `${cle} : la carte est dans Défi tables`);
+    assert.ok(CORE.carteParCoeur(cle), `${cle} : sa carte (table de ${table})`);
     CORE.genererSerie(cle, {graine: 3, total: 20}).forEach(c => assert.equal(c.forme, "produit", c.texte));
   });
   assert.equal(P.calculsDeTentative(CARTE, "M4", 8), 5, "Table de 10 : 5 calculs (6 × 10 … 10 × 10)");
@@ -102,11 +105,10 @@ test("les bases des tables : pas de leçon ici, J'apprends ouvre Défi tables ; 
     CORE.genererSerie(cle, {graine: 3, total: 20}).forEach(c => assert.notEqual(c.forme, "produit", c.texte));
     assert.equal(CORE.niveauDe(cle).niveau.apprends.calculs.montre.forme, "trou-facteur", cle);
   });
-  // La page : le bouton de J'apprends d'une base, la nouvelle fenêtre sur le parcours de Défi tables.
+  // La page : le bouton de J'apprends est le même pour toutes les étoiles ; plus de Défi tables.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /const BOUTON_TABLES = "Dans Défi tables\.";/);
-  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener,noreferrer"\);/);
-  assert.match(page, /const apprendsDe = \(id, n, lancer\) => \(estBase\(id, n\) \? \["J’apprends", BOUTON_TABLES, ouvrirDefiTables\] : \["J’apprends", BOUTON_APPRENDS, lancer\]\);/);
+  assert.match(page, /const apprendsDe = \(id, n, lancer\) => \["J’apprends", BOUTON_APPRENDS, lancer\];/);
+  assert.doesNotMatch(page, /defi_tables|BOUTON_TABLES|ouvrirDefiTables|estBase/);
 });
 
 test("version 17 : une progression de version 16 se relit sans rien perdre ; les places neuves repartent vides ; la sorte gardée des étoiles changées s'efface", () => {
