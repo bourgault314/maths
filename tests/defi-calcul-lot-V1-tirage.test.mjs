@@ -178,8 +178,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261209-4"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261209-4"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261209-5"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261209-5"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

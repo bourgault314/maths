@@ -20,7 +20,8 @@ const NIVEAUX = CORE.MODULES.filter(f => f.construit).flatMap(f => f.niveaux.map
 const tirage = (cle, graines = 30) => Array.from({length: graines}, (_, g) => ["valide", "entraine"].flatMap(genre => CORE.genererSerie(cle, {graine: g * 97 + 11, genre}))).flat();
 const fractions = c => (sansMilliers(c.texte).match(/\d+\/\d+/g) || []).map(t => t.split("/").map(Number));
 const nombres = c => (sansMilliers(c.texte).match(/\d+(,\d+)?/g) || []).map(x => Number(x.replace(",", "."))).concat([Number(c.reponse)]);
-const decimalesTexte = c => Math.max(CORE.decimalesDe(c.reponse), ...(sansMilliers(c.texte).match(/\d+,\d+/g) || []).map(x => x.split(",")[1].length));
+// (Lot CE1 « deux cases » : une réponse « □/□ » s'écrit en fraction, pas en décimal.)
+const decimalesTexte = c => Math.max(CORE.aFractionACases(c.texte) && c.ecrite ? 0 : CORE.decimalesDe(c.reponse), ...(sansMilliers(c.texte).match(/\d+,\d+/g) || []).map(x => x.split(",")[1].length));
 
 test("lot 7e : chaque palier tient les bornes de sa classe", () => {
   NIVEAUX.forEach(({cle, palier}) => {

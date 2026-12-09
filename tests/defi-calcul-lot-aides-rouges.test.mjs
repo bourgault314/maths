@@ -237,6 +237,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261209-4/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261209-4/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261209-5/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261209-5/);
 });

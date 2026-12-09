@@ -97,7 +97,7 @@ function bleue(k, quoi) {
   assert.equal(k.fond, FOND, `${quoi} : le fond bleu clair`);
   assert.match(k.ombre, /inset/, `${quoi} : le bord épaissi par l'intérieur`);
 }
-const taper = async (p, t) => { for (const c of String(t).replace(/-/g, "−").replace(/[\s  ]/g, "")) if (/[0-9,−]/.test(c)) await p.click(`#play [data-key="${c}"]`); await pause(p, 80); };
+const taper = async (p, t) => { for (const c of String(t).replace(/-/g, "−").replace(/[\s  ]/g, "")) if (/[0-9,−]/.test(c)) await p.click(`#play [data-key="${c}"]`); else if (c === "/") await p.click("#inline-answer-den"); await pause(p, 80); }; // (lot CE1 « deux cases » : « 4/5 » — la barre touche la case du dénominateur, comme l'élève)
 const valider = async p => { await p.click("#validate"); await pause(p, 300); };
 async function toucherEtoile(p, cle) {
   for (let n = 0; n < 10; n += 1) {
