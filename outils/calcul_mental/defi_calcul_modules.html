@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261209-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261209-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261209-3"></script>
+  <script src="./defi_calcul_core.js?v=20261209-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261209-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261209-4"></script>
   <script>
     (() => {
       "use strict";
@@ -4095,6 +4095,10 @@
         const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => t.split(" ").length));
         lignes.style.setProperty("--colonnes", String(colonnes));
         etapes.forEach((etape, index) => {
+          // (Lot « la bande à trous » : une ligne `fil` — « 10 + 2 = □ » —
+          // ne se montre que pendant qu'elle se joue ; ce qu'elle a trouvé
+          // reste écrit dans la bande.)
+          if (etape.fil && (revelees || index !== serie.etape)) return;
           const ligne = document.createElement("span");
           ligne.className = index < serie.etape ? "faite" : index === serie.etape ? "ici" : "apres";
           if (revelees) ligne.className = index < serie.etape ? "faite" : "revelee";
