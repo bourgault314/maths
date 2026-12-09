@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261208-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261208-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261208-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261208-2"></script>
+  <script src="./defi_calcul_core.js?v=20261209-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261209-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261209-1"></script>
   <script>
     (() => {
       "use strict";
@@ -3025,7 +3025,10 @@
           // (En pixels du cadre : le cadre peut être zoomé.)
           const zoom = (expression.getBoundingClientRect().width / (expression.offsetWidth || 1)) || 1;
           let largeur = 0;
-          modeles.forEach(modele => {
+          // (Lot 3e-A : une case en exposant — « 0,000001 = 10^□ » — se
+          // mesure sur les réponses entières du niveau, pas sur « 0,0001 ».)
+          const entiers = modeles.filter(modele => !modele.includes(","));
+          (laCase.closest(".dc-exp") && entiers.length ? entiers : modeles).forEach(modele => {
             laCase.textContent = insecable(modele);
             largeur = Math.max(largeur, laCase.getBoundingClientRect().width / zoom);
           });
@@ -3064,7 +3067,10 @@
         // avec son « + » — elle ne s'élargit pas pendant la frappe.)
         const calcul = calculDesCases();
         cases.forEach((laCase, i) => {
-          const modele = calcul && CORE.caseSignee(calcul.texte, i) ? `+ ${chiffres}` : chiffres;
+          // (Lot 3e-A : une case en exposant — « □ × 10^□ » — garde deux
+          // chiffres, même quand la mantisse en demande quatre : « 3,47 ».)
+          const lesChiffres = laCase.closest(".dc-exp") ? chiffres.slice(0, 2) : chiffres;
+          const modele = calcul && CORE.caseSignee(calcul.texte, i) ? `+ ${lesChiffres}` : lesChiffres;
           if (laCase.dataset.modele === modele) return;
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
@@ -6042,10 +6048,14 @@
             clearAnswerError();
             return;
           }
-          if (!/^\d$/.test(digit)) return;
+          // (Lot 3e-A : la virgule dans une case — « □ × 10^□ » de la
+          // notation scientifique —, une seule, là où sa touche se voit.)
+          const virgule = digit === "," && toucheVisible(".dc-touche-virgule");
+          if (!/^\d$/.test(digit) && !virgule) return;
           const n = casesFraction().length;
           const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
           const i = rangPartie(state.partie);
+          if (virgule && morceaux[i].includes(",")) return;
           if (morceaux[i].replace("−", "").length >= chiffresDeLaFraction()) return;
           morceaux[i] += digit;
           state.answer = morceaux.join("/");

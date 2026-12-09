@@ -52,9 +52,16 @@ function evaluer(expression) {
   // (Lot 4e-B1 : toutes les puissances — « 6⁴ », « (−5)² », « 3^7 » — et la
   // racine d'un carré parfait, « √81 ».)
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-  const puissance = (base, exp) => { const n = Number(exp); return n === 0 ? "1" : `(${Array(n).fill(base).join(" × ")})`; };
-  t = t.replace(/(\((?:−)?\d+(?:,\d+)?\)|\d+(?: \d{3})*(?:,\d+)?)(?:\^(\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g,
-    (_, base, a, b) => puissance(base, a || [...b].map(c => SUP.indexOf(c)).join("")))
+  // (Lot 3e-A : les exposants négatifs — « 10⁻³ », « 10^−2 » — valent
+  // 1 divisé par la puissance.)
+  const puissance = (base, exp) => {
+    const n = Number(String(exp).replace("−", "-"));
+    if (n === 0) return "1";
+    const p = `(${Array(Math.abs(n)).fill(base).join(" × ")})`;
+    return n > 0 ? p : `(1 ÷ ${p})`;
+  };
+  t = t.replace(/(\((?:−)?\d+(?:,\d+)?\)|\d+(?: \d{3})*(?:,\d+)?)(?:\^(−?\d+)|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g,
+    (_, base, a, b) => puissance(base, a || [...b].map(c => (c === "⁻" ? "−" : SUP.indexOf(c))).join("")))
     .replace(/√(\d+)/g, (_, n) => (Number.isInteger(Math.sqrt(n)) ? String(Math.sqrt(n)) : `√${n}`));
   if (/[a-zA-Zéèàù?√]/.test(t)) return null;
   const jetons = t.match(/\d+(?: \d{3})*(?:,\d+)?|[()+−×÷/]/g);
@@ -323,7 +330,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 233, "lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 240, "lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;

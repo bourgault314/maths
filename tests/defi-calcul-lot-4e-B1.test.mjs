@@ -63,7 +63,7 @@ test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]); // (lot 4e-B2 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][2][1]], ETOILES.slice(0, 4));
   assert.deepEqual([...CORE.LIGNES[8][3][1]], ETOILES.slice(4));
-  assert.deepEqual(CORE.ORDRE.slice(-20, -12), ETOILES); // (lot 4e-B2 : onze de plus après)
+  assert.deepEqual(CORE.ORDRE.slice(-27, -19), ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -72,14 +72,13 @@ test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["X2", 2, 0], ["X3", 2, 0], ["X4", 2, 0], ["X7", 2, 1]].forEach(([id, n, r]) => {
+  [["X2", 2, 0], ["X3", 2, 0], ["X4", 2, 0], ["X7", 3, 0]] /* (lot 3e-A : X7-3 construite) */.forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
   assert.equal(CORE.carte().modules.find(m => m.id === "X7").niveaux, 3);
-  // (X5 et X6, les exposants négatifs et la notation scientifique : la 3e.)
-  assert.equal(fiche("X5").construit, false);
-  assert.equal(fiche("X6").construit, false);
+  // (X5 et X6, les exposants négatifs et la notation scientifique : la 3e —
+  // construits au lot 3e-A, leur test.)
 });
 
 test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a vingt étoiles en quatre lignes", () => {
@@ -95,11 +94,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -147,8 +146,8 @@ test("la case en exposant et la racine : la page les dessine, la case en exposan
 
 test("le calcul raté s'enregistre : les exposants, « ^ » et « √ » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-16, -6), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]);
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 17], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après)
+  assert.deepEqual(P.MORCEAUX.slice(-17, -7), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 18], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après) // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${c.texte} : ${m && m.length}`);
@@ -375,7 +374,7 @@ test("les erreurs connues : l'exposant multiplié, un facteur de moins, le nombr
   const e = imposé("X3-2", "□ < √130 < □");
   assert.equal((CORE.diagnostiquer(e, [121, 144], "121/144") || {}).nom, "les carrés au lieu des racines");
   assert.deepEqual(fiche("X2").erreurs.map(x => x.c), [1, 2, 3]);
-  assert.deepEqual(fiche("X7").erreurs.map(x => x.c), [2, 4, 5]);
+  assert.deepEqual(fiche("X7").erreurs.map(x => x.c), [2, 4, 5, 9, 12, 13]); // (lot 3e-A : celles de la 3e après)
   assert.deepEqual(fiche("X4").erreurs.map(x => x.c), [6]);
   assert.deepEqual(fiche("X3").erreurs.map(x => x.c), [7, 8]);
 });

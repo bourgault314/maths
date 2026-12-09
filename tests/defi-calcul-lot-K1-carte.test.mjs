@@ -79,13 +79,13 @@ const tenir = (cles, options) => P.normaliserParcours(cles.reduce((p, k) => pose
 // (Lot V2 « les étoiles coupées » : 169 étoiles — le CP 20, le CE1 26, le
 // CE2 23, le CM1 34, la 6e 23.)
 test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque ligne suit l'ordre de la carte", () => {
-  assert.equal(CARTE.ordre.length, 233); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
+  assert.equal(CARTE.ordre.length, 240); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus)
   const rang = new Map(CARTE.ordre.map((k, i) => [k, i]));
   const dans = CARTE.lignes.flatMap(l => l.cles);
-  assert.equal(dans.length, 233); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus)
-  assert.equal(new Set(dans).size, 233, "aucune étoile dans deux lignes");
+  assert.equal(dans.length, 240); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus) // (lot 3e-A : sept de plus)
+  assert.equal(new Set(dans).size, 240, "aucune étoile dans deux lignes"); // (lot 3e-A : sept de plus)
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
-  assert.equal(CARTE.lignes.length, 52); // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
+  assert.equal(CARTE.lignes.length, 55); // (lot 3e-A : les trois lignes de la 3e) // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]);
   CARTE.lignes.forEach(l => {
     assert.ok(l.nom.length > 3, "une ligne a un nom d'élève");
@@ -133,7 +133,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
       assert.deepEqual(CORE.genererTentative(k, {graine}).map(c => c.texte), serie.map(c => c.texte), "la même graine rend la même série");
     }
   }
-  assert.deepEqual(CORE.genererTentative("X5-1"), [], "un module réservé n'a pas de « Je tente »"); // (lot 5e-B1 : X1 est construit) (lot 4e-B1 : X2 aussi)
+  assert.deepEqual(CORE.genererTentative("X5-9"), [], "une étoile qui n'existe pas n'a pas de « Je tente »"); // (lot 3e-A : X5-1 est construite ; plus aucun module réservé) // (lot 5e-B1 : X1 est construit) (lot 4e-B1 : X2 aussi)
 });
 
 // ------------------------------------------------------------ les états
@@ -172,7 +172,7 @@ test("une étoile fermée ne se joue pas : ni « Je tente », ni J'apprends — 
     const a = apprendre(p, k, lecon(), J, true);
     assert.deepEqual([a.refuse, a.verdict, JSON.stringify(a.parcours)], ["fermee", null, avant], `J'apprends ${k}`);
   }
-  assert.equal(tenter(p, "X5-1").refuse, "inconnue"); // (lot 5e-B1 : X1 est construit) (lot 4e-B1 : X2 aussi)
+  assert.equal(tenter(p, "Z9-1").refuse, "inconnue"); // (lot 3e-A : X5-1 est construite, plus aucun module réservé : un module qui n'existe pas) // (lot 5e-B1 : X1 est construit) (lot 4e-B1 : X2 aussi)
   assert.equal(retour(p, "A1-1", true).refuse, "pasGagnee", "un retour sur une étoile pas gagnée ne fait rien");
   assert.equal(P.appliquerSerie(p, {module: "A1", niveau: 1, genre: "encore", reponses: lecon()}, o()).refuse, "pasGagnee", "« Je m'entraîne encore » : sur une étoile gagnée seulement");
 });
@@ -901,7 +901,7 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   p = P.normaliserParcours(p, {aujourdhui: J});
   for (let n = 0; n < 3; n += 1) p = apprendre(p, "A2-1", arretee(), plus(n - 3)).parcours;
   const r = P.resumeProf(p, CARTE, J);
-  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 233]); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus)
+  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 240]); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus)
   const a1 = r.modules.find(m => m.id === "A1");
   // (Lot V2 : A1 a huit étoiles — les cinq neuves, jamais touchées.)
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir", "gris", "gris", "gris", "gris", "gris", "gris"], [3, 5, 0, 0, 0, 0, 0, 0, 0], false, [0, 0, 1, 0, 0, 0, 0, 0, 0]]); // (lot CP « Jusqu'à 20 » : neuf)

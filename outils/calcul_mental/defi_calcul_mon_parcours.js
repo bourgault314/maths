@@ -726,8 +726,10 @@
     // cachée — 8 se règle (un compte d'essai, une classe), le défaut reste
     // la 5e. Lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : la 4e est
     // finie (lot 4e-B2), `paliers` passe à 8 — tout le monde la voit.
+    // Lot 3e-A (08/12/2026) : « La 3e » (9) se construit cachée — 9 se
+    // règle, le défaut reste la 4e. Le jour où la 3e s'ouvre : `paliers` à 9.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 8, etagesMax: 8}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 8, etagesMax: 9}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -881,7 +883,8 @@
   // Lot « le jour validé » (04/12/2026, choix de Gwenaël) : la 5e est
   // finie, le défaut (`paliers`) devient 7 — tout le monde la voit.
   // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax`. Lot « ouvrir
-  // la 4e » (06/12/2026) : 8 est aussi le défaut.)
+  // la 4e » (06/12/2026) : 8 est aussi le défaut. Lot 3e-A : 9, « jusqu'à
+  // la 3e », se règle ; le défaut reste 8.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -4817,7 +4820,10 @@
     // Lot 4e-B2 (06/12/2026) : augmenter, diminuer, le coefficient
     // (« 60 augmenté de 25 % = □ », « Hausse de 15 % : × □ », « × 0,92 :
     // baisse de □ % »).
-    "augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]);
+    "augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse",
+    // Lot 3e-A (08/12/2026) : l'exposant négatif écrit en exposant
+    // (« 10⁻³ », « 2⁻³ = 1/□ »).
+    "⁻"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;

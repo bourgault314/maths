@@ -78,7 +78,11 @@ const EXCEPTIONS = {
   // 3⁵, 4⁴, 5⁴ une fois au plus. Choix de Gwenaël : les puissances de 2
   // reviennent dans un « Je tente » sur deux.)
   "X2-1": [100, "seulement les puissances de la liste de tête : dix calculs à faire, les puissances de 2 surtout, deux ou trois par « Je tente »"],
-  "X2-2": [55, "les carrés et les cubes de négatifs de la liste de tête : les cubes de 7, 8, 9 retirés"]
+  "X2-2": [55, "les carrés et les cubes de négatifs de la liste de tête : les cubes de 7, 8, 9 retirés"],
+  // (Lot 3e-A, 08/12 : la 3e.)
+  "X5-1": [108, "les puissances de 10 négatives de tête : 10⁻¹ à 10⁻⁶ seulement (quatre et cinq calculs par sorte), chaque sorte deux fois par « Je tente »"],
+  "M14-1": [42, "seulement les nombres jusqu'à 300 qui se cassent de tête en premiers (2, 3, 5, 7, 11, 13) : vingt-cinq à quarante par sorte"],
+  "X7-3": [35, "« a³ ÷ b³ = □³ » : le quotient a ÷ b doit tomber juste, a jusqu'à 14 et l'exposant jusqu'à 5 — vingt-huit calculs"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {

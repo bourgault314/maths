@@ -57,7 +57,7 @@ const negative = c => Boolean(c.donnees && c.donnees.signe);
 test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × et ÷ », sept étoiles, palier 8 ; F7-2 et F15-2 en réserve", () => {
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]); // (lot 4e-B1 : deux lignes après ; lot 4e-B2 : deux de plus)
   assert.deepEqual([...CORE.LIGNES[8][1][1]], [...ETOILES, "F15-2"]); // (lot « compléter le cycle 4 » : « Les quatre opérations sur les fractions » au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-28, -21), ETOILES); // (lot 4e-B1 : huit de plus après ; lot 4e-B2 : onze de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-35, -28), ETOILES); // (lot 4e-B1 : huit de plus après ; lot 4e-B2 : onze de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -66,7 +66,7 @@ test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × 
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["F7", 1, 1], ["F12", 2, 0], ["F13", 3, 0], ["F15", 2, 1]] /* (lot CP « Jusqu'à 20 » : F15-3 réservée, « Fractions : les signes partout ») */ /* (lot « compléter le cycle 4 » : F15-2 construite) */.forEach(([id, n, r]) => {
+  [["F7", 2, 0], ["F12", 2, 0], ["F13", 3, 0], ["F15", 2, 1]] /* (lot CP « Jusqu'à 20 » : F15-3 réservée, « Fractions : les signes partout ») */ /* (lot « compléter le cycle 4 » : F15-2 construite) */ /* (lot 3e-A : F7-2 construite) */.forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
@@ -87,8 +87,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });

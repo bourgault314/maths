@@ -132,8 +132,8 @@ test("lot V1 : les numéros de sortes gardés dans les progressions ne bougent p
   // d'avant.)
   // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » est neuve, sans numéros d'avant.)
   const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2", "M5-1", "F1-1", "P1-1"];
-  assert.equal(CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X7|P3|P4)-|^(M4-9|D11-2|D14-2|F10-2|P1-2|P2-2)$/.test(cle)).length, 151); // (lot 5e-B2 : les cinq neuves, sans numéros d'avant) // (lot 5e-A2 : les relatifs sont neufs, sans numéros d'avant) // (lot 5e-A : M11-3 est neuve, sans numéros d'avant)
-  CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && !CHANGEES.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X7|P3|P4)-|^(M4-9|D11-2|D14-2|F10-2|P1-2|P2-2)$/.test(cle)).forEach(cle => {
+  assert.equal(CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)-|^(M4-9|D11-2|D14-2|F10-2|P1-2|P2-2)$/.test(cle)).length, 151); // (lot 5e-B2 : les cinq neuves, sans numéros d'avant) // (lot 5e-A2 : les relatifs sont neufs, sans numéros d'avant) // (lot 3e-A : X5, X6, M14 et X7-3, neuves, sans numéros d'avant) // (lot 5e-A : M11-3 est neuve, sans numéros d'avant)
+  CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && !CHANGEES.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)-|^(M4-9|D11-2|D14-2|F10-2|P1-2|P2-2)$/.test(cle)).forEach(cle => {
     const avant = AVANT[cle];
     assert.ok(avant, cle);
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
@@ -178,8 +178,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261208-2"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261208-2"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261209-1"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261209-1"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

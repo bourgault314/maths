@@ -57,7 +57,7 @@ test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq ét
     assert.equal(niveau.palier, 8, cle);
     assert.equal(niveau.type, "P", cle);
   });
-  assert.deepEqual(CORE.ORDRE.slice(-33, -28), ETOILES); // (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-40, -35), ETOILES); // (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus)
   // (Les modules gardent leur taille réservée : R5 3, R6 2 — aucun rang ne bouge.)
   assert.equal(fiche("R5").niveaux.length, 3);
   assert.equal(fiche("R6").niveaux.length, 2);
@@ -69,12 +69,11 @@ test("le plus haut réglage devient 8 ; depuis le lot « ouvrir la 4e », le dé
   // — paliers === etagesMax. Avec la 4e cachée, les deux se séparaient ;
   // lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : 8 tous les deux.)
   assert.equal(P.SEUILS.seance.paliers, 8);
-  assert.equal(P.SEUILS.seance.etagesMax, 8);
+  assert.equal(P.SEUILS.seance.etagesMax, 9); // (lot 3e-A : la 3e, cachée, se règle)
   assert.equal(P.reglagesParDefaut().palier, 8);
   const r = etage => P.reglagesDeSeance({"defi-calcul": {etage}}).palier;
   assert.equal(r(8), 8);
   assert.equal(r(7), 7);
-  assert.equal(r(9), 8, "la 3e n'existe pas encore : le défaut");
   assert.equal(P.reglagesDeSeance({}).palier, 8);
 });
 
@@ -103,10 +102,10 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
 
 test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en tête, il ne s'écrit pas), 7 s'écrit ; la page du professeur sépare le défaut du plus haut", () => {
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7\]\]/);
-  assert.match(applis, /6 => 4, 7 => 4, 8 => 4\]/, "une page de version 12 reçoit « tout » pour 8");
+  assert.match(applis, /'etage' => \['choix' => \[8, 1, 2, 3, 4, 5, 6, 7, 9\]\]/); // (lot 3e-A : 9 se règle)
+  assert.match(applis, /6 => 4, 7 => 4, 8 => 4, 9 => 4\]/, "une page de version 12 reçoit « tout » pour 8 (lot 3e-A : et pour 9)");
   const prof = lire("_serveur/public/prof/index.php");
-  assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\]\]/, "lot « ouvrir la 4e » : plus en préparation");
+  assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],/, "lot « ouvrir la 4e » : plus en préparation (lot 3e-A : la 3e après)");
   assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;/);
   assert.match(prof, /const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);/);
   assert.match(prof, /\{etages: PALIER_CALCUL_HAUT\}/, "la page dit qu'elle sait montrer huit ceintures");
@@ -122,8 +121,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
 });
 
 // ------------------------------------------------------------- la règle 32
