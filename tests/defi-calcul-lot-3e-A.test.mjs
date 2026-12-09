@@ -59,10 +59,10 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 
 // ------------------------------------------------------------- la carte
 
-test("« La 3e » : trois lignes, sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
-  assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]);
-  assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]), [["M14-1", "F7-2"], ["X5-1", "X7-3", "X5-2"], ["X6-1", "X6-2"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-7), ETOILES);
+test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
+  assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)).slice(0, 3), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]); // (lot 3e-B : trois lignes après)
+  assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]).slice(0, 3), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"]]); // (lot 3e-B : une étoile au bout des deux premières lignes)
+  assert.deepEqual(CORE.ORDRE.slice(-20, -13), ETOILES); // (lot 3e-B : treize étoiles de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -84,8 +84,8 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   const neuf = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-08", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 7);
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [2, 3, 2]);
+  assert.equal(noire.total, 20); // (lot 3e-B : treize de plus)
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 3, 6, 2]); // (lot 3e-B : six lignes)
   assert.equal(P.SEUILS.seance.paliers, 8);
   assert.equal(P.SEUILS.seance.etagesMax, 9);
   // (Le réglage du professeur : « Ceinture noire · 3e (en préparation) » ;
@@ -96,11 +96,11 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-3e-A$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B)$/m); // (le lot 3e-B passe après)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {
@@ -111,7 +111,7 @@ test("le tour des retours : figé pour les sept étoiles", () => {
 // ------------------------------------------------------------- les écritures
 
 test("les textes : les exposants en chiffres en exposant, « ^□ » pour la case ; le « ⁻ » est un morceau, ajouté au bout", () => {
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 1], "⁻");
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 17], "⁻"); // (lot 3e-B : seize morceaux de plus au bout)
   assert.ok(P.MORCEAUX.length <= 99);
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);

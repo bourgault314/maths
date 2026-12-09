@@ -28,13 +28,13 @@ const rare = c => c.module === "X1" && c.forme === "cube" && c.donnees.n === 10;
 const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, essai, base: g * 7 + 3});
 
 test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne change dans les données", () => {
-  const tailles = {C2: [4, 1], C5: [1, 1], X1: [3, 0]}; // (lot CP « Jusqu'à 20 » : C2-5 réservée, « Calculs mélangés »)
+  const tailles = {C2: [5, 0], C5: [2, 0], X1: [3, 0]}; // (lot 3e-B : C2-5 et C5-2 construites) // (lot CP « Jusqu'à 20 » : C2-5 réservée, « Calculs mélangés »)
   Object.entries(tailles).forEach(([id, [n, reserve]]) => {
     const fiche = CORE.moduleDe(id);
     assert.ok(fiche && fiche.construit, `${id} construit`);
     assert.equal(fiche.niveaux.length, n, `${id} : ${n} niveaux construits`);
     assert.equal(fiche.niveaux.length + (fiche.enReserve || 0), P.NIVEAUX[id], `${id} : la taille de la progression ne bouge pas`);
-    fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, 7, `${id}-${niveau.n} : la 5e`));
+    fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, `${id}-${niveau.n}` === "C2-5" || `${id}-${niveau.n}` === "C5-2" ? 9 : 7, `${id}-${niveau.n} : la 5e`)); // (lot 3e-B : C2-5 et C5-2 sont de la 3e)
     assert.equal(fiche.enReserve || 0, reserve);
   });
   assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
@@ -50,7 +50,7 @@ test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-63, -55) /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */, ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après ; lot 4e-A2 : sept)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-76, -68) /* (lot 3e-B : treize de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */, ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après ; lot 4e-A2 : sept)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
   assert.equal(espaces(CORE.niveauDe("X1-1").niveau.nom), "Carrés : de 0 à 6");
   assert.equal(CORE.niveauDe("C2-1").niveau.nom, "De gauche à droite");
@@ -304,6 +304,6 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
       assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`);
     });
   });
-  assert.deepEqual(P.MORCEAUX.slice(-26, -21) /* (lot 4e-B2 : six mots de plus au bout) */, ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-42, -37) /* (lot 4e-B2 : six mots de plus au bout) */, ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
   assert.ok(P.MORCEAUX.length <= 100);
 });

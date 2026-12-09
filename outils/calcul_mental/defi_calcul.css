@@ -994,6 +994,11 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Un calcul tient sur une ligne : trop long, il s'écrit plus petit
    (ajusterCalcul). */
 .challenge-playing .expression { flex-wrap: nowrap; white-space: nowrap; }
+/* (Lot 3e-B : un long calcul de 3e trop large pour le téléphone passe à
+   la ligne à un endroit naturel — ajusterCalcul, couperCalcul : deux
+   lignes centrées, chacune d'un seul tenant.) */
+.expression.dc-deux-lignes { flex-direction: column; row-gap: .18em; }
+.expression.dc-deux-lignes .dc-ligne { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 /* La case ne rétrécit jamais sous sa réponse (sa largeur minimale est
    fixée, elle se serait laissé écraser). */
 .challenge-playing .expression .inline-answer { flex-shrink: 0; }

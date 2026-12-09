@@ -156,7 +156,7 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
       t.forEach(c => { for (let i = 0; i < CORE.nombreDeCases(c.texte); i += 1) if (CORE.caseSignee(c.texte, i)) ailleurs.add(cle); });
     }
   }));
-  assert.deepEqual([...ailleurs].sort(), ["L2-5", "L2-6"]);
+  assert.deepEqual([...ailleurs].sort(), ["L2-5", "L2-6", "L2-7", "L2-8", "L2-9"]); // (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
 });
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
@@ -232,7 +232,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261209-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261209-2/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B)$/m);
 });

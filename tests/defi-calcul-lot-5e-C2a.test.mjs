@@ -41,9 +41,9 @@ function trouver(forme) {
 test("E1-1 construite dans la première place réservée de E1, rien ne change dans les données", () => {
   const fiche = CORE.moduleDe("E1");
   assert.ok(fiche && fiche.construit, "E1 construit");
-  assert.equal(fiche.niveaux.length, 3); // (lot 4e-B2 : E1-2 et E1-3 dans les places suivantes)
-  assert.equal(fiche.enReserve, 3);
-  assert.equal(fiche.niveaux.length + fiche.enReserve, P.NIVEAUX.E1, "la taille de la progression ne bouge pas");
+  assert.equal(fiche.niveaux.length, 6); // (lot 4e-B2 : E1-2 et E1-3 dans les places suivantes) // (lot 3e-B : E1-4, E1-5, E1-6)
+  assert.equal(fiche.enReserve || 0, 0); // (lot 3e-B : plus rien en réserve)
+  assert.equal(fiche.niveaux.length + (fiche.enReserve || 0), P.NIVEAUX.E1, "la taille de la progression ne bouge pas");
   const {niveau} = CORE.niveauDe(CLE);
   assert.equal(niveau.palier, 7, "la 5e");
   assert.equal(niveau.type, "P");
@@ -58,7 +58,7 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
 test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE, "L2-1", "L2-2", "L2-3"]); // (lot 5e-C2b : le calcul littéral au bout)
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 44], CLE); /* (lot 3e-A : sept étoiles de plus au bout) */ /* (lot « compléter le cycle 4 » : deux étoiles de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après)
+  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 57], CLE); /* (lot 3e-B : treize étoiles de plus au bout) */ /* (lot 3e-A : sept étoiles de plus au bout) */ /* (lot « compléter le cycle 4 » : deux étoiles de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
@@ -257,8 +257,8 @@ test("les dessins : la barre (𝑥 + b, a𝑥, les côtés échangés), les deux
 
 test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (« ; » au bout)", () => {
   for (let g = 1; g <= 80; g += 1) tenter(g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`));
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 19] /* (lot 4e-B2 : six mots de plus au bout) */, ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
-  assert.deepEqual(P.MORCEAUX.slice(-21, -19), ["Pour", "𝑥"], "rien ne se décale"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 35] /* (lot 4e-B2 : six mots de plus au bout) */, ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-37, -35), ["Pour", "𝑥"], "rien ne se décale"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
   assert.ok(P.enMorceaux("−5"), "une réponse négative s'écrit");
 });
 

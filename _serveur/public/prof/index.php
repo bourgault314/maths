@@ -7406,7 +7406,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const signe = calcul.attendus.some(v => v < 0) || calcul.texte.includes("(" + "□)");
       if (signe) {
         const sb = calcul.b2 && typeof calcul.b2.sb === "number" ? calcul.b2.sb : null;
-        return [[y, x], [-x, y], [x, -y], [-x, -y], ...(sb !== null ? [[x, sb], [x, -sb]] : [])].filter(([a, b]) => !(a === x && b === y));
+        // (Lot 3e-B de Défi calcul : « 𝑥² = 16 ; 𝑥 = □ ou 𝑥 = □ » — une erreur
+        // notée dans les données du calcul, « la moitié au lieu de la racine »,
+        // se tape avec ses deux signes : −8 et 8.)
+        // (Et « □𝑥² □𝑥 □ » : une réponse fausse notée en entier, trois nombres —
+        // le double produit oublié, le carré mal développé.)
+        const notees = [...Object.values(calcul.donnees || {}).filter(v => typeof v === "number" && v > 0 && v !== Math.abs(x) && v !== Math.abs(y)).map(v => [-v, v]),
+          ...Object.values(calcul.donnees || {}).filter(v => Array.isArray(v) && v.length === calcul.attendus.length && v.every(n => typeof n === "number"))];
+        return [[y, x], [-x, y], [x, -y], [-x, -y], ...(sb !== null ? [[x, sb], [x, -sb]] : []), ...notees].filter(r => !r.every((v, i) => v === calcul.attendus[i]));
       }
       // (Lot 3e-A : la notation scientifique, « □ × 10^□ » — le bon nombre
       // et les exposants multipliés ; l'exposant peut être négatif.)

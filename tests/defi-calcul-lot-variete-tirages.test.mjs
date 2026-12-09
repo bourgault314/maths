@@ -82,7 +82,13 @@ const EXCEPTIONS = {
   // (Lot 3e-A, 08/12 : la 3e.)
   "X5-1": [108, "les puissances de 10 négatives de tête : 10⁻¹ à 10⁻⁶ seulement (quatre et cinq calculs par sorte), chaque sorte deux fois par « Je tente »"],
   "M14-1": [42, "seulement les nombres jusqu'à 300 qui se cassent de tête en premiers (2, 3, 5, 7, 11, 13) : vingt-cinq à quarante par sorte"],
-  "X7-3": [35, "« a³ ÷ b³ = □³ » : le quotient a ÷ b doit tomber juste, a jusqu'à 14 et l'exposant jusqu'à 5 — vingt-huit calculs"]
+  "X7-3": [35, "« a³ ÷ b³ = □³ » : le quotient a ÷ b doit tomber juste, a jusqu'à 14 et l'exposant jusqu'à 5 — vingt-huit calculs"],
+  // (Lot 3e-B, 09/12 : la fin de la 3e — des sortes petites par nature, notées dans la notice.)
+  "E1-5": [55, "« 𝑥² = a » : les carrés parfaits jusqu'à 100 seulement, dix calculs dans la sorte, chaque sorte deux fois par « Je tente »"],
+  "E1-6": [45, "« 𝑥(𝑥 ± a) = 0 » : a de 1 à 9, quatorze calculs dans la sorte, deux par « Je tente »"],
+  "L1-4": [62, "« le signe devant le carré » et « 𝑥² ± 𝑥 » : 𝑥 de −6 à 6, des sortes de neuf à quinze calculs"],
+  "L2-8": [55, "« factoriser a² − b² » avec a = 1 : les carrés jusqu'à 81, sept calculs dans le modèle"],
+  "L2-10": [72, "« 𝑥ᵐ ÷ 𝑥ⁿ » sans nombre devant : les exposants de 1 à 7 de LE-HASARD, dix calculs dans la sorte"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {

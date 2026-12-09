@@ -66,7 +66,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
   assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6"), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.deepEqual(CORE.ORDRE.slice(-19, -7).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-32, -20).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,7 +75,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["P3", 3, 0], ["P4", 3, 1], ["L1", 3, 1], ["E1", 3, 3], ["L2", 6, 4]] /* (lot CP « Jusqu'à 20 » : L2-9 et L2-10 réservées) */.forEach(([id, n, r]) => {
+  [["P3", 3, 0], ["P4", 4, 0], ["L1", 4, 0], ["E1", 6, 0], ["L2", 10, 0]] /* (lot 3e-B : P4-4, L1-4, E1-4 à E1-6, L2-7 à L2-10 construites) */ /* (lot CP « Jusqu'à 20 » : L2-9 et L2-10 réservées) */.forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
@@ -96,11 +96,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -120,8 +120,8 @@ test("les écritures : jamais de barre oblique montrée hors des fractions de la
 
 test("le calcul raté s'enregistre : « augmenté », « diminué », « Hausse », « Baisse », « hausse », « baisse » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-7, -1), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 8], "⁹", "rien n'est inséré avant"); // (lot 3e-A : sept étoiles et un morceau de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-23, -17), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 24], "⁹", "rien n'est inséré avant"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${espaces(c.texte)} : ${m && m.length}`);
@@ -354,11 +354,11 @@ test("les erreurs connues : 10 % seulement, la virgule, ce qui reste, les cases,
   assert.ok(moinsUn);
   assert.equal(d(moinsUn, -1, "-1"), "le carré d’un négatif");
   assert.deepEqual(fiche("P3").erreurs.map(x => x.c), [1, 2, 3, 4, 5]);
-  assert.deepEqual(fiche("P4").erreurs.map(x => x.c), [6, 7, 8, 9]);
+  assert.deepEqual(fiche("P4").erreurs.map(x => x.c), [6, 7, 8, 9, 20, 21, 22]); // (lot 3e-B : les causes de « Retrouver le taux d’évolution »)
   // (Les erreurs des étoiles de la 5e ne changent pas.)
-  assert.deepEqual(fiche("L1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7]);
-  assert.deepEqual(fiche("E1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(fiche("L2").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « compléter le cycle 4 » : 9 et 10, réduire avec des négatifs)
+  assert.deepEqual(fiche("L1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7, 20, 21]); // (lot 3e-B : 20 et 21, « Calculer avec une formule »)
+  assert.deepEqual(fiche("E1").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25]); // (lot 3e-B : les causes des trois équations de 3e)
+  assert.deepEqual(fiche("L2").erreurs.map(x => x.c), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25]); // (lot 3e-B : les causes du calcul littéral de 3e) // (lot « compléter le cycle 4 » : 9 et 10, réduire avec des négatifs)
 });
 
 // ------------------------------------------------------------- J'apprends
