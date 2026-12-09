@@ -10,6 +10,8 @@
 // Les cas, au téléphone (390 × 844) et à l'ordinateur (1440 × 900) :
 //   carte    le CP : « Jusqu'à 20 », huit étoiles ; le CE1 : « Les tables »,
 //            neuf étoiles — la ligne passe à la ligne, rien ne sort de l'écran
+//   (Lot « J'apprends des tables », 07/12/2026 : « J'apprends » d'une base
+//   se fait maintenant ICI, comme les autres — plus rien ne s'ouvre à côté.)
 //   base     « Table de 2 » : « J'apprends » dit « Dans Défi tables. » et ouvre
 //            le parcours de Défi tables à côté ; « Je tente » reste ici
 //   leçons   les 24 leçons neuves ou changées : On te montre, J'écris (le
@@ -194,18 +196,23 @@ const controle = f => { if (!AVANT) f(); };
 
   for (const [largeur, hauteur] of [[390, 844], [1440, 900]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} base : « Table de 2 » — « J'apprends » ouvre Défi tables à côté, « Je tente » reste ici`, async () => {
+    await cas(`${f} base : « Table de 2 » — « J'apprends » se fait ici (lot « J'apprends des tables »), rien ne s'ouvre à côté`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: P.creerParcours()});
       if (AVANT) { await toucherEtoile(s.p, "M4-1"); await photo(s.p, `${f}-panneau-base`); await s.ctx.close(); return; }
       await toucherEtoile(s.p, "M4-3");
       const t = await texte(s.p, "#panneau-corps");
       assert.match(t, /Je tente/);
-      assert.match(t, /J’apprends Dans Défi tables\./);
+      assert.match(t, /J’apprends On te montre, puis tu essaies chaque cas\./);
+      assert.doesNotMatch(t, /Défi tables/);
       await tient(s.p, largeur, hauteur, "le panneau d'une base");
       await photo(s.p, `${f}-panneau-base`);
       await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.innerText.trim().startsWith("J’apprends")).click());
       await pause(s.p, 300);
-      assert.deepEqual(await s.p.evaluate(() => window.__ouverts), [["./defi_tables.html#parcours", "_blank", "noopener,noreferrer"]]);
+      assert.deepEqual(await s.p.evaluate(() => window.__ouverts || []), []);
+      assert.match(await texte(s.p, "#seance-fil"), /On te montre/);
+      await photo(s.p, `${f}-base-on-te-montre`);
+      await s.p.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /La carte/.test(x.innerText)); if (b) b.click(); });
+      await pause(s.p, 300);
       // « Tables de 2 à 5 dans tous les sens » garde sa leçon ici.
       await s.p.evaluate(() => { const b = document.getElementById("panneau-fermer"); if (b) b.click(); });
       await pause(s.p, 300);

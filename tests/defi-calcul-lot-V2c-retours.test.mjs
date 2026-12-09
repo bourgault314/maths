@@ -186,7 +186,10 @@ test("le 2e calcul après un faux n'a jamais la même réponse que le premier (1
 test("J'apprends : le premier calcul est tiré parmi les plus faciles (avant : 25 étoiles commençaient toujours pareil)", () => {
   // « Pourcentages usuels en fraction » : la leçon prend 50 % et 75 % ;
   // le quart ne peut venir qu'avec 25 %, qui reste en tête.
-  const FIXE = new Set(["P1-4"]);
+  // (Lot « J'apprends des tables » : « Table de 10 » n'a que 5 faits ; la
+  // leçon prend 7 × 10 et 10 × 6, il reste un seul plus facile, 6 × 10.
+  // Une autre leçon casse J'écris ou l'ordre qui monte.)
+  const FIXE = new Set(["P1-4", "M4-8"]);
   const fixes = [];
   CARTE.ordre.forEach(cle => {
     const t = CORE.niveauDe(cle);
@@ -278,8 +281,8 @@ test("aucune donnée d'élève ne change : progression 18, carte 18, la copie pr
   assert.equal(CORE.VERSION_CARTE, 19);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261207-2/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261208-1/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables)$|^lot defi-conversions-lot-5-serveur$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });

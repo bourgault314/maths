@@ -1718,14 +1718,6 @@
     return fiche && Array.isArray(fiche.paliers) ? entier(fiche.paliers[niveau - 1], 0, 9) : fiche ? entier(fiche.palier, 0, 9) : 0;
   }
 
-  // Lot V2 : une « base » des tables (« Table de 2 »…) s'apprend dans Défi
-  // tables — le numéro de la table que son J'apprends y ouvre (0 : une étoile
-  // qui s'apprend ici).
-  function tableDe(carte, id, niveau) {
-    const fiche = ficheCarte(carte, id);
-    return fiche && Array.isArray(fiche.tables) ? entier(fiche.tables[niveau - 1], 0, 10) : 0;
-  }
-
   function typeDe(carte, id, niveau) {
     const fiche = ficheCarte(carte, id);
     return fiche && Array.isArray(fiche.types) && fiche.types[niveau - 1] === "F" ? "F" : "P";
@@ -1779,7 +1771,7 @@
       const etage = palierDe(carte, id, niveau);
       const cle = `${id}-${niveau}`;
       if (!etage || etage > SEUILS.ceintures.nombre || etoiles.has(cle)) return;
-      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau), tables: tableDe(carte, id, niveau),
+      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau),
         tour: tourDeCarte(carte, id, niveau), ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
       etoiles.set(cle, etoile);
       ordre.push(etoile);
@@ -1937,7 +1929,7 @@
     const i = etoile.index;
     const visible = etoile.etage <= reglage;
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
-      type: etoile.type, tables: etoile.tables, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
+      type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
       aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, pret: false, reprise: 0, attend: null, tente: "", rate: false,
       due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
@@ -2509,10 +2501,9 @@
     // Un J'apprends commencé se reprend ; un « Je tente » déjà raté sur
     // l'étoile : J'apprends (lot correctif du 29/11 : « Je tente » n'est plus
     // refusé, c'est ce raté qui décide) ; sinon « Je tente ».
-    // (Lot V2 : une base des tables s'apprend dans Défi tables — « Continuer »
-    // y propose toujours « Je tente » ; après un raté, il descend comme
-    // ailleurs.)
-    const actionDe = etat => (etat.tables ? "tente" : etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
+    // (Lot « J'apprends des tables », 07/12/2026 : les bases des tables
+    // aussi — avant, « Continuer » leur proposait toujours « Je tente ».)
+    const actionDe = etat => (etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
     const tient = etat => sansPaquet || tientDansLeTemps(parcours, actionDe(etat), aujourdhui);
     const restes = new Map();
     for (const etage of ordreDesEtages(reglage)) {

@@ -173,8 +173,18 @@ test("les cartes « par cœur » : tout ce que le niveau demande s'y lit", () =>
   assert.ok(lignes("A1-7").includes("8 + 7 = 15") && lignes("A1-7").includes("7 + 5 = 12"));
   assert.deepEqual(CORE.carteParCoeur("A1-8").blocs[0].table[0], ["+", 2, 3, 4, 5, 6, 7]);
   assert.equal(CORE.carteParCoeur("A1-3"), null);
-  // (Lot V2 : les tables ont leurs cartes dans Défi tables.)
-  ["M4-1", "M4-2", "M4-3", "M4-8"].forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  // (Lot V2 : « Tables de 2 à 5 » et « Toutes les tables », des procédures, sans carte.)
+  ["M4-1", "M4-2"].forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  // (Lot « J'apprends des tables » : chaque base a sa carte — chacun de ses faits s'y lit, dans un sens ou dans l'autre.)
+  ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"].forEach(cle => {
+    const lu = new Set(lignes(cle).flatMap(l => l.split(" = ").slice(0, -1)));
+    const vus = new Set();
+    for (let g = 1; g <= 30; g += 1) CORE.genererSerie(cle, {graine: g, total: 20}).forEach(c => vus.add(c));
+    [...vus].filter(c => c.donnees.p !== 0).forEach(c => {
+      const {a, b} = c.donnees;
+      assert.ok(lu.has(`${a} × ${b}`) || lu.has(`${b} × ${a}`), `${cle} : ${a} × ${b} sur la carte`);
+    });
+  });
   assert.ok(cellules("M5-2").includes(75), "3 × 25");
   assert.ok(lignes("F2-2").includes("3/4 + 3/4 = 6/4 = 3/2"));
   assert.ok(lignes("F1-2").some(l => l.includes("750/1 000")));

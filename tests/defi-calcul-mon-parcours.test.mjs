@@ -67,18 +67,17 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
     assert.match(page, new RegExp(`\\./${fichier.replace(".", "\\.")}\\?v=\\d{8}-\\d+"`), `${fichier} chargé avec son ?v=`);
   });
   assert.doesNotMatch(page, /<script[^>]+src="https?:/, "aucun script d'un autre domaine");
-  // Modules lot 3 (décision du 01/11) : M4 renvoie vers Défi tables par
-  // un lien, une seule fois ; la page ne charge ni ne lit rien de Défi
-  // tables (ni script, ni mémoire).
-  // (Lot V2 : et « J'apprends » d'une base des tables, qui ouvre son parcours — deux mentions.)
-  assert.equal((page.match(/defi[-_]tables/gi) || []).length, 2, "deux mentions : le lien du renvoi, et J'apprends d'une base");
-  assert.match(page, /window\.open\("\.\/defi_tables\.html#parcours", "_blank", "noopener,noreferrer"\);/);
-  assert.match(page, /lien\.href = "\.\/defi_tables\.html";/);
+  // Modules lot 3 (décision du 01/11) : M4 renvoie vers la table ratée.
+  // Lot « J'apprends des tables » (07/12/2026) : vers l'étoile de cette
+  // table, dans l'appli ; la page ne charge, ne lit ni n'ouvre plus rien de
+  // Défi tables (avant : un lien et J'apprends d'une base, dans un autre
+  // onglet, sans le code de l'élève).
+  assert.equal((page.match(/defi[-_]tables/gi) || []).length, 0, "plus aucune mention de Défi tables");
+  assert.doesNotMatch(page, /window\.open|target = "_blank"|_blank/, "rien ne s'ouvre dans un autre onglet");
+  assert.match(page, /\[`Revoir la table de \$\{table\}`, "secondary", \(\) => \{ versAccueil\(\); ouvrirPlusFacile\(etoile\); \}\]/);
   // (Lot correctif du 29/11 : et « On fait une pause ».)
   // (Lot « réparations de l'audit élève » : et le bilan de « Je m'entraîne » sur une étoile gagnée.)
   assert.equal((page.match(/\.\.\.renvoiTables\(serie\)/g) || []).length, 4, "le renvoi : aux deux bilans d'entraînement, à la fin de la séance, et à la pause");
-  assert.match(page, /lien\.target = "_blank";/, "Défi tables s'ouvre à côté : la séance reste ouverte");
-  assert.doesNotMatch(page.replace('lien.href = "./defi_tables.html";', "").replace('window.open("./defi_tables.html#parcours", "_blank", "noopener,noreferrer");', ""), /defi[-_]tables/i, "la page ne charge ni ne nomme rien d'autre de Défi tables");
   // Modules lot 4 (décision du 04/11) : C1 se manipule en touchant le calcul
   // à faire en premier ; J'apprends et l'entraînement passent par le même
   // aiguillage que les perles et le glisse-nombres.
@@ -259,5 +258,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261207-2/);
+  assert.match(page, /defi_calcul\.css\?v=20261208-1/);
 });

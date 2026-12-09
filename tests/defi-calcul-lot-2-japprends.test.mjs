@@ -39,11 +39,12 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
   // du haut de M1-1 et M1-2 gardent leur carte ; M5-1 avant M1-6 : l'ordre du CE2 de LA-COUPE.)
   // (Lot V2 « les étoiles coupées » : 28 cartes — les sommes du CP, les doubles et moitiés
   // coupés, 60 et 100, la table de 25, les centièmes, les pourcentages usuels ; « Tables de
-  // 2 à 5 » et « Toutes les tables » deviennent des procédures ; les bases des tables
-  // (Table de 2… Table de 10) ont leurs cartes dans Défi tables, pas ici.)
-  const bases = parCoeur.filter(cle => CORE.niveauDe(cle).niveau.defiTables);
+  // 2 à 5 » et « Toutes les tables » deviennent des procédures.)
+  // (Lot « J'apprends des tables » : les bases des tables, Table de 2… Table
+  // de 10, ont leur carte ici — rangées à part, avant les autres.)
+  const bases = parCoeur.filter(cle => /^M4-[3-8]$/.test(cle));
   assert.deepEqual(bases, ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"]);
-  bases.forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  bases.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
   parCoeur.splice(0, parCoeur.length, ...parCoeur.filter(cle => !bases.includes(cle)));
   assert.deepEqual(parCoeur, ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "M1-1", "M1-2", "M1-10", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M1-6", "M1-13",
     "F2-1", "F1-1", "F1-4", "F2-2", "D8-1", "F1-2", "F1-3",
@@ -54,7 +55,7 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
     // (Lot 4e-B1 : les racines des carrés parfaits.)
     "X3-1"]);
   parCoeur.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
-  CORE.ORDRE.filter(cle => !parCoeur.includes(cle)).forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
+  CORE.ORDRE.filter(cle => !parCoeur.includes(cle) && !bases.includes(cle)).forEach(cle => assert.equal(CORE.carteParCoeur(cle), null, cle));
   assert.ok(Object.isFrozen(CORE.carteParCoeur("M5-2").blocs[0].table[1]));
 });
 
