@@ -50,7 +50,7 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
   const fiche = CORE.moduleDe("L2");
   assert.ok(fiche && fiche.construit, "L2 construit");
   assert.equal(fiche.niveaux.length, 6); // (lot 4e-B2 : L2-4 et L2-5 dans les places suivantes ; lot « compléter le cycle 4 » : L2-6)
-  assert.equal(fiche.enReserve, 2);
+  assert.equal(fiche.enReserve, 4); // (lot CP « Jusqu'à 20 » : L2-9 et L2-10 réservées)
   assert.equal(fiche.niveaux.length + fiche.enReserve, P.NIVEAUX.L2, "la taille de la progression ne bouge pas");
   assert.deepEqual(CLES.map(cle => espaces(CORE.niveauDe(cle).niveau.nom)), ["Réduire", "Développer : k(a𝑥 + b)", "Factoriser : k𝑥 + kb"]);
   CLES.forEach(cle => {
@@ -58,9 +58,9 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P");
   });
-  assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 19;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 20;/, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-13, -7), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14)
 });
 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
@@ -277,7 +277,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261208-1"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261208-2"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

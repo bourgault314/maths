@@ -75,11 +75,11 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["P3", 3, 0], ["P4", 3, 1], ["L1", 3, 1], ["E1", 3, 3], ["L2", 6, 2]].forEach(([id, n, r]) => {
+  [["P3", 3, 0], ["P4", 3, 1], ["L1", 3, 1], ["E1", 3, 3], ["L2", 6, 4]] /* (lot CP « Jusqu'à 20 » : L2-9 et L2-10 réservées) */.forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
-  assert.deepEqual(["P3", "P4", "L1", "E1", "L2"].map(id => CORE.carte().modules.find(m => m.id === id).niveaux), [3, 4, 4, 6, 8]);
+  assert.deepEqual(["P3", "P4", "L1", "E1", "L2"].map(id => CORE.carte().modules.find(m => m.id === id).niveaux), [3, 4, 4, 6, 10]); // (lot CP « Jusqu'à 20 » : L2 a dix places)
 });
 
 test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a trente et une étoiles en six lignes", () => {
@@ -96,11 +96,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures

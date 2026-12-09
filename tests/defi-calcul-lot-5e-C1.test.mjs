@@ -51,10 +51,10 @@ test("F10-2, P1-2, P2-2, L1-1, L1-2 : construits dans leurs places réservées, 
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P", `${cle} : une procédure`);
   });
-  assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 19;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
+  assert.match(source, /const VERSION = 20;/, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-13, -7), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14)
   assert.equal(CORE.niveauDe("F10-2").niveau.nom, "Dénominateurs plus grands");
   assert.equal(espaces(CORE.niveauDe("P2-2").niveau.nom), "1 % d’un nombre");
   // (L1-3, L1-4 restent réservés ; L2 aussi, au lot 5e-C2b — E1 est

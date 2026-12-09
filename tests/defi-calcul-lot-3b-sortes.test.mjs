@@ -69,7 +69,12 @@ test("la page annonce une sorte nouvelle, même au premier calcul après la leç
 // (Lot V2 : les presque-doubles ont leur étoile, « Doubles et presque-doubles » ;
 // passer 10, la sienne, « Passer 10 avec 9 et 8 ».)
 test("presque-doubles : une sorte de « Doubles et presque-doubles », 8 en haut, 7 en dessous", () => {
-  assert.deepEqual(CORE.sortesDe("A1-7").map(s => s.nom), ["un double", "les deux nombres se suivent", "7 + 4, 7 + 5"]);
+  // (Lot CP « Jusqu'à 20 » : 7 + 4 et 7 + 5 passent dans « Passer 10 avec 7 et 6 » — leur sorte garde
+  // son numéro (SORTES_FIGEES), vide : sortesDe ne la montre plus. « Passer 10 avec 7 et 6 » : ce qui
+  // reste après 10, 1 ou bien 2 ou 3.)
+  assert.deepEqual(CORE.sortesDe("A1-7").map(s => s.nom), ["un double", "les deux nombres se suivent"]);
+  assert.ok(tirage("A1-7").every(c => CORE.sorteDe(c) < 2), "la 3e sorte d'A1-7 est vide");
+  assert.deepEqual(CORE.sortesDe("A1-9").map(s => s.nom), ["10 et 1", "10 et 2, 10 et 3"]);
   const calcul = tirage("A1-7").find(c => espaces(c.texte) === "8 + 7 = □");
   assert.ok(calcul);
   assert.equal(CORE.sorteDe(calcul), 1);
@@ -170,7 +175,9 @@ test("les cartes « par cœur » : tout ce que le niveau demande s'y lit", () =>
   assert.deepEqual(lignes("A1-5"), ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"]);
   assert.ok(lignes("A1-6").includes("3 + 7 = 10"));
   assert.deepEqual(lignes("A1-2").slice(-1), ["10 + 10 = 20"]);
-  assert.ok(lignes("A1-7").includes("8 + 7 = 15") && lignes("A1-7").includes("7 + 5 = 12"));
+  assert.ok(lignes("A1-7").includes("8 + 7 = 15") && lignes("A1-7").includes("7 + 6 = 13"));
+  assert.ok(!lignes("A1-7").includes("7 + 5 = 12") && !lignes("A1-7").includes("7 + 4 = 11"), "lot CP « Jusqu'à 20 » : 7 + 4 et 7 + 5 sont dans « Passer 10 avec 7 et 6 »");
+  assert.deepEqual(CORE.carteParCoeur("A1-9").blocs[0].table, [["+", 4, 5, 6], [7, 11, 12, 13], [6, "", 11, ""]]);
   assert.deepEqual(CORE.carteParCoeur("A1-8").blocs[0].table[0], ["+", 2, 3, 4, 5, 6, 7]);
   assert.equal(CORE.carteParCoeur("A1-3"), null);
   // (Lot V2 : « Tables de 2 à 5 » et « Toutes les tables », des procédures, sans carte.)

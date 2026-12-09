@@ -48,9 +48,9 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(niveau.palier, 7, "la 5e");
   assert.equal(niveau.type, "P");
   assert.equal(espaces(niveau.nom), "Équations : 𝑥 + b = c et a𝑥 = c");
-  assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 19;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 20;/, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-13, -7), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14)
   // (Le calcul littéral : au lot 5e-C2b, construit.)
   assert.ok(CORE.moduleDe("L2").construit);
 });

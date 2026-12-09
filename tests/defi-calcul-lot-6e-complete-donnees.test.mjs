@@ -21,7 +21,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
 // neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
-const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length === 6 ? [...v, ...Array(3).fill(champ === "quarts" ? 0 : null)] : v);
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 10 ? [...v, ...Array(10 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde)
 const CARTE = CORE.carte();
 const lire = chemin => readFile(new URL(chemin, import.meta.url), "utf8");
 const V14 = JSON.parse(await lire("./defi-calcul-lot-6e-version-14.json"));
@@ -34,7 +34,7 @@ const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
   // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
   // (Lot V2 « les étoiles coupées » : 17 ; la 16 se relit aussi.)
-  assert.equal(P.VERSION, 19);
+  assert.equal(P.VERSION, 20);
   assert.equal(P.VERSION_16, 16);
   assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");
@@ -86,7 +86,10 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
     const ouvertes = new Set(etoiles.filter(e => e.etat !== "fermee").map(e => e.cle));
     // (… les étoiles de la 6e qui changent de ligne : D2-4 ouvre « × 10 et × 0,1 », F1-3 ouvre
     // « Fractions » — F1-3 s'ouvre, rien ne se ferme.)
-    t.vu.ouvertes.forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
+    // (Lot CP « Jusqu'à 20 », choix de Gwenaël du 07/12 : « Doubles jusqu'à 10 » entre dans la ligne
+    // « Jusqu'à 20 », après « 10 + un chiffre » ; pas encore jouée, elle attend cette étoile.)
+    const attendDix = cle => cle === "M1-1" && etoiles.find(e => e.cle === "M1-1").dabord === "A1-2";
+    t.vu.ouvertes.filter(cle => !attendDix(cle)).forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
     assert.equal(P.etatCeintures(apres, CARTE).porte, t.vu.ceinture, "la ceinture portée");
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = P.tirerCalculsDuJour(apres, CARTE, {aujourdhui: jour, maximum: 999}).filter(c => c.role !== "autre").map(c => `${c.module}-${c.niveau}`).sort();
@@ -157,9 +160,9 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
   assert.deepEqual(P.fusionner(copie(paire.a), gagne.parcours, options), f);
 });
 
-test("une version plus récente (20 depuis le lot 5e-A, 19 depuis le lot V3) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
+test("une version plus récente (21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 20});
+  const futur = Object.assign(copie(t.parcours), {version: 21});
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);
@@ -173,7 +176,7 @@ test("une version plus récente (20 depuis le lot 5e-A, 19 depuis le lot V3) n'e
 test("le serveur : D16 dans le motif des modules, version_min 15 ; la copie du moteur pour la page du professeur", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 19,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 20,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   // Le motif des codes de modules accepte D16 (et refuse un code qui n'existe pas).
   const motif = bloc.match(/'motifs' => \['\/([^']+)\/'/);
   assert.ok(motif, "le motif des modules est déclaré");

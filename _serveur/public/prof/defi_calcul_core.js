@@ -2182,8 +2182,13 @@
     // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves,
     // chacune dans sa classe, juste après l'étoile coupée qui garde la clé —
     // les bases des tables juste AVANT leur étoile « dans tous les sens ».
-    // palier 1, le CP : 20 compétences (14 avant le lot V2).
-    "A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1",
+    // palier 1, le CP : 21 compétences (14 avant le lot V2, 20 avant le
+    // lot « Jusqu'à 20 »).
+    // Lot « Jusqu'à 20 » (08/12/2026, choix de Gwenaël du 07/12) : « Doubles
+    // jusqu'à 10 » passe juste avant « Doubles et presque-doubles » (le
+    // double avant le presque-double), et « Passer 10 avec 7 et 6 » (A1-9)
+    // vient après « Passer 10 avec 9 et 8 ».
+    "A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3", "A10-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1",
     "A4-1", "A4-2", "A5-1", "M1-4",
     // palier 2, le CE1 : 26 compétences (20 avant le lot V2).
     "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A6-1",
@@ -2270,10 +2275,13 @@
   // Les 37 lignes, étage par étage, dans l'ordre où la carte les montre.
   const LIGNES = Object.freeze({
     1: Object.freeze([
-      Object.freeze(["Jusqu’à 20", Object.freeze(["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3"])]),
+      // (Lot « Jusqu'à 20 », 08/12/2026 : « Doubles jusqu'à 10 » vient de la
+      // ligne « Doubles et moitiés », juste avant les presque-doubles ;
+      // « Passer 10 avec 7 et 6 » est neuve.)
+      Object.freeze(["Jusqu’à 20", Object.freeze(["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3"])]),
       Object.freeze(["J’additionne", Object.freeze(["A10-1", "A10-2", "A4-1", "A4-2", "A5-1"])]),
       Object.freeze(["Dizaines et compléments", Object.freeze(["A2-1", "A11-2", "A3-1"])]),
-      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-1", "M1-2", "M1-10", "M1-4"])])
+      Object.freeze(["Doubles et moitiés", Object.freeze(["M1-2", "M1-10", "M1-4"])])
     ]),
     2: Object.freeze([
       Object.freeze(["J’additionne", Object.freeze(["A10-4", "A10-5", "A4-3"])]),
@@ -2363,6 +2371,16 @@
   // dure ne bloque rien, document du 29/11).
   const NEUVES_V2 = Object.freeze(["A1-4", "A1-5", "A1-6", "A1-7", "A1-8", "M1-10", "M1-11", "M1-12", "M1-13",
     "M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8", "M5-2", "F1-4", "P1-4"]);
+  // Lot « Jusqu'à 20 » (08/12/2026) : deux étoiles qui ne ferment rien non
+  // plus, avec la même règle — « Passer 10 avec 7 et 6 », neuve, et
+  // « Doubles jusqu'à 10 », qui change de ligne. Une étoile qui existait
+  // avant attend la même étoile qu'avant (« Différences et trous jusqu'à
+  // 20 » attend toujours « 10 + un chiffre ») ; « Doubles et
+  // presque-doubles », elle, attend maintenant « Doubles jusqu'à 10 » (une
+  // étoile neuve du lot V2 attend celle juste avant elle) : c'est le but du
+  // lot. Une étoile déjà commencée ou gagnée ne se referme jamais
+  // (`touchee`, defi_calcul_mon_parcours.js).
+  const NEUVES_CP20 = Object.freeze(["A1-9", "M1-1"]);
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2378,6 +2396,9 @@
   // classe (ajouter un chiffre en passant la dizaine, ajouter 9).
   const DABORD = Object.freeze({
     "A10-2": "A2-1", "A5-1": "A3-1",
+    // (Lot « Jusqu'à 20 » : « Doubles jusqu'à 10 » a quitté la ligne des
+    // moitiés ; « Moitiés jusqu'à 20 » l'attend toujours.)
+    "M1-2": "M1-1",
     "A10-5": "A2-6", "A11-4": "A2-6", "A5-5": "A3-5",
     "M12-1": "M3-2", "F8-3": "F5-1", "F9-2": "F6-2",
     "F3-3": "D8-1", "M13-3": "D8-3", "D9-1": "D8-3",
@@ -3008,11 +3029,18 @@
   ];
   // A1-2 : 10 + un chiffre (7 + 10, 10 + 7), et 10 + 10.
   const A1_DIX_PLUS = lesDeuxOrdres([...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => [10, x]), [10, 10]]);
-  // A1-7 : les doubles de 6 à 9, les presque-doubles, et 7 + 4, 7 + 5 ; A1-8 :
-  // passer 10 avec 9 et avec 8. Les trois étoiles de « Sommes jusqu'à 20 »
-  // reprennent ses 30 faits, chacun une fois.
-  const A1_DOUBLES_20 = lesDeuxOrdres([[6, 6], [7, 7], [8, 8], [9, 9], [6, 5], [7, 6], [8, 7], [9, 8], [7, 4], [7, 5]]);
+  // A1-7 : les doubles de 6 à 9, les presque-doubles ; A1-8 : passer 10
+  // avec 9 et avec 8 ; A1-9 : passer 10 avec 7 et avec 6. Les étoiles de
+  // « Sommes jusqu'à 20 » reprennent ses 30 faits.
+  // Lot « Jusqu'à 20 » (08/12/2026, choix de Gwenaël du 07/12) : 7 + 4 et
+  // 7 + 5 (ce ne sont pas des presque-doubles) quittent A1-7 pour A1-9,
+  // « Passer 10 avec 7 et 6 », qui prend aussi 6 + 5 et 7 + 6 : ces deux-là
+  // restent AUSSI dans A1-7 — deux chemins vers le même fait (aller à 10,
+  // ou passer par le double), comme le conseille le guide CP d'Éduscol.
+  // C'est la seule exception à « un calcul n'est que dans une étoile ».
+  const A1_DOUBLES_20 = lesDeuxOrdres([[6, 6], [7, 7], [8, 8], [9, 9], [6, 5], [7, 6], [8, 7], [9, 8]]);
   const A1_PASSER_10 = lesDeuxOrdres([...[2, 3, 4, 5, 6, 7].map(x => [9, x]), ...[3, 4, 5, 6].map(x => [8, x])]);
+  const A1_PASSER_10_76 = lesDeuxOrdres([[7, 4], [7, 5], [6, 5], [7, 6]]);
   // Les étoiles des sommes que l'aide montre en deux barres (comme les
   // sommes de « Sommes jusqu'à 10 » d'avant le lot V2).
   // (« 10 + un chiffre », niveau 2, aussi : un seul saut sur la droite ne
@@ -3157,7 +3185,10 @@
   // perle de plus, sur la rangée du plus grand nombre.
   // (Lot V2 : 9 + 10 est de « 10 + un chiffre » — on ajoute 10, pas le
   // presque-double.)
-  const presqueDouble = calcul => calcul.module === "A1" && calcul.forme === "somme"
+  // (Lot « Jusqu'à 20 » : dans « Passer 10 avec 7 et 6 », 6 + 5 et 7 + 6 se
+  // font en allant à 10 — la méthode de l'étoile ; le dessin du
+  // presque-double reste à « Doubles et presque-doubles ».)
+  const presqueDouble = calcul => calcul.module === "A1" && calcul.niveau !== 9 && calcul.forme === "somme"
     && Math.abs(calcul.donnees.n - calcul.donnees.d) === 1 && calcul.donnees.m > 10 && calcul.donnees.n !== 10 && calcul.donnees.d !== 10;
   const presqueDoubleImage = (calcul, revele) => {
     const {n, d, m} = calcul.donnees;
@@ -3361,7 +3392,12 @@
   function a1DoublesApprends() {
     const montre = ligne("A1", 0, 8, 7);
     const vu = ligne("A1", 0, 6, 7);
-    const ecrit = ligne("A1", 0, 8, 9);
+    // Lot CP « Jusqu'à 20 » (08/12) : « 7 + 4 » et « 7 + 5 » partis dans
+    // « Passer 10 avec 7 et 6 », l'étoile n'a plus que 12 calculs ; avec
+    // « 8 + 9 » en J'écris, il en restait 9 pour 9 places et l'entraînement
+    // commençait toujours par 6 + 5 (règle 22). J'écris prend donc 6 + 5
+    // (5 + 5 + 1 = 11 : le passage de 10, juste après « Doubles jusqu'à 10 »).
+    const ecrit = ligne("A1", 0, 6, 5);
     const j = a1PresqueEcris(ecrit);
     const apprends = plusApprends({
       manipule: montre, represente: vu, ecris: ecrit,
@@ -3509,6 +3545,24 @@
           consigneEcris: "8 + 6 = 8 + 2 + 4",
           consigne: "Je vais à 10, puis j’ajoute le reste.",
           bilan: "Pour dépasser 10, je vais d’abord à 10, puis j’ajoute le reste\u00a0: 8 + 5 = 8 + 2 + 3 = 13."
+        })
+      },
+      {
+        // Lot « Jusqu'à 20 » (08/12/2026, choix de Gwenaël du 07/12) : aller à
+        // 10 avec 7 et avec 6, comme avec 9 et 8 (guide CP d'Éduscol : les
+        // deux façons de passer 10, aller à 10 et passer par un double). Une
+        // place neuve au bout du module (version 20 de la progression).
+        n: 9, titre: "passer 10 avec 7 et avec 6", nom: "Passer 10 avec 7 et 6", palier: 1, type: "F",
+        composer: a1Faits(9, [{forme: "somme", liste: A1_PASSER_10_76}], [1]),
+        imposes: [ligne("A1", 9, 7, 5), ligne("A1", 9, 5, 6)],
+        apprends: plusApprends({
+          manipule: ligne("A1", 0, 7, 5),
+          represente: ligne("A1", 0, 6, 5),
+          ecris: ligne("A1", 0, 7, 4),
+          etapes: etapesDe(["7 + 3 = ?", 10], ["10 + 1 = ?", 11], ["7 + 4 = ?", 11]),
+          consigneEcris: "7 + 4 = 7 + 3 + 1",
+          consigne: "Je vais à 10, puis j’ajoute le reste.",
+          bilan: "Avec 7 et avec 6 aussi, je vais d’abord à 10, puis j’ajoute le reste\u00a0: 7 + 5 = 7 + 3 + 2 = 12."
         })
       }
     ]
@@ -22294,6 +22348,16 @@
     bilan: `Les ${X} ensemble, les nombres ensemble ; le signe reste avec son terme. Une tuile ${X} et une tuile −${X} font 0 : 3${X} − 7${X} = −4${X}. 4${X} + 1 − ${X} − 6 = 3${X} − 5.`
   }));
   L2.enReserve = 2;
+  // Lot « Jusqu'à 20 » (08/12/2026, version 20 de la progression ; choix de
+  // Gwenaël du 07/12, « une seule montée de version ») : les places que la 3e
+  // attendait, réservées au bout de leur module (palier 0, jamais affichées ;
+  // le lot 3e-B les construit) — L2-9 « Factoriser : facteur commun et
+  // opposé » et L2-10 « Simplifier un quotient littéral », F15-3
+  // « Fractions : les signes partout », C2-5 « Calculs mélangés ». Le ratio
+  // (P5) et la seconde ont leurs modules neufs, à la fin de MODULES.
+  L2.enReserve = 4;
+  FQ_FICHES.F15.enReserve = 1;
+  C2.enReserve = 1;
 
 
   const reserveSansPalier = (id, nom, exemple, nombre) =>
@@ -22399,7 +22463,19 @@
     // (Lot 5e-C2b : le calcul littéral, ses trois étoiles de 5e.)
     L2,
     FQ_FICHES.F15,
-    reserveSansPalier("M14", "Facteurs premiers", "60", 1)
+    reserveSansPalier("M14", "Facteurs premiers", "60", 1),
+    // Lot « Jusqu'à 20 » (08/12/2026, version 20) : sept modules neufs, à la
+    // fin, réservés (les rangs sont figés : rangDe) — le ratio de la 3e, puis
+    // les six lignes de « La seconde » (16 places, dans l'ordre de sa carte :
+    // lot-seconde\defi-calcul-SECONDE-CARTE-ET-AIDES.md, § 4). Les lots 3e-B,
+    // seconde-A et seconde-B les construisent sans changer la version.
+    reserveSansPalier("P5", "Partager selon un ratio", "30 partagé en 2 : 3", 1),
+    reserveSansPalier("X8", "Puissances (seconde)", "(2³)⁴", 2),
+    reserveSansPalier("X9", "Racines carrées", "√72", 2),
+    reserveSansPalier("R7", "Distances et intervalles", "|3 − 8|", 2),
+    reserveSansPalier("E2", "Équations et inéquations", "−3𝑥 > 12", 4),
+    reserveSansPalier("L3", "Calcul littéral (seconde)", "(□𝑥 + 3)²", 2),
+    reserveSansPalier("P6", "Évolutions et pourcentages", "+20 % puis −20 %", 4)
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -22464,8 +22540,22 @@
     "A1-5": parFormes(["a + b", "somme"], ["a + □ = c", "complement"], ["c = a + □", "complement-egal"]),
     "A1-6": parFormes(["a + b", "somme"], ["a + □ = 10", "complement"], ["10 = a + □", "complement-egal"]),
     // (Lot 3b : les presque-doubles, une sorte à part — décision 4 du lot 3.)
-    "A1-7": [["un double", (c, d) => d.n === d.d], ["les deux nombres se suivent", (c, d) => Math.abs(d.n - d.d) === 1], ["7 + 4, 7 + 5", toutes]],
+    // (Lot « Jusqu'à 20 » : 7 + 4 et 7 + 5 sont partis dans « Passer 10
+    // avec 7 et 6 » ; la sorte gardée d'un retour d'A1-7 s'efface à la
+    // relecture d'une progression de version 19, viderNeuves19.)
+    // (Lot CP « Jusqu'à 20 » : 7 + 4 et 7 + 5 partent dans « Passer 10 avec
+    // 7 et 6 » ; leur sorte garde son numéro, vide — un retour raté qui le
+    // gardait retombe sur un autre calcul de l'étoile, comme « + 0 » d'A1-1.)
+    "A1-7": [["un double", (c, d) => d.n === d.d], ["les deux nombres se suivent", (c, d) => Math.abs(d.n - d.d) === 1], ["7 + 4, 7 + 5", () => false]],
     "A1-8": [["avec 9", (c, d) => Math.max(d.n, d.d) === 9], ["avec 8", toutes]],
+    // (Lot CP « Jusqu'à 20 » : les sortes par ce qui reste après 10 — 1
+    // (7 + 4, 6 + 5), puis 2 ou 3 (7 + 5, 7 + 6). Quatre faits de chaque
+    // sorte : le « Je tente » les alterne, et les quatre « = 11 » ne se
+    // suivent jamais ; tirées par le 7 et le 6, six faits sur huit étaient
+    // « avec 7 », et le premier calcul était « 7 + 4 » une fois sur deux.
+    // « 10 et 1 » n'a qu'une réponse, 11 : après un faux, le 2e calcul est
+    // de l'autre sorte — règle 21, jamais la même réponse.)
+    "A1-9": [["10 et 1", (c, d) => d.n + d.d === 11], ["10 et 2, 10 et 3", toutes]],
     "A1-3": parFormes(["a − b", "difference"], ["a + □ = b", "complement"], ["b = a + □", "complement-egal"]),
     // Lot K1b : les niveaux coupés par classe. Une moitié où tous les nombres
     // ont la même taille garde deux sortes, du plus petit saut au plus grand
@@ -22821,13 +22911,18 @@
     "A1-5": {titre: "Les sommes qui font 8 et 9", blocs: coeurDe([{liste: ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
     "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
     "A1-2": {titre: "10 + un chiffre", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
-    "A1-7": {titre: "Doubles et presque-doubles", blocs: [
-      ...coeurDe([{liste: ["6 + 6 = 12", "7 + 7 = 14", "8 + 8 = 16", "9 + 9 = 18"], colonnes: 2},
-        {liste: ["6 + 5 = 11", "7 + 6 = 13", "8 + 7 = 15", "9 + 8 = 17"], colonnes: 2}]),
-      ...retrouveDe([{chemin: "7 + 5 = 6 + 6 = 12", liste: ["7 + 4 = 11", "7 + 5 = 12"], colonnes: 2}])]},
+    // (Lot « Jusqu'à 20 » : 7 + 4 et 7 + 5, « à retrouver par 6 + 6 », sont
+    // partis dans « Passer 10 avec 7 et 6 ».)
+    "A1-7": {titre: "Doubles et presque-doubles", blocs: coeurDe([
+      {liste: ["6 + 6 = 12", "7 + 7 = 14", "8 + 8 = 16", "9 + 9 = 18"], colonnes: 2},
+      {liste: ["6 + 5 = 11", "7 + 6 = 13", "8 + 7 = 15", "9 + 8 = 17"], colonnes: 2}])},
     // (8 + 2 fait 10, 8 + 7 est un presque-double : leurs cases sont vides.)
     "A1-8": {titre: "Passer 10 avec 9 et 8", blocs: coeurDe([
       {table: [["+", 2, 3, 4, 5, 6, 7], [9, 11, 12, 13, 14, 15, 16], [8, "", 11, 12, 13, 14, ""]]}])},
+    // (Lot « Jusqu'à 20 » : 6 + 4 fait 10, 6 + 6 est un double : leurs cases
+    // sont vides.)
+    "A1-9": {titre: "Passer 10 avec 7 et 6", blocs: coeurDe([
+      {table: [["+", 4, 5, 6], [7, 11, 12, 13], [6, "", 11, ""]]}])},
     // (Lot C2 : une carte pour les doubles, une pour les moitiés.)
     // (Lot K1b : les cartes du CP — jusqu'à 10 ; jusqu'à 20 — et celles du
     // CE2, M1-7 et M1-8 : de 11 à 20, de 22 à 40. Lot V2 : les dizaines ont
@@ -23146,7 +23241,7 @@
         .flatMap(etage => LIGNES[etage].map(([nom, cles]) => ({etage, nom, cles: cles.slice()}))),
       dabord: Object.assign({}, DABORD),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
-      neuves: NEUVES_V2.slice()
+      neuves: [...NEUVES_V2, ...NEUVES_CP20]
     };
   }
 
@@ -23882,6 +23977,11 @@
     if (n === 0 || d === 0) return ["+ 0", n === 0 ? "inverse" : "direct"];
     return [`${Math.min(n, d)} + ${Math.max(n, d)}`, parTrou ? (estTrou(c) ? "inverse" : "direct") : (n >= d ? "direct" : "inverse")];
   };
+  // (Lot « Jusqu'à 20 » : dans « Passer 10 avec 7 et 6 », 4 + 7 et 7 + 4 sont
+  // deux faits — on ne va pas à 10 de la même façon : 4 + 6 + 1, 7 + 3 + 1.
+  // Huit faits, huit calculs au « Je tente » ; avec quatre, il en aurait
+  // manqué un pour les cinq demandés au moins.)
+  const a1FaitOrdonne = c => [`${c.donnees.n} + ${c.donnees.d}`, "direct"];
   const m1DoubleDe = c => [`double ${c.forme === "trou-double" ? c.donnees.r : c.donnees.n}`, sensTrou(c)];
   const m1MoitieDe = c => [`moitié ${c.forme === "moitie-de-trou" ? c.donnees.r : c.donnees.n}`, c.forme === "moitie" || c.forme === "division" ? "direct" : "inverse"];
   const m1DixDe = c => (c.forme === "double" || c.forme === "trou-double" ? m1DoubleDe(c) : m1MoitieDe(c));
@@ -23896,7 +23996,7 @@
     return Math.max(...[a, b, c.reponse].filter(n => typeof n === "number"));
   };
   const FAITS_TENTATIVE = Object.freeze({
-    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitTrou, "A1-5": a1FaitTrou, "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(),
+    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitTrou, "A1-5": a1FaitTrou, "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(), "A1-9": a1FaitOrdonne,
     "M1-1": m1DoubleDe, "M1-5": m1DoubleDe, "M1-11": m1DoubleDe, "M1-12": m1DoubleDe,
     "M1-2": m1MoitieDe, "M1-6": m1MoitieDe, "M1-13": m1MoitieDe, "M1-10": m1DixDe,
     "M4-3": m4FaitBase, "M4-4": m4FaitBase, "M4-5": m4FaitBase, "M4-6": m4FaitBase, "M4-7": m4FaitBase, "M4-8": m4FaitBase,
@@ -25212,7 +25312,7 @@
   // (Lot « plages de tête », 07/12 : « Dénominateurs plus grands » passe
   // de 4 à 8 — chaque sorte avec et sans le dénominateur donné.)
   const TOURS_RETOUR = Object.freeze({
-    "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 10, "A1-8": 10, "A1-3": 3,
+    "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 8, "A1-8": 10, "A1-9": 8, "A1-3": 3,
     "A10-1": 9, "M1-1": 10, "A2-1": 2, "A10-2": 2, "A11-2": 2, "M1-2": 10, "M1-10": 8, "A3-1": 2,
     "A4-1": 2, "A4-2": 2, "A5-1": 2, "M1-4": 2, "A10-4": 2, "A11-1": 9, "A2-6": 2, "A10-5": 2,
     "A11-4": 3, "A3-5": 4, "M4-3": 11, "M4-4": 9, "M4-5": 8, "M4-6": 7, "M4-1": 4, "A2-2": 3,
@@ -25340,6 +25440,9 @@
     // 5 » n'a plus de « + 0 ». Son numéro (le 1er) reste, vide : un retour
     // raté qui le gardait retombe sur un autre calcul de l'étoile.
     "A1-1": ["0|somme", "1|somme", "2|complement"],
+    // Lot CP « Jusqu'à 20 » : « Doubles et presque-doubles » sans 7 + 4 ni
+    // 7 + 5 — leur numéro (le 3e) reste, vide.
+    "A1-7": ["0|somme", "1|somme", "2|somme"],
     "A1-4": ["0|somme", "1|complement"],
     "A1-5": ["0|somme", "1|complement"],
     "A1-6": ["0|somme", "1|complement", "2|complement-egal"],
@@ -27414,7 +27517,7 @@
   const RECETTES_ECRIS = Object.freeze({
     // (Lot V2 : « 10 + un chiffre » et « Doubles et presque-doubles » gardent
     // le J'écris de leur leçon — passer par 10 n'est pas leur méthode.)
-    "A1-1": recetteSommeBarres, "A1-2": recetteSommeBarres, "A1-7": recettePresqueDouble, "A1-3": recettePlus, "A1-4": recetteTrouBarres, "A1-5": recetteTrouBarres, "A1-6": recetteDixBarres, "A1-8": recettePlus,
+    "A1-1": recetteSommeBarres, "A1-2": recetteSommeBarres, "A1-7": recettePresqueDouble, "A1-3": recettePlus, "A1-4": recetteTrouBarres, "A1-5": recetteTrouBarres, "A1-6": recetteDixBarres, "A1-8": recettePlus, "A1-9": recettePlus,
     "A10-1": recetteUnites, "A10-2": recettePlus, "A10-3": recettePlus, "A10-4": recetteUnites, "A10-5": recettePlus,
     "A11-1": recetteUnites, "A11-2": recetteCasserDizaine, "A11-3": recettePlus, "A11-4": recettePlus,
     "A2-1": recetteComplement, "A2-2": recetteComplement, "A2-3": recetteComplement, "A2-4": recetteComplement, "A2-5": recetteComplement, "A2-6": recetteComplement,
@@ -27640,6 +27743,7 @@
     LIGNES,
     DABORD,
     NEUVES_V2,
+    NEUVES_CP20,
     // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
     // carte de ce noyau, celle de la progression qui va avec (17 : 169
     // étoiles). Le moteur de la progression la compare à la sienne : un
@@ -27650,7 +27754,9 @@
     // la progression de 18 passe en lecture seule, comme ci-dessus).
     // Lot 5e-A : 19 (la table des modules du collège, M11-3 en 6e, neuf
     // ceintures).
-    VERSION_CARTE: 19,
+    // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
+    // réservées de la 3e et de la seconde, dix ceintures).
+    VERSION_CARTE: 20,
     TENTATIVE,
     tailleTentative,
     fauxPermisTentative,

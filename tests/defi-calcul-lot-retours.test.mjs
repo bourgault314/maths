@@ -29,7 +29,8 @@ const CSS = readFileSync(new URL("../outils/calcul_mental/defi_calcul.css", impo
 
 const X_RATE = 1;
 const X_SECOND = 2;
-const KEVIN = ["A1-1", "A1-4", "A1-5", "A10-1", "A2-1", "M1-1", "R1-1", "R2-1", "C2-1", "D11-2", "D13-1", "X1-1"];
+// (Lot CP « Jusqu'à 20 » : « Doubles jusqu'à 10 » attend maintenant « 10 + un chiffre » — Kévin l'a gagnée avant.)
+const KEVIN = ["A1-1", "A1-4", "A1-5", "A10-1", "A2-1", "A1-2", "M1-1", "R1-1", "R2-1", "C2-1", "D11-2", "D13-1", "X1-1"];
 
 function gagner(p, cle, jour) {
   const [module, n] = cle.split("-");
@@ -52,7 +53,7 @@ test("la table des tours est celle que le noyau calcule, pour toutes les étoile
 });
 
 test("pas de nouveau format : la version reste 19", () => {
-  assert.equal(P.VERSION, 19);
+  assert.equal(P.VERSION, 20);
   assert.equal(P.SEUILS.jour.paquet, 30);
   assert.equal(P.SEUILS.jour.dur, 2);
 });

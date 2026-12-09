@@ -66,12 +66,12 @@ test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × 
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
   // (Les modules gardent leur taille réservée : aucun rang ne bouge.)
-  [["F7", 1, 1], ["F12", 2, 0], ["F13", 3, 0], ["F15", 2, 0]] /* (lot « compléter le cycle 4 » : F15-2 construite) */.forEach(([id, n, r]) => {
+  [["F7", 1, 1], ["F12", 2, 0], ["F13", 3, 0], ["F15", 2, 1]] /* (lot CP « Jusqu'à 20 » : F15-3 réservée, « Fractions : les signes partout ») */ /* (lot « compléter le cycle 4 » : F15-2 construite) */.forEach(([id, n, r]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
   });
   assert.equal(CORE.carte().modules.find(m => m.id === "F7").niveaux, 2);
-  assert.equal(CORE.carte().modules.find(m => m.id === "F15").niveaux, 2);
+  assert.equal(CORE.carte().modules.find(m => m.id === "F15").niveaux, 3); // (lot CP « Jusqu’à 20 » : la place F15-3 de la 3e)
 });
 
 test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a vingt étoiles en quatre lignes (lot 4e-B1 ; douze en deux au lot 4e-A2)", () => {
@@ -87,8 +87,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261208-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261208-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });

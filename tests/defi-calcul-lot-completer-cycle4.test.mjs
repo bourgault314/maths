@@ -56,13 +56,13 @@ const casDe = (cle, c) => CORE.axesTentative(cle, c).filter(a => a.startsWith("c
 // ------------------------------------------------------------- les places
 
 test("les places : D14-2, F15-2 et L2-6 construites dans des places réservées ; la table de la progression ne change pas (version 19)", () => {
-  [["D14", 2, 1, 3], ["F15", 2, 0, 2], ["L2", 6, 2, 8]].forEach(([id, n, r, total]) => {
+  [["D14", 2, 1, 3], ["F15", 2, 1, 3], ["L2", 6, 4, 10]] /* (lot CP « Jusqu’à 20 » : F15-3, L2-9, L2-10 réservées pour la 3e) */.forEach(([id, n, r, total]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
     assert.equal(P.NIVEAUX[id], total, `${id} : la taille de la progression`);
   });
-  assert.equal(P.VERSION, 19);
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 19;/);
+  assert.equal(P.VERSION, 20);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 20;/);
 });
 
 test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", () => {

@@ -50,7 +50,7 @@ const reussir = (p, cle) => { const jour = etoile(p, cle).e; const r = retour(p,
 // ------------------------------------------------------------------ les seuils
 
 test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gagnée du premier coup, la règle B ; ni classe ni « Tente toute la ceinture »", () => {
-  assert.equal(P.VERSION, 19); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; les seuils ne changent pas)
+  assert.equal(P.VERSION, 20); // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; les seuils ne changent pas)
   assert.deepEqual(P.SEUILS.revision, {boites: 7, delais: [1, 1, 3, 7, 14, 30, 60], entree: 2, duPremierCoup: 4, su: 4});
   assert.equal(P.SEUILS.revision.delais[P.SEUILS.revision.duPremierCoup - 1], 7, "la boîte 4 : 7 jours");
   assert.equal(P.SEUILS.retour.ratesDeSuite, 1, "lot correctif du 29/11 : l'étoile part au premier retour raté (lot P1 : 2, la règle B)");
@@ -233,7 +233,7 @@ test("`x` se relit borné à 243 ; une étoile pas tenue n'a ni retour ni sorte"
   const p = P.creerParcours();
   p.modules.A1 = {b: [3, 0, 0], e: [plus(3), null, null], x: [243, 245, 9], a: [1, 0, 0], g: [1, 0, 0]};
   const l = P.normaliserParcours(p, {aujourdhui: J}).modules.A1;
-  assert.deepEqual(l.x, [243, 0, 0, 0, 0, 0, 0, 0]); // (lot V2 : A1 a huit étoiles)
+  assert.deepEqual(l.x, [243, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot V2 : A1 a huit étoiles ; lot CP « Jusqu’à 20 » : neuf)
 });
 
 // ------------------------------------------------------------------ le journal

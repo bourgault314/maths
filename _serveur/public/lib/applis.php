@@ -351,7 +351,7 @@ const CATALOGUE_APPLIS = [
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14)\z/', '/^\d{1,2}\z/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -487,7 +487,15 @@ const CATALOGUE_APPLIS = [
         // de version 18 couperait la ligne de M11 (l'étoile neuve partirait)
         // et les ceintures à six. (Le moteur de la version 19 relit une
         // ligne de version 18 sans rien perdre.)
-        'version_min' => 19,
+        // Lot « Jusqu'à 20 » (08/12/2026) : 20. A1 a une place de plus au
+        // bout (« Passer 10 avec 7 et 6 », une étoile du CP), C2, L2 et F15
+        // des places réservées pour la 3e, sept modules neufs (P5, le ratio
+        // de la 3e ; X8, X9, R7, E2, L3, P6, la seconde), et `ceintures`,
+        // `paliers` et `quarts` passent à dix places : une page de version
+        // 19 couperait la ligne d'A1 (l'étoile neuve partirait) et les
+        // ceintures à neuf. (Le moteur de la version 20 relit une ligne de
+        // version 19 sans rien perdre.)
+        'version_min' => 20,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
