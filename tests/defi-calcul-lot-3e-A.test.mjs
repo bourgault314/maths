@@ -75,7 +75,7 @@ test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, 0, id);
   });
-  assert.equal(P.VERSION, 20); // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
+  assert.equal(P.VERSION, 21); // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
 });
 
 test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles en trois lignes", () => {
@@ -96,11 +96,11 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases)$/m); // (le lot 3e-B passe après)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B)$/m); // (le lot 3e-B passe après)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {

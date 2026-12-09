@@ -112,11 +112,11 @@ test("les bases des tables : leur J'apprends et leur carte ici ; « Table de 10 
 });
 
 test("version 17 : une progression de version 16 se relit sans rien perdre ; les places neuves repartent vides ; la sorte gardée des étoiles changées s'efface", () => {
-  assert.equal(P.VERSION, 20); // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
+  assert.equal(P.VERSION, 21); // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
   assert.equal(P.VERSION_16, 16);
   assert.equal(V16.version, 16, "le témoin vient d'un moteur de version 16");
   const lu = P.normaliserParcours(copie(V16), {aujourdhui: JOUR});
-  assert.equal(lu.version, 20);
+  assert.equal(lu.version, 21);
   assert.deepEqual(Object.keys(lu.modules), Object.keys(V16.modules));
   const changees = {};
   CHANGEES.forEach(cle => { const {module, niveau} = de(cle); (changees[module] = changees[module] || []).push(niveau - 1); });
@@ -147,16 +147,16 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   // fusion donne à la relecture suivante part une fois — comme en version 16 ; puis plus rien.)
   const o = {aujourdhui: JOUR, carte: CARTE};
   const r = P.recevoir(P.creerParcours(), copie(V16), o);
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 20]);
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 21]);
   const r2 = P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), o);
   assert.equal(P.recevoir(r2.parcours, copie(Object.assign({}, r2.parcours, {prenom: ""})), o).apporte, false);
   // Une version 19 n'est pas lue (lot V3 : 18 l'est).
-  assert.equal(P.tropRecente({version: 21}), true); // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non)
+  assert.equal(P.tropRecente({version: 22}), true); // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
   assert.equal(P.tropRecente({version: 18}), false);
   // Le serveur : version_min 18 (17 au lot V2).
   const applis = lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 20,/);
+  assert.match(bloc, /'version_min' => 21,/);
 });
 
 test("un élève qui tenait « Tables de 2 à 5 » la garde ; ses étoiles d'avant restent à leur place, les neuves sont à gagner", () => {

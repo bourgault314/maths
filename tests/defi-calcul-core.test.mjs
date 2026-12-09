@@ -197,9 +197,11 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot « la 6e complète » : D16 « Où va la virgule ? », un module neuf, à la fin.)
   // (Lot CP « Jusqu'à 20 », version 20 : sept modules réservés de plus,
   // P5 « Partager selon un ratio » et les six lignes de la seconde.)
-  assert.equal(CORE.MODULES.length, 87);
+  // (Lot « corrections de la 3e », version 21 : quatre réservés de plus,
+  // L4, E3, P8, R8, pour le lot d'ajouts de la 3e.)
+  assert.equal(CORE.MODULES.length, 91);
   const ids = CORE.MODULES.map(fiche => fiche.id);
-  assert.equal(new Set(ids).size, 87, "aucun identifiant en double");
+  assert.equal(new Set(ids).size, 91, "aucun identifiant en double");
   ids.forEach(id => assert.match(id, /^[AMDFPRXCEL]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2)
   // 45 modules dans la carte (125 compétences depuis la carte v3, lot
   // « couverture » : A2-5 en plus ; A8-3, F5-3 réunis ; A9, M9 en 2 niveaux),
@@ -222,7 +224,7 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot 3e-A : X5, X6, M14 construits — 80 dans la carte ; restent les 7 réservés du lot CP « Jusqu'à 20 ».)
   // (Lot 3e-B : P5 « Partager selon un ratio » construit — 81 dans la carte ; restent les 6 réservés de la seconde.)
   assert.equal(dansLaCarte.length, 81);
-  assert.equal(CORE.MODULES.length - dansLaCarte.length, 6); // (lot CP « Jusqu'à 20 » : 10 réservés ; lot 3e-A : X5, X6, M14 construits ; lot 3e-B : P5)
+  assert.equal(CORE.MODULES.length - dansLaCarte.length, 10); // (lot « corrections de la 3e » : L4, E3, P8, R8 réservés) // (lot CP « Jusqu'à 20 » : 10 réservés ; lot 3e-A : X5, X6, M14 construits ; lot 3e-B : P5)
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
   // 132 — doubles et moitiés en deux niveaux, M1 et D8. Lot K1b : 141 — les
@@ -473,7 +475,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal("PILOTES" in CORE, false);
   assert.equal("ESSAI_PILOTES" in CORE, false);
   const carte = CORE.carte();
-  assert.equal(carte.modules.length, 87); // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
+  assert.equal(carte.modules.length, 91); // (lot « corrections de la 3e » : quatre réservés de plus) // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
   // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
   // (Lot V2 : `tables`, la table que J'apprends d'une base ouvrait dans Défi
   // tables ; retiré au lot « J'apprends des tables » — leur leçon est ici.)

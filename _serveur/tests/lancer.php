@@ -252,7 +252,7 @@ function lire(string $code, ?string $appli = null, array $options = []): array
     // dit rien a son propre test, « defi-calcul lot K1 »).
     // Lot K1b : la page d'aujourd'hui est en version 13 ; lot P1 : 14 ;
     // lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18 ; lot 5e-A : 19 ; lot CP « Jusqu'à 20 » : 20.
-    if ($appli === 'defi-calcul') $corps['version'] = 20;
+    if ($appli === 'defi-calcul') $corps['version'] = 21;
     // Les marches du Flash (28/11/2026) : Anzan en version 2, sa lecture
     // protégée de la même façon (une page de version 1 ne dit rien).
     if ($appli === 'flash-anzan') $corps['version'] = 2;
@@ -7531,8 +7531,8 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     $obtenu = json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
     egal($attendu, $obtenu, "le filtre du serveur jette un champ que le moteur Défi calcul produit : compléter 'cles'/'motifs' de « defi-calcul » dans lib/applis.php");
     $reference = json_decode($texte, false);
-    egal(20, $reference->version, 'version 20 (lot CP « Jusqu’à 20 » : A1 une place de plus, les places réservées de la 3e et de la seconde, dix ceintures ; 19 au lot 5e-A « l’étage de la 5e » : la table des modules du collège, neuf ceintures ; 18 au lot V3 « les calculs ratés » : `rates`, les 30 derniers calculs faux en nombres ; 17 au lot V2 « les étoiles coupées » : dix-huit étoiles au bout de leurs lignes ; 16 au lot « deux appareils » : `w`, le dernier geste réglé de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
-    egal(87, count(get_object_vars($reference->modules)), 'les 87 modules de la carte (lot CP « Jusqu’à 20 » : P5, X8, X9, R7, E2, L3, P6 ; lot 5e-A : E1, L1, L2, F15, M14 ; lot « la 6e complète » : D16)');
+    egal(21, $reference->version, 'version 21 (lot « correctifs de la relecture 3e-B » : aucune clé de plus, une page de version 20 restée ouverte se recharge au lieu de perdre des calculs ratés ; 20 au lot CP « Jusqu’à 20 » : A1 une place de plus, les places réservées de la 3e et de la seconde, dix ceintures ; 19 au lot 5e-A « l’étage de la 5e » : la table des modules du collège, neuf ceintures ; 18 au lot V3 « les calculs ratés » : `rates`, les 30 derniers calculs faux en nombres ; 17 au lot V2 « les étoiles coupées » : dix-huit étoiles au bout de leurs lignes ; 16 au lot « deux appareils » : `w`, le dernier geste réglé de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
+    egal(91, count(get_object_vars($reference->modules)), 'les 91 modules de la carte (lot « corrections de la 3e » : L4, E3, P8, R8 ; lot CP « Jusqu’à 20 » : P5, X8, X9, R7, E2, L3, P6 ; lot 5e-A : E1, L1, L2, F15, M14 ; lot « la 6e complète » : D16)');
     egal(3, count($reference->modules->F11->b), 'F11 a trois niveaux (lot « la 6e complète »)');
     egal(1, count($reference->modules->D16->b), 'D16, « Où va la virgule ? », un niveau');
     egal(6, count($reference->modules->A2->x), 'x par niveau (le retour en cours, 0 à 3) — A2 a 6 niveaux depuis le lot K1b (5 depuis le lot « couverture »)');
@@ -7581,14 +7581,16 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // Lot CP « Jusqu'à 20 » (version 20) : A1 une place de plus, les places réservées de la 3e et de la seconde
     // (L2, F15, C2 plus longs ; P5, X8, X9, R7, E2, L3, P6), dix ceintures : 2 031 clés, 38 847 octets ;
     // le pire cas 2 379 clés, 47 113 octets ; le majorant 2 379 clés, 50 770 octets.
-    egal(38847, strlen($attendu), 'la référence versionnée, sans le prénom : 38 847 octets');
+    // Lot « corrections de la 3e » (version 21) : quatre modules neufs d'une place (L4, E3, P8, R8) : 2 123 clés,
+    // 39 871 octets ; le pire cas 2 487 clés, 48 249 octets ; le majorant 2 487 clés, 51 982 octets.
+    egal(39871, strlen($attendu), 'la référence versionnée, sans le prénom : 39 871 octets');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
         elseif (is_array($valeur)) { foreach ($valeur as $element) $compter($element); }
     };
     $compter(json_decode($attendu, false));
-    egal(2031, $cles, 'la référence versionnée, sans le prénom : 2 031 clés');
+    egal(2123, $cles, 'la référence versionnée, sans le prénom : 2 123 clés');
     vrai(strlen($attendu) > 15000, 'la référence est bien un parcours complet');
 });
 
@@ -7669,7 +7671,7 @@ verifier("defi-calcul — s'enregistre et se relit par l'API élève, à sa plac
     egal(200, $t['code'], 'le tableau de la classe se demande pour Défi calcul');
     $lu = null;
     foreach ($t['json']['eleves'] as $e) if ((int)$e['id'] === (int)$eleves[0]['id']) $lu = $e;
-    vrai($lu !== null && is_array($lu['parcours'] ?? null) && count($lu['parcours']['modules'] ?? []) === 87, 'le tableau rend le parcours Défi calcul de l’élève, ses modules compris (87 depuis le lot CP « Jusqu’à 20 », 80 depuis le lot 5e-A)');
+    vrai($lu !== null && is_array($lu['parcours'] ?? null) && count($lu['parcours']['modules'] ?? []) === 91, 'le tableau rend le parcours Défi calcul de l’élève, ses modules compris (91 depuis le lot « corrections de la 3e », 87 depuis le lot CP « Jusqu’à 20 », 80 depuis le lot 5e-A)');
     vrai(!isset($lu['parcours']['prenom']), 'et sans prénom');
     $classes = appel('/api/prof.php', ['action' => 'classes.liste'], ['jeton' => $jetonS1])['json']['classes'];
     $trouvee = null;
@@ -8493,9 +8495,9 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // Puis le lot P1 « tout ouvert » : 14 (la sorte d'un calcul raté, dans `x`).
     // Puis le lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
     // Puis le lot « deux appareils » : 16 (`w`, l'ordre des gestes d'une étoile).
-    egal(20, $reference['version'], 'le parcours de référence est en version 20');
-    egal(20, CATALOGUE_APPLIS['defi-calcul']['version_min']);
-    foreach ([[19, 'version 19'], [18, 'version 18'], [17, 'version 17'], [16, 'version 16'], [15, 'version 15'], [14, 'version 14'], [13, 'version 13'], [12, 'version 12'], [11, 'version 11'], [10, 'version 10'], [9, 'version 9'], [8, 'version 8'], [7, 'version 7'], [6, 'version 6'], [5, 'version 5'], [4, 'version 4'], [3, 'version 3'], [0, 'version 0'], ['20', '« 20 » en texte'], [15.5, 'version 15,5'], [null, 'sans version']] as [$version, $quoi]) {
+    egal(21, $reference['version'], 'le parcours de référence est en version 21');
+    egal(21, CATALOGUE_APPLIS['defi-calcul']['version_min']);
+    foreach ([[20, 'version 20'], [19, 'version 19'], [18, 'version 18'], [17, 'version 17'], [16, 'version 16'], [15, 'version 15'], [14, 'version 14'], [13, 'version 13'], [12, 'version 12'], [11, 'version 11'], [10, 'version 10'], [9, 'version 9'], [8, 'version 8'], [7, 'version 7'], [6, 'version 6'], [5, 'version 5'], [4, 'version 4'], [3, 'version 3'], [0, 'version 0'], ['21', '« 21 » en texte'], [15.5, 'version 15,5'], [null, 'sans version']] as [$version, $quoi]) {
         $ancien = $reference;
         if ($version === null) unset($ancien['version']); else $ancien['version'] = $version;
         $w = ecrire($code, $ancien, 0, 'defi-calcul');
@@ -8504,16 +8506,16 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
         egal(false, lire($code, 'defi-calcul')['json']['existe'], "$quoi : rien d'écrit");
     }
     $w = ecrire($code, $reference, 0, 'defi-calcul');
-    egal(200, $w['code'], 'version 20 : accepté');
+    egal(200, $w['code'], 'version 21 : accepté');
     $ancien = $reference;
     $ancien['version'] = 15;
     $w = ecrire($code, $ancien, 1, 'defi-calcul');
-    egal(400, $w['code'], 'une version 15 par-dessus une version 20 : refusé, même avec la bonne révision');
+    egal(400, $w['code'], 'une version 15 par-dessus une version 21 : refusé, même avec la bonne révision');
     $w = ecrire($code, $ancien, 0, 'defi-calcul');
     egal(400, $w['code'], 'avec une révision fausse : refusé aussi (pas de 409 qui ferait fusionner la vieille page)');
     $r = lire($code, 'defi-calcul');
     egal(1, $r['json']['revision'], 'toujours la révision 1');
-    egal(20, $r['json']['parcours']['version'], 'la version 20 est restée');
+    egal(21, $r['json']['parcours']['version'], 'la version 21 est restée');
     // Lot 4 : les ceintures reviennent telles quelles (des dates et des null, à leur place).
     egal($reference['ceintures'], $r['json']['parcours']['ceintures'], 'les ceintures sont gardées telles quelles');
     // Lot F4 : les tests de palier (des dates et des null) et `ar` (des entiers) aussi ; l'échéance
@@ -8597,36 +8599,36 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
     // Rien d'enregistré : la page d'aujourd'hui lit « rien ». (Correctif K1b : une page d'une version que le
     // serveur n'accepte plus à l'écriture n'est plus servie, même quand il n'y a rien — avant, elle lisait « rien ».)
-    egal([200, false], [$lireEn(20)['code'], $lireEn(20)['json']['existe']], 'rien encore : la page de version 20 lit « rien »');
+    egal([200, false], [$lireEn(21)['code'], $lireEn(21)['json']['existe']], 'rien encore : la page de version 21 lit « rien »');
     egal([400, 'Page ancienne : recharge la page.'], [$lireEn(null)['code'], $lireEn(null)['json']['erreur'] ?? null], 'rien encore : la vieille page n’est déjà plus servie');
-    egal(200, ecrire($code, $reference, 0, 'defi-calcul')['code'], 'la version 20 s’enregistre');
+    egal(200, ecrire($code, $reference, 0, 'defi-calcul')['code'], 'la version 21 s’enregistre');
     // La page d'avant (elle ne dit rien) : refusée, sans rien apprendre de plus.
     $r = $lireEn(null);
-    egal(400, $r['code'], 'sans version : la progression de version 20 n’est pas servie');
+    egal(400, $r['code'], 'sans version : la progression de version 21 n’est pas servie');
     egal('Page ancienne : recharge la page.', $r['json']['erreur'] ?? null, 'le même message que pour une écriture trop ancienne');
     vrai(!array_key_exists('parcours', $r['json']) && !array_key_exists('revision', $r['json']), 'ni le parcours ni la révision ne sont rendus');
-    foreach ([19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 0, -1, '20', 20.5, [20], true] as $version) {
+    foreach ([20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 0, -1, '21', 21.5, [21], true] as $version) {
         egal(400, $lireEn($version)['code'], 'lecteur ' . json_encode($version) . ' : refusé (une version illisible vaut « rien dit »)');
     }
     // La page de ce lot, et une page plus récente : servies.
-    foreach ([20, 21, 999] as $version) {
+    foreach ([21, 22, 999] as $version) {
         $r = $lireEn($version);
-        egal([200, true, 20, 1], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version'], $r['json']['revision']], "lecteur $version : servi");
+        egal([200, true, 21, 1], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version'], $r['json']['revision']], "lecteur $version : servi");
     }
-    // Une progression de version 21 (une page plus récente a écrit) : la page de version 20 ne la reçoit plus.
+    // Une progression de version 22 (une page plus récente a écrit) : la page de version 21 ne la reçoit plus.
     $futur = $reference;
-    $futur['version'] = 21;
-    egal(200, ecrire($code, $futur, 1, 'defi-calcul')['code'], 'une page plus récente écrit en version 21');
-    egal(400, $lireEn(20)['code'], 'lecteur 20, progression 21 : pas servie');
-    egal(200, $lireEn(21)['code'], 'lecteur 21 : servie');
+    $futur['version'] = 22;
+    egal(200, ecrire($code, $futur, 1, 'defi-calcul')['code'], 'une page plus récente écrit en version 22');
+    egal(400, $lireEn(21)['code'], 'lecteur 21, progression 22 : pas servie');
+    egal(200, $lireEn(22)['code'], 'lecteur 22 : servie');
     // Et par le conflit : elle écrit avec une révision périmée — pas de 409 qui lui rendrait la version 19.
     $w = ecrire($code, $reference, 1, 'defi-calcul');
-    egal(400, $w['code'], 'une écriture de version 20 en conflit avec une version 21 : 400, pas 409');
+    egal(400, $w['code'], 'une écriture de version 21 en conflit avec une version 22 : 400, pas 409');
     vrai(!array_key_exists('parcours', $w['json']), 'la version 19 n’est pas rendue avec le refus');
-    egal(21, $lireEn(21)['json']['parcours']['version'], 'et rien n’a été écrit par-dessus');
+    egal(22, $lireEn(22)['json']['parcours']['version'], 'et rien n’a été écrit par-dessus');
     $w = ecrire($code, $futur, 1, 'defi-calcul');
     egal(409, $w['code'], 'à version égale, le conflit rend l’état, comme avant');
-    egal(21, $w['json']['parcours']['version'] ?? null);
+    egal(22, $w['json']['parcours']['version'] ?? null);
     // Les autres applis ne déclarent rien : leur lecture ne change pas.
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
         if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
@@ -8656,7 +8658,7 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     $abime['journal']['calculs'][2] = 'cinq';
     $abime['journal']['numero'][3] = 1000000;
     egal(200, ecrire($autre, $abime, 0, 'defi-calcul')['code'], 'accepté (les valeurs hors format sont remplacées)');
-    $r = appel('/api/parcours.php', ['code' => $autre, 'appli' => 'defi-calcul', 'lire' => true, 'version' => 20])['json']['parcours'];
+    $r = appel('/api/parcours.php', ['code' => $autre, 'appli' => 'defi-calcul', 'lire' => true, 'version' => 21])['json']['parcours'];
     egal([4, 0, 3], $r['modules']['A1']['b'], '`b` : le texte devient 0, la boîte 3 reste au niveau 3');
     egal(['2026-11-20', null, '2026-11-22'], $r['modules']['A1']['e'], '`e` : un texte devient null, à sa place');
     egal([null, '2026-11-21', null], $r['modules']['A1']['d'], '`d` : un entier et une date impossible deviennent null');
@@ -10175,39 +10177,39 @@ verifier("defi-calcul lot K1, correctif (Codex 8) — chaque champ à sa place e
     vider_compteurs();
 });
 
-verifier("defi-calcul lot K1, correctif (Codex 9) — la version est comparée sous le verrou : une page de version 20 n'écrit pas par-dessus une ligne de version 21, même avec la bonne révision", function () use (&$jetonS1) {
+verifier("defi-calcul lot K1, correctif (Codex 9) — la version est comparée sous le verrou : une page de version 21 n'écrit pas par-dessus une ligne de version 22, même avec la bonne révision", function () use (&$jetonS1) {
     vider_compteurs();
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'K1c9', 'applis' => ['defi-calcul', 'defi-tables']], ['jeton' => $jetonS1])['json']['id'];
     $code = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0]['code'];
     $v16 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
     $v18 = $v16;
-    $v18['version'] = 21;
+    $v18['version'] = 22;
     $lireEn = fn (int $version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true, 'version' => $version]);
-    egal([200, 1], [($w = ecrire($code, $v16, 0, 'defi-calcul'))['code'], $w['json']['revision']], 'la version 20 s’enregistre');
-    egal([200, 2], [($w = ecrire($code, $v18, 1, 'defi-calcul'))['code'], $w['json']['revision']], 'une page plus récente écrit en version 21');
+    egal([200, 1], [($w = ecrire($code, $v16, 0, 'defi-calcul'))['code'], $w['json']['revision']], 'la version 21 s’enregistre');
+    egal([200, 2], [($w = ecrire($code, $v18, 1, 'defi-calcul'))['code'], $w['json']['revision']], 'une page plus récente écrit en version 22');
     // La page de version 16 présente la révision EXACTE de la ligne : refusée quand même.
     $w = ecrire($code, $v16, 2, 'defi-calcul');
-    egal(400, $w['code'], 'version 20, révision exacte, ligne en version 21 : refusé');
+    egal(400, $w['code'], 'version 21, révision exacte, ligne en version 22 : refusé');
     egal('Page ancienne : recharge la page.', $w['json']['erreur'] ?? null, 'le même message');
     vrai(!array_key_exists('parcours', $w['json']) && !array_key_exists('revision', $w['json']), 'rien n’est rendu avec le refus');
-    $r = $lireEn(21);
-    egal([21, 2], [$r['json']['parcours']['version'], $r['json']['revision']], 'la ligne n’a pas bougé : version 21, révision 2');
+    $r = $lireEn(22);
+    egal([22, 2], [$r['json']['parcours']['version'], $r['json']['revision']], 'la ligne n’a pas bougé : version 22, révision 2');
     $avant = bd_test()->prepare("SELECT p.donnees_avant FROM progressions p JOIN eleves e ON e.id = p.eleve_id WHERE e.code = ? AND p.appli = 'defi-calcul'");
     $avant->execute([$code]);
     $donneesAvant = (string)$avant->fetchColumn();
     // (Le curseur est refermé tout de suite : laissé ouvert, il garde un verrou de lecture sur SQLite.)
     $avant->closeCursor();
-    egal(20, json_decode($donneesAvant, true)['version'], '« Revenir à… » garde toujours la version 20 d’avant : rien n’a été écrit');
-    // Une révision périmée, ou 0 (« je n'ai rien lu ») : refusé pareil, jamais un 409 qui rendrait la version 20.
-    foreach ([1, 0, 7] as $base) egal(400, ecrire($code, $v16, $base, 'defi-calcul')['code'], "version 20, révision $base : refusé");
-    egal(2, $lireEn(21)['json']['revision'], 'toujours la révision 2');
+    egal(21, json_decode($donneesAvant, true)['version'], '« Revenir à… » garde toujours la version 21 d’avant : rien n’a été écrit');
+    // Une révision périmée, ou 0 (« je n'ai rien lu ») : refusé pareil, jamais un 409 qui rendrait la version 21.
+    foreach ([1, 0, 7] as $base) egal(400, ecrire($code, $v16, $base, 'defi-calcul')['code'], "version 21, révision $base : refusé");
+    egal(2, $lireEn(22)['json']['revision'], 'toujours la révision 2');
     // À version égale ou plus haute, tout marche comme avant.
-    egal([200, 3], [($w = ecrire($code, $v18, 2, 'defi-calcul'))['code'], $w['json']['revision']], 'la version 21 continue d’écrire');
+    egal([200, 3], [($w = ecrire($code, $v18, 2, 'defi-calcul'))['code'], $w['json']['revision']], 'la version 22 continue d’écrire');
     egal(409, ecrire($code, $v18, 2, 'defi-calcul')['code'], 'à version égale, une révision périmée rend le conflit');
     $v19 = $v16;
-    $v19['version'] = 22;
+    $v19['version'] = 23;
     egal(200, ecrire($code, $v19, 3, 'defi-calcul')['code'], 'une version plus haute écrit par-dessus');
-    egal(400, ecrire($code, $v18, 4, 'defi-calcul')['code'], 'et la version 21 est refusée à son tour');
+    egal(400, ecrire($code, $v18, 4, 'defi-calcul')['code'], 'et la version 22 est refusée à son tour');
     // Défi tables ne protège pas sa lecture par version : rien ne change pour lui.
     $tables = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference.json'), true);
     egal(200, ecrire($code, $tables, 0, 'defi-tables')['code'], 'Défi tables écrit');
@@ -10221,12 +10223,12 @@ verifier("defi-calcul lot K1, correctif (Codex 9) — la version est comparée s
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
 });
-verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le format que lit son moteur : une progression de version 20 lui est servie", function () use (&$jetonS1) {
+verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le format que lit son moteur : une progression de version 21 lui est servie", function () use (&$jetonS1) {
     vider_compteurs();
     $moteur = (string)file_get_contents(dirname(__DIR__) . '/public/prof/defi_calcul_mon_parcours.js');
     vrai(preg_match('/^\s*const VERSION = (\d{1,3});/m', $moteur, $m) === 1, 'le moteur dit sa version sur une ligne « const VERSION = N; »');
     $format = (int)$m[1];
-    egal(20, $format, 'le moteur servi d’ici lit la version 20');
+    egal(21, $format, 'le moteur servi d’ici lit la version 21');
     $accueil = page('/');
     egal(200, $accueil['code'], 'Mon espace répond');
     vrai(str_contains($accueil['texte'], "      version: Number(\"$format\") || null,\n"), 'la page porte ce format, pour Défi calcul');
@@ -10242,7 +10244,7 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
     $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
     egal(200, ecrire($code, $reference, 0, 'defi-calcul')['code']);
     $r = appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true, 'version' => $format]);
-    egal([200, true, 20], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version']], 'ce que Mon espace envoie maintenant : servi');
+    egal([200, true, 21], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version']], 'ce que Mon espace envoie maintenant : servi');
     egal(400, appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true])['code'], 'ce qu’il envoyait avant (rien) : refusé — la tuile restait vide');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -10362,7 +10364,7 @@ verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base 
 // tests/parcours-version-12-defi-calcul.json : une progression produite par
 // le VRAI moteur de la version 12 (main du 26/11/2026, trois semaines de
 // séances) — la même que le témoin « trois-semaines » des tests du dépôt.
-verifier("defi-calcul lot K1b — une progression de version 12 restée en base est servie telle quelle à la page de version 20, qui écrit en 20 ; la page de version 12 n'écrit plus et ne lit plus la suite ; « Revenir à… » garde la version 12", function () use (&$jetonS1) {
+verifier("defi-calcul lot K1b — une progression de version 12 restée en base est servie telle quelle à la page de version 21, qui écrit en 21 ; la page de version 12 n'écrit plus et ne lit plus la suite ; « Revenir à… » garde la version 12", function () use (&$jetonS1) {
     vider_compteurs();
     $chemin = __DIR__ . '/parcours-version-12-defi-calcul.json';
     vrai(is_file($chemin), 'tests/parcours-version-12-defi-calcul.json manque');
@@ -10381,8 +10383,8 @@ verifier("defi-calcul lot K1b — une progression de version 12 restée en base 
     $compact = json_encode(json_decode($v12Texte, false), JSON_UNESCAPED_UNICODE);
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([$compact, (int)$eleve['id']]);
     // La page de ce lot la reçoit telle quelle : rien n'est retiré, rien n'est ajouté.
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v12, $r['json']['parcours'], 'la progression de version 12 revient entière (c’est le moteur qui la relit)');
     egal(400, $lireEn(null)['code'], 'une page qui ne dit rien (version 11 au plus) : pas servie');
     // Correctif K1b (relecture de Codex du 26/11) : une page de version 12 restée ouverte ne la lit plus — elle
@@ -10391,20 +10393,20 @@ verifier("defi-calcul lot K1b — une progression de version 12 restée en base 
     egal([400, 'Page ancienne : recharge la page.'], [$r12['code'], $r12['json']['erreur'] ?? null], 'une page de version 12 restée ouverte ne la lit plus…');
     $w = ecrire($code, $v12, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], '… et ne l’écrit plus : elle se recharge');
-    egal($v12, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v12, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     // La page de ce lot écrit en version 15, avec la révision qu'elle a lue.
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 12');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 12');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
     $avant->closeCursor();
     egal($v12, json_decode($donneesAvant, true), '« Revenir à… » garde la version 12 d’avant, entière');
     egal(400, $lireEn(12)['code'], 'la page de version 12 ne lit plus la suite');
-    egal(20, $lireEn(20)['json']['parcours']['version'], 'la page de version 20, si');
+    egal(21, $lireEn(21)['json']['parcours']['version'], 'la page de version 21, si');
     // Deux appareils : l'un a déjà écrit en 15, l'autre présente une révision périmée — le conflit lui rend la version 15.
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([409, 20], [$w['code'], $w['json']['parcours']['version'] ?? null], 'à version égale, le conflit rend l’état');
+    egal([409, 21], [$w['code'], $w['json']['parcours']['version'] ?? null], 'à version égale, le conflit rend l’état');
     egal(400, ecrire($code, $v12, 2, 'defi-calcul')['code'], 'et la version 12 reste refusée, même avec la bonne révision');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -10424,9 +10426,9 @@ verifier("defi-calcul lot K1b — une progression de version 12 restée en base 
 //    PHP et lu 2 par le navigateur. Un nombre entier, quelle que soit son
 //    écriture, vaut cet entier.
 // (La part « moteur » du correctif : tests/defi-calcul-lot-K1b-correctif.test.mjs.)
-verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus servie dès que le serveur est à jour (ligne de version 12, de version 20, ou rien) ; la page de version 20 lit tout ; les autres applis ne changent pas", function () use (&$jetonS1) {
+verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus servie dès que le serveur est à jour (ligne de version 12, de version 21, ou rien) ; la page de version 21 lit tout ; les autres applis ne changent pas", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     $v12Texte = (string)file_get_contents(__DIR__ . '/parcours-version-12-defi-calcul.json');
     $v12 = json_decode($v12Texte, true);
     $v16 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
@@ -10447,34 +10449,34 @@ verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus s
     // 1. Rien d'enregistré.
     foreach ([null, 1, 11, 12, 13, 14] as $version) $refuse($lireEn($version), 'rien en base, lecteur ' . json_encode($version));
     $versionsFausses('rien en base');
-    $r = $lireEn(20);
-    egal([200, true, false, 0], [$r['code'], $r['json']['ok'], $r['json']['existe'], $r['json']['revision']], 'rien en base, lecteur 20 : « rien »');
+    $r = $lireEn(21);
+    egal([200, true, false, 0], [$r['code'], $r['json']['ok'], $r['json']['existe'], $r['json']['revision']], 'rien en base, lecteur 21 : « rien »');
     // 2. Une ligne de version 12 (posée en base comme elle y est aujourd'hui).
     egal(200, ecrire($code, $v16, 0, 'defi-calcul')['code'], 'une ligne est créée');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v12Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
     foreach ([null, 11, 12, 13, 14] as $version) $refuse($lireEn($version), 'ligne de version 12, lecteur ' . json_encode($version));
-    $r = $lireEn(20);
-    egal([200, true, 12, 1], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version'], $r['json']['revision']], 'ligne de version 12, lecteur 20 : servie telle quelle, avec sa révision');
+    $r = $lireEn(21);
+    egal([200, true, 12, 1], [$r['code'], $r['json']['existe'], $r['json']['parcours']['version'], $r['json']['revision']], 'ligne de version 12, lecteur 21 : servie telle quelle, avec sa révision');
     $versionsFausses('ligne de version 12');
     // La page de version 15 la récrit en version 15, avec la révision lue (le moteur l'envoie une fois, même sans
     // étoile de plus : tests/defi-calcul-lot-K1b-correctif.test.mjs).
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'récrite en version 20 avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'récrite en version 21 avec la révision lue');
     // 3. Une ligne de version 15.
-    foreach ([null, 11, 12, 13, 14, 15, 16, 19] as $version) $refuse($lireEn($version), 'ligne de version 20, lecteur ' . json_encode($version));
-    $versionsFausses('ligne de version 20');
-    egal([200, 20], [$lireEn(20)['code'], $lireEn(20)['json']['parcours']['version']], 'ligne de version 20, lecteur 20');
+    foreach ([null, 11, 12, 13, 14, 15, 16, 19, 20] as $version) $refuse($lireEn($version), 'ligne de version 21, lecteur ' . json_encode($version));
+    $versionsFausses('ligne de version 21');
+    egal([200, 21], [$lireEn(21)['code'], $lireEn(21)['json']['parcours']['version']], 'ligne de version 21, lecteur 21');
     // Une page plus récente que le serveur (version 16) lit aussi : c'est elle qui sait.
-    egal(200, $lireEn(21)['code'], 'lecteur 21 : servi');
+    egal(200, $lireEn(22)['code'], 'lecteur 22 : servi');
     // Le contrôle du lot K1 tient toujours, à côté du nouveau : une ligne PLUS RÉCENTE que la page (une version 16,
     // posée en base : un jour, une page d'un lot suivant l'aura écrite) n'est pas servie à la page de version 15.
     $v17 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false);
-    $v17->version = 21;
+    $v17->version = 22;
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($v17, JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $refuse($lireEn(20), 'ligne de version 21, lecteur 20');
+    $refuse($lireEn(21), 'ligne de version 22, lecteur 21');
     $refuse($lireEn(12), 'ligne de version 19, lecteur 12');
-    egal([200, 21], [$lireEn(21)['code'], $lireEn(21)['json']['parcours']['version']], 'ligne de version 21, lecteur 21 : servie');
+    egal([200, 22], [$lireEn(22)['code'], $lireEn(22)['json']['parcours']['version']], 'ligne de version 22, lecteur 22 : servie');
     // 4. Une appli dont la lecture n'est pas protégée ne change pas : Défi tables lit sans dire sa version, et en la disant.
     foreach ([[], ['version' => 1], ['version' => 99]] as $enPlus) {
         $r = appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-tables', 'lire' => true] + $enPlus);
@@ -10498,9 +10500,9 @@ verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus s
 // ne lit plus rien. tests/parcours-version-13-defi-calcul.json : produite par
 // le VRAI moteur de la version 13 (main da8c3b1, trois semaines de séances),
 // la même que le témoin « trois-semaines » des tests du dépôt.
-verifier("defi-calcul lot P1 — une progression de version 13 restée en base est servie telle quelle à la page de version 20, qui écrit en 20 ; la page de version 13 n'écrit plus et ne lit plus ; la sorte ratée (dans `x`) est gardée, à sa place", function () use (&$jetonS1) {
+verifier("defi-calcul lot P1 — une progression de version 13 restée en base est servie telle quelle à la page de version 21, qui écrit en 21 ; la page de version 13 n'écrit plus et ne lit plus ; la sorte ratée (dans `x`) est gardée, à sa place", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     vrai(!in_array('o', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'aucune clé de plus : la sorte ratée est rangée dans `x`');
     egal(['liste', ['entier', 0, 243]], CATALOGUE_APPLIS['defi-calcul']['emplacements']['modules.*.x'], '`x` va de 0 à 243');
     vrai(!in_array('classe', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'pas de classe de l’élève dans la progression');
@@ -10519,23 +10521,23 @@ verifier("defi-calcul lot P1 — une progression de version 13 restée en base e
     egal(200, ecrire($code, $v16, 0, 'defi-calcul')['code'], 'une ligne est créée');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v13Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v13, $r['json']['parcours'], 'la progression de version 13 revient entière (c’est le moteur qui la relit)');
     foreach ([null, 12, 13, 14] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v13, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 13 restée ouverte n’écrit plus : elle se recharge');
-    egal($v13, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v13, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 13, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 13, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
     $avant->closeCursor();
     egal($v13, json_decode($donneesAvant, true), '« Revenir à… » garde la version 13 d’avant, entière');
-    $lu = $lireEn(20)['json']['parcours'];
+    $lu = $lireEn(21)['json']['parcours'];
     egal($v16['modules']['A2']['x'], $lu['modules']['A2']['x'], '`x` et ses sortes ratées reviennent tels quels, à leur place');
     egal(400, $lireEn(13)['code'], 'la page de version 13 ne lit plus la suite');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
@@ -10554,9 +10556,9 @@ verifier("defi-calcul lot P1 — une progression de version 13 restée en base e
 // tests/parcours-version-14-defi-calcul.json : produite par le VRAI moteur de
 // la version 14 (main 80a861ab) — le témoin « fractions-6e » des tests du
 // dépôt (F11-1 et F11-2 gagnées, F11-2 ratée à son retour, sorte 7).
-verifier("defi-calcul lot 6e — une progression de version 14 restée en base est servie telle quelle à la page de version 20, qui écrit en 20 ; la page de version 14 n'écrit plus et ne lit plus ; F11 a trois cases, D16 passe", function () use (&$jetonS1) {
+verifier("defi-calcul lot 6e — une progression de version 14 restée en base est servie telle quelle à la page de version 21, qui écrit en 21 ; la page de version 14 n'écrit plus et ne lit plus ; F11 a trois cases, D16 passe", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     egal(1, preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], 'D16'), 'D16 est dans le motif des modules');
     egal(0, preg_match(CATALOGUE_APPLIS['defi-calcul']['motifs'][0], 'D17'), 'un code qui n’existe pas n’y est pas');
     $v14Texte = (string)file_get_contents(__DIR__ . '/parcours-version-14-defi-calcul.json');
@@ -10573,23 +10575,23 @@ verifier("defi-calcul lot 6e — une progression de version 14 restée en base e
     egal(200, ecrire($code, $v16, 0, 'defi-calcul')['code'], 'une ligne est créée');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v14Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v14, $r['json']['parcours'], 'la progression de version 14 revient entière (c’est le moteur qui la relit)');
     foreach ([null, 12, 13, 14] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v14, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 14 restée ouverte n’écrit plus : elle se recharge');
-    egal($v14, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v14, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 14, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 14, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
     $avant->closeCursor();
     egal($v14, json_decode($donneesAvant, true), '« Revenir à… » garde la version 14 d’avant, entière');
-    $lu = $lireEn(20)['json']['parcours'];
+    $lu = $lireEn(21)['json']['parcours'];
     egal($v16['modules']['F11'], $lu['modules']['F11'], 'F11 et ses trois cases reviennent telles quelles');
     egal($v16['modules']['D16'], $lu['modules']['D16'], 'D16 revient tel quel');
     egal(400, $lireEn(14)['code'], 'la page de version 14 ne lit plus la suite');
@@ -10611,9 +10613,9 @@ verifier("defi-calcul lot 6e — une progression de version 14 restée en base e
 // la version 15 (main eb94f33) — A1-1 regagnée puis réussie, A1-2 du premier
 // coup, deux « Je tente » ratés sur A10-1, un arrêt de J'apprends sur A2-1,
 // M1-1 perdue à son retour.
-verifier("defi-calcul lot « deux appareils » — une progression de version 15 restée en base est servie telle quelle à la page de version 20, qui écrit en 20 (`w` gardé, à sa place) ; la page de version 15 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
+verifier("defi-calcul lot « deux appareils » — une progression de version 15 restée en base est servie telle quelle à la page de version 21, qui écrit en 21 (`w` gardé, à sa place) ; la page de version 15 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     $v15Texte = (string)file_get_contents(__DIR__ . '/parcours-version-15-defi-calcul.json');
     $v15 = json_decode($v15Texte, true);
     egal(15, $v15['version'] ?? null, 'le témoin est en version 15');
@@ -10627,23 +10629,23 @@ verifier("defi-calcul lot « deux appareils » — une progression de version 15
     egal(200, ecrire($code, $v16, 0, 'defi-calcul')['code'], 'une ligne est créée');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v15Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v15, $r['json']['parcours'], 'la progression de version 15 revient entière (c’est le moteur qui la relit)');
     foreach ([null, 12, 13, 14, 15, 16] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v15, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 15 restée ouverte n’écrit plus : elle se recharge');
-    egal($v15, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v15, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     $w = ecrire($code, $v16, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 15, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 15, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
     $avant->closeCursor();
     egal($v15, json_decode($donneesAvant, true), '« Revenir à… » garde la version 15 d’avant, entière');
-    $lu = $lireEn(20)['json']['parcours'];
+    $lu = $lireEn(21)['json']['parcours'];
     egal($v16['modules']['C5'], $lu['modules']['C5'], 'C5 et ses `w` reviennent tels quels, à leur place');
     egal(400, $lireEn(15)['code'], 'la page de version 15 ne lit plus la suite');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
@@ -10660,14 +10662,14 @@ verifier("defi-calcul lot « deux appareils » — une progression de version 15
 // tests/parcours-version-16-defi-calcul.json : la référence que rendait le
 // générateur avec le vrai moteur de la version 16 (main d2a1f153), toutes
 // les listes remplies.
-verifier("defi-calcul lot V2 — une progression de version 16 restée en base est servie telle quelle à la page de version 20, qui écrit en 20 ; la page de version 16 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
+verifier("defi-calcul lot V2 — une progression de version 16 restée en base est servie telle quelle à la page de version 21, qui écrit en 21 ; la page de version 16 n'écrit plus et ne lit plus", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     $v16Texte = (string)file_get_contents(__DIR__ . '/parcours-version-16-defi-calcul.json');
     $v16 = json_decode($v16Texte, true);
     egal(16, $v16['version'] ?? null, 'le témoin est en version 16');
     $v17 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
-    egal(20, $v17['version'] ?? null, 'la référence est en version 20');
+    egal(21, $v17['version'] ?? null, 'la référence est en version 21');
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'etoiles-coupees', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
     $code = $eleve['code'];
@@ -10676,23 +10678,23 @@ verifier("defi-calcul lot V2 — une progression de version 16 restée en base e
     egal(200, ecrire($code, $v17, 0, 'defi-calcul')['code'], 'une ligne est créée');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v16Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v16, $r['json']['parcours'], 'la progression de version 16 revient entière (c’est le moteur qui la relit)');
     foreach ([null, 12, 13, 14, 15, 16] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v16, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 16 restée ouverte n’écrit plus : elle se recharge');
-    egal($v16, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v16, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     $w = ecrire($code, $v17, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 16, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 16, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
     $avant->closeCursor();
     egal($v16, json_decode($donneesAvant, true), '« Revenir à… » garde la version 16 d’avant, entière');
-    $lu = $lireEn(20)['json']['parcours'];
+    $lu = $lireEn(21)['json']['parcours'];
     foreach (['A1' => 9, 'M1' => 13, 'M4' => 9, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($lu['modules'][$module]['b']), "$module : $etoiles étoiles, à leur place");
     egal($v17['modules']['M4'], $lu['modules']['M4'], 'M4 et ses huit étoiles reviennent tels quels');
     egal(400, $lireEn(16)['code'], 'la page de version 16 ne lit plus la suite');
@@ -10712,16 +10714,16 @@ verifier("defi-calcul lot V2 — une progression de version 16 restée en base e
 // zéros (le moteur l'écarte), les rangées voisines restent. tests/parcours-version-17-defi-calcul.json : la référence que
 // rendait le générateur avec le moteur de la version 17 (branche du lot V2,
 // 1f92b76e).
-verifier("defi-calcul lot V3 — une progression de version 17 restée en base est servie à la page de version 20, qui écrit en 20 ; la page de version 17 n'écrit plus ; `rates` : des nombres à leur place, 690 au plus, aucun texte ; une rangée abîmée devient des zéros", function () use (&$jetonS1) {
+verifier("defi-calcul lot V3 — une progression de version 17 restée en base est servie à la page de version 21, qui écrit en 21 ; la page de version 17 n'écrit plus ; `rates` : des nombres à leur place, 690 au plus, aucun texte ; une rangée abîmée devient des zéros", function () use (&$jetonS1) {
     vider_compteurs();
-    egal([20, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
+    egal([21, 11], [CATALOGUE_APPLIS['defi-calcul']['version_min'], CATALOGUE_APPLIS['defi-calcul']['version_sans_declaration']], 'le catalogue');
     egal(['rates' => 690], CATALOGUE_APPLIS['defi-calcul']['longueurs'], 'la longueur de `rates`');
     $v17Texte = (string)file_get_contents(__DIR__ . '/parcours-version-17-defi-calcul.json');
     $v17 = json_decode($v17Texte, true);
     egal(17, $v17['version'] ?? null, 'le témoin est en version 17');
     vrai(!array_key_exists('rates', $v17), 'le témoin n’a pas de calculs ratés');
     $v18 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
-    egal(20, $v18['version'] ?? null, 'la référence est en version 20');
+    egal(21, $v18['version'] ?? null, 'la référence est en version 21');
     egal(6 * 23, count($v18['rates']), 'six calculs ratés dans la référence');
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'calculs-rates', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
@@ -10729,20 +10731,20 @@ verifier("defi-calcul lot V3 — une progression de version 17 restée en base e
     $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
     egal(400, ecrire($code, $v17, 0, 'defi-calcul')['code'], 'la version 17 ne s’écrit plus par l’API');
     egal(200, ecrire($code, $v18, 0, 'defi-calcul')['code'], 'une ligne est créée');
-    egal($v18['rates'], $lireEn(20)['json']['parcours']['rates'], 'les calculs ratés reviennent tels quels');
+    egal($v18['rates'], $lireEn(21)['json']['parcours']['rates'], 'les calculs ratés reviennent tels quels');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v17Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : servie');
     egal($v17, $r['json']['parcours'], 'la progression de version 17 revient entière (c’est le moteur qui la relit)');
     foreach ([null, 12, 13, 14, 15, 16, 17, 18, 19] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v17, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 17 restée ouverte n’écrit plus : elle se recharge');
-    egal($v17, $lireEn(20)['json']['parcours'], 'rien n’a bougé');
+    egal($v17, $lireEn(21)['json']['parcours'], 'rien n’a bougé');
     $w = ecrire($code, $v18, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 17, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 17, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
@@ -10775,7 +10777,7 @@ verifier("defi-calcul lot V3 — une progression de version 17 restée en base e
         $abime['rates'] = array_merge($rangee, $abimee, $rangee);
         egal(200, ecrire($code, $abime, $n, 'defi-calcul')['code'], "rangée abîmée n° $i : accepté");
         $n++;
-        $lu = $lireEn(20)['json']['parcours']['rates'];
+        $lu = $lireEn(21)['json']['parcours']['rates'];
         egal(69, count($lu), "rangée abîmée n° $i : trois rangées, à leur place");
         egal([$rangee, $zeros, $rangee], array_chunk($lu, 23), "rangée abîmée n° $i : elle devient des zéros, ses voisines restent");
     }
@@ -10785,25 +10787,25 @@ verifier("defi-calcul lot V3 — une progression de version 17 restée en base e
     $abime['rates'][3] = (float)$rangee[3];
     egal(200, ecrire($code, $abime, $n, 'defi-calcul')['code']);
     $n++;
-    egal($rangee, $lireEn(20)['json']['parcours']['rates'], 'un flottant entier se garde, entier');
+    egal($rangee, $lireEn(21)['json']['parcours']['rates'], 'un flottant entier se garde, entier');
     $long = $v18;
     $long['rates'] = array_merge(...array_fill(0, 40, $rangee));
     $long['rates'][] = 7;                   // le début d'une 41e rangée
     egal(200, ecrire($code, $long, $n++, 'defi-calcul')['code'], 'quarante rangées et un bout : accepté');
-    egal(690, count($lireEn(20)['json']['parcours']['rates']), '690 nombres gardés : trente rangées entières');
+    egal(690, count($lireEn(21)['json']['parcours']['rates']), '690 nombres gardés : trente rangées entières');
     $coupe = $v18;
     $coupe['rates'] = array_merge($rangee, array_slice($rangee, 0, 10));
     egal(200, ecrire($code, $coupe, $n++, 'defi-calcul')['code']);
-    egal($rangee, $lireEn(20)['json']['parcours']['rates'], 'une rangée coupée en bout de liste est retirée');
+    egal($rangee, $lireEn(21)['json']['parcours']['rates'], 'une rangée coupée en bout de liste est retirée');
     $objet = $v18;
     $objet['rates'] = ['a' => 1];
     egal(200, ecrire($code, $objet, $n++, 'defi-calcul')['code']);
-    vrai(!array_key_exists('rates', $lireEn(20)['json']['parcours']), 'un objet à la place de la liste : retiré');
+    vrai(!array_key_exists('rates', $lireEn(21)['json']['parcours']), 'un objet à la place de la liste : retiré');
     // Les autres listes gardent leur longueur de 100.
     $cent = $v18;
     $cent['jours'] = array_fill(0, 150, '2026-11-30');
     egal(200, ecrire($code, $cent, $n++, 'defi-calcul')['code']);
-    egal(100, count($lireEn(20)['json']['parcours']['jours']), '`jours` : 100 au plus, comme avant');
+    egal(100, count($lireEn(21)['json']['parcours']['jours']), '`jours` : 100 au plus, comme avant');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
 });
@@ -10951,11 +10953,11 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
     $majAvant = bd_test()->query("SELECT maj_le FROM progressions WHERE eleve_id = " . (int)$rania['id'] . " AND appli = 'defi-calcul'")->fetchColumn();
     $r = $recommencer(['eleve_id' => $rania['id'], 'appli' => 'defi-calcul',
         // Ce que la page n'envoie pas, et qui ne doit servir à rien :
-        'parcours' => ['version' => 20, 'epoque' => 999, 'modules' => ['A1' => $v15['modules']['A1'] ?? []]], 'donnees' => 'x'], $jetonS1);
+        'parcours' => ['version' => 21, 'epoque' => 999, 'modules' => ['A1' => $v15['modules']['A1'] ?? []]], 'donnees' => 'x'], $jetonS1);
     egal([200, true, 2], [$r['code'], $r['json']['ok'] ?? null, $r['json']['revision'] ?? null], 'le propriétaire recommence : ' . $r['texte']);
     $apres = progression_k2((int)$rania['id']);
     $neuf = json_decode((string)$apres['donnees'], true);
-    egal(['version' => 20, 'epoque' => 5], $neuf, 'le neuf : version 20, époque 4 + 1, rien d’autre (le JSON envoyé est ignoré)');
+    egal(['version' => 21, 'epoque' => 5], $neuf, 'le neuf : version 21, époque 4 + 1, rien d’autre (le JSON envoyé est ignoré)');
     egal(2, (int)$apres['revision'], 'la révision monte');
     egal($avant['donnees'], $apres['donnees_avant'], '« avant le dernier enregistrement » = l’état d’avant');
     egal($majAvant, bd_test()->query("SELECT maj_le FROM progressions WHERE eleve_id = " . (int)$rania['id'] . " AND appli = 'defi-calcul'")->fetchColumn(), 'maj_le (dernière activité) ne bouge pas');
@@ -10968,8 +10970,8 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
 
     // 2. L'appli de l'élève lit le neuf, puis rejoue et écrit : la ligne épinglée ne bouge pas (bloquant de la relecture Codex).
     $lu = lire($rania['code'], 'defi-calcul');
-    egal([200, 2, ['version' => 20, 'epoque' => 5]], [$lu['code'], $lu['json']['revision'], $lu['json']['parcours']], 'l’appli de l’élève reçoit le neuf');
-    $rejoue = ['version' => 20, 'epoque' => 5, 'modules' => ['A1' => $v15['modules']['A1'] ?? []]];
+    egal([200, 2, ['version' => 21, 'epoque' => 5]], [$lu['code'], $lu['json']['revision'], $lu['json']['parcours']], 'l’appli de l’élève reçoit le neuf');
+    $rejoue = ['version' => 21, 'epoque' => 5, 'modules' => ['A1' => $v15['modules']['A1'] ?? []]];
     egal(200, ecrire($rania['code'], $rejoue, 2, 'defi-calcul')['code'], 'l’élève rejoue après la remise à zéro');
     egal(200, ecrire($rania['code'], $rejoue, 3, 'defi-calcul')['code'], 'et écrit encore');
     $versions = versions_k2((int)$rania['id']);
@@ -11012,13 +11014,13 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
     egal('{"version":14,"epoque":1000000}', (string)progression_k2((int)$rania['id'])['donnees'], 'au plafond : rien n’a bougé');
     bd_test()->prepare("UPDATE progressions SET donnees = '{\"version\":1500,\"epoque\":3}' WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([(int)$rania['id']]);
     egal(200, $recommencer(['eleve_id' => $rania['id'], 'appli' => 'defi-calcul'], $jetonS1)['code'], 'version 1500 en base');
-    egal(['version' => 20, 'epoque' => 4], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'au-delà du catalogue (999) : version 20, jamais un parcours sans version');
-    bd_test()->prepare("UPDATE progressions SET donnees = '{\"version\":21,\"epoque\":3}' WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([(int)$rania['id']]);
-    egal(200, $recommencer(['eleve_id' => $rania['id'], 'appli' => 'defi-calcul'], $jetonS1)['code'], 'version 21 en base');
-    egal(['version' => 21, 'epoque' => 4], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'une version plus récente est gardée');
+    egal(['version' => 21, 'epoque' => 4], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'au-delà du catalogue (999) : version 21, jamais un parcours sans version');
+    bd_test()->prepare("UPDATE progressions SET donnees = '{\"version\":22,\"epoque\":3}' WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([(int)$rania['id']]);
+    egal(200, $recommencer(['eleve_id' => $rania['id'], 'appli' => 'defi-calcul'], $jetonS1)['code'], 'version 22 en base');
+    egal(['version' => 22, 'epoque' => 4], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'une version plus récente est gardée');
     bd_test()->prepare("UPDATE progressions SET donnees = 'pas du json' WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([(int)$rania['id']]);
     egal(200, $recommencer(['eleve_id' => $rania['id'], 'appli' => 'defi-calcul'], $jetonS1)['code'], 'une ligne illisible');
-    egal(['version' => 20, 'epoque' => 1], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'illisible : version 20, époque 1');
+    egal(['version' => 21, 'epoque' => 1], json_decode((string)progression_k2((int)$rania['id'])['donnees'], true), 'illisible : version 21, époque 1');
     // « Revenir à… » ne remet pas en place une version qui ne se relit pas (donnees_avant = « pas du json »).
     $temoin = progression_k2((int)$rania['id']);
     $r = appel('/api/prof.php', ['action' => 'eleves.restaurer', 'eleve_id' => $rania['id'], 'appli' => 'defi-calcul'], ['jeton' => $jetonS1]);
@@ -11103,9 +11105,9 @@ function calcul_a_cles(int $cles): stdClass
 // La même, amenée à EXACTEMENT $octets octets (JSON enregistré), sans une
 // clé de plus : des dates au bout des listes `e` (13 octets : ",\"AAAA-MM-JJ\""),
 // des 0 au bout des listes `g` (2 octets), puis un 0 changé en 10 (1 octet).
-function calcul_a_octets(int $octets, int $cles = 2031): stdClass
+function calcul_a_octets(int $octets, int $cles = 2123): stdClass
 {
-    $p = $cles === 2031 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
+    $p = $cles === 2123 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
     $taille = fn() => strlen(json_encode($p, JSON_UNESCAPED_UNICODE));
     foreach (get_object_vars($p->modules) as $module) {
         while (count($module->e) < PROGRESSION_LISTE_MAX && $taille() + 13 <= $octets - 2) $module->e[] = '2026-11-29';
@@ -11177,8 +11179,8 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 3 000 clés et 60 000 
         egal($cles, compter_cles($t), "Défi tables à $cles clés : rien de coupé");
         egal($attendu, limites_depassees('defi-tables', $t, json_encode($t)), "Défi tables à $cles clés");
     }
-    // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 2 031 (1 870 avant la version 20, 1 755 avant la version 19, 1 754 avant la version 18, 1 679 avant la version 16).
-    egal(2031, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 031 clés, comme le moteur les compte');
+    // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 2 123 (2 031 avant la version 21, 1 870 avant la version 20, 1 755 avant la version 19, 1 754 avant la version 18, 1 679 avant la version 16).
+    egal(2123, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 123 clés, comme le moteur les compte');
 });
 
 verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, « trop_gros »), la progression, sa copie d'avant et la version du jour intactes ; un 2e appareil relit l'état d'avant ; juste sous la limite : enregistré et relu à l'identique", function () use (&$jetonS1) {
@@ -11243,11 +11245,11 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     $revision = (int)$avant['ligne']['revision'];
 
     // Un corps trop gros (plus de 64 000 octets) : refusé de même, avant même d'être lu.
-    $gros = json_decode(json_encode(calcul_a_cles(2031)), true);
+    $gros = json_decode(json_encode(calcul_a_cles(2123)), true);
     $gros['bourre'] = str_repeat('x', 64001);
     $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 64 000 octets');
     // Entre les deux : une clé inconnue de 23 000 octets ne coûte rien (retirée), la progression passe. (La
-    // référence pèse 38 847 octets en version 20 — la clé inconnue en fait 23 000, 27 000 jusqu'à la version 19
+    // référence pèse 39 871 octets en version 21 (38 847 en version 20) — la clé inconnue en fait 23 000, 27 000 jusqu'à la version 19
     // (35 620 octets), 30 000 en version 16 (32 693) : ensemble, au-dessus des 60 000, et le corps reste sous 64 000.)
     $leger = $moins;
     $leger['bourre'] = str_repeat('x', 23000);
@@ -11273,17 +11275,17 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     vider_compteurs();
 });
 
-verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la table de tout le collège, pire cas ; version 20 : 2 379 clés, 47 113 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
+verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (la table de tout le collège, pire cas ; version 21 : 2 487 clés, 48 249 octets) ressort à l'identique, du filtre et de l'API", function () use (&$jetonS1) {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
-    egal(2379, compter_cles($pire), '2 379 clés (comme le moteur les compte ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
-    egal(47113, strlen($texte), '47 113 octets (44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
+    egal(2487, compter_cles($pire), '2 487 clés (comme le moteur les compte ; 2 379 avant la version 21 ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
+    egal(48249, strlen($texte), '48 249 octets (47 113 avant la version 21 ; 44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
     $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
-    egal([2379, 50770], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 379 clés, 50 770 octets (621 clés et 9 230 octets sous les plafonds ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
+    egal([2487, 51982], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 487 clés, 51 982 octets (513 clés et 8 018 octets sous les plafonds ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
     egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -11375,26 +11377,26 @@ verifier("defi-calcul lot prof-serveur, correctif (relecture Codex) — « Reven
 // quelle à la page de version 19 (c'est le moteur qui la relit sans rien
 // perdre), qui écrit en 19 ; une page de version 18 restée ouverte n'écrit
 // plus et ne lit plus ; « Revenir à… » garde la version 18 d'avant.
-verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base est servie à la page de version 20, qui écrit en 20 ; la page de version 18 n'écrit plus et ne lit plus ; les modules neufs passent, un module inconnu non ; le réglage 7 « jusqu'à la 5e »", function () use (&$jetonS1) {
+verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base est servie à la page de version 21, qui écrit en 21 ; la page de version 18 n'écrit plus et ne lit plus ; les modules neufs passent, un module inconnu non ; le réglage 7 « jusqu'à la 5e »", function () use (&$jetonS1) {
     vider_compteurs();
-    egal(20, CATALOGUE_APPLIS['defi-calcul']['version_min'], 'version_min');
+    egal(21, CATALOGUE_APPLIS['defi-calcul']['version_min'], 'version_min');
     $v18Texte = (string)file_get_contents(__DIR__ . '/parcours-version-18-defi-calcul.json');
     $v18 = json_decode($v18Texte, true);
     egal(18, $v18['version'] ?? null, 'le témoin est en version 18');
     $v19 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
-    egal(20, $v19['version'] ?? null, 'la référence est en version 20');
+    egal(21, $v19['version'] ?? null, 'la référence est en version 21');
     foreach (['E1', 'L1', 'L2', 'F15', 'M14'] as $id) vrai(isset($v19['modules'][$id]), "la référence porte $id");
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => '5e-A', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
     $code = $eleve['code'];
     $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
     egal(400, ecrire($code, $v18, 0, 'defi-calcul')['code'], 'la version 18 ne s’écrit plus par l’API');
-    egal(200, ecrire($code, $v19, 0, 'defi-calcul')['code'], 'une ligne est créée en version 20');
-    egal($v19['modules']['M14'], $lireEn(20)['json']['parcours']['modules']['M14'], 'un module neuf revient tel quel');
+    egal(200, ecrire($code, $v19, 0, 'defi-calcul')['code'], 'une ligne est créée en version 21');
+    egal($v19['modules']['M14'], $lireEn(21)['json']['parcours']['modules']['M14'], 'un module neuf revient tel quel');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v18Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : la ligne de version 18 est servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : la ligne de version 18 est servie');
     egal($v18, $r['json']['parcours'], 'entière (c’est le moteur qui la relit)');
     foreach ([null, 17, 18, 19] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
@@ -11402,7 +11404,7 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     $w = ecrire($code, $v18, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 18 restée ouverte n’écrit plus : elle se recharge');
     $w = ecrire($code, $v19, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 18, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 18, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
@@ -11413,7 +11415,7 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     $intrus['modules']['Z9'] = $v19['modules']['M14'];
     $w = ecrire($code, $intrus, 2, 'defi-calcul');
     egal(200, $w['code'], 'enregistré');
-    vrai(!isset($lireEn(20)['json']['parcours']['modules']['Z9']), 'Z9 n’est pas gardé');
+    vrai(!isset($lireEn(21)['json']['parcours']['modules']['Z9']), 'Z9 n’est pas gardé');
     // Le réglage : 7 pour un élève, 9 refusé. (Lot 4e-A1 : 8, « jusqu’à la
     // 4e », se règle — la 4e est cachée par défaut.)
     egal(['defi-calcul' => ['etage' => 7]], reglages_eleve_recus(['defi-calcul' => ['etage' => 7]]), '7 : « jusqu’à la 5e »');
@@ -11464,15 +11466,15 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
 // servie telle quelle à la page de version 20 (c'est le moteur qui la relit
 // sans rien perdre), qui écrit en 20 ; une page de version 19 restée ouverte
 // n'écrit plus et ne lit plus ; « Revenir à… » garde la version 19 d'avant.
-verifier("defi-calcul lot CP « Jusqu'à 20 » — une progression de version 19 restée en base est servie à la page de version 20, qui écrit en 20 ; la page de version 19 n'écrit plus et ne lit plus ; les modules et les places neuves passent", function () use (&$jetonS1) {
+verifier("defi-calcul lot CP « Jusqu'à 20 » — une progression de version 19 restée en base est servie à la page de version 21, qui écrit en 21 ; la page de version 19 n'écrit plus et ne lit plus ; les modules et les places neuves passent", function () use (&$jetonS1) {
     vider_compteurs();
-    egal(20, CATALOGUE_APPLIS['defi-calcul']['version_min'], 'version_min');
+    egal(21, CATALOGUE_APPLIS['defi-calcul']['version_min'], 'version_min');
     $v19Texte = (string)file_get_contents(__DIR__ . '/parcours-version-19-defi-calcul.json');
     $v19 = json_decode($v19Texte, true);
     egal(19, $v19['version'] ?? null, 'le témoin est en version 19');
     egal(8, count($v19['modules']['A1']['b'] ?? []), 'le témoin : A1 a 8 places');
     $v20 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
-    egal(20, $v20['version'] ?? null, 'la référence est en version 20');
+    egal(21, $v20['version'] ?? null, 'la référence est en version 21');
     egal(9, count($v20['modules']['A1']['b']), 'la référence : A1 a 9 places');
     foreach (['P5', 'X8', 'X9', 'R7', 'E2', 'L3', 'P6'] as $id) vrai(isset($v20['modules'][$id]) && !isset($v19['modules'][$id]), "la référence porte $id, le témoin non");
     egal([10, 5, 3], [count($v20['modules']['L2']['b']), count($v20['modules']['C2']['b']), count($v20['modules']['F15']['b'])], 'L2, C2, F15 : leurs places réservées');
@@ -11481,21 +11483,21 @@ verifier("defi-calcul lot CP « Jusqu'à 20 » — une progression de version 19
     $code = $eleve['code'];
     $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
     egal(400, ecrire($code, $v19, 0, 'defi-calcul')['code'], 'la version 19 ne s’écrit plus par l’API');
-    egal(200, ecrire($code, $v20, 0, 'defi-calcul')['code'], 'une ligne est créée en version 20');
-    egal($v20['modules']['P6'], $lireEn(20)['json']['parcours']['modules']['P6'], 'un module neuf revient tel quel');
-    egal($v20['modules']['A1'], $lireEn(20)['json']['parcours']['modules']['A1'], 'A1 et sa neuvième place reviennent tels quels');
+    egal(200, ecrire($code, $v20, 0, 'defi-calcul')['code'], 'une ligne est créée en version 21');
+    egal($v20['modules']['P6'], $lireEn(21)['json']['parcours']['modules']['P6'], 'un module neuf revient tel quel');
+    egal($v20['modules']['A1'], $lireEn(21)['json']['parcours']['modules']['A1'], 'A1 et sa neuvième place reviennent tels quels');
     bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
         ->execute([json_encode(json_decode($v19Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
-    $r = $lireEn(20);
-    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 20 : la ligne de version 19 est servie');
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : la ligne de version 19 est servie');
     egal($v19, $r['json']['parcours'], 'entière (c’est le moteur qui la relit)');
-    foreach ([null, 18, 19] as $version) {
+    foreach ([null, 18, 19, 20] as $version) {
         egal([400, 'Page ancienne : recharge la page.'], [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie');
     }
     $w = ecrire($code, $v19, 1, 'defi-calcul');
     egal([400, 'Page ancienne : recharge la page.'], [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 19 restée ouverte n’écrit plus : elle se recharge');
     $w = ecrire($code, $v20, 1, 'defi-calcul');
-    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 20 s’écrit par-dessus la version 19, avec la révision lue');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 19, avec la révision lue');
     $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
     $avant->execute([(int)$eleve['id']]);
     $donneesAvant = (string)$avant->fetchColumn();
@@ -11505,7 +11507,61 @@ verifier("defi-calcul lot CP « Jusqu'à 20 » — une progression de version 19
     $intrus = $v20;
     $intrus['modules']['Z9'] = $v20['modules']['P6'];
     egal(200, ecrire($code, $intrus, 2, 'defi-calcul')['code'], 'enregistré');
-    vrai(!isset($lireEn(20)['json']['parcours']['modules']['Z9']), 'Z9 n’est pas gardé');
+    vrai(!isset($lireEn(21)['json']['parcours']['modules']['Z9']), 'Z9 n’est pas gardé');
+});
+
+// Lot « corrections de la 3e » (version 21, 09/12/2026) : quatre modules
+// neufs d'une place, réservés (L4, E3, P8, R8). La relecture de la PR du lot 3e-B a trouvé qu'une page de
+// version 20 restée ouverte (d'avant le lot) relit le journal des calculs
+// ratés sans connaître ses mots neufs : elle jette ces calculs, puis les
+// écrit en moins. La version monte : le serveur ne sert plus la page de
+// version 20 et refuse ses écritures (« Page ancienne : recharge la page. »),
+// la page se recharge et repart avec le moteur d'aujourd'hui.
+// tests/parcours-version-20-defi-calcul.json : la référence en version 20
+// (identique à celle d'aujourd'hui, à la version près).
+verifier("defi-calcul lot « correctifs de la relecture 3e-B » — une progression de version 20 est servie à la page de version 21, qui écrit en 21 ; la page de version 20 restée ouverte ne lit plus et n'écrit plus ; les calculs ratés restent", function () use (&$jetonS1) {
+    vider_compteurs();
+    egal(21, CATALOGUE_APPLIS['defi-calcul']['version_min'], 'version_min');
+    $v20Texte = (string)file_get_contents(__DIR__ . '/parcours-version-20-defi-calcul.json');
+    $v20 = json_decode($v20Texte, true);
+    $v21 = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
+    egal([20, 21], [$v20['version'] ?? null, $v21['version'] ?? null], 'le témoin en version 20, la référence en 21');
+    // Quatre modules neufs d'une place (L4, E3, P8, R8), réservés pour le lot d'ajouts de la 3e ; le reste
+    // ne change pas.
+    $neufs = ['L4', 'E3', 'P8', 'R8'];
+    foreach ($neufs as $id) vrai(isset($v21['modules'][$id]) && !isset($v20['modules'][$id]) && count($v21['modules'][$id]['b']) === 1, "$id : une place, neuve");
+    egal(array_keys($v20['modules']), array_values(array_diff(array_keys($v21['modules']), $neufs)), 'les autres modules, dans le même ordre');
+    foreach ($v20['modules'] as $id => $ligne) egal(count($ligne['b']), count($v21['modules'][$id]['b']), "$id : autant de places");
+    egal(array_keys($v20), array_keys($v21), 'aucune clé de plus');
+    vrai(count($v20['rates'] ?? []) > 0, 'le témoin a des calculs ratés');
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => '3e-21', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    $code = $eleve['code'];
+    $lireEn = fn ($version) => appel('/api/parcours.php', ['code' => $code, 'appli' => 'defi-calcul', 'lire' => true] + ($version === null ? [] : ['version' => $version]));
+    $ancienne = [400, 'Page ancienne : recharge la page.'];
+    $w = ecrire($code, $v20, 0, 'defi-calcul');
+    egal($ancienne, [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 20 ne crée plus de ligne');
+    egal(200, ecrire($code, $v21, 0, 'defi-calcul')['code'], 'une ligne est créée en version 21');
+    // Une ligne de version 20 restée en base (écrite avant la mise à jour du serveur).
+    bd_test()->prepare("UPDATE progressions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")
+        ->execute([json_encode(json_decode($v20Texte, false), JSON_UNESCAPED_UNICODE), (int)$eleve['id']]);
+    $r = $lireEn(21);
+    egal([200, true, 1], [$r['code'], $r['json']['existe'], $r['json']['revision']], 'lecteur 21 : la ligne de version 20 est servie');
+    egal($v20, $r['json']['parcours'], 'entière, ses calculs ratés compris');
+    foreach ([null, 19, 20] as $version) {
+        egal($ancienne, [$lireEn($version)['code'], $lireEn($version)['json']['erreur'] ?? null], 'lecteur ' . json_encode($version) . ' : pas servie, la page se recharge');
+    }
+    $w = ecrire($code, $v20, 1, 'defi-calcul');
+    egal($ancienne, [$w['code'], $w['json']['erreur'] ?? null], 'la page de version 20 restée ouverte n’écrit plus, même avec la bonne révision : elle ne peut plus écrire des calculs ratés en moins');
+    egal($v20['rates'], $lireEn(21)['json']['parcours']['rates'], 'les calculs ratés sont toujours là');
+    $w = ecrire($code, $v21, 1, 'defi-calcul');
+    egal([200, 2], [$w['code'], $w['json']['revision']], 'la version 21 s’écrit par-dessus la version 20, avec la révision lue');
+    egal($v21['rates'], $lireEn(21)['json']['parcours']['rates'], 'et ses calculs ratés reviennent tels quels');
+    $avant = bd_test()->prepare("SELECT donnees_avant FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
+    $avant->execute([(int)$eleve['id']]);
+    $donneesAvant = (string)$avant->fetchColumn();
+    $avant->closeCursor();
+    egal($v20, json_decode($donneesAvant, true), '« Revenir à… » garde la version 20 d’avant, entière');
 });
 
 // -------------------------------- Défi conversions, lot 5 : le serveur apprend « defi-conversions » (06/12/2026)

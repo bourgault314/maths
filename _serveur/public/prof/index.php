@@ -7419,7 +7419,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // et les exposants multipliés ; l'exposant peut être négatif.)
       const m = calcul.donnees && calcul.donnees.exposantsMultiplies;
       if (typeof m === "number") return [[x, m], [x, -y]].filter(([a, b]) => !(a === x && b === y));
-      return [[y, x], ...(d ? [[x - 1, y + d], [x, y + d]] : []), ...(typeof p === "number" ? [[x, p], [p, y], [x + 1, y], [x - 1, y]] : [])].filter(([a, b]) => a > 0 && b >= 0 && !(a === x && b === y));
+      // (Correctifs de la relecture 3e-B, Codex du 09/12 : « Partager selon un
+      // ratio », trois cases — l'exemple montrait « 48, 64 et ? », deux nombres
+      // pour trois cases, que la page de l'élève refuse. Une réponse a autant
+      // de nombres que de cases ; une erreur notée en liste dans les données
+      // (« 192 ÷ 4, 192 ÷ 3… », −1 là où la division ne tombe pas juste) est
+      // complétée par la bonne valeur de la case.)
+      const k = calcul.attendus.length;
+      const pleines = Object.values(calcul.donnees || {}).filter(v => Array.isArray(v) && v.length === k && v.every(n => typeof n === "number"))
+        .map(v => v.map((n, i) => (n > 0 ? n : calcul.attendus[i])));
+      const autres = k === 2 ? [[y, x], ...(d ? [[x - 1, y + d], [x, y + d]] : []), ...(typeof p === "number" ? [[x, p], [p, y], [x + 1, y], [x - 1, y]] : [])] : [calcul.attendus.slice().reverse()];
+      return [...autres, ...pleines].filter(r => r.length === k && r.every(v => Number.isFinite(v)) && r[0] > 0 && r.slice(1).every(v => v >= 0) && !r.every((v, i) => v === calcul.attendus[i]));
     }
     const valeurs = [calcul.reponse, ...Object.values(calcul.donnees || {}).filter(v => typeof v === "number")];
     const trouves = new Set();

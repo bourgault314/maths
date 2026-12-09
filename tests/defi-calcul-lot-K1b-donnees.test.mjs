@@ -48,9 +48,9 @@ const tenter = (p, cle, jour) => {
 // ------------------------------------------------------------------ le format
 
 test("le format : version 13, six étages, les neuf étoiles de plus à la fin de leur module", () => {
-  assert.equal(P.VERSION, 20); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — le format de la version 13 ne change pas, F11 et D16 mis à part)
+  assert.equal(P.VERSION, 21); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — le format de la version 13 ne change pas, F11 et D16 mis à part)
   assert.deepEqual(P.creerParcours(), {
-    version: 20, epoque: 0, prenom: "", modules: {},
+    version: 21, epoque: 0, prenom: "", modules: {},
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],
     journal: {calculs: [], justes: [], nouveautes: [], prouvees: [], rouges: [], minutes: [], numero: [], seuls: [], seulsJustes: [], tests: [], testsRates: []},
@@ -67,7 +67,7 @@ test("le format : version 13, six étages, les neuf étoiles de plus à la fin d
   }));
   const p = tenter(P.creerParcours(), "A10-1", "2026-11-26");
   assert.deepEqual(p.modules.A10.b, [4, 0, 0, 0, 0]); // (lot P1 : gagnée du premier coup, boîte 4)
-  assert.equal(JSON.parse(JSON.stringify(p)).version, 20);
+  assert.equal(JSON.parse(JSON.stringify(p)).version, 21);
 });
 
 test("la table de la coupe gardée par le moteur est celle de la carte : les 44 étoiles des bases et leurs 9 moitiés, en trois étages", () => {
@@ -133,7 +133,7 @@ test("une progression de version 12 se relit en version 13 sans rien perdre : ch
     const avant = copie(parcours);
     const lu = P.normaliserParcours(parcours, {aujourdhui: vu.jour});
     assert.deepEqual(parcours, avant, `${nom} : la copie relue n'est pas modifiée`);
-    assert.equal(lu.version, 20, nom); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
+    assert.equal(lu.version, 21, nom); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
     assert.deepEqual(Object.keys(lu.modules), Object.keys(parcours.modules), `${nom} : les mêmes modules, dans le même ordre`);
     Object.entries(parcours.modules).forEach(([id, ligne]) => {
       const neuve = lu.modules[id];
@@ -288,11 +288,11 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   const plein = {epoque: 3, modules: {A1: {b: [5, 5, 5], d: [J, J, J]}}, ceintures: [J, null, null, null]};
   for (let version = 2; version <= 11; version += 1) {
     const lu = P.normaliserParcours(Object.assign({version}, plein), {aujourdhui: J});
-    assert.deepEqual([lu.version, lu.epoque, lu.modules], [20, 3, {}], `version ${version} : zéro, son époque gardée`);
+    assert.deepEqual([lu.version, lu.epoque, lu.modules], [21, 3, {}], `version ${version} : zéro, son époque gardée`);
   }
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — une progression de version 17 est d'une page plus récente.)
   // (Lot V2 : 17 ; la plus récente est la 18.)
-  [21, 22, 999, 1500].forEach(version => { // (lot CP « Jusqu’à 20 » : 20 se lit)
+  [22, 23, 999, 1500].forEach(version => { // (lot CP « Jusqu’à 20 » : 20 se lit ; lot « correctifs de la relecture 3e-B » : 21)
     const recente = Object.assign({version}, plein);
     assert.equal(P.tropRecente(recente), true, `version ${version}`);
     assert.deepEqual(P.normaliserParcours(recente, {aujourdhui: J}).modules, {});
@@ -309,7 +309,7 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   // La case de l'appareil écrite par une page d'après : rien ne s'écrit par-dessus.
   const m = new Map();
   const stockage = {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }};
-  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 21, modules: {A1: {b: [1, 1, 1]}}})); // (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21)
+  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 22, modules: {A1: {b: [1, 1, 1]}}})); // (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22)
   assert.equal(P.versionEnAvance(stockage, ""), true);
   assert.equal(P.sauver(stockage, P.creerParcours(), ""), false);
   // Une case de version 12 : lue, reprise, et réécrite en version 13.
@@ -317,10 +317,10 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   stockage.setItem(P.CLE_STOCKAGE, JSON.stringify(debut.parcours));
   assert.equal(P.versionEnAvance(stockage, ""), false);
   const charge = P.charger(stockage, "");
-  assert.equal(charge.version, 20); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(charge.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(charge.modules.A10.b[3] > 0, true);
   assert.equal(P.sauver(stockage, charge, ""), true);
-  assert.equal(JSON.parse(stockage.getItem(P.CLE_STOCKAGE)).version, 20);
+  assert.equal(JSON.parse(stockage.getItem(P.CLE_STOCKAGE)).version, 21);
 });
 
 // ---------------------------------------------------------------- la fusion
@@ -347,7 +347,7 @@ test("la fusion entre une version 12 et une version 13, dans les deux sens : la 
     const ba = P.fusionner(continue13, parcours, options);
     assert.deepEqual(ab, ba, `${nom} : le même résultat dans les deux sens`);
     assert.deepEqual(ab.modules, P.fusionner(continue13, continue13, options).modules, `${nom} : la copie de version 12, plus ancienne, n'apporte rien et ne recouvre rien`);
-    assert.equal(ab.version, 20); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(ab.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     assert.deepEqual(P.recevoir(continue13, parcours, options).apporte, true, `${nom} : la page renvoie ce qu'elle a de plus`);
     // Deux fois de suite : rien ne bouge plus.
     assert.deepEqual(P.fusionner(ab, parcours, options), ab, `${nom} : absorbante`);
@@ -363,7 +363,7 @@ test("fusionner puis reprendre, ou reprendre puis fusionner : le même résultat
     // son test, G9.)
     const sansQuarts = p => Object.assign({}, p, {quarts: null});
     const attendu = P.fusionner(fusion, fusion, options);
-    assert.equal(attendu.version, 20); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(attendu.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     assert.deepEqual(sansQuarts(P.fusionner(a, b, options)), sansQuarts(attendu), `${nom} : a puis b`);
     assert.deepEqual(P.fusionner(b, a, options), P.fusionner(a, b, options), `${nom} : b puis a, quarts compris`);
     // Un appareil déjà en version 13, l'autre encore en version 12.
@@ -441,7 +441,7 @@ test("le témoin de version 12 des tests du serveur est le témoin « trois-sema
   assert.equal(serveur.version, 12);
   const jour = V12.temoins["trois-semaines"].vu.jour;
   const lu = P.normaliserParcours(copie(serveur), {aujourdhui: jour});
-  assert.equal(lu.version, 20); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(lu.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.deepEqual(lu, Object.assign(P.normaliserParcours(copie(V12.temoins["trois-semaines"].parcours), {aujourdhui: jour}), {prenom: ""}));
   // Ce que le serveur recevra ensuite tient dans ses bornes (2 000 clés, 40 000 octets).
   const mesure = P.mesurer(lu);

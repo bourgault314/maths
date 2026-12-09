@@ -148,7 +148,7 @@ const APPLIS = {
     },
     avant: page => page.click("#vers-historique")},
   // (Correctif 5e-A : la version 19 range sa case sous « progression » ; « parcours » est la clé des versions 12 à 18.)
-  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: "mathsgo-defi-calcul-progression-20", /* (lot CP « Jusqu’à 20 » : la clé de la version 20) */ bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
+  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: "mathsgo-defi-calcul-progression-21", /* (lot CP « Jusqu’à 20 » : la clé de la version 20 ; lot « correctifs de la relecture 3e-B » : 21) */ bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
     graine: () => {
       const p = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS.creerParcours();
       p.modules = {A1: {vu: "2026-11-02", ok: null, b: [5, 4, 2], e: ["2026-11-20", "2026-11-12", "2026-11-07"], a: [1, 1, 1], f: [0, 0, 0], x: [0, 0, 0], t: [0, 0, 0], c: {}}};
@@ -232,7 +232,7 @@ test("le visiteur sans code : le bouton, la question, « Garder » ne touche à 
           // Défi calcul (correctif 5e-A, relecture Codex du 02/12) : comme Anzan — une case vide d'une époque plus haute,
           // pour qu'un onglet resté en version 18 ne fasse rien revenir ; l'ancienne case est retirée.
           const p = JSON.parse(reste.brut);
-          assert.deepEqual([p.version, p.epoque, Object.keys(p.modules).length], [20, 1, 0], `${ou} : la case sans code est vidée`);
+          assert.deepEqual([p.version, p.epoque, Object.keys(p.modules).length], [21, 1, 0], `${ou} : la case sans code est vidée`);
           assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-parcours")), null, `${ou} : l'ancienne case est partie`);
           // (Lot CP « Jusqu'à 20 » : la case de la version 19 aussi.)
           assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-progression")), null, `${ou} : la case de la version 19 est partie`);

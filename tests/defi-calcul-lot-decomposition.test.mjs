@@ -132,8 +132,8 @@ test("« Quotient et reste » : « 31 = □ × 4 + □ », le reste nul compris 
 // ------------------------------------------------- aucune donnée ne change
 
 test("aucune donnée d'élève ne change : versions, numéros de sorte", () => {
-  assert.equal(CORE.VERSION_CARTE, 20);
-  assert.equal(P.creerParcours().version, 20);
+  assert.equal(CORE.VERSION_CARTE, 21);
+  assert.equal(P.creerParcours().version, 21);
   assert.deepEqual(CORE.sortesNumerotees("F5-1").map(p => `${p.sorte}|${p.forme}`), ["0|decomposer", "1|decomposer", "1|entier"]);
   assert.deepEqual(CORE.sortesNumerotees("F5-2").map(p => `${p.sorte}|${p.forme}`), ["0|recomposer", "1|entier", "2|encadrer", "2|encadrer-bas"]);
   ["M11-1", "M11-2"].forEach(cle => assert.deepEqual(CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`), ["0|reste", "1|reste-nul", "2|quotient"], cle));
@@ -325,8 +325,8 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);

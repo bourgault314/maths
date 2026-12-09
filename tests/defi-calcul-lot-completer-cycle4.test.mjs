@@ -61,8 +61,8 @@ test("les places : D14-2, F15-2 et L2-6 construites dans des places réservées 
     assert.equal(fiche(id).enReserve || 0, r, id);
     assert.equal(P.NIVEAUX[id], total, `${id} : la taille de la progression`);
   });
-  assert.equal(P.VERSION, 20);
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 20;/);
+  assert.equal(P.VERSION, 21);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 21;/);
 });
 
 test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", () => {
