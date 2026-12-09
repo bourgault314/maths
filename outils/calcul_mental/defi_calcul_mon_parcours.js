@@ -380,7 +380,18 @@
   // refuse l'écriture d'une page de version 19 (« version_min » 20) : elle
   // couperait A1 à huit places (l'étoile neuve partirait) et les ceintures
   // à neuf.
-  const VERSION = 20;
+  // Lot « correctifs de la relecture 3e-B » (09/12/2026, relecture Codex de
+  // la PR 3e-B, choix de Gwenaël) : version 21, RIEN ne change dans les
+  // données. Une page de version 20 restée ouverte ne connaît pas les mots
+  // ajoutés au journal des calculs ratés par le lot 3e-B (« partagé »,
+  // « vaut »…) : elle jetait ces calculs, puis renvoyait le parcours sans
+  // eux. En version 21, le serveur ne la sert plus et refuse son écriture
+  // (« version_min » 21 : « Page ancienne : recharge la page. »), et la case
+  // de l'appareil change de clé (CLE_STOCKAGE_20 : l'ancienne page écrit
+  // dans la sienne, relue et réunie à la neuve — les calculs ratés des deux
+  // se réunissent, rien ne part). RÈGLE pour la suite : un lot qui ajoute un
+  // morceau au journal (MORCEAUX) monte la version.
+  const VERSION = 21;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -392,8 +403,9 @@
   const VERSION_17 = 17;
   const VERSION_18 = 18;
   const VERSION_19 = 19;
+  const VERSION_20 = 20;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -407,11 +419,14 @@
   // case de la version 19 garde sa clé (CLE_STOCKAGE_19), la version 20 a la
   // sienne, et les deux anciennes cases sont relues et réunies
   // (rattacherAncienne).
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-20";
+  // (Correctifs relecture 3e-B, version 21 : une troisième fois — la case de
+  // la version 20 garde sa clé, CLE_STOCKAGE_20.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-21";
+  const CLE_STOCKAGE_20 = "mathsgo-defi-calcul-progression-20";
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -435,6 +450,8 @@
   // Lot « Jusqu'à 20 » (version 20) : A1 9, C2 5, L2 10, F15 3 (une place
   // de plus au bout, ou deux) ; sept modules neufs à la fin (P5 1, X8 2,
   // X9 2, R7 2, E2 4, L3 2, P6 4).
+  // Lot « corrections de la 3e » (version 21) : quatre modules neufs à la
+  // fin (L4 1, E3 1, P8 1, R8 1), réservés pour le lot d'ajouts de la 3e.
   const NIVEAUX = Object.freeze({
     A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
     M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
@@ -450,7 +467,10 @@
     E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
     // Lot « Jusqu'à 20 » (version 20) : le ratio de la 3e, puis les six
     // lignes de la seconde, à la fin.
-    P5: 1, X8: 2, X9: 2, R7: 2, E2: 4, L3: 2, P6: 4
+    P5: 1, X8: 2, X9: 2, R7: 2, E2: 4, L3: 2, P6: 4,
+    // Lot « corrections de la 3e » (version 21) : quatre places réservées
+    // pour le lot d'ajouts de la 3e, à la fin.
+    L4: 1, E3: 1, P8: 1, R8: 1
   });
   const CODES = Object.freeze(Object.keys(NIVEAUX));
   // La table de la version 19, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
@@ -1682,7 +1702,7 @@
     // (Lot 5e-A : les places et les modules neufs du collège.)
     if (lue < VERSION_19) viderNeuves18(parcours);
     // (Lot « Jusqu'à 20 » : les places et les modules neufs de la version 20.)
-    if (lue < VERSION) viderNeuves19(parcours);
+    if (lue < VERSION_20) viderNeuves19(parcours); // (version 21 : rien de neuf à vider)
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1716,7 +1736,7 @@
     parcours.paliers = normaliserDates(brut.paliers, SEUILS.ceintures.nombre);
     parcours.quarts = normaliserListe(brut.quarts, SEUILS.ceintures.nombre, SEUILS.ceintures.quarts - 1);
     // (Lot « Jusqu'à 20 » : la ceinture du CP ne recule pas, G9.)
-    if (lue >= VERSION_17 && lue < VERSION) garderQuartsDuCP19(parcours);
+    if (lue >= VERSION_17 && lue < VERSION_20) garderQuartsDuCP19(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -5412,6 +5432,7 @@
     VERSION_18,
     NIVEAUX_18,
     VERSION_19,
+    VERSION_20,
     NIVEAUX_19,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
@@ -5421,6 +5442,7 @@
     CLE_STOCKAGE,
     CLE_STOCKAGE_18,
     CLE_STOCKAGE_19,
+    CLE_STOCKAGE_20,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

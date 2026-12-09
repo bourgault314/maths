@@ -79,7 +79,7 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   // ratio » est le module P5, son code déjà gardé à la version 20.)
   ["F15", "C2", "E1", "L1", "L2", "C5", "P4", "P5"].forEach(id => assert.equal(fiche(id).enReserve || 0, 0, id));
   assert.ok(P.CODES.includes("P5"));
-  assert.equal(P.VERSION, 20);
+  assert.equal(P.VERSION, 21);
 });
 
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
@@ -96,11 +96,11 @@ test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B)$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {
@@ -143,7 +143,7 @@ test("les textes : le 𝑥 rond, le signe dans la case, aucun « ^chiffre » ; s
 // Les sortes de moins de 30 calculs (LE-HASARD règle 7 : « le dire ») —
 // les plages de la conception ne donnent pas plus.
 const PAUVRES = {
-  "E1-5": {"eq-coef": 22, "eq-carre": 10},
+  "E1-5": {"eq-coef": 22, "eq-carre": 9}, // (correctifs relecture 3e-B : plus de 𝑥² = 4)
   "E1-6": {"pn-zero": 14},
   "L1-4": {"lp-carre": 9},
   "L2-7": {"dv-plus": 28},
@@ -358,7 +358,7 @@ test("les plages de la conception (LE-HASARD)", () => {
     if (Array.isArray(c.attendus)) assert.ok(c.attendus[0] >= 2 && c.attendus[0] <= 9, t);
   });
   // 𝑥² = a : solutions de ±2 à ±12 ; produit nul : de −9 à 9, distinctes.
-  tous("E1-5").forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) >= 2 && Math.abs(x) <= 12) && c.attendus[0] === -c.attendus[1], c.texte));
+  tous("E1-5").forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) >= 3 && Math.abs(x) <= 12) /* (correctifs relecture 3e-B : plus de ±2) */ && c.attendus[0] === -c.attendus[1], c.texte));
   tous("E1-6").forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) <= 9) && c.attendus[0] !== c.attendus[1], c.texte));
   // Remplacer la lettre : réponse de −60 à 60, jamais 0.
   tous("L1-4").forEach(c => assert.ok(c.reponse !== 0 && Math.abs(c.reponse) <= 60, c.texte));
@@ -368,7 +368,7 @@ test("la variété : le calcul le plus fréquent, et deux « Je tente » de suit
   // (Règle 38 : un calcul dans un « Je tente » sur six au plus ; deux « Je
   // tente » de suite qui partagent plus d'un calcul : rare. Exceptions : les
   // sortes que la conception rend petites, dites dans la notice.)
-  const plafonds = {"E1-5": 55, "E1-6": 40, "L1-4": 60, "L2-8": 55, "L2-10": 72};
+  const plafonds = {"E1-5": 60 /* (correctifs relecture 3e-B : un carré de moins, 6𝑥² en plus) */, "E1-6": 40, "L1-4": 60, "L2-8": 55, "L2-10": 72};
   const suites = {"E1-5": 0.12, "L1-4": 0.13, "L2-8": 0.16, "L2-10": 0.17};
   ETOILES.forEach(cle => {
     const vus = new Map();
