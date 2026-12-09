@@ -28,7 +28,7 @@ const rare = c => c.module === "X1" && c.forme === "cube" && c.donnees.n === 10;
 const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, essai, base: g * 7 + 3});
 
 test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne change dans les données", () => {
-  const tailles = {C2: [4, 0], C5: [1, 1], X1: [3, 0]};
+  const tailles = {C2: [4, 1], C5: [1, 1], X1: [3, 0]}; // (lot CP « Jusqu'à 20 » : C2-5 réservée, « Calculs mélangés »)
   Object.entries(tailles).forEach(([id, [n, reserve]]) => {
     const fiche = CORE.moduleDe(id);
     assert.ok(fiche && fiche.construit, `${id} construit`);
@@ -37,10 +37,10 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, 7, `${id}-${niveau.n} : la 5e`));
     assert.equal(fiche.enReserve || 0, reserve);
   });
-  assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 19;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
+  assert.match(source, /const VERSION = 20;/, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-13, -7), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14)
   assert.equal(CORE.niveauDe("X1-1").niveau.type, "F");
   assert.equal(CORE.niveauDe("X1-2").niveau.type, "F");
 });

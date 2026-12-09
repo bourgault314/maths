@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-japprends-tables
+lot defi-calcul-lot-cp-jusqua-20
 genere_le 2026-12-08
 fichiers 80
-manifeste 921cc37d16408ac1b71b41393a8eeb7915a9db80f541bc082e0d8d244537efed
+manifeste bcc62b2bd1b49ad54d1f5ecb409e9185303ab3ba786f294427ef684739758b7c
 672e650f12f5ea1ff6ca5598de902761850fdc4adb890ffec08367259c993d6c  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -24,7 +24,7 @@ d0147baa9f2b3d0e18b2b9b9422ac19363cece0971bba7f4c958200a0b0e8169  icone-masquabl
 28192fa923ca509808afc9d9953429cdc48acabe535a1f8492aaa3c4bf1a2a68  index.php
 14d73466ca603e4d4701bf7e815f9d4529fc1f30d018b65c01398d8af7ad162c  infos.php
 fa28d421a28ed9b6f4b997d5119c2b8adbacff6e2dd119a179b71230f9664934  lib/.htaccess
-d7e918ee9478656069347e8b899f37b5b3eaeb8fd2354aee1b2d0dc50017f472  lib/applis.php
+7a60281d734ed8070e0ae47fe992a251746747c56f13221deb016ef5d739a3b0  lib/applis.php
 8d00b2b9cf7b3dd16640951ead0af88ff8c75684c3ba9eceebf90cdb66185079  lib/archives.php
 c0a6ee65fe7b93724002e9af5041a8f78dc58754ca527f31468f878aed5d1888  lib/auth.php
 43de024aa051d0d7275fbd3116ccdecddb6ba75046ebad2709e4e211abaf2467  lib/bd.php
@@ -51,8 +51,8 @@ e83d2f4a1bd456cf85dc4d75b35c566ca838cae3fdbb8c11ed55d099ab1d25e5  menage.php
 ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793  polices/nunito-latin-wght-normal.woff2
 95248821578c48f890d325ad0cee74eabffdad8c5459ea1e1e4b47a3d0935fd6  prof/coffres-parcours.js
 b47bd3868baa55da6286d5e0003c5ea13c9b8c09b8d69b89b3642c3b47b845db  prof/conversions_carte.js
-54ae7c9363b9aad84de34a1f8a36a33db8f7448a64f696a474f6870eb66af4f5  prof/defi_calcul_core.js
-8e2bcdd0a2715474dc9ce5554530cd02c06617ed67b51549c0339ec3fc48f6c5  prof/defi_calcul_mon_parcours.js
+ec9f116ab8e4eee64abcb9e7578972561b8f95fb6fb45b50005ad282445681f5  prof/defi_calcul_core.js
+de840c9a335d7f47fa64edda2f00598c51aae5dd7ad7b34098526fb825ac796c  prof/defi_calcul_mon_parcours.js
 c9bfeba18d03db9bd3ec33f25ba4a96600c07e08eece5f1aaca444c0acf87fa0  prof/defi_conversions_parcours.js
 a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tables_core.js
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js

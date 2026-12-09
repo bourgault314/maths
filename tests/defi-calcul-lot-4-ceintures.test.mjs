@@ -129,5 +129,5 @@ test("compter : un palier se compte sur ce qui est construit", () => {
   const compte = P.compter(sansTestDePalier(P.creerParcours()), {modules: CARTE.modules.filter(f => f.construit), ordre: CARTE.ordre});
   assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6, 7, 8].map(n => duPalier(n).length));
   // (Lot V2 « les étoiles coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.)
-  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24, 29, 33], "lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e ; lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot K1b : six étages ; lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus");
+  assert.deepEqual(compte.paliers.map(p => p.total), [21, 26, 23, 34, 43, 24, 29, 33] /* (lot CP « Jusqu'à 20 » : le CP, 21) */, "lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e ; lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot K1b : six étages ; lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus");
 });

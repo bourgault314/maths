@@ -119,7 +119,9 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 
 // (Lot CE1-6e : les empreintes des 38 étoiles qu’il change ont été reprises ;
 // les autres sont celles d'avant le lot 5e-D. Lot « réparations de l'audit
-// élève » : « Sommes jusqu'à 5 » sans « + 0 », 6 calculs, reprise.)
+// élève » : « Sommes jusqu'à 5 » sans « + 0 », 6 calculs, reprise. Lot CP
+// « Jusqu'à 20 » : « Doubles et presque-doubles » sans 7 + 4 ni 7 + 5, 8
+// calculs, reprise.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {

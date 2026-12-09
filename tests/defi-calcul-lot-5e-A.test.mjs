@@ -28,17 +28,20 @@ const PAR_ETOILE = ["b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w"
 // ------------------------------------------------------------ la table v3
 
 test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'étoiles définitif, cinq modules neufs à la fin", () => {
-  const attendu = {R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2, C2: 4, C5: 2, X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3,
-    M4: 9, M11: 3, D11: 2, D13: 1, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3, P1: 4, P2: 3, P3: 3, P4: 4, E1: 6, L1: 4, L2: 8, F15: 2, M14: 1};
+  const attendu = {R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2, C2: 5, C5: 2, X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3,
+    M4: 9, M11: 3, D11: 2, D13: 1, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3, P1: 4, P2: 3, P3: 3, P4: 4, E1: 6, L1: 4, L2: 10, F15: 3, M14: 1};
+  // (Lot CP « Jusqu'à 20 », version 20 : C2, L2 et F15 ont les places de la 3e en plus — C2-5, L2-9 et
+  // L2-10, F15-3 ; sept modules neufs après M14, P5 et les six lignes de la seconde.)
   Object.entries(attendu).forEach(([id, n]) => assert.equal(P.NIVEAUX[id], n, id));
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "les neufs après D16 : l'ordre d'avant ne bouge pas");
-  assert.deepEqual(P.CODES.slice(0, -5), Object.keys(P.NIVEAUX_18), "les codes d'avant, dans le même ordre");
+  assert.deepEqual(P.CODES.slice(-13), ["D16", "E1", "L1", "L2", "F15", "M14", "P5", "X8", "X9", "R7", "E2", "L3", "P6"], "les neufs après D16 : l'ordre d'avant ne bouge pas");
+  assert.deepEqual(P.CODES.slice(0, -12), Object.keys(P.NIVEAUX_18), "les codes d'avant, dans le même ordre");
+  assert.deepEqual(P.CODES.slice(0, -7), Object.keys(P.NIVEAUX_19), "lot CP « Jusqu'à 20 » : les codes de la version 19, dans le même ordre");
   // Le noyau et la progression disent la même table.
   CARTE.modules.forEach(m => assert.equal(m.niveaux, P.NIVEAUX[m.id], m.id));
-  assert.equal(CARTE.modules.length, 80);
+  assert.equal(CARTE.modules.length, 87); // (lot CP « Jusqu'à 20 » : sept réservés de plus)
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 232); // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷)
+  assert.equal(jouables.length, 233); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
@@ -70,14 +73,15 @@ test("les rangs (règle 14) : chaque place de la version 18 garde son rang ; les
 // ------------------------------------------------------------ la version 19
 
 test("la version 19 : VERSION et VERSION_CARTE ensemble ; neuf ceintures ; le serveur refuse une page de version 18", async () => {
-  assert.equal(P.VERSION, 19);
-  assert.equal(CORE.VERSION_CARTE, 19);
+  // (Lot CP « Jusqu'à 20 » : 20, dix ceintures.)
+  assert.equal(P.VERSION, 20);
+  assert.equal(CORE.VERSION_CARTE, 20);
   const neuf = P.creerParcours();
-  assert.equal(neuf.ceintures.length, 9);
-  assert.equal(neuf.paliers.length, 9);
-  assert.equal(neuf.quarts.length, 9);
+  assert.equal(neuf.ceintures.length, 10);
+  assert.equal(neuf.paliers.length, 10);
+  assert.equal(neuf.quarts.length, 10);
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 19,/);
+  assert.match(applis, /'version_min' => 20,/);
   const motif = applis.match(/'motifs' => \['\/\^\(\?:(A1\|[^)]*)\)\\z\/'/)[1].split("|");
   assert.deepEqual(motif, [...P.CODES], "les cinq modules neufs sont dans la liste autorisée, dans l'ordre du moteur");
   // La copie du professeur, octet pour octet.
@@ -91,7 +95,7 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     const lu = P.normaliserParcours(t.parcours, {aujourdhui: t.vu.jour});
     assert.deepEqual(t.parcours, avant, "la copie lue n'est pas touchée");
-    assert.equal(lu.version, 19);
+    assert.equal(lu.version, 20); // (lot CP « Jusqu'à 20 » : relue en version 20)
     // Chaque place jouable en version 18 : tout est à sa place.
     Object.entries(avant.modules).forEach(([id, ligne]) => {
       PAR_ETOILE.forEach(champ => {
@@ -111,18 +115,24 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     });
     // La séance, le journal, les jours, les calculs ratés : tels quels ; les ceintures : six places, puis trois vides.
     ["seance", "seances", "journal", "jours", "rates", "epoque"].forEach(champ => assert.deepEqual(lu[champ], avant[champ], champ));
-    assert.deepEqual(lu.ceintures, [...avant.ceintures, null, null, null]);
-    assert.deepEqual(lu.paliers, [...avant.paliers, null, null, null]);
-    assert.deepEqual(lu.quarts, [...avant.quarts, 0, 0, 0]);
+    // (Lot CP « Jusqu'à 20 » : dix places, quatre vides.)
+    assert.deepEqual(lu.ceintures, [...avant.ceintures, null, null, null, null]);
+    assert.deepEqual(lu.paliers, [...avant.paliers, null, null, null, null]);
+    assert.deepEqual(lu.quarts, [...avant.quarts, 0, 0, 0, 0]);
     // Ce que l'élève voit : les mêmes états pour chaque étoile d'avant, les mêmes ceintures.
     // (Lot « le jour validé » : la 5e se montre par défaut ; le témoin a été vu jusqu'à la 6e.)
     const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour, palier: 6});
     const etats = Object.fromEntries(carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles)).map(e => [e.cle, e.etat]));
-    Object.entries(t.vu.etats).forEach(([cle, etat]) => assert.equal(etats[cle], etat, cle));
+    // (Lot CP « Jusqu'à 20 » : « Doubles et presque-doubles » vient après « Doubles jusqu'à 10 » —
+    // étoile neuve depuis le lot V2, elle attend celle juste avant elle : gagnée, elle l'ouvre (elle
+    // attendait « 10 + un chiffre ») ; rien ne se ferme. Le CP a une étoile de plus, « Passer 10 avec 7 et 6 ».)
+    const ouvertes = new Set(nom === "debut" ? ["A1-7"] : []);
+    Object.entries(t.vu.etats).forEach(([cle, etat]) => assert.equal(etats[cle], ouvertes.has(cle) ? "aGagner" : etat, cle));
+    ouvertes.forEach(cle => assert.equal(t.vu.etats[cle], "fermee", cle));
     carte.etages.forEach(e => {
       const vu = t.vu.etages.find(x => x[0] === e.etage);
       assert.equal(e.ceinture || null, vu[3], `ceinture de l'étage ${e.etage}`);
-      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2]], `étage ${e.etage}`);
+      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2] + (e.etage === 1 ? 1 : 0)], `étage ${e.etage}`);
     });
     // Stable : relire la version 19 ne change rien.
     assert.deepEqual(P.normaliserParcours(lu, {aujourdhui: t.vu.jour}), lu);
@@ -138,7 +148,12 @@ test("la 6e finie en version 18 : la ceinture bleue reste portée ; « La 6e » 
   assert.equal(sixieme.ceinture, t.parcours.ceintures[5], "la ceinture gagnée ne se reprend jamais (règle 12)");
   const m113 = sixieme.lignes.flatMap(l => l.etoiles).find(e => e.cle === "M11-3");
   assert.equal(m113.etat, "aGagner");
-  assert.equal(carte.courant, 6, "la carte s'ouvre sur « La 6e », la première ceinture pas complète");
+  // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 », neuve au CP — « Le CP » redevient incomplet lui aussi,
+  // 20 sur 21, sa ceinture gardée ; la carte s'ouvre sur lui, la première ceinture pas complète.)
+  const cp = carte.etages.find(e => e.etage === 1);
+  assert.deepEqual([cp.etoiles, cp.total], [20, 21]);
+  assert.equal(cp.ceinture, t.parcours.ceintures[0], "la ceinture du CP gardée");
+  assert.equal(carte.courant, 1, "la carte s'ouvre sur « Le CP », la première ceinture pas complète (« La 6e » avant le lot CP)");
   assert.equal(P.etatCeintures(lu, CARTE).porte, 6);
   // « Je tente » sur M11-3 : elle se gagne, la ceinture ne bouge pas.
   const r = P.appliquerTentative(lu, {module: "M11", niveau: 3, reponses: Array.from({length: 6}, () => ({juste: true}))}, {aujourdhui: t.vu.jour, carte: CARTE});
@@ -187,7 +202,7 @@ test("deux appareils : une copie de version 18 et une de version 19 se réunisse
   const ab = P.fusionner(gagne, t.parcours, {aujourdhui: J, carte: CARTE});
   const ba = P.fusionner(t.parcours, gagne, {aujourdhui: J, carte: CARTE});
   assert.deepEqual(ab, ba);
-  assert.equal(ab.version, 19);
+  assert.equal(ab.version, 20);
   assert.deepEqual(ab.rates, P.normaliserParcours(t.parcours, {aujourdhui: J}).rates);
   // Un onglet de version 18 resté ouvert : la case de l'appareil en 19 est « plus récente » pour lui ; ici, la case de 18 est
   // relue et réécrite en 19 (caseAncienne).
@@ -196,7 +211,7 @@ test("deux appareils : une copie de version 18 et une de version 19 se réunisse
   s.setItem(P.CLE_STOCKAGE, JSON.stringify(t.parcours));
   assert.equal(P.caseAncienne(s, ""), true);
   assert.equal(P.versionEnAvance(s, ""), false);
-  s.setItem(P.CLE_STOCKAGE, JSON.stringify(Object.assign(copie(t.parcours), {version: 20})));
+  s.setItem(P.CLE_STOCKAGE, JSON.stringify(Object.assign(copie(t.parcours), {version: 21})));
   assert.equal(P.versionEnAvance(s, ""), true, "une case plus récente : la page passe en lecture seule");
 });
 
@@ -229,12 +244,14 @@ test("deux onglets (correctif) : la version 19 a sa clé ; une écriture de la v
   const s = stockageDeTest();
   const cle18 = P.cleStockage("", s, P.CLE_STOCKAGE_18);
   assert.equal(cle18, "mathsgo-defi-calcul-parcours", "l'ancienne clé, celle des versions 12 à 18");
-  assert.equal(P.cleStockage("", s), "mathsgo-defi-calcul-progression", "la clé neuve");
+  // (Lot CP « Jusqu'à 20 » : la version 20 a sa clé à son tour ; « progression » est celle de la version 19.)
+  assert.equal(P.cleStockage("", s), "mathsgo-defi-calcul-progression-20", "la clé neuve");
+  assert.equal(P.cleStockage("", s, P.CLE_STOCKAGE_19), "mathsgo-defi-calcul-progression", "la clé de la version 19");
   const v18 = V18.temoins["en-route-6e"].parcours;
   ecrireEn18(s, cle18, v18);
   // La page de version 19 démarre : elle lit l'ancienne case.
   let page19 = P.charger(s, "");
-  assert.equal(page19.version, 19);
+  assert.equal(page19.version, 20); // (lot CP « Jusqu'à 20 » : la page d'aujourd'hui est en version 20)
   assert.equal(tenue(page19, "M11", 2), true, "ce que la version 18 avait est là");
   assert.equal(P.caseAncienne(s, ""), false, "rien de neuf dans l'ancienne case depuis la lecture");
   // Les deux onglets lisent, puis la version 19 range M11-3, puis la version 18 range une étoile à elle (A2-6) —
@@ -290,15 +307,15 @@ test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la 
   const reunie = P.charger(s, "");
   assert.equal(reunie.epoque, 0);
   assert.ok(tenue(reunie, "M11", 3) && tenue(reunie, "M11", 2));
-  // Une case neuve plus récente que ce moteur (une version 20) : rendue telle quelle, rien n'est réuni.
-  s.setItem(P.cleStockage("", s), JSON.stringify(Object.assign(P.creerParcours(), {version: 20})));
+  // Une case neuve plus récente que ce moteur (une version 21) : rendue telle quelle, rien n'est réuni.
+  s.setItem(P.cleStockage("", s), JSON.stringify(Object.assign(P.creerParcours(), {version: 21})));
   assert.equal(P.versionEnAvance(s, ""), true);
   // Sous un code : les deux clés portent l'empreinte du code, jamais le code ; la purge retire les deux.
   s = stockageDeTest();
   const code = "ABC234";
   const neuve = P.cleStockage(code, s);
   const ancienne = P.cleStockage(code, s, P.CLE_STOCKAGE_18);
-  assert.ok(neuve.startsWith("mathsgo-defi-calcul-progression:") && ancienne.startsWith("mathsgo-defi-calcul-parcours:"));
+  assert.ok(neuve.startsWith("mathsgo-defi-calcul-progression-20:") && ancienne.startsWith("mathsgo-defi-calcul-parcours:"));
   assert.equal(neuve.split(":")[1], ancienne.split(":")[1], "la même empreinte");
   ecrireEn18(s, ancienne, v18);
   P.sauver(s, P.charger(s, code), code);
@@ -313,13 +330,14 @@ test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la 
 test("la place : le pire cas de toute la table du collège tient sous les plafonds de Défi calcul (3 000 clés, 60 000 octets)", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2191, octets: 44105}, "la carte v3 l'estimait à 2 190 clés et 47 500 octets");
+  // (Lot CP « Jusqu'à 20 », version 20 : 2 380 clés, 47 125 octets — 2 191 et 44 105 en version 19.)
+  assert.deepEqual(pire, {cles: 2380, octets: 47125}, "la carte v3 l'estimait à 2 190 clés et 47 500 octets (version 19)");
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   // Correctif 5e-A (relecture de Codex) : le majorant — chaque champ de chaque place à sa plus grande largeur, même quand
   // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 12 549 octets de marge (lot « le jour validé » : 60 jours de travail au lieu de 14).
   const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const majorant = majorantParChamp();
-  assert.deepEqual(P.mesurer(majorant), {cles: 2190, octets: 47451});
+  assert.deepEqual(P.mesurer(majorant), {cles: 2379, octets: 50770}); // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");

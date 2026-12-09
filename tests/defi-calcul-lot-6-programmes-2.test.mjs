@@ -27,8 +27,8 @@ const fractions = texte => [...espaces(texte).matchAll(/(\d+)\/(\d+)/g)].map(m =
 test("la carte : 169 compétences en six étages depuis le lot V2 (20, 26, 23, 34, 43, 23 ; 151 avant) ; F9 et F6 ont un niveau de plus, posé à sa place", () => {
   const carte = CORE.carte();
   const construits = P.parcoursConstruit(carte);
-  assert.equal(construits.length, 232); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [20, 26, 23, 34, 43, 24]);
+  assert.equal(construits.length, 233); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [21, 26, 23, 34, 43, 24] /* (lot CP « Jusqu’à 20 » : A1-9) */);
   // (Lot K1b : les étages ont changé de numéro — 3 le CE2, 4 le CM1, 5 le CM2.)
   assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Dénominateurs multiples : dans l’unité"], [4, "Dénominateurs multiples : jusqu’à 20"], [5, "Dénominateurs multiples : au-delà de 20"]]);
   assert.deepEqual(CORE.moduleDe("F6").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions égales : multiplier"], [4, "Fractions égales : jusqu’à 20"], [5, "Fractions égales : diviser"], [5, "Fractions égales : le dénominateur"]]);
@@ -241,8 +241,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261208-1/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261208-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261208-2/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261208-2/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

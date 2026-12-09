@@ -46,7 +46,8 @@ test("les cartes « par cœur » : les niveaux « par cœur » construits (17 de
   assert.deepEqual(bases, ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"]);
   bases.forEach(cle => assert.ok(CORE.carteParCoeur(cle), cle));
   parCoeur.splice(0, parCoeur.length, ...parCoeur.filter(cle => !bases.includes(cle)));
-  assert.deepEqual(parCoeur, ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "M1-1", "M1-2", "M1-10", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M1-6", "M1-13",
+  // (Lot CP « Jusqu'à 20 » : « Doubles jusqu'à 10 » avant les presque-doubles, « Passer 10 avec 7 et 6 » après 9 et 8.)
+  assert.deepEqual(parCoeur, ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "M1-2", "M1-10", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M1-6", "M1-13",
     "F2-1", "F1-1", "F1-4", "F2-2", "D8-1", "F1-2", "F1-3",
     // (Lot « la 6e complète » : « 0,1 et 1/10 : les produits à connaître », en 6e — 18 cartes.)
     "D10-2", "P1-4",

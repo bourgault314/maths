@@ -20,7 +20,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
 // neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
-const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length === 6 ? [...v, ...Array(3).fill(champ === "quarts" ? 0 : null)] : v);
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 10 ? [...v, ...Array(10 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde)
 const CARTE = CORE.carte();
 const V13 = JSON.parse(await readFile(new URL("./defi-calcul-lot-P1-version-13.json", import.meta.url), "utf8"));
 const V12 = JSON.parse(await readFile(new URL("./defi-calcul-lot-K1b-version-12.json", import.meta.url), "utf8"));
@@ -29,7 +29,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 19); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(P.VERSION, 20); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
@@ -59,11 +59,14 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     // maintenant : des étoiles fermées en version 13 s'ouvrent, aucune ouverte ne se ferme.)
     const carte = P.carteEleve(apres, CARTE, {aujourdhui: jour});
     const etoiles = etoilesDe(carte);
-    assert.deepEqual(etoiles.filter(e => e.etat === "gagnee").map(e => e.cle), t.vu.tenues, "les étoiles tenues");
-    assert.deepEqual(etoiles.filter(e => e.dejaGagnee).map(e => e.cle), t.vu.unJour, "gagnées un jour");
-    assert.deepEqual(etoiles.filter(e => e.aRegagner).map(e => e.cle), t.vu.aRegagner, "à regagner");
+    assert.deepEqual(etoiles.filter(e => e.etat === "gagnee").map(e => e.cle).sort(), [...t.vu.tenues].sort(), "les étoiles tenues"); // (lot CP « Jusqu’à 20 » : M1-1 a changé de place dans l’ordre)
+    assert.deepEqual(etoiles.filter(e => e.dejaGagnee).map(e => e.cle).sort(), [...t.vu.unJour].sort(), "gagnées un jour");
+    assert.deepEqual(etoiles.filter(e => e.aRegagner).map(e => e.cle).sort(), [...t.vu.aRegagner].sort(), "à regagner");
     const ouvertes = new Set(etoiles.filter(e => e.etat !== "fermee").map(e => e.cle));
-    t.vu.ouvertes.forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
+    // (Lot CP « Jusqu'à 20 », choix de Gwenaël du 07/12 : « Doubles jusqu'à 10 » entre dans la ligne
+    // « Jusqu'à 20 », après « 10 + un chiffre » ; pas encore jouée, elle attend cette étoile.)
+    const attendDix = cle => cle === "M1-1" && etoiles.find(e => e.cle === "M1-1").dabord === "A1-2";
+    t.vu.ouvertes.filter(cle => !attendDix(cle)).forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
     assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8], "tout est ouvert"); // (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = (p, moteur) => moteur.tirerCalculsDuJour(p, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
@@ -135,11 +138,11 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
   // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 1870, octets: 36218});
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 1871, octets: 36230}, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(envoyee), {cles: 2031, octets: 38847});
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 2032, octets: 38859}, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2191, octets: 39379});
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2380, octets: 42332});
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2191, octets: 44105}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2380, octets: 47125}); // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 60000); // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

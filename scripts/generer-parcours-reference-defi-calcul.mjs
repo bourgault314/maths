@@ -37,6 +37,8 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // Lot V3 « les calculs ratés » (30/11/2026), version 18 : `rates`.
 // Lot 5e-A (02/12/2026), version 19 : aucune clé de plus (cinq modules
 // neufs, neuf ceintures).
+// Lot « Jusqu'à 20 » (08/12/2026), version 20 : aucune clé de plus (sept
+// modules neufs, dix ceintures).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
@@ -187,10 +189,11 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   // Lot K1b : six étages. Trois ceintures gagnées, trois pas encore (une
   // date, puis null : le serveur doit garder les null à leur place) ; trois
   // tests de ceinture joués, pas à la suite ; un remplissage gardé.
-  // (Lot 5e-A, version 19 : neuf places.)
-  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null, null, null, null];
-  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null, null, null, null];
-  p.quarts = [0, 0, 0, 1, 2, 3, 0, 0, 0];
+  // (Lot 5e-A, version 19 : neuf places ; lot « Jusqu'à 20 », version 20 :
+  // dix.)
+  p.ceintures = ["2026-10-02", "2026-10-08", "2026-10-20", null, null, null, null, null, null, null];
+  p.paliers = ["2026-10-01", null, "2026-10-19", "2026-10-21", null, null, null, null, null, null];
+  p.quarts = [0, 0, 0, 1, 2, 3, 0, 0, 0, 0];
   // Une séance dont rien n'est connu : -1 partout, gardé par le filtre.
   Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = -1; });
   p.jours = Array.from({length: PARCOURS.SEUILS.jours.garder}, (_, i) => PARCOURS.ajouterJours("2026-10-15", i));

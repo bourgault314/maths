@@ -228,7 +228,9 @@ test("Codex 3 — les rangs : ceux de la version 16 pour les 229 places d'avant,
   // (Lot 5e-A : 247 places en version 18 ; les places réservées disparues
   // gardent leur rang, qui ne rend plus rien ; les neuves viennent après.)
   assert.equal(vus.size, Object.values(P.NIVEAUX).reduce((s, n) => s + n, 0));
-  assert.equal(P.competenceDeRang(P.rangDe("M14", 1) + 1), null);
+  // (Lot CP « Jusqu'à 20 » : les places de la version 20 après celles de la version 19.)
+  assert.ok(P.rangDe("A1", 9) > P.rangDe("M14", 1) && P.rangDe("P6", 4) > P.rangDe("A1", 9));
+  assert.equal(P.competenceDeRang(Math.max(...vus) + 1), null);
 });
 
 // Le moteur chargé comme dans la page, après un noyau (ou sans).
@@ -242,7 +244,7 @@ function moteurAvec(noyau) {
 }
 
 test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
-  assert.equal(CORE.VERSION_CARTE, 19, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
+  assert.equal(CORE.VERSION_CARTE, 20, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
   assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
   const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
   const melange = moteurAvec(sansMarque);
@@ -256,22 +258,22 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
     assert.equal(s.getItem(melange.cleStockage(code, s)), null);
     assert.equal(melange.avecLaCaseDuMoment(s, code, p, OPTIONS).lectureSeule, true);
   }
-  // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 19 (lot 5e-A ; 18 au lot V3).
+  // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 20 (lot CP « Jusqu’à 20 » ; 19 au lot 5e-A).
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
   const juste = moteurAvec(CORE);
-  assert.equal(juste.VERSION, 19);
+  assert.equal(juste.VERSION, 20);
   const s = stockage();
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
-  assert.equal(moteurAvec(null).VERSION, 19, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
-  assert.equal(P.VERSION, 19);
+  assert.equal(moteurAvec(null).VERSION, 20, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(P.VERSION, 20);
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
   // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
   // (Lot V3 : un noyau resté en cache qui dirait 17, avec la progression de
   // version 18, annonce 17 — refusé pareil.)
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 17})).VERSION, 17);
   assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
-  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 19/);
-  // Le texte du moteur garde « const VERSION = 19; » (le serveur le lit).
-  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 19;\n/);
+  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 20/);
+  // Le texte du moteur garde « const VERSION = 20; » (le serveur le lit).
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 20;\n/);
 });

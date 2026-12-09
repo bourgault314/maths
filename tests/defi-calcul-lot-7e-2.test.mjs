@@ -93,7 +93,9 @@ const INVENTAIRE = Object.freeze({
   // (Lot V2 « les étoiles coupées » : les sommes du CP, une carte par étoile ; « Tables de 2 à 5 »
   // et « Toutes les tables » deviennent des procédures, leurs bases ont leur carte dans Défi tables ;
   // les doubles et moitiés coupés, 60 et 100, la table de 25, les centièmes, les pourcentages usuels.)
-  "A1-1": "un", "A1-4": "un", "A1-5": "un", "A1-6": "un", "A1-2": "un", "A1-7": "deux", "A1-8": "un",
+  "A1-1": "un", "A1-4": "un", "A1-5": "un", "A1-6": "un", "A1-2": "un", "A1-7": "un", "A1-8": "un", "A1-9": "un",
+  // (Lot CP « Jusqu'à 20 » : « Doubles et presque-doubles » n'a plus que ses faits — 7 + 4 et 7 + 5,
+  // qui se retrouvaient, sont dans « Passer 10 avec 7 et 6 », une seule partie.)
   "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-7": "un", "M1-8": "un",
   "M1-5": "deux", "M1-11": "deux", "M1-12": "deux", "M1-6": "deux", "M1-13": "deux", "M5-1": "deux", "M5-2": "deux",
   "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-4": "deux", "F1-2": "deux", "F1-3": "deux", "P1-4": "un",
@@ -305,7 +307,7 @@ test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà 
   f81.forEach(c => assert.ok(valeur(c.lu.cotes[0]) <= 1 + 1e-9 && c.lu.cotes.flat().every(t => t.d <= 12), `${c.texte} : bases, ≤ 1 et ≤ 12 parts`));
   // Les comptes : palier 2 a une compétence de plus, palier 3 une de moins.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), CARTE);
-  assert.deepEqual(compte.paliers.map(p => p.total), [20, 26, 23, 34, 43, 24, 29, 33] /* (lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e) (lot 4e-B1 : huit de plus) (lot 4e-A1 : la 4e, 5) (lot 4e-A2 : sept de plus) (lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
+  assert.deepEqual(compte.paliers.map(p => p.total), [21, 26, 23, 34, 43, 24, 29, 33] /* (lot CP « Jusqu'à 20 » : le CP, 21) */ /* (lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e) (lot 4e-B1 : huit de plus) (lot 4e-A1 : la 4e, 5) (lot 4e-A2 : sept de plus) (lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2)
 });
 
 // ----------------------------------------------------- 6. retester au lieu d'imposer J'apprends
@@ -343,9 +345,9 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261208-1/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261208-1/);
-  assert.match(page, /defi_calcul\.css\?v=20261208-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261208-2/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261208-2/);
+  assert.match(page, /defi_calcul\.css\?v=20261208-2/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
   // (lot « cours-pct-calculatrice », 15/11/2026) le manifeste change de nom à chaque lot du serveur : son nom exact est

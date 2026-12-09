@@ -27,10 +27,10 @@ test("les modules R1 à R4 : construits à leur taille réservée, rien ne chang
     assert.equal(P.NIVEAUX[id], n, `${id} : la taille de la progression ne bouge pas`);
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, 7, `${id}-${niveau.n} : la 5e`));
   });
-  assert.equal(CORE.VERSION_CARTE, 19, "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 20, "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 19;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-6), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas");
+  assert.match(source, /const VERSION = 20;/, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-13, -7), ["D16", "E1", "L1", "L2", "F15", "M14"], "l'ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14)
 });
 
 test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre de la carte v3", () => {

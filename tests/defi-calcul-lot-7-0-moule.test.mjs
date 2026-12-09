@@ -113,8 +113,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
   // (Lot V2 : 29 — « Sommes jusqu'à 20 » (A1-2) devient « 10 + un chiffre », un seul saut
   // depuis 10 ; ses calculs qui passent 10 sont dans « Doubles et presque-doubles » (7 + 4,
   // 7 + 5) et « Passer 10 avec 9 et 8 », A1-7 et A1-8.)
+  // (Lot CP « Jusqu'à 20 » : 7 + 4 et 7 + 5 passent dans « Passer 10 avec 7 et 6 », A1-9 ;
+  // les presque-doubles, A1-7, n'ont plus de dessin à deux sauts.)
   assert.equal(niveaux.size, 29, [...niveaux].join(" "));
-  assert.ok(!niveaux.has("A1-2") && niveaux.has("A1-7") && niveaux.has("A1-8"));
+  assert.ok(!niveaux.has("A1-2") && !niveaux.has("A1-7") && niveaux.has("A1-8") && niveaux.has("A1-9"));
   assert.deepEqual(["A10-5", "A11-4", "A5-5"].filter(cle => !niveaux.has(cle)), []);
   assert.ok(!niveaux.has("A11-2") && !niveaux.has("A10-1") && !niveaux.has("A10-4"));
 });

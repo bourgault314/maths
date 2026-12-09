@@ -356,7 +356,31 @@
   // version 18, les places neuves à la suite). Le serveur refuse l'écriture
   // d'une page de version 18 (« version_min » 19) : elle couperait les
   // ceintures à six places et jetterait M11-3.
-  const VERSION = 19;
+  // Version 20 (lot « Jusqu'à 20 », 08/12/2026 ; choix de Gwenaël du 07/12,
+  // « une seule montée de version ») : des places neuves, AU BOUT de leur
+  // module — A1 9 (« Passer 10 avec 7 et 6 », CP, jouable), et, réservées
+  // (palier 0, jamais affichées), celles que la 3e et la seconde attendaient :
+  // L2 10 (« Factoriser : facteur commun et opposé », « Simplifier un
+  // quotient littéral »), F15 3 (« Fractions : les signes partout »), C2 5
+  // (« Calculs mélangés ») ; sept modules neufs à la fin — P5 (« Partager
+  // selon un ratio », 3e) et les six lignes de la seconde (X8 2, X9 2, R7 2,
+  // E2 4, L3 2, P6 4 : 16 places). `ceintures`, `paliers` et `quarts`
+  // passent de 9 à 10 places (l'étage 10, la seconde, encore sans étoile).
+  // Une progression de version 19 (ou plus ancienne) se relit SANS RIEN
+  // PERDRE : chaque place qu'elle avait garde ce qu'elle avait (les places
+  // réservées de la 3e aussi : le lot 3e-A les construit sans changer la
+  // version) ; seules les places au-delà des longueurs de la version 19 et
+  // les modules neufs repartent vides (viderNeuves19), et la sorte gardée
+  // d'un retour de « Doubles et presque-doubles » (A1-7) s'efface — ses
+  // sortes ont changé (7 + 4 et 7 + 5 sont partis dans A1-9). Les RANGS ne
+  // bougent pas (rangDe : les places neuves de la version 20 prennent les
+  // rangs d'après ceux de la version 19). La case de l'appareil change de
+  // clé, comme au lot 5e-A (CLE_STOCKAGE_19 : une page de version 19 restée
+  // ouverte écrit toujours dans la sienne, réunie à la neuve). Le serveur
+  // refuse l'écriture d'une page de version 19 (« version_min » 20) : elle
+  // couperait A1 à huit places (l'étoile neuve partirait) et les ceintures
+  // à neuf.
+  const VERSION = 20;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -367,8 +391,9 @@
   const VERSION_16 = 16;
   const VERSION_17 = 17;
   const VERSION_18 = 18;
+  const VERSION_19 = 19;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -378,8 +403,15 @@
   // L'ancienne case est relue et réunie à la neuve (rattacherAncienne) ;
   // elle n'est jamais retirée, sauf par « Effacer mon historique » et la
   // purge. Les versions d'après la 19 gardent la clé neuve (versionEnAvance).
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression";
+  // Lot « Jusqu'à 20 » (version 20) : la même chose une seconde fois — la
+  // case de la version 19 garde sa clé (CLE_STOCKAGE_19), la version 20 a la
+  // sienne, et les deux anciennes cases sont relues et réunies
+  // (rattacherAncienne).
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-20";
+  const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
+  // Les anciennes cases, de la plus récente à la plus ancienne.
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -400,7 +432,31 @@
   // F10 2, P3 3, P4 4) ; cinq modules neufs à la fin (E1 6, L1 4, L2 8,
   // F15 2, M14 1). L'ordre des codes ne change pas : les neufs viennent
   // après D16.
+  // Lot « Jusqu'à 20 » (version 20) : A1 9, C2 5, L2 10, F15 3 (une place
+  // de plus au bout, ou deux) ; sept modules neufs à la fin (P5 1, X8 2,
+  // X9 2, R7 2, E2 4, L3 2, P6 4).
   const NIVEAUX = Object.freeze({
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
+    P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
+    X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2,
+    // Lot « la 6e complète » (version 15) : un module neuf, à la fin.
+    D16: 1,
+    // Lot 5e-A (version 19) : les modules neufs du collège, à la fin.
+    E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
+    // Lot « Jusqu'à 20 » (version 20) : le ratio de la 3e, puis les six
+    // lignes de la seconde, à la fin.
+    P5: 1, X8: 2, X9: 2, R7: 2, E2: 4, L3: 2, P6: 4
+  });
+  const CODES = Object.freeze(Object.keys(NIVEAUX));
+  // La table de la version 19, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
+  // à relire une copie d'avant le lot « Jusqu'à 20 » (viderNeuves19). Elle
+  // ne suit PAS la carte si celle-ci change plus tard.
+  const NIVEAUX_19 = Object.freeze({
     A1: 8, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
     M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
     C1: 3, C3: 3, C4: 2,
@@ -409,12 +465,10 @@
     D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
     P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
     X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 4, C5: 2,
-    // Lot « la 6e complète » (version 15) : un module neuf, à la fin.
     D16: 1,
-    // Lot 5e-A (version 19) : les modules neufs du collège, à la fin.
     E1: 6, L1: 4, L2: 8, F15: 2, M14: 1
   });
-  const CODES = Object.freeze(Object.keys(NIVEAUX));
+  const CODES_19 = Object.freeze(Object.keys(NIVEAUX_19));
   // La table de la version 18, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
   // à relire une copie d'avant le lot 5e-A (viderNeuves18). Elle ne suit
   // PAS la carte si celle-ci change plus tard.
@@ -509,8 +563,13 @@
     let rang = 0;
     CODES_18.forEach(id => { debut[id] = rang; rang += NIVEAUX_18[id] - (NEUVES_16[id] ? NEUVES_16[id].length : 0); });
     Object.keys(NEUVES_16).forEach(id => NEUVES_16[id].forEach(i => { neuves[`${id}-${i + 1}`] = rang; rang += 1; }));
+    CODES_19.forEach(id => {
+      for (let n = (NIVEAUX_18[id] || 0) + 1; n <= NIVEAUX_19[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
+    // (Lot « Jusqu'à 20 », version 20 : les places neuves après celles de la
+    // version 19, module après module, dans l'ordre des codes — A1-9 d'abord.)
     CODES.forEach(id => {
-      for (let n = (NIVEAUX_18[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+      for (let n = (NIVEAUX_19[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
@@ -691,7 +750,9 @@
     // (Lot K1b : six étages, six ceintures à gagner.)
     // (Lot 5e-A : neuf étages déclarés, neuf places ; un étage sans étoile
     // ne se montre pas et sa ceinture ne se gagne pas.)
-    ceintures: Object.freeze({nombre: 9, quarts: 4, barrettes: 3})
+    // (Lot « Jusqu'à 20 », version 20 : dix places — l'étage 10, la seconde,
+    // réservé ; il n'a pas encore d'étoile, il ne se montre pas.)
+    ceintures: Object.freeze({nombre: 10, quarts: 4, barrettes: 3})
   });
 
   // Le plan de la séance en cours, `seance.p` : cinq nombres. Plus aucun
@@ -1538,6 +1599,44 @@
       }
     });
   }
+  // Lot « Jusqu'à 20 » (version 20) : ce qu'une copie de version 19 ou plus
+  // ancienne ne pouvait pas écrire repart vide — les modules neufs (P5, X8,
+  // X9, R7, E2, L3, P6) et, dans chaque ligne, les places au-delà de sa
+  // longueur de la version 19 (A1-9, C2-5, L2-9 et L2-10, F15-3). Toutes les
+  // autres places gardent tout, réservées comprises (le lot 3e-A construit
+  // des étoiles de la 3e en version 19). (« Doubles et presque-doubles »
+  // perd 7 + 4 et 7 + 5 : le numéro de leur sorte reste, vide, dans le
+  // noyau — SORTES_FIGEES ; rien à effacer ici.)
+  function viderNeuves19(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_19, id)) { delete parcours.modules[id]; return; }
+      const ligne = parcours.modules[id];
+      const vide = moduleVide(id);
+      for (let i = NIVEAUX_19[id]; i < NIVEAUX[id]; i += 1) {
+        Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; });
+      }
+    });
+  }
+  // Lot « Jusqu'à 20 » — G9, la ceinture qui se remplit ne recule pas : le
+  // CP passe de 20 à 21 étoiles (« Passer 10 avec 7 et 6 »). Un élève qui
+  // remplissait la ceinture du CP (pas encore gagnée) garde le remplissage
+  // qu'il voyait sur les 20 étoiles de la version 17 à 19 (5 étoiles : un
+  // quart ; 10 : deux ; 15 : trois) — sinon 5 sur 21 n'en ferait aucun. Le
+  // compte, lui, dit toujours vrai (« 15 étoiles sur 21 ») ; une ceinture ne
+  // se gagne que par ses étoiles. (Le lot V2 et le lot 5e-A ne gardaient
+  // rien : leurs copies, d'avant la version 17, avaient un autre CP.)
+  const CP_19 = Object.freeze(["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3", "A10-1", "M1-1",
+    "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4"]);
+  function garderQuartsDuCP19(parcours) {
+    if (parcours.ceintures[0]) return;
+    const tenues = CP_19.filter(cle => {
+      const [id, numero] = cle.split("-");
+      return tenue(ligneDe(parcours, id), Number(numero) - 1);
+    }).length;
+    if (tenues >= CP_19.length) return;
+    const vu = Math.floor(SEUILS.ceintures.quarts * tenues / CP_19.length);
+    parcours.quarts[0] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[0], vu));
+  }
   // (Une progression ne porte que les modules touchés : un module absent est
   // vide.)
   function viderNeuves15(parcours) {
@@ -1578,7 +1677,9 @@
     // (Lot V2 : les étoiles neuves et les sortes des étoiles coupées.)
     if (lue < VERSION_17) viderNeuves16(parcours);
     // (Lot 5e-A : les places et les modules neufs du collège.)
-    if (lue < VERSION) viderNeuves18(parcours);
+    if (lue < VERSION_19) viderNeuves18(parcours);
+    // (Lot « Jusqu'à 20 » : les places et les modules neufs de la version 20.)
+    if (lue < VERSION) viderNeuves19(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1611,6 +1712,8 @@
     parcours.ceintures = normaliserDates(brut.ceintures, SEUILS.ceintures.nombre);
     parcours.paliers = normaliserDates(brut.paliers, SEUILS.ceintures.nombre);
     parcours.quarts = normaliserListe(brut.quarts, SEUILS.ceintures.nombre, SEUILS.ceintures.quarts - 1);
+    // (Lot « Jusqu'à 20 » : la ceinture du CP ne recule pas, G9.)
+    if (lue >= VERSION_17 && lue < VERSION) garderQuartsDuCP19(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -3820,7 +3923,8 @@
   }
 
   // La clé de la case d'un code (ou de l'appareil, sans code). `base` : la
-  // clé neuve (par défaut) ou celle des versions 12 à 18 (CLE_STOCKAGE_18).
+  // clé neuve (par défaut) ou une ancienne — celle de la version 19
+  // (CLE_STOCKAGE_19), celle des versions 12 à 18 (CLE_STOCKAGE_18).
   function cleStockage(code, stockage, base) {
     const racine = base || CLE_STOCKAGE;
     const propre = normaliserCode(code || "");
@@ -3841,9 +3945,15 @@
   // change pas, rien n'est à refaire (caseAncienne) ; une page de version 18
   // écrit toujours toute sa progression, une réunion plus tard rattrape
   // donc tout ce qu'une écriture glissée entre deux aurait apporté.
+  // Lot « Jusqu'à 20 » (version 20) : les DEUX anciennes cases, celle de la
+  // version 19 puis celle des versions 12 à 18, chacune réunie de la même
+  // façon (rattacherUneAncienne).
   const anciennesReunies = new Map();
-  function rattacherAncienne(stockage, code, parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
-    const cle = cleStockage(code, stockage, CLE_STOCKAGE_18);
+  function rattacherAncienne(stockage, code, parcours, options = {}) {
+    return CLES_ANCIENNES.reduce((p, base) => rattacherUneAncienne(stockage, code, p, base, options), parcours);
+  }
+  function rattacherUneAncienne(stockage, code, parcours, base, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+    const cle = cleStockage(code, stockage, base);
     let brut = null;
     try {
       brut = stockage ? stockage.getItem(cle) : null;
@@ -4010,11 +4120,16 @@
   // Correctif 5e-A : aussi quand l'ancienne case (la clé des versions 12 à
   // 18) a changé depuis la dernière réunion — une page de version 18 restée
   // ouverte y a rangé quelque chose.
+  // (Lot « Jusqu'à 20 » : les deux anciennes cases, celle de la version 19
+  // et celle des versions 12 à 18.)
   function caseAncienne(stockage, code) {
     try {
-      const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
-      const brut18 = stockage ? stockage.getItem(cle18) || "" : "";
-      if (brut18 && anciennesReunies.get(cle18) !== brut18) return true;
+      const changee = CLES_ANCIENNES.some(base => {
+        const cle = cleStockage(code, stockage, base);
+        const brut = stockage ? stockage.getItem(cle) || "" : "";
+        return Boolean(brut) && anciennesReunies.get(cle) !== brut;
+      });
+      if (changee) return true;
     } catch (_) {}
     try {
       const brut = stockage && stockage.getItem(cleStockage(code, stockage));
@@ -4037,7 +4152,8 @@
     try {
       if (stockage) {
         const cle = cleStockage(code, stockage);
-        const cle18 = cleStockage(code, stockage, CLE_STOCKAGE_18);
+        // (Lot « Jusqu'à 20 » : les deux anciennes cases.)
+        const anciennes = CLES_ANCIENNES.map(base => cleStockage(code, stockage, base));
         if (codeValide(normaliserCode(code || ""))) {
           stockage.removeItem(cle);
         } else {
@@ -4049,11 +4165,13 @@
               return 0;
             }
           };
-          const epoque = Math.max(epoqueDe(stockage.getItem(cle)), epoqueDe(stockage.getItem(cle18)));
+          const epoque = Math.max(epoqueDe(stockage.getItem(cle)), ...anciennes.map(ancienne => epoqueDe(stockage.getItem(ancienne))));
           stockage.setItem(cle, JSON.stringify(Object.assign(creerParcours(), {epoque: Math.min(1000000, epoque + 1)})));
         }
-        stockage.removeItem(cle18);
-        anciennesReunies.delete(cle18);
+        anciennes.forEach(ancienne => {
+          stockage.removeItem(ancienne);
+          anciennesReunies.delete(ancienne);
+        });
       }
       return true;
     } catch (_) {
@@ -4156,7 +4274,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
-        stockage.removeItem(CLE_STOCKAGE_18 + ":" + empreinte);
+        CLES_ANCIENNES.forEach(base => stockage.removeItem(base + ":" + empreinte));
         retirees += 1;
       });
     } catch (_) {}
@@ -5277,6 +5395,8 @@
     VERSION_17,
     VERSION_18,
     NIVEAUX_18,
+    VERSION_19,
+    NIVEAUX_19,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -5284,6 +5404,7 @@
     COMPTEURS_K1B: Object.freeze({heriteMax: COMPTEUR_HERITE_MAX, joue: COMPTEUR_JOUE}),
     CLE_STOCKAGE,
     CLE_STOCKAGE_18,
+    CLE_STOCKAGE_19,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

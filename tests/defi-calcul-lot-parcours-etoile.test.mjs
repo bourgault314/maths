@@ -214,10 +214,13 @@ test("après un « Je tente » raté, le cas des calculs ratés passe devant", (
 
 // L'entraînement : la même suite de 8 calculs ne revient pas plus de 2 fois
 // sur 40 (avant : jusqu'à 25 fois). Exception : Doubles jusqu'à 10 (dix
-// doubles en tout, la leçon en prend deux) — 5 au plus.
+// doubles en tout, la leçon en prend deux) — 5 au plus ; et, depuis le lot
+// CP « Jusqu'à 20 » (08/12), Doubles et presque-doubles : 12 calculs (7 + 4
+// et 7 + 5 sont partis dans « Passer 10 avec 7 et 6 »), la leçon en prend
+// trois — 4 au plus.
 const SUITES = ["F1-4", "P1-4", "F1-1", "M1-1", "M1-2", "M1-8", "F1-3", "M10-3", "M1-7", "M13-3", "M4-9", "D8-1", "F1-2", "A1-7", "M9-2",
   "A1-6", "A1-2", "M8-1", "M5-2", "F6-1", "X2-2", "X2-1", "X4-1"];
-const SUITES_EXCEPTIONS = {"M1-1": 5};
+const SUITES_EXCEPTIONS = {"M1-1": 5, "A1-7": 4};
 test("l'entraînement change d'ordre : « du plus facile au plus dur » par paquets", () => {
   for (const cle of SUITES) {
     const t = CORE.niveauDe(cle);
@@ -300,9 +303,9 @@ test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les
   assert.match(PAGE, /PARCOURS\.estPremierRetour\(/);
   assert.match(PAGE, /On te montre, puis tu essaies chaque cas\./);
   assert.doesNotMatch(PAGE, /On te montre, puis tu t’entraînes\./);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261208-1/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261208-1/);
-  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables)$|^lot defi-conversions-lot-5-serveur$/m, "VERSION du lot");
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261208-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261208-2/);
+  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20)$|^lot defi-conversions-lot-5-serveur$/m, "VERSION du lot");
   // Les copies du professeur.
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(readFileSync(new URL(`../_serveur/public/prof/${f}`, import.meta.url), "utf8"),

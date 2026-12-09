@@ -62,9 +62,9 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
   assert.ok(CORE.CEINTURES.every(c => Object.isFrozen(c) && Object.isFrozen(c.couleurs)));
   // Une ceinture par étage, dans l'ordre : la ceinture n se gagne à l'étage n.
   assert.equal(CORE.CEINTURES.length, CORE.PALIERS.length + 1);
-  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers, P.SEUILS.seance.etagesMax], [9, 8, 8]); // (lot 4e-A1 : la 4e, cachée, se règle ; lot « ouvrir la 4e » : la 4e par défaut) // (lot 5e-A : neuf places, la 5e au plus ; lot « le jour validé » : la 5e par défaut)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [20, 26, 23, 34, 43, 24] /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
-  assert.equal(CORE.ORDRE.length, 232); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot V2 : dix-huit de plus, 151 avant) // (lot 5e-C2b : trois de plus)
+  assert.deepEqual([P.SEUILS.ceintures.nombre, P.SEUILS.seance.paliers, P.SEUILS.seance.etagesMax], [10, 8, 8]); // (lot CP « Jusqu’à 20 » : dix places dans la progression, la seconde) // (lot 4e-A1 : la 4e, cachée, se règle ; lot « ouvrir la 4e » : la 4e par défaut) // (lot 5e-A : neuf places, la 5e au plus ; lot « le jour validé » : la 5e par défaut)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => duEtage(n).length), [21, 26, 23, 34, 43, 24] /* (lot CP « Jusqu’à 20 » : A1-9) */ /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
+  assert.equal(CORE.ORDRE.length, 233); // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot V2 : dix-huit de plus, 151 avant) // (lot 5e-C2b : trois de plus)
   assert.deepEqual(CARTE.modules.flatMap(m => m.paliers).filter(Boolean).sort(), CORE.ORDRE.map(etageDe).sort(), "la carte donnée au moteur porte les mêmes étages");
   // Les trois étages du haut n'ont pas changé de contenu : seuls leurs numéros (2, 3, 4 → 4, 5, 6).
   const AVANT = require("./defi-calcul-lot-K1b-version-12.json").carte.etages;
@@ -77,12 +77,12 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
   const neuves = ["A10-4", "A10-5", "A11-4", "A2-6", "A3-5", "A5-5", "M1-7", "M1-8", "M1-9"];
   const neuvesV2 = CORE.NEUVES_V2.filter(cle => cle !== "P1-4" && cle !== "F1-4");
   assert.equal(CORE.NEUVES_V2.length, 18);
-  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves, ...neuvesV2]));
+  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves, ...neuvesV2, "A1-9"])); // (lot CP « Jusqu’à 20 » : A1-9)
 });
 
 test("l'ordre des trois premiers étages est celui de LA-COUPE : la moitié du bas d'une étoile coupée toujours avant celle du haut", () => {
   // (Lot V2 « les étoiles coupées » : chaque étoile neuve juste après celle d'où elle vient.)
-  assert.deepEqual(duEtage(1), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "A1-7", "A1-8", "A1-3", "A10-1", "M1-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4"]);
+  assert.deepEqual(duEtage(1), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3", "A10-1", "A2-1", /* (lot CP « Jusqu’à 20 ») */ "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4"]);
   assert.deepEqual(duEtage(2), ["A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1"]);
   assert.deepEqual(duEtage(3), ["A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2"]);
   // Dans l'ordre de la carte, les étages se suivent sans se mêler.
@@ -103,10 +103,10 @@ test("l'ordre des trois premiers étages est celui de LA-COUPE : la moitié du b
 test("les lignes : 37, quatre au CP, sept au CE1, six au CE2 ; leurs noms d'élève ; 2 à 5 étoiles", () => {
   const lignes = n => CARTE.lignes.filter(l => l.etage === n).map(l => [espaces(l.nom), l.cles.join(" ")]);
   assert.deepEqual(lignes(1), [
-    ["Jusqu’à 20", "A1-1 A1-4 A1-5 A1-6 A1-2 A1-7 A1-8 A1-3"],
+    ["Jusqu’à 20", "A1-1 A1-4 A1-5 A1-6 A1-2 M1-1 A1-7 A1-8 A1-9 A1-3"], // (lot CP « Jusqu’à 20 »)
     ["J’additionne", "A10-1 A10-2 A4-1 A4-2 A5-1"],
     ["Dizaines et compléments", "A2-1 A11-2 A3-1"],
-    ["Doubles et moitiés", "M1-1 M1-2 M1-10 M1-4"]]);
+    ["Doubles et moitiés", "M1-2 M1-10 M1-4"]]);
   assert.deepEqual(lignes(2), [
     ["J’additionne", "A10-4 A10-5 A4-3"],
     ["Je soustrais", "A11-1 A11-4 A7-1"],
@@ -128,13 +128,15 @@ test("les lignes : 37, quatre au CP, sept au CE1, six au CE2 ; leurs noms d'él�
   [1, 2, 3, 4, 5, 6].forEach(n => { const noms = CARTE.lignes.filter(l => l.etage === n).map(l => l.nom); assert.equal(new Set(noms).size, noms.length, `étage ${n}`); });
   assert.deepEqual(CARTE.lignes.flatMap(l => l.cles).sort(), [...CORE.ORDRE].sort());
   // (Lot V2 : jusqu'à 9 étoiles — « Les tables » du CE1 ; la ligne passe à la ligne au téléphone.)
-  CARTE.lignes.filter(l => l.etage <= 3).forEach(l => assert.ok(l.cles.length >= 2 && l.cles.length <= 9, `${l.nom} : ${l.cles.length} étoiles`));
+  CARTE.lignes.filter(l => l.etage <= 3).forEach(l => assert.ok(l.cles.length >= 2 && l.cles.length <= 10, `${l.nom} : ${l.cles.length} étoiles`)); // (lot CP « Jusqu’à 20 » : dix étoiles dans « Jusqu’à 20 »)
 });
 
 test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a quatre étoiles à gagner au CP", () => {
   // (Lot V2 : douze — rien de neuf ; les étoiles neuves suivent leur ligne.)
   assert.deepEqual(Object.assign({}, CARTE.dabord), {
     "A10-2": "A2-1", "A5-1": "A3-1",
+    // (Lot CP « Jusqu'à 20 » : « Doubles jusqu'à 10 » a quitté la ligne des moitiés ; « Moitiés jusqu'à 20 » l'attend.)
+    "M1-2": "M1-1",
     "A10-5": "A2-6", "A11-4": "A2-6", "A5-5": "A3-5",
     "M12-1": "M3-2", "F8-3": "F5-1", "F9-2": "F6-2", "F3-3": "D8-1", "M13-3": "D8-3", "D9-1": "D8-3",
     // (Lot « la 6e complète » : « Décimal × décimal » demande « 0,1 et 1/10 ».)
@@ -142,9 +144,10 @@ test("les liens « d'abord » : onze, cinq dans les bases ; un élève neuf a qu
   // Passer la dizaine demande le complément à la dizaine de la même taille ; ajouter 9, d'ajouter des dizaines.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
   // (Lot P1 : tout est ouvert dès le premier jour.)
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 20], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 24], [7, true, 29], [8, true, 33]]); // (lot 5e-A : M11-3 ; lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e)
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total]), [[1, true, 21], [2, true, 26], [3, true, 23], [4, true, 34], [5, true, 43], [6, true, 24], [7, true, 29], [8, true, 33]]); // (lot 5e-A : M11-3 ; lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e)
   const aGagner = carte.etages[0].lignes.flatMap(l => l.etoiles).filter(e => e.etat === "aGagner").map(e => e.cle);
-  assert.deepEqual(aGagner, ["A1-1", "A10-1", "A2-1", "M1-1"], "la première étoile de chaque ligne");
+  // (Lot CP « Jusqu’à 20 » : « Doubles jusqu’à 10 » attend « 10 + un chiffre », et « Moitiés jusqu’à 20 » l’attend.)
+  assert.deepEqual(aGagner, ["A1-1", "A10-1", "A2-1"], "la première étoile de chaque ligne");
   // Le réglage du professeur : la carte s'arrête à son étage.
   [1, 2, 3, 4, 5, 6].forEach(n => assert.deepEqual(P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J, palier: n}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6].slice(0, n), `réglé jusqu'à l'étage ${n}`));
 });
@@ -377,7 +380,7 @@ test("une ceinture fermée : blanche dedans, un pointillé de 2 dans la couleur 
 test("le professeur et Mon espace : six étages dans les comptes, la ceinture portée de 0 à 6", () => {
   const p0 = P.creerParcours();
   const compte = P.compter(p0, CARTE);
-  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 20], [2, 26], [3, 23], [4, 34], [5, 43], [6, 24], [7, 29], [8, 33]]); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B2 : onze de plus en 4e) (lot 4e-B1 : huit de plus en 4e) // (lot 4e-A2 : sept de plus en 4e) // (lot 4e-A1 : la 4e, comptée, cachée sur la carte) // (lot 5e-C2b : trois de plus) // (lot 5e-B2 : cinq de plus) // (lot 5e-B1 : huit de plus ; lot 5e-A : M11-3 en 6e ; lot 5e-A2 : la 5e, comptée, cachée sur la carte tant qu'elle n'est pas ouverte)
+  assert.deepEqual(compte.paliers.map(x => [x.palier, x.total]), [[1, 21], [2, 26], [3, 23], [4, 34], [5, 43], [6, 24], [7, 29], [8, 33]]); // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B2 : onze de plus en 4e) (lot 4e-B1 : huit de plus en 4e) // (lot 4e-A2 : sept de plus en 4e) // (lot 4e-A1 : la 4e, comptée, cachée sur la carte) // (lot 5e-C2b : trois de plus) // (lot 5e-B2 : cinq de plus) // (lot 5e-B1 : huit de plus ; lot 5e-A : M11-3 en 6e ; lot 5e-A2 : la 5e, comptée, cachée sur la carte tant qu'elle n'est pas ouverte)
   // Les ceintures gagnées une à une : la portée monte de 0 à 6, la prochaine suit, « fini » à la sixième.
   // (Lot « le jour validé » : réglé jusqu'à la 6e — par défaut, la 5e suit.)
   for (let gagnees = 0; gagnees <= 6; gagnees += 1) {
@@ -387,7 +390,7 @@ test("le professeur et Mon espace : six étages dans les comptes, la ceinture po
     assert.deepEqual([c.porte, c.prochaine, c.fini], [gagnees, gagnees < 6 ? gagnees + 1 : null, gagnees === 6], `${gagnees} ceintures`);
     const r = P.resumeProf(P.normaliserParcours(p, {aujourdhui: J}), CARTE, J);
     assert.equal(r.ceintures.porte, gagnees);
-    assert.equal(r.ceintures.dates.length, 9); // (lot 5e-A : neuf places)
+    assert.equal(r.ceintures.dates.length, 10); // (lot 5e-A : neuf places ; lot CP « Jusqu’à 20 » : dix)
     assert.ok(CORE.CEINTURES[r.ceintures.porte], "la ceinture portée a un nom et un dessin");
   }
   // Réglé jusqu'au CE2 : trois ceintures à gagner, pas une de plus.

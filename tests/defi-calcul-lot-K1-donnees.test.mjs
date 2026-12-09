@@ -73,12 +73,12 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
   // six places) et les listes par étoile de six modules allongées. La reprise d'une progression
   // de version 12 : tests/defi-calcul-lot-K1b-donnees.test.mjs.
   assert.deepEqual(P.creerParcours(), {
-    version: 19, epoque: 0, prenom: "", modules: {},
+    version: 20, epoque: 0, prenom: "", modules: {},
     // (Correctif K1 : `parts`, ce que chaque onglet a fait dans la séance ouverte ; `j` en est la somme.)
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],
     journal: {calculs: [], justes: [], nouveautes: [], prouvees: [], rouges: [], minutes: [], numero: [], seuls: [], seulsJustes: [], tests: [], testsRates: []},
-    jours: [], ceintures: [null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0], rates: []
+    jours: [], ceintures: [null, null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rates: [] // (lot CP « Jusqu’à 20 » : dix places, la seconde)
   });
   assert.deepEqual(P.PLAN, {ouverte: 0, minutes: 1, obligatoire: 2, paquet: 3, commences: 4});
   assert.deepEqual(P.JOURNAL, ["calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero", "seuls", "seulsJustes", "tests", "testsRates"]);
@@ -86,14 +86,15 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
   assert.deepEqual(Object.keys(p.modules), ["A1"]);
   // (Lot P1 : gagnée du premier coup, boîte 4 — de retour dans 7 jours, solide dès le gain.)
   // (Lot V2 : A1 a huit étoiles.)
-  const z = Array(7).fill(0);
-  const n = Array(7).fill(null);
+  // (Lot CP « Jusqu'à 20 » : neuf.)
+  const z = Array(8).fill(0);
+  const n = Array(8).fill(null);
   assert.deepEqual(p.modules.A1, {vu: MERCREDI, b: [4, ...z], e: [plus(MERCREDI, 7), ...n], a: [0, ...z], x: [0, ...z], r: [0, ...z], q: [null, ...n],
     pe: [0, ...z], d: [MERCREDI, ...n], s: [MERCREDI, ...n], ar: [0, ...z], g: [CORE.tourDeRetour("A1-1"), ...z], // (lot « les retours » : le compteur calé au début d’un tour)
     // (Lot « deux appareils », version 16 : le dernier geste réglé — gagnée ce jour-là, rang 0.)
     w: [(P.indexDuJour(MERCREDI) + 1) * 5, ...z], c: {}});
   // Un module qui entre prend sa place dans l'ordre des codes : le même parcours s'écrit toujours avec le même JSON.
-  const q = tenter(tenter(P.creerParcours(), "M1", 1, MERCREDI, false), "A1", 1, MERCREDI, false);
+  const q = tenter(tenter(P.creerParcours(), "M1", 3, MERCREDI, false), "A1", 1, MERCREDI, false); // (lot CP « Jusqu’à 20 » : M1-3, ouverte d’emblée)
   assert.deepEqual(Object.keys(q.modules), ["A1", "M1"]);
   // Les 75 codes et leurs niveaux sont ceux du noyau (lot « la 6e complète » : D16 ; les niveaux
   // encore réservés d'un module ouvert, `enReserve`, ont leur place dans le format).
@@ -103,7 +104,7 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
 
 test("normaliserParcours : idempotente, et sourde à ce qu'elle ne connaît pas", () => {
   const complet = parcoursComplet();
-  assert.equal(complet.version, 19);
+  assert.equal(complet.version, 20);
   assert.deepEqual(P.normaliserParcours(complet, {aujourdhui: "2026-11-25"}), complet);
   const bruit = JSON.parse(JSON.stringify(complet));
   Object.assign(bruit, {inconnu: 1, texte: "trop dur", reponses: [73]});
@@ -163,8 +164,8 @@ test("la référence tient dans ce que le serveur accepte, et ne porte que des c
   // plus d'identifiants d'essai `es`.)
   // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles de plus, au bout de six lignes —
   // aucune clé de plus, 1 159 octets de plus dans la référence complète, 1 224 au pire.)
-  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2191, octets: 39379}); // (lot V3 : `rates`)
-  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2191, octets: 44105});
+  assert.deepEqual(mesure({entier: true, causes: 12}), {cles: 2380, octets: 42332}); // (lot V3 : `rates`)
+  assert.deepEqual(mesure({pire: true, causes: 12}), {cles: 2380, octets: 47125});
   // Les listes ne comptent pas comme des clés : une case par étoile ne coûte rien.
   assert.equal(P.mesurer({b: [1, 2, 3, 4, 5], e: [null, null]}).cles, 2);
 });
@@ -174,7 +175,7 @@ test("le serveur : les clés du moteur, version_min 18 (lot V2 « les étoiles c
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
   const declarees = [...bloc.match(/'cles' => \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.deepEqual([...declarees].sort(), [...CLES_DECLAREES].sort(), "lib/applis.php et le moteur déclarent les mêmes clés");
-  assert.match(bloc, /'version_min' => 19,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 20,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.match(bloc, /'version_max' => 999,/);
   assert.match(bloc, /'version_sans_declaration' => 11,/, "une page qui ne dit pas sa version en lisant vaut au plus la version 11 (B1)");
   const listes = bloc.slice(bloc.indexOf("'listes' => ["));
@@ -199,12 +200,13 @@ test("le rangement par code : une case par code, sous une empreinte, sans préno
   assert.equal(P.sauver(stockage, avecPrenom, ""), true);
   const cle = P.cleStockage("7K3M9P", stockage);
   // (Correctif 5e-A : la version 19 range sa case sous une clé à elle, « progression » ; « parcours » est celle des versions 12 à 18.)
-  assert.match(cle, /^mathsgo-defi-calcul-progression:[0-9a-f]{16}$/);
-  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression");
+  // (Lot CP « Jusqu'à 20 » : la version 20 a la sienne, « progression-20 ».)
+  assert.match(cle, /^mathsgo-defi-calcul-progression-20:[0-9a-f]{16}$/);
+  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression-20");
   assert.equal(P.clesRevelentUnCode(stockage), false, "aucune clé ne laisse lire un code");
   assert.ok(stockage.cles().every(k => k.startsWith("mathsgo-defi-calcul-")), "rien n'est écrit dans les cases de Défi tables");
   assert.equal(JSON.parse(stockage.brut(cle)).prenom, "", "sous un code, jamais de prénom dans la case");
-  assert.equal(JSON.parse(stockage.brut(cle)).version, 19);
+  assert.equal(JSON.parse(stockage.brut(cle)).version, 20);
   assert.equal(P.charger(stockage, "").prenom, "Léa");
   assert.deepEqual(P.charger(stockage, "7K3M9P").modules.A1.b.slice(0, 3), [4, 0, 0]);
   assert.deepEqual(P.charger(stockage, "ABCDEF"), P.creerParcours(), "un autre code a sa propre case, vide");
@@ -236,7 +238,7 @@ test("le rangement par code : une case par code, sous une empreinte, sans préno
 
 test("le journal d'une séance : onze nombres, le numéro porte son rang et son identité ; -1 pour ce qui n'est pas connu", () => {
   let p = tenterApresRate(tenterApresRate(P.creerParcours(), "A1", 1, plus(LUNDI, -1), false), "A10", 1, plus(LUNDI, -1), false);
-  p = seance(p, LUNDI, {alea: .4242, secondes: 185, juste: c => c.module === "A1", etoile: ["M1", 1]});
+  p = seance(p, LUNDI, {alea: .4242, secondes: 185, juste: c => c.module === "A1", etoile: ["M1", 3]}); // (lot CP « Jusqu’à 20 » : M1-1 attend maintenant A1-2 ; M1-3, la première de sa ligne au CE1)
   // (Lot P1, la règle B : « rouges » 0. Lot correctif du 29/11 : les deux calculs de A10 faux, l'étoile part
   // tout de suite — une étoile perdue, « rouges » 1.)
   assert.deepEqual(P.JOURNAL.map(champ => p.journal[champ][0]), [3, 1, 0, 1, 1, 3, 10000 + 4242, 0, 0, 0, 0]);
