@@ -98,7 +98,9 @@ test("× 0 dans les tables (Table de 2, M4-3 depuis le lot V2) : 7 × 0, 0 × 7 
   zeros.forEach(c => {
     assert.equal(c.reponse, 0);
     assert.doesNotMatch(espaces(c.texte), /^0 × □/);
-    assert.equal(CORE.aideDe(c), null);
+    // (Lot « bande à trous », choix de Gwenaël du 09/12 : l'aide est la bande
+    // de 0, ou la case 0 × n, à trouver — testé à son lot.)
+    assert.ok(CORE.aideDe(c).trous, espaces(c.texte));
     assert.equal(CORE.imageDe(c).outil, "bande");
   });
   assert.equal(CORE.nouveauteDe(zeros[0], "M4-3"), null, "pas d'annonce");
@@ -241,8 +243,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261209-3/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261209-3/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261209-4/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261209-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

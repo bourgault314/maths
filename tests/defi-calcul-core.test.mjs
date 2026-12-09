@@ -1319,7 +1319,11 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       }
       // Lot 6 « programmes 2 » : les × 0 de M4-1 n'ont pas d'aide (la bande
       // de 0 écrirait la réponse) ; la correction, la bande.
+      // Lot « bande à trous » : dans les six étoiles des tables (M4-3 à
+      // M4-8), le × 0 a pour aide la bande de 0 (n × 0) ou la case 0 × n à trouver (choix de Gwenaël,
+      // 09/12) ; son test le vérifie.
       if (c.module === "M4" && c.donnees.p === 0) {
+        if (/^M4-[3-8]$/.test(cle)) { assert.ok(aide && aide.trous && (aide.table === 0 || aide.cherche === 0), `${cle} : ${c.texte}`); return; }
         assert.equal(aide, null, `${cle} : ${c.texte}`);
         assert.equal(CORE.imageDe(c).outil, "bande");
         return;

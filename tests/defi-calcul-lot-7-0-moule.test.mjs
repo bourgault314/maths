@@ -66,6 +66,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot « plages de tête » : « 2/5 + 3/7 = □/35 », le dénominateur
         // donné de « Dénominateurs plus grands », se joue comme
         // « Dénominateurs différents » — les deux conversions.)
+        // (Lot « bande à trous » : la bande des tables se remplit case par
+        // case, plusieurs lignes — testé à son lot.)
+        if (aide && aide.trous) return;
         if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;

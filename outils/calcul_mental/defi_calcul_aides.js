@@ -1908,8 +1908,39 @@
   // la bande se range sur deux lignes (× 0 à × 5, × 6 à × 10) : des cases
   // deux fois plus larges, des nombres deux fois plus grands (avant : des
   // chiffres d'environ 6 px, et de la place libre dessous).
+  // Lot « la bande à trous » (09/12/2026, planche JT-4) : `trous` — seules
+  // les cases `ecrites` (0, ou la bande de 0), les `reperes` (5 ×, 10 ×, en
+  // bleu) et les `trouvees` (remplies par l'élève, en vert) portent leur
+  // nombre ; la case `cherche` est bleue (« ? ») ; les autres, un tiret
+  // gris. Les sauts se dessinent entre deux cases écrites, et `saut` (celui
+  // à faire) en bleu. `fini` : la case cherchée est trouvée (en vert).
+  function etatTrou(o, k) {
+    if (k === o.cherche) return o.fini ? "trouve" : "cherche";
+    if ((o.trouvees || []).includes(k)) return "trouve";
+    if ((o.reperes || []).includes(k)) return "repere";
+    if ((o.ecrites || []).includes(k)) return "ecrite";
+    return "vide";
+  }
+  const TROU_FOND = {trouve: "#e5f7eb", repere: "#eaf2ff", cherche: "#f2f7ff", vide: "#f6f8fa", ecrite: "#fff"};
+  const TROU_BORD = {trouve: "#147447", repere: "#0755b8", cherche: "#0755b8", vide: "#b8c6d3", ecrite: "#143451"};
+  const TROU_ENCRE = {trouve: "#147447", repere: "#0755b8", cherche: "#0755b8", vide: "#8a9bab", ecrite: "#143451"};
+  // Une case de la bande à trous : {etat, texte, fond, bord, encre, epais}.
+  function caseTrou(o, k) {
+    const etat = etatTrou(o, k);
+    const texte = etat === "vide" ? "—" : etat === "cherche" ? "?" : nombre(k * o.table);
+    return {etat, texte, fond: TROU_FOND[etat], bord: TROU_BORD[etat], encre: TROU_ENCRE[etat], epais: etat !== "vide" && etat !== "ecrite"};
+  }
+  // Le saut de k à k + 1 : « fait » (deux cases écrites), « suivant » (à
+  // faire, en bleu) ou rien.
+  function sautTrou(o, k) {
+    if (o.saut === k && !o.fini) return "suivant";
+    const vu = j => !["vide", "cherche"].includes(etatTrou(o, j));
+    return vu(k) && vu(k + 1) ? "fait" : null;
+  }
+
   function bandeTable(o) {
     if (o.deuxLignes) return bandeDeuxLignes(o);
+    if (o.trous) return bandeTrous(o);
     const {largeur: W, gauche, droite, haut, rang: R} = BANDE;
     const w = (droite - gauche) / 11;
     const H = haut + R + 44;
@@ -1944,7 +1975,37 @@
     return s + "</svg>";
   }
 
+  // La bande à trous sur une ligne (ordinateur, tablette).
+  function bandeTrous(o) {
+    const {largeur: W, gauche, droite, haut, rang: R} = BANDE;
+    const w = (droite - gauche) / 11;
+    const H = haut + R + 44;
+    compteurBandes += 1;
+    const id = `dc-bt-${compteurBandes}`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireBandeTable(o)}">${pointeBande(id, 9)}${pointeBleue(id, 11)}`;
+    for (let k = 0; k <= 10; k += 1) {
+      const x = gauche + k * w;
+      const cx = x + w / 2;
+      const c = caseTrou(o, k);
+      const ici = c.etat === "cherche";
+      s += `<text x="${cx}" y="${haut - 10}" text-anchor="middle" font-size="${ici ? 15 : 14}"${ici ? ' font-weight="700"' : ""} fill="${ici ? "#0755b8" : "#5b7286"}">${k}×${o.table}</text>`;
+      s += `<rect x="${x}" y="${haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 3.5 : c.epais ? 3 : 2}"/>`;
+      s += `<text x="${cx}" y="${haut + 30}" text-anchor="middle" font-size="${c.texte.length > 2 ? 17 : 20}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
+      const saut = k < 10 ? sautTrou(o, k) : null;
+      if (saut) {
+        const xa = cx + 4;
+        const xb = cx + w - 4;
+        const bleu = saut === "suivant";
+        s += `<path d="M${xa} ${haut + R + 4} Q${(xa + xb) / 2} ${haut + R + 20} ${xb} ${haut + R + 4}" fill="none" stroke="${bleu ? "#0755b8" : "#7d93a6"}" stroke-width="${bleu ? 2.6 : 1.6}" marker-end="url(#${bleu ? `${id}-b` : id})"/>`;
+        s += `<text x="${(xa + xb) / 2}" y="${haut + R + 36}" text-anchor="middle" font-size="${bleu ? 15 : 13}"${bleu ? ' font-weight="800"' : ""} fill="${bleu ? "#0755b8" : "#5b7286"}">+${o.table}</text>`;
+      }
+    }
+    return s + "</svg>";
+  }
+  const pointeBleue = (id, taille) => `<defs><marker id="${id}-b" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="${taille}" markerHeight="${taille}" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0755b8"/></marker></defs>`;
+
   function bandeDeuxLignes(o) {
+    if (o.trous) return bandeTrousDeuxLignes(o);
     const W = BANDE.largeur;
     const parLigne = 6;
     const w = (W - 20) / parLigne;
@@ -1986,7 +2047,51 @@
     return s + "</svg>";
   }
 
+  // La bande à trous au téléphone, sur deux lignes (× 0 à × 5, × 6 à × 10).
+  // Le saut de 5 × à 6 × change de ligne : sous la case 5 ×, une flèche
+  // qui descend, « + 2 ».
+  function bandeTrousDeuxLignes(o) {
+    const W = BANDE.largeur;
+    const parLigne = 6;
+    const w = (W - 20) / parLigne;
+    const haut = 30;
+    const R = 62;
+    const ligneH = haut + R + 48;
+    compteurBandes += 1;
+    const id = `dc-bt-${compteurBandes}`;
+    let s = `<svg viewBox="0 0 ${W} ${ligneH * 2 + 4}" role="img" aria-label="${decrireBandeTable(o)}">${pointeBande(id, 12)}${pointeBleue(id, 14)}`;
+    for (let k = 0; k <= 10; k += 1) {
+      const ligne = k < parLigne ? 0 : 1;
+      const rangDansLigne = k - ligne * parLigne;
+      const y0 = ligne * (ligneH + 4);
+      const x = 10 + rangDansLigne * w;
+      const cx = x + w / 2;
+      const c = caseTrou(o, k);
+      const ici = c.etat === "cherche";
+      s += `<text x="${cx}" y="${y0 + haut - 8}" text-anchor="middle" font-size="${ici ? 24 : 22}"${ici ? ' font-weight="700"' : ""} fill="${ici ? "#0755b8" : "#5b7286"}">${k}×${o.table}</text>`;
+      s += `<rect x="${x}" y="${y0 + haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 5 : c.epais ? 4 : 2.5}"/>`;
+      s += `<text x="${cx}" y="${y0 + haut + 42}" text-anchor="middle" font-size="${c.texte.length > 2 ? 30 : 34}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
+      const saut = k < 10 ? sautTrou(o, k) : null;
+      if (!saut) continue;
+      const bleu = saut === "suivant";
+      const yb = y0 + haut + R + 4;
+      const trait = `stroke="${bleu ? "#0755b8" : "#7d93a6"}" stroke-width="${bleu ? 3 : 2}" marker-end="url(#${bleu ? `${id}-b` : id})"`;
+      const etiquette = (xt, yt) => `<text x="${xt}" y="${yt}" text-anchor="middle" font-size="${bleu ? 22 : 19}"${bleu ? ' font-weight="800"' : ""} fill="${bleu ? "#0755b8" : "#5b7286"}">+ ${o.table}</text>`;
+      if (rangDansLigne < parLigne - 1) {
+        const xa = cx + 6;
+        const xb = cx + w - 6;
+        s += `<path d="M${xa} ${yb} Q${(xa + xb) / 2} ${yb + 22} ${xb} ${yb}" fill="none" ${trait}/>` + etiquette((xa + xb) / 2, yb + 38);
+      } else {
+        // (De 5 × à 6 × : la flèche descend vers la ligne suivante.)
+        // (L'étiquette sous la flèche : la 2e ligne n'a rien à droite.)
+        s += `<path d="M${cx} ${yb} L${cx} ${yb + 30}" fill="none" ${trait}/>` + etiquette(cx, yb + 54);
+      }
+    }
+    return s + "</svg>";
+  }
+
   function decrireBandeTable(o) {
+    if (o.trous) return `Bande de la table de ${o.table} à remplir : ${o.cherche} × ${o.table}, ${o.fini ? nombre(o.cherche * o.table) : "un nombre à trouver"}.`;
     const vu = !o.masque || Boolean(o.fini);
     if (Number.isInteger(o.rang)) return `Bande de la table de ${o.table} : ${nombre(o.rang * o.table)}, c’est ${o.table} fois ${vu ? o.rang : "un nombre à trouver"}.`;
     return `Bande de la table de ${o.table} : ${o.table} fois ${o.cherche}, ${vu ? nombre(o.cherche * o.table) : "un nombre à trouver"}.`;

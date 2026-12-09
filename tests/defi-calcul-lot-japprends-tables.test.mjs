@@ -43,18 +43,24 @@ test("les six bases ont leur J'apprends ici : la bande de la table, puis les deu
     assert.equal(niveau.defiTables, undefined, `${cle} : plus de renvoi vers Défi tables`);
     assert.equal(espaces(a.calculs.montre.texte), attendu.montre, cle);
     assert.equal(espaces(a.calculs.ecris.texte), attendu.ecris, cle);
-    // On te montre : la bande de la table, le rang cherché.
+    // On te montre : la bande de la table ; depuis le lot « bande à trous »,
+    // elle se remplit depuis 0 (la première case cherchée : 1 × table).
     const image = a.represente.image;
     assert.equal(image.outil, "bande", cle);
     assert.equal(image.table, attendu.table, cle);
-    assert.equal(image.cherche, a.calculs.montre.donnees.a, cle);
-    assert.match(espaces(a.represente.consigne), /^\d+ × \d+, c’est \d+ fois \d+ : on avance de \d+ en \d+\.$/, cle);
+    assert.equal(image.cherche, 1, cle);
+    const fin = a.represente.dessins[a.represente.dessins.length - 1];
+    assert.equal(fin.cherche, a.calculs.montre.donnees.a, cle);
+    assert.match(espaces(a.represente.consigne), /^\d+ × \d+, c’est \d+ fois \d+ : on avance de \d+ en \d+\. Remplis la bande jusqu’à \d+ × \d+\.$/, cle);
     // J'écris : « b × table », puis « table × b » — la même réponse.
     const {a: t, b, p} = a.calculs.ecris.donnees;
-    assert.deepEqual(a.ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [[`${b} × ${t} = □`, p], [`${t} × ${b} = □`, p]], cle);
+    // (Lot « bande à trous » : d'abord la bande depuis le repère d'avant.)
+    assert.deepEqual(a.ecris.etapes.slice(-2).map(e => [espaces(e.texte), e.reponse]), [[`${b} × ${t} = □`, p], [`${t} × ${b} = □`, p]], cle);
+    a.ecris.etapes.slice(0, -2).forEach(e => assert.ok(e.fil, cle));
     assert.equal(espaces(a.ecris.consigne), `${t} × ${b} = ${b} × ${t}`, cle);
     // Le dessin de J'écris : la bande de la même table, le rang b.
-    a.ecris.dessins.forEach(d => { assert.equal(d.outil, "bande"); assert.equal(d.table, t); assert.equal(d.cherche, b); });
+    a.ecris.dessins.forEach(d => { assert.equal(d.outil, "bande"); assert.equal(d.table, t); });
+    assert.equal(a.ecris.dessins[a.ecris.dessins.length - 1].cherche, b, cle);
     assert.ok(a.bilan.endsWith("."), cle);
     // J'écris tiré : toujours la table devant, jamais le fait de « On te montre » retourné.
     for (let g = 1; g <= 40; g += 1) {

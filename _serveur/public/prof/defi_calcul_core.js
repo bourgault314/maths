@@ -5635,8 +5635,10 @@
   // d'avant — [morceau, partie de fraction ou null, ligne d'où il vient] —
   // quand le repérage automatique de cachesEcris() ne suffit pas : « 3 × 3 »
   // où un 3 est donné et l'autre trouvé.)
-  const etapesEcris = etapes => Object.freeze(etapes.map(([texte, reponse, caches]) => Object.freeze(Object.assign({texte: texte.replace("?", CASE), reponse},
-    caches ? {caches: Object.freeze(caches.map(c => Object.freeze(c)))} : {}))));
+  // (Lot « la bande à trous » : un 4e élément ajoute ses champs à la ligne —
+  // `fil`, une ligne qui ne se montre que quand elle se joue.)
+  const etapesEcris = etapes => Object.freeze(etapes.map(([texte, reponse, caches, plus]) => Object.freeze(Object.assign({texte: texte.replace("?", CASE), reponse},
+    caches ? {caches: Object.freeze(caches.map(c => Object.freeze(c)))} : {}, plus || {}))));
   // Correctif du lot 6 « programmes 2 » (relecture de Codex, choix de
   // Gwenaël le 20/11) : dans J'écris, une ligne grisée qui attend son tour
   // ne montre pas un nombre que l'élève doit encore trouver plus haut
@@ -5833,7 +5835,9 @@
       ? {outil: "bande", table: b, cherche: a}
       : {outil: "points", rangees: p / a, parRangee: a};
   }
-  const m4Aide = calcul => (estDeco(calcul) ? decoAide(calcul) : calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), {masque: true}));
+  // (Lot « la bande à trous » : une base des tables a la bande à remplir —
+  // m4AideBase —, et une aide aussi pour × 0.)
+  const m4Aide = calcul => (estDeco(calcul) ? decoAide(calcul) : m4AideBase(calcul) || (calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), {masque: true})));
   function m4Phrase(calcul) {
     if (estDeco(calcul)) return decoPhrase(calcul);
     const {a, b, p} = calcul.donnees;
@@ -5992,24 +5996,99 @@
   function m4ApprendsBase({montre: [a, t1], ecris: [t2, b], bilan}) {
     const represente = faitCalcul("M4", 0, "produit", a, t1, t1);
     const ecris = faitCalcul("M4", 0, "produit", t2, b, t2);
-    const {consigne, etapes} = m4EcrisBase(ecris);
-    return apprendsSansManip({
+    const {consigne, etapes, dessins} = m4EcrisBase(ecris);
+    const lecon = apprendsSansManip({
       fiche: M4, represente, ecris,
       consigne: `${a} × ${t1}, c’est ${a} fois ${t1}\u00a0: on avance de ${t1} en ${t1}.`,
       consigneEcris: consigne, etapes,
-      dessins: (calcul, n) => finiDessins(m4Image(faitCalcul("M4", 0, "produit", b, t2, t2)), n),
+      dessins: () => dessins,
       bilan
     });
+    // Lot « la bande à trous » (planche JT-4, 1 à 3) : « On te montre »
+    // construit la bande depuis 0, case après case (« 0 + 2 = □ »,
+    // « 2 + 2 = □ »…), jusqu'au calcul — « Je construis la bande » de
+    // Défi tables —, puis « 7 × 2 = □ ».
+    const remplir = m4Remplir(t1, a, 0, [0]);
+    const debut = `${a} × ${t1}, c’est ${a} fois ${t1}\u00a0: on avance de ${t1} en ${t1}. Remplis la bande jusqu’à ${a} × ${t1}.`;
+    const consignes = [debut, ...remplir.lignes.slice(1).map(() => `Ajoute ${t1}.`), `${a} × ${t1}\u00a0: ${a} sauts de ${t1}, depuis 0.`];
+    return Object.freeze(Object.assign({}, lecon, {
+      represente: Object.freeze(Object.assign({}, lecon.represente, {
+        consigne: fr(debut), consignes: Object.freeze(consignes.map(fr)), image: remplir.dessins[0],
+        etapes: etapesEcris([...remplir.lignes, [represente.texte, represente.reponse, []]]),
+        dessins: Object.freeze([...remplir.dessins, remplir.dessins[remplir.dessins.length - 1]])
+      }))
+    }));
   }
   // J'écris d'une base : « table × b » (2 × 8), la table devant — d'abord
-  // « b × table » (8 × 2 : 8 fois 2, lu sur la bande de la table), puis le
-  // calcul lui-même. null : l'autre ordre, × 0, ou les deux facteurs égaux
-  // (rien à retourner).
+  // la bande à trous jusqu'à « b × table » (depuis le repère d'avant : 10,
+  // 12, 14, 16 pour 8 × 2), puis « b × table » (8 fois 2), puis le calcul
+  // lui-même. null : l'autre ordre, × 0, ou les deux facteurs égaux (rien à
+  // retourner). Rend aussi les dessins (un par ligne, puis le dernier).
   function m4EcrisBase(calcul) {
     const {a, b, p, table} = calcul.donnees;
     if (calcul.forme !== "produit" || a !== table || a === b || p === 0) return null;
+    const remplir = m4Remplir(a, b, m4Depart(b), M4_REPERES);
+    const fin = remplir.dessins[remplir.dessins.length - 1];
     // (La ligne du but : une égalité, sans mot — relecture 1.)
-    return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes: [[`${b} × ${a} = ?`, p], [`${a} × ${b} = ?`, p]]};
+    return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes: [...remplir.lignes, [`${b} × ${a} = ?`, p, []], [`${a} × ${b} = ?`, p, []]],
+      dessins: {dessins: Object.freeze([...remplir.dessins, fin, fin]), revele: Object.freeze({outil: "bande", table: a, cherche: b})}};
+  }
+
+  // ------------------------------------------- la bande à trous (09/12/2026)
+  //
+  // Lot « la bande à trous » (choix de Gwenaël du 09/12, planche JT-4) :
+  // dans les six bases des tables (M4-3 à M4-8), l'élève ne lit plus la
+  // bande toute remplie, il la REMPLIT, comme dans Défi tables. Seuls 0 et
+  // les repères 5 × et 10 × sont écrits (en bleu) ; il part du repère
+  // juste avant la case cherchée et avance d'une case à chaque ligne
+  // (« 10 + 2 = □ », « 12 + 2 = □ »…), jusqu'au calcul. Les « × 1 »
+  // gardent leurs points ; un « × 0 » a la bande de 0 (on reste à 0).
+  const M4_REPERES = Object.freeze([0, 5, 10]);
+  const M4_BASES = Object.freeze([3, 4, 5, 6, 7, 8]);
+  // Le repère d'où l'on part : le plus grand avant la case.
+  const m4Depart = k => Math.max(...M4_REPERES.filter(r => r < k));
+  // Les lignes de `depart` jusqu'à la case k, et les dessins : dessins[i],
+  // i cases remplies (en vert), la suivante en bleu avec son saut ;
+  // le dernier, tout rempli jusqu'à k. Les repères (sauf k) restent écrits.
+  function m4Remplir(table, k, depart, reperes) {
+    const lignes = [];
+    for (let j = depart; j < k; j += 1) lignes.push([`${f(j * table)} + ${table} = ?`, (j + 1) * table, [], {fil: true}]);
+    const fixes = reperes.filter(r => r !== k && r !== 0);
+    const dessins = lignes.concat([null]).map((_, i) => {
+      const suivante = i < lignes.length ? depart + i + 1 : null;
+      return Object.freeze({outil: "bande", table, trous: true, masque: true, ecrites: Object.freeze([0]), reperes: Object.freeze(fixes),
+        trouvees: Object.freeze(Array.from({length: i}, (__, x) => depart + 1 + x)), cherche: suivante === null ? k : suivante,
+        saut: suivante === null ? null : suivante - 1, fini: suivante === null});
+    });
+    return {lignes, dessins: Object.freeze(dessins)};
+  }
+  const m4EstBase = calcul => Boolean(calcul) && calcul.module === "M4" && M4_BASES.includes(calcul.niveau) && calcul.forme === "produit" && !estDeco(calcul);
+  // Le dessin d'un calcul d'une base, ligne par ligne (« Avec le dessin »,
+  // les cas aidés de J'apprends, Je m'entraîne) — le format de
+  // dessinAEtapes. null : un × 1 ou un × 0 (un seul dessin, m4AideBase).
+  function m4BandeEtapes(calcul) {
+    if (!m4EstBase(calcul)) return null;
+    const {a, b, p, table} = calcul.donnees;
+    if (a === 1 || b === 1 || p === 0) return null;
+    const k = a === table ? b : a;
+    const remplir = m4Remplir(table, k, m4Depart(k), M4_REPERES);
+    const etapes = etapesEcris([...remplir.lignes, [calcul.texte, p, []]]);
+    const dessins = Object.freeze([...remplir.dessins, remplir.dessins[remplir.dessins.length - 1]]);
+    return Object.freeze({etapes, dessins, premier: dessins, revele: Object.freeze({outil: "bande", table, cherche: k})});
+  }
+  // L'aide d'un calcul d'une base : la bande à trous (son premier dessin) ;
+  // « 9 × 0 » : la bande de 0, écrite jusqu'à 8 × 0 (on avance de 0 en 0) ;
+  // « 0 × 9 » : la bande de 9, seule la case 0 × 9 à trouver. Un × 1 (pas
+  // × 0) : rien ici (les points de m4Image).
+  function m4AideBase(calcul) {
+    if (!m4EstBase(calcul)) return null;
+    const {a, b, p} = calcul.donnees;
+    if (p !== 0) return a === 1 || b === 1 ? null : m4BandeEtapes(calcul).dessins[0];
+    // (0 × 9 : rien d'autre d'écrit — on n'avance pas.)
+    const [t, k] = b === 0 ? [0, a] : [b, 0];
+    const ecrites = Array.from({length: k}, (_, j) => j);
+    return Object.freeze({outil: "bande", table: t, trous: true, masque: true, ecrites: Object.freeze(ecrites),
+      reperes: Object.freeze([]), trouvees: Object.freeze([]), cherche: k, saut: k > 0 ? k - 1 : null, fini: false});
   }
 
   const M4 = {
@@ -30066,7 +30145,7 @@
     const trouve = calcul.niveau ? niveauDe(`M4-${calcul.niveau}`) : null;
     const montre = trouve && trouve.niveau.apprends ? trouve.niveau.apprends.calculs.montre : null;
     if (montre && montre.donnees.a === b && montre.donnees.b === a) return null;
-    return ecrisSansManip(M4, calcul, base.consigne, base.etapes, (c, n) => finiDessins(m4Image(faitCalcul("M4", 0, "produit", b, a, a)), n));
+    return ecrisSansManip(M4, calcul, base.consigne, base.etapes, () => base.dessins);
   }
   // Les tables : une division se lit « combien de fois » (54 ÷ 6 : 6 × □ = 54).
   function recetteDivisionTable(calcul) {
@@ -30882,7 +30961,7 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.
