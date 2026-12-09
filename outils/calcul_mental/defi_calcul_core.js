@@ -27492,6 +27492,25 @@
     });
     return new Map(tri.map((fait, i) => [fait, i]));
   }
+  // Correctif « pour vérifier » (09/12/2026) : deux calculs écrits avec les
+  // MÊMES NOMBRES (énoncé et réponse, dans n'importe quel ordre, exposants
+  // compris) : « 7 × 8 = □ » et « 56 = 7 × □ », « 100 − 80 = □ » et
+  // « 100 − 20 = □ ».
+  const CHIFFRES_HAUTS = Object.freeze({"⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9"});
+  function nombresDuCalcul(calcul) {
+    const valeurs = v => (v === null || v === undefined ? [] : Array.isArray(v) ? v.flatMap(valeurs)
+      : typeof v === "object" ? Object.values(v).flatMap(valeurs) : [String(v)]);
+    const texte = [String(calcul.texte || ""), ...valeurs(calcul.reponse)].join(" ; ")
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => ` ^${[...m].map(c => CHIFFRES_HAUTS[c]).join("")} `)
+      .replace(/(\d)[ \u202f\u00a0](?=\d{3}(?!\d))/g, "$1");
+    return (texte.match(/\d+(?:[.,]\d+)?/g) || []).map(n => String(Number(n.replace(",", ".")))).sort();
+  }
+  function memesNombres(a, b) {
+    if (!a || !b) return false;
+    const na = nombresDuCalcul(a);
+    const nb = nombresDuCalcul(b);
+    return na.length > 0 && na.length === nb.length && na.every((n, i) => n === nb[i]);
+  }
   function memeReponseV2b(a, b) {
     if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) < 1e-9;
     return JSON.stringify(a) === JSON.stringify(b);
@@ -28101,18 +28120,33 @@
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, memeFait = false, sorte = 0, paquet = null} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
-    if (autreQue && memeFait && parFaits(cleNiveau)) {
-      // (Relecture Codex, point 3 : « un autre pareil » d'une étoile par cœur
-      // = LE MÊME FAIT — écrit autrement si possible, sinon le même calcul.)
-      const premier = [].concat(autreQue).filter(Boolean)[0];
+    if (autreQue && autreFait && parFaits(cleNiveau)) {
+      // Correctif « pour vérifier » (09/12/2026, choix de Gwenaël, à la
+      // suite d'un élève en ceinture marron : « √□ = 6 » raté, puis
+      // « √36 = □ ») : « un autre pareil » d'une étoile par cœur est un
+      // AUTRE FAIT de l'étoile — ni le même fait écrit autrement (case
+      // déplacée, nombres inversés), ni la même réponse, ni les mêmes
+      // nombres. La correction vient de montrer la réponse : reposer le
+      // même fait ne vérifiait rien. Le fait raté, lui, revient le
+      // lendemain (la page dit au moteur la sorte qui attend : ce fait-là).
+      // (Avant, depuis la relecture Codex du lot « les retours », point 3 :
+      // le même fait, sinon le même calcul.) De préférence la même écriture.
+      const autres = [].concat(autreQue).filter(Boolean);
       const tournant = tournantDeRetour(cleNiveau);
-      const fait = premier ? tournant.de(premier) : null;
-      if (fait !== null && fait !== undefined) {
-        return chercherDansLaGraine(cleNiveau, graine, serie, calcul => tournant.de(calcul) === fait && calcul.texte !== premier.texte,
-          calcul => tournant.de(calcul) === fait) || premier;
+      const connu = fait => fait !== null && fait !== undefined;
+      const rates = autres.map(a => tournant.de(a)).filter(connu);
+      if (rates.length) {
+        const premier = autres[0];
+        const neuf = calcul => {
+          const fait = tournant.de(calcul);
+          return connu(fait) && !rates.includes(fait)
+            && autres.every(a => calcul.texte !== a.texte && !memeReponseV2b(calcul.reponse, a.reponse) && !memesNombres(calcul, a));
+        };
+        const trouve = chercherDansLaGraine(cleNiveau, graine, serie, calcul => neuf(calcul) && calcul.forme === premier.forme, neuf);
+        if (trouve) return trouve;
       }
     }
     const choix = (axe, n, k) => (typeof paquet === "function" ? paquet(axe, n, k) : ((k % n) + n) % n);
@@ -28129,7 +28163,13 @@
       const neuf = calcul => autres.every(a => calcul.texte !== a.texte && !memeReponseV2b(calcul.reponse, a.reponse));
       const pareil = calcul => neuf(calcul) && (voulue ? numeroDeSorte(calcul) === voulue : calcul.forme === premier.forme);
       const brute = sorteDe(premier);
-      return chercherDansLaGraine(cleNiveau, graine, serie, pareil, calcul => sorteDe(calcul) === brute && neuf(calcul))
+      // (Correctif « pour vérifier », 09/12 : pas le « miroir » du premier
+      // — les mêmes nombres, la réponse échangée : « 100 − 80 = □ » puis
+      // « 100 − 20 = □ » —, quand la sorte a autre chose.)
+      const pasMiroir = calcul => autres.every(a => !memesNombres(calcul, a));
+      return chercherDansLaGraine(cleNiveau, graine, serie, calcul => pareil(calcul) && pasMiroir(calcul),
+        calcul => sorteDe(calcul) === brute && neuf(calcul) && pasMiroir(calcul))
+        || chercherDansLaGraine(cleNiveau, graine, serie, pareil, calcul => sorteDe(calcul) === brute && neuf(calcul))
         || chercherDansLaGraine(cleNiveau, graine, serie, neuf)
         || serie.find(calcul => autres.every(a => calcul.texte !== a.texte)) || serie[0];
     }
@@ -28274,7 +28314,9 @@
   // PAR CŒUR (tables, doubles… : FAITS_TENTATIVE), la règle dit « une sorte
   // = un fait ». Le numéro gardé par le moteur pour un calcul raté
   // (numeroDeRetour) est alors le rang du fait (1, 2…) ; le 2e calcul
-  // (genererUn `memeFait`) et le retour du lendemain portent sur ce fait.
+  // et le retour du lendemain porte sur ce fait (correctif « pour
+  // vérifier », 09/12 : le 2e calcul, lui, prend un AUTRE fait — genererUn
+  // `autreFait`).
   function parFaits(cleNiveau) {
     return Boolean(FAITS_TENTATIVE[cleNiveau]) && !AXES_TENTATIVE[cleNiveau] && Boolean(tournantDeRetour(cleNiveau));
   }

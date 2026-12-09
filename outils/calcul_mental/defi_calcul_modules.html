@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -309,9 +309,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261209-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261209-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261209-2"></script>
+  <script src="./defi_calcul_core.js?v=20261209-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261209-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261209-3"></script>
   <script>
     (() => {
       "use strict";
@@ -5069,7 +5069,7 @@
           // le 2e n'a jamais la même réponse que lui.)
           const compteur = compteurDEtoile(tire.module, tire.niveau);
           const calcul = tire.second
-            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, memeFait: true,
+            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, autreFait: true,
               autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
             : premierCalcul(tire, aujourdhui, compteur);
           // (Relecture Codex, point 2 : le 2e calcul dit la sorte qui
@@ -6063,7 +6063,7 @@
             // remplace. Lot P1 (choix du 26/11) : DE LA MÊME SORTE, avec
             // d'autres nombres (avant : d'une autre sorte).
             if (mouvement.secondAVenir) {
-              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true, memeFait: true});
+              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true, autreFait: true});
               if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),
                 sorteAttendue: CORE.numeroDeRetour(question.calcul)});
             }

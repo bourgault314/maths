@@ -272,15 +272,16 @@ test("Codex 2 — deux appareils : une carte déjà jouée ailleurs, ou le 2e ca
   assert.equal(r.mouvement.perdue, true);
 });
 
-test("Codex 3 — une étoile par cœur : le 2e calcul et le retour du lendemain portent sur le fait raté", () => {
+test("Codex 3 — une étoile par cœur : le retour du lendemain porte sur le fait raté", () => {
   assert.equal(CORE.parFaits("M4-3"), true);
   assert.equal(CORE.parFaits("R1-1"), false);
   for (let compteur = 0; compteur < 11; compteur += 1) {
     const premier = CORE.calculDeRetour("M4-3", {jour: "2026-12-14", empreinte: 12345, compteur});
     const fait = CORE.numeroDeRetour(premier);
     assert.ok(fait > 0, premier.texte);
-    const pareil = CORE.genererUn("M4-3", 1000 + compteur, {autreQue: premier, memeSorte: true, memeFait: true});
-    assert.equal(CORE.numeroDeRetour(pareil), fait, `${premier.texte} puis ${pareil.texte}`);
+    // (Correctif « pour vérifier », 09/12 : le 2e calcul tout de suite
+    // prend un AUTRE fait — tests/defi-calcul-correctif-pour-verifier ; le
+    // retour du lendemain reste sur le fait raté.)
     const demain = CORE.calculDeRetour("M4-3", {jour: "2026-12-15", empreinte: 12345, compteur: compteur + 5, sorte: fait});
     assert.equal(CORE.numeroDeRetour(demain), fait, `${premier.texte} puis demain ${demain.texte}`);
   }
@@ -357,7 +358,7 @@ test("Codex 1, 2, 3 et gênant 4 dans la page : cartes dans l'ordre, carte et so
   assert.match(PAGE, /autresEnOrdre/);
   assert.match(PAGE, /noterAutre\(serie, question\.calcul, juste, cause, question\.carte\)/);
   assert.match(PAGE, /sorteAttendue: CORE\.numeroDeRetour\(question\.calcul\)/);
-  assert.match(PAGE, /memeSorte: true, memeFait: true/);
+  assert.match(PAGE, /memeSorte: true, autreFait: true/);
   assert.match(PAGE, /sorte: CORE\.numeroDeRetour\(calcul\)/);
   assert.match(PAGE, /if \(ESSAI_DEMANDE\) \{\s*try \{ window\.sessionStorage\.setItem\("mathsgo-compteur-taire", "1"\)/);
 });
