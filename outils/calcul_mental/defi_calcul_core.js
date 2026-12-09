@@ -11164,7 +11164,10 @@
   // les `gros` parts (le dénominateur le plus grossier). Ce qui est
   // coloré, ce qui est hachuré, les crochets et l'accolade suivent le
   // calcul. `revele` : la correction (la case remplie, sans « ? »).
-  function fracBarre(calcul, {revele = false} = {}) {
+  // (Lot CE1 « deux cases », 09/12 : `deux` — la réponse se tape dans une
+  // fraction à deux cases, « □/□ » : l'accolade porte « ?/? », le
+  // dénominateur se lit sur la barre.)
+  function fracBarre(calcul, {revele = false, deux = false} = {}) {
     const lu = calcul.lu;
     const r = calcul.reponse;
     if (lu.entre) {
@@ -11184,7 +11187,7 @@
     const gros = grossier < d && Number.isFinite(grossier) ? d / grossier : 0;
     const parts = q => q[0] * d / q[1];
     const caseT = plein[cote][i];
-    const ecritCase = revele ? ecrireTermeF(caseT) : lu.cache.part === "d" ? `${f(caseT.n)}/?` : caseT.d === 1 ? "?" : `?/${f(caseT.d)}`;
+    const ecritCase = revele ? ecrireTermeF(caseT) : lu.cache.part === "d" ? `${f(caseT.n)}/?` : caseT.d === 1 ? "?" : deux ? "?/?" : `?/${f(caseT.d)}`;
     const seul = lu.cotes[cote].length === 1;
     const image = {outil: "barre-droite", d, gros, pris: 0, retire: 0, haut: [], bas: null, cache: null};
     let fin = 0;
@@ -11243,9 +11246,12 @@
     if (image.bas) image.bas = Object.freeze(image.bas);
     return image;
   }
-  const fracImage = calcul => Object.freeze(fracBarre(calcul, {revele: true}));
-  const fracAide = calcul => Object.freeze(fracBarre(calcul));
-  const fracPhrase = calcul => fr(`Regarde : ${ecrireFractionPleine(calcul.lu, calcul.reponse)}.`);
+  // (Lot CE1 « deux cases » : un calcul « □/□ » qui a sa `vue` à une case
+  // — « 2/5 + 2/5 = □/5 » — se dessine et se lit par elle.)
+  const fracVue = calcul => (calcul && calcul.vue && aFractionACases(calcul.texte) ? calcul.vue : calcul);
+  const fracImage = calcul => Object.freeze(fracBarre(fracVue(calcul), {revele: true}));
+  const fracAide = calcul => Object.freeze(fracBarre(fracVue(calcul), {deux: fracVue(calcul) !== calcul}));
+  const fracPhrase = calcul => fr(`Regarde : ${ecrireFractionPleine(fracVue(calcul).lu, fracVue(calcul).reponse)}.`);
 
   // ------------------------------------------------ les bandes à manipuler
   //
@@ -11298,6 +11304,7 @@
     }
   });
   function fracManipulation(calcul) {
+    calcul = fracVue(calcul);
     const lu = calcul.lu;
     if (lu.entre) return null;
     const r = calcul.reponse;
@@ -11413,8 +11420,8 @@
     const seule = droite && lu.cotes[0].length > 1 && lu.cache.part === "n" && droite.d === Math.max(...lu.cotes[0].map(t => t.d));
     return Object.freeze({texte: seule ? ecrireCote(lu.cotes[0]) : calcul.texte.replace(CASE, "?"), reponse: calcul.reponse});
   }
-  function fracEcrisDessins(calcul, etapes, morceaux, {haut = []} = {}) {
-    const aide = fracBarre(calcul);
+  function fracEcrisDessins(calcul, etapes, morceaux, {haut = [], deux = false} = {}) {
+    const aide = fracBarre(calcul, {deux});
     const correction = fracBarre(calcul, {revele: true});
     const avecEcrits = morceaux.some(m => m.ecrit !== undefined);
     const base = Object.assign({}, aide, {hautEtiquettes: avecEcrits ? 40 : 24, haut: [...aide.haut, ...haut.map(h => Object.assign({masque: true}, h))]});
@@ -11458,11 +11465,11 @@
       }),
       // (Lot « décomposition » : un calcul en deux cases se dessine par sa
       // `vue`, à une case.)
-      ecris: ecrisAvecDessins({
+      ecris: ecrisAvecDessins(Object.assign({
         consigne: fr(consigneEcris),
         etapes: etapesEcris(etapes), reponse: ecris.reponse,
         solution: Object.freeze({image: fracImage(ecris.vue || ecris), phrase: fracPhrase(ecris.vue || ecris)})
-      }, fracEcrisDessins(ecris.vue || ecris, etapes, morceaux, {haut})),
+      }, ecris.ecrite ? {ecrite: ecris.ecrite} : {}), fracEcrisDessins(ecris.vue || ecris, etapes, morceaux, {haut, deux: fracVue(ecris) !== ecris})),
       bilan: frBilan(bilan),
       ...autreDe(autre),
       image: fracImage(manipule || represente),  // lot 3a : le calcul montré
@@ -12321,6 +12328,26 @@
     const c = f8Calcul(niveau, "fois", Array.from({length: k}, () => `1/${d}`).join(" + ") + ` = ${CASE}/${d}`);
     return Object.freeze(Object.assign({}, c, {texte: `${k} × 1/${d} = ${CASE}/${d}`, cle: `F8-${niveau}-8-${k}-${d}`}));
   }
+  // Lot CE1 « deux cases » (09/12/2026, choix de Gwenaël : vu en classe,
+  // « 2/5 + 1/5 + 1/5 = □/5 » se faisait en additionnant les numérateurs sans
+  // penser aux parts) : à « Fractions : même dénominateur », l'élève écrit
+  // la fraction entière, « 2/5 + 2/5 = □/□ ». Le calcul garde sa `vue` à
+  // une case (« □/5 ») : le dessin, la phrase, les bandes et les leçons la
+  // lisent ; la clé ne change pas (les retours, les calculs ratés). Une
+  // fraction égale est juste (règle de la fraction à deux cases).
+  function f8DeuxCases(vue) {
+    const {cote, i} = vue.lu.cache;
+    const d = vue.lu.cotes[cote][i].d;
+    const n = vue.reponse;
+    const texte = vue.texte.replace(`${CASE}/${d}`, FRACTION_A_CASES);
+    // (Les réponses fausses connues, pour l'exemple de la page du
+    // professeur : les dénominateurs ajoutés, 4/10 ; dans une soustraction,
+    // le dénominateur changé, 5/20.)
+    const k = vue.lu.cotes[0].length;
+    const moins = vue.forme === "difference";
+    return Object.freeze(Object.assign({}, vue, {texte, reponse: n / d, ecrite: `${n}/${d}`, vue,
+      donnees: Object.freeze(Object.assign({}, vue.donnees, {r: n / d, parts: d, ajoutes: moins ? -1 : n / (d * k), change: moins ? n / (2 * d) : -1}))}));
+  }
   function f8Vivier(niveau) {
     if (niveau === 1) {
       const sommes = [];
@@ -12345,7 +12372,8 @@
         });
         fois.push(f8Fois(1, k, d));
       }));
-      return Object.freeze({somme: sommes, difference: differences, unitaires, fois});
+      const deux = liste => liste.map(f8DeuxCases);
+      return Object.freeze({somme: deux(sommes), difference: deux(differences), unitaires: deux(unitaires), fois: deux(fois)});
     }
     if (niveau === 2) {
       return Object.freeze({
@@ -12386,8 +12414,12 @@
   }
   const F8_VIVIERS = Object.freeze({1: f8Vivier(1), 2: f8Vivier(2), 3: f8Vivier(3)});
   const f8 = (niveau, texte) => trouverDans(F8_VIVIERS, "F8", niveau, texte);
+  // (Lot CE1 « deux cases » : « On te montre » garde une case, règle 34 —
+  // la vue du calcul, « 3/8 + 3/8 = □/8 ».)
+  const f8Vue = texte => f8(1, texte.replace(/□\/\d+$/, FRACTION_A_CASES)).vue;
   const F8_RANGS = Object.freeze({somme: 0, difference: 1, "un-moins": 0, complement: 1, "entier-moins": 0, "moins-entier": 1, unitaires: 0, fois: 1, "un-moins-plusieurs": 1});
   function f8Difficulte(calcul) {
+    calcul = fracVue(calcul);
     const dens = densDe(calcul.lu);
     return F8_RANGS[calcul.forme] * 1000 + Math.max(...dens) * 20 + calcul.reponse;
   }
@@ -12432,28 +12464,99 @@
       gras: 0
     })
   ]);
+  // Lot CE1 « deux cases » : la fraction tapée, « 4/10 » ({n, d}) ; sans
+  // l'écrit (les tests), le numérateur sur le dénominateur du calcul.
+  const f8EnDeux = calcul => Boolean(calcul && calcul.module === "F8" && calcul.vue && aFractionACases(calcul.texte));
+  function f8Tape(calcul, reponse, ecrit) {
+    const lu = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(ecrit || ""));
+    if (lu) return {n: Number(lu[1]), d: Number(lu[2])};
+    const d = calcul.donnees.parts;
+    const n = Math.round(reponse * d * 1e6) / 1e6;
+    return typeof reponse === "number" && Number.isInteger(n) ? {n, d} : null;
+  }
+  // Les erreurs d'avant lisent le numérateur, quand le dénominateur est
+  // le bon (« 3/5 : tu as retiré. ») ; deux erreurs neuves, sur le
+  // dénominateur : les dénominateurs ajoutés (2/5 + 2/5 → 4/10, la planche
+  // du 09/12) et le dénominateur changé (le numérateur juste).
+  const F8_ERREURS_DEUX = Object.freeze([
+    ...F8_ERREURS.map(e => Object.freeze(Object.assign({}, e, {
+      test: (calcul, reponse, ecrit) => {
+        if (!f8EnDeux(calcul)) return e.test(calcul, reponse, ecrit);
+        const t = f8Tape(calcul, reponse, ecrit);
+        return Boolean(t && t.d === calcul.donnees.parts && e.test(calcul.vue, t.n));
+      },
+      retour: (calcul, reponse, ecrit) => {
+        if (!f8EnDeux(calcul)) return e.retour(calcul, reponse, ecrit);
+        const t = f8Tape(calcul, reponse, ecrit);
+        const phrase = e.retour(calcul.vue, t.n, String(t.n));
+        return phrase.startsWith(f(t.n)) ? `${t.n}/${t.d}${phrase.slice(f(t.n).length)}` : phrase;
+      }
+    }))),
+    Object.freeze({
+      c: 5, nom: "les dénominateurs ajoutés",
+      // (Sans l'écrit — l'exemple de la page du professeur —, la valeur,
+      // quand la fraction ne se simplifie pas : 3/10, jamais 4/10 lu 2/5.)
+      test: (calcul, reponse, ecrit) => {
+        if (!f8EnDeux(calcul) || !["somme", "unitaires", "fois"].includes(calcul.forme)) return false;
+        const d = calcul.donnees.parts;
+        const n = calcul.vue.reponse;
+        const k = calcul.vue.lu.cotes[0].length;
+        if (!ecrit) return memeNombre(reponse, calcul.donnees.ajoutes) && pgcd(n, d * k) === 1;
+        const t = f8Tape(calcul, reponse, ecrit);
+        return Boolean(t && t.n === n && t.d === d * k);
+      },
+      retour: (calcul, reponse, ecrit) => {
+        const d = calcul.donnees.parts;
+        const n = calcul.vue.reponse;
+        const t = ecrit ? f8Tape(calcul, reponse, ecrit) : {n, d: d * calcul.vue.lu.cotes[0].length};
+        const termes = calcul.vue.lu.cotes[0];
+        const somme = calcul.forme === "somme" ? `${termes.map(x => enParts(x.n, d)).join(" + ")} = ${enParts(n, d)}` : `en tout, ${enParts(n, d)}`;
+        return fr(`${t.n}/${t.d} : tu as ajouté aussi les dénominateurs. Les parts restent des ${nomParts(d)} : ${somme}, ${n}/${d}.`);
+      },
+      gras: 0
+    }),
+    Object.freeze({
+      c: 6, nom: "le dénominateur changé",
+      test: (calcul, reponse, ecrit) => {
+        if (!f8EnDeux(calcul)) return false;
+        const n = calcul.vue.reponse;
+        if (!ecrit) return calcul.donnees.change > 0 && memeNombre(reponse, calcul.donnees.change) && pgcd(n, 2 * calcul.donnees.parts) === 1;
+        const t = f8Tape(calcul, reponse, ecrit);
+        return Boolean(t && t.n === n && t.d !== calcul.donnees.parts);
+      },
+      retour: calcul => {
+        const d = calcul.donnees.parts;
+        const n = calcul.vue.reponse;
+        return fr(`Le numérateur est juste : ${n}. Mais les parts restent des ${nomParts(d)} : le dénominateur reste ${d}, ${n}/${d}.`);
+      },
+      gras: 0
+    })
+  ]);
   const F8 = {
     id: "F8", nom: "Additionner, soustraire : même dénominateur", exemple: "3/8 + 3/8",
     famille: "F", construit: true,
     aide_entraine: "barre-droite",
-    erreurs: F8_ERREURS, image: c => blocsSi(c, fracImage(c)), aide: c => blocsSi(c, fracAide(c)), phrase: fracPhrase, difficulte: f8Difficulte,
+    erreurs: F8_ERREURS_DEUX, image: c => blocsSi(c, fracImage(c)), aide: c => blocsSi(c, fracAide(c)), phrase: fracPhrase, difficulte: f8Difficulte,
     // Le niveau 3 n'a pas de bandes à manipuler (décision du 04/11).
     manipulation: calcul => (calcul.niveau === 3 ? null : fracManipulation(calcul)),
     niveaux: [
       {
         n: 1, titre: "même dénominateur", nom: "Fractions : même dénominateur", palier: 2, type: "P",
         composer: vivierNiveau(F8_VIVIERS[1], [5, 3, 1, 1]),
-        imposes: [f8(1, "2/5 + 2/5 = □/5"), f8(1, "9/10 − 4/10 = □/10")],
+        imposes: [f8(1, "2/5 + 2/5 = □/□"), f8(1, "9/10 − 4/10 = □/□")],
+        // (Lot CE1 « deux cases » : On te montre et Je représente gardent
+        // une case, le dénominateur écrit ; J'écris finit par la fraction
+        // entière, « 4/10 + 3/10 = □/□ », comme l'entraînement.)
         apprends: fracApprends({
           fiche: "F8",
-          manipule: pourApprendre(f8(1, "3/8 + 3/8 = □/8")),
+          manipule: pourApprendre(f8Vue("3/8 + 3/8 = □/8")),
           // (Lot C4b, tri du 21/11 : une addition, comme les deux autres
           // temps de la leçon — la soustraction vient à l'entraînement.)
-          represente: pourApprendre(f8(1, "5/8 + 2/8 = □/8")),
-          ecris: pourApprendre(f8(1, "4/10 + 3/10 = □/10")),
+          represente: pourApprendre(f8Vue("5/8 + 2/8 = □/8")),
+          ecris: pourApprendre(f8(1, "4/10 + 3/10 = □/□")),
           consigne: "On ajoute 2 huitièmes.",
-          consigneEcris: "4/10 + 3/10 = ?/10",
-          etapes: [["4 + 3 = ?", 7], ["4/10 + 3/10 = ?/10", 7]],
+          consigneEcris: "4/10 + 3/10 = ?",
+          etapes: [["4 + 3 = ?", 7], ["4/10 + 3/10 = □/□", 0.7, null, {ecrite: "7/10"}]],
           morceaux: [{}, {bas: true}],
           bilan: "3 huitièmes et 3 huitièmes, c’est 6 huitièmes : 3/8 + 3/8 = 6/8."
         })
@@ -29306,7 +29409,11 @@
     "F8-1|unitaires": calcul => {
       const [gauche] = termesFraction(calcul);
       const d = gauche[0].d;
-      return `J’ajoute les ${nomParts(d)} un à un : ${gauche.map((_, i) => exC3(i + 1)).join(", ")}. ${gauche.length} fois 1 ${nomParts(d, false)}, c’est ${enParts(gauche.length, d)} : ${resoluC3(calcul)}.`;
+      // (Lot CE1 « deux cases » : depuis le lot V2b, un terme peut valoir
+      // 2/d — la phrase compte les parts, plus les termes : avant, « 1, 2, 3.
+      // 3 fois 1 sixième » pour 1/6 + 2/6 + 1/6 = 4/6.)
+      const total = gauche.reduce((s, t) => s + t.n, 0);
+      return `J’ajoute les ${nomParts(d)} : ${gauche.map(t => exC3(t.n)).join(" + ")} = ${enParts(total, d)} : ${resoluC3(calcul)}.`;
     },
     "F8-1|fois": calcul => {
       const [k, , d] = nombresC3(calcul.texte);
@@ -29826,6 +29933,14 @@
     if (calcul.module === "C4") essais.push("C4|remonter");
     if (forme === "egalite-difference-grande") essais.push("C3|egalite-difference");
     const cleTrouvee = essais.find(c => METHODES[c]);
+    // (Lot CE1 « deux cases » : la phrase lit la vue à une case.)
+    // (La phrase dit aussi la fraction à écrire : « …, donc 7/8 − 2/8 = 5/8. »)
+    if (cleTrouvee && fracVue(calcul) !== calcul) {
+      return c => {
+        const phrase = METHODES[cleTrouvee](fracVue(c));
+        return !phrase || !c.ecrite || phrase.includes(c.ecrite) ? phrase : phrase.replace(/\.$/, `, donc ${resoluC3(fracVue(c))}.`);
+      };
+    }
     return cleTrouvee ? METHODES[cleTrouvee] : null;
   }
 
@@ -29926,7 +30041,8 @@
     if (!fiche || !fiche.erreurs || (!paire && typeof reponse !== "number") || (!paire && enPlusieursCases(calcul))) return null;
     // (Lot 5e-B2 : en ordre « produit », toute bonne décomposition.)
     if (paire ? listeJuste(calcul, reponse) : memeNombre(reponse, calcul.reponse)) return null;
-    const cause = fiche.erreurs.find(erreur => erreur.test(calcul, reponse));
+    // (Lot CE1 « deux cases » : l'écrit aussi — « 4/10 », la fraction tapée.)
+    const cause = fiche.erreurs.find(erreur => erreur.test(calcul, reponse, ecrit));
     if (!cause) return null;
     // Le pas en gras : fixé par la cause, ou calculé (A4, A7 : le saut qui
     // passe la centaine).
@@ -30461,10 +30577,21 @@
   const termesDe = calcul => (calcul.lu ? calcul.lu.cotes : [[], []]);
   const fracTexte = t => `${f(t.n)}/${f(t.d)}`;
   // a/d + b/d = □/d : les numérateurs s'ajoutent.
+  // (Lot CE1 « deux cases » : « 4/10 + 3/10 = □/□ » — la dernière ligne est
+  // la fraction entière ; le dessin lit la vue, « □/10 », avec « ?/? ».)
   function recetteMemeDenominateur(calcul) {
-    const [gauche, droite] = termesDe(calcul);
+    const vue = fracVue(calcul);
+    const [gauche, droite] = termesDe(vue);
     if (gauche.length !== 2 || gauche.some(t => t.s < 0 || t.d !== gauche[0].d || t.d === 1) || droite.length !== 1 || droite[0].d !== gauche[0].d) return null;
     const [x, y] = gauche;
+    if (vue !== calcul) {
+      const etapes = [[`${x.n} + ${y.n} = ?`, x.n + y.n], [calcul.texte, calcul.reponse, null, {ecrite: calcul.ecrite}]];
+      return ecrisAvecDessins({
+        consigne: fr(calcul.texte.replace(FRACTION_A_CASES, "?")),
+        etapes: etapesEcris(etapes), reponse: calcul.reponse, ecrite: calcul.ecrite,
+        solution: Object.freeze({image: fracImage(vue), phrase: fracPhrase(vue)})
+      }, fracEcrisDessins(vue, etapes, [{}, {bas: true}], {deux: true}));
+    }
     return ecrisFraction(calcul, avecQuestion(calcul), [[`${x.n} + ${y.n} = ?`, x.n + y.n], [avecQuestion(calcul), x.n + y.n]], [{}, {bas: true}]);
   }
   // e − a/d = □/d (1 − 5/12) : l'entier en parts, puis on retire.

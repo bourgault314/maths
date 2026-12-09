@@ -89,8 +89,9 @@ test("les phrases de la planche validée, mot pour mot", () => {
   assert.equal(espaces(CORE.methodeExemple(trouver("M1-1", "double de □ = 12"), "M1-1")),
     "12, c’est 10 et 2. Je coupe chaque morceau en deux : 5 et 1. 5 + 1 = 6 : le double de 6, c’est 12.");
   // (Lot K1b : au CE1, les dénominateurs 2, 3, 4, 5, 6, 8 et 10 — plus de douzièmes ; la même phrase en dixièmes.)
-  assert.equal(espaces(CORE.methodeExemple(trouver("F8-1", "7/10 − 5/10 = □/10"), "F8-1")),
-    "Je retire des dixièmes : 7 dixièmes − 5 dixièmes = 2 dixièmes.");
+  // (Lot CE1 « deux cases » : « □/□ » — la phrase finit par la fraction à écrire.)
+  assert.equal(espaces(CORE.methodeExemple(trouver("F8-1", "7/10 − 5/10 = □/□"), "F8-1")),
+    "Je retire des dixièmes : 7 dixièmes − 5 dixièmes = 2 dixièmes, donc 7/10 − 5/10 = 2/10.");
   const egalite = vivier("C3-1").find(c => c.forme === "retire" && /^\d \d{2}6 − □ = \d \d{2}2?6$/.test(espaces(c.texte)) && c.reponse === 10);
   assert.match(espaces(CORE.methodeExemple(egalite, "C3-1")), /^De .+, seul le chiffre des dizaines change : \d dizaines − \d dizaines? = 1 dizaine\. On a retiré 10\.$/);
   // Compter en dizaines, en centaines (choix 3 de Gwenaël, tri C4-0).
@@ -247,12 +248,12 @@ test("la page : l'exemple résolu passe avant « À toi », ne compte pas, jamai
   // L'annonce : « Nouveau : … » sur l'exemple, « À toi : … » ensuite.
   assert.match(pose, /question\.annonceAToi = String\(annonce\)\.replace\(\/\^Nouveau\/, "À toi"\);/);
   // Les adresses de cache, les copies pour la page prof, le manifeste.
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-4/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-4/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261209-4/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-5/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-5/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261209-5/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$|^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-C3-exemples$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-calcul-lot-C4a$|^lot defi-calcul-lot-C4b$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot defi-calcul-lot-K1b$|^lot defi-calcul-lot-P1$|^lot defi-calcul-lot-6e-complete$|^lot defi-calcul-lot-fractions-6e$|^lot defi-calcul-lot-K2-professeur$|^lot defi-calcul-lot-correctif-28-11$|^lot defi-calcul-lot-aides-rouges$|^lot defi-calcul-lot-deux-appareils$|^lot defi-calcul-lot-V1-tirage$|^lot defi-calcul-lot-V2-etoiles-coupees$|^lot defi-calcul-lot-V3-calculs-rates$|^lot defi-calcul-lot-V2b-melange$|^lot defi-calcul-lot-V2c-retours$|^lot defi-calcul-lot-decomposition$|^lot defi-calcul-lot-5e-A$|^lot defi-calcul-lot-5e-A2$|^lot defi-calcul-lot-5e-B1$|^lot defi-calcul-lot-5e-B2$|^lot defi-calcul-lot-5e-C1$|^lot defi-calcul-lot-5e-C2a$|^lot defi-calcul-lot-retours-03-12$|^lot defi-calcul-lot-5e-C2b$|^lot defi-calcul-lot-5e-D$|^lot defi-calcul-lot-CE1-6e$|^lot defi-calcul-lot-jour-valide$|^lot defi-calcul-lot-4e-A1$|^lot defi-calcul-lot-4e-A1-correctif$|^lot defi-calcul-lot-variete-tirages$|^lot defi-calcul-lot-4e-A2$|^lot defi-calcul-lot-4e-B1$|^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 test("les leçons : un exemple moyen, J'écris au moins aussi dur ; « Fraction et quotient » dit la division", () => {
@@ -327,5 +328,5 @@ test("le dessin révélé de chaque exemple se dessine : aucune case de largeur 
   const neuf = vivier("C3-1").find(c => c.forme === "difference-quotient" && c.donnees.k === 9);
   assert.ok(neuf);
   assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(neuf)), /width="-/);
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261209-4/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_aides\.js\?v=20261209-5/);
 });

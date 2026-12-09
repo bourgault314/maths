@@ -525,6 +525,13 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
           // tests/defi-calcul-lot-4e-A2.test.mjs.)
           // (Lot 4e-B1 : les puissances et les racines — tests/defi-calcul-lot-4e-B1.test.mjs.)
           // (Lot 3e-B : la 3e — le vérificateur indépendant, tests/defi-calcul-lot-3e-B.test.mjs.)
+          // (Lot CE1 « deux cases » : F8-1, « 2/5 + 2/5 = □/□ » — sa vue à une
+          // case, « □/5 », est recalculée ; la réponse est n/d.)
+          if (calcul.vue && CORE.aFractionACases(calcul.texte) && calcul.module === "F8") {
+            const d = Number(/□\/(\d+)$/.exec(calcul.vue.texte)[1]);
+            assert.equal(calcul.vue.reponse, resoudre(calcul.vue.texte), `${cle} : ${calcul.vue.texte}`);
+            assert.ok(Math.abs(calcul.reponse - calcul.vue.reponse / d) < 1e-12 && calcul.ecrite === `${calcul.vue.reponse}/${d}`, calcul.texte);
+          } else
           if (!/^(F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)$/.test(calcul.module) && !calcul.b2 && cle !== "L1-3" && niveau.palier !== 9) assert.equal(calcul.reponse, resoudre(calcul.texte), `${cle} : ${calcul.texte}`);
           // (Lot 5e-A2 : les relatifs — des réponses négatives, 0 pour deux opposés
           // (un calcul rare), une clé faite de leur texte ; leurs propres bancs :
@@ -3343,6 +3350,8 @@ test("modules lot 6 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     const calculs = lot6(cle);
     calculs.forEach(c => {
       assert.ok(regle(c), `${cle} : ${c.texte}`);
+      // (Lot CE1 « deux cases » : F8-1 se vérifie sur sa vue à une case.)
+      if (c.vue && CORE.aFractionACases(c.texte)) c = c.vue;
       // (Lot « décomposition » : « 51/7 = □ + □/7 », l'entier et le reste.)
       if (CORE.enPlusieursCases(c)) {
         const [, a, d] = /^(\d+)\/(\d+)/.exec(c.texte).map(Number);
@@ -3382,7 +3391,9 @@ test("modules lot 6 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     });
     assert.deepEqual([...textes[cle]].filter(x => d1.has(x)), [], `${cle} et D1`);
   });
-  assert.ok([...textes["F8-1"]].some(x => textes["F2-1"].has(x)), "1/2 + 1/2 = □ est au CE1 et au CM1");
+  // (Lot CE1 « deux cases » : au CE1, la fraction s'écrit en deux cases — le
+  // même calcul, à une case, est au CM1.)
+  assert.ok(lot6("F8-1").some(c => textes["F2-1"].has(avecEspaces((c.vue || c).texte))), "1/2 + 1/2 est au CE1 et au CM1");
   // Les écritures de chaque niveau.
   const formes = cle => [...new Set(lot6(cle).map(c => c.forme))].sort();
   assert.deepEqual(formes("F2-1"), ["difference", "egale", "somme"]);
@@ -3418,7 +3429,7 @@ test("modules lot 6 : les erreurs connues, reconnues avec leur phrase, sans la r
     ["F6-1", "2/3 = □/9", 8, 1], ["F6-1", "2/3 = □/9", 2, 2], ["F6-1", "2/3 = □/9", 3, 3], ["F6-2", "6/9 = □/3", 0.5, null], ["F6-2", "6/9 = □/3", 6, 2], ["F6-2", "6/9 = □/3", 3, 3],
     ["F6-2", "2/3 = 8/□", 9, 1], ["F6-2", "2/3 = 8/□", 3, 2], ["F6-2", "2/3 = 8/□", 4, 3],
     // (Lot K1b : les dénominateurs du CE1 — 2/5 + 3/5 n'a pas de « mauvais sens » positif, 3/5 + 1/5 oui.)
-    ["F8-1", "3/5 + 1/5 = □/5", 2, 3], ["F8-1", "9/10 − 4/10 = □/10", 13, 3], ["F8-2", "1 − 4/5 = □/5", 3, 1], ["F8-2", "1 − 4/5 = □/5", 9, 3], ["F8-2", "3/8 + □/8 = 1", 8, 4],
+    ["F8-1", "3/5 + 1/5 = □/□", 2 / 5, 3], ["F8-1", "9/10 − 4/10 = □/□", 13 / 10, 3], ["F8-2", "1 − 4/5 = □/5", 3, 1], ["F8-2", "1 − 4/5 = □/5", 9, 3], ["F8-2", "3/8 + □/8 = 1", 8, 4],
     ["F8-3", "3 − 1/2 = □/2", 2, 2], ["F8-3", "3 − 1/2 = □/2", 7, 3], ["F8-3", "11/3 − 2 = □/3", 9, 2], ["F8-3", "11/3 − 2 = □/3", 17, 3]
   ];
   cas.forEach(([cle, texte, reponse, cause]) => {
