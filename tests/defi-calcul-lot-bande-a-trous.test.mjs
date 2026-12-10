@@ -168,9 +168,9 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
 test("la page : une ligne « fil » ne se montre que quand elle se joue ; cache, copies du professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(etape\.fil && \(revelees \|\| index !== serie\.etape\)\) return;/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261209-7/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261209-7/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261210-1/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261210-1/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$/m);
 });

@@ -75,7 +75,7 @@ test("le palier réglé par le professeur : au-delà, rien à gagner ; « fini �
 test("le dessin : des nombres bornés, le titre échappé ; la version en éléments est la même, sans HTML", () => {
   // Lot K1b : sept ceintures — 0 blanche, 1 blanche-jaune (le CP), 2 jaune (le CE1), 3 jaune-orange
   // (le CE2), 4 orange (le CM1), 5 verte (le CM2), 6 bleue (vers la 6e). L'orange a le numéro 4 (2 avant).
-  assert.deepEqual(CORE.CEINTURES.map(c => c.court), ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"]); // (lot 5e-A : les trois du collège)
+  assert.deepEqual(CORE.CEINTURES.map(c => c.court), ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire", "noire, 1er dan"]); // (lot 5e-A : les trois du collège) (lot « la seconde » : le 1er dan)
   const svg = CORE.dessinCeinture(4, {barrettes: 2, taille: 40, titre: "Ceinture orange"});
   assert.match(svg, /^<svg class="ceinture" viewBox="0 0 64 40" width="40" height="25" focusable="false" role="img" aria-label="Ceinture orange">/);
   assert.match(svg, /fill="#f58220"/);
@@ -127,7 +127,7 @@ test("la page : l'écran de la ceinture à la fin de l'étape, puis le bilan ; r
 test("compter : un palier se compte sur ce qui est construit", () => {
   // Les comptes : palier 3 sur ses compétences construites, pas sur toutes.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), {modules: CARTE.modules.filter(f => f.construit), ordre: CARTE.ordre});
-  assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => duPalier(n).length));
+  assert.deepEqual(compte.paliers.map(p => p.total), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => duPalier(n).length));
   // (Lot V2 « les étoiles coupées » : 20, 26, 23, 34, 43, 23 — 169 étoiles.)
-  assert.deepEqual(compte.paliers.map(p => p.total), [21, 26, 23, 34, 43, 24, 29, 34, 23] /* (lot 3e-B : la 3e, 20) */ /* (lot 3e-A : la 3e, 7) */ /* (lot CP « Jusqu'à 20 » : le CP, 21) */, "lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e ; lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot K1b : six étages ; lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus"); // (lot « ajouts de la 3e » : 34 en 4e, 23 en 3e, la 3e ouverte)
+  assert.deepEqual(compte.paliers.map(p => p.total), [21, 26, 23, 34, 43, 24, 29, 34, 23, 16] /* (lot « la seconde » : 16) */ /* (lot 3e-B : la 3e, 20) */ /* (lot 3e-A : la 3e, 7) */ /* (lot CP « Jusqu'à 20 » : le CP, 21) */, "lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e ; lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot K1b : six étages ; lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus"); // (lot « ajouts de la 3e » : 34 en 4e, 23 en 3e, la 3e ouverte)
 });

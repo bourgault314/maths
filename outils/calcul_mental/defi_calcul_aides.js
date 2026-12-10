@@ -2811,7 +2811,10 @@
   // fraction aussi — les exposants restent collés à leur nombre ; entre
   // parenthèses, des puissances et « … » : « (10³ × 10⁸) », « (4 × 4 × …
   // × 4) ».)
-  const MOTIF_FRACTION = /(\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
+  // (Lot « la seconde » : la lettre en haut ou en bas — « 𝑥/4 », « 2𝑥/3 »,
+  // « 18/𝑥 », « 25/(𝑥 + 3) » ; une parenthèse avec + ou − seulement quand
+  // elle a la lettre : « (3 + 4)/7 » d'avant ne change pas.)
+  const MOTIF_FRACTION = /(\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
   const sansParentheses = t => String(t).replace(/^\((.*)\)$/, "$1");
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
@@ -2843,6 +2846,9 @@
       || /^\d+ = □ × □$/.test(propre)
       // (Lot 4e-B1 : « □ < √17 < □ » — l'entier d'avant, puis celui d'après.)
       || /^□ < √\d+ < □$/.test(propre)
+      // (Lot « la seconde » : « √72 = □√□ » — le nombre devant, puis celui
+      // sous la racine ; « √50 + √72 = □√□ », pareil.)
+      || /^√\d+(?: \+ √\d+)? = □√□$/.test(propre)
       // (Lot 5e-C2b : le calcul littéral — « 3(2𝑥 − 5) = □𝑥 − □ »,
       // « 6𝑥 + 9 = 3(□𝑥 + □) » : le nombre devant 𝑥, puis le nombre seul.)
       || (/𝑥/u.test(propre) && !/□\/□/.test(propre) && (propre.match(/□/g) || []).length === 2)
@@ -2895,15 +2901,22 @@
     const ajouterTexte = t => {
       if (!t) return;
       if (/\^[□?]|√/.test(t)) {
-        t.split(/(\^□|\^\?|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach(bout => {
+        t.split(/(\^□|\^\?|√\([^()□]*\)|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach(bout => {
           if (!bout) return;
           if (bout === "^□") morceaux.push(exposant(caseDe()));
           else if (bout === "^?") morceaux.push(exposant(document.createTextNode("?")));
+          else if (bout.startsWith("√(")) morceaux.push(racine(document.createTextNode(insecable(bout.slice(2, -1)))));
           else if (bout[0] === "√") morceaux.push(racine(bout === "√□" ? caseDe() : document.createTextNode(insecable(bout.slice(1)))));
-          else ajouterTexte(bout);
+          else ajouterCases(bout);
         });
         return;
       }
+      ajouterCases(t);
+    };
+    // (Lot « la seconde » : « √(5 × 20) » — la barre couvre « 5 × 20 » ; un
+    // « √ » qui reste, quel qu'il soit, s'écrit tel quel : avant, ce morceau
+    // repassait sans fin par ajouterTexte.)
+    const ajouterCases = t => {
       const parts = t.split("□");
       parts.forEach((part, i) => {
         if (part) ecrire(part);
@@ -6885,7 +6898,7 @@
       f.lignes.forEach((l, i) => {
         const yy = y0 + ys[i];
         s += t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
-          + t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille})
+          + (l.s ? t3Morceaux(o, l.s, cx, yy, {taille: T3F.taille}).s : t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille}))
           + t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s;
       });
       const xl = cx - demiG;
@@ -7033,6 +7046,81 @@
       return s;
     }};
   }
+  // (Lot « la seconde » : la droite graduée.) Des CROIX, jamais des ronds
+  // (choix de Gwenaël, 09/12) ; les nombres sous la droite ; des ponts (un
+  // arc orange et sa longueur au-dessus) ; des crochets verts, l'intervalle
+  // en vert épais.
+  //   d : {de, a, croix: [{v, ton, nom}], ponts: [{de, a, nom}], crochets: [b1, b2]}
+  const T3P_ENCRES = Object.freeze({fort: T3D.encre, orange: T3D.orange, bleu: T3D.bleu, gris: T3D.gris, vert: T3D.vert});
+  function t3pDroite(o, d) {
+    const n = Math.max(1, d.a - d.de);
+    const u = Math.max(16, Math.min(44, Math.floor(620 / n)));
+    const taille = u < 26 ? 16 : 19;
+    const ponts = d.ponts || [];
+    const haut = ponts.length ? 52 : 14;
+    const yl = haut + 8;
+    const w = n * u + 56;
+    return {w: w + 10, h: yl + 44, draw: (cx, y0) => {
+      const x0 = cx - (n * u) / 2;
+      const X = v => x0 + (v - d.de) * u;
+      const y = y0 + yl;
+      const n1 = v => v.toFixed(1);
+      let s = "";
+      if (d.crochets) {
+        const [b1, b2] = d.crochets;
+        s += `<line x1="${n1(X(b1))}" y1="${y}" x2="${n1(X(b2))}" y2="${y}" stroke="${T3D.vert}" stroke-width="7" stroke-linecap="butt" opacity=".55"/>`;
+      }
+      s += `<line x1="${n1(x0 - 14)}" y1="${y}" x2="${n1(x0 + n * u + 18)}" y2="${y}" stroke="${T3D.encre}" stroke-width="2.2"/>`
+        + `<path d="M ${n1(x0 + n * u + 10)} ${y - 6} L ${n1(x0 + n * u + 20)} ${y} L ${n1(x0 + n * u + 10)} ${y + 6}" fill="none" stroke="${T3D.encre}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      for (let v = d.de; v <= d.a; v += 1) {
+        const t = v === 0 ? 9 : 5;
+        s += `<line x1="${n1(X(v))}" y1="${y - t}" x2="${n1(X(v))}" y2="${y + t}" stroke="${v === 0 ? T3D.encre : T3D.gris}" stroke-width="${v === 0 ? 2.2 : 1.4}"/>`;
+      }
+      if (d.crochets) {
+        d.crochets.forEach((b, i) => {
+          const x = X(b);
+          const sens = i ? -1 : 1;
+          s += `<path d="M ${n1(x + sens * 7)} ${y - 13} L ${n1(x)} ${y - 13} L ${n1(x)} ${y + 13} L ${n1(x + sens * 7)} ${y + 13}" fill="none" stroke="${T3D.vert}" stroke-width="3.2" stroke-linejoin="round"/>`;
+        });
+      }
+      ponts.forEach(p => {
+        const xa = X(Math.min(p.de, p.a)) + 3;
+        const xb = X(Math.max(p.de, p.a)) - 3;
+        const hp = Math.min(30, 10 + (xb - xa) / 4);
+        s += `<path d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s;
+      });
+      const avec0 = (d.croix || []).some(c => c.v === 0);
+      if (!avec0 && d.de <= 0 && d.a >= 0) s += t3Texte(X(0), y + 30, "0", {taille, encre: T3D.gris, poids: 700});
+      (d.croix || []).forEach(c => {
+        const x = X(c.v);
+        const encre = T3P_ENCRES[c.ton] || T3D.encre;
+        s += `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
+          + t3Morceaux(o, c.nom || [], x, y + 31, {taille, encre}).s;
+      });
+      return s;
+    }};
+  }
+  // (Lot « la seconde » : la grille de 100 cases, « 20 % de 40 % ».) Les
+  // cases `clair` en orange clair ; les cases `fonce` (une partie des
+  // claires) en orange foncé, seulement quand ce « ? » est trouvé — la
+  // réponse ne se compte pas sur le dessin avant (règle 40).
+  function t3pCent(o, c) {
+    const cw = 22;
+    return {w: 10 * cw + 20, h: 10 * cw + 14, draw: (cx, y0) => {
+      const x0 = cx - 5 * cw;
+      const voit = c.cache === undefined || chaineEtat(o, c.cache) !== "cherche";
+      let s = "";
+      for (let k = 0; k < 100; k += 1) {
+        const x = x0 + (k % 10) * cw;
+        const y = y0 + 6 + Math.floor(k / 10) * cw;
+        const fonce = voit && k < c.fonce;
+        const clair = k < c.clair;
+        s += `<rect x="${x}" y="${y}" width="${cw}" height="${cw}" fill="${fonce ? T3D.orange : clair ? "#fbd9b4" : "#fff"}" stroke="${clair ? T3D.orange : T3D.trait}" stroke-width="1.4"/>`;
+      }
+      return s + `<rect x="${x0}" y="${y0 + 6}" width="${10 * cw}" height="${10 * cw}" fill="none" stroke="${T3D.encre}" stroke-width="2"/>`;
+    }};
+  }
   let compteurT3 = 0;
   // Un dessin d'un autre outil, dans la pile (le carré quadrillé, la chaîne
   // barrée) : `cache` — il se montre quand ce « ? » est trouvé ; sans
@@ -7075,6 +7163,8 @@
     if (bloc.colonnes) return t3pColonnes(o, bloc);
     if (bloc.grille) return t3pGrille(o, bloc.grille);
     if (bloc.barres) return t3pBarres(o, bloc.barres);
+    if (bloc.droite) return t3pDroite(o, bloc.droite);
+    if (bloc.cent) return t3pCent(o, bloc.cent);
     return {w: 0, h: 0, draw: () => ""};
   }
   function t3Pile(o) {
@@ -7094,10 +7184,12 @@
       if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";
       if (b.cote) return b.cote.map(bloc).filter(Boolean).join(" ; ");
       if (b.cotes) return `${ligne(b.cotes.gauche)} = ${ligne(b.cotes.droite)} : ${b.cotes.op} de chaque côté`;
-      if (b.fleches) return b.fleches.lignes.map((l, i) => `${ligne(l.g)} ${b.fleches.signe || "="} ${ligne(l.d)}${b.fleches.ops && b.fleches.ops[i] && i + 1 < b.fleches.lignes.length ? (b.fleches.ops[i].note ? `, ${b.fleches.ops[i].note}` : `, puis ${b.fleches.ops[i].g} de chaque côté`) : ""}`).join(" ; ");
+      if (b.fleches) return b.fleches.lignes.map((l, i) => `${ligne(l.g)} ${l.s ? ligne(l.s) : b.fleches.signe || "="} ${ligne(l.d)}${b.fleches.ops && b.fleches.ops[i] && i + 1 < b.fleches.lignes.length ? (b.fleches.ops[i].note ? `, ${b.fleches.ops[i].note}` : `, puis ${b.fleches.ops[i].g} de chaque côté`) : ""}`).join(" ; ");
       if (b.boites) return `${b.boites.facteurs.map(ligne).join(" fois ")} ${b.boites.fin}, chaque facteur dans sa boîte`;
       if (b.colonnes) return b.colonnes.map(c => c.map(l => ligne(l.ligne)).join(", ")).join(` ${b.entre || "ou"} `);
       if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
+      if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}`;
+      if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       return "";
     };

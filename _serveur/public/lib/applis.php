@@ -412,7 +412,10 @@ const CATALOGUE_APPLIS = [
         // de version 12 reçoit « 4 » pour 9 aussi, son « tout ». Lot « ajouts
         // de la 3e » (09/12/2026, choix de Gwenaël) : la 3e s'ouvre, 9 en
         // tête — le défaut ; 8, « jusqu'à la 4e », s'écrit.
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [9, 1, 2, 3, 4, 5, 6, 7, 8]]],
+        // Lot « la seconde » (09-10/12/2026) : 10, « jusqu'à la seconde » —
+        // la seconde se construit cachée ; le défaut reste 9 (en tête). Une
+        // page de version 12 reçoit « 4 » pour 10 aussi, son « tout ».
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [9, 1, 2, 3, 4, 5, 6, 7, 8, 10]]],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
         // pour 7 comme pour 6, son « tout » ; lot 4e-A1 : pour 8 aussi. Lot
@@ -420,7 +423,7 @@ const CATALOGUE_APPLIS = [
         // relit 8. Lot « ajouts de la 3e » : tout, c'est jusqu'à la 3e — il se
         // relit 9.)
         'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 9],
-            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4]]],
+            'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
         // plus basse qu'on accepte À L'ÉCRITURE (api/parcours.php). Une page
         // d'avant F1 (version 3), restée ouverte dans un onglet, lirait une
@@ -513,7 +516,12 @@ const CATALOGUE_APPLIS = [
         // (les ratios) qu'une page de version 21 restée ouverte jetterait.
         // (Le moteur de la version 22 relit une ligne de version 21 telle
         // quelle.)
-        'version_min' => 22,
+        // Lot « la seconde » (09-10/12/2026, règle 50) : 23. Rien ne change
+        // dans les données ; une deuxième table de mots au journal des
+        // calculs ratés qu'une page de version 22 restée ouverte jetterait.
+        // (Le moteur de la version 23 relit une ligne de version 22 telle
+        // quelle.)
+        'version_min' => 23,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une

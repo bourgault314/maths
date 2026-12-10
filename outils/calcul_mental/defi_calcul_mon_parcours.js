@@ -397,7 +397,13 @@
   // (« la 2e part a 21 de plus », « □/□ du total ») : une page de version 21
   // restée ouverte les jetterait. Elle n'est plus servie (« version_min »
   // 22), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_21).
-  const VERSION = 22;
+  // Lot « la seconde » (09-10/12/2026, règle 50) : version 23, RIEN ne change
+  // dans les données (les seize places de la seconde étaient réservées en
+  // version 20). Le journal des calculs ratés a une deuxième table de mots
+  // (MORCEAUX_2, derrière le morceau 99) : une page de version 22 restée
+  // ouverte jetterait ces calculs. Elle n'est plus servie (« version_min »
+  // 23), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_22).
+  const VERSION = 23;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -411,8 +417,9 @@
   const VERSION_19 = 19;
   const VERSION_20 = 20;
   const VERSION_21 = 21;
+  const VERSION_22 = 22;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -430,13 +437,16 @@
   // la version 20 garde sa clé, CLE_STOCKAGE_20.)
   // (Lot « ajouts de la 3e », version 22 : la case de la version 21 garde
   // sa clé, CLE_STOCKAGE_21.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-22";
+  // (Lot « la seconde », version 23 : la case de la version 22 garde sa
+  // clé, CLE_STOCKAGE_22.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-23";
+  const CLE_STOCKAGE_22 = "mathsgo-defi-calcul-progression-22";
   const CLE_STOCKAGE_21 = "mathsgo-defi-calcul-progression-21";
   const CLE_STOCKAGE_20 = "mathsgo-defi-calcul-progression-20";
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -759,9 +769,10 @@
     // Lot 3e-A (08/12/2026) : « La 3e » (9) se construit cachée — 9 se
     // règle, le défaut reste la 4e. Lot « ajouts de la 3e » (09/12/2026,
     // choix de Gwenaël) : la 3e est finie, `paliers` passe à 9 — tout le
-    // monde la voit.
+    // monde la voit. Lot « la seconde » (09-10/12/2026) : « La seconde » (10)
+    // se construit cachée — 10 se règle, le défaut reste la 3e.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 9, etagesMax: 9}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 9, etagesMax: 10}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -917,7 +928,8 @@
   // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax`. Lot « ouvrir
   // la 4e » (06/12/2026) : 8 est aussi le défaut. Lot 3e-A : 9, « jusqu'à
   // la 3e », se règle ; le défaut reste 8. Lot « ajouts de la 3e » : 9
-  // est le défaut.)
+  // est le défaut. Lot « la seconde » : 10, « jusqu'à la seconde », se
+  // règle ; le défaut reste 9.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -1855,7 +1867,9 @@
   // Le palier d'une compétence (0 : pas dans la carte) et son type.
   function palierDe(carte, id, niveau) {
     const fiche = ficheCarte(carte, id);
-    return fiche && Array.isArray(fiche.paliers) ? entier(fiche.paliers[niveau - 1], 0, 9) : fiche ? entier(fiche.palier, 0, 9) : 0;
+    // (Lot « la seconde » : jusqu'à 10 — avant, 9 au plus, et une étoile de
+    // la seconde se serait rangée dans la 3e.)
+    return fiche && Array.isArray(fiche.paliers) ? entier(fiche.paliers[niveau - 1], 0, SEUILS.ceintures.nombre) : fiche ? entier(fiche.palier, 0, SEUILS.ceintures.nombre) : 0;
   }
 
   function typeDe(carte, id, niveau) {
@@ -1937,7 +1951,7 @@
       });
       lignes.push(ligne);
     };
-    c.lignes.forEach(l => { if (l && Array.isArray(l.cles)) poser(entier(l.etage, 0, 9), l.nom, l.cles.map(String)); });
+    c.lignes.forEach(l => { if (l && Array.isArray(l.cles)) poser(entier(l.etage, 0, SEUILS.ceintures.nombre), l.nom, l.cles.map(String)); });
     // Les étoiles sans ligne : une ligne par module et par étage.
     const sans = new Map();
     ordre.filter(e => e.ligne < 0).forEach(e => {
@@ -4867,6 +4881,19 @@
     // (« En 2 : 5, la 2e part a 21 de plus. La 1re vaut □. », « En 3 : 5,
     // la 1re part = □/□ du total. »).
     "a", "plus", "du"]);
+  // Lot « la seconde » (09-10/12/2026, version 23) : LA DEUXIÈME TABLE. Le
+  // morceau 99 (ECHAPPE, jamais dans MORCEAUX) dit « le suivant est dans
+  // MORCEAUX_2 » : un mot de la seconde prend deux morceaux. Les cinq places
+  // qui restent dans MORCEAUX (94 à 98) sont gardées pour plus tard. Même
+  // règle : on n'ajoute qu'au bout, 99 au plus.
+  //   « |𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □] », « +20 % puis −20 % → □ % », « Hausse
+  //   de 25 %, pour revenir : baisse de □ % », « U = R × I ; U = 12, I = 3 ;
+  //   R = □ », « −3𝑥 > 12 ⟺ 𝑥 □ □ ».
+  const ECHAPPE = 99;
+  const MORCEAUX_2 = Object.freeze(["",
+    "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir",
+    "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ"]);
+  const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -4890,15 +4917,17 @@
         let fin = i;
         while (fin < source.length && LETTRE.test(source[fin])) fin += 1;
         const mot = source.slice(i, fin);
-        if (!INDEX_MORCEAU.has(mot)) return null;
-        morceaux.push(INDEX_MORCEAU.get(mot));
+        if (INDEX_MORCEAU.has(mot)) morceaux.push(INDEX_MORCEAU.get(mot));
+        else if (INDEX_MORCEAU_2.has(mot) && mot) morceaux.push(ECHAPPE, INDEX_MORCEAU_2.get(mot));
+        else return null;
         i = fin;
         continue;
       }
       // (Lot 5e-C1 : un caractère entier, même en deux unités — le 𝑥 rond.)
       const caractere = String.fromCodePoint(source.codePointAt(i));
-      if (!INDEX_MORCEAU.has(caractere) || caractere === "") return null;
-      morceaux.push(INDEX_MORCEAU.get(caractere));
+      if (INDEX_MORCEAU.has(caractere) && caractere !== "") morceaux.push(INDEX_MORCEAU.get(caractere));
+      else if (INDEX_MORCEAU_2.has(caractere) && caractere !== "") morceaux.push(ECHAPPE, INDEX_MORCEAU_2.get(caractere));
+      else return null;
       i += caractere.length;
     }
     return morceaux;
@@ -4921,23 +4950,33 @@
 
   // Les morceaux de `nombres` (des numéros de 1 à 99, puis rien) ; null si
   // un nombre sort de ses bornes, si un morceau n'existe pas, ou s'il en
-  // vient un après la fin.
+  // vient un après la fin. (Lot « la seconde » : un morceau de la deuxième
+  // table, après ECHAPPE, se rend 100 + son numéro.)
   function deballer(nombres) {
     const morceaux = [];
     let fini = false;
+    let echappe = false;
     for (const n of nombres) {
       if (!Number.isInteger(n) || n < 0 || n > NOMBRE_RATE_MAX) return null;
       for (let p = RATES.parNombre - 1; p >= 0; p -= 1) {
         const m = Math.floor(n / RATES.base ** p) % RATES.base;
-        if (m === 0) { fini = true; continue; }
-        if (fini || m >= MORCEAUX.length) return null;
+        if (m === 0) { if (echappe) return null; fini = true; continue; }
+        if (fini) return null;
+        if (echappe) {
+          if (m >= MORCEAUX_2.length) return null;
+          morceaux.push(RATES.base + m);
+          echappe = false;
+          continue;
+        }
+        if (m === ECHAPPE) { echappe = true; continue; }
+        if (m >= MORCEAUX.length) return null;
         morceaux.push(m);
       }
     }
-    return morceaux;
+    return echappe ? null : morceaux;
   }
 
-  const ecrireMorceaux = morceaux => morceaux.map(m => MORCEAUX[m]).join("");
+  const ecrireMorceaux = morceaux => morceaux.map(m => (m >= RATES.base ? MORCEAUX_2[m - RATES.base] : MORCEAUX[m])).join("");
 
   // Ce que l'élève a tapé, ramené à l'alphabet des réponses : des chiffres,
   // la virgule (« . » en devient une), la barre de fraction, le signe moins
@@ -4965,7 +5004,11 @@
     const jour = dateOuNull(aujourdhui);
     if (!jour) return null;
     if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
-    const calcul = emballer(enMorceaux(texte), RATES.calcul) || listeDe(RATES.calcul);
+    // (Lot « la seconde » : une formule, « U = R × I ; U = 12, I = 3 ; R =
+    // □ », est souvent trop longue — elle se garde sans la formule, « U =
+    // 12, I = 3 ; R = □ ».)
+    const court = /^[A-Za-zℓ] = [^;]+[ \u00a0]; [^;]+[ \u00a0]; [^;]+$/u.test(String(texte)) ? String(texte).replace(/^[^;]+[ \u00a0]; /, "") : null;
+    const calcul = emballer(enMorceaux(texte), RATES.calcul) || (court && emballer(enMorceaux(court), RATES.calcul)) || listeDe(RATES.calcul);
     const donnee = emballer(enMorceaux(reponseTapee(ecrit)), RATES.reponse);
     const bonne = emballer(enMorceaux(String(attendue == null ? "" : attendue)), RATES.reponse) || listeDe(RATES.reponse);
     if (!donnee) return null;
@@ -5071,7 +5114,9 @@
     const n = (t.match(/□/g) || []).length;
     if (n < 2 || /□\/□/.test(t)) return null;
     if (ENCADREMENT_RATE.test(t)) return "□ et □";
-    const fin = / → (.*)$/.exec(t) || / ; (𝑥 = .* ou 𝑥 = .*)$/u.exec(t);
+    // (Lot « la seconde » : « |𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □] », « −3𝑥 > 12 ⟺ 𝑥
+    // □ □ » : ce qui suit « ⟺ ».)
+    const fin = / → (.*)$/.exec(t) || / ; (𝑥 = .* ou 𝑥 = .*)$/u.exec(t) || / ⟺ (.*)$/u.exec(t);
     if (fin && (fin[1].match(/□/g) || []).length === n) return fin[1];
     const cotes = t.split(" = ").filter(cote => (cote.match(/□/g) || []).length === n);
     return cotes.length === 1 ? cotes[0] : null;
@@ -5084,9 +5129,14 @@
     // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » se lit
     // « −9𝑥 − 2 », « 12 − 8𝑥 », « −6𝑥 + 6 ». Une case collée à un terme,
     // sans opérateur devant, comme CORE.caseSignee.)
+    // (Lot « la seconde » : la case du sens, « 𝑥 □ □ » — son code, 1 à 4,
+    // se lit < ⩽ > ⩾, comme CORE.SENS_DE_CASE ; le nombre, sans « + ».)
+    const sens = /^𝑥 □ □$/u.test(modele);
     return modele.replace(/□/g, (tout, place) => {
+      const rang = i;
       const m = String(morceaux[i++] || "").replace(/^-/, "−");
       if (!m) return "?";
+      if (sens) return rang === 0 ? (["", "<", "⩽", ">", "⩾"][Number(m)] || "?") : m;
       if (!/[\d𝑥²³□)]\s+$/u.test(modele.slice(0, place))) return m;
       return m.startsWith("−") ? `− ${m.slice(1)}` : `+ ${m}`;
     });
@@ -5452,6 +5502,7 @@
     VERSION_19,
     VERSION_20,
     VERSION_21,
+    VERSION_22,
     NIVEAUX_19,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
@@ -5463,6 +5514,7 @@
     CLE_STOCKAGE_19,
     CLE_STOCKAGE_20,
     CLE_STOCKAGE_21,
+    CLE_STOCKAGE_22,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,
@@ -5549,7 +5601,7 @@
     resumeSuivi,
     mesurer,
     // Lot V3 : les calculs ratés.
-    MORCEAUX,
+    MORCEAUX, MORCEAUX_2, ECHAPPE,
     RATES,
     ACTIVITES,
     enMorceaux,

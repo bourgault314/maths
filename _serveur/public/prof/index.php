@@ -4883,7 +4883,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // l'a été — à choisir pour un élève (un compte d'essai) ou une classe ;
     // le défaut reste la 4e. Lot « ajouts de la 3e » (09/12/2026, choix de
     // Gwenaël) : elle est finie, tout le monde la voit — c'est le défaut.
-    [9, "Ceinture noire · 3e", "Ceinture noire · 3e"]];
+    [9, "Ceinture noire · 3e", "Ceinture noire · 3e"],
+    // Lot « la seconde » (09-10/12/2026) : « La seconde » se construit
+    // cachée, comme la 3e l'a été ; le défaut reste la 3e.
+    [10, "Ceinture noire, 1er dan · seconde (en préparation)", "Ceinture noire, 1er dan · seconde", true]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce
@@ -7301,7 +7304,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // jour validé » (04/12/2026) : la 5e (7) manquait — l'onglet de la grille
   // disait « 7 », le détail d'une étoile de 5e n'avait pas de classe. Les
   // étages du collège sont tous là d'avance (comme dans defi_calcul_core.js).
-  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e"};
+  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de"}; // (lot « la seconde » : 2de)
 
   // « Compléments à 100 » : le nom court d'une compétence (le noyau), et le
   // nom du module.
@@ -7443,7 +7446,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // « 1 − 2𝑥 = 13 », l'opération à l'envers donne −7 ; avec la sorte
     // « 𝑥 des deux côtés », les tirages de l'exemple n'avaient plus de cas
     // où elle tombait positive.)
-    const relatif = /^R\d+$/.test(String(calcul.module)) || (typeof calcul.reponse === "number" && calcul.reponse < 0);
+    // (Lot « la seconde » : et une erreur notée négative dans les données — « √((−7)²) = −7 ».)
+    const relatif = /^R\d+$/.test(String(calcul.module)) || (typeof calcul.reponse === "number" && calcul.reponse < 0)
+      || (calcul.donnees && typeof calcul.donnees.negatif === "number" && calcul.donnees.negatif < 0);
     const ajouter = v => { if (typeof v === "number" && Number.isFinite(v) && (v >= 0 || relatif) && v !== calcul.reponse) trouves.add(exacte ? v : Math.round(v * 1000) / 1000); };
     valeurs.forEach(v => {
       for (let k = -3; k <= 3; k += 1) ajouter(v * Math.pow(10, k));
@@ -9889,10 +9894,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // (Lot K1b : six ceintures à gagner, dans l'ordre du noyau.)
         // (Lot 5e-A : les trois ceintures du collège.)
         const NOMS_CEINTURES = ["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue",
-          "ceinture violette", "ceinture marron", "ceinture noire"];
+          "ceinture violette", "ceinture marron", "ceinture noire", "ceinture noire, 1er dan"]; // (lot « la seconde » : 1er dan)
         // (Lot K1b, choix de Gwenaël le 26/11 : la classe entre parenthèses,
         // « ceinture blanche-jaune (CP) gagnée » — sept couleurs à retenir sinon.)
-        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e"];
+        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de"]; // (lot « la seconde » : 2de)
         f.filter(x => x.type === "ceinture" && NOMS_CEINTURES[x.ceinture - 1]).forEach(x => liste.push({appli: cle, texte: `${NOMS_CEINTURES[x.ceinture - 1]} (${CLASSES_CEINTURES[x.ceinture - 1]}) gagnée`, rang: 2}));
         // (Lot K2 : en boîte 4 cette semaine — gagnées du premier coup, ou
         // montées par leurs retours.)

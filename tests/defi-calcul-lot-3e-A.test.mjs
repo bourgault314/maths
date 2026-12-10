@@ -62,7 +62,7 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)).slice(0, 3), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]); // (lot 3e-B : trois lignes après)
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]).slice(0, 3), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"]]); // (lot 3e-B : une étoile au bout des deux premières lignes)
-  assert.deepEqual(CORE.ORDRE.slice(-23, -16), ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-39, -32) /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,7 +75,7 @@ test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, 0, id);
   });
-  assert.equal(P.VERSION, 22); // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
+  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */; // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
 });
 
 test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles en trois lignes", () => {
@@ -87,21 +87,21 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
   assert.equal(noire.total, 23); // (lot 3e-B : treize de plus ; ajouts de la 3e : trois de plus)
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]); // (lot 3e-B : six lignes ; ajouts de la 3e : une étoile de plus dans les trois dernières)
   assert.equal(P.SEUILS.seance.paliers, 9); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 9);
+  assert.equal(P.SEUILS.seance.etagesMax, 10) /* (lot « la seconde » : 10) */;
   // (Le réglage du professeur : « Ceinture noire · 3e (en préparation) » ;
   // le serveur accepte 9.)
   // (Lot « ajouts de la 3e » : la 3e est ouverte, plus « en préparation ».)
-  assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\]\]/);
-  assert.match(lire("_serveur/public/lib/applis.php"), /\[9, 1, 2, 3, 4, 5, 6, 7, 8\]/); // (lot « ajouts de la 3e » : 9 en tête, le défaut)
+  assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\],/); // (lot « la seconde » : la seconde après, en préparation)
+  assert.match(lire("_serveur/public/lib/applis.php"), /\[9, 1, 2, 3, 4, 5, 6, 7, 8, 10\]/); // (lot « la seconde » : 10 se règle) (lot « ajouts de la 3e » : 9 en tête, le défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-7/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$/m); // (le lot 3e-B passe après)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$/m); // (le lot 3e-B passe après)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {

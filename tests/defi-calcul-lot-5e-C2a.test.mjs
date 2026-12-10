@@ -48,8 +48,8 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(niveau.palier, 7, "la 5e");
   assert.equal(niveau.type, "P");
   assert.equal(espaces(niveau.nom), "Équations : 𝑥 + b = c et a𝑥 = c");
-  assert.equal(CORE.VERSION_CARTE, 22, "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 22;/, "la version de la progression ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 23, "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 23;/, "la version de la progression ne bouge pas");
   assert.deepEqual(P.CODES.slice(-17, -11), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   // (Le calcul littéral : au lot 5e-C2b, construit.)
   assert.ok(CORE.moduleDe("L2").construit);
@@ -58,7 +58,7 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
 test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", CLE, "L2-1", "L2-2", "L2-3"]); // (lot 5e-C2b : le calcul littéral au bout)
-  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 61], CLE); /* (lot 3e-B : treize étoiles de plus au bout) */ /* (lot 3e-A : sept étoiles de plus au bout) */ /* (lot « compléter le cycle 4 » : deux étoiles de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.equal(CORE.ORDRE[CORE.ORDRE.length - 77], CLE); /* (lot « la seconde » : seize étoiles de plus au bout) */ /* (lot 3e-B : treize étoiles de plus au bout) */ /* (lot 3e-A : sept étoiles de plus au bout) */ /* (lot « compléter le cycle 4 » : deux étoiles de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : les cinq de la 4e après ; lot 4e-A2 : sept de plus) // (lot 5e-C2b : le calcul littéral après) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");

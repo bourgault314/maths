@@ -256,7 +256,13 @@ function verifierDessins(cle, calcul, ecris) {
   // comme sur la planche des équations — ce n'est pas un morceau trouvé.)
   // (Lot « ajouts de la 3e » : « Tout d’un côté : » de 𝑥² = a, par la factorisation, aussi.)
   const consignesVertes = (svgs[0].match(/de chaque côté :|Tout d’un côté :/g) || []).length * 2;
-  assert.equal(vertsDe(svgs[0]) - consignesVertes, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
+  // (Lot « la seconde » : la phrase d'en-tête du dessin, écrite en vert —
+  // « Je pars de 100. », « 3 paquets de 2 : … » — une ligne d'un seul
+  // morceau, sans nombre trouvé ; « Distances : intervalles », l'intervalle
+  // en vert sur la droite, ses bornes en « ? ».)
+  const enTete = /^(X8|X9|R7|E2|L3|P6)-/.test(cle) ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}"><tspan fill="${VERT}">[^<]*</tspan></text>`, "g")) || []).length * 2 : 0;
+  const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
+  assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
   svgs.forEach((svg, k) => {
     if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} ${calcul.texte} : le dessin ${k} perd un morceau trouvé`);
@@ -350,7 +356,8 @@ function verifierEcris(cle, tire, lecon) {
     else if (calcul.cases && calcul.cases.ordre === "libre") {
       calcul.attendus.forEach(v => assert.ok(ecris.etapes.some(e => e.reponse === v), `${nom} : une étape trouve ${v}`));
       assert.ok(calcul.attendus.includes(ecris.etapes[ecris.etapes.length - 1].reponse), `${nom} : la dernière étape donne une case`);
-    } else assert.ok(ecris.etapes.some(e => e.reponse === calcul.attendus[0]), `${nom} : une étape trouve la première case`);
+    // (Lot « la seconde » : « 𝑥 □ □ », la première case est le sens — il ne s'écrit pas dans J'écris, une ligne = un nombre.)
+    } else if (!CORE.caseDeSens(calcul.texte, 0)) assert.ok(ecris.etapes.some(e => e.reponse === calcul.attendus[0]), `${nom} : une étape trouve la première case`);
     if (!(calcul.cases && calcul.cases.ordre === "libre")) assert.equal(ecris.etapes[ecris.etapes.length - 1].reponse, calcul.attendus[calcul.attendus.length - 1], `${nom} : la dernière étape donne la dernière case`);
     assert.deepEqual(ecris.reponse, calcul.reponse, nom);
   } else {
@@ -383,7 +390,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 257, "lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
+  assert.equal(NIVEAUX.length, 273, "lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
@@ -406,7 +413,10 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     // (Le calcul de la leçon est, par définition, un calcul de la leçon.)
     const {calcul, ecris} = {calcul: lecon.calculs.ecris, ecris: lecon.ecris};
     const ecrite = avecReponse(ecris.etapes[0].texte, ecris.etapes[0].reponse, ecris.etapes[0].ecrite);
-    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
+    // (Lot « la seconde » : comme dans les tirages, une étape qui est le calcul lui-même, « |−9 − (−2)| = □ »,
+    // est vraie quand sa réponse est celle du calcul — le vérificateur indépendant du test du lot la recalcule.)
+    if (!(ecris.etapes[0].texte === calcul.texte && CORE.memeNombre(ecris.etapes[0].reponse, calcul.reponse)))
+      assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });
 });

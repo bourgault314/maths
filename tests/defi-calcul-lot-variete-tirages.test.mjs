@@ -88,7 +88,11 @@ const EXCEPTIONS = {
   "E1-6": [45, "« 𝑥(𝑥 ± a) = 0 » : a de 1 à 9, quatorze calculs dans la sorte, deux par « Je tente »"],
   "L1-4": [62, "« le signe devant le carré » et « 𝑥² ± 𝑥 » : 𝑥 de −6 à 6, des sortes de neuf à quinze calculs"],
   "L2-8": [55, "« factoriser a² − b² » avec a = 1 : les carrés jusqu'à 81, sept calculs dans le modèle"],
-  "L2-10": [72, "« 𝑥ᵐ ÷ 𝑥ⁿ » sans nombre devant : les exposants de 1 à 7 de LE-HASARD, dix calculs dans la sorte"]
+  "L2-10": [72, "« 𝑥ᵐ ÷ 𝑥ⁿ » sans nombre devant : les exposants de 1 à 7 de LE-HASARD, dix calculs dans la sorte"],
+  // (Lot « la seconde » : une étoile de faits.)
+  "X9-1": [40, "« Multiplier des racines » : (a√b)² de tête, a de 2 à 5 et a²b jusqu'à 150 — peu de « 4 ou 5 devant » (lot « la seconde »)"],
+  "X8-2": [40, "« Les règles ensemble » : (1/q)⁻ⁿ de tête, q de 2 à 9 — peu de réponses entières (lot « la seconde »)"],
+  "P6-2": [125, "« Revenir au départ » : sept paires seulement où le retour tombe juste (+25 % et −20 %, +100 % et −50 %…), six par « Je tente », chacune dans un seul sens"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {
