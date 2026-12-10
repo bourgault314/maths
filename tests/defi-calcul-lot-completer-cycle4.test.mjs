@@ -61,15 +61,15 @@ test("les places : D14-2, F15-2 et L2-6 construites dans des places réservées 
     assert.equal(fiche(id).enReserve || 0, r, id);
     assert.equal(P.NIVEAUX[id], total, `${id} : la taille de la progression`);
   });
-  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */;
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 23;/);
+  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 24;/);
 });
 
 test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", () => {
   const decimaux = CORE.LIGNES[7].find(([n]) => espaces(n) === "Décimaux : × et ÷")[1];
   assert.deepEqual([...decimaux], ["D11-2", "D13-1", "D15-1", "D15-2", "D14-2"]);
   const fractions = CORE.LIGNES[8].find(([n]) => espaces(n) === "Fractions : × et ÷")[1];
-  assert.equal(fractions[fractions.length - 1], "F15-2");
+  assert.equal(fractions[fractions.length - 2], "F15-2"); // (lot « les manques du collège » : « Comparer des rationnels » au bout, après elle)
   const lettre = CORE.LIGNES[8].find(([n]) => espaces(n) === "La lettre et les équations")[1];
   assert.deepEqual([...lettre], ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]);
   assert.deepEqual(NEUVES.map(nom), ["Les quatre opérations", "Les quatre opérations sur les fractions", "Décimaux : les quatre opérations", "Réduire avec des négatifs"]);
@@ -77,8 +77,8 @@ test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", 
   ["R6-1", "F15-2", "L2-6"].forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 8, cle));
   const carte = CORE.carte();
   const etages = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8}).etages;
-  assert.equal(etages.find(e => e.etage === 7).total, 29);
-  assert.equal(etages.find(e => e.etage === 8).total, 34); // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.equal(etages.find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : N1-2, N1-3, P7-2)
+  assert.equal(etages.find(e => e.etage === 8).total, 35); // (lot « les manques du collège » : N1-4) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   // (L'ordre de « Continuer » : la nouvelle étoile à sa place dans la ligne.)
   const o = CORE.ORDRE;
   assert.ok(o.indexOf("D14-2") === o.indexOf("D15-2") + 1);

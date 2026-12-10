@@ -34,11 +34,11 @@ const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
   // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
   // (Lot V2 « les étoiles coupées » : 17 ; la 16 se relit aussi.)
-  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */;
+  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_16, 16);
   assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");
-  assert.equal(P.NIVEAUX.F11, 3);
+  assert.equal(P.NIVEAUX.F11, 4); // (lot « les manques du collège » : F11-4 « Retrouver le tout »)
   assert.equal(P.NIVEAUX.D16, 1);
   assert.equal(P.CODES[P.CODES.indexOf("D16") - 1], "C5", "D16 est venu après les réservés d’avant (lot 5e-A : E1, L1, L2, F15, M14 après lui) : aucun rang ne bouge");
   // Les modules réservés gardent la taille de leur ligne : les niveaux pas encore construits sont réservés.
@@ -102,9 +102,9 @@ for (const [nom, t] of Object.entries(V14.temoins)) {
 test("la ligne de F11 : la sorte ratée de F11-2 (dans `x`) et son 2e calcul attendu restent à leur place ; F11-3 se gagne dans la case neuve", () => {
   const t = V14.temoins["fractions-6e"];
   const apres = P.normaliserParcours(copie(t.parcours), {aujourdhui: t.vu.jour});
-  assert.deepEqual(apres.modules.F11.x, [...t.parcours.modules.F11.x, 0]);
+  assert.deepEqual(apres.modules.F11.x, [...t.parcours.modules.F11.x, 0, 0]); // (lot « les manques du collège » : F11-4, une case de plus)
   assert.equal(apres.modules.F11.x[1] >> 2, 7, "la sorte 7");
-  assert.deepEqual(apres.modules.F11.q, [...t.parcours.modules.F11.q, null]);
+  assert.deepEqual(apres.modules.F11.q, [...t.parcours.modules.F11.q, null, null]);
   const r = P.appliquerTentative(apres, {module: "F11", niveau: 3, reponses: Array.from({length: 6}, () => ({juste: true, ms: 1500}))}, {aujourdhui: t.vu.jour, carte: CARTE});
   assert.equal(r.refuse, undefined);
   assert.deepEqual(r.parcours.modules.F11.b.slice(0, 2), apres.modules.F11.b.slice(0, 2), "F11-1 et F11-2 ne bougent pas");
@@ -119,7 +119,7 @@ test("la ceinture de la 6e d'avant, gagnée sur 12 étoiles, reste portée ; les
   const carte = P.carteEleve(apres, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
   // (Lot V2 : 23 — « Pourcentages usuels en fraction », P1-4, en plus.)
-  assert.deepEqual([sixieme.total, sixieme.etoiles], [24, 12]);
+  assert.deepEqual([sixieme.total, sixieme.etoiles], [29, 12]); // (lot « les manques du collège » : cinq de plus)
   const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
   NEUVES.forEach(cle => assert.notEqual(par.get(cle).etat, "gagnee", cle));
 });
@@ -162,7 +162,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
 
 test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depuis le lot « correctifs de la relecture 3e-B », 21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 24}); // (lot « la seconde » : 24)
+  const futur = Object.assign(copie(t.parcours), {version: 25}); // (lot « la seconde » : 24)
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);
@@ -176,7 +176,7 @@ test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depu
 test("le serveur : D16 dans le motif des modules, version_min 15 ; la copie du moteur pour la page du professeur", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 23,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 24,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   // Le motif des codes de modules accepte D16 (et refuse un code qui n'existe pas).
   const motif = bloc.match(/'motifs' => \['\/([^']+)\/'/);
   assert.ok(motif, "le motif des modules est déclaré");

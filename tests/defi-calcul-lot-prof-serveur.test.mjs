@@ -31,7 +31,7 @@ test("le plus gros parcours d'aujourd'hui (_serveur/tests/parcours-pire-defi-cal
   assert.equal(fichier, JSON.stringify(envoye), "le fichier est le pire cas du générateur (le régénérer : ci-dessus)");
   // (Lot « deux appareils », version 16 : `w` dans chaque module ; 1 979 clés et 34 479 octets avant.)
   // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles, aucune clé de plus ; 36 303 octets avant.)
-  assert.deepEqual(P.mesurer(envoye), {cles: 2487, octets: 48249}); // (lot V3 : `rates` ; lot « le jour validé » : 60 jours de travail, 43 495 avant)
+  assert.deepEqual(P.mesurer(envoye), {cles: 2595, octets: 49794}); // (lot « les manques du collège », version 24 : N1, N2, P7, M15 et F11-4 ; 2 487 clés et 48 249 octets avant) // (lot V3 : `rates` ; lot « le jour validé » : 60 jours de travail, 43 495 avant)
   assert.ok(2055 < 3000 && 42037 < 60000, "sous les plafonds de Défi calcul, avec de la marge pour le collège");
 });
 

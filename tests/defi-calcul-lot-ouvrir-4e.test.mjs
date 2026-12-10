@@ -29,7 +29,7 @@ test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e »
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
-  assert.equal(sans.etages[7].total, 34); // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.equal(sans.etages[7].total, 35); // (lot « les manques du collège » : N1-4) (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   const sept = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 7});
   assert.deepEqual(sept.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
 });
@@ -45,11 +45,11 @@ test("le serveur : 8 en tête (le défaut, il ne s'écrit pas), 7 s'écrit ; l'a
 
 test("la page : le cache monté ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-3/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 test("relecture Codex : −1 est une réponse fausse reconnue ; « 5 % de 60 = 6 ÷ 2 = 3 », une égalité vraie", () => {

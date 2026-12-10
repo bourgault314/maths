@@ -32,14 +32,16 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 273, "lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 283, "lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
     assert.equal(espaces(montre.texte).replace(/ = □.*$/, "").replace("□", "?").split(" = ")[0], espaces(a.exemple.texte).split(" = ")[0], `${cle} : le calcul montré est celui de l'exemple`);
     const dansBilan = nombres(a.bilan);
-    // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul.)
-    const attendus = [...nombres(montre.texte.replace("□", "")), ...(CORE.avecCaseDeSens(montre.texte) ? [] : nombres(CORE.formaterNombre(montre.reponse)))];
+    // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul. Lot « les manques
+    // du collège » : la case de comparaison aussi, 1, 5 ou 3 pour < = >.)
+    const sansNombre = CORE.avecCaseDeSens(montre.texte) || CORE.caseDeComparaison(montre.texte, 0);
+    const attendus = [...nombres(montre.texte.replace("□", "")), ...(sansNombre ? [] : nombres(CORE.formaterNombre(montre.reponse)))];
     attendus.forEach(x => assert.ok(dansBilan.includes(x), `${cle} : À retenir (« ${espaces(a.bilan)} ») cite ${x} de « ${espaces(montre.texte)} »`));
   });
 });
@@ -196,6 +198,18 @@ const AUTRE_SORTE = Object.freeze({
   "F15-2": "décidé : On te montre 1/6 + 1/4 (une addition), J'écris 5/8 ÷ 3/4 (une division) (lot « compléter le cycle 4 »)",
   // (Lot CP « Jusqu'à 20 » : les deux exemples prennent une sorte chacun.)
   "A1-9": "décidé : On te montre 7 + 5 (10 et 2), J'écris 7 + 4 (10 et 1) (lot CP « Jusqu'à 20 »)",
+  // (Lot « les manques du collège » : les deux exemples de la conception
+  // validée le 09/12 — chacun montre un piège de la ligne.)
+  "N1-1": "décidé : On te montre 3,5 □ 3,45 (le plus long n'est pas le plus grand), J'écris 4,36 □ 4,38 (les centièmes) (lot « les manques du collège »)",
+  "N1-2": "décidé : On te montre −3 □ −5 (deux négatifs), J'écris −0,5 □ 0,2 (un positif, un négatif) (lot « les manques du collège »)",
+  "N1-3": "décidé : On te montre 3/4 □ 7/8 (mettre en huitièmes), J'écris 5/7 □ 2/7 (même dénominateur) (lot « les manques du collège »)",
+  "N1-4": "décidé : On te montre −3 □ −22/7 (un entier en fraction), J'écris 5/18 □ 7/12 (deux dénominateurs) (lot « les manques du collège »)",
+  "N2-1": "décidé : On te montre 4,6 ≈ 5, J'écris 19,7 ≈ 20 (vers une dizaine) (lot « les manques du collège »)",
+  "N2-2": "décidé : On te montre 3,147 ≈ 3,1, J'écris 12,96 ≈ 13,0 (le 9 qui passe au rang d'avant) (lot « les manques du collège »)",
+  "P7-1": "décidé : On te montre 4 → 300 ; 6 → □ (la moitié en plus), J'écris 8 → 20 ; 2 → □ (÷ 4) (lot « les manques du collège »)",
+  "P7-2": "décidé : On te montre 5 → 35 ; 3 → □, J'écris 5 → 7,5 ; 3 → □ (1 → 1,5, un décimal) (lot « les manques du collège »)",
+  "F11-4": "décidé : On te montre 2/5 de □ = 12, J'écris 3/2 de □ = 18 (plus grand que le tout) (lot « les manques du collège »)",
+  "M15-1": "décidé : On te montre 6 et 8 (un diviseur commun), J'écris 4 et 10 (avec 10) (lot « les manques du collège »)",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
   // qu'il s'arrête à 12 parts.)

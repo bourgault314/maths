@@ -2007,6 +2007,8 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .keypad .dc-choix-case.est-juste::after, .keypad .dc-choix-case.est-faux::after { position: absolute; top: -11px; right: -9px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; font-size: 14px; font-weight: 900; line-height: 1; }
 .keypad .dc-choix-case.est-juste::after { content: "✓"; border: 2px solid var(--green); color: var(--green); }
 .keypad .dc-choix-case.est-faux::after { content: "✗"; border: 2px solid var(--red); color: var(--red); }
+/* Lot « les manques du collège » : comparer, les trois cases < = > — le signe en grand. */
+.keypad .dc-choix-case.dc-choix-signe { font-size: calc(var(--touche-police) * 1.7); }
 /* (Les cases sont dans le pavé : ni le fond ni l'effacement de ses touches.) */
 .keypad .dc-choix-case { height: auto; line-height: 1; isolation: auto; }
 .keypad .dc-choix-case::before { content: none; }

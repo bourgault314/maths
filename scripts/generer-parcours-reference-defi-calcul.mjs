@@ -46,6 +46,9 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (trois mots neufs au journal des calculs ratés, règle 50).
 // Lot « la seconde » (09-10/12/2026), version 23 : aucune clé de plus
 // (une deuxième table de mots au journal des calculs ratés, règle 50).
+// Lot « les manques du collège » (10/12/2026), version 24 : aucune clé de
+// sorte neuve ; quatre codes de module de plus (N1, N2, P7, M15), F11 une
+// place de plus, neuf mots au journal.
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);

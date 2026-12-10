@@ -403,7 +403,21 @@
   // (MORCEAUX_2, derrière le morceau 99) : une page de version 22 restée
   // ouverte jetterait ces calculs. Elle n'est plus servie (« version_min »
   // 23), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_22).
-  const VERSION = 23;
+  // Lot « les manques du collège » (10/12/2026 ; conception validée par
+  // Gwenaël le 09/12) : version 24 (le lot « retouches » d'avant ne change
+  // pas la version). Dix étoiles neuves — une place au bout de F11
+  // (« Retrouver le tout ») et quatre modules neufs à la fin (N1 4, N2 2,
+  // P7 2, M15 1). Une progression de version 23 (ou plus ancienne) se relit
+  // SANS RIEN PERDRE : seules les places au-delà des longueurs de la
+  // version 23 et les modules neufs repartent vides (viderNeuves23) ; les
+  // RANGS ne bougent pas (NIVEAUX_23, figée : les places neuves prennent
+  // les rangs d'après). Quatre étages gagnent des étoiles (le CM2 une, la
+  // 6e cinq, la 5e trois, la 4e une) : la ceinture qui se remplissait ne
+  // recule pas (G9, garderQuartsAvant24). Le journal a neuf mots neufs
+  // (« Arrondi au dixième : 3,147 ≈ □ », « Le plus petit multiple commun de
+  // 6 et 8 : □ ») : une page de version 23 n'est plus servie (« version_min »
+  // 24), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_23).
+  const VERSION = 24;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -418,8 +432,9 @@
   const VERSION_20 = 20;
   const VERSION_21 = 21;
   const VERSION_22 = 22;
+  const VERSION_23 = 23;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -439,14 +454,17 @@
   // sa clé, CLE_STOCKAGE_21.)
   // (Lot « la seconde », version 23 : la case de la version 22 garde sa
   // clé, CLE_STOCKAGE_22.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-23";
+  // (Lot « les manques du collège », version 24 : la case de la version 23
+  // garde sa clé, CLE_STOCKAGE_23.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-24";
+  const CLE_STOCKAGE_23 = "mathsgo-defi-calcul-progression-23";
   const CLE_STOCKAGE_22 = "mathsgo-defi-calcul-progression-22";
   const CLE_STOCKAGE_21 = "mathsgo-defi-calcul-progression-21";
   const CLE_STOCKAGE_20 = "mathsgo-defi-calcul-progression-20";
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -472,12 +490,14 @@
   // X9 2, R7 2, E2 4, L3 2, P6 4).
   // Lot « corrections de la 3e » (version 21) : quatre modules neufs à la
   // fin (L4 1, E3 1, P8 1, R8 1), réservés pour le lot d'ajouts de la 3e.
+  // Lot « les manques du collège » (version 24) : F11 4 ; quatre modules
+  // neufs à la fin (N1 4, N2 2, P7 2, M15 1).
   const NIVEAUX = Object.freeze({
     A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
     M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
     C1: 3, C3: 3, C4: 2,
     D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
-    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4,
     D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
     P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
     X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2,
@@ -490,9 +510,30 @@
     P5: 1, X8: 2, X9: 2, R7: 2, E2: 4, L3: 2, P6: 4,
     // Lot « corrections de la 3e » (version 21) : quatre places réservées
     // pour le lot d'ajouts de la 3e, à la fin.
-    L4: 1, E3: 1, P8: 1, R8: 1
+    L4: 1, E3: 1, P8: 1, R8: 1,
+    // Lot « les manques du collège » (version 24) : comparer, arrondir, la
+    // proportionnalité de tête, les multiples communs.
+    N1: 4, N2: 2, P7: 2, M15: 1
   });
   const CODES = Object.freeze(Object.keys(NIVEAUX));
+  // La table des versions 20 à 23, FIGÉE : elle ne sert qu'aux rangs
+  // (rangDe) et à relire une copie d'avant le lot « les manques du
+  // collège » (viderNeuves23). Elle ne suit PAS la carte si celle-ci change
+  // plus tard.
+  const NIVEAUX_23 = Object.freeze({
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 3,
+    D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
+    P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
+    X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2,
+    D16: 1,
+    E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
+    P5: 1, X8: 2, X9: 2, R7: 2, E2: 4, L3: 2, P6: 4,
+    L4: 1, E3: 1, P8: 1, R8: 1
+  });
   // La table de la version 19, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
   // à relire une copie d'avant le lot « Jusqu'à 20 » (viderNeuves19). Elle
   // ne suit PAS la carte si celle-ci change plus tard.
@@ -607,9 +648,15 @@
       for (let n = (NIVEAUX_18[id] || 0) + 1; n <= NIVEAUX_19[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     // (Lot « Jusqu'à 20 », version 20 : les places neuves après celles de la
-    // version 19, module après module, dans l'ordre des codes — A1-9 d'abord.)
+    // version 19, module après module, dans l'ordre des codes — A1-9 d'abord.
+    // Lot « les manques du collège » : comptées sur NIVEAUX_23, figée.)
+    Object.keys(NIVEAUX_23).forEach(id => {
+      for (let n = (NIVEAUX_19[id] || 0) + 1; n <= NIVEAUX_23[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
+    // (Lot « les manques du collège », version 24 : les places neuves après
+    // celles des versions 20 à 23 — F11-4, puis N1, N2, P7, M15.)
     CODES.forEach(id => {
-      for (let n = (NIVEAUX_19[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+      for (let n = (NIVEAUX_23[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
@@ -1666,6 +1713,50 @@
       }
     });
   }
+  // Lot « les manques du collège » (version 24) : les places au-delà des
+  // longueurs de la version 23 (F11-4) et les modules neufs (N1, N2, P7,
+  // M15) repartent vides — aucune page d'avant ne pouvait y écrire.
+  function viderNeuves23(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_23, id)) { delete parcours.modules[id]; return; }
+      const ligne = parcours.modules[id];
+      const vide = moduleVide(id);
+      for (let i = NIVEAUX_23[id]; i < NIVEAUX[id]; i += 1) {
+        Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; });
+      }
+    });
+  }
+  // Lot « les manques du collège » — G9, la ceinture qui se remplit ne
+  // recule pas : le CM2 passe de 43 à 44 étoiles, la 6e de 24 à 29, la 5e
+  // de 29 à 32, la 4e de 34 à 35. Un élève qui remplissait l'une de ces
+  // ceintures (pas encore gagnée) garde le remplissage qu'il voyait sur les
+  // étoiles de la version 23 (le compte, lui, dit toujours vrai). Les
+  // étoiles de chaque étage en version 23, FIGÉES (comme CP_19).
+  const ETAGES_23 = Object.freeze({
+    5: Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1", "M3-3", "M7-3", "M10-2", "D9-1", "D9-2", "M13-1", "M13-2", "M12-2", "M13-3", "D2-2", "D3-2", "D1-3", "D2-3",
+      "D3-3", "F1-2", "D6-1", "D4-2", "D5-1", "D6-2", "D4-3", "D7-1", "D8-1", "D8-2", "D8-3", "D8-4", "D8-5", "F2-2", "F6-3", "F6-4", "F9-3", "F3-3", "F4-1",
+      "F11-1", "F4-2", "C1-2", "C3-3", "C1-3", "C4-1", "C4-2"]),
+    6: Object.freeze(["D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "M9-1", "M10-3", "M12-3", "M9-2",
+      "M11-3", "F1-3", "F11-2", "F11-3", "F10-1", "P1-1", "P1-4", "P2-1"]),
+    7: Object.freeze(["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "C2-2", "C2-3", "C2-4", "C5-1", "X1-1", "X1-2", "X1-3", "M4-9", "D11-2", "D13-1",
+      "D15-1", "D15-2", "D14-2", "F10-2", "P1-2", "P2-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"]),
+    8: Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "R8-1", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "X2-1", "X2-2",
+      "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"])
+  });
+  function garderQuartsAvant24(parcours) {
+    Object.keys(ETAGES_23).forEach(etage => {
+      const k = Number(etage) - 1;
+      if (parcours.ceintures[k]) return;
+      const liste = ETAGES_23[etage];
+      const tenues = liste.filter(cle => {
+        const [id, numero] = cle.split("-");
+        return tenue(ligneDe(parcours, id), Number(numero) - 1);
+      }).length;
+      if (tenues >= liste.length) return;
+      const vu = Math.floor(SEUILS.ceintures.quarts * tenues / liste.length);
+      parcours.quarts[k] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[k], vu));
+    });
+  }
   // Lot « Jusqu'à 20 » — G9, la ceinture qui se remplit ne recule pas : le
   // CP passe de 20 à 21 étoiles (« Passer 10 avec 7 et 6 »). Un élève qui
   // remplissait la ceinture du CP (pas encore gagnée) garde le remplissage
@@ -1729,6 +1820,9 @@
     if (lue < VERSION_19) viderNeuves18(parcours);
     // (Lot « Jusqu'à 20 » : les places et les modules neufs de la version 20.)
     if (lue < VERSION_20) viderNeuves19(parcours); // (version 21 : rien de neuf à vider)
+    // (Lot « les manques du collège » : les places et les modules neufs de la
+    // version 24.)
+    if (lue < VERSION) viderNeuves23(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1763,6 +1857,9 @@
     parcours.quarts = normaliserListe(brut.quarts, SEUILS.ceintures.nombre, SEUILS.ceintures.quarts - 1);
     // (Lot « Jusqu'à 20 » : la ceinture du CP ne recule pas, G9.)
     if (lue >= VERSION_17 && lue < VERSION_20) garderQuartsDuCP19(parcours);
+    // (Lot « les manques du collège » : le CM2, la 6e, la 5e et la 4e ne
+    // reculent pas non plus.)
+    if (lue < VERSION) garderQuartsAvant24(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -4892,7 +4989,11 @@
   const ECHAPPE = 99;
   const MORCEAUX_2 = Object.freeze(["",
     "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir",
-    "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ"]);
+    "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ",
+    // Lot « les manques du collège » (10/12/2026, version 24) : arrondir
+    // (« Arrondi au dixième : 3,147 ≈ □ », « Arrondi à l’unité : 4,6 ≈ □ »),
+    // les multiples communs (« Le plus petit multiple commun de 6 et 8 : □ »).
+    "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
   const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
@@ -5122,6 +5223,9 @@
     return cotes.length === 1 ? cotes[0] : null;
   }
   function lireCasesRate(texte, reponse) {
+    // (Lot « les manques du collège » : comparer, « 3,5 □ 3,45 » — le code,
+    // 1, 5 ou 3, se lit < = >, comme CORE.SENS_DE_CASE.)
+    if (/^[^□=≈⟺;:→𝑥]+ □ [^□=≈⟺;:→𝑥]+$/u.test(String(texte)) && !/ de /.test(String(texte)) && /^[135]$/.test(reponse)) return ["", "<", "⩽", ">", "⩾", "="][Number(reponse)];
     const modele = modeleDeCases(texte);
     if (!modele || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse)) return reponse;
     const morceaux = reponse.split("/");
@@ -5503,7 +5607,10 @@
     VERSION_20,
     VERSION_21,
     VERSION_22,
+    VERSION_23,
     NIVEAUX_19,
+    NIVEAUX_23,
+    ETAGES_23,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -5515,6 +5622,7 @@
     CLE_STOCKAGE_20,
     CLE_STOCKAGE_21,
     CLE_STOCKAGE_22,
+    CLE_STOCKAGE_23,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

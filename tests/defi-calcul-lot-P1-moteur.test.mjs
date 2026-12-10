@@ -50,7 +50,7 @@ const reussir = (p, cle) => { const jour = etoile(p, cle).e; const r = retour(p,
 // ------------------------------------------------------------------ les seuils
 
 test("les seuils : version 14, boîte d'entrée 2, boîte 4 pour une étoile gagnée du premier coup, la règle B ; ni classe ni « Tente toute la ceinture »", () => {
-  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */; // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; les seuils ne changent pas)
+  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; les seuils ne changent pas)
   assert.deepEqual(P.SEUILS.revision, {boites: 7, delais: [1, 1, 3, 7, 14, 30, 60], entree: 2, duPremierCoup: 4, su: 4});
   assert.equal(P.SEUILS.revision.delais[P.SEUILS.revision.duPremierCoup - 1], 7, "la boîte 4 : 7 jours");
   assert.equal(P.SEUILS.retour.ratesDeSuite, 1, "lot correctif du 29/11 : l'étoile part au premier retour raté (lot P1 : 2, la règle B)");
@@ -73,7 +73,9 @@ test("tout ouvert : un élève neuf a tous les étages ouverts, la première ét
     // (Lot V2 : une étoile neuve du lot ne ferme jamais une étoile d'avant — celle-ci attend la
     // dernière étoile d'avant de sa ligne ; M4-1, après les bases neuves, est à gagner.)
     l.etoiles.slice(1).forEach((x, i) => {
-      const avant = CORE.NEUVES_V2.includes(x.cle) ? l.etoiles.slice(0, i + 1) : l.etoiles.slice(0, i + 1).filter(y => !CORE.NEUVES_V2.includes(y.cle));
+      // (Lot « les manques du collège » : ses dix neuves, de même — NEUVES_MC.)
+      const neuve = cle => CORE.NEUVES_V2.includes(cle) || CORE.NEUVES_MC.includes(cle);
+      const avant = neuve(x.cle) ? l.etoiles.slice(0, i + 1) : l.etoiles.slice(0, i + 1).filter(y => !neuve(y.cle));
       assert.equal(x.etat, avant.length ? "fermee" : "aGagner", `${x.cle} attend celle d'avant`);
     });
   }));
