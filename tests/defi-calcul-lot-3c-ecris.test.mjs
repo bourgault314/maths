@@ -94,6 +94,15 @@ function evaluer(expression) {
 }
 const proches = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 // Une égalité (« a = b = c ») vraie : chaque membre lisible a la même valeur.
+// (Lot « retouches », v24, 𝑥² = a : « Un positif : 𝑥 = □ », « Un négatif :
+// 𝑥 = □ » — les deux cases du schéma ; le nombre est une solution, du bon
+// signe.)
+const etapeMemeCarre = (etape, calcul) => {
+  const m = /^Un (positif|négatif) : 𝑥 = □$/u.exec(blanc(etape.texte));
+  if (!m || !Array.isArray(calcul.attendus)) return null;
+  const v = Number(etape.reponse);
+  return (m[1] === "positif" ? v > 0 : v < 0) && calcul.attendus.some(a => CORE.memeNombre(a, v));
+};
 function egaliteVraie(texte) {
   const membres = blanc(texte).split(" = ").map(evaluer);
   if (membres.some(v => v === null) || membres.length < 2) return null;
@@ -343,7 +352,7 @@ function verifierEcris(cle, tire, lecon) {
     // 20 ; 𝑥 = □ » — vraie quand sa réponse est celle du calcul, que le
     // vérificateur indépendant du test du lot recalcule.)
     if (etape.texte === calcul.texte && CORE.memeNombre(etape.reponse, calcul.reponse)) return;
-    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
+    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeMemeCarre(etape, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
   // l'entier, puis le reste ; la dernière donne la dernière case.)
