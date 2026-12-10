@@ -146,6 +146,8 @@
     .tbi-mode:hover { transform: scale(1.01); box-shadow: 0 4px 15px rgba(0,0,0,0.1); z-index: 5; border-color: var(--accent); }
     .splat-path { transition: opacity 0.6s ease; }
     .tbi-mode.revealed .splat-path { opacity: 0.15; }
+    /* « rien : tout se voit » (lot A cycle 2) : tache transparente dès le départ, partout */
+    .splat-path.tache-claire { opacity: 0.15; }
     .hidden-val { opacity: 0; transition: opacity 0.6s ease; }
     .tbi-mode.revealed .hidden-val { opacity: 1; }
     .solution-dot { opacity: 1; transition: opacity 0.6s ease; }
@@ -823,6 +825,8 @@
         <div class="control" id="targetControl">
             <label data-i18n="target">Cible max</label>
             <select id="targetVal" onchange="onContenuChange()">
+              <!-- 10 : Petit SPLAT! cycle 2 (lot A, 09/12/2026, CP-CE1) ; 20 reste le choix de départ -->
+              <option value="10">10 (Petits)</option>
               <option value="20" selected>20 (Standard)</option>
               <!-- 30 : pour le livret « Je fais le schéma en barres » du monde 1 (28/09/2026) ;
                    lu seulement depuis l'adresse (QR du livret), pas proposé dans le menu. -->
@@ -864,6 +868,20 @@
           <option value="find_hidden" selected data-i18n="mode_hidden">Compléter le schéma en barres</option>
           <option value="construct" data-i18n="mode_draw">Dessiner les jetons</option>
           <option value="mix" data-i18n="mode_mix">Mélange</option>
+        </select>
+      </div>
+      <!-- « On cherche » (Petit SPLAT! cycle 2, lot A, 09/12/2026, demande d'Hélène) : ce que
+           l'élève cherche sur la carte. « une partie » = l'appli d'avant (rien ne change, rien
+           dans l'adresse) ; « le tout » : le total est l'inconnue ; « une partie ou le tout » :
+           tiré carte par carte sur un hasard À PART ; « rien : tout se voit » : la tache est
+           transparente dès le départ. Petit Splat classique seulement. -->
+      <div class="control" id="chercheControl">
+        <label for="chercheMode" data-i18n="cherche">On cherche</label>
+        <select id="chercheMode" onchange="startGen()">
+          <option value="partie" selected data-i18n="cherche_partie">une partie</option>
+          <option value="tout" data-i18n="cherche_tout">le tout</option>
+          <option value="melange" data-i18n="cherche_melange">une partie ou le tout</option>
+          <option value="rien" data-i18n="cherche_rien">rien : tout se voit</option>
         </select>
       </div>
     </div>
@@ -911,6 +929,7 @@ const i18n = {
         problem_type: "Type de problème", module_classic: "Petit Splat classique", module_relation2: "Enquête à 2 taches", module_relation3: "Enquête à 3 taches", module_sums3: "Système : sommes de taches",
         clues: "Indices", kmax: "Rapport max", vocab: "Vocabulaire", structure: "Structure",
         exercise: "Exercice", mode_hidden: "Compléter le schéma en barres", mode_draw: "Dessiner les jetons", mode_mix: "Mélange",
+        cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "rien : tout se voit",
         seed_section: "Graine", seed_label: "Graine", seed_status_auto: "graine automatique", seed_status_manual: "graine fixée", link_copied: "Lien copié\u00a0!", link_error: "Copie impossible",
         btn_mix: "GÉNÉRER", btn_print: "IMPRIMER"
     },
@@ -922,6 +941,7 @@ const i18n = {
         problem_type: "Problem type", module_classic: "Classic Petit Splat", module_relation2: "Investigation with 2 splats", module_relation3: "Investigation with 3 splats", module_sums3: "System: sum clues",
         clues: "Clues", kmax: "Max ratio", vocab: "Wording", structure: "Structure",
         exercise: "Exercise", mode_hidden: "Complete the bar model", mode_draw: "Draw Tokens", mode_mix: "Mix",
+        cherche: "Unknown", cherche_partie: "a part", cherche_tout: "the whole", cherche_melange: "a part or the whole", cherche_rien: "none: all visible",
         seed_section: "Seed", seed_label: "Seed", seed_status_auto: "automatic seed", seed_status_manual: "fixed seed", link_copied: "Link copied!", link_error: "Copy failed",
         btn_mix: "GENERATE", btn_print: "PRINT"
     }
@@ -1071,7 +1091,7 @@ function readBooleanParam(params, name, fallback) {
 
 function loadSharedConfiguration() {
     const params = new URLSearchParams(window.location.search);
-    const sharedNames = ['seed', 'support', 'grid', 'problem', 'target', 'splats', 'exercise', 'level', 'ops', 'kmax', 'vocab', 'structure', 'given', 'correction', 'rv', 'diagram', 'scale', 'espace', 'jetons', 'sansjetons', 'exemple', 'donne', 'reponse', 'title', 'parcours'];
+    const sharedNames = ['seed', 'support', 'grid', 'problem', 'target', 'splats', 'exercise', 'cherche', 'level', 'ops', 'kmax', 'vocab', 'structure', 'given', 'correction', 'rv', 'diagram', 'scale', 'espace', 'jetons', 'sansjetons', 'exemple', 'donne', 'reponse', 'title', 'parcours'];
     if (!sharedNames.some(name => params.has(name))) return false;
 
     const seed = params.get('seed');
@@ -1094,6 +1114,7 @@ function loadSharedConfiguration() {
     if (problemType === 'classic') {
         setSelectValue('splatMode', params.get('splats'));
         setSelectValue('gameMode', params.get('exercise'));
+        setSelectValue('chercheMode', params.get('cherche'));
     } else {
         readRelationParams(params);
         const giveOnePart = document.getElementById('giveOnePart');
@@ -1155,6 +1176,7 @@ function buildShareUrl() {
     if (problemType === 'classic') {
         params.set('splats', document.getElementById('splatMode').value);
         params.set('exercise', document.getElementById('gameMode').value);
+        if (getChercheMode() !== 'partie') params.set('cherche', getChercheMode()); /* écrit seulement hors défaut : les anciens liens ne bougent pas */
     } else {
         writeRelationParams(params, problemType);
         params.set('given', document.getElementById('giveOnePart').checked ? '1' : '0');
@@ -1200,6 +1222,8 @@ function adresseEleveFiche(origine) {
     params.set('target', document.getElementById('targetVal').value);
     params.set('splats', document.getElementById('splatMode').value);
     params.set('exercise', document.getElementById('gameMode').value);
+    const cherche = document.getElementById('chercheMode'); /* « On cherche », écrit seulement hors « une partie » */
+    if (cherche && ['tout', 'melange', 'rien'].includes(cherche.value)) params.set('cherche', cherche.value);
     params.set('seed', activeSeed);
     /* 8 ou 9 cases : l'élève rejoue le même nombre de cartes que sur sa feuille */
     const grille = document.getElementById('gridSize').value;
@@ -1417,6 +1441,7 @@ function updateProblemTypeUI() {
 
     show('splatCountControl', isClassic);
     show('exerciseControl', isClassic);
+    show('chercheControl', isClassic);
     show('relationControls', isEnquete);
     show('kmaxControl', isEnquete && !!(multEl && multEl.checked));
     show('vocabControl', isEnquete && !!(multEl && multEl.checked));
@@ -1518,6 +1543,7 @@ function startGen() {
           choix.splice(j, 1);
       }
   }
+  appliquerOnCherche();
   
   renderPages();
 }
@@ -1554,6 +1580,30 @@ function majSansJetons() {
     startGen();
 }
 function majJetonsAutour() { majChoixSansJetons(); startGen(); }
+
+/* « On cherche » (Petit SPLAT! cycle 2, lot A, 09/12/2026). Les cartes sont TIRÉES exactement
+   comme avant (createItem ne sait rien de ce réglage) ; on note ensuite sur chacune ce que
+   l'élève cherche : item.cherche = 'tout' ou 'rien'. Une carte sans item.cherche est une carte
+   d'avant (« une partie ») et s'affiche comme avant. « une partie ou le tout » tire carte par
+   carte sur un hasard À PART (graine + « |cherche »), comme ?sansjetons : le tirage principal
+   ne bouge pas, et le « Mélange » de l'Exercice (compléter / dessiner) reste le même. */
+function getChercheMode() {
+    const el = document.getElementById('chercheMode');
+    return el && getProblemType() === 'classic' && ['tout', 'melange', 'rien'].includes(el.value) ? el.value : 'partie';
+}
+function appliquerOnCherche() {
+    const mode = getChercheMode();
+    if (mode === 'partie') return;
+    const r = mode === 'melange' ? mulberry32(hashSeed(activeSeed + '|cherche')) : null;
+    state.forEach(c => {
+        const quoi = mode === 'melange' ? (r() < 0.5 ? 'tout' : 'partie') : mode;
+        if (quoi !== 'partie') c.cherche = quoi;
+    });
+}
+/* l'élève cherche le total (le tout) : les parties sont données, le total est « ? » */
+function chercheTout(item) { return !!item && item.cherche === 'tout'; }
+/* « rien : tout se voit » : la tache est transparente dès le départ */
+function toutSeVoit(item) { return !!item && item.cherche === 'rien'; }
 
 function jetonsAutourCoche() {
     const c = document.getElementById('jetonsAutour');
@@ -2332,8 +2382,27 @@ function getInstructionHtml() {
     const hasSeveralSplats = splatMode !== '1';
 
     let html = '';
+    /* « On cherche » (lot A cycle 2) : ses consignes ; « une partie » garde celles d'avant */
+    const cherche = getChercheMode();
+    const tacheS = hasSeveralSplats ? 'des taches' : 'de la tache';
+    const titre = `<div class="activity-instruction-title">Pour chaque carte :</div>`;
+    const ligne = t => `<div class="activity-instruction-line">- ${t}</div>`;
+    const hdC = document.getElementById('hideDiagram');
+    const aTracer = !!(hdC && hdC.checked);
 
-    if (mode === 'construct') {
+    if (cherche === 'tout' && mode === 'construct') {
+        html = titre + ligne(`dessine les jetons autour ${tacheS},`) + ligne('complète le schéma\u00a0: trouve combien il y a de jetons en tout.');
+    } else if (cherche === 'tout' && mode === 'find_hidden') {
+        html = titre + ligne(`compte les jetons autour ${tacheS},`)
+             + ligne((aTracer ? 'dessine le schéma en barres' : 'complète le schéma') + '\u00a0: trouve combien il y a de jetons en tout.');
+    } else if (cherche === 'tout') {
+        html = titre + ligne('observe les informations données,') + ligne('complète ce qui manque, puis trouve combien il y a de jetons en tout.');
+    } else if (cherche === 'melange' && mode === 'find_hidden') {
+        html = titre + ligne((aTracer ? 'dessine' : 'complète') + ' le schéma en barres,') + ligne('trouve ce qui manque\u00a0: les jetons cachés, ou le total.');
+    } else if (cherche === 'rien' && mode === 'find_hidden') {
+        html = titre + ligne(`${hasSeveralSplats ? 'les taches sont transparentes' : 'la tache est transparente'}\u00a0: compte tous les jetons,`)
+             + ligne((aTracer ? 'dessine' : 'complète') + ' le schéma en barres.');
+    } else if (mode === 'construct') {
         html = `<div class="activity-instruction-title">Pour chaque carte :</div>
                 <div class="activity-instruction-line">- observe le schéma en barres,</div>
                 <div class="activity-instruction-line">- complète le dessin et le schéma.</div>`;
@@ -2511,7 +2580,26 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
         const estDonne = !estExemple && carteSchemaDonne && hideDiagram && !isCorrectionPage && !isTBI
                          && item.mode === 'find_hidden' && rangCarte >= carteExemple && rangCarte < carteExemple + carteSchemaDonne;
 
-        if (item.mode === 'find_hidden') {
+        if (chercheTout(item)) {
+            /* « On cherche le tout » (lot A cycle 2) : les parties sont écrites dans le schéma
+               (les jetons cachés ; avec « Dessiner », les jetons à poser aussi), le total est
+               l'inconnue : « ? » dans la case du total de la carte, barre du haut à remplir. */
+            const dessine = item.mode === 'construct';
+            showVisualTotal = true;
+            showVisualDots = !dessine || isCorrectionPage || isTBI;
+            hideVisualDotsUntilReveal = dessine && isTBI;
+            textHid = item.hiddenPerSplat;
+            if (isCorrectionPage || estExemple || estDonne) {
+                textTotal = hideDiagram && !isTBI ? '?' : item.total;
+                textVis = item.visible;
+            } else if (isTBI) {
+                textTotal = item.total; revealTotal = true;
+                textVis = item.visible; revealVis = !dessine;
+            } else {
+                textTotal = "";
+                textVis = dessine ? item.visible : "";
+            }
+        } else if (item.mode === 'find_hidden') {
             showVisualTotal = true;
             showVisualDots = true;
 
@@ -2568,9 +2656,20 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
 
         const splatPart = document.createElement('div'); splatPart.className = 'part-splat';
 
+        /* « Schéma à tracer » + « le tout » (choix de Gwenaël, 09/12/2026) : sans schéma imprimé, le nombre
+           de jetons cachés n'est écrit nulle part ; la tache est alors transparente (comme « tout se voit »),
+           l'élève voit combien de jetons elle cache */
         let htmlContent = avecBande ? getSplatSvgBande(item, showVisualDots) : getSplatSvg(item, showVisualDots, hideVisualDotsUntilReveal);
+        if (hideDiagram && !isTBI && chercheTout(item)) {
+            const vue = Object.assign({}, item, { tacheClaire: true });
+            htmlContent = avecBande ? getSplatSvgBande(vue, showVisualDots) : getSplatSvg(vue, showVisualDots, hideVisualDotsUntilReveal);
+        }
 
         let displayBadge = showVisualTotal ? item.total : "";
+        /* « le tout » et « tout se voit » (choix de Gwenaël, 09/12/2026) : la petite case du total est
+           VIDE, l'élève y écrit le total qu'il a trouvé (comme pour « Dessiner ») ; l'interactif la
+           dévoile au clic, le corrigé l'écrit */
+        if ((chercheTout(item) || toutSeVoit(item)) && !isCorrectionPage) displayBadge = isTBI ? `<span class="hidden-val">${item.total}</span>` : '';
         htmlContent += `<div class="total-badge">${displayBadge}</div>`;
         
         splatPart.innerHTML = htmlContent;
@@ -2618,6 +2717,7 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
             if ((isCorrectionPage || estExemple) && hideDiagram && !isTBI && item.mode === 'find_hidden') {
                 diag.classList.add('avec-reponse');
                 diag.insertAdjacentHTML('beforeend', `<div class="reponse-corr${estExemple ? ' reponse-bas' : ''}">? = ${item.hiddenPerSplat}</div>`);
+                if (chercheTout(item)) diag.lastElementChild.textContent = `? = ${item.total}`; /* « le tout » : « ? » est le total */
             }
             if (estExemple) diag.insertAdjacentHTML('beforeend', '<div class="etiquette-exemple etiquette-bas">Exemple</div>');
             /* schéma donné et exemple : le schéma en haut, la ligne « ? = … » en bas de la case */
@@ -2700,8 +2800,14 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
     const defaultPathData = SPLAT_SHAPES[item.splatShape % SPLAT_SHAPES.length];
     
     let svg = `<svg class="splat-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
-    
-    if ((isTBI || forceHiddenDots) && item.hiddenDots && item.hiddenDots.length > 0) {
+    /* « rien : tout se voit » (lot A cycle 2) : les jetons cachés sont dessinés, toujours visibles,
+       et la tache est transparente dès le départ (comme au dévoilement de la correction) */
+    const claire = toutSeVoit(item) || !!item.tacheClaire;
+    if (claire && item.hiddenPerSplat > 0) {
+        for (let p of jetonsCachesRanges(item)) {
+             svg += `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="#2563eb" stroke="#1e40af" stroke-width="0.5"/>`;
+        }
+    } else if ((isTBI || forceHiddenDots) && item.hiddenDots && item.hiddenDots.length > 0) {
         const hiddenClass = (isTBI && forceHiddenDots && !document.body.classList.contains('print-only')) ? ' class="solution-dot"' : '';
         for(let p of item.hiddenDots) {
              const dotFill = p.color || '#2563eb';
@@ -2721,12 +2827,65 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
         const shapeIndex = s.pathIndex !== undefined ? s.pathIndex : item.splatShape;
         const pathData = SPLAT_SHAPES[shapeIndex % SPLAT_SHAPES.length] || defaultPathData;
         svg += `<g transform="translate(${s.cx}, ${s.cy}) scale(${s.scale}) rotate(${s.rot}) translate(-150, -100)">`;
-        svg += `<path class="splat-path" d="${pathData}" fill="${splatFill}" filter="drop-shadow(3px 3px 2px rgba(0,0,0,0.3))" />`;
+        svg += `<path class="splat-path${claire ? ' tache-claire' : ''}" d="${pathData}" fill="${splatFill}" filter="drop-shadow(3px 3px 2px rgba(0,0,0,0.3))" />`;
         svg += `</g>`;
     }
 
     svg += `</svg>`;
     return svg;
+}
+
+/* Jetons cachés RANGÉS sous une tache transparente dès le départ (« Tout se voit », « Schéma à
+   tracer » + « le tout ») — correctif A2 du chantier Petit SPLAT! cycle 2 (10/12/2026).
+   Posés au hasard (generateHiddenDots), les jetons cachés se chevauchent dès que la tache est
+   pleine (mesuré : 21 à 46 % des cartes à 20) : invisible sous une tache noire, mais une tache
+   transparente doit se compter. Ici, une TABLE DE DESSIN, sans aucun tirage : les nombres des
+   cartes et le hasard ne bougent pas. Les jetons sont rangés en nid d'abeilles (rangées
+   horizontales à l'écran), du centre de la tache vers ses bords, avec la marge du générateur,
+   au pas le plus large qui les fait tous tenir (aérés pour pouvoir les compter).
+   Choix de Gwenaël (10/12) : TOUJOURS la taille des autres jetons ; si la tache est trop petite,
+   les rangées se resserrent (les jetons finissent par se toucher, puis se chevaucher un peu :
+   surtout à 50 et 100). Le dévoilement de correction des cartes d'avant n'utilise PAS ce
+   rangement (leurs écrans ne changent pas). */
+function jetonsCachesRanges(item) {
+    const r = (item.hiddenDots && item.hiddenDots[0] && item.hiddenDots[0].r) || 8;
+    const n = item.hiddenPerSplat;
+    let ctx = null;
+    try { const c = document.createElement('canvas'); c.width = 300; c.height = 200; ctx = c.getContext('2d'); } catch (e) { return item.hiddenDots || []; }
+    const sortie = [];
+    for (const sp of item.splats) {
+        const shapeIndex = sp.pathIndex !== undefined ? sp.pathIndex : item.splatShape;
+        const chemin = new Path2D(SPLAT_SHAPES[shapeIndex % SPLAT_SHAPES.length]);
+        ctx.lineWidth = ((r * 2) + 6) / sp.scale; /* la marge du générateur : aucun jeton ne dépasse */
+        const rad = sp.rot * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        const dedans = (x, y) => {
+            /* écran → repère de la tache (inverse de translate · scale · rotate · translate(-150,-100)) */
+            const dx = (x - sp.cx) / sp.scale, dy = (y - sp.cy) / sp.scale;
+            const lx = dx * cos + dy * sin + 150, ly = -dx * sin + dy * cos + 100;
+            return ctx.isPointInPath(chemin, lx, ly) && !ctx.isPointInStroke(chemin, lx, ly);
+        };
+        let places = [];
+        /* le pas le plus LARGE où ils tiennent : bien aérés quand la tache a de la place, serrés sinon */
+        for (const f of [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.1, 2.0, 1.85, 1.7, 1.55, 1.4]) {
+            const pas = r * f, R = 160 * sp.scale;
+            places = [];
+            for (let i = -Math.ceil(R / (pas * 0.866)); i * pas * 0.866 <= R; i++) {
+                const y = sp.cy + i * pas * 0.866;
+                const dec = (Math.abs(i) % 2) * pas / 2;
+                for (let j = -Math.ceil(R / pas) - 1; j * pas <= R; j++) {
+                    const x = sp.cx + j * pas + dec;
+                    if (dedans(x, y)) places.push({ x, y, d: Math.hypot(x - sp.cx, y - sp.cy) });
+                }
+            }
+            if (places.length >= n) break;
+        }
+        places.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+        for (let k = 0; k < n; k++) {
+            const pl = places.length ? places[k % places.length] : { x: sp.cx, y: sp.cy };
+            sortie.push({ x: Math.round(pl.x * 100) / 100, y: Math.round(pl.y * 100) / 100, r });
+        }
+    }
+    return sortie;
 }
 
 /* ===== Espace sous le schéma : la « table de dessin » (relecture du monde 1, lot 4, 26/09/2026) =====
@@ -3204,6 +3363,10 @@ function eleveConsigneJetons() {
         ? 'Pose les jetons, complète le schéma, puis Valider.'
         : 'Pose les jetons sur la carte (touche pour poser, retouche pour enlever), complète le schéma, puis Valider.';
 }
+/* « Je dessine et je trouve le tout » (lot A cycle 2) : après les jetons, le total */
+function eleveConsigneJetonsTout() {
+    return eleveConsigneJetons().replace('complète le schéma', 'trouve le total');
+}
 
 function elevePaveObtenir() {
     if (elevePave) return elevePave;
@@ -3229,6 +3392,7 @@ function elevePaveObtenir() {
         /* un téléphone couché dépasse 600 px : la consigne complète revient */
         const consigne = scene.querySelector('.eleve-consigne');
         if (consigne && eleveItemCourant && eleveItemCourant.mode === 'construct') consigne.textContent = eleveConsigneJetons();
+        if (consigne && eleveItemCourant && eleveItemCourant.mode === 'construct' && chercheTout(eleveItemCourant)) consigne.textContent = eleveConsigneJetonsTout();
         elevePaveCalerCarte(scene);
         /* enchaînés explicitement : tous deux se calent sur la taille du plateau */
         if (eleveItemCourant && eleveItemCourant.mode === 'construct') eleveElargirScene(scene);
@@ -3369,15 +3533,23 @@ function renderEleve(main) {
                `${elevePastillesHtml()}${eleveSuiviPastilleHtml()}</div>`;
 
     const estConstruct = item.mode === 'construct';
+    const tout = chercheTout(item); /* « On cherche le tout » (lot A cycle 2) */
     eleveItemCourant = item;
     eleveJetonsPoses = [];
     const consigne = estConstruct
         ? eleveConsigneJetons() /* texte complet sauf sur un téléphone au pavé */
         : 'Observe la carte et complète le schéma en barres, puis Valider.';
-    html += `<div class="eleve-consigne">${consigne}</div>`;
+    /* « On cherche » (lot A cycle 2) : ses consignes ; une carte d'avant garde la sienne */
+    const consigneVue = tout
+        ? (estConstruct ? eleveConsigneJetonsTout() : 'Compte les jetons et trouve combien il y en a en tout, puis Valider.')
+        : toutSeVoit(item) && !estConstruct
+        ? 'Tout se voit\u00a0: compte les jetons et complète le schéma, puis Valider.'
+        : consigne;
+    html += `<div class="eleve-consigne">${consigneVue}</div>`;
 
     /* le badge est le total à recopier sur la carte : vide lui aussi */
-    const badge = estConstruct
+    /* « le tout » et « tout se voit » : la petite case est à remplir, comme pour « Dessiner » */
+    const badge = estConstruct || tout || toutSeVoit(item)
         ? `<div class="total-badge eleve-case" data-attendu="${item.total}">` +
           `<input class="eleve-input" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></div>`
         : `<div class="total-badge">${item.total}</div>`;
@@ -3392,7 +3564,15 @@ function renderEleve(main) {
     const fSize = item.numSplats >= 4 ? '16px' : '20px';
 
     let haut, basVis = '', basTaches = '';
-    if (estConstruct) {
+    const tacheDonnee = `<div class="part-box avec-tache" style="flex-grow: ${flexHid}; flex-basis: 0; background: #d4deea; color: #111827; min-width: ${minW}; font-size: ${fSize};">${ELEVE_MINI_TACHE}${item.hiddenPerSplat}</div>`;
+    if (tout) {
+        /* les jetons cachés sont donnés (case grise) ; « Dessiner » : les jetons à poser aussi (case bleue) */
+        haut = eleveCaseInput(item.total, 1, minW, fSize, 'white', true);
+        if (item.visible > 0) basVis = estConstruct
+            ? `<div class="part-box" style="flex-grow: ${flexVis}; flex-basis: 0; background: white; color: #2563eb; min-width: ${minW}; font-size: ${fSize};">${item.visible}</div>`
+            : eleveCaseInput(item.visible, flexVis, minW, fSize, 'white', false);
+        for (let i = 0; i < item.numSplats; i++) basTaches += tacheDonnee;
+    } else if (estConstruct) {
         haut = `<div class="row-top" style="font-size: ${fSize};">${item.total}</div>`;
         const indiceVisible = item.clueGiven === 'visible';
         if (item.visible > 0) {
@@ -3496,6 +3676,8 @@ function eleveValider(main) {
            « Carte suivante » sur ordinateur ; 05/10/2026, Gwenaël) */
         bouton.hidden = true;
         msg.textContent = eleveMessageJuste(eleveCarteFautee, eleveItemCourant && Array.isArray(eleveItemCourant.splats) ? eleveItemCourant.splats.length : 1);
+        /* « rien : tout se voit » : la tache était déjà transparente, rien à regarder dessous */
+        if (toutSeVoit(eleveItemCourant)) msg.textContent = eleveCarteFautee ? 'Juste !' : 'Bravo, du premier coup !';
         msg.className = 'eleve-msg bravo';
         cases.forEach(c => { const i = c.querySelector('.eleve-input'); if (i) i.readOnly = true; });
         eleveSauverEnCours();
@@ -3581,6 +3763,8 @@ function eleveSignatureSerie() {
        quand ils sont posés (les empreintes déjà enregistrées ne changent pas). */
     return [activeSeed, getProblemType(), val('targetVal'), val('splatMode'),
             val('gameMode'), val('gridSize')].join('|')
+           /* « On cherche » (lot A cycle 2) : seulement hors « une partie », les empreintes enregistrées ne changent pas */
+           + (getProblemType() === 'classic' && ['tout', 'melange', 'rien'].includes(val('chercheMode')) ? '|cherche' + val('chercheMode') : '')
            + (jetonsAutourCoche() ? '' : '|jetons0')
            + (jetonsAutourCoche() && sansJetonsNombre > 0 && getProblemType() === 'classic' ? '|sansjetons' + sansJetonsNombre : '');
 }
@@ -3862,11 +4046,18 @@ function projCarteHtml(item) {
     const estConstruct = item.mode === 'construct';
     /* jetons cachés dessinés sous la tache ; « Dessine » : les jetons visibles n'apparaissent qu'au dévoilement */
     const svg = getSplatSvg(item, true, estConstruct, true);
-    const badge = estConstruct ? projValeur(item.total) : item.total;
+    const tout = chercheTout(item);
+    /* « le tout » et « tout se voit » : la petite case du total se dévoile, comme pour « Dessine » */
+    const badge = estConstruct || tout || toutSeVoit(item) ? projValeur(item.total) : item.total;
     let haut, basVis = '', basTaches = '';
     const flexVis = Math.max(item.visible, item.total * 0.05, 1);
     const flexHid = Math.max(item.hiddenPerSplat, item.total * 0.05, 1);
-    if (estConstruct) {
+    if (tout) {
+        /* les parties données (cachés ; « Dessine » : visibles aussi), le total se dévoile */
+        haut = projValeur(item.total);
+        if (item.visible > 0) basVis = estConstruct ? item.visible : projValeur(item.visible);
+        basTaches = item.hiddenPerSplat;
+    } else if (estConstruct) {
         /* comme la fiche : le total et la partie donnée sont écrits, l'autre partie se dévoile */
         const indiceVisible = item.clueGiven === 'visible';
         haut = item.total;
@@ -4026,6 +4217,16 @@ const PROJ_EQUABARRE_URL = './equabarre.html';
 
 function projEquabarreDonnees(item) {
     const n = Math.max(1, Number(item.numSplats) || 1);
+    if (item.cherche === 'tout') {
+        const bas = [];
+        /* « On cherche le tout » (lot A cycle 2) : l'inconnue est en haut, les parties sont des nombres */
+        if (item.visible > 0) bas.push({ type: 'number', value: Number(item.visible) });
+        for (let i = 0; i < n; i++) bas.push({ type: 'number', value: Number(item.hiddenPerSplat) });
+        return {
+            source: 'splat', family: 'U', variable: 'x', unknownDisplay: 'question', fullscreenSize: 'compact',
+            lhsSide: 'bottom', x: Number(item.total), top: [{ type: 'x' }], bottom: bas
+        };
+    }
     const chercheJetons = item.mode === 'construct' && item.clueGiven === 'hidden' && item.visible > 0;
     const bas = [];
     if (chercheJetons) {
