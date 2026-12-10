@@ -156,12 +156,12 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
       t.forEach(c => { for (let i = 0; i < CORE.nombreDeCases(c.texte); i += 1) if (CORE.caseSignee(c.texte, i)) ailleurs.add(cle); });
     }
   }));
-  assert.deepEqual([...ailleurs].sort(), ["L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L4-1"]); // (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
+  assert.deepEqual([...ailleurs].sort(), ["L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L4-1"]); // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
 });
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.equal((page.match(/CORE\.ecritureDeCase\(/g) || []).length, 3);
+  assert.equal((page.match(/CORE\.ecritureDeCase\(/g) || []).length, 4); // (lot « la seconde » : la case seule du sens)
 });
 
 // ------------------------------------------------------------- la relecture de Codex
@@ -232,7 +232,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261209-7/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261210-1/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$/m);
 });

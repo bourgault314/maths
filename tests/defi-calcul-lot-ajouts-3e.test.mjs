@@ -70,17 +70,17 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
 });
 
 test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois mots au bout ; VERSION et copies du professeur", () => {
-  assert.equal(P.VERSION, 22);
+  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */;
   assert.equal(P.VERSION_21, 21);
-  assert.equal(CORE.VERSION_CARTE, 22);
+  assert.equal(CORE.VERSION_CARTE, 23);
   assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
-  assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*22/);
+  assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*23/) /* (lot « la seconde » : 23) */;
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-ajouts-3e$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-1`)));
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(ajouts-3e|seconde)$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {

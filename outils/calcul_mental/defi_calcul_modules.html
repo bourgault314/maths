@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261209-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -225,6 +225,10 @@
                la touche « − » des relatifs, au milieu de la ligne au-dessus du
                pavé (au-dessus du « 2 ») ; la virgule à droite quand elle sert.
                Le pavé lui-même ne change jamais. -->
+          <!-- Lot « la seconde » (09-10/12/2026, choix de Gwenaël du 07/12) :
+               les quatre touches du sens d'une inéquation, au-dessus du pavé,
+               seulement quand le calcul a sa case du sens (« 𝑥 □ □ »). -->
+          <div id="touches-sens" class="dc-touches-sens" role="group" aria-label="Le sens" hidden><button type="button" data-key="<" aria-label="Plus petit que">&lt;</button><button type="button" data-key="⩽" aria-label="Plus petit ou égal">⩽</button><button type="button" data-key=">" aria-label="Plus grand que">&gt;</button><button type="button" data-key="⩾" aria-label="Plus grand ou égal">⩾</button></div>
           <div id="touches" class="dc-touches" hidden><button type="button" data-key="−" class="dc-touche-signe" aria-label="Moins (le signe du nombre)" hidden>−</button><button type="button" data-key="," class="dc-touche-virgule" aria-label="Virgule">,</button></div>
           <div class="keypad" role="group" aria-label="Clavier numérique">
             <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
@@ -309,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261209-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261209-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261209-7"></script>
+  <script src="./defi_calcul_core.js?v=20261210-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261210-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261210-1"></script>
   <script>
     (() => {
       "use strict";
@@ -2909,6 +2913,7 @@
         aide.classList.remove("sans-tableau");
         aide.hidden = true;
         $("touches").hidden = true;
+        $("touches-sens").hidden = true;
         $("question-card").classList.remove("aide-perles", "aide-glisse", "aide-image", "est-finie", "sans-retour", "ecrit", "ecrit-fini", "manip-entraine");
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
@@ -2974,6 +2979,7 @@
         touches.classList.toggle("avec-signe", signe);
         touches.querySelector(".dc-touche-signe").hidden = !signe;
         touches.querySelector(".dc-touche-virgule").style.visibility = virgule ? "" : "hidden";
+        $("touches-sens").hidden = !CORE.avecCaseDeSens(texte);
       }
       // La virgule (ou le signe) se tape seulement quand sa touche se voit.
       const toucheVisible = classe => {
@@ -3284,13 +3290,16 @@
         // Un calcul sans case (l'exemple du glisse-nombres) se mesure aussi :
         // la taille d'avant ne doit pas rester.
         if (!slot) { ajusterCalcul(); return; }
-        slot.textContent = state.answer || " ";
+        // (Lot « la seconde » : la case seule du sens montre « < », pas son code.)
+        const seul = calculDesCases();
+        const vuSeul = seul && CORE.caseDeSens(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer) : state.answer;
+        slot.textContent = vuSeul || " ";
         // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
         // même bord bleu partout, aussi quand elle est seule — avant, une
         // case seule gardait le bord gris-bleu d'une case pas encore choisie.)
         const active = !status && !state.waitingForContinue;
         slot.className = `inline-answer${status ? ` ${status}` : ""}${active ? " est-active" : ""}`;
-        slot.setAttribute("aria-label", state.answer ? `Réponse ${state.answer}` : "Réponse à saisir");
+        slot.setAttribute("aria-label", state.answer ? `Réponse ${vuSeul}` : "Réponse à saisir");
         ajusterCalcul();
       }
 
@@ -3356,6 +3365,8 @@
         const FACONS = [
           [new RegExp(`\\.${B}+(?=\\S)`), 1, false],
           [new RegExp(`,${B}+(?=c’est)`), 1, false],
+          // (Lot « la seconde » : « Hausse de 60 %, pour revenir : baisse de □ % ».)
+          [new RegExp(`,${B}+(?=pour${B}revenir)`), 1, false],
           [new RegExp(`${B}+(?=→)`), 0, false],
           [new RegExp(`${B}+(?==)`, "g"), 0, true]
         ];
@@ -4223,6 +4234,7 @@
         // réponse donnée), à la même place, sous la même consigne.
         montrerImage(temps.solution.image, aEtapes(nom) ? (serie.apprends.ecris.consigne || "") : "");
         $("touches").hidden = true;
+        $("touches-sens").hidden = true;
         const feedback = $("answer-feedback");
         feedback.className = "dc-bulle is-wrong";
         AIDES.ecrireTexte(feedback, temps.solution.phrase);
@@ -5881,6 +5893,7 @@
             // La touche « , » ne sert plus (la réponse est écrite) : la place
             // va à l'image.
             $("touches").hidden = true;
+            $("touches-sens").hidden = true;
           }
         }
         setAnswerControlsEnabled(false);
@@ -6106,6 +6119,22 @@
         // touchée ; pas de virgule. (Lot « décomposition » : de même pour
         // chaque case d'un calcul à plusieurs cases.)
         if (saisieFraction()) {
+          // (Lot « la seconde » : la case du sens d'une inéquation ne prend
+          // qu'une des quatre touches < ⩽ > ⩾ — gardée comme un code, 1 à 4 ;
+          // les autres cases ne les prennent pas.)
+          const calculCases = calculDesCases();
+          const sensIci = Boolean(calculCases) && CORE.caseDeSens(calculCases.texte, rangPartie(state.partie));
+          const code = CORE.SENS_DE_CASE.indexOf(digit);
+          if (code > 0 || sensIci) {
+            if (code <= 0 || !sensIci || $("touches-sens").hidden) return;
+            const n = casesFraction().length;
+            const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+            morceaux[rangPartie(state.partie)] = String(code);
+            state.answer = morceaux.join("/");
+            renderInlineAnswer();
+            clearAnswerError();
+            return;
+          }
           // (Lot 5e-A2 : le signe d'une case — « □𝑥 □ » ou
           // le numérateur d'une fraction négative — se met devant la case
           // touchée.)
@@ -6132,6 +6161,18 @@
           state.answer = morceaux.join("/");
           renderInlineAnswer();
           clearAnswerError();
+          return;
+        }
+        // (Lot « la seconde » : « On te montre » d'une inéquation, « 𝑥 □ −4 »
+        // — une seule case, le sens : seulement les touches < ⩽ > ⩾.)
+        const caseSeule = calculDesCases();
+        if (caseSeule && CORE.caseDeSens(caseSeule.texte, 0)) {
+          const code = CORE.SENS_DE_CASE.indexOf(digit);
+          if (code > 0 && !$("touches-sens").hidden) {
+            state.answer = String(code);
+            renderInlineAnswer();
+            clearAnswerError();
+          }
           return;
         }
         // (Lot 5e-A2 : le signe « − », seulement là où sa touche est
@@ -6817,7 +6858,7 @@
       // ceintures, de la blanche-jaune à la bleue » (comme avant, le réglage
       // par défaut), « Sept ceintures, de la blanche-jaune à la violette »
       // quand la 5e est ouverte.
-      const NOMBRES_CEINTURES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf"];
+      const NOMBRES_CEINTURES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
       function phraseCeintures() {
         const etages = carteDuJour().etages;
         const court = e => (CORE.CEINTURES[e.etage] || CORE.CEINTURES[1]).court;
@@ -6910,6 +6951,8 @@
           choisirPartie(PARTIES[(rangPartie(state.partie) + (avant ? n - 1 : 1)) % n]);
         }
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
+        // (Lot « la seconde » : « < » et « > » au clavier, dans les inéquations.)
+        else if ((event.key === "<" || event.key === ">") && !manip && !$("touches-sens").hidden) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
         // (Lot 5e-A2 : « - » au clavier, dans les étoiles des relatifs.)
         else if ((event.key === "-" || event.key === "−") && !manip && toucheVisible(".dc-touche-signe")) enterDigit("−");

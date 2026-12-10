@@ -66,7 +66,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
   assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6"), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.deepEqual(CORE.ORDRE.slice(-36, -24).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-52, -40) /* (lot « la seconde » : seize de plus au bout) */.filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -96,11 +96,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-7/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures

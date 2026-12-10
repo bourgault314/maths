@@ -395,7 +395,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
     // Un appareil neuf (rien dans l'appareil).
     const neuf = P.recevoir(P.creerParcours(), ligne12, options);
     assert.deepEqual([neuf.lectureSeule, neuf.apporte], [false, true], `ligne ${n} : appareil neuf — la reprise part au serveur`);
-    assert.equal(neuf.parcours.version, 22); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(neuf.parcours.version, 23); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     // Un appareil qui a déjà la même progression (reprise).
     const meme = P.recevoir(P.normaliserParcours(ligne12, {aujourdhui: J24}), ligne12, options);
     assert.deepEqual([meme.lectureSeule, meme.apporte], [false, true], `ligne ${n} : la même progression dans l'appareil`);
@@ -409,7 +409,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
   // (elle repart de zéro, personne n'y avait joué) ne déclenche pas d'envoi à elle seule.
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — la plus récente est la 17.)
   // (Lot V2 : le moteur est en version 17 — la plus récente est la 18.)
-  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 23, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 22, modules: {}}, options).apporte], [true, false]);
+  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 24, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 23, modules: {}}, options).apporte], [true, false]);
   assert.equal(P.recevoir(P.creerParcours(), {version: 11, epoque: 0, modules: {}}, options).apporte, false);
   assert.equal(P.recevoir(P.creerParcours(), {version: "12", modules: {}}, options).apporte, false, "une version en texte n'est pas une version 12");
 });

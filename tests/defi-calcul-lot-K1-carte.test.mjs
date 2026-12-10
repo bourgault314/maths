@@ -79,13 +79,13 @@ const tenir = (cles, options) => P.normaliserParcours(cles.reduce((p, k) => pose
 // (Lot V2 « les étoiles coupées » : 169 étoiles — le CP 20, le CE1 26, le
 // CE2 23, le CM1 34, la 6e 23.)
 test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque ligne suit l'ordre de la carte", () => {
-  assert.equal(CARTE.ordre.length, 257); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
+  assert.equal(CARTE.ordre.length, 273); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
   const rang = new Map(CARTE.ordre.map((k, i) => [k, i]));
   const dans = CARTE.lignes.flatMap(l => l.cles);
-  assert.equal(dans.length, 257); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
-  assert.equal(new Set(dans).size, 257, "aucune étoile dans deux lignes"); // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
+  assert.equal(dans.length, 273); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
+  assert.equal(new Set(dans).size, 273, "aucune étoile dans deux lignes"); // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
-  assert.equal(CARTE.lignes.length, 58); // (lot 3e-B : « Racines et équations », « Calcul littéral », « Pourcentages et ratios ») // (lot 3e-A : les trois lignes de la 3e) // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
+  assert.equal(CARTE.lignes.length, 64); /* (lot « la seconde » : six lignes) */ // (lot 3e-B : « Racines et équations », « Calcul littéral », « Pourcentages et ratios ») // (lot 3e-A : les trois lignes de la 3e) // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 7, 6, 8, 9, 6]);
   CARTE.lignes.forEach(l => {
     assert.ok(l.nom.length > 3, "une ligne a un nom d'élève");
@@ -769,13 +769,13 @@ test("B1 — une progression d'une version plus récente n'est jamais lue, fusio
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 —
   // la page plus récente, en 17.)
   // (Lot V2 « les étoiles coupées » : 17 — la page plus récente, en 18.)
-  assert.equal(P.VERSION, 22);
+  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */;
   const stockage = fauxStockage();
   const mien = tenter(P.creerParcours(), "A1-1").parcours;
   assert.equal(P.sauver(stockage, mien, ""), true);
   // Une page plus récente (version 14 depuis le lot K1b, un format que ce moteur ne connaît
   // pas) écrit dans la même case : des listes plus longues, un champ neuf.
-  const futur = {version: 23, epoque: 0, prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
+  const futur = {version: 24, epoque: 0, /* (lot « la seconde » : 24) */ prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
   const cle13 = P.cleStockage("", stockage);
   stockage.setItem(cle13, JSON.stringify(futur));
   const ecrituresAvant = stockage.ecritures();
@@ -901,7 +901,7 @@ test("le professeur et Mon espace lisent la même forme qu'avant (leur nouvel af
   p = P.normaliserParcours(p, {aujourdhui: J});
   for (let n = 0; n < 3; n += 1) p = apprendre(p, "A2-1", arretee(), plus(n - 3)).parcours;
   const r = P.resumeProf(p, CARTE, J);
-  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 257]); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
+  assert.deepEqual([r.lisible, r.commence, r.entrees, r.sues, r.total], [true, true, 3, 1, 273]); // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
   const a1 = r.modules.find(m => m.id === "A1");
   // (Lot V2 : A1 a huit étoiles — les cinq neuves, jamais touchées.)
   assert.deepEqual([a1.etats, a1.boites, a1.su, a1.perdues], [["route", "su", "revoir", "gris", "gris", "gris", "gris", "gris", "gris"], [3, 5, 0, 0, 0, 0, 0, 0, 0], false, [0, 0, 1, 0, 0, 0, 0, 0, 0]]); // (lot CP « Jusqu'à 20 » : neuf)

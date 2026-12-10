@@ -29,7 +29,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 22); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");

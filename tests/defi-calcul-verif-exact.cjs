@@ -31,6 +31,7 @@ class Q {
   add(o) { return new Q(this.n * o.d + o.n * this.d, this.d * o.d); }
   sub(o) { return this.add(o.neg()); }
   neg() { return new Q(-this.n, this.d); }
+  abs() { return this.n < 0n ? this.neg() : this; }
   mul(o) { return new Q(this.n * o.n, this.d * o.d); }
   div(o) { if (o.n === 0n) throw new Error("division par 0"); return new Q(this.n * o.d, this.d * o.n); }
   // (Lot 3e-A : un exposant négatif, 10⁻³ = 1/10³.)
@@ -71,6 +72,8 @@ function evaluer(src, x = null) {
     if (tk.k === "x") { if (!x) throw new Error("𝑥 sans valeur"); return x; }
     if (tk.k === "(") { const v = somme(); if ((prendre() || {}).k !== ")") throw new Error(")"); return v; }
     if (tk.k === "-") return puissance().neg();
+    // (Lot seconde : la valeur absolue, « |10 − (−3)| », lue « @(…) ».)
+    if (tk.k === "@") return prim().abs();
     if (tk.k === "+") return puissance();
     throw new Error(`morceau ${tk.k}`);
   }
@@ -108,11 +111,103 @@ function valeursDesCases(c) {
   const r = Number(c.reponse);
   return [Number.isInteger(r) ? String(r) : r.toFixed(12).replace(/0+$/, "")];
 }
+// Lot seconde (10/12/2026) : les écritures de la seconde, lues à part —
+// les racines qui ne tombent pas juste (a√b, b sans carré), la valeur
+// absolue, l'intervalle autour d'un centre, les inéquations (la case du
+// sens : 1 <, 2 ⩽, 3 >, 4 ⩾), les formules à une inconnue, les évolutions.
+const SENS = ["", "<", "⩽", ">", "⩾"];
+const INVERSE = {"<": ">", ">": "<", "⩽": "⩾", "⩾": "⩽"};
+// n = a² × b, b sans facteur carré.
+function rad(n) {
+  let a = 1, b = Number(n);
+  for (let k = 2; k * k <= b; k += 1) while (b % (k * k) === 0) { b /= k * k; a *= k; }
+  return [a, b];
+}
+const sansCarre = b => rad(b)[0] === 1;
+const racineEntiere = n => { const [a, b] = rad(n); return b === 1 ? a : null; };
+function seconde(s, c) {
+  const cases = valeursDesCases(c).map(v => Q.of(v));
+  let m;
+  // (La leçon montre une case remplie : « √72 = □√2 », « 𝑥 ∈ [□ ; 5] »,
+  // « 𝑥 □ −4 » — les nombres écrits prennent leur place dans les cases.)
+  if ((m = s.match(/^(.*?)(□|-?\d+)√(□|\d+)$/)) && /^√\d+ = $/.test(m[1]) && /\d/.test(m[2] + m[3])) {
+    const vals = [...cases];
+    const [a, b] = [m[2], m[3]].map(t => (t === "□" ? vals.shift() : Q.of(t)));
+    return seconde(`${m[1]}□√□`, {attendus: [a.toString(), b.toString()]});
+  }
+  if ((m = s.match(/^(.*⟺ x ∈ \[)(□|-?\d+) ; (□|-?\d+)\]$/)) && /\d/.test(m[2] + m[3])) {
+    const vals = [...cases];
+    const [a, b] = [m[2], m[3]].map(t => (t === "□" ? vals.shift() : Q.of(t)));
+    return seconde(`${m[1]}□ ; □]`, {attendus: [a.toString(), b.toString()]});
+  }
+  if ((m = s.match(/^(.*⟺ x □ )(-?\d+)$/))) return seconde(`${m[1]}□`, {attendus: [cases[0].toString(), m[2]]});
+  const N = cases.map(q => (q.d === 1n ? Number(q.n) : NaN));
+  // Les racines.
+  if ((m = s.match(/^√(\d+) ([*:]) √(\d+) = □$/))) {
+    const [a, b] = [Q.of(m[1]), Q.of(m[3])];
+    const sous = m[2] === "*" ? a.mul(b) : a.div(b);
+    return {ok: cases[0].n >= 0n && cases[0].mul(cases[0]).eq(sous), detail: `√${sous} = ${cases[0]}`};
+  }
+  if ((m = s.match(/^\((\d+)√(\d+)\)\^\(2\) = □$/))) return {ok: cases[0].eq(Q.of(m[1]).mul(Q.of(m[1])).mul(Q.of(m[2]))), detail: `${m[0]}`};
+  if ((m = s.match(/^√\(\((-?\d+)\)\^\(2\)\) = □$/))) return {ok: cases[0].eq(Q.of(m[1]).abs()), detail: `|${m[1]}|`};
+  if ((m = s.match(/^√(\d+) = □√□$/))) return {ok: N[0] > 1 && N[1] > 1 && sansCarre(N[1]) && N[0] * N[0] * N[1] === Number(m[1]), detail: `${N[0]}√${N[1]}`};
+  if ((m = s.match(/^(\d+)√(\d+) = √□$/))) return {ok: N[0] === Number(m[1]) ** 2 * Number(m[2]), detail: `√${N[0]}`};
+  if ((m = s.match(/^√(\d+) \+ √(\d+) = □√□$/))) {
+    const [p, q] = [Number(m[1]) / N[1], Number(m[2]) / N[1]].map(x => (Number.isInteger(x) ? racineEntiere(x) : null));
+    return {ok: sansCarre(N[1]) && N[1] > 1 && p !== null && q !== null && p + q === N[0], detail: `${p} + ${q} = ${N[0]}, √${N[1]}`};
+  }
+  // L'intervalle autour d'un centre.
+  if ((m = s.match(/^\|x ([+-]) (\d+)\| ⩽ (\d+) ⟺ x ∈ \[□ ; □\]$/))) {
+    const centre = Q.of(m[1] === "-" ? m[2] : `-${m[2]}`);
+    const r = Q.of(m[3]);
+    return {ok: cases[0].eq(centre.sub(r)) && cases[1].eq(centre.add(r)), detail: `[${cases[0]} ; ${cases[1]}]`};
+  }
+  if ((m = s.match(/^\[(-?\d+) ; (-?\d+)\] ⟺ \|x - □\| ⩽ □$/))) {
+    const [a, b] = [Q.of(m[1]), Q.of(m[2])];
+    return {ok: cases[0].add(cases[0]).eq(a.add(b)) && cases[1].add(cases[1]).eq(b.sub(a)), detail: `centre ${cases[0]}, rayon ${cases[1]}`};
+  }
+  // L'inéquation : g − d = p𝑥 + q ; la frontière −q/p ; le sens retourné
+  // si p < 0.
+  if ((m = s.match(/^(.*) ([<>⩽⩾]) (.*) ⟺ x □ □$/))) {
+    const f = x => evaluer(m[1], x).sub(evaluer(m[3], x));
+    const q = f(Q.of(0));
+    const p = f(Q.of(1)).sub(q);
+    if (p.n === 0n) return {ok: false, detail: "pas de 𝑥"};
+    const borne = q.neg().div(p);
+    const sens = p.n > 0n ? m[2] : INVERSE[m[2]];
+    return {ok: SENS[N[0]] === sens && cases[1].eq(borne), detail: `𝑥 ${sens} ${borne}`};
+  }
+  // La formule : « A = L × ℓ ; A = 70, L = 10 ; ℓ = □ ».
+  if ((m = s.match(/^([A-Za-zℓ]) = ([^;]+) ; ([^;]+) ; ([A-Za-zℓ]) = □$/))) {
+    const vals = {[m[4]]: cases[0]};
+    m[3].split(", ").forEach(a => { const [k, v] = a.split(" = "); vals[k] = Q.of(v); });
+    const lettres = new Set([m[1], ...(m[2].match(/[A-Za-zℓ]/g) || [])]);
+    if ([...lettres].some(k => !vals[k]) || Object.keys(vals).length !== lettres.size) return {ok: false, detail: "lettres"};
+    const sub = t => t.replace(/[A-Za-zℓ]/g, k => `(${vals[k]})`);
+    return {ok: evaluer(sub(m[1])).eq(evaluer(sub(m[2]))), detail: `${m[4]} = ${cases[0]}`};
+  }
+  // Deux évolutions : (1 + a)(1 + b) = 1 + □.
+  if ((m = s.match(/^([+-][\d.]+) % puis ([+-][\d.]+) % → □ %$/))) {
+    const k = t => Q.of(1).add(Q.of(t.replace("+", "")).div(Q.of(100)));
+    return {ok: k(m[1]).mul(k(m[2])).eq(k(cases[0].toString())), detail: `${m[1]} puis ${m[2]} : ${cases[0]}`};
+  }
+  // Revenir au départ : (1 ± a)(1 ∓ □) = 1, le sens contraire.
+  if ((m = s.match(/^(Hausse|Baisse) de ([\d.]+) %, pour revenir : (hausse|baisse) de □ %$/))) {
+    const t = x => Q.of(x).div(Q.of(100));
+    const aller = m[1] === "Hausse" ? Q.of(1).add(t(m[2])) : Q.of(1).sub(t(m[2]));
+    const retour = m[3] === "hausse" ? Q.of(1).add(cases[0].div(Q.of(100))) : Q.of(1).sub(cases[0].div(Q.of(100)));
+    return {ok: m[1].toLowerCase() !== m[3] && aller.mul(retour).eq(Q.of(1)), detail: `${m[0]} : ${cases[0]}`};
+  }
+  return null;
+}
 const VALEURS_X = ["0", "1", "2", "5", "-3", "7/3"].map(v => Q.of(v));
 function verifier(c) {
   let s = ascii(c.texte);
   let m;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
+  const sec = seconde(s, c);
+  if (sec) return sec;
+  s = s.replace(/\|([^|]+)\|/g, "@($1)");
   s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/le carr[ée] de (□|-?[\d.]+)/g, "($1)^2");
   // (Lot CE1-6e : « moitié de 52 », « double de 141 », « 3/4 de 7 m, c'est □ m. ».)
   s = s.replace(/moiti[ée] de (□|[\d.]+)/g, "(($1)/2)").replace(/double de (□|[\d.]+)/g, "(2*($1))");
@@ -124,8 +219,11 @@ function verifier(c) {
   // le pourcentage cherché, « 18 = □ % de 60 ».)
   s = s.replace(/^(Hausse|Baisse) de (□|[\d.]+) % : \* (□|[\d.]+)$/, (m, sens, t, k) => `1 ${sens === "Hausse" ? "+" : "-"} (${t})/100 = ${k}`)
     .replace(/^\* (□|[\d.]+) : (hausse|baisse) de (□|[\d.]+) %$/, (m, k, sens, t) => `${k} = 1 ${sens === "hausse" ? "+" : "-"} (${t})/100`)
-    .replace(/([\d.]+) augment[ée] de (□|[\d.]+) %/g, "($1*(1+($2)/100))").replace(/([\d.]+) diminu[ée] de (□|[\d.]+) %/g, "($1*(1-($2)/100))");
-  s = s.replace(/(□|\d+(?:\.\d+)?) % de (\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
+    .replace(/(□|[\d.]+) augment[ée] de (□|[\d.]+) %/g, "($1*(1+($2)/100))").replace(/(□|[\d.]+) diminu[ée] de (□|[\d.]+) %/g, "($1*(1-($2)/100))");
+  // (Lot seconde : un pourcentage de pourcentage, « 75 % de 20 % = □ % » ;
+  // le tout cherché, « 30 % de □ = 147 ».)
+  s = s.replace(/(□|\d+(?:\.\d+)?) % de (□|\d+(?:\.\d+)?) %/g, "($1/100*($2/100))");
+  s = s.replace(/(□|\d+(?:\.\d+)?) % de (□|\d+(?:\.\d+)?)/g, "($1/100*$2)").replace(/(□|\d+(?:\.\d+)?) %/g, "($1/100)");
   const cases = valeursDesCases(c);
   // (Lot 4e-B1 : « □ < √17 < □ » — deux entiers qui se suivent, le carré du
   // premier sous le nombre, celui du second au-dessus.)

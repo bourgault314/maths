@@ -32,13 +32,14 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 257, "lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 273, "lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
     assert.equal(espaces(montre.texte).replace(/ = □.*$/, "").replace("□", "?").split(" = ")[0], espaces(a.exemple.texte).split(" = ")[0], `${cle} : le calcul montré est celui de l'exemple`);
     const dansBilan = nombres(a.bilan);
-    const attendus = [...nombres(montre.texte.replace("□", "")), ...nombres(CORE.formaterNombre(montre.reponse))];
+    // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul.)
+    const attendus = [...nombres(montre.texte.replace("□", "")), ...(CORE.avecCaseDeSens(montre.texte) ? [] : nombres(CORE.formaterNombre(montre.reponse)))];
     attendus.forEach(x => assert.ok(dansBilan.includes(x), `${cle} : À retenir (« ${espaces(a.bilan)} ») cite ${x} de « ${espaces(montre.texte)} »`));
   });
 });
@@ -62,6 +63,20 @@ const AUTRE_SORTE = Object.freeze({
   "L2-8": "décidé : On te montre (𝑥 + 3)², J'écris 𝑥² − 8𝑥 + 16 = (𝑥 □)² (dans l'autre sens) — lot 3e-B",
   "L2-10": "décidé : On te montre 12𝑥² ÷ (3𝑥), J'écris 𝑥⁵ ÷ 𝑥² (seulement l'exposant) — lot 3e-B",
   "P4-4": "décidé : On te montre une hausse, J'écris une baisse — lot 3e-B",
+  // (Lot « la seconde » : la leçon montre une sorte, J'écris en fait une
+  // autre — deux sortes vues avant l'entraînement, comme en 3e.)
+  "X8-2": "décidé : On te montre une fraction de puissances, J'écris une puissance de puissance dans un produit — lot seconde",
+  "X9-2": "décidé : On te montre √72 (un grand carré), J'écris √45 (un petit carré) — lot seconde",
+  "R7-1": "décidé : On te montre des signes contraires, J'écris deux négatifs — lot seconde",
+  "E2-1": "décidé : On te montre le plus de 𝑥 à gauche, J'écris un 𝑥 négatif — lot seconde",
+  "E2-2": "décidé : On te montre une boîte, J'écris a/𝑥 = b — lot seconde",
+  "E2-3": "décidé : On te montre un coefficient négatif (le sens se retourne), J'écris un coefficient positif — lot seconde",
+  "E2-4": "décidé : On te montre deux gestes (P = 2(L + ℓ)), J'écris un produit — lot seconde",
+  "L3-2": "décidé : On te montre une somme, J'écris une différence — lot seconde",
+  "P6-1": "décidé : On te montre une hausse et une baisse, J'écris deux hausses — lot seconde",
+  "P6-2": "décidé : On te montre une hausse, J'écris une baisse — lot seconde",
+  "P6-3": "décidé : On te montre une hausse, J'écris une baisse — lot seconde",
+  "P6-4": "décidé : On te montre le total cherché, J'écris un pourcentage de pourcentage — lot seconde",
   // (Lot 3e-A : la leçon montre une sorte, J'écris en fait une autre — deux
   // sortes vues avant l'entraînement, comme les relatifs.)
   "X5-1": "décidé : On te montre 2⁻³ = 1/□ (l'escalier), J'écris 0,0001 = 10^□ (une puissance de 10) — lot 3e-A",
