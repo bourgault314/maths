@@ -24,9 +24,9 @@ test("« On cherche » : quatre choix, « une partie » par défaut, juste sous 
   const sel = bloc('<select id="chercheMode"', "</select>");
   assert.deepEqual([...sel.matchAll(/<option value="([a-z]+)"/g)].map((m) => m[1]), ["partie", "tout", "melange", "rien"]);
   assert.match(sel, /value="partie" selected/);
-  for (const t of ["une partie", "le tout", "une partie ou le tout", "rien : tout se voit"]) assert.ok(sel.includes(`>${t}</option>`), t);
+  for (const t of ["une partie", "le tout", "une partie ou le tout", "les trois nombres · jusqu’à 20"]) assert.ok(sel.includes(`>${t}</option>`), t);
   assert.match(html, /show\('chercheControl', isClassic\);/);
-  assert.match(html, /cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "rien : tout se voit"/);
+  assert.match(html, /cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "les trois nombres · jusqu’à 20"/);
   // l'Exercice ne change pas
   assert.deepEqual([...bloc('<select id="gameMode"', "</select>").matchAll(/<option value="([a-z_]+)"/g)].map((m) => m[1]), ["find_hidden", "construct", "mix"]);
 });

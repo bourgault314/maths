@@ -902,7 +902,19 @@
           <option value="partie" selected data-i18n="cherche_partie">une partie</option>
           <option value="tout" data-i18n="cherche_tout">le tout</option>
           <option value="melange" data-i18n="cherche_melange">une partie ou le tout</option>
-          <option value="rien" data-i18n="cherche_rien">rien : tout se voit</option>
+          <option value="rien" data-i18n="cherche_rien">les trois nombres · jusqu’à 20</option>
+        </select>
+      </div>
+      <!-- « Jetons » (Petit SPLAT! cycle 2, lot B, 10/12/2026, demande d'Hélène) : les jetons posés
+           autour des taches, en vrac (l'appli d'avant : rien ne change, rien dans l'adresse) ou
+           groupés par 5 comme le 5 du dé ; « mélange » : tiré carte par carte sur un hasard À PART.
+           Petit Splat classique seulement. -->
+      <div class="control" id="groupesControl">
+        <label for="groupesMode" data-i18n="groupes">Jetons</label>
+        <select id="groupesMode" onchange="startGen()">
+          <option value="vrac" selected data-i18n="groupes_vrac">en vrac</option>
+          <option value="5" data-i18n="groupes_5">groupés par 5</option>
+          <option value="melange" data-i18n="groupes_melange">mélange</option>
         </select>
       </div>
     </div>
@@ -950,7 +962,8 @@ const i18n = {
         problem_type: "Type de problème", module_classic: "Petit Splat classique", module_relation2: "Enquête à 2 taches", module_relation3: "Enquête à 3 taches", module_sums3: "Système : sommes de taches",
         clues: "Indices", kmax: "Rapport max", vocab: "Vocabulaire", structure: "Structure",
         exercise: "Exercice", mode_hidden: "Compléter le schéma en barres", mode_draw: "Dessiner les jetons", mode_mix: "Mélange",
-        cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "rien : tout se voit",
+        cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "les trois nombres · jusqu’à 20",
+        groupes: "Jetons", groupes_vrac: "en vrac", groupes_5: "groupés par 5", groupes_melange: "mélange",
         seed_section: "Graine", seed_label: "Graine", seed_status_auto: "graine automatique", seed_status_manual: "graine fixée", link_copied: "Lien copié\u00a0!", link_error: "Copie impossible",
         btn_mix: "GÉNÉRER", btn_print: "IMPRIMER"
     },
@@ -962,7 +975,8 @@ const i18n = {
         problem_type: "Problem type", module_classic: "Classic Petit Splat", module_relation2: "Investigation with 2 splats", module_relation3: "Investigation with 3 splats", module_sums3: "System: sum clues",
         clues: "Clues", kmax: "Max ratio", vocab: "Wording", structure: "Structure",
         exercise: "Exercise", mode_hidden: "Complete the bar model", mode_draw: "Draw Tokens", mode_mix: "Mix",
-        cherche: "Unknown", cherche_partie: "a part", cherche_tout: "the whole", cherche_melange: "a part or the whole", cherche_rien: "none: all visible",
+        cherche: "Unknown", cherche_partie: "a part", cherche_tout: "the whole", cherche_melange: "a part or the whole", cherche_rien: "all three numbers · up to 20",
+        groupes: "Counters", groupes_vrac: "scattered", groupes_5: "in fives", groupes_melange: "mixed",
         seed_section: "Seed", seed_label: "Seed", seed_status_auto: "automatic seed", seed_status_manual: "fixed seed", link_copied: "Link copied!", link_error: "Copy failed",
         btn_mix: "GENERATE", btn_print: "PRINT"
     }
@@ -1136,6 +1150,7 @@ function loadSharedConfiguration() {
         setSelectValue('splatMode', params.get('splats'));
         setSelectValue('gameMode', params.get('exercise'));
         setSelectValue('chercheMode', params.get('cherche'));
+        setSelectValue('groupesMode', params.get('groupes')); /* lot B : jamais seul dans une adresse, pas besoin de le lister plus haut */
     } else {
         readRelationParams(params);
         const giveOnePart = document.getElementById('giveOnePart');
@@ -1198,6 +1213,7 @@ function buildShareUrl() {
         params.set('splats', document.getElementById('splatMode').value);
         params.set('exercise', document.getElementById('gameMode').value);
         if (getChercheMode() !== 'partie') params.set('cherche', getChercheMode()); /* écrit seulement hors défaut : les anciens liens ne bougent pas */
+        if (getGroupesMode() !== 'vrac') params.set('groupes', getGroupesMode()); /* lot B cycle 2 : idem */
     } else {
         writeRelationParams(params, problemType);
         params.set('given', document.getElementById('giveOnePart').checked ? '1' : '0');
@@ -1245,6 +1261,8 @@ function adresseEleveFiche(origine) {
     params.set('exercise', document.getElementById('gameMode').value);
     const cherche = document.getElementById('chercheMode'); /* « On cherche », écrit seulement hors « une partie » */
     if (cherche && ['tout', 'melange', 'rien'].includes(cherche.value)) params.set('cherche', cherche.value);
+    const groupes = document.getElementById('groupesMode'); /* « Jetons », écrit seulement hors « en vrac » */
+    if (groupes && ['5', 'melange'].includes(groupes.value)) params.set('groupes', groupes.value);
     params.set('seed', activeSeed);
     /* 8 ou 9 cases : l'élève rejoue le même nombre de cartes que sur sa feuille */
     const grille = document.getElementById('gridSize').value;
@@ -1463,6 +1481,7 @@ function updateProblemTypeUI() {
     show('splatCountControl', isClassic);
     show('exerciseControl', isClassic);
     show('chercheControl', isClassic);
+    show('groupesControl', isClassic);
     show('relationControls', isEnquete);
     show('kmaxControl', isEnquete && !!(multEl && multEl.checked));
     show('vocabControl', isEnquete && !!(multEl && multEl.checked));
@@ -1518,6 +1537,7 @@ function toggleRV(btn) {
 function startGen() {
   prepareSeedForGeneration();
   updateProblemTypeUI();
+  limiterTroisNombres();
 
   const sizeSelect = document.getElementById('gridSize').value;
   const [cols, rows] = sizeSelect.split('x').map(Number);
@@ -1565,6 +1585,7 @@ function startGen() {
       }
   }
   appliquerOnCherche();
+  appliquerGroupes();
   
   renderPages();
 }
@@ -1619,6 +1640,38 @@ function appliquerOnCherche() {
     state.forEach(c => {
         const quoi = mode === 'melange' ? (r() < 0.5 ? 'tout' : 'partie') : mode;
         if (quoi !== 'partie') c.cherche = quoi;
+    });
+}
+/* « On cherche : les trois nombres » (ex « rien : tout se voit », tache transparente) seulement
+   jusqu'à 20 (Gwenaël, 10/12/2026 : au-delà, l'élève ne peut pas compter les jetons sous la tache) :
+   au-dessus de 20, le choix est grisé et le menu repasse sur « une partie » — avant tout le reste,
+   pour que les cartes, le lien, le QR et l'empreinte de la série le suivent. */
+function limiterTroisNombres() {
+    const sel = document.getElementById('chercheMode');
+    const opt = sel && sel.querySelector('option[value="rien"]');
+    if (!opt) return;
+    const trop = !(parseInt(document.getElementById('targetVal').value, 10) <= 20);
+    opt.disabled = trop;
+    if (trop && sel.value === 'rien') sel.value = 'partie';
+}
+/* « Jetons : en vrac / groupés par 5 / mélange » (Petit SPLAT! cycle 2, lot B, 10/12/2026). Comme
+   « On cherche » : les cartes sont TIRÉES exactement comme avant, puis on note sur une carte
+   item.groupes5 = true ; c'est le DESSIN qui range alors ses jetons visibles en 5 du dé (voir
+   jetonsGroupesPar5), jamais le tirage. « mélange » tire carte par carte sur un hasard À PART
+   (graine + « |groupes »), un tirage par carte quelle qu'elle soit : le tirage principal ne bouge
+   pas. Seules les cartes où l'élève VOIT les jetons sont groupées (« Compléter », « le tout »,
+   « tout se voit ») : sur une carte « Dessiner », l'élève dessine où il veut (choix de Gwenaël). */
+function getGroupesMode() {
+    const el = document.getElementById('groupesMode');
+    return el && getProblemType() === 'classic' && ['5', 'melange'].includes(el.value) ? el.value : 'vrac';
+}
+function appliquerGroupes() {
+    const mode = getGroupesMode();
+    if (mode === 'vrac') return;
+    const r = mode === 'melange' ? mulberry32(hashSeed(activeSeed + '|groupes')) : null;
+    state.forEach(c => {
+        const groupe = mode === 'melange' ? r() < 0.5 : true;
+        if (groupe && c.mode === 'find_hidden' && c.visible > 0) c.groupes5 = true;
     });
 }
 /* l'élève cherche le total (le tout) : les parties sont données, le total est « ? » */
@@ -2830,7 +2883,7 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
         }
     } else if ((isTBI || forceHiddenDots) && item.hiddenDots && item.hiddenDots.length > 0) {
         const hiddenClass = (isTBI && forceHiddenDots && !document.body.classList.contains('print-only')) ? ' class="solution-dot"' : '';
-        for(let p of item.hiddenDots) {
+        for(let p of jetonsCachesDevoiles(item)) {
              const dotFill = p.color || '#2563eb';
              svg += `<circle${hiddenClass} cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${dotFill}" stroke="#1e40af" stroke-width="0.5"/>`;
         }
@@ -2838,7 +2891,7 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
 
     if (drawDots && item.visible > 0) {
         const dotClass = hideVisibleDotsUntilReveal ? ' class="solution-dot"' : '';
-        for(let p of item.dots.arr) {
+        for(let p of jetonsVisiblesDessin(item)) {
              svg += `<circle${dotClass} cx="${p.x}" cy="${p.y}" r="${item.dots.r}" fill="#2563eb" stroke="#1e40af" stroke-width="0.5"/>`;
         }
     }
@@ -2907,6 +2960,109 @@ function jetonsCachesRanges(item) {
         }
     }
     return sortie;
+}
+
+/* Le DÉVOILEMENT (lot B du chantier cycle 2, choix de Gwenaël du 10/12/2026 sur planche) : quand
+   la tache s'éclaircit (jeu après « Valider », interactif au clic, projection), les jetons qu'elle
+   cachait sont RANGÉS comme sous la tache transparente (jetonsCachesRanges), au lieu d'être posés
+   au hasard (ils s'empilaient). Petit Splat classique seulement (Enquêtes et Système ont un nombre
+   différent par tache et gardent leur dessin). Les jetons cachés ne sont pas groupés par 5 : sous
+   une tache, les groupes ne tiennent qu'une à deux cartes sur trois à 20 (mesuré). Les nombres et
+   le tirage ne changent pas : seul le dessin change, gardé en mémoire par carte (WeakMap), rien
+   n'est écrit sur la carte. */
+const jetonsCachesDevoilesMemo = new WeakMap();
+function jetonsCachesDevoiles(item) {
+    if (item.kind || !item.hiddenDots || !(item.hiddenPerSplat >= 1)) return item.hiddenDots || [];
+    let m = jetonsCachesDevoilesMemo.get(item.hiddenDots);
+    if (!m) { m = jetonsCachesRanges(item); jetonsCachesDevoilesMemo.set(item.hiddenDots, m); }
+    return m;
+}
+
+/* ===== Jetons groupés par 5 : la table de dessin (lot B du chantier cycle 2, 10/12/2026) =====
+   Demande d'Hélène (plan maths, cycle 2) : compter 19 jetons en vrac est pénible pour des CE1 ;
+   groupés comme le 5 du dé, on les compte de 5 en 5. Un seul modèle : le 5 du dé (quinconce),
+   le reste en dé lui aussi (4 en carré, 3 et 2 en diagonale, 1 au centre) : 19 = 5 + 5 + 5 + 4.
+   - le TIRAGE ne change pas : la carte garde ses nombres et ses taches ; on ne fait que
+     REDESSINER ses jetons visibles, sans aucun hasard (leçon de Splat classique, 19/09/2026) ;
+   - chaque groupe s'ancre près d'un jeton tiré (le 1er, le 6e, le 11e, le 16e) : les cartes
+     ne se ressemblent pas toutes ; il est posé à la place libre la plus proche, hors des taches
+     (même marge que le générateur), hors du cadre du total, et séparé des autres groupes ;
+   - du plus aéré au plus serré (PALIERS) ; mesuré sur 360 cartes de 4 à 6 taches et sur tous
+     les niveaux : le premier palier suffit toujours. Dans la bande « Espace sous le schéma »
+     (taches et jetons plus gros), 1 à 2 % des cartes à 12 cases n'ont pas la place : elles
+     gardent leur dessin en vrac habituel (jamais une carte cassée, jamais un jeton sur une tache).
+   vue : { L (largeur), splats, r, ancres, cadre(x, y, r) } — 300 × 200 par défaut ; la bande de
+   « Espace sous le schéma » (tableDeDessinBande) passe la sienne. */
+const GROUPES_PALIERS = [[1.75, 3.2], [1.75, 2.6], [1.75, 2.0], [1.75, 1.4], [1.65, 1.0], [1.55, 0.7], [1.5, 0.45]];
+function groupesMotif(n, a) {
+    if (n >= 5) return [[-a, -a], [a, -a], [0, 0], [-a, a], [a, a]];
+    if (n === 4) return [[-a, -a], [a, -a], [-a, a], [a, a]];
+    if (n === 3) return [[a, -a], [0, 0], [-a, a]];
+    if (n === 2) return [[a, -a], [-a, a]];
+    return [[0, 0]];
+}
+function groupesTailles(v) { const t = []; for (let k = v; k > 0; k -= 5) t.push(Math.min(5, k)); return t; }
+function placerGroupesPar5(item, vue) {
+    const { L, splats, r, ancres, cadre } = vue;
+    const v = ancres.length, tailles = groupesTailles(v);
+    const formeDe = s => (s.pathIndex !== undefined ? s.pathIndex : item.splatShape);
+    for (const [fa, fg] of GROUPES_PALIERS) {
+        const a = r * fa, sep = 2 * (a + r) + r * fg;
+        const memo = new Map();
+        const libre = (x, y) => {
+            const k = Math.round(x * 2) * 100000 + Math.round(y * 2);
+            if (memo.has(k)) return memo.get(k);
+            let ok = x >= r + 2 && x <= L - r - 2 && y >= r + 2 && y <= 200 - r - 2 && !cadre(x, y, r);
+            for (const s of splats) {
+                if (!ok) break;
+                /* marge du générateur des jetons visibles : r + 6 du bord de la tache */
+                if (Math.hypot(x - s.cx, y - s.cy) - bandeRayonForme(formeDe(s)) * s.scale >= r + 6) continue;
+                if (bandeDistanceTache(s, formeDe(s), x, y) < r + 6) ok = false;
+            }
+            memo.set(k, ok);
+            return ok;
+        };
+        const pris = [];
+        for (let g = 0; g < tailles.length; g++) {
+            const motif = groupesMotif(tailles[g], a);
+            const p0 = ancres[Math.min(v - 1, g * 5)];
+            let best = null, bd = Infinity;
+            for (let y = r; y <= 200 - r; y += 3) {
+                for (let x = r; x <= L - r; x += 3) {
+                    const d = Math.hypot(x - p0.x, y - p0.y);
+                    if (d >= bd) continue;
+                    if (pris.some(p => Math.max(Math.abs(p[0] - x), Math.abs(p[1] - y)) < sep)) continue;
+                    if (!motif.every(([ox, oy]) => libre(x + ox, y + oy))) continue;
+                    best = [x, y]; bd = d;
+                }
+            }
+            if (!best) break;
+            pris.push(best);
+        }
+        if (pris.length < tailles.length) continue;
+        const arr = [];
+        pris.forEach((c, g) => groupesMotif(tailles[g], a).forEach(([ox, oy]) =>
+            arr.push({ x: Math.round((c[0] + ox) * 100) / 100, y: Math.round((c[1] + oy) * 100) / 100 })));
+        return arr;
+    }
+    return null; /* aucune place : la carte reste en vrac (son dessin habituel) */
+}
+const jetonsGroupesMemo = new WeakMap();
+function jetonsGroupesPar5(item) {
+    let m = jetonsGroupesMemo.get(item.dots);
+    if (!m) {
+        m = placerGroupesPar5(item, {
+            L: 300, splats: item.splats, r: item.dots.r, ancres: item.dots.arr,
+            cadre: (x, y, r) => x > 220 - r && y < 80 + r   /* le cadre du total (comme le générateur) */
+        });
+        if (!m) m = item.dots.arr;
+        jetonsGroupesMemo.set(item.dots, m);
+    }
+    return m;
+}
+/* les jetons visibles tels qu'on les dessine : groupés par 5 sur une carte marquée, sinon ceux du tirage */
+function jetonsVisiblesDessin(item) {
+    return item.groupes5 && item.dots.arr.length ? jetonsGroupesPar5(item) : item.dots.arr;
 }
 
 /* ===== Espace sous le schéma : la « table de dessin » (relecture du monde 1, lot 4, 26/09/2026) =====
@@ -3067,6 +3223,16 @@ function tableDeDessinBande(item, L) {
         }
         return true;
     };
+    /* lot B cycle 2 : carte groupée par 5 → les groupes se posent dans la vue large, ancrés sur
+       les jetons tirés étalés, hors des taches et du cadre du total de la bande (sans hasard) */
+    if (item.groupes5 && item.dots && item.dots.arr.length) {
+        const arr = placerGroupesPar5(item, {
+            L, splats, r, ancres: item.dots.arr.map(p => ({ x: bandeEtaleX(p.x, L), y: p.y })),
+            cadre: (x, y, rr) => x > L - BANDE_CADRE - rr && y < BANDE_CADRE + rr
+        });
+        if (arr) return { L, splats, dots: { arr, r }, hiddenDots, groupes5: true };
+        /* pas la place : la suite range la carte en vrac, comme d'habitude */
+    }
     const arr = [];
     for (const p of (item.dots && item.dots.arr) || []) {
         const x0 = bandeEtaleX(p.x, L), y0 = p.y;
@@ -3129,7 +3295,8 @@ function getSplatSvgBande(item, drawDots, forceHiddenDots = false, largeur = nul
     if (!L) return getSplatSvg(item, drawDots);   /* 9 cases : la case reste assez haute, dessin d'origine */
     if (!item.dessinBande || item.dessinBande.L !== L) item.dessinBande = tableDeDessinBande(item, L);
     const d = item.dessinBande;
-    const vue = { ...item, splats: d.splats, dots: d.dots, hiddenDots: d.hiddenDots };
+    /* groupes5 : false — les groupes sont déjà posés par la table de la bande */
+    const vue = { ...item, splats: d.splats, dots: d.dots, hiddenDots: d.hiddenDots, groupes5: false };
     return getSplatSvg(vue, drawDots, false, forceHiddenDots)
         .replace('viewBox="0 0 300 200"', `viewBox="0 0 ${L} 200" data-vbw="${L}"`)
         .replace('class="splat-svg"', 'class="splat-svg splat-svg-bande"');
@@ -3786,6 +3953,8 @@ function eleveSignatureSerie() {
             val('gameMode'), val('gridSize')].join('|')
            /* « On cherche » (lot A cycle 2) : seulement hors « une partie », les empreintes enregistrées ne changent pas */
            + (getProblemType() === 'classic' && ['tout', 'melange', 'rien'].includes(val('chercheMode')) ? '|cherche' + val('chercheMode') : '')
+           /* « Jetons » (lot B cycle 2) : seulement hors « en vrac », idem */
+           + (getProblemType() === 'classic' && ['5', 'melange'].includes(val('groupesMode')) ? '|groupes' + val('groupesMode') : '')
            + (jetonsAutourCoche() ? '' : '|jetons0')
            + (jetonsAutourCoche() && sansJetonsNombre > 0 && getProblemType() === 'classic' ? '|sansjetons' + sansJetonsNombre : '');
 }

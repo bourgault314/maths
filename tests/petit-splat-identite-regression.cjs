@@ -22,6 +22,15 @@
    compteur, réponse) est donc toujours comparé à l'octet à la référence ; si le lot avait changé
    autre chose que la place du bouton, le relevé « projection » rougirait encore.
 
+   UN DEUXIÈME changement voulu, mis à part lui aussi (lot B, 10/12/2026, choix de Gwenaël sur planche) :
+   le DÉVOILEMENT. Quand la tache s'éclaircit (jeu après « Valider », interactif, projection), les jetons
+   qu'elle cachait sont désormais RANGÉS (jetonsCachesRanges) au lieu d'être dessinés à leur place tirée
+   au hasard. Les nombres, le tirage et les fiches imprimées ne bougent pas ; seule la place de ces
+   cercles-là change à l'écran. Avant de relever les écrans, ce test remet donc le dessin des jetons
+   cachés d'avant (avantLotB : jetonsCachesDevoiles rend les places tirées, item.hiddenDots, comme sur
+   main). Tout le reste de l'écran (jetons visibles, taches, cases, textes, et le balisage même de ces
+   cercles) est toujours comparé à l'octet à la référence.
+
    La liste : toutes les fiches des six livrets Petit SPLAT! (jeu du QR et fiche imprimée, avec
    et sans corrigé), les six étapes du monde 1 (jeu et fiche), puis un échantillon de graines ×
    tous les réglages d'aujourd'hui (cibles 20/30/50/100, 1 à 6 taches, les trois exercices, les
@@ -131,6 +140,9 @@ async function releve(page, query) {
     });
     document.querySelectorAll("aside input[type=checkbox]").forEach((c) => { c.checked = c.defaultChecked; });
     document.querySelectorAll("aside input[type=text]").forEach((c) => { c.value = c.defaultValue; });
+    /* lot B : le dévoilement remis dans sa forme d'avant (voir l'en-tête) */
+    const avantLotB = () => { window.jetonsCachesDevoiles = (item) => item.hiddenDots || []; };
+    if (typeof jetonsCachesDevoiles === "function") avantLotB();
     seedMode = "auto"; isRVMode = false; relationLegacyLevel = null; parcoursId = "";
     eleveRepriseFaite = false; eleveAccueilReussie = null; eleveRejeu = null;
     history.replaceState(null, "", location.pathname + "?" + q);

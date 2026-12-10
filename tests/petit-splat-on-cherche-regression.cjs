@@ -10,6 +10,9 @@
      visibles, petite case du total vide aussi ; « Bravo » sans « Regarde sous la tache… » ;
    - « Schéma à tracer » + « le tout » : la tache est transparente (on voit les jetons cachés) ;
    - à 10, même tirage que les autres niveaux.
+   Lot B (10/12/2026) : « rien : tout se voit » s'appelle « les trois nombres · jusqu'à 20 » et n'existe
+   plus au-dessus de 20 (choix grisé, le menu repasse sur « une partie ») : au-delà, l'élève ne peut pas
+   compter les jetons sous la tache transparente.
    Ce qui est contrôlé ici :
    1. le tirage ne bouge pas : pour toute graine, mêmes cartes qu'avec « une partie » (seul
       item.cherche s'ajoute) ; « une partie ou le tout » suit son hasard À PART (graine + « |cherche ») ;
@@ -62,7 +65,8 @@ async function ouvrir(nav, q, opts = {}) {
               const quoi = c.cherche; delete c.cherche;
               if (JSON.stringify(c) !== JSON.stringify(ref[i])) fautes.push(`${ch} ${t}/${s}/${ex}/${g} carte ${i} : tirage changé`);
               if (ch === "tout" && quoi !== "tout") fautes.push(`tout ${g} ${i}`);
-              if (ch === "rien" && quoi !== "rien") fautes.push(`rien ${g} ${i}`);
+              if (ch === "rien" && +t <= 20 && quoi !== "rien") fautes.push(`rien ${g} ${i}`);
+              if (ch === "rien" && +t > 20 && quoi !== undefined) fautes.push(`rien au-dessus de 20 ${t}/${g} ${i} : ${quoi}`);
               if (ch === "melange") { cartes++; if (quoi === "tout") tout++; if (quoi !== undefined && quoi !== "tout") fautes.push(`melange ${g} ${i} : ${quoi}`); }
             });
             if (ch === "melange") {
@@ -287,6 +291,32 @@ async function ouvrir(nav, q, opts = {}) {
     await ctx.close();
   }
   ok("jeu de l'élève : le tout, je dessine et je trouve le tout, tout se voit, téléphone");
+
+  /* ---------- lot B : « les trois nombres » seulement jusqu'à 20 ---------- */
+  {
+    const p = await ouvrir(nav, "support=print&problem=classic&target=50&splats=1&exercise=find_hidden&cherche=rien&seed=9");
+    const r = await p.evaluate(() => {
+      const o = {};
+      const opt = () => document.querySelector('#chercheMode option[value="rien"]');
+      o.a50 = { sel: document.getElementById("chercheMode").value, grise: opt().disabled, marque: state.some((c) => "cherche" in c),
+        lien: buildShareUrl().includes("cherche="), qr: adresseEleveFiche("https://mathsgo.re").includes("cherche="), serie: eleveSignatureSerie().includes("cherche") };
+      for (const t of ["10", "20"]) {
+        document.getElementById("targetVal").value = t; document.getElementById("chercheMode").value = "rien"; startGen();
+        o["a" + t] = { sel: document.getElementById("chercheMode").value, grise: opt().disabled, toutes: state.every((c) => c.cherche === "rien") };
+      }
+      document.getElementById("targetVal").value = "100"; startGen();
+      o.a100 = { sel: document.getElementById("chercheMode").value, grise: opt().disabled, marque: state.some((c) => "cherche" in c) };
+      o.texte = opt().textContent;
+      return o;
+    });
+    assert.deepEqual(r, {
+      a50: { sel: "partie", grise: true, marque: false, lien: false, qr: false, serie: false },
+      a10: { sel: "rien", grise: false, toutes: true }, a20: { sel: "rien", grise: false, toutes: true },
+      a100: { sel: "partie", grise: true, marque: false }, texte: "les trois nombres · jusqu’à 20",
+    });
+    assert.deepEqual(p.erreurs, []);
+    await p.close();
+  }
 
   await nav.close();
   console.log(`Petit SPLAT! « On cherche » et niveau 10 : ${n} groupes de contrôles verts`);
