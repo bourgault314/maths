@@ -16,6 +16,14 @@
 @font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2'); font-style: normal; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
 @font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-Italic.woff2') format('woff2'); font-style: italic; font-weight: 100 599; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
 @font-face { font-family: SplatLettres; src: url('../../assets/fonts/SplatLettres-BoldItalic.woff2') format('woff2'); font-style: italic; font-weight: 600 900; font-display: block; unicode-range: U+1D434-1D467, U+210E; }
+/* Lot « retouches » (v24, 10/12/2026, retour de Gwenaël : « ÷ » et « + » se
+   confondent, surtout en gras dans les flèches). Dans les polices des
+   appareils, les points du ÷ sont petits et collés à la barre. SignesNets
+   n'a qu'un signe, ÷ (U+00F7), dessiné net : une barre et deux points ronds
+   bien écartés (scripts/construire-police-signes.py). Avec unicode-range,
+   elle ne sert QUE pour le ÷ ; elle est en tête des listes de polices. */
+@font-face { font-family: SignesNets; src: url('../../assets/fonts/SignesNets-Regular.woff2') format('woff2'); font-weight: 100 599; font-display: block; unicode-range: U+F7; }
+@font-face { font-family: SignesNets; src: url('../../assets/fonts/SignesNets-Bold.woff2') format('woff2'); font-weight: 600 1000; font-display: block; unicode-range: U+F7; }
 
 :root {
   --ink: #143451;
@@ -28,11 +36,11 @@
   --red: #a93030;
   --red-soft: #ffebeb;
   color-scheme: light;
-  font-family: SplatLettres, Inter, ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
+  font-family: SignesNets, SplatLettres, Inter, ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
 }
 
 @media (min-width: 1024px) {
-  :root { font-family: SplatLettres, Inter, ui-rounded, Nunito, "Arial Rounded MT Bold", "Segoe UI", sans-serif; }
+  :root { font-family: SignesNets, SplatLettres, Inter, ui-rounded, Nunito, "Arial Rounded MT Bold", "Segoe UI", sans-serif; }
 }
 
 * { box-sizing: border-box; }

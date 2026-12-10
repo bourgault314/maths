@@ -303,9 +303,9 @@ test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les
   assert.match(PAGE, /PARCOURS\.estPremierRetour\(/);
   assert.match(PAGE, /On te montre, puis tu essaies chaque cas\./);
   assert.doesNotMatch(PAGE, /On te montre, puis tu t’entraînes\./);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261210-1/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261210-1/);
-  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$|^lot defi-conversions-lot-5-serveur$/m, "VERSION du lot");
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261210-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261210-2/);
+  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches)$|^lot defi-conversions-lot-5-serveur$/m, "VERSION du lot");
   // Les copies du professeur.
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(readFileSync(new URL(`../_serveur/public/prof/${f}`, import.meta.url), "utf8"),

@@ -1562,6 +1562,52 @@
       const etapes = [image.etape, {texte, reponse}].map(e => Object.freeze(Object.assign({}, e)));
       return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([image, dessins[1], dessins[2]]), premier: revele, revele});
     }
+    // Lot « retouches » (v24, 10/12/2026 ; planche 3 de l'audit « visuel
+    // des aides », validée le 09/12) : l'escalier des priorités et des
+    // parenthèses se remplit au fur et à mesure — la case demande le calcul
+    // de la première accolade (« 3 × 5 = □ »), le nombre trouvé s'écrit en
+    // vert dans sa case du dessin, puis le calcul suivant, jusqu'au résultat.
+    // Deux accolades sur une ligne : le produit (le quotient, la puissance)
+    // d'abord.
+    if (image && (image.outil === "parentheses" || (image.outil === "avec-lignes" && image.image && image.image.outil === "parentheses"))) {
+      if (typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse)) return null;
+      const escalier = image.outil === "parentheses" ? image : image.image;
+      const habille = dessin => Object.freeze(image.outil === "parentheses" ? dessin : Object.assign({}, image, {image: dessin}));
+      const ordre = [];
+      escalier.lignes.forEach((l, i) => {
+        const fort = k => (/[×÷²³]/.test(l.jetons.slice(l.sous[k][0], l.sous[k][1] + 1).join("")) ? 0 : 1);
+        l.sous.map((_, k) => k).sort((x, y) => fort(x) - fort(y) || x - y).forEach(k => ordre.push(`${i}-${k}`));
+      });
+      if (ordre.length < 2) return null;
+      // Les nombres venus d'une accolade restent cachés dans les lignes
+      // d'après tant qu'ils ne sont pas trouvés (comme J'écris, c1Etapes ;
+      // un négatif aussi, « −3 + 12 »).
+      const etapeDe = cle => {
+        const [i, k] = cle.split("-").map(Number);
+        const l = escalier.lignes[i];
+        let [a, b] = l.sous[k];
+        if (l.jetons[a] === "(" && l.jetons[b] === ")") { a += 1; b -= 1; }
+        const caches = [];
+        let morceau = 0;
+        for (let x = a; x <= b; x += 1) {
+          if (l.jetons[x] === "(" || l.jetons[x] === ")") continue;
+          const p = (l.nouveaux || []).indexOf(x);
+          if (p >= 0 && l.origines && l.origines[p]) caches.push([morceau, null, ordre.indexOf(`${l.origines[p][0]}-${l.origines[p][1]}`)]);
+          morceau += 1;
+        }
+        return {texte: `${texteAccolade(l, k)} = ${CASE}`, reponse: l.valeurs[k], caches: Object.freeze(caches)};
+      };
+      const etapes = ordre.slice(0, -1).map(cle => Object.freeze(etapeDe(cle)));
+      // (La dernière ligne : le dernier calcul, « 2 + 15 = □ », comme la
+      // dernière ligne du dessin ; la réponse est celle du calcul.)
+      const [li] = ordre[ordre.length - 1].split("-").map(Number);
+      const fin = escalier.lignes[li];
+      etapes.push(Object.freeze(li > 0 && fin.sous.length === 1 ? Object.assign(etapeDe(ordre[ordre.length - 1]), {reponse}) : {texte, reponse}));
+      const base = Object.assign({}, escalier, {ordre: Object.freeze(ordre)});
+      const dessins = Array.from({length: etapes.length + 1}, (_, k) => habille(Object.freeze(Object.assign({}, base, {masque: true, trouves: k, fini: k >= etapes.length}))));
+      const revele = habille(Object.freeze(Object.assign({}, base, {masque: false})));
+      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: revele, revele});
+    }
     if (!image || image.outil !== "droite-sauts" || !Array.isArray(image.sauts) || image.sauts.length < 2) return null;
     if (typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse) || !Number.isFinite(image.depart)) return null;
     const depart = image.depart;
@@ -24002,30 +24048,30 @@
     const etape = Boolean(b) || k > 1;
     const base = etape ? 1 : 0;
     const carreM = etape ? mC(f(carre), 0) : mT(f(carre));
-    // (Lot « ajouts de la 3e », planche validée le 09/12 — programme S097
-    // p. 21, « en factorisant 𝑥² – a » : plus de carré quadrillé. Tout d'un
-    // côté, 𝑥² − 49 = 0 ; 49 = 7 × 7, je factorise ; puis les boîtes du
-    // produit nul, la même aide que « Équations : produit nul », qui passe
-    // avant dans la ligne. Chaque solution vient d'une boîte.)
+    // (Lot « ajouts de la 3e », planche validée le 09/12 : la factorisation
+    // dans l'aide. Lot « retouches », v24, choix de Gwenaël du 10/12,
+    // proposition A : « deux nombres ont le même carré » — sous la ligne
+    // 𝑥² = 81, le schéma : 81 en haut, deux cases dessous, « un positif »
+    // et « un négatif », une flèche « au carré » de chacune vers 81. Les
+    // deux cases du schéma sont les deux solutions ; un seul « ? » à la
+    // fois. La factorisation (le programme, S097 p. 21) reste dans « À
+    // retenir ». Plus de « 49 ÷ 2 ? Non ».)
     const blocs = [];
     if (etape) {
       const op = b > 0 ? `− ${f(b)}` : b < 0 ? `+ ${f(-b)}` : `÷ ${k}`;
       blocs.push(t3bFleches([{g: [mT(gauche)], d: [mT(f(c))]}, {g: [mT(`${X}²`)], d: [carreM]}], [{g: op, d: op}]));
     } else blocs.push(bL([eq]));
-    blocs.push(bL(["Tout d’un côté :"], "vert"));
-    blocs.push(bL([mT(`${X}² − `), carreM, mT(" = 0")]));
-    blocs.push(bL([carreM, mT(" = "), mC(f(n), base), mT(" × "), mC(f(n), base), mT(", donc je factorise :")], "gris"));
-    blocs.push(Object.freeze({boites: Object.freeze({facteurs: Object.freeze([[mT(`${X} − `), mC(f(n), base)], [mT(`${X} + `), mC(f(n), base)]]), fin: "= 0"})}));
-    blocs.push(bL(["Un produit est nul quand un de ses facteurs est nul."], "gris"));
-    blocs.push(Object.freeze({colonnes: Object.freeze([
-      [{ligne: [mT(`${X} − `), mC(f(n), base), mT(" = 0")], ton: "phrase"}, {ligne: [mT(`${X} = `), mC(f(n), base)], ton: "bleu"}],
-      [{ligne: [mT(`${X} + `), mC(f(n), base), mT(" = 0")], ton: "phrase"}, {ligne: [mT(`${X} = `), mC(f(-n), base + 1)], ton: "bleu"}]
-    ]), entre: "ou"}));
-    blocs.push(bL([carreM, mT(` ÷ 2 ? Non : ${X}², c’est ${X} × ${X}.`)], "controle"));
+    blocs.push(bL(["Deux nombres ont ce carré :"], "gris"));
+    blocs.push(Object.freeze({memeCarre: Object.freeze({carre: Object.freeze([carreM]),
+      cases: Object.freeze([Object.freeze([mC(f(n), base)]), Object.freeze([mC(f(-n), base + 1)])]),
+      noms: Object.freeze(["un positif", "un négatif"]), fleche: "au carré"})}));
     const phrase = fr(`Regarde : ${b > 0 ? `j’enlève ${f(b)} de chaque côté, ${X}² = ${f(carre)}. ` : b < 0 ? `j’ajoute ${f(-b)} de chaque côté, ${X}² = ${f(carre)}. ` : k > 1 ? `je divise par ${k} de chaque côté, ${X}² = ${f(carre)}. ` : ""}${f(n)} × ${f(n)} = ${f(carre)} et (−${f(n)}) × (−${f(n)}) = ${f(carre)} : ${X} = −${f(n)} ou ${X} = ${f(n)}.`);
     // (Comme en 4e : « 𝑥² = 124 − 24 = □ », « 𝑥² = 48 ÷ 3 = □ ».)
     const avant = b ? `${f(c)} ${b > 0 ? "−" : "+"} ${f(Math.abs(b))}` : `${f(c)} ÷ ${k}`;
-    const etapes = [...(etape ? [[`${X}² = ${avant} = ?`, carre]] : []), [`${f(carre)} = ?²`, n], [`${X} = ${f(n)} ou ${X} = ?`, -n]];
+    // (Lot « retouches » : les étapes du schéma — le positif, puis le
+    // négatif ; un seul « ? » par étape, et aucun nombre d'une étape
+    // d'avant dans les lignes grises d'après — le carré n'y est pas écrit.)
+    const etapes = [...(etape ? [[`${X}² = ${avant} = ?`, carre]] : []), [`Un positif : ${X} = ?`, n], [`Un négatif : ${X} = ?`, -n]];
     return t3bCalcul("E1", 5, forme, texte, [-n, n], {n, b, k, c, eq, carre, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([base + 1, base]),
       consigne: etape ? eq : `${X} × ${X} = ${f(carre)}`},
     {modele, moitie: exact(carre / 2), racine: n, rare: 0}, X2_CASES);
@@ -26011,8 +26057,9 @@
     parts: [3, 4, 3],
     imposes: [`${X}² + 7 = 88\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`, `2${X}² = 18\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`], /* (correctifs relecture 3e-B : 5𝑥² = 20 donnait 𝑥² = 4) */
     montre: t3bUneCase(t3bDe("E1-5", `${X}² = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}² − 15 = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
-    consigne: `Tout d’un côté : ${X}² − 49 = 0. 49 = 7 × 7 : je factorise.`,
-    bilan: `${X}² = 49 : tout d’un côté, ${X}² − 49 = 0. 49 = 7 × 7, donc ${X}² − 49 = (${X} − 7)(${X} + 7) = 0. Un produit est nul quand un de ses facteurs est nul : ${X} = 7 ou ${X} = −7. ${X}² + 7 = 88 : j’enlève 7, ${X}² = 81, ${X} = −9 ou ${X} = 9. ${X}², c’est ${X} × ${X}, pas 2 × ${X}.`
+    consigne: `Deux nombres ont pour carré 49 : un positif et un négatif.`,
+    /* (Lot « retouches », choix de Gwenaël du 10/12 : l'aide montre les deux nombres qui ont le même carré ; la factorisation, la méthode du programme, reste ici, bien en vue.) */
+    bilan: `${X}² = 49 : deux nombres ont pour carré 49, 7 et −7 (7 × 7 = 49 et (−7) × (−7) = 49). Donc ${X} = 7 ou ${X} = −7. Pourquoi deux solutions ? Je factorise : ${X}² − 49 = (${X} − 7)(${X} + 7) = 0, et un produit est nul quand un de ses facteurs est nul. ${X}² + 7 = 88 : j’enlève 7, ${X}² = 81, ${X} = 9 ou ${X} = −9. ${X}², c’est ${X} × ${X}, pas 2 × ${X}.`
   }), t3bNiveau({
     cle: "E1-6", fiche: E1, n: 6, nom: "Équations : produit nul", titre: "équations : produit nul", signe: true,
     parts: [4, 3, 3],

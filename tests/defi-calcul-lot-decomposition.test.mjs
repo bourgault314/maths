@@ -325,8 +325,8 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-2/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);

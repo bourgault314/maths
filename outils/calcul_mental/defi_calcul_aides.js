@@ -2360,7 +2360,19 @@
   //        sous: [[2, 6]], valeurs: [4], nouveaux: [indices des jetons
   //        qui viennent d'une accolade]}], masque, trouves (J'écris : le
   //        nombre d'accolades déjà trouvées, dans l'ordre), fini}
-  const ESCALIER = Object.freeze({haut: 14, ligne: 104, police: 32, marge: 16, echelle: 0.95});
+  // Lot « retouches » (v24, 10/12/2026 ; mise en page de Gwenaël validée
+  // le 09/12, planche 3 de l'audit « visuel des aides ») : chaque ligne
+  // s'écrit JUSTE SOUS SON ACCOLADE — le nombre qui remplace un calcul est
+  // une case centrée sous l'accolade de ce calcul, les autres jetons restent
+  // sous leur place —, un « = » en colonne devant chaque ligne après la
+  // première, comme au cahier, et une dernière ligne « = □ » sous la
+  // dernière accolade. Plus de « ? » sous les accolades : la case de la
+  // ligne d'après EST la réponse de l'accolade. Caché, une seule case dit
+  // « ? » (celle qu'on cherche maintenant) ; les suivantes sont vides ;
+  // les trouvées s'écrivent en vert. (Avant : la valeur dans une étiquette
+  // sous l'accolade ET une case « ? » plus bas, des « ? » de valeurs
+  // différentes.)
+  const ESCALIER = Object.freeze({haut: 14, ligne: 80, police: 32, marge: 16, echelle: 0.95, egal: 40, pour: 26});
   function largeurJeton(t) {
     if (t === "(" || t === ")") return 15;
     // (Lot 5e-C1 : « (3𝑥)² » — la parenthèse et son carré.)
@@ -2369,64 +2381,142 @@
     // (Lot 5e-C1 : le 𝑥 rond compte pour une lettre.)
     return Math.max(26, Array.from(t).length * 19 + 8);
   }
+  // La ligne d'après vient-elle de celle-ci, chaque accolade remplacée par
+  // son nombre ? Rend, pour chaque jeton de la ligne d'après, {garde: index
+  // du jeton d'au-dessus} ou {accolade: k} ; null sinon (la lettre
+  // remplacée, « 4𝑥 + 2 » puis « 4 × 2 + 2 »).
+  function escalierSuite(haut, bas) {
+    if (!haut.sous.length) return null;
+    const debuts = new Map(haut.sous.map(([a, b], k) => [a, [b, k]]));
+    const suite = [];
+    for (let t = 0; t < haut.jetons.length; t += 1) {
+      if (debuts.has(t)) { const [b, k] = debuts.get(t); suite.push({accolade: k}); t = b; } else suite.push({garde: t});
+    }
+    if (suite.length !== bas.jetons.length) return null;
+    const ok = suite.every((m, j) => (m.garde !== undefined
+      ? bas.jetons[j] === haut.jetons[m.garde] && !(bas.nouveaux || []).includes(j)
+      : (bas.nouveaux || []).includes(j)));
+    return ok ? suite : null;
+  }
   function parenthesesEscalier(o) {
     const {haut, ligne, police, marge} = ESCALIER;
     const cache = Boolean(o.masque);
     const ecrit = cache && Number.isInteger(o.trouves);
-    // Les accolades, dans l'ordre où on les calcule.
-    const ordre = [];
-    o.lignes.forEach((l, i) => l.sous.forEach((_, k) => ordre.push(`${i}-${k}`)));
+    // Les accolades, dans l'ordre où on les calcule (`ordre` : un ordre
+    // donné, « le produit d'abord » quand deux accolades sont sur une ligne).
+    const ordre = Array.isArray(o.ordre) ? o.ordre.slice() : [];
+    if (!ordre.length) o.lignes.forEach((l, i) => l.sous.forEach((_, k) => ordre.push(`${i}-${k}`)));
     const finiVu = !cache || (ecrit && Boolean(o.fini));
-    const vu = cle => !cache || finiVu || (ecrit && ordre.indexOf(cle) < o.trouves);
+    // La case qu'on cherche : la suivante en J'écris (ou à étapes) ; sinon,
+    // le résultat.
+    const ici = !cache || finiVu ? -1 : ecrit ? o.trouves : ordre.length - 1;
+    const etatDe = cle => {
+      const rang = ordre.indexOf(cle);
+      if (!cache) return "repere";
+      if (finiVu || (ecrit && rang < ici)) return "trouve";
+      return rang === ici ? "cherche" : "vide";
+    };
+    // Les lignes, et la dernière : le résultat sous la dernière accolade.
+    const derniere = o.lignes[o.lignes.length - 1];
+    const lignes = o.lignes.slice();
+    if (derniere.sous.length) {
+      const jetons = [];
+      const nouveaux = [];
+      const origines = [];
+      const debuts = new Map(derniere.sous.map(([a, b], k) => [a, [b, k]]));
+      for (let t = 0; t < derniere.jetons.length; t += 1) {
+        if (debuts.has(t)) {
+          const [b, k] = debuts.get(t);
+          const v = derniere.valeurs[k];
+          nouveaux.push(jetons.length);
+          origines.push([o.lignes.length - 1, k]);
+          jetons.push(v < 0 ? `−${nombre(-v)}` : nombre(v));
+          t = b;
+        } else jetons.push(derniere.jetons[t]);
+      }
+      lignes.push({jetons, sous: [], valeurs: [], nouveaux, origines});
+    }
     // Un nombre venu d'une accolade prend la place d'une case (plus large).
     const largeurs = l => l.jetons.map((t, k) => ((l.nouveaux || []).includes(k) || (l.donnes || []).includes(k) ? Math.max(48, largeurJeton(t) + 14) : largeurJeton(t)));
-    // Lot 5e-B1 (choix de Gwenaël du 03/12) : au collège (`egal`), un « = »
-    // au début de chaque ligne après la première, en colonne, et les lignes
-    // alignées à gauche, comme au cahier.
-    const EGAL = o.egal ? 36 : 0;
-    const plusLongue = Math.max(...o.lignes.map(l => largeurs(l).reduce((a, b) => a + b, 0)));
-    const W = Math.max(260, plusLongue + EGAL) + 2 * marge;
-    const debutAligne = (W - plusLongue - EGAL) / 2 + EGAL;
-    const H = haut + o.lignes.length * ligne;
+    // Les places : la première ligne d'un trait ; chaque ligne d'après sous
+    // la précédente (sous son accolade, ou alignée à gauche si la ligne ne
+    // vient pas d'accolades) ; rien ne se chevauche.
+    const places = [];
+    lignes.forEach((l, i) => {
+      const ws = largeurs(l);
+      const voulus = [];
+      const suite = i ? escalierSuite(lignes[i - 1], l) : null;
+      if (suite) {
+        const p = places[i - 1];
+        suite.forEach((m, j) => {
+          if (m.garde !== undefined) voulus.push(p.centres[m.garde]);
+          else { const [a, b] = lignes[i - 1].sous[m.accolade]; voulus.push((p.bords[a][0] + p.bords[b][1]) / 2); }
+        });
+      } else {
+        let x = i ? places[i - 1].bords[0][0] : 0;
+        ws.forEach(w => { voulus.push(x + w / 2); x += w; });
+      }
+      const centres = [];
+      const bords = [];
+      let droite = -Infinity;
+      ws.forEach((w, k) => {
+        // (Une parenthèse fermante reste collée à ce qu'elle ferme.)
+        const g = k && l.jetons[k] === ")" && suite && suite[k].garde !== undefined ? droite : Math.max(voulus[k] - w / 2, droite);
+        bords.push([g, g + w]);
+        centres.push(g + w / 2);
+        droite = g + w;
+      });
+      places.push({ws, centres, bords});
+    });
+    // Le « = » en colonne, devant la ligne qui commence le plus à gauche
+    // (au collège seulement, `o.egal` : l'école garde son escalier sans
+    // « = », lot 5e-B1).
+    const EGAL = ESCALIER.egal;
+    const gaucheEgal = lignes.length > 1 && o.egal ? Math.min(...places.slice(1).map(p => p.bords[0][0])) - EGAL : 0;
+    const gauche = o.egal ? Math.min(places[0].bords[0][0], gaucheEgal) : Math.min(...places.map(p => p.bords[0][0]));
+    const droite = Math.max(...places.map(p => p.bords[p.bords.length - 1][1]));
+    const W0 = droite - gauche + 2 * marge;
+    const W = Math.max(260, W0);
+    const dx = marge + (W - W0) / 2 - gauche;
+    const ys = [];
+    let y = haut;
+    lignes.forEach((_, i) => { ys.push(y); y += ligne + (i === 0 && o.pour ? ESCALIER.pour : 0); });
+    const H = ys[ys.length - 1] + 50;
     // À sa taille (un peu réduite) : un escalier étroit ne prend pas toute
     // la largeur, il deviendrait trop haut.
     let s = `<svg class="dc-escalier" viewBox="0 0 ${W} ${H}" width="${Math.round(W * ESCALIER.echelle)}" height="${Math.round(H * ESCALIER.echelle)}" role="img" aria-label="${decrireParentheses(o)}">`;
-    o.lignes.forEach((l, i) => {
-      const y = haut + i * ligne;
-      const ws = largeurs(l);
-      const total = ws.reduce((a, b) => a + b, 0);
-      let x = o.egal ? debutAligne : (W - total) / 2;
-      if (o.egal && i > 0) s += `<text x="${debutAligne - EGAL / 2}" y="${y + 31}" text-anchor="middle" font-size="${police}" font-weight="400" fill="#143451">=</text>`;
-      const bords = [];
+    const COULEURS = {trouve: ["#e5f7eb", "#147447", "#147447"], cherche: ["#fff", "#0755b8", "#0755b8"], repere: ["#eaf2ff", "#0755b8", "#143451"], vide: ["#fff", "#9fb6c6", "#143451"]};
+    lignes.forEach((l, i) => {
+      const y0 = ys[i];
+      const {ws, bords} = places[i];
+      if (i > 0 && o.egal) s += `<text x="${gaucheEgal + dx + EGAL / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}" font-weight="400" fill="#143451">=</text>`;
       l.jetons.forEach((t, k) => {
+        const x = bords[k][0] + dx;
         const venu = (l.nouveaux || []).indexOf(k);
         let texte = t;
-        let etat = "";
+        let encre = "#143451";
         // (Lot 5e-C1 : `donnes` — le nombre mis à la place de la lettre,
         // dans une case donnée : « 3 × [4] + 2 ».)
-        if ((l.donnes || []).includes(k)) s += `<rect x="${x + 3}" y="${y}" width="${ws[k] - 6}" height="42" rx="8" fill="#eaf2ff" stroke="#0755b8" stroke-width="2.5"/>`;
+        if ((l.donnes || []).includes(k)) s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="#eaf2ff" stroke="#0755b8" stroke-width="2.5"/>`;
         if (venu >= 0) {
           const [li, ki] = l.origines[venu];
-          const trouve = vu(`${li}-${ki}`);
-          texte = trouve ? t : "?";
-          etat = cache ? (trouve ? "trouve" : "cherche") : "repere";
-          const [fond, bord] = etat === "trouve" ? ["#e5f7eb", "#147447"] : etat === "cherche" ? ["#fff", "#0755b8"] : ["#eaf2ff", "#0755b8"];
-          s += `<rect x="${x + 3}" y="${y}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="2.5"/>`;
+          const etat = etatDe(`${li}-${ki}`);
+          const [fond, bord, ink] = COULEURS[etat];
+          texte = etat === "cherche" ? "?" : etat === "vide" ? "" : t;
+          encre = ink;
+          s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : 2.5}"/>`;
         }
-        const encre = etat === "trouve" ? "#147447" : etat === "cherche" ? "#0755b8" : "#143451";
-        s += `<text x="${x + ws[k] / 2}" y="${y + 31}" text-anchor="middle" font-size="${police}"${/^[()×÷+−]$/.test(t) ? ' font-weight="400"' : ' font-weight="700"'} fill="${encre}">${texte}</text>`;
-        bords.push([x, x + ws[k]]);
-        x += ws[k];
+        if (texte) s += `<text x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}"${/^[()×÷+−]$/.test(t) ? ' font-weight="400"' : ' font-weight="700"'} fill="${encre}">${texte}</text>`;
       });
       // (Lot 5e-C1 : sous la ligne de la lettre, « 𝑥 = 4 ».)
-      if (i === 0 && o.pour) s += `<text x="${W / 2}" y="${y + 80}" text-anchor="middle" font-size="24" font-weight="800" fill="#0755b8">↓ ${o.pour}</text>`;
-      l.sous.forEach(([a, b], k) => {
-        const derniere = i === o.lignes.length - 1;
-        const montre = derniere ? finiVu : vu(`${i}-${k}`);
-        // (Lot 4e-A1 : une valeur négative garde son signe — nombre() ne
-        // l'écrit pas ; à l'école, il n'y en a jamais.)
-        const valeur = l.valeurs[k] < 0 ? `−${nombre(-l.valeurs[k])}` : nombre(l.valeurs[k]);
-        s += accolade(bords[a][0] + 3, bords[b][1] - 3, y + 44, montre ? valeur : "?", cache && !montre, ecrit && montre);
+      if (i === 0 && o.pour) s += `<text x="${(bords[0][0] + bords[bords.length - 1][1]) / 2 + dx}" y="${y0 + 72}" text-anchor="middle" font-size="24" font-weight="800" fill="#0755b8">↓ ${o.pour}</text>`;
+      // Les accolades : sans étiquette, la case de la ligne d'après dit le nombre.
+      l.sous.forEach(([a, b]) => {
+        const x1 = bords[a][0] + dx + 3;
+        const x2 = bords[b][1] + dx - 3;
+        const mx = (x1 + x2) / 2;
+        const ya = y0 + 44;
+        s += `<path d="M${x1} ${ya} Q${x1} ${ya + 9} ${x1 + 10} ${ya + 9} L${mx - 8} ${ya + 9} Q${mx} ${ya + 9} ${mx} ${ya + 17} Q${mx} ${ya + 9} ${mx + 8} ${ya + 9} L${x2 - 10} ${ya + 9} Q${x2} ${ya + 9} ${x2} ${ya}" fill="none" stroke="#143451" stroke-width="2.5"/>`;
       });
     });
     return s + "</svg>";
@@ -6876,7 +6966,10 @@
   // d'arrivée, l'étiquette sans cadre ; toutes les flèches d'un côté ont la
   // même abscisse. Sans plateau (l'élève qui veut les taches va dans SPLAT).
   //   f : {lignes: [{g: [morceau], d: [morceau]}], ops: [{g, d} | {note} | null], signe}
-  const T3F = Object.freeze({taille: 24, pas: 46, note: 24, etiquette: 17, ecart: 17, marge: 10, couleur: "#b45309"});
+  // (Lot « retouches », v24 : les étiquettes des flèches un peu plus grandes
+  // et moins grasses — 19 px, graisse 700 au lieu de 17 px, 800 — et le ÷ de
+  // la police SignesNets : « ÷ (−5) » ne ressemble plus à « + 5 ».)
+  const T3F = Object.freeze({taille: 24, pas: 46, note: 24, etiquette: 19, ecart: 17, poidsEtiquette: 700, marge: 10, couleur: "#b45309"});
   function t3pFleches(o, f) {
     const wg = f.lignes.map(l => t3pLargeur(l.g, T3F.taille));
     const wd = f.lignes.map(l => t3pLargeur(l.d, T3F.taille));
@@ -6925,8 +7018,8 @@
         if (op.note) { s += t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert}); return; }
         const ym = (y1 + y2) / 2;
         s += fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
-          + t3Texte(xl - bulge - 4, ym + 6, op.g, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "end"})
-          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start"});
+          + t3Texte(xl - bulge - 4, ym + 6, op.g, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "end", poids: T3F.poidsEtiquette})
+          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start", poids: T3F.poidsEtiquette});
       });
       return s;
     }};
@@ -6948,6 +7041,51 @@
         x += w;
       });
       s += t3Texte(x + wfin / 2 + 4, y + 38, b.fin, {taille: 24});
+      return s;
+    }};
+  }
+  // (Lot « retouches », v24, choix de Gwenaël du 10/12, proposition A :
+  // « deux nombres ont le même carré ».) Le carré en haut (81), deux cases
+  // dessous (un positif, un négatif), une flèche « au carré » de chaque
+  // case vers le carré. Un seul « ? » : le premier nombre cherché (le
+  // carré, puis le positif, puis le négatif) ; les cases d'après restent
+  // vides (bord gris), jamais deux « ? » de valeurs différentes.
+  //   m : {carre: [morceau], cases: [[morceau], [morceau]], noms, fleche}
+  function t3pMemeCarre(o, m) {
+    const taille = 24;
+    const W = 340;
+    const h = 196;
+    return {w: W, h, draw: (cx, y) => {
+      const lus = [m.carre, ...m.cases].map(ms => ms[0]);
+      const etats = lus.map(x => chaineEtat(o, x.cache));
+      const premier = etats.indexOf("cherche");
+      const boite = (x, yb, w, i, fond) => {
+        const etat = etats[i];
+        const vide = etat === "cherche" && i !== premier;
+        const bord = etat === "trouve" ? T3D.vert : vide ? "#9fb6c6" : T3D.bleu;
+        const remplissage = etat === "trouve" ? "#e5f7eb" : etat === "cherche" ? "#fff" : fond;
+        let r = `<rect x="${(x - w / 2).toFixed(1)}" y="${yb}" width="${w}" height="44" rx="9" fill="${remplissage}" stroke="${bord}" stroke-width="${vide ? 2 : 2.6}"/>`;
+        if (!vide) r += t3Morceaux(o, [lus[i]], x, yb + 31, {taille}).s;
+        return r;
+      };
+      const xg = cx - 118;
+      const xd = cx + 118;
+      const yh = y + 8;
+      const yb = y + 108;
+      let s = boite(cx, yh, 76, 0, "#eaf2ff") + boite(xg, yb, 76, 1, "#fff") + boite(xd, yb, 76, 2, "#fff");
+      const trait = d => `<path d="${d}" fill="none" stroke="${T3F.couleur}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const fleche = (x1, y1, x2, y2) => {
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        const p = 10;
+        const n = v => v.toFixed(1);
+        return trait(`M ${n(x1)} ${n(y1)} L ${n(x2)} ${n(y2)}`)
+          + trait(`M ${n(x2 - p * Math.cos(a - .5))} ${n(y2 - p * Math.sin(a - .5))} L ${n(x2)} ${n(y2)} L ${n(x2 - p * Math.cos(a + .5))} ${n(y2 - p * Math.sin(a + .5))}`);
+      };
+      s += fleche(xg + 12, yb - 4, cx - 42, yh + 40) + fleche(xd - 12, yb - 4, cx + 42, yh + 40);
+      s += t3Texte(cx - 92, yh + 58, m.fleche, {taille: 17, encre: T3F.couleur, poids: 700, ancre: "end"})
+        + t3Texte(cx + 92, yh + 58, m.fleche, {taille: 17, encre: T3F.couleur, poids: 700, ancre: "start"});
+      s += t3Texte(xg, yb + 70, m.noms[0], {taille: 16, encre: T3D.gris, poids: 700})
+        + t3Texte(xd, yb + 70, m.noms[1], {taille: 16, encre: T3D.gris, poids: 700});
       return s;
     }};
   }
@@ -7161,6 +7299,7 @@
     if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
     if (bloc.colonnes) return t3pColonnes(o, bloc);
+    if (bloc.memeCarre) return t3pMemeCarre(o, bloc.memeCarre);
     if (bloc.grille) return t3pGrille(o, bloc.grille);
     if (bloc.barres) return t3pBarres(o, bloc.barres);
     if (bloc.droite) return t3pDroite(o, bloc.droite);
@@ -7187,6 +7326,7 @@
       if (b.fleches) return b.fleches.lignes.map((l, i) => `${ligne(l.g)} ${l.s ? ligne(l.s) : b.fleches.signe || "="} ${ligne(l.d)}${b.fleches.ops && b.fleches.ops[i] && i + 1 < b.fleches.lignes.length ? (b.fleches.ops[i].note ? `, ${b.fleches.ops[i].note}` : `, puis ${b.fleches.ops[i].g} de chaque côté`) : ""}`).join(" ; ");
       if (b.boites) return `${b.boites.facteurs.map(ligne).join(" fois ")} ${b.boites.fin}, chaque facteur dans sa boîte`;
       if (b.colonnes) return b.colonnes.map(c => c.map(l => ligne(l.ligne)).join(", ")).join(` ${b.entre || "ou"} `);
+      if (b.memeCarre) return `${b.memeCarre.noms[0]}, ${ligne(b.memeCarre.cases[0])}, et ${b.memeCarre.noms[1]}, ${ligne(b.memeCarre.cases[1])} : ${b.memeCarre.fleche}, chacun donne ${ligne(b.memeCarre.carre)}`;
       if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
       if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}`;
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
