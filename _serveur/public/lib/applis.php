@@ -414,15 +414,19 @@ const CATALOGUE_APPLIS = [
         // tête — le défaut ; 8, « jusqu'à la 4e », s'écrit.
         // Lot « la seconde » (09-10/12/2026) : 10, « jusqu'à la seconde » —
         // la seconde se construit cachée ; le défaut reste 9 (en tête). Une
-        // page de version 12 reçoit « 4 » pour 10 aussi, son « tout ».
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [9, 1, 2, 3, 4, 5, 6, 7, 8, 10]]],
+        // page de version 12 reçoit « 4 » pour 10 aussi, son « tout ». Lot
+        // « un seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la
+        // seconde s'ouvre, 10 en tête — le défaut ; 9, « jusqu'à la 3e »,
+        // s'écrit.
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9]]],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
         // pour 7 comme pour 6, son « tout » ; lot 4e-A1 : pour 8 aussi. Lot
         // « ouvrir la 4e » : tout, c'est jusqu'à la 4e — l'ancien « 4 » se
         // relit 8. Lot « ajouts de la 3e » : tout, c'est jusqu'à la 3e — il se
-        // relit 9.)
-        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 9],
+        // relit 9. Lot « un seul ? dans les flèches » : jusqu'à la seconde —
+        // il se relit 10.)
+        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 10],
             'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
         // plus basse qu'on accepte À L'ÉCRITURE (api/parcours.php). Une page

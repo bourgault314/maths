@@ -74,7 +74,7 @@ test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 9, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.reglagesParDefaut().palier, 10, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("les touches : jamais « − » (le signe est écrit dans l'expression, le facteur reste positif) ; la virgule dans « Réduire » seulement (lot 5e-D : un décimal)", () => {
@@ -280,7 +280,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261210-3"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261210-4"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

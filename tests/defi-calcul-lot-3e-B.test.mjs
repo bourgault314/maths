@@ -85,22 +85,22 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-09"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const neuf = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
   assert.equal(noire.total, 23); // (ajouts de la 3e : trois de plus)
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]);
-  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 10) /* (lot « la seconde » : 10) */;
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-4/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point)$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {

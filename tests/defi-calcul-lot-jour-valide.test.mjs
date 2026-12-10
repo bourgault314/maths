@@ -132,18 +132,18 @@ test("le format ne change pas : même version de carte, la page lit les mêmes c
 
 test("la 5e se voit sans code et sans clé, pour une classe sans réglage ; pas pour une classe réglée sur la 6e (lot « ouvrir la 4e » : la 4e aussi)", () => {
   const p = P.creerParcours();
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 9}); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10}); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const sansReglage = P.reglagesDeSeance({}).palier;
   const surLa6e = P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier;
-  assert.equal(sansReglage, 9); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9)
+  assert.equal(sansReglage, 10); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(surLa6e, 6);
   const etages = palier => P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, palier}).etages.map(e => e.etage);
-  assert.deepEqual(etages(sansReglage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e ouverte)
+  assert.deepEqual(etages(sansReglage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e ouverte) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual(etages(surLa6e), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(etages(4), [1, 2, 3, 4], "une classe réglée sur le CM1 garde son réglage");
   // La carte du professeur (mode prof) : la 5e aussi. (Lot 4e-A1 : la page
   // donne au mode prof le plus haut étage, la 4e cachée comprise.)
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: VENDREDI, prof: true, palier: P.SEUILS.seance.etagesMax}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot 3e-A : la 3e cachée comprise) (lot « la seconde » : 10)
   // La page : plus de clé « ?essai=1 » ; le défaut du moteur sans code et en mode prof.
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
@@ -157,7 +157,7 @@ test("le serveur : 7 était le défaut (rien d'écrit), 6 s'écrit ; lot « ouvr
   const applis = lire("_serveur/public/lib/applis.php");
   // (Lot 4e-A1 : 8, la 4e en préparation, se règle ; le défaut reste 7.)
   // (Lot « ouvrir la 4e » : 8 est le défaut, en tête ; 7 s'écrit.)
-  assert.match(applis, /'etage' => \['choix' => \[9, 1, 2, 3, 4, 5, 6, 7, 8, 10\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10)
+  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const prof = lire("_serveur/public/prof/index.php");
   assert.doesNotMatch(prof, /5e \(en préparation\)/);
   assert.match(prof, /\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],/);
@@ -165,7 +165,7 @@ test("le serveur : 7 était le défaut (rien d'écrit), 6 s'écrit ; lot « ouvr
   // plus — la 4e est construite, cachée. Le défaut : tout ce qui est OUVERT
   // à tous ; le plus haut : tout ce qui est construit.)
   assert.match(prof, /const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);/);
-  assert.equal(P.SEUILS.seance.paliers, 9, "le défaut, tout ce qui est ouvert à tous (lot « ouvrir la 4e »)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 10, "le défaut, tout ce qui est ouvert à tous (lot « ouvrir la 4e »)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 10, /* (lot « la seconde » : 10) */ "le plus haut, tout ce qui est construit"); // (lot 3e-A : la 3e)
 });
 
@@ -180,5 +180,5 @@ test("la page du professeur nomme chaque étage du collège (l'onglet de la gril
 test("les copies du serveur sont identiques ; le cache de la page est monté", () => {
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261210-3"/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261210-4"/);
 });

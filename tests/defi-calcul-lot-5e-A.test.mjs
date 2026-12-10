@@ -350,16 +350,16 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 // elle n'est plus cachée — le défaut devient 7 (voir
 // defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
 test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (la 4e depuis le lot « ouvrir la 4e »), 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
-  assert.equal(P.SEUILS.seance.paliers, 9, "le défaut (lot « ouvrir la 4e » : la 4e)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 10, "le défaut (lot « ouvrir la 4e » : la 4e)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 10, /* (lot « la seconde » : 10) */ "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle ; lot 3e-A : la 3e)");
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 9}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 8, "lot 4e-A1 : 8 se règle");
-  assert.equal(P.reglagesDeSeance({}).palier, 9); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.reglagesDeSeance({}).palier, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7, "lot « ouvrir la 4e » : 7 se règle");
   const p = P.creerParcours();
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   // L'étage 9 est déclaré, sans étoile : jamais montré. (Lot 4e-A1 : le 8
   // a ses étoiles, caché par défaut — tests/defi-calcul-lot-4e-A1.test.mjs.)
@@ -367,7 +367,7 @@ test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"], [10, "La seconde"]]); // (lot « la seconde »)
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[9, 1, 2, 3, 4, 5, 6, 7, 8, 10\]\]/); // (lot 3e-A : 9 se règle) (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut)
+  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]\]/); // (lot 3e-A : 9 se règle) (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");

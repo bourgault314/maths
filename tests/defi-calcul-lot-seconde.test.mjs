@@ -76,12 +76,12 @@ test("« La seconde » : six lignes, seize étoiles, palier 10 ; la version 23",
 test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const dix = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 10});
   const seconde = dix.etages.find(e => e.etage === 10);
   assert.equal(seconde.total, 16);
   assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 2, 2, 4, 2, 4]);
-  assert.equal(P.SEUILS.seance.paliers, 9);
+  assert.equal(P.SEUILS.seance.paliers, 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 10);
   // (Un réglage au-delà de la seconde ne montre rien de plus.)
   assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 11}).etages.every(e => e.etage <= 10));
@@ -89,16 +89,16 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles"
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-4/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde|retouches|manques-college)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde|retouches|manques-college|fleches-un-seul-point)$/m);
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /\[9, 1, 2, 3, 4, 5, 6, 7, 8, 10\]/);
+  assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /'version_min' => 24/);
-  assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde \(en préparation\)", "Ceinture noire, 1er dan · seconde", true\]\]/);
+  assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\]\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("le tour des retours : figé pour les seize étoiles", () => {

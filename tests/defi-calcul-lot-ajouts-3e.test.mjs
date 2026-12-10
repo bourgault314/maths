@@ -66,7 +66,7 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
   assert.equal(noire.total, 23);
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]);
   const sans = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois mots au bout ; VERSION et copies du professeur", () => {
@@ -79,8 +79,8 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(ajouts-3e|seconde|retouches|manques-college)$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-4`)));
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point)$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {
