@@ -59,6 +59,10 @@ test("les choix de Gwenaël du 09/12 : cases vides, tache claire, pas de « ? »
   assert.match(html, /if \(hideDiagram && !isTBI && chercheTout\(item\)\) \{\s*const vue = Object\.assign\(\{\}, item, \{ tacheClaire: true \}\);/);
   assert.match(html, /const claire = toutSeVoit\(item\) \|\| !!item\.tacheClaire;/);
   assert.doesNotMatch(html, /nombre-tache|nombreSurTache/);
+  // correctif A2 (10/12) : jetons rangés sous la tache transparente, sans tirage, même taille
+  const rg = bloc("function jetonsCachesRanges(item) {", "\n}\n");
+  assert.doesNotMatch(rg, /\brand\(\)|Math\.random/);
+  assert.match(html, /if \(claire && item\.hiddenPerSplat > 0\) \{\s*for \(let p of jetonsCachesRanges\(item\)\)/);
   assert.match(html, /if \(toutSeVoit\(eleveItemCourant\)\) msg\.textContent = eleveCarteFautee \? 'Juste !' : 'Bravo, du premier coup !';/);
 });
 

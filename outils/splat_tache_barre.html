@@ -2803,9 +2803,9 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
     /* « rien : tout se voit » (lot A cycle 2) : les jetons cachés sont dessinés, toujours visibles,
        et la tache est transparente dès le départ (comme au dévoilement de la correction) */
     const claire = toutSeVoit(item) || !!item.tacheClaire;
-    if (claire && item.hiddenDots) {
-        for (let p of item.hiddenDots) {
-             svg += `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${p.color || '#2563eb'}" stroke="#1e40af" stroke-width="0.5"/>`;
+    if (claire && item.hiddenPerSplat > 0) {
+        for (let p of jetonsCachesRanges(item)) {
+             svg += `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="#2563eb" stroke="#1e40af" stroke-width="0.5"/>`;
         }
     } else if ((isTBI || forceHiddenDots) && item.hiddenDots && item.hiddenDots.length > 0) {
         const hiddenClass = (isTBI && forceHiddenDots && !document.body.classList.contains('print-only')) ? ' class="solution-dot"' : '';
@@ -2833,6 +2833,59 @@ function getSplatSvg(item, drawDots, hideVisibleDotsUntilReveal = false, forceHi
 
     svg += `</svg>`;
     return svg;
+}
+
+/* Jetons cachés RANGÉS sous une tache transparente dès le départ (« Tout se voit », « Schéma à
+   tracer » + « le tout ») — correctif A2 du chantier Petit SPLAT! cycle 2 (10/12/2026).
+   Posés au hasard (generateHiddenDots), les jetons cachés se chevauchent dès que la tache est
+   pleine (mesuré : 21 à 46 % des cartes à 20) : invisible sous une tache noire, mais une tache
+   transparente doit se compter. Ici, une TABLE DE DESSIN, sans aucun tirage : les nombres des
+   cartes et le hasard ne bougent pas. Les jetons sont rangés en nid d'abeilles (rangées
+   horizontales à l'écran), du centre de la tache vers ses bords, avec la marge du générateur,
+   au pas le plus large qui les fait tous tenir (aérés pour pouvoir les compter).
+   Choix de Gwenaël (10/12) : TOUJOURS la taille des autres jetons ; si la tache est trop petite,
+   les rangées se resserrent (les jetons finissent par se toucher, puis se chevaucher un peu :
+   surtout à 50 et 100). Le dévoilement de correction des cartes d'avant n'utilise PAS ce
+   rangement (leurs écrans ne changent pas). */
+function jetonsCachesRanges(item) {
+    const r = (item.hiddenDots && item.hiddenDots[0] && item.hiddenDots[0].r) || 8;
+    const n = item.hiddenPerSplat;
+    let ctx = null;
+    try { const c = document.createElement('canvas'); c.width = 300; c.height = 200; ctx = c.getContext('2d'); } catch (e) { return item.hiddenDots || []; }
+    const sortie = [];
+    for (const sp of item.splats) {
+        const shapeIndex = sp.pathIndex !== undefined ? sp.pathIndex : item.splatShape;
+        const chemin = new Path2D(SPLAT_SHAPES[shapeIndex % SPLAT_SHAPES.length]);
+        ctx.lineWidth = ((r * 2) + 6) / sp.scale; /* la marge du générateur : aucun jeton ne dépasse */
+        const rad = sp.rot * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        const dedans = (x, y) => {
+            /* écran → repère de la tache (inverse de translate · scale · rotate · translate(-150,-100)) */
+            const dx = (x - sp.cx) / sp.scale, dy = (y - sp.cy) / sp.scale;
+            const lx = dx * cos + dy * sin + 150, ly = -dx * sin + dy * cos + 100;
+            return ctx.isPointInPath(chemin, lx, ly) && !ctx.isPointInStroke(chemin, lx, ly);
+        };
+        let places = [];
+        /* le pas le plus LARGE où ils tiennent : bien aérés quand la tache a de la place, serrés sinon */
+        for (const f of [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.1, 2.0, 1.85, 1.7, 1.55, 1.4]) {
+            const pas = r * f, R = 160 * sp.scale;
+            places = [];
+            for (let i = -Math.ceil(R / (pas * 0.866)); i * pas * 0.866 <= R; i++) {
+                const y = sp.cy + i * pas * 0.866;
+                const dec = (Math.abs(i) % 2) * pas / 2;
+                for (let j = -Math.ceil(R / pas) - 1; j * pas <= R; j++) {
+                    const x = sp.cx + j * pas + dec;
+                    if (dedans(x, y)) places.push({ x, y, d: Math.hypot(x - sp.cx, y - sp.cy) });
+                }
+            }
+            if (places.length >= n) break;
+        }
+        places.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+        for (let k = 0; k < n; k++) {
+            const pl = places.length ? places[k % places.length] : { x: sp.cx, y: sp.cy };
+            sortie.push({ x: Math.round(pl.x * 100) / 100, y: Math.round(pl.y * 100) / 100, r });
+        }
+    }
+    return sortie;
 }
 
 /* ===== Espace sous le schéma : la « table de dessin » (relecture du monde 1, lot 4, 26/09/2026) =====

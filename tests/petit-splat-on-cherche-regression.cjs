@@ -148,9 +148,27 @@ async function ouvrir(nav, q, opts = {}) {
     await p.goto(`${PAGE}?support=print&problem=classic&target=10&splats=3&exercise=find_hidden&cherche=rien&seed=4`, { waitUntil: "networkidle" });
     const v = await p.evaluate(() => Array.from(document.querySelectorAll("#mainArea .page:first-child .cell")).map((cell, i) => ({
       claires: cell.querySelectorAll(".splat-path.tache-claire").length, op: getComputedStyle(cell.querySelector(".splat-path")).opacity,
-      ronds: cell.querySelectorAll("svg circle").length, attendu: state[i].visible + state[i].hiddenDots.length, taches: state[i].numSplats,
+      ronds: cell.querySelectorAll("svg circle").length, attendu: state[i].visible + state[i].hiddenPerSplat * state[i].numSplats, taches: state[i].numSplats,
       badge: cell.querySelector(".total-badge").textContent.trim() })));
     v.forEach((x, i) => { assert.equal(x.claires, x.taches, `rien ${i}`); assert.equal(x.op, "0.15"); assert.equal(x.ronds, x.attendu); assert.equal(x.badge, ""); });
+    // correctif A2 (10/12) : sous une tache transparente, les jetons cachés sont RANGÉS, à la taille des autres ;
+    // à 10 et à 20 avec 1 tache, aucun chevauchement (mesuré sur 40 graines)
+    const rangs = await p.evaluate(() => {
+      const fautes = [];
+      for (const [t, s] of [["10", "1"], ["10", "2"], ["20", "1"]]) for (let g = 1; g <= 40; g++) {
+        document.getElementById("targetVal").value = t; document.getElementById("splatMode").value = s;
+        document.getElementById("chercheMode").value = "rien"; document.getElementById("seedInput").value = String(g); seedMode = "manual"; startGen();
+        state.forEach((c, k) => {
+          const d = jetonsCachesRanges(c);
+          if (d.length !== c.hiddenPerSplat * c.numSplats) fautes.push(`${t}/${s}/${g}/${k} : nombre`);
+          if (d.some((q) => q.r !== c.hiddenDots[0].r)) fautes.push(`${t}/${s}/${g}/${k} : taille`);
+          for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++)
+            if (Math.hypot(d[i].x - d[j].x, d[i].y - d[j].y) < d[i].r * 2 - 0.01) { fautes.push(`${t}/${s}/${g}/${k} : chevauchement`); return; }
+        });
+      }
+      return fautes;
+    });
+    assert.deepEqual(rangs.slice(0, 5), [], "jetons rangés sous la tache transparente");
     // schéma à tracer + le tout : taches transparentes, jetons cachés visibles, « ? = total » au corrigé
     await p.goto(`${PAGE}?support=print&problem=classic&target=20&splats=mix4&exercise=find_hidden&cherche=tout&seed=12&grid=3x3&diagram=draw&reponse=1&exemple=1&donne=2&correction=1&rv=0`, { waitUntil: "networkidle" });
     const d = await p.evaluate(() => {
@@ -158,7 +176,7 @@ async function ouvrir(nav, q, opts = {}) {
       return { cartes: state.slice(0, 9), dessins: Array.from(pages[0].querySelectorAll(".cell")).map((c) => ({ claires: c.querySelectorAll(".splat-path.tache-claire").length, ronds: c.querySelectorAll("svg circle").length })),
         corr: Array.from(pages[1].querySelectorAll(".reponse-corr")).map((x) => x.textContent) };
     });
-    d.cartes.forEach((c, i) => assert.deepEqual(d.dessins[i], { claires: c.numSplats, ronds: c.visible + c.hiddenDots.length }, `tache transparente ${i}`));
+    d.cartes.forEach((c, i) => assert.deepEqual(d.dessins[i], { claires: c.numSplats, ronds: c.visible + c.hiddenPerSplat * c.numSplats }, `tache transparente ${i}`));
     d.cartes.forEach((c, i) => assert.equal(d.corr[i], `? = ${c.total}`));
     // sans « le tout », la tache reste noire
     await p.goto(`${PAGE}?support=print&problem=classic&target=20&splats=mix4&exercise=find_hidden&cherche=melange&seed=12&grid=3x3&diagram=draw`, { waitUntil: "networkidle" });
