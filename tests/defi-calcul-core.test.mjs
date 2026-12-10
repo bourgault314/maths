@@ -2719,10 +2719,13 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   const part = AIDES.dessinerImage({outil: "partage", n: 96, d: 8, morceaux: [80, 16], masque: true});
   assert.equal((part.match(/stroke="#9fb6c6" stroke-width="1.6"/g) || []).length, 14);
   assert.ok(sans({outil: "partage", n: 96, d: 8, morceaux: [80, 16], masque: true, trouves: [0]}).includes("80 ÷ 8 = 10"));
-  // C1 : l'escalier ; « ? » tant que l'accolade n'est pas trouvée.
+  // C1 : l'escalier. (Lot « retouches », v24 : la mise en page validée le
+  // 09/12 — un seul « ? », la case de l'accolade cherchée ; les cases des
+  // lignes d'après restent vides, jamais plusieurs « ? » de valeurs
+  // différentes.)
   const c = lot4("C1-3")[0];
   const vide = sans(Object.assign(CORE.aideDe(c)));
-  assert.equal(vide.filter(t => t === "?").length, 2 * c.lignes.length - 1, "une accolade « ? » par ligne, un nombre venu « ? » sur chaque ligne d'après");
+  assert.equal(vide.filter(t => t === "?").length, 1, "un seul « ? » dans l'escalier");
   // C3 : deux barres collées (la barre du bas commence où finit celle du haut).
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));

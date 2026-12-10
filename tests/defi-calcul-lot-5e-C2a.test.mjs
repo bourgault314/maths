@@ -286,7 +286,7 @@ test("le 𝑥 rond : SplatLettres chargée par Défi calcul, ÉquaBarre et la pa
   };
   const css = lireFichier("outils/calcul_mental/defi_calcul.css");
   verifier("outils/calcul_mental/defi_calcul.css", css);
-  [...css.matchAll(/:root\s*\{[^}]*font-family:\s*([^;]+);/g)].forEach(m => assert.match(m[1], /^SplatLettres, Inter/, m[1]));
+  [...css.matchAll(/:root\s*\{[^}]*font-family:\s*([^;]+);/g)].forEach(m => assert.match(m[1], /^(?:SignesNets, )?SplatLettres, Inter/, m[1]));
   const equabarre = lireFichier("outils/equabarre.html");
   verifier("outils/equabarre.html", equabarre);
   [...equabarre.matchAll(/font-family:\s*([^;{}]+);/g)].map(m => m[1]).filter(v => !/Emoji/.test(v)).forEach(v => assert.match(v, /^SplatLettres/, v));

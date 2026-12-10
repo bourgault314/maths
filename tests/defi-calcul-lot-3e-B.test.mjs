@@ -96,11 +96,11 @@ test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches)$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {
@@ -515,6 +515,15 @@ test("J'écris de chaque calcul : une égalité sans mot, chaque ligne juste, un
       // (« 𝑥 = 8 ou 𝑥 = □ » : l'autre solution, l'opposée.)
       const ou = /^𝑥 = (−?\d+) ou 𝑥 = □$/u.exec(t);
       if (ou) { assert.equal(Number(s.reponse), -Number(ou[1].replace("−", "-")), `${cle} J'écris : ${t}`); return; }
+      // (Lot « retouches », v24, 𝑥² = a : « Un positif : 𝑥 = □ », « Un
+      // négatif : 𝑥 = □ » — les deux cases du schéma ; le carré du nombre est
+      // celui de l'équation, son signe celui de la ligne.)
+      const signe = /^Un (positif|négatif) : 𝑥 = □$/u.exec(t);
+      if (signe) {
+        assert.equal(Number(s.reponse) ** 2, c.px.carre, `${cle} J'écris : ${t}`);
+        assert.equal(Number(s.reponse) > 0, signe[1] === "positif", `${cle} J'écris : ${t}`);
+        return;
+      }
       assert.ok(verifier({texte: chaine ? chaine[1] : s.texte, reponse: s.reponse}).ok, `${cle} J'écris : ${t} → ${s.reponse}`);
       n += 1;
     });

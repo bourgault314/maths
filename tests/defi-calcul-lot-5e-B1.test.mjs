@@ -294,8 +294,11 @@ test("les dessins : l'escalier avec ses « = » (collège seulement), le carré 
     assert.ok(!CORE.aideDe(c).egal, c.texte);
     assert.ok(!/>=</.test(AIDES.dessinerImage(CORE.aideDe(c))), `${c.texte} : pas de « = » au CM1`);
   });
-  const svg = AIDES.dessinerImage(CORE.aideDe(CORE.niveauDe("C2-2").niveau.apprends.calculs.ecris));
-  assert.equal((svg.match(/>=</g) || []).length, 1, "un « = » devant la deuxième ligne");
+  // (Lot « retouches », v24 : la ligne du résultat, « = □ », s'ajoute sous
+  // l'escalier — un « = » devant chaque ligne après la première.)
+  const aideC2 = CORE.aideDe(CORE.niveauDe("C2-2").niveau.apprends.calculs.ecris);
+  const svg = AIDES.dessinerImage(aideC2);
+  assert.equal((svg.match(/>=</g) || []).length, aideC2.lignes.length, "un « = » devant chaque ligne après la première");
 });
 
 test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; les mots neufs au bout", () => {

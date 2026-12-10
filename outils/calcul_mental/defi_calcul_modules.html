@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261210-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261210-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261210-1"></script>
+  <script src="./defi_calcul_core.js?v=20261210-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261210-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261210-2"></script>
   <script>
     (() => {
       "use strict";
@@ -5252,6 +5252,20 @@
           question.essaisEtape = 0;
           renderEtapesQuestion(question);
           majDessinQuestion(question.dessinEtapes.revele);
+          return false;
+        }
+        // (Lot « retouches », v24 : l'escalier des priorités à étapes — une
+        // erreur connue du calcul entier, tapée à une case du milieu, est
+        // jugée tout de suite comme la réponse du calcul : sa bulle
+        // l'explique, comme avant.)
+        const dessin0 = question.dessinEtapes.dessins[0];
+        const escalier = dessin0 && (dessin0.outil === "parentheses" || (dessin0.outil === "avec-lignes" && dessin0.image && dessin0.image.outil === "parentheses"));
+        if (!juste && escalier && CORE.diagnostiquer(question.calcul, valeur, state.answer)) {
+          question.premierDonne = true;
+          question.donnees = [...(question.donnees || []), ...Array.from({length: etapes.length - 1 - question.etape}, (_, k) => question.etape + k)];
+          question.etape = etapes.length - 1;
+          question.essaisEtape = 0;
+          renderEtapesQuestion(question);
           return false;
         }
         if (!juste && question.essaisEtape < 1) {
