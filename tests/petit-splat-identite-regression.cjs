@@ -129,7 +129,10 @@ async function releve(page, query) {
     loadSharedConfiguration();
     toggleMode();
     startGen();
-    const ecran = () => document.getElementById("mainArea").innerHTML;
+    /* La fiche imprime un lien « je rejoue en ligne » qui porte l'adresse du serveur local, port compris.
+       La référence a été écrite sur le port 4173 ; verifier-navigateur prend un port libre au hasard : on
+       remet ici l'adresse de la référence, sinon le test rougit sans qu'aucune fiche ait changé (10/12/2026). */
+    const ecran = () => document.getElementById("mainArea").innerHTML.split(location.origin).join("http://127.0.0.1:4173");
     const classique = getProblemType() === "classic";
     const r = {
       cartes: await h(JSON.stringify(state)),
