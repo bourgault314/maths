@@ -164,6 +164,26 @@ function verifier(c) {
     const ok = voulu.eq(Q.of(cases[0])) && !(m[5] === `La ${m[3]}`);
     return {ok, detail: `${m[0]} : ${voulu}`};
   }
+  // (Lot « ajouts de la 3e » : les ratios plus durs — « 12 : 18 = 2 : □ »
+  // (deux ratios égaux : a × □ = b × c) ; « En 2 : 5, la 2e part a 21 de
+  // plus. La 1re vaut □. » (l'écart vaut 5 − 2 parts) ; « En 3 : 5, la 1re
+  // part = □/□ du total. » (3 parts sur 8 ; une fraction égale est juste).)
+  if ((m = s.match(/^(\d+) : (\d+) = (\d+) : □$/))) {
+    const x = Q.of(cases[0]);
+    const ok = Q.of(m[1]).mul(x).eq(Q.of(m[2]).mul(Q.of(m[3])));
+    return {ok, detail: `${m[1]} : ${m[2]} = ${m[3]} : ${x}`};
+  }
+  if ((m = s.match(/^En (\d+) : (\d+), la 2e part a (\d+) de plus\. (La 1re|La 2e|Le total) vaut □\.$/))) {
+    const ratio = [Q.of(m[1]), Q.of(m[2])];
+    const unite = Q.of(m[3]).div(ratio[1].sub(ratio[0]));
+    const voulu = m[4] === "Le total" ? unite.mul(ratio[0].add(ratio[1])) : unite.mul(ratio[m[4] === "La 1re" ? 0 : 1]);
+    return {ok: voulu.eq(Q.of(cases[0])), detail: `${m[0]} : ${voulu}`};
+  }
+  if ((m = s.match(/^En (\d+) : (\d+), la (1re|2e) part = □\/□ du total\.$/))) {
+    const ratio = [Q.of(m[1]), Q.of(m[2])];
+    const voulu = ratio[m[3] === "1re" ? 0 : 1].div(ratio[0].add(ratio[1]));
+    return {ok: voulu.eq(Q.of(cases[0])), detail: `${m[0]} : ${voulu}`};
+  }
   // (Lot 3e-B : deux solutions — « x² = 49 ; x = □ ou x = □ », « (x + 5)(x
   // − 2) = 0 ; x = □ ou x = □ » : les deux cases vérifient l'équation, et
   // sont différentes — une équation du second degré n'en a pas d'autre.)

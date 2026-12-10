@@ -58,20 +58,20 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P");
   });
-  assert.equal(CORE.VERSION_CARTE, 21, "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 21;/, "la version de la progression ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 22, "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 22;/, "la version de la progression ne bouge pas");
   assert.deepEqual(P.CODES.slice(-17, -11), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
 });
 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
-  assert.deepEqual(CORE.ORDRE.slice(-57, -53), ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-61, -57), ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 29);
-  assert.equal(P.reglagesParDefaut().palier, 8, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e");
+  assert.equal(P.reglagesParDefaut().palier, 9, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
 });
 
 test("les touches : jamais « − » (le signe est écrit dans l'expression, le facteur reste positif) ; la virgule dans « Réduire » seulement (lot 5e-D : un décimal)", () => {
@@ -277,7 +277,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261209-6"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261209-7"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

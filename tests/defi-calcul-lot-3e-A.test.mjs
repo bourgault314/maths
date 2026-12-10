@@ -62,7 +62,7 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)).slice(0, 3), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]); // (lot 3e-B : trois lignes après)
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]).slice(0, 3), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"]]); // (lot 3e-B : une étoile au bout des deux premières lignes)
-  assert.deepEqual(CORE.ORDRE.slice(-20, -13), ETOILES); // (lot 3e-B : treize étoiles de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-23, -16), ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,43 +75,44 @@ test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, 0, id);
   });
-  assert.equal(P.VERSION, 21); // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
+  assert.equal(P.VERSION, 22); // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
 });
 
 test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles en trois lignes", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-08"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
   const neuf = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-08", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 20); // (lot 3e-B : treize de plus)
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 3, 6, 2]); // (lot 3e-B : six lignes)
-  assert.equal(P.SEUILS.seance.paliers, 8);
+  assert.equal(noire.total, 23); // (lot 3e-B : treize de plus ; ajouts de la 3e : trois de plus)
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]); // (lot 3e-B : six lignes ; ajouts de la 3e : une étoile de plus dans les trois dernières)
+  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 9);
   // (Le réglage du professeur : « Ceinture noire · 3e (en préparation) » ;
   // le serveur accepte 9.)
-  assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e \(en préparation\)", "Ceinture noire · 3e", true\]/);
-  assert.match(lire("_serveur/public/lib/applis.php"), /\[8, 1, 2, 3, 4, 5, 6, 7, 9\]/);
+  // (Lot « ajouts de la 3e » : la 3e est ouverte, plus « en préparation ».)
+  assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\]\]/);
+  assert.match(lire("_serveur/public/lib/applis.php"), /\[9, 1, 2, 3, 4, 5, 6, 7, 8\]/); // (lot « ajouts de la 3e » : 9 en tête, le défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-7/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B)$/m); // (le lot 3e-B passe après)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$/m); // (le lot 3e-B passe après)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {
-  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), [6, 3, 5, 8, 5, 8, 3]);
+  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), [6, 3, 6, 8, 5, 8, 3]); // (ajouts de la 3e : « Exposants négatifs », deux écritures de plus, 5 → 6)
   ETOILES.forEach(cle => assert.equal(CORE.tourDeRetour(cle), CORE.tourDeRetourCalcule(cle), cle));
 });
 
 // ------------------------------------------------------------- les écritures
 
 test("les textes : les exposants en chiffres en exposant, « ^□ » pour la case ; le « ⁻ » est un morceau, ajouté au bout", () => {
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 17], "⁻"); // (lot 3e-B : seize morceaux de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 20], "⁻"); // (lot 3e-B : seize morceaux de plus au bout ; ajouts de la 3e : trois de plus)
   assert.ok(P.MORCEAUX.length <= 99);
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);
@@ -290,7 +291,8 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
     const f = fiche(c.module);
     const aide = f.aide(c);
     // (« Même exposant » de X7-3 garde la chaîne de la 4e.)
-    assert.equal(aide.outil, OUTILS[cle], c.texte);
+    // (Ajouts de la 3e : « 3 × 10⁻² », « 0,007 = 7 × 10^□ » ont la pile.)
+    assert.equal(aide.outil, cle === "X5-1" && c.px && c.px.k ? "t3-pile" : OUTILS[cle], c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
     assert.ok(textesDe(svg).some(t => /(^|\D)\?($|\D)/.test(t)), `${c.texte} : ce qui est cherché`);

@@ -54,7 +54,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261209-6/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261209-7/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {
@@ -85,7 +85,7 @@ test("page prof : « Régler Défi calcul » — la durée et le palier pour la 
   assert.match(page, /el\("h3", "", "Autrement pour quelques élèves"\), el\("p", "aide", "Le choix de l’élève l’emporte sur celui de la classe\."\)/);
   // (Lot K1b : six étages, un par classe ; le réglage part sous le nom « etage ».)
   // (Lot K2 : les mêmes six étages, dits en ceintures, la classe à côté.)
-  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],\s+(\/\/[^\n]*\s+)*\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],[\s\S]*?\[9, "Ceinture noire · 3e \(en préparation\)", "Ceinture noire · 3e", true\]\];/); // (lot 4e-A1 : la 4e en préparation ; lot « ouvrir la 4e » : ouverte, le défaut) (lot 3e-A : la 3e en préparation) (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
+  assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],\s+(\/\/[^\n]*\s+)*\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],[\s\S]*?\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\]\];/); // (lot « ajouts de la 3e » : la 3e ouverte) (lot 4e-A1 : la 4e en préparation ; lot « ouvrir la 4e » : ouverte, le défaut) (lot 3e-A : la 3e en préparation) (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
   assert.match(page, /const palier = palierValable\(r\.etage\);/);
   assert.doesNotMatch(page, /r\.palier\b|propre\.palier\b|pourLAppli\.palier\b/, "plus rien ne part ni ne se lit sous l'ancien nom");
   // Une ligne par valeur différente de celle de la classe.
@@ -122,9 +122,9 @@ test("serveur : une page d'avant le lot 1 (version 6) ne réécrit pas la progre
   // Lot K1b « les bases en trois classes » : 13 (six étages, neuf étoiles de plus).
   // Lot P1 « tout ouvert » : 14 (la sorte d'un calcul raté rangée dans `x`).
   // Lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
-  assert.match(moteur, /const VERSION = 21;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(moteur, /const VERSION = 22;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 21,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 22,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 6, "Défi calcul, Défi tables, Coffres, Anzan (les marches du Flash, 28/11/2026), SPLAT!, Défi conversions (lot 5, 06/12/2026)");
   assert.match(api, /\$versionMin = CATALOGUE_APPLIS\[\$appli\]\['version_min'\] \?\? null;[\s\S]{0,200}if \(!is_int\(\$version\) \|\| \$version < \$versionMin\) \{\s*erreur\("Page ancienne : recharge la page\.", 400\);/);
   assert.ok(api.indexOf("$versionMin") > api.indexOf("if (!empty($corps['lire']))"));

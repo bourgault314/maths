@@ -6587,7 +6587,7 @@
       const etat = chaineEtat(o, m.cache);
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t);
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
-      const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : encre;
+      const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : encre;
       if (m.exp) { span(texte, couleur, true); return; }
       // (« 10⁻⁵ » écrit dans un morceau : les chiffres en exposant montent.)
       String(texte).split(/(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).forEach(bout => {
@@ -6854,6 +6854,70 @@
       return s;
     }};
   }
+  // Lot « ajouts de la 3e » (09/12/2026, planche validée par Gwenaël le
+  // 09/12, « les flèches des 2 côtés comme dans SPLAT ») : les lignes d'une
+  // équation alignées sur « = », et entre deux lignes, une flèche arrondie de
+  // chaque côté avec la même opération (« − 5𝑥 » | « − 5𝑥 »). Le dessin de
+  // la flèche est celui de SPLAT (splat_equations.html, drawOperationArrow) :
+  // un arc qui bombe vers l'extérieur, la pointe posée sur la tangente
+  // d'arrivée, l'étiquette sans cadre ; toutes les flèches d'un côté ont la
+  // même abscisse. Sans plateau (l'élève qui veut les taches va dans SPLAT).
+  //   f : {lignes: [{g: [morceau], d: [morceau]}], ops: [{g, d} | {note} | null], signe}
+  const T3F = Object.freeze({taille: 24, pas: 46, note: 24, etiquette: 17, ecart: 17, marge: 10, couleur: "#b45309"});
+  function t3pFleches(o, f) {
+    const wg = f.lignes.map(l => t3pLargeur(l.g, T3F.taille));
+    const wd = f.lignes.map(l => t3pLargeur(l.d, T3F.taille));
+    const ops = f.ops || [];
+    const bulge = Math.round(T3F.etiquette * .9);
+    const we = Math.max(0, ...ops.filter(op => op && !op.note).map(op => Math.max(chaineLargeur(op.g, T3F.etiquette), chaineLargeur(op.d, T3F.etiquette))));
+    const demiG = Math.max(...wg) + T3F.ecart + T3F.marge;
+    const demiD = Math.max(...wd) + T3F.ecart + T3F.marge;
+    const demi = Math.max(demiG, demiD) + bulge + 6 + we;
+    const ys = [];
+    let y = T3F.taille + 6;
+    f.lignes.forEach((_, i) => { ys.push(y); y += T3F.pas + (ops[i] && ops[i].note ? T3F.note : 0); });
+    const h = ys[ys.length - 1] + 14;
+    return {w: 2 * demi + 20, h, draw: (cx, y0) => {
+      let s = "";
+      // (Chaque membre collé au « = » : sa largeur telle qu'on la voit, un
+      // « ? » compris.)
+      const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
+      f.lignes.forEach((l, i) => {
+        const yy = y0 + ys[i];
+        s += t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
+          + t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille})
+          + t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s;
+      });
+      const xl = cx - demiG;
+      const xr = cx + demiD;
+      const ah = Math.round(T3F.etiquette * .345) + 1;
+      const trait = d => `<path d="${d}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const fleche = (x, y1, y2, dir) => {
+        const ym = (y1 + y2) / 2;
+        const tx = -dir * bulge;
+        const ty = y2 - ym;
+        const tl = Math.hypot(tx, ty) || 1;
+        const ux = tx / tl;
+        const uy = ty / tl;
+        const bx = x - ux * ah;
+        const by = y2 - uy * ah;
+        const n = v => v.toFixed(1);
+        return trait(`M ${n(x)} ${n(y1)} Q ${n(x + dir * bulge)} ${n(ym)} ${n(x)} ${n(y2)}`)
+          + trait(`M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x)} ${n(y2)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}`);
+      };
+      ops.forEach((op, i) => {
+        if (!op || i + 1 >= f.lignes.length) return;
+        const y1 = y0 + ys[i] - 14;
+        const y2 = y0 + ys[i + 1] - 14;
+        if (op.note) { s += t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert}); return; }
+        const ym = (y1 + y2) / 2;
+        s += fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
+          + t3Texte(xl - bulge - 4, ym + 6, op.g, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "end"})
+          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start"});
+      });
+      return s;
+    }};
+  }
   // Les facteurs dans leurs boîtes : « (𝑥 − 3) × (𝑥 + 4) = 0 ».
   function t3pBoites(o, b) {
     const taille = 22;
@@ -6898,9 +6962,13 @@
     const ch = 46;
     const nl = g.gauche.length;
     const nc = g.haut.length;
-    return {w: cw * (nc + 1) + 20, h: ch * (nl + 1) + 10, draw: (cx, y) => {
+    // (Lot « ajouts de la 3e » : `titre`, le calcul écrit au-dessus de son
+    // tableau — « −4(2𝑥 + 3) ».)
+    const ht = g.titre ? 34 : 0;
+    return {w: Math.max(cw * (nc + 1), g.titre ? t3pLargeur(g.titre, taille) : 0) + 20, h: ch * (nl + 1) + 10 + ht, draw: (cx, y0) => {
       const x0 = cx - cw * (nc + 1) / 2;
-      let s = "";
+      const y = y0 + ht;
+      let s = g.titre ? t3Morceaux(o, g.titre, cx, y0 + 25, {taille}).s : "";
       const cel = (i, j, morceaux, {tete = false, orange = false} = {}) => {
         const x = x0 + cw * i;
         const yy = y + ch * j;
@@ -6980,10 +7048,29 @@
     const [, , w, h] = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 0, 0];
     return {w: w + 10, h: h + 8, draw: (cx, y) => `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
   }
+  // (Lot « ajouts de la 3e » : `cote`, des blocs côte à côte — deux
+  // tableaux ; `apparait` : un bloc qui ne se montre qu'une fois ce « ? »
+  // trouvé — la ligne développée, quand le tableau est plein. Sa place est
+  // gardée : le dessin ne saute pas.)
+  function t3pCote(o, blocs) {
+    const parts = blocs.map(b => t3pBloc(o, b));
+    const ecart = 16;
+    const w = parts.reduce((a, b) => a + b.w, 0) + ecart * (parts.length - 1);
+    return {w, h: Math.max(...parts.map(b => b.h)), draw: (cx, y) => {
+      let x = cx - w / 2;
+      return parts.map(b => { const s = b.draw(x + b.w / 2, y); x += b.w + ecart; return s; }).join("");
+    }};
+  }
   function t3pBloc(o, bloc) {
+    if (bloc.apparait !== undefined && chaineEtat(o, bloc.apparait) === "cherche") {
+      const place = t3pBloc(o, Object.assign({}, bloc, {apparait: undefined}));
+      return {w: place.w, h: place.h, draw: () => ""};
+    }
+    if (bloc.cote) return t3pCote(o, bloc.cote);
     if (bloc.image) return t3pImage(o, bloc);
     if (bloc.ligne) return t3pLigne(o, bloc);
     if (bloc.cotes) return t3pCotes(o, bloc.cotes);
+    if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
     if (bloc.colonnes) return t3pColonnes(o, bloc);
     if (bloc.grille) return t3pGrille(o, bloc.grille);
@@ -7004,10 +7091,13 @@
     const bloc = b => {
       if (b.ligne) return ligne(b.ligne);
       if (b.image) return ((/aria-label="([^"]*)"/.exec(dessinerImage(Object.assign({}, b.image, t3pEtatDe(o, b)))) || [])[1] || "");
+      if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";
+      if (b.cote) return b.cote.map(bloc).filter(Boolean).join(" ; ");
       if (b.cotes) return `${ligne(b.cotes.gauche)} = ${ligne(b.cotes.droite)} : ${b.cotes.op} de chaque côté`;
+      if (b.fleches) return b.fleches.lignes.map((l, i) => `${ligne(l.g)} ${b.fleches.signe || "="} ${ligne(l.d)}${b.fleches.ops && b.fleches.ops[i] && i + 1 < b.fleches.lignes.length ? (b.fleches.ops[i].note ? `, ${b.fleches.ops[i].note}` : `, puis ${b.fleches.ops[i].g} de chaque côté`) : ""}`).join(" ; ");
       if (b.boites) return `${b.boites.facteurs.map(ligne).join(" fois ")} ${b.boites.fin}, chaque facteur dans sa boîte`;
       if (b.colonnes) return b.colonnes.map(c => c.map(l => ligne(l.ligne)).join(", ")).join(` ${b.entre || "ou"} `);
-      if (b.grille) return `Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
+      if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       return "";
     };

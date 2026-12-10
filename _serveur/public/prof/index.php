@@ -4881,8 +4881,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     [8, "Ceinture marron · 4e", "Ceinture marron · 4e"],
     // Lot 3e-A (08/12/2026) : « La 3e » se construit cachée, comme la 4e
     // l'a été — à choisir pour un élève (un compte d'essai) ou une classe ;
-    // le défaut reste la 4e.
-    [9, "Ceinture noire · 3e (en préparation)", "Ceinture noire · 3e", true]];
+    // le défaut reste la 4e. Lot « ajouts de la 3e » (09/12/2026, choix de
+    // Gwenaël) : elle est finie, tout le monde la voit — c'est le défaut.
+    [9, "Ceinture noire · 3e", "Ceinture noire · 3e"]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce
@@ -7438,7 +7439,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const exacte = Boolean(CALCUL_CORE.aFractionACases && CALCUL_CORE.aFractionACases(calcul.texte));
     // (Lot « compléter le cycle 4 » : avec des relatifs, une réponse fausse
     // peut être négative — « −5 − (−3) » lu « −5 − 3 » donne −8.)
-    const relatif = /^R\d+$/.test(String(calcul.module));
+    // (Lot « ajouts de la 3e » : et un calcul dont la réponse est négative —
+    // « 1 − 2𝑥 = 13 », l'opération à l'envers donne −7 ; avec la sorte
+    // « 𝑥 des deux côtés », les tirages de l'exemple n'avaient plus de cas
+    // où elle tombait positive.)
+    const relatif = /^R\d+$/.test(String(calcul.module)) || (typeof calcul.reponse === "number" && calcul.reponse < 0);
     const ajouter = v => { if (typeof v === "number" && Number.isFinite(v) && (v >= 0 || relatif) && v !== calcul.reponse) trouves.add(exacte ? v : Math.round(v * 1000) / 1000); };
     valeurs.forEach(v => {
       for (let k = -3; k <= 3; k += 1) ajouter(v * Math.pow(10, k));

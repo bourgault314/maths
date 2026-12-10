@@ -185,6 +185,7 @@ export const RECETTES = [
   // Lot 3e-B de Défi calcul (09/12/2026) : les 13 étoiles neuves de la 3e (cachée), calculs longs
   // sur deux lignes au téléphone, aides, « On te montre ».
   { fichier: "tests/defi-calcul-lot-3e-B-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-ajouts-3e-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot 4e-B2 de Défi calcul (06/12/2026) : « Pourcentages » et « La lettre et les équations » — la 4e
   // finie (31 étoiles) ; les onze étoiles jouées (la virgule, la touche « − », les deux cases de
   // « Développer avec un signe − », le signe tapé), leurs aides, « □/100 × 1 200 » empilé.

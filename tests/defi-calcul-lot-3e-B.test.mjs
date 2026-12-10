@@ -34,8 +34,8 @@ const NOMS = ["Fractions : les signes partout", "Calculs mélangés", "Équation
   "Remplacer la lettre : puissances et négatifs", "Factoriser : facteur commun et opposé", "Développer deux parenthèses",
   "Identités remarquables avec des nombres", "Identités remarquables avec des lettres", "Simplifier un quotient littéral",
   "Retrouver le taux d’évolution", "Partager selon un ratio"];
-const LONGUEURS = {"F15-3": 8, "C2-5": 8, "E1-4": 7, "E1-5": 6, "E1-6": 6, "L1-4": 6, "L2-9": 6, "L2-7": 8, "C5-2": 6, "L2-8": 8, "L2-10": 6, "P4-4": 6, "P5-1": 6};
-const TOURS = [8, 8, 6, 4, 6, 6, 6, 7, 6, 8, 6, 6, 5];
+const LONGUEURS = {"F15-3": 8, "C2-5": 8, "E1-4": 9, "E1-5": 6, "E1-6": 6, "L1-4": 6, "L2-9": 6, "L2-7": 8, "C5-2": 6, "L2-8": 8, "L2-10": 6, "P4-4": 6, "P5-1": 6};
+const TOURS = [8, 8, 8, 4, 6, 6, 6, 7, 6, 8, 6, 6, 5];
 // (La touche « − » : là où une réponse peut être négative.)
 const SIGNEES = ["F15-3", "C2-5", "E1-4", "E1-5", "E1-6", "L1-4", "L2-9", "L2-7", "L2-8"];
 const fiche = id => CORE.MODULES.find(m => m.id === id);
@@ -67,8 +67,8 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)),
     ["Fractions et diviseurs", "Puissances", "Notation scientifique", "Racines et équations", "Calcul littéral", "Pourcentages et ratios"]);
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"],
-    ["E1-4", "E1-5", "E1-6"], ["L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10"], ["P4-4", "P5-1"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-13), ETOILES);
+    ["E1-4", "E3-1", "E1-6", "E1-5"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"], ["P4-4", "P5-1", "P8-1"]]); // (ajouts de la 3e : une étoile neuve dans chacune des trois dernières lignes ; « produit nul » avant « 𝑥² = a »)
+  assert.deepEqual(CORE.ORDRE.slice(-16).filter(c => ETOILES.includes(c)), ["F15-3", "C2-5", "E1-4", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1"]);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -79,28 +79,28 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   // ratio » est le module P5, son code déjà gardé à la version 20.)
   ["F15", "C2", "E1", "L1", "L2", "C5", "P4", "P5"].forEach(id => assert.equal(fiche(id).enReserve || 0, 0, id));
   assert.ok(P.CODES.includes("P5"));
-  assert.equal(P.VERSION, 21);
+  assert.equal(P.VERSION, 22);
 });
 
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-09"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ajouts de la 3e » : la 3e sans réglage)
   const neuf = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 20);
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 3, 6, 2]);
-  assert.equal(P.SEUILS.seance.paliers, 8);
+  assert.equal(noire.total, 23); // (ajouts de la 3e : trois de plus)
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]);
+  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 9);
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-7/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {
@@ -111,7 +111,7 @@ test("le tour des retours : figé pour les treize étoiles", () => {
 // ------------------------------------------------------------- les écritures
 
 test("les textes : le 𝑥 rond, le signe dans la case, aucun « ^chiffre » ; seize mots ajoutés au bout de l'alphabet ; 39 morceaux au plus", () => {
-  assert.deepEqual(P.MORCEAUX.slice(-17), ["⁻", "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
+  assert.deepEqual(P.MORCEAUX.slice(-20, -3), ["⁻", "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
   assert.ok(P.MORCEAUX.length <= 99);
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);

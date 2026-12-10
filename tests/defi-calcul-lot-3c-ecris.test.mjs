@@ -128,6 +128,16 @@ function ecritureB2(texte, calcul) {
     const r = Array.isArray(calcul && calcul.reponse) ? Number(calcul.reponse[0]) : Number(calcul && calcul.reponse);
     return proches(milieu, fin) && (!Number.isFinite(r) || proches(a * (m[2] ? r * r : r), fin));
   }
+  // (Lot « ajouts de la 3e », Développer et réduire : « 4𝑥 × (+7) = 28𝑥 »,
+  // « 4𝑥 × 𝑥 = 4𝑥² », « 28𝑥 − 6𝑥 = 22𝑥 » — une égalité de deux écritures
+  // en 𝑥, vraie pour 𝑥 = 2 et pour 𝑥 = 3.)
+  if (t.includes("𝑥")) {
+    const avec = v => t.replace(/\(\+/g, "(").replace(/(\d)𝑥/g, "$1 × 𝑥").replace(/𝑥²/g, `(${v} × ${v})`).replace(/𝑥/g, `(${v})`);
+    const vraies = [2, 3].map(v => egaliteVraie(avec(v)));
+    // (Seulement « vrai » : une équation, « 3𝑥 = 27 », n'est pas une identité
+    // — elle passe aux lecteurs d'après.)
+    if (vraies.every(v => v === true)) return true;
+  }
   return null;
 }
 // Lot 7e-2 (choix de Gwenaël) : la fraction d'une quantité s'écrit en mots,
@@ -166,7 +176,9 @@ function phraseVraie(texte, calcul) {
   // (Lot 5e-C2a : « 4𝑥 = 28 ; 𝑥 = 7 » — l'équation, 𝑥 remplacé par la
   // réponse dans ses deux côtés.)
   if ((m = /^(.+) = (.+) ; 𝑥 = (.+)$/.exec(t))) {
-    const remplacer = cote => evaluer(cote.replace(/(\d)𝑥/g, "$1 × 𝑥").replace(/𝑥/g, `(${m[3]})`));
+    // (Lot « ajouts de la 3e » : « −5(𝑥 + 2) = 35 », « −(𝑥 − 9) = 16 » —
+    // le nombre devant la parenthèse la multiplie.)
+    const remplacer = cote => evaluer(cote.replace(/(\d)𝑥/g, "$1 × 𝑥").replace(/(\d)\(/g, "$1 × (").replace(/(^|[^\d)])−\(/g, "$1−1 × (").replace(/𝑥/g, `(${m[3]})`));
     const [g, d] = [remplacer(m[1]), remplacer(m[2])];
     return g === null || d === null ? null : proches(g, d);
   }
@@ -242,7 +254,8 @@ function verifierDessins(cle, calcul, ecris) {
   assert.equal(viewBox(revele), taille, `${cle} ${calcul.texte} : la réponse donnée a la même taille`);
   // (Lot 3e-B : « J'enlève 4 de chaque côté : » est une consigne écrite en vert,
   // comme sur la planche des équations — ce n'est pas un morceau trouvé.)
-  const consignesVertes = (svgs[0].match(/de chaque côté :/g) || []).length * 2;
+  // (Lot « ajouts de la 3e » : « Tout d’un côté : » de 𝑥² = a, par la factorisation, aussi.)
+  const consignesVertes = (svgs[0].match(/de chaque côté :|Tout d’un côté :/g) || []).length * 2;
   assert.equal(vertsDe(svgs[0]) - consignesVertes, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
   svgs.forEach((svg, k) => {
@@ -319,6 +332,11 @@ function verifierEcris(cle, tire, lecon) {
     assert.equal(etape.texte.replace("□/□", CORE.CASE).split(CORE.CASE).length, 2, `${nom} : l'étape ${k + 1} a une case`);
     assert.ok(Number.isFinite(Number(etape.reponse)), `${nom} : l'étape ${k + 1} a une réponse`);
     const ecrite = avecReponse(etape.texte, etape.reponse, etape.ecrite);
+    // (Lot « ajouts de la 3e » : la dernière étape est le calcul lui-même,
+    // « En 3 : 5, la 2e part a 24 de plus. La 1re vaut □. », « −4(𝑥 + 2) =
+    // 20 ; 𝑥 = □ » — vraie quand sa réponse est celle du calcul, que le
+    // vérificateur indépendant du test du lot recalcule.)
+    if (etape.texte === calcul.texte && CORE.memeNombre(etape.reponse, calcul.reponse)) return;
     assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
@@ -365,7 +383,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 253, "lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
+  assert.equal(NIVEAUX.length, 257, "lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
