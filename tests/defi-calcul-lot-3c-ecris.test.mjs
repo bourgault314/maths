@@ -18,6 +18,7 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
+const {verifier: verifierExact} = require("./defi-calcul-verif-exact.cjs");
 
 const TIRAGES = Number(process.env.DC3C_TIRAGES || 1000);
 const NIVEAUX = CORE.ORDRE.filter(cle => {
@@ -94,6 +95,11 @@ function evaluer(expression) {
 }
 const proches = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 // Une égalité (« a = b = c ») vraie : chaque membre lisible a la même valeur.
+// (Lot « les manques du collège » : les étapes des dix étoiles — comparer
+// avec une case < = >, « Dans 14,07, les dixièmes : □ », l'encadrement
+// « 18,0 < 18,089 < □ », la proportionnalité « 4 → 20 ; 20 → □ »… — relues
+// par le vérificateur indépendant ; null pour une autre étoile.)
+const ETOILES_DES_MANQUES = /^(?:N1|N2|P7|M15)-\d+$|^F11-4$/;
 // (Lot « retouches », v24, 𝑥² = a : « Un positif : 𝑥 = □ », « Un négatif :
 // 𝑥 = □ » — les deux cases du schéma ; le nombre est une solution, du bon
 // signe.)
@@ -103,6 +109,7 @@ const etapeMemeCarre = (etape, calcul) => {
   const v = Number(etape.reponse);
   return (m[1] === "positif" ? v > 0 : v < 0) && calcul.attendus.some(a => CORE.memeNombre(a, v));
 };
+const etapeDesManques = (etape, cle) => (ETOILES_DES_MANQUES.test(cle) ? verifierExact({texte: etape.texte, reponse: etape.reponse}).ok : null);
 function egaliteVraie(texte) {
   const membres = blanc(texte).split(" = ").map(evaluer);
   if (membres.some(v => v === null) || membres.length < 2) return null;
@@ -352,7 +359,7 @@ function verifierEcris(cle, tire, lecon) {
     // 20 ; 𝑥 = □ » — vraie quand sa réponse est celle du calcul, que le
     // vérificateur indépendant du test du lot recalcule.)
     if (etape.texte === calcul.texte && CORE.memeNombre(etape.reponse, calcul.reponse)) return;
-    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeMemeCarre(etape, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
+    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeMemeCarre(etape, calcul) ?? etapeDesManques(etape, `${calcul.module}-${calcul.niveau}`), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
   // l'entier, puis le reste ; la dernière donne la dernière case.)
@@ -399,7 +406,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 273, "lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
+  assert.equal(NIVEAUX.length, 283, "lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus)
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
@@ -425,7 +432,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     // (Lot « la seconde » : comme dans les tirages, une étape qui est le calcul lui-même, « |−9 − (−2)| = □ »,
     // est vraie quand sa réponse est celle du calcul — le vérificateur indépendant du test du lot la recalcule.)
     if (!(ecris.etapes[0].texte === calcul.texte && CORE.memeNombre(ecris.etapes[0].reponse, calcul.reponse)))
-      assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
+      assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeDesManques(ecris.etapes[0], cle), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });
 });

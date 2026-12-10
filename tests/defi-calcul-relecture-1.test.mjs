@@ -77,7 +77,11 @@ const GARDEES = new Set([/* (lot « la seconde » : la ligne annonce le calcul �
   // (Lot 3e-A : « Notation scientifique » commence par la ligne de l'aide
   // choisie par Gwenaël — le premier chiffre seul, « 0,0008 = 8 × 0,0001 »
   // pour 0,00084 ; contrôlée dans defi-calcul-lot-3e-A.test.mjs.)
-  "X6-1"]);
+  "X6-1",
+  // (Lot « les manques du collège » : la ligne annonce la méthode — « Je compare
+  // rang par rang. », « 19,7 est entre deux unités. », « 3 parts = 18 », « 8 ÷ ? = 2 » —,
+  // jamais la réponse d'une étape ; contrôlée dans defi-calcul-lot-manques-college.test.mjs.)
+  "N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "F11-4", "M15-1"]);
 const SANS_LIGNE = new Set(["M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
   // (Lot « la 6e complète » : × 0,1, une seule étape, comme D2 et D3.)
   "D10-1"]);
@@ -145,7 +149,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 273, "lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)"); // (lot 3e-B : treize de plus)
+  assert.equal(NIVEAUX.length, 283, "lot « les manques du collège » : dix de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)"); // (lot 3e-B : treize de plus)
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";

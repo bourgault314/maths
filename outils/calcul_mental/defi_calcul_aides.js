@@ -6436,7 +6436,10 @@
     const ecart = 5;
     const c = Math.min(44, Math.floor((W - g - 4) / plusLongue) - ecart);
     const cache = Boolean(o.masque);
-    const vu = !cache || Boolean(o.trouve);
+    // (Lot « les manques du collège » : dans J'écris de « Le plus petit
+    // multiple commun », le moteur de la 3e dit `trouves` / `fini` — la case
+    // trouvée, le nombre commun s'entoure en vert.)
+    const vu = !cache || Boolean(o.trouve) || Boolean(o.fini) || (Number.isInteger(o.trouves) && o.trouves > 0);
     const vert = o.donne ? "#143451" : "#147447";
     const ligne = (d, y) => {
       const n = Math.min(Math.floor((W - g - 4) / (c + ecart)), o.D / d + 1);
@@ -6673,6 +6676,11 @@
   // exposant d'un morceau, « 10⁻⁵ ») ; un « ? » caché en bleu, trouvé en
   // vert. Rend aussi une largeur estimée (pour la taille du dessin).
   const T3_EXPOSANTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  // (Lot « les manques du collège » : une case `ensuite`, plus loin que
+  // celle que J'écris demande, ne s'écrit pas encore — un seul « ? ».)
+  // (Une case `vide` — un nombre de la ligne du bas, trouvé plus haut — ne
+  // s'écrit pas non plus tant qu'elle est cherchée : jamais un 2e « ? ».)
+  const t3Ensuite = (o, m) => Boolean(m.ensuite && Number.isInteger(o.trouves) && m.cache > o.trouves);
   function t3Morceaux(o, morceaux, cx, y, {taille = 24, encre = T3D.encre} = {}) {
     const haut = Math.round(taille * .42);
     const petit = Math.round(taille * .62);
@@ -6688,7 +6696,7 @@
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
-      const texte = m.cache === undefined ? m.t : etat === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t);
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
       const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : encre;
       if (m.exp) { span(texte, couleur, true); return; }
@@ -6926,6 +6934,7 @@
   function t3pLigne(o, l) {
     const ton = t3pTon(l.ton);
     const morceaux = t3pAvecLoupe(l);
+    if (l.frac) return t3pLigneFrac(o, morceaux, ton);
     // (Une phrase qui a une fraction, « Soustraire −1/3, c’est ajouter
     // 1/3. » : la fraction s'écrit à la française, jamais avec une barre
     // oblique ; la ligne est plus haute.)
@@ -6937,6 +6946,88 @@
     }
     return {w: t3pLargeur(morceaux, ton.taille) + 16, h: ton.haut,
       draw: (cx, y) => t3Morceaux(o, morceaux, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
+  }
+  // (Lot « les manques du collège » : `frac`, une ligne dont les fractions
+  // s'écrivent à la française même avec un « ? » — « 6/8 ? 7/8 » : chaque
+  // fraction en deux étages, le « ? » à sa place, bleu puis vert.)
+  function t3pLigneFrac(o, morceaux, ton) {
+    const tf = ton.taille * .82;
+    const bouts = [];
+    morceaux.forEach(m => {
+      const etat = chaineEtat(o, m.cache);
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
+      const encre = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : ton.encre;
+      String(texte).split(/(−?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
+        const f = /^(−?)(\d+)\/(\d+)$/.exec(t);
+        const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
+          : chaineLargeur(t, ton.taille);
+        bouts.push({t, f, encre, largeur});
+      });
+    });
+    const W = bouts.reduce((a, b) => a + b.largeur, 0);
+    const h = ton.haut + ton.taille;
+    return {w: W + 16, h, draw: (cx, y) => {
+      const yb = y + h * .62;
+      let x = cx - W / 2;
+      let s = "";
+      bouts.forEach(b => {
+        if (b.f) {
+          const dx = b.f[1] ? tf * .7 : 0;
+          if (b.f[1]) s += t3Texte(x + tf * .35, yb, "−", {taille: ton.taille, encre: b.encre});
+          s += fractionSvg(x + dx + (b.largeur - dx) / 2, yb - ton.taille * .35, b.f[2], b.f[3], {taille: tf, encre: b.encre});
+        } else s += t3Texte(x + b.largeur / 2, yb, b.t, {taille: ton.taille, encre: b.encre});
+        x += b.largeur;
+      });
+      return s;
+    }};
+  }
+  // (Lot « les manques du collège » : le tableau de proportionnalité, deux
+  // lignes ; des flèches courbes au-dessus (ligne du haut) et au-dessous
+  // (ligne du bas) d'une colonne à l'autre, l'opération écrite sur la
+  // flèche — la même en haut et en bas. Le « ? » de la réponse dans sa case.)
+  //   t : {colonnes: [{h: [morceau], b: [morceau]}], fleches: [{de, a, op: [morceau], haut}]}
+  function t3pTableau(o, t) {
+    const taille = 22;
+    const cw = Math.max(70, ...t.colonnes.map(c => Math.max(t3pLargeur(c.h, taille), t3pLargeur(c.b, taille)) + 26));
+    const ch = 48;
+    const nc = t.colonnes.length;
+    const fl = t.fleches || [];
+    const mh = fl.some(f => f.haut) ? 46 : 8;
+    const mb = fl.some(f => !f.haut) ? 46 : 8;
+    return {w: cw * nc + 40, h: mh + 2 * ch + mb, draw: (cx, y0) => {
+      const x0 = cx - cw * nc / 2;
+      const y = y0 + mh;
+      let s = "";
+      t.colonnes.forEach((c, i) => {
+        [c.h, c.b].forEach((m, j) => {
+          const x = x0 + cw * i;
+          const yy = y + ch * j;
+          s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${cw}" height="${ch}" fill="#fff" stroke="${T3D.encre}" stroke-width="2"/>`
+            + t3Morceaux(o, m, x + cw / 2, yy + 32, {taille}).s;
+        });
+      });
+      fl.forEach(f => {
+        const xa = x0 + cw * f.de + cw / 2 + 8;
+        const xb = x0 + cw * f.a + cw / 2 - 8;
+        const yb = f.haut ? y - 4 : y + 2 * ch + 4;
+        const sens = f.haut ? -1 : 1;
+        const yc = yb + sens * 30;
+        const n = v => v.toFixed(1);
+        s += `<path d="M ${n(xa)} ${yb} Q ${n((xa + xb) / 2)} ${n(yc)} ${n(xb)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        // La pointe, posée sur la tangente d'arrivée.
+        const tx = xb - (xa + xb) / 2;
+        const ty = yb - yc;
+        const tl = Math.hypot(tx, ty) || 1;
+        const ux = tx / tl;
+        const uy = ty / tl;
+        const ah = 7;
+        const bx = xb - ux * ah;
+        const by = yb - uy * ah;
+        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(xb)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (xa + xb) / 2, f.haut ? yc + 2 : yc + 12, {taille: 18, encre: T3F.couleur}).s;
+      });
+      return s;
+    }};
   }
   // Les deux côtés : « −3𝑥 = 12 », deux flèches et « ÷ (−3) » de chaque côté.
   function t3pCotes(o, c) {
@@ -7140,8 +7231,12 @@
   // les cases enlevées ; une accolade sous des cases (« ? % »), ou une
   // accolade à droite de toutes les rangées (« 30 en tout »).
   function t3pBarres(o, b) {
-    const cw = b.largeurCase || (Math.max(...b.rangees.map(r => r.n)) > 10 ? 22 : 54);
+    const cw0 = b.largeurCase || (Math.max(...b.rangees.map(r => r.n)) > 10 ? 22 : 54);
     const nmax = Math.max(...b.rangees.map(r => r.n));
+    // (Lot « les manques du collège » : `egales`, des rangées de même
+    // longueur — l'unité — coupées en parts différentes, « 3/5 et 3/8 ».)
+    const cwDe = r => (b.egales ? nmax * cw0 / r.n : cw0);
+    const cw = cw0;
     const gauche = b.titresAGauche ? Math.max(...b.rangees.map(r => chaineLargeur(r.titre, 18))) + 16 : 0;
     const droite = b.total ? chaineLargeur(b.total, 19) + 50 : 0;
     const hr = b.titresAGauche ? 56 : 80;
@@ -7157,11 +7252,12 @@
         const yr = y + j * hr + (b.titresAGauche ? 8 : 30);
         if (b.titresAGauche) s += t3Texte(x0 - 12, yr + 27, r.titre, {taille: 18, ancre: "end"});
         else s += t3Morceaux(o, [{t: r.titre}], x0 + chaineLargeur(r.titre, 17) / 2, yr - 8, {taille: 17}).s;
+        const cr = cwDe(r);
         for (let i = 0; i < r.n; i += 1) {
           const orange = (r.orange || []).includes(i);
           const hachure = (r.hachure || []).includes(i);
-          s += `<rect x="${(x0 + i * cw).toFixed(1)}" y="${yr}" width="${cw}" height="40" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
-          if (r.valeur && cw >= 40) s += t3Morceaux(o, r.valeur, x0 + i * cw + cw / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s;
+          s += `<rect x="${(x0 + i * cr).toFixed(1)}" y="${yr}" width="${cr.toFixed(1)}" height="40" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
+          if (r.valeur && cr >= 40) s += t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s;
         }
       });
       if (b.accolade) {
@@ -7189,13 +7285,20 @@
   // arc orange et sa longueur au-dessus) ; des crochets verts, l'intervalle
   // en vert épais.
   //   d : {de, a, croix: [{v, ton, nom}], ponts: [{de, a, nom}], crochets: [b1, b2]}
-  const T3P_ENCRES = Object.freeze({fort: T3D.encre, orange: T3D.orange, bleu: T3D.bleu, gris: T3D.gris, vert: T3D.vert});
+  // (Lot « les manques du collège » : `reperes` [{v, nom, ton}], des nombres
+  // sous un trait plus long, sans croix — les deux unités de l'arrondi, en
+  // rouge ; `pointilles` [{v, nom}], le milieu en pointillé, son nombre en
+  // dessous, comme les repères (au-dessus, il gênait celui de la croix) ;
+  // une croix `haut` a son nombre au-dessus.)
+  const T3P_ENCRES = Object.freeze({fort: T3D.encre, orange: T3D.orange, bleu: T3D.bleu, gris: T3D.gris, vert: T3D.vert, rouge: "#c62828"});
   function t3pDroite(o, d) {
     const n = Math.max(1, d.a - d.de);
     const u = Math.max(16, Math.min(44, Math.floor(620 / n)));
     const taille = u < 26 ? 16 : 19;
     const ponts = d.ponts || [];
-    const haut = ponts.length ? 52 : 14;
+    const enHaut = (d.croix || []).some(c => c.haut);
+    const deuxEnHaut = (d.croix || []).filter(c => c.haut).length > 1;
+    const haut = ponts.length ? 52 : deuxEnHaut ? 62 : enHaut ? 40 : 14;
     const yl = haut + 8;
     const w = n * u + 56;
     return {w: w + 10, h: yl + 44, draw: (cx, y0) => {
@@ -7228,13 +7331,32 @@
         s += `<path d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
           + t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s;
       });
-      const avec0 = (d.croix || []).some(c => c.v === 0);
+      const avec0 = (d.croix || []).some(c => c.v === 0) || Boolean(d.reperes);
       if (!avec0 && d.de <= 0 && d.a >= 0) s += t3Texte(X(0), y + 30, "0", {taille, encre: T3D.gris, poids: 700});
+      (d.pointilles || []).forEach(p => {
+        const x = X(p.v);
+        // (Lot « les manques du collège » : une croix tout près du milieu —
+        // 0,555… au centième — son nombre au-dessus n'est pas barré.)
+        const pres = (d.croix || []).some(c => c.haut && Math.abs(X(c.v) - x) < 60);
+        s += `<line x1="${n1(x)}" y1="${y - (pres ? 10 : 24)}" x2="${n1(x)}" y2="${y + 12}" stroke="${T3D.gris}" stroke-width="1.8" stroke-dasharray="4 4"/>`
+          + t3Morceaux(o, p.nom || [], x, y + 32, {taille: 15, encre: T3D.gris}).s;
+      });
+      (d.reperes || []).forEach(r => {
+        const x = X(r.v);
+        const encre = T3P_ENCRES[r.ton] || T3D.gris;
+        s += `<line x1="${n1(x)}" y1="${y - 10}" x2="${n1(x)}" y2="${y + 10}" stroke="${encre}" stroke-width="${r.ton === "rouge" ? 3 : 1.8}"/>`
+          + t3Morceaux(o, r.nom || [], x, y + 32, {taille, encre}).s;
+      });
+      // (Deux nombres en haut, trop près l'un de l'autre : le second monte.)
+      const enHautX = [];
       (d.croix || []).forEach(c => {
         const x = X(c.v);
         const encre = T3P_ENCRES[c.ton] || T3D.encre;
+        const monte = c.haut && enHautX.some(xx => Math.abs(xx - x) < 74) ? 24 : 0;
+        if (c.haut) enHautX.push(x);
         s += `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
-          + t3Morceaux(o, c.nom || [], x, y + 31, {taille, encre}).s;
+          + (monte ? `<line x1="${n1(x)}" y1="${y - 10}" x2="${n1(x)}" y2="${y - 34}" stroke="${encre}" stroke-width="1.2"/>` : "")
+          + t3Morceaux(o, c.nom || [], x, c.haut ? y - 16 - monte : y + 31, {taille, encre}).s;
       });
       return s;
     }};
@@ -7304,6 +7426,7 @@
     if (bloc.barres) return t3pBarres(o, bloc.barres);
     if (bloc.droite) return t3pDroite(o, bloc.droite);
     if (bloc.cent) return t3pCent(o, bloc.cent);
+    if (bloc.tableau) return t3pTableau(o, bloc.tableau);
     return {w: 0, h: 0, draw: () => ""};
   }
   function t3Pile(o) {
@@ -7328,9 +7451,10 @@
       if (b.colonnes) return b.colonnes.map(c => c.map(l => ligne(l.ligne)).join(", ")).join(` ${b.entre || "ou"} `);
       if (b.memeCarre) return `${b.memeCarre.noms[0]}, ${ligne(b.memeCarre.cases[0])}, et ${b.memeCarre.noms[1]}, ${ligne(b.memeCarre.cases[1])} : ${b.memeCarre.fleche}, chacun donne ${ligne(b.memeCarre.carre)}`;
       if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
-      if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}`;
+      if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}${(b.droite.reperes || []).some(r => r.ton === "rouge") ? `, entre ${b.droite.reperes.filter(r => r.ton === "rouge").map(r => ligne(r.nom)).join(" et ")}` : ""}`;
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
+      if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;
       return "";
     };
     return o.blocs.map(bloc).filter(Boolean).join(". ").replace(/\s+/g, " ").replace(/[<>"&]/g, "") + ".";

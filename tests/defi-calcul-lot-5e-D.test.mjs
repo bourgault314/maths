@@ -72,8 +72,8 @@ function tous(cle, n = 30) {
 
 test("règle 32 : la longueur de chaque « Je tente » de la 5e, les sortes rares marquées", () => {
   // (Lot CE1-6e : la règle 32 vaut aussi du CE1 à la 6e — ici, la 5e.)
-  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).filter(cle => CINQUIEME.includes(cle)).sort(), "toutes les étoiles de procédure de la 5e");
-  CINQUIEME.forEach(cle => {
+  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).filter(cle => CINQUIEME.includes(cle) && !/^(?:N1|N2|P7|M15)-|^F11-4$/.test(cle) /* (lot « les manques du collège » : ses étoiles, dans son test) */).sort(), "toutes les étoiles de procédure de la 5e");
+  CINQUIEME.filter(cle => !/^(?:N1|N2|P7|M15)-|^F11-4$/.test(cle)).forEach(cle => {
     if (CORE.niveauDe(cle).niveau.type === "F") { assert.equal(CORE.REGLE_32[cle], undefined, `${cle} : par cœur, un calcul par fait`); return; }
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], `${cle} : ${LONGUEURS[cle]} calculs`);
     const rares = CORE.sortesTentative(cle).filter(g => g.rare).map(g => g.nom);

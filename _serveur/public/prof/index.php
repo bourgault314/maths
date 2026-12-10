@@ -7354,7 +7354,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const ordre = niveau && niveaux.includes(niveau) ? [niveau, ...niveaux.filter(n => n !== niveau)] : niveaux;
       // (Lot « couverture » de Défi calcul, 06/11/2026 : jusqu'à 6 écritures
       // par niveau — M10-1 en a 4, et la moitié-double est la 4e.)
-      boucle: for (const n of ordre) for (let graine = 1; graine <= 6; graine += 1) for (let tour = 0; tour < 6; tour += 1) {
+      // (Lot « les manques du collège » : jusqu'à 12 tours — « Comparer des
+      // fractions » a huit paires sorte + écriture, « même numérateur » vient au 7e.)
+      boucle: for (const n of ordre) for (let graine = 1; graine <= 6; graine += 1) for (let tour = 0; tour < 12; tour += 1) {
         const calcul = CALCUL_CORE.genererUn(`${id}-${n}`, graine, {tour});
         if (!calcul) continue;
         for (const reponse of candidatsErreur(calcul)) {
@@ -7370,7 +7372,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             // (Lot « décomposition » : la réponse lue comme l'élève l'a écrite —
             // « 7 + 3/7 », « 3 et 3 » pour un encadrement, jamais « 3/3 ».)
             const ecrite = CALCUL_CORE.ecrireReponse ? CALCUL_CORE.ecrireReponse(calcul, reponse) : CALCUL_CORE.formaterNombre(reponse);
-            trouve = {texte: calcul.texte, reponse: CALCUL_CORE.reponseLisible && CALCUL_CORE.aPlusieursCases && CALCUL_CORE.aPlusieursCases(calcul) ? CALCUL_CORE.reponseLisible(calcul, ecrite) : ecrite,
+            // (Lot « les manques du collège » : comparer, le code 1, 5 ou 3 se lit < = >.)
+            const lisible = CALCUL_CORE.reponseLisible && ((CALCUL_CORE.aPlusieursCases && CALCUL_CORE.aPlusieursCases(calcul)) || (CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)));
+            trouve = {texte: calcul.texte, reponse: lisible ? CALCUL_CORE.reponseLisible(calcul, ecrite) : ecrite,
               dit: retourDeLErreur(fiche, cause, calcul, reponse)};
             break boucle;
           }

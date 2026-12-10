@@ -19,6 +19,9 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+// (Lot « les manques du collège » : dix étoiles neuves glissées dans les lignes du CM2 à la 4e ; l'ordre d'avant se lit sans elles.)
+const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
+const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -50,14 +53,14 @@ const fiche = id => CORE.MODULES.find(m => m.id === id);
 test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq étoiles, palier 8", () => {
   assert.deepEqual(CORE.PALIERS[7], {n: 8, nom: "La 4e", classes: "4e"});
   assert.equal(CORE.CEINTURES[8].nom, "Ceinture marron");
-  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", [...ETOILES, "R8-1"]], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["La lettre et les équations", ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout de la ligne)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", [...ETOILES, "R8-1"]], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["La lettre et les équations", ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout de la ligne)
   ETOILES.forEach(cle => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
     assert.equal(niveau.palier, 8, cle);
     assert.equal(niveau.type, "P", cle);
   });
-  assert.deepEqual(CORE.ORDRE.slice(-73, -68), ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(sansManques(CORE.ORDRE).slice(-73, -68), ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   // (Les modules gardent leur taille réservée : R5 3, R6 2 — aucun rang ne bouge.)
   assert.equal(fiche("R5").niveaux.length, 3);
   assert.equal(fiche("R6").niveaux.length, 2);
@@ -86,8 +89,8 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   assert.deepEqual(huit.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 34); // (lot « compléter le cycle 4 » : deux de plus) (lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [[...ETOILES, "R8-1"], ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
+  assert.equal(marron.total, 35); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot « compléter le cycle 4 » : deux de plus) (lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [[...ETOILES, "R8-1"], ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
   const prof = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8, prof: true});
   assert.ok(prof.etages.some(e => e.etage === 8));
   // (La page : le mode professeur prend le plus haut étage ; un visiteur sans
@@ -121,8 +124,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-3/);
 });
 
 // ------------------------------------------------------------- la règle 32

@@ -14,6 +14,9 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+// (Lot « les manques du collège » : dix étoiles neuves glissées dans les lignes du CM2 à la 4e ; l'ordre d'avant se lit sans elles.)
+const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
+const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -42,10 +45,10 @@ test("M4-9, D11-2, D13, D15 : construits à leur taille réservée, rien ne chan
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P", `${cle} : une procédure`);
   });
-  assert.equal(CORE.VERSION_CARTE, 23, "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 24, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 23;/, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-17, -11), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.match(source, /const VERSION = 24;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
+  assert.deepEqual(P.CODES.slice(-21, -15), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   assert.equal(CORE.niveauDe("M4-9").niveau.nom, "Décomposer avec les tables");
   assert.equal(espaces(CORE.niveauDe("D15-1").niveau.nom), "Diviser par 0,1 ; 0,5 ; 0,25");
 });
@@ -55,7 +58,7 @@ test("« Décomposer avec les tables » au bout de sa ligne ; la ligne « Décim
   assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[2][1]], ["X1-1", "X1-2", "X1-3", "M4-9"]);
   assert.deepEqual([...lignes[3][1]], [...DECIMAUX, "D14-2"]); // (lot « compléter le cycle 4 » : « Décimaux : les quatre opérations » au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-88, -83) /* (lot « la seconde » : seize de plus au bout) */, ETOILES); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(sansManques(CORE.ORDRE).slice(-88, -83) /* (lot « la seconde » : seize de plus au bout) */, ETOILES); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
 });
 
@@ -63,7 +66,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 29); // (lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 9, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");

@@ -92,10 +92,10 @@ test("Doubles et presque-doubles : J'écris prend 6 + 5 ; le premier calcul d'en
 // ------------------------------------------------------------ la version 20
 
 test("la version 20 : le noyau et la progression ensemble ; la clé neuve ; la version 19 relue", () => {
-  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */;
-  assert.equal(CORE.VERSION_CARTE, 23);
+  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 24);
   assert.equal(V19.version, 19);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-23");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-24");
   assert.equal(P.CLE_STOCKAGE_19, V19.cleStockage, "la case de la version 19 garde sa clé");
   assert.equal(P.NIVEAUX.A1, 9);
   assert.equal(P.NIVEAUX_19.A1, 8);
@@ -120,7 +120,7 @@ Object.entries(V19.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 19);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 23);
+    assert.equal(p.version, 24);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     assert.ok(!tenue(p, "A1-9"), "Passer 10 avec 7 et 6 : à gagner");
     // Chaque champ de chaque étoile de la version 19 est gardé tel quel.
@@ -184,5 +184,5 @@ test("Doubles et presque-doubles gagnée en version 19 sans Doubles jusqu'à 10 
 
 test("la place sur le serveur : applis.php demande la version 20", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 23/);
+  assert.match(applis, /'version_min' => 24/);
 });

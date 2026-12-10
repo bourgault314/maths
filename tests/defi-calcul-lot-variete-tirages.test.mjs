@@ -92,7 +92,9 @@ const EXCEPTIONS = {
   // (Lot « la seconde » : une étoile de faits.)
   "X9-1": [40, "« Multiplier des racines » : (a√b)² de tête, a de 2 à 5 et a²b jusqu'à 150 — peu de « 4 ou 5 devant » (lot « la seconde »)"],
   "X8-2": [40, "« Les règles ensemble » : (1/q)⁻ⁿ de tête, q de 2 à 9 — peu de réponses entières (lot « la seconde »)"],
-  "P6-2": [125, "« Revenir au départ » : sept paires seulement où le retour tombe juste (+25 % et −20 %, +100 % et −50 %…), six par « Je tente », chacune dans un seul sens"]
+  "P6-2": [125, "« Revenir au départ » : sept paires seulement où le retour tombe juste (+25 % et −20 %, +100 % et −50 %…), six par « Je tente », chacune dans un seul sens"],
+  // (Lot « les manques du collège » : une sorte petite par nature, notée dans la notice.)
+  "M15-1": [80, "« Le plus petit multiple commun » avec 10 : 10 et 3, 4, 6, 8, 12 ou 15 seulement (le résultat jusqu'à 60, dix multiples au plus par ligne), douze calculs dans la sorte"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {

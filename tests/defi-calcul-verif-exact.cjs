@@ -200,12 +200,78 @@ function seconde(s, c) {
   }
   return null;
 }
+// Lot « les manques du collège » (10/12/2026) : comparer (« 3,5 □ 3,45 »,
+// la case garde un code : 1 <, 5 =, 3 >), arrondir (« Arrondi au dixième :
+// 3,147 ≈ □ », « Arrondi au centième : 2/3 ≈ □ » ; au milieu, celui du
+// dessus), la proportionnalité de tête (« 4 → 300 ; 6 → □ »), retrouver le
+// tout (« 2/5 de □ = 12 », « 25 % de □ = 8 »), le plus petit multiple
+// commun (compté, pas calculé par le pgcd).
+const SIGNES_MC = {1: "<", 5: "=", 3: ">"};
+function manques(s, c) {
+  const cases = valeursDesCases(c).map(v => Q.of(v));
+  let m;
+  if ((m = s.match(/^([^□=≈;:→]+) □ ([^□=≈;:→]+)$/)) && !/ de /.test(s)) {
+    const [a, b] = [evaluer(m[1]), evaluer(m[2])];
+    const d = a.sub(b);
+    const vrai = d.n === 0n ? "=" : d.n < 0n ? "<" : ">";
+    return {ok: SIGNES_MC[Number(c.reponse)] === vrai, detail: `${a} ${vrai} ${b}`};
+  }
+  if ((m = s.match(/^Arrondi (à l'unité|au dixième|au centième) : (-?[\d.]+(?:\/\d+)?) ≈ □$/))) {
+    const p = {"à l'unité": 0, "au dixième": 1, "au centième": 2}[m[1]];
+    const k = 10n ** BigInt(p);
+    const x = Q.of(m[2]).mul(new Q(k));
+    // (Au milieu, celui du dessus : ⌊x + 1/2⌋.)
+    const plus = x.add(new Q(1n, 2n));
+    const bas = plus.n >= 0n ? plus.n / plus.d : -((-plus.n + plus.d - 1n) / plus.d);
+    const r = new Q(bas, k);
+    return {ok: cases[0].eq(r), detail: `${m[2]} ≈ ${r}`};
+  }
+  // (Le □ à droite ou à gauche de sa flèche : toutes les paires, le même
+  // coefficient.)
+  if (/^(?:(?:□|[\d.]+) → (?:□|[\d.]+)(?: ; |$))+$/.test(s) && (s.match(/□/g) || []).length === 1) {
+    const paires = s.split(" ; ").map(t => t.split(" → ").map(x => (x === "□" ? cases[0] : Q.of(x))));
+    const k = paires[0][1].div(paires[0][0]);
+    return {ok: paires.every(([x, y]) => y.eq(x.mul(k))) && cases[0].n > 0n, detail: `× ${k}`};
+  }
+  if ((m = s.match(/^(\d+)\/(\d+) de □ = ([\d.]+)$/))) {
+    return {ok: Q.of(`${m[1]}/${m[2]}`).mul(cases[0]).eq(Q.of(m[3])), detail: `le tout ${cases[0]}`};
+  }
+  if ((m = s.match(/^(\d+) % de □ = ([\d.]+)$/))) {
+    return {ok: Q.of(m[1]).div(Q.of(100)).mul(cases[0]).eq(Q.of(m[2])), detail: `le tout ${cases[0]}`};
+  }
+  if ((m = s.match(/^Le plus petit multiple commun de (\d+) et (\d+) : □$/))) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    let n = Math.max(a, b);
+    while (n % a || n % b) n += 1;
+    return {ok: cases[0].eq(Q.of(String(n))), detail: `${n}`};
+  }
+  // (Les étapes de J'écris : « Dans 14,07, les dixièmes : □ », « La
+  // distance de −1 à 0 : □ », l'encadrement « 18,0 < 18,089 < □ » — la
+  // case est le nombre rond d'après, au rang du nombre de gauche.)
+  if ((m = s.match(/^Dans ([\d.]+), (les unités|les dixièmes|les centièmes|les millièmes|la partie entière) : □$/))) {
+    const [ent, dec = ""] = m[1].split(".");
+    const v = {"la partie entière": ent, "les unités": ent.slice(-1), "les dixièmes": dec[0] || "0", "les centièmes": dec[1] || "0", "les millièmes": dec[2] || "0"}[m[2]];
+    return {ok: cases[0].eq(Q.of(String(Number(v)))), detail: v};
+  }
+  if ((m = s.match(/^La distance de (-?[\d.]+) à 0 : □$/))) {
+    const x = Q.of(m[1]);
+    return {ok: cases[0].eq(x.n < 0n ? x.neg() : x), detail: "|x|"};
+  }
+  if ((m = s.match(/^([\d.]+) < ([\d.]+)(…?) < □$/))) {
+    const p = (m[1].split(".")[1] || "").length;
+    const pas = new Q(1n, 10n ** BigInt(p));
+    const [a, x, r] = [Q.of(m[1]), Q.of(m[2]), cases[0]];
+    const vrai = r.eq(a.add(pas)) && a.sub(x).n < 0n && x.sub(r).n < 0n;
+    return {ok: vrai, detail: `${m[1]} < ${m[2]} < ${a.add(pas)}`};
+  }
+  return null;
+}
 const VALEURS_X = ["0", "1", "2", "5", "-3", "7/3"].map(v => Q.of(v));
 function verifier(c) {
   let s = ascii(c.texte);
   let m;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
-  const sec = seconde(s, c);
+  const sec = seconde(s, c) || manques(s, c);
   if (sec) return sec;
   s = s.replace(/\|([^|]+)\|/g, "@($1)");
   s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/le carr[ée] de (□|-?[\d.]+)/g, "($1)^2");

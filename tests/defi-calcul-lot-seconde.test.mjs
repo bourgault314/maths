@@ -69,8 +69,8 @@ test("« La seconde » : six lignes, seize étoiles, palier 10 ; la version 23",
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 23);
-  assert.equal(CORE.VERSION_CARTE, 23);
+  assert.equal(P.VERSION, 24);
+  assert.equal(CORE.VERSION_CARTE, 24);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles", () => {
@@ -89,15 +89,15 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles"
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261210-3/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde|retouches)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde|retouches|manques-college)$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[9, 1, 2, 3, 4, 5, 6, 7, 8, 10\]/);
-  assert.match(applis, /'version_min' => 23/);
+  assert.match(applis, /'version_min' => 24/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde \(en préparation\)", "Ceinture noire, 1er dan · seconde", true\]\]/);
 });
 
@@ -111,7 +111,7 @@ test("le tour des retours : figé pour les seize étoiles", () => {
 test("les textes : le 𝑥 rond, aucun « ^chiffre », jamais de barre oblique hors des fractions ; le journal : une deuxième table, 39 morceaux au plus", () => {
   assert.equal(P.MORCEAUX.length, 94);
   assert.equal(P.ECHAPPE, 99);
-  assert.deepEqual([...P.MORCEAUX_2], ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ"]);
+  assert.deepEqual([...P.MORCEAUX_2], ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ", "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]); // (lot « les manques du collège » : arrondir, le plus petit multiple commun)
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);
     assert.doesNotMatch(c.texte, /[a-wyz]\d|\dx\b|(^|[^A-Za-zé])x(?![a-z])/, `${c.texte} : le 𝑥 rond`);
@@ -128,7 +128,7 @@ test("les textes : le 𝑥 rond, aucun « ^chiffre », jamais de barre oblique h
 });
 
 test("la case du sens : les quatre touches, seulement dans « Inéquations » ; jamais un signe à taper", () => {
-  assert.deepEqual([...CORE.SENS_DE_CASE], ["", "<", "⩽", ">", "⩾"]);
+  assert.deepEqual([...CORE.SENS_DE_CASE], ["", "<", "⩽", ">", "⩾", "="]); // (lot « les manques du collège » : « = » pour comparer)
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => {
     assert.equal(CORE.avecCaseDeSens(c.texte), cle === "E2-3", c.texte);
     if (cle !== "E2-3") return;

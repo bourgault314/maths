@@ -123,7 +123,7 @@ test("pas un jour à venir ; les jours de travail sont gardés 60 jours (avant :
 });
 
 test("le format ne change pas : même version de carte, la page lit les mêmes clés", () => {
-  assert.equal(CORE.VERSION_CARTE, 23);
+  assert.equal(CORE.VERSION_CARTE, 24);
   const p = tenter(P.creerParcours(), MARDI, false);
   assert.deepEqual(Object.keys(P.normaliserParcours(p)).sort(), Object.keys(P.creerParcours()).sort());
 });
@@ -180,5 +180,5 @@ test("la page du professeur nomme chaque étage du collège (l'onglet de la gril
 test("les copies du serveur sont identiques ; le cache de la page est monté", () => {
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261210-2"/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261210-3"/);
 });

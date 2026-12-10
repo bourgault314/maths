@@ -428,7 +428,7 @@ test("sur 400 histoires longues (jusqu'à cinq onglets, plus de quatre essais pa
 // ------------------------------------------------------- le format (version 16)
 
 test("le format : version 16, une liste de plus par module (`w`, une case par étoile) ; plus d'identifiants d'essai `es` (lot simplifié) ; le serveur déclare `w`, avec ses bornes", () => {
-  assert.equal(P.VERSION, 23) /* (lot « la seconde » : 23) */; // (lot V2 : 17, le format de la version 16 ne change pas)
+  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
   assert.equal(P.VERSION_16, 16);
   assert.equal(P.VERSION_15, 15);
   const ligne = P.normaliserParcours(tenter(VIDE, "2026-11-20", TELEPHONE, false), {aujourdhui: "2026-11-20"}).modules[M];
@@ -440,7 +440,7 @@ test("le format : version 16, une liste de plus par module (`w`, une case par é
   assert.equal("es" in P.normaliserParcours({version: 16, modules: {A1: {b: [0, 0, 0], es: [40484, 0, 0, 0]}}}, {aujourdhui: "2026-11-20"}).modules.A1, false);
   const applis = lire("_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 23,/); // (lot V2)
+  assert.match(bloc, /'version_min' => 24,/); // (lot V2)
   assert.match(bloc, /'modules\.\*\.w' => \['liste', \['entier', 0, 39059\]\],\n/);
   assert.match(bloc, /'w' => \['entier', 0, 39059\],\n/);
   assert.match(bloc, /'g', 'w', 'c',/);
@@ -514,7 +514,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   assert.equal(v15.version, 15);
   const jour = "2026-12-01";
   const lu = P.normaliserParcours(copie(v15), {aujourdhui: jour});
-  assert.equal(lu.version, 23); // (lot V2)
+  assert.equal(lu.version, 24); // (lot V2)
   assert.deepEqual(Object.keys(lu.modules), Object.keys(v15.modules));
   // (Lot V2 : les étoiles neuves au bout de leur ligne, vides ; la sorte gardée des étoiles changées effacée.)
   const CHANGEES = {A1: [0, 1], M1: [0, 1, 4, 5], M4: [0, 1], M5: [0], F1: [0], P1: [0]};
@@ -527,7 +527,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   });
   ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], neufPlaces(champ, v15[champ]), champ));
   const r = P.recevoir(P.creerParcours(), copie(v15), {aujourdhui: jour, carte: CARTE});
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 23], "récrite une fois");
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 24], "récrite une fois");
   assert.equal(P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), {aujourdhui: jour, carte: CARTE}).apporte, false, "une seule fois");
   // Ce qu'on sait d'avant se départage comme en version 15 : une copie de version 15 (le même
   // état) ne défait rien de ce qu'un appareil a joué depuis en version 16.
@@ -544,7 +544,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
 test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) tient sous les 3 000 clés et 60 000 octets de Défi calcul ; la référence et le pire cas du serveur sont ceux du générateur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2488, octets: 48261}); // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
+  assert.deepEqual(pire, {cles: 2596, octets: 49806}) /* (lot « les manques du collège » : 2 488 et 48 261 avant) */; // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
   assert.ok(pire.cles < 3000 && pire.octets < 60000);
   // Le collège (trois modules de plus, une quinzaine d'étoiles) : une marge de plus de 900 clés et 23 000 octets.
   // (Lot V2 : 22 461 octets de marge — une étoile coûte quelque 70 octets au pire.)
@@ -553,7 +553,8 @@ test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) t
   // 620 clés et 12 875 octets de marge, pour le lycée.)
   // (Lot « corrections de la 3e », version 21 : quatre modules réservés d'une place — 512 clés et 11 739 octets
   // de marge.)
-  assert.ok(3000 - pire.cles >= 500 && 60000 - pire.octets > 11000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
+  // (Lot « les manques du collège », version 24 : dix étoiles de plus — 404 clés et 10 194 octets de marge.)
+  assert.ok(3000 - pire.cles >= 400 && 60000 - pire.octets > 10000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");
@@ -568,5 +569,5 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college)$|^lot defi-conversions-lot-5-serveur$/m);
 });

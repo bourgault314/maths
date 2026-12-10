@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261210-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261210-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261210-2"></script>
+  <script src="./defi_calcul_core.js?v=20261210-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261210-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261210-3"></script>
   <script>
     (() => {
       "use strict";
@@ -3166,7 +3166,9 @@
       function choixDuMoment() {
         const serie = state.serie;
         if (!serie || !state.running) return null;
-        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse} : null);
+        // (Lot « les manques du collège » : COMPARER, « 3,5 □ 3,45 » — les
+        // trois cases disent < = >, la valeur est un code, 1, 5 ou 3.)
+        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse, signes: CORE.caseDeComparaison(attendu.texte, 0)} : null);
         if (estTemps(serie)) {
           const nom = serie.temps[serie.index];
           if (nom === "ecris") return avec(serie.apprends.ecris.etapes[serie.etape]);
@@ -3188,12 +3190,13 @@
         }
         boite.hidden = false;
         if (!state.answer && !status) state.choixTape = null;
-        const textes = choix.liste.map(v => insecable(CORE.formaterNombre(v)));
+        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : insecable(CORE.formaterNombre(v))));
         if (boite.dataset.cles !== textes.join("|")) {
           boite.replaceChildren(...choix.liste.map((v, i) => {
             const bouton = document.createElement("button");
             bouton.type = "button";
             bouton.className = "dc-choix-case";
+            if (choix.signes) bouton.classList.add("dc-choix-signe");
             bouton.setAttribute("role", "radio");
             bouton.dataset.choix = String(i);
             bouton.textContent = textes[i];
@@ -3213,9 +3216,10 @@
           else if (status === "is-correct") etat = estChoisie ? "est-juste" : "";
           else if (status === "is-wrong" || status === "is-invalid") etat = estChoisie ? "est-faux" : "";
           else etat = estChoisie ? "est-choisie" : "";
-          bouton.className = `dc-choix-case${etat ? ` ${etat}` : ""}`;
+          bouton.className = `dc-choix-case${choix.signes ? " dc-choix-signe" : ""}${etat ? ` ${etat}` : ""}`;
           bouton.setAttribute("aria-checked", estChoisie ? "true" : "false");
-          bouton.setAttribute("aria-label", `${textes[i]}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
+          const lu = choix.signes ? {"<": "plus petit que", "=": "égal à", ">": "plus grand que"}[textes[i]] : textes[i];
+          bouton.setAttribute("aria-label", `${lu}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
           bouton.disabled = fini || state.waitingForContinue;
         });
       }
@@ -4127,7 +4131,8 @@
             reponse.className = `inline-answer ${index < serie.etape ? (corrigees.includes(index) ? "is-corrected" : "is-correct") : revelees ? "is-corrected" : "est-vide"}${fausse ? " est-fausse" : ""}`;
             // (Lot 6 : une case de la fraction à deux cases, son morceau.)
             const ecrite = CORE.reponseEcrite(etape);
-            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : ecrite) : " ";
+            // (Lot « les manques du collège » : comparer — la case dit « < ».)
+            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : CORE.caseDeComparaison(etape.texte, 0) ? CORE.ecritureDeCase(etape.texte, 0, ecrite) : ecrite) : " ";
             return reponse;
           };
           // (Lot « décomposition » : une étape en phrase — « Dans la table de
@@ -6787,7 +6792,7 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
             return b;
           };
           expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));
@@ -6951,6 +6956,10 @@
         // d'une case à l'autre ; les chiffres ne tapent rien.
         if (!manip && choixDuMoment()) {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") { choisirVoisine(event.key === "ArrowRight" ? 1 : -1); event.preventDefault(); return; }
+          // (Lot « les manques du collège » : comparer — les touches < = >
+          // du clavier choisissent aussi.)
+          const choix = choixDuMoment();
+          if (choix.signes && ["<", "=", ">"].includes(event.key)) { choisirValeur(CORE.SENS_DE_CASE.indexOf(event.key)); event.preventDefault(); return; }
           if (/^\d$/.test(event.key) || [",", ".", "Backspace", "Delete", "Escape"].includes(event.key)) { event.preventDefault(); return; }
         }
         // Lot 6 : la fraction à deux cases — « / », Tab, ↓ : le dénominateur ;
