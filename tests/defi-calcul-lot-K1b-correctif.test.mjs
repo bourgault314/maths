@@ -395,7 +395,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
     // Un appareil neuf (rien dans l'appareil).
     const neuf = P.recevoir(P.creerParcours(), ligne12, options);
     assert.deepEqual([neuf.lectureSeule, neuf.apporte], [false, true], `ligne ${n} : appareil neuf — la reprise part au serveur`);
-    assert.equal(neuf.parcours.version, 21); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(neuf.parcours.version, 22); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     // Un appareil qui a déjà la même progression (reprise).
     const meme = P.recevoir(P.normaliserParcours(ligne12, {aujourdhui: J24}), ligne12, options);
     assert.deepEqual([meme.lectureSeule, meme.apporte], [false, true], `ligne ${n} : la même progression dans l'appareil`);
@@ -409,7 +409,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
   // (elle repart de zéro, personne n'y avait joué) ne déclenche pas d'envoi à elle seule.
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — la plus récente est la 17.)
   // (Lot V2 : le moteur est en version 17 — la plus récente est la 18.)
-  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 22, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 21, modules: {}}, options).apporte], [true, false]);
+  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 23, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 22, modules: {}}, options).apporte], [true, false]);
   assert.equal(P.recevoir(P.creerParcours(), {version: 11, epoque: 0, modules: {}}, options).apporte, false);
   assert.equal(P.recevoir(P.creerParcours(), {version: "12", modules: {}}, options).apporte, false, "une version en texte n'est pas une version 12");
 });
@@ -425,7 +425,7 @@ test("DÉTAIL — l'ancien `palier` écrit `2.0` dans le texte JSON vaut 2 pour 
   // Le texte tel qu'il arrive : JSON.parse ne distingue pas 2.0 de 2.
   // (Lot « le jour validé » : « tout » et le défaut, c'est 7 — la 5e ; lot
   // « ouvrir la 4e » : 8, la 4e.)
-  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 8], ["2", 4], ["2e0", 4], ["2.5", 8], ["\"2\"", 8], ["0.0", 8], ["5.0", 8]].forEach(([texte, etage]) => {
+  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 9], ["2", 4], ["2e0", 4], ["2.5", 9], ["\"2\"", 9], ["0.0", 9], ["5.0", 9]].forEach(([texte, etage]) => { // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9)
     const lu = JSON.parse(`{"defi-calcul": {"palier": ${texte}}}`);
     assert.equal(P.reglagesDeSeance(lu).palier, etage, `le moteur, palier ${texte}`);
     const stockage = fauxStockage();

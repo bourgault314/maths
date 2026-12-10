@@ -73,7 +73,7 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
   // six places) et les listes par étoile de six modules allongées. La reprise d'une progression
   // de version 12 : tests/defi-calcul-lot-K1b-donnees.test.mjs.
   assert.deepEqual(P.creerParcours(), {
-    version: 21, epoque: 0, prenom: "", modules: {},
+    version: 22, epoque: 0, prenom: "", modules: {},
     // (Correctif K1 : `parts`, ce que chaque onglet a fait dans la séance ouverte ; `j` en est la somme.)
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],
@@ -104,7 +104,7 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
 
 test("normaliserParcours : idempotente, et sourde à ce qu'elle ne connaît pas", () => {
   const complet = parcoursComplet();
-  assert.equal(complet.version, 21);
+  assert.equal(complet.version, 22);
   assert.deepEqual(P.normaliserParcours(complet, {aujourdhui: "2026-11-25"}), complet);
   const bruit = JSON.parse(JSON.stringify(complet));
   Object.assign(bruit, {inconnu: 1, texte: "trop dur", reponses: [73]});
@@ -175,7 +175,7 @@ test("le serveur : les clés du moteur, version_min 18 (lot V2 « les étoiles c
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
   const declarees = [...bloc.match(/'cles' => \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.deepEqual([...declarees].sort(), [...CLES_DECLAREES].sort(), "lib/applis.php et le moteur déclarent les mêmes clés");
-  assert.match(bloc, /'version_min' => 21,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 22,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.match(bloc, /'version_max' => 999,/);
   assert.match(bloc, /'version_sans_declaration' => 11,/, "une page qui ne dit pas sa version en lisant vaut au plus la version 11 (B1)");
   const listes = bloc.slice(bloc.indexOf("'listes' => ["));
@@ -201,12 +201,12 @@ test("le rangement par code : une case par code, sous une empreinte, sans préno
   const cle = P.cleStockage("7K3M9P", stockage);
   // (Correctif 5e-A : la version 19 range sa case sous une clé à elle, « progression » ; « parcours » est celle des versions 12 à 18.)
   // (Lot CP « Jusqu'à 20 » : la version 20 a la sienne, « progression-20 » ; lot « correctifs de la relecture 3e-B » : « progression-21 ».)
-  assert.match(cle, /^mathsgo-defi-calcul-progression-21:[0-9a-f]{16}$/);
-  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression-21");
+  assert.match(cle, /^mathsgo-defi-calcul-progression-22:[0-9a-f]{16}$/);
+  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression-22");
   assert.equal(P.clesRevelentUnCode(stockage), false, "aucune clé ne laisse lire un code");
   assert.ok(stockage.cles().every(k => k.startsWith("mathsgo-defi-calcul-")), "rien n'est écrit dans les cases de Défi tables");
   assert.equal(JSON.parse(stockage.brut(cle)).prenom, "", "sous un code, jamais de prénom dans la case");
-  assert.equal(JSON.parse(stockage.brut(cle)).version, 21);
+  assert.equal(JSON.parse(stockage.brut(cle)).version, 22);
   assert.equal(P.charger(stockage, "").prenom, "Léa");
   assert.deepEqual(P.charger(stockage, "7K3M9P").modules.A1.b.slice(0, 3), [4, 0, 0]);
   assert.deepEqual(P.charger(stockage, "ABCDEF"), P.creerParcours(), "un autre code a sa propre case, vide");

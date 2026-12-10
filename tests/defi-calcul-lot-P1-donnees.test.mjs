@@ -29,7 +29,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 21); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(P.VERSION, 22); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
@@ -67,7 +67,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     // « Jusqu'à 20 », après « 10 + un chiffre » ; pas encore jouée, elle attend cette étoile.)
     const attendDix = cle => cle === "M1-1" && etoiles.find(e => e.cle === "M1-1").dabord === "A1-2";
     t.vu.ouvertes.filter(cle => !attendDix(cle)).forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
-    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8], "tout est ouvert"); // (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
+    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9], "tout est ouvert"); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = (p, moteur) => moteur.tirerCalculsDuJour(p, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
     assert.deepEqual(dus(apres, P), dus(avant, P), "Mes calculs du jour");

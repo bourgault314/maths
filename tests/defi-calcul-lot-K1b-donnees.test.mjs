@@ -48,16 +48,16 @@ const tenter = (p, cle, jour) => {
 // ------------------------------------------------------------------ le format
 
 test("le format : version 13, six étages, les neuf étoiles de plus à la fin de leur module", () => {
-  assert.equal(P.VERSION, 21); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — le format de la version 13 ne change pas, F11 et D16 mis à part)
+  assert.equal(P.VERSION, 22); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — le format de la version 13 ne change pas, F11 et D16 mis à part)
   assert.deepEqual(P.creerParcours(), {
-    version: 21, epoque: 0, prenom: "", modules: {},
+    version: 22, epoque: 0, prenom: "", modules: {},
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],
     journal: {calculs: [], justes: [], nouveautes: [], prouvees: [], rouges: [], minutes: [], numero: [], seuls: [], seulsJustes: [], tests: [], testsRates: []},
     jours: [], ceintures: [null, null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rates: [] // (lot CP « Jusqu’à 20 » : dix places, la seconde)
   });
   assert.deepEqual(P.SEUILS.ceintures, {nombre: 10, quarts: 4, barrettes: 3}); // (lot CP « Jusqu’à 20 » : la place de la seconde)
-  assert.equal(P.SEUILS.seance.paliers, 8); // (lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e)
+  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e) // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
   CORE.MODULES.forEach(fiche => assert.equal(P.NIVEAUX[fiche.id], fiche.niveaux.length + (fiche.enReserve || 0), fiche.id));
   // (Lot V2 : et les étoiles neuves du lot, à la fin de leur module.)
   Object.entries(NIVEAUX_12).forEach(([id, avant]) => assert.equal(P.NIVEAUX[id], avant + MOITIES[id].length + V2_EN_PLUS(id) + (id === "A1" ? 1 : 0) /* (lot CP « Jusqu’à 20 » : A1-9) */, `${id} : ${MOITIES[id].length} niveau(x) de plus`));
@@ -67,7 +67,7 @@ test("le format : version 13, six étages, les neuf étoiles de plus à la fin d
   }));
   const p = tenter(P.creerParcours(), "A10-1", "2026-11-26");
   assert.deepEqual(p.modules.A10.b, [4, 0, 0, 0, 0]); // (lot P1 : gagnée du premier coup, boîte 4)
-  assert.equal(JSON.parse(JSON.stringify(p)).version, 21);
+  assert.equal(JSON.parse(JSON.stringify(p)).version, 22);
 });
 
 test("la table de la coupe gardée par le moteur est celle de la carte : les 44 étoiles des bases et leurs 9 moitiés, en trois étages", () => {
@@ -133,7 +133,7 @@ test("une progression de version 12 se relit en version 13 sans rien perdre : ch
     const avant = copie(parcours);
     const lu = P.normaliserParcours(parcours, {aujourdhui: vu.jour});
     assert.deepEqual(parcours, avant, `${nom} : la copie relue n'est pas modifiée`);
-    assert.equal(lu.version, 21, nom); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
+    assert.equal(lu.version, 22, nom); // (lot V2 : 17 ; lot V3 : 18) (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16)
     assert.deepEqual(Object.keys(lu.modules), Object.keys(parcours.modules), `${nom} : les mêmes modules, dans le même ordre`);
     Object.entries(parcours.modules).forEach(([id, ligne]) => {
       const neuve = lu.modules[id];
@@ -288,11 +288,11 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   const plein = {epoque: 3, modules: {A1: {b: [5, 5, 5], d: [J, J, J]}}, ceintures: [J, null, null, null]};
   for (let version = 2; version <= 11; version += 1) {
     const lu = P.normaliserParcours(Object.assign({version}, plein), {aujourdhui: J});
-    assert.deepEqual([lu.version, lu.epoque, lu.modules], [21, 3, {}], `version ${version} : zéro, son époque gardée`);
+    assert.deepEqual([lu.version, lu.epoque, lu.modules], [22, 3, {}], `version ${version} : zéro, son époque gardée`);
   }
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — une progression de version 17 est d'une page plus récente.)
   // (Lot V2 : 17 ; la plus récente est la 18.)
-  [22, 23, 999, 1500].forEach(version => { // (lot CP « Jusqu’à 20 » : 20 se lit ; lot « correctifs de la relecture 3e-B » : 21)
+  [23, 24, 999, 1500].forEach(version => { // (lot CP « Jusqu’à 20 » : 20 se lit ; lot « correctifs de la relecture 3e-B » : 21)
     const recente = Object.assign({version}, plein);
     assert.equal(P.tropRecente(recente), true, `version ${version}`);
     assert.deepEqual(P.normaliserParcours(recente, {aujourdhui: J}).modules, {});
@@ -309,7 +309,7 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   // La case de l'appareil écrite par une page d'après : rien ne s'écrit par-dessus.
   const m = new Map();
   const stockage = {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }};
-  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 22, modules: {A1: {b: [1, 1, 1]}}})); // (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22)
+  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 23, modules: {A1: {b: [1, 1, 1]}}})); // (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22)
   assert.equal(P.versionEnAvance(stockage, ""), true);
   assert.equal(P.sauver(stockage, P.creerParcours(), ""), false);
   // Une case de version 12 : lue, reprise, et réécrite en version 13.
@@ -317,10 +317,10 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   stockage.setItem(P.CLE_STOCKAGE, JSON.stringify(debut.parcours));
   assert.equal(P.versionEnAvance(stockage, ""), false);
   const charge = P.charger(stockage, "");
-  assert.equal(charge.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(charge.version, 22); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(charge.modules.A10.b[3] > 0, true);
   assert.equal(P.sauver(stockage, charge, ""), true);
-  assert.equal(JSON.parse(stockage.getItem(P.CLE_STOCKAGE)).version, 21);
+  assert.equal(JSON.parse(stockage.getItem(P.CLE_STOCKAGE)).version, 22);
 });
 
 // ---------------------------------------------------------------- la fusion
@@ -347,7 +347,7 @@ test("la fusion entre une version 12 et une version 13, dans les deux sens : la 
     const ba = P.fusionner(continue13, parcours, options);
     assert.deepEqual(ab, ba, `${nom} : le même résultat dans les deux sens`);
     assert.deepEqual(ab.modules, P.fusionner(continue13, continue13, options).modules, `${nom} : la copie de version 12, plus ancienne, n'apporte rien et ne recouvre rien`);
-    assert.equal(ab.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(ab.version, 22); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     assert.deepEqual(P.recevoir(continue13, parcours, options).apporte, true, `${nom} : la page renvoie ce qu'elle a de plus`);
     // Deux fois de suite : rien ne bouge plus.
     assert.deepEqual(P.fusionner(ab, parcours, options), ab, `${nom} : absorbante`);
@@ -363,7 +363,7 @@ test("fusionner puis reprendre, ou reprendre puis fusionner : le même résultat
     // son test, G9.)
     const sansQuarts = p => Object.assign({}, p, {quarts: null});
     const attendu = P.fusionner(fusion, fusion, options);
-    assert.equal(attendu.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(attendu.version, 22); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     assert.deepEqual(sansQuarts(P.fusionner(a, b, options)), sansQuarts(attendu), `${nom} : a puis b`);
     assert.deepEqual(P.fusionner(b, a, options), P.fusionner(a, b, options), `${nom} : b puis a, quarts compris`);
     // Un appareil déjà en version 13, l'autre encore en version 12.
@@ -397,17 +397,17 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   const lu = r => P.reglagesDeSeance({"defi-calcul": r});
   // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e ;
   // lot « ouvrir la 4e », 06/12/2026 : 8, la 4e.)
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 8});
-  assert.deepEqual(lu({}), {minutes: 10, palier: 8});
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 9}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.deepEqual(lu({}), {minutes: 10, palier: 9});
   [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot 4e-A1 : 8, la 4e cachée) (lot 3e-A : 9, la 3e cachée)
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
-  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 8]);
+  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 9]); // (lot « ajouts de la 3e » : « tout » est la 3e)
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 10, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 8, `etage ${JSON.stringify(v)}`));
-  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 8, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
+  [0, 10, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 9, `etage ${JSON.stringify(v)}`));
+  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 9, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
-  assert.equal(P.palierDeSeance(10), 8); // (lot « ouvrir la 4e » : le défaut) (lot 3e-A : 9 est la 3e, 10 n'existe pas)
+  assert.equal(P.palierDeSeance(10), 9); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « ouvrir la 4e » : le défaut) (lot 3e-A : 9 est la 3e, 10 n'existe pas)
   // Dans l'onglet : écrit avec la clé neuve ; un onglet d'avant le lot (la clé `palier`) se relit dans l'ancienne numérotation.
   const code = "ABC234";
   const onglet = fauxStockage();
@@ -420,7 +420,8 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {palier: 1}}), true);
   assert.deepEqual(JSON.parse(onglet.brut("mathsgo-defi-calcul-reglages")), {code, minutes: 10, etage: 3});
   // Le défaut ne s'écrit pas (lot « le jour validé » : 7, la 5e ; lot « ouvrir la 4e » : 8, la 4e).
-  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 8}}), true);
+  // (Lot « ajouts de la 3e » : 9, la 3e.)
+  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 9}}), true);
   assert.equal(onglet.getItem("mathsgo-defi-calcul-reglages"), null);
   // Le réglage borne la carte : au CE1, deux étages, 34 étoiles.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: "2026-11-26", palier: lu({etage: 2}).palier});
@@ -441,7 +442,7 @@ test("le témoin de version 12 des tests du serveur est le témoin « trois-sema
   assert.equal(serveur.version, 12);
   const jour = V12.temoins["trois-semaines"].vu.jour;
   const lu = P.normaliserParcours(copie(serveur), {aujourdhui: jour});
-  assert.equal(lu.version, 21); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(lu.version, 22); // (lot P1 : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.deepEqual(lu, Object.assign(P.normaliserParcours(copie(V12.temoins["trois-semaines"].parcours), {aujourdhui: jour}), {prenom: ""}));
   // Ce que le serveur recevra ensuite tient dans ses bornes (2 000 clés, 40 000 octets).
   const mesure = P.mesurer(lu);

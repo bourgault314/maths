@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 253, "lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 257, "lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -77,6 +77,9 @@ const AUTRE_SORTE = Object.freeze({
   // On te montre et J'écris en sont tous les deux.)
   "R6-1": "décidé : On te montre un produit, J'écris une somme — lot 4e-A1",
   "R6-2": "décidé : On te montre le produit d'abord, J'écris le quotient d'abord — lot 4e-A1",
+  "L4-1": "décidé : On te montre 3𝑥 − 1 − 4(2𝑥 + 3) (un terme et une parenthèse), J'écris 2𝑥(𝑥 + 3) − 4𝑥 (avec des 𝑥²) — lot « ajouts de la 3e »",
+  "P8-1": "décidé : On te montre 12 : 18 = 2 : □ (simplifier), J'écris l'écart entre les parts — lot « ajouts de la 3e »",
+  "R8-1": "décidé : On te montre 2,5 − 5,5 + 3 × 4, J'écris −1,5 + 2 × (−3) (un négatif devant) — lot « ajouts de la 3e »",
   // (Lot 4e-A2 : « Simplifier avant » se montre sur un produit, J'écris
   // passe à « de » — les deux écritures de la carte, dans la leçon.)
   "F13-1": "décidé : On te montre l’inverse de 1/5 (l’unité coupée), J'écris l’inverse de 0,4 (le décimal, d'abord en fraction) — lot 4e-A2",

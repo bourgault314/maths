@@ -391,7 +391,13 @@
   // dans la sienne, relue et réunie à la neuve — les calculs ratés des deux
   // se réunissent, rien ne part). RÈGLE pour la suite : un lot qui ajoute un
   // morceau au journal (MORCEAUX) monte la version.
-  const VERSION = 21;
+  // Lot « ajouts de la 3e » (09/12/2026, règle 50) : version 22, RIEN ne
+  // change dans les données (les quatre places étaient réservées en version
+  // 21). Le journal des calculs ratés a trois mots neufs, ceux des ratios
+  // (« la 2e part a 21 de plus », « □/□ du total ») : une page de version 21
+  // restée ouverte les jetterait. Elle n'est plus servie (« version_min »
+  // 22), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_21).
+  const VERSION = 22;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -404,8 +410,9 @@
   const VERSION_18 = 18;
   const VERSION_19 = 19;
   const VERSION_20 = 20;
+  const VERSION_21 = 21;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -421,12 +428,15 @@
   // (rattacherAncienne).
   // (Correctifs relecture 3e-B, version 21 : une troisième fois — la case de
   // la version 20 garde sa clé, CLE_STOCKAGE_20.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-21";
+  // (Lot « ajouts de la 3e », version 22 : la case de la version 21 garde
+  // sa clé, CLE_STOCKAGE_21.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-22";
+  const CLE_STOCKAGE_21 = "mathsgo-defi-calcul-progression-21";
   const CLE_STOCKAGE_20 = "mathsgo-defi-calcul-progression-20";
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -747,9 +757,11 @@
     // la 5e. Lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : la 4e est
     // finie (lot 4e-B2), `paliers` passe à 8 — tout le monde la voit.
     // Lot 3e-A (08/12/2026) : « La 3e » (9) se construit cachée — 9 se
-    // règle, le défaut reste la 4e. Le jour où la 3e s'ouvre : `paliers` à 9.
+    // règle, le défaut reste la 4e. Lot « ajouts de la 3e » (09/12/2026,
+    // choix de Gwenaël) : la 3e est finie, `paliers` passe à 9 — tout le
+    // monde la voit.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 8, etagesMax: 9}),
+      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 9, etagesMax: 9}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -904,7 +916,8 @@
   // finie, le défaut (`paliers`) devient 7 — tout le monde la voit.
   // (Lot 4e-A1 : 8, « jusqu'à la 4e », se règle — `etagesMax`. Lot « ouvrir
   // la 4e » (06/12/2026) : 8 est aussi le défaut. Lot 3e-A : 9, « jusqu'à
-  // la 3e », se règle ; le défaut reste 8.)
+  // la 3e », se règle ; le défaut reste 8. Lot « ajouts de la 3e » : 9
+  // est le défaut.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -917,8 +930,9 @@
   // CE1. Rien d'un ancien numéro ne peut donc ouvrir moins, ni plus, que ce
   // qu'il ouvrait.
   // (Lot « le jour validé » : l'ancien 4, « tout », est tout — la 5e aussi,
-  // comme le serveur, lib/applis.php ; lot « ouvrir la 4e » : la 4e aussi.)
-  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 8});
+  // comme le serveur, lib/applis.php ; lot « ouvrir la 4e » : la 4e aussi ;
+  // lot « ajouts de la 3e » : la 3e aussi.)
+  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 9});
   function etageRegle(lu) {
     const r = lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
     if (Object.prototype.hasOwnProperty.call(r, "etage")) return palierDeSeance(r.etage);
@@ -4848,7 +4862,11 @@
     // 𝑥 = □ ou 𝑥 = □ »), le taux d'évolution (« De 80 à 68, c’est une
     // baisse de □ %. »), le ratio (« 60 partagé en 1 : 2 : 3 → □, □ et □ »,
     // « En 2 : 3, la 1re part vaut 12. La 2e vaut □. », « Le total vaut □. »).
-    "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
+    "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total",
+    // Lot « ajouts de la 3e » (09/12/2026, version 22) : les ratios plus durs
+    // (« En 2 : 5, la 2e part a 21 de plus. La 1re vaut □. », « En 3 : 5,
+    // la 1re part = □/□ du total. »).
+    "a", "plus", "du"]);
   const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
@@ -5433,6 +5451,7 @@
     NIVEAUX_18,
     VERSION_19,
     VERSION_20,
+    VERSION_21,
     NIVEAUX_19,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
@@ -5443,6 +5462,7 @@
     CLE_STOCKAGE_18,
     CLE_STOCKAGE_19,
     CLE_STOCKAGE_20,
+    CLE_STOCKAGE_21,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

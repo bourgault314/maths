@@ -164,12 +164,12 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   const lireParcours = new Function("window", "fetch", `${jaugesEspace()}\n${fonctionEspace("lireParcours")}\nreturn lireParcours;`)({MATHSGO_DEFI_CALCUL_CORE: CORE}, fetchFaux);
   // (Lot K1b : le moteur est en version 13 — la page annonce toujours celle de SON moteur.
   // Lot P1 : en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16.)
-  assert.equal(P.VERSION, 21); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 21});
+  assert.equal(P.VERSION, 22); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 22});
   await lireParcours("7K3M9P", "defi-tables");
   await lireParcours("7K3M9P", "splat");
   assert.deepEqual(envois, [
-    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 21}],
+    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 22}],
     ["api/parcours.php", {code: "7K3M9P", appli: "defi-tables", lire: true}],
     ["api/parcours.php", {code: "7K3M9P", appli: "splat", lire: true}]
   ]);

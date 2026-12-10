@@ -294,7 +294,7 @@ test("lot V2b (B) : encadrer une fraction, « □ < 30/9 < □ » — deux cases
 test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses réponses se lisent « 3 et 4 »", () => {
   // (Lot 5e-A2 : « l’opposé » au bout, après « < ».)
   assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.indexOf("<") + 1], "l’opposé"); // (lots 5e-A2 et 5e-B1 : des mots neufs après lui)
-  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 38], "carré"); // (lot 3e-A : « ⁻ » au bout) // (lot 4e-B2 : six morceaux de plus au bout) (lot 4e-B1 : dix morceaux de plus au bout) (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout) // (lot 3e-B : seize morceaux de plus au bout)
+  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 41], "carré"); // (lot 3e-A : « ⁻ » au bout) // (lot 4e-B2 : six morceaux de plus au bout) (lot 4e-B1 : dix morceaux de plus au bout) (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.ok(PARCOURS.MORCEAUX.length <= 100);
   const p = PARCOURS.noterRate(PARCOURS.creerParcours(), {module: "F5", niveau: 2, texte: "□ < 30/9 < □", ecrit: "3/5", attendue: "3/4", activite: PARCOURS.ACTIVITES.tente},
     {aujourdhui: "2026-12-01", minute: 10});
@@ -483,11 +483,11 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
   // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
-  assert.equal(CORE.VERSION_CARTE, 21);
+  assert.equal(CORE.VERSION_CARTE, 22);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-6/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-6/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261209-6/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261209-7/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261209-7/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261209-7/);
 });

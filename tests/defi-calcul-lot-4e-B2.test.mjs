@@ -66,7 +66,7 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
   assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6"), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.deepEqual(CORE.ORDRE.slice(-32, -20).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout)
+  assert.deepEqual(CORE.ORDRE.slice(-36, -24).filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -85,22 +85,22 @@ test("« La 4e » : « Pourcentages » et « La lettre et les équations » apr�
 test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a trente et une étoiles en six lignes", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage)
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 33);
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [5, 8, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») */;
+  assert.equal(marron.total, 34); // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 8, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») */; // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
   assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6")), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.equal(P.SEUILS.seance.paliers, 8); // (lot « ouvrir la 4e »)
+  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261209-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261209-7`)));
+  assert.match(page, /defi_calcul\.css\?v=20261209-7/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B)$|^lot defi-conversions-lot-5-serveur$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e)$|^lot defi-conversions-lot-5-serveur$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -120,8 +120,8 @@ test("les écritures : jamais de barre oblique montrée hors des fractions de la
 
 test("le calcul raté s'enregistre : « augmenté », « diminué », « Hausse », « Baisse », « hausse », « baisse » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-23, -17), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 24], "⁹", "rien n'est inséré avant"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-26, -20), ["augmenté", "diminué", "Hausse", "Baisse", "hausse", "baisse"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 27], "⁹", "rien n'est inséré avant"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${espaces(c.texte)} : ${m && m.length}`);
@@ -295,7 +295,7 @@ test("le vérificateur indépendant recalcule toutes les réponses (calculs, imp
 // ------------------------------------------------------------- les aides
 
 const OUTILS = {"P3-1": "gabarit-pourcent", "P3-2": "gabarit-pourcent", "P4-1": "gabarit-pourcent", "P4-2": "gabarit-pourcent", "P4-3": "gabarit-pourcent",
-  "P3-3": "fractions-fleches", "L1-3": "parentheses", "E1-2": null, "E1-3": "equation", "L2-4": "litteral", "L2-5": "litteral"};
+  "P3-3": "fractions-fleches", "L1-3": "parentheses", "E1-2": null, "E1-3": "t3-pile", "L2-4": "litteral", "L2-5": "litteral"}; // (lot « ajouts de la 3e » : E1-3, les flèches de SPLAT dans la pile)
 test("les aides : l'outil de la planche, ce qui est cherché en « ? », la correction écrit tout", () => {
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     const f = fiche(c.module);

@@ -42,6 +42,8 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // Lot « correctifs de la relecture 3e-B » (09/12/2026), version 21 : aucune
 // clé de plus (la version monte pour qu'une page de version 20 restée ouverte
 // se recharge au lieu de perdre des calculs ratés aux mots neufs).
+// Lot « ajouts de la 3e » (09/12/2026), version 22 : aucune clé de plus
+// (trois mots neufs au journal des calculs ratés, règle 50).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
