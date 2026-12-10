@@ -65,7 +65,7 @@ test("le CSS de « Projeter » ne vise que la projection, et reste avant le bloc
   const debut = petit.indexOf("/* ===== « Projeter » : une carte à la fois (06/12/2026) =====");
   const fin = petit.indexOf("/* ===== Appareil tactile : le pavé de chiffres de la page");
   assert.ok(debut > 0 && fin > debut);
-  const css = petit.slice(debut, fin).replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(?:supports|media)[^{]*\{/g, "");
+  const css = petit.slice(debut, fin).replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(?:supports|media|container)[^{]*\{/g, "");
   const selecteurs = [...css.matchAll(/([^{};@]+)\{/g)].map((m) => m[1].trim()).filter((s) => s && !s.startsWith("@") && !/^\(/.test(s));
   assert.ok(selecteurs.length > 30, `${selecteurs.length} règles`);
   for (const s of selecteurs) {
@@ -89,7 +89,9 @@ test("⏮ ⏭ dessinés : la pointe des triangles au milieu de la barre, dans le
 /* « Résoudre » dans « Projeter » (07/12/2026). Demande de Gwenaël : comme au monde 2, ouvrir la
    carte dans ÉquaBarre. Mais l'inconnue n'est pas toujours la tache : dans « Dessiner les jetons »,
    un tirage sur deux donne le nombre de la tache et fait chercher les jetons visibles. Choix de
-   Gwenaël : le bouton dans la barre du haut (la carte ne bouge pas), visible tout le temps. */
+   Gwenaël : visible tout le temps. Sa place : d'abord dans la barre du haut (07/12) ; depuis le lot A-bis
+   de Petit SPLAT! cycle 2 (10/12/2026), à GAUCHE DU SCHÉMA EN BARRES, centré entre ses deux lignes — en
+   haut, il tombait juste au-dessus de la petite case du total. Cadre étroit : sous le schéma, centré. */
 function fonctionsResoudre() {
   const debut = petit.indexOf("const PROJ_EQUABARRE_URL");
   const fin = petit.indexOf("function projResoudre()");
@@ -97,13 +99,23 @@ function fonctionsResoudre() {
   return new Function(`${petit.slice(debut, fin)}; return { projEquabarreDonnees, projEquabarreAdresse };`)();
 }
 
-test("« Résoudre » : dans la barre du haut, juste avant ◀, actif dès que la carte est affichée", () => {
-  const bloc = petit.slice(petit.indexOf("function renderProjeter"), petit.indexOf("function projAfficher"));
-  assert.match(bloc, /<button type="button" class="proj-btn proj-resoudre" id="projResoudre"[^>]*>Résoudre<\/button>` \+\s*`<button type="button" class="proj-btn" id="projPrec"/);
-  assert.match(bloc, /getElementById\('projResoudre'\)\.onclick = projResoudre;/);
-  // pas de condition sur projRevele : visible avant comme après le dévoilement
-  assert.match(petit, /getElementById\('projResoudre'\)\.disabled = !classique \|\| !state\[projIdx\];/);
+test("« Résoudre » : à gauche du schéma en barres (lot A-bis), plus dans la barre du haut", () => {
+  const barre = petit.slice(petit.indexOf("function renderProjeter"), petit.indexOf("function projAfficher"));
+  assert.doesNotMatch(barre, /projResoudre"/, "plus de « Résoudre » dans la barre du haut (au-dessus du total)");
+  assert.match(barre, /`<div class="proj-groupe">` \+\s*`<button type="button" class="proj-btn" id="projPrec"/);
+  // dessiné avec la carte, dans la ligne du schéma, AVANT le schéma (à sa gauche, et dans l'ordre du clavier)
+  const carte = petit.slice(petit.indexOf("function projCarteHtml"), petit.indexOf("function projSautMaj"));
+  assert.match(carte, /`<div class="proj-ligne-schema">` \+\s*`<button type="button" class="proj-btn proj-resoudre" id="projResoudre"[^>]*>Résoudre<\/button>` \+\s*`<div class="diagram-container proj-schema">/);
+  // un clic dessus ouvre ÉquaBarre et ne dévoile rien ; pas de condition sur projRevele : visible avant comme après
+  assert.match(barre, /if \(ev\.target\.closest\('#projResoudre'\)\) \{ projResoudre\(\); return; \}\s*if \(ev\.target\.closest\('\.proj-carte, \.proj-schema'\)\) projBasculer\(\);/);
   assert.match(petit, /window\.open\(projEquabarreAdresse\(item\), '_blank', 'noopener'\)/);
+  // cadre large : trois colonnes, le schéma au milieu, le bouton contre lui à gauche, centré sur ses deux lignes
+  const css = petit.slice(petit.indexOf("/* ===== « Projeter » : une carte à la fois (06/12/2026) ====="), petit.indexOf("/* ===== Appareil tactile"));
+  assert.match(css, /\.proj-ligne-schema \{[^}]*display: grid;[^}]*align-items: center;/);
+  assert.match(css, /@container \(min-aspect-ratio: 5\/4\) and \(min-width: 600px\) \{\s*\.proj-ligne-schema \{ grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\); \}\s*\.proj-ligne-schema \.proj-schema \{ grid-column: 2; \}\s*\.proj-ligne-schema \.proj-resoudre \{ grid-column: 1; grid-row: 1; justify-self: end;/);
+  // la place du bouton est gardée des deux côtés (la carte reste centrée) ; cadre étroit : sous le schéma
+  assert.match(css, /--h: min\(64cqh, 64cqw, \(100cqw - 2 \* var\(--proj-place-cote\)\) \/ 1\.5\)/);
+  assert.match(css, /--h: min\(64cqh, 64cqw, \(100cqh - var\(--proj-place-bas\)\) \/ 1\.5\)/);
 });
 
 test("« Résoudre » : l'inconnue est ce que l'on cherche (la tache, ou les jetons à dessiner)", () => {
