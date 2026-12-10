@@ -14,6 +14,14 @@
    main AVANT le lot A (commit ffea6a0). Elles ne se réécrivent JAMAIS pour faire passer un
    lot : un écart, c'est une fiche déjà imprimée qui change.
 
+   UN SEUL changement voulu d'un écran, mis à part (lot A-bis, 10/12/2026, choix de Gwenaël) : en
+   projection, « Résoudre » a quitté la barre du haut (il tombait au-dessus de la petite case du total)
+   pour la gauche du schéma en barres. Avant de calculer l'empreinte d'un écran de projection, ce
+   test le remet dans la forme d'avant (avantLotABis) : le bouton est retiré de la ligne du schéma et
+   remis dans la barre, juste avant ◀, comme sur main. Tout le reste de l'écran (carte, schéma, barre,
+   compteur, réponse) est donc toujours comparé à l'octet à la référence ; si le lot avait changé
+   autre chose que la place du bouton, le relevé « projection » rougirait encore.
+
    La liste : toutes les fiches des six livrets Petit SPLAT! (jeu du QR et fiche imprimée, avec
    et sans corrigé), les six étapes du monde 1 (jeu et fiche), puis un échantillon de graines ×
    tous les réglages d'aujourd'hui (cibles 20/30/50/100, 1 à 6 taches, les trois exercices, les
@@ -132,7 +140,25 @@ async function releve(page, query) {
     /* La fiche imprime un lien « je rejoue en ligne » qui porte l'adresse du serveur local, port compris.
        La référence a été écrite sur le port 4173 ; verifier-navigateur prend un port libre au hasard : on
        remet ici l'adresse de la référence, sinon le test rougit sans qu'aucune fiche ait changé (10/12/2026). */
-    const ecran = () => document.getElementById("mainArea").innerHTML.split(location.origin).join("http://127.0.0.1:4173");
+    /* lot A-bis : l'écran de projection remis dans sa forme d'avant (voir l'en-tête) ; les autres écrans
+       n'ont ni barre de projection ni ligne du schéma et passent tels quels */
+    const avantLotABis = (main) => {
+      if (!main.querySelector("#projStage")) return main.innerHTML;
+      const copie = main.cloneNode(true);
+      const avaitCarte = !!copie.querySelector(".proj-ligne-schema");
+      copie.querySelectorAll(".proj-ligne-schema").forEach((ligne) => {
+        ligne.replaceWith(ligne.querySelector(".proj-schema"));
+      });
+      const modele = document.createElement("template");
+      modele.innerHTML = '<button type="button" class="proj-btn proj-resoudre" id="projResoudre" title="Ouvrir cette carte dans ÉquaBarre (nouvel onglet)" aria-label="Résoudre : ouvrir cette carte dans ÉquaBarre">Résoudre</button>';
+      const bouton = modele.content.firstChild;
+      /* avant : grisé dès qu'aucune carte « classique » n'était affichée */
+      if (!avaitCarte) bouton.disabled = true;
+      const prec = copie.querySelector("#projPrec");
+      prec.parentNode.insertBefore(bouton, prec);
+      return copie.innerHTML;
+    };
+    const ecran = () => avantLotABis(document.getElementById("mainArea")).split(location.origin).join("http://127.0.0.1:4173");
     const classique = getProblemType() === "classic";
     const r = {
       cartes: await h(JSON.stringify(state)),
