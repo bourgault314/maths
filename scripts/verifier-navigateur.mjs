@@ -249,6 +249,9 @@ export const RECETTES = [
   { fichier: "tests/splat-enquete-eleve-pas-a-pas-regression.cjs", appli: "splat", besoin: ["playwright"], serveur: true, garde: SPLAT },
   { fichier: "tests/splat-enquete-projection-cadre-regression.cjs", appli: "splat", besoin: ["playwright"], serveur: true, garde: SPLAT },
   { fichier: "tests/splat-enquete-schema-vide-regression.cjs", appli: "splat", besoin: ["playwright"], serveur: true, garde: SPLAT },
+  // Petit SPLAT! (outils/splat_tache_barre.html) : le test d'identité (les cartes d'aujourd'hui ne bougent pas) et « On cherche ».
+  { fichier: "tests/petit-splat-identite-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html", "tests/fixtures/petit-splat-identite.json"] },
+  { fichier: "tests/petit-splat-on-cherche-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html"] },
 
   { fichier: "tests/axelle-games-regression.cjs", appli: "axelle", besoin: ["playwright"], garde: AXELLE },
   { fichier: "tests/axelle-j2-regression.cjs", appli: "axelle", besoin: ["playwright"], garde: AXELLE },
