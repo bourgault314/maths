@@ -57,7 +57,7 @@ test("le format : version 13, six étages, les neuf étoiles de plus à la fin d
     jours: [], ceintures: [null, null, null, null, null, null, null, null, null, null], paliers: [null, null, null, null, null, null, null, null, null, null], quarts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rates: [] // (lot CP « Jusqu’à 20 » : dix places, la seconde)
   });
   assert.deepEqual(P.SEUILS.ceintures, {nombre: 10, quarts: 4, barrettes: 3}); // (lot CP « Jusqu’à 20 » : la place de la seconde)
-  assert.equal(P.SEUILS.seance.paliers, 9); // (lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e) // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 10); // (lot « le jour validé » : la 5e par défaut ; lot « ouvrir la 4e » : la 4e) // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   CORE.MODULES.forEach(fiche => assert.equal(P.NIVEAUX[fiche.id], fiche.niveaux.length + (fiche.enReserve || 0), fiche.id));
   // (Lot V2 : et les étoiles neuves du lot, à la fin de leur module.)
   Object.entries(NIVEAUX_12).forEach(([id, avant]) => assert.equal(P.NIVEAUX[id], avant + MOITIES[id].length + V2_EN_PLUS(id) + (id === "A1" ? 1 : 0) /* (lot CP « Jusqu’à 20 » : A1-9) */, `${id} : ${MOITIES[id].length} niveau(x) de plus`));
@@ -397,17 +397,17 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   const lu = r => P.reglagesDeSeance({"defi-calcul": r});
   // (Lot « le jour validé », 04/12/2026 : le défaut, « tout », est 7 — la 5e ;
   // lot « ouvrir la 4e », 06/12/2026 : 8, la 4e.)
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 9}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
-  assert.deepEqual(lu({}), {minutes: 10, palier: 9});
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(lu({}), {minutes: 10, palier: 10}); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n => assert.equal(lu({etage: n}).palier, n, `etage ${n}`)); // (lot « la seconde » : 10, cachée) (lot 4e-A1 : 8, la 4e cachée) (lot 3e-A : 9, la 3e cachée)
   // Un 2 d'avant veut dire CM1 : il le dit encore (étage 4), jamais CE1.
-  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 9]); // (lot « ajouts de la 3e » : « tout » est la 3e)
+  assert.deepEqual([1, 2, 3, 4].map(n => lu({palier: n}).palier), [3, 4, 5, 10]); // (lot « ajouts de la 3e » : « tout » est la 3e) (lot « un seul ? dans les flèches » : la seconde ouverte, « tout » est la seconde)
   // La clé neuve l'emporte ; une valeur hors bornes vaut « tout ».
   assert.equal(lu({etage: 1, palier: 3}).palier, 1);
-  [0, 11, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 9, /* (lot « la seconde » : 11 n'existe pas) */ `etage ${JSON.stringify(v)}`));
-  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 9, `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
+  [0, 11, 2.5, "2", null, true].forEach(v => assert.equal(lu({etage: v}).palier, 10, /* (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)  (lot « la seconde » : 11 n'existe pas) */ `etage ${JSON.stringify(v)}`));
+  [0, 5, 6, 2.5, "2", null].forEach(v => assert.equal(lu({palier: v}).palier, 10, /* (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) */ `palier ${JSON.stringify(v)} : pas un réglage d'avant`));
   assert.equal(P.palierDeSeance(5), 5);
-  assert.equal(P.palierDeSeance(10), 10); assert.equal(P.palierDeSeance(11), 9); // (lot « la seconde » : 10 est la seconde, 11 n'existe pas) // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « ouvrir la 4e » : le défaut) (lot 3e-A : 9 est la 3e, 10 n'existe pas)
+  assert.equal(P.palierDeSeance(10), 10); assert.equal(P.palierDeSeance(11), 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) (lot « la seconde » : 10 est la seconde, 11 n'existe pas) // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « ouvrir la 4e » : le défaut) (lot 3e-A : 9 est la 3e, 10 n'existe pas)
   // Dans l'onglet : écrit avec la clé neuve ; un onglet d'avant le lot (la clé `palier`) se relit dans l'ancienne numérotation.
   const code = "ABC234";
   const onglet = fauxStockage();
@@ -420,8 +420,8 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {palier: 1}}), true);
   assert.deepEqual(JSON.parse(onglet.brut("mathsgo-defi-calcul-reglages")), {code, minutes: 10, etage: 3});
   // Le défaut ne s'écrit pas (lot « le jour validé » : 7, la 5e ; lot « ouvrir la 4e » : 8, la 4e).
-  // (Lot « ajouts de la 3e » : 9, la 3e.)
-  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 9}}), true);
+  // (Lot « ajouts de la 3e » : 9, la 3e. Lot « un seul ? dans les flèches » : 10, la seconde.)
+  assert.equal(P.sauverReglagesOnglet(onglet, code, {"defi-calcul": {etage: 10}}), true);
   assert.equal(onglet.getItem("mathsgo-defi-calcul-reglages"), null);
   // Le réglage borne la carte : au CE1, deux étages, 34 étoiles.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: "2026-11-26", palier: lu({etage: 2}).palier});

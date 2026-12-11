@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261210-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261210-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261210-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261210-3"></script>
+  <script src="./defi_calcul_core.js?v=20261210-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261210-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261210-4"></script>
   <script>
     (() => {
       "use strict";
@@ -4180,7 +4180,9 @@
             if (!cache) return morceau;
             // (Le premier nombre du morceau : « 10 » devient « □ », le
             // numérateur de « 3/12 » aussi : « □/12 ».)
-            return morceau.replace(/\d+(?:[\u00a0\u202f]\d{3})*(?:,\d+)?/, CORE.CASE);
+            // (Lot « un seul ? dans les flèches » : son signe aussi — « −10 »
+            // devient « □ », pas « −□ » : le signe est à trouver.)
+            return morceau.replace(/−?\d+(?:[\u00a0\u202f]\d{3})*(?:,\d+)?/, CORE.CASE);
           });
           for (let k = morceaux.length; k < colonnes; k += 1) {
             const vide = document.createElement("span");

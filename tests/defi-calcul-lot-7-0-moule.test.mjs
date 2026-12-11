@@ -69,6 +69,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot « bande à trous » : la bande des tables se remplit case par
         // case, plusieurs lignes — testé à son lot.)
         if (aide && aide.trous) return;
+        // (Lot « un seul ? dans les flèches » : les flèches des équations se
+        // jouent aussi à étapes, un nombre après l'autre — testé à son lot.)
+        if (aide && d && aide.outil === "t3-pile" && (aide.blocs || []).some(b => b.fleches)) return;
         // (Lot « retouches », v24 : l'escalier des priorités se joue aussi à
         // étapes, une accolade après l'autre — testé à son lot.)
         if (aide && d && (aide.outil === "parentheses" || (aide.outil === "avec-lignes" && aide.image && aide.image.outil === "parentheses"))) return;

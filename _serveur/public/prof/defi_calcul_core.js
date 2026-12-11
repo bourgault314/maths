@@ -23879,9 +23879,21 @@
   // 3e ».)
   // (Lot « ajouts de la 3e » : les lignes d'une équation et les flèches de
   // SPLAT des deux côtés — defi_calcul_aides.js, t3pFleches.)
-  const t3bFleches = (lignes, ops, signe = "=") => Object.freeze({fleches: Object.freeze({
-    lignes: Object.freeze(lignes.map(l => Object.freeze({g: Object.freeze(l.g.map(m => (typeof m === "string" ? mT(m) : m))), d: Object.freeze(l.d.map(m => (typeof m === "string" ? mT(m) : m)))}))),
-    ops: Object.freeze(ops.map(op => (op ? Object.freeze(Object.assign({}, op)) : null))), signe})});
+  // (Lot « un seul ? dans les flèches », 10/12/2026, règle des escaliers du
+  // lot « retouches » : un seul « ? » à la fois. Le premier nombre cherché
+  // des flèches garde son « ? » ; les suivants sont `ensuite` — une case
+  // vide tant que l'élève n'en est pas là, puis leur « ? » à leur tour.)
+  function t3bFleches(lignes, ops, signe = "=") {
+    // (Seulement quand les nombres cherchés se suivent dans l'ordre de
+    // lecture, ligne après ligne : 0, 1, 2… — l'ordre où l'élève les trouve.)
+    const parLigne = lignes.map(l => [...l.g, ...(l.s || []), ...l.d].filter(m => typeof m !== "string" && Number.isInteger(m.cache)).map(m => m.cache));
+    const suite = parLigne.flat();
+    const enOrdre = suite.length > 1 && suite.every((c, k) => c === k);
+    const morceau = m => (typeof m === "string" ? mT(m) : enOrdre && Number.isInteger(m.cache) && m.cache > 0 && !m.ensuite ? Object.freeze(Object.assign({}, m, {ensuite: true})) : m);
+    return Object.freeze({fleches: Object.freeze({
+      lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({g: Object.freeze(l.g.map(morceau)), d: Object.freeze(l.d.map(morceau))}, l.s ? {s: Object.freeze(l.s.map(morceau))} : {})))),
+      ops: Object.freeze(ops.map(op => (op ? Object.freeze(Object.assign({}, op)) : null))), signe})});
+  }
   // Un calcul de la 3e : le px du lot 4e-B1 (`image`, `phrase` ; les dessins
   // et J'écris se lisent comme ceux du lot 3e-A). Plusieurs cases :
   // `cases` {noms, ordre, modele} ; `casesCache` (dans px) : le « ? » du
@@ -25528,6 +25540,70 @@
   // 09/12) : chaque case du tableau, une à la fois, puis la réduction.
   // Une case juste passe en vert ; donnée (deux fautes), elle s'écrit sans
   // vert (`premier`).
+  // Lot « un seul ? dans les flèches » (10/12/2026) : « Avec le dessin »
+  // des équations en flèches (E1-2, E1-4, E3-1…) se fait étape par étape,
+  // comme l'escalier des priorités : la case demande d'abord le premier
+  // nombre cherché (« −5𝑥 = 10 − 20 = □ »), il s'écrit en vert dans les
+  // flèches, puis la ligne suivante prend son « ? », jusqu'au calcul.
+  // Le texte d'une étape : le même côté de la ligne d'avant, l'opération de
+  // sa flèche ; à droite, le côté 𝑥 devant (« −5𝑥 = … »). null : moins de
+  // deux nombres cherchés, ou une ligne qui ne se lit pas ainsi.
+  function flechesEtapes(calcul) {
+    const cases = aPlusieursCases(calcul);
+    if (!calcul || typeof calcul.texte !== "string" || !calcul.texte.includes(CASE) || (!cases && !Number.isFinite(calcul.reponse))) return null;
+    const aide = aideDe(calcul);
+    if (!aide || aide.outil !== "t3-pile") return null;
+    const bloc = aide.blocs.find(b => b.fleches);
+    if (!bloc) return null;
+    const {lignes, ops} = bloc.fleches;
+    const lu = morceaux => morceaux.map(m => (m.vu !== undefined ? m.vu : m.t)).join("");
+    const places = [];
+    lignes.forEach((l, i) => ["g", "s", "d"].forEach(cote => (l[cote] || []).forEach(m => {
+      if (Number.isInteger(m.cache) && !places.some(p => p.cache === m.cache)) places.push({cache: m.cache, i, cote, vu: m.vu});
+    })));
+    places.sort((x, y) => x.cache - y.cache);
+    if (places.length < 2 || places.some((p, k) => p.cache !== k)) return null;
+    // Une étape : « l'autre côté = le nombre de la ligne d'avant,
+    // l'opération de la flèche = □ » (« −5𝑥 = 10 − 20 = □ », puis
+    // « 𝑥 = −10 ÷ (−5) = □ » ; « 4 + ℓ = 14 ÷ 2 = □ »).
+    const nombre = t => /^[−-]?[\d\s\u00a0\u202f,]+$/.test(t);
+    const etapeDe = p => {
+      const reponse = Number(String(p.vu).replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", "."));
+      const cote = lu(lignes[p.i][p.cote === "d" ? "g" : "d"]);
+      if (!Number.isFinite(reponse) || nombre(cote)) return null;
+      // (La case à droite : « −5𝑥 = 10 − 20 = □ » ; à gauche, comme le
+      // dessin, « 5 + 5 = □ » pour « ? = 5𝑥 ».)
+      // (Une inéquation — « 6𝑥 > ? » — : pas de « 6𝑥 = » devant, ce serait
+      // faux ; le calcul seul, « 17 − 5 = □ ».)
+      const devant = p.cote === "d" && !lignes[p.i].s ? `${cote} = ` : "";
+      const op = p.i > 0 && ops[p.i - 1] && !ops[p.i - 1].note ? ops[p.i - 1][p.cote] : null;
+      const avant = p.i > 0 ? ["g", "d"].filter(c => nombre(lu(lignes[p.i - 1][c]))) : [];
+      if (op && avant.length === 1) {
+        // (Un nombre trouvé à l'étape d'avant reste une case grise dans la
+        // ligne qui attend : jamais écrit avant son étape.)
+        const venu = lignes[p.i - 1][avant[0]].find(m => Number.isInteger(m.cache));
+        const caches = venu ? [[devant ? devant.trim().split(" ").length : 0, null, venu.cache]] : [];
+        return Object.freeze({texte: `${devant}${lu(lignes[p.i - 1][avant[0]])} ${op} = ${CASE}`, reponse, caches: Object.freeze(caches)});
+      }
+      // (La première ligne déjà cherchée — « 𝑥 + 3 = ? » de 25/(𝑥 + 3) = 5 :
+      // le calcul de J'écris qui la trouve.)
+      const ecrite = ((calcul.px && calcul.px.etapes) || []).find(([, v]) => v === reponse);
+      return ecrite && p.cache === 0 ? Object.freeze({texte: `${devant}${String(ecrite[0]).replace(/\s*=\s*\?\s*$/, "")} = ${CASE}`, reponse, caches: Object.freeze([])}) : null;
+    };
+    // (Plusieurs cases — « 𝑥 □ □ », le sens et le nombre d'une inéquation :
+    // les nombres des lignes d'avant, un par un, puis le calcul lui-même ;
+    // sa ligne du dessin donne son « ? » à la première case, le sens.)
+    const derniere = places[places.length - 1].i;
+    const avantFin = places.filter(p => p.i < derniere);
+    if (cases && (!avantFin.length || places.filter(p => p.i === derniere).length !== calcul.attendus.length)) return null;
+    const etapes = cases ? [...avantFin.map(etapeDe), Object.freeze({texte: calcul.texte, reponse: calcul.reponse})] : places.map(etapeDe);
+    if (etapes.some(e => !e) || (!cases && etapes[etapes.length - 1].reponse !== calcul.reponse)) return null;
+    const n = etapes.length;
+    const image = extra => Object.freeze(Object.assign({}, aide, {masque: true}, extra));
+    const dessins = Array.from({length: n + 1}, (_, k) => image({trouves: k, fini: k >= n}));
+    const premier = Array.from({length: n + 1}, (_, k) => image({trouves: k, connus: Object.freeze(k ? [k - 1] : [])}));
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele: Object.freeze(Object.assign({}, aide, {masque: false}))});
+  }
   function l4Etapes(calcul) {
     if (!calcul || calcul.module !== "L4" || !calcul.px || !calcul.px.etapes) return null;
     const n = calcul.px.n;
@@ -25697,7 +25773,12 @@
     const json = JSON.stringify(pxImage(calcul, {masque: true, trouves: 0}));
     const caches = new Set((json.match(/"(?:cache|expCache)":\d+/g) || []).map(t => t.replace(/^.*:/, ""))).size;
     const avant = Math.max(0, n - caches);
-    return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => pxImage(calcul, {masque: true, trouves: Math.max(0, k - avant)})), pxImage(calcul, {masque: true, trouves: n, fini: true})]),
+    // (`ecrisCaches` : le « ? » que cherche chaque ligne de J'écris, quand ce
+    // n'est pas le suivant — les inéquations, où J'écris ne demande pas le
+    // sens.)
+    const q = calcul.px.ecrisCaches;
+    const trouves = k => (q && q.length === n ? q[k] : Math.max(0, k - avant));
+    return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => pxImage(calcul, {masque: true, trouves: trouves(k)})), pxImage(calcul, {masque: true, trouves: n, fini: true})]),
       revele: pxImage(calcul)};
   }
   function recetteT3B(calcul) {
@@ -26344,10 +26425,9 @@
   // Les flèches de SPLAT (lot « ajouts de la 3e »), une ligne pouvant avoir
   // son propre signe (« > », puis « < » quand le sens se retourne ; `s` :
   // des morceaux, un « ? » compris).
-  const s2Fleches = (lignes, ops, signe = "=") => Object.freeze({fleches: Object.freeze({
-    lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({g: Object.freeze(l.g.map(m => (typeof m === "string" ? mT(m) : m))), d: Object.freeze(l.d.map(m => (typeof m === "string" ? mT(m) : m)))},
-      l.s ? {s: Object.freeze(l.s.map(m => (typeof m === "string" ? mT(m) : m)))} : {})))),
-    ops: Object.freeze(ops.map(op => (op ? Object.freeze(Object.assign({}, op)) : null))), signe})});
+  // (Lot « un seul ? dans les flèches » : les mêmes que t3bFleches, un
+  // seul « ? » à la fois.)
+  const s2Fleches = (lignes, ops, signe = "=") => t3bFleches(lignes, ops, signe);
   // La droite graduée (dessin neuf, defi_calcul_aides.js t3pDroite) : des
   // CROIX, jamais des ronds (choix de Gwenaël, 09/12) ; des ponts (un arc
   // et sa longueur), des crochets.
@@ -26955,14 +27035,18 @@
       ops.push({g: op, d: op});
       lignes.push({g: [mT(s2Membre(k, b))], d: [mT(f(d))], s: [mT(S)]});
     }
-    const resteM = mC(f(reste), 1);
+    // (Lot « un seul ? dans les flèches », choix de Gwenaël du 10/12 : un
+    // seul « ? » à la fois, dans l'ordre où l'élève les trouve — le nombre
+    // de la ligne du milieu, puis le sens, puis le nombre de 𝑥.)
+    const n0 = b !== 0 ? 1 : 0;
+    const resteM = mC(f(reste), 0);
     if (b !== 0) {
       const op = b > 0 ? `− ${f(b)}` : `+ ${f(-b)}`;
       ops.push({g: op, d: op});
       lignes.push({g: [mT(t3bTerme(k, X))], d: [b !== 0 ? resteM : mT(f(d))], s: [mT(S)]});
     }
     ops.push({g: `÷ ${t3bP(k)}`, d: `÷ ${t3bP(k)}`});
-    lignes.push({g: [mT(X)], d: [mC(f(sol), 2)], s: [mC(s2SensLu(sensFin), 0)]});
+    lignes.push({g: [mT(X)], d: [mC(f(sol), n0 + 1)], s: [mC(s2SensLu(sensFin), n0)]});
     const blocs = [s2Fleches(lignes, ops, S),
       k < 0 ? bL([`÷ ${t3bP(k)} : je divise par un négatif, le sens se retourne.`], "orange") : bL([`÷ ${k} : je divise par un positif, le sens reste.`], "vert"),
       ...(k < 0 ? [s2Droite({de: -6, a: 6, croix: [{v: -5, ton: "orange", nom: [mT("−5")]}, {v: -2, ton: "orange", nom: [mT("−2")]}, {v: 2, ton: "fort", nom: [mT("2")]}, {v: 5, ton: "fort", nom: [mT("5")]}]}),
@@ -26971,7 +27055,10 @@
     const phrase = fr(`Regarde : ${c !== 0 ? `${c > 0 ? `− ${t3bTerme(c, X)}` : `+ ${t3bTerme(-c, X)}`} des deux côtés, ` : ""}${b !== 0 ? `${b > 0 ? `− ${f(b)}` : `+ ${f(-b)}`} des deux côtés : ${t3bTerme(k, X)} ${S} ${f(reste)}. ` : ""}Je divise par ${t3bP(k)}${k < 0 ? ", un négatif : le sens se retourne" : ""} : ${X} ${s2SensLu(sensFin)} ${f(sol)}. Donc ${s2Plein(texte, [sensFin, sol])}.`);
     // (J'écris : le nombre, puis la division ; le sens se choisit à l'écran.)
     const etapes = [...(b !== 0 ? [[`${f(d)} ${b > 0 ? "−" : "+"} ${f(Math.abs(b))} = ?`, reste]] : []), [`${f(reste)} ÷ ${t3bP(k)} = ?`, sol]];
-    return s2Calcul("E2", 3, forme, texte, [sensFin, sol], {a, b, c, d, k, reste, sens, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([0, 2]),
+    return s2Calcul("E2", 3, forme, texte, [sensFin, sol], {a, b, c, d, k, reste, sens, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([n0, n0 + 1]),
+      // (J'écris ne demande pas le sens : ses lignes cherchent le nombre du
+      // milieu, puis le nombre de 𝑥 — le sens s'écrit avec lui.)
+      ecrisCaches: Object.freeze(b !== 0 ? [0, n0 + 1] : [n0 + 1]),
       consigne: `${t3bTerme(k, X)} ${S} ${f(reste)}`, sensCase: 0},
     {modele, sensGarde: k < 0 ? [sens, sol] : -999, retourne: k < 0 ? 1 : 0, rare: 0}, {noms: ["le sens", "le nombre"], ordre: "fixe", modele: `${X} ${CASE} ${CASE}`});
   }
@@ -34642,7 +34729,7 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

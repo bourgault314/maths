@@ -67,7 +67,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 9, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut)
+  assert.equal(P.reglagesParDefaut().palier, 10, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
     for (let g = 1; g <= 10; g += 1) tenter(cle, g).forEach(c => {

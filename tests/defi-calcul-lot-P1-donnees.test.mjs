@@ -67,7 +67,7 @@ for (const [nom, t] of Object.entries(V13.temoins)) {
     // « Jusqu'à 20 », après « 10 + un chiffre » ; pas encore jouée, elle attend cette étoile.)
     const attendDix = cle => cle === "M1-1" && etoiles.find(e => e.cle === "M1-1").dabord === "A1-2";
     t.vu.ouvertes.filter(cle => !attendDix(cle)).forEach(cle => assert.ok(ouvertes.has(cle), `${cle} reste ouverte`));
-    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9], "tout est ouvert"); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e)
+    assert.deepEqual(carte.etages.filter(e => e.ouvert).map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "tout est ouvert"); // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) ; (lot « le jour validé » : la 5e aussi ; lot « ouvrir la 4e » : la 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
     // Les mêmes calculs dus, aux mêmes échéances.
     const dus = (p, moteur) => moteur.tirerCalculsDuJour(p, CARTE, {aujourdhui: jour, maximum: 999}).map(c => `${c.module}-${c.niveau}`).sort();
     assert.deepEqual(dus(apres, P), dus(avant, P), "Mes calculs du jour");

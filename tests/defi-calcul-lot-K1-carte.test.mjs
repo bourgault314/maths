@@ -140,7 +140,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 44, 0, 0], [6, true, 29, 0, 0], [7, true, 32, 0, 0], [8, true, 35, 0, 0], [9, true, 23, 0, 0]]); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e)
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 34, 0, 0], [5, true, 44, 0, 0], [6, true, 29, 0, 0], [7, true, 32, 0, 0], [8, true, 35, 0, 0], [9, true, 23, 0, 0], [10, true, 16, 0, 0]]); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -426,7 +426,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   p = r.parcours;
   assert.deepEqual(p.ceintures, [J, null, null, null, null, null, null, null, null, null]);
   const carte = P.carteEleve(p, CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.ouvert, e.quarts]), [[true, 4], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0]]); // (lot « le jour validé » : et la 5e ; lot « ouvrir la 4e » : et la 4e) // (lot « ajouts de la 3e » : et la 3e)
+  assert.deepEqual(carte.etages.map(e => [e.ouvert, e.quarts]), [[true, 4], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0]]); // (lot « le jour validé » : et la 5e ; lot « ouvrir la 4e » : et la 4e) // (lot « ajouts de la 3e » : et la 3e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual([carte.courant, P.etatCeintures(p, CARTE).porte, P.etatCeintures(p, CARTE).prochaine], [2, 1, 2]);
 });
 

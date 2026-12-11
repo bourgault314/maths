@@ -491,7 +491,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261210-3/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261210-3/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261210-3/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261210-4/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261210-4/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261210-4/);
 });

@@ -7079,8 +7079,15 @@
       // (Chaque membre collé au « = » : sa largeur telle qu'on la voit, un
       // « ? » compris.)
       const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
+      // (Lot « un seul ? dans les flèches » : un nombre pas encore atteint,
+      // `ensuite`, est une case vide à bord gris, comme dans l'escalier.)
+      // (Le sens d'une inéquation, au milieu : une case plus étroite, et la
+      // case du nombre un peu plus loin, pour qu'elles ne se touchent pas.)
+      const caseVide = (morceaux, xc, yy, w = 38) => (morceaux.length === 1 && chaineEtat(o, morceaux[0].cache) === "cherche" && t3Ensuite(o, morceaux[0])
+        ? `<rect x="${(xc - w / 2).toFixed(1)}" y="${(yy - T3F.taille + 1).toFixed(1)}" width="${w}" height="${T3F.taille + 8}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : "");
       f.lignes.forEach((l, i) => {
         const yy = y0 + ys[i];
+        s += caseVide(l.g, cx - T3F.ecart - 19, yy) + (l.s ? caseVide(l.d, cx + T3F.ecart + 19, yy, 30) + caseVide(l.s, cx, yy, 26) : caseVide(l.d, cx + T3F.ecart + 19, yy));
         s += t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
           + (l.s ? t3Morceaux(o, l.s, cx, yy, {taille: T3F.taille}).s : t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille}))
           + t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s;

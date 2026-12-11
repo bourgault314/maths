@@ -425,7 +425,7 @@ test("DÉTAIL — l'ancien `palier` écrit `2.0` dans le texte JSON vaut 2 pour 
   // Le texte tel qu'il arrive : JSON.parse ne distingue pas 2.0 de 2.
   // (Lot « le jour validé » : « tout » et le défaut, c'est 7 — la 5e ; lot
   // « ouvrir la 4e » : 8, la 4e.)
-  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 9], ["2", 4], ["2e0", 4], ["2.5", 9], ["\"2\"", 9], ["0.0", 9], ["5.0", 9]].forEach(([texte, etage]) => { // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9)
+  [["1.0", 3], ["2.0", 4], ["3.0", 5], ["4.0", 10], ["2", 4], ["2e0", 4], ["2.5", 10], ["\"2\"", 10], ["0.0", 10], ["5.0", 10]].forEach(([texte, etage]) => { // (lot « ajouts de la 3e » : la 3e ouverte, défaut 9) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
     const lu = JSON.parse(`{"defi-calcul": {"palier": ${texte}}}`);
     assert.equal(P.reglagesDeSeance(lu).palier, etage, `le moteur, palier ${texte}`);
     const stockage = fauxStockage();
