@@ -122,9 +122,13 @@ test("« Avec le dessin » à étapes : chaque accolade, puis le résultat ; un 
         assert.ok(valeurs.has(e.reponse), `${cle} ${e.texte} → ${e.reponse}`);
         if (i === a.etapes.length - 1) assert.equal(e.reponse, calcul.reponse);
       });
+      // (Lot « taper dans le dessin », 11/12 : le « ? » est devenu la case où
+      // l'on tape, `dc-case-tape` — toujours une seule case cherchée.)
       a.dessins.forEach((d, k) => {
-        const ts = textes(AIDES.dessinerImage(d));
-        assert.equal(ts.filter(t => t === "?").length, k < accolades ? 1 : 0, `${cle} ${calcul.texte}, dessin ${k}`);
+        const svg = AIDES.dessinerImage(d);
+        const ts = textes(svg);
+        const aTaper = (svg.match(/class="dc-case-tape"/g) || []).length;
+        assert.equal(ts.filter(t => t === "?").length + aTaper, k < accolades ? 1 : 0, `${cle} ${calcul.texte}, dessin ${k}`);
       });
       // Un nombre d'une étape pas encore trouvée ne s'écrit jamais dans les
       // lignes d'après (les nombres venus d'une accolade sont cachés).
@@ -161,9 +165,9 @@ test("le produit d'abord : deux accolades sur une ligne, le produit se demande e
 
 test("le cache et VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261211-1/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:retouches|manques-college|fleches-un-seul-point)$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261211-2/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin)$/m);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
 });
 

@@ -2049,3 +2049,20 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .ck-etoile-jour b { flex: 1; min-width: 0; }
 .ck-etoile-jour span { flex: none; max-width: 52%; text-align: right; color: #4b6478; }
 .ck-etoile-jour.demain span { color: #9a5b00; font-weight: 700; }
+/* Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 validées
+   par Gwenaël) : la case de l'escalier ou de l'équation où l'on tape, dans
+   le dessin. Le curseur s'efface dès qu'un chiffre est écrit ; fausse, la
+   case rougit comme celle du calcul. En bas, le calcul de départ en petit. */
+.dc-case-tape.a-texte .dc-case-curseur { display: none; }
+.dc-case-tape.is-invalid .dc-case-tape-bord, .dc-case-tape.is-wrong .dc-case-tape-bord { stroke: var(--red); fill: var(--red-soft); }
+.dc-case-tape.is-wrong .dc-case-tape-texte { fill: var(--red); }
+.dc-case-tape.is-correct .dc-case-tape-bord { stroke: var(--green); fill: var(--green-soft); stroke-width: 2.5; }
+.dc-case-tape.is-corrected .dc-case-tape-bord { stroke: var(--green); fill: #fff7dc; stroke-width: 2.5; }
+.dc-case-tape.is-correct .dc-case-tape-texte, .dc-case-tape.is-corrected .dc-case-tape-texte { fill: var(--green); }
+.expression.dc-tape,
+.challenge-playing .expression.dc-tape,
+.challenge-playing .question.ecrit.aide-image .expression.dc-tape { height: auto; font-size: clamp(1.25rem, 4.2vw, 1.7rem); font-weight: 800; color: #5b7286; }
+.expression.dc-tape .dc-tape-fin { color: #5b7286; }
+.expression.dc-tape .dc-tape-fin.is-correct, .expression.dc-tape .dc-tape-fin.is-corrected { color: var(--green); font-weight: 900; }
+.expression.dc-tape .dc-tape-fin.is-wrong { color: var(--red); }
+.expression.dc-tape #inline-answer { display: none; }

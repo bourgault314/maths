@@ -97,11 +97,11 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261211-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261211-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point)$/m); // (le lot 3e-B passe après)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin)$/m); // (le lot 3e-B passe après)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {
