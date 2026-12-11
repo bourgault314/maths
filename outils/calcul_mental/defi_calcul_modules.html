@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261211-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261211-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261211-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261211-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261211-1"></script>
+  <script src="./defi_calcul_core.js?v=20261211-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261211-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261211-2"></script>
   <script>
     (() => {
       "use strict";
@@ -3304,6 +3304,7 @@
         const active = !status && !state.waitingForContinue;
         slot.className = `inline-answer${status ? ` ${status}` : ""}${active ? " est-active" : ""}`;
         slot.setAttribute("aria-label", state.answer ? `Réponse ${vuSeul}` : "Réponse à saisir");
+        majCaseTape(status);
         ajusterCalcul();
       }
 
@@ -5224,8 +5225,57 @@
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
       function renderEtapesQuestion(question, {revelees = false} = {}) {
+        if (question.dessinEtapes.tape) { renderTapeQuestion(question, {revelees}); return; }
         renderEtapes({revelees, etapes: question.dessinEtapes.etapes, etape: question.etape, module: question.calcul.module, niveau: question.calcul.niveau,
           corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte});
+      }
+      // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
+      // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
+      // priorités et les flèches des équations se tapent DANS LE DESSIN (la
+      // case `dc-case-tape`) ; en bas, seulement le calcul de départ, en
+      // petit, « 2 × (11 − 6) = ? », qui se remplit à la fin. La case de la
+      // page reste (cachée) : c'est elle qui garde ce qui est tapé, le
+      // dessin la recopie (majCaseTape).
+      function renderTapeQuestion(question, {revelees = false} = {}) {
+        const etapes = question.dessinEtapes.etapes;
+        const calcul = question.calcul;
+        const expression = $("expression");
+        expression.className = "expression dc-tape";
+        const fin = () => {
+          const b = document.createElement("span");
+          b.className = "dc-tape-fin";
+          b.textContent = "?";
+          return b;
+        };
+        expression.replaceChildren(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}), caseReponse());
+        if (!revelees) {
+          renderTouches(calcul.module, (etapes[question.etape] || etapes[0]).texte, calcul.niveau);
+          if ($("touches").hidden && etapes.slice(question.etape).some(e => CORE.virguleDuTexte(calcul.module, e.texte, calcul.niveau))) {
+            $("touches").hidden = false;
+            $("touches").style.visibility = "hidden";
+          }
+        }
+        // (L'écran « Un exemple » : toutes les étapes faites, la réponse écrite.)
+        const faite = question.etape >= etapes.length;
+        expression.classList.toggle("dc-tape-faite", faite || revelees);
+        renderInlineAnswer(revelees ? "is-corrected" : faite ? "is-correct" : "");
+      }
+      function majCaseTape(status) {
+        const expression = $("expression");
+        if (!expression || !expression.classList.contains("dc-tape")) return;
+        const slot = $("inline-answer");
+        const tape = (slot ? slot.textContent : "").trim();
+        const laCase = $("aide").querySelector(".dc-case-tape");
+        if (laCase) {
+          laCase.querySelector(".dc-case-tape-texte").textContent = tape;
+          laCase.setAttribute("class", `dc-case-tape${tape ? " a-texte" : ""}${status ? ` ${status}` : ""}`);
+        }
+        const fin = expression.querySelector(".dc-tape-fin");
+        if (fin) {
+          const finie = (state.waitingForContinue || expression.classList.contains("dc-tape-faite")) && tape;
+          fin.textContent = finie ? tape : "?";
+          fin.className = `dc-tape-fin${finie && status ? ` ${status}` : ""}`;
+        }
       }
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");

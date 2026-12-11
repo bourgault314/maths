@@ -2398,6 +2398,15 @@
       : (bas.nouveaux || []).includes(j)));
     return ok ? suite : null;
   }
+  // La case où l'on tape, dans un dessin (lot « taper dans le dessin ») :
+  // le même bord bleu que la case du calcul, un curseur ; la page écrit ce
+  // qui est tapé dans `dc-case-tape-texte` (et rougit la case, fausse).
+  function caseATaper(x, y, w, h, taille) {
+    const cx = (x + w / 2).toFixed(1);
+    return `<g class="dc-case-tape"><rect class="dc-case-tape-bord" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="8" fill="#eef5ff" stroke="#0f6cf9" stroke-width="4"/>`
+      + `<line class="dc-case-curseur" x1="${cx}" y1="${(y + 8).toFixed(1)}" x2="${cx}" y2="${(y + h - 8).toFixed(1)}" stroke="#0f6cf9" stroke-width="2.5"/>`
+      + `<text class="dc-case-tape-texte" x="${cx}" y="${(y + h / 2 + taille * .36).toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="#0755b8"></text></g>`;
+  }
   function parenthesesEscalier(o) {
     const {haut, ligne, police, marge} = ESCALIER;
     const cache = Boolean(o.masque);
@@ -2413,6 +2422,9 @@
     const etatDe = cle => {
       const rang = ordre.indexOf(cle);
       if (!cache) return "repere";
+      // (Lot « taper dans le dessin » : une case donnée après deux fautes,
+      // `donne`, s'écrit sans vert.)
+      if (ecrit && !finiVu && rang < ici && rang === o.donne) return "donne";
       if (finiVu || (ecrit && rang < ici)) return "trouve";
       return rang === ici ? "cherche" : "vide";
     };
@@ -2485,8 +2497,17 @@
     // À sa taille (un peu réduite) : un escalier étroit ne prend pas toute
     // la largeur, il deviendrait trop haut.
     let s = `<svg class="dc-escalier" viewBox="0 0 ${W} ${H}" width="${Math.round(W * ESCALIER.echelle)}" height="${Math.round(H * ESCALIER.echelle)}" role="img" aria-label="${decrireParentheses(o)}">`;
-    const COULEURS = {trouve: ["#e5f7eb", "#147447", "#147447"], cherche: ["#fff", "#0755b8", "#0755b8"], repere: ["#eaf2ff", "#0755b8", "#143451"], vide: ["#fff", "#9fb6c6", "#143451"]};
+    const COULEURS = {trouve: ["#e5f7eb", "#147447", "#147447"], cherche: ["#fff", "#0755b8", "#0755b8"], repere: ["#eaf2ff", "#0755b8", "#143451"], vide: ["#fff", "#9fb6c6", "#143451"], donne: ["#f4f7fb", "#5b7286", "#143451"]};
+    // (Lot « taper dans le dessin », 11/12/2026, planches 9 et 11 validées
+    // par Gwenaël : `tape` — la case cherchée EST la case où l'on écrit,
+    // bord bleu épais, le curseur ; la page y recopie ce qui est tapé. Les
+    // lignes d'après et les accolades de la ligne en cours n'apparaissent
+    // qu'une fois la case trouvée ; la place du dessin ne bouge pas.)
+    const tape = Boolean(o.tape) && ecrit && !finiVu;
+    let ligneIci = Infinity;
+    if (tape) lignes.forEach((l, i) => (l.nouveaux || []).forEach((_, p) => { if (l.origines && l.origines[p] && etatDe(`${l.origines[p][0]}-${l.origines[p][1]}`) === "cherche") ligneIci = Math.min(ligneIci, i); }));
     lignes.forEach((l, i) => {
+      if (i > ligneIci) return;
       const y0 = ys[i];
       const {ws, bords} = places[i];
       if (i > 0 && o.egal) s += `<text x="${gaucheEgal + dx + EGAL / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}" font-weight="400" fill="#143451">=</text>`;
@@ -2504,6 +2525,10 @@
           const [fond, bord, ink] = COULEURS[etat];
           texte = etat === "cherche" ? "?" : etat === "vide" ? "" : t;
           encre = ink;
+          if (tape && etat === "cherche") {
+            s += caseATaper(x + 3, y0, ws[k] - 6, 42, police);
+            return;
+          }
           s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : 2.5}"/>`;
         }
         if (texte) s += `<text x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}"${/^[()×÷+−]$/.test(t) ? ' font-weight="400"' : ' font-weight="700"'} fill="${encre}">${texte}</text>`;
@@ -2511,6 +2536,7 @@
       // (Lot 5e-C1 : sous la ligne de la lettre, « 𝑥 = 4 ».)
       if (i === 0 && o.pour) s += `<text x="${(bords[0][0] + bords[bords.length - 1][1]) / 2 + dx}" y="${y0 + 72}" text-anchor="middle" font-size="24" font-weight="800" fill="#0755b8">↓ ${o.pour}</text>`;
       // Les accolades : sans étiquette, la case de la ligne d'après dit le nombre.
+      if (i === ligneIci) return;
       l.sous.forEach(([a, b]) => {
         const x1 = bords[a][0] + dx + 3;
         const x2 = bords[b][1] + dx - 3;
@@ -7075,8 +7101,11 @@
     const ops = f.ops || [];
     const bulge = Math.round(T3F.etiquette * .9);
     const we = Math.max(0, ...ops.filter(op => op && !op.note).map(op => Math.max(chaineLargeur(op.g, T3F.etiquette), chaineLargeur(op.d, T3F.etiquette))));
-    const demiG = Math.max(...wg) + T3F.ecart + T3F.marge;
-    const demiD = Math.max(...wd) + T3F.ecart + T3F.marge;
+    // (Lot « taper dans le dessin » : `tape`, les nombres cherchés dans des
+    // cases — un peu plus de place avant les flèches.)
+    const tape = Boolean(o.tape) && o.masque;
+    const demiG = Math.max(...wg) + T3F.ecart + T3F.marge + (tape ? 16 : 0);
+    const demiD = Math.max(...wd) + T3F.ecart + T3F.marge + (tape ? 16 : 0);
     const demi = Math.max(demiG, demiD) + bulge + 6 + we;
     const ys = [];
     let y = T3F.taille + 6;
@@ -7093,8 +7122,37 @@
       // case du nombre un peu plus loin, pour qu'elles ne se touchent pas.)
       const caseVide = (morceaux, xc, yy, w = 38) => (morceaux.length === 1 && chaineEtat(o, morceaux[0].cache) === "cherche" && t3Ensuite(o, morceaux[0])
         ? `<rect x="${(xc - w / 2).toFixed(1)}" y="${(yy - T3F.taille + 1).toFixed(1)}" width="${w}" height="${T3F.taille + 8}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : "");
+      // (Taper dans l'équation, planche 12 validée par Gwenaël le 11/12 : le
+      // nombre cherché maintenant est la case où l'on écrit ; un nombre
+      // trouvé reste dans sa case, en vert ; donné, sans vert.)
+      const enCase = morceaux => {
+        if (!tape || morceaux.length !== 1 || !Number.isInteger(morceaux[0].cache) || morceaux[0].exp) return "";
+        const m = morceaux[0];
+        const etat = chaineEtat(o, m.cache);
+        if (etat === "cherche") return t3Ensuite(o, m) || m.vide ? "" : "ici";
+        return etat === "trouve" ? "trouve" : (o.connus || []).includes(m.cache) ? "donne" : "";
+      };
+      const dansCase = (morceaux, cote, yy) => {
+        const sorte = enCase(morceaux);
+        const m = morceaux[0];
+        const lu = m.vu !== undefined ? m.vu : m.t;
+        const w = Math.max(46, chaineLargeur(lu, T3F.taille) + 20);
+        const h = T3F.taille + 10;
+        const x = cote === "d" ? cx + T3F.ecart - 2 : cx - T3F.ecart + 2 - w;
+        const y = yy - T3F.taille + 0;
+        if (sorte === "ici") return caseATaper(x, y, w, h, T3F.taille);
+        const [fond, bord, encre] = sorte === "trouve" ? ["#e5f7eb", T3D.vert, T3D.vert] : ["#f4f7fb", "#5b7286", T3D.encre];
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="8" fill="${fond}" stroke="${bord}" stroke-width="2.5"/>`
+          + t3Texte(x + w / 2, yy + 1, lu, {taille: T3F.taille, encre});
+      };
       f.lignes.forEach((l, i) => {
         const yy = y0 + ys[i];
+        if (tape && !l.s && (enCase(l.g) || enCase(l.d))) {
+          s += (enCase(l.g) ? dansCase(l.g, "g", yy) : t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s)
+            + t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille})
+            + (enCase(l.d) ? dansCase(l.d, "d", yy) : t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s);
+          return;
+        }
         s += caseVide(l.g, cx - T3F.ecart - 19, yy) + (l.s ? caseVide(l.d, cx + T3F.ecart + 19, yy, 30) + caseVide(l.s, cx, yy, 26) : caseVide(l.d, cx + T3F.ecart + 19, yy));
         s += t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
           + (l.s ? t3Morceaux(o, l.s, cx, yy, {taille: T3F.taille}).s : t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille}))

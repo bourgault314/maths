@@ -1561,6 +1561,15 @@
   // Rend {etapes [{texte, reponse}], dessins [3 dessins : rien, la première
   // case, tout], premier (la première case donnée, sans vert), revele (la
   // réponse donnée)}, ou null (pas de droite à sauts, un seul saut).
+  // Lot « taper dans le dessin » (11/12/2026 ; maquettes validées par
+  // Gwenaël, planches 9, 11 et 12 de l'audit « visuel des aides ») : dans
+  // l'escalier des priorités et les flèches des équations, « Avec le
+  // dessin » se tape DANS LE DESSIN — la case cherchée est la case où l'on
+  // écrit ; en bas, seulement le calcul de départ, en petit, qui se remplit
+  // à la fin. `tape` sur le résultat et sur chaque dessin. Seulement quand
+  // chaque étape a une seule case, sans fraction à cases.
+  const unePlaceParEtape = etapes => etapes.every(e => typeof e.texte === "string" && nombreDeCases(e.texte) === 1 && !aFractionACases(e.texte) && Number.isFinite(e.reponse));
+  const aTaper = dessin => (dessin ? Object.freeze(dessin.outil === "avec-lignes" && dessin.image ? Object.assign({}, dessin, {image: Object.freeze(Object.assign({}, dessin.image, {tape: true}))}) : Object.assign({}, dessin, {tape: true})) : dessin);
   function dessinAEtapes(image, texte, reponse) {
     // Lot C4a : le tableau des rangs — la case du rang (« 74 + 8 = □ »), puis
     // le calcul. Révélé : la case écrite sans vert.
@@ -1614,6 +1623,13 @@
       const base = Object.assign({}, escalier, {ordre: Object.freeze(ordre)});
       const dessins = Array.from({length: etapes.length + 1}, (_, k) => habille(Object.freeze(Object.assign({}, base, {masque: true, trouves: k, fini: k >= etapes.length}))));
       const revele = habille(Object.freeze(Object.assign({}, base, {masque: false})));
+      if (unePlaceParEtape(etapes)) {
+        // (Taper dans le dessin : une case donnée après deux fautes s'écrit
+        // sans vert, `donne` ; la case suivante reste celle où l'on tape —
+        // avant, tout l'escalier se révélait.)
+        const premier = Array.from({length: etapes.length + 1}, (_, k) => aTaper(habille(Object.freeze(Object.assign({}, base, {masque: true, trouves: k, fini: k >= etapes.length, donne: k - 1})))));
+        return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins.map(aTaper)), premier: Object.freeze(premier), revele, tape: true});
+      }
       return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: revele, revele});
     }
     if (!image || image.outil !== "droite-sauts" || !Array.isArray(image.sauts) || image.sauts.length < 2) return null;
@@ -25602,7 +25618,11 @@
     const image = extra => Object.freeze(Object.assign({}, aide, {masque: true}, extra));
     const dessins = Array.from({length: n + 1}, (_, k) => image({trouves: k, fini: k >= n}));
     const premier = Array.from({length: n + 1}, (_, k) => image({trouves: k, connus: Object.freeze(k ? [k - 1] : [])}));
-    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele: Object.freeze(Object.assign({}, aide, {masque: false}))});
+    const revele = Object.freeze(Object.assign({}, aide, {masque: false}));
+    // (Lot « taper dans le dessin » : on tape dans l'équation, quand chaque
+    // étape a une seule case — pas les inéquations, le sens et le nombre.)
+    if (!cases && unePlaceParEtape(etapes)) return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins.map(aTaper)), premier: Object.freeze(premier.map(aTaper)), revele, tape: true});
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele});
   }
   function l4Etapes(calcul) {
     if (!calcul || calcul.module !== "L4" || !calcul.px || !calcul.px.etapes) return null;
@@ -31764,13 +31784,21 @@
   // au plus dur (règle 6) ; `rates` (les calculs ratés de l'élève à « Je
   // tente », leurs textes ou les calculs) : leurs cas passent devant.
   // Toujours deux cas au moins. Rien d'enregistré ici : la page les joue.
+  const LECON_A_REFAIRE = new Set(["R5-1", "R5-2", "C2-2"]);
+  // (Même lot, planche 8c validée : dans « Diviser, le facteur manquant »,
+  // J'apprends fait aussi « −28 ÷ (−7) » en entiers, avant le décimal —
+  // un cas de J'apprends seulement : « Je tente » ne change pas.)
+  const CAS_EN_PLUS_APPRENDRE = Object.freeze({
+    "R5-2": Object.freeze({axe: "cas −÷− entier", de: c => (c.forme === "m-quot-pos" && !(c.donnees && c.donnees.dec))})
+  });
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || typeof trouve.niveau.composer !== "function") return [];
     const rng = mulberry32((graine ^ 0x2545f491) >>> 0);
     const interdits = new Set(exclure);
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
-    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : axesTentative(cleNiveau, calcul));
+    const enPlus = CAS_EN_PLUS_APPRENDRE[cleNiveau] || null;
+    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
     const signature = calcul => axesDe(calcul).slice().sort().join("|");
     const groupes = new Map();
     const textes = new Set();
@@ -31784,9 +31812,16 @@
       });
     }
     const cible = cibleTentative(cleNiveau);
-    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : cible.axes);
+    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
     const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
-    if (!lireFait && lecon) axesDe(lecon).forEach(axe => reste.delete(axe));
+    // (Lot « taper dans le dessin », 11/12/2026, étude des J'apprends —
+    // choix de Gwenaël étoile par étoile, planches 8b, 8c, 8d : dans ces
+    // étoiles, le cas que montre la leçon se fait AUSSI dans J'apprends —
+    // 5 × (−3) pour « Multiplier deux relatifs », 32 ÷ (−8) et −28 ÷ (−7)
+    // pour « Diviser, le facteur manquant », 4 + 6 × 4 pour « Le produit
+    // d'abord ». Les autres étoiles : la leçon compte toujours, en attendant
+    // qu'on les regarde une à une.)
+    if (!lireFait && lecon && !LECON_A_REFAIRE.has(cleNiveau)) axesDe(lecon).forEach(axe => reste.delete(axe));
     // (Un cas que seuls les calculs de la leçon portent — un fait par cœur
     // que J'écris montrait, mais J'écris est tiré — : repris, hormis
     // l'exemple de « On te montre ».)
@@ -31867,7 +31902,11 @@
       pris.push(libres.shift());
     }
     const facilite = g => g.calculs.reduce((somme, c) => somme + difficulte(c), 0) / g.calculs.length;
-    pris.sort((a, b) => Number(rate(b)) - Number(rate(a)) || facilite(a) - facilite(b));
+    // (Lot « taper dans le dessin » : dans les étoiles revues, les signes
+    // d'abord en entiers, les décimaux à la fin — « −28 ÷ (−7) » avant
+    // « −2,5 ÷ (−0,5) ».)
+    const decimal = g => (LECON_A_REFAIRE.has(cleNiveau) && g.calculs.every(c => /\d,\d/.test(c.texte)) ? 1 : 0);
+    pris.sort((a, b) => Number(rate(b)) - Number(rate(a)) || decimal(a) - decimal(b) || facilite(a) - facilite(b));
     return pris.map(g => {
       const calculs = melanger(rng, g.calculs.slice());
       // (Un cas d'un seul calcul — un fait par cœur dans un seul sens — se
