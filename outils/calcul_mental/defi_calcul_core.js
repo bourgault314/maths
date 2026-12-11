@@ -13967,6 +13967,9 @@
     for (let k = 0; k <= n; k += 1) dessins.push(f9FlechesToutes(calcul, {faits: k, verts: k ? [k - 1] : []}));
     dessins.push(f9FlechesToutes(calcul, {faits: n, verts: [], total: true}));
     const premier = Array.from({length: n + 1}, (_, k) => f9FlechesToutes(calcul, {faits: k}));
+    // (Lot « taper dans le dessin », 2e partie, choix de Gwenaël du 11/12 :
+    // on tape le numérateur dans la fraction du dessin.)
+    if (unePlaceParEtape(etapes)) return Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins.map(aTaper)), premier: Object.freeze(premier.map(aTaper)), revele: f9FlechesToutes(calcul, {revele: true}), tape: true});
     return Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele: f9FlechesToutes(calcul, {revele: true})});
   }
   const f9Dessin = (calcul, revele) => (f9Conversion(calcul).length > 1 ? f9FlechesToutes(calcul, revele ? {revele: true} : {}) : f9Fleches(calcul, revele ? {revele: true} : {}));

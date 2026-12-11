@@ -165,12 +165,14 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
   assert.ok(!textes(pc).includes("16"));
 });
 
-test("la page : une ligne « fil » ne se montre que quand elle se joue ; cache, copies du professeur, VERSION", () => {
+test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies du professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /if \(etape\.fil && \(revelees \|\| index !== serie\.etape\)\) return;/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261211-2/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261211-2/);
+  // (Lot « bande et fractions », planche 14 validée le 11/12 : une ligne
+  // « fil » faite reste écrite ; celles d'après n'arrivent qu'à leur tour.)
+  assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261211-3/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261211-3/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$/m);
 });
