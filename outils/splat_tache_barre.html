@@ -59,6 +59,7 @@
     #seedInput.seed-manual { color: #1e40af; font-style: normal; border-color: #93c5fd; background: #eff6ff; }
     .seed-status { margin-top: 3px; font-size: 11px; font-weight: 700; color: #94a3b8; }
     .seed-status.manual { color: #1e40af; }
+    .seed-status.planche { color: #1e40af; line-height: 1.3; }
     .seed-meta { margin-top: 3px; min-height: 18px; }
     .seed-meta .seed-status { margin-top: 0; }
     /* « Lien copié ! » prend deux secondes la place de « graine automatique ». */
@@ -969,7 +970,7 @@ const i18n = {
         exercise: "Exercice", mode_hidden: "Compléter le schéma en barres", mode_draw: "Dessiner les jetons", mode_mix: "Mélange",
         cherche: "On cherche", cherche_partie: "une partie", cherche_tout: "le tout", cherche_melange: "une partie ou le tout", cherche_rien: "les trois nombres · jusqu’à 20",
         groupes: "Jetons", groupes_vrac: "en vrac", groupes_5: "groupés par 5", groupes_melange: "mélange",
-        seed_section: "Graine", seed_label: "Graine", seed_status_auto: "graine automatique", seed_status_manual: "graine fixée", link_copied: "Lien copié\u00a0!", link_error: "Copie impossible",
+        seed_section: "Graine", seed_label: "Graine", seed_status_auto: "graine automatique", seed_status_manual: "graine fixée", seed_planche: "fiche composée", seed_status_planche: "Fiche composée carte par carte (livret). Changer un réglage ou «\u00a0Générer\u00a0»\u00a0: retour à une fiche ordinaire.", link_copied: "Lien copié\u00a0!", link_error: "Copie impossible",
         btn_mix: "GÉNÉRER", btn_print: "IMPRIMER"
     },
     en: {
@@ -982,7 +983,7 @@ const i18n = {
         exercise: "Exercise", mode_hidden: "Complete the bar model", mode_draw: "Draw Tokens", mode_mix: "Mix",
         cherche: "Unknown", cherche_partie: "a part", cherche_tout: "the whole", cherche_melange: "a part or the whole", cherche_rien: "all three numbers · up to 20",
         groupes: "Counters", groupes_vrac: "scattered", groupes_5: "in fives", groupes_melange: "mixed",
-        seed_section: "Seed", seed_label: "Seed", seed_status_auto: "automatic seed", seed_status_manual: "fixed seed", link_copied: "Link copied!", link_error: "Copy failed",
+        seed_section: "Seed", seed_label: "Seed", seed_status_auto: "automatic seed", seed_status_manual: "fixed seed", seed_planche: "composed sheet", seed_status_planche: "Sheet composed card by card (booklet). Changing a setting or “Generate” goes back to an ordinary sheet.", link_copied: "Link copied!", link_error: "Copy failed",
         btn_mix: "GENERATE", btn_print: "PRINT"
     }
 };
@@ -1036,6 +1037,87 @@ let carteSchemaDonne = 0;  /* ?donne=N : après les exemples, N cartes ont leur 
 let currentRand = Math.random;
 let shareFeedbackTimer = null;
 
+/* ===== Fiches « case par case » (Petit SPLAT! cycle 2, 11/12/2026, accord de Gwenaël sur planche) =====
+   Une fiche ordinaire = des réglages communs + UNE graine qui tire toutes les cartes à la suite :
+   impossible d'y choisir la carte 4 sans changer les autres (« 4 cartes jusqu'à 10 puis 4 jusqu'à
+   20 » : aucune graine sur 100 000). Une fiche composée = la LISTE de ses cartes dans l'adresse :
+       ?planche=10ct-3a.10cp-e.10cp-1x.10ct-0.20ct-bt.20cp-4z.20cp-3l.20ct-1c
+   Une carte = cible (10, 20, 30, 50, 100) + exercice (c compléter, d dessiner) + on cherche
+   (p une partie, t le tout, r les trois nombres) + [taches 1 à 6, absent = 1] + [g jetons groupés
+   par 5 | n sans jeton autour] + « - » + numéro de tirage (1 à 6 chiffres ou minuscules).
+   - La carte est tirée par createItem, INCHANGÉ, sur un hasard à elle : graine « planche|code ».
+     Une carte = son code : la même partout, et changer une carte ne change pas ses voisines.
+   - 8, 9 ou 12 cartes (les trois mises en page du classique). Liste fermée : au moindre écart,
+     toute la planche est ignorée et l'adresse se lit comme si « planche » n'y était pas.
+   - Réglage d'adresse seulement (livrets, QR, lien 🔗) : aucun menu. Les menus affichent ce qui
+     ressemble le plus à la fiche (la consigne s'en sert) ; changer un réglage ou « Générer »
+     quitte la planche et redonne une fiche ordinaire.
+   - Une adresse SANS planche ne passe par rien de tout ceci (test d'identité du chantier).
+   - Un code publié dans un livret est figé comme une graine : la grammaire ne fait que grandir. */
+let planche = null;      /* null, ou la liste des cartes lues dans l'adresse */
+let plancheTexte = '';   /* le texte exact de ?planche= (il repart tel quel dans le QR et le lien) */
+let plancheNeuve = false; /* vrai entre la lecture de l'adresse et le premier tirage (voir startGen) */
+const PLANCHE_CARTE = /^(10|20|30|50|100)([cd])([ptr])([1-6])?([gn])?-([0-9a-z]{1,6})$/;
+const PLANCHE_GRILLES = { 8: '2x4', 9: '3x3', 12: '3x4' };
+function lirePlanche(texte) {
+    if (typeof texte !== 'string' || texte.length > 200) return null;
+    const codes = texte.split('.');
+    if (!PLANCHE_GRILLES[codes.length]) return null;
+    const cartes = [];
+    for (const code of codes) {
+        const m = PLANCHE_CARTE.exec(code);
+        if (!m) return null;
+        const carte = {
+            code,
+            cible: parseInt(m[1], 10),
+            exercice: m[2] === 'd' ? 'construct' : 'find_hidden',
+            cherche: { p: 'partie', t: 'tout', r: 'rien' }[m[3]],
+            taches: m[4] || '1',
+            groupes: m[5] === 'g',
+            sansJetons: m[5] === 'n'
+        };
+        /* « les trois nombres » : cartes à compléter, jusqu'à 20 (comme le menu) ; jetons groupés
+           ou retirés : seulement là où l'élève voit des jetons posés, donc pas sur « dessiner » */
+        if (carte.cherche === 'rien' && (carte.cible > 20 || carte.exercice !== 'find_hidden')) return null;
+        if (m[5] && carte.exercice !== 'find_hidden') return null;
+        cartes.push(carte);
+    }
+    return cartes;
+}
+/* Les menus prennent ce qui ressemble le plus à la planche : la consigne, le crayon et la note
+   « plusieurs taches » se calculent comme pour une fiche ordinaire, sans code à part. */
+function plancheVersMenus() {
+    const partout = (lire, v) => planche.every(c => lire(c) === v);
+    const unSeul = lire => planche.every(c => lire(c) === lire(planche[0])) ? lire(planche[0]) : null;
+    setSelectValue('gridSize', PLANCHE_GRILLES[planche.length]);
+    setSelectValue('targetVal', String(Math.max(...planche.map(c => c.cible))));
+    const taches = unSeul(c => c.taches);
+    setSelectValue('splatMode', taches && ['1', '2', '3'].includes(taches) ? taches : 'mix');
+    setSelectValue('gameMode', unSeul(c => c.exercice) || 'mix');
+    setSelectValue('chercheMode', unSeul(c => c.cherche) || 'melange');
+    setSelectValue('groupesMode', partout(c => c.groupes, true) ? '5' : partout(c => c.groupes, false) ? 'vrac' : 'melange');
+    const ja = document.getElementById('jetonsAutour');
+    if (ja) ja.checked = true;   /* « sans jeton autour » est porté carte par carte (n) */
+    sansJetonsNombre = 0;
+}
+function plancheTirer() {
+    return planche.map(c => {
+        currentRand = mulberry32(hashSeed('planche|' + c.code));
+        const item = createItem(c.exercice, c.cible, c.taches);
+        if (c.sansJetons) retirerJetonsSiBesoin(item, true);
+        if (c.cherche !== 'partie') item.cherche = c.cherche;
+        if (c.groupes && item.visible > 0) item.groupes5 = true;
+        return item;
+    });
+}
+function quitterPlanche() {
+    planche = null;
+    plancheTexte = '';
+    const input = document.getElementById('seedInput');
+    if (input) input.removeAttribute('placeholder');
+    seedMode = input && input.value.trim() ? 'manual' : 'auto';
+}
+
 function hashSeed(seed) {
     let h = 2166136261 >>> 0;
     const str = String(seed);
@@ -1069,6 +1151,16 @@ function updateSeedUI() {
     if (!input || !status) return;
 
     const dict = i18n[currentLang] || i18n.fr;
+    status.classList.toggle('planche', !!planche);
+    if (planche) {
+        /* fiche composée : pas de graine ; la ligne dit comment revenir à une fiche ordinaire */
+        input.setAttribute('placeholder', dict.seed_planche);
+        input.classList.add('seed-auto');
+        input.classList.remove('seed-manual');
+        status.classList.remove('manual');
+        if (!shareFeedbackTimer) status.innerText = dict.seed_status_planche;
+        return;
+    }
     input.classList.toggle('seed-auto', seedMode === 'auto');
     input.classList.toggle('seed-manual', seedMode === 'manual');
     status.classList.toggle('manual', seedMode === 'manual');
@@ -1131,11 +1223,16 @@ function readBooleanParam(params, name, fallback) {
 
 function loadSharedConfiguration() {
     const params = new URLSearchParams(window.location.search);
-    const sharedNames = ['seed', 'support', 'grid', 'problem', 'target', 'splats', 'exercise', 'cherche', 'level', 'ops', 'kmax', 'vocab', 'structure', 'given', 'correction', 'rv', 'diagram', 'scale', 'espace', 'jetons', 'sansjetons', 'exemple', 'donne', 'reponse', 'title', 'parcours'];
+    const sharedNames = ['planche', 'seed', 'support', 'grid', 'problem', 'target', 'splats', 'exercise', 'cherche', 'level', 'ops', 'kmax', 'vocab', 'structure', 'given', 'correction', 'rv', 'diagram', 'scale', 'espace', 'jetons', 'sansjetons', 'exemple', 'donne', 'reponse', 'title', 'parcours'];
     if (!sharedNames.some(name => params.has(name))) return false;
 
+    /* fiche composée case par case : lue d'abord, elle remplace graine et réglages de contenu */
+    planche = lirePlanche(params.get('planche'));
+    plancheTexte = planche ? params.get('planche') : '';
+    plancheNeuve = !!planche;
+
     const seed = params.get('seed');
-    if (seed && seed.trim() && seed.trim().length <= 128) {
+    if (!planche && seed && seed.trim() && seed.trim().length <= 128) {
         const input = document.getElementById('seedInput');
         seedMode = 'manual';
         activeSeed = seed.trim();
@@ -1145,7 +1242,7 @@ function loadSharedConfiguration() {
     setSelectValue('supportMode', params.get('support'));
     parcoursId = (params.get('parcours') || '').slice(0, 64);
     if (params.get('support') === 'eleve') document.body.classList.add('eleve-lien');
-    setSelectValue('problemType', params.get('problem'));
+    setSelectValue('problemType', planche ? 'classic' : params.get('problem'));
     updateProblemTypeUI();
     setSelectValue('gridSize', params.get('grid'));
     setSelectValue('targetVal', params.get('target'));
@@ -1167,6 +1264,7 @@ function loadSharedConfiguration() {
     if (jetonsAutour) jetonsAutour.checked = readBooleanParam(params, 'jetons', true);
     const sj = parseInt(params.get('sansjetons') || '0', 10);
     sansJetonsNombre = problemType === 'classic' && sj > 0 ? Math.min(sj, 12) : 0;
+    if (planche) plancheVersMenus();
     const ex = parseInt(params.get('exemple') || '0', 10);
     carteExemple = problemType === 'classic' && ex > 0 ? Math.min(ex, 12) : 0;
     ligneReponse = problemType === 'classic' && params.get('reponse') === '1';
@@ -1241,6 +1339,12 @@ function buildShareUrl() {
         if (title) params.set('title', title);
     }
 
+    if (planche) {
+        /* fiche composée : la liste des cartes remplace la graine et les réglages de contenu */
+        ['seed', 'grid', 'problem', 'target', 'splats', 'exercise', 'cherche', 'groupes', 'jetons', 'sansjetons'].forEach(k => params.delete(k));
+        params.set('planche', plancheTexte);
+    }
+
     url.search = params.toString();
     url.hash = '';
     return url.toString();
@@ -1259,6 +1363,15 @@ const QR_FICHE_ACTIF = new URLSearchParams(window.location.search).get('qr') !==
 function adresseEleveFiche(origine) {
     const url = new URL('/splat/petit/', origine);
     const params = new URLSearchParams();
+    if (planche) {
+        /* fiche composée : une adresse courte, les cartes dans l'ordre de la feuille */
+        params.set('support', 'eleve');
+        params.set('planche', plancheTexte);
+        if (document.getElementById('espaceSchema').checked) params.set('espace', '1');
+        if (parcoursId) params.set('parcours', parcoursId);
+        url.search = params.toString();
+        return url.toString();
+    }
     params.set('support', 'eleve');
     params.set('problem', 'classic');
     params.set('target', document.getElementById('targetVal').value);
@@ -1540,7 +1653,19 @@ function toggleRV(btn) {
 }
 
 function startGen() {
-  prepareSeedForGeneration();
+  /* Fiche composée (planche=) : gardée seulement pour le premier tirage, celui que l'adresse
+     demande. Tout autre appel vient d'un réglage, de la graine, du dé ou de « Générer » : on
+     revient à une fiche ordinaire. */
+  if (planche && !plancheNeuve) quitterPlanche();
+  plancheNeuve = false;
+  if (planche) {
+      /* pas de graine : la liste des cartes en tient lieu, jusque dans l'empreinte de la série
+         (eleveSignatureSerie), qui ne ressemble donc à aucune empreinte à graine */
+      activeSeed = 'planche|' + plancheTexte;
+      updateSeedUI();
+  } else {
+      prepareSeedForGeneration();
+  }
   updateProblemTypeUI();
   limiterTroisNombres();
 
@@ -1563,6 +1688,13 @@ function startGen() {
   eleveResultats = [];
   eleveVues = 0;
   const totalItems = cols * rows;
+
+  if (planche) {
+      /* chaque carte sur son propre hasard ; ni graine, ni tirages à part */
+      state = plancheTirer();
+      renderPages();
+      return;
+  }
 
   const sansJetons = !jetonsAutourCoche();
   for(let i=0; i<totalItems; i++) {

@@ -254,6 +254,8 @@ export const RECETTES = [
   { fichier: "tests/petit-splat-on-cherche-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html"] },
   { fichier: "tests/petit-splat-groupes-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html"] },
   { fichier: "tests/petit-splat-crayon-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html"] },
+  // Fiches « case par case » (?planche=…, 11/12/2026) : chaque carte avec ses réglages, un seul QR qui rejoue la planche.
+  { fichier: "tests/petit-splat-planche-regression.cjs", appli: "petit-splat", besoin: ["playwright"], serveur: true, garde: ["outils/splat_tache_barre.html"] },
 
   { fichier: "tests/axelle-games-regression.cjs", appli: "axelle", besoin: ["playwright"], garde: AXELLE },
   { fichier: "tests/axelle-j2-regression.cjs", appli: "axelle", besoin: ["playwright"], garde: AXELLE },
