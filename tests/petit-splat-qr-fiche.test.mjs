@@ -36,6 +36,8 @@ function adresse(reglages, origine = "https://mathsgo.re") {
     // 26/09/2026 : jetons=0 et sansjetons=N (livrets « je dessine le schéma ») suivent dans le QR
     jetonsAutourCoche: () => reglages.jetons !== "0",
     sansJetonsNombre: reglages.sansjetons || 0,
+    // 11/12/2026 : fiches « case par case » — ici, une fiche ordinaire (tests/petit-splat-planche.test.mjs pour les autres)
+    planche: null, plancheTexte: "",
   });
   vm.runInContext(morceau("const QR_SITE", "function ajouterQrFiche(") +
     "globalThis.__r = { url: adresseEleveFiche(" + JSON.stringify(origine) + "), actif: QR_FICHE_ACTIF };", ctx);
