@@ -159,6 +159,9 @@ html.js .panneau[hidden]{display:none}
 .liv .prof-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .liv .prof-ligne .nom{flex:1 1 118px;font-size:13.5px;font-weight:700;color:#334155;line-height:1.2}
 .liv .prof-ligne .nom small{font-weight:600;color:#64748b}
+/* « Projeter une fiche » (livrets cycle 2, 11/12/2026) : le titre au-dessus, les six numéros sur UNE rangée égale */
+.liv .prof-ligne.projeter .nom{flex-basis:100%}
+.liv .prof-ligne.projeter .lien-prof.num{flex:1 1 0;min-width:0;padding-left:0;padding-right:0}
 .liv .lien-prof{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:58px;text-align:center;
   text-decoration:none;font-weight:700;font-size:13.5px;border-radius:999px;padding:8px 11px;
   border:1px dashed #9aa9bb;background:transparent;color:#475569;white-space:nowrap}
@@ -287,6 +290,7 @@ footer a{font-weight:700}
     <div class="series-choix" role="group" aria-label="Choisir la série de livrets">
       <button type="button" data-serie="complete" aria-pressed="true">Je complète le schéma</button>
       <button type="button" data-serie="schema" aria-pressed="false">Je fais le schéma en barres</button>
+      <button type="button" data-serie="cycle2" aria-pressed="false">Cycle 2</button>
     </div>
     <div class="serie" data-serie="complete">
     <h3 class="partie">Je complète le schéma <span>les fiches 1 à 6</span></h3>
@@ -418,6 +422,72 @@ footer a{font-weight:700}
                 <div class="prof-ligne"><span class="nom">Le livret corrigé</span>
                   <a class="lien-prof" href="/outils/livret_petit_splat_dessin_expert_correction.pdf" target="_blank" rel="noopener" title="Livret corrigé Je fais le schéma en barres, Expert (PDF, 8 pages)">PDF</a>
                   <a class="lien-prof" href="/outils/livret_petit_splat_dessin_expert_correction_a_plier.pdf" target="_blank" rel="noopener" title="Livret corrigé Je fais le schéma en barres, Expert, à plier">à plier</a></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </article>
+
+    </div>
+    </div>
+    <div class="serie" data-serie="cycle2">
+    <h3 class="partie">Cycle 2 <span>le tout et les parties, jusqu'à 20 jetons</span></h3>
+    <div class="grille">
+
+      <article class="liv">
+        <a class="couv-lien" href="/outils/livret_petit_splat_cycle2.pdf" target="_blank" rel="noopener" title="Voir le livret 1 Cycle 2 (PDF, 8 pages)">
+          <img class="couv" src="/assets/img/thumbnails/splat/livret-petit-splat-cycle2.png?v=1" alt="Couverture du livret 1 Petit SPLAT! Cycle 2" loading="lazy">
+        </a>
+        <div class="corps">
+          <div class="titre"><h3>Livret 1</h3><span class="plage">une tache, jusqu'à 20</span></div>
+          <div class="liens">
+            <a class="lien" href="/outils/livret_petit_splat_cycle2.pdf" target="_blank" rel="noopener">📕 PDF · 8 pages</a>
+            <a class="lien a3" href="/outils/livret_petit_splat_cycle2_a_plier.pdf" target="_blank" rel="noopener">🖨️ Livret à plier</a>
+            <details class="prof">
+              <summary>✅ Le corrigé</summary>
+              <div class="prof-corps">
+                <div class="prof-ligne"><span class="nom">Le livret corrigé</span>
+                  <a class="lien-prof" href="/outils/livret_petit_splat_cycle2_correction.pdf" target="_blank" rel="noopener" title="Livret 1 Cycle 2 corrigé (PDF, 8 pages)">PDF</a>
+                  <a class="lien-prof" href="/outils/livret_petit_splat_cycle2_correction_a_plier.pdf" target="_blank" rel="noopener" title="Livret 1 Cycle 2 corrigé, à plier">à plier</a></div>
+                <!-- Projeter une fiche (11/12/2026, choix de Gwenaël) : les livrets cycle 2 n'ont pas de
+                     monde sur la carte des mondes ; chaque bouton ouvre la projection des 8 cartes de la fiche -->
+                <div class="prof-ligne projeter"><span class="nom">Projeter une fiche</span>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;problem=classic&amp;target=10&amp;splats=1&amp;exercise=find_hidden&amp;seed=2104998&amp;grid=2x4&amp;cherche=rien" target="_blank" rel="noopener" title="Projeter la fiche 1 — Tout se voit">1</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;problem=classic&amp;target=10&amp;splats=1&amp;exercise=find_hidden&amp;seed=2204637&amp;grid=2x4&amp;cherche=tout" target="_blank" rel="noopener" title="Projeter la fiche 2 — Je cherche le tout">2</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;problem=classic&amp;target=10&amp;splats=1&amp;exercise=find_hidden&amp;seed=2301184&amp;grid=2x4" target="_blank" rel="noopener" title="Projeter la fiche 3 — Je cherche les jetons cachés">3</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=10ct-3k.10cp-1x.10cp-2.10ct-33.20cp-1q.20ct-87.20ct-2b.20cp-fi" target="_blank" rel="noopener" title="Projeter la fiche 4 — Mélange !">4</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;problem=classic&amp;target=20&amp;splats=1&amp;exercise=construct&amp;seed=2501788&amp;grid=2x4&amp;cherche=melange" target="_blank" rel="noopener" title="Projeter la fiche 5 — Je dessine les jetons">5</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;problem=classic&amp;target=20&amp;splats=1&amp;exercise=mix&amp;seed=26002660&amp;grid=2x4&amp;cherche=melange" target="_blank" rel="noopener" title="Projeter la fiche 6 — Grand mélange !">6</a></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </article>
+
+      <article class="liv">
+        <a class="couv-lien" href="/outils/livret_petit_splat_cycle2_livret2.pdf" target="_blank" rel="noopener" title="Voir le livret 2 Cycle 2 (PDF, 8 pages)">
+          <img class="couv" src="/assets/img/thumbnails/splat/livret-petit-splat-cycle2-livret2.png?v=1" alt="Couverture du livret 2 Petit SPLAT! Cycle 2" loading="lazy">
+        </a>
+        <div class="corps">
+          <div class="titre"><h3>Livret 2</h3><span class="plage">paquets de 5, deux taches</span></div>
+          <div class="liens">
+            <a class="lien" href="/outils/livret_petit_splat_cycle2_livret2.pdf" target="_blank" rel="noopener">📗 PDF · 8 pages</a>
+            <a class="lien a3" href="/outils/livret_petit_splat_cycle2_livret2_a_plier.pdf" target="_blank" rel="noopener">🖨️ Livret à plier</a>
+            <details class="prof">
+              <summary>✅ Le corrigé</summary>
+              <div class="prof-corps">
+                <div class="prof-ligne"><span class="nom">Le livret corrigé</span>
+                  <a class="lien-prof" href="/outils/livret_petit_splat_cycle2_livret2_correction.pdf" target="_blank" rel="noopener" title="Livret 2 Cycle 2 corrigé (PDF, 8 pages)">PDF</a>
+                  <a class="lien-prof" href="/outils/livret_petit_splat_cycle2_livret2_correction_a_plier.pdf" target="_blank" rel="noopener" title="Livret 2 Cycle 2 corrigé, à plier">à plier</a></div>
+                <!-- Projeter une fiche (11/12/2026, choix de Gwenaël) : les livrets cycle 2 n'ont pas de
+                     monde sur la carte des mondes ; chaque bouton ouvre la projection des 8 cartes de la fiche -->
+                <div class="prof-ligne projeter"><span class="nom">Projeter une fiche</span>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20crg-w.20crg-7t.20crg-9r.20crg-28.20crg-9j.20crg-2o.20crg-1w.20crg-1d" target="_blank" rel="noopener" title="Projeter la fiche 1 — Tout se voit">1</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20ctg-78.20ctg-l6.20cpg-2.20cpg-2q.20cpg-22.20ctg-6z.20cpg-2z.20ctg-4l" target="_blank" rel="noopener" title="Projeter la fiche 2 — Le tout ou les jetons cachés">2</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20dt-5l.20dp-1c9.20dt-1j.20dp-102.20dp-2o.20dt-g6.20dp-bc.20dt-5b" target="_blank" rel="noopener" title="Projeter la fiche 3 — Je dessine les jetons">3</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20ct2n-0.20cp2n-3.20ct2n-4.20cp2n-0.20ct2g-22.20ct2g-dc.20ct2g-15.20ct2g-o&amp;espace=1" target="_blank" rel="noopener" title="Projeter la fiche 4 — Deux taches : doubles et moitiés">4</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20cp2g-19.20ct2g-70.20cp2g-3r.20cp2g-2x.20ct2g-4g.20cp2g-r.20ct2g-i.20cp2g-1v&amp;espace=1" target="_blank" rel="noopener" title="Projeter la fiche 5 — Deux taches : les jetons cachés">5</a>
+                  <a class="lien-prof num" href="/splat/petit/?support=projeter&amp;planche=20cpg-4p.20ct-31.20dt-g3.20cp2g-j.20ct-1u.20dp-7y.20ct2-3e.20cp2g-1t&amp;espace=1" target="_blank" rel="noopener" title="Projeter la fiche 6 — Grand mélange !">6</a></div>
               </div>
             </details>
           </div>

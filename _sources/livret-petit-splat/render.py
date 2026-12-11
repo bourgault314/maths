@@ -161,7 +161,10 @@ def reglages(f):
     return ((f"&grid={f['grid']}" if f.get("grid") else "")
             + ("&espace=1" if f.get("espace") else "")
             + (f"&jetons={f['jetons']}" if f.get("jetons") else "")
-            + (f"&sansjetons={f['sansjetons']}" if f.get("sansjetons") else ""))
+            + (f"&sansjetons={f['sansjetons']}" if f.get("sansjetons") else "")
+            # « On cherche » (Petit SPLAT! cycle 2, lot C, 10/12/2026) : écrit seulement hors
+            # « une partie », comme l'outil — les adresses des six autres livrets ne bougent pas.
+            + (f"&cherche={f['cherche']}" if f.get("cherche") not in (None, "partie") else ""))
 
 def niveau_url(target, splats, exercise="mix"):
     return f"{SITE}/splat/petit/?support=eleve&problem=classic&target={target}&splats={splats}&exercise={exercise}"
@@ -267,17 +270,142 @@ NIVEAUX["dessin_expert"] = dict(NIVEAUX["expert"], **_DESSIN,
          ("Réviser · 1 tache", "Une seule tache, jusqu'à 50 jetons.",   niveau_url(50, "1"),   "niveau-3.png"),
          ("Réviser · 2 à 6 taches", "De 2 à 6 taches, jusqu'à 50 jetons.", niveau_url(50, "mix"), "niveau-4.png")],)
 
+# ---------------------------------------------------------------------------
+# LIVRET « PETIT SPLAT! · CYCLE 2 » (lot C du chantier Petit SPLAT! cycle 2, 10/12/2026).
+# Demande d'Hélène (plan maths, cycle 2) : chercher aussi le TOUT. Les six autres livrets ne
+# bougent pas. Progression (brouillon de Gwenaël du 10/12, fiches 2 et 3 dans l'ordre proposé
+# par Claude — le tout d'abord, la case grise reste remplie comme à la fiche 1) :
+#   1 Tout se voit (les trois nombres, tache transparente), jusqu'à 10
+#   2 Je cherche le tout, jusqu'à 10
+#   3 Je cherche les jetons cachés, jusqu'à 10 (2 ou 3 compléments à 10)
+#   4 Mélange le tout / les cachés, jusqu'à 20 (les 2 premières cartes ≤ 10, puis on monte)
+#   5 Je dessine les jetons (total donné, ou je trouve le tout), jusqu'à 20
+#   6 Grand mélange : compléter OU dessiner, le tout OU les cachés, jusqu'à 20
+# 11/12/2026 (DECISIONS-livrets-cycle2.md + choix de Gwenaël) : « Deux taches » quitte le livret 1
+# pour le livret 2 ; fiches 1, 2, 3, 5 gardent leurs graines ; 4 et 6 triées de nouveau.
+# 8 grosses cartes par fiche (grid=2x4) ; PAS de jetons groupés par 5 (choix de Gwenaël du
+# 10/12) ; au plus 10 jetons posés à compter ou à dessiner sur une carte : jusqu'à 20, les
+# grands nombres sont sous la tache. Graines triées par tri_graines_cycle2.py (règles en tête).
+# Pas de parcours= dans les QR : le livret n'a pas de monde sur la carte des mondes.
+def niveau_url_c2(target, splats, exercise="find_hidden", cherche="melange"):
+    return niveau_url(target, splats, exercise) + f"&cherche={cherche}"
+
+# FICHES COMPOSÉES CARTE PAR CARTE (11/12/2026, après la PR #1426) : une fiche porte soit sa
+# graine (graine="…", réglages communs), soit la LISTE de ses cartes (planche="10ct-3k.…", voir
+# la grammaire dans outils/splat_tache_barre.html). Une fiche à planche n'a ni graine ni réglages
+# de contenu dans ses adresses : chaque carte porte les siens. Les fiches 1, 2, 3, 5, 6 gardent les
+# graines du 11/12 ; la fiche 4 est composée (4 cartes jusqu'à 10, puis 4 jusqu'à 20 : liste
+# validée par Gwenaël le 11/12/2026 au soir). UN CODE DE CARTE PUBLIÉ EST FIGÉ POUR TOUJOURS.
+FICHES_CYCLE2 = [
+    dict(n=1, t="Tout se voit",                  target=10, splats="1", ex="find_hidden", cherche="rien",    grid="2x4", graine="2104998"),
+    dict(n=2, t="Je cherche le tout",            target=10, splats="1", ex="find_hidden", cherche="tout",    grid="2x4", graine="2204637"),
+    dict(n=3, t="Je cherche les jetons cachés",  target=10, splats="1", ex="find_hidden", cherche="partie",  grid="2x4", graine="2301184"),
+    dict(n=4, t="Mélange !",                     target=20, splats="1", ex="find_hidden", cherche="melange", grid="2x4",
+         planche="10ct-3k.10cp-1x.10cp-2.10ct-33.20cp-1q.20ct-87.20ct-2b.20cp-fi"),
+    dict(n=5, t="Je dessine les jetons",         target=20, splats="1", ex="construct",   cherche="melange", grid="2x4", graine="2501788"),
+    dict(n=6, t="Grand mélange !",               target=20, splats="1", ex="mix",         cherche="melange", grid="2x4", graine="26002660"),
+]
+NIVEAUX["cycle2"] = dict(
+    target=20,                     # cible du livret ; chaque fiche a la sienne (target=10 ou 20)
+    fiches=FICHES_CYCLE2,
+    sortie="livret_petit_splat_cycle2",
+    qr="qr/cycle2",
+    sans_parcours=True,
+    # pas de graines={…} : chaque fiche porte sa graine ou sa planche (FICHES_CYCLE2)
+    sur="Mon livret 1 · Cycle 2",   # « 1 » ajouté le 11/12/2026 (choix de Gwenaël), avec le livret 2
+    accroche="Le tout, les parties…<br>jusqu'à 20 jetons&nbsp;!",
+    exemple=dict(splats="1", vis=(4, 6), hp=(3, 4), total=8, target=10),
+    regle_couv="Sur certaines cartes, tu cherches les jetons <b>cachés</b>&nbsp;; sur d'autres, "
+               "le nombre de jetons <b>en tout</b>.",
+    dos=[("Jusqu'à 10",   "Une tache&nbsp;: le tout ou les jetons cachés.",      niveau_url_c2(10, "1"),   "niveau-1.png"),
+         ("Jusqu'à 20",   "Une tache, jusqu'à 20 jetons.",                       niveau_url_c2(20, "1"),   "niveau-2.png"),
+         ("Je dessine",   "Je dessine les jetons, jusqu'à 20.",                  niveau_url_c2(20, "1", "construct"), "niveau-3.png"),
+         ("Grand mélange", "Je complète ou je dessine, jusqu'à 20.",            niveau_url_c2(20, "1", "mix"), "niveau-4.png")],
+    dos_suite=("La suite du voyage",
+               "Tu as fini ce livret&nbsp;? Passe au livret&nbsp;2&nbsp;: jusqu'à 20, jetons par paquets de 5, et deux taches."),
+    lien_suite=f"{SITE}/outils/livrets_splat.html",   # le QR de « La suite » : la page des livrets
+    dos_lex=[None, None,
+             "La tache cache des jetons. Parfois, on cherche <b>combien elle en cache</b>&nbsp;; "
+             "parfois, on cherche le <b>total</b>."],
+)
+
+def graine_de(niv, f):
+    """La graine d'une fiche ordinaire : celle de la fiche (livret cycle 2), sinon celle du livret."""
+    return f["graine"] if f.get("graine") else niv["graines"][f["n"]]
+
+def contenu(niv, f):
+    """Ce qui fixe les cartes d'une fiche, commun à la fiche imprimée et à son QR.
+    Fiche composée : la planche seule (+ espace=1, réglage de dessin, pas de contenu) — c'est
+    ce que l'outil met lui-même dans son QR. Fiche ordinaire : les réglages + la graine, comme
+    avant (les adresses des six autres livrets ne changent pas d'un caractère)."""
+    if f.get("planche"):
+        return f"&planche={f['planche']}" + ("&espace=1" if f.get("espace") else "")
+    return (f"&problem=classic&target={f.get('target', niv['target'])}"
+            f"&splats={f['splats']}&exercise={f['ex']}&seed={graine_de(niv, f)}"
+            + reglages(f))
+
+# ---------------------------------------------------------------------------
+# LIVRET 2 « PETIT SPLAT! · CYCLE 2 » (11/12/2026) — jusqu'à 20, jetons groupés par 5, puis deux
+# taches (DECISIONS-livrets-cycle2.md). Les 6 fiches sont COMPOSÉES carte par carte : 48 codes
+# validés par Gwenaël le 11/12/2026 au soir (liste et analyse : lot-C\livret2-a-valider.txt).
+# Les paquets de 5 restent séparés (décision n° 6 annulée le 11/12) ; deux cartes en vrac au
+# grand mélange (2 et 7), dont la 2, à côté de la 1 : 13 jetons groupés, puis 13 en vrac.
+# Bande « espace sous le schéma » : fiches 4, 5 et 6 (règle du Monde 1 : plusieurs taches à compléter).
+# Fiche 3 : « Tu peux dessiner les jetons par paquets de 5. » ajouté au rendu, sur le papier
+# seulement (choix de Gwenaël du 11/12/2026 ; l'appli ne change pas).
+# UN CODE DE CARTE PUBLIÉ EST FIGÉ POUR TOUJOURS.
+FICHES_CYCLE2_L2 = [
+    dict(n=1, t="Tout se voit", splats="1", ex="find_hidden",
+         planche="20crg-w.20crg-7t.20crg-9r.20crg-28.20crg-9j.20crg-2o.20crg-1w.20crg-1d"),
+    # Bande « espace sous le schéma » (11/12/2026, 21 h 45, choix de Gwenaël) : la règle du Monde 1,
+    # « plusieurs taches à compléter → bande » : fiches 4, 5 et 6 (les deux taches y sont aussi dessinées
+    # plus grandes). Fiches 1, 2, 3 (une tache) : grand schéma.
+    dict(n=2, t="Le tout ou les jetons cachés", splats="1", ex="find_hidden",
+         planche="20ctg-78.20ctg-l6.20cpg-2.20cpg-2q.20cpg-22.20ctg-6z.20cpg-2z.20ctg-4l"),
+    dict(n=3, t="Je dessine les jetons", splats="1", ex="construct",
+         planche="20dt-5l.20dp-1c9.20dt-1j.20dp-102.20dp-2o.20dt-g6.20dp-bc.20dt-5b",
+         ajout_consigne="tu peux dessiner les jetons par paquets de 5."),
+    dict(n=4, t="Deux taches : doubles et moitiés", splats="2", ex="find_hidden", espace=True,
+         planche="20ct2n-0.20cp2n-3.20ct2n-4.20cp2n-0.20ct2g-22.20ct2g-dc.20ct2g-15.20ct2g-o"),
+    dict(n=5, t="Deux taches : les jetons cachés", splats="2", ex="find_hidden", espace=True,
+         planche="20cp2g-19.20ct2g-70.20cp2g-3r.20cp2g-2x.20ct2g-4g.20cp2g-r.20ct2g-i.20cp2g-1v"),
+    dict(n=6, t="Grand mélange !", splats="mix", ex="mix", espace=True,
+         planche="20cpg-4p.20ct-31.20dt-g3.20cp2g-j.20ct-1u.20dp-7y.20ct2-3e.20cp2g-1t"),
+]
+def niveau_url_l2(splats, exercise="find_hidden", groupes=True):
+    return (niveau_url(20, splats, exercise) + "&cherche=melange" + ("&groupes=5" if groupes else ""))
+NIVEAUX["cycle2_livret2"] = dict(
+    target=20,
+    fiches=FICHES_CYCLE2_L2,
+    sortie="livret_petit_splat_cycle2_livret2",
+    qr="qr/cycle2-livret2",
+    sans_parcours=True,
+    sur="Mon livret 2 · Cycle 2",
+    accroche="Jusqu'à 20&nbsp;: les paquets de 5,<br>puis deux taches&nbsp;!",
+    exemple=dict(splats="2", vis=(5, 9), hp=(2, 4), total=13, target=20, groupes=True),
+    regle_couv="Les jetons sont souvent rangés par <b>paquets de 5</b>&nbsp;: compte de 5 en 5&nbsp;!",
+    dos=[("Jusqu'à 20",    "Une tache, jetons par paquets de 5.",       niveau_url_l2("1"),              "niveau-1.png"),
+         ("Je dessine",    "Je dessine les jetons, jusqu'à 20.",        niveau_url_l2("1", "construct", False), "niveau-2.png"),
+         ("Deux taches",   "Deux taches, jusqu'à 20 jetons.",           niveau_url_l2("2"),              "niveau-3.png"),
+         ("Trois taches",  "Pour aller plus loin&nbsp;: trois taches.",  niveau_url_l2("3"),              "niveau-4.png")],
+    dos_suite=("La suite du voyage",
+               "Tu as fini ce livret&nbsp;? Passe au livret du Monde&nbsp;1&nbsp;: de 2 à 6 taches."),
+    lien_suite=f"{SITE}/outils/livrets_splat.html",
+    dos_lex=[None,
+             "Les points bleus, ce sont les <b>jetons visibles</b>&nbsp;: on peut les compter, de 5 en 5.",
+             "Quand il y a plusieurs taches, elles cachent <b>le même nombre</b> de jetons."],
+)
+
 def lien_jeu(niv, f):
     """Le QR d'une fiche ouvre EXACTEMENT les mêmes 12 cartes en ligne.
     parcours=m1eN est gardé pour les trois livrets : valider une fiche plus dure
     gagne l'étoile du monde 1 (décision du 17/09/2026)."""
-    n = niv["graines"][f["n"]]
     # Fiches 4 et 5 : espace=1, l'élève retrouve à l'écran le dessin de sa feuille (lot 4,
     # 26/09/2026, « même image par le QR ») ; les nombres, eux, sont ceux de la graine.
-    return (f"{SITE}/splat/petit/?support=eleve&problem=classic&target={niv['target']}"
-            f"&splats={f['splats']}&exercise={f['ex']}&seed={n}"
-            + reglages(f)
-            + f"&parcours={f.get('parcours', 'm1e' + str(f['n']))}")
+    return (f"{SITE}/splat/petit/?support=eleve"
+            + contenu(niv, f)
+            # le livret cycle 2 n'a pas de monde sur la carte des mondes : pas de parcours=
+            + ("" if niv.get("sans_parcours") else f"&parcours={f.get('parcours', 'm1e' + str(f['n']))}"))
 
 LIEN_UNIVERS = f"{SITE}/outils/splat_univers.html"
 
@@ -371,6 +499,17 @@ CSS_PROF = """
 PIED_LIVRET = "mathsgo.re/splat · CC BY-NC-SA 4.0"
 PIED_CORRECTION = PIED_LIVRET + " · correction"
 
+# Une ligne de plus dans la consigne, sur le papier seulement (livret 2 cycle 2, fiche 3).
+JS_AJOUT_CONSIGNE = """(t) => {
+  const ins = document.querySelector('.activity-instruction');
+  if (!ins) return 'pas de bandeau de consigne';
+  const l = ins.querySelectorAll('.activity-instruction-line');
+  if (!l.length) return 'pas de ligne de consigne';
+  const d = document.createElement('div'); d.className = 'activity-instruction-line'; d.textContent = '- ' + t;
+  l[l.length - 1].after(d);
+  return 'ok';
+}"""
+
 JS_PIED = """(texte) => {
   const f = document.querySelector('.activity-footer');
   if (!f) return 'pas de pied de page';
@@ -423,6 +562,14 @@ JS_EXEMPLE = """([target, splatMode, visMin, visMax, hpMin, hpMax, totMin]) => {
   }
   return null;
 }"""
+
+# Livret 2 cycle 2 (11/12/2026) : le même exemple, mais ses jetons visibles rangés par paquets
+# de 5 comme sur les fiches (item.groupes5, réglage de dessin du lot B, le tirage ne change pas).
+# Fonction à part : l'exemple des autres livrets passe toujours par JS_EXEMPLE, inchangé.
+JS_EXEMPLE_GROUPES = JS_EXEMPLE.replace(
+    "return {svg: getSplatSvg(c, true, false, true)",
+    "if (c.visible > 0) c.groupes5 = true;\n    return {svg: getSplatSvg(c, true, false, true)")
+assert JS_EXEMPLE_GROUPES != JS_EXEMPLE
 
 # La règle des livrets « je dessine le schéma », sur la couverture, sous l'exemple : un
 # trait pointillé, puis le texte en bleu foncé (lisible en noir et blanc).
@@ -524,7 +671,8 @@ JS_COUV = """(d) => {
                       : ('la tache en cache une partie');
   set('.expl .intro',
       'Au total, il y a ' + e.total + ' jetons&nbsp;: ' + mot + '.' +
-      '<span>Ici les taches sont transparentes&nbsp;: on voit les jetons cachés. ' +
+      '<span>' + (e.n > 1 ? 'Ici les taches sont transparentes' : 'Ici la tache est transparente') +
+      '&nbsp;: on voit les jetons cachés. ' +
       (e.n > 1 ? 'Chaque tache en cache le <b>même nombre</b>. ' : '') +
       'Le schéma en barres représente la situation.</span>');
   set('.carte .tot', e.total);
@@ -580,6 +728,15 @@ JS_COUV = """(d) => {
   return 'ok';
 }"""
 
+# Livret cycle 2 : une phrase sous l'exemple de couverture (même trait pointillé que la règle
+# des livrets « Je fais le schéma en barres »).
+JS_REGLE_COUV = """(t) => {
+  const expl = document.querySelector('.expl');
+  if (!expl) return 'pas de bloc « Comment ça marche ? »';
+  expl.insertAdjacentHTML('beforeend', '<p class="regle">' + t + '</p>');
+  return 'ok';
+}"""
+
 JS_DOS = """(d) => {
   const box = document.querySelector('.niveaux');
   if (!box) return 'pas de bloc niveaux';
@@ -588,6 +745,21 @@ JS_DOS = """(d) => {
      '</span><span class="d">' + n[1] + '</span></div>').join('');
   const u = document.querySelector('.suite img');
   if (u) u.setAttribute('src', d.univers);
+  /* livret cycle 2 (lot C, 10/12/2026) : « La suite du voyage » et la 3e ligne du lexique */
+  if (d.suite) {
+    const s = document.querySelector('.suite div');
+    if (!s) return 'pas de bloc « suite »';
+    s.innerHTML = '<h3>' + d.suite[0] + '</h3><p>' + d.suite[1] + '</p>';
+  }
+  if (d.lex) {
+    const lis = document.querySelectorAll('.lex li');
+    if (lis.length !== 3) return 'lexique : ' + lis.length + ' lignes';
+    d.lex.forEach((t, i) => { if (t) lis[i].lastElementChild.innerHTML = t; });
+  }
+  if (d.intro) {
+    const i = document.querySelector('.encore .intro');
+    if (i) i.innerHTML = d.intro;
+  }
   return 'ok';
 }"""
 
@@ -603,7 +775,7 @@ def fabrique_qr(niv):
         q.make_image(fill_color="black", back_color="white").save(dossier / nom)
     for f in fiches_de(niv):
         ecrire(lien_jeu(niv, f), f"fiche{f['n']}.png")
-    ecrire(LIEN_UNIVERS, "univers.png")
+    ecrire(niv.get("lien_suite", LIEN_UNIVERS), "univers.png")   # livret cycle 2 : la page des livrets
     for _, _, url, nom in niv["dos"]:
         ecrire(url, nom)
 
@@ -630,7 +802,7 @@ async def pages(niv, tmp, correction=False):
             pg = await nav.new_page(viewport={"width": 794, "height": 1123})
             await pg.goto(f"{base}/outils/splat_tache_barre.html?support=print", wait_until="networkidle")
             await pg.wait_for_timeout(800)
-            exemple = await pg.evaluate(JS_EXEMPLE, [niv["target"], e["splats"],
+            exemple = await pg.evaluate(JS_EXEMPLE_GROUPES if e.get("groupes") else JS_EXEMPLE, [e.get("target", niv["target"]), e["splats"],
                                                      e["vis"][0], e["vis"][1],
                                                      e["hp"][0], e["hp"][1], e["total"]])
             await pg.close()
@@ -651,10 +823,14 @@ async def pages(niv, tmp, correction=False):
             for e in deux:
                 print(f"   exemple : {e['total']} = {e['visible']} + {e['n']} x {e['hp']}")
 
-        async def pdf(url, sortie, injecter=None, couv=None, dos=None, iremi=False):
+        async def pdf(url, sortie, injecter=None, couv=None, dos=None, iremi=False, ajout=None):
             pg = await nav.new_page(viewport={"width": 794, "height": 1123})
             await pg.goto(url, wait_until="networkidle")
             await pg.wait_for_timeout(1200)
+            if ajout:
+                r = await pg.evaluate(JS_AJOUT_CONSIGNE, ajout)
+                if r != "ok":
+                    raise SystemExit(f"consigne de {url} : {r}")
             if injecter:
                 if correction:
                     r = await pg.evaluate(JS_CORRIGE)
@@ -677,6 +853,11 @@ async def pages(niv, tmp, correction=False):
                 r = await pg.evaluate(JS_COUV, couv)
                 if r != "ok":
                     raise SystemExit(f"couverture : {r}")
+                if niv.get("regle_couv"):
+                    await pg.add_style_tag(content=CSS_REGLE)
+                    r = await pg.evaluate(JS_REGLE_COUV, niv["regle_couv"])
+                    if r != "ok":
+                        raise SystemExit(f"règle de couverture : {r}")
                 if niv.get("dessin"):
                     await pg.add_style_tag(content=CSS_REGLE + CSS_DEUX_EXEMPLES)
                     r = await pg.evaluate(JS_COUV_DESSIN, dict(niv["dessin"], ex=deux))
@@ -697,10 +878,8 @@ async def pages(niv, tmp, correction=False):
                     som=[f["t"].replace(" !", "&nbsp;!") for f in niv["fiches"]] if "fiches" in niv else None)
         await pdf(f"{base}{BASE_WEB}/couverture.html", tmp / "p1.pdf", couv=couv)
         for f in fiches_de(niv):
-            url = (f"{base}/outils/splat_tache_barre.html?support=print&problem=classic"
-                   f"&target={niv['target']}&splats={f['splats']}&exercise={f['ex']}"
-                   f"&seed={niv['graines'][f['n']]}"
-                   + reglages(f)
+            url = (f"{base}/outils/splat_tache_barre.html?support=print"
+                   + contenu(niv, f)
                    # le papier seulement : schéma à faire, « ? = …… » sous chaque carte, et
                    # aux fiches 1 et 2 le guidage (1 exemple résolu, 2 schémas donnés)
                    + ("&diagram=draw&reponse=1" if f.get("dessin") else "")
@@ -711,11 +890,17 @@ async def pages(niv, tmp, correction=False):
                    + "&title=" + quote(f"Fiche {f['n']} — {f['t']}")
                    + ("&correction=1&rv=0" if correction else ""))
             # la fiche N est la page N+1 du livret (la couverture est la page 1)
-            await pdf(url, tmp / f"p{f['n']+1}.pdf", injecter=f"{qrweb}/fiche{f['n']}.png")
+            await pdf(url, tmp / f"p{f['n']+1}.pdf", injecter=f"{qrweb}/fiche{f['n']}.png", ajout=f.get("ajout_consigne"))
             # la même fiche avec le logo de l'IREMI, pour le PDF page par page
-            await pdf(url, tmp / f"p{f['n']+1}_iremi.pdf", injecter=f"{qrweb}/fiche{f['n']}.png", iremi=True)
+            await pdf(url, tmp / f"p{f['n']+1}_iremi.pdf", injecter=f"{qrweb}/fiche{f['n']}.png", iremi=True,
+                      ajout=f.get("ajout_consigne"))
         dos = dict(niveaux=[[nom, desc, f"{qrweb}/{img}"] for nom, desc, _, img in niv["dos"]],
                    univers=f"{qrweb}/univers.png")
+        # livret cycle 2 : « La suite du voyage », lexique, intro — ajoutés seulement s'ils existent,
+        # pour que les six autres livrets envoient exactement les mêmes données qu'avant
+        for cle, champ in (("suite", "dos_suite"), ("lex", "dos_lex"), ("intro", "dos_intro")):
+            if niv.get(champ):
+                dos[cle] = niv[champ]
         await pdf(f"{base}{BASE_WEB}/dos.html", tmp / "p8.pdf", dos=dos)
         await nav.close()
 

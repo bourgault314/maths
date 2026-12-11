@@ -159,7 +159,9 @@ test("les 12 PDF existent, la page des livrets les montre dans une 2e rangée du
   const i1 = m1.indexOf('<h3 class="partie">Je complète le schéma');
   const i2 = m1.indexOf('<h3 class="partie">Je fais le schéma en barres');
   assert.ok(i1 > 0 && i2 > i1, "deux rangées : je complète, puis je dessine");
-  assert.equal((m1.slice(i2).match(/<article class="liv">/g) || []).length, 3);
+  // la série « Cycle 2 » (11/12/2026) vient après : on compte jusqu'à elle
+  const finSchema = m1.indexOf('<div class="serie" data-serie="cycle2">');
+  assert.equal((m1.slice(i2, finSchema > i2 ? finSchema : undefined).match(/<article class="liv">/g) || []).length, 3);
   // v=2 pour le Monde 1 : sa couverture dit « jusqu'à 30 jetons » depuis le 28/09/2026
   for (const [img, v] of [["livret-petit-splat-dessin", 2], ["livret-petit-splat-dessin-avance", 1], ["livret-petit-splat-dessin-expert", 1]]) {
     assert.ok(m1.includes(`/assets/img/thumbnails/splat/${img}.png?v=${v}`), img);
@@ -264,7 +266,8 @@ test("page des livrets : deux boutons choisissent la série du monde 1 (choix B)
   const a = m1.indexOf('<div class="serie" data-serie="complete">'), b = m1.indexOf('<div class="serie" data-serie="schema">');
   assert.ok(a > 0 && b > a, "deux séries, dans l'ordre");
   assert.equal((m1.slice(a, b).match(/<article class="liv">/g) || []).length, 3);
-  assert.equal((m1.slice(b).match(/<article class="liv">/g) || []).length, 3);
+  const c2 = m1.indexOf('<div class="serie" data-serie="cycle2">');   // 3e série (Cycle 2, 11/12/2026)
+  assert.equal((m1.slice(b, c2 > b ? c2 : undefined).match(/<article class="liv">/g) || []).length, 3);
   assert.match(page, /\.series-choix\{display:none\}\s*html\.js \.series-choix\{display:flex;/, "sans JavaScript, pas de boutons");
   assert.match(page, /html\.js \.serie > \.partie\{display:none\}/);
   assert.match(page, /s\.hidden = s\.dataset\.serie !== nom;/);
