@@ -154,6 +154,11 @@
     .tbi-mode .solution-dot { opacity: 0; }
     .tbi-mode.revealed .solution-dot { opacity: 1; }
 
+    /* crayon des cartes « à dessiner » d'un mélange cycle 2 (lot C, 11/12/2026) */
+    .crayon-dessin { position: absolute; left: 1.2mm; top: 1.2mm; width: 7.5mm; height: 7.5mm; line-height: 0; }
+    .crayon-dessin svg { width: 100%; height: 100%; display: block; }
+    .crayon-consigne { display: inline-block; width: 3.6mm; height: 3.6mm; vertical-align: -0.6mm; }
+    .crayon-consigne svg { width: 100%; height: 100%; display: block; }
     .part-splat { flex: 1; position: relative; border-bottom: 1px dashed #cbd5e1; margin-bottom: 5px; overflow: hidden; min-height: 0; }
     .grid.schema-a-faire .part-splat { border-bottom: 1.3px dashed #64748b; }
     /* 9 cases, « Schéma à tracer » (26/09/2026, Gwenaël : « il faut resserrer le haut pour
@@ -1674,6 +1679,17 @@ function appliquerGroupes() {
         if (groupe && c.mode === 'find_hidden' && c.visible > 0) c.groupes5 = true;
     });
 }
+/* Le CRAYON (Petit SPLAT! cycle 2, lot C, choix de Gwenaël du 11/12/2026 sur planche) : dans un
+   mélange imprimé (Exercice « Mélange »), rien ne distinguait une carte à dessiner d'une carte
+   « tout est caché ». Un petit crayon en haut à gauche des cartes à dessiner, et une ligne de la
+   consigne qui l'explique. Seulement avec les réglages du cycle 2 (« On cherche » autre qu'« une
+   partie ») : les fiches et livrets d'avant ne changent pas. Fiche imprimée seulement : dans le
+   jeu, chaque carte a déjà sa propre consigne. Dessin au trait, lisible en noir et blanc. */
+const CRAYON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4"/><path d="M5.2 15.4l3.4 3.4"/></svg>';
+function crayonMelange() {
+    const ex = document.getElementById('gameMode');
+    return !!ex && ex.value === 'mix' && getChercheMode() !== 'partie';
+}
 /* l'élève cherche le total (le tout) : les parties sont données, le total est « ? » */
 function chercheTout(item) { return !!item && item.cherche === 'tout'; }
 /* « rien : tout se voit » : la tache est transparente dès le départ */
@@ -2484,6 +2500,8 @@ function getInstructionHtml() {
         html = `<div class="activity-instruction-title">Pour chaque carte :</div>
                 <div class="activity-instruction-line">- observe les informations données,</div>
                 <div class="activity-instruction-line">- complète ce qui manque dans le dessin ou le schéma en barres.</div>`;
+        /* lot C cycle 2 : la ligne qui explique le crayon (voir crayonMelange) */
+        if (crayonMelange()) html += ligne(`<span class="crayon-consigne">${CRAYON_SVG}</span>\u00a0: dessine les jetons.`);
     } else {
         /* « Schéma à tracer » (26/09/2026, livrets « je dessine le schéma ») : le schéma n'est
            pas imprimé, la consigne dit donc de le dessiner. */
@@ -2745,6 +2763,8 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
            dévoile au clic, le corrigé l'écrit */
         if ((chercheTout(item) || toutSeVoit(item)) && !isCorrectionPage) displayBadge = isTBI ? `<span class="hidden-val">${item.total}</span>` : '';
         htmlContent += `<div class="total-badge">${displayBadge}</div>`;
+        if (!isTBI && item.mode === 'construct' && !item.kind && crayonMelange())
+            htmlContent += `<div class="crayon-dessin">${CRAYON_SVG}</div>`; /* lot C cycle 2 */
         
         splatPart.innerHTML = htmlContent;
         cell.appendChild(splatPart);
