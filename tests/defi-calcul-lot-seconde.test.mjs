@@ -89,8 +89,8 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles"
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261210-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261210-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261211-1/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
