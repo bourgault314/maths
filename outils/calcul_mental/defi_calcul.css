@@ -1671,6 +1671,11 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
 .dc-bandes-scene.dc-attente .dc-cible { animation: dc-battement 1.2s ease-in-out infinite; }
 @keyframes dc-battement { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .dc-bandes-scene.dc-attente .dc-cible { animation: none; } }
+/* Lot « bandes et croix » : les bandes qui viennent d'arriver s'entourent de
+   vert un instant, puis le vert s'efface (il ne reste plus jusqu'au bout). */
+.dc-bandes-scene .dc-bande-neuve { animation: dc-bande-neuve 1.6s ease-in forwards; }
+@keyframes dc-bande-neuve { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dc-bandes-scene .dc-bande-neuve { animation: none; } }
 
 /* Relecture 2 (08/11/2026) : au téléphone, le dessin de Je représente, de
    J'écris et de l'entraînement prend toute la place que le pavé et les

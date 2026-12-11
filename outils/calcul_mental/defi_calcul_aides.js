@@ -4228,7 +4228,10 @@
       const fond = p.enleve ? "#fff" : couleurBande(p.d === 1 ? p.de : p.d);
       s += `<rect data-piece="${i}" x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${fond}" stroke="${p.enleve ? FRACTIONS.enleve : "#111827"}" stroke-width="${p.enleve ? 2 : 1.4}"${p.enleve ? ' stroke-dasharray="6 4"' : ""}/>`;
       if (w >= 16) s += `<g pointer-events="none">${etiquetteSvg(x + w / 2, y + h / 2, p.d === 1 ? "1" : `1/${p.d}`, {taille: w < 26 ? 11 : w < 34 ? 13 : 16, encre: p.enleve ? FRACTIONS.enleve : encreBande(p.d === 1 ? p.de : p.d)})}</g>`;
-      if (p.neuf && !p.enleve) s += `<rect x="${(x + 1.6).toFixed(2)}" y="${y + 1.6}" width="${Math.max(0, w - 3.2).toFixed(2)}" height="${h - 3.2}" fill="none" stroke="${FRACTIONS.trouve}" stroke-width="3" pointer-events="none"/>`;
+      // Les bandes qui viennent d'arriver : un éclair vert qui s'efface
+      // (lot « bandes et croix ») — jamais quand c'est fini, et l'outil
+      // l'oublie aussitôt dessiné (un nouveau dessin ne le remontre pas).
+      if (p.neuf && !p.enleve && !fini) s += `<rect class="dc-bande-neuve" x="${(x + 1.6).toFixed(2)}" y="${y + 1.6}" width="${Math.max(0, w - 3.2).toFixed(2)}" height="${h - 3.2}" fill="none" stroke="${FRACTIONS.trouve}" stroke-width="3" pointer-events="none"/>`;
     });
     if (montre && montre.geste !== "poser") {
       const indices = montre.geste === "enlever" ? montre.parmi.filter(i => pieces[i] && !pieces[i].enleve)
@@ -4379,6 +4382,8 @@
       if (etat.premier) { etat.premier = false; scene.classList.remove("dc-attente"); }
       if (jeu.fini) bloc.classList.add("est-finie");
       dessiner();
+      // L'éclair vert est montré une fois : les bandes ne sont plus neuves.
+      jeu = Object.assign({}, jeu, {pieces: jeu.pieces.map(p => (p.neuf ? Object.freeze(Object.assign({}, p, {neuf: false})) : p))});
       annonce.annoncer(jeu.fini && traces.length && !sansReponse ? lireFraction(traces[traces.length - 1].texte) : decrireBandes(jeu.pieces));
       if (jeu.fini && typeof surFini === "function") surFini();
     }
@@ -5738,7 +5743,10 @@
     // Un point marqué, avec son nombre dans une pastille sous l'axe quand il
     // n'est pas écrit sur l'axe (un décimal), ou « ? » quand on le cherche.
     const point = (v, {cherche: c = false, trouve = false} = {}) => {
-      let t = `<circle cx="${X(v)}" cy="${y}" r="6.5" fill="${c ? "#fff" : trouve ? REL.trouve : REL.bleu}" stroke="${trouve ? REL.trouve : REL.bleu}" stroke-width="3"/>`;
+      // (Lot « bandes et croix » : une petite croix, comme la droite des
+      // carrés — un rond cachait la graduation.)
+      const xv = X(v);
+      let t = `<path class="dc-croix" d="M${xv - 7} ${y - 7} L${xv + 7} ${y + 7} M${xv - 7} ${y + 7} L${xv + 7} ${y - 7}" fill="none" stroke="${trouve ? REL.trouve : REL.bleu}" stroke-width="3.4" stroke-linecap="round"/>`;
       const entier = Math.abs(v - Math.round(v)) < 1e-9;
       const surAxe = entier && (v === 0 || Math.round(v) % sautEntiers === 0);
       if (c) t += pastille(X(v), y + 52, "?", "cherche", 18);
