@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261211-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261211-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261211-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261211-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261211-2"></script>
+  <script src="./defi_calcul_core.js?v=20261211-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261211-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261211-3"></script>
   <script>
     (() => {
       "use strict";
@@ -4114,7 +4114,10 @@
           // (Lot « la bande à trous » : une ligne `fil` — « 10 + 2 = □ » —
           // ne se montre que pendant qu'elle se joue ; ce qu'elle a trouvé
           // reste écrit dans la bande.)
-          if (etape.fil && (revelees || index !== serie.etape)) return;
+          // (Lot « taper dans le dessin », 2e partie, choix de Gwenaël du 11/12 :
+          // les lignes `fil` faites restent écrites — 0 + 2 = 2, 2 + 2 = 4… —,
+          // celles d'après n'arrivent qu'à leur tour.)
+          if (etape.fil && !revelees && index > serie.etape) return;
           const ligne = document.createElement("span");
           ligne.className = index < serie.etape ? "faite" : index === serie.etape ? "ici" : "apres";
           if (revelees) ligne.className = index < serie.etape ? "faite" : "revelee";

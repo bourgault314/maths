@@ -1,0 +1,62 @@
+// Lot « bande et fractions » (11/12/2026 ; planche 14 de l'audit « visuel
+// des aides », validée par Gwenaël le 11/12) :
+//  1) la bande des tables (« Les tables dans tous les sens ») : les
+//     additions faites restent écrites l'une sous l'autre — 0 + 2 = 2,
+//     2 + 2 = 4, 4 + 2 = 6 —, puis 3 × 2 ; celles d'après n'arrivent qu'à
+//     leur tour ;
+//  2) « Dénominateurs différents » et « Dénominateurs multiples » : on tape
+//     le numérateur dans la fraction du dessin, une case à la fois, puis la
+//     somme ; un seul « ? » à la fois (les cases pas encore atteintes sont
+//     vides) ; en bas, le calcul de départ en petit.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
+const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
+const graine = g => Math.imul(g, 2654435761) >>> 0;
+const cases = svg => (svg.match(/class="dc-case-tape"/g) || []).length;
+const points = svg => (svg.match(/>\?</g) || []).length;
+
+test("fractions : une case où l'on tape par étape, plus aucun « ? » ; aucune case à la fin", () => {
+  let vus = 0;
+  for (const cle of ["F10-1", "F9-3"]) {
+    for (let g = 1; g <= 10; g += 1) {
+      const serie = CORE.genererSerie(cle, {graine: graine(g), genre: "entraine", total: 25});
+      for (const c of [...serie, ...(serie.reserve || [])]) {
+        const r = CORE.dessinAEtapesDe(c);
+        if (!r || r.dessins[0].outil !== "fois-fractions") continue;
+        assert.ok(r.tape, `${cle} ${c.texte}`);
+        vus += 1;
+        const n = r.etapes.length;
+        r.dessins.forEach((d, k) => {
+          const svg = AIDES.dessinerImage(d);
+          assert.equal(cases(svg), k < n ? 1 : 0, `${cle} ${c.texte} étape ${k}`);
+          assert.equal(points(svg), 0, `${cle} ${c.texte} étape ${k}`);
+        });
+        r.premier.slice(1, n).forEach((d, k) => assert.equal(cases(AIDES.dessinerImage(d)), 1, `${cle} ${c.texte} donné ${k}`));
+      }
+    }
+  }
+  assert.ok(vus > 40, `fractions vues : ${vus}`);
+});
+
+test("fractions : sans `tape` (On te montre, J'écris), le dessin ne change pas", () => {
+  const c = CORE.genererSerie("F10-1", {graine: graine(1), genre: "entraine", total: 25}).find(x => CORE.dessinAEtapesDe(x));
+  const d = CORE.dessinAEtapesDe(c).dessins[0];
+  const sans = AIDES.dessinerImage(Object.assign({}, d, {tape: false}));
+  assert.equal(cases(sans), 0);
+  assert.ok(points(sans) >= 2);
+});
+
+test("bande des tables : les additions faites restent écrites", () => {
+  const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
+  assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
+  assert.doesNotMatch(page, /etape\.fil && \(revelees \|\| index !== serie\.etape\)/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-3`)));
+  assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-bande-et-fractions$/m);
+});

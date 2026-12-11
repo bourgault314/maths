@@ -4866,6 +4866,10 @@
     // reste vide ; son « ? » vient quand une flèche porte « × 4 ».
     const kConnu = Boolean(o.haut || o.bas);
     const ecrire = (x, y, v, place) => {
+      // (Taper dans le dessin : `tapeIci`, la case où l'on écrit ; `tapeVide`,
+      // une case pas encore atteinte, vide, sans « ? ».)
+      if (place === o.cache && !o.montre && o.tapeIci) return caseATaper(x - 24, y - 30, 48, 40, taille);
+      if (place === o.cache && !o.montre && o.tapeVide) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
       if (place === o.cache && !o.montre) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/>${kConnu ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>` : ""}`;
       return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${place === o.cache && o.trouve ? vert : encre}">${nombre(v)}</text>`;
     };
@@ -4920,7 +4924,9 @@
     const W = o.liste.length * L + (o.liste.length - 1) * ecart;
     const encre = "#143451", vert = "#147447", bleu = "#0755b8";
     let s = "";
-    o.liste.forEach((x, i) => {
+    const ici = o.tape ? o.liste.findIndex(x => !x.montre) : -1;
+    o.liste.forEach((x0, i) => {
+      const x = o.tape && !x0.montre ? Object.assign({}, x0, i === ici ? {tapeIci: true} : {tapeVide: true}) : x0;
       const dedans = foisFraction(x).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
       s += `<g transform="translate(${i * (L + ecart) - 45} -6)">${dedans}</g>`;
     });
@@ -4935,10 +4941,12 @@
       const morceaux = [];
       termes.forEach((t, i) => {
         if (i) morceaux.push({signe: t.s < 0 ? "−" : "+"});
-        morceaux.push({n: t.vu ? String(t.n) : "?", couleur: !t.vu ? bleu : t.vert ? vert : encre});
+        morceaux.push({n: t.vu ? String(t.n) : "?", couleur: !t.vu ? bleu : t.vert ? vert : encre, vide: o.tape && !t.vu});
       });
       morceaux.push({signe: "="});
-      morceaux.push({n: totalVu ? String(total) : "?", couleur: !totalVu ? bleu : totalVert ? vert : encre});
+      // (Taper dans le dessin : le total est la case où l'on écrit quand les
+      // deux fractions sont réécrites ; avant, une case vide.)
+      morceaux.push({n: totalVu ? String(total) : "?", couleur: !totalVu ? bleu : totalVert ? vert : encre, vide: o.tape && !totalVu && ici >= 0, ici: o.tape && !totalVu && ici < 0});
       const largeur = m => (m.signe ? 30 : Math.max(m.n.length, String(d).length) * taille * .62 + 12);
       const tout = morceaux.reduce((x, m) => x + largeur(m), 0);
       let x = (W - tout) / 2;
@@ -4946,7 +4954,7 @@
         const w = largeur(m);
         const cx = x + w / 2;
         if (m.signe) s += `<text x="${cx.toFixed(1)}" y="${yb + 9}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${m.signe}</text>`;
-        else s += `<text x="${cx.toFixed(1)}" y="${yb - 6}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${m.couleur}">${m.n}</text>`
+        else s += (m.ici ? caseATaper(cx - 24, yb - 34, 48, 34, taille) : m.vide ? `<rect x="${(cx - 17).toFixed(1)}" y="${yb - 32}" width="34" height="30" rx="6" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : `<text x="${cx.toFixed(1)}" y="${yb - 6}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${m.couleur}">${m.n}</text>`)
           + `<line x1="${(cx - w / 2 + 4).toFixed(1)}" y1="${yb + 1}" x2="${(cx + w / 2 - 4).toFixed(1)}" y2="${yb + 1}" stroke="${encre}" stroke-width="2.6" stroke-linecap="round"/>`
           + `<text x="${cx.toFixed(1)}" y="${yb + taille + 4}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${d}</text>`;
         x += w;
