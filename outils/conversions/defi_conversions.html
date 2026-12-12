@@ -725,6 +725,19 @@
       fermer.focus();
     }
 
+    // Lot A de Ma classe (12/12/2026) : « Projeter » ouvre l'appli en mode
+    // professeur sur une étoile (?prof=1&etoile=C1) : la carte de sa
+    // ceinture, et le panneau de l'étoile ouvert (J'apprends, une série et
+    // ses réponses). Un code inconnu : la carte seule, comme avant.
+    function etoileDemandee() {
+      if (!PROF) return;
+      const code = String(params.get("etoile") || "");
+      const ligne = code && /^[A-Za-z0-9]{1,8}$/.test(code) ? ligneDe(code) : null;
+      if (!ligne) return;
+      accueil(ligne.palier);
+      ouvrirPanneau(code);
+    }
+
     function allerProf() {
       window.location.href = `${window.location.pathname}?prof=1`;
     }
@@ -3405,7 +3418,7 @@
     const partir = () => {
       if (parti) return;
       parti = true;
-      if (!SUIVI) { harmoniserFaits(); accueil(); return; }
+      if (!SUIVI) { harmoniserFaits(); accueil(); etoileDemandee(); return; }
       // Un billet arrive : on ne sait pas encore QUI entre — rien de la case
       // de l'appareil ne se montre (peut-être celle d'un autre élève).
       const attendre = SUIVI.attente();

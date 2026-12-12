@@ -834,6 +834,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-tete-erreur { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .dc-tete-erreur b { color: var(--ink); }
   .dc-tete-erreur small { display: block; color: var(--muted); font-size: .84rem; }
+  .cv-reprendre-gestes { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .cv-projeter { font-weight: 700; white-space: nowrap; }
   .dc-tete-erreur .bouton-nombre { font-weight: 700; white-space: nowrap; color: var(--ink); }
   /* Lot « le prof et le serveur » (29/11/2026) : « 26 parcours reçus », sous
      « Repérée chez 18 élèves », quand toute la classe n'a pas envoyé. */
@@ -7244,6 +7246,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // bloquent ; les plus partagées d'abord, puis l'ordre de la carte ; 4 au
   // plus. Les étoiles parties une fois sont dites à côté (elles se regagnent
   // seules, à « Je tente »).
+  // « Projeter » (demande du 12/12/2026) : l'étoile dans Défi conversions,
+  // en mode professeur (rien d'enregistré), son panneau déjà ouvert :
+  // J'apprends (la leçon « On te montre »), ou une série et ses réponses.
+  const APPLI_CONVERSIONS = "https://mathsgo.re/outils/conversions/defi_conversions.html";
+  function lienProjeterConv(etoile) {
+    const lien = document.createElement("a");
+    lien.className = "cv-projeter";
+    lien.href = `${APPLI_CONVERSIONS}?prof=1&etoile=${encodeURIComponent(etoile.cle)}`;
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.textContent = "Projeter ↗";
+    lien.title = `« ${etoile.long || etoile.nom} » dans Défi conversions, en mode professeur, dans un nouvel onglet`;
+    lien.setAttribute("aria-label", `Projeter « ${etoile.long || etoile.nom} » (nouvel onglet)`);
+    return lien;
+  }
+
   function dessinerReprendreConv(toutes) {
     const corps = $("cv-reprendre-corps");
     corps.textContent = "";
@@ -7266,14 +7284,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       quoi.append(el("b", "", nomEtoileConv(o.etoile)),
         el("small", "", [`ceinture ${o.etoile.ceinture}`, o.etoile.exemple].filter(Boolean).join(" · ")));
       const groupes = [["Bloquent", o.bloquent], ["Partie une fois, à regagner", o.parties]];
-      tete.append(quoi, boutonNombre(`${o.bloquent.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), groupes)));
+      const droite = el("span", "cv-reprendre-gestes");
+      droite.append(boutonNombre(`${o.bloquent.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), groupes)), lienProjeterConv(o.etoile));
+      tete.append(quoi, droite);
       li.append(tete);
       ul.append(li);
     });
     corps.append(ul);
     const reste = lignesEtoiles.length - 4;
     if (reste > 0) corps.append(el("p", "sous dc-note-bas", `et ${reste} autre${reste > 1 ? "s" : ""} étoile${reste > 1 ? "s" : ""} : voir la grille, ligne « Bloquent »`));
-    corps.append(el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms, et « Copier la liste »"));
+    corps.append(el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms, et « Copier la liste » ; « Projeter » : l’étoile dans l’appli, pour la reprendre au tableau"));
   }
 
   // « ven. 05/12 », ou « aujourd'hui », « hier ».
@@ -7405,7 +7425,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
               const p = el("p", "");
               const lien = lienFiche(eleve);
               lien.textContent = "Ouvrir sa fiche ›";
-              p.append(lien);
+              p.append(lien, document.createTextNode(" · "), lienProjeterConv(etoile));
               pop.append(p);
             });
           });

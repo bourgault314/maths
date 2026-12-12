@@ -100,3 +100,16 @@ test("la page : la grille remplace le tableau, garde « Revenir à… », et ne 
   // « La classe » : les élèves qui bloquent en conversions sont dans « À aider ».
   assert.match(morceau("  function aiderDe(bilan)", "  // « À féliciter »"), /cle === "defi-conversions"[\s\S]*blocagesConv\(eleve\.lu\)/);
 });
+
+test("« Projeter » : l'étoile s'ouvre dans l'appli en mode professeur, son panneau ouvert", () => {
+  const onglet = morceau("  // ------------------------------------------- l'onglet Défi conversions", "  // La fiche d'un élève dans Défi conversions");
+  assert.match(onglet, /\?prof=1&etoile=\$\{encodeURIComponent\(etoile\.cle\)\}/);
+  assert.match(morceau("  function dessinerReprendreConv(", "\n  }\n"), /lienProjeterConv\(o\.etoile\)/);
+  assert.match(morceau("  function dessinerGrilleConv(", "  // Ce qu'il en est d'une étoile"), /lienProjeterConv\(etoile\)/);
+  const appli = readFileSync(new URL("../outils/conversions/defi_conversions.html", import.meta.url), "utf8");
+  const fonction = appli.slice(appli.indexOf("    function etoileDemandee() {"), appli.indexOf("    function allerProf() {"));
+  assert.match(fonction, /if \(!PROF\) return;/, "seulement en mode professeur");
+  assert.match(fonction, /ligneDe\(code\)/, "un code inconnu : la carte seule");
+  assert.match(fonction, /accueil\(ligne\.palier\);\s*ouvrirPanneau\(code\);/);
+  assert.match(appli, /if \(!SUIVI\) \{ harmoniserFaits\(\); accueil\(\); etoileDemandee\(\); return; \}/);
+});
