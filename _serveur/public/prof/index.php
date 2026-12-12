@@ -1254,6 +1254,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      téléphone (la colonne collée est bornée, le prénom va à la ligne). */
   .cv-table .dc-g-nom { max-width: 9rem; white-space: normal; }
   @media (max-width: 480px) { .cv-table .dc-g-nom { max-width: 6.5rem; } }
+  /* Recette WebKit du 12/12 : le bouton du prénom restait sur une ligne
+     (nowrap) et sortait de sa colonne bornée — sur les cases, sous la raison.
+     break-word, pas anywhere : couper entre les mots, pas « Charlott-e ». */
+  .cv-table .dc-g-nom .lc-lien, .cv-bloque li > .lc-lien { white-space: normal; overflow-wrap: break-word; }
   .cv-resume, .cv-resume-tete { padding-left: 12px !important; text-align: left !important; }
   .cv-resume b { color: var(--ink); }
   .cv-geste { width: 1%; padding: 0 4px !important; }

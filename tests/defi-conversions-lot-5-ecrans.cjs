@@ -175,7 +175,14 @@ async function detourner(page, url, journal) {
       // Le prénom long : la colonne collée laisse de la place aux cases.
       m.colonneNom = await page.evaluate(() => {
         const th = [...document.querySelectorAll("#cv-grille tbody .dc-g-nom")].find(x => /Marie-Charlotte/.test(x.textContent));
-        return {nom: th.getBoundingClientRect().width, zone: document.getElementById("cv-grille").getBoundingClientRect().width};
+        // (Recette WebKit du 12/12 : la cellule était bornée, mais le bouton du
+        // prénom restait sur une ligne et débordait sur les cases — mesurer le
+        // TEXTE, pas la cellule.)
+        const droite = n => { const r = document.createRange(); r.selectNodeContents(n); return Math.max(...[...r.getClientRects()].map(x => x.right)); };
+        const li = [...document.querySelectorAll("#cv-bloque-liste li")].find(x => /Marie-Charlotte/.test(x.textContent));
+        return {nom: th.getBoundingClientRect().width, zone: document.getElementById("cv-grille").getBoundingClientRect().width,
+          texte: droite(th), premiereCase: th.parentElement.querySelector(".cv-case").getBoundingClientRect().left,
+          texteBloque: droite(li.firstElementChild), suiteBloque: li.children[1].getBoundingClientRect().left};
       });
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-ma-classe.png`), fullPage: true});
       await page.evaluate(() => [...document.querySelectorAll("#cv-grille .lc-lien")].find(x => x.textContent === "Noé").click());
@@ -287,6 +294,8 @@ async function detourner(page, url, journal) {
     assert.match(m.reprendre.texte, /Les relations des bases[\s\S]*2 élèves[\s\S]*Projeter/, `${format} : À reprendre en classe, 2 élèves et Projeter`);
     assert.match(m.reprendre.href, /defi_conversions\.html\?prof=1&etoile=P1$/, `${format} : Projeter ouvre l'étoile en mode professeur`);
     assert.ok(m.colonneNom.nom <= m.colonneNom.zone / 2, `${format} : un prénom long ne cache pas les cases (${JSON.stringify(m.colonneNom)})`);
+    assert.ok(m.colonneNom.texte <= m.colonneNom.premiereCase, `${format} : le prénom long reste avant la première case (${JSON.stringify(m.colonneNom)})`);
+    assert.ok(m.colonneNom.texteBloque <= m.colonneNom.suiteBloque, `${format} : « Qui bloque », le prénom long ne passe pas sous la raison (${JSON.stringify(m.colonneNom)})`);
     assert.doesNotMatch(m.apresClasse, /Bryan|Noé|Rania|Marie/, `${format} : aucun prénom de la grille en quittant l'onglet`);
     assert.ok(m.alignement.noms === 10 && m.alignement.cases === 10 && m.alignement.ecart < 0.5, `${format} : chaque nom au-dessus de sa case (${JSON.stringify(m.alignement)})`);
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
