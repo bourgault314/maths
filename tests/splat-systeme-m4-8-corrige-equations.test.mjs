@@ -427,7 +427,8 @@ test("page des livrets : « En équations » en 3e ligne du livret 2 ; vue prof 
   assert.doesNotMatch(art[0], /quations/, "livret 1 : pas de corrigé en équations");
   assert.ok(art[1].includes("<summary>✅ Les corrigés · lettres, taches ou équations</summary>"));
   const noms = [...art[1].matchAll(/<span class="nom">([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(noms, ["En lettres", "Avec les taches", "En équations"]);
+  // « Projeter une fiche » (12/12/2026) : la ligne des boutons de projection, après les trois corrigés
+  assert.deepEqual(noms, ["En lettres", "Avec les taches", "En équations", "Projeter une fiche"]);
   for(const v of ["_correction_equations", "_correction_equations_a_plier"])
     assert.ok(art[1].includes(`href="/outils/livret_splat_systeme_tour2${v}.pdf"`), v);
   const univers = lire("outils/splat_univers.html");
