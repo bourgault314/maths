@@ -1250,6 +1250,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
                    font-size: .76rem; font-weight: 600; line-height: 1.1; color: var(--ink); text-align: left; }
   .cv-table tbody tr:nth-child(even) > * { background: #f7fafc; }
   .cv-table tbody tr:nth-child(even) > .dc-g-nom { background: #f7fafc; }
+  /* Correctif après Codex : un prénom long ne cache pas les cases au
+     téléphone (la colonne collée est bornée, le prénom va à la ligne). */
+  .cv-table .dc-g-nom { max-width: 9rem; white-space: normal; }
+  @media (max-width: 480px) { .cv-table .dc-g-nom { max-width: 6.5rem; } }
   .cv-resume, .cv-resume-tete { padding-left: 12px !important; text-align: left !important; }
   .cv-resume b { color: var(--ink); }
   .cv-geste { width: 1%; padding: 0 4px !important; }
@@ -1853,7 +1857,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <div class="cv-haut" id="cv-haut" hidden>
       <div class="carte dc-aider cv-bloque" id="cv-bloque">
         <strong>Qui bloque</strong>
-        <p class="sous">Ceux qui ont besoin de toi, et sur quoi · avec les prénoms : à ne pas projeter</p>
+        <p class="sous">Qui a besoin d’aide, et sur quoi · avec les prénoms : à ne pas projeter</p>
         <ul id="cv-bloque-liste"></ul>
         <div class="dc-pied" id="cv-bloque-pied"></div>
       </div>
@@ -3232,7 +3236,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Lot A de l'audit du 12/12/2026 : chaque étoile, lue par le moteur
       // (etoileDe) — rien de plus que ce que le parcours garde déjà.
       const etoiles = new Map();
-      CONV.CODES.forEach(code => etoiles.set(code, etoileConv(CONV.etoileDe(parcours, code))));
+      // Correctif après Codex : un compteur ou une date que le moteur a dû
+      // redresser (hors bornes, illisible) ne compte pas dans « Qui bloque ».
+      const bruts = brut && typeof brut === "object" && brut.etoiles && typeof brut.etoiles === "object" ? brut.etoiles : {};
+      CONV.CODES.forEach(code => {
+        const cru = Object.prototype.hasOwnProperty.call(bruts, code) ? bruts[code] : null;
+        etoiles.set(code, etoileConv(CONV.etoileDe(parcours, code), douteuxConv(cru, parcours.etoiles[code] || null)));
+      });
       const lundi = lundiDuJour(aujourdhui);
       const semaine = (suivi.feliciter || []).filter(x => x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
       const joursSemaine = (suivi.jours || []).filter(j => j.jour >= lundi && j.jour <= aujourdhui).length;
@@ -3255,12 +3265,36 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   //   « vide »    pas encore.
   // Les compteurs du moteur s'arrêtent à 9 (SEUILS.compteur, apprends.max).
   const BLOQUE_CONV = Object.freeze({tentes: 2, arrets: 3, perdues: 2});
-  function etoileConv(e) {
+
+  // Correctif après Codex : ce que le moteur a dû redresser en relisant le
+  // parcours envoyé (`cru`, tel que reçu ; `lu`, après CONV.normaliser).
+  // Un compteur hors bornes ou qui n'est pas un entier n'est pas un vrai
+  // compte : on l'écarte. Une date de premier gain illisible : on ne sait
+  // pas ce qui s'est passé avant ou après le gain, ses compteurs d'essais
+  // sont écartés aussi.
+  function douteuxConv(cru, lu) {
+    const douteux = new Set();
+    if (!Array.isArray(cru)) return douteux;
+    const E = CONV.E;
+    const S = CONV.SEUILS || {};
+    const bornes = [[E.tentes, "tentes", S.compteur || 9], [E.perdue, "perdues", S.compteur || 9], [E.arrets, "arrets", (S.apprends && S.apprends.max) || 9]];
+    bornes.forEach(([i, nom, max]) => {
+      const v = cru[i];
+      const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;
+      if (v === undefined || v === null || v === 0) return;
+      if (!Number.isInteger(n) || n < 0 || n > max) douteux.add(nom);
+    });
+    const date = cru[E.gagnee];
+    if (date && (!lu || lu[E.gagnee] !== date)) { douteux.add("tentes"); douteux.add("arrets"); douteux.add("gagnee"); }
+    return douteux;
+  }
+
+  function etoileConv(e, douteux = new Set()) {
     const E = CONV.E;
     const boite = Number(e[E.boite]) || 0;
-    const tentes = Number(e[E.tentes]) || 0;
-    const arrets = Number(e[E.arrets]) || 0;
-    const perdues = Number(e[E.perdue]) || 0;
+    const tentes = douteux.has("tentes") ? 0 : Number(e[E.tentes]) || 0;
+    const arrets = douteux.has("arrets") ? 0 : Number(e[E.arrets]) || 0;
+    const perdues = douteux.has("perdues") ? 0 : Number(e[E.perdue]) || 0;
     const lecon = Number(e[E.lecon]) || 0;
     const gagneeLe = e[E.gagnee] || null;
     let etat = "vide";
@@ -5807,7 +5841,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (vue === "classe") dessinerLaClasse();
       else viderZonesClasse();
       if (appliAffichee !== "defi-calcul") viderZonesCalcul();
-      if (appliAffichee !== "defi-conversions") viderZonesConv();
+      // Correctif après Codex (bloquant) : la grille et « Qui bloque » ne
+      // gardent leurs prénoms que dans l'onglet Défi conversions lui-même ;
+      // « La classe », « Élèves », « Réglages » les vident.
+      if (vue !== "appli" || appliAffichee !== "defi-conversions") viderZonesConv();
       // Une fenêtre ouverte suit le nouveau dessin (un prénom changé, un
       // élève parti) ; elle se ferme si son élève n'est plus là.
       if (fenetreEleveId !== null) dessinerFenetreEleve();
@@ -5821,7 +5858,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot 2b de Défi calcul : son onglet, ses cartes.
     if (appliAffichee === "defi-calcul") { dessinerTableauCalcul(corps, ecriture, lignes); fin(); return; }
     // Défi conversions (lot 5) : son onglet simple.
-    if (appliAffichee === "defi-conversions") { dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
+    if (appliAffichee === "defi-conversions") { if (vue === "appli") dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
 
     lignes.forEach(eleve => {
       const ligne = document.createElement("tr");
@@ -7179,7 +7216,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     garderPopEleves();
     const toutes = elevesDeLOnglet();
     if (!CONV || !CONV_CARTE) {
-      viderZonesConv();
+      dessinerSecoursConv(lignes, toutes, ecriture);
       messager("message-appli",
         "La progression Défi conversions ne peut pas être détaillée : ses fichiers (prof/conversions_carte.js, prof/defi_conversions_parcours.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
         "erreur");
@@ -7188,11 +7225,47 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       dessinerReprendreConv(toutes);
       dessinerGrilleConv(lignes, toutes, ecriture);
     }
+    // Correctif après Codex : une bulle ouverte sur une case que la
+    // recherche vient de retirer se ferme avec elle.
+    garderPopEleves();
     const commences = toutes.filter(eleve => eleve.lu && eleve.lu.commence);
     const semaine = commences.filter(eleve => eleve.lu.joursSemaine > 0).length;
     $("resume-classe").textContent = resumeDeLaClasse(toutes, aDuTravail, "aucune étoile reçue")
       + (toutes.length && commences.length ? ` · ${semaine} au travail cette semaine` : "");
     dessinerPapier();
+  }
+
+  // Correctif après Codex : le moteur de Défi conversions n'a pas pu être
+  // chargé. Le message le dit ; les prénoms (la fiche) et « Revenir à… »
+  // restent là, comme dans l'ancien tableau.
+  function dessinerSecoursConv(lignes, toutes, ecriture) {
+    viderZonesConv();
+    if (!toutes.length) return;
+    const table = el("table", "dc-table cv-table cv-secours");
+    const tbody = el("tbody", "");
+    lignes.forEach(eleve => {
+      const tr = el("tr", "");
+      const th = el("th", "dc-g-nom");
+      th.scope = "row";
+      th.append(lienFiche(eleve));
+      const geste = el("td", "geste cv-geste");
+      if (ecriture && peutRevenir(eleve)) {
+        menuGestes(geste, [boutonGeste("Revenir à…", "secondaire", () => revenirA(eleve), "Revenir à une version précédente de sa progression")]);
+      }
+      tr.append(th, geste);
+      tbody.append(tr);
+    });
+    if (!lignes.length) {
+      const tr = el("tr", "");
+      const td = el("td", "sans", "Aucun élève ne correspond à la recherche.");
+      td.colSpan = 2;
+      tr.append(td);
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    $("cv-grille").append(table);
+    $("cv-legende").textContent = "Les étoiles ne peuvent pas être lues pour l’instant : les prénoms ouvrent la fiche, et « Revenir à… » reste au bout de la ligne.";
+    $("cv-grille-carte").hidden = false;
   }
 
   // Depuis combien de jours l'élève n'est pas venu (null : venu il y a
@@ -7428,6 +7501,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
               p.append(lien, document.createTextNode(" · "), lienProjeterConv(etoile));
               pop.append(p);
             });
+            // Correctif après Codex : ouverte au clavier (Entrée, Espace), la
+            // bulle prend le focus sur « Ouvrir sa fiche » : Tab passe ensuite
+            // à « Projeter », pas à l'étoile suivante.
+            const pop = $("pop-eleves");
+            if (evenement.detail === 0 && !pop.hidden && ancrePopEleves === caseEl) {
+              const premier = pop.querySelector("button, a");
+              if (premier) premier.focus();
+            }
           });
           td.append(caseEl);
           tr.append(td);
@@ -9709,8 +9790,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-qui", "dc-aider", "dc-rates"].forEach(id => { $(id).hidden = true; });
     }
     // Défi conversions, lot A : ses cartes n'existent que dans son onglet
-    // (leurs prénoms sont vidés au dessin suivant, viderZonesConv).
-    if (!conv) ["cv-haut", "cv-grille-carte"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    // Correctif après Codex (bloquant) : hors de l'onglet (une autre appli,
+    // « La classe », « Élèves », « Réglages »), leurs prénoms partent tout
+    // de suite, sans attendre le dessin suivant.
+    if (!conv || vue !== "appli") {
+      if (typeof viderZonesConv === "function") viderZonesConv();
+      else ["cv-haut", "cv-grille-carte"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    }
     poserTris();
     // Serveur pro, lot 5b : la ligne « qui voit » (ou la carte d'un onglet
     // grisé) en haut de l'onglet.

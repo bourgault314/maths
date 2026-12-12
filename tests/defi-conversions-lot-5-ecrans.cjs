@@ -63,7 +63,11 @@ const ETATS = {
   "Inès": eleve(jaune.slice(0, 4), -20),
   // (Lot A du 12/12/2026 : un élève qui bloque — « Je tente » raté 3 fois
   // sur « Les relations des bases ».)
-  Bryan: [1, 2, 3].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3))
+  Bryan: [1, 2, 3].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3)),
+  // (Correctif après Codex : un 2e élève bloqué sur la même étoile —
+  // « À reprendre en classe » et « Projeter » se montrent — avec un prénom
+  // long, qui ne doit pas cacher les cases au téléphone.)
+  "Marie-Charlotte Eugénie": [1, 2].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3))
 };
 const SANS_RIEN = ["Camille"];
 
@@ -163,12 +167,28 @@ async function detourner(page, url, journal) {
         return {noms: noms.length, cases: cases.length, ecart: Math.max(...noms.map((x, i) => Math.abs(x - cases[i])))};
       });
       m.classe = await page.evaluate(() => document.getElementById("resume-classe").innerText);
+      m.reprendre = await page.evaluate(() => {
+        const zone = document.getElementById("cv-reprendre-corps");
+        const lien = zone.querySelector("a.cv-projeter");
+        return {texte: zone.innerText, href: lien ? lien.getAttribute("href") : ""};
+      });
+      // Le prénom long : la colonne collée laisse de la place aux cases.
+      m.colonneNom = await page.evaluate(() => {
+        const th = [...document.querySelectorAll("#cv-grille tbody .dc-g-nom")].find(x => /Marie-Charlotte/.test(x.textContent));
+        return {nom: th.getBoundingClientRect().width, zone: document.getElementById("cv-grille").getBoundingClientRect().width};
+      });
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-ma-classe.png`), fullPage: true});
       await page.evaluate(() => [...document.querySelectorAll("#cv-grille .lc-lien")].find(x => x.textContent === "Noé").click());
       await page.waitForTimeout(800);
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
       await page.waitForTimeout(600);
       m.fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
+      // Bloquant de Codex : en passant à « La classe », plus aucun prénom
+      // dans la grille ni dans « Qui bloque ».
+      await page.evaluate(() => document.getElementById("onglet-classe").click());
+      await page.waitForFunction(() => !document.getElementById("vue-classe").hidden, null, {timeout: 30000});
+      await page.waitForTimeout(800);
+      m.apresClasse = await page.evaluate(() => ["cv-grille", "cv-haut"].map(id => document.getElementById(id).textContent).join(" "));
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Noe.png`)});
       await ctx.close();
 
@@ -264,6 +284,10 @@ async function detourner(page, url, journal) {
     assert.match(m.bloque, /Qui bloque[\s\S]*Bryan\s+« Je tente » raté 3 fois\s+Les relations des bases/, `${format} : Bryan bloque`);
     assert.doesNotMatch(m.bloque, /Rania|Noé|Lou|Inès|Camille/, `${format} : les autres ne bloquent pas`);
     assert.match(m.tableau, /Bryan\s+!?\s*2 sur 10/, `${format} : la ligne de Bryan`);
+    assert.match(m.reprendre.texte, /Les relations des bases[\s\S]*2 élèves[\s\S]*Projeter/, `${format} : À reprendre en classe, 2 élèves et Projeter`);
+    assert.match(m.reprendre.href, /defi_conversions\.html\?prof=1&etoile=P1$/, `${format} : Projeter ouvre l'étoile en mode professeur`);
+    assert.ok(m.colonneNom.nom <= m.colonneNom.zone / 2, `${format} : un prénom long ne cache pas les cases (${JSON.stringify(m.colonneNom)})`);
+    assert.doesNotMatch(m.apresClasse, /Bryan|Noé|Rania|Marie/, `${format} : aucun prénom de la grille en quittant l'onglet`);
     assert.ok(m.alignement.noms === 10 && m.alignement.cases === 10 && m.alignement.ecart < 0.5, `${format} : chaque nom au-dessus de sa case (${JSON.stringify(m.alignement)})`);
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
     assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);

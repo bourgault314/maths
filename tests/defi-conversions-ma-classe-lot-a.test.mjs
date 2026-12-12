@@ -24,7 +24,7 @@ const morceau = (debut, fin) => {
   return page.slice(a, b);
 };
 const code = morceau("  const BLOQUE_CONV = Object.freeze(", "  // La ceinture en cours d'un élève lu");
-const R = new Function("CONV", "CONV_CARTE", `${code}\nreturn {etoileConv, raisonBloqueConv, poidsBloqueConv, planConv, etoilesConv, blocagesConv, BLOQUE_CONV};`)(CONV, CONV_CARTE);
+const R = new Function("CONV", "CONV_CARTE", `${code}\nreturn {etoileConv, douteuxConv, raisonBloqueConv, poidsBloqueConv, planConv, etoilesConv, blocagesConv, BLOQUE_CONV};`)(CONV, CONV_CARTE);
 const J = "2026-12-10";
 const lire1 = (p, c) => R.etoileConv(CONV.etoileDe(p, c));
 const lu = p => ({lisible: true, commence: true, parEtoile: new Map(CONV.CODES.map(c => [c, lire1(p, c)]))});
@@ -112,4 +112,34 @@ test("« Projeter » : l'étoile s'ouvre dans l'appli en mode professeur, son pa
   assert.match(fonction, /ligneDe\(code\)/, "un code inconnu : la carte seule");
   assert.match(fonction, /accueil\(ligne\.palier\);\s*ouvrirPanneau\(code\);/);
   assert.match(appli, /if \(!SUIVI\) \{ harmoniserFaits\(\); accueil\(\); etoileDemandee\(\); return; \}/);
+});
+
+test("correctif Codex : un parcours abîmé ne fait pas bloquer une étoile", () => {
+  const vraie = CONV.pourServeur(CONV.noterTenteRate(CONV.creer(), "P1", J));
+  const abime = JSON.parse(JSON.stringify(vraie));
+  abime.etoiles.P1[CONV.E.tentes] = 50;
+  const lue = CONV.normaliser(abime);
+  assert.equal(CONV.etoileDe(lue, "P1")[CONV.E.tentes], 9, "le moteur ramène 50 à 9");
+  const d = R.douteuxConv(abime.etoiles.P1, lue.etoiles.P1);
+  assert.ok(d.has("tentes"));
+  assert.notEqual(R.etoileConv(CONV.etoileDe(lue, "P1"), d).etat, "bloque", "50 essais : écartés, pas « bloque »");
+  // Un vrai compte de 2 reste un blocage.
+  const deux = CONV.pourServeur(CONV.noterTenteRate(CONV.noterTenteRate(CONV.creer(), "P1", J), "P1", J));
+  const lu2 = CONV.normaliser(deux);
+  assert.equal(R.etoileConv(CONV.etoileDe(lu2, "P1"), R.douteuxConv(deux.etoiles.P1, lu2.etoiles.P1)).etat, "bloque");
+  // Une date de premier gain illisible : les essais d'avant ne comptent pas.
+  const date = JSON.parse(JSON.stringify(deux));
+  date.etoiles.P1[CONV.E.gagnee] = "pas une date";
+  const lu3 = CONV.normaliser(date);
+  assert.notEqual(R.etoileConv(CONV.etoileDe(lu3, "P1"), R.douteuxConv(date.etoiles.P1, lu3.etoiles.P1)).etat, "bloque");
+  assert.equal(R.douteuxConv(null, null).size, 0);
+});
+
+test("correctif Codex : hors de l'onglet, plus de prénoms ; la bulle au clavier ; le moteur absent", () => {
+  assert.match(page, /if \(vue !== "appli" \|\| appliAffichee !== "defi-conversions"\) viderZonesConv\(\);/);
+  assert.match(page, /if \(!conv \|\| vue !== "appli"\) \{\s*if \(typeof viderZonesConv === "function"\) viderZonesConv\(\);/);
+  assert.match(morceau("  function dessinerGrilleConv(", "  // Ce qu'il en est d'une étoile"), /evenement\.detail === 0[\s\S]*premier\.focus\(\)/);
+  assert.match(morceau("  function dessinerTableauConversions(", "\n  }\n"), /dessinerSecoursConv\(lignes, toutes, ecriture\)[\s\S]*garderPopEleves\(\);/);
+  assert.match(morceau("  function dessinerSecoursConv(", "\n  }\n"), /lienFiche\(eleve\)[\s\S]*revenirA\(eleve\)/);
+  assert.doesNotMatch(page, /Ceux qui ont besoin de toi/);
 });
