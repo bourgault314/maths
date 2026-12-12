@@ -73,9 +73,21 @@ LEG={
 "15.3":"Chaque suite d’activités est un plateau, sa durée est le total : chaque tache {atelier} cache un atelier, chaque tache {jeu} un jeu, chaque tache {conte} un conte.",
 "15.4":"Chaque achat est un plateau, son prix est le total : la tache {billet} cache le billet, la tache {pop-corn} le pop-corn, la tache {soda} le soda ; le jeton 2, ce sont les lunettes 3D.",
 }
-TOUT={"4.2":"Trouve d’abord la masse d’un grand sac. Puis dessine une barre par sac et mets-les bout à bout : le total, c’est toute la longueur.",
-"6.2":"Trouve la durée de chaque partie, l’une après l’autre. Puis mets les trois barres bout à bout : le total, c’est toute la longueur.",
-"13.2":"Trouve d’abord la durée du vélo, puis celle de la course à pied (retourne l’indice). Puis mets les trois barres bout à bout."}
+# « On cherche le tout » (4.2, 6.2, 13.2) : l'outil n'a pas de carte où le total est l'inconnue. La carte est COMPOSÉE ici
+# (12/12/2026, décision de Gwenaël) : « TOTAL ? », une tache dont on dit le nombre, des indices pour les autres ; les taches
+# sont celles d'une carte de l'outil qui a les mêmes taches (src). taches : couleur → combien ; vals : les contrôles, sur
+# les valeurs de problemes.py ; nombres : ceux des indices, tous dans l'énoncé (sauf « 2 fois » pour « le double »).
+TOUT={
+"4.2":dict(src="4.1",taches={"purple":3,"green":2},nombres=["5"],vals=["p==5","g==2*p","3*p+2*g==t"],
+  indices=["Sous une tache violette, il y a 5 jetons.","Sous une tache verte, il y a 2 fois plus de jetons que sous une tache violette."],
+  leg="Ici, c’est le total que tu cherches : chaque tache violette cache un petit sac, chaque tache verte un grand sac."),
+"6.2":dict(src="6.1",taches={"purple":1,"red":1,"orange":1},nombres=["15","9","12"],vals=["a==15","b==a+9","c==b+12","a+b+c==t"],
+  indices=["Sous la tache violette, il y a 15 jetons.","Sous la tache rouge, il y a 9 jetons de plus que sous la tache violette.","Sous la tache orange, il y a 12 jetons de plus que sous la tache rouge."],
+  leg="Ici, c’est le total que tu cherches : la tache violette cache la danse, la tache rouge le théâtre, la tache orange la chorale."),
+"13.2":dict(src="13.1",taches={"orange":1,"red":1,"blue":1},nombres=["9","4","2"],vals=["n==9","v==4*n","v==2*c","n+v+c==t"],
+  indices=["Sous la tache orange, il y a 9 jetons.","Sous la tache rouge, il y a 4 fois plus de jetons que sous la tache orange.","Sous la tache rouge, il y a 2 fois plus de jetons que sous la tache bleue."],
+  leg="Ici, c’est le total que tu cherches : la tache orange cache la natation, la tache rouge le vélo, la tache bleue la course à pied."),
+}
 def nb(t):
     t=html.escape(t,quote=False)
     t=re.sub(r" ([?:;!€»])", "\u00a0\\1", t); t=t.replace("« ","«\u00a0")
@@ -127,9 +139,17 @@ for n in (1,2,3):
             gauche=f'<div class="hist"><div class="lg">L’histoire</div><p>{nb(texte)}</p><p class="q">{nb(p["question"])}</p></div>'
             if r is None:
                 assert "tout" in hb and code in TOUT
-                droite=f'<div class="carte sans"><div class="lg">Pas de carte SPLAT! pour cette histoire</div><p>Dans SPLAT!, le total est toujours donné. Ici, c’est lui que tu cherches.</p><p><b>Coup de pouce.</b> {nb(TOUT[code])}</p></div>'
-                leg="Ici, on ne cherche pas ce que cachent les taches : on cherche le total."
-                controle.append((code,"sans carte"))
+                T=TOUT[code]; rs=D[T["src"]]; nums=set(re.findall(r"\d+", texte))
+                assert rs["fam"]=="C" and {c:rs["rel"]["colorMap"].count(c) for c in set(rs["rel"]["colorMap"])}==T["taches"], (code,"taches")
+                assert not rs["visible"], code
+                for x in T["nombres"]: assert x in nums, (code,x)
+                for c in T["vals"]: assert eval(c,{},p["vals"]), (code,c)
+                assert p["vals"]["t"]==hb["tout"]["x"], code
+                for c in T["taches"]: assert FR[c] in " ".join(T["indices"]) and FR[c] in T["leg"], (code,c)
+                haut=f'<div class="haut"><div class="tot"><small>TOTAL</small>?</div><div>{"".join(f"<p class=ind>{html.escape(c)}</p>" for c in T["indices"])}</div></div>'
+                droite=f'<div class="carte plateau"><div class="lg">Son modèle dans SPLAT!</div>{haut}<div class="dessin"><svg class="ex-carte" data-mode="plateau" data-total="{rs["total"]}" viewBox="-300 -100 2300 2500" xmlns="http://www.w3.org/2000/svg">{rs["html"]}</svg></div></div>'
+                leg=T["leg"]
+                controle.append((code,f"tout : TOTAL ? = {p['vals']['t']}, taches de {T['src']}"))
             else:
                 fam=r["fam"]; noms={int(k):v for k,v in hb["noms"].items()}
                 nums=set(re.findall(r"\d+", texte))
@@ -185,7 +205,7 @@ for n in (1,2,3):
 <p><b>Une fiche à la fois.</b> Une page par fiche, quatre problèmes par page : on peut distribuer la page entière, ou découper un seul problème.</p>
 <p><b>Puis retour à l’histoire.</b> L’élève résout la carte comme dans SPLAT!, puis répond à la question de l’histoire par une phrase.</p>
 <h2>À savoir</h2>
-<p>Les cartes sont dessinées par l’outil SPLAT!, avec les nombres de chaque énoncé. Un problème n’a pas de carte (le problème {SANS[n].split(".")[1]} de la fiche H{SANS[n].split(".")[0]}) : on y cherche le total, que SPLAT! donne toujours.</p></section></div>
+<p>Les cartes sont dessinées par l’outil SPLAT!, avec les nombres de chaque énoncé. Dans un problème (le problème {SANS[n].split(".")[1]} de la fiche H{SANS[n].split(".")[0]}), on cherche le total : SPLAT! le donne toujours, alors sa carte a été composée pour ce livret, avec « TOTAL ? ».</p></section></div>
 <footer class="pied">{PIED}</footer></div>'''
     assert D[SANS[n]] is None and sum(1 for f in P.FICHES for p in f[3] if D[p["code"]] is None)==1
 css=open(base+"livret-1/commun.css",encoding="utf-8").read().replace("body{width:210mm;height:297mm;overflow:hidden;","body{")
