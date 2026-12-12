@@ -169,12 +169,15 @@ test("render.py : l'espace sur les fiches 4 et 5 seulement, et leur QR le porte"
   const fichesOrigine = render.slice(render.indexOf("FICHES = ["), render.indexOf("_F = dict("));
   assert.equal((fichesOrigine.match(/espace=True/g) || []).length, 2);
   /* une règle pour les fiches tirées (fiche imprimée ET QR, par reglages) ; depuis le 11/12/2026, une
-     seconde pour les fiches composées du cycle 2 (planche=…), dans contenu(), elle aussi commune aux deux */
-  assert.equal((render.match(/\("&espace=1" if f\.get\("espace"\) else ""\)/g) || []).length, 2, "fiches tirées et fiches composées");
-  assert.match(render, /return f"&planche=\{f\['planche'\]\}" \+ \("&espace=1" if f\.get\("espace"\) else ""\)/);
-  // depuis le 11/12/2026, la fiche imprimée et le QR passent tous deux par contenu(), qui appelle reglages()
+     seconde pour les fiches composées du cycle 2 (planche=…), dans contenu() — sur la feuille seulement depuis
+     le passage à 9 cartes (12/12/2026, tests/livrets-petit-splat-cycle2.test.mjs) */
+  assert.equal((render.match(/\("&espace=1" if f\.get\("espace"\) else ""\)/g) || []).length, 1, "fiches tirées");
+  assert.match(render, /return f"&planche=\{f\['planche'\]\}" \+ \("&espace=1" if f\.get\("espace"\) and not jeu else ""\)/);
+  // la fiche imprimée et le QR passent tous deux par contenu(), qui appelle reglages() : les fiches tirées
+  // (Monde 1 fiches 4 et 5) gardent espace=1 dans leur QR
   assert.equal((render.match(/\+ reglages\(f\)/g) || []).length, 1, "une fois, dans contenu()");
-  assert.equal((render.match(/\+ contenu\(niv, f\)/g) || []).length, 2, "fiche imprimée et QR");
+  assert.equal((render.match(/\+ contenu\(niv, f\)\n/g) || []).length, 1, "fiche imprimée");
+  assert.equal((render.match(/\+ contenu\(niv, f, jeu=True\)/g) || []).length, 2, "QR et lien « Projeter »");
 });
 
 test("« Schéma à tracer » : le schéma est caché, pas retiré (le dessin ne grossit plus)", () => {
