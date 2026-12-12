@@ -170,7 +170,9 @@ async function passerExemple(page) {
   }
   return n;
 }
-async function repondre(page, juste = true) {
+// `photo` (lot C, 12/12/2026) : juste après une réponse juste, « ✓ Juste ! »
+// est écrit en vert à la place de « Valider » ; la rangée ne bouge pas.
+async function repondre(page, juste = true, photo = null) {
   await passerExemple(page);
   const q = await ici(page);
   assert.ok(q, "une question à l'écran");
@@ -200,6 +202,14 @@ async function repondre(page, juste = true) {
       for (const c of String(valeurs[k]).replace(/\s/g, "")) await page.keyboard.press(c === "," ? "Comma" : c);
     }
     await page.keyboard.press("Enter");
+  }
+  if (photo) {
+    await page.waitForTimeout(120);
+    const action = page.locator("#cadre .action");
+    assert.equal((await action.textContent()).trim(), juste ? "✓ Juste !" : "Valider", `${photo.ou} : « ✓ Juste ! » après une réponse juste`);
+    if (juste) assert.equal(await action.evaluate(b => getComputedStyle(b).backgroundColor), "rgb(20, 116, 71)", `${photo.ou} : « Juste ! » en vert`);
+    memesPlaces(photo.avant, await places(page), `${photo.ou}, « Juste ! »`);
+    if (photo.nom) await capture(page, photo.taille, photo.nom);
   }
   await page.waitForTimeout(juste ? 850 : 200);
   return q;
@@ -256,11 +266,11 @@ async function jeNeSaisPasTente(page) {
 }
 // « Je tente » jusqu'au bout : `faux` (les places ratées), `jnsp`.
 async function jouerTente(page, ou, taille, {faux = [], jnsp = [], captures = false} = {}) {
-  const total = Number((await page.locator(".bseance .chip").textContent()).split("/")[1]);
+  const total = Number((await page.locator(".bseance .chip").textContent()).split("sur")[1]);
   const avant = await places(page);
   const vus = [];
   for (let k = 0; k < total; k += 1) {
-    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}/${total}`, `${ou} : question ${k + 1}`);
+    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}sur${total}`, `${ou} : question ${k + 1}`);
     memesPlaces(avant, await places(page), `${ou}, Je tente ${k + 1}`);
     await tientEntier(page, `${ou}, Je tente ${k + 1}`);
     await questionEntiere(page, `${ou}, Je tente ${k + 1}`);
@@ -347,6 +357,16 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await repondre(page, false);
   memesPlaces(avant, await places(page), `${ou}, après une erreur`);
   await capture(page, taille, "08-a-toi-erreur");
+  // Lot C (12/12/2026) : après une erreur, UN seul cadre, vert (la bonne
+  // réponse) ; la réponse de l'élève reste dans la question, barrée.
+  const apresErreur = await page.evaluate(() => ({
+    cadres: [...document.querySelectorAll("#cadre .zone")].filter(z => parseFloat(getComputedStyle(z).borderTopWidth) > 0 && getComputedStyle(z).borderTopStyle !== "none").map(z => z.className),
+    vert: getComputedStyle(document.querySelector("#cadre .zone.ko")).borderTopColor,
+    barree: [...document.querySelectorAll(".q .case.rouge")].every(c => getComputedStyle(c).textDecorationLine.includes("line-through"))
+  }));
+  assert.deepEqual(apresErreur.cadres, ["zone ko"], `${ou} : un seul cadre après une erreur`);
+  assert.equal(apresErreur.vert, "rgb(169, 220, 192)", `${ou} : le cadre de la bonne réponse est vert`);
+  assert.ok(apresErreur.barree, `${ou} : la réponse de l'élève reste, barrée`);
   await bouton(page, "Suivant");
   await jeNeSaisPas(page);
   memesPlaces(avant, await places(page), `${ou}, après « Je ne sais pas »`);
@@ -354,7 +374,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   let i = 2;
   while (await page.locator(".retenir, .cahier").count() === 0 && i < 25) {
     memesPlaces(avant, await places(page), `${ou}, question ${i + 1}`);
-    await repondre(page);
+    await repondre(page, true, i === 2 ? {ou, avant, taille, nom: "08b-a-toi-juste"} : null);
     i += 1;
   }
   assert.ok(await page.locator(".retenir, .cahier").count(), "À retenir après « À toi »");
@@ -380,7 +400,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   // revient demain.
   await bouton(page, "Étoile suivante");
   assert.equal(await page.locator(".bseance small").getByText("Quelle unité choisir").count(), 1);
-  assert.equal(await page.getByText("8 justes sur 8 pour gagner").count(), 1);
+  assert.equal(await page.getByText("8 justes sur 8 et l'étoile est à toi").count(), 1);
   await jouerTente(page, `${ou} R2`, taille);
   assert.equal(await page.getByText("Étoile gagnée").count(), 1);
   assert.equal(await page.getByText("Du premier coup").count(), 1);
@@ -471,8 +491,8 @@ async function scenarioLendemain(navigateur, base, taille) {
   await tientEntier(page, `${ou}, retour 1`);
   await capture(page, taille, "21-conversions-du-jour");
   // C1 : ses deux sortes, justes.
-  await repondre(page);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/3", "la même étoile continue");
+  await repondre(page, true, {ou, avant, taille, nom: "21b-conversions-du-jour-juste"});
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur3", "la même étoile continue");
   await repondre(page);
   await page.waitForTimeout(900);
   let s = await stocke(page);
@@ -481,9 +501,9 @@ async function scenarioLendemain(navigateur, base, taille) {
   // R2 (une question de chacune de ses sortes) : la 1re juste, la 2e fausse
   // → correction, deuxième chance juste, puis les autres sortes passent encore.
   memesPlaces(avant, await places(page), `${ou}, retour 2`);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2sur3");
   await repondre(page);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "la même étoile continue : toutes ses sortes");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2sur3", "la même étoile continue : toutes ses sortes");
   const ratee = await repondre(page, false);
   memesPlaces(avant, await places(page), `${ou}, la correction`);
   assert.equal(await page.locator(".zone .etiq").getByText("La bonne réponse").count(), 1, "la correction tout de suite");
@@ -499,7 +519,7 @@ async function scenarioLendemain(navigateur, base, taille) {
   assert.notEqual(seconde.cle, ratee.cle, "une autre question");
   await repondre(page);
   await page.waitForTimeout(1100);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/3", "après la deuxième chance, la sorte suivante");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2sur3", "après la deuxième chance, la sorte suivante");
   for (let i = 2; i < CARTE.etoile("R2").sortes.length; i += 1) { await repondre(page); await page.waitForTimeout(1100); }
   await page.waitForTimeout(500);
   s = await stocke(page);
@@ -507,7 +527,7 @@ async function scenarioLendemain(navigateur, base, taille) {
   assert.equal(s.etoiles.R2[E.attente], 0);
   assert.equal(s.etoiles.R2[E.echeance], P.ajouterJours(JOUR, 1), "elle revient demain");
   // D1 : fausse deux fois.
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "3/3");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "3sur3");
   await repondre(page, false);
   await bouton(page, "Réessayer");
   await jeNeSaisPas(page);
@@ -610,7 +630,7 @@ async function scenarioRetourComplet(navigateur, base, taille) {
   const sortes = [];
   sortes.push((await ici(page)).sorteEtoile);
   await repondre(page);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/2", `${ou} : la même étoile continue`);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur2", `${ou} : la même étoile continue`);
   // La 2e : fausse, puis la deuxième chance juste ; la 3e sorte passe encore.
   sortes.push((await ici(page)).sorteEtoile);
   await repondre(page, false);
@@ -618,7 +638,7 @@ async function scenarioRetourComplet(navigateur, base, taille) {
   await bouton(page, "Réessayer");
   await repondre(page);
   await page.waitForTimeout(1100);
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/2", `${ou} : après la deuxième chance, la troisième sorte`);
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur2", `${ou} : après la deuxième chance, la troisième sorte`);
   sortes.push((await ici(page)).sorteEtoile);
   await tientEntier(page, `${ou}, la troisième question`);
   await repondre(page);
@@ -628,7 +648,7 @@ async function scenarioRetourComplet(navigateur, base, taille) {
   assert.equal(s.etoiles.C2[E.boite], 4, `${ou} : une deuxième chance, l'étoile reste dans sa boîte`);
   assert.equal(s.etoiles.C2[E.echeance], P.ajouterJours(JOUR, 1), `${ou} : elle revient demain`);
   // « Heures et minutes » : une question par sorte, tout juste, une boîte de plus.
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2/2");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "2sur2");
   const d1 = CARTE.etoile("D1");
   for (let i = 0; i < d1.sortes.length + d1.rares.length; i += 1) await repondre(page);
   await page.waitForTimeout(900);
@@ -664,7 +684,7 @@ async function scenarioEssai(navigateur, base, taille) {
   await capture(page, taille, "75-mode-essai-lendemain");
   await bouton(page, "Continuer");
   // Les onze repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
-  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/12");
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur12");
   assert.deepEqual(await page.evaluate(cle => JSON.parse(localStorage.getItem(cle)), CLE), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
@@ -723,7 +743,7 @@ async function scenarioParCoeur(navigateur, base, taille) {
   const faits = new Set();
   let rate = null;
   for (let n = 0; n < 10; n += 1) {
-    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${n + 1}/10`, `${ou} : question ${n + 1}`);
+    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${n + 1}sur10`, `${ou} : question ${n + 1}`);
     const q = await ici(page);
     assert.ok(q.fait, `${ou} : la question ${n + 1} est celle d'un fait`);
     faits.add(q.fait);
@@ -1059,7 +1079,7 @@ async function scenarioEntraine(navigateur, base, taille) {
   await capture(page, taille, "80-etoile-gagnee-panneau");
   const avant = JSON.stringify(await stocke(page));
   await bouton(page, "Je m'entraîne");
-  const total = Number((await page.locator(".bseance .chip").textContent()).split("/")[1]);
+  const total = Number((await page.locator(".bseance .chip").textContent()).split("sur")[1]);
   assert.equal(total, CARTE.etoile("R1").questions, `${ou} : les questions d'un « Je tente »`);
   // La première fausse : la correction tout de suite, puis une pareille.
   const q1 = await repondre(page, false);
@@ -1076,7 +1096,7 @@ async function scenarioEntraine(navigateur, base, taille) {
   await capture(page, taille, "82-je-m-entraine-pareille");
   await repondre(page);
   for (let k = 1; k < total; k += 1) {
-    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}/${total}`, `${ou} : question ${k + 1}`);
+    assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), `${k + 1}sur${total}`, `${ou} : question ${k + 1}`);
     await tientEntier(page, `${ou}, question ${k + 1}`);
     await repondre(page);
   }
