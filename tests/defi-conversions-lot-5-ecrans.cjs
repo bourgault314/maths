@@ -69,6 +69,20 @@ const ETATS = {
   // long, qui ne doit pas cacher les cases au téléphone.)
   "Marie-Charlotte Eugénie": [1, 2].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3))
 };
+// (Lot B du 12/12/2026, la fiche de l'élève : Bryan a aussi gagné puis
+// perdu « Vers une unité plus petite » — partie une fois, elle se regagne —
+// et travaille depuis six semaines : des séances avant les 14 derniers
+// jours, repliées dans la fiche.)
+ETATS.Bryan = (() => {
+  let p = P.normaliser(ETATS.Bryan);
+  p = P.noterLecon(p, "C1", "finie", jour(-30));
+  p = P.gagner(p, "C1", jour(-30), {parTente: true}).parcours;
+  p = P.noterRetour(p, "C1", "perdue", jour(-2), 1);
+  [-40, -33, -30, -26, -19, -12, -9, -8, -5, -2].forEach((d, i) => {
+    p = P.noterSeance(p, {id: 5000 + i, posees: 8, justes: 6, tentes: 1, reussis: d === -30 ? 1 : 0, lecons: 1, gagnees: d === -30 ? 1 : 0, perdues: d === -2 ? 1 : 0, secondes: 420 + 60 * i}, jour(d)).parcours;
+  });
+  return P.pourServeur(p);
+})();
 const SANS_RIEN = ["Camille"];
 
 // Les tailles (celles du robot de l'appli) et le moteur.
@@ -190,13 +204,40 @@ async function detourner(page, url, journal) {
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
       await page.waitForTimeout(600);
       m.fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
+      if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Noe.png`)});
+      // Lot B : la fiche de Bryan, qui bloque (le même onglet, l'élève d'à côté).
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      await page.evaluate(() => [...document.querySelectorAll("#cv-grille .lc-lien")].find(x => x.textContent === "Bryan").click());
+      await page.waitForTimeout(800);
+      await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
+      await page.waitForTimeout(600);
+      m.ficheBryan = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
+      m.ficheBryanLarge = await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; });
+      m.ficheProjeter = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .cv-fe-alerte a.cv-projeter")].map(a => a.getAttribute("href")));
+      m.ficheBryanAvant = await page.evaluate(() => { const d = document.querySelector("#fe-contenu .cv-fe-avant"); return d ? d.open : null; });
+      if (SORTIE) {
+        await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan.png`)});
+        // La fiche entière, sur une seule image (pour la relire).
+        await page.evaluate(() => {
+          for (let n = document.getElementById("fe-contenu"); n && n !== document.body; n = n.parentElement) {
+            n.style.maxHeight = "none"; n.style.height = "auto"; n.style.overflow = "visible";
+          }
+          const f = document.getElementById("fenetre-eleve"); f.style.position = "absolute"; f.style.top = "0"; f.style.transform = "none";
+        });
+        const haut = await page.evaluate(() => document.getElementById("fenetre-eleve").scrollHeight);
+        await page.setViewportSize({width: vp.width, height: haut + 60});
+        await page.waitForTimeout(300);
+        await page.locator("#fenetre-eleve").screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan-entiere.png`)}).catch(e => console.error("capture entière :", String(e)));
+      }
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
       // Bloquant de Codex : en passant à « La classe », plus aucun prénom
       // dans la grille ni dans « Qui bloque ».
       await page.evaluate(() => document.getElementById("onglet-classe").click());
       await page.waitForFunction(() => !document.getElementById("vue-classe").hidden, null, {timeout: 30000});
       await page.waitForTimeout(800);
       m.apresClasse = await page.evaluate(() => ["cv-grille", "cv-haut"].map(id => document.getElementById(id).textContent).join(" "));
-      if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Noe.png`)});
       await ctx.close();
 
       // 2. Mon espace de Rania.
@@ -276,6 +317,7 @@ async function detourner(page, url, journal) {
     s.arreter();
     site.close();
   }
+  if (process.env.LOT5_FICHE) console.log(mesures.ordinateur && mesures.ordinateur.ficheBryan);
   if (SORTIE) fs.writeFileSync(path.join(SORTIE, "mesures.json"), JSON.stringify(mesures, null, 2));
   for (const [format, m] of Object.entries(mesures)) {
     const vu = Object.fromEntries(FORMATS.map(([f, v]) => [f, v.width]))[format];
@@ -299,7 +341,18 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.apresClasse, /Bryan|Noé|Rania|Marie/, `${format} : aucun prénom de la grille en quittant l'onglet`);
     assert.ok(m.alignement.noms === 10 && m.alignement.cases === 10 && m.alignement.ecart < 0.5, `${format} : chaque nom au-dessus de sa case (${JSON.stringify(m.alignement)})`);
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
-    assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);
+    assert.match(m.fiche, /Ses étoiles[\s\S]*Ceinture jaune[\s\S]*10 sur 10 · gagnée/, `${format} : la fiche de Noé`);
+    assert.doesNotMatch(m.fiche, /Où ça bloque/, `${format} : Noé ne bloque pas`);
+    assert.match(m.ficheBryan, /Ceinture\s+jaune · 2 sur 10[\s\S]*Bloque sur\s+1 étoile/, `${format} : Bryan, les chiffres`);
+    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*« Je tente » raté 3 fois[\s\S]*À faire : Reprendre les relations avec le matériel/, `${format} : Bryan, où il bloque et quoi faire`);
+    assert.match(m.ficheBryan, /Vers une unité plus petite[\s\S]*puis partie au retour/, `${format} : Bryan, l'étoile partie`);
+    assert.match(m.ficheBryan, /Sa façon de travailler[\s\S]*Par séance[\s\S]*Jours de travail[\s\S]*« Je tente »/, `${format} : Bryan, sa façon de travailler`);
+    assert.match(m.ficheBryan, /Ses étoiles[\s\S]*Les relations des bases\s+« Je tente » raté 3 fois/, `${format} : Bryan, ses étoiles par leur nom`);
+    assert.match(m.ficheBryan, /Ses 14 derniers jours[\s\S]*jours\s+de travail[\s\S]*Avant\s*·\s*5\s+jours de travail/, `${format} : Bryan, ses jours, l'avant replié`);
+    assert.ok(m.ficheProjeter.length === 2 && /\?prof=1&etoile=P1$/.test(m.ficheProjeter[0]) && /etoile=C1$/.test(m.ficheProjeter[1]), `${format} : « Projeter » sur chaque carte (${m.ficheProjeter})`);
+    assert.equal(m.ficheBryanAvant, false, `${format} : les jours d'avant sont repliés`);
+    assert.ok(m.ficheBryanLarge <= 0, `${format} : rien ne sort de la fiche sur le côté (${m.ficheBryanLarge})`);
+    assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
     assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
     assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);

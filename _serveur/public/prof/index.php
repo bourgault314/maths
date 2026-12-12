@@ -1273,6 +1273,42 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-g-case.cv-case.vide { background: var(--gris-pale); }
   .dc-grille-legende .cv-case { width: 14px; height: 14px; font-size: 10px; line-height: 10px; }
   @media print { .cv-haut, .cv-grille-carte { display: none !important; } }
+  /* Lot B (12/12/2026) : la fiche d'un élève dans Défi conversions. */
+  .cv-fiche h3.fe-periode small { font-weight: 400; color: var(--muted); font-size: .84rem; }
+  @media (min-width: 700px) { .cv-fiche > .fiche-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .cv-fe-alerte { margin-bottom: 6px; }
+  .cv-fe-alerte li { padding: 10px 14px; }
+  .cv-fe-alerte li > b { font-size: 1rem; }
+  .cv-fe-pourquoi { display: block; margin-top: 3px; }
+  .cv-fe-afaire { display: block; margin-top: 6px; font-weight: 600; color: var(--ink); }
+  .cv-fe-afaire b { color: var(--blue-dark); }
+  h4.cv-fe-ceinture { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 12px 0 6px; }
+  h4.cv-fe-ceinture small { font-weight: 400; color: var(--muted); }
+  .cv-fe-lignes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; }
+  @media (min-width: 700px) { .cv-fe-lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cv-fe-titre { margin: 6px 0 2px; color: var(--muted); font-size: .76rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .cv-fe-liste { margin: 0; padding: 0; list-style: none; }
+  .cv-fe-etoile { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--filet-doux); font-size: .92rem; }
+  .cv-fe-etoile .dc-g-case { width: 16px; height: 16px; font-size: 10px; line-height: 12px; text-align: center; }
+  .cv-fe-etoile.vide .cv-fe-nom { color: var(--muted); }
+  .cv-fe-mot { color: var(--muted); font-size: .84rem; text-align: right; }
+  .cv-fe-etoile.bloque .cv-fe-mot { color: var(--rouge); font-weight: 700; }
+  .cv-fe-etoile.perdue .cv-fe-mot { color: var(--orange-texte); font-weight: 700; }
+  .cv-fe-bande { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+  .cv-fe-jours { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .cv-fe-jours li { width: 20px; height: 22px; border-radius: 5px; background: var(--gris-pale); color: var(--muted); font: 700 10px/22px var(--sans); text-align: center; }
+  .cv-fe-jours li.oui { background: var(--vert); color: #fff; }
+  .cv-fe-total { color: var(--muted); font-size: .88rem; }
+  .cv-jours { margin-bottom: 8px; }
+  .cv-fe-avant { margin: 6px 0 0; border: 1px solid var(--filet-doux); border-radius: 10px; padding: 0 12px; }
+  .cv-fe-avant > summary { cursor: pointer; padding: 10px 0; color: var(--ink); }
+  .cv-fe-avant > summary span { color: var(--muted); }
+  .cv-fe-avant[open] > summary { border-bottom: 1px solid var(--filet-doux); margin-bottom: 8px; }
+  @media (max-width: 520px) {
+    .cv-fe-etoile { grid-template-columns: 18px minmax(0, 1fr); }
+    .cv-fe-mot { grid-column: 2; text-align: left; }
+    .cv-fe-jours li { width: 17px; }
+  }
 
   .dc-dit-fiche { display: block; color: var(--muted); }
   /* Lot S4b « des chiffres aux élèves » (08/11/2026) : « 5 élèves » se
@@ -3230,7 +3266,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // renormalise tout ce qu'il relit. Un élève sans parcours : rien de commencé.
   function lireConversions(brut) {
     const vide = {lisible: false, commence: false, tenues: 0, total: 0, ceintures: [], courant: null, portee: 0, dues: 0, dernier: null,
-      parEtoile: new Map(), semaine: 0, joursSemaine: 0};
+      parEtoile: new Map(), semaine: 0, joursSemaine: 0, seances: [], coupure: null};
     if (!CONV || !CONV_CARTE) return vide;
     try {
       const aujourdhui = CONV.jourLocal();
@@ -3250,9 +3286,24 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const lundi = lundiDuJour(aujourdhui);
       const semaine = (suivi.feliciter || []).filter(x => x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
       const joursSemaine = (suivi.jours || []).filter(j => j.jour >= lundi && j.jour <= aujourdhui).length;
+      // Lot B (fiche élève, 12/12/2026) : toutes ses séances gardées (150 au
+      // plus, l'année), lues par le moteur (listes, I) ; seulement celles où
+      // il a travaillé, jusqu'à aujourd'hui, de la plus ancienne à la plus
+      // récente. `coupure` : la borne atteinte, les séances d'avant ce jour
+      // ne sont plus connues.
+      const I = CONV.I;
+      const toutes = CONV.listes(parcours);
+      const seances = toutes.map(s => ({jour: s[I.jour], posees: s[I.posees], justes: s[I.justes], tentes: s[I.tentes], reussis: s[I.reussis],
+        lecons: s[I.lecons], gagnees: s[I.gagnees], perdues: s[I.perdues], secondes: s[I.secondes]}))
+        .filter(s => s.jour && s.jour <= aujourdhui && (s.posees > 0 || s.tentes > 0 || s.lecons > 0 || s.gagnees > 0 || s.secondes >= 60))
+        .sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0));
+      // (Relecture Codex du lot B : la coupure se lit sur TOUTES les séances
+      // gardées, avec ou sans travail — la plus ancienne qui reste.)
+      const joursGardes = toutes.map(s => s[I.jour]).filter(Boolean).sort();
+      const coupure = toutes.length >= CONV.SEUILS.seances && joursGardes.length ? joursGardes[0] : null;
       return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || [...etoiles.values()].some(e => e.etat !== "vide")),
         tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
-        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine};
+        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure};
     } catch (_) { return vide; }
   }
 
@@ -3310,7 +3361,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Une étoile gagnée puis partie : ses « Je tente » ratés d'avant ne
     // comptent plus (le moteur ne les remet pas à zéro).
     const avantGain = !gagneeLe;
-    return {etat, boite, tentes: avantGain ? tentes : 0, arrets: avantGain ? arrets : 0, perdues, lecon, gagneeLe, geste: e[E.geste] || null};
+    return {etat, boite, tentes: avantGain ? tentes : 0, arrets: avantGain ? arrets : 0, perdues, lecon, gagneeLe, geste: e[E.geste] || null,
+      retours: Number(e[E.retours]) || 0, echeance: e[E.echeance] || null};
   }
 
   // « 9 fois ou plus » : les compteurs du moteur s'arrêtent à 9.
@@ -7600,41 +7652,336 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return "pas encore commencée";
   }
 
-  // La fiche d'un élève dans Défi conversions (lot 5, simple ; la fiche
-  // détaillée viendra au lot 5b) : ses ceintures, une ligne chacune.
+  // La fiche d'un élève dans Défi conversions (lot B de l'audit du
+  // 12/12/2026 ; maquette validée : image 6 de l'audit). Dans l'ordre :
+  //  1. quatre chiffres : sa ceinture, sa semaine, sur combien d'étoiles il
+  //     bloque, la dernière fois qu'il est venu ;
+  //  2. « Où ça bloque » : une carte par étoile (rouge : il bloque ; orange :
+  //     gagnée puis partie une fois), pourquoi, et « À faire » : ce que le
+  //     professeur peut reprendre ensemble (A_FAIRE_CONV, une phrase par
+  //     étoile, relue par Gwenaël) ;
+  //  3. « Sa façon de travailler » : minutes par séance, jours de travail,
+  //     « Je tente » réussis, questions du jour justes ;
+  //  4. « Ses étoiles » : ceinture par ceinture, chaque étoile par son nom et
+  //     son état (les ceintures pas commencées tiennent en une ligne) ;
+  //  5. « Ses 14 derniers jours » : une case par jour, puis ses séances jour
+  //     par jour ; les jours d'avant (toute l'année gardée) sont repliés.
+  // Rien de nouveau n'est demandé au serveur ni à l'appli : tout vient du
+  // parcours v3, lu par le moteur (lireConversions). Ce qu'il rate (ses
+  // réponses fausses) viendra au lot F. Tout est posé par createElement et
+  // textContent ; aucun code d'élève n'est écrit ici.
+  const JOURS_FICHE_CONV = 14;
+
+  // « À faire », étoile par étoile : ce que le professeur reprend avec
+  // l'élève qui bloque. Une phrase, des gestes de classe, les mots de
+  // l'appli (« J'apprends », « Je tente ») ; des mots sans genre
+  // (« ensemble », pas « avec lui » : règle de Gwenaël du 08/11). Relues par Gwenaël (liste à
+  // part : a-relire/a-faire-par-etoile). La fin de la phrase dépend de la
+  // raison (finAFaireConv).
+  const A_FAIRE_CONV = Object.freeze({
+    R1: "lui faire toucher ses repères en classe : la poignée de porte (1 m), sa main (1 dm), son petit doigt (1 cm), un trombone (1 g), un paquet de riz (1 kg), une brique de lait (1 L)",
+    R2: "avec trois objets de la classe, lui faire dire d'abord ce qu'on mesure (une longueur, une masse, une contenance, une durée), puis choisir l'unité en comparant à un repère : un crayon, 15 cm, pas 15 m",
+    P1: "reprendre les relations avec le matériel : la règle de 1 m et ses 100 cm, 1 kg = 1 000 g sur la balance, 1 L = 100 cL avec la brique de lait",
+    C1: "lui faire dire « l'unité est plus petite, il en faut plus » avant de calculer, puis 3 m = 300 cm en reportant trois fois la règle de 1 m",
+    C2: "lui faire dire « l'unité est plus grande, il en faut moins » avant de calculer : 500 cm, c'est 5 fois 100 cm, donc 5 m",
+    E1: "manipuler des pièces : 100 centimes font 1 € ; lui faire écrire 3 € 50 c en centimes (350 c), puis lire l'étiquette 2,50 €",
+    D1: "sur une horloge à aiguilles, faire faire un tour à la grande aiguille : 1 h = 60 min, pas 100 ; puis 1 h 10 min = 70 min",
+    D2: "sur le cadran, partager l'heure en deux puis en quatre : une demi-heure = 30 min, un quart d'heure = 15 min, trois quarts d'heure = 45 min",
+    D7: "dessiner ensemble l'axe du temps et faire les bonds par l'heure pile : de 8 h 30 à 9 h, puis à 10 h, puis à 10 h 50",
+    Q1: "sur un problème court, lui faire écrire les deux mesures dans la même unité avant de calculer : 2 m − 50 cm = 200 cm − 50 cm",
+    R3: "mesurer ensemble ses repères de longueur : son empan (15 cm), une feuille A4 (21 cm sur 29,7 cm), un très grand pas (1 m), le tour de piste (400 m)",
+    R4: "lui faire soupeser ses repères de masse : une feuille A4 (5 g), une pièce de 1 € (7,5 g), une bouteille de 1 L d'eau (1 kg), une ramette (2,5 kg)",
+    R5: "avec de l'eau, lui faire verser et comparer : une cuillère à café (5 mL), un verre (20 cL), une bouteille (1,5 L), un arrosoir (10 L)",
+    R6: "lui lire des phrases fausses (« un lit de 2 cm », « un verre de 20 L ») et lui faire dire quel repère montre l'erreur d'unité",
+    P2: "écrire ensemble le sens de chaque préfixe au-dessus du tableau des unités : kilo = 1 000, hecto = 100, déca = 10, déci = un dixième, centi = un centième, milli = un millième",
+    P3: "sur la règle, montrer que 1 dm = 10 cm, donc 1 cm est un dixième de dm : 1 cm = 0,1 dm ; lui faire dire la relation dans les deux sens",
+    P4: "refaire ensemble le tableau des unités, du mm au km, en disant « 10 fois » d'une case à l'autre, puis lire 1 t = 1 000 kg et 1 L = 1 000 mL",
+    C3: "placer 3,5 m dans le tableau des unités (le 3 sous le m) et lire en cm : 350 cm ; la virgule repère le chiffre des unités",
+    C4: "lui faire placer le chiffre des unités sous l'unité de la mesure, puis glisser jusqu'à l'unité demandée : 41 dg = 4,1 g, 75 L = 7 500 cL",
+    C5: "écrire ensemble une mesure de trois façons (2,15 m = 2 m 15 cm = 215 cm), puis le piège du zéro : 2 m 5 cm = 2,05 m, pas 2,5 m",
+    C6: "partager l'unité en vrai : 1 L versé dans 4 verres de 25 cL, donc 1⁄4 L = 25 cL, puis 3⁄4 L = 75 cL",
+    C7: "lui faire écrire toutes les mesures dans la même unité avant de ranger, puis comparer les nombres : 3 m = 300 cm, donc 250 cm < 3 m",
+    C8: "lui faire convertir d'abord pour n'avoir qu'une unité (1 L − 25 cL = 100 cL − 25 cL), puis calculer",
+    A5: "sur du papier quadrillé, compter les carreaux ensemble, recoller les demi-carreaux, et comparer deux figures de formes différentes et de même aire",
+    Q2: "faire le schéma en barres ensemble (le tout, les parties), puis tout écrire dans la même unité avant d'ajouter ou d'enlever",
+    Q2b: "dessiner le rectangle coté, faire le tour avec le doigt, puis tout en cm : 2 × 300 cm + 2 × 45 cm = 690 cm ; en deux étapes, chercher d'abord la mesure qui manque",
+    Q10: "dessiner l'axe du temps ensemble et faire les bonds par l'heure pile ; avec deux étapes, chercher d'abord l'heure du milieu",
+    R7: "estimer ensemble une longueur de la cour en reportant un repère (un grand pas de 1 m, une voiture de 4 m), puis arrondir avant de calculer",
+    R8: "lui faire voir ses repères d'aire : l'ongle du pouce (1 cm²), la paume de la main (1 dm²), une feuille A4 (6 dm²), une affiche A0 (1 m²)",
+    R9: "sur une même figure, lui faire montrer le tour (le périmètre, une longueur), puis la surface (l'aire, en carreaux)",
+    C9: "placer 18 mm dans le tableau des unités et lire 0,018 m ; lui faire écrire les zéros qui gardent les places",
+    C9b: "écrire ensemble 2,007 kg de trois façons (2 kg 7 g = 2 007 g), et lui faire dire pourquoi 2,7 kg est faux",
+    A1: "découper un carré de 1 dm de côté sur du papier millimétré : 10 rangées de 10 carreaux de 1 cm², donc 1 dm² = 100 cm²",
+    A2: "partir du carré de 1 dm² = 100 cm², puis 3,7 dm² = 3,7 × 100 cm² = 370 cm² ; lui faire dire « fois 100, pas fois 10 »",
+    D3: "avec un chronomètre, compter 60 secondes pour une minute (pas 100), puis 4 min 15 s = 4 × 60 s + 15 s = 255 s",
+    D3b: "dessiner l'axe du temps avec les secondes : un bond jusqu'à la minute pile, puis jusqu'à l'heure pile",
+    Q3: "faire le schéma en barres ensemble : plusieurs fois la même mesure, on multiplie ; partager ou chercher combien de fois, on divise ; tout dans la même unité",
+    Q4: "avec une barre partagée en 5 parts égales, prendre 2⁄5 de 60 kg : 60 kg ÷ 5 = 12 kg, puis 2 × 12 kg = 24 kg",
+    A3: "regrouper ensemble : 100 cm² font 1 dm², donc 2 450 cm² = 24,5 dm² ; lui faire dire « divisé par 100 »",
+    V1: "construire un pavé avec des cubes de 1 cm³ et compter couche par couche, cubes cachés compris : 2 couches de 3 rangées de 4 cubes, 24 cm³",
+    D4: "avec un calendrier, faire des paquets : 25 jours = 3 semaines et 4 jours ; puis 1 siècle = 100 ans, 1 millénaire = 1 000 ans",
+    D5: "sur une horloge partagée en quarts : 0,25 h = 15 min, 0,5 h = 30 min, 0,75 h = 45 min ; et 1 h 30 min = 1,5 h, pas 1,3 h",
+    Q5: "lui faire écrire les mesures dans la même unité, puis distinguer le tour (le périmètre) et longueur × largeur (l'aire), avec un ordre de grandeur",
+    Q6: "pour chaque trajet, calculer la durée sur l'axe du temps en passant par l'heure pile, puis comparer les durées",
+    Q11b: "sur une carte où « 1 cm représente 5 km », mesurer à la règle puis multiplier, et finir dans l'unité demandée",
+    A4: "refaire ensemble le tableau des aires, deux cases par unité, et y placer une mesure ; d'une unité à sa voisine : fois 100",
+    R10: "lui faire voir ses repères de volume : le petit cube de 1 cm³ (1 mL), la brique de lait (1 L = 1 dm³), la cuve de 1 m³ (1 000 L)",
+    V2: "avec le cube de 1 dm³ démonté ou dessiné : 10 plaques de 10 barres de 10 cubes de 1 cm³, donc 1 dm³ = 1 000 cm³",
+    V3: "verser 1 L d'eau dans un cube de 1 dm (ou le montrer) : 1 L = 1 dm³, 1 mL = 1 cm³, et 1 m³ = 1 000 L",
+    V4: "lui faire passer par le pont 1 L = 1 dm³, puis fois 1 000 : 2,5 L = 2,5 dm³ = 2 500 cm³ ; le tableau des volumes a trois cases par unité",
+    Q7: "lui faire mettre les longueurs dans la même unité, découper la figure en morceaux simples, puis donner l'aire dans l'unité demandée (20 000 m² = 2 ha)",
+    Q8: "pavé : longueur × largeur × hauteur, dans la même unité ; en dm, le résultat est en dm³, donc en litres",
+    Q11: "avec l'échelle 1/200 : 1 cm sur le plan, c'est 200 cm = 2 m en vrai ; aller dans les deux sens (fois pour le vrai, divisé pour le plan)",
+    D6: "montrer que 0,1 h = 6 min, puis fois 60 pour passer en minutes : 0,35 h = 21 min ; et 3,2 h = 3 h 12 min, pas 3 h 20 min",
+    G1: "faire la chaîne ensemble : 72 km/h, c'est 72 000 m en 1 h, 1 200 m en 1 min, 20 m en 1 s ; puis la règle « divisé par 3,6 »",
+    P5: "écrire ensemble l'échelle des préfixes, de nano à giga, de 1 000 en 1 000, avec un exemple connu : 1 Go = 1 000 Mo",
+    P6: "associer chaque préfixe à sa puissance de 10 (kilo = 10³, milli = 10⁻³, micro = 10⁻⁶, nano = 10⁻⁹), puis écrire 3 µL = 3 × 10⁻⁶ L",
+    P6b: "lui faire écrire 45 000 g avec un seul chiffre avant la virgule, en comptant les rangs : 4,5 × 10⁴ g",
+    Q9: "ranger les deux grandeurs dans un tableau, dans les mêmes unités (1 h = 60 min), puis multiplier ou diviser d'une colonne à l'autre",
+    Q9b: "faire le tableau à deux lignes dans les mêmes unités : 1 m³ de béton pèse 2,4 t, donc 0,5 m³ pèse 1,2 t = 1 200 kg",
+    Q9c: "sur un énoncé de brevet, lui faire souligner la conversion cachée (des m en km, des min en h) avant tout calcul",
+    Q9d: "lui faire mettre les longueurs dans la même unité avant de calculer le volume, puis passer aux litres : 1 dm³ = 1 L, 1 m³ = 1 000 L",
+    Q9e: "faire le tableau de proportionnalité dans les mêmes unités : 6 L pour 100 km, donc 24 L pour 400 km ; puis pareil avec des kg par m³"
+  });
+  // La fin de « À faire », selon ce qui bloque.
+  function finAFaireConv(x) {
+    if (x.gagneeLe) return "puis lui faire regagner l’étoile à « Je tente ».";
+    if (x.arrets >= BLOQUE_CONV.arrets) return "puis refaire « J’apprends » ensemble.";
+    return "puis lui faire refaire « J’apprends » avant un nouveau « Je tente ».";
+  }
+  function texteAFaireConv(code, x) {
+    const debut = A_FAIRE_CONV[code];
+    if (!debut) return "";
+    return insecablesConv(`${debut.charAt(0).toUpperCase()}${debut.slice(1)}, ${finAFaireConv(x)}`.replace(/'/g, "’"));
+  }
+  // Les espaces qui ne se coupent pas : « 1 000 g », « 1 kg », « 3 fois »,
+  // « « Je tente » » (au téléphone, une ligne ne commence jamais par « kg »
+  // ou par « »).
+  function insecablesConv(texte) {
+    return String(texte)
+      .replace(/(\d) (?=\d{3}\b)/g, "$1\u00a0")
+      .replace(/(\d) (?=[A-Za-zµ€%°²³])/g, "$1\u00a0")
+      .replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»")
+      .replace(/ ([:;?!])/g, "\u00a0$1")
+      .replace(/ ([×÷=<>−+]) /g, "\u00a0$1 ");
+  }
+
+  // « 12 min », « 1 h 10 », « 2 h » : une durée en minutes, en clair.
+  function dureeConv(minutes) {
+    const m = Math.max(0, Math.round(minutes));
+    if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`;
+  }
+  // « 3 étoiles », « 1 étoile », « 0 étoile ».
+  const etoilesMot = n => `${n} étoile${n > 1 ? "s" : ""}`;
+  const SECONDES_JOUR_CONV = 24 * 3600;
+
+  // Ses séances regroupées par jour, du plus récent au plus ancien :
+  // [{jour, seances, minutes, posees, justes, tentes, reussis, lecons,
+  // gagnees, perdues}].
+  function joursConv(lu) {
+    const parJour = new Map();
+    (lu.seances || []).forEach(s => {
+      const j = parJour.get(s.jour) || {jour: s.jour, seances: 0, secondes: 0, posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0};
+      j.seances += 1;
+      ["secondes", "posees", "justes", "tentes", "reussis", "lecons", "gagnees", "perdues"].forEach(k => { j[k] += Number(s[k]) || 0; });
+      parJour.set(s.jour, j);
+    });
+    // (Relecture Codex du lot B : 150 séances le même jour pouvaient dire
+    // « 300 h ». Une journée compte au plus 24 h.)
+    return [...parJour.values()].map(j => Object.assign(j, {secondes: Math.min(j.secondes, SECONDES_JOUR_CONV), minutes: Math.round(Math.min(j.secondes, SECONDES_JOUR_CONV) / 60)}))
+      .sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
+  }
+
+  // Son travail d'un jour, en mots courts.
+  function ceQuIlAFaitConv(j) {
+    const morceaux = [];
+    if (j.posees) morceaux.push(`conversions du jour ${j.justes}/${j.posees}`);
+    if (j.tentes) morceaux.push(j.reussis === j.tentes ? `« Je tente » réussi${j.tentes > 1 ? ` ${j.tentes} fois` : ""}`
+      : j.reussis ? `« Je tente » réussi ${j.reussis} fois sur ${j.tentes}` : `« Je tente » raté${j.tentes > 1 ? ` ${j.tentes} fois` : ""}`);
+    if (j.lecons) morceaux.push(`${j.lecons} leçon${j.lecons > 1 ? "s" : ""} finie${j.lecons > 1 ? "s" : ""}`);
+    if (j.gagnees) morceaux.push(`+${etoilesMot(j.gagnees)}`);
+    if (j.perdues) morceaux.push(`${j.perdues} partie${j.perdues > 1 ? "s" : ""}`);
+    return insecablesConv(morceaux.join(" · ")) || "—";
+  }
+
+  // Le tableau des séances, jour par jour (les jours donnés, du plus récent
+  // au plus ancien).
+  function tableJoursConv(jours) {
+    const table = el("table", "dc-seances cv-jours");
+    const thead = document.createElement("thead");
+    const tete = document.createElement("tr");
+    ["Jour", "Temps", "Son travail"].forEach(t => tete.append(el("th", "", t)));
+    thead.append(tete);
+    const tbody = document.createElement("tbody");
+    jours.forEach(j => {
+      const tr = document.createElement("tr");
+      const fait = el("td", "", ceQuIlAFaitConv(j));
+      if (j.posees >= 4 && j.justes * 2 < j.posees) fait.classList.add("faible");
+      tr.append(el("td", "", jourCourtCalcul(j.jour)), el("td", "", j.minutes ? dureeConv(j.minutes) : "—"), fait);
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    return table;
+  }
+
+  // Une étoile de « Ses étoiles » : sa case (couleur de la grille), son nom,
+  // son état en mots courts.
+  function ligneEtoileFicheConv(etoile, x) {
+    const etat = x ? x.etat : "vide";
+    const li = el("li", `cv-fe-etoile ${etat}`);
+    li.append(el("i", `dc-g-case cv-case ${etat}`, etat === "bloque" ? "!" : ""), el("span", "cv-fe-nom", nomEtoileConv(etoile)));
+    let mot = MOTS_CONV[etat] || "";
+    if (etat === "tenu") mot = x.retours > 1 ? `revue ${x.retours} fois` : "gagnée et revue";
+    else if (etat === "gagnee" && x.gagneeLe) mot = `gagnée ${jourCourtConv(x.gagneeLe)}`;
+    else if (etat === "bloque") mot = raisonBloqueConv(x);
+    else if (etat === "perdue") mot = "partie, à regagner";
+    else if (etat === "essai") mot = x.tentes ? `« Je tente » raté ${foisConv(x.tentes)}` : x.lecon === 2 ? "leçon finie" : "leçon commencée";
+    li.append(el("span", "cv-fe-mot", insecablesConv(mot)));
+    return li;
+  }
+
   function contenuConversions(eleve) {
     const cellule = document.createElement("div");
+    cellule.className = "cv-fiche";
     const lu = eleve.lu || {};
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide(lu.lisible ? "Rien reçu pour l’instant." : "Le moteur de Défi conversions n’a pas pu être chargé.")); return cellule; }
-    // Lot A (12/12/2026) : d'abord où il bloque, et les étoiles parties —
-    // les mêmes mots que la grille. (La fiche complète : lot B.)
-    if (CONV && CONV_CARTE) {
-      const blocages = blocagesConv(lu);
-      const parties = etoilesConv().filter(etoile => { const x = lu.parEtoile && lu.parEtoile.get(etoile.cle); return x && x.etat === "perdue"; });
-      if (blocages.length || parties.length) {
-        cellule.append(el("h3", "fe-periode", "Où ça bloque"));
-        const ul = el("ul", "dc-alerte");
-        blocages.forEach(({etoile, x}) => {
-          const li = el("li", "");
-          li.append(el("b", "", nomEtoileConv(etoile)), el("span", "dc-detail", `ceinture ${etoile.ceinture} · ${texteEtatConv(x)}`));
-          ul.append(li);
+    const plan = CONV && CONV_CARTE ? planConv() : [];
+    const blocages = plan.length ? blocagesConv(lu) : [];
+    const parties = plan.length ? etoilesConv().filter(etoile => { const x = lu.parEtoile && lu.parEtoile.get(etoile.cle); return x && x.etat === "perdue"; }) : [];
+    const jours = joursConv(lu);
+    const auj = aujourdhuiSuivi();
+
+    // 1. Les chiffres.
+    const ceinture = ceintureConversions(lu);
+    const dernierJour = jours[0] || null;
+    cellule.append(ficheChiffres([
+      ["Ceinture", ceinture ? `${ceinture.nom} · ${ceinture.tenues} sur ${ceinture.total}` : "—"],
+      ["Cette semaine", `+${etoilesMot(lu.semaine || 0)} · ${lu.joursSemaine || 0} jour${lu.joursSemaine > 1 ? "s" : ""}`],
+      ["Bloque sur", blocages.length ? etoilesMot(blocages.length) : "rien", parties.length ? `${parties.length} à regagner` : ""],
+      ["Dernière fois", dernierJour ? `${jourCourtConv(dernierJour.jour)}${dernierJour.minutes ? `, ${dureeConv(dernierJour.minutes)}` : ""}` : (jourCourtConv(lu.dernier) || "—")]
+    ]));
+
+    // 2. Où ça bloque, et quoi faire.
+    if (blocages.length || parties.length) {
+      cellule.append(el("h3", "fe-periode", "Où ça bloque"));
+      const ul = el("ul", "dc-alerte cv-fe-alerte");
+      const carte = (etoile, x, revoir) => {
+        const li = el("li", revoir ? "dc-revoir" : "");
+        // (Le « Projeter » du lot A : l'étoile ouverte en mode professeur,
+        // dans un nouvel onglet, pour la reprendre au tableau.)
+        li.append(el("b", "", nomEtoileConv(etoile)), document.createTextNode(" "), lienProjeterConv(etoile));
+        li.append(el("span", "dc-detail", insecablesConv(`Ceinture ${etoile.ceinture}${etoile.exemple ? ` · ${etoile.exemple}` : ""}`)));
+        li.append(el("span", "cv-fe-pourquoi", insecablesConv(revoir
+          ? `Gagnée${x.gagneeLe ? ` ${jourCourtConv(x.gagneeLe)}` : ""}, puis partie au retour${x.geste ? ` ${jourCourtConv(x.geste)}` : ""}. Elle se regagne à « Je tente ».`
+          : `${raisonBloqueConv(x).replace(/^./, c => c.toUpperCase())}${x.geste ? `, la dernière fois ${jourCourtConv(x.geste)}` : ""}.`)));
+        const aFaire = revoir ? "" : texteAFaireConv(etoile.cle, x);
+        if (aFaire) {
+          const p = el("span", "cv-fe-afaire");
+          p.append(el("b", "", "À faire : "), document.createTextNode(aFaire));
+          li.append(p);
+        }
+        ul.append(li);
+      };
+      blocages.forEach(({etoile, x}) => carte(etoile, x, false));
+      parties.forEach(etoile => carte(etoile, lu.parEtoile.get(etoile.cle), true));
+      cellule.append(ul);
+    }
+
+    // 3. Comment il travaille (sur toutes ses séances gardées).
+    if (jours.length) {
+      const seances = lu.seances || [];
+      // (Les journées bornées à 24 h, comme le tableau des jours.)
+      const minutes = jours.reduce((t, j) => t + j.secondes, 0) / 60;
+      const parSeance = seances.length ? minutes / seances.length : 0;
+      const debut14 = jourPlus(auj, -(JOURS_FICHE_CONV - 1));
+      const recents = jours.filter(j => j.jour >= debut14);
+      const tentes = seances.reduce((t, s) => t + s.tentes, 0);
+      const reussis = seances.reduce((t, s) => t + s.reussis, 0);
+      const posees = seances.reduce((t, s) => t + s.posees, 0);
+      const justes = seances.reduce((t, s) => t + s.justes, 0);
+      const premier = jours[jours.length - 1].jour;
+      const h3 = el("h3", "fe-periode", "Sa façon de travailler ");
+      h3.append(el("small", "", `· depuis le ${jourCourtCalcul(premier)}`));
+      cellule.append(h3);
+      cellule.append(ficheChiffres([
+        ["Par séance", parSeance >= 1 ? `≈ ${dureeConv(parSeance)}` : "moins d’1 min", `${pluriel(seances.length, "séance")} · ${dureeConv(minutes)} en tout`],
+        ["Jours de travail", `${recents.length} sur ${JOURS_FICHE_CONV} jours`, `${pluriel(jours.length, "jour")} depuis le début`],
+        ["« Je tente »", tentes ? `${reussis} réussi${reussis > 1 ? "s" : ""} sur ${tentes}` : "pas encore", ""],
+        ["Conversions du jour", posees ? `${Math.round(100 * justes / posees)} % justes` : "pas encore", posees ? `${justes} sur ${posees} questions` : (lu.dues ? `${etoilesMot(lu.dues)} à revoir aujourd’hui` : "")]
+      ]));
+    }
+
+    // 4. Ses étoiles, ceinture par ceinture.
+    if (plan.length) {
+      const h3 = el("h3", "fe-periode", "Ses étoiles");
+      cellule.append(h3);
+      const pasCommencees = [];
+      plan.forEach(palier => {
+        const cases = palier.lignes.flatMap(l => l.cases);
+        const etats = cases.map(etoile => lu.parEtoile && lu.parEtoile.get(etoile.cle));
+        const touchee = etats.some(x => x && x.etat !== "vide");
+        const cein = (lu.ceintures || []).find(c => c.n === palier.n);
+        if (!touchee && !(lu.courant === palier.n)) { pasCommencees.push(palier.nom); return; }
+        const tete = el("h4", "dc-palier cv-fe-ceinture", "");
+        tete.append(dessinCeintureConv(palier.couleur, {rempli: cein && cein.total ? cein.tenues / cein.total : 0, taille: 28}),
+          document.createTextNode(` Ceinture ${palier.nom}`));
+        tete.append(el("small", "", ` · ${cein ? `${cein.tenues} sur ${cein.total}` : ""}${cein && cein.gagnee ? ` · gagnée ${jourCourtConv(cein.jour)}` : ""}`));
+        cellule.append(tete);
+        const blocs = el("div", "cv-fe-lignes");
+        palier.lignes.forEach(ligne => {
+          const bloc = el("div", "cv-fe-ligne");
+          bloc.append(el("p", "cv-fe-titre", ligne.nom));
+          const ul = el("ul", "cv-fe-liste");
+          ligne.cases.forEach(etoile => ul.append(ligneEtoileFicheConv(etoile, lu.parEtoile && lu.parEtoile.get(etoile.cle))));
+          bloc.append(ul);
+          blocs.append(bloc);
         });
-        parties.forEach(etoile => {
-          const li = el("li", "dc-revoir");
-          li.append(el("b", "", nomEtoileConv(etoile)), el("span", "dc-detail", `ceinture ${etoile.ceinture} · ${texteEtatConv(lu.parEtoile.get(etoile.cle))}`));
-          ul.append(li);
-        });
-        cellule.append(ul);
+        cellule.append(blocs);
+      });
+      if (pasCommencees.length) {
+        const noms = pasCommencees.length > 1 ? `${pasCommencees.slice(0, -1).join(", ")} et ${pasCommencees[pasCommencees.length - 1]}` : pasCommencees[0];
+        cellule.append(el("p", "fe-note", `Ceinture${pasCommencees.length > 1 ? "s" : ""} ${noms} : pas commencée${pasCommencees.length > 1 ? "s" : ""}.`));
       }
     }
-    cellule.append(el("h3", "fe-periode", "Ses ceintures"));
-    cellule.append(ficheChiffres((lu.ceintures || []).map(c => [`Ceinture ${c.nom}`,
-      `${c.tenues} étoile${c.tenues > 1 ? "s" : ""} sur ${c.total}`, c.gagnee ? `gagnée le ${jourCourt(c.jour)}` : ""])));
-    cellule.append(el("h3", "fe-periode", "Aujourd’hui"));
-    cellule.append(ficheChiffres([
-      ["Revient aujourd’hui", lu.dues ? `${lu.dues} étoile${lu.dues > 1 ? "s" : ""}` : "rien"],
-      ["Dernier jour", jourCourt(lu.dernier) || "—"]
-    ]));
+
+    // 5. Ses 14 derniers jours, puis toute l'année repliée.
+    const h3j = el("h3", "fe-periode", `Ses ${JOURS_FICHE_CONV} derniers jours`);
+    cellule.append(h3j);
+    const debut = jourPlus(auj, -(JOURS_FICHE_CONV - 1));
+    const parJour = new Map(jours.map(j => [j.jour, j]));
+    const bande = el("div", "cv-fe-bande");
+    const cases = el("ol", "cv-fe-jours");
+    cases.setAttribute("aria-label", `Ses ${JOURS_FICHE_CONV} derniers jours`);
+    let secondes14 = 0;
+    let travailles14 = 0;
+    for (let k = 0; k < JOURS_FICHE_CONV; k += 1) {
+      const jour = jourPlus(debut, k);
+      const j = parJour.get(jour);
+      const d = new Date(`${jour}T12:00:00Z`);
+      const lettre = "DLMMJVS".charAt(d.getUTCDay());
+      const li = el("li", j ? "oui" : "", lettre);
+      li.title = `${jourEnClair(jour)} : ${j ? `${j.minutes ? dureeConv(j.minutes) : "moins d’1 min"} · ${ceQuIlAFaitConv(j)}` : "rien"}`;
+      // (Relecture Codex du lot B : les secondes d'abord, un seul arrondi.)
+      if (j) { travailles14 += 1; secondes14 += j.secondes; }
+      cases.append(li);
+    }
+    bande.append(cases, el("span", "cv-fe-total", travailles14
+      ? `${pluriel(travailles14, "jour")} de travail · ${dureeConv(secondes14 / 60)} en tout` : "aucun jour de travail"));
+    cellule.append(bande);
+    const recents = jours.filter(j => j.jour >= debut);
+    const anciens = jours.filter(j => j.jour < debut);
+    if (recents.length) cellule.append(tableJoursConv(recents));
+    if (anciens.length) {
+      const plus = el("details", "cv-fe-avant");
+      const resume = el("summary", "");
+      resume.append(el("b", "", "Avant"), el("span", "", ` · ${pluriel(anciens.length, "jour")} de travail depuis le ${jourCourtCalcul(anciens[anciens.length - 1].jour)}`));
+      plus.append(resume, tableJoursConv(anciens));
+      cellule.append(plus);
+    }
+    if (lu.coupure) cellule.append(el("p", "fe-note", `Les séances d’avant le ${jourCourtChiffres(lu.coupure)} ne sont plus gardées (150 au plus).`));
     return cellule;
   }
 
