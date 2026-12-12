@@ -39,7 +39,8 @@ test("mondes 1 à 4 : JS_IREMI_SEUL retire seulement le logo maths&go du bandeau
 
 test("chaque fiche est rendue deux fois : sans logo (livret à plier) et avec l'IREMI (page par page)", () => {
   const m1 = RENDUS["monde 1"];
-  assert.match(m1, /await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png"\)\n\s*# la même fiche avec le logo de l'IREMI, pour le PDF page par page\n\s*await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}_iremi\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png", iremi=True\)/);
+  // « ajout » : la ligne de consigne du livret 2 du cycle 2 (11/12/2026), la même sur les deux rendus
+  assert.match(m1, /await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png", ajout=f\.get\("ajout_consigne"\)\)\n\s*# la même fiche avec le logo de l'IREMI, pour le PDF page par page\n\s*await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}_iremi\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png", iremi=True,\s*ajout=f\.get\("ajout_consigne"\)\)/);
   assert.match(m1, /for p in \[a\.pages\[0\] if a else q for a, q in zip\(iremi, pages\)\]:/, "monde 1 : le PDF page par page prend les fiches _iremi");
   const m2 = RENDUS["monde 2"];
   assert.match(m2, /await pdf_fiche\(f, tmp \/ f"fiche\{f\['n'\]\}\.pdf"\)\n\s*# la même fiche avec le logo de l'IREMI, pour le PDF page par page\n\s*await pdf_fiche\(f, tmp \/ f"fiche\{f\['n'\]\}_iremi\.pdf", iremi=True\)/);

@@ -67,7 +67,8 @@ test("D. plus de « page N » : retiré le 26/09/2026 au soir (doublon du numér
      du monde 2, Gwenaël l'a fait retirer : le numéro de fiche du bandeau suffit, et au monde 1,
      où une fiche tient sur une page, « page 3 » tombait sur la fiche 2. */
   assert.doesNotMatch(render, /num-page|JS_NUMERO|CSS_NUMERO|numero=/);
-  assert.match(render, /await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png"\)/);
+  // + « ajout » (livret 2 du cycle 2, 11/12/2026 : une ligne de consigne sur le papier), sans numéro de page
+  assert.match(render, /await pdf\(url, tmp \/ f"p\{f\['n'\]\+1\}\.pdf", injecter=f"\{qrweb\}\/fiche\{f\['n'\]\}\.png"(?:, ajout=f\.get\("ajout_consigne"\))?\)/);
   const r2 = readFileSync(new URL("../_sources/livret-splat-classique/render.py", import.meta.url), "utf8");
   assert.doesNotMatch(r2, /num-page|JS_NUMERO|CSS_NUMERO/);
 });

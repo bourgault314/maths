@@ -681,9 +681,10 @@ test("K1 : render.py fabrique la correction depuis l'outil (correction=1&rv=0), 
 
 test("K1 : la page des livrets du monde 1 mène aux six PDF de correction, sous les liens de chaque livret", () => {
   /* 26/09/2026 : six cartes, les trois livrets d'origine puis les trois « Je dessine le
-     schéma » (même carte, mêmes corrigés : tests/livrets-petit-splat-dessin.test.mjs). */
+     schéma » (même carte, mêmes corrigés : tests/livrets-petit-splat-dessin.test.mjs) ;
+     + 2 le 11/12/2026 : les deux livrets du cycle 2 (tests/livrets-petit-splat-cycle2.test.mjs). */
   const cartes = panneau(1).split('<article class="liv">').slice(1, 4);
-  assert.equal(panneau(1).split('<article class="liv">').length - 1, 6, "six cartes");
+  assert.equal(panneau(1).split('<article class="liv">').length - 1, 8, "huit cartes");
   cartes.forEach((c, i) => {
     const s = SORTIES_M1[i];
     assert.ok(c.includes(`href="/outils/${s}.pdf"`), `${s} : le PDF de l'élève est bien sur cette carte`);
@@ -879,7 +880,8 @@ test("L : un onglet et un panneau par monde, le prof replié partout, la note un
   // lot Q4, et le défi du lot Q5) + 2 (monde 6, les Relatifs, lot R2) ; + 1 : le défi du monde 5 en
   // schéma en barres (relecture du monde 5, 27/09/2026) ; + 2 : les deux défis du monde 6 (28/09/2026) ;
   // + 1 : l'échauffement du monde 6 (14/10/2026) ; + 3 : les trois livrets des histoires (15/10/2026)
-  assert.equal((page.match(/<details class="prof">/g) || []).length, 29, "les vingt-neuf cartes replient leurs corrigés");
+  // + 2 : les deux livrets du cycle 2, au monde 1 (11/12/2026)
+  assert.equal((page.match(/<details class="prof">/g) || []).length, 31, "les trente et une cartes replient leurs corrigés");
   // la note d'impression, réécrite par Gwenaël le 27/09/2026 : pas de « meilleur rendu », le A3 n'est pas un conseil
   assert.match(page, /Livret à plier<\/strong>&nbsp;: en A3 pour un grand livret, ou en A4 pour un petit livret\. Recto-verso, <strong>bord court<\/strong>\.<\/p>/);
   assert.doesNotMatch(page, /meilleur rendu/);
@@ -1114,8 +1116,8 @@ test("D : la page des livrets donne deux livrets dans l'onglet du monde 2 (avec 
     assert.ok(m2.includes(`href="/outils/${s}_a_plier.pdf"`), `${s}_a_plier.pdf`);
   }
   assert.match(m2, /<h3>Le défi<\/h3><span class="plage">totaux de 50 à 100<\/span>/);
-  // le monde 1 : ses trois livrets, puis les trois « Je dessine le schéma » (26/09/2026)
-  assert.equal((panneau(1).match(/<article class="liv">/g) || []).length, 6);
+  // le monde 1 : ses trois livrets, puis les trois « Je dessine le schéma » (26/09/2026), puis les deux du cycle 2 (11/12/2026)
+  assert.equal((panneau(1).match(/<article class="liv">/g) || []).length, 8);
 });
 
 test("D : la miniature du livret « Le défi », et le lien de la vue prof", () => {
