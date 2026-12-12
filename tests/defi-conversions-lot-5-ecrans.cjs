@@ -204,12 +204,6 @@ async function detourner(page, url, journal) {
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
       await page.waitForTimeout(600);
       m.fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-      // Bloquant de Codex : en passant à « La classe », plus aucun prénom
-      // dans la grille ni dans « Qui bloque ».
-      await page.evaluate(() => document.getElementById("onglet-classe").click());
-      await page.waitForFunction(() => !document.getElementById("vue-classe").hidden, null, {timeout: 30000});
-      await page.waitForTimeout(800);
-      m.apresClasse = await page.evaluate(() => ["cv-grille", "cv-haut"].map(id => document.getElementById(id).textContent).join(" "));
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Noe.png`)});
       // Lot B : la fiche de Bryan, qui bloque (le même onglet, l'élève d'à côté).
       await page.keyboard.press("Escape");
@@ -220,6 +214,7 @@ async function detourner(page, url, journal) {
       await page.waitForTimeout(600);
       m.ficheBryan = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
       m.ficheBryanLarge = await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; });
+      m.ficheProjeter = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .cv-fe-alerte a.cv-projeter")].map(a => a.getAttribute("href")));
       m.ficheBryanAvant = await page.evaluate(() => { const d = document.querySelector("#fe-contenu .cv-fe-avant"); return d ? d.open : null; });
       if (SORTIE) {
         await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan.png`)});
@@ -235,6 +230,14 @@ async function detourner(page, url, journal) {
         await page.waitForTimeout(300);
         await page.locator("#fenetre-eleve").screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan-entiere.png`)}).catch(e => console.error("capture entière :", String(e)));
       }
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      // Bloquant de Codex : en passant à « La classe », plus aucun prénom
+      // dans la grille ni dans « Qui bloque ».
+      await page.evaluate(() => document.getElementById("onglet-classe").click());
+      await page.waitForFunction(() => !document.getElementById("vue-classe").hidden, null, {timeout: 30000});
+      await page.waitForTimeout(800);
+      m.apresClasse = await page.evaluate(() => ["cv-grille", "cv-haut"].map(id => document.getElementById(id).textContent).join(" "));
       await ctx.close();
 
       // 2. Mon espace de Rania.
@@ -346,6 +349,7 @@ async function detourner(page, url, journal) {
     assert.match(m.ficheBryan, /Sa façon de travailler[\s\S]*Par séance[\s\S]*Jours de travail[\s\S]*« Je tente »/, `${format} : Bryan, sa façon de travailler`);
     assert.match(m.ficheBryan, /Ses étoiles[\s\S]*Les relations des bases\s+« Je tente » raté 3 fois/, `${format} : Bryan, ses étoiles par leur nom`);
     assert.match(m.ficheBryan, /Ses 14 derniers jours[\s\S]*jours\s+de travail[\s\S]*Avant\s*·\s*5\s+jours de travail/, `${format} : Bryan, ses jours, l'avant replié`);
+    assert.ok(m.ficheProjeter.length === 2 && /\?prof=1&etoile=P1$/.test(m.ficheProjeter[0]) && /etoile=C1$/.test(m.ficheProjeter[1]), `${format} : « Projeter » sur chaque carte (${m.ficheProjeter})`);
     assert.equal(m.ficheBryanAvant, false, `${format} : les jours d'avant sont repliés`);
     assert.ok(m.ficheBryanLarge <= 0, `${format} : rien ne sort de la fiche sur le côté (${m.ficheBryanLarge})`);
     assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);

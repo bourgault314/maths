@@ -7864,7 +7864,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const ul = el("ul", "dc-alerte cv-fe-alerte");
       const carte = (etoile, x, revoir) => {
         const li = el("li", revoir ? "dc-revoir" : "");
-        li.append(el("b", "", nomEtoileConv(etoile)));
+        // (Le « Projeter » du lot A : l'étoile ouverte en mode professeur,
+        // dans un nouvel onglet, pour la reprendre au tableau.)
+        li.append(el("b", "", nomEtoileConv(etoile)), document.createTextNode(" "), lienProjeterConv(etoile));
         li.append(el("span", "dc-detail", insecablesConv(`Ceinture ${etoile.ceinture}${etoile.exemple ? ` · ${etoile.exemple}` : ""}`)));
         li.append(el("span", "cv-fe-pourquoi", insecablesConv(revoir
           ? `Gagnée${x.gagneeLe ? ` ${jourCourtConv(x.gagneeLe)}` : ""}, puis partie au retour${x.geste ? ` ${jourCourtConv(x.geste)}` : ""}. Elle se regagne à « Je tente ».`
