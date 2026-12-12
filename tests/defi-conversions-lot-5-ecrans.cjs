@@ -1,8 +1,9 @@
 // Défi conversions, lot 5 (06/12/2026) : la recette des écrans, sur une
 // copie du VRAI serveur (PHP, SQLite) et la VRAIE appli, au navigateur.
 //  1. « Ma classe » (ordinateur 1366 × 657, téléphone 390 × 844) : l'onglet
-//     Défi conversions — Ceinture, Étoiles, Revient aujourd'hui, Dernier
-//     jour — et la fiche d'un élève ;
+//     Défi conversions — depuis le lot A du 12/12/2026, la grille élèves ×
+//     étoiles à la place du tableau (le nom de chaque étoile au-dessus de
+//     sa case), « Qui bloque » — et la fiche d'un élève ;
 //  2. Mon espace d'un élève : la porte Défi conversions, sa ceinture et sa
 //     ligne ;
 //  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
@@ -59,7 +60,10 @@ const ETATS = {
   Rania: eleve(jaune.slice(0, 7), -14),
   "Noé": eleve(jaune.concat(orange.slice(0, 3)), -12),
   Lou: eleve(jaune.slice(0, 2), -3),
-  "Inès": eleve(jaune.slice(0, 4), -20)
+  "Inès": eleve(jaune.slice(0, 4), -20),
+  // (Lot A du 12/12/2026 : un élève qui bloque — « Je tente » raté 3 fois
+  // sur « Les relations des bases ».)
+  Bryan: [1, 2, 3].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3))
 };
 const SANS_RIEN = ["Camille"];
 
@@ -145,14 +149,22 @@ async function detourner(page, url, journal) {
       await page.goto(s.url + "/prof/index.php");
       await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 5, null, {timeout: 30000});
       await page.evaluate(() => document.querySelector('[data-appli="defi-conversions"]').click());
-      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("entete-defi-conversions").hidden
-        && document.querySelectorAll("#tableau tbody tr").length >= 5 && /Ceinture/.test(document.getElementById("tableau").innerText), null, {timeout: 30000});
+      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("cv-grille-carte").hidden
+        && document.querySelectorAll("#cv-grille tbody tr").length >= 5, null, {timeout: 30000});
       await page.waitForTimeout(600);
       m.largeur = await page.evaluate(() => document.documentElement.scrollWidth);
-      m.tableau = await page.evaluate(() => document.getElementById("tableau").innerText);
+      m.tableau = await page.evaluate(() => document.getElementById("cv-grille").innerText);
+      m.tableauCache = await page.evaluate(() => document.getElementById("enveloppe-tableau").hidden);
+      m.bloque = await page.evaluate(() => document.getElementById("cv-haut").innerText);
+      // Le nom de chaque étoile, tourné, centré au-dessus de SA case (remarque de Gwenaël du 12/12).
+      m.alignement = await page.evaluate(() => {
+        const noms = [...document.querySelectorAll("#cv-grille .cv-nom-tourne")].map(n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
+        const cases = [...document.querySelector("#cv-grille tbody tr").querySelectorAll(".cv-case")].map(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; });
+        return {noms: noms.length, cases: cases.length, ecart: Math.max(...noms.map((x, i) => Math.abs(x - cases[i])))};
+      });
       m.classe = await page.evaluate(() => document.getElementById("resume-classe").innerText);
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-ma-classe.png`), fullPage: true});
-      await page.evaluate(() => [...document.querySelectorAll("#tableau button.lien-eleve")].find(x => x.textContent === "Noé").click());
+      await page.evaluate(() => [...document.querySelectorAll("#cv-grille .lc-lien")].find(x => x.textContent === "Noé").click());
       await page.waitForTimeout(800);
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
       await page.waitForTimeout(600);
@@ -244,9 +256,15 @@ async function detourner(page, url, journal) {
     assert.equal(m.largeur, vu, `${format} : Ma classe, rien ne sort sur le côté`);
     assert.equal(m.largeurEspace, vu, `${format} : Mon espace, rien ne sort sur le côté`);
     assert.equal(m.largeurAppli, vu, `${format} : l'appli, rien ne sort sur le côté`);
-    assert.match(m.tableau, /Noé[\s\S]*Ceinture orange[\s\S]*3 étoiles sur/, `${format} : Noé, ceinture jaune gagnée, en orange`);
-    assert.match(m.tableau, /Rania[\s\S]*Ceinture jaune[\s\S]*7 étoiles sur/, `${format} : Rania, 7 étoiles de la jaune`);
-    assert.match(m.tableau, /Camille\s+—/, `${format} : Camille, rien reçu`);
+    assert.equal(m.tableauCache, true, `${format} : la grille remplace le tableau`);
+    assert.match(m.tableau, /Noé\s+10 sur 10/, `${format} : Noé, toute la ceinture jaune`);
+    assert.match(m.tableau, /Rania\s+7 sur 10/, `${format} : Rania, 7 étoiles de la jaune`);
+    assert.match(m.tableau, /Camille\s+rien reçu/, `${format} : Camille, rien reçu`);
+    assert.match(m.tableau, /L’ont gagnée/, `${format} : le total par étoile`);
+    assert.match(m.bloque, /Qui bloque[\s\S]*Bryan\s+« Je tente » raté 3 fois\s+Les relations des bases/, `${format} : Bryan bloque`);
+    assert.doesNotMatch(m.bloque, /Rania|Noé|Lou|Inès|Camille/, `${format} : les autres ne bloquent pas`);
+    assert.match(m.tableau, /Bryan\s+!?\s*2 sur 10/, `${format} : la ligne de Bryan`);
+    assert.ok(m.alignement.noms === 10 && m.alignement.cases === 10 && m.alignement.ecart < 0.5, `${format} : chaque nom au-dessus de sa case (${JSON.stringify(m.alignement)})`);
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
     assert.match(m.fiche, /Ses ceintures[\s\S]*Ceinture jaune[\s\S]*gagnée le/, `${format} : la fiche de Noé`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
