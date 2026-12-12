@@ -207,9 +207,9 @@ body{{display:block;width:210mm;height:auto;overflow:visible}}
 .carte{{flex:0 0 84mm;width:84mm;height:45.5mm;border:1.4px solid #0f172a;border-radius:2mm;padding:1.5mm 2mm;display:flex;flex-direction:column;overflow:hidden}}
 .carte .lg{{text-align:center}}
 .haut{{display:flex;gap:2.5mm;align-items:center;margin-bottom:1.2mm;flex:none}} .haut.seul{{justify-content:center}}
-.tot{{flex:0 0 auto;border:1.4px solid #0f172a;border-radius:1.5mm;background:#f5f6f6;font-weight:700;font-size:19px;line-height:1;text-align:center;padding:1mm 2.2mm;font-family:system-ui,'DejaVu Sans',Arial}}
+.tot{{flex:0 0 auto;border:1.4px solid #0f172a;border-radius:1.5mm;background:#f5f6f6;font-weight:700;font-size:19px;line-height:1;text-align:center;padding:1mm 2.2mm;font-family:'DejaVu Sans',system-ui,Arial}}
 .tot small{{display:block;font-size:8px;letter-spacing:.8px}} .tot.sanst{{font-size:9.5px;line-height:1.15;padding:1.5mm 2mm;border-style:dashed}}
-.ind{{margin:0 0 .6mm;font-size:10.5px;font-weight:700;line-height:1.25;font-family:system-ui,'DejaVu Sans',Arial}}
+.ind{{margin:0 0 .6mm;font-size:10.5px;font-weight:700;line-height:1.25;font-family:'DejaVu Sans',system-ui,Arial}}
 .dessin{{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center}}
 .dessin svg{{display:block;flex:none}}
 .carte.plateau .dessin svg{{border:1.3px solid #334155;border-radius:2mm;background:#f5f6f6}}
@@ -273,5 +273,12 @@ async def main():
 asyncio.run(main())
 json.dump(controle, open(os.path.join(SORTIE,"controle.json"),"w"), ensure_ascii=False)
 print(len(controle),"problèmes contrôlés")
-import shutil
+import shutil, subprocess
+# Les dessins de l'outil s'écrivent en DejaVu Sans, comme tous les livrets SPLAT! : si system-ui tombe sur une autre
+# police (Inter : les mots mal écrits sur les taches, 12/12/2026), le rendu s'arrête. Remède : le fonts.conf de livret-1/README.md.
+for n in (1,2,3):
+    f=os.path.join(SORTIE,f"livret_splat_histoires_{n}_coups_de_pouce.pdf")
+    noms={l.split()[0].split("+")[-1] for l in subprocess.run(["pdffonts",f],capture_output=True,text=True,check=True).stdout.splitlines()[2:] if l.strip()}
+    autres=sorted(x for x in noms if not x.startswith(("Poppins","DejaVuSans","SplatLettres")))
+    if autres or not any(x.startswith("DejaVuSans") for x in noms): raise SystemExit(f"{f} : polices inattendues {autres} (system-ui doit être DejaVu Sans)")
 shutil.rmtree(RAC+"/_coups_de_pouce_tmp")

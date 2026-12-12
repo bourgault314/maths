@@ -12,7 +12,9 @@ Les livrets des histoires et leurs corrigés ne changent pas : ces scripts **lis
 
 ## Refaire les trois PDF
 
-Sous Linux, Playwright et Chromium (comme les livrets). `HISTOIRES_SORTIE` : le dossier de travail.
+Sous Linux, Playwright et Chromium (comme les livrets). **`system-ui` doit être DejaVu Sans** (le `fonts.conf` de
+`livret-1/README.md`) : avec Inter, les mots sont mal écrits sur les taches ; `render.py` s'arrête si une autre police entre
+dans un PDF. `HISTOIRES_SORTIE` : le dossier de travail.
 
 1. `HISTOIRES_SORTIE=<dossier> python3 coups-de-pouce/tirer.py` — tire dans l'outil la carte de chaque problème
    (`graines.CARTES`, tirage direct `gen*(makeRng(graine))`, paquets de l'habillage) → `cartes.json` et `planche.png`.
@@ -27,6 +29,7 @@ Variables : `MATHS_RACINE` (par défaut, la racine de ce dépôt), `PORT`, `CHRO
 - chaque carte a les nombres de son énoncé : total, paquets visibles, valeurs cachées = celles de l'habillage
   (Enquête, Classique), total de chaque plateau (Système), équilibre et paquets (balance) ;
 - chaque phrase de lien nomme toutes les taches de la carte, et seulement elles ;
+- les PDF n'ont que Poppins, DejaVu Sans et SplatLettres ;
 - aucune page, aucun bloc, aucun dessin ne déborde ; les titres d'en-tête tiennent sur une ligne.
 
 ## Choix
