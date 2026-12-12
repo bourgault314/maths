@@ -34,7 +34,9 @@ Variables : `MATHS_RACINE` (par défaut, la racine de ce dépôt), `PORT`, `CHRO
 
 ## Choix
 
-- 4.2, 6.2 et 13.2 n'ont pas de carte (on y cherche le tout) : un coup de pouce en texte (`TOUT`).
+- 4.2, 6.2 et 13.2 (on y cherche le tout) : l'outil n'a pas de carte où le total est l'inconnue. Leur carte est **composée
+  ici** (`TOUT`, décision de Gwenaël du 12/12/2026) : « TOTAL ? », une tache dont on dit le nombre, des indices pour les
+  autres, avec les taches d'une carte de l'outil (4.1, 6.1, 13.1). Le rendu contrôle les taches, les nombres et le total.
 - Les couleurs des taches sont permutées quand l'histoire nomme une couleur (`VOULU` : 3.3, 5.3, 7.2, 7.3, 8.3,
   10.2, 12.3, 12.4, 15.1) : la tache rouge cache le bâton rouge. Les nombres ne changent pas.
 - Trois plateaux (10.2, 10.4, 15.4) : alignés sur une ligne, pour un dessin plus grand.
