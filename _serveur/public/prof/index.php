@@ -1282,6 +1282,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .cv-fe-pourquoi { display: block; margin-top: 3px; }
   .cv-fe-afaire { display: block; margin-top: 6px; font-weight: 600; color: var(--ink); }
   .cv-fe-afaire b { color: var(--blue-dark); }
+  /* Lot F (12/12/2026) : ses erreurs. */
+  .cv-fe-derniere { display: block; margin-top: 6px; font-size: .9rem; }
+  .cv-fe-derniere > b { color: var(--muted); font-weight: 700; }
+  .cv-fe-constats { margin: 0 0 10px; padding: 10px 14px; list-style: none; display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: .92rem; }
+  .cv-fe-constats b { color: var(--ink); }
+  .cv-fe-erreurs .dc-rates-jour:first-of-type { margin-top: 0; }
   h4.cv-fe-ceinture { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 12px 0 6px; }
   h4.cv-fe-ceinture small { font-weight: 400; color: var(--muted); }
   .cv-fe-lignes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; }
@@ -3266,7 +3272,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // renormalise tout ce qu'il relit. Un élève sans parcours : rien de commencé.
   function lireConversions(brut) {
     const vide = {lisible: false, commence: false, tenues: 0, total: 0, ceintures: [], courant: null, portee: 0, dues: 0, dernier: null,
-      parEtoile: new Map(), semaine: 0, joursSemaine: 0, seances: [], coupure: null};
+      parEtoile: new Map(), semaine: 0, joursSemaine: 0, seances: [], coupure: null, rates: [], ceQuIlRate: null};
     if (!CONV || !CONV_CARTE) return vide;
     try {
       const aujourdhui = CONV.jourLocal();
@@ -3301,9 +3307,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // gardées, avec ou sans travail — la plus ancienne qui reste.)
       const joursGardes = toutes.map(s => s[I.jour]).filter(Boolean).sort();
       const coupure = toutes.length >= CONV.SEUILS.seances && joursGardes.length ? joursGardes[0] : null;
-      return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || [...etoiles.values()].some(e => e.etat !== "vide")),
+      // Lot F (12/12/2026) : ses réponses fausses (les 100 dernières, de la
+      // plus récente), récrites par le moteur (rates, ceQuIlRate) ; un
+      // moteur d'avant le lot n'en a pas.
+      const rates = typeof CONV.rates === "function" ? CONV.rates(parcours).filter(r => r.jour <= aujourdhui) : [];
+      const ceQuIlRate = typeof CONV.ceQuIlRate === "function" && rates.length ? CONV.ceQuIlRate(parcours) : null;
+      return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || rates.length || [...etoiles.values()].some(e => e.etat !== "vide")),
         tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
-        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure};
+        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure, rates, ceQuIlRate};
     } catch (_) { return vide; }
   }
 
@@ -7666,9 +7677,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   //     son état (les ceintures pas commencées tiennent en une ligne) ;
   //  5. « Ses 14 derniers jours » : une case par jour, puis ses séances jour
   //     par jour ; les jours d'avant (toute l'année gardée) sont repliés.
-  // Rien de nouveau n'est demandé au serveur ni à l'appli : tout vient du
-  // parcours v3, lu par le moteur (lireConversions). Ce qu'il rate (ses
-  // réponses fausses) viendra au lot F. Tout est posé par createElement et
+  // Tout vient du parcours, lu par le moteur (lireConversions). Lot F
+  // (12/12/2026, parcours v4) : sous « Où ça bloque », la dernière erreur de
+  // chaque étoile ; puis « Ses erreurs » : ce qui revient (les grandeurs,
+  // les décalages de virgule, « Je ne sais pas », les étoiles) et ses
+  // dernières réponses fausses jour par jour (la question, ce qui a été
+  // répondu, la bonne réponse). Tout est posé par createElement et
   // textContent ; aucun code d'élève n'est écrit ici.
   const JOURS_FICHE_CONV = 14;
 
@@ -7877,6 +7891,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         li.append(el("span", "cv-fe-pourquoi", insecablesConv(revoir
           ? `Gagnée${x.gagneeLe ? ` ${jourCourtConv(x.gagneeLe)}` : ""}, puis partie au retour${x.geste ? ` ${jourCourtConv(x.geste)}` : ""}. Elle se regagne à « Je tente ».`
           : `${raisonBloqueConv(x).replace(/^./, c => c.toUpperCase())}${x.geste ? `, la dernière fois ${jourCourtConv(x.geste)}` : ""}.`)));
+        // (Lot F : sa dernière réponse fausse dans cette étoile.)
+        const derniere = (lu.rates || []).find(r => r.etoile === etoile.cle);
+        if (derniere) {
+          const p = el("span", "cv-fe-derniere");
+          p.append(el("b", "", "Dernière erreur : "), contenuRateConv(derniere));
+          li.append(p);
+        }
         const aFaire = revoir ? "" : texteAFaireConv(etoile.cle, x);
         if (aFaire) {
           const p = el("span", "cv-fe-afaire");
@@ -7889,6 +7910,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       parties.forEach(etoile => carte(etoile, lu.parEtoile.get(etoile.cle), true));
       cellule.append(ul);
     }
+
+    // 2 bis. Ses erreurs (lot F) : ce qui revient, puis les dernières.
+    if ((lu.rates || []).length) cellule.append(blocErreursConv(lu));
 
     // 3. Comment il travaille (sur toutes ses séances gardées).
     if (jours.length) {
@@ -7983,6 +8007,102 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
     if (lu.coupure) cellule.append(el("p", "fe-note", `Les séances d’avant le ${jourCourtChiffres(lu.coupure)} ne sont plus gardées (150 au plus).`));
     return cellule;
+  }
+
+  // ----- Défi conversions, lot F « ses erreurs » (12/12/2026)
+  //
+  // Les réponses fausses de l'élève (les 100 dernières), telles que le
+  // moteur les récrit (CONV.rates : {code, jour, activite, texte, donnee,
+  // attendue, jnsp, nonEcrite, grandeur, decalage}) et leur résumé
+  // (CONV.ceQuIlRate). Une question trop longue pour l'alphabet du moteur
+  // (un problème) n'a pas de texte : l'étoile la dit. Mots sans genre.
+  const ACTIVITES_CONV = {1: "« Je tente »", 2: "J’apprends", 3: "« Je m’entraîne »", 4: "Conversions du jour"};
+  const GRANDEURS_CONV = {longueur: ["les longueurs", "longueur"], masse: ["les masses", "masse"], contenance: ["les contenances", "contenance"],
+    aire: ["les aires", "aire"], volume: ["les volumes", "volume"], "durée": ["les durées", "durée"], argent: ["l’argent", "argent"], vitesse: ["les vitesses", "vitesse"]};
+  const RATES_CONV_VISIBLES = 12;
+  // « 2000 » → « 2 000 » (espace fine), sans toucher aux décimales.
+  function grouperConv(texte) {
+    return String(texte || "").replace(/(^|[^\d,])(\d{4,})/g, (m, avant, n) => avant + n.replace(/\B(?=(\d{3})+$)/g, " "));
+  }
+  // « 4,7 L = … cL · a répondu 47 cL · bonne réponse 470 cL ».
+  function contenuRateConv(r) {
+    const f = document.createDocumentFragment();
+    const groupe = (...enfants) => { const m = el("span", "dc-rate-groupe"); m.append(...enfants); return m; };
+    f.append(el("span", "dc-rate-calcul", r.texte ? grouperConv(r.texte) : r.nonEcrite ? "une question à relier, ranger ou cocher" : "une question de l’étoile"), el("span", "dc-rate-mot", " · "));
+    if (r.jnsp) f.append(el("span", "dc-rate-faux dc-rate-groupe", "« Je ne sais pas »"));
+    else if (r.donnee) f.append(groupe(el("span", "dc-rate-mot", "a répondu "), el("span", "dc-rate-faux", grouperConv(r.donnee))));
+    else f.append(el("span", "dc-rate-faux dc-rate-groupe", "réponse fausse"));
+    if (r.attendue) f.append(el("span", "dc-rate-mot", " · "), groupe(el("span", "dc-rate-mot", "bonne réponse "), el("span", "dc-rate-bon", grouperConv(r.attendue))));
+    return f;
+  }
+  function ligneRateConv(r, parCode) {
+    const li = el("li", "");
+    li.append(contenuRateConv(r));
+    const etoile = parCode.get(r.etoile);
+    const sous = [etoile ? nomEtoileConv(etoile) : r.etoile, ACTIVITES_CONV[r.activite] || ""];
+    if (r.decalage) sous.push("décalage de virgule");
+    li.append(el("small", "", insecablesConv(sous.filter(Boolean).join(" · "))));
+    return li;
+  }
+  function listeRatesConv(rates, parCode) {
+    const f = document.createDocumentFragment();
+    let jour = null;
+    let ul = null;
+    rates.forEach(r => {
+      if (r.jour !== jour) {
+        jour = r.jour;
+        f.append(el("p", "dc-rates-jour", jourCourtConv(r.jour)));
+        ul = el("ul", "dc-rates");
+        f.append(ul);
+      }
+      ul.append(ligneRateConv(r, parCode));
+    });
+    return f;
+  }
+  function blocErreursConv(lu) {
+    const bloc = el("div", "cv-fe-erreurs");
+    const rates = lu.rates || [];
+    const resume = lu.ceQuIlRate || {total: rates.length, depuis: null, parGrandeur: [], parEtoile: [], jnsp: 0, ecrites: 0, decalages: 0};
+    const parCode = new Map(etoilesConv().map(e => [e.cle, e]));
+    const h3 = el("h3", "fe-periode", "Ses erreurs ");
+    h3.append(el("small", "", `· ${pluriel(rates.length, "réponse fausse", "réponses fausses")}${resume.depuis ? ` depuis le ${jourCourtCalcul(resume.depuis)}` : ""}`));
+    bloc.append(h3);
+    // Ce qui revient : seulement ce qui se répète (deux fois ou plus).
+    const constats = [];
+    const grandeurs = (resume.parGrandeur || []).filter(g => GRANDEURS_CONV[g.cle]);
+    const avecGrandeur = grandeurs.reduce((t, g) => t + g.n, 0);
+    if (grandeurs.length && grandeurs[0].n >= 2) {
+      const tete = grandeurs[0];
+      const suite = grandeurs.slice(1, 3).filter(g => g.n >= 2).map(g => `${GRANDEURS_CONV[g.cle][0]} (${g.n})`);
+      constats.push(["Surtout", `${GRANDEURS_CONV[tete.cle][0]} : ${tete.n} sur ${avecGrandeur}${suite.length ? `, puis ${suite.join(", ")}` : ""}.`]);
+    }
+    if (resume.decalages >= 2) {
+      constats.push(["Décalage de virgule", `${resume.decalages} réponse${resume.decalages > 1 ? "s" : ""} sur ${resume.ecrites} valent la bonne × ou ÷ 10, 100, 1 000… : le nombre est bon, pas la place de la virgule.`]);
+    }
+    if (resume.jnsp >= 2) constats.push(["« Je ne sais pas »", `${resume.jnsp} fois.`]);
+    const etoiles = (resume.parEtoile || []).filter(x => x.n >= 2).slice(0, 3);
+    if (etoiles.length) {
+      constats.push(["Étoiles", etoiles.map(x => `${parCode.get(x.cle) ? nomEtoileConv(parCode.get(x.cle)) : x.cle} (${x.n})`).join(" · ")]);
+    }
+    if (constats.length) {
+      const ul = el("ul", "cv-fe-constats");
+      constats.forEach(([titre, texte]) => {
+        const li = el("li", "");
+        li.append(el("b", "", `${titre} : `), document.createTextNode(insecablesConv(texte)));
+        ul.append(li);
+      });
+      bloc.append(ul);
+    }
+    bloc.append(listeRatesConv(rates.slice(0, RATES_CONV_VISIBLES), parCode));
+    if (rates.length > RATES_CONV_VISIBLES) {
+      const plus = el("details", "cv-fe-avant");
+      const sommaire = el("summary", "");
+      const reste = rates.length - RATES_CONV_VISIBLES;
+      sommaire.append(el("b", "", "Les plus anciennes"), el("span", "", ` · ${pluriel(reste, "réponse fausse", "réponses fausses")}`));
+      plus.append(sommaire, listeRatesConv(rates.slice(RATES_CONV_VISIBLES), parCode));
+      bloc.append(plus);
+    }
+    return bloc;
   }
 
   // « 23 oct. » — l'année en plus quand ce n'est pas celle d'aujourd'hui :

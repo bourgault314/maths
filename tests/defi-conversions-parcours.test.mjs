@@ -106,13 +106,13 @@ const E = P.E;
 const gagner = (p, code, jour, parTente = false) => P.gagner(p, code, jour, {parTente}).parcours;
 
 test("version 3 : les 63 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
-  assert.equal(P.VERSION, 3);
+  assert.equal(P.VERSION, 4);
   assert.deepEqual([...P.CODES].sort(), CARTE.ETOILES.map(e => e.code).sort(), "le moteur et la carte ont les mêmes étoiles");
   CARTE.ETOILES.forEach(e => { assert.match(e.code, P.MOTIF_ETOILE); assert.equal(P.RANG[e.code], e.rang, e.code); });
   assert.ok(!P.MOTIF_ETOILE.test("C10") && !P.MOTIF_ETOILE.test("Q12") && !P.MOTIF_ETOILE.test("R1b"));
   assert.deepEqual(LIGNES.flatMap(l => l.codes).sort(), [...P.CODES].sort(), "chaque étoile est dans une ligne, une seule fois");
   const p = P.creer();
-  assert.deepEqual(p, {version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}});
+  assert.deepEqual(p, {version: 4, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}, rates: {}});
   assert.equal(P.estVide(p), true);
   const a = gagner(gagner(P.creer(), "R1", J), "C1", J, true);
   const b = gagner(gagner(P.creer(), "C1", J, true), "R1", J);
@@ -139,7 +139,7 @@ test("version 3 : la renormalisation jette ce qui est faux ; une version 1 ou 2 
   // point 4 : un document qu'on ne sait pas lire ne gagne jamais une fusion).
   const v2 = {version: 2, epoque: 3, etapes: {R1: [J, J, J, 2, 0, 0, 0, J, J, 5]}, reperes: {l1: [J, 1]}, seances: {1: [J, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 5, 1]}};
   const depuis2 = P.normaliser(v2);
-  assert.equal(depuis2.version, 3);
+  assert.equal(depuis2.version, 4);
   assert.equal(depuis2.epoque, 0);
   assert.equal(P.estVide(depuis2), true);
   assert.equal(P.estVide(P.normaliser({version: 1, epoque: 0, etapes: {R1: [J, J, J]}})), true);
@@ -663,8 +663,10 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["conversions_carte.js", "defi_conversions_parcours.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
+  ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
   // (Lot C, 12/12/2026 : juste et faux plus clairs, la feuille seule.)
   assert.ok(html.includes("defi_conversions.css?v=20261212-juste-faux"), "defi_conversions.css rechargé");
+  // (Lot F, 12/12/2026 : le moteur en version 4, son propre cachet.)
+  assert.ok(html.includes("defi_conversions_parcours.js?v=20261212-erreurs"), "defi_conversions_parcours.js rechargé (lot F)");
   assert.ok(html.includes("conversions_generateurs.js?v=20261208-retouches"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
 });

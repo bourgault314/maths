@@ -326,7 +326,8 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, pas encore`);
   await capture(page, taille, "05-pas-encore");
   let s = await stocke(page);
-  assert.equal(s.version, 3);
+  assert.equal(s.version, 4);
+  assert.equal(Object.keys(s.rates).length, 2, "lot F : la réponse fausse et « Je ne sais pas » sont gardées");
   assert.equal(s.etoiles.R1[E.boite], 0);
   assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
   // J'apprends : On te montre (un temps par repère), la liste, À toi.

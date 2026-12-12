@@ -91,7 +91,7 @@
 
   <script src="./conversions_carte.js?v=20261208-retouches"></script>
   <script src="./conversions_generateurs.js?v=20261208-retouches"></script>
-  <script src="./defi_conversions_parcours.js?v=20261208-retouches"></script>
+  <script src="./defi_conversions_parcours.js?v=20261212-erreurs"></script>
   <script src="./defi_conversions_aides.js?v=20261208-retouches"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
@@ -2312,6 +2312,7 @@
             else { remplirZone(zone, "vide", ["sans", "Tout seul"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, suivi.objectif, true, true)); }
           },
           apres: {fait(v) {
+            if (!deuxieme) noterErreur(etoile || code, "apprends", qn, v);
             if (!deuxieme) {
               reponses.push({juste: v.juste, outil: phase, jnsp: Boolean(v.jnsp), sorte: qn.sorteLecon || "",
                 reperes: qn.forme === "associer" ? qn.reperes : qn.repere ? [qn.repere] : []});
@@ -2619,6 +2620,46 @@
     function choisi(qn, v) {
       return qn.choix && !v.jnsp && v.tape ? T(`Tu as choisi : ${v.tape}`) : null;
     }
+    // Lot F de l'audit du 12/12/2026 : chaque réponse fausse part dans le
+    // parcours (P.noterRate), pour la fiche de l'élève dans Ma classe — la
+    // question écrite en court, ce qu'il a répondu, la bonne réponse,
+    // l'étoile, le jour, l'activité. L'élève ne voit rien de neuf. Le moteur
+    // ne garde que des nombres : ce qui ne s'écrit pas avec son alphabet
+    // (un énoncé de problème, un objet) est gardé sans son texte.
+    // La question en court : « 4,7 L = … cL », « 85 s = … min … s » (le
+    // début et les cases, sans l'énoncé) ; sinon la question entière.
+    function ecritureCourte(q) {
+      if (["associer", "ranger", "plusieurs"].includes(q.forme)) return "";
+      const m = q.morceaux || {};
+      const cases = Array.isArray(m.cases) ? m.cases.map(u => `… ${u}`).join(" ") : typeof m.apres === "string" ? `…${m.apres ? ` ${m.apres}` : ""}` : null;
+      // (Le début, quand il porte l'égalité : « Une feuille A4… 6,2 dm² = »
+      // devient « 6,2 dm² = … cm² ».)
+      if (cases && m.avant && (/=/.test(m.avant) || !m.enonce)) return `${m.avant} ${cases}`;
+      // (« Combien de centimètres dans 8,2 m ? » : son résumé, « 8,2 m =
+      // 820 cm », la réponse remplacée par la case.)
+      const r = String(q.resume || "");
+      const v = String(q.reponseTexte || "");
+      if (!q.choix && cases && v && /=/.test(r) && r.endsWith(v)) return `${r.slice(0, r.length - v.length).trim()} ${cases}`;
+      return String(q.texte || "");
+    }
+    // Ce qu'il a répondu, écrit comme la bonne réponse : le nombre et son
+    // unité (« 47 cL »), les deux cases (« 1 h 30 min »), le choix touché ;
+    // "" quand il a relié, rangé ou coché.
+    function reponseDonnee(q, v) {
+      if (v.jnsp || !v.tape) return "";
+      if (q.choix) return String(v.tape);
+      const m = q.morceaux || {};
+      const tapes = String(v.tape).split(" ; ");
+      if (Array.isArray(m.cases) && m.cases.length === tapes.length) return tapes.map((x, i) => `${x} ${m.cases[i]}`).join(" ");
+      if (q.forme === "exposant") return "";
+      const unite = typeof m.apres === "string" ? m.apres : (q.unite || "");
+      return `${tapes.join(" ")}${unite ? ` ${unite}` : ""}`;
+    }
+    function noterErreur(code, activite, qn, v) {
+      if (v.juste || !code || typeof P.noterRate !== "function" || !P.RANG || !P.RANG[code]) return;
+      changer(p => P.noterRate(p, {code, activite, texte: ecritureCourte(qn), donnee: reponseDonnee(qn, v), jnsp: Boolean(v.jnsp),
+        attendue: qn.forme === "exposant" ? "" : String(qn.reponseTexte || "")}, etat.jour));
+    }
     // Le résumé d'une question, la réponse en vert là où elle est écrite.
     // Lot 3b-3 bis (rapport de Codex, F06) : un repère ne finit pas toujours
     // par sa mesure (« Une voiture : environ 4 m de long », « Une feuille
@@ -2728,6 +2769,7 @@
         interroger(ui, qn, {
           avant(zone) { consigne(zone); },
           apres: {montrerBon: CORRIGER_TOUT_DE_SUITE, fait(v) {
+            noterErreur(code, "tente", qn, v);
             resultats.push(v.juste);
             noterSeance();
             if (!v.juste) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
@@ -2807,6 +2849,7 @@
         interroger(ui, qn, {
           avant(zone) { consigne(zone, pareille); },
           apres: {montrerBon: true, fait(v) {
+            noterErreur(code, "entraine", qn, v);
             noterSeance();
             if (!pareille) resultats.push(v.juste);
             if (!v.juste && !pareille) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
@@ -3039,6 +3082,7 @@
           interroger(ui, qn, {
             avant(zone) { tete(zone, it.code, false, PHRASE); },
             apres: {fait(v) {
+              noterErreur(it.code, "retour", qn, v);
               qn.faitsDus.forEach(f => changer(p => P.noterFait(p, it.code, f, v.juste, etat.jour)));
               resultats.push(v.juste);
               bilan.push({code: it.code, fait: it.fait, juste: v.juste});
@@ -3065,6 +3109,7 @@
         interroger(ui, qn, {
           avant(zone) { tete(zone, it.code, deuxieme, deuxieme ? PHRASE_2 : PHRASE); },
           apres: {fait(v) {
+            noterErreur(it.code, "retour", qn, v);
             if (v.juste) {
               // (Une étoile tout en choix : ses deux questions justes.)
               if (!deuxieme && j + 1 < it.qs.length) { noterSeance(); apresDelai(() => poser(k, j + 1, false)); return; }

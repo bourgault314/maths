@@ -8,6 +8,9 @@
 //  - parcours-pire-defi-conversions.json : le pire cas — les 63 étoiles, les
 //    139 faits, les six ceintures, 150 séances, chaque champ à sa plus grande
 //    largeur — pour mesurer les plafonds (2 000 clés, 40 000 octets).
+// Lot F (12/12/2026, version 4) : l'ordinaire a quatre réponses fausses
+// (une écrite, un « Je ne sais pas », une relier, un problème sans texte) ;
+// le pire cas en a 100 (la borne), chaque nombre à sa plus grande largeur.
 // tests/defi-conversions-lot-5-serveur.test.mjs vérifie que les deux fichiers
 // sont à jour.
 //
@@ -53,6 +56,11 @@ export function parcoursOrdinaire() {
   const paliers = {1: CARTE.etoilesDuPalier(1).map(e => e.code)};
   p = P.majCeintures(p, paliers, jour(3)).parcours;
   p = P.noterSeance(p, {id: 5, posees: 6, justes: 6, tentes: 9, reussis: 7, lecons: 2, gagnees: 7, perdues: 0, secondes: 1500}, jour(3)).parcours;
+  // Lot F : quatre réponses fausses.
+  p = P.noterRate(p, {code: "C3", activite: "tente", texte: "4,7 L = … cL", donnee: "47 cL", attendue: "470 cL"}, jour(3), {tirage: 31});
+  p = P.noterRate(p, {code: "R1", activite: "apprends", texte: "Un trombone pèse environ 1 …", jnsp: true, attendue: "1 g"}, jour(3), {tirage: 32});
+  p = P.noterRate(p, {code: "R1", activite: "entraine", texte: "", donnee: "", attendue: ""}, jour(3), {tirage: 33});
+  p = P.noterRate(p, {code: "Q1", activite: "retour", texte: "Léa pose bout à bout une planche de 2 m et une planche de 40 cm.", donnee: "42 cm", attendue: "240 cm"}, jour(3), {tirage: 34});
   return P.pourServeur(p);
 }
 
@@ -69,6 +77,12 @@ export function parcoursPire() {
   p.ceintures = Array(6).fill(D);
   for (let i = 1; i <= P.SEUILS.seances; i += 1) {
     p.seances[String(i)] = [D, 999, 999, 99, 99, 99, 99, 99, P.SEUILS.secondes, P.ID_MAX - P.SEUILS.seances + i, P.ORDRE_MAX - P.SEUILS.seances + i];
+  }
+  // Lot F : 100 réponses fausses, chaque nombre à sa plus grande largeur
+  // (989898 : trois fois le dernier mot de la première liste).
+  const R = P.RATES;
+  for (let i = 1; i <= R.garder; i += 1) {
+    p.rates[String(i)] = [P.ID_MAX - R.garder + i, P.ORDRE_MAX - R.garder + i, P.CODES.length, 99999, 4, ...Array(R.taille - R.texte).fill(989898)];
   }
   return P.pourServeur(p);
 }

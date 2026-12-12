@@ -690,7 +690,7 @@ const CATALOGUE_APPLIS = [
     // l'élève) : FERMÉE À TOUS tant que personne ne l'ouvre (l'ouverture est
     // le lot 6). Une ligne par élève, écrite par le moteur
     // outils/conversions/defi_conversions_parcours.js (copie dans prof/,
-    // version 3) — des codes d'étoiles, des noms de faits, des entiers, des
+    // version 4) — des codes d'étoiles, des noms de faits, des entiers, des
     // dates, null :
     //   { version, epoque,
     //     etoiles:   { "R1": [boîte, échéance, gagnée, ratés, perdue, leçon,
@@ -706,10 +706,19 @@ const CATALOGUE_APPLIS = [
     //     ceintures: [six dates ou null] — les ceintures gagnées ;
     //     seances:   { "1": [jour, retours posés, justes, « Je tente » joués,
     //                réussis, leçons finies, étoiles gagnées, perdues, secondes,
-    //                identifiant, ordre], … } — les 150 dernières. }
-    // Aucun prénom, aucune question, aucune réponse. Le pire cas (63 étoiles,
-    // 139 faits, 150 séances, chaque champ à sa plus grande largeur) : 368
-    // clés, 19 074 octets, sous les plafonds par défaut (2 000 / 40 000 ;
+    //                identifiant, ordre], … } — les 150 dernières ;
+    //     rates:     { "1": [identifiant, ordre, étoile, jour, activité,
+    //                huit nombres pour la question, quatre pour la réponse
+    //                donnée, quatre pour la bonne], … } — lot F de l'audit du
+    //                12/12/2026, version 4 : les 100 dernières réponses
+    //                fausses, aux places 1 à 100 (le motif des séances). }
+    // Aucun prénom, aucun texte : une question et une réponse sont gardées en
+    // NOMBRES, des « morceaux » d'un alphabet fermé (des chiffres, des signes,
+    // des unités, une liste de mots courts de l'appli) ; c'est le moteur qui
+    // les récrit sur la page du professeur (ratesDe) et qui écarte une rangée
+    // abîmée. Le pire cas (63 étoiles, 139 faits, 150 séances, 100 réponses
+    // fausses, chaque champ à sa plus grande largeur) : 33 593 octets (19 074
+    // avant le lot F), sous les plafonds par défaut (2 000 / 40 000 ;
     // _serveur/tests/parcours-pire-defi-conversions.json, mesuré par
     // tests/defi-conversions-lot-5-serveur.test.mjs et relu par
     // _serveur/tests/lancer.php). Version 3 : la plus
@@ -719,29 +728,37 @@ const CATALOGUE_APPLIS = [
     // page attend de lire « version_min » avant d'envoyer quoi que ce soit :
     // le site publié AVANT le FTP garde le travail sur l'appareil. SI UN JOUR
     // LA VERSION MONTE, les trois bornes montent ensemble.
+    // Lot F (12/12/2026) : la version 4 (les réponses fausses). Une page de
+    // version 3 ne connaît pas `rates` : relue puis renvoyée, sa progression
+    // les effacerait — elle ne lit plus ni n'écrit (« version_min » 4) et
+    // garde son travail dans l'appareil ; rechargée, elle le renverra. Une
+    // ligne de version 3 déjà en base se lit par une page de version 4 sans
+    // rien perdre (le moteur la relit, `rates` vide). Le FTP passe AVANT la
+    // publication du site.
     'defi-conversions' => [
         'nom' => 'Défi conversions',
         'description' => 'Convertir des mesures, ceinture après ceinture.',
         'url' => 'https://mathsgo.re/outils/conversions/defi_conversions.html',
         'ancre' => null,
         'disponible' => true,
-        'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances'],
+        'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates'],
         'mots' => [],
         'motifs' => [
             // Les 63 étoiles (CODES du moteur).
             '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-e]|Q11b)\z/',
             // Les faits des étoiles par cœur.
             '/^(?:r:[a-z][0-9]{1,2}(?::nom)?|u:[mgLkcdaht]{1,3}-[mgLkcdaht]{1,3}|p:(?:milli|centi|déci|déca|hecto|kilo)|s:(?:regle|ranger|objet))\z/u',
-            // Les places des séances (1 à 150).
+            // Les places des séances (1 à 150) et des réponses fausses (1 à
+            // 100, lot F).
             '/^[1-9]\d{0,2}\z/',
         ],
         // « Revenir à… » nomme une version par ce compte : les séances.
         'compteur' => 'seances',
         // Pas de réglage de classe au lot 5a (la ceinture de départ selon la
         // classe viendra au lot 5b).
-        'version_min' => 3,
+        'version_min' => 4,
         'version_sans_declaration' => 2,
-        'version_max' => 3,
+        'version_max' => 4,
     ],
     // L'univers SPLAT! (lot « splat-suivi-3 », 07/10/2026), à la place de
     // « splat-equations », qui n'avait jamais servi : l'élève arrive sur la
