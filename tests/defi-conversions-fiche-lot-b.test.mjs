@@ -71,3 +71,33 @@ test("lireConversions garde toutes les séances de travail (l'année), sans en d
   const fiche = morceau("  function contenuConversions(eleve) {", "  // « 23 oct. »");
   assert.doesNotMatch(fiche, /api\(|fetch\(|innerHTML/);
 });
+
+test("relecture Codex : une journée compte au plus 24 h, le total des 14 jours ne cumule pas les arrondis, la coupure lit toutes les séances", () => {
+  const s = (jour, secondes) => ({jour, posees: 1, justes: 1, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes});
+  const pleine = R.joursConv({seances: Array.from({length: 150}, () => s("2026-12-01", 7200))});
+  assert.equal(pleine[0].minutes, 24 * 60, "150 séances de 2 h le même jour : 24 h, pas 300 h");
+  assert.equal(pleine[0].secondes, 24 * 3600);
+  // Trois jours de 90 s : 4 min 30 en tout, pas 3 × 2 min = 6 min.
+  const trois = R.joursConv({seances: [s("2026-12-01", 90), s("2026-12-02", 90), s("2026-12-03", 90)]});
+  assert.equal(Math.round(trois.reduce((t, j) => t + j.secondes, 0) / 60), 5);
+  assert.equal(trois.reduce((t, j) => t + j.minutes, 0), 6, "(l'ancien calcul)");
+  const fiche = morceau("  function contenuConversions(eleve) {", "  // « 23 oct. »");
+  assert.match(fiche, /secondes14 \+= j\.secondes/);
+  assert.match(fiche, /dureeConv\(secondes14 \/ 60\)/);
+  const lecteur = morceau("  function lireConversions(brut) {", "  // Une étoile de Défi conversions, pour le professeur");
+  assert.match(lecteur, /joursGardes = toutes\.map\(s => s\[I\.jour\]\)/, "la coupure : la plus ancienne séance gardée, avec ou sans travail");
+});
+
+test("relecture Codex : la coupure annoncée est la plus ancienne séance gardée", () => {
+  // 150 séances : la plus ancienne n'a pas de travail (une séance ouverte et
+  // fermée) ; les séances d'avant elle sont perdues, pas celles d'avant la
+  // première séance de travail.
+  let p = CONV.creer();
+  p = CONV.noterSeance(p, {id: 1, posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes: 5}, "2026-06-01").parcours;
+  for (let i = 0; i < 149; i += 1) p = CONV.noterSeance(p, {id: 10 + i, posees: 2, justes: 1, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes: 300}, "2026-07-01").parcours;
+  const I = CONV.I;
+  const toutes = CONV.listes(p);
+  assert.equal(toutes.length, 150);
+  const joursGardes = toutes.map(x => x[I.jour]).filter(Boolean).sort();
+  assert.equal(joursGardes[0], "2026-06-01");
+});

@@ -3297,7 +3297,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         lecons: s[I.lecons], gagnees: s[I.gagnees], perdues: s[I.perdues], secondes: s[I.secondes]}))
         .filter(s => s.jour && s.jour <= aujourdhui && (s.posees > 0 || s.tentes > 0 || s.lecons > 0 || s.gagnees > 0 || s.secondes >= 60))
         .sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0));
-      const coupure = toutes.length >= CONV.SEUILS.seances && seances.length ? seances[0].jour : null;
+      // (Relecture Codex du lot B : la coupure se lit sur TOUTES les séances
+      // gardées, avec ou sans travail — la plus ancienne qui reste.)
+      const joursGardes = toutes.map(s => s[I.jour]).filter(Boolean).sort();
+      const coupure = toutes.length >= CONV.SEUILS.seances && joursGardes.length ? joursGardes[0] : null;
       return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || [...etoiles.values()].some(e => e.etat !== "vide")),
         tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
         portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure};
@@ -7773,6 +7776,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   // « 3 étoiles », « 1 étoile », « 0 étoile ».
   const etoilesMot = n => `${n} étoile${n > 1 ? "s" : ""}`;
+  const SECONDES_JOUR_CONV = 24 * 3600;
 
   // Ses séances regroupées par jour, du plus récent au plus ancien :
   // [{jour, seances, minutes, posees, justes, tentes, reussis, lecons,
@@ -7785,7 +7789,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       ["secondes", "posees", "justes", "tentes", "reussis", "lecons", "gagnees", "perdues"].forEach(k => { j[k] += Number(s[k]) || 0; });
       parJour.set(s.jour, j);
     });
-    return [...parJour.values()].map(j => Object.assign(j, {minutes: Math.round(j.secondes / 60)}))
+    // (Relecture Codex du lot B : 150 séances le même jour pouvaient dire
+    // « 300 h ». Une journée compte au plus 24 h.)
+    return [...parJour.values()].map(j => Object.assign(j, {secondes: Math.min(j.secondes, SECONDES_JOUR_CONV), minutes: Math.round(Math.min(j.secondes, SECONDES_JOUR_CONV) / 60)}))
       .sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
   }
 
@@ -7887,7 +7893,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // 3. Comment il travaille (sur toutes ses séances gardées).
     if (jours.length) {
       const seances = lu.seances || [];
-      const minutes = seances.reduce((t, s) => t + (Number(s.secondes) || 0), 0) / 60;
+      // (Les journées bornées à 24 h, comme le tableau des jours.)
+      const minutes = jours.reduce((t, j) => t + j.secondes, 0) / 60;
       const parSeance = seances.length ? minutes / seances.length : 0;
       const debut14 = jourPlus(auj, -(JOURS_FICHE_CONV - 1));
       const recents = jours.filter(j => j.jour >= debut14);
@@ -7948,7 +7955,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const bande = el("div", "cv-fe-bande");
     const cases = el("ol", "cv-fe-jours");
     cases.setAttribute("aria-label", `Ses ${JOURS_FICHE_CONV} derniers jours`);
-    let minutes14 = 0;
+    let secondes14 = 0;
     let travailles14 = 0;
     for (let k = 0; k < JOURS_FICHE_CONV; k += 1) {
       const jour = jourPlus(debut, k);
@@ -7957,11 +7964,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const lettre = "DLMMJVS".charAt(d.getUTCDay());
       const li = el("li", j ? "oui" : "", lettre);
       li.title = `${jourEnClair(jour)} : ${j ? `${j.minutes ? dureeConv(j.minutes) : "moins d’1 min"} · ${ceQuIlAFaitConv(j)}` : "rien"}`;
-      if (j) { travailles14 += 1; minutes14 += j.minutes; }
+      // (Relecture Codex du lot B : les secondes d'abord, un seul arrondi.)
+      if (j) { travailles14 += 1; secondes14 += j.secondes; }
       cases.append(li);
     }
     bande.append(cases, el("span", "cv-fe-total", travailles14
-      ? `${pluriel(travailles14, "jour")} de travail · ${dureeConv(minutes14)} en tout` : "aucun jour de travail"));
+      ? `${pluriel(travailles14, "jour")} de travail · ${dureeConv(secondes14 / 60)} en tout` : "aucun jour de travail"));
     cellule.append(bande);
     const recents = jours.filter(j => j.jour >= debut);
     const anciens = jours.filter(j => j.jour < debut);
