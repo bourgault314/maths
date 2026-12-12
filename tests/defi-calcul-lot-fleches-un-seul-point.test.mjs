@@ -146,5 +146,5 @@ test("le cache de la page", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-3`)));
   assert.match(page, /defi_calcul\.css\?v=20261211-3/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

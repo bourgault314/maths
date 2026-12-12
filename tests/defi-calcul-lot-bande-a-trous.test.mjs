@@ -174,5 +174,5 @@ test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies 
   assert.match(page, /defi_calcul_aides\.js\?v=20261211-3/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

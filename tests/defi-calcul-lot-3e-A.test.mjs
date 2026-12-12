@@ -101,7 +101,7 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
   assert.match(page, /defi_calcul\.css\?v=20261211-3/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$/m); // (le lot 3e-B passe après)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$|^lot defi-conversions-ma-classe-lot-a$/m); // (le lot 3e-B passe après) (lot A de Défi conversions, 12/12 : la page du professeur seule, les copies de Défi calcul inchangées)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {

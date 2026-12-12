@@ -127,6 +127,6 @@ test("F8-1 : les imposés, et « 1 moins une fraction » ne change pas", () => {
 test("la page et le serveur : le cache et VERSION du lot", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-3`)));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions)$|^lot defi-conversions-ma-classe-lot-a$/m);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
 });

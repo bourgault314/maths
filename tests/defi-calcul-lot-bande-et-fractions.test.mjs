@@ -58,5 +58,5 @@ test("bande des tables : les additions faites restent écrites", () => {
   assert.doesNotMatch(page, /etape\.fil && \(revelees \|\| index !== serie\.etape\)/);
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261211-3`)));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-bande-et-fractions$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-bande-et-fractions$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
