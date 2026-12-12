@@ -225,3 +225,27 @@ function flux(p) {
 function nombreDePages(p) {
   return (flux(p).join("\n").match(/\/Type\s*\/Page(?![s\w])/g) || []).length;
 }
+
+/* ══ Coups de pouce (12/12/2026) : un PDF par partie, la carte SPLAT! cachée sous chaque problème ; le lien est SOUS
+   les corrigés de sa partie. Les 8 PDF de chaque livret et leurs liens ne changent pas (test plus haut). ══ */
+test("les coups de pouce : un PDF de 6 pages par partie, sous les corrigés", () => {
+  const p = panneauHistoires();
+  const liens = [...p.matchAll(/<a class="lien-pouce" href="\/outils\/([\w]+\.pdf)" target="_blank" rel="noopener" title="([^"]*)">([^<]*)<\/a>/g)];
+  assert.deepEqual(liens.map((m) => m[1]), [1, 2, 3].map((n) => `livret_splat_histoires_${n}_coups_de_pouce.pdf`));
+  const PLAGES = { 1: "fiches H1 à H5", 2: "fiches H6 à H10", 3: "fiches H11 à H15" };
+  liens.forEach((m, i) => {
+    const n = i + 1, f = `outils/${m[1]}`;
+    assert.ok(existe(f), f);
+    assert.equal(nombreDePages(f), 6, `${f} : la couverture et cinq fiches`);
+    assert.ok(taille(f) < 3_000_000, `${f} reste léger`);
+    assert.equal(m[3], "💡 Coups de pouce · 6 pages");
+    assert.ok(m[2].includes(`partie ${n}`) && m[2].includes(PLAGES[n]) && m[2].endsWith("(PDF, 6 pages)"), m[2]);
+    // sous les corrigés de SA partie : après le </details> qui suit le dernier corrigé de la partie
+    const corrige = p.indexOf(`livret_splat_histoires_${n}_correction_equations_a_plier.pdf`);
+    const fin = p.indexOf("</details>", corrige);
+    assert.ok(corrige > 0 && fin > corrige && p.indexOf(m[0]) > fin && p.indexOf(m[0]) < p.indexOf("</article>", fin), `partie ${n}`);
+  });
+  assert.match(page, /\.liv \.lien-pouce\{[^}]*min-height:44px/);
+  assert.match(page, /<p><strong>💡 Coups de pouce<\/strong>&nbsp;: pour les histoires de SPLAT!/);
+  for (const f of ["README.md", "tirer.py", "render.py"]) assert.ok(existe(`_sources/livret-splat-histoires/coups-de-pouce/${f}`), f);
+});

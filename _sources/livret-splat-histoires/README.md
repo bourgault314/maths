@@ -68,6 +68,10 @@ le total ET chaque indice. Les livrets de l'Enquête et l'outil ne changent pas 
   livret 2 en « avant / maintenant » (l’histoire n’a ni matin ni soir) ; 9.1-9.2 en équations « 23 − 5 », « 86 − 6 »
   après l’équation regroupée (`habillage.py`, clé `moinsRegroupe`).
 
+**Coups de pouce (12/12/2026)** : un PDF par partie, la carte SPLAT! cachée sous chaque problème et une phrase de
+lien, sous les corrigés de la page des livrets. Sources et fabrication : `coups-de-pouce/README.md`. Les livrets et leurs
+corrigés ne changent pas.
+
 ## Refaire un livret (un texte, un nombre ou une graine changés)
 
 1. `MATHS_RACINE=<racine du dépôt> HISTOIRES_SORTIE=<dossier> python3 livret-N/render.py`
