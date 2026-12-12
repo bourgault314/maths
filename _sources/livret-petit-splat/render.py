@@ -283,7 +283,8 @@ NIVEAUX["dessin_expert"] = dict(NIVEAUX["expert"], **_DESSIN,
 #   6 Grand mélange : compléter OU dessiner, le tout OU les cachés, jusqu'à 20
 # 11/12/2026 (DECISIONS-livrets-cycle2.md + choix de Gwenaël) : « Deux taches » quitte le livret 1
 # pour le livret 2 ; fiches 1, 2, 3, 5 gardent leurs graines ; 4 et 6 triées de nouveau.
-# 8 grosses cartes par fiche (grid=2x4) ; PAS de jetons groupés par 5 (choix de Gwenaël du
+# 9 cartes par fiche (3 rangées de 3, voir « 9 CARTES PAR FICHE » plus bas ; 8 cartes, grid=2x4, du 11 au
+# 12/12/2026) ; PAS de jetons groupés par 5 (choix de Gwenaël du
 # 10/12) ; au plus 10 jetons posés à compter ou à dessiner sur une carte : jusqu'à 20, les
 # grands nombres sont sous la tache. Graines triées par tri_graines_cycle2.py (règles en tête).
 # Pas de parcours= dans les QR : le livret n'a pas de monde sur la carte des mondes.
@@ -293,17 +294,32 @@ def niveau_url_c2(target, splats, exercise="find_hidden", cherche="melange"):
 # FICHES COMPOSÉES CARTE PAR CARTE (11/12/2026, après la PR #1426) : une fiche porte soit sa
 # graine (graine="…", réglages communs), soit la LISTE de ses cartes (planche="10ct-3k.…", voir
 # la grammaire dans outils/splat_tache_barre.html). Une fiche à planche n'a ni graine ni réglages
-# de contenu dans ses adresses : chaque carte porte les siens. Les fiches 1, 2, 3, 5, 6 gardent les
-# graines du 11/12 ; la fiche 4 est composée (4 cartes jusqu'à 10, puis 4 jusqu'à 20 : liste
-# validée par Gwenaël le 11/12/2026 au soir). UN CODE DE CARTE PUBLIÉ EST FIGÉ POUR TOUJOURS.
+# de contenu dans ses adresses : chaque carte porte les siens. À 8 cartes (11/12), les fiches 1, 2, 3,
+# 5, 6 gardaient les graines du 11/12 et la fiche 4 était composée ; à 9 cartes (12/12), seule la
+# fiche 1 garde sa graine. UN CODE DE CARTE PUBLIÉ EST FIGÉ POUR TOUJOURS.
+# 9 CARTES PAR FICHE (12/12/2026, décision de Gwenaël, étape 1 validée à midi : liste qui fait foi
+# 9-cartes\cartes-9-cartes.txt). Une page a 4 rangées à 8 cartes comme à 12 : à 8, la carte s'élargissait
+# sans grandir (schémas trop larges ou trop étroits, case du total loin du dessin, dessin REFAIT sur les
+# fiches à deux taches). À 9 (3 × 3), la case reste assez haute : la feuille garde le dessin d'origine,
+# celui de la projection et de l'écran du QR. Fiche 1 : sa graine, grid=3x3 (les 8 premières cartes ne
+# bougent pas, la 9e est celle de la graine). Fiches 2, 3, 5, 6 : la 9e carte de leur graine n'allait pas
+# (carte à l'envers, rien à faire…) → composées carte par carte, mêmes nombres que les 8 cartes publiées,
+# jetons replacés, 9e carte choisie. Fiche 4 : rangée 1 jusqu'à 10, rangées 2 et 3 jusqu'à 20.
+# Graines du livret à 8 cartes (celles des livrets déjà imprimés, que leurs QR rejouent toujours) :
+#   2104998 (grid=2x4) 2204637 2301184 · fiche 4 10ct-3k.10cp-1x.10cp-2.10ct-33.20cp-1q.20ct-87.20ct-2b.20cp-fi
+#   · 2501788 26002660.
 FICHES_CYCLE2 = [
-    dict(n=1, t="Tout se voit",                  target=10, splats="1", ex="find_hidden", cherche="rien",    grid="2x4", graine="2104998"),
-    dict(n=2, t="Je cherche le tout",            target=10, splats="1", ex="find_hidden", cherche="tout",    grid="2x4", graine="2204637"),
-    dict(n=3, t="Je cherche les jetons cachés",  target=10, splats="1", ex="find_hidden", cherche="partie",  grid="2x4", graine="2301184"),
-    dict(n=4, t="Mélange !",                     target=20, splats="1", ex="find_hidden", cherche="melange", grid="2x4",
-         planche="10ct-3k.10cp-1x.10cp-2.10ct-33.20cp-1q.20ct-87.20ct-2b.20cp-fi"),
-    dict(n=5, t="Je dessine les jetons",         target=20, splats="1", ex="construct",   cherche="melange", grid="2x4", graine="2501788"),
-    dict(n=6, t="Grand mélange !",               target=20, splats="1", ex="mix",         cherche="melange", grid="2x4", graine="26002660"),
+    dict(n=1, t="Tout se voit",                  target=10, splats="1", ex="find_hidden", cherche="rien",    grid="3x3", graine="2104998"),
+    dict(n=2, t="Je cherche le tout",            splats="1", ex="find_hidden",
+         planche="10ct-1p.10ct-b.10ct-2n.10ct-31.10ct-v.10ct-3.10ct-1s.10ct-w.10ct-19"),
+    dict(n=3, t="Je cherche les jetons cachés",  splats="1", ex="find_hidden",
+         planche="10cp-2t.10cp-6.10cp-p.10cp-0.10cp-z.10cp-1t.10cp-2j.10cp-1.10cp-6v"),
+    dict(n=4, t="Mélange !",                     splats="1", ex="find_hidden",
+         planche="10ct-3k.10cp-1x.10ct-33.20cp-1q.20ct-87.20cp-2v.20cp-fi.20ct-2b.20ct-7y"),
+    dict(n=5, t="Je dessine les jetons",         splats="1", ex="construct",
+         planche="20dt-82.20dt-h.20dp-8n.20dp-9y.20dp-iv.20dt-y.20dt-5s.20dp-9.20dp-b1"),
+    dict(n=6, t="Grand mélange !",               splats="1", ex="mix",
+         planche="20dp-73.20cp-10.20dt-q.20ct-3.20cp-4c.20dp-xb.20dt-z.20ct-sb.20cp-15"),
 ]
 NIVEAUX["cycle2"] = dict(
     target=20,                     # cible du livret ; chaque fiche a la sienne (target=10 ou 20)
@@ -333,44 +349,64 @@ def graine_de(niv, f):
     """La graine d'une fiche ordinaire : celle de la fiche (livret cycle 2), sinon celle du livret."""
     return f["graine"] if f.get("graine") else niv["graines"][f["n"]]
 
-def contenu(niv, f):
-    """Ce qui fixe les cartes d'une fiche, commun à la fiche imprimée et à son QR.
-    Fiche composée : la planche seule (+ espace=1, réglage de dessin, pas de contenu) — c'est
-    ce que l'outil met lui-même dans son QR. Fiche ordinaire : les réglages + la graine, comme
-    avant (les adresses des six autres livrets ne changent pas d'un caractère)."""
+def contenu(niv, f, jeu=False):
+    """Ce qui fixe les cartes d'une fiche. jeu=False : la fiche imprimée ; jeu=True : son QR et son lien
+    « Projeter » (outils/livrets_splat.html).
+    Fiche composée : la planche seule — c'est ce que l'outil met lui-même dans son QR. Sur la FEUILLE,
+    + espace=1 (bande pour écrire sous le schéma, fiches 4 à 6 du livret 2). Depuis le passage à
+    9 cartes (12/12/2026), espace=1 ne va plus dans le QR ni dans le lien « Projeter » : à 9 cartes la
+    feuille garde le dessin d'origine (getSplatSvgBande, grille 3x3), alors qu'à l'écran espace=1 ferait
+    REFAIRE le dessin à l'élève (eleveDessinBande). Sans lui, feuille, projection et écran du QR
+    montrent le même dessin.
+    Fiche ordinaire : les réglages + la graine, comme avant, mêmes adresses pour la feuille et le QR
+    (les adresses des six autres livrets ne changent pas d'un caractère)."""
     if f.get("planche"):
-        return f"&planche={f['planche']}" + ("&espace=1" if f.get("espace") else "")
+        return f"&planche={f['planche']}" + ("&espace=1" if f.get("espace") and not jeu else "")
     return (f"&problem=classic&target={f.get('target', niv['target'])}"
             f"&splats={f['splats']}&exercise={f['ex']}&seed={graine_de(niv, f)}"
             + reglages(f))
+
+def lien_projeter(niv, f):
+    """Le lien « Projeter la fiche N » de outils/livrets_splat.html (livrets cycle 2) : les cartes du QR."""
+    return "/splat/petit/?support=projeter" + contenu(niv, f, jeu=True)
 
 # ---------------------------------------------------------------------------
 # LIVRET 2 « PETIT SPLAT! · CYCLE 2 » (11/12/2026) — jusqu'à 20, jetons groupés par 5, puis deux
 # taches (DECISIONS-livrets-cycle2.md). Les 6 fiches sont COMPOSÉES carte par carte : 48 codes
 # validés par Gwenaël le 11/12/2026 au soir (liste et analyse : lot-C\livret2-a-valider.txt).
+# 9 cartes par fiche depuis le 12/12/2026 (voir « 9 CARTES PAR FICHE » plus haut) : 47 cartes gardées,
+# 7 nouvelles ; fiche 2 « rangée 1 le tout, rangée 2 les cachés, rangée 3 mélange » ; fiche 4 « 6 cartes
+# sans jeton (doubles et moitiés) + 3 avec jetons » (20ct2g-dc sort). Planches à 8 cartes (livrets déjà
+# imprimés) : 1 20crg-w.20crg-7t.20crg-9r.20crg-28.20crg-9j.20crg-2o.20crg-1w.20crg-1d
+#   2 20ctg-78.20ctg-l6.20cpg-2.20cpg-2q.20cpg-22.20ctg-6z.20cpg-2z.20ctg-4l
+#   3 20dt-5l.20dp-1c9.20dt-1j.20dp-102.20dp-2o.20dt-g6.20dp-bc.20dt-5b
+#   4 20ct2n-0.20cp2n-3.20ct2n-4.20cp2n-0.20ct2g-22.20ct2g-dc.20ct2g-15.20ct2g-o
+#   5 20cp2g-19.20ct2g-70.20cp2g-3r.20cp2g-2x.20ct2g-4g.20cp2g-r.20ct2g-i.20cp2g-1v
+#   6 20cpg-4p.20ct-31.20dt-g3.20cp2g-j.20ct-1u.20dp-7y.20ct2-3e.20cp2g-1t
 # Les paquets de 5 restent séparés (décision n° 6 annulée le 11/12) ; deux cartes en vrac au
 # grand mélange (2 et 7), dont la 2, à côté de la 1 : 13 jetons groupés, puis 13 en vrac.
-# Bande « espace sous le schéma » : fiches 4, 5 et 6 (règle du Monde 1 : plusieurs taches à compléter).
+# Bande « espace sous le schéma » : fiches 4, 5 et 6 (règle du Monde 1 : plusieurs taches à compléter),
+# sur la feuille seulement (pas dans le QR ni le lien « Projeter » : voir contenu()).
 # Fiche 3 : « Tu peux dessiner les jetons par paquets de 5. » ajouté au rendu, sur le papier
 # seulement (choix de Gwenaël du 11/12/2026 ; l'appli ne change pas).
 # UN CODE DE CARTE PUBLIÉ EST FIGÉ POUR TOUJOURS.
 FICHES_CYCLE2_L2 = [
     dict(n=1, t="Tout se voit", splats="1", ex="find_hidden",
-         planche="20crg-w.20crg-7t.20crg-9r.20crg-28.20crg-9j.20crg-2o.20crg-1w.20crg-1d"),
+         planche="20crg-w.20crg-7t.20crg-9r.20crg-28.20crg-9j.20crg-2o.20crg-1w.20crg-1d.20crg-4b"),
     # Bande « espace sous le schéma » (11/12/2026, 21 h 45, choix de Gwenaël) : la règle du Monde 1,
     # « plusieurs taches à compléter → bande » : fiches 4, 5 et 6 (les deux taches y sont aussi dessinées
     # plus grandes). Fiches 1, 2, 3 (une tache) : grand schéma.
     dict(n=2, t="Le tout ou les jetons cachés", splats="1", ex="find_hidden",
-         planche="20ctg-78.20ctg-l6.20cpg-2.20cpg-2q.20cpg-22.20ctg-6z.20cpg-2z.20ctg-4l"),
+         planche="20ctg-1g.20ctg-78.20ctg-l6.20cpg-2.20cpg-2q.20cpg-22.20ctg-6z.20cpg-2z.20ctg-4l"),
     dict(n=3, t="Je dessine les jetons", splats="1", ex="construct",
-         planche="20dt-5l.20dp-1c9.20dt-1j.20dp-102.20dp-2o.20dt-g6.20dp-bc.20dt-5b",
+         planche="20dt-5l.20dp-1c9.20dt-1j.20dp-102.20dp-2o.20dt-g6.20dp-bc.20dt-5b.20dp-hi",
          ajout_consigne="tu peux dessiner les jetons par paquets de 5."),
     dict(n=4, t="Deux taches : doubles et moitiés", splats="2", ex="find_hidden", espace=True,
-         planche="20ct2n-0.20cp2n-3.20ct2n-4.20cp2n-0.20ct2g-22.20ct2g-dc.20ct2g-15.20ct2g-o"),
+         planche="20ct2n-0.20cp2n-3.20ct2n-4.20cp2n-0.20ct2n-3.20cp2n-4.20ct2g-22.20ct2g-15.20ct2g-o"),
     dict(n=5, t="Deux taches : les jetons cachés", splats="2", ex="find_hidden", espace=True,
-         planche="20cp2g-19.20ct2g-70.20cp2g-3r.20cp2g-2x.20ct2g-4g.20cp2g-r.20ct2g-i.20cp2g-1v"),
+         planche="20cp2g-19.20ct2g-70.20cp2g-3r.20cp2g-2x.20ct2g-4g.20cp2g-r.20ct2g-i.20cp2g-1v.20cp2g-6"),
     dict(n=6, t="Grand mélange !", splats="mix", ex="mix", espace=True,
-         planche="20cpg-4p.20ct-31.20dt-g3.20cp2g-j.20ct-1u.20dp-7y.20ct2-3e.20cp2g-1t"),
+         planche="20cpg-4p.20ct-31.20dt-g3.20cp2g-j.20ct-1u.20dp-7y.20ct2-3e.20cp2g-1t.20cp2n-b"),
 ]
 def niveau_url_l2(splats, exercise="find_hidden", groupes=True):
     return (niveau_url(20, splats, exercise) + "&cherche=melange" + ("&groupes=5" if groupes else ""))
@@ -402,8 +438,9 @@ def lien_jeu(niv, f):
     gagne l'étoile du monde 1 (décision du 17/09/2026)."""
     # Fiches 4 et 5 : espace=1, l'élève retrouve à l'écran le dessin de sa feuille (lot 4,
     # 26/09/2026, « même image par le QR ») ; les nombres, eux, sont ceux de la graine.
+    # Livrets cycle 2 (9 cartes, 12/12/2026) : pas d'espace=1 dans le QR, voir contenu().
     return (f"{SITE}/splat/petit/?support=eleve"
-            + contenu(niv, f)
+            + contenu(niv, f, jeu=True)
             # le livret cycle 2 n'a pas de monde sur la carte des mondes : pas de parcours=
             + ("" if niv.get("sans_parcours") else f"&parcours={f.get('parcours', 'm1e' + str(f['n']))}"))
 
