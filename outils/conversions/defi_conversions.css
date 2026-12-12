@@ -2012,3 +2012,25 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
   .pcarte .face .m.long { font-size: 1.25rem; }
   .paires.n16 .pcarte .face .m.long { font-size: 1.125rem; }
 }
+
+/* Lot C (audit du 12/12/2026) : juste et faux plus clairs.
+   - Juste : « ✓ Juste ! » en vert à la place de « Valider » (et de « Je ne
+     sais pas », déjà caché) : toute la rangée, qui garde sa place.
+   - Faux : UN seul cadre, vert : la bonne réponse (comme « Un exemple »).
+     Le pourquoi, la suite et les ronds s'écrivent dessous, sans cadre. La
+     réponse de l'élève reste dans la question, en rouge, barrée.
+   - Les étiquettes en capitales parlent comme un enfant (« Tu te
+     souviens ? ») : plus de capitales. */
+/* (« Je ne sais pas », caché, reste dans la première case : sinon la grille
+   lui ouvre une deuxième rangée et la zone rapetisse.) */
+.duo-jnsp.dit-juste > .action.juste { grid-row: 1; grid-column: 1 / -1; }
+.duo-jnsp.dit-juste > .jnsp { grid-row: 1; grid-column: 1; }
+.btn.action.juste, .btn.action.juste:disabled { background: var(--green); color: #fff; opacity: 1; }
+.case.rouge { text-decoration: line-through; text-decoration-thickness: .1875rem; }
+.zone.ko { border: .125rem solid #a9dcc0; background: #f4fbf7; }
+.etiq.ko { background: #dff3e7; color: #147447; }
+.zone.panneau.pourquoi.ko, .zone.panneau.pourquoi.neutre { border: 0; background: none; }
+.zone.panneau.pourquoi .verd.ko, .zone.panneau.pourquoi .verd.neutre { background: none; border: 0; text-align: center; font-size: 1.0625rem; padding: .125rem .25rem; }
+.zone.panneau.pourquoi .note { font-size: .9375rem; }
+.souv-nom .eti { text-transform: none; letter-spacing: 0; font-size: .9375rem; }
+.btn.action.juste .coche { display: inline-block; height: 1em; line-height: 1; vertical-align: -.1em; overflow: visible; }

@@ -1424,6 +1424,8 @@
         peindre();
       }
       ui.bas.textContent = "";
+      ui.action.classList.remove("juste");
+      if (ui.jnsp) ui.jnsp.parentElement.classList.remove("dit-juste");
       let choixEl = null;
       // Relier, ranger (lot A2 bis) : au doigt, rien ne bouge. Relier : on
       // touche un objet, puis sa mesure (ou l'inverse) ; la mesure prend la
@@ -1727,6 +1729,10 @@
           const pave = ui.bas.querySelector(".pave4");
           if (pave) pave.classList.add("pale");
         }
+        // Lot C (audit du 12/12/2026) : une réponse juste se dit en un mot,
+        // « ✓ Juste ! », en vert, à la place de « Valider » et de « Je ne
+        // sais pas » (Défi calcul : « ✓ Juste »). La rangée garde sa place.
+        if (verdict.juste && !exemple) direJuste(ui);
         apres.fait(verdict, {montrerBon: () => {
           if (choixEl) [...choixEl.children].forEach((b, i) => { if (i === question.bon) { b.classList.remove("eteint"); b.classList.add("bon"); } });
         }});
@@ -1768,7 +1774,7 @@
     function suiteRonds(n, total = 5, legende = true, grand = false) {
       const s = el("div", `suite${grand ? " grand" : ""}`);
       for (let i = 0; i < total; i += 1) s.appendChild(el("i", i < n ? "ok" : ""));
-      if (legende) s.appendChild(el("span", "", "justes sans aide"));
+      if (legende) s.appendChild(el("span", "", "justes tout seul"));
       return s;
     }
     // Lot B2-3b-1 (Q2, décidé le 20/11, avant / après dans la notice) : le
@@ -1973,6 +1979,17 @@
         return;
       }
       zone.appendChild(g);
+    }
+    function direJuste(ui) {
+      ui.action.style.visibility = "";
+      ui.action.disabled = true;
+      ui.action.onclick = null;
+      ui.action.classList.add("juste");
+      if (ui.jnsp) ui.jnsp.parentElement.classList.add("dit-juste");
+      // (Le « ✓ » vient de la police de l'appareil, plus haute que Nunito :
+      // dans sa boîte d'un « em », il ne fait pas grandir le bouton.)
+      ui.action.textContent = "";
+      ui.action.append(el("span", "coche", "✓"), document.createTextNode(" Juste !"));
     }
     function apresDelai(fonction, ms = 650) {
       clavier = null;
@@ -2211,7 +2228,7 @@
         // sont basses, il tombait à 79 % au petit iPhone, 69 % au petit
         // Android avec une police large.)
         z => (PREVOIS_MESURE.has(code) ? prevoisMesure(z, qn) : null)
-      ]).concat(z => { remplirZone(z, "vide", ["sans", "Sans aide"]); z.append(cEstAToi(), suiteRonds(4, Math.max(5, new Set(serie.map(q => q.sorteLecon || "")).size), true, true)); })
+      ]).concat(z => { remplirZone(z, "vide", ["sans", "Tout seul"]); z.append(cEstAToi(), suiteRonds(4, Math.max(5, new Set(serie.map(q => q.sorteLecon || "")).size), true, true)); })
         .concat(exemplesListe.map(x => z => remplirExempleZone(z, x))));
       cadre.style.setProperty("--z-h", `${hauteurZone}px`);
       return {hauteurQ, hauteurZone};
@@ -2277,7 +2294,7 @@
           return;
         }
         const qn = serie[i];
-        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `à toi · ${reponses.length + 1}`,
+        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `Question ${reponses.length + 1}`,
           retour, hauteurPx: hauteurQ, hauteurZone, jnsp: true});
         if (!hauteurQ) ({hauteurQ, hauteurZone} = mesurerAToi(ui, code, serie, exemplesListe));
         const so = G.sorte(qn).id;
@@ -2292,7 +2309,7 @@
           avant(zone) {
             if (phase === "outil") { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); }
             else if (phase === "image") { remplirZone(zone, "image", ["image", "L'image"]); AIDES.image(zone, qn); }
-            else { remplirZone(zone, "vide", ["sans", "Sans aide"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, suivi.objectif, true, true)); }
+            else { remplirZone(zone, "vide", ["sans", "Tout seul"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, suivi.objectif, true, true)); }
           },
           apres: {fait(v) {
             if (!deuxieme) {
@@ -2690,7 +2707,8 @@
       etat.lecon = null;
       top();
       const pour = total - e.fauxPermis;
-      const phrase = e.fauxPermis ? `Sans aide. ${pour} justes sur ${total} pour gagner l'étoile.` : `Sans aide. ${total} justes sur ${total} pour gagner l'étoile.`;
+      // (Lot C : des mots d'enfant, plus « Sans aide. ».)
+      const phrase = `Tout seul ! ${e.fauxPermis ? pour : total} justes sur ${total} et l'étoile est à toi.`;
       const consigne = zone => {
         remplirZone(zone, "info fixe centre");
         zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
@@ -2700,7 +2718,7 @@
         const i = resultats.length;
         if (i >= total) { finTente(code, resultats, erreurs); return; }
         const qn = questions[i];
-        const ui = ecranQuestion({petit: e.nom, titre: "Je tente", chip: `${i + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        const ui = ecranQuestion({petit: e.nom, titre: "Je tente", chip: `${i + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
@@ -2775,11 +2793,11 @@
       const consigne = (zone, pareille) => {
         remplirZone(zone, "info fixe centre");
         zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
-        zone.appendChild(texteLignes("calme", T(pareille ? "Une pareille, seul." : "Sans aide. Ton étoile ne change pas.")));
+        zone.appendChild(texteLignes("calme", T(pareille ? "Une pareille, seul." : "Tout seul. Ton étoile reste à toi.")));
       };
       const poser = (qn, pareille) => {
         const i = resultats.length;
-        const ui = ecranQuestion({petit: e.nom, titre: "Je m'entraîne", chip: pareille ? "Une pareille" : `${i + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        const ui = ecranQuestion({petit: e.nom, titre: "Je m'entraîne", chip: pareille ? "Une pareille" : `${i + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
@@ -2997,10 +3015,10 @@
       const tete = (zone, code, deuxieme, phrase) => {
         remplirZone(zone, "info fixe centre");
         const nom = el("div", "souv-nom");
-        nom.append(el("span", "eti", deuxieme ? "Deuxième chance" : "Ça revient"), el("b", "", CARTE.etoile(code).nomCourt || nomEtoile(code)));
+        nom.append(el("span", "eti", deuxieme ? "Deuxième chance" : "Tu te souviens ?"), el("b", "", CARTE.etoile(code).nomCourt || nomEtoile(code)));
         zone.append(nom, casesSerie(resultats, total, resultats.length < total ? resultats.length : -1), texteLignes("calme", T(phrase)));
       };
-      const PHRASE = "Sans aide.";
+      const PHRASE = "Réponds tout seul.";
       const PHRASE_2 = "Juste : tu gardes ton étoile.";
       // `k` : l'étoile ; `j` : sa question ; `deuxieme` : la 2e chance (une
       // étoile dont la 2e question attendait déjà commence par elle).
@@ -3009,7 +3027,7 @@
         if (k >= total) { finConversions(bilan, du); return; }
         const it = items[k];
         const qn = deuxieme ? (it.deuxieme ? it.qs[0] : it.secondes[j]) : it.qs[j];
-        const ui = ecranQuestion({petit: "Ma séance", titre: "Mes conversions du jour", chip: `${k + 1} / ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        const ui = ecranQuestion({petit: "Ma séance", titre: "Mes conversions du jour", chip: `${k + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, codesToutes, toutes); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
