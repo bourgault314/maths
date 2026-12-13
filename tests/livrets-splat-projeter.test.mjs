@@ -1,7 +1,8 @@
-/* « Projeter une fiche » sous les livrets SPLAT! (12/12/2026, choix de Gwenaël) : comme les deux livrets
-   Petit SPLAT! cycle 2 (tests/livrets-petit-splat-cycle2.test.mjs), le volet des corrigés de 22 autres livrets
-   a une ligne « Projeter une fiche », un bouton par fiche, qui ouvre au tableau LES CARTES DE LA FEUILLE :
-   mêmes réglages, même graine, même suite de séries.
+/* « Projeter une fiche » sous les livrets SPLAT! (12/12/2026, choix de Gwenaël) : sous chacun des 24 livrets
+   projetables (les deux Petit SPLAT! cycle 2 compris, tests/livrets-petit-splat-cycle2.test.mjs), un volet à part
+   « 📽️ Projeter une fiche », au même niveau que le PDF, le livret à plier et le corrigé (pas dans le corrigé :
+   tout le monde ne l'ouvre pas, et la projection montre l'énoncé puis la correction). Un bouton par fiche, qui
+   ouvre au tableau LES CARTES DE LA FEUILLE : mêmes réglages, même graine, même suite de séries.
 
    - Monde 1 (6 livrets, splat_tache_barre) : les réglages de render.py, comme le QR, avec support=projeter ;
    - Mondes 3 et 4 (7 livrets, splat.html) : la cible du QR de la fiche (page courte, EXÉCUTÉE), sans ce qui
@@ -10,7 +11,7 @@
      EXÉCUTÉE) dans la vue du livret ; pour les défis, les séries de render.py.
 
    Hors de ce lot : le Monde 2 (une fiche = 2 ou 3 séries, que splat.html n'enchaîne qu'en mode élève) et les
-   Histoires (des énoncés écrits, aucune carte). Leur volet n'a pas de ligne « Projeter ».
+   Histoires (des énoncés écrits, aucune carte). Ils n'ont pas de volet « Projeter ».
    Les liens ne portent jamais parcours= : projeter n'allume aucune étoile. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -32,12 +33,18 @@ function article(pdf) {
 }
 function projeter(pdf) {
   const a = article(pdf);
-  const lignes = a.match(/<div class="prof-ligne projeter">[\s\S]*?<\/div>/g) || [];
-  assert.equal(lignes.length, 1, `${pdf} : une ligne « Projeter une fiche »`);
-  assert.ok(lignes[0].includes('<span class="nom">Projeter une fiche</span>'), `${pdf} : son titre`);
-  // la ligne est dans le volet des corrigés, après les corrigés
-  const corps = a.slice(a.indexOf('<div class="prof-corps">'), a.indexOf("</details>"));
-  assert.ok(corps.trimEnd().endsWith(lignes[0] + "\n              </div>"), `${pdf} : la ligne est la dernière du volet`);
+  const volets = a.match(/<details class="prof projeter">[\s\S]*?<\/details>/g) || [];
+  assert.equal(volets.length, 1, `${pdf} : un volet « Projeter une fiche »`);
+  assert.ok(volets[0].includes("<summary>📽️ Projeter une fiche</summary>"), `${pdf} : son titre`);
+  const lignes = volets[0].match(/<div class="prof-ligne projeter">[\s\S]*?<\/div>/g) || [];
+  assert.equal(lignes.length, 1, `${pdf} : une rangée de boutons`);
+  assert.equal((a.match(/prof-ligne projeter/g) || []).length, 1, `${pdf} : les boutons ne sont qu'à un endroit`);
+  // un volet à part, juste après celui du corrigé (au même niveau, plus dedans)
+  const corrige = a.indexOf('<details class="prof">');
+  assert.ok(corrige > 0, `${pdf} : le volet du corrigé`);
+  const finCorrige = a.indexOf("</details>", corrige) + "</details>".length;
+  assert.match(a.slice(finCorrige, a.indexOf(volets[0])), /^\s*<!--[^]*?-->\s*$/, `${pdf} : juste après le corrigé`);
+  assert.ok(!a.slice(corrige, finCorrige).includes("Projeter"), `${pdf} : plus rien dans le corrigé`);
   return [...lignes[0].matchAll(/<a class="lien-prof num" href="([^"]+)" target="_blank" rel="noopener" title="([^"]+)">([^<]+)<\/a>/g)]
     .map((m) => ({ href: deHtml(m[1]), titre: m[2], lab: m[3] }));
 }
@@ -181,15 +188,22 @@ test("Mondes 5 et 6 : les défis = les séries de render.py, enchaînées comme 
 });
 
 // ------------------------------------------------ la page entière
-test("la page : 108 boutons « Projeter », aucun au Monde 2 ni aux Histoires, aucun parcours", () => {
+test("la page : 24 volets « Projeter », 108 boutons, aucun au Monde 2 ni aux Histoires, aucun parcours", () => {
   const tous = [...page.matchAll(/<a class="lien-prof num" href="([^"]+)"/g)].map((m) => deHtml(m[1]));
   assert.equal(tous.length, 12 + 96, "12 (cycle 2) + 96");
   assert.equal((page.match(/<div class="prof-ligne projeter">/g) || []).length, 2 + 22);
+  assert.equal((page.match(/<details class="prof projeter">/g) || []).length, 2 + 22, "un volet à part par livret");
+  // au téléphone (13/12/2026) : six numéros = deux rangées de trois ; les trois séries du monde 1 l'une sous l'autre
+  const tel = page.slice(page.indexOf("@media (max-width:460px){"), page.indexOf("@media (max-width:380px){"));
+  assert.match(tel, /\.liv \.prof-ligne\.projeter:has\(> \.lien-prof\.num:nth-child\(6\)\)\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+  assert.match(tel, /html\.js \.series-choix:has\(> button:nth-child\(3\)\)\{display:grid;grid-template-columns:1fr;gap:8px\}/);
+  // le cycle 2 aussi : son volet à part (plus de ligne dans le corrigé)
+  for (const pdf of ["livret_petit_splat_cycle2", "livret_petit_splat_cycle2_livret2"]) assert.equal(projeter(pdf).length, 6, pdf);
   for (const h of tous) {
     assert.doesNotMatch(h, /[?&](parcours|eleve|jouer|print|imprimer)=/, h);
     assert.match(h, /^\/splat\/(petit|classique|equations)\/\?/, h);
   }
   for (const pdf of ["livret_splat_classique", "livret_splat_classique_defi", "livret_splat_classique_lettre",
     "livret_splat_classique_defi_lettre", "livret_splat_histoires_1", "livret_splat_histoires_2", "livret_splat_histoires_3"])
-    assert.ok(!article(pdf).includes("prof-ligne projeter"), `${pdf} : pas de ligne « Projeter » (hors de ce lot)`);
+    assert.ok(!article(pdf).includes("projeter"), `${pdf} : pas de volet « Projeter » (hors de ce lot)`);
 });
