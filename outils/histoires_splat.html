@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les histoires de SPLAT! au tableau</title>
+<meta name="description" content="Les histoires de SPLAT! une par une, au tableau ou sur l’ordinateur de l’élève : l’histoire, sa carte SPLAT! en coup de pouce, la correction, et la carte à jouer.">
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!--
+  Les histoires de SPLAT! au tableau (12/12/2026, choix de Gwenaël après l'étude du 12/12).
+  Un problème à la fois, en grand : l'histoire et sa question ; « Coup de pouce » montre la carte SPLAT! cachée
+  sous l'histoire et sa phrase de lien (celles des PDF « coups de pouce ») ; « Correction » montre le corrigé « ? »
+  du livret ; « Jouer la carte » ouvre la carte dans SPLAT!, jouable. Avec ?eleve=1 : des cases pour la réponse.
+
+  Les données (histoires_splat_partie_N.js) sont fabriquées par
+  _sources/livret-splat-histoires/au-tableau/exporter.py à partir des sources des livrets : ne pas les modifier
+  à la main. Cette page ne dessine rien elle-même, et ni les livrets ni l'outil ne changent.
+
+  Adresse : ?partie=1&fiche=2&pb=1 (pb = 1 à 4, ou d1, d2 pour les défis du dos), &eleve=1 pour l'élève.
+-->
+<style>
+@font-face{font-family:Poppins;src:url('/assets/fonts/Poppins-Regular.woff2') format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:Poppins;src:url('/assets/fonts/Poppins-Bold.woff2') format('woff2');font-weight:700;font-style:normal}
+@font-face{font-family:SplatLettres;src:url('/assets/fonts/SplatLettres-Italic.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+@font-face{font-family:SplatLettres;src:url('/assets/fonts/SplatLettres-Italic.woff2') format('woff2');font-style:italic;font-weight:100 900;font-display:block;unicode-range:U+1D434-1D467,U+210E}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Poppins,'Segoe UI',system-ui,sans-serif;color:#0f172a;background:#f4f8f5;display:flex;flex-direction:column;min-height:100vh}
+button,select,input{font:inherit}
+.barre{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;background:linear-gradient(90deg,#15803d,#3a9d5d 55%,#e4f4e9);color:#fff}
+.barre .titre{font-weight:700;font-size:20px;white-space:nowrap;margin-right:6px}
+.barre .titre a{color:#fff;text-decoration:none}
+.barre label{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.barre select{border:0;border-radius:8px;padding:5px 8px;color:#14532d;font-weight:700;max-width:340px}
+.barre .droite{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border:2px solid #15803d;background:#fff;color:#14532d;border-radius:999px;padding:8px 18px;font-weight:700;font-size:17px;cursor:pointer;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#e4f4e9}
+.btn.actif{background:#15803d;color:#fff}
+.btn.petit{font-size:14px;padding:5px 12px}
+.btn[hidden]{display:none}
+.barre .btn.petit{border-color:#fff}
+main{flex:1 1 auto;display:flex;flex-direction:column;padding:16px 22px 12px;gap:14px;min-height:0}
+.onglets{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.onglets .num{min-width:46px;justify-content:center}
+.onglets .sep{flex:1}
+.fiche-titre{font-size:15px;font-weight:700;color:#14532d}
+.scene{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0}
+.scene.avec-aide{grid-template-columns:minmax(280px,0.8fr) minmax(0,1.5fr)}
+/* la correction : le dessin du livret, à côté d'une histoire plus étroite (le texte du corrigé reste lisible au tableau) */
+.scene.avec-aide.corr{grid-template-columns:minmax(240px,0.55fr) minmax(0,2fr)}
+.scene.avec-aide.corr .histoire{padding:16px 18px}
+.histoire{background:#fff;border:3px solid #15803d;border-radius:18px;padding:22px 28px;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto}
+.histoire .num{align-self:flex-start;background:#15803d;color:#fff;font-weight:700;border-radius:999px;padding:3px 16px;font-size:16px;margin-bottom:10px}
+.histoire .tx{font-size:clamp(20px,2.5vw,38px);line-height:1.4;margin:0 0 .6em}
+.histoire .q{font-size:clamp(20px,2.5vw,38px);line-height:1.4;font-weight:700;margin:0}
+.scene.avec-aide .histoire .tx,.scene.avec-aide .histoire .q{font-size:clamp(17px,1.55vw,28px)}
+.scene.avec-aide.corr .histoire .tx,.scene.avec-aide.corr .histoire .q{font-size:clamp(15px,1.25vw,24px)}
+.aide{background:#fff;border:3px solid #0f172a;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.aide[hidden]{display:none}
+.aide h2{margin:0 0 8px;font-size:18px;color:#14532d}
+.aide .lien{font-weight:700;color:#14532d;font-size:clamp(16px,1.4vw,24px);line-height:1.35;margin:8px 0 0}
+.aide .dessin-corr{flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center}
+.aide .dessin-corr svg{width:100%;height:auto;max-height:100%}
+/* la carte du coup de pouce : celle du PDF « coups de pouce », en grand */
+.carte-sp{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.carte-sp .haut{display:flex;gap:16px;align-items:center}
+.carte-sp .haut.seul{justify-content:center}
+.carte-sp .tot{flex:0 0 auto;border:2px solid #0f172a;border-radius:10px;background:#f5f6f6;font-weight:700;font-size:40px;line-height:1;text-align:center;padding:8px 16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial}
+.carte-sp .tot small{display:block;font-size:14px;letter-spacing:1px}
+.carte-sp .tot.sanst{font-size:18px;line-height:1.2;border-style:dashed}
+.carte-sp .ind{margin:0 0 6px;font-size:clamp(16px,1.4vw,24px);font-weight:700;line-height:1.3;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial}
+.carte-sp .dessin{flex:1 1 auto;min-height:220px;display:flex;align-items:center;justify-content:center}
+.carte-sp .dessin svg{display:block;max-width:100%;max-height:52vh;width:auto;height:auto}
+.carte-sp.plateau .dessin svg{border:2px solid #334155;border-radius:12px;background:#f5f6f6;width:min(100%,560px)}
+.carte-sp.entier .dessin svg{width:100%}
+.carte-sp.sans{justify-content:center;border:2px dashed #334155;border-radius:12px;padding:16px 20px}
+.carte-sp.sans p{font-size:clamp(16px,1.4vw,24px);line-height:1.4;margin:0 0 10px}
+.carte-sp .lg{display:none}
+/* l'élève */
+.eleve{background:#fff;border:2px solid #15803d;border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.eleve[hidden]{display:none}
+.eleve .champ{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.eleve input{width:110px;font-size:20px;padding:6px 8px;border:2px solid #334155;border-radius:8px;text-align:center}
+.eleve input.juste{border-color:#15803d;background:#e4f4e9}
+.eleve input.faux{border-color:#b91c1c;background:#fde8e8}
+.eleve .bilan{font-weight:700;font-size:18px}
+.eleve .bilan.ok{color:#14532d}
+.eleve .bilan.ko{color:#b91c1c}
+.reponse{font-size:clamp(17px,1.6vw,26px);font-weight:700;color:#14532d;border:2px solid #15803d;border-radius:12px;padding:8px 14px;background:#e4f4e9;margin:0}
+.reponse[hidden]{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions .nav{margin-left:auto;display:flex;gap:10px}
+.erreur{margin:40px auto;max-width:640px;font-size:18px;background:#fff;border:2px solid #b91c1c;border-radius:12px;padding:18px}
+body.tableau .barre{padding:6px 14px}
+:fullscreen body,body:fullscreen{background:#f4f8f5}
+@media (max-width:860px){.scene.avec-aide{grid-template-columns:minmax(0,1fr)}.aide{min-height:60vh}}
+</style>
+</head>
+<body>
+<header class="barre">
+  <span class="titre"><a href="/outils/livrets_splat.html#histoires" title="Retour à la page des livrets SPLAT!">SPLAT!</a> · Les histoires</span>
+  <label>Partie <select id="partie" aria-label="Partie"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+  <label>Fiche <select id="fiche" aria-label="Fiche"></select></label>
+  <span class="droite">
+    <button class="btn petit" id="modeEleve" type="button" title="Des cases pour que l’élève écrive et vérifie sa réponse">✏️ Élève</button>
+    <button class="btn petit" id="plein" type="button" title="Plein écran (pour le tableau)">⛶ Plein écran</button>
+  </span>
+</header>
+<main id="main">
+  <div class="onglets" id="onglets"></div>
+  <div class="scene" id="scene">
+    <section class="histoire" id="histoire" aria-live="polite"></section>
+    <section class="aide" id="aide" hidden></section>
+  </div>
+  <div class="eleve" id="eleve" hidden></div>
+  <p class="reponse" id="reponse" hidden></p>
+  <div class="actions">
+    <button class="btn" id="bPouce" type="button" title="La carte SPLAT! cachée sous l’histoire">💡 Coup de pouce</button>
+    <button class="btn" id="bCorr" type="button" title="La correction du livret (schéma avec « ? »)">✅ Correction</button>
+    <a class="btn" id="bJouer" target="_blank" rel="noopener" title="Ouvrir la carte cachée dans SPLAT!, pour la jouer">▶️ Jouer la carte</a>
+    <span class="nav">
+      <button class="btn" id="bPrec" type="button" title="Problème précédent (flèche gauche)">◀</button>
+      <button class="btn" id="bSuiv" type="button" title="Problème suivant (flèche droite)">▶</button>
+    </span>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const etat = {
+    partie: ["1", "2", "3"].includes(q.get("partie")) ? +q.get("partie") : 1,
+    fiche: q.get("fiche") || null,
+    pb: q.get("pb") || "1",
+    eleve: q.get("eleve") === "1",
+    aide: null          // null, "pouce" ou "corr"
+  };
+  const charge = {};
+
+  function chargerPartie(n) {
+    if (window.HISTOIRES_SPLAT && window.HISTOIRES_SPLAT[n]) return Promise.resolve(window.HISTOIRES_SPLAT[n]);
+    if (charge[n]) return charge[n];
+    charge[n] = new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = `/outils/histoires_splat_partie_${n}.js?v=20261212-1`;
+      s.onload = () => (window.HISTOIRES_SPLAT && window.HISTOIRES_SPLAT[n]) ? ok(window.HISTOIRES_SPLAT[n]) : ko(new Error("données"));
+      s.onerror = () => ko(new Error("chargement"));
+      document.head.appendChild(s);
+    });
+    return charge[n];
+  }
+
+  /* la liste des « problèmes » d'une fiche : ses 4 problèmes ; la dernière fiche d'une partie a aussi ses défis */
+  function elements(P, f) {
+    const out = f.problemes.map(p => ({ cle: String(p.rang), etiquette: String(p.rang), p }));
+    if (f === P.fiches[P.fiches.length - 1]) {
+      P.defis.forEach((d, i) => out.push({ cle: "d" + (i + 1), etiquette: "Défi " + (i + 1), p: d, defi: true }));
+    }
+    return out;
+  }
+
+  function majAdresse() {
+    const u = new URLSearchParams();
+    u.set("partie", etat.partie); u.set("fiche", etat.fiche); u.set("pb", etat.pb);
+    if (etat.eleve) u.set("eleve", "1");
+    history.replaceState(null, "", "?" + u.toString());
+  }
+
+  let P = null;
+  function afficher() {
+    const f = P.fiches.find(x => x.num === etat.fiche) || P.fiches[0];
+    etat.fiche = f.num;
+    $("fiche").value = f.num;
+    const els = elements(P, f);
+    const el = els.find(e => e.cle === etat.pb) || els[0];
+    etat.pb = el.cle;
+    majAdresse();
+    // les onglets des problèmes
+    $("onglets").innerHTML = `<span class="fiche-titre">Fiche H${f.num} — ${f.titre}</span><span class="sep"></span>` +
+      els.map(e => `<button type="button" class="btn petit num${e === el ? " actif" : ""}" data-cle="${e.cle}">${e.defi ? e.etiquette : "Problème " + e.etiquette}</button>`).join("");
+    $("onglets").querySelectorAll("button").forEach(b => b.onclick = () => { etat.pb = b.dataset.cle; etat.aide = null; afficher(); });
+    const p = el.p;
+    $("histoire").innerHTML = `<span class="num">${el.defi ? "Le défi !" : "Problème " + p.rang}</span><p class="tx">${p.texte}</p><p class="q">${p.question}</p>`;
+    // l'aide
+    const pouce = !el.defi && p.pouce;
+    $("bPouce").hidden = !pouce;
+    $("bCorr").hidden = !p.corrige;
+    const jeu = !el.defi && p.jouer;
+    $("bJouer").hidden = !jeu;
+    if (jeu) $("bJouer").href = jeu;
+    if (etat.aide === "pouce" && !pouce) etat.aide = null;
+    if (etat.aide === "corr" && !p.corrige) etat.aide = null;
+    $("bPouce").classList.toggle("actif", etat.aide === "pouce");
+    $("bCorr").classList.toggle("actif", etat.aide === "corr");
+    const aide = $("aide");
+    if (etat.aide === "pouce") {
+      aide.innerHTML = `<h2>💡 Son modèle dans SPLAT!</h2><div class="carte-sp ${pouce.classe.replace(/\bcarte\b/, "").trim()}">${pouce.html}</div>` +
+        (pouce.lien ? `<p class="lien">${pouce.lien}</p>` : "");
+    } else if (etat.aide === "corr") {
+      aide.innerHTML = `<h2>✅ Correction</h2><div class="dessin-corr">${p.corrige}</div>`;
+    } else {
+      aide.innerHTML = "";
+    }
+    aide.hidden = !etat.aide;
+    $("scene").classList.toggle("avec-aide", !!etat.aide);
+    $("scene").classList.toggle("corr", etat.aide === "corr");
+    // l'élève
+    $("modeEleve").classList.toggle("actif", etat.eleve);
+    const zone = $("eleve");
+    const reponse = $("reponse");
+    reponse.hidden = true;
+    reponse.innerHTML = p.reponse || "";
+    if (etat.eleve && p.valeurs && p.valeurs.length) {
+      zone.innerHTML = p.valeurs.map((v, i) =>
+        `<label class="champ">${v.nom} <input inputmode="numeric" autocomplete="off" data-i="${i}" aria-label="${v.nom}"></label>`).join("") +
+        `<button class="btn" type="button" id="bVerif">Vérifier</button><span class="bilan" id="bilan"></span>`;
+      zone.hidden = false;
+      const verifier = () => {
+        let justes = 0;
+        zone.querySelectorAll("input").forEach(inp => {
+          const v = p.valeurs[+inp.dataset.i].v;
+          const lu = Number(String(inp.value).trim().replace(",", "."));
+          const ok = inp.value.trim() !== "" && lu === v;
+          inp.classList.toggle("juste", ok); inp.classList.toggle("faux", !ok);
+          if (ok) justes++;
+        });
+        const tout = justes === p.valeurs.length;
+        $("bilan").textContent = tout ? "Bravo ! Écris maintenant ta phrase réponse." : `${justes} sur ${p.valeurs.length} : cherche encore.`;
+        $("bilan").className = "bilan " + (tout ? "ok" : "ko");
+        reponse.hidden = !tout;
+      };
+      $("bVerif").onclick = verifier;
+      zone.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter") verifier(); }));
+    } else {
+      zone.innerHTML = ""; zone.hidden = true;
+    }
+    // précédent / suivant (on passe d'une fiche à l'autre, et d'une partie à l'autre)
+    $("bPrec").disabled = etat.partie === 1 && f === P.fiches[0] && el === els[0];
+    $("bSuiv").disabled = etat.partie === 3 && f === P.fiches[P.fiches.length - 1] && el === els[els.length - 1];
+  }
+
+  function bouger(sens) {
+    const fi = P.fiches.findIndex(x => x.num === etat.fiche);
+    const els = elements(P, P.fiches[fi]);
+    const i = els.findIndex(e => e.cle === etat.pb) + sens;
+    etat.aide = null;
+    if (i >= 0 && i < els.length) { etat.pb = els[i].cle; return afficher(); }
+    const fj = fi + sens;
+    if (fj >= 0 && fj < P.fiches.length) {
+      etat.fiche = P.fiches[fj].num;
+      const e2 = elements(P, P.fiches[fj]);
+      etat.pb = (sens > 0 ? e2[0] : e2[e2.length - 1]).cle;
+      return afficher();
+    }
+    const pj = etat.partie + sens;
+    if (pj < 1 || pj > 3) return;
+    ouvrirPartie(pj, sens > 0 ? "debut" : "fin");
+  }
+
+  function ouvrirPartie(n, ou) {
+    etat.partie = n;
+    $("partie").value = String(n);
+    return chargerPartie(n).then(donnees => {
+      P = donnees;
+      $("fiche").innerHTML = P.fiches.map(f => `<option value="${f.num}">H${f.num} — ${f.titre.replace(/&nbsp;/g, " ")}</option>`).join("");
+      if (ou === "debut") { etat.fiche = P.fiches[0].num; etat.pb = "1"; }
+      else if (ou === "fin") { const f = P.fiches[P.fiches.length - 1]; etat.fiche = f.num; const e = elements(P, f); etat.pb = e[e.length - 1].cle; }
+      else if (!P.fiches.some(f => f.num === etat.fiche)) { etat.fiche = P.fiches[0].num; etat.pb = "1"; }
+      afficher();
+    }).catch(() => {
+      $("main").innerHTML = '<p class="erreur">Les histoires n’ont pas pu se charger. Vérifie la connexion, puis recharge la page.</p>';
+    });
+  }
+
+  $("partie").onchange = e => { etat.fiche = null; etat.pb = "1"; etat.aide = null; ouvrirPartie(+e.target.value); };
+  $("fiche").onchange = e => { etat.fiche = e.target.value; etat.pb = "1"; etat.aide = null; afficher(); };
+  $("bPouce").onclick = () => { etat.aide = etat.aide === "pouce" ? null : "pouce"; afficher(); };
+  $("bCorr").onclick = () => { etat.aide = etat.aide === "corr" ? null : "corr"; afficher(); };
+  $("bPrec").onclick = () => bouger(-1);
+  $("bSuiv").onclick = () => bouger(1);
+  $("modeEleve").onclick = () => { etat.eleve = !etat.eleve; afficher(); };
+  $("plein").onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  };
+  document.addEventListener("keydown", e => {
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowRight") bouger(1);
+    if (e.key === "ArrowLeft") bouger(-1);
+  });
+  ouvrirPartie(etat.partie);
+})();
+</script>
+</body>
+</html>
