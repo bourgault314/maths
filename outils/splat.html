@@ -2538,7 +2538,10 @@ function loadSharedConfiguration(){
      de Claire d'affilée). Chaque partie est une adresse encodée, séparée par « ; ».
      Sans ce paramètre, la page se comporte exactement comme avant. */
   eleveSuite = [];
-  if(eleveActif && params.has("suite")){
+  /* Au tableau aussi (12/12/2026, choix de Gwenaël) : le bouton « Projeter » d'une fiche du monde 2
+     (page des livrets) enchaîne ses séries, les 12 cartes de la feuille. Pas à l'impression : le
+     rendu des livrets met lui-même les parties bout à bout (_sources/livret-splat-classique). */
+  if(params.has("suite") && (eleveActif || !params.has("print"))){
     eleveSuite = String(params.get("suite") || "")
       .split(";").map(part => part.trim()).filter(Boolean).slice(0, 5);
   }
@@ -14814,6 +14817,8 @@ function genererSerieComposee(){
     }catch(e){ /* partie ignorée */ }
   }
   cards = toutes;
+  /* au tableau, les réglages affichés redeviennent ceux de la première série (ceux de l'adresse) */
+  if(!eleveActif) appliquerConfiguration(new URLSearchParams(principale));
   idx = 0;
   revealState = 0;
   /* la première génération avait déjà construit une série partielle : on la
@@ -17403,7 +17408,7 @@ if(!loadSharedConfiguration()){
   syncSettingsUI();
   syncPrintModeUI();
 }
-if(eleveActif && eleveSuite.length) genererSerieComposee();
+if(eleveSuite.length) genererSerieComposee();
 else generate();
 /* La police des lettres (SplatLettres, 26/09/2026) n'est téléchargée qu'au premier « 𝑥 » dessiné :
    le premier dessin a donc pu mesurer les lettres (flèches, largeur des cases) avec une police de

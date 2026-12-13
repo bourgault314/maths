@@ -1,5 +1,5 @@
-/* « Projeter une fiche » sous les livrets SPLAT! (12/12/2026, choix de Gwenaël) : sous chacun des 24 livrets
-   projetables (les deux Petit SPLAT! cycle 2 compris, tests/livrets-petit-splat-cycle2.test.mjs), un volet à part
+/* « Projeter une fiche » sous les livrets SPLAT! (12/12/2026, choix de Gwenaël) : sous chacun des 28 livrets
+   projetables (les deux Petit SPLAT! cycle 2 et les quatre du Monde 2 compris, tests/livrets-petit-splat-cycle2.test.mjs), un volet à part
    « 📽️ Projeter une fiche », au même niveau que le PDF, le livret à plier et le corrigé (pas dans le corrigé :
    tout le monde ne l'ouvre pas, et la projection montre l'énoncé puis la correction). Un bouton par fiche, qui
    ouvre au tableau LES CARTES DE LA FEUILLE : mêmes réglages, même graine, même suite de séries.
@@ -10,8 +10,12 @@
    - Mondes 5 et 6 (9 livrets, splat_equations.html) : le lien « Projeter » de la carte des mondes (eq5Adresse,
      EXÉCUTÉE) dans la vue du livret ; pour les défis, les séries de render.py.
 
-   Hors de ce lot : le Monde 2 (une fiche = 2 ou 3 séries, que splat.html n'enchaîne qu'en mode élève) et les
-   Histoires (des énoncés écrits, aucune carte). Ils n'ont pas de volet « Projeter ».
+   - Monde 2 (4 livrets, splat.html, 13/12/2026) : une fiche = 2 ou 3 séries ; le bouton = la cible du QR
+     (page courte, EXÉCUTÉE) sans eleve=1 ni parcours=, avec sa suite= ; splat.html enchaîne désormais les
+     séries aussi en projection (pas à l'impression : render.py les met lui-même bout à bout). Livrets
+     « avec une lettre » : unknown=letter dans chaque série, comme render.py pour la feuille.
+
+   Hors de ce lot : les Histoires (des énoncés écrits, aucune carte). Elles n'ont pas de volet « Projeter ».
    Les liens ne portent jamais parcours= : projeter n'allume aucune étoile. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -140,6 +144,46 @@ test("Mondes 3 et 4 : chaque bouton ouvre les cartes du QR de la fiche, en proje
     projeter(pdf).forEach((x, i) => assert.equal(x.href, parCode[codes[i]], `carte des mondes, fiche ${codes[i]}`));
 });
 
+// ------------------------------------------------ Monde 2 : la cible du QR (avec sa suite), sans le jeu de l'élève
+const M2 = [
+  ["livret_splat_classique", ["7", "8", "9"], false],
+  ["livret_splat_classique_defi", ["7d", "8d", "9d"], false],
+  ["livret_splat_classique_lettre", ["7", "8", "9"], true],
+  ["livret_splat_classique_defi_lettre", ["7d", "8d", "9d"], true],
+];
+const enLettre = (q) => q.replaceAll("unknown=question", "unknown=letter");
+test("Monde 2 : chaque bouton ouvre les 2 ou 3 séries de la fiche (suite=), comme le QR, en projection", () => {
+  // la feuille « avec une lettre » : les mêmes séries, unknown=letter (render.py)
+  assert.match(lire("_sources/livret-splat-classique/render.py"),
+    /if lettre:\n\s+parties = \[q\.replace\("unknown=question", "unknown=letter"\) for q in parties\]/);
+  for (const [pdf, codes, lettre] of M2) {
+    const L = projeter(pdf);
+    assert.deepEqual(L.map((x) => x.lab), ["7", "8", "9"], pdf);
+    L.forEach((x, i) => {
+      assert.ok(x.titre.startsWith(`Projeter la fiche ${x.lab} — `), `${pdf} : titre ${x.titre}`);
+      const qr = cibleQR("splat/classique/livret/index.html", codes[i]);
+      assert.equal(qr.pathname, "/splat/classique/", `${pdf} ${codes[i]} : l'outil du QR`);
+      assert.equal(qr.searchParams.get("eleve"), "1");
+      qr.searchParams.delete("eleve"); qr.searchParams.delete("parcours");
+      const attendu = REGLAGES(qr.search);
+      if (lettre) { attendu.unknown = "letter"; attendu.suite = enLettre(attendu.suite); }
+      assert.ok(x.href.startsWith("/splat/classique/?"), `${pdf} ${codes[i]}`);
+      const vu = REGLAGES(x.href.split("?")[1]);
+      assert.deepEqual(vu, attendu, `${pdf}, fiche ${codes[i]} : mêmes séries que le QR`);
+      assert.ok(vu.suite.split(";").length >= 1 && !vu.suite.includes("eleve") && !vu.suite.includes("parcours"), `${pdf} ${codes[i]} : suite`);
+      assert.equal(vu.unknown, lettre ? "letter" : "question", `${pdf} ${codes[i]}`);
+    });
+  }
+});
+
+test("splat.html : la suite des séries aussi en projection, pas à l'impression ; l'élève comme avant", () => {
+  const outil = lire("outils/splat.html");
+  assert.match(outil, /\n  eleveSuite = \[\];\n(?:  \/\*[^]*?\*\/\n)?  if\(params\.has\("suite"\) && \(eleveActif \|\| !params\.has\("print"\)\)\)\{\n    eleveSuite = /);
+  assert.match(outil, /\nif\(eleveSuite\.length\) genererSerieComposee\(\);\nelse generate\(\);/);
+  // au tableau, les réglages affichés = ceux de la première série (ceux de l'adresse)
+  assert.match(outil, /  cards = toutes;\n(?:  \/\*[^]*?\*\/\n)?  if\(!eleveActif\) appliquerConfiguration\(new URLSearchParams\(principale\)\);\n  idx = 0;/);
+});
+
 // ------------------------------------------------ Mondes 5 et 6 : la carte des mondes, puis les défis de render.py
 test("Mondes 5 et 6 : les livrets de base et l'échauffement = le « Projeter » de la carte des mondes, dans la vue du livret", () => {
   const m5 = etapes("e2"), m6 = etapes("e3");
@@ -188,11 +232,11 @@ test("Mondes 5 et 6 : les défis = les séries de render.py, enchaînées comme 
 });
 
 // ------------------------------------------------ la page entière
-test("la page : 24 volets « Projeter », 108 boutons, aucun au Monde 2 ni aux Histoires, aucun parcours", () => {
+test("la page : 28 volets « Projeter », 120 boutons, aucun aux Histoires, aucun parcours", () => {
   const tous = [...page.matchAll(/<a class="lien-prof num" href="([^"]+)"/g)].map((m) => deHtml(m[1]));
-  assert.equal(tous.length, 12 + 96, "12 (cycle 2) + 96");
-  assert.equal((page.match(/<div class="prof-ligne projeter">/g) || []).length, 2 + 22);
-  assert.equal((page.match(/<details class="prof projeter">/g) || []).length, 2 + 22, "un volet à part par livret");
+  assert.equal(tous.length, 12 + 96 + 12, "12 (cycle 2) + 96 + 12 (Monde 2)");
+  assert.equal((page.match(/<div class="prof-ligne projeter">/g) || []).length, 2 + 22 + 4);
+  assert.equal((page.match(/<details class="prof projeter">/g) || []).length, 2 + 22 + 4, "un volet à part par livret");
   // au téléphone (13/12/2026) : six numéros = deux rangées de trois ; les trois séries du monde 1 l'une sous l'autre
   const tel = page.slice(page.indexOf("@media (max-width:460px){"), page.indexOf("@media (max-width:380px){"));
   assert.match(tel, /\.liv \.prof-ligne\.projeter:has\(> \.lien-prof\.num:nth-child\(6\)\)\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
@@ -203,7 +247,6 @@ test("la page : 24 volets « Projeter », 108 boutons, aucun au Monde 2 ni aux H
     assert.doesNotMatch(h, /[?&](parcours|eleve|jouer|print|imprimer)=/, h);
     assert.match(h, /^\/splat\/(petit|classique|equations)\/\?/, h);
   }
-  for (const pdf of ["livret_splat_classique", "livret_splat_classique_defi", "livret_splat_classique_lettre",
-    "livret_splat_classique_defi_lettre", "livret_splat_histoires_1", "livret_splat_histoires_2", "livret_splat_histoires_3"])
+  for (const pdf of ["livret_splat_histoires_1", "livret_splat_histoires_2", "livret_splat_histoires_3"])
     assert.ok(!article(pdf).includes("projeter"), `${pdf} : pas de volet « Projeter » (hors de ce lot)`);
 });
