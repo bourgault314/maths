@@ -79,10 +79,15 @@ export function parcoursPire() {
     p.seances[String(i)] = [D, 999, 999, 99, 99, 99, 99, 99, P.SEUILS.secondes, P.ID_MAX - P.SEUILS.seances + i, P.ORDRE_MAX - P.SEUILS.seances + i];
   }
   // Lot F : 100 réponses fausses, chaque nombre à sa plus grande largeur
-  // (989898 : trois fois le dernier mot de la première liste).
+  // (six chiffres : le dernier mot de la première liste, « … », le mot, « … » ;
+  // une rangée que le moteur aurait écrite — correctif après Codex, il
+  // écarte les morceaux recollés).
   const R = P.RATES;
+  const plein = n => Array.from({length: n * R.parNombre}, (_, k) => (k % 2 ? "…" : P.MORCEAUX[P.MORCEAUX.length - 1])).join("");
+  const rangee = P.noterRate(P.creer(), {code: P.CODES[P.CODES.length - 1], activite: "retour", texte: plein(R.question), donnee: plein(R.reponse), attendue: plein(R.reponse)}, "2026-12-12", {tirage: 1}).rates["1"];
+  if (!rangee || rangee.slice(R.texte).some(n => n < 100000)) throw new Error("le pire cas ne s'écrit pas");
   for (let i = 1; i <= R.garder; i += 1) {
-    p.rates[String(i)] = [P.ID_MAX - R.garder + i, P.ORDRE_MAX - R.garder + i, P.CODES.length, 99999, 4, ...Array(R.taille - R.texte).fill(989898)];
+    p.rates[String(i)] = [P.ID_MAX - R.garder + i, P.ORDRE_MAX - R.garder + i, P.CODES.length, 99999, 4, ...rangee.slice(R.texte)];
   }
   return P.pourServeur(p);
 }

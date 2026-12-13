@@ -323,6 +323,45 @@ function filtrer_progression(string $appli, object $donnees): stdClass
         $aSaPlace = valeur_a_sa_place($propre, $emplacements, $regles['motifs'], '', $garder);
         $propre = $aSaPlace instanceof stdClass ? $aSaPlace : new stdClass();
     }
+    // Puis, pour une appli qui les déclare, ses rangées à places numérotées.
+    $rangees = CATALOGUE_APPLIS[$appli]['rangees'] ?? null;
+    if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees);
+    return $propre;
+}
+
+// Lot F de Défi conversions, correctif après Codex (13/12/2026, bloquant 3) :
+// des rangées rangées aux places 1, 2, 3… d'un objet de premier niveau
+// (`rates` : les réponses fausses). Une place hors de 1 à « places », une
+// rangée qui n'a pas exactement le nombre déclaré d'entiers, ou dont une
+// valeur sort de ses bornes (ou de la liste permise de sa colonne), est
+// RETIRÉE entière ; les autres restent à leur place. Le moteur relit ensuite
+// chaque rangée et écarte celle qu'il n'aurait pas écrite lui-même.
+//   'rangees' => ['rates' => ['places' => 100, 'bornes' => [[min, max], …],
+//                             'valeurs' => [colonne => [permises…]]]]
+function rangees_conformes(stdClass $propre, array $rangees): stdClass
+{
+    foreach ($rangees as $cle => $forme) {
+        if (!property_exists($propre, $cle)) continue;
+        $objet = $propre->{$cle};
+        if (!is_object($objet)) { unset($propre->{$cle}); continue; }
+        $places = (int)($forme['places'] ?? 0);
+        $bornes = is_array($forme['bornes'] ?? null) ? $forme['bornes'] : [];
+        $valeurs = is_array($forme['valeurs'] ?? null) ? $forme['valeurs'] : [];
+        $taille = count($bornes);
+        $propres = new stdClass();
+        foreach (get_object_vars($objet) as $place => $rangee) {
+            $place = (string)$place;
+            if (preg_match('/^[1-9]\d{0,5}\z/', $place) !== 1 || (int)$place > $places) continue;
+            if (!is_array($rangee) || count($rangee) !== $taille || !array_is_list($rangee)) continue;
+            $bonne = true;
+            foreach ($rangee as $i => $v) {
+                if (!is_int($v) || $v < (int)$bornes[$i][0] || $v > (int)$bornes[$i][1]
+                    || (isset($valeurs[$i]) && !in_array($v, $valeurs[$i], true))) { $bonne = false; break; }
+            }
+            if ($bonne) $propres->{$place} = $rangee;
+        }
+        $propre->{$cle} = $propres;
+    }
     return $propre;
 }
 

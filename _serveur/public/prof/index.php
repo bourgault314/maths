@@ -3311,7 +3311,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // plus récente), récrites par le moteur (rates, ceQuIlRate) ; un
       // moteur d'avant le lot n'en a pas.
       const rates = typeof CONV.rates === "function" ? CONV.rates(parcours).filter(r => r.jour <= aujourdhui) : [];
-      const ceQuIlRate = typeof CONV.ceQuIlRate === "function" && rates.length ? CONV.ceQuIlRate(parcours) : null;
+      // (Correctif après Codex : le résumé se fait sur cette même liste, sans
+      // les jours à venir — il comptait ce que la liste ne montrait pas.)
+      const ceQuIlRate = typeof CONV.ceQuIlRate === "function" && rates.length ? CONV.ceQuIlRate(rates) : null;
       return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || rates.length || [...etoiles.values()].some(e => e.etat !== "vide")),
         tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
         portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure, rates, ceQuIlRate};
@@ -8012,7 +8014,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ----- Défi conversions, lot F « ses erreurs » (12/12/2026)
   //
   // Les réponses fausses de l'élève (les 100 dernières), telles que le
-  // moteur les récrit (CONV.rates : {code, jour, activite, texte, donnee,
+  // moteur les récrit (CONV.rates : {etoile, jour, activite, texte, donnee,
   // attendue, jnsp, nonEcrite, grandeur, decalage}) et leur résumé
   // (CONV.ceQuIlRate). Une question trop longue pour l'alphabet du moteur
   // (un problème) n'a pas de texte : l'étoile la dit. Mots sans genre.
@@ -8021,8 +8023,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     aire: ["les aires", "aire"], volume: ["les volumes", "volume"], "durée": ["les durées", "durée"], argent: ["l’argent", "argent"], vitesse: ["les vitesses", "vitesse"]};
   const RATES_CONV_VISIBLES = 12;
   // « 2000 » → « 2 000 » (espace fine), sans toucher aux décimales.
+  // (Correctif après Codex : « 10^9 » → « 10⁹ » ; le moteur garde les
+  // puissances à plat, son alphabet n'a pas les chiffres en exposant.)
+  const EXPOSANTS_CONV = {"0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "−": "⁻"};
   function grouperConv(texte) {
-    return String(texte || "").replace(/(^|[^\d,])(\d{4,})/g, (m, avant, n) => avant + n.replace(/\B(?=(\d{3})+$)/g, " "));
+    return String(texte || "").replace(/(^|[^\d,^−])(\d{4,})/g, (m, avant, n) => avant + n.replace(/\B(?=(\d{3})+$)/g, " "))
+      .replace(/10\^(−?\d+)/g, (m, e) => "10" + [...e].map(c => EXPOSANTS_CONV[c]).join(""));
   }
   // « 4,7 L = … cL · a répondu 47 cL · bonne réponse 470 cL ».
   function contenuRateConv(r) {

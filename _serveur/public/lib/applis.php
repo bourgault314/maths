@@ -717,7 +717,7 @@ const CATALOGUE_APPLIS = [
     // des unités, une liste de mots courts de l'appli) ; c'est le moteur qui
     // les récrit sur la page du professeur (ratesDe) et qui écarte une rangée
     // abîmée. Le pire cas (63 étoiles, 139 faits, 150 séances, 100 réponses
-    // fausses, chaque champ à sa plus grande largeur) : 33 593 octets (19 074
+    // fausses, chaque champ à sa plus grande largeur) : 33 590 octets (19 074
     // avant le lot F), sous les plafonds par défaut (2 000 / 40 000 ;
     // _serveur/tests/parcours-pire-defi-conversions.json, mesuré par
     // tests/defi-conversions-lot-5-serveur.test.mjs et relu par
@@ -733,8 +733,11 @@ const CATALOGUE_APPLIS = [
     // les effacerait — elle ne lit plus ni n'écrit (« version_min » 4) et
     // garde son travail dans l'appareil ; rechargée, elle le renverra. Une
     // ligne de version 3 déjà en base se lit par une page de version 4 sans
-    // rien perdre (le moteur la relit, `rates` vide). Le FTP passe AVANT la
-    // publication du site.
+    // rien perdre (le moteur la relit, `rates` vide). ORDRE DE MISE EN LIGNE
+    // (correctif après Codex, 13/12/2026) : le site d'abord (la fusion), le
+    // FTP tout de suite après. Entre les deux, une page de version 4 devant
+    // ce serveur de version 3 garde son travail dans l'appareil et le
+    // renvoie au rechargement (vérifié par Codex).
     'defi-conversions' => [
         'nom' => 'Défi conversions',
         'description' => 'Convertir des mesures, ceinture après ceinture.',
@@ -759,6 +762,23 @@ const CATALOGUE_APPLIS = [
         'version_min' => 4,
         'version_sans_declaration' => 2,
         'version_max' => 4,
+        // Correctif après Codex du lot F (13/12/2026, bloquant 3) : la forme
+        // des réponses fausses (lib/progression.php, rangees_conformes) —
+        // places 1 à 100, 21 entiers : identifiant (1 à 999 999), ordre (1 à
+        // 1 000 000), étoile (1 à 63), jour (0 à 99 999), activité + 10 ×
+        // sorte (1 à 4, puis 0 à 2), seize nombres de morceaux (0 à 999 999).
+        // Les bornes sont celles du moteur (RATES, rangeeValide).
+        'rangees' => [
+            'rates' => [
+                'places' => 100,
+                'bornes' => [[1, 999999], [1, 1000000], [1, 63], [0, 99999], [1, 24],
+                    [0, 999999], [0, 999999], [0, 999999], [0, 999999],
+                    [0, 999999], [0, 999999], [0, 999999], [0, 999999],
+                    [0, 999999], [0, 999999], [0, 999999], [0, 999999],
+                    [0, 999999], [0, 999999], [0, 999999], [0, 999999]],
+                'valeurs' => [4 => [1, 2, 3, 4, 11, 12, 13, 14, 21, 22, 23, 24]],
+            ],
+        ],
     ],
     // L'univers SPLAT! (lot « splat-suivi-3 », 07/10/2026), à la place de
     // « splat-equations », qui n'avait jamais servi : l'élève arrive sur la

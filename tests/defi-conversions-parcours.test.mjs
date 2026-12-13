@@ -437,7 +437,7 @@ test("le pire cas tient dans les bornes du serveur (2 000 clés, 40 000 octets)"
 
 test("sans code : stocké sur l'appareil, Effacer monte l'époque", () => {
   const boite = new Map();
-  const stockage = {getItem: k => (boite.has(k) ? boite.get(k) : null), setItem: (k, v) => boite.set(k, v)};
+  const stockage = {getItem: k => (boite.has(k) ? boite.get(k) : null), setItem: (k, v) => boite.set(k, v), removeItem: k => boite.delete(k)};
   P.sauver(stockage, gagner(P.creer(), "R1", J));
   assert.equal(P.charger(stockage).etoiles.R1[E.gagnee], J);
   const vide = P.effacer(stockage);

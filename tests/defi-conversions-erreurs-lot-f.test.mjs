@@ -6,7 +6,8 @@
 //  - la fusion (AGENTS.md, « Fusion des données ») : union par identifiant,
 //    l'ordre puis l'identifiant, la borne après le tri, les deux sens, une
 //    réouverture qui ne renvoie rien, une donnée abîmée, des identifiants
-//    qui ne montent pas avec le temps, les ordres resserrés à la borne ;
+//    qui ne montent pas avec le temps ; plus de resserrement (correctif
+//    après Codex, 13/12) ;
 //  - la page : chaque activité note ses réponses fausses ; la question en
 //    court s'écrit pour les étoiles de conversion ;
 //  - le serveur et la page du professeur.
@@ -65,7 +66,10 @@ test("lot F : l'alphabet est figé (on n'ajoute qu'au bout) et n'a aucun prénom
   assert.equal(empreinte, EMPREINTE_ALPHABET, "l'alphabet a changé : n'ajouter qu'au bout, jamais au milieu");
   ["Léa", "Kylian", "Inès", "Rayan", "Enzo", "Lina", "Saint", "Pierre"].forEach(nom => assert.ok(!P.MORCEAUX.includes(nom) && !P.MORCEAUX_2.includes(nom), nom));
 });
-const EMPREINTE_ALPHABET = "7429a170205fa44f";
+// (Correctif après Codex, 13/12/2026, avant toute mise en ligne : « ‑ »,
+// le trait d'union insécable des seuls noms de lieux, cède sa place à « ^ »,
+// les puissances de dix écrites à plat.)
+const EMPREINTE_ALPHABET = "4a9f49ab71999744";
 
 test("lot F : une version 3 se relit sans rien perdre ; la fusion d'une v3 et d'une v4 garde les deux", () => {
   const v3 = {version: 3, epoque: 2, etoiles: {R1: [2, "2026-12-13", J, 0, 0, 2, 0, 0, 0, 0, J]}, faits: {}, ceintures: [null, null, null, null, null, null],
@@ -147,12 +151,166 @@ test("lot F : une rangée abîmée est écartée entière ; ses voisines restent
   assert.equal(Object.keys(P.normaliser(ecriteVide).rates).length, 2);
 });
 
-test("lot F : à la borne des entiers, les ordres sont d'abord resserrés", () => {
-  const p = jouer(P.creer(), 3, 11);
-  p.rates["3"][R.ordre] = P.ORDRE_MAX;
+// Une rangée valide (celle que le moteur écrit), avec l'identifiant et
+// l'ordre voulus.
+function rangee(id, ordre, code = "C3", donnee = "47 cL") {
+  const r = P.noterRate(P.creer(), erreur(code, {donnee}), J, {tirage: 1}).rates["1"].slice();
+  r[R.id] = id;
+  r[R.ordre] = ordre;
+  return r;
+}
+const copie = rangees => P.normaliser({version: 4, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {},
+  rates: Object.fromEntries(rangees.map((r, i) => [String(i + 1), r]))});
+const ids = p => Object.values(p.rates).map(r => r[R.id]);
+
+test("correctif Codex, bloquant 1 : plus de resserrement ; à la borne des entiers, plus rien ne s'ajoute", () => {
+  // Le cas de Codex : 100 erreurs aux ordres 999 901 à 1 000 000, puis une
+  // de plus. Avant : les ordres resserrés, la nouvelle effacée par la
+  // fusion avec la vieille copie. Maintenant : rien ne bouge.
+  const pleine = copie(Array.from({length: 100}, (_, i) => rangee(1000 + i, 999901 + i)));
+  const apres = P.noterRate(pleine, erreur("D6"), J, {tirage: 700});
+  assert.equal(JSON.stringify(apres), JSON.stringify(pleine), "à la borne, la réponse ne s'ajoute pas (un million : jamais atteint)");
+  assert.equal(JSON.stringify(P.fusionner(apres, pleine)), JSON.stringify(pleine));
+  assert.equal(JSON.stringify(P.fusionner(pleine, apres)), JSON.stringify(pleine));
+  // Loin de la borne, l'ordre suivant, sans rien renuméroter.
+  const p = copie([rangee(5, 10), rangee(6, 500)]);
   const q = P.noterRate(p, erreur("D6"), J, {tirage: 424242});
-  assert.deepEqual(Object.values(q.rates).map(r => r[R.ordre]), [1, 2, 3, 4]);
+  assert.deepEqual(Object.values(q.rates).map(r => r[R.ordre]), [10, 500, 501]);
   assert.equal(P.rates(q)[0].etoile, "D6", "la nouvelle est bien la dernière");
+});
+
+test("correctif Codex, bloquant 1 : un même identifiant à deux ordres — la plus haute vue gagne, la fusion est associative", () => {
+  // Le cas de Codex : l'identifiant 7 aux ordres 1 000 et 99, une troisième
+  // copie de 100 erreurs aux ordres 100 à 199.
+  const a = copie([rangee(7, 1000)]);
+  const b = copie([rangee(7, 99, "C1", "3 m")]);
+  const c = copie(Array.from({length: 100}, (_, i) => rangee(2000 + i, 100 + i)));
+  const g = P.fusionner(P.fusionner(a, b), c);
+  const d = P.fusionner(a, P.fusionner(b, c));
+  const e = P.fusionner(P.fusionner(b, c), a);
+  assert.equal(JSON.stringify(g), JSON.stringify(d));
+  assert.equal(JSON.stringify(g), JSON.stringify(e));
+  assert.ok(ids(g).includes(7), "l'identifiant 7 reste, à son ordre 1 000");
+  assert.equal(Object.values(g.rates).find(r => r[R.id] === 7)[R.ordre], 1000);
+  assert.equal(ids(g).length, 100);
+  // Des copies tirées au hasard, des identifiants en commun à des ordres
+  // différents : les deux sens, les trois parenthésages, l'idempotence.
+  let x = 17;
+  const hasard = n => { x = (x * 1103515245 + 12345) % 2147483648; return x % n; };
+  for (let essai = 0; essai < 60; essai += 1) {
+    const tirer = () => copie(Array.from({length: 20 + hasard(90)}, () => rangee(1 + hasard(140), 1 + hasard(400), ["C1", "C3", "D6"][hasard(3)], `${hasard(50)} cL`)));
+    const [u, v, w] = [tirer(), tirer(), tirer()];
+    const t = y => JSON.stringify(y);
+    assert.equal(t(P.fusionner(u, v)), t(P.fusionner(v, u)), `essai ${essai} : les deux sens`);
+    assert.equal(t(P.fusionner(P.fusionner(u, v), w)), t(P.fusionner(u, P.fusionner(v, w))), `essai ${essai} : associative`);
+    assert.equal(t(P.fusionner(P.fusionner(u, v), v)), t(P.fusionner(u, v)), `essai ${essai} : idempotente`);
+  }
+});
+
+test("correctif Codex, bloquant 3 : des morceaux recollés que l'écriture refuse sont écartés (« Le » + « o » ≠ « Leo »)", () => {
+  const p = copie([rangee(1, 1), rangee(2, 2)]);
+  const sale = JSON.parse(JSON.stringify(p));
+  const le = P.MORCEAUX.indexOf("Le");
+  const o = P.MORCEAUX_2.indexOf("o");
+  assert.ok(le > 0 && o > 0);
+  // La question « Leo » : « Le », puis le passage à la deuxième liste, « o ».
+  sale.rates["1"].splice(R.texte, 8, le * 10000 + 99 * 100 + o, 0, 0, 0, 0, 0, 0, 0);
+  assert.equal(P.enMorceaux("Leo"), null, "l'écriture refuse « Leo »");
+  const n = P.normaliser(sale);
+  assert.deepEqual(ids(n), [2], "la rangée recollée est écartée, sa voisine reste");
+  assert.equal(P.rates(n).some(r => /Leo/.test(r.texte)), false);
+});
+
+test("correctif Codex : les questions d'exposant gardent leurs deux réponses ; le décalage ne lit plus le début", () => {
+  const p = P.noterRate(P.creer(), {code: "P6", activite: "tente", texte: "1 km = 10^… µm", donnee: "10^8 µm", attendue: "10^9 µm"}, J);
+  const lu = P.rates(p)[0];
+  assert.deepEqual([lu.texte, lu.donnee, lu.attendue], ["1 km = 10^… µm", "10^8 µm", "10^9 µm"]);
+  assert.equal(lu.grandeur, "longueur");
+  assert.equal(lu.decalage, false);
+  assert.ok(P.enMorceaux("3 × 10^−12 nm"), "le moins des exposants négatifs");
+  // La page : la question « 10^… », la bonne réponse et la sienne à plat.
+  assert.match(html, /if \(q\.forme === "exposant" && m\.exposant && m\.avant\) return `\$\{m\.avant\} 10\^… \$\{m\.apres \|\| ""\}`\.trim\(\);/);
+  assert.match(html, /attendue: qn\.forme === "exposant" \? puissanceAPlat\(qn\.reponseTexte\)/);
+  // Les vraies questions P6 : la page les écrit, le moteur les garde.
+  const plat = t => String(t || "").replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, e) => `10^${[...e].map(c => ({"⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "−"})[c]).join("")}`);
+  let n = 0;
+  let gardees = 0;
+  for (let g = 1; g <= 8; g += 1) G.tente("P6", {graine: g}).filter(q => q.forme === "exposant").forEach(q => {
+    n += 1;
+    const r = P.rates(P.noterRate(P.creer(), {code: "P6", activite: "tente", texte: ecritureCourte(q), donnee: "", attendue: plat(q.reponseTexte)}, J))[0];
+    if (r && /10\^… /.test(r.texte) && /10\^−?\d/.test(r.attendue)) gardees += 1;
+  });
+  assert.ok(n > 10 && gardees / n >= 0.9, `${gardees} sur ${n}`);
+  // La fiche remet les exposants.
+  assert.match(prof, /\.replace\(\/10\\\^\(−\?\\d\+\)\/g, \(m, e\) => "10" \+ \[\.\.\.e\]\.map\(c => EXPOSANTS_CONV\[c\]\)\.join\(""\)\)/);
+  // Le cas de Codex : « 1 h 3 min » face à « 10 h 5 min » n'est pas un facteur 10.
+  assert.equal(P.estDecalage("1 h 3 min", "10 h 5 min"), false);
+  assert.equal(P.estDecalage("10^8 µm", "10^9 µm"), false);
+  assert.equal(P.estDecalage("4,7 cL", "47 cL"), true);
+});
+
+test("correctif Codex : le résumé de la fiche se fait sur la liste montrée (sans les jours à venir)", () => {
+  assert.match(prof, /const ceQuIlRate = typeof CONV\.ceQuIlRate === "function" && rates\.length \? CONV\.ceQuIlRate\(rates\) : null;/);
+  let p = P.noterRate(P.creer(), erreur("C3"), J);
+  p = P.noterRate(p, erreur("C3", {jnsp: true}), "2026-12-13");
+  p = P.noterRate(p, erreur("C3", {jnsp: true}), "2026-12-13");
+  const montrees = P.rates(p).filter(r => r.jour <= J);
+  assert.equal(montrees.length, 1);
+  const resume = P.ceQuIlRate(montrees);
+  assert.deepEqual([resume.total, resume.jnsp], [1, 0], "« Je ne sais pas » de demain : ni dans la liste, ni dans le résumé");
+  assert.equal(P.ceQuIlRate(p).total, 3, "un parcours : tout");
+});
+
+// Un stockage de navigateur, en mémoire.
+function memoire() {
+  const boite = new Map();
+  return {boite, getItem: k => (boite.has(k) ? boite.get(k) : null), setItem: (k, v) => boite.set(k, String(v)), removeItem: k => boite.delete(k),
+    get length() { return boite.size; }, key: i => [...boite.keys()][i] ?? null};
+}
+
+test("correctif Codex, bloquant 2 : la version 4 a sa case ; un onglet de version 3 ne perd plus son geste", () => {
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-conversions-parcours-4");
+  assert.equal(P.CLE_STOCKAGE_3, "mathsgo-defi-conversions-parcours", "la case de la version 3 garde sa clé");
+  const st = memoire();
+  const caseV3 = plus => Object.assign({version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}}, plus);
+  // Avant la mise en ligne : la case de la version 3 (une ceinture gagnée).
+  st.setItem(P.CLE_STOCKAGE_3, JSON.stringify(caseV3({ceintures: ["2026-12-01", null, null, null, null, null]})));
+  // Un onglet de version 4 s'ouvre : il relit la case de la version 3.
+  let onglet4 = P.charger(st);
+  assert.equal(onglet4.ceintures[0], "2026-12-01", "la case de la version 3 relue");
+  onglet4 = P.noterRate(onglet4, erreur("C1"), J, {tirage: 11});
+  assert.ok(P.sauver(st, onglet4));
+  assert.equal(st.getItem(P.CLE_STOCKAGE_3), null, "relue puis retirée…");
+  assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "…mise de côté une fois");
+  // L'ancien onglet (version 3) joue encore : il écrit dans SA case (une
+  // deuxième ceinture, gagnée là).
+  st.setItem(P.CLE_STOCKAGE_3, JSON.stringify(caseV3({ceintures: ["2026-12-01", J, null, null, null, null]})));
+  // L'onglet de version 4 écrit encore : il ne retire pas ce qu'il n'a pas relu.
+  assert.ok(P.sauver(st, onglet4));
+  assert.ok(st.getItem(P.CLE_STOCKAGE_3), "le geste de l'ancien onglet reste");
+  // Rechargé : le geste et l'erreur sont là tous les deux.
+  const relu = P.charger(st);
+  assert.deepEqual(relu.ceintures.slice(0, 2), ["2026-12-01", J], "le geste de l'onglet de version 3");
+  assert.equal(P.rates(relu)[0].etoile, "C1", "l'erreur de l'onglet de version 4");
+});
+
+test("correctif Codex, bloquant 2 : un effacement fait par un onglet de version 3 n'est plus réécrit", () => {
+  const st = memoire();
+  let onglet4 = P.noterRate(P.creer(), erreur("C1"), J, {tirage: 11});
+  assert.ok(P.sauver(st, onglet4));
+  // L'onglet de version 3 efface (époque 1) dans sa case.
+  st.setItem(P.CLE_STOCKAGE_3, JSON.stringify({version: 3, epoque: 1, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}}));
+  onglet4 = P.noterRate(onglet4, erreur("C3"), J, {tirage: 12});
+  assert.equal(P.sauver(st, onglet4), false, "l'onglet de version 4 (époque 0) ne réécrit pas");
+  const relu = P.charger(st);
+  assert.equal(relu.epoque, 1);
+  assert.equal(P.estVide(relu), true, "l'effacement tient");
+  // Effacer depuis la version 4 vide aussi la case de la version 3.
+  st.setItem(P.CLE_STOCKAGE_3, JSON.stringify({version: 3, epoque: 1, etoiles: {}, faits: {}, ceintures: [J, null, null, null, null, null], seances: {}}));
+  const vide = P.effacer(st);
+  assert.equal(vide.epoque, 2);
+  assert.equal(st.getItem(P.CLE_STOCKAGE_3), null);
+  assert.equal(P.estVide(P.charger(st)), true);
 });
 
 test("lot F : les décalages de virgule et les grandeurs", () => {
@@ -180,6 +338,7 @@ test("lot F : le pire cas (100 réponses fausses, chaque nombre au plus large) t
 function ecritureCourte(q) {
   if (["associer", "ranger", "plusieurs"].includes(q.forme)) return "";
   const m = q.morceaux || {};
+  if (q.forme === "exposant" && m.exposant && m.avant) return `${m.avant} 10^… ${m.apres || ""}`.trim();
   const cases = Array.isArray(m.cases) ? m.cases.map(u => `… ${u}`).join(" ") : typeof m.apres === "string" ? `…${m.apres ? ` ${m.apres}` : ""}` : null;
   if (cases && m.avant && (/=/.test(m.avant) || !m.enonce)) return `${m.avant} ${cases}`;
   const r = String(q.resume || "");

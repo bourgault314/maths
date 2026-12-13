@@ -11635,6 +11635,37 @@ verifier("defi-conversions — un prénom, un texte libre, un code d'étoile ou 
     vrai(!str_contains(json_encode(filtrer_progression('flash-anzan', $propre)), '"R1"'), 'les étoiles des conversions ne sont pas des clés d’Anzan');
 });
 
+verifier("defi-conversions — correctif après Codex du lot F : une réponse fausse hors de sa forme (place, longueur, bornes, type) est retirée entière, ses voisines restent", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $propre = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), false);
+    $bonnes = get_object_vars($propre->rates);
+    vrai(count($bonnes) >= 2, 'la référence a des réponses fausses');
+    $une = reset($bonnes);
+    $sale = json_decode(json_encode($propre, JSON_UNESCAPED_UNICODE), false);
+    $sale->rates->{'101'} = $une;                                   // place 101 : au-delà des 100
+    $sale->rates->{'90'} = array_fill(0, 22, 1000000);               // 22 entiers
+    $mauvaise = $une; $mauvaise[0] = -1;                             // un identifiant négatif
+    $sale->rates->{'91'} = $mauvaise;
+    $mauvaise = $une; $mauvaise[5] = '2026-12-01';                   // une date
+    $sale->rates->{'92'} = $mauvaise;
+    $mauvaise = $une; $mauvaise[6] = true;                           // un booléen
+    $sale->rates->{'93'} = $mauvaise;
+    $mauvaise = $une; $mauvaise[7] = null;                           // null
+    $sale->rates->{'94'} = $mauvaise;
+    $mauvaise = $une; $mauvaise[4] = 5;                              // une activité qui n'existe pas
+    $sale->rates->{'95'} = $mauvaise;
+    $mauvaise = $une; $mauvaise[2] = 64;                             // une 64e étoile
+    $sale->rates->{'96'} = $mauvaise;
+    $sale->rates->{'97'} = (object)['a' => 1];                       // un objet
+    $obtenu = filtrer_progression('defi-conversions', $sale);
+    egal(array_keys($bonnes), array_keys(get_object_vars($obtenu->rates)), 'seules les vraies réponses fausses restent, à leur place');
+    egal(json_encode($propre->rates), json_encode($obtenu->rates), 'intactes');
+    $sale = json_decode(json_encode($propre, JSON_UNESCAPED_UNICODE), false);
+    $sale->rates = [1, 2, 3];
+    vrai(json_encode(filtrer_progression('defi-conversions', $sale)->rates ?? null) === '{}' || !isset(filtrer_progression('defi-conversions', $sale)->rates), 'une liste à la place des places : rien');
+});
+
 $classeConversions = null;
 verifier("defi-conversions — l'appli s'enregistre et se relit par l'API élève en version 4, à sa place du catalogue, et se donne à un seul élève", function () use (&$jetonS1, &$classeConversions) {
     vider_compteurs();

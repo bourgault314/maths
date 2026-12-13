@@ -2628,9 +2628,18 @@
     // (un énoncé de problème, un objet) est gardé sans son texte.
     // La question en court : « 4,7 L = … cL », « 85 s = … min … s » (le
     // début et les cases, sans l'énoncé) ; sinon la question entière.
+    // Une puissance de dix écrite pour la fiche du professeur : « 10⁹ »
+    // devient « 10^9 » (l'alphabet du moteur n'a pas les chiffres en
+    // exposant ; la page du professeur les remet).
+    const HAUT = {"⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "−"};
+    function puissanceAPlat(t) {
+      return String(t || "").replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, e) => `10^${[...e].map(c => HAUT[c]).join("")}`);
+    }
     function ecritureCourte(q) {
       if (["associer", "ranger", "plusieurs"].includes(q.forme)) return "";
       const m = q.morceaux || {};
+      // (Correctif après Codex : « 1 km = 10^… µm », pas « 1 km = … µm ».)
+      if (q.forme === "exposant" && m.exposant && m.avant) return `${m.avant} 10^… ${m.apres || ""}`.trim();
       const cases = Array.isArray(m.cases) ? m.cases.map(u => `… ${u}`).join(" ") : typeof m.apres === "string" ? `…${m.apres ? ` ${m.apres}` : ""}` : null;
       // (Le début, quand il porte l'égalité : « Une feuille A4… 6,2 dm² = »
       // devient « 6,2 dm² = … cm² ».)
@@ -2651,14 +2660,20 @@
       const m = q.morceaux || {};
       const tapes = String(v.tape).split(" ; ");
       if (Array.isArray(m.cases) && m.cases.length === tapes.length) return tapes.map((x, i) => `${x} ${m.cases[i]}`).join(" ");
-      if (q.forme === "exposant") return "";
+      // (Correctif après Codex : la bonne réponse, son exposant remplacé par
+      // celui qu'il a écrit — « 10^8 µm » face à « 10^9 µm ».)
+      if (q.forme === "exposant") {
+        const bonne = puissanceAPlat(q.reponseTexte);
+        const e = String(v.tape).trim().replace(/^-/, "−");
+        return /10\^−?\d+/.test(bonne) && /^−?\d+$/.test(e) ? bonne.replace(/10\^−?\d+/, `10^${e}`) : "";
+      }
       const unite = typeof m.apres === "string" ? m.apres : (q.unite || "");
       return `${tapes.join(" ")}${unite ? ` ${unite}` : ""}`;
     }
     function noterErreur(code, activite, qn, v) {
       if (v.juste || !code || typeof P.noterRate !== "function" || !P.RANG || !P.RANG[code]) return;
       changer(p => P.noterRate(p, {code, activite, texte: ecritureCourte(qn), donnee: reponseDonnee(qn, v), jnsp: Boolean(v.jnsp),
-        attendue: qn.forme === "exposant" ? "" : String(qn.reponseTexte || "")}, etat.jour));
+        attendue: qn.forme === "exposant" ? puissanceAPlat(qn.reponseTexte) : String(qn.reponseTexte || "")}, etat.jour));
     }
     // Le résumé d'une question, la réponse en vert là où elle est écrite.
     // Lot 3b-3 bis (rapport de Codex, F06) : un repère ne finit pas toujours

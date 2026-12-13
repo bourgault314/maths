@@ -29,8 +29,12 @@
 //
 // LE FORMAT ENREGISTRÉ
 //
-//   {version: 3, epoque, etoiles: {code: [11 valeurs]}, ceintures: [6 dates
-//   ou null], seances: {"1": [11 valeurs], …}}
+//   {version: 4, epoque, etoiles: {code: [11 valeurs]}, ceintures: [6 dates
+//   ou null], seances: {"1": [11 valeurs], …}, rates: {"1": [21 entiers],
+//   …}} — `rates` : lot F (12/12/2026), les 100 dernières réponses fausses
+//   (voir « les réponses fausses ») ; la version 3 n'en a pas et se relit
+//   sans rien perdre. La version 4 a sa propre case dans l'appareil
+//   (CLE_STOCKAGE), celle de la version 3 est relue (correctif après Codex).
 //
 //   etoiles[code] :
 //     0 boîte        0 l'étoile n'est pas tenue · 1 à 7 gagnée
@@ -85,7 +89,14 @@
   // vide ; voir « les réponses fausses ».)
   const VERSION_SANS_RATES = 3;
   const APPLI = "defi-conversions";
-  const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours";
+  // Correctif après Codex du lot F (13/12/2026, bloquant 2) : la version 4
+  // a SA case, à côté de celle de la version 3 (comme Défi calcul et
+  // Anzan). Un onglet de version 3 resté ouvert refuse d'écrire sur une case
+  // plus récente que lui : dans la même case, son geste se perdait au
+  // rechargement. Il écrit maintenant dans SA case, que la version 4 relit
+  // et fusionne (charger) ; un effacement fait par lui garde son époque.
+  const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours-4";
+  const CLE_STOCKAGE_3 = "mathsgo-defi-conversions-parcours";
   // Lot 5 (06/12/2026) : le serveur de suivi. Sous un code, la case porte
   // l'empreinte du code ; son état d'envoi est rangé à côté ; le sel est
   // tiré une fois par appareil. Les clés d'onglet sont celles de toutes les
@@ -315,7 +326,7 @@
   // À chaque lecture : un code inconnu est jeté, une date fausse devient
   // null, un entier sorti de ses bornes est ramené, une séance abîmée est
   // jetée. Les étoiles sont rangées par rang (même JSON partout). Une donnée
-  // d'une autre version (1 ou 2 : le couloir ; 4 : un moteur plus récent) se
+  // d'une autre version (1 ou 2 : le couloir ; 5 : un moteur plus récent) se
   // lit vide, ÉPOQUE COMPRISE (relecture Codex du lot 5, point 4 : son époque
   // ne doit pas l'emporter sur un parcours sain à la fusion) ; ses octets
   // restent dans le stockage (voir sauver).
@@ -941,10 +952,15 @@
   // n'insère jamais une étoile au milieu de CODES : une rangée déjà
   // enregistrée se relirait autrement.
   //
-  // Les rangées suivent le modèle commun de fusion : union par identifiant
-  // (deux vues différentes d'un même identifiant : un choix fixe sur le
-  // texte), l'ordre puis l'identifiant pour ranger, la borne (100) prise
-  // après le tri, les ordres resserrés à la borne des entiers.
+  // Les rangées suivent le modèle commun de fusion : union par identifiant,
+  // l'ordre puis l'identifiant pour ranger, la borne (100) prise après le
+  // tri. Correctif après Codex (13/12/2026, bloquant 1) : deux vues d'un
+  // même identifiant, on garde la PLUS HAUTE dans ce même rangement (ordre,
+  // identifiant, puis le texte de la rangée) — jamais une plus basse, qui
+  // pouvait tomber sous la coupe d'un côté et pas de l'autre ; et les ordres
+  // ne sont plus jamais resserrés (une vieille copie aux ordres hauts
+  // reprenait le dessus) : à la borne des entiers (un million de réponses
+  // fausses, jamais atteint), plus rien ne s'ajoute.
   const RATES = Object.freeze({garder: 100, taille: 21, question: 8, reponse: 4, base: 100, parNombre: 3,
     id: 0, ordre: 1, etoile: 2, jour: 3, quoi: 4, texte: 5, donnee: 13, attendue: 17});
   const ACTIVITES = Object.freeze({tente: 1, apprends: 2, entraine: 3, retour: 4});
@@ -955,7 +971,7 @@
   const ECHAPPE = 99;
   const MORCEAUX = Object.freeze(["",
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", " ", "…", "=", ",", "?", ":", "-", ".", "/", "⁄", "×", "+", "−", "÷", "€", "²", "³",
-    "⁻", ";", "<", ">", "·", "≈", "«", "»", "¼", "½", "¾", "(", ")", "‑", "m", "cm", "h", "de", "min", "dm", "L", "kg", "g", "km", "Une",
+    "⁻", ";", "<", ">", "·", "≈", "«", "»", "¼", "½", "¾", "(", ")", "^", "m", "cm", "h", "de", "min", "dm", "L", "kg", "g", "km", "Une",
     "Un", "cL", "une", "Oui", "Non", "est", "le", "ce", "mesure", "mm", "environ", "s", "fois", "la", "a", "Le", "plus", "mL", "aire",
     "Qu'est", "t", "dL", "A", "en", "pèse", "La", "un", "c", "Quelle", "contient", "d'eau", "à", "volume", "Même", "et", "qui", "jours",
     "l'aire", "que", "ans", "mg", "ou", "périmètre", "longueur", "combien", "vraisemblable"]);
@@ -1066,21 +1082,32 @@
     const donnee = deballer(r.slice(RATES.donnee, RATES.attendue));
     const attendue = deballer(r.slice(RATES.attendue));
     if (texte === null || donnee === null || attendue === null) return null;
+    // Correctif après Codex (bloquant 3) : une rangée doit être celle que le
+    // moteur aurait écrite pour son texte. Des morceaux recollés que
+    // l'écriture refuse (« Le » + « o » relus « Leo ») sont écartés.
+    if (![[texte, RATES.texte, RATES.question], [donnee, RATES.donnee, RATES.reponse], [attendue, RATES.attendue, RATES.reponse]]
+      .every(([t, debut, places]) => JSON.stringify(t === "" ? new Array(places).fill(0) : emballer(enMorceaux(t), places)) === JSON.stringify(r.slice(debut, debut + places)))) return null;
     // Une réponse « écrite » a un texte ; les autres n'en ont pas.
     if ((sorte === SORTES_REPONSE.ecrite) !== (donnee !== "")) return null;
     return r;
   }
 
-  const avantRangee = (x, y) => (x[RATES.ordre] !== y[RATES.ordre] ? x[RATES.ordre] - y[RATES.ordre] : x[RATES.id] - y[RATES.id]);
+  const avantRangee = (x, y) => {
+    if (x[RATES.ordre] !== y[RATES.ordre]) return x[RATES.ordre] - y[RATES.ordre];
+    if (x[RATES.id] !== y[RATES.id]) return x[RATES.id] - y[RATES.id];
+    const a = JSON.stringify(x);
+    const b = JSON.stringify(y);
+    return a < b ? -1 : a > b ? 1 : 0;
+  };
 
   // Range des rangées propres : une par identifiant (deux vues différentes :
-  // un choix fixe sur le texte, le même dans les deux sens), dans l'ordre du
-  // temps, les 100 plus récentes, aux places 1, 2, 3… Modifie p.
+  // la plus haute dans le rangement, le même choix dans tous les sens), dans
+  // l'ordre du temps, les 100 plus récentes, aux places 1, 2, 3… Modifie p.
   function rangerRates(p, liste) {
     const parId = new Map();
     liste.forEach(r => {
       const deja = parId.get(r[RATES.id]);
-      parId.set(r[RATES.id], deja && JSON.stringify(deja) >= JSON.stringify(r) ? deja : r);
+      parId.set(r[RATES.id], deja && avantRangee(deja, r) >= 0 ? deja : r);
     });
     const triees = [...parId.values()].sort(avantRangee);
     p.rates = {};
@@ -1137,20 +1164,20 @@
     const pris = new Set(liste.map(r => r[RATES.id]));
     let id = Number.isInteger(tirage) && tirage >= 1 && tirage <= ID_MAX ? tirage : 1 + Math.floor(Math.random() * ID_MAX);
     while (pris.has(id)) id = id >= ID_MAX ? 1 : id + 1;
-    let ordre = liste.reduce((m, r) => Math.max(m, r[RATES.ordre]), 0) + 1;
-    if (ordre > ORDRE_MAX) {
-      liste.sort(avantRangee).forEach((r, i) => { r[RATES.ordre] = i + 1; });
-      ordre = liste.length + 1;
-    }
+    const ordre = liste.reduce((m, r) => Math.max(m, r[RATES.ordre]), 0) + 1;
+    if (ordre > ORDRE_MAX) return p;
     const rangee = rangeeDe(rate, jour, id, ordre);
     if (!rangee) return p;
     return rangerRates(p, liste.concat([rangee]));
   }
 
-  // Le nombre d'un texte de réponse (« 4,7 », « 2 000 »), en millièmes
-  // exacts, ou null : sert à reconnaître un décalage de virgule.
+  // Le nombre d'un texte de réponse (« 4,7 », « 2 000 », « 4,7 cL »), en
+  // millionièmes exacts, ou null : sert à reconnaître un décalage de
+  // virgule. Correctif après Codex : le texte ENTIER doit être un nombre et
+  // au plus une unité — « 1 h 3 min » ou « 10^8 µm » ne se lisent plus par
+  // leur début.
   function nombreDe(texte) {
-    const m = /^\s*(\d+)(?:,(\d{1,6}))?\s*(?:[^\d\s,].*)?$/.exec(String(texte).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1"));
+    const m = /^\s*(\d+)(?:,(\d{1,6}))?(?:\s*[A-Za-zµ²³€/]+)?\s*$/u.exec(String(texte).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1"));
     if (!m) return null;
     return {entier: BigInt(m[1] + (m[2] || "").padEnd(6, "0")), echelle: 6};
   }
@@ -1542,9 +1569,25 @@
   // l'EMPREINTE du code (jamais le code en clair) — deux élèves sur une
   // tablette ont chacun leur case.
 
-  function cleStockage(code, stockage) {
+  function cleStockage(code, stockage, base = CLE_STOCKAGE) {
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? base + ":" + empreinteCode(propre, selAppareil(stockage)) : base;
+  }
+
+  // La case de la version 3 (son contenu tel quel, et son parcours relu), ou
+  // null. Ce qui en a été relu par CET onglet est noté : écrire la case de
+  // la version 4 la retire ensuite, mise de côté sous « <clé>:v3 » — sauf si
+  // un onglet de version 3 l'a changée depuis (elle sera relue au prochain
+  // chargement).
+  const anciennesRelues = new Map();
+  function caseAncienne(stockage, code) {
+    const cle = cleStockage(code, stockage, CLE_STOCKAGE_3);
+    const brut = stockage.getItem(cle);
+    if (!brut) return null;
+    let lu = null;
+    try { lu = JSON.parse(brut); } catch (_) { return null; }
+    if (!lu || typeof lu !== "object" || (lu.version !== VERSION_SANS_RATES && lu.version !== VERSION)) return null;
+    return {cle, brut, parcours: normaliser(lu)};
   }
 
   // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
@@ -1554,7 +1597,11 @@
       if (!stockage) return creer();
       if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
       const brut = stockage.getItem(cleStockage(code, stockage));
-      return normaliser(brut ? JSON.parse(brut) : null);
+      const ici = brut ? normaliser(JSON.parse(brut)) : null;
+      const ancienne = caseAncienne(stockage, code);
+      if (!ancienne) return ici || creer();
+      anciennesRelues.set(ancienne.cle, ancienne.brut);
+      return ici ? fusionner(ici, ancienne.parcours) : ancienne.parcours;
     } catch (e) {
       return creer();
     }
@@ -1590,8 +1637,18 @@
           if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
         }
       }
+      // (Correctif après Codex, bloquant 2 : la case de la version 3 compte
+      // aussi — un effacement fait par un onglet de version 3, époque plus
+      // haute, n'est plus réécrit par un onglet de version 4.)
+      const ancienne = caseAncienne(stockage, code);
+      if (ancienne && ancienne.parcours.epoque > normaliser(parcours).epoque) return false;
       const range = normaliser(parcours);
       stockage.setItem(cle, JSON.stringify(range));
+      if (ancienne && anciennesRelues.get(ancienne.cle) === ancienne.brut) {
+        if (stockage.getItem(ancienne.cle + ":v3") === null) stockage.setItem(ancienne.cle + ":v3", ancienne.brut);
+        stockage.removeItem(ancienne.cle);
+        anciennesRelues.delete(ancienne.cle);
+      }
       return range;
     } catch (e) {
       return false;
@@ -1607,13 +1664,20 @@
   function effacer(stockage, code) {
     try {
       if (codeValide(normaliserCode(code || ""))) {
-        if (stockage) stockage.removeItem(cleStockage(code, stockage));
+        if (stockage) {
+          stockage.removeItem(cleStockage(code, stockage));
+          stockage.removeItem(cleStockage(code, stockage, CLE_STOCKAGE_3));
+        }
         return creer();
       }
       const avantEffacer = charger(stockage, "");
       const p = creer();
       p.epoque = Math.min(ORDRE_MAX, avantEffacer.epoque + 1);
-      if (stockage) stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
+      if (stockage) {
+        stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
+        stockage.removeItem(CLE_STOCKAGE_3);
+        anciennesRelues.delete(CLE_STOCKAGE_3);
+      }
       return p;
     } catch (e) {
       return creer();
@@ -1721,6 +1785,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree || sync.dirty) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_3 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -2444,6 +2509,7 @@
     VERSION,
     APPLI,
     CLE_STOCKAGE,
+    CLE_STOCKAGE_3,
     CODES,
     RANG,
     SEUILS,
@@ -2466,7 +2532,9 @@
     MORCEAUX_2,
     noterRate,
     rates: parcours => ratesDe(normaliser(parcours)),
-    ceQuIlRate: parcours => ceQuIlRate(ratesDe(normaliser(parcours))),
+    // (Un parcours, ou la liste déjà lue par rates() — la page du
+    // professeur lui donne la liste qu'elle montre, sans les jours à venir.)
+    ceQuIlRate: x => ceQuIlRate(Array.isArray(x) ? x : ratesDe(normaliser(x))),
     enMorceaux,
     estDecalage,
     grandeurDe,
