@@ -56,7 +56,8 @@ test("les choix de Gwenaël du 09/12 : cases vides, tache claire, pas de « ? »
   assert.doesNotMatch(html, /badge-q|badge-tout/);
   assert.match(html, /if \(\(chercheTout\(item\) \|\| toutSeVoit\(item\)\) && !isCorrectionPage\) displayBadge = isTBI \? `<span class="hidden-val">\$\{item\.total\}<\/span>` : '';/);
   assert.match(html, /const badge = estConstruct \|\| tout \|\| toutSeVoit\(item\)\n/);
-  assert.match(html, /if \(hideDiagram && !isTBI && chercheTout\(item\)\) \{\s*const vue = Object\.assign\(\{\}, item, \{ tacheClaire: true \}\);/);
+  // + le corrigé imprimé (13/12/2026, choix de Gwenaël) : tache claire aussi, jetons cachés visibles
+  assert.match(html, /if \(\(hideDiagram && !isTBI && chercheTout\(item\)\) \|\| \(isCorrectionPage && !isTBI\)\) \{\s*const vue = Object\.assign\(\{\}, item, \{ tacheClaire: true \}\);/);
   assert.match(html, /const claire = toutSeVoit\(item\) \|\| !!item\.tacheClaire;/);
   assert.doesNotMatch(html, /nombre-tache|nombreSurTache/);
   // correctif A2 (10/12) : jetons rangés sous la tache transparente, sans tirage, même taille
