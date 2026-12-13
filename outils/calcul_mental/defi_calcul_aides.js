@@ -3987,6 +3987,9 @@
 
   // Une étiquette dans un dessin : « 1/4 » en fraction, « 1 » ou « ? » en
   // texte (centrée sur y).
+  // (Lot « le dessin se construit » : le « ? » du dessin qui recopie ce que
+  // l'élève tape dans la case `numero` du calcul — la page le remplit.)
+  const miroirSvg = (svg, numero) => (numero === undefined ? svg : svg.replace("<text ", `<text class="dc-miroir" data-case="${numero}" `));
   function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre} = {}) {
     const t = String(texte);
     const m = /^(\?|\d+)\/(\?|\d+)$/.exec(t);
@@ -4126,7 +4129,9 @@
       const x2 = G + h.a * w;
       const couleur = h.trouve ? FRACTIONS.trouve : encre;
       s += `<path d="M${(x1 + 2).toFixed(2)} ${yb - 3} L${(x1 + 2).toFixed(2)} ${yb - 9} L${(x2 - 2).toFixed(2)} ${yb - 9} L${(x2 - 2).toFixed(2)} ${yb - 3}" fill="none" stroke="${couleur}" stroke-width="2"/>`
-        + etiquetteSvg((x1 + x2) / 2, String(h.texte).includes("/") ? yb - 30 : yb - 20, h.texte, {taille: 16, encre: couleur});
+        + etiquetteSvg((x1 + x2) / 2, String(h.texte).includes("/") ? yb - 30 : yb - 20, h.texte, {taille: 16, encre: couleur})
+        // (Lot « le dessin se construit » : l'entier trouvé, « 3/3 = 1 ».)
+        + (h.egal !== undefined ? `<text x="${((x1 + x2) / 2 + 16).toFixed(2)}" y="${String(h.texte).includes("/") ? yb - 22 : yb - 14}" text-anchor="start" font-size="17" font-weight="800" fill="${couleur}">= ${nombre(h.egal)}</text>` : "");
     });
     const droite = droiteSvg(yb + R + 14, a, d, {cache: o.cache, ecrits: o.ecrits || {}, hautEtiquettes: o.hautEtiquettes || 24, entiers, nombres: o.nombres || null});
     s += droite.svg;
@@ -4140,9 +4145,10 @@
       const bord = o.bas.trouve ? FRACTIONS.trouve : o.bas.cherche ? FRACTIONS.cherche : encre;
       const lw = 54;
       const lh = fraction ? 44 : 28;
-      s += `<path d="M${x1.toFixed(2)} ${ya} Q${x1.toFixed(2)} ${ya + 7} ${(x1 + 7).toFixed(2)} ${ya + 7} L${(mx - 6).toFixed(2)} ${ya + 7} Q${mx.toFixed(2)} ${ya + 7} ${mx.toFixed(2)} ${ya + 13} Q${mx.toFixed(2)} ${ya + 7} ${(mx + 6).toFixed(2)} ${ya + 7} L${(x2 - 7).toFixed(2)} ${ya + 7} Q${x2.toFixed(2)} ${ya + 7} ${x2.toFixed(2)} ${ya}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
+      // (Lot « le dessin se construit » : la boîte cachée garde sa place.)
+      if (!o.bas.masque) s += `<path d="M${x1.toFixed(2)} ${ya} Q${x1.toFixed(2)} ${ya + 7} ${(x1 + 7).toFixed(2)} ${ya + 7} L${(mx - 6).toFixed(2)} ${ya + 7} Q${mx.toFixed(2)} ${ya + 7} ${mx.toFixed(2)} ${ya + 13} Q${mx.toFixed(2)} ${ya + 7} ${(mx + 6).toFixed(2)} ${ya + 7} L${(x2 - 7).toFixed(2)} ${ya + 7} Q${x2.toFixed(2)} ${ya + 7} ${x2.toFixed(2)} ${ya}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
         + `<rect x="${(mx - lw / 2).toFixed(2)}" y="${ya + 15}" width="${lw}" height="${lh}" rx="8" fill="#fff" stroke="${bord}" stroke-width="${o.bas.cherche || o.bas.trouve ? 2.8 : 2}"/>`
-        + etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre});
+        + miroirSvg(etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre}), o.bas.miroir);
       H = ya + 15 + lh + 4;
     }
     return `<svg class="dc-fractions" viewBox="0 0 ${FRACTIONS.largeur} ${Math.ceil(H)}" role="img" aria-label="${decrireBarreDroite(o)}">${s}</svg>`;
@@ -4155,7 +4161,7 @@
     morceaux.push(o.retire ? "Des parts sont en bleu, d’autres sont hachurées : on les enlève." : "Des parts sont en bleu.");
     const hauts = (o.haut || []).filter(h => !h.masque);
     if (hauts.length) morceaux.push(`Au-dessus : ${hauts.map(h => lireFraction(h.texte)).join(", ")}.`);
-    if (o.bas) morceaux.push(`${o.bas.cherche ? "En dessous, à trouver" : "En dessous"} : ${lireFraction(o.bas.texte)}.`);
+    if (o.bas && !o.bas.masque) morceaux.push(`${o.bas.cherche ? "En dessous, à trouver" : "En dessous"} : ${lireFraction(o.bas.texte)}.`);
     return morceaux.join(" ");
   }
 
@@ -5357,6 +5363,12 @@
     const etape = cache ? (o.etape || 0) : 3;
     const pVu = etape >= 1;
     const fini = etape >= 2;
+    // (Lot « le dessin se construit », planche 15b validée par Gwenaël le
+    // 12/12 : « Avec le dessin » en trois étapes — au départ, la barre du
+    // tout seule ; ce que font les parts trouvé, la partie et le reste ; le
+    // nombre de parts trouvé, les parts.)
+    const construit = cache && Boolean(o.construit);
+    const vide = construit && etape === 0;
     // (Lot « décomposition en deux cases » : « 31 = □ × 4 + □ », on cherche
     // les deux — le quotient se montre à l'étape 2, le reste à la 3e.)
     const deux = o.cherche === "les deux";
@@ -5402,10 +5414,14 @@
         + `<text x="${x0 + (xt - x0) / 2}" y="${y + haut / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#143451">${nombre(o.n)}</text>`;
       y += haut;
     } else s += accoladeHaut(x0 + 2, (o.r ? xr + wr : xr) - 2, y - 3, nombre(o.n));
+    if (vide) {
+      // (La ligne des parts, en pointillés : le dessin garde sa place.)
+      return s + `<rect x="${x0}" y="${y}" width="${(o.r ? xr + wr : xr) - x0}" height="${rang}" fill="none" stroke="#9fb6c6" stroke-width="2" stroke-dasharray="6 5"/></svg>`;
+    }
     // On cherche le nombre de parts : la barre n'est pas encore coupée (on
     // ne compte pas les parts sur le dessin).
     if (!qVu) s += `<rect x="${x0}" y="${y}" width="${o.q * w}" height="${rang}" fill="${cache && pVu ? "#e5f7eb" : "#eef4fb"}" stroke="#143451" stroke-width="2.5"/>`
-      + `<text x="${x0 + o.q * w / 2}" y="${y + rang / 2 + 7}" text-anchor="middle" font-size="19" font-weight="700" fill="#143451">des parts de ${nombre(o.d)}</text>`;
+      + `<text x="${x0 + o.q * w / 2}" y="${y + rang / 2 + 7}" text-anchor="middle" font-size="19" font-weight="700" fill="#143451">des parts de ${nombre(o.d)}${construit ? " : combien ?" : ""}</text>`;
     for (let i = 0; qVu && i < o.q; i += 1) {
       s += `<rect x="${x0 + i * w}" y="${y}" width="${w}" height="${rang}" fill="${cache && pVu ? "#e5f7eb" : "#eef4fb"}" stroke="#143451" stroke-width="2.5"/>`
         + `<text x="${x0 + i * w + w / 2}" y="${y + rang / 2 + 7}" text-anchor="middle" font-size="${w < 40 ? 17 : 20}" font-weight="700" fill="#143451">${nombre(o.d)}</text>`;
@@ -5417,7 +5433,8 @@
     const etatR = !cache ? "" : rVu ? (o.cherche === "reste" || deux ? "trouve" : "") : "cherche";
     if (!sansReste) {
       s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
-      s += pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
+      // (Le reste n'a sa case « ? » qu'à son étape, et s'y écrit en tapant.)
+      if (!(construit && !qVu)) s += construit && !rVu ? miroirSvg(pastille(xr + wr / 2, y + rang / 2, "?", etatR, 19), 1) : pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
     }
     if (echelle) {
       for (let i = 1; i <= o.q; i += 1) {
@@ -5427,7 +5444,8 @@
       }
     }
     // Sous les parts : combien de parts, et combien elles font.
-    s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
+    if (construit && !qVu) s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, nombre(o.q * o.d), false, true);
+    else s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
     if (!sansReste) s += `<text x="${xr + wr / 2}" y="${y + rang + 26 + bas}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
     return s + "</svg>";
   }
