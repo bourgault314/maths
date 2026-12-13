@@ -29,8 +29,12 @@
 //
 // LE FORMAT ENREGISTRÉ
 //
-//   {version: 3, epoque, etoiles: {code: [11 valeurs]}, ceintures: [6 dates
-//   ou null], seances: {"1": [11 valeurs], …}}
+//   {version: 4, epoque, etoiles: {code: [11 valeurs]}, ceintures: [6 dates
+//   ou null], seances: {"1": [11 valeurs], …}, rates: {"1": [21 entiers],
+//   …}} — `rates` : lot F (12/12/2026), les 100 dernières réponses fausses
+//   (voir « les réponses fausses ») ; la version 3 n'en a pas et se relit
+//   sans rien perdre. La version 4 a sa propre case dans l'appareil
+//   (CLE_STOCKAGE), celle de la version 3 est relue (correctif après Codex).
 //
 //   etoiles[code] :
 //     0 boîte        0 l'étoile n'est pas tenue · 1 à 7 gagnée
@@ -80,9 +84,19 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
 
-  const VERSION = 3;
+  const VERSION = 4;
+  // (Lot F, 12/12/2026 : la version 3 se relit SANS RIEN PERDRE, `rates`
+  // vide ; voir « les réponses fausses ».)
+  const VERSION_SANS_RATES = 3;
   const APPLI = "defi-conversions";
-  const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours";
+  // Correctif après Codex du lot F (13/12/2026, bloquant 2) : la version 4
+  // a SA case, à côté de celle de la version 3 (comme Défi calcul et
+  // Anzan). Un onglet de version 3 resté ouvert refuse d'écrire sur une case
+  // plus récente que lui : dans la même case, son geste se perdait au
+  // rechargement. Il écrit maintenant dans SA case, que la version 4 relit
+  // et fusionne (charger) ; un effacement fait par lui garde son époque.
+  const CLE_STOCKAGE = "mathsgo-defi-conversions-parcours-4";
+  const CLE_STOCKAGE_3 = "mathsgo-defi-conversions-parcours";
   // Lot 5 (06/12/2026) : le serveur de suivi. Sous un code, la case porte
   // l'empreinte du code ; son état d'envoi est rangé à côté ; le sel est
   // tiré une fois par appareil. Les clés d'onglet sont celles de toutes les
@@ -192,7 +206,7 @@
   // ---------------------------------------------------------------- le format
 
   function creer() {
-    return {version: VERSION, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}};
+    return {version: VERSION, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}, rates: {}};
   }
 
   function etoileVide() {
@@ -312,7 +326,7 @@
   // À chaque lecture : un code inconnu est jeté, une date fausse devient
   // null, un entier sorti de ses bornes est ramené, une séance abîmée est
   // jetée. Les étoiles sont rangées par rang (même JSON partout). Une donnée
-  // d'une autre version (1 ou 2 : le couloir ; 4 : un moteur plus récent) se
+  // d'une autre version (1 ou 2 : le couloir ; 5 : un moteur plus récent) se
   // lit vide, ÉPOQUE COMPRISE (relecture Codex du lot 5, point 4 : son époque
   // ne doit pas l'emporter sur un parcours sain à la fusion) ; ses octets
   // restent dans le stockage (voir sauver).
@@ -324,7 +338,7 @@
     // contre un parcours v3 (relecture Codex du lot 5, point 4). Ses octets
     // restent récupérables : sauver() les met de côté (v1/v2) ou n'y touche
     // pas (version plus récente).
-    if (brut.version !== VERSION) return p;
+    if (brut.version !== VERSION && brut.version !== VERSION_SANS_RATES) return p;
     p.epoque = entier(brut.epoque, 0, ORDRE_MAX, 0);
     const etoiles = brut.etoiles && typeof brut.etoiles === "object" && !Array.isArray(brut.etoiles) ? brut.etoiles : {};
     CODES.forEach(code => {
@@ -345,12 +359,14 @@
       const s = normaliserSeance(seances[cle]);
       if (s) propres.push(s);
     });
-    return ranger(p, propres);
+    ranger(p, propres);
+    // Lot F : les réponses fausses (une version 3 n'en a pas).
+    return rangerRates(p, brut.version === VERSION ? lireRates(brut.rates) : []);
   }
 
   function estVide(brut) {
     const p = normaliser(brut);
-    return !Object.keys(p.etoiles).length && !Object.keys(p.seances).length && p.ceintures.every(c => !c);
+    return !Object.keys(p.etoiles).length && !Object.keys(p.seances).length && !Object.keys(p.rates).length && p.ceintures.every(c => !c);
   }
 
   function cloner(p) {
@@ -424,6 +440,7 @@
     });
     f.ceintures = a.ceintures.map((d, k) => plusAncienne(d, b.ceintures[k]));
     ranger(f, listes(a).concat(listes(b)));
+    rangerRates(f, listeRates(a).concat(listeRates(b)));
     return normaliser(f);
   }
 
@@ -892,9 +909,338 @@
         tentesRates: e[E.tentes], perdue: e[E.perdue], lecon: e[E.lecon], aVoirEnClasse: aVoirEnClasse(e)};
     });
     const toutes = listes(p);
+    const rates = ratesDe(p);
     return {etoiles, tenues: etoiles.filter(e => e.tenue).length, solides: etoiles.filter(e => e.solide).length, total: CODES.length,
       ceintures: p.ceintures.slice(), derniere: toutes.length ? toutes[toutes.length - 1][I.jour] : null,
-      enRetard: aujourdhui ? retoursDus(p, aujourdhui).length : 0};
+      enRetard: aujourdhui ? retoursDus(p, aujourdhui).length : 0,
+      // Lot F : les réponses fausses (de la plus récente) et leur résumé.
+      rates, ceQuIlRate: ceQuIlRate(rates)};
+  }
+
+  // ------------------------------------------- les réponses fausses (lot F)
+  //
+  // Lot F de l'audit du 12/12/2026 (Gwenaël, 12/12 : « voir les erreurs
+  // qu'ils font, voir où ça bloque ») : VERSION 4, une liste de plus,
+  // `rates`, les 100 dernières réponses fausses de l'élève — la question, sa
+  // réponse, la bonne, l'étoile, le jour, l'activité. Le professeur les voit
+  // (resumeProf, `rates` et `ceQuIlRate`) ; l'élève ne voit rien de neuf.
+  //
+  // Le serveur ne garde AUCUN texte : une réponse fausse est une rangée de
+  // 21 nombres, rangée comme une séance (`rates` : {"1": rangée, "2": …},
+  // aux places 1, 2, 3… dans l'ordre du temps) :
+  //   0      l'identifiant (1 à 999 999), tiré par la page ;
+  //   1      l'ordre (1 à 1 000 000) : le plus grand ordre connu des
+  //          réponses fausses, plus un (AGENTS.md, « Fusion des données ») ;
+  //   2      l'étoile : son rang dans CODES (1 à 63) ;
+  //   3      le jour (0 : le 01/01/2026 ; jamais pour ranger, seulement pour
+  //          le dire) ;
+  //   4      l'activité + 10 × la sorte de réponse : activité 1 « Je tente »,
+  //          2 J'apprends (À toi), 3 « Je m'entraîne », 4 Mes conversions du
+  //          jour ; réponse 0 écrite, 1 « Je ne sais pas », 2 donnée mais
+  //          pas écrite ici (relier, ranger, cocher, un mot hors alphabet) ;
+  //   5-12   la question, en MORCEAUX (huit nombres, trois morceaux chacun) ;
+  //   13-16  la réponse donnée, en morceaux (quatre nombres) ;
+  //   17-20  la bonne réponse, en morceaux (quatre nombres).
+  // Un morceau est un caractère (un chiffre, un signe) ou un MOT de deux
+  // listes fermées (MORCEAUX, puis MORCEAUX_2 derrière le morceau 99) : des
+  // unités et les mots courts des questions de l'appli, aucun prénom. Une
+  // question trop longue ou hors alphabet (un problème, un énoncé de repère)
+  // est gardée SANS son texte : le professeur voit l'étoile, la réponse
+  // donnée et la bonne (la page écrit d'abord la question en court,
+  // `ecritureCourte` de defi_conversions.html : « 4,7 L = … cL »).
+  // ON N'AJOUTE QU'AU BOUT des deux listes (98 au plus chacune), et on
+  // n'insère jamais une étoile au milieu de CODES : une rangée déjà
+  // enregistrée se relirait autrement.
+  //
+  // Les rangées suivent le modèle commun de fusion : union par identifiant,
+  // l'ordre puis l'identifiant pour ranger, la borne (100) prise après le
+  // tri. Correctif après Codex (13/12/2026, bloquant 1) : deux vues d'un
+  // même identifiant, on garde la PLUS HAUTE dans ce même rangement (ordre,
+  // identifiant, puis le texte de la rangée) — jamais une plus basse, qui
+  // pouvait tomber sous la coupe d'un côté et pas de l'autre ; et les ordres
+  // ne sont plus jamais resserrés (une vieille copie aux ordres hauts
+  // reprenait le dessus) : à la borne des entiers (un million de réponses
+  // fausses, jamais atteint), plus rien ne s'ajoute.
+  const RATES = Object.freeze({garder: 100, taille: 21, question: 8, reponse: 4, base: 100, parNombre: 3,
+    id: 0, ordre: 1, etoile: 2, jour: 3, quoi: 4, texte: 5, donnee: 13, attendue: 17});
+  const ACTIVITES = Object.freeze({tente: 1, apprends: 2, entraine: 3, retour: 4});
+  const SORTES_REPONSE = Object.freeze({ecrite: 0, jnsp: 1, nonEcrite: 2});
+  const JOUR_ZERO = "2026-01-01";
+  const JOURS_MAX = 99999;
+  const NOMBRE_RATE_MAX = 999999;
+  const ECHAPPE = 99;
+  const MORCEAUX = Object.freeze(["",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", " ", "…", "=", ",", "?", ":", "-", ".", "/", "⁄", "×", "+", "−", "÷", "€", "²", "³",
+    "⁻", ";", "<", ">", "·", "≈", "«", "»", "¼", "½", "¾", "(", ")", "^", "m", "cm", "h", "de", "min", "dm", "L", "kg", "g", "km", "Une",
+    "Un", "cL", "une", "Oui", "Non", "est", "le", "ce", "mesure", "mm", "environ", "s", "fois", "la", "a", "Le", "plus", "mL", "aire",
+    "Qu'est", "t", "dL", "A", "en", "pèse", "La", "un", "c", "Quelle", "contient", "d'eau", "à", "volume", "Même", "et", "qui", "jours",
+    "l'aire", "que", "ans", "mg", "ou", "périmètre", "longueur", "combien", "vraisemblable"]);
+  const MORCEAUX_2 = Object.freeze(["",
+    "petit", "je", "B", "durée", "Je", "heures", "Lequel", "Vrai", "Quel", "lait", "ha", "cg", "Est", "grand", "Volume", "d'environ",
+    "brique", "c'est", "mois", "masse", "quart", "grande", "hL", "feuille", "riz", "heure", "voiture", "d'un", "dam", "du", "contenance",
+    "terrain", "Combien", "moins", "petite", "tout", "carreaux", "figure", "dag", "long", "d'une", "Dans", "Faux", "bouteille", "des",
+    "hm", "dg", "quelle", "unité", "piscine", "main", "semaines", "cube", "hauteur", "verre", "pièce", "En", "paquet", "µm", "hg",
+    "canette", "Mo", "Aire", "daL", "veut", "dire", "dans", "siècles", "pour", "demie", "ko", "faux", "trombone", "Durée", "o", "quarts",
+    "largeur", "au", "nm", "µg", "ng", "µL", "Go", "W", "kW", "MW", "GW", "Mm", "q", "trois", "deux", "d'heure", "demi", "milli", "centi",
+    "kilo", "déci", "déca"]);
+  const INDEX_MORCEAU = new Map(MORCEAUX.map((m, i) => [m, i]));
+  const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
+  const LETTRE = /[A-Za-zµÀ-ÖØ-öø-ÿœŒ’']/;
+
+  // Le texte rangé avant d'être mis en morceaux : les espaces qui groupent
+  // les chiffres d'un nombre partent (« 2 000 » → « 2000 » ; la page du
+  // professeur les remet), les espaces insécables deviennent des espaces, «
+  // ’ » devient « ' ».
+  function texteRange(texte) {
+    return String(texte == null ? "" : texte)
+      .replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1")
+      .replace(/[  ]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ").trim();
+  }
+
+  // Un texte en morceaux : la liste de leurs numéros (un mot de la deuxième
+  // liste : ECHAPPE puis son numéro), ou null si un mot ou un caractère
+  // n'est pas dans l'alphabet.
+  function enMorceaux(texte) {
+    const source = texteRange(texte);
+    const morceaux = [];
+    for (let i = 0; i < source.length;) {
+      let bout;
+      if (LETTRE.test(source[i])) {
+        let fin = i;
+        while (fin < source.length && LETTRE.test(source[fin])) fin += 1;
+        bout = source.slice(i, fin);
+      } else bout = String.fromCodePoint(source.codePointAt(i));
+      if (INDEX_MORCEAU.has(bout) && bout) morceaux.push(INDEX_MORCEAU.get(bout));
+      else if (INDEX_MORCEAU_2.has(bout) && bout) morceaux.push(ECHAPPE, INDEX_MORCEAU_2.get(bout));
+      else return null;
+      i += bout.length;
+    }
+    return morceaux;
+  }
+
+  // Des morceaux en `places` nombres (trois par nombre, base 100), ou null
+  // s'ils n'y tiennent pas. Le dernier nombre entamé est complété de zéros.
+  function emballer(morceaux, places) {
+    if (!morceaux || morceaux.length > places * RATES.parNombre) return null;
+    const nombres = new Array(places).fill(0);
+    morceaux.forEach((m, i) => {
+      const k = Math.floor(i / RATES.parNombre);
+      nombres[k] = nombres[k] * RATES.base + m;
+    });
+    const reste = morceaux.length % RATES.parNombre;
+    if (reste) nombres[Math.floor(morceaux.length / RATES.parNombre)] *= RATES.base ** (RATES.parNombre - reste);
+    return nombres;
+  }
+
+  // Le texte de `nombres`, ou null si un nombre sort de ses bornes, si un
+  // morceau n'existe pas, ou s'il en vient un après la fin.
+  function deballer(nombres) {
+    let texte = "";
+    let fini = false;
+    let echappe = false;
+    for (const n of nombres) {
+      if (!Number.isInteger(n) || n < 0 || n > NOMBRE_RATE_MAX) return null;
+      for (let p = RATES.parNombre - 1; p >= 0; p -= 1) {
+        const m = Math.floor(n / RATES.base ** p) % RATES.base;
+        if (m === 0) { if (echappe) return null; fini = true; continue; }
+        if (fini) return null;
+        if (echappe) {
+          if (m >= MORCEAUX_2.length) return null;
+          texte += MORCEAUX_2[m];
+          echappe = false;
+          continue;
+        }
+        if (m === ECHAPPE) { echappe = true; continue; }
+        if (m >= MORCEAUX.length) return null;
+        texte += MORCEAUX[m];
+      }
+    }
+    return echappe ? null : texte;
+  }
+
+  function indexDuJour(jour) {
+    const [a, m, j] = jour.split("-").map(Number);
+    return Math.round((Date.UTC(a, m - 1, j) - Date.UTC(2026, 0, 1)) / 86400000);
+  }
+  function jourDeIndex(n) {
+    return ajouterJours(JOUR_ZERO, n);
+  }
+
+  // Une rangée lue : valide (une copie), ou null. Rien n'est réparé : une
+  // rangée abîmée est écartée entière.
+  function rangeeValide(brut) {
+    if (!Array.isArray(brut) || brut.length !== RATES.taille) return null;
+    const r = brut.map(v => (typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v)) ? Number(v) : NaN));
+    if (!r.every(v => Number.isInteger(v) && v >= 0 && v <= ORDRE_MAX)) return null;
+    if (r[RATES.id] < 1 || r[RATES.id] > ID_MAX || r[RATES.ordre] < 1) return null;
+    if (r[RATES.etoile] < 1 || r[RATES.etoile] > CODES.length) return null;
+    if (r[RATES.jour] > JOURS_MAX) return null;
+    const activite = r[RATES.quoi] % 10;
+    const sorte = Math.floor(r[RATES.quoi] / 10);
+    if (!Object.values(ACTIVITES).includes(activite) || !Object.values(SORTES_REPONSE).includes(sorte)) return null;
+    const texte = deballer(r.slice(RATES.texte, RATES.donnee));
+    const donnee = deballer(r.slice(RATES.donnee, RATES.attendue));
+    const attendue = deballer(r.slice(RATES.attendue));
+    if (texte === null || donnee === null || attendue === null) return null;
+    // Correctif après Codex (bloquant 3) : une rangée doit être celle que le
+    // moteur aurait écrite pour son texte. Des morceaux recollés que
+    // l'écriture refuse (« Le » + « o » relus « Leo ») sont écartés.
+    if (![[texte, RATES.texte, RATES.question], [donnee, RATES.donnee, RATES.reponse], [attendue, RATES.attendue, RATES.reponse]]
+      .every(([t, debut, places]) => JSON.stringify(t === "" ? new Array(places).fill(0) : emballer(enMorceaux(t), places)) === JSON.stringify(r.slice(debut, debut + places)))) return null;
+    // Une réponse « écrite » a un texte ; les autres n'en ont pas.
+    if ((sorte === SORTES_REPONSE.ecrite) !== (donnee !== "")) return null;
+    return r;
+  }
+
+  const avantRangee = (x, y) => {
+    if (x[RATES.ordre] !== y[RATES.ordre]) return x[RATES.ordre] - y[RATES.ordre];
+    if (x[RATES.id] !== y[RATES.id]) return x[RATES.id] - y[RATES.id];
+    const a = JSON.stringify(x);
+    const b = JSON.stringify(y);
+    return a < b ? -1 : a > b ? 1 : 0;
+  };
+
+  // Range des rangées propres : une par identifiant (deux vues différentes :
+  // la plus haute dans le rangement, le même choix dans tous les sens), dans
+  // l'ordre du temps, les 100 plus récentes, aux places 1, 2, 3… Modifie p.
+  function rangerRates(p, liste) {
+    const parId = new Map();
+    liste.forEach(r => {
+      const deja = parId.get(r[RATES.id]);
+      parId.set(r[RATES.id], deja && avantRangee(deja, r) >= 0 ? deja : r);
+    });
+    const triees = [...parId.values()].sort(avantRangee);
+    p.rates = {};
+    triees.slice(Math.max(0, triees.length - RATES.garder)).forEach((r, i) => { p.rates[String(i + 1)] = r.slice(); });
+    return p;
+  }
+
+  function listeRates(p) {
+    return Object.keys(p.rates || {}).map(Number).sort((a, b) => a - b).map(n => p.rates[String(n)]);
+  }
+
+  function lireRates(brut) {
+    const objet = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
+    const propres = [];
+    Object.keys(objet).forEach(cle => {
+      if (!/^[1-9]\d{0,2}$/.test(cle)) return;
+      const r = rangeeValide(objet[cle]);
+      if (r) propres.push(r);
+    });
+    return propres;
+  }
+
+  // La rangée d'une réponse fausse, ou null. `rate` : {code (l'étoile),
+  // activite ("tente", "apprends", "entraine", "retour"), texte (la question,
+  // écrite en court), donnee (sa réponse, écrite ; "" ou null), jnsp (« Je ne
+  // sais pas »), attendue (la bonne, écrite)}.
+  function rangeeDe(rate, jour, id, ordre) {
+    if (!rate || typeof rate !== "object") return null;
+    const etoile = RANG[rate.code];
+    const activite = ACTIVITES[rate.activite];
+    if (!etoile || !activite || !dateOuNull(jour)) return null;
+    const j = indexDuJour(jour);
+    if (j < 0 || j > JOURS_MAX) return null;
+    const question = emballer(enMorceaux(rate.texte), RATES.question) || new Array(RATES.question).fill(0);
+    const bonne = emballer(enMorceaux(rate.attendue), RATES.reponse) || new Array(RATES.reponse).fill(0);
+    let sorte = SORTES_REPONSE.jnsp;
+    let donnee = new Array(RATES.reponse).fill(0);
+    if (!rate.jnsp) {
+      const ecrite = texteRange(rate.donnee) ? emballer(enMorceaux(rate.donnee), RATES.reponse) : null;
+      if (ecrite) { sorte = SORTES_REPONSE.ecrite; donnee = ecrite; } else sorte = SORTES_REPONSE.nonEcrite;
+    }
+    return rangeeValide([id, ordre, etoile, j, activite + 10 * sorte, ...question, ...donnee, ...bonne]);
+  }
+
+  // Une réponse fausse : la page l'appelle à chaque réponse fausse (« Je ne
+  // sais pas » compris) de « Je tente », J'apprends (À toi, hors exemples),
+  // « Je m'entraîne » et Mes conversions du jour. Rend le parcours (une
+  // copie), la réponse ajoutée au bout ; rien ne change si elle ne s'écrit
+  // pas. Rien d'autre ne bouge : ni étoile, ni séance. `tirage` : pour les
+  // tests (l'identifiant voulu).
+  function noterRate(parcours, rate, jour, {tirage} = {}) {
+    const p = normaliser(parcours);
+    const liste = listeRates(p);
+    const pris = new Set(liste.map(r => r[RATES.id]));
+    let id = Number.isInteger(tirage) && tirage >= 1 && tirage <= ID_MAX ? tirage : 1 + Math.floor(Math.random() * ID_MAX);
+    while (pris.has(id)) id = id >= ID_MAX ? 1 : id + 1;
+    const ordre = liste.reduce((m, r) => Math.max(m, r[RATES.ordre]), 0) + 1;
+    if (ordre > ORDRE_MAX) return p;
+    const rangee = rangeeDe(rate, jour, id, ordre);
+    if (!rangee) return p;
+    return rangerRates(p, liste.concat([rangee]));
+  }
+
+  // Le nombre d'un texte de réponse (« 4,7 », « 2 000 », « 4,7 cL »), en
+  // millionièmes exacts, ou null : sert à reconnaître un décalage de
+  // virgule. Correctif après Codex : le texte ENTIER doit être un nombre et
+  // au plus une unité — « 1 h 3 min » ou « 10^8 µm » ne se lisent plus par
+  // leur début.
+  function nombreDe(texte) {
+    const m = /^\s*(\d+)(?:,(\d{1,6}))?(?:\s*[A-Za-zµ²³€/]+)?\s*$/u.exec(String(texte).replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1"));
+    if (!m) return null;
+    return {entier: BigInt(m[1] + (m[2] || "").padEnd(6, "0")), echelle: 6};
+  }
+  // Vrai si `donnee` vaut `attendue` × 10, 100, 1 000… ou ÷ (et pas la même).
+  function estDecalage(donnee, attendue) {
+    const a = nombreDe(donnee);
+    const b = nombreDe(attendue);
+    if (!a || !b || a.entier === 0n || b.entier === 0n || a.entier === b.entier) return false;
+    const [grand, petit] = a.entier > b.entier ? [a.entier, b.entier] : [b.entier, a.entier];
+    if (grand % petit !== 0n) return false;
+    let q = grand / petit;
+    while (q % 10n === 0n) q /= 10n;
+    return q === 1n;
+  }
+
+  // La grandeur d'une réponse, d'après son unité.
+  const GRANDEURS = Object.freeze([
+    ["aire", /(?:mm|cm|dm|m|dam|hm|km)²|\bha\b|\ba\b/u],
+    ["volume", /³/u],
+    ["vitesse", /km\/h|m\/s/u],
+    ["longueur", /(?:^|[\s\d])(?:µm|nm|mm|cm|dm|m|dam|hm|km)(?:$|[\s,;])/u],
+    ["masse", /(?:^|[\s\d])(?:µg|ng|mg|cg|dg|g|dag|hg|kg|t|q)(?:$|[\s,;])/u],
+    ["contenance", /(?:^|[\s\d])(?:µL|mL|cL|dL|L|daL|hL)(?:$|[\s,;])/u],
+    ["durée", /(?:^|[\s\d])(?:h|min|s|jours?|semaines?|mois|ans?|siècles?)(?:$|[\s,;])/u],
+    ["argent", /€|(?:^|[\s\d])c(?:$|[\s,;])/u]]);
+  function grandeurDe(texte) {
+    const t = texteRange(texte);
+    if (!t) return null;
+    const g = GRANDEURS.find(([, motif]) => motif.test(t));
+    return g ? g[0] : null;
+  }
+
+  // Les réponses fausses, à lire : de la plus récente à la plus ancienne,
+  // {code, jour, activite, texte, donnee, attendue, jnsp, nonEcrite,
+  // grandeur, decalage}. `texte` vaut "" quand la question n'a pas pu
+  // s'écrire, `donnee` "" quand la réponse ne s'écrit pas.
+  function ratesDe(p) {
+    return listeRates(p).slice().reverse().map(r => {
+      const sorte = Math.floor(r[RATES.quoi] / 10);
+      const donnee = deballer(r.slice(RATES.donnee, RATES.attendue));
+      const attendue = deballer(r.slice(RATES.attendue));
+      return {etoile: CODES[r[RATES.etoile] - 1], jour: jourDeIndex(r[RATES.jour]), activite: r[RATES.quoi] % 10,
+        texte: deballer(r.slice(RATES.texte, RATES.donnee)), donnee, attendue,
+        jnsp: sorte === SORTES_REPONSE.jnsp, nonEcrite: sorte === SORTES_REPONSE.nonEcrite,
+        grandeur: grandeurDe(attendue), decalage: sorte === SORTES_REPONSE.ecrite && estDecalage(donnee, attendue)};
+    });
+  }
+
+  // Ce qu'il rate, sur les réponses fausses gardées : combien, depuis
+  // quand, par grandeur et par étoile (du plus au moins), combien de « Je
+  // ne sais pas », combien de décalages de virgule (sa réponse vaut la
+  // bonne × ou ÷ 10, 100, 1 000…) parmi les réponses écrites.
+  function ceQuIlRate(rates) {
+    const compter = cle => {
+      const m = new Map();
+      rates.forEach(r => { const k = r[cle]; if (k) m.set(k, (m.get(k) || 0) + 1); });
+      return [...m.entries()].map(([k, n]) => ({cle: k, n})).sort((x, y) => y.n - x.n || (x.cle < y.cle ? -1 : 1));
+    };
+    return {total: rates.length, depuis: rates.length ? rates[rates.length - 1].jour : null,
+      parGrandeur: compter("grandeur"), parEtoile: compter("etoile"),
+      jnsp: rates.filter(r => r.jnsp).length,
+      ecrites: rates.filter(r => !r.jnsp && !r.nonEcrite).length,
+      decalages: rates.filter(r => r.decalage).length};
   }
 
   // ------------------------------------------------- pour le serveur de suivi
@@ -1223,9 +1569,49 @@
   // l'EMPREINTE du code (jamais le code en clair) — deux élèves sur une
   // tablette ont chacun leur case.
 
-  function cleStockage(code, stockage) {
+  function cleStockage(code, stockage, base = CLE_STOCKAGE) {
     const propre = normaliserCode(code || "");
-    return codeValide(propre) ? CLE_STOCKAGE + ":" + empreinteCode(propre, selAppareil(stockage)) : CLE_STOCKAGE;
+    return codeValide(propre) ? base + ":" + empreinteCode(propre, selAppareil(stockage)) : base;
+  }
+
+  // La case de la version 3 (son contenu tel quel, et son parcours relu), ou
+  // null. Ce qui en a été relu par CET onglet est noté : écrire la case de
+  // la version 4 la remplace ensuite par une case de version 3 VIDE qui
+  // porte l'époque de la version 4 (mise de côté une fois sous « <clé>:v3 »)
+  // — sauf si un onglet de version 3 l'a changée depuis (elle sera relue au
+  // prochain chargement). 2e relecture Codex (13/12/2026) : la case n'est
+  // plus retirée, un onglet de version 3 qui efface repartait de l'époque 0
+  // et son effacement se perdait ; il lit maintenant l'époque juste et
+  // efface au-dessus.
+  const anciennesRelues = new Map();
+  function caseTenue(epoque) {
+    return JSON.stringify({version: VERSION_SANS_RATES, epoque, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}});
+  }
+  // Les copies mises de côté d'une case (versions 1 à 3).
+  function retirerCopies(stockage, cle) {
+    [1, 2, 3].forEach(v => stockage.removeItem(cle + ":v" + v));
+  }
+  // 3e relecture Codex (13/12/2026) : les copies mises de côté d'une époque
+  // plus ancienne que la case qu'on écrit ont été effacées depuis (par un
+  // onglet de version 3, ou un « Revenir à… ») — elles partent aussi.
+  function retirerCopiesDepassees(stockage, cle, epoque) {
+    [1, 2, 3].forEach(v => {
+      const brut = stockage.getItem(cle + ":v" + v);
+      if (brut === null) return;
+      let lu = null;
+      try { lu = JSON.parse(brut); } catch (_) { lu = null; }
+      const sienne = lu && typeof lu === "object" && Number.isInteger(lu.epoque) && lu.epoque >= 0 ? lu.epoque : 0;
+      if (sienne < epoque) stockage.removeItem(cle + ":v" + v);
+    });
+  }
+  function caseAncienne(stockage, code) {
+    const cle = cleStockage(code, stockage, CLE_STOCKAGE_3);
+    const brut = stockage.getItem(cle);
+    if (!brut) return null;
+    let lu = null;
+    try { lu = JSON.parse(brut); } catch (_) { return null; }
+    if (!lu || typeof lu !== "object" || (lu.version !== VERSION_SANS_RATES && lu.version !== VERSION)) return null;
+    return {cle, brut, parcours: normaliser(lu)};
   }
 
   // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
@@ -1235,7 +1621,11 @@
       if (!stockage) return creer();
       if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
       const brut = stockage.getItem(cleStockage(code, stockage));
-      return normaliser(brut ? JSON.parse(brut) : null);
+      const ici = brut ? normaliser(JSON.parse(brut)) : null;
+      const ancienne = caseAncienne(stockage, code);
+      if (!ancienne) return ici || creer();
+      anciennesRelues.set(ancienne.cle, ancienne.brut);
+      return ici ? fusionner(ici, ancienne.parcours) : ancienne.parcours;
     } catch (e) {
       return creer();
     }
@@ -1271,8 +1661,21 @@
           if (stockage.getItem(cleAncienne) === null) stockage.setItem(cleAncienne, brut);
         }
       }
+      // (Correctif après Codex, bloquant 2 : la case de la version 3 compte
+      // aussi — un effacement fait par un onglet de version 3, époque plus
+      // haute, n'est plus réécrit par un onglet de version 4.)
+      const ancienne = caseAncienne(stockage, code);
+      if (ancienne && ancienne.parcours.epoque > normaliser(parcours).epoque) return false;
       const range = normaliser(parcours);
       stockage.setItem(cle, JSON.stringify(range));
+      if (ancienne && anciennesRelues.get(ancienne.cle) === ancienne.brut) {
+        if (stockage.getItem(ancienne.cle + ":v3") === null) stockage.setItem(ancienne.cle + ":v3", ancienne.brut);
+        const tenue = caseTenue(range.epoque);
+        stockage.setItem(ancienne.cle, tenue);
+        anciennesRelues.set(ancienne.cle, tenue);
+      }
+      retirerCopiesDepassees(stockage, cle, range.epoque);
+      retirerCopiesDepassees(stockage, cleStockage(code, stockage, CLE_STOCKAGE_3), range.epoque);
       return range;
     } catch (e) {
       return false;
@@ -1288,13 +1691,27 @@
   function effacer(stockage, code) {
     try {
       if (codeValide(normaliserCode(code || ""))) {
-        if (stockage) stockage.removeItem(cleStockage(code, stockage));
+        if (stockage) {
+          stockage.removeItem(cleStockage(code, stockage));
+          stockage.removeItem(cleStockage(code, stockage, CLE_STOCKAGE_3));
+          retirerCopies(stockage, cleStockage(code, stockage));
+          retirerCopies(stockage, cleStockage(code, stockage, CLE_STOCKAGE_3));
+        }
         return creer();
       }
       const avantEffacer = charger(stockage, "");
       const p = creer();
       p.epoque = Math.min(ORDRE_MAX, avantEffacer.epoque + 1);
-      if (stockage) stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
+      if (stockage) {
+        stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
+        // (2e relecture Codex : la case de la version 3 garde l'époque —
+        // vide —, et les copies mises de côté partent avec l'historique.)
+        const tenue = caseTenue(p.epoque);
+        stockage.setItem(CLE_STOCKAGE_3, tenue);
+        anciennesRelues.set(CLE_STOCKAGE_3, tenue);
+        retirerCopies(stockage, CLE_STOCKAGE);
+        retirerCopies(stockage, CLE_STOCKAGE_3);
+      }
       return p;
     } catch (e) {
       return creer();
@@ -1402,6 +1819,9 @@
         if (!sync.maj || maintenant - sync.maj <= duree || sync.dirty) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_3 + ":" + empreinte);
+        retirerCopies(stockage, CLE_STOCKAGE + ":" + empreinte);
+        retirerCopies(stockage, CLE_STOCKAGE_3 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -2125,6 +2545,7 @@
     VERSION,
     APPLI,
     CLE_STOCKAGE,
+    CLE_STOCKAGE_3,
     CODES,
     RANG,
     SEUILS,
@@ -2141,9 +2562,24 @@
     idLibre,
     noterSeance,
     seanceDeId,
+    // lot F : les réponses fausses
+    RATES,
+    MORCEAUX,
+    MORCEAUX_2,
+    noterRate,
+    rates: parcours => ratesDe(normaliser(parcours)),
+    // (Un parcours, ou la liste déjà lue par rates() — la page du
+    // professeur lui donne la liste qu'elle montre, sans les jours à venir.)
+    ceQuIlRate: x => ceQuIlRate(Array.isArray(x) ? x : ratesDe(normaliser(x))),
+    enMorceaux,
+    estDecalage,
+    grandeurDe,
     secondesDuJour,
     listes: parcours => listes(normaliser(parcours)),
     etoileDe: (parcours, code) => etoileDe(normaliser(parcours), code),
+    // (2e relecture Codex du lot F : les 63 étoiles en une seule relecture du
+    // parcours, pour Ma classe.)
+    etoilesDe: parcours => { const p = normaliser(parcours); return Object.fromEntries(CODES.map(c => [c, etoileDe(p, c)])); },
     estTenue: (parcours, code) => estTenue(normaliser(parcours), code),
     etatsDeLaLigne,
     etoileSuivante,

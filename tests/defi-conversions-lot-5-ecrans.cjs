@@ -8,7 +8,9 @@
 //     ligne ;
 //  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
 //     haut de la carte, « ← Mon espace », les étoiles du serveur sur la
-//     carte ; un geste part au serveur, en version 3, et se relit.
+//     carte ; un geste part au serveur, en version 4, et se relit ; une
+//     réponse fausse (« Je ne sais pas » à « Je tente ») part dans `rates`
+//     (lot F du 12/12/2026).
 // Aucune erreur de page, rien ne sort sur le côté.
 //
 // Hors CI : ni « npm run verifier » ni « node --test » ne lancent ce fichier.
@@ -81,6 +83,21 @@ ETATS.Bryan = (() => {
   [-40, -33, -30, -26, -19, -12, -9, -8, -5, -2].forEach((d, i) => {
     p = P.noterSeance(p, {id: 5000 + i, posees: 8, justes: 6, tentes: 1, reussis: d === -30 ? 1 : 0, lecons: 1, gagnees: d === -30 ? 1 : 0, perdues: d === -2 ? 1 : 0, secondes: 420 + 60 * i}, jour(d)).parcours;
   });
+  // (Lot F du 12/12/2026 : ses réponses fausses, comme l'appli les note —
+  // des décalages de virgule sur les longueurs, un « Je ne sais pas », un
+  // problème sans son énoncé, une étoile à relier.)
+  const fausses = [
+    [-9, {code: "C1", activite: "tente", texte: "7 dm = … cm", donnee: "7 cm", attendue: "70 cm"}],
+    [-5, {code: "P1", activite: "apprends", texte: "1 m = … dm", donnee: "100 dm", attendue: "10 dm"}],
+    [-5, {code: "P1", activite: "apprends", texte: "1 L = … cL", jnsp: true, attendue: "100 cL"}],
+    [-2, {code: "C1", activite: "retour", texte: "6 cm = … mm", donnee: "600 mm", attendue: "60 mm"}],
+    [-2, {code: "C1", activite: "retour", texte: "1 L = … dL", donnee: "100 dL", attendue: "10 dL"}],
+    [-1, {code: "P1", activite: "tente", texte: "1 kg = … g", donnee: "100 g", attendue: "1000 g"}],
+    [-1, {code: "P1", activite: "tente", texte: "1 m = … cm", donnee: "10 cm", attendue: "100 cm"}],
+    [-1, {code: "Q1", activite: "tente", texte: "Un ruban mesure 2 m. Lina en coupe 70 cm. Quelle longueur de ruban reste-t-il ?", donnee: "68 cm", attendue: "130 cm"}],
+    [-1, {code: "R1", activite: "entraine", texte: "", donnee: "", attendue: ""}]
+  ];
+  fausses.forEach(([d, r], i) => { p = P.noterRate(p, r, jour(d), {tirage: 700 + i}); });
   return P.pourServeur(p);
 })();
 const SANS_RIEN = ["Camille"];
@@ -117,7 +134,7 @@ async function demarrer() {
   const prenoms = [...Object.keys(ETATS), ...SANS_RIEN];
   const ajoutes = (await api({action: "eleves.ajouter", classe_id: classe, nombre: prenoms.length}, jeton)).eleves.sort((a, b) => a.id - b.id);
   for (let i = 0; i < prenoms.length; i += 1) await api({action: "eleves.nommer", eleve_id: ajoutes[i].id, prenom: prenoms[i], initiale: ""}, jeton);
-  // Les parcours, écrits par l'API élève (comme l'appli), en version 3.
+  // Les parcours, écrits par l'API élève (comme l'appli), en version 4.
   for (let i = 0; i < Object.keys(ETATS).length; i += 1) {
     const r = await (await fetch(url + "/api/parcours.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: ajoutes[i].code, appli: "defi-conversions", parcours: ETATS[prenoms[i]], base_revision: 0})})).json();
     assert.ok(r.ok, `parcours de ${prenoms[i]} : ${JSON.stringify(r)}`);
@@ -216,6 +233,9 @@ async function detourner(page, url, journal) {
       m.ficheBryanLarge = await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; });
       m.ficheProjeter = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .cv-fe-alerte a.cv-projeter")].map(a => a.getAttribute("href")));
       m.ficheBryanAvant = await page.evaluate(() => { const d = document.querySelector("#fe-contenu .cv-fe-avant"); return d ? d.open : null; });
+      // Lot F : « Ses erreurs », et chaque ligne d'erreur tient dans la fiche.
+      m.ficheErreurs = await page.evaluate(() => { const b = document.querySelector("#fe-contenu .cv-fe-erreurs"); return b ? b.innerText.replace(/\u00a0|\u202f/g, " ") : ""; });
+      m.ficheErreursLarge = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("#fe-contenu .cv-fe-erreurs li, #fe-contenu .cv-fe-derniere")].map(x => x.scrollWidth - x.clientWidth)));
       if (SORTIE) {
         await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan.png`)});
         // La fiche entière, sur une seule image (pour la relire).
@@ -309,7 +329,20 @@ async function detourner(page, url, journal) {
       await appli.waitForTimeout(300);
       await appli.getByRole("button", {name: "J'apprends"}).click();
       await appli.waitForTimeout(2500);
-      m.envois = envois.map(c => (c.lire ? {lire: true, version: c.version} : {base_revision: c.base_revision, version: c.parcours && c.parcours.version}));
+      // Lot F : une réponse fausse — « Je ne sais pas » à « Je tente » — part
+      // au serveur dans `rates`.
+      await appli.reload();
+      await appli.waitForFunction(() => { const r = document.getElementById("suivi-repere"); return r && !r.hidden && /Lou/.test(r.textContent); }, null, {timeout: 30000});
+      await appli.waitForTimeout(800);
+      await appli.click(".ce-case.aGagner");
+      await appli.waitForTimeout(300);
+      await appli.getByRole("button", {name: "Je tente"}).click();
+      await appli.waitForTimeout(600);
+      m.ratesAvant = Math.max(0, ...envois.filter(c => !c.lire && c.parcours && c.parcours.rates).map(c => Object.keys(c.parcours.rates).length));
+      await appli.getByRole("button", {name: "Je ne sais pas"}).click();
+      await appli.waitForTimeout(2500);
+      m.envois = envois.map(c => (c.lire ? {lire: true, version: c.version} : {base_revision: c.base_revision, version: c.parcours && c.parcours.version,
+        rates: c.parcours && c.parcours.rates ? Object.keys(c.parcours.rates).length : 0}));
       await ctx3.close();
     }
   } finally {
@@ -352,6 +385,16 @@ async function detourner(page, url, journal) {
     assert.ok(m.ficheProjeter.length === 2 && /\?prof=1&etoile=P1$/.test(m.ficheProjeter[0]) && /etoile=C1$/.test(m.ficheProjeter[1]), `${format} : « Projeter » sur chaque carte (${m.ficheProjeter})`);
     assert.equal(m.ficheBryanAvant, false, `${format} : les jours d'avant sont repliés`);
     assert.ok(m.ficheBryanLarge <= 0, `${format} : rien ne sort de la fiche sur le côté (${m.ficheBryanLarge})`);
+    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*Dernière erreur : 1 m = … cm · a répondu 10 cm · bonne réponse 100 cm/, `${format} : Bryan, la dernière erreur de l'étoile qui bloque`);
+    assert.match(m.ficheErreurs, /Ses erreurs\s*· 9 réponses fausses depuis le/, `${format} : Bryan, « Ses erreurs »`);
+    assert.match(m.ficheErreurs, /Surtout : les longueurs : 5 sur 8, puis les contenances \(2\)\./, `${format} : Bryan, surtout les longueurs`);
+    assert.match(m.ficheErreurs, /Décalage de virgule : 6 réponses sur 7 valent la bonne/, `${format} : Bryan, les décalages de virgule`);
+    assert.match(m.ficheErreurs, /Étoiles : Les relations des bases \(4\) · Vers une unité plus petite \(3\)/, `${format} : Bryan, les étoiles`);
+    assert.match(m.ficheErreurs, /une question de l’étoile · a répondu 68 cm · bonne réponse 130 cm/, `${format} : Bryan, le problème sans son énoncé`);
+    assert.match(m.ficheErreurs, /« Je ne sais pas » · bonne réponse 100 cL/, `${format} : Bryan, « Je ne sais pas »`);
+    assert.match(m.ficheErreurs, /une question à relier, ranger ou cocher · réponse fausse/, `${format} : Bryan, une question à relier`);
+    assert.match(m.ficheErreurs, /1 kg = … g · a répondu 100 g · bonne réponse 1 000 g/, `${format} : les milliers groupés`);
+    assert.ok(m.ficheErreursLarge <= 0, `${format} : chaque erreur tient dans la fiche (${m.ficheErreursLarge})`);
     assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
     assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
@@ -367,8 +410,11 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.adresse, /#b=/, `${format} : le billet a quitté l'adresse`);
     assert.equal(m.gagnees, 2, `${format} : les 2 étoiles de Lou, lues au serveur`);
     assert.ok(!m.cles.includes(m.codeLou), `${format} : aucune clé ne dit le code`);
-    assert.ok(m.envois.some(e => e.lire && e.version === 3), `${format} : la lecture dit la version 3`);
-    assert.ok(m.envois.some(e => e.version === 3 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 3 (${JSON.stringify(m.envois)})`);
+    assert.ok(m.envois.some(e => e.lire && e.version === 4), `${format} : la lecture dit la version 4`);
+    assert.ok(m.envois.some(e => e.version === 4 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 4 (${JSON.stringify(m.envois)})`);
+    // Lou garde ses erreurs d'une taille d'écran à l'autre : l'envoi en
+    // porte une de plus que la lecture d'avant.
+    assert.ok(m.envois.some(e => e.version === 4 && e.rates === m.ratesAvant + 1), `${format} : « Je ne sais pas » est parti dans les réponses fausses (avant ${m.ratesAvant} ; ${JSON.stringify(m.envois)})`);
   }
   console.log(`Défi conversions, lot 5 : recette des écrans réussie (${MOTEUR}, ${FORMATS.map(f => f[0]).join(", ")}).`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -245,10 +245,14 @@ async function glisserPoignee(page, cible) {
 
 // ------------------------------------------------------------------
 // Lot 3 de la reprise (05/12/2026) : la carte chez l'élève.
-const CLE = "mathsgo-defi-conversions-parcours";
+// (Correctif après Codex du lot F : la version 4 a sa case ; les parcours
+// posés au départ vont dans celle de la version 3, relue par la page.)
+const CLE = P.CLE_STOCKAGE;
 const E = P.E;
 async function stocke(page) {
-  return page.evaluate(cle => JSON.parse(localStorage.getItem(cle)), CLE);
+  // (Rien encore écrit par la page : la case posée au départ, celle de la
+  // version 3.)
+  return page.evaluate(([cle, ancienne]) => JSON.parse(localStorage.getItem(cle) || localStorage.getItem(ancienne)), [CLE, P.CLE_STOCKAGE_3]);
 }
 // Toucher une étoile de la carte (son panneau s'ouvre).
 async function toucherEtoile(page, code) {
@@ -326,7 +330,8 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, pas encore`);
   await capture(page, taille, "05-pas-encore");
   let s = await stocke(page);
-  assert.equal(s.version, 3);
+  assert.equal(s.version, 4);
+  assert.equal(Object.keys(s.rates).length, 2, "lot F : la réponse fausse et « Je ne sais pas » sont gardées");
   assert.equal(s.etoiles.R1[E.boite], 0);
   assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
   // J'apprends : On te montre (un temps par repère), la liste, À toi.
@@ -685,7 +690,8 @@ async function scenarioEssai(navigateur, base, taille) {
   await bouton(page, "Continuer");
   // Les onze repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur12");
-  assert.deepEqual(await page.evaluate(cle => JSON.parse(localStorage.getItem(cle)), CLE), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
+  assert.deepEqual(await stocke(page), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
+  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), null, `${ou} : le mode essai n'écrit aucune case`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
   await page.locator(".bessai").getByText("Recommencer").click();
