@@ -1576,10 +1576,21 @@
 
   // La case de la version 3 (son contenu tel quel, et son parcours relu), ou
   // null. Ce qui en a été relu par CET onglet est noté : écrire la case de
-  // la version 4 la retire ensuite, mise de côté sous « <clé>:v3 » — sauf si
-  // un onglet de version 3 l'a changée depuis (elle sera relue au prochain
-  // chargement).
+  // la version 4 la remplace ensuite par une case de version 3 VIDE qui
+  // porte l'époque de la version 4 (mise de côté une fois sous « <clé>:v3 »)
+  // — sauf si un onglet de version 3 l'a changée depuis (elle sera relue au
+  // prochain chargement). 2e relecture Codex (13/12/2026) : la case n'est
+  // plus retirée, un onglet de version 3 qui efface repartait de l'époque 0
+  // et son effacement se perdait ; il lit maintenant l'époque juste et
+  // efface au-dessus.
   const anciennesRelues = new Map();
+  function caseTenue(epoque) {
+    return JSON.stringify({version: VERSION_SANS_RATES, epoque, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}});
+  }
+  // Les copies mises de côté d'une case (versions 1 à 3).
+  function retirerCopies(stockage, cle) {
+    [1, 2, 3].forEach(v => stockage.removeItem(cle + ":v" + v));
+  }
   function caseAncienne(stockage, code) {
     const cle = cleStockage(code, stockage, CLE_STOCKAGE_3);
     const brut = stockage.getItem(cle);
@@ -1646,8 +1657,9 @@
       stockage.setItem(cle, JSON.stringify(range));
       if (ancienne && anciennesRelues.get(ancienne.cle) === ancienne.brut) {
         if (stockage.getItem(ancienne.cle + ":v3") === null) stockage.setItem(ancienne.cle + ":v3", ancienne.brut);
-        stockage.removeItem(ancienne.cle);
-        anciennesRelues.delete(ancienne.cle);
+        const tenue = caseTenue(range.epoque);
+        stockage.setItem(ancienne.cle, tenue);
+        anciennesRelues.set(ancienne.cle, tenue);
       }
       return range;
     } catch (e) {
@@ -1667,6 +1679,8 @@
         if (stockage) {
           stockage.removeItem(cleStockage(code, stockage));
           stockage.removeItem(cleStockage(code, stockage, CLE_STOCKAGE_3));
+          retirerCopies(stockage, cleStockage(code, stockage));
+          retirerCopies(stockage, cleStockage(code, stockage, CLE_STOCKAGE_3));
         }
         return creer();
       }
@@ -1675,8 +1689,13 @@
       p.epoque = Math.min(ORDRE_MAX, avantEffacer.epoque + 1);
       if (stockage) {
         stockage.setItem(CLE_STOCKAGE, JSON.stringify(p));
-        stockage.removeItem(CLE_STOCKAGE_3);
-        anciennesRelues.delete(CLE_STOCKAGE_3);
+        // (2e relecture Codex : la case de la version 3 garde l'époque —
+        // vide —, et les copies mises de côté partent avec l'historique.)
+        const tenue = caseTenue(p.epoque);
+        stockage.setItem(CLE_STOCKAGE_3, tenue);
+        anciennesRelues.set(CLE_STOCKAGE_3, tenue);
+        retirerCopies(stockage, CLE_STOCKAGE);
+        retirerCopies(stockage, CLE_STOCKAGE_3);
       }
       return p;
     } catch (e) {
@@ -1786,6 +1805,8 @@
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
         stockage.removeItem(CLE_STOCKAGE_3 + ":" + empreinte);
+        retirerCopies(stockage, CLE_STOCKAGE + ":" + empreinte);
+        retirerCopies(stockage, CLE_STOCKAGE_3 + ":" + empreinte);
         retirees += 1;
       });
     } catch (_) {}
@@ -2541,6 +2562,9 @@
     secondesDuJour,
     listes: parcours => listes(normaliser(parcours)),
     etoileDe: (parcours, code) => etoileDe(normaliser(parcours), code),
+    // (2e relecture Codex du lot F : les 63 étoiles en une seule relecture du
+    // parcours, pour Ma classe.)
+    etoilesDe: parcours => { const p = normaliser(parcours); return Object.fromEntries(CODES.map(c => [c, etoileDe(p, c)])); },
     estTenue: (parcours, code) => estTenue(normaliser(parcours), code),
     etatsDeLaLigne,
     etoileSuivante,

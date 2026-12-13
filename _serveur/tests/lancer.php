@@ -11658,6 +11658,10 @@ verifier("defi-conversions — correctif après Codex du lot F : une réponse fa
     $mauvaise = $une; $mauvaise[2] = 64;                             // une 64e étoile
     $sale->rates->{'96'} = $mauvaise;
     $sale->rates->{'97'} = (object)['a' => 1];                       // un objet
+    $mauvaise = $une; array_splice($mauvaise, 6, 0, ['x']);          // 22 valeurs dont un texte (2e relecture
+    $sale->rates->{'98'} = $mauvaise;                                // Codex : jugée AVANT le nettoyage)
+    $mauvaise = $une; array_splice($mauvaise, 6, 0, [[1, 2]]);       // une liste glissée dedans
+    $sale->rates->{'99'} = $mauvaise;
     $obtenu = filtrer_progression('defi-conversions', $sale);
     egal(array_keys($bonnes), array_keys(get_object_vars($obtenu->rates)), 'seules les vraies réponses fausses restent, à leur place');
     egal(json_encode($propre->rates), json_encode($obtenu->rates), 'intactes');

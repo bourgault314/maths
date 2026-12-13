@@ -325,7 +325,7 @@ function filtrer_progression(string $appli, object $donnees): stdClass
     }
     // Puis, pour une appli qui les déclare, ses rangées à places numérotées.
     $rangees = CATALOGUE_APPLIS[$appli]['rangees'] ?? null;
-    if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees);
+    if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees, $donnees);
     return $propre;
 }
 
@@ -336,13 +336,16 @@ function filtrer_progression(string $appli, object $donnees): stdClass
 // valeur sort de ses bornes (ou de la liste permise de sa colonne), est
 // RETIRÉE entière ; les autres restent à leur place. Le moteur relit ensuite
 // chaque rangée et écarte celle qu'il n'aurait pas écrite lui-même.
+// 2e relecture Codex (13/12/2026) : la forme se juge sur la rangée REÇUE
+// ($brut), pas sur celle que le filtre générique a déjà nettoyée (il retire
+// une valeur et resserre la liste : les colonnes glissaient).
 //   'rangees' => ['rates' => ['places' => 100, 'bornes' => [[min, max], …],
 //                             'valeurs' => [colonne => [permises…]]]]
-function rangees_conformes(stdClass $propre, array $rangees): stdClass
+function rangees_conformes(stdClass $propre, array $rangees, object $brut): stdClass
 {
     foreach ($rangees as $cle => $forme) {
         if (!property_exists($propre, $cle)) continue;
-        $objet = $propre->{$cle};
+        $objet = property_exists($brut, $cle) ? $brut->{$cle} : null;
         if (!is_object($objet)) { unset($propre->{$cle}); continue; }
         $places = (int)($forme['places'] ?? 0);
         $bornes = is_array($forme['bornes'] ?? null) ? $forme['bornes'] : [];

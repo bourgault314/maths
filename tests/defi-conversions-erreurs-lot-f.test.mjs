@@ -280,7 +280,7 @@ test("correctif Codex, bloquant 2 : la version 4 a sa case ; un onglet de versio
   assert.equal(onglet4.ceintures[0], "2026-12-01", "la case de la version 3 relue");
   onglet4 = P.noterRate(onglet4, erreur("C1"), J, {tirage: 11});
   assert.ok(P.sauver(st, onglet4));
-  assert.equal(st.getItem(P.CLE_STOCKAGE_3), null, "relue puis retirée…");
+  assert.equal(JSON.parse(st.getItem(P.CLE_STOCKAGE_3)).ceintures[0], null, "relue puis vidée (elle garde l'époque)…");
   assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "…mise de côté une fois");
   // L'ancien onglet (version 3) joue encore : il écrit dans SA case (une
   // deuxième ceinture, gagnée là).
@@ -292,6 +292,60 @@ test("correctif Codex, bloquant 2 : la version 4 a sa case ; un onglet de versio
   const relu = P.charger(st);
   assert.deepEqual(relu.ceintures.slice(0, 2), ["2026-12-01", J], "le geste de l'onglet de version 3");
   assert.equal(P.rates(relu)[0].etoile, "C1", "l'erreur de l'onglet de version 4");
+});
+
+test("2e relecture Codex : un onglet de version 3 qui efface après la migration lit l'époque juste", () => {
+  const st = memoire();
+  const caseV3 = plus => JSON.stringify(Object.assign({version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}}, plus));
+  // Le cas de Codex : un premier effacement en version 3 (époque 1), puis
+  // une ceinture gagnée.
+  st.setItem(P.CLE_STOCKAGE_3, caseV3({epoque: 1, ceintures: [J, null, null, null, null, null]}));
+  const onglet4 = P.charger(st);
+  assert.equal(onglet4.epoque, 1);
+  assert.ok(P.sauver(st, onglet4));
+  // La case de la version 3 reste, vide, à l'époque de la version 4.
+  const tenue = JSON.parse(st.getItem(P.CLE_STOCKAGE_3));
+  assert.deepEqual([tenue.version, tenue.epoque, tenue.ceintures[0]], [3, 1, null]);
+  assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "la copie d'avant, mise de côté");
+  // L'ancien onglet efface encore : il lit l'époque 1 de sa case et écrit 2
+  // (ce que fait le moteur de la version 3 : l'époque de sa case + 1).
+  st.setItem(P.CLE_STOCKAGE_3, caseV3({epoque: JSON.parse(st.getItem(P.CLE_STOCKAGE_3)).epoque + 1}));
+  assert.equal(P.sauver(st, onglet4), false, "l'onglet de version 4 ne réécrit pas par-dessus");
+  const relu = P.charger(st);
+  assert.equal(relu.epoque, 2);
+  assert.equal(relu.ceintures[0], null, "l'effacement tient");
+  // Relu sans changement, la case de la version 3 ne refait rien revenir.
+  assert.ok(P.sauver(st, relu));
+  assert.equal(JSON.stringify(P.charger(st)), JSON.stringify(relu));
+});
+
+test("2e relecture Codex : effacer et purger retirent aussi les copies mises de côté", () => {
+  const st = memoire();
+  const caseV3 = plus => JSON.stringify(Object.assign({version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}}, plus));
+  st.setItem(P.CLE_STOCKAGE_3, caseV3({ceintures: [J, null, null, null, null, null]}));
+  assert.ok(P.sauver(st, P.charger(st)));
+  assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"));
+  P.effacer(st);
+  assert.equal(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), null, "plus de copie après « Effacer mon historique »");
+  assert.equal([...st.boite.values()].some(v => v.includes(J)), false, "plus rien de l'historique nulle part");
+  // Sous un code, la purge (90 jours sans ouvrir) : les deux cases et leurs copies.
+  const code = "ABCDEF";
+  const cle3 = P.cleStockage(code, st, P.CLE_STOCKAGE_3);
+  st.setItem(cle3, caseV3({ceintures: [J, J, null, null, null, null]}));
+  assert.ok(P.sauver(st, P.charger(st, code), code));
+  assert.ok(st.getItem(cle3 + ":v3"));
+  P.sauverSync(st, code, {maj: 1, dirty: false});
+  P.purger(st, {maintenant: 10 ** 13});
+  assert.equal(st.getItem(cle3 + ":v3"), null, "la copie part avec la purge");
+  assert.equal(st.getItem(P.cleStockage(code, st)), null);
+});
+
+test("2e relecture Codex : Ma classe lit les 63 étoiles en une fois", () => {
+  assert.match(prof, /const lues = typeof CONV\.etoilesDe === "function" \? CONV\.etoilesDe\(parcours\) : null;/);
+  const p = jouer(P.creer(), 100, 5);
+  const toutes = P.etoilesDe(p);
+  assert.deepEqual(Object.keys(toutes), P.CODES);
+  P.CODES.forEach(c => assert.deepEqual(toutes[c], P.etoileDe(p, c)));
 });
 
 test("correctif Codex, bloquant 2 : un effacement fait par un onglet de version 3 n'est plus réécrit", () => {
@@ -309,7 +363,8 @@ test("correctif Codex, bloquant 2 : un effacement fait par un onglet de version 
   st.setItem(P.CLE_STOCKAGE_3, JSON.stringify({version: 3, epoque: 1, etoiles: {}, faits: {}, ceintures: [J, null, null, null, null, null], seances: {}}));
   const vide = P.effacer(st);
   assert.equal(vide.epoque, 2);
-  assert.equal(st.getItem(P.CLE_STOCKAGE_3), null);
+  assert.deepEqual(JSON.parse(st.getItem(P.CLE_STOCKAGE_3)), {version: 3, epoque: 2, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}},
+    "la case de la version 3 : vide, à la nouvelle époque");
   assert.equal(P.estVide(P.charger(st)), true);
 });
 

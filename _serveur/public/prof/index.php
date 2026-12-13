@@ -3285,9 +3285,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Correctif après Codex : un compteur ou une date que le moteur a dû
       // redresser (hors bornes, illisible) ne compte pas dans « Qui bloque ».
       const bruts = brut && typeof brut === "object" && brut.etoiles && typeof brut.etoiles === "object" ? brut.etoiles : {};
+      // (2e relecture Codex du lot F : les 63 étoiles lues en une fois.)
+      const lues = typeof CONV.etoilesDe === "function" ? CONV.etoilesDe(parcours) : null;
       CONV.CODES.forEach(code => {
         const cru = Object.prototype.hasOwnProperty.call(bruts, code) ? bruts[code] : null;
-        etoiles.set(code, etoileConv(CONV.etoileDe(parcours, code), douteuxConv(cru, parcours.etoiles[code] || null)));
+        etoiles.set(code, etoileConv(lues ? lues[code] : CONV.etoileDe(parcours, code), douteuxConv(cru, parcours.etoiles[code] || null)));
       });
       const lundi = lundiDuJour(aujourdhui);
       const semaine = (suivi.feliciter || []).filter(x => x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
