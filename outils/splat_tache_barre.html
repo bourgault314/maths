@@ -2884,7 +2884,10 @@ function createPageElement(chunk, isCorrectionPage, mirror) {
            de jetons cachés n'est écrit nulle part ; la tache est alors transparente (comme « tout se voit »),
            l'élève voit combien de jetons elle cache */
         let htmlContent = avecBande ? getSplatSvgBande(item, showVisualDots) : getSplatSvg(item, showVisualDots, hideVisualDotsUntilReveal);
-        if (hideDiagram && !isTBI && chercheTout(item)) {
+        /* Corrigé imprimé (13/12/2026, choix de Gwenaël) : la tache s'éclaircit et laisse voir les jetons
+           qu'elle cachait, comme au dévoilement à l'écran et comme les corrigés du monde 2 : l'élève peut
+           compter pour vérifier. Jusqu'ici (lot K1, 20/09/2026), la tache restait noire. */
+        if ((hideDiagram && !isTBI && chercheTout(item)) || (isCorrectionPage && !isTBI)) {
             const vue = Object.assign({}, item, { tacheClaire: true });
             htmlContent = avecBande ? getSplatSvgBande(vue, showVisualDots) : getSplatSvg(vue, showVisualDots, hideVisualDotsUntilReveal);
         }

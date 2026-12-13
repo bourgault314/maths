@@ -489,8 +489,9 @@ JS_QR = """([qr, lib, gabarit]) => {
 
 # ---------------------------------------------------------------------------
 # LIVRET DE CORRECTION. Avec correction=1&rv=0, l'outil rend deux pages par fiche :
-# l'énoncé, puis sa correction (mêmes cartes, schémas remplis ; la tache reste noire,
-# comme dans la correction que l'outil imprime — décision du 20/09/2026). La page de
+# l'énoncé, puis sa correction (mêmes cartes, schémas remplis ; la tache s'éclaircit et
+# laisse voir les jetons cachés, comme la correction que l'outil imprime — choix de Gwenaël
+# du 13/12/2026 ; du 20/09 au 13/12/2026, elle restait noire). La page de
 # correction de l'outil n'a PAS de cadre de consigne : ses cartes démarreraient 29,5 mm
 # plus haut et seraient 7 mm plus grandes. On y remet donc le cadre de l'énoncé (même
 # hauteur, puisque la boîte du QR garde sa taille) : chaque carte tombe exactement à la
