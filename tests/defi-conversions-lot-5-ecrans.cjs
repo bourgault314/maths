@@ -71,6 +71,14 @@ const ETATS = {
   // long, qui ne doit pas cacher les cases au téléphone.)
   "Marie-Charlotte Eugénie": [1, 2].reduce(p => P.noterTenteRate(p, "P1", jour(-1)), eleve(jaune.slice(0, 2), -3))
 };
+// (Lot « les étoiles du jour », 13/12/2026 : Marie-Charlotte s'est aussi
+// trompée sur « Les relations des bases » — avec Bryan, 2 élèves : l'étoile
+// entre dans « Les erreurs qui reviennent » d'« À reprendre en classe ».)
+ETATS["Marie-Charlotte Eugénie"] = (() => {
+  let p = P.normaliser(ETATS["Marie-Charlotte Eugénie"]);
+  p = P.noterRate(p, {code: "P1", activite: "tente", texte: "1 m = … dm", donnee: "100 dm", attendue: "10 dm"}, jour(-1), {tirage: 900});
+  return P.pourServeur(p);
+})();
 // (Lot B du 12/12/2026, la fiche de l'élève : Bryan a aussi gagné puis
 // perdu « Vers une unité plus petite » — partie une fois, elle se regagne —
 // et travaille depuis six semaines : des séances avant les 14 derniers
@@ -367,6 +375,9 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.bloque, /Rania|Noé|Lou|Inès|Camille/, `${format} : les autres ne bloquent pas`);
     assert.match(m.tableau, /Bryan\s+!?\s*2 sur 10/, `${format} : la ligne de Bryan`);
     assert.match(m.reprendre.texte, /Les relations des bases[\s\S]*2 élèves[\s\S]*Projeter/, `${format} : À reprendre en classe, 2 élèves et Projeter`);
+    // (Lot « les étoiles du jour » : les erreurs qui reviennent, avec un exemple sans prénom.)
+    assert.match(m.reprendre.texte, /Les erreurs qui reviennent · les 14 derniers jours[\s\S]*Les relations des bases[\s\S]*erreurs[\s\S]*[23] élèves[\s\S]*Exemple : 1 m = … (dm|cm) · a répondu[\s\S]*Les étoiles où plusieurs élèves bloquent/, `${format} : À reprendre en classe, les erreurs qui reviennent`);
+    assert.doesNotMatch(m.reprendre.texte.split("Les étoiles où plusieurs")[0], /Bryan|Marie/, `${format} : l'exemple ne dit aucun prénom`);
     assert.match(m.reprendre.href, /defi_conversions\.html\?prof=1&etoile=P1$/, `${format} : Projeter ouvre l'étoile en mode professeur`);
     assert.ok(m.colonneNom.nom <= m.colonneNom.zone / 2, `${format} : un prénom long ne cache pas les cases (${JSON.stringify(m.colonneNom)})`);
     assert.ok(m.colonneNom.texte <= m.colonneNom.premiereCase, `${format} : le prénom long reste avant la première case (${JSON.stringify(m.colonneNom)})`);
@@ -396,6 +407,8 @@ async function detourner(page, url, journal) {
     assert.match(m.ficheErreurs, /1 kg = … g · a répondu 100 g · bonne réponse 1 000 g/, `${format} : les milliers groupés`);
     assert.ok(m.ficheErreursLarge <= 0, `${format} : chaque erreur tient dans la fiche (${m.ficheErreursLarge})`);
     assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);
+    // (Lot « les étoiles du jour » : sous chaque jour, les étoiles par leur nom.)
+    assert.match(m.ficheBryan, /Ses 14 derniers jours[\s\S]*Les relations des bases \(\d erreurs?\)[\s\S]*Sous chaque jour, les étoiles/, `${format} : Bryan, les étoiles de chaque jour`);
     assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
     assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
     assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);
