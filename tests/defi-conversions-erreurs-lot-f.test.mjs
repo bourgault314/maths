@@ -307,6 +307,7 @@ test("2e relecture Codex : un onglet de version 3 qui efface après la migration
   const tenue = JSON.parse(st.getItem(P.CLE_STOCKAGE_3));
   assert.deepEqual([tenue.version, tenue.epoque, tenue.ceintures[0]], [3, 1, null]);
   assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "la copie d'avant, mise de côté");
+  assert.ok(P.sauver(st, onglet4) && st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "à la même époque, la copie reste");
   // L'ancien onglet efface encore : il lit l'époque 1 de sa case et écrit 2
   // (ce que fait le moteur de la version 3 : l'époque de sa case + 1).
   st.setItem(P.CLE_STOCKAGE_3, caseV3({epoque: JSON.parse(st.getItem(P.CLE_STOCKAGE_3)).epoque + 1}));
@@ -314,8 +315,13 @@ test("2e relecture Codex : un onglet de version 3 qui efface après la migration
   const relu = P.charger(st);
   assert.equal(relu.epoque, 2);
   assert.equal(relu.ceintures[0], null, "l'effacement tient");
+  // 3e relecture Codex : la version 4 enregistre cet effacement ; la copie
+  // de la migration (R1… à l'époque 1) part avec.
+  assert.ok(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), "encore là avant la sauvegarde");
   // Relu sans changement, la case de la version 3 ne refait rien revenir.
   assert.ok(P.sauver(st, relu));
+  assert.equal(st.getItem(P.CLE_STOCKAGE_3 + ":v3"), null, "la copie d'une époque effacée est retirée");
+  assert.equal([...st.boite.values()].some(v => v.includes(J)), false, "plus rien de l'historique effacé nulle part");
   assert.equal(JSON.stringify(P.charger(st)), JSON.stringify(relu));
 });
 

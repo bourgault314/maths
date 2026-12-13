@@ -1591,6 +1591,19 @@
   function retirerCopies(stockage, cle) {
     [1, 2, 3].forEach(v => stockage.removeItem(cle + ":v" + v));
   }
+  // 3e relecture Codex (13/12/2026) : les copies mises de côté d'une époque
+  // plus ancienne que la case qu'on écrit ont été effacées depuis (par un
+  // onglet de version 3, ou un « Revenir à… ») — elles partent aussi.
+  function retirerCopiesDepassees(stockage, cle, epoque) {
+    [1, 2, 3].forEach(v => {
+      const brut = stockage.getItem(cle + ":v" + v);
+      if (brut === null) return;
+      let lu = null;
+      try { lu = JSON.parse(brut); } catch (_) { lu = null; }
+      const sienne = lu && typeof lu === "object" && Number.isInteger(lu.epoque) && lu.epoque >= 0 ? lu.epoque : 0;
+      if (sienne < epoque) stockage.removeItem(cle + ":v" + v);
+    });
+  }
   function caseAncienne(stockage, code) {
     const cle = cleStockage(code, stockage, CLE_STOCKAGE_3);
     const brut = stockage.getItem(cle);
@@ -1661,6 +1674,8 @@
         stockage.setItem(ancienne.cle, tenue);
         anciennesRelues.set(ancienne.cle, tenue);
       }
+      retirerCopiesDepassees(stockage, cle, range.epoque);
+      retirerCopiesDepassees(stockage, cleStockage(code, stockage, CLE_STOCKAGE_3), range.epoque);
       return range;
     } catch (e) {
       return false;
