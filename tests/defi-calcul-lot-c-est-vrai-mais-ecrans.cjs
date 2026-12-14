@@ -73,8 +73,15 @@ const nombre = v => CORE.formaterNombre(Math.round(v * 1e9) / 1e9);
 // Les cases de la bonne réponse.
 const bonnes = c => (Array.isArray(c.attendus) ? c.attendus.map(nombre) : [String(CORE.ecrireReponse(c, c.reponse))]);
 const plusPetitPremier = n => { for (let d = 2; d <= n; d += 1) if (n % d === 0) return d; return n; };
-// Une égalité vraie qui n'a pas la forme demandée (null : pas pour ce calcul).
+// Une égalité vraie qui n'a pas la forme demandée (null : pas pour ce calcul,
+// ou qui ne se tape pas : une case prend au plus chiffresFraction chiffres ;
+// √150 = 5√6 n'a que « 1√150 », 150 ne rentre pas dans une case de 2 chiffres).
 function vraieAutre(c) {
+  const v = vraieAutreBrute(c);
+  const max = CORE.chiffresFraction(`${c.module}-${c.niveau}`);
+  return v && (v.length < 2 || v.every(x => String(x).replace(/\D/g, "").length <= max)) ? v : null;
+}
+function vraieAutreBrute(c) {
   const a = c.attendus;
   switch (c.module) {
     case "M11": return a[0] >= 1 ? [a[0] - 1, a[1] + c.donnees.d].map(nombre) : null;
