@@ -95,7 +95,7 @@ test("flèche retour vers la collection, en tête de la barre, sans libellé ni 
   assert.match(page, /<div id="barre-outils" class="flex flex-wrap items-center gap-2">/);
   assert.match(page, /#barre-outils a\.mathsgo-back \{ min-height: 38px; height: 38px;/);
   assert.match(page, /#barre-outils a\.mathsgo-back \.mathsgo-back-label \{ display: none; \}/);
-  assert.match(page, /<script defer src="\.\.\/\.\.\/assets\/js\/tool-parent-navigation\.js\?v=1"><\/script>/);
+  assert.match(page, /<script defer src="\.\.\/\.\.\/assets\/js\/tool-parent-navigation\.js\?v=2"><\/script>/);
 });
 
 test("plus de texte « Molette » sur le plateau, et pas de double-clic pour retourner une tuile", () => {

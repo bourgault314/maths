@@ -2047,3 +2047,9 @@ select { cursor: pointer; }
   .splat-universe-mark { grid-template-columns: 92px minmax(0, 1fr); padding: 6px 10px; }
   .splat-universe-mark picture { width: 92px; }
 }
+
+/* Audit croisé du 14/12/2026 : au téléphone, pendant une recherche, les deux bandeaux
+   (Automatismes, Évaluations) cèdent la place aux résultats ; ils restent sur ordinateur. */
+@media (max-width: 680px) {
+  body.catalogue-is-search .auto-features { display: none; }
+}
