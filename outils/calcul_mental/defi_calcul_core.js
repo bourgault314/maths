@@ -10600,7 +10600,12 @@
       {texte: calcul.texte, reponse: calcul.reponse, attendus: calcul.attendus, cases: calcul.cases, ecrite: calcul.ecrite, prerempli: String(q)}
     ].map(x => Object.freeze(x));
     const image = m11Image(calcul);
-    const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}));
+    // (Lot « le dessin se construit », planche 15b validée par Gwenaël le
+    // 12/12 : les questions du bas ne changent pas, le dessin se construit
+    // avec les réponses — la barre seule, puis ce que font les parts et le
+    // reste, puis les parts ; le reste tapé s'écrit aussi dans le dessin.
+    // Quand ça tombe juste, rien ne change.)
+    const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}, juste ? {} : {construit: true}));
     const dessins = juste ? [dessin(0), dessin(2)] : [dessin(0), dessin(1), dessin(2)];
     return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([...dessins, Object.freeze(Object.assign({}, image))]),
       premier: dessin(0), revele: Object.freeze(Object.assign({}, image))});
@@ -11990,8 +11995,16 @@
         {haut: Object.freeze([Object.freeze(Object.assign({de: 0, a: multiple, texte: `${multiple}/${d}`}, vert ? {trouve: true} : {}, cache ? {masque: true} : {})), ...(image.haut || [])])})));
       const aide = fracAide(vue);
       const image = fracImage(vue);
+      // (Lot « le dessin se construit », planche 15b validée par Gwenaël le
+      // 12/12 : la boîte du reste, dessous, n'apparaît qu'à la dernière
+      // étape — sa place gardée, le dessin ne bouge pas —, et le reste tapé s'y écrit ; l'entier trouvé s'écrit à côté
+      // du crochet, « 3/3 = 1 ».)
+      const sansBas = Object.assign({}, aide, aide.bas ? {bas: Object.freeze(Object.assign({}, aide.bas, {masque: true}))} : {});
+      const avecEgal = (dessinFait, egal) => Object.freeze(Object.assign({}, dessinFait,
+        {haut: Object.freeze(dessinFait.haut.map((h, i) => (i ? h : Object.freeze(Object.assign({}, h, {egal})))))}));
+      const dernier = Object.assign({}, aide, aide.bas ? {bas: Object.freeze(Object.assign({}, aide.bas, {miroir: 1}))} : {});
       return Object.freeze({etapes: Object.freeze(etapes),
-        dessins: Object.freeze([avecCrochet(aide, false, true), avecCrochet(aide, true), avecCrochet(aide, true), avecCrochet(image, false)]),
+        dessins: Object.freeze([avecCrochet(sansBas, false, true), avecCrochet(sansBas, true), avecEgal(avecCrochet(dernier, true), e), avecCrochet(image, false)]),
         premier: avecCrochet(aide, false), revele: avecCrochet(image, false)});
     }
     if (!f5Grande(calcul)) return null;
