@@ -111,7 +111,7 @@ a.${BACK_CLASS}.${BACK_CLASS}--compact .${BACK_CLASS}-label{display:none}
 a.${BACK_CLASS}.${BACK_CLASS}--dark{color:#eaf5ff;background:#1d2733;border-color:#3d4b5c}
 a.${BACK_CLASS}.${BACK_CLASS}--dark:hover{background:#2a3644}
 a.${BACK_CLASS}:focus-visible{outline:2px solid #0b67b2;outline-offset:2px}
-a.${BACK_CLASS} svg{width:20px !important;height:20px !important;min-height:0 !important;max-height:none !important;flex:0 0 auto;display:block}
+a.${BACK_CLASS} svg{width:20px;height:20px;flex:0 0 auto;display:block}
 a.${BACK_CLASS} .${BACK_CLASS}-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11em}
 a.${BACK_CLASS}[data-mathsgo-place="inflow"]{margin:10px;align-self:flex-start;width:fit-content}
 @media (max-width:430px){
