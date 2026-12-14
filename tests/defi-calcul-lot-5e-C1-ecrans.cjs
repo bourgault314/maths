@@ -186,7 +186,14 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
         await pause(s.p, 600);
         await photo(s.p, `${f}-${cle}-aide`);
         await tient(s.p, largeur, hauteur, "l'aide");
-        await repondre(s.p, c, fausse(c));
+        // (Lot « fractions une case à la fois » : le dénominateur commun se
+        // joue pas à pas ; les étapes d'avant justes, l'erreur à la dernière,
+        // où le dénominateur est déjà écrit.)
+        const etapes = (CORE.dessinAEtapesDe(c) || {etapes: []}).etapes;
+        for (const e of etapes.slice(0, -1)) { await taper(s.p, e.reponse); await valider(s.p); await pause(s.p, 300); }
+        const derniere = etapes[etapes.length - 1];
+        if (derniere && derniere.remplis) { await taper(s.p, enCases(c, fausse(c))[0]); await valider(s.p); }
+        else await repondre(s.p, c, fausse(c));
         await pause(s.p, 300);
         await photo(s.p, `${f}-${cle}-aide-faux`);
         const b = await bulle(s.p);
@@ -221,7 +228,10 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
     // Une fraction égale est juste (choix de Gwenaël, lot 6).
     await cas(`${f} 5/6 + 3/8 = □/□ : 58/48, une fraction égale, est juste`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
-      assert.ok(await appel(s.p, "poser", "F10", 2, "5/6 + 3/8 = □/□", "image"));
+      // (Lot « les fractions, une case à la fois », 14/12 : « Avec le dessin »
+      // se tape case par case dans le dessin ; la fraction entière, c'est
+      // « Sans aide ».)
+      assert.ok(await appel(s.p, "poser", "F10", 2, "5/6 + 3/8 = □/□", "aucun"));
       await pause(s.p, 600);
       await photo(s.p, `${f}-F10-2-pose`);
       for (const part of ["58", "48"]) { await taper(s.p, part); await valider(s.p); }

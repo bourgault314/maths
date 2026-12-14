@@ -240,7 +240,10 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       const c = trouver("F7-1", x => x.forme === "fs-table" && x.fq.k % 2 === 0 && x.fq.k > 2);
       assert.ok(c);
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
-      assert.ok(await appel(s.p, "poser", "F7", 1, c.texte, "image"), c.texte);
+      // (Lot « les fractions, une case à la fois », 14/12 : « Avec le dessin »
+      // se tape case par case dans la fraction ; la fraction entière, c'est
+      // « Sans aide ».)
+      assert.ok(await appel(s.p, "poser", "F7", 1, c.texte, "aucun"), c.texte);
       await pause(s.p, 700);
       // Divisé par 2 seulement : égale, encore simplifiable.
       await repondre(s.p, `${c.fq.a / 2}/${c.fq.b / 2}`);

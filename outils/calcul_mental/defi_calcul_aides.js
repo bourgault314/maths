@@ -4994,7 +4994,10 @@
   const FQ = Object.freeze({taille: 26, encre: "#143451", bleu: "#0755b8", vert: "#147447", orange: "#c86a12", plein: "#5d86c8", clair: "#dce7f7"});
   // (`connus` : les caches que l'élève a déjà — le dénominateur donné de
   // « 15/35 = □/7 ».)
-  const chaineEtat = (o, cache) => (cache === undefined || cache === null || !o.masque || (o.connus || []).includes(cache) ? "" : o.fini || (Number.isInteger(o.trouves) && o.trouves > cache) ? "trouve" : "cherche");
+  // (Lot « les fractions, une case à la fois » : `donne`, la case donnée
+  // après deux fautes — écrite à l'encre, pas en vert.)
+  const chaineEtat = (o, cache) => (cache === undefined || cache === null || !o.masque || (o.connus || []).includes(cache) ? ""
+    : o.fini || (Number.isInteger(o.trouves) && o.trouves > cache) ? (cache === o.donne ? "donne" : "trouve") : "cherche");
   const chaineCouleur = etat => (etat === "trouve" ? FQ.vert : etat === "cherche" ? FQ.bleu : FQ.encre);
   const chaineLu = (o, v, cache) => (chaineEtat(o, cache) === "cherche" ? "?" : String(v));
   function chaineLargeur(texte, taille) {
@@ -5028,7 +5031,8 @@
     const textes = jetons.map(j => chaineLu(o, j.v, j.cache));
     // (La largeur ne dépend pas de ce qui est caché : le dessin garde sa
     // taille d'une étape à l'autre.)
-    const largeurs = jetons.map(j => Math.max(chaineLargeur(String(j.v), taille), chaineLargeur("?", taille)));
+    // (Taper dans la fraction : une case à remplir garde la place de sa case.)
+    const largeurs = jetons.map(j => Math.max(chaineLargeur(String(j.v), taille), chaineLargeur("?", taille), o.tape && j.cache !== undefined ? taille * 1.25 : 0));
     const total = largeurs.reduce((a, b) => a + b, 0) + espace * Math.max(0, jetons.length - 1);
     return {textes, largeurs, total, espace};
   }
@@ -5038,9 +5042,24 @@
     let s = "";
     jetons.forEach((j, i) => {
       const w = m.largeurs[i];
-      s += `<text x="${(x + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${chaineCouleur(chaineEtat(o, j.cache))}">${m.textes[i]}</text>`;
-      // (Un « ? » ne se barre pas : le facteur se barre quand il est trouvé.)
-      if (j.barre && chaineEtat(o, j.cache) !== "cherche") s += `<line x1="${(x - 2).toFixed(1)}" y1="${(y + 4).toFixed(1)}" x2="${(x + w + 2).toFixed(1)}" y2="${(y - taille * .78).toFixed(1)}" stroke="${FQ.orange}" stroke-width="3" stroke-linecap="round"/>`;
+      const etat = chaineEtat(o, j.cache);
+      // (Lot « les fractions, une case à la fois » : on tape dans la
+      // fraction — la case qu'on cherche, bord bleu ; les suivantes, vides.)
+      if (o.tape && etat === "cherche") {
+        const bw = Math.max(w, taille * 1.15);
+        const bx = x + (w - bw) / 2;
+        const by = y - taille * .93;
+        const bh = Math.round(taille * 1.2);
+        s += j.cache === o.trouves ? caseATaper(bx, by, bw, bh, taille)
+          : `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
+        x += w + m.espace;
+        return;
+      }
+      s += `<text x="${(x + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${chaineCouleur(etat)}">${m.textes[i]}</text>`;
+      // (Un « ? » ne se barre pas : le facteur se barre quand il est trouvé.
+      // Taper dans la fraction : il se barre à la fin, quand les deux cases
+      // sont remplies — le trait se trace.)
+      if (j.barre && etat !== "cherche" && (!o.tape || o.fini)) s += `<line${o.tape ? ' class="dc-barre-neuve" pathLength="1"' : ""} x1="${(x - 2).toFixed(1)}" y1="${(y + 4).toFixed(1)}" x2="${(x + w + 2).toFixed(1)}" y2="${(y - taille * .78).toFixed(1)}" stroke="${FQ.orange}" stroke-width="3" stroke-linecap="round"/>`;
       x += w + m.espace;
     });
     return s;
@@ -5090,12 +5109,17 @@
     membres.forEach(m => {
       const w = membreLargeur(o, m, taille);
       const cx = x + w / 2;
+      // (Lot « les fractions, une case à la fois » : « = 2/3 » attend la fin
+      // — sa place est gardée.)
+      if (m.fin && o.tape && !o.fini) { bords.push([x, x + w]); x += w; return; }
+      if (m.fin && o.tape) s += '<g class="dc-fin-neuve">';
       if (m.f) {
         s += chaineJetonsSvg(o, m.f[0], cx, yb - 8, taille)
           + `<line x1="${(x + 4).toFixed(1)}" y1="${yb}" x2="${(x + w - 4).toFixed(1)}" y2="${yb}" stroke="${FQ.encre}" stroke-width="2.6" stroke-linecap="round"/>`
           + chaineJetonsSvg(o, m.f[1], cx, yb + taille + 2, taille);
       } else s += chaineMembreSimple(o, m, x, w, yb, taille);
       if (m.note) s += `<text x="${cx.toFixed(1)}" y="${yb - taille - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="${FQ.orange}">${m.note}</text>`;
+      if (m.fin && o.tape) s += "</g>";
       bords.push([x, x + w]);
       x += w;
     });
@@ -5118,12 +5142,14 @@
       const on = k >= 0;
       s += `<rect x="${x}" y="${y + 2}" width="${c}" height="34" rx="7" fill="${on ? "#fff3e6" : "#fff"}" stroke="${on ? FQ.orange : "#9fb6c6"}" stroke-width="${on ? 3 : 1.4}"/>`
         + `<text x="${x + c / 2}" y="${y + 25}" text-anchor="middle" font-size="${v >= 100 ? 14 : 17}" font-weight="${on ? 800 : 600}" fill="${on ? FQ.orange : "#2c4a63"}">${nombre(v)}</text>`;
-      if (on) {
+      // (Lot « les fractions, une case à la fois » : `sansRangs`, plus de
+      // « 2 × 6 » sous les nombres entourés.)
+      if (on && !t.sansRangs) {
         const cache = t.caches ? t.caches[k] : undefined;
         s += `<text x="${x + c / 2}" y="${y + 56 + (voisins && v === Math.max(...t.entoures) ? 20 : 0)}" text-anchor="middle" font-size="15" font-weight="800" fill="${chaineCouleur(chaineEtat(o, cache)) === FQ.encre ? FQ.orange : chaineCouleur(chaineEtat(o, cache))}">${chaineLu(o, t.rangs[k], cache)} × ${t.k}</text>`;
       }
     }
-    return {s, largeur: g + t.n * (c + e), hauteur: voisins ? 84 : 64};
+    return {s, largeur: g + t.n * (c + e), hauteur: t.sansRangs ? 40 : voisins ? 84 : 64};
   }
   // Le carré unité découpé : b colonnes, d rangées ; a colonnes en bleu
   // clair, c rangées hachurées ; les cases des deux, pleines.
@@ -6489,7 +6515,12 @@
   //   o : {a, b, D, masque, trouve, suite}
   function multiplesCommuns(o) {
     const W = 420;
-    const g = 66;
+    // (Lot « les fractions, une case à la fois », planche 15 validée le
+    // 14/12 : `tape` — « Table de 9 », « Table de 6 », puis « Le premier
+    // nombre commun : » et la case où l'on tape ; les flèches viennent après,
+    // les tables partent.)
+    const tape = Boolean(o.tape) && Boolean(o.masque) && !o.fini && !o.trouve;
+    const g = tape ? 116 : 66;
     // (Chaque ligne va jusqu'au nombre commun, et un de plus quand il y a la
     // place ; les cases rétrécissent pour tenir dans 420.)
     const plusLongue = Math.max(o.D / o.a, o.D / o.b);
@@ -6503,7 +6534,7 @@
     const vert = o.donne ? "#143451" : "#147447";
     const ligne = (d, y) => {
       const n = Math.min(Math.floor((W - g - 4) / (c + ecart)), o.D / d + 1);
-      let t = `<text x="${g - 14}" y="${y + 29}" text-anchor="end" font-size="20" font-weight="800" fill="#143451">× ${d}</text>`;
+      let t = `<text x="${g - 14}" y="${y + 29}" text-anchor="end" font-size="${tape ? 18 : 20}" font-weight="800" fill="#143451">${tape ? `Table de ${d}` : `× ${d}`}</text>`;
       for (let k = 1; k <= n; k += 1) {
         const x = g + (k - 1) * (c + ecart);
         const v = k * d;
@@ -6514,6 +6545,14 @@
       return t;
     };
     let s = ligne(o.a, 14) + ligne(o.b, 66);
+    if (tape) {
+      const texte = "Le premier nombre commun :";
+      const lt = texte.length * 19 * .5;
+      const x0 = (W - lt - 70) / 2;
+      s += `<text x="${(x0 + lt).toFixed(1)}" y="${148}" text-anchor="end" font-size="19" font-weight="800" fill="#0755b8">${texte}</text>`
+        + caseATaper(x0 + lt + 12, 124, 58, 36, 22);
+      return `<svg class="dc-multiples" viewBox="0 0 ${W} 166" role="img" aria-label="${decrireMultiples(o)}">${s}</svg>`;
+    }
     const texte = `Le premier nombre des deux lignes : ${vu ? nombre(o.D) : "?"}`;
     s += `<text x="${W / 2}" y="${148}" text-anchor="middle" font-size="19" font-weight="800" fill="${!cache ? "#143451" : vu ? vert : "#0755b8"}">${texte}</text>`;
     let H = 164;
@@ -6532,7 +6571,75 @@
   }
   function decrireMultiples(o) {
     const vu = !o.masque || Boolean(o.trouve);
+    if (o.tape && !vu) return `La table de ${nombre(o.a)} et la table de ${nombre(o.b)}, sur deux lignes. Le premier nombre commun : à taper.`;
     return `Les multiples de ${nombre(o.a)} et de ${nombre(o.b)}, sur deux lignes. Le premier nombre des deux lignes : ${vu ? nombre(o.D) : "un nombre à trouver"}.`;
+  }
+
+  // Lot « les fractions, une case à la fois » (14/12/2026 ; planche 26b,
+  // validée par Gwenaël le 14/12) : SON MUR DES FRACTIONS
+  // (outils/fractions/mur_fractions.html), dans « Avec le dessin » de
+  // « Additionner, soustraire : dénominateurs différents » (6e). Trois rangs
+  // de la même longueur : la première fraction (« sixièmes »), le rang commun
+  // (« douzièmes », ses petites cases vides), la seconde (« quarts », pâle
+  // tant que son tour n'est pas venu) ; le nom de chaque rang à gauche ; les
+  // couleurs des bandes de l'appli (les mêmes que le mur). Un trait en
+  // tirets marque où finit chaque fraction. Dessous, l'égalité qui se
+  // cherche : « 1/6 = □/12 » — la case recopie ce qui est tapé en bas —,
+  // puis « 1/6 = 2/12 » en vert (à l'encre quand il a été donné).
+  //   o : {a (unités), D, haut: {n, d, N}, bas: {n, d, N}, etape (0 ou 1), donne}
+  const NOMS_RANGS = Object.freeze({2: "demis", 3: "tiers", 4: "quarts", 5: "cinquièmes", 6: "sixièmes", 7: "septièmes", 8: "huitièmes", 9: "neuvièmes", 10: "dixièmes", 12: "douzièmes"});
+  function murFractions(o) {
+    const W = 420;
+    const x0 = 112;
+    const L = W - x0 - 10;
+    const h = 40;
+    const ys = [10, 54, 98];
+    const encre = "#143451", bleu = "#0755b8", vert = "#147447", orange = "#c86a12", pale = "#9fb6c6";
+    const a = o.a || 1;
+    const second = o.etape >= 1;
+    const rangs = [
+      {d: o.haut.d, pris: o.haut.n, nom: encre, etiquettes: true},
+      {d: o.D, pris: second ? o.haut.N : 0, nom: bleu, etiquettes: false},
+      {d: o.bas.d, pris: o.bas.n, nom: second ? encre : pale, etiquettes: true, pale: !second}
+    ];
+    let s = "";
+    rangs.forEach((r, k) => {
+      const y = ys[k];
+      const n = a * r.d;
+      const w = L / n;
+      let t = `<text x="${x0 - 10}" y="${y + h / 2 + 6}" text-anchor="end" font-size="17" font-weight="800" fill="${r.nom}">${NOMS_RANGS[r.d] || `1/${r.d}`}</text>`;
+      let g = "";
+      for (let i = 0; i < n; i += 1) {
+        const x = x0 + i * w;
+        g += `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${i < r.pris ? couleurBande(r.d) : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, encre: i < r.pris ? encreBande(r.d) : encre});
+      }
+      // (Deux unités : le trait de l'unité, plus épais.)
+      for (let u = 1; u < a; u += 1) g += `<line x1="${(x0 + u * L / a).toFixed(2)}" y1="${y}" x2="${(x0 + u * L / a).toFixed(2)}" y2="${y + h}" stroke="${encre}" stroke-width="3.2"/>`;
+      s += t + (r.pale ? `<g opacity=".35">${g}</g>` : g);
+    });
+    const bord = (n, d) => x0 + L * n / d / a;
+    s += `<line x1="${bord(o.haut.n, o.haut.d).toFixed(2)}" y1="4" x2="${bord(o.haut.n, o.haut.d).toFixed(2)}" y2="${ys[1] + h + 4}" stroke="${orange}" stroke-width="3" stroke-dasharray="6 4"/>`;
+    if (second) s += `<line x1="${bord(o.bas.n, o.bas.d).toFixed(2)}" y1="${ys[1] - 4}" x2="${bord(o.bas.n, o.bas.d).toFixed(2)}" y2="${ys[2] + h + 4}" stroke="${vert}" stroke-width="3" stroke-dasharray="6 4"/>`;
+    // L'égalité sous le mur : la fraction, « = », puis la case (qui recopie
+    // ce qui est tapé) ou le nombre trouvé.
+    const yb = ys[2] + h + 42;
+    const egalite = (cx, f, ici, couleur) => {
+      let e = fractionSvg(cx - 40, yb, f.n, f.d, {taille: 21, encre: ici ? bleu : encre})
+        + `<text x="${cx}" y="${yb + 8}" text-anchor="middle" font-size="22" font-weight="800" fill="${ici ? bleu : encre}">=</text>`;
+      if (ici) {
+        e += `<rect x="${cx + 21}" y="${yb - 31}" width="38" height="28" rx="6" fill="#fff" stroke="${pale}" stroke-width="2"/>`
+          + `<text class="dc-miroir" data-case="seul" data-vide="" x="${cx + 40}" y="${yb - 10}" text-anchor="middle" font-size="21" font-weight="700" fill="${bleu}"></text>`
+          + `<line x1="${cx + 22}" y1="${yb}" x2="${cx + 58}" y2="${yb}" stroke="${encre}" stroke-width="2.2" stroke-linecap="round"/>`
+          + `<text x="${cx + 40}" y="${yb + 22}" text-anchor="middle" font-size="21" font-weight="700" fill="${encre}">${o.D}</text>`;
+      } else e += fractionSvg(cx + 40, yb, f.N, o.D, {taille: 21, encre: couleur});
+      return e;
+    };
+    s += egalite(second ? W * .3 : W / 2, o.haut, !second, o.donne ? encre : vert);
+    if (second) s += egalite(W * .74, o.bas, true);
+    const lu = f => `${nomFraction(f.n, f.d)}`;
+    const aria = `Le mur des fractions : les ${NOMS_RANGS[o.haut.d] || ""}, les ${NOMS_RANGS[o.D] || ""}, les ${NOMS_RANGS[o.bas.d] || ""}. ${second ? `${lu(o.haut)} égale ${nomFraction(o.haut.N, o.D)}. Combien de ${NOMS_RANGS[o.D] || ""} dans ${lu(o.bas)} ?` : `Combien de ${NOMS_RANGS[o.D] || ""} dans ${lu(o.haut)} ?`}`;
+    return `<svg class="dc-mur" viewBox="0 0 ${W} ${yb + 32}" role="img" aria-label="${aria}">${s}</svg>`;
   }
 
   // « 1 % d'un nombre » (P2-2) : le gabarit de Gwenaël — la barre du
@@ -8378,6 +8485,7 @@
     if (image.outil === "litteral") return litteralImage(image);
     if (image.outil === "trois-droites") return troisDroites(image);
     if (image.outil === "multiples-communs") return multiplesCommuns(image);
+    if (image.outil === "mur-fractions") return murFractions(image);
     if (image.outil === "barre-cent") return barreCent(image);
     // (Lot 5e-A2 : les relatifs.)
     if (image.outil === "droite-relatifs") return droiteRelatifs(image);
