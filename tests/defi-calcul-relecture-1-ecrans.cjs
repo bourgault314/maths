@@ -33,6 +33,10 @@ const {chromium} = require("playwright");
 const RACINE = path.resolve(__dirname, "..");
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
 const AIDES = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_aides.js"));
+// (Lot H « cartes À retenir en lignes », 14/12/2026 : de la 5e à la seconde,
+// la phrase n'a plus de calcul ; les calculs sont sous le dessin, un par
+// ligne, dans #retenir-lignes.)
+const RETENIR = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_retenir.js"));
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon"};
 const SEULEMENT = process.env.DEFI_CALCUL_SEULEMENT || "";
@@ -277,9 +281,14 @@ function outilFini([cle, outil, sansReponse]) {
         const [id, n] = cle.split("-");
         await page.evaluate(([i, k]) => window.__MATHSGO_DEFI_CALCUL_TEST__.retenir(i, k), [id, Number(n)]);
         await page.waitForTimeout(120);
-        const m = await page.evaluate(() => {
+        const enLignes = RETENIR.carte(cle);
+        const m = await page.evaluate(lignes => {
           const phrase = document.getElementById("retenir-phrase");
-          const calcul = phrase.querySelector(".dc-retenir-calcul");
+          if (lignes && phrase.querySelector(".dc-retenir-calcul")) return {defile: 0, phrase: 0, calcul: {lignes: 9, deborde: 0}, ligne: 0};
+          // (Lot H : la ligne la plus large de #retenir-lignes.)
+          const calcul = lignes
+            ? [...document.querySelectorAll("#retenir-lignes .dc-retenir-calcul")].sort((a, b) => b.scrollWidth - a.scrollWidth)[0] || null
+            : phrase.querySelector(".dc-retenir-calcul");
           const ligne = parseFloat(getComputedStyle(phrase).lineHeight);
           return {defile: document.documentElement.scrollHeight - window.innerHeight,
             // Les calculs restés dans la phrase sont soudés : rien ne dépasse.
@@ -296,7 +305,7 @@ function outilFini([cle, outil, sansReponse]) {
               return {lignes: ecart > parseFloat(getComputedStyle(calcul).fontSize) * .6 ? 2 : 1, deborde: calcul.scrollWidth - calcul.clientWidth};
             })() : null,
             ligne};
-        });
+        }, Boolean(enLignes));
         // (Lot 3a : un bilan de plusieurs égalités, une par ligne, en a aussi.)
         const bilan = CORE.niveauDe(cle).niveau.apprends.bilan;
         // (Lot 7b : la page coupe aussi devant « double de », « moitié de » ;
@@ -304,7 +313,8 @@ function outilFini([cle, outil, sansReponse]) {
         // (Correctif « programmes 2 » : une phrase seule peut finir le bilan.)
         const parties = String(bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d(]|(?:double|moitié) de )/)
           .map((t, i, toutes) => AIDES.bilanEnDeux(t) || (i > 0 && i === toutes.length - 1 && !t.includes("=") ? {phrase: t, calcul: ""} : null));
-        const attendu = Boolean(AIDES.bilanEnDeux(bilan)) || (parties.length > 1 && parties.every(Boolean));
+        const attendu = enLignes ? enLignes.lignes.some(l => typeof l === "string")
+          : Boolean(AIDES.bilanEnDeux(bilan)) || (parties.length > 1 && parties.every(Boolean));
         if (m.defile > 1) fautes.push(`${cle} défile de ${m.defile} px`);
         if (m.phrase > 1) fautes.push(`${cle} : la phrase dépasse de ${m.phrase} px`);
         if (attendu !== Boolean(m.calcul)) fautes.push(`${cle} : calcul sur sa ligne ${Boolean(m.calcul)}, attendu ${attendu}`);

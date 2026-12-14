@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -279,6 +279,9 @@
           <p class="eyebrow">À retenir</p>
           <p id="retenir-phrase" class="phrase" tabindex="-1"></p>
           <div id="retenir-image" class="dc-aide"></div>
+          <!-- Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et
+               25) : les exemples en lignes de calcul, sous le dessin. -->
+          <div id="retenir-lignes" class="dc-retenir-lignes" hidden></div>
           <p id="retenir-autre" class="dc-retenir-autre" hidden></p>
           <!-- Relecture 2 (08/11/2026, Gwenaël) : « cela » — la phrase, le calcul et le dessin. -->
           <p id="retenir-cahier" class="cahier">Je recopie cela dans mon cahier.</p>
@@ -316,6 +319,7 @@
   <script src="./defi_calcul_core.js?v=20261215-1"></script>
   <script src="./defi_calcul_mon_parcours.js?v=20261215-1"></script>
   <script src="./defi_calcul_aides.js?v=20261215-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261215-1"></script>
   <script>
     (() => {
       "use strict";
@@ -325,6 +329,7 @@
       const PARCOURS = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS;
       if (!PARCOURS) throw new Error("Le moteur de la progression est indisponible.");
       const AIDES = window.MATHSGO_DEFI_CALCUL_AIDES;
+      const RETENIR = window.MATHSGO_DEFI_CALCUL_RETENIR;
       if (!AIDES) throw new Error("Les aides de Défi calcul sont indisponibles.");
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
       // de la progression lit sans connaître les textes.
@@ -2234,7 +2239,7 @@
       }
       function ajusterCalculRetenir() {
         // La règle, et la deuxième façon de voir (lot « couverture »).
-        ["retenir-phrase", "retenir-autre"].forEach(id => {
+        ["retenir-phrase", "retenir-lignes", "retenir-autre"].forEach(id => {
           // (Lot 3a : les tables ont un calcul par ligne.)
           $(id).querySelectorAll(".dc-retenir-calcul").forEach(calcul => {
             calcul.style.removeProperty("font-size");
@@ -4788,6 +4793,32 @@
           $("retenir-image").innerHTML = schema ? AIDES.dessinerImage(schema) : "";
         } else $("retenir-image").innerHTML = AIDES.dessinerImage(serie.apprends.image);
         $("retenir-image").classList.toggle("dc-coeur-zone", surCarte);
+        // Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et
+        // 25 validées par Gwenaël) : de la 5e à la seconde, une phrase
+        // courte, le dessin, puis les exemples en lignes de calcul
+        // (defi_calcul_retenir.js). Le dessin d'une carte « par cœur » reste
+        // le sien ; « Ma carte à apprendre » ne change pas.
+        const enLignes = !surCarte && RETENIR ? RETENIR.carte(`${serie.module}-${serie.niveau}`) : null;
+        $("result-retenir").classList.toggle("en-lignes", Boolean(enLignes));
+        $("retenir-lignes").replaceChildren();
+        $("retenir-lignes").hidden = !(enLignes && enLignes.lignes.length);
+        if (enLignes) {
+          // (Un signe seul ne part pas seul à la ligne — « + et −. », « ×
+          // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
+          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
+          AIDES.ecrireTexte($("retenir-phrase"), lisible(enLignes.phrase));
+          if (enLignes.image && !coeur) $("retenir-image").innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          enLignes.lignes.forEach(ligne => {
+            const el = document.createElement("span");
+            el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
+            if (ligne.petit) AIDES.ecrireTexte(el, lisible(ligne.petit));
+            else AIDES.ecrireTexte(el, ligne, {signes: true});
+            // (Une ligne de fractions s'écrit plus grand : ses nombres
+            // empilés sont à la taille des autres lignes.)
+            el.classList.toggle("a-fraction", Boolean(el.querySelector(".dc-frac")));
+            $("retenir-lignes").append(el);
+          });
+        }
         $("result-retenir").querySelector(".eyebrow").textContent = surCarte ? "Ma carte à apprendre" : "À retenir";
         // (Lot 7e-2 : une carte en deux parties, seule la première s'apprend par cœur.)
         const enDeux = surCarte && coeur.blocs.some(bloc => bloc.partie === "retrouve");
