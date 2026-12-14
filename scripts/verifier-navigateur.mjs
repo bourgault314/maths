@@ -235,6 +235,9 @@ export const RECETTES = [
   // Lot A « la distributivité, question en bas » (14/12/2026) : « Avec le dessin » de M8-1, M8-2, M8-3 et
   // M12-2, une seule question en bas à la fois, la frappe recopiée dans le dessin, aucun « ? ».
   { fichier: "tests/defi-calcul-lot-A-distributivite-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « Je ne sais pas, l'étape seule » (14/12/2026) : au milieu d'une aide à étapes, « Je ne sais pas » ne donne
+  // que l'étape bloquée (distributivité, escalier, quotient et reste, droite à sauts) ; à la dernière, la correction.
+  { fichier: "tests/defi-calcul-lot-je-ne-sais-pas-etape-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

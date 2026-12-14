@@ -18,8 +18,8 @@
 //   deux-fautes  deux fautes à la première question : la réponse s'écrit
 //              dans le dessin sans vert, la question suivante arrive ;
 //   direct     le résultat tapé dès la première question : juste ;
-//   je-ne-sais-pas  à la première question : le calcul corrigé, le dessin
-//              rempli (comme avant ce lot — la question reste ouverte).
+//   je-ne-sais-pas  à la première question : seulement cette étape est
+//              donnée, sans vert (lot « Je ne sais pas, l'étape seule »).
 // Le cadre tient entier à l'ordinateur ; rien ne sort sur le côté.
 "use strict";
 const assert = require("node:assert/strict");
@@ -167,13 +167,17 @@ async function cas(nom, f) {
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });
-    await cas("je-ne-sais-pas à la première question", async () => {
+    // (Lot « Je ne sais pas, l'étape seule », 14/12 : à la première
+    // question, seulement l'étape bloquée est donnée.)
+    await cas("je-ne-sais-pas à la première question : l'étape seule", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       const r = await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.dessinEtapes("M8", 2, 0, 7));
       await pause(p, 200);
       await p.click("#skip"); await pause(p, 400);
       const vu = await ecran(p);
-      assert.equal(espaces(vu.question), espaces(r.texte.replace("□", String(r.reponse))), "le calcul, corrigé");
+      assert.equal(espaces(vu.question).replace(/\s*$/, ""), sansCase(r.etapes[1].texte) + " =", "la question suivante");
+      const donnee = vu.textes.find(t => espaces(t.texte) === String(r.etapes[0].reponse));
+      assert.ok(donnee && donnee.fill !== "#147447", "l'étape donnée, sans vert");
       assert.ok(!vu.textes.some(t => t.texte.includes("?")));
       await photo(p, `je-ne-sais-pas-${appareil}`);
       assert.deepEqual(erreurs, []);
