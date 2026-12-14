@@ -1,0 +1,140 @@
+// Lot « les fractions, une case à la fois » (14/12/2026 ; planches 15, 17 et
+// 26b de la revue des aides, validées par Gwenaël le 14/12) : dans « Avec le
+// dessin », une seule case à la fois, tapée dans le dessin (grandes cases)
+// ou posée en bas (le mur), jamais deux « ? » de valeurs différentes :
+//  - Simplifier par une table (F7-1) : 12/18 = (□ × 6)/(□ × 6), la case du
+//    haut puis celle du bas ; les « × 6 » se barrent et « = 2/3 » s'écrit à
+//    la fin ; plus de « 2 × 6 » sous la table ;
+//  - Le dénominateur commun à trouver (F10-2, et ses sommes dans F15-2) :
+//    « Table de 9 », « Table de 6 », « Le premier nombre commun : □ », puis
+//    les flèches, puis la somme ;
+//  - Additionner, soustraire : dénominateurs différents (F10-1), jusqu'à
+//    12 : le mur des fractions, puis la bande d'aujourd'hui ; au-delà de 12,
+//    les flèches (rien ne change).
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
+const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
+const graine = g => Math.imul(g, 2654435761) >>> 0;
+const points = svg => (svg.match(/>\?</g) || []).length;
+const cases = svg => (svg.match(/class="dc-case-tape"/g) || []).length;
+const calculs = (cle, n = 12) => {
+  const vus = new Map();
+  for (let g = 1; g <= n; g += 1) {
+    const serie = CORE.genererSerie(cle, {graine: graine(g), genre: "entraine", total: 25});
+    [...serie, ...(serie.reserve || [])].forEach(c => vus.set(c.texte, c));
+  }
+  return [...vus.values()];
+};
+
+test("Simplifier par une table : la case du haut, puis celle du bas, tapées dans la fraction ; les « × k » barrés à la fin", () => {
+  const liste = calculs("F7-1");
+  assert.ok(liste.length >= 20, String(liste.length));
+  for (const c of liste) {
+    const r = CORE.dessinAEtapesDe(c);
+    assert.ok(r && r.tape, c.texte);
+    const {a, k, p, q} = c.fq;
+    assert.deepEqual(r.etapes.map(e => e.reponse), [p, c.reponse]);
+    assert.equal(r.etapes[0].texte, `${a} = □ × ${k}`);
+    assert.equal(r.etapes[1].texte, c.texte, "la dernière étape est le calcul");
+    assert.deepEqual([...r.etapes[1].remplis], [String(p), ""], "le numérateur trouvé déjà écrit");
+    const svgs = r.dessins.map(d => AIDES.dessinerImage(d));
+    assert.equal(svgs.length, 3);
+    svgs.forEach((svg, i) => {
+      assert.equal(points(svg), 0, `${c.texte} : aucun « ? » (dessin ${i})`);
+      assert.doesNotMatch(svg, new RegExp(`>${p} × ${k}<|>${q} × ${k}<|>\\? × ${k}<`), `${c.texte} : plus de « ${p} × ${k} » sous la table`);
+    });
+    assert.equal(cases(svgs[0]), 1);
+    assert.equal(cases(svgs[1]), 1);
+    assert.equal(cases(svgs[2]), 0);
+    assert.doesNotMatch(svgs[0], /dc-barre-neuve|<line[^>]*stroke="#c86a12" stroke-width="3" stroke-linecap/, "rien n'est barré avant la fin");
+    assert.equal((svgs[2].match(/dc-barre-neuve/g) || []).length, 2, "les deux « × k » se barrent à la fin");
+    assert.match(svgs[2], /dc-fin-neuve/, "« = p/q » s'écrit à la fin");
+    assert.doesNotMatch(svgs[1], /dc-fin-neuve/);
+    // (La correction et la leçon non plus n'écrivent pas « p × k ».)
+    assert.doesNotMatch(AIDES.dessinerImage(CORE.imageDe(c)), new RegExp(`>${p} × ${k}<`));
+  }
+});
+
+test("Le dénominateur commun à trouver : les tables et une case, puis les flèches une case à la fois, puis la somme", () => {
+  let deux = 0;
+  let donne = 0;
+  for (const cle of ["F10-2", "F15-2"]) {
+    for (const c of calculs(cle).filter(x => x.f102)) {
+      const r = CORE.dessinAEtapesDe(c);
+      assert.ok(r && r.tape, c.texte);
+      const {D, A, B, N, d1, d2} = c.f102;
+      const svgs = r.dessins.map(d => AIDES.dessinerImage(d));
+      svgs.forEach((svg, i) => assert.equal(points(svg), 0, `${c.texte} : aucun « ? » (dessin ${i})`));
+      svgs.slice(0, -1).forEach((svg, i) => assert.equal(cases(svg), 1, `${c.texte} : une seule case (dessin ${i})`));
+      assert.equal(cases(svgs[svgs.length - 1]), 0);
+      if (c.texte.endsWith("□/□")) {
+        deux += 1;
+        assert.deepEqual(r.etapes.map(e => e.reponse), [D, A, B, c.reponse]);
+        assert.match(svgs[0], new RegExp(`Table de ${d1}<`));
+        assert.match(svgs[0], new RegExp(`Table de ${d2}<`));
+        assert.match(svgs[0], /Le premier nombre commun :/);
+        assert.doesNotMatch(svgs[1], /Table de/, "les tables partent");
+        assert.deepEqual([...r.etapes[3].remplis], ["", String(D)]);
+      } else {
+        donne += 1;
+        assert.deepEqual(r.etapes.map(e => e.reponse), [A, B, N]);
+        assert.doesNotMatch(svgs[0], /Table de/, "le dénominateur donné : les flèches tout de suite");
+      }
+    }
+  }
+  assert.ok(deux >= 20 && donne >= 10, `${deux} ${donne}`);
+});
+
+test("Additionner, soustraire : dénominateurs différents : le mur jusqu'à 12, une question à la fois ; les flèches au-delà", () => {
+  let mur = 0;
+  let fleches = 0;
+  for (const c of calculs("F10-1", 20)) {
+    const r = CORE.dessinAEtapesDe(c);
+    const D = c.lu.cotes[1][0].d;
+    if (D > 12) {
+      fleches += 1;
+      assert.ok(r && r.tape && r.dessins[0].outil === "fois-fractions", c.texte);
+      continue;
+    }
+    mur += 1;
+    assert.ok(r && r.seule && !r.tape, c.texte);
+    assert.deepEqual(r.dessins.map(d => d.outil), ["mur-fractions", "mur-fractions", "barre-droite", "barre-droite"]);
+    const [x, y] = c.lu.cotes[0];
+    const X = x.n * D / x.d;
+    const Y = y.n * D / y.d;
+    assert.deepEqual(r.etapes.map(e => e.texte), [`${x.n}/${x.d} = □/${D}`, `${y.n}/${y.d} = □/${D}`, `${X}/${D} ${y.s < 0 ? "−" : "+"} ${Y}/${D} = □/${D}`]);
+    assert.deepEqual(r.etapes.map(e => e.reponse), [X, Y, c.reponse]);
+    const svgs = r.dessins.map(d => AIDES.dessinerImage(d));
+    const noms = {2: "demis", 3: "tiers", 4: "quarts", 5: "cinquièmes", 6: "sixièmes", 10: "dixièmes", 12: "douzièmes"};
+    [x.d, D, y.d].forEach(d => assert.match(svgs[0], new RegExp(`>${noms[d]}<`), `${c.texte} : le rang des ${noms[d]}`));
+    assert.equal(points(svgs[0]) + points(svgs[1]), 0, `${c.texte} : aucun « ? » dans le mur`);
+    assert.equal((svgs[0].match(/data-case="seul"/g) || []).length, 1);
+    assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 1);
+    assert.match(svgs[0], /opacity="\.35"/, "le second rang pâle d'abord");
+    assert.doesNotMatch(svgs[1], /opacity="\.35"/);
+    assert.equal(points(svgs[2]), 1, "la bande : le seul « ? » du résultat");
+    assert.match(svgs[2], /data-case="seul"/);
+    assert.equal(points(svgs[3]), 0);
+  }
+  assert.ok(mur >= 20 && fleches >= 20, `${mur} ${fleches}`);
+});
+
+test("la page : les cases cachées d'une fraction, la case donnée qui ne s'efface pas, une question à la fois ; cache et VERSION", () => {
+  const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
+  assert.match(page, /const enCases = CORE\.nombreDeCases\(calcul\.texte\) >= 2/);
+  assert.match(page, /state\.casesDonnees = remplis\.map/);
+  assert.match(page, /function majMiroirSeul\(status\)/);
+  assert.match(page, /dc-une-a-la-fois/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261214-7/);
+  const css = lire("../outils/calcul_mental/defi_calcul.css");
+  assert.match(css, /\.dc-chaine \.dc-barre-neuve/);
+  assert.match(css, /\.dc-une-a-la-fois \.lg > span\.faite/);
+  assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-fractions-une-case$/m);
+});

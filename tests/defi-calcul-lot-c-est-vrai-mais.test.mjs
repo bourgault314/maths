@@ -185,9 +185,9 @@ test("la page : la consigne dans « #annonce », la bulle et les cases en orange
   assert.match(css, /\.dc-bulle\.is-vrai-mais \{ color: #7a4100; background: #fff1d6; \}/);
   assert.match(css, /\.inline-answer\.is-vrai-mais\.est-active \{/);
   assert.match(css, /\.dc-annonce-forme \{ white-space: pre-line;/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261214-1`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261214-7`)));
   // (La copie du noyau pour la page du professeur est la même ; le
   // manifeste du serveur porte le lot.)
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), await lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-c-est-vrai-mais$/m);
+  assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:c-est-vrai-mais|fractions-une-case)$/m);
 });

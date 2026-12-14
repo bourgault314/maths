@@ -75,6 +75,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot « retouches », v24 : l'escalier des priorités se joue aussi à
         // étapes, une accolade après l'autre — testé à son lot.)
         if (aide && d && (aide.outil === "parentheses" || (aide.outil === "avec-lignes" && aide.image && aide.image.outil === "parentheses"))) return;
+        // (Lot « fractions une case à la fois » : le mur des fractions de
+        // F10-1, le dénominateur commun de F10-2 et la table de F7 se jouent à étapes
+        // — testés à son lot.)
+        if (d && (d.seule || calcul.f102 || calcul.module === "F7")) return;
         if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;

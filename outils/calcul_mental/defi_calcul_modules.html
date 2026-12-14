@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261214-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261214-7">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261214-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261214-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261214-1"></script>
+  <script src="./defi_calcul_core.js?v=20261214-7"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261214-7"></script>
+  <script src="./defi_calcul_aides.js?v=20261214-7"></script>
   <script>
     (() => {
       "use strict";
@@ -3289,6 +3289,7 @@
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${vu}${etat}` : `${nom} à saisir`);
           });
           majMiroirs(morceaux, status);
+          majCaseTape(status);
           ajusterCalcul();
           return;
         }
@@ -3306,6 +3307,7 @@
         slot.className = `inline-answer${status ? ` ${status}` : ""}${active ? " est-active" : ""}`;
         slot.setAttribute("aria-label", state.answer ? `Réponse ${vuSeul}` : "Réponse à saisir");
         majCaseTape(status);
+        majMiroirSeul(status);
         ajusterCalcul();
       }
 
@@ -5253,6 +5255,10 @@
         if (question.dessinEtapes.tape) { renderTapeQuestion(question, {revelees}); return; }
         renderEtapes({revelees, etapes: question.dessinEtapes.etapes, etape: question.etape, module: question.calcul.module, niveau: question.calcul.niveau,
           corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte});
+        // (Lot « les fractions, une case à la fois », planche 26b : le mur
+        // des fractions — une seule question à la fois, en bas, en gros ;
+        // ce qui est trouvé reste écrit dans le dessin, pas recopié dessous.)
+        $("expression").classList.toggle("dc-une-a-la-fois", Boolean(question.dessinEtapes.seule) && !revelees && question.etape < question.dessinEtapes.etapes.length);
       }
       // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
       // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
@@ -5272,7 +5278,18 @@
           b.textContent = "?";
           return b;
         };
-        expression.replaceChildren(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}), caseReponse());
+        // (Lot « les fractions, une case à la fois », 14/12 : un calcul à
+        // fraction « □/□ » — « 12/18 = □/□ », « 2/9 + 5/6 = □/□ » — garde,
+        // à sa dernière étape, ses deux cases cachées : l'une est déjà écrite
+        // (`remplis`, le 2 trouvé dans le dessin), l'élève tape l'autre dans
+        // le dessin.)
+        const enCases = CORE.nombreDeCases(calcul.texte) >= 2 && (revelees || question.etape >= etapes.length - 1);
+        if (!enCases) state.casesDonnees = null;
+        const cachees = document.createElement("span");
+        cachees.className = "dc-tape-cachees";
+        if (enCases) cachees.append(...PARTIES.slice(0, CORE.nombreDeCases(calcul.texte)).map(partie => caseReponse(partie)));
+        else cachees.append(caseReponse());
+        expression.replaceChildren(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}), cachees);
         if (!revelees) {
           renderTouches(calcul.module, (etapes[question.etape] || etapes[0]).texte, calcul.niveau);
           if ($("touches").hidden && etapes.slice(question.etape).some(e => CORE.virguleDuTexte(calcul.module, e.texte, calcul.niveau))) {
@@ -5300,19 +5317,37 @@
       function majCaseTape(status) {
         const expression = $("expression");
         if (!expression || !expression.classList.contains("dc-tape")) return;
+        // (Lot « les fractions, une case à la fois » : deux cases cachées —
+        // le dessin recopie celle où l'on tape ; le calcul du bas, « ?/? »,
+        // se complète case par case à la fin.)
+        const fraction = saisieFraction();
         const slot = $("inline-answer");
-        const tape = (slot ? slot.textContent : "").trim();
+        const morceaux = fraction ? CORE.morceauxCases(state.answer, casesFraction().length).slice(0, casesFraction().length) : [(slot ? slot.textContent : "").trim()];
+        const tape = fraction ? (morceaux[rangPartie(state.partie)] || "") : morceaux[0];
         const laCase = $("aide").querySelector(".dc-case-tape");
         if (laCase) {
           laCase.querySelector(".dc-case-tape-texte").textContent = tape;
           laCase.setAttribute("class", `dc-case-tape${tape ? " a-texte" : ""}${status ? ` ${status}` : ""}`);
         }
-        const fin = expression.querySelector(".dc-tape-fin");
-        if (fin) {
-          const finie = (state.waitingForContinue || expression.classList.contains("dc-tape-faite")) && tape;
-          fin.textContent = finie ? tape : "?";
-          fin.className = `dc-tape-fin${finie && status ? ` ${status}` : ""}`;
-        }
+        const finie = state.waitingForContinue || expression.classList.contains("dc-tape-faite");
+        expression.querySelectorAll(".dc-tape-fin").forEach((fin, i) => {
+          const valeur = finie ? (morceaux[i] || "") : "";
+          fin.textContent = valeur || "?";
+          fin.className = `dc-tape-fin${valeur && status ? ` ${status}` : ""}`;
+        });
+      }
+      // (Lot « les fractions, une case à la fois » : le mur des fractions et
+      // la bande — la case du dessin, `data-case="seul"`, recopie la réponse
+      // tapée en bas, une seule case.)
+      function majMiroirSeul(status) {
+        const aide = $("aide");
+        if (!aide) return;
+        aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
+          const valeur = state.answer || "";
+          const vide = texte.getAttribute("data-vide");
+          texte.textContent = valeur || (vide === null ? "?" : vide);
+          texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
+        });
       }
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");
@@ -5384,6 +5419,16 @@
         if (prerempli !== undefined && question.etape === etapes.length - 1) {
           state.answer = `${prerempli}/`;
           state.partie = PARTIES[1];
+          renderInlineAnswer();
+        }
+        // (Lot « les fractions, une case à la fois » : la fraction du calcul
+        // arrive avec sa case trouvée dans le dessin déjà écrite — le 2 de
+        // « 12/18 = 2/□ », le 18 de « □/18 » ; elle ne s'efface pas.)
+        const remplis = etapes[question.etape] && etapes[question.etape].remplis;
+        if (Array.isArray(remplis) && question.etape === etapes.length - 1 && saisieFraction()) {
+          state.answer = remplis.join("/");
+          state.partie = PARTIES[Math.max(0, remplis.indexOf(""))];
+          state.casesDonnees = remplis.map(v => v !== "");
           renderInlineAnswer();
         }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
@@ -6309,6 +6354,20 @@
         if (!state.running || state.waitingForContinue) return;
         // Lot 6 : ⌫ efface dans la case touchée ; dans un dénominateur vide,
         // il remonte au numérateur. « Effacer » vide les deux cases.
+        // (Lot « les fractions, une case à la fois » : une case déjà écrite
+        // par le dessin, `casesDonnees`, ne s'efface pas.)
+        const donnees = saisieFraction() && $("expression").classList.contains("dc-tape") && Array.isArray(state.casesDonnees) ? state.casesDonnees : null;
+        if (donnees) {
+          const n = casesFraction().length;
+          const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
+          const i = rangPartie(state.partie);
+          if (!donnees[i]) morceaux[i] = tout || state.effacerAuProchain ? "" : morceaux[i].slice(0, -1);
+          state.answer = morceaux.join("/");
+          state.effacerAuProchain = false;
+          renderInlineAnswer();
+          clearAnswerError();
+          return;
+        }
         if (saisieFraction() && !tout && !state.effacerAuProchain) {
           const n = casesFraction().length;
           const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);

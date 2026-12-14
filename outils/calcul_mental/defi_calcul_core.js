@@ -18067,9 +18067,89 @@
     }, {dessins: Object.freeze([dessin(0), dessin(1), dessin(2), dessin(2, true), dessin(2, true)]),
       revele: f9FlechesToutes(twin, {faits: 2, total: true})});
   }
+  // Lot « les fractions, une case à la fois » (14/12/2026 ; planche 15,
+  // ligne 3, validée par Gwenaël le 14/12) : « Avec le dessin » de
+  // « Dénominateurs plus grands » (et de « Les quatre opérations sur les
+  // fractions », qui prend ses sommes) se tape dans le dessin, une case à la
+  // fois — plus les six « ? » d'un coup :
+  //  1. (le dénominateur à trouver, « □/□ ») « Table de 9 », « Table de 6 »,
+  //     « Le premier nombre commun : □ » (18) ;
+  //  2. les tables partent ; les flèches : 2/9 = □/18 (4), puis 5/6 = □/18
+  //     (15), tapés dans la fraction ;
+  //  3. la somme, 4/18 + 15/18 = □/18 (19), tapée dans le dessin ; en bas,
+  //     le calcul de départ en petit, « 2/9 + 5/6 = ?/? », se complète seul.
+  // Le dénominateur donné (« □/18 ») commence aux flèches. La dernière étape
+  // est la fraction du calcul, le dénominateur déjà écrit (`remplis`).
+  // Lot « les fractions, une case à la fois » (14/12/2026 ; planche 26b,
+  // validée par Gwenaël le 14/12) : « Avec le dessin » de « Additionner,
+  // soustraire : dénominateurs différents » (6e), quand le dénominateur
+  // commun ne passe pas 12 (6, 10, 12) — SON MUR DES FRACTIONS
+  // (outils/fractions/mur_fractions.html, ses couleurs) : trois rangs, le
+  // nom de chaque rang écrit à gauche (« sixièmes », « douzièmes »,
+  // « quarts »), rien dans les petites cases du rang commun. Une question à
+  // la fois, en bas, en gros (`seule`) : 1/6 = □/12 (les douzièmes se
+  // colorent, « 1/6 = 2/12 » s'écrit sous le mur), puis le rang des quarts
+  // s'allume, 1/4 = □/12 ; puis la bande d'aujourd'hui revient pour la somme
+  // (2/12 + 3/12 = □/12), hachurée pour la différence. Ce qui est tapé
+  // s'écrit aussi dans le dessin (`miroir`). Au-delà de 12, rien ne change :
+  // les flèches « × » en haut et en bas (f9Etapes).
+  function murEtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "F10" || calcul.niveau !== 1 || estF102(calcul) || !calcul.lu) return null;
+    if ((calcul.forme !== "somme" && calcul.forme !== "difference") || f9Grand(calcul)) return null;
+    const conv = f9Conversion(calcul);
+    if (conv.length !== 2) return null;
+    const [x, y] = conv;
+    const D = x.D;
+    if (D > 12 || !Number.isInteger(calcul.reponse)) return null;
+    const moins = calcul.lu.cotes[0][1].s < 0;
+    const a = Math.max(1, Math.ceil(Math.max(x.n / x.d, y.n / y.d) - 1e-9));
+    const mur = extra => Object.freeze(Object.assign({outil: "mur-fractions", a, D,
+      haut: Object.freeze({n: x.n, d: x.d, N: x.N}), bas: Object.freeze({n: y.n, d: y.d, N: y.N})}, extra));
+    // La bande d'aujourd'hui, en parts communes : « 2/12 », « 3/12 » au-dessus.
+    const bande = fini => {
+      const base = fracBarre(fracVue(calcul), {revele: fini});
+      const haut = Object.freeze(base.haut.map(h => Object.freeze(Object.assign({}, h, {texte: `${h.a - h.de}/${D}`}))));
+      const bas = base.bas ? Object.freeze(Object.assign({}, base.bas, fini ? {trouve: true} : {miroir: "seul"})) : base.bas;
+      return blocsSi(calcul, Object.freeze(Object.assign({}, base, {haut, bas})));
+    };
+    const s = moins ? "−" : "+";
+    const etapes = [
+      {texte: `${x.n}/${x.d} = ${CASE}/${D}`, reponse: x.N},
+      {texte: `${y.n}/${y.d} = ${CASE}/${D}`, reponse: y.N},
+      {texte: `${x.N}/${D} ${s} ${y.N}/${D} = ${CASE}/${D}`, reponse: calcul.reponse}
+    ].map(e => Object.freeze(e));
+    return Object.freeze({
+      etapes: Object.freeze(etapes),
+      dessins: Object.freeze([mur({etape: 0}), mur({etape: 1}), bande(false), bande(true)]),
+      premier: Object.freeze([mur({etape: 0}), mur({etape: 1, donne: true}), bande(false)]),
+      revele: bande(true),
+      seule: true
+    });
+  }
+  function f102EtapesDessin(calcul) {
+    if (!estF102(calcul)) return null;
+    const twin = f102Jumeau(calcul);
+    if (!twin.lu) return null;
+    const {d1, d2, D} = calcul.f102;
+    const conv = f9Conversion(twin);
+    if (conv.length < 2) return null;
+    const deux = aFractionACases(calcul.texte);
+    const fleches = (k, verts = [], total = false) => aTaper(f9FlechesToutes(twin, {faits: k, verts, total}));
+    const tables = Object.freeze({outil: "multiples-communs", a: d1, b: d2, D, masque: true, tape: true});
+    const etapes = [
+      ...(deux ? [{texte: `Le premier nombre commun : ${CASE}`, reponse: D}] : []),
+      ...conv.map(x => ({texte: `${x.n}/${x.d} = ${CASE}/${x.D}`, reponse: x.N})),
+      deux ? {texte: calcul.texte, reponse: calcul.reponse, ecrite: calcul.ecrite, remplis: Object.freeze(["", String(D)])} : {texte: calcul.texte, reponse: calcul.reponse}
+    ].map(e => Object.freeze(e));
+    const n = conv.length;
+    const suite = Array.from({length: n + 1}, (_, k) => fleches(k, k ? [k - 1] : []));
+    const dessins = [...(deux ? [tables] : []), ...suite, fleches(n, [], true)];
+    const premier = [...(deux ? [tables] : []), ...Array.from({length: n + 1}, (_, k) => fleches(k))];
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele: f9FlechesToutes(twin, {revele: true}), tape: true});
+  }
   // (Les dessins de l'étoile neuve, avant sa leçon : elle les lit.)
   {
-    const deF10 = {image: F10.image, aide: F10.aide, phrase: F10.phrase, manipulation: F10.manipulation, difficulte: F10.difficulte};
+    const deF10 ={image: F10.image, aide: F10.aide, phrase: F10.phrase, manipulation: F10.manipulation, difficulte: F10.difficulte};
     Object.assign(F10, {
       // (Les causes de F10-1 ne parlent jamais d'un calcul de F10-2, et
       // inversement.)
@@ -20125,7 +20205,10 @@
   function fs1Calcul(forme, p, q, k) {
     const a = p * k;
     const b = q * k;
-    const table = {k, n: Math.min(10, Math.max(p, q) + 1), entoures: [a, b], rangs: [p, q], caches: [0, 1]};
+    // (Lot « les fractions, une case à la fois », 14/12 : plus de « 2 × 6 »,
+    // « 3 × 6 » sous les nombres entourés — « c'est à lui de connaître ses
+    // tables » ; la fraction du dessous le dit.)
+    const table = {k, n: Math.min(10, Math.max(p, q) + 1), entoures: [a, b], rangs: [p, q], caches: [0, 1], sansRangs: true};
     const lignes = [[fqF([fqJ(a)], [fqJ(b)]), fqT("="), fqF([fqJ(p, {cache: 0}), fqJ("×"), fqJ(k, {barre: true})], [fqJ(q, {cache: 1}), fqJ("×"), fqJ(k, {barre: true})]), fqT("="), ...fqMembres([p, q], {caches: [0, 1]})]];
     const phrase = fr(`Regarde : ${a} et ${b} sont dans la table de ${k}. ${a} = ${p} × ${k} et ${b} = ${q} × ${k} : je barre × ${k} en haut et en bas. ${a}/${b} = ${p}/${q}.`);
     const pas = v => (v > 0 && !memeNombre(v, p / q) ? v : -1);
@@ -20644,6 +20727,37 @@
       }
       default: return null;
     }
+  }
+  // Lot « les fractions, une case à la fois » (14/12/2026 ; planches 15 et
+  // 17 de la revue des aides, validées par Gwenaël le 14/12) : « Avec le
+  // dessin » de « Simplifier par une table » se tape DANS LA FRACTION —
+  // 12/18 = (□ × 6)/(□ × 6) : la case du haut (2), puis celle du bas (3) ;
+  // alors les « × 6 » se barrent et « = 2/3 » s'écrit ; en bas, le calcul de
+  // départ en petit, « 12/18 = ?/? », se complète tout seul : rien à
+  // retaper. Plus de « 2 × 6 », « 3 × 6 » sous la table (« c'est à lui de
+  // connaître ses tables »), plus de « ? » : une seule case à la fois.
+  // La dernière étape est la fraction du calcul, le numérateur déjà écrit
+  // (`remplis`) : la page tape le dénominateur dans sa case cachée.
+  const FS_TAPE = new Set(["fs-table", "fs-grand", "fs-dix"]);
+  function fqEtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "F7" || !calcul.fq || calcul.jumeau || !FS_TAPE.has(calcul.forme) || !aFractionACases(calcul.texte)) return null;
+    const q = calcul.fq;
+    const table = q.image.table;
+    // (« = 2/3 » attend la fin : sa place est gardée, le dessin ne bouge pas.)
+    const lignes = Object.freeze(q.image.lignes.map(l => Object.freeze(l.map((m, i) => (i >= 3 ? Object.freeze(Object.assign({}, m, {fin: true})) : m)))));
+    const dessin = extra => Object.freeze(Object.assign({outil: "fractions-chaine"}, q.image, {table, lignes, masque: true, tape: true}, extra));
+    const etapes = [
+      Object.freeze({texte: `${q.a} = ${CASE} × ${q.k}`, reponse: q.p}),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse, ecrite: calcul.ecrite, irreductible: true, remplis: Object.freeze([String(q.p), ""])})
+    ];
+    return Object.freeze({
+      etapes: Object.freeze(etapes),
+      dessins: Object.freeze([dessin({trouves: 0}), dessin({trouves: 1}), dessin({trouves: 2, fini: true})]),
+      // (Une case donnée après deux fautes s'écrit sans vert.)
+      premier: Object.freeze([dessin({trouves: 0}), dessin({trouves: 1, donne: 0}), dessin({trouves: 2, fini: true, donne: 1})]),
+      revele: Object.freeze(Object.assign({outil: "fractions-chaine"}, q.image, {table})),
+      tape: true
+    });
   }
   const FQ_RANGS = Object.freeze({"fs-table": 0, "fs-grand": 1, "fs-dix": 2, "fx-unitaire": 0, "fx-quelconque": 1, "fx-entier": 2, "fa-avant": 0, "fa-de": 1, "fa-un": 2,
     "fi-entier": 0, "fi-unitaire": 0, "fi-fraction": 1, "fi-decimal": 2, "fi-produit": 3, "fc-entier": 0, "fc-fraction": 1, "fd-frac": 0, "fd-par-entier": 1, "fd-entier": 2,
@@ -34925,7 +35039,7 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

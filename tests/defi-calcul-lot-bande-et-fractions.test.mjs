@@ -45,7 +45,9 @@ test("fractions : une case où l'on tape par étape, plus aucun « ? » ; aucune
 });
 
 test("fractions : sans `tape` (On te montre, J'écris), le dessin ne change pas", () => {
-  const c = CORE.genererSerie("F10-1", {graine: graine(1), genre: "entraine", total: 25}).find(x => CORE.dessinAEtapesDe(x));
+  const c = CORE.genererSerie("F10-1", {graine: graine(1), genre: "entraine", total: 25}).find(x => { const e = CORE.dessinAEtapesDe(x); return e && !e.seule; });
+  // (Lot « fractions une case à la fois » : les petits dénominateurs passent
+  // par le mur, on prend une conversion à flèches.)
   const d = CORE.dessinAEtapesDe(c).dessins[0];
   const sans = AIDES.dessinerImage(Object.assign({}, d, {tape: false}));
   assert.equal(cases(sans), 0);
@@ -56,7 +58,7 @@ test("bande des tables : les additions faites restent écrites", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
   assert.doesNotMatch(page, /etape\.fil && \(revelees \|\| index !== serie\.etape\)/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261214-1`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261214-7`)));
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

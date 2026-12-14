@@ -212,7 +212,9 @@ test("relecture Codex : « Dénominateurs plus grands » — un tour de huit ret
       ecritures.set(cle, new Set([...(ecritures.get(cle) || []), Boolean(c.f102.donne)]));
     });
     ecritures.forEach((vues, cle) => assert.equal(vues.size, 1, `#${graine} : ${cle} donné et à trouver`));
-    serie.forEach(c => assert.equal(CORE.dessinAEtapesDe(c), null, `${c.texte} : l'aide des multiples, pas le pas à pas`));
+    // (Lot « fractions une case à la fois », 14/12 : le dénominateur commun se
+    // joue maintenant pas à pas, une case à la fois — testé à son lot.)
+    serie.forEach(c => assert.ok(CORE.dessinAEtapesDe(c), `${c.texte} : une case à la fois`));
   }
   assert.ok(total / 60 >= 9 && total / 60 <= 11, `moyenne ${total / 60}`);
   // (La leçon, « 5/6 + 3/8 = □/24 », compte comme un dénominateur donné.)
@@ -232,7 +234,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261214-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261214-7/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

@@ -2078,3 +2078,18 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .expression.dc-tape .dc-tape-fin.is-correct, .expression.dc-tape .dc-tape-fin.is-corrected { color: var(--green); font-weight: 900; }
 .expression.dc-tape .dc-tape-fin.is-wrong { color: var(--red); }
 .expression.dc-tape #inline-answer { display: none; }
+/* Lot « les fractions, une case à la fois » (14/12/2026, planches 15, 17 et
+   26b validées par Gwenaël) : les cases cachées d'un calcul à fraction tapé
+   dans le dessin ; les « × 6 » qui se barrent, puis « = 2/3 » qui s'écrit ;
+   le mur des fractions, une seule question à la fois en bas. */
+.expression.dc-tape .dc-tape-cachees { display: none; }
+.dc-chaine .dc-barre-neuve { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dc-barre-neuve .45s .15s ease-out forwards; }
+.dc-chaine .dc-fin-neuve { opacity: 0; animation: dc-fin-neuve .4s .7s ease-out forwards; }
+@keyframes dc-barre-neuve { to { stroke-dashoffset: 0; } }
+@keyframes dc-fin-neuve { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dc-chaine .dc-barre-neuve { animation: none; stroke-dashoffset: 0; }
+  .dc-chaine .dc-fin-neuve { animation: none; opacity: 1; }
+}
+.expression.dc-lignes.dc-une-a-la-fois .lg > span.faite,
+.expression.dc-lignes.dc-une-a-la-fois .lg > span.apres { display: none; }
