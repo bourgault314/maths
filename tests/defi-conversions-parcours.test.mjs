@@ -668,5 +668,6 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.ok(html.includes("defi_conversions.css?v=20261212-juste-faux"), "defi_conversions.css rechargé");
   // (Lot F, 12/12/2026 : le moteur en version 4, son propre cachet.)
   assert.ok(html.includes("defi_conversions_parcours.js?v=20261212-erreurs"), "defi_conversions_parcours.js rechargé (lot F)");
-  assert.ok(html.includes("conversions_generateurs.js?v=20261208-retouches"), "conversions_generateurs.js : le cachet du lot « l'aide par sorte »");
+  // (14/12/2026 : l'autre sens une fois dans « Les relations des bases ».)
+  assert.ok(html.includes("conversions_generateurs.js?v=20261214-sens"), "conversions_generateurs.js rechargé (sens des relations)");
 });

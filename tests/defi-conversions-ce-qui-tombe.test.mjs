@@ -102,3 +102,20 @@ test("les relations (P1 à P4) : les trois grandeurs à chaque « Je tente »", 
     }
   });
 });
+
+// 14/12/2026, remarque d'un élève relayée par Gwenaël : dans « Les relations
+// des bases », « 1 000 kg = … t », « 100 cL = … L » tombaient 4 fois sur 10.
+// L'autre sens (vers la grande unité) : une seule question par « Je tente »,
+// une au plus par retour ; diviser, c'est « Vers une unité plus grande ».
+test("« Les relations des bases » : l'autre sens une seule fois à « Je tente », une au plus par retour", () => {
+  const versLaGrande = q => (q.donnees || {}).type === "conv" && G.exposant(q.donnees.de) < G.exposant(q.donnees.vers);
+  for (let g = 1; g <= TIRAGES; g += 1) {
+    const s = G.tente("P1", {graine: g * 7919});
+    assert.equal(s.filter(versLaGrande).length, 1, `P1 tirage ${g} : ${s.filter(versLaGrande).map(q => q.texte).join(" ; ")}`);
+    assert.ok(s.filter(q => q.sorteEtoile === "fois").length <= 3, `P1 tirage ${g} : trop de « combien de fois »`);
+    for (let n = 0; n < 4; n += 1) {
+      const r = G.retour("P1", {numero: n, graine: g});
+      assert.ok(r.filter(versLaGrande).length <= 1, `P1 retour ${n}, tirage ${g}`);
+    }
+  }
+});
