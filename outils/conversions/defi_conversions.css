@@ -500,8 +500,12 @@ table.serie tr.sep td { border-bottom: .125rem solid #c3d4e0; }
 /* (Repères et relations, retour de Code du 07/12 : au petit iPhone
    (375 × 548), dans « À toi », le fait dessiné sous « donc 3 L = 3 × 10 dL »
    réduisait toute l'aide à 73 %. Seul le dessin se réduit, « donc… »
-   garde sa taille. Plus haut que 600 px, rien ne change.) */
-@media (max-height: 600px) { .zone:not(.montre) .rel-donc ~ .objets-fait .metre.fait { max-height: 26vh; } }
+   garde sa taille. Plus haut que 600 px, rien ne change.
+   14/12/2026, retour de Code : même chose sans « donc… », dans « À toi »
+   de « Les relations des bases », sous une question en phrase sur deux
+   lignes (« Combien de centimètres dans 1 m ? ») : le grand pas réduisait
+   toute l'aide à 79 %. La règle vaut donc pour tout fait dessiné.) */
+@media (max-height: 600px) { .zone:not(.montre) .objets-fait .metre.fait { max-height: 26vh; } }
 
 /* ------------------------------------------------------- le glisse-unité
    Celui de Gwenaël (conversions_materiel_virtuel.html) : deux poignées qui
