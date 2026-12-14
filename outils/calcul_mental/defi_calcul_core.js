@@ -34328,6 +34328,52 @@
     return ecrisSansManip(M8, calcul, `${texte} = ${f(d)} × ${f(a)} + ${u} × ${f(a)}`,
       [[`${f(d)} × ${f(a)} = ?`, d * a], [`${u} × ${f(a)} = ?`, u * a], [`${texte} = ?`, r]], (c, n) => rectangleDessins(m8Image(c), n));
   }
+  // Lot A « la distributivité, question en bas » (14/12/2026 ; planche 19,
+  // ligne 1, validée par Gwenaël le 14/12) : « Avec le dessin » de M8-1,
+  // M8-2, M8-3 (un produit) et de M12-2 (Quotient à deux chiffres). Avant :
+  // le dessin portait trois « ? » de valeurs différentes, et une seule case
+  // en bas, le résultat. Maintenant, UNE question à la fois, en bas, en
+  // gros, dans l'ordre du calcul posé et avec la même écriture que dans le
+  // dessin (36 × 3 : 30 × 3, puis 6 × 3, puis 36 × 3 ; 3 × 27 : 3 × 20,
+  // puis 3 × 7) ; le morceau en cours est en bleu dans le dessin, sa case y
+  // est vide et recopie ce que l'élève tape (`miroir`), puis passe au vert.
+  // Plus aucun « ? » dans le dessin. × 21, × 31 (et × 11, 41 × 7…) : le
+  // « 1 × 43 » est une étape, comme dans la leçon de M8-3.
+  // `enBas` : la page n'écrit pas les lignes sous le dessin, seulement la
+  // question en cours (voir renderEtapesQuestion).
+  function m8EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "M8" || !(calcul.forme === "produit" || calcul.forme === "produit-gauche")) return null;
+    const {a, b, r} = calcul.donnees;
+    const [d, u] = [b - b % 10, b % 10];
+    if (!d || !u) return null;
+    const gauche = calcul.forme === "produit-gauche";
+    const produit = m => (gauche ? `${f(a)} × ${f(m)}` : `${f(m)} × ${f(a)}`);
+    const etapes = [[d, d * a], [u, u * a]].map(([m, p]) => Object.freeze({texte: `${produit(m)} = ${CASE}`, reponse: p}));
+    etapes.push(Object.freeze({texte: calcul.texte, reponse: r}));
+    return etapesEnBas(Object.assign(m8Image(calcul), {gauche}), etapes);
+  }
+  function m12EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "M12" || calcul.niveau !== 2 || calcul.forme !== "division" || calcul.morceaux.length !== 2) return null;
+    const {n, d, q} = calcul.donnees;
+    const etapes = calcul.morceaux.map(m => Object.freeze({texte: `${f(m)} ÷ ${d} = ${CASE}`, reponse: m / d}));
+    etapes.push(Object.freeze({texte: calcul.texte, reponse: q}));
+    return etapesEnBas(m12Image(calcul), etapes);
+  }
+  // Les dessins d'une aide « question en bas » : le morceau k en cours
+  // (`cherche`), les morceaux d'avant trouvés (`trouves`), puis le tout
+  // (`cherche: "tout"`), puis tout en vert (`fini`). `premier[k]` : la case
+  // d'avant donnée après deux fautes, écrite sans vert (`donnes`).
+  function etapesEnBas(image, etapes) {
+    const n = etapes.length - 1;
+    const dessin = (k, donnes = []) => Object.freeze(Object.assign({}, image, {
+      masque: true, question: true, trouves: Object.freeze(Array.from({length: Math.min(k, n)}, (_, i) => i)),
+      cherche: k < n ? k : k === n ? "tout" : null, fini: k > n, donnes: Object.freeze(donnes)
+    }));
+    const dessins = Array.from({length: n + 2}, (_, k) => dessin(k));
+    const premier = Array.from({length: n + 2}, (_, k) => dessin(k, k > 0 && k <= n ? [k - 1] : []));
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier),
+      revele: Object.freeze(Object.assign({}, image, {question: true})), enBas: true});
+  }
   // Regrouper (M10) : 2 × 38 × 5 = 2 × 5 × 38 ; 25 × 28 = 7 × 4 × 25.
   function recetteRegrouper(calcul) {
     const {facteurs, groupe, reste} = calcul.image || {};
@@ -35102,7 +35148,7 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.
