@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261212-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261214-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261212-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261212-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261212-1"></script>
+  <script src="./defi_calcul_core.js?v=20261214-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261214-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261214-1"></script>
   <script>
     (() => {
       "use strict";
@@ -3509,14 +3509,28 @@
       }
 
       function clearAnswerError() {
-        casesDeLaReponse().forEach(laCase => laCase.classList.remove("is-invalid"));
+        casesDeLaReponse().forEach(laCase => laCase.classList.remove("is-invalid", "is-vrai-mais"));
         if (!state.waitingForContinue) {
           $("answer-feedback").textContent = "";
           $("answer-feedback").className = "dc-bulle";
         }
       }
 
+      // Lot G : la consigne de la forme (CORE.consigneDe) dans la bulle
+      // « #annonce » ; une annonce déjà là garde sa place, la consigne vient
+      // en dessous.
+      function direLaConsigne(calcul) {
+        const consigne = CORE.consigneDe ? CORE.consigneDe(calcul) : "";
+        if (!consigne) return;
+        const annonce = $("annonce");
+        const deja = annonce.hidden ? "" : annonce.textContent;
+        if (deja.includes(consigne)) return;
+        annonce.textContent = deja ? `${deja}\n${consigne}` : consigne;
+        annonce.hidden = false;
+      }
+
       function showAnswerError() {
+        casesDeLaReponse().forEach(laCase => laCase.classList.remove("is-vrai-mais"));
         casesDeLaReponse().forEach(laCase => laCase.classList.add("is-invalid"));
         $("answer-feedback").className = "dc-bulle is-wrong";
         // Lot 6 : « 5/0 » — le dénominateur à corriger.
@@ -3534,6 +3548,13 @@
           // (Lot 5e-B2, choix de Gwenaël du 03/12 : « 1 × 56 » est vrai mais
           // hors des tables — refusé sans compter, l'élève retape.)
           $("answer-feedback").textContent = soude(CORE.refusDesCases(calcul, state.answer));
+          // (Lot G « C'est vrai, mais… », planche 23 du 14/12 : une égalité
+          // vraie n'est pas une faute — la bulle et les cases en orange, pas
+          // en rouge ; la prochaine touche efface pour retaper depuis la
+          // première case — toucher une case la corrige seule.)
+          $("answer-feedback").className = "dc-bulle is-vrai-mais";
+          casesDeLaReponse().forEach(laCase => { laCase.classList.remove("is-invalid"); laCase.classList.add("is-vrai-mais"); });
+          state.effacerAuProchain = true;
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : `Touche une réponse, ou « ${$("skip").textContent} ».`)
           : $("question-card").classList.contains("no-skip")
@@ -5549,6 +5570,11 @@
           montrerOutil(question, {nouveau});
           if (serie.genre === "apprends") majMomentApprends(question);
         }
+        // Lot G « C'est vrai, mais… » (planche 23 du 14/12) : la consigne
+        // de la forme est dite avant, au-dessus du calcul, dans tous les modes
+        // (« Le reste doit être plus petit que 3. ») ; après une autre
+        // annonce, sur une deuxième ligne.
+        direLaConsigne(question.calcul);
         // Lot « la 6e complète » (planche 2) : la première réponse à choisir
         // d'une série est annoncée (Je tente, Mes calculs du jour aussi).
         if (Array.isArray(question.calcul.choix) && $("annonce").hidden && !serie.questions.slice(0, serie.index).some(q => q.calcul && Array.isArray(q.calcul.choix))) {
@@ -7120,6 +7146,12 @@
               if (!state.running || !serie || !serie.temps || !serie.apprends || !serie.apprends.ecris) return null;
               // (Lot 6 : `ecrite`, la réponse d'une fraction à deux cases, « 2/3 ».)
               return serie.apprends.ecris.etapes.map(etape => Object.assign({texte: etape.texte, reponse: etape.reponse}, etape.ecrite ? {ecrite: etape.ecrite} : {}));
+            },
+            // (Lot G : les cases d'avant le résultat d'un dessin à étapes —
+            // celle où l'on est, et ce que chacune attend.)
+            etapesDessin: () => {
+              const q = state.running && state.serie && state.serie.questions ? state.serie.questions[state.serie.index] : null;
+              return q && q.dessinEtapes ? {etape: q.etape || 0, reponses: q.dessinEtapes.etapes.map(e => CORE.ecrireReponse(e, e.reponse))} : null;
             },
             // Le dessin de « J'écris » (lot « relier ») : ce qu'il dit.
             dessin: () => {

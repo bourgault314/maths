@@ -86,8 +86,8 @@ test("la page recopie la case tapée dans le « ? » du dessin ; cache et VERSIO
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function majMiroirs\(morceaux, status\)/);
   assert.match(page, /majMiroirs\(morceaux, status\);\n\s*ajusterCalcul\(\);/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261212-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261214-1/);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-correct/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-dessin-qui-se-construit$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:dessin-qui-se-construit|c-est-vrai-mais)$/m);
 });

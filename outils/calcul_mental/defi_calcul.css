@@ -471,6 +471,11 @@ body.challenge-playing .question { touch-action: manipulation; }
 .dc-bulle:empty { display: none; }
 .dc-bulle.is-correct { color: var(--green); background: var(--green-soft); }
 .dc-bulle.is-wrong { color: var(--red); background: var(--red-soft); }
+/* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une égalité vraie
+   qui n'a pas la forme demandée n'est pas une faute — orange, jamais rouge ;
+   les cases gardent ce qui est tapé, avec un cadre orange. */
+.dc-bulle.is-vrai-mais { color: #7a4100; background: #fff1d6; }
+.inline-answer.is-vrai-mais, .inline-answer.is-vrai-mais.est-active { border-color: #d9822b; color: #7a4100; background: #fff1d6; box-shadow: none; }
 /* Lot C3 (22/11/2026, planche validée) : l'exemple résolu d'une écriture
    jamais montrée — la phrase de méthode en bleu clair ; le pavé et « Je ne
    sais pas » gardent leur place, invisibles (l'écran ne bouge pas). */
@@ -1461,6 +1466,9 @@ body.mode-eleve .fullscreen-toggle { order: 3; flex: 0 0 auto; }
 /* « Nouveau : la case est devant » : une écriture nouvelle à l'entraînement. */
 .dc-annonce-forme { width: fit-content; margin: 0 auto 6px; padding: 4px 12px; border: 2px solid #e2a200; border-radius: 999px; background: #fff7dc; color: #7a4f00; font-size: .9rem; font-weight: 900; }
 .dc-annonce-forme[hidden] { display: none; }
+/* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une annonce et la
+   consigne de la forme, l'une sous l'autre. */
+.dc-annonce-forme { white-space: pre-line; text-align: center; }
 /* L'outil à manipuler à l'entraînement (après deux erreurs de suite) : on
    manipule d'abord, le pavé et la touche « , » arrivent quand le geste est
    fait, et on tape la réponse. */
