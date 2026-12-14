@@ -275,17 +275,24 @@ test("les messages : ce qui est juste, puis la case fausse ; les erreurs connues
   assert.equal(CORE.retourDeuxCases(f5, v("7/2")), "");
   assert.equal(CORE.diagnostiquer(f5, v("2/7"), "2/7").c, 1, "inversés");
   assert.equal(espaces(CORE.diagnostiquer(f5, v("2/7"), "2/7").texte), "Tu as inversé l’entier et le reste.");
-  assert.equal(espaces(CORE.diagnostiquer(f5, v("6/9"), "6/9").texte), "9/7, c’est plus qu’une unité : le reste est toujours plus petit que 7/7.");
+  // (Lot G « C'est vrai, mais… », 14/12 : 6 + 9/7 = 51/7 est VRAI — refusé
+  // sans compter, la page le dit ; le diagnostic, lu sur les cases, reste.)
+  assert.equal(v("6/9"), null);
+  assert.equal(espaces(CORE.refusDesCases(f5, "6/9")), "6 + 9/7 = 51/7, c’est vrai. Mais 9/7 est plus grand que 1 : on peut encore faire une unité.");
+  assert.equal(espaces(CORE.diagnostiquer(f5, Object.freeze([6, 9]), "6/9").texte), "9/7, c’est plus qu’une unité : le reste est toujours plus petit que 7/7.");
   // (Un nombre seul n'a pas de sens pour un calcul à deux cases.)
   assert.equal(CORE.diagnostiquer(f5, 7), null);
-  assert.equal(CORE.diagnostiquer(f5, v("6/9"), "6/9").c, 2, "un reste trop grand");
+  assert.equal(CORE.diagnostiquer(f5, Object.freeze([6, 9]), "6/9").c, 2, "un reste trop grand");
   assert.equal(CORE.diagnostiquer(f5, v("6/3"), "6/3"), null);
   const m11 = CORE.niveauDe("M11-1").niveau.composer(CORE.mulberry32(5), 400, []).find(x => espaces(x.texte) === "31 = □ × 4 + □");
   const w = e => CORE.lireReponseDe(m11, e);
   assert.equal(espaces(CORE.retourDeuxCases(m11, w("7/4"))), "Le quotient est juste : 7 × 4 = 28. Le reste : 31 − 28 = 3.");
   assert.equal(espaces(CORE.retourDeuxCases(m11, w("6/3"))), "Le reste est juste. Le quotient : 31 − 3 = 28, et 28 = 7 × 4.");
   assert.equal(CORE.diagnostiquer(m11, w("3/7"), "3/7").c, 3, "inversés");
-  assert.equal(CORE.diagnostiquer(m11, w("6/7"), "6/7").c, 2, "un reste qui fait encore un paquet");
+  // (Lot G : 6 × 4 + 7 = 31 est vrai — refusé sans compter.)
+  assert.equal(w("6/7"), null);
+  assert.match(espaces(CORE.refusDesCases(m11, "6/7")), /^6 × 4 \+ 7 = 31, c’est vrai\. Mais 7 est plus grand que 4/);
+  assert.equal(CORE.diagnostiquer(m11, Object.freeze([6, 7]), "6/7").c, 2, "un reste qui fait encore un paquet");
 });
 
 // ------------------------------------------------- les calculs ratés (lot V3)
@@ -325,8 +332,8 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261212-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261212-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261214-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261214-1/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);

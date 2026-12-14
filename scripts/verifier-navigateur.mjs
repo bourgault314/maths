@@ -225,6 +225,10 @@ export const RECETTES = [
   // pas jouée, la recette le dit).
   { fichier: "tests/defi-calcul-lot-decomposition-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/"] },
+  // Lot G « C'est vrai, mais… » de Défi calcul (14/12/2026) : la consigne dite avant (bulle du haut), une égalité
+  // vraie qui n'a pas la forme demandée refusée sans compter (message orange, cases orange qui restent ouvertes),
+  // sur les 11 étoiles concernées, à 390×844, 360×740 et 1440×900.
+  { fichier: "tests/defi-calcul-lot-c-est-vrai-mais-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

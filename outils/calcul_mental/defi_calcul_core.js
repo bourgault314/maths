@@ -418,6 +418,10 @@
     // compter, la page dit pourquoi.)
     const simplifiable = fqEncoreSimplifiable(calcul, ecrit);
     if (simplifiable) return simplifiable;
+    // (Lot G « C'est vrai, mais… », 14/12 : une égalité vraie hors de la
+    // forme demandée — refusée sans compter, la page dit pourquoi.)
+    const vrai = vraiMais(calcul, ecrit);
+    if (vrai) return vrai;
     if (!enProduit(calcul)) return "";
     const lues = lireCases(calcul, ecrit);
     if (lues.some(v => v === null) || !memeNombre(lues[0] * lues[1], calcul.cases.produit) || produitJuste(calcul, lues)) return "";
@@ -454,6 +458,9 @@
     // (Lot 4e-A2 : « 6/14 » pour 3/7, quand l'irréductible est demandée —
     // null, comme une case vide.)
     if (fqEncoreSimplifiable(calcul, ecrit)) return null;
+    // (Lot G : « 1 < 13/6 < 3 », « (−2)⁴ » — un encadrement ou une case
+    // seule aussi : null, la page dit pourquoi.)
+    if (vraiMais(calcul, ecrit)) return null;
     if (!enPlusieursCases(calcul)) return lireReponse(ecrit);
     const lues = lireCases(calcul, ecrit);
     // (Lot 5e-B2 : « 1 × 56 » est refusé, il ne compte pas — null, comme une
@@ -26783,16 +26790,150 @@
     Object.keys(v).forEach((k, i) => { v[k] = t3bReduire(v[k], 120, 241 + i, gardes); });
     return t3bVivier(v);
   }
-  // « 3√8 » pour √72 : juste mais pas fini (le refus, sans compter).
-  function s2RacinePasFinie(calcul, ecrit) {
-    if (!estS2(calcul) || calcul.module !== "X9" || !aPlusieursCases(calcul)) return "";
+  // (« 3√8 » pour √72 : juste mais pas fini — le refus, sans compter, est
+  // celui du lot G « C'est vrai, mais… », vmRacine plus bas.)
+
+  // ============================================ lot G « C'est vrai, mais… » (14/12/2026)
+  //
+  // Planche 23, validée par Gwenaël le 14/12 : une égalité VRAIE qui n'a pas
+  // la forme demandée n'est jamais comptée fausse. (1) La consigne est dite
+  // AVANT, dans la bulle au-dessus du calcul (consigneDe → « #annonce » de
+  // la page) : « Le reste doit être plus petit que 3. » (2) Si l'élève tape
+  // quand même une égalité vraie hors de la forme (11 = 2 × 3 + 5, √32 =
+  // 2√8, 0,024 = 24 × 10⁻³), refusDesCases rend « …, c’est vrai. Mais … » :
+  // rien ne compte, la bulle est orange, l'élève retape. Une vraie faute
+  // ensuite compte comme d'habitude. En « Avec le dessin », rien n'est
+  // enlevé. Le modèle : « Décomposer avec les tables » (M4-9, lot 5e-B2).
+  // Les 11 étoiles : rapport Codex 1 du 14/12 (M11-1, M11-2, M11-3, F5-1,
+  // F5-2, X3-2, X9-2, X7-3, M14-1, X6-1, X6-2).
+  const vmEspaces = t => String(t == null ? "" : t).replace(/[\s\u00a0\u202f]+/g, " ").trim();
+  const vmEntiers = (lues, min = 0) => lues.every(v => v !== null && Number.isInteger(v) && v >= min);
+  // Le côté gauche d'un calcul (« √32 » de « √32 = □√□ »).
+  const vmGauche = calcul => vmEspaces(String(calcul.texte).split(" = ")[0]);
+  // Le plus grand carré (4, 9, 16…) qui divise n ; 0 s'il n'y en a pas.
+  function vmCarre(n) {
+    let c = 0;
+    for (let j = 2; j * j <= n; j += 1) if (n % (j * j) === 0) c = j * j;
+    return c;
+  }
+  const vmPremier = n => Number.isInteger(n) && n >= 2 && Array.from({length: Math.max(0, Math.floor(Math.sqrt(n)) - 1)}, (_, i) => i + 2).every(d => n % d !== 0);
+  // Les calculs du lot, reconnus par leur module et leur forme.
+  const vmQuotientReste = c => c.module === "M11" && /^reste/.test(c.forme) && aPlusieursCases(c);
+  const vmEntierReste = c => c.module === "F5" && ["decomposer", "entier"].includes(c.forme) && aPlusieursCases(c);
+  const vmEncadrer = c => (c.module === "F5" && c.forme === "encadrer") || (c.module === "X3" && /^r-/.test(c.forme) && aPlusieursCases(c));
+  const vmRacine = c => c.module === "X9" && ["sc-grand", "sc-petit", "sc-somme"].includes(c.forme) && aPlusieursCases(c);
+  const vmBasePositive = c => c.module === "X7" && c.forme === "q-meme" && !aPlusieursCases(c);
+  const vmPremiers = c => c.module === "M14" && aPlusieursCases(c) && /(^|× )□( |$)/.test(c.cases.modele);
+  const vmScientifique = c => c.module === "X6" && aPlusieursCases(c) && c.cases.modele === "□ × 10^□";
+
+  // La consigne dite avant (la bulle au-dessus du calcul) ; "" sinon.
+  function consigneDe(calcul) {
+    if (!calcul || typeof calcul !== "object" || typeof calcul.texte !== "string") return "";
+    if (vmQuotientReste(calcul)) {
+      const m = vmEspaces(calcul.texte).match(/× (\d+) \+ □$/);
+      return m ? `Le reste doit être plus petit que ${m[1]}.` : "";
+    }
+    if (vmEntierReste(calcul)) return "La fraction doit être plus petite que 1.";
+    if (vmEncadrer(calcul)) return "Deux entiers qui se suivent.";
+    if (vmRacine(calcul)) return "Sous la racine, le plus petit nombre possible.";
+    if (vmBasePositive(calcul)) return "Dans la case, un nombre positif.";
+    if (vmPremiers(calcul)) return (calcul.cases.modele.match(/(^|× )□( |$)/g) || []).length >= 2
+      ? "Les facteurs à trouver sont des nombres premiers." : "Le facteur à trouver est un nombre premier.";
+    if (vmScientifique(calcul)) return "Devant × 10 : un seul chiffre avant la virgule.";
+    // (Les étoiles qui refusaient déjà sans compter : la consigne aussi.)
+    if (enProduit(calcul)) return `Deux nombres des tables, de ${calcul.cases.min} à ${calcul.cases.max}.`;
+    if (calcul.irreductible) return "La fraction la plus simple possible.";
+    return "";
+  }
+
+  // « …, c’est vrai. Mais … » : une égalité vraie hors de la forme ; ""
+  // sinon (une réponse fausse, la bonne, une case vide).
+  function vraiMais(calcul, ecrit) {
+    if (!calcul || typeof calcul !== "object" || typeof calcul.texte !== "string" || typeof ecrit !== "string") return "";
+    const texte = vmEspaces(calcul.texte);
+    if (vmBasePositive(calcul)) {
+      const v = lireCase(ecrit);
+      const m = texte.match(/□([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/);
+      if (!m || v === null || !Number.isInteger(v) || v >= 0 || !(calcul.reponse > 0) || v !== -calcul.reponse) return "";
+      const e = Number(Array.from(m[1]).map(ch => PX_EXPOSANTS.indexOf(ch)).join(""));
+      if (e % 2 !== 0) return "";
+      return fr(`(${f(v)})${m[1]} = ${f(-v)}${m[1]}, c’est vrai. Mais dans la case, on écrit le nombre positif.`);
+    }
+    if (!aPlusieursCases(calcul)) return "";
     const lues = lireCases(calcul, ecrit);
-    if (lues.some(v => v === null || !Number.isInteger(v) || v < 1)) return "";
-    const [k, a] = lues;
-    const attendu = calcul.attendus[0] * calcul.attendus[0] * calcul.attendus[1];
-    if (k * k * a !== attendu || (k === calcul.attendus[0] && a === calcul.attendus[1])) return "";
-    const reste = S2_CARRES.filter(c => a % c === 0).pop();
-    return reste ? fr(`${k}√${f(a)} est égal, mais pas fini : ${f(a)} contient encore le carré ${reste}.`) : "";
+    if (lues.some(v => v === null)) return "";
+    const att = calcul.attendus;
+    const memes = lues.length === att.length && lues.every((v, i) => memeNombre(v, att[i]));
+    if (memes) return "";
+    if (vmQuotientReste(calcul)) {
+      const m = texte.match(/^(\d+) = □ × (\d+) \+ □$/);
+      if (!m || !vmEntiers(lues)) return "";
+      const [n, d] = [Number(m[1]), Number(m[2])];
+      const [q, r] = lues;
+      if (q * d + r !== n || r < d) return "";
+      return fr(`${f(q)} × ${f(d)} + ${f(r)} = ${f(n)}, c’est vrai. Mais ${f(r)} ${r > d ? "est plus grand que" : "n’est pas plus petit que"} ${f(d)} : on peut encore faire un paquet.`);
+    }
+    if (vmEntierReste(calcul)) {
+      const m = texte.match(/^(\d+)\/(\d+) = □ \+ □\/(\d+)$/);
+      if (!m || !vmEntiers(lues) || m[2] !== m[3]) return "";
+      const [a, d] = [Number(m[1]), Number(m[2])];
+      const [e, r] = lues;
+      if (e * d + r !== a || r < d) return "";
+      return fr(`${f(e)} + ${f(r)}/${f(d)} = ${f(a)}/${f(d)}, c’est vrai. Mais ${f(r)}/${f(d)} ${r > d ? "est plus grand que 1" : "= 1"} : on peut encore faire une unité.`);
+    }
+    if (vmEncadrer(calcul)) {
+      const frac = texte.match(/^□ < (\d+)\/(\d+) < □$/);
+      const rac = texte.match(/^□ < √(\d+) < □$/);
+      if ((!frac && !rac) || !vmEntiers(lues)) return "";
+      const [bas, haut] = lues;
+      const dedans = frac
+        ? bas * Number(frac[2]) < Number(frac[1]) && Number(frac[1]) < haut * Number(frac[2])
+        : bas * bas < Number(rac[1]) && Number(rac[1]) < haut * haut;
+      if (!dedans || haut - bas < 2) return "";
+      const milieu = frac ? `${frac[1]}/${frac[2]}` : `√${rac[1]}`;
+      return fr(`${f(bas)} < ${milieu} < ${f(haut)}, c’est vrai. Mais ${f(bas)} et ${f(haut)} ne se suivent pas.`);
+    }
+    if (vmRacine(calcul)) {
+      if (!vmEntiers(lues, 1)) return "";
+      const [k, a] = lues;
+      if (k * k * a !== att[0] * att[0] * att[1]) return "";
+      const c = vmCarre(a);
+      if (!c) return "";
+      return fr(`${f(k)}√${f(a)} = ${vmGauche(calcul)}, c’est vrai. Mais ${f(a)} contient encore un carré : ${f(a)} = ${f(c)} × ${f(a / c)}.`);
+    }
+    if (vmPremiers(calcul)) {
+      if (!vmEntiers(lues)) return "";
+      const n = Number(texte.split(" = ")[0].replace(/\s/g, ""));
+      let i = 0;
+      let produit = 1;
+      const facteurs = [];
+      const lu = calcul.cases.modele.split(" × ").map(part => {
+        const exp = part.match(/^(\d+)\^□$/);
+        if (exp) { const v = lues[i++]; produit *= Number(exp[1]) ** v; return `${exp[1]}${t3Sup(v)}`; }
+        if (part === "□") { const v = lues[i++]; produit *= v; facteurs.push(v); return f(v); }
+        const donne = part.match(/^(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)$/);
+        if (!donne) { produit = NaN; return part; }
+        produit *= Number(donne[1]) ** (donne[2] ? Number(Array.from(donne[2]).map(ch => PX_EXPOSANTS.indexOf(ch)).join("")) : 1);
+        return part;
+      }).join(" × ");
+      if (!Number.isFinite(n) || produit !== n) return "";
+      const pasPremier = facteurs.find(v => !vmPremier(v));
+      if (pasPremier === undefined) return "";
+      const k = pasPremier >= 4 ? Array.from({length: pasPremier}, (_, j) => j).find(j => j >= 2 && pasPremier % j === 0) : 0;
+      return fr(`${f(n)} = ${lu}, c’est vrai. Mais ${f(pasPremier)} n’est pas un nombre premier${k ? ` : ${f(pasPremier)} = ${f(k)} × ${f(pasPremier / k)}` : ""}.`);
+    }
+    if (vmScientifique(calcul)) {
+      const [a, e] = lues;
+      if (!(a > 0) || !Number.isInteger(e)) return "";
+      const [a0, e0] = att;
+      if (Math.abs(a * 10 ** (e - e0) - a0) > 1e-9 * Math.max(1, Math.abs(a0))) return "";
+      if (a >= 1 && a < 10) return "";
+      const lu = `${f(a)} × 10${t3Sup(e)}`;
+      const gauche = vmGauche(calcul);
+      const debut = vmEspaces(lu) === gauche ? `${lu}, c’est le calcul de départ` : `${lu} = ${gauche}, c’est vrai`;
+      return fr(`${debut}. Mais devant × 10, ${a >= 10 ? "il faut un seul chiffre avant la virgule" : "le chiffre avant la virgule ne peut pas être 0"}.`);
+    }
+    return "";
   }
 
   // ------------------------------------------------- R7-1 : distance entre deux nombres
@@ -34682,7 +34823,7 @@
     PARTIES_CASES, nombreDeCases, aPlusieursCases, enPlusieursCases, avecCases, morceauxCases, lireCase, lireReponseDe,
     casesJustes, casesAttendues, nomsDesCases, retourDeuxCases,
     // Lot 5e-B2 : l'ordre « produit » des cases (« 56 = □ × □ »).
-    enProduit, faconsDe, refusDesCases, reponseEcritePour, autresFacons, listeJuste, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
+    enProduit, faconsDe, refusDesCases, vraiMais, consigneDe, reponseEcritePour, autresFacons, listeJuste, recopieUneCase, resteNul, entierUn, paquetsDeDeux, RARES_TENTATIVE,
     // Lot « plages de tête » : la liste des puissances à calculer de tête.
     PX_LONGUES, pxDeTete: (a, n) => pxDeTete(a, n),
     // Lot « plages de tête » : le signe dans la case (« □𝑥 □ » → « + 7 »).
