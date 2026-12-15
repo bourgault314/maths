@@ -380,7 +380,145 @@ function secondeComplete(s, c) {
   }
   return null;
 }
+// Lot « la première » (16/12/2026) : les suites et le second degré, relus
+// sans le moteur. Une suite se recalcule terme à terme (arithmétique,
+// géométrique, ou par sa relation de récurrence) ; une somme se refait
+// terme à terme (« … » : la progression des trois premiers) ; un trinôme se
+// lit terme à terme (Δ = b² − 4ac), et une écriture (factorisée, canonique)
+// se compare au trinôme en cinq valeurs de 𝑥 (deux polynômes du second
+// degré égaux en trois points sont égaux).
+const INDICES = {"₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "ₙ": "n", "₊": "+"};
+function texte1re(t) {
+  return String(t).replace(/[  ]/g, " ").replace(/u([₀-₉ₙ₊]+)/g, (m, i) => `u[${[...i].map(ch => INDICES[ch]).join("")}]`)
+    .replace(/−/g, "-").replace(/𝑥/g, "x").replace(/(\d),(\d)/g, "$1.$2").replace(/’/g, "'").replace(/(\d) (?=\d{3}\b)/g, "$1");
+}
+// Un polynôme en x, en JavaScript : « -2x² + 5x - 3 », « 2(x + 1)² - 3 », « -(x - 2)(x + 4) ».
+function poly(t) {
+  const js = t.replace(/²/g, "**2").replace(/(\d)x/g, "$1*x").replace(/(\d|\))\(/g, "$1*(").replace(/^-\(/, "-1*(").replace(/^-x\*\*2/, "-(x**2)");
+  return x => Function("x", `return ${js};`)(x);
+}
+const memePoly = (f, g) => [-3, -1, 0, 2, 5].every(x => Math.abs(f(x) - g(x)) < 1e-9);
+// Un trinôme écrit terme à terme, dans n'importe quel ordre : [a, b, c].
+function coefficients(t) {
+  const termes = t.replace(/\s+/g, "").replace(/-/g, "+-").split("+").filter(Boolean);
+  const abc = [0, 0, 0];
+  termes.forEach(m => {
+    let r;
+    if ((r = m.match(/^(-?\d*(?:\.\d+)?)x²$/))) abc[0] += r[1] === "" ? 1 : r[1] === "-" ? -1 : Number(r[1]);
+    else if ((r = m.match(/^(-?\d*(?:\.\d+)?)x$/))) abc[1] += r[1] === "" ? 1 : r[1] === "-" ? -1 : Number(r[1]);
+    else if ((r = m.match(/^-?\d+(?:\.\d+)?$/))) abc[2] += Number(m);
+    else throw new Error(`terme illisible : ${m}`);
+  });
+  return abc;
+}
+const valeurDe = v => Number(Q.of(String(v)).n) / Number(Q.of(String(v)).d);
+function premiere(texte, c) {
+  const s = texte1re(texte);
+  const cases = valeursDesCases(c).map(valeurDe);
+  const egal = (x, y) => Math.abs(x - y) < 1e-9;
+  // (« On te montre » écrit une des cases : « 𝑥 = −2 ou 𝑥 = □ », « (𝑥 □)(𝑥 − 3) ».)
+  const lu = [...cases];
+  const val = tok => (tok === "□" ? lu.shift() : Number(tok.replace(/ /g, "")));
+  const C = "(□|[+-] ?\\d+(?:\\.\\d+)?)";
+  let m;
+  // Une suite : des termes donnés, une raison, ou une relation de récurrence.
+  if (/^u\[\d+\] = /.test(s) || /^u\[n\+1\]/.test(s)) {
+    const parties = s.split(" ; ");
+    const cherche = parties.pop();
+    const connus = new Map();
+    let r = null, q = null, rec = null;
+    parties.forEach(p => {
+      let k;
+      if ((k = p.match(/^u\[(\d+)\] = (-?[\d.]+)$/))) connus.set(Number(k[1]), Number(k[2]));
+      else if ((k = p.match(/^r = (-?[\d.]+)$/))) r = Number(k[1]);
+      else if ((k = p.match(/^q = (-?[\d.]+(?:\/\d+)?)$/))) q = valeurDe(k[1]);
+      else if ((k = p.match(/^u\[n\+1\] = (.+)$/))) rec = k[1];
+      else throw new Error(`partie illisible : ${p}`);
+    });
+    const [[i0, v0], [i1, v1] = []] = [...connus];
+    if ((m = cherche.match(/^r = □$/))) return {ok: egal(cases[0], (v1 - v0) / (i1 - i0)), detail: "raison"};
+    if ((m = cherche.match(/^q = □$/))) {
+      const d = i1 - i0;
+      const marche = x => egal(v0 * x ** d, v1);
+      // (Une raison qui se devine à un signe près serait deux réponses.)
+      return {ok: marche(cases[0]) && !(cases[0] !== 0 && marche(-cases[0])), detail: `raison ${d}`};
+    }
+    const k = Number((cherche.match(/^u\[(\d+)\] = □$/) || [])[1]);
+    if (Number.isNaN(k)) return null;
+    let attendu;
+    if (r !== null) attendu = v0 + (k - i0) * r;
+    else if (q !== null) attendu = v0 * q ** (k - i0);
+    else if (rec !== null) {
+      const f = Function("U", "n", `return ${rec.replace(/u\[n\]/g, "U").replace(/(\d)U/g, "$1*U").replace(/(\d)n\b/g, "$1*n").replace(/÷/g, "/").replace(/×/g, "*")};`);
+      let u = v0;
+      for (let n = i0; n < k; n += 1) u = f(u, n);
+      attendu = u;
+    } else return null;
+    return {ok: egal(cases[0], attendu), detail: `${attendu}`};
+  }
+  // Une somme, terme à terme.
+  if ((m = s.match(/^([\d +…]+) = □$/)) && /\+/.test(m[1])) {
+    const termes = m[1].split(" + ").map(t => t.trim());
+    let somme = 0;
+    const i = termes.indexOf("…");
+    if (i < 0) somme = termes.reduce((a, t) => a + Number(t), 0);
+    else {
+      const [a, b, d] = termes.slice(0, 3).map(Number);
+      const fin = Number(termes[termes.length - 1]);
+      const arith = b - a === d - b, geo = !arith && b * b === a * d;
+      if (!arith && !geo) return {ok: false, detail: "ni arithmétique ni géométrique"};
+      for (let u = a; arith ? u <= fin : u <= fin; u = arith ? u + (b - a) : u * (b / a)) somme += u;
+    }
+    return {ok: egal(cases[0], somme), detail: `${somme}`};
+  }
+  // Le discriminant.
+  if ((m = s.match(/^(.+) : Δ = □$/))) {
+    const [a, b, cc] = coefficients(m[1]);
+    return {ok: a !== 0 && egal(cases[0], b * b - 4 * a * cc), detail: `${b * b - 4 * a * cc}`};
+  }
+  // Les deux racines : chacune annule le trinôme, et elles diffèrent.
+  if ((m = s.match(/^(.+) = 0 ; x = (□|-?[\d.]+) ou x = (□|-?[\d.]+)$/))) {
+    const f = poly(m[1]);
+    const [x1, x2] = [val(m[2]), val(m[3])];
+    return {ok: x1 !== x2 && [x1, x2].every(x => egal(f(x), 0)), detail: "racines"};
+  }
+  if ((m = s.match(/^(.+) = 0, une racine (-?[\d.]+) ; l'autre : □$/))) {
+    const f = poly(m[1]);
+    const r = Number(m[2]);
+    return {ok: egal(f(r), 0) && egal(f(cases[0]), 0) && !egal(cases[0], r), detail: "l'autre racine"};
+  }
+  if ((m = s.match(/^somme (-?\d+), produit (-?\d+) : □ et □$/))) {
+    return {ok: egal(cases[0] + cases[1], Number(m[1])) && egal(cases[0] * cases[1], Number(m[2])), detail: "somme et produit"};
+  }
+  if ((m = s.match(/^racines (-?\d+) et (-?\d+) : x² □x □$/))) {
+    const [r1, r2] = [Number(m[1]), Number(m[2])];
+    return {ok: egal(cases[0], -(r1 + r2)) && egal(cases[1], r1 * r2), detail: "le trinôme"};
+  }
+  // Factorisé, canonique : la même fonction.
+  if ((m = s.match(new RegExp(`^(.+) = (-?\\d*)\\(x ${C}\\)\\(x ${C}\\)$`)))) {
+    const k = m[2] === "" ? 1 : m[2] === "-" ? -1 : Number(m[2]);
+    const [p, q] = [val(m[3]), val(m[4])];
+    return {ok: memePoly(poly(m[1]), x => k * (x + p) * (x + q)), detail: "factorisé"};
+  }
+  if ((m = s.match(new RegExp(`^(.+) = \\(x ${C}\\)² ${C}$`)))) {
+    const [p, q] = [val(m[2]), val(m[3])];
+    return {ok: memePoly(poly(m[1]), x => (x + p) ** 2 + q), detail: "canonique"};
+  }
+  // Le sommet : là où la fonction est la plus basse (ou la plus haute).
+  if ((m = s.match(/^(.+) : sommet \(□ ; □\)$/))) {
+    const f = poly(m[1]);
+    const [a] = [f(1) + f(-1) - 2 * f(0)].map(x => x / 2);
+    const [xs, ys] = cases;
+    const ok = a !== 0 && egal(f(xs), ys) && egal(f(xs + 1), f(xs - 1)) && egal(f(xs + 1) - ys, a);
+    return {ok, detail: "sommet"};
+  }
+  return null;
+}
 function verifier(c) {
+  if (/^(?:S1|Q1)$/.test(c.module || "")) {
+    const pr = premiere(c.texte, c);
+    return pr || {ok: false, detail: "écriture de la première non lue"};
+  }
   let s = ascii(c.texte);
   let m;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);

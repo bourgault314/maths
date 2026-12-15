@@ -30410,7 +30410,8 @@
 
   // ------------------------------------------------- S1-2 : suite géométrique
   // Trois sortes : un terme (u₀ = 3 ; q = 2 ; u₄) ; la raison (deux termes
-  // qui se suivent, ou un saut de deux : q²) ; q = 1/2 ou q négative. Les
+  // qui se suivent, ou trois sauts : q³ — jamais deux, q² = 25 donnerait
+  // 5 ou −5) ; q = 1/2 ou q négative. Les
   // puissances : dans la liste de tête (pxDeTete). L'aide : la chaîne
   // « × 2 » répétée, l'accolade « 4 fois × 2 : × 16 ».
   function prGeCalcul(forme, {u, i = 0, q, j, modele = forme}) {
@@ -30418,11 +30419,11 @@
     if (forme === "ge-raison") {
       const v = u * q ** n;
       const texte = `${prU(i)} = ${f(u)} ; ${prU(j)} = ${f(v)} ; q = ${CASE}`;
-      const blocs = [bL([n === 1 ? `De ${prU(i)} à ${prU(j)} : une fois × q.` : `De ${prU(i)} à ${prU(j)} : ${n} fois × q, × q².`], "vert"),
-        bL(n === 1 ? [mT(`${f(v)} ÷ ${t3bP(u)} = `), scK(f(q), 0)] : [mT(`${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = q², q = `), scK(f(q), 0)], "bleu"),
+      const blocs = [bL([n === 1 ? `De ${prU(i)} à ${prU(j)} : une fois × q.` : `De ${prU(i)} à ${prU(j)} : ${n} fois × q, × q${s2Exp(n)}.`], "vert"),
+        bL(n === 1 ? [mT(`${f(v)} ÷ ${t3bP(u)} = `), scK(f(q), 0)] : [mT(`${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = q${s2Exp(n)}, q = `), scK(f(q), 0)], "bleu"),
         bL(["Géométrique : on divise, on ne soustrait pas."], "controle")];
-      const phrase = fr(n === 1 ? `Regarde : ${f(v)} ÷ ${t3bP(u)} = ${f(q)}.` : `Regarde : ${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = ${f(q)}².`);
-      return prS(2, forme, texte, q, {u, i, q, j, v, image: t3bPile(blocs), phrase, etapes: n === 1 ? [[`${f(v)} ÷ ${t3bP(u)} = ?`, q]] : [[`${f(v)} ÷ ${t3bP(u)} = ?`, v / u], [`? × ? = ${f(v / u)}`, q]], consigne: `${f(v)} ÷ ${t3bP(u)}`},
+      const phrase = fr(n === 1 ? `Regarde : d’un terme au suivant, × q ; ${f(v)} ÷ ${t3bP(u)} = ${f(q)}.` : `Regarde : ${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = ${f(q)}${s2Exp(n)}.`);
+      return prS(2, forme, texte, q, {u, i, q, j, v, image: t3bPile(blocs), phrase, etapes: n === 1 ? [[`${f(v)} ÷ ${t3bP(u)} = ?`, q]] : [[`${f(v)} ÷ ${t3bP(u)} = ?`, v / u], [`${Array(n).fill("?").join(" × ")} = ${f(v / u)}`, q]], consigne: `${f(v)} ÷ ${t3bP(u)}`},
         {modele, ecart: v - u !== q ? v - u : -999, rare: 0});
     }
     // ge-terme, ge-frac : le terme d'indice j ; q peut être 1/2.
@@ -30450,10 +30451,12 @@
         if ((u + n + i + q) % 3) return;
         pousse(prGeCalcul("ge-terme", {u, i, q, j: i + n, modele: q <= 3 ? "q = 2 ou 3" : "q = 4, 5 ou 10"}));
       })));
-      // La raison : deux termes qui se suivent, ou un saut de deux.
+      // La raison : deux termes qui se suivent, ou trois sauts (q = 2, 4 ou 5 :
+      // 8, 64 ou 125, de tête ; un saut de deux, q² = 25, laisserait q = −5 ;
+      // jamais q = 3 en trois sauts, l'aide écrirait « 3 fois × q »).
       entre(1, 12).forEach(u => [0, 1, 2, 3].forEach(i => {
         if ((u + i) % 2 === 0) pousse(prGeCalcul("ge-raison", {u, i, q, j: i + 1, modele: "deux termes qui se suivent"}));
-        else if (q <= 5) pousse(prGeCalcul("ge-raison", {u, i, q, j: i + 2, modele: "un terme sauté"}));
+        else if (q !== 3 && q <= 5) pousse(prGeCalcul("ge-raison", {u, i, q, j: i + 3, modele: "trois sauts"}));
       }));
     });
     // q = 1/2 : u₀ multiple de 2ⁿ ; q négative : −2 ou −3.
@@ -30578,7 +30581,7 @@
     entre(3, 7).forEach(n => pousse(prSmCalcul("sm-geo", {a: 1, q: 2, n, modele: "raison 2"})));
     [3, 5, 7].forEach(a => entre(3, 4).forEach(n => pousse(prSmCalcul("sm-geo", {a, q: 2, n, modele: "raison 2"}))));
     [1, 2].forEach(a => entre(2, 3).forEach(n => pousse(prSmCalcul("sm-geo", {a, q: 3, n, modele: "raison 3 ou 10"}))));
-    entre(3, 4).forEach(n => pousse(prSmCalcul("sm-geo", {a: 1, q: 10, n, modele: "raison 3 ou 10"})));
+    entre(2, 3).forEach(n => pousse(prSmCalcul("sm-geo", {a: 1, q: 10, n, modele: "raison 3 ou 10"})));
     entre(2, 4).forEach(n => pousse(prSmCalcul("sm-geo", {q: 0.5, n, modele: "raison 1/2"})));
     return mcVivier(v, 150, 501, ["1+2+3+…+20=□", "5+7+9+…+15=□", "1+2+4+…+32=□"]);
   }
@@ -30630,6 +30633,8 @@
       [2, 3, 4, 5].forEach(a => { if ((a + b + c + 20) % 3 === 0) pousse(prDlCalcul("dl-a", a, b, c, {modele: modele(a, b, c)})); });
       [-1, -2, -3].forEach(a => { if ((a + b + c + 20) % 3 === 0) pousse(prDlCalcul("dl-neg", a, b, c, {modele: modele(a, b, c)})); });
     }));
+    // a = 1 et Δ négatif : c plus grand (𝑥² + 3𝑥 + 7).
+    entre(-6, 6).forEach(b => entre(6, 12).forEach(c => { if (b && b * b < 4 * c) pousse(prDlCalcul("dl-un", 1, b, c, {modele: "Δ négatif"})); }));
     // Un terme manque (b = 0, ou c = 0), ou l'ordre change.
     [-3, -2, -1, 1, 2, 3, 4, 5].forEach(a => entre(-5, 5).forEach(c => { if (c) pousse(prDlCalcul("dl-manque", a, 0, c, {modele: modele(a, 0, c)})); }));
     [-3, -2, -1, 1, 2, 3].forEach(a => entre(-9, 9).forEach(b => entre(-5, 5).forEach(c => {
@@ -30641,7 +30646,7 @@
 
   // ------------------------------------------------- Q1-2 : les racines avec Δ
   // Trois sortes (Fable P16) : a = 1 ; a = 2, des demis ; a négatif
-  // (−𝑥² + 3𝑥 + 4 = 0). Seulement Δ > 0 et carré parfait (deux cases ne
+  // (−𝑥² + 𝑥 + 6 = 0). Seulement Δ > 0 et carré parfait (deux cases ne
   // soufflent rien) ; la plus petite d'abord. Jamais une racine égale à un
   // coefficient écrit (2𝑥² − 5𝑥 + 2 = 0 → 2). L'aide : Δ, sa racine, puis
   // les deux branches, une case à la fois.
@@ -30670,13 +30675,15 @@
       const {a, b, c: cc} = c.px;
       const ecrits = [a, b, cc].map(Math.abs);
       if (c.reponse.some(r => r === 0 || ecrits.includes(Math.abs(r)))) return;
+      // (Δ et √Δ s'écrivent dans l'aide : jamais égaux à une racine.)
+      if (c.reponse.some(r => Math.abs(r) === c.px.d || Math.abs(r) === c.px.rd)) return;
       if (Math.abs(b) > 12 || Math.abs(cc) > 30) return;
       if (t3bPropre(c)) v[c.forme].push(c);
     };
     entre(-7, 7).forEach(x1 => entre(x1 + 1, 8).forEach(x2 => {
       if (x1 === -x2) return;
       pousse(prRdCalcul("rd-un", 1, x1, x2, {modele: x1 < 0 && x2 > 0 ? "de signes contraires" : "de même signe"}));
-      if ((x1 + x2 + 20) % 2 === 0) pousse(prRdCalcul("rd-neg", -1, x1, x2, {modele: "a = −1"}));
+      pousse(prRdCalcul("rd-neg", -1, x1, x2, {modele: "a = −1"}));
     }));
     // a = 2 : une racine entière, une moitié (2𝑥² − 𝑥 − 1 = 0 → −0,5 ; 1).
     [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5].forEach(h => entre(-4, 4).forEach(k => {
@@ -30684,7 +30691,7 @@
       const [x1, x2] = [h, k].sort((p, q) => p - q);
       pousse(prRdCalcul("rd-deux", 2, x1, x2, {modele: h < 0 ? "une moitié négative" : "une moitié positive"}));
     }));
-    return mcVivier(v, 150, 521, [`${X}²−${X}−6=0;${X}=□ou${X}=□`, `2${X}²−${X}−3=0;${X}=□ou${X}=□`, `−${X}²+3${X}+4=0;${X}=□ou${X}=□`]);
+    return mcVivier(v, 150, 521, [`${X}²−${X}−6=0;${X}=□ou${X}=□`, `${X}²−2${X}−15=0;${X}=□ou${X}=□`, `2${X}²−${X}−3=0;${X}=□ou${X}=□`, `−${X}²+${X}+6=0;${X}=□ou${X}=□`]);
   }
 
   // ------------------------------------------------- Q1-3 : somme et produit
@@ -30727,7 +30734,7 @@
     const texte = `${prTri(a, b, c)} = 0, une racine ${f(x1)} ; l’autre : ${CASE}`;
     const P = exact(c / a);
     const blocs = [bL([`Le produit des racines : c ÷ a = ${f(c)} ÷ ${t3bP(a)} = ${f(P)}.`], "vert"),
-      bL([mT(`${f(x1)} × ? = ${f(P)} : `), scK(f(x2), 0)], "bleu"),
+      bL([mT(`${f(x1)} × l’autre = ${f(P)} ; l’autre = `), scK(f(x2), 0)], "bleu"),
       bL([`Je vérifie avec la somme : −b ÷ a = ${f(exact(-b / a))}.`], "controle")];
     const phrase = fr(`Regarde : le produit c ÷ a = ${f(P)}, et ${f(x1)} × ${t3bP(x2)} = ${f(P)}. La somme le confirme : ${f(x1)} + ${t3bP(x2)} = ${f(exact(-b / a))}.`);
     return prQ(3, forme, texte, x2, {a, b, c, x1, x2, P, image: t3bPile(blocs), phrase,
@@ -30741,12 +30748,13 @@
       if (reps.some(r => r === 0 || !Number.isFinite(r))) return;
       if (t3bPropre(c)) v[c.forme].push(c);
     };
-    // Une racine donnée : 1, −1, 2, −2, 3, −3 ; a = 1 ou a = 2, 3.
-    [1, -1, 2, -2, 3, -3].forEach(x1 => entre(-9, 9).forEach(x2 => {
+    // Une racine donnée : 2, −2, 3, −3, 4, −4 ; a = 1 ou a = 2, 3. (Jamais 1
+    // ou −1 : le produit c ÷ a, écrit dans l'aide, serait l'autre racine.)
+    [2, -2, 3, -3, 4, -4].forEach(x1 => entre(-9, 9).forEach(x2 => {
       if (x2 === x1 || x2 === -x1 || Math.abs(x2) <= 1) return;
       pousse(prSpCalcul("sp-racine", {a: 1, x1, x2, modele: "a = 1"}));
     }));
-    [2, 3].forEach(a => [1, -1, 2, -2].forEach(x1 => [-3.5, -2.5, -1.5, 1.5, 2.5, 3.5, -3, 3, 4, -4].forEach(x2 => {
+    [2, 3].forEach(a => [2, -2, 3, -3].forEach(x1 => [-3.5, -2.5, -1.5, 1.5, 2.5, 3.5, -3, 3, 4, -4].forEach(x2 => {
       if (x2 === x1 || Math.abs(a * x1 * x2) > 30) return;
       if (!Number.isInteger(a * (x1 + x2)) || !Number.isInteger(a * x1 * x2)) return;
       pousse(prSpCalcul("sp-racine", {a, x1, x2, modele: "a ≠ 1"}));
@@ -30794,7 +30802,7 @@
       [2, 3, -1, -2].forEach(a => { if ((x1 + x2 + a + 20) % 4 === 0) pousse(prFrCalcul("fr-a", a, x1, x2, {modele: a > 0 ? "a positif" : "a négatif"})); });
     }));
     [1, 2, 3, 4, 5, -1, -2].forEach(a => entre(2, 7).forEach(k => pousse(prFrCalcul("fr-carres", a, -k, k, {modele: a === 1 ? "a = 1" : "un nombre devant"}))));
-    return mcVivier(v, 150, 541, [`${X}²+${X}−12=(${X}□)(${X}□)`, `2${X}²−8${X}+6=2(${X}□)(${X}□)`, `3${X}²−12=3(${X}□)(${X}□)`]);
+    return mcVivier(v, 150, 541, [`${X}²+${X}−12=(${X}□)(${X}□)`, `${X}²+2${X}−15=(${X}□)(${X}□)`, `2${X}²−8${X}+6=2(${X}□)(${X}□)`, `3${X}²−12=3(${X}□)(${X}□)`]);
   }
 
   // ------------------------------------------------- Q1-5 : forme canonique (cas simples)
@@ -30827,7 +30835,8 @@
       const texte = `${tri} : sommet (${CASE} ; ${CASE})`;
       const blocs = [bL([`α = −b ÷ 2a = ${f(-b)} ÷ ${t3bP(2 * a)}.`], "vert"),
         bL([mT("α = "), scK(f(al), 0)], "bleu"),
-        bL([mT(`β = ${t3bP(al)}² ${b < 0 ? "−" : "+"} ${f(Math.abs(b))} × ${t3bP(al)} ${t3bLu(c)} = `), scK(f(be), 1)], "bleu"),
+        // (β s'écrit avec α : l'aide ne recopie pas α trouvé.)
+        bL([mT(`β = α² ${b < 0 ? "−" : "+"} ${f(Math.abs(b))} × α ${t3bLu(c)} = `), scK(f(be), 1)], "bleu"),
         bL(["β : je remplace 𝑥 par α."], "controle")];
       const phrase = fr(`Regarde : α = ${f(-b)} ÷ 2 = ${f(al)}, puis β = ${t3bP(al)}² ${b < 0 ? "−" : "+"} ${f(Math.abs(b))} × ${t3bP(al)} ${t3bLu(c)} = ${f(be)}.`);
       return prQ(5, forme, texte, [al, be], {a, b, c, al, be, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
@@ -30837,9 +30846,10 @@
     }
     // fc-ecrire : 𝑥² + b𝑥 + c = (𝑥 + b/2)² + (c − b²/4).
     const texte = `${tri} = (${X} ${CASE})² ${CASE}`;
-    const blocs = [bL([`${t3bTerme(b, X)} = 2 × ${t3bTerme(-al, X)} : (${X} ${t3bLu(-al)})² = ${X}² ${t3bLu(b)}${X} + ${f(carre)}.`], "vert"),
+    // (L'aide ne recopie pas la parenthèse : la moitié se cherche dans la case.)
+    const blocs = [bL([`${t3bTerme(b, X)} : deux fois la moitié de ${f(b)}, avec son signe.`], "vert"),
       bL([mT(`${X} `), scK(t3bLu(-al), 0)], "bleu"),
-      bL([mT(`Il me faut ${f(c)}, pas ${f(carre)} : ${f(c)} − ${f(carre)} = `), scK(t3bLu(be), 1)], "bleu"),
+      bL([mT(`Le carré de la moitié : ${f(carre)}. Il me faut ${f(c)} : ${f(c)} − ${f(carre)} = `), scK(t3bLu(be), 1)], "bleu"),
       bL(["La moitié du nombre devant 𝑥, avec son signe."], "controle")];
     const phrase = fr(`Regarde : la moitié de ${f(b)} est ${f(-al)} ; (${X} ${t3bLu(-al)})² = ${X}² ${t3bLu(b)}${X} + ${f(carre)}. Il me faut ${f(c)} : ${f(c)} − ${f(carre)} = ${f(be)}.`);
     return prQ(5, forme, texte, [-al, be], {a, b, c, al, be, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
@@ -30858,7 +30868,7 @@
       if ((al + be + 20) % 2 === 0) pousse(prFcCalcul("fc-alpha", {al, be, modele: al > 0 ? "α positif" : "α négatif"}));
       [1, 2, 3, -1, -2].forEach(a => { if ((al * 3 + be + a + 40) % 5 === 0) pousse(prFcCalcul("fc-sommet", {a, al, be, modele: a === 1 ? "a = 1" : "un nombre devant"})); });
     }));
-    return mcVivier(v, 150, 551, [`${X}²+6${X}+5=(${X}□)²□`, `2(${X}−1)²+3:sommet(□;□)`, `${X}²−6${X}+1:sommet(□;□)`]);
+    return mcVivier(v, 150, 551, [`${X}²+6${X}+5=(${X}□)²□`, `${X}²−4${X}+7=(${X}□)²□`, `2(${X}−1)²+3:sommet(□;□)`, `${X}²−6${X}+1:sommet(□;□)`]);
   }
 
   // ------------------------------------------------- les viviers, les erreurs, les étoiles
@@ -30874,7 +30884,7 @@
     "Q1-1": () => t3bAvec(prDlVivier(), [prDlCalcul("dl-un", 1, -5, 6, {modele: "Δ positif"}), prDlCalcul("dl-a", 2, 3, -2, {modele: "Δ positif"}),
       prDlCalcul("dl-neg", -1, 4, -4, {modele: "Δ positif"}), prDlCalcul("dl-a", 3, 1, 1, {modele: "Δ négatif"})]),
     "Q1-2": () => t3bAvec(prRdVivier(), [prRdCalcul("rd-un", 1, -2, 3, {modele: "de signes contraires"}), prRdCalcul("rd-deux", 2, -1, 1.5, {modele: "une moitié positive"}),
-      prRdCalcul("rd-neg", -1, -1, 4, {modele: "a = −1"})]),
+      prRdCalcul("rd-neg", -1, -2, 3, {modele: "a = −1"})]),
     "Q1-3": () => t3bAvec(prSpVivier(), [prSpCalcul("sp-racine", {a: 1, x1: 2, x2: 5, modele: "a = 1"}), prSpCalcul("sp-sp", {x1: 3, x2: 4, modele: "un produit positif"}),
       prSpCalcul("sp-trin", {x1: 2, x2: 5, modele: "de même signe"})]),
     "Q1-4": () => t3bAvec(prFrVivier(), [prFrCalcul("fr-un", 1, -4, 3, {modele: "de signes contraires"}), prFrCalcul("fr-a", 2, 1, 3, {modele: "a positif"}),
@@ -31013,8 +31023,8 @@
   }), prNiveau({
     cle: "Q1-2", fiche: Q1, n: 2, nom: "Les racines avec Δ", signe: true, virgule: true,
     parts: [2, 2, 2],
-    imposes: ["2𝑥² − 𝑥 − 3 = 0 ; 𝑥 = □ ou 𝑥 = □", "−𝑥² + 3𝑥 + 4 = 0 ; 𝑥 = □ ou 𝑥 = □"],
-    montre: () => t3bUneCase(prDe("Q1-2", "𝑥² − 𝑥 − 6 = 0 ; 𝑥 = □ ou 𝑥 = □"), 1), ecris: "𝑥² − 𝑥 − 6 = 0 ; 𝑥 = □ ou 𝑥 = □",
+    imposes: ["2𝑥² − 𝑥 − 3 = 0 ; 𝑥 = □ ou 𝑥 = □", "−𝑥² + 𝑥 + 6 = 0 ; 𝑥 = □ ou 𝑥 = □"],
+    montre: () => t3bUneCase(prDe("Q1-2", "𝑥² − 𝑥 − 6 = 0 ; 𝑥 = □ ou 𝑥 = □"), 1), ecris: "𝑥² − 2𝑥 − 15 = 0 ; 𝑥 = □ ou 𝑥 = □",
     consigne: "Δ = 25 = 5² : (1 − 5) ÷ 2 et (1 + 5) ÷ 2.",
     bilan: "Δ = b² − 4ac, puis 𝑥 = (−b − √Δ) ÷ 2a ou 𝑥 = (−b + √Δ) ÷ 2a. 𝑥² − 𝑥 − 6 = 0 : Δ = 25, (1 − 5) ÷ 2 = −2 et (1 + 5) ÷ 2 = 3. La plus petite d’abord."
   }), prNiveau({
@@ -31028,15 +31038,15 @@
     cle: "Q1-4", fiche: Q1, n: 4, nom: "Factoriser avec les racines", signe: true,
     parts: [2, 2, 2],
     imposes: ["2𝑥² − 8𝑥 + 6 = 2(𝑥 □)(𝑥 □)", "3𝑥² − 12 = 3(𝑥 □)(𝑥 □)"],
-    montre: () => t3bUneCase(prDe("Q1-4", "𝑥² + 𝑥 − 12 = (𝑥 □)(𝑥 □)"), 0), ecris: "𝑥² + 𝑥 − 12 = (𝑥 □)(𝑥 □)",
-    consigne: "Les racines −4 et 3 : 𝑥 − (−4), c’est 𝑥 + 4.",
+    montre: () => t3bUneCase(prDe("Q1-4", "𝑥² + 𝑥 − 12 = (𝑥 □)(𝑥 □)"), 0), ecris: "𝑥² + 2𝑥 − 15 = (𝑥 □)(𝑥 □)",
+    consigne: "Les racines −4 et 3 : dans chaque parenthèse, 𝑥 moins une racine.",
     bilan: "Avec les racines 𝑥₁ et 𝑥₂ : a𝑥² + b𝑥 + c = a(𝑥 − 𝑥₁)(𝑥 − 𝑥₂). 𝑥² + 𝑥 − 12 : racines −4 et 3, donc (𝑥 + 4)(𝑥 − 3). La racine change de signe dans la parenthèse."
   }), prNiveau({
     cle: "Q1-5", fiche: Q1, n: 5, nom: "Forme canonique", signe: true,
     parts: [2, 2, 2],
     imposes: ["2(𝑥 − 1)² + 3 : sommet (□ ; □)", "𝑥² − 6𝑥 + 1 : sommet (□ ; □)"],
-    montre: () => t3bUneCase(prDe("Q1-5", "𝑥² + 6𝑥 + 5 = (𝑥 □)² □"), 0), ecris: "𝑥² + 6𝑥 + 5 = (𝑥 □)² □",
-    consigne: "La moitié de 6 : (𝑥 + 3)² = 𝑥² + 6𝑥 + 9.",
+    montre: () => t3bUneCase(prDe("Q1-5", "𝑥² + 6𝑥 + 5 = (𝑥 □)² □"), 0), ecris: "𝑥² − 4𝑥 + 7 = (𝑥 □)² □",
+    consigne: "Dans la parenthèse : la moitié de 6. Puis 5 = 9 − 4.",
     bilan: "(𝑥 + 3)² = 𝑥² + 6𝑥 + 9 ; il me faut 5, pas 9 : 𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4. Le sommet de a(𝑥 − α)² + β est (α ; β) : dans (𝑥 + 3)², α = −3."
   })];
 
@@ -34378,7 +34388,7 @@
     // (Lot « la seconde complète » : sept étoiles.)
     "X9-3": 6, "E2-5": 5, "L3-3": 6, "G1-1": 6, "G1-2": 6, "G1-3": 6, "G1-4": 6,
     // (Lot « la première » : neuf étoiles.)
-    "S1-1": 6, "S1-2": 6, "S1-3": 6, "S1-4": 6, "Q1-1": 6, "Q1-2": 6, "Q1-3": 6, "Q1-4": 6, "Q1-5": 6
+    "S1-1": 6, "S1-2": 6, "S1-3": 6, "S1-4": 6, "Q1-1": 8, "Q1-2": 5, "Q1-3": 6, "Q1-4": 6, "Q1-5": 6
   });
   // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
   // retour suit le cas seul, genererUn.)
