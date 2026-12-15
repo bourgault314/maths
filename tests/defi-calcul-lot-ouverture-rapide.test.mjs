@@ -97,8 +97,8 @@ test("formaterNombre : le chemin rapide des entiers écrit comme avant", () => {
 
 test("la page, le cache, les copies du noyau et du moteur pour le professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-8`)));
-  assert.match(page, /defi_calcul\.css\?v=20261215-8/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-9`)));
+  assert.match(page, /defi_calcul\.css\?v=20261215-9/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre)$/m);
