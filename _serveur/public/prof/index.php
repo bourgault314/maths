@@ -887,20 +887,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .cv-reprendre-gestes { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .cv-projeter { font-weight: 700; white-space: nowrap; }
   .dc-tete-erreur .bouton-nombre { font-weight: 700; white-space: nowrap; color: var(--ink); }
-  /* Lot « le prof et le serveur » (29/11/2026) : « 26 parcours reçus », sous
-     « Repérée chez 18 élèves », quand toute la classe n'a pas envoyé. */
-  .dc-tete-erreur .bouton-nombre { display: inline-flex; flex-direction: column; align-items: flex-end; text-align: right; }
-  .dc-tete-erreur .bouton-nombre .dc-recus { font-weight: 400; font-size: .8rem; color: var(--muted); text-decoration: none; }
   /* Au téléphone, le nombre passe sous le nom quand la ligne est trop courte
      (sinon le bouton sortait de l'écran). */
   @media (max-width: 600px) {
     .dc-tete-erreur { flex-wrap: wrap; }
     .dc-tete-erreur .bouton-nombre { margin-left: auto; }
   }
-  .dc-exemple, .dc-dit { display: block; margin-top: 3px; font-size: .9rem; color: var(--ink); }
-  .dc-dit i { font-style: normal; color: var(--muted); }
   .dc-cartes-erreurs a { display: inline-block; margin-top: 4px; font-size: .88rem; font-weight: 700; }
   .dc-note-bas { margin: 8px 0 0 !important; }
+  .dc-sous-titre small { font-weight: 400; }
+  .dcr-rate { margin-top: 4px; }
+  .dcr-pied { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dcr-pied button { white-space: normal; max-width: 100%; }
   /* Les cartes du haut de l'onglet Défi calcul : « Notre classe, ensemble »
      à gauche, « À reprendre en classe » à droite — selon celles qui sont
      montrées. (Lot « la classe, semaine par semaine » : « À aider » est
@@ -1984,8 +1982,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          projette — les prénoms d'« À aider » sont juste à côté, sur la même
          page, et « N élèves » les ouvre. Cette page ne se projette pas. -->
     <div class="carte dc-reprendre" id="dc-reprendre" hidden>
-      <strong>À reprendre en classe</strong>
-      <p class="sous">Ce qui coince chez plusieurs élèves</p>
+      <strong>Ce qui résiste</strong>
+      <p class="sous">Les étoiles où la classe bute, depuis le début, avec un de ses vrais calculs ratés</p>
       <div id="dc-reprendre-corps"></div>
     </div>
 
@@ -9053,67 +9051,84 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return (eleve && c.elevePalier.get(eleve.id)) || c.palier;
   }
 
-  // ----- « À reprendre en classe » (aucun prénom écrit dans la carte : les
+  // ----- « Ce qui résiste » (avant : « À reprendre en classe ») (aucun prénom écrit dans la carte : les
   // nombres les ouvrent par-dessus la page)
 
-  // Les erreurs les plus fréquentes de la classe, depuis le début : par cause
-  // d'un module, combien d'élèves l'ont faite (2 au moins), combien de fois.
-  // Les plus partagées d'abord, 3 au plus. [{module, cause, eleves: [élève],
-  // n}].
-  function erreursFrequentesCalcul() {
-    if (!CALCUL || !CALCUL_CORE) return [];
-    const parCause = new Map();
-    elevesDeLOnglet().forEach(eleve => {
-      const lu = eleve.lu;
-      if (!lu || !lu.lisible) return;
-      (lu.causes || []).forEach(c => {
-        if (!c.n || !nomCauseCalcul(c.module, c.cause)) return;
-        const cle = `${c.module}:${c.cause}`;
-        const o = parCause.get(cle) || {module: c.module, cause: c.cause, eleves: [], n: 0};
-        o.eleves.push(eleve);
-        o.n += c.n;
-        parCause.set(cle, o);
-      });
-    });
-    return [...parCause.values()].filter(o => o.eleves.length >= 2)
-      .sort((p, q) => q.eleves.length - p.eleves.length || q.n - p.n || p.module.localeCompare(q.module) || p.cause - q.cause)
-      .slice(0, 3);
-  }
-
-  // « ouvrir en classe » d'une erreur : la première étoile du module (dans
-  // l'ordre de ses niveaux) qu'un de ces élèves n'a pas « tenue ».
-  function niveauAReprendre(module, liste) {
-    const niveaux = etoilesDuPlan().filter(x => x.module === module).map(x => x.niveau).sort((a, b) => a - b);
-    return niveaux.find(n => liste.some(eleve => etoileDe(eleve.lu, `${module}-${n}`).etat !== "tenu")) || niveaux[0] || 1;
-  }
-
-  // Les étoiles qui résistent : « Je tente » raté ou J'apprends arrêté (pas
-  // gagnée), perdue, ratée au dernier retour, à voir en classe — chez 2
-  // élèves ou plus. Les « à voir en classe » d'abord, puis les plus
-  // partagées, puis l'ordre de la carte ; 3 au plus.
-  const RESISTE = ["classe", "essai", "perdue", "rate"];
-  function etoilesQuiResistent() {
+  // Lot « Ce qui résiste » : pour chaque étoile de la carte, ce que la
+  // classe en a fait depuis le début (aucun DOM, aucun prénom) :
+  // {etoile, rang, essayee, gagnee, accroc, sans, tente, arrete, partie
+  // (listes d'élèves), fois (les départs, en tout), rates (ses vrais
+  // calculs ratés gardés, le plus récent d'abord)}.
+  // « Sans accroc » : gagnée sans « Je tente » raté ni J'apprends arrêté.
+  // Sur une étoile GAGNÉE, le moteur remet à zéro son compte de « Je
+  // tente » ratés : c'est la liste des gestes (depuis le 15/12/2026) qui
+  // s'en souvient.
+  const RESISTE = Object.freeze({essayee: 3, sansAccroc: 60, plusieurs: 2, montrees: 3});
+  function bilanEtoilesClasse() {
     const liste = elevesDeLOnglet().filter(eleve => eleve.lu && eleve.lu.lisible && eleve.lu.commence);
-    const sortie = [];
-    etoilesDuPlan().forEach((x, rang) => {
-      const qui = liste.filter(eleve => RESISTE.includes(etoileDe(eleve.lu, x.cle).etat));
-      if (qui.length < 2) return;
-      const par = {tente: 0, arrete: 0, perdue: 0, rate: 0, classe: 0};
-      qui.forEach(eleve => {
-        const e = etoileDe(eleve.lu, x.cle);
-        if (e.etat === "essai") par[e.tentes ? "tente" : "arrete"] += 1;
-        else par[e.etat] += 1;
+    const gestes = new Map();
+    const rates = new Map();
+    liste.forEach(eleve => {
+      (eleve.lu.gestes || []).forEach(g => {
+        if (!g) return;
+        const cle = `${eleve.id}:${g.module}-${g.niveau}`;
+        const o = gestes.get(cle) || {};
+        o[g.quoi] = (o[g.quoi] || 0) + 1;
+        gestes.set(cle, o);
       });
-      sortie.push({etoile: x, rang, qui, par});
+      (eleve.lu.rates || []).forEach(r => {
+        if (!r) return;
+        const cle = `${r.module}-${r.niveau}`;
+        if (!rates.has(cle)) rates.set(cle, []);
+        rates.get(cle).push(r);
+      });
     });
-    return sortie.sort((p, q) => q.par.classe - p.par.classe || q.qui.length - p.qui.length || p.rang - q.rang).slice(0, 3);
+    return etoilesDuPlan().map((x, rang) => {
+      const o = {etoile: x, rang, essayee: [], gagnee: [], accroc: [], sans: [], tente: [], arrete: [], partie: [], fois: 0,
+        rates: (rates.get(x.cle) || []).slice().sort((p, q) => (p.jour < q.jour ? 1 : p.jour > q.jour ? -1 : (q.minute || 0) - (p.minute || 0)))};
+      liste.forEach(eleve => {
+        const e = etoileDe(eleve.lu, x.cle);
+        const g = gestes.get(`${eleve.id}:${x.cle}`) || {};
+        if (e.etat === "vide" && !Object.keys(g).length) return;
+        o.essayee.push(eleve);
+        const gagnee = gagneeGrille(e.etat) || e.etat === "perdue";
+        const tente = e.tentes > 0 || g.tenteRate > 0;
+        const arrete = e.arrets > 0 || g.arrete > 0;
+        const parties = Math.max(e.perdues, g.partie || 0);
+        if (gagnee) o.gagnee.push(eleve);
+        if (tente) o.tente.push(eleve);
+        if (arrete) o.arrete.push(eleve);
+        if (parties) { o.partie.push(eleve); o.fois += parties; }
+        if (tente || arrete || !gagnee) o.accroc.push(eleve);
+        else o.sans.push(eleve);
+      });
+      return o;
+    });
   }
 
-  // « 1 « Je tente » raté · 1 à voir en classe »
-  function detailResiste(par) {
-    const s = n => (n > 1 ? "s" : "");
-    return [[par.tente, `« Je tente » raté${s(par.tente)}`], [par.arrete, `J’apprends arrêté${s(par.arrete)}`], [par.rate, `ratée${s(par.rate)} au retour`],
-      [par.perdue, `perdue${s(par.perdue)}`], [par.classe, "à voir en classe"]].filter(([n]) => n).map(([n, mot]) => `${n} ${mot}`).join(" · ");
+  // Les trois listes de la carte, les plus parlantes d'abord :
+  // difficiles (essayée par 3 élèves ou plus, gagnée sans accroc par moins
+  // de 60 % d'entre eux), aides (J'apprends arrêté chez 2 élèves ou plus),
+  // tenue (partie au retour chez 2 élèves ou plus).
+  function ceQuiResiste(bilan = bilanEtoilesClasse()) {
+    const taux = o => o.sans.length / o.essayee.length;
+    return {
+      difficiles: bilan.filter(o => o.essayee.length >= RESISTE.essayee && taux(o) * 100 < RESISTE.sansAccroc)
+        .sort((p, q) => taux(p) - taux(q) || q.essayee.length - p.essayee.length || p.rang - q.rang),
+      aides: bilan.filter(o => o.arrete.length >= RESISTE.plusieurs).sort((p, q) => q.arrete.length - p.arrete.length || p.rang - q.rang),
+      tenue: bilan.filter(o => o.partie.length >= RESISTE.plusieurs).sort((p, q) => q.partie.length - p.partie.length || q.fois - p.fois || p.rang - q.rang)
+    };
+  }
+
+  // Le tableau à télécharger : une ligne par étoile de la carte, des
+  // nombres seulement — AUCUN prénom, aucun calcul tapé par un élève.
+  const COLONNES_RESISTE = ["Classe", "Ligne", "Étoile", "Code", "Essayée par", "Gagnée par", "Gagnée sans accroc", "« Je tente » raté chez",
+    "J’apprends arrêté chez", "Partie au retour chez", "Parties en tout", "Calculs ratés gardés"];
+  function tableauResiste(bilan = bilanEtoilesClasse()) {
+    const champ = v => (/[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+    const lignes = bilan.map(o => [CLASSES_ETAGES[o.etoile.etage] || "", o.etoile.ligne, nomCompetenceCalcul(o.etoile.module, o.etoile.niveau), o.etoile.cle,
+      o.essayee.length, o.gagnee.length, o.sans.length, o.tente.length, o.arrete.length, o.partie.length, o.fois, o.rates.length]);
+    return "\ufeff" + [COLONNES_RESISTE, ...lignes].map(l => l.map(champ).join(";")).join("\r\n") + "\r\n";
   }
 
   // ----- le tableau : une ligne par élève — sa ceinture, ses étoiles
@@ -9316,70 +9331,72 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
   }
 
+  // « Ce qui résiste » : trois listes d'étoiles, chacune avec un vrai
+  // calcul raté de la classe (sans dire de qui) et « ouvrir en classe ».
+  // Aucun prénom n'est écrit dans la carte : les nombres les ouvrent
+  // par-dessus la page. `resisteTout` : chaque liste en entier.
+  let resisteTout = false;
   function dessinerReprendre() {
     const bloc = $("dc-reprendre");
     const corps = $("dc-reprendre-corps");
     corps.textContent = "";
     garderPopEleves();
-    const erreurs = erreursFrequentesCalcul();
-    const resistent = etoilesQuiResistent();
-    if (!erreurs.length && !resistent.length) { bloc.hidden = true; return; }
+    if (!CALCUL || !CALCUL_CORE) { bloc.hidden = true; return; }
+    const bilan = bilanEtoilesClasse();
+    const r = ceQuiResiste(bilan);
+    if (!bilan.some(o => o.essayee.length)) { bloc.hidden = true; return; }
+    const item = (o, mots, texteBouton, groupes) => {
+      const li = el("li", "");
+      const tete = el("div", "dc-tete-erreur");
+      const quoi = el("span", "");
+      const nom = majuscule(nomCompetenceCalcul(o.etoile.module, o.etoile.niveau));
+      quoi.append(el("b", "", nom), el("small", "", `${CLASSES_ETAGES[o.etoile.etage] || ""} · ${o.etoile.ligne} · ${mots}`));
+      tete.append(quoi, boutonNombre(texteBouton, popPrenoms(nom, groupes)));
+      li.append(tete);
+      if (o.rates.length) {
+        const ul = el("ul", "dc-rates dcr-rate");
+        const ligne = ligneRate(o.rates[0], {etoile: false});
+        if (o.rates.length > 1) ligne.append(el("small", "", `${pluriel(o.rates.length, "calcul raté gardé", "calculs ratés gardés")} sur cette étoile`));
+        ul.append(ligne);
+        li.append(ul);
+      }
+      li.append(lienOuvrirEnClasse(o.etoile.module, o.etoile.niveau));
+      return li;
+    };
+    const liste = (titre, sous, etoiles, dessiner) => {
+      if (!etoiles.length) return 0;
+      const p = el("p", "dc-sous-titre", titre);
+      p.append(el("small", "", ` · ${sous}`));
+      const ul = el("ul", "dc-cartes-erreurs");
+      (resisteTout ? etoiles : etoiles.slice(0, RESISTE.montrees)).forEach(o => ul.append(dessiner(o)));
+      corps.append(p, ul);
+      return Math.max(0, etoiles.length - RESISTE.montrees);
+    };
+    let cachees = 0;
+    cachees += liste("Les étoiles difficiles à gagner", "peu la gagnent sans rater « Je tente » ni arrêter J’apprends", r.difficiles,
+      o => item(o, `gagnée sans accroc : ${o.sans.length} sur ${o.essayee.length}`, `Essayée par ${pluriel(o.essayee.length, "élève")}`,
+        [["Avec un accroc, ou pas encore gagnée", o.accroc], ["Gagnée sans accroc", o.sans]]));
+    cachees += liste("Les aides qui ne suffisent pas", "J’apprends arrêté sans réussir, chez plusieurs élèves", r.aides,
+      o => item(o, `essayée par ${pluriel(o.essayee.length, "élève")}`, `Arrêté chez ${pluriel(o.arrete.length, "élève")}`, [["J’apprends arrêté", o.arrete]]));
+    cachees += liste("Les étoiles qui ne tiennent pas", "gagnées, puis parties au retour", r.tenue,
+      o => item(o, `partie ${foisFiche(o.fois)} en tout`, `Partie chez ${pluriel(o.partie.length, "élève")}`, [["Partie au retour", o.partie]]));
+    if (!r.difficiles.length && !r.aides.length && !r.tenue.length) corps.append(el("p", "sous", "Rien ne résiste à plusieurs élèves pour l’instant."));
+    const pied = el("div", "dc-pied dcr-pied");
+    if (cachees || resisteTout) {
+      const tout = el("button", "secondaire", resisteTout ? "Moins d’étoiles" : `Voir les ${pluriel(cachees, "autre étoile", "autres étoiles")}`);
+      tout.type = "button";
+      tout.addEventListener("click", () => { resisteTout = !resisteTout; dessinerReprendre(); });
+      pied.append(tout);
+    }
+    const bouton = el("button", "secondaire", "Télécharger le tableau (sans aucun prénom)");
+    bouton.type = "button";
+    bouton.id = "dc-resiste-telecharger";
+    bouton.title = `Les ${bilan.length} étoiles, une ligne chacune, des nombres seulement : à ouvrir dans un tableur, ou à envoyer pour améliorer l’appli`;
+    bouton.addEventListener("click", () => telechargerTexte(`defi-calcul-ce-qui-resiste-${aujourdhuiSuivi()}.csv`, tableauResiste(bilanEtoilesClasse())));
+    pied.append(bouton);
     const sur = elevesDeLOnglet().length;
     const recus = parcoursRecusCalcul();
-    if (erreurs.length) {
-      corps.append(el("p", "dc-sous-titre", "Les erreurs les plus fréquentes · depuis le début"));
-      const ul = el("ul", "dc-cartes-erreurs");
-      erreurs.forEach(o => {
-        const li = el("li", "");
-        const tete = el("div", "dc-tete-erreur");
-        const quoi = el("span", "");
-        const nom = nomCauseCalcul(o.module, o.cause);
-        quoi.append(el("b", "", nom.charAt(0).toUpperCase() + nom.slice(1)), el("small", "", nomModuleCalcul(o.module)));
-        tete.append(quoi, boutonNombreCalcul(texteNombreCalcul(o.eleves.length, sur, recus, "Repérée chez"), popPrenoms(nom.charAt(0).toUpperCase() + nom.slice(1), [["", o.eleves]])));
-        li.append(tete);
-        const niveau = niveauAReprendre(o.module, o.eleves);
-        const exemple = exempleErreur(o.module, o.cause, niveau);
-        if (exemple) {
-          // (Lot « le prof et le serveur » : personne n'a tapé ce calcul — la
-          // page le fabrique pour cette erreur ; avant, il était présenté
-          // comme la réponse d'un élève.)
-          // (Lot « décomposition » : les fractions à la française, jamais
-          // « 17/5 » avec une barre oblique.)
-          const ex = el("span", "dc-exemple", "Exemple d’erreur : ");
-          ecrireCalculProf(ex, exemple.texte);
-          ex.append(document.createTextNode(" → "), ecrireCalculProf(el("b", ""), exemple.reponse));
-          li.append(ex);
-          if (exemple.dit) {
-            const dit = el("span", "dc-dit");
-            dit.append(el("i", "", "L’appli lui dit : "), document.createTextNode("« "), ecrireCalculProf(el("span", ""), exemple.dit), document.createTextNode(" »"));
-            li.append(dit);
-          }
-        }
-        li.append(lienOuvrirEnClasse(o.module, niveau));
-        ul.append(li);
-      });
-      corps.append(ul);
-    }
-    if (resistent.length) {
-      corps.append(el("p", "dc-sous-titre", "Les étoiles qui résistent · chez 2 élèves ou plus"));
-      const ul = el("ul", "dc-cartes-erreurs");
-      resistent.forEach(r => {
-        const li = el("li", "");
-        const tete = el("div", "dc-tete-erreur");
-        const quoi = el("span", "");
-        const nom = majuscule(nomCompetenceCalcul(r.etoile.module, r.etoile.niveau));
-        quoi.append(el("b", "", nom), el("small", "", `${CLASSES_ETAGES[r.etoile.etage] || ""} · ${r.etoile.ligne} · ${detailResiste(r.par)}`));
-        const groupes = ETATS_GRILLE.filter(etat => RESISTE.includes(etat)).map(etat => {
-          const liste = r.qui.filter(eleve => etoileDe(eleve.lu, r.etoile.cle).etat === etat);
-          return [MOTS_GRILLE[etat].charAt(0).toUpperCase() + MOTS_GRILLE[etat].slice(1), liste];
-        });
-        tete.append(quoi, boutonNombreCalcul(texteNombreCalcul(r.qui.length, sur, recus, "Chez"), popPrenoms(nom, groupes)));
-        li.append(tete, lienOuvrirEnClasse(r.etoile.module, r.etoile.niveau));
-        ul.append(li);
-      });
-      corps.append(ul);
-    }
-    corps.append(el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms, et « Copier la liste »"));
+    corps.append(pied, el("p", "sous dc-note-bas", `${recus === sur ? "" : `compté sur ${pluriel(recus, "parcours reçu", "parcours reçus")} (${pluriel(sur, "élève")} dans la classe) · `}toucher « … élèves » : les prénoms, et « Copier la liste »`));
     bloc.hidden = false;
   }
 
@@ -9399,30 +9416,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // arrivé (ce que la fiche appelle autrement « Rien reçu pour l'instant »).
   function parcoursRecusCalcul() {
     return elevesDeLOnglet().filter(eleve => eleve.lu && eleve.lu.lisible && eleve.lu.commence).length;
-  }
-
-  // Le nombre d'« À reprendre » : « 18 élèves sur 28 » quand toute la classe
-  // a envoyé quelque chose ; sinon « Repérée chez 18 élèves · 26 parcours
-  // reçus » — le compte porte sur les parcours reçus, pas sur la classe
-  // (lot « le prof et le serveur », rapport C : les dix autres n'ont pas
-  // tous réussi, deux n'ont rien envoyé).
-  function texteNombreCalcul(n, sur, recus, debut) {
-    if (recus === sur) return `${n} élèves sur ${sur}`;
-    return `${debut} ${n} élèves · ${recus} parcours reçu${recus > 1 ? "s" : ""}`;
-  }
-
-  // Le bouton de ce nombre : « Repérée chez 18 élèves », et « 26 parcours
-  // reçus » sur une ligne à part, plus petite (sur une seule ligne, le
-  // bouton sortait du téléphone) ; son nom, pour un lecteur d'écran, est la
-  // phrase entière.
-  function boutonNombreCalcul(texte, remplir) {
-    const [principal, recus] = texte.split(" · ");
-    const bouton = boutonNombre(principal, remplir);
-    if (recus) {
-      bouton.append(el("span", "dc-recus", recus));
-      bouton.setAttribute("aria-label", texte);
-    }
-    return bouton;
   }
 
   // Ce que l'appli va faire d'une étoile qui coince (les règles du lot P1,
