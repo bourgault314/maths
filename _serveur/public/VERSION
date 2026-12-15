@@ -1,11 +1,11 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-A-distributivite
+lot serveur-fermer-multiviews
 genere_le 2026-12-15
 fichiers 80
-manifeste 38d8b198e7da41e0eb3521c62d3bde1879b6b9405917b1062f27b53422e28b7b
-672e650f12f5ea1ff6ca5598de902761850fdc4adb890ffec08367259c993d6c  .htaccess
+manifeste 2a1061fb102bd17772665e2b9b4a831660babd7eaa869697e5767f1972e770b1
+3771235d848416153b40995ff09c4b8386a80de43e54387fc5707d75e64e9420  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
 b17bcf7e4547094a1b305ae3688afabefad79be9404096b80f76784621ac6291  api/eleve.php
