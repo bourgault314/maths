@@ -2585,19 +2585,19 @@
             const partie = dessinDe(e) === "perdue";
             bouton.className = `ck-case ${e.etat}${partie ? " partie" : ""}${e.cle === vise ? " suivante" : ""}`;
             bouton.dataset.cle = e.cle;
-            bouton.append(dessinEtoile(dessinDe(e)));
-            // Lot « l'étoile qui a tenu » (planche T-1, coche B choisie par
-            // Gwenaël le 15/12) : retrouvée une semaine après ou plus, une
-            // petite coche verte en bas à droite (la flèche du retour reste
-            // en haut à droite).
-            const aTenu = e.etat === "gagnee" && e.aTenu > 0;
-            if (aTenu) bouton.append(cocheTenue());
+            // Lot « l'étoile qui a tenu » (planche T-3, choix de Gwenaël du
+            // 15/12) : retrouvée une semaine après ou plus, elle brille ; un
+            // mois après ou plus, elle brille en orange (la flèche du retour
+            // reste en haut à droite).
+            const tenu = e.etat === "gagnee" ? niveauTenu(e.aTenu) : "";
+            bouton.append(tenu ? etoileTenue(30, e.aTenu) : dessinEtoile(dessinDe(e)));
+            if (tenu === "mois") bouton.classList.add("mois");
             // Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
             // une petite flèche bleue sur l'étoile qui revient aujourd'hui (ou
             // en retard) ; elle part dès que son calcul est fait.
             const revient = !MODE_PROF && e.etat === "gagnee" && revientAujourdhui(e.module, e.niveau);
             if (revient) bouton.append(flecheDuRetour());
-            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? `gagnée${aTenu ? ", a tenu" : ""}${revient ? ", revient aujourd’hui" : ""}` : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
+            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? `gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", revient aujourd’hui" : ""}` : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
             bouton.addEventListener("click", () => ouvrirPanneau(e.module, e.niveau, bouton));
             cases.append(bouton);
           });
@@ -2843,28 +2843,36 @@
         return Boolean(echeance) && echeance <= jourCourant();
       }
       // La flèche du retour (planche R-1) : un rond bleu, une flèche qui tourne.
-      // Lot « l'étoile qui a tenu » (15/12/2026, planche T-1) : la coche
-      // verte d'une étoile retrouvée une semaine après ou plus, et les mots
-      // de sa durée (7, 14, 30, 60 jours : PARCOURS.dureeTenue).
-      function cocheTenue() {
+      // Lot « l'étoile qui a tenu » (15/12/2026, planche T-3, B « trois
+      // niveaux » choisi par Gwenaël, à la place de la coche) : retrouvée une
+      // semaine après ou plus, l'étoile BRILLE (huit petits rayons dorés) ;
+      // un mois après ou plus, elle brille ET devient orange (sa case plus
+      // dorée : .ck-case.mois). `jours` : PARCOURS.dureeTenue (7, 14, 30, 60).
+      const niveauTenu = jours => (jours >= 30 ? "mois" : jours >= 7 ? "semaine" : "");
+      function etoileTenue(taille, jours = 7) {
+        const mois = niveauTenu(jours) === "mois";
         const svg = document.createElementNS(SVG, "svg");
-        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("viewBox", "-8 -8 46 42");
+        svg.setAttribute("width", String(Math.round(taille * 44 / 30)));
+        svg.setAttribute("height", String(Math.round(taille * 40 / 30)));
         svg.setAttribute("aria-hidden", "true");
         svg.setAttribute("focusable", "false");
-        svg.setAttribute("class", "ck-tenu");
-        const rond = document.createElementNS(SVG, "circle");
-        [["cx", "8"], ["cy", "8"], ["r", "7.4"], ["fill", "#147447"], ["stroke", "#fff"], ["stroke-width", "1.2"]].forEach(([k, v]) => rond.setAttribute(k, v));
-        const trait = document.createElementNS(SVG, "path");
-        [["d", "M4.6 8.3l2.2 2.2 4.4-4.6"], ["fill", "none"], ["stroke", "#fff"], ["stroke-width", "1.9"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]].forEach(([k, v]) => trait.setAttribute(k, v));
-        svg.append(rond, trait);
+        svg.setAttribute("class", `ck-etoile ck-etoile-tenue${mois ? " mois" : ""}`);
+        for (let i = 0; i < 8; i += 1) {
+          const angle = (i * 45 - 90) * Math.PI / 180;
+          const r1 = 14.2;
+          const r2 = i % 2 ? 17.6 : 19.4;
+          const rayon = document.createElementNS(SVG, "line");
+          const point = (r, axe) => (axe === "x" ? 15 + r * Math.cos(angle) : 13.3 + r * Math.sin(angle)).toFixed(2);
+          [["x1", point(r1, "x")], ["y1", point(r1, "y")], ["x2", point(r2, "x")], ["y2", point(r2, "y")],
+            ["stroke", "#e09a00"], ["stroke-width", "2.2"], ["stroke-linecap", "round"]].forEach(([k, v]) => rayon.setAttribute(k, v));
+          svg.append(rayon);
+        }
+        const etoile = document.createElementNS(SVG, "path");
+        [["d", FORME_ETOILE], ["fill", mois ? "#ff9d1c" : "#f9bf3b"], ["stroke", mois ? "#7a3d00" : "#143451"], ["stroke-width", "1.9"], ["stroke-linejoin", "round"]]
+          .forEach(([k, v]) => etoile.setAttribute(k, v));
+        svg.append(etoile);
         return svg;
-      }
-      // L'étoile dorée avec sa coche (bilan, « Séance terminée »).
-      function etoileTenue(taille) {
-        const icone = document.createElement("span");
-        icone.className = "ck-icone-tenue";
-        icone.append(dessinEtoile("gagnee", taille), cocheTenue());
-        return icone;
       }
       // « 1 semaine », « 2 semaines », « 1 mois », « 2 mois » ; avec
       // `enLettres` : « une semaine », « deux semaines », « un mois »…
@@ -7180,7 +7188,7 @@
             const duree = document.createElement("b");
             duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;
             quand.append(duree, soude(`revient ${dansCombien(e.jours)}`));
-            ligne.append(etoileTenue(26), nom, quand);
+            ligne.append(etoileTenue(26, e.tenu), nom, quand);
             bloc.append(ligne);
             return;
           }

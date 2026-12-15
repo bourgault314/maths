@@ -1862,10 +1862,12 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 /* Lot « les retours » (planche R-1) : la flèche bleue de l'étoile qui revient aujourd'hui. */
 .ck-case { position: relative; }
 .ck-revient { position: absolute; top: -6px; right: -4px; width: 18px; height: 18px; display: block; pointer-events: none; }
-/* Lot « l'étoile qui a tenu » (planche T-1, coche B choisie le 15/12) : retrouvée une semaine après ou plus. */
-.ck-tenu { position: absolute; bottom: -6px; right: -4px; width: 19px; height: 19px; display: block; pointer-events: none; }
-.ck-icone-tenue { position: relative; display: inline-block; flex: none; line-height: 0; }
-.ck-icone-tenue .ck-tenu { bottom: -5px; right: -6px; width: 15px; height: 15px; }
+/* Lot « l'étoile qui a tenu » (planche T-3, choisie le 15/12) : retrouvée un mois après ou plus, l'étoile brille en orange dans une case plus dorée. */
+.ck-case.gagnee.mois { border-color: #c98a00; background: #ffefc2; }
+/* (Le bilan : une colonne de 34 px pour toutes les étoiles, les rayons compris ; « Séance terminée » : la place d’une étoile ordinaire.) */
+.ck-etoile-jour > svg.ck-etoile { margin: 0 4px; }
+.ck-etoile-jour > .ck-etoile-tenue { margin: -6px -2px; }
+.ck-fin-ligne > .ck-etoile-tenue { margin: -7px -7px; }
 .ck-a-tenu { color: #147447; }
 .ck-case.suivante { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--blue); }
 .ck-case:focus-visible { outline: 3px solid #f58220; outline-offset: 3px; }

@@ -103,13 +103,17 @@ test("3. la moitié de la séance : 300 s sur 10 min, 450 s sur 15", () => {
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour}), true);
 });
 
-test("4. la carte : la coche verte en bas à droite ; le panneau : « Elle a tenu : … »", () => {
+test("4. la carte : elle brille (une semaine), elle brille en orange (un mois) ; le panneau : « Elle a tenu : … »", () => {
   const carte = corps("renderCarte");
-  assert.ok(carte.includes('const aTenu = e.etat === "gagnee" && e.aTenu > 0;'));
-  assert.ok(carte.includes("if (aTenu) bouton.append(cocheTenue());"));
-  assert.ok(carte.includes('`gagnée${aTenu ? ", a tenu" : ""}${revient ? ", revient aujourd’hui" : ""}`'));
-  assert.ok(corps("cocheTenue").includes('["fill", "#147447"]'), "le vert du site");
-  assert.match(CSS, /\.ck-tenu \{ position: absolute; bottom: -6px; right: -4px;/);
+  assert.ok(carte.includes('bouton.append(tenu ? etoileTenue(30, e.aTenu) : dessinEtoile(dessinDe(e)));'));
+  assert.ok(carte.includes('if (tenu === "mois") bouton.classList.add("mois");'));
+  assert.ok(carte.includes('`gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", revient aujourd’hui" : ""}`'));
+  assert.ok(!PAGE.includes("cocheTenue"), "plus de coche (planche T-3)");
+  const brille = corps("etoileTenue");
+  assert.ok(brille.includes("for (let i = 0; i < 8; i += 1)"), "huit rayons");
+  assert.ok(brille.includes('["fill", mois ? "#ff9d1c" : "#f9bf3b"]'), "orange au bout d'un mois, dorée avant");
+  assert.match(PAGE, /const niveauTenu = jours => \(jours >= 30 \? "mois" : jours >= 7 \? "semaine" : ""\);/);
+  assert.match(CSS, /\.ck-case\.gagnee\.mois \{ border-color: #c98a00; background: #ffefc2; \}/);
   assert.ok(PAGE.includes('corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));'));
 });
 
@@ -117,7 +121,7 @@ test("4 bis. le bilan et « Séance terminée »", () => {
   const bloc = corps("blocEtoilesDuJour");
   assert.ok(bloc.includes('soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\\u00a0!`)'));
   assert.ok(bloc.includes("duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;"));
-  assert.ok(bloc.includes("ligne.append(etoileTenue(26), nom, quand);"));
+  assert.ok(bloc.includes("ligne.append(etoileTenue(26, e.tenu), nom, quand);"));
   const fin = corps("renderFinDeSeance");
   assert.ok(fin.includes('tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu"'));
   assert.ok(fin.indexOf('"Mes calculs du jour"') < fin.indexOf("étoiles ont tenu"), "juste après Mes calculs du jour");
