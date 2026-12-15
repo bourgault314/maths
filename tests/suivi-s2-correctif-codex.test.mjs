@@ -255,8 +255,7 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
   p.run("viderZonesClasse(); viderZonesCalcul();");
   ids.forEach(id => assert.equal($(id).textContent, "", `${id} vidée`));
   assert.equal($("dc-ouest").hidden, true);
-  assert.equal($("dc-qui").hidden, true);
-  assert.equal($("dc-aider").hidden, true, "« À aider » (des prénoms) se cache aussi");
+  assert.equal($("dc-semaines").hidden, true, "la liste de la classe (des prénoms) se cache aussi");
   // Où c'est appelé : chaque redessin du tableau (la suppression d'un élève
   // en redessine un, quel que soit l'onglet), et l'ouverture d'une autre classe.
   const tableau = fonction("dessinerTableau");
@@ -265,7 +264,7 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
   assert.match(fonction("supprimerEleve"), /reporterEleve\(eleve, true\);\s*redessin\.demander\(\);/);
   // Les cartes de Défi calcul sans élève commencé se vident aussi.
   assert.match(fonction("dessinerOuEnEst"), /bloc\.hidden = true;\s*viderZonesIds\(\["dc-ouest-paliers", "dc-grille", "dc-grille-legende"\]\);/);
-  assert.match(fonction("dessinerQuiSentraine"), /bloc\.hidden = true;\s*viderZonesIds\(\["dc-qui-barres", "dc-qui-texte"\]\);/);
+  assert.match(fonction("dessinerSemainesClasse"), /corps\.textContent = "";[\s\S]*\{ bloc\.hidden = true; return; \}/);
   // Et à la déconnexion, comme avant : toutes dans ZONES_TEXTE.
   const zonesTexte = constante("ZONES_TEXTE");
   ids.forEach(id => assert.ok(zonesTexte.includes(`"${id}"`), `${id} part aussi à la déconnexion`));

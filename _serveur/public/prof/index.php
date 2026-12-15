@@ -831,6 +831,42 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-aider ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .dc-aider li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); }
   .dc-aider li:first-child { border-top: 0; }
+  /* Lot « la classe, semaine par semaine » de Défi calcul (15/12/2026). */
+  .dcs-carte { position: relative; margin-bottom: 16px; }
+  .dcs-carte .dcf-per { margin: 10px 0 8px; }
+  .dcs-enveloppe { overflow-x: auto; }
+  table.dcs { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.dcs th { padding: 6px 4px; text-align: left; color: var(--muted); font-size: .78rem; font-weight: 700; white-space: nowrap; background: var(--page); }
+  .dcs-bande { display: flex; gap: 3px; }
+  .dcs-bande > * { flex: 0 0 32px; text-align: center; }
+  .dcs-bande > span { font-size: .7rem; font-weight: 700; }
+  table.dcs td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+  table.dcs td.dcs-nom { position: sticky; left: 0; background: #fff; white-space: nowrap; font-weight: 700; }
+  table.dcs td.dcs-nom .lc-lien { color: var(--blue-dark); }
+  table.dcs .dcs-bande i { height: 24px; border-radius: 6px; background: #eef1f6; color: transparent; font-style: normal; font-size: .78rem; font-weight: 700; line-height: 24px; }
+  table.dcs .dcs-bande i.n1 { background: #bfe3c6; color: #14532d; }
+  table.dcs .dcs-bande i.n2 { background: #6fbf80; color: #fff; }
+  table.dcs .dcs-bande i.n3 { background: #1f7a35; color: #fff; }
+  table.dcs .dcs-bande i.cette { box-shadow: inset 0 0 0 2px var(--blue-dark); }
+  table.dcs td.dcs-e { white-space: nowrap; padding-left: 10px; }
+  table.dcs td.dcs-e b { color: var(--vert); }
+  table.dcs td.dcs-e b.zero { color: var(--muted); font-weight: 400; }
+  table.dcs td.dcs-v { padding-left: 12px; min-width: 180px; white-space: normal; }
+  table.dcs td.dcs-v.bloque { color: var(--rouge); font-weight: 700; }
+  table.dcs td.dcs-v.rien, table.dcs td.dcs-v.regagner { color: #9a5b00; font-weight: 700; }
+  table.dcs td.dcs-v.bien { color: var(--muted); }
+  .dcs-legende { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
+  @media (max-width: 560px) {
+    table.dcs thead { display: none; }
+    table.dcs, table.dcs tbody { display: block; }
+    table.dcs tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+    table.dcs td { border: 0; padding: 0; }
+    table.dcs td.dcs-nom { position: static; grid-column: 1; grid-row: 1; }
+    table.dcs td.dcs-e { grid-column: 2; grid-row: 1; padding-left: 0; }
+    table.dcs td.dcs-sems { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; }
+    .dcs-bande > * { flex-basis: 26px; }
+    table.dcs td.dcs-v { grid-column: 1 / -1; grid-row: 3; padding-left: 0; min-width: 0; overflow-wrap: anywhere; }
+  }
   /* Les prénoms : en gras, bleu foncé, sans soulignement (ils se touchent
      comme ceux du tableau : la fiche s'ouvre). */
   .dc-aider .lc-lien, .dc-g-nom .lc-lien { justify-self: start; color: var(--blue-dark); text-align: left; text-decoration: none; overflow-wrap: anywhere; }
@@ -865,28 +901,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-dit i { font-style: normal; color: var(--muted); }
   .dc-cartes-erreurs a { display: inline-block; margin-top: 4px; font-size: .88rem; font-weight: 700; }
   .dc-note-bas { margin: 8px 0 0 !important; }
-  /* Les cartes du haut de l'onglet Défi calcul (planche K2-3) : « À aider »
-     à gauche, « Notre classe, ensemble » dessous, « À reprendre en
-     classe » à droite — selon celles qui sont montrées (« À aider » et « À
-     reprendre » n'existent que dans cet onglet). La 2e rangée prend la
-     hauteur qui reste : « Notre classe » colle à « À aider ». Au
-     téléphone, l'une sous l'autre, dans cet ordre. */
+  /* Les cartes du haut de l'onglet Défi calcul : « Notre classe, ensemble »
+     à gauche, « À reprendre en classe » à droite — selon celles qui sont
+     montrées. (Lot « la classe, semaine par semaine » : « À aider » est
+     devenue la liste du dessus.) Au téléphone, l'une sous l'autre. */
   @media (min-width: 601px) {
-    .cartes-haut:has(> #dc-aider:not([hidden])):has(> #objectif:not([hidden])):has(> #dc-reprendre:not([hidden])) {
-      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start;
-      grid-template-areas: "aider reprendre" "objectif reprendre"; }
-    .cartes-haut:has(> #dc-aider:not([hidden])):not(:has(> #objectif:not([hidden]))):has(> #dc-reprendre:not([hidden])) {
-      grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; grid-template-areas: "aider reprendre"; }
-    .cartes-haut:not(:has(> #dc-aider:not([hidden]))):has(> #objectif:not([hidden])):has(> #dc-reprendre:not([hidden])) {
+    .cartes-haut:has(> #objectif:not([hidden])):has(> #dc-reprendre:not([hidden])) {
       grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; grid-template-areas: "objectif reprendre"; }
-    .cartes-haut:has(> #dc-aider:not([hidden])):has(> #objectif:not([hidden])):not(:has(> #dc-reprendre:not([hidden]))) {
-      grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; grid-template-areas: "aider objectif"; }
-    .cartes-haut:has(> #dc-aider:not([hidden])):not(:has(> #objectif:not([hidden]))):not(:has(> #dc-reprendre:not([hidden]))) {
-      grid-template-columns: minmax(0, 1fr); grid-template-areas: "aider"; }
-    .cartes-haut:not(:has(> #dc-aider:not([hidden]))):not(:has(> #objectif:not([hidden]))):has(> #dc-reprendre:not([hidden])) {
+    .cartes-haut:not(:has(> #objectif:not([hidden]))):has(> #dc-reprendre:not([hidden])) {
       grid-template-columns: minmax(0, 1fr); grid-template-areas: "reprendre"; }
-    .cartes-haut:has(> #dc-aider:not([hidden])) > #dc-aider { grid-area: aider; }
-    .cartes-haut:has(> #dc-aider:not([hidden])) > #objectif, .cartes-haut:has(> #dc-reprendre:not([hidden])) > #objectif { grid-area: objectif; }
+    .cartes-haut:has(> #dc-reprendre:not([hidden])) > #objectif { grid-area: objectif; }
     .cartes-haut:has(> #dc-reprendre:not([hidden])) > #dc-reprendre { grid-area: reprendre; }
   }
   .dc-paliers { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
@@ -1178,7 +1202,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
               padding: 5px 9px; border-radius: 6px; background: var(--ink); color: #fff; font-size: .84rem; line-height: 1.3;
               pointer-events: none; }
   /* Défi calcul, dans l'onglet de la classe. */
-  .dc-ouest, .dc-qui { position: relative; margin-top: 16px; }
+  .dc-ouest { position: relative; margin-top: 16px; }
   .dc-tete { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; }
   summary.dc-tete { min-height: var(--cible); align-items: center; cursor: pointer; list-style: none; }
   summary.dc-tete::-webkit-details-marker { display: none; }
@@ -1437,16 +1461,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .pop-eleves li + li { border-top: 1px solid var(--filet-doux); }
   .pop-eleves li .pastille { font-size: .76rem; padding: 0 7px; margin-right: 6px; }
   .pop-eleves .lc-lien { font-weight: 700; }
-  .dc-qui-barres { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 3px; align-items: end; margin: 14px 0 8px; }
-  .dc-qui-jour { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: center; }
-  .dc-qui-jour.lundi { margin-left: 8px; }
-  .dc-qui-jour:first-child { margin-left: 0; }
-  .dc-qui-jour small { min-height: 1.2em; color: var(--muted); font-size: .7rem; line-height: 1.2; }
-  .dc-qui-tige { display: flex; align-items: flex-end; height: 64px; }
-  .dc-qui-tige i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: #9fb4c4; }
-  .dc-qui-jour.semaine .dc-qui-tige i { background: var(--blue); }
-  .dc-qui-lettre { color: var(--muted); font-size: .7rem; }
-  .dc-qui-texte { margin: 4px 0 0; font-size: .92rem; }
   .qui-voit a.bouton { display: inline-flex; align-items: center; gap: 8px; }
   @media (max-width: 700px) {
     .barre-onglets > .onglets-vue .mot { display: none; }
@@ -1484,9 +1498,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .fe-ou li .lien-onglet { grid-column: 3; grid-row: 1 / span 2; }
     .fe-lignes li { flex-wrap: wrap; }
     .dc-cases-grille { grid-template-columns: 1fr; }
-    .dc-qui-barres { gap: 1px; }
-    .dc-qui-jour.lundi { margin-left: 4px; }
-    .dc-qui-jour small { font-size: .6rem; }
   }
   /* Lot S4c : jusqu'à 380 px de large (iPhone SE, petits Android), « Mon
      compte » devient un bouton carré à icône (le mot reste pour les lecteurs
@@ -1915,19 +1926,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <!-- Serveur pro, lot 5c (choix de Gwenaël, maquette 8 du 25/10/2026) : les
          trois cartes du haut de Défi tables côte à côte, de la même largeur
          (charte : .grille-cartes), sans filet de couleur. -->
-    <div class="grille-cartes cartes-haut">
-
-    <!-- Défi calcul, lot K2 « le professeur » (28/11/2026, planche K2-3) :
-         « À aider » — les élèves qui butent en ce moment, chacun une fois,
-         pour sa raison la plus forte. AVEC les prénoms : à ne pas projeter.
-         Toucher un prénom ouvre sa fiche. En haut à gauche, « Notre classe,
-         ensemble » dessous (la grille de .cartes-haut, en CSS). -->
-    <div class="carte dc-aider" id="dc-aider" hidden>
-      <strong>À aider</strong>
-      <p class="sous">Les élèves qui butent en ce moment · avec les prénoms : à ne pas projeter</p>
-      <ul id="dc-aider-liste"></ul>
-      <div class="dc-pied" id="dc-aider-pied"></div>
+    <!-- Défi calcul, lot « la classe, semaine par semaine » (15/12/2026,
+         planche A-2, choix de Gwenaël : un suivi sur toute l'année) : UNE
+         liste à la place de « À aider » et de « Qui s'entraîne ». Une ligne par élève, une case par semaine (ses jours de
+         travail), ses étoiles, et « À voir ensemble » : ce qui bloque, depuis
+         quand il n'est pas venu, ce qui est à regagner. Ceux qui ont besoin
+         du professeur d'abord. La période se règle comme dans la fiche (le
+         même réglage). AVEC les prénoms : à ne pas projeter. -->
+    <div class="carte dcs-carte" id="dc-semaines" hidden>
+      <div class="dc-tete"><strong>Ma classe, semaine par semaine</strong><span class="sous">ceux qui ont besoin de moi d’abord · toucher un prénom : sa fiche · avec les prénoms : à ne pas projeter</span></div>
+      <div id="dc-semaines-corps"></div>
     </div>
+
+    <div class="grille-cartes cartes-haut">
 
     <!-- L'objectif commun de la classe. Aucun nom, aucun chiffre par élève :
          c'est ce qu'on peut montrer au tableau sans désigner personne. -->
@@ -2044,12 +2055,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <div class="carte dc-rates-carte" id="dc-rates" hidden>
       <div class="dc-tete"><strong>Les calculs ratés</strong><span class="sous">les 7 derniers jours, étoile par étoile · avec les prénoms : à ne pas projeter</span></div>
       <div id="dc-rates-corps"></div>
-    </div>
-    <div class="carte dc-qui" id="dc-qui" hidden>
-      <div class="dc-tete"><strong>Qui s’entraîne</strong><span class="sous">élèves qui ont fait une séance, jour par jour · 4 semaines</span></div>
-      <div class="dc-qui-barres" id="dc-qui-barres" aria-hidden="true"></div>
-      <p class="dc-qui-texte" id="dc-qui-texte"></p>
-      <p class="dc-qui-texte" id="dc-qui-peu" hidden></p>
     </div>
 
     <!-- Lot « Ma classe : élèves » (18/10/2026) : les boutons des élèves sont
@@ -2983,7 +2988,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot E1 : la carte « Évaluations » et ses deux boîtes.
     "evaluations-zone", "em-titre", "em-tables", "em-types", "em-grille", "eo-titre", "eo-texte", "eo-durees",
     // Défi calcul (lot 2b) : la carte « À reprendre en classe » et les deux feuilles.
-    "dc-reprendre-corps", "dc-aider-liste", "dc-aider-pied", "fd-titre", "fd-sous", "fd-corps", "gd-titre", "gd-sous", "gd-corps",
+    "dc-reprendre-corps", "dc-semaines-corps", "fd-titre", "fd-sous", "fd-corps", "gd-titre", "gd-sous", "gd-corps",
     // Serveur pro, lot 5b : la fenêtre « Régler … », la ligne « qui voit »
     // et la carte d’un onglet fermé (des prénoms, le nom de la classe).
     // (correctif, relecture Codex point 7 : le bouton « Ouvrir à toute la 405 »
@@ -3002,7 +3007,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers", "dc-qui-barres", "dc-qui-texte", "dc-qui-peu",
+    "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
     // Lot S4b : la liste des prénoms (sous « 5 élèves »).
@@ -3018,7 +3023,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "bandeau-echues", "bloc-records", "bloc-evaluations", "vue-reglages", "onglet-reglages",
     "vue-eleves", "onglet-eleves", "menu-classes",
     // Lot S2 : la vue « La classe », les deux cartes de Défi calcul.
-    "vue-classe", "dc-ouest", "dc-qui", "dc-aider", "pop-eleves",
+    "vue-classe", "dc-ouest", "dc-semaines", "pop-eleves",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes",
     // Lot V3 : « Les calculs ratés » de Défi calcul.
@@ -8889,9 +8894,149 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return majuscule(raison.etoile ? `${raison.texte} : ${majuscule(nomCompetenceCalcul(raison.etoile.module, raison.etoile.niveau))}` : raison.texte);
   }
 
-  // Les élèves à aider, dans l'ordre de la feuille : [{eleve, raisons}].
-  function aiderCalcul() {
-    return ordreDeLaFeuille(elevesDeLOnglet()).map(eleve => ({eleve, raisons: raisonsAider(eleve.lu, etageOuvertCalcul(eleve))})).filter(a => a.raisons.length);
+  // ----- Défi calcul, lot « la classe, semaine par semaine » (15/12/2026,
+  // planche A-2). UNE liste à la place de « À aider » et de « Qui
+  // s'entraîne » : une ligne par élève, une case par semaine (ses
+  // jours de travail), ses étoiles, et « À voir ensemble ». Ceux qui ont
+  // besoin du professeur d'abord : qui bloque, qui n'a rien fait dans la
+  // période, qui a une étoile à regagner, puis les autres. La période est
+  // celle de la fiche (`periodeCalcul`, le même réglage). Tout vient de
+  // `lireFicheCalcul` : la liste et la fiche disent la même chose.
+  //   silence   : « Rien depuis… » aussi quand il n'y a plus rien depuis
+  //               deux semaines pleines (sur une longue période) ;
+  //   noms      : les étoiles nommées dans « À voir ensemble » ;
+  //   feliciter : « à féliciter » à partir de 3 jours de travail par semaine
+  //               finie de la période, en moyenne.
+  const CLASSE_SEMAINES = Object.freeze({noms: 2, feliciter: 3, silence: 2, semainesMax: 53});
+  const RANGS_CLASSE = Object.freeze({bloque: 0, rien: 1, regagner: 2, bien: 3});
+
+  // Les lundis des colonnes : de la première semaine de la période (ou, sur
+  // toute l'année, de la première semaine où quelqu'un a travaillé) à
+  // celle-ci.
+  function lundisClasseCalcul(lus, debut, aujourdhui) {
+    const lundi = lundiDuJour(aujourdhui);
+    let premier = debut ? lundiDuJour(debut) : lundi;
+    if (!debut) lus.forEach(f => { if (f && f.semaines.length) { const l = f.semaines.reduce((m, s) => (s.jours.length && s.lundi < m ? s.lundi : m), lundi); if (l < premier) premier = l; } });
+    const lundis = [];
+    for (let l = lundi; l >= premier && lundis.length < CLASSE_SEMAINES.semainesMax; l = jourPlus(l, -7)) lundis.unshift(l);
+    return lundis;
+  }
+
+  // « Passer 10 avec 7 et 6 · Les amis de 10 et 2 autres ».
+  function nomsClasseCalcul(etoiles) {
+    const noms = etoiles.slice(0, CLASSE_SEMAINES.noms).map(x => nomCompetenceCalcul(x.module, x.niveau)).join(" · ");
+    const reste = etoiles.length - CLASSE_SEMAINES.noms;
+    return reste > 0 ? `${noms} et ${reste} autre${reste > 1 ? "s" : ""}` : noms;
+  }
+
+  // La ligne d'un élève : {eleve, sorte, mots, jours (lundi → jours de
+  // travail), travail (jours dans la période), gagnees, etoiles, dernier}.
+  // `debutDeSemaine` : un lundi, sur « Cette semaine », personne n'est encore
+  // en retard.
+  function ligneClasseCalcul(eleve, f, periode, lundis, debutDeSemaine) {
+    const lu = eleve.lu || {};
+    if (!f) return {eleve, sorte: "rien", mots: "Pas encore commencé", jours: new Map(), travail: 0, gagnees: 0, etoiles: null, dernier: "", bloque: 0};
+    const bilan = bilanPeriodeCalcul(f, periode.debut);
+    const jours = new Map(f.semaines.map(s => [s.lundi, s.jours.length]));
+    const dernier = f.jours.length ? f.jours[0].jour : (lu.dernier || "");
+    const ligne = {eleve, jours, travail: bilan.jours, gagnees: bilan.gagnees, etoiles: compteEtoiles(lu).gagnees, dernier, bloque: f.bloque.length};
+    if (f.bloque.length) return Object.assign(ligne, {sorte: "bloque", mots: `Bloque : ${nomsClasseCalcul(f.bloque)}`});
+    // Rien dans la période (sauf le lundi de « Cette semaine »), ou plus rien depuis deux semaines pleines.
+    if ((!bilan.jours && !debutDeSemaine) || dernier < jourPlus(lundis[lundis.length - 1], -7 * CLASSE_SEMAINES.silence)) return Object.assign(ligne, {sorte: "rien", mots: dernier ? `Rien depuis ${jourCourtCalcul(dernier)}` : "Rien pour l’instant"});
+    if (f.regagner.length) return Object.assign(ligne, {sorte: "regagner", mots: `À regagner : ${nomsClasseCalcul(f.regagner)}`});
+    const finies = Math.max(1, lundis.length - 1);
+    return Object.assign(ligne, {sorte: "bien", mots: bilan.jours >= CLASSE_SEMAINES.feliciter * finies ? "tout va bien · à féliciter" : "tout va bien"});
+  }
+
+  // Les lignes de la classe, rangées : qui bloque (le plus d'étoiles
+  // d'abord), qui n'a rien fait (le plus ancien d'abord), qui a une étoile à
+  // regagner, les autres — à égalité, l'ordre de la feuille.
+  function lignesClasseCalcul(eleves, aujourdhui) {
+    const periode = periodeDeCalcul(aujourdhui);
+    const lus = eleves.map(eleve => (eleve.lu && eleve.lu.lisible && eleve.lu.commence ? lireFicheCalcul(eleve.lu, aujourdhui) : null));
+    const lundis = lundisClasseCalcul(lus, periode.debut, aujourdhui);
+    const debutDeSemaine = periodeCalcul.sorte === "semaine" && aujourdhui === lundiDuJour(aujourdhui);
+    const lignes = eleves.map((eleve, i) => Object.assign(ligneClasseCalcul(eleve, lus[i], periode, lundis, debutDeSemaine), {ordre: i}));
+    lignes.sort((p, q) => RANGS_CLASSE[p.sorte] - RANGS_CLASSE[q.sorte]
+      || (p.sorte === "bloque" ? q.bloque - p.bloque : 0)
+      || (p.sorte === "rien" ? (p.dernier < q.dernier ? -1 : p.dernier > q.dernier ? 1 : 0) : 0)
+      || p.ordre - q.ordre);
+    return {periode, lundis, lignes, debutDeSemaine};
+  }
+
+  // La phrase du haut : qui a travaillé dans la période, les étoiles
+  // gagnées, et les prénoms de ceux qui n'ont rien fait.
+  function phraseClasseCalcul(c) {
+    const p = el("p", "dcf-bref");
+    const presents = c.lignes.filter(l => l.travail > 0);
+    const gagnees = c.lignes.reduce((t, l) => t + l.gagnees, 0);
+    const sans = c.lignes.filter(l => !l.travail);
+    p.append(el("b", "", c.periode.mots), document.createTextNode(" : "),
+      el("b", "", !presents.length ? "personne n’a encore travaillé" : presents.length === c.lignes.length ? "tout le monde a travaillé" : `${pluriel(presents.length, "élève")} sur ${c.lignes.length}`),
+      document.createTextNode(!presents.length ? ". " : `${presents.length === c.lignes.length ? "" : presents.length > 1 ? " ont travaillé" : " a travaillé"}, `));
+    if (presents.length) p.append(el("b", "", gagnees ? pluriel(gagnees, "étoile gagnée", "étoiles gagnées") : "aucune étoile gagnée"), document.createTextNode(" en tout. "));
+    if (c.debutDeSemaine) p.append(document.createTextNode("La semaine commence."));
+    else if (sans.length) {
+      p.append(el("b", "", sans.length > 1 ? `${sans.length} élèves sans aucun travail` : "1 élève sans aucun travail"),
+        document.createTextNode(` : ${ordreDeLaFeuille(sans.map(l => l.eleve)).map(e => nomAffiche(e) || "sans prénom").join(", ")}.`));
+    }
+    return p;
+  }
+
+  function dessinerSemainesClasse() {
+    const bloc = $("dc-semaines");
+    const corps = $("dc-semaines-corps");
+    corps.textContent = "";
+    const eleves = CALCUL && CALCUL_CORE ? ordreDeLaFeuille(elevesDeLOnglet()) : [];
+    if (!eleves.some(e => e.lu && e.lu.lisible && e.lu.commence)) { bloc.hidden = true; return; }
+    const aujourdhui = aujourdhuiSuivi();
+    const c = lignesClasseCalcul(eleves, aujourdhui);
+    const cette = lundiDuJour(aujourdhui);
+    corps.append(boutonsPeriodeCalcul(aujourdhui, dessinerSemainesClasse), phraseClasseCalcul(c));
+    const table = el("table", "dcs");
+    const tete = document.createElement("tr");
+    const bandeTete = el("div", "dcs-bande");
+    c.lundis.forEach(l => bandeTete.append(el("span", "", jourCourtChiffres(l))));
+    const thSemaines = el("th", "dcs-sems");
+    thSemaines.append(bandeTete);
+    tete.append(el("th", "", "Élève"), thSemaines, el("th", "", "Étoiles"), el("th", "", "À voir ensemble"));
+    const thead = document.createElement("thead");
+    thead.append(tete);
+    const tbody = document.createElement("tbody");
+    c.lignes.forEach(l => {
+      const tr = document.createElement("tr");
+      const nom = el("td", "dcs-nom");
+      nom.append(lienFiche(l.eleve));
+      const bande = el("div", "dcs-bande");
+      c.lundis.forEach(lundi => {
+        const n = l.jours.get(lundi) || 0;
+        const i = el("i", `${n >= 4 ? "n3" : n >= 2 ? "n2" : n ? "n1" : ""}${lundi === cette ? " cette" : ""}`.trim(), n ? String(n) : "");
+        i.title = `Semaine du ${jourCourtChiffres(lundi)} : ${n ? pluriel(n, "jour") : "aucun jour"} de travail`;
+        bande.append(i);
+      });
+      const semaines = el("td", "dcs-sems");
+      semaines.append(bande);
+      const etoiles = el("td", "dcs-e");
+      if (l.etoiles === null) etoiles.append(document.createTextNode("—"));
+      else {
+        etoiles.append(document.createTextNode(String(l.etoiles)));
+        // (Sur toute l'année, « + gagnées » redirait le total.)
+        if (c.periode.debut) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
+      }
+      tr.append(nom, semaines, etoiles, el("td", `dcs-v ${l.sorte}`, l.mots));
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    const enveloppe = el("div", "dcs-enveloppe");
+    enveloppe.append(table);
+    const pied = el("div", "dc-pied");
+    pied.append(boutonCopier(() => c.lignes.map(l => `${nomAffiche(l.eleve) || "sans prénom"} : ${l.mots}`).join("\n")));
+    corps.append(enveloppe,
+      el("p", "dcs-legende", `Dans chaque case : le nombre de jours de travail de la semaine (plus c’est vert, plus il y en a) ; la case entourée : cette semaine. Étoiles : en tout${c.periode.debut ? `, et + gagnées ${c.periode.mots.charAt(0).toLowerCase()}${c.periode.mots.slice(1)}` : ""}.`),
+      pied);
+    // Beaucoup de semaines : la bande défile, la plus récente est en vue.
+    requestAnimationFrame(() => { enveloppe.scrollLeft = enveloppe.scrollWidth; });
+    bloc.hidden = false;
   }
 
   // Le dernier étage qu'un élève voit : son réglage « Jusqu'à quelle
@@ -9027,12 +9172,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       corps.appendChild(ligne);
     });
 
-    dessinerAider();
+    dessinerSemainesClasse();
     dessinerObjectifCalcul();
     dessinerReprendre();
     dessinerOuEnEst();
     dessinerRatesClasse();
-    dessinerQuiSentraine();
     $("dc-imprimer-grille").hidden = !parLaClasse("defi-calcul") && !eleves.some(e => e.lu && e.lu.commence) || !CALCUL;
     // La ligne du haut dit aussi sur quoi on compte : les étoiles que
     // l'appli propose aujourd'hui, sur celles de la carte.
@@ -9146,31 +9290,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       setTimeout(() => { bouton.textContent = "Copier la liste"; }, 2000);
     });
     return bouton;
-  }
-
-  // ----- « À aider » (avec les prénoms : à ne pas projeter)
-  function dessinerAider() {
-    const bloc = $("dc-aider");
-    const liste = $("dc-aider-liste");
-    liste.textContent = "";
-    $("dc-aider-pied").textContent = "";
-    const qui = CALCUL && CALCUL_CORE ? aiderCalcul() : [];
-    if (!qui.length) { bloc.hidden = true; return; }
-    qui.forEach(({eleve, raisons}) => {
-      const li = el("li", "");
-      li.append(lienFiche(eleve));
-      const raison = raisons[0];
-      const dit = el("span", "dc-raison", texteRaison(raison));
-      const autres = raisons.length - 1;
-      const sous = [raison.etoile ? CLASSES_ETAGES[raison.etoile.etage] || "" : "",
-        autres ? `et ${autres} autre${autres > 1 ? "s" : ""} chose${autres > 1 ? "s" : ""} : voir sa fiche` : ""].filter(Boolean).join(" · ");
-      if (sous) dit.append(el("small", "", sous));
-      li.append(dit);
-      liste.append(li);
-    });
-    $("dc-aider-pied").append(boutonCopier(() => qui.map(({eleve, raisons}) => `${nomAffiche(eleve) || "sans prénom"} : ${texteRaison(raisons[0])}`).join("\n")),
-      el("span", "sous", "toucher un prénom : sa fiche"));
-    bloc.hidden = false;
   }
 
   // Les prénoms d'un « 18 élèves sur 24 », par-dessus la page, avec
@@ -9799,7 +9918,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const periode = periodeDeCalcul(aujourdhui);
     const bilan = bilanPeriodeCalcul(f, periode.debut);
     const compte = compteEtoiles(lu);
-    cellule.append(boutonsPeriodeCalcul(aujourdhui, dessinerFenetreEleve), phraseFicheCalcul(f, periode, bilan));
+    // (La période est aussi celle de la liste de la classe : elle se redessine avec la fiche.)
+    cellule.append(boutonsPeriodeCalcul(aujourdhui, () => { dessinerFenetreEleve(); if (!$("dc-semaines").hidden) dessinerSemainesClasse(); }), phraseFicheCalcul(f, periode, bilan));
     const ceinture = lu.ceintures && CALCUL_CORE.CEINTURES ? lu.ceintures : null;
     const barrettes = ceinture ? Math.max(0, Math.min(3, Math.floor(Number(ceinture.barrettes) || 0))) : 0;
     const dernier = f.jours.length ? f.jours[0] : null;
@@ -10881,7 +11001,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
     if (!calcul) {
-      ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-qui", "dc-aider", "dc-rates"].forEach(id => { $(id).hidden = true; });
+      ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { $(id).hidden = true; });
     }
     // Défi conversions, lot A : ses cartes n'existent que dans son onglet
     // Correctif après Codex (bloquant) : hors de l'onglet (une autre appli,
@@ -11214,8 +11334,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps"];
-  const ZONES_CALCUL_CLASSE = ["dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-qui-barres", "dc-qui-texte", "dc-qui-peu",
-    "dc-aider-liste", "dc-aider-pied", "dc-reprendre-corps", "dc-rates-corps"];
+  const ZONES_CALCUL_CLASSE = ["dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
@@ -11232,7 +11351,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function viderZonesCalcul() {
     viderZonesIds(ZONES_CALCUL_CLASSE);
-    ["dc-ouest", "dc-qui", "dc-aider", "dc-rates"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    ["dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
 
   // ----- les jours (des dates « 2026-11-12 », à l'heure de La Réunion)
@@ -12781,69 +12900,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
   }
 
-  function dessinerQuiSentraine() {
-    const bloc = $("dc-qui");
-    const lignes = elevesDeLOnglet();
-    const peu = $("dc-qui-peu");
-    peu.textContent = "";
-    peu.hidden = true;
-    if (!CALCUL || !lignes.some(e => e.lu && e.lu.commence)) {
-      bloc.hidden = true;
-      viderZonesIds(["dc-qui-barres", "dc-qui-texte"]);
-      return;
-    }
-    const aujourdhui = aujourdhuiSuivi();
-    const lundi = lundiDuJour(aujourdhui);
-    const debut = jourPlus(lundi, -21);
-    const parJour = new Map();
-    const cetteSemaine = new Set();
-    lignes.forEach(eleve => {
-      const suivi = suiviApp("defi-calcul", eleve, aujourdhui);
-      // (Lot « le jour validé » : « Qui s'entraîne » compte les SÉANCES,
-      // comme il le dit — un jour de travail sans séance, `hors`, n'y est pas.)
-      (suivi ? suivi.jours : []).filter(j => j.lignes.some(l => l.hors !== 1)).forEach(j => {
-        parJour.set(j.jour, (parJour.get(j.jour) || 0) + 1);
-        if (j.jour >= lundi) cetteSemaine.add(eleve.id);
-      });
-    });
-    const plus = Math.max(1, lignes.length);
-    const barres = $("dc-qui-barres");
-    barres.textContent = "";
-    for (let d = 0; d < 28; d += 1) {
-      const jour = jourPlus(debut, d);
-      const n = parJour.get(jour) || 0;
-      const colonne = el("span", `dc-qui-jour${jour >= lundi ? " semaine" : ""}${jour > aujourdhui ? " futur" : ""}${d % 7 === 0 ? " lundi" : ""}`);
-      const valeur = el("small", "", jour > aujourdhui || !n ? "" : String(n));
-      const barre = el("i", "");
-      barre.style.height = `${jour > aujourdhui ? 0 : Math.round((n / plus) * 100)}%`;
-      const lettre = el("span", "dc-qui-lettre", "LMMJVSD"[d % 7]);
-      colonne.title = `${jourEnClair(jour)} : ${pluriel(n, "élève")}`;
-      colonne.append(valeur, el("span", "dc-qui-tige", ""), lettre);
-      colonne.querySelector(".dc-qui-tige").append(barre);
-      barres.append(colonne);
-    }
-    const texte = $("dc-qui-texte");
-    texte.textContent = "";
-    texte.append(el("b", "", `Cette semaine : ${cetteSemaine.size} élève${cetteSemaine.size > 1 ? "s" : ""} sur ${lignes.length}.`));
-    // Le lundi, la semaine commence : on ne dit pas encore qui n'est pas venu.
-    if (aujourdhui !== lundi) {
-      const absents = ordreDeLaFeuille(lignes).filter(e => !cetteSemaine.has(e.id));
-      if (absents.length) {
-        texte.append(document.createTextNode(` Pas de séance cette semaine : ${absents.map(e => {
-          const dernier = e.lu && e.lu.dernier;
-          return `${nomAffiche(e) || "sans prénom"} (${dernier ? `dernière séance le ${jourCourtChiffres(dernier)}` : "jamais"})`;
-        }).join(", ")}.`));
-      }
-      // Lot K2 : moins de 3 séances cette semaine (absents compris) — pas
-      // le lundi non plus.
-      const moins = ordreDeLaFeuille(lignes).filter(e => ((e.lu && e.lu.seances && e.lu.seances.semaine) || 0) < 3);
-      if (moins.length) {
-        peu.append(el("b", "", "Moins de 3 séances cette semaine : "), document.createTextNode(`${moins.map(e => nomAffiche(e) || "sans prénom").join(", ")}.`));
-        peu.hidden = false;
-      }
-    }
-    bloc.hidden = false;
-  }
 
   // Lot S4b : la bulle d'une case de compétence, au-dessus de sa ligne
   // (position absolue : rien ne bouge). Touchée, la case reste marquée

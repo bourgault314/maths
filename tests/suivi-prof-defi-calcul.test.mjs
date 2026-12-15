@@ -126,7 +126,6 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", "ca
   ${fonction("compteEtoiles", sectionCalcul)}
   ${fonction("raisonsAider", sectionCalcul)}
   ${fonction("texteRaison", sectionCalcul)}
-  ${fonction("aiderCalcul", sectionCalcul)}
   ${fonction("etageOuvertCalcul", sectionCalcul)}
   ${fonction("parcoursRecusCalcul", sectionCalcul)}
   ${fonction("texteNombreCalcul", sectionCalcul)}
@@ -140,7 +139,7 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", "ca
   ${fonction("nomCourtPalier", sectionCalcul)}
   ${fonction("jourCourtCalcul", sectionCalcul)}
   return {nomCompetenceCalcul, nomModuleCalcul, nomPalierCalcul, nomCauseCalcul, exempleErreur, candidatsErreur, lienOuvrirEnClasse,
-    planCalcul, etoilesDuPlan, etoileDe, compteEtoiles, raisonsAider, texteRaison, aiderCalcul, erreursFrequentesCalcul, niveauAReprendre,
+    planCalcul, etoilesDuPlan, etoileDe, compteEtoiles, raisonsAider, texteRaison, erreursFrequentesCalcul, niveauAReprendre,
     etoilesQuiResistent, detailResiste, suiteCalcul, nomCourtPalier, jourCourtCalcul, ETATS_GRILLE, MOTS_GRILLE, SIGNES_GRILLE,
     etageOuvertCalcul, parcoursRecusCalcul, texteNombreCalcul};
 `);
@@ -452,9 +451,9 @@ test("lot K2 — « À aider » : la raison la plus forte d'abord, puis l'ordre 
     recentes: [seance(10, 2, 1)]});
   const r = o.raisonsAider(lu);
   assert.deepEqual(r.map(x => [x.rang, x.etoile && x.etoile.cle]), [[2, "A1-2"], [2, "A2-1"], [3, "A1-3"], [4, "A1-1"], [6, null]]);
-  const eleves = [{id: 1, prenom: "Léa", lu}, {id: 2, prenom: "Tom", lu: faux()}, {id: 3, prenom: "Zoé", lu: {lisible: true, commence: false}}];
-  const aider = outils(eleves).aiderCalcul();
-  assert.deepEqual(aider.map(a => [a.eleve.prenom, a.raisons.length]), [["Léa", 5]], "Tom n'a rien, Zoé n'a pas commencé");
+  // (Lot « la classe, semaine par semaine » : la carte « À aider » est devenue la liste de la classe ;
+  // les raisons servent toujours à la colonne « À surveiller » et à la fiche.)
+  assert.deepEqual([o.raisonsAider(faux()).length, o.raisonsAider({lisible: true, commence: false}).length], [0, 0], "rien à dire de qui n'a rien, ni de qui n'a pas commencé");
 });
 
 test("lot K2 — « À reprendre » : les erreurs les plus fréquentes chez 2 élèves ou plus, 3 au plus, un exemple et ce que l'appli dit", () => {
@@ -536,25 +535,26 @@ test("lot K2 — les sept états : leurs mots (la légende), leurs signes en noi
 });
 
 test("lot K2 — la page : l'ordre des cartes, sans prénom à l'écran dans « À reprendre », aucun temps, rien par innerHTML", () => {
-  // L'ordre du HTML : À aider, Notre classe, …, À reprendre ; puis la grille, Qui s'entraîne, le tableau.
-  const ordre = ["id=\"dc-aider\"", "id=\"objectif\"", "id=\"dc-reprendre\"", "id=\"dc-ouest\"", "id=\"dc-qui\"", "id=\"tableau\""].map(m => page.indexOf(m));
-  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "l'ordre de la planche K2-3");
-  assert.match(page, /<strong>À aider<\/strong>\s*<p class="sous">Les élèves qui butent en ce moment · avec les prénoms : à ne pas projeter<\/p>/);
+  // L'ordre du HTML (lot « la classe, semaine par semaine ») : la liste de la classe, Notre classe, …, À reprendre ; puis la grille, le tableau.
+  const ordre = ["id=\"dc-semaines\"", "id=\"objectif\"", "id=\"dc-reprendre\"", "id=\"dc-ouest\"", "id=\"tableau\""].map(m => page.indexOf(m));
+  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "l'ordre de la planche A-2");
+  assert.match(page, /<strong>Ma classe, semaine par semaine<\/strong><span class="sous">[^<]*avec les prénoms : à ne pas projeter<\/span>/);
+  for (const mort of ["dc-aider-liste", "dc-qui", "dessinerAider", "dessinerQuiSentraine", "aiderCalcul", "Moins de 3 séances"]) assert.ok(!page.includes(mort), `plus de ${mort}`);
   // (Lot « le prof et le serveur » : plus de « on peut projeter » — les prénoms d'« À aider » sont à côté.)
   assert.match(page, /<p class="sous">Ce qui coince chez plusieurs élèves<\/p>/);
   assert.doesNotMatch(page, /on peut projeter/);
   assert.match(page, /<summary class="dc-tete"><strong>Où en est chacun<\/strong>/);
-  // Les cartes du haut : À aider à gauche, Notre classe dessous, À reprendre à droite (CSS).
-  assert.match(page, /grid-template-areas: "aider reprendre" "objectif reprendre";/);
+  // Les cartes du haut : Notre classe à gauche, À reprendre à droite (CSS).
+  assert.match(page, /grid-template-areas: "objectif reprendre";/);
   // « À reprendre » n'écrit aucun prénom : seulement des nombres qui se touchent.
   const reprendre = fonction("dessinerReprendre", sectionCalcul);
   assert.doesNotMatch(reprendre.replace(/popPrenoms\([^)]*\)/g, ""), /nomAffiche|prenom/);
   // Aucun temps montré dans les cartes de la classe (choix du 07/11, redit le 28/11). La FICHE d'un
   // élève, elle, montre le temps de travail depuis le lot « la fiche d'un élève » (décision du 13/12).
-  const cartesClasse = ["dessinerAider", "dessinerReprendre", "dessinerOuEnEst", "dessinerQuiSentraine", "raisonsAider", "suiteCalcul"].map(n => fonction(n)).join("\n");
+  const cartesClasse = ["dessinerSemainesClasse", "ligneClasseCalcul", "phraseClasseCalcul", "dessinerReprendre", "dessinerOuEnEst", "raisonsAider", "suiteCalcul"].map(n => fonction(n)).join("\n");
   assert.doesNotMatch(cartesClasse.replace(/\/\/.*$/gm, ""), /minutes\b|secondes|\.ms\b/);
   assert.match(fonction("ligneJourCalcul"), /dureeFicheCalcul\(j\.minutes\)/);
-  assert.doesNotMatch(fonction("dessinerOuEnEst") + fonction("dessinerQuiSentraine") + fonction("etoilesParNomCalcul") + fonction("contenuCalcul") + fonction("semainesCalcul"), /innerHTML/);
+  assert.doesNotMatch(fonction("dessinerOuEnEst") + fonction("dessinerSemainesClasse") + fonction("phraseClasseCalcul") + fonction("etoilesParNomCalcul") + fonction("contenuCalcul") + fonction("semainesCalcul"), /innerHTML/);
   // La grille : les prénoms collés à gauche, la ligne « Gagnée par ».
   assert.match(page, /\.dc-g-nom \{ position: sticky; left: 0;/);
   assert.match(fonction("dessinerOuEnEst"), /el\("td", "dc-g-nom dc-g-total", "Gagnée par"\)/);
@@ -562,8 +562,8 @@ test("lot K2 — la page : l'ordre des cartes, sans prénom à l'écran dans « 
   for (const mort of ["ouvrirPopOuEnEst", "fermerPopOuEnEst", "etatModulePalier", "dc-ouest-barre", "dc-ouest-pop", "dc-ouest-liste", "palierOuEnEst"]) {
     assert.ok(!page.includes(mort), `plus de ${mort}`);
   }
-  // Qui s'entraîne : moins de 3 séances cette semaine, pas le lundi.
-  assert.match(fonction("dessinerQuiSentraine"), /if \(aujourdhui !== lundi\) \{[\s\S]*Moins de 3 séances cette semaine : /);
+  // Le lundi, sur « Cette semaine », personne n'est encore en retard.
+  assert.match(fonction("lignesClasseCalcul"), /const debutDeSemaine = periodeCalcul\.sorte === "semaine" && aujourdhui === lundiDuJour\(aujourdhui\);/);
 });
 
 test("lot K2 — « Recommencer Défi calcul à zéro » : la confirmation de la planche K2-6, rien d'autre que l'élève et l'appli envoyé", () => {
@@ -651,10 +651,8 @@ test("lot prof-serveur — « À aider », règle 5 : « rien gagné depuis 5 s�
   const avec = outils([], reglage);
   assert.equal(avec.etageOuvertCalcul({id: 1}), 1, "la classe : jusqu'au CP");
   assert.equal(avec.etageOuvertCalcul({id: 2}), 4, "cet élève : jusqu'au CM1");
-  // « À aider » de la classe : l'élève réglé au CP n'y est pas, celui réglé au CM1 y est.
-  const eleves = [{id: 1, prenom: "Lou", lu}, {id: 2, prenom: "Noé", lu}];
-  assert.deepEqual(outils(eleves, reglage).aiderCalcul().map(a => a.eleve.prenom), ["Noé"]);
-  assert.deepEqual(outils(eleves).aiderCalcul().map(a => a.eleve.prenom), ["Lou", "Noé"], "sans classe, les deux");
+  // Les raisons d'un élève : rien pour celui réglé au CP, une pour celui réglé au CM1.
+  assert.deepEqual([avec.raisonsAider(lu, avec.etageOuvertCalcul({id: 1})).length > 0, avec.raisonsAider(lu, avec.etageOuvertCalcul({id: 2})).length > 0, outils([]).raisonsAider(lu).length > 0], [false, true, true]);
 });
 
 test("lot prof-serveur — « À aider », règle 1 : le vrai nombre d'arrêts de J'apprends (plus bloqué à « 3 fois »)", () => {

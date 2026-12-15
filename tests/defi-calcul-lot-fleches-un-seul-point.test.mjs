@@ -146,5 +146,5 @@ test("le cache de la page", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-9`)));
   assert.match(page, /defi_calcul\.css\?v=20261215-9/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

@@ -120,9 +120,10 @@ function phpPresent() {
     const boite = id => page.evaluate(i => { const e = document.getElementById(i); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return {x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height}; }, id);
     const m = mesures[format] = {};
     m.largeur = await page.evaluate(() => document.documentElement.scrollWidth);
-    m.aider = await page.evaluate(() => document.getElementById("dc-aider").innerText);
+    // (Lot « la classe, semaine par semaine », 15/12/2026 : « À aider » est devenue la liste de la classe.)
+    m.aider = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#dc-semaines table.dcs tbody tr")].map(tr => [tr.querySelector(".dcs-nom").innerText.trim(), tr.querySelector(".dcs-v").innerText.trim()])));
     m.reprendre = await page.evaluate(() => document.getElementById("dc-reprendre").innerText);
-    m.boites = {aider: await boite("dc-aider"), reprendre: await boite("dc-reprendre"), objectif: await boite("objectif")};
+    m.boites = {aider: await boite("dc-semaines"), reprendre: await boite("dc-reprendre"), objectif: await boite("objectif")};
     if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-page.png`), fullPage: true});
     // La fiche de Noé, onglet Défi calcul.
     const fiche = async prenom => {
@@ -177,9 +178,9 @@ function phpPresent() {
     assert.equal((m.reprendre.match(/Repérée chez \d+ élèves\s+27 parcours reçus/g) || []).length, 3, `${format} : les erreurs, sur les parcours reçus`);
     assert.match(m.reprendre, /Chez 2 élèves\s+27 parcours reçus/, `${format} : les étoiles qui résistent`);
     // « À aider »
-    assert.match(m.aider, /Noé\s+J’apprends arrêté 4 fois : Compléments à la dizaine/, `${format} : le vrai nombre d'arrêts`);
-    assert.doesNotMatch(m.aider, /\bLou\b/, `${format} : Lou, réglé jusqu'au CP et qui a tout le CP, n'est plus « à aider » (G8)`);
-    assert.match(m.aider, /Ilona\s+Perdue au retour : Sommes jusqu’à 5/, `${format} : le vrai nom de A1-1 (relecture de Codex du 14/12, point 11)`);
+    assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5 · Compléments à la dizaine", `${format} : Noé bloque, les vrais noms des étoiles`);
+    assert.doesNotMatch(m.aider["Lou"], /Bloque|regagner/, `${format} : Lou, qui a tout le CP, ne bloque pas (${m.aider["Lou"]})`);
+    assert.match(m.aider["Ilona"], /^Rien depuis lun\. 09\/11$/, `${format} : Ilona, rien dans la période`);
     // La fiche et la bulle
     // (Lot « la fiche d'un élève », 15/12/2026 : « Où ça bloque », une carte par étoile.)
     assert.match(m.ficheNoe.texte, /Où ça bloque[\s\S]*Compléments à la dizaine[\s\S]*J’apprends arrêté 4\sfois, la dernière fois sam\. 14\/11\./, `${format} : fiche de Noé, J'apprends arrêté`);
