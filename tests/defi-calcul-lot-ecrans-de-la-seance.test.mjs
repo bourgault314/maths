@@ -84,7 +84,7 @@ test("4. « Ma carte à apprendre » grandit au téléphone (2,2 fois au plus), 
 
 test("5. « Arrêter la séance » devient « ← Revenir à la carte » (la séance reste ouverte)", () => {
   assert.ok(!/lienDiscret\("Arrêter la séance"/.test(PAGE));
-  assert.equal((PAGE.match(/lienDiscret\("← Revenir à la carte", quitterSeance\)/g) || []).length, 3);
+  assert.equal((PAGE.match(/lienDiscret\("← Revenir à la carte", quitterSeance\)/g) || []).length, 4, "(lot « l’étoile qui a tenu » : la pause à la moitié de la séance aussi)");
   assert.ok(!corps("quitterSeance").includes("fermerSeance"), "rien n'est fermé");
 });
 

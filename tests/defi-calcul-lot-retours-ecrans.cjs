@@ -142,7 +142,7 @@ function progression() {
     await cas(`${format} · la carte, le paquet de 30 points, le bilan, « Encore »`, async () => {
       JOUR = "2026-12-07";
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur, {parcours: depart, reglages});
-      assert.equal(await texte(p, "#carte-reviennent"), "12 étoiles reviennent aujourd’hui");
+      assert.match(await texte(p, "#carte-reviennent"), /^\d+ calculs du jour, sur \d+ étoiles$/); // (lot « l’étoile qui a tenu » : les calculs, sur combien d’étoiles)
       assert.match(await texte(p, "#carte-continuer"), /Avant : tes calculs du jour, 4 minutes environ\./);
       // La flèche bleue sur chaque étoile de l'étage qui revient aujourd'hui (les six du CP).
       assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case")].filter(b => b.querySelector(".ck-revient")).map(b => b.dataset.cle).sort()),

@@ -734,7 +734,13 @@
     // est la 2 ; `duPremierCoup` : la boîte d'entrée d'une étoile gagnée
     // du premier coup à « Je tente » — la 4, son premier retour au bout de
     // 7 jours ; choix de Gwenaël du 27/11.)
-    revision: Object.freeze({boites: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 4, su: 4}),
+    // Lot « l'étoile qui a tenu » (15/12/2026, planche T-1 validée par
+    // Gwenaël) : `tenue` — une étoile « a tenu » quand l'élève l'a retrouvée
+    // au moins une semaine après (elle est montée de la boîte 4, celle des
+    // 7 jours, à la 5) ; l'élève le voit (coche verte sur la carte, « a tenu
+    // 1 semaine » au bilan). Ce n'est pas le « tenu » de la grille du
+    // professeur (retourReussi : un retour réussi, même le lendemain).
+    revision: Object.freeze({boites: 7, delais: Object.freeze([1, 1, 3, 7, 14, 30, 60]), entree: 2, duPremierCoup: 4, su: 4, tenue: 5}),
     // Lot P1 : `sortes` : le plus grand numéro de sorte gardé pour un retour
     // raté.
     sortes: 60,
@@ -810,7 +816,11 @@
     // sortes en attente (leur tour n'a pas commencé). `retard` ne sert plus
     // qu'à compter (« Continuer » ne relance plus de paquet : « Encore des
     // calculs du jour », au choix de l'élève).
-    jour: Object.freeze({paquet: 30, dur: 2, etageDur: 7, retard: 3, lentMs: 5000, depuis: "2026-12-07", autresParEtoile: 3}),
+    // Lot « l'étoile qui a tenu » (planche T-2 validée par Gwenaël le
+    // 15/12) : `partSeance` — le paquet de la séance s'arrête quand cette
+    // part des minutes prévues est passée (5 min sur 10), entre deux étoiles ;
+    // le reste revient le lendemain. Les 30 points ne changent pas.
+    jour: Object.freeze({paquet: 30, dur: 2, etageDur: 7, retard: 3, lentMs: 5000, depuis: "2026-12-07", autresParEtoile: 3, partSeance: 0.5}),
     // « Tente toute la ceinture » : 12 calculs (le dernier niveau de chaque
     // module dans l'étage, les derniers de l'ordre de la carte). Un faux
     // permis : tout l'étage est gagné ; sinon les modules dont le calcul est
@@ -2211,7 +2221,7 @@
     const i = etoile.index;
     const visible = etoile.etage <= reglage;
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
-      type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
+      type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, aTenu: aTenu(ligne, i), dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
       aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, pret: false, reprise: 0, attend: null, tente: "", rate: false,
       due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
@@ -3807,9 +3817,42 @@
     if (!deuxieme || premier) decompterPaquet(copie, prix);
     marquerSeanceOuverte(copie);
     const apres = ligne.b[index];
-    Object.assign(mouvement, {apres, sens: apres > boite ? "monte" : apres < boite ? "descend" : "reste", aVoir: aVoirEnClasse(ligne, index),
+    // (Lot « l'étoile qui a tenu » : `tenu`, les jours qu'elle vient de
+    // tenir — 7, 14, 30, 60 — quand ce retour l'a fait monter en boîte 5 ou
+    // plus ; 0 sinon.)
+    Object.assign(mouvement, {apres, tenu: mouvement.monte ? dureeTenue(apres) : 0, sens: apres > boite ? "monte" : apres < boite ? "descend" : "reste", aVoir: aVoirEnClasse(ligne, index),
       jours: apres && ligne.e[index] ? ecartJours(aujourdhui, ligne.e[index]) : 0, sorte: sorteDe(ligne, index)});
     return {parcours: copie, mouvement, evenements};
+  }
+
+  // Lot « l'étoile qui a tenu » (15/12/2026) : combien de jours une étoile
+  // de cette boîte a tenu à son dernier retour réussi — le délai de la boîte
+  // d'en dessous (boîte 5 : 7 jours ; 6 : 14 ; 7 : 30, puis 60). 0 sous la
+  // boîte 5 : elle n'a pas encore été retrouvée une semaine après.
+  function dureeTenue(boite) {
+    const b = Number.isInteger(boite) ? Math.min(boite, SEUILS.revision.boites) : 0;
+    return b >= SEUILS.revision.tenue ? SEUILS.revision.delais[b - 2] : 0;
+  }
+  // L'étoile d'une ligne a-t-elle tenu (ses jours, ou 0) ? Pas une étoile
+  // partie (boîte 0), ni une étoile dont une sorte ratée attend (X_RATE :
+  // elle doit encore la retrouver).
+  function aTenu(ligne, index) {
+    if (!ligne || !Array.isArray(ligne.b) || !ligne.b[index]) return 0;
+    if (Array.isArray(ligne.x) && (ligne.x[index] & X_RATE)) return 0;
+    return dureeTenue(ligne.b[index]);
+  }
+  // Lot « l'étoile qui a tenu » (planche T-2) : la moitié de la séance
+  // est-elle passée ? `enPlus` : les secondes actives que la page n'a pas
+  // encore versées. Sans séance ouverte : non (rien ne s'arrête).
+  function moitieDeSeancePassee(parcours, {aujourdhui = jourLocal(), enPlus = 0} = {}) {
+    const p = normaliserParcours(parcours, {aujourdhui});
+    if (!seanceOuverte(p, aujourdhui)) return false;
+    return p.seance.j[EN_COURS.secondes] + Math.max(0, Number(enPlus) || 0) >= secondesDuPaquet(p.seance.p[PLAN.minutes]);
+  }
+  // Le temps que peut prendre le paquet d'une séance de `minutes` minutes
+  // (réglage du professeur : 10 ou 15), en secondes : 300 ou 450.
+  function secondesDuPaquet(minutes) {
+    return Math.round(minutesDeSeance(minutes) * 60 * SEUILS.jour.partSeance);
   }
 
   // Lot « les retours » : le paquet en cours perd les points du calcul joué.
@@ -6033,6 +6076,9 @@
     chargerSourceOnglet,
     CLE_REGLAGES,
     minutesDeSeance,
+    dureeTenue,
+    moitieDeSeancePassee,
+    secondesDuPaquet,
     palierDeSeance,
     reglagesParDefaut,
     reglagesDeSeance,
