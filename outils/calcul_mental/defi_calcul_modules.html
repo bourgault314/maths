@@ -2400,8 +2400,11 @@
       // (30 au plus, environ 4 minutes) — « Avant : tes calculs du jour,
       // 4 minutes environ. »
       const minutesDuPaquet = points => Math.max(1, Math.round(points / PARCOURS.SEUILS.jour.paquet * 4));
+      // (Lot « l'étoile qui a tenu », planche T-2 : à la moitié de la
+      // séance, l'élève choisit — l'annonce ne dépasse pas cette moitié.)
       const texteAvant = points => {
-        const m = minutesDuPaquet(points);
+        const moitie = Math.max(1, Math.round(PARCOURS.secondesDuPaquet(parcours && parcours.seance ? parcours.seance.p[PARCOURS.PLAN.minutes] : null) / 60));
+        const m = Math.min(moitie, minutesDuPaquet(points));
         return soude(`Avant : tes calculs du jour, ${m} minute${m > 1 ? "s" : ""} environ.`);
       };
       const texteReviennent = n => soude(n > 1 ? `${n} étoiles reviennent aujourd’hui` : "1 étoile revient aujourd’hui");
@@ -2583,12 +2586,18 @@
             bouton.className = `ck-case ${e.etat}${partie ? " partie" : ""}${e.cle === vise ? " suivante" : ""}`;
             bouton.dataset.cle = e.cle;
             bouton.append(dessinEtoile(dessinDe(e)));
+            // Lot « l'étoile qui a tenu » (planche T-1, coche B choisie par
+            // Gwenaël le 15/12) : retrouvée une semaine après ou plus, une
+            // petite coche verte en bas à droite (la flèche du retour reste
+            // en haut à droite).
+            const aTenu = e.etat === "gagnee" && e.aTenu > 0;
+            if (aTenu) bouton.append(cocheTenue());
             // Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
             // une petite flèche bleue sur l'étoile qui revient aujourd'hui (ou
             // en retard) ; elle part dès que son calcul est fait.
             const revient = !MODE_PROF && e.etat === "gagnee" && revientAujourdhui(e.module, e.niveau);
             if (revient) bouton.append(flecheDuRetour());
-            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? (revient ? "gagnée, revient aujourd’hui" : "gagnée") : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
+            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? `gagnée${aTenu ? ", a tenu" : ""}${revient ? ", revient aujourd’hui" : ""}` : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
             bouton.addEventListener("click", () => ouvrirPanneau(e.module, e.niveau, bouton));
             cases.append(bouton);
           });
@@ -2779,6 +2788,13 @@
           // (ou en retard), sinon le jour. Pas d'écran « Mes boîtes ».
           const retour = texteDuRetour(id, n);
           if (retour) corps.unshift(retour);
+          // Lot « l'étoile qui a tenu » (planche T-1) : au-dessus de la date.
+          if (e.aTenu > 0) {
+            const fort = document.createElement("b");
+            fort.className = "ck-a-tenu";
+            fort.textContent = "Elle a tenu\u00a0:";
+            corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));
+          }
           corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
         } else if (s.obligatoire) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
@@ -2827,6 +2843,36 @@
         return Boolean(echeance) && echeance <= jourCourant();
       }
       // La flèche du retour (planche R-1) : un rond bleu, une flèche qui tourne.
+      // Lot « l'étoile qui a tenu » (15/12/2026, planche T-1) : la coche
+      // verte d'une étoile retrouvée une semaine après ou plus, et les mots
+      // de sa durée (7, 14, 30, 60 jours : PARCOURS.dureeTenue).
+      function cocheTenue() {
+        const svg = document.createElementNS(SVG, "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.setAttribute("class", "ck-tenu");
+        const rond = document.createElementNS(SVG, "circle");
+        [["cx", "8"], ["cy", "8"], ["r", "7.4"], ["fill", "#147447"], ["stroke", "#fff"], ["stroke-width", "1.2"]].forEach(([k, v]) => rond.setAttribute(k, v));
+        const trait = document.createElementNS(SVG, "path");
+        [["d", "M4.6 8.3l2.2 2.2 4.4-4.6"], ["fill", "none"], ["stroke", "#fff"], ["stroke-width", "1.9"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]].forEach(([k, v]) => trait.setAttribute(k, v));
+        svg.append(rond, trait);
+        return svg;
+      }
+      // L'étoile dorée avec sa coche (bilan, « Séance terminée »).
+      function etoileTenue(taille) {
+        const icone = document.createElement("span");
+        icone.className = "ck-icone-tenue";
+        icone.append(dessinEtoile("gagnee", taille), cocheTenue());
+        return icone;
+      }
+      // « 1 semaine », « 2 semaines », « 1 mois », « 2 mois » ; avec
+      // `enLettres` : « une semaine », « deux semaines », « un mois »…
+      function dureeTenue(jours, enLettres = false) {
+        const [chiffre, lettres] = jours >= 60 ? ["2\u00a0mois", "deux\u00a0mois"] : jours >= 28 ? ["1\u00a0mois", "un\u00a0mois"]
+          : jours >= 14 ? ["2\u00a0semaines", "deux\u00a0semaines"] : ["1\u00a0semaine", "une\u00a0semaine"];
+        return enLettres ? lettres : chiffre;
+      }
       function flecheDuRetour() {
         const svg = document.createElementNS(SVG, "svg");
         svg.setAttribute("viewBox", "0 0 16 16");
@@ -3779,15 +3825,18 @@
         try {
           const lu = JSON.parse(stockageSession().getItem(CLE_RETROUVES) || "null");
           const s = parcours.seance || {};
-          if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return {justes: 0, total: 0};
+          if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return {justes: 0, total: 0, tenues: 0};
           const total = Math.max(0, Math.floor(Number(lu.total)) || 0);
-          return {justes: Math.min(total, Math.max(0, Math.floor(Number(lu.justes)) || 0)), total};
-        } catch (_) { return {justes: 0, total: 0}; }
+          const justes = Math.min(total, Math.max(0, Math.floor(Number(lu.justes)) || 0));
+          // (Lot « l'étoile qui a tenu » : les étoiles retrouvées une semaine
+          // après ou plus, pour « Séance terminée ».)
+          return {justes, total, tenues: Math.min(justes, Math.max(0, Math.floor(Number(lu.tenues)) || 0))};
+        } catch (_) { return {justes: 0, total: 0, tenues: 0}; }
       }
       function garderRetrouves(r) {
         try {
           const s = parcours.seance || {};
-          if (!MODE_PROF && s.i) stockageSession().setItem(CLE_RETROUVES, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, justes: r.justes, total: r.total}));
+          if (!MODE_PROF && s.i) stockageSession().setItem(CLE_RETROUVES, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, justes: r.justes, total: r.total, tenues: r.tenues || 0}));
         } catch (_) {}
       }
       // Lot « parcours d'une étoile » (relecture de Codex, 3a ; 2e relecture,
@@ -3976,7 +4025,10 @@
         const s = etatDuJour();
         if (!s.ouverte) { renderFinDeSeance(); return; }
         const suite = s.continuer;
-        if (suite.type === "paquet") { lancerCalculsDuJour(); return; }
+        // (Lot « l'étoile qui a tenu », planche T-2 : le paquet de la séance
+        // marque une pause à la moitié du temps ; celui qu'on relance soi-même
+        // — « Encore », « Finir mes calculs du jour » — n'en marque pas.)
+        if (suite.type === "paquet") { lancerCalculsDuJour({plafond: true}); return; }
         if (suite.type === "etoile" && PARCOURS.peutCommencer(parcours, suite.action, {aujourdhui: jourCourant()})) {
           if (suite.action === "apprends") {
             marquerEtape("apprends", suite.module, suite.niveau);
@@ -5166,7 +5218,7 @@
       // de chaque étoile). Une étoile dont le 2e calcul attendait (la page
       // fermée entre les deux, G2) vient en tête, marquée : son calcul est
       // le 2e.
-      function lancerCalculsDuJour() {
+      function lancerCalculsDuJour({plafond = false} = {}) {
         const aujourdhui = jourCourant();
         assurerSeance();
         parcours = PARCOURS.commencerPaquet(parcours, CARTE, {aujourdhui, palier: palierRegle()});
@@ -5279,7 +5331,10 @@
           return;
         }
         marquerEtape("jour");
-        demarrerSerie({genre: "jour", total: questions.filter(question => !question.deuxieme).length || 1, questions, perdues: [], encore: 0}, "seance");
+        // (`plafond` : la pause de la moitié de la séance — seulement si elle
+        // n'est pas déjà passée.)
+        demarrerSerie({genre: "jour", total: questions.filter(question => !question.deuxieme).length || 1, questions, perdues: [], encore: 0,
+          plafond: plafond && !MODE_PROF && !PARCOURS.moitieDeSeancePassee(parcours, {aujourdhui, enPlus: actif.ms / 1000})}, "seance");
       }
 
       // Lot 2 : J'apprends en une étape. Ses temps (« on te montre », puis
@@ -6148,9 +6203,30 @@
           // ④ J'écris, une fois, avant « sans aide ».
           if (serie.genre === "apprends" && !serie.ecrisFait && suivi.outil === "aucun") { lancerEcris(serie); return; }
         }
+        // Lot « l'étoile qui a tenu » (planche T-2, choix de Gwenaël du
+        // 15/12 : « proposer les deux, l'élève choisit ») : la moitié de la
+        // séance est passée, entre deux étoiles — le paquet s'arrête là, et
+        // le bilan propose « Finir mes calculs du jour » ou « Continuer ».
+        if (pauseDuPaquet(serie)) {
+          serie.restantes = serie.questions.slice(serie.index + 1);
+          serie.pause = serie.restantes.filter(question => !question.deuxieme).length;
+          finish();
+          return;
+        }
         serie.index += 1;
         if (serie.index >= serie.questions.length) finish();
         else renderQuestion();
+      }
+      // Jamais au milieu d'une étoile : ni avant son 2e calcul, ni entre les
+      // 3 calculs d'un premier retour.
+      function pauseDuPaquet(serie) {
+        if (serie.genre !== "jour" || !serie.plafond || serie.perimee) return false;
+        const ici = serie.questions[serie.index];
+        const suite = serie.questions[serie.index + 1];
+        if (!ici || !suite || suite.deuxieme) return false;
+        const meme = (a, b) => a && b && a.calcul && b.calcul && a.calcul.module === b.calcul.module && a.calcul.niveau === b.calcul.niveau;
+        if (meme(ici, suite) && (suite.premier || ici.premier)) return false;
+        return PARCOURS.moitieDeSeancePassee(parcours, {aujourdhui: jourCourant(), enPlus: actif.ms / 1000});
       }
 
       // Correctif F4 (point 12) : une série d'entraînement dont le générateur
@@ -6404,9 +6480,10 @@
         sauverParcours();
         const m = suivi.mouvement || {};
         if (m.regle && !m.perime && state.seance) {
-          const r = state.seance.retrouves || (state.seance.retrouves = {justes: 0, total: 0});
+          const r = state.seance.retrouves || (state.seance.retrouves = {justes: 0, total: 0, tenues: 0});
           r.total += 1;
           if (!m.rate) r.justes += 1;
+          if (m.tenu > 0) r.tenues = (r.tenues || 0) + 1;
           garderRetrouves(r);
         }
         if (m.perdue && !serie.perdues.some(e => e.module === m.module && e.niveau === m.niveau)) serie.perdues.push({module: m.module, niveau: m.niveau});
@@ -6416,7 +6493,8 @@
         if (m.regle && !m.perime) {
           serie.reglees = serie.reglees || [];
           const deja = serie.reglees.findIndex(e => e.module === m.module && e.niveau === m.niveau);
-          const issue = {module: m.module, niveau: m.niveau, perdue: Boolean(m.perdue), monte: Boolean(m.monte), tient: Boolean(m.tient), rate: Boolean(m.accident || m.rate), jours: m.jours || 0};
+          const issue = {module: m.module, niveau: m.niveau, perdue: Boolean(m.perdue), monte: Boolean(m.monte), tient: Boolean(m.tient), rate: Boolean(m.accident || m.rate), jours: m.jours || 0,
+            tenu: m.tenu || 0};
           if (deja >= 0) serie.reglees[deja] = issue;
           else serie.reglees.push(issue);
         }
@@ -6952,9 +7030,13 @@
         const justes = serie.reponses.filter(r => r.juste).length;
         // (Lot « les retours », planche R-3 : le paquet joué, ils sont faits
         // — « Encore des calculs du jour » dessous, s'il en reste, si tu veux.)
+        // (Lot « l'étoile qui a tenu », planche T-2 : la pause de la moitié
+        // de la séance — l'élève choisit de finir ou de continuer.)
+        const pause = serie.pause > 0;
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
-          titre: "Tes calculs du jour sont faits.",
+          titre: pause ? "La moitié de ta séance est passée." : "Tes calculs du jour sont faits.",
           score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
+        const choix = pause ? [phraseDeLaPause(serie.pause)] : [];
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
           ligne.className = "ck-ligne-partie";
@@ -6973,7 +7055,33 @@
           ligne.append(dessinEtoile("perdue", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
           return ligne;
         });
-        $("result-suite").replaceChildren(...lignes, ...blocEtoilesDuJour(serie), ...(reste && !MODE_PROF ? [boutonEncoreDuJour()] : []), ...basDeBilan(fin));
+        const encore = pause && !MODE_PROF ? [boutonFinirDuJour(serie)] : reste && !MODE_PROF ? [boutonEncoreDuJour()] : [];
+        $("result-suite").replaceChildren(...choix, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...basDeBilan(fin));
+      }
+      function phraseDeLaPause(n) {
+        const p = document.createElement("p");
+        p.className = "ck-pret ck-pause-jour";
+        p.textContent = soude(`Il reste ${n} calcul${n > 1 ? "s" : ""} du jour. Tu choisis\u00a0: les finir maintenant, ou continuer sur la carte. Sinon, ils reviendront demain.`);
+        return p;
+      }
+      // « Finir mes calculs du jour — 12 restent » : les calculs qui
+      // restaient, tels quels (mêmes étoiles, mêmes cartes du tour), sans
+      // pause cette fois.
+      function boutonFinirDuJour(avant) {
+        const restantes = avant.restantes || [];
+        const n = restantes.filter(question => !question.deuxieme).length;
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "ck-encore-jour";
+        const petit = document.createElement("small");
+        petit.textContent = soude(`${n} ${n > 1 ? "restent" : "reste"}`);
+        bouton.append(document.createTextNode(soude("Finir mes calculs du jour")), petit);
+        bouton.addEventListener("click", () => lancerDepuisCarte(() => {
+          marquerEtape("jour");
+          // (Le bilan d'après garde les étoiles de la première partie.)
+          demarrerSerie({genre: "jour", total: n || 1, questions: restantes.slice(), perdues: [], encore: 0, reglees: (avant.reglees || []).slice()}, "seance");
+        }));
+        return bouton;
       }
       // « Encore des calculs du jour — si tu veux, un autre paquet » (planche
       // R-3) : rien n'est imposé.
@@ -7013,6 +7121,16 @@
         combien.textContent = soude(` · ${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
         tete.append(fort, combien);
         bloc.append(tete);
+        // Lot « l'étoile qui a tenu » (planche T-1) : « 7 ont tenu une
+        // semaine ou plus ! », puis « a tenu 1 semaine / revient dans
+        // 2 semaines » sur leur ligne, la coche sur l'étoile.
+        const tenues = gardees.filter(e => e.tenu > 0 && !e.rate).length;
+        if (tenues) {
+          const joie = document.createElement("p");
+          joie.className = "ck-etoiles-jour-tenues";
+          joie.textContent = soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\u00a0!`);
+          bloc.append(joie);
+        }
         // D'abord celles qui reviennent demain, puis celles qui tiennent.
         // (Lot « les retours », planche R-3 : « un calcul raté : il revient
         // demain » — l'étoile garde sa place ; « tient » aussi pour une
@@ -7025,6 +7143,15 @@
           const nom = document.createElement("b");
           ecrireAvecFractions(nom, nomCompetence(e.module, e.niveau));
           const quand = document.createElement("span");
+          if (e.tenu > 0 && !e.rate) {
+            quand.className = "tenu";
+            const duree = document.createElement("b");
+            duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;
+            quand.append(duree, soude(`revient ${dansCombien(e.jours)}`));
+            ligne.append(etoileTenue(26), nom, quand);
+            bloc.append(ligne);
+            return;
+          }
           const debut = e.rate ? "un calcul raté" : tient(e) ? "tient" : "juste, mais lent";
           quand.append(soude(`${debut} :`), document.createElement("br"), soude(e.rate ? "il revient demain" : `revient ${tient(e) ? dansCombien(e.jours) : "demain"}`));
           ligne.append(dessinEtoile("gagnee", 26), nom, quand);
@@ -7214,6 +7341,10 @@
           coche.setAttribute("aria-hidden", "true");
           coche.textContent = "✓";
           morceaux.push(ligneDeFin(coche, "Mes calculs du jour", `${retrouves.justes} ${retrouves.justes > 1 ? "retrouvés" : "retrouvé"} sur ${retrouves.total}`, large));
+          // Lot « l'étoile qui a tenu » (planche T-1) : juste après.
+          const tenues = retrouves.tenues || 0;
+          if (tenues > 0) morceaux.push(ligneDeFin(etoileTenue(30), tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu",
+            tenues > 1 ? "Tu les as retrouvées une semaine après, ou plus." : "Tu l’as retrouvée une semaine après, ou plus.", large));
         }
         const ceintures = state.seance && Array.isArray(state.seance.ceintures) ? state.seance.ceintures : [];
         const etages = ceintures.length ? carteDuJour().etages : [];
@@ -7537,7 +7668,7 @@
             // Lot K1 : « Je tente » — les réponses données.
             tentative: () => (state.running && state.serie && state.serie.genre === "tente" ? {genre: state.serie.genre, reponses: state.serie.reponses.map(r => r.juste), total: state.serie.total} : null),
             // Lot P1 : ce que la séance a retrouvé et ses ceintures (« Séance terminée »).
-            finDeSeance: () => (state.seance ? {retrouves: Object.assign({}, state.seance.retrouves || {justes: 0, total: 0}), ceintures: (state.seance.ceintures || []).slice()} : null),
+            finDeSeance: () => (state.seance ? {retrouves: Object.assign({tenues: 0}, state.seance.retrouves || {justes: 0, total: 0}), ceintures: (state.seance.ceintures || []).slice()} : null),
             // Lot K1 : la carte, la séance, le panneau ouvert (lecture seule).
             carte: () => carteDuJour(),
             seance: () => etatDuJour(),
