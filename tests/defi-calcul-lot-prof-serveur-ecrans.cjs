@@ -131,7 +131,7 @@ function phpPresent() {
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
       await page.waitForTimeout(500);
       const texte = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-      await page.evaluate(() => { const b = [...document.querySelectorAll("#fe-contenu h3")].find(h => /À voir en classe|À surveiller/.test(h.textContent)); b && b.scrollIntoView({block: "start"}); });
+      await page.evaluate(() => { const b = [...document.querySelectorAll("#fe-contenu h3")].find(h => /Où ça bloque/.test(h.textContent)); b && b.scrollIntoView({block: "start"}); });
       await page.waitForTimeout(300);
       const dlg = await page.evaluate(() => { const d = document.querySelector("dialog[open]"); const b = d.getBoundingClientRect(); return {x: b.left, y: b.top, w: b.width, h: b.height}; });
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-fiche-${prenom}.png`)});
@@ -181,10 +181,11 @@ function phpPresent() {
     assert.doesNotMatch(m.aider, /\bLou\b/, `${format} : Lou, réglé jusqu'au CP et qui a tout le CP, n'est plus « à aider » (G8)`);
     assert.match(m.aider, /Ilona\s+Perdue au retour : Sommes jusqu’à 5/, `${format} : le vrai nom de A1-1 (relecture de Codex du 14/12, point 11)`);
     // La fiche et la bulle
-    assert.match(m.ficheNoe.texte, /Compléments à la dizaine[\s\S]*J’apprends arrêté 4 fois : à voir en classe\n/, `${format} : fiche de Noé, plus d'attente`);
-    assert.match(m.ficheNoe.texte, /« Je tente » : 2 essais ratés ou plus, le dernier le ven\. 06\/11/, `${format} : fiche de Noé, « Je tente » libre`);
+    // (Lot « la fiche d'un élève », 15/12/2026 : « Où ça bloque », une carte par étoile.)
+    assert.match(m.ficheNoe.texte, /Où ça bloque[\s\S]*Compléments à la dizaine[\s\S]*J’apprends arrêté 4\sfois, la dernière fois sam\. 14\/11\./, `${format} : fiche de Noé, J'apprends arrêté`);
+    assert.match(m.ficheNoe.texte, /Sommes jusqu’à 5[\s\S]*« Je tente » raté 2\sfois, la dernière fois ven\. 06\/11\./, `${format} : fiche de Noé, « Je tente » raté`);
     assert.doesNotMatch(m.ficheNoe.texte, /seulement J’apprends|se rejoue|revient dans ses étoiles/);
-    assert.match(m.fichePerdue.texte, /perdue au retour \(retour raté : deux calculs faux\) · à regagner à « Je tente » \(J’apprends pour revoir\)/, `${format} : fiche d'Ilona`);
+    assert.match(m.fichePerdue.texte, /Gagnée lun\. 02\/11, puis partie au retour lun\. 09\/11\. Elle se regagne à « Je tente »\./, `${format} : fiche d'Ilona`);
     assert.match(m.bulle || "", /Noé : à voir en classe\s+J’apprends arrêté 4 fois : à voir en classe\s+ouvrir en classe/, `${format} : la bulle d'une case`);
   }
   console.log("Lot « le prof et le serveur » : recette des écrans réussie (ordinateur et téléphone).");

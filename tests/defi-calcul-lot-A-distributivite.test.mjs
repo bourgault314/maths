@@ -115,6 +115,6 @@ test("la page : une seule question en bas, la case seule recopiée dans le dessi
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-9`)));
   assert.match(page, /defi_calcul\.css\?v=20261215-9/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve)$/m);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-wrong, \.dc-miroir\.is-invalid \{ fill: var\(--red\); \}/);
 });

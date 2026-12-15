@@ -275,12 +275,12 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
   "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
-  "aiderDe", "feliciterDe", "joursDeLaFiche", "seancesDeLAppli", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
+  "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(constante).join("\n");
 function pageRejouee(listes, aujourdhui, applisDeLaClasse = ["defi-tables"]) {
   return new Function("PARCOURS", "CALCUL", "CALCUL_CORE", "SPLAT", "COFFRES", "ANZAN", "tableaux", "AUJ", "classe",
     `let eleves = [];\n${CONSTANTES_BILAN}\n${SOURCES}\nfunction aujourdhuiSuivi() { return AUJ; }\n`
-    + "return {bilanEleve, joursDeLaFiche, seancesDeLAppli, coupureDe, compteSemaine, applisDuBilan, listesManquantes};")(
+    + "return {bilanEleve, joursDeLaFiche, coupureDe, compteSemaine, applisDuBilan, listesManquantes};")(
     T, D, DCORE, S, C, A, listes, aujourdhui, {id: 1, applis: applisDeLaClasse});
 }
 const carte = DCORE.carte();
@@ -345,13 +345,8 @@ test("point 6 — l'historique va jusqu'au bout : une séance de janvier 2025 se
   // Une seule séance, très ancienne : « Ce qu'il a fait » la montre.
   const seule = pageRejouee({"defi-tables": [lu("defi-tables", 1, seancesT([["2024-09-03", [2, 4, 6, 6, 0]]]), JEUDI)]}, JEUDI);
   assert.deepEqual(seule.joursDeLaFiche(1, JEUDI, 6).jours.map(j => j.jour), ["2024-09-03"]);
-  // Défi calcul, ses séances : la même chose.
-  const calcul = lu("defi-calcul", 1, [ "2025-01-06", "2026-11-10"].reduce(seanceD, sansTestDePalier(D.creerParcours())), JEUDI);
-  const pc = pageRejouee({"defi-calcul": [calcul]}, JEUDI);
-  const s = pc.seancesDeLAppli("defi-calcul", calcul, 10);
-  assert.deepEqual(s.seances.map(x => x.jour), ["2026-11-10", "2025-01-06"]);
-  assert.equal(s.encore, false);
-  for (const nom of ["joursDeLaFiche", "seancesDeLAppli"]) assert.doesNotMatch(fonction(nom), /< 13|periode/, `${nom} n'a plus de plafond en périodes`);
+  // (Lot « la fiche d'un élève », 15/12 : « Ses séances » de Défi calcul a laissé la place à « Ses semaines ».)
+  for (const nom of ["joursDeLaFiche"]) assert.doesNotMatch(fonction(nom), /< 13|periode/, `${nom} n'a plus de plafond en périodes`);
 });
 
 test("point 7 — 60 séances de Défi tables le même jour : les semaines d'avant ne sont pas des zéros (« ? », « ≥ »), la fiche le dit", () => {

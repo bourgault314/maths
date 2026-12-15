@@ -1287,6 +1287,96 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-g-case.cv-case.vide { background: var(--gris-pale); }
   .dc-grille-legende .cv-case { width: 14px; height: 14px; font-size: 10px; line-height: 10px; }
   @media print { .cv-haut, .cv-grille-carte { display: none !important; } }
+  /* Lot « la fiche d'un élève » de Défi calcul (vue prof, 15/12/2026). */
+  @media (min-width: 700px) { .dcf-fiche > .fiche-chiffres, .dcf-fiche .dc-bloc > .fiche-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .dcf-bref { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--blue-dark); background: var(--page); border-radius: 0 10px 10px 0; font-size: 1rem; color: var(--ink); line-height: 1.45; }
+  .dcf-bref b { color: var(--blue-dark); }
+  .dcf-regle { margin: -2px 0 10px; color: var(--muted); font-size: .86rem; }
+  .dcf-cartes { margin: 0; padding: 0; list-style: none; }
+  .dcf-carte { margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: var(--rouge-pale); border: 1px solid var(--rouge-bord); }
+  .dcf-carte.regagner { background: var(--orange-pale); border-color: var(--orange-pale); }
+  .dcf-carte > b { font-size: 1rem; color: var(--ink); }
+  .dcf-carte > a { font-size: .86rem; font-weight: 700; white-space: nowrap; }
+  .dcf-ou { display: block; color: var(--muted); font-size: .88rem; }
+  .dcf-pourquoi { display: block; margin-top: 4px; font-weight: 700; color: var(--rouge); }
+  .dcf-carte.regagner .dcf-pourquoi { color: var(--orange-texte); }
+  .dcf-sous { display: block; margin-top: 6px; color: var(--muted); font-size: .84rem; font-weight: 700; }
+  .dcf-sous.dcf-leger { font-weight: 400; }
+  .dcf-carte ul.dc-rates { margin: 4px 0 0; }
+  .dcf-retenir { display: block; margin-top: 6px; font-size: .9rem; color: var(--ink); }
+  .dcf-retenir i { font-style: normal; color: var(--muted); }
+  .dcf-afaire { display: block; margin-top: 8px; padding: 8px 10px; background: var(--paper); border-radius: 8px; font-weight: 600; color: var(--ink); }
+  .dcf-afaire b { color: var(--blue-dark); }
+  .dcf-pas { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--filet-doux); border-radius: 10px; font-size: .9rem; color: var(--ink); }
+  .dcf-pas span, .dcf-qui { color: var(--muted); }
+  .dcf-jours { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .dcf-jours th { text-align: left; color: var(--muted); font-weight: 700; font-size: .8rem; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--page); }
+  .dcf-jours td { padding: 8px; border-bottom: 1px solid var(--filet-doux); vertical-align: top; white-space: normal; }
+  .dcf-jours td.dcf-j { white-space: nowrap; font-weight: 700; color: var(--ink); width: 1%; }
+  .dcf-jours td.dcf-j small { display: none; color: var(--muted); font-weight: 400; }
+  .dcf-jours td.dcf-t { white-space: nowrap; color: var(--muted); width: 1%; }
+  .dcf-jours tr.dcf-avant td { background: var(--page); color: var(--muted); }
+  .dcf-ev { display: block; margin: 1px 0; }
+  .dcf-ev i { font-style: normal; display: inline-block; width: 1.3em; font-weight: 700; }
+  .dcf-ev.gain i { color: var(--vert); }
+  .dcf-ev.rate i { color: var(--orange-texte); }
+  .dcf-ev.perte i { color: var(--rouge); }
+  .dcf-ev.calc { color: var(--muted); }
+  .dcf-ev.calc.faible b { color: var(--orange-texte); }
+  .dcf-err { margin-top: 4px; }
+  .dcf-err > summary { cursor: pointer; color: var(--blue-dark); font-weight: 700; font-size: .88rem; }
+  .dcf-err ul.dc-rates { margin: 6px 0 2px; }
+  .dcf-note { margin: 6px 0 0; color: var(--muted); font-size: .84rem; }
+  .dcf-per { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+  .dcf-per button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; min-height: 32px; }
+  .dcf-per button[aria-pressed="true"] { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; }
+  .dcf-per input { padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .86rem; }
+  .dcf-annee { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0 0; padding: 10px 12px 6px; border: 1px solid var(--filet-doux); border-radius: 12px; overflow-x: auto; list-style: none; }
+  .dcf-annee li { flex: 1 1 0; min-width: 40px; max-width: 90px; text-align: center; font-size: .74rem; color: var(--muted); }
+  .dcf-annee li i { display: block; margin: 0 auto 2px; width: 70%; max-width: 40px; min-height: 2px; background: #9ec3e6; border-radius: 4px 4px 0 0; }
+  .dcf-annee li.cette i { background: var(--blue-dark); }
+  .dcf-annee li.vide i { background: var(--line); }
+  .dcf-annee li b { display: block; color: var(--ink); font-size: .84rem; }
+  .dcf-annee li span { display: block; }
+  .dcf-annee li u { display: block; text-decoration: none; font-weight: 700; color: var(--vert); }
+  .dcf-annee li.vide u { color: var(--rouge); }
+  .dcf-sem-tete, details.dcf-sem > summary { display: grid; grid-template-columns: 128px 150px 64px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .dcf-sem-tete { padding: 6px 4px; color: var(--muted); font-size: .8rem; font-weight: 700; background: var(--page); border-bottom: 1px solid var(--line); }
+  details.dcf-sem { border-bottom: 1px solid var(--filet-doux); }
+  details.dcf-sem > summary { padding: 8px 4px; cursor: pointer; list-style: none; font-size: .92rem; }
+  details.dcf-sem > summary::-webkit-details-marker { display: none; }
+  details.dcf-sem.vide > summary { cursor: default; }
+  details.dcf-sem[open] > summary { border-bottom: 1px dashed var(--line); }
+  .dcf-sem-nom { font-weight: 700; color: var(--ink); }
+  .dcf-sem-nom small { display: block; font-weight: 400; color: var(--muted); }
+  .dcf-sem-temps { color: var(--muted); }
+  .dcf-ev.gain > b { color: var(--vert); }
+  .dcf-ev.perte > b { color: var(--rouge); }
+  .dcf-ev.rate > b { color: var(--orange-texte); }
+  .dcf-jours .dcf-ev > b { color: var(--ink); }
+  details.dcf-sem > .dcf-jours { margin: 0 0 8px 138px; width: calc(100% - 138px); }
+  .dcf-revient { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--filet-doux); border-radius: 10px; font-size: .9rem; }
+  .dcf-revient ul { margin: 4px 0 0; padding: 0; }
+  .dcf-revient li { margin: 2px 0 2px 16px; }
+  details.dcf-ceint { margin: 0 0 6px; }
+  details.dcf-ceint > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; cursor: pointer; list-style: none; }
+  details.dcf-ceint > summary::-webkit-details-marker { display: none; }
+  details.dcf-ceint > summary::after { content: "▸"; color: var(--muted); }
+  details.dcf-ceint[open] > summary::after { content: "▾"; }
+  details.dcf-ceint > summary b { color: var(--ink); }
+  details.dcf-ceint > summary small { color: var(--muted); font-weight: 400; }
+  .dcf-fiche .cv-fe-etoile.classe .cv-fe-mot { color: var(--rouge); font-weight: 700; }
+  @media (max-width: 560px) {
+    .dcf-sem-tete { display: none; }
+    details.dcf-sem > summary { grid-template-columns: minmax(0, 1fr); gap: 2px; overflow-wrap: anywhere; }
+    details.dcf-sem > .dcf-jours { margin-left: 0; width: 100%; }
+    .dcf-annee li { min-width: 34px; }
+    .dcf-jours, .dcf-jours tbody, .dcf-jours tr, .dcf-jours td { display: block; width: auto; }
+    .dcf-jours thead, .dcf-jours td.dcf-t { display: none; }
+    .dcf-jours td.dcf-j { width: auto; border-bottom: 0; padding-bottom: 0; }
+    .dcf-jours td.dcf-j small { display: inline; }
+    .dcf-jours td { overflow-wrap: anywhere; }
+  }
   /* Lot B (12/12/2026) : la fiche d'un élève dans Défi conversions. */
   .cv-fiche h3.fe-periode small { font-weight: 400; color: var(--muted); font-size: .84rem; }
   @media (min-width: 700px) { .cv-fiche > .fiche-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -6318,8 +6408,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!classe || !eleve) return;
     ongletFiche = onglet || (vue === "classe" ? "ensemble" : appliAffichee);
     joursFiche = 6;
-    seancesFiche = 6;
-    ratesFiche = 10;
     jourChoisiFiche = null;
     fenetreEleveId = eleve.id;
     messager("fe-message", "", "");
@@ -6373,8 +6461,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const touche = document.activeElement;
     fenetreEleveId = autre.id;
     joursFiche = 6;
-    seancesFiche = 6;
-    ratesFiche = 10;
     jourChoisiFiche = null;
     messager("fe-message", "", "");
     dessinerFenetreEleve();
@@ -9246,98 +9332,513 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return "";
   }
 
-  // La fenêtre de l'élève, Défi calcul : ses chiffres, ce qui coince chez lui
-  // (« À voir en classe », puis « À surveiller »), ses séances, ses étoiles
-  // étage par étage (la grille, ses mots), ses erreurs les plus fréquentes.
+  // ----- Défi calcul, lot « la fiche d'un élève » (vue prof, 15/12/2026)
+  //
+  // La fenêtre de l'élève, refaite autour du JOURNAL DES ÉTOILES (version 25
+  // du moteur, resumeProf : `gestes`) — le vrai nom de chaque étoile gagnée,
+  // ratée ou partie, jour par jour. Cinq parties, de haut en bas :
+  //   0. le bilan de la PÉRIODE que le professeur choisit (cette semaine,
+  //      4 semaines, depuis une date, toute l'année) — une phrase — et
+  //      quatre chiffres ;
+  //   1. « Où ça bloque » : UNE liste, sa règle écrite, les vraies erreurs
+  //      de l'élève sur l'étoile, ce que l'étoile fait retenir, « À faire » ;
+  //   2. « Son année » : une colonne par semaine (étoiles gagnées, jours de
+  //      travail) ;
+  //   3. « Ses semaines » : une ligne par semaine de la période, le nom des
+  //      étoiles gagnées, parties, pas réussies ; ouverte, ses journées et
+  //      ses erreurs, rangées sous leur jour. Le temps est montré (décision
+  //      du 13/12/2026, qui remplace « aucun temps » du 07/11) ;
+  //   4. « Ses étoiles », chacune par son nom, ceinture par ceinture.
+  // Tout est lu dans ce que le moteur rend (resumeProf) : rien n'est
+  // regénéré, aucun calcul inventé. Tout est posé par createElement et
+  // textContent.
+  //
+  // `journalDepuis` : le jour où le journal des étoiles est arrivé en ligne.
+  // Avant ce jour (et avant le premier geste noté de l'élève), une journée
+  // ne connaît que des nombres : elle est écrite en gris.
+  // « Bloque » (décision du 13/12/2026, la règle de Défi conversions) :
+  // « Je tente » raté 2 fois, ou J'apprends arrêté 3 fois, ou l'étoile
+  // partie 2 fois.
+  const FICHE_CALCUL = Object.freeze({journalDepuis: "2026-12-15", erreursParEtoile: 3, tentes: 2, arrets: 3, perdues: 2, causesMin: 3, causes: 3,
+    semainesMax: 53, nomsParSemaine: 4});
+  const GAINS_GESTES = ["gagneeTente", "gagneeApprends", "regagnee"];
+  const ORDRE_GESTES_FICHE = ["partie", "tenteRate", "arrete", "gagneeTente", "gagneeApprends", "regagnee"];
+  const MOTS_GESTES_FICHE = {partie: "partie au retour", tenteRate: "« Je tente » raté", arrete: "J’apprends arrêté",
+    gagneeTente: "gagnée à « Je tente »", gagneeApprends: "gagnée après J’apprends", regagnee: "regagnée"};
+  const foisFiche = n => (n === 1 ? "1 fois" : `${n} fois`);
+  const connuFiche = v => typeof v === "number" && v >= 0;
+
+  // Une étoile bloque-t-elle ? (`e` : etoileDe.)
+  function bloqueCalcul(e) {
+    return e.etat === "classe" || (e.etat === "essai" && e.tentes >= FICHE_CALCUL.tentes) || (e.etat === "perdue" && e.perdues >= FICHE_CALCUL.perdues);
+  }
+
+  // « J’apprends arrêté 3 fois, la dernière fois jeu. 10/12. » — pourquoi
+  // une étoile est dans « Où ça bloque ».
+  function pourquoiBloqueCalcul(e, dernierGeste, regagner) {
+    const quand = jour => (jour ? `, la dernière fois ${jourCourtCalcul(jour)}` : "");
+    if (regagner) {
+      const partie = dernierGeste("partie");
+      return `Gagnée${e.entree ? ` ${jourCourtCalcul(e.entree)}` : ""}, puis partie au retour${partie ? ` ${jourCourtCalcul(partie)}` : ""}. Elle se regagne à « Je tente ».`;
+    }
+    if (e.etat === "classe" && e.arrets >= FICHE_CALCUL.arrets) return `J’apprends arrêté ${foisFiche(e.arrets)}${quand(dernierGeste("arrete"))}.`;
+    if (e.etat === "classe" || e.etat === "perdue") return `Partie au retour ${foisFiche(e.perdues || FICHE_CALCUL.perdues)}${quand(dernierGeste("partie"))}.`;
+    return `« Je tente » raté ${FICHE_CALCUL.tentes} fois${quand(e.tenteLe || dernierGeste("tenteRate"))}.`;
+  }
+
+  // Ce que l'étoile fait retenir (la phrase « À retenir » de son J'apprends,
+  // dans le noyau) ; "" quand elle n'en a pas.
+  function retenirCalcul(id, niveau) {
+    const fiche = CALCUL_CORE ? CALCUL_CORE.moduleDe(id) : null;
+    const n = fiche && Array.isArray(fiche.niveaux) ? fiche.niveaux[niveau - 1] : null;
+    return n && n.apprends && typeof n.apprends.bilan === "string" ? n.apprends.bilan : "";
+  }
+
+  // Tout ce que la fiche montre, calculé une fois (aucun DOM) :
+  //  - bloque, regagner, unefois : des étoiles du plan ({cle, module, niveau,
+  //    etage, ligne}) ;
+  //  - jours : les jours de travail, du plus récent au plus ancien —
+  //    {jour, minutes (null : pas connu), calculs, justes, avant (true : un
+  //    jour d'avant le journal), lignes: [{etoile, sorte: "gain" | "perte" |
+  //    "rate", mots}], faux: [étoile], premieres: [étoile], autresGagnees,
+  //    parties, rates: [calcul raté]} ;
+  //  - semaines : de la plus ancienne à celle d'aujourd'hui — {lundi, fin,
+  //    cette, jours: [les jours de travail], minutes, calculs, justes,
+  //    gagnees, parties, ratees: [étoile], autresGagnees, partiesSansNom} ;
+  //  - depuis (le début du journal chez cet élève), enEst (sa classe).
+  function lireFicheCalcul(lu, aujourdhui) {
+    const plan = etoilesDuPlan();
+    const parCle = new Map(plan.map(x => [x.cle, x]));
+    const gestes = (lu.gestes || []).filter(g => g && g.jour && g.jour <= aujourdhui).map(g => ({jour: g.jour, cle: `${g.module}-${g.niveau}`, quoi: g.quoi}));
+    const premierGeste = gestes.reduce((min, g) => (!min || g.jour < min ? g.jour : min), null);
+    const depuis = premierGeste && premierGeste < FICHE_CALCUL.journalDepuis ? premierGeste : FICHE_CALCUL.journalDepuis;
+    const bloque = [], regagner = [], unefois = [];
+    plan.forEach(x => {
+      const e = etoileDe(lu, x.cle);
+      if (bloqueCalcul(e)) bloque.push(x);
+      else if (e.etat === "perdue") regagner.push(x);
+      else if (e.etat === "essai") unefois.push(x);
+    });
+    const seances = (lu.journal || []).filter(s => s && s.jour && s.jour <= aujourdhui);
+    const rates = (lu.rates || []).filter(r => r && r.jour && r.jour <= aujourdhui);
+    const tousLesJours = [...new Set([...seances.map(s => s.jour), ...gestes.map(g => g.jour), ...rates.map(r => r.jour)])].sort().reverse();
+    const somme = (liste, champ) => liste.reduce((t, s) => t + (connuFiche(s[champ]) ? s[champ] : 0), 0);
+    const jours = tousLesJours.map(jour => {
+      const s = seances.filter(x => x.jour === jour);
+      const ce = gestes.filter(g => g.jour === jour);
+      const o = {jour, minutes: s.some(x => connuFiche(x.minutes)) ? somme(s, "minutes") : null, calculs: somme(s, "calculs"),
+        justes: Math.min(somme(s, "justes"), somme(s, "calculs")), avant: jour < depuis, lignes: [], faux: [], premieres: [], autresGagnees: 0, parties: 0,
+        rates: rates.filter(r => r.jour === jour)};
+      if (!o.avant) {
+        // Une ligne par étoile et par jour : tout ce qui lui est arrivé ce
+        // jour-là ; le signe est celui de la fin (gagnée, sinon partie,
+        // sinon ratée).
+        const parEtoile = new Map();
+        ORDRE_GESTES_FICHE.forEach(quoi => ce.filter(g => g.quoi === quoi).forEach(g => { const l = parEtoile.get(g.cle) || []; l.push(quoi); parEtoile.set(g.cle, l); }));
+        parEtoile.forEach((liste, cle) => {
+          const etoile = parCle.get(cle);
+          if (!etoile) return;
+          const n = {};
+          liste.forEach(quoi => { n[quoi] = (n[quoi] || 0) + 1; });
+          const gain = liste.some(quoi => GAINS_GESTES.includes(quoi));
+          o.lignes.push({etoile, sorte: gain ? "gain" : liste.includes("partie") ? "perte" : "rate",
+            mots: ORDRE_GESTES_FICHE.filter(quoi => n[quoi]).map(quoi => MOTS_GESTES_FICHE[quoi] + (n[quoi] > 1 ? ` ${n[quoi]} fois` : "")).join(", puis ")});
+        });
+        const rang = {perte: 0, rate: 1, gain: 2};
+        o.lignes.sort((p, q) => rang[p.sorte] - rang[q.sorte]);
+        o.faux = [...new Set(ce.filter(g => g.quoi === "rateRetour").map(g => g.cle))].filter(cle => !parEtoile.has(cle)).map(cle => parCle.get(cle)).filter(Boolean);
+      } else {
+        // Avant le journal : les étoiles gagnées pour la première fois ce
+        // jour-là (leur jour est gardé), et les nombres de la séance.
+        o.premieres = plan.filter(x => etoileDe(lu, x.cle).entree === jour);
+        o.autresGagnees = Math.max(0, somme(s, "nouveautes") + somme(s, "prouvees") - o.premieres.length);
+        o.parties = somme(s, "rouges");
+      }
+      return o;
+    });
+    // Les semaines, de la première connue à celle d'aujourd'hui (53 au
+    // plus). Une étoile y est rangée d'après ce qui lui est arrivé en
+    // DERNIER dans la semaine : gagnée, partie, ou pas réussie.
+    const lundi = lundiDuJour(aujourdhui);
+    const semaines = [];
+    const premierLundi = jours.length ? lundiDuJour(jours[jours.length - 1].jour) : lundi;
+    for (let debut = lundi; debut >= premierLundi && semaines.length < FICHE_CALCUL.semainesMax; debut = jourPlus(debut, -7)) {
+      const fin = jourPlus(debut, 6);
+      const dedans = jours.filter(j => j.jour >= debut && j.jour <= fin);
+      const fins = new Map();
+      dedans.slice().reverse().forEach(j => { j.lignes.forEach(l => fins.set(l.etoile.cle, l)); j.premieres.forEach(x => fins.set(x.cle, {etoile: x, sorte: "gain"})); });
+      const de = sorte => [...fins.values()].filter(l => l.sorte === sorte).map(l => l.etoile);
+      semaines.unshift({lundi: debut, fin, cette: debut === lundi, jours: dedans, minutes: dedans.some(j => j.minutes !== null) ? dedans.reduce((t, j) => t + (j.minutes || 0), 0) : null,
+        calculs: dedans.reduce((t, j) => t + j.calculs, 0), justes: dedans.reduce((t, j) => t + j.justes, 0),
+        gagnees: de("gain"), parties: de("perte"), ratees: de("rate"),
+        autresGagnees: dedans.reduce((t, j) => t + j.autresGagnees, 0), partiesSansNom: dedans.reduce((t, j) => t + j.parties, 0)});
+    }
+    // Où l'élève en est sur la carte : la classe de sa première étoile pas
+    // encore gagnée.
+    const reste = plan.find(x => !gagneeGrille(etoileDe(lu, x.cle).etat));
+    return {
+      bloque, regagner, unefois, jours, depuis, semaines,
+      dernierGeste: (cle, quoi) => gestes.filter(g => g.cle === cle && g.quoi === quoi).map(g => g.jour).sort().pop() || null,
+      enEst: reste ? reste.etage : null
+    };
+  }
+
+  // ----- La période : un seul réglage pour la fiche (et, au lot suivant,
+  // pour la classe). « 4 semaines » : cette semaine et les trois d'avant.
+  const PERIODES_CALCUL = [["semaine", "Cette semaine"], ["4", "4 semaines"], ["depuis", "Depuis le…"], ["annee", "Toute l’année"]];
+  let periodeCalcul = {sorte: "4", depuis: ""};
+  const jourValideCalcul = jour => /^\d{4}-\d{2}-\d{2}$/.test(jour || "") && !isNaN(new Date(`${jour}T12:00:00Z`));
+  // Le premier jour de la période ("" : depuis le début) et ses mots.
+  function periodeDeCalcul(aujourdhui) {
+    const lundi = lundiDuJour(aujourdhui);
+    if (periodeCalcul.sorte === "semaine") return {debut: lundi, mots: "Cette semaine"};
+    if (periodeCalcul.sorte === "annee") return {debut: "", mots: "Depuis le début"};
+    if (periodeCalcul.sorte === "depuis" && jourValideCalcul(periodeCalcul.depuis) && periodeCalcul.depuis <= aujourdhui) {
+      return {debut: periodeCalcul.depuis, mots: `Depuis le ${jourCourtCalcul(periodeCalcul.depuis)}`};
+    }
+    return {debut: jourPlus(lundi, -21), mots: "Sur les 4 dernières semaines"};
+  }
+
+  // Les quatre boutons, et la date de « Depuis le… ».
+  function boutonsPeriodeCalcul(aujourdhui, redessiner) {
+    const zone = el("div", "dcf-per");
+    zone.setAttribute("role", "group");
+    zone.setAttribute("aria-label", "La période du bilan");
+    PERIODES_CALCUL.forEach(([sorte, mots]) => {
+      const bouton = el("button", "", mots);
+      bouton.type = "button";
+      bouton.setAttribute("aria-pressed", periodeCalcul.sorte === sorte ? "true" : "false");
+      bouton.addEventListener("click", () => {
+        periodeCalcul = {sorte, depuis: periodeCalcul.depuis || jourPlus(lundiDuJour(aujourdhui), -21)};
+        redessiner();
+      });
+      zone.append(bouton);
+    });
+    if (periodeCalcul.sorte === "depuis") {
+      const date = document.createElement("input");
+      date.type = "date";
+      date.max = aujourdhui;
+      date.value = jourValideCalcul(periodeCalcul.depuis) ? periodeCalcul.depuis : "";
+      date.setAttribute("aria-label", "Depuis quel jour");
+      date.addEventListener("change", () => { if (jourValideCalcul(date.value)) { periodeCalcul = {sorte: "depuis", depuis: date.value}; redessiner(); } });
+      zone.append(date);
+    }
+    return zone;
+  }
+
+  // Le bilan de la période : ses jours de travail, son temps, ses étoiles
+  // gagnées et parties (rangées d'après ce qui leur est arrivé en dernier).
+  function bilanPeriodeCalcul(f, debut) {
+    const jours = f.jours.filter(j => j.jour >= debut);
+    const fins = new Map();
+    jours.slice().reverse().forEach(j => { j.lignes.forEach(l => fins.set(l.etoile.cle, l.sorte)); j.premieres.forEach(x => fins.set(x.cle, "gain")); });
+    const compte = sorte => [...fins.values()].filter(s => s === sorte).length;
+    return {jours: jours.length, semaines: new Set(jours.map(j => lundiDuJour(j.jour))).size,
+      minutes: jours.some(j => j.minutes !== null) ? jours.reduce((t, j) => t + (j.minutes || 0), 0) : null,
+      gagnees: compte("gain") + jours.reduce((t, j) => t + j.autresGagnees, 0), parties: compte("perte") + jours.reduce((t, j) => t + j.parties, 0)};
+  }
+
+  // « 1 h 05 », « 12 min » : un temps de travail.
+  function dureeFicheCalcul(minutes) {
+    return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`;
+  }
+
+  // La phrase du haut : le bilan de la période, puis ce qui bloque. Des
+  // règles simples, les mêmes pour tous (aucun accord au masculin ou au
+  // féminin).
+  function phraseFicheCalcul(f, periode, bilan) {
+    const p = el("p", "dcf-bref");
+    const dernier = f.jours.length ? f.jours[0].jour : null;
+    p.append(el("b", "", periode.mots), document.createTextNode(" : "));
+    if (!bilan.jours) p.append(el("b", "", "aucun jour de travail"), document.createTextNode(` (dernière fois ${dernier ? jourCourtCalcul(dernier) : "jamais"}). `));
+    else {
+      p.append(el("b", "", `${pluriel(bilan.jours, "jour")} de travail`),
+        document.createTextNode(`${bilan.semaines > 1 ? ` sur ${bilan.semaines} semaines` : ""}${bilan.minutes !== null ? `, ${dureeFicheCalcul(bilan.minutes)} en tout` : ""}, `),
+        el("b", "", bilan.gagnees ? pluriel(bilan.gagnees, "étoile gagnée", "étoiles gagnées") : "aucune étoile gagnée"),
+        document.createTextNode(`${bilan.parties ? `, ${pluriel(bilan.parties, "partie")}` : ""}. `));
+    }
+    if (f.bloque.length) {
+      const x = f.bloque[0];
+      p.append(el("b", "", `Bloque sur ${pluriel(f.bloque.length, "étoile")}`),
+        document.createTextNode(` : commencer par « ${nomCompetenceCalcul(x.module, x.niveau)} » (${CLASSES_ETAGES[x.etage] || ""}).`));
+    } else if (f.regagner.length) p.append(document.createTextNode(`${pluriel(f.regagner.length, "étoile partie", "étoiles parties")} au retour, à regagner.`));
+    else p.append(document.createTextNode("Rien ne bloque."));
+    return p;
+  }
+
+  // Une étoile de « Où ça bloque » : son nom, où elle est, pourquoi, les
+  // dernières vraies erreurs de l'élève, ce qu'elle fait retenir, « À faire ».
+  function carteBloqueCalcul(lu, f, x, regagner) {
+    const e = etoileDe(lu, x.cle);
+    const li = el("li", `dcf-carte${regagner ? " regagner" : ""}`);
+    li.append(el("b", "", nomCompetenceCalcul(x.module, x.niveau)), document.createTextNode(" "), lienOuvrirEnClasse(x.module, x.niveau),
+      el("span", "dcf-ou", `${CLASSES_ETAGES[x.etage] || ""} · ${x.ligne}`),
+      el("span", "dcf-pourquoi", pourquoiBloqueCalcul(e, quoi => f.dernierGeste(x.cle, quoi), regagner)));
+    const rates = (lu.rates || []).filter(r => r.module === x.module && r.niveau === x.niveau);
+    if (rates.length) {
+      li.append(el("span", "dcf-sous", `Ses erreurs sur cette étoile${rates.length > FICHE_CALCUL.erreursParEtoile ? ` · les ${FICHE_CALCUL.erreursParEtoile} dernières sur ${rates.length}` : ""}`));
+      const ul = el("ul", "dc-rates");
+      rates.slice(0, FICHE_CALCUL.erreursParEtoile).forEach(r => ul.append(ligneRate(r, {etoile: false, jour: true})));
+      li.append(ul);
+    } else li.append(el("span", "dcf-sous dcf-leger", "Aucune de ses erreurs sur cette étoile n’est gardée (les 100 dernières)."));
+    const regle = retenirCalcul(x.module, x.niveau);
+    if (regle) {
+      const retenir = el("span", "dcf-retenir");
+      retenir.append(el("i", "", "Ce que l’étoile fait retenir : "), document.createTextNode("« "));
+      ecrireCalculProf(retenir, regle);
+      retenir.append(document.createTextNode(" »"));
+      li.append(retenir);
+    }
+    if (!regagner) {
+      const afaire = el("span", "dcf-afaire");
+      afaire.append(el("b", "", "À faire : "), document.createTextNode(regle
+        ? "ouvrir l’étoile en classe et refaire J’apprends ensemble, en faisant dire la phrase à retenir."
+        : "ouvrir l’étoile en classe et refaire J’apprends ensemble."));
+      li.append(afaire);
+    }
+    return li;
+  }
+
+  // Une journée : « jeu. 10/12 · 12 min », puis son travail, étoile par
+  // étoile, et ses erreurs de ce jour-là (repliées, sauf la plus récente).
+  function ligneJourCalcul(j, ouvert) {
+    const tr = el("tr", j.avant ? "dcf-avant" : "");
+    const jour = el("td", "dcf-j", jourCourtCalcul(j.jour));
+    jour.append(el("small", "", j.minutes !== null ? ` · ${dureeFicheCalcul(j.minutes)}` : ""));
+    const travail = el("td", "");
+    const evenement = (classe, signe, ...enfants) => { const s = el("span", `dcf-ev ${classe}`); s.append(el("i", "", signe), ...enfants); travail.append(s); };
+    const texte = t => document.createTextNode(t);
+    if (j.calculs) evenement(`calc${j.justes * 2 < j.calculs ? " faible" : ""}`, "·", texte("Calculs du jour : "), el("b", "", `${j.justes} juste${j.justes > 1 ? "s" : ""} sur ${j.calculs}`));
+    const SIGNES = {gain: "★", perte: "↓", rate: "✗"};
+    j.lignes.forEach(l => evenement(l.sorte, SIGNES[l.sorte], el("b", "", nomCompetenceCalcul(l.etoile.module, l.etoile.niveau)), texte(` : ${l.mots}`)));
+    if (j.faux.length) evenement("calc", "~", texte(`Un faux au retour, puis juste : ${j.faux.map(x => nomCompetenceCalcul(x.module, x.niveau)).join(" · ")}`));
+    j.premieres.forEach(x => evenement("gain", "★", texte("Gagnée : "), el("b", "", nomCompetenceCalcul(x.module, x.niveau))));
+    const pasGarde = () => el("span", "dcf-qui", " (le nom n’était pas encore gardé)");
+    if (j.autresGagnees) evenement("gain", "★", texte(pluriel(j.autresGagnees, "autre étoile gagnée", "autres étoiles gagnées")), pasGarde());
+    if (j.parties) evenement("perte", "↓", texte(`${pluriel(j.parties, "étoile partie", "étoiles parties")} au retour`), pasGarde());
+    if (j.rates.length) {
+      const details = el("details", "dcf-err");
+      details.open = Boolean(ouvert);
+      details.append(el("summary", "", `Ses ${pluriel(j.rates.length, "erreur")} ce jour-là`.replace(/^Ses 1 erreur/, "Son erreur")));
+      const ul = el("ul", "dc-rates");
+      j.rates.forEach(r => ul.append(ligneRate(r)));
+      details.append(ul);
+      travail.append(details);
+    }
+    if (!travail.childNodes.length) travail.textContent = "—";
+    tr.append(jour, el("td", "dcf-t", j.minutes !== null ? dureeFicheCalcul(j.minutes) : "—"), travail);
+    return tr;
+  }
+
+  // « Son année » : une colonne par semaine — la hauteur, ses étoiles
+  // gagnées ; dessous, ses jours de travail.
+  function anneeCalcul(f) {
+    const bloc = el("div", "dc-bloc");
+    const h3 = el("h3", "", "Son année ");
+    h3.append(el("small", "", "· une colonne par semaine : les étoiles gagnées, les jours de travail"));
+    bloc.append(h3);
+    const gagneesDe = s => s.gagnees.length + s.autresGagnees;
+    const max = Math.max(1, ...f.semaines.map(gagneesDe));
+    const colonnes = el("ol", "dcf-annee");
+    f.semaines.forEach(s => {
+      const n = gagneesDe(s);
+      const colonne = el("li", `${s.jours.length ? "" : "vide"}${s.cette ? " cette" : ""}`.trim());
+      const barre = el("i", "");
+      barre.style.height = `${Math.round(52 * n / max)}px`;
+      colonne.title = `Semaine du ${jourCourtChiffres(s.lundi)} : ${pluriel(s.jours.length, "jour")} de travail, ${pluriel(n, "étoile gagnée", "étoiles gagnées")}`;
+      colonne.append(el("b", "", n ? `+${n}` : "·"), barre, el("span", "", jourCourtChiffres(s.lundi)), el("u", "", `${s.jours.length} j`));
+      colonnes.append(colonne);
+    });
+    bloc.append(colonnes);
+    // Beaucoup de semaines : la bande défile, la plus récente est en vue.
+    requestAnimationFrame(() => { colonnes.scrollLeft = colonnes.scrollWidth; });
+    return bloc;
+  }
+
+  // « ★ 2 gagnées : Table de 2 · Table de 5 » — une ligne d'une semaine.
+  function ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus) {
+    const s = el("span", `dcf-ev ${classe}`);
+    const noms = etoiles.slice(0, FICHE_CALCUL.nomsParSemaine).map(x => nomCompetenceCalcul(x.module, x.niveau));
+    const autres = Math.max(0, etoiles.length - FICHE_CALCUL.nomsParSemaine) + enPlus;
+    s.append(el("i", "", signe), el("b", "", titre),
+      document.createTextNode(`${noms.length ? ` : ${noms.join(" · ")}` : ""}${autres ? `${noms.length ? " · et " : " : "}${pluriel(autres, "autre")}` : ""}`));
+    return s;
+  }
+
+  // « Ses semaines » : celles de la période, la plus récente d'abord. Une
+  // semaine se touche : ses journées, et ses erreurs sous leur jour. La
+  // première semaine où l'élève a travaillé est ouverte.
+  function semainesCalcul(f, periode) {
+    const bloc = el("div", "dc-bloc");
+    const h3 = el("h3", "", "Ses semaines ");
+    h3.append(el("small", "", "· toucher une semaine : ses journées et ses erreurs"));
+    bloc.append(h3);
+    const semaines = f.semaines.filter(s => s.fin >= periode.debut).reverse();
+    if (!semaines.some(s => s.jours.length)) { bloc.append(paragrapheVide("Aucun jour de travail sur cette période.")); return bloc; }
+    const tete = el("div", "dcf-sem-tete");
+    ["Semaine", "Jours", "Temps", "Ses étoiles"].forEach(t => tete.append(el("span", "", t)));
+    bloc.append(tete);
+    let ouverte = false;
+    semaines.forEach(s => {
+      const details = el("details", "dcf-sem");
+      const resume = el("summary", "");
+      const cases = el("ol", "cv-fe-jours");
+      for (let k = 0; k < 7; k += 1) {
+        const jour = jourPlus(s.lundi, k);
+        cases.append(el("li", s.jours.some(j => j.jour === jour) ? "oui" : "", "LMMJVSD".charAt(k)));
+      }
+      const quoi = el("span", "dcf-sem-quoi");
+      const gagnees = s.gagnees.length + s.autresGagnees, parties = s.parties.length + s.partiesSansNom;
+      if (gagnees) quoi.append(ligneSemaineCalcul("gain", "★", pluriel(gagnees, "gagnée"), s.gagnees, s.autresGagnees));
+      if (parties) quoi.append(ligneSemaineCalcul("perte", "↓", pluriel(parties, "partie"), s.parties, s.partiesSansNom));
+      if (s.ratees.length) quoi.append(ligneSemaineCalcul("rate", "✗", s.ratees.length > 1 ? "pas réussies" : "pas réussie", s.ratees, 0));
+      if (!s.jours.length) quoi.append(el("span", "dcf-qui", "pas de travail"));
+      else if (!quoi.childNodes.length) quoi.append(el("span", "dcf-qui", s.calculs ? `calculs du jour : ${s.justes} juste${s.justes > 1 ? "s" : ""} sur ${s.calculs}` : "aucune étoile gagnée ni partie"));
+      const nom = el("span", "dcf-sem-nom", `du ${jourCourtChiffres(s.lundi)} au ${jourCourtChiffres(s.fin)}`);
+      if (s.cette) nom.append(el("small", "", "cette semaine"));
+      resume.append(nom, cases, el("span", "dcf-sem-temps", s.minutes !== null && s.jours.length ? dureeFicheCalcul(s.minutes) : "—"), quoi);
+      details.append(resume);
+      if (s.jours.length) {
+        const table = el("table", "dcf-jours");
+        const tbody = document.createElement("tbody");
+        s.jours.forEach(j => tbody.append(ligneJourCalcul(j, false)));
+        table.append(tbody);
+        details.append(table);
+        if (!ouverte) { details.open = true; ouverte = true; }
+      } else details.classList.add("vide");
+      bloc.append(details);
+    });
+    if (semaines.some(s => s.jours.some(j => j.avant))) {
+      bloc.append(el("p", "dcf-note", `Le nom des étoiles est noté jour par jour depuis le ${jourCourtCalcul(f.depuis)}. Avant (jours en gris) : seulement ce que l’appli gardait déjà.`));
+    }
+    return bloc;
+  }
+
+  // « Ce qui revient dans ses erreurs » : ses causes d'erreur les plus
+  // fréquentes (depuis le début : le parcours n'en garde pas le jour).
+  function revientCalcul(lu) {
+    const causes = (lu.causes || []).filter(c => c.n >= FICHE_CALCUL.causesMin && nomCauseCalcul(c.module, c.cause)).slice(0, FICHE_CALCUL.causes);
+    if (!causes.length) return null;
+    const revient = el("div", "dcf-revient");
+    revient.append(el("b", "", "Ce qui revient dans ses erreurs"), el("span", "dcf-qui", " · depuis le début"));
+    const ul = document.createElement("ul");
+    causes.forEach(c => {
+      const li = document.createElement("li");
+      li.append(el("b", "", nomCauseCalcul(c.module, c.cause)), document.createTextNode(` · ${foisFiche(c.n)} · dans « ${nomModuleCalcul(c.module)} »`));
+      ul.append(li);
+    });
+    revient.append(ul);
+    return revient;
+  }
+
+  // Le mot d'une étoile dans « Ses étoiles » : « gagnée jeu. 10/12 · revue »,
+  // « bloque : « Je tente » raté 2 fois »…
+  function motEtoileCalcul(e) {
+    const le = e.entree ? ` ${jourCourtCalcul(e.entree)}` : "";
+    if (e.etat === "tenu") return `gagnée${le} · a réussi un retour`;
+    if (e.etat === "gagnee") return `gagnée${le}`;
+    if (e.etat === "rate") return "une sorte à revoir";
+    if (e.etat === "perdue") return e.perdues >= FICHE_CALCUL.perdues ? `bloque : partie ${foisFiche(e.perdues)}` : "partie, à regagner";
+    if (e.etat === "essai") return e.tentes >= FICHE_CALCUL.tentes ? `bloque : « Je tente » raté ${FICHE_CALCUL.tentes} fois` : e.tentes ? "« Je tente » raté 1 fois" : "J’apprends commencé";
+    if (e.etat === "classe") return e.arrets >= FICHE_CALCUL.arrets ? `bloque : J’apprends arrêté ${foisFiche(e.arrets)}` : `bloque : partie ${foisFiche(e.perdues || FICHE_CALCUL.perdues)}`;
+    return "pas encore";
+  }
+
+  // « Ses étoiles » : ceinture par ceinture, chaque étoile par son nom. La
+  // classe où l'élève en est (et celles où une étoile coince) est ouverte ;
+  // les autres se déplient. Une classe où rien n'est fait tient en une ligne.
+  function etoilesParNomCalcul(lu, f) {
+    const bloc = el("div", "dc-bloc");
+    const h3 = el("h3", "", "Ses étoiles ");
+    h3.append(el("small", "", "· par ceinture, chacune par son nom"));
+    bloc.append(h3);
+    const replies = [];
+    const compte = compteEtoiles(lu);
+    const soucis = new Set([...f.bloque, ...f.regagner].map(x => x.cle));
+    planCalcul().forEach(etage => {
+      const c = compte.etages.find(e => e.etage === etage.etage) || {gagnees: 0, touchees: 0};
+      if (!c.touchees) { replies.push(`${nomPalierCalcul(etage.etage)} (${etage.total})`); return; }
+      const coincent = etage.lignes.reduce((n, l) => n + l.cases.filter(x => soucis.has(x.cle)).length, 0);
+      const details = el("details", "dcf-ceint");
+      details.open = f.enEst === etage.etage || coincent > 0;
+      const resume = el("summary", "");
+      const ceinture = CALCUL_CORE.CEINTURES ? CALCUL_CORE.CEINTURES[etage.etage] : null;
+      if (ceinture) resume.append(dessinCeintureConv(ceinture.couleur, {rempli: etage.total ? c.gagnees / etage.total : 0, taille: 34}));
+      resume.append(el("b", "", nomPalierCalcul(etage.etage)),
+        el("small", "", ` · ${c.gagnees} gagnée${c.gagnees > 1 ? "s" : ""} sur ${etage.total}${coincent ? ` · ${coincent} qui coince${coincent > 1 ? "nt" : ""}` : ""}`));
+      details.append(resume);
+      const lignes = el("div", "cv-fe-lignes");
+      etage.lignes.forEach(l => {
+        const ligne = el("div", "cv-fe-ligne");
+        ligne.append(el("p", "cv-fe-titre", l.nom));
+        const ul = el("ul", "cv-fe-liste");
+        l.cases.forEach(x => {
+          const e = etoileDe(lu, x.cle);
+          const li = el("li", `cv-fe-etoile ${bloqueCalcul(e) ? "bloque" : e.etat}`);
+          li.append(el("i", `dc-case dc-g-case ${e.etat}`, e.etat === "classe" ? "?" : ""), el("span", "cv-fe-nom", nomCompetenceCalcul(x.module, x.niveau)), el("span", "cv-fe-mot", motEtoileCalcul(e)));
+          ul.append(li);
+        });
+        ligne.append(ul);
+        lignes.append(ligne);
+      });
+      details.append(lignes);
+      bloc.append(details);
+    });
+    if (replies.length) bloc.append(el("p", "fe-note", `Pas encore commencé : ${replies.join(", ")}.`));
+    return bloc;
+  }
+
+  // La fenêtre de l'élève, Défi calcul (voir l'en-tête du lot, plus haut).
   function contenuCalcul(eleve) {
-    const cellule = document.createElement("div");
+    const cellule = el("div", "dcf-fiche");
     const lu = eleve.lu || {};
     if (!CALCUL || !CALCUL_CORE) { cellule.append(paragrapheVide("Les moteurs de Défi calcul n’ont pas pu être chargés.")); return cellule; }
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    const aujourdhui = aujourdhuiSuivi();
+    const f = lireFicheCalcul(lu, aujourdhui);
+    const periode = periodeDeCalcul(aujourdhui);
+    const bilan = bilanPeriodeCalcul(f, periode.debut);
     const compte = compteEtoiles(lu);
-    const raisons = raisonsAider(lu, etageOuvertCalcul(eleve));
-    const surveiller = raisons.filter(r => r.etoile);
-    const aVoir = surveiller.filter(r => r.rang === 1).length;
+    cellule.append(boutonsPeriodeCalcul(aujourdhui, dessinerFenetreEleve), phraseFicheCalcul(f, periode, bilan));
     const ceinture = lu.ceintures && CALCUL_CORE.CEINTURES ? lu.ceintures : null;
-    const ceintureDetail = ceinture ? texteCeinture(ceinture).split(" · ") : [];
+    const barrettes = ceinture ? Math.max(0, Math.min(3, Math.floor(Number(ceinture.barrettes) || 0))) : 0;
+    const dernier = f.jours.length ? f.jours[0] : null;
     cellule.append(ficheChiffres([
       ...(ceinture ? [["Ceinture", CALCUL_CORE.CEINTURES[ceinturePortee(ceinture)].court,
-        [ceintureDetail[0].replace(/^Ceinture \S+(, )?/, ""), (ceintureDetail[1] || "").replace(/ vers la .*$/, "")].filter(Boolean).join(" · ")]] : []),
-      ["Étoiles", `${compte.gagnees} / ${compte.total}`, `dont ${compte.tenues} qui ${compte.tenues > 1 ? "ont" : "a"} réussi un retour`],
-      ["À surveiller", String(surveiller.length), aVoir ? `dont ${aVoir} à voir en classe` : ""],
-      ["Séances · 4 semaines", String(lu.seances.quatreSemaines), lu.seances.semaine ? `${lu.seances.semaine} cette semaine` : "aucune cette semaine"],
-      ["Dernière activité", jourCourtCalcul(lu.dernier) || "rien reçu"]
+        [barrettes ? `${pluriel(barrettes, "barrette")} sur 4` : "", f.enEst ? `en est au niveau ${CLASSES_ETAGES[f.enEst] || ""}` : ""].filter(Boolean).join(" · ")]] : []),
+      ["Étoiles", `${compte.gagnees} / ${compte.total}`, `+${bilan.gagnees} ${periode.mots.charAt(0).toLowerCase()}${periode.mots.slice(1)}`],
+      ["Bloque sur", f.bloque.length ? pluriel(f.bloque.length, "étoile") : "rien", f.regagner.length ? `${f.regagner.length} à regagner` : ""],
+      ["Dernière fois", dernier ? jourCourtCalcul(dernier.jour) : (jourCourtCalcul(lu.dernier) || "rien reçu"), dernier && dernier.minutes !== null ? dureeFicheCalcul(dernier.minutes) : ""]
     ]));
-    // Ce qui ne tient pas à une étoile (rien gagné, calculs du jour) : une
-    // ligne au-dessus des étoiles.
-    raisons.filter(r => !r.etoile).forEach(r => cellule.append(el("p", "dc-alerte-ligne", texteRaison(r))));
+    // Ce qui ne tient pas à une étoile (rien gagné depuis 5 séances, calculs
+    // du jour) : une ligne sous les chiffres.
+    raisonsAider(lu, etageOuvertCalcul(eleve)).filter(r => !r.etoile).forEach(r => cellule.append(el("p", "dc-alerte-ligne", texteRaison(r))));
 
-    // Ce qui coince chez lui : les étoiles à voir en classe, puis toutes
-    // celles qui ne sont ni gagnées ni vides, ou ratées au dernier retour.
-    const etoilesQui = test => etoilesDuPlan().filter(x => test(etoileDe(lu, x.cle)));
-    const blocAlerte = (titre, liste, classeCss) => {
-      if (!liste.length) return;
+    // 1. Où ça bloque.
+    if (f.bloque.length || f.regagner.length) {
       const bloc = el("div", "dc-bloc");
-      bloc.append(el("h3", "", titre));
-      const ul = el("ul", "dc-alerte");
-      liste.forEach(x => {
-        const e = etoileDe(lu, x.cle);
-        const li = el("li", classeCss);
-        li.append(el("b", "", nomCompetenceCalcul(x.module, x.niveau)), document.createTextNode(" "), lienOuvrirEnClasse(x.module, x.niveau),
-          el("small", "dc-detail", `${CLASSES_ETAGES[x.etage] || ""} · ${x.ligne}`));
-        li.append(el("span", "dc-detail", suiteCalcul(e)));
-        const cause = ligneCauseEtoile(lu, x.module, x.niveau);
-        if (cause) { cause.className = "dc-detail"; li.append(cause); }
-        // Lot V3 : son dernier calcul raté sur cette étoile, s'il est gardé.
-        const rate = dernierRateEtoile(lu, x.module, x.niveau);
-        if (rate) li.append(rate);
-        ul.append(li);
-      });
-      bloc.append(ul);
-      cellule.append(bloc);
-    };
-    blocAlerte("À voir en classe", etoilesQui(e => e.etat === "classe"), "");
-    blocAlerte("À surveiller", etoilesQui(e => e.etat === "perdue" || e.etat === "rate" || e.etat === "essai"), "dc-revoir");
-
-    // Lot V3 : ses derniers calculs ratés, jour par jour.
-    cellule.append(blocRatesEleve(lu));
-    cellule.append(seancesCalcul(eleve));
-    const blocEtoiles = el("div", "dc-bloc");
-    blocEtoiles.append(etoilesEnCases(lu));
-    cellule.append(blocEtoiles);
-
-    // Ses erreurs les plus fréquentes (depuis le début : le serveur n'a pas
-    // de semaine), 4 au plus, avec un exemple regénéré et ce que l'appli lui
-    // dit.
-    const causes = (lu.causes || []).filter(c => nomCauseCalcul(c.module, c.cause)).slice(0, 4);
-    if (causes.length) {
-      const bloc = el("div", "dc-bloc");
-      const h3 = el("h3", "", "Ses erreurs les plus fréquentes ");
-      h3.append(el("small", "", "· depuis le début"));
-      bloc.append(h3);
-      const ul = el("ul", "dc-causes");
-      causes.forEach(c => {
-        const li = el("li", "");
-        li.append(el("b", "", nomCauseCalcul(c.module, c.cause)), document.createTextNode(` × ${c.n} · ${nomModuleCalcul(c.module)}`));
-        const exemple = exempleErreur(c.module, c.cause);
-        if (exemple) {
-          const ex = el("small", "", " · ex. ");
-          ecrireCalculProf(ex, exemple.texte);
-          ex.append(document.createTextNode(" → "));
-          ecrireCalculProf(ex, exemple.reponse);
-          li.append(ex);
-          if (exemple.dit) {
-            const dit = el("small", "dc-dit-fiche", "L’appli lui dit : « ");
-            ecrireCalculProf(dit, exemple.dit);
-            dit.append(document.createTextNode(" »"));
-            li.append(dit);
-          }
-        }
-        ul.append(li);
-      });
+      bloc.append(el("h3", "", "Où ça bloque"),
+        el("p", "dcf-regle", `Une étoile bloque quand « Je tente » est raté ${FICHE_CALCUL.tentes} fois, ou J’apprends arrêté ${FICHE_CALCUL.arrets} fois, ou l’étoile partie ${FICHE_CALCUL.perdues} fois.`));
+      const ul = el("ul", "dcf-cartes");
+      f.bloque.forEach(x => ul.append(carteBloqueCalcul(lu, f, x, false)));
+      f.regagner.forEach(x => ul.append(carteBloqueCalcul(lu, f, x, true)));
       bloc.append(ul);
       cellule.append(bloc);
     }
+    if (f.unefois.length) {
+      const p = el("p", "dcf-pas");
+      p.append(el("b", "", "Pas encore réussies"), el("span", "", " · « Je tente » raté une fois ou J’apprends commencé : rien d’inquiétant, l’appli les repropose."), document.createElement("br"));
+      f.unefois.forEach((x, i) => {
+        const e = etoileDe(lu, x.cle);
+        if (i) p.append(document.createTextNode(" · "));
+        p.append(document.createTextNode(`${nomCompetenceCalcul(x.module, x.niveau)} `), el("span", "", `(${e.tenteLe ? jourCourtCalcul(e.tenteLe) : "J’apprends"})`));
+      });
+      cellule.append(p);
+    }
+    const revient = revientCalcul(lu);
+    if (revient) cellule.append(revient);
+    // 2. Son année ; 3. Ses semaines ; 4. Ses étoiles.
+    cellule.append(anneeCalcul(f), semainesCalcul(f, periode), etoilesParNomCalcul(lu, f));
     return cellule;
   }
 
@@ -10704,9 +11205,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // jours montrés dans « Ce qu'il a fait », les séances de Défi calcul.
   let ongletFiche = "ensemble";
   let joursFiche = 6;
-  let seancesFiche = 6;
   // Lot V3 : les calculs ratés montrés dans la fiche (10, puis tous).
-  let ratesFiche = 10;
   // Lot S4b : le jour touché dans son calendrier (mis en avant dans
   // « Activité »), oublié avec l'élève ou l'onglet.
   let jourChoisiFiche = null;
@@ -11590,8 +12089,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Un billet de parcours encore en route (Défi tables) ne vaut plus pour
     // l'onglet suivant, même son erreur (correctif après Codex, point 5).
     demandeParcours += 1;
-    seancesFiche = 6;
-    ratesFiche = 10;
     messager("fe-message", "", "");
     dessinerFenetreEleve();
     $("fe-corps").scrollTop = 0;
@@ -12220,51 +12717,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return li;
   }
 
-  // Le dernier calcul raté d'une étoile, en une ligne (« À surveiller ») ;
-  // null s'il n'y en a pas.
-  function dernierRateEtoile(lu, id, niveau) {
-    const r = (lu.rates || []).find(x => x.module === id && x.niveau === niveau);
-    if (!r) return null;
-    const morceau = el("small", "dc-detail");
-    morceau.append(document.createTextNode("dernier calcul raté : "));
-    if (r.texte) ecrireCalculProf(morceau, r.texte);
-    else morceau.append(document.createTextNode("un calcul de l’étoile"));
-    morceau.append(document.createTextNode(r.donnee ? " · a répondu " : " · « Je ne sais pas »"));
-    if (r.donnee) ecrireCalculProf(morceau, r.donnee);
-    if (r.attendue) { morceau.append(document.createTextNode(" · bonne réponse ")); ecrireCalculProf(morceau, r.attendue); }
-    morceau.append(document.createTextNode(` · ${jourCourtCalcul(r.jour)}`));
-    return morceau;
-  }
-
-  // Dans la fiche : ses derniers calculs ratés, jour par jour (10, puis
-  // tous).
-  function blocRatesEleve(lu) {
-    const bloc = el("div", "dc-bloc");
-    const h3 = el("h3", "", "Ses derniers calculs ratés ");
-    h3.append(el("small", "", "· les 100 derniers au plus"));
-    bloc.append(h3);
-    const rates = lu.rates || [];
-    if (!rates.length) { bloc.append(paragrapheVide("Aucun calcul raté gardé pour l’instant.")); return bloc; }
-    let ul = null;
-    let jour = null;
-    rates.slice(0, ratesFiche).forEach(r => {
-      if (r.jour !== jour) {
-        jour = r.jour;
-        bloc.append(el("p", "dc-rates-jour", jourCourtCalcul(r.jour)));
-        ul = el("ul", "dc-rates");
-        bloc.append(ul);
-      }
-      ul.append(ligneRate(r));
-    });
-    if (rates.length > ratesFiche) {
-      const plus = el("button", "secondaire fe-plus", `Voir les ${rates.length - ratesFiche} autres`);
-      plus.type = "button";
-      plus.addEventListener("click", () => { ratesFiche = rates.length; dessinerFenetreEleve(); });
-      bloc.append(plus);
-    }
-    return bloc;
-  }
-
   // Dans l'onglet : les calculs ratés de la classe sur 7 jours, étoile par
   // étoile — celles où le plus d'élèves se trompent d'abord (6, puis
   // toutes), chacune avec ses 4 derniers calculs ratés.
@@ -12393,76 +12845,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
   }
 
-  // ----- Défi calcul, dans la fiche : ses séances et ses compétences en
-  // petites cases (planche 3, choix A du 07/11/2026 ; aucun temps passé).
-
-  // Les séances d'un élève dans une appli, de la plus récente à la plus
-  // ancienne, autant qu'il en faut : relues dans resumeSuivi, période de 4
-  // semaines par période (comme « Ce qu'il a fait », sans plafond : on saute
-  // les mois sans séance) — donc jamais un temps passé.
-  // {seances: [{jour, ligne}], encore}.
-  function seancesDeLAppli(cle, eleve, besoin) {
-    const seances = [];
-    let fin = aujourdhuiSuivi();
-    while (fin && seances.length <= besoin) {
-      const suivi = suiviApp(cle, eleve, fin);
-      if (!suivi) break;
-      suivi.jours.slice().reverse().forEach(j => {
-        // (Lot « le jour validé » : un jour de travail sans séance de Défi
-        // calcul, `hors`, n'est pas une séance — il est dans « Activité ».)
-        if (j.jour >= suivi.debut && j.jour <= fin) j.lignes.slice().reverse().forEach(ligne => { if (!(cle === "defi-calcul" && ligne.hors === 1)) seances.push({jour: j.jour, ligne}); });
-      });
-      const avant = suiviApp(cle, eleve, jourPlus(suivi.debut, -1));
-      fin = avant && avant.dernier && avant.dernier < suivi.debut ? avant.dernier : null;
-    }
-    return {seances: seances.slice(0, besoin), encore: seances.length > besoin};
-  }
-
-  function seancesCalcul(eleve) {
-    const bloc = el("div", "dc-bloc");
-    const {seances, encore} = seancesDeLAppli("defi-calcul", eleve, seancesFiche);
-    bloc.append(el("h3", "", "Ses séances"));
-    // La borne des 60 séances atteinte : celles d'avant ne sont plus connues
-    // (correctif après Codex, point 7).
-    const depuis = coupureDe("defi-calcul", eleve, aujourdhuiSuivi());
-    const note = depuis ? el("p", "fe-note", `Les séances d’avant le ${jourCourtChiffres(depuis)} ne sont pas connues.`) : null;
-    if (!seances.length) { bloc.append(paragrapheVide(depuis ? "Aucune séance connue." : "Aucune séance finie.")); if (note) bloc.append(note); return bloc; }
-    const table = el("table", "dc-seances");
-    const tete = document.createElement("tr");
-    ["Jour", "Calculs du jour", "Ce qui a changé"].forEach(t => tete.append(el("th", "", t)));
-    const thead = document.createElement("thead");
-    thead.append(tete);
-    const tbody = document.createElement("tbody");
-    const connu = v => typeof v === "number" && v >= 0;
-    seances.forEach(({jour, ligne: s}) => {
-      const tr = document.createElement("tr");
-      tr.append(el("td", "", jourCourtCalcul(jour)));
-      const calculs = el("td", "");
-      if (connu(s.calculs) && s.calculs > 0) {
-        calculs.textContent = `${connu(s.justes) ? s.justes : "?"} / ${s.calculs} juste${s.justes > 1 ? "s" : ""}`;
-        if (connu(s.justes) && s.justes * 2 < s.calculs) calculs.className = "faible";
-      } else calculs.textContent = connu(s.calculs) ? "aucun" : "—";
-      const quoi = [];
-      // Lot K2 : les mots des étoiles (la séance garde `prouvees` : les
-      // étoiles gagnées à « Je tente » ; `nouveautes` : par J'apprends ;
-      // `rouges` : les étoiles perdues).
-      if (connu(s.prouvees) && s.prouvees > 0) quoi.push(`${s.prouvees} gagnée${s.prouvees > 1 ? "s" : ""} à « Je tente »`);
-      if (connu(s.nouveautes) && s.nouveautes > 0) quoi.push(`${s.nouveautes} gagnée${s.nouveautes > 1 ? "s" : ""} avec un passage par J’apprends`);
-      if (connu(s.rouges) && s.rouges > 0) quoi.push(`${s.rouges} perdue${s.rouges > 1 ? "s" : ""}`);
-      tr.append(calculs, el("td", "", quoi.join(" · ") || "—"));
-      tbody.append(tr);
-    });
-    table.append(thead, tbody);
-    bloc.append(table);
-    if (encore) {
-      const plus = el("button", "secondaire fe-plus", "Voir les séances précédentes");
-      plus.type = "button";
-      plus.addEventListener("click", () => { seancesFiche += 10; dessinerFenetreEleve(); });
-      bloc.append(plus);
-    } else if (note) bloc.append(note);
-    return bloc;
-  }
-
   // Lot S4b : la bulle d'une case de compétence, au-dessus de sa ligne
   // (position absolue : rien ne bouge). Touchée, la case reste marquée
   // jusqu'à un clic ailleurs ; survolée, la bulle part avec la souris.
@@ -12488,54 +12870,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function cacherBulleCase() {
     document.querySelectorAll(".dc-bulle").forEach(bulle => bulle.remove());
     document.querySelectorAll(".dc-case.choisie, .et.choisie").forEach(c => c.classList.remove("choisie"));
-  }
-
-  // Lot K2 : ses étoiles étage par étage, ligne par ligne, en petites cases
-  // aux couleurs et aux mots de la grille. Un étage où rien n'est fait tient
-  // en une ligne.
-  function etoilesEnCases(lu) {
-    const fragment = document.createDocumentFragment();
-    fragment.append(el("h3", "", "Ses étoiles"));
-    const replies = [];
-    const compte = compteEtoiles(lu);
-    planCalcul().forEach(etage => {
-      const c = compte.etages.find(e => e.etage === etage.etage) || {gagnees: 0, touchees: 0};
-      if (!c.touchees) { replies.push(`${nomPalierCalcul(etage.etage)} (${etage.total})`); return; }
-      const h4 = el("h4", "dc-palier", nomPalierCalcul(etage.etage));
-      h4.append(el("small", "", ` · ${c.gagnees} gagnée${c.gagnees > 1 ? "s" : ""} sur ${etage.total}`));
-      fragment.append(h4);
-      const grille = el("div", "dc-cases-grille");
-      etage.lignes.forEach(l => {
-        const ligne = el("div", "dc-cases-ligne");
-        ligne.append(el("span", "dc-cases-nom", l.nom));
-        const cases = el("span", "dc-cases");
-        l.cases.forEach(x => {
-          const etat = etoileDe(lu, x.cle).etat;
-          // La case se touche (ou se survole) : le nom de l'étoile et son état.
-          const c2 = el("button", `dc-case dc-g-case ${etat}`, etat === "classe" ? "?" : "");
-          c2.type = "button";
-          const nom = `${nomCompetenceCalcul(x.module, x.niveau)} : ${MOTS_GRILLE[etat]}`;
-          c2.setAttribute("aria-label", nom);
-          c2.addEventListener("click", evenement => { evenement.stopPropagation(); montrerBulleCase(c2, nom, true); });
-          c2.addEventListener("mouseenter", () => montrerBulleCase(c2, nom, false));
-          c2.addEventListener("mouseleave", () => { if (!c2.classList.contains("choisie")) cacherBulleCase(); });
-          cases.append(c2);
-        });
-        ligne.append(cases);
-        grille.append(ligne);
-      });
-      fragment.append(grille);
-    });
-    if (replies.length) fragment.append(el("p", "dc-note", `Pas encore commencé : ${replies.join(", ")}.`));
-    const legende = el("div", "dc-legende");
-    ETATS_GRILLE.forEach(etat => {
-      const morceau = el("span", "");
-      morceau.append(el("i", `dc-case dc-g-case ${etat}`, etat === "classe" ? "?" : ""), document.createTextNode(MOTS_GRILLE[etat]));
-      legende.append(morceau);
-    });
-    legende.append(el("span", "", "· toucher une case : le nom de l’étoile"));
-    fragment.append(legende);
-    return fragment;
   }
 
   // ------------------------------------------------ 📝 Les évaluations (lot E1, 15/10/2026)

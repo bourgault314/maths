@@ -223,6 +223,10 @@ export const RECETTES = [
   // imprimée — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-lot-V3-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
+  // Lot « la fiche d'un élève » de Défi calcul (15/12/2026) : la période du bilan, « Où ça bloque », « Son année »,
+  // « Ses semaines » et « Ses étoiles » par nom — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
+  { fichier: "tests/defi-calcul-lot-fiche-eleve-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-accueil-carte-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « décomposition en deux cases » de Défi calcul (02/12/2026) : « 51/7 = □ + □/7 » et « 31 = □ × 4 + □ »
   // au « Je tente » (juste, faux sur une case, sur les deux ; un reste de 0), le bilan, J'apprends en trois

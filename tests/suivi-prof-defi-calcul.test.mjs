@@ -518,7 +518,7 @@ test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les r
   assert.equal(o.suiteCalcul({etat: "classe", arrets: 5, echeance: plusTard}), "J’apprends arrêté 5 fois : à voir en classe");
   assert.equal(o.suiteCalcul({etat: "classe", arrets: 0, perdues: 3}), "perdue 3 fois ou plus : à voir en classe");
   // Aucun des textes d'avant la carte.
-  const tout = fonction("suiteCalcul", sectionCalcul) + fonction("contenuCalcul", sectionCalcul) + fonction("remplirFicheCalcul", sectionCalcul) + fonction("seancesCalcul");
+  const tout = fonction("suiteCalcul", sectionCalcul) + fonction("contenuCalcul", sectionCalcul) + fonction("remplirFicheCalcul", sectionCalcul) + fonction("semainesCalcul");
   for (const mot of ["un entraînement avec l’aide à sa prochaine séance", "prouvée", "nouveauté", "compétences sues", "Compétences sues", "mise de côté", "J’apprends et un entraînement"]) {
     assert.ok(!tout.includes(mot), `plus de « ${mot} »`);
   }
@@ -549,9 +549,12 @@ test("lot K2 — la page : l'ordre des cartes, sans prénom à l'écran dans « 
   // « À reprendre » n'écrit aucun prénom : seulement des nombres qui se touchent.
   const reprendre = fonction("dessinerReprendre", sectionCalcul);
   assert.doesNotMatch(reprendre.replace(/popPrenoms\([^)]*\)/g, ""), /nomAffiche|prenom/);
-  // Aucun temps montré (choix du 07/11, redit le 28/11).
-  assert.doesNotMatch(sectionCalcul.replace(/\/\/.*$/gm, ""), /minutes\b|secondes|\.ms\b/);
-  assert.doesNotMatch(fonction("dessinerOuEnEst") + fonction("dessinerQuiSentraine") + fonction("etoilesEnCases"), /innerHTML/);
+  // Aucun temps montré dans les cartes de la classe (choix du 07/11, redit le 28/11). La FICHE d'un
+  // élève, elle, montre le temps de travail depuis le lot « la fiche d'un élève » (décision du 13/12).
+  const cartesClasse = ["dessinerAider", "dessinerReprendre", "dessinerOuEnEst", "dessinerQuiSentraine", "raisonsAider", "suiteCalcul"].map(n => fonction(n)).join("\n");
+  assert.doesNotMatch(cartesClasse.replace(/\/\/.*$/gm, ""), /minutes\b|secondes|\.ms\b/);
+  assert.match(fonction("ligneJourCalcul"), /dureeFicheCalcul\(j\.minutes\)/);
+  assert.doesNotMatch(fonction("dessinerOuEnEst") + fonction("dessinerQuiSentraine") + fonction("etoilesParNomCalcul") + fonction("contenuCalcul") + fonction("semainesCalcul"), /innerHTML/);
   // La grille : les prénoms collés à gauche, la ligne « Gagnée par ».
   assert.match(page, /\.dc-g-nom \{ position: sticky; left: 0;/);
   assert.match(fonction("dessinerOuEnEst"), /el\("td", "dc-g-nom dc-g-total", "Gagnée par"\)/);
