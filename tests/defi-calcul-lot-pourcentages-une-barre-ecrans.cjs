@@ -5,6 +5,7 @@
 //   node tests/defi-calcul-lot-pourcentages-une-barre-ecrans.cjs
 //   Safari : NAVIGATEUR=webkit node tests/defi-calcul-lot-pourcentages-une-barre-ecrans.cjs
 //   SORTIE=captures/ … : les captures (les planches).
+//   LENT=8 (Chromium) : le processeur ralenti 8 fois, comme une machine lente.
 //
 // À toutes les tailles (360 × 740 à 1440 × 900), « Avec le
 // dessin » de « Composer un pourcentage », « Le pourcentage cherché »,
@@ -86,6 +87,7 @@ async function cas(nom, f) {
 async function ouvrir(nav, base, largeur, hauteur) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 2, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
+  if (process.env.LENT && process.env.NAVIGATEUR !== "webkit") { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", {rate: +process.env.LENT}); }
   await p.clock.install({time: new Date(`${JOUR}T09:00:00+04:00`)});
   await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} window.open = () => null; });
   await p.route("https://suivi.mathsgo.re/**", async r => {
@@ -99,6 +101,17 @@ async function ouvrir(nav, base, largeur, hauteur) {
   p.on("pageerror", e => erreurs.push(e.message));
   await p.goto(base + PAGE);
   for (let i = 0; i < 30; i += 1) await pause(p, 100);
+  // La page doit avoir fini de s'ouvrir (« Commencer » écrit) avant qu'on
+  // pose un calcul : sur une machine lente, sinon, l'ouverture arrive après
+  // et remplace le calcul posé par un autre.
+  const prete = () => p.evaluate(() => /minutes|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""));
+  for (let i = 0; i < 600 && !(await prete()); i += 1) await pause(p, 100);
+  assert.ok(await prete(), "la page s'est ouverte");
+  // L'horloge de la page s'arrête : seules les pauses de la recette la font
+  // avancer. (Sinon, sur une machine lente, le temps réel passe pendant les
+  // clics : après « Bravo », le calcul suivant arrive avant qu'on lise la bulle.)
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000));
+  await pause(p, 100);
   return {ctx, p, erreurs};
 }
 const taper = async (p, t) => { for (const c of String(t).replace(/-/g, "−").replace(/[\s  ]/g, "")) if (/[0-9,−]/.test(c)) await p.click(`#play [data-key="${c}"]`); await pause(p, 80); };
