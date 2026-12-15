@@ -125,3 +125,27 @@ test("la redirection HTTPS passe avant la règle Authorization", () => {
       + `règle Authorization (ligne ${lignes[iAuthorization].n}).`
   );
 });
+
+test("aucun dossier n'affiche sa liste, et une adresse sans extension ne sert aucun fichier", () => {
+  // 15/12/2026 : des élèves ont tapé suivi.mathsgo.re/suivi et ont reçu
+  // suivi.css. C'est MultiViews (négociation de contenu d'Apache, active chez
+  // OVH) qui sert le premier fichier du même nom, quelle que soit son
+  // extension. Indexes, lui, afficherait la liste des fichiers d'un dossier
+  // sans index.php (/api/, /lib/, /vendor/). Les deux restent coupés.
+  const options = lignes.filter(({ texte }) => /^Options\s/i.test(texte));
+  const mots = options.flatMap(({ texte }) => texte.split(/\s+/).slice(1));
+  for (const attendu of ["-Indexes", "-MultiViews"]) {
+    assert.ok(
+      mots.some((mot) => mot.toLowerCase() === attendu.toLowerCase()),
+      `${CHEMIN} : il manque « Options ${attendu} ». Lignes Options trouvées : `
+        + (options.length ? options.map(({ n, texte }) => `ligne ${n} « ${texte} »`).join(", ") : "aucune")
+        + "."
+    );
+  }
+  for (const mot of mots) {
+    assert.ok(
+      !/^\+?(Indexes|MultiViews|All)$/i.test(mot),
+      `${CHEMIN} : « Options ${mot} » rouvrirait ce que le .htaccess ferme.`
+    );
+  }
+});

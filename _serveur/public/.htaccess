@@ -118,4 +118,14 @@
   AddType application/manifest+json .webmanifest
 </IfModule>
 
-Options -Indexes
+# Lot « fermer les adresses devinées » (15/12/2026). Des élèves ont tapé
+# suivi.mathsgo.re/suivi et ont reçu la feuille de style suivi.css. Ce n'était
+# PAS une liste de dossier (Indexes est déjà coupé : /api/, /lib/, /vendor/
+# répondent 403) mais la « négociation de contenu » d'Apache (MultiViews, active chez OVH) :
+# une adresse sans extension qui n'existe pas est servie par le premier fichier
+# du même nom, quelle que soit son extension (/suivi -> suivi.css, /index ->
+# index.php, /infos -> infos.php). Rien de secret n'en sortait — les règles
+# ci-dessus s'appliquent aussi au fichier choisi (/config et /VERSION
+# répondent 403) —, mais le serveur répondait à des adresses qu'il ne publie pas.
+# Aucune page ni aucune appli n'appelle une adresse sans son extension : on coupe.
+Options -Indexes -MultiViews
