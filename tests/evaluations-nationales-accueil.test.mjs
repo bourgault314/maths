@@ -111,5 +111,5 @@ test("« Explorer les outils » : le bandeau Évaluations nationales à côté d
   const css = lire("assets/css/catalogue-refonte.css");
   assert.match(css, /\.auto-features \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(css, /\.catalogue-deep-view \.auto-features \{\s*display: none;/);
-  assert.match(outils, /catalogue-refonte\.css\?v=evaluations-accueil-20261114-1/);
+  assert.match(outils, /catalogue-refonte\.css\?v=synthese-20261214-1/);
 });

@@ -1241,7 +1241,7 @@ window.MATHSGO_CATALOGUE = {
       "collections": [],
       "tags": ["pythagore", "puzzle", "aires", "decouper", "imprimable"],
       "thumbnail": "assets/img/thumbnails/pythagore/moulin-fiches-catalogue.png?v=1",
-      "cardDescription": "Les onze découpages du moulin en fiches A4 à photocopier : moulins à découper, bilan, application et moulins vides."
+      "cardDescription": "Les quatorze découpages du moulin en fiches A4 à photocopier : moulins à découper, bilan, application et moulins vides."
     },
     "outils/pythabarre.html": {
       "primaryNotion": "pythagore",
@@ -5192,7 +5192,7 @@ window.MATHSGO_CATALOGUE = {
     {
       "id": "outils-plateaux-manipulation-moulin-pythagore-fiches-html",
       "title": "Moulin de Pythagore — les fiches à imprimer",
-      "description": "Les onze découpages du Moulin de Pythagore en fiches A4 prêtes à photocopier : les deux moulins à découper, le bilan, une application chiffrée, des moulins vides et des mini-moulins.",
+      "description": "Les quatorze découpages du Moulin de Pythagore en fiches A4 prêtes à photocopier : les deux moulins à découper, le bilan, une application chiffrée, des moulins vides et des mini-moulins.",
       "path": "outils/plateaux_manipulation/moulin_pythagore_fiches.html",
       "domains": [
         "geometrie"
@@ -7471,6 +7471,7 @@ window.MATHSGO_CATALOGUE = {
       "title": "Défi tables",
       "description": "Un parcours table par table pour apprendre, s’entraîner et valider, une grille des 36 calculs qui garde la trace de ce qui est su, et un réglage libre avec produits, nombres manquants et divisions.",
       "path": "outils/calcul_mental/defi_tables.html",
+      "seoTitle": "Défi tables : apprendre et réviser les tables de multiplication",
       "domains": [
         "nombres-calculs"
       ],

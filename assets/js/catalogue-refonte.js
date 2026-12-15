@@ -583,9 +583,25 @@ ${beads(number)}
     return normalise(value).split(" ").filter(Boolean);
   }
 
+  const moteur = window.MathsGoRecherche || null;
+
   function allWordsMatch(haystack, query) {
+    if (moteur) return moteur.score({ title: "", description: haystack }, query) > 0;
     const target = normalise(haystack);
     return words(query).every((word) => target.includes(word));
+  }
+
+  // Score d'une ressource pour la recherche : titre > mots-clés > notions > description.
+  function resourceScore(resource) {
+    if (!moteur || !state.query) return 0;
+    return moteur.score({
+      title: resource.title,
+      description: resource.description,
+      keywords: [...(resource.keywords || []), ...resourceTags(resource)],
+      notions: resource.notions.map((id) => notionMap.get(id)?.title || ""),
+      collections: resourceCollections(resource).map((id) => collectionMap.get(id)?.title || ""),
+      domains: resource.domains.map((id) => domainMap.get(id)?.title || "")
+    }, state.query);
   }
 
   function stateFromUrl() {
@@ -602,7 +618,7 @@ ${beads(number)}
       state.notion = "jeux-courts";
       state.collection = "";
     }
-    state.query = "";
+    state.query = (!state.domain && !state.notion && !state.collection && !state.game) ? (params.get("q") || "").slice(0, 80) : "";
 
     if (state.notion && !notionMap.has(state.notion)) {
       state.notion = "";
@@ -649,6 +665,7 @@ ${beads(number)}
     if (state.notion) params.set("notion", state.notion);
     if (state.collection) params.set("collection", state.collection);
     if (state.game) params.set("jeu", state.game);
+    if (!state.domain && !state.notion && !state.collection && !state.game && state.query.trim()) params.set("q", state.query.trim());
     const query = params.toString();
     return `${window.location.pathname}${query ? `?${query}` : ""}`;
   }
@@ -1076,7 +1093,7 @@ ${beads(number)}
         ? `href="${escapeHtml(domainHref(domainId))}" data-domain-card="${escapeHtml(domainId)}"`
         : `data-domain-card="${escapeHtml(domainId)}" data-domain-disabled="true" aria-disabled="true"`;
       return `<${tag} class="domain-card${count ? "" : " domain-card-disabled"}" ${attributes} style="${domainStyle(domainId)}">
-        <span class="domain-card-icon">${icon(design.icon)}</span>
+        <span class="domain-card-icon" aria-hidden="true">${icon(design.icon)}</span>
         <span class="domain-card-copy"><strong>${escapeHtml(domain.title)}</strong><small>${escapeHtml(domain.short)}</small><em>${count ? `${count} ressource${count > 1 ? "s" : ""}` : "Bientôt"}</em></span>
         <span class="domain-card-arrow" aria-hidden="true">${count ? "→" : ""}</span>
       </${tag}>`;
@@ -1088,7 +1105,7 @@ ${beads(number)}
       const tag = "a";
       const attributes = `href="${escapeHtml(domainHref(domainId))}" data-domain-card="${escapeHtml(domainId)}"`;
       cards.push(`<${tag} class="domain-card domain-card-secondary" ${attributes} style="${domainStyle(domainId)}">
-        <span class="domain-card-icon">${icon(domainDesign[domainId].icon)}</span>
+        <span class="domain-card-icon" aria-hidden="true">${icon(domainDesign[domainId].icon)}</span>
         <span class="domain-card-copy"><strong>${escapeHtml(domain.title)}</strong><small>${escapeHtml(domain.short)}</small><em>${count ? `${count} ressource${count > 1 ? "s" : ""}` : "Bientôt"}</em></span>
         <span class="domain-card-arrow" aria-hidden="true">→</span>
       </${tag}>`);
@@ -1454,13 +1471,49 @@ ${beads(number)}
     </a>`;
   }
 
+  const PORTAIL_EVALUATIONS = { title: "Évaluations nationales", path: "outils/evaluations_nationales/",
+    description: "Choisis ta classe de la 6e à la 3e, puis un sujet officiel ou un sujet jumeau.",
+    keywords: ["évaluations nationales", "test de positionnement", "6e", "5e", "4e", "3e"], notions: [], domains: [] };
+
+  function bestResultsBlock(resources) {
+    if (!moteur || !moteur.chercher || !state.query.trim() || state.notion || state.collection) return "";
+    const fiches = resources.map((resource) => ({
+      resource, path: resource.path, title: resource.title, description: resource.description,
+      keywords: [...(resource.keywords || []), ...resourceTags(resource)],
+      notions: resource.notions.map((id) => notionMap.get(id)?.title || ""),
+      collections: resourceCollections(resource).map((id) => collectionMap.get(id)?.title || ""),
+      domains: resource.domains.map((id) => domainMap.get(id)?.title || "")
+    }));
+    const best = moteur.chercher([...fiches, PORTAIL_EVALUATIONS], state.query).slice(0, 3);
+    const utile = best.some((entry) => !entry.fiche.resource || entry.lien !== entry.fiche.path || entry.indice);
+    if (!best.length || (resources.length <= 3 && !utile)) return "";
+    const cards = best.map(({ fiche, lien, indice }) => {
+      // L'indice (« Choisis la table de 7… ») s'écrit DANS la carte, sous sa description.
+      const hint = indice ? `<span class="resource-meta resource-hint">${escapeHtml(indice)}</span>` : "";
+      if (!fiche.resource) {
+        return `<a class="resource-card" href="${escapeHtml(rootPrefix + lien)}"><span class="resource-type-icon" aria-hidden="true"></span><span class="resource-copy"><h3>${escapeHtml(fiche.title)}</h3><span class="resource-meta">${escapeHtml(fiche.description)}</span>${hint}</span><span class="resource-arrow" aria-hidden="true">→</span></a>`;
+      }
+      let card = resourceCard(fiche.resource);
+      if (lien !== fiche.path) card = card.replace(`href="${escapeHtml(rootPrefix + fiche.path)}"`, `href="${escapeHtml(rootPrefix + lien)}"`);
+      return hint ? card.replace(/<\/span>(\s*<span class="resource-arrow")/, `${hint}</span>$1`) : card;
+    });
+    return `<section class="resource-group resource-group-best" aria-labelledby="resource-group-best">
+        <div class="resource-group-heading"><h2 id="resource-group-best">Les plus proches de « ${escapeHtml(state.query.trim())} »</h2></div>
+        <div class="resource-group-grid">${cards.join("")}</div>
+      </section>`;
+  }
+
   function renderResources(resources, directCollections = [], directTitle = "Accès direct") {
     domainGrid.hidden = true;
     notionGrid.hidden = true;
     resourceGrid.hidden = false;
     notionGrid.innerHTML = "";
     if (!resources.length && !directCollections.length) {
-      resourceGrid.innerHTML = `<p class="empty-state">${state.notion ? "Cet univers est prêt à accueillir ses premiers outils." : "Aucun outil ne correspond à cette recherche."}</p>`;
+      const portail = bestResultsBlock([]);
+      resourceGrid.innerHTML = state.notion
+        ? `<p class="empty-state">Cet univers est prêt à accueillir ses premiers outils.</p>`
+        : portail || `<div class="empty-state"><p>Aucun outil ne correspond à « ${escapeHtml(state.query.trim())} ».</p>
+          <p>Essayez un mot plus court (« fraction », « tables », « Pythagore »), parcourez <a href="${escapeHtml(rootPrefix)}outils/toutes-les-ressources.html">toutes les ressources</a> ou <a href="${escapeHtml(rootPrefix)}outils/">les domaines</a>.</p></div>`;
       return;
     }
 
@@ -1521,7 +1574,7 @@ ${beads(number)}
           : resourceCard(item.resource)).join("")}</div>
       </section>`;
     }).join("");
-    resourceGrid.innerHTML = directAccess + groupedResources;
+    resourceGrid.innerHTML = directAccess + bestResultsBlock(resources) + groupedResources;
   }
 
   function render() {
@@ -1776,12 +1829,15 @@ ${beads(number)}
     moveToTopAndFocus();
   }
 
+  let searchUrlTimer = 0;
   searchInput.addEventListener("input", () => {
     state.game = "";
     state.query = searchInput.value;
     state.notion = "";
     state.collection = "";
     render();
+    window.clearTimeout(searchUrlTimer);
+    searchUrlTimer = window.setTimeout(() => writeHistory("replace"), 400);
   });
 
   clearButton.addEventListener("click", () => {
@@ -1858,7 +1914,7 @@ ${beads(number)}
     pendingBreadcrumbFocusCard = "";
     const urlWasSanitised = stateFromUrl();
     if (urlWasSanitised) writeHistory("replace", event.state?.fromLevel || null);
-    searchInput.value = "";
+    searchInput.value = state.query;
     render();
     const scrollY = Number.isFinite(event.state?.scrollY) ? event.state.scrollY : 0;
     afterLayout(() => {
@@ -1872,6 +1928,7 @@ ${beads(number)}
   });
 
   const urlWasSanitised = stateFromUrl();
+  searchInput.value = state.query;
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   writeHistory("replace", urlWasSanitised ? null : (history.state?.fromLevel || null));
   render();

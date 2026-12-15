@@ -140,7 +140,7 @@ export function metadataPages(catalogue) {
     if (!resource.path.endsWith(".html")) continue;
     pages.set(resource.path, {
       path: resource.path,
-      title: brandedTitle(resource.title),
+      title: brandedTitle(resource.seoTitle || resource.title),
       description: resource.description,
       source: "catalogue"
     });
