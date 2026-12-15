@@ -21,6 +21,51 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
 
+  // Lot « ouverture rapide » (14/12/2026) : la page mettait 21 s à
+  // s'ouvrir, parce que ce fichier fabriquait au chargement les viviers de
+  // TOUTES les étoiles (≈ 200 listes, du CP à la seconde). Chaque vivier
+  // est maintenant fabriqué à sa première lecture, puis gardé : une étoile
+  // ne coûte que quand on l'ouvre. Les calculs sont les mêmes (les
+  // générateurs sont déterministes, l'ordre de fabrication ne change rien).
+  //
+  // Une table de viviers paresseuse : {clé: () => vivier}.
+  // (`viviersPrepares`, pour les tests : combien sont déjà fabriqués.)
+  let viviersPrepares = 0;
+  function paresseux(fabriques) {
+    const table = {};
+    Object.entries(fabriques).forEach(([cle, fabrique]) => {
+      let valeur, faite = false;
+      Object.defineProperty(table, cle, {enumerable: true, get() {
+        if (!faite) { valeur = fabrique(); faite = true; viviersPrepares += 1; }
+        return valeur;
+      }});
+    });
+    return Object.freeze(table);
+  }
+  // Une table donnée telle quelle, ou par une fonction qui la donne (les
+  // composeurs reçoivent `() => TABLE[cle]` : la table n'est lue qu'au
+  // premier tirage).
+  const lireTable = table => (typeof table === "function" ? table() : table);
+  // Les calculs imposés et la leçon d'un niveau, donnés par une fonction :
+  // lus à la première demande (ils sont pris dans le vivier de l'étoile).
+  function imposesPlusTard(source, niveau) {
+    if (typeof source.imposes === "function") {
+      let liste = null;
+      Object.defineProperty(niveau, "imposes", {enumerable: true, get() {
+        if (!liste) liste = Object.freeze(source.imposes().slice());
+        return liste;
+      }});
+    }
+    if (typeof source.apprends === "function") {
+      let lecon = null;
+      Object.defineProperty(niveau, "apprends", {enumerable: true, get() {
+        if (!lecon) lecon = representeAEtapes(source.apprends());
+        return lecon;
+      }});
+    }
+    return niveau;
+  }
+
   // Les paliers de la carte : ce sont les NIVEAUX (les compétences) qui y
   // sont rangés, par classe, pas les modules. Lot K1b « les bases en trois
   // classes » (26/11/2026, choix de Gwenaël du 22/11) : six paliers, un par
@@ -243,6 +288,8 @@
     const n = Number(nombre);
     if (!Number.isFinite(n)) return "";
     const signe = n < 0 ? "−" : "";
+    // (Un entier s'écrit sans passer par les décimales : plus rapide.)
+    if (Number.isInteger(n) && Math.abs(n) < 1e21) return signe + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ESPACE_FINE);
     const [entiere, decimales = ""] = Math.abs(n).toFixed(6).split(".");
     const groupes = entiere.replace(/\B(?=(\d{3})+(?!\d))/g, ESPACE_FINE);
     const reste = decimales.replace(/0+$/, "");
@@ -5768,9 +5815,10 @@
   // (Lot « compléter le cycle 4 » : `casDe` dit dans quel vivier compte un
   // imposé, quand les viviers ne sont pas rangés par écriture — D14-2, par
   // cas d'origine.)
-  function vivierNiveau(viviers, parts, casDe = c => c.forme) {
-    const formes = Object.keys(viviers);
+  function vivierNiveau(table, parts, casDe = c => c.forme) {
     return function composer(rng, total, imposes) {
+      const viviers = lireTable(table);
+      const formes = Object.keys(viviers);
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = formes.flatMap((forme, i) => {
@@ -6085,11 +6133,11 @@
   // Les calculs qui font réfléchir : le vivier d'avant, sans les produits
   // (ni × 0, × 1) — ils sont dans les bases.
   const sansProduits = vivier => Object.freeze(Object.fromEntries(Object.entries(vivier).filter(([forme]) => forme !== "produit" && forme !== "unZero")));
-  const M4_VIVIERS = Object.freeze({
-    1: sansProduits(m4Vivier(1)), 2: sansProduits(m4Vivier(2)),
-    3: m4Base(3, 2, entre(1, 10), true), 4: m4Base(4, 5, [1, 3, 4, 5, 6, 7, 8, 9, 10]),
-    5: m4Base(5, 3, [1, 3, 4, 6, 7, 8, 9, 10]), 6: m4Base(6, 4, [1, 4, 6, 7, 8, 9, 10]),
-    7: m4SixNeuf(), 8: m4Dix()
+  const M4_VIVIERS = paresseux({
+    1: () => sansProduits(m4Vivier(1)), 2: () => sansProduits(m4Vivier(2)),
+    3: () => m4Base(3, 2, entre(1, 10), true), 4: () => m4Base(4, 5, [1, 3, 4, 5, 6, 7, 8, 9, 10]),
+    5: () => m4Base(5, 3, [1, 3, 4, 6, 7, 8, 9, 10]), 6: () => m4Base(6, 4, [1, 4, 6, 7, 8, 9, 10]),
+    7: () => m4SixNeuf(), 8: () => m4Dix()
   });
   // Le fait d'une base : le produit, ses facteurs rangés (« 2 × 7 »), ou
   // « × 0 » ; son sens : la table devant (2 × 7) ou derrière (7 × 2).
@@ -6264,8 +6312,8 @@
       // calculs ; les tables de 2 à 5 à tour de rôle). La leçon part du
       // nombre manquant.
       n: 1, titre: "tables de 2 à 5\u00a0: ÷, nombre manquant", nom: "Tables de 2 à 5 dans tous les sens", palier: 2, type: "P",
-      composer: vivierNiveau(M4_VIVIERS[1], [2, 2, 1, 1]),
-      imposes: [m4Fait(1, "trou-facteur", 3, 8), m4Fait(1, "trou-egal", 4, 3)],
+      composer: vivierNiveau(() => M4_VIVIERS[1], [2, 2, 1, 1]),
+      imposes: () => [m4Fait(1, "trou-facteur", 3, 8), m4Fait(1, "trou-egal", 4, 3)],
       apprends: apprendsSansManip({
         fiche: M4,
         represente: faitCalcul("M4", 0, "trou-facteur", 4, 7),
@@ -6283,8 +6331,8 @@
       // garde sa clé ; ses produits partent dans les bases « Tables de 6 à
       // 9 » et « Table de 10 » (niveaux 7 et 8), avant elle sur la carte.
       n: 2, titre: "tables de 6 à 9\u00a0: ÷, nombre manquant", nom: "Toutes les tables dans tous les sens", palier: 2, type: "P",
-      composer: vivierNiveau(M4_VIVIERS[2], [2, 2, 1, 1]),
-      imposes: [m4Fait(2, "division", 7, 8), m4Fait(2, "trou-facteur", 6, 9), m4Fait(2, "trou-egal", 7, 10)],
+      composer: vivierNiveau(() => M4_VIVIERS[2], [2, 2, 1, 1]),
+      imposes: () => [m4Fait(2, "division", 7, 8), m4Fait(2, "trou-facteur", 6, 9), m4Fait(2, "trou-egal", 7, 10)],
       apprends: apprendsSansManip({
         fiche: M4,
         represente: faitCalcul("M4", 0, "trou-facteur", 8, 7),
@@ -6301,27 +6349,27 @@
     // pas), avant leur étoile « dans tous les sens » sur la carte.
     // (Lot « J'apprends des tables » : leur J'apprends est ici, m4ApprendsBase.)
     {n: 3, titre: "la table de 2, et × 0", nom: "Table de 2", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[3], [10, 1]), imposes: [M4_VIVIERS[3].produit.find(c => c.donnees.a === 2 && c.donnees.b === 7)],
+      composer: vivierNiveau(() => M4_VIVIERS[3], [10, 1]), imposes: () => [M4_VIVIERS[3].produit.find(c => c.donnees.a === 2 && c.donnees.b === 7)],
       apprends: m4ApprendsBase({montre: [7, 2], ecris: [2, 8],
         bilan: "7 × 2 = 2 × 7 = 14. La table de 2\u00a0: on avance de 2 en 2. Et 7 × 0 = 0 × 7 = 0."})},
     {n: 4, titre: "la table de 5", nom: "Table de 5", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[4], [1]), imposes: [M4_VIVIERS[4].produit.find(c => c.donnees.a === 5 && c.donnees.b === 6)],
+      composer: vivierNiveau(() => M4_VIVIERS[4], [1]), imposes: () => [M4_VIVIERS[4].produit.find(c => c.donnees.a === 5 && c.donnees.b === 6)],
       apprends: m4ApprendsBase({montre: [6, 5], ecris: [5, 8],
         bilan: "6 × 5 = 5 × 6 = 30. La table de 5\u00a0: on avance de 5 en 5."})},
     {n: 5, titre: "la table de 3", nom: "Table de 3", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[5], [1]), imposes: [M4_VIVIERS[5].produit.find(c => c.donnees.a === 3 && c.donnees.b === 7)],
+      composer: vivierNiveau(() => M4_VIVIERS[5], [1]), imposes: () => [M4_VIVIERS[5].produit.find(c => c.donnees.a === 3 && c.donnees.b === 7)],
       apprends: m4ApprendsBase({montre: [7, 3], ecris: [3, 8],
         bilan: "7 × 3 = 3 × 7 = 21. La table de 3\u00a0: on avance de 3 en 3."})},
     {n: 6, titre: "la table de 4", nom: "Table de 4", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[6], [1]), imposes: [M4_VIVIERS[6].produit.find(c => c.donnees.a === 4 && c.donnees.b === 8)],
+      composer: vivierNiveau(() => M4_VIVIERS[6], [1]), imposes: () => [M4_VIVIERS[6].produit.find(c => c.donnees.a === 4 && c.donnees.b === 8)],
       apprends: m4ApprendsBase({montre: [8, 4], ecris: [4, 7],
         bilan: "8 × 4 = 4 × 8 = 32. La table de 4\u00a0: on avance de 4 en 4."})},
     {n: 7, titre: "les tables de 6, 7, 8 et 9", nom: "Tables de 6 à 9", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[7], [1]), imposes: [M4_VIVIERS[7].produit.find(c => c.donnees.a === 7 && c.donnees.b === 8)],
+      composer: vivierNiveau(() => M4_VIVIERS[7], [1]), imposes: () => [M4_VIVIERS[7].produit.find(c => c.donnees.a === 7 && c.donnees.b === 8)],
       apprends: m4ApprendsBase({montre: [8, 7], ecris: [9, 6],
         bilan: "8 × 7 = 7 × 8 = 56. 9 × 6 = 6 × 9 = 54."})},
     {n: 8, titre: "la table de 10", nom: "Table de 10", palier: 2, type: "F",
-      composer: vivierNiveau(M4_VIVIERS[8], [1]), imposes: [M4_VIVIERS[8].produit.find(c => c.donnees.a === 10 && c.donnees.b === 7)],
+      composer: vivierNiveau(() => M4_VIVIERS[8], [1]), imposes: () => [M4_VIVIERS[8].produit.find(c => c.donnees.a === 10 && c.donnees.b === 7)],
       apprends: m4ApprendsBase({montre: [7, 10], ecris: [10, 6],
         bilan: "7 × 10 = 10 × 7 = 70. La table de 10\u00a0: on avance de 10 en 10."})}
   ];
@@ -6691,7 +6739,7 @@
     }));
     return Object.freeze(v);
   }
-  const M8_VIVIERS = Object.freeze({1: m8Vivier(1), 2: m8Vivier(2), 3: m8Vivier(3)});
+  const M8_VIVIERS = paresseux({1: () => m8Vivier(1), 2: () => m8Vivier(2), 3: () => m8Vivier(3)});
 
   const M8 = {
     id: "M8", nom: "Distributivité : décomposer", exemple: "13 × 7",
@@ -6709,7 +6757,7 @@
   M8.niveaux = [
     {
       n: 1, titre: "un chiffre × 11 à 19", nom: "Un chiffre × 11 à 19", palier: 2, type: "P",
-      composer: vivierNiveau(M8_VIVIERS[1], [6, 4]),
+      composer: vivierNiveau(() => M8_VIVIERS[1], [6, 4]),
       imposes: [m8Calcul(1, 6, 14, true), m8Calcul(1, 7, 17)],
       apprends: apprendsSansManip({
         fiche: M8,
@@ -6724,7 +6772,7 @@
     },
     {
       n: 2, titre: "un chiffre × deux chiffres", nom: "Un chiffre × deux chiffres", palier: 3, type: "P",
-      composer: vivierNiveau(M8_VIVIERS[2], [6, 4]),
+      composer: vivierNiveau(() => M8_VIVIERS[2], [6, 4]),
       imposes: [m8Calcul(2, 7, 23), m8Calcul(2, 6, 47, true)],
       apprends: apprendsSansManip({
         fiche: M8,
@@ -6741,7 +6789,7 @@
     },
     {
       n: 3, titre: "× 11, × 12, × 21, × 31 (et nombre manquant)", nom: "× 11, × 12, × 21, × 31", palier: 4, type: "P",
-      composer: vivierNiveau(M8_VIVIERS[3], [4, 4, 2]),
+      composer: vivierNiveau(() => M8_VIVIERS[3], [4, 4, 2]),
       imposes: [m8Calcul(3, 42, 12), m8Trou(3, 35, 21)],
       apprends: apprendsSansManip({
         fiche: M8,
@@ -6875,7 +6923,7 @@
     }
     return Object.freeze(v);
   }
-  const M3_VIVIERS = Object.freeze({1: m3Vivier(1), 2: m3Vivier(2), 3: m3Vivier(3)});
+  const M3_VIVIERS = paresseux({1: () => m3Vivier(1), 2: () => m3Vivier(2), 3: () => m3Vivier(3)});
 
   // Le dessin de J'écris d'M3 : le tableau à flèches, le nombre du haut
   // caché ; la table (8 × 4 = 32) l'écrit, la dernière égalité la rangée du
@@ -6935,7 +6983,7 @@
     niveaux: [
       {
         n: 1, titre: "un chiffre × dizaines", nom: "Un chiffre × dizaines", palier: 3, type: "P",
-        composer: vivierNiveau(M3_VIVIERS[1], [7, 3]),
+        composer: vivierNiveau(() => M3_VIVIERS[1], [7, 3]),
         imposes: [m3Calcul(1, 6, 70), m3Calcul(1, 80, 7)],
         apprends: m3Apprends({
           manipule: m3Calcul(0, 9, 40),
@@ -6949,7 +6997,7 @@
       },
       {
         n: 2, titre: "un chiffre × centaines, milliers", nom: "Un chiffre × centaines, milliers", palier: 4, type: "P",
-        composer: vivierNiveau(M3_VIVIERS[2], [7, 3]),
+        composer: vivierNiveau(() => M3_VIVIERS[2], [7, 3]),
         imposes: [m3Calcul(2, 9, 400), m3Calcul(2, 6, 3000)],
         apprends: m3Apprends({
           manipule: m3Calcul(0, 6, 300),
@@ -6963,7 +7011,7 @@
       },
       {
         n: 3, titre: "dizaines, centaines, milliers entre eux", nom: "Dizaines, centaines, milliers entre eux", palier: 5, type: "P",
-        composer: vivierNiveau(M3_VIVIERS[3], [8, 2]),
+        composer: vivierNiveau(() => M3_VIVIERS[3], [8, 2]),
         imposes: [m3Calcul(3, 90, 20), m3Calcul(3, 900, 700), m3Calcul(3, 3000, 20)],
         apprends: m3Apprends({
           manipule: m3Calcul(0, 90, 20),
@@ -7337,7 +7385,7 @@
       ...moitieDouble
     });
   }
-  const M10_VIVIERS = Object.freeze({1: m10Vivier(1), 2: m10Vivier(2), 3: m10Vivier(3)});
+  const M10_VIVIERS = paresseux({1: () => m10Vivier(1), 2: () => m10Vivier(2), 3: () => m10Vivier(3)});
   // Le dessin de J'écris : la paire regroupée (« 5 × 2 = 10 »), puis
   // l'accolade.
   function facteursDessins(image, etapes) {
@@ -7357,7 +7405,7 @@
   M10.niveaux = [
     {
       n: 1, titre: "avec 2 et 5", nom: "Regrouper 2 et 5", palier: 4, type: "P",
-      composer: vivierNiveau(M10_VIVIERS[1], [5, 2, 1, 2]),
+      composer: vivierNiveau(() => M10_VIVIERS[1], [5, 2, 1, 2]),
       // (Lot V2b : « 2 × 137 × 5 = 137 × □ » n'est plus imposé — l'écriture est retirée.)
       imposes: [m10Trois(1, 64, [5, 2], 1), m10Couper(1, 23, 20), m10MoitieDouble(1, 24)],
       apprends: apprendsSansManip({
@@ -7375,7 +7423,7 @@
     },
     {
       n: 2, titre: "avec 4 et 25", nom: "Regrouper 4 et 25", palier: 5, type: "P",
-      composer: vivierNiveau(M10_VIVIERS[2], [6, 2, 2]),
+      composer: vivierNiveau(() => M10_VIVIERS[2], [6, 2, 2]),
       imposes: [m10Trois(2, 37, [4, 25], 0), m10Couper(2, 25, 400)],
       apprends: apprendsSansManip({
         fiche: M10,
@@ -7390,7 +7438,7 @@
     },
     {
       n: 3, titre: "multiplier par 25", nom: "× 25 seul", palier: 6, type: "P",
-      composer: vivierNiveau(M10_VIVIERS[3], [5, 5]),
+      composer: vivierNiveau(() => M10_VIVIERS[3], [5, 5]),
       imposes: [m10Quart(3, 36), m10Quart(3, 52, true)],
       apprends: apprendsSansManip({
         fiche: M10,
@@ -7515,7 +7563,7 @@
       "trou-facteur": gardees.map(([n, d]) => m12Calcul(niveau, "trou-facteur", n, d))
     });
   }
-  const M12_VIVIERS = Object.freeze({1: m12Vivier(1), 2: m12Vivier(2), 3: m12Vivier(3)});
+  const M12_VIVIERS = paresseux({1: () => m12Vivier(1), 2: () => m12Vivier(2), 3: () => m12Vivier(3)});
   // Le dessin de J'écris : chaque morceau partagé (80 ÷ 8 = 10), puis la
   // dernière égalité. Un seul morceau : la dernière égalité l'écrit.
   function partageDessins(image, etapes) {
@@ -7536,7 +7584,7 @@
   M12.niveaux = [
     {
       n: 1, titre: "dizaines, centaines entières ÷ un chiffre", nom: "Dizaines, centaines entières ÷ un chiffre", palier: 4, type: "P",
-      composer: vivierNiveau(M12_VIVIERS[1], [8, 2]),
+      composer: vivierNiveau(() => M12_VIVIERS[1], [8, 2]),
       imposes: [m12Calcul(1, "division", 420, 7), m12Calcul(1, "trou-facteur", 320, 8)],
       apprends: apprendsSansManip({
         fiche: M12,
@@ -7552,7 +7600,7 @@
     },
     {
       n: 2, titre: "quotient à deux chiffres", nom: "Quotient à deux chiffres", palier: 5, type: "P",
-      composer: vivierNiveau(M12_VIVIERS[2], [8, 2]),
+      composer: vivierNiveau(() => M12_VIVIERS[2], [8, 2]),
       imposes: [m12Calcul(2, "division", 84, 6), m12Calcul(2, "trou-facteur", 98, 7)],
       apprends: apprendsSansManip({
         fiche: M12,
@@ -7567,7 +7615,7 @@
     },
     {
       n: 3, titre: "dividende à trois chiffres", nom: "Dividende à trois chiffres", palier: 6, type: "P",
-      composer: vivierNiveau(M12_VIVIERS[3], [8, 2]),
+      composer: vivierNiveau(() => M12_VIVIERS[3], [8, 2]),
       imposes: [m12Calcul(3, "division", 768, 6), m12Calcul(3, "division", 455, 5)],
       apprends: apprendsSansManip({
         fiche: M12,
@@ -7800,7 +7848,7 @@
     }
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
   }
-  const C1_VIVIERS = Object.freeze({1: c1Vivier(1), 2: c1Vivier(2), 3: c1Vivier(3)});
+  const C1_VIVIERS = paresseux({1: () => c1Vivier(1), 2: () => c1Vivier(2), 3: () => c1Vivier(3)});
   // Le dessin de J'écris : une accolade par étape, dans l'ordre.
   function escalierDessins(image, etapes) {
     const dessin = (vus, revele = false) => (revele
@@ -7864,7 +7912,7 @@
     niveaux: [
       {
         n: 1, titre: "une paire de parenthèses", nom: "Une paire de parenthèses", palier: 4, type: "P",
-        composer: vivierNiveau(C1_VIVIERS[1], [4, 3, 3]),
+        composer: vivierNiveau(() => C1_VIVIERS[1], [4, 3, 3]),
         imposes: [c1Calcul(1, "fois-par", op("×", 6, op("−", 13, 5, true))), c1Calcul(1, "moins-par", op("−", 45, op("+", 2, 7, true)))],
         apprends: c1Apprends({
           manipule: c1Calcul(0, "fois-par", op("×", 3, op("−", 10, 6, true))),
@@ -7877,7 +7925,7 @@
       },
       {
         n: 2, titre: "deux paires de parenthèses", nom: "Deux paires de parenthèses", palier: 5, type: "P",
-        composer: vivierNiveau(C1_VIVIERS[2], [5, 5]),
+        composer: vivierNiveau(() => C1_VIVIERS[2], [5, 5]),
         imposes: [c1Calcul(2, "fois-paires", op("×", op("−", 9, 4, true), op("+", 3, 5, true))), c1Calcul(2, "moins-paires", op("−", op("×", 6, 7, true), op("+", 2, 5, true)))],
         apprends: c1Apprends({
           manipule: c1Calcul(0, "fois-paires", op("×", op("+", 4, 2, true), op("−", 12, 5, true))),
@@ -7890,7 +7938,7 @@
       },
       {
         n: 3, titre: "parenthèses emboîtées", nom: "Parenthèses emboîtées", palier: 5, type: "P",
-        composer: vivierNiveau(C1_VIVIERS[3], [5, 5]),
+        composer: vivierNiveau(() => C1_VIVIERS[3], [5, 5]),
         imposes: [c1Calcul(3, "moins-emboite", op("−", 40, op("×", 5, op("−", 11, 6, true), true))), c1Calcul(3, "fois-emboite", op("×", 3, op("−", 15, op("+", 2, 6, true), true)))],
         apprends: c1Apprends({
           manipule: c1Calcul(0, "moins-emboite", op("−", 37, op("×", 3, op("−", 14, 6, true), true))),
@@ -8047,7 +8095,8 @@
   // Ni le décalage (242 + 6 = 245 + □ : la réponse serait 3, le décalage).
   const c3Lisible = calcul => [...calcul.image.haut, ...calcul.image.bas].filter(v => v === calcul.reponse).length === 1
     && !(calcul.donnees.ecart !== undefined && Math.abs(calcul.donnees.ecart) === calcul.reponse);
-  const C3_VIVIERS = Object.freeze(Object.fromEntries([1, 2, 3].map(niveau => [niveau, Object.freeze(Object.fromEntries(Object.entries(c3Vivier(niveau)).map(([forme, liste]) => [forme, Object.freeze(liste.filter(c3Lisible))])))])));
+  const c3Lisibles = niveau => Object.freeze(Object.fromEntries(Object.entries(c3Vivier(niveau)).map(([forme, liste]) => [forme, Object.freeze(liste.filter(c3Lisible))])));
+  const C3_VIVIERS = paresseux({1: () => c3Lisibles(1), 2: () => c3Lisibles(2), 3: () => c3Lisibles(3)});
   // Le dessin de J'écris : le décalage (2, ou 3), puis le nombre cherché.
   function deuxBarresDessins(image, etapes) {
     const dessin = (vus, revele = false) => (revele
@@ -8065,7 +8114,7 @@
   C3.niveaux = [
     {
       n: 1, titre: "un nombre manquant", nom: "Égalités à trou simples", palier: 4, type: "P",
-      composer: vivierNiveau(C3_VIVIERS[1], [4, 2, 2, 1, 1]),
+      composer: vivierNiveau(() => C3_VIVIERS[1], [4, 2, 2, 1, 1]),
       imposes: [c3Egal(1, 657, 40), c3Depart(1, 300, 4250)],
       apprends: apprendsSansManip({
         fiche: C3,
@@ -8080,7 +8129,7 @@
     },
     {
       n: 2, titre: "garder l’égalité", nom: "Garder l’égalité", palier: 4, type: "P",
-      composer: vivierNiveau(C3_VIVIERS[2], [6, 4]),
+      composer: vivierNiveau(() => C3_VIVIERS[2], [6, 4]),
       imposes: [c3Somme(2, 236, 8, 233, null, false), c3Difference(2, 175, 26, 28, false)],
       apprends: apprendsSansManip({
         fiche: C3,
@@ -8097,7 +8146,7 @@
     },
     {
       n: 3, titre: "garder l’égalité, grands nombres", nom: "Garder l’égalité, grands nombres", palier: 5, type: "P",
-      composer: vivierNiveau(C3_VIVIERS[3], [5, 5]),
+      composer: vivierNiveau(() => C3_VIVIERS[3], [5, 5]),
       imposes: [c3Somme(3, 258, 145, null, 148, true), c3Difference(3, 431, 67, 65, true)],
       apprends: apprendsSansManip({
         fiche: C3,
@@ -8158,9 +8207,10 @@
   // « 7/100 » — sans ça, les numérateurs à trois chiffres, les plus
   // nombreux, prendraient toute la place). Le premier sous-vivier servi
   // change d'une série à l'autre.
-  function vivierEquilibre(viviers, parts) {
-    const formes = Object.keys(viviers);
+  function vivierEquilibre(table, parts) {
     return function composer(rng, total, imposes) {
+      const viviers = lireTable(table);
+      const formes = Object.keys(viviers);
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = formes.flatMap((forme, i) => {
@@ -8492,7 +8542,7 @@
       decompose: [echantillon(entre(1, 9).flatMap(a => entre(1, 9).flatMap(b => [7, 23, 45, 3, 61].map(u => exact(a + b / 10 + u / 1000)))), 120).map(v => d1Decompose(3, v))]
     });
   }
-  const D1_VIVIERS = Object.freeze({1: d1Vivier(1), 2: d1Vivier(2), 3: d1Vivier(3)});
+  const D1_VIVIERS = paresseux({1: () => d1Vivier(1), 2: () => d1Vivier(2), 3: () => d1Vivier(3)});
 
   // J'apprends de D1 : le carré à colorier sur le premier calcul (niveaux 1
   // et 2), le carré dessiné à lire sur le deuxième (le tableau au niveau
@@ -8531,7 +8581,7 @@
     niveaux: [
       {
         n: 1, titre: "dixièmes", nom: "Dixièmes\u00a0: fraction et décimal", palier: 4, type: "P",
-        composer: vivierEquilibre(D1_VIVIERS[1], [4, 3, 3]),
+        composer: vivierEquilibre(() => D1_VIVIERS[1], [4, 3, 3]),
         imposes: [d1EntierFraction(1, 5, 3, 1), d1Numerateur(1, 0.4, 1)],
         apprends: d1Apprends({
           manipule: d1EntierFraction(0, 3, 2, 1),
@@ -8546,7 +8596,7 @@
       },
       {
         n: 2, titre: "centièmes", nom: "Centièmes\u00a0: fraction et décimal", palier: 4, type: "P",
-        composer: vivierEquilibre(D1_VIVIERS[2], [3, 2, 2, 3]),
+        composer: vivierEquilibre(() => D1_VIVIERS[2], [3, 2, 2, 3]),
         imposes: [d1Fraction(2, 6, 2), d1EntierFraction(2, 2, 8, 2)],
         apprends: d1Apprends({
           manipule: d1Fractions(0, [4, 1], [8, 2]),
@@ -8561,7 +8611,7 @@
       },
       {
         n: 3, titre: "millièmes, sommes en désordre", nom: "Millièmes, sommes en désordre", palier: 5, type: "P",
-        composer: vivierEquilibre(D1_VIVIERS[3], [3, 3, 2, 1, 1]),
+        composer: vivierEquilibre(() => D1_VIVIERS[3], [3, 3, 2, 1, 1]),
         imposes: [d1Fractions(3, [5, 3], [2, 1]), d1EntierFraction(3, 3, 46, 3)],
         apprends: d1Apprends({
           represente: d1Fractions(0, [8, 2], [4, 1], [3, 3]),
@@ -8956,7 +9006,7 @@
     }
     return Object.freeze(Object.fromEntries(Object.entries(formes).map(([forme, liste]) => [forme, Object.freeze(liste)])));
   }
-  const D4_VIVIERS = Object.freeze({1: d4Vivier(1), 2: d4Vivier(2), 3: d4Vivier(3)});
+  const D4_VIVIERS = paresseux({1: () => d4Vivier(1), 2: () => d4Vivier(2), 3: () => d4Vivier(3)});
 
   // J'apprends de D4 : les jetons sur le premier calcul, le tableau sur le
   // deuxième, le tableau qui se remplit sur le troisième. `morceaux` : ce
@@ -8995,7 +9045,7 @@
     niveaux: [
       {
         n: 1, titre: "sans retenue", nom: "Un rang qui change : dixièmes, centièmes", palier: 4, type: "P",
-        composer: vivierNiveau(D4_VIVIERS[1], [4, 2, 2, 1, 1]),
+        composer: vivierNiveau(() => D4_VIVIERS[1], [4, 2, 2, 1, 1]),
         imposes: [d4Plus(1, 5.24, -1, 5), d4Moins(1, 7.86, -2, 4)],
         apprends: d4Apprends({
           manipule: d4Plus(0, 4.45, -1, 3),
@@ -9011,7 +9061,7 @@
       },
       {
         n: 2, titre: "millièmes, sans retenue", nom: "Un rang qui change : millièmes", palier: 5, type: "P",
-        composer: vivierNiveau(D4_VIVIERS[2], [4, 2, 2, 1, 1]),
+        composer: vivierNiveau(() => D4_VIVIERS[2], [4, 2, 2, 1, 1]),
         imposes: [d4Fraction(2, 2.315, -3, 4), d4Moins(2, 8.476, -1, 2)],
         apprends: d4Apprends({
           manipule: d4Plus(0, 2.435, -3, 4),
@@ -9028,7 +9078,7 @@
       },
       {
         n: 3, titre: "avec retenue (ajouter)", nom: "Ajouter avec une retenue", palier: 5, type: "P",
-        composer: vivierNiveau(D4_VIVIERS[3], [6, 4]),
+        composer: vivierNiveau(() => D4_VIVIERS[3], [6, 4]),
         imposes: [d4Plus(3, 2.58, -1, 7), d4Fraction(3, 6.97, -2, 5)],
         apprends: d4Apprends({
           manipule: d4Plus(0, 4.45, -1, 8),
@@ -9107,11 +9157,11 @@
       suivant: Object.freeze(liste.filter(c => c.donnees.e > 0))
     });
   }
-  const D5_VIVIERS = Object.freeze({1: d5Vivier(1), 2: d5Vivier(2)});
+  const D5_VIVIERS = paresseux({1: () => d5Vivier(1), 2: () => d5Vivier(2)});
   // (Les deux sortes se tirent à tour de rôle ; la forme reste « complement ».)
   function d5Composer(niveau, parts) {
-    const viviers = D5_VIVIERS[niveau];
     return function composer(rng, total, imposes) {
+      const viviers = D5_VIVIERS[niveau];
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = ["a-un", "suivant"].flatMap((nom, i) => {
@@ -9495,7 +9545,8 @@
       const avecCentiemes = x => casesDe(x) % 10 !== 0;
       centiemes.forEach((a, i) => centiemes.forEach((b, j) => {
         // (« Chiffres après la virgule différents » : 6,48 − 4,6 ; 5 − 2,35.)
-        if (!(avecCentiemes(a) || avecCentiemes(b)) || decimalesDe(a) === decimalesDe(b) || b >= a || (i * 5 + j * 3) % 7) return;
+        // (Les tests rapides d'abord : un calcul sur sept est gardé.)
+        if ((i * 5 + j * 3) % 7 || b >= a || !(avecCentiemes(a) || avecCentiemes(b)) || decimalesDe(a) === decimalesDe(b)) return;
         if (!casesDe(b) || (!deux(b) && casesDe(b) <= casesDe(a))) return;
         liste.push(d7Difference(3, a, b));
       }));
@@ -9516,9 +9567,10 @@
     });
     return paquets;
   }
-  function deuxComposer(liste, sortes, parts) {
-    const paquets = parSortes(liste, sortes);
+  function deuxComposer(table, sortes, parts) {
+    let paquets = null;
     return function composer(rng, total, imposes) {
+      paquets = paquets || parSortes(lireTable(table), sortes);
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = paquets.flatMap((paquet, i) => {
@@ -9528,8 +9580,8 @@
       return [...tires, ...imposes];
     };
   }
-  const D6_LISTES = Object.freeze({1: d6Vivier(1), 2: d6Vivier(2), 3: d6Vivier(3)});
-  const D7_LISTES = Object.freeze({1: d7Vivier(1), 2: d7Vivier(2), 3: d7Vivier(3)});
+  const D6_LISTES = paresseux({1: () => d6Vivier(1), 2: () => d6Vivier(2), 3: () => d6Vivier(3)});
+  const D7_LISTES = paresseux({1: () => d7Vivier(1), 2: () => d7Vivier(2), 3: () => d7Vivier(3)});
 
   // J'apprends de D6 et D7 : les carrés à toucher sur le premier calcul,
   // les carrés dessinés sur le deuxième, J'écris sur le troisième.
@@ -9590,7 +9642,7 @@
         // Lot 6 « programmes 2 » (relecture de Codex) : « sans échange
         // entre unités et dixièmes » (7,4 + 6,3 = 13,7 passe 10).
         n: 1, titre: "sans échange entre unités et dixièmes", nom: "Additionner sans échange de dixièmes", palier: 5, type: "P",
-        composer: deuxComposer(D6_LISTES[1], D6_SORTES[1], [2, 5, 3]),
+        composer: deuxComposer(() => D6_LISTES[1], D6_SORTES[1], [2, 5, 3]),
         imposes: [d6Somme(1, 3.2, 4.5), d6Somme(1, 7.4, 6.3)],
         apprends: deuxApprends({
           manipule: d6Somme(0, 4.5, 1.2),
@@ -9602,7 +9654,7 @@
       },
       {
         n: 2, titre: "un échange entre unités et dixièmes (un chiffre après la virgule)", nom: "Additionner avec un échange de dixièmes", palier: 5, type: "P",
-        composer: deuxComposer(D6_LISTES[2], D6_SORTES[2], [2, 5, 3]),
+        composer: deuxComposer(() => D6_LISTES[2], D6_SORTES[2], [2, 5, 3]),
         imposes: [d6Somme(2, 3.5, 2.5), d6Somme(2, 8.6, 7.8)],
         apprends: deuxApprends({
           manipule: d6Somme(0, 2.7, 3.7),
@@ -9614,7 +9666,7 @@
       },
       {
         n: 3, titre: "chiffres après la virgule différents", nom: "Additionner\u00a0: dixièmes et centièmes", palier: 6, type: "P",
-        composer: deuxComposer(D6_LISTES[3], D6_SORTES[3], [4, 6]),
+        composer: deuxComposer(() => D6_LISTES[3], D6_SORTES[3], [4, 6]),
         imposes: [d6Somme(3, 4.6, 0.35), d6Somme(3, 3.8, 2.47)],
         apprends: deuxApprends({
           manipule: d6Somme(0, 2.57, 5.8),
@@ -9635,7 +9687,7 @@
     niveaux: [
       {
         n: 1, titre: "sans échange entre unités et dixièmes", nom: "Soustraire sans échange de dixièmes", palier: 5, type: "P",
-        composer: deuxComposer(D7_LISTES[1], D7_SORTES[1], [6, 4]),
+        composer: deuxComposer(() => D7_LISTES[1], D7_SORTES[1], [6, 4]),
         imposes: [d7Difference(1, 7.6, 4.2), d7Difference(1, 13.8, 5.3)],
         apprends: deuxApprends({
           manipule: d7Difference(0, 5.8, 2.3),
@@ -9647,7 +9699,7 @@
       },
       {
         n: 2, titre: "un échange entre unités et dixièmes", nom: "Soustraire avec un échange de dixièmes", palier: 6, type: "P",
-        composer: deuxComposer(D7_LISTES[2], D7_SORTES[2], [4, 3, 3]),
+        composer: deuxComposer(() => D7_LISTES[2], D7_SORTES[2], [4, 3, 3]),
         imposes: [d7Difference(2, 6.2, 0.5), d7Difference(2, 9, 1.9)],
         apprends: deuxApprends({
           manipule: d7Difference(0, 3.4, 0.8),
@@ -9659,7 +9711,7 @@
       },
       {
         n: 3, titre: "chiffres après la virgule différents", nom: "Soustraire\u00a0: dixièmes et centièmes", palier: 6, type: "P",
-        composer: deuxComposer(D7_LISTES[3], D7_SORTES[3], [3, 3, 2, 2]),
+        composer: deuxComposer(() => D7_LISTES[3], D7_SORTES[3], [3, 3, 2, 2]),
         // (Lot 6 « programmes 2 » : le repère 5,02 − 0,3 de la notice du lot 7.)
         imposes: [d7Difference(3, 6.48, 4.6), d7Difference(3, 5, 2.35), d7Difference(3, 5.02, 0.3)],
         apprends: deuxApprends({
@@ -9903,12 +9955,12 @@
     return Object.freeze([paquet("division", pairs), paquet("moitie", pairs), paquet("moitie", zeros.filter(x => !piege(x)), avecZero),
       paquet("division", zeros, avecZero), paquet("moitie", zeros.filter(piege), avecZero)]);
   }
-  const D8_VIVIERS = Object.freeze({1: d8Vivier(1), 2: d8Vivier(2), 3: d8Vivier(3), 4: d8Vivier(4), 5: d8Vivier(5)});
+  const D8_VIVIERS = paresseux({1: () => d8Vivier(1), 2: () => d8Vivier(2), 3: () => d8Vivier(3), 4: () => d8Vivier(4), 5: () => d8Vivier(5)});
   // (Chaque paquet se tire à part, dans ses proportions.)
   function d8Composer(niveau, parts) {
-    const paquets = D8_VIVIERS[niveau];
-    const dans = (calcul, i) => paquets[i].some(c => c.cle === calcul.cle);
     return function composer(rng, total, imposes) {
+      const paquets = D8_VIVIERS[niveau];
+      const dans = (calcul, i) => paquets[i].some(c => c.cle === calcul.cle);
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = paquets.flatMap((paquet, i) => {
@@ -10146,7 +10198,7 @@
       "produit-gauche": Object.freeze(nombres.map(n => d9Calcul(niveau, n, fois, true)))
     });
   }
-  const D9_VIVIERS = Object.freeze({1: d9Vivier(1), 2: d9Vivier(2)});
+  const D9_VIVIERS = paresseux({1: () => d9Vivier(1), 2: () => d9Vivier(2)});
   // J'apprends de D9 : comme M7, le glisse-nombres avec la virgule.
   function d9Apprends(options) {
     const lecon = m7Apprends(options);
@@ -10164,7 +10216,7 @@
     niveaux: [
       {
         n: 1, titre: "× 5 (trois chiffres au plus)", nom: "Décimal × 5", palier: 5, type: "P",
-        composer: vivierNiveau(D9_VIVIERS[1], [7, 3]),
+        composer: vivierNiveau(() => D9_VIVIERS[1], [7, 3]),
         imposes: [d9Calcul(1, 2.6, 5), d9Calcul(1, 7.3, 5, true)],
         apprends: d9Apprends({
           manipule: d9Calcul(0, 3.4, 5),
@@ -10178,7 +10230,7 @@
       },
       {
         n: 2, titre: "× 50 (nombre de moins de 20, au plus trois chiffres, chiffre le plus à droite pair)", nom: "Décimal × 50", palier: 5, type: "P",
-        composer: vivierNiveau(D9_VIVIERS[2], [7, 3]),
+        composer: vivierNiveau(() => D9_VIVIERS[2], [7, 3]),
         imposes: [d9Calcul(2, 16.2, 50), d9Calcul(2, 2.48, 50, true)],
         apprends: d9Apprends({
           manipule: d9Calcul(0, 12.4, 50),
@@ -10275,7 +10327,7 @@
       "trou-facteur": Object.freeze(nombres.map(n => m13Calcul(niveau, "trou-facteur", n, d)))
     });
   }
-  const M13_VIVIERS = Object.freeze({1: m13Vivier(1), 2: m13Vivier(2), 3: m13Vivier(3)});
+  const M13_VIVIERS = paresseux({1: () => m13Vivier(1), 2: () => m13Vivier(2), 3: () => m13Vivier(3)});
   // Le dessin de J'écris : chaque moitié remplit sa rangée ; la dernière,
   // l'accolade.
   function m13Dessins(image, etapes) {
@@ -10335,7 +10387,7 @@
   M13.niveaux = [
     {
       n: 1, titre: "diviser par 4", nom: "÷ 4\u00a0: la moitié de la moitié", palier: 5, type: "P",
-      composer: vivierNiveau(M13_VIVIERS[1], [7, 3]),
+      composer: vivierNiveau(() => M13_VIVIERS[1], [7, 3]),
       imposes: [m13Calcul(1, "division", 180, 4), m13Calcul(1, "trou-facteur", 220, 4)],
       apprends: m13Apprends({
         represente: m13Calcul(0, "division", 140, 4),
@@ -10346,7 +10398,7 @@
     },
     {
       n: 2, titre: "diviser par 8", nom: "÷ 8\u00a0: couper trois fois en deux", palier: 5, type: "P",
-      composer: vivierNiveau(M13_VIVIERS[2], [7, 3]),
+      composer: vivierNiveau(() => M13_VIVIERS[2], [7, 3]),
       imposes: [m13Calcul(2, "division", 520, 8), m13Calcul(2, "trou-facteur", 200, 8)],
       apprends: m13Apprends({
         represente: m13Calcul(0, "division", 360, 8),
@@ -10357,7 +10409,7 @@
     },
     {
       n: 3, titre: "résultat décimal", nom: "÷ 4, ÷ 8\u00a0: résultat décimal", palier: 5, type: "P", virgule: true,
-      composer: vivierNiveau(M13_VIVIERS[3], [1]),
+      composer: vivierNiveau(() => M13_VIVIERS[3], [1]),
       imposes: [m13Calcul(3, "division", 30, 4), m13Calcul(3, "division", 180, 8)],
       apprends: m13Apprends({
         represente: m13Calcul(0, "division", 260, 8),
@@ -10558,7 +10610,7 @@
     }));
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l)])));
   }
-  const M11_VIVIERS = Object.freeze({1: m11Vivier(1), 2: m11Vivier(2), 3: m11Vivier3()});
+  const M11_VIVIERS = paresseux({1: () => m11Vivier(1), 2: () => m11Vivier(2), 3: () => m11Vivier3()});
   // J'écris (une recette pour la leçon et les calculs tirés) : le reste —
   // les paquets, puis ce qui manque ; le quotient — ce qui est dans les
   // paquets, puis combien de paquets.
@@ -10648,7 +10700,7 @@
       n: 1, titre: "paquets de 2 à 5", nom: "Quotient et reste\u00a0: paquets de 2 à 5", palier: 4, type: "P",
       // (Lot « décomposition » : le reste et le quotient d'avant ne font plus
       // qu'une écriture, 9 calculs sur 10 ; le reste nul, 1 sur 10.)
-      composer: vivierNiveau(M11_VIVIERS[1], [9, 1]),
+      composer: vivierNiveau(() => M11_VIVIERS[1], [9, 1]),
       imposes: [m11(1, "reste-nul", 4, 5, 0), m11(1, "reste", 6, 4, 3)],
       apprends: apprendsRecette({
         fiche: M11, recette: recetteQuotientReste,
@@ -10661,7 +10713,7 @@
     },
     {
       n: 2, titre: "paquets de 6 à 9", nom: "Quotient et reste\u00a0: paquets de 6 à 9", palier: 4, type: "P",
-      composer: vivierNiveau(M11_VIVIERS[2], [9, 1]),
+      composer: vivierNiveau(() => M11_VIVIERS[2], [9, 1]),
       imposes: [m11(2, "reste-nul", 7, 8, 0), m11(2, "reste", 7, 6, 5)],
       apprends: apprendsRecette({
         fiche: M11, recette: recetteQuotientReste,
@@ -10675,7 +10727,7 @@
       // Lot 5e-A (02/12/2026) : la 6e reçoit une étoile — « La 6e » redevient
       // incomplète pour qui l'avait finie (règle 13 ; la ceinture reste).
       n: 3, titre: "diviseur à deux chiffres", nom: "Quotient et reste\u00a0: diviseur à deux chiffres", palier: 6, type: "P",
-      composer: vivierNiveau(M11_VIVIERS[3], [9, 1]),
+      composer: vivierNiveau(() => M11_VIVIERS[3], [9, 1]),
       imposes: [m11(3, "reste-nul", 6, 14, 0), m11(3, "reste", 6, 13, 5)],
       apprends: apprendsRecette({
         fiche: M11, recette: recetteQuotientReste,
@@ -10820,7 +10872,7 @@
     const uniques = liste => [...new Map(liste.map(c => [c.cle, c])).values()];
     return Object.freeze({trois: Object.freeze(uniques(v.trois)), quatre: Object.freeze(uniques(v.quatre))});
   }
-  const A9_VIVIERS = Object.freeze({1: a9Vivier(1), 2: a9Vivier(2)});
+  const A9_VIVIERS = paresseux({1: () => a9Vivier(1), 2: () => a9Vivier(2)});
   // J'écris : chaque compte rond, puis le tout.
   function a9Etapes(calcul) {
     const {termes, paires, groupes, seuls} = calcul.donnees;
@@ -10857,7 +10909,7 @@
   A9.niveaux = [
     {
       n: 1, titre: "entiers, trois ou quatre termes", nom: "Regrouper\u00a0: des entiers", palier: 5, type: "P",
-      composer: vivierNiveau(A9_VIVIERS[1], [6, 4]),
+      composer: vivierNiveau(() => A9_VIVIERS[1], [6, 4]),
       imposes: [a9Calcul(1, [36, 59, 64], [[0, 2]]), a9Calcul(1, [18, 25, 82, 35], [[0, 2], [1, 3]])],
       apprends: apprendsRecette({
         fiche: A9, recette: recetteRegrouperTermes,
@@ -10869,7 +10921,7 @@
     },
     {
       n: 2, titre: "avec des décimaux", nom: "Regrouper\u00a0: des décimaux", palier: 6, type: "P", virgule: true,
-      composer: vivierNiveau(A9_VIVIERS[2], [6, 4]),
+      composer: vivierNiveau(() => A9_VIVIERS[2], [6, 4]),
       imposes: [a9Calcul(2, [1.6, 2.5, 3.4], [[0, 2]]), a9Calcul(2, [3.7, 2.5, 0.3, 1.5], [[0, 2], [1, 3]])],
       apprends: apprendsRecette({
         fiche: A9, recette: recetteRegrouperTermes,
@@ -11002,7 +11054,7 @@
     const deuxSens = l => l.flatMap(c => [c, c4Calcul(c.niveau, c.forme, c.donnees.x, c.donnees.a, c.donnees.b, c.forme !== "plus-div")]);
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze([...new Map(deuxSens(l.filter(garde)).map(c => [c.cle, c])).values()])])));
   }
-  const C4_VIVIERS = Object.freeze({1: c4Vivier(1), 2: c4Vivier(2)});
+  const C4_VIVIERS = paresseux({1: () => c4Vivier(1), 2: () => c4Vivier(2)});
   const c4 = (niveau, forme, x, a, b) => c4Calcul(niveau, forme, x, a, b);
   // J'écris : on remonte, une flèche à la fois.
   function c4Etapes(calcul) {
@@ -11036,7 +11088,7 @@
   C4.niveaux = [
     {
       n: 1, titre: "deux opérations", nom: "Remonter un calcul\u00a0: deux opérations", palier: 5, type: "P",
-      composer: vivierNiveau(C4_VIVIERS[1], [3, 3, 2, 2]),
+      composer: vivierNiveau(() => C4_VIVIERS[1], [3, 3, 2, 2]),
       imposes: [c4(1, "fois-par", 7, 3, 2), c4(1, "plus-div", 40, 5, 10)],
       apprends: apprendsRecette({
         fiche: C4, recette: recetteRemonter,
@@ -11048,7 +11100,7 @@
     },
     {
       n: 2, titre: "réponse décimale", nom: "Remonter un calcul\u00a0: réponse décimale", palier: 5, type: "P", virgule: true,
-      composer: vivierNiveau(C4_VIVIERS[2], [3, 4, 3]),
+      composer: vivierNiveau(() => C4_VIVIERS[2], [3, 4, 3]),
       imposes: [c4(2, "fois-moins", 3.5, 2, 3), c4(2, "fois-par", 1.5, 2, 1)],
       apprends: apprendsRecette({
         fiche: C4, recette: recetteRemonter,
@@ -11744,8 +11796,8 @@
       compte: sansPareil(c, compte), autre
     });
   }
-  const F2_VIVIERS = Object.freeze({
-    1: Object.freeze({
+  const F2_VIVIERS = paresseux({
+    1: () => Object.freeze({
       // (Lot V2b, vert : une somme qui fait 1 ne se demande plus en « □/2 »
       // ou « □/4 » — la case valait le dénominateur, « 1/2 + 1/2 = □/2 ».)
       somme: ["1/2 + 1/2 = □", "1/4 + 1/4 = □/4", "1/4 + 1/4 = □/2", "1/4 + 1/4 = 1/□",
@@ -11755,7 +11807,7 @@
         "1 − 1/4 − 1/4 = □/2", "1 − 1/4 − 1/4 = □/4", "2/2 − 1/2 = □/2", "4/4 − 2/4 = □/4", "4/4 − 2/4 = □/2"].map(t => f2Calcul(1, "difference", t)),
       egale: ["1/2 = □/4", "2/4 = □/2", "1 = □/2", "1 = □/4", "1/2 = 2/□", "2/4 = 1/□", "1 = 2/□", "1 = 4/□", "4/4 = □", "2/2 = □"].map(t => f2Calcul(1, "egale", t))
     }),
-    2: Object.freeze({
+    2: () => Object.freeze({
       somme: ["1/2 + 1/4 = □/4", "1/4 + 1/2 = □/4", "2/4 + 1/4 = □/4", "1/4 + 2/4 = □/4", "1/4 + 1/4 + 1/4 = □/4", "3/4 + 1/4 = □", "1/4 + 3/4 = □",
         "3/4 + 1/2 = □/4", "1/2 + 3/4 = □/4", "3/4 + 2/4 = □/4", "3/4 + 3/4 = □/2", "3/4 + 3/4 = □/4"].map(t => f2Calcul(2, "somme", t)),
       difference: ["1 − 1/4 = □/4", "1 − 3/4 = □/4", "3/4 − 1/2 = □/4", "3/4 − 2/4 = □/4", "3/4 − 1/4 = □/2", "3/4 − 1/4 = □/4",
@@ -11773,7 +11825,8 @@
   // Le même calcul hors série (J'apprends : niveau 0).
   // (Lot C4d : `deNiveau`, le niveau d'où vient le calcul — la règle des
   // 12 parts d'un niveau vaut aussi pour sa leçon.)
-  const pourApprendre = calcul => Object.freeze(Object.assign({}, calcul, {niveau: 0, deNiveau: calcul.niveau, cle: calcul.cle.replace(/^(\w+)-\d+-/, "$1-0-")}));
+  const pourApprendre = donne => pourApprendreCalcul(typeof donne === "function" ? donne() : donne);
+  const pourApprendreCalcul = calcul => Object.freeze(Object.assign({}, calcul, {niveau: 0, deNiveau: calcul.niveau, cle: calcul.cle.replace(/^(\w+)-\d+-/, "$1-0-")}));
   const F2_RANGS = Object.freeze({egale: 0, somme: 1, difference: 2, complement: 3});
   function f2Difficulte(calcul) {
     const lu = calcul.lu;
@@ -11818,9 +11871,9 @@
     niveaux: [
       {
         n: 1, titre: "demis et quarts", nom: "Demis et quarts", palier: 4, type: "F",
-        composer: vivierNiveau(F2_VIVIERS[1], [5, 4, 3]),
-        imposes: [f2(1, "1/2 + 1/2 = □"), f2(1, "2/4 = □/2")],
-        apprends: apprendsCaches(fracApprends({
+        composer: vivierNiveau(() => F2_VIVIERS[1], [5, 4, 3]),
+        imposes: () => [f2(1, "1/2 + 1/2 = □"), f2(1, "2/4 = □/2")],
+        apprends: () => apprendsCaches(fracApprends({
           fiche: "F2",
           manipule: pourApprendre(f2(1, "1/4 + 1/4 = □/2")),
           // (Lot C4c : le Je représente est une addition, comme la leçon ;
@@ -11839,9 +11892,9 @@
       },
       {
         n: 2, titre: "avec 3/4", nom: "Demis et quarts, avec 3/4", palier: 5, type: "F",
-        composer: vivierNiveau(F2_VIVIERS[2], [5, 4, 3]),
-        imposes: [f2(2, "3/4 + 1/4 = □"), f2(2, "1 − 3/4 = □/4")],
-        apprends: fracApprends({
+        composer: vivierNiveau(() => F2_VIVIERS[2], [5, 4, 3]),
+        imposes: () => [f2(2, "3/4 + 1/4 = □"), f2(2, "1 − 3/4 = □/4")],
+        apprends: () => fracApprends({
           fiche: "F2",
           manipule: pourApprendre(f2(2, "1/2 + 1/4 = □/4")),
           // (Lot C4d, tri C4-0 : le Je représente est une addition, comme la
@@ -11960,7 +12013,7 @@
       "encadrer-bas": decompositions.map(([a, d]) => f5Calcul(3, "encadrer-bas", `${fraction(a, d)} est entre ${CASE} et ${Math.floor(a / d) + 1}`))
     });
   }
-  const F5_VIVIERS = Object.freeze({1: f5Vivier(1), 2: f5Vivier(2), 3: f5Vivier(3)});
+  const F5_VIVIERS = paresseux({1: () => f5Vivier(1), 2: () => f5Vivier(2), 3: () => f5Vivier(3)});
   // La fraction d'un calcul de F5 tient-elle sur la barre ? (58/7 : non.)
   const f5Fraction = calcul => {
     const lu = calcul.lu;
@@ -12143,12 +12196,12 @@
         // (Lot V2b : les demis, la case sur l'entier, 1 sur 10.)
         // (Lot « décomposition » : les fractions jusqu'à 5 unités, 9 sur 10 ;
         // les demis, 1 sur 10.)
-        composer: vivierNiveau(F5_VIVIERS[1], [9, 1]),
-        imposes: [f5(1, "13/4 = □ + □/4"), f5(1, "11/3 = □ + □/3")],
+        composer: vivierNiveau(() => F5_VIVIERS[1], [9, 1]),
+        imposes: () => [f5(1, "13/4 = □ + □/4"), f5(1, "11/3 = □ + □/3")],
         // (Lot « décomposition » : On te montre et Je représente gardent leur
         // calcul à une case — la leçon montre une case à la fois ; J'écris
         // passe par le multiple, l'entier, puis le reste.)
-        apprends: blocsLecon(fracApprends({
+        apprends: () => blocsLecon(fracApprends({
           fiche: "F5",
           manipule: pourApprendre(f5Calcul(1, "decomposer", "17/5 = 3 + □/5")),
           represente: pourApprendre(f5Calcul(1, "decomposer", "11/4 = 2 + □/4")),
@@ -12164,9 +12217,9 @@
         n: 2, titre: "décomposer, recomposer, encadrer", nom: "Fraction : décomposer, recomposer, encadrer", palier: 4, type: "P",
         // (Lot « décomposition » : recomposer 3, décomposer — les grandes — 5,
         // encadrer 2, comme avant.)
-        composer: vivierNiveau(F5_VIVIERS[2], [3, 5, 2]),
-        imposes: [f5(2, "1 + 3/4 = □/4"), f5(2, "20/3 = □ + □/3")],
-        apprends: blocsLecon(fracApprends({
+        composer: vivierNiveau(() => F5_VIVIERS[2], [3, 5, 2]),
+        imposes: () => [f5(2, "1 + 3/4 = □/4"), f5(2, "20/3 = □ + □/3")],
+        apprends: () => blocsLecon(fracApprends({
           fiche: "F5",
           manipule: pourApprendre(f5(2, "2 + 2/3 = □/3")),
           // (Lot « décomposition » : Je représente garde son calcul à une case.)
@@ -12260,20 +12313,20 @@
   const F6_CM1_PETITES = Object.freeze(F6_TRIPLETS.filter(F6_AU_CM1));
   const sansCM1 = liste => liste.filter(t => !F6_AU_CM1_TOUT(t));
   const F6_CM1_TOUT = Object.freeze([...F6_TRIPLETS, ...F6_GRANDES].filter(F6_AU_CM1_TOUT));
-  const F6_VIVIERS = Object.freeze({
-    1: Object.freeze({multiplier: F6_CE2.map(([a, d, k]) => f6Calcul(1, "multiplier", a, d, k)),
+  const F6_VIVIERS = paresseux({
+    1: () => Object.freeze({multiplier: F6_CE2.map(([a, d, k]) => f6Calcul(1, "multiplier", a, d, k)),
       "multiplier-gauche": F6_CE2.map(([a, d, k]) => f6Calcul(1, "multiplier-gauche", a, d, k))}),
     // (Correctif « programmes 2 » : la case aussi à gauche — « ?/8 = 7/2 »,
     // l'exemple d'Éduscol ; diviser aussi une fraction plus grande que 1,
     // « 14/8 = ?/4 ».)
-    2: Object.freeze({multiplier: F6_CM1.map(([a, d, k]) => f6Calcul(2, "multiplier", a, d, k)),
+    2: () => Object.freeze({multiplier: F6_CM1.map(([a, d, k]) => f6Calcul(2, "multiplier", a, d, k)),
       "multiplier-gauche": F6_CM1.map(([a, d, k]) => f6Calcul(2, "multiplier-gauche", a, d, k)),
       diviser: F6_CM1_TOUT.map(([a, d, k]) => f6Calcul(2, "diviser", a, d, k)), "diviser-den": F6_CM1_TOUT.map(([a, d, k]) => f6Calcul(2, "diviser-den", a, d, k)),
       denominateur: F6_CM1_TOUT.filter(([a, d]) => a < d).map(([a, d, k]) => f6Calcul(2, "denominateur", a, d, k)),
       "denominateur-gauche": F6_CM1_TOUT.map(([a, d, k]) => f6Calcul(2, "denominateur-gauche", a, d, k))}),
-    3: Object.freeze({diviser: sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(3, "diviser", a, d, k)), "diviser-den": sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(3, "diviser-den", a, d, k)),
+    3: () => Object.freeze({diviser: sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(3, "diviser", a, d, k)), "diviser-den": sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(3, "diviser-den", a, d, k)),
       multiplier: sansCM1([...F6_AU_DELA, ...F6_GRANDES]).map(([a, d, k]) => f6Calcul(3, "multiplier", a, d, k))}),
-    4: Object.freeze({denominateur: sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(4, "denominateur", a, d, k)), "denominateur-gauche": sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(4, "denominateur-gauche", a, d, k)),
+    4: () => Object.freeze({denominateur: sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(4, "denominateur", a, d, k)), "denominateur-gauche": sansCM1(F6_TRIPLETS).map(([a, d, k]) => f6Calcul(4, "denominateur-gauche", a, d, k)),
       grandes: sansCM1(F6_GRANDES).map(([a, d, k]) => f6Calcul(4, "denominateur-gauche", a, d, k))})
   });
   const f6 = (niveau, texte) => trouverDans(F6_VIVIERS, "F6", niveau, texte);
@@ -12377,12 +12430,12 @@
     niveaux: [
       {
         n: 1, titre: "en multipliant", nom: "Fractions égales : multiplier", palier: 3, type: "P",
-        composer: vivierNiveau(F6_VIVIERS[1], [6, 4]),
-        imposes: [f6(1, "2/3 = □/9"), f6(1, "5/6 = □/12")],
+        composer: vivierNiveau(() => F6_VIVIERS[1], [6, 4]),
+        imposes: () => [f6(1, "2/3 = □/9"), f6(1, "5/6 = □/12")],
         // Lot 7e (programme du CE2) : jusqu'à 12 parts, tout se dessine ;
         // J'écris revient sur les bandes (chaque quart coupé en 2), avec la
         // même ligne qu'au-delà : « 3/4 = (3 × 2)/(4 × 2) ».
-        apprends: apprendsCaches(fracApprends({
+        apprends: () => apprendsCaches(fracApprends({
           fiche: "F6",
           // (Lot C3 : des calculs moyens du niveau — 3/4 = ?/12 en était un
           // des plus durs ; J'écris, à deux chiffres, au moins aussi dur.)
@@ -12405,9 +12458,9 @@
         // petites que 1 ; ?/8 = 7/2, l'exemple d'Éduscol, est imposé, et
         // 6/8 = ?/4 ouvre la division.)
         n: 2, titre: "dénominateurs jusqu’à 20", nom: "Fractions égales\u00a0: jusqu’à 20", palier: 4, type: "P",
-        composer: vivierNiveau(F6_VIVIERS[2], [3, 1, 2, 1, 2, 1]),
-        imposes: [f6(2, "7/4 = □/8"), f6(2, "6/8 = □/4"), f6(2, "□/8 = 7/2")],
-        apprends: f6EcrisSchema(fracApprends({
+        composer: vivierNiveau(() => F6_VIVIERS[2], [3, 1, 2, 1, 2, 1]),
+        imposes: () => [f6(2, "7/4 = □/8"), f6(2, "6/8 = □/4"), f6(2, "□/8 = 7/2")],
+        apprends: () => f6EcrisSchema(fracApprends({
           fiche: "F6",
           represente: pourApprendre(f6(2, "4/3 = □/6")),
           ecris: pourApprendre(f6(2, "3/5 = □/15")),
@@ -12420,12 +12473,12 @@
       },
       {
         n: 3, titre: "en divisant", nom: "Fractions égales : diviser", palier: 5, type: "P",
-        composer: vivierNiveau(F6_VIVIERS[3], [5, 3, 2]),
+        composer: vivierNiveau(() => F6_VIVIERS[3], [5, 3, 2]),
         // (Correctif « programmes 2 » : jusqu'à 20 parts, c'est le CM1 ; le
         // CM2 divise au-delà — 6/9 = □/3, 8/12 = 2/□ et 9/12 = □/4 y sont
         // passés.)
-        imposes: [f6(3, "16/24 = □/3"), f6(3, "20/25 = 4/□")],
-        apprends: f6FlechesLecon(f6EcrisSchema(fracApprends({
+        imposes: () => [f6(3, "16/24 = □/3"), f6(3, "20/25 = 4/□")],
+        apprends: () => f6FlechesLecon(f6EcrisSchema(fracApprends({
           fiche: "F6",
           represente: pourApprendre(f6(3, "18/24 = □/4")),
           // (Lot 6 « programmes 2 » : 10/15 = □/3 passe au CM1, niveau 2 ;
@@ -12440,11 +12493,11 @@
       },
       {
         n: 4, titre: "le dénominateur manquant", nom: "Fractions égales : le dénominateur", palier: 5, type: "P",
-        composer: vivierNiveau(F6_VIVIERS[4], [5, 3, 2]),
+        composer: vivierNiveau(() => F6_VIVIERS[4], [5, 3, 2]),
         // (Correctif « programmes 2 » : 2/3 = 8/□ et 2/3 = 6/□ sont passés au
         // CM1.)
-        imposes: [f6(4, "2/3 = 16/□"), f6(4, "3/□ = 9/24")],
-        apprends: f6FlechesLecon(f6EcrisSchema(fracApprends({
+        imposes: () => [f6(4, "2/3 = 16/□"), f6(4, "3/□ = 9/24")],
+        apprends: () => f6FlechesLecon(f6EcrisSchema(fracApprends({
           fiche: "F6",
           represente: pourApprendre(f6(4, "2/3 = 14/□")),
           ecris: pourApprendre(f6(4, "5/8 = 15/□")),
@@ -12577,7 +12630,7 @@
     });
     return Object.freeze({"entier-moins": entierMoins, "moins-entier": moinsEntier, somme: sommes, difference: differences});
   }
-  const F8_VIVIERS = Object.freeze({1: f8Vivier(1), 2: f8Vivier(2), 3: f8Vivier(3)});
+  const F8_VIVIERS = paresseux({1: () => f8Vivier(1), 2: () => f8Vivier(2), 3: () => f8Vivier(3)});
   const f8 = (niveau, texte) => trouverDans(F8_VIVIERS, "F8", niveau, texte);
   // (Lot CE1 « deux cases » : « On te montre » garde une case, règle 34 —
   // la vue du calcul, « 3/8 + 3/8 = □/8 ».)
@@ -12707,12 +12760,12 @@
     niveaux: [
       {
         n: 1, titre: "même dénominateur", nom: "Fractions : même dénominateur", palier: 2, type: "P",
-        composer: vivierNiveau(F8_VIVIERS[1], [5, 3, 1, 1]),
-        imposes: [f8(1, "2/5 + 2/5 = □/□"), f8(1, "9/10 − 4/10 = □/□")],
+        composer: vivierNiveau(() => F8_VIVIERS[1], [5, 3, 1, 1]),
+        imposes: () => [f8(1, "2/5 + 2/5 = □/□"), f8(1, "9/10 − 4/10 = □/□")],
         // (Lot CE1 « deux cases » : On te montre et Je représente gardent
         // une case, le dénominateur écrit ; J'écris finit par la fraction
         // entière, « 4/10 + 3/10 = □/□ », comme l'entraînement.)
-        apprends: fracApprends({
+        apprends: () => fracApprends({
           fiche: "F8",
           manipule: pourApprendre(f8Vue("3/8 + 3/8 = □/8")),
           // (Lot C4b, tri du 21/11 : une addition, comme les deux autres
@@ -12728,9 +12781,9 @@
       },
       {
         n: 2, titre: "1 moins une fraction", nom: "1 moins une fraction", palier: 2, type: "P",
-        composer: vivierNiveau(F8_VIVIERS[2], [5, 4, 1]),
-        imposes: [f8(2, "1 − 4/5 = □/5"), f8(2, "3/8 + □/8 = 1")],
-        apprends: fracApprends({
+        composer: vivierNiveau(() => F8_VIVIERS[2], [5, 4, 1]),
+        imposes: () => [f8(2, "1 − 4/5 = □/5"), f8(2, "3/8 + □/8 = 1")],
+        apprends: () => fracApprends({
           fiche: "F8",
           manipule: pourApprendre(f8(2, "1 − 2/3 = □/3")),
           represente: pourApprendre(f8(2, "1 − 3/8 = □/8")),
@@ -12746,9 +12799,9 @@
         // Lot 7e-2 : au CM1 (palier 2), avec les sommes et différences
         // au-delà de 1 ; d'où son nom.
         n: 3, titre: "au-delà de 1\u00a0: entier moins une fraction, sommes, différences", nom: "Fractions au-delà de 1", palier: 4, type: "P",
-        composer: vivierNiveau(F8_VIVIERS[3], [4, 2, 2, 2]),
-        imposes: [f8(3, "3 − 1/2 = □/2"), f8(3, "11/3 − 2 = □/3")],
-        apprends: blocsLecon(fracApprends({
+        composer: vivierNiveau(() => F8_VIVIERS[3], [4, 2, 2, 2]),
+        imposes: () => [f8(3, "3 − 1/2 = □/2"), f8(3, "11/3 − 2 = □/3")],
+        apprends: () => blocsLecon(fracApprends({
           fiche: "F8",
           represente: pourApprendre(f8(3, "2 − 1/4 = □/4")),
           ecris: pourApprendre(f8(3, "3 − 2/5 = □/5")),
@@ -13294,7 +13347,7 @@
       "part-10": f3Liste(3, 10, entre(11, 99).filter(N => N % 10 && N % 3 === 1))
     });
   }
-  const F3_VIVIERS = Object.freeze({1: f3Vivier(1), 2: f3Vivier(2), 3: f3Vivier(3)});
+  const F3_VIVIERS = paresseux({1: () => f3Vivier(1), 2: () => f3Vivier(2), 3: () => f3Vivier(3)});
   // (Lot 7e-2 : un calcul du vivier par son début, « 1/2 de 14 billes ».)
   const f3 = (niveau, debut) => {
     const trouve = Object.values(F3_VIVIERS[niveau]).flat().find(c => sansEspace(c.texte).startsWith(`${debut},`));
@@ -13429,8 +13482,8 @@
     niveaux: [
       {
         n: 1, titre: "demi, quart, dixième", nom: "Demi, quart, dixième d’une quantité", palier: 4, type: "P",
-        composer: vivierNiveau(F3_VIVIERS[1], [4, 3, 3]),
-        imposes: [f3(1, "1/2 de 14 billes"), f3(1, "1/10 de 80 m")],
+        composer: vivierNiveau(() => F3_VIVIERS[1], [4, 3, 3]),
+        imposes: () => [f3(1, "1/2 de 14 billes"), f3(1, "1/10 de 80 m")],
         apprends: f3Apprends({
           manipule: pourApprendre(f3Calcul(1, 4, 12, "billes")),
           represente: pourApprendre(f3Calcul(1, 2, 18, "billes")),
@@ -13444,8 +13497,8 @@
       },
       {
         n: 2, titre: "tiers, cinquième, sixième…", nom: "Tiers, cinquième… d’une quantité", palier: 4, type: "P",
-        composer: vivierNiveau(F3_VIVIERS[2], [3, 3, 2, 2]),
-        imposes: [f3(2, "1/3 de 21 billes"), f3(2, "1/8 de 40 L")],
+        composer: vivierNiveau(() => F3_VIVIERS[2], [3, 3, 2, 2]),
+        imposes: () => [f3(2, "1/3 de 21 billes"), f3(2, "1/8 de 40 L")],
         apprends: f3Apprends({
           manipule: pourApprendre(f3Calcul(2, 3, 18, "billes")),
           represente: pourApprendre(f3Calcul(2, 5, 60, "kg")),
@@ -13461,8 +13514,8 @@
         // de 10 m) est un objectif du CM2 (programme ; calcul mental CM2,
         // p. 16) ; au CM1, seulement l'exemple « 1/4 de 10 m » en mots.
         n: 3, titre: "résultat non entier", nom: "Part d’une quantité\u00a0: résultat décimal", palier: 5, type: "P", virgule: true,
-        composer: vivierNiveau(F3_VIVIERS[3], [3, 3, 2, 2]),
-        imposes: [f3(3, "1/4 de 6 kg"), f3(3, "1/5 de 8 €")],
+        composer: vivierNiveau(() => F3_VIVIERS[3], [3, 3, 2, 2]),
+        imposes: () => [f3(3, "1/4 de 6 kg"), f3(3, "1/5 de 8 €")],
         apprends: f3Apprends({
           represente: pourApprendre(f3Calcul(3, 4, 10, "m")),
           ecris: pourApprendre(f3Calcul(3, 4, 14, "L")),
@@ -13581,13 +13634,14 @@
     entre(3, 15, 2).filter(N => F4_SANS_69(N, 3 * N / 4)).forEach((N, k) => centiemes.push(f4Calcul(2, 3, 4, N, f4Unite(3, 4, N, mesures2, k + 1))));
     return Object.freeze({dixiemes: f4Uniques(dixiemes), centiemes: f4Uniques(centiemes)});
   }
-  const F4_VIVIERS = Object.freeze({1: f4Vivier(1), 2: f4Vivier(2)});
+  const F4_VIVIERS = paresseux({1: () => f4Vivier(1), 2: () => f4Vivier(2)});
   // Le tirage : chaque famille sa part (comme `vivierNiveau`, quand les
   // familles ne sont pas des écritures : rien à annoncer), les imposés
   // comptés dans leur famille.
-  function vivierFamilles(vivier, parts, familleDe) {
-    const familles = Object.keys(vivier);
+  function vivierFamilles(table, parts, familleDe) {
     return function composer(rng, total, imposes) {
+      const vivier = lireTable(table);
+      const familles = Object.keys(vivier);
       const nombres = repartir(total, parts);
       const pris = new Set(imposes.map(c => c.cle));
       const tires = familles.flatMap((famille, i) => {
@@ -13597,7 +13651,7 @@
       return [...tires, ...imposes];
     };
   }
-  const f4Composer = (niveau, parts) => vivierFamilles(F4_VIVIERS[niveau], parts, c => c.f4.famille);
+  const f4Composer = (niveau, parts) => vivierFamilles(() => F4_VIVIERS[niveau], parts, c => c.f4.famille);
   const f4 = (niveau, debut) => {
     const trouve = Object.values(F4_VIVIERS[niveau]).flat().find(c => sansEspace(c.texte).startsWith(`${debut},`));
     if (!trouve) throw new Error(`F4-${niveau} : ${debut}`);
@@ -13731,7 +13785,7 @@
       {
         n: 1, titre: "résultat entier", nom: "Fraction d’une quantité", palier: 5, type: "P",
         composer: f4Composer(1, [1, 1]),
-        imposes: [f4(1, "3/4 de 20 billes"), f4(1, "2/5 de 60 kg")],
+        imposes: () => [f4(1, "3/4 de 20 billes"), f4(1, "2/5 de 60 kg")],
         apprends: f4Apprends({
           manipule: pourApprendre(f4Calcul(1, 2, 3, 12, "œufs")),
           represente: pourApprendre(f4Calcul(1, 2, 5, 60, "kg")),
@@ -13743,7 +13797,7 @@
       {
         n: 2, titre: "résultat décimal", nom: "Fraction d’une quantité : résultat décimal", palier: 5, type: "P", virgule: true,
         composer: f4Composer(2, [3, 1]),
-        imposes: [f4(2, "2/5 de 7 €"), f4(2, "3/4 de 5 L")],
+        imposes: () => [f4(2, "2/5 de 7 €"), f4(2, "3/4 de 5 L")],
         apprends: f4Apprends({
           represente: pourApprendre(f4Calcul(2, 3, 4, 10, "m")),
           ecris: pourApprendre(f4Calcul(2, 3, 5, 8, "€")),
@@ -13897,10 +13951,10 @@
     const bords = f9Bords();
     return {somme: [...unite.somme, ...bords.somme], difference: [...unite.difference, ...bords.difference]};
   };
-  const F9_VIVIERS = Object.freeze({
-    1: Object.freeze(f9Niveau1()),
-    2: Object.freeze(f9Partage(2, false)),
-    3: Object.freeze(Object.assign(f9Deux(3, 21, 60), {trois: f9Trois(), mixtes: f9Mixtes()}))
+  const F9_VIVIERS = paresseux({
+    1: () => Object.freeze(f9Niveau1()),
+    2: () => Object.freeze(f9Partage(2, false)),
+    3: () => Object.freeze(Object.assign(f9Deux(3, 21, 60), {trois: f9Trois(), mixtes: f9Mixtes()}))
   });
   const f9 = (niveau, texte) => trouverDans(F9_VIVIERS, "F9", niveau, texte);
   // La barre : 30 parts au plus (règle du 12/11). Au-delà, le calcul.
@@ -14134,9 +14188,9 @@
         // du CE2. Les niveaux suivants ont changé de numéro (1 → 2, 2 → 3) ;
         // les progressions enregistrées sont reprises (mon_parcours, v9).
         n: 1, titre: "dans l’unité, jusqu’à 12", nom: "Dénominateurs multiples\u00a0: dans l’unité", palier: 3, type: "P",
-        composer: vivierNiveau(F9_VIVIERS[1], [1, 1]),
-        imposes: [f9(1, `2/5 + 3/10 = ${CASE}/10`), f9(1, `5/6 − 1/12 = ${CASE}/12`)],
-        apprends: f9Apprends({
+        composer: vivierNiveau(() => F9_VIVIERS[1], [1, 1]),
+        imposes: () => [f9(1, `2/5 + 3/10 = ${CASE}/10`), f9(1, `5/6 − 1/12 = ${CASE}/12`)],
+        apprends: () => f9Apprends({
           manipule: pourApprendre(f9(1, `1/3 + 1/6 = ${CASE}/6`)),
           // (Lot C4b, tri du 21/11 : une addition, comme les deux autres
           // temps de la leçon.)
@@ -14148,9 +14202,9 @@
       },
       {
         n: 2, titre: "au-delà de 1, jusqu’à 20", nom: "Dénominateurs multiples\u00a0: jusqu’à 20", palier: 4, type: "P",
-        composer: vivierNiveau(F9_VIVIERS[2], [1, 1]),
-        imposes: [f9(2, `2/5 + 3/20 = ${CASE}/20`), f9(2, `11/4 − 7/20 = ${CASE}/20`)],
-        apprends: blocsLecon(f9Apprends({
+        composer: vivierNiveau(() => F9_VIVIERS[2], [1, 1]),
+        imposes: () => [f9(2, `2/5 + 3/20 = ${CASE}/20`), f9(2, `11/4 − 7/20 = ${CASE}/20`)],
+        apprends: () => blocsLecon(f9Apprends({
           manipule: pourApprendre(f9(2, `2/3 + 5/6 = ${CASE}/6`)),
           represente: pourApprendre(f9(2, `3/2 + 7/4 = ${CASE}/4`)),
           // (Lot 6 « programmes 2 » : 1/5 + 7/10 = 9/10 est au CE2, niveau 1.)
@@ -14161,9 +14215,9 @@
       },
       {
         n: 3, titre: "au-delà de 20, trois fractions, nombres mixtes", nom: "Dénominateurs multiples : au-delà de 20", palier: 5, type: "P",
-        composer: vivierNiveau(F9_VIVIERS[3], [3, 3, 2, 2]),
-        imposes: [f9(3, `11/40 − 1/8 = ${CASE}/40`), f9(3, `2/8 + 3/2 + 1/4 = ${CASE}/8`)],
-        apprends: blocsLecon(f9Apprends({
+        composer: vivierNiveau(() => F9_VIVIERS[3], [3, 3, 2, 2]),
+        imposes: () => [f9(3, `11/40 − 1/8 = ${CASE}/40`), f9(3, `2/8 + 3/2 + 1/4 = ${CASE}/8`)],
+        apprends: () => blocsLecon(f9Apprends({
           represente: pourApprendre(f9(3, `4/7 − 2/21 = ${CASE}/21`)),
           ecris: pourApprendre(f9(3, `5/6 − 7/24 = ${CASE}/24`)),
           consigne: "Chaque septième, c’est 3 vingt-et-unièmes.",
@@ -14292,7 +14346,7 @@
       "quotient-numerateur": numerateurs
     });
   }
-  const F11_VIVIERS = Object.freeze({1: f11Vivier(1), 2: f11Vivier(2)});
+  const F11_VIVIERS = paresseux({1: () => f11Vivier(1), 2: () => f11Vivier(2)});
   const f11 = (niveau, texte) => trouverDans(F11_VIVIERS, "F11", niveau, texte);
   // Le dessin : la barre, k fois la fraction ; F11-2 « la fraction
   // cherchée » : les d parts égales du tout, chacune « ?/d ».
@@ -14477,10 +14531,10 @@
     niveaux: [
       {
         n: 1, titre: "addition répétée", nom: "Entier × fraction", palier: 5, type: "P",
-        composer: vivierFamilles(F11_VIVIERS[1], [1, 1], c => (c.f11.a < c.f11.d ? "petites" : "grandes")),
+        composer: vivierFamilles(() => F11_VIVIERS[1], [1, 1], c => (c.f11.a < c.f11.d ? "petites" : "grandes")),
         // (Une fraction plus petite que 1, une plus grande.)
-        imposes: [f11(1, `4 × 2/3 = ${CASE}/3`), f11(1, `2 × 9/4 = ${CASE}/4`)],
-        apprends: blocsLecon(f11Apprends({
+        imposes: () => [f11(1, `4 × 2/3 = ${CASE}/3`), f11(1, `2 × 9/4 = ${CASE}/4`)],
+        apprends: () => blocsLecon(f11Apprends({
           manipule: pourApprendre(f11(1, `3 × 5/4 = ${CASE}/4`)),
           represente: pourApprendre(f11(1, `2 × 7/3 = ${CASE}/3`)),
           ecris: pourApprendre(f11(1, `3 × 7/4 = ${CASE}/4`)),
@@ -14494,9 +14548,9 @@
         // (Lot « les fractions de 6e » : b × a/b 3 sur 10, la division 3
         // — 21/7 et 3 ÷ 7 —, la fraction cherchée 4.)
         // (Lot V2b, point 2 : et « □/7 = 6 », 2 sur 12.)
-        composer: vivierNiveau(F11_VIVIERS[2], [2, 1, 2, 1, 2, 2, 2]),
-        imposes: [f11(2, `3 × 5/3 = ${CASE}`), f11(2, `15/3 = ${CASE}`), f11(2, `6 × ${FRACTION_A_CASES} = 5`)],
-        apprends: blocsLecon(f11Apprends({
+        composer: vivierNiveau(() => F11_VIVIERS[2], [2, 1, 2, 1, 2, 2, 2]),
+        imposes: () => [f11(2, `3 × 5/3 = ${CASE}`), f11(2, `15/3 = ${CASE}`), f11(2, `6 × ${FRACTION_A_CASES} = 5`)],
+        apprends: () => blocsLecon(f11Apprends({
           represente: pourApprendre(f11(2, `7 × 3/7 = ${CASE}`)),
           // (Lot 6, choix de Gwenaël : J'écris sur la fraction cherchée.)
           ecris: pourApprendre(f11(2, `3 × ${FRACTION_A_CASES} = 2`)),
@@ -16241,7 +16295,7 @@
     }));
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, relUniques(l)])));
   }
-  const REL_VIVIERS = Object.freeze({"R1-1": rel1Vivier(), "R2-1": rel2Vivier(), "R3-1": rel3Vivier(), "R2-2": rel22Vivier(), "R4-1": rel41Vivier(), "R4-2": rel42Vivier()});
+  const REL_VIVIERS = paresseux({"R1-1": () => rel1Vivier(), "R2-1": () => rel2Vivier(), "R3-1": () => rel3Vivier(), "R2-2": () => rel22Vivier(), "R4-1": () => rel41Vivier(), "R4-2": () => rel42Vivier()});
   // Un calcul d'un vivier, par son texte (les imposés, la leçon).
   function relDe(cleNiveau, texte) {
     const trouve = Object.values(REL_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
@@ -16560,9 +16614,9 @@
     const fiche = REL_FICHES[cle.split("-")[0]];
     return Object.assign({
       n, titre, nom, palier: 7, type: "P",
-      composer: vivierNiveau(REL_VIVIERS[cle], parts),
-      imposes: imposes.map(t => relDe(cle, t)),
-      apprends: apprendsRecette({
+      composer: vivierNiveau(() => REL_VIVIERS[cle], parts),
+      imposes: () => imposes.map(t => relDe(cle, t)),
+      apprends: () => apprendsRecette({
         fiche, recette: recetteRelatifs,
         represente: relLecon(cle, montre), ecris: relLecon(cle, ecris),
         consigne, bilan
@@ -16934,8 +16988,8 @@
     entre(2, 8).forEach(n => entre(n + 1, 9).forEach(m => avec("deux-carres", op("+", puiss(n, 2), puiss(m, 2)), [n, m], 2 * n + 2 * m, -1)));
     return prioFige(v);
   }
-  const PRIO_VIVIERS = Object.freeze({"C2-1": prio1Vivier(), "C2-2": prio2Vivier(), "C2-3": prio3Vivier(), "C2-4": prio4Vivier(),
-    "C5-1": factVivier(), "X1-1": carresVivier(1, [0, 1, 2, 3, 4, 5, 6]), "X1-2": carresVivier(2, [7, 8, 9, 10, 11, 12]), "X1-3": x13Vivier()});
+  const PRIO_VIVIERS = paresseux({"C2-1": () => prio1Vivier(), "C2-2": () => prio2Vivier(), "C2-3": () => prio3Vivier(), "C2-4": () => prio4Vivier(),
+    "C5-1": () => factVivier(), "X1-1": () => carresVivier(1, [0, 1, 2, 3, 4, 5, 6]), "X1-2": () => carresVivier(2, [7, 8, 9, 10, 11, 12]), "X1-3": () => x13Vivier()});
   function prioDe(cleNiveau, texte) {
     const trouve = Object.values(PRIO_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
     if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
@@ -17190,9 +17244,9 @@
   };
   const prioNiveau = ({cle, n, titre, nom, parts, imposes, manipule, represente, ecris, consigne, bilan}) => ({
     n, titre, nom, palier: 7, type: "P",
-    composer: vivierNiveau(PRIO_VIVIERS[cle], parts),
-    imposes: imposes.map(t => prioDe(cle, t)),
-    apprends: prioApprends({manipule: prioLecon(cle, manipule), represente: prioLecon(cle, represente), ecris: prioLecon(cle, ecris), consigne, bilan})
+    composer: vivierNiveau(() => PRIO_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => prioDe(cle, t)),
+    apprends: () => prioApprends({manipule: prioLecon(cle, manipule), represente: prioLecon(cle, represente), ecris: prioLecon(cle, ecris), consigne, bilan})
   });
   C2.niveaux = [
     prioNiveau({
@@ -17241,9 +17295,9 @@
   };
   C5.niveaux = [{
     n: 1, titre: "mettre en facteur", nom: "Mettre en facteur pour calculer", palier: 7, type: "P",
-    composer: vivierNiveau(PRIO_VIVIERS["C5-1"], [3, 3, 2, 2]),
-    imposes: [prioDe("C5-1", "26 × 4 + 4 × 4 = □")],
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => PRIO_VIVIERS["C5-1"], [3, 3, 2, 2]),
+    imposes: () => [prioDe("C5-1", "26 × 4 + 4 × 4 = □")],
+    apprends: () => apprendsRecette({
       fiche: C5, recette: recetteFacteur,
       represente: prioLecon("C5-1", "17 × 5 + 3 × 5 = □"), ecris: prioLecon("C5-1", "7 × 23 + 7 × 7 = □"),
       consigne: "17 fois 5 et encore 3 fois 5 : 20 fois 5.",
@@ -17278,9 +17332,9 @@
   X1.niveaux = [
     {
       n: 1, titre: "les carrés de 0 à 6", nom: "Carrés : de 0 à 6", palier: 7, type: "F",
-      composer: vivierNiveau(PRIO_VIVIERS["X1-1"], [3, 3, 2, 2]),
-      imposes: [prioDe("X1-1", "□² = 25")],
-      apprends: carresApprends({
+      composer: vivierNiveau(() => PRIO_VIVIERS["X1-1"], [3, 3, 2, 2]),
+      imposes: () => [prioDe("X1-1", "□² = 25")],
+      apprends: () => carresApprends({
         represente: prioLecon("X1-1", "6² = □"), ecris: prioLecon("X1-1", "4² = □"),
         consigne: "6 rangées de 6 carreaux.",
         bilan: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même. 6² = 6 × 6 = 36 : le carré de 6 carreaux de côté a 36 carreaux."
@@ -17288,9 +17342,9 @@
     },
     {
       n: 2, titre: "les carrés de 7 à 12", nom: "Carrés : de 7 à 12", palier: 7, type: "F",
-      composer: vivierNiveau(PRIO_VIVIERS["X1-2"], [3, 3, 2, 2]),
-      imposes: [prioDe("X1-2", "□² = 49")],
-      apprends: carresApprends({
+      composer: vivierNiveau(() => PRIO_VIVIERS["X1-2"], [3, 3, 2, 2]),
+      imposes: () => [prioDe("X1-2", "□² = 49")],
+      apprends: () => carresApprends({
         represente: prioLecon("X1-2", "9² = □"), ecris: prioLecon("X1-2", "12² = □"),
         consigne: "9 rangées de 9 carreaux.",
         bilan: "9² = 9 × 9 = 81. Pour 11² et 12², je coupe après 10 colonnes : 12² = 12 × 10 + 12 × 2 = 120 + 24 = 144."
@@ -17298,9 +17352,9 @@
     },
     {
       n: 3, titre: "carrés et cubes dans un calcul", nom: "Carrés et cubes dans un calcul", palier: 7, type: "P",
-      composer: vivierNiveau(PRIO_VIVIERS["X1-3"], [2, 2, 3, 3, 2]),
-      imposes: [prioDe("X1-3", "3² + 4² = □")],
-      apprends: apprendsRecette({
+      composer: vivierNiveau(() => PRIO_VIVIERS["X1-3"], [2, 2, 3, 3, 2]),
+      imposes: () => [prioDe("X1-3", "3² + 4² = □")],
+      apprends: () => apprendsRecette({
         fiche: X1, recette: recetteCarres,
         represente: prioLecon("X1-3", "4³ = □"), ecris: prioLecon("X1-3", "3 × 5² = □"),
         consigne: "4 couches de 4 × 4 petits cubes.",
@@ -17804,9 +17858,9 @@
     const court = c => decimalesDe(c.reponse) <= 2 && !ligne.has(c.texte);
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.filter(court))])));
   }
-  const MELANGE_VIVIER = melangeVivier();
+  const MELANGE_VIVIER_PARESSEUX = paresseux({vivier: () => melangeVivier()});
   const melangeDe = texte => {
-    const trouve = Object.values(MELANGE_VIVIER).flat().find(c => sansEspace(c.texte) === texte);
+    const trouve = Object.values(MELANGE_VIVIER_PARESSEUX.vivier).flat().find(c => sansEspace(c.texte) === texte);
     if (!trouve) throw new Error(`D14-2 : ${texte}`);
     return trouve;
   };
@@ -17858,9 +17912,9 @@
   }
   D14.niveaux.push({
     n: 2, titre: "les quatre opérations", nom: "Décimaux : les quatre opérations", palier: 7, type: "P",
-    composer: vivierNiveau(MELANGE_VIVIER, [1, 1, 1, 1, 1, 1, 1, 1], c => Object.keys(MELANGE_VIVIER).find(k => MELANGE_VIVIER[k].some(x => x.cle === c.cle))),
-    imposes: [melangeDe("3,4 − 0,8 = □"), melangeDe("12 ÷ 0,5 = □")],
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => MELANGE_VIVIER_PARESSEUX.vivier, [1, 1, 1, 1, 1, 1, 1, 1], c => Object.keys(MELANGE_VIVIER_PARESSEUX.vivier).find(k => MELANGE_VIVIER_PARESSEUX.vivier[k].some(x => x.cle === c.cle))),
+    imposes: () => [melangeDe("3,4 − 0,8 = □"), melangeDe("12 ÷ 0,5 = □")],
+    apprends: () => apprendsRecette({
       fiche: D14, recette: recetteMelange,
       represente: pourApprendre(melangeDe("2,7 + 1,4 = □")), ecris: pourApprendre(melangeDe("0,3 × 0,4 = □")),
       consigne: "D’abord, je regarde l’opération : une addition. Les dixièmes avec les dixièmes : 10 dixièmes font 1 unité.",
@@ -19745,7 +19799,7 @@
     forcer("e-quot-g", op("+", op("÷", -24, 4), 9));
     return mulFige(v);
   }
-  const MUL_VIVIERS = Object.freeze({"R5-1": mul1Vivier(), "R5-2": mul2Vivier(), "R5-3": mul3Vivier(), "R6-1": quatreOpsVivier(), "R6-2": ench2Vivier()});
+  const MUL_VIVIERS = paresseux({"R5-1": () => mul1Vivier(), "R5-2": () => mul2Vivier(), "R5-3": () => mul3Vivier(), "R6-1": () => quatreOpsVivier(), "R6-2": () => ench2Vivier()});
   // Un calcul d'un vivier, par son texte (les imposés, la leçon).
   function mulDe(cleNiveau, texte) {
     const trouve = Object.values(MUL_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
@@ -19985,9 +20039,9 @@
   };
   const mulNiveau = ({cle, n, titre, nom, parts, imposes, montre, ecris, consigne, bilan, virgule}) => Object.assign({
     n, titre, nom, palier: 8, type: "P",
-    composer: vivierNiveau(MUL_VIVIERS[cle], parts),
-    imposes: imposes.map(t => mulDe(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => MUL_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => mulDe(cle, t)),
+    apprends: () => apprendsRecette({
       fiche: MUL_FICHES[cle.split("-")[0]], recette: recetteMul,
       represente: mulLecon(cle, montre), ecris: mulLecon(cle, ecris),
       consigne, bilan
@@ -20029,9 +20083,9 @@
     // l'escalier, puis J'écris — comme « Le produit d'abord ».)
     const niveau = {
       n: 2, titre: "enchaîner avec des relatifs", nom: "Enchaîner avec des relatifs", palier: 8, type: "P",
-      composer: vivierNiveau(MUL_VIVIERS["R6-2"], [3, 2, 2, 2, 2, 3]),
-      imposes: ["4 × (−3) − 5 = □", "(4 − 9) × (−3) = □"].map(t => mulDe("R6-2", t)),
-      apprends: prioApprends({
+      composer: vivierNiveau(() => MUL_VIVIERS["R6-2"], [3, 2, 2, 2, 2, 3]),
+      imposes: () => ["4 × (−3) − 5 = □", "(4 − 9) × (−3) = □"].map(t => mulDe("R6-2", t)),
+      apprends: () => prioApprends({
         manipule: mulLecon("R6-2", "−4 × 5 + 7 = □"), represente: mulLecon("R6-2", "(6 − 9) × (−4) = □"), ecris: mulLecon("R6-2", "−24 ÷ 4 + 9 = □"),
         consigne: "D’abord ce qui est entre parenthèses : 6 − 9.",
         bilan: "Les mêmes priorités qu’avec les nombres positifs : les parenthèses, puis × et ÷, puis + et −. −4 × 5 + 7 = −20 + 7 = −13. −24 ÷ 4 + 9 = −6 + 9 = 3."
@@ -20663,7 +20717,7 @@
     return fqVivier(v);
   }
 
-  const FQ_VIVIERS = Object.freeze({"F7-1": fs1Vivier(), "F12-1": fx1Vivier(), "F12-2": fa2Vivier(), "F13-1": fi1Vivier(), "F13-2": fc2Vivier(), "F13-3": fd3Vivier(), "F15-1": fo1Vivier()});
+  const FQ_VIVIERS = paresseux({"F7-1": () => fs1Vivier(), "F12-1": () => fx1Vivier(), "F12-2": () => fa2Vivier(), "F13-1": () => fi1Vivier(), "F13-2": () => fc2Vivier(), "F13-3": () => fd3Vivier(), "F15-1": () => fo1Vivier()});
   function fqDe(cleNiveau, texte) {
     const trouve = Object.values(FQ_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === texte);
     if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
@@ -20858,9 +20912,9 @@
   };
   const fqNiveau = ({cle, n, nom, parts, imposes, montre, jumeau = false, ecris, consigne, bilan, signe = false}) => Object.assign({
     n, titre: nom.toLowerCase(), nom, palier: 8, type: "P",
-    composer: vivierNiveau(FQ_VIVIERS[cle], parts),
-    imposes: imposes.map(t => fqDe(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => FQ_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => fqDe(cle, t)),
+    apprends: () => apprendsRecette({
       fiche: FQ_FICHES[cle.split("-")[0]], recette: recetteFq,
       represente: fqLecon(cle, montre, jumeau), ecris: fqLecon(cle, ecris),
       consigne, bilan
@@ -20991,9 +21045,9 @@
     };
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.map(fq4Ici))])));
   }
-  const FQ4_VIVIER = fq4Vivier();
+  const FQ4_VIVIER_PARESSEUX = paresseux({vivier: () => fq4Vivier()});
   const fq4De = texte => {
-    const trouve = Object.values(FQ4_VIVIER).flat().find(c => sansEspace(c.texte) === texte);
+    const trouve = Object.values(FQ4_VIVIER_PARESSEUX.vivier).flat().find(c => sansEspace(c.texte) === texte);
     if (!trouve) throw new Error(`F15-2 : ${texte}`);
     return trouve;
   };
@@ -21017,9 +21071,9 @@
   }
   FQ_FICHES.F15.niveaux.push({
     n: 2, titre: "les quatre opérations", nom: "Les quatre opérations sur les fractions", palier: 8, type: "P", signe: true,
-    composer: vivierNiveau(FQ4_VIVIER, [2, 2, 3, 3, 2, 1]),
-    imposes: [fq4De("7/8 − 1/6 = □/□"), fq4De("10 ÷ 2/5 = □")],
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => FQ4_VIVIER_PARESSEUX.vivier, [2, 2, 3, 3, 2, 1]),
+    imposes: () => [fq4De("7/8 − 1/6 = □/□"), fq4De("10 ÷ 2/5 = □")],
+    apprends: () => apprendsRecette({
       fiche: FQ_FICHES.F15, recette: recetteFq4,
       represente: pourApprendre(f102Jumeau(fq4De("1/6 + 1/4 = □/□"))), ecris: pourApprendre(fq4De("5/8 ÷ 3/4 = □/□")),
       consigne: "D’abord, je regarde l’opération : une addition. 6, 12… et 4, 8, 12… : 12 est le premier multiple commun.",
@@ -21493,8 +21547,8 @@
     return pxVivier(v);
   }
 
-  const PX_VIVIERS = Object.freeze({"X2-1": px1Vivier(), "X2-2": px2Vivier(), "X7-1": px7Vivier(), "X7-2": px72Vivier(),
-    "X4-1": px4Vivier(), "X4-2": px42Vivier(), "X3-1": px31Vivier(), "X3-2": px32Vivier()});
+  const PX_VIVIERS = paresseux({"X2-1": () => px1Vivier(), "X2-2": () => px2Vivier(), "X7-1": () => px7Vivier(), "X7-2": () => px72Vivier(),
+    "X4-1": () => px4Vivier(), "X4-2": () => px42Vivier(), "X3-1": () => px31Vivier(), "X3-2": () => px32Vivier()});
   function pxDe(cleNiveau, texte) {
     const trouve = Object.values(PX_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === sansEspace(texte));
     if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
@@ -21664,9 +21718,9 @@
   };
   const pxNiveau = ({cle, n, nom, titre = nom.toLowerCase(), parts, imposes, montre, ecris, consigne, bilan, signe = false, type = "P"}) => Object.assign({
     n, titre, nom, palier: 8, type,
-    composer: vivierNiveau(PX_VIVIERS[cle], parts),
-    imposes: imposes.map(t => pxDe(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => PX_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => pxDe(cle, t)),
+    apprends: () => apprendsRecette({
       fiche: PX_FICHES[cle.split("-")[0]], recette: recettePx,
       represente: typeof montre === "string" ? pxLecon(cle, montre) : pourApprendre(montre), ecris: pxLecon(cle, ecris),
       consigne, bilan
@@ -22470,7 +22524,10 @@
   // ------------------------------------------------- les dessins, les phrases, J'écris
   const B2_VIVIERS_LISTE = {"P3-1": p31Vivier, "P3-2": p32Vivier, "P3-3": p33Vivier, "P4-1": p41Vivier, "P4-2": p42Vivier, "P4-3": p43Vivier,
     "L1-3": l13Vivier, "E1-2": e12Vivier, "E1-3": e13Vivier, "L2-4": l24Vivier, "L2-5": l25Vivier, "L2-6": l26Vivier};
-  Object.entries(B2_VIVIERS_LISTE).forEach(([cle, fabrique]) => { B2_VIVIERS[cle] = fabrique(); });
+  Object.entries(B2_VIVIERS_LISTE).forEach(([cle, fabrique]) => {
+    let vivier = null;
+    Object.defineProperty(B2_VIVIERS, cle, {enumerable: true, get: () => vivier || (vivier = fabrique())});
+  });
   const estB2 = calcul => Boolean(calcul && calcul.b2);
   const b2Litteral = calcul => calcul.module === "L2";
   function b2Image(calcul) {
@@ -22779,9 +22836,9 @@
   }
   const b2Niveau = ({cle, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), fiche, parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false, etapes = false, tuiles = false, recette = b2Recette}) => Object.assign({
     n, titre, nom, palier: 8, type: "P",
-    composer: vivierNiveau(B2_VIVIERS[cle], parts),
-    imposes: imposes.map(t => b2De(cle, t)),
-    apprends: etapes
+    composer: vivierNiveau(() => B2_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => b2De(cle, t)),
+    apprends: () => etapes
       ? b2ApprendsEtapes({represente: typeof montre === "string" ? b2Lecon(cle, montre) : pourApprendre(montre), ecris: typeof ecris === "string" ? b2Lecon(cle, ecris) : pourApprendre(ecris), consigne, bilan, tuiles})
       : apprendsRecette({fiche, recette,
         represente: typeof montre === "string" ? b2Lecon(cle, montre) : pourApprendre(montre), ecris: typeof ecris === "string" ? b2Lecon(cle, ecris) : pourApprendre(ecris),
@@ -23696,7 +23753,7 @@
     return pxVivier(v);
   }
 
-  const T3_VIVIERS = Object.freeze({"M14-1": dpVivier(), "F7-2": irVivier(), "X5-1": negVivier(), "X7-3": qVivier(), "X5-2": dxVivier(), "X6-1": sciVivier(), "X6-2": ncVivier()});
+  const T3_VIVIERS = paresseux({"M14-1": () => dpVivier(), "F7-2": () => irVivier(), "X5-1": () => negVivier(), "X7-3": () => qVivier(), "X5-2": () => dxVivier(), "X6-1": () => sciVivier(), "X6-2": () => ncVivier()});
   function t3De(cleNiveau, texte) {
     const trouve = Object.values(T3_VIVIERS[cleNiveau]).flat().find(c => sansEspace(c.texte) === sansEspace(texte));
     if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
@@ -23902,12 +23959,12 @@
   PX_FICHES.X7.erreurs = Object.freeze([...PX_FICHES.X7.erreurs, ...T3_ERREURS.filter(e => [9, 12, 13].includes(e.c))]);
   const pxDifficulte4e = PX_FICHES.X7.difficulte;
   PX_FICHES.X7.difficulte = calcul => ((calcul.deNiveau || calcul.niveau) === 3 || /^q-/.test(calcul.forme) ? t3Difficulte(calcul) : pxDifficulte4e(calcul));
-  const t3Lecon = (cle, montre) => (typeof montre === "string" ? pourApprendre(t3De(cle, montre)) : pourApprendre(montre));
+  const t3Lecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(t3De(cle, montre)) : pourApprendre(montre));
   const t3Niveau = ({cle, fiche, n, nom, titre = nom.toLowerCase(), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
     n, titre, nom, palier: 9, type: "P",
-    composer: vivierNiveau(T3_VIVIERS[cle], parts),
-    imposes: imposes.map(t => t3De(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => T3_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => t3De(cle, t)),
+    apprends: () => apprendsRecette({
       fiche, recette: recetteT3,
       represente: t3Lecon(cle, montre), ecris: t3Lecon(cle, ecris),
       consigne, bilan
@@ -23917,15 +23974,15 @@
     cle: "M14-1", fiche: T3_FICHES.M14, n: 1, nom: "Décomposer en facteurs premiers",
     parts: [3, 3, 3, 1],
     imposes: ["180 = 2^□ × 3^□ × 5", "84 = 2² × □ × □"],
-    montre: t3UneCase(t3De("M14-1", "72 = 2^□ × 3^□"), 0), ecris: "200 = 2^□ × 5^□",
+    montre: () => t3UneCase(t3De("M14-1", "72 = 2^□ × 3^□"), 0), ecris: "200 = 2^□ × 5^□",
     consigne: "Je casse 72 en 8 × 9, puis jusqu’aux nombres premiers.",
     bilan: "Je casse le nombre jusqu’aux nombres premiers, je les entoure, puis je compte les facteurs : 72 = 8 × 9 = 2 × 2 × 2 × 3 × 3 = 2³ × 3². 1 n’est pas un nombre premier."
   })];
   FQ_FICHES.F7.niveaux.push(Object.assign({
     n: 2, titre: "rendre irréductible", nom: "Rendre irréductible", palier: 9, type: "P",
-    composer: vivierNiveau(T3_VIVIERS["F7-2"], [3, 4, 3]),
-    imposes: [t3De("F7-2", "24/36 = □/□"), t3De("F7-2", "90/42 = □/□")],
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => T3_VIVIERS["F7-2"], [3, 4, 3]),
+    imposes: () => [t3De("F7-2", "24/36 = □/□"), t3De("F7-2", "90/42 = □/□")],
+    apprends: () => apprendsRecette({
       fiche: FQ_FICHES.F7, recette: recetteFq,
       represente: pourApprendre(fqJumeau(irCalcul("ir-deux", 3, 4, 18))), ecris: pourApprendre(t3De("F7-2", "60/84 = □/□")),
       consigne: "Je casse 54 et 72 en nombres premiers, puis je barre ce qui est en haut et en bas.",
@@ -23968,7 +24025,7 @@
     cle: "X6-2", fiche: T3_FICHES.X6, n: 2, nom: "Calculer en notation scientifique", signe: true, virgule: true,
     parts: [3, 3, 4],
     imposes: ["(5 × 10⁴) × (6 × 10²) = □ × 10^□", "(8 × 10⁶) ÷ (4 × 10⁻¹) = □ × 10^□"],
-    montre: t3UneCase(t3De("X6-2", "(3 × 10⁻²) × (2 × 10⁷) = □ × 10^□"), 0), ecris: "(2 × 10⁶) ÷ (5 × 10²) = □ × 10^□",
+    montre: () => t3UneCase(t3De("X6-2", "(3 × 10⁻²) × (2 × 10⁷) = □ × 10^□"), 0), ecris: "(2 × 10⁶) ÷ (5 × 10²) = □ × 10^□",
     consigne: "Je regroupe : 3 × 2 d’un côté, 10⁻² × 10⁷ de l’autre.",
     bilan: "Les nombres ensemble, les puissances de 10 ensemble : (3 × 10⁻²) × (2 × 10⁷) = 6 × 10⁵. Le nombre devant × 10 va de 1 à 10, 10 exclu : (5 × 10⁴) × (6 × 10²) = 30 × 10⁶ = 3 × 10⁷."
   })];
@@ -25395,25 +25452,25 @@
     const neufs = ajouts.filter(c => c.forme === k && !l.some(x => x.texte === c.texte));
     return [k, Object.freeze([...l, ...neufs])];
   })));
-  const T3B_VIVIERS = Object.freeze({
-    "F15-3": fsVivier(),
-    "C2-5": t3bAvec(cmVivier(), [cmCalcul("cm-piege", cmO("−", cmP(-3, 2), cmO("×", cmN(4), cmN(5))), "(−a)²", {carreLu: -29, ordre: 25})]),
-    "E1-4": t3bAvec(erVivier(), [erCalcul("er-reste", -2, 8, 20, {modele: "une solution négative"}), erCalcul("er-reste", -4, 1, -11, {modele: "une solution positive"}),
+  const T3B_VIVIERS = paresseux({
+    "F15-3": () => fsVivier(),
+    "C2-5": () => t3bAvec(cmVivier(), [cmCalcul("cm-piege", cmO("−", cmP(-3, 2), cmO("×", cmN(4), cmN(5))), "(−a)²", {carreLu: -29, ordre: 25})]),
+    "E1-4": () => t3bAvec(erVivier(), [erCalcul("er-reste", -2, 8, 20, {modele: "une solution négative"}), erCalcul("er-reste", -4, 1, -11, {modele: "une solution positive"}),
       erCalcul("er-signes", -5, -3, 32, {modele: "le coefficient négatif"}), erCalcul("er-signes", 3, 11, -4, {modele: "le coefficient positif"}),
       erCalcul("er-moins", -6, 0, 42, {modele: "une solution négative"})]),
-    "E1-5": t3bAvec(eqVivier(), [eqCalcul("eq-etape", 9, {b: 7, modele: "+ b"}), eqCalcul("eq-etape", 8, {b: -15, modele: "− b"}), eqCalcul("eq-coef", 3, {k: 2})]), /* (correctifs relecture 3e-B : 5𝑥² = 20 donnait 𝑥² = 4) */
-    "E1-6": pnVivier(),
-    "L1-4": lpVivier(),
+    "E1-5": () => t3bAvec(eqVivier(), [eqCalcul("eq-etape", 9, {b: 7, modele: "+ b"}), eqCalcul("eq-etape", 8, {b: -15, modele: "− b"}), eqCalcul("eq-coef", 3, {k: 2})]), /* (correctifs relecture 3e-B : 5𝑥² = 20 donnait 𝑥² = 4) */
+    "E1-6": () => pnVivier(),
+    "L1-4": () => lpVivier(),
     // (L'autre exemple de la conception, « (𝑥 − 2)(3𝑥 + 1) − (𝑥 − 2)(𝑥 + 4) »
     // → 2 et −3, écrit le 2 de la réponse dans « (𝑥 − 2) » : LE-HASARD
     // l'exclut, il n'est pas ajouté.)
-    "L2-9": t3bAvec(faVivier(), [faCalcul("fa-apparent", {c: 3, p: 1, q: 1, r: 1, s: 4, moins: false}, "une somme")]),
-    "L2-7": dvVivier(),
-    "C5-2": inVivier(),
-    "L2-8": ilVivier(),
-    "L2-10": qlVivier(),
-    "P4-4": t3bAvec(teVivier(), [teCalcul("te-autre", 80, 15, false, "une baisse")]),
-    "P5-1": t3bAvec(raVivier(), [raCalcul("ra-deux", [2, 3], 6, {modele: "le petit d’abord"}), raCalcul("ra-deux", [4, 5], 5, {modele: "le petit d’abord"}),
+    "L2-9": () => t3bAvec(faVivier(), [faCalcul("fa-apparent", {c: 3, p: 1, q: 1, r: 1, s: 4, moins: false}, "une somme")]),
+    "L2-7": () => dvVivier(),
+    "C5-2": () => inVivier(),
+    "L2-8": () => ilVivier(),
+    "L2-10": () => qlVivier(),
+    "P4-4": () => t3bAvec(teVivier(), [teCalcul("te-autre", 80, 15, false, "une baisse")]),
+    "P5-1": () => t3bAvec(raVivier(), [raCalcul("ra-deux", [2, 3], 6, {modele: "le petit d’abord"}), raCalcul("ra-deux", [4, 5], 5, {modele: "le petit d’abord"}),
       raCalcul("ra-part", [2, 3], 6, {donne: 0, cherche: 1, modele: "l’autre part"})])
   });
   function t3bDe(cleNiveau, texte) {
@@ -25915,11 +25972,11 @@
     return t3bVivier(v);
   }
 
-  const AJ_VIVIERS = Object.freeze({
-    "E3-1": epVivier(),
-    "L4-1": drVivier(),
-    "P8-1": rsVivier(),
-    "R8-1": deVivier()
+  const AJ_VIVIERS = paresseux({
+    "E3-1": () => epVivier(),
+    "L4-1": () => drVivier(),
+    "P8-1": () => rsVivier(),
+    "R8-1": () => deVivier()
   });
 
   // ------------------------------------------------- les dessins de J'écris
@@ -26282,12 +26339,12 @@
     aide_entraine: "t3-pile",
     erreurs: T3B_ERREURS.P5, image: pxImage, aide: pxAide, phrase: pxPhrase, manipulation: () => null, difficulte: t3bDifficulte
   };
-  const t3bLecon = (cle, montre) => (typeof montre === "string" ? pourApprendre(t3bDe(cle, montre)) : pourApprendre(montre));
+  const t3bLecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(t3bDe(cle, montre)) : pourApprendre(montre));
   const t3bNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
     n, titre, nom, palier: 9, type: "P",
-    composer: vivierNiveau(T3B_VIVIERS[cle] || AJ_VIVIERS[cle], parts),
-    imposes: imposes.map(t => t3bDe(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => T3B_VIVIERS[cle] || AJ_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => t3bDe(cle, t)),
+    apprends: () => apprendsRecette({
       fiche, recette: recetteT3B,
       represente: t3bLecon(cle, montre), ecris: t3bLecon(cle, ecris),
       consigne, bilan
@@ -26297,7 +26354,7 @@
     cle: "F15-3", fiche: FQ_FICHES.F15, n: 3, nom: "Fractions : les signes partout", titre: "fractions : les signes partout", signe: true,
     parts: [3, 2, 3, 2],
     imposes: ["−2/3 + 1/4 = □/□", "3/4 ÷ (−9/8) = □/□"],
-    montre: fsJumeau(t3bDe("F15-3", "−5/6 − (−1/3) = □/□")), ecris: "(−2/5) × (−15/4) = □/□",
+    montre: () => fsJumeau(t3bDe("F15-3", "−5/6 − (−1/3) = □/□")), ecris: "(−2/5) × (−15/4) = □/□",
     consigne: "Soustraire −1/3, c’est ajouter 1/3. Puis le même dénominateur : 6.",
     bilan: "D’abord le signe. × et ÷ : je compte les nombres négatifs — deux, positif ; un, négatif. Soustraire un négatif, c’est ajouter son opposé : −5/6 − (−1/3) = −5/6 + 2/6 = −3/6. + : la plus grande distance à zéro gagne. Puis je calcule comme en 4e : (−2/5) × (−15/4) = 3/2."
   }));
@@ -26322,7 +26379,7 @@
     cle: "E1-5", fiche: E1, n: 5, nom: `Équations : ${X}² = a`, titre: `équations : ${X}² = a`, signe: true,
     parts: [3, 4, 3],
     imposes: [`${X}² + 7 = 88\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`, `2${X}² = 18\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`], /* (correctifs relecture 3e-B : 5𝑥² = 20 donnait 𝑥² = 4) */
-    montre: t3bUneCase(t3bDe("E1-5", `${X}² = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}² − 15 = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
+    montre: () => t3bUneCase(t3bDe("E1-5", `${X}² = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}² − 15 = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
     consigne: `Deux nombres ont pour carré 49 : un positif et un négatif.`,
     /* (Lot « retouches », choix de Gwenaël du 10/12 : l'aide montre les deux nombres qui ont le même carré ; la factorisation, la méthode du programme, reste ici, bien en vue.) */
     bilan: `${X}² = 49 : deux nombres ont pour carré 49, 7 et −7 (7 × 7 = 49 et (−7) × (−7) = 49). Donc ${X} = 7 ou ${X} = −7. Pourquoi deux solutions ? Je factorise : ${X}² − 49 = (${X} − 7)(${X} + 7) = 0, et un produit est nul quand un de ses facteurs est nul. ${X}² + 7 = 88 : j’enlève 7, ${X}² = 81, ${X} = 9 ou ${X} = −9. ${X}², c’est ${X} × ${X}, pas 2 × ${X}.`
@@ -26330,7 +26387,7 @@
     cle: "E1-6", fiche: E1, n: 6, nom: "Équations : produit nul", titre: "équations : produit nul", signe: true,
     parts: [4, 3, 3],
     imposes: [`(${X} + 5)(${X} − 2) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`, `(3${X} − 12)(${X} + 1) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`],
-    montre: t3bUneCase(t3bDe("E1-6", `(${X} − 7)(${X} − 3) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}(${X} + 4) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
+    montre: () => t3bUneCase(t3bDe("E1-6", `(${X} − 7)(${X} − 3) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}(${X} + 4) = 0\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
     consigne: `Un produit est nul quand un de ses facteurs est nul : ${X} − 7 = 0 ou ${X} − 3 = 0.`,
     bilan: `Un produit est nul quand un de ses facteurs est nul. (${X} − 7)(${X} − 3) = 0 : ${X} − 7 = 0, ${X} = 7 ; ou ${X} − 3 = 0, ${X} = 3. (${X} + 5)(${X} − 2) = 0 : ${X} = −5 ou ${X} = 2. Le nombre qui rend la parenthèse nulle a le signe contraire.`
   }));
@@ -26348,21 +26405,21 @@
     cle: "L2-7", fiche: L2, n: 7, nom: "Développer deux parenthèses", signe: true,
     parts: [2, 3, 3, 2],
     imposes: [`(${X} − 6)(${X} + 2) = ${CASE}${X}² ${CASE}${X} ${CASE}`, `(4 − ${X})(${X} + 3) = ${CASE}${X}² ${CASE}${X} ${CASE}`],
-    montre: t3bUneCase(t3bDe("L2-7", `(${X} + 2)(${X} + 5) = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(3${X} − 2)(2${X} − 5) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
+    montre: () => t3bUneCase(t3bDe("L2-7", `(${X} + 2)(${X} + 5) = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(3${X} − 2)(2${X} − 5) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
     consigne: `Quatre cases, quatre produits. Les ${X} ensemble : 5${X} + 2${X}.`,
     bilan: `Chaque terme avec son signe, en haut et à gauche ; un produit dans chaque case ; puis les ${X} ensemble. (${X} + 2)(${X} + 5) = ${X}² + 5${X} + 2${X} + 10 = ${X}² + 7${X} + 10. (${X} − 6)(${X} + 2) = ${X}² + 2${X} − 6${X} − 12 = ${X}² − 4${X} − 12. Je tape aussi le 1 et les signes : 1, −4, −12.`
   }), t3bNiveau({
     cle: "L2-8", fiche: L2, n: 8, nom: "Identités remarquables avec des lettres", signe: true,
     parts: [3, 2, 3, 2],
     imposes: [`(2${X} − 3)² = ${CASE}${X}² ${CASE}${X} ${CASE}`, `${X}² − 49 = (${X} − ${CASE})(${X} + ${CASE})`],
-    montre: t3bUneCase(t3bDe("L2-8", `(${X} + 3)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `${X}² − 8${X} + 16 = (${X} ${CASE})²`,
+    montre: () => t3bUneCase(t3bDe("L2-8", `(${X} + 3)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `${X}² − 8${X} + 16 = (${X} ${CASE})²`,
     consigne: `(${X} + 3)² = (${X} + 3)(${X} + 3) : deux cases en ${X}, le double produit.`,
     bilan: `Un carré, c’est la parenthèse fois elle-même : le tableau à quatre cases, le double produit en orange. (${X} + 3)² = ${X}² + 6${X} + 9 ; (2${X} − 3)² = 4${X}² − 12${X} + 9. (${X} − 7)(${X} + 7) = ${X}² − 49 : les cases en ${X} s’annulent, je tape 1, 0, −49. À l’envers : ${X}² − 49 = (${X} − 7)(${X} + 7) ; ${X}² − 8${X} + 16 = (${X} − 4)².`
   }), t3bNiveau({
     cle: "L2-9", fiche: L2, n: 9, nom: "Factoriser : facteur commun et opposé", titre: "factoriser : facteur commun et opposé", signe: true,
     parts: [4, 3, 3],
     imposes: [`15${X}² + 10${X} = 5${X}(${CASE}${X} ${CASE})`, `−(3${X} + 8) = ${CASE}${X} ${CASE}`],
-    montre: t3bUneCase(t3bDe("L2-9", `6${X}² − 9${X} = 3${X}(${CASE}${X} ${CASE})`), 1), ecris: `(${X} + 3)(${X} + 1) + (${X} + 3)(${X} + 4) = (${X} + 3)(${CASE}${X} ${CASE})`,
+    montre: () => t3bUneCase(t3bDe("L2-9", `6${X}² − 9${X} = 3${X}(${CASE}${X} ${CASE})`), 1), ecris: `(${X} + 3)(${X} + 1) + (${X} + 3)(${X} + 4) = (${X} + 3)(${CASE}${X} ${CASE})`,
     consigne: `Le tableau à l’envers : −9${X} = 3${X} × ?`,
     bilan: `Le tableau à l’envers : 6${X}² − 9${X}, c’est 3${X} × 2${X} − 3${X} × 3, donc 3${X}(2${X} − 3). La même parenthèse deux fois : je la sors. Un − devant une parenthèse change le signe de chaque terme : −(3${X} + 8) = −3${X} − 8.`
   }), t3bNiveau({
@@ -26396,7 +26453,7 @@
     cle: "P5-1", fiche: P5, n: 1, nom: "Partager selon un ratio",
     parts: [4, 3, 3],
     imposes: ["60 partagé en 1 : 2 : 3 → □, □ et □", "En 2 : 3, la 1re part vaut 12. La 2e vaut □."],
-    montre: t3bUneCase(t3bDe("P5-1", "30 partagé en 2 : 3 → □ et □"), 0), ecris: "45 partagé en 4 : 5 → □ et □",
+    montre: () => t3bUneCase(t3bDe("P5-1", "30 partagé en 2 : 3 → □ et □"), 0), ecris: "45 partagé en 4 : 5 → □ et □",
     consigne: "2 : 3, c’est 5 parts égales : une part = 30 ÷ 5.",
     bilan: "Je compte les parts : 2 : 3, c’est 2 + 3 = 5 parts égales. Une part = 30 ÷ 5 = 6. La 1re : 2 × 6 = 12 ; la 2e : 3 × 6 = 18. Pour 2 : 3, la 1re part, c’est 2 parts sur 5, pas 2 sur 3."
   })];
@@ -26501,7 +26558,7 @@
     cle: "L4-1", fiche: L4, n: 1, nom: "Développer et réduire", signe: true,
     parts: [2, 3, 2, 3],
     imposes: [`3(2${X} + 1) − (6 − ${X}) = ${CASE}${X} ${CASE}`, `4(${X} − 2) − 2(${X} + 1) = ${CASE}${X} ${CASE}`],
-    montre: t3bUneCase(t3bDe("L4-1", `3${X} − 1 − 4(2${X} + 3) = ${CASE}${X} ${CASE}`), 0), ecris: `2${X}(${X} + 3) − 4${X} = ${CASE}${X}² ${CASE}${X}`,
+    montre: () => t3bUneCase(t3bDe("L4-1", `3${X} − 1 − 4(2${X} + 3) = ${CASE}${X} ${CASE}`), 0), ecris: `2${X}(${X} + 3) − 4${X} = ${CASE}${X}² ${CASE}${X}`,
     consigne: "Un tableau par parenthèse : −4 × 2𝑥, puis −4 × (+3).",
     bilan: `Je développe chaque parenthèse, chaque produit avec son signe : 3${X} − 1 − 4(2${X} + 3) = 3${X} − 1 − 8${X} − 12. Puis je range, les ${X} ensemble, les nombres ensemble : −5${X} − 13. −( ), c’est × (−1) : −(6 − ${X}) = −6 + ${X}. ${X} × ${X} = ${X}².`
   })];
@@ -27846,19 +27903,19 @@
   }
 
   // ------------------------------------------------- les viviers
-  const S2_VIVIERS = Object.freeze({
-    "X8-1": s2PpVivier(), "X8-2": s2RgVivier(),
-    "X9-1": s2RmVivier(), "X9-2": s2ScVivier(),
-    "R7-1": s2DiVivier(), "R7-2": s2InVivier(),
+  const S2_VIVIERS = paresseux({
+    "X8-1": () => s2PpVivier(), "X8-2": () => s2RgVivier(),
+    "X9-1": () => s2RmVivier(), "X9-2": () => s2ScVivier(),
+    "R7-1": () => s2DiVivier(), "R7-2": () => s2InVivier(),
     // (Les calculs des leçons et des imposés qui ne tombent pas dans les
     // boucles sont ajoutés un à un, comme au lot 3e-B.)
-    "E2-1": t3bAvec(s2EdVivier(), [s2EdCalcul("ed-gauche", 3, 11, 1, 3, {modele: "une solution négative"}), s2EdCalcul("ed-moins", -2, 9, 3, -11, {gaucheDevant: true, modele: "le 𝑥 négatif à gauche"})]),
-    "E2-2": t3bAvec(s2LbVivier(), [s2LbCalcul("lb-boite", 18, 3, 2, {modele: `${X} + p`}), s2LbCalcul("lb-boite", 12, 3, -1, {modele: `${X} − p`})]),
-    "E2-3": t3bAvec(s2IqVivier(), [s2IqCalcul("iq-neg", -3, 0, 0, 12, 3, {modele: "−a𝑥 seul"}), s2IqCalcul("iq-deux", 5, 2, 2, 11, 1, {modele: "le sens reste"}),
+    "E2-1": () => t3bAvec(s2EdVivier(), [s2EdCalcul("ed-gauche", 3, 11, 1, 3, {modele: "une solution négative"}), s2EdCalcul("ed-moins", -2, 9, 3, -11, {gaucheDevant: true, modele: "le 𝑥 négatif à gauche"})]),
+    "E2-2": () => t3bAvec(s2LbVivier(), [s2LbCalcul("lb-boite", 18, 3, 2, {modele: `${X} + p`}), s2LbCalcul("lb-boite", 12, 3, -1, {modele: `${X} − p`})]),
+    "E2-3": () => t3bAvec(s2IqVivier(), [s2IqCalcul("iq-neg", -3, 0, 0, 12, 3, {modele: "−a𝑥 seul"}), s2IqCalcul("iq-deux", 5, 2, 2, 11, 1, {modele: "le sens reste"}),
       s2IqCalcul("iq-neg", -2, 5, 0, 11, 4, {gaucheDevant: true, modele: "b − a𝑥"}), s2IqCalcul("iq-pos", 2, -1, 0, 9, 2, {modele: "large"})]),
-    "E2-4": s2FoVivier(),
-    "L3-1": s2IdVivier(), "L3-2": s2RfrVivier(),
-    "P6-1": s2DeVivier(), "P6-2": s2RvVivier(), "P6-3": s2VdVivier(), "P6-4": t3bAvec(s2PtVivier(), [s2PtCalcul("pt-tout", 25, 320, {modele: "25, 75, 15 ou 5 %"})])
+    "E2-4": () => s2FoVivier(),
+    "L3-1": () => s2IdVivier(), "L3-2": () => s2RfrVivier(),
+    "P6-1": () => s2DeVivier(), "P6-2": () => s2RvVivier(), "P6-3": () => s2VdVivier(), "P6-4": () => t3bAvec(s2PtVivier(), [s2PtCalcul("pt-tout", 25, 320, {modele: "25, 75, 15 ou 5 %"})])
   });
   function s2De(cleNiveau, texte) {
     const propre = t => String(t).replace(/[\s  ]/g, "");
@@ -28066,12 +28123,12 @@
   // (« On te montre » a une case, règle 34 : « (□/12)𝑥 » — le dénominateur
   // commun écrit, le numérateur à trouver.)
   const s2RfrUneCase = c => Object.freeze(Object.assign({}, c, {texte: c.texte.replace("(□/□)", `(□/${c.px.D})`), reponse: c.px.num, ecrite: undefined, cle: `${c.cle}u0`}));
-  const s2Lecon = (cle, montre) => (typeof montre === "string" ? pourApprendre(s2De(cle, montre)) : pourApprendre(montre));
+  const s2Lecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(s2De(cle, montre)) : pourApprendre(montre));
   const s2Niveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
     n, titre, nom, palier: 10, type: "P",
-    composer: vivierNiveau(S2_VIVIERS[cle], parts),
-    imposes: imposes.map(t => s2De(cle, t)),
-    apprends: apprendsRecette({
+    composer: vivierNiveau(() => S2_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => s2De(cle, t)),
+    apprends: () => apprendsRecette({
       fiche, recette: recetteT3B,
       represente: s2Lecon(cle, montre), ecris: s2Lecon(cle, ecris),
       consigne, bilan
@@ -28103,7 +28160,7 @@
     cle: "X9-2", fiche: X9, n: 2, nom: "Sortir un carré de la racine",
     parts: [2, 2, 2, 1],
     imposes: ["√48 = □√□", "3√5 = √□"],
-    montre: t3bUneCase(s2De("X9-2", "√72 = □√□"), 0), ecris: "√45 = □√□",
+    montre: () => t3bUneCase(s2De("X9-2", "√72 = □√□"), 0), ecris: "√45 = □√□",
     consigne: "Le plus grand carré qui divise 72 : 36.",
     bilan: "Je cherche le plus grand carré qui divise le nombre : 72 = 36 × 2, √72 = √36 × √2 = 6√2. Sous la racine, le plus petit nombre possible : 3√8 n’est pas fini, 8 contient encore 4. À l’envers : 3√5 = √9 × √5 = √45."
   })];
@@ -28118,7 +28175,7 @@
     cle: "R7-2", fiche: R7, n: 2, nom: "Intervalle autour d’un centre", signe: true,
     parts: [2, 2, 2],
     imposes: [`|${X} + 4| ⩽ 3 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`, `[2 ; 10] ⟺ |${X} − ${CASE}| ⩽ ${CASE}`],
-    montre: t3bUneCase(s2De("R7-2", `|${X} − 3| ⩽ 2 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`), 0), ecris: `|${X} − 7| ⩽ 4 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`,
+    montre: () => t3bUneCase(s2De("R7-2", `|${X} − 3| ⩽ 2 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`), 0), ecris: `|${X} − 7| ⩽ 4 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`,
     consigne: "Le centre 3, le rayon 2 : de 3 − 2 à 3 + 2.",
     bilan: `|${X} − 3| ⩽ 2 : la distance entre ${X} et 3 vaut 2 au plus, ${X} ∈ [3 − 2 ; 3 + 2] = [1 ; 5]. ${X} + 4, c’est ${X} − (−4) : le centre est −4. À l’envers, le centre est au milieu : [2 ; 10], centre 6, rayon 4.`
   })];
@@ -28126,7 +28183,7 @@
     cle: "E2-1", fiche: E2, n: 1, nom: `${X} des deux côtés : les négatifs`, titre: `${X} des deux côtés\u00a0: les négatifs`, signe: true, virgule: true,
     parts: [2, 2, 2, 1],
     imposes: [`9 − 2${X} = 3${X} − 11 ; ${X} = ${CASE}`, `2${X} + 1 = 4${X} − 6 ; ${X} = ${CASE}`],
-    montre: `3${X} + 11 = ${X} + 3 ; ${X} = ${CASE}`, ecris: s2EcrisE21(),
+    montre: `3${X} + 11 = ${X} + 3 ; ${X} = ${CASE}`, ecris: () => s2EcrisE21(),
     consigne: "Plus de 𝑥 à gauche : j’enlève 𝑥 des deux côtés.",
     bilan: `Je garde les ${X} du côté où il y en a le plus : 3${X} + 11 = ${X} + 3, j’enlève ${X}, 2${X} + 11 = 3, puis 2${X} = −8, ${X} = −4. Un ${X} négatif : 9 − 2${X} = 3${X} − 11, j’ajoute 2${X}, 9 = 5${X} − 11, puis 5${X} = 20, ${X} = 4. Jamais un ${X} négatif à diviser.`
   }), s2Niveau({
@@ -28140,7 +28197,7 @@
     cle: "E2-3", fiche: E2, n: 3, nom: "Inéquations", signe: true,
     parts: [2, 2, 2],
     imposes: [`5 − 2${X} ⩾ 11 ⟺ ${X} ${CASE} ${CASE}`, `5${X} + 2 < 2${X} + 11 ⟺ ${X} ${CASE} ${CASE}`],
-    montre: t3bUneCase(s2De("E2-3", `−3${X} > 12 ⟺ ${X} ${CASE} ${CASE}`), 0), ecris: `2${X} − 1 ⩽ 9 ⟺ ${X} ${CASE} ${CASE}`,
+    montre: () => t3bUneCase(s2De("E2-3", `−3${X} > 12 ⟺ ${X} ${CASE} ${CASE}`), 0), ecris: `2${X} − 1 ⩽ 9 ⟺ ${X} ${CASE} ${CASE}`,
     consigne: "Comme une équation : ÷ (−3). Je divise par un négatif : le sens se retourne.",
     bilan: `Je fais la même chose des deux côtés, comme une équation. Je divise par un négatif : le sens se retourne. −3${X} > 12, ÷ (−3) : ${X} < −4. 2 < 5 mais −2 > −5.`
   }), s2Niveau({
@@ -28155,14 +28212,14 @@
     cle: "L3-1", fiche: L3, n: 1, nom: "Identités : les coefficients", titre: "identités\u00a0: les coefficients", signe: true,
     parts: [2, 2, 2, 1],
     imposes: [`25${X}² − 16 = (${CASE}${X} ${CASE})(${CASE}${X} ${CASE})`, `9${X}² − 12${X} + 4 = (${CASE}${X} ${CASE})²`],
-    montre: t3bUneCase(s2De("L3-1", `(3${X} − 2)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(4${X} − 3)(4${X} + 3) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
+    montre: () => t3bUneCase(s2De("L3-1", `(3${X} − 2)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(4${X} − 3)(4${X} + 3) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
     consigne: "Le tableau à quatre cases : 3𝑥 × (−2), deux fois.",
     bilan: `Le tableau à quatre cases : (3${X} − 2)² = 9${X}² − 12${X} + 4. À l’envers, les coins sont des carrés : 9${X}² = (3${X})², 4 = 2² ; je vérifie le milieu, 2 × 3${X} × 2 = 12${X}, négatif : (3${X} − 2)². 25${X}² − 16 = (5${X} − 4)(5${X} + 4).`
   }), s2Niveau({
     cle: "L3-2", fiche: L3, n: 2, nom: "Réduire avec des fractions",
     parts: [2, 2, 2],
     imposes: [`2${X}/3 − ${X}/6 = (□/□)${X}`, `${X} + ${X}/3 = (□/□)${X}`],
-    montre: s2RfrUneCase(s2De("L3-2", `${X}/4 + ${X}/6 = (□/□)${X}`)), ecris: `${X}/2 − ${X}/5 = (□/□)${X}`,
+    montre: () => s2RfrUneCase(s2De("L3-2", `${X}/4 + ${X}/6 = (□/□)${X}`)), ecris: `${X}/2 − ${X}/5 = (□/□)${X}`,
     consigne: "𝑥 en 12 parts : 3 parts plus 2 parts.",
     bilan: `Le même dénominateur, comme avec des nombres : ${X} en 12 parts, ${X}/4 = 3 parts, ${X}/6 = 2 parts, ${X}/4 + ${X}/6 = (5/12)${X}. Un ${X} entier, c’est toutes les parts : ${X} + ${X}/3 = (4/3)${X}.`
   })];
@@ -28983,11 +29040,11 @@
     return mcVivier(v, 120, 261, ["Lepluspetitmultiplecommunde3et5:□", "Lepluspetitmultiplecommunde6et8:□", "Lepluspetitmultiplecommunde10et15:□", "Lepluspetitmultiplecommunde4et10:□"]);
   }
 
-  const MC_VIVIERS = Object.freeze({
-    "N1-1": mcDecimauxVivier(), "N1-2": mcRelatifsVivier(), "N1-3": mcFractionsVivier(), "N1-4": mcRationnelsVivier(),
-    "N2-1": mcUniteVivier(), "N2-2": mcDixiemeVivier(),
-    "P7-1": mcProportionVivier6(), "P7-2": mcProportionVivier5(),
-    "F11-4": mcToutVivier(), "M15-1": mcMultipleVivier()
+  const MC_VIVIERS = paresseux({
+    "N1-1": () => mcDecimauxVivier(), "N1-2": () => mcRelatifsVivier(), "N1-3": () => mcFractionsVivier(), "N1-4": () => mcRationnelsVivier(),
+    "N2-1": () => mcUniteVivier(), "N2-2": () => mcDixiemeVivier(),
+    "P7-1": () => mcProportionVivier6(), "P7-2": () => mcProportionVivier5(),
+    "F11-4": () => mcToutVivier(), "M15-1": () => mcMultipleVivier()
   });
   function mcDe(cleNiveau, texte) {
     const propre = t => String(t).replace(/[\s  ]/g, "");
@@ -29119,17 +29176,19 @@
     const etapes = Object.freeze(e.etapes.map((x, i) => (i === e.etapes.length - 1 ? Object.freeze(Object.assign({}, x, {choix: calcul.choix})) : x)));
     return Object.freeze(Object.assign({}, e, {etapes}));
   }
-  const mcLecon = (cle, montre) => pourApprendre(typeof montre === "string" ? mcDe(cle, montre) : montre);
+  const mcLecon = (cle, montre) => pourApprendre(typeof (montre = lireTable(montre)) === "string" ? mcDe(cle, montre) : montre);
   const mcNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), palier, parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => {
+    const lecon = () => {
     const represente = mcLecon(cle, montre);
     const apprends = apprendsRecette({fiche, recette: recetteMc, represente, ecris: mcLecon(cle, ecris), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)});
     // (« On te montre » d'une comparaison : les trois cases aussi.)
-    const avecChoix = represente.choix ? Object.freeze(Object.assign({}, apprends, {represente: Object.freeze(Object.assign({}, apprends.represente, {choix: represente.choix}))})) : apprends;
+    return represente.choix ? Object.freeze(Object.assign({}, apprends, {represente: Object.freeze(Object.assign({}, apprends.represente, {choix: represente.choix}))})) : apprends;
+    };
     return Object.assign({
       n, titre: mcNbsp(titre), nom: mcNbsp(nom), palier, type: "P",
-      composer: vivierNiveau(MC_VIVIERS[cle], parts),
-      imposes: imposes.map(t => mcDe(cle, t)),
-      apprends: avecChoix
+      composer: vivierNiveau(() => MC_VIVIERS[cle], parts),
+      imposes: () => imposes.map(t => mcDe(cle, t)),
+      apprends: lecon
     }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
   };
   N1.niveaux = [mcNiveau({
@@ -29366,10 +29425,10 @@
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
     // carte (un module réservé).
-    niveaux: Object.freeze(fiche.niveaux.map(niveau => Object.freeze(Object.assign({}, niveau,
+    niveaux: Object.freeze(fiche.niveaux.map(niveau => Object.freeze(imposesPlusTard(niveau, Object.assign({}, niveau,
       {ligne: LIGNE_DE[`${fiche.id}-${niveau.n}`] ? LIGNE_DE[`${fiche.id}-${niveau.n}`].nom : ""},
-      niveau.imposes ? {imposes: Object.freeze(niveau.imposes.slice())} : {},
-      niveau.apprends ? {apprends: representeAEtapes(niveau.apprends)} : {}))))
+      niveau.imposes && typeof niveau.imposes !== "function" ? {imposes: Object.freeze(niveau.imposes.slice())} : {},
+      niveau.apprends && typeof niveau.apprends !== "function" ? {apprends: representeAEtapes(niveau.apprends)} : {})))))
   }))));
 
   const PAR_ID = new Map(MODULES.map(fiche => [fiche.id, fiche]));
@@ -30165,15 +30224,18 @@
         // listes suivent les numéros des niveaux, les trous sont réservés.)
         const total = Math.max(fiche.niveaux.length + (fiche.enReserve || 0), ...fiche.niveaux.map(niveau => niveau.n));
         const numeros = Array.from({length: total}, (_, i) => fiche.niveaux.find(niveau => niveau.n === i + 1) || null);
+        // (Lot « ouverture rapide » : `tentes` et `tours` sont calculés à la
+        // première lecture — ils demandent les calculs du module.)
+        let tentes = null, tours = null;
         return {
           id: fiche.id, niveaux: total,
           paliers: numeros.map(niveau => (niveau ? niveau.palier || 0 : 0)),
           types: numeros.map(niveau => (niveau ? niveau.type || "P" : "P")),
           // (Lot V1 : les calculs du « Je tente » de chaque niveau.)
-          tentes: numeros.map(niveau => (niveau && fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs)),
+          get tentes() { return tentes || (tentes = numeros.map(niveau => (niveau && fiche.construit ? tailleTentative(`${fiche.id}-${niveau.n}`) : TENTATIVE.calculs))); },
           // (Lot « les retours » : les cartes d'un tour des retours de chaque
           // niveau, tourDeRetour.)
-          tours: numeros.map(niveau => (niveau && fiche.construit ? tourDeRetour(`${fiche.id}-${niveau.n}`) : 1)),
+          get tours() { return tours || (tours = numeros.map(niveau => (niveau && fiche.construit ? tourDeRetour(`${fiche.id}-${niveau.n}`) : 1))); },
           construit: Boolean(fiche.construit)
         };
       }),
@@ -34993,6 +35055,7 @@
     // (avant : (lot « la seconde » : la version 23 du parcours, la deuxième table du journal ; lot « ajouts de la 3e » : la version 22 du parcours, trois mots neufs au journal ; lot « corrections de la 3e » : 21, quatre places réservées au bout de la carte)
     TENTATIVE,
     tailleTentative,
+    viviersPrepares: () => viviersPrepares,
     fauxPermisTentative,
     REGLE_32,
     sortesTentative,

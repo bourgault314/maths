@@ -2026,8 +2026,15 @@
       const etage = palierDe(carte, id, niveau);
       const cle = `${id}-${niveau}`;
       if (!etage || etage > SEUILS.ceintures.nombre || etoiles.has(cle)) return;
-      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau), tente: calculsDeTentative(carte, id, niveau),
-        tour: tourDeCarte(carte, id, niveau), ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
+      // (Lot « ouverture rapide » : la taille du « Je tente » et le tour des
+      // retours d'une étoile sont lus à la première demande — les calculer
+      // pour toutes les étoiles fabriquait, à l'ouverture, les calculs de
+      // toute la carte.)
+      let tente = null, tour = null;
+      const etoile = {cle, module: id, niveau, index: niveau - 1, etage, rang: ordre.length, type: typeDe(carte, id, niveau),
+        get tente() { return tente === null ? (tente = calculsDeTentative(carte, id, niveau)) : tente; },
+        get tour() { return tour === null ? (tour = tourDeCarte(carte, id, niveau)) : tour; },
+        ligne: -1, nomLigne: "", place: 0, avant: null, dabord: []};
       etoiles.set(cle, etoile);
       ordre.push(etoile);
     });
