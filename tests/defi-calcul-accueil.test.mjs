@@ -83,7 +83,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261215-7/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261215-8/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {
@@ -92,7 +92,8 @@ test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes �
   const ordre = ["acc-but", "carte-jour", "carte-tout", "carte-continuer"].map(i);
   assert.ok(ordre.every(x => x > 0), "les quatre morceaux sont dans le bas");
   assert.deepEqual(ordre, ordre.slice().sort((a, b) => a - b));
-  assert.match(bas, /<p id="acc-but" class="ck-but-jour" hidden><span class="ck-coche" aria-hidden="true"><\/span><span id="acc-but-texte"><\/span><\/p>/);
+  // (Lot « écrans de la séance », planche E1 : plus de case à cocher.)
+  assert.match(bas, /<p id="acc-but" class="ck-but-jour" hidden><span id="acc-but-texte"><\/span><\/p>/);
   const rc = corps(PAGE, "renderCarte");
   assert.ok(rc.includes('const mot = s.ouverte ? "Continuer" : `${s.finies ? "Encore une séance" : "Commencer"} · ${s.minutes}\\u00a0minutes`;'), "le mot de l'ancien accueil, et la durée dans le bouton");
   assert.ok(rc.includes('$("acc-but").hidden = toutGagne || !texteBut(s.but);'));

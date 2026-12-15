@@ -11,7 +11,7 @@
 // Les écrans NEUFS du lot (règle du 15/11 : les anciens ne se revérifient
 // pas), chacun : rien ne sort sur le côté ; à l'ordinateur, le cadre tient
 // entier dans l'écran.
-//   accueil     « Aujourd'hui : la ligne Jusqu'à 20 », sans « Avant : … »
+//   accueil     « Aujourd'hui : une étoile de la ligne Jusqu'à 20 », sans « Avant : … »
 //               (élève neuf) ; avec « Avant : tes N calculs du jour. » ;
 //   carte       sous chaque ceinture « gagnée » ou « 18/20 », pas de
 //               bandeau ; à l'ordinateur, sur les six onglets, la même
@@ -227,9 +227,9 @@ async function cas(n, f) {
     const f = `${largeur}x${hauteur}`;
     const ordi = largeur > 620;
 
-    await cas(`${f} : l'accueil — « Aujourd'hui : la ligne … », sans puis avec « Avant : … »`, async () => {
+    await cas(`${f} : l'accueil — « Aujourd'hui : une étoile de la ligne … », sans puis avec « Avant : … »`, async () => {
       let s = await ouvrir(nav, base, {largeur, hauteur});
-      assert.equal(await texte(s.page, "#acc-but"), "Aujourd’hui : la ligne Jusqu’à 20");
+      assert.equal(await texte(s.page, "#acc-but"), "Aujourd’hui : une étoile de la ligne Jusqu’à 20");
       // (Lot « l'accueil, c'est la carte » : « Avant : … » est sous « Commencer ».)
       assert.doesNotMatch(await texte(s.page, "#carte-continuer"), /Avant/, "élève neuf : aucun calcul du jour, aucune ligne");
       await tient(s.page, largeur, hauteur, "accueil neuf");
@@ -237,10 +237,10 @@ async function cas(n, f) {
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
       s = await ouvrir(nav, base, {largeur, hauteur, parcours: EN_COURS});
-      assert.equal(await texte(s.page, "#acc-but"), `Aujourd’hui : la ligne ${sEnCours.but.ligne}`);
+      assert.equal(await texte(s.page, "#acc-but"), `Aujourd’hui : une étoile de la ligne ${sEnCours.but.ligne}`);
       assert.equal(await texte(s.page, "#carte-continuer small"), `Avant : tes calculs du jour, ${Math.max(1, Math.round(sEnCours.obligatoire / 30 * 4))} minute${Math.max(1, Math.round(sEnCours.obligatoire / 30 * 4)) > 1 ? "s" : ""} environ.`);
       // « − » et « + » ne restent jamais seuls en début de ligne.
-      const lignes = await s.page.evaluate(() => { const e = document.getElementById("acc-but-texte"); const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].length; });
+      const lignes = await s.page.evaluate(() => { const e = document.getElementById("acc-but-texte"); const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
       assert.ok(lignes <= 2, `${lignes} lignes`);
       await tient(s.page, largeur, hauteur, "accueil avec calculs du jour");
       await photo(s.page, `${f}-02-accueil-avant`);

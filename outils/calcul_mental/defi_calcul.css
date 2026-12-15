@@ -1317,7 +1317,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot 3b : le rectangle de points des tables, dans « À retenir » (les
    égalités y prennent déjà cinq lignes). */
 .dc-retenir .dc-aide svg.dc-points { max-height: calc(24dvh * var(--retenir-z, 1)); }
-.dc-coeur { margin: 6px auto 0; padding: .5em .5em .35em; border: 2px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font-size: calc(var(--retenir-z, 1) * clamp(.88rem, 3.4vw, 1.2rem)); font-weight: 850; line-height: 1.2; }
+.dc-coeur { margin: 6px auto 0; padding: .5em .5em .35em; border: 2px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font-size: calc(var(--retenir-z, 1) * var(--coeur-g, 1) * clamp(.88rem, 3.4vw, 1.2rem)); font-weight: 850; line-height: 1.2; }
 .dc-coeur-titre { margin: 0 0 .4em; font-size: .9em; font-weight: 900; }
 .dc-coeur table { margin: 0 auto .35em; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dc-coeur th, .dc-coeur td { min-width: 1.45em; padding: .05em .16em; border: 1px solid #b9cbd8; line-height: 1.1; text-align: center; }
@@ -1830,6 +1830,10 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 @media (max-width: 340px) { .ck-etages { gap: 3px; } .ck-onglet { font-size: .6rem; } }
 .ck-onglet.ici { border-color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); color: var(--ink); background: #f3f8ff; }
 .ck-onglet svg { display: block; }
+/* Lot « écrans de la séance » (15/12/2026, planche E1) : le nom de la
+   classe sous la ceinture (« CP », « 2de »), le compte dessous en petit. */
+.ck-onglet-classe { display: block; color: var(--ink); font-size: 1.22em; font-weight: 900; line-height: 1.05; }
+.ck-onglet > span { line-height: 1.15; }
 /* (Lot 5e-A, choix A de Gwenaël du 02/12 : plus de six étages — l'école sur
    une rangée de cinq, le collège centré dessous, des onglets de même
    largeur. Dix colonnes : chaque onglet en prend deux ; le premier du
@@ -1885,9 +1889,15 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
    l'ancien accueil, en liens discrets. Tant que le serveur n'a pas dit qui
    est l'élève, la carte attend. */
 .ck-ecran.en-attente > * { visibility: hidden; }
-.ck-but-jour { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 850; line-height: 1.3; text-align: left; }
+.ck-but-jour { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 750; line-height: 1.3; text-align: center; }
 .ck-but-jour[hidden] { display: none; }
-.ck-but-jour .ck-coche { width: 22px; height: 22px; border-radius: 7px; }
+.ck-but-jour b { font-weight: 900; }
+/* Lot « écrans de la séance » (planche E1) : « Je tente » allégé — ni
+   « Calcul 1 sur 6 », ni la pastille, ni la barre (les ronds disent où on
+   en est). La ligne du haut ne garde que la flèche, quand elle y est. */
+#play.tente-allege #question-count, #play.tente-allege #time, #play.tente-allege .progress-track { display: none; }
+body.en-tete-cadre.ligne-sous-titre #play.tente-allege .status { min-height: 0; height: 0; margin: 0; }
+body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-pied { margin-top: 2px; }
 .ck-pied[hidden] { display: none; }
 /* « Comment ça marche ? » : un rond « ? » au bout de la ligne de la ceinture. */

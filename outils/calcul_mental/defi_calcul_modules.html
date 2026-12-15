@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-8">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -159,7 +159,7 @@
         <div class="ck-bas">
           <!-- Le but du jour (lot P1, planche P1-2 A), coché en fin de séance ;
                lot K2 : « Ton professeur te demande » prendra cette place. -->
-          <p id="acc-but" class="ck-but-jour" hidden><span class="ck-coche" aria-hidden="true"></span><span id="acc-but-texte"></span></p>
+          <p id="acc-but" class="ck-but-jour" hidden><span id="acc-but-texte"></span></p>
           <!-- Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
                « 6 étoiles reviennent aujourd'hui », au-dessus du bouton, et une
                petite flèche bleue sur chaque étoile qui revient (Gwenaël,
@@ -316,9 +316,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261215-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261215-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261215-7"></script>
+  <script src="./defi_calcul_core.js?v=20261215-8"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261215-8"></script>
+  <script src="./defi_calcul_aides.js?v=20261215-8"></script>
   <script src="./defi_calcul_retenir.js?v=20261215-1"></script>
   <script>
     (() => {
@@ -2210,6 +2210,7 @@
         const racine = document.documentElement;
         racine.style.removeProperty("--retenir-z");
         racine.style.removeProperty("--retenir-p");
+        $("retenir-image").style.removeProperty("--coeur-g");
         const ouvert = !$("result").hidden && !$("result-retenir").hidden;
         // Relecture 2 (08/11/2026) : au téléphone, « À retenir » n'a plus de
         // vide sous ses boutons (les marges du bas de l'écran) ; la place va
@@ -2218,6 +2219,7 @@
         if (!ouvert) return;
         ajusterCalculRetenir();
         if (window.innerWidth > ECHELLE.telephone) return;
+        grossirCarteParCoeur();
         // Un calcul soudé resté dans la phrase (M10-2 : « 4 × 37 × 25 =
         // 37 × 100 = 3 700. ») peut être plus large que la phrase avec une
         // police plus large (Windows) : la phrase rapetisse alors aussi.
@@ -2236,6 +2238,23 @@
           racine.style.setProperty("--retenir-z", z.toFixed(2));
           ajusterCalculRetenir();
         }
+      }
+      // Lot « écrans de la séance » (15/12/2026, planche E1) : au
+      // téléphone, « Ma carte à apprendre » tenait dans un timbre-poste au
+      // milieu de son cadre. La carte grandit jusqu'à presque toute la
+      // largeur (2,2 fois au plus) ; si l'écran déborde, elle rapetisse
+      // ensuite avec le reste (--retenir-z, plus bas).
+      function grossirCarteParCoeur() {
+        const zone = $("retenir-image");
+        const carte = zone.classList.contains("dc-coeur-zone") ? zone.querySelector(".dc-coeur") : null;
+        if (!carte) return;
+        carte.style.width = "max-content";
+        const naturelle = carte.getBoundingClientRect().width;
+        carte.style.width = "";
+        const place = zone.clientWidth;
+        if (!(naturelle > 0) || !(place > 0)) return;
+        const g = Math.min(2.2, Math.max(1, Math.floor(place * .92 / naturelle * 100) / 100));
+        zone.style.setProperty("--coeur-g", g.toFixed(2));
       }
       function ajusterCalculRetenir() {
         // La règle, et la deuxième façon de voir (lot « couverture »).
@@ -2387,8 +2406,29 @@
       };
       const texteReviennent = n => soude(n > 1 ? `${n} étoiles reviennent aujourd’hui` : "1 étoile revient aujourd’hui");
       const soudeCourts = texte => String(texte).replace(/ (?=\S{1,2}(?: |$))/g, "\u00a0");
+      // Lot « écrans de la séance » (15/12/2026, planche E1 validée par
+      // Gwenaël) : « Aujourd'hui : une étoile de la ligne … », une phrase
+      // sans case à cocher (l'élève croyait devoir la toucher, ou finir
+      // toute la ligne). La coche vient seulement à « Séance terminée »,
+      // quand c'est fait.
       function texteBut(but) {
-        return but && but.type === "etoile" && but.ligne ? soude(`Aujourd’hui : la ligne ${soudeCourts(but.ligne)}`) : "";
+        return but && but.type === "etoile" && but.ligne ? soude(`Aujourd’hui : une étoile de la ligne ${soudeCourts(but.ligne)}`) : "";
+      }
+      // « Aujourd'hui : » en gras, le reste à la suite.
+      function ecrireBut(zone, but) {
+        const texte = texteBut(but);
+        const coupe = texte.indexOf(":") + 1;
+        const debut = document.createElement("b");
+        debut.textContent = texte.slice(0, coupe);
+        zone.replaceChildren(...(texte ? [debut, texte.slice(coupe)] : []));
+      }
+      // Le but est fait quand une étoile de sa ligne a été gagnée pendant
+      // la séance (ou l'étoile de « Continuer » elle-même).
+      function butFait(but) {
+        if (!but || but.type !== "etoile") return false;
+        if (etatEtoile(but.module, but.niveau).etat === "gagnee") return true;
+        const gagnees = state.seance && Array.isArray(state.seance.gagnees) ? state.seance.gagnees : [];
+        return gagnees.some(cle => { const {module, niveau} = partsDe(cle); const e = etatEtoile(module, niveau); return e && e.ligne === but.ligne; });
       }
 
       // Une séance ouverte qui n'a plus rien à jouer se ferme et compte, à
@@ -2485,11 +2525,17 @@
           bouton.className = `ck-onglet${ici ? " ici" : ""}`;
           // (Le premier onglet du collège : centré sous ceux de l'école.)
           if (deuxRangs && rang === 5) bouton.style.setProperty("--depart", String(6 - (carte.etages.length - 5)));
+          // Lot « écrans de la séance » (planche E1) : le nom de la classe
+          // sous la ceinture (« CP », « 6e », « 2de »), le compte dessous en
+          // petit — l'élève lisait « 0/26 » sans savoir de quelle classe.
+          const classe = document.createElement("b");
+          classe.className = "ck-onglet-classe";
+          classe.textContent = CORE.PALIERS[e.etage - 1].classes;
           const mot = document.createElement("span");
           mot.textContent = e.ceinture ? "gagnée" : `${e.etoiles}/${e.total}`;
-          bouton.append(ceintureDeLEtage(e, 34), mot);
+          bouton.append(ceintureDeLEtage(e, 34), classe, mot);
           bouton.setAttribute("aria-pressed", String(ici));
-          bouton.setAttribute("aria-label", `${nomCeinture(e.etage)} : ${e.ceinture ? "gagnée" : `${e.etoiles} ${motEtoiles(e.etoiles)} sur ${e.total}`}`);
+          bouton.setAttribute("aria-label", `${nomCeinture(e.etage)} (${CORE.PALIERS[e.etage - 1].classes}) : ${e.ceinture ? "gagnée" : `${e.etoiles} ${motEtoiles(e.etoiles)} sur ${e.total}`}`);
           bouton.addEventListener("click", () => {
             state.etage = e.etage;
             state.etageVu = e.etage;
@@ -2580,7 +2626,7 @@
         // Le but du jour, au-dessus (pas quand tout est gagné).
         const toutGagne = fin && suite.toutGagne;
         $("acc-but").hidden = toutGagne || !texteBut(s.but);
-        $("acc-but-texte").textContent = texteBut(s.but);
+        ecrireBut($("acc-but-texte"), s.but);
         // Le petit menu de l'ancien accueil : le visiteur sans code seulement.
         $("acc-pied").hidden = !peutEffacer();
         $("acc-effacer").hidden = !peutEffacer() || PARCOURS.estVide(parcours) || !$("acc-confirm").hidden;
@@ -3817,12 +3863,53 @@
         if (!Object.keys(tout[code]).length) delete tout[code];
         ecrireAppareil(CLE_CAS, tout);
       }
+      // Lot « écrans de la séance » (15/12/2026, planche E1) : pour que
+      // « Séance terminée » dise ce qui a été fait, la page compte aussi les
+      // calculs répondus pendant la séance, les étoiles travaillées (dans
+      // l'ordre) et les « Je tente » de chacune. Gardé dans l'onglet comme
+      // les retrouvés (la même séance du moteur : son jour, son numéro).
+      // Rien de cela ne part au serveur.
+      const CLE_FAIT = "mathsgo-defi-calcul-seance-faite";
+      function faitGarde() {
+        const vide = {calculs: 0, travail: [], essais: {}};
+        try {
+          const lu = JSON.parse(stockageSession().getItem(CLE_FAIT) || "null");
+          const s = parcours.seance || {};
+          if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return vide;
+          const travail = Array.isArray(lu.travail) ? lu.travail.filter(cle => typeof cle === "string" && CORE.niveauDe(cle)).slice(0, 50) : [];
+          const essais = {};
+          travail.forEach(cle => { const n = Math.floor(Number(lu.essais && lu.essais[cle])); if (n > 0) essais[cle] = Math.min(n, 99); });
+          return {calculs: Math.min(9999, Math.max(0, Math.floor(Number(lu.calculs)) || 0)), travail, essais};
+        } catch (_) { return vide; }
+      }
+      function garderFait() {
+        try {
+          const s = parcours.seance || {};
+          const f = state.seance;
+          if (!MODE_PROF && s.i && f) stockageSession().setItem(CLE_FAIT, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, calculs: f.calculs || 0, travail: f.travail || [], essais: f.essais || {}}));
+        } catch (_) {}
+      }
       function nouvelleSeance() {
-        state.seance = {gagnees: [], but: null, etape: null, retrouves: retrouvesGardes(), ceintures: []};
+        state.seance = Object.assign({gagnees: [], but: null, etape: null, retrouves: retrouvesGardes(), ceintures: []}, faitGarde());
       }
       function marquerEtape(type, id = null, n = null, plus = {}) {
         if (!state.seance) nouvelleSeance();
         state.seance.etape = Object.assign({type, module: id, niveau: n}, plus);
+        // (Une étoile travaillée : J'apprends ou « Je tente » ; un essai de plus à « Je tente ».)
+        if ((type === "apprends" || type === "tente") && id && n) {
+          const cle = cleDe(id, n);
+          if (!Array.isArray(state.seance.travail)) state.seance.travail = [];
+          if (!state.seance.essais || typeof state.seance.essais !== "object") state.seance.essais = {};
+          if (!state.seance.travail.includes(cle)) state.seance.travail.push(cle);
+          if (type === "tente") state.seance.essais[cle] = (state.seance.essais[cle] || 0) + 1;
+          garderFait();
+        }
+      }
+      // Un calcul répondu pendant la séance (le premier essai seulement).
+      function compterCalculDeSeance() {
+        if (!enSeance() || MODE_PROF) return;
+        state.seance.calculs = (state.seance.calculs || 0) + 1;
+        garderFait();
       }
       // Les ceintures gagnées pendant la séance (lot P1, pour « Séance
       // terminée »).
@@ -3904,8 +3991,10 @@
       }
 
       function quitterSeance() {
-        // « Arrêter la séance » (sur un bilan aussi) : le temps compte ; la
-        // séance reste ouverte, elle se reprend aujourd'hui.
+        // « ← Revenir à la carte » (sur un bilan aussi ; « Arrêter la
+        // séance » jusqu'au lot « écrans de la séance », 15/12/2026, planche
+        // E1 : le mot disait le contraire de ce qu'il fait) : le temps
+        // compte ; la séance reste ouverte, elle se reprend aujourd'hui.
         if (verserTempsActif()) sauverParcours();
         versAccueil();
       }
@@ -4721,7 +4810,7 @@
       }
       function suiteDeSeance() {
         if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return [];
-        return [boutonContinuer(), lienDiscret("Arrêter la séance", quitterSeance)];
+        return [boutonContinuer(), lienDiscret("← Revenir à la carte", quitterSeance)];
       }
 
       // La phrase-bilan de « J'apprends ». Trois sorties : la suite, revoir
@@ -4859,12 +4948,12 @@
           // (Lot « réparations de l'audit » : « Je refais les cas ».)
           const encore = ["Je refais les cas", "secondary", () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: PARCOURS.REPRISE.seul}); })];
           if (finDeSeance) $("result-suite").replaceChildren(pret, boutonsDeSuite(["Suivant →", "primary", finDeSeance], revoir));
-          else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("Arrêter la séance", quitterSeance));
+          else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("← Revenir à la carte", quitterSeance));
           else $("result-suite").replaceChildren(pret, paire(boutonsDeSuite(tente, encore)), boutonsDeSuite(revoir), lienDiscret("← La carte", () => ouvrirCarte()));
         } else if (finDeSeance) {
           $("result-suite").replaceChildren(boutonsDeSuite(["Suivant →", "primary", finDeSeance], revoir));
         } else if (enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant())) {
-          $("result-suite").replaceChildren(boutonContinuer(), boutonsDeSuite(revoir), lienDiscret("Arrêter la séance", quitterSeance));
+          $("result-suite").replaceChildren(boutonContinuer(), boutonsDeSuite(revoir), lienDiscret("← Revenir à la carte", quitterSeance));
         } else {
           $("result-suite").replaceChildren(boutonsDeSuite(["La carte", "primary", versAccueil], revoir));
         }
@@ -5723,6 +5812,10 @@
             $("question-card").classList.add("a-toi-garde");
           }
         }
+        // Lot « écrans de la séance » (planche E1) : dans « Je tente », ni
+        // « Calcul 1 sur 6 », ni la pastille « Je tente » (déjà le titre),
+        // ni la barre : les ronds disent où on en est ; le calcul remonte.
+        $("play").classList.toggle("tente-allege", serie.genre === "tente");
         if (serie.genre === "tente") {
           // Lot K1 : « Je tente » — sans aide.
           renderPoints();
@@ -6426,6 +6519,7 @@
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
             Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
+          compterCalculDeSeance();
           if (serie.genre === "jour" && !serie.perimee && question.premier) {
             // Lot « parcours d'une étoile » : un des 3 calculs du premier
             // retour — noté ensemble, au dernier ou au 2e faux (les calculs
@@ -7076,10 +7170,41 @@
         ligne.append(dessin, texte);
         return ligne;
       }
+      // « Aujourd'hui : 46 calculs en 11 minutes » : les calculs comptés par
+      // la page, les minutes de temps actif rangées au journal par le moteur
+      // (la séance qui vient de finir, la dernière du jour).
+      function minutesDeLaSeance() {
+        const jours = Array.isArray(parcours.seances) ? parcours.seances : [];
+        const minutes = parcours.journal && Array.isArray(parcours.journal.minutes) ? parcours.journal.minutes : [];
+        const i = jours.lastIndexOf(jourCourant());
+        return i >= 0 && minutes[i] > 0 ? minutes[i] : 0;
+      }
+      function texteDuTravail() {
+        const calculs = state.seance && state.seance.calculs > 0 ? state.seance.calculs : 0;
+        if (!calculs) return "";
+        const m = minutesDeLaSeance();
+        return soude(`Aujourd’hui : ${calculs} calcul${calculs > 1 ? "s" : ""}${m ? ` en ${m} minute${m > 1 ? "s" : ""}` : ""}`);
+      }
+      // Ce qui attend une étoile en route (planche E1).
+      function texteEnRoute(e, essais) {
+        const fois = essais > 0 ? ` (${essais} essai${essais > 1 ? "s" : ""})` : "";
+        if (e.pret) return soude(essais > 0 ? `Tu as vu tous les cas. « Je tente » : pas encore${fois}. Demain, tu retentes.` : "Tu as vu tous les cas. Demain : « Je tente ».");
+        if (e.enCours) return soude(e.reprise >= 1 ? "La leçon est faite. Demain : les cas, puis « Je tente »." : "La leçon est commencée. Demain, on reprend là où tu en étais.");
+        return soude(essais > 0 ? `« Je tente » : pas encore${fois}. Demain : J’apprends.` : "Demain, on continue.");
+      }
       function renderFinDeSeance() {
         arreterActivite();
         poserVerdict({classe: "is-fete", icone: "", titre: "Séance terminée", score: ""});
         const morceaux = [];
+        // Lot « écrans de la séance » (planche E1) : d'abord ce qui a été
+        // fait — « Aujourd'hui : 46 calculs en 11 minutes ».
+        const fait = texteDuTravail();
+        if (fait) {
+          const resume = document.createElement("p");
+          resume.className = "ck-fin-titre ck-fin-resume";
+          resume.textContent = fait;
+          morceaux.push(resume);
+        }
         const gagnees = state.seance && Array.isArray(state.seance.gagnees) ? state.seance.gagnees : [];
         const large = gagnees.length > FIN_LARGE;
         const retrouves = state.seance && state.seance.retrouves;
@@ -7110,22 +7235,32 @@
           });
           morceaux.push(liste);
         }
+        // « En route » : les étoiles travaillées et pas gagnées, où elles en
+        // sont et ce qui les attend.
+        const enRoute = (state.seance && Array.isArray(state.seance.travail) ? state.seance.travail : [])
+          .filter(cle => !gagnees.includes(cle)).map(cle => ({cle, e: etatEtoile(partsDe(cle).module, partsDe(cle).niveau)}))
+          .filter(({e}) => e && e.etat === "aGagner");
+        if (enRoute.length) {
+          const titre = document.createElement("p");
+          titre.className = "ck-fin-titre";
+          titre.textContent = "En route";
+          morceaux.push(titre);
+          enRoute.forEach(({cle, e}) => morceaux.push(ligneDeFin(dessinEtoile(dessinDe(e), 30), nomDeCle(cle), texteEnRoute(e, (state.seance.essais || {})[cle] || 0), large)));
+        }
+        // Le but du jour : seulement quand il est fait, avec sa coche.
         const but = state.seance && state.seance.but;
-        if (but && but.type === "etoile") {
-          const fait = etatEtoile(but.module, but.niveau).etat === "gagnee";
+        if (butFait(but)) {
           const ligne = document.createElement("div");
           ligne.className = "ck-but";
           const coche = document.createElement("span");
-          coche.className = `ck-coche${fait ? " ok" : ""}`;
+          coche.className = "ck-coche ok";
           coche.setAttribute("aria-hidden", "true");
-          coche.textContent = fait ? "✓" : "";
+          coche.textContent = "✓";
           const texte = document.createElement("span");
           texte.append(document.createTextNode(texteBut(but)));
-          if (fait) {
-            const petit = document.createElement("small");
-            petit.textContent = "C’est fait.";
-            texte.append(petit);
-          }
+          const petit = document.createElement("small");
+          petit.textContent = "C’est fait.";
+          texte.append(petit);
           ligne.append(coche, texte);
           morceaux.push(ligne);
         }

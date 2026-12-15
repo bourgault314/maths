@@ -87,7 +87,8 @@ test("2. la carte à l'ordinateur : les lignes à la hauteur de l'étage le plus
 
 test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ; « Avant : tes N calculs du jour. »", () => {
   const but = corps("texteBut");
-  assert.ok(but.includes("soude(`Aujourd’hui : la ligne ${soudeCourts(but.ligne)}`)"));
+  // (Lot « écrans de la séance », planche E1 : « une étoile de la ligne … », sans case.)
+  assert.ok(but.includes("soude(`Aujourd’hui : une étoile de la ligne ${soudeCourts(but.ligne)}`)"));
   assert.ok(!PAGE.includes("Aujourd’hui : l’étoile"), "plus « l'étoile … »");
   // La soudure des mots courts, jouée.
   const m = PAGE.match(/const soudeCourts = texte => (String\(texte\)\.replace\([^\n]*\));/);
@@ -100,7 +101,7 @@ test("3. l'accueil : « Aujourd'hui : la ligne … », les mots courts soudés ;
   // c'est la carte » : il est sous « Commencer » ; le but du jour au-dessus.)
   const accueil = corps("renderCarte");
   assert.ok(accueil.includes('petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";'));
-  assert.ok(accueil.includes('$("acc-but-texte").textContent = texteBut(s.but);'));
+  assert.ok(accueil.includes('ecrireBut($("acc-but-texte"), s.but);'));
   // (Lot « les retours » : « Avant : tes calculs du jour, 4 minutes environ. » — tests/defi-calcul-lot-retours.test.mjs.)
   // Le but rendu par le moteur porte le nom de la ligne ; un élève neuf (tout
   // gagné du premier coup, la première semaine) n'a aucun calcul du jour.
@@ -186,7 +187,8 @@ test("7. « Séance terminée » en lignes : ✓ Mes calculs du jour (« 9 retro
   // L'ordre : les calculs du jour, les ceintures, les étoiles, le but, les boutons.
   // (Chaque morceau est posé sans condition de plus que la sienne.)
   assert.match(fin, /if \(retrouves && retrouves\.total > 0\) \{\n(?:\s+[^\n]*\n){4}\s+morceaux\.push\(ligneDeFin\(coche, "Mes calculs du jour"/);
-  const ordre = ["Mes calculs du jour", "gagnée`", "étoiles gagnées", "texteBut(but)", "Encore une séance"].map(t => fin.indexOf(t));
+  // (Lot « écrans de la séance » : « En route » avant le but, coché seulement quand il est fait.)
+  const ordre = ["Mes calculs du jour", "gagnée`", "étoiles gagnées", "\"En route\"", "texteBut(but)", "Encore une séance"].map(t => fin.indexOf(t));
   assert.deepEqual([...ordre].sort((a, b) => a - b), ordre);
   assert.ok(ordre.every(i => i > 0));
   // La page compte ce que la séance a retrouvé (un retour réglé, pas raté) et ses ceintures.
@@ -296,9 +298,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261215-7">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261215-7"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261215-7"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261215-8">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261215-8"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261215-8"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
