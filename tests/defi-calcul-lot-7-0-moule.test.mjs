@@ -79,6 +79,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // F10-1, le dénominateur commun de F10-2 et la table de F7 se jouent à étapes
         // — testés à son lot.)
         if (d && (d.seule || calcul.f102 || calcul.module === "F7")) return;
+        // (Lot A « la distributivité, question en bas » : le rectangle de M8 et
+        // la barre partagée de M12-2 se jouent aussi à étapes, une question en
+        // bas à la fois — testé à son lot.)
+        if (d && d.enBas) return;
         if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;

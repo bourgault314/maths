@@ -86,8 +86,8 @@ test("la page recopie la case tapée dans le « ? » du dessin ; cache et VERSIO
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function majMiroirs\(morceaux, status\)/);
   assert.match(page, /majMiroirs\(morceaux, status\);\n\s*(?:majCaseTape\(status\);\n\s*)?ajusterCalcul\(\);/); // (lot « les fractions, une case à la fois » : la case du dessin aussi)
-  assert.match(page, /defi_calcul_core\.js\?v=20261215-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261215-3/);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-correct/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite)$/m);
 });

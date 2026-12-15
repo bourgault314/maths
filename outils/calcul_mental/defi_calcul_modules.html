@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -316,9 +316,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261215-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261215-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261215-1"></script>
+  <script src="./defi_calcul_core.js?v=20261215-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261215-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261215-3"></script>
   <script src="./defi_calcul_retenir.js?v=20261215-1"></script>
   <script>
     (() => {
@@ -5290,7 +5290,9 @@
             question.etape = 0;
             question.essaisEtape = 0;
             question.donnees = [];
-            carte.classList.add("ecrit");
+            // (Lot A « question en bas » : pas de lignes sous le dessin — la
+            // carte garde la mise en page d'un calcul avec son dessin.)
+            if (!etapes.enBas) carte.classList.add("ecrit");
             renderEtapesQuestion(question);
             montrerImage(etapes.dessins[0]);
           } else montrerImage(aide);
@@ -5300,12 +5302,27 @@
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
       function renderEtapesQuestion(question, {revelees = false} = {}) {
         if (question.dessinEtapes.tape) { renderTapeQuestion(question, {revelees}); return; }
+        if (question.dessinEtapes.enBas) { renderEnBasQuestion(question, {revelees}); return; }
         renderEtapes({revelees, etapes: question.dessinEtapes.etapes, etape: question.etape, module: question.calcul.module, niveau: question.calcul.niveau,
           corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte});
         // (Lot « les fractions, une case à la fois », planche 26b : le mur
         // des fractions — une seule question à la fois, en bas, en gros ;
         // ce qui est trouvé reste écrit dans le dessin, pas recopié dessous.)
         $("expression").classList.toggle("dc-une-a-la-fois", Boolean(question.dessinEtapes.seule) && !revelees && question.etape < question.dessinEtapes.etapes.length);
+      }
+      // Lot A « la distributivité, question en bas » (14/12/2026 ; planche 19,
+      // ligne 1, validée par Gwenaël) : M8 et M12-2 « Avec le dessin » — une
+      // seule question en bas, en gros, la question en cours (« 30 × 3 = □ »,
+      // puis « 6 × 3 = □ », puis le calcul) ; le dessin montre le reste. Fait
+      // ou corrigé : le calcul, sa réponse écrite.
+      function renderEnBasQuestion(question, {revelees = false} = {}) {
+        const etapes = question.dessinEtapes.etapes;
+        const calcul = question.calcul;
+        const faite = question.etape >= etapes.length;
+        const etape = revelees || faite ? etapes[etapes.length - 1] : etapes[question.etape];
+        renderExpression(etape.texte);
+        if (!revelees) renderTouches(calcul.module, etape.texte, calcul.niveau);
+        if (revelees || faite) renderInlineAnswer(revelees ? "is-corrected" : "is-correct");
       }
       // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
       // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
@@ -5357,6 +5374,8 @@
         if (!aide) return;
         aide.querySelectorAll(".dc-miroir").forEach(texte => {
           const valeur = morceaux[Number(texte.dataset.case)] || "";
+          // (Lot A « question en bas » : une case du dessin pas encore
+          // tapée reste vide, `data-vide`.)
           texte.textContent = valeur || "?";
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
@@ -5775,7 +5794,7 @@
         if (etapes) {
           question.dessinEtapes = etapes;
           question.etape = etapes.etapes.length;
-          $("question-card").classList.add("ecrit");
+          if (!etapes.enBas) $("question-card").classList.add("ecrit");
           renderEtapesQuestion(question);
         } else renderInlineAnswer("is-correct");
         const image = CORE.imageDe(calcul);
