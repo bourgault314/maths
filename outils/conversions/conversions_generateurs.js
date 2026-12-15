@@ -1162,7 +1162,14 @@
     // réponses « 1 ») :
     //   d1 : vers la petite unité × 10 ou × 100, ou vers la grande × 10 ;
     //   d2 : × 1 000 vers la petite, ou × 10, × 100 vers la grande ;
-    //   d3 : × 100 ou × 1 000 vers la grande, ou « combien de fois ? ».
+    //   d3 : × 100 ou × 1 000, ou « combien de fois ? ».
+    // (14/12/2026, remarque d'un élève relayée par Gwenaël : « 1 000 kg = … t »,
+    // « 100 cL = … L » tombaient 4 fois sur 10 à « Je tente », pour moins
+    // d'une « 1 t = … kg ». La relation se demande d'abord dans son sens,
+    // de la grande unité vers la petite ; l'autre sens (le dernier temps de
+    // la leçon) une fois sur cinq, et une seule fois à « Je tente » (sorte
+    // rare). Diviser pour aller vers la grande unité, c'est « Vers une unité
+    // plus grande ».)
     tirer(rng, degre, i, usage, forme) {
       if (forme === "associer") return questionRelierRelations(degre, rng);
       const vivier = [];
@@ -1172,14 +1179,15 @@
         if (degre === 1 && f === 10n) vivier.push([g, p, "haut"]);
         if (degre === 2 && f === 1000n) vivier.push([g, p, "bas"]);
         if (degre === 2 && f <= 100n) vivier.push([g, p, "haut"]);
-        if (degre === 3 && f >= 100n) vivier.push([g, p, "haut"]);
+        if (degre === 3 && f >= 100n) vivier.push([g, p, "bas"], [g, p, "haut"]);
       });
       const fois = forme === "fois" || (!forme && degre > 1 && rng() < 0.25);
       if (fois) {
         const [g, p] = choisir(rng, RELATIONS_BASES);
         return questionFois(degre, g, p);
       }
-      const [g, p, sens] = choisir(rng, vivier);
+      const haut = rng() < 0.2;
+      const [g, p, sens] = choisir(rng, vivier.filter(([, , s]) => (s === "haut") === haut));
       const ecrit = forme === "phrase" || forme === "nombre" ? forme : choisir(rng, ["nombre", "nombre", "phrase"]);
       const [valeur, de, vers] = sens === "bas" ? [MILLE, g, p] : [facteur(g, p) * MILLE, p, g];
       return questionConversion("P1", degre, ecrit, valeur, de, vers, {
@@ -15437,6 +15445,16 @@
     return tous;
   }
   const UNE_SEULE = {R1: ["regle"]};
+  // (14/12/2026, remarque d'un élève relayée par Gwenaël : dans « Les
+  // relations des bases », « 1 000 kg = … t », « 100 cL = … L » tombaient
+  // 4 fois sur 10 à « Je tente », et une fois sur trois quand un fait
+  // revient. Une étoile par cœur peut régler son tour : `ordre`, les sortes
+  // à tour de rôle ; `une`, les sortes posées une seule fois à « Je tente » ;
+  // `revient`, les sortes à tour de rôle quand un fait revient. L'autre
+  // sens (vers la grande unité) : une fois à « Je tente », une fois sur
+  // cinq quand un fait revient. Diviser, c'est « Vers une unité plus
+  // grande ».)
+  const TOUR_PAR_COEUR = {P1: {ordre: ["petit", "fois", "petit"], une: ["grand"], revient: ["petit", "fois", "petit", "fois", "grand"]}};
   function tenteReperes(etoile, pretes, rng) {
     const n = etoile.questions;
     const normales = pretes.filter(p => !p.rare);
@@ -15549,8 +15567,12 @@
       // la première sorte de la liste — « combien de fois » de P1, 4 sur 10.
       // Les sortes qui n'ont que des questions à choix passent en dernier.)
       const aChoix = p => p.parId.flat().every(x => rangPosable(x) > 0);
-      const tour = normales.filter(p => !aChoix(p)).concat(normales.filter(aChoix));
-      for (let i = 0; plan.length < n - Math.min(rares.length, 1); i += 1) plan.push({p: tour[i % tour.length], tour: Math.floor(i / tour.length)});
+      const reglage = TOUR_PAR_COEUR[etoile.code];
+      const parNom = id => normales.find(p => nom(p) === id);
+      const tour = reglage ? reglage.ordre.map(parNom) : normales.filter(p => !aChoix(p)).concat(normales.filter(aChoix));
+      const unes = reglage ? reglage.une.map(parNom) : [];
+      for (let i = 0; plan.length < n - Math.min(rares.length, 1) - unes.length; i += 1) plan.push({p: tour[i % tour.length], tour: Math.floor(i / tour.length)});
+      unes.forEach(p => plan.push({p, tour: 0}));
       rares.slice(0, 1).forEach(p => plan.push({p, tour: 0}));
     } else {
       [0, 1].forEach(tour => normales.forEach(p => plan.push({p, tour})));
@@ -15616,7 +15638,9 @@
       // (Par cœur : un fait pas encore demandé, dans cette sorte ou, s'il
       // n'en reste pas, dans une autre.)
       if (etoile.parCoeur) {
-        const ordre = [p].concat(p.rare ? [] : normales.filter(x => x !== p));
+        // (Une sorte posée une seule fois ne prend pas la place d'une autre.)
+        const unes = (TOUR_PAR_COEUR[etoile.code] || {une: []}).une;
+        const ordre = [p].concat(p.rare ? [] : normales.filter(x => x !== p && !unes.includes(nom(x))));
         for (let i = 0; i < ordre.length && !choisie; i += 1) { de = ordre[i]; choisie = tirer(de, tour, place, true); }
         if (!choisie) de = p;
       }
@@ -15685,8 +15709,10 @@
         // (Les sortes à tour de rôle d'après la graine : « 1 m = … cm »,
         // puis « combien de fois plus grand », puis l'autre sens.)
         const normales = pretes.filter(p => !p.rare);
-        for (let o = 0; o < normales.length && !trouvees.length; o += 1) {
-          const p = normales[((graine >>> 0) + o) % normales.length];
+        const reglage = TOUR_PAR_COEUR[code];
+        const tour = reglage ? reglage.revient.map(id => normales.find(p => p.ids.join("+") === id)) : normales;
+        for (let o = 0; o < tour.length && !trouvees.length; o += 1) {
+          const p = tour[((graine >>> 0) + o) % tour.length];
           trouvees = p.parId.flat().filter(x => faitsDe(x).includes(fait)).map(x => ({x, p}));
           const seuls = trouvees.filter(t => faitsDe(t.x).length === 1);
           if (seuls.length) trouvees = seuls;
@@ -15789,9 +15815,14 @@
         // La sorte change d'une question à l'autre ; d'abord une question
         // dont aucun fait n'a déjà été demandé.
         let choisie = null;
-        for (let o = 0; o < normales.length && !choisie; o += 1) {
-          const p = normales[(numero + prises.length + o) % normales.length];
+        // (14/12/2026 : le tour réglé de l'étoile, `TOUR_PAR_COEUR` ; une
+        // sorte `une` au plus une fois par retour.)
+        const reglage = TOUR_PAR_COEUR[etoile.code];
+        const tourR = reglage ? reglage.revient.map(id => normales.find(x => x.ids.join("+") === id)) : normales;
+        for (let o = 0; o < tourR.length && !choisie; o += 1) {
+          const p = tourR[(numero + prises.length + o) % tourR.length];
           if (aPart.includes(p)) continue;
+          if (reglage && reglage.une.includes(p.ids.join("+")) && prises.some(y => y.sorteEtoile === p.ids.join("+"))) continue;
           // (07/12 : les repères, dans les six viviers — sinon un repère
           // sans question dans ce vivier ne revenait pas.)
           const liste = p.ids.includes("repere") ? reperesDesViviers(etoile, p) : p.parId.flat();

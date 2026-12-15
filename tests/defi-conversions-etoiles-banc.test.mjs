@@ -52,7 +52,9 @@ const DEVINABLES = new Set(["P2"]);
 // repères », la règle à lire (1 question) et les noms des unités (2) — les
 // 10 questions choisies par Gwenaël le 07/12/2026 ; l'étoile porte sur les
 // repères, qui tombent tous, et ceux-là ne se devinent pas.
-const A_COTE = {R1: ["regle", "nom"]};
+// (14/12/2026 : dans « Les relations des bases », l'autre sens — « 1 000 kg
+// = … t » — n'a plus qu'une question par « Je tente », choix de Gwenaël.)
+const A_COTE = {R1: ["regle", "nom"], P1: ["grand"]};
 
 test("le banc : 200 « Je tente » par étoile — le hasard ne gagne pas, les questions ne reviennent pas trop", () => {
   const bilan = [];
