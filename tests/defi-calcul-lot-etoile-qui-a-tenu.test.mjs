@@ -107,7 +107,13 @@ test("4. la carte : elle brille (une semaine), elle brille en orange (un mois) ;
   const carte = corps("renderCarte");
   assert.ok(carte.includes('bouton.append(tenu ? etoileTenue(30, e.aTenu) : dessinEtoile(dessinDe(e)));'));
   assert.ok(carte.includes('if (tenu === "mois") bouton.classList.add("mois");'));
-  assert.ok(carte.includes('`gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", revient aujourd’hui" : ""}`'));
+  assert.ok(carte.includes('`gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", dans tes calculs du jour" : ""}`'));
+  // La flèche : toute étoile qui a au moins un calcul aujourd'hui ; la ligne
+  // « 28 calculs du jour, sur 7 étoiles ».
+  assert.ok(carte.includes('const revient = !MODE_PROF && e.etat === "gagnee" && duJour.etoiles.has(cleDe(e.module, e.niveau));'));
+  assert.ok(corps("calculsDuJourParEtoile").includes("PARCOURS.tirerCalculsDuJour(parcours, CARTE,"));
+  assert.ok(corps("calculsDuJourParEtoile").includes("calculs += q.premier ? PARCOURS.SEUILS.retour.premierCalculs : 1;"));
+  assert.ok(carte.includes('$("carte-reviennent").textContent = reviennent ? texteDuJour(duJour.calculs, reviennent) : "";'));
   assert.ok(!PAGE.includes("cocheTenue"), "plus de coche (planche T-3)");
   const brille = corps("etoileTenue");
   assert.ok(brille.includes("for (let i = 0; i < 8; i += 1)"), "huit rayons");

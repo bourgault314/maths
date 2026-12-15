@@ -225,7 +225,7 @@ test("la page : le nom de l'étoile, le pareil, le bilan, la carte, le panneau, 
   assert.match(PAGE, /si tu veux, un autre paquet/);
   assert.match(PAGE, /il revient demain/);
   assert.match(PAGE, /id="carte-reviennent"/);
-  assert.match(PAGE, /étoiles reviennent aujourd’hui/);
+  assert.match(PAGE, /calcul\$\{calculs > 1 \? "s" : ""\} du jour, sur \$\{etoiles\} étoile/); // (lot « l’étoile qui a tenu » : « 28 calculs du jour, sur 7 étoiles »)
   assert.match(PAGE, /Avant : tes calculs du jour, \$\{m\} minute/);
   assert.match(PAGE, /Elle revient ", date, ", dans tes calculs du jour\./);
   assert.match(PAGE, /id="essai-bandeau"/);
@@ -234,7 +234,7 @@ test("la page : le nom de l'étoile, le pareil, le bilan, la carte, le panneau, 
   assert.match(PAGE, /PARCOURS\.appliquerAutre\(/);
   // La flèche bleue sur l'étoile qui revient (Gwenaël, 07/12 : l'élève arrive sur la carte) ; pas de point sur les onglets.
   assert.match(PAGE, /function flecheDuRetour\(\)/);
-  assert.match(PAGE, /const revient = !MODE_PROF && e\.etat === "gagnee" && revientAujourdhui\(e\.module, e\.niveau\);/);
+  assert.match(PAGE, /const revient = !MODE_PROF && e\.etat === "gagnee" && duJour\.etoiles\.has\(cleDe\(e\.module, e\.niveau\)\);/); // (lot « l’étoile qui a tenu » : toute étoile qui a un calcul aujourd’hui)
   assert.match(CSS, /\.ck-revient \{/);
   assert.doesNotMatch(PAGE, /ce-point|ck-point-onglet/);
   assert.match(CSS, /\.dc-nom-etoile \{/);

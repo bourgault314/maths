@@ -2407,7 +2407,7 @@
         const m = Math.min(moitie, minutesDuPaquet(points));
         return soude(`Avant : tes calculs du jour, ${m} minute${m > 1 ? "s" : ""} environ.`);
       };
-      const texteReviennent = n => soude(n > 1 ? `${n} étoiles reviennent aujourd’hui` : "1 étoile revient aujourd’hui");
+      const texteDuJour = (calculs, etoiles) => soude(`${calculs} calcul${calculs > 1 ? "s" : ""} du jour, sur ${etoiles} étoile${etoiles > 1 ? "s" : ""}`);
       const soudeCourts = texte => String(texte).replace(/ (?=\S{1,2}(?: |$))/g, "\u00a0");
       // Lot « écrans de la séance » (15/12/2026, planche E1 validée par
       // Gwenaël) : « Aujourd'hui : une étoile de la ligne … », une phrase
@@ -2511,6 +2511,7 @@
         const s = etatDuJour();
         const suite = s.continuer;
         const vise = suite.type === "etoile" ? cleDe(suite.module, suite.niveau) : "";
+        const duJour = calculsDuJourParEtoile(suite);
         // Les étages : la ceinture de chacun et son compte (lot P1, planche
         // P1-1 A : « gagnée », sinon « 17/33 » ; tout est ouvert).
         // Lot 5e-A (choix A de Gwenaël, 02/12, planche des onglets) : plus de
@@ -2595,9 +2596,9 @@
             // Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
             // une petite flèche bleue sur l'étoile qui revient aujourd'hui (ou
             // en retard) ; elle part dès que son calcul est fait.
-            const revient = !MODE_PROF && e.etat === "gagnee" && revientAujourdhui(e.module, e.niveau);
+            const revient = !MODE_PROF && e.etat === "gagnee" && duJour.etoiles.has(cleDe(e.module, e.niveau));
             if (revient) bouton.append(flecheDuRetour());
-            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? `gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", revient aujourd’hui" : ""}` : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
+            bouton.setAttribute("aria-label", `${nomDeCle(e.cle)} : ${e.etat === "gagnee" ? `gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", dans tes calculs du jour" : ""}` : e.etat === "fermee" ? "fermée" : partie ? "partie, à regagner" : "à gagner"}`);
             bouton.addEventListener("click", () => ouvrirPanneau(e.module, e.niveau, bouton));
             cases.append(bouton);
           });
@@ -2617,9 +2618,13 @@
         // le temps, « Continuer » reste — il mène à « Séance terminée ».)
         const fin = suite.type === "rien" && !(s.ouverte && suite.tempsFini);
         bouton.hidden = fin;
-        const reviennent = !MODE_PROF && !fin && suite.type === "paquet" ? s.reviennent || 0 : 0;
+        // (Lot « l'étoile qui a tenu », 15/12/2026 : un élève voyait UNE
+        // flèche et jouait 30 calculs — la ligne dit maintenant combien de
+        // calculs, sur combien d'étoiles, et chacune de ces étoiles a sa
+        // flèche.)
+        const reviennent = !MODE_PROF && !fin && suite.type === "paquet" ? duJour.etoiles.size : 0;
         $("carte-reviennent").hidden = !reviennent;
-        $("carte-reviennent").textContent = reviennent ? texteReviennent(reviennent) : "";
+        $("carte-reviennent").textContent = reviennent ? texteDuJour(duJour.calculs, reviennent) : "";
         $("carte-tout").hidden = !fin || !suite.toutGagne;
         $("carte-tout").textContent = fin && suite.toutGagne ? soude(`Tout est gagné. ${texteRetour(suite.prochainRetour)}`) : "";
         if (!fin) {
@@ -2837,10 +2842,22 @@
         $("panneau-fermer").focus?.({preventScroll: true});
       }
       // L'étoile revient aujourd'hui : son échéance est passée ou tombe ce jour.
-      function revientAujourdhui(id, n) {
-        const ligne = parcours.modules && parcours.modules[id];
-        const echeance = ligne && Array.isArray(ligne.e) ? ligne.e[n - 1] : null;
-        return Boolean(echeance) && echeance <= jourCourant();
+      // Les calculs du jour qui restent à jouer, étoile par étoile (lot
+      // « l'étoile qui a tenu », 15/12/2026, proposition faite à Gwenaël :
+      // la flèche bleue sur TOUTE étoile qui a au moins un calcul
+      // aujourd'hui — avant, seulement celles dont le calcul qui compte
+      // revenait, et un paquet de 30 calculs pouvait n'en montrer qu'une).
+      // Le premier retour d'une étoile apprise compte 3 calculs. Rien quand
+      // « Continuer » ne propose plus le paquet.
+      function calculsDuJourParEtoile(suite) {
+        const etoiles = new Set();
+        let calculs = 0;
+        if (MODE_PROF || !suite || suite.type !== "paquet") return {etoiles, calculs};
+        PARCOURS.tirerCalculsDuJour(parcours, CARTE, {aujourdhui: jourCourant(), palier: palierRegle()}).forEach(q => {
+          etoiles.add(cleDe(q.module, q.niveau));
+          calculs += q.premier ? PARCOURS.SEUILS.retour.premierCalculs : 1;
+        });
+        return {etoiles, calculs};
       }
       // La flèche du retour (planche R-1) : un rond bleu, une flèche qui tourne.
       // Lot « l'étoile qui a tenu » (15/12/2026, planche T-3, B « trois
@@ -3833,7 +3850,7 @@
         try {
           const lu = JSON.parse(stockageSession().getItem(CLE_RETROUVES) || "null");
           const s = parcours.seance || {};
-          if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return {justes: 0, total: 0, tenues: 0};
+          if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return {justes: 0, total: 0};
           const total = Math.max(0, Math.floor(Number(lu.total)) || 0);
           const justes = Math.min(total, Math.max(0, Math.floor(Number(lu.justes)) || 0));
           // (Lot « l'étoile qui a tenu » : les étoiles retrouvées une semaine
@@ -5237,7 +5254,8 @@
       // de chaque étoile). Une étoile dont le 2e calcul attendait (la page
       // fermée entre les deux, G2) vient en tête, marquée : son calcul est
       // le 2e.
-      function lancerCalculsDuJour({plafond = false} = {}) {
+      function lancerCalculsDuJour(options) {
+        const plafond = Boolean(options && options.plafond);
         const aujourdhui = jourCourant();
         assurerSeance();
         parcours = PARCOURS.commencerPaquet(parcours, CARTE, {aujourdhui, palier: palierRegle()});
@@ -6499,10 +6517,10 @@
         sauverParcours();
         const m = suivi.mouvement || {};
         if (m.regle && !m.perime && state.seance) {
-          const r = state.seance.retrouves || (state.seance.retrouves = {justes: 0, total: 0, tenues: 0});
+          const r = state.seance.retrouves || (state.seance.retrouves = {justes: 0, total: 0});
+          if (m.tenu > 0) r.tenues = (r.tenues || 0) + 1;
           r.total += 1;
           if (!m.rate) r.justes += 1;
-          if (m.tenu > 0) r.tenues = (r.tenues || 0) + 1;
           garderRetrouves(r);
         }
         if (m.perdue && !serie.perdues.some(e => e.module === m.module && e.niveau === m.niveau)) serie.perdues.push({module: m.module, niveau: m.niveau});

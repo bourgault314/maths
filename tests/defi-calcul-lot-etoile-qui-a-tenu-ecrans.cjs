@@ -141,8 +141,12 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       const cases = await p.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case[data-cle]")].map(c => ({cle: c.dataset.cle, coche: Boolean(c.querySelector(".ck-etoile-tenue")), mois: c.classList.contains("mois"), revient: Boolean(c.querySelector(".ck-revient")), aria: c.getAttribute("aria-label")})));
       assert.deepEqual(cases.filter(c => c.coche).map(c => c.cle).sort(), TENUES.slice().sort(), "les 3 qui ont tenu brillent, seulement");
-      for (const c of cases.filter(c => c.coche)) { assert.match(c.aria, /: gagnée, a tenu une semaine$/); assert.equal(c.mois, false, "une semaine : pas encore orange"); }
+      for (const c of cases.filter(c => c.coche)) { assert.match(c.aria, /: gagnée, a tenu une semaine(, dans tes calculs du jour)?$/); assert.equal(c.mois, false, "une semaine : pas encore orange"); }
       for (const c of cases.filter(c => DUES.includes(c.cle))) assert.equal(c.revient && !c.coche, true, `${c.cle} revient aujourd'hui, sans rayons`);
+      // (La flèche : toute étoile qui a au moins un calcul aujourd'hui — les
+      // 8 qui reviennent, et les 3 qui ont tenu, pour leurs autres calculs.)
+      assert.deepEqual(cases.filter(c => c.revient).map(c => c.cle).sort(), DUES.concat(TENUES).filter(cle => cases.some(c => c.cle === cle)).sort(), "une flèche sur chaque étoile des calculs du jour");
+      assert.match(await texte(p, "#carte-reviennent"), /^\d+ calculs du jour, sur 11 étoiles$/);
       const dans = await p.evaluate(cle => { const c = document.querySelector(`.ck-case[data-cle="${cle}"]`); const a = c.getBoundingClientRect(); const b = c.querySelector(".ck-etoile-tenue").getBoundingClientRect(); return b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom; }, TENUES[0]);
       assert.ok(dans, "les rayons tiennent dans la case");
       await photo(p, `carte-${appareil}`);
