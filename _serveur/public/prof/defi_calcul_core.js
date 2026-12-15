@@ -11687,6 +11687,41 @@
       for (const d of autres) if (reserve.length < 3 && largeur([...reserve, d]) <= 360) reserve.push(d);
       reserve.sort((p, q) => p - q);
     }
+    // Lot « aides validées » (A-3, 15/12/2026, planche A-3 ; idée de Gwenaël
+    // du 07/12) : en 6e, une somme de fractions de dénominateurs différents
+    // (« 2/3 + 1/2 = □/6 ») — quand une fraction est toute coupée, le calcul
+    // s'écrit avec elle (« 2/3 + 1/2 = 4/6 + 1/2 ») et son « × 2 » en haut et
+    // en bas se dessine ; à la fin, le calcul devient « 4/6 + 3/6 = □/6 »,
+    // avec, dessous, « 2/3 = 4/6 (× 2)   1/2 = 3/6 (× 3) ».
+    let ecritures = null;
+    if (calcul.module === "F10" && milieu && lu.cotes[cote].length === 1 && cote === 1 && i === 0
+      && plein[0].length >= 2 && plein[0].every(t => t.s > 0 && t.d > 1) && etapes.every(e => e.geste === "poser" || e.geste === "couper")) {
+      const T = caseT.d;
+      const termes = plein[0];
+      // La dernière coupe de chaque terme : ses bandes sont les premières
+      // places, dans l'ordre des termes.
+      let debut = 0;
+      const fins = termes.map(t => {
+        const fin = debut + t.n * T / t.d;
+        let apres = -1;
+        etapes.forEach((e, k) => { if (e.geste === "couper" && e.piece >= debut && e.piece < fin) apres = k + 1; });
+        debut = fin;
+        return apres;
+      });
+      const convertis = new Set();
+      const liste = [];
+      termes.forEach((t, k) => {
+        if (t.d === T || fins[k] < 0) return;
+        convertis.add(k);
+        if (fins[k] >= etapes.length) return;
+        const cote1 = termes.map((u, j) => (convertis.has(j) ? Object.assign({}, u, {n: u.n * T / u.d, d: T}) : u));
+        liste.push(Object.freeze({apres: fins[k], texte: `${ecrireCote(termes)} = ${ecrireCote(cote1)}`,
+          fois: Object.freeze({k: T / t.d, gauche: Object.freeze([t.n, t.d]), droite: Object.freeze([t.n * T / t.d, T])})}));
+      });
+      const lignes = termes.filter(t => t.d !== T).map(t => `${ecrireTermeF(t)} = ${t.n * T / t.d}/${T} (× ${T / t.d})`);
+      ecritures = Object.freeze({liste: Object.freeze(liste),
+        fin: Object.freeze({texte: `${ecrireCote(milieu)} = ${calcul.texte.split(" = ")[1]}`, ligne: Object.freeze(lignes)})});
+    }
     const plein1 = ecrireFractionPleine(lu, r);
     const [gauche, droite] = plein1.split(" = ");
     const fini = milieu ? `${cote === 1 ? gauche : droite} = ${ecrireCote(milieu)} = ${cote === 1 ? droite : gauche}` : plein1;
@@ -11697,7 +11732,8 @@
       etapes: Object.freeze(etapes.map(e => Object.freeze(Object.assign({}, e, {consigne: fr(e.consigne)}, e.parmi ? {parmi: Object.freeze(e.parmi.slice())} : {})))),
       reserve: Object.freeze(reserve),
       consigne: fr(etapes[0].consigne), refus: null,
-      traces: Object.freeze([Object.freeze({apres: etapes.length, attente: `${texte} = …`, texte: fini})])
+      traces: Object.freeze([Object.freeze({apres: etapes.length, attente: `${texte} = …`, texte: fini})]),
+      ...(ecritures ? {ecritures} : {})
     });
   }
 
@@ -17605,6 +17641,95 @@
       apres: [{texte: `${f(R)} ${nom} = ${f(R)} ÷ ${f(p)} = ?`, ton: "fort"}, {texte: `Contrôle : ${f(a)}, c’est moins que 1, donc plus petit que ${f(k)}.`, ton: "controle"}]};
   }
   const d112 = dansVivier(D112_VIVIER, "D11-2");
+
+  // Lot « aides validées » (A-1, 15/12/2026 ; planche A-1, idée de Gwenaël du
+  // 06/12, choix du 15/12) : « Avec le dessin » des décimaux qui se
+  // multiplient s'écrit en ligne, ÉTAPE PAR ÉTAPE, et l'élève tape DANS le
+  // dessin, comme les escaliers :
+  //   D11-1 « 0,3 × 7 = 3 dixièmes × 7 », « = □ dixièmes » (21), puis
+  //         « = 21 dixièmes », « = □ » (2,1) ;
+  //   D11-2 « 200 × 0,3 = 200 × 3 × 0,1 », « = □ × 0,1 » (600), puis
+  //         « = 600 × 0,1 » souligné « 600 dixièmes », « = □ » (60) ;
+  //   D12-1 « 0,3 × 0,4 = 3 × 4 × 0,1 × 0,1 », « = □ × 0,01 » (12), puis
+  //         « = 12 × 0,01 » souligné « 12 centièmes », « = □ » (0,12).
+  // La phrase du haut (« 0,3, c’est 3 dixièmes. ») s'efface à la 2e étape ;
+  // en bas, seulement le calcul de départ, en petit. Les entiers en bleu,
+  // les 0,1 en orange. Avant : le tableau des rangs (D11-1), le tableau à
+  // flèches « 600 dixièmes = 600 ÷ 10 » (D11-2), le carré de 100 (D12-1,
+  // qui reste dans « On te montre »).
+  const UNITE_DEC = Object.freeze({1: "0,1", 2: "0,01", 3: "0,001"});
+  function decEnLigne(calcul) {
+    if (!calcul || !calcul.donnees) return null;
+    const d = calcul.donnees;
+    const T = (t, c = "") => Object.freeze(c ? {t, c} : {t});
+    if (calcul.module === "D11" && (calcul.forme === "produit" || calcul.forme === "produit-gauche") && Number.isFinite(d.N) && Number.isFinite(d.k)) {
+      const gauche = calcul.forme === "produit-gauche";
+      const {a, k, N, R, rang} = d;
+      const nom = NOMS_DEC[rang];
+      const depart = gauche ? `${f(k)} × ${f(a)}` : `${f(a)} × ${f(k)}`;
+      if (calcul.niveau === 2 || k >= 10) {
+        // D11-2 : on sort le × 0,1 (ou × 0,01).
+        const u = UNITE_DEC[rang];
+        const entiers = gauche ? [T(f(k), "bleu"), T(" × "), T(f(N), "bleu")] : [T(f(N), "bleu"), T(" × "), T(f(k), "bleu")];
+        return {
+          consigne: [`${f(a)} = ${f(N)} × ${u} : je sors le × ${u}.`],
+          depart, suite: [...entiers, T(" × "), T(u, "orange")],
+          etape1: {texte: gauche ? `${f(k)} × ${f(N)} = ${CASE}` : `${f(N)} × ${f(k)} = ${CASE}`, reponse: R, apres: [T(" × "), T(u, "orange")], sous: `${f(R)} ${nom}`}
+        };
+      }
+      // D11-1 : on compte dans le rang.
+      return {
+        consigne: [`${f(a)}, c’est ${f(N)} ${nom}.`],
+        depart, suite: gauche ? [T(f(k)), T(" × "), T(`${f(N)} ${nom}`, "bleu")] : [T(`${f(N)} ${nom}`, "bleu"), T(" × "), T(f(k))],
+        etape1: {texte: gauche ? `${f(k)} × ${f(N)} = ${CASE}` : `${f(N)} × ${f(k)} = ${CASE}`, reponse: R, apres: [T(` ${nom}`, "bleu")], nom}
+      };
+    }
+    if (calcul.module === "D12" && Number.isFinite(d.A) && Number.isFinite(d.B)) {
+      const {a, b, A, B, P, rang} = d;
+      const da = decimalesDe(a);
+      const db = decimalesDe(b);
+      const ua = UNITE_DEC[da];
+      const ub = UNITE_DEC[db];
+      const u = UNITE_DEC[rang];
+      if (!ua || !ub || !u) return null;
+      const lesUnites = ua === ub ? `les ${ua}` : `les ${ua} et ${ub}`;
+      return {
+        consigne: [`${f(a)} = ${f(A)} × ${ua} et ${f(b)} = ${f(B)} × ${ub}.`, `Les entiers ensemble, ${lesUnites} ensemble.`],
+        depart: `${f(a)} × ${f(b)}`,
+        suite: [T(f(A), "bleu"), T(" × "), T(f(B), "bleu"), T(" × "), T(ua, "orange"), T(" × "), T(ub, "orange")],
+        etape1: {texte: `${f(A)} × ${f(B)} = ${CASE}`, reponse: P, apres: [T(" × "), T(u, "orange")], sous: `${f(P)} ${NOMS_DEC[rang]}`},
+        petit: true
+      };
+    }
+    return null;
+  }
+  function decEtapesDessin(calcul) {
+    const plan = decEnLigne(calcul);
+    if (!plan) return null;
+    const {etape1} = plan;
+    const etapes = Object.freeze([
+      Object.freeze({texte: etape1.texte, reponse: etape1.reponse}),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse})
+    ]);
+    if (!unePlaceParEtape(etapes)) return null;
+    // Les lignes : la première (« 0,3 × 7 = 3 dixièmes × 7 »), puis
+    // « = □ dixièmes », puis « = □ ». `k` : les étapes trouvées ; `donne` :
+    // l'étape écrite après deux fautes (sans vert).
+    const image = (k, donne = -1, revele = false) => {
+      const valeur1 = revele || k >= 1;
+      const ton1 = revele || donne === 0 ? "" : "vert";
+      const ligne1 = valeur1
+        ? [Object.freeze({t: f(etape1.reponse), c: ton1, sous: etape1.sous || ""}), ...etape1.apres.map(m => (etape1.sous ? Object.freeze(Object.assign({}, m, {dans: true})) : m))]
+        : [Object.freeze({ici: true}), ...etape1.apres];
+      const lignes = [{gauche: plan.depart, droite: plan.suite}, {droite: ligne1}];
+      if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? Object.freeze({t: f(calcul.reponse), c: revele || donne === 1 ? "" : "vert"}) : Object.freeze({ici: true})]});
+      return Object.freeze({outil: "decimaux-en-ligne", consigne: k === 0 && !revele ? plan.consigne : [], lignes: Object.freeze(lignes.map(l => Object.freeze(l))), petit: Boolean(plan.petit)});
+    };
+    const dessins = Object.freeze([0, 1, 2].map(k => aTaper(image(k))));
+    const premier = Object.freeze([0, 1, 2].map(k => aTaper(image(k, k - 1))));
+    const revele = image(2, -1, true);
+    return Object.freeze({etapes, dessins, premier, revele, corrige: revele, tape: true});
+  }
   // (Les familles, comme D11-1 : les deux premières ont la même écriture.)
   const d112Famille = c => (c.forme === "produit" ? "autre-sens" : c.donnees.rang === 2 ? "dizaines-centiemes" : "centaines-dixiemes");
   D11.niveaux.push({
@@ -18273,8 +18398,10 @@
     ].map(e => Object.freeze(e));
     return Object.freeze({
       etapes: Object.freeze(etapes),
-      dessins: Object.freeze([mur({etape: 0}), mur({etape: 1}), bande(false), bande(true)]),
-      premier: Object.freeze([mur({etape: 0}), mur({etape: 1, donne: true}), bande(false)]),
+      // (Lot « aides validées », A-3 : à la 2e question, la 1re égalité avec
+      // son « × » en haut et en bas.)
+      dessins: Object.freeze([mur({etape: 0}), mur({etape: 1, fois: true}), bande(false), bande(true)]),
+      premier: Object.freeze([mur({etape: 0}), mur({etape: 1, donne: true, fois: true}), bande(false)]),
       revele: bande(true),
       seule: true
     });
@@ -37016,7 +37143,7 @@
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
     exposantDabord: sciExposantDabord,
-    dessinAEtapesDe: calcul => (calcul ? pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? decEtapesDessin(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

@@ -1363,6 +1363,7 @@
     const id = `dc-tf-${compteurTableaux}`;
     let s = `<svg class="dc-tableau" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${decrireTableau(o, plan)}">`
       + `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0755b8"/></marker></defs>`;
+    let ordreBas = 0;
     plan.colonnes.forEach(rang => {
       const nom = RANGS[rang];
       const coupure = nom.indexOf(" de ");
@@ -1392,7 +1393,12 @@
       s += zero
         ? `<rect x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
         : `<rect x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
-      if (chiffreBas) s += `<text x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
+      // Lot « aides validées » (A-2, 15/12/2026, idée de Gwenaël du 07/12) :
+      // dans l'aide (pas dans J'écris, où l'on tape autre chose), chaque « ? »
+      // du bas porte son rang, de gauche à droite — la page y écrit les
+      // chiffres tapés, au fur et à mesure (la virgule ne prend pas de case).
+      const aRemplir = cherche && !Array.isArray(o.trouves) ? ` class="dc-tf-a-remplir" data-ordre="${ordreBas++}"` : "";
+      if (chiffreBas) s += `<text${aRemplir} x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
     });
     // La virgule, fixe, au même endroit dans les deux rangées.
     if (plan.colonnes.includes(-1)) {
@@ -4523,7 +4529,7 @@
   // consigne), reserve, traces, surFini}. Au clavier : Entrée ou Espace font
   // le geste attendu.
   function bandesManip(zone, options) {
-    const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, sansReponse = false} = options;
+    const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, sansReponse = false, ecritures = null, surEcriture = null} = options;
     let jeu = bandesDepart(depart);
     const etat = {refus: 0, premier: true};
     const suivi = suiviRefus();
@@ -4543,8 +4549,26 @@
     trace.setAttribute("role", "status");
     trace.setAttribute("aria-live", "polite");
     const annonce = zoneAnnonce();
-    bloc.append(consigne, scene, trace, annonce);
+    // Lot « aides validées » (A-3) : le « × 2 » de la fraction qu'on vient
+    // de couper, au-dessus de la consigne ; le calcul réécrit (la page le
+    // pose dans la carte du calcul, `surEcriture`).
+    const fois = document.createElement("div");
+    fois.className = "dc-bandes-fois";
+    fois.hidden = true;
+    bloc.append(fois, consigne, scene, trace, annonce);
     zone.replaceChildren(bloc);
+    let ecritureVue = "";
+    function majEcriture() {
+      if (!ecritures) return;
+      const vue = jeu.fini ? null : [...ecritures.liste].reverse().find(e => jeu.etape >= e.apres) || null;
+      fois.hidden = !vue;
+      fois.innerHTML = vue ? foisFraction({op: "×", k: vue.fois.k, gauche: vue.fois.gauche, droite: vue.fois.droite, cache: null, montre: true, trouve: true, haut: true, bas: true, trouveHaut: true, trouveBas: true}) : "";
+      const texte = jeu.fini ? ecritures.fin.texte : vue ? vue.texte : "";
+      if (texte !== ecritureVue) {
+        ecritureVue = texte;
+        if (texte && typeof surEcriture === "function") surEcriture(texte, jeu.fini);
+      }
+    }
 
     const attendue = () => etapes[jeu.etape] || null;
     function cible() {
@@ -4574,7 +4598,14 @@
         ecrireTexte(b, traces[traces.length - 1].texte);
         pilules.push(b);
       }
+      if (jeu.fini && ecritures && ecritures.fin.ligne.length) {
+        const ligne = document.createElement("span");
+        ligne.className = "dc-bandes-ligne";
+        ligne.append(...ecritures.fin.ligne.map(t => ecrireTexte(document.createElement("span"), t)));
+        pilules.push(ligne);
+      }
       trace.replaceChildren(...pilules);
+      majEcriture();
     }
     function leverRefus() {
       clearTimeout(etat.refus);
@@ -5193,6 +5224,66 @@
     : o.fini || (Number.isInteger(o.trouves) && o.trouves > cache) ? (cache === o.donne ? "donne" : "trouve") : "cherche");
   const chaineCouleur = etat => (etat === "trouve" ? FQ.vert : etat === "cherche" ? FQ.bleu : FQ.encre);
   const chaineLu = (o, v, cache) => (chaineEtat(o, cache) === "cherche" ? "?" : String(v));
+  // Lot « aides validées » (A-1, 15/12/2026, planche A-1) : les décimaux
+  // qui se multiplient, en ligne, étape par étape — « 0,3 × 7 = 3 dixièmes
+  // × 7 », « = □ dixièmes », puis « = □ ». Le « = » des lignes d'après sous
+  // celui de la première ; l'élève tape dans la case (`ici`) ; ce qu'il a
+  // trouvé reste écrit, en vert ; « 600 × 0,1 » souligné, « 600 dixièmes »
+  // dessous. Les entiers en bleu, les 0,1 en orange.
+  //   o : {outil: "decimaux-en-ligne", consigne [lignes], lignes [{gauche,
+  //        droite: [{t, c, sous, dans} | {ici}]}], petit, tape}
+  const DEC_LIGNE = Object.freeze({encre: "#143451", bleu: "#0755b8", orange: "#c86a12", vert: "#147447", gris: "#5a6b7a"});
+  // (Le texte est en gras : un peu plus large que chaineLargeur ne le compte.)
+  const decLargeur = (texte, taille) => Array.from(String(texte)).reduce((x, ch) => x + (/\s/.test(ch) ? .3 : /[×÷+−=]/.test(ch) ? .66 : /[,’:.]/.test(ch) ? .3 : /\d/.test(ch) ? .64 : /[mw]/.test(ch) ? .9 : /[ilj]/.test(ch) ? .3 : .6) * taille, 0);
+  function decimauxEnLigne(o) {
+    const taille = o.petit ? 20 : 22;
+    const marge = 8;
+    const caseL = 48;
+    const larg = m => (m.ici ? caseL + 4 : decLargeur(m.t, taille));
+    const consigne = Array.isArray(o.consigne) ? o.consigne : [];
+    const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4;
+    const egalL = decLargeur("= ", taille);
+    const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + larg(m), 0));
+    const W = Math.ceil(Math.max(...largeurs, ...consigne.map(t => decLargeur(t, 15) + 4)) + 2 * marge);
+    const xEgal = marge + gaucheL;
+    let y = 4;
+    let s = "";
+    consigne.forEach(t => {
+      y += 20;
+      s += `<text x="${(W / 2).toFixed(1)}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="${DEC_LIGNE.vert}">${alEchapper(t)}</text>`;
+    });
+    if (consigne.length) y += 8;
+    o.lignes.forEach((l, i) => {
+      const haut = y;
+      const base = haut + 30;
+      if (l.gauche) s += `<text x="${marge}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.encre}">${alEchapper(l.gauche)}</text>`;
+      s += `<text x="${xEgal.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.encre}">=</text>`;
+      let x = xEgal + egalL;
+      let souligne = null;
+      l.droite.forEach(m => {
+        const w = larg(m);
+        if (m.ici) {
+          s += o.tape ? caseATaper(x + 2, haut + 4, caseL, 36, taille)
+            : `<text x="${(x + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">?</text>`;
+        } else {
+          s += `<text x="${x.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[m.c] || DEC_LIGNE.encre}" xml:space="preserve">${alEchapper(m.t)}</text>`;
+        }
+        if (m.sous) souligne = {de: x, a: x + w, texte: m.sous};
+        else if (m.dans && souligne) souligne.a = x + w;
+        x += w;
+      });
+      y = haut + 40;
+      if (souligne) {
+        s += `<line x1="${souligne.de.toFixed(1)}" y1="${base + 6}" x2="${souligne.a.toFixed(1)}" y2="${base + 6}" stroke="${DEC_LIGNE.gris}" stroke-width="1.5"/>`
+          + `<text x="${souligne.de.toFixed(1)}" y="${base + 24}" font-size="14" font-weight="600" fill="${DEC_LIGNE.gris}">${alEchapper(souligne.texte)}</text>`;
+        y += 16;
+      }
+      if (i === o.lignes.length - 1) y += 2;
+    });
+    const H = Math.ceil(y + 4);
+    const dit = o.lignes.map(l => `${l.gauche ? `${l.gauche} ` : ""}= ${l.droite.map(m => (m.ici ? "une case à remplir" : m.t)).join("")}`).join(", ");
+    return `<svg class="dc-decimaux-en-ligne" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
+  }
   function chaineLargeur(texte, taille) {
     return Array.from(String(texte)).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
   }
@@ -6910,6 +7001,26 @@
     const bord = (n, d) => x0 + L * n / d / a;
     s += `<line x1="${bord(o.haut.n, o.haut.d).toFixed(2)}" y1="4" x2="${bord(o.haut.n, o.haut.d).toFixed(2)}" y2="${ys[1] + h + 4}" stroke="${orange}" stroke-width="3" stroke-dasharray="6 4"/>`;
     if (second) s += `<line x1="${bord(o.bas.n, o.bas.d).toFixed(2)}" y1="${ys[1] - 4}" x2="${bord(o.bas.n, o.bas.d).toFixed(2)}" y2="${ys[2] + h + 4}" stroke="${vert}" stroke-width="3" stroke-dasharray="6 4"/>`;
+    // Lot « aides validées » (A-3, 15/12/2026, planche A-3) : la première
+    // égalité trouvée (« 1/2 = 3/6 ») s'écrit sous le mur avec son « × 3 »
+    // en haut et en bas — « même nombre en haut et en bas » ; la question
+    // suivante est en bas, dans la carte du calcul.
+    if (o.fois && second) {
+      const k = o.D / o.haut.d;
+      const fois = foisFraction({op: "×", k, gauche: [o.haut.n, o.haut.d], droite: [o.haut.N, o.D], cache: null, montre: true,
+        trouve: !o.donne, haut: true, bas: true, trouveHaut: !o.donne, trouveBas: !o.donne});
+      const hf = 132;
+      const wf = Math.round(hf * Number(/viewBox="0 0 ([\d.]+) 228"/.exec(fois)[1]) / 228);
+      const yf = ys[2] + h + 8;
+      const xf = 40;
+      s += fois.replace("<svg ", `<svg x="${xf}" y="${yf}" width="${wf}" height="${hf}" `);
+      const xt = xf + wf + 24;
+      ["même nombre", "en haut", "et en bas"].forEach((t, i) => {
+        s += `<text x="${xt}" y="${yf + hf / 2 - 18 + i * 24}" font-size="19" font-weight="700" fill="#5a6b7a">${t}</text>`;
+      });
+      const aria = `Le mur des fractions : les ${NOMS_RANGS[o.haut.d] || ""}, les ${NOMS_RANGS[o.D] || ""}, les ${NOMS_RANGS[o.bas.d] || ""}. ${nomFraction(o.haut.n, o.haut.d)} égale ${nomFraction(o.haut.N, o.D)} : fois ${k} en haut et en bas. Combien de ${NOMS_RANGS[o.D] || ""} dans ${nomFraction(o.bas.n, o.bas.d)} ?`;
+      return `<svg class="dc-mur" viewBox="0 0 ${W} ${yf + hf + 4}" role="img" aria-label="${aria}">${s}</svg>`;
+    }
     // L'égalité sous le mur : la fraction, « = », puis la case (qui recopie
     // ce qui est tapé) ou le nombre trouvé.
     const yb = ys[2] + h + 42;
@@ -9159,6 +9270,7 @@
   function dessinerImage(image) {
     if (!image) return "";
     if (image.outil === "avec-lignes") return avecLignes(image);
+    if (image.outil === "decimaux-en-ligne") return decimauxEnLigne(image);
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)
     // (Lot 5e-C2a : les équations — la barre, les deux côtés, SPLAT!)
     // (Lot 4e-A2 : les fractions × et ÷ — la chaîne barrée.)

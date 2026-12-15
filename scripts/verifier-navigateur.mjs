@@ -255,6 +255,9 @@ export const RECETTES = [
   // à deux opérations, Regrouper 2 et 5, deux opérations sur les fractions (on tape dans le dessin), notation
   // scientifique (l'exposant d'abord), Sortir un carré ; dessins lisibles (N1-2, L3-1) ; « Je ne sais pas » au milieu.
   { fichier: "tests/defi-calcul-lot-dernieres-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « aides validées » de Défi calcul (15/12/2026, planches A-1 à A-3) : × 0,1 tapé dans le dessin (D11-1, D11-2,
+  // D12-1), les « ? » du tableau à flèches qui se remplissent (X4-2), le « × » sous le mur et les bandes de 6e (F10-1).
+  { fichier: "tests/defi-calcul-aides-validees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
