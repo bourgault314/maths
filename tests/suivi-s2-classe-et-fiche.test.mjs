@@ -78,7 +78,7 @@ function constante(nom, source = script) {
 // ------------------------------------------------------------ la page, rejouée
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
-  "bilanEleve", "coupureDe", "jourCourtChiffres", "aiderDe", "feliciterDe", "texteLigne", "joursDeLaFiche", "seancesDeLAppli",
+  "bilanEleve", "coupureDe", "jourCourtChiffres", "aiderDe", "feliciterDe", "texteLigne", "joursDeLaFiche",
   "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
 const CONSTANTES = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(n => constante(n)).join("\n");
 
@@ -86,7 +86,7 @@ const CONSTANTES = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(n 
 function pageRejouee(listes, aujourdhui) {
   return new Function("PARCOURS", "CALCUL", "CALCUL_CORE", "SPLAT", "COFFRES", "ANZAN", "tableaux", "AUJ",
     `let eleves = [];\n${CONSTANTES}\n${SOURCES}\nfunction applisDeLaVue() { return APPLIS.map(a => a.cle).filter(cle => tableaux[cle]); }\nfunction applisDuBilan() { return APPLIS.map(a => a.cle); }\nfunction aujourdhuiSuivi() { return AUJ; }\n`
-    + "return {bilanEleve, texteLigne, joursDeLaFiche, seancesDeLAppli, suiviApp};")(
+    + "return {bilanEleve, texteLigne, joursDeLaFiche, suiviApp};")(
     T, D, DCORE, S, C, A, listes, aujourdhui);
 }
 
@@ -226,13 +226,17 @@ test("aucun temps passé : resumeSuivi ne rend pas les minutes de Défi calcul, 
   const p = seancesD(["2026-11-10", "2026-11-11"]);
   const listes = {"defi-calcul": [lu("defi-calcul", 1, "Tom", p, JEUDI)]};
   const page2 = pageRejouee(listes, JEUDI);
-  const {seances} = page2.seancesDeLAppli("defi-calcul", listes["defi-calcul"][0], 10);
-  assert.equal(seances.length, 2);
-  seances.forEach(s => assert.equal("minutes" in s.ligne, false, "pas de minutes"));
+  // (Lot « la fiche d'un élève », 15/12 : « Ses séances » a laissé la place à « Ses semaines ».)
+  const lignesCalcul = page2.suiviApp("defi-calcul", listes["defi-calcul"][0], JEUDI).jours.flatMap(j => j.lignes);
+  assert.equal(lignesCalcul.length, 2);
+  lignesCalcul.forEach(ligne => assert.equal("minutes" in ligne, false, "pas de minutes"));
   const tous = page2.joursDeLaFiche(1, JEUDI, 10).jours.flatMap(j => j.lignes);
   tous.forEach(({cle, ligne}) => page2.texteLigne(cle, ligne).slice(0, 2).forEach(t => assert.doesNotMatch(t, /\bmin\b|minute|durée|\bh\b/)));
   assert.doesNotMatch(blocS2, /minutes|\.journal\b|noterTemps|duree|durée\b(?! d)/, "le bloc S2 ne lit aucun temps");
-  assert.doesNotMatch(fonction("contenuCalcul"), /minutes|Durée/);
+  // La fiche de Défi calcul, elle, montre le temps de travail (décision du 13/12/2026, lot « la fiche d'un élève ») :
+  // lu dans le journal du moteur (resumeProf), jamais dans resumeSuivi.
+  assert.match(fonction("lireFicheCalcul"), /lu\.journal/);
+  assert.match(fonction("semainesCalcul"), /dureeFicheCalcul\(s\.minutes\)/);
 });
 
 test("« Ce qu'il a fait » : une phrase par appli, des nombres seulement (null : pas connu) ; « juste » au singulier", () => {

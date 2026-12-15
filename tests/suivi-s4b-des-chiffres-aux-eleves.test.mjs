@@ -255,15 +255,11 @@ test("3 — « Et 12 autres » : un nombre à toucher ; la liste complète des a
 // ------------------------------------------------------------ 2. la case d'une compétence
 
 test("2 — Défi calcul, la fiche : chaque case est un bouton ; la toucher (ou la survoler) montre le nom de la compétence dans une bulle au-dessus de la ligne", () => {
-  // (Lot K2 : « Ses étoiles », etoilesEnCases, aux états et aux mots de la grille.)
-  const cases = fonction("etoilesEnCases");
-  assert.match(cases, /const c2 = el\("button", `dc-case dc-g-case \$\{etat\}`, etat === "classe" \? "\?" : ""\);\s*c2\.type = "button";/);
-  assert.match(cases, /c2\.setAttribute\("aria-label", nom\);/);
-  assert.doesNotMatch(cases, /c2\.title = nom|"role", "img"/, "plus de bulle du navigateur en double");
-  assert.match(cases, /c2\.addEventListener\("click", evenement => \{ evenement\.stopPropagation\(\); montrerBulleCase\(c2, nom, true\); \}\);/);
-  assert.match(cases, /c2\.addEventListener\("mouseenter", \(\) => montrerBulleCase\(c2, nom, false\)\);/);
-  assert.match(cases, /legende\.append\(el\("span", "", "· toucher une case : le nom de l’étoile"\)\);/);
-  assert.doesNotMatch(cases, /Survoler une case/);
+  // (Lot « la fiche d'un élève », 15/12 : « Ses étoiles » écrit le NOM de chaque étoile, à côté de sa case
+  // et de son mot — plus besoin de la toucher. La bulle reste pour les étapes de SPLAT!.)
+  const cases = fonction("etoilesParNomCalcul");
+  assert.match(cases, /el\("i", `dc-case dc-g-case \$\{e\.etat\}`, e\.etat === "classe" \? "\?" : ""\), el\("span", "cv-fe-nom", nomCompetenceCalcul\(x\.module, x\.niveau\)\), el\("span", "cv-fe-mot", motEtoileCalcul\(e\)\)/);
+  assert.doesNotMatch(cases, /Survoler une case|toucher une case/);
   // La bulle elle-même.
   const r = documentFactice([]);
   const bulles = [];
@@ -318,6 +314,6 @@ test("5 — Défi tables : « Séances · 4 semaines » et « … séances » (L
 });
 
 test("rien de genré dans les nouveaux textes", () => {
-  const nouveaux = ["dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "etoilesEnCases", "dessinerAider", "dessinerOuEnEst", "detailCase", "suiteCalcul", "choisirJourFiche"].map(fonction).join("\n").replace(/^\s*\/\/.*$/gm, "");
+  const nouveaux = ["dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "etoilesParNomCalcul", "phraseFicheCalcul", "carteBloqueCalcul", "ligneJourCalcul", "semainesCalcul", "anneeCalcul", "motEtoileCalcul", "pourquoiBloqueCalcul", "contenuCalcul", "dessinerAider", "dessinerOuEnEst", "detailCase", "suiteCalcul", "choisirJourFiche"].map(fonction).join("\n").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(nouveaux, /\bil a\b|\bavec lui\b|\bvenus?\b|\bqu’il\b|\bqu'il\b/);
 });

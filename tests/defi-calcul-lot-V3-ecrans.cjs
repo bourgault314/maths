@@ -199,20 +199,20 @@ function phpPresent() {
     await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
     await page.waitForTimeout(500);
     if (!AVANT) {
+      // Lot « la fiche d'un élève » (15/12/2026) : ses calculs ratés sont rangés sous leur jour, dans « Ses semaines ».
       const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-      assert.match(fiche, /À surveiller[\s\S]*dernier calcul raté : [\s\S]*Ses derniers calculs ratés[\s\S]*· les 30 derniers au plus[\s\S]*a répondu[\s\S]*bonne réponse[\s\S]*Ses séances/);
-      const lignes = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dc-rates li")].length);
-      assert.equal(lignes, 10, "10 calculs ratés d'abord");
+      assert.match(fiche, /Sur les 4 dernières semaines : [\s\S]*Pas encore réussies[\s\S]*Son année[\s\S]*Ses semaines[\s\S]*Ses étoiles/);
       await sansDebord(page, "la fiche");
+      for (let tour = 0; tour < 3; tour++) { await page.evaluate(() => document.querySelectorAll("#fe-contenu details").forEach(d => { d.open = true; })); await page.waitForTimeout(250); }
+      const ouverte = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
+      assert.match(ouverte, /Ses \d+\serreurs ce jour-là[\s\S]*a répondu[\s\S]*bonne réponse/);
+      const lignes = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dc-rates li")].length);
+      assert.ok(lignes > 10, `tous ses calculs ratés, jour par jour (${lignes})`);
+      await sansDebord(page, "la fiche, semaines ouvertes");
     }
-    await page.evaluate(() => { const b = [...document.querySelectorAll("#fe-contenu h3")].find(h => /Ses derniers calculs ratés|Ses séances/.test(h.textContent)); b.scrollIntoView({block: "start"}); });
+    await page.evaluate(() => { const b = [...document.querySelectorAll("#fe-contenu h3")].find(h => /Ses semaines/.test(h.textContent)); b && b.scrollIntoView({block: "start"}); });
     await page.waitForTimeout(300);
     await capture(page, `${format}-fiche`);
-    if (!AVANT) {
-      await page.evaluate(() => [...document.querySelectorAll("#fe-contenu button")].find(b => /^Voir les \d+ autres$/.test(b.textContent)).click());
-      await page.waitForTimeout(300);
-      assert.ok(await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dc-rates li")].length) > 10, "puis tous");
-    }
     await page.evaluate(() => document.getElementById("dc-imprimer").click());
     await page.waitForTimeout(300);
     await page.emulateMedia({media: "print"});
@@ -227,14 +227,15 @@ function phpPresent() {
     await page.waitForTimeout(800);
     await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
     await page.waitForTimeout(500);
+    for (let tour = 0; tour < 3; tour++) { await page.evaluate(() => document.querySelectorAll("#fe-contenu details").forEach(d => { d.open = true; })); await page.waitForTimeout(250); }
     const ficheMalo = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
     if (!AVANT) {
       assert.ok(!/Rien reçu pour l’instant/.test(ficheMalo), "plus « Rien reçu » : ses calculs ratés sont là");
-      assert.match(ficheMalo, /Ses derniers calculs ratés[\s\S]*45 \+ \? = 100[\s\S]*a répondu[\s\S]*65[\s\S]*38 \+ \? = 100[\s\S]*« Je ne sais pas »/);
+      assert.match(ficheMalo, /Ses 2\serreurs ce jour-là[\s\S]*45 \+ \? = 100[\s\S]*a répondu[\s\S]*65[\s\S]*38 \+ \? = 100[\s\S]*« Je ne sais pas »/);
       assert.equal(await page.evaluate(() => document.getElementById("dc-imprimer").hidden), false, "« Imprimer sa fiche » est là");
       await sansDebord(page, "la fiche de Malo");
     }
-    await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses derniers calculs ratés/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
+    await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses semaines/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
     await page.waitForTimeout(300);
     await capture(page, `${format}-fiche-malo`);
     if (!AVANT) {
@@ -255,6 +256,7 @@ function phpPresent() {
       // (Ses deux calculs ratés sont les derniers du jour — 23 h 58 et 23 h 59 — : en tête de leur étoile.)
       assert.equal(trouve, true, "Malo est sur la carte");
       await page.waitForTimeout(600);
+      for (let tour = 0; tour < 3; tour++) { await page.evaluate(() => document.querySelectorAll("#fe-contenu details").forEach(d => { d.open = true; })); await page.waitForTimeout(250); }
       assert.match(await page.evaluate(() => document.getElementById("fe-contenu").innerText), /45 \+ \? = 100/, "depuis la carte : sa fiche");
       assert.deepEqual(erreurs, [], `${format} : la carte vers Malo, aucune erreur`);
       await ctx.close();

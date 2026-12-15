@@ -307,18 +307,20 @@ function fabriquerClasse() {
         await page.waitForTimeout(800);
         await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
         await page.waitForTimeout(500);
-        await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses derniers calculs ratés/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
+        // (Lot « la fiche d'un élève », 15/12/2026 : ses calculs ratés sont sous leur jour, dans « Ses semaines ».)
+        for (let tour = 0; tour < 3; tour++) { await page.evaluate(() => document.querySelectorAll("#fe-contenu details").forEach(d => { d.open = true; })); await page.waitForTimeout(250); }
+        await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses semaines/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
         await page.waitForTimeout(300);
         if (SORTIE) await page.screenshot({path: path.join(SORTIE, `prof-${format}-fiche-rates.png`)});
-        await page.evaluate(() => { const h = [...document.querySelectorAll("#fe-contenu h3")].find(x => /Ses erreurs les plus fréquentes/.test(x.textContent)); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
+        await page.evaluate(() => { const h = document.querySelector("#fe-contenu .dcf-revient"); (h || document.getElementById("fe-contenu")).scrollIntoView({block: "start"}); });
         await page.waitForTimeout(300);
         if (SORTIE) await page.screenshot({path: path.join(SORTIE, `prof-${format}-fiche-erreurs.png`)});
         if (!AVANT) {
           const lu = await page.evaluate(() => ({
             rates: [...document.querySelectorAll("#fe-contenu .dc-rates li")].map(li => li.textContent),
             fracsRates: document.querySelectorAll("#fe-contenu .dc-rates .dc-rate-faux .dc-frac, #fe-contenu .dc-rates .dc-rate-bon .dc-frac").length,
-            causes: [...document.querySelectorAll("#fe-contenu .dc-causes li")].map(li => li.textContent),
-            fracsCauses: document.querySelectorAll("#fe-contenu .dc-causes .dc-frac").length
+            causes: [...document.querySelectorAll("#fe-contenu .dcf-revient li")].map(li => li.textContent),
+            fracsCauses: 0
           }));
           const tout = lu.rates.join(" | ");
           assert.match(tout, /a répondu 7 × 4 \+ 0/, tout);
@@ -327,10 +329,10 @@ function fabriquerClasse() {
           // (Plus de barre oblique : « 51/7 » s'écrit « 51 » sur « 7 ».)
           assert.ok(!/\d\/\d/.test(tout), tout);
           const causes = lu.causes.join(" | ");
-          assert.ok(lu.causes.length >= 2, causes);
+          // « Ce qui revient dans ses erreurs » : le nom de l'erreur et son compte, plus d'exemple refait.
+          assert.ok(lu.causes.length >= 1, causes);
           assert.ok(!/\d\/\d/.test(causes), causes);
-          assert.ok(lu.fracsCauses >= 2, `les exemples d'erreur à la française (${lu.fracsCauses})`);
-          if (/même entier/.test(causes)) assert.match(causes, /→ \d+ et \d+/, "un encadrement : « 3 et 3 »");
+          assert.match(causes, /\d\sfois · dans « /, causes);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, "rien ne sort sur le côté");
         }
         assert.deepEqual(erreurs, []);

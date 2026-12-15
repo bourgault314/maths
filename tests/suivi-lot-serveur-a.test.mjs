@@ -128,7 +128,11 @@ test("le journal se lit dans verifier.php, jamais dans « Ma classe »", () => {
   assert.match(verifier, /dernieres_lignes_du_journal\(bd\(\), 200\)/, "les 200 dernières lignes");
   assert.match(verifier, /if \(\$autorise\) \{\s*\n\s*try \{\s*\n\s*\$journal = dernieres_lignes_du_journal/,
     "et seulement après le mot de passe d'installation");
-  assert.ok(!/journal/i.test(script),
+  // (Lot « la fiche d'un élève » de Défi calcul, 15/12/2026 : la fiche lit les séances de l'ÉLÈVE, que le
+  // moteur de Défi calcul range sous `journal` (resumeProf), et le jour d'arrivée du journal des étoiles.
+  // Ces deux mots-là, et les commentaires, ne sont pas le journal du serveur : tout autre « journal » reste interdit.)
+  const sansLaFiche = script.replace(/^\s*\/\/.*$/gm, "").replace(/\blu\.journal\b|\bjournalDepuis\b/g, "");
+  assert.ok(!/journal/i.test(sansLaFiche),
     "« Ma classe » n'est pas un outil de surveillance de collègue : le journal n'y est pas");
 });
 
