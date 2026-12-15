@@ -6,6 +6,7 @@
 //   Safari : NAVIGATEUR=webkit node tests/defi-calcul-lot-ecrans-de-la-seance-ecrans.cjs
 //   Tailles : 360 × 740, 390 × 664 (téléphones), 1440 × 900 (ordinateur).
 //   SORTIE=captures/ … : les captures.
+//   LENT=8 (Chromium) : le processeur ralenti 8 fois, comme une machine lente.
 //
 //   la carte     « CP » … « 2de » sous les ceintures ; le but du jour sans
 //                case : « Aujourd'hui : une étoile de la ligne Jusqu'à 20 » ;
@@ -46,6 +47,7 @@ const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeou
 async function ouvrir(nav, base, largeur, hauteur) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
+  if (process.env.LENT && process.env.NAVIGATEUR !== "webkit") { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", {rate: +process.env.LENT}); }
   await p.clock.install({time: new Date("2026-12-15T09:00:00+04:00")});
   await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} window.open = () => null; });
   await p.route("https://suivi.mathsgo.re/**", async r => {
@@ -59,6 +61,15 @@ async function ouvrir(nav, base, largeur, hauteur) {
   p.on("pageerror", e => erreurs.push(e.message));
   await p.goto(base + PAGE);
   for (let i = 0; i < 30; i += 1) await pause(p, 100);
+  // La page doit avoir fini de s'ouvrir (« Commencer » écrit) avant qu'on
+  // joue : sur une machine lente, l'ouverture arriverait après.
+  const prete = () => p.evaluate(() => /minutes|Commencer|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""));
+  for (let i = 0; i < 600 && !(await prete()); i += 1) await pause(p, 100);
+  assert.ok(await prete(), "la page s'est ouverte");
+  // L'horloge de la page s'arrête : seules les pauses de la recette la font
+  // avancer (sinon le temps réel passe pendant les clics d'une machine lente).
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000));
+  await pause(p, 100);
   return {ctx, p, erreurs};
 }
 const taper = async (p, t) => { for (const c of String(t)) if (/[0-9]/.test(c)) await p.click(`#play [data-key="${c}"]`); await pause(p, 60); };
