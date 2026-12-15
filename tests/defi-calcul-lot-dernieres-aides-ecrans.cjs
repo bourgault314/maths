@@ -5,7 +5,8 @@
 //   node tests/defi-calcul-lot-dernieres-aides-ecrans.cjs
 //   Safari : NAVIGATEUR=webkit node tests/defi-calcul-lot-dernieres-aides-ecrans.cjs
 //   Tailles : 320 × 568, 360 × 740, 390 × 664 (téléphones), 1440 × 900 (ordinateur).
-//   SORTIE=captures/ … : les captures.
+//   SORTIE=captures/ … : les captures. TAILLES=320,390 : seulement ces largeurs.
+//   LENT=8 (Chromium) : le processeur ralenti 8 fois, comme une machine lente.
 //
 // « Avec le dessin », à chaque taille :
 //   B  × 5 d'un nombre pair (M7-1), Décimal × 5 (D9-1) : une question en bas,
@@ -45,6 +46,7 @@ const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeou
 async function ouvrir(nav, base, largeur, hauteur) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
+  if (process.env.LENT && process.env.NAVIGATEUR !== "webkit") { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", {rate: +process.env.LENT}); }
   await p.clock.install({time: new Date("2026-12-15T09:00:00+04:00")});
   await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} window.open = () => null; });
   await p.route("https://suivi.mathsgo.re/**", async r => {
@@ -58,6 +60,17 @@ async function ouvrir(nav, base, largeur, hauteur) {
   p.on("pageerror", e => erreurs.push(e.message));
   await p.goto(base + PAGE);
   for (let i = 0; i < 30; i += 1) await pause(p, 100);
+  // La page doit avoir fini de s'ouvrir (« Commencer » écrit) avant qu'on
+  // pose un calcul : sur une machine lente, sinon, l'ouverture arrive après
+  // et remplace le calcul posé par un autre.
+  const prete = () => p.evaluate(() => /minutes|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""));
+  for (let i = 0; i < 600 && !(await prete()); i += 1) await pause(p, 100);
+  assert.ok(await prete(), "la page s'est ouverte");
+  // L'horloge de la page s'arrête : seules les pauses de la recette la font
+  // avancer. (Sinon, sur une machine lente, le temps réel passe pendant les
+  // clics : après « Bravo », le calcul suivant arrive avant qu'on lise la bulle.)
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000));
+  await pause(p, 100);
   return {ctx, p, erreurs};
 }
 const pauseCourte = p => pause(p, 250);
@@ -95,7 +108,8 @@ const A_ETAPES = [
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
   const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch() : await playwright.chromium.launch();
-  for (const [largeur, hauteur, appareil] of [[320, 568, "tout-petit"], [360, 740, "petit-tel"], [390, 664, "tel"], [1440, 900, "ordi"]]) {
+  const TAILLES = [[320, 568, "tout-petit"], [360, 740, "petit-tel"], [390, 664, "tel"], [1440, 900, "ordi"]].filter(t => !process.env.TAILLES || process.env.TAILLES.split(",").includes(String(t[0])));
+  for (const [largeur, hauteur, appareil] of TAILLES) {
     console.log(`${appareil} (${largeur} × ${hauteur})`);
     for (const [cle, texte] of A_ETAPES) {
       await cas(`${cle} : une étape après l'autre, juste jusqu'au bout`, async () => {
