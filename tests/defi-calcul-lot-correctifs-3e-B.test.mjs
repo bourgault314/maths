@@ -100,11 +100,11 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   const {readFileSync} = await import("node:fs");
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   const copie = x => JSON.parse(JSON.stringify(x));
-  assert.deepEqual([P.VERSION, CORE.VERSION_CARTE, P.VERSION_20], [25, 25, 20]); // (lot « les manques du collège » : 24) // (lot « la seconde » : version 23)
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-25");
+  assert.deepEqual([P.VERSION, CORE.VERSION_CARTE, P.VERSION_20], [26, 26, 20]); // (lot « les manques du collège » : 24) // (lot « la seconde » : version 23)
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
   assert.equal(P.CLE_STOCKAGE_20, "mathsgo-defi-calcul-progression-20");
   assert.equal(P.tropRecente({version: 23}), false);
-  assert.equal(P.tropRecente({version: 26}), true);
+  assert.equal(P.tropRecente({version: 27}), true);
   const v20 = JSON.parse(readFileSync(new URL("../_serveur/tests/parcours-version-20-defi-calcul.json", import.meta.url), "utf8"));
   assert.equal(v20.version, 20);
   assert.ok(v20.rates.length > 0);
@@ -116,11 +116,11 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   const sansPrenom = Object.assign(copie(v20), {prenom: ""});
   s.setItem(cle20, JSON.stringify(sansPrenom));
   const lue = P.charger(s, "");
-  assert.equal(lue.version, 25);
+  assert.equal(lue.version, 26);
   assert.deepEqual(lue.rates, v20.rates, "les calculs ratés de la version 20, tels quels");
   assert.deepEqual(Object.keys(lue.modules).sort(), Object.keys(v20.modules).sort(), "chaque module");
   assert.equal(P.sauver(s, lue, ""), true);
-  assert.equal(JSON.parse(s.getItem(P.cleStockage("", s))).version, 25, "rangée sous la clé de la version 25 (lot « la seconde » : 23 ; lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25)");
+  assert.equal(JSON.parse(s.getItem(P.cleStockage("", s))).version, 26, "rangée sous la clé de la version 25 (lot « la seconde » : 23 ; lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25)");
   // Une page de version 20 encore ouverte sur l'appareil récrit sa case avec un calcul raté EN MOINS (ce que
   // faisait le défaut : un calcul aux mots neufs jeté à la lecture). Une rangée = 23 nombres.
   const LARGEUR = 23;

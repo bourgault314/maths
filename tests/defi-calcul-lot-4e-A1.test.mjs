@@ -60,7 +60,7 @@ test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq ét
     assert.equal(niveau.palier, 8, cle);
     assert.equal(niveau.type, "P", cle);
   });
-  assert.deepEqual(sansManques(CORE.ORDRE).slice(-73, -68), ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(sansManques(CORE.ORDRE).slice(-80, -75) /* (lot « la seconde complète » : sept de plus au bout) */, ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   // (Les modules gardent leur taille réservée : R5 3, R6 2 — aucun rang ne bouge.)
   assert.equal(fiche("R5").niveaux.length, 3);
   assert.equal(fiche("R6").niveaux.length, 2);
@@ -124,8 +124,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-9`)));
-  assert.match(page, /defi_calcul\.css\?v=20261215-9/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-1/);
 });
 
 // ------------------------------------------------------------- la règle 32

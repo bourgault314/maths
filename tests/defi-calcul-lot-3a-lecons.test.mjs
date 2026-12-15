@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 283, "lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
+  assert.equal(NIVEAUX.length, 290, "lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)");
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -70,15 +70,20 @@ const AUTRE_SORTE = Object.freeze({
   "X8-2": "décidé : On te montre une fraction de puissances, J'écris une puissance de puissance dans un produit — lot seconde",
   "X9-2": "décidé : On te montre √72 (un grand carré), J'écris √45 (un petit carré) — lot seconde",
   "R7-1": "décidé : On te montre des signes contraires, J'écris deux négatifs — lot seconde",
-  "E2-1": "décidé : On te montre le plus de 𝑥 à gauche, J'écris un 𝑥 négatif — lot seconde",
+  "E2-1": "décidé : On te montre le plus de 𝑥 à gauche, J'écris le plus de 𝑥 à droite (solution en fraction) — lot « la seconde complète »",
   "E2-2": "décidé : On te montre une boîte, J'écris a/𝑥 = b — lot seconde",
   "E2-3": "décidé : On te montre un coefficient négatif (le sens se retourne), J'écris un coefficient positif — lot seconde",
   "E2-4": "décidé : On te montre deux gestes (P = 2(L + ℓ)), J'écris un produit — lot seconde",
   "L3-2": "décidé : On te montre une somme, J'écris une différence — lot seconde",
   "P6-1": "décidé : On te montre une hausse et une baisse, J'écris deux hausses — lot seconde",
-  "P6-2": "décidé : On te montre une hausse, J'écris une baisse — lot seconde",
+  // (Lot « la seconde complète » : « Revenir au départ » — J'écris, « Hausse de 300 % », est maintenant de la même sorte que la leçon.)
   "P6-3": "décidé : On te montre une hausse, J'écris une baisse — lot seconde",
-  "P6-4": "décidé : On te montre le total cherché, J'écris un pourcentage de pourcentage — lot seconde",
+  "P6-4": "décidé : On te montre un pourcentage de pourcentage, J'écris le pourcentage cherché (□ % de 40 % = 10 %) — lot « la seconde complète »",
+  // (Lot « la seconde complète » : les exemples de la conception relue par Fable.)
+  "X9-3": "décidé : On te montre une somme au carré, J'écris un produit (a − b)(a + b) — lot « la seconde complète »",
+  "G1-1": "décidé : On te montre le milieu, J'écris le vecteur AB⃗ — lot « la seconde complète »",
+  "G1-2": "décidé : On te montre 3u⃗ − v⃗, J'écris le déterminant — lot « la seconde complète »",
+  "G1-4": "décidé : On te montre la pente, J'écris l'ordonnée à l'origine p — lot « la seconde complète »",
   // (Lot 3e-A : la leçon montre une sorte, J'écris en fait une autre — deux
   // sortes vues avant l'entraînement, comme les relatifs.)
   "X5-1": "décidé : On te montre 2⁻³ = 1/□ (l'escalier), J'écris 0,0001 = 10^□ (une puissance de 10) — lot 3e-A",
