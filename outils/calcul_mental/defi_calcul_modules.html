@@ -4029,17 +4029,28 @@
         // marque une pause à la moitié du temps ; celui qu'on relance soi-même
         // — « Encore », « Finir mes calculs du jour » — n'en marque pas.)
         if (suite.type === "paquet") { lancerCalculsDuJour({plafond: true}); return; }
-        if (suite.type === "etoile" && PARCOURS.peutCommencer(parcours, suite.action, {aujourdhui: jourCourant()})) {
-          if (suite.action === "apprends") {
-            marquerEtape("apprends", suite.module, suite.niveau);
-            lancerApprends(suite.module, suite.niveau, "seance", {depart: suite.depart || 0});
-          } else lancerTentative(suite.module, suite.niveau);
-          return;
-        }
+        if (lancerEtoileDeLaSuite(suite)) return;
         if (verserTempsActif()) sauverParcours();
         parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
         sauverParcours();
         renderFinDeSeance();
+      }
+
+      function lancerEtoileDeLaSuite(suite) {
+        if (!suite || suite.type !== "etoile" || !PARCOURS.peutCommencer(parcours, suite.action, {aujourdhui: jourCourant()})) return false;
+        if (suite.action === "apprends") {
+          marquerEtape("apprends", suite.module, suite.niveau);
+          lancerApprends(suite.module, suite.niveau, "seance", {depart: suite.depart || 0});
+        } else lancerTentative(suite.module, suite.niveau);
+        return true;
+      }
+      // La suite du parcours SANS les calculs du jour : l'étoile que
+      // « Continuer » proposerait si le paquet était fini (lot « l'étoile qui
+      // a tenu », pause à la moitié de la séance, 15/12/2026 : « Continuer
+      // mon parcours »). Les calculs restants restent proposés ensuite.
+      const suiteSansPaquet = () => PARCOURS.continuer(parcours, CARTE, Object.assign(optionsSeance(), {sansPaquet: true, sauf: etoilesEnPause()}));
+      function continuerParcours() {
+        if (!lancerEtoileDeLaSuite(suiteSansPaquet())) quitterSeance();
       }
 
       function quitterSeance() {
@@ -7056,13 +7067,34 @@
           return ligne;
         });
         const encore = pause && !MODE_PROF ? [boutonFinirDuJour(serie)] : reste && !MODE_PROF ? [boutonEncoreDuJour()] : [];
-        $("result-suite").replaceChildren(...choix, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...basDeBilan(fin));
+        const bas = pause && !MODE_PROF && !fin ? basDeLaPause() : basDeBilan(fin);
+        $("result-suite").replaceChildren(...choix, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...bas);
       }
       function phraseDeLaPause(n) {
         const p = document.createElement("p");
         p.className = "ck-pret ck-pause-jour";
-        p.textContent = soude(`Il reste ${n} calcul${n > 1 ? "s" : ""} du jour. Tu choisis\u00a0: les finir maintenant, ou continuer sur la carte. Sinon, ils reviendront demain.`);
+        p.textContent = soude(`Il reste ${n} calcul${n > 1 ? "s" : ""} du jour. Tu choisis\u00a0: les finir maintenant, ou continuer ton parcours. Sinon, ils reviendront demain.`);
         return p;
+      }
+      // Sous « Finir mes calculs du jour » (le bouton principal, 15/12/2026 :
+      // Gwenaël veut qu'ils puissent épuiser leurs calculs) : « Continuer mon
+      // parcours », discret, avec l'étoile où il mène, puis « ← Revenir à la
+      // carte ».
+      function basDeLaPause() {
+        const suite = suiteSansPaquet();
+        const bas = [];
+        if (suite.type === "etoile") {
+          const bouton = document.createElement("button");
+          bouton.type = "button";
+          bouton.className = "ck-encore-jour ck-continuer-parcours";
+          const petit = document.createElement("small");
+          ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
+          bouton.append(document.createTextNode(soude("Continuer mon parcours")), petit);
+          bouton.addEventListener("click", continuerParcours);
+          bas.push(bouton);
+        }
+        bas.push(lienDiscret("← Revenir à la carte", quitterSeance));
+        return bas;
       }
       // « Finir mes calculs du jour — 12 restent » : les calculs qui
       // restaient, tels quels (mêmes étoiles, mêmes cartes du tour), sans
@@ -7072,7 +7104,7 @@
         const n = restantes.filter(question => !question.deuxieme).length;
         const bouton = document.createElement("button");
         bouton.type = "button";
-        bouton.className = "ck-encore-jour";
+        bouton.className = "primary ck-continuer ck-finir-jour";
         const petit = document.createElement("small");
         petit.textContent = soude(`${n} ${n > 1 ? "restent" : "reste"}`);
         bouton.append(document.createTextNode(soude("Finir mes calculs du jour")), petit);

@@ -2084,6 +2084,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-etoile-jour span.tenu b { display: block; color: #147447; font-weight: 900; }
 .ck-etoiles-jour-tenues { margin: 2px 0 4px; color: #147447; font-weight: 850; }
 .ck-pause-jour { margin: 0 0 12px; }
+.ck-finir-jour { width: min(100%, 420px); margin: 0 auto; }
+.ck-continuer-parcours { margin-top: 12px; }
 /* Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 validées
    par Gwenaël) : la case de l'escalier ou de l'équation où l'on tape, dans
    le dessin. Le curseur s'efface dès qu'un chiffre est écrit ; fausse, la
