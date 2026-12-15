@@ -428,7 +428,7 @@ test("sur 400 histoires longues (jusqu'à cinq onglets, plus de quatre essais pa
 // ------------------------------------------------------- le format (version 16)
 
 test("le format : version 16, une liste de plus par module (`w`, une case par étoile) ; plus d'identifiants d'essai `es` (lot simplifié) ; le serveur déclare `w`, avec ses bornes", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
   assert.equal(P.VERSION_16, 16);
   assert.equal(P.VERSION_15, 15);
   const ligne = P.normaliserParcours(tenter(VIDE, "2026-11-20", TELEPHONE, false), {aujourdhui: "2026-11-20"}).modules[M];
@@ -440,7 +440,7 @@ test("le format : version 16, une liste de plus par module (`w`, une case par é
   assert.equal("es" in P.normaliserParcours({version: 16, modules: {A1: {b: [0, 0, 0], es: [40484, 0, 0, 0]}}}, {aujourdhui: "2026-11-20"}).modules.A1, false);
   const applis = lire("_serveur/public/lib/applis.php");
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 25,/); // (lot V2)
+  assert.match(bloc, /'version_min' => 26,/); // (lot V2)
   assert.match(bloc, /'modules\.\*\.w' => \['liste', \['entier', 0, 39059\]\],\n/);
   assert.match(bloc, /'w' => \['entier', 0, 39059\],\n/);
   assert.match(bloc, /'g', 'w', 'c',/);
@@ -573,5 +573,5 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

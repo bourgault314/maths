@@ -79,7 +79,7 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   // ratio » est le module P5, son code déjà gardé à la version 20.)
   ["F15", "C2", "E1", "L1", "L2", "C5", "P4", "P5"].forEach(id => assert.equal(fiche(id).enReserve || 0, 0, id));
   assert.ok(P.CODES.includes("P5"));
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
 });
 
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
@@ -100,7 +100,7 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
   assert.match(page, /defi_calcul\.css\?v=20261216-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {

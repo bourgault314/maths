@@ -236,7 +236,18 @@
     "P6-1": {phrase: "Le second pourcentage se prend sur la nouvelle valeur.", lignes: []},
     "P6-2": {phrase: "Pour revenir, je compte les parts de la nouvelle valeur.", lignes: [petit("Après −50 %, je double : +100 %.")]},
     "P6-3": {phrase: "Les parts du départ : je cherche ce que vaut une part.", lignes: []},
-    "P6-4": {phrase: "Un pourcentage de pourcentage : une part d’une part.", lignes: ["20 % de 40 % = 8 %", petit("À l’envers : 10 sur 40, c’est 25 sur 100."), "25 % de 40 % = 10 %"]}
+    "P6-4": {phrase: "Un pourcentage de pourcentage : une part d’une part.", lignes: ["20 % de 40 % = 8 %", petit("À l’envers : 10 sur 40, c’est 25 sur 100."), "25 % de 40 % = 10 %"]},
+
+    // ------------------------------------------------------- la première
+    "S1-1": {phrase: "Arithmétique : j’ajoute r à chaque saut ; de u₂ à u₆, 4 sauts.", lignes: ["u₀ = 7 ; r = 3 : u₁₀ = 7 + 10 × 3 = 37", petit("Depuis u₁ : 9 sauts jusqu’à u₁₀, pas 10."), "u₂ = 9 ; u₆ = 21 : r = 12 ÷ 4 = 3"]},
+    "S1-2": {phrase: "Géométrique : je multiplie par q à chaque saut.", lignes: ["u₀ = 3 ; q = 2 : u₄ = 3 × 2⁴ = 48", "u₁ = 4 ; u₂ = 12 : q = 12 ÷ 4 = 3", petit("q = 1/2 : je divise par 2 à chaque saut.")]},
+    "S1-3": {phrase: "Un terme fabrique le suivant : un saut à la fois.", lignes: ["u₀ = 2 ; uₙ₊₁ = 3uₙ − 1", "u₁ = 3 × 2 − 1 = 5", "u₂ = 3 × 5 − 1 = 14", petit("Avec n : pour u₁, n vaut 0.")]},
+    "S1-4": {phrase: "Une somme qui avance d’un même pas : (premier + dernier) × nombre de termes ÷ 2.", lignes: ["1 + 2 + … + 20 = 21 × 20 ÷ 2 = 210", petit("Géométrique : j’ajoute terme à terme."), "1 + 2 + 4 + 8 + 16 = 31"]},
+    "Q1-1": {phrase: "Δ = b² − 4ac, avec les signes de a, b et c.", lignes: ["𝑥² − 5𝑥 + 6 : Δ = 25 − 24 = 1", "−𝑥² + 4𝑥 − 4 : Δ = 16 − 16 = 0", petit("Δ < 0 : pas de racine ; Δ > 0 : deux.")]},
+    "Q1-2": {phrase: "Les racines : (−b − √Δ) ÷ 2a et (−b + √Δ) ÷ 2a.", lignes: ["𝑥² − 𝑥 − 6 = 0 : Δ = 25", "𝑥 = (1 − 5) ÷ 2 = −2 ou 𝑥 = (1 + 5) ÷ 2 = 3"]},
+    "Q1-3": {phrase: "La somme des racines vaut −b ÷ a, leur produit c ÷ a.", lignes: ["𝑥² − 7𝑥 + 10 = 0, une racine 2 : l’autre 10 ÷ 2 = 5", "racines 3 et 4 : 𝑥² − 7𝑥 + 12"]},
+    "Q1-4": {phrase: "Avec les racines 𝑥₁ et 𝑥₂ : a𝑥² + b𝑥 + c = a(𝑥 − 𝑥₁)(𝑥 − 𝑥₂).", lignes: ["𝑥² + 𝑥 − 12 : racines −4 et 3", "𝑥² + 𝑥 − 12 = (𝑥 + 4)(𝑥 − 3)"]},
+    "Q1-5": {phrase: "La moitié du nombre devant 𝑥 va dans la parenthèse, avec son signe.", lignes: ["𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4", petit("Le sommet de a(𝑥 − α)² + β : (α ; β)."), "(𝑥 + 3)² − 4 : sommet (−3 ; −4)"]}
   };
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
 

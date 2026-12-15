@@ -70,9 +70,9 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
 });
 
 test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois mots au bout ; VERSION et copies du professeur", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_21, 21);
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(CORE.VERSION_CARTE, 27);
   assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
   assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*25/) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
@@ -80,7 +80,7 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-2`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {

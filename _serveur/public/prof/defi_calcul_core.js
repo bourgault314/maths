@@ -18013,6 +18013,15 @@
   });
   D14.enReserve = 1;
   const decMethode = calcul => majuscule(moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+  // (Lot « la première » : plusieurs cases — l'exemple finit sur le calcul
+  // rempli, « Donc 2𝑥² − 𝑥 − 28 = 0 ; 𝑥 = −3,5 ou 𝑥 = 4. »)
+  const prPlein = calcul => calcul.attendus.reduce((t, v, i) => t.replace(CASE, caseSignee(calcul.texte, i) ? `${v < 0 ? "−" : "+"} ${formaterNombre(Math.abs(v))}` : formaterNombre(v)), calcul.texte);
+  const prMethode = calcul => {
+    const phrase = decMethode(calcul);
+    if (!enPlusieursCases(calcul)) return phrase;
+    const plein = prPlein(calcul);
+    return phrase.replace(/[\u00a0\u202f]/g, " ").includes(plein.replace(/[\u00a0\u202f]/g, " ")) ? phrase : `${phrase.replace(/\.$/, "")}. Donc ${plein}.`;
+  };
 
   // ============================================ lot 5e-C1 (03/12/2026) : fractions et pourcentages, remplacer la lettre
   //
@@ -30780,10 +30789,11 @@
     const texte = `${prTri(a, b, c)} = ${devant}(${X} ${CASE})(${X} ${CASE})`;
     // (Planche 8, Fable : les racines se cherchent — l'aide donne leur
     // produit et leur somme, jamais les racines elles-mêmes.)
-    const blocs = [bL([forme === "fr-carres" ? `${a === 1 ? "" : f(a)}(${X}² − ${f(x2 * x2)}) : ${X}² = ${f(x2 * x2)}, deux racines opposées.` : `Les racines : leur produit ${f(exact(c / a))}, leur somme ${f(exact(-b / a))}.`], "vert"),
+    const blocs = [bL([forme === "fr-carres" ? `${a === 1 ? "" : a === -1 ? "−" : f(a)}(${X}² − ${f(x2 * x2)}) : ${X}² = ${f(x2 * x2)}, deux racines opposées.` : `Les racines : leur produit ${f(exact(c / a))}, leur somme ${f(exact(-b / a))}.`], "vert"),
       bF([mT(`${prTri(a, b, c)} = ${devant}(${X} `), scK(t3bLu(-x1), 0), mT(`)(${X} `), scK(t3bLu(-x2), 1), mT(")")], "bleu"),
       bL(["La racine change de signe : la racine 3 donne (𝑥 − 3)."], "controle")];
-    const phrase = fr(`Regarde : les racines sont ${f(x1)} et ${f(x2)}. ${prTri(a, b, c)} = ${devant}(${X} − ${t3bP(x1)})(${X} − ${t3bP(x2)}) = ${devant}(${X} ${t3bLu(-x1)})(${X} ${t3bLu(-x2)}).`);
+    const brut = `${devant}(${X} − ${t3bP(x1)})(${X} − ${t3bP(x2)})`, net = `${devant}(${X} ${t3bLu(-x1)})(${X} ${t3bLu(-x2)})`;
+    const phrase = fr(`Regarde : les racines sont ${f(x1)} et ${f(x2)}. ${prTri(a, b, c)} = ${brut}${net === brut ? "" : ` = ${net}`}.`);
     const etapes = forme === "fr-carres" ? [[`√${f(x2 * x2)} = ?`, x2]] : [[`${f(x1)} × ${t3bP(x2)} = ?`, x1 * x2], [`${f(x1)} + ${t3bP(x2)} = ?`, x1 + x2]];
     return prQ(4, forme, texte, [-x1, -x2], {a, b, c, x1, x2, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([0, 1]), consigne: forme === "fr-carres" ? `${X}² = ${f(x2 * x2)}` : `produit ${f(exact(c / a))}, somme ${f(exact(-b / a))}`},
       {modele, sansSigne: Object.freeze([x1, x2]), rare: 0},
@@ -30817,7 +30827,7 @@
     const b = -2 * a * al;
     const c = a * al * al + be;
     if (forme === "fc-sommet") {
-      const ecrit = `${a === 1 ? "" : f(a)}(${X} ${t3bLu(-al)})² ${t3bLu(be)}`;
+      const ecrit = `${a === 1 ? "" : a === -1 ? "−" : f(a)}(${X} ${t3bLu(-al)})² ${t3bLu(be)}`;
       const texte = `${ecrit} : sommet (${CASE} ; ${CASE})`;
       const blocs = [bL([`Le carré vaut 0 quand ${X} ${t3bLu(-al)} = 0.`], "vert"),
         bL([mT(`${X} = `), scK(f(al), 0)], "bleu"),
@@ -35730,7 +35740,7 @@
       ["G1", ["mv-milieu", "mv-vecteur", "mv-bout", "vs-comb", "vs-det", "vs-colin", "vs-nul", "ds-carre", "ds-triplet", "ds-norme", "ds-racine", "pe-pente", "pe-p", "pe-equation", "pe-demi"]],
       // (Lot « la première ».)
       ["S1", ["ar-terme", "ar-raison", "ar-autre", "ar-zero", "ge-terme", "ge-raison", "ge-frac", "rc-affine", "rc-indice", "rc-neg", "rc-moitie", "sm-entiers", "sm-arith", "sm-geo"]],
-      ["Q1", ["dl-un", "dl-a", "dl-neg", "dl-manque", "rd-un", "rd-deux", "rd-neg", "sp-racine", "sp-sp", "sp-trin", "fr-un", "fr-a", "fr-carres", "fc-ecrire", "fc-sommet", "fc-alpha"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, decMethode]))),
+      ["Q1", ["dl-un", "dl-a", "dl-neg", "dl-manque", "rd-un", "rd-deux", "rd-neg", "sp-racine", "sp-sp", "sp-trin", "fr-un", "fr-a", "fr-carres", "fc-ecrire", "fc-sommet", "fc-alpha"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "Q1" ? prMethode : decMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
       ["P4", ["k-hausse", "k-baisse", "k-lire-b", "k-lire-h", "ag-diz", "ag-quart", "ag-demi", "ag-cinq", "di-diz", "di-quart", "di-dec", "di-fort"]],

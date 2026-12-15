@@ -157,7 +157,7 @@ test("30 au plus (100 depuis le lot « journal des étoiles »), les plus récen
 
 test("une progression de version 17 se relit sans rien perdre (`rates` vide) ; la version 18 garde ses calculs ratés", () => {
   assert.equal(V17.version, 17);
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   const relue = P.normaliserParcours(V17, {aujourdhui: "2026-12-01"});
   const commeV18 = P.normaliserParcours(Object.assign({}, V17, {version: 18, rates: []}), {aujourdhui: "2026-12-01"});
   assert.deepEqual(relue, commeV18);
@@ -235,7 +235,7 @@ test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus gr
   assert.ok(pire.cles < 3000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
   const applis = lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'longueurs' => \['rates' => 2300,/);
-  assert.match(applis, /'version_min' => 25,/);
+  assert.match(applis, /'version_min' => 26,/);
   assert.equal(T, 23);
   assert.equal(100 * T, 2300);
   // G4 : la forme place par place a 23 bornes (la minute : 0 à 1 439), et « entiere ».

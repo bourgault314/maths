@@ -81,8 +81,8 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c)), V23.etages[e], `étage ${e}`);
     assert.deepEqual([...P.ETAGES_23[e]].sort(), [...V23.etages[e]].sort(), `ETAGES_23, étage ${e}`);
   });
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
+  assert.equal(CORE.VERSION_CARTE, 27);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
   assert.equal(P.CLE_STOCKAGE_23, V23.cleStockage, "la case de la version 23 garde sa clé");
   assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 4, 2, 2, 1]);

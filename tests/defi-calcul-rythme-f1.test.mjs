@@ -125,7 +125,7 @@ test("serveur : une page d'avant le lot 1 (version 6) ne réécrit pas la progre
   // Lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
   assert.match(moteur, /const VERSION = 26;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
-  assert.match(bloc, /'version_min' => 25,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(bloc, /'version_min' => 26,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 6, "Défi calcul, Défi tables, Coffres, Anzan (les marches du Flash, 28/11/2026), SPLAT!, Défi conversions (lot 5, 06/12/2026)");
   assert.match(api, /\$versionMin = CATALOGUE_APPLIS\[\$appli\]\['version_min'\] \?\? null;[\s\S]{0,200}if \(!is_int\(\$version\) \|\| \$version < \$versionMin\) \{\s*erreur\("Page ancienne : recharge la page\.", 400\);/);
   assert.ok(api.indexOf("$versionMin") > api.indexOf("if (!empty($corps['lire']))"));

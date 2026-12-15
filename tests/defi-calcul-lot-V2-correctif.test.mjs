@@ -248,7 +248,7 @@ function moteurAvec(noyau) {
 }
 
 test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
-  assert.equal(CORE.VERSION_CARTE, 26, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
+  assert.equal(CORE.VERSION_CARTE, 27, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
   assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
   const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
   const melange = moteurAvec(sansMarque);
@@ -270,7 +270,7 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
   assert.equal(moteurAvec(null).VERSION, 26, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
   // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
   // (Lot V3 : un noyau resté en cache qui dirait 17, avec la progression de

@@ -92,8 +92,8 @@ test("Doubles et presque-doubles : J'écris prend 6 + 5 ; le premier calcul d'en
 // ------------------------------------------------------------ la version 20
 
 test("la version 20 : le noyau et la progression ensemble ; la clé neuve ; la version 19 relue", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 27);
   assert.equal(V19.version, 19);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
   assert.equal(P.CLE_STOCKAGE_19, V19.cleStockage, "la case de la version 19 garde sa clé");

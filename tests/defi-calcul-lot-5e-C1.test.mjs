@@ -56,7 +56,7 @@ test("F10-2, P1-2, P2-2, L1-1, L1-2 : construits dans leurs places réservées, 
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P", `${cle} : une procédure`);
   });
-  assert.equal(CORE.VERSION_CARTE, 26, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 27, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
   assert.match(source, /const VERSION = 26;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
   assert.deepEqual(P.CODES.slice(-22, -16), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)

@@ -777,7 +777,7 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   assert.doesNotMatch(clesTables, /'chrono'|'secondes'|'minutes'/, "Défi tables ne déclare aucun temps passé");
   assert.match(bloc("coffres", "flash-anzan"), /'version_min' => 4,/, "Coffres : version 4 depuis le lot « le jour vert »");
   const calcul = bloc("defi-calcul", "automatismes");
-  assert.match(calcul, /'version_min' => 25,/, "Défi calcul : une page de version 18 n'aurait pas la carte du collège (lot 5e-A) ; une page de version 16 jouerait les étoiles d'avant le lot V2 (lot V2 ; une page de version 15 effacerait `w`, lot « deux appareils » ; lot « la 6e complète » : 15 ; lot P1 : 14, lot K1b : 13, lot K1 : 12)");
+  assert.match(calcul, /'version_min' => 26,/, "Défi calcul : une page de version 18 n'aurait pas la carte du collège (lot 5e-A) ; une page de version 16 jouerait les étoiles d'avant le lot V2 (lot V2 ; une page de version 15 effacerait `w`, lot « deux appareils » ; lot « la 6e complète » : 15 ; lot P1 : 14, lot K1b : 13, lot K1 : 12)");
   ["journal", ...D.JOURNAL].forEach(cle => assert.match(calcul, new RegExp(`'cles' => \\[[\\s\\S]*'${cle}'[\\s\\S]*\\],`), `Défi calcul : ${cle}`));
   assert.match(bloc("splat", "soley"), /'version_min' => 2,/);
   // Anzan : version 2 depuis les marches du Flash (28/11/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.

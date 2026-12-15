@@ -46,15 +46,15 @@ const retour = (p, jour, plus) => P.appliquerRetour(p, {module: "A1", niveau: 1,
   {aujourdhui: jour, carte: CARTE});
 
 test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serveur accepte encore la version 24 (il est déposé avant la page)", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */;
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */;
   assert.equal(P.VERSION_24, 24);
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(CORE.VERSION_CARTE, 27);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
   assert.equal(P.creerParcours().version, 26);
   assert.deepEqual(P.creerParcours().gestes, []);
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
-  assert.match(applis, /'version_min' => 25,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
+  assert.match(applis, /'version_min' => 26,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
   assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261216-2/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du professeur");
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du professeur");

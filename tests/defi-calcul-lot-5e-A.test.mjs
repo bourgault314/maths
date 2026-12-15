@@ -41,7 +41,7 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 96); // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot CP « Jusqu'à 20 » : sept réservés de plus ; lot « corrections de la 3e » : quatre)
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 290); /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus)
+  assert.equal(jouables.length, 299); /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « la première » : neuf de plus)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
@@ -74,14 +74,14 @@ test("les rangs (règle 14) : chaque place de la version 18 garde son rang ; les
 
 test("la version 19 : VERSION et VERSION_CARTE ensemble ; neuf ceintures ; le serveur refuse une page de version 18", async () => {
   // (Lot CP « Jusqu'à 20 » : 20, dix ceintures.)
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
-  assert.equal(CORE.VERSION_CARTE, 26); // (lot « les manques du collège »)
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
+  assert.equal(CORE.VERSION_CARTE, 27); // (lot « les manques du collège »)
   const neuf = P.creerParcours();
   assert.equal(neuf.ceintures.length, 10);
   assert.equal(neuf.paliers.length, 10);
   assert.equal(neuf.quarts.length, 10);
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 25,/);
+  assert.match(applis, /'version_min' => 26,/);
   const motif = applis.match(/'motifs' => \['\/\^\(\?:(A1\|[^)]*)\)\\z\/'/)[1].split("|");
   assert.deepEqual(motif, [...P.CODES], "les cinq modules neufs sont dans la liste autorisée, dans l'ordre du moteur");
   // La copie du professeur, octet pour octet.
