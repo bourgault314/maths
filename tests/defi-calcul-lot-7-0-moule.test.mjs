@@ -83,6 +83,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // la barre partagée de M12-2 se jouent aussi à étapes, une question en
         // bas à la fois — testé à son lot.)
         if (d && d.enBas) return;
+        // (Lot « les dernières aides », 14/12 : × 5 et × 50, Trous à deux
+        // opérations, Avec 2 et 5, les fractions en escalier, Racines : sortir
+        // un carré se jouent aussi à étapes — testés à leur lot.)
+        if (d && ["M7", "D9", "C4", "M10", "F15", "X9"].includes(calcul.module)) return;
         if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;

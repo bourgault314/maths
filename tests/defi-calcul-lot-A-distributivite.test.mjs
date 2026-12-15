@@ -104,7 +104,7 @@ test("ce qui ne change pas : le trou de M8-3, Quotient à deux chiffres de 6e (M
   assert.ok(!ecris.enBas);
 });
 
-test("la page : une seule question en bas, la case seule recopiée dans le dessin, cache 20261215-3, copie prof, VERSION", () => {
+test("la page : une seule question en bas, la case seule recopiée dans le dessin, cache 20261215-6, copie prof, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function renderEnBasQuestion\(/);
   assert.match(page, /if \(question\.dessinEtapes\.enBas\) \{ renderEnBasQuestion\(question, \{revelees\}\); return; \}/);
@@ -112,9 +112,9 @@ test("la page : une seule question en bas, la case seule recopiée dans le dessi
   // (La case seule du dessin passe par majMiroirSeul, `data-case="seul"`,
   // venue du lot des fractions.)
   assert.match(page, /majMiroirSeul\(status\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261215-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261215-6/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-A-distributivite$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:A-distributivite|dernieres-aides)$/m);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-wrong, \.dc-miroir\.is-invalid \{ fill: var\(--red\); \}/);
 });

@@ -2102,3 +2102,9 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 }
 .expression.dc-lignes.dc-une-a-la-fois .lg > span.faite,
 .expression.dc-lignes.dc-une-a-la-fois .lg > span.apres { display: none; }
+/* Lot « les dernières aides » (planche 10) : l'escalier des fractions se tape
+   dans le dessin ; la case vide du dessin où l'on tape a le bord bleu épais. */
+.dc-case-frac { cursor: pointer; }
+.dc-case-frac.est-active rect { stroke: #0f6cf9; stroke-width: 4; fill: #eef5ff; }
+.dc-case-frac.is-correct rect { stroke: var(--green); fill: #eaf7ef; }
+.dc-case-frac.is-invalid rect, .dc-case-frac.is-wrong rect { stroke: var(--red); }

@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -316,9 +316,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261215-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261215-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261215-3"></script>
+  <script src="./defi_calcul_core.js?v=20261215-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261215-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261215-6"></script>
   <script src="./defi_calcul_retenir.js?v=20261215-1"></script>
   <script>
     (() => {
@@ -5285,8 +5285,12 @@
           // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
           // à étapes — où j'arrive après le premier saut, puis le résultat.
           const etapes = CORE.dessinAEtapesDe(question.calcul);
+          // (Lot « les dernières aides », F, planche 22 : la notation
+          // scientifique — l'exposant d'abord, dans la case du calcul.)
+          const exposant = etapes ? null : CORE.exposantDabord(question.calcul);
           if (etapes) {
             question.dessinEtapes = etapes;
+            question.tapes = [];
             question.etape = 0;
             question.essaisEtape = 0;
             question.donnees = [];
@@ -5295,6 +5299,14 @@
             if (!etapes.enBas) carte.classList.add("ecrit");
             renderEtapesQuestion(question);
             montrerImage(etapes.dessins[0]);
+            if (etapes.garderTapes) renderInlineAnswer();
+          } else if (exposant) {
+            question.exposantDabord = exposant;
+            question.etape = 0;
+            question.essaisEtape = 0;
+            montrerImage(exposant.dessins[0]);
+            state.partie = PARTIES[1];
+            renderInlineAnswer();
           } else montrerImage(aide);
         }
       }
@@ -5336,10 +5348,11 @@
         const calcul = question.calcul;
         const expression = $("expression");
         expression.className = "expression dc-tape";
-        const fin = () => {
+        const fin = partie => {
           const b = document.createElement("span");
           b.className = "dc-tape-fin";
           b.textContent = "?";
+          if (partie) b.dataset.partie = partie;
           return b;
         };
         // (Lot « les fractions, une case à la fois », 14/12 : un calcul à
@@ -5347,13 +5360,20 @@
         // à sa dernière étape, ses deux cases cachées : l'une est déjà écrite
         // (`remplis`, le 2 trouvé dans le dessin), l'élève tape l'autre dans
         // le dessin.)
-        const enCases = CORE.nombreDeCases(calcul.texte) >= 2 && (revelees || question.etape >= etapes.length - 1);
+        // (Lot « les dernières aides », planche 10 : une étape d'avant à
+        // fraction — « 1/4 × 2/5 = □/□ » de l'escalier des fractions — a aussi
+        // ses deux cases cachées ; le dessin recopie ce qui est tapé.)
+        const derniere = revelees || question.etape >= etapes.length - 1;
+        const etapeVue = etapes[Math.min(question.etape, etapes.length - 1)];
+        const nCases = derniere ? CORE.nombreDeCases(calcul.texte) : etapeVue && CORE.aFractionACases(etapeVue.texte) ? 2 : 1;
+        const enCases = nCases >= 2;
         if (!enCases) state.casesDonnees = null;
         const cachees = document.createElement("span");
         cachees.className = "dc-tape-cachees";
-        if (enCases) cachees.append(...PARTIES.slice(0, CORE.nombreDeCases(calcul.texte)).map(partie => caseReponse(partie)));
+        if (enCases) cachees.append(...PARTIES.slice(0, nCases).map(partie => caseReponse(partie)));
         else cachees.append(caseReponse());
         expression.replaceChildren(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}), cachees);
+        brancherCasesDuDessin();
         if (!revelees) {
           renderTouches(calcul.module, (etapes[question.etape] || etapes[0]).texte, calcul.niveau);
           if ($("touches").hidden && etapes.slice(question.etape).some(e => CORE.virguleDuTexte(calcul.module, e.texte, calcul.niveau))) {
@@ -5369,14 +5389,30 @@
       // Lot « le dessin se construit » (planche 15b, 12/12) : le « ? » du
       // dessin recopie ce que l'élève tape dans sa case (le reste de
       // « 11 = 2 × 4 + □ », le numérateur de « 5/3 = 1 + □/3 »).
+      // (Lot « les dernières aides » : toucher une case vide du dessin, c'est
+      // la choisir, comme une case du calcul.)
+      function brancherCasesDuDessin() {
+        const aide = $("aide");
+        if (!aide || aide.dataset.casesDuDessin) return;
+        aide.dataset.casesDuDessin = "1";
+        aide.addEventListener("click", event => {
+          const laCase = event.target.closest && event.target.closest(".dc-case-frac");
+          if (laCase && saisieFraction()) choisirPartie(PARTIES[Number(laCase.dataset.case)] || PARTIES[0]);
+        });
+      }
       function majMiroirs(morceaux, status) {
         const aide = $("aide");
         if (!aide) return;
-        aide.querySelectorAll(".dc-miroir").forEach(texte => {
+        const active = !status && !state.waitingForContinue;
+        aide.querySelectorAll(".dc-case-frac").forEach(laCase => {
+          const ici = saisieFraction() ? rangPartie(state.partie) : 0;
+          laCase.setAttribute("class", `dc-case-frac${active && Number(laCase.dataset.case) === ici ? " est-active" : ""}${status ? ` ${status}` : ""}`);
+        });
+        aide.querySelectorAll('.dc-miroir:not([data-case="seul"])').forEach(texte => {
           const valeur = morceaux[Number(texte.dataset.case)] || "";
-          // (Lot A « question en bas » : une case du dessin pas encore
-          // tapée reste vide, `data-vide`.)
-          texte.textContent = valeur || "?";
+          // (Lot « les dernières aides » : une case vide du dessin reste vide,
+          // `data-vide` — pas de « ? ».)
+          texte.textContent = valeur || (texte.dataset.vide !== undefined ? texte.dataset.vide : "?");
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -5415,6 +5451,8 @@
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
+      const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
+        ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");
         if (!ancien) return;
@@ -5494,6 +5532,9 @@
           question.premierDonne = true;
           question.donnees = [...(question.donnees || []), question.etape];
         }
+        // (Lot « les dernières aides » : ce qui a été tapé reste écrit dans le
+        // dessin, tel quel — « 2/20 » ; une étape donnée, null.)
+        if (question.dessinEtapes.garderTapes) question.tapes = [...(question.tapes || []), juste ? state.answer : null];
         question.etape += 1;
         question.essaisEtape = 0;
         state.answer = "";
@@ -5520,9 +5561,49 @@
         }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
         const premier = question.dessinEtapes.premier;
-        majDessinQuestion(juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier);
+        majDessinQuestion(avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier));
+        if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();
         ajusterCalcul();
+      }
+
+      // Lot « les dernières aides » (F, planche 22) : la notation
+      // scientifique, l'exposant d'abord. Valider avec l'exposant seul : juste,
+      // le dessin écrit « = 2 × 10⁻² » en vert et la case du nombre devant
+      // attend ; faux une fois, la case rougit ; faux deux fois, l'exposant
+      // s'écrit (sans vert) et on passe au nombre devant. Les deux cases
+      // remplies : le calcul se valide comme d'habitude. Rend vrai quand
+      // la réponse est prise.
+      function repondreExposant(question) {
+        const exposant = question.exposantDabord;
+        if (question.etape > 0) return false;
+        const morceaux = CORE.morceauxCases(state.answer, 2).slice(0, 2);
+        if (morceaux[0] !== "") { question.etape = 1; return false; }
+        if (morceaux[1] === "") { state.partie = PARTIES[1]; showAnswerError(); return true; }
+        const valeur = CORE.lireReponse(morceaux[1]);
+        const juste = valeur !== null && CORE.memeNombre(valeur, exposant.exposant);
+        if (!juste && question.essaisEtape < 1) {
+          // (La case de l'exposant rougit, ce qui était tapé encore écrit ;
+          // le chiffre suivant le remplace.)
+          question.essaisEtape += 1;
+          state.effacerAuProchain = false;
+          state.answer = "/";
+          state.partie = PARTIES[1];
+          renderInlineAnswer();
+          const laCase = $(`inline-answer-${PARTIES[1]}`);
+          if (laCase) { laCase.textContent = morceaux[1]; laCase.classList.remove("est-active"); laCase.classList.add("is-invalid"); }
+          return true;
+        }
+        question.etape = 1;
+        question.essaisEtape = 0;
+        if (!juste) question.premierDonne = true;
+        state.answer = `/${CORE.formaterNombre(exposant.exposant).replace("-", "−")}`;
+        state.partie = PARTIES[0];
+        state.effacerAuProchain = false;
+        majDessinQuestion(juste ? exposant.dessins[1] : exposant.donne);
+        renderInlineAnswer();
+        clearAnswerError();
+        return true;
       }
 
       // J'apprends (lot 2, planches 2 et 3) : en haut à droite, le nom du
@@ -5813,11 +5894,13 @@
         const etapes = CORE.dessinAEtapesDe(calcul);
         if (etapes) {
           question.dessinEtapes = etapes;
+          question.tapes = [];
           question.etape = etapes.etapes.length;
           if (!etapes.enBas) $("question-card").classList.add("ecrit");
           renderEtapesQuestion(question);
         } else renderInlineAnswer("is-correct");
-        const image = CORE.imageDe(calcul);
+        const exposant = etapes ? null : CORE.exposantDabord(calcul);
+        const image = (etapes && etapes.corrige) || (exposant && exposant.revele) || CORE.imageDe(calcul);
         // (La touche « , » garde sa place, invisible, comme le pavé : « À toi »
         // la montrera.)
         const virgule = !$("touches").hidden;
@@ -6097,7 +6180,8 @@
         if (juste) {
           renderInlineAnswer("is-correct");
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
-          if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : question.dessinEtapes.dessins[question.dessinEtapes.etapes.length]);
+          if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer));
+          if (question.exposantDabord) majDessinQuestion(question.exposantDabord.revele);
           if (auTest || texteJuste) feedback.textContent = soude(auTest ? "✓ Juste" : texteJuste);
           else bravo(feedback, "Bravo !", question.calcul, state.answer);
         } else if (auTest) {
@@ -6115,7 +6199,9 @@
           // trois cases disent la bonne (✓) et la fausse (✗) ; dessous, la
           // phrase de la méthode, sans dessin.
           const aChoisir = Array.isArray(question.calcul.choix);
-          const image = aChoisir ? null : cause ? cause.image : CORE.imageDe(question.calcul);
+          // (Lot « les dernières aides » : la correction garde le dessin de
+          // l'aide, rempli — `corrige` —, pas un autre dessin.)
+          const image = aChoisir ? null : cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul);
           if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.phraseDe(question.calcul).replace(/^Regarde\s*:\s*/, ""));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
           // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
@@ -6271,6 +6357,7 @@
         // (Lot « Je ne sais pas, l'étape seule » : au milieu des étapes,
         // seulement l'étape bloquée.)
         if (passe && question.dessinEtapes && donnerEtapeQuestion(question)) return;
+        if (!passe && question.exposantDabord && repondreExposant(question)) return;
         if (!passe && completerFraction()) return;
         // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)
         const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);
