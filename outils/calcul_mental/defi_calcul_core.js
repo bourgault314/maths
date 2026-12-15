@@ -7165,6 +7165,28 @@
     });
   }
 
+  // Lot « les dernières aides » (B, 14/12/2026 ; planche 19, ligne 2,
+  // validée par Gwenaël) : « Avec le dessin » de × 5 et × 50 (M7, et D9
+  // qui prend le même dessin) se joue en deux questions, une seule à la
+  // fois, en bas, en gros : « 16 × 10 = □ », puis le calcul lui-même
+  // (« 16 × 5 = □ », la moitié de 160). Le dessin écrit la même égalité ;
+  // ce qui est tapé s'y écrit, puis passe au vert (`enBas` : la
+  // ligne faite ne reste pas écrite en bas). Avant : « 16 × 10 = ? » et
+  // « 16 × 5 = ? », deux « ? » de valeurs différentes, en tout petit.
+  function m7EtapesDessin(calcul) {
+    if (!calcul || (calcul.module !== "M7" && calcul.module !== "D9") || !calcul.donnees || !Number.isFinite(calcul.donnees.dix)) return null;
+    const {n, p, dix} = calcul.donnees;
+    const image = extra => Object.freeze(Object.assign({outil: "dix-fois", n, p, pas: true, gauche: calcul.forme === "produit-gauche"}, extra));
+    const etapes = Object.freeze([
+      Object.freeze({texte: `${f(n)} × ${f(p)} = ${CASE}`, reponse: dix}),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse})
+    ]);
+    const dessins = Object.freeze([0, 1, 2].map(k => image({trouves: k})));
+    const premier = Object.freeze([0, 1, 2].map(k => image({trouves: k, donne: k - 1})));
+    const revele = image({trouves: 2, revele: true});
+    return Object.freeze({etapes, dessins, premier, revele, corrige: revele, enBas: true});
+  }
+
   const M7 = {
     id: "M7", nom: "× 5, × 50", exemple: "46 × 5",
     famille: "M", construit: true,
@@ -7395,6 +7417,26 @@
     return dessinsDe(Array.from({length: etapes}, () => ({})), etapes, dessin);
   }
 
+  // Lot « les dernières aides » (C, 14/12/2026 ; planche 19, ligne 3 —
+  // l'idée de Gwenaël) : « Avec le dessin » de « 26 × 20 » (M10-1, le 2
+  // caché dans 20) — « 26 × 20 = 26 × 2 × 10 » est donné ; une accolade
+  // sous « 26 × 2 », il tape dans la case de la ligne d'après (52), puis
+  // l'accolade sous « 52 × 10 », il tape 520 : tout se répond dans le
+  // calcul, comme l'escalier des priorités. En bas, le calcul de départ
+  // en petit, qui se complète. Avant : trois « ? » de valeurs différentes.
+  function m10EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "M10" || !["couper", "couper-gauche"].includes(calcul.forme) || !calcul.image || !calcul.image.groupeDevant) return null;
+    const {facteurs, groupe, reste} = calcul.image;
+    const [a, deux] = facteurs;
+    const escalier = Object.freeze({outil: "parentheses", egal: true, avant: calcul.texte.replace(` = ${CASE}`, ""),
+      lignes: Object.freeze([
+        Object.freeze({jetons: Object.freeze([f(a), "×", f(deux), "×", f(reste)]), sous: Object.freeze([Object.freeze([0, 2])]), valeurs: Object.freeze([groupe])}),
+        Object.freeze({jetons: Object.freeze([f(groupe), "×", f(reste)]), sous: Object.freeze([Object.freeze([0, 2])]), valeurs: Object.freeze([groupe * reste]),
+          nouveaux: Object.freeze([0]), origines: Object.freeze([Object.freeze([0, 0])])})
+      ])});
+    const etapes = dessinAEtapes(escalier, calcul.texte, calcul.reponse);
+    return etapes ? Object.freeze(Object.assign({}, etapes, {corrige: etapes.revele})) : null;
+  }
   const M10 = {
     id: "M10", nom: "Regrouper les facteurs", exemple: "5 × 43 × 2",
     famille: "M", construit: true,
@@ -11078,6 +11120,26 @@
       etapes: etapesEcris(etapes.map((etape, j) => (j ? [etape[0], etape[1], [[0, null, j - 1]]] : etape))), reponse: calcul.reponse,
       solution: Object.freeze({image: Object.freeze(c4Image(calcul)), phrase: c4Phrase(calcul)})
     }, c4Dessins(c4Image(calcul), etapes.length));
+  }
+  // Lot « les dernières aides » (C, 14/12/2026 ; planche 20, validée par
+  // Gwenaël) : « Avec le dessin » des trous à deux opérations se tape DANS
+  // LE SCHÉMA, comme les équations à flèches de 5e : la case du milieu
+  // (« 4 + 8 », 12), puis la case de gauche (« 12 ÷ 2 », 6) ; en bas,
+  // seulement le calcul de départ, en petit, qui se complète à la fin.
+  // Avant : deux « ? » de valeurs différentes dans la chaîne.
+  function c4EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "C4" || !calcul.donnees || !Array.isArray(calcul.donnees.ops)) return null;
+    const {milieu, fin, ops} = calcul.donnees;
+    const etapes = Object.freeze([
+      Object.freeze({texte: `${f(fin)} ${INVERSE[ops[1][0]]} ${f(ops[1][1])} = ${CASE}`, reponse: milieu}),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse})
+    ]);
+    if (!unePlaceParEtape(etapes)) return null;
+    const image = extra => Object.freeze(Object.assign(c4Image(calcul), {masque: true}, extra));
+    const dessins = Object.freeze([0, 1, 2].map(k => aTaper(image({etape: k}))));
+    const premier = Object.freeze([0, 1, 2].map(k => aTaper(image({etape: k, donne: k - 1}))));
+    const revele = Object.freeze(c4Image(calcul));
+    return Object.freeze({etapes, dessins, premier, revele, corrige: revele, tape: true});
   }
   const C4 = {
     id: "C4", nom: "Remonter un calcul", exemple: "(2 × ?) − 5 = 23",
@@ -20250,6 +20312,34 @@
     }, fqDessins(calcul, lignes.length));
   }
 
+  // Lot « les dernières aides » (C, planche 10 de la revue des aides de 4e,
+  // validée par Gwenaël le 14/12) : Deux opérations sur les fractions, « Avec
+  // le dessin » — l'escalier se tape, une ligne à la fois. L'accolade montre
+  // l'opération à faire d'abord ; la ligne suivante attend sa réponse, tapée
+  // DANS LE DESSIN (le haut, puis le bas) ; juste, elle passe en vert telle
+  // qu'il l'a tapée (2/20 reste 2/20) et la ligne suivante apparaît. En bas,
+  // seulement le calcul de départ, en petit gris, qui se complète à la fin.
+  // `tapeFrac` : le dessin ; la page lui passe ce qui a été tapé (`tapes`).
+  const f15Texte = m => (m.f ? m.f.map(js => js.map(j => j.v).join("")).join("/") : String(m.t));
+  function f15EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "F15" || calcul.niveau !== 1 || !calcul.fq || !aFractionACases(calcul.texte)) return null;
+    const image = calcul.fq.image;
+    const acc = image && image.accolade;
+    if (!acc || acc.ligne !== 0 || !Array.isArray(image.lignes) || image.lignes.length !== 3 || !Array.isArray(acc.q)) return null;
+    let membres = image.lignes[0].slice(acc.de, acc.a + 1);
+    if (membres.length > 2 && membres[0].t === "(" && membres[membres.length - 1].t === ")") membres = membres.slice(1, -1);
+    const [n, d] = acc.q;
+    const texte = `${membres.map(f15Texte).join(" ")} = ${d === 1 ? CASE : `${CASE}/${CASE}`}`;
+    const etapes = Object.freeze([
+      Object.freeze({texte, reponse: n / d}),
+      Object.freeze({texte: calcul.texte, reponse: calcul.reponse, ...(calcul.ecrite ? {ecrite: calcul.ecrite} : {}), ...(calcul.irreductible ? {irreductible: true} : {})})
+    ]);
+    const dessin = k => Object.freeze(Object.assign({}, fqImage(calcul), {tapeFrac: k, tape: true}));
+    const dessins = Object.freeze([0, 1, 2].map(dessin));
+    const revele = fqImage(calcul);
+    return Object.freeze({etapes, dessins, premier: dessins, revele, corrige: revele, tape: true, garderTapes: true});
+  }
+
   // ------------------------------------------------- F7-1 : simplifier par une table
   // « 15/35 = □/□ » → 3/7 (la fraction irréductible) : les deux nombres
   // dans une même table (de 2 à 9), un seul geste. Trois sortes : la même
@@ -23672,6 +23762,25 @@
     return t3Calcul("X6", 1, forme, texte, N, {a, n, image: Object.freeze({outil: "ligne-scientifique", titre, ecrit, encadre: premierChiffre(ecrit), legende: "le premier chiffre", lignes: Object.freeze(lignes)}), phrase},
       {mantisse: t3N(a), unRangDePlus: t3N(N * 10), unRangDeMoins: t3N(N / 10), modele: n > 0 ? "un grand nombre" : "un petit nombre"});
   }
+  // Lot « les dernières aides » (F, 14/12/2026 ; planche 22, validée par
+  // Gwenaël) : « Avec le dessin » d'un grand ou d'un petit nombre à écrire
+  // en notation scientifique — l'exposant d'abord. Le dessin donne le
+  // premier chiffre et ce qu'il vaut (« 0,02 = 2 × 0,01 »), sans « ? » ;
+  // l'élève tape l'exposant dans la case du calcul ; trouvé (ou donné
+  // après deux fautes), le dessin écrit « = 2 × 10⁻² » et la règle du
+  // nombre devant ; il tape le nombre devant. Rend {dessins [avant, après
+  // l'exposant], donne (l'exposant donné), revele (la correction), exposant
+  // (la valeur attendue)}, ou null.
+  function sciExposantDabord(calcul) {
+    if (!calcul || calcul.module !== "X6" || calcul.niveau !== 1 || !["s-grand", "s-petit"].includes(calcul.forme) || !calcul.px || !aPlusieursCases(calcul)) return null;
+    const {a, n, image} = calcul.px;
+    if (!image || image.outil !== "ligne-scientifique") return null;
+    const d = Math.floor(sciDe(a)[0]);
+    const gauche = `${t3F(d * 10 ** n)} = ${d} × ${t3F(10 ** n)}`;
+    const pasDe = Object.freeze({gauche, droite: `${d} × 10${t3Sup(n)}`, fin: `${image.ecrit} = ${t3F(a)} × 10${t3Sup(n)}`});
+    const base = extra => Object.freeze(Object.assign({outil: "ligne-scientifique", ecrit: image.ecrit, encadre: image.encadre, legende: "le premier chiffre qui n’est pas 0", pasDe, masque: true}, extra));
+    return Object.freeze({dessins: Object.freeze([base({pas: 0}), base({pas: 1})]), donne: base({pas: 1, donne: true}), revele: base({masque: false}), exposant: n});
+  }
   function sciVivier() {
     const v = {"s-grand": [], "s-petit": [], "s-forme": [], "s-ecrire": []};
     // Des mantisses de deux ou trois chiffres ; jamais 1 tout seul.
@@ -26946,6 +27055,34 @@
       consigne: `√${f(N)} = √(${f(c)} × ?)`},
     {modele, carreGarde: N <= 999 ? c : -999, carreDevant: N <= 999 ? Object.freeze([c, a]) : -999 /* (la réponse fausse en entier, pour l’exemple du professeur : √72 → 36√2) */, rare: 0}, {noms: ["le nombre devant", "le nombre sous la racine"], ordre: "fixe", modele: "□√□"});
   }
+  // Lot « les dernières aides » (J, 14/12/2026 ; planche 28, validée par
+  // Gwenaël) : « Avec le dessin » de « sortir un carré » (√32 = □√□) — le
+  // tableau des carrés en plus gros (colonnes étroites), une seule
+  // question en bas, « 32 = 16 × □ » ; trouvée, le dessin écrit en vert
+  // « √32 = √16 × √2 », puis l'élève répond. Avant : quatre « ? » de
+  // valeurs différentes sur deux lignes, en petit.
+  function s2ScEtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "X9" || calcul.niveau !== 2 || !["sc-grand", "sc-petit"].includes(calcul.forme) || !calcul.px) return null;
+    const {k, a, N} = calcul.px;
+    const c = k * k;
+    const grille = calcul.px.image.blocs.find(b => b.grille);
+    if (!grille) return null;
+    // (Plus de six carrés — √294 : 4 à 100 — : deux tableaux l'un sous
+    // l'autre, pour rester lisibles sur un téléphone.)
+    const g = grille.grille;
+    const n = g.haut.length;
+    const coupe = n > 6 ? Math.ceil(n / 2) : n;
+    const tableaux = [[0, coupe], [coupe, n]].filter(([de, a2]) => a2 > de).map(([de, a2]) => Object.freeze({grille: Object.freeze(Object.assign({}, g, {
+      serre: true, haut: Object.freeze(g.haut.slice(de, a2)), cases: Object.freeze(g.cases.slice(de, a2)),
+      orange: Object.freeze((g.orange || []).filter(i => i >= de && i < a2).map(i => i - de))}))}));
+    // (La règle « Sous la racine, le plus petit nombre possible » est dite
+    // avant, dans la bulle au-dessus du calcul : le dessin ne la répète pas.)
+    const sortie = [bL([`√${f(N)} = √${f(c)} × √${f(a)}`], "vert-fort")];
+    const dessin = trouve => t3bPile(trouve ? [...tableaux, ...sortie] : tableaux);
+    const etapes = Object.freeze([Object.freeze({texte: `${f(N)} = ${f(c)} × ${CASE}`, reponse: a}), calcul]);
+    const dessins = Object.freeze([dessin(false), dessin(true), dessin(true)]);
+    return Object.freeze({etapes, dessins, premier: dessins, revele: dessin(true), enBas: true});
+  }
   function s2ScVivier() {
     const v = {"sc-petit": [], "sc-grand": [], "sc-envers": [], "sc-somme": []};
     const pousse = c => { if (t3bPropre(c)) v[c.forme].push(c); };
@@ -27590,10 +27727,14 @@
     // id-diff : a²𝑥² − b² = (a𝑥 − b)(a𝑥 + b).
     const ecrit = `${t3bTerme(a * a, `${X}²`)} − ${f(b * b)}`;
     const texte = `${ecrit} = (${CASE}${X} ${CASE})(${CASE}${X} ${CASE})`;
+    // (Lot « les dernières aides », J, planche 28 validée par Gwenaël : la
+    // formule en grand, la phrase autour, plus de « ? » — avant, deux « ? »
+    // de valeurs différentes et trois lignes de 7 pixels.)
     const blocs = [
-      bL([mT(`${t3bTerme(a * a, `${X}²`)} = (`), mC(f(a), 0), mT(`${X})² et ${f(b * b)} = `), mC(f(b), 1), mT("²")], "bleu"),
-      bL([`Deux carrés, un « − » entre les deux : une parenthèse avec −, une avec +.`], "vert"),
-      bL([`Je vérifie : les cases en ${X} s’annulent.`], "controle")];
+      bL(["Deux carrés, un « − » entre les deux :"], "vert-moyen"),
+      bL(["a² − b² = (a − b)(a + b)"], "formule"),
+      bL(["une parenthèse avec −, une avec +."], "vert-moyen"),
+      bL([`Je vérifie : les cases en ${X} s’annulent.`], "controle-moyen")];
     const phrase = fr(`Regarde : ${t3bTerme(a * a, `${X}²`)} = (${t3bTerme(a, X)})² et ${f(b * b)} = ${b}². a² − b² = (a − b)(a + b). Donc ${s2Plein(texte, [a, -b, a, b])}.`);
     return s2Calcul("L3", 1, forme, texte, [a, -b, a, b], {a, b, image: t3bPile(blocs), phrase, etapes: [[`${t3bTerme(a * a, `${X}²`)} = (?${X})²`, a], [`${f(b * b)} = ?²`, b]], casesCache: Object.freeze([0, 1, 0, 1]),
       consigne: `${t3bTerme(a * a, `${X}²`)} = (?${X})²`},
@@ -28465,13 +28606,21 @@
   // le plus à droite est le plus grand.
   function mcRelatifs(forme, ga, gb, va, vb, {modele = forme} = {}) {
     const d = Math.max(mcDecimales(va), mcDecimales(vb));
-    const k = d === 0 ? 1 : d === 1 ? 10 : 20;
     const lo = Math.floor(Math.min(va, vb)) - (d === 0 ? 1 : 0);
     const hi = Math.ceil(Math.max(va, vb)) + (d === 0 ? 1 : 0);
     const bas = lo;
     const haut = d === 0 && hi < 0 && hi > -3 ? 0 : hi === lo ? hi + 1 : hi;
+    // Lot « les dernières aides » (J, 14/12/2026 ; planche 28, validée par
+    // Gwenaël) : une droite de plus de 20 petits traits (−2,5 et 1,5 : 50)
+    // était illisible sur un téléphone — elle se gradue de demi en demi
+    // (le pas utile) et s'écrit en gros. La ligne « −2,5 ? 1,5 » reste (un
+    // seul « ? », celui que J'écris remplit). Les droites déjà lisibles ne
+    // changent pas.
+    const k0 = d === 0 ? 1 : d === 1 ? 10 : 20;
+    const demi = (haut - bas) * k0 > 20 && [va, vb].every(v => Number.isInteger(Math.round(v * 2 * 1e6) / 1e6)) && (haut - bas) * 2 <= 20;
+    const k = demi ? 2 : k0;
     const reperes = entre(bas, haut).map(n => ({v: n * k, nom: [mT(f(n))], ton: "gris"}));
-    const droite = mcDroite({de: bas * k, a: haut * k, croix: [{v: va * k, ton: "bleu", nom: [mT(ga)], haut: true}, {v: vb * k, ton: "bleu", nom: [mT(gb)], haut: true}], reperes});
+    const droite = mcDroite(Object.assign({de: bas * k, a: haut * k, croix: [{v: va * k, ton: "bleu", nom: [mT(ga)], haut: true}, {v: vb * k, ton: "bleu", nom: [mT(gb)], haut: true}], reperes}, demi ? {gros: true} : {}));
     const r = mcSigne(va, vb);
     const blocs = [bL(["Je place les deux nombres sur la droite."], "gris"), droite, bL(["Le plus à droite est le plus grand."], "bleu"), mcFin(ga, gb, r)];
     const negatifs = va < 0 && vb < 0;
@@ -35148,7 +35297,8 @@
     dessinAEtapes,
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
-    dessinAEtapesDe: calcul => (calcul ? l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    exposantDabord: sciExposantDabord,
+    dessinAEtapesDe: calcul => (calcul ? m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

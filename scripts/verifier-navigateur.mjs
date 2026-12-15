@@ -238,6 +238,10 @@ export const RECETTES = [
   // Lot « Je ne sais pas, l'étape seule » (14/12/2026) : au milieu d'une aide à étapes, « Je ne sais pas » ne donne
   // que l'étape bloquée (distributivité, escalier, quotient et reste, droite à sauts) ; à la dernière, la correction.
   { fichier: "tests/defi-calcul-lot-je-ne-sais-pas-etape-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lots B, C, F, J « les dernières aides » (14/12/2026) : × 5 en bande et Décimal × 5 (question en bas), trous
+  // à deux opérations, Regrouper 2 et 5, deux opérations sur les fractions (on tape dans le dessin), notation
+  // scientifique (l'exposant d'abord), Sortir un carré ; dessins lisibles (N1-2, L3-1) ; « Je ne sais pas » au milieu.
+  { fichier: "tests/defi-calcul-lot-dernieres-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],
