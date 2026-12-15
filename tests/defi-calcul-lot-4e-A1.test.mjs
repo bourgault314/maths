@@ -99,14 +99,14 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
   assert.match(page, /if \(MODE_PROF\) return Object\.assign\(\{\}, PARCOURS\.reglagesParDefaut\(\), \{palier: PARCOURS\.SEUILS\.seance\.etagesMax\}\);/);
   assert.match(page, /if \(!codeSuivi\) return PARCOURS\.reglagesParDefaut\(\);/);
   // (Huit ceintures au téléphone : cinq puis trois, centrées — colonne 3.)
-  assert.match(page, /String\(6 - \(carte\.etages\.length - 5\)\)/);
+  assert.match(page, /String\(1 \+ \(colonnes - 2 \* \(carte\.etages\.length - 5\)\) \/ 2\)/); // (lot « la première » : onze onglets, la rangée du bas centrée sur les colonnes)
   assert.match(page, /"Huit"/);
 });
 
 test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en tête, il ne s'écrit pas), 7 s'écrit ; la page du professeur sépare le défaut du plus haut", () => {
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4\]/, "une page de version 12 reçoit « tout » pour 8 (lot 3e-A : et pour 9)");
+  assert.match(applis, /6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4, 11 => 4\]/, "une page de version 12 reçoit « tout » pour 8 (lot 3e-A : et pour 9)");
   const prof = lire("_serveur/public/prof/index.php");
   assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],/, "lot « ouvrir la 4e » : plus en préparation (lot 3e-A : la 3e après)");
   assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;/);

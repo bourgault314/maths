@@ -181,7 +181,7 @@ test("comparer : trois cases < = >, un code dans la réponse ; jamais pour un au
 });
 
 test("les textes : le journal des calculs ratés les écrit tous (13 nombres au plus) ; les mots neufs au bout de la 2e table", () => {
-  assert.deepEqual([...P.MORCEAUX_2].slice(-25, -16) /* (lot « la seconde complète » : seize mots de plus au bout) */, ["≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
+  assert.deepEqual([...P.MORCEAUX_2].slice(-63, -54) /* (lot « la première » : trente-huit morceaux de plus au bout) */ /* (lot « la seconde complète » : seize mots de plus au bout) */, ["≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
   ETOILES.forEach(cle => tous(cle, 8).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m, `${c.texte} : un mot hors des deux tables`);

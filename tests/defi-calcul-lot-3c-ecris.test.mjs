@@ -111,6 +111,20 @@ const etapeMemeCarre = (etape, calcul) => {
   const v = Number(etape.reponse);
   return (m[1] === "positif" ? v > 0 : v < 0) && calcul.attendus.some(a => CORE.memeNombre(a, v));
 };
+// (Lot « la première » : une étape des suites ou du second degré — « u₁ = 2 × 1 + 3 = □ », « □ × ? × ? = 64 »
+// (les « ? » valent la case), « Δ = (−2)² − 4 × 1 × (−15) = □ » — devient « expression = □ », recalculée par le
+// vérificateur indépendant.)
+function etapePremiere(etape, cle) {
+  if (!/^(S1|Q1)-/.test(cle)) return null;
+  const r = CORE.formaterNombre(etape.reponse);
+  const ecrite = etape.reponse < 0 ? `(${r})` : r;
+  const t = blanc(etape.texte).replace(/^(?:[uαβΔ][₀-₉ₙ₊]*|q|r) = /u, "").replace(/\?/g, ecrite);
+  const m = t.split(" = ");
+  if (m.length !== 2) return null;
+  if (m[1] === "□") return verifierExact({texte: `${m[0]} = □`, reponse: etape.reponse}).ok;
+  if (m[0].includes("□")) return verifierExact({texte: `${m[0].replace("□", ecrite)} = □`, reponse: valeurDe(m[1].replace("−", "-"))}).ok;
+  return null;
+}
 const etapeDesManques = (etape, cle) => (ETOILES_DES_MANQUES.test(cle) ? verifierExact({texte: etape.texte, reponse: etape.reponse}).ok : null);
 function egaliteVraie(texte) {
   const membres = blanc(texte).split(" = ").map(evaluer);
@@ -281,7 +295,7 @@ function verifierDessins(cle, calcul, ecris) {
   // morceau, sans nombre trouvé ; « Distances : intervalles », l'intervalle
   // en vert sur la droite, ses bornes en « ? ».)
   // (Lot « la seconde complète » : G1 aussi ; un en-tête avec un exposant, « 𝑥² = 18 : … » de E2-5, tous ses morceaux en vert.)
-  const enTete = /^(X8|X9|R7|E2|L3|P6|G1)-/.test(cle) ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+  const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1)-/.test(cle) /* (lot « la première ») */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
   const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
   assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
@@ -364,7 +378,7 @@ function verifierEcris(cle, tire, lecon) {
     // 20 ; 𝑥 = □ » — vraie quand sa réponse est celle du calcul, que le
     // vérificateur indépendant du test du lot recalcule.)
     if (etape.texte === calcul.texte && CORE.memeNombre(etape.reponse, calcul.reponse)) return;
-    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeMemeCarre(etape, calcul) ?? etapeDesManques(etape, `${calcul.module}-${calcul.niveau}`), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
+    assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeMemeCarre(etape, calcul) ?? etapeDesManques(etape, `${calcul.module}-${calcul.niveau}`) ?? etapePremiere(etape, `${calcul.module}-${calcul.niveau}`), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
   // l'entier, puis le reste ; la dernière donne la dernière case.)
@@ -441,7 +455,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     // (Lot « la seconde » : comme dans les tirages, une étape qui est le calcul lui-même, « |−9 − (−2)| = □ »,
     // est vraie quand sa réponse est celle du calcul — le vérificateur indépendant du test du lot la recalcule.)
     if (!(ecris.etapes[0].texte === calcul.texte && CORE.memeNombre(ecris.etapes[0].reponse, calcul.reponse)))
-      assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeDesManques(ecris.etapes[0], cle), true, `${cle} : ${ecris.etapes[0].texte}`);
+      assert.equal(ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeDesManques(ecris.etapes[0], cle) ?? etapePremiere(ecris.etapes[0], cle), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });
 });

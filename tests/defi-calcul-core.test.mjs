@@ -201,9 +201,9 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // L4, E3, P8, R8, pour le lot d'ajouts de la 3e.)
   // (Lot « les manques du collège », version 24 : N1, N2, P7, M15, quatre
   // modules neufs à la fin.)
-  assert.equal(CORE.MODULES.length, 96); // (lot « la seconde complète » : G1)
+  assert.equal(CORE.MODULES.length, 103); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1)
   const ids = CORE.MODULES.map(fiche => fiche.id);
-  assert.equal(new Set(ids).size, 96, "aucun identifiant en double");
+  assert.equal(new Set(ids).size, 103, "aucun identifiant en double"); // (lot « la première »)
   ids.forEach(id => assert.match(id, /^[AMDFPRXCELNGSQVTW]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2) (lot « les manques du collège » : N1, N2) (lot « la seconde complète » : G1)
   // 45 modules dans la carte (125 compétences depuis la carte v3, lot
   // « couverture » : A2-5 en plus ; A8-3, F5-3 réunis ; A9, M9 en 2 niveaux),
@@ -227,8 +227,8 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot 3e-B : P5 « Partager selon un ratio » construit — 81 dans la carte ; restent les 6 réservés de la seconde.)
   // (Lot « ajouts de la 3e » : L4, E3, P8, R8 construits — 85 dans la carte ; restent les 6 réservés de la seconde.)
   // (Lot « la seconde » : X8, X9, R7, E2, L3, P6 construits — les 91 dans la carte ; plus aucun réservé.)
-  assert.equal(dansLaCarte.length, 96); // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15)
-  assert.equal(CORE.MODULES.length - dansLaCarte.length, 0); // (lot « corrections de la 3e » : L4, E3, P8, R8 réservés) // (lot CP « Jusqu'à 20 » : 10 réservés ; lot 3e-A : X5, X6, M14 construits ; lot 3e-B : P5)
+  assert.equal(dansLaCarte.length, 98); // (lot « la première » : S1, Q1 ; restent V1, V2, T1, W1, P9 réservés) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15)
+  assert.equal(CORE.MODULES.length - dansLaCarte.length, 5); // (lot « la première » : cinq places réservées) // (lot « corrections de la 3e » : L4, E3, P8, R8 réservés) // (lot CP « Jusqu'à 20 » : 10 réservés ; lot 3e-A : X5, X6, M14 construits ; lot 3e-B : P5)
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
   // 132 — doubles et moitiés en deux niveaux, M1 et D8. Lot K1b : 141 — les
@@ -393,7 +393,9 @@ const CONSTRUITS = ["A1", "A10", "A11", "A2", "A3", "A4", "A5", "A6", "A7", "A8"
   // (Lot « les manques du collège » : quatre modules neufs.)
   "N1", "N2", "P7", "M15",
   // (Lot « la seconde complète » : « Dans un repère ».)
-  "G1"];
+  "G1",
+  // Lot « la première ».
+  "S1", "Q1"];
 
 test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M1 (modules lot 1), A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), puis F2, F5, F6, F8 (modules lot 6), F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)", () => {
   assert.deepEqual(CORE.MODULES.filter(fiche => fiche.construit).map(fiche => fiche.id), CONSTRUITS);
@@ -499,7 +501,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal("PILOTES" in CORE, false);
   assert.equal("ESSAI_PILOTES" in CORE, false);
   const carte = CORE.carte();
-  assert.equal(carte.modules.length, 96); // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot « corrections de la 3e » : quatre réservés de plus) // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
+  assert.equal(carte.modules.length, 103); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot « corrections de la 3e » : quatre réservés de plus) // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
   // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
   // (Lot V2 : `tables`, la table que J'apprends d'une base ouvrait dans Défi
   // tables ; retiré au lot « J'apprends des tables » — leur leçon est ici.)

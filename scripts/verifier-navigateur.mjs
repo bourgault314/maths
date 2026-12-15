@@ -267,6 +267,9 @@ export const RECETTES = [
   // Lot « la seconde complète » (15/12/2026) : les sept étoiles neuves et les étoiles changées jouées dans la
   // vraie page (« On te montre », « Je tente », l'aide) à 360×740, 390×664 et à l'ordinateur ; 23 étoiles en seconde.
   { fichier: "tests/defi-calcul-lot-seconde-complete-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « la première » (16/12/2026) : les neuf étoiles de Suites et Second degré jouées dans la vraie page
+  // (« On te montre », « Je tente », l'aide) à 360×740, 390×664 et à l'ordinateur ; onze onglets en deux rangées.
+  { fichier: "tests/defi-calcul-lot-premiere-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

@@ -92,7 +92,7 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
   // le serveur accepte 9.)
   // (Lot « ajouts de la 3e » : la 3e est ouverte, plus « en préparation ».)
   assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\],/); // (lot « la seconde » : la seconde après, en préparation)
-  assert.match(lire("_serveur/public/lib/applis.php"), /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « la seconde » : 10 se règle) (lot « ajouts de la 3e » : 9 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(lire("_serveur/public/lib/applis.php"), /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « la seconde » : 10 se règle) (lot « ajouts de la 3e » : 9 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {

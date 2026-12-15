@@ -75,7 +75,7 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   assert.equal(CORE.VERSION_CARTE, 27);
   assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
-  assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*25/) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*26/) /* (lot « la première » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");

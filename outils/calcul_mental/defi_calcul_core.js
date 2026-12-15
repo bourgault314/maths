@@ -30589,8 +30589,8 @@
     // La géométrique : raison 2 depuis 1 ou un autre départ, raison 3, la base 10, la raison 1/2.
     entre(3, 7).forEach(n => pousse(prSmCalcul("sm-geo", {a: 1, q: 2, n, modele: "raison 2"})));
     [3, 5, 7].forEach(a => entre(3, 4).forEach(n => pousse(prSmCalcul("sm-geo", {a, q: 2, n, modele: "raison 2"}))));
-    [1, 2].forEach(a => entre(2, 3).forEach(n => pousse(prSmCalcul("sm-geo", {a, q: 3, n, modele: "raison 3 ou 10"}))));
-    entre(2, 3).forEach(n => pousse(prSmCalcul("sm-geo", {a: 1, q: 10, n, modele: "raison 3 ou 10"})));
+    [1, 2, 4, 5].forEach(a => entre(2, 3).forEach(n => pousse(prSmCalcul("sm-geo", {a, q: 3, n, modele: "raison 3 ou 10"}))));
+    [1, 2].forEach(a => entre(2, 3).forEach(n => { if (a * (10 ** (n + 1) - 1) / 9 <= 1111) pousse(prSmCalcul("sm-geo", {a, q: 10, n, modele: "raison 3 ou 10"})); })); // (1 111 au plus)
     entre(2, 4).forEach(n => pousse(prSmCalcul("sm-geo", {q: 0.5, n, modele: "raison 1/2"})));
     return mcVivier(v, 150, 501, ["1+2+3+…+20=□", "5+7+9+…+15=□", "1+2+4+…+32=□"]);
   }
@@ -30735,7 +30735,7 @@
         bL([P < 0 ? "Produit négatif : un des deux est négatif." : "Je cherche dans les paires qui font le produit."], "controle")];
       const phrase = fr(`Regarde : ${f(x1)} × ${t3bP(x2)} = ${f(P)} et ${f(x1)} + ${t3bP(x2)} = ${f(S)}.`);
       return prQ(3, forme, texte, [x1, x2], {x1, x2, S, P, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
-        etapes: [[`${f(x1)} × ? = ${f(P)}`, x2], [`${f(x1)} + ${t3bP(x2)} = ?`, S]], consigne: `? × ? = ${f(P)}`},
+        etapes: [[`${f(x1)} × ${t3bP(x2)} = ?`, P], [`${f(S)} − ${t3bP(x1)} = ?`, x2]], consigne: `? × ? = ${f(P)}`}, // (J'écris finit sur la dernière case : le plus grand, par la somme)
       {modele, rare: 0},
       {noms: ["le plus petit", "le plus grand"], ordre: "fixe", modele: `${CASE} et ${CASE}`});
     }
@@ -30794,7 +30794,8 @@
       bL(["La racine change de signe : la racine 3 donne (𝑥 − 3)."], "controle")];
     const brut = `${devant}(${X} − ${t3bP(x1)})(${X} − ${t3bP(x2)})`, net = `${devant}(${X} ${t3bLu(-x1)})(${X} ${t3bLu(-x2)})`;
     const phrase = fr(`Regarde : les racines sont ${f(x1)} et ${f(x2)}. ${prTri(a, b, c)} = ${brut}${net === brut ? "" : ` = ${net}`}.`);
-    const etapes = forme === "fr-carres" ? [[`√${f(x2 * x2)} = ?`, x2]] : [[`${f(x1)} × ${t3bP(x2)} = ?`, x1 * x2], [`${f(x1)} + ${t3bP(x2)} = ?`, x1 + x2]];
+    // (J'écris finit sur la dernière case : la racine changée de signe.)
+    const etapes = [...(forme === "fr-carres" ? [[`√${f(x2 * x2)} = ?`, x2]] : [[`${f(x1)} × ${t3bP(x2)} = ?`, x1 * x2], [`${f(x1)} + ${t3bP(x2)} = ?`, x1 + x2]]), [`−(${f(x2)}) = ?`, -x2]];
     return prQ(4, forme, texte, [-x1, -x2], {a, b, c, x1, x2, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([0, 1]), consigne: forme === "fr-carres" ? `${X}² = ${f(x2 * x2)}` : `produit ${f(exact(c / a))}, somme ${f(exact(-b / a))}`},
       {modele, sansSigne: Object.freeze([x1, x2]), rare: 0},
       {noms: ["le nombre de la première parenthèse", "le nombre de la seconde parenthèse"], ordre: "fixe", modele: `${devant}(${X} ${CASE})(${X} ${CASE})`, aussi: [[-x2, -x1]]});
@@ -30803,7 +30804,8 @@
     const v = {"fr-un": [], "fr-a": [], "fr-carres": []};
     const pousse = c => {
       const {a, b, c: cc} = c.px;
-      if (Math.abs(b) > 14 || Math.abs(cc) > 40 || c.reponse.some(r => r === 0)) return;
+      // (Les deux carrés : jusqu'à 100, 𝑥² − 81 se fait de tête — la sorte garde assez de calculs.)
+      if (Math.abs(b) > 14 || Math.abs(cc) > (c.forme === "fr-carres" ? 100 : 40) || c.reponse.some(r => r === 0)) return;
       if (t3bPropre(c)) v[c.forme].push(c);
     };
     entre(-8, 8).forEach(x1 => entre(x1 + 1, 9).forEach(x2 => {
@@ -30811,7 +30813,7 @@
       pousse(prFrCalcul("fr-un", 1, x1, x2, {modele: x1 * x2 < 0 ? "de signes contraires" : "de même signe"}));
       [2, 3, -1, -2].forEach(a => { if ((x1 + x2 + a + 20) % 4 === 0) pousse(prFrCalcul("fr-a", a, x1, x2, {modele: a > 0 ? "a positif" : "a négatif"})); });
     }));
-    [1, 2, 3, 4, 5, -1, -2].forEach(a => entre(2, 7).forEach(k => pousse(prFrCalcul("fr-carres", a, -k, k, {modele: a === 1 ? "a = 1" : "un nombre devant"}))));
+    [1, 2, 3, 4, 5, -1, -2].forEach(a => entre(2, 9).forEach(k => pousse(prFrCalcul("fr-carres", a, -k, k, {modele: a === 1 ? "a = 1" : "un nombre devant"}))));
     return mcVivier(v, 150, 541, [`${X}²+${X}−12=(${X}□)(${X}□)`, `${X}²+2${X}−15=(${X}□)(${X}□)`, `2${X}²−8${X}+6=2(${X}□)(${X}□)`, `3${X}²−12=3(${X}□)(${X}□)`]);
   }
 
@@ -36788,7 +36790,8 @@
   // (« 1/10 de 500 g = □ g » et « 1/10 de 30 billes = □ » ne s'écrivent pas
   // pareil).
   // (Fraction d'une quantité : l'unité peut changer, la méthode est la même.)
-  const UNITES_LIBRES = new Set(["F3-1", "F3-2", "F3-3", "F4-1", "F4-2"]);
+  // (Lot « la première » : les suites aussi — les indices, « u₂ », « u₆ », changent d'un calcul à l'autre.)
+  const UNITES_LIBRES = new Set(["F3-1", "F3-2", "F3-3", "F4-1", "F4-2", "S1-1", "S1-2", "S1-3"]);
   const gabaritDe = texte => String(texte).replace(/\d+(?:[\s  ]\d{3})*(?:,\d+)?/g, "#");
   // (Lot 4e-B1 : dans les puissances, l'exposant varie aussi — « 3⁴ = □ »
   // tire « 2⁶ = □ » ; « 10³ × 10⁴ », « 10⁵ × 10² ».)
