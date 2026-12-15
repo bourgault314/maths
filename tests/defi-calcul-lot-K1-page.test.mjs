@@ -75,7 +75,7 @@ test("1. plus rien de l'ancien moteur ni des écrans partis (Mon module, Mon par
     .forEach(mot => assert.ok(!PAGE.includes(mot), `« ${mot} » est parti`));
   assert.ok(!/show\("module"\)/.test(SCRIPT), "plus d'écran « Mon module »");
   // (Lot « l'accueil, c'est la carte » : plus d'écran d'accueil à part.)
-  assert.match(SCRIPT, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice"\]\);/);
+  assert.match(SCRIPT, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee"\]\);/);
 });
 
 // ------------------------------------------------------------------ 2.
