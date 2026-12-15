@@ -30794,8 +30794,8 @@
       bL(["La racine change de signe : la racine 3 donne (𝑥 − 3)."], "controle")];
     const brut = `${devant}(${X} − ${t3bP(x1)})(${X} − ${t3bP(x2)})`, net = `${devant}(${X} ${t3bLu(-x1)})(${X} ${t3bLu(-x2)})`;
     const phrase = fr(`Regarde : les racines sont ${f(x1)} et ${f(x2)}. ${prTri(a, b, c)} = ${brut}${net === brut ? "" : ` = ${net}`}.`);
-    // (J'écris finit sur la dernière case : la racine changée de signe.)
-    const etapes = [...(forme === "fr-carres" ? [[`√${f(x2 * x2)} = ?`, x2]] : [[`${f(x1)} × ${t3bP(x2)} = ?`, x1 * x2], [`${f(x1)} + ${t3bP(x2)} = ?`, x1 + x2]]), [`−(${f(x2)}) = ?`, -x2]];
+    // (Chaque case est trouvée : chaque racine changée de signe, la dernière case en dernier.)
+    const etapes = [...(forme === "fr-carres" ? [[`√${f(x2 * x2)} = ?`, x2]] : [[`${f(x1)} × ${t3bP(x2)} = ?`, x1 * x2], [`${f(x1)} + ${t3bP(x2)} = ?`, x1 + x2]]), [`−(${f(x1)}) = ?`, -x1], [`−(${f(x2)}) = ?`, -x2]];
     return prQ(4, forme, texte, [-x1, -x2], {a, b, c, x1, x2, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([0, 1]), consigne: forme === "fr-carres" ? `${X}² = ${f(x2 * x2)}` : `produit ${f(exact(c / a))}, somme ${f(exact(-b / a))}`},
       {modele, sansSigne: Object.freeze([x1, x2]), rare: 0},
       {noms: ["le nombre de la première parenthèse", "le nombre de la seconde parenthèse"], ordre: "fixe", modele: `${devant}(${X} ${CASE})(${X} ${CASE})`, aussi: [[-x2, -x1]]});
