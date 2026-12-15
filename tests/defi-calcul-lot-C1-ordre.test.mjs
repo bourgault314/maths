@@ -158,7 +158,9 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
     // (Lot « la seconde » : L3-1 montre un carré, J'écris un produit — deux modèles d'une même écriture.)
     "L3-1",
     // (Lot « les manques du collège » : comparer — la leçon montre le piège, J'écris une autre sorte ; notées dans AUTRE_SORTE.)
-    "N1-1", "N1-2", "N1-4"]);
+    "N1-1", "N1-2", "N1-4",
+    // (Lot « la seconde complète » : dans un repère, la leçon montre une sorte, J'écris une autre — le milieu puis le vecteur, la somme puis le déterminant, la pente puis p.)
+    "G1-1", "G1-2", "G1-4"]);
   // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
   CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montre = CORE.niveauDe(cle).niveau.apprends.calculs.montre;

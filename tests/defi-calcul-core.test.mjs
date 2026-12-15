@@ -203,7 +203,7 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // modules neufs à la fin.)
   assert.equal(CORE.MODULES.length, 96); // (lot « la seconde complète » : G1)
   const ids = CORE.MODULES.map(fiche => fiche.id);
-  assert.equal(new Set(ids).size, 95, "aucun identifiant en double");
+  assert.equal(new Set(ids).size, 96, "aucun identifiant en double");
   ids.forEach(id => assert.match(id, /^[AMDFPRXCELN]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2) (lot « les manques du collège » : N1, N2)
   // 45 modules dans la carte (125 compétences depuis la carte v3, lot
   // « couverture » : A2-5 en plus ; A8-3, F5-3 réunis ; A9, M9 en 2 niveaux),

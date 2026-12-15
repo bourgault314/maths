@@ -244,13 +244,18 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
       const v = verifier(c);
       assert.ok(v.ok, `${cle} : ${c.texte} → ${cleReponse(c)} (${v.detail})`);
       n += 1;
+      // (« 2 + 3/𝑥 » : l'exemple de « On te montre » seulement, jamais tiré — relecture Fable S1.)
+      if (c.forme === "lb-nombre" && /^\d+ [+−] \d+\/𝑥 = /u.test(c.texte)) return;
       const reponses = nombresCherches(c);
       // (Règle 3. Exception : « √((−5)²) » — 5 est écrit, la sorte
       // demande d'en voir le signe.)
       if (c.forme !== "rm-abs") {
         const gauche = espaces(c.texte).replace(/ = □.*$| ⟺ 𝑥 □ □$| ; 𝑥 = □.*$| → □ %$| ; [A-Za-zℓ] = □$/u, "").replace(/, pour revenir.*$/, "");
         const ecrits = nombres(gauche);
-        reponses.forEach(r => assert.ok(!ecrits.some(x => CORE.memeNombre(x, Math.abs(r))),
+        // (Relecture Fable S1 : dans « 2 + 3/(𝑥 + 1) = (□𝑥 □)/(𝑥 + 1) », la
+        // première case recopie le nombre, comme les identités de la 3e ; la
+        // deuxième se calcule.)
+        (c.forme === "lb-nombre" ? reponses.slice(1) : reponses).forEach(r => assert.ok(!ecrits.some(x => CORE.memeNombre(x, Math.abs(r))),
           `${cle} : ${c.texte} → ${r} se lit dans l'énoncé`));
       }
       // (Règle 8 : chaque erreur typique notée donne un autre nombre.)
@@ -411,8 +416,8 @@ test("J'apprends : « On te montre » à une case (règle 34), un dessin par ét
     "R7-2": "|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; 5]", "E2-1": "5𝑥 − 1 = 2𝑥 + 3 ; 𝑥 = □/3", "E2-2": "12/(𝑥 − 1) = 3 ; 𝑥 = □", "E2-3": "−3𝑥 > 12 ⟺ 𝑥 □ −4",
     "E2-4": "P = 2(L + ℓ) ; P = 30, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % → □ %",
     "P6-2": "Hausse de 25 %, pour revenir : baisse de □ %", "P6-3": "□ augmenté de 20 % = 72", "P6-4": "20 % de 40 % = □ %",
-    "X9-3": "(1 + √3)² = □ + 2√3", "E2-5": "𝑥² = 12 ; 𝑥 = −2√3 ou 𝑥 = □√3", "L3-3": "2 + 3/𝑥 = (2𝑥 □)/𝑥", "G1-1": "A(−2 ; 5), B(4 ; −1) ; milieu de [AB] : (□ ; 2)",
-    "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 8) ; pente de (AB) : m = □"};
+    "X9-3": "(1 + √3)² = □ + 2√3", "E2-5": "𝑥² = 12 ; 𝑥 = −2√3 ou 𝑥 = □√3", "L3-3": "2 + 3/𝑥 = (2𝑥 □)/𝑥", "G1-1": "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; 2)",
+    "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 12) ; pente de (AB) : m = □"};
   ETOILES.forEach(cle => {
     const a = CORE.niveauDe(cle).niveau.apprends;
     assert.equal(espaces(a.represente.texte), montres[cle], cle);

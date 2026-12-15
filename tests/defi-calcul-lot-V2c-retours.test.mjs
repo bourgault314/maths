@@ -205,9 +205,11 @@ test("J'apprends : le premier calcul est tiré parmi les plus faciles (avant : 2
       // (Comme avant le lot, une seule exception : « Soustraire 9 : à 3
       // chiffres », où la fiche place « 100 − 9 » dans les 9 premiers.)
       // (Lot « la seconde complète » : « Revenir au départ » ne pose jamais une paire dans les deux sens —
-      // « Hausse de 100 % » attend quand « Baisse de 50 % » est déjà passée.)
+      // « Hausse de 100 % » attend quand « Baisse de 50 % » est déjà passée, ou
+      // passe après les autres pour que les deux sens ne se suivent pas : ses
+      // calculs marqués d'une paire ne suivent pas l'ordre qui monte.)
       const paire = c => (c.donnees && typeof c.donnees.paire === "string" ? c.donnees.paire : null);
-      if (cle !== "A11-3") s.slice(1, 9).filter((c, i) => c.forme === s[0].forme && !(paire(c) && s.slice(0, i + 1).some(x => paire(x) === paire(c)))).forEach(c => assert.ok(CORE.rangDansEcriture(c, cle) >= r - 1e-9, `${cle} : ${s[0].texte} puis ${c.texte}, plus facile`));
+      if (cle !== "A11-3") s.slice(1, 9).filter(c => c.forme === s[0].forme && !paire(c)).forEach(c => assert.ok(CORE.rangDansEcriture(c, cle) >= r - 1e-9, `${cle} : ${s[0].texte} puis ${c.texte}, plus facile`));
     }
     if (premiers.size === 1 && !FIXE.has(cle)) fixes.push(`${cle} : ${[...premiers][0]}`);
   });

@@ -28492,7 +28492,7 @@
     bilan: `|${X} − 3| ⩽ 2 : la distance entre ${X} et 3 vaut 2 au plus, ${X} ∈ [3 − 2 ; 3 + 2] = [1 ; 5]. ${X} + 4, c’est ${X} − (−4) : le centre est −4. À l’envers, le centre est au milieu : [2 ; 10], centre 6, rayon 4.`
   })];
   E2.niveaux = [s2Niveau({
-    cle: "E2-1", fiche: E2, n: 1, nom: `${X} des deux côtés : la solution en fraction`, titre: `${X} des deux côtés\u00a0: la solution en fraction`, signe: true,
+    cle: "E2-1", fiche: E2, n: 1, nom: `${X} des deux côtés\u00a0: la solution en fraction`, titre: `${X} des deux côtés\u00a0: la solution en fraction`, signe: true,
     parts: [2, 2, 2],
     imposes: [`7 − 2${X} = ${X} + 5 ; ${X} = ${FRACTION_A_CASES}`, `4${X} + 1 = ${X} − 1 ; ${X} = ${FRACTION_A_CASES}`],
     montre: () => s2EfUneCase(s2De("E2-1", `5${X} − 1 = 2${X} + 3 ; ${X} = ${FRACTION_A_CASES}`)), ecris: `${X} + 2 = 3${X} + 5 ; ${X} = ${FRACTION_A_CASES}`,
@@ -29749,7 +29749,8 @@
   // ------------------------------------------------- L3-3 : la lettre en bas, même dénominateur
   // Trois sortes (S1) : un nombre et une fraction, 2 + 3/(𝑥 + 1) = (2𝑥 +
   // 5)/(𝑥 + 1) ; un dénominateur multiple de l'autre, 3/𝑥 − 1/(2𝑥) =
-  // 5/(2𝑥) ; deux dénominateurs, 3/𝑥 − 1/(𝑥 + 2) = (2𝑥 + 6)/(𝑥(𝑥 + 2)).
+  // 5/(2𝑥) ; deux dénominateurs, 3/𝑥 − 1/(𝑥 + 4) = (2𝑥 + 12)/(𝑥(𝑥 + 4))
+  // (« 𝑥 + 2 » donnait 2, déjà écrit).
   // « 2 + 3/𝑥 » est seulement l'exemple de « On te montre ». L'aide : tout
   // sur le même dénominateur (« 2 = 2(𝑥 + 1)/(𝑥 + 1) »), puis les
   // numérateurs, un « ? » à la fois.
@@ -29773,7 +29774,7 @@
       const phrase = fr(c === 0 ? `Regarde : ${n} = ${n}${X}/${X}, donc ${n} ${op} ${p}/${X} = (${n}${X} ${op} ${p})/${X}.`
         : `Regarde : ${n} = ${n}(${bn})/(${bn}) = (${n}${X} ${c < 0 ? "−" : "+"} ${Math.abs(n * c)})/(${bn}). Puis ${n * c} ${op} ${p} = ${f(r)} : (${n}${X} ${r < 0 ? "−" : "+"} ${Math.abs(r)})/(${bn}).`);
       return s2Calcul("L3", 3, forme, texte, res, {n, p, c, signe, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
-        etapes: c === 0 ? [] : [[`${n}(${bn}) = ?${X} ${c < 0 ? "−" : "+"} ${Math.abs(n * c)}`, n], [`${n} × ${t3bP(c)} ${op} ${p} = ?`, r]], consigne: c === 0 ? `${n} = ${n}${X}/${X}` : `${n} = ${n}${bas}/${bas}`},
+        etapes: c === 0 ? [[`${n} = ?${X}/${X}`, n], [`${n} × 0 ${op} ${p} = ?`, r]] : [[`${n}(${bn}) = ?${X} ${c < 0 ? "−" : "+"} ${Math.abs(n * c)}`, n], [`${n} × ${t3bP(c)} ${op} ${p} = ?`, r]], consigne: c === 0 ? `${n} = ${n}${X}/${X}` : `${n} = ${n}${bas}/${bas}`},
       {modele, oubliNombre: Object.freeze([n, signe * p]), rare: 0},
       {noms: [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: String(texte).split(" = ").pop()});
     }
@@ -29814,6 +29815,8 @@
     };
     entre(2, 5).forEach(n => entre(1, 9).forEach(p => [-4, -3, -2, -1, 1, 2, 3, 4, 5].forEach(c => [1, -1].forEach(signe => {
       if ((n + p + c + 20 + (signe > 0 ? 1 : 0)) % 3) return;
+      // (Règle 3 : le nombre seul ne se lit pas dans l'énoncé — « 4 − 9/(𝑥 + 3) » donnait 3.)
+      if ([n, p, Math.abs(c)].includes(Math.abs(n * c + signe * p))) return;
       pousse(scLbCalcul("lb-nombre", p, 0, {n, c, signe, modele: signe > 0 ? "un +" : "un −"}));
     }))));
     entre(2, 5).forEach(k => entre(1, 5).forEach(p => entre(1, 9).forEach(q => [1, -1].forEach(signe => {
@@ -29822,14 +29825,16 @@
     }))));
     entre(1, 7).forEach(p => entre(1, 5).forEach(q => [-3, -2, -1, 1, 2, 3, 4].forEach(c => [1, -1].forEach(signe => {
       if (p === q || (p + q + c + 20) % 2) return;
+      // (Règle 3 : « 1/𝑥 − 5/(𝑥 + 4) » donnait − 4.)
+      if ([p + signe * q, p * c].some(r => [p, q, Math.abs(c)].includes(Math.abs(r)))) return;
       pousse(scLbCalcul("lb-deux", p, q, {c, signe, modele: signe > 0 ? "un +" : "un −"}));
     }))));
-    return mcVivier(v, 120, 421, [`2+3/(${X}+1)=(□${X}□)/(${X}+1)`, `3/${X}−1/(2${X})=□/(2${X})`, `1/${X}+1/(3${X})=□/(3${X})`, `3/${X}−1/(${X}+2)=(□${X}□)/(${X}(${X}+2))`, `2−3/(${X}+1)=(□${X}□)/(${X}+1)`]);
+    return mcVivier(v, 120, 421, [`2+3/(${X}+1)=(□${X}□)/(${X}+1)`, `3/${X}−1/(2${X})=□/(2${X})`, `1/${X}+1/(3${X})=□/(3${X})`, `3/${X}−1/(${X}+4)=(□${X}□)/(${X}(${X}+4))`, `2−3/(${X}+1)=(□${X}□)/(${X}+1)`]);
   }
 
   // ------------------------------------------------- G1 : dans un repère
   // Quatre étoiles (S3, S4, S6) : coordonnées entières de −6 à 9 ; les
-  // textes « A(−2 ; 5), B(4 ; −1) ; milieu de [AB] : (□ ; □) », « AB⃗ »
+  // textes « A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; □) », « AB⃗ »
   // (la flèche dessinée au-dessus, .dc-vec — jamais dans un dessin) ; la
   // réponse « (□ ; □) », l'abscisse puis l'ordonnée.
   const Y = "𝑦";
@@ -29893,7 +29898,7 @@
   function scMvVivier() {
     const v = {"mv-milieu": [], "mv-vecteur": [], "mv-bout": []};
     // (Jamais les deux cases pareilles, « (9 ; 9) ».)
-    const pousse = c => { if (c.reponse[0] !== c.reponse[1] && t3bPropre(c, {permis: true})) v[c.forme].push(c); };
+    const pousse = c => { if (c.reponse[0] !== c.reponse[1] && t3bPropre(c, {permis: false})) v[c.forme].push(c); };
     const ecrits = (...n) => new Set(n.map(Math.abs));
     const C = entre(-6, 9);
     C.forEach(xa => C.forEach(ya => C.forEach(xb => C.forEach(yb => {
@@ -29904,7 +29909,8 @@
       if ((xa + xb) % 2 === 0 && (ya + yb) % 2 === 0) {
         const mx = (xa + xb) / 2;
         const my = (ya + yb) / 2;
-        if (!vus.has(Math.abs(mx)) && !vus.has(Math.abs(my))) pousse(scMvCalcul("mv-milieu", xa, ya, xb, yb, {modele: [xa, ya, xb, yb].some(n => n < 0) ? "des négatifs" : "positifs"}));
+        // (Pas A(0 ; 0) : la moitié de AB⃗ donnerait aussi le milieu.)
+        if (!(xa === 0 && ya === 0) && !vus.has(Math.abs(mx)) && !vus.has(Math.abs(my))) pousse(scMvCalcul("mv-milieu", xa, ya, xb, yb, {modele: [xa, ya, xb, yb].some(n => n < 0) ? "des négatifs" : "positifs"}));
       }
       const dx = xb - xa;
       const dy = yb - ya;
@@ -29963,7 +29969,7 @@
   }
   function scVsVivier() {
     const v = {"vs-comb": [], "vs-det": [], "vs-colin": [], "vs-nul": []};
-    const pousse = c => { if (t3bPropre(c, {permis: true})) v[c.forme].push(c); };
+    const pousse = c => { if (t3bPropre(c, {permis: false})) v[c.forme].push(c); };
     const C = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
     C.forEach(a => C.forEach(b => C.forEach(c => C.forEach(d => {
       const h = (a * 7 + b * 3 + c * 11 + d * 5 + 300) % 13;
@@ -29973,12 +29979,12 @@
         pousse(scVsCalcul("vs-comb", a, b, c, d, {k, signe, modele: k === 1 ? "u ± v" : "k u ± v"}));
       }));
       const r = a * d - b * c;
-      if (h === 1 && r !== 0 && Math.abs(r) <= 30 && a * d + b * c !== r) pousse(scVsCalcul("vs-det", a, b, c, d, {modele: r > 0 ? "positif" : "négatif"}));
+      if (h === 1 && Math.abs(r) >= 2 && Math.abs(r) <= 30 && a * d + b * c !== r) pousse(scVsCalcul("vs-det", a, b, c, d, {modele: r > 0 ? "positif" : "négatif"}));
       if (h === 2 && r === 0 && a !== c) pousse(scVsCalcul("vs-nul", a, b, c, d, {modele: "nul"}));
       if (h <= 3 && (b * c) % a === 0 && Math.abs(a) >= 2 && Math.abs(b * c / a) >= 2 && c !== a && Math.abs(b * c / a) <= 15)
         pousse(scVsCalcul("vs-colin", a, b, c, 0, {modele: b * c / a > 0 ? "positif" : "négatif"}));
     }))));
-    return mcVivier(v, 120, 441, ["u⃗(2;−1),v⃗(1;2);3u⃗−v⃗:(□;□)", "u⃗(1;−2),v⃗(3;1);det(u⃗,v⃗)=□", "u⃗(2;3),v⃗(4;k)colinéaires:k=□", "u⃗(2;−1),v⃗(−3;4);u⃗+v⃗:(□;□)"]);
+    return mcVivier(v, 120, 441, ["u⃗(2;−1),v⃗(1;2);3u⃗−v⃗:(□;□)", "u⃗(1;−2),v⃗(3;1);det(u⃗,v⃗)=□", "u⃗(2;3),v⃗(4;k)colinéaires:k=□", "u⃗(2;−3),v⃗(−6;8);u⃗+v⃗:(□;□)"]);
   }
   // G1-3 : la distance.
   const SC_TRIPLETS = Object.freeze([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]]);
@@ -30016,7 +30022,7 @@
   }
   function scDsVivier() {
     const v = {"ds-carre": [], "ds-triplet": [], "ds-norme": [], "ds-racine": []};
-    const pousse = c => { if (t3bPropre(c, {permis: true})) v[c.forme].push(c); };
+    const pousse = c => { if (t3bPropre(c, {permis: false})) v[c.forme].push(c); };
     const C = entre(-6, 9);
     C.forEach(xa => C.forEach(ya => C.forEach(xb => C.forEach(yb => {
       const dx = xb - xa;
@@ -30085,23 +30091,31 @@
       if (Number.isInteger(m) && Math.abs(m) >= 2 && Math.abs(m) <= 6 && !vus.has(Math.abs(m))) {
         // (Règle 40 : avec « avance 1 », le dessin écrit « monte 4 » — la pente elle-même : jamais pour la pente ni l'équation.)
         const c = h <= 1 && dx >= 2 ? scPeCalcul("pe-pente", xa, ya, xb, yb, {modele: m > 0 ? "positive" : "négative"}) : null;
-        if (c && t3bPropre(c, {permis: true})) v["pe-pente"].push(c);
+        if (c && t3bPropre(c, {permis: false})) v["pe-pente"].push(c);
         if (h >= 2 && h <= 7 && dx >= 2 && p !== 0 && Math.abs(p) <= 12 && !vus.has(Math.abs(p)) && p !== m) {
           const e = scPeCalcul("pe-equation", xa, ya, xb, yb, {modele: m > 0 ? "pente positive" : "pente négative"});
-          if (t3bPropre(e, {permis: true})) v["pe-equation"].push(e);
+          if (t3bPropre(e, {permis: false})) v["pe-equation"].push(e);
         }
         if (h >= 8 && p !== 0 && Math.abs(p) <= 12 && !vus.has(Math.abs(p)) && xa !== 0) {
           const e = scPeCalcul("pe-p", xa, ya, xb, yb, {modele: p > 0 ? "p positif" : "p négatif"});
-          if (t3bPropre(e, {permis: true})) v["pe-p"].push(e);
+          if (t3bPropre(e, {permis: false})) v["pe-p"].push(e);
         }
       }
       if (Math.abs(m) === 0.5 && h <= 2 && dx <= 6) {
         const c = scPeCalcul("pe-demi", xa, ya, xb, yb, {modele: "une demie"});
-        if (t3bPropre(c, {permis: true})) v["pe-demi"].push(c);
+        if (t3bPropre(c, {permis: false})) v["pe-demi"].push(c);
       }
     }))));
-    // (Le même calcul « 𝑦 = 3𝑥 + p passe par A(1 ; 2) » vient de plusieurs B : sans doublon, mcVivier.)
-    return mcVivier(v, 150, 461, ["A(1;2),B(3;8);pentede(AB):m=□", `${Y}=3${X}+ppasseparA(1;2);p=□`, `A(1;2),B(3;8);(AB):${Y}=□${X}□`, "A(−1;4),B(2;−2);pentede(AB):m=□"]);
+    // (Le même calcul « 𝑦 = 5𝑥 + p passe par A(1 ; 2) » vient de plusieurs B : sans doublon, mcVivier.)
+    // (Une écriture dont la réponse ne change jamais — « A(−n ; n), B(−n ; −n) »
+    // donnait toujours −4 — est retirée : la réponse se devinerait au signe.)
+    Object.keys(v).forEach(forme => {
+      const ecriture = c => String(c.texte).replace(/\s/g, "").replace(/\d+(?:,\d+)?/g, "n");
+      const reponses = new Map();
+      v[forme].forEach(c => { const e = ecriture(c); if (!reponses.has(e)) reponses.set(e, new Set()); reponses.get(e).add(JSON.stringify(c.reponse)); });
+      v[forme] = v[forme].filter(c => reponses.get(ecriture(c)).size > 1);
+    });
+    return mcVivier(v, 150, 461, ["A(1;2),B(3;12);pentede(AB):m=□", `${Y}=5${X}+ppasseparA(1;2);p=□`, `A(1;2),B(3;12);(AB):${Y}=□${X}□`, "A(−1;5),B(2;−4);pentede(AB):m=□"]);
   }
 
   // ------------------------------------------------- les viviers, les erreurs, les étoiles
@@ -30109,17 +30123,17 @@
     "X9-3": () => t3bAvec(scRiVivier(), [scRiCalcul("ri-carre", 1, 3, {signe: 1, devant: true, modele: "une somme au carré"}), scRiCalcul("ri-produit", 1, 5, {modele: "√b devant"}),
       scRiCalcul("ri-produit", 2, 7, {modele: "√b devant"}), scRiCalcul("ri-produit", 1, 3, {k: 2, modele: "un nombre devant √b"}), scRiCalcul("ri-dev", 3, 5, {k: 2, signe: -1, modele: "un −"})]),
     "E2-5": () => t3bAvec(scRaVivier(), [scRaCalcul("ra-seul", 12, {modele: "sans nombre à côté"}), scRaCalcul("ra-seul", 18, {modele: "sans nombre à côté"}),
-      scRaCalcul("ra-plus", 18, {c: -5, modele: "− un nombre"}), scRaCalcul("ra-coef", 12, {m: 2, modele: "2 ou 3 devant"})]),
+      scRaCalcul("ra-plus", 18, {c: -5, modele: "− un nombre"}), scRaCalcul("ra-coef", 8, {m: 3, modele: "2 ou 3 devant"})]),
     "L3-3": () => t3bAvec(scLbVivier(), [scLbCalcul("lb-nombre", 3, 0, {n: 2, c: 0, signe: 1, modele: "un +"}), scLbCalcul("lb-nombre", 3, 0, {n: 2, c: 1, signe: 1, modele: "un +"}),
-      scLbCalcul("lb-multiple", 3, 1, {k: 2, signe: -1, modele: "un −"}), scLbCalcul("lb-deux", 3, 1, {c: 2, signe: -1, modele: "un −"})]),
-    "G1-1": () => t3bAvec(scMvVivier(), [scMvCalcul("mv-milieu", -2, 5, 4, -1, {modele: "des négatifs"}), scMvCalcul("mv-milieu", -5, 4, 3, -2, {modele: "des négatifs"}),
-      scMvCalcul("mv-vecteur", 1, -3, 4, 2, {modele: "un négatif"}), scMvCalcul("mv-bout", 2, -1, 5, 3, {modele: "positifs"})]),
-    "G1-2": () => t3bAvec(scVsVivier(), [scVsCalcul("vs-comb", 2, -1, 1, 2, {k: 3, signe: -1, modele: "k u ± v"}), scVsCalcul("vs-comb", 2, -1, -3, 4, {modele: "u ± v"}),
+      scLbCalcul("lb-multiple", 3, 1, {k: 2, signe: -1, modele: "un −"}), scLbCalcul("lb-deux", 3, 1, {c: 4, signe: -1, modele: "un −"})]),
+    "G1-1": () => t3bAvec(scMvVivier(), [scMvCalcul("mv-milieu", -4, 7, 6, -3, {modele: "des négatifs"}), scMvCalcul("mv-milieu", -5, 4, 3, -2, {modele: "des négatifs"}),
+      scMvCalcul("mv-vecteur", 5, -2, -1, 1, {modele: "un négatif"}), scMvCalcul("mv-bout", 2, -1, 5, 3, {modele: "positifs"})]),
+    "G1-2": () => t3bAvec(scVsVivier(), [scVsCalcul("vs-comb", 2, -1, 1, 2, {k: 3, signe: -1, modele: "k u ± v"}), scVsCalcul("vs-comb", 2, -3, -6, 8, {modele: "u ± v"}),
       scVsCalcul("vs-det", 1, -2, 3, 1, {modele: "positif"}), scVsCalcul("vs-colin", 2, 3, 4, 0, {modele: "positif"})]),
     "G1-3": () => t3bAvec(scDsVivier(), [scDsCalcul("ds-triplet", 1, 2, 4, 6, {modele: "3-4-5 ou 6-8-10"}), scDsCalcul("ds-triplet", -1, 3, 5, -5, {modele: "3-4-5 ou 6-8-10"}),
       scDsCalcul("ds-carre", 1, 2, 3, 5, {modele: "positifs"}), scDsCalcul("ds-norme", 0, 0, -6, 8, {modele: "signes contraires"})]),
-    "G1-4": () => t3bAvec(scPeVivier(), [scPeCalcul("pe-pente", 1, 2, 3, 8, {modele: "positive"}), scPeCalcul("pe-pente", -1, 4, 2, -2, {modele: "négative"}),
-      scPeCalcul("pe-p", 1, 2, 3, 8, {modele: "p négatif"}), scPeCalcul("pe-equation", 1, 5, 3, 1, {modele: "pente négative"})])
+    "G1-4": () => t3bAvec(scPeVivier(), [scPeCalcul("pe-pente", 1, 2, 3, 12, {modele: "positive"}), scPeCalcul("pe-pente", -1, 5, 2, -4, {modele: "négative"}),
+      scPeCalcul("pe-p", 1, 2, 3, 12, {modele: "p négatif"}), scPeCalcul("pe-equation", 1, 5, 3, 1, {modele: "pente négative"})])
   });
   function scDe(cleNiveau, texte) {
     const propre = t => String(t).replace(/[\s  ]/g, "");
@@ -30192,7 +30206,7 @@
   });
   X9.erreurs = Object.freeze([...X9.erreurs, ...SC_ERREURS.X9]);
   L3.erreurs = Object.freeze([...L3.erreurs, ...SC_ERREURS.L3]);
-  const G1 = Object.assign(s2Fiche("G1", "Dans un repère", "A(1 ; 2), B(3 ; 8)"), {erreurs: SC_ERREURS.G1, difficulte: scDifficulte});
+  const G1 = Object.assign(s2Fiche("G1", "Dans un repère", "A(1 ; 2), B(3 ; 12)"), {erreurs: SC_ERREURS.G1, difficulte: scDifficulte});
   // (Les nouvelles étoiles des fiches de la seconde rangent leurs calculs
   // avec SC_RANGS : la difficulté de la fiche lit les deux tables.)
   [X9, E2, L3].forEach(fiche => {
@@ -30229,7 +30243,7 @@
   L3.niveaux.push(scNiveau({
     cle: "L3-3", fiche: L3, n: 3, nom: "La lettre en bas : même dénominateur", titre: "la lettre en bas : même dénominateur", signe: true,
     parts: [2, 2, 2],
-    imposes: [`3/${X} − 1/(2${X}) = □/(2${X})`, `3/${X} − 1/(${X} + 2) = (□${X} □)/(${X}(${X} + 2))`],
+    imposes: [`3/${X} − 1/(2${X}) = □/(2${X})`, `3/${X} − 1/(${X} + 4) = (□${X} □)/(${X}(${X} + 4))`],
     montre: () => t3bUneCase(scDe("L3-3", `2 + 3/${X} = (□${X} □)/${X}`), 1), ecris: `2 + 3/(${X} + 1) = (□${X} □)/(${X} + 1)`,
     consigne: "Tout sur 𝑥 : 2 = 2𝑥/𝑥.",
     bilan: `Comme avec des nombres : tout sur le même dénominateur, puis j’ajoute les numérateurs. 2 = 2${X}/${X}, donc 2 + 3/${X} = (2${X} + 3)/${X}. 3/${X} − 1/(2${X}) : 3/${X} = 6/(2${X}), 6 − 1 = 5, 5/(2${X}).`
@@ -30238,13 +30252,13 @@
     cle: "G1-1", fiche: G1, n: 1, nom: "Milieu et vecteur", signe: true,
     parts: [2, 2, 2],
     imposes: ["A(−5 ; 4), B(3 ; −2) ; milieu de [AB] : (□ ; □)", "A(2 ; −1), milieu de [AB] : M(5 ; 3) ; B(□ ; □)"],
-    montre: () => t3bUneCase(scDe("G1-1", "A(−2 ; 5), B(4 ; −1) ; milieu de [AB] : (□ ; □)"), 0), ecris: "A(1 ; −3), B(4 ; 2) ; AB⃗ : (□ ; □)",
+    montre: () => t3bUneCase(scDe("G1-1", "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; □)"), 0), ecris: "A(5 ; −2), B(−1 ; 1) ; AB⃗ : (□ ; □)",
     consigne: "La moyenne des abscisses, puis celle des ordonnées.",
-    bilan: "Le milieu : la moyenne de chaque coordonnée, (−2 + 4) ÷ 2 = 1 et (5 + (−1)) ÷ 2 = 2. Le vecteur de A à B : l’arrivée moins le départ, B moins A."
+    bilan: "Le milieu : la moyenne de chaque coordonnée, (−4 + 6) ÷ 2 = 1 et (7 + (−3)) ÷ 2 = 2. Le vecteur de A à B : l’arrivée moins le départ, B moins A."
   }), scNiveau({
     cle: "G1-2", fiche: G1, n: 2, nom: "Vecteurs : somme, × k, déterminant", titre: "vecteurs : somme, × k, déterminant", signe: true,
     parts: [2, 2, 2, 1],
-    imposes: ["u⃗(2 ; 3), v⃗(4 ; k) colinéaires : k = □", "u⃗(2 ; −1), v⃗(−3 ; 4) ; u⃗ + v⃗ : (□ ; □)"],
+    imposes: ["u⃗(2 ; 3), v⃗(4 ; k) colinéaires : k = □", "u⃗(2 ; −3), v⃗(−6 ; 8) ; u⃗ + v⃗ : (□ ; □)"],
     montre: () => t3bUneCase(scDe("G1-2", "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; □)"), 0), ecris: "u⃗(1 ; −2), v⃗(3 ; 1) ; det(u⃗, v⃗) = □",
     consigne: "Coordonnée par coordonnée : 3 × 2 − 1.",
     bilan: "Coordonnée par coordonnée : 3u − v, c’est (3 × 2 − 1 ; 3 × (−1) − 2) = (5 ; −5). Le déterminant : en descendant, moins en montant, 1 × 1 − (−2) × 3 = 7. Il vaut 0 quand les vecteurs sont colinéaires."
@@ -30258,10 +30272,10 @@
   }), scNiveau({
     cle: "G1-4", fiche: G1, n: 4, nom: "Pente et ordonnée à l’origine", signe: true, virgule: true,
     parts: [2, 2, 2, 1],
-    imposes: ["A(−1 ; 4), B(2 ; −2) ; pente de (AB) : m = □", `A(1 ; 5), B(3 ; 1) ; (AB) : ${Y} = □${X} □`],
-    montre: "A(1 ; 2), B(3 ; 8) ; pente de (AB) : m = □", ecris: `${Y} = 3${X} + p passe par A(1 ; 2) ; p = □`,
+    imposes: ["A(−1 ; 5), B(2 ; −4) ; pente de (AB) : m = □", `A(1 ; 5), B(3 ; 1) ; (AB) : ${Y} = □${X} □`],
+    montre: "A(1 ; 2), B(3 ; 12) ; pente de (AB) : m = □", ecris: `${Y} = 5${X} + p passe par A(1 ; 2) ; p = □`,
     consigne: "Ce qui monte divisé par ce qui avance.",
-    bilan: `La pente : ce qui monte ÷ ce qui avance, (8 − 2) ÷ (3 − 1) = 6 ÷ 2 = 3. Puis A est sur la droite : 2 = 3 × 1 + p, p = −1 ; (AB) : ${Y} = 3${X} − 1.`
+    bilan: `La pente : ce qui monte ÷ ce qui avance, (12 − 2) ÷ (3 − 1) = 10 ÷ 2 = 5. Puis A est sur la droite : 2 = 5 × 1 + p, p = −3 ; (AB) : ${Y} = 5${X} − 3.`
   })];
 
 
