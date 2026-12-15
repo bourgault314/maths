@@ -43,6 +43,12 @@ const PROGRESSION_PROFONDEUR_MAX = 6;
 const PROGRESSION_CLES_MAX = 2000;
 const PROGRESSION_OCTETS_MAX = 40000;
 const PROGRESSION_LISTE_MAX = 100;
+// Lot « journal des étoiles » de Défi calcul (13/12/2026) : la plus grande
+// longueur qu'une appli peut déclarer pour une liste (« longueurs », et la
+// longueur d'une liste « places » en « cycle » ou d'une « liste » par
+// emplacement). Avant : 1 000 — les 100 calculs ratés (2 300 nombres) et le
+// journal des étoiles (2 000) étaient coupés sans rien dire.
+const PROGRESSION_LONGUEUR_MAX = 2500;
 const PROGRESSION_ENTIER_MAX = 1000000;
 
 // Les plafonds d'une appli : ['cles' => …, 'octets' => …].
@@ -104,8 +110,9 @@ function regles_progression(string $appli): array
         'motifs' => $definition['motifs'] ?? [],
         'listes' => $definition['listes'] ?? [],
         // Lot V3 de Défi calcul : la longueur permise d'une liste déclarée
-        // (100 par défaut), bornée à 1 000.
-        'longueurs' => array_map(fn($n) => max(1, min(1000, (int)$n)), $definition['longueurs'] ?? []),
+        // (100 par défaut), bornée à PROGRESSION_LONGUEUR_MAX (lot « journal
+        // des étoiles » ; 1 000 avant).
+        'longueurs' => array_map(fn($n) => max(1, min(PROGRESSION_LONGUEUR_MAX, (int)$n)), $definition['longueurs'] ?? []),
     ];
 }
 
@@ -152,16 +159,20 @@ function valeur_a_sa_place(mixed $valeur, array $emplacements, array $motifs, st
     if ($sorte === 'liste') {
         if (!is_array($valeur)) { $garder = false; return null; }
         $une = is_array($forme[1] ?? null) ? $forme[1] : [];
-        return array_map(fn($v) => valeur_de_liste($v, $une), array_slice($valeur, 0, PROGRESSION_LISTE_MAX));
+        // (Lot « journal des étoiles » de Défi calcul : une longueur déclarée
+        // en 3e place, PROGRESSION_LONGUEUR_MAX au plus ; 100 sinon.)
+        $longueur = isset($forme[2]) ? max(1, min(PROGRESSION_LONGUEUR_MAX, (int)$forme[2])) : PROGRESSION_LISTE_MAX;
+        return array_map(fn($v) => valeur_de_liste($v, $une), array_slice($valeur, 0, $longueur));
     }
     if ($sorte === 'places') {
         $places = is_array($forme[1] ?? null) ? $forme[1] : [];
         $nombre = count($places);
         if (!is_array($valeur) || $nombre === 0) { $garder = false; return null; }
         if (($forme[2] ?? '') === 'cycle') {
-            // (Lot V3 de Défi calcul : une longueur déclarée, 1 000 au plus ;
-            // 100 sinon.)
-            $longueur = isset($forme[3]) ? max(1, min(1000, (int)$forme[3])) : PROGRESSION_LISTE_MAX;
+            // (Lot V3 de Défi calcul : une longueur déclarée,
+            // PROGRESSION_LONGUEUR_MAX au plus — lot « journal des étoiles »,
+            // 1 000 avant ; 100 sinon.)
+            $longueur = isset($forme[3]) ? max(1, min(PROGRESSION_LONGUEUR_MAX, (int)$forme[3])) : PROGRESSION_LISTE_MAX;
             $liste = array_slice($valeur, 0, $longueur);
             $liste = array_slice($liste, 0, intdiv(count($liste), $nombre) * $nombre);
         } else {
@@ -220,6 +231,12 @@ function valeur_de_liste(mixed $valeur, array $forme): mixed
         $min = (int)($forme[1] ?? 0);
         $max = (int)($forme[2] ?? PROGRESSION_ENTIER_MAX);
         if (is_float($valeur) && floor($valeur) === $valeur) $valeur = (int)$valeur;
+        // Lot « journal des étoiles » (2e relecture de Codex du 14/12, point
+        // 6) : une forme peut dire ce que devient un entier AU-DESSUS du
+        // maximum (4e place) — pour `gestes`, un jour illisible (907 811),
+        // pas 0 : les gestes qui le suivent ne glissent pas sur le jour
+        // d'avant. Sans 4e place : le minimum, comme avant.
+        if (is_int($valeur) && $valeur > $max && array_key_exists(3, $forme)) return (int)$forme[3];
         return is_int($valeur) && $valeur >= $min && $valeur <= $max ? $valeur : $min;
     }
     return null;

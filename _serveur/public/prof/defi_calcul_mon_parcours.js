@@ -417,7 +417,16 @@
   // (« Arrondi au dixième : 3,147 ≈ □ », « Le plus petit multiple commun de
   // 6 et 8 : □ ») : une page de version 23 n'est plus servie (« version_min »
   // 24), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_23).
-  const VERSION = 24;
+  // Lot « journal des étoiles » (13/12/2026 ; lot 1 de la vue prof) :
+  // version 25. Une liste de plus, `gestes` (le journal des étoiles, voir
+  // « le journal des étoiles ») ; on garde plus de calculs ratés : 100 (30
+  // avant). Les séances et les jours ne changent pas (60). Une progression
+  // de version 24 se relit SANS RIEN PERDRE (`gestes` vide ; ses 30 calculs
+  // ratés restent, la liste grandit ensuite). Une page de version
+  // 24 restée ouverte couperait les calculs ratés à 30 et jetterait le
+  // journal : elle n'écrit plus (« version_min » 25), et sa case de
+  // l'appareil garde sa clé (CLE_STOCKAGE_24).
+  const VERSION = 25;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -433,8 +442,12 @@
   const VERSION_21 = 21;
   const VERSION_22 = 22;
   const VERSION_23 = 23;
+  const VERSION_24 = 24;
+  // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
+  // une version 26 relira les journaux de la 25.)
+  const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -456,7 +469,10 @@
   // clé, CLE_STOCKAGE_22.)
   // (Lot « les manques du collège », version 24 : la case de la version 23
   // garde sa clé, CLE_STOCKAGE_23.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-24";
+  // (Lot « journal des étoiles », version 25 : la case de la version 24
+  // garde sa clé, CLE_STOCKAGE_24.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-25";
+  const CLE_STOCKAGE_24 = "mathsgo-defi-calcul-progression-24";
   const CLE_STOCKAGE_23 = "mathsgo-defi-calcul-progression-23";
   const CLE_STOCKAGE_22 = "mathsgo-defi-calcul-progression-22";
   const CLE_STOCKAGE_21 = "mathsgo-defi-calcul-progression-21";
@@ -464,7 +480,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1408,7 +1424,9 @@
       paliers: ceinturesVides(),
       quarts: quartsVides(),
       // Lot V3 : les calculs ratés (voir plus bas, « les calculs ratés »).
-      rates: []
+      rates: [],
+      // Lot « journal des étoiles » (version 25).
+      gestes: []
     };
   }
 
@@ -1826,7 +1844,7 @@
     if (lue < VERSION_20) viderNeuves19(parcours); // (version 21 : rien de neuf à vider)
     // (Lot « les manques du collège » : les places et les modules neufs de la
     // version 24.)
-    if (lue < VERSION) viderNeuves23(parcours);
+    if (lue < VERSION_24) viderNeuves23(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -1863,10 +1881,12 @@
     if (lue >= VERSION_17 && lue < VERSION_20) garderQuartsDuCP19(parcours);
     // (Lot « les manques du collège » : le CM2, la 6e, la 5e et la 4e ne
     // reculent pas non plus.)
-    if (lue < VERSION) garderQuartsAvant24(parcours);
+    if (lue < VERSION_24) garderQuartsAvant24(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
+    // Lot « journal des étoiles » (version 25) : une copie d'avant n'en a pas.
+    parcours.gestes = lue >= VERSION_GESTES ? normaliserGestes(brut.gestes) : [];
     return parcours;
   }
 
@@ -1889,7 +1909,7 @@
   // « Effacer mon historique » se montre, et la reprise du suivi l'envoie.
   function estVide(parcours) {
     return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length
-      && !(Array.isArray(parcours.rates) && parcours.rates.length);
+      && !(Array.isArray(parcours.rates) && parcours.rates.length) && !(Array.isArray(parcours.gestes) && parcours.gestes.length);
   }
 
   // La ligne d'un module, pour la LIRE (ligneAChanger pour l'écrire). Un
@@ -3411,6 +3431,7 @@
         ligne.ar[n - 1] = Math.max(avant, ligne.ar[n - 1]);
         ligne.e[n - 1] = null;
         marquer(id, ligne, n - 1);
+        noterGeste(copie, id, n - 1, aujourdhui, GESTES.arrete);
         evenements.push({type: "arrete", module: id, niveau: n, reprise: suivi.reprise, arrets, aVoir: arrets === SEUILS.apprends.arrets, retour: null,
           pause: suivi.total >= SEUILS.apprends.maximum, ...(suivi.bloque ? {bloque: true} : {})});
       }
@@ -3498,7 +3519,12 @@
       // reprise est `seul`) compte au journal comme avant celles de
       // J'apprends, `nouveautes` ; sinon, `prouvees`.)
       const apresLecon = repriseDe(ligne, n - 1) === REPRISE.seul;
+      // (Lot « journal des étoiles » : déjà gagnée un jour — `d` —, elle est
+      // regagnée ; sinon gagnée après tous les cas de J'apprends, ou à
+      // « Je tente ».)
+      const geste = ligne.d[n - 1] ? GESTES.regagnee : apresLecon ? GESTES.gagneeApprends : GESTES.gagneeTente;
       gagner(id, ligne, n - 1, aujourdhui, {duPremierCoup, tour: carte ? tourDeCarte(carte, id, n) : 1});
+      noterGeste(copie, id, n - 1, aujourdhui, geste);
       evenements.push({type: "gagnee", module: id, niveau: n, par: "tente", duPremierCoup, retour: ligne.e[n - 1]});
       if (seance) compterEnCours(copie, apresLecon ? EN_COURS.nouveautes : EN_COURS.prouvees, 1, source);
     } else {
@@ -3508,6 +3534,7 @@
       // l'antidate pas.)
       ligne.q[n - 1] = dateLaPlusRecente(ligne.q[n - 1], aujourdhui);
       marquer(id, ligne, n - 1);
+      noterGeste(copie, id, n - 1, aujourdhui, GESTES.tenteRate);
       // (Lot correctif du 29/11 : plus jamais fermé — `ferme` reste faux.)
       evenements.push({type: "tenteRate", module: id, niveau: n, ferme: false});
     }
@@ -3717,6 +3744,10 @@
       // le retour du lendemain.)
       if (premier && sorte) poserSorte(ligne, index, sorte);
       mouvement.accident = true;
+      // (Lot « journal des étoiles » : un calcul faux à son retour, puis
+      // juste — ou un faux au premier retour : « ratée au retour », elle
+      // revient demain. Deux faux : elle part, plus bas.)
+      noterGeste(copie, id, index, aujourdhui, GESTES.rateRetour);
     } else if (juste) {
       // (2e relecture de Codex, point 6 : pas de lenteur au premier retour —
       // il se décide au nombre de faux.)
@@ -3747,11 +3778,13 @@
       if (rates >= SEUILS.retour.ratesDeSuite) {
         ligne.a[index] = 1;
         perdre(id, ligne, index, aujourdhui);
+        noterGeste(copie, id, index, aujourdhui, GESTES.partie);
         mouvement.perdue = true;
         compterEnCours(copie, EN_COURS.rouges, 1, source);
         evenements.push({type: "perdue", module: id, niveau: index + 1, aVoir: ligne.pe[index] >= SEUILS.retour.perdues});
       } else {
         // La règle B : elle reste, descend d'une boîte, revient demain.
+        noterGeste(copie, id, index, aujourdhui, GESTES.rateRetour);
         ligne.b[index] = Math.max(1, boite - 1);
         ligne.e[index] = ajouterJours(aujourdhui, 1);
         const gardee = sorteDe(ligne, index);
@@ -4236,12 +4269,67 @@
       }
       if (lu && typeof lu === "object" && versionDe(lu) >= VERSION_18 && versionDe(lu) <= VERSION && entier(lu.epoque, 0, 1000000) === propre.epoque) {
         propre.rates = fusionnerRates(propre.rates, lu.rates);
+        // (Lot « journal des étoiles » : les gestes aussi, d'une case de la
+        // même version.)
+        if (versionDe(lu) >= VERSION) propre.gestes = fusionnerGestes(propre.gestes, lu.gestes);
       }
       stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  // Relecture de Codex du 14/12 (lot « journal des étoiles », point 3) :
+  // deux onglets du même appareil, chacun gagne une étoile, chacun range sa
+  // case — la seconde écriture effaçait l'étoile de la première (seuls ses
+  // calculs ratés et son journal étaient réunis : le journal disait « gagnée »
+  // et l'étoile n'y était plus). La page range donc sa case PAR ICI : la case
+  // du moment est relue et réunie en entier (avecLaCaseDuMoment : le plus
+  // avancé gagne, l'époque la plus haute gagne), puis écrite. Rend le
+  // parcours réuni — celui que la page garde en mémoire et envoie —, ou
+  // null quand rien n'a été écrit (une case plus récente : « Page
+  // ancienne » ; pas de stockage).
+  // 2e relecture de Codex du 14/12, point 4 : la réunion complète coûtait
+  // à chaque réponse (40 à 80 ms sur un ordinateur pour un gros parcours),
+  // même quand personne d'autre n'avait touché la case. La page retient le
+  // texte qu'ELLE a écrit dans chaque case : tant que la case le contient
+  // encore (et qu'aucune ancienne case n'a changé), son parcours en mémoire
+  // contient déjà tout — il est écrit tel quel, sans relecture.
+  // `memoire` : un objet que la PAGE garde ({} au démarrage) — chaque onglet
+  // a le sien ; sans lui, la case est toujours relue.
+  function sauverReuni(stockage, parcours, code, options = {}, memoire = null) {
+    const ECRITES = memoire && typeof memoire === "object" ? (memoire.ecrites = memoire.ecrites instanceof Map ? memoire.ecrites : new Map()) : new Map();
+    if (!stockage) return null;
+    const aujourdhui = options.aujourdhui || jourLocal();
+    let cle = null;
+    let brut = null;
+    try {
+      cle = cleStockage(code, stockage);
+      brut = stockage.getItem(cle);
+    } catch (_) {
+      return null;
+    }
+    if (brut !== null && ECRITES.get(cle) === brut && !noyauEnRetard() && !caseAncienne(stockage, code)) {
+      try {
+        const propre = normaliserParcours(parcours, {aujourdhui});
+        const texte = JSON.stringify(sansPrenomSousCode(propre, code));
+        if (texte !== brut) stockage.setItem(cle, texte);
+        ECRITES.set(cle, texte);
+        return propre;
+      } catch (_) {
+        return null;
+      }
+    }
+    const relue = avecLaCaseDuMoment(stockage, code, parcours, options);
+    if (relue.lectureSeule) return null;
+    if (!sauver(stockage, relue.parcours, code)) return null;
+    // Un autre onglet peut avoir complété la case juste après notre écriture.
+    // Seul le texte du parcours rendu à la page permet de sauter la fusion
+    // suivante. Toute différence avec le stockage imposera une relecture.
+    const propre = normaliserParcours(relue.parcours, {aujourdhui});
+    ECRITES.set(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
+    return propre;
   }
 
   // Correctif V2 (relecture de Codex du 30/11, point bloquant) : deux
@@ -4881,6 +4969,9 @@
     fusion.quarts = quartsVides().map((_, index) => Math.max(a.quarts[index], b.quarts[index]));
     // Lot V3 : les calculs ratés des deux côtés, chacun une fois.
     fusion.rates = fusionnerRates(a.rates, b.rates);
+    // Lot « journal des étoiles » : les gestes des deux côtés, jour par jour,
+    // chacun autant de fois que du côté qui en a le plus.
+    fusion.gestes = fusionnerGestes(a.gestes, b.gestes);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
     return normaliserParcours(fusion, {aujourdhui});
   }
@@ -5006,7 +5097,7 @@
     // les multiples communs (« Le plus petit multiple commun de 6 et 8 : □ »).
     "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
   const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
-  const RATES = Object.freeze({garder: 30, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
+  const RATES = Object.freeze({garder: 100, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
     etoile: 0, jour: 1, minute: 2, activite: 3, texte: 4, donnee: 17, attendue: 20});
   const MINUTE_MAX = 24 * 60 - 1;
   const ACTIVITES = Object.freeze({tente: 1, apprendsAide: 2, apprends: 3, encore: 4, retour: 5});
@@ -5272,6 +5363,172 @@
     });
   }
 
+  // -------------------------------------------------- le journal des étoiles
+  //
+  // Lot « journal des étoiles » (13/12/2026, version 25 ; lot 1 de la vue
+  // prof, ordre choisi par Gwenaël le 13/12 : « on suit Fable ») : ce qui
+  // est arrivé à chaque étoile, jour par jour, toute l'année — pour que la
+  // fiche du professeur dise QUELLES étoiles ont été gagnées, perdues ou
+  // ratées tel jour (avant : `w` ne gardait que le DERNIER geste, une perte
+  // s'effaçait au regain). Les retours RÉUSSIS ne sont pas notés (3 gestes
+  // sur 5, rien à en dire ; la séance les compte déjà).
+  // `gestes` : une liste d'entiers. Un JOUR s'écrit une fois, devant ses
+  // gestes : GESTES.jour + son numéro (celui de `w` : 0 le 01/01/2026, 7 810
+  // au plus) ; un GESTE : l'étoile × 8 + son code, l'étoile numérotée comme
+  // dans les calculs ratés (100 × le rang du module + le niveau). Un geste
+  // vaut au plus 599 999, une marque de 600 000 à 807 810, un jour au moins
+  // 900 000 : rien ne se confond, et
+  // tout reste sous le million que le serveur accepte.
+  // Dans un jour, les gestes sont rangés par code, puis par étoile : l'ordre
+  // est le même sur tous les appareils (la fusion ne fait jamais d'aller-
+  // retour), et il se lit dans le bon sens (un « Je tente » raté avant le
+  // gain, une perte avant le regain). 2 000 nombres au plus : au-delà, les
+  // jours les plus anciens partent, un jour entier à la fois.
+  // Relecture de Codex du 14/12, point 4 : le dernier jour PARTI est retenu,
+  // en tête de la liste (GESTES.coupe + son numéro, 800 000 à 807 810 : ni
+  // un geste, ni un jour). Un jour parti ne revient plus, même d'une vieille
+  // copie qui l'avait encore en entier ou en partie : sans cette marque, la
+  // réunion de trois copies dépendait de leur ordre (un jour coupé d'un côté,
+  // revenu avec un seul de ses gestes de l'autre).
+  // Point 7 : un jour ILLISIBLE (900 000 et plus, mais au-delà du dernier
+  // jour possible — le serveur le laisse passer tel quel) interrompt la
+  // lecture jusqu'au jour lisible suivant : ses gestes ne glissent jamais
+  // sur le jour d'avant.
+  // 2e relecture de Codex (14/12), point 5 : la marque ne se lit qu'en TÊTE
+  // de la liste, une fois. Ailleurs, c'est une valeur isolée : écartée seule,
+  // elle n'efface rien. (De 600 000 à 799 999 : rien — écarté seul.)
+  // Point 6 : un nombre d'un million ou plus se lit comme un jour illisible
+  // (le serveur en fait 907 811, un jour illisible lui aussi, au lieu de 0) :
+  // la lecture directe et celle qui passe par le serveur donnent la même
+  // chose. 0 (un geste abîmé) reste écarté seul.
+  const GESTES = Object.freeze({garder: 2000, jour: 900000, coupe: 800000, base: 8,
+    tenteRate: 1, arrete: 2, rateRetour: 3, partie: 4, gagneeTente: 5, gagneeApprends: 6, regagnee: 7});
+  const NOMS_GESTES = Object.freeze(["", "tenteRate", "arrete", "rateRetour", "partie", "gagneeTente", "gagneeApprends", "regagnee"]);
+  // (Sous la marque : 95 modules aujourd'hui, un geste reste sous 80 000.)
+  const GESTE_MAX = Math.min((ETOILE_RATE_MAX + 1) * GESTES.base - 1, 599999);
+  function etoileDeGeste(nombre) {
+    const etoile = Math.floor(nombre / GESTES.base);
+    const id = CODES[Math.floor(etoile / 100)];
+    const niveau = etoile % 100;
+    return id && niveau >= 1 && niveau <= NIVEAUX[id] ? {module: id, niveau} : null;
+  }
+  // Les jours d'une liste `gestes` : [{jour (numéro), gestes: [nombres]}],
+  // dans l'ordre des jours, chaque jour une fois, ses gestes rangés. Ce qui
+  // ne se lit pas (un geste avant tout jour, une étoile inconnue, un code
+  // hors de 1 à 7, une valeur qui n'est pas un entier) est écarté seul.
+  function joursDeGestes(brut) {
+    return lireGestes(brut).jours;
+  }
+  // {jours, coupe} — `coupe`, le dernier jour parti (-1 : aucun ; les jours
+  // jusqu'à lui, compris, ne sont pas lus).
+  function marqueDe(v) {
+    if (!Number.isInteger(v) || v < GESTES.coupe || v >= GESTES.jour) return null;
+    const jour = v - GESTES.coupe;
+    return {jour: jour <= JOURS_MAX ? jour : -1};
+  }
+  function lireGestes(brut) {
+    const parJour = new Map();
+    let jour = null;
+    let coupe = -1;
+    const liste = Array.isArray(brut) ? brut.slice(0, GESTES.garder * 4) : [];
+    let debut = 0;
+    while (debut < liste.length && marqueDe(liste[debut])) {
+      if (coupe < 0) coupe = marqueDe(liste[debut]).jour;
+      debut += 1;
+    }
+    liste.slice(debut).forEach(v => {
+      if (marqueDe(v)) return;
+      if (!Number.isInteger(v) || v < 0) return;
+      if (v >= GESTES.jour) {
+        jour = v - GESTES.jour <= JOURS_MAX ? v - GESTES.jour : null;
+        return;
+      }
+      const code = v % GESTES.base;
+      if (jour === null || jour <= coupe || v > GESTE_MAX || code < 1 || code >= NOMS_GESTES.length || !etoileDeGeste(v)) return;
+      if (!parJour.has(jour)) parJour.set(jour, []);
+      parJour.get(jour).push(v);
+    });
+    return {jours: [...parJour.keys()].sort((x, y) => x - y).map(j => ({jour: j, gestes: rangerGestes(parJour.get(j))})), coupe};
+  }
+  function rangerGestes(liste) {
+    return liste.slice().sort((x, y) => (x % GESTES.base) - (y % GESTES.base) || x - y);
+  }
+  // Les jours, remis en liste : les plus anciens partent (entiers) tant que
+  // la liste dépasse `garder` — la marque du dernier jour parti comprise, en
+  // tête ; chaque jour qui part avance la marque. Un jour seul trop long
+  // (près de 2 000 gestes en un jour : jamais en jouant) garde ses derniers
+  // gestes rangés, sans avancer la marque.
+  function ecrireGestes(jours, coupe = -1) {
+    const morceaux = jours.filter(j => j.gestes.length && j.jour > coupe).map(j => ({jour: j.jour, liste: [GESTES.jour + j.jour, ...j.gestes]}));
+    let total = morceaux.reduce((n, m) => n + m.liste.length, 0);
+    const marque = () => (coupe >= 0 ? 1 : 0);
+    while (morceaux.length > 1 && total + marque() > GESTES.garder) {
+      const parti = morceaux.shift();
+      total -= parti.liste.length;
+      coupe = Math.max(coupe, parti.jour);
+    }
+    if (morceaux.length && total + marque() > GESTES.garder) morceaux[0].liste = [morceaux[0].liste[0], ...morceaux[0].liste.slice(1).slice(-(GESTES.garder - 1 - marque()))];
+    return [].concat(coupe >= 0 ? [GESTES.coupe + coupe] : [], ...morceaux.map(m => m.liste));
+  }
+  function normaliserGestes(brut) {
+    const {jours, coupe} = lireGestes(brut);
+    return ecrireGestes(jours, coupe);
+  }
+  // Un geste de plus, sur l'étoile `index` (0 = le niveau 1) du module `id`.
+  function noterGeste(copie, id, index, aujourdhui, code) {
+    const rang = CODES.indexOf(id);
+    if (rang < 0 || !Number.isInteger(code) || code < 1 || code >= NOMS_GESTES.length) return;
+    const jour = indexDuJour(aujourdhui);
+    const {jours, coupe} = lireGestes(copie.gestes);
+    // (Un jour déjà parti — une horloge revenue en arrière de plusieurs
+    // mois : rien n'est noté.)
+    if (jour <= coupe) return;
+    let ici = jours.find(j => j.jour === jour);
+    if (!ici) { ici = {jour, gestes: []}; jours.push(ici); jours.sort((x, y) => x.jour - y.jour); }
+    ici.gestes = rangerGestes([...ici.gestes, (rang * 100 + index + 1) * GESTES.base + code]);
+    copie.gestes = ecrireGestes(jours, coupe);
+  }
+  // Deux appareils : jour par jour, chaque geste autant de fois que sur
+  // l'appareil qui en a le plus (le même geste sur les deux n'est pas
+  // doublé ; deux « Je tente » ratés le même jour SUR LE MÊME APPAREIL
+  // restent deux). Le résultat ne dépend pas de l'ordre des deux appareils,
+  // ni (marque du dernier jour parti : la plus récente des deux) de l'ordre
+  // dans lequel trois copies se réunissent.
+  // Limite connue (relecture de Codex, point 9) : le même « Je tente » raté
+  // une fois sur CHACUN de deux appareils hors ligne, le même jour, ne compte
+  // qu'une fois — on ne distingue pas « la même copie reçue deux fois » de
+  // « la même chose faite deux fois ». La fiche lit donc des gestes VUS, pas
+  // un compte exact ; le lot 2 en tient compte.
+  function fusionnerGestes(a, b) {
+    const jours = new Map();
+    const la = lireGestes(a);
+    const lb = lireGestes(b);
+    const coupe = Math.max(la.coupe, lb.coupe);
+    [la.jours, lb.jours].forEach(liste => liste.forEach(({jour, gestes}) => {
+      const ici = new Map();
+      gestes.forEach(g => ici.set(g, (ici.get(g) || 0) + 1));
+      const compte = jours.get(jour) || new Map();
+      ici.forEach((n, g) => compte.set(g, Math.max(compte.get(g) || 0, n)));
+      jours.set(jour, compte);
+    }));
+    return ecrireGestes([...jours.keys()].sort((x, y) => x - y).map(jour => {
+      const gestes = [];
+      jours.get(jour).forEach((n, g) => { for (let k = 0; k < n; k += 1) gestes.push(g); });
+      return {jour, gestes: rangerGestes(gestes)};
+    }), coupe);
+  }
+  // Le journal des étoiles, à lire : du jour le plus récent au plus ancien ;
+  // dans un jour, l'ordre rangé. {jour, module, niveau, quoi} — `quoi` :
+  // tenteRate, arrete, rateRetour, partie, gagneeTente, gagneeApprends,
+  // regagnee.
+  function gestesDe(brut) {
+    const lus = [];
+    joursDeGestes(brut).reverse().forEach(({jour, gestes}) => gestes.forEach(g => {
+      lus.push({jour: ajouterJours(JOUR_ZERO, jour), ...etoileDeGeste(g), quoi: NOMS_GESTES[g % GESTES.base]});
+    }));
+    return lus;
+  }
+
   // ---------------------------------------------- ce que lit le professeur
   //
   // Lot 2b (31/10/2026) : la page « Ma classe » de suivi.mathsgo.re et la
@@ -5428,7 +5685,7 @@
       lisible,
       // (Correctif V3 après Codex, G2 : des calculs ratés seuls, c'est
       // commencé — la fiche les montre, et son impression.)
-      commence: Object.keys(parcours.modules).length > 0 || parcours.seances.length > 0 || parcours.rates.length > 0,
+      commence: Object.keys(parcours.modules).length > 0 || parcours.seances.length > 0 || parcours.rates.length > 0 || parcours.gestes.length > 0, // (lot « journal des étoiles » : comme estVide)
       sues: compte.sues, entrees: compte.entrees, total: compte.total, paliers: compte.paliers,
       ouvert: {sues: ouvert.sues, entrees: ouvert.entrees, total: ouvert.total, paliers: ouvert.paliers},
       modules,
@@ -5459,7 +5716,11 @@
       dernier: [dernier && vus.length ? (dernier >= vus[vus.length - 1] ? dernier : vus[vus.length - 1]) : dernier || (vus.length ? vus[vus.length - 1] : null),
         rates.map(r => r.jour).find(jour => jour <= aujourdhui) || null].filter(Boolean).sort().pop() || null,
       // Lot V3 : ses calculs ratés, du plus récent au plus ancien (ratesDe).
-      rates
+      rates,
+      // Lot « journal des étoiles » : ce qui est arrivé à chaque étoile, du
+      // jour le plus récent au plus ancien (gestesDe). La page ne s'en sert
+      // pas encore (lot 2 de la vue prof).
+      gestes: gestesDe(parcours.gestes)
     };
   }
 
@@ -5619,6 +5880,8 @@
     VERSION_21,
     VERSION_22,
     VERSION_23,
+    VERSION_24,
+    VERSION_GESTES,
     NIVEAUX_19,
     NIVEAUX_23,
     ETAGES_23,
@@ -5727,6 +5990,12 @@
     noterRate,
     minuteLocale,
     ratesDe,
+    // Lot « journal des étoiles ».
+    GESTES,
+    GESTE_MAX,
+    gestesDe,
+    normaliserGestes,
+    fusionnerGestes,
     CLE_SEL,
     ITERATIONS_EMPREINTE,
     LONGUEUR_EMPREINTE,
@@ -5739,6 +6008,7 @@
     sauver,
     // Correctif V2 (point bloquant) : la case du moment, fusionnée.
     avecLaCaseDuMoment,
+    sauverReuni,
     caseAncienne,
     versionEnAvance,
     effacer,

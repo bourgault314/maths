@@ -12052,7 +12052,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // ----- Défi calcul, lot V3 « les calculs ratés » (30/11/2026)
   //
-  // Les calculs faux de l'élève (les 30 derniers), tels que le moteur les
+  // Les calculs faux de l'élève (les 100 derniers ; 30 avant la version 25
+  // du moteur), tels que le moteur les
   // récrit (resumeProf, `rates` : {module, niveau, jour, activite, texte,
   // donnee, attendue}). Tout est posé par createElement et textContent ; les
   // fractions s'écrivent à la française (numérateur sur la barre).
@@ -12126,7 +12127,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function blocRatesEleve(lu) {
     const bloc = el("div", "dc-bloc");
     const h3 = el("h3", "", "Ses derniers calculs ratés ");
-    h3.append(el("small", "", "· les 30 derniers au plus"));
+    h3.append(el("small", "", "· les 100 derniers au plus"));
     bloc.append(h3);
     const rates = lu.rates || [];
     if (!rates.length) { bloc.append(paragrapheVide("Aucun calcul raté gardé pour l’instant.")); return bloc; }

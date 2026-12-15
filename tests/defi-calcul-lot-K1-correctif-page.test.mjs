@@ -79,7 +79,8 @@ test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit
   assert.match(reponse, /if \(!recu\.apporte\) \{\s*annulerEnvoiGroupe\(\);\s*renvoiDemande = false;/, "après un 409 qui n'apporte rien, plus rien n'attend");
   assert.equal(SCRIPT.split("PARCOURS.recevoir(").length - 1, 2);
   // (Lot V2, correctif après Codex : et les trois relectures de la case du moment — au démarrage, après un 409, avant de récrire une case d'une version d'avant.)
-  assert.equal(SCRIPT.split(", optionsFusion())").length - 1, 5, "les deux réceptions (et les trois relectures de la case) passent la carte et le réglage au moteur");
+  // (Lot « journal des étoiles », 2e relecture de Codex : le rangement passe aussi la mémoire de la page, « , memoireCase) ».)
+  assert.equal(SCRIPT.split(", optionsFusion())").length - 1 + SCRIPT.split(", optionsFusion(), memoireCase)").length - 1, 5, "les deux réceptions (et les trois relectures de la case) passent la carte et le réglage au moteur");
   assert.equal((SCRIPT.match(/PARCOURS\.recevoir\([^)]*, optionsFusion\(\)\)/g) || []).length, 2, "les deux réceptions passent la carte et le réglage au moteur");
   assert.match(corps("optionsFusion"), /\{aujourdhui: jourCourant\(\), carte: CARTE, palier: palierRegle\(\)\}/);
 });
@@ -164,12 +165,12 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   const lireParcours = new Function("window", "fetch", `${jaugesEspace()}\n${fonctionEspace("lireParcours")}\nreturn lireParcours;`)({MATHSGO_DEFI_CALCUL_CORE: CORE}, fetchFaux);
   // (Lot K1b : le moteur est en version 13 — la page annonce toujours celle de SON moteur.
   // Lot P1 : en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16.)
-  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 24}); // (lot « les manques du collège »)
+  assert.equal(P.VERSION, 25) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 25}); // (lot « les manques du collège »)
   await lireParcours("7K3M9P", "defi-tables");
   await lireParcours("7K3M9P", "splat");
   assert.deepEqual(envois, [
-    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 24}], // (lot « les manques du collège »)
+    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 25}], // (lot « les manques du collège »)
     ["api/parcours.php", {code: "7K3M9P", appli: "defi-tables", lire: true}],
     ["api/parcours.php", {code: "7K3M9P", appli: "splat", lire: true}]
   ]);

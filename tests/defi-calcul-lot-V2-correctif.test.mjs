@@ -134,6 +134,8 @@ test("Codex 1 — la case du moment : absente, illisible, ou écrite par une pag
   assert.equal(P.caseAncienne(s, CODE), false);
 });
 
+const MOTEUR_SOURCE_SAUVER_REUNI = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
+
 test("Codex 1 — la page relit la case du moment : au retour du serveur au démarrage, après un 409, et avant de récrire une case d'une version d'avant", () => {
   const demarrer = corps("demarrerSuivi");
   avant(demarrer, "PARCOURS.avecLaCaseDuMoment(storage(), code, parcours, optionsFusion())", "PARCOURS.recevoir(relue.parcours, reponse.donnees.parcours, optionsFusion())", "au démarrage : la case du moment, puis la ligne du serveur");
@@ -144,9 +146,11 @@ test("Codex 1 — la page relit la case du moment : au retour du serveur au dém
   assert.equal((SCRIPT.match(/PARCOURS\.recevoir\(/g) || []).length, 2);
   assert.doesNotMatch(SCRIPT, /PARCOURS\.recevoir\(parcours,/);
   const sauver = corps("sauverCase");
-  avant(sauver, "PARCOURS.caseAncienne(storage(), codeSuivi)", "PARCOURS.sauver(storage(), parcours, codeSuivi)", "une case d'une version d'avant est fusionnée avant d'être récrite");
-  avant(sauver, "PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion())", "PARCOURS.sauver(", "la fusion d'abord");
-  assert.equal((SCRIPT.match(/PARCOURS\.sauver\(/g) || []).length, 1, "une seule écriture de la case : sauverCase");
+  // (Lot « journal des étoiles », relecture de Codex du 14/12, point 3 : la case du moment est réunie EN ENTIER à chaque
+  // rangement — d'une version d'avant ou de celle-ci —, par le moteur : sauverReuni = avecLaCaseDuMoment, puis sauver.)
+  assert.match(sauver, /const reuni = PARCOURS\.sauverReuni\(storage\(\), parcours, codeSuivi, optionsFusion\(\), memoireCase\);\n\s*if \(reuni\) \{[^}]*marquerSeriePerimee\(reuni\);\s*parcours = reuni;\s*\}/, "la fusion d'abord, puis l'écriture (2e relecture : avec la mémoire de la page)");
+  assert.match(MOTEUR_SOURCE_SAUVER_REUNI, /const relue = avecLaCaseDuMoment\(stockage, code, parcours, options\);[\s\S]*if \(!sauver\(stockage, relue\.parcours, code\)\) return null;/);
+  assert.equal((SCRIPT.match(/PARCOURS\.sauver(Reuni)?\(/g) || []).length, 1, "une seule écriture de la case : sauverCase");
 });
 
 test("Codex 2 — une page qui se sait ancienne ne compte plus de gain : le bilan dit « Page ancienne : recharge la page. »", () => {
@@ -244,7 +248,7 @@ function moteurAvec(noyau) {
 }
 
 test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
-  assert.equal(CORE.VERSION_CARTE, 24, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
+  assert.equal(CORE.VERSION_CARTE, 25, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
   assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
   const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
   const melange = moteurAvec(sansMarque);
@@ -261,12 +265,12 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 21 (lot « correctifs de la relecture 3e-B » ; 20 au lot CP « Jusqu’à 20 » ; 19 au lot 5e-A).
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
   const juste = moteurAvec(CORE);
-  assert.equal(juste.VERSION, 24);
+  assert.equal(juste.VERSION, 25);
   const s = stockage();
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
-  assert.equal(moteurAvec(null).VERSION, 24, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
-  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(moteurAvec(null).VERSION, 25, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(P.VERSION, 25) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
   // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
   // (Lot V3 : un noyau resté en cache qui dirait 17, avec la progression de
@@ -275,5 +279,5 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
   assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 24/);
   // Le texte du moteur garde « const VERSION = 21; » (le serveur le lit).
-  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 24;\n/);
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 25;\n/);
 });

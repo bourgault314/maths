@@ -35051,8 +35051,8 @@
     // ratés aux mots neufs).
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
-    VERSION_CARTE: 24, // (lot « les manques du collège » : la version 24 du parcours, dix étoiles neuves, quatre modules neufs et une place au bout de F11)
-    // (avant : (lot « la seconde » : la version 23 du parcours, la deuxième table du journal ; lot « ajouts de la 3e » : la version 22 du parcours, trois mots neufs au journal ; lot « corrections de la 3e » : 21, quatre places réservées au bout de la carte)
+    VERSION_CARTE: 25, // (lot « journal des étoiles » : la version 25 du parcours, le journal des étoiles, 100 calculs ratés ; la carte ne change pas)
+    // (avant : (lot « les manques du collège » : la version 24 du parcours, dix étoiles neuves, quatre modules neufs et une place au bout de F11 ; lot « la seconde » : la version 23 du parcours, la deuxième table du journal ; lot « ajouts de la 3e » : la version 22 du parcours, trois mots neufs au journal ; lot « corrections de la 3e » : 21, quatre places réservées au bout de la carte)
     TENTATIVE,
     tailleTentative,
     viviersPrepares: () => viviersPrepares,

@@ -34,7 +34,7 @@ const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
   // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
   // (Lot V2 « les étoiles coupées » : 17 ; la 16 se relit aussi.)
-  assert.equal(P.VERSION, 24) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 25) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_16, 16);
   assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");
@@ -50,7 +50,7 @@ test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F
   });
   // Les dix étoiles neuves sont dans la carte, à l'étage de 6e.
   NEUVES.forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 6, cle));
-  assert.deepEqual(Object.keys(P.creerParcours()), ["version", "epoque", "prenom", "modules", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "rates"]);
+  assert.deepEqual(Object.keys(P.creerParcours()), ["version", "epoque", "prenom", "modules", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "rates", "gestes"]) /* (lot « journal des étoiles » : `gestes`) */;
 });
 
 for (const [nom, t] of Object.entries(V14.temoins)) {
@@ -162,7 +162,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
 
 test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depuis le lot « correctifs de la relecture 3e-B », 21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 25}); // (lot « la seconde » : 24)
+  const futur = Object.assign(copie(t.parcours), {version: 26}); // (lot « la seconde » : 24)
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);

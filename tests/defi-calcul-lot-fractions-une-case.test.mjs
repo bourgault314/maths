@@ -131,10 +131,10 @@ test("la page : les cases cachées d'une fraction, la case donnée qui ne s'effa
   assert.match(page, /state\.casesDonnees = remplis\.map/);
   assert.match(page, /function majMiroirSeul\(status\)/);
   assert.match(page, /dc-une-a-la-fois/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261214-8/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261215-1/);
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-chaine \.dc-barre-neuve/);
   assert.match(css, /\.dc-une-a-la-fois \.lg > span\.faite/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fractions-une-case|ouverture-rapide)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fractions-une-case|ouverture-rapide|journal-des-etoiles)$/m);
 });
