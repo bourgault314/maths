@@ -194,7 +194,7 @@ async function cas(n, f) {
         assert.equal(a.carte, true, `${nom} : on arrive sur la carte`);
         assert.equal(a.onglet, nom === "avance" ? COURANT_AVANCE : 1, `${nom} : l'étage de « Commencer »`);
         assert.equal(a.bouton, `Commencer · 10${NBSP}minutes`, `${nom} : le bouton`);
-        assert.ok(a.but && espaces(a.but).startsWith("Aujourd’hui : la ligne"), `${nom} : le but du jour (${a.but})`);
+        assert.ok(a.but && espaces(a.but).startsWith("Aujourd’hui : une étoile de la ligne"), `${nom} : le but du jour (${a.but})`);
         assert.ok(a.aideDansPorteur && a.aideCentre < 2 && a.aideDroite < 4, `${nom} : le « ? » au bout de la ligne de la ceinture`);
         if (ordi && nom !== "prof") assert.equal(a.lignesNom, 1, `${nom} : le nom de la ceinture sur une ligne`);
         assert.equal(a.pied, nom === "visiteur", `${nom} : la ligne de liens pour le visiteur seulement`);
