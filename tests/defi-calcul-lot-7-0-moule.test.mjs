@@ -88,6 +88,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // un carré se jouent aussi à étapes — testés à leur lot.)
         if (d && ["M7", "D9", "C4", "M10", "F15", "X9"].includes(calcul.module)) return;
         if (aide && (aide.outil === "fois-fractions" || (calcul.module === "F5" && d) || (CORE.enPlusieursCases(calcul) && d) || (calcul.f102 && calcul.f102.donne && d))) return;
+        // (Lot E « les pourcentages en une barre » et planche 27 : une question
+        // à la fois, la barre ou les cases se remplissent — testé à son lot.)
+        if (d && d.uneALaFois) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;
         niveaux.add(cle);

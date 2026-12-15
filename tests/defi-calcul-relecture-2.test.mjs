@@ -142,6 +142,9 @@ test("M1 : « Je représente » par étapes dans les trois niveaux (le double co
     // (Lot « retouches », v24 : l'escalier des priorités se construit une
     // accolade après l'autre — testé à son lot.)
     else if (r.image && (r.image.outil === "parentheses" || (r.image.outil === "avec-lignes" && r.image.image && r.image.image.outil === "parentheses")) && r.etapes) assert.ok(r.etapes.length >= 2, cle);
+    // (Lot E « les pourcentages en une barre » : P3-1, P3-2, P4-1, P4-2,
+    // P4-3, une question après l'autre — testé à son lot.)
+    else if (/^P[34]-[123]$/.test(cle) && cle !== "P3-3") assert.ok(r.etapes.length >= 2, cle);
     else assert.equal(r.etapes, undefined, cle);
   });
 });
@@ -258,10 +261,10 @@ test("la bande « Mode professeur » : au téléphone, « Mode professeur · Qui
 });
 
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261215-6/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261215-7/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261215-6/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261215-6/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261215-7/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261215-7/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

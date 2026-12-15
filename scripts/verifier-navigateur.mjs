@@ -242,6 +242,10 @@ export const RECETTES = [
   // à deux opérations, Regrouper 2 et 5, deux opérations sur les fractions (on tape dans le dessin), notation
   // scientifique (l'exposant d'abord), Sortir un carré ; dessins lisibles (N1-2, L3-1) ; « Je ne sais pas » au milieu.
   { fichier: "tests/defi-calcul-lot-dernieres-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
+  // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
+  // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
+  { fichier: "tests/defi-calcul-lot-pourcentages-une-barre-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],
