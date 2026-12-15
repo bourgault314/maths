@@ -46,3 +46,9 @@ test("un niveau n'exclut pas : « pythagore 3e » garde le Moulin", () => assert
 test("« histoires de splat » ouvre l'onglet des histoires", () => assert.equal(r1("histoires de splat").lien, "outils/livrets_splat.html#histoires"));
 test("« eval nat » trouve le portail", () => assert.equal(r1("eval nat").fiche.path, "outils/evaluations_nationales/"));
 test("une intention ne supprime pas les autres résultats", () => assert.ok(R.chercher(avecIntentions, "table de 7").length >= 1));
+test("« table de 7 » ne ramène pas les outils qui parlent de « tableau »", () => {
+  const avecTableau = [...fiches, { title: "Glisse-entiers", path: "g.html", description: "Faire glisser les chiffres dans le tableau de numération.", keywords: [], notions: ["Numération"], domains: [] }];
+  const titres = R.chercher(avecTableau, "table de 7").map((r) => r.fiche.title);
+  assert.ok(titres.includes("Défi tables"));
+  assert.ok(!titres.includes("Glisse-entiers"));
+});

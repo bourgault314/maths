@@ -170,7 +170,9 @@
     const histoires = /\bhistoires? (?:de )?splat\b/.test(q);
     const seulNiveau = niv && mq.length === 1;
     return fiches.map((fiche) => {
-      let s = table ? (/defi_tables\.html$/.test(fiche.path) ? 200 : score(fiche, "table")) : score(fiche, query);
+      // « table de 7 » : seul le mot « table(s) » compte, pas « tableau » (Glisse-entiers sortait).
+      const motTable = () => Object.values(indexer(fiche)).some((liste) => liste.some((m) => m === "table" || m === "tables"));
+      let s = table ? (/defi_tables\.html$/.test(fiche.path) ? 200 : (motTable() ? score(fiche, "table") : 0)) : score(fiche, query);
       let lien = fiche.path, indice = "";
       if (table && /defi_tables\.html$/.test(fiche.path)) indice = "Choisis la table de " + table[1] + " sur le premier écran.";
       if (histoires && /livrets_splat\.html$/.test(fiche.path)) { lien += "#histoires"; indice = "S’ouvre directement sur les histoires."; s += 30; }
