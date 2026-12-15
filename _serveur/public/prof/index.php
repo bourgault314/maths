@@ -5281,7 +5281,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // cachée, comme la 3e l'a été ; le défaut reste la 3e. Lot « un seul ?
     // dans les flèches » (10/12/2026, choix de Gwenaël) : elle s'ouvre,
     // tout le monde la voit — c'est le défaut.
-    [10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"]];
+    [10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"],
+    // Lot « la première » (16/12/2026) : « La première » (spécialité) se
+    // construit cachée, comme la seconde l'a été ; le défaut reste la
+    // seconde.
+    [11, "Ceinture noire, 2e dan · première", "Ceinture noire, 2e dan · première", true]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce

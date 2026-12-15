@@ -362,7 +362,7 @@ const CATALOGUE_APPLIS = [
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1)\z/', '/^\d{1,2}\z/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -429,7 +429,7 @@ const CATALOGUE_APPLIS = [
         // « un seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la
         // seconde s'ouvre, 10 en tête — le défaut ; 9, « jusqu'à la 3e »,
         // s'écrit.
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9]]],
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]]],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
         // pour 7 comme pour 6, son « tout » ; lot 4e-A1 : pour 8 aussi. Lot
@@ -562,7 +562,11 @@ const CATALOGUE_APPLIS = [
         // qu'une ligne de version 26 existe, elle ne la remplace pas et ne la
         // lit pas (contrôle de version plus bas). Le moteur de la version 26
         // relit une ligne de version 25 telle quelle, les places neuves vides.
-        'version_min' => 25,
+        // Lot « la première » (16/12/2026, version 27) : 26, la même règle —
+        // le serveur est déposé AVANT la page ; une page de version 26 encore
+        // ouverte écrit sa ligne de version 26, le moteur de la version 27 la
+        // relit telle quelle, les modules neufs vides.
+        'version_min' => 26,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
