@@ -29724,7 +29724,7 @@
       bL(["La plus petite d’abord, avec le −."], "controle")];
     const phrase = fr(`Regarde : ${forme === "ra-plus" ? `${c > 0 ? "−" : "+"} ${Math.abs(c)} des deux côtés, ` : forme === "ra-coef" ? `÷ ${m} des deux côtés, ` : ""}${X}² = ${f(N)}, donc ${X} = −√${f(N)} ou ${X} = √${f(N)}. ${f(N)} = ${f(k * k)} × ${a} : √${f(N)} = ${k}√${a}. ${X} = −${k}√${a} ou ${X} = ${k}√${a}.`);
     const etapes = [...(forme === "ra-plus" ? [[`${f(N + c)} ${c > 0 ? "−" : "+"} ${Math.abs(c)} = ?`, N]] : forme === "ra-coef" ? [[`${f(m * N)} ÷ ${m} = ?`, N]] : []),
-      [`${f(N)} = ${f(k * k)} × ?`, a], [`√${f(k * k)} = ?`, k]];
+      [`${f(N)} = ${f(k * k)} × ?`, a], [`√${f(k * k)} = ?`, k], [`√${f(N)} = ${k}√?`, a]];
     return s2Calcul("E2", 5, forme, texte, res, {N, k, a, c, m, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze([0, 1, 0, 1]), consigne: `${X}² = ${f(N)}`},
       {modele, unSeul: Object.freeze([k, a]), rare: 0},
       {noms: ["le nombre devant la 1re racine", "le nombre sous la 1re racine", "le nombre devant la 2e racine", "le nombre sous la 2e racine"], ordre: "fixe", modele: `${X} = ${CASE}√${CASE} ou ${X} = ${CASE}√${CASE}`});
@@ -29853,6 +29853,19 @@
     const pxN = Object.assign({}, px, {consigne: scNb(px.consigne || ""), etapes: (px.etapes || []).map(([e, ...r]) => [scNb(e), ...r])});
     return s2Calcul("G1", niveau, forme, t, reponse, pxN, donnees, cases);
   }
+  // (Une écriture dont la réponse ne change jamais — « A(−n ; n), B(−n ; −n) »
+  // donnait toujours −4 pour la pente, (0 ; −4) pour le milieu — est
+  // retirée : la réponse se devinerait aux signes.)
+  // (« Un déterminant nul » répond toujours 0 : c'est sa sorte, elle reste.)
+  function scVarie(v, garder = ["vs-nul"]) {
+    const ecriture = c => String(c.texte).replace(/\s/g, "").replace(/\d+(?:,\d+)?/g, "n");
+    Object.keys(v).filter(forme => !garder.includes(forme)).forEach(forme => {
+      const reponses = new Map();
+      v[forme].forEach(c => { const e = ecriture(c); if (!reponses.has(e)) reponses.set(e, new Set()); reponses.get(e).add(JSON.stringify(c.reponse)); });
+      v[forme] = v[forme].filter(c => reponses.get(ecriture(c)).size > 1);
+    });
+    return v;
+  }
   // G1-1 : le milieu, le vecteur AB, retrouver B.
   function scMvCalcul(forme, xa, ya, xb, yb, {modele = forme} = {}) {
     if (forme === "mv-milieu") {
@@ -29910,7 +29923,7 @@
         const mx = (xa + xb) / 2;
         const my = (ya + yb) / 2;
         // (Pas A(0 ; 0) : la moitié de AB⃗ donnerait aussi le milieu.)
-        if (!(xa === 0 && ya === 0) && !vus.has(Math.abs(mx)) && !vus.has(Math.abs(my))) pousse(scMvCalcul("mv-milieu", xa, ya, xb, yb, {modele: [xa, ya, xb, yb].some(n => n < 0) ? "des négatifs" : "positifs"}));
+        if (!(xa === 0 && ya === 0) && mx !== 0 && my !== 0 && !vus.has(Math.abs(mx)) && !vus.has(Math.abs(my))) pousse(scMvCalcul("mv-milieu", xa, ya, xb, yb, {modele: [xa, ya, xb, yb].some(n => n < 0) ? "des négatifs" : "positifs"}));
       }
       const dx = xb - xa;
       const dy = yb - ya;
@@ -29922,7 +29935,7 @@
       if (Math.abs(bx) <= 9 && Math.abs(by) <= 9 && bx !== xa && !vus.has(Math.abs(bx)) && !vus.has(Math.abs(by)) && h === 0)
         pousse(scMvCalcul("mv-bout", xa, ya, xb, yb, {modele: bx < 0 || by < 0 ? "un négatif" : "positifs"}));
     }))));
-    return mcVivier(v, 150, 431, ["A(−2;5),B(4;−1);milieude[AB]:(□;□)", "A(1;−3),B(4;2);AB⃗:(□;□)", "A(1;3),milieude[AB]:M(4;0);B(□;□)"]);
+    return mcVivier(scVarie(v), 150, 431, ["A(−4;7),B(6;−3);milieude[AB]:(□;□)", "A(5;−2),B(−1;1);AB⃗:(□;□)", "A(1;3),milieude[AB]:M(4;0);B(□;□)"]);
   }
   // G1-2 : vecteurs — une combinaison, le déterminant, colinéaires.
   function scVsCalcul(forme, a, b, c, d, {k = 1, signe = 1, modele = forme} = {}) {
@@ -29984,7 +29997,7 @@
       if (h <= 3 && (b * c) % a === 0 && Math.abs(a) >= 2 && Math.abs(b * c / a) >= 2 && c !== a && Math.abs(b * c / a) <= 15)
         pousse(scVsCalcul("vs-colin", a, b, c, 0, {modele: b * c / a > 0 ? "positif" : "négatif"}));
     }))));
-    return mcVivier(v, 120, 441, ["u⃗(2;−1),v⃗(1;2);3u⃗−v⃗:(□;□)", "u⃗(1;−2),v⃗(3;1);det(u⃗,v⃗)=□", "u⃗(2;3),v⃗(4;k)colinéaires:k=□", "u⃗(2;−3),v⃗(−6;8);u⃗+v⃗:(□;□)"]);
+    return mcVivier(scVarie(v), 120, 441, ["u⃗(2;−1),v⃗(1;2);3u⃗−v⃗:(□;□)", "u⃗(1;−2),v⃗(3;1);det(u⃗,v⃗)=□", "u⃗(2;3),v⃗(4;k)colinéaires:k=□", "u⃗(2;−3),v⃗(−6;8);u⃗+v⃗:(□;□)"]);
   }
   // G1-3 : la distance.
   const SC_TRIPLETS = Object.freeze([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]]);
@@ -30036,7 +30049,7 @@
       else if (!t && h === 1 && Math.abs(dx) <= 4 && Math.abs(dy) <= 4 && d2 >= 5 && !Number.isInteger(Math.sqrt(d2))) pousse(scDsCalcul("ds-racine", xa, ya, xb, yb, {modele: "une racine"}));
     }))));
     SC_TRIPLETS.forEach(([p, q]) => [[p, q], [q, p]].forEach(([x, y]) => [1, -1].forEach(sx => [1, -1].forEach(sy => pousse(scDsCalcul("ds-norme", 0, 0, sx * x, sy * y, {modele: sx * sy > 0 ? "même signe" : "signes contraires"}))))));
-    return mcVivier(v, 150, 451, ["A(1;2),B(4;6);AB=□", "A(−1;3),B(5;−5);AB=□", "A(1;2),B(3;5);AB²=□", "u⃗(−6;8);‖u⃗‖=□"]);
+    return mcVivier(scVarie(v), 150, 451, ["A(1;2),B(4;6);AB=□", "A(−1;3),B(5;−5);AB=□", "A(1;2),B(3;5);AB²=□", "u⃗(−6;8);‖u⃗‖=□"]);
   }
   // G1-4 : la pente, l'ordonnée à l'origine, l'équation.
   function scPeCalcul(forme, xa, ya, xb, yb, {modele = forme} = {}) {
@@ -30107,14 +30120,7 @@
       }
     }))));
     // (Le même calcul « 𝑦 = 5𝑥 + p passe par A(1 ; 2) » vient de plusieurs B : sans doublon, mcVivier.)
-    // (Une écriture dont la réponse ne change jamais — « A(−n ; n), B(−n ; −n) »
-    // donnait toujours −4 — est retirée : la réponse se devinerait au signe.)
-    Object.keys(v).forEach(forme => {
-      const ecriture = c => String(c.texte).replace(/\s/g, "").replace(/\d+(?:,\d+)?/g, "n");
-      const reponses = new Map();
-      v[forme].forEach(c => { const e = ecriture(c); if (!reponses.has(e)) reponses.set(e, new Set()); reponses.get(e).add(JSON.stringify(c.reponse)); });
-      v[forme] = v[forme].filter(c => reponses.get(ecriture(c)).size > 1);
-    });
+    scVarie(v);
     return mcVivier(v, 150, 461, ["A(1;2),B(3;12);pentede(AB):m=□", `${Y}=5${X}+ppasseparA(1;2);p=□`, `A(1;2),B(3;12);(AB):${Y}=□${X}□`, "A(−1;5),B(2;−4);pentede(AB):m=□"]);
   }
 

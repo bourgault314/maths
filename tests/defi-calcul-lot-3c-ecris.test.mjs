@@ -186,6 +186,8 @@ function phraseVraie(texte, calcul) {
     return proches(nb(m[2]), 10 ** Math.round(Math.log10(v)));
   }
   if ((m = /^(.+), donc (.+)$/.exec(t))) return egaliteVraie(m[1]) === true && egaliteVraie(m[2]) === true;
+  // (Lot « la seconde complète » : sortir un carré, « √48 = 4√3 » — 4² × 3 = 48.)
+  if ((m = /^√([\d ]+) = (\d+)√(\d+)$/.exec(t))) return nb(m[2]) ** 2 * nb(m[3]) === nb(m[1]);
   // (Lot 4e-B1 : un encadrement, « 5 < √30 < 6 » — les carrés dans l'ordre.)
   if ((m = /^([\d ,]+) < √(\d+) < ([\d ,]+)$/.exec(t))) return nb(m[1]) ** 2 < Number(m[2]) && Number(m[2]) < nb(m[3]) ** 2 && nb(m[3]) === nb(m[1]) + 1;
   // (Lot V2, « Pourcentage, décimal, proportion » : « 3 sur 10 = 30 sur 100 ».)
