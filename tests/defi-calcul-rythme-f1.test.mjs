@@ -82,15 +82,16 @@ test("page prof : « Régler Défi calcul » — la durée et le palier pour la 
   assert.match(page, /"Jusqu’à quelle ceinture"/);
   assert.match(page, /"15 minutes : plus de temps pour apprendre, pour une classe qui en a besoin\."/);
   assert.match(page, /"Tout est ouvert jusqu’à cette ceinture\. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour\."/);
-  assert.match(page, /el\("h3", "", "Autrement pour quelques élèves"\), el\("p", "aide", "Le choix de l’élève l’emporte sur celui de la classe\."\)/);
+  // (Lot « Autrement, élève par élève » : l'aide dit aussi quand personne n'est réglé autrement.)
+  assert.match(page, /const aide = lignes\.length \? "Le choix de l’élève l’emporte sur celui de la classe\." : "Tous les élèves suivent la classe\.";\s*return \[el\("h3", "", "Autrement pour quelques élèves"\), el\("p", "aide", aide\)/);
   // (Lot K1b : six étages, un par classe ; le réglage part sous le nom « etage ».)
   // (Lot K2 : les mêmes six étages, dits en ceintures, la classe à côté.)
   assert.match(page, /const PALIERS_CALCUL = \[\[1, "Ceinture blanche-jaune · CP", "Ceinture blanche-jaune · CP"\],\s+\[2, "Ceinture jaune · CE1", "Ceinture jaune · CE1"\], \[3, "Ceinture jaune-orange · CE2", "Ceinture jaune-orange · CE2"\],\s+\[4, "Ceinture orange · CM1", "Ceinture orange · CM1"\], \[5, "Ceinture verte · CM2", "Ceinture verte · CM2"\],\s+\[6, "Ceinture bleue · 6e", "Ceinture bleue · 6e"\],[^\]]*\[7, "Ceinture violette · 5e", "Ceinture violette · 5e"\],\s+(\/\/[^\n]*\s+)*\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],[\s\S]*?\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\],\s+(\/\/[^\n]*\s+)*\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\]\];/); // (lot « la seconde » : cachée ; lot « un seul ? dans les flèches » : ouverte) (lot « ajouts de la 3e » : la 3e ouverte) (lot 4e-A1 : la 4e en préparation ; lot « ouvrir la 4e » : ouverte, le défaut) (lot 3e-A : la 3e en préparation) (lot 5e-A : la 5e ; lot « le jour validé » : plus « en préparation », le défaut)
   assert.match(page, /const palier = palierValable\(r\.etage\);/);
   assert.doesNotMatch(page, /r\.palier\b|propre\.palier\b|pourLAppli\.palier\b/, "plus rien ne part ni ne se lit sous l'ancien nom");
-  // Une ligne par valeur différente de celle de la classe.
-  assert.match(page, /MINUTES_CALCUL\.filter\(n => n !== c\.minutes\)\.forEach/);
-  assert.match(page, /PALIERS_CALCUL\.filter\(\(\[n\]\) => n !== c\.palier\)\.forEach/);
+  // (Lot « Autrement, élève par élève » : une ligne par ÉLÈVE réglé autrement,
+  // plus une ligne par valeur — tests/defi-calcul-lot-autrement-par-eleve.test.mjs.)
+  assert.match(page, /const lignes = ordreDeLaFeuille\(eleves \|\| \[\]\)\.filter\(eleve => ids\.has\(eleve\.id\)\)\.map/);
   // L'état de départ, le brouillon, ce qui part.
   assert.match(page, /calcul: cle === "defi-calcul" \? calculDeLaClasse\(\) : null,/);
   assert.match(page, /calcul: etat\.calcul \? copierCalcul\(etat\.calcul\) : null,/);

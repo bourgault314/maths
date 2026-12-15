@@ -494,6 +494,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      de Défi calcul (« Ceinture jaune-orange · CE2 » au téléphone). */
   .regler .plus-ligne.cours-plus .quoi, .regler .plus-ligne.calcul-plus .quoi { flex: 0 1 auto; min-width: 0; }
   .regler .plus-ligne.cours-plus .qui, .regler .plus-ligne.calcul-plus .qui { flex: 1 1 4.6em; min-width: 4.6em; }
+  /* Lot « Autrement, élève par élève » (planche C-1, variante A) : une
+     ligne par élève ; « Changer… » déplie sa ceinture et sa durée. */
+  .regler .ligne-eleve .qui { white-space: normal; overflow: visible; }
+  .regler .choix-d-un-eleve { display: grid; gap: 8px; padding: 4px 0 14px; }
+  .regler .choix-eleve { display: grid; gap: 4px; }
+  .regler .titre-choix { margin: 0; font-weight: 600; font-size: var(--texte-secondaire); }
+  .regler .choix-eleve select { min-height: 44px; font: inherit; padding: 0 8px; border: 1px solid var(--line);
+                                border-radius: var(--arrondi); background: var(--paper); color: inherit; }
+  .regler .lien-rendre { justify-self: start; min-height: 44px; padding: 0 14px; border-radius: var(--arrondi);
+                         border: 1px solid var(--line); background: var(--paper); font: inherit; font-weight: 700; color: var(--blue); cursor: pointer; }
+  .regler .ajouter-eleve > summary { justify-content: flex-start; }
+  .regler .grille-prenoms { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }
+  .regler .grille-prenoms .prenom { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line);
+                                    background: var(--paper); font: inherit; color: inherit; cursor: pointer; }
   .regler .rond-monde { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
                         color: #fff; font-size: .78rem; font-weight: 800; }
   .regler .fenetre-corps[aria-busy="true"] { opacity: .6; cursor: progress; }
@@ -4952,6 +4966,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Fermée (Annuler, ✕ ou Échap), la fenêtre oublie son brouillon et ses
   // prénoms. Pendant un enregistrement, elle ne se ferme pas.
   function fermerRegler() {
+    // (Lot « Autrement, élève par élève » : l'événement « close » peut
+    // arriver après une réouverture — Safari le fait attendre : il ne vide
+    // pas la fenêtre rouverte.)
+    if ($("regler").open) return;
     reglage = null;
     ["regler-titre", "regler-sous", "regler-corps"].forEach(id => { $(id).textContent = ""; });
     messager("regler-message", "", "");
@@ -5267,48 +5285,144 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (pareil) pareil.focus();
   }
 
-  function autrementPourQuelquesEleves() {
-    const c = reglage.brouillon.calcul;
-    const lignes = [];
-    MINUTES_CALCUL.filter(n => n !== c.minutes).forEach(n => lignes.push(ligneAutrement("minutes", n, `${n} minutes`, c.eleveMinutes)));
-    PALIERS_CALCUL.filter(([n]) => n !== c.palier).forEach(([n, , libelle]) => lignes.push(ligneAutrement("palier", n, libelle, c.elevePalier)));
-    return [el("h3", "", "Autrement pour quelques élèves"), el("p", "aide", "Le choix de l’élève l’emporte sur celui de la classe."), ...lignes];
+  // Lot « Autrement, élève par élève » (étape 5 du plan, planche C-1,
+  // variante A, choix de Gwenaël du 15/12) : une ligne PAR ÉLÈVE réglé
+  // autrement que la classe — « Dylan · jusqu’à la 4e · Changer… ».
+  // « Changer… » déplie ses deux choix (sa ceinture, sa durée), la valeur
+  // de la classe marquée « (la classe) » ; « Comme la classe » le rend à la
+  // classe. Avant, une ligne par valeur DIFFÉRENTE de la classe : la
+  // ceinture de la classe n'y était pas, et pour rendre un élève à la
+  // classe il fallait le décocher dans une autre ligne, ce que rien ne
+  // disait.
+  const classeCourte = n => PALIERS_CALCUL[n - 1][1].split(" · ")[1];
+  const auClasse = n => (/^C/.test(classeCourte(n)) ? `au ${classeCourte(n)}` : `à la ${classeCourte(n)}`);
+
+  // « jusqu’à la 4e · 15 minutes » : ce que l'élève a de différent.
+  function resumeEleve(c, id) {
+    const morceaux = [];
+    const palier = valeurPropre(c, "palier", id);
+    const minutes = valeurPropre(c, "minutes", id);
+    if (palier !== undefined) morceaux.push(`jusqu’${auClasse(palier)}`);
+    if (minutes !== undefined) morceaux.push(`${minutes} minutes`);
+    return morceaux.length ? morceaux.join(" · ") : "comme la classe";
   }
 
-  // « 15 minutes · Rania, Lucas · Choisir… » : les élèves qui ont cette
-  // valeur. Un élève n'a qu'une valeur par réglage : le cocher ici le retire
-  // de l'autre ligne ; le décocher le rend à la classe.
-  function ligneAutrement(nom, valeur, libelle, table) {
-    const cleLigne = `calcul:${nom}:${valeur}`;
-    const qui = new Set([...table.entries()].filter(([, v]) => v === valeur).map(([id]) => id));
-    const ligne = el("details", "plus-ligne calcul-plus");
-    ligne.open = reglage.deplies.has(cleLigne);
-    ligne.addEventListener("toggle", () => {
-      if (ligne.open) reglage.deplies.add(cleLigne); else reglage.deplies.delete(cleLigne);
+  // Redessine, puis rend le focus à ce qui portait la même marque.
+  function dessinerReglerPuisFocus(marque) {
+    dessinerRegler();
+    const pareil = $("regler-corps").querySelector(`[data-focus="${marque}"]`);
+    if (pareil) pareil.focus();
+  }
+
+  // La liste des ceintures d'un élève (« Jusqu’à »).
+  function choixCeintureEleve(c, eleve) {
+    const etiquette = el("label", "choix-eleve");
+    etiquette.append(el("span", "titre-choix", "Jusqu’à quelle ceinture"));
+    const liste = document.createElement("select");
+    liste.dataset.focus = `palier-${eleve.id}`;
+    const actuelle = valeurPropre(c, "palier", eleve.id) ?? c.palier;
+    PALIERS_CALCUL.forEach(([n, libelle]) => {
+      const option = document.createElement("option");
+      option.value = String(n);
+      option.textContent = `${libelle.replace(/^Ceinture /, "")}${n === c.palier ? " (la classe)" : ""}`;
+      option.selected = n === actuelle;
+      liste.append(option);
     });
-    const resume = document.createElement("summary");
-    const quoi = el("span", "quoi", libelle);
-    const quiTexte = el("span", "qui");
-    const noms = ordreDeLaFeuille(eleves || []).filter(eleve => qui.has(eleve.id));
-    quiTexte.textContent = noms.length ? listeDePrenoms(noms) : "personne";
-    quiTexte.classList.toggle("quelquun", noms.length > 0);
-    resume.append(quoi, quiTexte, el("span", "choisir", "Choisir…"));
-    const grille = grilleDesEleves(qui, () => {
-      (eleves || []).forEach(eleve => {
-        if (qui.has(eleve.id)) table.set(eleve.id, valeur);
-        else if (table.get(eleve.id) === valeur) table.delete(eleve.id);
+    liste.addEventListener("change", () => {
+      const n = Number(liste.value);
+      if (n === c.palier) c.elevePalier.delete(eleve.id); else c.elevePalier.set(eleve.id, n);
+      dessinerReglerPuisFocus(`palier-${eleve.id}`);
+    });
+    etiquette.append(liste);
+    return etiquette;
+  }
+
+  // Les deux ronds de la durée d'un élève.
+  function choixDureeEleve(c, eleve) {
+    const titre = el("p", "titre-choix", "Durée d’une séance");
+    titre.id = `regler-duree-${eleve.id}`;
+    const groupe = el("div", "cases-ligne choix-nombre");
+    groupe.setAttribute("role", "radiogroup");
+    groupe.setAttribute("aria-labelledby", titre.id);
+    const actuelle = valeurPropre(c, "minutes", eleve.id) ?? c.minutes;
+    MINUTES_CALCUL.forEach(n => {
+      const etiquette = el("label", "case-a-cocher");
+      const rond = document.createElement("input");
+      rond.type = "radio";
+      rond.name = `regler-duree-${eleve.id}`;
+      rond.value = String(n);
+      rond.checked = actuelle === n;
+      rond.dataset.focus = `minutes-${eleve.id}-${n}`;
+      rond.addEventListener("change", () => {
+        if (!rond.checked) return;
+        if (n === c.minutes) c.eleveMinutes.delete(eleve.id); else c.eleveMinutes.set(eleve.id, n);
+        dessinerReglerPuisFocus(`minutes-${eleve.id}-${n}`);
       });
-      const touchee = document.activeElement;
-      const idTouche = touchee && touchee.dataset ? touchee.dataset.eleve : null;
-      dessinerReglerEnGardant(cleLigne, idTouche);
+      etiquette.append(rond, el("span", "mots", `${n} minutes${n === c.minutes ? " (la classe)" : ""}`));
+      groupe.append(etiquette);
     });
-    grille.querySelectorAll("input").forEach((uneCase, index) => {
-      const eleve = ordreDeLaFeuille(eleves || [])[index];
-      uneCase.dataset.ligne = cleLigne;
-      if (eleve) uneCase.dataset.eleve = String(eleve.id);
+    return [titre, groupe];
+  }
+
+  function autrementPourQuelquesEleves() {
+    const c = reglage.brouillon.calcul;
+    if (!reglage.ouvertsEleves) reglage.ouvertsEleves = new Set();
+    // Les élèves réglés autrement, et ceux qu'on vient d'ajouter (encore
+    // « comme la classe » tant qu'on n'a rien changé).
+    const ids = autrementQueLaClasse(c);
+    reglage.ouvertsEleves.forEach(id => ids.add(id));
+    const lignes = ordreDeLaFeuille(eleves || []).filter(eleve => ids.has(eleve.id)).map(eleve => {
+      const cleLigne = `eleve:${eleve.id}`;
+      const ligne = el("details", "plus-ligne calcul-plus ligne-eleve");
+      ligne.open = reglage.deplies.has(cleLigne);
+      ligne.addEventListener("toggle", () => {
+        if (ligne.open) reglage.deplies.add(cleLigne); else reglage.deplies.delete(cleLigne);
+      });
+      const resume = document.createElement("summary");
+      const texte = resumeEleve(c, eleve.id);
+      const qui = el("span", "qui", texte);
+      qui.classList.toggle("quelquun", texte !== "comme la classe");
+      resume.append(el("span", "quoi", nomAffiche(eleve)), qui, el("span", "choisir", "Changer…"));
+      const rendre = el("button", "lien-rendre", "Comme la classe");
+      rendre.type = "button";
+      rendre.addEventListener("click", () => {
+        c.eleveMinutes.delete(eleve.id);
+        c.elevePalier.delete(eleve.id);
+        reglage.ouvertsEleves.delete(eleve.id);
+        reglage.deplies.delete(cleLigne);
+        dessinerReglerPuisFocus("ajouter");
+      });
+      const corps = el("div", "choix-d-un-eleve");
+      corps.append(choixCeintureEleve(c, eleve), ...choixDureeEleve(c, eleve), rendre);
+      ligne.append(resume, corps);
+      return ligne;
     });
-    ligne.append(resume, grille);
-    return ligne;
+    // « + Régler un élève autrement… » : les prénoms des autres élèves ; en
+    // toucher un ouvre sa ligne.
+    const ajouter = el("details", "plus-ligne ajouter-eleve");
+    ajouter.open = reglage.deplies.has("ajouter");
+    ajouter.addEventListener("toggle", () => {
+      if (ajouter.open) reglage.deplies.add("ajouter"); else reglage.deplies.delete("ajouter");
+    });
+    const resumeAjout = document.createElement("summary");
+    resumeAjout.dataset.focus = "ajouter";
+    resumeAjout.append(el("span", "choisir", "+ Régler un élève autrement…"));
+    const prenoms = el("div", "grille-prenoms");
+    ordreDeLaFeuille(eleves || []).filter(eleve => !ids.has(eleve.id)).forEach(eleve => {
+      const bouton = el("button", "prenom", nomAffiche(eleve));
+      bouton.type = "button";
+      bouton.addEventListener("click", () => {
+        reglage.ouvertsEleves.add(eleve.id);
+        reglage.deplies.add(`eleve:${eleve.id}`);
+        reglage.deplies.delete("ajouter");
+        dessinerReglerPuisFocus(`palier-${eleve.id}`);
+      });
+      prenoms.append(bouton);
+    });
+    if (!prenoms.childElementCount) prenoms.append(el("p", "aide", "Tous les élèves sont déjà dans la liste."));
+    ajouter.append(resumeAjout, prenoms);
+    const aide = lignes.length ? "Le choix de l’élève l’emporte sur celui de la classe." : "Tous les élèves suivent la classe.";
+    return [el("h3", "", "Autrement pour quelques élèves"), el("p", "aide", aide), ...lignes, ajouter];
   }
 
   // La valeur propre d'un élève dans un état de la fenêtre (undefined : il

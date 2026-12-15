@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-etoile-qui-a-tenu
+lot defi-calcul-lot-autrement-par-eleve
 genere_le 2026-12-15
 fichiers 80
-manifeste 2ec7c3dd9ace0cc3968c285a0c772371891d04786be814fc0f08e69da6e16cfd
+manifeste b33a480eb3453617409a219dd29c919748b985ad180fed4511d45793a58f4068
 3771235d848416153b40995ff09c4b8386a80de43e54387fc5707d75e64e9420  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -58,7 +58,7 @@ a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tabl
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js
 bd3b900a65c7c41bbcd6f8870c3b59a46ca8fb842cfe05c92d30b4fc6bbb75c9  prof/direct.php
 6e3dfcf83bbf330fa3c0960265a6b070fceb170060a10235a8468a1fd05a0aa9  prof/flash_anzan_parcours.js
-3be5b3f99a89fb6a75b53d0bf898d58bfa2429ede3445a3a47c136ba196960c5  prof/index.php
+037f9114004f46a856353844bc2b66868d06788c4d0961f0cb8f3fcaef55c899  prof/index.php
 ba33d317ad596cccb6c1eb1026c46fc9fd4183dbda4b2a06ebd44f23306eb1b5  prof/questionnaire.js
 f3de9050065385c16323b78a0e4a9040f3e3d5973f831e8fe3ed151c84070596  prof/splat-parcours.js
 53399653d399c9f7013eb5bdd5edcd9d8fbe5a2115e4930fcf1a13a535b87082  suivi.css
