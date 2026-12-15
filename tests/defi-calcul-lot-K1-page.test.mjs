@@ -84,7 +84,8 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
   [
     // L'accueil, la carte (§ 12.3)
     // (Lot P1 : « Aujourd'hui : la ligne … » ; plus de « Tente toute la ceinture ».)
-    "Aujourd’hui : la ligne ", "Avant : tes ", " calculs du jour.", "Tout est gagné.",
+    // (Lot « écrans de la séance », planche E1 : « Aujourd'hui : une étoile de la ligne … ».)
+    "Aujourd’hui : une étoile de la ligne ", "Avant : tes ", " calculs du jour.", "Tout est gagné.",
     "Continuer", "Ensuite : ", "D’abord : ",
     // Le panneau d'une étoile (planches K0-2, K1-2, K1-4)
     // (Lot correctif du 29/11, textes tranchés par Gwenaël : « Jusqu'à 6 calculs · 5 justes pour gagner » ;
@@ -100,7 +101,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     // L'étoile qui part (§ 12.8)
     "Deux calculs faux : l’étoile est partie. Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
     // La séance
-    "Séance terminée", "C’est fait.", "Encore une séance", "À demain", "On continue demain", "Arrêter la séance",
+    "Séance terminée", "C’est fait.", "Encore une séance", "À demain", "On continue demain", "← Revenir à la carte",
     "Page ancienne : recharge la page."
   ].forEach(texte => assert.ok(PAGE_PLATE.includes(texte), `« ${texte} »`));
   // « Comment ça marche ? » (texte validé le 25/11 à 20 h 20), mot pour mot.
