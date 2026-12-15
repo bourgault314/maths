@@ -345,11 +345,22 @@ const CATALOGUE_APPLIS = [
         // au plus (« longueurs » ; 100 pour les autres listes).
         // (Correctif après Codex : la minute de la journée, G1 ; une rangée
         // dont un nombre est faux devient entière des zéros, G4.)
+        // Lot « journal des étoiles » (13/12/2026, lot 1 de la vue prof),
+        // version 25 : une clé de plus, `gestes` — le journal des étoiles,
+        // ce qui est arrivé à chaque étoile jour par jour (un jour :
+        // 900 000 + son numéro ; un geste : l'étoile × 8 + son code ; 2 000
+        // nombres au plus, voir defi_calcul_mon_parcours.js, « le journal
+        // des étoiles ») ; et on garde plus : 100 calculs ratés (2 300
+        // nombres ; 30 avant). Les séances et les jours ne changent pas (60).
+        // Le plafond d'octets monte à 100 000 : le majorant passe de 53 663
+        // à ≈ 78 000 octets (+ 10 500 pour les calculs ratés, + 14 000 pour
+        // le journal des étoiles). Les clés ne
+        // bougent presque pas (une liste ne compte pas : une clé de plus).
         'cles_max' => 3000,
-        'octets_max' => 60000,
+        'octets_max' => 100000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
-            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates'],
+            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes'],
         'mots' => [],
         'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
@@ -532,6 +543,18 @@ const CATALOGUE_APPLIS = [
         // version 23 couperait F11 à trois places et jetterait ces calculs.
         // (Le moteur de la version 24 relit une ligne de version 23 telle
         // quelle, les places neuves vides.)
+        // Lot « journal des étoiles » (13/12/2026, version 25 du moteur) :
+        // RESTE 24, exprès (relecture de Codex du 14/12, point 2). Ce
+        // serveur est déposé AVANT que la page de version 25 ne soit servie :
+        // une page de version 25 ne parle jamais à un serveur qui couperait
+        // ses 100 calculs ratés ou son journal. Une page de
+        // version 24 encore ouverte continue d'écrire SA ligne de version 24
+        // (elle n'a ni journal ni plus de 30 calculs ratés : rien à couper) ;
+        // une ligne déjà écrite en version 25, elle ne peut ni la remplacer
+        // (api/parcours.php refuse un rédacteur plus ancien que la ligne) ni
+        // l'interpréter (son moteur la trouve trop récente : « Page
+        // ancienne »). Le moteur de la version 25 relit une ligne de version
+        // 24 telle quelle, `gestes` vide.
         'version_min' => 24,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
@@ -583,11 +606,20 @@ const CATALOGUE_APPLIS = [
             // fausse devient −1 ici — hors des bornes de toutes ses places —,
             // et sa rangée entière devient des zéros, plus bas.)
             'rates' => ['entier', -1, 999999],
+            // Lot « journal des étoiles » : un jour (900 000 à 907 810) ou un
+            // geste (8 à 799 999) ; une valeur fausse devient −1, que le
+            // moteur écarte seule.
+            // (Relecture de Codex, point 7 : un jour illisible passe tel quel,
+            // le moteur l’écarte avec ses gestes ; 2e relecture, point 6 : un
+            // entier au-dessus de 999 999 devient un jour illisible, 907 811.)
+            'gestes' => ['entier', -1, 999999, 907811],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
-        'longueurs' => ['rates' => 690],
+        // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
+        // le journal des étoiles (2 000).
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -634,9 +666,12 @@ const CATALOGUE_APPLIS = [
             'seance.i' => ['entier', 0, 9999],
             'seance.g' => ['entier', 0, 9999],
             // Le plan : ouverte (0 ou 1), les minutes (15 au plus), le paquet
-            // obligé (0 ou 1), ce qu'il en reste (10 au plus), les étapes
-            // commencées (99 au plus).
-            'seance.p' => ['places', [[0, 1], [0, 15], [0, 1], [0, 10], [0, 99]]],
+            // obligé (0 ou 1), ce qu'il en reste (30 points au plus : le
+            // paquet du lot « les retours » — 10 avant ; 2e relecture de
+            // Codex du 14/12, point 7 : une reprise depuis le serveur
+            // perdait le budget du paquet), les étapes commencées (99 au
+            // plus).
+            'seance.p' => ['places', [[0, 1], [0, 15], [0, 1], [0, 30], [0, 99]]],
             // Ce que la séance a fait : dix comptes, 999 au plus — sauf les
             // secondes (5 400) et les étoiles gagnées par J'apprends (99).
             'seance.j' => ['places', [[0, 999], [0, 999], [0, 999], [0, 999], [0, 5400], [0, 99], [0, 999], [0, 999], [0, 999], [0, 999]]],
@@ -667,7 +702,13 @@ const CATALOGUE_APPLIS = [
             // abîmée « Je ne sais pas ») ; les rangées voisines restent.
             'rates' => ['places', [[0, 99999], [0, 7810], [0, 1439], [1, 5],
                 [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999],
-                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999]], 'cycle', 690, 'entiere'],
+                [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999], [0, 999999]], 'cycle', 2300, 'entiere'],
+            // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres ;
+            // 30 et 690 avant). Le journal des étoiles : un jour (900 000 +
+            // son numéro) ou un geste (l'étoile × 8 + son code), 2 000
+            // nombres au plus ; une valeur hors bornes devient 0, que le
+            // moteur écarte seule (un 0 n'est ni un jour ni un geste).
+            'gestes' => ['liste', ['entier', 0, 999999, 907811], 2000],
         ],
     ],
     'automatismes' => [

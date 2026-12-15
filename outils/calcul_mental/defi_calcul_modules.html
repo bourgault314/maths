@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261214-8">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261215-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -313,9 +313,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261214-8"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261214-8"></script>
-  <script src="./defi_calcul_aides.js?v=20261214-8"></script>
+  <script src="./defi_calcul_core.js?v=20261215-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261215-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261215-1"></script>
   <script>
     (() => {
       "use strict";
@@ -344,6 +344,9 @@
       // n'est ni lu ni écrit. (`essaiActif` est décidé plus bas, avec le mode
       // professeur.)
       let essaiActif = false;
+      // (2e relecture de Codex, point 4 : ce que cette page a écrit dans sa
+      // case — PARCOURS.sauverReuni.)
+      const memoireCase = {};
       function storage() {
         if (essaiActif) return stockageEssai();
         try { return window.localStorage; } catch (_) { return null; }
@@ -1010,20 +1013,25 @@
       // navigateur se charge de l'envoi tout seul. Sa réponse ne se lit pas :
       // « dirty » reste levé, et le prochain démarrage confirmera (au pire par
       // un 409 sans conséquence).
+      // Relecture de Codex du 14/12 (lot « journal des étoiles », point 8) :
+      // le navigateur REFUSE un paquet trop gros pour sendBeacon (au-delà de
+      // quelque 64 ko — une progression pleine en fait plus de 80) : il rend
+      // false. On n'abandonnait pas moins l'envoi. Refusé, l'envoi ordinaire
+      // part tout de suite (un onglet caché a encore le temps de l'attendre) ;
+      // « dirty » reste levé jusqu'à la réponse, et l'onglet qui revient au
+      // premier plan renvoie ce qui attend encore.
       function envoyerAvantDeFermer() {
         if (!envoiPossible() || !sync.dirty) return;
-        annulerEnvoiGroupe();
         const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
+        let parti = false;
         try {
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon(SUIVI_URL + "/api/parcours.php",
-              new Blob([paquet], {type: "text/plain;charset=UTF-8"}));
-            return;
-          }
-        } catch (_) {}
-        appelSuivi("/api/parcours.php", {
-          method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: paquet
-        });
+          if (navigator.sendBeacon) parti = navigator.sendBeacon(SUIVI_URL + "/api/parcours.php",
+            new Blob([paquet], {type: "text/plain;charset=UTF-8"})) === true;
+        } catch (_) {
+          parti = false;
+        }
+        annulerEnvoiGroupe();
+        if (!parti) envoyerMaintenant();
       }
 
       // Ranger la case active sur l'appareil. Sous un code, le moteur retire
@@ -1039,12 +1047,20 @@
         // celle-ci) est fusionnée avant d'être récrite — avec ou sans code, en
         // ligne ou pas. Une fois récrite, elle est de cette version : la
         // fusion n'a lieu qu'une fois.
-        if (PARCOURS.caseAncienne(storage(), codeSuivi)) {
-          const relue = PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion());
-          if (relue.lectureSeule) { pageAncienne = true; renderRepere(); return; }
-          parcours = relue.parcours;
+        // Relecture de Codex du 14/12 (lot « journal des étoiles », point 3) :
+        // la case est relue et réunie EN ENTIER à chaque rangement, pas
+        // seulement quand une page plus ancienne l'a écrite — un autre onglet
+        // de cette version a pu y ranger une étoile (sauverReuni). Le parcours
+        // réuni est celui que la page garde et envoie.
+        // (2e relecture, point 4 : la page retient ce qu'elle a écrit ; tant
+        // que la case n'a pas changé, rien n'est relu.)
+        const reuni = PARCOURS.sauverReuni(storage(), parcours, codeSuivi, optionsFusion(), memoireCase);
+        if (reuni) {
+          // Un autre onglet a pu recevoir une remise à zéro pendant la série.
+          marquerSeriePerimee(reuni);
+          parcours = reuni;
         }
-        PARCOURS.sauver(storage(), parcours, codeSuivi);
+        else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); }
       }
 
       function sauverParcours() {
@@ -7151,9 +7167,14 @@
       window.addEventListener("pagehide", fermerLaPage);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") fermerLaPage();
-        // L'onglet resté ouvert depuis la veille : au retour, l'accueil se
-        // redessine sur le jour d'aujourd'hui.
-        else if (document.visibilityState === "visible" && !$("ecran-carte").hidden && $("carte-panneau").hidden) renderCarte();
+        else if (document.visibilityState === "visible") {
+          // (Relecture de Codex du 14/12, point 8 : ce qui n'est pas parti
+          // en cachant l'onglet repart au retour.)
+          if (envoiPossible() && sync.dirty) envoyerParcours();
+          // L'onglet resté ouvert depuis la veille : au retour, l'accueil se
+          // redessine sur le jour d'aujourd'hui.
+          if (!$("ecran-carte").hidden && $("carte-panneau").hidden) renderCarte();
+        }
       });
       // Pour les contrôles au navigateur (?test) : le calcul à l'écran et la
       // progression, en lecture seule.

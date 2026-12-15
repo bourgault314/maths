@@ -49,9 +49,11 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // Lot « les manques du collège » (10/12/2026), version 24 : aucune clé de
 // sorte neuve ; quatre codes de module de plus (N1, N2, P7, M15), F11 une
 // place de plus, neuf mots au journal.
+// Lot « journal des étoiles » (13/12/2026), version 25 : `gestes` (le
+// journal des étoiles) ; 100 calculs ratés.
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
@@ -81,6 +83,26 @@ export function ratesComplets({pire = false} = {}) {
       p = PARCOURS.noterRate(p, {module, niveau, texte, ecrit, attendue, activite}, {aujourdhui: jour, minute});
     });
   return p.rates;
+}
+
+// Lot « journal des étoiles » : la liste `gestes`, telle que le moteur
+// l'écrit. La référence : trois jours, les sept gestes. Le pire cas : la
+// liste pleine (2 000 nombres), un jour par geste — un jour s'écrit en six
+// chiffres, plus large qu'un geste —, l'étoile la plus haute, le jour le
+// plus lointain.
+export function gestesComplets({pire = false} = {}) {
+  const G = PARCOURS.GESTES;
+  const etoile = (id, niveau) => (PARCOURS.CODES.indexOf(id) * 100 + niveau) * G.base;
+  if (pire) {
+    const dernier = PARCOURS.CODES[PARCOURS.CODES.length - 1];
+    const brut = [];
+    for (let k = 0; brut.length < G.garder; k += 1) brut.push(G.jour + 7810 - (G.garder / 2) + 1 + k, etoile(dernier, PARCOURS.NIVEAUX[dernier]) + G.regagnee);
+    return PARCOURS.normaliserGestes(brut);
+  }
+  return PARCOURS.normaliserGestes([
+    G.jour + 322, etoile("A2", 3) + G.tenteRate, etoile("A2", 3) + G.gagneeApprends, etoile("M4", 6) + G.arrete,
+    G.jour + 323, etoile("M4", 6) + G.rateRetour, etoile("F8", 1) + G.gagneeTente,
+    G.jour + 324, etoile("D16", 1) + G.partie, etoile("D16", 1) + G.regagnee]);
 }
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
@@ -209,6 +231,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   p.jours = Array.from({length: PARCOURS.SEUILS.jours.garder}, (_, i) => PARCOURS.ajouterJours("2026-10-15", i));
   // Lot V3 : les calculs ratés.
   p.rates = ratesComplets({pire});
+  // Lot « journal des étoiles » : le journal des étoiles.
+  p.gestes = gestesComplets({pire});
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 
@@ -244,6 +268,9 @@ export function majorantParChamp() {
   Object.assign(p.seance, {etape: S.seance.etapes, n: S.compteur});
   p.seance.p[4] = 99;
   Object.keys(p.journal).forEach(champ => { p.journal[champ][0] = p.journal[champ][1]; });
+  // (Lot « journal des étoiles » : chaque nombre du journal des étoiles à
+  // six chiffres — un geste au plus haut que le serveur accepte.)
+  p.gestes = Array.from({length: PARCOURS.GESTES.garder}, (_, i) => i % 2 ? 799999 : 907810);
   return p;
 }
 
