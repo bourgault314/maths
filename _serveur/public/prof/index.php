@@ -8930,16 +8930,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
 
   // La ligne d'un élève : {eleve, sorte, mots, jours (lundi → jours de
-  // travail), travail (jours dans la période), gagnees, etoiles, dernier}.
+  // travail), travail (jours dans la période), gagnees, total, dernier}.
   // `debutDeSemaine` : un lundi, sur « Cette semaine », personne n'est encore
   // en retard.
   function ligneClasseCalcul(eleve, f, periode, lundis, debutDeSemaine) {
     const lu = eleve.lu || {};
-    if (!f) return {eleve, sorte: "rien", mots: "Pas encore commencé", jours: new Map(), travail: 0, gagnees: 0, etoiles: null, dernier: "", bloque: 0};
+    if (!f) return {eleve, sorte: "rien", mots: "Pas encore commencé", jours: new Map(), travail: 0, gagnees: 0, total: null, dernier: "", bloque: 0};
     const bilan = bilanPeriodeCalcul(f, periode.debut);
     const jours = new Map(f.semaines.map(s => [s.lundi, s.jours.length]));
     const dernier = f.jours.length ? f.jours[0].jour : (lu.dernier || "");
-    const ligne = {eleve, jours, travail: bilan.jours, gagnees: bilan.gagnees, etoiles: compteEtoiles(lu).gagnees, dernier, bloque: f.bloque.length};
+    const ligne = {eleve, jours, travail: bilan.jours, gagnees: bilan.gagnees, total: compteEtoiles(lu).gagnees, dernier, bloque: f.bloque.length};
     if (f.bloque.length) return Object.assign(ligne, {sorte: "bloque", mots: `Bloque : ${nomsClasseCalcul(f.bloque)}`});
     // Rien dans la période (sauf le lundi de « Cette semaine »), ou plus rien depuis deux semaines pleines.
     if ((!bilan.jours && !debutDeSemaine) || dernier < jourPlus(lundis[lundis.length - 1], -7 * CLASSE_SEMAINES.silence)) return Object.assign(ligne, {sorte: "rien", mots: dernier ? `Rien depuis ${jourCourtCalcul(dernier)}` : "Rien pour l’instant"});
@@ -9017,9 +9017,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const semaines = el("td", "dcs-sems");
       semaines.append(bande);
       const etoiles = el("td", "dcs-e");
-      if (l.etoiles === null) etoiles.append(document.createTextNode("—"));
+      if (l.total === null) etoiles.append(document.createTextNode("—"));
       else {
-        etoiles.append(document.createTextNode(String(l.etoiles)));
+        etoiles.append(document.createTextNode(String(l.total)));
         // (Sur toute l'année, « + gagnées » redirait le total.)
         if (c.periode.debut) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
       }

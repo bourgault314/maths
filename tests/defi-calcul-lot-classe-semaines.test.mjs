@@ -147,7 +147,7 @@ test("les colonnes : une par semaine de la période ; dans chaque case, les jour
   assert.deepEqual(c.lundis, ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"]);
   const ana = c.lignes.find(l => l.eleve.prenom === "Ana");
   assert.deepEqual(c.lundis.map(l => ana.jours.get(l) || 0), [0, 3, 3, 2]);
-  assert.deepEqual([ana.travail, ana.gagnees, ana.etoiles], [8, 1, 1]);
+  assert.deepEqual([ana.travail, ana.gagnees, ana.total], [8, 1, 1]);
   o.regler({sorte: "semaine", depuis: ""});
   assert.deepEqual(o.lignesClasseCalcul(CLASSE, AUJ).lundis, ["2026-12-21"]);
   o.regler({sorte: "depuis", depuis: "2026-12-16"});
