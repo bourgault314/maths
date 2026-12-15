@@ -21948,40 +21948,55 @@
   // la 6e) ; 5 % (la moitié de 10 %) ; 15 %, 35 %, 45 %, 65 % (des dizaines
   // et une demie) ; un résultat décimal. Bases variées, jamais 100 ni une
   // centaine (« 30 % de 200 » se lit).
-  // Les lignes du gabarit, une par geste : 10 % ; 5 % (la moitié) ; le
-  // tout. `texte` a ses « ? » tant que la ligne d'avant n'est pas trouvée ;
-  // `texteVu`, après.
-  function b2LignesComposer(t, N) {
+  // Lot E « les pourcentages en une barre » (14/12/2026 ; planches 9 et 21
+  // de la relecture de l'audit GPT, validées par Gwenaël) : comme son
+  // exerciseur de pourcentages, UNE seule barre — le total au-dessus, 10
+  // cases de 10 % (une demi-case pour 5 %), une accolade sous les cases
+  // comptées. Une question à la fois, la réponse se range dans la barre :
+  //  - « 10 % de 30 = 30 ÷ 10 = □ » (le « ÷ 10 » est dit, demande de
+  //    Gwenaël du 14/12) : toutes les cases s'écrivent ;
+  //  - « 5 % de 30 = 3 ÷ 2 = □ » quand une demi-case compte et qu'elle
+  //    n'est pas la réponse ;
+  //  - augmenter, diminuer : « 30 % de 20 = □ », l'accolade sous la part
+  //    (sauf 10 % et 5 % : la part est déjà trouvée) ;
+  //  - la fin : l'accolade sous les cases comptées (« 90 % de 30 = □ »,
+  //    « 20 + 6 = □ », « 50 − 20 = □ ») ; le pourcentage cherché : on
+  //    compte de 6 en 6 sous la barre, « 18, c'est 3 cases », puis « 3
+  //    cases : □ % ».
+  // `jalons` : ce que chaque question range dans la barre (« dix »,
+  // « cinq », « part », « fin ») ; `etapes` : les questions d'avant la fin
+  // (J'écris, « Avec le dessin »).
+  function pctUne(mode, N, t) {
     const dix = exact(N / 10);
     const cinq = exact(N / 20);
-    const k = Math.floor(t / 10);
     const demi = t % 10 === 5;
-    const r = exact(t * N / 100);
-    const lignes = [{texte: `${pc(10)} de ${f(N)} = ${f(N)} ÷ 10 = `, valeur: f(dix)}];
-    const etapes = [[`${pc(10)} de ${f(N)} = ?`, dix]];
-    if (demi) {
-      // (Relecture Codex du 06/12 : « 5 % = 6 ÷ 2 » était faux — 5 % de 60.)
-      lignes.push({texte: `${pc(5)} de ${f(N)} = ? ÷ 2 = `, texteVu: `${pc(5)} de ${f(N)} = ${f(dix)} ÷ 2 = `, valeur: f(cinq)});
-      // (Relecture Codex du lot « plages de tête » : pour 5 %, la moitié EST
-      // la réponse — J'écris ne la demande pas deux fois.)
-      if (k >= 1) etapes.push([`${f(dix)} ÷ 2 = ?`, cinq]);
+    const p = exact(N * t / 100);
+    const etapes = [[`${pc(10)} de ${f(N)} = ${f(N)} ÷ 10 = ?`, dix]];
+    const jalons = ["dix"];
+    // (Le pourcentage cherché : la demi-case se lit, elle ne se calcule pas ;
+    // « 5 % de 80 » : la demi-case EST la réponse.)
+    if (demi && mode !== "cherche" && !(mode === "composer" && t === 5)) {
+      etapes.push([`${pc(5)} de ${f(N)} = ${f(dix)} ÷ 2 = ?`, cinq]);
+      jalons.push("cinq");
     }
-    if (k >= 1) {
-      const fois = x => (k === 1 ? x : `${k} × ${x}`);
-      lignes.push(demi ? {texte: `${fois("?")} + ? = `, texteVu: `${fois(f(dix))} + ${f(cinq)} = `, valeur: f(r)}
-        : {texte: `${fois("?")} = `, texteVu: `${fois(f(dix))} = `, valeur: f(r)});
+    if (mode === "evolution" && t !== 10 && t !== 5) {
+      etapes.push([`${pc(t)} de ${f(N)} = ?`, p]);
+      jalons.push("part");
     }
-    return {lignes, etapes, k, demi, dix, cinq, r};
+    jalons.push("fin");
+    return {etapes, jalons: Object.freeze(jalons), dix, cinq, p, demi};
   }
   function b2Composer(forme, t, N) {
-    const {lignes, etapes, k, demi, dix, cinq, r} = b2LignesComposer(t, N);
+    const {etapes, jalons, dix, cinq, demi} = pctUne("composer", N, t);
+    const k = Math.floor(t / 10);
+    const r = exact(t * N / 100);
     const texte = `${pc(t)} de ${f(N)} = ${CASE}`;
     const fois = x => (k === 1 ? x : `${k} × ${x}`);
     const morceaux = [k ? fois(f(dix)) : "", demi ? f(cinq) : ""].filter(Boolean).join(" + ");
     const decoupe = [k ? fois(pc(10)) : "", demi ? pc(5) : ""].filter(Boolean).join(" + ");
     const phrase = b2Fr(`Regarde : ${pc(10)} de ${f(N)}, c’est ${f(N)} ÷ 10 = ${f(dix)}.${demi ? ` ${pc(5)}, c’est la moitié : ${f(cinq)}.` : ""}${t === 5 ? "" : ` ${pc(t)} = ${decoupe} : ${morceaux} = ${f(r)}.`}`);
     return b2Calcul("P3", 1, forme, texte, r, {t, N, k, demi, dix,
-      image: {outil: "gabarit-pourcent", mode: "composer", N, t, r, lignes},
+      image: {outil: "gabarit-pourcent", mode: "composer", une: true, N, t, r, dix, cinq, jalons, lignes: []},
       etapes, phrase, consigne: `${pc(t)} = ${decoupe}`},
     {dix: k > 1 || demi ? dix : -999, rang: r * 10, reste: N - r, recopie: t});
   }
@@ -22013,22 +22028,32 @@
   // base, puis combien de cases.
   function b2Cherche(forme, t, N) {
     const r = exact(t * N / 100);
-    const dix = exact(N / 10);
+    const {etapes, jalons, dix, cinq} = pctUne("cherche", N, t);
     const cases = exact(t / 10);
-    const texte = forme === "ch-prog" ? `${f(r)} = ${CASE}/100 × ${f(N)}` : `${f(r)} = ${CASE} % de ${f(N)}`;
-    const lignes = [{texte: `${pc(10)} de ${f(N)} = `, valeur: f(dix)},
-      {texte: `${f(r)} ÷ ? = `, texteVu: `${f(r)} ÷ ${f(dix)} = `, valeur: `${f(cases)} case${cases >= 2 ? "s" : ""}`},
-      {texte: `? × ${pc(10)} = `, texteVu: `${f(cases)} × ${pc(10)} = `, valeur: pc(t)}];
-    const etapes = [[`${pc(10)} de ${f(N)} = ?`, dix], [`${f(r)} ÷ ${f(dix)} = ?`, cases]];
-    const phrase = b2Fr(`Regarde : ${pc(10)} de ${f(N)}, c’est ${f(dix)}. ${f(r)} ÷ ${f(dix)} = ${f(cases)} : ${f(cases)} fois ${pc(10)}, c’est ${pc(t)}.`);
+    const texte = forme === "ch-prog" ? `${f(r)} = ${CASE}/100 × ${f(N)}` : `${f(r)} = ${CASE} % de ${f(N)}`;
+    // (Lot E : on compte de case en case, plus de « 18 ÷ 6 ».)
+    const comptes = Array.from({length: Math.floor(cases)}, (_, i) => f(exact((i + 1) * dix)));
+    if (t % 10 === 5) comptes.push(f(r));
+    const phrase = b2Fr(`Regarde : ${pc(10)} de ${f(N)}, c’est ${f(N)} ÷ 10 = ${f(dix)}. ${comptes.join(", ")} : ${pctCases(cases)}. ${majuscule(pctCases(cases))}, c’est ${pc(t)}.`);
     return b2Calcul("P3", 2, forme, texte, t, {t, N, dix, cases,
-      image: {outil: "gabarit-pourcent", mode: "cherche", N, t, r, lignes},
+      image: {outil: "gabarit-pourcent", mode: "cherche", une: true, N, t, r, dix, cinq, jalons, lignes: []},
       etapes, phrase, consigne: `${f(r)} = ?/100 × ${f(N)}`},
     {cases: cases !== t ? cases : -999, envers: exact(N / r * 100), reste: 100 - t});
   }
+  // « 3 cases », « 1 case et demie », « une demi-case ».
+  const pctCases = cases => {
+    const k = Math.floor(cases);
+    const demi = cases !== k;
+    if (!k) return "une demi-case";
+    return `${k} case${k > 1 ? "s" : ""}${demi ? " et demie" : ""}`;
+  };
   function p32Vivier() {
     const v = {"ch-case": [], "ch-prog": [], "ch-grand": []};
-    const ajouter = c => { if (b2Propre(c) && Number.isInteger(c.donnees.r * 10) && c.donnees.r >= 2) v[c.forme].push(c); };
+    // (Lot E : sous la barre, on compte de case en case — 40, 80, 120… ; un
+    // de ces nombres ne vaut jamais le pourcentage cherché, « 320 = □ % de
+    // 400 » écrirait 80 avant qu'il soit trouvé — règle 40.)
+    const compteLeTaux = c => { const {t, N} = c.b2.image; for (let k = 10; k < t; k += 10) if (exact(k * N / 100) === t) return true; return false; };
+    const ajouter = c => { if (b2Propre(c) && Number.isInteger(c.donnees.r * 10) && c.donnees.r >= 2 && !compteLeTaux(c)) v[c.forme].push(c); };
     // (Relecture Codex du 06/12 : jamais 10 % à trouver — l'aide écrit
     // « 1 case = 10 % ».)
     const taux = [5, 15, 20, 30, 35, 40, 45, 60, 65, 70, 80, 90];
@@ -22106,8 +22131,9 @@
     const phrase = lire
       ? b2Fr(`Regarde : × ${f(k)}, c’est ${pc(total)}, ${f(total)} centièmes. ${hausse ? `${pc(total)} − ${pc(100)}` : `${pc(100)} − ${pc(total)}`} = ${pc(t)} : une ${mot} de ${pc(t)}.`)
       : b2Fr(`Regarde : ${pc(100)} ${signe} ${pc(t)} = ${pc(total)}. ${pc(total)}, c’est ${f(total)} centièmes : × ${f(k)}.`);
-    const image = Object.assign({outil: "gabarit-pourcent", mode: "evolution", N: null, t, sens: mot, cherche: lire ? "taux" : "coefficient", lignes},
-      lire ? {} : {accolade: `${pc(100)} ${signe} ${pc(t)} → × ?`, vu: f(k)});
+    // (Lot E, planche 27 : une question à la fois, plus de lignes sous la
+    // barre — l'accolade dit ce qui se cherche, voir gabaritEvolution.)
+    const image = {outil: "gabarit-pourcent", mode: "evolution", une: true, N: null, t, k, sens: mot, cherche: lire ? "taux" : "coefficient", lignes: []};
     return b2Calcul("P4", 1, forme, texte, lire ? t : k, {t, k, total, hausse, lire, image, etapes, phrase,
       consigne: lire ? `× ${f(k)} → ${pc(total)}` : `${pc(100)} ${signe} ${pc(t)} = ${pc(total)}`},
     // (Les erreurs connues : le taux seul, × 0,15 ; le reste, 92 au lieu de
@@ -22142,11 +22168,10 @@
     const r = exact(hausse ? N + p : N - p);
     const texte = `${f(N)} ${hausse ? "augmenté" : "diminué"} de ${pc(t)} = ${CASE}`;
     const op = hausse ? "+" : "−";
-    const lignes = [{texte: `${pc(t)} de ${f(N)} = `, valeur: f(p)}, {texte: `${f(N)} ${op} ? = `, texteVu: `${f(N)} ${op} ${f(p)} = `, valeur: f(r)}];
-    const etapes = [[`${pc(t)} de ${f(N)} = ?`, p]];
+    const {etapes, jalons, dix, cinq} = pctUne("evolution", N, t);
     const phrase = b2Fr(`Regarde : ${pc(t)} de ${f(N)}, c’est ${f(p)}. ${hausse ? "J’ajoute" : "J’enlève"} la part : ${f(N)} ${op} ${f(p)} = ${f(r)}.${t % 5 === 0 ? ` Ou : ${f(N)} × ${f(exact((hausse ? 100 + t : 100 - t) / 100))} = ${f(r)}.` : ""}`);
     return b2Calcul("P4", niveau, forme, texte, r, {N, t, p, hausse,
-      image: {outil: "gabarit-pourcent", mode: "evolution", N, t, sens: hausse ? "hausse" : "baisse", cherche: "valeur", lignes},
+      image: {outil: "gabarit-pourcent", mode: "evolution", une: true, N, t, p, r, dix, cinq, jalons, sens: hausse ? "hausse" : "baisse", cherche: "valeur", lignes: []},
       etapes, phrase, consigne: `${f(N)} ${op} ${pc(t)} × ${f(N)}`},
     {part: p, envers: exact(hausse ? N - p : N + p)});
   }
@@ -22640,6 +22665,23 @@
     }
     return Object.freeze(Object.assign({}, image, {masque: true}, fin || donne ? {fini: true} : {etape: k}, donne ? {donne: true} : {}));
   }
+  // Lot E : « Avec le dessin » des pourcentages en une barre — une question
+  // à la fois, en bas ; la réponse se range dans la barre (`uneALaFois` :
+  // la page ne montre que la question qui se joue). La dernière : le
+  // calcul ; augmenter, diminuer : « 20 + 6 = □ », l'accolade sous tout.
+  function pctEtapesDessin(calcul) {
+    if (!estB2(calcul) || !calcul.b2.image || !calcul.b2.image.une) return null;
+    const im = calcul.b2.image;
+    const fin = im.mode === "evolution" && im.N !== null
+      ? {texte: `${f(im.N)} ${im.sens === "hausse" ? "+" : "−"} ${f(im.p)} = ${CASE}`, reponse: calcul.reponse}
+      : {texte: calcul.texte, reponse: calcul.reponse};
+    // (Le coefficient, planche 27 : « 100 % − 60 % = □ % », avec les unités
+    // — choix de Gwenaël du 14/12.)
+    const etapes = Object.freeze([...etapesEcris(calcul.b2.etapes), Object.freeze(fin)]);
+    const n = etapes.length;
+    const dessins = Object.freeze(Array.from({length: n + 1}, (_, k) => b2Etape(calcul, k, {fin: k === n})));
+    return Object.freeze({etapes, dessins, premier: dessins, revele: b2Etape(calcul, n, {donne: true}), uneALaFois: true});
+  }
   const b2Phrase = calcul => calcul.b2.phrase;
   const b2Methode = calcul => majuscule(b2Phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
   // J'écris : des lignes d'une case (le gabarit, les flèches, SPLAT!, les
@@ -22935,19 +22977,19 @@
         consigne, bilan})
   }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
   B2_FICHES.P3.niveaux = [b2Niveau({
-    cle: "P3-1", n: 1, nom: "Composer un pourcentage", fiche: B2_FICHES.P3, virgule: true,
+    cle: "P3-1", n: 1, nom: "Composer un pourcentage", fiche: B2_FICHES.P3, virgule: true, etapes: true,
     parts: [3, 2, 3, 2],
     imposes: [`${pc(35)} de 60 = ${CASE}`, `${pc(5)} de 80 = ${CASE}`],
     montre: `${pc(30)} de 60 = ${CASE}`, ecris: `${pc(15)} de 30 = ${CASE}`,
     consigne: "60 en 10 cases : une case, c’est 10 %.",
     bilan: "10 % de 60, c’est 60 ÷ 10 = 6. 30 %, c’est 3 cases : 3 × 6 = 18. 5 %, c’est la moitié de 10 % : 15 % de 30 = 3 + 1,5 = 4,5."
   }), b2Niveau({
-    cle: "P3-2", n: 2, nom: "Le pourcentage cherché", fiche: B2_FICHES.P3,
+    cle: "P3-2", n: 2, nom: "Le pourcentage cherché", fiche: B2_FICHES.P3, etapes: true,
     parts: [4, 3, 3],
     imposes: [`18 = ${CASE} % de 60`, `60 = ${CASE}/100 × 1 200`],
     montre: `21 = ${CASE} % de 60`, ecris: `45 = ${CASE} % de 300`,
     consigne: "60 en 10 cases de 6 : combien de cases pour 21 ?",
-    bilan: "10 % de 60 = 6. 21 ÷ 6 = 3,5 cases, et 3,5 × 10 % = 35 % : 21 = 35 % de 60."
+    bilan: "10 % de 60 = 60 ÷ 10 = 6. Je compte de 6 en 6 : 6, 12, 18, puis une demi-case, 21. 3 cases et demie, c’est 35 % : 21 = 35 % de 60."
   }), b2Niveau({
     cle: "P3-3", n: 3, nom: "Quatrième proportionnelle", fiche: B2_FICHES.P3,
     parts: [3, 3, 3],
@@ -22959,21 +23001,21 @@
     bilan: "Deux fractions égales : je passe par la fraction simple. 6/8 = 3/4 (÷ 2 en haut et en bas), puis 3/4 = 9/12 (× 3 en haut et en bas)."
   })];
   B2_FICHES.P4.niveaux = [b2Niveau({
-    cle: "P4-1", n: 1, nom: "Le coefficient", fiche: B2_FICHES.P4, virgule: true,
+    cle: "P4-1", n: 1, nom: "Le coefficient", fiche: B2_FICHES.P4, virgule: true, etapes: true,
     parts: [2, 2, 2, 2],
     imposes: [`Hausse de ${pc(15)} : × ${CASE}`, `× 0,92 : baisse de ${CASE} %`],
     montre: `Baisse de ${pc(25)} : × ${CASE}`, ecris: `× 1,3 : hausse de ${CASE} %`,
     consigne: "100 % − 25 % = 75 % : il reste 75 centièmes.",
     bilan: "Une hausse de 15 % : 100 % + 15 % = 115 %, × 1,15. Une baisse de 25 % : 100 % − 25 % = 75 %, × 0,75. × 1,3, c’est 130 % : une hausse de 30 %."
   }), b2Niveau({
-    cle: "P4-2", n: 2, nom: "Augmenter", fiche: B2_FICHES.P4,
+    cle: "P4-2", n: 2, nom: "Augmenter", fiche: B2_FICHES.P4, etapes: true,
     parts: [3, 2, 3, 2],
     imposes: [`80 augmenté de ${pc(10)} = ${CASE}`, `40 augmenté de ${pc(15)} = ${CASE}`],
     montre: `60 augmenté de ${pc(25)} = ${CASE}`, ecris: `220 augmenté de ${pc(5)} = ${CASE}`,
     consigne: "La barre de 100 %, et la part de 25 % au bout.",
     bilan: "25 % de 60 = 15 : je l’ajoute, 60 + 15 = 75. Ou d’un coup : 60 × 1,25 = 75."
   }), b2Niveau({
-    cle: "P4-3", n: 3, nom: "Diminuer", fiche: B2_FICHES.P4, virgule: true,
+    cle: "P4-3", n: 3, nom: "Diminuer", fiche: B2_FICHES.P4, virgule: true, etapes: true,
     parts: [3, 2, 2, 3],
     imposes: [`80 diminué de ${pc(10)} = ${CASE}`, `70 diminué de ${pc(5)} = ${CASE}`],
     montre: `120 diminué de ${pc(75)} = ${CASE}`, ecris: `60 diminué de ${pc(25)} = ${CASE}`,
@@ -25283,7 +25325,9 @@
         Object.freeze(Object.assign({titre: `Arrivée : ${f(a)}`, n: hausse ? n + k : n}, valeur ? {valeur} : {},
           hausse ? {orange: Object.freeze(entre(n, n + k - 1))} : {hachure: Object.freeze(entre(n - k, n - 1))}))]),
       accolade: Object.freeze({rangee: 1, de: hausse ? n : n - k, a: hausse ? n + k - 1 : n - 1, morceaux: Object.freeze([mC(f(t), 1), mT(" %")])})})}),
-      bL([mT(`${k} case${k > 1 ? "s" : ""} de ${hausse ? "plus" : "moins"} : `), mC(f(ecart), 0), mT(` sur ${f(d)}.`)], "gris"),
+      // (Lot E, planche 27 : plus de « ? » dans cette ligne — l'écart et le
+      // taux étaient deux « ? » de valeurs différentes.)
+      bL([mT(`${k} case${k > 1 ? "s" : ""} de ${hausse ? "plus" : "moins"}, sur ${n} cases au départ.`)], "gris"),
       bL(["Je divise par le départ, jamais par l’arrivée."], "controle")
     ];
     const phrase = fr(`Regarde : ${hausse ? `${f(a)} − ${f(d)}` : `${f(d)} − ${f(a)}`} = ${f(ecart)}. ${f(ecart)} sur ${f(d)}, c’est ${f(t)} % : ${f(d)} en ${n} cases de ${f(v)}, ${k} case${k > 1 ? "s" : ""} de ${hausse ? "plus" : "moins"}.`);
@@ -25363,7 +25407,7 @@
       : fr(`Regarde : la ${RANGS_PART[donne]} part, c’est ${parts[donne]} case${parts[donne] > 1 ? "s" : ""} : une case = ${f(valeurs[donne])} ÷ ${parts[donne]} = ${f(u)}. ${cherche === -1 ? `Le total, ${somme} cases : ${somme} × ${f(u)}` : `La ${RANGS_PART[cherche]} part, ${parts[cherche]} cases : ${parts[cherche]} × ${f(u)}`} = ${f(reponse)}.`);
     const etapes = partage ? [[`${f(T)} ÷ ${somme} = ?`, u], ...parts.map((p, i) => [`${p} × ${f(u)} = ?`, valeurs[i]])] : [[`${f(valeurs[donne])} ÷ ${parts[donne]} = ?`, u]];
     const fausses = partage ? {parRatio: parts.map(p => (T % p === 0 ? T / p : -1))} : {sansDiviser: valeurs[donne] * (cherche === -1 ? somme : parts[cherche])};
-    return t3bCalcul("P5", 1, forme, texte, reponse, {parts, u, T, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze(partage ? parts.map((_, i) => i + 1) : []),
+    return t3bCalcul("P5", 1, forme, texte, reponse, {parts, u, T, donne, cherche, image: t3bPile(blocs), phrase, etapes, casesCache: Object.freeze(partage ? parts.map((_, i) => i + 1) : []),
       consigne: partage ? `${parts.join(" + ")} = ${somme}` : `${f(valeurs[donne])} = ${parts[donne]} × ?`},
     Object.assign({modele, rare: 0}, fausses), cases);
   }
@@ -25926,6 +25970,54 @@
     // étape a une seule case — pas les inéquations, le sens et le nombre.)
     if (!cases && unePlaceParEtape(etapes)) return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins.map(aTaper)), premier: Object.freeze(premier.map(aTaper)), revele, tape: true});
     return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(premier), revele});
+  }
+  // Lot E, planche 27 (validée par Gwenaël le 14/12) : Partager selon un
+  // ratio (P5-1) et Ratios : l'écart (P8-1, la sorte « l'écart ») — les
+  // barres, cases vides ; une question en bas, « Une part : 18 ÷ 6 = □ »
+  // (ou « Une case : 9 ÷ 3 = □ ») ; la réponse se range dans toutes les
+  // cases, en vert ; les lignes recopiées dessous partent ; puis le calcul.
+  // Plus de « ? » de valeurs différentes dans le dessin.
+  function ratioEtapes(calcul) {
+    if (!calcul || !calcul.px || !(calcul.module === "P5" || (calcul.module === "P8" && calcul.forme === "rs-ecart"))) return null;
+    const aide = aideDe(calcul);
+    if (!aide || aide.outil !== "t3-pile" || !aide.blocs[0] || !aide.blocs[0].barres) return null;
+    const px = calcul.px;
+    const ecart = calcul.module === "P8";
+    const partage = calcul.module === "P5" && calcul.forme !== "ra-part";
+    const u = ecart ? px.m : px.u;
+    let question;
+    let note;
+    if (ecart) {
+      const E = (px.q - px.p) * px.m;
+      question = `Une case : ${f(E)} ÷ ${px.q - px.p} = ${CASE}`;
+      note = null;
+    } else if (partage) {
+      const somme = px.parts.reduce((a, b) => a + b, 0);
+      question = `Une part : ${f(px.T)} ÷ ${somme} = ${CASE}`;
+      note = `${somme} parts égales, ${f(px.T)} en tout`;
+    } else {
+      // « En 7 : 9, la 1re part vaut 14 » : la part donnée, ses cases.
+      const d = px.donne || 0;
+      question = `Une case : ${f(px.parts[d] * u)} ÷ ${px.parts[d]} = ${CASE}`;
+      note = `La ${RANGS_PART[d]} part : ${px.parts[d]} case${px.parts[d] > 1 ? "s" : ""}, ${f(px.parts[d] * u)}`;
+    }
+    const barres = aide.blocs[0].barres;
+    const valeur = Object.freeze([mC(f(u), 0, {vide: true})]);
+    const total = typeof barres.total === "string" && barres.total.includes("?") ? null : barres.total;
+    const image = (k, fini) => {
+      const b = Object.assign({}, barres, {rangees: Object.freeze(barres.rangees.map(r => Object.freeze(Object.assign({}, r, {valeur}))))});
+      if (barres.total !== undefined) {
+        if (total) b.total = total; else if (fini) b.total = `${f(calcul.reponse)} en tout`; else delete b.total;
+      }
+      const dit = k === 0 ? note : `Une ${partage ? "part" : "case"} vaut ${f(u)}.`;
+      const blocs = [Object.freeze({barres: Object.freeze(b)}), dit ? bL([mT(dit, k === 0 ? {bleu: true} : {})], "vert") : null];
+      return Object.freeze({outil: "t3-pile", blocs: Object.freeze(blocs.filter(Boolean)), masque: true, trouves: k, ...(fini ? {fini: true} : {})});
+    };
+    const fin = Object.freeze(Object.assign({texte: calcul.texte, reponse: calcul.reponse},
+      aPlusieursCases(calcul) ? {attendus: calcul.attendus, cases: calcul.cases} : {}, calcul.ecrite ? {ecrite: calcul.ecrite} : {}));
+    const etapes = Object.freeze([Object.freeze({texte: question, reponse: u}), fin]);
+    const dessins = Object.freeze([image(0), image(1), image(2, true)]);
+    return Object.freeze({etapes, dessins, premier: dessins, revele: image(2, true), uneALaFois: true});
   }
   function l4Etapes(calcul) {
     if (!calcul || calcul.module !== "L4" || !calcul.px || !calcul.px.etapes) return null;
@@ -35298,7 +35390,7 @@
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
     exposantDabord: sciExposantDabord,
-    dessinAEtapesDe: calcul => (calcul ? m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

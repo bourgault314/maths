@@ -8531,7 +8531,7 @@
   }
   const motifHachure = id => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="2.5" height="8" fill="rgba(91,114,134,0.55)"/></pattern>`;
   // Une accolade sous [x1, x2], son texte dessous (dans un cadre).
-  function accoladeSous(x1, x2, y, texte, etat) {
+  function accoladeSous(x1, x2, y, texte, etat, miroir) {
     const {encre, bleu} = GABARIT;
     const vert = etat === "donne" ? encre : GABARIT.vert;
     const mx = (x1 + x2) / 2;
@@ -8542,7 +8542,7 @@
     const cx = Math.min(Math.max(mx, G + lw / 2), W - G - lw / 2);
     return `<path d="M${x1 + 1} ${y} Q${x1 + 1} ${y + 8} ${Math.min(x1 + 8, mx)} ${y + 8} L${mx} ${y + 8} L${mx} ${y + 15} M${mx} ${y + 8} L${Math.max(x2 - 8, mx)} ${y + 8} Q${x2 - 1} ${y + 8} ${x2 - 1} ${y}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
       + `<rect x="${(cx - lw / 2).toFixed(1)}" y="${y + 18}" width="${lw.toFixed(1)}" height="32" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${etat ? 3 : 2}"/>`
-      + `<text x="${cx.toFixed(1)}" y="${y + 40}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${texte}</text>`;
+      + `<text x="${cx.toFixed(1)}" y="${y + 40}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${miroir === undefined ? texte : texte.replace("?", `<tspan class="dc-miroir" data-case="${miroir}">?</tspan>`)}</text>`;
   }
   // Composer (« 35 % de 60 ») et le pourcentage cherché (« 18 = □ % de
   // 60 ») : les deux barres de 10 cases. Composer : les cases prises (t ÷
@@ -8647,9 +8647,23 @@
       const cx = Math.min(Math.max((x1 + x2) / 2, G + demiLarge), W - G - demiLarge);
       return `<text x="${cx.toFixed(1)}" y="${y - 7}" text-anchor="middle" font-size="16" font-weight="800" fill="${couleur}">${texte}</text>`;
     };
-    s += haut(G, xLimite, hausse ? "100 %" : `${nombre(garde)} %`, encre);
-    s += haut(xLimite, xFin, `${hausse ? "+" : "−"} ${tauxCache ? "?" : nombre(o.t)} %`, tauxCache ? bleu : GABARIT.prisBord);
+    // (Lot E, planche 27 : le coefficient, une question à la fois. Étape
+    // 0 : « 100 − 60 = □ » (ou « × 0,92 → □ % »), ce qui reste ou le tout
+    // se cherche, seul « ? » du dessin, qui recopie la frappe ; étape 1 :
+    // il s'écrit en vert, le coefficient (ou le taux) est le seul « ? ».)
+    const une = Boolean(o.une) && !avecN;
+    const e0 = une && !fini && etape === 0;
+    const vertU = o.masque ? vert : encre;
+    const lire = o.cherche === "taux";
+    if (!hausse && une) {
+      const cx = G + garde * k / 2;
+      s += e0
+        ? `<text x="${(cx + 4).toFixed(1)}" y="${y - 7}" text-anchor="end" font-size="16" font-weight="800" fill="${bleu}"><tspan class="dc-miroir" data-case="0">?</tspan></text><text x="${(cx + 8).toFixed(1)}" y="${y - 7}" font-size="16" font-weight="800" fill="${bleu}">%</text>`
+        : haut(G, xLimite, `${nombre(garde)} %`, vertU);
+    } else s += haut(G, xLimite, hausse ? "100 %" : `${nombre(garde)} %`, encre);
+    if (!(une && lire && e0)) s += haut(xLimite, xFin, `${hausse ? "+" : "−"} ${tauxCache ? "?" : nombre(o.t)} %`, tauxCache ? bleu : une && lire && o.masque ? vert : GABARIT.prisBord);
     const yHaut = y;
+    let unAuBout = "";
     const tous = [...avant, ...apres];
     // (Le taux cherché : les cases de la part n'écrivent rien — « 8 % »
     // serait la réponse, règle 40.)
@@ -8672,19 +8686,263 @@
       else s += rangeeCases(G, y, 34, [garde * k, o.t * k], [resteVu ? nombre(o.N - part) : "?", partVue ? nombre(part) : "?"], {hachures: [1], id, couleurs: [resteVu && o.masque ? vert : resteVu ? encre : bleu, partVue && o.masque ? vert : partVue ? encre : bleu], taille: 16, gras: 800});
       y += 34;
     } else {
-      s += `<text x="${(G + 50 * k).toFixed(1)}" y="${y + 18}" text-anchor="middle" font-size="17" font-weight="800" fill="${encre}">100 % → × 1</text>`;
+      // (Lot E : le texte ne passe pas sous la limite — décalé à côté.)
+      let cxU = G + 50 * k;
+      if (une && Math.abs(xLimite - cxU) < 72) cxU = xLimite + 72 <= W - G - 64 ? xLimite + 72 : xLimite - 72;
+      unAuBout = `<text x="${cxU.toFixed(1)}" y="${y + 18}" text-anchor="middle" font-size="17" font-weight="800" fill="${encre}">100 % → × 1</text>`;
+      if (!une) s += unAuBout;
       y += 26;
     }
     // La limite nette : un trait épais, du haut au bas des barres.
     s += `<line x1="${xLimite.toFixed(1)}" y1="${yHaut - 4}" x2="${xLimite.toFixed(1)}" y2="${y + 4}" stroke="${encre}" stroke-width="5" stroke-linecap="round"/>`;
+    // (Lot E : « 100 % → × 1 » passe devant la limite, lisible.)
+    if (une && unAuBout) s += unAuBout;
     const etat = !o.masque ? "" : o.donne ? "donne" : fini ? "trouve" : "cherche";
-    if (o.accolade) { s += accoladeSous(G, hausse ? xFin : xLimite, y + 6, fini ? o.accolade.replace("?", o.vu || "?") : o.accolade, etat); y += 60; }
+    if (une) {
+      const tout = `${nombre(hausse ? 100 + o.t : garde)} %`;
+      const debut = lire ? `× ${nombre(o.k)} → ` : !e0 ? `${tout} → × ` : "";
+      const texte = lire ? `${debut}${e0 ? "?" : tout}`
+        : e0 ? (hausse ? "En tout ? %" : "Il reste ? %") : `${debut}${fini ? nombre(o.k) : "?"}`;
+      const etatU = !o.masque ? "" : lire ? (e0 ? "cherche" : o.donne ? "donne" : "trouve") : (fini ? (o.donne ? "donne" : "trouve") : "cherche");
+      s += accoladeSous(G, hausse ? xFin : xLimite, y + 6, lire && e0 ? `${debut}? %` : texte, etatU, e0 ? 0 : undefined);
+      y += 60;
+    } else if (o.accolade) { s += accoladeSous(G, hausse ? xFin : xLimite, y + 6, fini ? o.accolade.replace("?", o.vu || "?") : o.accolade, etat); y += 60; }
     const sous = lignesSous(o, y, W);
     s += sous.s;
     return `<svg class="dc-gabarit" viewBox="0 0 ${W} ${Math.ceil(sous.y + 6)}" role="img" aria-label="${decrireGabarit(o)}">${s}</svg>`;
   }
   function gabaritPourcent(o) {
+    if (o.une && o.N !== null && o.N !== undefined) return gabaritUne(o);
     return o.mode === "evolution" ? gabaritEvolution(o) : gabaritDix(o);
+  }
+
+  // Lot E « les pourcentages en une barre » (14/12/2026 ; planches 9 et 21,
+  // validées par Gwenaël) : UNE barre, comme son exerciseur — le total
+  // au-dessus, 10 cases de 10 % (une demi-case pour 5 %), une accolade
+  // sous les cases comptées. Augmenter : la part au bout, en orange, après
+  // une limite nette ; diminuer : la part retirée, hachurée. Une question à
+  // la fois : `jalons[etape]` est ce qui se cherche — sa place dans la
+  // barre recopie ce que l'élève tape (`dc-miroir`, un seul « ? ») ; ce qui
+  // vient après n'est pas encore écrit (jamais deux « ? » de valeurs
+  // différentes, jamais un nombre pas encore trouvé).
+  //   o : {outil: "gabarit-pourcent", une: true, mode: "composer" |
+  //        "cherche" | "evolution", sens, N, t, r, p, dix, cinq, jalons,
+  //        masque, etape, fini, donne}
+  function gabaritUne(o) {
+    const {largeur: W, gauche: G, encre, bleu, prisBord, gris} = GABARIT;
+    const fini = gabaritFini(o);
+    const etape = fini ? Infinity : Number(o.etape) || 0;
+    const jalons = o.jalons || ["dix", "fin"];
+    const rang = nom => jalons.indexOf(nom);
+    // Un jalon : pas encore là (-1), cherché maintenant (0), trouvé (1).
+    const etat = nom => (rang(nom) < 0 ? -1 : etape > rang(nom) ? 1 : etape === rang(nom) ? 0 : -1);
+    const vert = o.donne ? encre : GABARIT.vert;
+    const couleurVu = o.masque ? vert : encre;
+    const id = `dc-gabarit-${(compteurGabarits += 1)}`;
+    const t = o.t;
+    const demi = t % 10 === 5;
+    const evolution = o.mode === "evolution";
+    const hausse = evolution && o.sens === "hausse";
+    const baisse = evolution && !hausse;
+    // Les cases : {x, w, demi, part} — `part` : comptée (prise, ajoutée,
+    // retirée).
+    const total = hausse ? 100 + t : 100;
+    const w = (W - 2 * G) / (total / 10);
+    const cases = [];
+    let x = G;
+    const ajouter = (largeur, quoi) => { cases.push(Object.assign({x, w: largeur}, quoi)); x += largeur; };
+    const coupee = (premiere, seconde) => { ajouter(w / 2, {demi: true, part: premiere}); ajouter(w / 2, {demi: true, part: seconde, suite: true}); };
+    if (hausse) {
+      for (let i = 0; i < 10; i += 1) ajouter(w, {part: false});
+      for (let i = 0; i < Math.floor(t / 10); i += 1) ajouter(w, {part: true});
+      if (demi) ajouter(w / 2, {demi: true, part: true});
+    } else if (baisse) {
+      const garde = 100 - t;
+      for (let i = 0; i < Math.floor(garde / 10); i += 1) ajouter(w, {part: false});
+      if (demi) coupee(false, true);
+      for (let i = 0; i < Math.floor(t / 10); i += 1) ajouter(w, {part: true});
+    } else {
+      for (let i = 0; i < Math.floor(t / 10); i += 1) ajouter(w, {part: true});
+      // (Le pourcentage cherché : la case coupée ne se voit qu'une fois les
+      // cases comptées — avant, elle dirait « et demie ».)
+      if (demi && (o.mode !== "cherche" || etat("dix") === 1)) coupee(true, false);
+      while (x < W - G - 1e-6) ajouter(w, {part: false});
+    }
+    const xPart = cases.filter(c => c.part);
+    const xGarde = cases.filter(c => !c.part);
+    const bornes = liste => [Math.min(...liste.map(c => c.x)), Math.max(...liste.map(c => c.x + c.w))];
+    // Ce qui est écrit.
+    const dixVu = etat("dix") === 1;
+    // (Cherché : la demi-case ne dit sa valeur qu’à la fin — elle peut
+    // valoir le taux cherché, « 45 = □ % de 300 » : 15.)
+    const cinqVu = rang("cinq") >= 0 ? etat("cinq") === 1 : fini;
+    const prisVu = o.mode === "cherche" ? dixVu : true;
+    let s = `<defs>${motifHachure(id)}</defs>`;
+    // La ligne du haut : « Chaque case : 10 % » ; la part, « + 30 % ».
+    let y = 18;
+    s += `<text x="${G}" y="${y}" font-size="15" font-weight="800" fill="${encre}">Chaque case : 10 %</text>`;
+    if (evolution) {
+      const [a, b] = bornes(xPart);
+      const texte = `${hausse ? "+" : "−"} ${nombre(t)} %`;
+      const demiLarge = texte.length * 4.8 + 2;
+      const cx = Math.min(Math.max((a + b) / 2, G + demiLarge), W - G - demiLarge);
+      s += `<text x="${cx.toFixed(1)}" y="${y}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${texte}</text>`;
+    }
+    y += 8;
+    // Le total, au-dessus des 100 %.
+    const [g0, g1] = hausse ? [G, G + 10 * w] : [G, W - G];
+    s += `<rect x="${g0}" y="${y}" width="${(g1 - g0).toFixed(1)}" height="26" fill="${GABARIT.clair}" stroke="${encre}" stroke-width="2"/>`
+      + `<text x="${((g0 + g1) / 2).toFixed(1)}" y="${y + 19}" text-anchor="middle" font-size="17" font-weight="800" fill="${encre}">${nombre(o.N)}</text>`;
+    y += 26;
+    const yBarre = y;
+    const h = 36;
+    cases.forEach(c => {
+      const fond = c.part && (baisse) ? `url(#${id})` : c.part && prisVu ? GABARIT.pris : "#fff";
+      s += `<rect x="${c.x.toFixed(1)}" y="${y}" width="${c.w.toFixed(1)}" height="${h}" fill="${fond}" stroke="${encre}" stroke-width="${c.suite ? 0 : 1.6}"/>`;
+    });
+    // (La demi-case : un pointillé au milieu de la case coupée.)
+    cases.filter(c => c.suite).forEach(c => {
+      s += `<rect x="${(c.x - c.w).toFixed(1)}" y="${y}" width="${(2 * c.w).toFixed(1)}" height="${h}" fill="none" stroke="${encre}" stroke-width="1.6"/>`
+        + `<line x1="${c.x.toFixed(1)}" y1="${y}" x2="${c.x.toFixed(1)}" y2="${y + h}" stroke="${encre}" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+    });
+    s += `<rect x="${G}" y="${y}" width="${(x - G).toFixed(1)}" height="${h}" fill="none" stroke="${encre}" stroke-width="2.5"/>`;
+    // La limite nette (augmenter, diminuer) : un trait épais, sous les
+    // nombres (la demi-case du bout reste lisible).
+    if (evolution) {
+      const xl = hausse ? G + 10 * w : bornes(xGarde)[1];
+      s += `<line x1="${xl.toFixed(1)}" y1="${yBarre - 30}" x2="${xl.toFixed(1)}" y2="${y + h + 4}" stroke="${encre}" stroke-width="5" stroke-linecap="round"/>`;
+    }
+    // La demi-case est étroite : son nombre s'y écrit s'il tient (« 3 »,
+    // « 12 ») ; sinon (« 1,5 », « 120 »), il s'écrit sous une petite
+    // accolade, « 5 % de 30 = 1,5 », et c'est là qu'il se tape.
+    const demiTient = Array.from(nombre(o.cinq)).length * 0.58 * 11 <= w / 2 - 2;
+    // (Augmenter, diminuer de 5 % : la part EST la demi-case — sa question
+    // se tape sous l'accolade de la part.)
+    const cinqEnAccolade = rang("cinq") >= 0 && (!demiTient || (evolution && t === 5));
+    // Les nombres des cases.
+    const ecrire = (c, texte, couleur, miroir = false) => {
+      const taille = Math.min(16, Math.max(10, (c.w - 3) / Math.max(1, Array.from(texte).length) / 0.55));
+      const fondBlanc = c.part && baisse ? `<rect x="${(c.x + c.w / 2 - Math.min(c.w - 4, Array.from(texte).length * taille * 0.62 + 4) / 2).toFixed(1)}" y="${(y + h / 2 - taille * 0.7).toFixed(1)}" width="${Math.min(c.w - 4, Array.from(texte).length * taille * 0.62 + 4).toFixed(1)}" height="${(taille * 1.4).toFixed(1)}" rx="4" fill="#fff"/>` : "";
+      const t = `<text x="${(c.x + c.w / 2).toFixed(1)}" y="${(y + h / 2 + taille * 0.36).toFixed(1)}" text-anchor="middle" font-size="${taille.toFixed(1)}" font-weight="800" fill="${couleur}">${texte}</text>`;
+      return fondBlanc + (miroir ? miroirSvg(t, 0) : t);
+    };
+    const cadreBleu = c => `<rect x="${(c.x + 1.8).toFixed(1)}" y="${y + 1.8}" width="${(c.w - 3.6).toFixed(1)}" height="${h - 3.6}" fill="none" stroke="${bleu}" stroke-width="3"/>`;
+    const premiere = cases.find(c => !c.demi);
+    const demiCherchee = cases.find(c => c.demi && c.part);
+    cases.forEach(c => {
+      if (!c.demi) {
+        if (dixVu) s += ecrire(c, nombre(o.dix), couleurVu);
+        else if (c === premiere && etat("dix") === 0) s += cadreBleu(c) + ecrire(c, "?", bleu, true);
+      } else if (!c.part) return;
+      // (La demi-case coupée : seule la moitié comptée s'écrit — à côté,
+      // l'autre moitié resterait trop petite pour deux nombres.)
+      else if (cinqVu) { if (demiTient) s += ecrire(c, nombre(o.cinq), couleurVu); }
+      else if (c === demiCherchee && etat("cinq") === 0) s += cadreBleu(c) + (cinqEnAccolade ? "" : ecrire(c, "?", bleu, true));
+    });
+    y += h;
+    // Une étiquette sous une accolade : « 30 % de 20 = □ », le □ recopie ce
+    // qui est tapé quand c'est la question ; vert une fois trouvé.
+    const accolade = (x1, x2, yA, avant, valeur, e) => {
+      const mx = (x1 + x2) / 2;
+      let a = `<path d="M${(x1 + 1).toFixed(1)} ${yA} Q${(x1 + 1).toFixed(1)} ${yA + 8} ${Math.min(x1 + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(x2 - 8, mx).toFixed(1)} ${yA + 8} Q${(x2 - 1).toFixed(1)} ${yA + 8} ${(x2 - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+      const cherche = e === 0;
+      const vu = cherche ? "?" : valeur;
+      // (La case d'une question garde la place d'un nombre à virgule.)
+      const lb = Math.max(cherche ? 56 : 34, Array.from(vu).length * 10.5 + 16);
+      const la = Array.from(avant).length * 9.4;
+      const L = la + 6 + lb;
+      const cx = Math.min(Math.max(mx, G + L / 2), W - G - L / 2);
+      const x0 = cx - L / 2;
+      const [bord, couleur, fond] = cherche ? [bleu, bleu, "#fff"] : o.masque && !o.donne ? [GABARIT.vert, GABARIT.vert, GABARIT.vertClair] : [encre, encre, "#fff"];
+      a += `<text x="${(x0 + la).toFixed(1)}" y="${yA + 37}" text-anchor="end" font-size="17" font-weight="800" fill="${cherche ? bleu : encre}">${avant}</text>`
+        + `<rect x="${(x0 + la + 6).toFixed(1)}" y="${yA + 18}" width="${lb.toFixed(1)}" height="28" rx="6" fill="${fond}" stroke="${bord}" stroke-width="${cherche ? 3 : 2}"/>`;
+      const texte = `<text x="${(x0 + la + 6 + lb / 2).toFixed(1)}" y="${yA + 38}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${vu}</text>`;
+      return a + (cherche ? miroirSvg(texte, 0) : texte);
+    };
+    const pas = 56;
+    y += 6;
+    if (o.mode === "cherche") {
+      // On compte de case en case sous la barre ; l'accolade ; « 3 cases : □ % ».
+      if (dixVu) {
+        const comptees = cases.filter(c => c.part);
+        const fins = comptees.map(c => c.x + c.w);
+        const valeurs = comptees.map((c, i) => nombre(comptees.slice(0, i + 1).reduce((v, d) => v + (d.demi ? o.cinq : o.dix), 0)));
+        const longueur = Math.max(...valeurs.map(v => Array.from(v).length));
+        const taille = longueur > 3 ? 11 : 13;
+        fins.forEach((xf, i) => {
+          const derniere = i === fins.length - 1;
+          s += `<text x="${(xf - 2).toFixed(1)}" y="${y + 12}" text-anchor="end" font-size="${taille}" font-weight="800" fill="${derniere ? prisBord : encre}">${valeurs[i]}</text>`;
+        });
+        const [a, b] = bornes(comptees);
+        const yA = y + 18;
+        const mx = (a + b) / 2;
+        s += `<path d="M${(a + 1).toFixed(1)} ${yA} Q${(a + 1).toFixed(1)} ${yA + 8} ${Math.min(a + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(b - 8, mx).toFixed(1)} ${yA + 8} Q${(b - 1).toFixed(1)} ${yA + 8} ${(b - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+        const phrase = `${nombre(o.r)}, c’est ${casesEnMots(t / 10)}`;
+        const demiLarge = phrase.length * 4.6;
+        const cx = Math.min(Math.max(mx, G + demiLarge), W - G - demiLarge);
+        s += `<text x="${cx.toFixed(1)}" y="${yA + 32}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${phrase}</text>`;
+        // « 3 cases : □ % » : la question (ou sa réponse).
+        const e = etat("fin");
+        const avant = `${majusculeMot(casesEnMots(t / 10))} :`;
+        const vu = e === 0 ? "?" : nombre(t);
+        const lb = Math.max(e === 0 ? 46 : 34, Array.from(vu).length * 10.5 + 16);
+        const la = Array.from(avant).length * 9.4;
+        const L = la + 6 + lb + 22;
+        const x0 = W / 2 - L / 2;
+        const [bord, couleur, fond] = e === 0 ? [bleu, bleu, "#fff"] : o.masque && !o.donne ? [GABARIT.vert, GABARIT.vert, GABARIT.vertClair] : [encre, encre, "#fff"];
+        const yq = yA + 46;
+        s += `<text x="${(x0 + la).toFixed(1)}" y="${yq + 20}" text-anchor="end" font-size="18" font-weight="800" fill="${e === 0 ? bleu : encre}">${avant}</text>`
+          + `<rect x="${(x0 + la + 6).toFixed(1)}" y="${yq}" width="${lb.toFixed(1)}" height="28" rx="6" fill="${fond}" stroke="${bord}" stroke-width="${e === 0 ? 3 : 2}"/>`;
+        const texte = `<text x="${(x0 + la + 6 + lb / 2).toFixed(1)}" y="${yq + 20}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${vu}</text>`;
+        s += (e === 0 ? miroirSvg(texte, 0) : texte)
+          + `<text x="${(x0 + la + 12 + lb).toFixed(1)}" y="${yq + 20}" font-size="18" font-weight="800" fill="${e === 0 ? bleu : encre}">%</text>`;
+        // (« 3 = □ % de 60 » : la demi-case seule — « c'est 5 % » serait la réponse.)
+        if (demi) s += `<text x="${W / 2}" y="${yq + 50}" text-anchor="middle" font-size="14" font-weight="700" fill="${gris}">${t === 5 ? "Une demi-case, c’est la moitié d’une case." : "Une demi-case, c’est 5 %."}</text>`;
+      }
+      y += 18 + 46 + 28 + (demi ? 34 : 8);
+    } else if (o.mode === "composer") {
+      // (« 15 % de 30 » : la moitié, 1,5, sous sa petite accolade.)
+      if (cinqEnAccolade) {
+        const e5 = etat("cinq");
+        if (e5 >= 0) s += accolade(demiCherchee.x, demiCherchee.x + demiCherchee.w, y, `5 % de ${nombre(o.N)} =`, nombre(o.cinq), e5);
+        y += pas;
+      }
+      const e = etat("fin");
+      if (e >= 0) s += accolade(...bornes(xPart), y, `${nombre(t)} % de ${nombre(o.N)} =`, nombre(o.r), e);
+      y += pas;
+      if (demi) { s += `<text x="${W / 2}" y="${y + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${gris}">Une demi-case, c’est 5 % : la moitié d’une case.</text>`; y += 16; }
+    } else {
+      // Augmenter, diminuer : la part, puis le tout (ou ce qui reste).
+      if (cinqEnAccolade && t !== 5) {
+        const e5 = etat("cinq");
+        if (e5 >= 0) s += accolade(demiCherchee.x, demiCherchee.x + demiCherchee.w, y, `5 % de ${nombre(o.N)} =`, nombre(o.cinq), e5);
+        y += pas;
+      }
+      const ePart = rang("part") >= 0 ? etat("part") : t === 5 && rang("cinq") >= 0 ? etat("cinq") : etat("fin") >= 0 ? 1 : -1;
+      if (ePart >= 0) s += accolade(...bornes(xPart), y, `${nombre(t)} % de ${nombre(o.N)} =`, nombre(o.p), ePart);
+      y += pas;
+      const e = etat("fin");
+      const [a, b] = hausse ? [G, x] : bornes(xGarde);
+      if (e >= 0) s += accolade(a, b, y, `${nombre(o.N)} ${hausse ? "+" : "−"} ${nombre(o.p)} =`, nombre(o.r), e);
+      y += pas;
+    }
+    return `<svg class="dc-gabarit dc-gabarit-une" viewBox="0 0 ${W} ${Math.ceil(y + 4)}" role="img" aria-label="${decrireUne(o, etat)}">${s}</svg>`;
+  }
+  // « 3 cases », « 1 case et demie », « une demi-case ».
+  function casesEnMots(n) {
+    const k = Math.floor(n + 1e-9);
+    const demi = n - k > 0.25;
+    if (!k) return "une demi-case";
+    return `${k} case${k > 1 ? "s" : ""}${demi ? " et demie" : ""}`;
+  }
+  const majusculeMot = t => t.charAt(0).toUpperCase() + t.slice(1);
+  function decrireUne(o, etat) {
+    const t = o.t;
+    const debut = o.mode === "evolution"
+      ? `Une barre : ${nombre(o.N)} en 10 cases de 10 %, ${o.sens === "hausse" ? `et ${nombre(t)} % ajoutés au bout` : `dont ${nombre(t)} % retirés, hachurés`}.`
+      : `Une barre : ${nombre(o.N)} en 10 cases de 10 %.`;
+    const dix = etat("dix") === 1 ? ` Chaque case vaut ${nombre(o.dix)}.` : " Une case vaut combien ?";
+    return `${debut}${dix}`;
   }
   function decrireGabarit(o) {
     const fini = gabaritFini(o);
