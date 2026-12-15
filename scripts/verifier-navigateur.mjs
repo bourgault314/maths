@@ -246,6 +246,10 @@ export const RECETTES = [
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
   { fichier: "tests/defi-calcul-lot-pourcentages-une-barre-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « écrans de la séance » (15/12/2026, planche E1) : la classe sous chaque ceinture, le but du jour sans
+  // case, « Je tente » allégé, « Ma carte à apprendre » en grand, « Séance terminée » qui dit ce qui a été fait,
+  // à 360×740, 390×664 et 1440×900.
+  { fichier: "tests/defi-calcul-lot-ecrans-de-la-seance-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

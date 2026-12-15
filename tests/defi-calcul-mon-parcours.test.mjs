@@ -113,7 +113,7 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   // « Commencer », « Je tente », « Étoile gagnée », « Ceinture suivante »…
   ["Comment ça marche", "Mes calculs du jour", "La carte", "Commencer", "Continuer", "Encore une séance", "À demain",
     "Je tente", "J’apprends", "Je m’entraîne", "Je refais les cas", "Sans risque pour ton étoile.", "Étoile gagnée", "Ceinture suivante",
-    "Arrêter la séance", "Séance terminée", "On continue demain", "Tout est gagné.", "C’est fait.",
+    "Revenir à la carte", "Séance terminée", "On continue demain", "Tout est gagné.", "C’est fait.",
     "Deux calculs faux : l’étoile est partie.", "Tu peux la regagner tout de suite.", "Tes calculs du jour sont faits.",
     // Lot correctif du 29/11 : le bilan d'un « Je tente » raté, « Je retente », « On fait une pause ».
     "Pas encore.", "Je retente", "On fait une pause", "Une autre étoile",
