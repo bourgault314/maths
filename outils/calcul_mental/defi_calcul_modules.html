@@ -5469,6 +5469,27 @@
           state.effacerAuProchain = true;
           return true;
         }
+        avancerEtapeQuestion(question, juste);
+        return true;
+      }
+      // Lot « Je ne sais pas, l'étape seule » (14/12/2026 ; choix de Gwenaël
+      // sur la carte du 14/12) : au milieu d'une aide à étapes, « Je ne sais
+      // pas » ne donne plus tout le calcul — seulement l'étape où il bloque,
+      // écrite sans vert (comme après deux fautes), puis la question suivante
+      // arrive. À la dernière étape (le calcul lui-même), rien ne change : la
+      // correction, comme avant. Rend vrai quand l'étape est donnée.
+      function donnerEtapeQuestion(question) {
+        const etapes = question.dessinEtapes.etapes;
+        if (!(question.etape < etapes.length - 1)) return false;
+        state.answer = "";
+        state.effacerAuProchain = false;
+        avancerEtapeQuestion(question, false);
+        return true;
+      }
+      // Une étape d'avant le résultat est faite (juste) ou donnée (deux
+      // fautes, « Je ne sais pas ») : la suivante arrive, le dessin suit.
+      function avancerEtapeQuestion(question, juste) {
+        const etapes = question.dessinEtapes.etapes;
         if (!juste) {
           question.premierDonne = true;
           question.donnees = [...(question.donnees || []), question.etape];
@@ -5502,7 +5523,6 @@
         majDessinQuestion(juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier);
         clearAnswerError();
         ajusterCalcul();
-        return true;
       }
 
       // J'apprends (lot 2, planches 2 et 3) : en haut à droite, le nom du
@@ -6248,6 +6268,9 @@
         const question = serie.questions[serie.index];
         // Lot 7-0 : « Avec le dessin » à étapes — la case d'avant le résultat.
         if (!passe && question.dessinEtapes && repondreEtapeQuestion(question)) return;
+        // (Lot « Je ne sais pas, l'étape seule » : au milieu des étapes,
+        // seulement l'étape bloquée.)
+        if (passe && question.dessinEtapes && donnerEtapeQuestion(question)) return;
         if (!passe && completerFraction()) return;
         // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)
         const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);
