@@ -62,7 +62,7 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)).slice(0, 3), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]); // (lot 3e-B : trois lignes après)
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]).slice(0, 3), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"]]); // (lot 3e-B : une étoile au bout des deux premières lignes)
-  assert.deepEqual(CORE.ORDRE.slice(-46, -39) /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-55, -48) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -87,7 +87,7 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
   assert.equal(noire.total, 23); // (lot 3e-B : treize de plus ; ajouts de la 3e : trois de plus)
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]); // (lot 3e-B : six lignes ; ajouts de la 3e : une étoile de plus dans les trois dernières)
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10) /* (lot « la seconde » : 10) */;
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */ /* (lot « la seconde » : 10) */;
   // (Le réglage du professeur : « Ceinture noire · 3e (en préparation) » ;
   // le serveur accepte 9.)
   // (Lot « ajouts de la 3e » : la 3e est ouverte, plus « en préparation ».)

@@ -8587,7 +8587,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // jour validé » (04/12/2026) : la 5e (7) manquait — l'onglet de la grille
   // disait « 7 », le détail d'une étoile de 5e n'avait pas de classe. Les
   // étages du collège sont tous là d'avance (comme dans defi_calcul_core.js).
-  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de"}; // (lot « la seconde » : 2de)
+  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de", 11: "1re"}; // (lot « la seconde » : 2de) (lot « la première » : 1re)
 
   // « Compléments à 100 » : le nom court d'une compétence (le noyau), et le
   // nom du module.
@@ -11738,10 +11738,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // (Lot K1b : six ceintures à gagner, dans l'ordre du noyau.)
         // (Lot 5e-A : les trois ceintures du collège.)
         const NOMS_CEINTURES = ["ceinture blanche-jaune", "ceinture jaune", "ceinture jaune-orange", "ceinture orange", "ceinture verte", "ceinture bleue",
-          "ceinture violette", "ceinture marron", "ceinture noire", "ceinture noire, 1er dan"]; // (lot « la seconde » : 1er dan)
+          "ceinture violette", "ceinture marron", "ceinture noire", "ceinture noire, 1er dan",
+          "ceinture noire, 2e dan"]; // (lot « la seconde » : 1er dan) (lot « la première » : 2e dan)
         // (Lot K1b, choix de Gwenaël le 26/11 : la classe entre parenthèses,
         // « ceinture blanche-jaune (CP) gagnée » — sept couleurs à retenir sinon.)
-        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de"]; // (lot « la seconde » : 2de)
+        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re"]; // (lot « la seconde » : 2de) (lot « la première » : 1re)
         f.filter(x => x.type === "ceinture" && NOMS_CEINTURES[x.ceinture - 1]).forEach(x => liste.push({appli: cle, texte: `${NOMS_CEINTURES[x.ceinture - 1]} (${CLASSES_CEINTURES[x.ceinture - 1]}) gagnée`, rang: 2}));
         // (Lot K2 : en boîte 4 cette semaine — gagnées du premier coup, ou
         // montées par leurs retours.)

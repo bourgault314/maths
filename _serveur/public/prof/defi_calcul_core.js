@@ -30451,7 +30451,7 @@
   }
   function prGeVivier() {
     const v = {"ge-terme": [], "ge-raison": [], "ge-frac": []};
-    const pousse = c => { const r = c.reponse; if (Number.isInteger(r) && r !== 0 && Math.abs(r) !== 1 && Math.abs(r) <= 1000 && t3bPropre(c)) v[c.forme].push(c); };
+    const pousse = c => { const r = c.reponse; if (Number.isInteger(r) && r !== 0 && Math.abs(r) !== 1 && Math.abs(r) < 1000 && t3bPropre(c)) v[c.forme].push(c); }; // (trois chiffres au plus : la case garde sa largeur)
     // De tête : 2 jusqu'à 2¹⁰ (ici 2⁶), 3 jusqu'à 3⁴, 4 et 5 au cube, 10.
     const PUISS = {2: 6, 3: 4, 4: 3, 5: 3, 10: 3};
     Object.entries(PUISS).forEach(([qq, nmax]) => {
@@ -31021,7 +31021,7 @@
     imposes: ["5 + 7 + 9 + … + 15 = □"],
     montre: "1 + 2 + 3 + … + 20 = □", ecris: "1 + 2 + 4 + … + 32 = □",
     consigne: "Deux fois la somme : 20 paires de 21.",
-    bilan: "1 + 2 + … + 20 : écrite deux fois, à l’endroit et à l’envers, 20 paires de 21, donc 20 × 21 ÷ 2 = 210. 1 + 2 + 4 + … + 32 : le terme d’après, 64, moins 1 : 63."
+    bilan: "1 + 2 + 3 + … + 20 : écrite deux fois, à l’endroit et à l’envers, 20 paires de 21, donc 20 × 21 ÷ 2 = 210. 1 + 2 + 4 + … + 32 : le terme d’après, 64, moins 1 : 63."
   })];
   Q1.niveaux = [prNiveau({
     cle: "Q1-1", fiche: Q1, n: 1, nom: "Le discriminant", signe: true,
@@ -31043,7 +31043,7 @@
     imposes: ["somme 7, produit 12 : □ et □", "racines 2 et 5 : 𝑥² □𝑥 □"],
     montre: "𝑥² − 7𝑥 + 10 = 0, une racine 2 ; l’autre : □", ecris: "somme 7, produit 12 : □ et □",
     consigne: "Le produit des racines : c ÷ a = 10.",
-    bilan: "Les racines de a𝑥² + b𝑥 + c : leur produit vaut c ÷ a, leur somme −b ÷ a. Une racine 2 et le produit 10 : l’autre est 5 ; la somme 7 le confirme."
+    bilan: "Les racines de a𝑥² + b𝑥 + c = 0 : leur produit vaut c ÷ a, leur somme −b ÷ a. Une racine 2 et le produit 10 : l’autre est 5 ; la somme 7 le confirme."
   }), prNiveau({
     cle: "Q1-4", fiche: Q1, n: 4, nom: "Factoriser avec les racines", signe: true,
     parts: [2, 2, 2],

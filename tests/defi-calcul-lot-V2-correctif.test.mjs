@@ -265,11 +265,11 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 21 (lot « correctifs de la relecture 3e-B » ; 20 au lot CP « Jusqu’à 20 » ; 19 au lot 5e-A).
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
   const juste = moteurAvec(CORE);
-  assert.equal(juste.VERSION, 26);
+  assert.equal(juste.VERSION, 27);
   const s = stockage();
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
-  assert.equal(moteurAvec(null).VERSION, 26, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(moteurAvec(null).VERSION, 27, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
   assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
   // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
@@ -277,7 +277,7 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   // version 18, annonce 17 — refusé pareil.)
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 17})).VERSION, 17);
   assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
-  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 25/);
+  assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 26/);
   // Le texte du moteur garde « const VERSION = 21; » (le serveur le lit).
-  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 26;\n/);
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 27;\n/);
 });

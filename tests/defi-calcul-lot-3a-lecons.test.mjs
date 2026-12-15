@@ -215,6 +215,13 @@ const AUTRE_SORTE = Object.freeze({
   "P7-2": "décidé : On te montre 5 → 35 ; 3 → □, J'écris 5 → 7,5 ; 3 → □ (1 → 1,5, un décimal) (lot « les manques du collège »)",
   "F11-4": "décidé : On te montre 2/5 de □ = 12, J'écris 3/2 de □ = 18 (plus grand que le tout) (lot « les manques du collège »)",
   "M15-1": "décidé : On te montre 6 et 8 (un diviseur commun), J'écris 4 et 10 (avec 10) (lot « les manques du collège »)",
+  // (Lot « la première » : la leçon montre le terme, J'écris la raison ou une autre forme — deux sortes vues avant
+  // l'entraînement, comme la 3e ; document de conception de la première.)
+  "S1-1": "décidé : On te montre u₁₀ depuis u₀, J'écris la raison entre deux termes (lot « la première »)",
+  "S1-2": "décidé : On te montre u₄ depuis u₀, J'écris la raison q entre deux termes (lot « la première »)",
+  "S1-4": "décidé : On te montre 1 + 2 + … + 20, J'écris 1 + 2 + 4 + … + 32 (une somme géométrique) (lot « la première »)",
+  "Q1-1": "décidé : On te montre a = 1, J'écris a = −1 (le signe de a dans Δ) (lot « la première »)",
+  "Q1-3": "décidé : On te montre l'autre racine, J'écris deux nombres de somme et produit donnés (lot « la première »)",
   // Lot 3b : J'écris des demis et quarts, × 100, ÷ 10, millièmes, fractions
   // égales 2 et 3 sont de la sorte de la leçon. (Lot 7e : F6-1 aussi, depuis
   // qu'il s'arrête à 12 parts.)

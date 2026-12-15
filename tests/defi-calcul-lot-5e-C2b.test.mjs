@@ -64,14 +64,14 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
     assert.equal(niveau.type, "P");
   });
   assert.equal(CORE.VERSION_CARTE, 27, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 26;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-22, -16), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 27;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
 });
 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
   assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
-  assert.deepEqual(sansManques(CORE.ORDRE).slice(-77, -73) /* (lot « la seconde » : seize de plus au bout) */, ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(sansManques(CORE.ORDRE).slice(-86, -82) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");

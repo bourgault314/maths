@@ -83,7 +83,7 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
   });
   assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
   assert.equal(CORE.VERSION_CARTE, 27);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-27");
   assert.equal(P.CLE_STOCKAGE_23, V23.cleStockage, "la case de la version 23 garde sa clé");
   assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 4, 2, 2, 1]);
   assert.equal(P.NIVEAUX_23.F11, 3);
@@ -112,7 +112,7 @@ test("la page : les copies du professeur identiques ; le serveur accepte les mod
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 25/);
+  assert.match(applis, /'version_min' => 26/);
   assert.match(applis, /\|N1\|N2\|P7\|M15/);
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /caseDeComparaison/);
@@ -142,7 +142,7 @@ Object.entries(V23.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 23);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 26);
+    assert.equal(p.version, 27);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {

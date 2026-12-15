@@ -48,7 +48,7 @@ const regleMedia = (css, media, selecteur) => {
 };
 
 test("1. six onglets sur une rangée : six colonnes, les mots jamais coupés ; à l'ordinateur 432 px", () => {
-  assert.equal(CORE.PALIERS.length, 10, "le noyau a dix étages (lot « la seconde » ; lot 5e-A : neuf ; six visibles par défaut, une rangée)");
+  assert.equal(CORE.PALIERS.length, 11, /* (lot « la première ») */ "le noyau a dix étages (lot « la seconde » ; lot 5e-A : neuf ; six visibles par défaut, une rangée)");
   assert.match(regle(CSS, ".ck-etages"), /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); gap: 4px;/);
   const onglet = regle(CSS, ".ck-onglet");
   assert.match(onglet, /padding: 5px 1px 3px;/);
@@ -83,7 +83,7 @@ test("3. la page charge le noyau, le moteur et la feuille du lot (numéros de ca
 });
 
 test("4. la page du professeur : la classe de la ceinture dans « À féliciter » ; six onglets qui passent à la ligne au téléphone (lot K2)", () => {
-  assert.match(PROF, /const CLASSES_CEINTURES = \["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de"\];/); // (lot « la seconde ») (lot 5e-A)
+  assert.match(PROF, /const CLASSES_CEINTURES = \["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re"\];/); // (lot « la première ») (lot « la seconde ») (lot 5e-A)
   assert.match(PROF, /texte: `\$\{NOMS_CEINTURES\[x\.ceinture - 1\]\} \(\$\{CLASSES_CEINTURES\[x\.ceinture - 1\]\}\) gagnée`/);
   // (Même compte et même ordre que le noyau.)
   const noms = PROF.match(/const NOMS_CEINTURES = (\[[^\]]*\]);/s); // (lot 5e-A : sur deux lignes)

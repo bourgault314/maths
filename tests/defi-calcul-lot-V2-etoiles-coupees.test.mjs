@@ -21,7 +21,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
 // neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
-const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 10 ? [...v, ...Array(10 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 11 ? [...v, ...Array(11 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde ; lot « la première » : onze)
 const CARTE = CORE.carte();
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const V16 = JSON.parse(lire("../_serveur/tests/parcours-version-16-defi-calcul.json"));
@@ -116,7 +116,7 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   assert.equal(P.VERSION_16, 16);
   assert.equal(V16.version, 16, "le témoin vient d'un moteur de version 16");
   const lu = P.normaliserParcours(copie(V16), {aujourdhui: JOUR});
-  assert.equal(lu.version, 26);
+  assert.equal(lu.version, 27);
   assert.deepEqual(Object.keys(lu.modules), Object.keys(V16.modules));
   const changees = {};
   CHANGEES.forEach(cle => { const {module, niveau} = de(cle); (changees[module] = changees[module] || []).push(niveau - 1); });
@@ -147,11 +147,11 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   // fusion donne à la relecture suivante part une fois — comme en version 16 ; puis plus rien.)
   const o = {aujourdhui: JOUR, carte: CARTE};
   const r = P.recevoir(P.creerParcours(), copie(V16), o);
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 26]);
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 27]);
   const r2 = P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), o);
   assert.equal(P.recevoir(r2.parcours, copie(Object.assign({}, r2.parcours, {prenom: ""})), o).apporte, false);
   // Une version 19 n'est pas lue (lot V3 : 18 l'est).
-  assert.equal(P.tropRecente({version: 27}), true); // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
+  assert.equal(P.tropRecente({version: 28}), true); /* (lot « la première ») */ // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
   assert.equal(P.tropRecente({version: 18}), false);
   // Le serveur : version_min 18 (17 au lot V2).
   const applis = lire("../_serveur/public/lib/applis.php");

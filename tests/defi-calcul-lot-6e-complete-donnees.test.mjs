@@ -21,7 +21,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
 // neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
-const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 10 ? [...v, ...Array(10 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 11 ? [...v, ...Array(11 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde ; lot « la première » : onze)
 const CARTE = CORE.carte();
 const lire = chemin => readFile(new URL(chemin, import.meta.url), "utf8");
 const V14 = JSON.parse(await lire("./defi-calcul-lot-6e-version-14.json"));
@@ -162,7 +162,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
 
 test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depuis le lot « correctifs de la relecture 3e-B », 21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 27}); // (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
+  const futur = Object.assign(copie(t.parcours), {version: 28}); // (lot « la première » : 28) (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);

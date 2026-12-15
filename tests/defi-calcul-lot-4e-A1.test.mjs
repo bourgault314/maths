@@ -60,7 +60,7 @@ test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq ét
     assert.equal(niveau.palier, 8, cle);
     assert.equal(niveau.type, "P", cle);
   });
-  assert.deepEqual(sansManques(CORE.ORDRE).slice(-80, -75) /* (lot « la seconde complète » : sept de plus au bout) */, ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(sansManques(CORE.ORDRE).slice(-89, -84) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */, ETOILES); // (lot « la seconde » : seize de plus au bout) (lot 3e-A : sept de plus au bout) (lot 4e-A2 : sept de plus après ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   // (Les modules gardent leur taille réservée : R5 3, R6 2 — aucun rang ne bouge.)
   assert.equal(fiche("R5").niveaux.length, 3);
   assert.equal(fiche("R6").niveaux.length, 2);
@@ -72,7 +72,7 @@ test("le plus haut réglage devient 8 ; depuis le lot « ouvrir la 4e », le dé
   // — paliers === etagesMax. Avec la 4e cachée, les deux se séparaient ;
   // lot « ouvrir la 4e » (06/12/2026, choix de Gwenaël) : 8 tous les deux.)
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10); // (lot 3e-A : la 3e, cachée, se règle) (lot « la seconde » : 10, cachée, se règle)
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */; // (lot 3e-A : la 3e, cachée, se règle) (lot « la seconde » : 10, cachée, se règle)
   assert.equal(P.reglagesParDefaut().palier, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const r = etage => P.reglagesDeSeance({"defi-calcul": {etage}}).palier;
   assert.equal(r(8), 8);
@@ -105,7 +105,7 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
 
 test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en tête, il ne s'écrit pas), 7 s'écrit ; la page du professeur sépare le défaut du plus haut", () => {
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4\]/, "une page de version 12 reçoit « tout » pour 8 (lot 3e-A : et pour 9)");
   const prof = lire("_serveur/public/prof/index.php");
   assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],/, "lot « ouvrir la 4e » : plus en préparation (lot 3e-A : la 3e après)");

@@ -3146,7 +3146,10 @@
       // (Lot « la seconde complète » : un point ou un vecteur, « (□ ; □) » ;
       // « (√5 + 1)² = □ □√5 » — le nombre seul, puis le nombre devant la racine.)
       || /\(□ ; □\)$/.test(propre)
-      || / = □ □√\d+$/.test(propre);
+      || / = □ □√\d+$/.test(propre)
+      // (Lot « la première » : deux nombres dont on connaît la somme et le
+      // produit, « somme 6, produit −40 : □ et □ » — le plus petit, puis le plus grand.)
+      || / : □ et □$/.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => ["num", "den", "c2", "c3", "c4", "c5"][casesPosees++];
     // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.

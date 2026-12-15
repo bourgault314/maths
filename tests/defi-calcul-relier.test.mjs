@@ -54,12 +54,12 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     // sans nombre trouvé ; « Intervalle autour d’un centre », l'intervalle en vert sur la droite, ses bornes en « ? ».)
     // (Lot « la seconde complète » : G1 aussi ; une phrase d'en-tête peut porter un exposant — « 𝑥² = 18 : … » de E2-5 —,
     // tous ses morceaux en vert : chaque morceau compte.)
-    const enTete = /^(X8|X9|R7|E2|L3|P6|G1)-/.test(cle) ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+    const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1)-/.test(cle) /* (lot « la première » : S1, Q1) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
     const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
     assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
     const solution = AIDES.dessinerImage(ecris.solution.image);
-    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
+    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" || /^(S1|Q1)-/.test(cle) /* (lot « la première » : la ligne d'en-tête, en vert) */ ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
     assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} : le dessin se remplit`);
   });
 });

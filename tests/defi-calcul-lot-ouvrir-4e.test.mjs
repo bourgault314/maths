@@ -21,7 +21,7 @@ const espaces = t => String(t).replace(/[  ]/g, " ");
 
 test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e » se règle encore", () => {
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10) /* (lot « la seconde » : 10) */; // (lot 3e-A : la 3e, cachée, se règle)
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */ /* (lot « la seconde » : 10) */; // (lot 3e-A : la 3e, cachée, se règle)
   assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({}).palier, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7);
@@ -36,7 +36,7 @@ test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e »
 
 test("le serveur : 8 en tête (le défaut, il ne s'écrit pas), 7 s'écrit ; l'ancien 4 se relit 8 ; la page du professeur sans « en préparation »", () => {
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, « tout » est la seconde)
+  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]\]/); // (lot 3e-A : 9 se règle) (lot « la seconde » : 10) (lot « un seul ? dans les flèches » : la seconde ouverte, « tout » est la seconde)
   assert.match(applis, /'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 10\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, « tout » est la seconde)
   const prof = lire("_serveur/public/prof/index.php");
   assert.match(prof, /\[8, "Ceinture marron · 4e", "Ceinture marron · 4e"\],/); // (lot 3e-A : la 3e après)

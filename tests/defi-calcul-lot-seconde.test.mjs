@@ -66,7 +66,7 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     ["Puissances", "Racines", "Distances et intervalles", "Dans un repère", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
   assert.deepEqual(CORE.LIGNES[10].map(([, cles]) => [...cles]), [["X8-1", "X8-2"], ["X9-1", "X9-2", "X9-3"], ["R7-1", "R7-2"], ["G1-1", "G1-2", "G1-3", "G1-4"],
     ["E2-1", "E2-2", "E2-3", "E2-4", "E2-5"], ["L3-1", "L3-2", "L3-3"], ["P6-1", "P6-2", "P6-3", "P6-4"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-23), ETOILES);
+  assert.deepEqual(CORE.ORDRE.slice(-32, -9) /* (lot « la première » : neuf de plus au bout) */, ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -90,7 +90,7 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
   assert.equal(seconde.total, 23);
   assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 3, 2, 4, 5, 3, 4]);
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10);
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */;
   // (Un réglage au-delà de la seconde ne montre rien de plus.)
   assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 11}).etages.every(e => e.etage <= 10));
 });
@@ -105,7 +105,7 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
   assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /'version_min' => 25/);
+  assert.match(applis, /'version_min' => 26/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\]\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
