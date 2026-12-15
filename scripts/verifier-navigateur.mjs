@@ -229,6 +229,9 @@ export const RECETTES = [
   // vraie qui n'a pas la forme demandée refusée sans compter (message orange, cases orange qui restent ouvertes),
   // sur les 11 étoiles concernées, à 390×844, 360×740 et 1440×900.
   { fichier: "tests/defi-calcul-lot-c-est-vrai-mais-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « ouverture rapide » de Défi calcul (14/12/2026) : « Commencer » prêt en moins de 4 s sans aucun vivier
+  // fabriqué, la séance démarre, le « Je tente » de trois étoiles lourdes, à 390×844 et 1440×900.
+  { fichier: "tests/defi-calcul-lot-ouverture-rapide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],
