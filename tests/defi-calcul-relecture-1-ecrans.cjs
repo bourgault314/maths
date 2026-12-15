@@ -5,6 +5,7 @@
 // Hors CI : ni « npm run verifier » ni « node --test » ne lancent ce fichier.
 //   npm install --no-save playwright
 //   node tests/defi-calcul-relecture-1-ecrans.cjs
+//   Safari : NAVIGATEUR=webkit node tests/defi-calcul-relecture-1-ecrans.cjs
 //
 // Ce qui est vérifié :
 //   outils     Je m'entraîne : les sept outils (perles, glisse-nombres, carré,
@@ -28,7 +29,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const {chromium} = require("playwright");
+const {chromium, webkit} = require("playwright");
 
 const RACINE = path.resolve(__dirname, "..");
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
@@ -180,7 +181,7 @@ function outilFini([cle, outil, sansReponse]) {
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
-  const navigateur = await chromium.launch();
+  const navigateur = process.env.NAVIGATEUR === "webkit" ? await webkit.launch() : await chromium.launch();
   let echecs = 0;
   const essai = async (nom, corps) => {
     if (SEULEMENT && !nom.startsWith(SEULEMENT)) return;
