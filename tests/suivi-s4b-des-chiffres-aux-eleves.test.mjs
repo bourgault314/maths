@@ -212,8 +212,8 @@ test("1 — fermer la fiche revient au même endroit : un clic DANS la fiche ne 
 });
 
 test("1 et 3 — la liste des prénoms est vidée et cachée à la déconnexion ; tout passe par textContent", () => {
-  assert.match(script, /"dc-qui-texte", "dc-qui-peu",\s*\/\/[^\n]*\n\s*"splat-mondes-liste", "splat-mondes-vues",\s*\/\/[^\n]*\n\s*"pop-eleves"\];/);
-  assert.match(script, /"vue-classe", "dc-ouest", "dc-qui", "dc-aider", "pop-eleves",/);
+  assert.match(script, /"dc-ouest-paliers",\s*\/\/[^\n]*\n\s*"splat-mondes-liste", "splat-mondes-vues",\s*\/\/[^\n]*\n\s*"pop-eleves"\];/);
+  assert.match(script, /"vue-classe", "dc-ouest", "dc-semaines", "pop-eleves",/);
   assert.match(page, /<div class="pop-eleves" id="pop-eleves" hidden><\/div>\s*<dialog id="fenetre-eleve"/);
   for (const nom of ["ouvrirPopEleves", "fermerPopEleves", "boutonNombre", "lienFiche", "prenomsEnLiens", "dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "montrerBulleCase", "choisirJourFiche"]) {
     assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML/, `${nom} : textContent seulement`);
@@ -314,6 +314,6 @@ test("5 — Défi tables : « Séances · 4 semaines » et « … séances » (L
 });
 
 test("rien de genré dans les nouveaux textes", () => {
-  const nouveaux = ["dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "etoilesParNomCalcul", "phraseFicheCalcul", "carteBloqueCalcul", "ligneJourCalcul", "semainesCalcul", "anneeCalcul", "motEtoileCalcul", "pourquoiBloqueCalcul", "contenuCalcul", "dessinerAider", "dessinerOuEnEst", "detailCase", "suiteCalcul", "choisirJourFiche"].map(fonction).join("\n").replace(/^\s*\/\/.*$/gm, "");
+  const nouveaux = ["dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "etoilesParNomCalcul", "phraseFicheCalcul", "carteBloqueCalcul", "ligneJourCalcul", "semainesCalcul", "anneeCalcul", "motEtoileCalcul", "pourquoiBloqueCalcul", "contenuCalcul", "dessinerSemainesClasse", "ligneClasseCalcul", "phraseClasseCalcul", "dessinerOuEnEst", "detailCase", "suiteCalcul", "choisirJourFiche"].map(fonction).join("\n").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(nouveaux, /\bil a\b|\bavec lui\b|\bvenus?\b|\bqu’il\b|\bqu'il\b/);
 });

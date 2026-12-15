@@ -304,9 +304,9 @@ test("Défi calcul : le bouton « mode professeur », en haut de son onglet, à 
   // téléphone aussi, planche K2-4 ; elle reste repliable.)
   assert.match(page, /<details class="carte dc-ouest" id="dc-ouest" hidden>\s*<summary class="dc-tete">/, "repliable");
   assert.match(fonction("dessinerOuEnEst"), /if \(!bloc\.dataset\.pose\) \{ bloc\.open = true; bloc\.dataset\.pose = "1"; \}/);
-  assert.match(page, /<div class="carte dc-qui" id="dc-qui" hidden>/);
-  assert.match(fonction("dessinerTableauCalcul"), /dessinerOuEnEst\(\);\s*(?:dessinerRatesClasse\(\);\s*)?dessinerQuiSentraine\(\);/); // (lot V3 : « Les calculs ratés » entre les deux)
-  assert.match(fonction("dessinerQuiSentraine"), /if \(aujourdhui !== lundi\) \{/, "le lundi, pas de « pas venus cette semaine »");
+  assert.match(page, /<div class="carte dcs-carte" id="dc-semaines" hidden>/); // (lot « la classe, semaine par semaine » : à la place de « Qui s'entraîne »)
+  assert.match(fonction("dessinerTableauCalcul"), /dessinerSemainesClasse\(\);[\s\S]*dessinerOuEnEst\(\);\s*dessinerRatesClasse\(\);/); // (lot V3 : « Les calculs ratés » entre les deux)
+  assert.match(fonction("ligneClasseCalcul"), /\(!bilan\.jours && !debutDeSemaine\)/, "le lundi, sur « Cette semaine », pas de « Rien depuis »");
   assert.match(fonction("dessinerTableauCalcul"), /else if \(seances\.quatreSemaines && aujourdhuiSuivi\(\) !== lundiDuJour\(aujourdhuiSuivi\(\)\)\)/, "le lundi, pas de « rien cette semaine » en rouge");
   // (Lot K2 : le détail d'une case s'ouvre PAR-DESSUS, comme « 5 élèves » : rien ne descend.)
   assert.match(style, /\.pop-eleves \{ position: absolute;/);
@@ -335,11 +335,11 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   assert.doesNotMatch(blocS2, /\.code\b|celluleCode/);
   // Les prénoms partent avec la classe et à la déconnexion.
   const zones = constante("ZONES_TEXTE");
-  for (const id of ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-corps", "fe-onglets", "dc-grille", "dc-qui-texte", "dc-aider-liste", "dc-reprendre-corps"]) {
+  for (const id of ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-corps", "fe-onglets", "dc-grille", "dc-semaines-corps", "dc-reprendre-corps"]) {
     assert.ok(zones.includes(`"${id}"`), id);
   }
   // (Lot K2 : « À aider » porte des prénoms ; plus de liste de barre.)
-  assert.match(constante("BLOCS_A_CACHER"), /"vue-classe", "dc-ouest", "dc-qui", "dc-aider"/);
+  assert.match(constante("BLOCS_A_CACHER"), /"vue-classe", "dc-ouest", "dc-semaines"/);
   // Rien de nouveau demandé au serveur : seulement « tableau ».
   assert.deepEqual([...new Set([...blocS2.matchAll(/api\("([\w.]+)"/g)].map(m => m[1]))], ["tableau"]);
 });

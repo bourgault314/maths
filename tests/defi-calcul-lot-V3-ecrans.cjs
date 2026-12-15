@@ -163,12 +163,12 @@ function phpPresent() {
     if (!AVANT) {
       const lu = await page.evaluate(() => {
         const r = id => { const e = document.getElementById(id); const b = e.getBoundingClientRect(); return {y: b.top + scrollY, h: b.height, cache: e.hidden}; };
-        return {ouest: r("dc-ouest"), rates: r("dc-rates"), qui: r("dc-qui"), texte: document.getElementById("dc-rates").innerText,
+        return {ouest: r("dc-ouest"), rates: r("dc-rates"), qui: r("enveloppe-tableau"), texte: document.getElementById("dc-rates").innerText,
           etoiles: document.querySelectorAll("#dc-rates-corps .dc-rates-classe > li").length,
           html: /<script|onerror/i.test(document.getElementById("dc-rates-corps").innerHTML)};
       });
       assert.equal(lu.rates.cache, false, "la carte est montrée");
-      assert.ok(lu.rates.y > lu.ouest.y + lu.ouest.h - 1 && lu.qui.y > lu.rates.y + lu.rates.h - 1, "entre Où en est chacun et Qui s'entraîne");
+      assert.ok(lu.rates.y > lu.ouest.y + lu.ouest.h - 1 && lu.qui.y > lu.rates.y + lu.rates.h - 1, "entre Où en est chacun et le tableau");
       assert.equal(lu.etoiles, 6, "six étoiles d'abord");
       assert.match(lu.texte, /^Les calculs ratés[\s\S]*les 7 derniers jours[\s\S]*\d+\scalculs? ratés? · \d+\sélèves?[\s\S]*a répondu[\s\S]*bonne réponse[\s\S]*Voir les \d+\sautres étoiles/);
       assert.equal(lu.html, false);
@@ -177,7 +177,7 @@ function phpPresent() {
       await sansDebord(page, "l'onglet");
     }
     // La capture : la carte (avant le lot : l'endroit où elle viendra, au-dessus de « Qui s'entraîne »).
-    await page.evaluate(() => { const c = document.getElementById("dc-rates"); (c && !c.hidden ? c : document.getElementById("dc-qui")).scrollIntoView({block: "start"}); scrollBy(0, -90); });
+    await page.evaluate(() => { const c = document.getElementById("dc-rates"); (c && !c.hidden ? c : document.getElementById("enveloppe-tableau")).scrollIntoView({block: "start"}); scrollBy(0, -90); });
     await page.waitForTimeout(300);
     await capture(page, `${format}-onglet`);
     if (!AVANT) {

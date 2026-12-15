@@ -259,12 +259,12 @@ test("la page du professeur : la fiche, la fiche imprimée, la carte de la class
   assert.match(prof, /j\.rates\.forEach\(r => ul\.append\(ligneRate\(r\)\)\);/);
   assert.match(prof, /rates\.slice\(0, FICHE_CALCUL\.erreursParEtoile\)\.forEach\(r => ul\.append\(ligneRate\(r, \{etoile: false, jour: true\}\)\)\);/);
   assert.match(prof, /section\("Ses derniers calculs ratés"\);/);
-  assert.match(prof, /dessinerRatesClasse\(\);\n    dessinerQuiSentraine\(\);/);
-  const bloc = prof.slice(prof.indexOf("// ----- Défi calcul, lot V3"), prof.indexOf("function dessinerQuiSentraine()"));
+  assert.match(prof, /dessinerOuEnEst\(\);\n    dessinerRatesClasse\(\);/); // (lot « la classe, semaine par semaine » : « Qui s'entraîne » est parti)
+  const bloc = prof.slice(prof.indexOf("// ----- Défi calcul, lot V3"), prof.indexOf("// Lot S4b : la bulle d'une case de compétence"));
   assert.ok(bloc.length > 2000);
   assert.ok(!/innerHTML|insertAdjacentHTML/.test(bloc), "rien ne devient du HTML");
   // Cachée et vidée hors de l'onglet, comme les autres cartes de Défi calcul.
-  assert.match(prof, /"dc-aider", "dc-rates"\]\.forEach/);
+  assert.match(prof, /"dc-semaines", "dc-rates"\]\.forEach/);
   assert.match(prof, /"dc-reprendre-corps", "dc-rates-corps"\]/);
 });
 
