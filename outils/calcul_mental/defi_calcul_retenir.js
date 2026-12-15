@@ -1,0 +1,238 @@
+// Défi calcul — les cartes « À retenir » en lignes (lot H, 14/12/2026).
+//
+// Planches 24 et 25 validées par Gwenaël le 14/12/2026 : à partir de la 5e,
+// les cartes « À retenir » étaient devenues des paragraphes (jusqu'à 330
+// caractères, deux à quatre exemples à la suite). La règle du lot :
+//   - une seule phrase courte, la règle (`phrase`) ;
+//   - les exemples en lignes de calcul, comme dans le cahier (`lignes`), sous
+//     le dessin — chacun sur sa ligne, d'un seul tenant ;
+//   - une ligne `{petit}` : une courte remarque, en petit, à sa place ;
+//   - le dessin de l'étoile est gardé quand il est bon ; `image` le remplace
+//     seulement pour les cartes montrées sur les planches (les équations
+//     résolues avec les flèches sur les côtés, le mur des fractions).
+// Les cartes du CP à la 6e ne changent pas, sauf F10-1 (planche 24) et
+// N1-1 (planche 29 du fil des aides).
+//
+// Ce fichier est la source des cartes qu'il nomme : la page l'écrit à la
+// place de `apprends.bilan` (qui reste dans defi_calcul_core.js pour les
+// autres usages et les anciens tests). Une clé absente : la carte d'avant.
+(function initDefiCalculRetenir(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.MATHSGO_DEFI_CALCUL_RETENIR = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, () => {
+  "use strict";
+
+  const petit = texte => Object.freeze({petit: texte});
+
+  // Une équation résolue avec les flèches sur les côtés (la même opération
+  // des deux côtés, entre deux lignes), comme dans l'aide des calculs
+  // (dessin « t3-pile », bloc `fleches`). `etapes` : [gauche, droite] par
+  // ligne ; `ops` : l'opération entre deux lignes. La dernière ligne, la
+  // solution, est en vert.
+  function equation(etapes, ops) {
+    const fin = etapes.length - 1;
+    return {fleches: {
+      lignes: etapes.map(([g, d], i) => (i === fin
+        ? {g: [{t: g, cache: 0}], d: [{t: d, cache: 0}]}
+        : {g: [{t: g}], d: [{t: d}]})),
+      ops: ops.map(op => ({g: op, d: op})),
+      signe: "="
+    }};
+  }
+  const equations = (...blocs) => ({outil: "t3-pile", masque: true, fini: true, blocs});
+
+  // Le mur des fractions (planche 24 ; couleurs de outils/fractions/
+  // mur_fractions.html : tiers lilas, quarts vert, douzièmes cyan). Chaque
+  // rang dit ce qu'il vaut : dans la case quand elle est assez grande, sinon
+  // par son nom à gauche (règle du 14/12, planche 26b). Rien dans les petites
+  // cases.
+  function murSvg({rangs, coupe = []}) {
+    const encre = "#143451";
+    const gauche = 92;
+    const largeur = 300;
+    const haut = 34;
+    const ecrire = (x, y, num, den, taille = 13) => {
+      const w = Math.max(String(num).length, String(den).length) * taille * .62 + 4;
+      return `<text x="${x.toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${num}</text>`
+        + `<line x1="${(x - w / 2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + w / 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${encre}" stroke-width="1.6"/>`
+        + `<text x="${x.toFixed(1)}" y="${(y + taille).toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">${den}</text>`;
+    };
+    let s = "";
+    rangs.forEach((r, i) => {
+      const y = 4 + i * haut;
+      const pas = largeur / r.parts;
+      for (let k = 0; k < r.parts; k += 1) {
+        const x = gauche + k * pas;
+        s += `<rect x="${x.toFixed(1)}" y="${y}" width="${pas.toFixed(1)}" height="${haut}" fill="${k < r.colories ? r.couleur : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        if (pas >= 40) s += ecrire(x + pas / 2, y + haut / 2 + 1, 1, r.parts);
+      }
+      s += `<text x="${gauche - 8}" y="${y + haut / 2 + 5}" text-anchor="end" font-size="14" font-weight="800" fill="#5b7286">${r.nom}</text>`;
+    });
+    const bas = 4 + rangs.length * haut;
+    coupe.forEach(f => {
+      const x = gauche + largeur * f;
+      s += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${bas + 4}" stroke="#c86a12" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+    });
+    s += `<rect x="${gauche}" y="4" width="${largeur}" height="${bas - 4}" fill="none" stroke="${encre}" stroke-width="2"/>`;
+    const lu = rangs.map(r => `${r.colories} ${r.nom}`).join(", ");
+    return `<svg class="dc-mur" viewBox="0 0 ${gauche + largeur + 6} ${bas + 8}" role="img" aria-label="Le mur des fractions : ${lu}.">${s}</svg>`;
+  }
+
+  const CARTES = {
+    // ------------------------------------------------------------- la 6e
+    // (Planche 24 : le mur des fractions, l'addition et la soustraction.)
+    "F10-1": {
+      phrase: "Je cherche des fractions égales qui ont le même dénominateur.",
+      image: {svg: murSvg({rangs: [
+        {parts: 3, colories: 1, couleur: "#e9d5ff", nom: "tiers"},
+        {parts: 12, colories: 4, couleur: "#99ffff", nom: "douzièmes"},
+        {parts: 4, colories: 1, couleur: "#84cc16", nom: "quarts"}
+      ], coupe: [1 / 3, 1 / 4]})},
+      lignes: ["1/3 = 4/12 et 1/4 = 3/12", "1/3 + 1/4 = 4/12 + 3/12 = 7/12", "1/3 − 1/4 = 4/12 − 3/12 = 1/12"]
+    },
+
+    // (Planche 29 du fil des aides, validée le 14/12 : deux phrases
+    // courtes ; le tableau et ses deux lignes bleues portent l'exemple.)
+    "N1-1": {phrase: "Je compare rang par rang, en partant de la gauche. Ce n’est pas le plus long qui est le plus grand.", lignes: []},
+
+    // ------------------------------------------------------------- la 5e
+    "R1-1": {phrase: "Je passe par 0.", lignes: ["4 − 9 = −5", "−3 + 8 = 5"]},
+    "R2-1": {phrase: "Un + et un − font 0 : il reste la différence, du signe du plus grand.", lignes: ["5 + (−8) = −3", petit("Deux négatifs : je les ajoute."), "−5 + (−3) = −8"]},
+    "N1-2": {phrase: "Sur la droite graduée, le plus à droite est le plus grand.", lignes: ["2 > −7", "−3 > −5, même si 5 > 3"]},
+    "R3-1": {phrase: "Soustraire un nombre, c’est ajouter son opposé.", lignes: ["3 − (−4) = 3 + 4 = 7", "−2 − (+6) = −2 + (−6) = −8"]},
+    "R2-2": {phrase: "Comme avec les entiers : je passe par 0.", lignes: ["−2,5 + 4 = 1,5", "−1,5 + (−2,3) = −3,8"]},
+    "R4-1": {phrase: "Je range les positifs ensemble, les négatifs ensemble.", lignes: [petit("Avec des parenthèses, je les enlève d’abord."), "4 + (−6) − (−3) = 4 − 6 + 3 = 1"]},
+    "R4-2": {phrase: "Le nombre manquant, c’est le saut sur la droite.", lignes: ["−3 + 8 = 5", petit("□ − 7 = −12 : je remonte de 7 depuis −12."), "−5 − 7 = −12"]},
+    "C2-1": {phrase: "Seulement + et −, ou seulement × et ÷ : de gauche à droite.", lignes: ["20 − 6 − 3 = 14 − 3 = 11"]},
+    "C2-2": {phrase: "Le produit se calcule avant l’addition et la soustraction.", lignes: ["30 − 4 × 5 = 30 − 20 = 10"]},
+    "C2-3": {phrase: "Le quotient se calcule avant l’addition et la soustraction.", lignes: ["18 − 12 ÷ 4 = 18 − 3 = 15"]},
+    "C2-4": {phrase: "Les parenthèses passent avant tout.", lignes: ["(12 + 8) ÷ 4 = 20 ÷ 4 = 5"]},
+    "C5-1": {phrase: "Un facteur commun : j’ajoute ou j’enlève les autres facteurs.", lignes: ["17 × 5 + 3 × 5 = 20 × 5 = 100", "8 × 34 − 8 × 4 = 8 × 30 = 240"]},
+    "X1-1": {phrase: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes: ["6² = 6 × 6 = 36"]},
+    "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},
+    "X1-3": {phrase: "Dans un calcul, la puissance d’abord.", lignes: ["4³ = 4 × 4 × 4 = 64", "3 × 5² = 3 × 25 = 75"]},
+    "M4-9": {phrase: "Je cherche le nombre dans la table.", lignes: ["42 = 6 × 7", "24 = 3 × 8 = 4 × 6"]},
+    "D11-2": {phrase: "Je compte dans le rang.", lignes: ["300 × 0,7 = 2 100 dixièmes = 210", "40 × 0,03 = 120 centièmes = 1,2"]},
+    "D13-1": {phrase: "× 0,5, c’est prendre la moitié ; × 0,25, le quart.", lignes: ["48 × 0,5 = 48 ÷ 2 = 24", "36 × 0,25 = 36 ÷ 4 = 9"]},
+    "D15-1": {phrase: "÷ 0,5 : combien de demis ? ÷ 0,25 : combien de quarts ?", lignes: ["4 ÷ 0,5 = 4 × 2 = 8", "4 ÷ 0,25 = 4 × 4 = 16", "4 ÷ 0,1 = 4 × 10 = 40"]},
+    "D15-2": {phrase: "Je compte les deux nombres dans le même rang.", lignes: [petit("1,8, c’est 18 dixièmes ; 0,3, c’est 3 dixièmes."), "1,8 ÷ 0,3 = 18 ÷ 3 = 6"]},
+    "D14-2": {phrase: "D’abord, je regarde l’opération.", lignes: [petit("+ et − : les unités avec les unités, les dixièmes avec les dixièmes."), "2,7 + 1,4 = 4,1", petit("× et ÷ : je compte dans le bon rang."), "0,3 × 0,4 = 0,12", "4,8 ÷ 4 = 1,2"]},
+    "N1-3": {phrase: "Même dénominateur : je compare les numérateurs.", lignes: [petit("Même numérateur : plus le dénominateur est grand, plus les parts sont petites."), "3/5 > 3/8"]},
+    "F10-2": {phrase: "Je cherche le premier multiple commun des dénominateurs.", lignes: []},
+    "P1-2": {phrase: "Sur la même verticale, c’est le même nombre.", lignes: ["1,4 = 7/5 = 140 %", "175 % = 175/100 = 7/4"]},
+    "P2-2": {phrase: "1 %, c’est 1/100 : je divise par 100.", lignes: ["1 % de 600 = 600 ÷ 100 = 6", "4 % de 320 = 4 × 3,2 = 12,8"]},
+    // (Planche 25 : seule la phrase raccourcit, le tableau à flèches reste.)
+    "P7-2": {phrase: "Je passe par 1 : ce que vaut une unité.", lignes: []},
+    "L1-1": {phrase: "Je remplace 𝑥 par le nombre : le × réapparaît, puis les priorités.", lignes: []},
+    "L1-2": {phrase: "Je remplace 𝑥, puis le carré d’abord.", lignes: [petit("Pour 𝑥 = 2 :"), "3𝑥² = 3 × 2² = 3 × 4 = 12", "(3𝑥)² = 6² = 36"]},
+    // (Planche 24 : les deux équations avec les flèches sur les côtés.)
+    "E1-1": {
+      phrase: "Je fais la même chose des deux côtés.",
+      image: equations(equation([["𝑥 + 7", "12"], ["𝑥", "5"]], ["− 7"]), equation([["4𝑥", "28"], ["𝑥", "7"]], ["÷ 4"])),
+      lignes: []
+    },
+    "L2-1": {phrase: "Les 𝑥 ensemble, les nombres ensemble ; le signe reste avec son terme.", lignes: [petit("𝑥, c’est 1𝑥."), "𝑥 + 4𝑥 = 5𝑥"]},
+    "L2-2": {phrase: "Le facteur multiplie chaque terme de la parenthèse.", lignes: ["3(2𝑥 − 5) = 3 × 2𝑥 − 3 × 5 = 6𝑥 − 15"]},
+    "L2-3": {phrase: "Je cherche le facteur commun.", lignes: ["6𝑥 + 15 = 3 × 2𝑥 + 3 × 5 = 3(2𝑥 + 5)"]},
+
+    // ------------------------------------------------------------- la 4e
+    "R5-1": {phrase: "Même signe : le produit est positif ; signes contraires : il est négatif.", lignes: ["3 × (−5) = −15", "(−7) × (−4) = 28"]},
+    "R5-2": {phrase: "Diviser, c’est chercher le facteur manquant : même règle des signes.", lignes: ["28 ÷ (−7) = −4", "−4,8 ÷ 4 = −1,2"]},
+    "R5-3": {phrase: "Je compte les facteurs négatifs : pair, positif ; impair, négatif.", lignes: ["(−2) × 3 × (−5) = 30", "4 × (−2) × 5 = −40"]},
+    "R6-1": {phrase: "D’abord, je regarde l’opération.", lignes: [petit("+ et − : les jetons."), "−7 + (−4) = −11", petit("× et ÷ : je compte les négatifs."), "−6 × (−4) = 24"]},
+    "R6-2": {phrase: "Les mêmes priorités qu’avec les nombres positifs.", lignes: ["−24 ÷ 4 + 9 = −6 + 9 = 3"]},
+    "R8-1": {phrase: "× et ÷ d’abord, puis + et − de gauche à droite.", lignes: []},
+    "F7-1": {phrase: "Je barre le facteur commun en haut et en bas.", lignes: [petit("3 et 7 ne sont pas dans une même table : 3/7 est irréductible.")]},
+    // (Planche 25.)
+    "F12-1": {phrase: "Je multiplie les numérateurs entre eux, et les dénominateurs entre eux.", lignes: ["3 × 5/4 = (3 × 5)/4 = 15/4", petit("Un facteur négatif : le produit est négatif.")]},
+    "F12-2": {phrase: "Je barre les facteurs communs, puis je multiplie ce qui reste.", lignes: ["3/4 de 2/9 = 3/4 × 2/9 = 1/6"]},
+    "F13-1": {phrase: "L’inverse d’un nombre : multiplié par lui, il donne 1.", lignes: ["3/4 × 4/3 = 1", "0,4 × 5/2 = 2/5 × 5/2 = 1"]},
+    "F13-2": {phrase: "Diviser par 1/4, c’est chercher combien de quarts.", lignes: [petit("3/5 = 6/10 : dans 3/5, il y a 6 dixièmes.")]},
+    "F13-3": {phrase: "Diviser par une fraction, c’est multiplier par son inverse.", lignes: ["5/6 ÷ 10/9 = 5/6 × 9/10 = 3/4"]},
+    "F15-1": {phrase: "Les mêmes priorités qu’avec les entiers.", lignes: ["(1/2 + 1/4) × 2/5 = 3/4 × 2/5 = 3/10"]},
+    "F15-2": {phrase: "D’abord, je regarde l’opération.", lignes: [petit("× : en haut et en bas. ÷ : je multiplie par l’inverse."), "5/8 ÷ 3/4 = 5/8 × 4/3 = 5/6"]},
+    "N1-4": {phrase: "Je mets au même dénominateur, puis je compare les numérateurs.", lignes: [petit("Avec des puissances de 10, j’écris les nombres en entier."), "3 × 10⁴ = 30 000 > 4 × 10³ = 4 000"]},
+    "X2-1": {phrase: "L’exposant compte les facteurs.", lignes: ["3 × 3 × 3 × 3 = 3⁴ = 81", petit("2⁵, ce n’est pas 2 × 5.")]},
+    "X2-2": {phrase: "Avec la parenthèse, l’exposant touche le nombre négatif.", lignes: ["−4² = −(4 × 4) = −16", "(−2)³ = (−2) × (−2) × (−2) = −8"]},
+    "X7-1": {phrase: "Même nombre : je compte tous les facteurs.", lignes: [petit("Un nombre seul compte pour un facteur."), "3 × 3² × 3⁴ = 3⁷"]},
+    "X7-2": {phrase: "Même exposant : je multiplie les nombres, l’exposant ne change pas.", lignes: []},
+    "X4-1": {phrase: "10ⁿ, c’est 1 suivi de n zéros.", lignes: ["10⁴ = 10 000", "3 × 10⁴ = 30 000"]},
+    "X4-2": {phrase: "× 10ⁿ : chaque chiffre glisse de n rangs vers la gauche.", lignes: ["3,2 × 10³ = 3 200", "1 200 = 1,2 × 10³"]},
+    "X3-1": {phrase: "√81, c’est le nombre positif qui, multiplié par lui-même, donne 81.", lignes: ["√81 = 9 car 9 × 9 = 81", petit("Ce n’est pas la moitié.")]},
+    "X3-2": {phrase: "Je cherche les deux carrés qui se suivent autour du nombre.", lignes: ["25 < 30 < 36", "5 < √30 < 6"]},
+    "P3-1": {phrase: "10 %, c’est diviser par 10 ; 5 %, la moitié de 10 %.", lignes: ["15 % de 30 = 3 + 1,5 = 4,5"]},
+    "P3-2": {phrase: "Je compte combien de cases de 10 % il faut.", lignes: []},
+    "P4-1": {phrase: "Une hausse, je l’ajoute à 100 % ; une baisse, je l’enlève.", lignes: ["100 % + 15 % = 115 % → × 1,15", "× 1,3 = 130 % → hausse de 30 %"]},
+    "P4-2": {phrase: "J’ajoute le pourcentage, ou je multiplie d’un coup.", lignes: ["60 × 1,25 = 75"]},
+    "P4-3": {phrase: "J’enlève le pourcentage, ou je multiplie par ce qui reste.", lignes: ["120 × 0,25 = 30"]},
+    "P3-3": {phrase: "Deux fractions égales : je passe par la fraction simple.", lignes: []},
+    "L1-3": {phrase: "Je remplace 𝑥 par le nombre négatif, entre parenthèses.", lignes: ["(−4)² = (−4) × (−4) = 16"]},
+    // (Planche 24 : les flèches, comme dans l'aide des calculs de l'étoile.)
+    "E1-2": {
+      phrase: "Je défais d’abord le + 5, puis le × 3.",
+      image: equations(equation([["3𝑥 + 5", "20"], ["3𝑥", "15"], ["𝑥", "5"]], ["− 5", "÷ 3"])),
+      lignes: []
+    },
+    "E1-3": {
+      phrase: "J’enlève les mêmes 𝑥 des deux côtés.",
+      image: equations(equation([["5𝑥", "2𝑥 + 12"], ["3𝑥", "12"], ["𝑥", "4"]], ["− 2𝑥", "÷ 3"])),
+      lignes: []
+    },
+    "L2-6": {phrase: "Le signe reste avec son terme ; 𝑥 et −𝑥 font 0.", lignes: ["3𝑥 − 7𝑥 = −4𝑥"]},
+    "L2-4": {phrase: "Je multiplie les nombres, puis les 𝑥 : 𝑥 × 𝑥 = 𝑥².", lignes: ["4 × 5𝑥 = 20𝑥", petit("Une somme n’est pas un produit :"), "3𝑥 + 5𝑥 = 8𝑥"]},
+    "L2-5": {phrase: "Le facteur multiplie chaque terme, avec son signe.", lignes: ["−3(2𝑥 − 5) = −6𝑥 + 15"]},
+
+    // ------------------------------------------------------------- la 3e
+    "M14-1": {phrase: "Je casse jusqu’aux nombres premiers, puis je compte les facteurs.", lignes: [petit("1 n’est pas un nombre premier.")]},
+    "F7-2": {phrase: "Je barre les facteurs premiers communs en haut et en bas.", lignes: [petit("Il ne reste plus de facteur commun : la fraction est irréductible.")]},
+    "F15-3": {phrase: "D’abord le signe, puis je calcule comme en 4e.", lignes: [petit("× et ÷ : deux négatifs, positif ; un seul, négatif."), "(−2/5) × (−15/4) = 3/2"]},
+    "X5-1": {phrase: "Un exposant négatif, c’est 1 divisé par la puissance.", lignes: ["10⁻³ = 1/10³ = 0,001", "7⁰ = 1"]},
+    "X7-3": {phrase: "En fraction, je barre autant de facteurs en haut qu’en bas.", lignes: ["3⁸ ÷ 3³ = 3⁵", "3⁴ × 3⁻⁶ = 3⁴ ÷ 3⁶ = 3⁻²", "15⁴ ÷ 5⁴ = 3⁴"]},
+    "X5-2": {phrase: "× 10⁻ⁿ, c’est ÷ 10ⁿ ; ÷ 10⁻ⁿ, c’est × 10ⁿ.", lignes: ["10⁴ × 10⁻⁶ = 10⁻²", "10⁶ ÷ 10⁻² = 10⁸"]},
+    "C2-5": {phrase: "Les puissances d’abord, puis les mêmes priorités.", lignes: []},
+    "X6-1": {phrase: "Le nombre devant × 10 va de 1 à 10, 10 exclu.", lignes: ["0,00084 = 8,4 × 10⁻⁴"]},
+    "X6-2": {phrase: "Les nombres ensemble, les puissances de 10 ensemble.", lignes: ["(5 × 10⁴) × (6 × 10²) = 30 × 10⁶ = 3 × 10⁷"]},
+    // (Planche 25 : les deux exemples avec les flèches sur les côtés.)
+    "E1-4": {
+      phrase: "Je fais la même chose des deux côtés.",
+      image: equations(equation([["−6𝑥", "42"], ["𝑥", "−7"]], ["÷ (−6)"]), equation([["8 − 2𝑥", "20"], ["−2𝑥", "12"], ["𝑥", "−6"]], ["− 8", "÷ (−2)"])),
+      lignes: [petit("Positif ÷ négatif : négatif.")]
+    },
+    "E3-1": {phrase: "Je fais la même chose des deux côtés.", lignes: [petit("𝑥 des deux côtés : je développe d’abord."), "2(𝑥 + 5) = 𝑥 + 14", "2𝑥 + 10 = 𝑥 + 14", "𝑥 = 4"]},
+    "E1-6": {phrase: "Un produit est nul quand un de ses facteurs est nul.", lignes: ["(𝑥 + 5)(𝑥 − 2) = 0 : 𝑥 = −5 ou 𝑥 = 2"]},
+    "E1-5": {phrase: "Deux nombres ont le même carré : 𝑥² = a donne 𝑥 = √a ou 𝑥 = −√a.", lignes: ["𝑥² = 49 : 𝑥 = 7 ou 𝑥 = −7", petit("Pourquoi deux ? Je factorise :"), "𝑥² − 49 = (𝑥 − 7)(𝑥 + 7) = 0"]},
+    "L1-4": {phrase: "Je remplace 𝑥 par le nombre, entre parenthèses.", lignes: ["(−3)² − (−3) = 9 + 3 = 12", "(−2)³ = (−2) × (−2) × (−2) = −8"]},
+    "L2-9": {phrase: "Je cherche le facteur commun : le tableau à l’envers.", lignes: [petit("Un − devant une parenthèse change le signe de chaque terme."), "−(3𝑥 + 8) = −3𝑥 − 8"]},
+    "L2-7": {phrase: "Un produit dans chaque case, puis les 𝑥 ensemble.", lignes: ["(𝑥 + 2)(𝑥 + 5) = 𝑥² + 7𝑥 + 10", "(𝑥 − 6)(𝑥 + 2) = 𝑥² − 4𝑥 − 12"]},
+    "L4-1": {phrase: "Je développe chaque parenthèse avec son signe, puis je range.", lignes: ["−(6 − 𝑥) = −6 + 𝑥"]},
+    "C5-2": {phrase: "Le tableau à quatre cases marche aussi avec des nombres.", lignes: ["39² = (40 − 1)² = 1 600 − 80 + 1 = 1 521", "52² − 48² = (52 − 48) × (52 + 48) = 400"]},
+    "L2-8": {phrase: "Un carré, c’est la parenthèse fois elle-même.", lignes: ["(2𝑥 − 3)² = 4𝑥² − 12𝑥 + 9", "(𝑥 − 7)(𝑥 + 7) = 𝑥² − 49", petit("À l’envers :"), "𝑥² − 8𝑥 + 16 = (𝑥 − 4)²"]},
+    "L2-10": {phrase: "Les nombres se divisent, les 𝑥 se comptent.", lignes: ["20𝑥⁵ ÷ (4𝑥³) = 5𝑥²"]},
+    "P4-4": {phrase: "Je divise par le départ, jamais par l’arrivée.", lignes: [petit("De 80 à 68, il manque 12 :"), "12/80 = 15/100 = 15 %"]},
+    "P5-1": {phrase: "Je compte les parts, puis ce que vaut une part.", lignes: []},
+    "P8-1": {phrase: "Un ratio ne change pas si je multiplie ou divise ses deux nombres.", lignes: [petit("En 2 : 5, la 2e part a 3 cases de plus."), petit("En 3 : 5, la 1re part, c’est 3 sur 8 du total.")]},
+
+    // ------------------------------------------------------- la seconde
+    "X8-1": {phrase: "Une puissance d’une puissance : je multiplie les exposants.", lignes: ["(3⁻²)³ = 3⁻⁶"]},
+    "X8-2": {phrase: "Une règle après l’autre.", lignes: ["(3⁵ × 3⁻²)/3⁴ = 3³/3⁴ = 3⁻¹", "(2/3)⁻² = (3/2)² = 9/4"]},
+    "X9-1": {phrase: "√a × √b = √(a × b)", lignes: ["√50 ÷ √2 = √25 = 5", "(3√2)² = 3² × 2 = 18", petit("Une racine n’est jamais négative.")]},
+    "X9-2": {phrase: "Je sors le plus grand carré qui divise le nombre.", lignes: ["√72 = √36 × √2 = 6√2", petit("À l’envers :"), "3√5 = √9 × √5 = √45"]},
+    "R7-1": {phrase: "|a − b|, c’est la distance entre a et b.", lignes: ["|−3 − 5| = 8", "|𝑥 − 2| = 5 : 𝑥 = −3 ou 𝑥 = 7"]},
+    "R7-2": {phrase: "|𝑥 − c| ⩽ r : 𝑥 est à r de c au plus.", lignes: ["|𝑥 − 3| ⩽ 2 : 𝑥 ∈ [1 ; 5]", petit("𝑥 + 4, c’est 𝑥 − (−4) : le centre est −4.")]},
+    "E2-1": {phrase: "Je garde les 𝑥 du côté où il y en a le plus.", lignes: []},
+    "E2-2": {phrase: "La lettre en bas : je retourne la division en multiplication.", lignes: []},
+    "E2-3": {phrase: "Je divise par un négatif : le sens se retourne.", lignes: []},
+    "E2-4": {phrase: "Je remplace ce que je connais, puis c’est une équation.", lignes: []},
+    "L3-1": {phrase: "À l’envers, les coins sont des carrés.", lignes: ["25𝑥² − 16 = (5𝑥 − 4)(5𝑥 + 4)"]},
+    "L3-2": {phrase: "Le même dénominateur, comme avec des nombres.", lignes: ["𝑥/4 + 𝑥/6 = (5/12)𝑥", "𝑥 + 𝑥/3 = (4/3)𝑥"]},
+    "P6-1": {phrase: "Le second pourcentage se prend sur la nouvelle valeur.", lignes: []},
+    "P6-2": {phrase: "Pour revenir, je compte les parts de la nouvelle valeur.", lignes: [petit("Après −50 %, je double : +100 %.")]},
+    "P6-3": {phrase: "Les parts du départ : je cherche ce que vaut une part.", lignes: []},
+    "P6-4": {phrase: "Je cherche ce que vaut une case de 10 %.", lignes: ["20 % de 40 % = 8 %"]}
+  };
+  Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
+
+  const carte = cle => CARTES[cle] || null;
+  return Object.freeze({CARTES: Object.freeze(CARTES), carte, murSvg});
+});

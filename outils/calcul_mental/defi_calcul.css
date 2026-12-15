@@ -1297,6 +1297,15 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    dessin, plus petite que la règle. */
 .dc-retenir .dc-retenir-autre { margin: 8px 0 0; padding-top: 8px; border-top: 2px dashed #9fd3cb; color: var(--ink); font-size: calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.05rem, 4vw, 1.35rem)); font-weight: 850; line-height: 1.25; }
 .dc-retenir .dc-retenir-autre .dc-retenir-calcul { font-size: 1.15em; }
+/* Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et 25) :
+   la phrase plus petite (une règle courte), puis les exemples sous le
+   dessin, un calcul par ligne ; une remarque en petit. */
+.dc-retenir.en-lignes .phrase { font-size: calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.2rem, 4.6vw, 1.6rem)); font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
+.dc-retenir .dc-retenir-lignes { margin: 6px 0 0; color: var(--ink); font-size: calc(var(--retenir-z, 1) * clamp(1.2rem, 4.8vw, 1.55rem)); font-weight: 900; line-height: 1.3; }
+.dc-retenir .dc-retenir-lignes .dc-retenir-calcul { margin-top: .35em; }
+.dc-retenir .dc-retenir-lignes .dc-frac { font-size: .78em; }
+.dc-retenir .dc-retenir-lignes .dc-retenir-calcul.a-fraction { font-size: 1.25em; }
+.dc-retenir .dc-retenir-petit { display: block; margin-top: .55em; color: #5b7286; font-size: .68em; font-weight: 800; line-height: 1.3; }
 .dc-retenir .cahier { margin: 8px 0 0; color: #5b7286; font-size: .9rem; font-weight: 800; }
 /* Lot 2 « J'apprends en une étape » (12/11/2026, planche 3) : J'apprends
    réussi, une ligne au-dessus d'« À retenir » (un seul écran). */
