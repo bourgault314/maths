@@ -30735,7 +30735,7 @@
         bL([P < 0 ? "Produit négatif : un des deux est négatif." : "Je cherche dans les paires qui font le produit."], "controle")];
       const phrase = fr(`Regarde : ${f(x1)} × ${t3bP(x2)} = ${f(P)} et ${f(x1)} + ${t3bP(x2)} = ${f(S)}.`);
       return prQ(3, forme, texte, [x1, x2], {x1, x2, S, P, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
-        etapes: [[`${f(x1)} × ${t3bP(x2)} = ?`, P], [`${f(S)} − ${t3bP(x1)} = ?`, x2]], consigne: `? × ? = ${f(P)}`}, // (J'écris finit sur la dernière case : le plus grand, par la somme)
+        etapes: [[`${f(P)} ÷ ${t3bP(x2)} = ?`, x1], [`${f(S)} − ${t3bP(x1)} = ?`, x2]], consigne: `? × ? = ${f(P)}`}, // (une paire du produit essayée : le plus petit, puis le plus grand par la somme — J'écris finit sur la dernière case)
       {modele, rare: 0},
       {noms: ["le plus petit", "le plus grand"], ordre: "fixe", modele: `${CASE} et ${CASE}`});
     }
