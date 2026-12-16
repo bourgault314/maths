@@ -11122,7 +11122,7 @@ verifier("defi-calcul lot K2 — « Recommencer à zéro » : le neuf vient du s
 // au-delà de 2 000 et le serveur répondait « enregistré ») : elle est REFUSÉE
 // EN ENTIER (413, « motif » : « trop_gros »), la progression enregistrée, sa
 // copie d'avant et la version du jour ne bougent pas. Les plafonds de Défi
-// calcul montent à 3 000 clés et 60 000 octets ; les autres applis gardent
+// calcul montent à 4 000 clés et 60 000 octets ; les autres applis gardent
 // 2 000 et 40 000. Tests de chaque côté des deux limites, à l'API, et le plus
 // gros parcours d'aujourd'hui qui ressort à l'identique.
 
@@ -11197,16 +11197,16 @@ function etat_en_base(int $eleveId, string $appli): array
     return ['ligne' => $ligne, 'versions' => $versions];
 }
 
-verifier("defi-calcul lot prof-serveur — les plafonds : 3 000 clés et 100 000 octets pour Défi calcul (60 000 avant le lot « journal des étoiles »), 2 000 et 40 000 pour les autres ; le filtre ne coupe plus rien", function () {
+verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 100 000 octets pour Défi calcul (60 000 avant le lot « journal des étoiles »), 2 000 et 40 000 pour les autres ; le filtre ne coupe plus rien", function () {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
-    egal(['cles' => 3000, 'octets' => 100000], limites_progression('defi-calcul'), 'Défi calcul');
+    egal(['cles' => 4000, 'octets' => 100000], limites_progression('defi-calcul'), 'Défi calcul');
     foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
         egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
     }
     egal(100000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue');
     // Les deux côtés de chaque limite, sur ce que le serveur garde.
-    foreach ([[2999, null], [3000, null], [3001, 'cles']] as [$cles, $attendu]) {
+    foreach ([[3999, null], [4000, null], [4001, 'cles']] as [$cles, $attendu]) {
         $p = calcul_a_cles($cles);
         egal($attendu, limites_depassees('defi-calcul', $p, json_encode($p, JSON_UNESCAPED_UNICODE)), "$cles clés");
     }
@@ -11265,15 +11265,15 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
         egal($moins, $l['json']['parcours'], "$quoi : un 2e appareil relit l’état d’avant, entier");
     };
 
-    // Les clés : 3 001 refusé, 3 000 enregistré.
-    $refus(ecrire($code, json_decode(json_encode(calcul_a_cles(3001)), true), $revision, 'defi-calcul'), '3 001 clés');
-    $p = json_decode(json_encode(calcul_a_cles(3000)), true);
+    // Les clés : 4 001 refusé, 4 000 enregistré.
+    $refus(ecrire($code, json_decode(json_encode(calcul_a_cles(4001)), true), $revision, 'defi-calcul'), '4 001 clés');
+    $p = json_decode(json_encode(calcul_a_cles(4000)), true);
     $w = ecrire($code, $p, $revision, 'defi-calcul');
-    egal(200, $w['code'], '3 000 clés : enregistré — ' . $w['texte']);
+    egal(200, $w['code'], '4 000 clés : enregistré — ' . $w['texte']);
     egal($revision + 1, $w['json']['revision'], 'la révision monte d’un cran');
     $l = lire($code, 'defi-calcul');
-    egal($p, $l['json']['parcours'], '3 000 clés : relu à l’identique sur un 2e appareil');
-    egal(3000, compter_cles(json_decode(json_encode($l['json']['parcours']), false)), '3 000 clés relues');
+    egal($p, $l['json']['parcours'], '4 000 clés : relu à l’identique sur un 2e appareil');
+    egal(4000, compter_cles(json_decode(json_encode($l['json']['parcours']), false)), '4 000 clés relues');
     // On revient à l'état d'avant pour la suite (même contenu, une révision de plus).
     egal(200, ecrire($code, $moins, $revision + 1, 'defi-calcul')['code'], 'retour à l’état d’avant');
     $avant = etat_en_base($id, 'defi-calcul');
@@ -11296,9 +11296,9 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     $gros = json_decode(json_encode(calcul_a_cles(2400)), true);
     $gros['bourre'] = str_repeat('x', 104001);
     $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 104 000 octets');
-    // Entre les deux : une clé inconnue de 23 000 octets ne coûte rien (retirée), la progression passe. (La
+    // Entre les deux : une clé inconnue de 24 000 octets ne coûte rien (retirée), la progression passe. (La
     // référence pèse 41 232 octets en version 24 (39 871 en version 21, 38 847 en version 20) — la clé inconnue en fait 21 000,
-    // 23 000 jusqu'à la version 23, 27 000 jusqu'à la version 19
+    // 24 000 jusqu'à la version 23, 27 000 jusqu'à la version 19
     // (35 620 octets), 30 000 en version 16 (32 693) : ensemble, au-dessus des 60 000, et le corps reste sous 64 000.)
     // (Lot « journal des étoiles » : la référence pèse 41 302 octets en version 25 ; la clé inconnue en fait 60 000 —
     // ensemble, au-dessus des 100 000, et le corps reste sous 104 000.)
@@ -11389,31 +11389,31 @@ verifier("defi-calcul lot prof-serveur, correctif (relecture Codex) — « Reven
     bd_test()->prepare("UPDATE versions SET donnees = ? WHERE eleve_id = ? AND appli = 'defi-calcul' AND jour = ?")->execute(['{"epoque":1}', $id, $hier]);
     egal(409, $restaurer(['jour' => $hier])['code'], 'sans version : refusée');
 
-    // 3. Une version à 3 000 clés SANS époque : l'époque ajoutée en ferait 3 001.
-    $pleine = json_decode(json_encode(calcul_a_cles(3000)), true);
+    // 3. Une version à 4 000 clés SANS époque : l'époque ajoutée en ferait 4 001.
+    $pleine = json_decode(json_encode(calcul_a_cles(4000)), true);
     unset($pleine['epoque']);
-    $manque = 3000 - compter_cles(json_decode(json_encode($pleine), false));
+    $manque = 4000 - compter_cles(json_decode(json_encode($pleine), false));
     foreach ($pleine['modules'] as &$module) {
         for ($n = 0; $n <= 99 && $manque > 0; $n++) {
             if (!isset($module['c'][(string)$n])) { $module['c'][(string)$n] = 1; $manque--; }
         }
     }
     unset($module);
-    egal(3000, compter_cles(json_decode(json_encode($pleine), false)), '3 000 clés sans époque');
+    egal(4000, compter_cles(json_decode(json_encode($pleine), false)), '4 000 clés sans époque');
     bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
     $avant = etat_en_base($id, 'defi-calcul');
     $r = $restaurer();
-    egal(409, $r['code'], 'l’époque ajoutée la ferait passer à 3 001 : refusée — ' . $r['texte']);
+    egal(409, $r['code'], 'l’époque ajoutée la ferait passer à 4 001 : refusée — ' . $r['texte']);
     vrai(str_contains((string)($r['json']['erreur'] ?? ''), 'trop volumineuse'), 'le message dit pourquoi');
     egal($avant, etat_en_base($id, 'defi-calcul'), 'rien n’a bougé');
 
-    // 4. Une version de 2 999 clés sans époque passe (3 000 avec elle), et l'élève la relit.
+    // 4. Une version de 3 999 clés sans époque passe (4 000 avec elle), et l'élève la relit.
     $pleine['modules'][array_key_first($pleine['modules'])]['c'] = array_slice($pleine['modules'][array_key_first($pleine['modules'])]['c'], 0, -1, true);
-    egal(2999, compter_cles(json_decode(json_encode($pleine), false)), '2 999 clés sans époque');
+    egal(3999, compter_cles(json_decode(json_encode($pleine), false)), '3 999 clés sans époque');
     bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($pleine), $id]);
     $r = $restaurer();
-    egal(200, $r['code'], '2 999 + l’époque : restaurée — ' . $r['texte']);
-    egal(3000, compter_cles(json_decode(etat_en_base($id, 'defi-calcul')['ligne']['donnees'], false)), '3 000 clés en base');
+    egal(200, $r['code'], '3 999 + l’époque : restaurée — ' . $r['texte']);
+    egal(4000, compter_cles(json_decode(etat_en_base($id, 'defi-calcul')['ligne']['donnees'], false)), '4 000 clés en base');
 
     // 5. Une version d'aujourd'hui (15) se restaure toujours.
     bd_test()->prepare("UPDATE progressions SET donnees_avant = ? WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([json_encode($reference), $id]);

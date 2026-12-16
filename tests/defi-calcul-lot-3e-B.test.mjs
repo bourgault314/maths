@@ -68,7 +68,7 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
     ["Fractions et diviseurs", "Puissances", "Notation scientifique", "Racines et équations", "Calcul littéral", "Pourcentages et ratios"]);
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"],
     ["E1-4", "E3-1", "E1-6", "E1-5"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"], ["P4-4", "P5-1", "P8-1"]]); // (ajouts de la 3e : une étoile neuve dans chacune des trois dernières lignes ; « produit nul » avant « 𝑥² = a »)
-  assert.deepEqual(CORE.ORDRE.slice(-48, -32) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */.filter(c => ETOILES.includes(c)), ["F15-3", "C2-5", "E1-4", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1"]);
+  assert.deepEqual(CORE.ORDRE.slice(-56, -40) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */.filter(c => ETOILES.includes(c)), ["F15-3", "C2-5", "E1-4", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1"]);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -96,11 +96,11 @@ test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {
