@@ -45,7 +45,7 @@ test("le serveur : plus de coupure dans le filtre, des plafonds par appli, un re
   assert.match(progression, /const PROGRESSION_CLES_MAX = 2000;\nconst PROGRESSION_OCTETS_MAX = 40000;/, "les plafonds par défaut ne changent pas");
   const applis = lire("_serveur/public/lib/applis.php");
   const calcul = applis.slice(applis.indexOf("    'defi-calcul' => ["), applis.indexOf("    'automatismes' => ["));
-  assert.match(calcul, /'cles_max' => 3000,\n\s*'octets_max' => 100000,/, "Défi calcul : 3 000 clés, 100 000 octets (60 000 avant le lot « journal des étoiles »)");
+  assert.match(calcul, /'cles_max' => 4000,\n\s*'octets_max' => 100000,/, "Défi calcul : 4 000 clés (3 000 avant le lot B de la première), 100 000 octets (60 000 avant le lot « journal des étoiles »)");
   assert.equal((applis.match(/'cles_max' =>/g) || []).length, 1, "seul Défi calcul change de plafond");
   const api = lire("_serveur/public/api/parcours.php");
   assert.doesNotMatch(api, /TAILLE_MAX_PROGRESSION/, "plus de taille unique pour toutes les applis");

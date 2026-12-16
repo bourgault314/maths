@@ -2454,7 +2454,9 @@
     // palier 11, la première (lot « la première », 16/12/2026) : les
     // lignes « Suites » et « Second degré » ; les autres lignes viendront
     // dans leurs places réservées (V1, V2, T1, W1, P9).
-    "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"
+    "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
+    // (Lot « la première », partie B : la dérivation, l'exponentielle.)
+    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2596,7 +2598,10 @@
     // Fable) : « La première », spécialité ; deux lignes pour commencer.
     11: Object.freeze([
       Object.freeze(["Suites", Object.freeze(["S1-1", "S1-2", "S1-3", "S1-4"])]),
-      Object.freeze(["Second degré", Object.freeze(["Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"])])
+      Object.freeze(["Second degré", Object.freeze(["Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"])]),
+      // (Partie B, 16/12/2026.)
+      Object.freeze(["Dérivation", Object.freeze(["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6"])]),
+      Object.freeze(["Exponentielle", Object.freeze(["V2-1", "V2-2"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -2651,7 +2656,10 @@
     "F3-3": "D8-1", "M13-3": "D8-3", "D9-1": "D8-3",
     // Lot « la 6e complète » : les produits à connaître avant le produit de
     // deux décimaux.
-    "D12-1": "D10-2"
+    "D12-1": "D10-2",
+    // Lot « la première », partie B (Fable P2, P21) : « Dériver avec
+    // l'exponentielle » attend « Produit et quotient » (la règle du produit).
+    "V2-2": "V1-5"
   });
   // La ligne de chaque étoile : {etage, ligne (son rang dans l'étage, de 0),
   // nom}.
@@ -23583,7 +23591,15 @@
 
   // (Lot « ajouts de la 3e » : remontés ici.) Les morceaux d'un dessin « t3-pile » : un texte, un « ? » (caché),
   // une ligne, la pile.
-  const mT = (t, extra = {}) => Object.freeze(Object.assign({t: String(t)}, extra));
+  // (Lot « la première », B : dans un dessin, « e^(3𝑥 + 1) » s'écrit en
+  // petit, « e³ˣ⁺¹ », comme « eᵃ⁺ᵇ » — le texte d'un dessin n'a pas
+  // d'exposant à lui. Ce qui ne s'écrit pas en petit reste tel quel.)
+  const EN_PETIT = {"0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "𝑥": "ˣ", "+": "⁺", "−": "⁻", "-": "⁻"};
+  const exposantsEnPetit = t => String(t).replace(/e\^\(([^()]*)\)/gu, (tout, x) => {
+    const c = [...x.replace(/[\s\u00a0\u202f]/g, "")];
+    return c.every(k => EN_PETIT[k]) ? `e${c.map(k => EN_PETIT[k]).join("")}` : tout;
+  });
+  const mT = (t, extra = {}) => Object.freeze(Object.assign({t: exposantsEnPetit(t)}, extra));
   const mC = (vu, cache, extra = {}) => Object.freeze(Object.assign({t: "?", vu: String(vu), cache}, extra));
   const bL = (morceaux, ton = "fort") => Object.freeze({ligne: Object.freeze(morceaux.map(m => (typeof m === "string" ? mT(m) : m))), ton});
   const t3bPile = blocs => Object.freeze({outil: "t3-pile", blocs: Object.freeze(blocs.filter(Boolean))});
@@ -31286,6 +31302,742 @@
     bilan: "(𝑥 + 3)² = 𝑥² + 6𝑥 + 9 ; il me faut 5, pas 9 : 𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4. Le sommet de a(𝑥 − α)² + β est (α ; β) : dans (𝑥 + 3)², α = −3."
   })];
 
+  // ============================================ lot « la première », partie B (16/12/2026) : Dérivation, Exponentielle
+  //
+  // Les deux lignes suivantes de « La première », dans leurs places
+  // réservées au lot A (V1 six, V2 deux) : pas de montée de version, aucun
+  // mot neuf au journal (« f », « ′ », « pente », « tangente », « en »,
+  // « e » y sont déjà). Conception : partie B du document du 15/12, lignes
+  // 3 et 4, corrigée par Fable (P1, P2, P3, P6, P10, P17, P18, P19 ; P1 :
+  // « Les règles de l'exponentielle » et « Équations avec e » réunies en
+  // une étoile — la première a 24 étoiles).
+  //  - V1-1 Taux de variation          f(𝑥) = 𝑥² ; de 1 à 3, pente = □
+  //  - V1-2 Dériver les fonctions usuelles  (3𝑥⁵)′ = □𝑥^□ ; (5/𝑥)′ = □/𝑥²
+  //  - V1-3 Dériver un polynôme        (2𝑥³ − 5𝑥² + 4𝑥 − 1)′ = □𝑥² □𝑥 □
+  //  - V1-4 Nombre dérivé              f(𝑥) = 𝑥² − 3𝑥 ; f ′(4) = □
+  //  - V1-5 Produit et quotient        (3/(2𝑥 + 1))′ = □/(2𝑥 + 1)²
+  //  - V1-6 Équation de la tangente    f(𝑥) = 𝑥², en 3 : 𝑦 = □𝑥 □
+  //  - V2-1 L'exponentielle : les règles    e⁻³ × e⁵ = e^□ ; e^(𝑥 + 1) = e^(3𝑥 − 7) ; 𝑥 = □
+  //  - V2-2 Dériver avec l'exponentielle    (5e^(2𝑥))′ = □e^(2𝑥)
+  // L'écriture « e^(2𝑥) » : l'exposant qui a une lettre, dessiné en haut et
+  // en petit par la page (noeudsCalcul) ; un exposant en chiffres s'écrit
+  // en exposant (« e⁻³ »). La dérivée d'une expression : « (…)′ ».
+
+  // ------------------------------------------------- les écritures
+  const vdPuis = d => (d === 0 ? "" : d === 1 ? X : `${X}${t3Sup(d)}`);
+  // Un polynôme, ses termes du plus haut degré au plus bas : [[k, d], …].
+  const vdPoly = termes => t3bPoly(termes.map(([k, d]) => [k, vdPuis(d)]));
+  const vdPrime = t => `(${t})′`;
+  const vdE = t => `e^(${t})`;
+  // (La clé : « ′ » et « e » en lettres, « f ′(4) » ne ressemble pas à « f(4) ».)
+  const vdCleTexte = texte => prCleTexte(texte).replace(/′/g, "Pr");
+  const vdCalcul = (module, niveau, forme, texte, reponse, px, donnees, cases, ecrite) => {
+    const c = s2Calcul(module, niveau, forme, texte, reponse, px, donnees, cases, ecrite);
+    return Object.freeze(Object.assign({}, c, {cle: s2Cle(module, niveau, vdCleTexte(texte))}));
+  };
+  function prV(niveau, forme, texte, reponse, px, donnees, cases = null, ecrite = "") {
+    return vdCalcul("V1", niveau, forme, texte, reponse, px, donnees, cases, ecrite);
+  }
+  function prE(niveau, forme, texte, reponse, px, donnees, cases = null, ecrite = "") {
+    return vdCalcul("V2", niveau, forme, texte, reponse, px, donnees, cases, ecrite);
+  }
+  const vdPgcd = (a, b) => (b ? vdPgcd(b, a % b) : Math.abs(a));
+  // Une fraction irréductible, le signe en haut : [n, d].
+  const vdFrac = (n, d) => { const g = vdPgcd(n, d) || 1; const s = d < 0 ? -1 : 1; return [s * n / g, s * d / g]; };
+  const vdFracEcrite = ([n, d]) => `${n < 0 ? "−" : ""}${Math.abs(n)}/${d}`;
+  // Un nombre dans une ligne de calcul : « (−3) » s'il est négatif.
+  const P_ = t3bP;
+
+  // ------------------------------------------------- V1-1 : taux de variation
+  // Trois sortes (Fable P10 ; la pente de deux points est en seconde, G1-4) :
+  // k𝑥² (le taux de 𝑥² de a à b est a + b) ; 𝑥³ ou 𝑥² + k𝑥 ; k/𝑥, la
+  // réponse en fraction (−1/6, pas −0,1666… : la case dit « □/□ » pour
+  // toute la sorte). « pente » : le taux de variation, c'est la pente de la
+  // sécante — la leçon le dit. L'aide : f(b), puis f(a), puis la
+  // différence divisée par l'écart.
+  function vdTxCalcul(forme, {k = 1, c = 0, cube = false, a, b, modele = forme}) {
+    const inv = forme === "tx-inv";
+    const fx = x => (inv ? k / x : cube ? x ** 3 : forme === "tx-somme" ? x * x + c * x : k * x * x);
+    const expr = inv ? `${f(k)}/${X}` : cube ? `${X}³` : forme === "tx-somme" ? vdPoly([[1, 2], [c, 1]]) : vdPoly([[k, 2]]);
+    const texte = `f(${X}) = ${expr} ; de ${f(a)} à ${f(b)}, pente = ${inv ? FRACTION_A_CASES : CASE}`;
+    const ecart = b - a;
+    if (inv) {
+      const rep = vdFrac(-k, a * b);
+      const haut = vdFrac(k * (a - b), a * b);
+      const blocs = [bL([`Le taux : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
+        bF([mT(`f(${f(b)}) − f(${f(a)}) = ${f(k)} ÷ ${P_(b)} − ${f(k)} ÷ ${P_(a)} = `), scK(vdFracEcrite(haut), 0)], "bleu"),
+        bF([mT(`Puis ÷ ${f(ecart)} : `), scK(vdFracEcrite(rep), 1)], "bleu"),
+        bL(["Les fractions : même dénominateur d’abord."], "controle")];
+      const phrase = fr(`Regarde : f(${f(b)}) − f(${f(a)}) = ${vdFracEcrite(haut)}, puis ÷ ${f(ecart)} : ${vdFracEcrite(rep)}.`);
+      return prV(1, forme, texte, rep[0] / rep[1], {k, a, b, haut, rep, image: t3bPile(blocs), phrase,
+        etapes: [[`${f(k)} × ${P_(a)} − ${f(k)} × ${P_(b)} = ?`, k * (a - b)], [`${P_(a)} × ${P_(b)} = ?`, a * b]], consigne: `f(${f(b)}) − f(${f(a)})`},
+      {modele, sansEcart: -999, inverse: rep[1] !== Math.abs(rep[0]) ? rep[1] / rep[0] : -999, rare: 0}, null, vdFracEcrite(rep));
+    }
+    const fa = fx(a), fb = fx(b);
+    const taux = (fb - fa) / ecart;
+    const blocs = [bL([`Le taux : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
+      bL([`f(${f(b)}) = ${f(fb)} ; f(${f(a)}) = ${f(fa)}`], "gris"),
+      bL([mT(`(${f(fb)} − ${P_(fa)}) ÷ ${f(ecart)} = `), scK(f(taux), 0)], "bleu"),
+      bL([ecart === 1 ? "Un écart de 1 : la différence suffit." : `Je divise par l’écart, ${f(ecart)}.`], "controle")];
+    const phrase = fr(`Regarde : f(${f(b)}) = ${f(fb)}, f(${f(a)}) = ${f(fa)}. (${f(fb)} − ${P_(fa)}) ÷ ${f(ecart)} = ${f(taux)}.`);
+    return prV(1, forme, texte, taux, {k, c, cube, a, b, fa, fb, image: t3bPile(blocs), phrase,
+      etapes: [[`f(${f(b)}) = ?`, fb], [`f(${f(a)}) = ?`, fa], [`${f(fb)} − ${P_(fa)} = ?`, fb - fa]], consigne: `f(${f(b)}) − f(${f(a)})`},
+    {modele, sansEcart: ecart !== 1 && fb - fa !== taux ? fb - fa : -999, rare: 0});
+  }
+  function vdTxVivier() {
+    const v = {"tx-carre": [], "tx-somme": [], "tx-inv": []};
+    const pousse = c => {
+      const r = c.reponse;
+      if (r === 0 || Math.abs(r) === 1 || !Number.isFinite(r)) return;
+      if (c.forme !== "tx-inv" && (!Number.isInteger(r) || Math.abs(r) > 60 || Math.abs(c.px.fa) > 130 || Math.abs(c.px.fb) > 130)) return;
+      // (La pente n'est ni f(a) ni f(b), écrits dans l'aide ; k/𝑥 : le
+      // dénominateur de la réponse ne se lit pas dans l'énoncé.)
+      if (c.forme !== "tx-inv" && (r === c.px.fa || r === c.px.fb)) return;
+      if (c.forme === "tx-inv" && [c.px.k, Math.abs(c.px.a), Math.abs(c.px.b)].includes(c.px.rep[1])) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    entre(-4, 5).forEach(a => entre(a + 1, Math.min(a + 4, 6)).forEach(b => {
+      [1, 2, 3, -1].forEach(k => { if (k === 1 || (a + b + k + 20) % 3 === 0) pousse(vdTxCalcul("tx-carre", {k, a, b, modele: k === 1 ? `${X}²` : `k${X}²`})); });
+      if (a >= -3 && b <= 5) pousse(vdTxCalcul("tx-somme", {cube: true, a, b, modele: `${X}³`}));
+      [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].forEach(c => { if ((a + b + c + 20) % 2 === 0) pousse(vdTxCalcul("tx-somme", {c, a, b, modele: `${X}² + k${X}`})); });
+    }));
+    // k/𝑥 : de a à b, du même signe (la fonction inverse n'existe pas en 0).
+    [1, 2, 3, 4, 6].forEach(k => entre(1, 6).forEach(a => entre(a + 1, 6).forEach(b => {
+      if (a * b > 30) return;
+      const [n, d] = vdFrac(-k, a * b);
+      if (d === 1 || Math.abs(n) >= d) return;
+      pousse(vdTxCalcul("tx-inv", {k, a, b, modele: "k/𝑥"}));
+      if ((a + b + k) % 3 === 0) pousse(vdTxCalcul("tx-inv", {k, a: -b, b: -a, modele: "k/𝑥"}));
+    })));
+    return mcVivier(v, 150, 601, [`f(${X})=${X}²;de1à3,pente=□`, `f(${X})=${X}³;de0à2,pente=□`, `f(${X})=1/${X};de2à3,pente=□/□`, `f(${X})=${X}²+3${X};de1à2,pente=□`]);
+  }
+
+  // ------------------------------------------------- V1-2 : dériver les fonctions usuelles
+  // Trois sortes et un rare (Fable P6) : 𝑥ⁿ (l'exposant descend : 𝑥⁵ →
+  // 5𝑥⁴) ; k𝑥ⁿ (3𝑥⁴ → 12𝑥³, k négatif aussi) ; une puissance en bas,
+  // k/𝑥 ou k/𝑥² (5/𝑥 → −5/𝑥² ; 3/𝑥² → −6/𝑥³) ; rare, k√𝑥 (6√𝑥 → 3/√𝑥),
+  // le nombre devant change toujours. L'aide : l'exposant descend devant
+  // (multiplié par le nombre), puis l'exposant perd 1.
+  function vdUsCalcul(forme, {k = 1, n, modele = forme}) {
+    if (forme === "us-bas") {
+      // k/𝑥ⁿ = k𝑥⁻ⁿ → −nk𝑥⁻ⁿ⁻¹ = −nk/𝑥ⁿ⁺¹.
+      const r = -n * k;
+      const texte = `${vdPrime(`${f(k)}/${vdPuis(n)}`)} = ${CASE}/${vdPuis(n + 1)}`;
+      const blocs = [bL([`${f(k)} ÷ ${vdPuis(n)}, c’est ${f(k)}${X}${s2Exp(-n)} : l’exposant ${f(-n)} descend.`], "vert"),
+        bL([mT(`${f(-n)} × ${f(k)} = `), scK(f(r), 0)], "bleu"),
+        bL([`Puis ${f(-n)} − 1 = ${f(-n - 1)} : ${vdPuis(n + 1)} en bas.`], "gris"),
+        bL(["En bas, la dérivée est négative : le signe −."], "controle")];
+      const phrase = fr(`Regarde : ${f(k)} ÷ ${vdPuis(n)} = ${f(k)}${X}${s2Exp(-n)}. L’exposant descend : ${f(-n)} × ${f(k)} = ${f(r)}, et ${X}${s2Exp(-n - 1)} s’écrit 1 ÷ ${vdPuis(n + 1)}.`);
+      return prV(2, forme, texte, r, {k, n, image: t3bPile(blocs), phrase, etapes: [[`${f(-n)} × ${f(k)} = ?`, r]], consigne: `${f(k)}${X}${s2Exp(-n)}`},
+        {modele, sansSigne: -r, rare: 0});
+    }
+    if (forme === "us-racine") {
+      // k√𝑥 → k/(2√𝑥).
+      const r = k / 2;
+      const texte = `${vdPrime(`${f(k)}√${X}`)} = ${CASE}/√${X}`;
+      const blocs = [bL([`√${X} donne 1 ÷ (2√${X}) : ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}).`], "vert"),
+        bL([mT(`${f(k)} ÷ 2 = `), scK(f(r), 0)], "bleu"),
+        bL(["Le 2 d’en bas divise le nombre devant."], "controle")];
+      const phrase = fr(`Regarde : la dérivée de √${X} est 1 ÷ (2√${X}). ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}), et ${f(k)} ÷ 2 = ${f(r)}.`);
+      return prV(2, forme, texte, r, {k, image: t3bPile(blocs), phrase, etapes: [[`${f(k)} ÷ 2 = ?`, r]], consigne: `√${X} → 1 ÷ (2√${X})`},
+        {modele, sansDemi: k, rare: 1});
+    }
+    // us-puis (𝑥ⁿ), us-k (k𝑥ⁿ) : k𝑥ⁿ → nk𝑥ⁿ⁻¹.
+    const r = n * k;
+    const texte = `${vdPrime(vdPoly([[k, n]]))} = ${CASE}${X}${PX_CASE_EXP}`;
+    const blocs = [bL([k === 1 ? `L’exposant ${f(n)} descend devant.` : `L’exposant ${f(n)} descend devant, il multiplie ${f(k)}.`], "vert"),
+      bL([mT(k === 1 ? "Devant : " : `${f(n)} × ${P_(k)} = `), scK(f(r), 0)], "bleu"),
+      bL([mT(`L’exposant : ${f(n)} − 1 = `), scK(f(n - 1), 1)], "bleu"),
+      bL(["Puis l’exposant perd 1."], "controle")];
+    const phrase = fr(`Regarde : l’exposant ${f(n)} descend devant${k === 1 ? "" : `, ${f(n)} × ${P_(k)} = ${f(r)}`}, puis il perd 1 : ${f(r)}${X}${s2Exp(n - 1)}.`);
+    return prV(2, forme, texte, [r, n - 1], {k, n, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
+      etapes: [[`${f(n)} × ${P_(k)} = ?`, r], [`${f(n)} − 1 = ?`, n - 1]], consigne: `${f(n)} × ${P_(k)}`},
+    {modele, garde: Object.freeze([k, n]), rare: 0},
+    {noms: ["le nombre devant", "l’exposant"], ordre: "fixe", modele: `${CASE}${X}${PX_CASE_EXP}`});
+  }
+  function vdUsVivier() {
+    const v = {"us-puis": [], "us-k": [], "us-bas": [], "us-racine": []};
+    const pousse = c => {
+      const reps = Array.isArray(c.reponse) ? c.reponse : [c.reponse];
+      if (reps.some(r => r === 0 || !Number.isInteger(r) || Math.abs(r) > 60)) return;
+      // (k/𝑥 : la réponse, −k, a le nombre de l'énoncé — le signe est ce qui s'apprend.)
+      if (t3bPropre(c, {permis: c.forme === "us-puis" || (c.forme === "us-bas" && c.px.n === 1)})) v[c.forme].push(c);
+    };
+    entre(3, 25).forEach(n => pousse(vdUsCalcul("us-puis", {n, modele: `${X}ⁿ`})));
+    // (k n'est jamais l'exposant de la réponse : 3𝑥⁴ → 12𝑥³ écrirait le 3.)
+    [-5, -4, -3, -2, 2, 3, 4, 5, 6, 7].forEach(k => entre(3, 7).forEach(n => { if (Math.abs(k) !== n - 1) pousse(vdUsCalcul("us-k", {k, n, modele: k < 0 ? "k négatif" : "k positif"})); }));
+    [2, 3, 4, 5, 6, 7, 8, -2, -3, -5].forEach(k => [1, 2].forEach(n => pousse(vdUsCalcul("us-bas", {k, n, modele: n === 1 ? `k/${X}` : `k/${X}²`}))));
+    [4, 6, 8, 10, 12, 14, 16, 18, 20].forEach(k => pousse(vdUsCalcul("us-racine", {k, modele: `k√${X}`})));
+    return mcVivier(v, 150, 611, [`(${X}⁵)′=□${X}^□`, `(3${X}⁵)′=□${X}^□`, `(5/${X})′=□/${X}²`, `(6√${X})′=□/√${X}`]);
+  }
+
+  // ------------------------------------------------- V1-3 : dériver un polynôme
+  // Trois sortes et un rare (Fable P19) : le degré 2 (−𝑥² + 6𝑥 − 2 → −2𝑥
+  // + 6, deux cases) ; le degré 3 complet ; le degré 3 avec un trou (𝑥³ −
+  // 4𝑥 → 3𝑥² + 0𝑥 − 4 : trois cases même quand un coefficient vaut 0, sinon
+  // le nombre de cases dirait lequel manque) ; rare, 𝑥³/3 (𝑥³/3 − 2𝑥² + 5𝑥
+  // → 𝑥² − 4𝑥 + 5). Le nombre devant 𝑥 se recopie (b𝑥 donne b) : c'est la
+  // leçon, une exception déclarée (règle 16), comme le sommet en Q1-5.
+  // L'aide : une ligne par morceau, le résultat de chaque morceau caché.
+  function vdPoCalcul(forme, {a3 = 0, a2, a1, a0, tiers = false, modele = forme}) {
+    // f = a3𝑥³ + a2𝑥² + a1𝑥 + a0 (a3 = 1 et tiers : 𝑥³/3).
+    const deg3 = a3 !== 0;
+    const ecritF = tiers ? `${X}³/3${vdPoly([[a2, 2], [a1, 1], [a0, 0]]).replace(/^(?!−)/, " + ").replace(/^−/, " − ")}` : vdPoly([[a3, 3], [a2, 2], [a1, 1], [a0, 0]]);
+    const d2 = tiers ? 1 : 3 * a3, d1 = 2 * a2, d0 = a1;
+    const reps = deg3 ? [d2, d1, d0] : [d1, d0];
+    const texte = `${vdPrime(ecritF)} = ${deg3 ? `${CASE}${X}² ${CASE}${X} ${CASE}` : `${CASE}${X} ${CASE}`}`;
+    // Chaque morceau : [ce que dit l'aide, la ligne de J'écris, sa valeur].
+    const morceaux = [];
+    if (deg3) morceaux.push(tiers ? [`${X}³ ÷ 3 : devant ${X}², 3 ÷ 3 = `, "3 ÷ 3 = ?", d2] : [`${vdPoly([[a3, 3]])} : 3 × ${P_(a3)} = `, `3 × ${P_(a3)} = ?`, d2]);
+    morceaux.push(a2 ? [`${vdPoly([[a2, 2]])} : 2 × ${P_(a2)} = `, `2 × ${P_(a2)} = ?`, d1] : [`Pas de ${X}² : devant ${X}, `, "2 × 0 = ?", 0]);
+    morceaux.push(a1 ? [`${vdPoly([[a1, 1]])} donne `, `1 × ${P_(a1)} = ?`, d0] : [`Pas de ${X} : le nombre seul, `, "1 × 0 = ?", 0]);
+    const blocs = [bL(["Un morceau à la fois : l’exposant descend devant, il perd 1."], "vert"),
+      ...morceaux.map(([t, , v], i) => bL([mT(t), scK(f(v), i)], "bleu")),
+      bL([a0 ? `${f(a0)} seul donne 0.` : "Un nombre seul donne 0."], "controle")];
+    const ecritRep = deg3 ? vdPoly([[d2, 2], [d1, 1], [d0, 0]]) : vdPoly([[d1, 1], [d0, 0]]);
+    const phrase = fr(`Regarde : un morceau à la fois, l’exposant descend devant et perd 1 ; un nombre seul donne 0. La dérivée : ${ecritRep}.`);
+    const etapes = morceaux.map(([, t, v]) => [t, v]);
+    return prV(3, forme, texte, reps, {a3, a2, a1, a0, tiers, image: t3bPile(blocs), phrase, casesCache: Object.freeze(reps.map((_, i) => i)),
+      etapes, consigne: ecritF},
+    {modele, sansDescendre: deg3 ? Object.freeze([a3, a2, a1]) : Object.freeze([a2, a1]), rare: tiers ? 1 : 0},
+    {noms: deg3 ? [`le nombre devant ${X}²`, `le nombre devant ${X}`, "le nombre seul"] : [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: deg3 ? `${CASE}${X}² ${CASE}${X} ${CASE}` : `${CASE}${X} ${CASE}`});
+  }
+  function vdPoVivier() {
+    const v = {"po-deux": [], "po-trois": [], "po-trou": [], "po-tiers": []};
+    // (Le nombre seul de la réponse est souvent le nombre devant 𝑥 : permis.
+    // Les autres cases ne recopient aucun coefficient.)
+    const pousse = c => {
+      const coefs = [c.px.a3, c.px.a2, c.px.a1, c.px.a0].filter(x => x !== undefined).map(Math.abs).filter(x => x > 1);
+      if (c.reponse.slice(0, -1).some(r => coefs.includes(Math.abs(r)))) return;
+      if (t3bPropre(c, {permis: true})) v[c.forme].push(c);
+    };
+    [-3, -2, -1, 1, 2, 3, 4, 5].forEach(a2 => entre(-9, 9).forEach(a1 => [-7, -2, 3, 5, 8].forEach(a0 => {
+      if (!a1 || (a2 + a1 + a0 + 30) % 3) return;
+      pousse(vdPoCalcul("po-deux", {a2, a1, a0, modele: a2 < 0 ? "a négatif" : "a positif"}));
+    })));
+    [-2, -1, 1, 2, 3, 4].forEach(a3 => [-5, -4, -3, -2, -1, 1, 2, 3, 4].forEach(a2 => entre(-9, 9).forEach(a1 => {
+      if (!a1 || (a3 + a2 + a1 + 30) % 4) return;
+      pousse(vdPoCalcul("po-trois", {a3, a2, a1, a0: (a1 + a2 + 11) % 7 - 3, modele: "le degré 3"}));
+    })));
+    [-2, -1, 1, 2, 3, 4].forEach(a3 => entre(-9, 9).forEach(k => {
+      if (!k) return;
+      pousse(vdPoCalcul("po-trou", {a3, a2: 0, a1: k, a0: (k + 8) % 5, modele: `pas de ${X}²`}));
+      if (Math.abs(k) <= 5) pousse(vdPoCalcul("po-trou", {a3, a2: k, a1: 0, a0: (k + 9) % 4 - 1, modele: `pas de ${X}`}));
+    }));
+    [-4, -3, -2, -1, 1, 2, 3].forEach(a2 => [-5, -3, -1, 2, 4, 6].forEach(a1 => pousse(vdPoCalcul("po-tiers", {a3: 1, a2, a1, a0: 0, tiers: true, modele: `${X}³/3`}))));
+    return mcVivier(v, 150, 621, [`(−${X}²+6${X}−5)′=□${X}□`, `(2${X}³−5${X}²+4${X}−1)′=□${X}²□${X}□`, `(${X}³−4${X})′=□${X}²□${X}□`, `(${X}³/3−2${X}²+5${X})′=□${X}²□${X}□`]);
+  }
+
+  // ------------------------------------------------- V1-4 : nombre dérivé
+  // Trois sortes (Fable P17) : un polynôme (𝑥² − 3𝑥 : f ′(4) = 5) ; une
+  // puissance (𝑥³ : f ′(−2) = 12) ; k/𝑥 ou k√𝑥, la réponse en fraction,
+  // toujours « □/□ » dans la sorte (1/𝑥 : f ′(2) = −1/4 ; 2√𝑥 : f ′(9) =
+  // 1/3). L'aide : 1. je dérive, 2. je remplace ; « pas f(4) ».
+  function vdNdCalcul(forme, {coefs = null, k = 1, n = 3, racine = false, a, modele = forme}) {
+    if (forme === "nd-frac") {
+      // k/𝑥 → −k/a² ; k√𝑥 → k/(2√a), a un carré.
+      const s = Math.round(Math.sqrt(a));
+      const rep = racine ? vdFrac(k, 2 * s) : vdFrac(-k, a * a);
+      const expr = racine ? `${k === 1 ? "" : f(k)}√${X}` : `${f(k)}/${X}`;
+      const derivee = racine ? `${f(k)} ÷ (2√${X})` : `−${f(k)} ÷ ${X}²`;
+      const texte = `f(${X}) = ${expr} ; f ′(${f(a)}) = ${FRACTION_A_CASES}`;
+      const blocs = [bL([`1. Je dérive : f ′(${X}) = ${derivee}.`], "vert"),
+        bL([`2. Je remplace ${X} par ${f(a)}${racine ? ` : √${f(a)} = ${s}` : ""}.`], "gris"),
+        bF([mT(racine ? `${f(k)} ÷ (2 × ${s}) = ` : `−${f(k)} ÷ ${P_(a)}² = `), scK(vdFracEcrite(rep), 0)], "bleu"),
+        bL([`f ′(${f(a)}), pas f(${f(a)}) : la dérivée d’abord.`], "controle")];
+      const phrase = fr(`Regarde : f ′(${X}) = ${derivee}, donc f ′(${f(a)}) = ${racine ? `${f(k)} ÷ ${2 * s}` : `−${f(k)} ÷ ${a * a}`} = ${vdFracEcrite(rep)}.`);
+      return prV(4, forme, texte, rep[0] / rep[1], {k, a, racine, rep, image: t3bPile(blocs), phrase,
+        etapes: racine ? [[`√${f(a)} = ?`, s], [`2 × ${s} = ?`, 2 * s]] : [[`${f(a)}² = ?`, a * a]], consigne: derivee},
+      {modele, valeurF: -999, rare: 0}, null, vdFracEcrite(rep));
+    }
+    // nd-poly : coefs [[k, d], …] ; nd-puis : k𝑥ⁿ.
+    const termes = forme === "nd-puis" ? [[k, n]] : coefs;
+    const fp = termes.filter(([, d]) => d > 0).map(([c, d]) => [c * d, d - 1]);
+    const valeur = (ts, x) => ts.reduce((s, [c, d]) => s + c * x ** d, 0);
+    const r = valeur(fp, a);
+    const fa = valeur(termes, a);
+    const texte = `f(${X}) = ${vdPoly(termes)} ; f ′(${f(a)}) = ${CASE}`;
+    const ecritFp = vdPoly(fp);
+    // « 2 × 4 − 3 », « 3 × (−2)² » : chaque terme, 𝑥 remplacé.
+    const remplace = fp.filter(([c]) => c).map(([c, d], i) => {
+      const corps = d === 0 ? f(Math.abs(c)) : `${Math.abs(c) === 1 ? "" : `${f(Math.abs(c))} × `}${P_(a)}${d > 1 ? t3Sup(d) : ""}`;
+      return i === 0 ? `${c < 0 ? "−" : ""}${corps}` : ` ${c < 0 ? "−" : "+"} ${corps}`;
+    }).join("");
+    const blocs = [bL([`1. Je dérive : f ′(${X}) = ${ecritFp}.`], "vert"),
+      bL([`2. Je remplace ${X} par ${f(a)}.`], "gris"),
+      bL([mT(`${remplace} = `), scK(f(r), 0)], "bleu"),
+      bL([`f ′(${f(a)}), pas f(${f(a)}) : la dérivée d’abord.`], "controle")];
+    const phrase = fr(`Regarde : f ′(${X}) = ${ecritFp}, puis ${X} = ${f(a)} : ${remplace} = ${f(r)}.`);
+    return prV(4, forme, texte, r, {termes, a, fa, image: t3bPile(blocs), phrase, etapes: [[`f ′(${X}) = ${ecritFp} ; ${remplace} = ?`, r]], consigne: `f ′(${X}) = ${ecritFp}`},
+      {modele, valeurF: fa !== r ? fa : -999, rare: 0});
+  }
+  function vdNdVivier() {
+    const v = {"nd-poly": [], "nd-puis": [], "nd-frac": []};
+    const pousse = c => {
+      const r = c.reponse;
+      if (r === 0 || Math.abs(r) === 1 || Math.abs(r) > 80 || !Number.isFinite(r)) return;
+      if (c.forme === "nd-frac" ? Number.isInteger(r) : !Number.isInteger(r)) return;
+      // (Le dénominateur de la réponse ne se lit pas dans l'énoncé : √𝑥 en 4
+      // donnerait 1/4.)
+      if (c.forme === "nd-frac" && t3bNombres(c.texte).some(x => memeNombre(x, Number(String(c.ecrite).split("/")[1])))) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    [1, 2, -1, 3].forEach(a2 => entre(-6, 6).forEach(a1 => entre(-3, 5).forEach(a => {
+      if (!a1 || !a || (a2 + a1 + a + 20) % 2) return;
+      pousse(vdNdCalcul("nd-poly", {coefs: [[a2, 2], [a1, 1]], a, modele: "degré 2"}));
+    })));
+    [[1, 3], [2, 3], [-1, 3], [1, 4], [3, 2], [-2, 3]].forEach(([k, n]) => [-3, -2, -1, 1, 2, 3].forEach(a => {
+      if (n === 4 && Math.abs(a) > 2) return;
+      pousse(vdNdCalcul("nd-puis", {k, n, a, modele: "une puissance"}));
+    }));
+    [1, 2, 3, 4, 6].forEach(k => [2, 3, 4, 5, -2, -3].forEach(a => pousse(vdNdCalcul("nd-frac", {k, a, modele: `k/${X}`}))));
+    [1, 2, 3, 4, 5].forEach(k => [4, 9, 16, 25].forEach(a => pousse(vdNdCalcul("nd-frac", {k, a, racine: true, modele: `k√${X}`}))));
+    return mcVivier(v, 150, 631, [`f(${X})=${X}²−3${X};f′(4)=□`, `f(${X})=${X}³;f′(−2)=□`, `f(${X})=1/${X};f′(2)=□/□`, `f(${X})=2√${X};f′(9)=□/□`]);
+  }
+
+  // ------------------------------------------------- V1-5 : produit et quotient
+  // Quatre sortes (Fable P3) : k/(a𝑥 + b) (3/(2𝑥 + 1) → −6/(2𝑥 + 1)²) ;
+  // le quotient de deux affines ((𝑥 + 3)/(𝑥 − 1) → −4/(𝑥 − 1)²) ; le
+  // produit de deux affines ((2𝑥 − 1)(𝑥 + 4) → 4𝑥 + 7) ; (a𝑥 + b)ⁿ ((3𝑥 +
+  // 1)² → 6(3𝑥 + 1)). Une seule case en haut d'une fraction : le bas est
+  // écrit. L'aide : u, v, u′, v′, puis le haut, un calcul à la fois.
+  const vdAff = (a, b) => vdPoly([[a, 1], [b, 0]]);
+  function vdPqCalcul(forme, {k = 1, a, b, c = 0, d = 0, n = 2, modele = forme}) {
+    if (forme === "pq-inv") {
+      const r = -k * a;
+      const bas = `(${vdAff(a, b)})`;
+      const texte = `${vdPrime(`${f(k)}/${bas}`)} = ${CASE}/${bas}²`;
+      const blocs = [bL([`${f(k)} ÷ v avec v = ${vdAff(a, b)} : la dérivée est −${f(k)} × v′ ÷ v².`], "vert"),
+        bL([`v′ = ${f(a)}`], "gris"),
+        bL([mT(`−${f(k)} × ${P_(a)} = `), scK(f(r), 0)], "bleu"),
+        bL(["En haut : − le nombre × v′ ; en bas : v²."], "controle")];
+      const phrase = fr(`Regarde : v = ${vdAff(a, b)}, v′ = ${f(a)}. La dérivée de ${f(k)} ÷ v est −${f(k)} × v′ ÷ v² : en haut, −${f(k)} × ${P_(a)} = ${f(r)}.`);
+      return prV(5, forme, texte, r, {k, a, b, image: t3bPile(blocs), phrase, etapes: [[`v′ = ?`, a], [`−${f(k)} × ${P_(a)} = ?`, r]], consigne: `v = ${vdAff(a, b)}`},
+        {modele, sansSigne: -r, rare: 0});
+    }
+    if (forme === "pq-quot") {
+      // (a𝑥 + b)/(c𝑥 + d) → (ad − bc)/(c𝑥 + d)².
+      const r = a * d - b * c;
+      const bas = `(${vdAff(c, d)})`;
+      const texte = `${vdPrime(`(${vdAff(a, b)})/${bas}`)} = ${CASE}/${bas}²`;
+      const blocs = [bL([`u = ${vdAff(a, b)}, u′ = ${f(a)} ; v = ${vdAff(c, d)}, v′ = ${f(c)}.`], "vert"),
+        bL([`En haut : u′v − uv′ = ${f(a)}(${vdAff(c, d)}) − ${f(c)}(${vdAff(a, b)})`], "gris"),
+        bL([mT(`Les ${X} s’en vont : ${f(a)} × ${P_(d)} − ${P_(b)} × ${P_(c)} = `), scK(f(r), 0)], "bleu"),
+        bL(["u′v − uv′ : dans cet ordre, le signe compte."], "controle")];
+      const phrase = fr(`Regarde : en haut, u′v − uv′. Les ${X} s’en vont : ${f(a)} × ${P_(d)} − ${P_(b)} × ${P_(c)} = ${f(r)}.`);
+      return prV(5, forme, texte, r, {a, b, c, d, image: t3bPile(blocs), phrase,
+        etapes: [[`${f(a)} × ${P_(d)} = ?`, a * d], [`${P_(b)} × ${P_(c)} = ?`, b * c], [`${f(a * d)} − ${P_(b * c)} = ?`, r]], consigne: `u′v − uv′`},
+      {modele, sansSigne: -r, rare: 0});
+    }
+    if (forme === "pq-puis") {
+      // (a𝑥 + b)ⁿ → na(a𝑥 + b)ⁿ⁻¹.
+      const r = n * a;
+      const dedans = `(${vdAff(a, b)})`;
+      const texte = `${vdPrime(`${dedans}${t3Sup(n)}`)} = ${CASE}${dedans}${n - 1 > 1 ? t3Sup(n - 1) : ""}`;
+      const blocs = [bL([`L’exposant ${f(n)} descend ; puis × la dérivée de ce qui est dedans, ${f(a)}.`], "vert"),
+        bL([mT(`${f(n)} × ${P_(a)} = `), scK(f(r), 0)], "bleu"),
+        bL([`Pas seulement ${f(n)} : la parenthèse a sa dérivée.`], "controle")];
+      const phrase = fr(`Regarde : l’exposant ${f(n)} descend, et la dérivée de ${vdAff(a, b)} est ${f(a)} : ${f(n)} × ${P_(a)} = ${f(r)}.`);
+      return prV(5, forme, texte, r, {a, b, n, image: t3bPile(blocs), phrase, etapes: [[`${f(n)} × ${P_(a)} = ?`, r]], consigne: `${f(n)} × ${P_(a)}`},
+        {modele, oubliDedans: n !== r ? n : -999, rare: 0});
+    }
+    // pq-prod : (a𝑥 + b)(c𝑥 + d) → 2ac𝑥 + (ad + bc).
+    const reps = [2 * a * c, a * d + b * c];
+    const texte = `${vdPrime(`(${vdAff(a, b)})(${vdAff(c, d)})`)} = ${CASE}${X} ${CASE}`;
+    const blocs = [bL([`u = ${vdAff(a, b)}, u′ = ${f(a)} ; v = ${vdAff(c, d)}, v′ = ${f(c)}. u′v + uv′.`], "vert"),
+      bL([mT(`Les ${X} : ${f(a)} × ${P_(c)} + ${P_(a)} × ${P_(c)} = `), scK(f(reps[0]), 0)], "bleu"),
+      bL([mT(`Les nombres : ${f(a)} × ${P_(d)} + ${P_(b)} × ${P_(c)} = `), scK(f(reps[1]), 1)], "bleu"),
+      bL(["Deux produits, puis j’ajoute."], "controle")];
+    const phrase = fr(`Regarde : avec le produit, u′v + uv′ = ${f(a)}(${vdAff(c, d)}) + ${f(c)}(${vdAff(a, b)}) = ${vdPoly([[reps[0], 1], [reps[1], 0]])}.`);
+    return prV(5, forme, texte, reps, {a, b, c, d, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
+      etapes: [[`2 × ${f(a)} × ${P_(c)} = ?`, reps[0]], [`${f(a)} × ${P_(d)} + ${P_(b)} × ${P_(c)} = ?`, reps[1]]], consigne: "u′v + uv′"},
+    {modele, unSeul: Object.freeze([a * c, a * d]), rare: 0},
+    {noms: [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: `${CASE}${X} ${CASE}`});
+  }
+  function vdPqVivier() {
+    const v = {"pq-inv": [], "pq-quot": [], "pq-prod": [], "pq-puis": []};
+    // (Les parenthèses commencent par un 𝑥 positif, sans facteur commun :
+    // « (2𝑥 − 3) », jamais « (−2𝑥 − 3) » ni « (4𝑥 − 4) ».)
+    const affine = (a, b) => a > 0 && b !== 0 && vdPgcd(a, b) === 1;
+    const pousse = c => {
+      const reps = Array.isArray(c.reponse) ? c.reponse : [c.reponse];
+      if (reps.some(r => r === 0 || Math.abs(r) === 1 || Math.abs(r) > 60)) return;
+      const {a, b, c: cc = 1, d = 1} = c.px;
+      if (!affine(a, b) || (c.forme !== "pq-inv" && c.forme !== "pq-puis" && !affine(cc, d))) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    [1, 2, 3, 4, 5, -2, -3].forEach(k => [2, 3, 4, 5].forEach(a => [-5, -3, -1, 1, 2, 3].forEach(b => { if ((k + a + b + 20) % 2 === 0) pousse(vdPqCalcul("pq-inv", {k, a, b, modele: "k sur une affine"})); })));
+    [1, 2, 3].forEach(a => entre(-6, 6).forEach(b => [1, 2].forEach(c => entre(-6, 6).forEach(d => {
+      if (!b || !d || a * d === b * c || (a + b + c + d + 30) % 3) return;
+      pousse(vdPqCalcul("pq-quot", {a, b, c, d, modele: "deux affines"}));
+    }))));
+    [1, 2, 3].forEach(a => [-5, -3, -1, 1, 2, 4].forEach(b => [1, 2, 3].forEach(c => [-4, -2, -1, 1, 3, 5].forEach(d => {
+      if ((a + b + c + d + 30) % 2) return;
+      pousse(vdPqCalcul("pq-prod", {a, b, c, d, modele: "le produit"}));
+    }))));
+    [2, 3, 4, 5].forEach(a => [-4, -3, -1, 1, 2, 5].forEach(b => [2, 3].forEach(n => { pousse(vdPqCalcul("pq-puis", {a, b, n, modele: n === 2 ? "au carré" : "au cube"})); })));
+    return mcVivier(v, 150, 641, [`(3/(2${X}+1))′=□/(2${X}+1)²`, `((${X}+3)/(${X}−1))′=□/(${X}−1)²`, `((2${X}+1)/(${X}+2))′=□/(${X}+2)²`, `((3${X}+1)²)′=□(3${X}+1)`]);
+  }
+
+  // ------------------------------------------------- V1-6 : équation de la tangente
+  // Trois sortes (Fable P18) : f(a) et f ′(a) donnés (le nombre devant 𝑥
+  // est f ′(a) : c'est la leçon, la seconde case se calcule) ; k𝑥², 𝑥² + k
+  // ou 𝑥³ ; 1/𝑥 ou 𝑥² + b𝑥. Jamais une ordonnée à l'origine 0 (𝑦 = −4𝑥 + 0
+  // recopierait), le point a ≠ 0. L'aide : deux boîtes, le point puis la
+  // pente, puis 𝑦 = f ′(a)(𝑥 − a) + f(a) développé.
+  function vdTgCalcul(forme, {termes = null, inv = false, k = 1, fa = 0, fpa = 0, a, modele = forme}) {
+    let pente = fpa, ya = fa, expr = "";
+    if (forme !== "tg-donne") {
+      if (inv) { pente = -k / (a * a); ya = k / a; expr = `${f(k)}/${X}`; } else {
+        const fp = termes.filter(([, d]) => d > 0).map(([c, d]) => [c * d, d - 1]);
+        const valeur = (ts, x) => ts.reduce((s, [c, d]) => s + c * x ** d, 0);
+        pente = valeur(fp, a); ya = valeur(termes, a); expr = vdPoly(termes);
+      }
+    }
+    const p = ya - pente * a;
+    const debut = forme === "tg-donne" ? `f(${f(a)}) = ${f(fa)}, f ′(${f(a)}) = ${f(fpa)}` : `f(${X}) = ${expr}`;
+    // (f(a) et f ′(a) donnés : le point se lit déjà, pas de « en a ».)
+    const texte = forme === "tg-donne" ? `${debut} ; ${Y} = ${CASE}${X} ${CASE}` : `${debut} ; en ${f(a)} : ${Y} = ${CASE}${X} ${CASE}`;
+    const blocs = [bL([forme === "tg-donne" ? `Le point : (${f(a)} ; ${f(ya)}). La pente : f ′(${f(a)}).` : `Le point : f(${f(a)}) = ${f(ya)}. La pente : f ′(${f(a)}).`], "vert"),
+      bL([mT("La pente : "), scK(f(pente), 0)], "bleu"),
+      bL([`${Y} = pente × (${X} − ${P_(a)}) + ${P_(ya)}`], "gris"),
+      bL([mT(`Le nombre seul : ${f(ya)} − pente × ${P_(a)} = `), scK(f(p), 1)], "bleu"),
+      bL(["Je développe : le nombre seul n’est pas f(a)."], "controle")];
+    const phrase = fr(`Regarde : la pente f ′(${f(a)}) = ${f(pente)}, le point (${f(a)} ; ${f(ya)}). ${Y} = ${f(pente)}(${X} − ${P_(a)}) + ${P_(ya)} = ${vdPoly([[pente, 1], [p, 0]])}.`);
+    const etapes = [...(forme === "tg-donne" ? [] : [[`f(${f(a)}) = ?`, ya], [`f ′(${f(a)}) = ?`, pente]]), [`${P_(ya)} − ${P_(pente)} × ${P_(a)} = ?`, p]];
+    return prV(6, forme, texte, [pente, p], {a, ya, pente, p, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]), etapes, consigne: `(${f(a)} ; ${f(ya)})`},
+      {modele, nombreFa: Object.freeze([pente, ya]), rare: 0},
+      {noms: ["la pente", "le nombre seul"], ordre: "fixe", modele: `${CASE}${X} ${CASE}`});
+  }
+  function vdTgVivier() {
+    const v = {"tg-donne": [], "tg-carre": [], "tg-autre": []};
+    const pousse = c => {
+      const [m, p] = c.reponse;
+      if (!Number.isInteger(m) || !Number.isInteger(p) || p === 0 || m === 0 || Math.abs(m) > 30 || Math.abs(p) > 40) return;
+      // (Le nombre seul ne se lit nulle part : ni f(a), ni un nombre écrit.)
+      if (memeNombre(p, c.px.ya) || t3bNombres(c.texte).some(x => memeNombre(x, Math.abs(p)))) return;
+      if (t3bPropre(c, {permis: c.forme === "tg-donne"})) v[c.forme].push(c);
+    };
+    entre(-3, 4).forEach(a => entre(-6, 9).forEach(fa => [-4, -3, -2, 2, 3, 4, 5].forEach(fpa => {
+      if (!a || (a + fa + fpa + 30) % 3) return;
+      pousse(vdTgCalcul("tg-donne", {fa, fpa, a, modele: "f(a) et f ′(a)"}));
+    })));
+    [[[1, 2]], [[2, 2]], [[-1, 2]], [[3, 2]], [[1, 3]], [[-1, 3]]].forEach(termes => [-3, -2, -1, 1, 2, 3].forEach(a => pousse(vdTgCalcul("tg-carre", {termes, a, modele: "un seul terme"}))));
+    [-5, -3, -2, 2, 4, 6].forEach(k => [-2, -1, 1, 2, 3].forEach(a => pousse(vdTgCalcul("tg-carre", {termes: [[1, 2], [k, 0]], a, modele: `${X}² + k`}))));
+    // (Pas de 1/𝑥 : en ±1, la pente −1 se lit dans l'énoncé ; ailleurs
+    // elle n'est pas entière.)
+
+    [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].forEach(b => [-3, -2, -1, 1, 2, 3].forEach(a => pousse(vdTgCalcul("tg-autre", {termes: [[1, 2], [b, 1]], a, modele: "une autre fonction"}))));
+    return mcVivier(v, 150, 651, [`f(${X})=${X}²;en3:${Y}=□${X}□`, `f(2)=5,f′(2)=3;${Y}=□${X}□`, `f(${X})=${X}²−4${X};en3:${Y}=□${X}□`, `f(${X})=${X}²−3;en2:${Y}=□${X}□`]);
+  }
+
+  // ------------------------------------------------- V2-1 : l'exponentielle, les règles
+  // Fable P1 : une seule étoile, quatre sortes — produit et quotient avec des
+  // exposants négatifs (e⁻³ × e⁵ ; e² ÷ e⁻⁴) ; la puissance ((e⁻²)³) ; avec
+  // 𝑥, la case qui se calcule ((e^(𝑥 + 1))² = e^(□𝑥 □) ; e^(3𝑥) ÷ e^(𝑥 −
+  // 2)) ; le trou, une équation (e^(𝑥) × e³ = e¹⁰ ; e^(𝑥 + 1) = e^(3𝑥 −
+  // 5)). Les règles de la 3e et de la seconde, avec e. L'aide : la règle du
+  // calcul seule (jamais le calcul demandé écrit avec sa réponse), puis les
+  // exposants.
+  const EX_REGLES = Object.freeze({fois: "eᵃ × eᵇ = eᵃ⁺ᵇ", div: "eᵃ ÷ eᵇ = eᵃ⁻ᵇ", puiss: "(eᵃ)ⁿ = eⁿᵃ", egal: "eᵃ = eᵇ : a = b"});
+  const exCarte = utiles => [bL([Object.keys(EX_REGLES).filter(k => utiles.includes(k)).map(k => EX_REGLES[k]).join("  ·  ")], "orange")];
+  function exRgCalcul(forme, {x, y, op = "fois", a = 0, b = 0, c = 0, d = 0, n = 2, modele = forme}) {
+    if (forme === "rg-nombres") {
+      const e = op === "fois" ? x + y : x - y;
+      const texte = `e${s2Exp(x)} ${op === "fois" ? "×" : "÷"} e${s2Exp(y)} = e${PX_CASE_EXP}`;
+      const blocs = [...exCarte([op]),
+        bL([mT(`${op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`} = `), scK(f(e), 0)], "bleu"),
+        bL([op === "fois" ? "× : j’ajoute les exposants." : "÷ : je soustrais l’exposant du bas, avec son signe."], "controle")];
+      const phrase = fr(`Regarde : ${op === "fois" ? `j’ajoute les exposants, ${P_(x)} + ${P_(y)}` : `je soustrais les exposants, ${P_(x)} − ${P_(y)}`} = ${f(e)}, donc ${texte.replace(PX_CASE_EXP, s2Exp(e))}.`);
+      return prE(1, forme, texte, e, {x, y, op, image: t3bPile(blocs), phrase, etapes: [[`${op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`} = ?`, e]], consigne: op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`},
+        {modele, mauvaiseRegle: op === "fois" ? x * y : x + y, rare: 0});
+    }
+    if (forme === "rg-puiss") {
+      const e = x * n;
+      const texte = `(e${s2Exp(x)})${s2Exp(n)} = e${PX_CASE_EXP}`;
+      const blocs = [...exCarte(["puiss"]),
+        bL([mT(`${P_(x)} × ${P_(n)} = `), scK(f(e), 0)], "bleu"),
+        bL([`Pas ${P_(x)} + ${P_(n)} : on multiplie.`], "controle")];
+      const phrase = fr(`Regarde : la puissance d’une puissance, je multiplie les exposants : ${P_(x)} × ${P_(n)} = ${f(e)}, donc ${texte.replace(PX_CASE_EXP, s2Exp(e))}.`);
+      return prE(1, forme, texte, e, {x, n, image: t3bPile(blocs), phrase, etapes: [[`${P_(x)} × ${P_(n)} = ?`, e]], consigne: `${P_(x)} × ${P_(n)}`},
+        {modele, mauvaiseRegle: x + n, rare: 0});
+    }
+    if (forme === "rg-x") {
+      // e^(a𝑥 + b) op e^(c𝑥 + d) (op : fois, div) ou (e^(a𝑥 + b))ⁿ.
+      let A, B, gauche;
+      if (op === "puiss") { A = n * a; B = n * b; gauche = `(${vdE(vdAff(a, b))})${s2Exp(n)}`; } else {
+        A = op === "fois" ? a + c : a - c; B = op === "fois" ? b + d : b - d;
+        gauche = `${vdE(vdAff(a, b))} ${op === "fois" ? "×" : "÷"} ${vdE(vdAff(c, d))}`;
+      }
+      const texte = `${gauche} = ${vdE(`${CASE}${X} ${CASE}`)}`;
+      const calc = (p, q) => (op === "puiss" ? `${f(n)} × ${P_(p)}` : op === "fois" ? `${P_(p)} + ${P_(q)}` : `${P_(p)} − ${P_(q)}`);
+      const blocs = [...exCarte([op]),
+        bL([mT(`Les ${X} : ${calc(a, c)} = `), scK(f(A), 0)], "bleu"),
+        bL([mT(`Les nombres : ${calc(b, d)} = `), scK(f(B), 1)], "bleu"),
+        bL([op === "div" ? "÷ : toute la parenthèse du bas change de signe." : "Les 𝑥 avec les 𝑥, les nombres avec les nombres."], "controle")];
+      const phrase = fr(`Regarde : ${op === "puiss" ? "je multiplie l’exposant" : op === "fois" ? "j’ajoute les exposants" : "je soustrais les exposants"}. Les ${X} : ${calc(a, c)} = ${f(A)} ; les nombres : ${calc(b, d)} = ${f(B)}.`);
+      return prE(1, forme, texte, [A, B], {a, b, c, d, n, op, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
+        etapes: [[`${calc(a, c)} = ?`, A], [`${calc(b, d)} = ?`, B]], consigne: calc(a, c)},
+      {modele, mauvaiseRegle: op === "div" ? Object.freeze([A, b + d]) : op === "puiss" ? Object.freeze([A, b]) : Object.freeze([a * c, B]), rare: 0},
+      {noms: [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: vdE(`${CASE}${X} ${CASE}`)});
+    }
+    // rg-trou : e^(𝑥) × eᵇ = eᶜ (op fois) ou e^(a𝑥 + b) = e^(c𝑥 + d).
+    if (op === "fois") {
+      const sol = y - x;
+      const texte = `${vdE(X)} × e${s2Exp(x)} = e${s2Exp(y)} ; ${X} = ${CASE}`;
+      const blocs = [...exCarte(["fois"]),
+        bL([`${X} + ${P_(x)} = ${f(y)}`], "gris"),
+        bL([mT(`${X} = ${f(y)} − ${P_(x)} = `), scK(f(sol), 0)], "bleu"),
+        bL(["Mêmes e : les exposants sont égaux."], "controle")];
+      const phrase = fr(`Regarde : les exposants s’ajoutent, ${X} + ${P_(x)} = ${f(y)}, donc ${X} = ${f(y)} − ${P_(x)} = ${f(sol)}.`);
+      return prE(1, forme, texte, sol, {x, y, op, image: t3bPile(blocs), phrase, etapes: [[`${f(y)} − ${P_(x)} = ?`, sol]], consigne: `${X} + ${P_(x)} = ${f(y)}`},
+        {modele, mauvaiseRegle: y + x, rare: 0});
+    }
+    const sol = (d - b) / (a - c);
+    const texte = `${vdE(vdAff(a, b))} = ${vdE(vdAff(c, d))} ; ${X} = ${CASE}`;
+    const blocs = [...exCarte(["egal"]),
+      bL([`${vdAff(a, b)} = ${vdAff(c, d)}`], "gris"),
+      bL([mT(`${f(a - c)}${X} = ${f(d - b)} ; ${X} = `), scK(f(sol), 0)], "bleu"),
+      bL(["Mêmes e : les exposants sont égaux, puis l’équation."], "controle")];
+    const phrase = fr(`Regarde : mêmes e, les exposants sont égaux : ${vdAff(a, b)} = ${vdAff(c, d)}, ${vdPoly([[a - c, 1]])} = ${f(d - b)}, ${X} = ${f(sol)}.`);
+    return prE(1, forme, texte, sol, {a, b, c, d, op, image: t3bPile(blocs), phrase, etapes: [[`${f(d)} − ${P_(b)} = ?`, d - b], [`${f(d - b)} ÷ ${P_(a - c)} = ?`, sol]], consigne: `${vdAff(a, b)} = ${vdAff(c, d)}`},
+      {modele, mauvaiseRegle: (d + b) / (a - c) !== sol ? (d + b) / (a - c) : -999, rare: 0});
+  }
+  function exRgVivier() {
+    const v = {"rg-nombres": [], "rg-puiss": [], "rg-x": [], "rg-trou": []};
+    const pousse = c => {
+      const reps = Array.isArray(c.reponse) ? c.reponse : [c.reponse];
+      if (reps.some(r => r === 0 || !Number.isInteger(r) || Math.abs(r) > 30)) return;
+      if (!Array.isArray(c.reponse) && Math.abs(c.reponse) === 1) return;
+      // (Règle 8 : la mauvaise règle donne une autre réponse — 2 × 2 = 2 + 2.)
+      const faux = c.donnees && c.donnees.mauvaiseRegle;
+      if (Array.isArray(faux) && faux.every((x, i) => x === reps[i])) return;
+      // (Règle 16 : la réponse n'est pas un exposant écrit.)
+      if (s2Exposants(c.texte).some(x => reps.some(r => memeNombre(Math.abs(x), Math.abs(r))))) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    entre(-7, 8).forEach(x => entre(-7, 8).forEach(y => {
+      if (!x || !y || (x > 0 && y > 0)) return;
+      if ((x + y + 30) % 2 === 0) pousse(exRgCalcul("rg-nombres", {x, y, op: "fois", modele: "le produit"}));
+      else pousse(exRgCalcul("rg-nombres", {x, y, op: "div", modele: "le quotient"}));
+    }));
+    entre(-6, 6).forEach(x => [-4, -3, -2, 2, 3, 4].forEach(n => { if (x && Math.abs(x) !== 1 && (x < 0 || n < 0)) pousse(exRgCalcul("rg-puiss", {x, n, modele: "la puissance"})); }));
+    [1, 2, 3].forEach(a => entre(-5, 5).forEach(b => [1, 2, 3, -1].forEach(c => entre(-5, 5).forEach(d => {
+      if (!b || !d || (a + b + c + d + 40) % 5) return;
+      pousse(exRgCalcul("rg-x", {a, b, c, d, op: "fois", modele: "avec 𝑥"}));
+      if (a !== c) pousse(exRgCalcul("rg-x", {a: a + 2, b, c, d, op: "div", modele: "avec 𝑥"}));
+    }))));
+    [1, 2, 3].forEach(a => [-4, -3, -2, -1, 1, 2, 3].forEach(b => [2, 3].forEach(n => pousse(exRgCalcul("rg-x", {a, b, n, op: "puiss", modele: "avec 𝑥"})))));
+    entre(-6, 6).forEach(x => entre(-5, 12).forEach(y => { if (x && (x + y + 30) % 2 === 0) pousse(exRgCalcul("rg-trou", {x, y, op: "fois", modele: "un produit"})); }));
+    [1, 2, 3, 4].forEach(a => entre(-6, 6).forEach(b => [1, 2, 3, 5].forEach(c => entre(-7, 7).forEach(d => {
+      // (Un écart de 1 devant 𝑥 écrirait « 1𝑥 = … » : la réponse dans l'aide.)
+      if (Math.abs(a - c) < 2 || (d - b) % (a - c) || (a + b + c + d + 40) % 3) return;
+      pousse(exRgCalcul("rg-trou", {a, b, c, d, op: "egal", modele: "deux exposants"}));
+    }))));
+    return mcVivier(v, 150, 661, ["e⁻³×e⁵=e^□", "e²÷e⁻⁴=e^□", "(e⁻²)³=e^□", `e^(${X}+1)=e^(3${X}−7);${X}=□`, `e^(${X})×e³=e¹⁰;${X}=□`]);
+  }
+
+  // ------------------------------------------------- V2-2 : dériver avec l'exponentielle
+  // Trois sortes et un rare (Fable P2) : k e^(a𝑥) (5e^(2𝑥) → 10e^(2𝑥)) ;
+  // un exposant négatif (3e^(−2𝑥) → −6e^(−2𝑥)) ; (a𝑥 + b)e^(𝑥), le
+  // produit — une case, le nombre seul ((2𝑥 + 1)e^(𝑥) → (2𝑥 + 3)e^(𝑥)) ;
+  // rare, e^(a𝑥 + b) avec un nombre devant. L'aide : le nombre devant 𝑥
+  // descend devant, l'exponentielle reste la même.
+  function exDvCalcul(forme, {k = 1, a, b = 0, modele = forme}) {
+    if (forme === "dv-prod") {
+      // (a𝑥 + b)e^(𝑥) → (a𝑥 + a + b)e^(𝑥).
+      const r = a + b;
+      const texte = `${vdPrime(`(${vdAff(a, b)})${vdE(X)}`)} = (${vdPoly([[a, 1]])} ${CASE})${vdE(X)}`;
+      const blocs = [bL([`u = ${vdAff(a, b)}, u′ = ${f(a)} ; v = ${vdE(X)}, v′ = ${vdE(X)}.`], "vert"),
+        bL([`u′v + uv′ = (${f(a)} + ${vdAff(a, b)}) × ${vdE(X)}`], "gris"),
+        bL([mT(`Le nombre seul : ${f(a)} + ${P_(b)} = `), scK(f(r), 0)], "bleu"),
+        bL([`${vdE(X)} ne change pas : il reste en facteur.`], "controle")];
+      const phrase = fr(`Regarde : avec le produit, u′v + uv′ = ${a === 1 ? "" : f(a)}${vdE(X)} + (${vdAff(a, b)})${vdE(X)} = (${vdPoly([[a, 1], [r, 0]])})${vdE(X)} ; le nombre seul : ${f(a)} + ${P_(b)} = ${f(r)}.`);
+      return prE(2, forme, texte, r, {a, b, image: t3bPile(blocs), phrase, etapes: [[`${f(a)} + ${P_(b)} = ?`, r]], consigne: "u′v + uv′"},
+        {modele, sansProduit: b, rare: 0});
+    }
+    // dv-k, dv-neg, dv-rare : k e^(a𝑥 + b) → ka e^(a𝑥 + b).
+    const r = k * a;
+    const exposant = b ? vdAff(a, b) : vdPoly([[a, 1]]);
+    const devant = k === 1 ? "" : f(k);
+    const texte = `${vdPrime(`${devant}${vdE(exposant)}`)} = ${CASE}${vdE(exposant)}`;
+    const blocs = [bL([`Le nombre devant ${X} dans l’exposant, ${f(a)}, descend devant.`], "vert"),
+      bL([mT(k === 1 ? "Devant : " : `${f(k)} × ${P_(a)} = `), scK(f(r), 0)], "bleu"),
+      bL(["L’exponentielle, elle, reste la même."], "controle")];
+    const phrase = fr(`Regarde : le nombre devant ${X}, ${f(a)}, descend devant${k === 1 ? "" : ` : ${f(k)} × ${P_(a)} = ${f(r)}`} ; l’exponentielle reste la même.`);
+    return prE(2, forme, texte, r, {k, a, b, image: t3bPile(blocs), phrase, etapes: [[`${f(k)} × ${P_(a)} = ?`, r]], consigne: `${f(k)} × ${P_(a)}`},
+      {modele, sansDescendre: k !== r ? k : -999, rare: forme === "dv-rare" ? 1 : 0});
+  }
+  function exDvVivier() {
+    const v = {"dv-k": [], "dv-neg": [], "dv-prod": [], "dv-rare": []};
+    const pousse = c => {
+      const r = c.reponse;
+      if (r === 0 || Math.abs(r) === 1 || Math.abs(r) > 60) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    [2, 3, 4, 5, 6, 7, 8, 9].forEach(k => [2, 3, 4, 5, 6].forEach(a => pousse(exDvCalcul("dv-k", {k, a, modele: "k e^(a𝑥)"}))));
+    [2, 3, 4, 5, 6, 7, -2, -3, -4, -5].forEach(k => [-1, -2, -3, -4, -5].forEach(a => pousse(exDvCalcul("dv-neg", {k, a, modele: "un exposant négatif"}))));
+    [1, 2, 3, 4, -1, -2].forEach(a => [-6, -4, -3, -2, 1, 2, 3, 5].forEach(b => pousse(exDvCalcul("dv-prod", {a, b, modele: "le produit"}))));
+    [2, 3, 4].forEach(k => [2, 3, -2].forEach(a => [-1, 1, 2].forEach(b => pousse(exDvCalcul("dv-rare", {k, a, b, modele: "e^(a𝑥 + b)"})))));
+    return mcVivier(v, 150, 671, [`(5e^(2${X}))′=□e^(2${X})`, `(3e^(−2${X}))′=□e^(−2${X})`, `((2${X}+1)e^(${X}))′=(2${X}□)e^(${X})`, `(2e^(3${X}+1))′=□e^(3${X}+1)`]);
+  }
+
+  // ------------------------------------------------- les viviers, les erreurs, les étoiles
+  const VD_VIVIERS = paresseux({
+    "V1-1": () => t3bAvec(vdTxVivier(), [vdTxCalcul("tx-carre", {a: 1, b: 3, modele: `${X}²`}), vdTxCalcul("tx-somme", {cube: true, a: 0, b: 2, modele: `${X}³`}),
+      vdTxCalcul("tx-inv", {k: 1, a: 2, b: 3, modele: "k/𝑥"}), vdTxCalcul("tx-somme", {c: 3, a: 1, b: 2, modele: `${X}² + k${X}`})]),
+    "V1-2": () => t3bAvec(vdUsVivier(), [vdUsCalcul("us-puis", {n: 5, modele: `${X}ⁿ`}), vdUsCalcul("us-k", {k: 3, n: 5, modele: "k positif"}),
+      vdUsCalcul("us-bas", {k: 5, n: 1, modele: `k/${X}`}), vdUsCalcul("us-racine", {k: 6, modele: `k√${X}`})]),
+    "V1-3": () => t3bAvec(vdPoVivier(), [vdPoCalcul("po-deux", {a2: -1, a1: 6, a0: -5, modele: "a négatif"}), vdPoCalcul("po-trois", {a3: 2, a2: -5, a1: 4, a0: -1, modele: "le degré 3"}),
+      vdPoCalcul("po-trou", {a3: 1, a2: 0, a1: -4, a0: 0, modele: `pas de ${X}²`}), vdPoCalcul("po-tiers", {a3: 1, a2: -2, a1: 5, a0: 0, tiers: true, modele: `${X}³/3`})]),
+    "V1-4": () => t3bAvec(vdNdVivier(), [vdNdCalcul("nd-poly", {coefs: [[1, 2], [-3, 1]], a: 4, modele: "degré 2"}), vdNdCalcul("nd-puis", {k: 1, n: 3, a: -2, modele: "une puissance"}),
+      vdNdCalcul("nd-frac", {k: 1, a: 2, modele: `k/${X}`}), vdNdCalcul("nd-frac", {k: 2, a: 9, racine: true, modele: `k√${X}`})]),
+    "V1-5": () => t3bAvec(vdPqVivier(), [vdPqCalcul("pq-inv", {k: 3, a: 2, b: 1, modele: "k sur une affine"}), vdPqCalcul("pq-quot", {a: 1, b: 3, c: 1, d: -1, modele: "deux affines"}),
+      vdPqCalcul("pq-quot", {a: 2, b: 1, c: 1, d: 2, modele: "deux affines"}), vdPqCalcul("pq-puis", {a: 3, b: 1, n: 2, modele: "au carré"})]),
+    "V1-6": () => t3bAvec(vdTgVivier(), [vdTgCalcul("tg-carre", {termes: [[1, 2]], a: 3, modele: "un seul terme"}), vdTgCalcul("tg-donne", {fa: 5, fpa: 3, a: 2, modele: "f(a) et f ′(a)"}),
+      vdTgCalcul("tg-autre", {termes: [[1, 2], [-4, 1]], a: 3, modele: "une autre fonction"}), vdTgCalcul("tg-carre", {termes: [[1, 2], [-3, 0]], a: 2, modele: `${X}² + k`})]),
+    "V2-1": () => t3bAvec(exRgVivier(), [exRgCalcul("rg-nombres", {x: -3, y: 5, op: "fois", modele: "le produit"}), exRgCalcul("rg-nombres", {x: 2, y: -4, op: "div", modele: "le quotient"}),
+      exRgCalcul("rg-puiss", {x: -2, n: 3, modele: "la puissance"}), exRgCalcul("rg-trou", {a: 1, b: 1, c: 3, d: -7, op: "egal", modele: "deux exposants"}),
+      exRgCalcul("rg-trou", {x: 3, y: 10, op: "fois", modele: "un produit"})]),
+    "V2-2": () => t3bAvec(exDvVivier(), [exDvCalcul("dv-k", {k: 5, a: 2, modele: "k e^(a𝑥)"}), exDvCalcul("dv-neg", {k: 3, a: -2, modele: "un exposant négatif"}),
+      exDvCalcul("dv-prod", {a: 2, b: 1, modele: "le produit"}), exDvCalcul("dv-rare", {k: 2, a: 3, b: 1, modele: "e^(a𝑥 + b)"})])
+  });
+  function vdDe(cleNiveau, texte) {
+    const propre = t => String(t).replace(/[\s  ]/g, "");
+    const trouve = Object.values(VD_VIVIERS[cleNiveau]).flat().find(c => propre(c.texte) === propre(texte));
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const VD_RANGS = Object.freeze({
+    "tx-carre": 0, "tx-somme": 1, "tx-inv": 2, "us-puis": 0, "us-k": 1, "us-bas": 2, "us-racine": 3,
+    "po-deux": 0, "po-trois": 1, "po-trou": 2, "po-tiers": 3, "nd-poly": 0, "nd-puis": 1, "nd-frac": 2,
+    "pq-inv": 0, "pq-quot": 1, "pq-prod": 2, "pq-puis": 3, "tg-donne": 0, "tg-carre": 1, "tg-autre": 2,
+    "rg-nombres": 0, "rg-puiss": 1, "rg-x": 2, "rg-trou": 3, "dv-k": 0, "dv-neg": 1, "dv-prod": 2, "dv-rare": 3
+  });
+  // (Plusieurs cases : la somme des nombres, comme s2Difficulte — « On te
+  // montre » à une case, « 𝑦 = 6𝑥 − 9 » (9), se compare à J'écris entier,
+  // « 𝑦 = 6𝑥 − 12 » (18).)
+  const vdDifficulte = calcul => (VD_RANGS[calcul.forme] || 0) * 1000 + Math.min(499, Math.round(Array.isArray(calcul.reponse) ? calcul.reponse.reduce((s, v) => s + Math.abs(v), 0) : Math.abs(Number(calcul.reponse) || 0)));
+  const VD_ERREURS = Object.freeze({
+    V1: Object.freeze([
+      Object.freeze({
+        c: 1, nom: "la différence sans diviser par l’écart",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && calcul.niveau === 1 && t3bVaut(reponse, calcul.donnees.sansEcart)),
+        retour: () => fr("Le taux : la différence des images, divisée par l’écart."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 2, nom: "le signe oublié",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && t3bVaut(reponse, calcul.donnees.sansSigne)),
+        retour: () => fr("Le signe : une puissance en bas donne une dérivée négative."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 3, nom: "f(a) au lieu de f ′(a)",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && calcul.niveau === 4 && t3bVaut(reponse, calcul.donnees.valeurF)),
+        retour: () => fr("Ça, c’est f(a) : je dérive d’abord, puis je remplace."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 4, nom: "la dérivée de la parenthèse oubliée",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && calcul.niveau === 5 && (t3bVaut(reponse, calcul.donnees.oubliDedans) || scMemes(reponse, calcul.donnees.unSeul))),
+        retour: () => fr("Ce qui est dedans a sa dérivée : elle multiplie aussi."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 5, nom: "f(a) comme nombre seul",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && calcul.niveau === 6 && scMemes(reponse, calcul.donnees.nombreFa)),
+        retour: () => fr("Je développe f ′(a)(𝑥 − a) + f(a) : le nombre seul n’est pas f(a)."),
+        gras: 0
+      })
+    ]),
+    V2: Object.freeze([
+      Object.freeze({
+        c: 1, nom: "la mauvaise règle",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V2" && calcul.niveau === 1 && (t3bVaut(reponse, calcul.donnees.mauvaiseRegle) || scMemes(reponse, calcul.donnees.mauvaiseRegle))),
+        retour: calcul => fr(calcul.donnees && /puiss/.test(calcul.forme) ? "Puissance d’une puissance : je multiplie les exposants." : "× : j’ajoute les exposants ; ÷ : je les soustrais."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 2, nom: "le nombre de l’exposant oublié",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V2" && calcul.niveau === 2 && (t3bVaut(reponse, calcul.donnees.sansDescendre) || t3bVaut(reponse, calcul.donnees.sansProduit))),
+        retour: () => fr("Le nombre devant 𝑥 dans l’exposant descend devant."),
+        gras: 0
+      })
+    ])
+  });
+  const V1 = Object.assign(s2Fiche("V1", "Dérivation", `(${X}³)′ = 3${X}²`), {erreurs: VD_ERREURS.V1, difficulte: vdDifficulte});
+  const V2 = Object.assign(s2Fiche("V2", "Exponentielle", "e² × e³ = e⁵"), {erreurs: VD_ERREURS.V2, difficulte: vdDifficulte});
+  const vdLecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(vdDe(cle, montre)) : pourApprendre(montre));
+  const vdNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
+    n, titre: mcNbsp(titre), nom: mcNbsp(nom), palier: 11, type: "P",
+    composer: vivierNiveau(() => VD_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => vdDe(cle, t)),
+    apprends: () => apprendsRecette({
+      fiche, recette: recetteT3B,
+      represente: vdLecon(cle, montre), ecris: vdLecon(cle, ecris),
+      consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)
+    })
+  }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
+  V1.niveaux = [vdNiveau({
+    cle: "V1-1", fiche: V1, n: 1, nom: "Taux de variation", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`f(${X}) = 1/${X} ; de 2 à 3, pente = □/□`, `f(${X}) = ${X}² + 3${X} ; de 1 à 2, pente = □`],
+    montre: `f(${X}) = ${X}² ; de 1 à 3, pente = □`, ecris: `f(${X}) = ${X}³ ; de 0 à 2, pente = □`,
+    consigne: "f(3) = 9 et f(1) = 1 : ce qui monte, 8 ; ce qui avance, 2.",
+    bilan: "Le taux de variation de f de a à b, c’est la pente de la sécante : (f(b) − f(a)) ÷ (b − a). Pour 𝑥² de 1 à 3 : (9 − 1) ÷ 2 = 4. Avec 1/𝑥, la réponse est une fraction."
+  }), vdNiveau({
+    cle: "V1-2", fiche: V1, n: 2, nom: "Dériver les fonctions usuelles", titre: "dériver les fonctions usuelles", signe: true,
+    parts: [2, 2, 2, 1],
+    imposes: [`(5/${X})′ = □/${X}²`, `(6√${X})′ = □/√${X}`],
+    montre: () => t3bUneCase(vdDe("V1-2", `(${X}⁵)′ = □${X}^□`), 1), ecris: `(3${X}⁵)′ = □${X}^□`,
+    consigne: "L’exposant 5 descend devant, puis il perd 1.",
+    bilan: "(𝑥ⁿ)′ = n𝑥ⁿ⁻¹ : l’exposant descend devant, puis il perd 1. (𝑥⁵)′ = 5𝑥⁴ (5 − 1 = 4) ; (3𝑥⁵)′ = 15𝑥⁴. 1/𝑥 donne −1/𝑥², √𝑥 donne 1/(2√𝑥)."
+  }), vdNiveau({
+    cle: "V1-3", fiche: V1, n: 3, nom: "Dériver un polynôme", signe: true,
+    parts: [2, 2, 2, 1],
+    imposes: [`(2${X}³ − 5${X}² + 4${X} − 1)′ = □${X}² □${X} □`, `(${X}³ − 4${X})′ = □${X}² □${X} □`],
+    montre: () => t3bUneCase(vdDe("V1-3", `(−${X}² + 6${X} − 5)′ = □${X} □`), 0), ecris: `(${X}³/3 − 2${X}² + 5${X})′ = □${X}² □${X} □`,
+    consigne: "Un morceau à la fois : −𝑥² donne −2𝑥, 6𝑥 donne 6, −5 donne 0.",
+    bilan: "Un morceau à la fois : (2𝑥³)′ = 6𝑥², (−5𝑥²)′ = −10𝑥, (4𝑥)′ = 4, un nombre seul donne 0. (2𝑥³ − 5𝑥² + 4𝑥 − 1)′ = 6𝑥² − 10𝑥 + 4. Un morceau qui manque : 0 dans sa case."
+  }), vdNiveau({
+    cle: "V1-4", fiche: V1, n: 4, nom: "Nombre dérivé", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`f(${X}) = 1/${X} ; f ′(2) = □/□`, `f(${X}) = 2√${X} ; f ′(9) = □/□`],
+    montre: `f(${X}) = ${X}² − 3${X} ; f ′(4) = □`, ecris: `f(${X}) = ${X}³ ; f ′(−2) = □`,
+    consigne: "1. Je dérive : 2𝑥 − 3. 2. Je remplace 𝑥 par 4.",
+    bilan: "Le nombre dérivé f ′(a) : je dérive d’abord, puis je remplace 𝑥 par a. f(𝑥) = 𝑥² − 3𝑥, f ′(𝑥) = 2𝑥 − 3, f ′(4) = 8 − 3 = 5. Pas f(4)."
+  }), vdNiveau({
+    cle: "V1-5", fiche: V1, n: 5, nom: "Produit et quotient", signe: true,
+    parts: [2, 2, 2, 2],
+    imposes: [`((${X} + 3)/(${X} − 1))′ = □/(${X} − 1)²`, `((3${X} + 1)²)′ = □(3${X} + 1)`],
+    montre: `(3/(2${X} + 1))′ = □/(2${X} + 1)²`, ecris: `((2${X} + 1)/(${X} + 2))′ = □/(${X} + 2)²`,
+    consigne: "3 ÷ v, avec v = 2𝑥 + 1 et v′ = 2 : en haut, −3 × 2.",
+    bilan: "(uv)′ = u′v + uv′ ; (u/v)′ = (u′v − uv′)/v² ; (k/v)′ = −k × v′/v². (3/(2𝑥 + 1))′ = −6/(2𝑥 + 1)². ((a𝑥 + b)ⁿ)′ = n × a × (a𝑥 + b)ⁿ⁻¹ : la parenthèse a sa dérivée."
+  }), vdNiveau({
+    cle: "V1-6", fiche: V1, n: 6, nom: "Équation de la tangente", titre: "équation de la tangente", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`f(2) = 5, f ′(2) = 3 ; ${Y} = □${X} □`, `f(${X}) = ${X}² − 4${X} ; en 3 : ${Y} = □${X} □`],
+    montre: () => t3bUneCase(vdDe("V1-6", `f(${X}) = ${X}² ; en 3 : ${Y} = □${X} □`), 1), ecris: `f(${X}) = ${X}² − 3 ; en 2 : ${Y} = □${X} □`,
+    consigne: "Le point f(3) = 9, la pente f ′(3) = 6.",
+    bilan: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a). Pour 𝑥² en 3 : f(3) = 9, f ′(3) = 6, 𝑦 = 6(𝑥 − 3) + 9 = 6𝑥 − 9. Je développe : le nombre seul n’est pas f(a)."
+  })];
+  V2.niveaux = [vdNiveau({
+    cle: "V2-1", fiche: V2, n: 1, nom: "L’exponentielle : les règles", titre: "l’exponentielle : les règles", signe: true,
+    parts: [2, 2, 2, 2],
+    imposes: ["(e⁻²)³ = e^□", `e^(${X} + 1) = e^(3${X} − 7) ; ${X} = □`],
+    montre: "e⁻³ × e⁵ = e^□", ecris: "e² ÷ e⁻⁴ = e^□",
+    consigne: "× : j’ajoute les exposants, avec leurs signes.",
+    bilan: "Les règles des puissances, avec e : eᵃ × eᵇ = eᵃ⁺ᵇ, eᵃ ÷ eᵇ = eᵃ⁻ᵇ, (eᵃ)ⁿ = eⁿᵃ. e⁻³ × e⁵ = e² (−3 + 5 = 2). Et deux exponentielles égales ont le même exposant : e^(𝑥 + 1) = e^(3𝑥 − 7) donne 𝑥 + 1 = 3𝑥 − 7, 𝑥 = 4."
+  }), vdNiveau({
+    cle: "V2-2", fiche: V2, n: 2, nom: "Dériver avec l’exponentielle", titre: "dériver avec l’exponentielle", signe: true,
+    parts: [2, 2, 2, 1],
+    imposes: [`(3e^(−2${X}))′ = □e^(−2${X})`, `((2${X} + 1)e^(${X}))′ = (2${X} □)e^(${X})`],
+    montre: `(5e^(2${X}))′ = □e^(2${X})`, ecris: `(2e^(3${X} + 1))′ = □e^(3${X} + 1)`,
+    consigne: "Le 2 de l’exposant descend : 5 × 2.",
+    bilan: "(e^(a𝑥 + b))′ = a e^(a𝑥 + b) : le nombre devant 𝑥 descend, l’exponentielle reste la même. (5e^(2𝑥))′ = 10e^(2𝑥). Avec un produit : u′v + uv′, ((2𝑥 + 1)e^(𝑥))′ = (2𝑥 + 3)e^(𝑥)."
+  })];
+
 
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
@@ -31435,8 +32187,10 @@
     // version.
     S1,
     Q1,
-    reserveSansPalier("V1", "Dérivation", "𝑥³ → 3𝑥²", 6),
-    reserveSansPalier("V2", "Exponentielle", "e² × e³", 2),
+    // (Lot « la première », partie B : la dérivation et l'exponentielle,
+    // dans leurs places.)
+    V1,
+    V2,
     reserveSansPalier("T1", "Trigonométrie", "cos(π/3)", 3),
     reserveSansPalier("W1", "Produit scalaire et cercles", "u⃗ · v⃗", 3),
     reserveSansPalier("P9", "Les quatre calculs d’évolution", "+20 % puis −20 %", 1)
@@ -31815,6 +32569,15 @@
     "Q1-3": parFormes(["une racine donnée", "sp-racine"], ["somme et produit", "sp-sp"], ["le trinôme des racines", "sp-trin"]),
     "Q1-4": parFormes(["a = 1", "fr-un"], ["a ≠ 1", "fr-a"], ["deux carrés", "fr-carres"]),
     "Q1-5": parFormes(["écrire (𝑥 + □)² + □", "fc-ecrire"], ["le sommet d’une forme canonique", "fc-sommet"], ["le sommet par α", "fc-alpha"]),
+    // (Lot « la première », partie B.)
+    "V1-1": parFormes(["k𝑥²", "tx-carre"], ["𝑥³ ou 𝑥² + k𝑥", "tx-somme"], ["k/𝑥, en fraction", "tx-inv"]),
+    "V1-2": parFormes(["𝑥ⁿ", "us-puis"], ["k𝑥ⁿ", "us-k"], ["une puissance en bas", "us-bas"], ["k√𝑥", "us-racine"]),
+    "V1-3": parFormes(["le degré 2", "po-deux"], ["le degré 3", "po-trois"], ["un morceau qui manque", "po-trou"], ["𝑥³/3", "po-tiers"]),
+    "V1-4": parFormes(["un polynôme", "nd-poly"], ["une puissance", "nd-puis"], ["k/𝑥 ou k√𝑥, en fraction", "nd-frac"]),
+    "V1-5": parFormes(["k sur une affine", "pq-inv"], ["le quotient", "pq-quot"], ["le produit", "pq-prod"], ["une parenthèse à la puissance", "pq-puis"]),
+    "V1-6": parFormes(["f(a) et f ′(a) donnés", "tg-donne"], ["k𝑥², 𝑥² + k ou 𝑥³", "tg-carre"], ["𝑥² + b𝑥", "tg-autre"]),
+    "V2-1": parFormes(["produit et quotient", "rg-nombres"], ["la puissance", "rg-puiss"], ["avec 𝑥", "rg-x"], ["le trou", "rg-trou"]),
+    "V2-2": parFormes(["k e^(a𝑥)", "dv-k"], ["un exposant négatif", "dv-neg"], ["le produit (a𝑥 + b)e^(𝑥)", "dv-prod"], ["e^(a𝑥 + b)", "dv-rare"]),
     "X8-1": parFormes(["des exposants positifs", "pp-pos"], ["un exposant négatif", "pp-neg"], ["l’exposant manquant", "pp-manque"], ["deux exposants négatifs", "pp-deux"]),
     "X8-2": parFormes(["une puissance de puissance dans un produit", "rg-prod"], ["deux règles dans une fraction", "rg-frac"], ["la puissance d’une fraction", "rg-fraction"]),
     "X9-1": parFormes(["un produit", "rm-prod"], ["un quotient", "rm-quot"], ["le carré d’un nombre fois une racine", "rm-carre"], ["la racine d’un carré négatif", "rm-abs"]),
@@ -33178,7 +33941,9 @@
       // (Lot « la seconde complète ».)
       "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4",
       // (Lot « la première ».)
-      "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
+      "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
+      // (Partie B.)
+      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
     "L1-4": c => [`${c.forme} ${String(c.donnees.modele).startsWith("−𝑥²") ? "−𝑥²" : c.donnees.modele}`],
     "E1-6": c => [`${c.forme} ${c.forme === "pn-simple" ? (c.donnees.modele === "un + et un −" ? "signes contraires" : "même signe") : c.donnees.modele}`]
   });
@@ -33327,8 +34092,9 @@
     // nombres » lui interdirait les deux sens d'une paire : cinq paires
     // pour six calculs, la série tombait à cinq.)
     "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4",
-    // (Lot « la première » : les neuf étoiles.)
-    "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"]);
+    // (Lot « la première » : les neuf étoiles ; partie B, huit.)
+    "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
+    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"]);
   // Les nombres d'un calcul et de sa réponse, sans les exposants écrits en
   // exposant ni le signe : deux calculs « à l'envers » ont les mêmes.
   const sacT3 = calcul => [...String(calcul.texte).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g), ...String(reponseEcrite(calcul)).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)]
@@ -33386,6 +34152,8 @@
     "X9-3": {}, "E2-5": {}, "L3-3": {}, "G1-1": {}, "G1-2": {rares: [3]}, "G1-3": {rares: [3]}, "G1-4": {rares: [3]},
     // Lot « la première » : retrouver u₀ une fois.
     "S1-1": {rares: [3]}, "S1-2": {}, "S1-3": {}, "S1-4": {}, "Q1-1": {}, "Q1-2": {}, "Q1-3": {}, "Q1-4": {}, "Q1-5": {},
+    // (Partie B : 𝑥³/3, k√𝑥, e^(a𝑥 + b) une fois.)
+    "V1-1": {}, "V1-2": {rares: [3]}, "V1-3": {rares: [3]}, "V1-4": {}, "V1-5": {}, "V1-6": {}, "V2-1": {}, "V2-2": {rares: [3]},
     "X8-1": {rares: [3]}, "X8-2": {}, "X9-1": {rares: [3]}, "X9-2": {rares: [3]}, "R7-1": {}, "R7-2": {}, "E2-1": {}, "E2-2": {}, "E2-3": {}, "E2-4": {}, "L3-1": {rares: [3]}, "L3-2": {}, "P6-1": {rares: [3]}, "P6-2": {fois: [3, 3]}, "P6-3": {}, "P6-4": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
@@ -33447,7 +34215,9 @@
     "G1-4": 2,
     // (Lot « la première » : la raison négative, Δ négatif — Fable P9 et
     // P13, deux de chaque signe.)
-    "S1-1": 2, "Q1-1": 2});
+    "S1-1": 2, "Q1-1": 2,
+    // (Partie B : le taux, l'exposant de e — deux de chaque signe.)
+    "V1-1": 2, "V2-1": 2});
   const signeTentative = calcul => Math.sign(Array.isArray(calcul.reponse) ? calcul.reponse[1] : calcul.reponse);
   const NOMBRES_LIBRES = new Set(["R5-3", "M14-1"]);
   // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël : 9 calculs,
@@ -34626,7 +35396,9 @@
     // (Lot « la seconde complète » : sept étoiles.)
     "X9-3": 6, "E2-5": 5, "L3-3": 6, "G1-1": 6, "G1-2": 6, "G1-3": 6, "G1-4": 6,
     // (Lot « la première » : neuf étoiles.)
-    "S1-1": 6, "S1-2": 6, "S1-3": 6, "S1-4": 6, "Q1-1": 8, "Q1-2": 5, "Q1-3": 6, "Q1-4": 6, "Q1-5": 6
+    "S1-1": 6, "S1-2": 6, "S1-3": 6, "S1-4": 6, "Q1-1": 8, "Q1-2": 5, "Q1-3": 6, "Q1-4": 6, "Q1-5": 6,
+    // (Lot « la première », B : huit étoiles.)
+    "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4
   });
   // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
   // retour suit le cas seul, genererUn.)
@@ -35968,7 +36740,10 @@
       ["G1", ["mv-milieu", "mv-vecteur", "mv-bout", "vs-comb", "vs-det", "vs-colin", "vs-nul", "ds-carre", "ds-triplet", "ds-norme", "ds-racine", "pe-pente", "pe-p", "pe-equation", "pe-demi"]],
       // (Lot « la première ».)
       ["S1", ["ar-terme", "ar-raison", "ar-autre", "ar-zero", "ge-terme", "ge-raison", "ge-frac", "rc-affine", "rc-indice", "rc-neg", "rc-moitie", "sm-entiers", "sm-arith", "sm-geo"]],
-      ["Q1", ["dl-un", "dl-a", "dl-neg", "dl-manque", "rd-un", "rd-deux", "rd-neg", "sp-racine", "sp-sp", "sp-trin", "fr-un", "fr-a", "fr-carres", "fc-ecrire", "fc-sommet", "fc-alpha"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "Q1" ? prMethode : decMethode]))),
+      ["Q1", ["dl-un", "dl-a", "dl-neg", "dl-manque", "rd-un", "rd-deux", "rd-neg", "sp-racine", "sp-sp", "sp-trin", "fr-un", "fr-a", "fr-carres", "fc-ecrire", "fc-sommet", "fc-alpha"]],
+      // (Partie B.)
+      ["V1", ["tx-carre", "tx-somme", "tx-inv", "us-puis", "us-k", "us-bas", "us-racine", "po-deux", "po-trois", "po-trou", "po-tiers", "nd-poly", "nd-puis", "nd-frac", "pq-inv", "pq-quot", "pq-prod", "pq-puis", "tg-donne", "tg-carre", "tg-autre"]],
+      ["V2", ["rg-nombres", "rg-puiss", "rg-x", "rg-trou", "dv-k", "dv-neg", "dv-prod", "dv-rare"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
       ["P4", ["k-hausse", "k-baisse", "k-lire-b", "k-lire-h", "ag-diz", "ag-quart", "ag-demi", "ag-cinq", "di-diz", "di-quart", "di-dec", "di-fort"]],
@@ -36980,8 +37755,9 @@
       "X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4",
       // (Lot « la seconde complète ».)
       "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4",
-      // (Lot « la première ».)
-      "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"].map(k => [k, recetteT3B])),
+      // (Lot « la première » ; partie B.)
+      "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
+      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"].map(k => [k, recetteT3B])),
     // Lot « les manques du collège » : celui de la 3e ; à comparer, la
     // dernière ligne se choisit parmi les trois cases.
     ...Object.fromEntries(["N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "P7-3", "P7-4", "F11-4", "M15-1"].map(k => [k, recetteMc])),
@@ -37025,7 +37801,8 @@
   // (Lot 3e-B : « Simplifier un quotient littéral » aussi — « 𝑥⁵ ÷ 𝑥² »,
   // les exposants écrits en exposant.)
   // (Lot « la seconde » : les puissances et les racines de la seconde.)
-  const PX_GABARIT = /^X[2-9]-|^L2-10$/;
+  // (Lot « la première », B : les règles de l'exponentielle, « e² ÷ e⁻⁴ ».)
+  const PX_GABARIT = /^X[2-9]-|^L2-10$|^V2-1$/;
   // (Lot 3e-A : le signe de l’exposant aussi est libre — « Calculer en
   // notation scientifique » ne trouvait parfois aucun calcul assez dur.)
   const exposantsLibres = texte => gabaritDe(texte).replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "ⁿ");
