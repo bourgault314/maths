@@ -65,3 +65,55 @@ test("plus loin dans l'historique, seule la dernière ligne de simplification pa
   assert.equal(state.stepOps.length, 1);
   assert.equal(state.stepOps[0], op);
 });
+
+/* Même jour : après avoir regroupé les petits jetons en un seul « 6 », Partager refusait
+   (« des jetons unitaires de l'autre ») et l'élève restait bloqué. */
+function contextePartage(state){
+  const ctx = vm.createContext({ state, n: 0 });
+  vm.runInContext(`
+    function uid(){ return "id" + (++n); }
+    function isImportedUnitMode(){ return true; }
+    function xSign(p){ return p.sign < 0 ? -1 : 1; }
+    function activePieces(side){ return state[side].filter(p => !p.removed); }
+    ${source("makeToken")}
+    ${source("sideOnlyPositiveX")}
+    ${source("sideOnlyRegroupableUnitTokens")}
+    ${source("unitTokenCount")}
+    ${source("splitRegroupedUnitTokens")}
+    ${source("divisorsOf")}
+    ${source("getUnitShareSituation")}
+  `, ctx);
+  return ctx;
+}
+
+const tache = () => ({ type: "x", removed: false });
+const jeton = (value, unit = false) => ({ type: "token", value, unit, removed: false });
+
+test("des petits jetons regroupés en « 6 » se partagent encore", () => {
+  const state = { left: [tache(), tache(), tache()], right: [jeton(6)] };
+  const ctx = contextePartage(state);
+  const situation = ctx.getUnitShareSituation();
+  assert.ok(situation, "Partager doit être possible");
+  assert.equal(situation.tokenCount, 6);
+  assert.equal(situation.xCount, 3);
+  assert.deepEqual([...situation.parts], [2, 3, 6]);
+});
+
+test("regroupés à moitié (2 + 1 + 1 + 1 + 1), on compte toujours 6 jetons", () => {
+  const state = { left: [jeton(2), jeton(1, true), jeton(1, true), jeton(4)], right: [tache(), tache()] };
+  const ctx = contextePartage(state);
+  const situation = ctx.getUnitShareSituation();
+  assert.equal(situation.tokenCount, 8);
+  assert.equal(situation.tokenSide, "left");
+});
+
+test("au partage, les jetons regroupés redeviennent des jetons de 1", () => {
+  const enleve = { ...jeton(5), removed: true };
+  const state = { left: [tache(), tache(), tache()], right: [jeton(4), jeton(1, true), jeton(1, true), enleve] };
+  const ctx = contextePartage(state);
+  ctx.splitRegroupedUnitTokens("right");
+  const actifs = state.right.filter(p => !p.removed);
+  assert.equal(actifs.length, 6);
+  assert.ok(actifs.every(p => p.unit && p.value === 1));
+  assert.ok(state.right.includes(enleve), "un jeton déjà enlevé reste tel quel");
+});

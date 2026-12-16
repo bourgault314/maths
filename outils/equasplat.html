@@ -9505,6 +9505,32 @@
     return pieces.length > 0 && pieces.every(p => p.type === "token" && p.unit && Number(p.value) === 1);
   }
 
+  /* Petits jetons regroupés (16/12/2026, vu en classe) : les élèves glissent souvent les jetons de 1
+     les uns sur les autres (1 + 1, puis 2 + 1…) jusqu'à un seul « 6 ». Partager refusait alors
+     (« des jetons unitaires de l'autre ») et l'élève restait bloqué. Un côté de jetons entiers
+     positifs se partage comme autant de jetons de 1 ; ils redeviennent des jetons de 1 au partage. */
+  function sideOnlyRegroupableUnitTokens(pieces){
+    return pieces.length > 0 && pieces.every(p => {
+      const v = Number(p.value);
+      return p.type === "token" && v > 0 && Number.isInteger(v) && v <= 80;
+    });
+  }
+
+  function unitTokenCount(pieces){
+    return pieces.reduce((total, p) => total + Number(p.value), 0);
+  }
+
+  function splitRegroupedUnitTokens(side){
+    if(!state || !Array.isArray(state[side])) return;
+    if(!state[side].some(p => !p.removed && p.type === "token" && !p.unit)) return;
+    const out = [];
+    state[side].forEach(p => {
+      if(p.removed || p.type !== "token" || p.unit){ out.push(p); return; }
+      for(let i = 0; i < Number(p.value); i++) out.push(makeToken(1, {unit:true}));
+    });
+    state[side] = out;
+  }
+
   function divisorsOf(n){
     n = Math.max(1, Math.round(Number(n) || 1));
     const out = [];
@@ -9521,7 +9547,7 @@
 
     function build(varSide, tokenSide, xPieces, tokenPieces){
       const xCount = xPieces.length;
-      const tokenCount = tokenPieces.length;
+      const tokenCount = unitTokenCount(tokenPieces);
       if(xCount <= 1 || tokenCount <= 0) return null;
       return {
         varSide,
@@ -9532,10 +9558,10 @@
       };
     }
 
-    if(sideOnlyPositiveX(left) && sideOnlyUnitTokens(right)){
+    if(sideOnlyPositiveX(left) && sideOnlyRegroupableUnitTokens(right)){
       return build("left", "right", left, right);
     }
-    if(sideOnlyUnitTokens(left) && sideOnlyPositiveX(right)){
+    if(sideOnlyRegroupableUnitTokens(left) && sideOnlyPositiveX(right)){
       return build("right", "left", right, left);
     }
     return null;
@@ -9581,6 +9607,7 @@
 
     pushHistory();
     clearUnitPacketConclusion();
+    splitRegroupedUnitTokens(situation.tokenSide);
 
     const each = situation.tokenCount / packetCount;
     const isCorrectShare = packetCount === situation.xCount;
