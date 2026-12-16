@@ -451,7 +451,22 @@
   // neufs (« u », « Δ », « racine »…) : une page de version 26 n'est plus
   // servie (« version_min » 27, au lot d'après), et sa case de l'appareil
   // garde sa clé (CLE_STOCKAGE_26).
-  const VERSION = 27;
+  // Lot « la proportionnalité au CM1 et au CM2 » (16/12/2026 ; planches
+  // validées par Gwenaël le 15/12) : version 28. Deux étoiles neuves, deux
+  // places au bout de P7 : P7-3 « Proportionnalité : le double, la moitié »
+  // (CM1) et P7-4 « Proportionnalité : j'ajoute, je passe par 1 » (CM2).
+  // Une progression de version 27 (ou plus ancienne) se relit SANS RIEN
+  // PERDRE : seules les places au-delà des longueurs de la version 27
+  // repartent vides (viderNeuves27) ; les RANGS ne bougent pas (NIVEAUX_27,
+  // figée). Le CM1 passe de 34 à 35 étoiles, le CM2 de 44 à 45 : la ceinture
+  // qui se remplissait ne recule pas (G9, garderQuartsAvant28). Pas de mot
+  // neuf au journal (« kg », « m », « L », « € », « → » y sont déjà), mais
+  // une page de version 27 restée ouverte couperait P7 à deux places : dès
+  // qu'une copie de version 28 existe, elle ne la lit ni ne la remplace
+  // (« Page ancienne » ; le serveur, déposé avant la page, garde
+  // « version_min » 27), et sa case de l'appareil garde sa clé
+  // (CLE_STOCKAGE_27).
+  const VERSION = 28;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -470,11 +485,12 @@
   const VERSION_24 = 24;
   const VERSION_26 = 26;
   const VERSION_27 = 27;
+  const VERSION_28 = 28;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -502,7 +518,10 @@
   // version 25 garde sa clé, CLE_STOCKAGE_25.)
   // (Lot « la première » : la version 27 change de clé ; celle de la
   // version 26 garde sa clé, CLE_STOCKAGE_26.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-27";
+  // (Lot « la proportionnalité au CM1 et au CM2 » : la version 28 change de
+  // clé ; celle de la version 27 garde sa clé, CLE_STOCKAGE_27.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-28";
+  const CLE_STOCKAGE_27 = "mathsgo-defi-calcul-progression-27";
   const CLE_STOCKAGE_26 = "mathsgo-defi-calcul-progression-26";
   const CLE_STOCKAGE_25 = "mathsgo-defi-calcul-progression-25";
   const CLE_STOCKAGE_24 = "mathsgo-defi-calcul-progression-24";
@@ -513,7 +532,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -563,11 +582,32 @@
     L4: 1, E3: 1, P8: 1, R8: 1,
     // Lot « les manques du collège » (version 24) : comparer, arrondir, la
     // proportionnalité de tête, les multiples communs.
-    N1: 4, N2: 2, P7: 2, M15: 1,
+    // (Lot « la proportionnalité au CM1 et au CM2 », version 28 : P7 4.)
+    N1: 4, N2: 2, P7: 4, M15: 1,
     // Lot « la seconde complète » (version 26) : « Dans un repère ».
     G1: 4,
     // Lot « la première » (version 27) : les suites, le second degré, puis
     // les places réservées de la première.
+    S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1
+  });
+  // La table de la version 27, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
+  // à relire une copie d'avant le lot « la proportionnalité au CM1 et au
+  // CM2 » (viderNeuves27). Elle ne suit PAS la carte si celle-ci change.
+  const NIVEAUX_27 = Object.freeze({
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4,
+    D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
+    P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
+    X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2,
+    D16: 1,
+    E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
+    P5: 1, X8: 2, X9: 3, R7: 2, E2: 5, L3: 3, P6: 4,
+    L4: 1, E3: 1, P8: 1, R8: 1,
+    N1: 4, N2: 2, P7: 2, M15: 1,
+    G1: 4,
     S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1
   });
   // La table de la version 26, FIGÉE : elle ne sert qu'aux rangs (rangDe)
@@ -755,9 +795,14 @@
     Object.keys(NIVEAUX_26).forEach(id => {
       for (let n = (NIVEAUX_25[id] || 0) + 1; n <= NIVEAUX_26[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
-    // (Lot « la première », version 27 : S1, Q1, puis les réservés.)
+    // (Lot « la première », version 27 : S1, Q1, puis les réservés —
+    // comptés sur NIVEAUX_27, figée.)
+    Object.keys(NIVEAUX_27).forEach(id => {
+      for (let n = (NIVEAUX_26[id] || 0) + 1; n <= NIVEAUX_27[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
+    // (Lot « la proportionnalité au CM1 et au CM2 », version 28 : P7-3, P7-4.)
     CODES.forEach(id => {
-      for (let n = (NIVEAUX_26[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+      for (let n = (NIVEAUX_27[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
@@ -1863,6 +1908,44 @@
       if (!Object.prototype.hasOwnProperty.call(NIVEAUX_26, id)) delete parcours.modules[id];
     });
   }
+  // Lot « la proportionnalité au CM1 et au CM2 » (version 28) : les places
+  // au-delà des longueurs de la version 27 (P7-3, P7-4) repartent vides —
+  // aucune page d'avant ne pouvait y écrire.
+  function viderNeuves27(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_27, id)) { delete parcours.modules[id]; return; }
+      const ligne = parcours.modules[id];
+      const vide = moduleVide(id);
+      for (let i = NIVEAUX_27[id]; i < NIVEAUX[id]; i += 1) {
+        Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; });
+      }
+    });
+  }
+  // Lot « la proportionnalité au CM1 et au CM2 » — G9 : le CM1 passe de 34 à
+  // 35 étoiles, le CM2 de 44 à 45 ; un élève qui remplissait l'une de ces
+  // ceintures garde le remplissage qu'il voyait sur les étoiles de la
+  // version 27 (FIGÉES).
+  const ETAGES_27 = Object.freeze({
+    4: Object.freeze(["A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4",
+      "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2"]),
+    5: Object.freeze(["A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1",
+      "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "N2-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2",
+      "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2"])
+  });
+  function garderQuartsAvant28(parcours) {
+    Object.keys(ETAGES_27).forEach(etage => {
+      const k = Number(etage) - 1;
+      if (parcours.ceintures[k]) return;
+      const liste = ETAGES_27[etage];
+      const tenues = liste.filter(cle => {
+        const [id, numero] = cle.split("-");
+        return tenue(ligneDe(parcours, id), Number(numero) - 1);
+      }).length;
+      if (tenues >= liste.length) return;
+      const vu = Math.floor(SEUILS.ceintures.quarts * tenues / liste.length);
+      parcours.quarts[k] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[k], vu));
+    });
+  }
   // Lot « la seconde complète » — G9 : la seconde passe de 16 à 23 étoiles ;
   // un élève qui la remplissait garde le remplissage qu'il voyait sur les
   // 16 étoiles de la version 25 (FIGÉES).
@@ -1985,6 +2068,9 @@
     if (lue < VERSION_26) viderNeuves25(parcours);
     // (Lot « la première » : les modules neufs de la version 27.)
     if (lue < VERSION_27) viderNeuves26(parcours);
+    // (Lot « la proportionnalité au CM1 et au CM2 » : les places neuves de la
+    // version 28.)
+    if (lue < VERSION_28) viderNeuves27(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -2024,6 +2110,9 @@
     if (lue < VERSION_24) garderQuartsAvant24(parcours);
     // (Lot « la seconde complète » : la seconde ne recule pas non plus.)
     if (lue < VERSION_26) garderQuartsAvant26(parcours);
+    // (Lot « la proportionnalité au CM1 et au CM2 » : le CM1 et le CM2 ne
+    // reculent pas non plus.)
+    if (lue < VERSION_28) garderQuartsAvant28(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -6103,6 +6192,9 @@
     NIVEAUX_25,
     NIVEAUX_26,
     VERSION_27,
+    NIVEAUX_27,
+    ETAGES_27,
+    VERSION_28,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6118,6 +6210,7 @@
     CLE_STOCKAGE_24,
     CLE_STOCKAGE_25,
     CLE_STOCKAGE_26,
+    CLE_STOCKAGE_27,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

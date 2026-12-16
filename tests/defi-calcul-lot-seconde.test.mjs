@@ -77,8 +77,8 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 27);
-  assert.equal(CORE.VERSION_CARTE, 27);
+  assert.equal(P.VERSION, 28);
+  assert.equal(CORE.VERSION_CARTE, 28);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
@@ -97,15 +97,15 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-4/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /'version_min' => 26/);
+  assert.match(applis, /'version_min' => 27/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\],/); /* (lot « la première » : la première, cachée, après) */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 

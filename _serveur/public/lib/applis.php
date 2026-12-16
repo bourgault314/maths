@@ -566,7 +566,11 @@ const CATALOGUE_APPLIS = [
         // le serveur est déposé AVANT la page ; une page de version 26 encore
         // ouverte écrit sa ligne de version 26, le moteur de la version 27 la
         // relit telle quelle, les modules neufs vides.
-        'version_min' => 26,
+        // Lot « la proportionnalité au CM1 et au CM2 » (16/12/2026, version 28) :
+        // 27, la même règle (deux places neuves au bout de P7 ; une page de
+        // version 27 encore ouverte écrit sa ligne de version 27, le moteur de
+        // la version 28 la relit sans rien perdre).
+        'version_min' => 27,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une

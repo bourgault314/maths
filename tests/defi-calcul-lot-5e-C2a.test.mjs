@@ -53,8 +53,8 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(niveau.palier, 7, "la 5e");
   assert.equal(niveau.type, "P");
   assert.equal(espaces(niveau.nom), "Équations : 𝑥 + b = c et a𝑥 = c");
-  assert.equal(CORE.VERSION_CARTE, 27, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 27;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 28, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 28;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
   assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   // (Le calcul littéral : au lot 5e-C2b, construit.)
   assert.ok(CORE.moduleDe("L2").construit);
@@ -271,7 +271,7 @@ test("l'équation s'écrit sur deux lignes, les « = » alignés (retouche du 03
   const page = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function equationEnDeuxLignes\(texte\)/);
   assert.match(page, /const equation = equationEnDeuxLignes\(texte\);\n\s+if \(equation && !choixDuMoment\(\)\)/, "Je tente, l'aide, l'exemple");
-  assert.match(page, /const equation = equationEnDeuxLignes\(etape\.texte\);/, "J'écris et « On te montre »");
+  assert.match(page, /const rangees = rangeesDe\(etape\.texte\);/, "J'écris et « On te montre »");
   assert.match(lireFichier("outils/calcul_mental/defi_calcul.css"), /\.expression\.dc-equation \.dc-equation-lignes \{ display: inline-grid; grid-template-columns: auto auto auto;/);
   for (let g = 1; g <= 40; g += 1) tenter(g).forEach(c => assert.match(c.texte, /^(.+?) = (.+?)\u00a0; 𝑥 = □(\/□)?$/u, c.texte));
 });

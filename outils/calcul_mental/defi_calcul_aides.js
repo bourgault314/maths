@@ -7611,6 +7611,68 @@
   // (ligne du bas) d'une colonne à l'autre, l'opération écrite sur la
   // flèche — la même en haut et en bas. Le « ? » de la réponse dans sa case.)
   //   t : {colonnes: [{h: [morceau], b: [morceau]}], fleches: [{de, a, op: [morceau], haut}]}
+  // (Prototype CM1-CM2, 15/12 : la double droite graduée — les quantités
+  // en haut, ce qu'elles donnent en bas, à la même place ; les écarts
+  // proportionnels, 0 en face de 0 ; des graduations d'une unité quand le
+  // haut ne dépasse pas 20.)
+  function t3pDouble(o, d) {
+    const taille = 25;
+    const L = 330;
+    const g = 46;
+    const max = Math.max(...d.points.map(p => p.v));
+    const fl = d.fleches || [];
+    const nh = fl.filter(f => f.haut).length;
+    const nb = fl.filter(f => !f.haut).length;
+    const mh = nh ? 30 + 22 * nh : 14;
+    const mb = nb ? 30 + 22 * nb : 14;
+    const ecart = 60;
+    return {w: L + g + 60, h: mh + 30 + ecart + 30 + mb, draw: (cx, y0) => {
+      const x0 = cx - (L + g) / 2 + g;
+      const X = v => x0 + (v / max) * L;
+      const yH = y0 + mh + 30;
+      const yB = yH + ecart;
+      const n = v => v.toFixed(1);
+      let s = "";
+      [[yH, d.haut], [yB, d.bas]].forEach(([y, u]) => {
+        s += `<line x1="${n(x0)}" y1="${y}" x2="${n(x0 + L + 16)}" y2="${y}" stroke="${T3D.encre}" stroke-width="2.2"/>`
+          + `<path d="M ${n(x0 + L + 8)} ${y - 6} L ${n(x0 + L + 18)} ${y} L ${n(x0 + L + 8)} ${y + 6}" fill="none" stroke="${T3D.encre}" stroke-width="2.2" stroke-linejoin="round"/>`
+          + t3Texte(x0 - 30, y + 6, u, {taille: 18, encre: T3D.gris, poids: 700});
+        if (max <= 20) for (let v = 1; v <= max; v += 1) s += `<line x1="${n(X(v))}" y1="${y - 5}" x2="${n(X(v))}" y2="${y + 5}" stroke="${T3D.gris}" stroke-width="1.2"/>`;
+      });
+      const pres = Math.min(...d.points.map(p => X(p.v) - x0)) < 34;
+      [{v: 0, h: pres ? [] : [{t: "0"}], b: pres ? [] : [{t: "0"}], zero: true}, ...d.points].forEach(p => {
+        const x = X(p.v);
+        s += `<line x1="${n(x)}" y1="${yH - 9}" x2="${n(x)}" y2="${yH + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
+          + `<line x1="${n(x)}" y1="${yB - 9}" x2="${n(x)}" y2="${yB + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
+          + `<line x1="${n(x)}" y1="${yH + 14}" x2="${n(x)}" y2="${yB - 14}" stroke="${T3D.gris}" stroke-width="1.2" stroke-dasharray="3 4"/>`
+          + t3Morceaux(o, p.h, x, yH - 15, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s
+          + t3Morceaux(o, p.b, x, yB + 33, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s;
+      });
+      fl.forEach(f => {
+        const xa = X(d.points[f.de].v);
+        const xb = X(d.points[f.a].v);
+        const dir = xb > xa ? 1 : -1;
+        const x1 = xa + dir * 8;
+        const x2 = xb - dir * 8;
+        const rang = fl.filter(g => g.haut === f.haut).indexOf(f);
+        const yb = f.haut ? yH - 38 - rang * 22 : yB + 42 + rang * 22;
+        const sens = f.haut ? -1 : 1;
+        const yc = yb + sens * Math.min(26, 10 + Math.abs(x2 - x1) / 6);
+        s += `<path d="M ${n(x1)} ${yb} Q ${n((x1 + x2) / 2)} ${n(yc)} ${n(x2)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        const tx = x2 - (x1 + x2) / 2;
+        const ty = yb - yc;
+        const tl = Math.hypot(tx, ty) || 1;
+        const ux = tx / tl;
+        const uy = ty / tl;
+        const ah = 7;
+        const bx = x2 - ux * ah;
+        const by = yb - uy * ah;
+        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x2)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (x1 + x2) / 2, f.haut ? (yb + yc) / 2 - 8 : (yb + yc) / 2 + 22, {taille: 18, encre: T3F.couleur}).s;
+      });
+      return s;
+    }};
+  }
   function t3pTableau(o, t) {
     const taille = 22;
     const cw = Math.max(70, ...t.colonnes.map(c => Math.max(t3pLargeur(c.h, taille), t3pLargeur(c.b, taille)) + 26));
@@ -8172,6 +8234,7 @@
     if (bloc.cent) return t3pCent(o, bloc.cent);
     if (bloc.tableau) return t3pTableau(o, bloc.tableau);
     if (bloc.repere) return t3pRepere(o, bloc.repere);
+    if (bloc.double) return t3pDouble(o, bloc.double);
     return {w: 0, h: 0, draw: () => ""};
   }
   function t3Pile(o) {
@@ -8200,6 +8263,7 @@
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
+      if (b.double) return `Deux droites graduées, ${b.double.haut} en haut, ${b.double.bas} en bas : ${b.double.points.map(c => `${ligne(c.h)} ${b.double.haut} donne ${ligne(c.b)} ${b.double.bas}`).join(", ")}`;
       if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;
       return "";
     };

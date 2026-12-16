@@ -69,8 +69,8 @@ test("« La première » : deux lignes, neuf étoiles, palier 11 ; cinq modules 
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
     assert.ok(!CORE.ORDRE.some(c => c.startsWith(`${id}-`)), `${id} : aucune étoile encore`);
   });
-  assert.equal(P.VERSION, 27);
-  assert.equal(CORE.VERSION_CARTE, 27);
+  assert.equal(P.VERSION, 28); // (lot « la proportionnalité au CM1 et au CM2 » : 28)
+  assert.equal(CORE.VERSION_CARTE, 28);
 });
 
 test("cachée sans réglage ; réglée à 11, « La première » a neuf étoiles", () => {
@@ -89,15 +89,15 @@ test("cachée sans réglage ; réglée à 11, « La première » a neuf étoiles
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 11", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-3`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-4`)));
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|aides-validees)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|aides-validees)$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/);
   // (Le serveur se dépose avant la page : une page de version 26 encore
   // ouverte écrit toujours.)
-  assert.match(applis, /'version_min' => 26/);
+  assert.match(applis, /'version_min' => 27/); // (lot « la proportionnalité au CM1 et au CM2 » : 27)
   ["S1", "Q1", "V1", "V2", "T1", "W1", "P9"].forEach(id => assert.match(applis, new RegExp(`\\|${id}[|)]`), id));
   // (Cachée dans le tableau du professeur, comme la 3e et la seconde à leur arrivée.)
   assert.match(lire("_serveur/public/prof/index.php"), /\[11, "Ceinture noire, 2e dan · première", "[^"]*", true\]/);
