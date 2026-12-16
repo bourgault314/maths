@@ -7043,6 +7043,16 @@
       return;
     }
     state.steps[state.steps.length - 1] = eq;
+    /* Ligne revenue à la précédente (16/12/2026, vu par un élève) : en petits jetons, regrouper
+       1 + 1, puis 2 + 1… écrit « 3𝑥 = 2 + 4 », puis « 3 + 3 »… et finit sur « 3𝑥 = 6 », la
+       ligne de départ. L'équation s'affichait alors deux fois, l'une sous l'autre. Une ligne
+       de simplification (aucune opération au-dessus) égale à la précédente n'apporte rien :
+       on la retire. */
+    const n = state.steps.length;
+    if(n >= 2 && state.steps[n - 2] === eq && !state.stepOps[n - 2]){
+      state.steps.pop();
+      state.stepOps.length = n - 2;
+    }
   }
 
   function isSolvedEquationString(eq){
