@@ -189,6 +189,8 @@ export const RECETTES = [
   // Lot « la seconde » de Défi calcul (10/12/2026) : l'étage 10 (16 étoiles, caché), dix onglets en deux rangées au
   // téléphone, les quatre touches < ⩽ > ⩾ des inéquations, les aides neuves (droite à croix, grille de cent).
   { fichier: "tests/defi-calcul-lot-seconde-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Correctif « √((−10)²) » de Défi calcul (16/12/2026) : la barre au-dessus de « (−10)² » seulement, la case après le « = ».
+  { fichier: "tests/defi-calcul-correctif-racine-parentheses-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot 4e-B2 de Défi calcul (06/12/2026) : « Pourcentages » et « La lettre et les équations » — la 4e
   // finie (31 étoiles) ; les onze étoiles jouées (la virgule, la touche « − », les deux cases de
   // « Développer avec un signe − », le signe tapé), leurs aides, « □/100 × 1 200 » empilé.
