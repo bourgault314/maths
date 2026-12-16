@@ -170,7 +170,8 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
-  const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
+  // (NAVIGATEUR=webkit pour Safari.)
+  const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch() : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log("Recette du lot « la première »");
   for (const [format, largeur, hauteur] of FORMATS) {
     await cas(`${format} carte : réglé « jusqu'à la première » — « La première · 0 étoile sur 9 », les deux lignes, onze onglets`, async () => {
