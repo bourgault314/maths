@@ -156,7 +156,7 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
       t.forEach(c => { for (let i = 0; i < CORE.nombreDeCases(c.texte); i += 1) if (CORE.caseSignee(c.texte, i)) ailleurs.add(cle); });
     }
   }));
-  assert.deepEqual([...ailleurs].sort(), ["G1-4", "L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L3-3", "L4-1", "X9-3"]); // (lot « la seconde complète » : la pente et l’ordonnée, la lettre en bas, racines et identités) // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
+  assert.deepEqual([...ailleurs].sort(), ["G1-4", "L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L3-3", "L4-1", "Q1-3", "Q1-4", "Q1-5", "X9-3"]); // (lot « la première » : le signe dans la case du second degré) // (lot « la seconde complète » : la pente et l’ordonnée, la lettre en bas, racines et identités) // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
 });
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
@@ -234,7 +234,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261216-1/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261216-2/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

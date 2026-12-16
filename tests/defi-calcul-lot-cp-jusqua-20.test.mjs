@@ -92,10 +92,10 @@ test("Doubles et presque-doubles : J'écris prend 6 + 5 ; le premier calcul d'en
 // ------------------------------------------------------------ la version 20
 
 test("la version 20 : le noyau et la progression ensemble ; la clé neuve ; la version 19 relue", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 27);
   assert.equal(V19.version, 19);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-26");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-27");
   assert.equal(P.CLE_STOCKAGE_19, V19.cleStockage, "la case de la version 19 garde sa clé");
   assert.equal(P.NIVEAUX.A1, 9);
   assert.equal(P.NIVEAUX_19.A1, 8);
@@ -120,7 +120,7 @@ Object.entries(V19.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 19);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 26);
+    assert.equal(p.version, 27);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     assert.ok(!tenue(p, "A1-9"), "Passer 10 avec 7 et 6 : à gagner");
     // Chaque champ de chaque étoile de la version 19 est gardé tel quel.
@@ -132,7 +132,7 @@ Object.entries(V19.temoins).forEach(([nom, t]) => {
     });
     // Les ceintures portées restent portées.
     avant.ceintures.forEach((date, i) => { if (date) assert.equal(p.ceintures[i], date, `ceinture ${i + 1}`); });
-    assert.equal(p.ceintures.length, 10);
+    assert.equal(p.ceintures.length, 11);
     // Les étoiles gagnées restent ouvertes.
     t.etoiles.forEach(cle => {
       const [id, n] = cle.split("-");
@@ -184,5 +184,5 @@ test("Doubles et presque-doubles gagnée en version 19 sans Doubles jusqu'à 10 
 
 test("la place sur le serveur : applis.php demande la version 20", async () => {
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 25/);
+  assert.match(applis, /'version_min' => 26/);
 });

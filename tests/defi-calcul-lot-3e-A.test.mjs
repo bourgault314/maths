@@ -62,7 +62,7 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places réservées, palier 9 ; la version ne bouge pas", () => {
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)).slice(0, 3), ["Fractions et diviseurs", "Puissances", "Notation scientifique"]); // (lot 3e-B : trois lignes après)
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]).slice(0, 3), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"]]); // (lot 3e-B : une étoile au bout des deux premières lignes)
-  assert.deepEqual(CORE.ORDRE.slice(-46, -39) /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
+  assert.deepEqual(CORE.ORDRE.slice(-55, -48) /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 3e-B : treize étoiles de plus au bout ; ajouts de la 3e : trois de plus)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,7 +75,7 @@ test("« La 3e » : trois lignes (lot 3e-B : six), sept étoiles dans les places
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, 0, id);
   });
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */; // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */; // (celle du lot CP « Jusqu'à 20 » : ce lot ne la change pas)
 });
 
 test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles en trois lignes", () => {
@@ -87,21 +87,21 @@ test("cachée sans réglage ; réglée à 9, la ceinture noire a sept étoiles e
   assert.equal(noire.total, 23); // (lot 3e-B : treize de plus ; ajouts de la 3e : trois de plus)
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]); // (lot 3e-B : six lignes ; ajouts de la 3e : une étoile de plus dans les trois dernières)
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10) /* (lot « la seconde » : 10) */;
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */ /* (lot « la seconde » : 10) */;
   // (Le réglage du professeur : « Ceinture noire · 3e (en préparation) » ;
   // le serveur accepte 9.)
   // (Lot « ajouts de la 3e » : la 3e est ouverte, plus « en préparation ».)
   assert.match(lire("_serveur/public/prof/index.php"), /\[9, "Ceinture noire · 3e", "Ceinture noire · 3e"\],/); // (lot « la seconde » : la seconde après, en préparation)
-  assert.match(lire("_serveur/public/lib/applis.php"), /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « la seconde » : 10 se règle) (lot « ajouts de la 3e » : 9 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(lire("_serveur/public/lib/applis.php"), /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « la seconde » : 10 se règle) (lot « ajouts de la 3e » : 9 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m); // (le lot 3e-B passe après) (lot A de Défi conversions, 12/12 : la page du professeur seule, les copies de Défi calcul inchangées)
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m); // (le lot 3e-B passe après) (lot A de Défi conversions, 12/12 : la page du professeur seule, les copies de Défi calcul inchangées)
 });
 
 test("le tour des retours : figé pour les sept étoiles", () => {

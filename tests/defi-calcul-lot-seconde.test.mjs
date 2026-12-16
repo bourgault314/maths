@@ -66,7 +66,7 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     ["Puissances", "Racines", "Distances et intervalles", "Dans un repère", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
   assert.deepEqual(CORE.LIGNES[10].map(([, cles]) => [...cles]), [["X8-1", "X8-2"], ["X9-1", "X9-2", "X9-3"], ["R7-1", "R7-2"], ["G1-1", "G1-2", "G1-3", "G1-4"],
     ["E2-1", "E2-2", "E2-3", "E2-4", "E2-5"], ["L3-1", "L3-2", "L3-3"], ["P6-1", "P6-2", "P6-3", "P6-4"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-23), ETOILES);
+  assert.deepEqual(CORE.ORDRE.slice(-32, -9) /* (lot « la première » : neuf de plus au bout) */, ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -77,8 +77,8 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 26);
-  assert.equal(CORE.VERSION_CARTE, 26);
+  assert.equal(P.VERSION, 27);
+  assert.equal(CORE.VERSION_CARTE, 27);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
@@ -90,23 +90,23 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
   assert.equal(seconde.total, 23);
   assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 3, 2, 4, 5, 3, 4]);
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(P.SEUILS.seance.etagesMax, 10);
+  assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */;
   // (Un réglage au-delà de la seconde ne montre rien de plus.)
-  assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 11}).etages.every(e => e.etage <= 10));
+  assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 12}).etages.every(e => e.etage <= 11)) /* (lot « la première » : 11 est la première, 12 n'existe pas) */;
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-2/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /'version_min' => 25/);
-  assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\]\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(applis, /'version_min' => 26/);
+  assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\],/); /* (lot « la première » : la première, cachée, après) */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("le tour des retours : figé pour les vingt-trois étoiles", () => {
@@ -119,7 +119,7 @@ test("le tour des retours : figé pour les vingt-trois étoiles", () => {
 test("les textes : le 𝑥 rond, aucun « ^chiffre », jamais de barre oblique hors des fractions ; le journal : une deuxième table, 39 morceaux au plus", () => {
   assert.equal(P.MORCEAUX.length, 94);
   assert.equal(P.ECHAPPE, 99);
-  assert.deepEqual([...P.MORCEAUX_2], ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ", "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun",
+  assert.deepEqual([...P.MORCEAUX_2].slice(0, 48) /* (lot « la première » : trente-huit de plus au bout) */, ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ", "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun",
     "B", "M", "AB", "milieu", "u⃗", "v⃗", "AB⃗", "k", "colinéaires", "det", "pente", "p", "passe", "par", "𝑦", "‖"]); // (lot « la seconde complète » : les mots du repère) // (lot « les manques du collège » : arrondir, le plus petit multiple commun)
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);

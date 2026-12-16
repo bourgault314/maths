@@ -20,7 +20,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // (Lot 5e-A, version 19 : neuf étages — `ceintures`, `paliers` et `quarts` ont
 // neuf places ; une copie d'avant en a six, complétées de vides à la relecture.)
-const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 10 ? [...v, ...Array(10 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde)
+const neufPlaces = (champ, v) => (["ceintures", "paliers", "quarts"].includes(champ) && Array.isArray(v) && v.length >= 6 && v.length < 11 ? [...v, ...Array(11 - v.length).fill(champ === "quarts" ? 0 : null)] : v); // (lot CP « Jusqu’à 20 » : dix places, la seconde ; lot « la première » : onze)
 const CARTE = CORE.carte();
 const V13 = JSON.parse(await readFile(new URL("./defi-calcul-lot-P1-version-13.json", import.meta.url), "utf8"));
 const V12 = JSON.parse(await readFile(new URL("./defi-calcul-lot-K1b-version-12.json", import.meta.url), "utf8"));
@@ -29,7 +29,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 const etoilesDe = carte => carte.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles));
 
 test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se relit, la 12 est reprise ; rien d'autre que ce que le moteur décrit", () => {
-  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.equal(P.VERSION, 27) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(P.VERSION_13, 13);
   assert.equal(P.VERSION_REPRISE, 12);
   assert.equal(V13.version, 13, "les témoins viennent d'un moteur de version 13");
@@ -138,11 +138,11 @@ test("la taille, mesurée (version 16) : la référence (1 754 clés, 32 693 oct
   assert.equal(prenom, "");
   // (Lot « deux appareils », version 16 : `w` dans chaque module.)
   // (Lot V2, version 17 : dix-huit étoiles, aucune clé de plus.)
-  assert.deepEqual(P.mesurer(envoyee), {cles: 2239, octets: 41890}) /* (lot « la seconde complète » : 2 216 et 41 302 avant) */ /* (lot « journal des étoiles » : 2 215 et 41 232 avant) */ /* (lot « les manques du collège » : 2 123 et 39 871 avant) */; // (lot « corrections de la 3e » : 2 031 et 38 847 en version 20)
-  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 2240, octets: 41902} /* (lot « la seconde complète » : 2 217 et 41 314 avant) */ /* (lot « journal des étoiles » : 2 216 et 41 244 avant) */ /* (lot « les manques du collège » : 2 124 et 39 883 avant) */, "le fichier versionné est ce que rend le générateur");
+  assert.deepEqual(P.mesurer(envoyee), {cles: 2400, octets: 44759} /* (lot « la première ») */) /* (lot « la seconde complète » : 2 216 et 41 302 avant) */ /* (lot « journal des étoiles » : 2 215 et 41 232 avant) */ /* (lot « les manques du collège » : 2 123 et 39 871 avant) */; // (lot « corrections de la 3e » : 2 031 et 38 847 en version 20)
+  assert.deepEqual(P.mesurer(parcoursComplet()), {cles: 2401, octets: 44771} /* (lot « la première ») */ /* (lot « la seconde complète » : 2 217 et 41 314 avant) */ /* (lot « journal des étoiles » : 2 216 et 41 244 avant) */ /* (lot « les manques du collège » : 2 124 et 39 883 avant) */, "le fichier versionné est ce que rend le générateur");
   assert.ok(Math.max(...Object.values(reference.modules).flatMap(l => l.x)) > 3, "la référence porte des sortes ratées");
-  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2624, octets: 45718}) /* (lot « la seconde complète » : 2 597 et 45 048 avant) */ /* (lot « journal des étoiles » : 2 596 et 44 978 avant) */ /* (lot « les manques du collège » : 2 488 et 43 462 avant) */;
+  assert.deepEqual(P.mesurer(parcoursComplet({entier: true, causes: P.SEUILS.causes})), {cles: 2813, octets: 48819} /* (lot « la première ») */) /* (lot « la seconde complète » : 2 597 et 45 048 avant) */ /* (lot « journal des étoiles » : 2 596 et 44 978 avant) */ /* (lot « les manques du collège » : 2 488 et 43 462 avant) */;
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2624, octets: 74009}) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */; // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
+  assert.deepEqual(pire, {cles: 2813, octets: 77265} /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */; // (lot V3 : trente calculs ratés) // (lot correctif du 29/11 : plus d'échéance pour une étoile pas tenue ; lot « deux appareils » : `w`)
   assert.ok(pire.cles < 3000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant) // (les plafonds de Défi calcul depuis le lot « le prof et le serveur »)
 });

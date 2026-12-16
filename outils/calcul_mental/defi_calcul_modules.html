@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -316,10 +316,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-1"></script>
-  <script src="./defi_calcul_retenir.js?v=20261216-1"></script>
+  <script src="./defi_calcul_core.js?v=20261216-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-2"></script>
+  <script src="./defi_calcul_retenir.js?v=20261216-2"></script>
   <script>
     (() => {
       "use strict";
@@ -2521,6 +2521,10 @@
         const deuxRangs = carte.etages.length > 6;
         $("carte-etages").classList.toggle("deux-rangs", deuxRangs);
         $("carte-etages").style.setProperty("--etages", String(carte.etages.length));
+        // (Lot « la première » : onze étages — six sous les cinq de l'école ;
+        // douze colonnes, la rangée de cinq centrée au-dessus.)
+        const colonnes = 2 * Math.max(5, carte.etages.length - 5);
+        $("carte-etages").style.setProperty("--colonnes", String(colonnes));
         $("carte-etages").parentElement.classList.toggle("deux-rangs", deuxRangs);
         $("carte-etages").replaceChildren(...carte.etages.map((e, rang) => {
           const bouton = document.createElement("button");
@@ -2528,7 +2532,8 @@
           const ici = e.etage === etage.etage;
           bouton.className = `ck-onglet${ici ? " ici" : ""}`;
           // (Le premier onglet du collège : centré sous ceux de l'école.)
-          if (deuxRangs && rang === 5) bouton.style.setProperty("--depart", String(6 - (carte.etages.length - 5)));
+          if (deuxRangs && rang === 5) bouton.style.setProperty("--depart", String(1 + (colonnes - 2 * (carte.etages.length - 5)) / 2));
+          if (deuxRangs && rang === 0) bouton.style.setProperty("--depart", String(1 + (colonnes - 10) / 2));
           // Lot « écrans de la séance » (planche E1) : le nom de la classe
           // sous la ceinture (« CP », « 6e », « 2de »), le compte dessous en
           // petit — l'élève lisait « 0/26 » sans savoir de quelle classe.
