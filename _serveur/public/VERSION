@@ -2,7 +2,7 @@
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
 lot defi-calcul-lot-premiere
-genere_le 2026-12-15
+genere_le 2026-12-16
 fichiers 80
 manifeste 8552ac217c418dd3240ec9f41675c2de2cd6347061379b9145978e9e43116569
 3771235d848416153b40995ff09c4b8386a80de43e54387fc5707d75e64e9420  .htaccess
