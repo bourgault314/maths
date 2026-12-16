@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -316,9 +316,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-2"></script>
+  <script src="./defi_calcul_core.js?v=20261216-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-3"></script>
   <script src="./defi_calcul_retenir.js?v=20261216-2"></script>
   <script>
     (() => {
@@ -3451,6 +3451,7 @@
         slot.setAttribute("aria-label", state.answer ? `Réponse ${vuSeul}` : "Réponse à saisir");
         majCaseTape(status);
         majMiroirSeul(status);
+        majChiffresTableau(status);
         ajusterCalcul();
         // (Lot E : une case seule recopie aussi ce qui est tapé dans le dessin
         // — la barre des pourcentages.)
@@ -5471,6 +5472,12 @@
               // l'échelle du cadre n'a pas bougé.
               remesurerOutil();
               $("expression").focus?.({preventScroll: true});
+            },
+            // (Lot « aides validées », A-3 : le calcul réécrit avec les parts
+            // communes — « 2/3 + 1/2 = 4/6 + 1/2 », puis « 4/6 + 3/6 = □/6 ».)
+            surEcriture(texte) {
+              renderExpression(texte);
+              ajusterEchelle();
             }
           });
           state.manip = creerManip($("aide"), options);
@@ -5685,6 +5692,23 @@
           const vide = texte.getAttribute("data-vide");
           texte.textContent = valeur || (vide === null ? "?" : vide);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
+        });
+      }
+      // Lot « aides validées » (A-2, 15/12/2026, planche A-2 ; idée de
+      // Gwenaël du 07/12) : le tableau à flèches de l'aide — les « ? » du
+      // bas se remplissent, de gauche à droite, avec les chiffres tapés (la
+      // virgule ne prend pas de case ; un chiffre de trop ne s'écrit pas).
+      // Rien n'est jugé avant « Valider ».
+      function majChiffresTableau(status) {
+        const aide = $("aide");
+        if (!aide) return;
+        const cases = [...aide.querySelectorAll(".dc-tf-a-remplir")];
+        if (!cases.length) return;
+        const chiffres = (state.answer || "").replace(/[^0-9]/g, "");
+        cases.forEach(texte => {
+          const chiffre = chiffres[Number(texte.dataset.ordre)] || "";
+          texte.textContent = chiffre || "?";
+          texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
