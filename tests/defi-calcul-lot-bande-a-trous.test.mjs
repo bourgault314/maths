@@ -170,9 +170,9 @@ test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies 
   // (Lot « bande et fractions », planche 14 validée le 11/12 : une ligne
   // « fil » faite reste écrite ; celles d'après n'arrivent qu'à leur tour.)
   assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261216-3/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261216-3/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261216-4/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261216-4/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere|seconde-complete|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

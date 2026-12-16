@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -316,9 +316,9 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-3"></script>
+  <script src="./defi_calcul_core.js?v=20261216-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-4"></script>
   <script src="./defi_calcul_retenir.js?v=20261216-2"></script>
   <script>
     (() => {
@@ -3601,7 +3601,21 @@
         const m = /^(.+?) = (.+?)\u00a0; (𝑥) = (.+)$/u.exec(String(texte || ""));
         return m ? [[m[1], m[2]], [m[3], m[4]]] : null;
       }
-      function noeudsEquation(lignes) {
+      // Lot « la proportionnalité au CM1 et au CM2 » (15/12/2026, choix de
+      // Gwenaël) : des couples « 3 kg → 7 € ; 6 kg → □ € », un par ligne,
+      // alignés sur la flèche — au CM1, au CM2, et aussi en 6e et en 5e
+      // (« Proportionnalité de tête », « passer par 1 »). Le texte du calcul
+      // garde son « ; » : seul l'affichage change.
+      function proportionEnLignes(texte) {
+        const t = String(texte || "");
+        const parts = t.split(/[\s\u00a0\u202f];[\s\u00a0\u202f]/u);
+        // (Toujours un couple par ligne, du CM1 à la 5e — choix de Gwenaël
+        // du 15/12. « 35 partagé en 3 : 2 → □ et □ » et « −20 % puis +40 %
+        // → □ % » n'ont pas de « ; » : une ligne.)
+        if (!t.includes("→") || parts.length < 2) return null;
+        return parts.map(c => c.split(/[\s\u00a0\u202f]→[\s\u00a0\u202f]/u));
+      }
+      function noeudsEquation(lignes, signe = "=") {
         const bloc = document.createElement("span");
         bloc.className = "dc-equation-lignes";
         lignes.forEach(([gauche, droite]) => {
@@ -3610,7 +3624,7 @@
           g.append(...avecCase(gauche));
           const egal = document.createElement("span");
           egal.className = "e";
-          egal.textContent = "=";
+          egal.textContent = signe;
           const d = document.createElement("span");
           d.className = "d";
           d.append(...avecCase(droite));
@@ -3621,6 +3635,14 @@
 
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
+        const couples = proportionEnLignes(texte);
+        if (couples && !choixDuMoment()) {
+          expression.className = ["expression", classe, "dc-equation"].filter(Boolean).join(" ");
+          state.casesJustes = null;
+          expression.replaceChildren(...noeudsEquation(couples, "→"));
+          renderInlineAnswer();
+          return;
+        }
         const equation = equationEnDeuxLignes(texte);
         if (equation && !choixDuMoment()) {
           expression.className = ["expression", classe, "dc-equation"].filter(Boolean).join(" ");
@@ -4339,10 +4361,16 @@
         lignes.className = "lg";
         // (Lot 5e-C2a : une équation, « 4𝑥 = 28 ; 𝑥 = □ », prend deux lignes —
         // l'équation, puis « 𝑥 = □ » —, les « = » l'un sous l'autre.)
-        const lignesDe = texte => {
+        // (Lot « la proportionnalité au CM1 et au CM2 », choix de Gwenaël du
+        // 15/12 : « 2 m → 3 € ; 10 m → □ € » prend aussi une ligne par couple,
+        // les flèches l'une sous l'autre, comme l'énoncé.)
+        const rangeesDe = texte => {
           const equation = equationEnDeuxLignes(texte);
-          return equation ? equation.map(([g, d]) => `${g} = ${d}`) : [texte];
+          if (equation) return equation.map(([g, d]) => `${g} = ${d}`);
+          const couples = proportionEnLignes(texte);
+          return couples ? couples.map(([g, d]) => `${g} → ${d}`) : null;
         };
+        const lignesDe = texte => rangeesDe(texte) || [texte];
         const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => t.split(" ").length));
         lignes.style.setProperty("--colonnes", String(colonnes));
         etapes.forEach((etape, index) => {
@@ -4387,9 +4415,8 @@
           }
           // (Lot 5e-C2a : l'équation sur sa ligne, sans case ; « 𝑥 = □ »
           // dessous, calé à droite comme elle.)
-          const equation = equationEnDeuxLignes(etape.texte);
-          if (equation) {
-            const [haut, bas] = equation.map(([g, d]) => `${g} = ${d}`.split(" "));
+          const rangees = rangeesDe(etape.texte);
+          if (rangees) {
             const rangee = (morceaux, classe) => {
               const r = document.createElement("span");
               r.className = classe;
@@ -4401,14 +4428,13 @@
               if (morceaux.some(m => /[\d□?]\/[\d□?]/.test(m))) r.classList.add("avec-frac");
               morceaux.forEach(morceau => {
                 const cellule = document.createElement("span");
-                cellule.className = /^[=+−×÷]$/.test(morceau) ? "cel dc-op" : "cel";
+                cellule.className = /^[=+−×÷→]$/.test(morceau) ? "cel dc-op" : "cel";
                 cellule.append(...AIDES.noeudsCalcul(morceau, {caseReponse: laCase, insecable}));
                 r.append(cellule);
               });
               lignes.append(r);
             };
-            rangee(haut, ligne.className);
-            rangee(bas, ligne.className);
+            rangees.forEach(texte => rangee(texte.split(" "), ligne.className));
             return;
           }
           // Une étape plus courte (« 6/10 = □ » sous « 4 + 6/10 = □ ») est
