@@ -236,6 +236,9 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-ce-qui-resiste-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-accueil-carte-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « Mon année » de Défi calcul (15/12/2026) : l'écran de l'élève (sa ceinture, ses jours de la semaine,
+  // ses étoiles sur six semaines, ses dernières étoiles), ouvert depuis le nom de la ceinture sur la carte.
+  { fichier: "tests/defi-calcul-lot-mon-annee-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « décomposition en deux cases » de Défi calcul (02/12/2026) : « 51/7 = □ + □/7 » et « 31 = □ × 4 + □ »
   // au « Je tente » (juste, faux sur une case, sur les deux ; un reste de 0), le bilan, J'apprends en trois
   // étapes d'une case, le clavier ; la fiche de l'élève dans « Ma classe » (PHP absent : cette partie n'est

@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -312,13 +312,25 @@
           <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
       </div>
+      <!-- Lot « Mon année » (15/12/2026, planche A-4) : ce que l'élève a fait
+           dans le temps — sa ceinture, ses jours de la semaine (but : 4),
+           ses étoiles semaine par semaine, ses dernières étoiles. Ouvert
+           depuis le nom de la ceinture, sur la carte. Pas de classement,
+           pas de série de jours à ne pas casser. -->
+      <div id="annee" class="notice-screen an-ecran" hidden>
+        <div class="settings-toolbar">
+          <button id="annee-back" class="settings-back" type="button" aria-label="Retour à la carte"><span class="back-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="settings-back-label">La carte</span></button>
+          <h1 id="annee-title" class="settings-heading" tabindex="-1">Mon année</h1>
+        </div>
+        <div id="annee-corps" class="an-corps"></div>
+      </div>
     </section>
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-4"></script>
+  <script src="./defi_calcul_core.js?v=20261216-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-5"></script>
   <script src="./defi_calcul_retenir.js?v=20261216-2"></script>
   <script>
     (() => {
@@ -685,7 +697,7 @@
       // (une activité hors séance, son bilan), elle reste en haut du cadre.
       // (Lot « l'accueil, c'est la carte » : la carte n'a plus de titre à elle,
       // elle a celui de l'accueil — la barre reste en haut du cadre.)
-      const TETES_ECRAN = ["#fil-seance", "#result-fil", "#notice > .settings-toolbar"];
+      const TETES_ECRAN = ["#fil-seance", "#result-fil", "#notice > .settings-toolbar", "#annee > .settings-toolbar"];
       function teteEcran() {
         if (!document.body.classList.contains("ecran-interne")) return null;
         for (const selecteur of TETES_ECRAN) {
@@ -1729,7 +1741,7 @@
           ajusterGlisseTelephone();
           return;
         }
-        if (!$("notice").hidden) {
+        if (!$("notice").hidden || !$("annee").hidden) {
           racine.style.setProperty("--echelle", bornes.longue.toFixed(3));
           return;
         }
@@ -2160,8 +2172,8 @@
       window.addEventListener("popstate", retourNavigateur);
       // [retour-navigateur:fin]
 
-      const ECRANS = Object.freeze(["ecran-carte", "play", "result", "notice"]);
-      const TITRES = Object.freeze({"ecran-carte": "carte-heading", notice: "notice-title"});
+      const ECRANS = Object.freeze(["ecran-carte", "play", "result", "notice", "annee"]);
+      const TITRES = Object.freeze({"ecran-carte": "carte-heading", notice: "notice-title", annee: "annee-title"});
 
       // La pilule du mode professeur : sur l'accueil et sur l'écran d'un
       // module. Avec un code d'élève, la clé est ignorée et l'accueil le dit.
@@ -2187,7 +2199,7 @@
         // Lot 5 « revue » : « Comment ça marche ? » aussi prend la hauteur de
         // l'écran à l'ordinateur (avant : 650 px fixes, le cadre dépassait de
         // 3 px pour l'élève, de 63 px pour le visiteur, en 1366 × 657).
-        document.body.classList.toggle("sur-notice", name === "notice");
+        document.body.classList.toggle("sur-notice", name === "notice" || name === "annee");
         majPilule(name);
         window.scrollTo({top: 0, behavior: "auto"});
         if (TITRES[name]) $(TITRES[name]).focus?.({preventScroll: true});
@@ -2274,6 +2286,106 @@
       function versAccueil() {
         state.origine = "intro";
         ouvrirCarte();
+      }
+
+      // ------------------------------------------------- « Mon année »
+      //
+      // Lot « Mon année » (15/12/2026, planche A-4). Tout vient de ce que le
+      // parcours garde déjà (PARCOURS.resumeProf) : rien de neuf n'est
+      // enregistré. `anneeEleve` calcule (aucun DOM), `dessinerAnnee` écrit.
+      const ANNEE = Object.freeze({but: 4, semaines: 6, dernieres: 4, regagner: 3});
+      const GAINS_ANNEE = ["gagneeTente", "gagneeApprends", "regagnee"];
+      // {gagnees, tenues, jours (jours de travail de la semaine, 7 au plus),
+      //  semaines: [{lundi, gagnees}] de la plus ancienne à celle d'aujourd'hui,
+      //  dernieres: [{module, niveau, jour}], regagner: [{module, niveau}]}.
+      function anneeEleve(resume, aujourdhui) {
+        const lundi = PARCOURS.lundiDe(aujourdhui);
+        const gagneLe = new Map(); // « A1-2 » → son dernier jour de gain connu
+        const noter = (cle, jour) => { if (jour && jour <= aujourdhui && (!gagneLe.has(cle) || gagneLe.get(cle) < jour)) gagneLe.set(cle, jour); };
+        const parSemaine = new Map(); // lundi → les étoiles gagnées cette semaine-là
+        const compter = (cle, jour) => {
+          if (!jour || jour > aujourdhui) return;
+          const l = PARCOURS.lundiDe(jour);
+          if (!parSemaine.has(l)) parSemaine.set(l, new Set());
+          parSemaine.get(l).add(cle);
+        };
+        let gagnees = 0, tenues = 0;
+        const regagner = [];
+        (resume.modules || []).forEach(m => (m.grille || []).forEach((etat, i) => {
+          const cle = `${m.id}-${i + 1}`;
+          if (etat === "tenu" || etat === "gagnee" || etat === "rate") gagnees += 1;
+          if (etat === "tenu") tenues += 1;
+          if (etat === "perdue") regagner.push({module: m.id, niveau: i + 1});
+          const entree = m.entrees && m.entrees[i];
+          if (entree) { compter(cle, entree); if (etat !== "perdue" && etat !== "vide") noter(cle, entree); }
+        }));
+        (resume.gestes || []).forEach(g => {
+          if (!g || !GAINS_ANNEE.includes(g.quoi)) return;
+          const cle = `${g.module}-${g.niveau}`;
+          compter(cle, g.jour);
+          noter(cle, g.jour);
+        });
+        const perdues = new Set(regagner.map(x => `${x.module}-${x.niveau}`));
+        const dernieres = [...gagneLe.entries()].filter(([cle]) => !perdues.has(cle))
+          .sort((p, q) => (p[1] < q[1] ? 1 : p[1] > q[1] ? -1 : 0)).slice(0, ANNEE.dernieres)
+          .map(([cle, jour]) => ({module: cle.split("-")[0], niveau: Number(cle.split("-")[1]), jour}));
+        const jours = new Set((resume.journal || []).filter(s => s && s.jour >= lundi && s.jour <= aujourdhui).map(s => s.jour));
+        (resume.gestes || []).forEach(g => { if (g && g.jour >= lundi && g.jour <= aujourdhui) jours.add(g.jour); });
+        const semaines = [];
+        for (let k = ANNEE.semaines - 1; k >= 0; k -= 1) {
+          const l = PARCOURS.ajouterJours(lundi, -7 * k);
+          semaines.push({lundi: l, gagnees: parSemaine.has(l) ? parSemaine.get(l).size : 0});
+        }
+        return {gagnees, tenues, jours: jours.size, semaines, dernieres, regagner: regagner.slice(0, ANNEE.regagner)};
+      }
+      // « 2 jours sur 4. Encore 2 pour ta semaine. » — jamais un reproche.
+      function phraseSemaineAnnee(jours) {
+        if (jours >= ANNEE.but) return `${jours} jours cette semaine : ta semaine est faite. Bravo !`;
+        if (!jours) return `Ton but : ${ANNEE.but} jours de calcul cette semaine.`;
+        return `${jours} jour${jours > 1 ? "s" : ""} sur ${ANNEE.but}. Encore ${ANNEE.but - jours} pour ta semaine.`;
+      }
+      function dessinerAnnee() {
+        const aujourdhui = jourCourant();
+        const a = anneeEleve(PARCOURS.resumeProf(parcours, CARTE, aujourdhui), aujourdhui);
+        const carte = carteDuJour();
+        const etage = carte.etages.find(e => e.etage === carte.courant) || carte.etages[0];
+        const el = (balise, classe, texte) => { const n = document.createElement(balise); if (classe) n.className = classe; if (texte !== undefined) n.textContent = texte; return n; };
+        const bloc = (titre, ...enfants) => { const s = el("section", "an-bloc"); if (titre) s.append(el("h2", "", titre)); s.append(...enfants); return s; };
+        // 1. La ceinture.
+        const tete = el("section", "an-bloc an-ceinture");
+        const mots = el("div", "an-mots");
+        mots.append(el("b", "", soude(nomCeinture(etage.etage))),
+          el("span", "", soude(`${a.gagnees} ${motEtoiles(a.gagnees)} gagnée${a.gagnees > 1 ? "s" : ""}${a.tenues ? ` · ${a.tenues} qui ${a.tenues > 1 ? "ont" : "a"} tenu` : ""}`)));
+        tete.append(ceintureDeLEtage(etage, 76), mots);
+        // 2. Cette semaine : un rond par jour de travail, jusqu'au but.
+        const ronds = el("div", "an-ronds");
+        ronds.setAttribute("role", "img");
+        ronds.setAttribute("aria-label", `${a.jours} jour${a.jours > 1 ? "s" : ""} de calcul cette semaine, sur ${ANNEE.but}`);
+        for (let i = 1; i <= Math.max(ANNEE.but, Math.min(a.jours, 7)); i += 1) ronds.append(el("span", i <= a.jours ? "fait" : "", i <= a.jours ? "✓" : String(i)));
+        // 3. Mes étoiles, semaine par semaine.
+        const max = Math.max(1, ...a.semaines.map(s => s.gagnees));
+        const barres = el("div", "an-barres");
+        barres.setAttribute("role", "img");
+        barres.setAttribute("aria-label", a.semaines.map((s, i) => `${i === a.semaines.length - 1 ? "cette semaine" : `semaine du ${s.lundi.slice(8)}/${s.lundi.slice(5, 7)}`} : ${s.gagnees} ${motEtoiles(s.gagnees)}`).join(", "));
+        a.semaines.forEach((s, i) => {
+          const col = el("div", `an-col${i === a.semaines.length - 1 ? " ici" : ""}`);
+          const barre = el("i", s.gagnees ? "" : "vide");
+          barre.style.height = `${s.gagnees ? Math.max(8, Math.round(64 * s.gagnees / max)) : 2}px`;
+          col.append(el("b", "", s.gagnees ? `+${s.gagnees}` : "·"), barre, el("small", "", i === a.semaines.length - 1 ? "cette sem." : `${s.lundi.slice(8)}/${s.lundi.slice(5, 7)}`));
+          barres.append(col);
+        });
+        // 4. Mes dernières étoiles, puis celles à regagner.
+        const liste = el("ul", "an-etoiles");
+        a.dernieres.forEach(x => { const li = el("li", "", nomCompetence(x.module, x.niveau)); liste.append(li); });
+        a.regagner.forEach(x => { const li = el("li", "regagner"); li.append(el("i", "", "À regagner : "), document.createTextNode(nomCompetence(x.module, x.niveau))); liste.append(li); });
+        const blocs = [tete, bloc("Cette semaine", ronds, el("p", "an-phrase", soude(phraseSemaineAnnee(a.jours)))), bloc("Mes étoiles, semaine par semaine", barres)];
+        if (liste.children.length) blocs.push(bloc("Mes dernières étoiles", liste));
+        $("annee-corps").replaceChildren(...blocs);
+      }
+      function ouvrirAnnee() {
+        if (MODE_PROF) return;
+        dessinerAnnee();
+        show("annee");
       }
 
       // ------------------------------------------------- l'accueil et la carte
@@ -2556,8 +2668,17 @@
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");
-        const texte = document.createElement("span");
-        texte.className = "txt";
+        // Lot « Mon année » : le nom de la ceinture et son compte sont un
+        // bouton (« › ») qui ouvre l'écran ; pas en mode professeur, où
+        // rien n'est enregistré.
+        const texte = document.createElement(MODE_PROF ? "span" : "button");
+        texte.className = MODE_PROF ? "txt" : "txt ck-annee";
+        if (!MODE_PROF) {
+          texte.type = "button";
+          texte.id = "carte-annee";
+          texte.title = "Mon année";
+          texte.addEventListener("click", ouvrirAnnee);
+        }
         const nom = document.createElement("b");
         // Lot 5e-A (question de Gwenaël du 02/12 : « une indication de ce
         // qu'ils sont en train de faire ») : la classe, sous le nom de la
@@ -2567,6 +2688,7 @@
         const compte = document.createElement("span");
         compte.textContent = soude(`${CORE.PALIERS[etage.etage - 1].nom} · ${texteCompte(etage)}`);
         texte.append(nom, compte);
+        if (!MODE_PROF) texte.setAttribute("aria-label", `${nom.textContent}, ${compte.textContent}. Ouvrir Mon année`);
         porteur.classList.toggle("prof", MODE_PROF);
         porteur.replaceChildren(ceintureDeLEtage(etage, 76), texte, $("acc-notice-bouton"));
         // Les lignes : une étoile par compétence, dans l'ordre de la carte.
@@ -7661,6 +7783,7 @@
       });
       $("acc-confirm-oui").addEventListener("click", effacerHistorique);
       $("notice-back").addEventListener("click", versAccueil);
+      $("annee-back").addEventListener("click", versAccueil);
       $("game-menu").addEventListener("click", quitterSerie);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la

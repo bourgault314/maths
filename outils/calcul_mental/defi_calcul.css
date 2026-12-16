@@ -2153,3 +2153,37 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-bandes-fois { display: flex; justify-content: center; margin: 0 0 4px; }
 .dc-bandes-fois svg { height: 112px; width: auto; }
 .dc-bandes-ligne { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 22px; margin-top: 2px; font-size: .95rem; font-weight: 600; color: #5a6b7a; }
+/* Lot « Mon année » (15/12/2026, planche A-4). Sur la carte, le nom de la
+   ceinture est un bouton (« › ») ; l'écran : quatre blocs blancs. */
+.ck-porteur button.txt { margin: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+.ck-porteur button.txt span::after { content: "\00a0›"; color: var(--blue, #0b57b7); font-weight: 900; }
+.ck-porteur button.txt:focus-visible { outline: 3px solid var(--blue, #0b57b7); outline-offset: 4px; border-radius: 8px; }
+.an-corps { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
+.an-bloc { padding: 12px 14px; border: 1px solid #c9dbe6; border-radius: 15px; background: #fff; }
+.an-bloc h2 { margin: 0 0 8px; color: var(--ink); font-size: 1rem; font-weight: 900; }
+.an-ceinture { display: flex; align-items: center; gap: 12px; }
+.an-ceinture svg { flex: none; }
+.an-mots { display: grid; line-height: 1.25; min-width: 0; }
+.an-mots b { color: var(--ink); font-size: 1.12rem; font-weight: 900; }
+.an-mots span { color: var(--muted); font-size: .9rem; font-weight: 750; }
+.an-ronds { display: flex; flex-wrap: wrap; gap: 8px; }
+.an-ronds span { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #c9dbe6; border-radius: 50%; color: #9db4c4; font-weight: 900; }
+.an-ronds span.fait { border-color: var(--teal); background: var(--teal); color: #fff; }
+.an-phrase { margin: 8px 0 0; color: var(--ink); font-size: .95rem; font-weight: 750; }
+.an-barres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.an-col { display: grid; justify-items: center; align-content: end; gap: 3px; min-height: 104px; }
+.an-col b { color: var(--ink); font-size: .9rem; font-weight: 900; }
+.an-col i { display: block; width: 70%; max-width: 44px; border-radius: 6px 6px 2px 2px; background: #a9c8ea; }
+.an-col i.vide { background: #dbe6ee; border-radius: 2px; }
+.an-col.ici i:not(.vide) { background: var(--blue, #0b57b7); }
+.an-col small { color: var(--muted); font-size: .74rem; font-weight: 750; line-height: 1.1; text-align: center; }
+.an-etoiles { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.an-etoiles li { position: relative; padding: 8px 10px 8px 38px; border: 1px solid #dbe6ee; border-radius: 10px; color: var(--ink); font-size: .95rem; font-weight: 800; line-height: 1.25; }
+.an-etoiles li::before { content: "★"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); color: #fff; font-size: .7rem; }
+.an-etoiles li.regagner::before { content: "↻"; background: #c9812a; }
+.an-etoiles li.regagner i { font-style: normal; color: #9a5b12; }
+/* À l'ordinateur, deux colonnes : l'écran tient dans le cadre. */
+@media (min-width: 621px) {
+  .an-ecran { max-width: 760px; }
+  .an-corps { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
