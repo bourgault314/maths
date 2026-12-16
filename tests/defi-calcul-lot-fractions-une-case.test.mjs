@@ -139,5 +139,5 @@ test("la page : les cases cachées d'une fraction, la case donnée qui ne s'effa
   assert.match(css, /\.dc-chaine \.dc-barre-neuve/);
   assert.match(css, /\.dc-une-a-la-fois \.lg > span\.faite/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:proportionnalite-cm1-cm2|premiere|seconde-complete|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables)$/m);
 });

@@ -170,6 +170,34 @@ function phpPresent() {
     await page.waitForTimeout(200);
     await capture("4-semaines");
 
+    // (Lot « les étoiles se touchent », 16/12/2026 : le nom de l'étoile qui bloque est un lien — il ouvre
+    // cette étoile dans Défi calcul, en mode professeur, dans un nouvel onglet ; la fiche aussi.)
+    const liens = await page.evaluate(() => [...document.querySelectorAll("#dc-semaines .dcs-v a.dc-etoile-lien")].map(a => [a.textContent, a.getAttribute("href"), a.target]));
+    assert.deepEqual(liens, [[nom(E3), `https://mathsgo.re/outils/calcul_mental/defi_calcul_modules.html?prof=1&module=${E3.module}&niveau=${E3.niveau}`, "_blank"]], `${format} : « Bloque : … », le nom en lien`);
+    await ouvrirFiche("Dylan");
+    const dansLaFiche = await page.evaluate(() => ({
+      etoiles: document.querySelectorAll("#fe-contenu .cv-fe-nom a.dc-etoile-lien").length, noms: document.querySelectorAll("#fe-contenu .cv-fe-nom").length,
+      semaines: document.querySelectorAll("#fe-contenu .dcf-sem summary a.dc-etoile-lien").length, ouvertes: document.querySelectorAll("#fe-contenu details.dcf-sem[open]").length}));
+    assert.ok(dansLaFiche.noms > 20 && dansLaFiche.etoiles === dansLaFiche.noms, `${format} : « Ses étoiles », chaque nom est un lien (${JSON.stringify(dansLaFiche)})`);
+    assert.ok(dansLaFiche.semaines >= 2, `${format} : « Ses semaines », les noms en liens (${dansLaFiche.semaines})`);
+    // « Toutes ses erreurs » : repliée, ses 4 calculs ratés à la suite, le plus récent d'abord, l'étoile en lien.
+    const toutes = await page.evaluate(() => {
+      const d = document.querySelector("#fe-contenu details.dcf-toutes");
+      if (!d) return null;
+      const avant = d.open;
+      d.open = true;
+      return {avant, titre: d.querySelector("summary").innerText.replace(/\u00a0|\u202f/g, " "), lignes: d.querySelectorAll(".dc-rates > li").length,
+        liens: [...d.querySelectorAll(".dc-rates > li small a.dc-etoile-lien")].map(a => a.textContent), jours: [...d.querySelectorAll(".dc-rates > li small")].map(x => x.innerText.replace(/\u00a0|\u202f/g, " ").split(" · ").pop())};
+    });
+    assert.ok(toutes, `${format} : « Toutes ses erreurs » est dans la fiche`);
+    assert.equal(toutes.avant, false, `${format} : repliée d'abord`);
+    assert.equal(toutes.titre, "Toutes ses erreurs · 4 calculs ratés gardés, du plus récent au plus ancien");
+    assert.deepEqual(toutes.liens, [nom(E3), nom(E3), nom(E3), nom(E3)], `${format} : le nom de l'étoile, en lien, sous chaque erreur`);
+    assert.deepEqual(toutes.jours, ["ven. 22/01", "ven. 22/01", "jeu. 21/01", "jeu. 21/01"], `${format} : du plus récent au plus ancien`);
+    await sansDebord("la fiche, les noms en liens");
+    if (SORTIE) await page.screenshot({path: path.join(SORTIE, `classe-${format}-fiche-liens.png`)});
+    await fermerFiche();
+
     // 2. Les périodes.
     await periodeClasse("Toute l’année");
     c = await carte();

@@ -317,7 +317,9 @@ function fabriquerClasse() {
         if (SORTIE) await page.screenshot({path: path.join(SORTIE, `prof-${format}-fiche-erreurs.png`)});
         if (!AVANT) {
           const lu = await page.evaluate(() => ({
-            rates: [...document.querySelectorAll("#fe-contenu .dc-rates li")].map(li => li.textContent),
+            // (Lot « les étoiles se touchent », 16/12/2026 : « Toutes ses erreurs » les redit avec leur jour, « 16/12 » —
+            // la barre oblique d'une date ; on lit ici celles des semaines.)
+            rates: [...document.querySelectorAll("#fe-contenu :not(.dcf-toutes) > .dc-rates li")].map(li => li.textContent),
             fracsRates: document.querySelectorAll("#fe-contenu .dc-rates .dc-rate-faux .dc-frac, #fe-contenu .dc-rates .dc-rate-bon .dc-frac").length,
             causes: [...document.querySelectorAll("#fe-contenu .dcf-revient li")].map(li => li.textContent),
             fracsCauses: 0

@@ -257,7 +257,9 @@ test("2 — Défi calcul, la fiche : chaque case est un bouton ; la toucher (ou 
   // (Lot « la fiche d'un élève », 15/12 : « Ses étoiles » écrit le NOM de chaque étoile, à côté de sa case
   // et de son mot — plus besoin de la toucher. La bulle reste pour les étapes de SPLAT!.)
   const cases = fonction("etoilesParNomCalcul");
-  assert.match(cases, /el\("i", `dc-case dc-g-case \$\{e\.etat\}`, e\.etat === "classe" \? "\?" : ""\), el\("span", "cv-fe-nom", nomCompetenceCalcul\(x\.module, x\.niveau\)\), el\("span", "cv-fe-mot", motEtoileCalcul\(e\)\)/);
+  assert.match(cases, /el\("i", `dc-case dc-g-case \$\{e\.etat\}`, e\.etat === "classe" \? "\?" : ""\), nom, el\("span", "cv-fe-mot", motEtoileCalcul\(e\)\)/);
+  // (Lot « les étoiles se touchent », 16/12 : ce nom est un lien qui ouvre l'étoile en mode professeur.)
+  assert.match(cases, /const nom = el\("span", "cv-fe-nom"\);\s*nom\.append\(lienEtoileCalcul\(x\)\);/);
   assert.doesNotMatch(cases, /Survoler une case|toucher une case/);
   // La bulle elle-même.
   const r = documentFactice([]);
