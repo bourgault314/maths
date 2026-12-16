@@ -50,6 +50,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
       CORE.genererSerie(cle, {graine, genre: "entraine", total: 25, exclure: []}).forEach(calcul => {
         const aide = CORE.aideDe(calcul);
         const d = CORE.dessinAEtapesDe(calcul);
+        // (Lot « aides validées », A-1 : les décimaux qui se multiplient —
+        // D11, D12 — s'écrivent en ligne, tapés dans le dessin ; testé à son lot.)
+        if (d && d.tape && d.dessins[0].outil === "decimaux-en-ligne") return;
         // Lot C4a : le tableau des rangs se joue aussi à étapes — la case du
         // rang (« 74 + 8 = □ »), puis le résultat (testé en détail au lot C4a).
         if (aide && aide.outil === "tableau-rang") {
