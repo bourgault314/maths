@@ -3601,10 +3601,17 @@
         const zoom = boite.width / (expression.offsetWidth || 1);
         const style = window.getComputedStyle(expression);
         const place = boite.width - (parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 12) * zoom;
+        // (Correctif du 16/12 : les mots lus au lecteur d'écran, « racine
+        // carrée de », sont hors du dessin ; comptés, ils élargissaient le
+        // calcul de moitié et le faisaient rapetisser pour rien.)
         const largeur = () => {
+          const caches = [...expression.querySelectorAll(".sr-only")];
+          caches.forEach(x => { x.style.display = "none"; });
           const morceau = document.createRange();
           morceau.selectNodeContents(expression);
-          return morceau.getBoundingClientRect().width;
+          const l = morceau.getBoundingClientRect().width;
+          caches.forEach(x => { x.style.display = ""; });
+          return l;
         };
         if (largeur() <= place) return;
         let taille = parseFloat(style.fontSize);

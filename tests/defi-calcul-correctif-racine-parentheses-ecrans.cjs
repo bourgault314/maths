@@ -29,8 +29,13 @@ const CALCULS = [
   ["X9-1", "√((−7)²) = □", ["(−7)²"], 1],
   ["X3-1", "√81 = □", ["81"], 1],
   ["X3-1", "√□ = 7", [""], 1],
-  ["X9-2", "√12 + √27 = □√□", ["12", "27", ""], 2]
+  ["X9-2", "√12 + √27 = □√□", ["12", "27", ""], 2],
+  ["X3-2", "□ < √114 < □", ["114"], 2]
 ];
+// (Correctif du 16/12, même lot : les mots cachés « racine carrée de » ne
+// comptent plus dans la largeur — « □ < √114 < □ » ne rapetisse plus à
+// 25 px au téléphone de 360 px.)
+const GRAND = {"□ < √114 < □": 30};
 
 function servir() {
   const serveur = http.createServer((q, r) => {
@@ -104,13 +109,14 @@ async function ouvrir(nav, base, largeur, hauteur) {
           r.selectNodeContents(e);
           const t = r.getBoundingClientRect();
           caches.forEach(x => { x.style.display = ""; });
-          return {racines, egal, cases: e.querySelectorAll(".inline-answer, input").length, g: t.left - b.left, d: b.right - t.right,
+          return {taille: parseFloat(getComputedStyle(e).fontSize), racines, egal, cases: e.querySelectorAll(".inline-answer, input").length, g: t.left - b.left, d: b.right - t.right,
             sousEgal: [...e.querySelectorAll(".dc-rac-sous")].some(x => /=/.test(x.textContent)), large: document.documentElement.scrollWidth <= innerWidth};
         });
         assert.deepEqual(vu.racines.map(r => r.texte), sous, JSON.stringify(vu.racines));
         assert.equal(vu.sousEgal, false, "le « = » n'est jamais sous une barre");
-        assert.ok(vu.egal !== null, "le « = » est écrit");
-        vu.racines.forEach(r => { if (r.texte) assert.ok(r.droite <= vu.egal + .5, `la barre s'arrête avant le « = » (${Math.round(r.droite)} / ${Math.round(vu.egal)})`); });
+        if (/=/.test(texte)) assert.ok(vu.egal !== null, "le « = » est écrit");
+        if (GRAND[texte]) assert.ok(vu.taille >= GRAND[texte], `écrit en grand (${vu.taille} px)`);
+        if (vu.egal !== null) vu.racines.forEach(r => { if (r.texte) assert.ok(r.droite <= vu.egal + .5, `la barre s'arrête avant le « = » (${Math.round(r.droite)} / ${Math.round(vu.egal)})`); });
         assert.equal(vu.cases, cases, "les cases");
         assert.ok(vu.g >= -.5 && vu.d >= -.5, `le calcul reste dans son cadre (${Math.round(vu.g)} / ${Math.round(vu.d)})`);
         assert.equal(vu.large, true, "pas de défilement de côté");
