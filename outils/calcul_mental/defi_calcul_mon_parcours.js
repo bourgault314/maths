@@ -5507,7 +5507,12 @@
     // (Lot « la seconde complète » : un calcul du repère trop long s'écrit
     // serré, « A(−2;5),B(4;−1);milieu de [AB]:(□;□) ».)
     const serre = String(texte).replace(/\((−?[\d□k]+)[ \u00a0]; (−?[\d□k]+)\)/g, "($1;$2)").replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
-    const calcul = emballer(enMorceaux(texte), RATES.calcul) || (court && emballer(enMorceaux(court), RATES.calcul)) || emballer(enMorceaux(serre), RATES.calcul) || listeDe(RATES.calcul);
+    // (Lot « la première », partie C : le produit scalaire, « ‖u⃗‖ = 4, ‖v⃗‖
+    // = 5, (u⃗, v⃗) = π/3 : u⃗ · v⃗ = □ », se garde sans aucune espace ; lui
+    // seul — un autre calcul trop long reste gardé sans texte, comme avant.)
+    const colle = serre.replace(/[ \u00a0\u202f]/g, "");
+    const calcul = emballer(enMorceaux(texte), RATES.calcul) || (court && emballer(enMorceaux(court), RATES.calcul)) || emballer(enMorceaux(serre), RATES.calcul)
+      || (/[‖·]/u.test(texte) && emballer(enMorceaux(colle), RATES.calcul)) || listeDe(RATES.calcul);
     const donnee = emballer(enMorceaux(reponseTapee(ecrit)), RATES.reponse);
     const bonne = emballer(enMorceaux(String(attendue == null ? "" : attendue)), RATES.reponse) || listeDe(RATES.reponse);
     if (!donnee) return null;
@@ -5616,6 +5621,9 @@
     // (Lot « la seconde complète » : un point ou un vecteur, « … ; AB⃗ : (□ ; □) »,
     // « … ; B(□ ; □) » — serré ou non au journal : se relit « (3 ; −4) ».)
     if (n === 2 && /\(□ ?; ?□\)$/.test(t)) return "(□ ; □)";
+    // (Lot « la première », partie C : « … : centre (□ ; □), rayon □ » —
+    // serré ou non au journal : se relit « (2 ; −3), rayon 4 ».)
+    if (n === 3 && /centre ?\(□ ?; ?□\), ?rayon ?□$/u.test(t)) return "(□ ; □), rayon □";
     // (Lot « la seconde » : « |𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □] », « −3𝑥 > 12 ⟺ 𝑥
     // □ □ » : ce qui suit « ⟺ ».)
     const fin = / → (.*)$/.exec(t) || / ; (𝑥 = .* ou 𝑥 = .*)$/u.exec(t) || / ⟺ (.*)$/u.exec(t);
@@ -5631,6 +5639,13 @@
     // (Lot « les manques du collège » : comparer, « 3,5 □ 3,45 » — le code,
     // 1, 5 ou 3, se lit < = >, comme CORE.SENS_DE_CASE.)
     if (/^[^□=≈⟺;:→𝑥]+ □ [^□=≈⟺;:→𝑥]+$/u.test(String(texte)) && !/ de /.test(String(texte)) && /^[135]$/.test(reponse)) return ["", "<", "⩽", ">", "⩾", "="][Number(reponse)];
+    // (Lot « la première », partie C : « cos(π/3) = □ » — le code, 1 à 5,
+    // se lit 0, 1/2, √2/2, √3/2, 1, avec « − » s'il est négatif, comme
+    // CORE.trigoLu.)
+    if (/^(cos|sin)\([^()]*\) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^[−-]?[1-5]$/.test(reponse)) {
+      const n = Number(reponse.replace("−", "-"));
+      return `${n < 0 ? "−" : ""}${["", "0", "1/2", "√2/2", "√3/2", "1"][Math.abs(n)]}`;
+    }
     const modele = modeleDeCases(texte);
     if (!modele || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse)) return reponse;
     const morceaux = reponse.split("/");

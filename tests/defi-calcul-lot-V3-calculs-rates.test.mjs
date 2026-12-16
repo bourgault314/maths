@@ -93,6 +93,11 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
       if (lu.texte !== serre(calcul.texte) || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
+    // (Lot « la première », C : un cercle trop long se garde serré, comme le repère ; le produit scalaire, sans aucune espace.)
+    if (calcul.module === "W1" && lu && lu.texte !== calcul.texte) {
+      if (![serre(calcul.texte), serre(calcul.texte).replace(/[ \u00a0\u202f]/g, "")].includes(lu.texte) || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+      return;
+    }
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
@@ -254,7 +259,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261216-6"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261216-7"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {

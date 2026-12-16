@@ -3103,7 +3103,7 @@
   // cases dans le numérateur — et « /(𝑥(𝑥 + 2)) », le dénominateur produit.)
   // (Lot « la première », partie B : « 𝑥³/3 », « □/𝑥² », « □/√𝑥 »,
   // « □/(2𝑥 + 1)² » — la puissance reste dans le dénominateur.)
-  const MOTIF_FRACTION = /(\d*𝑥[²³]?|\((?:[\d +−□]|𝑥)*𝑥(?:[\d +−□]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\(𝑥\(𝑥 [+−] \d+\)\)|\d*𝑥[²³]?|√𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)[²³]?|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
+  const MOTIF_FRACTION = /(√\d+|\d*𝑥[²³]?|\((?:[\d +−□]|𝑥)*𝑥(?:[\d +−□]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\(𝑥\(𝑥 [+−] \d+\)\)|\d*𝑥[²³]?|√𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)[²³]?|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
   const sansParentheses = t => String(t).replace(/^\((.*)\)$/, "$1");
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
@@ -3157,7 +3157,10 @@
       || / = □ □√\d+$/.test(propre)
       // (Lot « la première » : deux nombres dont on connaît la somme et le
       // produit, « somme 6, produit −40 : □ et □ » — le plus petit, puis le plus grand.)
-      || / : □ et □$/.test(propre);
+      || / : □ et □$/.test(propre)
+      // (Lot « la première », partie C : des degrés aux radians, « 135° =
+      // □π/□ » — le nombre devant π, puis le bas.)
+      || / = □π\/□$/u.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => ["num", "den", "c2", "c3", "c4", "c5"][casesPosees++];
     // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.
@@ -8180,6 +8183,54 @@
       return s;
     }};
   }
+  // (Lot « la première », partie C, 16/12/2026 : le CERCLE
+  // TRIGONOMÉTRIQUE.) Le cercle de rayon 1, ses deux axes, « 1 » et « −1 »
+  // aux bouts ; des points en CROIX (jamais des ronds), chacun avec son
+  // angle écrit dehors ; `projection` : le pointillé jusqu'à l'axe du
+  // cosinus (vertical) ou du sinus (horizontal), et la marque orange sur
+  // l'axe — la valeur, elle, n'est jamais écrite (règle 40) ; `rayon` : le
+  // trait du centre au point.
+  //   {points: [{a (en radians), ton, nom: [morceaux], projection: "cos" | "sin", rayon}]}
+  function t3pCercle(o, c) {
+    const R = 92;
+    const marge = 52;
+    const taille = 17;
+    return {w: 2 * R + 2 * marge + 40, h: 2 * R + 2 * marge, draw: (cx, y0) => {
+      const ox = cx;
+      const oy = y0 + marge + R;
+      const n1 = v => v.toFixed(1);
+      let s = `<line x1="${n1(ox - R - 22)}" y1="${n1(oy)}" x2="${n1(ox + R + 22)}" y2="${n1(oy)}" stroke="${T3D.gris}" stroke-width="2"/>`
+        + `<line x1="${n1(ox)}" y1="${n1(oy - R - 22)}" x2="${n1(ox)}" y2="${n1(oy + R + 22)}" stroke="${T3D.gris}" stroke-width="2"/>`
+        + `<circle cx="${n1(ox)}" cy="${n1(oy)}" r="${R}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`
+        + t3Texte(ox + R + 8, oy + 17, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox - R - 8, oy + 17, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "end"})
+        + t3Texte(ox + 7, oy - R - 6, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox + 7, oy + R + 18, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox + R + 14, oy - 6, "cos", {taille: 13, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox - 9, oy - R - 6, "sin", {taille: 13, encre: T3D.gris, poids: 700, ancre: "end"});
+      (c.points || []).forEach(p => {
+        const x = ox + R * Math.cos(p.a);
+        const y = oy - R * Math.sin(p.a);
+        const encre = T3P_ENCRES[p.ton] || T3D.encre;
+        if (p.rayon) s += `<line x1="${n1(ox)}" y1="${n1(oy)}" x2="${n1(x)}" y2="${n1(y)}" stroke="${encre}" stroke-width="1.6"/>`;
+        if (p.projection === "cos" || p.projection === "sin") {
+          const [px, py] = p.projection === "cos" ? [x, oy] : [ox, y];
+          s += `<line x1="${n1(x)}" y1="${n1(y)}" x2="${n1(px)}" y2="${n1(py)}" stroke="${T3D.orange}" stroke-width="2.2" stroke-dasharray="5 4"/>`
+            + (p.projection === "cos"
+              ? `<line x1="${n1(px)}" y1="${n1(py - 7)}" x2="${n1(px)}" y2="${n1(py + 7)}" stroke="${T3D.orange}" stroke-width="4" stroke-linecap="round"/>`
+              : `<line x1="${n1(px - 7)}" y1="${n1(py)}" x2="${n1(px + 7)}" y2="${n1(py)}" stroke="${T3D.orange}" stroke-width="4" stroke-linecap="round"/>`);
+        }
+        s += `<path d="M ${n1(x - 7)} ${n1(y - 7)} L ${n1(x + 7)} ${n1(y + 7)} M ${n1(x - 7)} ${n1(y + 7)} L ${n1(x + 7)} ${n1(y - 7)}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`;
+        if (p.nom) {
+          const w = t3Morceaux(o, p.nom, 0, 0, {taille, encre}).largeur || 40;
+          const lx = x + Math.cos(p.a) * (w / 2 + 14);
+          const ly = y - Math.sin(p.a) * 22 + 6;
+          s += t3Morceaux(o, p.nom, lx, ly, {taille, encre}).s;
+        }
+      });
+      return s;
+    }};
+  }
   // (Lot « la seconde » : la grille de 100 cases, « 20 % de 40 % ».) Les
   // cases `clair` en orange clair ; les cases `fonce` (une partie des
   // claires) en orange foncé, seulement quand ce « ? » est trouvé — la
@@ -8248,6 +8299,7 @@
     if (bloc.tableau) return t3pTableau(o, bloc.tableau);
     if (bloc.repere) return t3pRepere(o, bloc.repere);
     if (bloc.double) return t3pDouble(o, bloc.double);
+    if (bloc.cercle) return t3pCercle(o, bloc.cercle);
     return {w: 0, h: 0, draw: () => ""};
   }
   function t3Pile(o) {
@@ -8277,6 +8329,7 @@
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
       if (b.double) return `Deux droites graduées, ${b.double.haut} en haut, ${b.double.bas} en bas : ${b.double.points.map(c => `${ligne(c.h)} ${b.double.haut} donne ${ligne(c.b)} ${b.double.bas}`).join(", ")}`;
+      if (b.cercle) return `Le cercle trigonométrique : ${(b.cercle.points || []).map(p => `${ligne(p.nom || [])}${p.projection ? `, son ${p.projection === "cos" ? "cosinus" : "sinus"} sur l’axe` : ""}`).join(" ; ")}`;
       if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;
       return "";
     };
