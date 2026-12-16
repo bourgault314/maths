@@ -4529,7 +4529,7 @@
   // consigne), reserve, traces, surFini}. Au clavier : Entrée ou Espace font
   // le geste attendu.
   function bandesManip(zone, options) {
-    const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, sansReponse = false, ecritures = null, surEcriture = null} = options;
+    const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, ecritures = null, surEcriture = null, sansReponse = false} = options;
     let jeu = bandesDepart(depart);
     const etat = {refus: 0, premier: true};
     const suivi = suiviRefus();
