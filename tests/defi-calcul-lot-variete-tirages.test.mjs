@@ -91,6 +91,7 @@ const EXCEPTIONS = {
   "L2-10": [72, "« 𝑥ᵐ ÷ 𝑥ⁿ » sans nombre devant : les exposants de 1 à 7 de LE-HASARD, dix calculs dans la sorte"],
   // (Lot « la seconde » : une étoile de faits.)
   "X9-1": [40, "« Multiplier des racines » : (a√b)² de tête, a de 2 à 5 et a²b jusqu'à 150 — peu de « 4 ou 5 devant » (lot « la seconde »)"],
+  "X9-2": [60, "« Sortir un carré de la racine » : un grand carré seulement 16, 25, 36, 49 ou 100, avec 2, 3 ou 5 sous la racine, 200 au plus — douze calculs (lot « racines de tête », 16/12, planche validée par Gwenaël)"],
   "X8-2": [40, "« Les règles ensemble » : (1/q)⁻ⁿ de tête, q de 2 à 9 — peu de réponses entières (lot « la seconde »)"],
   "E2-5": [45, "« 𝑥² = a, la réponse en racine » : « 𝑥² = a » seul n'a que 22 nombres jusqu'à 100 (jamais un carré parfait, c'est la 3e ; jamais un a sans carré, √7 seul), deux par « Je tente » (lot « la seconde complète »)"],
   "P6-2": [200, "« Revenir au départ » : six paires seulement où le retour tombe juste (+25 % et −20 %, +100 % et −50 %…), six par « Je tente », chacune dans un seul sens ; « Hausse de 25 % » et « Hausse de 300 % » sont à la leçon, donc « Baisse de 20 % » et « Baisse de 75 % » viennent à chaque fois (lot « la seconde complète », Fable S7 : la paire 60 % / 37,5 % retirée)"],

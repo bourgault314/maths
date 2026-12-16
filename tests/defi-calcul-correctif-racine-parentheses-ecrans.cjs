@@ -9,6 +9,11 @@
 //   NAVIGATEUR=webkit pour Safari ; SORTIE=captures/ : les captures.
 //
 // Au téléphone (360 × 780 et 390 × 844) et à l'ordinateur (1366 × 657).
+//
+// Lot « racines de tête » (même PR, planche validée par Gwenaël le 16/12) :
+// au téléphone, un calcul qui ne tiendrait sur une ligne qu'en dessous de
+// 26 px passe à la ligne avant le dernier « = », plus grand ; à
+// l'ordinateur, il reste sur une ligne.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -121,6 +126,55 @@ async function ouvrir(nav, base, largeur, hauteur) {
         assert.ok(vu.g >= -.5 && vu.d >= -.5, `le calcul reste dans son cadre (${Math.round(vu.g)} / ${Math.round(vu.d)})`);
         assert.equal(vu.large, true, "pas de défilement de côté");
         if (SORTIE) { fs.mkdirSync(SORTIE, {recursive: true}); await s.p.screenshot({path: path.join(SORTIE, `${format}-${texte.replace(/[^0-9a-z]+/gi, "_")}.png`)}); }
+        assert.deepEqual(s.erreurs, []);
+        await s.ctx.close();
+      });
+    }
+  }
+  // [étoile, texte, au téléphone de 360 px : deux lignes ?, taille au moins]
+  const LIGNES = [
+    ["M2-2", "629 000 ÷ 1 000 = □", true, 30],
+    ["A3-3", "6 468 + 200 = □", null, 26], // (à la limite : deux lignes dans Chrome, une ligne de 26 px dans Safari)
+    ["L2-6", "−4𝑥 + 3 − 5𝑥 − 1 = □𝑥 □", true, 30],
+    ["X9-2", "√45 + √80 = □√□", null, 26],
+    ["X3-1", "√81 = □", false, 40]
+  ];
+  for (const [format, largeur, hauteur] of FORMATS) {
+    for (const [cle, texte, deux, taille] of LIGNES) {
+      await cas(`${format} ${texte} : ${largeur <= 620 ? `${deux ? "deux lignes, " : deux === false ? "une ligne, " : ""}${taille} px au moins` : "une ligne"}, rien ne sort`, async () => {
+        const s = await ouvrir(nav, base, largeur, hauteur);
+        const [m, n] = cle.split("-");
+        assert.ok(await appel(s.p, "poser", m, +n, texte, "aucun"), `${texte} posé`);
+        await pause(s.p, 500);
+        // (Un chiffre tapé : le calcul se remesure, il ne change pas de forme.)
+        const avant = await s.p.evaluate(() => document.getElementById("expression").querySelectorAll(".dc-ligne").length);
+        await s.p.click('#play [data-key="7"]');
+        await pause(s.p, 200);
+        const vu = await s.p.evaluate(() => {
+          const e = document.getElementById("expression");
+          const b = e.getBoundingClientRect();
+          const caches = [...e.querySelectorAll(".sr-only")];
+          caches.forEach(x => { x.style.display = "none"; });
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          const t = r.getBoundingClientRect();
+          caches.forEach(x => { x.style.display = ""; });
+          return {lignes: e.querySelectorAll(".dc-ligne").length, taille: parseFloat(getComputedStyle(e).fontSize), g: t.left - b.left, d: b.right - t.right, texte: (() => {
+            let t = "";
+            const marche = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+            for (let x = marche.nextNode(); x; x = marche.nextNode()) if (!x.parentElement.closest(".sr-only, .inline-answer")) t += x.textContent;
+            return t.replace(/\s/g, "");
+          })()};
+        });
+        assert.equal(vu.lignes, avant, "la même forme après un chiffre tapé");
+        if (largeur > 620) assert.equal(vu.lignes, 0, "une ligne à l'ordinateur");
+        else {
+          if (deux !== null && format === "telephone-360") assert.equal(vu.lignes, deux ? 2 : 0, `${deux ? "deux lignes" : "une ligne"} (${vu.taille} px)`);
+          assert.ok(vu.taille >= (format === "telephone-360" ? taille : Math.min(taille, 26)), `écrit en grand (${vu.taille} px)`);
+        }
+        assert.ok(vu.texte.includes(texte.replace(/\s/g, "").replace(/[□√]/g, "")), `le texte entier, dans l'ordre (${vu.texte})`);
+        assert.ok(vu.g >= -.5 && vu.d >= -.5, `le calcul reste dans son cadre (${Math.round(vu.g)} / ${Math.round(vu.d)})`);
+        if (SORTIE) { fs.mkdirSync(SORTIE, {recursive: true}); await s.p.screenshot({path: path.join(SORTIE, `${format}-lignes-${cle}.png`)}); }
         assert.deepEqual(s.erreurs, []);
         await s.ctx.close();
       });

@@ -3626,13 +3626,24 @@
         // le dernier « = », après une phrase, avant « → », après « , »
         // devant « c'est »), et reprend sa taille ; s'il ne tient toujours
         // pas, il descend encore, pixel par pixel, jusqu'à 14 px.)
-        if (largeur() <= place || !couperCalcul(expression)) {
+        // (Lot « racines de tête », 16/12/2026, planche validée par
+        // Gwenaël : « c'est écrit petit ». Au téléphone, un calcul qui ne
+        // tiendrait sur une ligne qu'en dessous de 26 px passe à la ligne au
+        // même endroit, et reprend la taille d'un calcul moyen (dc-long) :
+        // « √112 + √175 » puis « = □√□ », de 24 à 35 px. Les deux lignes ne
+        // restent que si elles gagnent au moins 4 px ; sinon le calcul se
+        // remet sur une ligne, comme avant.)
+        const uneLigne = largeur() <= place ? taille : 0;
+        const petit = uneLigne > 0 && uneLigne < 26 && window.innerWidth <= 620;
+        const classes = expression.className;
+        if ((uneLigne && !petit) || !couperCalcul(expression)) {
           while (taille > 14 && largeur() > place) {
             taille -= 1;
             expression.style.fontSize = `${taille}px`;
           }
           return;
         }
+        if (petit) { expression.classList.remove("dc-tres-long"); expression.classList.add("dc-long"); }
         expression.style.fontSize = "";
         taille = parseFloat(window.getComputedStyle(expression).fontSize);
         while (taille > 18 && largeur() > place) {
@@ -3642,6 +3653,12 @@
         while (taille > 14 && largeur() > place) {
           taille -= 1;
           expression.style.fontSize = `${taille}px`;
+        }
+        if (petit && taille < uneLigne + 4) {
+          expression.querySelectorAll(".dc-ligne").forEach(l => l.replaceWith(...l.childNodes));
+          expression.normalize();
+          expression.className = classes;
+          expression.style.fontSize = `${uneLigne}px`;
         }
       }
       // L'endroit où couper un long calcul en deux lignes ; false s'il n'y

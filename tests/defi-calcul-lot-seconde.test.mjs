@@ -102,7 +102,7 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /'version_min' => 27/);
@@ -170,8 +170,8 @@ test("la case du sens : les quatre touches, seulement dans « Inéquations » ; 
 // Les sortes de moins de 30 calculs : de tête, la conception n'en donne pas
 // plus (des racines qui tombent juste, des retours qui tombent juste).
 const PAUVRES = {
-  "X9-1": {"rm-carre": 23, "rm-prod": 26, "rm-abs": 10, "rm-quot": 27}, // (relecture Fable S11 : diviseur √2 √3 √5 √6 √7 √10, dividende ≤ 200)
-  "X9-2": {"sc-petit": 19},
+  "X9-1": {"rm-carre": 23, "rm-prod": 18, "rm-abs": 10, "rm-quot": 27}, // (relecture Fable S11 : diviseur √2 √3 √5 √6 √7 √10, dividende ≤ 200) (lot « racines de tête », 16/12 : le produit jusqu'à 12, 144 sous la racine)
+  "X9-2": {"sc-petit": 15, "sc-grand": 11, "sc-somme": 18, "sc-envers": 28}, // (lot « racines de tête », 16/12, planche validée par Gwenaël : petit carré ≤ 100, grand carré ≤ 200 avec 2, 3 ou 5 sous la racine, deux racines ≤ 80 chacune)
   "E2-2": {"lb-dec": 23},
   "L3-1": {"id-diff": 21, "id-envers": 19},
   "P6-1": {"evo-zero": 12},
@@ -327,8 +327,8 @@ test("de tête : les puissances et les racines restent petites", () => {
 test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
   // (Règle 38. Exceptions : les sortes que le « de tête » rend petites —
   // les racines, « Revenir au départ » (sept paires), dites dans la notice.)
-  const plafonds = {"X9-1": 40, "X8-2": 40, "P6-2": 200, "E2-5": 40}; // (« Revenir au départ » : six paires, une par calcul — chacune dans chaque « Je tente », seul le sens change, comme une étoile par cœur ; relecture Fable S7) // (« 𝑥² = a » : seize nombres sous 100 avec un carré à sortir) // (relecture Fable S7 : six paires, 60/37,5 retirée) (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
-  const suites = {"X9-1": 0.13, "X9-2": 0.13, "L3-1": 0.08, "P6-2": 1};
+  const plafonds = {"X9-1": 40, "X9-2": 60, "X8-2": 40, "P6-2": 200, "E2-5": 40}; // (lot « racines de tête », 16/12 : « Sortir un carré » n'a plus que douze grands carrés) // (« Revenir au départ » : six paires, une par calcul — chacune dans chaque « Je tente », seul le sens change, comme une étoile par cœur ; relecture Fable S7) // (« 𝑥² = a » : seize nombres sous 100 avec un carré à sortir) // (relecture Fable S7 : six paires, 60/37,5 retirée) (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
+  const suites = {"X9-1": 0.18, "X9-2": 0.24, "E2-5": 0.08, "L3-1": 0.08, "P6-2": 1};
   ETOILES.forEach(cle => {
     const vus = new Map();
     let partages = 0;

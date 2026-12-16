@@ -27288,10 +27288,13 @@
     const pousse = (c, permis = false) => { if (t3bPropre(c, {permis})) v[c.forme].push(c); };
     // √a × √b = k : a et b ne sont pas des carrés, a × b = k² (k de 4 à
     // 15 ; le carré quadrillé jusqu'à 12), a et b jusqu'à 100.
+    // (Lot « racines de tête », 16/12/2026, planche validée par Gwenaël :
+    // k jusqu'à 12 — sous la racine, 144 au plus, les carrés de la 4e.
+    // √2 × √98, √3 × √75, √5 × √45, √7 × √28 partent.)
     entre(2, 100).forEach(a => entre(a + 1, 100).forEach(b => {
       if (Number.isInteger(Math.sqrt(a)) || Number.isInteger(Math.sqrt(b))) return;
       const k = Math.round(Math.sqrt(a * b));
-      if (k * k !== a * b || k < 4 || k > 15) return;
+      if (k * k !== a * b || k < 4 || k > 12) return;
       pousse(s2RmCalcul("rm-prod", a, b, {modele: "le petit d’abord"}));
       pousse(s2RmCalcul("rm-prod", b, a, {modele: "le grand d’abord"}));
     }));
@@ -27391,13 +27394,19 @@
   function s2ScVivier() {
     const v = {"sc-petit": [], "sc-grand": [], "sc-envers": [], "sc-somme": []};
     const pousse = c => { if (t3bPropre(c)) v[c.forme].push(c); };
+    // (Lot « racines de tête », 16/12/2026, planche validée par Gwenaël,
+    // après « √112 + √175 = □√□ », « chaud de tête » : un petit carré, 100
+    // au plus ; un grand carré, 200 au plus et 2, 3 ou 5 qui reste sous la
+    // racine — √112 = 4√7, √294 = 7√6, √252 = 6√7 partent ; deux racines,
+    // 80 au plus chacune. À l'envers ne change pas : c'est une
+    // multiplication, 25 × 7. Les grands carrés : 16, 25, 36, 49 et 100.)
     [2, 3, 5, 6, 7, 10, 11, 13, 14, 15].forEach(a => {
-      [2, 3].forEach(k => { if (k * k * a <= 150) pousse(s2ScCalcul("sc-petit", k, a, {modele: k === 2 ? "le carré 4" : "le carré 9"})); });
-      [4, 5, 6, 7, 8, 9, 10].forEach(k => { if (k * k * a <= 300) pousse(s2ScCalcul("sc-grand", k, a, {modele: k <= 5 ? "16 ou 25" : "36 et plus"})); });
+      [2, 3].forEach(k => { if (k * k * a <= 100) pousse(s2ScCalcul("sc-petit", k, a, {modele: k === 2 ? "le carré 4" : "le carré 9"})); });
+      if ([2, 3, 5].includes(a)) [4, 5, 6, 7, 10].forEach(k => { if (k * k * a <= 200) pousse(s2ScCalcul("sc-grand", k, a, {modele: k <= 5 ? "16 ou 25" : "36 et plus"})); });
       [2, 3, 4, 5].forEach(k => { if (k * k * a <= 200) pousse(s2ScCalcul("sc-envers", k, a, {modele: k <= 3 ? "2 ou 3 devant" : "4 ou 5 devant"})); });
     });
     [2, 3, 5, 6, 7].forEach(a => entre(2, 5).forEach(k => entre(k + 1, 6).forEach(q => {
-      if (q * q * a <= 200) pousse(s2ScCalcul("sc-somme", k, a, {q}));
+      if (q * q * a <= 80) pousse(s2ScCalcul("sc-somme", k, a, {q}));
     })));
     const gardes = ["√72=□√□", "√12=□√□", "√45=□√□", "√48=□√□", "3√5=√□", "2√7=√□", "√12+√27=□√□"];
     Object.keys(v).forEach((k, i) => { v[k] = t3bReduire(v[k], 120, 241 + i, gardes); });
@@ -30029,7 +30038,10 @@
     const pousse = c => { if (t3bPropre(c, {permis: true})) v[c.forme].push(c); };
     const valeurs = [];
     // (Jusqu’à 100 : 22 nombres pour « 𝑥² = a » seul — 15 jusqu’à 80, « 𝑥² = 28 » revenait dans un « Je tente » sur quatre.)
-    [2, 3, 5, 6, 7, 10, 11].forEach(a => [2, 3, 4, 5, 6, 7].forEach(k => { if (k * k * a <= 100) valeurs.push(k * k * a); }));
+    // (Lot « racines de tête », 16/12/2026 : les nombres de « Sortir un
+    // carré » — un grand carré, 16 et plus, seulement avec 2, 3 ou 5 sous la
+    // racine : 96 = 16 × 6 part.)
+    [2, 3, 5, 6, 7, 10, 11].forEach(a => [2, 3, 4, 5, 6, 7].forEach(k => { if (k * k * a <= 100 && (k <= 3 || [2, 3, 5].includes(a))) valeurs.push(k * k * a); }));
     valeurs.forEach(N => {
       pousse(scRaCalcul("ra-seul", N, {modele: "sans nombre à côté"}));
       // (Règle 3 : ni le nombre ajouté, ni le coefficient ne sont une case de la réponse — « 𝑥² − 3 = 24 » donnait −3√3.)
