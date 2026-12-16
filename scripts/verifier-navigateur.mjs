@@ -273,6 +273,10 @@ export const RECETTES = [
   // Lot « la première » (16/12/2026) : les neuf étoiles de Suites et Second degré jouées dans la vraie page
   // (« On te montre », « Je tente », l'aide) à 360×740, 390×664 et à l'ordinateur ; onze onglets en deux rangées.
   { fichier: "tests/defi-calcul-lot-premiere-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « la proportionnalité au CM1 et au CM2 » (16/12/2026) : P7-3 et P7-4 jouées dans la vraie page (« On te
+  // montre », « Je tente », l'aide : la double droite graduée, le tableau pour « passer par 1 ») ; un couple par ligne,
+  // les flèches alignées, aussi pour P7-1 et P7-2 ; à 360×740, 390×664 et à l'ordinateur.
+  { fichier: "tests/defi-calcul-lot-proportionnalite-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

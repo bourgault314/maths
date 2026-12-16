@@ -96,7 +96,7 @@ test("3. la moitié de la séance : 300 s sur 10 min, 450 s sur 15", () => {
   let p = P.ouvrirSeance(P.creerParcours(), CARTE, {aujourdhui: jour, palier: PALIER, alea: .5});
   assert.equal(P.moitieDeSeancePassee(P.creerParcours(), {aujourdhui: jour}), false, "sans séance : rien ne s'arrête");
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour}), false);
-  p = P.noterTemps(p, 301);
+  p = P.noterTemps(p, 299);
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour}), false);
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour, enPlus: 1.2}), true, "les secondes pas encore versées comptent");
   p = P.noterTemps(p, 1);
