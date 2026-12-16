@@ -171,12 +171,12 @@ function phpPresent() {
     const vu = {ordinateur: 1366, telephone: 390}[format];
     assert.deepEqual(m.erreurs, [], `${format} : aucune erreur de page`);
     assert.equal(m.largeur, vu, `${format} : rien ne sort sur le côté`);
-    // « À reprendre en classe »
-    assert.match(m.reprendre, /^À reprendre en classe\s+Ce qui coince chez plusieurs élèves\s+Les erreurs les plus fréquentes/, `${format} : le sous-titre, sans promesse de projection`);
-    assert.doesNotMatch(m.reprendre, /projeter|réponse donnée|élèves sur/, `${format} : plus de « on peut projeter », de « réponse donnée », de « N élèves sur 29 »`);
-    assert.equal((m.reprendre.match(/Exemple d’erreur : /g) || []).length, 3, `${format} : trois exemples d'erreur`);
-    assert.equal((m.reprendre.match(/Repérée chez \d+ élèves\s+27 parcours reçus/g) || []).length, 3, `${format} : les erreurs, sur les parcours reçus`);
-    assert.match(m.reprendre, /Chez 2 élèves\s+27 parcours reçus/, `${format} : les étoiles qui résistent`);
+    // « Ce qui résiste » (lot du 15/12/2026 : la carte « À reprendre en classe » refaite — plus d'exemple
+    // fabriqué ; le compte se dit une fois, en bas, sur les parcours reçus).
+    assert.match(m.reprendre, /^Ce qui résiste\s+Les étoiles où la classe bute, depuis le début, avec un de ses vrais calculs ratés/, `${format} : le sous-titre, sans promesse de projection`);
+    assert.doesNotMatch(m.reprendre, /projeter|réponse donnée|élèves sur|Exemple d’erreur|Repérée chez/, `${format} : plus de « on peut projeter », de « réponse donnée », de « N élèves sur 29 », d'exemple fabriqué`);
+    assert.match(m.reprendre.replace(/\u00a0|\u202f/g, " "), /compté sur 27 parcours reçus \(29 élèves dans la classe\)/, `${format} : sur les parcours reçus`);
+    assert.match(m.reprendre, /Télécharger le tableau \(sans aucun prénom\)/, `${format} : le tableau à télécharger`);
     // « À aider »
     assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5 · Compléments à la dizaine", `${format} : Noé bloque, les vrais noms des étoiles`);
     assert.doesNotMatch(m.aider["Lou"], /Bloque|regagner/, `${format} : Lou, qui a tout le CP, ne bloque pas (${m.aider["Lou"]})`);

@@ -128,20 +128,17 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", "document", "eleves", "ca
   ${fonction("texteRaison", sectionCalcul)}
   ${fonction("etageOuvertCalcul", sectionCalcul)}
   ${fonction("parcoursRecusCalcul", sectionCalcul)}
-  ${fonction("texteNombreCalcul", sectionCalcul)}
   ${fonction("foisArrets", sectionCalcul)}
   ${fonction("foisPertes", sectionCalcul)}
-  ${fonction("erreursFrequentesCalcul", sectionCalcul)}
-  ${fonction("niveauAReprendre", sectionCalcul)}
-  ${fonction("etoilesQuiResistent", sectionCalcul)}
-  ${fonction("detailResiste", sectionCalcul)}
+  ${fonction("bilanEtoilesClasse", sectionCalcul)}
+  ${fonction("ceQuiResiste", sectionCalcul)}
   ${fonction("suiteCalcul", sectionCalcul)}
   ${fonction("nomCourtPalier", sectionCalcul)}
   ${fonction("jourCourtCalcul", sectionCalcul)}
   return {nomCompetenceCalcul, nomModuleCalcul, nomPalierCalcul, nomCauseCalcul, exempleErreur, candidatsErreur, lienOuvrirEnClasse,
-    planCalcul, etoilesDuPlan, etoileDe, compteEtoiles, raisonsAider, texteRaison, erreursFrequentesCalcul, niveauAReprendre,
-    etoilesQuiResistent, detailResiste, suiteCalcul, nomCourtPalier, jourCourtCalcul, ETATS_GRILLE, MOTS_GRILLE, SIGNES_GRILLE,
-    etageOuvertCalcul, parcoursRecusCalcul, texteNombreCalcul};
+    planCalcul, etoilesDuPlan, etoileDe, compteEtoiles, raisonsAider, texteRaison, bilanEtoilesClasse, ceQuiResiste,
+    suiteCalcul, nomCourtPalier, jourCourtCalcul, ETATS_GRILLE, MOTS_GRILLE, SIGNES_GRILLE,
+    etageOuvertCalcul, parcoursRecusCalcul};
 `);
 // (Lot « le prof et le serveur » : `reglage`, les réglages de la classe tels
 // que calculDeLaClasse les rend — sans lui, la page n'a pas de classe : tout
@@ -456,47 +453,29 @@ test("lot K2 — « À aider » : la raison la plus forte d'abord, puis l'ordre 
   assert.deepEqual([o.raisonsAider(faux()).length, o.raisonsAider({lisible: true, commence: false}).length], [0, 0], "rien à dire de qui n'a rien, ni de qui n'a pas commencé");
 });
 
-test("lot K2 — « À reprendre » : les erreurs les plus fréquentes chez 2 élèves ou plus, 3 au plus, un exemple et ce que l'appli dit", () => {
-  const causes = c => faux({causes: c});
-  const eleves = [
-    {id: 1, lu: causes([{module: "A5", cause: 1, n: 4}, {module: "A5", cause: 3, n: 9}, {module: "A2", cause: 2, n: 1}, {module: "M1", cause: 1, n: 1}])},
-    {id: 2, lu: causes([{module: "A5", cause: 1, n: 1}, {module: "A2", cause: 2, n: 2}, {module: "M1", cause: 1, n: 1}])},
-    {id: 3, lu: causes([{module: "A5", cause: 1, n: 1}, {module: "A2", cause: 2, n: 1}, {module: "M1", cause: 1, n: 5}, {module: "ZZ9", cause: 1, n: 7}])},
-    {id: 4, lu: causes([{module: "M1", cause: 1, n: 1}])}
-  ];
-  const o = outils(eleves);
-  const e = o.erreursFrequentesCalcul();
-  assert.deepEqual(e.map(x => [`${x.module}:${x.cause}`, x.eleves.length, x.n]), [["M1:1", 4, 8], ["A5:1", 3, 6], ["A2:2", 3, 4]],
-    "les plus partagées d'abord ; A5:3 (un seul élève) et une cause inconnue n'y sont pas ; 3 au plus");
-  const ex = o.exempleErreur("A5", 1);
+// (Lot « Ce qui résiste », 15/12/2026 : « Les erreurs les plus fréquentes »
+// et leur exemple fabriqué ont quitté la carte — les trois listes montrent
+// un vrai calcul raté de la classe ; tests/defi-calcul-lot-ce-qui-resiste.)
+test("ce que l'appli dit d'une erreur : une phrase, sur une ligne (la fiche s'en sert)", () => {
+  const ex = outils([]).exempleErreur("A5", 1);
   assert.equal(typeof ex.dit, "string");
   assert.ok(ex.dit.length > 5, `ce que l'appli dit : « ${ex.dit} »`);
   assert.doesNotMatch(ex.dit, /\s{2}|\n/, "sur une ligne");
-  assert.equal(outils([]).erreursFrequentesCalcul().length, 0);
-  assert.deepEqual(outils(eleves.slice(0, 2)).erreursFrequentesCalcul().map(x => `${x.module}:${x.cause}`), ["A5:1", "A2:2", "M1:1"]);
-  assert.deepEqual(outils([eleves[0], {id: 9, lu: causes([{module: "A5", cause: 1, n: 1}])}]).erreursFrequentesCalcul().map(x => `${x.module}:${x.cause}`), ["A5:1"],
-    "une erreur d'un seul élève n'y est pas");
-  // « ouvrir en classe » : la première étoile du module qu'un de ces élèves n'a pas tenue.
-  const a = {id: 1, lu: faux({etoiles: {"A1-1": {etat: "tenu"}, "A1-2": {etat: "gagnee"}}})};
-  const b = {id: 2, lu: faux({etoiles: {"A1-1": {etat: "tenu"}, "A1-2": {etat: "tenu"}}})};
-  assert.equal(o.niveauAReprendre("A1", [a, b]), 2);
-  assert.equal(o.niveauAReprendre("A1", [b, {id: 3, lu: faux({etoiles: {"A1-1": {etat: "tenu"}, "A1-2": {etat: "tenu"}, "A1-3": {etat: "tenu"}}})}]), 3);
 });
 
-test("lot K2 — « À reprendre » : les étoiles qui résistent chez 2 élèves ou plus ; « à voir en classe » d'abord, 3 au plus ; le détail en mots", () => {
+test("« Ce qui résiste » : les étoiles où plusieurs élèves butent, les plus parlantes d'abord ; un seul élève ne fait pas une liste", () => {
   const eleves = [
-    {id: 1, lu: faux({etoiles: {"A1-2": {etat: "essai", tentes: 1}, "A2-1": {etat: "classe", arrets: 3}, "A1-3": {etat: "perdue"}, "M1-1": {etat: "rate"}, "A10-1": {etat: "essai", arrets: 1}}})},
-    {id: 2, lu: faux({etoiles: {"A1-2": {etat: "essai", tentes: 2}, "A2-1": {etat: "essai", tentes: 1}, "A1-3": {etat: "rate"}, "M1-1": {etat: "gagnee"}, "A10-1": {etat: "essai", arrets: 2}}})},
+    {id: 1, lu: faux({etoiles: {"A1-2": {etat: "essai", tentes: 1}, "A2-1": {etat: "classe", arrets: 3}, "A1-3": {etat: "perdue", perdues: 1}, "M1-1": {etat: "rate"}, "A10-1": {etat: "essai", arrets: 1}}})},
+    {id: 2, lu: faux({etoiles: {"A1-2": {etat: "essai", tentes: 2}, "A2-1": {etat: "essai", tentes: 1}, "A1-3": {etat: "perdue", perdues: 2}, "M1-1": {etat: "gagnee"}, "A10-1": {etat: "essai", arrets: 2}}})},
     {id: 3, lu: faux({etoiles: {"A1-2": {etat: "rate"}, "A1-3": {etat: "tenu"}, "A10-1": {etat: "essai", tentes: 1}}})}
   ];
-  const r = outils(eleves).etoilesQuiResistent();
-  assert.deepEqual(r.map(x => [x.etoile.cle, x.qui.length]), [["A2-1", 2], ["A1-2", 3], ["A10-1", 3]],
-    "à voir en classe d'abord, puis les plus partagées, puis l'ordre de la carte ; M1-1 (une seule) n'y est pas ; 3 au plus (A1-3 attend)");
-  assert.deepEqual(outils(eleves.slice(0, 1)).etoilesQuiResistent(), [], "un seul élève : rien ne résiste « chez plusieurs »");
-  const o = outils([]);
-  assert.equal(o.detailResiste(r[1].par), "2 « Je tente » ratés · 1 ratée au retour");
-  assert.equal(o.detailResiste(r[0].par), "1 « Je tente » raté · 1 à voir en classe");
-  assert.equal(o.detailResiste(r[2].par), "1 « Je tente » raté · 2 J’apprends arrêtés");
+  const r = outils(eleves).ceQuiResiste();
+  assert.deepEqual(r.difficiles.map(x => [x.etoile.cle, x.sans.length, x.essayee.length]), [["A10-1", 0, 3], ["A1-2", 1, 3]],
+    "essayée par 3 élèves ou plus, gagnée sans accroc par moins de 60 % ; la moins réussie d'abord ; A1-3 (3 sur 3) et A2-1 (2 élèves) n'y sont pas");
+  assert.deepEqual(r.aides.map(x => [x.etoile.cle, x.arrete.length]), [["A10-1", 2]], "J'apprends arrêté chez 2 élèves ou plus");
+  assert.deepEqual(r.tenue.map(x => [x.etoile.cle, x.partie.length, x.fois]), [["A1-3", 2, 3]], "partie au retour chez 2 élèves ou plus, et combien de fois en tout");
+  const seul = outils(eleves.slice(0, 1)).ceQuiResiste();
+  assert.deepEqual([seul.difficiles.length, seul.aides.length, seul.tenue.length], [0, 0, 0]);
 });
 
 test("lot K2 — suiteCalcul : ce que l'appli va faire d'une étoile, avec les règles d'aujourd'hui (P1, § 10)", () => {
@@ -541,7 +520,7 @@ test("lot K2 — la page : l'ordre des cartes, sans prénom à l'écran dans « 
   assert.match(page, /<strong>Ma classe, semaine par semaine<\/strong><span class="sous">[^<]*avec les prénoms : à ne pas projeter<\/span>/);
   for (const mort of ["dc-aider-liste", "dc-qui", "dessinerAider", "dessinerQuiSentraine", "aiderCalcul", "Moins de 3 séances"]) assert.ok(!page.includes(mort), `plus de ${mort}`);
   // (Lot « le prof et le serveur » : plus de « on peut projeter » — les prénoms d'« À aider » sont à côté.)
-  assert.match(page, /<p class="sous">Ce qui coince chez plusieurs élèves<\/p>/);
+  assert.match(page, /<strong>Ce qui résiste<\/strong>\s*<p class="sous">Les étoiles où la classe bute, depuis le début, avec un de ses vrais calculs ratés<\/p>/);
   assert.doesNotMatch(page, /on peut projeter/);
   assert.match(page, /<summary class="dc-tete"><strong>Où en est chacun<\/strong>/);
   // Les cartes du haut : Notre classe à gauche, À reprendre à droite (CSS).
@@ -662,22 +641,16 @@ test("lot prof-serveur — « À aider », règle 1 : le vrai nombre d'arrêts d
   assert.equal(o.raisonsAider(faux({etoiles: {"A1-1": {etat: "classe", arrets: 3}}}))[0].texte, "J’apprends arrêté 3 fois");
 });
 
-test("lot prof-serveur — « À reprendre » : « Exemple d'erreur » (la page le fabrique, personne ne l'a tapé), et le nombre sur les parcours reçus", () => {
+test("lot prof-serveur — plus de « réponse donnée » fabriquée ; les parcours reçus sont ceux où quelque chose est arrivé", () => {
+  // (Lot « Ce qui résiste » : la carte ne fabrique plus d'exemple d'erreur,
+  // elle montre un vrai calcul raté ; le compte se dit « sur N parcours
+  // reçus » en bas de la carte.)
   const reprendre = fonction("dessinerReprendre", sectionCalcul);
-  // (Lot « décomposition » : le calcul s'écrit à la française, fractions
-  // empilées, par ecrireCalculProf — les cases restent des « ? ».)
-  assert.match(reprendre, /el\("span", "dc-exemple", "Exemple d’erreur : "\);\s*ecrireCalculProf\(ex, exemple\.texte\);\s*ex\.append\(document\.createTextNode\(" → "\)/);
+  assert.doesNotMatch(reprendre, /exempleErreur|Exemple d’erreur/);
   assert.doesNotMatch(sectionCalcul.replace(/^\s*\/\/.*$/gm, ""), /réponse donnée/);
-  assert.match(fonction("ligneCauseEtoile", sectionCalcul), /createTextNode\("exemple d’erreur : "\)\);\s*ecrireCalculProf\(morceau, exemple\.texte\);\s*morceau\.append\(document\.createTextNode\(" → "\)/);
   assert.match(fonction("ecrireCalculProf"), /replace\(\/□\/g, "\?"\)/);
-  // Le nombre : « 18 élèves sur 28 » quand les 28 ont envoyé ; sinon sur les parcours reçus.
-  const o = outils([]);
-  assert.equal(o.texteNombreCalcul(18, 28, 28, "Repérée chez"), "18 élèves sur 28");
-  assert.equal(o.texteNombreCalcul(18, 28, 26, "Repérée chez"), "Repérée chez 18 élèves · 26 parcours reçus");
-  assert.equal(o.texteNombreCalcul(2, 28, 1, "Chez"), "Chez 2 élèves · 1 parcours reçu");
-  assert.match(reprendre, /texteNombreCalcul\(o\.eleves\.length, sur, recus, "Repérée chez"\)/, "les erreurs");
-  assert.match(reprendre, /texteNombreCalcul\(r\.qui\.length, sur, recus, "Chez"\)/, "les étoiles qui résistent");
-  // Les parcours reçus : ceux où quelque chose est arrivé (pas « Rien reçu »).
+  assert.match(reprendre, /const recus = parcoursRecusCalcul\(\);/);
+  assert.match(reprendre, /compté sur \$\{pluriel\(recus, "parcours reçu", "parcours reçus"\)\}/);
   const eleves = [{id: 1, lu: faux()}, {id: 2, lu: faux()}, {id: 3, lu: {lisible: true, commence: false}}, {id: 4, lu: null}, {id: 5, lu: {lisible: false, commence: true}}];
   assert.equal(outils(eleves).parcoursRecusCalcul(), 2);
 });
@@ -691,7 +664,7 @@ test("lot prof-serveur — les textes rendus faux le 28 et le 29/11 ont disparu 
   // (Correctif : le nombre passe par foisArrets — exact jusqu'à 6.)
   assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\} : à voir en classe`/);
   assert.match(code, /`J’apprends arrêté \$\{foisArrets\(e\.arrets\)\}`/);
-  const textes = ["suiteCalcul", "texteNombreCalcul", "raisonsAider"].map(nom => fonction(nom, sectionCalcul)).join("\n").replace(/^\s*\/\/.*$/gm, "");
+  const textes = ["suiteCalcul", "dessinerReprendre", "raisonsAider"].map(nom => fonction(nom, sectionCalcul)).join("\n").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(textes, /\b(il|lui|venu|arrivé|seul|prêt)\b/, "aucun mot genré dans les textes neufs");
   assert.doesNotMatch(textes, /minute|seconde|\bms\b/, "aucun temps");
 });
