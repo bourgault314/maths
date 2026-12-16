@@ -247,7 +247,15 @@
     "Q1-2": {phrase: "Les racines : (−b − √Δ) ÷ 2a et (−b + √Δ) ÷ 2a.", lignes: ["𝑥² − 𝑥 − 6 = 0 : Δ = 25", "𝑥 = (1 − 5) ÷ 2 = −2 ou 𝑥 = (1 + 5) ÷ 2 = 3"]},
     "Q1-3": {phrase: "La somme des racines vaut −b ÷ a, leur produit c ÷ a.", lignes: ["𝑥² − 7𝑥 + 10 = 0, une racine 2 : l’autre 10 ÷ 2 = 5", "racines 3 et 4 : 𝑥² − 7𝑥 + 12"]},
     "Q1-4": {phrase: "Avec les racines 𝑥₁ et 𝑥₂ : a𝑥² + b𝑥 + c = a(𝑥 − 𝑥₁)(𝑥 − 𝑥₂).", lignes: ["𝑥² + 𝑥 − 12 : racines −4 et 3", "𝑥² + 𝑥 − 12 = (𝑥 + 4)(𝑥 − 3)"]},
-    "Q1-5": {phrase: "La moitié du nombre devant 𝑥 va dans la parenthèse, avec son signe.", lignes: ["𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4", petit("Le sommet de a(𝑥 − α)² + β : (α ; β)."), "(𝑥 + 3)² − 4 : sommet (−3 ; −4)"]}
+    "Q1-5": {phrase: "La moitié du nombre devant 𝑥 va dans la parenthèse, avec son signe.", lignes: ["𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4", petit("Le sommet de a(𝑥 − α)² + β : (α ; β)."), "(𝑥 + 3)² − 4 : sommet (−3 ; −4)"]},
+    "V1-1": {phrase: "La pente entre a et b : ce qui monte ÷ ce qui avance.", lignes: ["f(𝑥) = 𝑥² ; de 2 à 4 : (16 − 4) ÷ 2 = 6", petit("Un écart de 1 : la différence suffit.")]},
+    "V1-2": {phrase: "L’exposant descend devant, puis il perd 1.", lignes: ["(𝑥⁴)′ = 4𝑥³ ; (2𝑥³)′ = 6𝑥²", "(3/𝑥)′ = −3/𝑥²", petit("(√𝑥)′ = 1/(2√𝑥)")]},
+    "V1-3": {phrase: "Un polynôme : je dérive terme à terme ; le nombre seul disparaît.", lignes: ["(2𝑥³ − 𝑥² + 7)′ = 6𝑥² − 2𝑥 + 0"]},
+    "V1-4": {phrase: "f ′(a) : je dérive d’abord, puis je remplace 𝑥 par a.", lignes: ["f(𝑥) = 𝑥² − 5𝑥 : f ′(𝑥) = 2𝑥 − 5", "f ′(3) = 6 − 5 = 1"]},
+    "V1-5": {phrase: "(uv)′ = u′v + uv′ ; (1/v)′ = −v′/v² ; (u/v)′ = (u′v − uv′)/v².", lignes: ["(𝑥(𝑥 + 2))′ = 1 × (𝑥 + 2) + 𝑥 × 1 = 2𝑥 + 2", petit("Le signe − du quotient : toujours devant uv′.")]},
+    "V1-6": {phrase: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a).", lignes: ["f(1) = 2, f ′(1) = 3 : 𝑦 = 3(𝑥 − 1) + 2 = 3𝑥 − 1", petit("Je développe : le nombre seul n’est pas f(a).")]},
+    "V2-1": {phrase: "× : j’ajoute les exposants ; ÷ : je les soustrais ; puissance : je multiplie.", lignes: ["e² × e⁴ = e⁶ ; e⁷ ÷ e² = e⁵", "(e³)² = e⁶", petit("e^a = e^b : a = b.")]},
+    "V2-2": {phrase: "(e^(k𝑥))′ = k e^(k𝑥) : le nombre devant 𝑥 descend.", lignes: ["(4e^(3𝑥))′ = 12e^(3𝑥)", petit("(e^𝑥)′ = e^𝑥 : elle est sa propre dérivée.")]}
   };
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
 

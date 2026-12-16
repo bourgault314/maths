@@ -3101,7 +3101,9 @@
   // elle a la lettre : « (3 + 4)/7 » d'avant ne change pas.)
   // (Lot « la seconde complète », 15/12/2026 : « (□𝑥 □)/(𝑥 + 1) » — des
   // cases dans le numérateur — et « /(𝑥(𝑥 + 2)) », le dénominateur produit.)
-  const MOTIF_FRACTION = /(\d*𝑥|\((?:[\d +−□]|𝑥)*𝑥(?:[\d +−□]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\(𝑥\(𝑥 [+−] \d+\)\)|\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
+  // (Lot « la première », partie B : « 𝑥³/3 », « □/𝑥² », « □/√𝑥 »,
+  // « □/(2𝑥 + 1)² » — la puissance reste dans le dénominateur.)
+  const MOTIF_FRACTION = /(\d*𝑥[²³]?|\((?:[\d +−□]|𝑥)*𝑥(?:[\d +−□]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\(𝑥\(𝑥 [+−] \d+\)\)|\d*𝑥[²³]?|√𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)[²³]?|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
   const sansParentheses = t => String(t).replace(/^\((.*)\)$/, "$1");
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
@@ -3172,7 +3174,7 @@
       xp.className = "dc-xp";
       const e = document.createElement("span");
       e.className = "dc-exp";
-      e.append(contenu);
+      e.append(...[].concat(contenu));
       xp.append(e);
       return xp;
     };
@@ -3205,6 +3207,17 @@
     };
     const ajouterTexte = t => {
       if (!t) return;
+      // (Lot « la première », partie B : un exposant qui a une lettre,
+      // « e^(2𝑥 + 1) », « e^(□𝑥 □) » — en haut, en petit, ses cases dedans.)
+      if (/\^\([^()]*\)/.test(t)) {
+        t.split(/\^\(([^()]*)\)/).forEach((bout, i) => {
+          if (i % 2 === 0) { ajouterTexte(bout); return; }
+          const k = morceaux.length;
+          ajouterCases(bout);
+          morceaux.push(exposant(morceaux.splice(k)));
+        });
+        return;
+      }
       if (/\u20d7/.test(t)) {
         t.split(/([A-Za-z]{1,2})\u20d7/).forEach((bout, i) => {
           if (i % 2) morceaux.push(...vecteur(bout));

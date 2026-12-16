@@ -284,6 +284,7 @@ export const RECETTES = [
   // montre », « Je tente », l'aide : la double droite graduée, le tableau pour « passer par 1 ») ; un couple par ligne,
   // les flèches alignées, aussi pour P7-1 et P7-2 ; à 360×740, 390×664 et à l'ordinateur.
   { fichier: "tests/defi-calcul-lot-proportionnalite-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-premiere-b-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
 
   // Évaluations nationales, lot EN-A1 : l'accueil de l'appli, l'écran du choix d'un test, le bandeau d'« Explorer les outils ».
   { fichier: "tests/evaluations-nationales-accueil-ecrans.cjs", appli: "evaluations", besoin: ["playwright"],

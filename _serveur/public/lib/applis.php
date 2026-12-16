@@ -356,7 +356,10 @@ const CATALOGUE_APPLIS = [
         // à ≈ 78 000 octets (+ 10 500 pour les calculs ratés, + 14 000 pour
         // le journal des étoiles). Les clés ne
         // bougent presque pas (une liste ne compte pas : une clé de plus).
-        'cles_max' => 3000,
+        // Lot « la première », partie B (16/12/2026) : 4 000 clés (3 000
+        // avant) — le pire cas, 2 813 clés, laissait 187 clés de marge pour
+        // la fin du lycée (proportionnalité, première, terminale).
+        'cles_max' => 4000,
         'octets_max' => 100000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',

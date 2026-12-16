@@ -514,7 +514,97 @@ function premiere(texte, c) {
   }
   return null;
 }
+
+// Lot « la première », partie B (16/12/2026) : la dérivation et
+// l'exponentielle, relues sans le moteur. Chaque écriture devient une
+// fonction de x en JavaScript (« e^(2𝑥) » : Math.exp, « √𝑥 » : Math.sqrt,
+// « 𝑥³ » : x ** 3), les cases remplies par la réponse. Une dérivée se
+// compare à la pente mesurée de très près (f(x + h) − f(x − h)) ÷ 2h, en
+// cinq valeurs de x ; deux écritures égales le sont en cinq valeurs.
+const SUP = {"⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-"};
+function jsDe(t, cases) {
+  const lu = [...cases];
+  let s = String(t).replace(/[  ]/g, " ").replace(/𝑥/g, "x").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
+  // Les cases : « □/□ » est un seul nombre (la fraction réponse) ; une case
+  // signée (« □x □ ») ajoute son nombre.
+  s = s.replace(/\^□/g, "**□");
+  s = s.replace(/□\/□/g, () => `(${lu.shift()})`);
+  s = s.replace(/(\S?)(\s*)□/g, (m, avant, esp) => (esp && /[\dx)²³]/.test(avant) ? `${avant} +(${lu.shift()})` : `${avant}${esp}(${lu.shift()})`));
+  s = s.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `**(${[...m].map(ch => SUP[ch]).join("")})`);
+  s = s.replace(/\^\(/g, "^").replace(/e\^/g, "Q(").replace(/√x/g, "R(x)").replace(/e/g, "K");
+  s = s.replace(/([\dx)K])\s*(?=[xQRK(])/g, "$1*");
+  // (« -x**2 » : JavaScript veut « -1*x**2 ».)
+  s = s.replace(/(^|[(\s=*/+-])-(?=\s*[\dxQRK(])/g, "$1-1*");
+  // (« Q(2*x + 1) » : la parenthèse de « e^( » se ferme d'elle-même.)
+  return s;
+}
+const fonctionDe = js => x => Function("x", "Q", "R", "K", `return ${js};`)(x, Math.exp, Math.sqrt, Math.E);
+const procheB = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+const XS = [0.7, 1.3, 2.1, 2.9, 3.6];
+const deriveeDe = (g, x) => { const h = 1e-5; return (g(x + h) - g(x - h)) / (2 * h); };
+function premiereB(texte, c) {
+  let cases = valeursDesCases(c).map(valeurDe);
+  let s = String(texte).replace(/[\u00a0\u202f]/g, " ");
+  let m;
+  // Le taux de variation : (f(b) − f(a)) ÷ (b − a).
+  if ((m = s.match(/^f\(𝑥\) = (.+) ; de (−?\d+) à (−?\d+), pente = (.+)$/u))) {
+    const g = fonctionDe(jsDe(m[1], []));
+    const [a, b] = [m[2], m[3]].map(t => Number(t.replace("−", "-")));
+    const taux = (g(b) - g(a)) / (b - a);
+    return {ok: procheB(cases[0], taux), detail: `${taux}`};
+  }
+  // Le nombre dérivé.
+  if ((m = s.match(/^f\(𝑥\) = (.+) ; f ′\((−?\d+)\) = (.+)$/u))) {
+    const g = fonctionDe(jsDe(m[1], []));
+    const a = Number(m[2].replace("−", "-"));
+    const d = deriveeDe(g, a);
+    return {ok: Math.abs(cases[0] - d) < 1e-4, detail: `${d}`};
+  }
+  // La tangente : la pente f ′(a), le nombre seul f(a) − a f ′(a).
+  // (f(a) et f ′(a) donnés : « f(2) = 9, f ′(2) = −2 ; 𝑦 = □𝑥 □ », le a se lit dans f(a).)
+  // (« On te montre » : la pente déjà écrite, « 𝑦 = 6𝑥 □ ».)
+  let pente = null;
+  const ecrite = s.match(/ : 𝑦 = (−?\d+)𝑥 □$/u);
+  if (ecrite) { pente = Number(ecrite[1].replace("−", "-")); s = s.replace(/ : 𝑦 = (−?\d+)𝑥 □$/u, " : 𝑦 = □𝑥 □"); cases = [pente, ...cases]; }
+  if (!/ ; en /u.test(s) && (m = s.match(/^(f\((−?\d+)\) = −?\d+, f ′\(−?\d+\) = −?\d+) ; 𝑦 = □𝑥 □$/u))) m = [m[0], m[1], m[2]];
+  else m = s.match(/^(.+) ; en (−?\d+) : 𝑦 = □𝑥 □$/u);
+  if (m) {
+    const a = Number(m[2].replace("−", "-"));
+    let fa, fpa, k;
+    if ((k = m[1].match(/^f\((−?\d+)\) = (−?\d+), f ′\((−?\d+)\) = (−?\d+)$/u))) {
+      [fa, fpa] = [k[2], k[4]].map(t => Number(t.replace("−", "-")));
+      if (Number(k[1].replace("−", "-")) !== a || Number(k[3].replace("−", "-")) !== a) return {ok: false, detail: "a"};
+    } else if ((k = m[1].match(/^f\(𝑥\) = (.+)$/u))) {
+      const g = fonctionDe(jsDe(k[1], []));
+      fa = g(a); fpa = deriveeDe(g, a);
+    } else return null;
+    return {ok: Math.abs(cases[0] - fpa) < 1e-4 && Math.abs(cases[1] - (fa - a * fpa)) < 1e-4, detail: `${fpa} ; ${fa - a * fpa}`};
+  }
+  // Une dérivée : « (…)′ = … ».
+  if ((m = s.match(/^\((.+)\)′ = (.+)$/u))) {
+    const g = fonctionDe(jsDe(m[1], []));
+    const h = fonctionDe(jsDe(m[2], cases));
+    return {ok: XS.every(x => Math.abs(h(x) - deriveeDe(g, x)) < 1e-4 * Math.max(1, Math.abs(h(x)))), detail: "dérivée"};
+  }
+  // Une équation avec e : la solution rend les deux côtés égaux.
+  if ((m = s.match(/^(.+) = (.+) ; 𝑥 = □$/u))) {
+    const [g, h] = [fonctionDe(jsDe(m[1], [])), fonctionDe(jsDe(m[2], []))];
+    const x = cases[0];
+    return {ok: procheB(Math.log(g(x)), Math.log(h(x))), detail: "équation"};
+  }
+  // Une règle de l'exponentielle : les deux côtés égaux, en logarithme.
+  if ((m = s.match(/^(.+) = (e\^□|e\^\(□𝑥 □\))$/u))) {
+    const g = fonctionDe(jsDe(m[1], []));
+    const h = fonctionDe(jsDe(m[2], cases));
+    return {ok: XS.every(x => procheB(Math.log(g(x)), Math.log(h(x)))), detail: "règle"};
+  }
+  return null;
+}
 function verifier(c) {
+  if (/^(?:V1|V2)$/.test(c.module || "")) {
+    const pr = premiereB(c.texte, c);
+    return pr || {ok: false, detail: "écriture de la première (partie B) non lue"};
+  }
   if (/^(?:S1|Q1)$/.test(c.module || "")) {
     const pr = premiere(c.texte, c);
     return pr || {ok: false, detail: "écriture de la première non lue"};
