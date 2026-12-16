@@ -600,7 +600,98 @@ function premiereB(texte, c) {
   }
   return null;
 }
+// Lot « la première », partie C : la trigonométrie (la case reçoit un
+// code, 1 « 0 » … 5 « 1 », négatif avec « − »), le produit scalaire, les
+// cercles.
+const TRIGO = [0, 0.5, Math.SQRT2 / 2, Math.sqrt(3) / 2, 1];
+const valeurTrigo = code => Math.sign(code) * TRIGO[Math.abs(code) - 1];
+const nb = t => Number(String(t).replace(/−/g, "-").replace(",", "."));
+// Un angle écrit « 3π/4 », « −π/6 », « π », « 0 », ou « 135° » : en degrés.
+function degresDe(t) {
+  let m;
+  if ((m = t.match(/^(−?\d+)°$/u))) return nb(m[1]);
+  if (t === "0") return 0;
+  if ((m = t.match(/^(−?)(\d*)π(?:\/(\d+))?$/u))) return (m[1] ? -1 : 1) * (m[2] ? Number(m[2]) : 1) * 180 / (m[3] ? Number(m[3]) : 1);
+  return null;
+}
+function enJs(t) {
+  return String(t).replace(/𝑥/g, "x").replace(/𝑦/g, "y").replace(/−/g, "-").replace(/²/g, "**2").replace(/(\d)([xy(])/g, "$1*$2");
+}
+function premiereC(texte, c) {
+  const s = String(texte).replace(/[  ]/g, " ");
+  const cases = valeursDesCases(c).map(valeurDe);
+  const proche = (a, b) => Math.abs(a - b) < 1e-9;
+  let m;
+  // Degrés → radians, « 135° = □π/□ » (« On te montre » : « 135° = 3π/□ »).
+  if ((m = s.match(/^(\d+)° = (□|\d+)π\/(□|\d+)$/u))) {
+    const lu = [...cases];
+    const [p, q] = [m[2], m[3]].map(x => (x === "□" ? lu.shift() : Number(x)));
+    const g = (a, b) => (b ? g(b, a % b) : a);
+    return {ok: proche(p / q, Number(m[1]) / 180) && g(p, q) === 1, detail: `${p}/${q}`};
+  }
+  // Radians → degrés, « 5π/6 = □° ».
+  if ((m = s.match(/^(\S+) = □°$/u))) return {ok: proche(cases[0], degresDe(m[1])), detail: `${degresDe(m[1])}`};
+  // Un cosinus, un sinus : le code de la valeur.
+  if ((m = s.match(/^(cos|sin)\((\S+)\) = □$/u))) {
+    const d = degresDe(m[2]);
+    const v = (m[1] === "cos" ? Math.cos : Math.sin)(d * Math.PI / 180);
+    return {ok: Math.abs(valeurTrigo(Number(c.reponse)) - v) < 1e-9, detail: `${v}`};
+  }
+  // Le produit scalaire en coordonnées.
+  if ((m = s.match(/^u⃗\((−?\d+) ; (−?\d+)\) · v⃗\((−?\d+) ; (−?\d+)\) = □$/u))) {
+    const [a, b, x, y] = m.slice(1).map(nb);
+    return {ok: proche(cases[0], a * x + b * y), detail: `${a * x + b * y}`};
+  }
+  if ((m = s.match(/^u⃗\((−?\d+) ; (−?\d+)\) : ‖u⃗‖² = □$/u))) return {ok: proche(cases[0], nb(m[1]) ** 2 + nb(m[2]) ** 2), detail: "norme"};
+  if ((m = s.match(/^u⃗\((−?\d+) ; k\) · v⃗\((−?\d+) ; (−?\d+)\) = 0 : k = □$/u))) {
+    const [a, x, y] = m.slice(1).map(nb);
+    return {ok: proche(a * x + cases[0] * y, 0), detail: "orthogonal"};
+  }
+  // Avec l'angle, la bilinéarité : deux vecteurs qui ont ces normes, cet angle
+  // (ou ce produit scalaire), puis le calcul en coordonnées.
+  if ((m = s.match(/^‖u⃗‖ = (?:‖v⃗‖ = )?(\d+)(?:, ‖v⃗‖ = (\d+))?(.*)$/u))) {
+    const a = nb(m[1]);
+    const b = m[2] ? nb(m[2]) : a;
+    const reste = m[3];
+    let k;
+    const u = [a, 0];
+    const parAngle = d => [b * Math.cos(d * Math.PI / 180), b * Math.sin(d * Math.PI / 180)];
+    const ps = (p, q) => p[0] * q[0] + p[1] * q[1];
+    if ((k = reste.match(/^, \(u⃗, v⃗\) = (\S+) : u⃗ · v⃗ = □$/u))) return {ok: Math.abs(cases[0] - ps(u, parAngle(degresDe(k[1])))) < 1e-9, detail: "angle"};
+    if ((k = reste.match(/^, u⃗ · v⃗ = (−?\d+) : ‖u⃗ ([+−]) v⃗‖² = □$/u))) {
+      const cosT = nb(k[1]) / (a * b);
+      const v = [b * cosT, b * Math.sqrt(1 - cosT * cosT)];
+      const w = k[2] === "+" ? [u[0] + v[0], u[1] + v[1]] : [u[0] - v[0], u[1] - v[1]];
+      return {ok: Math.abs(cases[0] - ps(w, w)) < 1e-9, detail: "bilinéarité"};
+    }
+    if (/^ : \(u⃗ \+ v⃗\) · \(u⃗ − v⃗\) = □$/u.test(reste)) {
+      const v = parAngle(37);
+      return {ok: Math.abs(cases[0] - ps([u[0] + v[0], u[1] + v[1]], [u[0] - v[0], u[1] - v[1]])) < 1e-9, detail: "différence"};
+    }
+    return null;
+  }
+  // Un cercle : le centre et le rayon rendent l'équation vraie en quatre points.
+  if ((m = s.match(/^(.+) = (−?\d+) : centre \((□|−?\d+) ; (□|−?\d+)\)(?:, rayon (□|\d+))?$/u))) {
+    const lu = [...cases];
+    const [a, b] = [m[3], m[4]].map(x => (x === "□" ? lu.shift() : nb(x)));
+    const g = Function("x", "y", `return ${enJs(m[1])} - (${enJs(m[2])});`);
+    // (Le centre : là où l'équation est symétrique en 𝑥 et en 𝑦.)
+    const centre = [1, 2, 3].every(h => proche(g(a + h, b), g(a - h, b)) && proche(g(a, b + h), g(a, b - h)));
+    if (m[5] === undefined) return {ok: centre, detail: "centre"};
+    const r = m[5] === "□" ? lu.shift() : nb(m[5]);
+    return {ok: centre && [0, 1, 2, 3].every(t => Math.abs(g(a + r * Math.cos(t), b + r * Math.sin(t))) < 1e-9), detail: "cercle"};
+  }
+  if ((m = s.match(/^centre \((−?\d+) ; (−?\d+)\), passe par A\((−?\d+) ; (−?\d+)\) : r² = □$/u))) {
+    const [a, b, x, y] = m.slice(1).map(nb);
+    return {ok: proche(cases[0], (x - a) ** 2 + (y - b) ** 2), detail: "r²"};
+  }
+  return null;
+}
 function verifier(c) {
+  if (/^(?:T1|W1)$/.test(c.module || "")) {
+    const pr = premiereC(c.texte, c);
+    return pr || {ok: false, detail: "écriture de la première (partie C) non lue"};
+  }
   if (/^(?:V1|V2)$/.test(c.module || "")) {
     const pr = premiereB(c.texte, c);
     return pr || {ok: false, detail: "écriture de la première (partie B) non lue"};

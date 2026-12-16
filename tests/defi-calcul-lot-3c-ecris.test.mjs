@@ -130,7 +130,21 @@ function etapePremiere(etape, cle) {
 // remplie ; « f(2) = □ », « f ′(2) = □ » sur la fonction du calcul (sa
 // dérivée prise à part, par une différence) ; sinon un calcul de l'étoile,
 // vérifié par le vérificateur indépendant.)
+// (Lot « la première », C : « 𝑥 + 6 = 𝑥 − □ » — le nombre qui va dans
+// la case, au signe près ; « r² = 4 ; r = □ » — la racine ; le reste par
+// le vérificateur, une case de la rangée comprise (son code, CORE.trigoLu) ;
+// le mélange des évolutions, par son étoile d'origine.)
+function etapePremiereC(etape, cle, calcul) {
+  if (!/^(T1|W1|P9)-/.test(cle) || !calcul) return null;
+  const t = blanc(etape.texte);
+  let m;
+  if ((m = /^([𝑥𝑦]) ([+−]) (\d+) = \1 − □$/u.exec(t))) return etape.reponse === (m[2] === "+" ? -1 : 1) * Number(m[3]);
+  if ((m = /^r² = (\d+) ; r = □$/u.exec(t))) return etape.reponse * etape.reponse === Number(m[1]) && etape.reponse > 0;
+  const o = calcul.origine || calcul;
+  try { return verifierExact({module: o.module, niveau: o.niveau, texte: etape.texte, reponse: etape.reponse}).ok; } catch (e) { return false; }
+}
 function etapePremiereB(etape, cle, calcul) {
+  if (/^(T1|W1|P9)-/.test(cle)) return etapePremiereC(etape, cle, calcul);
   if (!/^(V1|V2)-/.test(cle) || !calcul) return null;
   const t = blanc(etape.texte);
   const r = CORE.formaterNombre(etape.reponse);
@@ -320,7 +334,7 @@ function verifierDessins(cle, calcul, ecris) {
   // morceau, sans nombre trouvé ; « Distances : intervalles », l'intervalle
   // en vert sur la droite, ses bornes en « ? ».)
   // (Lot « la seconde complète » : G1 aussi ; un en-tête avec un exposant, « 𝑥² = 18 : … » de E2-5, tous ses morceaux en vert.)
-  const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2)-/.test(cle) /* (lot « la première » ; B : V1, V2) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+  const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
   const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
   assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
@@ -454,7 +468,7 @@ function verifierEcris(cle, tire, lecon) {
 }
 
 test("lot 3c : chaque recette redonne le J'écris de la leçon, sur son calcul", () => {
-  assert.equal(NIVEAUX.length, 309, "lot « la première », B : huit de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus) // (lot « la première » : neuf de plus)
+  assert.equal(NIVEAUX.length, 316, "lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs ; lot V2 : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot 3e-B : treize de plus) // (lot « la première » : neuf de plus)
   const memes = x => blanc(JSON.stringify(x));
   NIVEAUX.forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;

@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 309, "lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
+  assert.equal(NIVEAUX.length, 316, "lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -224,6 +224,9 @@ const AUTRE_SORTE = Object.freeze({
   "Q1-1": "décidé : On te montre a = 1, J'écris a = −1 (le signe de a dans Δ) (lot « la première »)",
   "Q1-3": "décidé : On te montre l'autre racine, J'écris deux nombres de somme et produit donnés (lot « la première »)",
   // (Lot « la première », B : J'écris montre une deuxième sorte, comme la partie A.)
+  "T1-2": "décidé : On te montre un cosinus, J'écris un sinus (lot « la première », C)",
+  "W1-2": "décidé : On te montre le produit avec l'angle, J'écris ‖u⃗ + v⃗‖² (lot « la première », C)",
+  "P9-1": "décidé : On te montre une hausse, J'écris deux évolutions qui se suivent (lot « la première », C)",
   "V1-1": "décidé : On te montre 𝑥², J'écris 𝑥³ (lot « la première », B)",
   "V1-2": "décidé : On te montre 𝑥⁵, J'écris 3𝑥⁵ (le nombre devant) (lot « la première », B)",
   "V1-3": "décidé : On te montre le degré 2, J'écris 𝑥³/3 (le rare, vu une fois) (lot « la première », B)",

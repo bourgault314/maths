@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-7">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261216-6"></script>
+  <script src="./defi_calcul_core.js?v=20261216-7"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-7"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-7"></script>
+  <script src="./defi_calcul_retenir.js?v=20261216-7"></script>
   <script>
     (() => {
       "use strict";
@@ -3433,7 +3433,9 @@
         if (!serie || !state.running) return null;
         // (Lot « les manques du collège » : COMPARER, « 3,5 □ 3,45 » — les
         // trois cases disent < = >, la valeur est un code, 1, 5 ou 3.)
-        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse, signes: CORE.caseDeComparaison(attendu.texte, 0)} : null);
+        // (Lot « la première », partie C : « cos(π/3) = □ » — les cases disent
+        // 0, 1/2, √2/2, √3/2, 1, la valeur est un code, CORE.TRIGO_DE_CASE.)
+        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse, signes: CORE.caseDeComparaison(attendu.texte, 0), trigo: CORE.caseTrigo(attendu.texte, 0)} : null);
         if (estTemps(serie)) {
           const nom = serie.temps[serie.index];
           if (nom === "ecris") return avec(serie.apprends.ecris.etapes[serie.etape]);
@@ -3455,16 +3457,18 @@
         }
         boite.hidden = false;
         if (!state.answer && !status) state.choixTape = null;
-        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : insecable(CORE.formaterNombre(v))));
+        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : insecable(CORE.formaterNombre(v))));
         if (boite.dataset.cles !== textes.join("|")) {
           boite.replaceChildren(...choix.liste.map((v, i) => {
             const bouton = document.createElement("button");
             bouton.type = "button";
             bouton.className = "dc-choix-case";
             if (choix.signes) bouton.classList.add("dc-choix-signe");
+            if (choix.trigo) bouton.classList.add("dc-choix-trigo");
             bouton.setAttribute("role", "radio");
             bouton.dataset.choix = String(i);
-            bouton.textContent = textes[i];
+            if (choix.trigo) bouton.replaceChildren(...AIDES.noeudsCalcul(textes[i], {insecable, signes: true}));
+            else bouton.textContent = textes[i];
             brancherAuToucher(bouton, () => choisirValeur(v));
             return bouton;
           }));
@@ -3481,9 +3485,10 @@
           else if (status === "is-correct") etat = estChoisie ? "est-juste" : "";
           else if (status === "is-wrong" || status === "is-invalid") etat = estChoisie ? "est-faux" : "";
           else etat = estChoisie ? "est-choisie" : "";
-          bouton.className = `dc-choix-case${choix.signes ? " dc-choix-signe" : ""}${etat ? ` ${etat}` : ""}`;
+          bouton.className = `dc-choix-case${choix.signes ? " dc-choix-signe" : ""}${choix.trigo ? " dc-choix-trigo" : ""}${etat ? ` ${etat}` : ""}`;
           bouton.setAttribute("aria-checked", estChoisie ? "true" : "false");
-          const lu = choix.signes ? {"<": "plus petit que", "=": "égal à", ">": "plus grand que"}[textes[i]] : textes[i];
+          const lu = choix.signes ? {"<": "plus petit que", "=": "égal à", ">": "plus grand que"}[textes[i]]
+            : choix.trigo ? textes[i].replace("−", "moins ").replace("√", "racine de ").replace("/", " sur ") : textes[i];
           bouton.setAttribute("aria-label", `${lu}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
           bouton.disabled = fini || state.waitingForContinue;
         });
@@ -3561,9 +3566,10 @@
         // Un calcul sans case (l'exemple du glisse-nombres) se mesure aussi :
         // la taille d'avant ne doit pas rester.
         if (!slot) { ajusterCalcul(); return; }
-        // (Lot « la seconde » : la case seule du sens montre « < », pas son code.)
+        // (Lot « la seconde » : la case seule du sens montre « < », pas son code.
+        // Lot « la première », partie C : la valeur choisie, « √3/2 ».)
         const seul = calculDesCases();
-        const vuSeul = seul && CORE.caseDeSens(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer) : state.answer;
+        const vuSeul = seul && CORE.caseACode(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer) : state.answer;
         slot.textContent = vuSeul || " ";
         // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
         // même bord bleu partout, aussi quand elle est seule — avant, une
@@ -4521,7 +4527,7 @@
             // (Lot 6 : une case de la fraction à deux cases, son morceau.)
             const ecrite = CORE.reponseEcrite(etape);
             // (Lot « les manques du collège » : comparer — la case dit « < ».)
-            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : CORE.caseDeComparaison(etape.texte, 0) ? CORE.ecritureDeCase(etape.texte, 0, ecrite) : ecrite) : " ";
+            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : CORE.caseDeComparaison(etape.texte, 0) || CORE.caseTrigo(etape.texte, 0) ? CORE.ecritureDeCase(etape.texte, 0, ecrite) : ecrite) : " ";
             return reponse;
           };
           // (Lot « décomposition » : une étape en phrase — « Dans la table de
@@ -6608,7 +6614,7 @@
         const attendue = CORE.reponseEcritePour ? CORE.reponseEcritePour(question.calcul, state.answer) : CORE.reponseEcrite(question.calcul);
         // (Lot 6 : la fraction tapée, telle quelle — « 6/5 », « 10/12 ».
         // Lot V2b : un encadrement se lit « 3 et 4 ».)
-        const tapee = saisieFraction() ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
+        const tapee = saisieFraction() || CORE.caseTrigo(question.calcul.texte, 0) ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
         const attendueLue = CORE.reponseLisible(question.calcul, attendue);
         if (juste) {
           renderInlineAnswer("is-correct");
@@ -7672,7 +7678,7 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
             return b;
           };
           expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));

@@ -176,16 +176,16 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch() : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log("Recette du lot « la première », partie B");
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la première » — « La première · 0 étoile sur 17 », les quatre lignes, onze onglets`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la première » — « La première · 0 étoile sur 24 », les sept lignes (lot C compris), onze onglets`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: NEUF});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-premiere`);
       const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-      assert.match(porteur, /Ceinture noire, 2e dan[\s\S]*La première · 0 étoile sur 17/, porteur);
+      assert.match(porteur, /Ceinture noire, 2e dan[\s\S]*La première · 0 étoile sur 24/, porteur);
       const lignes = await texte(s.p, "#carte-lignes");
       assert.match(lignes, /Suites[\s\S]*Second degré[\s\S]*Dérivation[\s\S]*Exponentielle/, lignes);
-      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 17);
+      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 24);
       const o = await onglets(s.p);
       assert.equal(o.length, 11, "onze onglets");
       const rangees = [...new Set(o.map(x => x.y))];

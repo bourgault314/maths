@@ -537,6 +537,9 @@
   function reponseLisible(calcul, ecrit) {
     // (Lot « les manques du collège » : comparer, le code se lit « < ».)
     if (calcul && caseDeComparaison(calcul.texte, 0) && SENS_DE_CASE[Number(ecrit)]) return SENS_DE_CASE[Number(ecrit)];
+    // (Lot « la première », partie C : « cos(π/3) = □ », le code se lit
+    // « 1/2 ».)
+    if (calcul && caseTrigo(calcul.texte, 0) && trigoLu(ecrit)) return trigoLu(ecrit);
     if (!aPlusieursCases(calcul)) return String(ecrit == null ? "" : ecrit);
     const morceaux = morceauxCases(ecrit, calcul.attendus.length);
     if (morceaux.every(t => t === "")) return "";
@@ -676,7 +679,23 @@
   const avecCaseDeSens = texte => /(^|⟺ )𝑥 □ (□|−?\d+(?:,\d+)?)$/u.test(String(texte));
   const rangDuSens = texte => String(texte).split(CASE).length - (/ □ □$/u.test(String(texte)) ? 3 : 2);
   const caseDeSens = (texte, i) => caseDeComparaison(texte, i) || (avecCaseDeSens(texte) && i === rangDuSens(texte));
+  // Lot « la première », partie C (16/12/2026) : la TRIGONOMÉTRIE,
+  // « cos(π/3) = □ » — la case reçoit une valeur remarquable, choisie dans
+  // la rangée 0, 1/2, √2/2, √3/2, 1 (et leurs contraires sur tout le
+  // cercle), gardée comme un code : 1 « 0 », 2 « 1/2 », 3 « √2/2 »,
+  // 4 « √3/2 », 5 « 1 » ; un code négatif, la valeur avec « − ».
+  const TRIGO_DE_CASE = Object.freeze(["", "0", "1/2", "√2/2", "√3/2", "1"]);
+  const caseTrigo = (texte, i) => i === 0 && /^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte));
+  const trigoLu = code => {
+    const n = Number(String(code == null ? "" : code).replace(/^[−-]/, "-"));
+    if (!Number.isInteger(n) || !n || Math.abs(n) >= TRIGO_DE_CASE.length) return "";
+    return `${n < 0 ? "−" : ""}${TRIGO_DE_CASE[Math.abs(n)]}`;
+  };
+  // (Une case qui reçoit un code, pas un nombre : un sens, un signe, une
+  // valeur remarquable.)
+  const caseACode = (texte, i) => caseDeSens(texte, i) || caseTrigo(texte, i);
   const caseSignee = (texte, i) => {
+    if (caseTrigo(texte, i)) return false;
     if (avecCaseDeSens(texte) && i >= rangDuSens(texte)) return false;
     if (caseDeComparaison(texte, i)) return false;
     const avant = String(texte).split(CASE).slice(0, i + 1).join(CASE);
@@ -686,6 +705,7 @@
   // (Relecture Codex : la réponse attendue s'écrit « -8 », la frappe
   // « −8 » — les deux moins sont des moins.)
   const ecritureDeCase = (texte, i, morceau) => {
+    if (caseTrigo(texte, i)) return trigoLu(morceau);
     if (caseDeSens(texte, i)) return SENS_DE_CASE[Number(morceau)] || "";
     const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
     return m && !m.startsWith("−") && caseSignee(texte, i) ? `+ ${m}` : m;
@@ -693,6 +713,7 @@
   // La réponse lue dans une ligne (bilan, page du professeur) : « 12 − 8𝑥 »,
   // « −9𝑥 − 2 », « −6𝑥 + 6 ».
   const lectureDeCase = (texte, i, morceau) => {
+    if (caseTrigo(texte, i)) return trigoLu(morceau) || "?";
     if (caseDeSens(texte, i)) return SENS_DE_CASE[Number(morceau)] || "?";
     const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
     if (!m || !caseSignee(texte, i)) return m;
@@ -2456,7 +2477,10 @@
     // dans leurs places réservées (V1, V2, T1, W1, P9).
     "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
     // (Lot « la première », partie B : la dérivation, l'exponentielle.)
-    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"
+    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2",
+    // (Partie C : la trigonométrie, le produit scalaire et les cercles, les
+    // évolutions.)
+    "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1"
   ]);
 
   // ------------------------------------------------------------ la carte et les étoiles
@@ -2601,7 +2625,10 @@
       Object.freeze(["Second degré", Object.freeze(["Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5"])]),
       // (Partie B, 16/12/2026.)
       Object.freeze(["Dérivation", Object.freeze(["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6"])]),
-      Object.freeze(["Exponentielle", Object.freeze(["V2-1", "V2-2"])])
+      Object.freeze(["Exponentielle", Object.freeze(["V2-1", "V2-2"])]),
+      Object.freeze(["Trigonométrie", Object.freeze(["T1-1", "T1-2", "T1-3"])]),
+      Object.freeze(["Produit scalaire et cercles", Object.freeze(["W1-1", "W1-2", "W1-3"])]),
+      Object.freeze(["Évolutions", Object.freeze(["P9-1"])])
     ])
   });
   // Lot V2 « les étoiles coupées » (30/11/2026) : les 18 étoiles neuves. Sur
@@ -2659,7 +2686,9 @@
     "D12-1": "D10-2",
     // Lot « la première », partie B (Fable P2, P21) : « Dériver avec
     // l'exponentielle » attend « Produit et quotient » (la règle du produit).
-    "V2-2": "V1-5"
+    "V2-2": "V1-5",
+    // (Partie C : « Avec l'angle » lit un cosinus remarquable.)
+    "W1-2": "T1-2"
   });
   // La ligne de chaque étoile : {etage, ligne (son rang dans l'étage, de 0),
   // nom}.
@@ -18145,7 +18174,8 @@
     })
   });
   D14.enReserve = 1;
-  const decMethode = calcul => majuscule(moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""));
+  // (Lot « la première », C : « π, c’est 180° » garde son π, jamais « Π ».)
+  const decMethode = calcul => { const p = moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""); return /^π/u.test(p) ? p : majuscule(p); };
   // (Lot « la première » : plusieurs cases — l'exemple finit sur le calcul
   // rempli, « Donc 2𝑥² − 𝑥 − 28 = 0 ; 𝑥 = −3,5 ou 𝑥 = 4. »)
   const prPlein = calcul => calcul.attendus.reduce((t, v, i) => t.replace(CASE, caseSignee(calcul.texte, i) ? `${v < 0 ? "−" : "+"} ${formaterNombre(Math.abs(v))}` : formaterNombre(v)), calcul.texte);
@@ -32039,6 +32069,690 @@
   })];
 
 
+  // ============================================ lot « la première », partie C (16/12/2026) : Trigonométrie, Produit scalaire et cercles, Évolutions
+  //
+  // Les trois dernières lignes de « La première », dans leurs places
+  // réservées au lot A (T1 trois, W1 trois, P9 une) : pas de montée de
+  // version, aucun mot neuf au journal (« cos », « sin », « π », « ° »,
+  // « · », « ‖ », « u⃗ », « v⃗ », « centre », « rayon », « passe », « par »,
+  // « 𝑦 » y sont déjà). Conception : partie B du document du 15/12, lignes
+  // 5 à 7, corrigée par Fable (P5, P7, P8, P11, P12, P20).
+  //  - T1-1 Degrés et radians          135° = □π/□ ; 5π/6 = □°
+  //  - T1-2 Cosinus et sinus remarquables   cos(π/3) = □ (la rangée 0, 1/2, √2/2, √3/2, 1)
+  //  - T1-3 Sur tout le cercle         cos(2π/3) = □ (la rangée avec ses contraires)
+  //  - W1-1 Produit scalaire en coordonnées  u⃗(2 ; −3) · v⃗(4 ; 1) = □
+  //  - W1-2 Avec l'angle, la bilinéarité     ‖u⃗‖ = 4, ‖v⃗‖ = 5, (u⃗, v⃗) = π/3 : u⃗ · v⃗ = □
+  //  - W1-3 Cercles                    (𝑥 − 2)² + (𝑦 + 3)² = 16 : centre (□ ; □), rayon □
+  //  - P9-1 Les quatre calculs d'évolution  (mélange, règle 45)
+  // Les valeurs remarquables ne se tapent pas : une RANGÉE de cases à
+  // choisir à la place du pavé (comme « Comparer »), toutes les valeurs
+  // toujours là — elle ne souffle rien. Le journal : un calcul trop long
+  // s'y écrit sans espaces (defi_calcul_mon_parcours.js, rangeeDe).
+
+  // ------------------------------------------------- les écritures
+  const PI = "π";
+  const U_ = "u⃗";
+  const V_ = "v⃗";
+  // Un angle kπ/n (n > 0), réduit : « 0 », « π », « −π/6 », « 5π/4 ».
+  const trAngle = (k, n) => {
+    const g = pgcd(Math.abs(k), n) || 1;
+    const [a, b] = [k / g, n / g];
+    if (a === 0) return "0";
+    const devant = a === 1 ? "" : a === -1 ? "−" : f(a);
+    return b === 1 ? `${devant}${PI}` : `${devant}${PI}/${b}`;
+  };
+  // Un angle en degrés (multiple de 15°) écrit en radians.
+  const trRadians = d => trAngle(d / 15, 12);
+  // Le code de la valeur remarquable (TRIGO_DE_CASE) : 1 « 0 » … 5 « 1 »,
+  // négatif pour « − ».
+  const TR_VALEURS = [0, 0.5, Math.SQRT2 / 2, Math.sqrt(3) / 2, 1];
+  const trCode = v => {
+    const i = TR_VALEURS.findIndex(x => Math.abs(Math.abs(v) - x) < 1e-9);
+    return i === 0 ? 1 : v < 0 ? -(i + 1) : i + 1;
+  };
+  const trValeur = (fn, d) => (fn === "cos" ? Math.cos(d * Math.PI / 180) : Math.sin(d * Math.PI / 180));
+  // Les deux rangées : le quart du cercle (cinq cases), tout le cercle
+  // (neuf cases, trois par trois, de −1 à 1).
+  const TR_QUART = Object.freeze([1, 2, 3, 4, 5]);
+  const TR_TOUT = Object.freeze([-5, -4, -3, -2, 1, 2, 3, 4, 5]);
+  // (La clé : « π », « ° », « · », « ‖ », la flèche, « 𝑦 » en lettres.)
+  const trCleTexte = texte => String(texte).replace(/π/g, "Pi").replace(/°/g, "Dg").replace(/·/g, "Pt").replace(/‖/g, "No").replace(/⃗/g, "Ve").replace(/𝑦/g, "Y");
+  const trCalcul = (module, niveau, forme, texte, reponse, px, donnees, cases = null, extra = {}) => {
+    const c = s2Calcul(module, niveau, forme, mcNbsp(texte), reponse, px, donnees, cases);
+    return Object.freeze(Object.assign({}, c, {cle: s2Cle(module, niveau, trCleTexte(texte))}, extra));
+  };
+  // L'angle sur le cercle, en radians, pour le dessin.
+  const trRad = d => d * Math.PI / 180;
+  const trCercle = points => Object.freeze({cercle: Object.freeze({points: Object.freeze(points.map(p => Object.freeze(Object.assign({}, p, {nom: Object.freeze([mT(p.nom)])}))))})});
+
+  // ------------------------------------------------- T1-1 : degrés et radians
+  // Quatre sortes, par sens (Fable P5) : A, degrés → radians, jusqu'à 180°
+  // (135° = 3π/4) ; B, au-delà de 180° (225° = 5π/4) ; C, radians → degrés
+  // (5π/6 = 150°) ; rare, le 1 en haut (60° = π/3 : « dans la case du
+  // haut, je tape 1 », règle 49), une fois par série au plus. Jamais 180°
+  // ni 360°. Des multiples de 15°, et quelques-uns de 20° (2π/9). L'aide :
+  // π, c'est 180° ; la fraction de 180° simplifiée.
+  function trDrCalcul(forme, d, {modele = forme} = {}) {
+    const g = pgcd(d, 180);
+    const [p, q] = [d / g, 180 / g];
+    if (forme === "dr-rad") {
+      const angle = trAngle(p, q);
+      const texte = `${angle} = ${CASE}°`;
+      const blocs = [bL([`${PI}, c’est 180°.`], "vert"),
+        bL([mT(`180 ÷ ${f(q)} = `), scK(f(180 / q), 0)], "bleu"),
+        p === 1 ? null : bL([mT(`${f(p)} × `), mC(f(180 / q), 0, {ensuite: true}), mT(" = "), scK(f(d), 1)], "bleu"),
+        bL([`${angle}, c’est ${p === 1 ? "" : `${f(p)} fois `}180° ÷ ${f(q)}.`], "controle")];
+      const phrase = fr(`Regarde : ${PI}, c’est 180°. 180 ÷ ${f(q)} = ${f(180 / q)}${p === 1 ? "" : ` ; ${f(p)} × ${f(180 / q)} = ${f(d)}`}. Donc ${angle} = ${f(d)}°.`);
+      const etapes = p === 1 ? [] : [[`180 ÷ ${f(q)} = ?`, 180 / q]];
+      return trCalcul("T1", 1, forme, texte, d, {d, p, q, image: t3bPile(blocs), phrase, etapes, consigne: `${PI} = 180°`},
+        {modele, inverse: q !== d ? q : -999, rare: 0});
+    }
+    const texte = `${f(d)}° = ${CASE}${PI}/${CASE}`;
+    const blocs = [bL([`${PI}, c’est 180° : ${f(d)}° sur 180°.`], "vert"),
+      bF([mT(`${f(d)}/180 : je simplifie par ${f(g)}.`)], "gris"),
+      bL([mT(`${f(d)} ÷ ${f(g)} = `), scK(f(p), 0)], "bleu"),
+      bL([mT(`180 ÷ ${f(g)} = `), scK(f(q), 1)], "bleu"),
+      p === 1 ? bL(["Pas de nombre devant π : dans la case du haut, je tape 1."], "controle") : bF([mT(`${f(d)}° = ${f(d)}/180 de ${PI}.`)], "controle")];
+    const phrase = fr(`Regarde : ${PI}, c’est 180°. ${f(d)}/180, je simplifie par ${f(g)} : ${f(p)}/${f(q)}. Donc ${f(d)}° = ${trAngle(p, q)}${p === 1 ? ` ; dans la case du haut, je tape 1 : ${f(d)}° = 1${PI}/${f(q)}` : ""}.`);
+    return trCalcul("T1", 1, forme, texte, [p, q], {d, p, q, g, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
+      etapes: [[`${f(d)} ÷ ${f(g)} = ?`, p], [`180 ÷ ${f(g)} = ?`, q]], consigne: `${f(d)}/180`},
+    {modele, rare: forme === "dr-un" ? 1 : 0, ...(forme === "dr-rad" ? {} : {brute: [d, 180]})},
+    {noms: ["le nombre devant π", "le dénominateur"], ordre: "fixe", modele: `${CASE}${PI}/${CASE}`});
+  }
+  function trDrVivier() {
+    const v = {"dr-petit": [], "dr-grand": [], "dr-rad": [], "dr-un": []};
+    const pousse = c => { if (t3bPropre(c)) v[c.forme].push(c); };
+    const angles = [...entre(1, 23).map(k => 15 * k), 20, 40, 80, 100, 140, 160, 200, 220, 260, 280, 320, 340, 36, 72, 108, 144]
+      .filter(d => d % 180 !== 0);
+    angles.forEach(d => {
+      const p = d / pgcd(d, 180);
+      if (p === 1) pousse(trDrCalcul("dr-un", d, {modele: "le 1 en haut"}));
+      else pousse(trDrCalcul(d < 180 ? "dr-petit" : "dr-grand", d, {modele: d % 15 ? "des neuvièmes, des cinquièmes" : "des multiples de 15°"}));
+      pousse(trDrCalcul("dr-rad", d, {modele: d < 180 ? "jusqu’à 180°" : "au-delà de 180°"}));
+    });
+    return mcVivier(v, 150, 701, ["135°=□π/□", "225°=□π/□", "5π/6=□°", "60°=□π/□", "120°=□π/□", "3π/2=□°"]);
+  }
+
+  // ------------------------------------------------- T1-2 : cosinus et sinus remarquables
+  // Dix faits (Fable P8 : 0, π/6, π/4, π/3, π/2 ; sans π, sans « − »), en
+  // radians, et en degrés pour les reconnaître. Trois sortes : le cosinus,
+  // le sinus, en degrés. La rangée : 0, 1/2, √2/2, √3/2, 1. L'aide : le
+  // cercle, le point, son ombre sur l'axe (le pointillé orange) ; la valeur
+  // n'est pas écrite.
+  function trCsCalcul(forme, fn, d, {degres = false, choix = TR_QUART, niveau = 2, modele = forme} = {}) {
+    const angle = degres ? `${f(d)}°` : trRadians(d);
+    const texte = `${fn}(${angle}) = ${CASE}`;
+    const valeur = trValeur(fn, d);
+    const code = trCode(valeur);
+    const lu = trigoLu(code);
+    const axe = fn === "cos" ? "horizontal" : "vertical";
+    const blocs = [degres || !d ? null : bL([`${angle}, c’est ${f(d)}°.`], "vert"),
+      trCercle([{a: trRad(d), ton: "orange", nom: d || degres ? angle : "", projection: fn, rayon: true}]),
+      bL([`Le ${fn === "cos" ? "cosinus" : "sinus"} : jusqu’où va l’ombre sur l’axe ${axe}.`], "gris"),
+      bF([mT(`${fn}(${angle}) = `), scK(lu, 0)], "bleu")];
+    const phrase = fr(`Regarde : ${degres || !d ? "" : `${angle}, c’est ${f(d)}°. `}Sur le cercle, l’ombre du point sur l’axe ${axe} : ${fn}(${angle}) = ${lu}.`);
+    const etapes = degres || !d ? [] : [[`${angle} = ?°`, d]];
+    return trCalcul("T1", niveau, forme, texte, code, {d, fn, angle, image: t3bPile(blocs), phrase, etapes, consigne: degres || !d ? `${fn}(${angle})` : `${angle} = ?°`},
+      {modele, echange: trCode(trValeur(fn === "cos" ? "sin" : "cos", d)) !== code ? trCode(trValeur(fn === "cos" ? "sin" : "cos", d)) : -999, rare: 0}, null, {choix});
+  }
+  function trCsVivier() {
+    const v = {"cs-cos": [], "cs-sin": [], "cs-deg": []};
+    [0, 30, 45, 60, 90].forEach(d => {
+      v["cs-cos"].push(trCsCalcul("cs-cos", "cos", d, {modele: d % 90 ? "π/6, π/4, π/3" : "0 ou π/2"}));
+      v["cs-sin"].push(trCsCalcul("cs-sin", "sin", d, {modele: d % 90 ? "π/6, π/4, π/3" : "0 ou π/2"}));
+      ["cos", "sin"].forEach(fn => v["cs-deg"].push(trCsCalcul("cs-deg", fn, d, {degres: true, modele: fn})));
+    });
+    return t3bVivier(v);
+  }
+
+  // ------------------------------------------------- T1-3 : sur tout le cercle
+  // Trois sortes (Fable P8) : A, le deuxième quart et π (2π/3, 3π/4, 5π/6,
+  // π) ; B, les angles négatifs (−π/6 à −5π/6) ; C, le bas du cercle (7π/6
+  // à 11π/6). Un cosinus et un sinus par sorte, deux réponses de chaque
+  // signe. La rangée a ses contraires : neuf cases, de −1 à 1. L'aide (la
+  // planche 21, corrigée) : le point et celui du premier quart qu'il
+  // « regarde » ; étape 1, la valeur du premier quart ; étape 2, le signe.
+  const trReference = d => {
+    const a = ((d % 360) + 360) % 360;
+    return a <= 90 ? a : a <= 180 ? 180 - a : a <= 270 ? a - 180 : 360 - a;
+  };
+  function trTcCalcul(forme, fn, d, {modele = forme} = {}) {
+    const angle = trRadians(d);
+    const texte = `${fn}(${angle}) = ${CASE}`;
+    const valeur = trValeur(fn, d);
+    const code = trCode(valeur);
+    const ref = trReference(d);
+    const angleRef = trRadians(ref);
+    const codeRef = trCode(trValeur(fn, ref));
+    const ou = fn === "cos" ? (Math.abs(valeur) < 1e-9 ? "sur l’axe vertical" : valeur < 0 ? "à gauche" : "à droite") : (Math.abs(valeur) < 1e-9 ? "sur l’axe horizontal" : valeur < 0 ? "en bas" : "en haut");
+    const signe = Math.abs(valeur) < 1e-9 ? "0" : valeur < 0 ? "négatif" : "positif";
+    const blocs = [bL([ref ? `${angle} regarde ${angleRef} : la même ombre, au signe près.` : `${angle} regarde le point de départ : la même ombre, au signe près.`], "vert"),
+      trCercle([{a: trRad(ref), ton: "gris", nom: ref ? angleRef : ""}, {a: trRad(d), ton: "orange", nom: angle, projection: fn, rayon: true}]),
+      bF([mT(`${fn}(${angleRef}) = `), scK(trigoLu(codeRef), 0)], "bleu"),
+      bL([signe === "0" ? `Le point est ${ou} : son ombre tombe au centre.` : `Le point est ${ou} : le ${fn === "cos" ? "cosinus" : "sinus"} est ${signe}.`], "controle"),
+      bF([mT(`${fn}(${angle}) = `), scK(trigoLu(code), 1)], "bleu")];
+    const phrase = fr(`Regarde : ${angle} regarde ${angleRef}, et ${fn}(${angleRef}) = ${trigoLu(codeRef)}. Le point est ${ou} : ${fn}(${angle}) = ${trigoLu(code)}.`);
+    return trCalcul("T1", 3, forme, texte, code, {d, fn, ref, angle, image: t3bPile(blocs), phrase, etapes: [[`${fn}(${angleRef}) = ?`, codeRef, null, {choix: TR_TOUT}]], consigne: `${fn}(${angleRef})`},
+      {modele, sansSigne: code !== codeRef ? codeRef : -999, echange: trCode(trValeur(fn === "cos" ? "sin" : "cos", d)) !== code ? trCode(trValeur(fn === "cos" ? "sin" : "cos", d)) : -999, rare: 0}, null, {choix: TR_TOUT});
+  }
+  function trTcVivier() {
+    const v = {"tc-quart": [], "tc-neg": [], "tc-bas": []};
+    ["cos", "sin"].forEach(fn => {
+      [120, 135, 150, 180].forEach(d => v["tc-quart"].push(trTcCalcul("tc-quart", fn, d, {modele: fn})));
+      [-30, -45, -60, -90, -120, -135, -150].forEach(d => v["tc-neg"].push(trTcCalcul("tc-neg", fn, d, {modele: fn})));
+      [210, 225, 240, 270, 300, 315, 330].forEach(d => v["tc-bas"].push(trTcCalcul("tc-bas", fn, d, {modele: fn})));
+    });
+    return t3bVivier(v);
+  }
+
+  // ------------------------------------------------- W1-1 : produit scalaire en coordonnées
+  // Trois sortes : A, u⃗ · v⃗ (u⃗(2 ; −3) · v⃗(4 ; 1) = 5) ; B, la norme au
+  // carré (u⃗(3 ; −4) : ‖u⃗‖² = 25 — Fable P12, pas ‖u⃗‖) ; C, la
+  // coordonnée qui rend orthogonal (u⃗(3 ; k) · v⃗(2 ; −6) = 0 : k = 1).
+  // L'aide : les 𝑥 ensemble, les 𝑦 ensemble, puis la somme.
+  const wVec = (nom, a, b) => `${nom}(${f(a)} ; ${typeof b === "string" ? b : f(b)})`;
+  function wPsCalcul(forme, {a, b, c = 0, d = 0, modele = forme}) {
+    if (forme === "ps-norme") {
+      const r = a * a + b * b;
+      const texte = `${wVec(U_, a, b)} : ‖${U_}‖² = ${CASE}`;
+      const blocs = [bL([`‖${U_}‖² = 𝑥² + ${Y}².`], "vert"),
+        bL([mT(`${P_(a)}² = `), scK(f(a * a), 0)], "bleu"),
+        bL([mT(`${P_(b)}² = `), scK(f(b * b), 1)], "bleu"),
+        bL([mC(f(a * a), 0, {ensuite: true}), mT(" + "), mC(f(b * b), 1, {ensuite: true}), mT(" = "), scK(f(r), 2)], "bleu"),
+        bL(["Le carré d’un négatif est positif."], "controle")];
+      const phrase = fr(`Regarde : ‖${U_}‖² = ${P_(a)}² + ${P_(b)}² = ${f(a * a)} + ${f(b * b)} = ${f(r)}.`);
+      return trCalcul("W1", 1, forme, texte, r, {a, b, image: t3bPile(blocs), phrase, etapes: [[`${P_(a)}² = ?`, a * a], [`${P_(b)}² = ?`, b * b]], consigne: `${P_(a)}² + ${P_(b)}²`},
+        {modele, sansCarre: a + b !== r ? a + b : -999, rare: 0});
+    }
+    if (forme === "ps-ortho") {
+      const ac = a * c;
+      const k = -ac / d;
+      const texte = `${wVec(U_, a, "k")} · ${wVec(V_, c, d)} = 0 : k = ${CASE}`;
+      const blocs = [bL([`u⃗ · v⃗ = 0 : ${f(a)} × ${P_(c)} + k × ${P_(d)} = 0.`], "vert"),
+        bL([mT(`${f(a)} × ${P_(c)} = `), scK(f(ac), 0)], "bleu"),
+        bL([mT(`k × ${P_(d)} = `), scK(f(-ac), 1)], "bleu"),
+        bL([mT("k = "), mC(f(-ac), 1, {ensuite: true}), mT(` ÷ ${P_(d)} = `), scK(f(k), 2)], "bleu"),
+        bL(["Les deux produits s’annulent : ils sont contraires."], "controle")];
+      const phrase = fr(`Regarde : ${f(a)} × ${P_(c)} = ${f(ac)}. Pour faire 0, k × ${P_(d)} = ${f(-ac)}, donc k = ${f(k)}.`);
+      return trCalcul("W1", 1, forme, texte, k, {a, c, d, ac, image: t3bPile(blocs), phrase, etapes: [[`${f(a)} × ${P_(c)} = ?`, ac], [`k × ${P_(d)} = ?`, -ac]], consigne: `${f(a)} × ${P_(c)} + k × ${P_(d)} = 0`},
+        {modele, sansSigne: -k, rare: 0});
+    }
+    const ac = a * c;
+    const bd = b * d;
+    const r = ac + bd;
+    const texte = `${wVec(U_, a, b)} · ${wVec(V_, c, d)} = ${CASE}`;
+    const blocs = [bL([`Les 𝑥 ensemble, les ${Y} ensemble, puis j’ajoute.`], "vert"),
+      bL([mT(`${f(a)} × ${P_(c)} = `), scK(f(ac), 0)], "bleu"),
+      bL([mT(`${f(b)} × ${P_(d)} = `), scK(f(bd), 1)], "bleu"),
+      bL([mC(f(ac), 0, {ensuite: true}), mT(" + "), mC(P_(bd), 1, {ensuite: true}), mT(" = "), scK(f(r), 2)], "bleu"),
+      bL(["Pas en croix : 𝑥 avec 𝑥, 𝑦 avec 𝑦."], "controle")];
+    const phrase = fr(`Regarde : ${f(a)} × ${P_(c)} = ${f(ac)} ; ${f(b)} × ${P_(d)} = ${f(bd)} ; ${f(ac)} + ${P_(bd)} = ${f(r)}.`);
+    const croix = a * d + b * c;
+    return trCalcul("W1", 1, forme, texte, r, {a, b, c, d, ac, bd, image: t3bPile(blocs), phrase, etapes: [[`${f(a)} × ${P_(c)} = ?`, ac], [`${f(b)} × ${P_(d)} = ?`, bd]], consigne: `${f(a)} × ${P_(c)} + ${f(b)} × ${P_(d)}`},
+      {modele, enCroix: croix !== r ? croix : -999, rare: 0});
+  }
+  function wPsVivier() {
+    const v = {"ps-produit": [], "ps-norme": [], "ps-ortho": []};
+    const pousse = c => {
+      const r = c.reponse;
+      if (!Number.isInteger(r) || Math.abs(r) > 80) return;
+      // (Un 1 ou un −1 : le « k » des orthogonaux seulement — deux 1 dans un
+      // « Je tente », c'est trop.)
+      if (c.forme !== "ps-ortho" && (r === 0 || Math.abs(r) === 1)) return;
+      if (c.forme === "ps-ortho" && (r === 0 || Math.abs(r) > 12)) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    const N = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
+    N.forEach(a => N.forEach(b => N.forEach(c => [-5, -3, -2, 1, 2, 4, 6].forEach(d => {
+      if ((a + 2 * b + 3 * c + d + 60) % 7 === 0) pousse(wPsCalcul("ps-produit", {a, b, c, d, modele: (a < 0) + (b < 0) + (c < 0) + (d < 0) >= 2 ? "plusieurs négatifs" : "un négatif au plus"}));
+      if (Math.abs(c) >= 2 && (a + b + c + d + 60) % 3 === 0) pousse(wPsCalcul("ps-ortho", {a, c, d, modele: d < 0 ? "en bas, un négatif" : "en bas, un positif"}));
+    }))));
+    entre(-9, 9).forEach(a => entre(-9, 9).forEach(b => { if (a && b) pousse(wPsCalcul("ps-norme", {a, b, modele: a < 0 || b < 0 ? "un négatif" : "deux positifs"})); }));
+    return mcVivier(v, 150, 711, [`${U_}(2;−3)·${V_}(4;1)=□`, `${U_}(3;−4):‖${U_}‖²=□`, `${U_}(3;k)·${V_}(2;−6)=0:k=□`, `${U_}(−1;5)·${V_}(3;2)=□`]);
+  }
+
+  // ------------------------------------------------- W1-2 : avec l'angle, la bilinéarité
+  // Trois sortes (Fable P11 ; la projection, de la lecture, va dans
+  // Automatismes) : A, ‖u⃗‖ × ‖v⃗‖ × cos(angle), les angles dont le
+  // cosinus est 1/2, −1/2, 0 ou −1 ; B, la bilinéarité (‖u⃗‖ = 2, ‖v⃗‖ = 3,
+  // u⃗ · v⃗ = 1 : ‖u⃗ + v⃗‖² = 15 ; avec « − », c'est Al-Kashi) ; C,
+  // (u⃗ + v⃗) · (u⃗ − v⃗) = ‖u⃗‖² − ‖v⃗‖². (Al-Kashi avec l'angle ne tient
+  // pas dans le journal : 43 morceaux ; sa forme « ‖u⃗ − v⃗‖² » est en B.)
+  // 2π/3 seulement avec deux normes égales (« ‖u⃗‖ = ‖v⃗‖ = 4 »), pour le
+  // journal aussi. Étape 1 de A : le cosinus, choisi dans la rangée.
+  function wSaCalcul(forme, {a, b, angle = 0, p = 0, moins = false, modele = forme}) {
+    if (forme === "sa-angle") {
+      const d = angle;
+      const ang = trRadians(d);
+      const cosV = trValeur("cos", d);
+      const code = trCode(cosV);
+      const r = Math.round(a * b * cosV * 2) / 2;
+      const normes = a === b && d === 120 ? `‖${U_}‖ = ‖${V_}‖ = ${f(a)}` : `‖${U_}‖ = ${f(a)}, ‖${V_}‖ = ${f(b)}`;
+      const texte = `${normes}, (${U_}, ${V_}) = ${ang} : ${U_} · ${V_} = ${CASE}`;
+      const blocs = [bL([`${U_} · ${V_} = ‖${U_}‖ × ‖${V_}‖ × cos(angle).`], "vert"),
+        bF([mT(`cos(${ang}) = `), scK(trigoLu(code), 0)], "bleu"),
+        bF([mT(`${f(a)} × ${f(b)} × `), mC(trigoLu(code), 0, {ensuite: true}), mT(" = "), scK(f(r), 1)], "bleu"),
+        bL([code < 0 ? "Un angle plus grand que l’angle droit : négatif." : code === 1 ? "Un angle droit : 0." : "× 1/2, c’est la moitié."], "controle")];
+      const phrase = fr(`Regarde : cos(${ang}) = ${trigoLu(code)}. ${f(a)} × ${f(b)} × ${trigoLu(code)} = ${f(r)}.`);
+      return trCalcul("W1", 2, forme, texte, r, {a, b, d, image: t3bPile(blocs), phrase, etapes: [[`cos(${ang}) = ?`, code, null, {choix: TR_TOUT}]], consigne: `${f(a)} × ${f(b)} × cos(${ang})`},
+        {modele, sansCos: a * b !== Math.abs(r) ? a * b : -999, rare: 0});
+    }
+    if (forme === "sa-dev") {
+      const r = a * a - b * b;
+      const texte = `‖${U_}‖ = ${f(a)}, ‖${V_}‖ = ${f(b)} : (${U_} + ${V_}) · (${U_} − ${V_}) = ${CASE}`;
+      const blocs = [bL([`Comme (a + b)(a − b) : (${U_} + ${V_}) · (${U_} − ${V_}) = ‖${U_}‖² − ‖${V_}‖².`], "vert"),
+        bL([mT(`${f(a)}² = `), scK(f(a * a), 0)], "bleu"),
+        bL([mT(`${f(b)}² = `), scK(f(b * b), 1)], "bleu"),
+        bL([mC(f(a * a), 0, {ensuite: true}), mT(" − "), mC(f(b * b), 1, {ensuite: true}), mT(" = "), scK(f(r), 2)], "bleu"),
+        bL([`Les ${U_} · ${V_} s’en vont : l’un avec +, l’autre avec −.`], "controle")];
+      const phrase = fr(`Regarde : (${U_} + ${V_}) · (${U_} − ${V_}) = ‖${U_}‖² − ‖${V_}‖² = ${f(a * a)} − ${f(b * b)} = ${f(r)}.`);
+      return trCalcul("W1", 2, forme, texte, r, {a, b, image: t3bPile(blocs), phrase, etapes: [[`${f(a)}² = ?`, a * a], [`${f(b)}² = ?`, b * b]], consigne: `‖${U_}‖² − ‖${V_}‖²`},
+        {modele, sansCarre: a - b !== r ? a - b : -999, rare: 0});
+    }
+    const somme = a * a + b * b;
+    const r = moins ? somme - 2 * p : somme + 2 * p;
+    const op = moins ? "−" : "+";
+    const texte = `‖${U_}‖ = ${f(a)}, ‖${V_}‖ = ${f(b)}, ${U_} · ${V_} = ${f(p)} : ‖${U_} ${op} ${V_}‖² = ${CASE}`;
+    const blocs = [bL([`Comme (a ${op} b)² : ‖${U_} ${op} ${V_}‖² = ‖${U_}‖² ${op} 2 ${U_} · ${V_} + ‖${V_}‖².`], "vert"),
+      bL([mT(`${f(a)}² + ${f(b)}² = `), scK(f(somme), 0)], "bleu"),
+      bL([mT(`2 × ${f(p)} = `), scK(f(2 * p), 1)], "bleu"),
+      bL([mC(f(somme), 0, {ensuite: true}), mT(` ${op} `), mC(f(2 * p), 1, {ensuite: true}), mT(" = "), scK(f(r), 2)], "bleu"),
+      bL([`Le double produit : 2 fois ${U_} · ${V_}.`], "controle")];
+    const phrase = fr(`Regarde : ‖${U_} ${op} ${V_}‖² = ${f(a)}² + ${f(b)}² ${op} 2 × ${f(p)} = ${f(somme)} ${op} ${f(2 * p)} = ${f(r)}.`);
+    return trCalcul("W1", 2, forme, texte, r, {a, b, p, image: t3bPile(blocs), phrase, etapes: [[`${f(a)}² + ${f(b)}² = ?`, somme], [`2 × ${f(p)} = ?`, 2 * p]], consigne: `${f(a)}² + ${f(b)}² ${op} 2 × ${f(p)}`},
+      {modele, sansDouble: moins ? somme - p : somme + p, rare: 0});
+  }
+  function wSaVivier() {
+    const v = {"sa-angle": [], "sa-bili": [], "sa-dev": []};
+    const pousse = c => {
+      const r = c.reponse;
+      if (!Number.isInteger(r) || r === 0 || Math.abs(r) > 80) return;
+      if (t3bPropre(c)) v[c.forme].push(c);
+    };
+    entre(2, 9).forEach(a => entre(2, 9).forEach(b => {
+      if ((a * b) % 2 === 0) pousse(wSaCalcul("sa-angle", {a, b, angle: 60, modele: "cos = 1/2 ou −1/2"}));
+      pousse(wSaCalcul("sa-angle", {a, b, angle: 180, modele: "cos = −1"}));
+      if (a === b && a % 2 === 0) pousse(wSaCalcul("sa-angle", {a, b, angle: 120, modele: "cos = 1/2 ou −1/2"}));
+      if (a !== b) pousse(wSaCalcul("sa-dev", {a, b, modele: a > b ? "positif" : "négatif"}));
+    }));
+    // (2π/3, les normes égales : 10 et 12 en plus — 50 et 72, de tête —
+    // sinon trois calculs seulement, un « Je tente » sur trois.)
+    [10, 12].forEach(a => pousse(wSaCalcul("sa-angle", {a, b: a, angle: 120, modele: "cos = 1/2 ou −1/2"})));
+    entre(1, 9).forEach(a => entre(1, 9).forEach(b => entre(1, 9).forEach(p => {
+      if (p >= a * b || (a + b + p) % 2) return;
+      pousse(wSaCalcul("sa-bili", {a, b, p, modele: "‖u⃗ + v⃗‖²"}));
+      pousse(wSaCalcul("sa-bili", {a, b, p, moins: true, modele: "‖u⃗ − v⃗‖²"}));
+    })));
+    // (Pas l'angle droit : la réponse serait toujours 0 — il est dans
+    // « Produit scalaire en coordonnées », orthogonaux.)
+    return mcVivier(v, 150, 721, [`‖${U_}‖=4,‖${V_}‖=5,(${U_},${V_})=π/3:${U_}·${V_}=□`, `‖${U_}‖=2,‖${V_}‖=3,${U_}·${V_}=1:‖${U_}+${V_}‖²=□`, `‖${U_}‖=5,‖${V_}‖=3:(${U_}+${V_})·(${U_}−${V_})=□`, `‖${U_}‖=‖${V_}‖=4,(${U_},${V_})=2π/3:${U_}·${V_}=□`, `‖${U_}‖=3,‖${V_}‖=4,${U_}·${V_}=5:‖${U_}−${V_}‖²=□`]);
+  }
+
+  // ------------------------------------------------- W1-3 : cercles
+  // Trois sortes (Fable P7) : A, lire le centre et le rayon ((𝑥 − 2)² +
+  // (𝑦 + 3)² = 16 : centre (2 ; −3), rayon 4) — le centre se lit au signe
+  // près : l'exception déclarée de l'étoile, comme « Produit nul » en 3e ;
+  // B, le rayon au carré par un point (centre (1 ; 2), passe par A(4 ; 6) :
+  // r² = 25) ; C, le centre d'une équation développée (𝑥² + 𝑦² − 6𝑥 + 4𝑦 =
+  // 3 : centre (3 ; −2)). (La droite par un vecteur normal n'a pas les mots
+  // du journal : elle attend.) L'aide : chaque valeur cachée, une par étape.
+  const wMoinsLu = (l, a) => (a === 0 ? `${l}²` : `(${l} ${a > 0 ? "−" : "+"} ${f(Math.abs(a))})²`);
+  function wCeCalcul(forme, {a, b, r = 0, xa = 0, ya = 0, k = 0, modele = forme}) {
+    if (forme === "ce-lire") {
+      const texte = `${wMoinsLu(X, a)} + ${wMoinsLu(Y, b)} = ${f(r * r)} : centre (${CASE} ; ${CASE}), rayon ${CASE}`;
+      const lu = (l, v) => (v === 0 ? `${l}² = (${l} − 0)²` : v > 0 ? `${l} − ${f(v)}` : `${l} + ${f(-v)} = ${l} − (${f(v)})`);
+      const blocs = [bL([`(${X} − a)² + (${Y} − b)² = r² : le centre (a ; b), le rayon r.`], "vert"),
+        bL([mT(`${lu(X, a)} : a = `), scK(f(a), 0)], "bleu"),
+        bL([mT(`${lu(Y, b)} : b = `), scK(f(b), 1)], "bleu"),
+        bL([mT(`r² = ${f(r * r)} : r = `), scK(f(r), 2)], "bleu"),
+        bL([`Le rayon, c’est la racine : pas ${f(r * r)}.`], "controle")];
+      const phrase = fr(`Regarde : ${lu(X, a)}, donc a = ${f(a)} ; ${lu(Y, b)}, donc b = ${f(b)}. r² = ${f(r * r)}, r = ${f(r)}. Le centre (${f(a)} ; ${f(b)}), le rayon ${f(r)}.`);
+      return trCalcul("W1", 3, forme, texte, [a, b, r], {a, b, r, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1, 2]),
+        etapes: [[`${X} ${a >= 0 ? "−" : "+"} ${f(Math.abs(a))} = ${X} − ?`, a], [`${Y} ${b >= 0 ? "−" : "+"} ${f(Math.abs(b))} = ${Y} − ?`, b], [`r² = ${f(r * r)} ; r = ?`, r]], consigne: `${X} − a, ${Y} − b, r²`},
+      {modele, signeGarde: Object.freeze([-a, -b, r]), carre: Object.freeze([a, b, r * r]), rare: 0},
+      {noms: ["l’abscisse du centre", "l’ordonnée du centre", "le rayon"], ordre: "fixe", modele: `(${CASE} ; ${CASE}), rayon ${CASE}`});
+    }
+    if (forme === "ce-rayon") {
+      const dx = xa - a;
+      const dy = ya - b;
+      const rr = dx * dx + dy * dy;
+      const texte = `centre (${f(a)} ; ${f(b)}), passe par A(${f(xa)} ; ${f(ya)}) : r² = ${CASE}`;
+      const blocs = [bL(["r², c’est la distance au carré, du centre à A."], "vert"),
+        bL([mT(`${f(xa)} − ${P_(a)} = `), scK(f(dx), 0)], "bleu"),
+        bL([mT(`${f(ya)} − ${P_(b)} = `), scK(f(dy), 1)], "bleu"),
+        bL([mC(P_(dx), 0, {ensuite: true}), mT("² + "), mC(P_(dy), 1, {ensuite: true}), mT("² = "), scK(f(rr), 2)], "bleu"),
+        bL(["r² : je ne prends pas la racine."], "controle")];
+      const phrase = fr(`Regarde : ${f(xa)} − ${P_(a)} = ${f(dx)} ; ${f(ya)} − ${P_(b)} = ${f(dy)}. r² = ${P_(dx)}² + ${P_(dy)}² = ${f(rr)}.`);
+      return trCalcul("W1", 3, forme, texte, rr, {a, b, xa, ya, dx, dy, image: t3bPile(blocs), phrase, etapes: [[`${f(xa)} − ${P_(a)} = ?`, dx], [`${f(ya)} − ${P_(b)} = ?`, dy]], consigne: `(${f(xa)} − ${P_(a)})² + (${f(ya)} − ${P_(b)})²`},
+        {modele, racine: Number.isInteger(Math.sqrt(rr)) ? Math.sqrt(rr) : -999, rare: 0});
+    }
+    // ce-dev : 𝑥² + 𝑦² − 2a𝑥 − 2b𝑦 = k.
+    const termes = t3bPoly([[1, `${X}²`], [1, `${Y}²`], [-2 * a, X], [-2 * b, Y]]);
+    const texte = `${termes} = ${f(k)} : centre (${CASE} ; ${CASE})`;
+    const ligne = (l, v, cache) => (v === 0
+      ? bL([mT(`Pas de ${l} seul : `), scK("0", cache)], "bleu")
+      : bL([mT(`${f(-2 * v)} ÷ (−2) = `), scK(f(v), cache)], "bleu"));
+    const blocs = [bL([`${X}² − 2a${X} = (${X} − a)² − a² : le centre a la moitié du nombre devant ${X}, signe changé.`], "vert"),
+      ligne(X, a, 0), ligne(Y, b, 1),
+      bL([`Pas ${f(-2 * a)} : la moitié, et le signe change.`], "controle")];
+    const phrase = fr(`Regarde : ${f(-2 * a)} ÷ (−2) = ${f(a)} ; ${f(-2 * b)} ÷ (−2) = ${f(b)}. Le centre : (${f(a)} ; ${f(b)}).`);
+    return trCalcul("W1", 3, forme, texte, [a, b], {a, b, k, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
+      etapes: [[`${f(-2 * a)} ÷ (−2) = ?`, a], [`${f(-2 * b)} ÷ (−2) = ?`, b]], consigne: `${f(-2 * a)} ÷ (−2), ${f(-2 * b)} ÷ (−2)`},
+    {modele, signeGarde: Object.freeze([-a, -b]), sansMoitie: Object.freeze([-2 * a, -2 * b]), rare: 0},
+    {noms: ["l’abscisse du centre", "l’ordonnée du centre"], ordre: "fixe", modele: `(${CASE} ; ${CASE})`});
+  }
+  function wCeVivier() {
+    const v = {"ce-lire": [], "ce-rayon": [], "ce-dev": []};
+    const pousse = (c, permis = false) => {
+      if (t3bPropre(c, {permis})) v[c.forme].push(c);
+    };
+    entre(-6, 6).forEach(a => entre(-6, 6).forEach(b => {
+      if (a === b) return;
+      entre(2, 9).forEach(r => {
+        if ((a + 2 * b + r + 40) % 3 || [a, b].includes(r) || [a, b].includes(-r)) return;
+        pousse(wCeCalcul("ce-lire", {a, b, r, modele: a && b ? "deux parenthèses" : "un carré seul"}), true);
+      });
+      if (!a && !b) return;
+      [[3, 4], [-4, 3], [1, 2], [2, -1], [-2, -3], [5, 0], [0, -4], [1, -5], [-6, 2], [4, 4], [2, 3], [-3, -1], [4, -2], [-1, -6], [6, 1]].forEach(([dx, dy]) => { // (pas toujours 3 et 4 : r² ne vaut pas toujours 25)
+        if ((a + b + dx + 40) % 4) return;
+        const xa = a + dx;
+        const ya = b + dy;
+        if (Math.abs(xa) > 9 || Math.abs(ya) > 9) return;
+        pousse(wCeCalcul("ce-rayon", {a, b, xa, ya, modele: Number.isInteger(Math.hypot(dx, dy)) ? "un carré parfait" : "pas un carré"}));
+      });
+      if (a && b && Math.abs(a) <= 5 && Math.abs(b) <= 5) [-12, -3, 0, 3, 4, 11, 12, 20].forEach(k => {
+        if ((a - b + k + 40) % 3) return;
+        if (a * a + b * b + k <= 0) return;
+        pousse(wCeCalcul("ce-dev", {a, b, k, modele: (a < 0) !== (b < 0) ? "un de chaque signe" : "même signe"}));
+      });
+    }));
+    return mcVivier(v, 150, 731, [`(${X}−2)²+(${Y}+3)²=16:centre(□;□),rayon□`, "centre(1;2),passeparA(4;6):r²=□", `${X}²+${Y}²−6${X}+4${Y}=12:centre(□;□)`, `(${X}+1)²+(${Y}−4)²=25:centre(□;□),rayon□`]);
+  }
+
+  // ------------------------------------------------- P9-1 : les quatre calculs d'évolution
+  // L'étoile mélangée de la première (règle 45, Fable P20) : deux calculs
+  // de chaque — la valeur finale (« Augmenter », « Diminuer », 4e), la
+  // valeur de départ (« Retrouver la valeur de départ », seconde), le taux
+  // (« Retrouver le taux d'évolution », 3e), deux évolutions (seconde).
+  // Chaque calcul vient du moule de son étoile d'origine, avec son aide, sa
+  // phrase, ses erreurs et son J'écris ; d'autres nombres que l'étoile
+  // d'origine (un texte de son vivier n'est jamais pris). Le calcul garde
+  // son étoile d'origine dans `origine` ; p9Origine le rend tel qu'il était.
+  const P9_FORMES = Object.freeze({"P4-2": "ev-finale", "P4-3": "ev-finale", "P6-3": "ev-depart", "P4-4": "ev-taux", "P6-1": "ev-deux"});
+  const p9Ici = c => Object.freeze(Object.assign({}, c, {
+    module: "P9", niveau: 1, forme: P9_FORMES[`${c.module}-${c.niveau}`],
+    cle: c.cle.replace(/^(P\d)-(\d+)-/, "P9-1-$1$2-"),
+    origine: Object.freeze({module: c.module, niveau: c.niveau, forme: c.forme, cle: c.cle})
+  }));
+  const estP9 = c => Boolean(c && c.origine && c.module === "P9");
+  const p9Origine = c => {
+    if (!estP9(c)) return c;
+    const o = c.origine;
+    return Object.freeze(Object.assign({}, c, {module: o.module, forme: o.forme, cle: o.cle, origine: undefined},
+      c.niveau === 0 ? {niveau: 0, deNiveau: o.niveau} : {niveau: o.niveau}));
+  };
+  function p9Vivier() {
+    const textes = l => new Set(Object.values(l).flat().map(c => c.texte));
+    const v = {"ev-finale": [], "ev-depart": [], "ev-taux": [], "ev-deux": []};
+    // (La valeur finale : des bases que « Augmenter » et « Diminuer »
+    // n'ont pas.)
+    const deja42 = new Set([...textes(p42Vivier()), ...textes(p43Vivier())]);
+    [110, 130, 170, 190, 210, 230, 270, 290, 310, 330, 370, 380, 390, 410, 460].forEach(N => {
+      [10, 20, 30, 40, 25, 50].forEach(t => {
+        [["ag-diz", "ag-quart"], ["di-diz", "di-quart"]].forEach(([diz, quart], j) => {
+          const c = b2Evolution("P4", t % 10 ? quart : t === 50 ? quart : diz, N, t);
+          // (40 % et 30 % : sur des bases jusqu'à 300.)
+          if (t >= 30 && N > 300) return;
+          if (!b2Propre(c) || !Number.isInteger(c.reponse) || deja42.has(c.texte)) return;
+          v["ev-finale"].push(p9Ici(Object.freeze(Object.assign({}, c, {donnees: Object.freeze(Object.assign({}, c.donnees, {modele: j ? "une baisse" : "une hausse", rare: 0}))}))));
+        });
+      });
+    });
+    // (La valeur de départ : des départs que la seconde n'a pas — de 12 à
+    // 55, une part de 12 au plus.)
+    const dejaVd = textes(s2VdVivier());
+    [20, 25, 50, 40].forEach(t => entre(2, 60).forEach(m => {
+      const n = 100 / pgcd(t, 100);
+      const depart = n * m;
+      if (S2_DEPARTS.has(depart) || depart < 10 || depart > 60 || m > 12) return;
+      [t, t === 50 ? null : -t].filter(x => x !== null).forEach(tt => {
+        const c = s2VdCalcul(tt > 0 ? "vd-hausse" : "vd-baisse", tt, depart, {modele: tt > 0 ? "une hausse" : "une baisse"});
+        if (!Number.isInteger(c.px.apres) || c.px.apres < 10 || dejaVd.has(c.texte) || memeNombre(c.donnees.aRebours, c.reponse) || !t3bPropre(c)) return;
+        v["ev-depart"].push(p9Ici(c));
+      });
+    }));
+    // (Le taux : des départs qui ne sont pas des multiples de 5, que la 3e
+    // n'a pas — « De 44 à 55 » ; 25 %, 50 %, 75 %, ou 100 % en hausse :
+    // deux réponses de plus, pour deux calculs différents par « Je tente ».)
+    const dejaTe = textes(teVivier());
+    entre(12, 160).forEach(d => {
+      [25, 50, 75, 100].forEach(t => {
+        if (d % 5 === 0 || d % (100 / pgcd(t, 100))) return;
+        [true, false].forEach(hausse => {
+          if (t === 100 && !hausse) return;
+          const c = teCalcul(hausse ? "te-hausse" : "te-baisse", d, t, hausse, hausse ? "une hausse" : "une baisse");
+          const {a, ecart} = c.px;
+          if (ecart === t || !Number.isInteger(a) || dejaTe.has(c.texte) || !t3bPropre(c)) return;
+          v["ev-taux"].push(p9Ici(c));
+        });
+      });
+    });
+    // (Deux évolutions : un taux que la seconde n'a pas, 5 %, 15 % ou 80 %.)
+    const dejaDe = textes(s2DeVivier());
+    [5, 15, 80].forEach(a => [10, 20, 25, 50, 5].forEach(b => {
+      [[a, b], [b, a], [-a, b], [a, -b], [-a, -b]].forEach(([t1, t2]) => {
+        if (t1 === t2) return;
+        const forme = t1 > 0 && t2 > 0 ? "evo-hausses" : t1 < 0 && t2 < 0 ? "evo-baisses" : "evo-mixte";
+        const c = s2DeCalcul(forme, t1, t2, {modele: t1 > 0 && t2 > 0 ? "deux hausses" : "une baisse"});
+        if (!Number.isInteger(c.reponse) || c.reponse === 0 || Math.abs(c.reponse) > 200 || !Number.isInteger(c.px.v1) || !Number.isInteger(c.px.v2)) return;
+        if (memeNombre(c.donnees.somme, c.reponse) || [c.px.v1, c.px.v2].some(x => memeNombre(x, Math.abs(c.reponse)))) return;
+        if (dejaDe.has(c.texte) || !t3bPropre(c)) return;
+        v["ev-deux"].push(p9Ici(c));
+      });
+    }));
+    return mcVivier(v, 150, 741, ["130augmentéde20%=□", "□augmentéde25%=60", "De44à55,c’estunehaussede□%.", "+5%puis+20%→□%", "210diminuéde10%=□", "□diminuéde20%=36"]
+      .map(t => t.replace(/ /g, "")));
+  }
+  const P9_VIVIER = paresseux({vivier: () => p9Vivier()});
+  const p9De = texte => {
+    const propre = t => String(t).replace(/[\s  ]/g, "");
+    const trouve = Object.values(P9_VIVIER.vivier).flat().find(c => propre(c.texte) === propre(texte));
+    if (!trouve) throw new Error(`P9-1 : ${texte}`);
+    return trouve;
+  };
+  // Le J'écris de l'étoile d'origine.
+  const recetteP9 = c => {
+    const o = p9Origine(c);
+    const recette = RECETTES_ECRIS[`${o.module}-${o.deNiveau || o.niveau}`];
+    return recette ? recette(o) : null;
+  };
+  const P9_RANGS = Object.freeze({"ev-finale": 0, "ev-depart": 1, "ev-taux": 2, "ev-deux": 3});
+  // Les causes : celles des étoiles d'origine, renumérotées ; une cause ne
+  // vaut que pour les calculs de son étoile.
+  const P9_ERREURS = (() => {
+    let c = 0;
+    const deLa = (module, e) => Object.freeze(Object.assign({}, e, {c: ++c,
+      test: (calcul, ...reste) => estP9(calcul) && calcul.origine.module === module && e.test(p9Origine(calcul), ...reste),
+      retour: (calcul, ...reste) => e.retour(p9Origine(calcul), ...reste)}));
+    // (Seulement les erreurs des quatre écritures du mélange — pas le
+    // coefficient seul, la part, le retour au départ ni la partie et le tout,
+    // qui n'y sont pas.)
+    const ICI = ["le mauvais sens", "la part seule", "divisé par l’arrivée", "le coefficient au lieu du taux", "l’écart au lieu du taux", "les pourcentages ajoutés", "le pourcentage pris à l’arrivée"];
+    return Object.freeze([...B2_FICHES.P4.erreurs.filter(e => ICI.includes(e.nom)).map(e => deLa("P4", e)), ...S2_ERREURS.P6.filter(e => ICI.includes(e.nom)).map(e => deLa("P6", e))]);
+  })();
+  const P9 = (() => {
+    const fiche = nom => (c, ...reste) => {
+      const o = p9Origine(c);
+      return moduleDe(o.module)[nom](o, ...reste);
+    };
+    return {
+      id: "P9", nom: "Les quatre calculs d’évolution", exemple: "+20 % puis −20 %", famille: "P", construit: true,
+      aide_entraine: "t3-pile", erreurs: P9_ERREURS,
+      image: fiche("image"), aide: fiche("aide"), phrase: fiche("phrase"), manipulation: () => null,
+      difficulte: c => (P9_RANGS[c.forme] || 0) * 10000 + Math.min(9999, fiche("difficulte")(c))
+    };
+  })();
+  P9.niveaux = [{
+    n: 1, titre: mcNbsp("les quatre calculs d’évolution"), nom: mcNbsp("Les quatre calculs d’évolution"), palier: 11, type: "P", signe: true, virgule: true,
+    composer: vivierNiveau(() => P9_VIVIER.vivier, [2, 2, 2, 2]),
+    imposes: () => [p9De("□ augmenté de 25 % = 60"), p9De("De 44 à 55, c’est une hausse de □ %.")],
+    apprends: () => apprendsRecette({
+      fiche: P9, recette: recetteP9,
+      represente: pourApprendre(p9De("130 augmenté de 20 % = □")), ecris: pourApprendre(p9De("+5 % puis +20 % → □ %")),
+      consigne: mcNbsp("D’abord, je cherche où est la case : au départ, au taux, à l’arrivée ? Ici, à l’arrivée : 20 % de 130, puis j’ajoute."),
+      bilan: mcNbsp("D’abord, je regarde où est la case. À l’arrivée : 130 augmenté de 20 % = 130 × 1,2 = 156. Au départ : je divise, □ × 1,25 = 60, □ = 48. Le taux : l’écart divisé par le départ. Deux évolutions : je pars de 100, 100 × 1,05 × 1,2 = 126, +26 %.")
+    })
+  }];
+
+  // ------------------------------------------------- les viviers, les erreurs, les étoiles
+  const TW_VIVIERS = paresseux({
+    "T1-1": () => t3bAvec(trDrVivier(), [trDrCalcul("dr-petit", 135, {modele: "des multiples de 15°"}), trDrCalcul("dr-grand", 225, {modele: "des multiples de 15°"}),
+      trDrCalcul("dr-rad", 150, {modele: "jusqu’à 180°"}), trDrCalcul("dr-un", 60, {modele: "le 1 en haut"}), trDrCalcul("dr-rad", 270, {modele: "au-delà de 180°"})]),
+    "T1-2": () => trCsVivier(),
+    "T1-3": () => trTcVivier(),
+    "W1-1": () => t3bAvec(wPsVivier(), [wPsCalcul("ps-produit", {a: 2, b: -3, c: 4, d: 1, modele: "un négatif au plus"}), wPsCalcul("ps-norme", {a: 3, b: -4, modele: "un négatif"}),
+      wPsCalcul("ps-ortho", {a: 3, c: 2, d: -6, modele: "en bas, un négatif"}), wPsCalcul("ps-produit", {a: -1, b: 5, c: 3, d: 2, modele: "un négatif au plus"})]),
+    "W1-2": () => t3bAvec(wSaVivier(), [wSaCalcul("sa-angle", {a: 4, b: 5, angle: 60, modele: "cos = 1/2 ou −1/2"}), wSaCalcul("sa-bili", {a: 2, b: 3, p: 1, modele: "‖u⃗ + v⃗‖²"}),
+      wSaCalcul("sa-dev", {a: 5, b: 3, modele: "positif"}), wSaCalcul("sa-angle", {a: 4, b: 4, angle: 120, modele: "cos = 1/2 ou −1/2"}), wSaCalcul("sa-bili", {a: 3, b: 4, p: 5, moins: true, modele: "‖u⃗ − v⃗‖²"})]),
+    "W1-3": () => t3bAvec(wCeVivier(), [wCeCalcul("ce-lire", {a: 2, b: -3, r: 4, modele: "deux parenthèses"}), wCeCalcul("ce-rayon", {a: 1, b: 2, xa: 4, ya: 6, modele: "un carré parfait"}),
+      wCeCalcul("ce-dev", {a: 3, b: -2, k: 12, modele: "un de chaque signe"}), wCeCalcul("ce-lire", {a: -1, b: 4, r: 5, modele: "deux parenthèses"})])
+  });
+  function twDe(cleNiveau, texte) {
+    const propre = t => String(t).replace(/[\s  ]/g, "");
+    const trouve = Object.values(TW_VIVIERS[cleNiveau]).flat().find(c => propre(c.texte) === propre(texte));
+    if (!trouve) throw new Error(`${cleNiveau} : ${texte}`);
+    return trouve;
+  }
+  const TW_RANGS = Object.freeze({
+    "dr-petit": 0, "dr-grand": 1, "dr-rad": 2, "dr-un": 3, "cs-cos": 0, "cs-sin": 1, "cs-deg": 2, "tc-quart": 0, "tc-neg": 1, "tc-bas": 2,
+    "ps-produit": 0, "ps-norme": 1, "ps-ortho": 2, "sa-angle": 0, "sa-bili": 1, "sa-dev": 2, "ce-lire": 0, "ce-rayon": 1, "ce-dev": 2
+  });
+  const twDifficulte = calcul => (TW_RANGS[calcul.forme] || 0) * 1000 + Math.min(499, Math.round(Math.abs(Array.isArray(calcul.reponse) ? calcul.reponse[0] : Number(calcul.reponse) || 0)));
+  const TW_ERREURS = Object.freeze({
+    T1: Object.freeze([
+      Object.freeze({
+        c: 1, nom: "la fraction pas simplifiée",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "T1" && calcul.niveau === 1 && scMemes(reponse, [calcul.px.d, 180])),
+        retour: () => fr("π, c’est 180° : je simplifie la fraction de 180."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 2, nom: "le cosinus et le sinus échangés",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "T1" && calcul.niveau >= 2 && t3bVaut(reponse, calcul.donnees.echange)),
+        retour: () => fr("Le cosinus se lit sur l’axe horizontal, le sinus sur l’axe vertical."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 3, nom: "le signe oublié",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "T1" && calcul.niveau === 3 && t3bVaut(reponse, calcul.donnees.sansSigne)),
+        retour: () => fr("La bonne longueur, mais le point est de l’autre côté de l’axe : le signe change."),
+        gras: 0
+      })
+    ]),
+    W1: Object.freeze([
+      Object.freeze({
+        c: 1, nom: "les produits en croix",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 1 && t3bVaut(reponse, calcul.donnees.enCroix)),
+        retour: () => fr("𝑥 avec 𝑥, 𝑦 avec 𝑦 : pas en croix."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 2, nom: "sans les carrés",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau <= 2 && t3bVaut(reponse, calcul.donnees.sansCarre)),
+        retour: () => fr("Chaque nombre au carré, d’abord."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 3, nom: "le signe de k",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 1 && t3bVaut(reponse, calcul.donnees.sansSigne)),
+        retour: () => fr("Les deux produits sont contraires : leur somme fait 0."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 4, nom: "le cosinus oublié",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 2 && t3bVaut(reponse, calcul.donnees.sansCos)),
+        retour: () => fr("‖u⃗‖ × ‖v⃗‖, puis × le cosinus de l’angle."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 5, nom: "le double produit oublié",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 2 && t3bVaut(reponse, calcul.donnees.sansDouble)),
+        retour: () => fr("Comme (a + b)² : 2 fois le produit scalaire."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 6, nom: "le signe du centre gardé",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 3 && (scMemes(reponse, calcul.donnees.signeGarde) || scMemes(reponse, calcul.donnees.sansMoitie))),
+        retour: calcul => fr(calcul.forme === "ce-dev" ? "Le centre : la moitié du nombre devant 𝑥, et le signe change." : "(𝑥 − a)² : le centre a ; 𝑥 + 2, c’est 𝑥 − (−2)."),
+        gras: 0
+      }),
+      Object.freeze({
+        c: 7, nom: "le rayon et son carré",
+        test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "W1" && calcul.niveau === 3 && (scMemes(reponse, calcul.donnees.carre) || t3bVaut(reponse, calcul.donnees.racine))),
+        retour: calcul => fr(calcul.forme === "ce-rayon" ? "On demande r² : pas de racine." : "Le rayon, c’est la racine du nombre de droite."),
+        gras: 0
+      })
+    ])
+  });
+  const T1 = Object.assign(s2Fiche("T1", "Trigonométrie", "cos(π/3) = 1/2"), {erreurs: TW_ERREURS.T1, difficulte: twDifficulte});
+  const W1 = Object.assign(s2Fiche("W1", "Produit scalaire et cercles", "u⃗ · v⃗"), {erreurs: TW_ERREURS.W1, difficulte: twDifficulte});
+  // (« On te montre » d'un calcul à choisir : la rangée aussi — mcNiveau.)
+  const twLecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(twDe(cle, montre)) : pourApprendre(montre));
+  const twNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
+    n, titre: mcNbsp(titre), nom: mcNbsp(nom), palier: 11, type: "P",
+    composer: vivierNiveau(() => TW_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => twDe(cle, t)),
+    apprends: () => {
+      const represente = twLecon(cle, montre);
+      const apprends = apprendsRecette({fiche, recette: recetteMc, represente, ecris: twLecon(cle, ecris), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)});
+      return represente.choix ? Object.freeze(Object.assign({}, apprends, {represente: Object.freeze(Object.assign({}, apprends.represente, {choix: represente.choix}))})) : apprends;
+    }
+  }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
+  T1.niveaux = [twNiveau({
+    cle: "T1-1", fiche: T1, n: 1, nom: "Degrés et radians",
+    parts: [2, 2, 2, 1],
+    imposes: ["225° = □π/□", "5π/6 = □°"],
+    montre: () => t3bUneCase(twDe("T1-1", "135° = □π/□"), 1), ecris: "120° = □π/□",
+    consigne: "π, c’est 180° : 135/180, je simplifie par 45.",
+    bilan: "π, c’est 180°. Des degrés aux radians : la fraction de 180, simplifiée — 135° = 135/180 de π = 3π/4. Des radians aux degrés : 180 ÷ 6 = 30, 5 × 30 = 150, 5π/6 = 150°. Pas de nombre devant π : dans la case du haut, je tape 1 (60° = π/3)."
+  }), twNiveau({
+    cle: "T1-2", fiche: T1, n: 2, nom: "Cosinus et sinus remarquables",
+    parts: [2, 2, 2],
+    imposes: ["sin(π/6) = □", "cos(45°) = □"],
+    montre: "cos(π/3) = □", ecris: "sin(π/4) = □",
+    consigne: "π/3, c’est 60° : l’ombre du point sur l’axe horizontal.",
+    bilan: "De 0 à π/2, le sinus monte : 0, 1/2, √2/2, √3/2, 1 ; le cosinus descend : 1, √3/2, √2/2, 1/2, 0. cos(π/3) = 1/2, sin(π/6) = 1/2, cos(π/4) = sin(π/4) = √2/2."
+  }), twNiveau({
+    cle: "T1-3", fiche: T1, n: 3, nom: "Sur tout le cercle", signe: true,
+    parts: [2, 2, 2],
+    imposes: ["sin(−π/6) = □", "cos(5π/4) = □"],
+    montre: "cos(2π/3) = □", ecris: "sin(5π/6) = □",
+    consigne: "2π/3 regarde π/3 : la même ombre, à gauche.",
+    bilan: "Le point regarde un point du premier quart : la même ombre, au signe près. 2π/3 regarde π/3 ; à gauche, le cosinus est négatif : cos(2π/3) = −1/2. En haut, le sinus est positif : sin(5π/6) = 1/2."
+  })];
+  W1.niveaux = [twNiveau({
+    cle: "W1-1", fiche: W1, n: 1, nom: "Produit scalaire en coordonnées", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`${U_}(3 ; −4) : ‖${U_}‖² = □`, `${U_}(3 ; k) · ${V_}(2 ; −6) = 0 : k = □`],
+    montre: `${U_}(2 ; −3) · ${V_}(4 ; 1) = □`, ecris: `${U_}(−1 ; 5) · ${V_}(3 ; 2) = □`,
+    consigne: "Les 𝑥 ensemble : 2 × 4 ; les 𝑦 ensemble : (−3) × 1.",
+    bilan: "u⃗(𝑥 ; 𝑦) · v⃗(𝑥′ ; 𝑦′) = 𝑥𝑥′ + 𝑦𝑦′. u⃗(2 ; −3) · v⃗(4 ; 1) = 8 − 3 = 5. ‖u⃗‖² = 𝑥² + 𝑦². Orthogonaux : le produit scalaire vaut 0."
+  }), twNiveau({
+    cle: "W1-2", fiche: W1, n: 2, nom: "Avec l’angle, la bilinéarité", titre: "avec l’angle, la bilinéarité", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`‖${U_}‖ = 5, ‖${V_}‖ = 3 : (${U_} + ${V_}) · (${U_} − ${V_}) = □`, `‖${U_}‖ = ‖${V_}‖ = 4, (${U_}, ${V_}) = 2π/3 : ${U_} · ${V_} = □`],
+    montre: `‖${U_}‖ = 4, ‖${V_}‖ = 5, (${U_}, ${V_}) = π/3 : ${U_} · ${V_} = □`, ecris: `‖${U_}‖ = 2, ‖${V_}‖ = 3, ${U_} · ${V_} = 1 : ‖${U_} + ${V_}‖² = □`,
+    consigne: "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(π/3), et cos(π/3) = 1/2.",
+    bilan: "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(angle) ; avec π/3 : 4 × 5 × 1/2 = 10. Comme une identité remarquable : ‖u⃗ + v⃗‖² = ‖u⃗‖² + 2 u⃗ · v⃗ + ‖v⃗‖² = 4 + 2 + 9 = 15 ; avec −, c’est Al-Kashi."
+  }), twNiveau({
+    cle: "W1-3", fiche: W1, n: 3, nom: "Cercles", signe: true,
+    parts: [2, 2, 2],
+    imposes: [`${X}² + ${Y}² − 6${X} + 4${Y} = 12 : centre (□ ; □)`, "centre (1 ; 2), passe par A(4 ; 6) : r² = □"],
+    montre: () => t3bUneCase(twDe("W1-3", `(${X} − 2)² + (${Y} + 3)² = 16 : centre (□ ; □), rayon □`), 2), ecris: `(${X} + 1)² + (${Y} − 4)² = 25 : centre (□ ; □), rayon □`,
+    consigne: "r² = 16 : le rayon, c’est la racine.",
+    bilan: "(𝑥 − a)² + (𝑦 − b)² = r² : le centre (a ; b), le rayon r. (𝑥 − 2)² + (𝑦 + 3)² = 16 : le centre (2 ; −3), le rayon 4 — 𝑦 + 3, c’est 𝑦 − (−3). Par un point A : r² = (𝑥A − a)² + (𝑦A − b)²."
+  })];
+
   const reserveSansPalier = (id, nom, exemple, nombre) =>
     reserve(id, nom, exemple, Array.from({length: nombre}, (_, i) => ({n: i + 1, palier: 0, type: "P"})));
 
@@ -32191,9 +32905,11 @@
     // dans leurs places.)
     V1,
     V2,
-    reserveSansPalier("T1", "Trigonométrie", "cos(π/3)", 3),
-    reserveSansPalier("W1", "Produit scalaire et cercles", "u⃗ · v⃗", 3),
-    reserveSansPalier("P9", "Les quatre calculs d’évolution", "+20 % puis −20 %", 1)
+    // (Partie C : la trigonométrie, le produit scalaire et les cercles, le
+    // mélange des évolutions, dans leurs places.)
+    T1,
+    W1,
+    P9
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -32578,6 +33294,14 @@
     "V1-6": parFormes(["f(a) et f ′(a) donnés", "tg-donne"], ["k𝑥², 𝑥² + k ou 𝑥³", "tg-carre"], ["𝑥² + b𝑥", "tg-autre"]),
     "V2-1": parFormes(["produit et quotient", "rg-nombres"], ["la puissance", "rg-puiss"], ["avec 𝑥", "rg-x"], ["le trou", "rg-trou"]),
     "V2-2": parFormes(["k e^(a𝑥)", "dv-k"], ["un exposant négatif", "dv-neg"], ["le produit (a𝑥 + b)e^(𝑥)", "dv-prod"], ["e^(a𝑥 + b)", "dv-rare"]),
+    // (Partie C.)
+    "T1-1": parFormes(["degrés → radians, jusqu’à 180°", "dr-petit"], ["degrés → radians, au-delà de 180°", "dr-grand"], ["radians → degrés", "dr-rad"], ["le 1 en haut", "dr-un"]),
+    "T1-2": parFormes(["le cosinus", "cs-cos"], ["le sinus", "cs-sin"], ["en degrés", "cs-deg"]),
+    "T1-3": parFormes(["le deuxième quart et π", "tc-quart"], ["les angles négatifs", "tc-neg"], ["le bas du cercle", "tc-bas"]),
+    "W1-1": parFormes(["u⃗ · v⃗", "ps-produit"], ["la norme au carré", "ps-norme"], ["orthogonaux : la coordonnée", "ps-ortho"]),
+    "W1-2": parFormes(["avec l’angle", "sa-angle"], ["‖u⃗ ± v⃗‖²", "sa-bili"], ["(u⃗ + v⃗) · (u⃗ − v⃗)", "sa-dev"]),
+    "W1-3": parFormes(["lire le centre et le rayon", "ce-lire"], ["r² par un point", "ce-rayon"], ["le centre d’une équation développée", "ce-dev"]),
+    "P9-1": parFormes(["la valeur finale", "ev-finale"], ["la valeur de départ", "ev-depart"], ["le taux", "ev-taux"], ["deux évolutions", "ev-deux"]),
     "X8-1": parFormes(["des exposants positifs", "pp-pos"], ["un exposant négatif", "pp-neg"], ["l’exposant manquant", "pp-manque"], ["deux exposants négatifs", "pp-deux"]),
     "X8-2": parFormes(["une puissance de puissance dans un produit", "rg-prod"], ["deux règles dans une fraction", "rg-frac"], ["la puissance d’une fraction", "rg-fraction"]),
     "X9-1": parFormes(["un produit", "rm-prod"], ["un quotient", "rm-quot"], ["le carré d’un nombre fois une racine", "rm-carre"], ["la racine d’un carré négatif", "rm-abs"]),
@@ -33943,7 +34667,7 @@
       // (Lot « la première ».)
       "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
       // (Partie B.)
-      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
+      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
     "L1-4": c => [`${c.forme} ${String(c.donnees.modele).startsWith("−𝑥²") ? "−𝑥²" : c.donnees.modele}`],
     "E1-6": c => [`${c.forme} ${c.forme === "pn-simple" ? (c.donnees.modele === "un + et un −" ? "signes contraires" : "même signe") : c.donnees.modele}`]
   });
@@ -34094,7 +34818,10 @@
     "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4",
     // (Lot « la première » : les neuf étoiles ; partie B, huit.)
     "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
-    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"]);
+    "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2",
+    // (Partie C. Sans « Cosinus et sinus remarquables » ni « Sur tout le
+    // cercle » : cinq et neuf valeurs, des faits — comme « Comparer ».)
+    "T1-1", "W1-1", "W1-2", "W1-3", "P9-1"]);
   // Les nombres d'un calcul et de sa réponse, sans les exposants écrits en
   // exposant ni le signe : deux calculs « à l'envers » ont les mêmes.
   const sacT3 = calcul => [...String(calcul.texte).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g), ...String(reponseEcrite(calcul)).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)]
@@ -34154,6 +34881,7 @@
     "S1-1": {rares: [3]}, "S1-2": {}, "S1-3": {}, "S1-4": {}, "Q1-1": {}, "Q1-2": {}, "Q1-3": {}, "Q1-4": {}, "Q1-5": {},
     // (Partie B : 𝑥³/3, k√𝑥, e^(a𝑥 + b) une fois.)
     "V1-1": {}, "V1-2": {rares: [3]}, "V1-3": {rares: [3]}, "V1-4": {}, "V1-5": {}, "V1-6": {}, "V2-1": {}, "V2-2": {rares: [3]},
+    "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     "X8-1": {rares: [3]}, "X8-2": {}, "X9-1": {rares: [3]}, "X9-2": {rares: [3]}, "R7-1": {}, "R7-2": {}, "E2-1": {}, "E2-2": {}, "E2-3": {}, "E2-4": {}, "L3-1": {rares: [3]}, "L3-2": {}, "P6-1": {rares: [3]}, "P6-2": {fois: [3, 3]}, "P6-3": {}, "P6-4": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
@@ -34217,7 +34945,10 @@
     // P13, deux de chaque signe.)
     "S1-1": 2, "Q1-1": 2,
     // (Partie B : le taux, l'exposant de e — deux de chaque signe.)
-    "V1-1": 2, "V2-1": 2});
+    "V1-1": 2, "V2-1": 2,
+    // (Partie C : sur tout le cercle, le produit scalaire — deux de chaque
+    // signe.)
+    "T1-3": 2, "W1-1": 2});
   const signeTentative = calcul => Math.sign(Array.isArray(calcul.reponse) ? calcul.reponse[1] : calcul.reponse);
   const NOMBRES_LIBRES = new Set(["R5-3", "M14-1"]);
   // Lot « compléter le cycle 4 » (06/12/2026, choix de Gwenaël : 9 calculs,
@@ -34568,7 +35299,10 @@
         const dernier = nombresV1(membres[membres.length - 1]);
         if (premier.length && dernier.length) egalites.add(nombresTries([...premier, ...dernier]));
       });
-      est = calcul => textes.has(calcul.texte) || egalites.has(nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))]));
+      // (Lot « la première », partie C : une case de la rangée, « cos(π/4) =
+      // □ », a pour réponse un code, 1 à 5, pas un nombre — seul le texte
+      // de la leçon est mis à part.)
+      est = calcul => textes.has(calcul.texte) || (!caseTrigo(calcul.texte, 0) && egalites.has(nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))])));
     }
     EXEMPLES_LECON.set(cleNiveau, est);
     return est;
@@ -35398,7 +36132,9 @@
     // (Lot « la première » : neuf étoiles.)
     "S1-1": 6, "S1-2": 6, "S1-3": 6, "S1-4": 6, "Q1-1": 8, "Q1-2": 5, "Q1-3": 6, "Q1-4": 6, "Q1-5": 6,
     // (Lot « la première », B : huit étoiles.)
-    "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4
+    "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4,
+    // (Partie C : sept étoiles.)
+    "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8
   });
   // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
   // retour suit le cas seul, genererUn.)
@@ -36743,7 +37479,11 @@
       ["Q1", ["dl-un", "dl-a", "dl-neg", "dl-manque", "rd-un", "rd-deux", "rd-neg", "sp-racine", "sp-sp", "sp-trin", "fr-un", "fr-a", "fr-carres", "fc-ecrire", "fc-sommet", "fc-alpha"]],
       // (Partie B.)
       ["V1", ["tx-carre", "tx-somme", "tx-inv", "us-puis", "us-k", "us-bas", "us-racine", "po-deux", "po-trois", "po-trou", "po-tiers", "nd-poly", "nd-puis", "nd-frac", "pq-inv", "pq-quot", "pq-prod", "pq-puis", "tg-donne", "tg-carre", "tg-autre"]],
-      ["V2", ["rg-nombres", "rg-puiss", "rg-x", "rg-trou", "dv-k", "dv-neg", "dv-prod", "dv-rare"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
+      ["V2", ["rg-nombres", "rg-puiss", "rg-x", "rg-trou", "dv-k", "dv-neg", "dv-prod", "dv-rare"]],
+      // (Partie C.)
+      ["T1", ["dr-petit", "dr-grand", "dr-rad", "dr-un", "cs-cos", "cs-sin", "cs-deg", "tc-quart", "tc-neg", "tc-bas"]],
+      ["W1", ["ps-produit", "ps-norme", "ps-ortho", "sa-angle", "sa-bili", "sa-dev", "ce-lire", "ce-rayon", "ce-dev"]],
+      ["P9", ["ev-finale", "ev-depart", "ev-taux", "ev-deux"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
       ["P4", ["k-hausse", "k-baisse", "k-lire-b", "k-lire-h", "ag-diz", "ag-quart", "ag-demi", "ag-cinq", "di-diz", "di-quart", "di-dec", "di-fort"]],
@@ -37757,7 +38497,10 @@
       "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4",
       // (Lot « la première » ; partie B.)
       "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
-      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"].map(k => [k, recetteT3B])),
+      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "W1-1", "W1-2", "W1-3"].map(k => [k, recetteT3B])),
+    // (Partie C : la rangée des valeurs sur la dernière ligne ; le mélange,
+    // le J'écris de l'étoile d'origine.)
+    "T1-1": recetteMc, "T1-2": recetteMc, "T1-3": recetteMc, "P9-1": recetteP9,
     // Lot « les manques du collège » : celui de la 3e ; à comparer, la
     // dernière ligne se choisit parmi les trois cases.
     ...Object.fromEntries(["N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "P7-3", "P7-4", "F11-4", "M15-1"].map(k => [k, recetteMc])),
@@ -37918,6 +38661,8 @@
     PX_LONGUES, pxDeTete: (a, n) => pxDeTete(a, n),
     // Lot « plages de tête » : le signe dans la case (« □𝑥 □ » → « + 7 »).
     caseSignee, ecritureDeCase, lectureDeCase, SENS_DE_CASE, caseDeSens, avecCaseDeSens, caseDeComparaison,
+    // Lot « la première », partie C : la rangée des valeurs remarquables.
+    TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,

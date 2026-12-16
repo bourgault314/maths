@@ -255,7 +255,15 @@
     "V1-5": {phrase: "(uv)′ = u′v + uv′ ; (1/v)′ = −v′/v² ; (u/v)′ = (u′v − uv′)/v².", lignes: ["(𝑥(𝑥 + 2))′ = 1 × (𝑥 + 2) + 𝑥 × 1 = 2𝑥 + 2", petit("Le signe − du quotient : toujours devant uv′.")]},
     "V1-6": {phrase: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a).", lignes: ["f(1) = 2, f ′(1) = 3 : 𝑦 = 3(𝑥 − 1) + 2 = 3𝑥 − 1", petit("Je développe : le nombre seul n’est pas f(a).")]},
     "V2-1": {phrase: "× : j’ajoute les exposants ; ÷ : je les soustrais ; puissance : je multiplie.", lignes: ["e² × e⁴ = e⁶ ; e⁷ ÷ e² = e⁵", "(e³)² = e⁶", petit("e^a = e^b : a = b.")]},
-    "V2-2": {phrase: "(e^(k𝑥))′ = k e^(k𝑥) : le nombre devant 𝑥 descend.", lignes: ["(4e^(3𝑥))′ = 12e^(3𝑥)", petit("(e^𝑥)′ = e^𝑥 : elle est sa propre dérivée.")]}
+    "V2-2": {phrase: "(e^(k𝑥))′ = k e^(k𝑥) : le nombre devant 𝑥 descend.", lignes: ["(4e^(3𝑥))′ = 12e^(3𝑥)", petit("(e^𝑥)′ = e^𝑥 : elle est sa propre dérivée.")]},
+    // (Lot « la première », partie C.)
+    "T1-1": {phrase: "π, c’est 180° : je simplifie la fraction de 180.", lignes: ["45° = 45/180 de π = π/4", "7π/6 = 7 × 30° = 210°"]},
+    "T1-2": {phrase: "De 0 à π/2, le sinus monte et le cosinus descend.", lignes: ["sin : 0, 1/2, √2/2, √3/2, 1", "cos : 1, √3/2, √2/2, 1/2, 0", petit("pour 0, π/6, π/4, π/3, π/2")]},
+    "T1-3": {phrase: "La même ombre que l’angle du premier quart, au signe près.", lignes: ["3π/4 regarde π/4 : cos(3π/4) = −√2/2", petit("À gauche, le cosinus est négatif ; en bas, le sinus.")]},
+    "W1-1": {phrase: "u⃗(𝑥 ; 𝑦) · v⃗(𝑥′ ; 𝑦′) = 𝑥𝑥′ + 𝑦𝑦′.", lignes: ["u⃗(1 ; 2) · v⃗(3 ; −4) = 3 − 8 = −5", petit("‖u⃗‖² = 𝑥² + 𝑦² ; orthogonaux : u⃗ · v⃗ = 0.")]},
+    "W1-2": {phrase: "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(angle).", lignes: ["2 × 6 × cos(π/3) = 2 × 6 × 1/2 = 6", "‖u⃗ + v⃗‖² = ‖u⃗‖² + 2 u⃗ · v⃗ + ‖v⃗‖²"]},
+    "W1-3": {phrase: "(𝑥 − a)² + (𝑦 − b)² = r² : le centre (a ; b), le rayon r.", lignes: ["(𝑥 − 1)² + (𝑦 + 5)² = 9 : centre (1 ; −5), rayon 3", petit("𝑦 + 5, c’est 𝑦 − (−5).")]},
+    "P9-1": {phrase: "D’abord, où est la case : au départ, au taux, à l’arrivée ?", lignes: ["+20 % : × 1,2 ; −20 % : × 0,8", "□ × 1,2 = 48 : □ = 48 ÷ 1,2 = 40", petit("Le taux : l’écart divisé par le départ.")]}
   };
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
 

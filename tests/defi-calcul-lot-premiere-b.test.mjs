@@ -55,9 +55,11 @@ const RECOPIE = {"tx-inv": [0], "nd-frac": [0], "us-bas": [0], "us-puis": [0], "
 // ------------------------------------------------------------- la carte
 
 test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » et « Exponentielle » dans leurs places ; trois modules encore réservés ; la version 28 (celle de la proportionnalité)", () => {
-  assert.deepEqual(CORE.LIGNES[11].map(([nom]) => espaces(nom)), ["Suites", "Second degré", "Dérivation", "Exponentielle"]);
-  assert.deepEqual(CORE.LIGNES[11].slice(2).map(([, cles]) => [...cles]), [["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6"], ["V2-1", "V2-2"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-8), ETOILES);
+  // (Lot C : « Trigonométrie », « Produit scalaire et cercles », « Évolutions » suivent — voir le test du lot C.)
+  assert.deepEqual(CORE.LIGNES[11].slice(0, 4).map(([nom]) => espaces(nom)), ["Suites", "Second degré", "Dérivation", "Exponentielle"]);
+  assert.deepEqual(CORE.LIGNES[11].slice(2, 4).map(([, cles]) => [...cles]), [["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6"], ["V2-1", "V2-2"]]);
+  assert.deepEqual(CORE.ORDRE.filter(c => /^(V1|V2)-/.test(c)), ETOILES);
+  assert.equal(CORE.ORDRE.indexOf("V1-1"), CORE.ORDRE.indexOf("Q1-5") + 1);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -69,7 +71,6 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   assert.equal(P.NIVEAUX.V2, 2);
   Object.entries(RESERVES).forEach(([id, places]) => {
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
-    assert.ok(!CORE.ORDRE.some(c => c.startsWith(`${id}-`)), `${id} : aucune étoile encore`);
   });
   assert.equal(P.VERSION, 28);
   assert.equal(CORE.VERSION_CARTE, 28);
@@ -83,14 +84,14 @@ test("cachée sans réglage ; réglée à 11, « La première » a dix-sept éto
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const onze = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 11});
   const premiere = onze.etages.find(e => e.etage === 11);
-  assert.equal(premiere.total, 17);
-  assert.deepEqual(premiere.lignes.map(l => l.etoiles.length), [4, 5, 6, 2]);
+  assert.equal(premiere.lignes.slice(0, 4).reduce((s, l) => s + l.etoiles.length, 0), 17);
+  assert.deepEqual(premiere.lignes.slice(0, 4).map(l => l.etoiles.length), [4, 5, 6, 2]);
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-6/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-7`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-7/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");

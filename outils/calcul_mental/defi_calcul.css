@@ -2050,6 +2050,11 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .keypad .dc-choix-case.est-faux::after { content: "✗"; border: 2px solid var(--red); color: var(--red); }
 /* Lot « les manques du collège » : comparer, les trois cases < = > — le signe en grand. */
 .keypad .dc-choix-case.dc-choix-signe { font-size: calc(var(--touche-police) * 1.7); }
+/* Lot « la première », partie C : la rangée des valeurs remarquables (0, 1/2,
+   √2/2, √3/2, 1 et leurs contraires) — les fractions écrites à la française,
+   la case un peu plus haute. */
+.keypad .dc-choix-case.dc-choix-trigo { display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--touche-police) * .95); }
+.keypad .dc-choix-case.dc-choix-trigo .dc-frac { font-size: .92em; }
 /* (Les cases sont dans le pavé : ni le fond ni l'effacement de ses touches.) */
 .keypad .dc-choix-case { height: auto; line-height: 1; isolation: auto; }
 .keypad .dc-choix-case::before { content: none; }

@@ -95,7 +95,12 @@ const EXCEPTIONS = {
   "E2-5": [45, "« 𝑥² = a, la réponse en racine » : « 𝑥² = a » seul n'a que 22 nombres jusqu'à 100 (jamais un carré parfait, c'est la 3e ; jamais un a sans carré, √7 seul), deux par « Je tente » (lot « la seconde complète »)"],
   "P6-2": [200, "« Revenir au départ » : six paires seulement où le retour tombe juste (+25 % et −20 %, +100 % et −50 %…), six par « Je tente », chacune dans un seul sens ; « Hausse de 25 % » et « Hausse de 300 % » sont à la leçon, donc « Baisse de 20 % » et « Baisse de 75 % » viennent à chaque fois (lot « la seconde complète », Fable S7 : la paire 60 % / 37,5 % retirée)"],
   // (Lot « les manques du collège » : une sorte petite par nature, notée dans la notice.)
-  "M15-1": [80, "« Le plus petit multiple commun » avec 10 : 10 et 3, 4, 6, 8, 12 ou 15 seulement (le résultat jusqu'à 60, dix multiples au plus par ligne), douze calculs dans la sorte"]
+  "M15-1": [80, "« Le plus petit multiple commun » avec 10 : 10 et 3, 4, 6, 8, 12 ou 15 seulement (le résultat jusqu'à 60, dix multiples au plus par ligne), douze calculs dans la sorte"],
+  // (Lot « la première », C : les valeurs remarquables sont peu nombreuses par nature — mêmes plafonds que le test du lot C.)
+  "T1-1": [60, "« Degrés et radians » : les angles du cercle des valeurs remarquables (15°, 75°… en douzièmes), une vingtaine par sorte"],
+  "T1-2": [130, "« Cosinus et sinus remarquables » : cos et sin de 0, π/6, π/4, π/3, π/2, une vingtaine de calculs en tout"],
+  "T1-3": [100, "« Sur tout le cercle » : les angles du cercle trigonométrique, cos(π), sin(π)… reviennent souvent"],
+  "W1-2": [60, "« Avec l'angle » : les angles remarquables et des normes jusqu'à 12, ‖u⃗‖ = ‖v⃗‖ revient"]
 };
 
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {
