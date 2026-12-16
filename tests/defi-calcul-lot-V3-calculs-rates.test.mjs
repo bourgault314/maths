@@ -263,7 +263,7 @@ test("la page du professeur : la fiche, la fiche imprimée, la carte de la class
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.match(prof, /id="dc-rates" hidden/);
   // (Lot « la fiche d'un élève », 15/12 : ses calculs ratés sont rangés sous leur jour, et sous l'étoile qui bloque.)
-  assert.match(prof, /j\.rates\.forEach\(r => ul\.append\(ligneRate\(r\)\)\);/);
+  assert.match(prof, /j\.rates\.forEach\(r => ul\.append\(ligneRate\(r, \{lien: true\}\)\)\);/);
   assert.match(prof, /rates\.slice\(0, FICHE_CALCUL\.erreursParEtoile\)\.forEach\(r => ul\.append\(ligneRate\(r, \{etoile: false, jour: true\}\)\)\);/);
   assert.match(prof, /section\("Ses derniers calculs ratés"\);/);
   assert.match(prof, /dessinerOuEnEst\(\);\n    dessinerRatesClasse\(\);/); // (lot « la classe, semaine par semaine » : « Qui s'entraîne » est parti)
