@@ -115,7 +115,10 @@ test("Additionner, soustraire : dénominateurs différents : le mur jusqu'à 12,
     [x.d, D, y.d].forEach(d => assert.match(svgs[0], new RegExp(`>${noms[d]}<`), `${c.texte} : le rang des ${noms[d]}`));
     assert.equal(points(svgs[0]) + points(svgs[1]), 0, `${c.texte} : aucun « ? » dans le mur`);
     assert.equal((svgs[0].match(/data-case="seul"/g) || []).length, 1);
-    assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 1);
+    // (Lot « aides validées », A-3 : à la 2e question, sous le mur, la 1re
+    // égalité avec son « × » — la question est en bas, dans la carte.)
+    assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 0);
+    assert.match(svgs[1], /class="dc-fois"/);
     assert.match(svgs[0], /opacity="\.35"/, "le second rang pâle d'abord");
     assert.doesNotMatch(svgs[1], /opacity="\.35"/);
     assert.equal(points(svgs[2]), 1, "la bande : le seul « ? » du résultat");
