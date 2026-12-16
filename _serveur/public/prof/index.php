@@ -895,6 +895,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   .dc-cartes-erreurs a { display: inline-block; margin-top: 4px; font-size: .88rem; font-weight: 700; }
   .dc-note-bas { margin: 8px 0 0 !important; }
+  /* Lot « les étoiles se touchent » : un nom d'étoile est un lien discret (la couleur du texte, un soulignement en pointillé). */
+  a.dc-etoile-lien { color: inherit; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
+  a.dc-etoile-lien:hover, a.dc-etoile-lien:focus-visible { color: var(--blue-dark); text-decoration-style: solid; }
   .dc-sous-titre small { font-weight: 400; }
   .dcr-rate { margin-top: 4px; }
   .dcr-pied { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1380,6 +1383,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcf-revient { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--filet-doux); border-radius: 10px; font-size: .9rem; }
   .dcf-revient ul { margin: 4px 0 0; padding: 0; }
   .dcf-revient li { margin: 2px 0 2px 16px; }
+  .dcf-revient a { font-weight: 700; white-space: nowrap; }
+  .dcf-toutes { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--filet-doux); border-radius: 10px; font-size: .9rem; }
+  .dcf-toutes summary { cursor: pointer; }
+  .dcf-toutes[open] summary { margin-bottom: 8px; }
   details.dcf-ceint { margin: 0 0 6px; }
   details.dcf-ceint > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; cursor: pointer; list-style: none; }
   details.dcf-ceint > summary::-webkit-details-marker { display: none; }
@@ -8760,6 +8767,24 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lien;
   }
 
+  // Lot « les étoiles se touchent » (16/12/2026, demande de Gwenaël : « je
+  // clique dessus et ça m'emmène sur cette étoile ») : le NOM d'une étoile,
+  // partout où la liste de la classe et la fiche l'écrivent, ouvre cette
+  // étoile dans Défi calcul, en mode professeur, dans un nouvel onglet.
+  function lienEtoileCalcul(x) {
+    const lien = lienOuvrirEnClasse(x.module, x.niveau);
+    lien.className = "dc-etoile-lien";
+    lien.textContent = nomCompetenceCalcul(x.module, x.niveau);
+    lien.title = "Ouvrir cette étoile dans Défi calcul, en mode professeur (nouvel onglet)";
+    return lien;
+  }
+  // « Table de 2 · Table de 5 » : les noms, chacun son lien.
+  function liensEtoilesCalcul(liste) {
+    const f = document.createDocumentFragment();
+    liste.forEach((x, i) => { if (i) f.append(document.createTextNode(" · ")); f.append(lienEtoileCalcul(x)); });
+    return f;
+  }
+
   // ----- la carte, étoile par étoile
 
   // Les étages, leurs lignes et leurs étoiles, dans l'ordre de la carte de
@@ -8942,10 +8967,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const jours = new Map(f.semaines.map(s => [s.lundi, s.jours.length]));
     const dernier = f.jours.length ? f.jours[0].jour : (lu.dernier || "");
     const ligne = {eleve, jours, travail: bilan.jours, gagnees: bilan.gagnees, total: compteEtoiles(lu).gagnees, dernier, bloque: f.bloque.length};
-    if (f.bloque.length) return Object.assign(ligne, {sorte: "bloque", mots: `Bloque : ${nomsClasseCalcul(f.bloque)}`});
+    if (f.bloque.length) return Object.assign(ligne, {sorte: "bloque", mots: `Bloque : ${nomsClasseCalcul(f.bloque)}`, debut: "Bloque : ", aOuvrir: f.bloque});
     // Rien dans la période (sauf le lundi de « Cette semaine »), ou plus rien depuis deux semaines pleines.
     if ((!bilan.jours && !debutDeSemaine) || dernier < jourPlus(lundis[lundis.length - 1], -7 * CLASSE_SEMAINES.silence)) return Object.assign(ligne, {sorte: "rien", mots: dernier ? `Rien depuis ${jourCourtCalcul(dernier)}` : "Rien pour l’instant"});
-    if (f.regagner.length) return Object.assign(ligne, {sorte: "regagner", mots: `À regagner : ${nomsClasseCalcul(f.regagner)}`});
+    if (f.regagner.length) return Object.assign(ligne, {sorte: "regagner", mots: `À regagner : ${nomsClasseCalcul(f.regagner)}`, debut: "À regagner : ", aOuvrir: f.regagner});
     const finies = Math.max(1, lundis.length - 1);
     return Object.assign(ligne, {sorte: "bien", mots: bilan.jours >= CLASSE_SEMAINES.feliciter * finies ? "tout va bien · à féliciter" : "tout va bien"});
   }
@@ -9025,7 +9050,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // (Sur toute l'année, « + gagnées » redirait le total.)
         if (c.periode.debut) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
       }
-      tr.append(nom, semaines, etoiles, el("td", `dcs-v ${l.sorte}`, l.mots));
+      // (Lot « les étoiles se touchent » : les mêmes mots que `l.mots`, les noms en liens.)
+      const voir = el("td", `dcs-v ${l.sorte}`, l.aOuvrir ? "" : l.mots);
+      if (l.aOuvrir) {
+        const reste = l.aOuvrir.length - CLASSE_SEMAINES.noms;
+        voir.append(document.createTextNode(l.debut), liensEtoilesCalcul(l.aOuvrir.slice(0, CLASSE_SEMAINES.noms)));
+        if (reste > 0) voir.append(document.createTextNode(` et ${reste} autre${reste > 1 ? "s" : ""}`));
+      }
+      tr.append(nom, semaines, etoiles, voir);
       tbody.append(tr);
     });
     table.append(thead, tbody);
@@ -9726,9 +9758,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const texte = t => document.createTextNode(t);
     if (j.calculs) evenement(`calc${j.justes * 2 < j.calculs ? " faible" : ""}`, "·", texte("Calculs du jour : "), el("b", "", `${j.justes} juste${j.justes > 1 ? "s" : ""} sur ${j.calculs}`));
     const SIGNES = {gain: "★", perte: "↓", rate: "✗"};
-    j.lignes.forEach(l => evenement(l.sorte, SIGNES[l.sorte], el("b", "", nomCompetenceCalcul(l.etoile.module, l.etoile.niveau)), texte(` : ${l.mots}`)));
-    if (j.faux.length) evenement("calc", "~", texte(`Un faux au retour, puis juste : ${j.faux.map(x => nomCompetenceCalcul(x.module, x.niveau)).join(" · ")}`));
-    j.premieres.forEach(x => evenement("gain", "★", texte("Gagnée : "), el("b", "", nomCompetenceCalcul(x.module, x.niveau))));
+    j.lignes.forEach(l => evenement(l.sorte, SIGNES[l.sorte], lienEtoileCalcul(l.etoile), texte(` : ${l.mots}`)));
+    if (j.faux.length) evenement("calc", "~", texte("Un faux au retour, puis juste : "), liensEtoilesCalcul(j.faux));
+    j.premieres.forEach(x => evenement("gain", "★", texte("Gagnée : "), lienEtoileCalcul(x)));
     const pasGarde = () => el("span", "dcf-qui", " (le nom n’était pas encore gardé)");
     if (j.autresGagnees) evenement("gain", "★", texte(pluriel(j.autresGagnees, "autre étoile gagnée", "autres étoiles gagnées")), pasGarde());
     if (j.parties) evenement("perte", "↓", texte(`${pluriel(j.parties, "étoile partie", "étoiles parties")} au retour`), pasGarde());
@@ -9737,7 +9769,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       details.open = Boolean(ouvert);
       details.append(el("summary", "", `Ses ${pluriel(j.rates.length, "erreur")} ce jour-là`.replace(/^Ses 1 erreur/, "Son erreur")));
       const ul = el("ul", "dc-rates");
-      j.rates.forEach(r => ul.append(ligneRate(r)));
+      j.rates.forEach(r => ul.append(ligneRate(r, {lien: true})));
       details.append(ul);
       travail.append(details);
     }
@@ -9774,10 +9806,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « ★ 2 gagnées : Table de 2 · Table de 5 » — une ligne d'une semaine.
   function ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus) {
     const s = el("span", `dcf-ev ${classe}`);
-    const noms = etoiles.slice(0, FICHE_CALCUL.nomsParSemaine).map(x => nomCompetenceCalcul(x.module, x.niveau));
+    const noms = etoiles.slice(0, FICHE_CALCUL.nomsParSemaine);
     const autres = Math.max(0, etoiles.length - FICHE_CALCUL.nomsParSemaine) + enPlus;
-    s.append(el("i", "", signe), el("b", "", titre),
-      document.createTextNode(`${noms.length ? ` : ${noms.join(" · ")}` : ""}${autres ? `${noms.length ? " · et " : " : "}${pluriel(autres, "autre")}` : ""}`));
+    s.append(el("i", "", signe), el("b", "", titre));
+    if (noms.length) s.append(document.createTextNode(" : "), liensEtoilesCalcul(noms));
+    if (autres) s.append(document.createTextNode(`${noms.length ? " · et " : " : "}${pluriel(autres, "autre")}`));
     return s;
   }
 
@@ -9830,6 +9863,31 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return bloc;
   }
 
+  // L'étoile à ouvrir pour une ligne d'étoiles (un module) : la première,
+  // dans l'ordre de ses niveaux, que l'élève n'a pas encore « tenue » ; la
+  // première s'il les tient toutes.
+  function niveauAOuvrirCalcul(lu, module) {
+    const niveaux = etoilesDuPlan().filter(x => x.module === module).map(x => x.niveau).sort((a, b) => a - b);
+    return niveaux.find(n => etoileDe(lu, `${module}-${n}`).etat !== "tenu") || niveaux[0] || 1;
+  }
+
+  // « Toutes ses erreurs » (16/12/2026, demande de Gwenaël : « avant,
+  // j'avais toutes les erreurs à la suite ») : ses calculs ratés gardés (les
+  // 100 derniers), du plus récent au plus ancien, en une seule liste
+  // repliée — les semaines les montrent aussi, sous leur jour.
+  function toutesErreursCalcul(lu, aujourdhui) {
+    const rates = (lu.rates || []).filter(r => r && r.jour && r.jour <= aujourdhui)
+      .sort((p, q) => (p.jour < q.jour ? 1 : p.jour > q.jour ? -1 : (q.minute || 0) - (p.minute || 0)));
+    if (!rates.length) return null;
+    const details = el("details", "dcf-toutes");
+    const resume = el("summary", "");
+    resume.append(el("b", "", "Toutes ses erreurs"), el("span", "dcf-qui", ` · ${pluriel(rates.length, "calcul raté gardé", "calculs ratés gardés")}, du plus récent au plus ancien`));
+    const ul = el("ul", "dc-rates");
+    rates.forEach(r => ul.append(ligneRate(r, {jour: true, lien: true})));
+    details.append(resume, ul);
+    return details;
+  }
+
   // « Ce qui revient dans ses erreurs » : ses causes d'erreur les plus
   // fréquentes (depuis le début : le parcours n'en garde pas le jour).
   function revientCalcul(lu) {
@@ -9840,7 +9898,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const ul = document.createElement("ul");
     causes.forEach(c => {
       const li = document.createElement("li");
-      li.append(el("b", "", nomCauseCalcul(c.module, c.cause)), document.createTextNode(` · ${foisFiche(c.n)} · dans « ${nomModuleCalcul(c.module)} »`));
+      li.append(el("b", "", nomCauseCalcul(c.module, c.cause)), document.createTextNode(` · ${foisFiche(c.n)} · dans « ${nomModuleCalcul(c.module)} » `),
+        lienOuvrirEnClasse(c.module, niveauAOuvrirCalcul(lu, c.module)));
       ul.append(li);
     });
     revient.append(ul);
@@ -9891,7 +9950,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         l.cases.forEach(x => {
           const e = etoileDe(lu, x.cle);
           const li = el("li", `cv-fe-etoile ${bloqueCalcul(e) ? "bloque" : e.etat}`);
-          li.append(el("i", `dc-case dc-g-case ${e.etat}`, e.etat === "classe" ? "?" : ""), el("span", "cv-fe-nom", nomCompetenceCalcul(x.module, x.niveau)), el("span", "cv-fe-mot", motEtoileCalcul(e)));
+          const nom = el("span", "cv-fe-nom");
+          nom.append(lienEtoileCalcul(x));
+          li.append(el("i", `dc-case dc-g-case ${e.etat}`, e.etat === "classe" ? "?" : ""), nom, el("span", "cv-fe-mot", motEtoileCalcul(e)));
           ul.append(li);
         });
         ligne.append(ul);
@@ -9948,12 +10009,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       f.unefois.forEach((x, i) => {
         const e = etoileDe(lu, x.cle);
         if (i) p.append(document.createTextNode(" · "));
-        p.append(document.createTextNode(`${nomCompetenceCalcul(x.module, x.niveau)} `), el("span", "", `(${e.tenteLe ? jourCourtCalcul(e.tenteLe) : "J’apprends"})`));
+        p.append(lienEtoileCalcul(x), document.createTextNode(" "), el("span", "", `(${e.tenteLe ? jourCourtCalcul(e.tenteLe) : "J’apprends"})`));
       });
       cellule.append(p);
     }
     const revient = revientCalcul(lu);
     if (revient) cellule.append(revient);
+    const toutes = toutesErreursCalcul(lu, aujourdhui);
+    if (toutes) cellule.append(toutes);
     // 2. Son année ; 3. Ses semaines ; 4. Ses étoiles.
     cellule.append(anneeCalcul(f), semainesCalcul(f, periode), etoilesParNomCalcul(lu, f));
     return cellule;
@@ -12812,7 +12875,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // Une ligne : « 38 + ? = 100 · a répondu 72 · bonne réponse 62 », et
   // dessous ce qu'on demande (le prénom, l'étoile, l'activité, le jour).
-  function ligneRate(r, {eleve = null, etoile = true, jour = false} = {}) {
+  function ligneRate(r, {eleve = null, etoile = true, jour = false, lien = false} = {}) {
     const li = el("li", "");
     const calcul = el("span", "dc-rate-calcul");
     if (r.texte) ecrireCalculProf(calcul, r.texte);
@@ -12825,10 +12888,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (r.attendue) li.append(el("span", "dc-rate-mot", " · "), morceau(el("span", "dc-rate-mot", "bonne réponse "), ecrireCalculProf(el("span", "dc-rate-bon"), r.attendue)));
     const sous = el("small", "");
     const morceaux = [];
-    if (etoile) morceaux.push(nomCompetenceCalcul(r.module, r.niveau));
+    // (Lot « les étoiles se touchent » : `lien` — le nom de l'étoile ouvre l'étoile.)
+    if (etoile && !lien) morceaux.push(nomCompetenceCalcul(r.module, r.niveau));
     morceaux.push(ACTIVITES_RATES[r.activite] || "");
     if (jour) morceaux.push(jourCourtCalcul(r.jour));
     if (eleve) { sous.append(lienFiche(eleve, "defi-calcul")); if (morceaux.filter(Boolean).length) sous.append(document.createTextNode(" · ")); }
+    if (etoile && lien) { sous.append(lienEtoileCalcul(r)); if (morceaux.filter(Boolean).length) sous.append(document.createTextNode(" · ")); }
     sous.append(document.createTextNode(morceaux.filter(Boolean).join(" · ")));
     li.append(sous);
     return li;
