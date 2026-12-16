@@ -218,18 +218,25 @@
     "X8-2": {phrase: "Une règle après l’autre.", lignes: ["(3⁵ × 3⁻²)/3⁴ = 3³/3⁴ = 3⁻¹", "(2/3)⁻² = (3/2)² = 9/4"]},
     "X9-1": {phrase: "√a × √b = √(a × b)", lignes: ["√50 ÷ √2 = √25 = 5", "(3√2)² = 3² × 2 = 18", petit("Une racine n’est jamais négative.")]},
     "X9-2": {phrase: "Je sors le plus grand carré qui divise le nombre.", lignes: ["√72 = √36 × √2 = 6√2", petit("À l’envers :"), "3√5 = √9 × √5 = √45"]},
+    "X9-3": {phrase: "Les identités marchent aussi avec des racines : (√a)² = a.", lignes: ["(√5 − 2)(√5 + 2) = 5 − 4 = 1", "(1 + √3)² = 1 + 2√3 + 3 = 4 + 2√3", "2√3(√3 + 1) = 6 + 2√3"]},
     "R7-1": {phrase: "|a − b|, c’est la distance entre a et b.", lignes: ["|−3 − 5| = 8", "|𝑥 − 2| = 5 : 𝑥 = −3 ou 𝑥 = 7"]},
     "R7-2": {phrase: "|𝑥 − c| ⩽ r : 𝑥 est à r de c au plus.", lignes: ["|𝑥 − 3| ⩽ 2 : 𝑥 ∈ [1 ; 5]", petit("𝑥 + 4, c’est 𝑥 − (−4) : le centre est −4.")]},
-    "E2-1": {phrase: "Je garde les 𝑥 du côté où il y en a le plus.", lignes: []},
+    "G1-1": {phrase: "Milieu : la moyenne des coordonnées ; vecteur AB⃗ : arrivée − départ.", lignes: ["A(−4 ; 7), B(6 ; −3) : milieu (1 ; 2)", "AB⃗ : (6 − (−4) ; −3 − 7) = (10 ; −10)"]},
+    "G1-2": {phrase: "Coordonnée par coordonnée ; det(u⃗, v⃗) = 𝑥𝑦′ − 𝑦𝑥′.", lignes: ["u⃗(2 ; −1), v⃗(1 ; 2) : 3u⃗ − v⃗ = (6 − 1 ; −3 − 2) = (5 ; −5)", "det(u⃗, v⃗) = 2 × 2 − (−1) × 1 = 5", petit("det = 0 : les vecteurs sont colinéaires.")]},
+    "G1-3": {phrase: "AB² = (écart des 𝑥)² + (écart des 𝑦)², comme Pythagore.", lignes: ["A(1 ; 2), B(4 ; 6) : AB² = 3² + 4² = 25", "AB = √25 = 5"]},
+    "G1-4": {phrase: "La pente : ce que 𝑦 monte quand 𝑥 avance de 1.", lignes: ["A(1 ; 2), B(3 ; 12) : m = (12 − 2)/(3 − 1) = 5", petit("Puis p : 2 = 5 × 1 + p, donc p = −3."), "(AB) : 𝑦 = 5𝑥 − 3"]},
+    "E2-1": {phrase: "Je garde les 𝑥 du côté où il y en a le plus.", lignes: [petit("Quand la division ne tombe pas juste, la fraction est la réponse :"), "3𝑥 = 4 : 𝑥 = 4/3", "2𝑥 = −3 : 𝑥 = −3/2"]},
     "E2-2": {phrase: "La lettre en bas : je retourne la division en multiplication.", lignes: []},
     "E2-3": {phrase: "Je divise par un négatif : le sens se retourne.", lignes: []},
     "E2-4": {phrase: "Je remplace ce que je connais, puis c’est une équation.", lignes: []},
+    "E2-5": {phrase: "𝑥² = a : 𝑥 = −√a ou 𝑥 = √a, puis je sors le carré.", lignes: ["𝑥² = 12 : 𝑥 = −2√3 ou 𝑥 = 2√3", petit("𝑥² − 5 = 3 : d’abord 𝑥² = 8.")]},
     "L3-1": {phrase: "À l’envers, les coins sont des carrés.", lignes: ["25𝑥² − 16 = (5𝑥 − 4)(5𝑥 + 4)"]},
     "L3-2": {phrase: "Le même dénominateur, comme avec des nombres.", lignes: ["𝑥/4 + 𝑥/6 = (5/12)𝑥", "𝑥 + 𝑥/3 = (4/3)𝑥"]},
+    "L3-3": {phrase: "Le même dénominateur, puis j’ajoute les numérateurs.", lignes: ["2 + 3/𝑥 = 2𝑥/𝑥 + 3/𝑥 = (2𝑥 + 3)/𝑥", "2/𝑥 + 1/(3𝑥) = 6/(3𝑥) + 1/(3𝑥) = 7/(3𝑥)"]},
     "P6-1": {phrase: "Le second pourcentage se prend sur la nouvelle valeur.", lignes: []},
     "P6-2": {phrase: "Pour revenir, je compte les parts de la nouvelle valeur.", lignes: [petit("Après −50 %, je double : +100 %.")]},
     "P6-3": {phrase: "Les parts du départ : je cherche ce que vaut une part.", lignes: []},
-    "P6-4": {phrase: "Je cherche ce que vaut une case de 10 %.", lignes: ["20 % de 40 % = 8 %"]}
+    "P6-4": {phrase: "Un pourcentage de pourcentage : une part d’une part.", lignes: ["20 % de 40 % = 8 %", petit("À l’envers : 10 sur 40, c’est 25 sur 100."), "25 % de 40 % = 10 %"]}
   };
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
 

@@ -86,6 +86,13 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
       if (!lu.texte || !calcul.texte.replace(/[\u00a0\u202f]/g, " ").endsWith(` ; ${lu.texte.replace(/[\u00a0\u202f]/g, " ")}`) || lu.attendue !== CORE.ecrireReponse(calcul, calcul.reponse)) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
+    // (Lot « la seconde complète » : un calcul de « Dans un repère » trop long pour 39 morceaux se garde serré —
+    // « A(−2 ; 1) » devient « A(−2;1) », sans les espaces —, au lieu d'être gardé sans texte.)
+    const serre = t => String(t).replace(/\((−?[\d□k]+)[ \u00a0]; (−?[\d□k]+)\)/g, "($1;$2)").replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
+    if (calcul.module === "G1" && lu && lu.texte !== calcul.texte) {
+      if (lu.texte !== serre(calcul.texte) || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+      return;
+    }
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
@@ -150,7 +157,7 @@ test("30 au plus (100 depuis le lot « journal des étoiles »), les plus récen
 
 test("une progression de version 17 se relit sans rien perdre (`rates` vide) ; la version 18 garde ses calculs ratés", () => {
   assert.equal(V17.version, 17);
-  assert.equal(P.VERSION, 25) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   const relue = P.normaliserParcours(V17, {aujourdhui: "2026-12-01"});
   const commeV18 = P.normaliserParcours(Object.assign({}, V17, {version: 18, rates: []}), {aujourdhui: "2026-12-01"});
   assert.deepEqual(relue, commeV18);
@@ -224,11 +231,11 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
 
 test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 690 nombres (lot « journal des étoiles » : cent calculs ratés, 100 000 octets, 2 300 nombres)", () => {
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2597, octets: 73317}) /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
+  assert.deepEqual(pire, {cles: 2624, octets: 74009}) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
   assert.ok(pire.cles < 3000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
   const applis = lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'longueurs' => \['rates' => 2300,/);
-  assert.match(applis, /'version_min' => 24,/);
+  assert.match(applis, /'version_min' => 25,/);
   assert.equal(T, 23);
   assert.equal(100 * T, 2300);
   // G4 : la forme place par place a 23 bornes (la minute : 0 à 1 439), et « entiere ».
@@ -247,7 +254,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261215-9"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261216-1"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {

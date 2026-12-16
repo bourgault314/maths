@@ -3093,7 +3093,9 @@
   // (Lot « la seconde » : la lettre en haut ou en bas — « 𝑥/4 », « 2𝑥/3 »,
   // « 18/𝑥 », « 25/(𝑥 + 3) » ; une parenthèse avec + ou − seulement quand
   // elle a la lettre : « (3 + 4)/7 » d'avant ne change pas.)
-  const MOTIF_FRACTION = /(\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
+  // (Lot « la seconde complète », 15/12/2026 : « (□𝑥 □)/(𝑥 + 1) » — des
+  // cases dans le numérateur — et « /(𝑥(𝑥 + 2)) », le dénominateur produit.)
+  const MOTIF_FRACTION = /(\d*𝑥|\((?:[\d +−□]|𝑥)*𝑥(?:[\d +−□]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)\/(\(𝑥\(𝑥 [+−] \d+\)\)|\d*𝑥|\((?:[\d +−]|𝑥)*𝑥(?:[\d +−]|𝑥)*\)|\([\d\u202f\u00a0 ×÷?…⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+\)|\d[\d\u202f\u00a0]*\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\d[⁰¹²³⁴⁵⁶⁷⁸⁹]*|□|\?)/g;
   const sansParentheses = t => String(t).replace(/^\((.*)\)$/, "$1");
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
@@ -3140,7 +3142,11 @@
       // 2 : 3 → □, □ et □ » — et les deux parts d'un ratio, « → □ et □ » :
       // dans l'ordre du texte.)
       || (!/□\/□/.test(propre) && (propre.match(/□/g) || []).length >= 3)
-      || /→ □ et □$/.test(propre);
+      || /→ □ et □$/.test(propre)
+      // (Lot « la seconde complète » : un point ou un vecteur, « (□ ; □) » ;
+      // « (√5 + 1)² = □ □√5 » — le nombre seul, puis le nombre devant la racine.)
+      || /\(□ ; □\)$/.test(propre)
+      || / = □ □√\d+$/.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => ["num", "den", "c2", "c3", "c4", "c5"][casesPosees++];
     // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.
@@ -3177,8 +3183,26 @@
       r.append(lu, sig, sous);
       return r;
     };
+    // (Lot « la seconde complète » : « AB⃗ », « u⃗ » — les lettres, une
+    // flèche dessinée au-dessus, .dc-vec.)
+    const vecteur = lettres => {
+      const v = document.createElement("span");
+      v.className = "dc-vec";
+      v.textContent = lettres;
+      const lu = document.createElement("span");
+      lu.className = "sr-only";
+      lu.textContent = "vecteur ";
+      return [lu, v];
+    };
     const ajouterTexte = t => {
       if (!t) return;
+      if (/\u20d7/.test(t)) {
+        t.split(/([A-Za-z]{1,2})\u20d7/).forEach((bout, i) => {
+          if (i % 2) morceaux.push(...vecteur(bout));
+          else ajouterTexte(bout);
+        });
+        return;
+      }
       if (/\^[□?]|√/.test(t)) {
         t.split(/(\^□|\^\?|√\([^()□]*\)|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach(bout => {
           if (!bout) return;
@@ -3212,7 +3236,7 @@
       fraction.className = "dc-frac";
       // Lot 7e : sans case à remplir, la fraction se lit par son nom
       // (« 3 quarts ») ; les chiffres affichés sont cachés au lecteur d'écran.
-      const avecCase = Boolean(caseReponse) && (m[1] === "□" || m[2] === "□");
+      const avecCase = Boolean(caseReponse) && (m[1].includes("□") || m[2] === "□");
       // Lot 6 « fraction à deux cases » : « □/□ », la fraction est la
       // réponse ; ses deux cases sont demandées à part, « num » et « den ».
       const deuxCases = m[1] === "□" && m[2] === "□";
@@ -3220,6 +3244,9 @@
       const num = document.createElement("span");
       num.className = "dc-frac-num";
       if (m[1] === "□" && caseReponse) num.append(deuxCases ? caseReponse("num") : encadre ? caseReponse(partieSuivante()) : caseReponse());
+      // (Lot « la seconde complète » : « (□𝑥 □)/(𝑥 + 1) », les cases dans
+      // le numérateur, dans l'ordre du texte.)
+      else if (m[1].includes("□") && caseReponse) { const k = morceaux.length; ajouterCases(sansParentheses(m[1])); num.append(...morceaux.splice(k)); }
       else num.textContent = insecable(sansParentheses(m[1]));
       const sur = document.createElement("span");
       sur.className = "sr-only";
@@ -7411,7 +7438,7 @@
   function t3pLigne(o, l) {
     const ton = t3pTon(l.ton);
     const morceaux = t3pAvecLoupe(l);
-    if (l.frac) return t3pLigneFrac(o, morceaux, ton);
+    if (l.frac) return t3pLigneFrac(o, morceaux, ton, l.frac);
     // (Une phrase qui a une fraction, « Soustraire −1/3, c’est ajouter
     // 1/3. » : la fraction s'écrit à la française, jamais avec une barre
     // oblique ; la ligne est plus haute.)
@@ -7427,15 +7454,22 @@
   // (Lot « les manques du collège » : `frac`, une ligne dont les fractions
   // s'écrivent à la française même avec un « ? » — « 6/8 ? 7/8 » : chaque
   // fraction en deux étages, le « ? » à sa place, bleu puis vert.)
-  function t3pLigneFrac(o, morceaux, ton) {
+  // (Lot « la seconde complète » : `frac: "x"`, des fractions avec 𝑥 —
+  // « 3/𝑥 », « 2(𝑥 + 1)/(𝑥 + 1) », « 𝑥/(𝑥(𝑥 + 2)) » ; les parenthèses
+  // du dehors ne s'écrivent pas.)
+  const T3P_FRAC_X = /(−?(?:\d*(?:𝑥|\((?:[^()]|\([^()]*\))*\))|\d+)\/(?:\d*𝑥|\d+|\((?:[^()]|\([^()]*\))*\)))/;
+  function t3pLigneFrac(o, morceaux, ton, sorte = true) {
     const tf = ton.taille * .82;
     const bouts = [];
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
       const encre = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : ton.encre;
-      String(texte).split(/(−?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
-        const f = /^(−?)(\d+)\/(\d+)$/.exec(t);
+      String(texte).split(sorte === "x" ? T3P_FRAC_X : /(−?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
+        const f = sorte === "x" ? (() => {
+          const m = /^(−?)(\d*(?:𝑥|\((?:[^()]|\([^()]*\))*\))|\d+)\/(\d*𝑥|\d+|\((?:[^()]|\([^()]*\))*\))$/.exec(t);
+          return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
+        })() : /^(−?)(\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
           : chaineLargeur(t, ton.taille);
         bouts.push({t, f, encre, largeur});
@@ -7885,6 +7919,78 @@
       return s;
     }};
   }
+  // (Lot « la seconde complète », 15/12/2026 : le repère quadrillé de
+  // « Dans un repère ».) Des CROIX, jamais des ronds (choix de Gwenaël du
+  // 09/12) ; les axes, 0 et 1 écrits ; des traits (un segment, une droite
+  // en pointillé) ; des marches en orange, « avance 3 » sous le trait
+  // horizontal, « monte 4 » à côté du trait vertical.
+  //   r : {de: [x, y], a: [x, y], points: [{x, y, nom: [morceau], ton, droite}],
+  //        traits: [{de: [x, y], a: [x, y], ton, pointille, droite}],
+  //        marches: [{de: [x, y], a: [x, y], avance: [morceau], monte: [morceau]}]}
+  function t3pRepere(o, r) {
+    const [x1, y1] = r.de;
+    const [x2, y2] = r.a;
+    const u = Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
+    const W = (x2 - x1) * u;
+    const H = (y2 - y1) * u;
+    const marge = 18;
+    const taille = 17;
+    return {w: W + 2 * marge + 140, h: H + 2 * marge + 14, draw: (cx, y0) => {
+      const ox = cx - W / 2;
+      const oy = y0 + marge;
+      const X = v => ox + (v - x1) * u;
+      const Y = v => oy + (y2 - v) * u;
+      const n1 = v => v.toFixed(1);
+      let s = "";
+      for (let v = x1; v <= x2; v += 1) s += `<line x1="${n1(X(v))}" y1="${n1(Y(y1))}" x2="${n1(X(v))}" y2="${n1(Y(y2))}" stroke="${T3D.trait}" stroke-width="1"/>`;
+      for (let v = y1; v <= y2; v += 1) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(v))}" x2="${n1(X(x2))}" y2="${n1(Y(v))}" stroke="${T3D.trait}" stroke-width="1"/>`;
+      if (y1 <= 0 && y2 >= 0) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(0))}" x2="${n1(X(x2))}" y2="${n1(Y(0))}" stroke="${T3D.gris}" stroke-width="2"/>`;
+      if (x1 <= 0 && x2 >= 0) s += `<line x1="${n1(X(0))}" y1="${n1(Y(y1))}" x2="${n1(X(0))}" y2="${n1(Y(y2))}" stroke="${T3D.gris}" stroke-width="2"/>`;
+      if (x1 <= 0 && x2 >= 0 && y1 <= 0 && y2 >= 0) {
+        s += t3Texte(X(0) - 8, Y(0) + 16, "0", {taille: 14, encre: T3D.gris, poids: 700});
+        if (x2 >= 1) s += t3Texte(X(1), Y(0) + 16, "1", {taille: 14, encre: T3D.gris, poids: 700});
+        if (y2 >= 1) s += t3Texte(X(0) - 9, Y(1) + 5, "1", {taille: 14, encre: T3D.gris, poids: 700});
+      }
+      (r.traits || []).forEach(t => {
+        let [a, b] = [t.de, t.a];
+        if (t.droite && a[0] !== b[0]) {
+          // (Une droite : prolongée jusqu'au bord du quadrillage.)
+          const m = (b[1] - a[1]) / (b[0] - a[0]);
+          const en = xv => [xv, a[1] + m * (xv - a[0])];
+          const bornes = [x1, x2].map(en).concat([y1, y2].map(yv => [a[0] + (yv - a[1]) / m, yv]))
+            .filter(([xv, yv]) => xv >= x1 - 1e-9 && xv <= x2 + 1e-9 && yv >= y1 - 1e-9 && yv <= y2 + 1e-9);
+          if (bornes.length >= 2) { bornes.sort((p, q) => p[0] - q[0]); [a, b] = [bornes[0], bornes[bornes.length - 1]]; }
+        }
+        const encre = T3P_ENCRES[t.ton] || T3D.bleu;
+        s += `<line x1="${n1(X(a[0]))}" y1="${n1(Y(a[1]))}" x2="${n1(X(b[0]))}" y2="${n1(Y(b[1]))}" stroke="${encre}" stroke-width="${t.pointille ? 2 : 3}"${t.pointille ? ' stroke-dasharray="6 5"' : ""} stroke-linecap="round"/>`;
+      });
+      (r.marches || []).forEach(m => {
+        const [a, b] = [m.de, m.a];
+        const coin = [b[0], a[1]];
+        s += `<path d="M ${n1(X(a[0]))} ${n1(Y(a[1]))} L ${n1(X(coin[0]))} ${n1(Y(coin[1]))} L ${n1(X(b[0]))} ${n1(Y(b[1]))}" fill="none" stroke="${T3D.orange}" stroke-width="3.2" stroke-linejoin="round"/>`;
+        const bas = b[1] > a[1];
+        if (m.avance) s += t3Morceaux(o, m.avance, (X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), {taille, encre: T3D.orange}).s;
+        if (m.monte) {
+          const largeur = t3Morceaux(o, m.monte, 0, 0, {taille, encre: T3D.orange});
+          const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 8);
+          s += t3Morceaux(o, m.monte, X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, {taille, encre: T3D.orange}).s;
+        }
+      });
+      (r.points || []).forEach(p => {
+        const x = X(p.x);
+        const y = Y(p.y);
+        const encre = T3P_ENCRES[p.ton] || T3D.encre;
+        s += `<path d="M ${n1(x - 7)} ${n1(y - 7)} L ${n1(x + 7)} ${n1(y + 7)} M ${n1(x - 7)} ${n1(y + 7)} L ${n1(x + 7)} ${n1(y - 7)}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`;
+        if (p.nom) {
+          const t = t3Morceaux(o, p.nom, 0, 0, {taille, encre});
+          const gauche = p.droite === false || (p.droite === undefined && x > ox + W * .6);
+          const w = t.largeur || 60;
+          s += t3Morceaux(o, p.nom, gauche ? x - 10 - w / 2 : x + 10 + w / 2, y - 9, {taille, encre}).s;
+        }
+      });
+      return s;
+    }};
+  }
   // (Lot « la seconde » : la grille de 100 cases, « 20 % de 40 % ».) Les
   // cases `clair` en orange clair ; les cases `fonce` (une partie des
   // claires) en orange foncé, seulement quand ce « ? » est trouvé — la
@@ -7951,6 +8057,7 @@
     if (bloc.droite) return t3pDroite(o, bloc.droite);
     if (bloc.cent) return t3pCent(o, bloc.cent);
     if (bloc.tableau) return t3pTableau(o, bloc.tableau);
+    if (bloc.repere) return t3pRepere(o, bloc.repere);
     return {w: 0, h: 0, draw: () => ""};
   }
   function t3Pile(o) {
@@ -7978,6 +8085,7 @@
       if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}${(b.droite.reperes || []).some(r => r.ton === "rouge") ? `, entre ${b.droite.reperes.filter(r => r.ton === "rouge").map(r => ligne(r.nom)).join(" et ")}` : ""}`;
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
+      if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
       if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;
       return "";
     };

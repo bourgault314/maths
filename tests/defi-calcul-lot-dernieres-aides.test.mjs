@@ -169,7 +169,7 @@ test("la page : une question à la fois, l'exposant d'abord, les cases du dessin
   assert.ok(page.includes("brancherCasesDuDessin();"));
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-case-frac\.est-active rect/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$/m);
   // La copie du moteur pour le professeur est la même.
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
 });

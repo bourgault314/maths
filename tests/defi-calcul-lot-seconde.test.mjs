@@ -1,4 +1,5 @@
-// Lot « la seconde » de Défi calcul (10/12/2026) : l'étage 10, « La
+// Lot « la seconde » de Défi calcul (10/12/2026 ; lot « la seconde complète » du
+// 15/12 : sept étoiles de plus, la ligne « Dans un repère », version 26) : l'étage 10, « La
 // seconde » (ceinture noire, 1er dan), seize étoiles en six lignes, cachée
 // sans réglage du professeur. Toutes dans les places réservées depuis la
 // version 20 ; la version monte à 23 pour les mots neufs du journal des
@@ -20,16 +21,23 @@ const {verifier} = require("./defi-calcul-verif-exact.cjs");
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[\u00a0\u202f]/g, " ");
 const SERIES = 2000;
-const ETOILES = ["X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4"];
+const ETOILES = ["X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4",
+  // (Lot « la seconde complète », 15/12 : sept étoiles de plus.)
+  "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"];
 const NOMS = ["Puissance d’une puissance", "Les règles ensemble", "Multiplier des racines", "Sortir un carré de la racine", "Distance entre deux nombres",
-  "Intervalle autour d’un centre", "𝑥 des deux côtés : les négatifs", "La lettre en bas", "Inéquations", "Une formule, une inconnue",
-  "Identités : les coefficients", "Réduire avec des fractions", "Deux évolutions", "Revenir au départ", "Retrouver la valeur de départ", "La partie et le tout"];
-const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2": 6, "E2-1": 7, "E2-2": 6, "E2-3": 6, "E2-4": 6, "L3-1": 7, "L3-2": 6,
-  "P6-1": 7, "P6-2": 6, "P6-3": 6, "P6-4": 6};
-const TOURS = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 4];
+  "Intervalle autour d’un centre", "𝑥 des deux côtés : la solution en fraction", "La lettre en bas", "Inéquations", "Une formule, une inconnue",
+  "Identités : les coefficients", "Réduire avec des fractions", "Deux évolutions", "Revenir au départ", "Retrouver la valeur de départ", "La partie et le tout",
+  "Racines et identités", "𝑥² = a : la réponse en racine", "La lettre en bas : même dénominateur", "Milieu et vecteur", "Vecteurs : somme, × k, déterminant",
+  "Distance dans un repère", "Pente et ordonnée à l’origine"];
+const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2": 6, "E2-1": 6, "E2-2": 6, "E2-3": 6, "E2-4": 6, "L3-1": 7, "L3-2": 6,
+  "P6-1": 7, "P6-2": 6, "P6-3": 6, "P6-4": 6,
+  "X9-3": 6, "E2-5": 6, "L3-3": 6, "G1-1": 6, "G1-2": 7, "G1-3": 7, "G1-4": 7};
+const TOURS = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 4, 6, 5, 6, 6, 6, 6, 6];
 // (La touche « − » : là où une réponse peut être négative.)
-const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1"];
+const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-4"];
 const fiche = id => CORE.MODULES.find(m => m.id === id);
+// (Le journal, quand le texte entier dépasse : le repère serré, comme defi_calcul_mon_parcours.js.)
+const serre = t => String(t).replace(/\((−?[\d□k]+)[ \u00a0]; (−?[\d□k]+)\)/g, "($1;$2)").replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
 const cleReponse = c => JSON.stringify(c.attendus || c.reponse);
 const reponsesDe = c => (Array.isArray(c.attendus) ? c.attendus : Array.isArray(c.reponse) ? c.reponse : [c.reponse]);
 const DEJA = new Map();
@@ -53,34 +61,34 @@ const nombresCherches = c => reponsesDe(c).filter((r, i) => !CORE.caseDeSens(c.t
 
 // ------------------------------------------------------------- la carte
 
-test("« La seconde » : six lignes, seize étoiles, palier 10 ; la version 23", () => {
+test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la version 26", () => {
   assert.deepEqual(CORE.LIGNES[10].map(([nom]) => espaces(nom)),
-    ["Puissances", "Racines", "Distances et intervalles", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
-  assert.deepEqual(CORE.LIGNES[10].map(([, cles]) => [...cles]), [["X8-1", "X8-2"], ["X9-1", "X9-2"], ["R7-1", "R7-2"],
-    ["E2-1", "E2-2", "E2-3", "E2-4"], ["L3-1", "L3-2"], ["P6-1", "P6-2", "P6-3", "P6-4"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-16), ETOILES);
+    ["Puissances", "Racines", "Distances et intervalles", "Dans un repère", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
+  assert.deepEqual(CORE.LIGNES[10].map(([, cles]) => [...cles]), [["X8-1", "X8-2"], ["X9-1", "X9-2", "X9-3"], ["R7-1", "R7-2"], ["G1-1", "G1-2", "G1-3", "G1-4"],
+    ["E2-1", "E2-2", "E2-3", "E2-4", "E2-5"], ["L3-1", "L3-2", "L3-3"], ["P6-1", "P6-2", "P6-3", "P6-4"]]);
+  assert.deepEqual(CORE.ORDRE.slice(-23), ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
     assert.equal(niveau.palier, 10, cle);
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
   });
-  ["X8", "X9", "R7", "E2", "L3", "P6"].forEach(id => {
+  ["X8", "X9", "R7", "E2", "L3", "P6", "G1"].forEach(id => {
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 25);
-  assert.equal(CORE.VERSION_CARTE, 25);
+  assert.equal(P.VERSION, 26);
+  assert.equal(CORE.VERSION_CARTE, 26);
 });
 
-test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles", () => {
+test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const dix = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 10});
   const seconde = dix.etages.find(e => e.etage === 10);
-  assert.equal(seconde.total, 16);
-  assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 2, 2, 4, 2, 4]);
+  assert.equal(seconde.total, 23);
+  assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 3, 2, 4, 5, 3, 4]);
   assert.equal(P.SEUILS.seance.paliers, 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 10);
   // (Un réglage au-delà de la seconde ne montre rien de plus.)
@@ -89,19 +97,19 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a seize étoiles"
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261215-9`)));
-  assert.match(page, /defi_calcul\.css\?v=20261215-9/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261216-1/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /'version_min' => 24/);
+  assert.match(applis, /'version_min' => 25/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\]\]/); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
-test("le tour des retours : figé pour les seize étoiles", () => {
+test("le tour des retours : figé pour les vingt-trois étoiles", () => {
   assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), TOURS);
   ETOILES.forEach(cle => assert.equal(CORE.tourDeRetour(cle), CORE.tourDeRetourCalcule(cle), cle));
 });
@@ -111,18 +119,24 @@ test("le tour des retours : figé pour les seize étoiles", () => {
 test("les textes : le 𝑥 rond, aucun « ^chiffre », jamais de barre oblique hors des fractions ; le journal : une deuxième table, 39 morceaux au plus", () => {
   assert.equal(P.MORCEAUX.length, 94);
   assert.equal(P.ECHAPPE, 99);
-  assert.deepEqual([...P.MORCEAUX_2], ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ", "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]); // (lot « les manques du collège » : arrondir, le plus petit multiple commun)
+  assert.deepEqual([...P.MORCEAUX_2], ["", "|", "⟺", "⩽", "⩾", ">", "[", "]", "∈", "puis", "pour", "revenir", "U", "R", "I", "A", "b", "h", "v", "d", "t", "P", "ℓ", "≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun",
+    "B", "M", "AB", "milieu", "u⃗", "v⃗", "AB⃗", "k", "colinéaires", "det", "pente", "p", "passe", "par", "𝑦", "‖"]); // (lot « la seconde complète » : les mots du repère) // (lot « les manques du collège » : arrondir, le plus petit multiple commun)
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);
     assert.doesNotMatch(c.texte, /[a-wyz]\d|\dx\b|(^|[^A-Za-zé])x(?![a-z])/, `${c.texte} : le 𝑥 rond`);
-    if (!["X8-2", "E2-2", "L3-2"].includes(cle)) assert.doesNotMatch(c.texte, /\//, c.texte);
+    if (!["X8-2", "E2-1", "E2-2", "L3-2", "L3-3"].includes(cle)) assert.doesNotMatch(c.texte, /\//, c.texte);
     const m = P.enMorceaux(c.texte);
     assert.ok(m, `${c.texte} : un mot hors des deux tables`);
     // (« Une formule » : le texte entier dépasse ; le journal garde la fin,
     // « A = 27, ℓ = 9 ; L = □ », sans la formule.)
     if (m.length > 39) {
-      assert.equal(cle, "E2-4", `${c.texte} : ${m.length}`);
-      assert.ok(P.enMorceaux(espaces(c.texte).replace(/^[^;]+ ; /, "")).length <= 39, c.texte);
+      // (Lot « la seconde complète » : un repère trop long s'écrit serré au
+      // journal, « A(−4;9),B(−2;7);milieu de [AB]:(□;□) ».)
+      if (c.module === "G1") assert.ok(P.enMorceaux(serre(c.texte)).length <= 39, `${c.texte} : serré`);
+      else {
+        assert.equal(cle, "E2-4", `${c.texte} : ${m.length}`);
+        assert.ok(P.enMorceaux(espaces(c.texte).replace(/^[^;]+ ; /, "")).length <= 39, c.texte);
+      }
     }
   }));
 });
@@ -156,12 +170,14 @@ test("la case du sens : les quatre touches, seulement dans « Inéquations » ; 
 // Les sortes de moins de 30 calculs : de tête, la conception n'en donne pas
 // plus (des racines qui tombent juste, des retours qui tombent juste).
 const PAUVRES = {
-  "X9-1": {"rm-carre": 23, "rm-prod": 26, "rm-abs": 10},
+  "X9-1": {"rm-carre": 23, "rm-prod": 26, "rm-abs": 10, "rm-quot": 27}, // (relecture Fable S11 : diviseur √2 √3 √5 √6 √7 √10, dividende ≤ 200)
   "X9-2": {"sc-petit": 19},
   "E2-2": {"lb-dec": 23},
   "L3-1": {"id-diff": 21, "id-envers": 19},
   "P6-1": {"evo-zero": 12},
-  "P6-2": {"rv-hausse": 6, "rv-baisse": 6}
+  "P6-2": {"rv-hausse": 4, "rv-baisse": 6}, // (relecture Fable S7 : six paires ; les deux des leçons ne sont pas tirées)
+  "E2-5": {"ra-seul": 15}, // (𝑥² = a, a sous 80 avec un carré à sortir : peu de nombres)
+  "G1-2": {"vs-nul": 25} // (le déterminant nul : rare)
 };
 // (Deux sortes seulement : trois fois chacune.)
 const FOIS = {"P6-2": 3, "P6-4": 3};
@@ -194,7 +210,7 @@ test("2 000 « Je tente » par étoile : chaque sorte deux fois (trois s’il n�
       // deux évolutions, qui est la sorte ; pas deux 1.)
       assert.ok(t.filter(c => c.reponse === 1 || c.reponse === -1).length <= 1, `${cle} #${g} : deux 1`);
       t.forEach(c => {
-        if (!Array.isArray(c.attendus) && c.forme !== "evo-zero") assert.notEqual(c.reponse, 0, `${cle} : ${c.texte}`);
+        if (!Array.isArray(c.attendus) && c.forme !== "evo-zero" && c.forme !== "vs-nul") assert.notEqual(c.reponse, 0, `${cle} : ${c.texte}`);
         const sorte = sortes.find(s => s.n === CORE.sorteDeTentative(cle, c));
         const k = `${sorte.nom}|${(c.donnees && c.donnees.modele) || "—"}`;
         if (!parModele.has(k)) parModele.set(k, {fois: 0, series: new Set(), exemples: []});
@@ -228,13 +244,18 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
       const v = verifier(c);
       assert.ok(v.ok, `${cle} : ${c.texte} → ${cleReponse(c)} (${v.detail})`);
       n += 1;
+      // (« 2 + 3/𝑥 » : l'exemple de « On te montre » seulement, jamais tiré — relecture Fable S1.)
+      if (c.forme === "lb-nombre" && /^\d+ [+−] \d+\/𝑥 = /u.test(c.texte)) return;
       const reponses = nombresCherches(c);
       // (Règle 3. Exception : « √((−5)²) » — 5 est écrit, la sorte
       // demande d'en voir le signe.)
       if (c.forme !== "rm-abs") {
         const gauche = espaces(c.texte).replace(/ = □.*$| ⟺ 𝑥 □ □$| ; 𝑥 = □.*$| → □ %$| ; [A-Za-zℓ] = □$/u, "").replace(/, pour revenir.*$/, "");
         const ecrits = nombres(gauche);
-        reponses.forEach(r => assert.ok(!ecrits.some(x => CORE.memeNombre(x, Math.abs(r))),
+        // (Relecture Fable S1 : dans « 2 + 3/(𝑥 + 1) = (□𝑥 □)/(𝑥 + 1) », la
+        // première case recopie le nombre, comme les identités de la 3e ; la
+        // deuxième se calcule.)
+        (c.forme === "lb-nombre" ? reponses.slice(1) : reponses).forEach(r => assert.ok(!ecrits.some(x => CORE.memeNombre(x, Math.abs(r))),
           `${cle} : ${c.texte} → ${r} se lit dans l'énoncé`));
       }
       // (Règle 8 : chaque erreur typique notée donne un autre nombre.)
@@ -306,7 +327,7 @@ test("de tête : les puissances et les racines restent petites", () => {
 test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
   // (Règle 38. Exceptions : les sortes que le « de tête » rend petites —
   // les racines, « Revenir au départ » (sept paires), dites dans la notice.)
-  const plafonds = {"X9-1": 40, "X8-2": 40, "P6-2": 130}; // (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
+  const plafonds = {"X9-1": 40, "X8-2": 40, "P6-2": 200, "E2-5": 40}; // (« Revenir au départ » : six paires, une par calcul — chacune dans chaque « Je tente », seul le sens change, comme une étoile par cœur ; relecture Fable S7) // (« 𝑥² = a » : seize nombres sous 100 avec un carré à sortir) // (relecture Fable S7 : six paires, 60/37,5 retirée) (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
   const suites = {"X9-1": 0.13, "X9-2": 0.13, "L3-1": 0.08, "P6-2": 1};
   ETOILES.forEach(cle => {
     const vus = new Map();
@@ -356,7 +377,7 @@ test("règle 40 : l'aide ne donne pas la réponse", () => {
     if (!Array.isArray(c.attendus) && !c.ecrite) {
       const ecrit = espaces(CORE.formaterNombre(c.reponse)).replace("-", "−");
       if (ecrits.some(x => CORE.memeNombre(x, Math.abs(c.reponse)))) return;
-      if (Math.abs(c.reponse) === 2 && /²/.test(c.texte)) return;
+      if (Math.abs(c.reponse) === 2 && (/²/.test(c.texte) || c.forme === "ri-produit")) return; // (« a² − b² » : l’exposant 2 écrit dans l’aide)
       assert.ok(!vus.includes(ecrit) && !new RegExp(`= ${ecrit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |\\|)`).test(tout),
         `${cle} : ${c.texte} → ${ecrit} dans l'aide (${vus.join(" | ")})`);
     }
@@ -372,7 +393,7 @@ const PHRASES_MONTRE = {
       "X9-2": "Le plus grand carré qui divise 72 : 36.",
       "R7-1": "De −3 à 5 sur la droite : je passe par 0.",
       "R7-2": "Le centre 3, le rayon 2 : de 3 − 2 à 3 + 2.",
-      "E2-1": "Plus de 𝑥 à gauche : j’enlève 𝑥 des deux côtés.",
+      "E2-1": "Plus de 𝑥 à gauche : j’enlève 2𝑥 des deux côtés, puis j’ajoute 1.",
       "E2-2": "12 divisé par la boîte fait 3 : 3 × la boîte = 12.",
       "E2-3": "Comme une équation : ÷ (−3). Je divise par un négatif : le sens se retourne.",
       "E2-4": "Je remplace : 30 = 2(9 + ℓ).",
@@ -380,14 +401,23 @@ const PHRASES_MONTRE = {
       "L3-2": "𝑥 en 12 parts : 3 parts plus 2 parts.",
       "P6-1": "Je pars de 100 : × 1,2, puis × 0,8.",
       "P6-2": "Le départ en 4 parts ; +25 %, il y en a 5 : pour revenir, j’enlève 1 part sur 5.",
-      "P6-3": "Le départ en 5 parts ; +20 %, il y en a 6, qui font 96.",
-      "P6-4": "30 % du tout font 24 : 10 % font 8."
+      "P6-3": "Le départ en 5 parts ; +20 %, il y en a 6, qui font 72.",
+      "P6-4": "Sur 100 cases : 40 en orange clair. 20 % de ces 40 cases ?",
+      "X9-3": "Quatre cases, quatre produits : 1, √3, √3 et 3.",
+      "E2-5": "12 n’est pas un carré : je sors le plus grand carré, 12 = 4 × 3.",
+      "L3-3": "Tout sur 𝑥 : 2 = 2𝑥/𝑥.",
+      "G1-1": "La moyenne des abscisses, puis celle des ordonnées.",
+      "G1-2": "Coordonnée par coordonnée : 3 × 2 − 1.",
+      "G1-3": "Ce qui avance, ce qui monte, puis Pythagore.",
+      "G1-4": "Ce qui monte divisé par ce qui avance."
 };
 test("J'apprends : « On te montre » à une case (règle 34), un dessin par étape, un bilan court ; les exemples ne reviennent pas", () => {
   const montres = {"X8-1": "(2³)⁴ = 2^□", "X8-2": "(3⁵ × 3⁻²)/3⁴ = 3^□", "X9-1": "√3 × √12 = □", "X9-2": "√72 = □√2", "R7-1": "|−3 − 5| = □",
-    "R7-2": "|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; 5]", "E2-1": "3𝑥 + 11 = 𝑥 + 3 ; 𝑥 = □", "E2-2": "12/(𝑥 − 1) = 3 ; 𝑥 = □", "E2-3": "−3𝑥 > 12 ⟺ 𝑥 □ −4",
+    "R7-2": "|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; 5]", "E2-1": "5𝑥 − 1 = 2𝑥 + 3 ; 𝑥 = □/3", "E2-2": "12/(𝑥 − 1) = 3 ; 𝑥 = □", "E2-3": "−3𝑥 > 12 ⟺ 𝑥 □ −4",
     "E2-4": "P = 2(L + ℓ) ; P = 30, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % → □ %",
-    "P6-2": "Hausse de 25 %, pour revenir : baisse de □ %", "P6-3": "□ augmenté de 20 % = 96", "P6-4": "30 % de □ = 24"};
+    "P6-2": "Hausse de 25 %, pour revenir : baisse de □ %", "P6-3": "□ augmenté de 20 % = 72", "P6-4": "20 % de 40 % = □ %",
+    "X9-3": "(1 + √3)² = □ + 2√3", "E2-5": "𝑥² = 12 ; 𝑥 = −2√3 ou 𝑥 = □√3", "L3-3": "2 + 3/𝑥 = (2𝑥 □)/𝑥", "G1-1": "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; 2)",
+    "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 12) ; pente de (AB) : m = □"};
   ETOILES.forEach(cle => {
     const a = CORE.niveauDe(cle).niveau.apprends;
     assert.equal(espaces(a.represente.texte), montres[cle], cle);
@@ -419,7 +449,7 @@ test("J'écris de chaque calcul : une égalité sans mot, une case par ligne, le
     const trouves = e.etapes.map(s => Number(s.reponse)).filter(x => !Number.isNaN(x));
     const ecrits = [e.consigne || "", ...e.etapes.map(s => s.texte)].flatMap(nombres);
     nombresCherches(c).forEach(x => assert.ok(trouves.some(y => CORE.memeNombre(x, y)) || ecrits.some(y => CORE.memeNombre(x, y))
-      || (c.forme === "id-diff" && trouves.some(y => CORE.memeNombre(Math.abs(x), y))), `${cle} : ${c.texte}, ${x} trouvé (${trouves})`));
+      || ((c.forme === "id-diff" || (c.module === "E2" && c.niveau === 5)) && trouves.some(y => CORE.memeNombre(Math.abs(x), y))) /* (lot « la seconde complète » : 𝑥 = −2√3 ou 𝑥 = 2√3, le − de la plus petite) */, `${cle} : ${c.texte}, ${x} trouvé (${trouves})`));
     e.etapes.forEach(s => {
       // (Une fraction « □/□ » : une réponse, deux cases.)
       assert.equal(CORE.nombreDeCases(s.texte), /□\/□/.test(s.texte) ? 2 : 1, `${cle} J'écris : ${espaces(s.texte)}`);
@@ -463,7 +493,7 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
         const [lu] = P.ratesDe(p.rates);
         const court = c.texte.replace(/^[^;]+[\u00a0 ]; /, "");
         assert.ok(lu, `${c.texte} : pas gardé`);
-        assert.ok(lu.texte === c.texte || (cle === "E2-4" && lu.texte === court), `${c.texte} : relu « ${lu.texte} »`);
+        assert.ok(lu.texte === c.texte || (cle === "E2-4" && lu.texte === court) || (c.module === "G1" && lu.texte === serre(c.texte)), `${c.texte} : relu « ${lu.texte} »`);
         assert.equal(lu.attendue, CORE.reponseLisible(c, CORE.ecrireReponse(c, c.reponse)), c.texte);
       });
     }

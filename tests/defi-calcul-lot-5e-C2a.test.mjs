@@ -18,7 +18,9 @@ const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 // (Lot « les manques du collège » : dix étoiles neuves glissées dans les lignes du CM2 à la 4e ; l'ordre d'avant se lit sans elles.)
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle));
+// (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
+const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
+const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -51,9 +53,9 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(niveau.palier, 7, "la 5e");
   assert.equal(niveau.type, "P");
   assert.equal(espaces(niveau.nom), "Équations : 𝑥 + b = c et a𝑥 = c");
-  assert.equal(CORE.VERSION_CARTE, 25, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 25;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-21, -15), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.equal(CORE.VERSION_CARTE, 26, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 26;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(-22, -16), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   // (Le calcul littéral : au lot 5e-C2b, construit.)
   assert.ok(CORE.moduleDe("L2").construit);
 });

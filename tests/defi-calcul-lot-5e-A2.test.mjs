@@ -12,7 +12,9 @@ const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 // (Lot « les manques du collège » : dix étoiles neuves glissées dans les lignes du CM2 à la 4e ; l'ordre d'avant se lit sans elles.)
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle));
+// (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
+const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
+const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -30,10 +32,10 @@ test("les modules R1 à R4 : construits à leur taille réservée, rien ne chang
     assert.equal(P.NIVEAUX[id], n, `${id} : la taille de la progression ne bouge pas`);
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, 7, `${id}-${niveau.n} : la 5e`));
   });
-  assert.equal(CORE.VERSION_CARTE, 25, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 26, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 25;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
-  assert.deepEqual(P.CODES.slice(-21, -15), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.match(source, /const VERSION = 26;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
+  assert.deepEqual(P.CODES.slice(-22, -16), ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
 });
 
 test("la ligne « Relatifs : + et − » : six étoiles de la 5e, dans l'ordre de la carte v3", () => {
@@ -63,7 +65,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)
-const AVEC_SIGNE = [...ETOILES, "N1-2", "N1-4" /* (lot « les manques du collège » : comparer des négatifs) */, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F12-1", "F13-3", "F15-1", "X2-2", "L1-3", "E1-2", "L2-5", "F15-2", "L2-6", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", "F15-3", "C2-5", "E1-4", "E1-5", "E1-6", "L1-4", "L2-9", "L2-7", "L2-8", "E3-1", "L4-1", "R8-1", "X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1"]; // (lot « la seconde » : neuf étoiles avec des négatifs) // (lot « ajouts de la 3e » : équations avec des parenthèses, développer et réduire, enchaîner avec des décimaux) (lot 3e-B : les neuf étoiles de la 3e où une réponse est négative) // (lot 3e-A : les puissances et la notation scientifique) // (lot « compléter le cycle 4 » : les quatre opérations sur les fractions, réduire avec des négatifs) (lot 4e-A1 : les relatifs × et ÷) // (lot 4e-A2 : une fraction négative) // (lot 4e-B1 : le signe des puissances) // (lot 4e-B2 : un négatif, une solution négative, développer avec −)
+const AVEC_SIGNE = [...ETOILES, "N1-2", "N1-4" /* (lot « les manques du collège » : comparer des négatifs) */, "E1-1", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F12-1", "F13-3", "F15-1", "X2-2", "L1-3", "E1-2", "L2-5", "F15-2", "L2-6", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", "F15-3", "C2-5", "E1-4", "E1-5", "E1-6", "L1-4", "L2-9", "L2-7", "L2-8", "E3-1", "L4-1", "R8-1", "X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-4"]; // (lot « la seconde complète » : six des sept étoiles neuves, pas la distance) // (lot « la seconde » : neuf étoiles avec des négatifs) // (lot « ajouts de la 3e » : équations avec des parenthèses, développer et réduire, enchaîner avec des décimaux) (lot 3e-B : les neuf étoiles de la 3e où une réponse est négative) // (lot 3e-A : les puissances et la notation scientifique) // (lot « compléter le cycle 4 » : les quatre opérations sur les fractions, réduire avec des négatifs) (lot 4e-A1 : les relatifs × et ÷) // (lot 4e-A2 : une fraction négative) // (lot 4e-B1 : le signe des puissances) // (lot 4e-B2 : un négatif, une solution négative, développer avec −)
 test("la touche « − » : seulement dans les six étoiles des relatifs ; la virgule dans « Relatifs décimaux » et « Plusieurs relatifs »", () => {
   const carte = CORE.carte();
   carte.modules.filter(m => m.construit).map(m => CORE.moduleDe(m.id)).forEach(fiche => fiche.niveaux.forEach(niveau => {

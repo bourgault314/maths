@@ -267,10 +267,125 @@ function manques(s, c) {
   return null;
 }
 const VALEURS_X = ["0", "1", "2", "5", "-3", "7/3"].map(v => Q.of(v));
+// Lot « la seconde complète » (15/12/2026) : les écritures neuves, relues
+// sans le moteur — un repère (milieu, vecteur, combinaison, déterminant,
+// colinéaires, distance, norme, pente, ordonnée à l'origine), les racines
+// avec une identité (p + q√b), 𝑥² = a en racine, la lettre en bas sur un
+// même dénominateur (vérifiée en plusieurs valeurs de 𝑥).
+function versJs(t) {
+  return t.replace(/\^\(/g, "**(").replace(/(\d)√(\d+)/g, "$1*Math.sqrt($2)").replace(/√(\d+)/g, "Math.sqrt($1)")
+    .replace(/(\d)x/g, "$1*x").replace(/(\d|\)|x)\(/g, "$1*(").replace(/\)(\d|x|M)/g, ")*$1");
+}
+function sansCarreSc(b) {
+  for (let k = 2; k * k <= b; k += 1) if (b % (k * k) === 0) return false;
+  return b > 1;
+}
+function secondeComplete(s, c) {
+  const cases = valeursDesCases(c);
+  const prends = t => (t === "□" ? cases.shift() : t);
+  const V = "(□|-?\\d+(?:\\.\\d+)?)";
+  const P = "\\((-?\\d+) ; (-?\\d+)\\)";
+  const q = t => Q.of(String(t));
+  let m;
+  const couple = (x, y, ax, ay) => ({ok: q(prends(x)).eq(ax) && q(prends(y)).eq(ay), detail: `(${ax} ; ${ay})`});
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; milieu de \\[AB\\] : \\(${V} ; ${V}\\)$`)))) {
+    const [xa, ya, xb, yb] = m.slice(1, 5).map(q);
+    return couple(m[5], m[6], xa.add(xb).div(Q.of(2)), ya.add(yb).div(Q.of(2)));
+  }
+  if ((m = s.match(new RegExp(`^A${P}, milieu de \\[AB\\] : M${P} ; B\\(${V} ; ${V}\\)$`)))) {
+    const [xa, ya, xm, ym] = m.slice(1, 5).map(q);
+    return couple(m[5], m[6], xm.mul(Q.of(2)).sub(xa), ym.mul(Q.of(2)).sub(ya));
+  }
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; AB⃗ : \\(${V} ; ${V}\\)$`)))) {
+    const [xa, ya, xb, yb] = m.slice(1, 5).map(q);
+    return couple(m[5], m[6], xb.sub(xa), yb.sub(ya));
+  }
+  if ((m = s.match(new RegExp(`^u⃗${P}, v⃗${P} ; (\\d*)u⃗ ([+-]) v⃗ : \\(${V} ; ${V}\\)$`)))) {
+    const [a, b, cc, d] = m.slice(1, 5).map(q);
+    const k = Q.of(m[5] || "1");
+    const sg = m[6] === "+" ? Q.of(1) : Q.of(-1);
+    return couple(m[7], m[8], k.mul(a).add(sg.mul(cc)), k.mul(b).add(sg.mul(d)));
+  }
+  if ((m = s.match(new RegExp(`^u⃗${P}, v⃗${P} ; det\\(u⃗, v⃗\\) = ${V}$`)))) {
+    const [a, b, cc, d] = m.slice(1, 5).map(q);
+    const r = a.mul(d).sub(b.mul(cc));
+    return {ok: q(prends(m[5])).eq(r), detail: `det = ${r}`};
+  }
+  if ((m = s.match(new RegExp(`^u⃗${P}, v⃗\\((-?\\d+) ; k\\) colinéaires : k = ${V}$`)))) {
+    const [a, b, cc] = m.slice(1, 4).map(q);
+    const k = q(prends(m[4]));
+    return {ok: a.mul(k).sub(b.mul(cc)).eq(Q.of(0)), detail: `det(u⃗, v⃗) = ${a} × k − ${b} × ${cc}`};
+  }
+  const carre = (xa, ya, xb, yb) => xb.sub(xa).mul(xb.sub(xa)).add(yb.sub(ya).mul(yb.sub(ya)));
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; AB(\\^\\(2\\))? = (√)?${V}$`)))) {
+    const d2 = carre(...m.slice(1, 5).map(q));
+    const r = q(prends(m[7]));
+    if (m[5] || m[6]) return {ok: r.eq(d2), detail: `AB² = ${d2}`};
+    return {ok: r.mul(r).eq(d2) && r.n >= 0n, detail: `AB² = ${d2}`};
+  }
+  if ((m = s.match(new RegExp(`^u⃗${P} ; ‖u⃗‖ = ${V}$`)))) {
+    const d2 = carre(Q.of(0), Q.of(0), q(m[1]), q(m[2]));
+    const r = q(prends(m[3]));
+    return {ok: r.mul(r).eq(d2) && r.n >= 0n, detail: `‖u⃗‖² = ${d2}`};
+  }
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; pente de \\(AB\\) : m = ${V}$`)))) {
+    const [xa, ya, xb, yb] = m.slice(1, 5).map(q);
+    const r = yb.sub(ya).div(xb.sub(xa));
+    return {ok: q(prends(m[5])).eq(r), detail: `m = ${r}`};
+  }
+  if ((m = s.match(new RegExp(`^𝑦 = (-?\\d*)x \\+ p passe par A${P} ; p = ${V}$`, "u")))) {
+    const pente = Q.of(m[1] === "" ? "1" : m[1] === "-" ? "-1" : m[1]);
+    const r = q(m[3]).sub(pente.mul(q(m[2])));
+    return {ok: q(prends(m[4])).eq(r), detail: `p = ${r}`};
+  }
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; \\(AB\\) : 𝑦 = ${V}x ${V}$`, "u")))) {
+    const [xa, ya, xb, yb] = m.slice(1, 5).map(q);
+    const pente = yb.sub(ya).div(xb.sub(xa));
+    return couple(m[5], m[6], pente, ya.sub(pente.mul(xa)));
+  }
+  // 𝑥² = a : les deux solutions, a√b avec b sans carré.
+  if ((m = s.match(/^(.*x\^\(2\).*) = (-?\d+) ; x = (□|-?\d+)√(□|\d+) ou x = (□|-?\d+)√(□|\d+)$/))) {
+    const [k1, b1, k2, b2] = [m[3], m[4], m[5], m[6]].map(t => Number(prends(t)));
+    const gauche = new Function("x", `return ${versJs(m[1])};`);
+    const x1 = k1 * Math.sqrt(b1);
+    const x2 = k2 * Math.sqrt(b2);
+    const ok = [x1, x2].every(x => Math.abs(gauche(x) - Number(m[2])) < 1e-9) && b1 === b2 && sansCarreSc(b1) && k1 === -k2 && k1 !== 0;
+    return {ok, detail: `x = ${k1}√${b1} ou x = ${k2}√${b2}`};
+  }
+  // Racines et identités : p + q√b, entiers.
+  if (/√/.test(s) && /\(/.test(s) && !/√\(/.test(s) && !/ ; |:/.test(s) && (m = s.match(/^(.+) = (□|-?\d+)(?:( [+-] | )(□|-?\d+)?√(\d+))?$/))) {
+    const p = Number(prends(m[2]));
+    let qq = 0;
+    if (m[5]) {
+      const brut = m[4] === undefined ? "1" : prends(m[4]);
+      qq = Number(brut) * (m[3] === " - " ? -1 : 1);
+    }
+    const gauche = new Function(`return ${versJs(m[1])};`)();
+    const ok = Number.isInteger(p) && Number.isInteger(qq) && Math.abs(gauche - (p + qq * Math.sqrt(Number(m[5] || 0)))) < 1e-9 && (!m[5] || sansCarreSc(Number(m[5])));
+    return {ok, detail: `${gauche} contre ${p} + ${qq}√${m[5] || 0}`};
+  }
+  // La lettre en bas : le même dénominateur.
+  if (/\/x|\/\(/.test(s) && (m = s.match(/^(.+) = (?:\((□|-?\d+)x (□|[+-] \d+)\)|(□|-?\d+))\/(.+)$/))) {
+    let haut;
+    if (m[4] !== undefined) haut = `(${prends(m[4])})`;
+    else {
+      const p = prends(m[2]);
+      const qv = m[3] === "□" ? prends("□") : m[3].replace(/ /g, "");
+      haut = `((${p})*x + (${qv}))`;
+    }
+    const gauche = new Function("x", `return ${versJs(m[1])};`);
+    const droite = new Function("x", `return ${haut} / (${versJs(m[5])});`);
+    const ok = [1.7, 2.3, 4.1, -0.6].every(x => Math.abs(gauche(x) - droite(x)) < 1e-9);
+    return {ok, detail: `${m[1]} contre ${haut}/${m[5]}`};
+  }
+  return null;
+}
 function verifier(c) {
   let s = ascii(c.texte);
   let m;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
+  const sc = secondeComplete(s, c);
+  if (sc) return sc;
   const sec = seconde(s, c) || manques(s, c);
   if (sec) return sec;
   s = s.replace(/\|([^|]+)\|/g, "@($1)");
@@ -360,7 +475,9 @@ function verifier(c) {
   // Une équation : « 4x = 7 ; x = □/□ ».
   if ((m = s.match(/^(.*) ; x = (.*)$/))) {
     const [g, d] = m[1].split(" = ");
-    const xv = Q.of(cases.length === 2 && /□\/□/.test(m[2]) ? `${cases[0]}/${cases[1]}` : cases[0]);
+    // (Lot « la seconde complète » : « 𝑥 = □/3 », le dénominateur écrit.)
+    const bas = /^□\/(\d+)$/.exec(m[2]);
+    const xv = Q.of(cases.length === 2 && /□\/□/.test(m[2]) ? `${cases[0]}/${cases[1]}` : bas ? `${cases[0]}/${bas[1]}` : cases[0]);
     const ok = evaluer(g, xv).eq(evaluer(d, xv));
     return {ok, detail: `x = ${xv}`};
   }

@@ -197,6 +197,10 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       if (cle === "P6-1" && k.startsWith("evo-zero|")) return;
       // (Lot « les manques du collège » : comparer n'a que trois réponses, < = > — une sorte peut n'en donner qu'une, « des 0 qui ne changent rien » toujours « = ».)
       if (/^N1-/.test(cle)) return;
+      // (Lot « la seconde complète » : deux vecteurs colinéaires ont toujours un déterminant nul — le cas rare de la conception,
+      // au plus un par « Je tente » ; une pente ±0,5 vaut toujours 0,5 au signe près — rare aussi ; « AB sur un triplet » rend
+      // 5, 10, 13, 15 ou 17 selon les écarts, que le squelette ne voit pas — 5 une fois sur deux.)
+      if ((cle === "G1-2" && k.startsWith("vs-nul|")) || (cle === "G1-4" && k.startsWith("pe-demi|")) || (cle === "G1-3" && k.startsWith("ds-triplet|"))) return;
       if (v.textes.size >= 4 && v.reponses.size === 1 && !REGLE_CONSTANTE.has(cle)) constantes.push(`${cle} ${k} → ${[...v.reponses][0]} (${[...v.textes].slice(0, 3).join(" ; ")})`);
     });
   });
@@ -487,11 +491,11 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
   // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
-  assert.equal(CORE.VERSION_CARTE, 25);
+  assert.equal(CORE.VERSION_CARTE, 26);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261215-9/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261215-9/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261215-9/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261216-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261216-1/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261216-1/);
 });

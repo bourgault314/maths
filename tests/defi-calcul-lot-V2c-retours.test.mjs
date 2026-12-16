@@ -204,7 +204,12 @@ test("J'apprends : le premier calcul est tiré parmi les plus faciles (avant : 2
       const r = CORE.rangDansEcriture(s[0], cle);
       // (Comme avant le lot, une seule exception : « Soustraire 9 : à 3
       // chiffres », où la fiche place « 100 − 9 » dans les 9 premiers.)
-      if (cle !== "A11-3") s.slice(1, 9).filter(c => c.forme === s[0].forme).forEach(c => assert.ok(CORE.rangDansEcriture(c, cle) >= r - 1e-9, `${cle} : ${s[0].texte} puis ${c.texte}, plus facile`));
+      // (Lot « la seconde complète » : « Revenir au départ » ne pose jamais une paire dans les deux sens —
+      // « Hausse de 100 % » attend quand « Baisse de 50 % » est déjà passée, ou
+      // passe après les autres pour que les deux sens ne se suivent pas : ses
+      // calculs marqués d'une paire ne suivent pas l'ordre qui monte.)
+      const paire = c => (c.donnees && typeof c.donnees.paire === "string" ? c.donnees.paire : null);
+      if (cle !== "A11-3") s.slice(1, 9).filter(c => c.forme === s[0].forme && !paire(c)).forEach(c => assert.ok(CORE.rangDansEcriture(c, cle) >= r - 1e-9, `${cle} : ${s[0].texte} puis ${c.texte}, plus facile`));
     }
     if (premiers.size === 1 && !FIXE.has(cle)) fixes.push(`${cle} : ${[...premiers][0]}`);
   });
@@ -220,7 +225,9 @@ test("J'apprends : le premier calcul est tiré parmi les plus faciles (avant : 2
 test("« Je tente » d'une procédure : les exemples de la leçon n'y reviennent pas (avant : 114 étoiles, dont 2 à chaque fois)", () => {
   // « Compléments à 100 : dizaines » n'a que cinq paires de dizaines pour six
   // calculs : elle reprend des exemples (le vivier est trop petit).
-  const PETITS = new Set(["A2-2"]);
+  // (Lot « la seconde complète » : « Revenir au départ » a six paires pour six calculs, chacune une fois — la
+  // paire de la leçon, 20 % et 25 %, revient forcément, dans un sens ou dans l'autre.)
+  const PETITS = new Set(["A2-2", "P6-2"]);
   const revus = [];
   CARTE.ordre.forEach(cle => {
     const est = CORE.exempleDeLecon(cle);
@@ -277,12 +284,12 @@ test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans c
 // ============================================================ 5. les données ne changent pas
 
 test("aucune donnée d'élève ne change : progression 18, carte 18, la copie prof octet pour octet, l'adresse de cache montée, VERSION", () => {
-  assert.equal(P.VERSION, 25) /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.equal(CORE.VERSION_CARTE, 25);
+  assert.equal(P.VERSION, 26) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 26);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261215-9/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261216-1/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seconde-complete|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });
