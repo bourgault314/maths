@@ -615,9 +615,15 @@ for(const o of [save.fruits,save.pieces])for(const k of Object.keys(o)){const n=
    Mode classe : soley.html?classe — tout est ouvert, rien n'est enregistré de plus. */
 const modeClasse=(()=>{try{return typeof location!=='undefined'&&new URLSearchParams(location.search).has('classe');}catch(e){return false;}})();
 const idxMonde=wid=>LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
-const reussisMonde=wid=>idxMonde(wid).filter(i=>save.done[lvId(i)]).length;
+/* NIVEAUX DÉFIS (17/12/2026, décision de Gwenael après l'audit) : un niveau `defi`
+   reste dans son monde et garde sa clé de sauvegarde, mais il SORT du seuil de
+   déblocage — un défi ne bloque jamais (décision du 14/08). Mesuré au solveur :
+   la forêt exigeait au moins un niveau à R ≥ 17 354 pour ouvrir le volcan, sept
+   fois le plafond « personne n'est bloqué » (2 383). Les défis se jouent sans aide. */
+const idxSeuil=wid=>idxMonde(wid).filter(i=>!LV[i].defi);
+const reussisMonde=wid=>idxSeuil(wid).filter(i=>save.done[lvId(i)]).length;
 const parNiveau=i=>LV[i].sol.length;
-const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxMonde(WORLDS[wi-1].id).length/8);
+const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi-1].id).length/8);
 const decouvertesMonde=wid=>idxMonde(wid).filter(i=>LV[i].dec);
 const decouvertesReussies=wid=>decouvertesMonde(wid).filter(i=>save.done[lvId(i)]).length;
 /* LE CHEMIN DE L'ÉCOLE (08/2026, règle de Gwenael) : réussir un monde-école ouvre
@@ -625,10 +631,12 @@ const decouvertesReussies=wid=>decouvertesMonde(wid).filter(i=>save.done[lvId(i)
    le fil de l'apprentissage sans jamais être obligé de se battre. Un monde a donc
    une ou DEUX portes : son prédécesseur immédiat, et — si celui-ci est un champ —
    la dernière école avant lui. Franchir l'une des deux suffit.
-   Ce n'est pas un déblocage de secours : mesuré le 15/08, aucun verrou du jeu
-   n'oblige à battre un niveau au-delà de 2 383 essais, personne n'est bloqué.
+   Ce n'est pas un déblocage de secours. ATTENTION : la mesure du 15/08 (« aucun
+   verrou n'oblige à battre un niveau au-delà de 2 383 essais ») était FAUSSE pour
+   la forêt (remesuré le 17/12/2026 : ≥ 17 354) ; ce sont les niveaux `defi`,
+   sortis du seuil, qui la rendent vraie.
    C'est un confort de parcours. */
-const seuilDe=wid=>Math.ceil(5*idxMonde(wid).length/8);
+const seuilDe=wid=>Math.ceil(5*idxSeuil(wid).length/8);
 const monteeFaite=wid=>reussisMonde(wid)>=seuilDe(wid)
   &&decouvertesReussies(wid)>=decouvertesMonde(wid).length;
 function portesDeMonde(wid){

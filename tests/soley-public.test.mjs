@@ -336,7 +336,9 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
 
   /* lot pitons-2 : l'ordre des mondes devient lagon 11 · canne 9 · pitons 7 ·
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 5, 7, 5, 5, 4, 5]);
+  /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
+     tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
+  assert.deepEqual([...r.seuils], [0, 7, 6, 5, 5, 5, 5, 4, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
