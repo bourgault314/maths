@@ -354,3 +354,15 @@ body.immersive.horsjeu #fsquit{display:block;}
   #home,#lvscreen{padding-top:max(14px,env(safe-area-inset-top));}
   #play{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));}
 }
+  /* ===== Lot « lisibilité » (17/12/2026) =====
+     Halo des rayons en double trait (render.js, haloSVG) : il remplace le
+     `filter:drop-shadow` qui était recalculé à chaque image de l'animation des
+     tirets. Trait plein, sans tirets ni animation, sous le rayon. Pendant la
+     victoire (engine.js redessine chaque rayon depuis son soleil, `.win-draw`) le
+     halo s'efface : sinon il montrerait d'avance tout le chemin que la lumière
+     est en train de parcourir. */
+  .beamhalo{stroke-linecap:round;fill:none;opacity:.22;pointer-events:none;}
+  #board:has(.win-draw) .beamhalo{opacity:0;}
+  /* Chiffres de la plaque-fraction : un cran plus gras (800 → 900), le trait tient
+     mieux quand la case ne fait que 31 px. */
+  .tneed{font-weight:900;}
