@@ -36004,8 +36004,11 @@
         const duJour = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
         if (duJour) return duJour;
       }
-      const trouve = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme,
-        calcul => sorteDe(calcul) === paire.sorte);
+      // (Lot « Continuer reste là » : la paire cherchée aussi dans les
+      // longues séries — A3-4, « − 10 » — avant une autre écriture.)
+      const exacte = calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme;
+      const trouve = chercherDansLaGraine(cleNiveau, graine, serie, exacte) || chercherDansLesLongues(cleNiveau, graine, exacte)
+        || chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte);
       if (trouve) return trouve;
     }
     // Lot V2c (calculDeRetour) : le tour de rôle se fait sur les PAIRES
@@ -36040,14 +36043,7 @@
           // nombres », « − 10 » : jamais dans une série de 10, le Je tente
           // n'y met que « + 10 » — se cherche aussi dans des séries de 60,
           // tirées de la même graine. Avant, elle ne revenait jamais.)
-          const dansLongues = convient => {
-            for (let essai = 0; essai < SERIES_LONGUES; essai += 1) {
-              const trouve = genererSerie(cleNiveau, {graine: (graine + 7 + essai * 104729) >>> 0, genre: "entraine", total: 60, ordonne: false})
-                .find(calcul => filtre(calcul) && convient(calcul));
-              if (trouve) return trouve;
-            }
-            return null;
-          };
+          const dansLongues = convient => chercherDansLesLongues(cleNiveau, graine, calcul => filtre(calcul) && convient(calcul));
           const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
           if (parCas) return parCas;
           return (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
@@ -36336,7 +36332,17 @@
   // séries une fois sur cinq ; le 2e calcul changeait alors de méthode). Au
   // pire niveau, les 40 séries se tirent en moins de 70 ms.
   const SERIES_CHERCHEES = 40;
+  // Lot « Continuer reste là » (17/12/2026) : quatre séries de 60, de la
+  // même graine — pour une paire sorte + écriture que les séries de 10 ne
+  // donnent jamais (seule A3-4 aujourd'hui : « − 10 »).
   const SERIES_LONGUES = 4;
+  function chercherDansLesLongues(cleNiveau, graine, convient) {
+    for (let essai = 0; essai < SERIES_LONGUES; essai += 1) {
+      const trouve = genererSerie(cleNiveau, {graine: (graine + 7 + essai * 104729) >>> 0, genre: "entraine", total: 60, ordonne: false}).find(convient);
+      if (trouve) return trouve;
+    }
+    return null;
+  }
   function chercherDansLaGraine(cleNiveau, graine, serie, convient, aDefaut = null) {
     let secours = null;
     for (let essai = 0; essai < SERIES_CHERCHEES; essai += 1) {

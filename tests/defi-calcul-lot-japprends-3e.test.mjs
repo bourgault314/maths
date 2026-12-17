@@ -40,5 +40,5 @@ test("3e : chaque axe de la leçon est fait seul dans un cas de J'apprends", () 
 test("copie du prof, cache et VERSION du lot", () => {
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261217-11/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-japprends-toutes$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:continuer-reste-la|japprends-toutes)$/m);
 });
