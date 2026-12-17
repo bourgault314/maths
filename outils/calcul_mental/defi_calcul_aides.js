@@ -6322,6 +6322,7 @@
       + `<text x="${x}" y="${y + 6.5}" text-anchor="middle" font-size="20" font-weight="900" fill="${plus ? REL.vert : REL.rouge}"${barre ? ' opacity=".6"' : ""}>${plus ? "+" : "−"}</text>`
       + (barre ? `<path d="M${x - 12} ${y + 12}L${x + 12} ${y - 12}" stroke="${REL.encre}" stroke-width="2.6"/>` : "");
   }
+  const pairesVuesDe = o => (o.geste === "paires" ? Math.min(o.paires, (o.touches || []).length) : o.paires);
   function jetonsRelatifs(o) {
     const W = REL.largeur;
     const cache = Boolean(o.masque);
@@ -6336,18 +6337,34 @@
       // Les jetons de départ.
       for (let i = 0; i < depart; i += 1) colonnes.push({haut: plusDepart ? {} : null, bas: plusDepart ? null : {}});
       // Les paires ajoutées.
-      for (let i = 0; i < o.paires; i += 1) colonnes.push({haut: {}, bas: {}, paire: true});
+      // (Lot « gestes et questions », planche 4 validée le 17/12 : au geste
+      // « paires », seulement celles que l'élève a déjà ajoutées — une par
+      // toucher du bouton.)
+      const pairesVues = o.geste === "paires" ? Math.min(o.paires, (o.touches || []).length) : o.paires;
+      for (let i = 0; i < pairesVues; i += 1) colonnes.push({haut: {}, bas: {}, paire: true});
       // Les jetons retirés : du signe de b, les premiers trouvés (d'abord
       // dans les paires ajoutées).
       const plusRetire = o.retire > 0;
-      let aRetirer = Math.abs(o.retire);
-      [...colonnes].reverse().forEach(c => {
-        const ligne = plusRetire ? "haut" : "bas";
-        if (aRetirer > 0 && c[ligne]) { c[ligne].barre = true; aRetirer -= 1; }
-      });
+      const ligneRetire = plusRetire ? "haut" : "bas";
+      colonnes.forEach((c, i) => { if (c[ligneRetire]) c[ligneRetire].id = `${ligneRetire[0]}${i}`; });
+      if (o.geste === "paires") {
+        // (Rien n'est encore barré.)
+      } else if (o.geste === "retirer" || Array.isArray(o.retires)) {
+        // (Au geste « retirer » : les jetons que l'élève a touchés ; ensuite,
+        // les mêmes, gardés — `retires`.)
+        const choisis = o.geste === "retirer" ? (o.touches || []) : o.retires;
+        colonnes.forEach(c => { if (c[ligneRetire] && choisis.includes(c[ligneRetire].id)) c[ligneRetire].barre = true; });
+        if (o.geste === "retirer") colonnes.forEach(c => { if (c[ligneRetire] && !c[ligneRetire].barre) c[ligneRetire].cible = true; });
+      } else {
+        let aRetirer = Math.abs(o.retire);
+        [...colonnes].reverse().forEach(c => {
+          if (aRetirer > 0 && c[ligneRetire]) { c[ligneRetire].barre = true; aRetirer -= 1; }
+        });
+      }
       // (Masqué, au début de J'écris : sans leur nombre — c'est ce qu'on
       // ajoute, la première ligne le fait trouver.)
-      legende = !o.paires ? "" : cache && !fini && !o.aide && !(o.etape >= 1) ? "des paires ajoutées (= 0)" : `${o.paires} ${o.paires > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)`;
+      legende = o.geste === "paires" ? (pairesVues ? `${pairesVues} ${pairesVues > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)` : "")
+        : !o.paires ? "" : cache && !fini && !o.aide && !(o.etape >= 1) ? "des paires ajoutées (= 0)" : `${o.paires} ${o.paires > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)`;
     } else {
       if (Math.sign(o.a) === Math.sign(o.b)) {
         // Deux nombres du même signe : une rangée chacun, rien ne s'annule.
@@ -6362,12 +6379,16 @@
         legende = Math.min(plus, moins) ? `${Math.min(plus, moins)} ${Math.min(plus, moins) > 1 ? "paires" : "paire"} : 0` : "";
       }
     }
-    const dx = Math.min(38, (W - 40) / Math.max(colonnes.length, 1));
+    // (Au geste « paires » : la place de toutes les paires est prise dès le
+    // début, pour que les jetons ne bougent pas à chaque paire ajoutée.)
+    const place = o.geste === "paires" ? colonnes.length + o.paires - pairesVuesDe(o) : colonnes.length;
+    const dx = Math.min(38, (W - 40) / Math.max(place, 1));
     const r = Math.min(15, dx * 0.42);
-    const x0 = (W - dx * (colonnes.length - 1)) / 2;
+    const x0 = (W - dx * (place - 1)) / 2;
     const yh = 30;
     const yb = 72;
-    let s = `<svg class="dc-relatifs dc-jetons-relatifs" viewBox="0 0 ${W} 178" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
+    const H = o.geste === "paires" ? 196 : 178;
+    let s = `<svg class="dc-relatifs dc-jetons-relatifs${o.geste ? " dc-geste" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
     // Les paires, entourées de pointillés.
     let debut = -1;
     colonnes.forEach((c, i) => {
@@ -6379,12 +6400,31 @@
         debut = -1;
       }
     });
+    // (Lot « gestes et questions » : un jeton à toucher porte `data-geste`,
+    // avec un halo bleu en tirets ; une zone de toucher plus large que lui.)
+    const jeton = (x, y, j, plus) => {
+      if (!j.cible) return jetonRelatif(x, y, plus, {barre: j.barre, r});
+      return `<g class="dc-geste-cible" data-geste="${j.id}"><circle cx="${x}" cy="${y}" r="${r + 9}" fill="#fff" fill-opacity="0"/>`
+        + `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#165bc1" stroke-width="2.5" stroke-dasharray="4 3"/>${jetonRelatif(x, y, plus, {r})}</g>`;
+    };
     colonnes.forEach((c, i) => {
       const x = x0 + i * dx;
-      if (c.haut) s += jetonRelatif(x, yh, c.seul ? c.haut.signe : true, {barre: c.haut.barre, r});
-      if (c.bas) s += jetonRelatif(x, yb, c.seul ? c.bas.signe : false, {barre: c.bas.barre, r});
+      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true);
+      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false);
     });
     if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
+    // Le geste « paires » : le bouton « Ajouter une paire + − », pas de
+    // « il reste » (rien n'est encore retiré).
+    if (o.geste === "paires") {
+      const n = (o.touches || []).length;
+      const bw = 270;
+      const by = 136;
+      return s + `<g class="dc-geste-cible dc-geste-bouton" data-geste="p${n}" role="button" aria-label="Ajouter une paire">`
+        + `<rect x="${(W - bw) / 2}" y="${by}" width="${bw}" height="48" rx="12" fill="#fff" stroke="#0755b8" stroke-width="2.5"/>`
+        + `<text x="${W / 2 - 26}" y="${by + 31}" text-anchor="middle" font-size="19" font-weight="800" fill="#0755b8">Ajouter une paire</text>`
+        + jetonRelatif(W / 2 + 88, by + 24, true, {r: 11}) + jetonRelatif(W / 2 + 114, by + 24, false, {r: 11}) + "</g></svg>";
+    }
+    if (o.geste === "retirer" || o.sansReste) return s + "</svg>";
     // Ce qui reste.
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
@@ -7014,9 +7054,14 @@
     const encre = "#143451", bleu = "#0755b8", vert = "#147447", orange = "#c86a12", pale = "#9fb6c6";
     const a = o.a || 1;
     const second = o.etape >= 1;
+    const touches = o.touches || [];
+    const cibleGeste = o.geste === "bas" ? o.bas.N : o.geste === "haut" ? o.haut.N : 0;
     const rangs = [
       {d: o.haut.d, pris: o.haut.n, nom: encre, etiquettes: true},
-      {d: o.D, pris: second ? o.haut.N : 0, nom: bleu, etiquettes: false},
+      // (Lot « gestes et questions » : pendant le geste, le rang commun ne
+      // montre que les parts touchées ; après, `rang` dit quelle fraction
+      // il couvre.)
+      {d: o.D, pris: o.geste ? 0 : o.rang === "bas" ? o.bas.N : o.rang === "haut" || second ? o.haut.N : 0, nom: bleu, etiquettes: false, commun: true},
       {d: o.bas.d, pris: o.bas.n, nom: second ? encre : pale, etiquettes: true, pale: !second}
     ];
     let s = "";
@@ -7028,7 +7073,11 @@
       let g = "";
       for (let i = 0; i < n; i += 1) {
         const x = x0 + i * w;
-        g += `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${i < r.pris ? couleurBande(r.d) : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        const touche = r.commun && o.geste && touches.includes(`c${i}`);
+        const rect = `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${i < r.pris || touche ? couleurBande(r.d) : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        // (Le geste : toucher les parts communes sous la fraction ; les
+        // autres parts répondent « pas celle-là ».)
+        g += r.commun && o.geste ? `<g ${touche ? "data-geste-fait" : i < cibleGeste ? "data-geste" : "data-geste-faux"}="c${i}">${rect}</g>` : rect;
         if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, encre: i < r.pris ? encreBande(r.d) : encre});
       }
       // (Deux unités : le trait de l'unité, plus épais.)

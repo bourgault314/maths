@@ -5937,6 +5937,7 @@
             if (!etapes.enBas) carte.classList.add("ecrit");
             renderEtapesQuestion(question);
             montrerImage(etapes.dessins[0]);
+            majGesteQuestion(question);
             if (etapes.garderTapes) renderInlineAnswer();
           } else if (exposant) {
             question.exposantDabord = exposant;
@@ -5960,6 +5961,8 @@
         // des fractions — une seule question à la fois, en bas, en gros ;
         // ce qui est trouvé reste écrit dans le dessin, pas recopié dessous.)
         $("expression").classList.toggle("dc-une-a-la-fois", Boolean(question.dessinEtapes.seule) && !revelees && question.etape < question.dessinEtapes.etapes.length);
+        const enCours = !revelees && question.dessinEtapes.etapes[question.etape];
+        $("expression").classList.toggle("dc-geste-attend", Boolean(enCours && enCours.geste));
       }
       // Lot A « la distributivité, question en bas » (14/12/2026 ; planche 19,
       // ligne 1, validée par Gwenaël) : M8 et M12-2 « Avec le dessin » — une
@@ -5974,6 +5977,7 @@
         renderExpression(etape.texte);
         if (!revelees) renderTouches(calcul.module, etape.texte, calcul.niveau);
         if (revelees || faite) renderInlineAnswer(revelees ? "is-corrected" : "is-correct");
+        $("expression").classList.toggle("dc-geste-attend", !revelees && !faite && Boolean(etape.geste));
       }
       // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
       // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
@@ -6149,6 +6153,72 @@
           texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }
+      // Lot « gestes et questions » (17/12/2026 ; planches 4 et 5 de la
+      // comparaison avec l'appli de GPT, validées par Gwenaël : « d'abord un
+      // geste, puis la phrase ») : une étape d'un dessin à étapes peut être
+      // un GESTE (`geste` : {total, image, garder}) — l'élève touche le
+      // dessin (les éléments `data-geste`) ; chaque toucher juste s'ajoute à
+      // `touches`, le dessin se redessine ; au compte, l'étape suivante
+      // arrive. Chaque étape peut avoir sa phrase-question (`question`),
+      // au-dessus du dessin.
+      function etapeEnCours(question) {
+        return question && question.dessinEtapes ? question.dessinEtapes.etapes[question.etape] || null : null;
+      }
+      function majGesteQuestion(question) {
+        const aide = $("aide");
+        const etape = etapeEnCours(question);
+        const phrase = etape && etape.question ? etape.question : "";
+        let consigne = aide.querySelector(":scope > p.consigne");
+        if (phrase) {
+          if (!consigne) {
+            consigne = document.createElement("p");
+            consigne.className = "consigne";
+            aide.prepend(consigne);
+          }
+          consigne.classList.remove("dc-rappel");
+          AIDES.ecrireTexte(consigne, phrase);
+        } else if (consigne && question.dessinEtapes.gestes) consigne.remove();
+        question.touches = [];
+        const attend = Boolean(etape && etape.geste);
+        $("question-card").classList.toggle("dc-attend-geste", attend);
+        if (attend) brancherGestes();
+      }
+      function avecGestes(question, dessin) {
+        return dessin && question.retires && dessin.outil === "jetons-relatifs" && !dessin.geste ? Object.assign({}, dessin, {retires: question.retires.slice()}) : dessin;
+      }
+      function rappelerGeste() {
+        const consigne = $("aide").querySelector(":scope > p.consigne");
+        if (!consigne) return;
+        consigne.classList.remove("dc-rappel");
+        void consigne.offsetWidth;
+        consigne.classList.add("dc-rappel");
+      }
+      function brancherGestes() {
+        const aide = $("aide");
+        if (!aide || aide.dataset.gestes) return;
+        aide.dataset.gestes = "1";
+        aide.addEventListener("click", event => {
+          const cible = event.target.closest && event.target.closest("[data-geste], [data-geste-faux]");
+          if (!cible || !state.running || state.waitingForContinue || !state.serie) return;
+          const question = state.serie.questions[state.serie.index];
+          const etape = etapeEnCours(question);
+          if (!etape || !etape.geste || question.gesteFini) return;
+          // (Un toucher à côté — un sixième qui n'est pas sous le demi : la
+          // phrase du geste se secoue, rien ne se colore.)
+          if (!cible.hasAttribute("data-geste")) { rappelerGeste(); return; }
+          const id = cible.getAttribute("data-geste");
+          if (question.touches.includes(id)) return;
+          question.touches = [...question.touches, id];
+          majDessinQuestion(Object.assign({}, etape.geste.image, {touches: question.touches.slice()}));
+          if (question.touches.length < etape.geste.total) return;
+          if (etape.geste.garder) question[etape.geste.garder] = question.touches.slice();
+          question.gesteFini = true;
+          setTimeout(() => {
+            question.gesteFini = false;
+            if (etapeEnCours(question) === etape && state.serie && state.serie.questions[state.serie.index] === question) avancerEtapeQuestion(question, true);
+          }, 700);
+        });
+      }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
         ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
       function majDessinQuestion(image) {
@@ -6165,9 +6235,15 @@
         const etapes = question.dessinEtapes.etapes;
         if (!(question.etape < etapes.length - 1)) return false;
         if (completerFraction()) return true;
+        // (Lot « gestes et questions » : un geste n'a pas de case — Valider
+        // sans rien taper montre le geste à faire ; le résultat tapé tout de
+        // suite reste juste, comme ailleurs ; autre chose compte comme une
+        // erreur de l'étape.)
+        const geste = etapes[question.etape].geste;
+        if (geste && !state.answer) { rappelerGeste(); return true; }
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); return true; }
-        const juste = CORE.estJuste(etapes[question.etape], valeur, state.answer);
+        const juste = geste ? false : CORE.estJuste(etapes[question.etape], valeur, state.answer);
         // Lot C4a (ex-C5, point 4 ; choix du 21/11) : à la première case, le
         // résultat tapé tout de suite est juste — la case du milieu reste
         // une aide : elle s'écrit sans vert, le dessin passe à « révélé », et
@@ -6259,7 +6335,8 @@
         }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
         const premier = question.dessinEtapes.premier;
-        majDessinQuestion(avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier));
+        majDessinQuestion(avecGestes(question, avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier)));
+        majGesteQuestion(question);
         if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();
         ajusterCalcul();
