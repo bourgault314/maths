@@ -673,7 +673,9 @@
   // choisi parmi les trois cases < = > (le « choix parmi trois » de « Où va
   // la virgule ? »), gardé comme un code : 1 « < », 5 « = », 3 « > ».
   const SENS_DE_CASE = Object.freeze(["", "<", "⩽", ">", "⩾", "="]);
-  const caseDeComparaison = (texte, i) => i === 0 && /^[^□=≈⟺;:→𝑥]+ □ [^□=≈⟺;:→𝑥]+$/u.test(String(texte)) && !/ de /.test(String(texte));
+  // (Vérification des écrans du 16/12 : « Une part, c’est □ kg. » a la même
+  // forme ; une comparaison n'a jamais de mot, seulement des nombres.)
+  const caseDeComparaison = (texte, i) => i === 0 && /^[^□=≈⟺;:→𝑥]+ □ [^□=≈⟺;:→𝑥]+$/u.test(String(texte)) && !/ de /.test(String(texte)) && !/\p{L}/u.test(String(texte));
   // (« On te montre » : « −3𝑥 > 12 ⟺ 𝑥 □ −4 » — le nombre donné, le sens
   // seul à choisir : la case du sens est alors la dernière.)
   const avecCaseDeSens = texte => /(^|⟺ )𝑥 □ (□|−?\d+(?:,\d+)?)$/u.test(String(texte));
@@ -30576,7 +30578,7 @@
     consigne: "Coordonnée par coordonnée : 3 × 2 − 1.",
     bilan: "Coordonnée par coordonnée : 3u − v, c’est (3 × 2 − 1 ; 3 × (−1) − 2) = (5 ; −5). Le déterminant : en descendant, moins en montant, 1 × 1 − (−2) × 3 = 7. Il vaut 0 quand les vecteurs sont colinéaires."
   }), scNiveau({
-    cle: "G1-3", fiche: G1, n: 3, nom: "Distance dans un repère",
+    cle: "G1-3", fiche: G1, n: 3, nom: "Distance dans un repère", signe: true,
     parts: [2, 2, 2, 1],
     imposes: ["A(1 ; 2), B(3 ; 5) ; AB² = □", "u⃗(−6 ; 8) ; ‖u⃗‖ = □"],
     montre: "A(1 ; 2), B(4 ; 6) ; AB = □", ecris: "A(−1 ; 3), B(5 ; −5) ; AB = □",
