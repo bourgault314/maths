@@ -16633,6 +16633,53 @@
     return Object.freeze(image);
   }
   const relAide = calcul => Object.freeze(Object.assign({}, relImage(calcul), {masque: true, etape: 1, aide: true}));
+  // Lot « gestes et questions » (planche 4 de la comparaison avec l'appli
+  // de GPT, validée par Gwenaël le 17/12 : « d'abord un geste, puis la
+  // phrase », et SON AJOUT, la ligne « 3 − (−4) = 3 + □ » avant le
+  // résultat) : « Avec le dessin » de « Soustraire un relatif » (R3-1), un
+  // pas à la fois, une phrase-question au-dessus du dessin :
+  //  1. (s'il manque des jetons) « Tu dois retirer 4 jetons −. Tu n'en as
+  //     pas ! Ajoute des paires : une paire vaut 0. » — l'élève touche le
+  //     bouton, une paire arrive à chaque fois ;
+  //  2. « Touche les jetons que tu retires. » — ils se barrent (toucher un
+  //     jeton de l'autre signe ne fait rien) ;
+  //  3. « Retirer (−4), c'est ajouter combien ? » : 3 − (−4) = 3 + □ ;
+  //  4. « Combien vaut ce qui reste ? » : le calcul.
+  // Un geste n'a pas de case : `geste` {total, image} ; la page ajoute à
+  // l'image ce qui est touché (`touches`) et passe au pas suivant quand le
+  // compte y est. Les jetons barrés par l'élève restent ceux-là (`retires`).
+  function relJetonsEtapes(calcul) {
+    if (!calcul || calcul.module !== "R3" || relCle2(calcul) !== "R3-1" || relOutil(calcul) !== "jetons-relatifs") return null;
+    const image = relJetons(calcul);
+    if (!image.soustraire) return null;
+    const {depart, retire, paires} = image;
+    const texte = String(calcul.texte);
+    const gauche = texte.slice(0, texte.indexOf(" = ")).trim();
+    const nb = Math.abs(retire);
+    const signe = retire > 0 ? "+" : "−";
+    const jetons = k => `${k} ${k > 1 ? "jetons" : "jeton"} ${signe}`;
+    const memeSigne = Math.sign(depart) === Math.sign(retire);
+    const ont = memeSigne ? Math.abs(depart) : 0;
+    const base = Object.assign({}, image, {masque: true, aide: true});
+    const etat = extra => Object.freeze(Object.assign({}, base, extra));
+    const etapes = [];
+    const dessins = [];
+    if (paires > 0) {
+      etapes.push({texte, reponse: null, geste: Object.freeze({total: paires, image: etat({geste: "paires"})}),
+        question: fr(`Tu dois retirer ${jetons(nb)}. ${ont ? `Tu n’en as que ${ont}` : "Tu n’en as pas"} ! Ajoute des paires : une paire vaut 0.`)});
+      dessins.push(etat({geste: "paires"}));
+    }
+    etapes.push({texte, reponse: null, geste: Object.freeze({total: nb, image: etat({geste: "retirer"}), garder: "retires"}),
+      question: fr(nb > 1 ? `Touche les ${nb} jetons ${signe} que tu retires.` : `Touche le jeton ${signe} que tu retires.`)});
+    dessins.push(etat({geste: "retirer"}));
+    etapes.push({texte: `${gauche} = ${relS(depart)} + ${retire > 0 ? `(${CASE})` : CASE}`, reponse: -retire, question: fr(`Retirer (${signe}${nb}), c’est ajouter combien ?`)});
+    dessins.push(etat({sansReste: true}));
+    etapes.push({texte, reponse: calcul.reponse, question: fr("Combien vaut ce qui reste ?")});
+    dessins.push(etat({}));
+    dessins.push(Object.freeze(Object.assign({}, image)));
+    return Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(dessins.slice(0, -1)),
+      revele: Object.freeze(Object.assign({}, image)), enBas: true, gestes: true});
+  }
 
   // ------------------------------------------------- les phrases
   const relMag = x => f(Math.abs(x));
@@ -18040,16 +18087,19 @@
     const {m} = calcul.donnees;
     // (« Diviser par un décimal », D15-2 : son aide ne change pas.)
     if (calcul.niveau === 2 || calcul.deNiveau === 2) return Object.assign(d15Image(calcul), {masque: true});
-    if (d15Fleches(calcul)) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {inconnue: true, etiquette: "÷ 0,1 = × 10"}), apres: [D15_CONTROLE]};
     const parUn = Math.round(1 / m);
-    // (1 ÷ 0,25 : les sauts de 0 à 1 et « × 4 » écriraient la réponse — les
-    // sauts jusqu'à 1, à compter, comme avant.)
-    if (calcul.donnees.x === 1) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {masque: true}), apres: [D15_CONTROLE]};
-    // (2e relecture de Codex, point 10 : un nombre plus petit que 1 — 0,75 ÷
-    // 0,25 — : le numéro du saut qui arrive à lui n'est pas écrit.)
-    const cache = calcul.donnees.x < 1 ? {cacheNumero: calcul.donnees.q} : {};
-    return {outil: "avec-lignes", image: Object.assign({outil: "sauts-comptes", fin: 1, pas: m, n: parUn}, cache),
-      apres: [{texte: `÷ ${f(m)}, c’est × ${parUn}`, ton: "regle"}, D15_CONTROLE]};
+    // Lot « une aide par étoile » (17/12/2026 ; planche A3, validée par
+    // Gwenaël, qui revient sur PE-2 : « mettre le vrai compte, c'est pour
+    // apprendre ») : plus de tableau ni de sauts de 0 à 1 seulement — tous
+    // les sauts de 0 au nombre (1,2 ÷ 0,1 : de 0 à 1,2), sans numéros, à
+    // compter ; au-delà de 20 sauts, une arche par unité (« 10 ») puis les
+    // petits sauts du reste. Dessous, la règle et la ligne du lien.
+    const {x, q} = calcul.donnees;
+    const image = {outil: "sauts-comptes", fin: x, pas: m, n: q, masque: true, parUnite: q > 20};
+    // (1 ÷ 0,25 : la règle écrirait la réponse — les sauts seuls, à compter.)
+    if (x === 1) return {outil: "avec-lignes", image, apres: [D15_CONTROLE]};
+    return {outil: "avec-lignes", image,
+      apres: [{texte: `÷ ${f(m)}, c’est × ${parUn}`, ton: "regle"}, {texte: fr(`${parUn} sauts dans 1, donc dans ${f(x)} : ${f(x)} × ${parUn}`)}, D15_CONTROLE]};
   }
   function d15Phrase(calcul) {
     const {x, m, q, rang, X, M} = calcul.donnees;
@@ -18514,19 +18564,33 @@
       return blocsSi(calcul, Object.freeze(Object.assign({}, base, {haut, bas})));
     };
     const s = moins ? "−" : "+";
+    // Lot « gestes et questions » (17/12/2026 ; planche 5 de la comparaison
+    // avec l'appli de GPT, validée par Gwenaël : « pareil pour le demi et
+    // pour le tiers ») : d'abord le geste — toucher les sixièmes qui couvrent
+    // le demi (ils se colorent) —, puis la question « Combien de sixièmes
+    // valent un demi ? » (1/2 = □/6) ; pareil pour le tiers ; puis la somme.
+    const nomD = nomParts(D);
+    const enMots = (n, d) => (n === 1 ? `un ${nomParts(d, false)}` : enParts(n, d));
+    const touche = (n, d) => fr(`Touche les ${nomD} qui couvrent ${enMots(n, d)}.`);
+    const valent = (n, d) => fr(`Combien de ${nomD} valent ${enMots(n, d)} ?`);
+    const geste = (cote, image) => Object.freeze({total: cote.N, image});
+    const g0 = mur({etape: 0, geste: "haut"});
+    const g1 = mur({etape: 1, fois: true, geste: "bas"});
     const etapes = [
-      {texte: `${x.n}/${x.d} = ${CASE}/${D}`, reponse: x.N},
-      {texte: `${y.n}/${y.d} = ${CASE}/${D}`, reponse: y.N},
-      {texte: `${x.N}/${D} ${s} ${y.N}/${D} = ${CASE}/${D}`, reponse: calcul.reponse}
+      {texte: `${x.n}/${x.d} = ${CASE}/${D}`, reponse: null, geste: geste(x, g0), question: touche(x.n, x.d)},
+      {texte: `${x.n}/${x.d} = ${CASE}/${D}`, reponse: x.N, question: valent(x.n, x.d)},
+      {texte: `${y.n}/${y.d} = ${CASE}/${D}`, reponse: null, geste: geste(y, g1), question: touche(y.n, y.d)},
+      {texte: `${y.n}/${y.d} = ${CASE}/${D}`, reponse: y.N, question: valent(y.n, y.d)},
+      {texte: `${x.N}/${D} ${s} ${y.N}/${D} = ${CASE}/${D}`, reponse: calcul.reponse, question: fr(moins ? `Combien de ${nomD} reste-t-il ?` : `Combien de ${nomD} en tout ?`)}
     ].map(e => Object.freeze(e));
     return Object.freeze({
       etapes: Object.freeze(etapes),
       // (Lot « aides validées », A-3 : à la 2e question, la 1re égalité avec
       // son « × » en haut et en bas.)
-      dessins: Object.freeze([mur({etape: 0}), mur({etape: 1, fois: true}), bande(false), bande(true)]),
-      premier: Object.freeze([mur({etape: 0}), mur({etape: 1, donne: true, fois: true}), bande(false)]),
+      dessins: Object.freeze([g0, mur({etape: 0, rang: "haut"}), g1, mur({etape: 1, fois: true, rang: "bas"}), bande(false), bande(true)]),
+      premier: Object.freeze([g0, mur({etape: 0, rang: "haut"}), mur({etape: 1, donne: true, fois: true, geste: "bas"}), mur({etape: 1, donne: true, fois: true, rang: "bas"}), bande(false)]),
       revele: bande(true),
-      seule: true
+      seule: true, gestes: true
     });
   }
   function f102EtapesDessin(calcul) {
@@ -38992,7 +39056,7 @@
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
     exposantDabord: sciExposantDabord,
-    dessinAEtapesDe: calcul => (calcul ? decEtapesDessin(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe: calcul => (calcul ? decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

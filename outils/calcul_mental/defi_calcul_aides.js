@@ -6939,6 +6939,28 @@
     let s = `<svg class="dc-sauts-comptes" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireSautsComptes(o)}">`;
     s += `<line x1="${gauche - 8}" y1="${y}" x2="${droite + 16}" y2="${y}" stroke="#143451" stroke-width="2.5"/>`
       + `<path d="M${droite + 16} ${y - 6} L${droite + 26} ${y} L${droite + 16} ${y + 6} Z" fill="#143451"/>`;
+    if (o.parUnite) {
+      // (Prototype : une arche par unité, « 10 sauts », puis les petits sauts du reste.)
+      const u = Math.floor(o.fin + 1e-9);
+      const parU = Math.round(1 / o.pas);
+      const reste = n - u * parU;
+      const couleur = fini ? vert : "#0755b8";
+      for (let v = 0; v <= u; v += 1) s += `<line x1="${X(v)}" y1="${y - 9}" x2="${X(v)}" y2="${y + 9}" stroke="#143451" stroke-width="2.4"/>`;
+      s += `<line x1="${X(o.fin)}" y1="${y - 9}" x2="${X(o.fin)}" y2="${y + 9}" stroke="#143451" stroke-width="2.4"/>`;
+      for (let v = 0; v < u; v += 1) {
+        const x1 = X(v), x2 = X(v + 1);
+        s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 60} ${x2 - 2} ${y - 3}" fill="none" stroke="${couleur}" stroke-width="2.4"/>`
+          + `<text x="${(x1 + x2) / 2}" y="${y - 38}" text-anchor="middle" font-size="${X(1) - X(0) < 44 ? 13 : 16}" font-weight="800" fill="${couleur}">${parU}</text>`;
+      }
+      for (let k = 0; k < reste; k += 1) {
+        const x1 = X(u + k * o.pas), x2 = X(u + (k + 1) * o.pas);
+        s += `<line x1="${x2}" y1="${y - 6}" x2="${x2}" y2="${y + 6}" stroke="#143451" stroke-width="1.6"/>`
+          + `<path d="M${x1 + 1} ${y - 3} Q${(x1 + x2) / 2} ${y - 22} ${x2 - 1} ${y - 3}" fill="none" stroke="${couleur}" stroke-width="2"/>`;
+      }
+      [0, ...Array.from({length: u}, (_, i) => i + 1).filter(v => v < o.fin), o.fin].forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="${v === o.fin || v === 0 ? 22 : 18}" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+      s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${couleur}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
+      return s + "</svg>";
+    }
     for (let k = 0; k <= n; k += 1) s += `<line x1="${gauche + k * pas}" y1="${y - 7}" x2="${gauche + k * pas}" y2="${y + 7}" stroke="#143451" stroke-width="2"/>`;
     // Les nombres : 0, la fin, et les entiers entre les deux quand ils
     // tombent sur un saut (÷ 0,5, ÷ 0,25).

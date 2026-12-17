@@ -18087,16 +18087,19 @@
     const {m} = calcul.donnees;
     // (« Diviser par un décimal », D15-2 : son aide ne change pas.)
     if (calcul.niveau === 2 || calcul.deNiveau === 2) return Object.assign(d15Image(calcul), {masque: true});
-    if (d15Fleches(calcul)) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {inconnue: true, etiquette: "÷ 0,1 = × 10"}), apres: [D15_CONTROLE]};
     const parUn = Math.round(1 / m);
-    // (1 ÷ 0,25 : les sauts de 0 à 1 et « × 4 » écriraient la réponse — les
-    // sauts jusqu'à 1, à compter, comme avant.)
-    if (calcul.donnees.x === 1) return {outil: "avec-lignes", image: Object.assign(d15Image(calcul), {masque: true}), apres: [D15_CONTROLE]};
-    // (2e relecture de Codex, point 10 : un nombre plus petit que 1 — 0,75 ÷
-    // 0,25 — : le numéro du saut qui arrive à lui n'est pas écrit.)
-    const cache = calcul.donnees.x < 1 ? {cacheNumero: calcul.donnees.q} : {};
-    return {outil: "avec-lignes", image: Object.assign({outil: "sauts-comptes", fin: 1, pas: m, n: parUn}, cache),
-      apres: [{texte: `÷ ${f(m)}, c’est × ${parUn}`, ton: "regle"}, D15_CONTROLE]};
+    // Lot « une aide par étoile » (17/12/2026 ; planche A3, validée par
+    // Gwenaël, qui revient sur PE-2 : « mettre le vrai compte, c'est pour
+    // apprendre ») : plus de tableau ni de sauts de 0 à 1 seulement — tous
+    // les sauts de 0 au nombre (1,2 ÷ 0,1 : de 0 à 1,2), sans numéros, à
+    // compter ; au-delà de 20 sauts, une arche par unité (« 10 ») puis les
+    // petits sauts du reste. Dessous, la règle et la ligne du lien.
+    const {x, q} = calcul.donnees;
+    const image = {outil: "sauts-comptes", fin: x, pas: m, n: q, masque: true, parUnite: q > 20};
+    // (1 ÷ 0,25 : la règle écrirait la réponse — les sauts seuls, à compter.)
+    if (x === 1) return {outil: "avec-lignes", image, apres: [D15_CONTROLE]};
+    return {outil: "avec-lignes", image,
+      apres: [{texte: `÷ ${f(m)}, c’est × ${parUn}`, ton: "regle"}, {texte: fr(`${parUn} sauts dans 1, donc dans ${f(x)} : ${f(x)} × ${parUn}`)}, D15_CONTROLE]};
   }
   function d15Phrase(calcul) {
     const {x, m, q, rang, X, M} = calcul.donnees;
