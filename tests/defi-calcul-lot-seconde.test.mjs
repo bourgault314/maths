@@ -34,7 +34,7 @@ const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2"
   "X9-3": 6, "E2-5": 6, "L3-3": 6, "G1-1": 6, "G1-2": 7, "G1-3": 7, "G1-4": 7};
 const TOURS = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 4, 6, 5, 6, 6, 6, 6, 6];
 // (La touche « − » : là où une réponse peut être négative.)
-const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-4"];
+const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]; // (lot « J’écris bloqués » : la distance aussi)
 const fiche = id => CORE.MODULES.find(m => m.id === id);
 // (Le journal, quand le texte entier dépasse : le repère serré, comme defi_calcul_mon_parcours.js.)
 const serre = t => String(t).replace(/\((−?[\d□k]+)[ \u00a0]; (−?[\d□k]+)\)/g, "($1;$2)").replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
@@ -97,12 +97,12 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-8`)));
-  assert.match(page, /defi_calcul\.css\?v=20261216-8/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261217-1/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /'version_min' => 27/);

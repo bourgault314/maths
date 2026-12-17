@@ -119,12 +119,12 @@ test("J'apprends : le cas de la leçon se fait aussi, les décimaux à la fin", 
   assert.match(src, /const LECON_A_REFAIRE = new Set\(\["R5-1", "R5-2", "C2-2"\]\);/);
 });
 
-test("la page : le calcul du bas en petit, la case du dessin recopie la frappe (cache 20261216-8)", () => {
+test("la page : le calcul du bas en petit, la case du dessin recopie la frappe (cache 20261217-1)", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(question\.dessinEtapes\.tape\) \{ renderTapeQuestion\(question, \{revelees\}\); return; \}/);
   assert.match(page, /function majCaseTape\(status\)/);
   assert.match(page, /majCaseTape\(status\);\s*ajusterCalcul\(\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261216-8`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-1`)));
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-case-tape\.a-texte \.dc-case-curseur \{ display: none; \}/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
