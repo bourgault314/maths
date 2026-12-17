@@ -536,23 +536,35 @@ function gateSVG(g){
    mêmes clés de type, même signature `(hit)` : moteur, compteurs et atelier
    n'ont rien à savoir. Tout tient entre -40 et +36, pour le compteur réduit. */
 const CONTOUR='#3a1d12';
-/* LETCHI v2 : peau à petites plaques APLATIES (mosaïque), pas de pics. Silhouette
-   ronde un peu en cœur ; contour presque lisse (micro-bosses de 1 unité). */
-function grainLetchi(r){
-  let d='';const n=18,f=v=>v.toFixed(1);
-  for(let k=0;k<n;k++){const a=2*Math.PI*k/n-Math.PI/2,b=a+Math.PI/n,a2=a+2*Math.PI/n;
-    const rr=t=>r*(1+0.10*Math.max(0,Math.sin(t)))   ; /* un peu en cœur : plus large en bas */
-    if(!k)d+=`M${f(Math.cos(a)*rr(a))} ${f(Math.sin(a)*rr(a))}`;
-    d+=` Q${f(Math.cos(b)*(rr(b)+1.3))} ${f(Math.sin(b)*(rr(b)+1.3))} ${f(Math.cos(a2)*rr(a2))} ${f(Math.sin(a2)*rr(a2))}`;}
+/* LETCHI DE LA RÉUNION (d'après les photos de l'office de tourisme, 17/12/2026) :
+   une boule ronde rose-rouge couverte de petites bosses RONDES serrées (un grain
+   fin, pas de pics), contour à peine bosselé, longues feuilles pointues vernies. */
+function letchiRond(r,sombre){
+  const f=v=>v.toFixed(1);
+  const n=24;let d='';
+  for(let k=0;k<n;k++){const a=2*Math.PI*k/n,b=a+Math.PI/n,a2=a+2*Math.PI/n;
+    if(!k)d+=`M${f(Math.cos(a)*r)} ${f(Math.sin(a)*r)}`;
+    d+=` Q${f(Math.cos(b)*(r+1.6))} ${f(Math.sin(b)*(r+1.6))} ${f(Math.cos(a2)*r)} ${f(Math.sin(a2)*r)}`;}
   d+='Z';
-  /* mosaïque : petits chevrons sombres en quinconce */
-  let mos='';
-  for(const [x,y] of [[-5,-5],[2,-7],[7,-1],[-7,2],[0,1],[5,6],[-3,8],[-9,-2]])
-    mos+=`<circle cx="${x}" cy="${y}" r="1.5"/>`;
-  return `<path d="${d}" fill="#d9324a" stroke="${CONTOUR}" stroke-width="2.8" stroke-linejoin="round"/>`+
-    `<path d="M-2 5 a9 9 0 0 0 10 -8 a11 11 0 0 1 -10 12 z" fill="#9e1830" opacity=".5"/>`+
-    `<g fill="#8e1428" opacity=".8">${mos}</g>`+
-    `<path d="M-7 -4 Q-6 -9 -2 -10" fill="none" stroke="#ffd9de" stroke-width="2.3" stroke-linecap="round"/>`;
+  /* petites bosses : réseau hexagonal, un seul chemin */
+  const pas=r/3.6, rb=pas*0.42;let bos='';
+  for(let j=-4;j<=4;j++)for(let i=-5;i<=5;i++){
+    const h=Math.sin(i*12.9898+j*78.233)*43758.5453, q=h-Math.floor(h);
+    const x=(i+(j%2?0.5:0))*pas+(q-.5)*pas*.25, y=j*pas*0.87+(((q*7)%1)-.5)*pas*.25;
+    if(Math.hypot(x,y)>r-rb-0.8)continue;
+    const rr=rb*(0.8+q*0.4);bos+=`M${f(x-rr)} ${f(y)} a${f(rr)} ${f(rr)} 0 1 0 ${f(2*rr)} 0 a${f(rr)} ${f(rr)} 0 1 0 ${f(-2*rr)} 0`;}
+  const base=sombre?'#b02443':'#c92e4e', bosse=sombre?'#dd4a68':'#f0607c';
+  return `<path d="${d}" fill="${base}" stroke="${CONTOUR}" stroke-width="2.6" stroke-linejoin="round"/>`+
+    `<path d="${bos}" fill="${bosse}"/>`+
+    `<path d="M${f(r*.05)} ${f(r*.95)} C${f(r*.7)} ${f(r*.75)} ${f(r*.98)} ${f(r*.2)} ${f(r*.9)} ${f(-r*.25)} C${f(r*.75)} ${f(r*.35)} ${f(r*.4)} ${f(r*.7)} ${f(-r*.25)} ${f(r*.88)}Z" fill="#7a0f24" opacity=".45"/>`+
+    `<path d="M${f(-r*.62)} ${f(-r*.15)} Q${f(-r*.55)} ${f(-r*.62)} ${f(-r*.12)} ${f(-r*.72)}" fill="none" stroke="#ffd6dc" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
+}
+/* une foliole de letchi : longue, étroite, pointue, vernie, nervure claire ; les
+   fruits pendent au bout de fines tiges orangées ramifiées (photo de Saint-Benoît) */
+function feuilleLetchi(x,y,ang,l,w,coul){
+  const f=v=>v.toFixed(1);
+  return `<g transform="translate(${x},${y}) rotate(${ang})"><path d="M0 0 C${f(l*.3)} ${f(-w)} ${f(l*.7)} ${f(-w*.8)} ${l} 0 C${f(l*.7)} ${f(w*.8)} ${f(l*.3)} ${f(w)} 0 0Z" fill="${coul}" stroke="${CONTOUR}" stroke-width="2" stroke-linejoin="round"/>`+
+    `<path d="M1 0 L${f(l-3)} 0" stroke="#d4f0a8" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></g>`;
 }
 /* une goyave : boule lisse et brillante, le CALICE séché en rosette brune au bout */
 function goyave(cx,cy,r,coul){
@@ -578,24 +590,18 @@ const ECAILLES_ANANAS=(()=>{
 })();
 const cueilli=r=>`<circle r="${r}" fill="none" stroke="#ffc94d" stroke-width="4" opacity=".85"/>`;
 const FRUITS={
- /* LETCHI (17/12/2026, retour de Gwenael : « chez nous il n'a pas de petits pics »).
-    Peau à petites plaques aplaties, contour presque lisse ; un grain entier et un
-    grain ÉPLUCHÉ dont on ne voit que le haut de la chair blanche (« la partie
-    blanche beaucoup plus petite ») : c'est le letchi, pas une cerise. */
- letchi:hit=>`
-    ${hit?cueilli(38):''}
-    <path d="M-4 -34 Q-2 -26 -2 -22 M-2 -22 L-12 -12 M-2 -22 L9 -14" fill="none" stroke="${CONTOUR}" stroke-width="4.2" stroke-linecap="round"/>
-    <path d="M-4 -34 Q-2 -26 -2 -22 M-2 -22 L-12 -12 M-2 -22 L9 -14" fill="none" stroke="#8a6238" stroke-width="2" stroke-linecap="round"/>
-    <path d="M-4 -33 C-12 -40 -26 -40 -34 -33 C-24 -28 -12 -29 -4 -33Z" fill="#3f8f45" stroke="${CONTOUR}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M-30 -33.5 L-8 -33" stroke="#2a6a30" stroke-width="1.4"/>
-    <g transform="translate(-11,2)">${grainLetchi(13)}</g>
-    <g transform="translate(13,5)">
-      <ellipse cx="0" cy="-3" rx="8.5" ry="10" fill="#f3f1e8" stroke="${CONTOUR}" stroke-width="2.4"/>
-      <path d="M-4 -8 Q-4 -11 -1 -12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M-13 -1 C-13 13 -6 19 0 19 C6 19 13 13 13 -1 L9.5 2 L6.5 -2 L3.2 2 L0 -2 L-3.2 2 L-6.5 -2 L-9.5 2Z" fill="#d9324a" stroke="${CONTOUR}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M3 16 C9 14 12 8 12 2 C9 8 6 12 0 14Z" fill="#9e1830" opacity=".5"/>
-      <g fill="#8e1428" opacity=".8"><circle cx="-6" cy="8" r="1.5"/><circle cx="0" cy="12" r="1.5"/><circle cx="5" cy="7" r="1.5"/><circle cx="-1" cy="5" r="1.5"/></g>
-    </g>`,
+ /* LETCHI (17/12/2026, retour de Gwenael : « chez nous il n'a pas de petits pics »,
+    puis « que des letchis fermés »). Deux letchis péi l'un derrière l'autre, d'après
+    les photos de La Réunion : ronds, rose-rouge, grain fin de petites bosses rondes,
+    longues feuilles pointues. */
+ letchi:hit=>`${hit?cueilli(38):''}<g transform="translate(0,6)">
+   ${feuilleLetchi(-4,-30,-160,30,8,'#5aa83a')}
+   ${feuilleLetchi(-4,-30,-135,22,7,'#7cc04a')}
+   ${feuilleLetchi(4,-32,-20,30,8,'#4f9a35')}
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="${CONTOUR}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="#b5703a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <g transform="translate(11,-3) scale(1,1.07)">${letchiRond(13.5,true)}</g>
+   <g transform="translate(-6,10) scale(1,1.07)">${letchiRond(16.5,false)}</g></g>`,
  /* MANGUE JOSÉ : la forme de HARICOT penché, verte en haut, jaune, rouge en bas —
     c'est tout ce qui la sépare d'une orange. Pas de feuille dressée. Les taches de
     couleur sont posées DANS la silhouette, puis le contour repasse par-dessus. */
