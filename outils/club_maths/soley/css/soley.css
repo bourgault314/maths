@@ -366,3 +366,41 @@ body.immersive.horsjeu #fsquit{display:block;}
   /* Chiffres de la plaque-fraction : un cran plus gras (800 → 900), le trait tient
      mieux quand la case ne fait que 31 px. */
   .tneed{font-weight:900;}
+  /* ===== Lot « décors par monde et mouvement » (17/12/2026) =====
+     Animations d'ambiance du plateau (render.js : fondSVG, peaux d'obstacles,
+     balancement des fruits). Règles de l'audit visuel : uniquement transform et
+     opacity, cycles de 3 s ou plus, amplitude faible, au plus 25 éléments animés
+     (budget tenu par redraw). Durées et retards fins sont posés en ligne, par
+     pièce, pour que rien ne batte en mesure. Rien de ce qui se LIT ne bouge. */
+  .anim{animation-timing-function:ease-in-out;animation-iteration-count:infinite;}
+  .a-ondule,.a-respire,.a-fruit,.a-flotte,.a-braise{transform-box:fill-box;transform-origin:50% 50%;}
+  .a-ondule{animation-name:a-ondule;}
+  @keyframes a-ondule{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+  .a-respire{animation-name:a-respire;}
+  @keyframes a-respire{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+  .a-fruit{animation-name:a-fruit;}
+  @keyframes a-fruit{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  .a-flotte{animation-name:a-flotte;}
+  @keyframes a-flotte{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+  .a-lave{animation-name:a-lave;}
+  @keyframes a-lave{0%,100%{opacity:.45}50%{opacity:1}}
+  .a-lueur{animation-name:a-lueur;}
+  @keyframes a-lueur{0%,100%{opacity:.6}50%{opacity:1}}
+  /* braise et bulle : invisibles au repos, elles n'existent qu'en mouvement */
+  .a-braise{opacity:0;animation-name:a-braise;animation-timing-function:ease-out;}
+  @keyframes a-braise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(8px,-78px);opacity:0}}
+  .a-bulle{opacity:0;animation-name:a-bulle;animation-timing-function:ease-in;}
+  @keyframes a-bulle{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-150px);opacity:0}}
+  .a-reflets{animation-name:a-reflets;animation-timing-function:linear;}
+  @keyframes a-reflets{from{transform:translate(0,0)}to{transform:translate(-140px,-160px)}}
+  .a-taches{animation-name:a-taches;}
+  @keyframes a-taches{0%,100%{transform:translate(-18px,-6px)}50%{transform:translate(18px,8px)}}
+  .a-nuage{animation-name:a-nuage;animation-timing-function:linear;}
+  @keyframes a-nuage{from{transform:translateX(var(--de))}to{transform:translateX(var(--a))}}
+  /* Coupées : réglage du jeu (« Animations : non »), préférence du système, et
+     onglet caché. Figées pendant un cours ou un Coup de pouce — on ne fait pas
+     bouger le décor pendant qu'on lit. */
+  .sans-anim .anim{animation:none !important;}
+  @media (prefers-reduced-motion:reduce){ .anim{animation:none !important;} }
+  .onglet-cache .anim,
+  body:has(#coursov.show) .anim,body:has(#hintov.show) .anim{animation-play-state:paused !important;}
