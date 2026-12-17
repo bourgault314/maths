@@ -3,6 +3,7 @@
 function show(id){
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  document.body.classList.toggle('horsjeu',id!=='play');
   window.scrollTo(0,0);
 }
 let curWorld='lagon';
@@ -73,7 +74,7 @@ function renderHome(){
         <span class="wname">${w.label}</span>
         <span class="wsub">${w.blurb}</span>${cond}
         <span class="pal">${w.pal}</span>
-        <span class="wbar"><div style="width:${pct}%"></div></span>
+        <span class="wbar"><span class="wbarfill" style="width:${pct}%"></span></span>
       </span>
       <span class="wcount">${ouvert?`${nd2}/${idxs.length}`:cadenas}</span>
     </button>`;
@@ -148,9 +149,9 @@ function openLevel(i){
     dl.textContent=`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
     dl.style.display='block';
   }else dl.style.display='none';
-  document.getElementById('rotatehint').style.display=
-    (LV[i].cols>=10&&window.innerHeight>window.innerWidth)?'block':'none';
+  majAstuceRotation();
   show('play');
+  tailleBoite();  /* la boîte se mesure une fois l'écran de jeu affiché */
   redraw();
   relayout();
   /* EXPLICATION D'ENTRÉE (lot D, 16/08). Demande de Gwenael sur les portes orientées :
@@ -182,6 +183,62 @@ function renderToolbox(){
     });
     ch.addEventListener('pointerdown',debutTirage);
   });
+  tailleBoite();
+}
+/* L'astuce « Tourne ton téléphone » ne s'affiche que là où elle sert : téléphone
+   en portrait (petit côté < 500 px) et grand plateau (≥ 10 colonnes, des cases
+   de moins de ~38 px). La phrase sur Safari ne vaut que pour l'iPhone. Avant le
+   17/12/2026 elle s'affichait aussi sur Android, sur tablette et sur ordinateur. */
+function majAstuceRotation(){
+  const rh=document.getElementById('rotatehint');
+  const ua=navigator.userAgent;
+  const iphone=/iPhone|iPod/.test(ua);
+  const telephone=Math.min(window.innerWidth,window.innerHeight)<500;
+  const utile=telephone&&LV[cur].cols>=10&&window.innerHeight>window.innerWidth;
+  rh.textContent=iphone
+    ?'Tourne ton téléphone, puis masque la barre d’outils Safari pour agrandir le plateau.'
+    :'Tourne ton téléphone pour agrandir le plateau.';
+  rh.style.display=utile?'block':'none';
+}
+/* Taille des pièces de la boîte : la plus grande qui laisse toute la boîte visible
+   sans défilement (paysage : la colonne de droite ; portrait : l'écran sous le
+   plateau). Entre 58 px (l'ancienne taille, plancher) et 104 px. */
+function tailleBoite(){
+  const tb=document.getElementById('toolbox');
+  const play=document.getElementById('play');
+  if(!tb||!play.classList.contains('active'))return;
+  const n=tb.children.length;if(!n)return;
+  const css=getComputedStyle(tb),px=v=>Number.parseFloat(v)||0;
+  const gap=px(css.columnGap||css.gap)||8;
+  const W=tb.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
+  const land=window.matchMedia('(orientation:landscape)').matches;
+  let H;
+  if(land){
+    const pr=document.getElementById('playright');
+    const prc=getComputedStyle(pr);
+    let autres=0,nb=0;
+    for(const el of pr.children){
+      if(el===tb||el.offsetParent===null)continue;
+      autres+=el.id==='status'?Math.max(36,el.offsetHeight):el.offsetHeight;nb++;
+    }
+    H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
+      -px(css.paddingTop)-px(css.paddingBottom);
+  }else{
+    /* portrait : la place réellement libre sous le plateau (la ligne d'état
+       garde une ligne), et jamais plus de deux rangées de grandes pièces */
+    const haut=tb.getBoundingClientRect().top+window.scrollY;
+    const st=document.getElementById('status');
+    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.min(44,Math.max(22,st?st.offsetHeight:0))-16,
+      2*104*1.12+gap);
+  }
+  /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
+  let s=46;
+  for(let t=104;t>=46;t-=2){
+    const cols=Math.floor((W+gap)/(t+gap));if(cols<1)continue;
+    const rows=Math.ceil(n/cols);
+    if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
+  }
+  tb.style.setProperty('--chip',s+'px');
 }
 
 /* ===== Géométrie du plateau, partagée par le clic ET le glisser ===== */
@@ -365,7 +422,11 @@ document.addEventListener('keydown',ev=>{
 /* Plein écran natif quand le navigateur le permet, aide honnête dans les autres cas. */
 (function(){
   const fsbtn=document.getElementById('fsbtn');
-  const target=document.getElementById('play');
+  /* Toute la PAGE passe en plein écran, pas seulement #play : le point de cours
+     (#coursov) et « D'où vient Solèy ? » vivent hors de #play, et en plein écran
+     d'élément ils restaient invisibles derrière — le cours s'ouvrait sans se voir
+     et le plateau ne répondait plus (retour de classe, 17/12/2026). */
+  const target=document.documentElement;
   const requestFS=target.requestFullscreen||target.webkitRequestFullscreen;
   const exitFS=document.exitFullscreen||document.webkitExitFullscreen;
   const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
@@ -430,6 +491,18 @@ document.addEventListener('keydown',ev=>{
       showHelp();
     }
   });
+  /* Hors du jeu (accueil, liste des niveaux), le plein écran garde un bouton de
+     sortie : depuis que toute la page passe en plein écran (#1486), ⛶ n'existait
+     que dans la barre du jeu (17/12/2026). Créé ici pour laisser soley.html intact. */
+  if(nativeFullscreen){
+    const quit=document.createElement('button');
+    quit.type='button';quit.id='fsquit';quit.className='iconbtn';
+    quit.textContent='✕';quit.title='Quitter le plein écran';
+    quit.setAttribute('aria-label','Quitter le plein écran');
+    quit.addEventListener('click',()=>{if(fullscreenElement())exitFS.call(document).catch(()=>{});});
+    document.body.appendChild(quit);
+  }
+  document.body.classList.toggle('horsjeu',!document.getElementById('play').classList.contains('active'));
   ['fullscreenchange','webkitfullscreenchange'].forEach(name=>document.addEventListener(name,()=>setFullscreenUI(!!fullscreenElement())));
   ['fullscreenerror','webkitfullscreenerror'].forEach(name=>document.addEventListener(name,showHelp));
   document.getElementById('fsclose').addEventListener('click',()=>closeHelp());
@@ -470,7 +543,12 @@ function relayout(){
     const availH=play.clientHeight-px(css.paddingTop)-px(css.paddingBottom);
     const gap=px(css.columnGap||css.gap);
     const ratio=LV[cur].cols/LV[cur].rows;
-    const sidebarMin=Math.min(320,Math.max(220,window.innerWidth*.30));
+    /* téléphone couché (hauteur ≤ 520 px) : la colonne de droite prend un peu plus de
+       largeur, sinon les pièces de la boîte restaient à 58 px pour un plateau dont les
+       cases en font autant ou plus (retour de classe, 17/12/2026). */
+    const phoneLand=window.innerHeight<=520;
+    const sidebarMin=phoneLand?Math.min(360,Math.max(260,window.innerWidth*.37))
+      :Math.min(320,Math.max(220,window.innerWidth*.30));
     const boardW=Math.max(120,Math.min(availH*ratio,availW-sidebarMin-gap));
     const boardH=boardW/ratio;
     pl.style.flexBasis=`${boardW}px`;
@@ -484,13 +562,11 @@ function relayout(){
     pl.insertBefore(dl,bb);
     pl.insertBefore(tb,document.getElementById('rotatehint'));
   }
+  tailleBoite();
 }
 window.addEventListener('resize',()=>{
   relayout();
-  if(document.getElementById('play').classList.contains('active')){
-    document.getElementById('rotatehint').style.display=
-      (LV[cur].cols>=10&&window.innerHeight>window.innerWidth)?'block':'none';
-  }
+  if(document.getElementById('play').classList.contains('active'))majAstuceRotation();
 });
 window.addEventListener('orientationchange',relayout);
 if(window.visualViewport)window.visualViewport.addEventListener('resize',relayout);
