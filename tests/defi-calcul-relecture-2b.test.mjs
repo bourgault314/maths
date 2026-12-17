@@ -141,7 +141,7 @@ test("« Nouveau » : l'image revient pour la première écriture nouvelle, sans
 
 test("au tableau : le plein écran remplit l'écran à toute hauteur ; le dessin grandit dans la place libre (remarques 24, 51)", () => {
   assert.match(CSS, /@media \(min-width: 621px\) and \(min-height: 901px\) \{\n\s+:where\(body\.fullscreen-active\)\.challenge-playing \{ height: 100dvh; overflow: hidden; \}/);
-  assert.match(CSS, /:where\(body\.fullscreen-active\)\.challenge-playing \.shell \{ height: calc\(\(100dvh - var\(--bas-cadre, 0px\)\) \/ var\(--echelle, 1\)\);/);
+  assert.match(CSS, /:where\(body\.fullscreen-active\)\.challenge-playing \.shell \{ height: calc\(\(100dvh - var\(--bas-cadre, 0px\)\) \/ var\(--echelle-vh, var\(--echelle, 1\)\)\);/);
   assert.match(CSS, /body:not\(\.fullscreen-active\)\.challenge-playing \.question\.aide-perles \{ height: min\(76dvh, 860px\); \}/);
   assert.match(PAGE, /\|\| \(pleinEcran && window\.innerWidth > ECHELLE\.telephone\)\);/);
   assert.match(PAGE, /function grandirDessin\(\) \{/);

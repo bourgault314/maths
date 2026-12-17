@@ -77,7 +77,7 @@ test("la carte s'ouvre sur l'étage de « Continuer » tant que l'élève n'a pa
 test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le serveur n'a pas répondu", () => {
   assert.match(CSS, /body:not\(\.ecran-interne\):not\(\.challenge-playing\) \.panel > #ecran-carte \{ width: 100%; \}/);
   assert.ok(!/#intro\b/.test(CSS), "plus de règle de l'ancien accueil");
-  assert.match(CSS, /body:not\(\.ecran-interne\):not\(\.challenge-playing\):not\(\.fullscreen-active\) \.shell,\n  body\.sur-notice:not\(\.fullscreen-active\) \.shell \{ box-sizing: border-box; min-height: calc\(100svh \/ var\(--echelle, 1\)\); \}/);
+  assert.match(CSS, /body:not\(\.ecran-interne\):not\(\.challenge-playing\):not\(\.fullscreen-active\) \.shell,\n  body\.sur-notice:not\(\.fullscreen-active\) \.shell \{ box-sizing: border-box; min-height: calc\(100svh \/ var\(--echelle-vh, var\(--echelle, 1\)\)\); \}/);
   assert.ok(!/sur-parcours/.test(CSS), "plus aucune règle de Mon parcours");
   assert.match(CSS, /body\.accueil-en-attente \.shell \{ visibility: hidden; \}/);
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
