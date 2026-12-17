@@ -126,7 +126,7 @@ test("4. le panneau : « Plus facile » après un « Je tente » raté, avec le 
   // (Lot V1 : sous « Je tente », le compte de l'étoile.)
   // (Lot V2 : pour une base des tables, « J'apprends » ouvre Défi tables — apprendsDe.)
   assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));'), "les deux, toujours");
-  assert.ok(panneau.includes('const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
+  assert.ok(panneau.includes('const rangee = choixPanneau([["Revoir", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
   assert.ok(panneau.includes('rangee.classList.add("ck-facile");'));
   assert.ok(!panneau.includes("Tu pourras retenter demain"));
   const ouvrir = corps("ouvrirPlusFacile");
@@ -212,9 +212,9 @@ test("8. l'écran « Ceinture … ! » : sans « … s'ouvre » ; « Tu as fini 
 test("9. « Comment ça marche ? » : le texte choisi le 27/11 (planche P1-9 A)", () => {
   const notice = plat(PAGE.slice(PAGE.indexOf('<div class="notice">'), PAGE.indexOf("</div>", PAGE.indexOf('<div class="notice">'))).replace(/<\/?span[^>]*>/g, "")); // (lot 5e-A2 : la phrase des ceintures dans sa case)
   for (const phrase of [
-    "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.",
+    "« Continuer » me dit quoi faire ; si c’est trop dur, il me propose une étoile à revoir. Je peux refaire une séance si je veux.",
     "Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup : dans une semaine. Sinon, demain : 3 calculs, un faux permis. Ensuite, dans 3 jours, 7 jours… : un calcul, et s’il est faux, un autre du même genre. Deux faux : l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir : ils ne font pas monter l’étoile.",
-    "6 calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou essayer plus facile.",
+    "6 calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10 calculs. Raté ? Je peux retenter, apprendre, ou revoir l’étoile qui prépare.",
     // (Lot « parcours d'une étoile » : J'apprends par cas, l'étoile à « Je tente ».)
     "On me montre, puis j’essaie chaque cas seul ; « Montre-moi » me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à « Je tente ». Ici, se tromper ne compte pas.",
     "Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux."

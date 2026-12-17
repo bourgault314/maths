@@ -216,7 +216,7 @@ async function cas(n, f) {
 }
 
 (async () => {
-  assert.ok(PLUS_FACILE, "une étoile qui propose « Plus facile »");
+  assert.ok(PLUS_FACILE, "une étoile qui propose « Revoir »");
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ["--no-sandbox"]} : {});
@@ -287,12 +287,12 @@ async function cas(n, f) {
       assert.doesNotMatch(panneau, /Tu as déjà tenté|retenter demain/);
       assert.ok(panneau.includes("Je tente 6 calculs · 5 justes pour gagner") /* (lot V1 : jusqu’au bout) */, panneau);
       assert.ok(panneau.includes("J’apprends On te montre, puis tu essaies chaque cas."));
-      assert.ok(panneau.includes(`Plus facile ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
+      assert.ok(panneau.includes(`Revoir ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
       const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => b.textContent.trim())));
-      assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Plus facile"]], "« Plus facile » sur sa rangée, sous les deux boutons");
+      assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Revoir"]], "« Revoir » sur sa rangée, sous les deux boutons");
       await tient(s.page, largeur, hauteur, "panneau « Plus facile »");
       await photo(s.page, `${f}-05-panneau-plus-facile`);
-      await s.page.click("#panneau-corps button:has-text('Plus facile')");
+      await s.page.click("#panneau-corps button:has-text('Revoir')");
       await pause(s.page, 500);
       assert.deepEqual(await T(s.page, "panneau"), {module: PLUS_FACILE.facile.module, niveau: PLUS_FACILE.facile.niveau}, "il ouvre le panneau de l'étoile plus facile");
       await photo(s.page, `${f}-06-panneau-de-la-plus-facile`);
@@ -443,9 +443,9 @@ async function cas(n, f) {
       await s.page.click("#acc-notice-bouton");
       await pause(s.page, 300);
       const t = await texte(s.page, "#notice");
-      assert.match(t, /si c’est trop dur, il me propose plus facile\./);
+      assert.match(t, /si c’est trop dur, il me propose une étoile à revoir\./);
       assert.match(t, /Gagnée du premier coup : dans une semaine\. Sinon, demain : 3 calculs, un faux permis\. Ensuite, dans 3 jours, 7 jours…/ /* (lot « parcours d’une étoile ») */);
-      assert.match(t, /Raté \? Je peux retenter, apprendre, ou essayer plus facile\./); // (lot correctif 28-11)
+      assert.match(t, /Raté \? Je peux retenter, apprendre, ou revoir l’étoile qui prépare\./); // (lot correctif 28-11)
       assert.match(t, /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
       assert.doesNotMatch(t, /Tente toute|s’ouvre/);
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");
