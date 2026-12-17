@@ -8323,9 +8323,67 @@
     if (bloc.cercle) return t3pCercle(o, bloc.cercle);
     return {w: 0, h: 0, draw: () => ""};
   }
+  // (Lot « petits textes », 17/12/2026 : au téléphone, une longue phrase
+  // élargissait toute la pile — « Le coefficient directeur, la pente : ce
+  // qui monte ÷ ce qui avance. » faisait 700 de large, et le repère, les
+  // nombres, tout rapetissait à 4-6 px. Une phrase plus large que les
+  // dessins de la pile (380 au moins) passe à la ligne entre deux mots,
+  // jamais au milieu d'un « ? » ni d'un exposant.)
+  const T3P_LARGEUR_PHRASE = 380;
+  function t3pCouper(o, l, largeurMax) {
+    if (!l.ligne || l.frac || l.apparait !== undefined || l.cache !== undefined) return null;
+    const ton = t3pTon(l.ton);
+    const morceaux = t3pAvecLoupe(l);
+    if (t3pLargeur(morceaux, ton.taille) + 16 <= largeurMax) return null;
+    const texte = morceaux.map(m => m.t).join("");
+    if (!morceaux.some(m => m.cache !== undefined || m.exp) && /\d\/\d/.test(texte)) return null;
+    // Les mots : un morceau simple se coupe à ses espaces ; un « ? », un
+    // exposant reste entier, collé au mot d'avant.
+    const mots = [];
+    morceaux.forEach((m, source) => {
+      const simple = m.cache === undefined && !m.exp && m.vu === undefined;
+      const bouts = simple ? String(m.t).split(/(?<= )/) : [String(m.t)];
+      bouts.forEach((b, k) => {
+        const mot = Object.assign({}, m, {t: b, source});
+        // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
+        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
+        else mots.push([mot]);
+      });
+    });
+    const lignes = [[]];
+    mots.forEach(mot => {
+      const essai = [...lignes[lignes.length - 1], ...mot];
+      if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
+      else lignes[lignes.length - 1] = essai;
+    });
+    if (lignes.length < 2) return null;
+    // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
+    // (Les mots d'un même morceau se recollent : un texte par morceau,
+    // comme avant la coupure.)
+    const recolle = ligne => ligne.reduce((acc, m) => {
+      const d = acc[acc.length - 1];
+      if (d && d.source === m.source) acc[acc.length - 1] = Object.assign({}, d, {t: d.t + m.t});
+      else acc.push(m);
+      return acc;
+    }, []).map(m => { const c = Object.assign({}, m); delete c.source; return c; });
+    const parts = lignes.map(recolle).map(ligne => {
+      const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
+      return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
+    });
+    return {w: Math.max(...parts.map(b => b.w)), h: parts.reduce((a, b) => a + b.h, 0), draw: (cx, y) => {
+      let yy = y;
+      return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
+    }};
+  }
   function t3Pile(o) {
-    const blocs = o.blocs.map(b => t3pBloc(o, b));
-    const W = Math.ceil(Math.max(300, ...blocs.map(b => b.w)));
+    const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
+    const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
+    let coupe = false;
+    const blocs = o.blocs.map((b, k) => dessins[k] || (b.ligne && (() => { const c = t3pCouper(o, b, largeurMax); if (c) coupe = true; return c; })()) || t3pBloc(o, b));
+    // (Une pile coupée garde la largeur de coupe : la même à chaque étape de
+    // « J'écris », quoi que montrent ses « ? ».)
+    const W = Math.ceil(Math.max(300, coupe ? largeurMax : 0, ...blocs.map(b => b.w)));
     let y = 6;
     let s = "";
     blocs.forEach(b => { s += b.draw(W / 2, y); y += b.h; });

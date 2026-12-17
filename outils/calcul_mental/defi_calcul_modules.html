@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-12">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-13">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-12"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-12"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-12"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-12"></script>
+  <script src="./defi_calcul_core.js?v=20261217-13"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-13"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-13"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-13"></script>
   <script>
     (() => {
       "use strict";
@@ -1688,6 +1688,120 @@
         essai.remove();
         if (hauteur > window.innerHeight * .375) document.documentElement.style.setProperty("--echelle-vh", "1");
       } catch (_) {}
+      // (Lot « petits textes », 17/12/2026, vérification des écrans du
+      // 16/12 : au téléphone, un dessin rapetisse pour tenir dans la place,
+      // et ses textes avec — 266 étoiles avaient un texte de dessin sous
+      // 11 px. Un texte de dessin trop petit grandit jusqu'à 11 px à l'écran
+      // (une fois et demie sa taille au plus), seulement s'il ne touche
+      // aucun autre texte qu'il ne touchait pas déjà, reste dans son dessin
+      // et dans la case (ou le rond) qui l'entoure ; sinon il garde sa
+      // taille. Le dessin, lui, ne change pas de taille : rien ne bouge
+      // autour.)
+      const PLANCHER_TEXTE = Object.freeze({px: 11.3, grandit: 1.5});
+      function plancherDessin(svg) {
+        const textes = [...svg.querySelectorAll("text")].filter(t => t.textContent.trim() && t.getClientRects().length);
+        if (!textes.length) return;
+        textes.forEach(t => { t.style.removeProperty("font-size"); });
+        svg.querySelectorAll("[data-plancher]").forEach(e => {
+          JSON.parse(e.dataset.plancher).forEach(([a, v]) => (v === null ? e.removeAttribute(a) : e.setAttribute(a, v)));
+          delete e.dataset.plancher;
+        });
+        const cadre = svg.getBoundingClientRect();
+        if (!cadre.width) return;
+        const infos = textes.map(t => {
+          const m = t.getScreenCTM && t.getScreenCTM();
+          const r = t.getBoundingClientRect();
+          const ancre = window.getComputedStyle(t).textAnchor;
+          return {t, k: m ? Math.hypot(m.a, m.b) : 0, fs: parseFloat(window.getComputedStyle(t).fontSize) || 0,
+            r: {l: r.left, r: r.right, h: r.top, b: r.bottom}, ancre, f: 1};
+        });
+        // (« Près » : moins de 2 px entre les deux boîtes.)
+        const pres = (a, b) => a.l < b.r + 2 && b.l < a.r + 2 && a.h < b.b + 2 && b.h < a.b + 2;
+        const dans = (a, c, g) => a.l >= c.l - g && a.r <= c.r + g && a.h >= c.h - g && a.b <= c.b + g;
+        const avant = infos.map(i => i.r);
+        // Un texte posé dans une case, une bulle ou un rond y reste.
+        // Une case qui ne tient que ce texte grandit avec lui, si elle ne
+        // s'approche de rien de nouveau.
+        const formes = [...svg.querySelectorAll("rect, circle, ellipse")].map(e => ({e, r: e.getBoundingClientRect()}))
+          .filter(o => o.r.width && o.r.height && o.r.width < cadre.width * .9)
+          .map(o => ({e: o.e, l: o.r.left, r: o.r.right, h: o.r.top, b: o.r.bottom}));
+        const coupe = (a, b) => a.l < b.r && b.l < a.r && a.h < b.b && b.h < a.b;
+        infos.forEach(i => {
+          const autour = formes.filter(c => dans(i.r, c, .5));
+          i.case = autour.length ? autour.reduce((a, c) => ((c.r - c.l) * (c.b - c.h) < (a.r - a.l) * (a.b - a.h) ? c : a)) : null;
+          i.seule = !!i.case && infos.filter(j => dans(j.r, i.case, .5)).length === 1;
+          // (Sa marge dans la case : au moins 1 px une fois grandi.)
+          i.marge = i.case ? Math.max(0, Math.min(i.r.l - i.case.l, i.case.r - i.r.r, i.r.h - i.case.h, i.case.b - i.r.b)) : 0;
+        });
+        // La boîte d'un texte grandi de f : sa ligne de base et son ancre
+        // restent à leur place.
+        const grandie = (i, f) => {
+          const w = (i.r.r - i.r.l) * f, hh = (i.r.b - i.r.h) * f;
+          const x = i.ancre === "middle" ? (i.r.l + i.r.r) / 2 - w / 2 : i.ancre === "end" ? i.r.r - w : i.r.l;
+          const base = i.r.h + (i.r.b - i.r.h) * .8;
+          return {l: x, r: x + w, h: base - hh * .8, b: base + hh * .2};
+        };
+        infos.forEach((i, n) => {
+          if (!i.k || !i.fs || i.fs * i.k >= 11) return;
+          const voulu = Math.min(PLANCHER_TEXTE.px / (i.fs * i.k), PLANCHER_TEXTE.grandit);
+          for (let f = voulu; f > 1.02; f -= .05) {
+            const b = grandie(i, f);
+            if (b.l < cadre.left - 1 || b.r > cadre.right + 1 || b.h < cadre.top - 1 || b.b > cadre.bottom + 1) continue;
+            const g = Math.min(1, i.marge);
+            let agrandie = null;
+            if (i.case && !dans(b, i.case, -g)) {
+              if (!i.seule) continue;
+              const c = i.case;
+              const nc = {l: Math.min(c.l, b.l - g), r: Math.max(c.r, b.r + g), h: Math.min(c.h, b.h - g), b: Math.max(c.b, b.b + g)};
+              if (!dans(nc, {l: cadre.left, r: cadre.right, h: cadre.top, b: cadre.bottom}, 1)) continue;
+              if (infos.some((j, m) => m !== n && pres(nc, j.r) && !pres(c, avant[m]))) continue;
+              if (formes.some(o => o !== c && !dans(c, o, .5) && coupe(nc, o) && !coupe(c, o))) continue;
+              agrandie = nc;
+            }
+            if (infos.some((j, m) => m !== n && pres(b, j.r) && !pres(avant[n], avant[m]))) continue;
+            i.f = f;
+            i.r = b;
+            if (agrandie) { grandirCase(i.case, agrandie); i.case = Object.assign(i.case, agrandie); }
+            break;
+          }
+        });
+        infos.forEach(i => { if (i.f > 1) i.t.style.fontSize = `${(i.fs * i.f).toFixed(2)}px`; });
+      }
+      // (La case garde son centre de gravité visuel : chaque côté recule de
+      // ce qu'il faut, en unités du dessin.)
+      function grandirCase(c, nc) {
+        const e = c.e;
+        const m = e.getScreenCTM && e.getScreenCTM();
+        const k = m ? Math.hypot(m.a, m.b) : 0;
+        if (!k) return;
+        const garder = noms => { e.dataset.plancher = JSON.stringify(noms.map(a => [a, e.getAttribute(a)])); };
+        const lu = a => parseFloat(e.getAttribute(a)) || 0;
+        const dl = (c.l - nc.l) / k, dr = (nc.r - c.r) / k, dh = (c.h - nc.h) / k, db = (nc.b - c.b) / k;
+        if (e.tagName.toLowerCase() === "rect") {
+          garder(["x", "y", "width", "height"]);
+          e.setAttribute("x", lu("x") - dl);
+          e.setAttribute("y", lu("y") - dh);
+          e.setAttribute("width", lu("width") + dl + dr);
+          e.setAttribute("height", lu("height") + dh + db);
+        } else if (e.tagName.toLowerCase() === "circle") {
+          garder(["r"]);
+          e.setAttribute("r", lu("r") + Math.max(dl, dr, dh, db));
+        } else {
+          garder(["rx", "ry"]);
+          e.setAttribute("rx", lu("rx") + Math.max(dl, dr));
+          e.setAttribute("ry", lu("ry") + Math.max(dh, db));
+        }
+      }
+      function plancherTextes() {
+        document.querySelectorAll(".dc-aide svg").forEach(svg => { if (svg.getClientRects().length) plancherDessin(svg); });
+      }
+      let plancherPrevu = false;
+      function prevoirPlancher() {
+        if (plancherPrevu) return;
+        plancherPrevu = true;
+        window.requestAnimationFrame(() => { plancherPrevu = false; plancherTextes(); });
+      }
+      if (window.MutationObserver) new MutationObserver(prevoirPlancher).observe(document.body, {childList: true, subtree: true});
       const ECHELLE = Object.freeze({largeurMin: 1024, min: 0.8, max: 1.6, maxPerles: 1.2, maxGlisse: 1.6, largeurColonne: 850, largeurBase: 1280, basCadre: 12, telephone: 620, minTelephone: 0.85, imageTelephone: 56, secours: 0.7});
       // Téléphone : l'image (la droite, les barres, le tableau) rapetisse pour
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
@@ -1851,6 +1965,7 @@
         ajusterCalcul();
         grandirDessin();
         alignerPaveAToi();
+        plancherTextes();
         if (window.scrollY !== defilement) window.scrollTo(0, defilement);
       }
 

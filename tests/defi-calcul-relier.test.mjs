@@ -59,7 +59,14 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
     const solution = AIDES.dessinerImage(ecris.solution.image);
-    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" || /^(S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : la ligne d'en-tête, en vert) */ ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
+    // (Lot « petits textes » : une phrase d'en-tête trop longue se coupe en
+    // plusieurs lignes vertes, déjà là au premier dessin — pas une réponse.)
+    const enTeteCoupee = (premier, fin) => {
+      const toutVert = new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g");
+      const lignes = premier.match(toutVert) || [];
+      return lignes.length > 1 ? (fin.match(toutVert) || []).filter(t => lignes.includes(t)).reduce((n, t) => n + vertsDe(t), 0) : 0;
+    };
+    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" || /^(S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : la ligne d'en-tête, en vert) */ ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : enTeteCoupee(svgs[0], solution)) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
     assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} : le dessin se remplit`);
   });
 });
