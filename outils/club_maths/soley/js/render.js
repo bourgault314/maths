@@ -536,20 +536,45 @@ function gateSVG(g){
    mêmes clés de type, même signature `(hit)` : moteur, compteurs et atelier
    n'ont rien à savoir. Tout tient entre -40 et +36, pour le compteur réduit. */
 const CONTOUR='#3a1d12';
-/* contour BOSSELÉ du grain de letchi : un cercle à n bosses (la peau à tubercules
-   est ce qui le sépare d'une cerise ou d'une fraise) */
-function bosseLetchi(r,n){
-  let d='';
-  for(let k=0;k<n;k++){
-    const a=2*Math.PI*k/n,b=a+Math.PI/n,a2=a+2*Math.PI/n,f=v=>v.toFixed(1);
+/* LETCHI DE LA RÉUNION (d'après les photos de l'office de tourisme, 17/12/2026) :
+   une boule ronde rose-rouge couverte de petites bosses RONDES serrées (un grain
+   fin, pas de pics), contour à peine bosselé, longues feuilles pointues vernies. */
+function letchiRond(r,sombre){
+  const f=v=>v.toFixed(1);
+  const n=24;let d='';
+  for(let k=0;k<n;k++){const a=2*Math.PI*k/n,b=a+Math.PI/n,a2=a+2*Math.PI/n;
     if(!k)d+=`M${f(Math.cos(a)*r)} ${f(Math.sin(a)*r)}`;
-    d+=` Q${f(Math.cos(b)*(r+3.2))} ${f(Math.sin(b)*(r+3.2))} ${f(Math.cos(a2)*r)} ${f(Math.sin(a2)*r)}`;
-  }
-  return d+'Z';
+    d+=` Q${f(Math.cos(b)*(r+1.6))} ${f(Math.sin(b)*(r+1.6))} ${f(Math.cos(a2)*r)} ${f(Math.sin(a2)*r)}`;}
+  d+='Z';
+  /* petites bosses : réseau hexagonal, un seul chemin */
+  const pas=r/3.6, rb=pas*0.42;let bos='';
+  for(let j=-4;j<=4;j++)for(let i=-5;i<=5;i++){
+    const h=Math.sin(i*12.9898+j*78.233)*43758.5453, q=h-Math.floor(h);
+    const x=(i+(j%2?0.5:0))*pas+(q-.5)*pas*.25, y=j*pas*0.87+(((q*7)%1)-.5)*pas*.25;
+    if(Math.hypot(x,y)>r-rb-0.8)continue;
+    const rr=rb*(0.8+q*0.4);bos+=`M${f(x-rr)} ${f(y)} a${f(rr)} ${f(rr)} 0 1 0 ${f(2*rr)} 0 a${f(rr)} ${f(rr)} 0 1 0 ${f(-2*rr)} 0`;}
+  const base=sombre?'#b02443':'#c92e4e', bosse=sombre?'#dd4a68':'#f0607c';
+  return `<path d="${d}" fill="${base}" stroke="${CONTOUR}" stroke-width="2.6" stroke-linejoin="round"/>`+
+    `<path d="${bos}" fill="${bosse}"/>`+
+    `<path d="M${f(r*.05)} ${f(r*.95)} C${f(r*.7)} ${f(r*.75)} ${f(r*.98)} ${f(r*.2)} ${f(r*.9)} ${f(-r*.25)} C${f(r*.75)} ${f(r*.35)} ${f(r*.4)} ${f(r*.7)} ${f(-r*.25)} ${f(r*.88)}Z" fill="#7a0f24" opacity=".45"/>`+
+    `<path d="M${f(-r*.62)} ${f(-r*.15)} Q${f(-r*.55)} ${f(-r*.62)} ${f(-r*.12)} ${f(-r*.72)}" fill="none" stroke="#ffd6dc" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
 }
-const GRAIN_LETCHI=`<path d="${bosseLetchi(11.5,11)}" fill="#e0344a" stroke="${CONTOUR}" stroke-width="2.8" stroke-linejoin="round"/>`+
-  `<path d="M-1 3 a8 8 0 0 0 9 -7 a10.5 10.5 0 0 1 -9 11 z" fill="#a3182f" opacity=".55"/>`+
-  `<path d="M-7 -3 Q-6 -8 -2 -9" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`;
+/* une foliole de letchi : longue, étroite, pointue, vernie, nervure claire ; les
+   fruits pendent au bout de fines tiges orangées ramifiées (photo de Saint-Benoît) */
+function feuilleLetchi(x,y,ang,l,w,coul){
+  const f=v=>v.toFixed(1);
+  return `<g transform="translate(${x},${y}) rotate(${ang})"><path d="M0 0 C${f(l*.3)} ${f(-w)} ${f(l*.7)} ${f(-w*.8)} ${l} 0 C${f(l*.7)} ${f(w*.8)} ${f(l*.3)} ${f(w)} 0 0Z" fill="${coul}" stroke="${CONTOUR}" stroke-width="2" stroke-linejoin="round"/>`+
+    `<path d="M1 0 L${f(l-3)} 0" stroke="#d4f0a8" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></g>`;
+}
+/* une goyave : boule lisse et brillante, le CALICE séché en rosette brune au bout */
+function goyave(cx,cy,r,coul){
+  const k=r/15;
+  return `<g transform="translate(${cx},${cy}) scale(${k})">`+
+    `<path d="M0 -15 C11 -15 16 -7 16 2 C16 12 9 18 0 18 C-9 18 -16 12 -16 2 C-16 -7 -11 -15 0 -15Z" fill="${coul}" stroke="${CONTOUR}" stroke-width="${(3/k).toFixed(1)}"/>`+
+    `<path d="M5 14 C11 11 14 5 14 -1 C10 6 6 10 -2 13Z" fill="#5a0a22" opacity=".5"/>`+
+    `<g transform="translate(0,13)"><path d="M0 -5 C2.5 -5 3 -3 5 -2.5 C6.5 -0.5 5 1.5 4 3 C3 5 1 5 0 4.5 C-1 5 -3 5 -4 3 C-5 1.5 -6.5 -0.5 -5 -2.5 C-3 -3 -2.5 -5 0 -5Z" fill="#5a3a1e" stroke="${CONTOUR}" stroke-width="1.6" stroke-linejoin="round"/><circle r="1.8" fill="#2a1a0c"/></g>`+
+    `<ellipse cx="-6" cy="-6" rx="3.6" ry="5.4" transform="rotate(25 -6 -6)" fill="#fff" opacity=".85"/></g>`;
+}
 /* écailles de l'ananas : deux familles de diagonales, coupées au bord du fruit
    (calcul fait une fois ici, sans clipPath — même raison que pour les dégradés) */
 const ECAILLES_ANANAS=(()=>{
@@ -565,14 +590,18 @@ const ECAILLES_ANANAS=(()=>{
 })();
 const cueilli=r=>`<circle r="${r}" fill="none" stroke="#ffc94d" stroke-width="4" opacity=".85"/>`;
 const FRUITS={
- /* LETCHI : grappe SERRÉE de trois grains bosselés et une feuille — sans longues
-    queues (sinon : des cerises). */
- letchi:hit=>`
-    ${hit?cueilli(38):''}
-    <path d="M0 -34 Q2 -26 0 -16" fill="none" stroke="${CONTOUR}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M0 -34 C-12 -42 -26 -38 -30 -30 C-18 -28 -8 -30 0 -34Z" fill="#3f9a45" stroke="${CONTOUR}" stroke-width="2.4" stroke-linejoin="round"/>
-    <g transform="translate(-11,-4)">${GRAIN_LETCHI}</g><g transform="translate(11,-4)">${GRAIN_LETCHI}</g>
-    <g transform="translate(0,13)">${GRAIN_LETCHI}</g>`,
+ /* LETCHI (17/12/2026, retour de Gwenael : « chez nous il n'a pas de petits pics »,
+    puis « que des letchis fermés »). Deux letchis péi l'un derrière l'autre, d'après
+    les photos de La Réunion : ronds, rose-rouge, grain fin de petites bosses rondes,
+    longues feuilles pointues. */
+ letchi:hit=>`${hit?cueilli(38):''}<g transform="translate(0,6)">
+   ${feuilleLetchi(-4,-30,-160,30,8,'#5aa83a')}
+   ${feuilleLetchi(-4,-30,-135,22,7,'#7cc04a')}
+   ${feuilleLetchi(4,-32,-20,30,8,'#4f9a35')}
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="${CONTOUR}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="#b5703a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <g transform="translate(11,-3) scale(1,1.07)">${letchiRond(13.5,true)}</g>
+   <g transform="translate(-6,10) scale(1,1.07)">${letchiRond(16.5,false)}</g></g>`,
  /* MANGUE JOSÉ : la forme de HARICOT penché, verte en haut, jaune, rouge en bas —
     c'est tout ce qui la sépare d'une orange. Pas de feuille dressée. Les taches de
     couleur sont posées DANS la silhouette, puis le contour repasse par-dessus. */
@@ -585,20 +614,17 @@ const FRUITS={
     <path d="M-12 18 C-4 26 6 26 12 22 C18 17 20 10 18 4 C12 12 2 18 -12 18Z" fill="#ef5a35"/>
     <path d="M2 -24 C-16 -26 -26 -8 -22 8 C-18 24 -2 30 10 24 C22 18 22 6 14 -2 C8 -8 14 -20 2 -24Z" fill="none" stroke="${CONTOUR}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M-14 -4 C-14 -12 -9 -16 -4 -17" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" opacity=".9"/>`,
- /* GOYAVIER — le fruit de LA FORÊT (choix de Gwenael, 16/08 : « des ananas dans la
-    forêt, ce n'est pas cohérent »). Une seule boule grenat pendue à un rameau à
-    feuilles OPPOSÉES, avec la COURONNE du calice dessous : la signature des
-    goyaves, qui le sépare enfin du letchi. */
+ /* GOYAVIER — le fruit de LA FORÊT (choix de Gwenael, 16/08). Revu le 17/12/2026 :
+    deux petites goyaves lisses et brillantes, le CALICE séché en rosette brune posée
+    à plat au bout (plus de couronne à pointes), feuilles opposées épaisses. */
  goyavier:hit=>`
     ${hit?cueilli(36):''}
-    <path d="M-28 -22 Q0 -30 28 -22" fill="none" stroke="${CONTOUR}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M-28 -22 Q0 -30 28 -22" fill="none" stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M-12 -26 C-18 -38 -30 -36 -32 -28 C-24 -26 -18 -25 -12 -26Z M12 -26 C18 -38 30 -36 32 -28 C24 -26 18 -25 12 -26Z" fill="#3f9a45" stroke="${CONTOUR}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M0 -26 L0 -16" stroke="${CONTOUR}" stroke-width="3.4"/>
-    <path d="M0 -17 C14 -17 20 -6 19 4 C18 16 10 21 0 21 C-10 21 -18 16 -19 4 C-20 -6 -14 -17 0 -17Z" fill="#9c1f43" stroke="${CONTOUR}" stroke-width="3"/>
-    <path d="M4 17 C12 15 16 8 16 0 C12 8 8 12 0 14Z" fill="#5e0e28" opacity=".6"/>
-    <path d="M-8 19 L-5 26 L-2 21 L0 27 L2 21 L5 26 L8 19Z" fill="#4a0b1d" stroke="${CONTOUR}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M-11 -4 Q-10 -11 -4 -12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`,
+    <path d="M0 -34 L0 -22 M0 -24 L-10 -14 M0 -24 L9 -10" fill="none" stroke="${CONTOUR}" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M0 -34 L0 -22 M0 -24 L-10 -14 M0 -24 L9 -10" fill="none" stroke="#8a6238" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-1 -30 C-8 -40 -24 -40 -30 -32 C-22 -25 -8 -25 -1 -30Z M1 -30 C8 -40 24 -40 30 -32 C22 -25 8 -25 1 -30Z" fill="#2f7d3a" stroke="${CONTOUR}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M-26 -32 Q-14 -33 -3 -30 M26 -32 Q14 -33 3 -30" fill="none" stroke="#8fd08a" stroke-width="1.4" stroke-linecap="round"/>
+    ${goyave(11,0,12,'#8e1b3f')}
+    ${goyave(-8,4,15,'#b0213e')}`,
  /* ANANAS VICTORIA : petit fruit trapu, COURONNE large et verte presque aussi haute
     que le corps, écailles en traits épais. */
  ananas:hit=>`
