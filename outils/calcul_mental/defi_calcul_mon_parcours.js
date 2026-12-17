@@ -478,7 +478,18 @@
   // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le serveur,
   // déposé avant la page, garde « version_min » 28), et sa case de
   // l'appareil garde sa clé (CLE_STOCKAGE_28).
-  const VERSION = 29;
+  // Lot « le carnet de l'année » (17/12/2026 ; lot 2 du suivi sur l'année,
+  // proposition validée par Gwenaël le 15/12) : version 30. Une liste de
+  // plus, `carnet` (voir « le carnet de l'année ») : pour chaque jour de
+  // travail, ses minutes, ses calculs du jour faits et justes — 300 jours,
+  // une année scolaire, quand les séances n'en gardent que 60. Une
+  // progression de version 29 (ou plus ancienne) se relit SANS RIEN PERDRE :
+  // son carnet se remplit aussitôt de ses 60 séances et de ses jours. Une
+  // page de version 29 restée ouverte jetterait le carnet : dès qu'une copie
+  // de version 30 existe, elle ne la lit ni ne la remplace (« Page
+  // ancienne » ; le serveur, déposé avant la page, garde « version_min »
+  // 29), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_29).
+  const VERSION = 30;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -499,11 +510,13 @@
   const VERSION_27 = 27;
   const VERSION_28 = 28;
   const VERSION_29 = 29;
+  // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
+  const VERSION_CARNET = 30;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -535,7 +548,10 @@
   // clé ; celle de la version 27 garde sa clé, CLE_STOCKAGE_27.)
   // (Lot « les mots des programmes » : la version 29 change de clé ; celle
   // de la version 28 garde sa clé, CLE_STOCKAGE_28.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-29";
+  // (Lot « le carnet de l'année » : la version 30 change de clé ; celle de
+  // la version 29 garde sa clé, CLE_STOCKAGE_29.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-30";
+  const CLE_STOCKAGE_29 = "mathsgo-defi-calcul-progression-29";
   const CLE_STOCKAGE_28 = "mathsgo-defi-calcul-progression-28";
   const CLE_STOCKAGE_27 = "mathsgo-defi-calcul-progression-27";
   const CLE_STOCKAGE_26 = "mathsgo-defi-calcul-progression-26";
@@ -548,7 +564,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1008,6 +1024,11 @@
     // qui valident le jour vert de Mon espace et de la fiche du professeur
     // (resumeSuivi) ; gardés 60 jours, comme les séances (avant : 14).
     jours: Object.freeze({garder: 60}),
+    // Lot « le carnet de l'année » (17/12/2026) : un jour de travail par
+    // rangée, 300 jours (une année scolaire, vacances comprises, même en
+    // venant tous les jours). Ses minutes (999 au plus) et ses calculs du
+    // jour (9 999 au plus) : la somme de ses séances.
+    carnet: Object.freeze({garder: 300, minutes: 999, calculs: 9999}),
     compteur: 9999,
     causes: 12,
     // Les ceintures : une par étage, dans l'ordre. Celle de l'étage en cours
@@ -1582,7 +1603,9 @@
       // Lot V3 : les calculs ratés (voir plus bas, « les calculs ratés »).
       rates: [],
       // Lot « journal des étoiles » (version 25).
-      gestes: []
+      gestes: [],
+      // Lot « le carnet de l'année » (version 30).
+      carnet: []
     };
   }
 
@@ -2134,6 +2157,10 @@
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
     // Lot « journal des étoiles » (version 25) : une copie d'avant n'en a pas.
     parcours.gestes = lue >= VERSION_GESTES ? normaliserGestes(brut.gestes) : [];
+    // Lot « le carnet de l'année » (version 30) : le carnet lu, puis complété
+    // par les séances et les jours que la copie garde (une copie d'avant
+    // n'a que ceux-là : son carnet en sort tout rempli).
+    parcours.carnet = completerCarnet(parcours, lue >= VERSION_CARNET ? brut.carnet : []);
     return parcours;
   }
 
@@ -2156,7 +2183,8 @@
   // « Effacer mon historique » se montre, et la reprise du suivi l'envoie.
   function estVide(parcours) {
     return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length
-      && !(Array.isArray(parcours.rates) && parcours.rates.length) && !(Array.isArray(parcours.gestes) && parcours.gestes.length);
+      && !(Array.isArray(parcours.rates) && parcours.rates.length) && !(Array.isArray(parcours.gestes) && parcours.gestes.length)
+      && !(Array.isArray(parcours.carnet) && parcours.carnet.length);
   }
 
   // La ligne d'un module, pour la LIRE (ligneAChanger pour l'écrire). Un
@@ -4590,6 +4618,8 @@
         // (Lot « journal des étoiles » : les gestes aussi, d'une case de la
         // même version.)
         if (versionDe(lu) >= VERSION) propre.gestes = fusionnerGestes(propre.gestes, lu.gestes);
+        // (Lot « le carnet de l'année » : le carnet aussi.)
+        if (versionDe(lu) >= VERSION_CARNET) propre.carnet = fusionnerCarnets(propre.carnet, lu.carnet);
       }
       stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
       return true;
@@ -5290,6 +5320,9 @@
     // Lot « journal des étoiles » : les gestes des deux côtés, jour par jour,
     // chacun autant de fois que du côté qui en a le plus.
     fusion.gestes = fusionnerGestes(a.gestes, b.gestes);
+    // Lot « le carnet de l'année » : jour par jour, le plus grand de chaque
+    // nombre (la relecture le complète par les séances réunies).
+    fusion.carnet = fusionnerCarnets(a.carnet, b.carnet);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
     return normaliserParcours(fusion, {aujourdhui});
   }
@@ -5907,6 +5940,108 @@
     return lus;
   }
 
+  // ------------------------------------------------- le carnet de l'année
+  //
+  // Lot « le carnet de l'année » (17/12/2026 ; lot 2 du suivi sur l'année,
+  // proposition validée par Gwenaël le 15/12), version 30. Les séances ne
+  // gardent que les 60 dernières, les jours de travail les 60 derniers :
+  // chez un élève qui vient tous les jours, novembre sortait en janvier. Le
+  // carnet garde, pour chacun des 300 derniers jours de travail, ce que la
+  // fiche du professeur montre d'un jour : ses minutes, ses calculs du jour
+  // faits, et justes. Quatre nombres par jour, à plat, dans l'ordre des
+  // jours : [le numéro du jour + 1 (1 le 01/01/2026, comme RATES.jour, plus
+  // un : une rangée de zéros n'est pas un jour), les minutes (-1 : pas
+  // connues), les calculs, les justes].
+  //
+  // Il ne se note pas : il se RECOPIE. À chaque relecture (normaliserParcours),
+  // chaque jour prend le plus grand de ce qu'il avait et de ce que disent les
+  // séances gardées (la somme des séances finies de ce jour, plus la séance
+  // ouverte si elle a fait quelque chose) ; un jour de `jours` sans séance y
+  // entre sans minutes. Rien ne compte deux fois, rien ne se perd quand une
+  // séance sort des 60 : le jour reste au carnet. Réunir deux carnets : jour
+  // par jour, le plus grand de chaque nombre ; puis les 300 jours les plus
+  // récents (l'oubli par la date seule : le même résultat dans tous les
+  // ordres). Le carnet ne touche pas aux séances (la règle des séances,
+  // mise de côté le 14/12) : deux appareils le même jour, chacun sa séance
+  // que l'autre n'a pas encore vue, comptent pour le plus grand des deux
+  // tant que leurs séances ne sont pas réunies — le prix de la simplicité.
+  const CARNET = Object.freeze({taille: 4, jour: 0, minutes: 1, calculs: 2, justes: 3});
+
+  // Une liste reçue → une Map numéro du jour (+ 1) → [minutes, calculs,
+  // justes]. Une rangée abîmée (un nombre hors bornes, une rangée coupée
+  // en bout de liste) est écartée seule.
+  function lireCarnet(liste, dans = new Map()) {
+    if (!Array.isArray(liste)) return dans;
+    const S = SEUILS.carnet;
+    for (let k = 0; k + CARNET.taille <= liste.length; k += CARNET.taille) {
+      const [jour, minutes, calculs, justes] = liste.slice(k, k + CARNET.taille);
+      const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+      if (!ok(jour, 1, JOURS_MAX + 1) || !ok(minutes, -1, S.minutes) || !ok(calculs, 0, S.calculs) || !ok(justes, 0, S.calculs)) continue;
+      garderAuCarnet(dans, jour, minutes, calculs, justes);
+    }
+    return dans;
+  }
+  function garderAuCarnet(carnet, jour, minutes, calculs, justes) {
+    const avant = carnet.get(jour);
+    carnet.set(jour, avant ? [Math.max(avant[0], minutes), Math.max(avant[1], calculs), Math.max(avant[2], justes)] : [minutes, calculs, justes]);
+  }
+  // La Map → la liste rangée : les 300 jours les plus récents, du plus
+  // ancien au plus récent ; jamais plus de justes que de calculs.
+  function ecrireCarnet(carnet) {
+    const liste = [];
+    [...carnet.keys()].sort((x, y) => x - y).slice(-SEUILS.carnet.garder).forEach(jour => {
+      const [minutes, calculs, justes] = carnet.get(jour);
+      liste.push(jour, minutes, calculs, Math.min(justes, calculs));
+    });
+    return liste;
+  }
+  function normaliserCarnet(liste) {
+    return ecrireCarnet(lireCarnet(liste));
+  }
+  function fusionnerCarnets(a, b) {
+    return ecrireCarnet(lireCarnet(b, lireCarnet(a)));
+  }
+
+  // Le carnet `liste`, complété par ce que `parcours` (normalisé, sauf le
+  // carnet) garde des séances et des jours.
+  function completerCarnet(parcours, liste) {
+    const carnet = lireCarnet(liste);
+    const S = SEUILS.carnet;
+    const duJour = new Map(); // date → {minutes (-1 : aucune connue), calculs, justes}
+    const ajouter = (date, minutes, calculs, justes) => {
+      const d = duJour.get(date) || {minutes: -1, calculs: 0, justes: 0};
+      if (minutes >= 0) d.minutes = Math.max(0, d.minutes) + minutes;
+      if (calculs >= 0) d.calculs += calculs;
+      if (justes >= 0) d.justes += justes;
+      duJour.set(date, d);
+    };
+    const [iCalculs, iJustes, iMinutes] = ["calculs", "justes", "minutes"].map(champ => JOURNAL.indexOf(champ));
+    pairesDe(parcours).forEach(({jour, entree}) => ajouter(jour, entree[iMinutes], entree[iCalculs], entree[iJustes]));
+    // La séance ouverte, si elle a fait quelque chose (ses minutes comme à
+    // sa fermeture, fermer).
+    const ouverte = parcours.seance;
+    if (ouverte.jour && ouverte.p[PLAN.ouverte] === 1 && seanceAFaitQuelqueChose(ouverte)) {
+      const secondes = ouverte.j[EN_COURS.secondes];
+      ajouter(ouverte.jour, secondes ? Math.max(1, Math.min(SEUILS.journal.minutes, Math.round(secondes / 60))) : 0,
+        ouverte.j[EN_COURS.calculs], ouverte.j[EN_COURS.justes]);
+    }
+    parcours.jours.forEach(date => { if (!duJour.has(date)) ajouter(date, -1, 0, 0); });
+    duJour.forEach((d, date) => {
+      const jour = ecartJours(JOUR_ZERO, date) + 1;
+      if (jour < 1 || jour > JOURS_MAX + 1) return;
+      garderAuCarnet(carnet, jour, Math.min(S.minutes, d.minutes), Math.min(S.calculs, d.calculs), Math.min(S.calculs, d.justes));
+    });
+    return ecrireCarnet(carnet);
+  }
+
+  // Le carnet, à lire : {jour, minutes (null : pas connues), calculs,
+  // justes}, du jour le plus ancien au plus récent.
+  function carnetDe(liste) {
+    const lus = [];
+    lireCarnet(liste).forEach(([minutes, calculs, justes], jour) => lus.push({jour: ajouterJours(JOUR_ZERO, jour - 1), minutes: minutes >= 0 ? minutes : null, calculs, justes: Math.min(justes, calculs)}));
+    return lus.sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0)).slice(-SEUILS.carnet.garder);
+  }
+
   // ---------------------------------------------- ce que lit le professeur
   //
   // Lot 2b (31/10/2026) : la page « Ma classe » de suivi.mathsgo.re et la
@@ -6098,7 +6233,11 @@
       // Lot « journal des étoiles » : ce qui est arrivé à chaque étoile, du
       // jour le plus récent au plus ancien (gestesDe). La page ne s'en sert
       // pas encore (lot 2 de la vue prof).
-      gestes: gestesDe(parcours.gestes)
+      gestes: gestesDe(parcours.gestes),
+      // Lot « le carnet de l'année » : ses jours de travail, du plus ancien
+      // au plus récent (300 au plus) — {jour, minutes (null : pas connues),
+      // calculs, justes}.
+      carnet: carnetDe(parcours.carnet)
     };
   }
 
@@ -6271,6 +6410,7 @@
     ETAGES_27,
     VERSION_28,
     VERSION_29,
+    CLE_STOCKAGE_29,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6387,6 +6527,13 @@
     gestesDe,
     normaliserGestes,
     fusionnerGestes,
+    // Lot « le carnet de l'année ».
+    CARNET,
+    VERSION_CARNET,
+    carnetDe,
+    normaliserCarnet,
+    fusionnerCarnets,
+    completerCarnet,
     CLE_SEL,
     ITERATIONS_EMPREINTE,
     LONGUEUR_EMPREINTE,

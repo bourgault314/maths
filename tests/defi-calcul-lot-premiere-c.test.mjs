@@ -74,8 +74,8 @@ test("« La première » : sept lignes, vingt-quatre étoiles ; les sept derniè
   // (Les places du lot A : rien ne bouge dans la progression.)
   assert.deepEqual([P.NIVEAUX.T1, P.NIVEAUX.W1, P.NIVEAUX.P9], [3, 3, 1]);
   assert.ok(CORE.MODULES.every(m => !m.reserve || !["T1", "W1", "P9"].includes(m.id)));
-  assert.equal(P.VERSION, 29);
-  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.VERSION, 30);
+  assert.equal(CORE.VERSION_CARTE, 30);
   // (Fable P21 : « Avec l'angle » attend « Cosinus et sinus remarquables ».)
   assert.equal(CORE.carte().dabord["W1-2"], "T1-2");
 });
@@ -92,8 +92,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a vingt-quatre 
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-9`)));
-  assert.match(page, /defi_calcul\.css\?v=20261217-9/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-10`)));
+  assert.match(page, /defi_calcul\.css\?v=20261217-10/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });

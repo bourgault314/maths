@@ -51,9 +51,11 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // place de plus, neuf mots au journal.
 // Lot « journal des étoiles » (13/12/2026), version 25 : `gestes` (le
 // journal des étoiles) ; 100 calculs ratés.
+// Lot « le carnet de l'année » (17/12/2026), version 30 : `carnet` (un jour
+// de travail par rangée de quatre nombres, 300 jours).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
@@ -103,6 +105,20 @@ export function gestesComplets({pire = false} = {}) {
     G.jour + 322, etoile("A2", 3) + G.tenteRate, etoile("A2", 3) + G.gagneeApprends, etoile("M4", 6) + G.arrete,
     G.jour + 323, etoile("M4", 6) + G.rateRetour, etoile("F8", 1) + G.gagneeTente,
     G.jour + 324, etoile("D16", 1) + G.partie, etoile("D16", 1) + G.regagnee]);
+}
+
+// Lot « le carnet de l'année » : la liste `carnet`. La référence : deux
+// jours d'octobre déjà sortis des séances (le reste se recopie des séances
+// et des jours à la relecture). Le pire cas : 300 jours, les plus lointains
+// (quatre chiffres), les plus grands nombres.
+export function carnetComplet({pire = false} = {}) {
+  const S = PARCOURS.SEUILS.carnet;
+  if (pire) {
+    const brut = [];
+    for (let k = 0; k < S.garder; k += 1) brut.push(7811 - S.garder + 1 + k, S.minutes, S.calculs, S.calculs);
+    return PARCOURS.normaliserCarnet(brut);
+  }
+  return PARCOURS.normaliserCarnet([274, 12, 24, 19, 276, -1, 0, 0]);
 }
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
@@ -233,6 +249,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   p.rates = ratesComplets({pire});
   // Lot « journal des étoiles » : le journal des étoiles.
   p.gestes = gestesComplets({pire});
+  // Lot « le carnet de l'année » : le carnet.
+  p.carnet = carnetComplet({pire});
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 
@@ -271,6 +289,10 @@ export function majorantParChamp() {
   // (Lot « journal des étoiles » : chaque nombre du journal des étoiles à
   // six chiffres — un geste au plus haut que le serveur accepte.)
   p.gestes = Array.from({length: PARCOURS.GESTES.garder}, (_, i) => i % 2 ? 799999 : 907810);
+  // (Lot « le carnet de l'année » : 300 jours, chaque nombre à sa plus
+  // grande largeur — le jour à quatre chiffres, des minutes à trois.)
+  const S2 = PARCOURS.SEUILS.carnet;
+  p.carnet = [].concat(...Array.from({length: S2.garder}, (_, i) => [7811 - i, S2.minutes, S2.calculs, S2.calculs]));
   return p;
 }
 

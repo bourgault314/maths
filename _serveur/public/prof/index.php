@@ -9569,13 +9569,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     });
     const seances = (lu.journal || []).filter(s => s && s.jour && s.jour <= aujourdhui);
     const rates = (lu.rates || []).filter(r => r && r.jour && r.jour <= aujourdhui);
-    const tousLesJours = [...new Set([...seances.map(s => s.jour), ...gestes.map(g => g.jour), ...rates.map(r => r.jour)])].sort().reverse();
+    // Lot « le carnet de l'année » : les minutes et les calculs du jour de
+    // chaque jour de travail, sur 300 jours (les séances n'en gardent que
+    // 60). Le carnet recopie les séances : pour un jour, le plus grand des
+    // deux.
+    const carnet = new Map((lu.carnet || []).filter(c => c && c.jour && c.jour <= aujourdhui).map(c => [c.jour, c]));
+    const tousLesJours = [...new Set([...seances.map(s => s.jour), ...gestes.map(g => g.jour), ...rates.map(r => r.jour), ...carnet.keys()])].sort().reverse();
     const somme = (liste, champ) => liste.reduce((t, s) => t + (connuFiche(s[champ]) ? s[champ] : 0), 0);
     const jours = tousLesJours.map(jour => {
       const s = seances.filter(x => x.jour === jour);
       const ce = gestes.filter(g => g.jour === jour);
-      const o = {jour, minutes: s.some(x => connuFiche(x.minutes)) ? somme(s, "minutes") : null, calculs: somme(s, "calculs"),
-        justes: Math.min(somme(s, "justes"), somme(s, "calculs")), avant: jour < depuis, lignes: [], faux: [], premieres: [], autresGagnees: 0, parties: 0,
+      const c = carnet.get(jour);
+      const auCarnet = champ => (c && connuFiche(c[champ]) ? c[champ] : null);
+      const minutesSeances = s.some(x => connuFiche(x.minutes)) ? somme(s, "minutes") : null;
+      const minutes = auCarnet("minutes") === null ? minutesSeances : Math.max(auCarnet("minutes"), minutesSeances || 0);
+      const calculs = Math.max(somme(s, "calculs"), auCarnet("calculs") || 0);
+      const o = {jour, minutes, calculs,
+        justes: Math.min(Math.max(somme(s, "justes"), auCarnet("justes") || 0), calculs), avant: jour < depuis, lignes: [], faux: [], premieres: [], autresGagnees: 0, parties: 0,
         rates: rates.filter(r => r.jour === jour)};
       if (!o.avant) {
         // Une ligne par étoile et par jour : tout ce qui lui est arrivé ce
