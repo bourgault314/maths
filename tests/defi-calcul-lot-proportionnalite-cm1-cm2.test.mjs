@@ -71,9 +71,9 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c)), V27.etages[e], `étage ${e}`);
     assert.deepEqual([...P.ETAGES_27[e]].sort(), [...V27.etages[e]].sort(), `ETAGES_27, étage ${e}`);
   });
-  assert.equal(P.VERSION, 28);
-  assert.equal(CORE.VERSION_CARTE, 28);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-28");
+  assert.equal(P.VERSION, 29);
+  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
   assert.equal(P.CLE_STOCKAGE_27, V27.cleStockage, "la case de la version 27 garde sa clé");
   assert.equal(P.NIVEAUX.P7, 4);
   assert.equal(P.NIVEAUX_27.P7, 2);
@@ -82,7 +82,7 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
 test("la page : les copies du professeur identiques ; le serveur garde « version_min » 27 (déposé avant la page)", () => {
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/lib/applis.php"), /'version_min' => 27,/);
+  assert.match(lire("_serveur/public/lib/applis.php"), /'version_min' => 28,/);
 });
 
 test("le tour des retours : figé pour les deux étoiles", () => {
@@ -107,7 +107,7 @@ Object.entries(V27.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 27);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 28);
+    assert.equal(p.version, 29);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {

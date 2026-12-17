@@ -27011,7 +27011,7 @@
   //  - E2-4 Une formule, une inconnue           U = R × I ; U = 12, I = 3 ; R = □
   //  - L3-1 Identités : les coefficients        (3𝑥 − 2)² ; 25𝑥² − 16 = (□𝑥 □)(□𝑥 □)
   //  - L3-2 Réduire avec des fractions          𝑥/4 + 𝑥/6 = (□/□)𝑥
-  //  - P6-1 Deux évolutions                     +20 % puis −20 % → □ %
+  //  - P6-1 Deux évolutions                     +20 % puis −20 % ; taux global : □ %
   //  - P6-2 Revenir au départ                   Hausse de 25 %, pour revenir : baisse de □ %
   //  - P6-3 Retrouver la valeur de départ       □ augmenté de 20 % = 96
   //  - P6-4 La partie et le tout                30 % de □ = 24 ; 20 % de 40 % = □ %
@@ -27636,7 +27636,9 @@
     const [b1, b2] = [c - r, c + r];
     const dedans = c < 0 ? `${X} + ${f(-c)}` : `${X} − ${f(c)}`;
     const envers = forme === "int-envers";
-    const texte = envers ? `[${f(b1)} ; ${f(b2)}] ⟺ |${X} − ${CASE}| ⩽ ${CASE}` : `|${dedans}| ⩽ ${f(r)} ⟺ ${X} ∈ [${CASE} ; ${CASE}]`;
+    // (Lot « les mots des programmes », 17/12/2026 : « 𝑥 ∈ [2 ; 10] ⟺ … » —
+    // ⟺ relie deux phrases, un intervalle seul n'en est pas une.)
+    const texte = envers ? `${X} ∈ [${f(b1)} ; ${f(b2)}] ⟺ |${X} − ${CASE}| ⩽ ${CASE}` : `|${dedans}| ⩽ ${f(r)} ⟺ ${X} ∈ [${CASE} ; ${CASE}]`;
     const de = Math.min(b1, 0) - 1;
     const jusqua = Math.max(b2, 0) + 1;
     const blocs = envers ? [
@@ -27669,7 +27671,7 @@
       if (c < 0) pousse(s2InCalcul("int-neg", c, r, {modele: c + r < 0 ? "le haut négatif" : "le haut positif"}));
       if (c > 0) pousse(s2InCalcul("int-envers", c, r, {modele: c - r > 0 ? "deux bornes positives" : "une borne négative"}));
     }));
-    const gardes = ["|𝑥−3|⩽2⟺𝑥∈[□;□]", "|𝑥−7|⩽4⟺𝑥∈[□;□]", "|𝑥+4|⩽3⟺𝑥∈[□;□]", "|𝑥+1|⩽5⟺𝑥∈[□;□]", "[2;10]⟺|𝑥−□|⩽□", "[1;9]⟺|𝑥−□|⩽□"];
+    const gardes = ["|𝑥−3|⩽2⟺𝑥∈[□;□]", "|𝑥−7|⩽4⟺𝑥∈[□;□]", "|𝑥+4|⩽3⟺𝑥∈[□;□]", "|𝑥+1|⩽5⟺𝑥∈[□;□]", "𝑥∈[2;10]⟺|𝑥−□|⩽□", "𝑥∈[1;9]⟺|𝑥−□|⩽□"];
     Object.keys(v).forEach((k, i) => { v[k] = t3bReduire(v[k], 120, 261 + i, gardes); });
     return t3bVivier(v);
   }
@@ -28137,7 +28139,7 @@
   // ------------------------------------------------- P6-1 : deux évolutions
   // Trois sortes et un rare (n° 13) : deux hausses, deux baisses, une de
   // chaque ; rare, le retour à 0 (+25 % puis −20 %). La réponse avec son
-  // signe (« → □ % » : −4, ou 32) ; le mot « hausse » ou « baisse » n'est
+  // signe (« taux global : □ % » : −4, ou 32) ; le mot « hausse » ou « baisse » n'est
   // pas écrit (+20 % puis −20 % se devinerait). L'aide : je pars de 100,
   // deux flèches (× 1,2 → 120, × 0,8 → ?), « 20 % de 120, ce n'est pas 20 %
   // de 100 », puis « de 100 à ? : ? % ».
@@ -28148,7 +28150,9 @@
     const v1 = exact(100 * k1);
     const v2 = exact(v1 * k2);
     const total = exact(v2 - 100);
-    const texte = `${s2Pc(t1)} puis ${s2Pc(t2)} → ${CASE} %`;
+    // (Lot « les mots des programmes », 17/12/2026 : « taux global », le mot
+    // du programme de seconde — avant : « +20 % puis −20 % → □ % ».)
+    const texte = `${s2Pc(t1)} puis ${s2Pc(t2)} ; taux global : ${CASE} %`;
     const V1 = mT(f(v1));
     const V2 = mC(f(v2), 0);
     const blocs = [
@@ -28195,7 +28199,7 @@
       pousse(s2DeCalcul("evo-zero", a, b, {modele: "le retour à 0"}));
       pousse(s2DeCalcul("evo-zero", b, a, {modele: "le retour à 0"}));
     });
-    const gardes = ["+20%puis−20%→□%", "+10%puis+20%→□%", "−20%puis−20%→□%", "+50%puis+20%→□%", "−50%puis+50%→□%", "−10%puis−50%→□%", "+25%puis−20%→□%"];
+    const gardes = ["+20%puis−20%;tauxglobal:□%", "+10%puis+20%;tauxglobal:□%", "−20%puis−20%;tauxglobal:□%", "+50%puis+20%;tauxglobal:□%", "−50%puis+50%;tauxglobal:□%", "−10%puis−50%;tauxglobal:□%", "+25%puis−20%;tauxglobal:□%"];
     Object.keys(v).forEach((k, i) => { v[k] = t3bReduire(v[k], 120, 331 + i, gardes); });
     return t3bVivier(v);
   }
@@ -28695,7 +28699,7 @@
   }), s2Niveau({
     cle: "R7-2", fiche: R7, n: 2, nom: "Intervalle autour d’un centre", signe: true,
     parts: [2, 2, 2],
-    imposes: [`|${X} + 4| ⩽ 3 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`, `[2 ; 10] ⟺ |${X} − ${CASE}| ⩽ ${CASE}`],
+    imposes: [`|${X} + 4| ⩽ 3 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`, `${X} ∈ [2 ; 10] ⟺ |${X} − ${CASE}| ⩽ ${CASE}`],
     montre: () => t3bUneCase(s2De("R7-2", `|${X} − 3| ⩽ 2 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`), 0), ecris: `|${X} − 7| ⩽ 4 ⟺ ${X} ∈ [${CASE} ; ${CASE}]`,
     consigne: "Le centre 3, le rayon 2 : de 3 − 2 à 3 + 2.",
     bilan: `|${X} − 3| ⩽ 2 : la distance entre ${X} et 3 vaut 2 au plus, ${X} ∈ [3 − 2 ; 3 + 2] = [1 ; 5]. ${X} + 4, c’est ${X} − (−4) : le centre est −4. À l’envers, le centre est au milieu : [2 ; 10], centre 6, rayon 4.`
@@ -28747,8 +28751,8 @@
   P6.niveaux = [s2Niveau({
     cle: "P6-1", fiche: P6, n: 1, nom: "Deux évolutions", signe: true,
     parts: [2, 2, 2, 1],
-    imposes: ["−20 % puis −20 % → □ %", "+50 % puis +20 % → □ %"],
-    montre: "+20 % puis −20 % → □ %", ecris: "+10 % puis +20 % → □ %",
+    imposes: ["−20 % puis −20 % ; taux global : □ %", "+50 % puis +20 % ; taux global : □ %"],
+    montre: "+20 % puis −20 % ; taux global : □ %", ecris: "+10 % puis +20 % ; taux global : □ %",
     consigne: "Je pars de 100 : × 1,2, puis × 0,8.",
     bilan: "Je pars de 100. +20 % : 120. −20 % de 120, c’est 24 : 96. De 100 à 96, c’est −4 %. Le second pourcentage se prend sur la nouvelle valeur : on n’ajoute pas les pourcentages."
   }), s2Niveau({
@@ -30379,7 +30383,7 @@
       return scG(4, forme, texte, p, {xa, ya, m, p, image: t3bPile(blocs), phrase, etapes: [[`${t3bP(m)} × ${t3bP(xa)} = ?`, m * xa], [`${f(ya)} − ${t3bP(m * xa)} = ?`, p]], consigne: `${f(ya)} = ${t3bP(m)} × ${t3bP(xa)} + p`},
         {modele, plus: ya + m * xa !== p ? ya + m * xa : -999, rare: 0});
     }
-    const blocsPente = [dessin, bL(["La pente : ce qui monte ÷ ce qui avance."], "vert")];
+    const blocsPente = [dessin, bL(["Le coefficient directeur, la pente : ce qui monte ÷ ce qui avance."], "vert")];
     if (forme === "pe-equation") {
       const texte = `${scPt("A", xa, ya)}, ${scPt("B", xb, yb)} ; (AB) : ${Y} = ${CASE}${X} ${CASE}`;
       const blocs = [...blocsPente,
@@ -30388,10 +30392,13 @@
       const phrase = fr(`Regarde : la pente, m = ${t3bP(dy)} ÷ ${t3bP(dx)} = ${f(m)}. A est sur la droite : p = ${f(ya)} − ${t3bP(m)} × ${t3bP(xa)} = ${f(p)}. Donc ${Y} = ${m === 1 ? "" : m === -1 ? "−" : f(m)}${X} ${p < 0 ? "−" : "+"} ${f(Math.abs(p))}.`);
       return scG(4, forme, texte, [m, p], {xa, ya, xb, yb, m, p, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
         etapes: [[`${t3bP(dy)} ÷ ${t3bP(dx)} = ?`, m], [`${f(ya)} − ${t3bP(m * xa)} = ?`, p]], consigne: `m = ${t3bP(dy)} ÷ ${t3bP(dx)}`},
-      {modele, envers: Object.freeze([exact(dx / dy), p]), rare: 0}, {noms: ["la pente", "l’ordonnée à l’origine"], ordre: "fixe", modele: `${CASE}${X} ${CASE}`});
+      {modele, envers: Object.freeze([exact(dx / dy), p]), rare: 0}, {noms: ["le coefficient directeur", "l’ordonnée à l’origine"], ordre: "fixe", modele: `${CASE}${X} ${CASE}`});
     }
     // pe-pente, pe-demi.
-    const texte = `${scPt("A", xa, ya)}, ${scPt("B", xb, yb)} ; pente de (AB) : m = ${CASE}`;
+    // (Lot « les mots des programmes », 17/12/2026 : « coefficient directeur »,
+    // le mot de l'automatisme de première et des sujets zéro — avant :
+    // « pente de (AB) ». « Pente » reste dans l'aide.)
+    const texte = `${scPt("A", xa, ya)}, ${scPt("B", xb, yb)} ; coefficient directeur de (AB) : m = ${CASE}`;
     const blocs = [...blocsPente, bL([mT(`m = ${t3bP(dy)} ÷ ${t3bP(dx)} = `), scK(f(m), 0)], "bleu"),
       bL([m < 0 ? "Elle descend : la pente est négative." : "Elle monte : la pente est positive."], "controle")];
     const phrase = fr(`Regarde : ${ad}, ${mo}. m = ${t3bP(dy)} ÷ ${t3bP(dx)} = ${f(m)}.`);
@@ -30430,7 +30437,7 @@
     }))));
     // (Le même calcul « 𝑦 = 5𝑥 + p passe par A(1 ; 2) » vient de plusieurs B : sans doublon, mcVivier.)
     scVarie(v);
-    return mcVivier(v, 150, 461, ["A(1;2),B(3;12);pentede(AB):m=□", `${Y}=5${X}+ppasseparA(1;2);p=□`, `A(1;2),B(3;12);(AB):${Y}=□${X}□`, "A(−1;5),B(2;−4);pentede(AB):m=□"]);
+    return mcVivier(v, 150, 461, ["A(1;2),B(3;12);coefficientdirecteurde(AB):m=□", `${Y}=5${X}+ppasseparA(1;2);p=□`, `A(1;2),B(3;12);(AB):${Y}=□${X}□`, "A(−1;5),B(2;−4);coefficientdirecteurde(AB):m=□"]);
   }
 
   // ------------------------------------------------- les viviers, les erreurs, les étoiles
@@ -30514,7 +30521,7 @@
       Object.freeze({
         c: 5, nom: "ce qui avance ÷ ce qui monte",
         test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "G1" && calcul.niveau === 4 && (t3bVaut(reponse, calcul.donnees.envers) || scMemes(reponse, calcul.donnees.envers))),
-        retour: () => fr("La pente : ce qui monte ÷ ce qui avance, pas l’inverse."),
+        retour: () => fr("Le coefficient directeur : ce qui monte ÷ ce qui avance, pas l’inverse."),
         gras: 0
       })
     ])
@@ -30585,12 +30592,12 @@
     consigne: "Ce qui avance, ce qui monte, puis Pythagore.",
     bilan: "De A(1 ; 2) à B(4 ; 6) : avance 3, monte 4. Pythagore : AB² = 3² + 4² = 25, AB = 5. Les écarts au carré : leur signe ne compte pas."
   }), scNiveau({
-    cle: "G1-4", fiche: G1, n: 4, nom: "Pente et ordonnée à l’origine", signe: true, virgule: true,
+    cle: "G1-4", fiche: G1, n: 4, nom: "Coefficient directeur et ordonnée à l’origine", signe: true, virgule: true,
     parts: [2, 2, 2, 1],
-    imposes: ["A(−1 ; 5), B(2 ; −4) ; pente de (AB) : m = □", `A(1 ; 5), B(3 ; 1) ; (AB) : ${Y} = □${X} □`],
-    montre: "A(1 ; 2), B(3 ; 12) ; pente de (AB) : m = □", ecris: `${Y} = 5${X} + p passe par A(1 ; 2) ; p = □`,
+    imposes: ["A(−1 ; 5), B(2 ; −4) ; coefficient directeur de (AB) : m = □", `A(1 ; 5), B(3 ; 1) ; (AB) : ${Y} = □${X} □`],
+    montre: "A(1 ; 2), B(3 ; 12) ; coefficient directeur de (AB) : m = □", ecris: `${Y} = 5${X} + p passe par A(1 ; 2) ; p = □`,
     consigne: "Ce qui monte divisé par ce qui avance.",
-    bilan: `La pente : ce qui monte ÷ ce qui avance, (12 − 2) ÷ (3 − 1) = 10 ÷ 2 = 5. Puis A est sur la droite : 2 = 5 × 1 + p, p = −3 ; (AB) : ${Y} = 5${X} − 3.`
+    bilan: `Le coefficient directeur (la pente) : ce qui monte ÷ ce qui avance, (12 − 2) ÷ (3 − 1) = 10 ÷ 2 = 5. Puis A est sur la droite : 2 = 5 × 1 + p, p = −3 ; (AB) : ${Y} = 5${X} − 3.`
   })];
 
 
@@ -30763,7 +30770,7 @@
   // ------------------------------------------------- S1-3 : récurrence
   // Trois sortes (Fable P14) : uₙ₊₁ = a uₙ + b (a = 2 ou 3) ; uₙ₊₁ = uₙ + n
   // ou + 2n (l'indice entre dans le calcul) ; un négatif ou une moitié
-  // (uₙ₊₁ = −2uₙ + 3 ; uₙ₊₁ = uₙ ÷ 2 + 1). Deux ou trois passages, des
+  // (uₙ₊₁ = −2uₙ + 3 ; uₙ₊₁ = 0,5uₙ + 1). Deux ou trois passages, des
   // résultats de 100 au plus. L'aide : la machine, un terme fabrique le
   // suivant ; les termes d'avant écrits, le dernier à trouver.
   function prRcCalcul(forme, {u0, a = 1, b = 0, k = 1, n, modele = forme}) {
@@ -30776,11 +30783,14 @@
       termes.push(forme === "rc-indice" ? x + k * (d0 + m) : forme === "rc-moitie" ? x / 2 + b : a * x + b);
     }
     const regle = forme === "rc-indice" ? `${PR_UN1} = ${PR_UN} ${k > 0 ? "+" : "−"} ${Math.abs(k) === 1 ? "" : Math.abs(k)}n`
-      : forme === "rc-moitie" ? `${PR_UN1} = ${PR_UN} ÷ 2 ${prPlus(b)}` : `${PR_UN1} = ${a === -1 ? "−" : f(a)}${PR_UN} ${prPlus(b)}`;
+      // (Lot « les mots des programmes », 17/12/2026 : « 0,5uₙ », l'écriture des
+      // manuels — avant : « uₙ ÷ 2 ». L'aide garde « ÷ 2 », la moitié.)
+      : forme === "rc-moitie" ? `${PR_UN1} = 0,5${PR_UN} ${prPlus(b)}` : `${PR_UN1} = ${a === -1 ? "−" : f(a)}${PR_UN} ${prPlus(b)}`;
     const texte = `${prU(d0)} = ${f(u0)} ; ${regle} ; ${prU(d0 + n)} = ${CASE}`;
     const calculDe = m => (forme === "rc-indice" ? `${t3bP(termes[m])} ${k > 0 ? "+" : "−"} ${Math.abs(k) === 1 ? "" : `${Math.abs(k)} × `}${d0 + m}`
       : forme === "rc-moitie" ? `${t3bP(termes[m])} ÷ 2 ${prPlus(b)}` : `${f(a)} × ${t3bP(termes[m])} ${prPlus(b)}`);
-    const blocs = [bL([forme === "rc-indice" ? "Un terme fabrique le suivant ; n est l’indice du terme d’avant." : "Un terme fabrique le suivant."], "vert"),
+    const blocs = [bL([forme === "rc-indice" ? "Un terme fabrique le suivant ; n est l’indice du terme d’avant."
+      : forme === "rc-moitie" ? "Un terme fabrique le suivant ; × 0,5, c’est la moitié." : "Un terme fabrique le suivant."], "vert"),
       ...termes.slice(1, -1).map((t, m) => bL([`${prU(d0 + m + 1)} = ${calculDe(m)} = ${f(t)}`], "gris")),
       bL([mT(`${prU(d0 + n)} = ${calculDe(n - 1)} = `), scK(f(termes[n]), 0)], "bleu"),
       bL([`${termes.slice(1).map((t, m) => prU(d0 + m + 1)).join(", puis ")} : un terme à la fois.`], "controle")];
@@ -31012,7 +31022,9 @@
     if (forme === "sp-sp") {
       const S = x1 + x2;
       const P = x1 * x2;
-      const texte = `somme ${f(S)}, produit ${f(P)} : ${CASE} et ${CASE}`;
+      // (Lot « les mots des programmes », 17/12/2026 : « somme et produit des
+      // racines », le programme — avant : « somme 7, produit 12 : □ et □ ».)
+      const texte = `deux racines de somme ${f(S)} et de produit ${f(P)} : ${CASE} et ${CASE}`;
       const blocs = [bL([`Deux nombres : leur produit ${f(P)}, leur somme ${f(S)}.`], "vert"),
         bL([mT("Le plus petit : "), scK(f(x1), 0)], "bleu"),
         bL([mT("Le plus grand : "), scK(f(x2), 1)], "bleu"),
@@ -31057,7 +31069,7 @@
       pousse(prSpCalcul("sp-sp", {x1, x2, modele: x1 * x2 < 0 ? "un produit négatif" : "un produit positif"}));
       if ((x1 + x2 + 20) % 2 === 0 && Math.abs(x1 * x2) <= 40) pousse(prSpCalcul("sp-trin", {x1, x2, modele: x1 * x2 < 0 ? "de signes contraires" : "de même signe"}));
     }));
-    return mcVivier(v, 150, 531, [`${X}²−7${X}+10=0,uneracine2;l’autre:□`, "somme7,produit12:□et□", `racines2et5:${X}²□${X}□`]);
+    return mcVivier(v, 150, 531, [`${X}²−7${X}+10=0,uneracine2;l’autre:□`, "deuxracinesdesomme7etdeproduit12:□et□", `racines2et5:${X}²□${X}□`]);
   }
 
   // ------------------------------------------------- Q1-4 : factoriser avec les racines
@@ -31114,7 +31126,10 @@
     const c = a * al * al + be;
     if (forme === "fc-sommet") {
       const ecrit = `${a === 1 ? "" : a === -1 ? "−" : f(a)}(${X} ${t3bLu(-al)})² ${t3bLu(be)}`;
-      const texte = `${ecrit} : sommet (${CASE} ; ${CASE})`;
+      // (Lot « les mots des programmes », 17/12/2026 : le sommet de la
+      // PARABOLE — un trinôme n'a pas de sommet ; avant : « (𝑥 − 4)² + 7 :
+      // sommet ».)
+      const texte = `parabole ${Y} = ${ecrit} : sommet (${CASE} ; ${CASE})`;
       const blocs = [bL([`Le carré vaut 0 quand ${X} ${t3bLu(-al)} = 0.`], "vert"),
         bL([mT(`${X} = `), scK(f(al), 0)], "bleu"),
         bL([mT("Le carré nul, il reste "), scK(f(be), 1)], "bleu"),
@@ -31128,7 +31143,7 @@
     const tri = prTri(a, b, c);
     const carre = al * al;
     if (forme === "fc-alpha") {
-      const texte = `${tri} : sommet (${CASE} ; ${CASE})`;
+      const texte = `parabole ${Y} = ${tri} : sommet (${CASE} ; ${CASE})`;
       const blocs = [bL([`α = −b ÷ 2a = ${f(-b)} ÷ ${t3bP(2 * a)}.`], "vert"),
         bL([mT("α = "), scK(f(al), 0)], "bleu"),
         // (β s'écrit avec α : l'aide ne recopie pas α trouvé.)
@@ -31164,7 +31179,7 @@
       if ((al + be + 20) % 2 === 0) pousse(prFcCalcul("fc-alpha", {al, be, modele: al > 0 ? "α positif" : "α négatif"}));
       [1, 2, 3, -1, -2].forEach(a => { if ((al * 3 + be + a + 40) % 5 === 0) pousse(prFcCalcul("fc-sommet", {a, al, be, modele: a === 1 ? "a = 1" : "un nombre devant"})); });
     }));
-    return mcVivier(v, 150, 551, [`${X}²+6${X}+5=(${X}□)²□`, `${X}²−4${X}+7=(${X}□)²□`, `2(${X}−1)²+3:sommet(□;□)`, `${X}²−6${X}+1:sommet(□;□)`]);
+    return mcVivier(v, 150, 551, [`${X}²+6${X}+5=(${X}□)²□`, `${X}²−4${X}+7=(${X}□)²□`, `parabole${Y}=2(${X}−1)²+3:sommet(□;□)`, `parabole${Y}=${X}²−6${X}+1:sommet(□;□)`]);
   }
 
   // ------------------------------------------------- les viviers, les erreurs, les étoiles
@@ -31326,8 +31341,8 @@
   }), prNiveau({
     cle: "Q1-3", fiche: Q1, n: 3, nom: "Somme et produit", signe: true, virgule: true,
     parts: [2, 2, 2],
-    imposes: ["somme 7, produit 12 : □ et □", "racines 2 et 5 : 𝑥² □𝑥 □"],
-    montre: "𝑥² − 7𝑥 + 10 = 0, une racine 2 ; l’autre : □", ecris: "somme 7, produit 12 : □ et □",
+    imposes: ["deux racines de somme 7 et de produit 12 : □ et □", "racines 2 et 5 : 𝑥² □𝑥 □"],
+    montre: "𝑥² − 7𝑥 + 10 = 0, une racine 2 ; l’autre : □", ecris: "deux racines de somme 7 et de produit 12 : □ et □",
     consigne: "Le produit des racines : c ÷ a = 10.",
     bilan: "Les racines de a𝑥² + b𝑥 + c = 0 : leur produit vaut c ÷ a, leur somme −b ÷ a. Une racine 2 et le produit 10 : l’autre est 5 ; la somme 7 le confirme."
   }), prNiveau({
@@ -31340,10 +31355,10 @@
   }), prNiveau({
     cle: "Q1-5", fiche: Q1, n: 5, nom: "Forme canonique", signe: true,
     parts: [2, 2, 2],
-    imposes: ["2(𝑥 − 1)² + 3 : sommet (□ ; □)", "𝑥² − 6𝑥 + 1 : sommet (□ ; □)"],
+    imposes: ["parabole 𝑦 = 2(𝑥 − 1)² + 3 : sommet (□ ; □)", "parabole 𝑦 = 𝑥² − 6𝑥 + 1 : sommet (□ ; □)"],
     montre: () => t3bUneCase(prDe("Q1-5", "𝑥² + 6𝑥 + 5 = (𝑥 □)² □"), 0), ecris: "𝑥² − 4𝑥 + 7 = (𝑥 □)² □",
     consigne: "Dans la parenthèse : la moitié de 6. Puis 5 = 9 − 4.",
-    bilan: "(𝑥 + 3)² = 𝑥² + 6𝑥 + 9 ; il me faut 5, pas 9 : 𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4. Le sommet de a(𝑥 − α)² + β est (α ; β) : dans (𝑥 + 3)², α = −3."
+    bilan: "(𝑥 + 3)² = 𝑥² + 6𝑥 + 9 ; il me faut 5, pas 9 : 𝑥² + 6𝑥 + 5 = (𝑥 + 3)² − 4. La parabole 𝑦 = a(𝑥 − α)² + β a pour sommet (α ; β) : dans (𝑥 + 3)², α = −3."
   })];
 
   // ============================================ lot « la première », partie B (16/12/2026) : Dérivation, Exponentielle
@@ -31355,12 +31370,12 @@
   // 3 et 4, corrigée par Fable (P1, P2, P3, P6, P10, P17, P18, P19 ; P1 :
   // « Les règles de l'exponentielle » et « Équations avec e » réunies en
   // une étoile — la première a 24 étoiles).
-  //  - V1-1 Taux de variation          f(𝑥) = 𝑥² ; de 1 à 3, pente = □
+  //  - V1-1 Taux de variation          f(𝑥) = 𝑥² ; taux de variation entre 1 et 3 = □
   //  - V1-2 Dériver les fonctions usuelles  (3𝑥⁵)′ = □𝑥^□ ; (5/𝑥)′ = □/𝑥²
   //  - V1-3 Dériver un polynôme        (2𝑥³ − 5𝑥² + 4𝑥 − 1)′ = □𝑥² □𝑥 □
   //  - V1-4 Nombre dérivé              f(𝑥) = 𝑥² − 3𝑥 ; f ′(4) = □
   //  - V1-5 Produit et quotient        (3/(2𝑥 + 1))′ = □/(2𝑥 + 1)²
-  //  - V1-6 Équation de la tangente    f(𝑥) = 𝑥², en 3 : 𝑦 = □𝑥 □
+  //  - V1-6 Équation de la tangente    f(𝑥) = 𝑥² ; tangente en 3 : 𝑦 = □𝑥 □
   //  - V2-1 L'exponentielle : les règles    e⁻³ × e⁵ = e^□ ; e^(𝑥 + 1) = e^(3𝑥 − 7) ; 𝑥 = □
   //  - V2-2 Dériver avec l'exponentielle    (5e^(2𝑥))′ = □e^(2𝑥)
   // L'écriture « e^(2𝑥) » : l'exposant qui a une lettre, dessiné en haut et
@@ -31403,12 +31418,15 @@
     const inv = forme === "tx-inv";
     const fx = x => (inv ? k / x : cube ? x ** 3 : forme === "tx-somme" ? x * x + c * x : k * x * x);
     const expr = inv ? `${f(k)}/${X}` : cube ? `${X}³` : forme === "tx-somme" ? vdPoly([[1, 2], [c, 1]]) : vdPoly([[k, 2]]);
-    const texte = `f(${X}) = ${expr} ; de ${f(a)} à ${f(b)}, pente = ${inv ? FRACTION_A_CASES : CASE}`;
+    // (Lot « les mots des programmes », 17/12/2026 : les mots du programme
+    // de première, « Calculer un taux de variation » — avant : « de 2 à 3,
+    // pente = □ ».)
+    const texte = `f(${X}) = ${expr} ; taux de variation entre ${f(a)} et ${f(b)} = ${inv ? FRACTION_A_CASES : CASE}`;
     const ecart = b - a;
     if (inv) {
       const rep = vdFrac(-k, a * b);
       const haut = vdFrac(k * (a - b), a * b);
-      const blocs = [bL([`Le taux : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
+      const blocs = [bL([`Le taux de variation : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
         bF([mT(`f(${f(b)}) − f(${f(a)}) = ${f(k)} ÷ ${P_(b)} − ${f(k)} ÷ ${P_(a)} = `), scK(vdFracEcrite(haut), 0)], "bleu"),
         bF([mT(`Puis ÷ ${f(ecart)} : `), scK(vdFracEcrite(rep), 1)], "bleu"),
         bL(["Les fractions : même dénominateur d’abord."], "controle")];
@@ -31419,7 +31437,7 @@
     }
     const fa = fx(a), fb = fx(b);
     const taux = (fb - fa) / ecart;
-    const blocs = [bL([`Le taux : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
+    const blocs = [bL([`Le taux de variation : (f(${f(b)}) − f(${f(a)})) ÷ (${f(b)} − ${P_(a)}).`], "vert"),
       bL([`f(${f(b)}) = ${f(fb)} ; f(${f(a)}) = ${f(fa)}`], "gris"),
       bL([mT(`(${f(fb)} − ${P_(fa)}) ÷ ${f(ecart)} = `), scK(f(taux), 0)], "bleu"),
       bL([ecart === 1 ? "Un écart de 1 : la différence suffit." : `Je divise par l’écart, ${f(ecart)}.`], "controle")];
@@ -31453,7 +31471,7 @@
       pousse(vdTxCalcul("tx-inv", {k, a, b, modele: "k/𝑥"}));
       if ((a + b + k) % 3 === 0) pousse(vdTxCalcul("tx-inv", {k, a: -b, b: -a, modele: "k/𝑥"}));
     })));
-    return mcVivier(v, 150, 601, [`f(${X})=${X}²;de1à3,pente=□`, `f(${X})=${X}³;de0à2,pente=□`, `f(${X})=1/${X};de2à3,pente=□/□`, `f(${X})=${X}²+3${X};de1à2,pente=□`]);
+    return mcVivier(v, 150, 601, [`f(${X})=${X}²;tauxdevariationentre1et3=□`, `f(${X})=${X}³;tauxdevariationentre0et2=□`, `f(${X})=1/${X};tauxdevariationentre2et3=□/□`, `f(${X})=${X}²+3${X};tauxdevariationentre1et2=□`]);
   }
 
   // ------------------------------------------------- V1-2 : dériver les fonctions usuelles
@@ -31741,7 +31759,9 @@
     const p = ya - pente * a;
     const debut = forme === "tg-donne" ? `f(${f(a)}) = ${f(fa)}, f ′(${f(a)}) = ${f(fpa)}` : `f(${X}) = ${expr}`;
     // (f(a) et f ′(a) donnés : le point se lit déjà, pas de « en a ».)
-    const texte = forme === "tg-donne" ? `${debut} ; ${Y} = ${CASE}${X} ${CASE}` : `${debut} ; en ${f(a)} : ${Y} = ${CASE}${X} ${CASE}`;
+    // (Lot « les mots des programmes », 17/12/2026 : « tangente en 3 » — le
+    // mot du programme ; avant : « en 3 : 𝑦 = ».)
+    const texte = forme === "tg-donne" ? `${debut} ; tangente : ${Y} = ${CASE}${X} ${CASE}` : `${debut} ; tangente en ${f(a)} : ${Y} = ${CASE}${X} ${CASE}`;
     const blocs = [bL([forme === "tg-donne" ? `Le point : (${f(a)} ; ${f(ya)}). La pente : f ′(${f(a)}).` : `Le point : f(${f(a)}) = ${f(ya)}. La pente : f ′(${f(a)}).`], "vert"),
       bL([mT("La pente : "), scK(f(pente), 0)], "bleu"),
       bL([`${Y} = pente × (${X} − ${P_(a)}) + ${P_(ya)}`], "gris"),
@@ -31772,7 +31792,7 @@
     // elle n'est pas entière.)
 
     [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].forEach(b => [-3, -2, -1, 1, 2, 3].forEach(a => pousse(vdTgCalcul("tg-autre", {termes: [[1, 2], [b, 1]], a, modele: "une autre fonction"}))));
-    return mcVivier(v, 150, 651, [`f(${X})=${X}²;en3:${Y}=□${X}□`, `f(2)=5,f′(2)=3;${Y}=□${X}□`, `f(${X})=${X}²−4${X};en3:${Y}=□${X}□`, `f(${X})=${X}²−3;en2:${Y}=□${X}□`]);
+    return mcVivier(v, 150, 651, [`f(${X})=${X}²;tangenteen3:${Y}=□${X}□`, `f(2)=5,f′(2)=3;tangente:${Y}=□${X}□`, `f(${X})=${X}²−4${X};tangenteen3:${Y}=□${X}□`, `f(${X})=${X}²−3;tangenteen2:${Y}=□${X}□`]);
   }
 
   // ------------------------------------------------- V2-1 : l'exponentielle, les règles
@@ -32026,10 +32046,10 @@
   V1.niveaux = [vdNiveau({
     cle: "V1-1", fiche: V1, n: 1, nom: "Taux de variation", signe: true,
     parts: [2, 2, 2],
-    imposes: [`f(${X}) = 1/${X} ; de 2 à 3, pente = □/□`, `f(${X}) = ${X}² + 3${X} ; de 1 à 2, pente = □`],
-    montre: `f(${X}) = ${X}² ; de 1 à 3, pente = □`, ecris: `f(${X}) = ${X}³ ; de 0 à 2, pente = □`,
+    imposes: [`f(${X}) = 1/${X} ; taux de variation entre 2 et 3 = □/□`, `f(${X}) = ${X}² + 3${X} ; taux de variation entre 1 et 2 = □`],
+    montre: `f(${X}) = ${X}² ; taux de variation entre 1 et 3 = □`, ecris: `f(${X}) = ${X}³ ; taux de variation entre 0 et 2 = □`,
     consigne: "f(3) = 9 et f(1) = 1 : ce qui monte, 8 ; ce qui avance, 2.",
-    bilan: "Le taux de variation de f de a à b, c’est la pente de la sécante : (f(b) − f(a)) ÷ (b − a). Pour 𝑥² de 1 à 3 : (9 − 1) ÷ 2 = 4. Avec 1/𝑥, la réponse est une fraction."
+    bilan: "Le taux de variation de f entre a et b, c’est la pente de la sécante : (f(b) − f(a)) ÷ (b − a). Pour 𝑥² entre 1 et 3 : (9 − 1) ÷ 2 = 4. Avec 1/𝑥, la réponse est une fraction."
   }), vdNiveau({
     cle: "V1-2", fiche: V1, n: 2, nom: "Dériver les fonctions usuelles", titre: "dériver les fonctions usuelles", signe: true,
     parts: [2, 2, 2, 1],
@@ -32061,8 +32081,8 @@
   }), vdNiveau({
     cle: "V1-6", fiche: V1, n: 6, nom: "Équation de la tangente", titre: "équation de la tangente", signe: true,
     parts: [2, 2, 2],
-    imposes: [`f(2) = 5, f ′(2) = 3 ; ${Y} = □${X} □`, `f(${X}) = ${X}² − 4${X} ; en 3 : ${Y} = □${X} □`],
-    montre: () => t3bUneCase(vdDe("V1-6", `f(${X}) = ${X}² ; en 3 : ${Y} = □${X} □`), 1), ecris: `f(${X}) = ${X}² − 3 ; en 2 : ${Y} = □${X} □`,
+    imposes: [`f(2) = 5, f ′(2) = 3 ; tangente : ${Y} = □${X} □`, `f(${X}) = ${X}² − 4${X} ; tangente en 3 : ${Y} = □${X} □`],
+    montre: () => t3bUneCase(vdDe("V1-6", `f(${X}) = ${X}² ; tangente en 3 : ${Y} = □${X} □`), 1), ecris: `f(${X}) = ${X}² − 3 ; tangente en 2 : ${Y} = □${X} □`,
     consigne: "Le point f(3) = 9, la pente f ′(3) = 6.",
     bilan: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a). Pour 𝑥² en 3 : f(3) = 9, f ′(3) = 6, 𝑦 = 6(𝑥 − 3) + 9 = 6𝑥 − 9. Je développe : le nombre seul n’est pas f(a)."
   })];
@@ -32564,7 +32584,7 @@
         v["ev-deux"].push(p9Ici(c));
       });
     }));
-    return mcVivier(v, 150, 741, ["130augmentéde20%=□", "□augmentéde25%=60", "De44à55,c’estunehaussede□%.", "+5%puis+20%→□%", "210diminuéde10%=□", "□diminuéde20%=36"]
+    return mcVivier(v, 150, 741, ["130augmentéde20%=□", "□augmentéde25%=60", "De44à55,c’estunehaussede□%.", "+5%puis+20%;tauxglobal:□%", "210diminuéde10%=□", "□diminuéde20%=36"]
       .map(t => t.replace(/ /g, "")));
   }
   const P9_VIVIER = paresseux({vivier: () => p9Vivier()});
@@ -32612,7 +32632,7 @@
     imposes: () => [p9De("□ augmenté de 25 % = 60"), p9De("De 44 à 55, c’est une hausse de □ %.")],
     apprends: () => apprendsRecette({
       fiche: P9, recette: recetteP9,
-      represente: pourApprendre(p9De("130 augmenté de 20 % = □")), ecris: pourApprendre(p9De("+5 % puis +20 % → □ %")),
+      represente: pourApprendre(p9De("130 augmenté de 20 % = □")), ecris: pourApprendre(p9De("+5 % puis +20 % ; taux global : □ %")),
       consigne: mcNbsp("D’abord, je cherche où est la case : au départ, au taux, à l’arrivée ? Ici, à l’arrivée : 20 % de 130, puis j’ajoute."),
       bilan: mcNbsp("D’abord, je regarde où est la case. À l’arrivée : 130 augmenté de 20 % = 130 × 1,2 = 156. Au départ : je divise, □ × 1,25 = 60, □ = 48. Le taux : l’écart divisé par le départ. Deux évolutions : je pars de 100, 100 × 1,05 × 1,2 = 126, +26 %.")
     })
@@ -38725,7 +38745,8 @@
     // ratés aux mots neufs).
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
-    VERSION_CARTE: 28, // (lot « la proportionnalité au CM1 et au CM2 » : la version 28 du parcours, deux places neuves au bout de P7)
+    // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
+    VERSION_CARTE: 29, // (lot « les mots des programmes » : la version 29 du parcours, huit énoncés aux mots des programmes, sept mots neufs au journal)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)
     // (avant : 25, lot « journal des étoiles » : la version 25 du parcours, le journal des étoiles, 100 calculs ratés ; la carte ne change pas)

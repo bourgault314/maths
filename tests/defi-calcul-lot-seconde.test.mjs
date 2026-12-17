@@ -28,7 +28,7 @@ const NOMS = ["Puissance d’une puissance", "Les règles ensemble", "Multiplier
   "Intervalle autour d’un centre", "𝑥 des deux côtés : la solution en fraction", "La lettre en bas", "Inéquations", "Une formule, une inconnue",
   "Identités : les coefficients", "Réduire avec des fractions", "Deux évolutions", "Revenir au départ", "Retrouver la valeur de départ", "La partie et le tout",
   "Racines et identités", "𝑥² = a : la réponse en racine", "La lettre en bas : même dénominateur", "Milieu et vecteur", "Vecteurs : somme, × k, déterminant",
-  "Distance dans un repère", "Pente et ordonnée à l’origine"];
+  "Distance dans un repère", "Coefficient directeur et ordonnée à l’origine"]; // (lot « les mots des programmes » : « Pente et ordonnée à l’origine »)
 const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2": 6, "E2-1": 6, "E2-2": 6, "E2-3": 6, "E2-4": 6, "L3-1": 7, "L3-2": 6,
   "P6-1": 7, "P6-2": 6, "P6-3": 6, "P6-4": 6,
   "X9-3": 6, "E2-5": 6, "L3-3": 6, "G1-1": 6, "G1-2": 7, "G1-3": 7, "G1-4": 7};
@@ -77,8 +77,8 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 28);
-  assert.equal(CORE.VERSION_CARTE, 28);
+  assert.equal(P.VERSION, 29);
+  assert.equal(CORE.VERSION_CARTE, 29);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
@@ -97,15 +97,15 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261217-2/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-3`)));
+  assert.match(page, /defi_calcul\.css\?v=20261217-3/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.match(applis, /'version_min' => 27/);
+  assert.match(applis, /'version_min' => 28/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\],/); /* (lot « la première » : la première, cachée, après) */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -250,7 +250,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
       // (Règle 3. Exception : « √((−5)²) » — 5 est écrit, la sorte
       // demande d'en voir le signe.)
       if (c.forme !== "rm-abs") {
-        const gauche = espaces(c.texte).replace(/ = □.*$| ⟺ 𝑥 □ □$| ; 𝑥 = □.*$| → □ %$| ; [A-Za-zℓ] = □$/u, "").replace(/, pour revenir.*$/, "");
+        const gauche = espaces(c.texte).replace(/ = □.*$| ⟺ 𝑥 □ □$| ; 𝑥 = □.*$| ; taux global : □ %$| ; [A-Za-zℓ] = □$/u, "").replace(/, pour revenir.*$/, "");
         const ecrits = nombres(gauche);
         // (Relecture Fable S1 : dans « 2 + 3/(𝑥 + 1) = (□𝑥 □)/(𝑥 + 1) », la
         // première case recopie le nombre, comme les identités de la 3e ; la
@@ -280,11 +280,11 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
   assert.equal(v("|10 − (−3)| = □", 7), false);
   assert.equal(v("|𝑥 + 8| = 7 ; 𝑥 = □ ou 𝑥 = □", [1, 15]), false);
   assert.equal(v("|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □]", [-5, -1]), false);
-  assert.equal(v("[−6 ; 10] ⟺ |𝑥 − □| ⩽ □", [-2, 8]), false);
+  assert.equal(v("𝑥 ∈ [−6 ; 10] ⟺ |𝑥 − □| ⩽ □", [-2, 8]), false);
   assert.equal(v("5 − 3𝑥 > −22 ⟺ 𝑥 □ □", [1, 9]), true);
   assert.equal(v("5 − 3𝑥 > −22 ⟺ 𝑥 □ □", [3, 9]), false);
   assert.equal(v("P = 2(L + ℓ) ; P = 36, ℓ = 4 ; L = □", 32), false);
-  assert.equal(v("−20 % puis +20 % → □ %", 0), false);
+  assert.equal(v("−20 % puis +20 % ; taux global : □ %", 0), false);
   assert.equal(v("Hausse de 25 %, pour revenir : baisse de □ %", 25), false);
   assert.equal(v("□ augmenté de 30 % = 442", 312), false);
   assert.equal(v("75 % de 20 % = □ %", 15), true);
@@ -414,10 +414,10 @@ const PHRASES_MONTRE = {
 test("J'apprends : « On te montre » à une case (règle 34), un dessin par étape, un bilan court ; les exemples ne reviennent pas", () => {
   const montres = {"X8-1": "(2³)⁴ = 2^□", "X8-2": "(3⁵ × 3⁻²)/3⁴ = 3^□", "X9-1": "√3 × √12 = □", "X9-2": "√72 = □√2", "R7-1": "|−3 − 5| = □",
     "R7-2": "|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; 5]", "E2-1": "5𝑥 − 1 = 2𝑥 + 3 ; 𝑥 = □/3", "E2-2": "12/(𝑥 − 1) = 3 ; 𝑥 = □", "E2-3": "−3𝑥 > 12 ⟺ 𝑥 □ −4",
-    "E2-4": "P = 2(L + ℓ) ; P = 30, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % → □ %",
+    "E2-4": "P = 2(L + ℓ) ; P = 30, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % ; taux global : □ %",
     "P6-2": "Hausse de 25 %, pour revenir : baisse de □ %", "P6-3": "□ augmenté de 20 % = 72", "P6-4": "20 % de 40 % = □ %",
     "X9-3": "(1 + √3)² = □ + 2√3", "E2-5": "𝑥² = 12 ; 𝑥 = −2√3 ou 𝑥 = □√3", "L3-3": "2 + 3/𝑥 = (2𝑥 □)/𝑥", "G1-1": "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; 2)",
-    "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 12) ; pente de (AB) : m = □"};
+    "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 12) ; coefficient directeur de (AB) : m = □"};
   ETOILES.forEach(cle => {
     const a = CORE.niveauDe(cle).niveau.apprends;
     assert.equal(espaces(a.represente.texte), montres[cle], cle);

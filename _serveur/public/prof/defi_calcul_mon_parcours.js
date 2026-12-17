@@ -466,7 +466,19 @@
   // (« Page ancienne » ; le serveur, déposé avant la page, garde
   // « version_min » 27), et sa case de l'appareil garde sa clé
   // (CLE_STOCKAGE_27).
-  const VERSION = 28;
+  // Lot « les mots des programmes » (17/12/2026 ; vérification de la seconde
+  // et de la première avec les programmes officiels, choix de Gwenaël du
+  // 17/12) : version 29. Aucune étoile ni place de plus : huit énoncés de la
+  // seconde et de la première prennent les mots des programmes (« taux de
+  // variation entre 2 et 3 », « coefficient directeur », « tangente en 3 »,
+  // « taux global », « deux racines de somme… », « parabole 𝑦 = … »).
+  // Une progression de version 28 se relit telle quelle. Le journal des
+  // calculs ratés a sept mots neufs (MORCEAUX_2) : une page de version 28
+  // restée ouverte ne saurait pas les relire ; dès qu'une copie de version 29
+  // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le serveur,
+  // déposé avant la page, garde « version_min » 28), et sa case de
+  // l'appareil garde sa clé (CLE_STOCKAGE_28).
+  const VERSION = 29;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -486,11 +498,12 @@
   const VERSION_26 = 26;
   const VERSION_27 = 27;
   const VERSION_28 = 28;
+  const VERSION_29 = 29;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -520,7 +533,10 @@
   // version 26 garde sa clé, CLE_STOCKAGE_26.)
   // (Lot « la proportionnalité au CM1 et au CM2 » : la version 28 change de
   // clé ; celle de la version 27 garde sa clé, CLE_STOCKAGE_27.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-28";
+  // (Lot « les mots des programmes » : la version 29 change de clé ; celle
+  // de la version 28 garde sa clé, CLE_STOCKAGE_28.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-29";
+  const CLE_STOCKAGE_28 = "mathsgo-defi-calcul-progression-28";
   const CLE_STOCKAGE_27 = "mathsgo-defi-calcul-progression-27";
   const CLE_STOCKAGE_26 = "mathsgo-defi-calcul-progression-26";
   const CLE_STOCKAGE_25 = "mathsgo-defi-calcul-progression-25";
@@ -532,7 +548,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -5373,7 +5389,13 @@
     // trigonométrie (cos, sin, π, °), le produit scalaire (« · »), les cercles.
     "u", "r", "q", "₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉", "ₙ", "₊", "…", "Δ",
     "n", "uₙ₊₁", "uₙ", "racine", "racines", "l’autre", "somme", "produit", "sommet",
-    "f", "′", "cos", "sin", "π", "°", "·", "centre", "rayon", "C", "H", "tangente"]);
+    "f", "′", "cos", "sin", "π", "°", "·", "centre", "rayon", "C", "H", "tangente",
+    // Lot « les mots des programmes » (17/12/2026, version 29) : les mots des
+    // programmes de seconde et de première (« f(𝑥) = 𝑥² ; taux de variation
+    // entre 1 et 3 = □ », « … ; coefficient directeur de (AB) : m = □ »,
+    // « +20 % puis −20 % ; taux global : □ % », « deux racines de somme 7 et
+    // de produit 12 : □ et □ », « parabole 𝑦 = (𝑥 − 4)² + 7 : sommet (□ ; □) »).
+    "taux", "variation", "coefficient", "directeur", "global", "deux", "parabole"]);
   const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
   const MOTS_LONGS = Object.freeze(["uₙ₊₁", "uₙ"]);
   const RATES = Object.freeze({garder: 100, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
@@ -6210,6 +6232,7 @@
     NIVEAUX_27,
     ETAGES_27,
     VERSION_28,
+    VERSION_29,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6226,6 +6249,7 @@
     CLE_STOCKAGE_25,
     CLE_STOCKAGE_26,
     CLE_STOCKAGE_27,
+    CLE_STOCKAGE_28,
     NIVEAUX,
     // Lot « deux appareils » (version 16) : la forme de `w`.
     W_MAX,

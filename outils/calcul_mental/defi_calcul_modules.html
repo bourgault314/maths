@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-2"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-2"></script>
+  <script src="./defi_calcul_core.js?v=20261217-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-3"></script>
   <script>
     (() => {
       "use strict";
@@ -3691,6 +3691,18 @@
           // (Lot « la seconde » : « Hausse de 60 %, pour revenir : baisse de □ % ».)
           [new RegExp(`,${B}+(?=pour${B}revenir)`), 1, false],
           [new RegExp(`${B}+(?=→)`), 0, false],
+          // (Lot « les mots des programmes », 17/12/2026 : « f(𝑥) = 𝑥² + 3𝑥 ;
+          // taux de variation entre 2 et 3 = □ », « … ; tangente en 3 : 𝑦 =
+          // □𝑥 □ », « +40 % puis +60 % ; taux global : □ % » — la question
+          // passe dessous, sans le « ; ».)
+          [new RegExp(`${B}+;${B}+(?=taux${B}de${B}variation|taux${B}global|tangente)`), 0, false],
+          // (Même lot : « parabole 𝑦 = 𝑥² + 12𝑥 + 40 » puis « sommet (□ ; □) » ;
+          // « deux racines de somme −9 » puis « et de produit 18 : □ et □ » ;
+          // une suite, « u₀ = 64 ; uₙ₊₁ = 0,5uₙ − 2 » puis « u₂ = □ » — plus
+          // de « = □ » seul sur sa ligne.)
+          [new RegExp(`${B}+:${B}+(?=sommet)`), 0, false],
+          [new RegExp(`${B}+(?=et${B}de${B}produit)`), 0, false],
+          [new RegExp(`${B}+;${B}+(?=u[₀-₉]+${B}+=${B}*$)`), 0, false],
           // (Lot « la seconde complète » : « A(−6 ; 5), milieu de [AB] : M(−3 ; 6) ; B(□ ; □) » — la
           // coupure après la dernière parenthèse fermée suivie de « ; » : la question passe dessous.)
           [new RegExp(`\\)${B}+;${B}+`, "g"), 3, true],

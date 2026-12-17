@@ -86,8 +86,8 @@ test("la page recopie la case tapée dans le « ? » du dessin ; cache et VERSIO
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function majMiroirs\(morceaux, status\)/);
   assert.match(page, /majMiroirs\(morceaux, status\);\n\s*(?:majCaseTape\(status\);\n\s*)?ajusterCalcul\(\);/); // (lot « les fractions, une case à la fois » : la case du dessin aussi)
-  assert.match(page, /defi_calcul_core\.js\?v=20261217-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261217-3/);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-correct/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
 });

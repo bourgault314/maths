@@ -81,9 +81,9 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && c !== "P7-4"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2)
     assert.deepEqual([...P.ETAGES_23[e]].sort(), [...V23.etages[e]].sort(), `ETAGES_23, étage ${e}`);
   });
-  assert.equal(P.VERSION, 28) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
-  assert.equal(CORE.VERSION_CARTE, 28);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-28");
+  assert.equal(P.VERSION, 29) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
+  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
   assert.equal(P.CLE_STOCKAGE_23, V23.cleStockage, "la case de la version 23 garde sa clé");
   assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 4, 2, 4, 1]); // lot « la proportionnalité au CM1 et au CM2 » : P7 4
   assert.equal(P.NIVEAUX_23.F11, 3);
@@ -112,7 +112,7 @@ test("la page : les copies du professeur identiques ; le serveur accepte les mod
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /'version_min' => 27/);
+  assert.match(applis, /'version_min' => 28/);
   assert.match(applis, /\|N1\|N2\|P7\|M15/);
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /caseDeComparaison/);
@@ -142,7 +142,7 @@ Object.entries(V23.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 23);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 28);
+    assert.equal(p.version, 29);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {
@@ -181,7 +181,7 @@ test("comparer : trois cases < = >, un code dans la réponse ; jamais pour un au
 });
 
 test("les textes : le journal des calculs ratés les écrit tous (13 nombres au plus) ; les mots neufs au bout de la 2e table", () => {
-  assert.deepEqual([...P.MORCEAUX_2].slice(-63, -54) /* (lot « la première » : trente-huit morceaux de plus au bout) */ /* (lot « la seconde complète » : seize mots de plus au bout) */, ["≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
+  assert.deepEqual([...P.MORCEAUX_2].slice(-70, -61) /* (lot « les mots des programmes » : sept mots de plus au bout) */ /* (lot « la première » : trente-huit morceaux de plus au bout) */ /* (lot « la seconde complète » : seize mots de plus au bout) */, ["≈", "Arrondi", "au", "l’unité", "dixième", "centième", "petit", "multiple", "commun"]);
   ETOILES.forEach(cle => tous(cle, 8).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m, `${c.texte} : un mot hors des deux tables`);

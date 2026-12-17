@@ -573,7 +573,11 @@ const CATALOGUE_APPLIS = [
         // 27, la même règle (deux places neuves au bout de P7 ; une page de
         // version 27 encore ouverte écrit sa ligne de version 27, le moteur de
         // la version 28 la relit sans rien perdre).
-        'version_min' => 27,
+        // Lot « les mots des programmes » (17/12/2026, version 29) : 28, la même
+        // règle (sept mots neufs au journal ; une page de version 28 encore
+        // ouverte écrit sa ligne de version 28, le moteur de la version 29 la
+        // relit telle quelle).
+        'version_min' => 28,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
