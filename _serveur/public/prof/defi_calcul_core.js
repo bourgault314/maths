@@ -35934,7 +35934,7 @@
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null} = {}) {
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
     if (autreQue && autreFait && parFaits(cleNiveau)) {
@@ -36021,19 +36021,43 @@
         const tournant = tournantDeRetour(cleNiveau);
         const v = tournant && tournant.valeurs.length ? tournant.valeurs[choix("valeur", tournant.valeurs.length, tour)].valeur : null;
         const aLui = v === null ? null : calcul => tournant.de(calcul) === v;
-        const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, convient);
         const parCoeur = Boolean(FAITS_TENTATIVE[cleNiveau]);
         // (Lot « plages de tête », relecture Codex : quand le cas dit déjà la
         // sorte — « Dénominateurs plus grands » : la sorte, avec ou sans le
         // dénominateur donné —, le cas seul mène : un tour de huit cartes
         // passe par les huit.)
-        const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
-        if (parCas) return parCas;
-        const trouve = (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
-          || (aLui && parCoeur ? chercher(aLui) : null)
-          || chercher(dansPaire)
-          || (aLui ? chercher(aLui) : null)
-          || chercher(calcul => sorteDe(calcul) === p.sorte);
+        // (Lot « pas deux fois le même calcul le même jour », 17/12/2026 :
+        // `pasCeuxLa`, les textes des cartes d'avant du même tour — le calcul
+        // qui compte et les autres sortes d'une étoile se suivent dans un
+        // tour, le même jour. Les mêmes choix qu'avant, dans le même ordre,
+        // parmi les calculs pas encore posés ; s'il n'y en a aucun, comme
+        // avant : le même calcul — un fait par cœur n'a qu'un calcul.)
+        const libre = pasCeuxLa && pasCeuxLa.size ? calcul => !pasCeuxLa.has(calcul.texte) : null;
+        const choisir = filtre => {
+          const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, calcul => filtre(calcul) && convient(calcul));
+          // (Même lot, 3e défaut de la simulation : une paire qui ne vient
+          // que dans les longues séries — « Milliers dans les grands
+          // nombres », « − 10 » : jamais dans une série de 10, le Je tente
+          // n'y met que « + 10 » — se cherche aussi dans des séries de 60,
+          // tirées de la même graine. Avant, elle ne revenait jamais.)
+          const dansLongues = convient => {
+            for (let essai = 0; essai < SERIES_LONGUES; essai += 1) {
+              const trouve = genererSerie(cleNiveau, {graine: (graine + 7 + essai * 104729) >>> 0, genre: "entraine", total: 60, ordonne: false})
+                .find(calcul => filtre(calcul) && convient(calcul));
+              if (trouve) return trouve;
+            }
+            return null;
+          };
+          const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
+          if (parCas) return parCas;
+          return (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
+            || (aLui && parCoeur ? chercher(aLui) : null)
+            || chercher(dansPaire)
+            || dansLongues(dansPaire)
+            || (aLui ? chercher(aLui) : null)
+            || chercher(calcul => sorteDe(calcul) === p.sorte);
+        };
+        const trouve = (libre ? choisir(libre) : null) || choisir(() => true);
         if (trouve) return trouve;
       }
     }
@@ -36130,7 +36154,32 @@
     // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
     const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
     if (fait) return fait;
-    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau)});
+    const pasCeuxLa = Number.isInteger(sorte) && sorte > 0 ? null : textesDuTour(cleNiveau, jour, empreinte, cran);
+    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau), pasCeuxLa});
+  }
+  // Lot « pas deux fois le même calcul le même jour » (17/12/2026, simulation
+  // d'élèves sur 16 semaines : 52 étoiles sur 316 posaient deux fois le même
+  // calcul le même jour — « 3/4 de 9 cm » au calcul qui compte puis à une
+  // autre sorte —, choix de Gwenaël : « sauf si c'est du par cœur ») : les
+  // textes des cartes `début du tour` … `cran − 1`, tirées ce jour-là pour
+  // cet élève (toujours les mêmes : deux appareils posent le même calcul).
+  // Gardés en mémoire, pour ne tirer chaque carte qu'une fois.
+  const TEXTES_DU_TOUR = new Map();
+  function textesDuTour(cleNiveau, jour, empreinte, cran) {
+    const T = tourDeRetour(cleNiveau);
+    if (!(T > 1) || cran % T === 0) return null;
+    const textes = new Set();
+    for (let carte = cran - (cran % T); carte < cran; carte += 1) {
+      const cle = `${jour}:${empreinte >>> 0}:${cleNiveau}:${carte}`;
+      if (!TEXTES_DU_TOUR.has(cle)) {
+        const calcul = calculDeRetour(cleNiveau, {jour, empreinte, compteur: carte, sorte: 0});
+        if (TEXTES_DU_TOUR.size > 4000) TEXTES_DU_TOUR.clear();
+        TEXTES_DU_TOUR.set(cle, calcul ? calcul.texte : null);
+      }
+      const texte = TEXTES_DU_TOUR.get(cle);
+      if (texte) textes.add(texte);
+    }
+    return textes;
   }
   // Relecture Codex du lot « les retours » (07/12, point 3) : pour une étoile
   // PAR CŒUR (tables, doubles… : FAITS_TENTATIVE), la règle dit « une sorte
@@ -36287,6 +36336,7 @@
   // séries une fois sur cinq ; le 2e calcul changeait alors de méthode). Au
   // pire niveau, les 40 séries se tirent en moins de 70 ms.
   const SERIES_CHERCHEES = 40;
+  const SERIES_LONGUES = 4;
   function chercherDansLaGraine(cleNiveau, graine, serie, convient, aDefaut = null) {
     let secours = null;
     for (let essai = 0; essai < SERIES_CHERCHEES; essai += 1) {

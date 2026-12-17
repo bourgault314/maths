@@ -3071,7 +3071,9 @@
           if (etat.etat !== "gagnee") { aGagner += 1; restes.set(ligneCarte, (restes.get(ligneCarte) || 0) + 1); }
           if (etat.etat !== "aGagner" || etat.attend) continue;
           jouables += 1;
-          if (exclues.has(etat.cle) || !tient(etat)) continue;
+          // (Lot « Continuer reste là » : le temps ne fait plus sauter une
+          // étoile, voir plus bas.)
+          if (exclues.has(etat.cle)) continue;
           etat.ligneCarte = ligneCarte;
           if (etat.aVoir) { if (!aVoir) aVoir = etat; continue; }
           if (etat.enCours && !enCours) enCours = etat;
@@ -3100,11 +3102,24 @@
         if (!facile || exclues.has(`${facile.module}-${facile.niveau}`)) break;
         const autre = plan.etoiles.get(`${facile.module}-${facile.niveau}`);
         const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
-        if (!tient(etat)) break;
         etat.ligneCarte = plan.lignes[autre.ligne];
         choisie = etat;
         raison = "plusFacile";
       }
+    }
+    // Lot « Continuer reste là » (17/12/2026, simulation de 16 semaines,
+    // choix de Gwenaël : « Continuer ramène là où il était ») : l'étoile
+    // choisie ne tient plus dans le temps de la séance (son J'apprends
+    // demande 4 minutes) — la séance est finie, l'étoile attend demain.
+    // Avant (correctif K1 du 26/11), « Continuer » prenait la première étoile
+    // de TOUTE la carte dont « Je tente » tenait encore : un élève du CE2 se
+    // voyait proposer, en fin de séance, « Je tente » d'une étoile de 6e ou
+    // de 3e jamais apprise ; il la ratait, elle demandait alors J'apprends à
+    // son tour, et la fois suivante « Continuer » sautait plus loin encore
+    // (jusqu'à 7 ceintures, une fois par séance chez l'élève moyen).
+    if (choisie && !tient(choisie)) {
+      return {type: "rien", toutGagne: false, tempsFini: true, prochainRetour: null,
+        attend: {module: choisie.module, niveau: choisie.niveau, action: actionDe(choisie), raison}};
     }
     if (choisie) {
       return {type: "etoile", module: choisie.module, niveau: choisie.niveau, raison,

@@ -306,14 +306,14 @@ test("Codex 7 — « Continuer » ne propose que ce qui tient encore, et c'est l
   depart = P.appliquerTentative(depart, Object.assign(de(premiere), {reponses: fausses()}), o()).parcours;
   assert.equal(depart.seance.p[P.PLAN.commences], 1);
   const a = secondes => P.noterTemps(depart, secondes);
-  // À 8 min 20 : le J'apprends de cette étoile (4 minutes) ne tient plus, un « Je tente » ailleurs (1 minute) tient.
+  // À 8 min 20 : le J'apprends de cette étoile (4 minutes) ne tient plus. (Lot « Continuer reste là », 17/12/2026,
+  // choix de Gwenaël : « Continuer » ne saute plus vers un « Je tente » ailleurs — avant, il prenait la première
+  // étoile de la carte dont « Je tente » tenait. La séance se ferme et l'étoile attend demain : `attend`.)
   let p = a(500);
   let s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.equal(s.aFermer, false);
-  assert.equal(s.continuer.type, "etoile");
-  assert.notEqual(`${s.continuer.module}-${s.continuer.niveau}`, premiere, "pas le J'apprends qui ne tient plus");
-  assert.equal(s.continuer.action, "tente");
-  assert.equal(P.peutCommencer(p, s.continuer.action, {aujourdhui: J}), true, "ce que « Continuer » propose peut commencer");
+  assert.equal(P.peutCommencer(p, "tente", {aujourdhui: J}), true, "un « Je tente » tiendrait ailleurs");
+  assert.deepEqual([s.continuer.type, s.continuer.tempsFini, s.aFermer], ["rien", true, true]);
+  assert.deepEqual(s.continuer.attend, {module: de(premiere).module, niveau: de(premiere).niveau, action: "apprends", raison: "suivante"});
   // Le but du jour, lui, ne change pas parce que la séance avance.
   assert.deepEqual([s.but.module, s.but.niveau, s.but.action], [de(premiere).module, de(premiere).niveau, "apprends"]);
   // Tant qu'il reste du temps pour J'apprends, c'est bien lui qui est proposé, sur cette étoile.
@@ -343,11 +343,6 @@ test("Codex 7 — « Continuer » ne propose que ce qui tient encore, et c'est l
   // Hors séance, « Continuer » ne regarde pas le temps.
   const ferme = P.fermerSeance(a(620), CARTE, {aujourdhui: J, force: true}).parcours;
   assert.equal(P.etatSeance(ferme, CARTE, {aujourdhui: J}).continuer.type, "etoile");
-  // Et l'étape qui finit : à 8 min 20, un 2e « Je tente » raté laisse la séance ouverte seulement si autre chose tient.
-  const autre = P.etatSeance(a(500), CARTE, {aujourdhui: J}).continuer;
-  const apres = P.appliquerTentative(a(540), {module: autre.module, niveau: autre.niveau, reponses: fausses()}, o());
-  assert.equal(apres.finie, !P.seanceOuverte(apres.parcours, J));
-  assert.equal(P.etatSeance(apres.parcours, CARTE, {aujourdhui: J}).aFermer, false, "une étape qui laisse la séance ouverte lui laisse quelque chose à jouer");
 });
 
 // ============================================================ 3. la page (ce que le moteur garantit)
