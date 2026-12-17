@@ -764,6 +764,11 @@ function targetSVG(t,stat,label='',index='',monde=''){
       lamb+=`<path d="M ${x0} 42.2 h ${lF} a ${lF/2} 5.4 0 0 1 ${-lF} 0 Z" fill="#fdf6ec" stroke="#8a6b4a66" stroke-width="1"/>`;}
     habit=mur+`<polygon points="6,41 50,6 94,41" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="3" stroke-linejoin="round"/>`+lamb;
   }
+  /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
+     (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
+  const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
+    `<path d="M1 96 C2 77 22 70 50 70 C78 70 98 77 99 96 C88 100 70 101 50 101 C30 101 12 100 1 96Z" fill="#f2d99a" stroke="#c49a55" stroke-width="2.4" stroke-linejoin="round"/>`+
+    `<path d="M4 90 q3 -2 6 0 M90 88 q3 -2 6 0 M6 81 q2 -1.5 4 0" fill="none" stroke="#c9a15c" stroke-width="1.6" stroke-linecap="round"/>`:'';
   const m=txt.match(/^(\d+)\/(\d+)$/); let corps;
   if(m){const large=m[1].length>1||m[2].length>1, fs=large?24:27, demi=large?19:13;
     corps=`<g class="tneed"><text x="50" y="${large?69:70}" font-size="${fs}">${m[1]}</text>`+
@@ -772,7 +777,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
   else{const aff=txt.replace(/ /g,'\u202f'); const fs=Math.round(Math.min(34,64/largeurEm(aff))*10)/10;
     corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
-    ${anneau}${porteSVG(t)}${habit}${corps}${badge}
+    ${anneau}${sable}${porteSVG(t)}${habit}${corps}${badge}
   </g>`;
 }
 function sunSVG(sun){
