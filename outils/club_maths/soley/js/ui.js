@@ -919,6 +919,10 @@ window.SOLEY={
 };
 
 renderHome();
-/* première ouverture : la carte glisse jusqu'au monde en cours */
-if(document.readyState==='complete')cadrerCarte(true);
-else window.addEventListener('load',()=>cadrerCarte(true),{once:true});
+/* Première ouverture : la carte s'ouvre DIRECTEMENT sur le monde en cours, sans
+   glissade visible (Gwenael, 17/12/2026 : « ça commence au début, puis ça va direct
+   au bout, c'est bizarre »). On cadre tout de suite, avant le premier affichage, puis
+   on recadre au chargement complet si les polices ont décalé la page — sans animation. */
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+cadrerCarte(false);
+if(document.readyState!=='complete')window.addEventListener('load',()=>cadrerCarte(false),{once:true});
