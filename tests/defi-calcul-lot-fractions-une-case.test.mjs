@@ -134,7 +134,7 @@ test("la page : les cases cachées d'une fraction, la case donnée qui ne s'effa
   assert.match(page, /state\.casesDonnees = remplis\.map/);
   assert.match(page, /function majMiroirSeul\(status\)/);
   assert.match(page, /dc-une-a-la-fois/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261217-3/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261217-4/);
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-chaine \.dc-barre-neuve/);
   assert.match(css, /\.dc-une-a-la-fois \.lg > span\.faite/);

@@ -439,7 +439,11 @@ body.challenge-playing .question { touch-action: manipulation; }
   color: var(--ink);
   background: #fff;
   line-height: 1;
-  vertical-align: -.08em;
+  /* Lot « rien ne bouge » (17/12/2026, vérification des écrans du 16/12) :
+     alignée par son milieu. Vide, une case n'a pas de ligne de texte et le
+     navigateur l'alignait par son bord du bas ; au premier chiffre, par la
+     ligne du chiffre : la case sautait de 3 à 7 px (|𝑥 + 2| = 7). */
+  vertical-align: middle;
 }
 .inline-answer.is-invalid { border-color: var(--red); background: var(--red-soft); }
 .inline-answer.is-correct { border-color: var(--green); color: var(--green); background: var(--green-soft); }
@@ -1032,7 +1036,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot « décomposition » (02/12/2026) : une étape en phrase (« Dans la table
    de 7, juste avant 51 : □ ») sur toute la largeur, plus petite. */
 .expression.dc-lignes .lg .cel.dc-phrase { grid-column: 1 / -1; font-size: .62em; line-height: 1.25; white-space: normal; }
-.expression.dc-lignes .lg .cel.dc-phrase .inline-answer { font-size: 1.5em; vertical-align: -.12em; }
+.expression.dc-lignes .lg .cel.dc-phrase .inline-answer { font-size: 1.5em; vertical-align: middle; } /* (lot « rien ne bouge » : au milieu, comme toutes les cases) */
 .expression.dc-lignes .lg .cel .inline-answer { display: inline-grid; }
 .expression.dc-lignes .lg > span.apres .cel { color: #9fb6c6; }
 .expression.dc-lignes .lg > span.apres .inline-answer.est-vide { border-color: #d5e0e8; background: #f6f9fb; color: transparent; }
@@ -1631,7 +1635,11 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
    calcul jusqu'à la taille de ses chiffres. Quand la place ne manque pas
    (390 × 844), rien ne change. */
 @media (max-width: 620px) {
-  .challenge-playing .question > .answer-feedback { flex: 0 8 56px; min-height: auto; }
+  /* (Lot « rien ne bouge », 17/12/2026 : la bulle qui arrive, « ✓ Juste »,
+     ne change plus la hauteur de sa ligne — avant, elle la faisait grandir
+     et poussait le pavé de 7 px vers le bas. Si la ligne est plus basse que
+     la bulle, la bulle déborde un peu, au milieu, dans les marges.) */
+  .challenge-playing .question > .answer-feedback { flex: 0 8 56px; min-height: 0; }
   .challenge-playing .question:not(.aide-perles) > .expression { flex: 0 1 clamp(68px, 12dvh, 92px); min-height: auto; }
   .challenge-playing .question > .keypad { flex: 0 2 calc(4 * (var(--touche-h) + 2 * var(--touche-ecart)) + 4px); min-height: 180px; grid-template-rows: repeat(4, minmax(0, 1fr)); }
   .challenge-playing .question > .keypad button { height: auto; }
