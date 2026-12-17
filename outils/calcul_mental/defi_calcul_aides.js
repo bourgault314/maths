@@ -3229,13 +3229,18 @@
         return;
       }
       if (/\^[□?]|√/.test(t)) {
-        t.split(/(\^□|\^\?|√\([^()□]*\)|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach(bout => {
+        // (Correctif « √((−10)²) », 16/12 : une paire de parenthèses DANS
+        // celles de la racine, « √((−7)²) » — la barre couvre « (−7)² ».
+        // Avant, ce texte ne se découpait pas : tout le reste du calcul,
+        // « = » et la case compris, passait sous la barre. Seuls les
+        // morceaux découpés (rangs impairs) sont des racines.)
+        t.split(/(\^□|\^\?|√\((?:[^()□]|\([^()□]*\))*\)|√(?:□|\d[\d\u202f\u00a0]*\d|\d))/).forEach((bout, i) => {
           if (!bout) return;
-          if (bout === "^□") morceaux.push(exposant(caseDe()));
+          if (i % 2 === 0) ajouterCases(bout);
+          else if (bout === "^□") morceaux.push(exposant(caseDe()));
           else if (bout === "^?") morceaux.push(exposant(document.createTextNode("?")));
           else if (bout.startsWith("√(")) morceaux.push(racine(document.createTextNode(insecable(bout.slice(2, -1)))));
-          else if (bout[0] === "√") morceaux.push(racine(bout === "√□" ? caseDe() : document.createTextNode(insecable(bout.slice(1)))));
-          else ajouterCases(bout);
+          else morceaux.push(racine(bout === "√□" ? caseDe() : document.createTextNode(insecable(bout.slice(1)))));
         });
         return;
       }

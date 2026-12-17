@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261216-8">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261216-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261216-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261216-7"></script>
-  <script src="./defi_calcul_retenir.js?v=20261216-7"></script>
+  <script src="./defi_calcul_core.js?v=20261216-8"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261216-8"></script>
+  <script src="./defi_calcul_aides.js?v=20261216-8"></script>
+  <script src="./defi_calcul_retenir.js?v=20261216-8"></script>
   <script>
     (() => {
       "use strict";
@@ -3616,10 +3616,17 @@
         const zoom = boite.width / (expression.offsetWidth || 1);
         const style = window.getComputedStyle(expression);
         const place = boite.width - (parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 12) * zoom;
+        // (Correctif du 16/12 : les mots lus au lecteur d'écran, « racine
+        // carrée de », sont hors du dessin ; comptés, ils élargissaient le
+        // calcul de moitié et le faisaient rapetisser pour rien.)
         const largeur = () => {
+          const caches = [...expression.querySelectorAll(".sr-only")];
+          caches.forEach(x => { x.style.display = "none"; });
           const morceau = document.createRange();
           morceau.selectNodeContents(expression);
-          return morceau.getBoundingClientRect().width;
+          const l = morceau.getBoundingClientRect().width;
+          caches.forEach(x => { x.style.display = ""; });
+          return l;
         };
         if (largeur() <= place) return;
         let taille = parseFloat(style.fontSize);
@@ -3634,13 +3641,24 @@
         // le dernier « = », après une phrase, avant « → », après « , »
         // devant « c'est »), et reprend sa taille ; s'il ne tient toujours
         // pas, il descend encore, pixel par pixel, jusqu'à 14 px.)
-        if (largeur() <= place || !couperCalcul(expression)) {
+        // (Lot « racines de tête », 16/12/2026, planche validée par
+        // Gwenaël : « c'est écrit petit ». Au téléphone, un calcul qui ne
+        // tiendrait sur une ligne qu'en dessous de 26 px passe à la ligne au
+        // même endroit, et reprend la taille d'un calcul moyen (dc-long) :
+        // « √112 + √175 » puis « = □√□ », de 24 à 35 px. Les deux lignes ne
+        // restent que si elles gagnent au moins 4 px ; sinon le calcul se
+        // remet sur une ligne, comme avant.)
+        const uneLigne = largeur() <= place ? taille : 0;
+        const petit = uneLigne > 0 && uneLigne < 26 && window.innerWidth <= 620;
+        const classes = expression.className;
+        if ((uneLigne && !petit) || !couperCalcul(expression)) {
           while (taille > 14 && largeur() > place) {
             taille -= 1;
             expression.style.fontSize = `${taille}px`;
           }
           return;
         }
+        if (petit) { expression.classList.remove("dc-tres-long"); expression.classList.add("dc-long"); }
         expression.style.fontSize = "";
         taille = parseFloat(window.getComputedStyle(expression).fontSize);
         while (taille > 18 && largeur() > place) {
@@ -3650,6 +3668,12 @@
         while (taille > 14 && largeur() > place) {
           taille -= 1;
           expression.style.fontSize = `${taille}px`;
+        }
+        if (petit && taille < uneLigne + 4) {
+          expression.querySelectorAll(".dc-ligne").forEach(l => l.replaceWith(...l.childNodes));
+          expression.normalize();
+          expression.className = classes;
+          expression.style.fontSize = `${uneLigne}px`;
         }
       }
       // L'endroit où couper un long calcul en deux lignes ; false s'il n'y

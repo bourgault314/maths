@@ -14,7 +14,7 @@
 //   C  Trous à deux opérations (C4-2), Regrouper 2 et 5 (M10-1), Deux
 //      opérations sur les fractions (F15-1) : on tape dans le dessin ;
 //   F  Notation scientifique (X6-1) : l'exposant d'abord, puis le nombre ;
-//   J  Sortir un carré (X9-2) : « 294 = 49 × □ » puis la réponse ; Comparer
+//   J  Sortir un carré (X9-2) : « 200 = 100 × □ » puis la réponse (√294 avant le lot « racines de tête » du 16/12) ; Comparer
 //      des relatifs (N1-2) et Identités (L3-1) : des dessins lisibles (pas de
 //      texte sous 9 px) ;
 //   et « Je ne sais pas » au milieu ne donne que l'étape bloquée.
@@ -101,7 +101,7 @@ async function cas(nom, f) {
 
 const A_ETAPES = [
   ["M7-1", "16 × 5 = □"], ["D9-1", "48,4 × 5 = □"], ["C4-2", "2 × (2 + □) = 11"],
-  ["M10-1", "26 × 20 = □"], ["F15-1", "4/3 ÷ (1/6 + 5/2) = □/□"], ["X9-2", "√294 = □√□"]
+  ["M10-1", "26 × 20 = □"], ["F15-1", "4/3 ÷ (1/6 + 5/2) = □/□"], ["X9-2", "√200 = □√□"]
 ];
 
 (async () => {
