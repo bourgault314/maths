@@ -125,10 +125,18 @@ function phpPresent() {
     const sansDebord = async quoi => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, `${format}, ${quoi} : rien ne sort sur le côté`);
     const capture = async n => {
       if (!SORTIE) return;
-      await page.evaluate(() => document.getElementById("dc-eval").scrollIntoView({block: "start"}));
+      // (La barre du haut reste collée : la carte se range dessous.)
+      await page.evaluate(() => { document.getElementById("dc-eval").scrollIntoView({block: "start"}); window.scrollBy(0, -90); });
       await page.waitForTimeout(200);
       await page.screenshot({path: path.join(SORTIE, `evaluation-${format}-${n}.png`), fullPage: false});
-      await page.locator("#dc-eval").screenshot({path: path.join(SORTIE, `evaluation-${format}-${n}-carte.png`)});
+      // La carte entière : la fenêtre agrandie à sa hauteur, le temps de la photo.
+      const haut = await page.evaluate(() => Math.ceil(document.getElementById("dc-eval").getBoundingClientRect().height));
+      await page.setViewportSize({width: vp.width, height: Math.max(vp.height, haut + 130)});
+      await page.evaluate(() => { document.getElementById("dc-eval").scrollIntoView({block: "start"}); window.scrollBy(0, -90); });
+      await page.waitForTimeout(200);
+      const boite = await page.evaluate(() => { const r = document.getElementById("dc-eval").getBoundingClientRect(); return {x: Math.max(0, r.x - 8), y: Math.max(0, r.y - 8), width: r.width + 16, height: r.height + 16}; });
+      await page.screenshot({path: path.join(SORTIE, `evaluation-${format}-${n}-carte.png`), clip: boite});
+      await page.setViewportSize(vp);
     };
     const lire = () => page.evaluate(() => {
       const net = t => (t || "").replace(/\u00a0|\u202f/g, " ").replace(/\s+/g, " ").trim();
