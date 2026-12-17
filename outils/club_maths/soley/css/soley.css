@@ -194,9 +194,12 @@
      défile de 60 px, tout le reste de la page reste évidemment défilable. */
   #board{display:block;width:100%;height:auto;background:#16223f;touch-action:none;}
   #toolbox{display:flex;gap:8px;flex-wrap:wrap;padding:9px;background:#00000042;border-radius:14px;min-height:60px;align-items:center;}
+  /* --chip : taille des cases de la boîte, calculée par tailleBoite() (ui.js) pour
+     remplir la place libre — 58 px fixes laissaient des pièces minuscules sur
+     téléphone avec une colonne à moitié vide (retour de classe, 17/12/2026). */
   .chip{
-    width:58px;height:68px;border-radius:12px;border:2px solid #ffffff2e;background:#1d2c52;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;
+    width:var(--chip,58px);height:calc(var(--chip,58px) * 1.12);border-radius:12px;border:2px solid #ffffff2e;background:#1d2c52;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;
     padding:0;color:inherit;font:inherit;transition:transform .12s;
     /* GLISSER-DÉPOSER : sans ceci, un doigt qui part d'une pièce fait défiler la page
        au lieu de la tirer. Posé sur la PIÈCE seulement — le plateau et le reste de
@@ -214,8 +217,8 @@
     border:3px solid var(--gold);border-radius:9px;background:#ffc94d24;z-index:5;}
   #cible.non{border-color:#ff7a6b;background:#ff7a6b24;}
   body.entirage{cursor:grabbing;}
-  .chip svg{width:42px;height:42px;}
-  .chip span{font-size:9.5px;color:var(--dim);font-weight:700;text-align:center;}
+  .chip svg{width:calc(var(--chip,58px) * .86);height:calc(var(--chip,58px) * .86);flex-shrink:0;}
+  .chip span{font-size:clamp(9.5px,calc(var(--chip,58px) * .16),13px);color:var(--dim);font-weight:700;text-align:center;}
   .chip.sel{border-color:var(--gold);background:#33406e;transform:translateY(-3px);}
   .chip.used{opacity:.26;pointer-events:none;}
   #status{font-size:12.5px;line-height:1.5;color:#ffd9c2;min-height:18px;padding:0 3px;}
@@ -244,9 +247,13 @@
   }
   #play::backdrop{background:#241b4d;}
   @media (orientation:landscape) and (max-height:520px){
+    #play{--sidebar-min:clamp(260px,37vw,360px);}
     #playright{gap:5px;}
     #topbar{gap:5px;}
-    #topbar .name{font-size:14px;min-width:96px;}
+    /* le titre prend sa propre ligne, les cinq boutons tiennent sur la suivante :
+       avant, ↺ et ⛶ partaient seuls sur une 2e ligne et mangeaient la place des pièces */
+    #topbar .name{font-size:14px;min-width:0;flex:1 1 100%;order:-1;}
+    #topbar #fruitctr{margin-right:auto;}
     #topbar .name small{display:none;}
     .iconbtn,.backbtn{padding:7px 9px;}
     #introline{font-size:11.5px;padding:6px 8px;}

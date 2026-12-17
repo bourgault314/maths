@@ -182,6 +182,42 @@ function renderToolbox(){
     });
     ch.addEventListener('pointerdown',debutTirage);
   });
+  tailleBoite();
+}
+/* Taille des pièces de la boîte : la plus grande qui laisse toute la boîte visible
+   sans défilement (paysage : la colonne de droite ; portrait : l'écran sous le
+   plateau). Entre 58 px (l'ancienne taille, plancher) et 104 px. */
+function tailleBoite(){
+  const tb=document.getElementById('toolbox');
+  const play=document.getElementById('play');
+  if(!tb||!play.classList.contains('active'))return;
+  const n=tb.children.length;if(!n)return;
+  const css=getComputedStyle(tb),px=v=>Number.parseFloat(v)||0;
+  const gap=px(css.columnGap||css.gap)||8;
+  const W=tb.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
+  const land=window.matchMedia('(orientation:landscape)').matches;
+  let H;
+  if(land){
+    const pr=document.getElementById('playright');
+    const prc=getComputedStyle(pr);
+    let autres=0,nb=0;
+    for(const el of pr.children){
+      if(el===tb||el.offsetParent===null)continue;
+      autres+=el.id==='status'?Math.max(36,el.offsetHeight):el.offsetHeight;nb++;
+    }
+    H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
+      -px(css.paddingTop)-px(css.paddingBottom);
+  }else{
+    /* portrait : au plus deux rangées, et jamais plus haut qu'un tiers d'écran */
+    H=Math.min(window.innerHeight*.34,2*104*1.12+gap);
+  }
+  let s=58;
+  for(let t=104;t>=58;t-=2){
+    const cols=Math.floor((W+gap)/(t+gap));if(cols<1)continue;
+    const rows=Math.ceil(n/cols);
+    if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
+  }
+  tb.style.setProperty('--chip',s+'px');
 }
 
 /* ===== Géométrie du plateau, partagée par le clic ET le glisser ===== */
@@ -365,7 +401,11 @@ document.addEventListener('keydown',ev=>{
 /* Plein écran natif quand le navigateur le permet, aide honnête dans les autres cas. */
 (function(){
   const fsbtn=document.getElementById('fsbtn');
-  const target=document.getElementById('play');
+  /* Toute la PAGE passe en plein écran, pas seulement #play : le point de cours
+     (#coursov) et « D'où vient Solèy ? » vivent hors de #play, et en plein écran
+     d'élément ils restaient invisibles derrière — le cours s'ouvrait sans se voir
+     et le plateau ne répondait plus (retour de classe, 17/12/2026). */
+  const target=document.documentElement;
   const requestFS=target.requestFullscreen||target.webkitRequestFullscreen;
   const exitFS=document.exitFullscreen||document.webkitExitFullscreen;
   const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
@@ -470,7 +510,12 @@ function relayout(){
     const availH=play.clientHeight-px(css.paddingTop)-px(css.paddingBottom);
     const gap=px(css.columnGap||css.gap);
     const ratio=LV[cur].cols/LV[cur].rows;
-    const sidebarMin=Math.min(320,Math.max(220,window.innerWidth*.30));
+    /* téléphone couché (hauteur ≤ 520 px) : la colonne de droite prend un peu plus de
+       largeur, sinon les pièces de la boîte restaient à 58 px pour un plateau dont les
+       cases en font autant ou plus (retour de classe, 17/12/2026). */
+    const phoneLand=window.innerHeight<=520;
+    const sidebarMin=phoneLand?Math.min(360,Math.max(260,window.innerWidth*.37))
+      :Math.min(320,Math.max(220,window.innerWidth*.30));
     const boardW=Math.max(120,Math.min(availH*ratio,availW-sidebarMin-gap));
     const boardH=boardW/ratio;
     pl.style.flexBasis=`${boardW}px`;
@@ -484,6 +529,7 @@ function relayout(){
     pl.insertBefore(dl,bb);
     pl.insertBefore(tb,document.getElementById('rotatehint'));
   }
+  tailleBoite();
 }
 window.addEventListener('resize',()=>{
   relayout();
