@@ -580,6 +580,9 @@ body.challenge-playing .question { touch-action: manipulation; }
 .given-answer.a-fraction .dc-barre, .given-answer.a-fraction .dc-frac-num, .given-answer.a-fraction .dc-frac-den { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 /* Un calcul passé n'a pas de réponse à barrer (relecture du lot R2). */
 .given-answer.is-passe { text-decoration: none; }
+/* Lot « lisible » (17/12/2026) : « ta réponse » devant la réponse barrée de l'élève. */
+.given-group { display: inline-flex; align-items: baseline; gap: .4em; margin-left: auto; }
+.given-label { color: #5a6b78; font-size: .78rem; font-weight: 700; }
 
 html.fullscreen-fallback { width: 100%; height: 100%; overflow: hidden; }
 html.fullscreen-fallback body {
@@ -595,7 +598,7 @@ html.fullscreen-fallback body {
 
 
 body.fullscreen-active .fullscreen-toggle { border-color: #7899ae; background: #fff; }
-body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle, 1)); padding-bottom: 0; }
+body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle-vh, var(--echelle, 1))); padding-bottom: 0; }
 
 /* ---- Le rekenrek de 100 perles (copié de « Je pousse les perles ») ----
    UNE règle de géométrie à tous les écrans : l'intérieur du cadre fait
@@ -667,7 +670,7 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
   .expression { min-height: 135px; }
 
   .challenge-playing { height: 100dvh; overflow: hidden; }
-  .challenge-playing .shell { height: calc(100dvh / var(--echelle, 1)); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+  .challenge-playing .shell { height: calc(100dvh / var(--echelle-vh, var(--echelle, 1))); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
   .challenge-playing .topbar { min-height: 48px; padding: max(3px, env(safe-area-inset-top)) 10px 3px; }
   .challenge-playing .suivi-repere { margin: 0 0 2px; padding: 2px 8px; font-size: .74rem; border-radius: 8px; }
   .challenge-playing .brand img { width: 74px; }
@@ -696,7 +699,7 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
   /* La colonne est agrandie ou réduite par --echelle ; sa hauteur est donc
      celle de la fenêtre divisée par l'échelle, moins le liseré qui laisse
      voir le bas du cadre blanc sur ordinateur. */
-  .challenge-playing .shell { height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle, 1)); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+  .challenge-playing .shell { height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle-vh, var(--echelle, 1))); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
   .challenge-playing .topbar { min-height: 50px; }
   .challenge-playing .panel { min-height: 0; height: auto; padding: 12px 36px; overflow: hidden; }
   .challenge-playing #play { height: 100%; display: flex; flex-direction: column; }
@@ -845,7 +848,7 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
   body:not(.ecran-interne):not(.challenge-playing) .shell,
   body.sur-notice .shell { display: flex; flex-direction: column; }
   body:not(.ecran-interne):not(.challenge-playing):not(.fullscreen-active) .shell,
-  body.sur-notice:not(.fullscreen-active) .shell { box-sizing: border-box; min-height: calc(100svh / var(--echelle, 1)); }
+  body.sur-notice:not(.fullscreen-active) .shell { box-sizing: border-box; min-height: calc(100svh / var(--echelle-vh, var(--echelle, 1))); }
   body:not(.ecran-interne):not(.challenge-playing) .shell > .panel,
   body.sur-notice .shell > .panel { flex: 1 1 auto; min-height: 0; }
   body:not(.ecran-interne):not(.challenge-playing) .shell > .panel { display: flex; flex-direction: column; }
@@ -1737,7 +1740,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
    900px », pour le plein écran (même poids : « :where »). */
 @media (min-width: 621px) and (min-height: 901px) {
   :where(body.fullscreen-active).challenge-playing { height: 100dvh; overflow: hidden; }
-  :where(body.fullscreen-active).challenge-playing .shell { height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle, 1)); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+  :where(body.fullscreen-active).challenge-playing .shell { height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle-vh, var(--echelle, 1))); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; }
   :where(body.fullscreen-active).challenge-playing .topbar { min-height: 50px; }
   :where(body.fullscreen-active).challenge-playing .panel { min-height: 0; height: auto; padding: 12px 36px; overflow: hidden; }
   :where(body.fullscreen-active).challenge-playing #play { height: 100%; display: flex; flex-direction: column; }
@@ -2203,4 +2206,13 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 @media (min-width: 621px) {
   .an-ecran { max-width: 760px; }
   .an-corps { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+/* Lot « lisible » (17/12/2026, vérification des écrans du 16/12) : au petit
+   téléphone (320 × 568), l'écran de fin de « Je tente » et « À retenir »
+   défilaient de quelques pixels pour rien — les marges du bas. Elles
+   rétrécissent sur les écrans courts. */
+@media (max-width: 620px) and (max-height: 640px) {
+  body:not(.challenge-playing) .shell { padding-bottom: 8px; }
+  .result { margin: 16px auto 8px; }
 }
