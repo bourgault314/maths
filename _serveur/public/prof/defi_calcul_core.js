@@ -35731,12 +35731,22 @@
   // au plus dur (règle 6) ; `rates` (les calculs ratés de l'élève à « Je
   // tente », leurs textes ou les calculs) : leurs cas passent devant.
   // Toujours deux cas au moins. Rien d'enregistré ici : la page les joue.
-  const LECON_A_REFAIRE = new Set(["R5-1", "R5-2", "C2-2"]);
+  // (Lot « revue des J'apprends, la 4e », 17/12/2026 : toute la ceinture
+  // de 4e — la sorte de la leçon se fait aussi seule, une fois.)
+  const LECON_A_REFAIRE = new Set(["R5-1", "R5-2", "C2-2",
+    "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3",
+    "R5-3", "R6-1", "R6-2", "X2-1", "X2-2", "X3-1", "X3-2", "X4-1", "X4-2", "X7-1", "X7-2",
+    "E1-2", "E1-3", "L1-3", "L2-4", "L2-5", "L2-6", "F15-1", "F15-2", "R8-1", "N1-4"]);
   // (Même lot, planche 8c validée : dans « Diviser, le facteur manquant »,
   // J'apprends fait aussi « −28 ÷ (−7) » en entiers, avant le décimal —
   // un cas de J'apprends seulement : « Je tente » ne change pas.)
   const CAS_EN_PLUS_APPRENDRE = Object.freeze({
-    "R5-2": Object.freeze({axe: "cas −÷− entier", de: c => (c.forme === "m-quot-pos" && !(c.donnees && c.donnees.dec))})
+    "R5-2": Object.freeze({axe: "cas −÷− entier", de: c => (c.forme === "m-quot-pos" && !(c.donnees && c.donnees.dec))}),
+    // (Même revue, 4e : deux fractions « ordinaires », sans signe moins,
+    // avant le cas où le signe moins s'ajoute — 2/5 × 4/5 avant
+    // 5/6 × (−2/3), 3/4 ÷ 5/6 avant (−4/5) ÷ 7/10.)
+    "F12-1": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fx-quelconque" && !/−/.test(c.texte))}),
+    "F13-3": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fd-frac" && !/−/.test(c.texte))})
   });
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
     const trouve = niveauDe(cleNiveau);
@@ -35853,7 +35863,10 @@
     // d'abord en entiers, les décimaux à la fin — « −28 ÷ (−7) » avant
     // « −2,5 ÷ (−0,5) ».)
     const decimal = g => (LECON_A_REFAIRE.has(cleNiveau) && g.calculs.every(c => /\d,\d/.test(c.texte)) ? 1 : 0);
-    pris.sort((a, b) => Number(rate(b)) - Number(rate(a)) || decimal(a) - decimal(b) || facilite(a) - facilite(b));
+    // (Revue des J'apprends, 4e : là où un cas « sans signe moins » est
+    // ajouté, la fraction négative vient à la fin.)
+    const negatif = g => (enPlus && enPlus.axe === "cas sans signe moins" && g.axes.includes("cas une fraction négative") ? 1 : 0);
+    pris.sort((a, b) => Number(rate(b)) - Number(rate(a)) || negatif(a) - negatif(b) || decimal(a) - decimal(b) || facilite(a) - facilite(b));
     return pris.map(g => {
       const calculs = melanger(rng, g.calculs.slice());
       // (Un cas d'un seul calcul — un fait par cœur dans un seul sens — se
