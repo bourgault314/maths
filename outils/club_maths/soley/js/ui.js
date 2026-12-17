@@ -332,11 +332,24 @@ function renderHome(){
     </div>`;
   }).join('');
   const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
+  /* La maison de chaque monde, posée sur la carte à côté de son médaillon, du même
+     dessin que sur le plateau (idée de Gwenael, 17/12/2026) : la case créole sur son
+     banc de sable au lagon, le kiosque dans la forêt… Celle du monde en cours se
+     balance doucement ; celles des mondes fermés restent dans la brume. */
+  const maisons=WORLDS.map((w,wi)=>{
+    const x=wi%2?CARTE.L-36:36, y=yMonde(wi)+24;
+    const etat=wi===enCours?' encours':(ouverts[wi]?'':' ferme');
+    const porte=`<rect x="42" y="66" width="16" height="30" rx="2" fill="#6b4a2c" stroke="#3b2a17" stroke-width="2.4"/>`+
+      `<rect x="22" y="58" width="13" height="13" rx="1.5" fill="#bfe3f0" stroke="#3b2a17" stroke-width="2.2"/>`+
+      `<rect x="65" y="58" width="13" height="13" rx="1.5" fill="#bfe3f0" stroke="#3b2a17" stroke-width="2.2"/>`;
+    return `<div class="maisoncarte${etat}" style="top:${pc(y/CARTE.H)};left:${pc(x/CARTE.L)}" aria-hidden="true">`+
+      `<svg class="${wi===enCours?'anim mt-balance':''}" viewBox="-5 0 110 106">${targetSVG({x:0,y:0,need:[1,1],disp:' '},null,'',0,w.id)}${porte}</svg></div>`;
+  }).join('');
   document.getElementById('wlist').innerHTML=
     (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
     `<div class="montee" style="--carte-h:${CARTE.H}">
       <svg class="mdecor" viewBox="-800 0 2000 ${CARTE.H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${decorMontee()}${sentier}${brume}</svg>
-      ${etapes}${joueur}
+      ${maisons}${etapes}${joueur}
     </div>`;
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
     if(bt.classList.contains('locked')){
