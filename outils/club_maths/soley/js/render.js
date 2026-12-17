@@ -506,7 +506,16 @@ function targetSVG(t,stat,label='',index='',monde=''){
      la maison à 80 % (les chiffres gardent 30 unités, 1,6 fois l'ancienne taille)
      et on peint la clôture PAR-DESSUS — un toit caché derrière une palissade
      fermée au nord ne disait plus rien. */
-  if(t.porte!==undefined)habit=`<g transform="translate(50 50) scale(.8) translate(-50 -50)">${habit}</g>`+porteSVG(t);
+  /* MAISON RENTRÉE (17/12/2026, œil de Gwenael sur les captures du lot
+     « lisibilité » : « tes maisons sont trop grosses, elles sortent de l'écran »).
+     Le toit touchait le haut de la case (y 1,5) et ses avancées les deux bords
+     (x 1 → 99) : collée au bord du plateau, la maison passait sous le coin arrondi
+     et semblait déborder. Toute maison est donc rentrée à 86 % autour du centre de
+     sa case : 7 unités d'air tout autour. Les chiffres gardent 33 unités, encore
+     1,7 fois l'ancienne taille. La maison à porte reste à 80 % (clôture au bord). */
+  const echelle=t.porte!==undefined?.8:.86;
+  habit=`<g transform="translate(50 50) scale(${echelle}) translate(-50 -50)">${habit}</g>`;
+  if(t.porte!==undefined)habit+=porteSVG(t);
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
     ${anneau}${habit}${badge}
   </g>`;
