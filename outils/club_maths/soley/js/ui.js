@@ -427,7 +427,7 @@ function openWorld(wid){
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
   let bloc=document.getElementById('lvdefis');
   if(!bloc){bloc=document.createElement('div');bloc.id='lvdefis';document.getElementById('lvgrid').after(bloc);}
-  bloc.innerHTML=defis.length?`<div class="lvdefititre">Défis · sans aide, pour aller plus loin · ils ne bloquent jamais la suite</div>
+  bloc.innerHTML=defis.length?`<div class="lvdefititre">Défis</div>
     <div class="lvgrille">${defis.map(carte).join('')}</div>`:'';
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
