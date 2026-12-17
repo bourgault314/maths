@@ -253,7 +253,6 @@
   }
   #play::backdrop{background:#241b4d;}
   @media (orientation:landscape) and (max-height:520px){
-    #play{--sidebar-min:clamp(260px,37vw,360px);}
     #playright{gap:5px;}
     #topbar{gap:5px;}
     /* le titre prend sa propre ligne, les cinq boutons tiennent sur la suivante :
