@@ -363,7 +363,7 @@ const CATALOGUE_APPLIS = [
         'octets_max' => 100000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
-            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes'],
+            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet'],
         'mots' => [],
         'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
@@ -577,7 +577,12 @@ const CATALOGUE_APPLIS = [
         // règle (sept mots neufs au journal ; une page de version 28 encore
         // ouverte écrit sa ligne de version 28, le moteur de la version 29 la
         // relit telle quelle).
-        'version_min' => 28,
+        // Lot « le carnet de l'année » (17/12/2026, version 30) : 29, la même
+        // règle (une liste de plus, `carnet` ; une page de version 29 encore
+        // ouverte écrit sa ligne de version 29, le moteur de la version 30
+        // la relit et en remplit le carnet ; dès qu'une ligne de version 30
+        // existe, elle ne la remplace pas).
+        'version_min' => 29,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
         // ancienne que celle-ci (api/prof.php, restaurer_progression). Une
@@ -635,13 +640,17 @@ const CATALOGUE_APPLIS = [
             // le moteur l’écarte avec ses gestes ; 2e relecture, point 6 : un
             // entier au-dessus de 999 999 devient un jour illisible, 907 811.)
             'gestes' => ['entier', -1, 999999, 907811],
+            // Lot « le carnet de l'année » : quatre nombres par jour (leurs
+            // bornes, place par place, sont dans « emplacements » ; une valeur
+            // fausse devient −2 ici, et sa rangée entière des zéros, plus bas).
+            'carnet' => ['entier', -2, 9999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
         // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
         // le journal des étoiles (2 000).
-        'longueurs' => ['rates' => 2300, 'gestes' => 2000],
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -731,6 +740,13 @@ const CATALOGUE_APPLIS = [
             // nombres au plus ; une valeur hors bornes devient 0, que le
             // moteur écarte seule (un 0 n'est ni un jour ni un geste).
             'gestes' => ['liste', ['entier', 0, 999999, 907811], 2000],
+            // Lot « le carnet de l'année » (17/12/2026, version 30) : un jour
+            // de travail par rangée de quatre nombres — son numéro + 1 (1 le
+            // 01/01/2026, 7 811 au plus), ses minutes (-1 : pas connues ; 999
+            // au plus), ses calculs du jour faits et justes (9 999 au plus) ;
+            // 300 jours, 1 200 nombres. Une rangée abîmée devient des zéros
+            // (un jour 0 n'existe pas : le moteur l'écarte seule).
+            'carnet' => ['places', [[1, 7811], [-1, 999], [0, 9999], [0, 9999]], 'cycle', 1200, 'entiere'],
         ],
     ],
     'automatismes' => [
