@@ -8340,12 +8340,14 @@
     // Les mots : un morceau simple se coupe à ses espaces ; un « ? », un
     // exposant reste entier, collé au mot d'avant.
     const mots = [];
-    morceaux.forEach(m => {
+    morceaux.forEach((m, source) => {
       const simple = m.cache === undefined && !m.exp && m.vu === undefined;
       const bouts = simple ? String(m.t).split(/(?<= )/) : [String(m.t)];
       bouts.forEach((b, k) => {
-        const mot = Object.assign({}, m, {t: b});
-        if (mots.length && (k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))) mots[mots.length - 1].push(mot);
+        const mot = Object.assign({}, m, {t: b, source});
+        // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
+        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
         else mots.push([mot]);
       });
     });
@@ -8357,7 +8359,15 @@
     });
     if (lignes.length < 2) return null;
     // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
-    const parts = lignes.map(ligne => {
+    // (Les mots d'un même morceau se recollent : un texte par morceau,
+    // comme avant la coupure.)
+    const recolle = ligne => ligne.reduce((acc, m) => {
+      const d = acc[acc.length - 1];
+      if (d && d.source === m.source) acc[acc.length - 1] = Object.assign({}, d, {t: d.t + m.t});
+      else acc.push(m);
+      return acc;
+    }, []).map(m => { const c = Object.assign({}, m); delete c.source; return c; });
+    const parts = lignes.map(recolle).map(ligne => {
       const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
       return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
     });
