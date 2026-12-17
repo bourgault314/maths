@@ -58,9 +58,9 @@ test("la case d'une tache garde son « ? » (et sa mini-tache)", () => {
 });
 
 test("dans la carte, seules les cases des taches reçoivent le « ? »", () => {
-  /* 18/10/2026 (recopie au monde 2) : la ligne des cases est fabriquée par eleveCasesClassiqueHtml,
-     appelée par renderEleveSplat ; les cases de taches recopiées montrent le même « ? » gris
-     (.eleveCopieVal.vide), sans champ. */
+  /* La ligne des cases est fabriquée par eleveCasesClassiqueHtml, appelée par renderEleveSplat.
+     Depuis le 17/12/2026, chaque tache du monde 2 a son champ ; les cases recopiées de l'Enquête
+     et du Système montrent le même « ? » gris (.eleveCopieVal.vide), sans champ. */
   const morceau = (nom) => { const d = page.indexOf(`\nfunction ${nom}(`); return page.slice(d, page.indexOf("\n}\n", d)); };
   assert.match(morceau("renderEleveSplat"), /bas = eleveCasesClassiqueHtml\(card, infos\);/);
   const rendu = morceau("eleveCasesClassiqueHtml") + morceau("renderEleveSplat");
