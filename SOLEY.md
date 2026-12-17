@@ -185,6 +185,13 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    case qui demande 1/1 quand le soleil vaut 1 ne forcera JAMAIS la lentille, quel
    que soit le plateau.
 
+17. **Décors et mouvement (T17, depuis le 17/12/2026).** Sur les 73 plateaux : au plus
+   25 éléments `.anim`, keyframes en `transform`/`opacity` seulement, cycles ≥ 3 s, un
+   fond propre à chacun des neuf mondes ; le bouton « Animations : non » coupe tout,
+   écrit `soley-reglages` et laisse `soley-save-v5` identique à l'octet ; décor figé
+   pendant un cours ; rien ne bouge sous prefers-reduced-motion. Mesure de perf
+   (hors batterie) : CPU ×4 par CDP sur un niveau de tunnels et un de Mafate.
+
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
 ```
@@ -698,6 +705,95 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   divergent, GitHub tranche** — et `git am -3` absorbe une dérive sans conflit,
   mais cela se VÉRIFIE après coup : diffstat conforme à la liste attendue, et le
   contenu des commits intercalés recompté avant/après.
+
+- **Lot « lisibilité » : SVG illustré, pas de 3D ; la plaque-fraction tranche la
+  question ouverte du 14/08** (17/12/2026, direction de Gwenael après l'audit visuel
+  `soley-audit/audit-visuel.md`, périmètre P1). La case n'a plus ni porte ni fenêtre :
+  sa façade est une **plaque crème qui prend presque toute la case** (`PLAQUE` dans
+  render.js), sous un **toit rouge à lambrequins en bandeau** (le kiosque de la forêt
+  suit le même patron, toit en bardeaux et poteaux). Chiffres de **19 → 38 unités**
+  (15 → 32 à deux chiffres) : à 31 px de case, la police passe de 5,9 à 11,8 px ; à
+  37 px, de 7,1 à 14,2 px. Écriture étagée conservée ; les autres écritures (1, 0,5,
+  25 %) prennent la plus grande taille qui tient (`largeurEm`), « % » précédé d'une
+  espace fine insécable à l'affichage seulement. Case servie : fond plus clair, deux
+  **fenêtres qui s'allument en or**, anneau vert devenu un carré arrondi au bord de
+  la case (un cercle disparaissait derrière la plaque). **Case à porte orientée :
+  la maison est rentrée à 80 % et la palissade se peint PAR-DESSUS** (dessin de la
+  palissade inchangé) — chiffres à 30 unités, 1,6 fois l'ancienne taille.
+  **Fruits redessinés** d'après la maquette (letchi en grappe bosselée, mangue José
+  en haricot vert-jaune-rouge, ananas Victoria à grande couronne, goyavier sur rameau
+  avec son calice) : contour sombre commun `#3a1d12`, aplats sans dégradé (les
+  compteurs les dessinent dans d'autres SVG), mêmes clés, même repère centré. Badge
+  du fruit à valeur agrandi (r 19 → 23, chiffres 15 → 19), toujours devant les rayons
+  (T11). **Rayons : plus aucun `filter:drop-shadow`** ; halo = second trait
+  (`beamhalo`, +10 d'épaisseur, 22 % d'opacité) peint dessous, couleur et épaisseur
+  du rayon inchangées ; masqué pendant le tracé de la victoire (`:has(.win-draw)`).
+  **Plateau en deux couches** : `g.couche-decor` (fond, grille, obstacles, passes)
+  n'est redessinée que si le plateau change ; la couche jeu (tout ce qui suit) est
+  refaite à chaque coup et reste À PLAT, en enfants directs du plateau (T11 lit
+  l'ordre de peinture parmi eux). C'est le prérequis des animations d'ambiance —
+  **qui ne sont PAS dans ce lot**. Restent pour la suite : fonds et obstacles par
+  monde, animations, `drop-shadow` des rayons de l'atelier (atelier.js) et des
+  scènes de cours (engine.js), étiquettes des passes, pièces posées à 31 px.
+
+- **Lot « décors par monde et mouvement » : un fond et des obstacles par monde,
+  une ambiance qui bouge à peine** (17/12/2026, direction de Gwenael : SVG illustré
+  et animé, pas de 3D ; plan P2 de l'audit visuel). **Mêmes cases bloquantes, aucune
+  donnée ni règle touchée** : seule la peau change, et elle doit se lire « on ne
+  passe pas » (silhouette pleine, contour sombre). Table unique `PEAUX` (render.js),
+  où le jeu ET l'atelier puisent : lagon = corail branchu rose sur sa patate de
+  corail cerveau (le mot « patate de corail » des consignes reste vrai) ; canne =
+  touffe à pied commun, feuilles-rubans qui retombent, flèche argentée une touffe sur
+  quatre ; pitons = aiguilles à facettes, mousse au pied ; forêt = la fougère du
+  16/08 INCHANGÉE (sa couronne respire) ; volcan = basalte à facettes, fissures de
+  lave qui pulsent, braises ; soleils = nuages d'orage (monde du ciel) ; marché =
+  caisses, sacs de goni, soubiks ; **tunnels (tunnels de lave) et Mafate (remparts à
+  crête verte) = murs qui se RACCORDENT** (`contourMur` : chaque case regarde ses
+  quatre voisines — on lit des couloirs, plus de « visages tristes »). Fond propre à
+  chaque monde (`FONDS`/`fondSVG`, sombre et désaturé : les sept couleurs de rayons
+  gardent leur contraste), coupé net au bord du plateau (svg imbriqué). Le vocabulaire
+  suit la peau (atelier, `NOMOBST`) ; les consignes existantes restent vraies
+  (« roche » des tunnels, « remparts », « muraille »), aucune n'a été modifiée.
+  **Animations : uniquement `transform`/`opacity`, cycles ≥ 3 s, ≤ 25 éléments animés
+  par plateau** (budget tenu dans `redraw`, au plus un obstacle sur deux ; max mesuré
+  14), dans la couche décor ; les fruits se balancent (couche jeu, phase recalée sur
+  l'horloge pour ne pas « sauter » à chaque coup). Rien de ce qui se LIT ne bouge
+  (cases, fractions, passes, portes). **Coupées** par prefers-reduced-motion et par
+  le bouton « Animations : oui/non » de l'accueil (à côté de « D'où vient Solèy ? »),
+  mémorisé dans la clé À PART **`soley-reglages`** — jamais dans `soley-save-v5` ;
+  **figées pendant un cours ou un Coup de pouce** et onglet caché. Contrôle T17 de
+  la batterie (vu rouge quand on retire la règle CSS du réglage).
+
+- **Lot « carte des mondes » : « la montée », de la mer à Mafate** (17/12/2026,
+  direction de Gwenael : une présentation des mondes « plus moderne », façon jeu
+  mobile, SVG illustré et animé, pas de 3D ; § 4 de l'audit visuel). La liste
+  `.wrow` devient une **carte verticale qui défile** : le lagon de l'Ouest en bas
+  (océan, récif, lagon turquoise, plage à filaos), puis les champs de canne, les
+  pitons, la forêt des Hauts (fougères, cascade), la Fournaise qui sort de la mer de
+  nuages (monde des soleils au lever du jour), le marché d'une place des Hauts, le
+  champ de lave des tunnels, et Mafate en haut (remparts, îlets) — l'ordre de WORLDS,
+  pas la carte exacte de l'île : c'est le geste de « monter dans les Hauts ». Un
+  **sentier** relie les neuf médaillons ; **doré jusqu'au monde en cours** (le
+  dernier ouvert par la progression — `?classe` ouvre tout mais ne déplace pas le
+  joueur), pointillé pâle au-delà ; **petit soleil-joueur** au-dessus du monde en
+  cours ; anneau de progression autour de chaque médaillon, compteur ✔ et petits
+  soleils sur la plaque. **Mondes fermés dans la brume** (pas en mode classe),
+  médaillon d'argent, cadenas, **condition entière** de `portesDeMonde` (les deux
+  portes du chemin de l'école, « — ou »). La phrase de présentation d'un monde ne
+  vit plus que sur l'écran du monde. **Les crochets historiques sont gardés**
+  (`.wrow[data-w]`, `.locked`, `.wcond`, `.classebadge`, `#hometot`) : aucun test n'a
+  eu à changer. Colonne de 460 px au plus (340 px en téléphone couché, pour voir
+  deux mondes), dont le paysage — un SVG cinq fois plus large — continue sur les
+  côtés d'un grand écran ; `#wlist` le coupe (zéro défilement horizontal). Compteur
+  en pastille collée en haut ; pied (Refraction, Animations, « D'où vient Solèy ? »)
+  sur le bleu de l'océan. **À l'ouverture la carte glisse sur le dernier écran du
+  trajet jusqu'au monde en cours** ; au retour d'un monde, elle se recadre sans
+  mouvement sur le monde quitté. **Entrée dans un monde** : l'écran change tout de
+  suite, un voile à la teinte du monde grossit depuis le médaillon (0,42 s) et la
+  liste apparaît en fondu — rien n'attend l'animation (la batterie clique et lit
+  aussitôt). **Animations** : 22 éléments `.anim` + la respiration du monde en cours,
+  `transform`/`opacity` seulement, cycles ≥ 3 s ; coupées par « Animations : non »,
+  prefers-reduced-motion (ni voile ni glissé) et onglet caché.
 
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
@@ -1644,4 +1740,27 @@ Trois choses à savoir avant d'y toucher :
   propres à Solèy. **Rappel de méthode : un chiffre reçu se remesure AVANT d'être
   gravé ; celui-là est passé parce que la PR était de la doc pure et que la règle du
   lot interdisait d'y toucher — d'où cette PR de suite, jamais une retouche muette.**
+- 2026-12-17 : lot « lisibilité » (branche `soley-lisibilite`, render.js + soley.css,
+  ni ui.js ni engine.js ni levels.js, aucune clé de sauvegarde) — voir §6. Mesures
+  (police d'une maison, en px d'écran) : 5,9 → 11,8 à 31 px de case, 7,1 → 14,2 à
+  37 px, 9,8 → 19,6 en paysage. `tests/soley-public.test.mjs` suit la nouvelle
+  géométrie (barre à y = 63, chiffres à 38) et garde l'absence de filtre sur les
+  rayons. Batteries test_soley.py (58 contrôles) et test_atelier.py tout vert ;
+  captures avant/après (390×844 et 844×390) dans `soley-audit/lot-lisibilite/`.
+- 2026-12-17 : lot « décors par monde et mouvement » (branche `soley-decors`, empilée
+  sur `soley-lisibilite`) — voir §6. render.js, soley.css, ui.js (bouton, garde pour
+  l'atelier), soley.html (un bouton), atelier.js (fond + voisins des murs + noms),
+  test_soley.py (T17, 5 contrôles). Perf (Playwright, CPU ×4 via CDP, 390×844) : 60 i/s,
+  p95 16,7 ms sur « La galerie scellée », « La fourche », « Les verrous du cirque »,
+  « Le labyrinthe des remparts » ; fil principal 33-44 % avec ambiance contre 29-39 %
+  sans. node 18/18, tests-cibles 253/253, test_soley.py 63 contrôles et test_atelier.py
+  tout vert ; captures dans `soley-audit/lot-decors/`.
+- 2026-12-17 : lot « carte des mondes » (branche `soley-carte`, empilée sur
+  `soley-decors`) — voir §6. ui.js (`renderHome`, `decorMontee`, `cadrerCarte`,
+  `entreeMonde`, icônes `ICONES_MONDES`) et soley.css (accueil) ; ni levels.js ni
+  engine.js ni render.js, aucune clé de sauvegarde, `window.SOLEY` inchangé. node
+  25/25 (soley-public + pieds-applis), tests-cibles 253/253, test_soley.py et
+  test_atelier.py tout vert **sans adapter un seul test** ; captures (neuve,
+  mi-parcours, `?classe` × 320×640, 390×844, 844×390, 1366×768, focus clavier,
+  transition) dans `soley-audit/lot-carte/`.
 - (à compléter à chaque session)
