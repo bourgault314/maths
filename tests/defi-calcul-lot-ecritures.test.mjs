@@ -45,8 +45,8 @@ test("la barre de fraction prend la largeur de la plus large des parties", () =>
 });
 
 test("le cache", () => {
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-8`)));
-  assert.match(page, /defi_calcul\.css\?v=20261217-8/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-9`)));
+  assert.match(page, /defi_calcul\.css\?v=20261217-9/);
 });
 
 test("« Le plus petit multiple commun » puis « de 14 et 6 : □ »", () => {
