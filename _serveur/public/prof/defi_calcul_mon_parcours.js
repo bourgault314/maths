@@ -2243,13 +2243,14 @@
   // Lot V2 : `neuves`, les étoiles neuves du lot V2 (elles ne ferment rien :
   // planDeCarte).
   function normaliserCarte(carte) {
-    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}, neuves: []};
+    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}, dessous: {}, neuves: []};
     if (carte && typeof carte === "object") {
       return {modules: Array.isArray(carte.modules) ? carte.modules : [], ordre: Array.isArray(carte.ordre) ? carte.ordre : [],
         lignes: Array.isArray(carte.lignes) ? carte.lignes : [], dabord: carte.dabord && typeof carte.dabord === "object" ? carte.dabord : {},
+        dessous: carte.dessous && typeof carte.dessous === "object" ? carte.dessous : {},
         neuves: Array.isArray(carte.neuves) ? carte.neuves.map(String) : []};
     }
-    return {modules: [], ordre: [], lignes: [], dabord: {}, neuves: []};
+    return {modules: [], ordre: [], lignes: [], dabord: {}, dessous: {}, neuves: []};
   }
 
   function ficheCarte(carte, id) {
@@ -2377,7 +2378,18 @@
       const liste = ordre.filter(e => e.etage === n);
       etages.push({etage: n, etoiles: liste, lignes: lignes.filter(l => l.etage === n)});
     }
-    const plan = {etoiles, ordre, lignes, etages};
+    // Lot « Plus facile et tablette » (17/12/2026) : l'étoile qui prépare
+    // chaque étoile, en dessous (DESSOUS du noyau) ; un lien qui ne descend
+    // pas d'étage, ou vers une étoile hors de la carte, est ignoré.
+    const dessous = new Map();
+    Object.keys(c.dessous).forEach(cle => {
+      const etoile = etoiles.get(cle);
+      const liens = Array.isArray(c.dessous[cle]) ? c.dessous[cle] : [c.dessous[cle]];
+      if (!etoile) return;
+      const liste = liens.map(String).filter(lien => etoiles.has(lien) && etoiles.get(lien).etage < etoile.etage);
+      if (liste.length) dessous.set(cle, liste);
+    });
+    const plan = {etoiles, ordre, lignes, etages, dessous};
     if (cleCache) PLANS.set(cleCache, plan);
     return plan;
   }
@@ -3820,23 +3832,49 @@
   }
 
   // Lot P1 — « Plus facile : … » après un « Je tente » raté (pas de test de
-  // positionnement : le diagnostic, c'est « Je tente »). L'étoile à jouer
-  // juste en dessous : dans l'étage d'en dessous le plus proche, la ligne qui
-  // tient le même module, sinon celle du même nom, sinon une ligne qui
-  // partage un module avec la ligne de l'étoile ratée ; dans cette ligne, la
-  // première étoile qui se joue. Rien de tel : null.
+  // positionnement : le diagnostic, c'est « Je tente »).
+  // Lot « Plus facile et tablette » (17/12/2026, comparaison avec l'appli de
+  // GPT) : l'étoile qui PRÉPARE celle-ci, juste en dessous, choisie à la main
+  // (DESSOUS du noyau, plan.dessous). Avant, la règle prenait la première
+  // étoile d'une ligne voisine par le nom ou par un module partagé :
+  // « Soustraire un relatif » proposait « Comparer des décimaux », les
+  // fractions de 4e « Passer sous zéro ». Pour chaque étoile de la liste, la
+  // première d'abord :
+  //  - déjà tenue, ou au-dessus du réglage : la suivante de la liste ;
+  //  - à gagner et jouable : c'est elle ;
+  //  - fermée (l'élève a des trous plus bas) : l'étoile juste avant elle dans
+  //    sa ligne, si elle est du même module et jouable (la même chose, plus
+  //    simple : « Carrés : de 7 à 12 » fermée → « Carrés : de 0 à 6 ») ;
+  //    sinon ce qui la prépare elle-même, un seul cran de plus (« 𝑥² = a » →
+  //    « Racines des carrés parfaits », fermée → « Carrés : de 7 à 12 »).
+  //    Jamais une autre étoile de la ligne : une ligne mêle des savoirs
+  //    (« Puissances de 10 et racines »).
+  // Rien : null (« J'apprends » de l'étoile est la bonne aide).
   function etoilePlusFacile(parcours, plan, etoile, aujourdhui, reglage) {
-    const sienne = plan.lignes[etoile.ligne];
-    const modules = new Set(sienne ? sienne.etoiles.map(e => e.module) : [etoile.module]);
-    for (let etage = Math.min(etoile.etage - 1, reglage); etage >= 1; etage -= 1) {
-      const note = l => (l.etoiles.some(e => e.module === etoile.module) ? 3 : l.nom === etoile.nomLigne ? 2 : l.etoiles.some(e => modules.has(e.module)) ? 1 : 0);
-      const lignes = plan.etages[etage - 1].lignes.map((l, rang) => ({l, rang, note: note(l)})).filter(x => x.note).sort((x, y) => y.note - x.note || x.rang - y.rang);
-      for (const {l} of lignes) {
-        for (const autre of l.etoiles) {
-          const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
-          if (etat.etat === "aGagner" && !etat.attend) return {module: autre.module, niveau: autre.niveau, etage: autre.etage, ligne: autre.nomLigne};
+    const jouable = autre => {
+      const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
+      return etat.etat === "aGagner" && !etat.attend;
+    };
+    const vers = autre => ({module: autre.module, niveau: autre.niveau, etage: autre.etage, ligne: autre.nomLigne});
+    const cibles = autre => ((plan.dessous && plan.dessous.get(autre.cle)) || []).map(cle => plan.etoiles.get(cle))
+      .filter(cible => cible && cible.etage < autre.etage && cible.etage <= reglage);
+    const chercher = (cible, crans) => {
+      if (tenue(ligneDe(parcours, cible.module), cible.index)) return null;
+      if (jouable(cible)) return cible;
+      const sienne = plan.lignes[cible.ligne];
+      const juste = sienne && cible.place > 0 ? sienne.etoiles[cible.place - 1] : null;
+      if (juste && juste.module === cible.module && jouable(juste)) return juste;
+      if (crans > 0) {
+        for (const sous of cibles(cible)) {
+          const trouvee = chercher(sous, crans - 1);
+          if (trouvee) return trouvee;
         }
       }
+      return null;
+    };
+    for (const cible of cibles(etoile)) {
+      const trouvee = chercher(cible, 1);
+      if (trouvee) return vers(trouvee);
     }
     return null;
   }

@@ -923,6 +923,81 @@ def principal():
         section("T16 le cours est mémorisé dans save.cours (une seule fois, Revoir sur la carte)",
                 bool(vu16), "")
         ctx16.close()
+
+        # T17 — DÉCORS PAR MONDE ET MOUVEMENT (lot décors, 17/12/2026). Budget de
+        # l'audit visuel : au plus 25 éléments animés par plateau, uniquement
+        # transform/opacity, cycles de 3 s ou plus ; tout est coupé par le réglage
+        # du jeu (clé À PART `soley-reglages`, la sauvegarde reste identique à
+        # l'octet) et par prefers-reduced-motion ; figé pendant un cours.
+        ctx17, pg17 = nouvelle_page(390, 844)
+        pg17.goto(url + "?classe", wait_until="load")
+        pg17.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        budget = pg17.evaluate("""() => {
+          const PERMIS = new Set(['transform','opacity','offset','easing','composite','computedOffset']);
+          let max = 0, pire = '', fautes = [], mondes = new Set();
+          for (let i = 0; i < SOLEY.LV.length; i++) {
+            SOLEY.openLevel(i);
+            const an = [...document.querySelectorAll('#board .anim')];
+            if (an.length > max) { max = an.length; pire = SOLEY.LV[i].name; }
+            if (!document.querySelector('#board > g.couche-decor')) fautes.push('pas de couche décor : ' + i);
+            const fond = document.querySelector('#board > g.couche-decor > rect');
+            if (fond) mondes.add(SOLEY.LV[i].w + '=' + fond.getAttribute('fill'));
+            for (const el of an) for (const a of el.getAnimations()) {
+              const t = a.effect.getTiming();
+              if (t.duration < 3000) fautes.push(i + ' ' + a.animationName + ' ' + t.duration + ' ms');
+              for (const kf of a.effect.getKeyframes()) for (const p of Object.keys(kf))
+                if (!PERMIS.has(p)) fautes.push(i + ' ' + a.animationName + ' anime ' + p);
+            }
+          }
+          const teintes = new Set([...mondes].map(m => m.split('=')[1]));
+          return { max, pire, fautes: fautes.slice(0, 6), teintes: teintes.size, mondes: mondes.size };
+        }""")
+        section("T17 décors : au plus 25 éléments animés par plateau, transform/opacity seulement, cycles ≥ 3 s",
+                budget["max"] <= 25 and not budget["fautes"],
+                f"max {budget['max']} ({budget['pire']})" + (" ; " + " | ".join(budget["fautes"]) if budget["fautes"] else ""))
+        section("T17 décors : un fond propre à chacun des neuf mondes",
+                budget["mondes"] == 9 and budget["teintes"] == 9,
+                f"{budget['teintes']} teintes pour {budget['mondes']} mondes")
+        coupe = pg17.evaluate("""() => {
+          localStorage.setItem('soley-save-v5', JSON.stringify({done:{'lagon:Premier rayon':1},fruits:{},pieces:{}}));
+          const avant = localStorage.getItem('soley-save-v5');
+          SOLEY.openLevel(SOLEY.LV.findIndex(l => l.w === 'volcan'));
+          const vivant = getComputedStyle(document.querySelector('#board .anim')).animationName !== 'none';
+          document.getElementById('animbtn').click();
+          const el = document.querySelector('#board .anim');
+          const r = { vivant, coupe: getComputedStyle(el).animationName === 'none',
+            reglage: localStorage.getItem('soley-reglages'),
+            texte: document.getElementById('animbtn').textContent,
+            save: localStorage.getItem('soley-save-v5') === avant };
+          document.getElementById('animbtn').click();
+          r.rallume = getComputedStyle(el).animationName !== 'none';
+          SOLEY.montrerCours('demi');
+          r.figeCours = getComputedStyle(el).animationPlayState === 'paused';
+          SOLEY.fermerCours();
+          r.repart = getComputedStyle(el).animationPlayState === 'running';
+          return r;
+        }""")
+        section("T17 réglage « Animations : non » : tout s'arrête, clé soley-reglages, sauvegarde intacte à l'octet",
+                coupe["vivant"] and coupe["coupe"] and coupe["rallume"] and coupe["save"]
+                and coupe["reglage"] is not None and '"animations":false' in coupe["reglage"]
+                and coupe["texte"].endswith("non"), str(coupe))
+        section("T17 le décor est figé pendant un cours, et repart après",
+                coupe["figeCours"] and coupe["repart"], "")
+        ctx17.close()
+        ctxr = navig.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR",
+                                 reduced_motion="reduce")
+        ctxr.add_init_script(INIT_CONSENTEMENT)
+        pgr = ctxr.new_page()
+        pgr.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        pgr.goto(url + "?classe", wait_until="load")
+        pgr.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        reduit = pgr.evaluate("""() => {
+          SOLEY.openLevel(SOLEY.LV.findIndex(l => l.w === 'lagon' && l.fruits.length));
+          const an = [...document.querySelectorAll('#board .anim')];
+          return an.length > 0 && an.every(el => getComputedStyle(el).animationName === 'none');
+        }""")
+        section("T17 prefers-reduced-motion : aucune animation d'ambiance", bool(reduit), "")
+        ctxr.close()
         navig.close()
 
     if httpd:

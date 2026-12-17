@@ -5,34 +5,52 @@ function show(id){
   document.getElementById(id).classList.add('active');
   document.body.classList.toggle('horsjeu',id!=='play');
   window.scrollTo(0,0);
+  /* retour sur la carte : elle se recadre, sans mouvement, sur le monde qu'on quitte */
+  if(id==='home')cadrerCarte(false,curWorld);
 }
 let curWorld='lagon';
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
-function renderHome(){
-  const totF=LV.reduce((a,l)=>a+l.fruits.length,0);
-  const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
-  const nd=LV.map((l,i)=>i).filter(i=>save.done[lvId(i)]).length;
-  const totE=LV.reduce((a,l,i)=>a+etoiles(i),0);
-  document.getElementById('hometot').innerHTML=
-    `<span>✔ ${nd}/${LV.length} niveaux</span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} petits soleils</span><span>${fruitMini('letchi')} ${gotF}/${totF} fruits péi</span>`;
-  const icons={
-    lagon:`<clipPath id="icolagon"><rect width="46" height="46" rx="7"/></clipPath><g clip-path="url(#icolagon)">
-      <rect width="46" height="46" fill="#1b6ea8"/>
-      <path d="M0 17 q5 -3 9 0 t9 0 t9 0 t9 0 t10 0 v4 H0Z" fill="#eef8fb"/>
-      <rect y="20" width="46" height="16" fill="#5fd3c8"/>
-      <rect y="35" width="46" height="11" fill="#f0dda8"/>
-      <ellipse cx="12" cy="27" rx="5" ry="3.2" fill="#2b9d92"/>
-      <ellipse cx="30" cy="30.5" rx="3.6" ry="2.4" fill="#2b9d92"/></g>`,
-    canne:`<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/>
+/* ===== CARTE DES MONDES : « la montée » (lot carte, 17/12/2026) =====
+   Direction de Gwenael : une présentation des mondes « plus moderne », façon jeu
+   mobile — SVG illustré et animé, pas de 3D. La progression devient un voyage : on
+   part du lagon de l'Ouest (en bas), on monte à travers les champs de canne, les
+   pitons, la forêt des Hauts, on passe la Fournaise au-dessus de la mer de nuages,
+   et on finit dans le cirque de Mafate (en haut), où l'on n'entre qu'à pied.
+   Construction : une COLONNE (400 unités de large, CARTE.H de haut) dont le décor est
+   un SVG cinq fois plus large que la colonne, centré — sur un téléphone on n'en voit
+   que le milieu ; sur un grand écran le paysage continue sur les côtés. Les mondes
+   sont de VRAIS boutons HTML posés par-dessus (focus clavier, aria-label, 44 px et
+   plus), et gardent les crochets historiques `.wrow`, `.locked`, `.wcond` que la
+   batterie lit (T5, T8, T9, T13). Animations : `transform`/`opacity` seulement, sous
+   la classe `.anim` du lot décors (coupée par « Animations : non », par
+   prefers-reduced-motion et onglet caché). */
+const CARTE={L:400,H:2080,bas:1890,pas:215};
+const yMonde=i=>CARTE.bas-i*CARTE.pas;
+const xMonde=i=>i%2?288:112;
+/* Icônes des médaillons (46 × 46), posées sur un disque teinté par monde (soley.css,
+   `--teinte`). Le lagon n'est plus une vignette carrée : toutes les icônes ont la
+   même grammaire — une silhouette lisible, contour sombre commun. */
+const ICONES_MONDES={
+  lagon:`<path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 V46 H2Z" fill="#1b8fb0"/>
+    <path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#eefcff" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#3a1d12" stroke-width="6" stroke-linecap="round"/>
+    <path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#ff7b6b" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M27 14 q4 -6 8 0 q4 -6 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    <circle cx="33" cy="36" r="2.4" fill="#ffd36a"/>`,
+  canne:`<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/>
       <line x1="24" y1="43" x2="24" y2="6" stroke="#7fb648" stroke-width="5" stroke-linecap="round"/>
       <line x1="35" y1="43" x2="32" y2="9" stroke="#8fbf4d" stroke-width="5" stroke-linecap="round"/>
       <path d="M16 9 Q8 4 3 8 M16 9 Q22 2 28 4 M24 6 Q30 0 37 2 M32 9 Q39 3 44 7" fill="none" stroke="#4e8a34" stroke-width="3" stroke-linecap="round"/>
       <path d="M14 33 h5 M24 29 h5 M33 31 h5 M15 21 h4 M24 17 h5 M33 19 h4" stroke="#5d4326" stroke-width="2.4"/>`,
-    /* une FOUGÈRE arborescente, pas un sapin (œil de Gwenael, 16/08) : l'icône doit
-       montrer ce que le monde dessine, comme celle du lagon montre ses bandes d'eau */
-    foret:`<path d="M20 43 L21.4 24 L24.6 24 L26 43 Z" fill="#5a4327"/>
+  pitons:`<path d="M3 42 L17 9 L24 24 L31 14 L44 42Z" fill="#59618a" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M17 9 L24 24 L19 42 L3 42Z" fill="#717aa6"/>
+    <path d="M17 9 L21.5 19 L18 17 L15 20 L13.2 18Z" fill="#f3f1ff"/>
+    <path d="M31 14 L34.5 21.5 L31.5 20 L29 22 L28.3 20.6Z" fill="#f3f1ff"/>`,
+  /* une FOUGÈRE arborescente, pas un sapin (œil de Gwenael, 16/08) : l'icône doit
+     montrer ce que le monde dessine */
+  foret:`<path d="M20 43 L21.4 24 L24.6 24 L26 43 Z" fill="#5a4327"/>
       <g stroke="#1e4a25" stroke-width="5.5" fill="none" stroke-linecap="round">
         <path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/>
         <path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/>
@@ -41,24 +59,249 @@ function renderHome(){
         <path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/>
         <path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/>
         <path d="M23 24 Q34 21 41 28"/></g>`,
-    volcan:`<polygon points="23,6 42,42 4,42" fill="#5a4a52"/><polygon points="23,6 30,20 16,20" fill="#ff6b3d"/>`,
-    pitons:`<polygon points="12,42 20,10 28,42" fill="#7a6a72"/><polygon points="26,42 34,18 42,42" fill="#5a4a52"/>`,
-    soleils:`<circle cx="16" cy="18" r="10" fill="#ffc94d"/><circle cx="34" cy="30" r="7" fill="#ffdf8e"/>`,
-    marche:`<rect x="6" y="18" width="34" height="22" rx="3" fill="#f0e3cd"/><polygon points="4,20 23,6 42,20" fill="#e0324b"/>`,
-    tunnels:`<path d="M4 42V25C4 12 12 4 23 4s19 8 19 21v17Z" fill="#7a6a72"/>
+  volcan:`<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/>
+    <polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/>
+    <path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/>
+    <path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>`,
+  soleils:`<g stroke="#ff9d3c" stroke-width="2.6" stroke-linecap="round"><line x1="17" y1="2" x2="17" y2="6"/><line x1="3" y1="17" x2="7" y2="17"/><line x1="6.5" y1="6.5" x2="9.3" y2="9.3"/><line x1="27.5" y1="6.5" x2="24.7" y2="9.3"/><line x1="6.5" y1="27.5" x2="9.3" y2="24.7"/></g>
+    <circle cx="17" cy="17" r="9" fill="#ffc94d" stroke="#c9771f" stroke-width="1.8"/>
+    <circle cx="32" cy="31" r="7" fill="#fff3c4" stroke="#ff9d3c" stroke-width="2.2"/>
+    <path d="M20 42 q2 -6 8 -4 q3 -5 9 -2 q6 -1 6 6Z" fill="#f4ecff" stroke="#8a86b8" stroke-width="1.6" stroke-linejoin="round"/>`,
+  marche:`<rect x="7" y="20" width="32" height="20" rx="2" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.8"/>
+    <path d="M4 20 L9 8 H37 L42 20Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M13.5 8 L11.5 20 M23 8 V20 M32.5 8 L34.5 20" stroke="#fff3c4" stroke-width="3.6"/>
+    <path d="M4 20 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0" fill="#e0324b" stroke="#3a1d12" stroke-width="1.4"/>
+    <circle cx="15" cy="33" r="3.6" fill="#ffb02e"/><circle cx="23" cy="33" r="3.6" fill="#d8434f"/><circle cx="31" cy="33" r="3.6" fill="#8fbf4d"/>`,
+  tunnels:`<path d="M4 42V25C4 12 12 4 23 4s19 8 19 21v17Z" fill="#7a6a72"/>
       <path d="M11 42V27c0-9 5-15 12-15s12 6 12 15v15Z" fill="#16223f"/>
       <path d="M9 18l4 2-3 4M34 14l-4 3 3 3" fill="none" stroke="#5a4a52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M13 34h5v-6h6v-7h7v8h3" fill="none" stroke="#ffc94d" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
-    mafate:`<polygon points="8,42 16,12 24,42" fill="#5a4a52"/><polygon points="20,42 30,6 40,42" fill="#443640"/><circle cx="30" cy="10" r="4" fill="#ffc94d"/>`
+  /* les remparts du cirque, un îlet (la case et son toit rouge) et le sentier */
+  mafate:`<path d="M1 40 L6 14 L11 22 L16 6 L22 20 L28 9 L34 22 L39 12 L45 40Z" fill="#3d4470" stroke="#241d3a" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M1 44 C8 30 20 28 26 33 C32 28 40 30 45 44Z" fill="#3f8a55"/>
+    <rect x="19" y="31" width="9" height="7" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/>
+    <path d="M17.5 31.5 L23.5 26.5 L29.5 31.5Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M10 44 C14 41 16 40 20 38" fill="none" stroke="#e9d39a" stroke-width="1.8" stroke-dasharray="2 2.4"/>`
+};
+/* teinte du disque de chaque médaillon (claire, pour que l'icône ressorte) */
+const TEINTES={lagon:'#bff3ef',canne:'#e3f1bf',pitons:'#dfe3f7',foret:'#cdebc6',volcan:'#ffd9c2',
+  soleils:'#fff1c9',marche:'#ffe3d6',tunnels:'#e4dcef',mafate:'#d6efdc'};
+
+/* --------- le paysage (statique : calculé une fois) --------- */
+let decorMonteeCache='';
+function decorMontee(){
+  if(decorMonteeCache)return decorMonteeCache;
+  let gr=7;const rnd=()=>(gr=(gr*16807)%2147483647)/2147483647;
+  const X0=-800,X1=1200,W=X1-X0;
+  /* une ligne de crête : points tous les `pas` unités, hauteur entre y-a et y+a */
+  const crete=(y,a,pas,pointu)=>{
+    let d=`M${X0} ${y}`;
+    for(let x=X0;x<=X1;x+=pas){
+      const h=y-a*rnd();
+      d+=pointu?` L${x+pas/2} ${h.toFixed(0)} L${x+pas} ${(y-a*.25*rnd()).toFixed(0)}`
+        :` Q${x+pas/2} ${h.toFixed(0)} ${x+pas} ${y}`;
+    }
+    return d;
   };
+  const bande=(y,a,pas,pointu,bas,fill,extra='')=>
+    `<path d="${crete(y,a,pas,pointu)} L${X1} ${bas} L${X0} ${bas}Z" fill="${fill}"${extra}/>`;
+  /* animation d'ambiance : la classe `.anim` du lot décors, durée et retard propres */
+  const an=(nom,dur,ret=0)=>` class="anim ${nom}" style="animation-duration:${dur}s;animation-delay:-${ret}s"`;
+  let s=`<defs>
+    <linearGradient id="mt-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1440"/><stop offset=".55" stop-color="#3b2865"/><stop offset="1" stop-color="#7a4672"/></linearGradient>
+    <linearGradient id="mt-nuages" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9dc"/><stop offset=".5" stop-color="#f4c3b6"/><stop offset="1" stop-color="#b98aa5"/></linearGradient>
+    <radialGradient id="mt-astre" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d0"/><stop offset=".55" stop-color="#ffd36a"/><stop offset="1" stop-color="#ff9d3c"/></radialGradient>
+    <radialGradient id="mt-aura" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mt-lagon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe6d6"/><stop offset=".6" stop-color="#3cc0c8"/><stop offset="1" stop-color="#2aa3bd"/></linearGradient>
+    <linearGradient id="mt-ocean" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#136a9a"/><stop offset="1" stop-color="#0a3558"/></linearGradient>
+    <linearGradient id="mt-cascade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff6ff" stop-opacity=".9"/><stop offset="1" stop-color="#9fd8ec" stop-opacity=".5"/></linearGradient>
+  </defs>`;
+  /* ===== MAFATE (en haut) : ciel de l'aube, remparts du cirque, îlets ===== */
+  s+=`<rect x="${X0}" y="0" width="${W}" height="760" fill="url(#mt-ciel)"/>`;
+  for(let k=0;k<70;k++){
+    const x=X0+rnd()*W,y=8+rnd()*120,r=(.8+rnd()*1.4).toFixed(1);
+    s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff6dc" opacity="${(.35+rnd()*.5).toFixed(2)}"${k%12===0&&x>0&&x<400?an('mt-scintille',3+k%4,k%3):''}/>`;
+  }
+  s+=bande(170,110,46,true,420,'#363d68');                      /* remparts lointains */
+  s+=bande(205,70,34,true,420,'#2f4b5c');
+  s+=`<g${an('mt-derive',38,9)}><ellipse cx="120" cy="190" rx="150" ry="16" fill="#fff" opacity=".16"/><ellipse cx="330" cy="200" rx="90" ry="10" fill="#fff" opacity=".12"/></g>`;
+  s+=bande(262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
+  s+=bande(290,18,80,false,440,'#357a52');
+  /* îlets : petites cases créoles accrochées aux pentes */
+  for(const [x,y] of [[30,262],[236,286],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
+    s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
+  }
+  /* ===== LES TUNNELS : champ de lave sombre, cordes de lave, bouches des tunnels ===== */
+  s+=bande(330,26,70,false,560,'#2b2430');
+  for(let k=0;k<26;k++){
+    const x=X0+rnd()*W,y=350+rnd()*190;
+    s+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)} q12 -7 24 0 q12 7 24 0" fill="none" stroke="#3d3446" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  s+=`<path d="M-60 520 C20 500 40 470 110 480 S210 450 260 470" fill="none" stroke="#ff6a1f" stroke-width="2.4" stroke-linecap="round" opacity=".8"${an('a-lueur',4.2,1)}/>
+    <path d="M300 520 C330 500 360 505 420 485 S520 470 600 490" fill="none" stroke="#ff6a1f" stroke-width="2.4" stroke-linecap="round" opacity=".8"${an('a-lueur',5.1,2.5)}/>`;
+  for(const [x,y,r] of [[40,470,26],[338,476,22],[-180,460,30],[600,470,28],[-420,480,24],[860,466,26]]){
+    s+=`<path d="M${x-r} ${y} a${r} ${r*1.1} 0 0 1 ${2*r} 0Z" fill="#0c0910" stroke="#544860" stroke-width="5"/><path d="M${x-r*.45} ${y} a${r*.45} ${r*.5} 0 0 1 ${r*.9} 0Z" fill="#ff8a3d" opacity=".25"/>`;
+  }
+  /* ===== LE MARCHÉ : une place des Hauts, étals à bâches rayées, fanions ===== */
+  s+=bande(548,22,90,false,800,'#46583a');
+  s+=`<path d="M${X0} 640 C-200 620 200 610 600 630 S1000 650 ${X1} 640 L${X1} 800 L${X0} 800Z" fill="#8b7558"/>`;
+  for(const [x,y] of [[-60,552],[392,560],[-250,560],[620,548],[-500,556],[900,552]]){
+    s+=`<rect x="${x}" y="${y}" width="34" height="22" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.4"/><path d="M${x-4} ${y+1} L${x+17} ${y-14} L${x+38} ${y+1}Z" fill="#c9423e" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/><rect x="${x+13}" y="${y+9}" width="8" height="13" fill="#5a3a2a"/>`;
+  }
+  const couleursBache=['#e0324b','#2f7fd0','#ffb02e','#39a85a'];
+  const etal=(x,y,k)=>{
+    const c=couleursBache[k%4];
+    let r=`<g><rect x="${x+3}" y="${y}" width="4" height="34" fill="#5a3a2a"/><rect x="${x+57}" y="${y}" width="4" height="34" fill="#5a3a2a"/>
+      <rect x="${x}" y="${y+18}" width="64" height="14" rx="2" fill="#7a4a2a" stroke="#3a1d12" stroke-width="1.4"/>`;
+    for(let f=0;f<6;f++)r+=`<circle cx="${x+8+f*9.5}" cy="${y+17}" r="4.2" fill="${['#ffb02e','#d8434f','#8fbf4d','#ffd36a','#c0392b','#f28b3c'][(f+k)%6]}"/>`;
+    r+=`<path d="M${x-4} ${y} L${x+4} ${y-16} H${x+60} L${x+68} ${y}Z" fill="#fff3e2" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/>`;
+    for(let b=0;b<4;b++)r+=`<path d="M${x+6+b*16} ${y-16} L${x+b*18} ${y} H${x+9+b*18} L${x+14+b*16} ${y-16}Z" fill="${c}"/>`;
+    return r+'</g>';
+  };
+  [[-10,662],[100,676],[214,664],[322,678],[-150,668],[450,664],[-300,676],[580,672],[-450,664],[720,676],[860,664]]
+    .forEach(([x,y],k)=>{s+=etal(x,y,k);});
+  /* guirlande de fanions au-dessus de la place */
+  let fanions=`<path d="M-120 590 Q 200 626 520 590" fill="none" stroke="#3a1d12" stroke-width="1.4"/>`;
+  for(let k=0;k<16;k++){const t=k/15,x=-120+640*t,y=590+72*t*(1-t);
+    fanions+=`<path d="M${(x-6).toFixed(0)} ${y.toFixed(0)} h12 l-6 11Z" fill="${couleursBache[k%4]}"/>`;}
+  s+=`<g${an('mt-fanions',4.6,0)}>${fanions}</g>`;
+  /* ===== LES SOLEILS : la mer de nuages au lever du jour, le grand soleil ===== */
+  let rayons='';
+  for(let a=0;a<16;a++){const th=a*Math.PI/8;
+    rayons+=`<line x1="${(Math.cos(th)*64).toFixed(1)}" y1="${(Math.sin(th)*64).toFixed(1)}" x2="${(Math.cos(th)*(a%2?84:96)).toFixed(1)}" y2="${(Math.sin(th)*(a%2?84:96)).toFixed(1)}"/>`;}
+  s+=`<g transform="translate(176 792)"><circle r="150" fill="url(#mt-aura)"/>
+    <g stroke="#ffd36a" stroke-width="7" stroke-linecap="round" opacity=".85"><g${an('mt-tourne',60,0)}>${rayons}</g></g>
+    <circle r="54" fill="url(#mt-astre)" stroke="#e8902c" stroke-width="3"/></g>`;
+  let nuages=`M${X0} 980 L${X0} 800`;
+  for(let x=X0;x<X1;x+=56){const h=(14+rnd()*26).toFixed(0);nuages+=` a28 ${h} 0 0 1 56 0`;}
+  s+=`<path d="${nuages} L${X1} 1100L${X0} 1100Z" fill="url(#mt-nuages)"/>`;
+  let nuages2=`M${X0} 990 L${X0} 860`;
+  for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
+  s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
+  s+=`<g${an('mt-derive',46,20)}><ellipse cx="300" cy="842" rx="110" ry="12" fill="#fff" opacity=".45"/></g>`;
+  /* ===== LE VOLCAN : le Piton de la Fournaise sort des nuages, coulée et fumerolle ===== */
+  s+=`<path d="M-140 1180 L92 948 L132 948 L380 1180Z" fill="#4a3236"/>
+    <path d="M-140 1180 L92 948 L104 948 L60 1180Z" fill="#5e4246"/>
+    <path d="M92 948 L132 948 L124 958 L100 958Z" fill="#ff7a2a"${an('a-lueur',3.6,0)}/>
+    <path d="M118 958 C128 990 150 1000 160 1040 S196 1100 214 1180" fill="none" stroke="#ff6a1f" stroke-width="6" stroke-linecap="round"${an('a-lueur',4.4,1.3)}/>
+    <path d="M118 958 C128 990 150 1000 160 1040 S196 1100 214 1180" fill="none" stroke="#ffd36a" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+  s+=`<g opacity=".8"><circle cx="112" cy="930" r="15" fill="#d9cfd6"${an('mt-fumee',6,0)}/><circle cx="108" cy="930" r="12" fill="#e8e0e6"${an('mt-fumee',6,3)}/></g>`;
+  s+=bande(1040,26,90,false,1200,'#3b2a2e');
+  s+=bande(1086,20,120,false,1200,'#33262a');
+  /* ===== LA FORÊT : forêt des Hauts, tamarins et fougères arborescentes, cascade ===== */
+  let houppiers='';
+  for(let x=X0;x<X1;x+=34){const y=1150+rnd()*24,r=24+rnd()*18;
+    houppiers+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}"/>`;}
+  s+=`<g fill="#1b4427">${houppiers}</g><rect x="${X0}" y="1166" width="${W}" height="360" fill="#1b4427"/>`;
+  let houppiers2='';
+  for(let x=X0+17;x<X1;x+=46){const y=1196+rnd()*30,r=20+rnd()*14;
+    houppiers2+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}"/>`;}
+  s+=`<g fill="#25562f">${houppiers2}</g>`;
+  const fougere=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-2 0 L-1 -40 L1 -40 L2 0Z" fill="#5a4327"/>
+    <g stroke="#4faf4f" stroke-width="3" fill="none" stroke-linecap="round"><path d="M0 -40 Q-14 -44 -24 -34"/><path d="M0 -40 Q-10 -54 -18 -56"/><path d="M0 -40 Q0 -54 0 -62"/><path d="M0 -40 Q10 -54 18 -56"/><path d="M0 -40 Q14 -44 24 -34"/></g></g>`;
+  for(const [x,y,e] of [[30,1320,1],[180,1352,.8],[346,1330,.9],[-120,1316,1.1],[520,1326,1],[-300,1340,.9],[700,1330,1.1],[-520,1322,1]])s+=fougere(x,y,e);
+  s+=`<rect x="364" y="1176" width="16" height="150" rx="6" fill="url(#mt-cascade)"/>
+    <path d="M368 1184 V1318 M375 1190 V1320" stroke="#fff" stroke-width="2" stroke-dasharray="10 14" opacity=".7"${an('a-lueur',3.2,0)}/>
+    <ellipse cx="372" cy="1330" rx="24" ry="6" fill="#bfe9f5" opacity=".7"/>`;
+  /* ===== LES PITONS : le Piton des Neiges et ses voisins, un nuage qui passe ===== */
+  const piton=(x,y,l,h,clair)=>`<path d="M${x-l} ${y} L${x} ${y-h} L${x+l} ${y}Z" fill="#4d5579"/><path d="M${x-l} ${y} L${x} ${y-h} L${x+l*.15} ${y}Z" fill="#6a729c"/>${clair?`<path d="M${x} ${y-h} L${x+l*.22} ${y-h*.78} L${x+l*.05} ${y-h*.82} L${x-l*.12} ${y-h*.74} L${x-l*.2} ${y-h*.8}Z" fill="#eef0ff"/>`:''}`;
+  s+=piton(240,1500,190,160,true)+piton(30,1500,140,110,false)+piton(400,1510,150,120,true)
+    +piton(-200,1500,170,150,true)+piton(620,1500,180,140,false)+piton(-480,1500,190,130,true)+piton(880,1500,170,150,true);
+  s+=`<g${an('mt-derive',42,5)}><ellipse cx="200" cy="1424" rx="140" ry="13" fill="#fff" opacity=".22"/></g>`;
+  s+=bande(1492,18,100,false,1640,'#3c5a48');
+  /* ===== LES CHAMPS DE CANNE : parcelles en bandes inclinées, chemin de terre ===== */
+  const parcelles=['#6f8a2c','#86a03a','#5f7a26','#7c9632'];
+  for(let k=0;k<7;k++){
+    const y=1586+k*32;
+    s+=`<path d="M${X0} ${y+18} L${X1} ${y-30} L${X1} ${y+40} L${X0} ${y+88}Z" fill="${parcelles[k%4]}"/>`;
+  }
+  s+=`<g stroke="#a9bf4f" stroke-width="2" opacity=".45">`;
+  for(let k=0;k<18;k++){const y=1590+k*12;s+=`<line x1="${X0}" y1="${y+18}" x2="${X1}" y2="${y-30}"/>`;}
+  s+=`</g><path d="M${X0} 1790 C-300 1760 0 1700 140 1640 S330 1560 ${X1} 1560" fill="none" stroke="#9a5a3a" stroke-width="9" opacity=".75"/>`;
+  const touffe=(x,y,k)=>`<g class="${k<3?'anim a-ondule ':''}mt-pied" style="${k<3?`animation-duration:${(3.8+k*.7).toFixed(1)}s;animation-delay:-${k}s`:''}"><g stroke-linecap="round" fill="none"><path d="M${x} ${y} l-3 -34 M${x+6} ${y} l1 -40 M${x+12} ${y} l4 -32" stroke="#c9a83a" stroke-width="3.4"/><path d="M${x-3} ${y-34} q-12 -2 -16 8 M${x+7} ${y-40} q10 -8 18 -2 M${x+16} ${y-32} q10 2 12 10 M${x+7} ${y-40} q-8 -10 -16 -8" stroke="#4e8a34" stroke-width="2.6"/></g></g>`;
+  [[16,1640],[352,1744],[170,1770],[-80,1660],[480,1700],[-260,1720],[640,1650],[-420,1690],[820,1720]]
+    .forEach(([x,y],k)=>{s+=touffe(x,y,k);});
+  /* ===== LE LAGON (en bas) : plage et filaos, lagon turquoise, récif, océan ===== */
+  s+=bande(1804,10,120,false,2080,'#ead39a');
+  /* filao (Casuarina) : le grand arbre en aiguilles des plages de l'Ouest — tronc fin,
+     étages d'aiguilles qui retombent */
+  const filao=(x,y,e)=>{
+    let t=`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-1.6 0 L-.8 -58 L.8 -58 L1.6 0Z" fill="#5a4327"/><g fill="none" stroke-linecap="round">`;
+    for(let k=0;k<5;k++){const h=58-k*10,l=8+k*4;
+      t+=`<path d="M0 -${h} q-${l*.6} ${2+k} -${l} ${10+k*2} M0 -${h} q${l*.6} ${2+k} ${l} ${10+k*2} M0 -${h} q-${l*.25} 4 -${l*.45} ${12+k*2} M0 -${h} q${l*.25} 4 ${l*.45} ${12+k*2}" stroke="${k%2?'#2c5536':'#3a6b45'}" stroke-width="3.2"/>`;}
+    return t+'</g></g>';
+  };
+  for(const [x,y,e] of [[-40,1822,1],[232,1826,.9],[300,1820,1.05],[-200,1824,1],[470,1826,1],[-380,1822,.9],[640,1820,1.1],[-560,1826,1],[820,1824,.95]])s+=filao(x,y,e);
+  s+=`<path d="M${X0} 1846 C-400 1832 0 1858 200 1842 S700 1832 ${X1} 1846 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-lagon)"/>`;
+  for(const [x,y,r,c] of [[40,1934,9,'#ff8a7a'],[320,1920,7,'#e86b8a'],[250,1956,11,'#ff8a7a'],[180,1904,6,'#f6a07a'],[-120,1930,10,'#e86b8a'],[520,1940,9,'#ff8a7a'],[-330,1910,8,'#f6a07a'],[700,1920,10,'#e86b8a']])
+    s+=`<ellipse cx="${x}" cy="${y}" rx="${r*1.4}" ry="${r*.8}" fill="${c}" opacity=".9" stroke="#c4506a" stroke-width="1.5"/><circle cx="${x-r*.4}" cy="${y-r*.2}" r="${r*.3}" fill="#ffd0c4"/>`;
+  s+=`<path d="M${X0} 1995 C-300 1985 0 2000 200 1990 S800 1985 ${X1} 1995 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-ocean)"/>`;
+  let vague='';for(let x=X0-60;x<X1+60;x+=40)vague+=` q10 -7 20 0 t20 0`;
+  s+=`<g${an('mt-vague',6.5,0)}><path d="M${X0-60} 1994${vague}" fill="none" stroke="#f2ffff" stroke-width="5" stroke-linecap="round" opacity=".9"/></g>`;
+  s+=`<g${an('mt-vague',8,3)}><path d="M${X0-60} 1862${vague}" fill="none" stroke="#f2ffff" stroke-width="3" stroke-linecap="round" opacity=".55"/></g>`;
+  s+=`<g${an('mt-vague',9,5)}><path d="M${X0-60} 2040${vague}" fill="none" stroke="#bfe4ff" stroke-width="3" stroke-linecap="round" opacity=".35"/></g>`;
+  decorMonteeCache=s;
+  return s;
+}
+/* le sentier : une Catmull-Rom qui passe par chaque médaillon, coupée en morceaux
+   (un par étape) pour peindre en or la partie déjà parcourue */
+function morceauxSentier(){
+  const P=[[250,2050]];
+  WORLDS.forEach((w,i)=>P.push([xMonde(i),yMonde(i)]));
+  P.push([230,40]);
+  const m=[];
+  for(let k=0;k<P.length-1;k++){
+    const p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(P.length-1,k+2)];
+    const c1=[p1[0]+(p2[0]-p0[0])/5,p1[1]+(p2[1]-p0[1])/5], c2=[p2[0]-(p3[0]-p1[0])/5,p2[1]-(p3[1]-p1[1])/5];
+    m.push(`M${p1[0]} ${p1[1]} C${c1[0].toFixed(0)} ${c1[1].toFixed(0)} ${c2[0].toFixed(0)} ${c2[1].toFixed(0)} ${p2[0]} ${p2[1]}`);
+  }
+  return m;   /* m[0] : la mer → le lagon ; m[i] : le monde i-1 → le monde i ; dernier : au-delà de Mafate */
+}
+/* Le monde EN COURS : le dernier monde que la progression a ouvert (le mode classe ne
+   compte pas : il ouvre tout sans rien changer au voyage de l'élève). */
+function mondeEnCours(){
+  let k=0;
+  WORLDS.forEach((w,i)=>{const p=portesDeMonde(w.id);if(i===0||p.some(monteeFaite))k=i;});
+  return k;
+}
+function renderHome(){
+  const totF=LV.reduce((a,l)=>a+l.fruits.length,0);
+  const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
+  const nd=LV.map((l,i)=>i).filter(i=>save.done[lvId(i)]).length;
+  const totE=LV.reduce((a,l,i)=>a+etoiles(i),0);
+  document.getElementById('hometot').innerHTML=
+    `<span>✔ ${nd}/${LV.length} niveaux</span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} petits soleils</span><span>${fruitMini('letchi')} ${gotF}/${totF} fruits péi</span>`;
+  const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
-  document.getElementById('wlist').innerHTML=
-    (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
-    WORLDS.map((w,wi)=>{
+  const enCours=mondeEnCours();
+  const ouverts=WORLDS.map(w=>mondeDeverrouille(w.id));
+  const premierFerme=ouverts.indexOf(false);
+  const pc=v=>(100*v).toFixed(3)+'%';
+  /* sentier : or jusqu'au monde en cours, pointillé pâle au-delà */
+  const m=morceauxSentier();
+  const fait=m.slice(0,enCours+1).join(' '), reste=m.slice(enCours+1).join(' ');
+  let sentier=`<path d="${m.join(' ')}" fill="none" stroke="#2a1a1466" stroke-width="22" stroke-linecap="round"/>
+    <path d="${m.join(' ')}" fill="none" stroke="#e2c98f" stroke-width="12" stroke-linecap="round" opacity=".5"/>
+    <path d="${reste}" fill="none" stroke="#fff6e0" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 13" opacity=".85"/>
+    <path d="${fait}" fill="none" stroke="#ffc94d" stroke-width="18" stroke-linecap="round" opacity=".3"${' class="anim mt-halo" style="animation-duration:3.4s"'}/>
+    <path d="${fait}" fill="none" stroke="#ffc94d" stroke-width="8" stroke-linecap="round"/>
+    <path d="${fait}" fill="none" stroke="#fff3c4" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 15"/>`;
+  /* brume sur les mondes fermés : du haut de la carte jusque sous le premier fermé */
+  let brume='';
+  if(premierFerme>0&&!modeClasse){
+    const yb=yMonde(premierFerme)+CARTE.pas*.62;
+    brume=`<defs><linearGradient id="mt-brume" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${yb}">
+      <stop offset="0" stop-color="#b4bcd8" stop-opacity=".5"/><stop offset="${(1-300/yb).toFixed(3)}" stop-color="#b4bcd8" stop-opacity=".36"/><stop offset="1" stop-color="#b4bcd8" stop-opacity="0"/></linearGradient></defs>
+      <rect x="-800" y="0" width="2000" height="${yb}" fill="url(#mt-brume)"/>
+      <g class="anim mt-derive" style="animation-duration:34s"><ellipse cx="140" cy="${yb-150}" rx="190" ry="22" fill="#e6eaf6" opacity=".3"/></g>
+      <g class="anim mt-derive" style="animation-duration:44s;animation-delay:-18s"><ellipse cx="300" cy="${yb-330}" rx="170" ry="18" fill="#e6eaf6" opacity=".26"/></g>`;
+  }
+  const etapes=WORLDS.map((w,wi)=>{
     const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===w.id);
     const nd2=idxs.filter(i=>save.done[lvId(i)]).length;
-    const pct=Math.round(100*nd2/idxs.length);
-    const ouvert=mondeDeverrouille(w.id);
+    const e2=idxs.reduce((a,i)=>a+etoiles(i),0);
+    const ouvert=ouverts[wi];
     /* un monde peut avoir DEUX portes depuis le chemin de l'école : on les annonce
        toutes, séparées par « ou » — sinon l'élève qui a suivi les écoles ne
        comprendrait pas pourquoi la porte s'ouvre */
@@ -67,24 +310,77 @@ function renderHome(){
       return `Réussis ${s} niveaux de « ${pw.label} » (${reussisMonde(pid)}/${s})`+
         (nb?`, dont ses ${nb} découvertes (${decouvertesReussies(pid)}/${nb})`:'');
     };
-    const cond=ouvert?'':`<span class="wcond">${cadenas} ${portesDeMonde(w.id).map(porte).join(' — ou ')}</span>`;
-    return `<button class="wrow ${ouvert?'':'locked'}" data-w="${w.id}" ${ouvert?'':'aria-disabled="true"'}>
-      <svg class="wico" width="46" height="46" viewBox="0 0 46 46">${icons[w.id]||''}</svg>
-      <span class="winfo">
-        <span class="wname">${w.label}</span>
-        <span class="wsub">${w.blurb}</span>${cond}
-        <span class="pal">${w.pal}</span>
-        <span class="wbar"><span class="wbarfill" style="width:${pct}%"></span></span>
-      </span>
-      <span class="wcount">${ouvert?`${nd2}/${idxs.length}`:cadenas}</span>
-    </button>`;
+    const condTexte=ouvert?'':portesDeMonde(w.id).map(porte).join(' — ou ');
+    /* anneau de progression autour du médaillon (fraction des niveaux réussis) */
+    const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
+    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="#00000055" stroke-width="5"/>${ouvert&&f>0?`<circle cx="46" cy="46" r="${R}" fill="none" stroke="#ffc94d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"/>`:''}</svg>`;
+    const cote=wi%2?'cote-d':'cote-g';
+    const etat=[cote,ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
+    const label=ouvert
+      ?`${w.label}, ${w.pal} : ${nd2} niveau${nd2>1?'x':''} réussi${nd2>1?'s':''} sur ${idxs.length}, ${e2} petit${e2>1?'s':''} soleil${e2>1?'s':''} sur ${idxs.length*3}`
+      :`${w.label}, fermé. ${condTexte}`;
+    return `<div class="etape ${etat}" style="top:${pc(yMonde(wi)/CARTE.H)};--x:${pc(xMonde(wi)/CARTE.L)}">
+      <button type="button" class="wrow ${ouvert?'':'locked'}" data-w="${w.id}" ${ouvert?'':'aria-disabled="true"'} aria-label="${label.replace(/"/g,'&quot;')}">
+        <span class="medaille" style="--teinte:${TEINTES[w.id]||'#fff3c4'}">${anneau}<span class="mdisque"><svg class="wico" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">${icons[w.id]||''}</svg></span>${ouvert?'':`<span class="mcadenas">${cadenas}</span>`}</span>
+        <span class="plaque">
+          <span class="wname">${w.label}</span>
+          ${ouvert
+            ?`<span class="wmeta"><span class="wcount">✔ ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
+            :`<span class="wcond">${cadenas} <span>${condTexte}</span></span>`}
+        </span>
+      </button>
+    </div>`;
   }).join('');
+  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
+  document.getElementById('wlist').innerHTML=
+    (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
+    `<div class="montee" style="--carte-h:${CARTE.H}">
+      <svg class="mdecor" viewBox="-800 0 2000 ${CARTE.H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${decorMontee()}${sentier}${brume}</svg>
+      ${etapes}${joueur}
+    </div>`;
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
     if(bt.classList.contains('locked')){
       bt.classList.remove('shake');void bt.offsetWidth;bt.classList.add('shake');return;
     }
+    entreeMonde(bt);
     openWorld(bt.dataset.w);
   }));
+}
+/* Le médaillon touché « grossit » jusqu'à couvrir l'écran pendant que la liste des
+   niveaux apparaît (≈ 0,4 s, transform/opacity). L'écran change TOUT DE SUITE,
+   l'effet n'est qu'un voile par-dessus : rien n'attend la fin de l'animation. */
+function mouvementPermis(){
+  return animationsActives()&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function entreeMonde(bt){
+  if(!mouvementPermis())return;
+  const md=bt.querySelector('.medaille');if(!md)return;
+  const r=md.getBoundingClientRect();
+  const v=document.createElement('div');
+  v.className='voile-monde';v.setAttribute('aria-hidden','true');
+  v.style.left=(r.left+r.width/2)+'px';v.style.top=(r.top+r.height/2)+'px';
+  v.style.setProperty('--teinte',md.style.getPropertyValue('--teinte')||'#fff3c4');
+  v.addEventListener('animationend',()=>v.remove());
+  setTimeout(()=>v.remove(),900);                 /* filet : jamais de voile qui traîne */
+  document.body.appendChild(v);
+  const lv=document.getElementById('lvscreen');
+  lv.classList.remove('entree');void lv.offsetWidth;lv.classList.add('entree');
+}
+/* Cadrer la carte sur le monde en cours : à l'ouverture, un court glissé (le dernier
+   écran du trajet) ; au retour d'un monde, sans mouvement, sur le monde quitté. */
+function cadrerCarte(glisse,wid){
+  const home=document.getElementById('home');
+  if(!home.classList.contains('active'))return;
+  const i=wid?WORLDS.findIndex(w=>w.id===wid):mondeEnCours();
+  const bt=document.querySelectorAll('#wlist .etape')[i<0?0:i];
+  if(!bt)return;
+  const r=bt.getBoundingClientRect();
+  const cible=Math.max(0,window.scrollY+r.top+r.height/2-window.innerHeight*.56);
+  if(glisse&&mouvementPermis()){
+    const depart=Math.max(0,cible-Math.min(window.innerHeight*.8,520));
+    window.scrollTo(0,depart);
+    requestAnimationFrame(()=>window.scrollTo({top:cible,behavior:'smooth'}));
+  }else window.scrollTo(0,cible);
 }
 function openWorld(wid){
   if(!mondeDeverrouille(wid)){renderHome();show('home');return;}
@@ -601,6 +897,18 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&document.getElementById('aproposov').classList.contains('show'))document.getElementById('aproposok').click();
 });
 
+/* Réglage « Animations » (lot décors, 17/12/2026) : à côté de « D'où vient
+   Solèy ? », pour le professeur qui vidéoprojette ou l'élève que ça distrait.
+   Clé à part `soley-reglages` (render.js) ; la page de l'atelier n'a pas ce
+   bouton, d'où le garde. */
+const animBtn=document.getElementById('animbtn');
+if(animBtn){
+  const majAnimBtn=()=>{const oui=animationsActives();
+    animBtn.textContent='Animations : '+(oui?'oui':'non');animBtn.setAttribute('aria-pressed',String(oui));};
+  animBtn.addEventListener('click',()=>{reglerAnimations(!animationsActives());majAnimBtn();});
+  majAnimBtn();
+}
+
 /* ===== API de test ===== */
 window.SOLEY={
   openLevel,simulate,state,LV,
@@ -612,3 +920,6 @@ window.SOLEY={
 };
 
 renderHome();
+/* première ouverture : la carte glisse jusqu'au monde en cours */
+if(document.readyState==='complete')cadrerCarte(true);
+else window.addEventListener('load',()=>cadrerCarte(true),{once:true});
