@@ -690,6 +690,36 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   mais cela se VÉRIFIE après coup : diffstat conforme à la liste attendue, et le
   contenu des commits intercalés recompté avant/après.
 
+- **Lot « lisibilité » : SVG illustré, pas de 3D ; la plaque-fraction tranche la
+  question ouverte du 14/08** (17/12/2026, direction de Gwenael après l'audit visuel
+  `soley-audit/audit-visuel.md`, périmètre P1). La case n'a plus ni porte ni fenêtre :
+  sa façade est une **plaque crème qui prend presque toute la case** (`PLAQUE` dans
+  render.js), sous un **toit rouge à lambrequins en bandeau** (le kiosque de la forêt
+  suit le même patron, toit en bardeaux et poteaux). Chiffres de **19 → 38 unités**
+  (15 → 32 à deux chiffres) : à 31 px de case, la police passe de 5,9 à 11,8 px ; à
+  37 px, de 7,1 à 14,2 px. Écriture étagée conservée ; les autres écritures (1, 0,5,
+  25 %) prennent la plus grande taille qui tient (`largeurEm`), « % » précédé d'une
+  espace fine insécable à l'affichage seulement. Case servie : fond plus clair, deux
+  **fenêtres qui s'allument en or**, anneau vert devenu un carré arrondi au bord de
+  la case (un cercle disparaissait derrière la plaque). **Case à porte orientée :
+  la maison est rentrée à 80 % et la palissade se peint PAR-DESSUS** (dessin de la
+  palissade inchangé) — chiffres à 30 unités, 1,6 fois l'ancienne taille.
+  **Fruits redessinés** d'après la maquette (letchi en grappe bosselée, mangue José
+  en haricot vert-jaune-rouge, ananas Victoria à grande couronne, goyavier sur rameau
+  avec son calice) : contour sombre commun `#3a1d12`, aplats sans dégradé (les
+  compteurs les dessinent dans d'autres SVG), mêmes clés, même repère centré. Badge
+  du fruit à valeur agrandi (r 19 → 23, chiffres 15 → 19), toujours devant les rayons
+  (T11). **Rayons : plus aucun `filter:drop-shadow`** ; halo = second trait
+  (`beamhalo`, +10 d'épaisseur, 22 % d'opacité) peint dessous, couleur et épaisseur
+  du rayon inchangées ; masqué pendant le tracé de la victoire (`:has(.win-draw)`).
+  **Plateau en deux couches** : `g.couche-decor` (fond, grille, obstacles, passes)
+  n'est redessinée que si le plateau change ; la couche jeu (tout ce qui suit) est
+  refaite à chaque coup et reste À PLAT, en enfants directs du plateau (T11 lit
+  l'ordre de peinture parmi eux). C'est le prérequis des animations d'ambiance —
+  **qui ne sont PAS dans ce lot**. Restent pour la suite : fonds et obstacles par
+  monde, animations, `drop-shadow` des rayons de l'atelier (atelier.js) et des
+  scènes de cours (engine.js), étiquettes des passes, pièces posées à 31 px.
+
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
 Décision validée : `outils/club_maths/soley.html` RESTE la page publique (URL, sitemap,
@@ -1635,4 +1665,11 @@ Trois choses à savoir avant d'y toucher :
   propres à Solèy. **Rappel de méthode : un chiffre reçu se remesure AVANT d'être
   gravé ; celui-là est passé parce que la PR était de la doc pure et que la règle du
   lot interdisait d'y toucher — d'où cette PR de suite, jamais une retouche muette.**
+- 2026-12-17 : lot « lisibilité » (branche `soley-lisibilite`, render.js + soley.css,
+  ni ui.js ni engine.js ni levels.js, aucune clé de sauvegarde) — voir §6. Mesures
+  (police d'une maison, en px d'écran) : 5,9 → 11,8 à 31 px de case, 7,1 → 14,2 à
+  37 px, 9,8 → 19,6 en paysage. `tests/soley-public.test.mjs` suit la nouvelle
+  géométrie (barre à y = 63, chiffres à 38) et garde l'absence de filtre sur les
+  rayons. Batteries test_soley.py (58 contrôles) et test_atelier.py tout vert ;
+  captures avant/après (390×844 et 844×390) dans `soley-audit/lot-lisibilite/`.
 - (à compléter à chaque session)

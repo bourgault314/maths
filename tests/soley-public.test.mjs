@@ -694,11 +694,17 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     rayon: beamLblSVG(7, 100, 50, [3,4]),
     rayonEntier: beamLblSVG(8, 100, 50, [2,1]),
   }))()`, context);
-  assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="71"'),
-    "la maison 1/4 s'écrit en fraction empilée, barre dégagée du dénominateur (14/08)");
+  /* géométrie de la plaque-fraction (lot « lisibilité », 17/12/2026) : chiffres de
+     38 unités (19 avant), barre à y = 63 */
+  assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="63"')
+    && plateau.maison.includes('font-size="38"'),
+    "la maison 1/4 s'écrit en fraction empilée, deux fois plus grande (17/12)");
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
     "les écritures décimales et pourcentages restent telles quelles");
-  assert.ok(plateau.douze.includes('x1="40"'), "barre élargie pour les douzièmes");
+  assert.ok(plateau.douze.includes('x1="28"'), "barre élargie pour les douzièmes");
+  /* plus aucun filtre sur les rayons : le halo est un second trait (lot « lisibilité ») */
+  assert.doesNotMatch(js.render, /style="filter:drop-shadow/);
+  assert.match(js.render, /class="beamhalo"/);
   assert.match(plateau.rayon, /^<g class="beamlbl" data-seg="7"/);
   assert.ok(plateau.rayon.includes("font-size:23px") && (plateau.rayon.match(/<text/g) || []).length === 2,
     "l'étiquette de rayon 3/4 est empilée, chiffres à 23 px");
