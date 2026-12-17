@@ -95,7 +95,7 @@ test("la version 20 : le noyau et la progression ensemble ; la clé neuve ; la v
   assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(CORE.VERSION_CARTE, 30);
   assert.equal(V19.version, 19);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-30");
   assert.equal(P.CLE_STOCKAGE_19, V19.cleStockage, "la case de la version 19 garde sa clé");
   assert.equal(P.NIVEAUX.A1, 9);
   assert.equal(P.NIVEAUX_19.A1, 8);

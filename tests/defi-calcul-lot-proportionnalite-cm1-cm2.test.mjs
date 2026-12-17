@@ -73,7 +73,7 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
   });
   assert.equal(P.VERSION, 30);
   assert.equal(CORE.VERSION_CARTE, 30);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-30");
   assert.equal(P.CLE_STOCKAGE_27, V27.cleStockage, "la case de la version 27 garde sa clé");
   assert.equal(P.NIVEAUX.P7, 4);
   assert.equal(P.NIVEAUX_27.P7, 2);

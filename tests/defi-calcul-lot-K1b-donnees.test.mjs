@@ -87,7 +87,7 @@ test("la table de la coupe gardée par le moteur est celle de la carte : les 44 
   assert.deepEqual(coupe.etages.flat().sort(), [...V12.carte.etages[0], ...hauts].sort());
   // Les étages du dessus ne bougent pas : 2, 3, 4 deviennent 4, 5, 6.
   // (Lot « la 6e complète » : la 6e a dix étoiles de plus.)
-  const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1", "M11-3"]; // (lot 5e-A : M11-3)
+  const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1", "M11-3", "D14-3"]; // (lot 5e-A : M11-3) (lot « Décimaux : un peu de tout » : D14-3)
   [2, 3, 4].forEach(avant => {
     const noyau = CARTE.lignes.filter(l => l.etage === avant + 2).flatMap(l => l.cles).filter(k => !NEUVES_6E.includes(k) && !CORE.NEUVES_V2.includes(k) && !/^(?:N1|N2|P7|M15)-|^F11-4$/.test(k) /* (lot « les manques du collège ») */).sort();
     assert.deepEqual(noyau, V12.carte.etages[avant - 1].slice().sort(), `l'étage ${avant} d'avant est l'étage ${avant + 2}`);
@@ -176,7 +176,7 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   TEMOINS.forEach(([nom, {parcours, vu}]) => {
     const carte = P.carteEleve(parcours, CARTE, {aujourdhui: vu.jour, palier: 6}); // (lot « le jour validé » : vu jusqu'à la 6e)
     const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
-    assert.equal(par.size, 179, `${nom} : 179 étoiles`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-3, P7-4) // (lot « les manques du collège » : 1 au CM2, 5 en 6e) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « la 6e complète » : dix de plus ; lot V2 : dix-huit de plus)
+    assert.equal(par.size, 180, `${nom} : 180 étoiles`); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « la proportionnalité au CM1 et au CM2 » : P7-3, P7-4) // (lot « les manques du collège » : 1 au CM2, 5 en 6e) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « la 6e complète » : dix de plus ; lot V2 : dix-huit de plus)
     vu.tenues.forEach(cle => {
       assert.equal(par.get(cle).etat, "gagnee", `${nom} : ${cle} est toujours tenue`);
       if (hautDe(cle)) assert.equal(par.get(hautDe(cle)).etat, "gagnee", `${nom} : ${hautDe(cle)}, sa moitié du haut, est tenue aussi`);
@@ -292,7 +292,7 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   }
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — une progression de version 17 est d'une page plus récente.)
   // (Lot V2 : 17 ; la plus récente est la 18.)
-  [31, 31, 999, 1500].forEach(version => { /* (lot « la première » : 27 se lit) */ // (lot « la seconde complète » : 26 se lit) // (lot « les manques du collège » : 24 se lit) // (lot « la seconde » : 23 se lit) // (lot CP « Jusqu’à 20 » : 20 se lit ; lot « correctifs de la relecture 3e-B » : 21)
+  [31, 32, 999, 1500].forEach(version => { /* (lot « la première » : 27 se lit) */ // (lot « la seconde complète » : 26 se lit) // (lot « les manques du collège » : 24 se lit) // (lot « la seconde » : 23 se lit) // (lot CP « Jusqu’à 20 » : 20 se lit ; lot « correctifs de la relecture 3e-B » : 21)
     const recente = Object.assign({version}, plein);
     assert.equal(P.tropRecente(recente), true, `version ${version}`);
     assert.deepEqual(P.normaliserParcours(recente, {aujourdhui: J}).modules, {});
@@ -309,7 +309,7 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   // La case de l'appareil écrite par une page d'après : rien ne s'écrit par-dessus.
   const m = new Map();
   const stockage = {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }};
-  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 31, modules: {A1: {b: [1, 1, 1]}}})); // (lot « la première » : 29) (lot « les manques du collège » : 25) (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22 ; lot « la seconde » : 24)
+  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 31, modules: {A1: {b: [1, 1, 1]}}})); // (lot « la première » : 28) (lot « les manques du collège » : 25) (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22 ; lot « la seconde » : 24)
   assert.equal(P.versionEnAvance(stockage, ""), true);
   assert.equal(P.sauver(stockage, P.creerParcours(), ""), false);
   // Une case de version 12 : lue, reprise, et réécrite en version 13.

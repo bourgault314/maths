@@ -18137,7 +18137,9 @@
       plusCentiemes: D6_LISTES[3].map(melangeIci("dixièmes et centièmes", "+", 3)),
       casse: D7_LISTES[2].filter(c => decimal(c.donnees.a) && decimal(c.donnees.r)).map(melangeIci("je casse une unité", "−", 3)),
       moinsCentiemes: D7_LISTES[3].filter(c => decimal(c.donnees.a)).map(melangeIci("dixièmes et centièmes", "−", 3)),
-      foisChiffre: Object.values(D11_VIVIER).flat().map(melangeIci("par un chiffre", "×", 3)),
+      // (Sans les produits entiers d'un chiffre — « 1,6 × 5 = 8 » — : rares
+      // dans le mélange, ils restent à « Décimal × un chiffre ».)
+      foisChiffre: Object.values(D11_VIVIER).flat().filter(c => !(Number.isInteger(c.reponse) && c.reponse < 10)).map(melangeIci("par un chiffre", "×", 3)),
       foisDix: dix.map(melangeIci("par 10", "×", 3))
     };
     const court = c => decimalesDe(c.reponse) <= 2;
@@ -18183,8 +18185,9 @@
       ...D12_ERREURS.map((e, i) => deLa(["D12"], e, 11 + i)),
       ...D15_ERREURS.map((e, i) => deLa(["D15"], e, 13 + i)),
       // (Lot « Décimaux : un peu de tout » : × 10, les causes de « Décimal
-      // × 10 », après celles de la division.)
-      ...D2_ERREURS.map((e, i) => deLa(["D2"], e, 13 + D15_ERREURS.length + i))
+      // × 10 », après celles de la division — sans « un rang de moins »,
+      // qui ne se voit qu'avec × 100 et × 1 000.)
+      ...D2_ERREURS.filter(e => e.c !== 2).map((e, i) => deLa(["D2"], e, 13 + D15_ERREURS.length + i))
     ]);
   })();
   {

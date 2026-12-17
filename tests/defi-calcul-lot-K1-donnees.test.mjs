@@ -201,8 +201,8 @@ test("le rangement par code : une case par code, sous une empreinte, sans préno
   const cle = P.cleStockage("7K3M9P", stockage);
   // (Correctif 5e-A : la version 19 range sa case sous une clé à elle, « progression » ; « parcours » est celle des versions 12 à 18.)
   // (Lot CP « Jusqu'à 20 » : la version 20 a la sienne, « progression-20 » ; lot « correctifs de la relecture 3e-B » : « progression-21 ».)
-  assert.match(cle, /^mathsgo-defi-calcul-progression-29:[0-9a-f]{16}$/);
-  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression-29");
+  assert.match(cle, /^mathsgo-defi-calcul-progression-30:[0-9a-f]{16}$/);
+  assert.equal(P.cleStockage("", stockage), "mathsgo-defi-calcul-progression-30");
   assert.equal(P.clesRevelentUnCode(stockage), false, "aucune clé ne laisse lire un code");
   assert.ok(stockage.cles().every(k => k.startsWith("mathsgo-defi-calcul-")), "rien n'est écrit dans les cases de Défi tables");
   assert.equal(JSON.parse(stockage.brut(cle)).prenom, "", "sous un code, jamais de prénom dans la case");

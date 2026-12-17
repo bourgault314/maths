@@ -41,7 +41,7 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.equal(CARTE.modules.length, 103); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot CP « Jusqu'à 20 » : sept réservés de plus ; lot « corrections de la 3e » : quatre)
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 316); // (lot « la première », C : sept de plus) /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « la première » : neuf de plus)
+  assert.equal(jouables.length, 317) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « la première » : neuf de plus)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
@@ -144,7 +144,7 @@ test("la 6e finie en version 18 : la ceinture bleue reste portée ; « La 6e » 
   const lu = P.normaliserParcours(t.parcours, {aujourdhui: t.vu.jour});
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
-  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 29]); // (lot « les manques du collège » : cinq étoiles de 6e de plus)
+  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 30]); // (lot « les manques du collège » : cinq étoiles de 6e de plus) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.equal(sixieme.ceinture, t.parcours.ceintures[5], "la ceinture gagnée ne se reprend jamais (règle 12)");
   const m113 = sixieme.lignes.flatMap(l => l.etoiles).find(e => e.cle === "M11-3");
   assert.equal(m113.etat, "aGagner");
@@ -172,7 +172,8 @@ test("la 6e commencée : M11-3 est au bout de « Je multiplie, je divise », fer
   const avant = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour}).etages.find(e => e.etage === 6).lignes.flatMap(l => l.etoiles).find(e => e.cle === "M9-2");
   assert.equal(etoile.etat, avant.etat === "gagnee" ? "aGagner" : "fermee");
   // (Lot 5e-A2 : la dernière de la 6e ; les relatifs viennent après, au palier 7.)
-  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6).slice(-1)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
+  // (Lot « Décimaux : un peu de tout » : D14-3, le mélange des décimaux, vient après elle.)
+  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6).slice(-2)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
 });
 
 test("une copie de version 18 trafiquée ne donne rien aux places qu'une page d'avant ne jouait pas (M4-9, M11-3, R1, E1…)", () => {
@@ -245,7 +246,7 @@ test("deux onglets (correctif) : la version 19 a sa clé ; une écriture de la v
   const cle18 = P.cleStockage("", s, P.CLE_STOCKAGE_18);
   assert.equal(cle18, "mathsgo-defi-calcul-parcours", "l'ancienne clé, celle des versions 12 à 18");
   // (Lot CP « Jusqu'à 20 » : la version 20 a sa clé à son tour ; « progression » est celle de la version 19.)
-  assert.equal(P.cleStockage("", s), "mathsgo-defi-calcul-progression-29", "la clé neuve"); // (lot « les manques du collège » : 24)
+  assert.equal(P.cleStockage("", s), "mathsgo-defi-calcul-progression-30", "la clé neuve"); // (lot « les manques du collège » : 24)
   assert.equal(P.cleStockage("", s, P.CLE_STOCKAGE_19), "mathsgo-defi-calcul-progression", "la clé de la version 19");
   const v18 = V18.temoins["en-route-6e"].parcours;
   ecrireEn18(s, cle18, v18);
@@ -315,7 +316,7 @@ test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la 
   const code = "ABC234";
   const neuve = P.cleStockage(code, s);
   const ancienne = P.cleStockage(code, s, P.CLE_STOCKAGE_18);
-  assert.ok(neuve.startsWith("mathsgo-defi-calcul-progression-29:") && ancienne.startsWith("mathsgo-defi-calcul-parcours:"));
+  assert.ok(neuve.startsWith("mathsgo-defi-calcul-progression-30:") && ancienne.startsWith("mathsgo-defi-calcul-parcours:"));
   assert.equal(neuve.split(":")[1], ancienne.split(":")[1], "la même empreinte");
   ecrireEn18(s, ancienne, v18);
   P.sauver(s, P.charger(s, code), code);

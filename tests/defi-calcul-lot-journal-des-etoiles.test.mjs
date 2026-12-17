@@ -49,7 +49,7 @@ test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serv
   assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */;
   assert.equal(P.VERSION_24, 24);
   assert.equal(CORE.VERSION_CARTE, 30);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-30");
   assert.equal(P.creerParcours().version, 30);
   assert.deepEqual(P.creerParcours().gestes, []);
   const applis = lire("../_serveur/public/lib/applis.php");

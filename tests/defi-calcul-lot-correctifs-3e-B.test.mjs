@@ -101,7 +101,7 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   const copie = x => JSON.parse(JSON.stringify(x));
   assert.deepEqual([P.VERSION, CORE.VERSION_CARTE, P.VERSION_20], [30, 30, 20]); /* (lot « la première ») */ // (lot « les manques du collège » : 24) // (lot « la seconde » : version 23)
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-30");
   assert.equal(P.CLE_STOCKAGE_20, "mathsgo-defi-calcul-progression-20");
   assert.equal(P.tropRecente({version: 23}), false);
   assert.equal(P.tropRecente({version: 31}), true); // (lot « la première »)

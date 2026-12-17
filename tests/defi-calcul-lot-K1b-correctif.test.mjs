@@ -409,7 +409,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
   // (elle repart de zéro, personne n'y avait joué) ne déclenche pas d'envoi à elle seule.
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — la plus récente est la 17.)
   // (Lot V2 : le moteur est en version 17 — la plus récente est la 18.)
-  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 31, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 30, modules: {}}, options).apporte] /* (lot « la première » : 29 la plus récente, 27 la sienne) */ /* (lot « la seconde complète » : 27 la plus récente, 26 la sienne) */ /* (lot « journal des étoiles » : 26 la plus récente, 25 la sienne) */ /* (lot « les manques du collège » : 25 la plus récente, 24 la sienne) */, [true, false]);
+  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 31, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 30, modules: {}}, options).apporte] /* (lot « la première » : 28 la plus récente, 27 la sienne) */ /* (lot « la seconde complète » : 27 la plus récente, 26 la sienne) */ /* (lot « journal des étoiles » : 26 la plus récente, 25 la sienne) */ /* (lot « les manques du collège » : 25 la plus récente, 24 la sienne) */, [true, false]);
   assert.equal(P.recevoir(P.creerParcours(), {version: 11, epoque: 0, modules: {}}, options).apporte, false);
   assert.equal(P.recevoir(P.creerParcours(), {version: "12", modules: {}}, options).apporte, false, "une version en texte n'est pas une version 12");
 });

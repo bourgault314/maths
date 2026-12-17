@@ -41,6 +41,10 @@ test("Je tente : deux +, deux −, deux ×, jamais de ÷ ; chaque calcul vient d
       assert.equal(c.niveau, 3);
     });
   }
+  // (Règle 32 : six calculs, une erreur permise, trois sortes — +, −, ×.)
+  assert.equal(CORE.tailleTentative("D14-3"), 6);
+  assert.equal(CORE.fauxPermisTentative(6), 1);
+  assert.deepEqual(CORE.sortesTentative("D14-3").map(g => g.nom), ["une addition", "une soustraction", "une multiplication"]);
 });
 
 test("chaque calcul garde l'aide et le retour de son étoile d'origine", () => {

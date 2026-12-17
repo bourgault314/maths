@@ -119,7 +119,7 @@ test("la ceinture de la 6e d'avant, gagnée sur 12 étoiles, reste portée ; les
   const carte = P.carteEleve(apres, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
   // (Lot V2 : 23 — « Pourcentages usuels en fraction », P1-4, en plus.)
-  assert.deepEqual([sixieme.total, sixieme.etoiles], [29, 12]); // (lot « les manques du collège » : cinq de plus)
+  assert.deepEqual([sixieme.total, sixieme.etoiles], [30, 12]); /* (lot « Décimaux : un peu de tout » : D14-3) */ // (lot « les manques du collège » : cinq de plus)
   const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
   NEUVES.forEach(cle => assert.notEqual(par.get(cle).etat, "gagnee", cle));
 });
@@ -162,7 +162,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
 
 test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depuis le lot « correctifs de la relecture 3e-B », 21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 31}); // (lot « la première » : 29) (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
+  const futur = Object.assign(copie(t.parcours), {version: 31}); // (lot « la première » : 28) (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);
