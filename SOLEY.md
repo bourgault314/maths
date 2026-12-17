@@ -755,6 +755,37 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   **figées pendant un cours ou un Coup de pouce** et onglet caché. Contrôle T17 de
   la batterie (vu rouge quand on retire la règle CSS du réglage).
 
+- **Lot « carte des mondes » : « la montée », de la mer à Mafate** (17/12/2026,
+  direction de Gwenael : une présentation des mondes « plus moderne », façon jeu
+  mobile, SVG illustré et animé, pas de 3D ; § 4 de l'audit visuel). La liste
+  `.wrow` devient une **carte verticale qui défile** : le lagon de l'Ouest en bas
+  (océan, récif, lagon turquoise, plage à filaos), puis les champs de canne, les
+  pitons, la forêt des Hauts (fougères, cascade), la Fournaise qui sort de la mer de
+  nuages (monde des soleils au lever du jour), le marché d'une place des Hauts, le
+  champ de lave des tunnels, et Mafate en haut (remparts, îlets) — l'ordre de WORLDS,
+  pas la carte exacte de l'île : c'est le geste de « monter dans les Hauts ». Un
+  **sentier** relie les neuf médaillons ; **doré jusqu'au monde en cours** (le
+  dernier ouvert par la progression — `?classe` ouvre tout mais ne déplace pas le
+  joueur), pointillé pâle au-delà ; **petit soleil-joueur** au-dessus du monde en
+  cours ; anneau de progression autour de chaque médaillon, compteur ✔ et petits
+  soleils sur la plaque. **Mondes fermés dans la brume** (pas en mode classe),
+  médaillon d'argent, cadenas, **condition entière** de `portesDeMonde` (les deux
+  portes du chemin de l'école, « — ou »). La phrase de présentation d'un monde ne
+  vit plus que sur l'écran du monde. **Les crochets historiques sont gardés**
+  (`.wrow[data-w]`, `.locked`, `.wcond`, `.classebadge`, `#hometot`) : aucun test n'a
+  eu à changer. Colonne de 460 px au plus (340 px en téléphone couché, pour voir
+  deux mondes), dont le paysage — un SVG cinq fois plus large — continue sur les
+  côtés d'un grand écran ; `#wlist` le coupe (zéro défilement horizontal). Compteur
+  en pastille collée en haut ; pied (Refraction, Animations, « D'où vient Solèy ? »)
+  sur le bleu de l'océan. **À l'ouverture la carte glisse sur le dernier écran du
+  trajet jusqu'au monde en cours** ; au retour d'un monde, elle se recadre sans
+  mouvement sur le monde quitté. **Entrée dans un monde** : l'écran change tout de
+  suite, un voile à la teinte du monde grossit depuis le médaillon (0,42 s) et la
+  liste apparaît en fondu — rien n'attend l'animation (la batterie clique et lit
+  aussitôt). **Animations** : 22 éléments `.anim` + la respiration du monde en cours,
+  `transform`/`opacity` seulement, cycles ≥ 3 s ; coupées par « Animations : non »,
+  prefers-reduced-motion (ni voile ni glissé) et onglet caché.
+
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
 Décision validée : `outils/club_maths/soley.html` RESTE la page publique (URL, sitemap,
@@ -1715,4 +1746,12 @@ Trois choses à savoir avant d'y toucher :
   « Le labyrinthe des remparts » ; fil principal 33-44 % avec ambiance contre 29-39 %
   sans. node 18/18, tests-cibles 253/253, test_soley.py 63 contrôles et test_atelier.py
   tout vert ; captures dans `soley-audit/lot-decors/`.
+- 2026-12-17 : lot « carte des mondes » (branche `soley-carte`, empilée sur
+  `soley-decors`) — voir §6. ui.js (`renderHome`, `decorMontee`, `cadrerCarte`,
+  `entreeMonde`, icônes `ICONES_MONDES`) et soley.css (accueil) ; ni levels.js ni
+  engine.js ni render.js, aucune clé de sauvegarde, `window.SOLEY` inchangé. node
+  25/25 (soley-public + pieds-applis), tests-cibles 253/253, test_soley.py et
+  test_atelier.py tout vert **sans adapter un seul test** ; captures (neuve,
+  mi-parcours, `?classe` × 320×640, 390×844, 844×390, 1366×768, focus clavier,
+  transition) dans `soley-audit/lot-carte/`.
 - (à compléter à chaque session)
