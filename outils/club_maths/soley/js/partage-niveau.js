@@ -1,0 +1,285 @@
+"use strict";
+/* =====================================================================
+   Solèy — le niveau d'un élève qui VOYAGE DANS UN LIEN (atelier élève, étape 1)
+
+   Fichier PUR : ni DOM, ni stockage, ni moteur. Il sait trois choses :
+   · filtrer ce que l'élève tape (prénom ou pseudo, titre) ;
+   · ranger un niveau dans un lien (#n=…, JSON compact en base64url, format v1)
+     et l'en ressortir ;
+   · VALIDER STRICTEMENT ce qu'on ressort. Un lien est une donnée externe : il
+     a pu être tapé, tronqué ou trafiqué. Même règle que pour la sauvegarde
+     relue (tests/donnees-recues.test.mjs) : rien n'entre dans la page sans
+     être passé par les bornes, les types et les tailles ci-dessous. Une clé
+     inattendue fait refuser le lien entier — on ne « répare » pas.
+
+   Chargé par soley-atelier-eleve.html (script classique, portée partagée),
+   et par les tests node dans un vm (tests/soley-atelier-eleve.test.mjs).
+
+   FORMAT v1 (clés d'une lettre, toutes obligatoires sauf k, f, g) :
+     v  version du format (1)
+     t  titre (filtré, 1-30)          a  auteur : prénom ou pseudo (filtré, 1-20)
+     d  difficulté du solveur (0-3)   e  estimation de l'élève (0-3)
+     w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
+     s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
+     m  maisons  [[x,y,n,d]]                       (1-6)
+     k  roches   [[x,y]]      f fruits [[x,y]] (0-6)   g passes [[x,y,n,d]] (0-6)
+     b  la boîte : codes de pièce "b10", "s2102", "m021"…   (1-8)
+     p  la solution de l'auteur [[indexBoîte,x,y]]          (1-8)
+   ===================================================================== */
+var PartageNiveau = (function(){
+
+  var VERSION = 1;
+  var MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate'];
+  var BORNES = {
+    colsMin: 5, colsMax: 9, rowsMin: 4, rowsMax: 8,
+    soleils: 2, maisons: 6, fruits: 6, passes: 6, pieces: 8,
+    pseudo: 20, titre: 30,
+    lien: 3000            /* longueur maximale du fragment, avant décodage */
+  };
+  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p'];
+  var CLES_FACULTATIVES = ['k', 'f', 'g'];
+  var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
+
+  /* ---------- Ce que l'élève tape ----------
+     Lettres (accents compris), chiffres, espace et tiret. Rien d'autre : ni
+     ponctuation, ni balise, ni @ — on ne demande JAMAIS un nom de famille, et un
+     titre n'a pas besoin d'autre chose. Les espaces se resserrent. */
+  function filtrer(txt, max){
+    return String(txt == null ? '' : txt)
+      .normalize('NFC')
+      .replace(/[^\p{L}\p{N} -]/gu, '')
+      .replace(/\s+/g, ' ')
+      .replace(/^[ -]+/, '')
+      .slice(0, max)
+      .replace(/ +$/, '');
+  }
+  function filtrerPseudo(t){ return filtrer(t, BORNES.pseudo); }
+  function filtrerTitre(t){ return filtrer(t, BORNES.titre); }
+
+  /* ---------- Pièces : objet du moteur <-> code court ---------- */
+  var TYPES = { b: 2, s2: 3, s3: 4, m: 3, x2: 2, x3: 2 };
+  function codePiece(d){
+    if (!d || typeof d !== 'object') return null;
+    if (d.t === 'b' || d.t === 'x2' || d.t === 'x3') return d.t + d['in'] + d.out;
+    if (d.t === 's2' || d.t === 's3') return d.t + d['in'] + d.outs.join('');
+    if (d.t === 'm') return 'm' + d.ins.join('') + d.out;
+    return null;
+  }
+  var retour = function(x){ return (x + 2) % 4; };
+  /* Une pièce n'est valable que si elle a un sens dans le moteur : un miroir
+     tourne d'un quart de tour, une loupe ou une lentille ne renvoie pas le rayon
+     d'où il vient, deux sorties ou deux entrées ne se confondent pas. Une pièce absurde est un lien trafiqué. */
+  function pieceDeCode(code){
+    if (typeof code !== 'string') return null;
+    var m = /^(b|s2|s3|m|x2|x3)([0-3]+)$/.exec(code);
+    if (!m || m[2].length !== TYPES[m[1]]) return null;
+    var t = m[1], n = m[2].split('').map(Number);
+    var distincts = function(a){ return new Set(a).size === a.length; };
+    if (t === 'b'){
+      if (n[1] !== (n[0] + 1) % 4 && n[1] !== (n[0] + 3) % 4) return null;
+      return { t: 'b', 'in': n[0], out: n[1] };
+    }
+    if (t === 'x2' || t === 'x3'){
+      if (n[1] === retour(n[0])) return null;
+      return { t: t, 'in': n[0], out: n[1] };
+    }
+    if (t === 's2' || t === 's3'){
+      var outs = n.slice(1);
+      /* une sortie vers l'arrière est permise : le jeu en a (prismes-pièges) */
+      if (!distincts(outs)) return null;
+      return { t: t, 'in': n[0], outs: outs };
+    }
+    /* lentille : deux entrées différentes, une sortie qui ne repart vers aucune */
+    var ins = [n[0], n[1]];
+    if (ins[0] === ins[1] || n[2] === retour(ins[0]) || n[2] === retour(ins[1])) return null;
+    return { t: 'm', ins: ins, out: n[2] };
+  }
+
+  /* ---------- base64url <-> texte UTF-8 ---------- */
+  function versB64url(txt){
+    var oct = new TextEncoder().encode(txt), bin = '';
+    for (var i = 0; i < oct.length; i++) bin += String.fromCharCode(oct[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function depuisB64url(b){
+    if (typeof b !== 'string' || !/^[A-Za-z0-9_-]+$/.test(b)) throw new Error('caractères');
+    var s = b.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), oct = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8', { fatal: true }).decode(oct);
+  }
+
+  /* ---------- Petits contrôles de type ---------- */
+  var entier = function(v, min, max){ return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max; };
+  var tableau = function(v, min, max){ return Array.isArray(v) && v.length >= min && v.length <= max; };
+  /* une fraction : numérateur 1-36, dénominateur 1-12, valeur au plus 3 */
+  var fractionOk = function(n, d){ return entier(n, 1, 36) && entier(d, 1, 12) && n <= 3 * d; };
+
+  function refus(raison){ return { ok: false, raison: raison }; }
+
+  /* ---------- Validation STRICTE d'un objet décodé ----------
+     Rend { ok:true, niveau } (niveau au format du moteur, objets neufs) ou
+     { ok:false, raison } en mots simples. */
+  function valider(o, souple){
+    /* souple : le BROUILLON relu de l'appareil — mêmes contrôles de type et de
+       bornes, mais il peut être incomplet (pas encore de soleil, de titre…). */
+    var mini = souple ? 0 : 1;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return refus('Ce lien ne contient pas de niveau.');
+    var cles = Object.keys(o);
+    for (var i = 0; i < cles.length; i++)
+      if (CLES.indexOf(cles[i]) < 0) return refus('Ce lien contient une donnée inconnue.');
+    for (i = 0; i < CLES.length; i++)
+      if (CLES_FACULTATIVES.indexOf(CLES[i]) < 0 && !(CLES[i] in o)) return refus('Ce lien est incomplet.');
+    if (o.v !== VERSION) return refus('Ce lien vient d’une autre version de l’atelier.');
+    if (typeof o.t !== 'string' || (!o.t && !souple) || filtrerTitre(o.t) !== o.t) return refus('Le titre du niveau n’est pas valable.');
+    if (typeof o.a !== 'string' || (!o.a && !souple) || filtrerPseudo(o.a) !== o.a) return refus('Le prénom de l’auteur n’est pas valable.');
+    if (!entier(o.d, 0, 3) || !entier(o.e, 0, 3)) return refus('La difficulté n’est pas valable.');
+    if (MONDES.indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
+    if (!entier(o.c, BORNES.colsMin, BORNES.colsMax) || !entier(o.r, BORNES.rowsMin, BORNES.rowsMax))
+      return refus('La taille du plateau n’est pas valable.');
+    var C = o.c, R = o.r;
+    var k = o.k === undefined ? [] : o.k, f = o.f === undefined ? [] : o.f, g = o.g === undefined ? [] : o.g;
+    if (!tableau(o.s, mini, BORNES.soleils) || !tableau(o.m, mini, BORNES.maisons) ||
+        !tableau(k, 0, C * R) || !tableau(f, 0, BORNES.fruits) || !tableau(g, 0, BORNES.passes) ||
+        !tableau(o.b, mini, BORNES.pieces) || !tableau(o.p, mini, BORNES.pieces))
+      return refus('Le niveau a trop (ou pas assez) d’objets.');
+
+    var occupe = new Set();
+    var poser = function(e, long){
+      if (!Array.isArray(e) || long.indexOf(e.length) < 0) return false;
+      if (!entier(e[0], 0, C - 1) || !entier(e[1], 0, R - 1)) return false;
+      var cle = e[0] + ',' + e[1];
+      if (occupe.has(cle)) return false;
+      occupe.add(cle);
+      return true;
+    };
+    var suns = [], targets = [], rocks = [], fruits = [], gates = [], tools = [], sol = [];
+    for (i = 0; i < o.s.length; i++){
+      var s = o.s[i];
+      if (!poser(s, [3, 5]) || !entier(s[2], 0, 3)) return refus('Un soleil n’est pas valable.');
+      var sun = { x: s[0], y: s[1], dir: s[2] };
+      if (s.length === 5){
+        if (!fractionOk(s[3], s[4])) return refus('Un soleil n’est pas valable.');
+        sun.val = [s[3], s[4]];
+      }
+      suns.push(sun);
+    }
+    for (i = 0; i < o.m.length; i++){
+      var t = o.m[i];
+      if (!poser(t, [4]) || !fractionOk(t[2], t[3])) return refus('Une maison n’est pas valable.');
+      targets.push({ x: t[0], y: t[1], need: [t[2], t[3]] });
+    }
+    for (i = 0; i < k.length; i++){
+      if (!poser(k[i], [2])) return refus('Une roche n’est pas valable.');
+      rocks.push([k[i][0], k[i][1]]);
+    }
+    for (i = 0; i < f.length; i++){
+      if (!poser(f[i], [2])) return refus('Un fruit n’est pas valable.');
+      fruits.push([f[i][0], f[i][1]]);
+    }
+    for (i = 0; i < g.length; i++){
+      var p = g[i];
+      if (!poser(p, [4]) || !fractionOk(p[2], p[3])) return refus('Une passe n’est pas valable.');
+      gates.push({ x: p[0], y: p[1], max: [p[2], p[3]] });
+    }
+    for (i = 0; i < o.b.length; i++){
+      var d = pieceDeCode(o.b[i]);
+      if (!d) return refus('Une pièce de la boîte n’est pas valable.');
+      tools.push(d);
+    }
+    if (o.p.length > tools.length) return refus('La solution n’est pas valable.');
+    var prises = new Set();
+    for (i = 0; i < o.p.length; i++){
+      var q = o.p[i];
+      if (!Array.isArray(q) || q.length !== 3 || !entier(q[0], 0, tools.length - 1) || prises.has(q[0]))
+        return refus('La solution n’est pas valable.');
+      prises.add(q[0]);
+      if (!poser([q[1], q[2]], [2])) return refus('La solution n’est pas valable.');
+      sol.push([q[0], q[1], q[2]]);
+    }
+    return {
+      ok: true,
+      niveau: {
+        w: o.w, name: '§ niveau d’élève', sub: '', hint: '',
+        cols: C, rows: R, suns: suns, targets: targets, rocks: rocks, fruits: fruits,
+        gates: gates, fixed: [], tools: tools, sol: sol
+      },
+      titre: o.t, auteur: o.a, difficulte: o.d, estimation: o.e
+    };
+  }
+
+  /* ---------- Encoder ----------
+     `n` : niveau au format du moteur (celui que l'atelier fabrique) ;
+     `meta` : { titre, auteur, difficulte, estimation }. On repasse par valider() :
+     ce qu'on écrit doit être exactement ce qu'on accepterait de relire. */
+  function versObjet(n, meta){
+    var o = {
+      v: VERSION, t: filtrerTitre(meta.titre), a: filtrerPseudo(meta.auteur),
+      d: meta.difficulte, e: meta.estimation, w: n.w, c: n.cols, r: n.rows,
+      s: n.suns.map(function(s){
+        return s.val && !(s.val[0] === 1 && s.val[1] === 1) ? [s.x, s.y, s.dir, s.val[0], s.val[1]] : [s.x, s.y, s.dir];
+      }),
+      m: n.targets.map(function(t){ return [t.x, t.y, t.need[0], t.need[1]]; }),
+      b: n.tools.map(codePiece),
+      p: n.sol.map(function(q){ return [q[0], q[1], q[2]]; })
+    };
+    if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
+    if (n.fruits.length) o.f = n.fruits.map(function(f){ return [f[0], f[1]]; });
+    if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return [x.x, x.y, x.max[0], x.max[1]]; });
+    return o;
+  }
+  function encoder(n, meta){
+    var o = versObjet(n, meta);
+    var v = valider(o);
+    if (!v.ok) throw new Error(v.raison);
+    var code = versB64url(JSON.stringify(o));
+    if (code.length > BORNES.lien) throw new Error('Le niveau est trop grand pour tenir dans un lien.');
+    return code;
+  }
+
+  /* ---------- Décoder : du fragment de l'adresse au niveau validé ---------- */
+  function lireFragment(hash){
+    var h = String(hash || '');
+    if (h.charAt(0) === '#') h = h.slice(1);
+    var m = /^n=([A-Za-z0-9_-]*)$/.exec(h);
+    return m ? m[1] : null;
+  }
+  function decoder(code){
+    if (typeof code !== 'string' || !code) return refus('Ce lien ne contient pas de niveau.');
+    if (code.length > BORNES.lien) return refus('Ce lien est trop long pour être un niveau.');
+    var o;
+    try { o = JSON.parse(depuisB64url(code)); }
+    catch (e) { return refus('Ce lien est abîmé : il a peut-être été coupé en le copiant.'); }
+    return valider(o);
+  }
+
+  /* ---------- Le niveau est-il digne d'être partagé ? ----------
+     `simuler(niveau, placements)` est fourni par l'appelant (le vrai moteur dans
+     la page, un vm dans les tests) et rend le résultat de simulate().
+     Refusé : un niveau GAGNÉ PLATEAU VIDE (le jeu le célébrerait à l'ouverture),
+     un niveau dont aucune maison ne demande de fraction (ce n'est plus Solèy), et
+     un niveau dont la solution de l'auteur ne gagne pas. */
+  function digne(n, simuler){
+    var pb = [];
+    if (!n.targets.some(function(t){ return t.need[0] % t.need[1] !== 0; }))
+      pb.push('Aucune maison ne demande de fraction : donne au moins à une maison une part comme 1/2 ou 2/3.');
+    var vide = simuler(n, []);
+    if (vide && vide.win)
+      pb.push('Ton niveau est gagné sans poser aucune pièce : mets un obstacle sur le chemin du rayon.');
+    else {
+      var gagne = simuler(n, n.sol);
+      if (!gagne || !gagne.win) pb.push('La solution enregistrée ne gagne pas : rejoue ton niveau jusqu’à « Lévé ! ».');
+    }
+    return pb;
+  }
+
+  return {
+    VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
+    filtrerPseudo: filtrerPseudo, filtrerTitre: filtrerTitre,
+    codePiece: codePiece, pieceDeCode: pieceDeCode,
+    versB64url: versB64url, depuisB64url: depuisB64url,
+    versObjet: versObjet, valider: valider, encoder: encoder,
+    lireFragment: lireFragment, decoder: decoder, digne: digne
+  };
+})();

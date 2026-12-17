@@ -1,0 +1,791 @@
+"use strict";
+/* =====================================================================
+   L'atelier Solèy des ÉLÈVES — étape 1, sans serveur
+   (page soley-atelier-eleve.html ; SOLEY.md §7, « L'atelier des élèves »)
+
+   Deux usages dans la même page :
+   · ATELIER : l'élève construit un niveau (plateau, soleil, maisons, décor,
+     boîte), le GAGNE lui-même dans le vrai moteur, le fait juger par le
+     solveur, le signe et le partage par un lien ;
+   · NIVEAU PARTAGÉ : l'adresse porte #n=… — on joue le niveau d'un camarade.
+
+   Ce fichier est additif, comme atelier.js (le concepteur du professeur) dont
+   il reprend les gestes éprouvés : la place réservée à la fin de LV pour faire
+   jouer un brouillon au vrai moteur (openLevel), le moteur emprunté le temps
+   d'un calcul (simulerBrouillon), la fenêtre de victoire comme signal. Il ne
+   charge PAS atelier.js : celui-ci est une page de conception complète liée à
+   son propre écran ; ici tout est plus simple, plus gros, et suit la
+   progression de l'élève.
+
+   La sauvegarde du jeu (`soley-save-v5`) est LUE pour connaître la
+   progression, JAMAIS écrite : le rideau de la page (avant les modules) fait
+   échouer toute écriture de cette clé, et `persist()` retombe sur son repli
+   mémoire. Les niveaux de l'élève vivent dans leur propre clé.
+   ===================================================================== */
+(function(){
+
+const CLE = 'soley-mes-niveaux';
+const PN = PartageNiveau, B = PN.BORNES;
+const $ = function(id){ return document.getElementById(id); };
+const MAX_MES_NIVEAUX = 30;
+const BUDGET = 150000, DELAI = 12000;
+
+/* ===================== Progression (lecture seule) =====================
+   Calculée AVANT de réserver la place du brouillon dans LV : celle-ci porte
+   un monde, et compterait sinon dans les seuils (idxMonde lit tout LV). */
+const passe = function(wid){ return modeClasse || monteeFaite(wid); };
+const OUVERT = passe('lagon');
+const P = {
+  passe: passe('pitons'), lentille: passe('foret'), loupes: passe('volcan'),
+  canne: passe('canne'), soleils: passe('soleils')
+};
+const ETAT_LAGON = { reussis: reussisMonde('lagon'), seuil: seuilDe('lagon'),
+  dec: decouvertesReussies('lagon'), decTot: decouvertesMonde('lagon').length };
+
+/* Ce que la palette offre. Le lagon réussi ouvre l'atelier avec ce que le
+   lagon enseigne : miroir, prismes ÷2 et ÷3, demis, tiers, quarts, sixièmes,
+   huitièmes. Le reste arrive avec le monde qui l'enseigne (audit §5.6). */
+const FRACTIONS = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[1,1]]
+  .concat(P.canne ? [[1,9],[1,12]] : [])
+  .concat(P.lentille ? [[3,8],[5,8],[7,8],[5,12],[7,12]] : [])
+  .concat(P.loupes ? [[3,2],[2,1],[4,3]] : []);
+const VALEURS_SOLEIL = [[1,1]].concat(P.soleils ? [[2,1],[1,2],[1,3]] : []);
+const FORMES = {
+  b:  [b(1,0), b(1,2)],
+  s2: [s2(1,0,2), s2(1,1,0), s2(1,1,2)],
+  s3: [s3(1,0,1,2)],
+  m:  [mg(0,2,1), mg(1,0,1), mg(1,2,1)],
+  x2: [x2(1,1), x2(1,0), x2(1,2)],
+  x3: [x3(1,1), x3(1,0), x3(1,2)]
+};
+const PIECES = ['b','s2','s3'].concat(P.lentille ? ['m'] : []).concat(P.loupes ? ['x2','x3'] : []);
+const MONDES_OUVERTS = WORLDS.filter(function(w){ return mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
+const PROCHAIN = !P.passe ? 'réussis les pitons : la passe étroite'
+  : !P.lentille ? 'réussis la forêt : la lentille +'
+  : !P.loupes ? 'réussis le volcan : les loupes ×2 et ×3'
+  : !P.soleils ? 'réussis les soleils : des soleils qui valent 2 ou 1/2' : '';
+
+/* ===================== État ===================== */
+function niveauVide(){
+  return { w: 'lagon', name: '§ mon niveau', sub: '', hint: '', cols: 7, rows: 6,
+    suns: [], targets: [], rocks: [], fruits: [], gates: [], fixed: [], tools: [], sol: [] };
+}
+let D = niveauVide();
+const SLOT = LV.length;
+LV.push(D);
+let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1];
+let meta = { titre: '', auteur: '', estimation: null };
+let mesure = null, mesureCle = null, travail = null;
+let mode = 'atelier';         /* 'atelier' | 'partage' */
+let partage = null;           /* le niveau partagé décodé */
+
+/* ===================== Petits utilitaires ===================== */
+function echapper(t){
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fracHtml(f){
+  return f[1] === 1 ? '<span class="elfr">' + f[0] + '</span>'
+    : '<span class="elfr"><b>' + f[0] + '</b><i>' + f[1] + '</i></span>';
+}
+const ico = function(inner){ return '<svg viewBox="0 0 100 100" aria-hidden="true">' + inner + '</svg>'; };
+function alerte(lignes, classe){
+  const tab = Array.isArray(lignes) ? lignes : (lignes ? [lignes] : []);
+  $('elalerte').innerHTML = tab.map(function(l){
+    return '<span class="ligne ' + (classe || 'info') + '">' + l + '</span>';
+  }).join('');
+}
+
+/* Le vrai moteur sur le niveau n, plateau garni de `placements` — `cur` et
+   `state.placed` rendus intacts ensuite (geste repris d'atelier.js). */
+function simuler(n, placements){
+  const memCur = cur, memPlaced = state.placed;
+  LV[SLOT] = n; cur = SLOT; state.placed = {};
+  (placements || []).forEach(function(p){ state.placed[p[1] + ',' + p[2]] = { def: n.tools[p[0]], ti: p[0] }; });
+  let sim = null;
+  try { sim = simulate(); } catch (e) { sim = null; }
+  cur = memCur; state.placed = memPlaced; LV[SLOT] = D;
+  return sim;
+}
+
+/* ===================== Occupation ===================== */
+function objetEn(x, y){
+  let i;
+  if ((i = D.suns.findIndex(function(s){ return s.x === x && s.y === y; })) >= 0) return { type: 'sun', i: i };
+  if ((i = D.targets.findIndex(function(t){ return t.x === x && t.y === y; })) >= 0) return { type: 'target', i: i };
+  if ((i = D.rocks.findIndex(function(r){ return r[0] === x && r[1] === y; })) >= 0) return { type: 'rock', i: i };
+  if ((i = D.fruits.findIndex(function(f){ return f[0] === x && f[1] === y; })) >= 0) return { type: 'fruit', i: i };
+  if ((i = D.gates.findIndex(function(g){ return g.x === x && g.y === y; })) >= 0) return { type: 'gate', i: i };
+  return null;
+}
+const TAB = { sun: 'suns', target: 'targets', rock: 'rocks', fruit: 'fruits', gate: 'gates' };
+const NOMS = { sun: 'Soleil', target: 'Maison', fruit: 'Fruit', gate: 'Passe', gomme: 'Gomme' };
+const NOMOBST = { lagon: 'Corail', canne: 'Cannes', foret: 'Fougère' };
+const nomObjet = function(t){ return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
+
+/* Tout changement du plateau ou de la boîte efface la victoire : la solution
+   gardée ne prouve plus rien. */
+function change(){
+  D.sol = [];
+  mesure = null; mesureCle = null;
+  enregistrer();
+  dessinerTout();
+}
+
+function sensSoleil(x, y){
+  if (x === 0) return 1;
+  if (x === D.cols - 1) return 3;
+  if (y === 0) return 2;
+  if (y === D.rows - 1) return 0;
+  return 1;
+}
+
+function toucherCase(x, y){
+  const o = objetEn(x, y);
+  if (outil === 'gomme'){
+    if (!o) return;
+    D[TAB[o.type]].splice(o.i, 1);
+    return change();
+  }
+  if (o){
+    if (o.type === 'sun' && outil === 'sun'){
+      const s = D.suns[o.i]; s.dir = (s.dir + 1) % 4;
+      if (!(valeurSoleil[0] === 1 && valeurSoleil[1] === 1)) s.val = valeurSoleil.slice(); else delete s.val;
+      return change();
+    }
+    if (o.type === 'target' && outil === 'target'){ D.targets[o.i].need = fraction.slice(); return change(); }
+    if (o.type === 'gate' && outil === 'gate'){ D.gates[o.i].max = fraction.slice(); return change(); }
+    if (o.type === outil){ D[TAB[o.type]].splice(o.i, 1); return change(); }
+    alerte(['Cette case est déjà prise par : ' + nomObjet(o.type) + '. Prends la gomme pour l’enlever.']);
+    return;
+  }
+  if (outil === 'sun'){
+    if (D.suns.length >= B.soleils) return alerte(['Deux soleils au plus.'], 'elerr');
+    const s = { x: x, y: y, dir: sensSoleil(x, y) };
+    if (!(valeurSoleil[0] === 1 && valeurSoleil[1] === 1)) s.val = valeurSoleil.slice();
+    D.suns.push(s);
+  } else if (outil === 'target'){
+    if (D.targets.length >= B.maisons) return alerte(['Six maisons au plus.'], 'elerr');
+    D.targets.push({ x: x, y: y, need: fraction.slice() });
+  } else if (outil === 'rock'){
+    D.rocks.push([x, y]);
+  } else if (outil === 'fruit'){
+    if (D.fruits.length >= B.fruits) return alerte(['Six fruits au plus.'], 'elerr');
+    D.fruits.push([x, y]);
+  } else if (outil === 'gate'){
+    if (D.gates.length >= B.passes) return alerte(['Six passes au plus.'], 'elerr');
+    D.gates.push({ x: x, y: y, max: fraction.slice() });
+  }
+  alerte([]);
+  change();
+}
+
+/* ===================== Pièces de la boîte ===================== */
+function tourner(d){
+  const r = function(v){ return (v + 1) % 4; };
+  const n = JSON.parse(JSON.stringify(d));
+  if (n.ins) n.ins = n.ins.map(r);
+  if (n.outs) n.outs = n.outs.map(r);
+  if (n['in'] !== undefined) n['in'] = r(n['in']);
+  if (n.out !== undefined) n.out = r(n.out);
+  return n;
+}
+function formeEtTour(d){
+  const fs = FORMES[d.t];
+  for (let f = 0; f < fs.length; f++){
+    let c = fs[f];
+    for (let r = 0; r < 4; r++){
+      if (JSON.stringify(c) === JSON.stringify(d)) return { f: f, r: r };
+      c = tourner(c);
+    }
+  }
+  return { f: 0, r: 0 };
+}
+function changerForme(d){
+  const ft = formeEtTour(d), fs = FORMES[d.t];
+  let c = fs[(ft.f + 1) % fs.length];
+  for (let r = 0; r < ft.r; r++) c = tourner(c);
+  return c;
+}
+
+/* ===================== Dessin ===================== */
+function dessinerPlateau(){
+  const sv = $('elplateau');
+  const W = D.cols * CS, H = D.rows * CS;
+  const sim = simuler(D, []);
+  sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  sv.style.aspectRatio = W + ' / ' + H;
+  let s = '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
+  for (let i = 1; i < D.cols; i++) s += '<line class="gridline" x1="' + (i * CS) + '" y1="0" x2="' + (i * CS) + '" y2="' + H + '"/>';
+  for (let j = 1; j < D.rows; j++) s += '<line class="gridline" x1="0" y1="' + (j * CS) + '" x2="' + W + '" y2="' + (j * CS) + '"/>';
+  const ftype = FRW[D.w] || 'letchi';
+  D.fruits.forEach(function(f){ s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1]))); });
+  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i); });
+  D.gates.forEach(function(g){ s += gateSVG(g); });
+  if (sim) sim.segs.forEach(function(sg){
+    const x1 = (sg.x1 + .5) * CS, y1 = (sg.y1 + .5) * CS, x2 = (sg.x2 + .5) * CS, y2 = (sg.y2 + .5) * CS;
+    if (Math.abs(x1 - x2) < 1 && Math.abs(y1 - y2) < 1) return;
+    const c = fcol(sg.val);
+    s += '<line class="beam" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c +
+      '" stroke-width="' + fwidth(sg.val) + '" style="filter:drop-shadow(0 0 5px ' + c + ')"/>';
+  });
+  D.suns.forEach(function(su){ s += sunSVG(su); });
+  D.targets.forEach(function(t, i){
+    s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
+      D.targets.length > 1 ? 'ABCDEF'[i] : '', i, D.w);
+  });
+  if (!D.suns.length || !D.targets.length){
+    const fs = Math.min(44, W / 15);
+    s += '<g pointer-events="none" text-anchor="middle">' +
+      '<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="' + fs + '" font-weight="800" fill="#8095bb">' +
+      (D.suns.length ? 'Pose une maison' : 'Pose un soleil') + '</text>' +
+      '<text x="' + (W / 2) + '" y="' + (H / 2 + fs * 1.2) + '" font-size="' + (fs * .75) + '" font-weight="600" fill="#63769c">' +
+      'choisis-le en dessous, puis touche une case</text></g>';
+  }
+  for (let y = 0; y < D.rows; y++) for (let x = 0; x < D.cols; x++){
+    const o = objetEn(x, y);
+    s += '<rect class="elcase" role="button" tabindex="0" data-x="' + x + '" data-y="' + y + '" x="' + (x * CS) +
+      '" y="' + (y * CS) + '" width="' + CS + '" height="' + CS + '"><title>' +
+      (o ? nomObjet(o.type) : 'Case vide') + '</title></rect>';
+  }
+  sv.innerHTML = s;
+
+  /* Ce que les maisons reçoivent, plateau nu : l'image que verra le joueur. */
+  const e = $('eletat');
+  if (!D.suns.length || !D.targets.length || !sim){ e.innerHTML = ''; return; }
+  if (sim.win){
+    e.innerHTML = '<span class="bad">Les maisons sont déjà servies sans aucune pièce : barre le chemin du rayon.</span>';
+    return;
+  }
+  const noms = 'ABCDEF';
+  e.innerHTML = '<span class="doux">Sans pièce : ' + sim.stats.map(function(x){
+    const nm = D.targets.length > 1 ? 'maison ' + noms[x.i] : 'la maison';
+    if (x.st === 'none') return nm + ' dans le noir';
+    if (x.st === 'multi') return nm + ' reçoit plusieurs rayons';
+    if (x.st === 'ok') return nm + ' déjà servie';
+    return nm + ' reçoit ' + fstr(x.got);
+  }).join(' · ') + '</span>';
+}
+
+function dessinerPalette(){
+  const obj = ['sun', 'target', 'rock', 'fruit'].concat(P.passe ? ['gate'] : []).concat(['gomme']);
+  const icone = function(t){
+    if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: 1 }));
+    if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction }, null, '', 0, D.w));
+    if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
+    if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false));
+    if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction }));
+    return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
+  };
+  $('elpalette').innerHTML = obj.map(function(t){
+    return '<button type="button" data-outil="' + t + '" aria-pressed="' + (outil === t) + '">' + icone(t) +
+      '<span>' + nomObjet(t) + '</span></button>';
+  }).join('');
+  /* le réglage de l'outil tenu : la fraction d'une maison ou d'une passe, la valeur d'un soleil */
+  const r = $('elreglage');
+  if (outil === 'target' || outil === 'gate'){
+    r.hidden = false;
+    r.innerHTML = '<p class="elaide">' + (outil === 'target' ? 'La part que la maison demande :' : 'La passe laisse passer les rayons jusqu’à :') + '</p>' +
+      '<div class="elchoix">' + FRACTIONS.map(function(f){
+        return '<button type="button" data-frac="' + f[0] + '/' + f[1] + '" aria-pressed="' + (f[0] === fraction[0] && f[1] === fraction[1]) + '">' + fracHtml(f) + '</button>';
+      }).join('') + '</div>';
+  } else if (outil === 'sun'){
+    r.hidden = false;
+    r.innerHTML = '<p class="elaide">Touche une case pour poser le soleil ; touche-le encore pour le faire tourner.</p>' +
+      (VALEURS_SOLEIL.length > 1 ? '<div class="elchoix">' + VALEURS_SOLEIL.map(function(f){
+        return '<button type="button" data-soleil="' + f[0] + '/' + f[1] + '" aria-pressed="' + (f[0] === valeurSoleil[0] && f[1] === valeurSoleil[1]) + '">' + fracHtml(f) + '</button>';
+      }).join('') + '</div>' : '');
+  } else if (outil === 'gomme'){
+    r.hidden = false; r.innerHTML = '<p class="elaide">Touche un objet du plateau pour l’enlever.</p>';
+  } else { r.hidden = false; r.innerHTML = '<p class="elaide">Touche une case pour poser, touche-la encore pour enlever.</p>'; }
+}
+
+function dessinerBoite(){
+  $('elajout').innerHTML = PIECES.map(function(t){
+    return '<button type="button" data-piece="' + t + '"' + (D.tools.length >= B.pieces ? ' disabled' : '') + '>' +
+      ico(pieceStatic(FORMES[t][0])) + '<span>' + PNAME[t] + '</span></button>';
+  }).join('');
+  $('elboite').innerHTML = D.tools.length ? D.tools.map(function(d, i){
+    return '<div class="elpiece"><svg viewBox="0 0 100 100" aria-hidden="true">' + pieceStatic(d) + '</svg>' +
+      '<span>' + PNAME[d.t] + '</span><div class="elpiecebtn">' +
+      '<button type="button" data-tourner="' + i + '" aria-label="Tourner ' + PNAME[d.t] + '">↻</button>' +
+      (FORMES[d.t].length > 1 ? '<button type="button" data-forme="' + i + '" aria-label="Changer la forme">⇄</button>' : '') +
+      '<button type="button" data-retirer="' + i + '" aria-label="Retirer de la boîte">✕</button></div></div>';
+  }).join('') : '<p class="elaide">La boîte est vide. Ajoute les pièces que le joueur pourra poser.</p>';
+  $('elprochain').textContent = PROCHAIN ? 'Bientôt : ' + PROCHAIN + '.' : '';
+}
+
+function dessinerReglages(){
+  $('elcolval').textContent = D.cols + ' colonnes';
+  $('elrowval').textContent = D.rows + ' rangées';
+  $('elcolmoins').disabled = D.cols <= B.colsMin; $('elcolplus').disabled = D.cols >= B.colsMax;
+  $('elrowmoins').disabled = D.rows <= B.rowsMin; $('elrowplus').disabled = D.rows >= B.rowsMax;
+  $('elmondes').innerHTML = MONDES_OUVERTS.map(function(w){
+    const W = WORLDS.find(function(x){ return x.id === w; });
+    return '<button type="button" data-monde="' + w + '" aria-pressed="' + (D.w === w) + '">' + W.label + '</button>';
+  }).join('');
+  $('elmondesbloc').hidden = MONDES_OUVERTS.length < 2;
+}
+
+function dessinerTout(){
+  dessinerPlateau(); dessinerPalette(); dessinerBoite(); dessinerReglages(); dessinerEtapes();
+}
+
+function dessinerEtapes(){
+  const gagne = D.sol.length > 0;
+  $('eltabpartager').classList.toggle('pret', gagne);
+  $('eltabjouer').classList.toggle('pret', jouable().length === 0);
+}
+
+/* ===================== Mémoire locale : soley-mes-niveaux =====================
+   Une clé À PART, jamais soley-save-v5. Relue comme une donnée externe : chaque
+   niveau gardé repasse par la validation stricte du lien, le brouillon aussi
+   (en mode souple : un brouillon peut être incomplet). */
+function lireMemoire(){
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { m = null; }
+  const out = { brouillon: null, niveaux: [] };
+  if (!m || typeof m !== 'object') return out;
+  if (m.brouillon && typeof m.brouillon === 'object'){
+    const v = PN.valider(m.brouillon, true);
+    if (v.ok) out.brouillon = v;
+  }
+  if (Array.isArray(m.niveaux)) m.niveaux.slice(0, MAX_MES_NIVEAUX).forEach(function(e){
+    if (!e || typeof e.code !== 'string') return;
+    const v = PN.decoder(e.code);
+    if (v.ok) out.niveaux.push({ code: e.code, titre: v.titre, auteur: v.auteur, difficulte: v.difficulte });
+  });
+  return out;
+}
+function ecrireMemoire(m){
+  try {
+    localStorage.setItem(CLE, JSON.stringify({ v: 1, brouillon: m.brouillon,
+      niveaux: m.niveaux.slice(0, MAX_MES_NIVEAUX).map(function(e){ return { code: e.code }; }) }));
+  } catch (e) { /* mémoire pleine ou refusée : l'atelier continue sans */ }
+}
+function enregistrer(){
+  const m = lireMemoire();
+  m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
+  ecrireMemoire(m);
+}
+function niveauxGardes(){ return lireMemoire().niveaux; }
+
+/* ===================== Jouer son niveau =====================
+   Le vrai moteur, sur la place réservée. Gagner, c'est prouver que le niveau
+   est possible : la pose gagnante devient la solution du lien. */
+function jouable(){
+  const pb = [];
+  if (!D.suns.length) pb.push('Il faut au moins un soleil.');
+  if (!D.targets.length) pb.push('Il faut au moins une maison.');
+  if (!D.tools.length) pb.push('La boîte est vide : ajoute au moins une pièce.');
+  if (!pb.length){
+    const sim = simuler(D, []);
+    if (sim && sim.win) pb.push('Ton niveau est gagné sans poser aucune pièce : mets un obstacle sur le chemin du rayon.');
+  }
+  return pb;
+}
+function onglet(nom){
+  ['construire', 'jouer', 'partager'].forEach(function(n){
+    $('eltab' + n).setAttribute('aria-pressed', String(n === nom));
+  });
+}
+function allerConstruire(){
+  clearCeleb();
+  $('winov').classList.remove('show');
+  document.body.classList.remove('el-jouer');
+  show('elconstruire'); onglet('construire');
+  dessinerTout();
+}
+function allerJouer(){
+  const pb = jouable();
+  if (pb.length){ alerte(pb, 'elerr'); return false; }
+  alerte([]);
+  LV[SLOT] = D;
+  document.body.classList.add('el-jouer');
+  openLevel(SLOT);
+  $('pname').innerHTML = '';
+  $('pname').append(meta.titre || 'Mon niveau');
+  $('introline').textContent = 'Gagne ton propre niveau : c’est la preuve qu’il est possible !';
+  onglet('jouer');
+  return true;
+}
+function placements(){
+  return Object.keys(state.placed).map(function(k){
+    const p = k.split(','); return [state.placed[k].ti, +p[0], +p[1]];
+  }).sort(function(a, c){ return a[0] - c[0]; });
+}
+/* La victoire du jeu ouvre #winov : c'est notre signal, sans toucher au moteur. */
+new MutationObserver(function(){
+  if (!$('winov').classList.contains('show')) return;
+  if (mode === 'partage') return finPartage();
+  if (!document.body.classList.contains('el-jouer')) return;
+  D.sol = placements();
+  mesure = null; mesureCle = null;
+  enregistrer();
+  dessinerEtapes();
+  $('elwintexte').textContent = 'Ton niveau est possible : tu l’as gagné avec ' + D.sol.length +
+    ' pièce' + (D.sol.length > 1 ? 's' : '') + '. Cette solution est gardée.';
+  $('elwinbtns').innerHTML =
+    '<button type="button" class="elbtn primaire" id="elwinpartager">Vérifier et partager</button>' +
+    '<button type="button" class="elbtn" id="elwinrejouer">Essayer une autre solution</button>' +
+    '<button type="button" class="elbtn" id="elwinmodifier">Modifier le niveau</button>';
+}).observe($('winov'), { attributes: true, attributeFilter: ['class'] });
+
+function rejouer(){
+  clearCeleb();
+  $('winov').classList.remove('show');
+  state.placed = {}; state.sel = null; overlayShown = false;
+  redraw();
+}
+$('elwinbtns').addEventListener('click', function(ev){
+  const id = ev.target.closest('button') && ev.target.closest('button').id;
+  if (id === 'elwinpartager'){ $('winov').classList.remove('show'); allerPartager(); }
+  else if (id === 'elwinrejouer') rejouer();
+  else if (id === 'elwinmodifier') allerConstruire();
+  else if (id === 'elwinmien') quitterPartage();
+  else if (id === 'elwinjeu') location.href = 'soley.html';
+});
+
+/* ===================== Vérifier, signer, partager ===================== */
+function allerPartager(){
+  clearCeleb();
+  $('winov').classList.remove('show');
+  document.body.classList.remove('el-jouer');
+  show('elpartager'); onglet('partager');
+  alerte([]);
+  dessinerPartager();
+  if (D.sol.length && !PN.digne(D, simuler).length) lancerSolveur();
+}
+
+function cleNiveau(){ return JSON.stringify([D.w, D.cols, D.rows, D.suns, D.targets, D.rocks, D.fruits, D.gates, D.tools]); }
+
+function lancerSolveur(){
+  const cle = cleNiveau();
+  if (mesureCle === cle && (mesure || travail)) return;
+  if (travail){ try { travail.terminate(); } catch (e) {} travail = null; }
+  mesure = null; mesureCle = cle;
+  const niveau = JSON.parse(JSON.stringify(D));
+  const fin = function(m){ travail = null; if (mesureCle === cle){ mesure = m; dessinerPartager(); } };
+  const progres = function(n){
+    const p = $('elprogres'); if (p) p.value = Math.min(1, n / BUDGET);
+  };
+  let w = null;
+  try { w = new Worker('soley/js/solveur-worker.js'); } catch (e) { w = null; }
+  if (w){
+    travail = w;
+    w.onmessage = function(ev){
+      if (ev.data.type === 'progres') progres(ev.data.n);
+      else if (ev.data.type === 'fin'){ w.terminate(); fin(ev.data.mesure); }
+      else { w.terminate(); travail = null; solveurIci(niveau, fin); }
+    };
+    w.onerror = function(){ w.terminate(); travail = null; solveurIci(niveau, fin); };
+    w.postMessage({ niveau: niveau, budget: BUDGET, delai: DELAI });
+  } else solveurIci(niveau, fin);
+  dessinerPartager();
+}
+/* Repli sans Worker : le solveur dans la page, budget réduit, et le moteur
+   rendu tel qu'on l'a trouvé (il déplace cur et state.placed). */
+function solveurIci(niveau, fin){
+  travail = { terminate: function(){} };
+  setTimeout(function(){
+    const memCur = cur, memPlaced = state.placed;
+    let m = null;
+    try { m = SOLVEUR_ELEVE.mesurer(niveau, { budget: 30000, delai: 4000 }); }
+    catch (e) { m = null; }
+    cur = memCur; state.placed = memPlaced;
+    fin(m || { R: null, debord: true, difficulte: SOLVEUR_ELEVE.classer({ R: null }), conseils: [] });
+  }, 30);
+}
+
+function dessinerPartager(){
+  const z = $('elverif');
+  if (!D.sol.length){
+    z.innerHTML = '<p class="elaide">Pour partager ton niveau, tu dois d’abord le <b>gagner toi-même</b> ' +
+      '(onglet « Jouer ») : c’est la preuve qu’il est possible.</p>' +
+      '<button type="button" class="elbtn primaire" id="elverifjouer">Jouer mon niveau</button>';
+    $('elsigne').hidden = true;
+    dessinerMesNiveaux();
+    return;
+  }
+  const pb = PN.digne(D, simuler);
+  if (pb.length){
+    z.innerHTML = '<p class="elerr">Ce niveau ne peut pas être partagé :</p><ul class="elliste">' +
+      pb.map(function(l){ return '<li>' + l + '</li>'; }).join('') + '</ul>';
+    $('elsigne').hidden = true;
+    dessinerMesNiveaux();
+    return;
+  }
+  if (!mesure){
+    z.innerHTML = '<p class="elaide">Le solveur essaie ton niveau comme un joueur qui tâtonne…</p>' +
+      '<progress id="elprogres" max="1" value="0"></progress>';
+  } else {
+    const d = mesure.difficulte;
+    z.innerHTML = '<p class="elverdict">Le solveur le trouve <b class="elcran c' + d.cran + '">' + d.mot + '</b>' +
+      (d.plancher && d.cran < 3 ? ' <small>(peut-être plus)</small>' : '') + '</p>' +
+      '<p class="elaide">Comme « ' + echapper(d.comme) + ' » dans le jeu.</p>' +
+      (mesure.conseils.length ? '<ul class="elliste">' + mesure.conseils.map(function(c){ return '<li>' + c + '</li>'; }).join('') + '</ul>' : '');
+  }
+  $('elsigne').hidden = false;
+  $('elestim').innerHTML = PN.DIFFICULTES.map(function(m, i){
+    return '<button type="button" data-estim="' + i + '" class="c' + i + '" aria-pressed="' + (meta.estimation === i) + '">' + m + '</button>';
+  }).join('');
+  /* le champ qu'on est en train de taper n'est jamais réécrit sous les doigts */
+  if (document.activeElement !== $('elpseudo') && $('elpseudo').value !== meta.auteur) $('elpseudo').value = meta.auteur;
+  if (document.activeElement !== $('eltitre') && $('eltitre').value !== meta.titre) $('eltitre').value = meta.titre;
+  const manque = [];
+  if (!mesure) manque.push('le verdict du solveur');
+  if (meta.estimation === null) manque.push('ton avis sur la difficulté');
+  if (!PN.filtrerPseudo(meta.auteur)) manque.push('ton prénom ou pseudo');
+  if (!PN.filtrerTitre(meta.titre)) manque.push('un titre');
+  $('elcreer').disabled = manque.length > 0;
+  $('elmanque').textContent = manque.length ? 'Il manque : ' + manque.join(', ') + '.' : '';
+  dessinerMesNiveaux();
+}
+
+function adresse(code){ return location.origin + location.pathname + '#n=' + code; }
+
+function creerLien(){
+  let code;
+  try {
+    code = PN.encoder(D, { titre: meta.titre, auteur: meta.auteur,
+      difficulte: mesure.difficulte.cran, estimation: meta.estimation });
+  } catch (e) { alerte([echapper(e.message)], 'elerr'); return; }
+  const url = adresse(code);
+  $('ellien').hidden = false;
+  $('elurl').value = url;
+  $('elqr').innerHTML = '';
+  $('elqrbtn').hidden = false;
+  const m = lireMemoire();
+  m.niveaux = [{ code: code }].concat(m.niveaux.filter(function(e){ return e.code !== code; }));
+  m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
+  ecrireMemoire(m);
+  dessinerMesNiveaux();
+  alerte(['Ton lien est prêt : copie-le et envoie-le à tes camarades.'], 'ok');
+}
+
+function copier(texte, bouton){
+  const fini = function(){ const t = bouton.textContent; bouton.textContent = 'Copié !'; setTimeout(function(){ bouton.textContent = t; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(texte).then(fini, function(){ $('elurl').select(); });
+  } else { $('elurl').select(); try { document.execCommand('copy'); fini(); } catch (e) {} }
+}
+
+function dessinerMesNiveaux(){
+  const l = niveauxGardes();
+  $('elmes').innerHTML = l.length ? l.map(function(e, i){
+    return '<li><span class="nom">' + echapper(e.titre) + '<small>de ' + echapper(e.auteur) + ' · ' +
+      PN.DIFFICULTES[e.difficulte] + '</small></span>' +
+      '<button type="button" class="elbtn mini" data-mjouer="' + i + '">Jouer</button>' +
+      '<button type="button" class="elbtn mini" data-mmodifier="' + i + '">Modifier</button>' +
+      '<button type="button" class="elbtn mini" data-mcopier="' + i + '">Lien</button>' +
+      '<button type="button" class="elbtn mini danger" data-mretirer="' + i + '" aria-label="Retirer de mes niveaux">✕</button></li>';
+  }).join('') : '<li class="elaide">Aucun niveau partagé pour l’instant.</li>';
+}
+
+/* ===================== Le niveau d'un camarade (#n=…) ===================== */
+function ouvrirPartage(code){
+  const r = PN.decoder(code);
+  let pb = r.ok ? PN.digne(r.niveau, simuler) : [r.raison];
+  if (r.ok && pb.length) pb = ['Ce niveau ne peut pas se jouer : ' + pb[0]];
+  mode = 'partage';
+  document.body.classList.add('el-partage');
+  document.body.classList.remove('el-jouer');
+  if (pb.length){
+    partage = null;
+    $('elerreurtexte').textContent = pb[0];
+    show('elerreur');
+    return;
+  }
+  partage = r;
+  $('elqui').textContent = 'Niveau de ' + r.auteur;
+  $('elcranpartage').textContent = PN.DIFFICULTES[r.difficulte];
+  $('elcranpartage').className = 'elcran c' + r.difficulte;
+  $('elavis').textContent = 'son avis : ' + PN.DIFFICULTES[r.estimation];
+  LV[SLOT] = r.niveau;
+  openLevel(SLOT);
+  $('pname').innerHTML = '';
+  $('pname').append(r.titre);
+  $('introline').textContent = 'Un niveau inventé par ' + r.auteur + '. Sers chaque maison avec la bonne part !';
+}
+function finPartage(){
+  $('elwintexte').textContent = 'Tu as résolu le niveau de ' + partage.auteur + ' !';
+  $('elwinbtns').innerHTML =
+    '<button type="button" class="elbtn" id="elwinrejouer">Rejouer</button>' +
+    (OUVERT ? '<button type="button" class="elbtn primaire" id="elwinmien">Créer mon niveau</button>' : '') +
+    '<button type="button" class="elbtn" id="elwinjeu">Retour au jeu Solèy</button>';
+}
+function quitterPartage(){
+  history.replaceState(null, '', location.pathname + location.search);
+  demarrer();
+}
+
+/* ===================== Branchements ===================== */
+$('eltabconstruire').addEventListener('click', allerConstruire);
+$('eltabjouer').addEventListener('click', function(){ if (!allerJouer()) allerConstruire(); });
+$('eltabpartager').addEventListener('click', allerPartager);
+$('elplateau').addEventListener('click', function(ev){
+  const c = ev.target.closest && ev.target.closest('.elcase');
+  if (c) toucherCase(+c.dataset.x, +c.dataset.y);
+});
+$('elplateau').addEventListener('keydown', function(ev){
+  const c = ev.target.closest && ev.target.closest('.elcase');
+  if (c && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); toucherCase(+c.dataset.x, +c.dataset.y); }
+});
+$('elpalette').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-outil]');
+  if (!bt) return;
+  outil = bt.dataset.outil; alerte([]); dessinerPalette();
+});
+$('elreglage').addEventListener('click', function(ev){
+  const bf = ev.target.closest('button[data-frac]'), bs = ev.target.closest('button[data-soleil]');
+  if (bf) fraction = bf.dataset.frac.split('/').map(Number);
+  if (bs) valeurSoleil = bs.dataset.soleil.split('/').map(Number);
+  if (bf || bs) dessinerPalette();
+});
+$('elajout').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-piece]');
+  if (!bt || D.tools.length >= B.pieces) return;
+  D.tools.push(JSON.parse(JSON.stringify(FORMES[bt.dataset.piece][0])));
+  change();
+});
+$('elboite').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button');
+  if (!bt) return;
+  if (bt.dataset.tourner !== undefined){ const i = +bt.dataset.tourner; D.tools[i] = tourner(D.tools[i]); }
+  else if (bt.dataset.forme !== undefined){ const i = +bt.dataset.forme; D.tools[i] = changerForme(D.tools[i]); }
+  else if (bt.dataset.retirer !== undefined) D.tools.splice(+bt.dataset.retirer, 1);
+  else return;
+  change();
+});
+function taille(dc, dr){
+  const c = Math.min(B.colsMax, Math.max(B.colsMin, D.cols + dc)), r = Math.min(B.rowsMax, Math.max(B.rowsMin, D.rows + dr));
+  const dehors = function(x, y){ return x >= c || y >= r; };
+  const tout = D.suns.map(function(s){ return [s.x, s.y]; }).concat(D.targets.map(function(t){ return [t.x, t.y]; }),
+    D.rocks, D.fruits, D.gates.map(function(g){ return [g.x, g.y]; }));
+  if (tout.some(function(p){ return dehors(p[0], p[1]); })){
+    alerte(['Impossible de rétrécir : un objet sortirait du plateau. Enlève-le d’abord.'], 'elerr');
+    return;
+  }
+  D.cols = c; D.rows = r; alerte([]); change();
+}
+$('elcolmoins').addEventListener('click', function(){ taille(-1, 0); });
+$('elcolplus').addEventListener('click', function(){ taille(1, 0); });
+$('elrowmoins').addEventListener('click', function(){ taille(0, -1); });
+$('elrowplus').addEventListener('click', function(){ taille(0, 1); });
+$('elmondes').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-monde]');
+  if (bt){ D.w = bt.dataset.monde; change(); }
+});
+$('elnouveau').addEventListener('click', function(){
+  if (!confirm('Effacer le plateau et repartir d’un niveau vide ?')) return;
+  D = niveauVide(); LV[SLOT] = D; meta.estimation = null; change();
+});
+$('eljouer').addEventListener('click', allerJouer);
+$('elverif').addEventListener('click', function(ev){ if (ev.target.id === 'elverifjouer') allerJouer(); });
+$('elestim').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-estim]');
+  if (bt){ meta.estimation = +bt.dataset.estim; dessinerPartager(); }
+});
+/* Le prénom et le titre sont filtrés PENDANT la frappe (on garde l'espace de
+   fin, sinon on ne pourrait pas taper le mot suivant), et pour de bon à la fin. */
+function saisie(champ, max, cle){
+  const el = $(champ);
+  el.addEventListener('input', function(){
+    const propre = el.value.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, ' ').slice(0, max);
+    if (propre !== el.value) el.value = propre;
+    meta[cle] = max === B.pseudo ? PN.filtrerPseudo(propre) : PN.filtrerTitre(propre);
+    $('ellien').hidden = true;
+    dessinerPartagerSansChamps();
+  });
+  el.addEventListener('blur', function(){ el.value = meta[cle]; enregistrer(); });
+}
+function dessinerPartagerSansChamps(){
+  const a = document.activeElement;
+  dessinerPartager();
+  if (a && a.focus) a.focus();
+}
+saisie('elpseudo', B.pseudo, 'auteur');
+saisie('eltitre', B.titre, 'titre');
+$('elcreer').addEventListener('click', creerLien);
+$('elcopier').addEventListener('click', function(){ copier($('elurl').value, $('elcopier')); });
+$('elessayer').addEventListener('click', function(){ location.hash = 'n=' + PN.lireFragment(new URL($('elurl').value).hash); });
+$('elqrbtn').addEventListener('click', function(){
+  try { $('elqr').innerHTML = QR_SOLEY.svg($('elurl').value); $('elqrbtn').hidden = true; }
+  catch (e) { $('elqr').textContent = 'Lien trop long pour un QR code.'; }
+});
+$('elmes').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button');
+  if (!bt) return;
+  const l = niveauxGardes();
+  const pris = function(k){ return l[+bt.dataset[k]]; };
+  if (bt.dataset.mjouer !== undefined) location.hash = 'n=' + pris('mjouer').code;
+  else if (bt.dataset.mcopier !== undefined){
+    $('ellien').hidden = false; $('elurl').value = adresse(pris('mcopier').code);
+    $('elqr').innerHTML = ''; $('elqrbtn').hidden = false;
+    copier($('elurl').value, bt);
+  } else if (bt.dataset.mmodifier !== undefined){
+    const r = PN.decoder(pris('mmodifier').code);
+    if (!r.ok) return;
+    D = r.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
+    Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation });
+    mesure = null; mesureCle = null;
+    enregistrer();
+    allerConstruire();
+  } else if (bt.dataset.mretirer !== undefined){
+    if (!confirm('Retirer « ' + pris('mretirer').titre + ' » de tes niveaux sur cet appareil ? Le lien déjà envoyé marchera toujours.')) return;
+    const m = lireMemoire();
+    m.niveaux.splice(+bt.dataset.mretirer, 1);
+    m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
+    ecrireMemoire(m);
+    dessinerMesNiveaux();
+  }
+});
+$('elpartagemien').addEventListener('click', quitterPartage);
+$('elerreurmien').addEventListener('click', quitterPartage);
+window.addEventListener('hashchange', demarrer);
+
+/* ===================== Démarrage ===================== */
+function demarrer(){
+  clearCeleb();
+  $('winov').classList.remove('show');
+  alerte([]);
+  const code = PN.lireFragment(location.hash);
+  if (code !== null) return ouvrirPartage(code);
+  mode = 'atelier'; partage = null;
+  document.body.classList.remove('el-partage');
+  LV[SLOT] = D;
+  if (!OUVERT){
+    $('elfermetexte').textContent = 'Lagon : ' + ETAT_LAGON.reussis + ' niveau' + (ETAT_LAGON.reussis > 1 ? 'x' : '') +
+      ' réussi' + (ETAT_LAGON.reussis > 1 ? 's' : '') + ' sur les ' + ETAT_LAGON.seuil + ' qu’il faut, dont ' +
+      ETAT_LAGON.dec + ' découverte' + (ETAT_LAGON.dec > 1 ? 's' : '') + ' sur ' + ETAT_LAGON.decTot + '.';
+    document.body.classList.add('el-ferme');
+    show('elferme');
+    return;
+  }
+  document.body.classList.remove('el-ferme');
+  allerConstruire();
+}
+
+const memoire = lireMemoire();
+if (memoire.brouillon){
+  const v = memoire.brouillon;
+  D = v.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
+  meta.titre = v.titre; meta.auteur = v.auteur;
+  /* une solution relue ne vaut que si elle gagne encore pour de vrai */
+  if (D.sol.length){ const s = simuler(D, D.sol); if (!s || !s.win) D.sol = []; }
+}
+demarrer();
+
+/* ===================== API de test ===================== */
+window.ATELIER_ELEVE = {
+  SLOT: SLOT, OUVERT: OUVERT, PIECES: PIECES, FRACTIONS: FRACTIONS, passe: P,
+  niveau: function(){ return D; },
+  charger: function(n){ D = n; D.name = '§ mon niveau'; LV[SLOT] = D; change(); },
+  toucher: toucherCase,
+  outil: function(t){ outil = t; dessinerPalette(); },
+  fraction: function(f){ fraction = f; },
+  jouer: allerJouer, partager: allerPartager, construire: allerConstruire,
+  mesure: function(){ return mesure; },
+  meta: meta
+};
+
+})();

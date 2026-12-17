@@ -1,0 +1,251 @@
+// L'atelier Solèy des élèves, étape 1 (sans serveur) : le lien qui transporte un
+// niveau (encodage, décodage, validation STRICTE d'une donnée externe) et le
+// solveur de difficulté porté dans le navigateur — qui doit rendre les mêmes
+// chiffres que l'étalon de tests/soley/solveur-etalon.mjs.
+// La recette au navigateur est tests/soley/test_atelier_eleve.py.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { createGameContext as contexteEtalon } from "./soley/solveur-etalon.mjs";
+
+const racine = new URL("../", import.meta.url);
+const lire = (c) => fs.readFileSync(new URL(c, racine), "utf8").replace(/\r\n/g, "\n");
+const JS = "outils/club_maths/soley/js/";
+const plat = (v) => JSON.parse(JSON.stringify(v));
+
+function contexte() {
+  const ctx = vm.createContext({
+    localStorage: { getItem() { return null; }, setItem() {} },
+    TextEncoder, TextDecoder, atob, btoa
+  });
+  for (const f of ["levels.js", "engine.js", "solveur.js", "partage-niveau.js"]) vm.runInContext(lire(JS + f), ctx);
+  // Le simulateur que la page fournit à digne() : le vrai moteur, sur une place prise à la fin de LV.
+  vm.runInContext(`var simuler = function(n, placements){
+    var i = LV.length; LV.push(n); cur = i; state.placed = {};
+    placements.forEach(function(p){ state.placed[p[1] + ',' + p[2]] = { def: n.tools[p[0]], ti: p[0] }; });
+    var sim = simulate(); state.placed = {}; LV.pop(); return sim; };`, ctx);
+  return ctx;
+}
+const ctx = contexte();
+const P = (expr) => vm.runInContext(expr, ctx);
+
+// Un niveau d'élève : soleil à gauche, un prisme ÷2, deux maisons d'un demi.
+// Le corail en (4,2) barre le trajet direct.
+const NIVEAU = {
+  w: "lagon", name: "x", sub: "", hint: "", cols: 7, rows: 5,
+  suns: [{ x: 0, y: 2, dir: 1 }],
+  targets: [{ x: 3, y: 0, need: [1, 2] }, { x: 3, y: 4, need: [1, 2] }],
+  rocks: [[4, 2]], fruits: [[1, 2]], gates: [], fixed: [],
+  tools: [{ t: "s2", in: 1, outs: [0, 2] }, { t: "b", in: 1, out: 0 }],
+  sol: [[0, 3, 2]]
+};
+const META = { titre: "Le grand saut", auteur: "Léa", difficulte: 0, estimation: 1 };
+
+function encoder(n = NIVEAU, meta = META) {
+  ctx.__n = n; ctx.__m = meta;
+  return P("PartageNiveau.encoder(__n, __m)");
+}
+function decoderObjet(o) {
+  ctx.__code = P(`PartageNiveau.versB64url(${JSON.stringify(JSON.stringify(o))})`);
+  return plat(P("PartageNiveau.decoder(__code)"));
+}
+const objetValide = () => plat(P(`PartageNiveau.versObjet(${JSON.stringify(NIVEAU)}, ${JSON.stringify(META)})`));
+
+// ------------------------------------------------------------ Filtres
+test("prénom et titre : lettres (accents compris), chiffres, espace, tiret — et bornés", () => {
+  assert.equal(P(`PartageNiveau.filtrerPseudo("Léa")`), "Léa");
+  assert.equal(P(`PartageNiveau.filtrerPseudo("  Jean-Noël  974 ")`), "Jean-Noël 974");
+  assert.equal(P(`PartageNiveau.filtrerPseudo('<img src=x onerror="a()">')`), "img srcx onerrora");
+  assert.equal(P(`PartageNiveau.filtrerPseudo("léa@mail.re ; DROP")`), "léamailre DROP");
+  assert.equal(P(`PartageNiveau.filtrerPseudo("abcdefghijklmnopqrstuvwxyz")`).length, 20);
+  assert.equal(P(`PartageNiveau.filtrerTitre("x".repeat(80))`).length, 30);
+  assert.equal(P(`PartageNiveau.filtrerTitre("--- ")`), "");
+});
+
+// ------------------------------------------------- Encodage / décodage
+test("un niveau encodé se décode à l'identique (format v1, base64url sans remplissage)", () => {
+  const code = encoder();
+  assert.match(code, /^[A-Za-z0-9_-]+$/);
+  const json = JSON.parse(P(`PartageNiveau.depuisB64url(${JSON.stringify(code)})`));
+  assert.equal(json.v, 1);
+  assert.deepEqual(json.b, ["s2102", "b10"]);
+  const r = plat(P(`PartageNiveau.decoder(${JSON.stringify(code)})`));
+  assert.equal(r.ok, true, r.raison);
+  assert.equal(r.titre, "Le grand saut");
+  assert.equal(r.auteur, "Léa");
+  assert.equal(r.difficulte, 0);
+  assert.equal(r.estimation, 1);
+  for (const k of ["cols", "rows", "suns", "targets", "rocks", "fruits", "tools", "sol", "w"])
+    assert.deepEqual(r.niveau[k], NIVEAU[k], k);
+  assert.equal(P(`PartageNiveau.lireFragment("#n=${code}")`), code);
+  assert.equal(P(`PartageNiveau.lireFragment("#autre")`), null);
+});
+
+test("toutes les formes de pièces font l'aller-retour, les pièces absurdes sont refusées", () => {
+  for (const d of [{ t: "b", in: 0, out: 3 }, { t: "s2", in: 2, outs: [1, 2] }, { t: "s3", in: 1, outs: [0, 1, 2] },
+    { t: "m", ins: [0, 2], out: 1 }, { t: "x2", in: 1, out: 1 }, { t: "x3", in: 0, out: 1 }]) {
+    const code = P(`PartageNiveau.codePiece(${JSON.stringify(d)})`);
+    assert.deepEqual(plat(P(`PartageNiveau.pieceDeCode(${JSON.stringify(code)})`)), d, code);
+  }
+  for (const faux of ["b11", "b13", "s2133", "s2111", "s3012", "m001", "m022", "x213", "q10", "b1", "b100", "b14", 12, null])
+    assert.equal(P(`PartageNiveau.pieceDeCode(${JSON.stringify(faux)})`), null, String(faux));
+  // Toutes les pièces des 73 niveaux du jeu passent le contrôle (aucune règle trop sévère).
+  assert.equal(P("LV.every(function(l){ return l.tools.every(function(d){ return PartageNiveau.pieceDeCode(PartageNiveau.codePiece(d)); }); })"), true);
+});
+
+test("la liste des décors du format suit les mondes du jeu", () => {
+  assert.deepEqual(plat(P("PartageNiveau.MONDES")), plat(P("WORLDS.map(function(w){ return w.id; })")));
+});
+
+// --------------------------------------------- Validation stricte
+test("liens abîmés : vide, caractères interdits, base64 cassé, pas du JSON, UTF-8 invalide, trop long", () => {
+  for (const code of ["", "!!!", "abc$", "%3Cscript%3E", "A".repeat(3001)])
+    assert.equal(plat(P(`PartageNiveau.decoder(${JSON.stringify(code)})`)).ok, false, code.slice(0, 20));
+  assert.equal(P(`PartageNiveau.decoder(PartageNiveau.versB64url("pas du json"))`).ok, false);
+  assert.equal(P(`PartageNiveau.decoder("_w")`).ok, false, "octet 0xFF seul : UTF-8 invalide");
+  const code = encoder();
+  assert.equal(P(`PartageNiveau.decoder(${JSON.stringify(code.slice(0, -7))})`).ok, false, "lien coupé au copier");
+  for (const o of [null, [], 42, "niveau"]) assert.equal(decoderObjet(o).ok, false);
+});
+
+test("champs inattendus, manquants, mauvaise version : refusés", () => {
+  const ok = objetValide();
+  assert.equal(decoderObjet(ok).ok, true);
+  assert.equal(decoderObjet({ ...ok, x: 1 }).ok, false, "clé inconnue");
+  assert.equal(decoderObjet({ ...ok, __proto__: null, html: "<b>" }).ok, false);
+  for (const k of ["v", "t", "a", "d", "e", "w", "c", "r", "s", "m", "b", "p"]) {
+    const o = { ...ok }; delete o[k];
+    assert.equal(decoderObjet(o).ok, false, `sans ${k}`);
+  }
+  assert.equal(decoderObjet({ ...ok, v: 2 }).ok, false);
+  assert.equal(decoderObjet({ ...ok, v: "1" }).ok, false);
+});
+
+test("types et bornes : textes, difficultés, plateau, coordonnées, fractions", () => {
+  const ok = objetValide();
+  const refuse = (modif, msg) => assert.equal(decoderObjet({ ...ok, ...modif }).ok, false, msg);
+  refuse({ t: "<img src=x>" }, "titre non filtré");
+  refuse({ a: "Léa Dupont-Martin de la Réunion" }, "pseudo trop long");
+  refuse({ a: "" }, "pseudo vide");
+  refuse({ a: 12 }, "pseudo nombre");
+  refuse({ d: 4 }); refuse({ e: -1 }); refuse({ d: 1.5 }); refuse({ d: "2" });
+  refuse({ w: "atlantide" });
+  refuse({ c: 4 }); refuse({ c: 10 }); refuse({ r: 9 }); refuse({ c: 7.5 });
+  refuse({ s: [[7, 2, 1]] }, "soleil hors du plateau");
+  refuse({ s: [[0, 2, 4]] }, "direction 4");
+  refuse({ s: [[0, 2, 1, 0, 1]] }, "soleil de valeur 0");
+  refuse({ s: [[0, 2, 1], [0, 3, 1], [0, 4, 1]] }, "trois soleils");
+  refuse({ s: [] }, "aucun soleil");
+  refuse({ m: [[3, 0, 1, 0]] }, "dénominateur nul");
+  refuse({ m: [[3, 0, 1, 13]] }, "dénominateur 13");
+  refuse({ m: [[3, 0, 7, 2]] }, "plus de 3");
+  refuse({ m: [[3, 0, "1", 2]] }, "numérateur texte");
+  refuse({ m: [[3, 0, 1, 2, 9]] }, "maison à cinq nombres");
+  refuse({ k: [[0, 2]] }, "roche sur le soleil");
+  refuse({ k: [[4, 2], [4, 2]] }, "deux roches sur la même case");
+  refuse({ f: Array.from({ length: 7 }, (_, i) => [i, 1]) }, "sept fruits");
+  refuse({ g: [[2, 2, 1, 2, 0]] });
+  refuse({ b: Array.from({ length: 9 }, () => "b10") }, "neuf pièces");
+  refuse({ b: ["b10<script>"] });
+  refuse({ p: [[0, 3, 2], [0, 5, 2]] }, "la même pièce posée deux fois");
+  refuse({ p: [[5, 3, 2]] }, "pièce hors de la boîte");
+  refuse({ p: [[0, 4, 2]] }, "pièce posée sur une roche");
+  refuse({ p: [] }, "sans solution");
+});
+
+test("un très gros niveau ne tient pas dans un lien, et c'est dit", () => {
+  const ok = objetValide();
+  const t = { ...ok, k: Array.from({ length: 30000 }, () => [1, 1]) };
+  assert.equal(decoderObjet(t).ok, false);
+});
+
+// ------------------------------------------- Niveau digne d'être partagé
+test("digne() refuse le niveau gagné plateau vide, celui sans fraction, et la solution perdante", () => {
+  const essai = (n) => { ctx.__n = n; return plat(P("PartageNiveau.digne(__n, simuler)")); };
+  assert.deepEqual(essai(NIVEAU), []);
+  const vide = { ...NIVEAU, targets: [{ x: 5, y: 2, need: [1, 1] }], rocks: [], tools: [{ t: "b", in: 1, out: 0 }], sol: [[0, 3, 2]] };
+  const pb = essai(vide);
+  assert.equal(pb.length, 2, pb.join(" | "));
+  assert.match(pb.join(" "), /aucune pièce/);
+  assert.match(pb.join(" "), /fraction/);
+  assert.match(essai({ ...NIVEAU, sol: [[1, 3, 2]] }).join(" "), /ne gagne pas/);
+});
+
+// ------------------------------------------------------------ Solveur
+const etalon = contexteEtalon();
+const NIVEAUX_ETALON = ["Premier rayon", "Les quatre quarts", "Zigzag dans le corail", "La part perdue"];
+
+test("le solveur du navigateur rend les chiffres exacts de l'étalon, et un classement cohérent", () => {
+  const crans = [];
+  for (const nom of NIVEAUX_ETALON) {
+    const i = vm.runInContext(`LV.findIndex(function(l){ return l.name === ${JSON.stringify(nom)}; })`, etalon);
+    assert.ok(i >= 0, nom);
+    const e = vm.runInContext(`SOLVEUR.espaceEclaire(${i}, 150000, true)`, etalon);
+    const m = plat(P(`SOLVEUR_ELEVE.mesurer(JSON.parse(JSON.stringify(LV[${i}])), { budget: 150000 })`));
+    for (const k of ["E", "G", "Gtout", "prof", "profTout", "R", "Rtout", "debord"]) assert.equal(m[k], e[k], `${nom} : ${k}`);
+    assert.ok(m.G > 0, `${nom} : une victoire trouvée`);
+    assert.deepEqual(plat(P(`SOLVEUR_ELEVE.classer(${JSON.stringify(e)})`)), m.difficulte);
+    crans.push(m.difficulte.cran);
+  }
+  // Premier rayon < Les quatre quarts ≤ … : l'ordre des R se retrouve dans les crans.
+  assert.deepEqual(crans, [0, 0, 1, 2]);
+  // La place prise à la fin de LV est rendue.
+  assert.equal(P("LV.length"), vm.runInContext("LV.length", etalon));
+});
+
+test("le solveur classe le niveau d'élève, et ses crans suivent l'échelle de l'audit", () => {
+  const m = plat(P(`SOLVEUR_ELEVE.mesurer(${JSON.stringify(NIVEAU)}, { budget: 20000 })`));
+  assert.ok(m.G > 0 && m.prof === 1);
+  assert.equal(m.difficulte.mot, "Facile");
+  assert.match(m.conseils.join(" "), /une seule pièce/);
+  const c = (R, debord = false) => plat(P(`SOLVEUR_ELEVE.classer(${JSON.stringify({ R, debord })})`));
+  assert.equal(c(99.9).mot, "Facile");
+  assert.equal(c(100).mot, "Moyen");
+  assert.equal(c(1000).mot, "Dur");
+  assert.equal(c(10000).mot, "Redoutable");
+  assert.equal(c(null).mot, "Redoutable", "aucune victoire trouvée dans le budget : au moins redoutable");
+  assert.equal(c(500, true).plancher, true);
+});
+
+test("budget et délai bornent la recherche", () => {
+  const i = P(`LV.findIndex(function(l){ return l.name === "La part perdue"; })`);
+  const m = plat(P(`SOLVEUR_ELEVE.mesurer(JSON.parse(JSON.stringify(LV[${i}])), { budget: 3000 })`));
+  assert.equal(m.debord, true);
+  assert.ok(m.E <= 3000);
+  const t = plat(P(`SOLVEUR_ELEVE.mesurer(JSON.parse(JSON.stringify(LV[${i}])), { budget: 1e9, delai: 1 })`));
+  assert.equal(t.temps, true);
+});
+
+// ----------------------------------------------------------- La page
+const page = lire("outils/club_maths/soley-atelier-eleve.html");
+test("la page est cachée (noindex), hors plan du site et catalogue, sans pied, sans mention, sans compteur", () => {
+  assert.match(page, /<meta name="robots" content="noindex/);
+  assert.doesNotMatch(lire("sitemap.xml"), /soley-atelier-eleve/);
+  assert.doesNotMatch(lire("assets/js/catalogue-refonte-data.js"), /soley-atelier-eleve/);
+  assert.doesNotMatch(page, /site-footer|mention-confidentialite|compteur\.js|Sans cookie/);
+});
+
+test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture permise, écriture impossible", () => {
+  const rideau = page.indexOf("Storage.prototype.setItem");
+  const premier = page.indexOf('<script src="soley/js/levels.js">');
+  assert.ok(rideau > 0 && premier > rideau);
+  const ordre = [...page.matchAll(/<script src="soley\/js\/([\w-]+)\.js"><\/script>/g)].map((m) => m[1]);
+  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "solveur", "qr", "atelier-eleve"]);
+  // Le rideau joué pour de vrai sur un faux Storage
+  const bloc = page.slice(page.indexOf("<script>") + 8, page.indexOf("</script>"));
+  const memoire = new Map([["soley-save-v5", "{\"done\":{}}"]]);
+  function Storage() {}
+  Storage.prototype.getItem = function (k) { return memoire.has(k) ? memoire.get(k) : null; };
+  Storage.prototype.setItem = function (k, v) { memoire.set(k, String(v)); };
+  Storage.prototype.removeItem = function (k) { memoire.delete(k); };
+  const c = vm.createContext({ Storage, window: {} });
+  vm.runInContext(bloc, c);
+  const s = new Storage();
+  assert.equal(s.getItem("soley-save-v5"), "{\"done\":{}}");
+  assert.throws(() => s.setItem("soley-save-v5", "x"));
+  s.removeItem("soley-save-v5");
+  assert.equal(memoire.get("soley-save-v5"), "{\"done\":{}}");
+  s.setItem("soley-mes-niveaux", "{}");
+  assert.equal(memoire.get("soley-mes-niveaux"), "{}");
+});
