@@ -428,7 +428,7 @@ test("sur 400 histoires longues (jusqu'à cinq onglets, plus de quatre essais pa
 // ------------------------------------------------------- le format (version 16)
 
 test("le format : version 16, une liste de plus par module (`w`, une case par étoile) ; plus d'identifiants d'essai `es` (lot simplifié) ; le serveur déclare `w`, avec ses bornes", () => {
-  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
+  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
   assert.equal(P.VERSION_16, 16);
   assert.equal(P.VERSION_15, 15);
   const ligne = P.normaliserParcours(tenter(VIDE, "2026-11-20", TELEPHONE, false), {aujourdhui: "2026-11-20"}).modules[M];
@@ -514,7 +514,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   assert.equal(v15.version, 15);
   const jour = "2026-12-01";
   const lu = P.normaliserParcours(copie(v15), {aujourdhui: jour});
-  assert.equal(lu.version, 30); // (lot V2)
+  assert.equal(lu.version, 31); // (lot V2)
   assert.deepEqual(Object.keys(lu.modules), Object.keys(v15.modules));
   // (Lot V2 : les étoiles neuves au bout de leur ligne, vides ; la sorte gardée des étoiles changées effacée.)
   const CHANGEES = {A1: [0, 1], M1: [0, 1, 4, 5], M4: [0, 1], M5: [0], F1: [0], P1: [0]};
@@ -527,7 +527,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   });
   ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], neufPlaces(champ, v15[champ]), champ));
   const r = P.recevoir(P.creerParcours(), copie(v15), {aujourdhui: jour, carte: CARTE});
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 30], "récrite une fois");
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 31], "récrite une fois");
   assert.equal(P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), {aujourdhui: jour, carte: CARTE}).apporte, false, "une seule fois");
   // Ce qu'on sait d'avant se départage comme en version 15 : une copie de version 15 (le même
   // état) ne défait rien de ce qu'un appareil a joué depuis en version 16.
@@ -575,5 +575,5 @@ test("la page du professeur, « À aider » : « Ratée au retour, elle est part
 });
 
 test("VERSION : le manifeste du serveur est celui de ce lot (ou d'un lot fusionné après)", () => {
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

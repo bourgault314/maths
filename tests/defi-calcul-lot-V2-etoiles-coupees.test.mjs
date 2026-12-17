@@ -37,9 +37,9 @@ const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2"
 const BASES = {"M4-3": 2, "M4-4": 5, "M4-5": 3, "M4-6": 4, "M4-7": 6, "M4-8": 10};
 
 test("la carte : 169 étoiles, les dix-huit neuves au bout de leur module, chacune juste après l'étoile d'où elle vient", () => {
-  assert.equal(CORE.ORDRE.length, 316); // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.equal(CORE.ORDRE.length, 317) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual([...CORE.NEUVES_V2], NEUVES);
-  assert.equal(new Set(CORE.ORDRE).size, 316); // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 ») (lot 4e-A1) (lot 4e-A2) (lot 4e-B1) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.equal(new Set(CORE.ORDRE).size, 317) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 ») (lot 4e-A1) (lot 4e-A2) (lot 4e-B1) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [9, 13, 9, 2, 4, 4]); // (lot 5e-A : M4-9, réservé) (lot CP « Jusqu’à 20 » : A1-9)
   // Les identifiants ne bougent pas : les niveaux neufs sont après ceux d'avant.
   const avant = {A1: 3, M1: 9, M4: 2, M5: 1, F1: 3, P1: 1};
@@ -112,11 +112,11 @@ test("les bases des tables : leur J'apprends et leur carte ici ; « Table de 10 
 });
 
 test("version 17 : une progression de version 16 se relit sans rien perdre ; les places neuves repartent vides ; la sorte gardée des étoiles changées s'efface", () => {
-  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
+  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V3 « les calculs ratés » : 18 — une version 16 se relit pareil)
   assert.equal(P.VERSION_16, 16);
   assert.equal(V16.version, 16, "le témoin vient d'un moteur de version 16");
   const lu = P.normaliserParcours(copie(V16), {aujourdhui: JOUR});
-  assert.equal(lu.version, 30);
+  assert.equal(lu.version, 31);
   assert.deepEqual(Object.keys(lu.modules), Object.keys(V16.modules));
   const changees = {};
   CHANGEES.forEach(cle => { const {module, niveau} = de(cle); (changees[module] = changees[module] || []).push(niveau - 1); });
@@ -130,7 +130,7 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
       const module = CARTE.modules.find(m => m.id === id);
       // (Lot 5e-A2 : les relatifs, réservés jusqu'à la version 19, ne se jouaient pas non plus.)
       // (Lot 5e-B2 : décomposer avec les tables et les décimaux de la 5e, pareil.)
-      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "D14-2", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)$/.test(id); // (lot 4e-B1 : X2, X3, X4, X7) (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte)
+      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "D14-2", "D14-3", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)$/.test(id); // (lot 4e-B1 : X2, X3, X4, X7) (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte) // (lot « Décimaux : un peu de tout » : D14-3, réservée jusqu'à la version 30)
       const k = Math.min(l[champ].length, P.NIVEAUX[id]);
       attendu.slice(0, k).forEach((v, i) => { if (jouable(i)) assert.deepEqual(lu.modules[id][champ][i], v, `${id}.${champ}[${i}] : les places d'avant`); });
       lu.modules[id][champ].forEach((v, i) => { if (!jouable(i)) assert.ok(!v, `${id}.${champ}[${i}] : une place qu'aucune page ne jouait reste vide`); });
@@ -150,11 +150,11 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   // fusion donne à la relecture suivante part une fois — comme en version 16 ; puis plus rien.)
   const o = {aujourdhui: JOUR, carte: CARTE};
   const r = P.recevoir(P.creerParcours(), copie(V16), o);
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 30]);
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 31]);
   const r2 = P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), o);
   assert.equal(P.recevoir(r2.parcours, copie(Object.assign({}, r2.parcours, {prenom: ""})), o).apporte, false);
   // Une version 19 n'est pas lue (lot V3 : 18 l'est).
-  assert.equal(P.tropRecente({version: 31}), true); /* (lot « la première ») */ // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
+  assert.equal(P.tropRecente({version: 32}), true); /* (lot « la première ») */ // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
   assert.equal(P.tropRecente({version: 18}), false);
   // Le serveur : version_min 18 (17 au lot V2).
   const applis = lire("../_serveur/public/lib/applis.php");
