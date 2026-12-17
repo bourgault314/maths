@@ -326,7 +326,7 @@ test("au chargement, la carte attend d'être dessinée (plus d'écran « Commenc
 test("les textes du 29/11 : « Jusqu'à 6 calculs · 5 justes pour gagner », « Pas encore. », « Je retente », « On fait une pause », l'étoile partie", () => {
   // (Lot V1, choix de Gwenaël du 29/11 : « Je tente » jusqu'au bout — le compte de l'étoile, « 6 calculs · 5 justes pour gagner ».)
   assert.match(PAGE, /return `\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner`;/);
-  assert.match(PAGE, /6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs\./, "Comment ça marche ?");
+  assert.match(PAGE, /6&nbsp;calculs sans aide, parfois un peu plus \(les ronds en haut les comptent\), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs\./, "Comment ça marche ?");
   assert.match(PAGE, /titre: "Pas encore\."/);
   assert.match(PAGE, /\["J’apprends", "primary", apprendre\], \["Je retente", "secondary", retenter\]/);
   assert.match(PAGE, /lienDiscret\("← La carte", \(\) => ouvrirCarte\(\)\)/);

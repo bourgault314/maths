@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -307,7 +307,7 @@
                premier retour à 3 calculs. -->
           <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.</p>
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir&nbsp;: ils ne font pas monter l’étoile.</p>
-          <p><b>Je tente.</b> 6&nbsp;calculs sans aide, ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
+          <p><b>Je tente.</b> 6&nbsp;calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
           <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
           <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-5"></script>
+  <script src="./defi_calcul_core.js?v=20261217-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-6"></script>
   <script>
     (() => {
       "use strict";
@@ -1675,6 +1675,19 @@
       //    ne tient toujours pas une fois l'image, le pavé et l'outil réduits
       //    (iPhone SE, bandeau de suivi, une annonce « Nouveau : … »), un peu
       //    plus petit, jusqu'à ×0,85.
+      // (Lot « lisible », 17/12/2026 : Safari ne réduit pas les hauteurs
+      // d'écran — 100dvh — dans un cadre zoomé, Chrome si. La hauteur du
+      // cadre, divisée par l'échelle pour Chrome, dépassait de l'écran dans
+      // Safari dès que le cadre rapetissait : Valider passait sous le bas.
+      // Mesuré une fois : sans réduction, la hauteur n'est pas divisée.)
+      try {
+        const essai = document.createElement("div");
+        essai.style.cssText = "position:absolute;visibility:hidden;top:0;left:0;width:1px;zoom:.5;height:50vh";
+        document.body.append(essai);
+        const hauteur = essai.getBoundingClientRect().height;
+        essai.remove();
+        if (hauteur > window.innerHeight * .375) document.documentElement.style.setProperty("--echelle-vh", "1");
+      } catch (_) {}
       const ECHELLE = Object.freeze({largeurMin: 1024, min: 0.8, max: 1.6, maxPerles: 1.2, maxGlisse: 1.6, largeurColonne: 850, largeurBase: 1280, basCadre: 12, telephone: 620, minTelephone: 0.85, imageTelephone: 56, secours: 0.7});
       // Téléphone : l'image (la droite, les barres, le tableau) rapetisse pour
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
@@ -1782,6 +1795,11 @@
           // faisait déborder le cadre de J'écris de D1 sur ordinateur.)
           return !(enJeu && carte && carte.scrollHeight > carte.clientHeight);
         };
+        // (Lot « lisible », 17/12/2026 : au téléphone, le calcul se coupe
+        // d'abord en deux lignes s'il le faut, puis l'échelle se cherche.
+        // Mesurée sur une ligne, la coupure venait après et poussait Valider
+        // sous le bas de l'écran — « 2,4 × 10 » puis « = □ », à 320 × 568.)
+        if (telephone && enJeu) ajusterCalcul();
         const defilement = window.scrollY;
         corps.classList.add("mesure-cadre");
         // Le rekenrek se manipule : en plein écran, la place va d'abord aux
@@ -6249,13 +6267,14 @@
         } else {
           // Lot 1 : le 2e calcul après un faux compte avec le premier (« 1 / 4 »).
           const premiers = serie.reponses.filter(reponse => !reponse.deuxieme).length;
-          const faits = Math.min(premiers + (question.deuxieme ? 0 : 1), serie.total);
+          const sautes = serie.sautes || 0;
+          const faits = Math.min(premiers + (question.deuxieme ? 0 : 1), serie.total) + sautes;
           majBarre({
-            compte: `${faits} / ${serie.total}`,
+            compte: `${faits} / ${serie.total + sautes}`,
             // Mes calculs du jour : pas de pastille, le temps d'un fait compte
             // sans être montré.
             pastille: "",
-            avance: premiers / serie.total * 100
+            avance: (premiers + sautes) / (serie.total + sautes) * 100
           });
         }
         $("question-card").classList.remove("no-skip");
@@ -6885,7 +6904,16 @@
         const deLEtoile = q => q.calcul && q.calcul.module === calcul.module && q.calcul.niveau === calcul.niveau;
         const reste = serie.questions.slice(serie.index + 1).filter(q => !(deLEtoile(q) && (tous || q.autre)));
         serie.questions.splice(serie.index + 1, serie.questions.length, ...reste);
+        recompterPaquet(serie);
+      }
+      // (Lot « lisible », 17/12/2026, audit élève B5 : le compteur passait de
+      // « 5 / 12 » à « 6 / 11 » quand une étoile partait. Les calculs retirés
+      // comptent comme passés : « 5 / 12 » puis « 7 / 12 », le total ne
+      // bouge pas.)
+      function recompterPaquet(serie) {
+        const avant = serie.total;
         serie.total = serie.questions.filter(q => !q.deuxieme).length || 1;
+        if (avant > serie.total) serie.sautes = (serie.sautes || 0) + avant - serie.total;
       }
 
       // Lot V3 « les calculs ratés » : l'activité d'un calcul (le moteur la
@@ -6976,7 +7004,7 @@
               noterRetour(serie, compte.rate || question.calcul, compte.faux === 0, Math.round(compte.ms / compte.calculs), compte.cause, false, null, {calculs: compte.calculs, faux: compte.faux});
               const reste = serie.questions.slice(serie.index + 1).filter(q => !(q.premier && q.premier.cle === p.cle));
               serie.questions.splice(serie.index + 1, serie.questions.length, ...reste);
-              serie.total = serie.questions.filter(q => !q.deuxieme).length || 1;
+              recompterPaquet(serie);
             }
           } else if (serie.genre === "jour" && !serie.perimee) {
             const mouvement = question.autre
@@ -7846,6 +7874,20 @@
               });
             }
             donnee.setAttribute("aria-label", `Ta réponse : ${lue}`);
+          }
+          // (Lot « lisible », 17/12/2026 : rien ne disait laquelle des deux
+          // réponses était celle de l'élève — « ta réponse » devant la
+          // sienne, barrée ; la bonne est dans le calcul, en vert.)
+          if (!reponse.passe) {
+            const etiquette = document.createElement("span");
+            etiquette.className = "given-label";
+            etiquette.setAttribute("aria-hidden", "true");
+            etiquette.textContent = "ta réponse";
+            const groupe = document.createElement("span");
+            groupe.className = "given-group";
+            groupe.append(etiquette, donnee);
+            item.append(groupe);
+            return item;
           }
           item.append(donnee);
           return item;

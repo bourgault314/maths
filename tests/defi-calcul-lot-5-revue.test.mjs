@@ -38,7 +38,7 @@ test("la ligne de suivi se range sous « ← Comment ça marche ? » ; la carte,
 
 test("« Comment ça marche ? » : à l'ordinateur, le cadre prend la hauteur de l'écran (plus 650 px fixes)", () => {
   assert.match(PAGE, /document\.body\.classList\.toggle\("sur-notice", name === "notice" \|\| name === "annee"\);/);
-  assert.match(CSS, /body\.sur-notice:not\(\.fullscreen-active\) \.shell \{ box-sizing: border-box; min-height: calc\(100svh \/ var\(--echelle, 1\)\); \}/);
+  assert.match(CSS, /body\.sur-notice:not\(\.fullscreen-active\) \.shell \{ box-sizing: border-box; min-height: calc\(100svh \/ var\(--echelle-vh, var\(--echelle, 1\)\)\); \}/);
   // (Lot K1b, passe 3 : « sur-parcours » est parti avec Mon parcours.)
   assert.match(CSS, /\n  body\.sur-notice \.shell > \.panel \{ flex: 1 1 auto; min-height: 0; \}/);
 });
@@ -57,5 +57,5 @@ test("le bilan de Mes calculs du jour au téléphone : parti au lot K1 (« Séan
 });
 
 test("la feuille a changé : son adresse aussi (cache)", () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261217-5/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261217-6/);
 });
