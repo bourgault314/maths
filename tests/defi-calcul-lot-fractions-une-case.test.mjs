@@ -104,26 +104,30 @@ test("Additionner, soustraire : dénominateurs différents : le mur jusqu'à 12,
     }
     mur += 1;
     assert.ok(r && r.seule && !r.tape, c.texte);
-    assert.deepEqual(r.dessins.map(d => d.outil), ["mur-fractions", "mur-fractions", "barre-droite", "barre-droite"]);
+    // (Lot « gestes et questions », 17/12/2026, planche G2 validée par
+    // Gwenaël : un geste avant chaque question — toucher les parts
+    // communes —, puis la question ; les dessins vont par deux.)
+    assert.deepEqual(r.dessins.map(d => d.outil), ["mur-fractions", "mur-fractions", "mur-fractions", "mur-fractions", "barre-droite", "barre-droite"]);
     const [x, y] = c.lu.cotes[0];
     const X = x.n * D / x.d;
     const Y = y.n * D / y.d;
-    assert.deepEqual(r.etapes.map(e => e.texte), [`${x.n}/${x.d} = □/${D}`, `${y.n}/${y.d} = □/${D}`, `${X}/${D} ${y.s < 0 ? "−" : "+"} ${Y}/${D} = □/${D}`]);
-    assert.deepEqual(r.etapes.map(e => e.reponse), [X, Y, c.reponse]);
+    assert.deepEqual(r.etapes.map(e => e.texte), [`${x.n}/${x.d} = □/${D}`, `${x.n}/${x.d} = □/${D}`, `${y.n}/${y.d} = □/${D}`, `${y.n}/${y.d} = □/${D}`, `${X}/${D} ${y.s < 0 ? "−" : "+"} ${Y}/${D} = □/${D}`]);
+    assert.deepEqual(r.etapes.map(e => e.reponse), [null, X, null, Y, c.reponse]);
+    assert.deepEqual(r.etapes.map(e => Boolean(e.geste)), [true, false, true, false, false]);
     const svgs = r.dessins.map(d => AIDES.dessinerImage(d));
     const noms = {2: "demis", 3: "tiers", 4: "quarts", 5: "cinquièmes", 6: "sixièmes", 10: "dixièmes", 12: "douzièmes"};
     [x.d, D, y.d].forEach(d => assert.match(svgs[0], new RegExp(`>${noms[d]}<`), `${c.texte} : le rang des ${noms[d]}`));
-    assert.equal(points(svgs[0]) + points(svgs[1]), 0, `${c.texte} : aucun « ? » dans le mur`);
-    assert.equal((svgs[0].match(/data-case="seul"/g) || []).length, 1);
+    assert.equal(points(svgs[0]) + points(svgs[1]) + points(svgs[2]) + points(svgs[3]), 0, `${c.texte} : aucun « ? » dans le mur`);
+    assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 1);
     // (Lot « aides validées », A-3 : à la 2e question, sous le mur, la 1re
     // égalité avec son « × » — la question est en bas, dans la carte.)
-    assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 0);
-    assert.match(svgs[1], /class="dc-fois"/);
-    assert.match(svgs[0], /opacity="\.35"/, "le second rang pâle d'abord");
-    assert.doesNotMatch(svgs[1], /opacity="\.35"/);
-    assert.equal(points(svgs[2]), 1, "la bande : le seul « ? » du résultat");
-    assert.match(svgs[2], /data-case="seul"/);
-    assert.equal(points(svgs[3]), 0);
+    assert.equal((svgs[3].match(/data-case="seul"/g) || []).length, 0);
+    assert.match(svgs[3], /class="dc-fois"/);
+    assert.match(svgs[1], /opacity="\.35"/, "le second rang pâle d'abord");
+    assert.doesNotMatch(svgs[3], /opacity="\.35"/);
+    assert.equal(points(svgs[4]), 1, "la bande : le seul « ? » du résultat");
+    assert.match(svgs[4], /data-case="seul"/);
+    assert.equal(points(svgs[5]), 0);
   }
   assert.ok(mur >= 20 && fleches >= 20, `${mur} ${fleches}`);
 });
@@ -134,10 +138,10 @@ test("la page : les cases cachées d'une fraction, la case donnée qui ne s'effa
   assert.match(page, /state\.casesDonnees = remplis\.map/);
   assert.match(page, /function majMiroirSeul\(status\)/);
   assert.match(page, /dc-une-a-la-fois/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261217-13/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261217-14/);
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-chaine \.dc-barre-neuve/);
   assert.match(css, /\.dc-une-a-la-fois \.lg > span\.faite/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
 });

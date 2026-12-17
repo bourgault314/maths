@@ -888,6 +888,12 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-aide[hidden] { display: none; }
 .dc-aide .consigne { margin: 0 0 2px; color: var(--teal); font-size: 1.02rem; font-weight: 900; line-height: 1.25; text-align: center; }
 .dc-aide .consigne.est-refus { color: var(--red); animation: perles-refus .28s ease-out; }
+/* Lot « gestes et questions » (17/12/2026, planches 4 et 5 validées) : ce
+   qu'on touche dans le dessin ; la ligne du bas attend la fin du geste ;
+   « Valider » sans geste fait bouger la phrase. */
+.dc-aide [data-geste], .dc-aide [data-geste-faux] { cursor: pointer; }
+.dc-aide .consigne.dc-rappel { animation: perles-refus .28s ease-out; }
+.expression.dc-geste-attend { opacity: .45; }
 .dc-aide svg { display: block; width: 100%; height: auto; }
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit
    pas au-delà de la taille des autres dessins quand la place s'ouvre. */
