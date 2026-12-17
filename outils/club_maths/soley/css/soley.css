@@ -23,8 +23,10 @@
   #home{max-width:none;margin:0;padding:18px 0 0;background:#241b4d;}
   #home > header,#home > footer{max-width:560px;margin-left:auto;margin-right:auto;padding-left:14px;padding-right:14px;}
   #home header{position:relative;text-align:center;padding:8px 14px 4px;}
+  /* Le logo maths&go descend en petit dans le pied, à côté de « D'où vient Solèy ? »
+     (Gwenael, 17/12/2026 : en haut, « il fait tache »). */
   .brandmark{
-    position:absolute;left:14px;top:8px;width:118px;padding:0;
+    display:inline-block;vertical-align:middle;width:58px;padding:0;
     border:0;background:transparent;
     transition:transform .15s ease,opacity .15s ease;
   }
@@ -433,16 +435,10 @@
   .shake{animation:shk .3s;}
   @keyframes shk{25%{transform:translateX(3px)}75%{transform:translateX(-3px)}}
   footer{margin-top:16px;font-size:11px;color:#ffffff99;text-align:center;line-height:1.55;}
-  .site-footer-links{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 8px;margin-top:7px;}
+  .site-footer-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:7px;}
   .site-footer a,.site-footer button{color:#ffe3bd;font:inherit;}
   .site-footer a{text-underline-offset:2px;}
   .site-footer button{border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;text-underline-offset:2px;}
-  @media (max-width:420px){
-    .brandmark{width:104px;}
-  }
-  @media (max-width:350px){
-    .brandmark{width:94px;}
-  }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
   }
@@ -481,6 +477,9 @@ body.immersive.horsjeu #fsquit{display:block;}
   .anim{animation-timing-function:ease-in-out;animation-iteration-count:infinite;}
   .a-ondule,.a-respire,.a-fruit,.a-flotte,.a-braise{transform-box:fill-box;transform-origin:50% 50%;}
   .a-ondule{animation-name:a-ondule;}
+  /* cannes de la carte : le vent couche les feuilles d'un côté, pied fixe */
+  .a-vent{animation-name:a-vent;transform-box:fill-box;transform-origin:50% 100%;}
+  @keyframes a-vent{0%,100%{transform:skewX(-4deg)}50%{transform:skewX(5deg)}}
   @keyframes a-ondule{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
   .a-respire{animation-name:a-respire;}
   @keyframes a-respire{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}

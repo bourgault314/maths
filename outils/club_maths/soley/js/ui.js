@@ -204,35 +204,79 @@ function decorMontee(){
   s+=`<rect x="364" y="1176" width="16" height="150" rx="6" fill="url(#mt-cascade)"/>
     <path d="M368 1184 V1318 M375 1190 V1320" stroke="#fff" stroke-width="2" stroke-dasharray="10 14" opacity=".7"${an('a-lueur',3.2,0)}/>
     <ellipse cx="372" cy="1330" rx="24" ry="6" fill="#bfe9f5" opacity=".7"/>`;
-  /* ===== LES PITONS : le Piton des Neiges et ses voisins, un nuage qui passe ===== */
-  const piton=(x,y,l,h,clair)=>`<path d="M${x-l} ${y} L${x} ${y-h} L${x+l} ${y}Z" fill="#4d5579"/><path d="M${x-l} ${y} L${x} ${y-h} L${x+l*.15} ${y}Z" fill="#6a729c"/>${clair?`<path d="M${x} ${y-h} L${x+l*.22} ${y-h*.78} L${x+l*.05} ${y-h*.82} L${x-l*.12} ${y-h*.74} L${x-l*.2} ${y-h*.8}Z" fill="#eef0ff"/>`:''}`;
-  s+=piton(240,1500,190,160,true)+piton(30,1500,140,110,false)+piton(400,1510,150,120,true)
-    +piton(-200,1500,170,150,true)+piton(620,1500,180,140,false)+piton(-480,1500,190,130,true)+piton(880,1500,170,150,true);
+  /* ===== LES PITONS : le massif du Piton des Neiges vu depuis Cilaos ===== */
+  /* Retour de Gwenael (17/12/2026) : « à La Réunion il n'y a pas de neige au-dessus ».
+     D'après les photos : une longue muraille déchiquetée, bleu-gris dans le lointain,
+     sillonnée de ravines ; devant, des pitons arrondis couverts de végétation et des
+     nuages accrochés aux pentes. Bruit déterministe (sinus) pour ne pas déranger le
+     tirage `rnd` des autres décors. */
+  const bruit=x=>Math.sin(x*.031)*.5+Math.sin(x*.083+1.7)*.3+Math.sin(x*.21+.4)*.2;
+  const muraille=(base,haut,amp,pas,fill,dec)=>{
+    let d=`M${X0} ${base}`;
+    for(let x=X0;x<=X1;x+=pas){
+      const sommet=Math.exp(-(((x-240)/260)**2))*amp*.9;   /* le Piton des Neiges, au milieu */
+      const y=haut-sommet-bruit(x+dec)*amp*.45-((x/pas)%2?amp*.12:0);
+      d+=` L${x} ${y.toFixed(0)}`;
+    }
+    return `<path d="${d} L${X1} ${base} Z" fill="${fill}"/>`;
+  };
+  s+=muraille(1510,1440,100,22,'#6b789c',0);
+  s+=muraille(1510,1468,60,16,'#55618a',300);
+  /* ravines : traits sombres qui descendent des crêtes */
+  let ravines='';
+  for(let x=-560;x<1000;x+=46){const y0=1418-Math.exp(-(((x-240)/260)**2))*90-bruit(x)*30;
+    ravines+=`<path d="M${x} ${y0.toFixed(0)} q${(bruit(x*3)*10).toFixed(0)} 40 ${(bruit(x*5)*14).toFixed(0)} 96" />`;}
+  s+=`<g fill="none" stroke="#3f4a70" stroke-width="2.4" stroke-linecap="round" opacity=".55">${ravines}</g>`;
+  /* pitons verts arrondis, au premier plan */
+  const pitonVert=(x,y,l,h)=>`<path d="M${x-l} ${y} C${x-l*.55} ${y-h*.15} ${x-l*.35} ${y-h} ${x} ${y-h} C${x+l*.35} ${y-h} ${x+l*.55} ${y-h*.15} ${x+l} ${y}Z" fill="#3f7a4a"/>`+
+    `<path d="M${x} ${y-h} C${x+l*.35} ${y-h} ${x+l*.55} ${y-h*.15} ${x+l} ${y} L${x+l*.1} ${y} C${x+l*.2} ${y-h*.4} ${x+l*.1} ${y-h*.8} ${x} ${y-h}Z" fill="#336a3f"/>`;
+  s+=pitonVert(40,1500,120,86)+pitonVert(340,1504,100,64)+pitonVert(-260,1500,130,80)+pitonVert(620,1504,120,70)+pitonVert(860,1500,110,84)+pitonVert(-520,1504,120,66);
+  /* nuages accrochés aux pentes */
+  s+=`<g${an('mt-derive',50,12)}><ellipse cx="60" cy="1410" rx="110" ry="12" fill="#fff" opacity=".5"/><ellipse cx="380" cy="1426" rx="80" ry="10" fill="#fff" opacity=".45"/></g>`;
   s+=`<g${an('mt-derive',42,5)}><ellipse cx="200" cy="1424" rx="140" ry="13" fill="#fff" opacity=".22"/></g>`;
   s+=bande(1492,18,100,false,1640,'#3c5a48');
-  /* ===== LES CHAMPS DE CANNE : parcelles en bandes inclinées, chemin de terre ===== */
-  const parcelles=['#6f8a2c','#86a03a','#5f7a26','#7c9632'];
-  for(let k=0;k<7;k++){
-    const y=1586+k*32;
-    s+=`<path d="M${X0} ${y+18} L${X1} ${y-30} L${X1} ${y+40} L${X0} ${y+88}Z" fill="${parcelles[k%4]}"/>`;
+  /* ===== LES CHAMPS DE CANNE : des CARREAUX de canne, chemins de cannes ===== */
+  /* Retour de Gwenael (17/12/2026) : « généralement c'est des champs de cannes, fais des
+     carreaux ». Vue des pentes de l'Est : un damier de parcelles en perspective, chacune
+     d'un vert à elle (canne jeune, canne haute, une coupée, une en fleur avec ses flèches
+     argentées), séparées par des chemins de terre ; le vent fait onduler les feuilles. */
+  s+=`<rect x="${X0}" y="1540" width="${W}" height="280" fill="#7a5a3a"/>`;
+  const verts=['#6f9a2c','#86ac3a','#5f8a26','#9bb84a','#77a034','#c9b26a'];
+  let carreaux='',sillons='';
+  for(let r=0;r<5;r++){
+    const y0=1548+r*52, h=46, dx=-r*18;
+    for(let c=-9;c<12;c++){
+      const x=c*96+dx+(r%2)*40, k=Math.abs((c*7+r*3)%6);
+      const sk=14;   /* parcelles en parallélogramme : la pente */
+      carreaux+=`<path d="M${x} ${y0} L${x+88} ${y0-sk*.3} L${x+88-sk} ${y0+h-sk*.3} L${x-sk} ${y0+h}Z" fill="${verts[k]}"/>`;
+      for(let l=1;l<5;l++){const yy=y0+l*h/5;sillons+=`<line x1="${x-sk*l/5+2}" y1="${yy.toFixed(0)}" x2="${x+86-sk*l/5}" y2="${(yy-sk*.3).toFixed(0)}"/>`;}
+    }
   }
-  s+=`<g stroke="#a9bf4f" stroke-width="2" opacity=".45">`;
-  for(let k=0;k<18;k++){const y=1590+k*12;s+=`<line x1="${X0}" y1="${y+18}" x2="${X1}" y2="${y-30}"/>`;}
-  s+=`</g><path d="M${X0} 1790 C-300 1760 0 1700 140 1640 S330 1560 ${X1} 1560" fill="none" stroke="#9a5a3a" stroke-width="9" opacity=".75"/>`;
-  const touffe=(x,y,k)=>`<g class="${k<3?'anim a-ondule ':''}mt-pied" style="${k<3?`animation-duration:${(3.8+k*.7).toFixed(1)}s;animation-delay:-${k}s`:''}"><g stroke-linecap="round" fill="none"><path d="M${x} ${y} l-3 -34 M${x+6} ${y} l1 -40 M${x+12} ${y} l4 -32" stroke="#c9a83a" stroke-width="3.4"/><path d="M${x-3} ${y-34} q-12 -2 -16 8 M${x+7} ${y-40} q10 -8 18 -2 M${x+16} ${y-32} q10 2 12 10 M${x+7} ${y-40} q-8 -10 -16 -8" stroke="#4e8a34" stroke-width="2.6"/></g></g>`;
-  [[16,1640],[352,1744],[170,1770],[-80,1660],[480,1700],[-260,1720],[640,1650],[-420,1690],[820,1720]]
+  s+=carreaux+`<g stroke="#3f6420" stroke-width="1.6" opacity=".45">${sillons}</g>`;
+  s+=`<path d="M${X0} 1790 C-300 1760 0 1700 140 1640 S330 1560 ${X1} 1560" fill="none" stroke="#a8754a" stroke-width="10" opacity=".9"/>`;
+  /* cannes au premier plan : tiges, feuilles longues qui ondulent au vent, une flèche */
+  const touffe=(x,y,k)=>`<g class="anim a-vent mt-pied" style="animation-duration:${(3.2+(k%4)*.6).toFixed(1)}s;animation-delay:-${(k*.7).toFixed(1)}s"><g stroke-linecap="round" fill="none"><path d="M${x} ${y} l-3 -38 M${x+6} ${y} l1 -44 M${x+12} ${y} l4 -36" stroke="#c9a83a" stroke-width="3.4"/><path d="M${x-3} ${y-38} q-14 -2 -20 10 M${x+7} ${y-44} q12 -8 22 -1 M${x+16} ${y-36} q12 2 14 12 M${x+7} ${y-44} q-10 -10 -20 -7 M${x+7} ${y-44} q2 -10 -2 -16" stroke="#4e8a34" stroke-width="2.6"/>${k%3===0?`<path d="M${x+5} ${y-58} q3 -10 8 -14" stroke="#e8e2f0" stroke-width="3"/>`:''}</g></g>`;
+  [[16,1640],[352,1744],[170,1772],[-80,1660],[480,1700],[-260,1720],[640,1650],[-420,1690],[820,1720],[262,1690],[-560,1740],[96,1716]]
     .forEach(([x,y],k)=>{s+=touffe(x,y,k);});
   /* ===== LE LAGON (en bas) : plage et filaos, lagon turquoise, récif, océan ===== */
   s+=bande(1804,10,120,false,2080,'#ead39a');
-  /* filao (Casuarina) : le grand arbre en aiguilles des plages de l'Ouest — tronc fin,
-     étages d'aiguilles qui retombent */
-  const filao=(x,y,e)=>{
-    let t=`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-1.6 0 L-.8 -58 L.8 -58 L1.6 0Z" fill="#5a4327"/><g fill="none" stroke-linecap="round">`;
-    for(let k=0;k<5;k++){const h=58-k*10,l=8+k*4;
-      t+=`<path d="M0 -${h} q-${l*.6} ${2+k} -${l} ${10+k*2} M0 -${h} q${l*.6} ${2+k} ${l} ${10+k*2} M0 -${h} q-${l*.25} 4 -${l*.45} ${12+k*2} M0 -${h} q${l*.25} 4 ${l*.45} ${12+k*2}" stroke="${k%2?'#2c5536':'#3a6b45'}" stroke-width="3.2"/>`;}
-    return t+'</g></g>';
+  /* filao (Casuarina) : grand arbre fin des plages de l'Ouest. Retour de Gwenael
+     (17/12/2026) : « les feuilles touchent le sable, c'est pas bon ». D'après les photos :
+     un TRONC haut et nu, légèrement penché par le vent, une couronne clairsemée en
+     haut faite de touffes d'aiguilles gris-vert qui retombent — jamais jusqu'au sol. */
+  const filao=(x,y,e,k)=>{
+    const pen=(k%2?3:-3);
+    let t=`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-2.2 0 C-1.6 -30 ${pen-1} -70 ${pen-.6} -106 L${pen+.6} -106 C${pen+1} -70 1.6 -30 2.2 0Z" fill="#6b4a2c"/>`;
+    t+=`<path d="M${pen*.6} -52 l-12 -8 M${pen*.8} -66 l13 -7" stroke="#6b4a2c" stroke-width="1.8" stroke-linecap="round"/>`;
+    /* étages d'aiguilles gris-vert, en cône irrégulier, petites franges qui retombent */
+    for(const [tx,ty,l,c] of [[pen+1,-108,7,'#6f9a7c'],[pen-3,-98,12,'#5f8a6a'],[pen+5,-88,15,'#6b9676'],[pen-4,-77,17,'#557f61'],[pen+6,-66,15,'#5f8a6a'],[pen-2,-56,11,'#4f7a5c']]){
+      let r='';for(let i=-4;i<=4;i++)r+=`M${(tx+i*l/4.5).toFixed(1)} ${ty} q${(i*.6).toFixed(1)} 4 ${(i*.8).toFixed(1)} ${7-Math.abs(i)*.6}`;
+      t+=`<ellipse cx="${tx}" cy="${ty}" rx="${l}" ry="${(l*.22+1.5).toFixed(1)}" fill="${c}"/>`;
+      t+=`<path d="${r}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    return t+'</g>';
   };
-  for(const [x,y,e] of [[-40,1822,1],[232,1826,.9],[300,1820,1.05],[-200,1824,1],[470,1826,1],[-380,1822,.9],[640,1820,1.1],[-560,1826,1],[820,1824,.95]])s+=filao(x,y,e);
+  [[-40,1822,1],[232,1826,.9],[300,1820,1.05],[-200,1824,1],[470,1826,1],[-380,1822,.9],[640,1820,1.1],[-560,1826,1],[820,1824,.95]].forEach(([x,y,e],k)=>{s+=filao(x,y,e,k);});
   s+=`<path d="M${X0} 1846 C-400 1832 0 1858 200 1842 S700 1832 ${X1} 1846 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-lagon)"/>`;
   for(const [x,y,r,c] of [[40,1934,9,'#ff8a7a'],[320,1920,7,'#e86b8a'],[250,1956,11,'#ff8a7a'],[180,1904,6,'#f6a07a'],[-120,1930,10,'#e86b8a'],[520,1940,9,'#ff8a7a'],[-330,1910,8,'#f6a07a'],[700,1920,10,'#e86b8a']])
     s+=`<ellipse cx="${x}" cy="${y}" rx="${r*1.4}" ry="${r*.8}" fill="${c}" opacity=".9" stroke="#c4506a" stroke-width="1.5"/><circle cx="${x-r*.4}" cy="${y-r*.2}" r="${r*.3}" fill="#ffd0c4"/>`;
