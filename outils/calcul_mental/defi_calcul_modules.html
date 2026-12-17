@@ -419,6 +419,14 @@
         // Lot V2b : la ceinture où l'élève était pendant la visite.
         etageVu: null,
         panneau: null,
+        // Lot « revenir à l'étoile choisie » (16/12/2026, constat de
+        // Gwenaël) : l'étoile touchée sur la carte quand les calculs du jour
+        // passaient d'abord. Leur bilan y ramène (« Continuer — Tu
+        // voulais : … ») et rouvre son panneau, sans la lancer : l'élève
+        // choisit J'apprends ou Je tente.
+        etoileVoulue: null,
+        // Le panneau rouvert par ce retour (« Tu l'avais choisie. »).
+        panneauVoulu: false,
         titreResultat: "result-title"
       };
 
@@ -2890,6 +2898,8 @@
 
       function ouvrirPanneau(id, n, depuis = null) {
         const e = etatEtoile(id, n);
+        const voulue = state.panneauVoulu;
+        state.panneauVoulu = false;
         state.panneau = {module: id, niveau: n, depuis};
         // (Lot V2b : la ceinture où l'élève était — celle de l'étoile ouverte.)
         if (e && e.etage) state.etageVu = e.etage;
@@ -2930,9 +2940,14 @@
           corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
         } else if (s.obligatoire) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
-          corps.push(phrasePanneau(texteAvant(s.obligatoire)));
-          corps.push(choixPanneau([["Commencer", "", "primary", () => { fermerPanneau(false); lancerSeance(); }]]));
+          corps.push(phrasePanneau(texteAvant(s.obligatoire), " ", soude("Ensuite, tu reviens ici.")));
+          corps.push(choixPanneau([["Commencer", "", "primary", () => { fermerPanneau(false); state.etoileVoulue = {module: id, niveau: n}; lancerSeance(); }]]));
         } else {
+          if (voulue) {
+            const fort = document.createElement("b");
+            fort.textContent = soude("Tes calculs du jour sont faits.");
+            corps.push(phrasePanneau(fort, " ", soude("Tu avais choisi cette étoile : c’est parti ?")));
+          }
           if (e.enCours) corps.push(phrasePanneau("On reprend là où tu en étais."));
           // Lot « parcours d'une étoile » : tous les cas vus.
           else if (e.pret) corps.push(phrasePanneau(`Tu as vu tous les cas. L’étoile se gagne à « Je tente ».`));
@@ -4242,6 +4257,7 @@
         // séance » jusqu'au lot « écrans de la séance », 15/12/2026, planche
         // E1 : le mot disait le contraire de ce qu'il fait) : le temps
         // compte ; la séance reste ouverte, elle se reprend aujourd'hui.
+        state.etoileVoulue = null;
         if (verserTempsActif()) sauverParcours();
         versAccueil();
       }
@@ -4341,6 +4357,7 @@
       // Lot F4 (choix de Gwenaël) : `depart`, un J'apprends arrêté la veille —
       // il reprend au dessin (1) ou sans aide (2), sans « On te montre ».
       function lancerApprends(id, n, origine, {revoir = false, toute = false, depart = 0} = {}) {
+        state.etoileVoulue = null;
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve || !trouve.niveau.apprends) return;
         // Lot K1 : la tête de l'écran dit « J'apprends : … ».
@@ -5047,6 +5064,8 @@
       // regagner), et « Arrêter la séance ». Rend [] quand la séance est
       // finie.
       function boutonContinuer() {
+        const voulue = etoileVoulueAJouer();
+        if (voulue) return boutonVersVoulue("Continuer", "primary ck-continuer", voulue);
         const s = etatDuJour();
         const suite = s.continuer;
         const bouton = document.createElement("button");
@@ -5057,6 +5076,31 @@
         else if (suite.type === "etoile") ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
         bouton.append(document.createTextNode("Continuer"), ...(petit.textContent ? [petit] : []));
         bouton.addEventListener("click", continuerSeance);
+        return bouton;
+      }
+      // L'étoile choisie avant les calculs du jour, si elle se joue encore
+      // (ni gagnée ni fermée entre-temps, la séance encore ouverte).
+      function etoileVoulueAJouer() {
+        const v = state.etoileVoulue;
+        if (!v || MODE_PROF || !PARCOURS.seanceOuverte(parcours, jourCourant())) return null;
+        const e = etatEtoile(v.module, v.niveau);
+        return e && e.etat !== "gagnee" && e.etat !== "fermee" ? Object.assign({etage: e.etage}, v) : null;
+      }
+      // « Continuer — Tu voulais : … » : la carte, son panneau ouvert.
+      function boutonVersVoulue(texte, classe, voulue) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = classe;
+        const petit = document.createElement("small");
+        ecrireAvecFractions(petit, `Tu voulais : ${nomCompetence(voulue.module, voulue.niveau)}`);
+        bouton.append(document.createTextNode(soude(texte)), petit);
+        bouton.addEventListener("click", () => {
+          state.etoileVoulue = null;
+          if (verserTempsActif()) sauverParcours();
+          state.origine = "intro";
+          state.panneauVoulu = true;
+          ouvrirEtoileSurLaCarte(voulue);
+        });
         return bouton;
       }
       function suiteDeSeance() {
@@ -5320,6 +5364,7 @@
       }
 
       function lancerSerie(id, n, genre, origine, {sansOutil = false} = {}) {
+        state.etoileVoulue = null;
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve) return;
         // Lot « réparations de l'audit » (planche RA-3, choix de Gwenaël du
@@ -5368,6 +5413,7 @@
       // le sens change au « Je tente » suivant. Les calculs arrivent mélangés.
       const essaisDeTentative = new Map();
       function lancerTentative(id, n) {
+        state.etoileVoulue = null;
         const cle = cleDe(id, n);
         const memoire = essaisDeTentative.get(cle) || {essai: 0, base: nouvelleGraine() % 1000003};
         essaisDeTentative.set(cle, {essai: memoire.essai + 1, base: memoire.base});
@@ -7295,7 +7341,9 @@
       function basDeLaPause() {
         const suite = suiteSansPaquet();
         const bas = [];
-        if (suite.type === "etoile") {
+        const voulue = etoileVoulueAJouer();
+        if (voulue) bas.push(boutonVersVoulue("Continuer mon parcours", "ck-encore-jour ck-continuer-parcours", voulue));
+        else if (suite.type === "etoile") {
           const bouton = document.createElement("button");
           bouton.type = "button";
           bouton.className = "ck-encore-jour ck-continuer-parcours";
