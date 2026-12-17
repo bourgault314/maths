@@ -141,25 +141,316 @@ function fixedFrame(){
     <circle cx="78" cy="80" r="2.5" fill="#3b2a17"/><path d="M78 82v4" stroke="#3b2a17" stroke-width="2" stroke-linecap="round"/>
   </g>`;
 }
-function canneSVG(x,y,i){
-  /* Dans les champs de canne, les obstacles SONT des cannes (remarque de
-     Gwenael : « les cannes bloquent les rayons du soleil ») — carreau de cannes, tiges
-     vertes et or, nœuds sombres, feuilles en panache. Variantes par case. */
-  const px=x*CS,py=y*CS,v=(x*5+y*11+i)%3;
-  const tiges=[
-    [[22,-4],[38,2],[54,-6],[70,3],[84,-2]],
-    [[18,3],[34,-5],[50,2],[66,-3],[82,4]],
-    [[26,-2],[42,4],[58,-4],[74,1],[86,-5]]][v];
-  let s=`<g transform="translate(${px},${py})">`;
-  tiges.forEach(([tx,lean],k)=>{
-    const col=k%2?'#7fb648':'#b89a4a', fonce=k%2?'#4e8a34':'#8a6b2e';
-    s+=`<line x1="${tx}" y1="96" x2="${tx+lean}" y2="14" stroke="${fonce}" stroke-width="9" stroke-linecap="round"/>`;
-    s+=`<line x1="${tx}" y1="96" x2="${tx+lean}" y2="14" stroke="${col}" stroke-width="5.5" stroke-linecap="round"/>`;
-    for(let n=1;n<4;n++){const yy=96-n*22,xx=tx+lean*(96-yy)/82;
-      s+=`<line x1="${xx-4}" y1="${yy}" x2="${xx+4}" y2="${yy}" stroke="#5d4326" stroke-width="3"/>`;}
-    s+=`<path d="M${tx+lean} 14 q-10 -8 -18 -6 M${tx+lean} 14 q8 -10 17 -8" fill="none" stroke="#4e8a34" stroke-width="3.4" stroke-linecap="round"/>`;
+/* ===================== DÉCORS PAR MONDE (lot « décors », 17/12/2026) =====================
+   Direction de Gwenael après l'audit visuel : SVG illustré et animé, pas de 3D.
+   Chaque monde a son FOND (teinte sombre et désaturée du lieu : les sept couleurs
+   de rayons y gardent leur contraste) et ses OBSTACLES dessinés. Les cases
+   bloquantes sont exactement celles d'avant : seule la peau change, et elle doit
+   se lire tout de suite « on ne passe pas » — silhouette pleine, contour sombre,
+   qui occupe la case.
+   Signature commune des peaux : (x, y, i, o) où `o` (facultatif) porte
+   `roc` (Set des cases « x,y » bloquantes, pour les murs qui se raccordent),
+   `cols`, `rows`, et `anim` (vrai si CETTE pièce de décor a le droit de bouger —
+   c'est redraw() qui tient le budget). Sans `o` (icônes de l'atelier), la peau est
+   dessinée seule et immobile.
+   ANIMATIONS : uniquement `transform` et `opacity`, cycles de 3 s ou plus,
+   décalés ; au plus 25 éléments animés sur un plateau (fond + obstacles + fruits) ;
+   coupées par prefers-reduced-motion, par le réglage du jeu (clé `soley-reglages`,
+   jamais dans `soley-save-v5`) et mises en pause pendant un cours ou un Coup de
+   pouce (soley.css). Rien de ce qui se LIT ne bouge. */
+const ANIM_PLAFOND=25;
+/* Réglage « Animations » du jeu : une clé À PART, `soley-reglages`, jamais dans
+   `soley-save-v5` (la progression ne mélange pas les préférences). Absent ou
+   illisible : animations actives — prefers-reduced-motion les coupe de toute
+   façon (soley.css). Le réglage pose la classe `sans-anim` sur <html>. */
+const CLE_REGLAGES='soley-reglages';
+function lireReglages(){
+  try{const r=JSON.parse(localStorage.getItem(CLE_REGLAGES)||'{}');return r&&typeof r==='object'?r:{};}catch(e){return {};}
+}
+function animationsActives(){return lireReglages().animations!==false;}
+function reglerAnimations(oui){
+  const r=lireReglages();r.animations=!!oui;
+  try{localStorage.setItem(CLE_REGLAGES,JSON.stringify(r));}catch(e){}
+  document.documentElement.classList.toggle('sans-anim',!oui);
+}
+/* (garde : les tests node évaluent ce fichier sans DOM) */
+if(typeof document!=='undefined'){
+  document.documentElement.classList.toggle('sans-anim',!animationsActives());
+  /* onglet caché : on fige le décor (et la batterie ne paie pas des images invisibles) */
+  document.addEventListener('visibilitychange',()=>{
+    document.documentElement.classList.toggle('onglet-cache',document.hidden);});
+}
+/* Une classe d'animation, avec une durée et un retard propres à la pièce : sans
+   eux, tout le champ battrait en mesure (effet métronome). */
+function animAttr(on,nom,k,dur){
+  if(!on)return '';
+  const d=(dur*(1+((k*37)%30)/100)).toFixed(2), r=(-((k*1.37)%dur)).toFixed(2);
+  return ` class="anim ${nom}" style="animation-duration:${d}s;animation-delay:${r}s"`;
+}
+/* Pivot d'une rotation : les animations tournent autour du centre de leur boîte
+   (`transform-box:fill-box`). Un carré invisible centré sur le pivot force ce
+   centre là où on le veut — le pied d'une canne, le haut du stipe d'une fougère. */
+const pivotSVG=(cx,cy,r)=>`<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" fill="none"/>`;
+
+/* ---------- les fonds ----------
+   Toujours sombres (luminance < 20 %) et peu saturés. Ce qui bouge dans le fond
+   est très léger (opacité 8 à 18 %) et lent. */
+const FONDS={
+  lagon:'#0c3243', canne:'#2a2215', pitons:'#212536', foret:'#13281b', volcan:'#1f1213',
+  soleils:'#1c1b38', marche:'#251b18', tunnels:'#131118', mafate:'#16241f'};
+function fondSVG(w,W,H,anim){
+  /* le décor du fond déborde exprès (reflets, nuages qui entrent et sortent) : il
+     vit dans un <svg> imbriqué, qui le coupe net au bord du plateau — sinon il
+     se verrait dans les marges du plateau en paysage, et autour de celui de l'atelier */
+  const fond=`<rect width="${W}" height="${H}" fill="${FONDS[w]||'#16223f'}"/>`;
+  let s='';
+  /* banc de nuage : posé au repos (animations coupées, il reste visible), il
+     traverse tout le plateau de gauche à droite quand le décor vit */
+  const nuage=(k,y,dur)=>{const T=Math.round(W*0.3*(k+1));
+    return `<g transform="translate(${T},0)"><g${animAttr(anim,'a-nuage',k,dur).replace('style="',`style="--de:${-T}px;--a:${W-T+420}px;`)}>`+
+    `<g fill="#ffffff" opacity=".12"><ellipse cx="-160" cy="${y}" rx="150" ry="26"/><ellipse cx="-60" cy="${y+16}" rx="110" ry="20"/><ellipse cx="-250" cy="${y+12}" rx="80" ry="15"/></g></g></g>`;};
+  if(w==='lagon'){
+    /* reflets du soleil sur le fond de sable : des lignes ondulées qui glissent */
+    let r='';
+    for(let x=-280;x<W+280;x+=140)
+      r+=`<path d="M${x} -320 ${Array.from({length:Math.ceil((H+640)/160)},()=> 'q22 40 0 80 t0 80').join(' ')}"/>`;
+    s+=`<g${animAttr(anim,'a-reflets',0,14)}><g fill="none" stroke="#9ff2ff" stroke-width="3" opacity=".13">${r}</g></g>`;
+    if(anim)[[.82,.95],[.18,.9]].forEach(([a,b],k)=>{
+      s+=`<circle${animAttr(true,'a-bulle',k,6)} cx="${a*W}" cy="${b*H}" r="${5-k}" fill="none" stroke="#bff6ff" stroke-width="2.4"/>`;});
+  }else if(w==='canne'){
+    /* sillons de terre labourée */
+    for(let y=72;y<H;y+=100)s+=`<rect x="0" y="${y-9}" width="${W}" height="18" fill="#342a19"/><line x1="0" y1="${y+9}" x2="${W}" y2="${y+9}" stroke="#211a0f" stroke-width="3"/>`;
+  }else if(w==='pitons'||w==='mafate'){
+    /* au loin, la crête des remparts ; et un banc de nuage qui traverse */
+    const c=w==='pitons'?'#2a2f44':'#1c2f27';
+    s+=`<path d="M0 ${H} L0 ${H*0.78} L${W*0.12} ${H*0.66} L${W*0.2} ${H*0.74} L${W*0.34} ${H*0.58} L${W*0.46} ${H*0.72} L${W*0.6} ${H*0.6} L${W*0.74} ${H*0.7} L${W*0.86} ${H*0.56} L${W} ${H*0.68} L${W} ${H}Z" fill="${c}"/>`;
+    s+=nuage(0,H*0.22,48)+nuage(1,H*0.62,64);
+  }else if(w==='foret'){
+    /* taches de lumière filtrée par la canopée */
+    s+=`<g${animAttr(anim,'a-taches',0,11)}><g fill="#9be08a" opacity=".07">${[[.15,.2],[.55,.15],[.8,.55],[.35,.7],[.65,.9]].map(([a,b],k)=>`<ellipse cx="${a*W}" cy="${b*H}" rx="${70+k*9}" ry="${44+k*5}"/>`).join('')}</g></g>`;
+  }else if(w==='volcan'){
+    /* lueur de la coulée au bas du plateau, qui respire */
+    s+=`<defs><linearGradient id="lueurvolcan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d1f" stop-opacity="0"/><stop offset="1" stop-color="#ff4d1f" stop-opacity=".34"/></linearGradient></defs>`;
+    s+=`<rect${animAttr(anim,'a-lueur',0,6)} y="${H-170}" width="${W}" height="170" fill="url(#lueurvolcan)"/>`;
+  }else if(w==='soleils'){
+    /* le ciel du soir : quelques étoiles fixes */
+    let e='';
+    for(let k=0;k<18;k++){const a=(k*0.618)%1,b=(k*0.37+0.11)%1;e+=`<circle cx="${(a*W).toFixed(0)}" cy="${(b*H).toFixed(0)}" r="${k%3?2:3}"/>`;}
+    s+=`<g fill="#fff3c4" opacity=".22">${e}</g>`;
+  }else if(w==='marche'){
+    /* l'ombre rayée des bâches du marché forain */
+    for(let x=0;x<W;x+=100)s+=`<rect x="${x}" y="0" width="50" height="${H}" fill="#ffd9a0" opacity=".035"/>`;
+  }else if(w==='tunnels'){
+    let g='';for(let k=0;k<Math.round(W*H/9000);k++){const a=(k*0.618)%1,b=(k*0.414+0.2)%1;g+=`<circle cx="${(a*W).toFixed(0)}" cy="${(b*H).toFixed(0)}" r="${2+k%3}"/>`;}
+    s+=`<g fill="#2a2530">${g}</g>`;
+  }
+  return fond+(s?`<svg class="fond-decor" width="${W}" height="${H}" overflow="hidden">${s}</svg>`:'');
+}
+
+/* ---------- LAGON : corail branchu corne-de-cerf sur sa patate ----------
+   Remplace les patates-galets (« la forme des coraux », Gwenael). Un massif de
+   corail cerveau doré au pied — c'est lui qui donne l'assise pleine —, et les
+   branches roses qui en partent, bouts clairs. Les branches ondulent comme dans
+   le courant. */
+const BRANCHES_CORAIL=[
+  'M50 76 L47 56 L28 40 L22 12 M47 56 L58 34 L54 6 M58 34 L76 22 L84 6 M28 40 L8 32 M47 56 L72 52 L92 38 M22 12 L12 4 M76 22 L92 18',
+  'M50 76 L53 54 L36 36 L38 6 M36 36 L16 24 L10 6 M53 54 L70 34 L68 8 M70 34 L90 24 M53 54 L26 56 L8 46 M38 6 L48 4',
+  'M50 76 L50 52 L32 32 L30 6 M50 52 L68 32 L70 6 M32 32 L10 20 M68 32 L90 20 M50 52 L18 50 L8 40 M50 52 L82 50 L92 40 M50 52 L50 14'];
+function corailSVG(x,y,i,o={}){
+  const v=(x*7+y*13+i)%3, br=BRANCHES_CORAIL[v];
+  const bouts=br.match(/L(\d+) (\d+)(?= M|$)/g).map(t=>t.slice(1).split(' '));
+  return `<g transform="translate(${x*CS},${y*CS})">
+    <ellipse cx="50" cy="92" rx="46" ry="8" fill="#e9d9a6" opacity=".3"/>
+    <g${animAttr(o.anim,'a-ondule',i,4.6)}>${pivotSVG(50,84,80)}
+      <path d="${br}" fill="none" stroke="#4e1a29" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${br}" fill="none" stroke="#ff7f73" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${br}" fill="none" stroke="#ffb3a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7" transform="translate(-1.5,-1.5)"/>
+      <g fill="#ffe2d8">${bouts.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="4.4"/>`).join('')}</g></g>
+    <path d="M4 95 C0 68 24 56 50 58 C76 56 100 68 96 95 Z" fill="#d6a446" stroke="#4e3216" stroke-width="3.6" stroke-linejoin="round"/>
+    <g fill="none" stroke="#8a5f22" stroke-width="3" stroke-linecap="round">
+      <path d="M14 86 q6 -8 12 0 t12 0 t12 0 t12 0 t12 0 t10 0"/><path d="M20 74 q6 -7 12 0 t12 0 t12 0 t12 0 t10 0"/></g>
+  </g>`;
+}
+
+/* ---------- CANNE : une touffe, pas une palissade ----------
+   Ce qui dit « canne » (et pas bambou) : les tiges partent d'un MÊME pied, à
+   nœuds, avec de longues feuilles-rubans qui retombent ; et, de mai à juillet,
+   la FLÈCHE argentée de la floraison au-dessus du champ. La touffe ondule depuis
+   le pied, le vent dans le champ. */
+function canneSVG(x,y,i,o={}){
+  const v=(x*5+y*11+i)%3;
+  const tiges=[[[44,30,22],[49,47,12],[53,64,16],[57,76,28]],
+               [[44,26,26],[48,40,14],[52,58,10],[57,74,22]],
+               [[43,28,18],[48,44,16],[53,62,12],[57,76,26]]][v];
+  const cols=['#c9a54a','#8cc04f','#b8a048','#a7cf5c'];
+  let t='';
+  tiges.forEach(([bx,tx,ty],k)=>{
+    const c=cols[(k+v)%4];
+    t+=`<path d="M${bx} 94 L${tx} ${ty}" stroke="#3b2a10" stroke-width="10" stroke-linecap="round"/>`+
+       `<path d="M${bx} 94 L${tx} ${ty}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    for(const f of [0.28,0.52,0.74]){const xx=bx+(tx-bx)*f,yy=94+(ty-94)*f;
+      t+=`<path d="M${(xx-4.5).toFixed(1)} ${yy.toFixed(1)} h9" stroke="#3b2a10" stroke-width="3" stroke-linecap="round"/>`;}
   });
-  return s+`</g>`;
+  /* feuilles-rubans : elles partent du haut des tiges ET des nœuds, longues,
+     inégales, et retombent — c'est le désordre qui fait la canne (un éventail
+     régulier fait un palmier) */
+  let f='';
+  tiges.forEach(([bx,tx,ty],k)=>{
+    const g=k<2?-1:1, L=1+((k+v)%3)*0.18;
+    const xm=bx+(tx-bx)*0.5, ym=94+(ty-94)*0.5;
+    const d=`M${tx} ${ty+4} C${tx+g*14*L} ${ty-10} ${tx+g*30*L} ${ty-2} ${tx+g*34*L} ${ty+30*L} `+
+            `M${tx} ${ty+4} C${tx-g*8} ${ty-8} ${tx-g*18} ${ty-4} ${tx-g*22*L} ${ty+14} `+
+            `M${xm} ${ym} C${xm+g*12} ${ym-14} ${xm+g*26} ${ym-8} ${xm+g*30} ${ym+20}`;
+    f+=`<path d="${d}" fill="none" stroke="#21451a" stroke-width="6.4" stroke-linecap="round"/>`+
+       `<path d="${d}" fill="none" stroke="${(k+v)%2?'#7cbf4e':'#5f9e3c'}" stroke-width="3.2" stroke-linecap="round"/>`;
+  });
+  /* la flèche (fleur, mai-juillet) : une hampe nue et une plume soyeuse argentée,
+     un peu penchée, sur une touffe sur quatre */
+  const fl=i%4===0?(()=>{const[,tx,ty]=tiges[1];
+    const p=`M${tx+2} -8 C${tx+9} -2 ${tx+8} 10 ${tx+3} 22 C${tx-3} 12 ${tx-4} 0 ${tx+2} -8Z`;
+    return `<path d="M${tx} ${ty} L${tx+3} 20" stroke="#3b2a10" stroke-width="4.4"/><path d="M${tx} ${ty} L${tx+3} 20" stroke="#cfc6a6" stroke-width="2.2"/>`+
+      `<path d="${p}" fill="#ece4f2" stroke="#4a4058" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<path d="M${tx+2} -4 L${tx+3} 18 M${tx+2} 2 l-3 5 M${tx+2} 2 l3 5 M${tx+3} 9 l-3 5 M${tx+3} 9 l3 5" fill="none" stroke="#b9aec6" stroke-width="1.6" stroke-linecap="round"/>`;})():'';
+  return `<g transform="translate(${x*CS},${y*CS})">
+    <ellipse cx="50" cy="94" rx="30" ry="6" fill="#120d06" opacity=".55"/>
+    <g${animAttr(o.anim,'a-ondule',i,4.2)}>${pivotSVG(50,94,92)}<g${v===1?' transform="translate(100,0) scale(-1,1)"':''}>${t}${f}${fl}</g></g>
+    <path d="M34 96 C38 86 62 86 66 96Z" fill="#4a3618" stroke="#21180a" stroke-width="2.4"/></g>`;
+}
+
+/* ---------- PITONS : aiguilles de roche à facettes, mousse au pied ---------- */
+const AIGUILLES=[
+  {c:'M8 94 L26 34 L38 56 L54 6 L70 48 L80 34 L92 94Z', o:'M54 6 L70 48 L64 94 L50 94Z M26 34 L38 56 L32 94 L24 94Z', a:'M54 6 L50 94 M26 34 L30 94'},
+  {c:'M8 94 L20 50 L32 62 L46 12 L60 44 L74 20 L92 94Z', o:'M46 12 L60 44 L54 94 L44 94Z M74 20 L92 94 L78 94 L70 60Z', a:'M46 12 L44 94 M74 20 L70 60 L76 94'},
+  {c:'M8 94 L30 18 L44 52 L58 26 L74 58 L92 94Z', o:'M30 18 L44 52 L40 94 L30 94Z M58 26 L74 58 L70 94 L58 94Z', a:'M30 18 L28 94 M58 26 L56 94'}];
+function pitonSVG(x,y,i){
+  const a=AIGUILLES[(x*7+y*13+i)%3];
+  return `<g transform="translate(${x*CS},${y*CS})"><ellipse cx="50" cy="94" rx="42" ry="6" fill="#000" opacity=".35"/>
+    <path d="${a.c}" fill="#7b8198" stroke="#1d1f2b" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="${a.o}" fill="#4d5266"/><path d="${a.a}" fill="none" stroke="#3b3f50" stroke-width="2.4"/>
+    <path d="M8 94 C14 82 26 82 32 94Z M60 94 C66 80 82 80 90 94Z M38 94 C42 88 50 88 52 94Z" fill="#4f8a3d" stroke="#1d3a17" stroke-width="2"/>
+    <path d="${a.c}" fill="none" stroke="#1d1f2b" stroke-width="3.4" stroke-linejoin="round"/></g>`;
+}
+
+/* ---------- VOLCAN : basalte à facettes, fissures de lave qui pulsent ----------
+   Le monde qui supporte le plus de mouvement : la lave respire, et une braise
+   s'envole d'une pierre sur trois. */
+const BASALTES=[
+  {c:'M10 86 L16 40 L40 16 L70 20 L90 46 L88 84 L58 94 L28 94Z', f:'M16 40 L40 16 L48 44 L30 60Z M70 20 L90 46 L64 54Z', l:'M30 60 L48 44 L64 54 L74 76 M48 44 L44 70 L54 90'},
+  {c:'M12 90 L12 50 L30 24 L58 14 L84 30 L92 62 L80 92 L40 96Z', f:'M30 24 L58 14 L54 40 L34 46Z M84 30 L92 62 L70 52Z', l:'M20 62 L34 46 L54 40 L70 52 L68 80 M54 40 L50 66 L36 82'},
+  {c:'M8 82 L22 34 L50 18 L78 26 L92 56 L84 88 L46 96 L18 94Z', f:'M22 34 L50 18 L52 46 L30 54Z M78 26 L92 56 L72 58Z', l:'M30 54 L52 46 L72 58 L62 82 M52 46 L48 72 M30 54 L26 76'}];
+function basalteSVG(x,y,i,o={}){
+  const b=BASALTES[(x*7+y*13+i)%3];
+  const braise=o.anim&&i%3===0;
+  return `<g transform="translate(${x*CS},${y*CS})"><ellipse cx="50" cy="92" rx="42" ry="7" fill="#ff5a1f" opacity=".2"/>
+    <path d="${b.c}" fill="#2f2a2f" stroke="#0e0b0e" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="${b.f}" fill="#4a434b"/>
+    <g${animAttr(o.anim,'a-lave',i,3.2)}>
+      <path d="${b.l}" fill="none" stroke="#ff5f1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${b.l}" fill="none" stroke="#ffd36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+    ${braise?`<circle${animAttr(true,'a-braise',i,3.8)} cx="${40+(i*7)%24}" cy="24" r="3.4" fill="#ffb347"/>`:''}</g>`;
+}
+
+/* ---------- SOLEILS : des nuages d'orage, qui cachent le soleil ----------
+   Le monde « du ciel » : ce qui arrête la lumière, c'est le nuage. Gris lourd,
+   base sombre — rien à voir avec les rayons colorés. Il flotte à peine. */
+const NUAGES=[
+  [[28,58,19],[54,44,26],[78,58,17]],
+  [[26,56,17],[48,46,22],[72,50,22]],
+  [[30,54,22],[58,46,24],[80,62,14]]];
+function nuageSVG(x,y,i,o={}){
+  const n=NUAGES[(x*7+y*13+i)%3];
+  /* la silhouette du nuage dessiné : des bosses rondes sur une base plate — un
+     contour sombre posé dessous (trait large), puis les aplats par-dessus, pour
+     qu'il n'y ait qu'UN contour autour de l'ensemble */
+  const forme=(attr,dr)=>n.map(([a,b,r])=>`<circle cx="${a}" cy="${b}" r="${r+dr}"${attr}/>`).join('')+
+    `<rect x="${8-dr}" y="${56-dr}" width="${86+2*dr}" height="${26+2*dr}" rx="${13+dr}"${attr}/>`;
+  const[,[bx,by,br]]=n;
+  return `<g transform="translate(${x*CS},${y*CS})"><ellipse cx="50" cy="94" rx="38" ry="4.5" fill="#000" opacity=".3"/>
+    <g${animAttr(o.anim,'a-flotte',i,5.4)}>
+      ${forme(' fill="#24213d"',3.6)}${forme(' fill="#a6a2c6"',0)}
+      <path d="M8 72 Q50 64 94 72 V74 Q94 82 82 82 H20 Q8 82 8 74Z" fill="#76729c"/>
+      <path d="M${bx-br*0.62} ${by-br*0.32} A${br*0.72} ${br*0.72} 0 0 1 ${bx+br*0.2} ${by-br*0.7}" fill="none" stroke="#e4e1f4" stroke-width="5" stroke-linecap="round"/>
+    </g></g>`;
+}
+
+/* ---------- MARCHÉ : le marché forain ----------
+   Une caisse en bois à chaque fois (c'est elle qui bloque), et dessus : des
+   fruits péi, un sac de goni (toile de jute), ou une soubik (panier tressé). */
+function marcheSVG(x,y,i){
+  const v=(x*7+y*13+i)%3;
+  const caisse=`<rect x="12" y="52" width="76" height="42" rx="3" fill="#b07a42" stroke="#3a1d12" stroke-width="3.4"/>
+    <path d="M12 66 H88 M12 80 H88" stroke="#7a4f26" stroke-width="3"/><path d="M22 54 V92 M78 54 V92" stroke="#7a4f26" stroke-width="4"/>`;
+  const dessus=[
+    /* fruits : mangues et letchis en tas */
+    `<g stroke="#3a1d12" stroke-width="2.6"><circle cx="30" cy="46" r="10" fill="#ffc43a"/><circle cx="50" cy="42" r="11" fill="#8fc94a"/><circle cx="70" cy="46" r="10" fill="#ef5a35"/>
+     <circle cx="40" cy="32" r="8" fill="#e0344a"/><circle cx="60" cy="31" r="8" fill="#e0344a"/><circle cx="50" cy="22" r="7" fill="#ffc43a"/></g>`,
+    /* sac de goni, ficelé */
+    `<path d="M20 54 C12 38 22 26 40 22 C36 18 34 12 38 8 L44 14 L50 6 L56 14 L62 8 C66 12 64 18 60 22 C78 26 88 38 80 54Z" fill="#c9a46a" stroke="#3a1d12" stroke-width="3.2" stroke-linejoin="round"/>
+     <path d="M39 22 H61" stroke="#6b4a24" stroke-width="4" stroke-linecap="round"/><path d="M28 34 L72 34 M24 44 L76 44" stroke="#9c7a44" stroke-width="2.2" stroke-dasharray="4 3"/>
+     <path d="M44 28 C46 36 46 44 42 52" fill="none" stroke="#a8864e" stroke-width="2"/>`,
+    /* soubik tressée, avec des bananes */
+    `<path d="M26 24 Q50 0 74 24" fill="none" stroke="#3a1d12" stroke-width="7"/><path d="M26 24 Q50 0 74 24" fill="none" stroke="#d9b26a" stroke-width="3.4"/>
+     <path d="M36 26 C40 14 58 14 64 24" fill="none" stroke="#3a1d12" stroke-width="8" stroke-linecap="round"/><path d="M36 26 C40 14 58 14 64 24" fill="none" stroke="#ffd84a" stroke-width="4.4" stroke-linecap="round"/>
+     <path d="M18 26 H82 L76 54 H24Z" fill="#d9b26a" stroke="#3a1d12" stroke-width="3.2" stroke-linejoin="round"/>
+     <path d="M22 35 H79 M24 45 H77 M32 26 L36 54 M46 26 L48 54 M60 26 L60 54 M72 26 L68 54" stroke="#9c7434" stroke-width="2.2"/>`][v];
+  return `<g transform="translate(${x*CS},${y*CS})"><ellipse cx="50" cy="95" rx="44" ry="5" fill="#000" opacity=".35"/><g transform="translate(50,95) scale(1.15) translate(-50,-95)">${caisse}${dessus}</g></g>`;
+}
+
+/* ---------- MURS QUI SE RACCORDENT (tunnels, Mafate) ----------
+   À 50 % de densité, soixante galets identiques faisaient un papier peint (et
+   leurs deux traits, des « visages tristes »). Chaque case bloquante regarde ses
+   quatre voisines : côté voisin bloquant (ou bord du plateau), le mur va jusqu'au
+   bord de la case et se soude ; côté libre, il s'arrête un peu avant, avec un coin
+   arrondi si deux côtés libres se rencontrent. On lit alors des COULOIRS. */
+function contourMur(x,y,o){
+  const roc=o&&o.roc, bloque=(a,b)=>!roc||a<0||b<0||a>=(o.cols||1e9)||b>=(o.rows||1e9)||roc.has(a+','+b);
+  const n=roc?bloque(x,y-1):false, e=roc?bloque(x+1,y):false, s=roc?bloque(x,y+1):false, w=roc?bloque(x-1,y):false;
+  const m=7, l=w?0:m, r=e?100:100-m, t=n?0:m, b=s?100:100-m, R=16;
+  const rNO=(!n&&!w)?R:0, rNE=(!n&&!e)?R:0, rSE=(!s&&!e)?R:0, rSO=(!s&&!w)?R:0;
+  const d=`M${l+rNO} ${t} H${r-rNE} ${rNE?`Q${r} ${t} ${r} ${t+rNE}`:''} V${b-rSE} ${rSE?`Q${r} ${b} ${r-rSE} ${b}`:''} H${l+rSO} ${rSO?`Q${l} ${b} ${l} ${b-rSO}`:''} V${t+rNO} ${rNO?`Q${l} ${t} ${l+rNO} ${t}`:''}Z`;
+  /* le contour sombre ne passe QUE sur les côtés libres : entre deux cases de
+     mur, aucun trait — c'est ce qui les soude */
+  let bord='';
+  if(!n)bord+=`M${l+rNO} ${t} H${r-rNE} `;
+  if(rNE)bord+=`M${r-rNE} ${t} Q${r} ${t} ${r} ${t+rNE} `;
+  if(!e)bord+=`M${r} ${t+rNE} V${b-rSE} `;
+  if(rSE)bord+=`M${r} ${b-rSE} Q${r} ${b} ${r-rSE} ${b} `;
+  if(!s)bord+=`M${r-rSE} ${b} H${l+rSO} `;
+  if(rSO)bord+=`M${l+rSO} ${b} Q${l} ${b} ${l} ${b-rSO} `;
+  if(!w)bord+=`M${l} ${b-rSO} V${t+rNO} `;
+  if(rNO)bord+=`M${l} ${t+rNO} Q${l} ${t} ${l+rNO} ${t} `;
+  return {d,bord,n,e,s,w,l,r,t,b};
+}
+/* TUNNELS : des tunnels de lave — la roche de la galerie, en masse continue. */
+function tunnelSVG(x,y,i,o){
+  const c=contourMur(x,y,o), v=(x*7+y*13+i)%4;
+  const fissures=['M24 30 L40 36 L46 52','M60 22 L66 40 L82 46','M30 64 L50 70 L58 84','M70 60 L62 76 L74 88'];
+  let s=`<path d="${c.d}" fill="#3a3341"/>`;
+  s+=`<path d="${fissures[v]} M${fissures[(v+2)%4].slice(1)}" fill="none" stroke="#28222e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s+=`<g fill="#4a4252"><circle cx="${20+v*17}" cy="${18+((v*29)%60)}" r="5"/><circle cx="${80-v*13}" cy="${70-v*9}" r="4"/></g>`;
+  /* lumière du haut : arête claire sur les côtés libres du haut, ombre en bas */
+  if(!c.n)s+=`<path d="M${c.l+(c.w?0:14)} ${c.t+2} H${c.r-(c.e?0:14)}" stroke="#625870" stroke-width="5" stroke-linecap="round"/>`;
+  if(!c.s)s+=`<path d="M${c.l+(c.w?0:14)} ${c.b-2} H${c.r-(c.e?0:14)}" stroke="#221d28" stroke-width="5" stroke-linecap="round"/>`;
+  if(c.bord)s+=`<path d="${c.bord}" fill="none" stroke="#0c0a10" stroke-width="3" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x*CS},${y*CS})">${s}</g>`;
+}
+/* MAFATE : les remparts du cirque — falaise couverte de végétation, crête verte. */
+function rempartSVG(x,y,i,o){
+  const c=contourMur(x,y,o), v=(x*7+y*13+i)%3;
+  let s=`<path d="${c.d}" fill="#4e4a3c"/>`;
+  /* stries verticales de la falaise */
+  const xs=[[22,46,70],[30,54,78],[18,40,64]][v];
+  s+=xs.map((a,k)=>`<path d="M${a} ${c.t+10} L${a+3} ${c.b-8}" stroke="#3a3729" stroke-width="3" stroke-linecap="round"/>`).join('');
+  /* végétation accrochée à la paroi */
+  s+=`<g fill="#3f7a3a">${[[30,58,9],[66,44,8],[50,78,7]].map(([a,b,r],k)=>((k+v)%3)?`<circle cx="${a}" cy="${b}" r="${r}"/><circle cx="${a+7}" cy="${b+3}" r="${r-2}"/>`:'').join('')}</g>`;
+  /* crête : le haut du rempart, couvert de forêt */
+  if(!c.n){
+    const L=c.l,R=c.r,T=c.t;
+    s+=`<path d="M${L} ${T+20} ${Array.from({length:6},(_,k)=>{const xx=L+(R-L)*(k+0.5)/6;return `Q${xx} ${T-6+((k+v)%2)*4} ${(L+(R-L)*(k+1)/6).toFixed(1)} ${T+12+((k*3+v)%3)*3}`;}).join(' ')} V${T+24} H${L}Z" fill="#4f9a45" stroke="#1d3a17" stroke-width="2.4" stroke-linejoin="round"/>`;
+  }
+  if(!c.s)s+=`<path d="M${c.l+(c.w?0:14)} ${c.b-2} H${c.r-(c.e?0:14)}" stroke="#2a281f" stroke-width="5" stroke-linecap="round"/>`;
+  if(c.bord)s+=`<path d="${c.bord}" fill="none" stroke="#14130d" stroke-width="3" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x*CS},${y*CS})">${s}</g>`;
 }
 const ROCHES=[
   `M18 78 Q8 52 26 38 Q34 16 56 22 Q82 18 84 46 Q94 66 76 78 Q50 92 18 78 Z`,
@@ -171,28 +462,13 @@ function rockSVG(x,y,i){
     <path d="M32 44 L44 52 M52 40 L62 50" stroke="#57545f" stroke-width="4" stroke-linecap="round"/>
     <path d="M40 64 L52 68" stroke="#211f2a" stroke-width="4" stroke-linecap="round"/></g>`;
 }
-/* Patates de corail — les obstacles du LAGON (choix de Gwenael, 15/08 : « des
-   roches de basalte dans un lagon, non »). Même silhouette de galet que la roche,
-   donc la lecture du plateau ne change pas d'un pixel : seule la peau change —
-   sillons de corail cerveau et couleur vivante. Même principe que canneSVG pour
-   les champs de canne : re-peau des obstacles monde par monde (pilier Habiller). */
-function corailSVG(x,y,i){
-  const px=x*CS,py=y*CS,v=(x*7+y*13+i)%3;
-  const s=[[26,56,20],[24,44,22],[30,68,18]][v];
-  return `<g transform="translate(${px},${py})"><path d="${ROCHES[v]}" fill="#c98b6e" stroke="#8a5540" stroke-width="3"/>
-    <g stroke="#8a5540" stroke-width="3.4" fill="none" stroke-linecap="round">
-      <path d="M${s[0]} ${s[1]} q10 -10 20 0 t20 0"/>
-      <path d="M24 44 q11 -11 22 0 t22 0"/>
-      <path d="M30 68 q9 -9 18 0 t${s[2]} -1"/></g>
-    <g fill="#ffd9c2" opacity=".55"><circle cx="34" cy="36" r="3"/><circle cx="66" cy="62" r="2.6"/></g></g>`;
-}
 /* Fougères arborescentes — les obstacles de LA FORÊT (choix de Gwenael, 15/08 :
    « ce qui cache le soleil, ce serait des fougères »). Le fanjan des Hauts. Même
    silhouette de galet que la roche, donc la lecture du plateau ne change pas d'un
    pixel : seule la peau change — vert de sous-bois, et cinq frondes qui s'ouvrent
    en éventail depuis le pied. Même principe que corailSVG au lagon et canneSVG à
    la canne : re-peau des obstacles monde par monde (pilier Habiller). */
-function fougereSVG(x,y,i){
+function fougereSVG(x,y,i,o={}){
   const px=x*CS,py=y*CS,v=(x*7+y*13+i)%3;
   const cx=50+[0,3,-3][v], cy=52;
   /* le pied et le TRONC : c'est ce qui fait la fougère ARBORESCENTE et pas un
@@ -225,12 +501,18 @@ function fougereSVG(x,y,i){
       }
     }
   }
-  return `<g transform="translate(${px},${py})">${bas}${fol}${nerv}</g>`;
+  /* lot « décors » : la couronne « respire » (±1,6°) autour du haut du stipe —
+     le dessin, lui, est celui du 16/08, la référence. */
+  return `<g transform="translate(${px},${py})">${bas}<g${animAttr(o.anim,'a-respire',i,5.2)}>${pivotSVG(cx,cy,60)}${fol}${nerv}</g></g>`;
 }
 /* UNE SEULE table de peaux d'obstacles, où le jeu ET l'atelier puisent. Sans elle
    l'éditeur dérive en silence : il a dessiné les patates de corail du lagon en
-   basalte pendant tout un lot, faute d'avoir été mis à jour en même temps. */
-const obstacleSVG=w=>w==='canne'?canneSVG:w==='lagon'?corailSVG:w==='foret'?fougereSVG:rockSVG;
+   basalte pendant tout un lot, faute d'avoir été mis à jour en même temps.
+   Depuis le lot « décors » (17/12/2026), chaque monde a la sienne ; le galet de
+   basalte `rockSVG` ne reste qu'en repli pour un monde inconnu. */
+const PEAUX={lagon:corailSVG, canne:canneSVG, pitons:pitonSVG, foret:fougereSVG, volcan:basalteSVG,
+  soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG};
+const obstacleSVG=w=>PEAUX[w]||rockSVG;
 function gateSVG(g){
   const px=g.x*CS,py=g.y*CS;
   const gap=fwidth(g.max)+18;
@@ -334,8 +616,14 @@ const FRUITS={
     <ellipse cx="0" cy="8" rx="15" ry="19" fill="none" stroke="${CONTOUR}" stroke-width="3"/>
     <path d="M-9 -2 Q-9 -8 -4 -10" fill="none" stroke="#fff6c8" stroke-width="2.6" stroke-linecap="round"/>`
 };
-function fruitSVG(type,x,y,hit){
-  return `<g transform="translate(${x*CS+50},${y*CS+50})">${(FRUITS[type]||FRUITS.letchi)(hit)}</g>`;
+function fruitSVG(type,x,y,hit,k){
+  /* Lot « décors » : sur le plateau du jeu (et lui seul : `k` = rang du fruit),
+     le fruit se balance de ±4° depuis sa queue. Il vit dans la couche jeu, refaite
+     à chaque coup : le retard négatif calé sur l'horloge reprend le balancement là
+     où il en était, au lieu de le relancer à zéro à chaque pièce posée. */
+  if(k===undefined)return `<g transform="translate(${x*CS+50},${y*CS+50})">${(FRUITS[type]||FRUITS.letchi)(hit)}</g>`;
+  const dur=3.6+(k%3)*0.4, r=-(((performance.now()/1000)+k*1.3)%dur);
+  return `<g transform="translate(${x*CS+50},${y*CS+50})"><g class="anim a-fruit" style="animation-duration:${dur}s;animation-delay:${r.toFixed(2)}s">${pivotSVG(0,-34,72)}${(FRUITS[type]||FRUITS.letchi)(hit)}</g></g>`;
 }
 /* Badge du fruit à valeur (monde de la canne) : la fraction étagée qui dit quel
    rayon le cueille — seul un rayon de CETTE valeur le prend (même patron que le
@@ -564,11 +852,23 @@ function redraw(){
     let d=`<defs><radialGradient id="sungrad" cx="50%" cy="42%">
       <stop offset="0%" stop-color="#fff3c4"/><stop offset="55%" stop-color="#ffc94d"/><stop offset="100%" stop-color="#ff9d3c"/>
     </radialGradient></defs>`;
-    d+=`<rect width="${W}" height="${H}" fill="#16223f"/>`;
+    /* Lot « décors » : fond du monde, puis obstacles du monde. Budget : au plus
+       ANIM_PLAFOND éléments animés en tout (fond + obstacles + fruits), et au plus
+       un obstacle sur deux — les autres restent immobiles. Les tunnels n'animent
+       aucun mur (la maçonnerie reste fixe, audit). */
+    const fond=fondSVG(L.w,W,H,true);
+    d+=fond;
     for(let i=1;i<L.cols;i++)d+=`<line class="gridline" x1="${i*CS}" y1="0" x2="${i*CS}" y2="${H}"/>`;
     for(let j=1;j<L.rows;j++)d+=`<line class="gridline" x1="0" y1="${j*CS}" x2="${W}" y2="${j*CS}"/>`;
-    const obst=obstacleSVG(L.w);
-    L.rocks.forEach((r,i)=>{d+=obst(r[0],r[1],i);});
+    const obst=obstacleSVG(L.w), compte=t=>(t.match(/class="anim /g)||[]).length;
+    let budget=ANIM_PLAFOND-compte(fond)-L.fruits.length;
+    const o={roc:new Set(L.rocks.map(r=>r[0]+','+r[1])),cols:L.cols,rows:L.rows,anim:false};
+    L.rocks.forEach((r,i)=>{
+      let t='';
+      if(i%2===0&&budget>0){t=obst(r[0],r[1],i,{...o,anim:true});
+        if(compte(t)>budget)t='';else budget-=compte(t);}
+      d+=t||obst(r[0],r[1],i,o);
+    });
     (L.gates||[]).forEach(g=>{d+=gateSVG(g);});
     bd.innerHTML=`<g class="couche-decor">${d}</g>`;
     decor=bd.firstElementChild;
@@ -578,7 +878,7 @@ function redraw(){
   }
   let s='';
   const ftype=FRW[L.w]||'letchi';
-  L.fruits.forEach(f=>{s+=fruitSVG(ftype,f[0],f[1],sim.fruits.has(f[0]+','+f[1]));});
+  L.fruits.forEach((f,k)=>{s+=fruitSVG(ftype,f[0],f[1],sim.fruits.has(f[0]+','+f[1]),k);});
   sim.segs.forEach(sg=>{
     const x1=(sg.x1+0.5)*CS,y1=(sg.y1+0.5)*CS,x2=(sg.x2+0.5)*CS,y2=(sg.y2+0.5)*CS;
     if(Math.abs(x1-x2)<1&&Math.abs(y1-y2)<1)return;

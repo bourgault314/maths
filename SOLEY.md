@@ -185,6 +185,13 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    case qui demande 1/1 quand le soleil vaut 1 ne forcera JAMAIS la lentille, quel
    que soit le plateau.
 
+17. **Décors et mouvement (T17, depuis le 17/12/2026).** Sur les 73 plateaux : au plus
+   25 éléments `.anim`, keyframes en `transform`/`opacity` seulement, cycles ≥ 3 s, un
+   fond propre à chacun des neuf mondes ; le bouton « Animations : non » coupe tout,
+   écrit `soley-reglages` et laisse `soley-save-v5` identique à l'octet ; décor figé
+   pendant un cours ; rien ne bouge sous prefers-reduced-motion. Mesure de perf
+   (hors batterie) : CPU ×4 par CDP sur un niveau de tunnels et un de Mafate.
+
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
 ```
@@ -719,6 +726,34 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   **qui ne sont PAS dans ce lot**. Restent pour la suite : fonds et obstacles par
   monde, animations, `drop-shadow` des rayons de l'atelier (atelier.js) et des
   scènes de cours (engine.js), étiquettes des passes, pièces posées à 31 px.
+
+- **Lot « décors par monde et mouvement » : un fond et des obstacles par monde,
+  une ambiance qui bouge à peine** (17/12/2026, direction de Gwenael : SVG illustré
+  et animé, pas de 3D ; plan P2 de l'audit visuel). **Mêmes cases bloquantes, aucune
+  donnée ni règle touchée** : seule la peau change, et elle doit se lire « on ne
+  passe pas » (silhouette pleine, contour sombre). Table unique `PEAUX` (render.js),
+  où le jeu ET l'atelier puisent : lagon = corail branchu rose sur sa patate de
+  corail cerveau (le mot « patate de corail » des consignes reste vrai) ; canne =
+  touffe à pied commun, feuilles-rubans qui retombent, flèche argentée une touffe sur
+  quatre ; pitons = aiguilles à facettes, mousse au pied ; forêt = la fougère du
+  16/08 INCHANGÉE (sa couronne respire) ; volcan = basalte à facettes, fissures de
+  lave qui pulsent, braises ; soleils = nuages d'orage (monde du ciel) ; marché =
+  caisses, sacs de goni, soubiks ; **tunnels (tunnels de lave) et Mafate (remparts à
+  crête verte) = murs qui se RACCORDENT** (`contourMur` : chaque case regarde ses
+  quatre voisines — on lit des couloirs, plus de « visages tristes »). Fond propre à
+  chaque monde (`FONDS`/`fondSVG`, sombre et désaturé : les sept couleurs de rayons
+  gardent leur contraste), coupé net au bord du plateau (svg imbriqué). Le vocabulaire
+  suit la peau (atelier, `NOMOBST`) ; les consignes existantes restent vraies
+  (« roche » des tunnels, « remparts », « muraille »), aucune n'a été modifiée.
+  **Animations : uniquement `transform`/`opacity`, cycles ≥ 3 s, ≤ 25 éléments animés
+  par plateau** (budget tenu dans `redraw`, au plus un obstacle sur deux ; max mesuré
+  14), dans la couche décor ; les fruits se balancent (couche jeu, phase recalée sur
+  l'horloge pour ne pas « sauter » à chaque coup). Rien de ce qui se LIT ne bouge
+  (cases, fractions, passes, portes). **Coupées** par prefers-reduced-motion et par
+  le bouton « Animations : oui/non » de l'accueil (à côté de « D'où vient Solèy ? »),
+  mémorisé dans la clé À PART **`soley-reglages`** — jamais dans `soley-save-v5` ;
+  **figées pendant un cours ou un Coup de pouce** et onglet caché. Contrôle T17 de
+  la batterie (vu rouge quand on retire la règle CSS du réglage).
 
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
@@ -1672,4 +1707,12 @@ Trois choses à savoir avant d'y toucher :
   géométrie (barre à y = 63, chiffres à 38) et garde l'absence de filtre sur les
   rayons. Batteries test_soley.py (58 contrôles) et test_atelier.py tout vert ;
   captures avant/après (390×844 et 844×390) dans `soley-audit/lot-lisibilite/`.
+- 2026-12-17 : lot « décors par monde et mouvement » (branche `soley-decors`, empilée
+  sur `soley-lisibilite`) — voir §6. render.js, soley.css, ui.js (bouton, garde pour
+  l'atelier), soley.html (un bouton), atelier.js (fond + voisins des murs + noms),
+  test_soley.py (T17, 5 contrôles). Perf (Playwright, CPU ×4 via CDP, 390×844) : 60 i/s,
+  p95 16,7 ms sur « La galerie scellée », « La fourche », « Les verrous du cirque »,
+  « Le labyrinthe des remparts » ; fil principal 33-44 % avec ambiance contre 29-39 %
+  sans. node 18/18, tests-cibles 253/253, test_soley.py 63 contrôles et test_atelier.py
+  tout vert ; captures dans `soley-audit/lot-decors/`.
 - (à compléter à chaque session)

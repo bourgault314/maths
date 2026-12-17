@@ -591,6 +591,18 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&document.getElementById('aproposov').classList.contains('show'))document.getElementById('aproposok').click();
 });
 
+/* Réglage « Animations » (lot décors, 17/12/2026) : à côté de « D'où vient
+   Solèy ? », pour le professeur qui vidéoprojette ou l'élève que ça distrait.
+   Clé à part `soley-reglages` (render.js) ; la page de l'atelier n'a pas ce
+   bouton, d'où le garde. */
+const animBtn=document.getElementById('animbtn');
+if(animBtn){
+  const majAnimBtn=()=>{const oui=animationsActives();
+    animBtn.textContent='Animations : '+(oui?'oui':'non');animBtn.setAttribute('aria-pressed',String(oui));};
+  animBtn.addEventListener('click',()=>{reglerAnimations(!animationsActives());majAnimBtn();});
+  majAnimBtn();
+}
+
 /* ===== API de test ===== */
 window.SOLEY={
   openLevel,simulate,state,LV,
