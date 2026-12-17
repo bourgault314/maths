@@ -429,7 +429,9 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
   assert.match(html, /meta name="description" content="Un jeu de réflexion en 73 niveaux/);
-  assert.match(js.ui, /tunnels:`<path d="M4 42V25/);
+  /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
+     (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
+  assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
 });
 
 test("le cours illustré couvre les nouveaux partages et les pièces scellées", () => {

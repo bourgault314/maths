@@ -795,6 +795,36 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   `transform`/`opacity` seulement, cycles ≥ 3 s ; coupées par « Animations : non »,
   prefers-reduced-motion (ni voile ni glissé) et onglet caché.
 
+- **Lot « carte péi » : la carte redessinée d'après la liste de Gwenael** (17/12/2026,
+  PR #1504). Ses retours : filaos trop grands, « les feuilles touchent le sable » ;
+  champs de canne en vrais **carreaux pleins de cannes debout**, qui bougent au vent ;
+  montagnes **sans neige**, une chaîne comme vue de Cilaos ; une cascade qui coule et
+  dont on voit d'où elle sort ; la lave qui coule, les roches revues ; un tunnel de lave
+  **naturel** (« pas construit par l'homme ») ; icônes de Mafate et des pitons à refaire ;
+  de vraies constellations (le Scorpion) ; le logo maths&go petit, en bas à côté de
+  « D'où vient Solèy ? » ; « du mouvement partout ». **À garder** : le marché forain, le
+  ciel, les petites cases de Mafate. **Refusé** : des maisons sur la carte, la neige.
+  Dessins faits d'après des photos de l'île (recherche web, pas le navigateur). Le ciel
+  monte de `CIEL` = 160 unités au-dessus de Mafate pour les constellations, **calculées
+  depuis les coordonnées des étoiles** (Scorpion, Croix du Sud, Orion, Sagittaire).
+  **Chaque monde est une zone** (`<g class="zone" data-z>`) qui ne s'anime que quand
+  l'élève y est arrivé (sinon `.endormi`) ET qu'elle est à l'écran (sinon `.hors-vue`,
+  `animation:none` et pas une pause : Chrome ne lui garde alors aucun calque) —
+  `eveillerZones` + une `.vigie` invisible par monde (IntersectionObserver) ; le nœud
+  du décor est réutilisé d'un `renderHome` à l'autre. **Ce que coûte le mouvement** :
+  Chrome fait un calque par élément animé, plus un calque pour ce qui est dessiné APRÈS
+  lui et le recouvre. Donc dans chaque zone les animations sont dessinées à la fin et
+  regroupées par rythme (étoiles en 3 groupes, cannes en 3 bandes « risée » par rangée,
+  filaos entiers en 3 groupes selon la hauteur du pied, reflets qui glissent dans la
+  coulée — un clip — au lieu de 14 paquets), une seule animation par oiseau ou
+  chauve-souris (`mt-orbe`, `mt-volette`), et les animations des ailes du décor
+  (`.aile`, hors de x −80…480) restent au repos sur un téléphone en portrait (≤ 640 px).
+  Mesures (390×844, CDP LayerTree) : 221 → 82 éléments animés ; calques 322 → 37 à 87
+  en mode classe selon l'endroit, 87 → 20 à 39 en mode élève (main : 47). Décor
+  ≈ 250 Ko de SVG, construit une fois. Règles inchangées : `.anim`,
+  `transform`/`opacity`, cycles ≥ 3 s, crochets `.wrow[data-w]`, `.locked`, `.wcond`,
+  `.classebadge`, `#hometot`.
+
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
 Décision validée : `outils/club_maths/soley.html` RESTE la page publique (URL, sitemap,
@@ -1769,4 +1799,11 @@ Trois choses à savoir avant d'y toucher :
   test_atelier.py tout vert **sans adapter un seul test** ; captures (neuve,
   mi-parcours, `?classe` × 320×640, 390×844, 844×390, 1366×768, focus clavier,
   transition) dans `soley-audit/lot-carte/`.
+- 2026-12-17 (soir) : lot « carte péi » (PR #1504, branche `soley-carte-pei`) — voir §6.
+  ui.js (décor `decorMontee` réécrit par zones, icônes pitons/tunnels/mafate,
+  `eveillerZones`), soley.css (animations de la carte, zones, `.aile`), soley.html
+  (pied : petit logo maths&go). Un test adapté : l'empreinte de l'icône des tunnels
+  (soley-public), puisque Gwenael a demandé une grotte naturelle. tests-cibles 240/240,
+  node 25/25, test_soley.py tout vert ; captures avant/après dans
+  `soley-audit/retouches/carte-pei/`.
 - (à compléter à chaque session)
