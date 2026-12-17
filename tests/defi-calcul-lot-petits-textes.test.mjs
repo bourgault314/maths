@@ -3,7 +3,7 @@
 // 11 px (droites graduées, rangs, relatifs, escaliers, piles de la 3e…).
 //  1. un plancher : après chaque mise à l'échelle, un texte de dessin qui
 //     tombe sous 11 px grandit (jusqu'à 1,5 fois), seulement s'il reste
-//     dans le dessin et ne touche aucun autre texte ;
+//     dans le dessin et dans sa case, et ne touche aucun autre texte ;
 //  2. les longues phrases des piles (3e, seconde) se coupent en lignes au
 //     lieu d'élargir tout le dessin ;
 //  3. dans « À retenir », la pile reste à une hauteur raisonnable.
@@ -23,6 +23,11 @@ test("le plancher des textes de dessin", () => {
   assert.match(page, /const PLANCHER_TEXTE = Object\.freeze\(\{px: 11\.3, grandit: 1\.5\}\);/);
   assert.match(page, /function plancherDessin\(svg\) \{/);
   assert.match(page, /document\.querySelectorAll\("\.dc-aide svg"\)/);
+  // Un texte reste dans sa case ; une case qui ne tient que lui grandit avec
+  // lui, et reprend sa taille à la mesure suivante.
+  assert.match(page, /i\.seule = !!i\.case && infos\.filter\(j => dans\(j\.r, i\.case, \.5\)\)\.length === 1;/);
+  assert.match(page, /function grandirCase\(c, nc\) \{/);
+  assert.match(page, /svg\.querySelectorAll\("\[data-plancher\]"\)/);
   // Après l'échelle, et à chaque dessin qui apparaît.
   assert.match(page, /alignerPaveAToi\(\);\s*plancherTextes\(\);/);
   assert.match(page, /new MutationObserver\(prevoirPlancher\)\.observe\(document\.body, \{childList: true, subtree: true\}\)/);
