@@ -1070,6 +1070,10 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-frac { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; vertical-align: middle; margin: 0 .1em; font-size: .62em; line-height: 1.04; white-space: nowrap; }
 .dc-frac > .dc-frac-num { min-width: 1.2em; padding: 0 .14em .07em; border-bottom: .1em solid currentColor; text-align: center; }
 .dc-frac > .dc-frac-den { padding: .07em .14em 0; text-align: center; }
+/* (Lot « écritures », 17/12/2026, vérification des écrans du 16/12 : la
+   barre est aussi longue que le plus long des deux — « 1/□ » sous « 2⁻³ »,
+   « 3/(𝑥 + 4) » : avant, elle n'avait que la largeur du haut.) */
+.dc-frac > .dc-frac-num, .dc-frac > .dc-frac-den { align-self: stretch; }
 .dc-frac .inline-answer { margin: 0 0 .08em; font-size: 1.2em; }
 /* Lot 6 « fraction à deux cases » (18/11/2026) : « 6 × □/□ = 5 », la
    fraction est la réponse. Deux cases l'une sur l'autre, la barre entre

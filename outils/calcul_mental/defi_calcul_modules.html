@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-4"></script>
+  <script src="./defi_calcul_core.js?v=20261217-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-5"></script>
   <script>
     (() => {
       "use strict";
@@ -3665,6 +3665,23 @@
           taille -= 2;
           expression.style.fontSize = `${taille}px`;
         }
+        // (Lot « écritures », 17/12/2026 : si une des deux lignes ne tient
+        // toujours pas à 18 px, la plus large se coupe encore une fois, à
+        // un endroit naturel — trois lignes plutôt qu'un calcul qui sort du
+        // cadre au téléphone.)
+        if (largeur() > place) {
+          const largeurDe = l => { const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().width; };
+          const lignes = [...expression.querySelectorAll(":scope > .dc-ligne")];
+          const plusLarge = lignes.sort((a, b) => largeurDe(b) - largeurDe(a))[0];
+          if (plusLarge && couperCalcul(expression, plusLarge)) {
+            expression.style.fontSize = "";
+            taille = parseFloat(window.getComputedStyle(expression).fontSize);
+            while (taille > 18 && largeur() > place) {
+              taille -= 2;
+              expression.style.fontSize = `${taille}px`;
+            }
+          }
+        }
         while (taille > 14 && largeur() > place) {
           taille -= 1;
           expression.style.fontSize = `${taille}px`;
@@ -3679,9 +3696,9 @@
       // L'endroit où couper un long calcul en deux lignes ; false s'il n'y
       // en a pas (ou s'il est déjà coupé). Les deux lignes restent dans la
       // même boîte : les cases ne changent pas.
-      function couperCalcul(expression) {
-        if (expression.querySelector(".dc-ligne")) return false;
-        const textes = [...expression.childNodes].filter(n => n.nodeType === 3);
+      function couperCalcul(expression, ligne) {
+        if (!ligne && expression.querySelector(".dc-ligne")) return false;
+        const textes = [...(ligne || expression).childNodes].filter(n => n.nodeType === 3);
         const B = "[ \u00a0\u202f]";
         // [motif, garder avant (caractères du motif laissés en fin de
         // ligne), pris de la fin ?]
@@ -3706,13 +3723,27 @@
           // (Lot « la seconde complète » : « A(−6 ; 5), milieu de [AB] : M(−3 ; 6) ; B(□ ; □) » — la
           // coupure après la dernière parenthèse fermée suivie de « ; » : la question passe dessous.)
           [new RegExp(`\\)${B}+;${B}+`, "g"), 3, true],
+          // (Lot « écritures », 17/12/2026, vérification des écrans du 16/12 :
+          // la question passe dessous en entier — « 𝑥² − 7𝑥 + 10 = 0 ; » puis
+          // « 𝑥 = □ ou 𝑥 = □ », pas « … ou 𝑥 » puis « = □ ». Après le dernier
+          // « ; » qui n'est pas dans des parenthèses ou des crochets, puis avant la question
+          // d'une phrase, « colinéaires : » puis « k = □ ».)
+          // (Même lot : « Le plus petit multiple commun » puis « de 14 et 6 : □ »
+          // — sur une ligne, il sortait du cadre à 360 px.)
+          [new RegExp(`(?<=commun)${B}+(?=de${B})`), 0, false],
+          [new RegExp(`;${B}+`, "g"), 1, true, true],
+          [new RegExp(`${B}:${B}+(?=[a-zA-Zà-ÿ]|\uD835)`, "g"), 2, true, true],
           [new RegExp(`${B}+(?==)`, "g"), 0, true]
         ];
-        for (const [motif, garde, fin] of FACONS) {
+        // (Le texte du calcul avant un nœud, pour savoir si une coupure tombe
+        // dans des parenthèses ou des crochets — « [□ ; □] », « v(−3 ; k) ».)
+        const avantNoeud = noeud => { let t = ""; for (let n = noeud.previousSibling; n; n = n.previousSibling) t = n.textContent + t; return t; };
+        const dedans = texte => (texte.match(/[([]/g) || []).length > (texte.match(/[)\]]/g) || []).length;
+        for (const [motif, garde, fin, horsParentheses] of FACONS) {
           const ordre = fin ? [...textes].reverse() : textes;
           for (const noeud of ordre) {
             const t = noeud.textContent;
-            const trouves = [...t.matchAll(new RegExp(motif.source, "g"))];
+            const trouves = [...t.matchAll(new RegExp(motif.source, "g"))].filter(m => !horsParentheses || !dedans(avantNoeud(noeud) + t.slice(0, m.index)));
             if (!trouves.length) continue;
             const m = fin ? trouves[trouves.length - 1] : trouves[0];
             // (Pas de coupure au tout début ni à la toute fin.)
@@ -3720,6 +3751,17 @@
             const apres = document.createTextNode(t.slice(m.index + m[0].length));
             noeud.textContent = t.slice(0, m.index + garde);
             noeud.after(apres);
+            // (Lot « écritures » : une ligne déjà coupée qui ne tient
+            // toujours pas se coupe à son tour — « A(3 ; −3), B(7 ; −1) ; »,
+            // « coefficient directeur de (AB) : », « m = □ ».)
+            if (ligne) {
+              const suite = document.createElement("span");
+              suite.className = "dc-ligne";
+              const enfants = [...ligne.childNodes];
+              suite.append(...enfants.slice(enfants.indexOf(apres)));
+              ligne.after(suite);
+              return true;
+            }
             // Deux lignes, chacune d'un seul tenant (les cases y passent
             // telles quelles, avec leur toucher).
             const enfants = [...expression.childNodes];
@@ -4552,7 +4594,18 @@
           return couples ? couples.map(([g, d]) => `${g} → ${d}`) : null;
         };
         const lignesDe = texte => rangeesDe(texte) || [texte];
-        const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => t.split(" ").length));
+        // (Lot « écritures », 17/12/2026, vérification des écrans du 16/12 :
+        // un exposant qui a une lettre, « e^(3𝑥 + 2) », reste d'un seul
+        // morceau — coupé aux espaces, « e^(3𝑥 », « + », « 2) » ne se
+        // reconnaissaient plus et le « ^ » s'écrivait tel quel.)
+        const enMorceaux = liste => liste.reduce((faits, morceau) => {
+          const dernier = faits[faits.length - 1];
+          const ouvert = dernier !== undefined && /\^\([^()]*$/.test(dernier);
+          if (ouvert) faits[faits.length - 1] = `${dernier} ${morceau}`;
+          else faits.push(morceau);
+          return faits;
+        }, []);
+        const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => enMorceaux(t.split(" ")).length));
         lignes.style.setProperty("--colonnes", String(colonnes));
         etapes.forEach((etape, index) => {
           // (Lot « la bande à trous » : une ligne `fil` — « 10 + 2 = □ » —
@@ -4615,7 +4668,7 @@
               });
               lignes.append(r);
             };
-            rangees.forEach(texte => rangee(texte.split(" "), ligne.className));
+            rangees.forEach(texte => rangee(enMorceaux(texte.split(" ")), ligne.className));
             return;
           }
           // Une étape plus courte (« 6/10 = □ » sous « 4 + 6/10 = □ ») est
@@ -4630,14 +4683,15 @@
             // devient « □ », pas « −□ » : le signe est à trouver.)
             return morceau.replace(/−?\d+(?:[\u00a0\u202f]\d{3})*(?:,\d+)?/, CORE.CASE);
           });
-          for (let k = morceaux.length; k < colonnes; k += 1) {
+          const lesMorceaux = enMorceaux(morceaux);
+          for (let k = lesMorceaux.length; k < colonnes; k += 1) {
             const vide = document.createElement("span");
             vide.className = "cel";
             ligne.append(vide);
           }
           // Relecture 2b : une étape à fractions écrit ses signes à leur taille.
           if (/[\d□?]\/[\d□?]/.test(etape.texte)) ligne.classList.add("avec-frac");
-          morceaux.forEach(morceau => {
+          lesMorceaux.forEach(morceau => {
             const cellule = document.createElement("span");
             cellule.className = /^[=+−×÷]$/.test(morceau) ? "cel dc-op" : "cel";
             cellule.append(...AIDES.noeudsCalcul(morceau, {caseReponse: laCase, insecable}));
