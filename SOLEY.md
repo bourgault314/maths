@@ -280,6 +280,15 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   l'école, « c'est des cours qui expliquent ce qu'ils viennent faire, pas obligatoires
   pour passer à la suite ». **Ne jamais renommer l'identifiant d'un cours existant** :
   `save.cours` est indexé dessus, et le renommer rejoue le panneau à qui l'a déjà vu.
+- **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
+  le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
+  déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
+  grille, sous le titre « Défis ». Premiers défis : « Cinq sixièmes », « Les douzièmes »
+  (forêt), « Le grand réseau » (tunnels), « Le sommet » (Mafate). Raison mesurée au
+  solveur : pour ouvrir le volcan, la forêt obligeait à battre un niveau à R ≥ 17 354,
+  sept fois le plafond « personne n'est bloqué » (2 383) — la mesure du 15/08 était
+  fausse. Seuils : forêt → volcan à 5 (au lieu de 7). Audit complet :
+  dossier `soley-audit/` du projet Claude (17/12/2026).
 - Textes des niveaux = questions, jamais la solution ; l'équation vit dans le Coup de pouce.
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
@@ -1635,4 +1644,10 @@ Trois choses à savoir avant d'y toucher :
   propres à Solèy. **Rappel de méthode : un chiffre reçu se remesure AVANT d'être
   gravé ; celui-là est passé parce que la PR était de la doc pure et que la règle du
   lot interdisait d'y toucher — d'où cette PR de suite, jamais une retouche muette.**
+- **17/12/2026 — relance du projet (audit à froid, nouveau modèle).** #1486 plein écran
+  = toute la page (le cours restait invisible derrière) et pièces de la boîte à taille
+  calculée ; #1487 lot correctifs (victoire enregistrée dès qu'elle est constatée, ✕ de
+  plein écran hors du jeu, affichage téléphone) ; lot lisibilité (plaque-fraction,
+  fruits) ; niveaux défis (§6). Direction artistique choisie par Gwenael : SVG illustré
+  et animé, pas de 3D.
 - (à compléter à chaque session)
