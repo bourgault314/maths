@@ -401,7 +401,10 @@ function openWorld(wid){
      goyaviers n'ont pas encore payé. Le mode classe, lui, ouvre tout. */
   const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro
     ||(LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse)))&&(save.done[lvId(i)]||modeClasse));
-  document.getElementById('lvgrid').innerHTML=idxs.map((gi,li)=>{
+  /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
+     leur numéro dans l'ordre du monde */
+  const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
+  const carte=(gi,li)=>{
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
@@ -414,12 +417,18 @@ function openWorld(wid){
     return `<div class="lvcell">
       <button class="lvcard ${done?'done':''}" data-i="${gi}">
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
+        ${LV[gi].defi?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${li+1}</div>
         <div class="st">${soleilRang(e)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div>
       </button>
       ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button">Revoir le cours</button>`:''}</div>`:''}
     </div>`;
-  }).join('');
+  };
+  document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
+  let bloc=document.getElementById('lvdefis');
+  if(!bloc){bloc=document.createElement('div');bloc.id='lvdefis';document.getElementById('lvgrid').after(bloc);}
+  bloc.innerHTML=defis.length?`<div class="lvdefititre">Défis · sans aide, pour aller plus loin · ils ne bloquent jamais la suite</div>
+    <div class="lvgrille">${defis.map(carte).join('')}</div>`:'';
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
     ()=>montrerCours(bt.dataset.cours,false,LV.some(l=>l.intro===bt.dataset.cours))));
@@ -431,7 +440,8 @@ function openLevel(i){
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
-  document.getElementById('hintbtn').style.display=(LV[i].hint||CALC[LV[i].name])?'':'none';
+  /* un défi se joue sans aide (décision du 14/08) */
+  document.getElementById('hintbtn').style.display=(!LV[i].defi&&(LV[i].hint||CALC[LV[i].name]))?'':'none';
   const w=WORLDS.find(x=>x.id===LV[i].w);
   const local=LV.map((l,j)=>j).filter(j=>LV[j].w===LV[i].w).indexOf(i)+1;
   document.getElementById('play').style.setProperty('--board-ratio',`${LV[i].cols} / ${LV[i].rows}`);
