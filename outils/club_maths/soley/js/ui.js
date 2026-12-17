@@ -839,12 +839,11 @@ function relayout(){
     const availH=play.clientHeight-px(css.paddingTop)-px(css.paddingBottom);
     const gap=px(css.columnGap||css.gap);
     const ratio=LV[cur].cols/LV[cur].rows;
-    /* téléphone couché (hauteur ≤ 520 px) : la colonne de droite prend un peu plus de
-       largeur, sinon les pièces de la boîte restaient à 58 px pour un plateau dont les
-       cases en font autant ou plus (retour de classe, 17/12/2026). */
-    const phoneLand=window.innerHeight<=520;
-    const sidebarMin=phoneLand?Math.min(360,Math.max(260,window.innerWidth*.37))
-      :Math.min(320,Math.max(220,window.innerWidth*.30));
+    /* Le plateau d'abord (Gwenael, 17/12/2026 : « tu n'as pas réduit le plateau ? »).
+       Une première version élargissait la colonne de droite sur téléphone couché pour
+       grossir les pièces ; elle rognait le plateau de 6 à 10 %. Retirée : la colonne
+       garde sa largeur d'origine, les pièces s'adaptent à la place qui reste. */
+    const sidebarMin=Math.min(320,Math.max(220,window.innerWidth*.30));
     const boardW=Math.max(120,Math.min(availH*ratio,availW-sidebarMin-gap));
     const boardH=boardW/ratio;
     pl.style.flexBasis=`${boardW}px`;
