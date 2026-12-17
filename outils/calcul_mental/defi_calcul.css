@@ -996,6 +996,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* « À retenir » : l'escalier rapetisse avec la phrase (--retenir-z). */
 .dc-retenir .dc-aide svg.dc-escalier { max-height: calc(26dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1)); }
 .dc-trace { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; min-height: 42px; margin: 8px 0 0; }
 .dc-trace b { padding: 6px 14px; border-radius: 12px; font-size: 1.15rem; font-weight: 950; line-height: 1.2; }
 .dc-trace b.ok { background: var(--green-soft); color: var(--green); }
