@@ -753,6 +753,14 @@ function clearCeleb(){
 function startCelebration(sim){
   celebrating=true;overlayShown=true;
   const nbPieces=Object.keys(state.placed).length; /* figé maintenant : l'état ne bouge plus pendant la célébration */
+  /* La victoire s'enregistre DÈS qu'elle est constatée, pas à la fin de la cinématique
+     (17/12/2026) : un élève qui touchait ← pendant les 4 à 6 s de l'animation perdait
+     son niveau, ses fruits et ses pièces (clearCeleb annule les minuteurs). Le point
+     de cours, lui, se décide toujours à la fin. */
+  save.done[lvId(cur)]=true;
+  save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
+  save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
+  persist();
   const bd=document.getElementById('board');
   const pause=.4,drawStart=.1,SPEED=620;
   const NODE={b:.16,s2:.22,s3:.25,x2:.20,x3:.22,m:.26};
@@ -844,9 +852,6 @@ function startCelebration(sim){
     confetti();
   },T));
   celebTimers.push(setTimeout(()=>{
-    save.done[lvId(cur)]=true;
-    save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
-    save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
     const L=LV[cur];
     /* Point de cours (chantier « Comprendre ») : à la PREMIÈRE victoire d'une
        découverte, le panneau s'insère entre « Lévé ! » et la fenêtre des soleils.
@@ -866,8 +871,7 @@ function startCelebration(sim){
     const idCours=L.dec||L.cours
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
-    if(coursANouveau)save.cours[idCours]=true;
-    persist();
+    if(coursANouveau){save.cours[idCours]=true;persist();}
     const wIdx=LV.map((l,i)=>i).filter(i=>LV[i].w===L.w);
     const isLastOfWorld=wIdx[wIdx.length-1]===cur;
     document.getElementById('splash').classList.remove('show');
