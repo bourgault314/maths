@@ -256,13 +256,16 @@ test("les aides des décimaux (planche PE-2) : la règle et le contrôle sont su
   const demi = trouver("D15-1", c => c.forme === "div-demi");
   const aDemi = CORE.aideDe(demi);
   assert.equal(aDemi.outil, "avec-lignes");
-  assert.equal(aDemi.image.fin, 1, "les sauts de 0 à 1 seulement");
+  // (Planche A3, 17/12 : tous les sauts jusqu'au vrai nombre, sans numéros.)
+  assert.equal(aDemi.image.fin, demi.donnees.x, "les sauts de 0 jusqu'au nombre");
+  assert.equal(aDemi.image.masque, true, "sans numéros");
   assert.match(espaces(JSON.stringify(aDemi)), /÷ 0,5, c’est × 2/);
   assert.match(espaces(JSON.stringify(aDemi)), /moins que 1 : plus grand/);
   const quart = CORE.aideDe(trouver("D15-1", c => c.forme === "div-quart"));
   assert.match(espaces(JSON.stringify(quart)), /÷ 0,25, c’est × 4/);
   const dixieme = CORE.aideDe(trouver("D15-1", c => c.forme === "div-dixieme"));
-  assert.equal(espaces(dixieme.image.etiquette), "÷ 0,1 = × 10");
+  assert.equal(dixieme.image.outil, "sauts-comptes", "÷ 0,1 : les sauts aussi (planche A3)");
+  assert.match(espaces(JSON.stringify(dixieme)), /÷ 0,1, c’est × 10/);
   const d112 = trouver("D11-2", c => /0,02/.test(c.texte) && /400/.test(c.texte));
   const a112 = CORE.aideDe(d112);
   const t112 = espaces(JSON.stringify(a112));
@@ -373,7 +376,7 @@ test("2e relecture de Codex (point 10) : 0,75 ÷ 0,25 — le numéro du saut qui
   for (let g = 1; g < 400 && !c; g += 1) { const s = CORE.genererSerie("D15-1", {graine: g, genre: "entraine", total: 25}); c = [...s, ...s.reserve].find(x => x.donnees.x < 1 && x.forme !== "div-dixieme"); }
   assert.ok(c, "un dividende plus petit que 1");
   const aide = CORE.aideDe(c);
-  assert.equal(aide.image.cacheNumero, c.donnees.q);
+  assert.equal(aide.image.masque, true, "aucun numéro de saut (planche A3)");
   const svg = AIDES.dessinerImage(aide);
   assert.doesNotMatch(svg, new RegExp(`font-weight="800" fill="#147447">${c.donnees.q}</text>`));
 });
