@@ -675,38 +675,14 @@ function decouverteIco(taille=15){
    Écriture étagée sur le plateau (décision de Gwenael, 14/08, sur maquette) :
    les fractions des maisons et des rayons se dessinent numérateur / barre /
    dénominateur ; les autres écritures (1, 2, 0,5, 25 %…) restent telles quelles. */
-/* PLAQUE-FRACTION (lot « lisibilité », 17/12/2026 ; audit visuel P1). Mesure qui
-   l'a décidé : à 41 px de case la fraction faisait 7 à 8 px de haut, à 31 px
-   (plateaux de 12 colonnes, tunnels et Mafate) moins de 6 px — on ne la lisait
-   pas. La porte et la fenêtre de la façade mangeaient 40 % du mur pour un détail
-   invisible. Maintenant la façade EST une plaque crème qui prend presque toute la
-   case (y 26 → 98,5, PLAQUE), sous un toit en bandeau ; les chiffres passent de 19 à
-   38 unités (deux fois plus hauts), de 15 à 32 pour les fractions à deux chiffres.
-   L'écriture reste étagée (décision du 14/08), centrée : plus rien ne mange la
-   gauche du mur. Les autres écritures (1, 0,5, 25 %) grandissent aussi, à la plus
-   grande taille qui tient dans la plaque (`largeurEm` : chiffre ≈ 0,57 em, virgule
-   et espace ≈ 0,3, « % » ≈ 0,9 en gras). L'espace avant « % » se dessine en espace
-   fine insécable, comme l'écrit la typographie française : la donnée ne change pas. */
-const PLAQUE={x:7,y:26,w:86,h:72.5,haut:26,bas:98.5};
+/* MAISON ENTIÈRE, MUR AGRANDI (17/12/2026, choix de Gwenael entre quatre dessins).
+   Le lot « lisibilité » avait agrandi la fraction en faisant de toute la façade une
+   plaque sous un toit réduit à un bandeau : « on voit plus le toit, on voit plus que
+   c'est une case créole ». On revient à la maison d'avant, ENTIÈRE (toit en pointe,
+   lambrequins, murs), un peu plus grande dans sa case, sans porte ni fenêtre : tout
+   le mur porte la fraction. Chiffres : 27 unités (19 avant, 1,4 fois plus hauts),
+   24 pour deux chiffres. Le kiosque de la forêt suit le même patron. */
 const largeurEm=txt=>[...txt].reduce((n,ch)=>n+(/\d/.test(ch)?.66:ch==='%'?.95:ch===','?.32:.22),0);
-function maisonTxtSVG(txt,cx=50){
-  const m=txt.match(/^(\d+)\/(\d+)$/);
-  if(!m){
-    const aff=txt.replace(/ /g,'\u202f');
-    const fs=Math.round(Math.min(50,66/largeurEm(aff))*10)/10;
-    const base=((PLAQUE.haut+PLAQUE.bas)/2+fs*0.36).toFixed(1);
-    return `<text class="tneed" x="${cx}" y="${base}" font-size="${fs}">${aff}</text>`;
-  }
-  const large=m[1].length>1||m[2].length>1;
-  const fs=large?32:38, demi=large?22:16;
-  /* numérateur posé à 6,5 unités au-dessus de la barre, dénominateur à 5,5
-     sous elle (sa ligne de base à 33 de la barre) : les deux jours se valent une
-     fois l'épaisseur de la barre comptée. */
-  return `<g class="tneed">`+
-    `<text x="${cx}" y="${large?56:57}" font-size="${fs}">${m[1]}</text>`+
-    `<line x1="${cx-demi}" y1="63" x2="${cx+demi}" y2="63" stroke="#3b2a17" stroke-width="3.6" stroke-linecap="round"/>`+
-    `<text x="${cx}" y="${large?93.5:96}" font-size="${fs}">${m[2]}</text></g>`;
-}
 function beamLblSVG(id,x,y,val){
   if(val[1]===1)return `<text class="beamlbl" data-seg="${id}" x="${x}" y="${y}" fill="${fcol(val)}">${fstr(val)}</text>`;
   const c=fcol(val), demi=(String(val[0]).length>1||String(val[1]).length>1)?18:13;
@@ -741,71 +717,36 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const px=t.x*CS,py=t.y*CS;
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
   const txt=t.disp||fstr(t.need);
-  const P=PLAQUE;
-  /* Ce qui se LIT est commun aux deux habits (case créole, kiosque) : la plaque
-     crème et sa fraction, le liseré rouge de la case mal servie, l'anneau vert de
-     la case servie, les deux petites fenêtres qui s'allument en or quand elle est
-     servie, le badge de lettre. L'anneau est désormais un carré arrondi au bord de
-     la case : un cercle aurait disparu derrière la plaque, qui prend toute la place. */
-  const anneau=lit?`<rect class="glowring" x="2.5" y="2.5" width="95" height="95" rx="17" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
-  const plaque=`<rect x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" rx="9" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
-  /* la varangue : une bande d'ombre entre le toit et la plaque. Les lambrequins
-     (ou les poteaux du kiosque) s'y découpent, quel que soit le fond du monde. */
-  const varangue=`<rect x="9" y="17" width="82" height="12" fill="#3b2a17"/>`;
-  const fenetres=lit?`<g fill="#ffc94d" stroke="#8a6b4a" stroke-width="1.5"><rect x="12" y="31" width="8" height="9" rx="1.5"/><rect x="80" y="31" width="8" height="9" rx="1.5"/></g>`:'';
-  const badge=label?`<circle cx="86" cy="13" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="86" y="18" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
-  /* KIOSQUE — la case de LA FORÊT (choix de Gwenael, 15/08). Au fond des bois on
-     n'habite pas une case créole : on s'abrite sous un kiosque de pique-nique des
-     Hauts. Toit à quatre pentes en bardeaux, poteaux de bois apparents, PAS de
-     lambrequins. Même patron de plaque que la case créole (lot « lisibilité ») :
-     seul le vêtement change. */
+  const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
+  const badge=label?`<circle cx="84" cy="17" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="84" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
+  const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   let habit;
   if(monde==='foret'){
     const bois=lit?'#a3703f':'#7a5230', toit=lit?'#8a5f39':'#6b4a2c';
     let bard='';
-    for(let k=1;k<=3;k++){const yy=1.5+k*4.6, dx=(yy-1.5)*1.05;
-      bard+=`<line x1="${(21-dx).toFixed(1)}" y1="${yy}" x2="${(79+dx).toFixed(1)}" y2="${yy}" stroke="#4a3220" stroke-width="1.6" opacity=".55"/>`;}
-    habit=varangue+
-      `<rect x="11" y="15" width="9" height="15" fill="${bois}" stroke="#3b2a17" stroke-width="1.6"/>`+
-      `<rect x="80" y="15" width="9" height="15" fill="${bois}" stroke="#3b2a17" stroke-width="1.6"/>`+
-      plaque+
-      `<polygon points="1,20 21,1.5 79,1.5 99,20" fill="${toit}" stroke="#3b2a17" stroke-width="2.6" stroke-linejoin="round"/>`+
-      bard+`<line x1="21" y1="1.5" x2="79" y2="1.5" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
+    for(let k=1;k<=3;k++){const yy=18+k*7.5, dx=(yy-12)*0.9;
+      bard+=`<line x1="${28-dx}" y1="${yy}" x2="${72+dx}" y2="${yy}" stroke="#4a3220" stroke-width="1.6" opacity=".55"/>`;}
+    habit=`<rect x="10" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+
+      `<rect x="82" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+mur+
+      `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
+      bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
   }else{
-    /* Lambrequins v2 : vraie dentelle créole en bordure de toit — festons suspendus.
-       La PERLE au bout de chaque feston a été retirée le 15/08 (œil de Gwenael :
-       « ça fait un peu bizarre »). Au lot « lisibilité » le toit devient un bandeau
-       (y 1,5 → 19,5) : il dit toujours « case créole », sans prendre la place des
-       chiffres. */
-    let lamb=`<rect x="5" y="18" width="90" height="3.6" rx="1.4" fill="#fdf6ec"/>`;
-    const nF=8,lF=90/nF;
-    for(let i=0;i<nF;i++){
-      const x0=5+i*lF;
-      lamb+=`<path d="M ${x0.toFixed(2)} 21.5 h ${lF.toFixed(2)} a ${(lF/2).toFixed(2)} 4.4 0 0 1 ${(-lF).toFixed(2)} 0 Z" fill="#fdf6ec"/>`;
-    }
-    habit=varangue+plaque+
-      `<polygon points="1,19.5 21,1.5 79,1.5 99,19.5" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="2.6" stroke-linejoin="round"/>`+
-      `<g stroke="#8a2f27" stroke-width="1.6" opacity=".5"><line x1="35" y1="3" x2="31" y2="18"/><line x1="50" y1="3" x2="50" y2="18"/><line x1="65" y1="3" x2="69" y2="18"/></g>`+
-      lamb;
+    /* Lambrequins v2 : la dentelle créole en bordure de toit, festons sans perle (15/08). */
+    let lamb=`<rect x="10" y="39" width="80" height="3.6" rx="1.4" fill="#fdf6ec"/>`;
+    const nF=7,lF=78/nF;
+    for(let i=0;i<nF;i++){const x0=11+i*lF;
+      lamb+=`<path d="M ${x0} 42.2 h ${lF} a ${lF/2} 5.4 0 0 1 ${-lF} 0 Z" fill="#fdf6ec" stroke="#8a6b4a66" stroke-width="1"/>`;}
+    habit=mur+`<polygon points="6,41 50,6 94,41" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="3" stroke-linejoin="round"/>`+lamb;
   }
-  habit+=fenetres+maisonTxtSVG(txt,50);
-  /* Porte orientée : la clôture est du LANGAGE et reste identique au pixel. Elle
-     longe le bord de la case, là où la plaque arrive maintenant : on rentre donc
-     la maison à 80 % (les chiffres gardent 30 unités, 1,6 fois l'ancienne taille)
-     et on peint la clôture PAR-DESSUS — un toit caché derrière une palissade
-     fermée au nord ne disait plus rien. */
-  /* MAISON RENTRÉE (17/12/2026, œil de Gwenael sur les captures du lot
-     « lisibilité » : « tes maisons sont trop grosses, elles sortent de l'écran »).
-     Le toit touchait le haut de la case (y 1,5) et ses avancées les deux bords
-     (x 1 → 99) : collée au bord du plateau, la maison passait sous le coin arrondi
-     et semblait déborder. Toute maison est donc rentrée à 86 % autour du centre de
-     sa case : 7 unités d'air tout autour. Les chiffres gardent 33 unités, encore
-     1,7 fois l'ancienne taille. La maison à porte reste à 80 % (clôture au bord). */
-  const echelle=t.porte!==undefined?.8:.86;
-  habit=`<g transform="translate(50 50) scale(${echelle}) translate(-50 -50)">${habit}</g>`;
-  if(t.porte!==undefined)habit+=porteSVG(t);
+  const m=txt.match(/^(\d+)\/(\d+)$/); let corps;
+  if(m){const large=m[1].length>1||m[2].length>1, fs=large?24:27, demi=large?19:13;
+    corps=`<g class="tneed"><text x="50" y="${large?69:70}" font-size="${fs}">${m[1]}</text>`+
+      `<line x1="${50-demi}" y1="74.5" x2="${50+demi}" y2="74.5" stroke="#3b2a17" stroke-width="3" stroke-linecap="round"/>`+
+      `<text x="50" y="${large?94:95}" font-size="${fs}">${m[2]}</text></g>`;}
+  else{const aff=txt.replace(/ /g,'\u202f'); const fs=Math.round(Math.min(34,64/largeurEm(aff))*10)/10;
+    corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
-    ${anneau}${habit}${badge}
+    ${anneau}${porteSVG(t)}${habit}${corps}${badge}
   </g>`;
 }
 function sunSVG(sun){
