@@ -327,7 +327,14 @@
       // paraissait flou). Seule la page (l'échelle, la rotation) prend le
       // repli.
       if (!telephone && parLObservateur && boulier.taille && hauteur > 0 && !(hauteur > 120)) return;
-      if (telephone ? !scene.getClientRects().length : !(hauteur > 120)) hauteur = Math.round(window.innerHeight * .45);
+      if (telephone ? !scene.getClientRects().length : !(hauteur > 120)) {
+        hauteur = Math.round(window.innerHeight * .45);
+        // Lot « boulier trop petit » (17/12, planche B1 validée) : jamais plus
+        // haut que la scène ne peut l'être (36 % de l'écran à l'entraînement).
+        // Sinon il débordait de sa scène à toutes les échelles.
+        const plusHaut = parseFloat(window.getComputedStyle(scene).maxHeight);
+        if (plusHaut > 0) hauteur = Math.min(hauteur, plusHaut);
+      }
       // Lot correctif du 29/11 : rétréci pour dégager le pavé (degager), il
       // ne regrandit pas avant la mesure suivante voulue par la page.
       if (boulier.plafond) hauteur = Math.min(hauteur, (boulier.plafond + .5) * PERLES.hauteurCadre);

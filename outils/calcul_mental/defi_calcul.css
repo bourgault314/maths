@@ -1007,6 +1007,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 @media (min-width: 621px) and (min-height: 901px) {
   body:not(.fullscreen-active).challenge-playing .question.aide-perles { height: min(76dvh, 860px); }
 }
+/* Lot « boulier trop petit » (17/12/2026, planche B1 validée par Gwenaël) :
+   à l'entraînement, le geste fait, le pavé arrive sous le boulier. La carte
+   à hauteur fixe ne lui laissait plus de place (et ne grandit pas quand
+   l'échelle baisse) : le boulier tombait à 8 px, le cadre à 70 %. Elle
+   s'allonge : 1920 × 1000, perles de 24 px, cadre à 78 %. Pas sous 1024 px
+   de large, où le cadre ne se réduit pas (« Valider » passerait sous
+   l'écran). */
+@media (min-width: 1024px) and (min-height: 901px) {
+  body:not(.fullscreen-active).challenge-playing .question.aide-perles.manip-entraine.est-finie { height: auto; }
+}
 @media (max-width: 620px) {
   .challenge-playing .expression.dc-long { flex-wrap: nowrap; font-size: clamp(1.9rem, min(9.6vw, 8dvh), 2.35rem); }
   .challenge-playing .expression.dc-tres-long { flex-wrap: nowrap; font-size: clamp(1.6rem, min(7.9vw, 8dvh), 1.95rem); }
