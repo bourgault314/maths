@@ -191,6 +191,8 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-seconde-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Correctif « √((−10)²) » de Défi calcul (16/12/2026) : la barre au-dessus de « (−10)² » seulement, la case après le « = ».
   { fichier: "tests/defi-calcul-correctif-racine-parentheses-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Correctif « le boulier qui tremble » de Défi calcul (17/12/2026) : le rekenrek de l'entraînement ne change plus de taille d'une image à l'autre.
+  { fichier: "tests/defi-calcul-boulier-qui-tremble-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot 4e-B2 de Défi calcul (06/12/2026) : « Pourcentages » et « La lettre et les équations » — la 4e
   // finie (31 étoiles) ; les onze étoiles jouées (la virgule, la touche « − », les deux cases de
   // « Développer avec un signe − », le signe tapé), leurs aides, « □/100 × 1 200 » empilé.

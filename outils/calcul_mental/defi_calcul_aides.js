@@ -309,7 +309,7 @@
     // min(largeur / 20,9 ; hauteur / 14,9 ; 55 px), jamais moins de 14 (au
     // téléphone 12, et 6 une fois le geste fait : il ne se manipule plus). Sous
     // 22 px (téléphone), le vide se resserre à 5 perles si la perle y gagne.
-    function mesurer() {
+    function mesurer(parLObservateur = false) {
       const largeur = scene.clientWidth || zone.clientWidth || 320;
       let hauteur = scene.clientHeight;
       // Téléphone (audit du 31/10) : la place du boulier est celle que la
@@ -318,6 +318,15 @@
       // de 110, par-dessus le pavé. Ailleurs, la place suit le boulier et le
       // repli le fait grandir ; c'est l'échelle du cadre qui le ramène.
       const telephone = window.matchMedia("(max-width: 620px)").matches;
+      // Correctif « le boulier qui tremble » (17/12, ordinateurs de la
+      // classe, écran de 1080 lignes) : quand c'est l'observateur qui
+      // remesure et que la scène a moins de 120 px, le boulier garde sa
+      // taille. La scène suit le boulier : le repli le faisait grandir, la
+      // scène ne lui laissait pas la place, il rapetissait sous 120 px, et
+      // ainsi de suite à chaque image (trois tailles en boucle, l'écran
+      // paraissait flou). Seule la page (l'échelle, la rotation) prend le
+      // repli.
+      if (!telephone && parLObservateur && boulier.taille && hauteur > 0 && !(hauteur > 120)) return;
       if (telephone ? !scene.getClientRects().length : !(hauteur > 120)) hauteur = Math.round(window.innerHeight * .45);
       // Lot correctif du 29/11 : rétréci pour dégager le pavé (degager), il
       // ne regrandit pas avant la mesure suivante voulue par la page.
@@ -567,7 +576,7 @@
       // La mesure se fait à l'image suivante, une seule fois par image.
       boulier.observer = new ResizeObserver(() => {
         if (boulier.image) return;
-        boulier.image = requestAnimationFrame(() => { boulier.image = 0; mesurer(); });
+        boulier.image = requestAnimationFrame(() => { boulier.image = 0; mesurer(true); });
       });
       boulier.observer.observe(scene);
     }
