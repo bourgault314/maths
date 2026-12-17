@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-11">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-12">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-11"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-11"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-11"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-11"></script>
+  <script src="./defi_calcul_core.js?v=20261217-12"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-12"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-12"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-12"></script>
   <script>
     (() => {
       "use strict";
@@ -1865,8 +1865,16 @@
         const corps = document.body;
         const pleinEcran = corps.classList.contains("fullscreen-active");
         const telephone = window.innerWidth <= ECHELLE.telephone && corps.classList.contains("challenge-playing");
-        const bornes = telephone ? {min: ECHELLE.minTelephone, max: 1, longue: ECHELLE.minTelephone} : bornesEchelle(window.innerWidth, pleinEcran);
-        racine.style.setProperty("--bas-cadre", bornes.max === bornes.min || telephone ? "0px" : `${ECHELLE.basCadre}px`);
+        // (Lot « Plus facile et tablette », 17/12/2026 : une tablette tenue
+        // debout, en jeu, a la hauteur de l'écran comme un ordinateur ; un
+        // dessin haut (a𝑥 × b𝑥, les carrés) y poussait Valider sous le bas.
+        // Comme sur ordinateur, le cadre rapetisse jusqu'à ×0,8, puis ×0,7
+        // au secours.)
+        const tablette = !telephone && !pleinEcran && window.innerWidth < ECHELLE.largeurMin && corps.classList.contains("challenge-playing")
+          && window.matchMedia("(orientation: portrait)").matches;
+        const bornes = telephone ? {min: ECHELLE.minTelephone, max: 1, longue: ECHELLE.minTelephone}
+          : tablette ? {min: ECHELLE.min, max: 1, longue: 1} : bornesEchelle(window.innerWidth, pleinEcran);
+        racine.style.setProperty("--bas-cadre", bornes.max === bornes.min || telephone || tablette ? "0px" : `${ECHELLE.basCadre}px`);
         if (telephone) {
           racine.style.setProperty("--echelle", "1");
           ajusterGlisseTelephone();
@@ -1891,7 +1899,7 @@
         // c'est la hauteur du corps (sans le pied de page) qui compte.
         // Relecture 2b (11/11/2026) : en plein écran, quelle que soit sa
         // hauteur, la colonne a la hauteur de la fenêtre (defi_calcul.css).
-        const fige = enJeu && (telephone || window.matchMedia("(min-width: 621px) and (max-height: 900px)").matches
+        const fige = enJeu && (telephone || window.matchMedia("(min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait)").matches
           || (pleinEcran && window.innerWidth > ECHELLE.telephone));
         const limite = window.innerHeight - (pleinEcran ? ECHELLE.basCadre : 0);
         const tient = z => {
