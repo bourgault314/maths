@@ -686,14 +686,16 @@ verifier("le manifeste connaît la page Infos", function () {
     // polices/SplatLettres-BoldItalic.woff2 et sa licence, polices/SplatLettres-LICENCE-OFL.txt.
     // 80 depuis Défi conversions sur le suivi (lot 5, 06/12/2026) : ses deux
     // fichiers servis d'ici, prof/conversions_carte.js et prof/defi_conversions_parcours.js.
-    vrai((bool)preg_match('/^fichiers 80$/m', $manifeste),
-        "le serveur compte 80 fichiers depuis Défi conversions (lot 5)");
+    // 81 depuis l'évaluation personnalisée de Défi calcul (lot 1 « l'aperçu du
+    // professeur », 17/12/2026) : la règle, prof/defi_calcul_evaluation.js.
+    vrai((bool)preg_match('/^fichiers 81$/m', $manifeste),
+        "le serveur compte 81 fichiers depuis l'évaluation personnalisée (lot 1)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
               'lib/evaluation.php', 'prof/defi_tables_core.js', 'prof/coffres-parcours.js', 'prof/flash_anzan_parcours.js',
-              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
+              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_evaluation.js', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
               'vendor/katex-0.18.2/katex.min.js', 'vendor/katex-0.18.2/katex.min.css',
               'vendor/katex-0.18.2/fonts/KaTeX_Main-Regular.woff2'] as $fichier) {
         vrai((bool)preg_match('/^[0-9a-f]{64}  ' . preg_quote($fichier, '/') . '$/m', $manifeste),
@@ -7754,6 +7756,35 @@ verifier("defi-calcul — le billet d'entrée s'échange pour « defi-calcul »,
     egal(200, $espace['code']);
     vrai((bool)preg_match('#avant: \{url: "prof/defi_calcul_core\.js\?v=([0-9a-f]{10})"#', $espace['texte'], $m3) && $m3[1] === $m1[1], 'Mon espace charge le noyau d’ici, à la même version');
     vrai((bool)preg_match('#url: "prof/defi_calcul_mon_parcours\.js\?v=([0-9a-f]{10})"#', $espace['texte'], $m4) && $m4[1] === $m2[1], 'et le moteur, à la même version');
+});
+
+// -------------------------------- Défi calcul, évaluation personnalisée, lot 1 « l'aperçu du professeur » (17/12/2026)
+//
+// La règle (prof/defi_calcul_evaluation.js, copie de celle de l'appli) est
+// servie d'ici et chargée par « Ma classe » après les deux moteurs. LECTURE
+// SEULE : le lot n'ajoute aucune action à l'API, la page n'envoie rien.
+//
+// Rougit si l'on :
+//  a) oublie de déposer la règle, ou si la copie diffère ;
+//  b) charge la règle d'office (elle ne vient qu'avec l'onglet Défi calcul) ;
+//  c) retire la carte de l'onglet ;
+//  d) fait charger la règle par Mon espace (l'élève ne voit rien au lot 1).
+verifier("évaluation personnalisée, lot 1 — la règle est servie d'ici, la carte est dans « Ma classe », rien chez l'élève", function () use ($racine) {
+    $regle = page('/prof/defi_calcul_evaluation.js');
+    egal(200, $regle['code'], 'prof/defi_calcul_evaluation.js est servi');
+    vrai(str_contains($regle['texte'], 'MATHSGO_DEFI_CALCUL_EVALUATION') && str_contains($regle['texte'], 'apercuEleve'), 'et c’est bien la règle');
+    egal((string)file_get_contents($racine . '/../outils/calcul_mental/defi_calcul_evaluation.js'), $regle['texte'], 'la règle servie est la copie exacte de celle de l’appli');
+    $p = page('/prof/');
+    egal(200, $p['code']);
+    vrai((bool)preg_match('#const MOTEUR_CALCUL_EVALUATION = "defi_calcul_evaluation\.js\?v=([0-9a-f]{10})";#', $p['texte'], $m), '« Ma classe » : l’adresse de la règle, relative, avec une version');
+    egal(substr(md5($regle['texte']), 0, 10), $m[1], 'la version de la règle est l’empreinte du fichier servi');
+    vrai(!str_contains($p['texte'], '<script src="defi_calcul'), 'pas chargée d’office');
+    vrai(str_contains($p['texte'], '<details class="carte dc-eval" id="dc-eval" hidden>') && str_contains($p['texte'], 'id="dc-eval-corps"'), 'la carte « Évaluation personnalisée · aperçu », cachée et fermée au départ');
+    $espace = page('/');
+    vrai(!str_contains($espace['texte'], 'defi_calcul_evaluation'), 'Mon espace ne charge pas la règle : l’élève ne voit rien');
+    foreach (['api/prof.php', 'api/eleve.php', 'api/parcours.php'] as $fichier) {
+        vrai(!str_contains((string)file_get_contents($racine . '/public/' . $fichier), 'defi_calcul_evaluation'), "$fichier ne connaît pas la règle : rien n’est enregistré");
+    }
 });
 
 // -------------------------------- serveur pro, lot 5e : la séance en direct pour l'administrateur seul (25/10/2026)
