@@ -162,7 +162,7 @@ function seconde(s, c) {
     const r = Q.of(m[3]);
     return {ok: cases[0].eq(centre.sub(r)) && cases[1].eq(centre.add(r)), detail: `[${cases[0]} ; ${cases[1]}]`};
   }
-  if ((m = s.match(/^\[(-?\d+) ; (-?\d+)\] ⟺ \|x - □\| ⩽ □$/))) {
+  if ((m = s.match(/^x ∈ \[(-?\d+) ; (-?\d+)\] ⟺ \|x - □\| ⩽ □$/))) {
     const [a, b] = [Q.of(m[1]), Q.of(m[2])];
     return {ok: cases[0].add(cases[0]).eq(a.add(b)) && cases[1].add(cases[1]).eq(b.sub(a)), detail: `centre ${cases[0]}, rayon ${cases[1]}`};
   }
@@ -187,7 +187,7 @@ function seconde(s, c) {
     return {ok: evaluer(sub(m[1])).eq(evaluer(sub(m[2]))), detail: `${m[4]} = ${cases[0]}`};
   }
   // Deux évolutions : (1 + a)(1 + b) = 1 + □.
-  if ((m = s.match(/^([+-][\d.]+) % puis ([+-][\d.]+) % → □ %$/))) {
+  if ((m = s.match(/^([+-][\d.]+) % puis ([+-][\d.]+) % ; taux global : □ %$/))) {
     const k = t => Q.of(1).add(Q.of(t.replace("+", "")).div(Q.of(100)));
     return {ok: k(m[1]).mul(k(m[2])).eq(k(cases[0].toString())), detail: `${m[1]} puis ${m[2]} : ${cases[0]}`};
   }
@@ -328,7 +328,7 @@ function secondeComplete(s, c) {
     const r = q(prends(m[3]));
     return {ok: r.mul(r).eq(d2) && r.n >= 0n, detail: `‖u⃗‖² = ${d2}`};
   }
-  if ((m = s.match(new RegExp(`^A${P}, B${P} ; pente de \\(AB\\) : m = ${V}$`)))) {
+  if ((m = s.match(new RegExp(`^A${P}, B${P} ; coefficient directeur de \\(AB\\) : m = ${V}$`)))) {
     const [xa, ya, xb, yb] = m.slice(1, 5).map(q);
     const r = yb.sub(ya).div(xb.sub(xa));
     return {ok: q(prends(m[5])).eq(r), detail: `m = ${r}`};
@@ -487,7 +487,7 @@ function premiere(texte, c) {
     const r = Number(m[2]);
     return {ok: egal(f(r), 0) && egal(f(cases[0]), 0) && !egal(cases[0], r), detail: "l'autre racine"};
   }
-  if ((m = s.match(/^somme (-?\d+), produit (-?\d+) : □ et □$/))) {
+  if ((m = s.match(/^deux racines de somme (-?\d+) et de produit (-?\d+) : □ et □$/))) {
     return {ok: egal(cases[0] + cases[1], Number(m[1])) && egal(cases[0] * cases[1], Number(m[2])), detail: "somme et produit"};
   }
   if ((m = s.match(/^racines (-?\d+) et (-?\d+) : x² □x □$/))) {
@@ -505,7 +505,7 @@ function premiere(texte, c) {
     return {ok: memePoly(poly(m[1]), x => (x + p) ** 2 + q), detail: "canonique"};
   }
   // Le sommet : là où la fonction est la plus basse (ou la plus haute).
-  if ((m = s.match(/^(.+) : sommet \(□ ; □\)$/))) {
+  if ((m = s.match(/^parabole (?:y|𝑦) = (.+) : sommet \(□ ; □\)$/))) {
     const f = poly(m[1]);
     const [a] = [f(1) + f(-1) - 2 * f(0)].map(x => x / 2);
     const [xs, ys] = cases;
@@ -547,7 +547,7 @@ function premiereB(texte, c) {
   let s = String(texte).replace(/[\u00a0\u202f]/g, " ");
   let m;
   // Le taux de variation : (f(b) − f(a)) ÷ (b − a).
-  if ((m = s.match(/^f\(𝑥\) = (.+) ; de (−?\d+) à (−?\d+), pente = (.+)$/u))) {
+  if ((m = s.match(/^f\(𝑥\) = (.+) ; taux de variation entre (−?\d+) et (−?\d+) = (.+)$/u))) {
     const g = fonctionDe(jsDe(m[1], []));
     const [a, b] = [m[2], m[3]].map(t => Number(t.replace("−", "-")));
     const taux = (g(b) - g(a)) / (b - a);
@@ -566,8 +566,8 @@ function premiereB(texte, c) {
   let pente = null;
   const ecrite = s.match(/ : 𝑦 = (−?\d+)𝑥 □$/u);
   if (ecrite) { pente = Number(ecrite[1].replace("−", "-")); s = s.replace(/ : 𝑦 = (−?\d+)𝑥 □$/u, " : 𝑦 = □𝑥 □"); cases = [pente, ...cases]; }
-  if (!/ ; en /u.test(s) && (m = s.match(/^(f\((−?\d+)\) = −?\d+, f ′\(−?\d+\) = −?\d+) ; 𝑦 = □𝑥 □$/u))) m = [m[0], m[1], m[2]];
-  else m = s.match(/^(.+) ; en (−?\d+) : 𝑦 = □𝑥 □$/u);
+  if (!/ ; tangente en /u.test(s) && (m = s.match(/^(f\((−?\d+)\) = −?\d+, f ′\(−?\d+\) = −?\d+) ; tangente : 𝑦 = □𝑥 □$/u))) m = [m[0], m[1], m[2]];
+  else m = s.match(/^(.+) ; tangente en (−?\d+) : 𝑦 = □𝑥 □$/u);
   if (m) {
     const a = Number(m[2].replace("−", "-"));
     let fa, fpa, k;

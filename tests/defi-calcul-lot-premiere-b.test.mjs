@@ -19,6 +19,8 @@ const {verifier} = require("./defi-calcul-verif-exact.cjs");
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[\u00a0\u202f]/g, " ");
 const SERIES = 2000;
+// (Lot « les mots des programmes » : le texte serré du journal, comme pour le repère.)
+const serre = t => String(t).replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
 const ETOILES = ["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"];
 const NOMS = ["Taux de variation", "Dériver les fonctions usuelles", "Dériver un polynôme", "Nombre dérivé", "Produit et quotient", "Équation de la tangente",
   "L’exponentielle : les règles", "Dériver avec l’exponentielle"];
@@ -72,8 +74,8 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   Object.entries(RESERVES).forEach(([id, places]) => {
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
   });
-  assert.equal(P.VERSION, 28);
-  assert.equal(CORE.VERSION_CARTE, 28);
+  assert.equal(P.VERSION, 29);
+  assert.equal(CORE.VERSION_CARTE, 29);
   // (Fable P21 : « Dériver avec l'exponentielle » attend « Produit et quotient ».)
   assert.equal(CORE.carte().dabord["V2-2"], "V1-5");
 });
@@ -90,8 +92,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a dix-sept éto
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261217-1/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261217-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261217-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");
@@ -107,7 +109,9 @@ test("les textes : le 𝑥 rond, aucun « ^chiffre », l'exposant qui a une lett
     assert.doesNotMatch(espaces(c.texte).replace(/\^\([^()]*\)/g, ""), /\^[^□]/, `${c.texte} : un exposant sans parenthèses`);
     const m = P.enMorceaux(c.texte);
     assert.ok(m, `${c.texte} : un mot hors des deux tables`);
-    assert.ok(m.length <= 39, `${c.texte} : ${m.length} morceaux`);
+    // (Lot « les mots des programmes » : « f(2) = 9, f ′(2) = −2 ; tangente : 𝑦 = □𝑥 □ » passe 39 morceaux ;
+    // le journal le garde serré, « f(2) = 9,f ′(2) = −2;tangente:𝑦 = □𝑥 □ », comme le repère.)
+    assert.ok(m.length <= 39 || (c.forme === "tg-donne" && P.enMorceaux(serre(c.texte)).length <= 39), `${c.texte} : ${m.length} morceaux`);
   }));
 });
 
@@ -191,10 +195,10 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se lit dans l
   assert.ok(n > 1500, `${n} calculs`);
   // (Il refuse ce qui est faux.)
   const v = (module, texte, r, ecrite) => verifier(Array.isArray(r) ? {module, texte, reponse: r, attendus: r} : Object.assign({module, texte, reponse: r}, ecrite ? {ecrite} : {})).ok;
-  assert.equal(v("V1", "f(𝑥) = 𝑥² ; de 1 à 3, pente = □", 4), true);
-  assert.equal(v("V1", "f(𝑥) = 𝑥² ; de 1 à 3, pente = □", 8), false);
-  assert.equal(v("V1", "f(𝑥) = 1/𝑥 ; de 2 à 3, pente = □/□", -1 / 6, "−1/6"), true);
-  assert.equal(v("V1", "f(𝑥) = 1/𝑥 ; de 2 à 3, pente = □/□", 1 / 6, "1/6"), false);
+  assert.equal(v("V1", "f(𝑥) = 𝑥² ; taux de variation entre 1 et 3 = □", 4), true);
+  assert.equal(v("V1", "f(𝑥) = 𝑥² ; taux de variation entre 1 et 3 = □", 8), false);
+  assert.equal(v("V1", "f(𝑥) = 1/𝑥 ; taux de variation entre 2 et 3 = □/□", -1 / 6, "−1/6"), true);
+  assert.equal(v("V1", "f(𝑥) = 1/𝑥 ; taux de variation entre 2 et 3 = □/□", 1 / 6, "1/6"), false);
   assert.equal(v("V1", "(𝑥⁵)′ = □𝑥^□", [5, 4]), true);
   assert.equal(v("V1", "(𝑥⁵)′ = □𝑥^□", [5, 5]), false);
   assert.equal(v("V1", "(5/𝑥)′ = □/𝑥²", -5), true);
@@ -206,8 +210,8 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se lit dans l
   assert.equal(v("V1", "(3/(2𝑥 + 1))′ = □/(2𝑥 + 1)²", -6), true);
   assert.equal(v("V1", "((𝑥 + 3)/(𝑥 − 1))′ = □/(𝑥 − 1)²", 4), false);
   assert.equal(v("V1", "((3𝑥 + 1)²)′ = □(3𝑥 + 1)", 6), true);
-  assert.equal(v("V1", "f(𝑥) = 𝑥² ; en 3 : 𝑦 = □𝑥 □", [6, -9]), true);
-  assert.equal(v("V1", "f(𝑥) = 𝑥² ; en 3 : 𝑦 = □𝑥 □", [6, 9]), false);
+  assert.equal(v("V1", "f(𝑥) = 𝑥² ; tangente en 3 : 𝑦 = □𝑥 □", [6, -9]), true);
+  assert.equal(v("V1", "f(𝑥) = 𝑥² ; tangente en 3 : 𝑦 = □𝑥 □", [6, 9]), false);
   assert.equal(v("V2", "e⁻³ × e⁵ = e^□", 2), true);
   assert.equal(v("V2", "e⁻³ × e⁵ = e^□", -15), false);
   assert.equal(v("V2", "(e^(𝑥 + 1))² = e^(□𝑥 □)", [2, 2]), true);
@@ -295,8 +299,8 @@ test("règle 40 : l'aide ne donne pas la réponse", () => {
 
 // ------------------------------------------------------------- J'apprends
 
-const MONTRES = {"V1-1": "f(𝑥) = 𝑥² ; de 1 à 3, pente = □", "V1-2": "(𝑥⁵)′ = 5𝑥^□", "V1-3": "(−𝑥² + 6𝑥 − 5)′ = □𝑥 + 6",
-  "V1-4": "f(𝑥) = 𝑥² − 3𝑥 ; f ′(4) = □", "V1-5": "(3/(2𝑥 + 1))′ = □/(2𝑥 + 1)²", "V1-6": "f(𝑥) = 𝑥² ; en 3 : 𝑦 = 6𝑥 □",
+const MONTRES = {"V1-1": "f(𝑥) = 𝑥² ; taux de variation entre 1 et 3 = □" /* (lot « les mots des programmes ») */, "V1-2": "(𝑥⁵)′ = 5𝑥^□", "V1-3": "(−𝑥² + 6𝑥 − 5)′ = □𝑥 + 6",
+  "V1-4": "f(𝑥) = 𝑥² − 3𝑥 ; f ′(4) = □", "V1-5": "(3/(2𝑥 + 1))′ = □/(2𝑥 + 1)²", "V1-6": "f(𝑥) = 𝑥² ; tangente en 3 : 𝑦 = 6𝑥 □",
   "V2-1": "e⁻³ × e⁵ = e^□", "V2-2": "(5e^(2𝑥))′ = □e^(2𝑥)"};
 const PHRASES_MONTRE = {
   "V1-1": "f(3) = 9 et f(1) = 1 : ce qui monte, 8 ; ce qui avance, 2.",
@@ -376,7 +380,7 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
           {aujourdhui: "2026-12-16", minute: 600});
         const [lu] = P.ratesDe(p.rates);
         assert.ok(lu, `${c.texte} : pas gardé`);
-        assert.equal(lu.texte, c.texte, `${c.texte} : relu « ${lu.texte} »`);
+        assert.equal(lu.texte, c.forme === "tg-donne" && lu.texte !== c.texte ? serre(c.texte) : c.texte, `${c.texte} : relu « ${lu.texte} »`);
         assert.equal(lu.attendue, CORE.reponseLisible(c, CORE.ecrireReponse(c, c.reponse)), c.texte);
       });
     }
