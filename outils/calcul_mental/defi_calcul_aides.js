@@ -8379,8 +8379,11 @@
   function t3Pile(o) {
     const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
     const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
-    const blocs = o.blocs.map((b, k) => dessins[k] || (b.ligne && t3pCouper(o, b, largeurMax)) || t3pBloc(o, b));
-    const W = Math.ceil(Math.max(300, ...blocs.map(b => b.w)));
+    let coupe = false;
+    const blocs = o.blocs.map((b, k) => dessins[k] || (b.ligne && (() => { const c = t3pCouper(o, b, largeurMax); if (c) coupe = true; return c; })()) || t3pBloc(o, b));
+    // (Une pile coupée garde la largeur de coupe : la même à chaque étape de
+    // « J'écris », quoi que montrent ses « ? ».)
+    const W = Math.ceil(Math.max(300, coupe ? largeurMax : 0, ...blocs.map(b => b.w)));
     let y = 6;
     let s = "";
     blocs.forEach(b => { s += b.draw(W / 2, y); y += b.h; });
