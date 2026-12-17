@@ -34,7 +34,7 @@ const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2"
   "X9-3": 6, "E2-5": 6, "L3-3": 6, "G1-1": 6, "G1-2": 7, "G1-3": 7, "G1-4": 7};
 const TOURS = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 4, 6, 5, 6, 6, 6, 6, 6];
 // (La touche « − » : là où une réponse peut être négative.)
-const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-4"];
+const SIGNEES = ["X8-1", "X8-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "L3-1", "P6-1", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]; // (lot « J’écris bloqués » : la distance aussi)
 const fiche = id => CORE.MODULES.find(m => m.id === id);
 // (Le journal, quand le texte entier dépasse : le repère serré, comme defi_calcul_mon_parcours.js.)
 const serre = t => String(t).replace(/\((−?[\d□k]+)[ \u00a0]; (−?[\d□k]+)\)/g, "($1;$2)").replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
