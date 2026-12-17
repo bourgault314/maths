@@ -224,9 +224,10 @@ const NOMOBJ = { sun: 'Soleil', target: 'Case créole', rock: 'Roche', fruit: 'F
                  gate: 'Passe étroite', fixed: 'Pièce scellée' };
 
 /* Les objets ne s'appellent pas pareil selon la peau du monde : au lagon on pose
-   des patates de corail, à la canne un carreau de cannes, à la forêt des fougères, et la
+   des patates de corail, à la canne des touffes de cannes, à la forêt des fougères (lot « décors » : un nom par monde), et la
    case y est un kiosque. Le nom suit le dessin, sinon l'editeur ment. */
-const NOMOBST = { lagon: 'Patate de corail', canne: 'Carreau de cannes', foret: 'Fougère' };
+const NOMOBST = { lagon: 'Patate de corail', canne: 'Touffe de cannes', foret: 'Fougère', pitons: 'Aiguille de roche',
+                  volcan: 'Basalte', soleils: 'Nuage', marche: 'Caisse du marché', tunnels: 'Roche', mafate: 'Rempart' };
 const NOMCASE = { foret: 'Kiosque' };
 const nomObjet = function(type){
   if (type === 'rock')   return NOMOBST[D.w] || 'Roche';
@@ -261,7 +262,8 @@ function dessinerPlateau(){
   sv.style.aspectRatio = W + ' / ' + H;
 
   let s = SUNGRAD;
-  s += '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
+  /* fond du monde, immobile (lot « décors » : même table que le jeu) */
+  s += fondSVG(D.w, W, H, false);
   for (let i = 1; i < D.cols; i++)
     s += '<line class="gridline" x1="' + (i * CS) + '" y1="0" x2="' + (i * CS) + '" y2="' + H + '"/>';
   for (let j = 1; j < D.rows; j++)
@@ -272,7 +274,9 @@ function dessinerPlateau(){
   D.fruits.forEach(function(f){
     s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1])));
   });
-  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i); });
+  /* les murs des tunnels et de Mafate regardent leurs voisins pour se raccorder */
+  const voisins = { roc: new Set(D.rocks.map(function(r){ return r[0] + ',' + r[1]; })), cols: D.cols, rows: D.rows };
+  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i, voisins); });
   D.gates.forEach(function(g){ s += gateSVG(g); });
   if (sim) sim.segs.forEach(function(sg){
     const x1 = (sg.x1 + 0.5) * CS, y1 = (sg.y1 + 0.5) * CS;

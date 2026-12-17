@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-12">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-13">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-12"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-12"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-12"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-12"></script>
+  <script src="./defi_calcul_core.js?v=20261217-13"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-13"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-13"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-13"></script>
   <script>
     (() => {
       "use strict";
@@ -2906,6 +2906,9 @@
         if (!fin) {
           if (suite.type === "paquet") petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";
           else if (suite.type === "etoile") ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
+          // (Lot « Continuer reste là » : l'étoile où il en est ne tient plus
+          // dans le temps — « Continuer » mène à « Séance terminée ».)
+          else if (suite.type === "rien" && suite.attend) ecrireAvecFractions(petit, `Demain : ${nomCompetence(suite.attend.module, suite.attend.niveau)}`);
           // (Lot « l'accueil, c'est la carte » : le mot de l'ancien accueil —
           // « Commencer », « Continuer » dans une séance ouverte, « Encore une
           // séance » après la fin.)
@@ -4448,6 +4451,10 @@
         // — « Encore », « Finir mes calculs du jour » — n'en marque pas.)
         if (suite.type === "paquet") { lancerCalculsDuJour({plafond: true}); return; }
         if (lancerEtoileDeLaSuite(suite)) return;
+        // (Lot « Continuer reste là », 17/12/2026 : l'étoile où l'élève en
+        // était ne tient plus dans le temps — elle attend demain, et « Séance
+        // terminée » la nomme dans « En route ».)
+        if (suite.type === "rien" && suite.attend) state.seance.attend = cleDe(suite.attend.module, suite.attend.niveau);
         if (verserTempsActif()) sauverParcours();
         parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
         sauverParcours();
@@ -7850,7 +7857,7 @@
         const fois = essais > 0 ? ` (${essais} essai${essais > 1 ? "s" : ""})` : "";
         if (e.pret) return soude(essais > 0 ? `Tu as vu tous les cas. « Je tente » : pas encore${fois}. Demain, tu retentes.` : "Tu as vu tous les cas. Demain : « Je tente ».");
         if (e.enCours) return soude(e.reprise >= 1 ? "La leçon est faite. Demain : les cas, puis « Je tente »." : "La leçon est commencée. Demain, on reprend là où tu en étais.");
-        return soude(essais > 0 ? `« Je tente » : pas encore${fois}. Demain : J’apprends.` : "Demain, on continue.");
+        return soude(essais > 0 ? `« Je tente » : pas encore${fois}. Demain : J’apprends.` : e.rate ? "Demain : J’apprends." : "Demain, on continue.");
       }
       function renderFinDeSeance() {
         arreterActivite();
@@ -7901,7 +7908,9 @@
         }
         // « En route » : les étoiles travaillées et pas gagnées, où elles en
         // sont et ce qui les attend.
-        const enRoute = (state.seance && Array.isArray(state.seance.travail) ? state.seance.travail : [])
+        const travail = state.seance && Array.isArray(state.seance.travail) ? state.seance.travail : [];
+        const attend = state.seance && state.seance.attend && !travail.includes(state.seance.attend) ? [state.seance.attend] : [];
+        const enRoute = [...travail, ...attend]
           .filter(cle => !gagnees.includes(cle)).map(cle => ({cle, e: etatEtoile(partsDe(cle).module, partsDe(cle).niveau)}))
           .filter(({e}) => e && e.etat === "aGagner");
         if (enRoute.length) {
