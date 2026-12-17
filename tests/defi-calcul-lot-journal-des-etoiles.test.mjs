@@ -46,11 +46,11 @@ const retour = (p, jour, plus) => P.appliquerRetour(p, {module: "A1", niveau: 1,
   {aujourdhui: jour, carte: CARTE});
 
 test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serveur accepte encore la version 24 (il est déposé avant la page)", () => {
-  assert.equal(P.VERSION, 29) /* (lot « la seconde complète » : 26) */;
+  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */;
   assert.equal(P.VERSION_24, 24);
-  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(CORE.VERSION_CARTE, 30);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
-  assert.equal(P.creerParcours().version, 29);
+  assert.equal(P.creerParcours().version, 30);
   assert.deepEqual(P.creerParcours().gestes, []);
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
@@ -141,7 +141,7 @@ test("la version 24 se relit sans rien perdre : `gestes` vide, les 30 calculs ra
   for (let i = 0; i < 30; i += 1) p = P.noterRate(p, {module: "A1", niveau: 1, texte: `${i} + 1 = □`, ecrit: "0", attendue: String(i + 1), activite: 1}, {aujourdhui: "2026-12-01", minute: i});
   const v24 = JSON.parse(JSON.stringify({...p, version: 24, gestes: [900000, 13]}));
   const relu = P.normaliserParcours(v24, {aujourdhui: J});
-  assert.equal(relu.version, 29);
+  assert.equal(relu.version, 30);
   assert.deepEqual(relu.gestes, [], "pas de journal dans une version 24");
   assert.equal(relu.rates.length, 30 * P.RATES.taille);
   assert.deepEqual(relu.modules.A1.b, p.modules.A1.b);
@@ -221,7 +221,7 @@ test("Codex 3 — deux onglets : chacun gagne une étoile et range sa case ; les
   assert.deepEqual([Object.keys(b.modules), b.gestes], [[], []], "l'époque la plus haute gagne en bloc");
   // Une case écrite par une page plus récente : rien n'est écrit.
   const recente = caseVide();
-  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 30, epoque: 0, modules: {}}) /* (lot « la première ») */);
+  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 31, epoque: 0, modules: {}}) /* (lot « la première ») */);
   assert.equal(P.sauverReuni(recente, a, null, options), null);
   // La page range sa case par sauverReuni, et garde le parcours réuni.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");

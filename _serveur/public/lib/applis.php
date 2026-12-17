@@ -577,6 +577,10 @@ const CATALOGUE_APPLIS = [
         // règle (sept mots neufs au journal ; une page de version 28 encore
         // ouverte écrit sa ligne de version 28, le moteur de la version 29 la
         // relit telle quelle).
+        // Lot « Décimaux : un peu de tout » (17/12/2026, version 30) : 28,
+        // la même règle (D14-3 dans sa place réservée ; une page de version
+        // 28 ou 29 encore ouverte écrit sa ligne, le moteur de la version 30
+        // la relit telle quelle).
         'version_min' => 28,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus

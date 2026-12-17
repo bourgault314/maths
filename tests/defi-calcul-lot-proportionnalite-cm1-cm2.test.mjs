@@ -71,8 +71,8 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c)), V27.etages[e], `étage ${e}`);
     assert.deepEqual([...P.ETAGES_27[e]].sort(), [...V27.etages[e]].sort(), `ETAGES_27, étage ${e}`);
   });
-  assert.equal(P.VERSION, 29);
-  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.VERSION, 30);
+  assert.equal(CORE.VERSION_CARTE, 30);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
   assert.equal(P.CLE_STOCKAGE_27, V27.cleStockage, "la case de la version 27 garde sa clé");
   assert.equal(P.NIVEAUX.P7, 4);
@@ -107,7 +107,7 @@ Object.entries(V27.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 27);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 29);
+    assert.equal(p.version, 30);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {

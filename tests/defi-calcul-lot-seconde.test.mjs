@@ -77,8 +77,8 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 29);
-  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.VERSION, 30);
+  assert.equal(CORE.VERSION_CARTE, 30);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
@@ -414,7 +414,7 @@ const PHRASES_MONTRE = {
 test("J'apprends : « On te montre » à une case (règle 34), un dessin par étape, un bilan court ; les exemples ne reviennent pas", () => {
   const montres = {"X8-1": "(2³)⁴ = 2^□", "X8-2": "(3⁵ × 3⁻²)/3⁴ = 3^□", "X9-1": "√3 × √12 = □", "X9-2": "√72 = □√2", "R7-1": "|−3 − 5| = □",
     "R7-2": "|𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; 5]", "E2-1": "5𝑥 − 1 = 2𝑥 + 3 ; 𝑥 = □/3", "E2-2": "12/(𝑥 − 1) = 3 ; 𝑥 = □", "E2-3": "−3𝑥 > 12 ⟺ 𝑥 □ −4",
-    "E2-4": "P = 2(L + ℓ) ; P = 30, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % ; taux global : □ %",
+    "E2-4": "P = 2(L + ℓ) ; P = 31, L = 9 ; ℓ = □", "L3-1": "(3𝑥 − 2)² = 9𝑥² □𝑥 + 4", "L3-2": "𝑥/4 + 𝑥/6 = (□/12)𝑥", "P6-1": "+20 % puis −20 % ; taux global : □ %",
     "P6-2": "Hausse de 25 %, pour revenir : baisse de □ %", "P6-3": "□ augmenté de 20 % = 72", "P6-4": "20 % de 40 % = □ %",
     "X9-3": "(1 + √3)² = □ + 2√3", "E2-5": "𝑥² = 12 ; 𝑥 = −2√3 ou 𝑥 = □√3", "L3-3": "2 + 3/𝑥 = (2𝑥 □)/𝑥", "G1-1": "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; 2)",
     "G1-2": "u⃗(2 ; −1), v⃗(1 ; 2) ; 3u⃗ − v⃗ : (□ ; −5)", "G1-3": "A(1 ; 2), B(4 ; 6) ; AB = □", "G1-4": "A(1 ; 2), B(3 ; 12) ; coefficient directeur de (AB) : m = □"};

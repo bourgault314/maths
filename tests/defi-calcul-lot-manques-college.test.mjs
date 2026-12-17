@@ -81,8 +81,8 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && c !== "P7-4"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2)
     assert.deepEqual([...P.ETAGES_23[e]].sort(), [...V23.etages[e]].sort(), `ETAGES_23, étage ${e}`);
   });
-  assert.equal(P.VERSION, 29) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
-  assert.equal(CORE.VERSION_CARTE, 29);
+  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
+  assert.equal(CORE.VERSION_CARTE, 30);
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-29");
   assert.equal(P.CLE_STOCKAGE_23, V23.cleStockage, "la case de la version 23 garde sa clé");
   assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 4, 2, 4, 1]); // lot « la proportionnalité au CM1 et au CM2 » : P7 4
@@ -142,7 +142,7 @@ Object.entries(V23.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 23);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 29);
+    assert.equal(p.version, 30);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {

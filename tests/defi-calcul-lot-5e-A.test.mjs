@@ -74,8 +74,8 @@ test("les rangs (règle 14) : chaque place de la version 18 garde son rang ; les
 
 test("la version 19 : VERSION et VERSION_CARTE ensemble ; neuf ceintures ; le serveur refuse une page de version 18", async () => {
   // (Lot CP « Jusqu'à 20 » : 20, dix ceintures.)
-  assert.equal(P.VERSION, 29) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
-  assert.equal(CORE.VERSION_CARTE, 29); // (lot « les manques du collège »)
+  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
+  assert.equal(CORE.VERSION_CARTE, 30); // (lot « les manques du collège »)
   const neuf = P.creerParcours();
   assert.equal(neuf.ceintures.length, 11); // (lot « la première »)
   assert.equal(neuf.paliers.length, 11); /* (lot « la première ») */
@@ -95,7 +95,7 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     const lu = P.normaliserParcours(t.parcours, {aujourdhui: t.vu.jour});
     assert.deepEqual(t.parcours, avant, "la copie lue n'est pas touchée");
-    assert.equal(lu.version, 29); // (lot « les manques du collège » : 24) // (lot CP « Jusqu'à 20 » : relue en version 20 ; lot « correctifs de la relecture 3e-B » : 21)
+    assert.equal(lu.version, 30); // (lot « les manques du collège » : 24) // (lot CP « Jusqu'à 20 » : relue en version 20 ; lot « correctifs de la relecture 3e-B » : 21)
     // Chaque place jouable en version 18 : tout est à sa place.
     Object.entries(avant.modules).forEach(([id, ligne]) => {
       PAR_ETOILE.forEach(champ => {
@@ -202,7 +202,7 @@ test("deux appareils : une copie de version 18 et une de version 19 se réunisse
   const ab = P.fusionner(gagne, t.parcours, {aujourdhui: J, carte: CARTE});
   const ba = P.fusionner(t.parcours, gagne, {aujourdhui: J, carte: CARTE});
   assert.deepEqual(ab, ba);
-  assert.equal(ab.version, 29); // (lot « les manques du collège »)
+  assert.equal(ab.version, 30); // (lot « les manques du collège »)
   assert.deepEqual(ab.rates, P.normaliserParcours(t.parcours, {aujourdhui: J}).rates);
   // Un onglet de version 18 resté ouvert : la case de l'appareil en 19 est « plus récente » pour lui ; ici, la case de 18 est
   // relue et réécrite en 19 (caseAncienne).
@@ -211,7 +211,7 @@ test("deux appareils : une copie de version 18 et une de version 19 se réunisse
   s.setItem(P.CLE_STOCKAGE, JSON.stringify(t.parcours));
   assert.equal(P.caseAncienne(s, ""), true);
   assert.equal(P.versionEnAvance(s, ""), false);
-  s.setItem(P.CLE_STOCKAGE, JSON.stringify(Object.assign(copie(t.parcours), {version: 30}))); // (lot « la première » : 27) (lot « la seconde » : 24 ; lot « les manques du collège » : 25)
+  s.setItem(P.CLE_STOCKAGE, JSON.stringify(Object.assign(copie(t.parcours), {version: 31}))); // (lot « la première » : 27) (lot « la seconde » : 24 ; lot « les manques du collège » : 25)
   assert.equal(P.versionEnAvance(s, ""), true, "une case plus récente : la page passe en lecture seule");
 });
 
@@ -251,7 +251,7 @@ test("deux onglets (correctif) : la version 19 a sa clé ; une écriture de la v
   ecrireEn18(s, cle18, v18);
   // La page de version 19 démarre : elle lit l'ancienne case.
   let page19 = P.charger(s, "");
-  assert.equal(page19.version, 29); /* (lot « les manques du collège ») */ // (lot CP « Jusqu'à 20 » : la page d'aujourd'hui est en version 20 ; lot « correctifs de la relecture 3e-B » : 21)
+  assert.equal(page19.version, 30); /* (lot « les manques du collège ») */ // (lot CP « Jusqu'à 20 » : la page d'aujourd'hui est en version 20 ; lot « correctifs de la relecture 3e-B » : 21)
   assert.equal(tenue(page19, "M11", 2), true, "ce que la version 18 avait est là");
   assert.equal(P.caseAncienne(s, ""), false, "rien de neuf dans l'ancienne case depuis la lecture");
   // Les deux onglets lisent, puis la version 19 range M11-3, puis la version 18 range une étoile à elle (A2-6) —
@@ -308,7 +308,7 @@ test("deux onglets (correctif) : effacer, recommencer, une époque abîmée, la 
   assert.equal(reunie.epoque, 0);
   assert.ok(tenue(reunie, "M11", 3) && tenue(reunie, "M11", 2));
   // Une case neuve plus récente que ce moteur (une version 26 depuis le lot « les manques du collège ») : rendue telle quelle, rien n'est réuni.
-  s.setItem(P.cleStockage("", s), JSON.stringify(Object.assign(P.creerParcours(), {version: 30}))) /* (lot « la première ») */;
+  s.setItem(P.cleStockage("", s), JSON.stringify(Object.assign(P.creerParcours(), {version: 31}))) /* (lot « la première ») */;
   assert.equal(P.versionEnAvance(s, ""), true);
   // Sous un code : les deux clés portent l'empreinte du code, jamais le code ; la purge retire les deux.
   s = stockageDeTest();
