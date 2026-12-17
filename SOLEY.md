@@ -280,6 +280,15 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   l'école, « c'est des cours qui expliquent ce qu'ils viennent faire, pas obligatoires
   pour passer à la suite ». **Ne jamais renommer l'identifiant d'un cours existant** :
   `save.cours` est indexé dessus, et le renommer rejoue le panneau à qui l'a déjà vu.
+- **Liens du professeur (17/12/2026).** `soley.html?niveau=<monde>-<n>` ouvre le n-ième
+  niveau d'un monde (numéro de sa carte ; les défis viennent après les autres) et
+  `soley.html?notion=<id de cours>` ouvre le niveau qui enseigne ce cours (sinon le
+  cours seul). Rien n'est déverrouillé d'autre, rien n'est écrit avant une victoire.
+- **Trois retouches de cours (audit du 17/12/2026, à valider par Gwenael sur la PR).**
+  Carte `comparaison` : « Pour une seule part, plus le dénominateur… » (sans cela la
+  règle est fausse : 3/4 > 1/2). Carte `moities` : `1/2 + 1/2 = 2/2 = 1` (R1). Cours
+  `equivalence` : la règle « on multiplie le haut et le bas par le même nombre »
+  revient (étape 3 et carte).
 - Textes des niveaux = questions, jamais la solution ; l'équation vit dans le Coup de pouce.
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
