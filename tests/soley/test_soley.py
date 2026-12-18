@@ -1080,6 +1080,11 @@ def principal():
         r19b = pg19.evaluate("""() => { const r = {};
           niveau19('Égal ou pas ?'); r.egal = ouvert19(); SOLEY.fermerCours();
           niveau19('Bouquet de neuvièmes'); r.bouquet = ouvert19(); return r; }""")
+        # les deux niveaux du volcan montrent le neuvième, chacun sur une sauvegarde vierge
+        r19v = {}
+        for n in ("Bouquet de neuvièmes", "Deux neuvièmes"):
+            neuf19(); pg19.evaluate(AIDES19)
+            r19v[n] = pg19.evaluate("n => { niveau19(n); return ouvert19(); }", n)
         # neuvième déjà vu à la canne : seul le douzième ; Échap maintenu
         neuf19(); pg19.evaluate(AIDES19)
         r19c = pg19.evaluate("""() => { const r = {};
@@ -1091,10 +1096,11 @@ def principal():
           niveau19('La crête des passes');
           const k = rep => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', repeat: rep}));
           k(false); k(true); return ouvert19(); }""")
-        section("T19 rattrapage : rien de perdu au rechargement, un seul cours si l'autre est vu, Échap maintenu",
+        section("T19 rattrapage : rien de perdu au rechargement, volcan sur sauvegarde vierge, un seul cours si l'autre est vu, Échap maintenu",
                 r19b == {"egal": titres["d"], "bouquet": None}
+                and all(v == titres["n"] for v in r19v.values())
                 and r19c == {"deuxNeuv": None, "crete": titres["d"], "maintenu": titres["d"]},
-                str(r19b) + " " + str(r19c))
+                str(r19b) + " " + str(r19c) + " " + str(r19v))
         ctx19.close()
         navig.close()
 

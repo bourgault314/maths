@@ -44,7 +44,8 @@ test("chaque niveau a un R figé pour son plateau actuel", () => {
 
 const certifie = (i) => {
   const m = R[cle(LV[i])];
-  return !!m && !m.incomplet && m.R !== null && m.R <= PLAFOND;
+  /* une entrée sans le booléen `incomplet` (ancien format) ne certifie rien */
+  return !!m && m.incomplet === false && Number.isFinite(m.R) && m.R <= PLAFOND;
 };
 
 /* les mondes qu'on peut ouvrir en ne réussissant que des niveaux admissibles */

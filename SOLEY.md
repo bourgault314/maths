@@ -155,8 +155,10 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    **Le `--budget` n'est pas décoratif** : c'est le plafond de nœuds explorés, et
    le rapport a mesuré à 1,6 M là où le script en prend 400 000 par défaut. Sans
    lui, « Le grand tri » sort à `R` = 15 522 au lieu de 21 249 avec la mention
-   `[BUDGET ATTEINT : E borné, R plancher]` — un plancher, pas un désaccord. Quand
-   cette mention apparaît, la vraie valeur est plus haute, jamais plus basse.
+   `[BUDGET ATTEINT : mesure incomplète, R non certifié]`. Cette mention ne donne ni
+   plancher ni plafond (corrigé le 18/12/2026 après le contre-avis Codex) : doubler le
+   budget peut faire monter R (« Le grand tri ») comme le faire baisser (« Défi du
+   volcan » : 2 579 à 400 000, 532 à 800 000).
    Ses trois compagnons servent à concevoir, pas à contrôler : `atelier-niveaux.mjs`
    (champ en carte ASCII + plans trouvés), `carte-fruits.mjs` (où poser un fruit
    pour qu'il se mérite), `tailleur-champs.mjs` (recuit local sur un champ jouable).
