@@ -330,6 +330,9 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   grises à petits carreaux, perron. Le centre du mur reste à la fraction ; une écriture
   large (0,25, 50 %…) efface porte et fenêtre. La forêt garde son kiosque. Idée pour
   plus tard (Gwenael) : des cases créoles différentes selon le lieu.
+  **Lisibilité (18/12)** : sur le rose, la fraction se lisait mal → elle s'écrit sur une
+  PLAQUE CRÈME (brun sur crème, comme l'ancienne case). Règle pour toute nouvelle case :
+  la fraction garde un fond clair et uni derrière elle.
 - Fruits = vraiment péi et reconnaissables.
 - Inspiration : Refraction (Center for Game Science, UW, 2010). Mécaniques et pédagogie
   librement reprises (non protégées) ; nom, graphismes, code, niveaux = originaux.

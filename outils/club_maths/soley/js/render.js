@@ -788,6 +788,11 @@ function targetSVG(t,stat,label='',index='',monde=''){
       /* perron de pierre et une touffe du jardin créole */
       (ouvre?`<rect x="9" y="93" width="22" height="3.2" fill="#a9a39c" stroke="#6f6760" stroke-width="1.2"/><rect x="6" y="96" width="28" height="3" fill="#bdb7af" stroke="#6f6760" stroke-width="1.2"/><rect x="34" y="93" width="58" height="4" fill="#9a948d"/>`:`<rect x="6" y="93" width="88" height="4" fill="#9a948d"/>`)+
       (ouvre?`<path d="M88 95 q-6 -6 -10 -5 M88 95 q-2 -8 2 -11 M88 95 q5 -5 9 -4" stroke="#3f8f4a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="90" cy="84" r="1.6" fill="#f2c94c"/>`:'')+
+      /* PLAQUE CLAIRE sous la fraction (18/12/2026, Gwenael : « on voit mal la fraction
+         écrite dessus … on voyait mieux avant ») : brun sur crème, comme l'ancienne case,
+         et les planches roses ne passent plus derrière les chiffres. */
+      (ouvre?`<rect class="plaque" x="28.5" y="47.5" width="43" height="49" rx="3.5" fill="${lit?'#fffdf6':'#fff7ea'}" stroke="${T}" stroke-width="1.8"/>`
+            :`<rect class="plaque" x="12" y="50" width="76" height="42" rx="3.5" fill="${lit?'#fffdf6':'#fff7ea'}" stroke="${T}" stroke-width="1.8"/>`)+
       (bad?`<rect x="8" y="47" width="84" height="46" fill="none" stroke="#ff5d4a" stroke-width="5"/>`:'')+`</g>`;
   }
   /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau

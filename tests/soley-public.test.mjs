@@ -702,7 +702,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      Gwenael) : chiffres de 27 unités, barre à y = 74,5, haut plat à corniche, plus de
      toit en pointe */
   assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="74.5"')
-    && plateau.maison.includes('font-size="27"') && plateau.maison.includes('<g class="caserose">')
+    && plateau.maison.includes('font-size="27"') && plateau.maison.includes('<g class="caserose">') && plateau.maison.includes('class="plaque"')
     && !plateau.maison.includes('points="6,41 50,6 94,41"'),
     "la maison 1/4 est la case rose entière et s'écrit en fraction empilée (18/12)");
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
