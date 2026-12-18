@@ -1146,3 +1146,9 @@ test("en plein écran, seule la partie est figée : la carte et la liste défile
   assert.match(css, /body\.immersive:not\(\.horsjeu\)\{overflow:hidden;\}/);
   assert.doesNotMatch(css, /body\.immersive\{overflow:hidden;\}/);
 });
+
+test("saisie : une pièce ne se pose qu'une fois, un geste interrompu ne la perd pas (audit Codex G12-G13)", () => {
+  assert.match(js.ui, /if\(Object\.values\(state\.placed\)\.some\(p=>p\.ti===ti\)\)\{state\.sel=null;redraw\(\);return false;\}/);
+  assert.match(js.ui, /data-i="\$\{i\}" aria-pressed="\$\{state\.sel===i\}"\$\{usedIdx\.has\(i\)\?' disabled':''\}>/);
+  assert.match(js.ui, /document\.addEventListener\('pointercancel',\(\)=>\{[\s\S]{0,200}if\(t&&t\.actif&&t\.depuis\)\{\n    state\.placed\[t\.depuis\.x\+','\+t\.depuis\.y\]=/);
+});
