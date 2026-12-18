@@ -43,8 +43,25 @@ function refuser_trop_gros(): never
 // (outils/calcul_mental/flash_anzan_parcours.js). Défi calcul (lot 2b,
 // 31/10/2026) sous « defi-calcul » (outils/calcul_mental/defi_calcul_mon_parcours.js).
 // Défi conversions (lot 5 de la reprise, 06/12/2026) sous « defi-conversions »
-// (outils/conversions/defi_conversions_parcours.js).
-const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat'];
+// (outils/conversions/defi_conversions_parcours.js). Solèy (étape 3,
+// 18/12/2026) sous « soley » (outils/club_maths/soley/js/parcours.js).
+const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'soley'];
+
+// Solèy (étape 3, 18/12/2026) : l'écriture n'est permise que si Solèy est
+// OUVERT à cet élève maintenant (lib/applis.php, soley_fermeture_de_l_eleve : le
+// réglage « ouverture » de sa classe le permet ; un élève qui n'a pas Solèy
+// n'a pas de réglage, il écrit comme pour toute appli retirée). Sinon
+// 403, « motif » : « ferme », et la phrase de sa tuile — rien n'est écrit,
+// l'appli garde son travail dans l'appareil et le renverra quand Solèy sera
+// ouvert. La LECTURE reste permise (la tuile de Mon espace montre ce qui est
+// déjà gagné, même fermée) : elle ne change rien.
+function refuser_si_soley_ferme(PDO $pdo, int $eleveId): void
+{
+    $phrase = soley_fermeture_de_l_eleve($pdo, $eleveId, jour_local());
+    if ($phrase !== null) {
+        repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => $phrase], 403);
+    }
+}
 
 function lire_progression(PDO $pdo, int $eleveId, string $appli): ?array
 {
@@ -356,6 +373,9 @@ try {
             erreur("Progression invalide.", 400);
         }
     }
+
+    // Solèy fermé à cet élève (étape 3) : rien n'est écrit.
+    if ($appli === 'soley') refuser_si_soley_ferme($pdo, $eleveId);
 
     // La version qui arrive, pour une appli dont la lecture est protégée :
     // comparée sous le verrou à celle de la ligne (voir ecrire_progression).

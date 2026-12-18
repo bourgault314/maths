@@ -11,9 +11,9 @@
   // tests/soley-parcours.test.mjs ; depuis l'étape 2 (« le jeu sous un code
   // d'élève »), il porte aussi le rangement par code et le client du suivi
   // (5 et 6 ci-dessous), éprouvés par tests/soley-suivi.test.mjs. Seul
-  // soley.html le charge (jamais les ateliers) ; le serveur en recevra une
-  // copie octet pour octet (Mon espace, Ma classe) à l'étape 3. Il porte six
-  // choses, et rien d'autre :
+  // soley.html le charge (jamais les ateliers) ; le serveur en a une copie
+  // octet pour octet depuis l'étape 3 (_serveur/public/prof/soley-parcours.js :
+  // la tuile de Mon espace, Ma classe). Il porte six choses, et rien d'autre :
   //
   //  1. LES IDENTIFIANTS FIGÉS. Le jeu range sa sauvegarde par « monde:nom »
   //     (`lvId`, engine.js) : un texte libre, que le filtre du serveur
@@ -98,7 +98,10 @@
   //     "soley" : échange du billet, lecture du parcours du serveur, envoi
   //     groupé 700 ms, sendBeacon à la fermeture, 200/409/404/429/400/413/5xx,
   //     relances 2 s / 10 s / 60 s, « Se déconnecter » → ?oublier=1, garde
-  //     d'inactivité 10 min, réglages de la classe dans l'onglet. En plus :
+  //     d'inactivité 10 min, réglages de la classe dans l'onglet ; depuis
+  //     l'étape 3, Solèy FERMÉ à l'élève (403 « ferme » au billet ou à
+  //     l'envoi, tuile fermée lue avec l'identité) : la phrase du serveur
+  //     (`fermeture`), et rien ne part. En plus :
   //     jamais d'envoi d'un parcours qui dépasse les plafonds du serveur
   //     (`depasse`, traité comme un refus 413), et « prêt » dit si le serveur
   //     n'avait rien pour cet élève (la question de l'import, soley/js/suivi.js).
@@ -1290,6 +1293,9 @@
     suivi: "Suivi par ton professeur",
     expire: "Ce lien a expiré, repasse par ton espace",
     injoignable: "Le serveur ne répond pas, repasse par ton espace",
+    // Étape 3 (18/12/2026) : le serveur refuse Solèy à cet élève maintenant
+    // (le réglage d'ouverture de sa classe) — billet ou envoi, 403 « ferme ».
+    ferme: "Solèy est fermé pour l’instant",
     sortie: "Se déconnecter",
     espace: "Mon espace"
   });
@@ -1361,8 +1367,14 @@
     let echecsSuccessifs = 0;
     let fusionsSuccessives = 0;
     let erreurDefinitive = false;
-    let entreeRefusee = null; // "expire" | "injoignable" | null
+    let entreeRefusee = null; // "expire" | "injoignable" | "ferme" | null
     let billetEnCours = false;
+    // Étape 3 (18/12/2026) : la phrase du serveur quand Solèy est FERMÉ à cet
+    // élève (« Solèy s'ouvre après ta séance de Défi calcul. ») — billet
+    // refusé, envoi refusé (403, « motif » : « ferme »), ou tuile fermée lue
+    // avec l'identité. Tant qu'elle est là, rien ne part ; le travail reste
+    // rangé ici (« dirty ») et partira à la prochaine ouverture du jeu.
+    let fermeture = null;
 
     function suiviActif() { return Boolean(codeSuivi); }
 
@@ -1439,7 +1451,15 @@
       // pour qu'elle le soit —, RIEN ne part : ni envoi groupé, ni relance, ni
       // envoi de fermeture d'onglet. Le travail reste rangé ici et part quand
       // l'élève a retapé son code (ou à sa prochaine entrée sur cet appareil).
-      return suiviActif() && !sync.detache && !erreurDefinitive && !envoisRetenus();
+      return suiviActif() && !sync.detache && !erreurDefinitive && !fermeture && !envoisRetenus();
+    }
+
+    // La phrase d'un refus « Solèy fermé » (403, motif « ferme ») : celle du
+    // serveur, bornée, sinon la nôtre ; null pour tout autre refus.
+    function phraseFermeture(reponse) {
+      const d = reponse && reponse.donnees;
+      if (!reponse || reponse.statut !== 403 || !d || d.motif !== "ferme") return null;
+      return typeof d.erreur === "string" && d.erreur.trim() ? d.erreur.trim().slice(0, 120) : TEXTES.ferme + ".";
     }
 
     // try : appelée avant que la garde soit déclarée plus bas, elle répond « non ».
@@ -1550,6 +1570,15 @@
       }
       if (reponse.statut === 404) {
         detacher();
+        return;
+      }
+      // Solèy fermé à cet élève (étape 3) : rien n'est écrit ; « dirty »
+      // reste levé, le travail partira quand Solèy sera rouvert.
+      const ferme = phraseFermeture(reponse);
+      if (ferme) {
+        fermeture = ferme;
+        if (relance !== null) { annuler(relance); relance = null; }
+        rendre.repere();
         return;
       }
       if (reponse.statut === 400 || reponse.statut === 413) {
@@ -1667,6 +1696,11 @@
         suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
         sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
         noterReglages(code, reponse.donnees.reglages);
+        // Étape 3 : la tuile de Solèy telle que Mon espace la reçoit — fermée
+        // (« ferme » : la phrase), et rien ne part.
+        const tuile = Array.isArray(reponse.donnees.applis)
+          ? reponse.donnees.applis.find(a => a && a.cle === APPLI) : null;
+        if (tuile && typeof tuile.ferme === "string" && tuile.ferme.trim()) fermeture = tuile.ferme.trim().slice(0, 120);
       } else if (reponse.statut === 404) {
         suiviIdentite = null;
         noterReglages(code, null);
@@ -1680,12 +1714,14 @@
     // hors-ligne, ok ; le texte à lire ; prénom et classe à part.
     function etatRepere() {
       if (!suiviActif() && entreeRefusee) {
-        return {etat: "refuse", texte: entreeRefusee === "expire" ? TEXTES.expire : TEXTES.injoignable, prenom: "", classe: ""};
+        const texte = entreeRefusee === "ferme" ? TEXTES.ferme : entreeRefusee === "expire" ? TEXTES.expire : TEXTES.injoignable;
+        return {etat: "refuse", texte, prenom: "", classe: ""};
       }
       if (!suiviActif()) return {etat: "cache", texte: "", prenom: "", classe: ""};
       const prenom = prenomAffiche();
       const classe = suiviIdentite && suiviIdentite.classe ? suiviIdentite.classe : "";
       if (sync.detache) return {etat: "detache", texte: TEXTES.detache, prenom, classe};
+      if (fermeture) return {etat: "ferme", texte: TEXTES.ferme, prenom, classe};
       if (erreurDefinitive) return {etat: "erreur", texte: TEXTES.erreur, prenom, classe};
       if (suiviHorsLigne) return {etat: "hors-ligne", texte: TEXTES.horsLigne, prenom, classe};
       return {etat: "ok", texte: TEXTES.suivi + (prenom ? " · " + prenom : "") + (classe ? " · " + classe : ""), prenom, classe};
@@ -1697,6 +1733,7 @@
       codeSuivi = code;
       noterDernierGeste(maintenant());
       entreeRefusee = null;
+      fermeture = null;
       suiviIdentite = null;
       suiviHorsLigne = false;
       erreurDefinitive = false;
@@ -1719,7 +1756,10 @@
       const donnees = reponse.statut === 200 && reponse.donnees && reponse.donnees.ok ? reponse.donnees : null;
       const code = donnees && donnees.type === "entree" ? normaliserCode(donnees.code || "") : "";
       if (!codeValide(code)) {
-        entreeRefusee = reponse.statut === 404 || donnees ? "expire" : "injoignable";
+        // Étape 3 : Solèy fermé à cet élève — le billet ne l'ouvre pas.
+        const ferme = phraseFermeture(reponse);
+        if (ferme) fermeture = ferme;
+        entreeRefusee = ferme ? "ferme" : reponse.statut === 404 || donnees ? "expire" : "injoignable";
         rendre.repere();
         if (!enJeu()) rendre.parcours();
         direPret(false);
@@ -1744,6 +1784,7 @@
       annulerEnvoiGroupe();
       codeSuivi = "";
       entreeRefusee = null;
+      fermeture = null;
       suiviIdentite = null;
       suiviHorsLigne = false;
       erreurDefinitive = false;
@@ -1977,6 +2018,8 @@
       get suiviIdentite() { return suiviIdentite; },
       get erreurDefinitive() { return erreurDefinitive; },
       get entreeRefusee() { return entreeRefusee; },
+      // Étape 3 : la phrase du serveur quand Solèy est fermé à cet élève, ou null.
+      get fermeture() { return fermeture; },
       get billetEnCours() { return billetEnCours; },
       // {mondes, progression} : null = tout ouvert / rien de réglé. Tout
       // ouvert sans code, à la déconnexion et au détachement.

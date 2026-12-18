@@ -131,6 +131,24 @@ for (const [ORIGINAL_CONV, COPIE_CONV] of [
   });
 }
 
+// Solèy (étape 3, 18/12/2026) : même règle. La tuile de l'espace élève et
+// « Ma classe » chargent le moteur d'ici. Tout lot qui touche
+// outils/club_maths/soley/js/parcours.js recopie le fichier dans
+// _serveur/public/prof/soley-parcours.js ET l'ajoute à la liste FTP.
+const ORIGINAL_SOLEY = "outils/club_maths/soley/js/parcours.js";
+const COPIE_SOLEY = "_serveur/public/prof/soley-parcours.js";
+
+test("le moteur Solèy servi par suivi.mathsgo.re est la copie exacte de celui de l'appli", () => {
+  const original = readFileSync(join(racine, ORIGINAL_SOLEY));
+  const copie = readFileSync(join(racine, COPIE_SOLEY));
+  assert.ok(original.length > 1000, `${ORIGINAL_SOLEY} doit être le vrai moteur`);
+  assert.ok(
+    original.equals(copie),
+    `${COPIE_SOLEY} diffère de ${ORIGINAL_SOLEY} (${copie.length} contre ${original.length} octets) : `
+      + `recopie le fichier (cp ${ORIGINAL_SOLEY} ${COPIE_SOLEY}) et ajoute-le à la liste FTP.`
+  );
+});
+
 test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur contenu", () => {
   const page = readFileSync(join(racine, "_serveur/public/index.php"), "utf8");
   assert.match(page, /url: "prof\/defi_tables_mon_parcours\.js\?v=<\?= htmlspecialchars\(\$versionMoteur, ENT_QUOTES\) \?>"/);
@@ -151,6 +169,8 @@ test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur 
   assert.match(page, /url: "prof\/defi_conversions_parcours\.js\?v=<\?= htmlspecialchars\(\$versionConversions, ENT_QUOTES\) \?>"/);
   assert.match(page, /\$versionConversionsCarte = version_moteur\('conversions_carte\.js'\);/);
   assert.match(page, /\$versionConversions = version_moteur\('defi_conversions_parcours\.js'\);/);
+  assert.match(page, /url: "prof\/soley-parcours\.js\?v=<\?= htmlspecialchars\(\$versionSoley, ENT_QUOTES\) \?>"/);
+  assert.match(page, /\$versionSoley = version_moteur\('soley-parcours\.js'\);/);
   assert.doesNotMatch(page, /https?:\/\/[^"']*\.js/, "aucun script d'un autre domaine");
 });
 

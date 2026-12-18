@@ -96,6 +96,15 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <p>Une copie de secours, chiffrée, est faite chaque mois. On garde les trois dernières : ce qui est effacé disparaît aussi des copies au bout de trois mois au plus.</p>
   </section>
 
+  <!-- Solèy (étape 3, 18/12/2026) : ce que le jeu de fractions garde, mot
+       pour mot ce qu'il envoie (lib/applis.php, ses clés). -->
+  <section class="carte" id="soley">
+    <h2>Ce que Solèy garde</h2>
+    <p>Dans Solèy, on garde pour chaque niveau : le jour où tu l’as ouvert, le jour où tu l’as réussi, ton meilleur nombre de fruits, ton plus petit nombre de pièces, le jour de ton dernier passage, les jours de jeu avant de le réussir (les dix premiers), et si tu as ouvert le coup de pouce. On garde aussi les points de cours que tu as vus (le jour de la première fois), chaque jour de jeu, avec le nombre de victoires et de nouveaux niveaux réussis.</p>
+    <p>Rien d’autre : ni l’heure, ni le temps passé, ni la place de tes pièces, ni tes essais un par un, ni ce que tu écris. Pas de nom de famille non plus.</p>
+    <p>Ton professeur choisit quand Solèy s’ouvre : toujours, après ta séance de Défi calcul, ou quand il l’ouvre lui-même. Quand Solèy est fermé, ta tuile le dit, et rien n’est envoyé.</p>
+  </section>
+
   <section class="carte">
     <h2>Qui peut le voir</h2>
     <p>Ton professeur, et les collègues à qui ton professeur ouvre ta classe.</p>
@@ -117,6 +126,7 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <h2>Pour les parents</h2>
     <p>Vous pouvez consulter la progression de votre enfant avec son code. Pour la faire corriger ou effacer, ou pour toute question, adressez-vous à son professeur de mathématiques, qui est votre interlocuteur pour ce suivi.</p>
     <p>Pour les cours, seul le jour de la dernière ouverture de chaque fiche est conservé, afin que le professeur sache si elle a été consultée : ni le nombre d’ouvertures, ni le temps passé.</p>
+    <p>Pour Solèy, le jeu de fractions, sont conservés les niveaux réussis et leurs dates, le nombre de fruits et de pièces, les coups de pouce ouverts, les points de cours vus et les jours de jeu : ni l’heure, ni le temps passé, ni aucun texte.</p>
     <p>Voient la progression : le professeur de mathématiques, et les collègues à qui ce professeur ouvre la classe. Dans Défi tables, le classement des records montre aux autres élèves un temps, sous le nom « Mystère », sauf si votre enfant choisit d’afficher son prénom (suivi de l’initiale du nom en cas d’homonymie).</p>
     <p>Les données sont effacées à partir du 1er août qui suit l’année scolaire, dès que la classe n’a plus servi depuis trois semaines. Les copies de secours chiffrées sont gardées trois mois au plus : une donnée effacée en disparaît dans ce délai.</p>
     <p>Le texte complet de la politique de confidentialité de maths&amp;go est à l’adresse mathsgo.re/confidentialite.html</p>

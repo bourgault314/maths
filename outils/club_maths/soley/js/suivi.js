@@ -44,6 +44,7 @@
   const ID_STYLE = "suivi-soley-style";
   const ID_GARDE = "suivi-garde";
   const ID_IMPORT = "suivi-import";
+  const ID_FERME = "suivi-ferme";
   // Au plus six secondes d'attente de l'échange du billet : ensuite la carte
   // se montre avec ce que l'appareil sait (rien, tant que personne n'est entré).
   const ATTENTE_MAX_MS = 6000;
@@ -181,7 +182,7 @@
       if (!el || !doc) return;
       const e = client.etatRepere();
       el.replaceChildren();
-      el.classList.toggle("detache", e.etat === "detache" || e.etat === "refuse");
+      el.classList.toggle("detache", e.etat === "detache" || e.etat === "refuse" || e.etat === "ferme");
       el.classList.toggle("hors-ligne", e.etat === "hors-ligne" || e.etat === "erreur");
       if (e.etat === "cache") { el.hidden = true; return; }
       el.hidden = false;
@@ -197,9 +198,9 @@
         texte.textContent = court(e.texte);
       }
       el.append(puce, texte);
-      if (e.etat === "refuse") {
+      if (e.etat === "refuse" || e.etat === "ferme") {
         const espace = creerEl("a", "", client.TEXTES.espace);
-        espace.href = ADRESSE_ESPACE;
+        espace.href = adresseEspace();
         const lien = creerEl("span", "repere-lien");
         lien.append(doc.createTextNode(" · "), espace);
         el.append(lien);
@@ -289,10 +290,54 @@
       racineDoc.classList.toggle("suivi-eleve", eleve());
     }
 
+    // ------------------------------------------------- Solèy fermé (étape 3)
+    // Le serveur refuse Solèy à cet élève maintenant (le réglage d'ouverture
+    // de sa classe : « après une séance de Défi calcul », ou fermé à la main).
+    // Une carte par-dessus le jeu, qui ne se ferme pas : la phrase du
+    // serveur, et le seul geste utile, revenir à Mon espace. Rien n'est
+    // perdu : le travail de l'élève reste rangé ici et partira à la prochaine
+    // ouverture.
+    let carteFerme = null;
+    function dessinerFerme() {
+      if (!doc || !doc.body || typeof doc.createElement !== "function") return;
+      const phrase = client.fermeture;
+      if (!phrase) {
+        if (carteFerme) { carteFerme.remove(); carteFerme = null; }
+        return;
+      }
+      if (!carteFerme) {
+        carteFerme = creerEl("div");
+        carteFerme.id = ID_FERME;
+        carteFerme.setAttribute("role", "alertdialog");
+        carteFerme.setAttribute("aria-modal", "true");
+        carteFerme.setAttribute("aria-labelledby", "suivi-ferme-titre");
+        carteFerme.setAttribute("aria-describedby", "suivi-ferme-texte");
+        const carte = creerEl("div", "carte");
+        const soleil = creerEl("p", "soleil", "\u2600");
+        soleil.setAttribute("aria-hidden", "true");
+        const titre = creerEl("p", "titre", client.TEXTES.ferme + ".");
+        titre.id = "suivi-ferme-titre";
+        const texte = creerEl("p", "question");
+        texte.id = "suivi-ferme-texte";
+        const retour = creerEl("a", "oui", "\u2190 " + client.TEXTES.espace);
+        retour.id = "suivi-ferme-espace";
+        carte.append(soleil, titre, texte, retour);
+        carteFerme.append(carte);
+        doc.body.appendChild(carteFerme);
+        try { retour.focus({preventScroll: true}); } catch (_) {}
+      }
+      const texte = carteFerme.querySelector("#suivi-ferme-texte");
+      // La phrase du serveur, sauf quand elle redit le titre.
+      const redit = phrase.replace(/\.$/, "") === client.TEXTES.ferme;
+      texte.textContent = redit ? "Ton professeur l’ouvrira quand ce sera le moment." : phrase;
+      carteFerme.querySelector("#suivi-ferme-espace").setAttribute("href", adresseEspace());
+    }
+
     function majTout() {
       marquerPage();
       majAccueil();
       majPastille();
+      dessinerFerme();
       try { surRepere(); } catch (_) {}
     }
 
@@ -458,7 +503,7 @@
     // Appelée quand le serveur a été lu : faut-il poser la question ?
     function peutEtreDemander(etat) {
       if (!etat || !etat.actif || !etat.serveurVide || !client.suiviActif()) return false;
-      if (client.sync.question || client.gardeVisible) return false;
+      if (client.sync.question || client.gardeVisible || client.fermeture) return false;
       const save = sauvegardeAppareil();
       const nombre = reussisAppareil(save);
       if (!nombre) return false;
@@ -528,6 +573,7 @@
       peutEtreDemander,
       elementsGarde: () => garde,
       elementsQuestion: () => question,
+      elementsFerme: () => carteFerme,
       quitter: () => client.quitterSuivi()
     };
   }

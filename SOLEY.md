@@ -1125,6 +1125,64 @@ magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
   les clés et motifs de Solèy (`CLES_SERVEUR`, `motifsPhp()`) et la copie du moteur dans
   `prof/` avant que l'appli s'ouvre aux classes.
 
+**Étape 3 : Solèy ouvert sur le serveur (18/12/2026).** Comme Coffres magiques.
+- **Catalogue** (`_serveur/public/lib/applis.php`, clé `soley`) : `url`
+  `https://mathsgo.re/outils/club_maths/soley.html`, `disponible` vrai, `version_min` 1,
+  `cles` = `CLES_SERVEUR`, `motifs` = `motifsPhp()` (génériques : un niveau ajouté au jeu
+  n'exige aucun dépôt), listes typées (`jours`, `j` : dates ; `victoires`, `nouveaux` :
+  entiers 0-9999), compteur `n` (« Revenir à… » compte les niveaux joués). Plafonds par
+  défaut (2 000 clés, 40 000 octets), les mêmes que `PLAFONDS` du moteur.
+- **Copie du moteur** : `_serveur/public/prof/soley-parcours.js` est la copie octet pour
+  octet de `outils/club_maths/soley/js/parcours.js` (`tests/suivi-moteur-copie.test.mjs`).
+  **Tout lot qui touche `parcours.js` la recopie et l'ajoute à la liste FTP.** Mon espace
+  la charge pour la tuile (`resumeTuile` : « 4 niveaux réussis sur 73 », insigne « ☀ 9 ») ;
+  Ma classe pour l'onglet Solèy (`resumeProf` : niveaux réussis, soleils, « Bloque sur »,
+  dernier jour ; la fiche de l'élève monde par monde, les points de cours vus). Solèy n'a
+  pas de `resumeSuivi` : il n'entre pas encore dans « Ma semaine » ni dans les colonnes de
+  « La classe » (`sansSemaine` dans `APPLIS` de Ma classe).
+- **Parcours de référence** : `node scripts/generer-parcours-reference-soley.mjs` écrit
+  `_serveur/tests/parcours-reference-soley.json` (construit par le moteur, doit ressortir
+  identique du filtre), `parcours-pire-soley.json` (le plus gros que `depasse()` accepte :
+  176 niveaux pleins, 39 946 octets) et `parcours-trop-gros-soley.json` (un niveau de plus,
+  refusé par le jeu ET par le serveur : 413). `tests/soley-parcours-reference.test.mjs`
+  vérifie qu'ils sont à jour.
+- **Quand Solèy s'ouvre** (idée de Gwenaël) : un réglage de classe, `reglages.soley.
+  ouverture`, rangé dans `classes.reglages` (aucune migration). Ma classe › onglet Solèy ›
+  « Régler Solèy » › « Pour la classe » : UNE question, « Quand Solèy s'ouvre », trois
+  choix — **Toujours ouvert** (0, le DÉFAUT : rien d'écrit, comme toute appli ajoutée à une
+  classe ; une classe qui ouvre Solèy n'a rien de plus à régler) ; **Après une séance de
+  Défi calcul** (1 : ouvert le jour où l'élève a fini au moins une séance de Défi calcul,
+  jour de La Réunion — la liste `seances` de sa progression `defi-calcul`, LUE seulement) ;
+  **Je l'ouvre et je le ferme moi-même** (2 fermé, 3 ouvert ; choisir ce mode le laisse
+  fermé, la case « Ouvert en ce moment » l'ouvre, jusqu'à ce que le professeur change).
+  La ligne de l'onglet le redit (« s'ouvre après une séance de Défi calcul »…). Une classe
+  sans Défi calcul qui choisit « après une séance » est prévenue dans la fenêtre.
+- **Appliqué par le serveur** (`soley_fermeture`, `lib/applis.php`, la seule règle) :
+  fermé, la tuile de Mon espace porte `ferme` (la phrase) et se dessine grisée, sans lien ;
+  pas de billet quand Mon espace en demande un pour Solèy (`{code, billet, appli:"soley"}`) ;
+  un billet tiré autrement est refusé à l'échange (403, `motif` « ferme », billet consommé) ;
+  l'écriture est refusée (403 « ferme », rien n'est écrit) ; la LECTURE reste permise. Les
+  phrases : « Solèy s'ouvre après ta séance de Défi calcul. » et « Solèy est fermé pour
+  l'instant. » Un élève qui n'a pas Solèy dans son espace n'a pas de réglage : rien ne le
+  ferme (il écrit comme pour toute appli retirée).
+- **Côté jeu, le minimum** : le client (`parcours.js`) traite un 403 « ferme » comme une
+  fermeture (plus d'envoi, le travail reste dans l'onglet, `dirty` levé) et lit `ferme` sur
+  la tuile de l'identité ; `suivi.js` pose par-dessus le jeu la carte « Solèy est fermé pour
+  l'instant. » avec la phrase du serveur et un seul lien, « ← Mon espace ».
+- **Page « ce que Solèy garde »** : `infos.php`, section `#soley` (et une phrase pour les
+  parents) — niveaux ouverts et réussis (dates), fruits, pièces, dernier passage, jours
+  d'essai, coup de pouce, points de cours vus, jours de jeu ; ni heure, ni temps passé, ni
+  texte, ni nom de famille.
+- **Tests** : `_serveur/tests/lancer.php` (section « soley-3 » : filtre, plafonds, API,
+  les trois ouvertures, séance d'hier ≠ aujourd'hui, billet et écriture refusés, réglage
+  malformé, verifier.php), `tests/soley-parcours-reference.test.mjs`,
+  `tests/suivi-moteur-copie.test.mjs`, `tests/soley-suivi.test.mjs`.
+- **FTP** (sous `_serveur/public/`) : `lib/applis.php`, `api/parcours.php`,
+  `api/eleve.php`, `api/prof.php`, `prof/soley-parcours.js` (nouveau), `prof/index.php`,
+  `index.php`, `infos.php`, `verifier.php`, `VERSION`. Aucune migration. Côté site
+  (GitHub Pages) : `outils/club_maths/soley.html`, `soley/js/parcours.js`,
+  `soley/js/suivi.js`, `soley/css/soley.css`.
+
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
 - [ ] Écran de démarrage / splash (image d'accueil du jeu).
@@ -2078,4 +2136,8 @@ magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
   Fournaise. Mafate : remparts en hautes murailles à crête plate (fini les pointes « Alpes »).
   Pitons : La Chapelle (gorge du Bras Rouge) au-dessus de la rivière ; les filets d'eau clairs
   et verticaux de la paroi, qui faisaient « pluie » devant les pitons, ne sont plus dessinés.
+- **18/12/2026 — suivi, étape 3 : Solèy ouvert sur le serveur** (voir §7 « Étape 3 ») :
+  catalogue, copie du moteur, tuile, onglet de Ma classe, page Infos, et le réglage
+  d'ouverture par classe (toujours / après une séance de Défi calcul / à la main), appliqué
+  par le serveur. Dépôt FTP de 10 fichiers, aucune migration.
 - (à compléter à chaque session)

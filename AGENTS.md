@@ -239,7 +239,13 @@ Défi tables est la référence.
   une ligne de plus ni réduire le plateau. Gardé par les tests « Solèy » de
   `tests/en-tete-commun.test.mjs` (ses valeurs à lui, pas celles des cinq
   applis à cadre blanc) et par `tests/soley-suivi-ecrans.cjs`. Détails du
-  branchement : SOLEY.md §7.
+  branchement : SOLEY.md §7. Seul de son espèce (étape 3, 18/12/2026) :
+  Solèy peut être FERMÉ par le réglage d'ouverture de la classe (toujours /
+  après une séance de Défi calcul / à la main), appliqué par le serveur
+  (`soley_fermeture`, `lib/applis.php`). Fermé, la tuile de Mon espace est
+  grisée, sans lien, avec sa phrase ; dans le jeu, une carte « Solèy est fermé
+  pour l'instant. » et un seul lien, « ← Mon espace ». Aucune autre appli n'a
+  ce réglage : ne pas le recopier sans décision.
 - Écrans de jeu où la place manque (la séance d'Anzan, les étapes de SPLAT!, le
   mémo et le jeu de Coffres magiques) : la pastille « ● prénom » (avec le plein
   écran) suffit. On ne déplace pas une mise en page de jeu pour y loger la
