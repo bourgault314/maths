@@ -428,7 +428,9 @@
     #playright{width:auto;min-width:0;max-width:420px;flex:1 1 var(--sidebar-min);overflow-y:auto;padding-right:2px;}
     #topbar,#introline,#toolbox,#status{flex-shrink:0;}
     #rotatehint{display:none !important;}
-    body.immersive{overflow:hidden;}
+    /* le plateau seul est figé ; hors du jeu (carte, liste) on défile toujours
+       (audit Codex 18/12, B01 : la carte ne montrait plus que le Lagon) */
+    body.immersive:not(.horsjeu){overflow:hidden;}
     /* …mais la liste des niveaux reste défilable en plein écran (contre-avis Codex,
        18/12 : sinon les derniers niveaux d'un monde sont hors d'atteinte) */
     body.immersive #lvscreen.active{max-height:100vh;max-height:100dvh;overflow-y:auto;box-sizing:border-box;}

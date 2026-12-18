@@ -602,7 +602,24 @@ function loadSave(){
   try{const raw=localStorage.getItem('soley-save-v5');if(raw)return JSON.parse(raw);}catch(e){}
   return memStore;
 }
+/* DEUX ONGLETS (audit Codex 18/12, B02) : chaque onglet réécrivait toute la sauvegarde
+   et effaçait les victoires gagnées dans l'autre. On relit donc la sauvegarde de
+   l'appareil et on FUSIONNE avant d'écrire : une victoire ou un cours vu ne se perd
+   jamais, on garde le plus de fruits et le moins de pièces. Rien n'efface la
+   progression dans le jeu, la fusion ne peut donc rien ressusciter par erreur. */
+function fusionnerSauvegarde(dst,src){
+  if(!src||typeof src!=='object')return dst;
+  for(const k of ['done','cours'])if(src[k]&&typeof src[k]==='object')
+    for(const id of Object.keys(src[k]))if(src[k][id]===true)dst[k][id]=true;
+  const nb=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.floor(n):null;};
+  if(src.fruits&&typeof src.fruits==='object')for(const id of Object.keys(src.fruits)){
+    const n=nb(src.fruits[id]);if(n!==null)dst.fruits[id]=Math.max(dst.fruits[id]||0,n);}
+  if(src.pieces&&typeof src.pieces==='object')for(const id of Object.keys(src.pieces)){
+    const n=nb(src.pieces[id]);if(n!==null)dst.pieces[id]=Math.min(dst.pieces[id]??Infinity,n);}
+  return dst;
+}
 function persist(){
+  try{const raw=localStorage.getItem('soley-save-v5');if(raw)fusionnerSauvegarde(save,JSON.parse(raw));}catch(e){}
   try{localStorage.setItem('soley-save-v5',JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
@@ -616,6 +633,13 @@ if(!save.cours||typeof save.cours!=='object')save.cours={}; /* points de cours v
    un texte à leur place s'écrivait tel quel dans le HTML de l'accueil (gotF, gf). */
 const compteSauve=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.floor(n):null;};
 for(const o of [save.fruits,save.pieces])for(const k of Object.keys(o)){const n=compteSauve(o[k]);if(n===null)delete o[k];else o[k]=n;}
+/* …et ce qu'un autre onglet enregistre arrive ici tout de suite (B02) ; la carte et la
+   liste ouvertes se redessinent (le plateau en cours n'est pas touché). */
+if(typeof window!=='undefined')window.addEventListener('storage',ev=>{
+  if(ev.key!=='soley-save-v5'||!ev.newValue)return;
+  try{fusionnerSauvegarde(save,JSON.parse(ev.newValue));}catch(e){return;}
+  if(typeof majApresAutreOnglet==='function')majApresAutreOnglet();
+});
 
 /* ===== Progression : mondes verrouillés, étoiles, mode classe =====
    1 petit soleil = niveau réussi · 2 = + tous les fruits · 3 = + défi de maîtrise (au plus

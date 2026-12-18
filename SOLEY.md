@@ -323,6 +323,13 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
+- **Sauvegarde et plein écran (audit Codex du 18/12/2026)** : `persist()` relit
+  `soley-save-v5` et FUSIONNE avant d'écrire (victoires et cours vus gardés, le plus
+  de fruits, le moins de pièces), et un onglet reçoit ce qu'un autre enregistre
+  (événement `storage`) : deux onglets ne s'effacent plus. Aucun bouton du jeu
+  n'efface la progression : si on en ajoute un, revoir cette fusion. En plein
+  écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : la carte et
+  la liste défilent.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
   du niveau ; le cours se revoit par un PETIT LOGO LIVRE à l'intérieur du coin haut de la carte (pas posé à cheval sur le bord : « bizarre ») (au
   lieu du gros bouton « Revoir le cours » sous chaque case ; l'étiquette « Cours » écrite

@@ -955,3 +955,35 @@ test("la couleur neuve est vraiment neuve : aucun ÷3 en boîte avant sa découv
   assert.ok(r.iTiers > 0, "la découverte du tiers existe");
   assert.deepEqual([...r.fautifs], [], "aucun ÷3 avant « Partage en tiers »");
 });
+
+test("deux onglets ne s'effacent plus la progression (audit Codex 18/12, B02)", () => {
+  const disque = new Map();
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => disque.set(k, String(v)) };
+  const onglet = () => {
+    const c = vm.createContext({ localStorage: stockage });
+    vm.runInContext(js.levels, c);
+    vm.runInContext(js.engine, c);
+    return c;
+  };
+  const A = onglet(), B = onglet();   // les deux ouverts AVANT toute victoire
+  vm.runInContext("save.done[lvId(0)]=true;save.fruits[lvId(0)]=1;save.pieces[lvId(0)]=4;persist();", A);
+  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(0)]=0;save.pieces[lvId(0)]=6;persist();", B);
+  const s = JSON.parse(disque.get("soley-save-v5"));
+  const id0 = vm.runInContext("lvId(0)", A), id1 = vm.runInContext("lvId(1)", A);
+  assert.equal(s.done[id0], true, "la victoire de l'onglet A survit à l'écriture de B");
+  assert.equal(s.done[id1], true);
+  assert.equal(s.fruits[id0], 1, "on garde le plus de fruits");
+  assert.equal(s.pieces[id0], 4, "on garde le moins de pièces");
+  /* une sauvegarde abîmée sur l'appareil n'entre pas telle quelle */
+  disque.set("soley-save-v5", JSON.stringify({ done: { x: "oui" }, fruits: { [id1]: "<b>" }, pieces: { [id1]: -2 } }));
+  vm.runInContext("persist();", B);
+  const t = JSON.parse(disque.get("soley-save-v5"));
+  assert.equal(t.done.x, undefined);
+  assert.equal(t.fruits[id1], undefined);
+  assert.equal(t.pieces[id1], undefined);
+});
+
+test("en plein écran, seule la partie est figée : la carte et la liste défilent (B01)", () => {
+  assert.match(css, /body\.immersive:not\(\.horsjeu\)\{overflow:hidden;\}/);
+  assert.doesNotMatch(css, /body\.immersive\{overflow:hidden;\}/);
+});

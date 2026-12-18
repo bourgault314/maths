@@ -9,6 +9,14 @@ function show(id){
   if(id==='home')cadrerCarte(false,curWorld);
 }
 let curWorld='lagon';
+/* sauvegarde changée dans un autre onglet (engine.js) : carte ou liste à jour */
+function majApresAutreOnglet(){
+  if(document.getElementById('home').classList.contains('active'))renderHome();
+  else if(document.getElementById('lvscreen').classList.contains('active')){
+    const lv=document.getElementById('lvscreen'),y=window.scrollY,t=lv.scrollTop;
+    openWorld(curWorld);window.scrollTo(0,y);lv.scrollTop=t;   /* sans sauter en haut */
+  }
+}
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
