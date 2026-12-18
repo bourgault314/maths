@@ -651,7 +651,9 @@ function decorMontee(){
       buis+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/><circle cx="${n(x+r*.8)}" cy="${n(y+r*.3)}" r="${n(r*.66)}"/>`;
       buisC+=`<ellipse cx="${n(x-r*.2)}" cy="${n(y-r*.4)}" rx="${n(r*.6)}" ry="${n(r*.34)}"/>`;}
     s+=eau(fil)+miroite+`<g fill="url(#mt-buis)">${buis}</g><g fill="#7fc070" opacity=".4">${buisC}</g>`;
-    /* --- le rempart : la falaise sous la forêt, verte, plissée de ravines --- */
+    /* --- le rempart : la grande paroi qui tombe sous la forêt, en BASALTE NOIR (Gwenael,
+       18/12/2026 : « toute la paroi basalte »), plissée de ravines ; la verdure s'accroche
+       aux corniches par touffes, sans recouvrir la roche --- */
     const bord=x=>1294+5*Math.sin(x*.021)+3*Math.sin(x*.057+1);
     let f=`M${X0} 1440L${X0} ${n(bord(X0))}`;
     for(let x=X0+20;x<=X1;x+=20)f+=`L${x} ${n(bord(x))}`;
@@ -663,8 +665,8 @@ function decorMontee(){
         ravines+=`M${n(x+w+2)} ${n(q()*24)}q${n(q()*4-2)} ${n(60)} ${n(q()*5-2.5)} ${n(90+q()*50)}`;
         x+=w+6+q()*12;}
       for(let i=0;i<22;i++){const x=12+q()*306,y=6+q()*q()*118,r=3.6+q()*4.4;touffes+=`M${n(x-r)} ${n(y)}a${n(r)} ${n(r*.55)} 0 0 1 ${n(2*r)} 0q${n(-r)} ${n(r*.6)} ${n(-2*r)} 0Z`;}
-      plusDefs+=`<linearGradient id="mt-rempart" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="150"><stop offset="0" stop-color="#27623a"/><stop offset=".55" stop-color="#1f4b37"/><stop offset="1" stop-color="#2c5858"/></linearGradient>`+
-        `<pattern id="mt-falaise" patternUnits="userSpaceOnUse" width="331" height="150" patternTransform="translate(0 1290)"><rect width="331" height="150" fill="url(#mt-rempart)"/><path d="${plis}" fill="#3a8150" opacity=".42"/><path d="${ravines}" fill="none" stroke="#143526" stroke-width="2.2" stroke-linecap="round" opacity=".6"/><path d="${touffes}" fill="#4f9c58" opacity=".8"/></pattern>`;}
+      plusDefs+=`<linearGradient id="mt-rempart" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="150"><stop offset="0" stop-color="#36302f"/><stop offset=".55" stop-color="#262223"/><stop offset="1" stop-color="#2c3036"/></linearGradient>`+
+        `<pattern id="mt-falaise" patternUnits="userSpaceOnUse" width="331" height="150" patternTransform="translate(0 1290)"><rect width="331" height="150" fill="url(#mt-rempart)"/><path d="${plis}" fill="#4a4446" opacity=".42"/><path d="${ravines}" fill="none" stroke="#0e0c0e" stroke-width="2.2" stroke-linecap="round" opacity=".7"/><path d="${touffes}" fill="#3f8a4a" opacity=".85"/></pattern>`;}
     s+=rang('mt-canopee1',22,1228,1.16)+`<path d="${f}" fill="url(#mt-falaise)"/>`;
     /* la fin de la rivière, par-dessus le dernier rang d'arbres, et ses galets */
     A+=`<path d="M27 1240l1.6 4.6M33 1255l3 4.4M43 1270l2.2 5M48 1281l.7 4" fill="none" stroke="#f1fdff" stroke-width="1.3" stroke-linecap="round"${an('a-lueur',3.8,1)}/>`;
