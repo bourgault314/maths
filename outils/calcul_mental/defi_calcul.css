@@ -2262,26 +2262,3 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   body:not(.challenge-playing) .shell { padding-bottom: 8px; }
   .result { margin: 16px auto 8px; }
 }
-
-/* Lot « ⇄ Autre façon » (18/12/2026, planches N2b et N5) : la pastille,
-   une petite ligne à droite au-dessus du dessin ; elle fait défiler les
-   façons d'expliquer le calcul (2 ou 3). */
-.dc-autre-facon {
-  display: block;
-  align-self: flex-end;
-  margin: 0 0 .15rem auto;
-  font: inherit;
-  font-weight: 800;
-  font-size: .82rem;
-  line-height: 1.2;
-  color: #0755b8;
-  background: #fff;
-  border: 2px solid #0755b8;
-  border-radius: 999px;
-  padding: .15rem .65rem;
-  box-shadow: 0 1px 3px #0002;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.dc-autre-facon[hidden] { display: none; }
-.dc-autre-facon:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
