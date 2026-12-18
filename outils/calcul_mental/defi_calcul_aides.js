@@ -720,6 +720,12 @@
   //              boulier : le point vient avec son geste)
   //   gras     : le rang (à partir de 1) du saut en gras
   //   boulier  : la droite plus basse qui suit le boulier
+  //   enCours  : (lot « la flèche en cours », planche N3 validée le 18/12)
+  //              les rangs (à partir de 1) des sauts du calcul en cours : ils
+  //              se tracent sous les yeux de l'élève ; ceux d'avant pâlissent,
+  //              ceux d'après ne sont pas encore dessinés (leur place reste),
+  //              et le saut direct attend la fin
+  //   directEnCours : la fin, le saut direct se trace, tous les sauts pâles
   function droiteSauts(o) {
     const g = geometrieDroite(o);
     const plan = planDroite(o);
@@ -733,8 +739,14 @@
     const fleche = (nom, couleur) => `<marker id="${id}-${nom}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" fill="${couleur}"/></marker>`;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroite(o)}"><defs>${fleche("b", "#0755b8")}${fleche("n", "#143451")}${fleche("o", "#9a4a00")}</defs>`
       + `<line x1="14" y1="${y}" x2="${W - 14}" y2="${y}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
+    const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
+    const enCours = Array.isArray(o.enCours) ? o.enCours : [];
+    const premierEnCours = enCours.length ? Math.min(...enCours) : Infinity;
     o.sauts.forEach((saut, index) => {
       if (saut.cache) return;
+      // (Lot « la flèche en cours » : un saut d'après n'est pas encore là.)
+      if (suivi && !o.directEnCours && index + 1 > Math.max(0, ...enCours)) return;
+      const etat = !suivi ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
       const retour = saut.val < 0;
       const xa = plan.x[index];
       const xb = plan.x[index + 1];
@@ -749,7 +761,16 @@
       const mx = (x1 + x2) / 2;
       const couleur = retour ? "#9a4a00" : "#0755b8";
       const gras = o.gras === index + 1;
-      s += `<path d="M${x1} ${y - 8} Q${mx} ${y - 8 - 2 * h} ${x2} ${y - 8}" fill="none" stroke="${couleur}" stroke-width="${gras ? 5.5 : 3.5}"${retour ? ' stroke-dasharray="7 5"' : ""} marker-end="url(#${id}-${retour ? "o" : "b"})"/>`;
+      const arc = `d="M${x1} ${y - 8} Q${mx} ${y - 8 - 2 * h} ${x2} ${y - 8}" fill="none"`;
+      // La flèche en cours se trace (trait plein, plus épais), sa pointe et
+      // son étiquette arrivent au bout ; les flèches d'avant pâlissent.
+      if (etat === "trace") {
+        s += `<path class="dc-fl-trace" pathLength="1" ${arc} stroke="${couleur}" stroke-width="5.5"/>`
+          + `<path class="dc-fl-bout" ${arc} stroke="none" marker-end="url(#${id}-${retour ? "o" : "b"})"/><g class="dc-fl-bout">`;
+      } else {
+        if (etat === "pale") s += '<g opacity=".3">';
+        s += `<path ${arc} stroke="${couleur}" stroke-width="${gras ? 5.5 : 3.5}"${retour && !suivi ? ' stroke-dasharray="7 5"' : ""} marker-end="url(#${id}-${retour ? "o" : "b"})"/>`;
+      }
       const texte = etiquetteSaut(saut);
       const lw = texte.length * T.car + T.pilule;
       // Le petit retour a son étiquette à côté, à droite : sur l'arc, elle
@@ -768,6 +789,7 @@
       const ly = dessus ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
       s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`
         + `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
+      if (etat) s += "</g>";
     });
     const inconnues = Array.isArray(o.inconnues) ? o.inconnues : [];
     const caches = Array.isArray(o.caches) ? o.caches : [];
@@ -791,16 +813,20 @@
       s += `<line x1="${plan.xRepere}" y1="${y - 13}" x2="${plan.xRepere}" y2="${y + 13}" stroke="#143451" stroke-width="3.5" stroke-linecap="round"/>`
         + `<text x="${plan.xRepere}" y="${y + 32}" text-anchor="middle" font-size="16" fill="#5b7286">${nombre(o.repere)}</text>`;
     }
-    if (o.direct && !o.directCache) {
+    if (o.direct && !o.directCache && (!suivi || o.directEnCours)) {
       const x1 = plan.x[0];
       const x2 = plan.x[plan.x.length - 1];
       const yy = y + 52;
       const mx = (x1 + x2) / 2;
       const texte = etiquetteSaut({val: o.direct});
       const lw = texte.length * 11 + 16;
-      s += `<path d="M${x1} ${yy} Q${mx} ${yy + 44} ${x2} ${yy}" fill="none" stroke="#143451" stroke-width="3.5" marker-end="url(#${id}-n)"/>`
+      const arc = `d="M${x1} ${yy} Q${mx} ${yy + 44} ${x2} ${yy}" fill="none"`;
+      s += (o.directEnCours
+        ? `<path class="dc-fl-trace dc-fl-vite" pathLength="1" ${arc} stroke="#143451" stroke-width="5.5"/><path class="dc-fl-bout dc-fl-vite" ${arc} stroke="none" marker-end="url(#${id}-n)"/><g class="dc-fl-bout dc-fl-vite">`
+        : `<path ${arc} stroke="#143451" stroke-width="3.5" marker-end="url(#${id}-n)"/>`)
         + `<rect x="${mx - lw / 2}" y="${yy + 9}" width="${lw}" height="26" rx="13" fill="#fff" stroke="#143451" stroke-width="2"/>`
-        + `<text x="${mx}" y="${yy + 28}" text-anchor="middle" font-size="17" fill="#143451">${texte}</text>`;
+        + `<text x="${mx}" y="${yy + 28}" text-anchor="middle" font-size="17" fill="#143451">${texte}</text>`
+        + (o.directEnCours ? "</g>" : "");
     }
     return s + "</svg>";
   }
@@ -3590,7 +3616,7 @@
       unite.className = "dc-carre-unite";
       unite.setAttribute("role", "img");
       unite.setAttribute("aria-label", "Un carré entier : une unité");
-      unite.innerHTML = `<svg viewBox="0 0 204 204">${carreSvg(2, 2, 200, 10, 0)}</svg>`;
+      unite.innerHTML = `<svg viewBox="0 0 204 204">${carreSvg(2, 2, 200, 10, 0)}</svg><b class="dc-carre-nombre" aria-hidden="true">1</b>`;
       return unite;
     });
     const grand = document.createElement("div");
@@ -3608,8 +3634,18 @@
     zone.replaceChildren(bloc);
 
     const compte = () => [etat.dixiemes ? accorder(etat.dixiemes, "dixième", "dixièmes") : "", etat.centiemes ? accorder(etat.centiemes, "centième", "centièmes") : ""].filter(Boolean).join(" et ");
+    // Lot « les dixièmes s'écrivent » (planche N1 validée par Gwenaël le
+    // 18/12/2026, « 1,7 est une notation ») : « 1 » sous chaque carré plein,
+    // et sous le carré à colorier le nombre colorié, à chaque toucher :
+    // 0,1 ; 0,2 ; … (puis 0,71 ; 0,72 ; … pour les centièmes).
+    const ecrit = () => {
+      const n = etat.dixiemes * 10 + etat.centiemes;
+      if (!n) return "";
+      if (n >= 100) return "1";
+      return `0,${String(n).padStart(2, "0").replace(/0$/, "")}`;
+    };
     function dessiner() {
-      grand.innerHTML = `<svg viewBox="0 0 204 204">${carreSvg(2, 2, 200, etat.dixiemes, etat.centiemes)}</svg>`;
+      grand.innerHTML = `<svg viewBox="0 0 204 204">${carreSvg(2, 2, 200, etat.dixiemes, etat.centiemes)}</svg><b class="dc-carre-nombre" aria-hidden="true">${ecrit()}</b>`;
       grand.setAttribute("aria-label", etat.fini ? `Carré de 100 : ${compte()} coloriés.` : `Carré de 100${etat.dixiemes || etat.centiemes ? ` : ${compte()} coloriés` : ""}. Touche pour colorier.`);
       const pilule = document.createElement("b");
       if (sansReponse) {

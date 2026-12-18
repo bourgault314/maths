@@ -105,7 +105,12 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         assert.notEqual(d.etapes[0].reponse, calcul.reponse, "la première case n'est pas la réponse");
         // Les dessins : rien, la première case, tout ; même départ, mêmes sauts.
         assert.equal(d.dessins.length, 3);
-        assert.deepEqual(d.dessins[0], aide, "au début, l'aide telle qu'avant");
+        // (Lot « la flèche en cours », planche N3 du 18/12 : au début, l'aide
+        // telle qu'avant, dont seule la première flèche se trace ; puis les
+        // flèches qui restent ; à la fin, le saut direct.)
+        assert.deepEqual(d.dessins[0], Object.assign({}, aide, {enCours: [1]}), "au début, l'aide telle qu'avant, la première flèche en cours");
+        assert.deepEqual(d.dessins[1].enCours, aide.sauts.map((_, i) => i + 1).slice(1), "puis les flèches qui restent");
+        assert.equal(Boolean(d.dessins[2].directEnCours), Boolean(aide.direct), "à la fin, le saut direct se trace");
         d.dessins.forEach(dessin => {
           assert.equal(dessin.depart, aide.depart);
           assert.deepEqual(dessin.sauts.map(s => s.val), aide.sauts.map(s => s.val));
@@ -122,6 +127,7 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
           assert.ok(d.dessins[1].inconnues.includes(aide.sauts.length), "le résultat reste « ? »");
           assert.deepEqual(d.dessins[2].inconnues, []);
           assert.ok(!d.premier.acquis.length, "donnée après deux faux : sans vert");
+          assert.ok(!d.premier.enCours && !d.revele.enCours, "donné ou révélé : tout le dessin, comme avant");
         }
         // Le dessin, une fois dessiné, ne change pas de taille d'une étape à l'autre.
         const tailles = d.dessins.map(dessin => /viewBox="([^"]+)"/.exec(AIDES.dessinerImage(dessin))[1]);

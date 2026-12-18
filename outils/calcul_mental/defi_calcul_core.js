@@ -1730,13 +1730,19 @@
     const avec = plus => Object.freeze(Object.assign({}, image, plus));
     const points = Array.from({length: n}, (_, i) => i + 1);
     const inconnues = Array.isArray(image.inconnues) ? image.inconnues : points;
+    // Lot « la flèche en cours » (planche N3 validée par Gwenaël le
+    // 18/12/2026) : à chaque étape, seule la flèche du calcul en cours se
+    // trace ; celles d'avant pâlissent ; le saut direct se trace à la fin
+    // (sans saut direct, la fin montre tous les sauts, comme avant).
+    const suite = points.slice(1);
+    const fin = image.direct ? {directEnCours: true} : {};
     const dessins = trou
-      ? [avec({}),
-        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut))}),
-        avec({sauts: image.sauts.map(saut => ({val: saut.val}))})]
-      : [avec({}),
-        avec({inconnues: inconnues.filter(i => i !== 1), acquis: [1]}),
-        avec({inconnues: [], acquis: [1, n]})];
+      ? [avec({enCours: [1]}),
+        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut)), enCours: suite}),
+        avec(Object.assign({sauts: image.sauts.map(saut => ({val: saut.val}))}, fin))]
+      : [avec({enCours: [1]}),
+        avec({inconnues: inconnues.filter(i => i !== 1), acquis: [1], enCours: suite}),
+        avec(Object.assign({inconnues: [], acquis: [1, n]}, fin))];
     const premierDonne = trou ? dessins[1] : avec({inconnues: inconnues.filter(i => i !== 1), acquis: []});
     const revele = trou ? dessins[2] : avec({inconnues: [], acquis: [n]});
     return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: premierDonne, revele});
