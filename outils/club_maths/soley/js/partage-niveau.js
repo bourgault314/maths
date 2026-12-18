@@ -3,7 +3,7 @@
    Solèy — le niveau d'un élève qui VOYAGE DANS UN LIEN (atelier élève, étape 1)
 
    Fichier PUR : ni DOM, ni stockage, ni moteur. Il sait trois choses :
-   · filtrer ce que l'élève tape (prénom ou pseudo, titre) ;
+   · filtrer le prénom que l'élève tape, composer le titre (deux listes) ;
    · ranger un niveau dans un lien (#n=…, JSON compact en base64url, format v1)
      et l'en ressortir ;
    · VALIDER STRICTEMENT ce qu'on ressort. Un lien est une donnée externe : il
@@ -17,7 +17,9 @@
 
    FORMAT v1 (clés d'une lettre, toutes obligatoires sauf k, f, g) :
      v  version du format (1)
-     t  titre (filtré, 1-30)          a  auteur : prénom ou pseudo (filtré, 1-20)
+     t  titre : un lieu + un adjectif des listes ci-dessous (jamais de texte libre)
+     a  auteur : un prénom (un mot, ou deux reliés par un tiret, 1-20) ou "" (anonyme)
+     i  dessin du titre (0-11, facultatif)
      d  difficulté du solveur (0-3)   e  estimation de l'élève (0-3)
      w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
      s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
@@ -36,25 +38,60 @@ var PartageNiveau = (function(){
     pseudo: 20, titre: 30,
     lien: 3000            /* longueur maximale du fragment, avant décodage */
   };
-  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p'];
-  var CLES_FACULTATIVES = ['k', 'f', 'g'];
-  var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
+  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i'];
+  var CLES_FACULTATIVES = ['k', 'f', 'g', 'i'];
 
-  /* ---------- Ce que l'élève tape ----------
-     Lettres (accents compris), chiffres, espace et tiret. Rien d'autre : ni
-     ponctuation, ni balise, ni @ — on ne demande JAMAIS un nom de famille, et un
-     titre n'a pas besoin d'autre chose. Les espaces se resserrent. */
-  function filtrer(txt, max){
-    return String(txt == null ? '' : txt)
-      .normalize('NFC')
-      .replace(/[^\p{L}\p{N} -]/gu, '')
-      .replace(/\s+/g, ' ')
-      .replace(/^[ -]+/, '')
-      .slice(0, max)
-      .replace(/ +$/, '');
+  /* ---------- Le titre : choisi, jamais tapé (décision de Gwenael, 18/12/2026) ----------
+     « On ne va pas mettre un fil de gros mots » : le titre se compose d'un NOM
+     réunionnais et d'un ADJECTIF accordé, pris dans deux listes, plus un petit
+     dessin du jeu. 20 × 20 × 12 = 4 800 combinaisons, toutes sans danger. Un
+     lien reçu dont le titre n'est pas une de ces combinaisons est refusé. */
+  var NOMS_TITRE = [
+    ['Le lagon', 'm'], ['Le volcan', 'm'], ['Le piton', 'm'], ['Le sentier', 'm'], ['Le rempart', 'm'],
+    ['Le jardin', 'm'], ['Le marché', 'm'], ['Le cirque', 'm'], ['Le bassin', 'm'], ['Le récif', 'm'],
+    ['La cascade', 'f'], ['La ravine', 'f'], ['La forêt', 'f'], ['La plage', 'f'], ['La grotte', 'f'],
+    ['La case', 'f'], ['La rivière', 'f'], ['La coulée', 'f'], ['La passe', 'f'], ['La varangue', 'f']
+  ];
+  var ADJ_TITRE = [
+    ['endormi', 'endormie'], ['farceur', 'farceuse'], ['secret', 'secrète'], ['doré', 'dorée'],
+    ['magique', 'magique'], ['perdu', 'perdue'], ['géant', 'géante'], ['tranquille', 'tranquille'],
+    ['brûlant', 'brûlante'], ['fleuri', 'fleurie'], ['mystérieux', 'mystérieuse'], ['coquin', 'coquine'],
+    ['lumineux', 'lumineuse'], ['sauvage', 'sauvage'], ['joyeux', 'joyeuse'], ['enchanté', 'enchantée'],
+    ['rusé', 'rusée'], ['timide', 'timide'], ['bavard', 'bavarde'], ['gourmand', 'gourmande']
+  ];
+  var NB_DESSINS = 12;
+  function titreDe(nom, adj){
+    var n = NOMS_TITRE[nom], a = ADJ_TITRE[adj];
+    return n && a ? n[0] + ' ' + a[n[1] === 'f' ? 1 : 0] : '';
   }
-  function filtrerPseudo(t){ return filtrer(t, BORNES.pseudo); }
-  function filtrerTitre(t){ return filtrer(t, BORNES.titre); }
+  var TITRES = {};
+  for (var tn = 0; tn < NOMS_TITRE.length; tn++)
+    for (var ta = 0; ta < ADJ_TITRE.length; ta++) TITRES[titreDe(tn, ta)] = [tn, ta];
+  function titreValide(t){ return typeof t === 'string' && Object.prototype.hasOwnProperty.call(TITRES, t); }
+  function partiesDuTitre(t){ return titreValide(t) ? TITRES[t].slice() : null; }
+
+  /* ---------- L'auteur : un prénom, ou personne ----------
+     Un prénom = UN mot en lettres latines (accents compris), ou deux reliés par
+     un tiret (Jean-Pierre). Pas d'espace : « Léa Dupont » ne passe plus (contre-
+     avis Codex, B1) ; pas de chiffre ; pas d'alphabet sosie (а cyrillique) ni de
+     lettre invisible (U+3164) (G1). Vide = « anonyme ».
+     Limite assumée : aucune règle ne distingue un prénom d'un nom de famille
+     tapé seul ; l'atelier demande « ton prénom » et propose l'anonymat. */
+  var LETTRE = 'A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0152\u0153';
+  var PRENOM = new RegExp('^[' + LETTRE + ']+(?:-[' + LETTRE + ']+)?$');
+  var HORS_PRENOM = new RegExp('[^' + LETTRE + '-]', 'g');
+  /* pendant la frappe : on garde un tiret de fin (pour taper la suite) */
+  function filtrerPrenom(txt){
+    var t = String(txt == null ? '' : txt).normalize('NFC').replace(HORS_PRENOM, '')
+      .replace(/-+/g, '-').replace(/^-/, '');
+    var k = t.indexOf('-');
+    if (k >= 0) t = t.slice(0, k + 1) + t.slice(k + 1).replace(/-/g, '');
+    return t.slice(0, BORNES.pseudo);
+  }
+  function prenomValide(a){
+    return typeof a === 'string' && a.length >= 1 && a.length <= BORNES.pseudo && PRENOM.test(a);
+  }
+  var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
 
   /* ---------- Pièces : objet du moteur <-> code court ---------- */
   var TYPES = { b: 2, s2: 3, s3: 4, m: 3, x2: 2, x3: 2 };
@@ -121,9 +158,13 @@ var PartageNiveau = (function(){
   /* ---------- Validation STRICTE d'un objet décodé ----------
      Rend { ok:true, niveau } (niveau au format du moteur, objets neufs) ou
      { ok:false, raison } en mots simples. */
-  function valider(o, souple){
+  function valider(o, souple, migrer){
     /* souple : le BROUILLON relu de l'appareil — mêmes contrôles de type et de
-       bornes, mais il peut être incomplet (pas encore de soleil, de titre…). */
+       bornes, mais il peut être incomplet (pas encore de soleil, de titre…).
+       migrer : un niveau GARDÉ sur l'appareil par l'ancienne version (titre ou
+       pseudo libres) — on garde le plateau, on oublie le texte libre, et l'on
+       demande à l'élève de choisir un titre (contre-avis Codex, B2). Un lien
+       REÇU n'est jamais migré : hors listes, il est refusé entier. */
     var mini = souple ? 0 : 1;
     if (!o || typeof o !== 'object' || Array.isArray(o)) return refus('Ce lien ne contient pas de niveau.');
     /* la version d'abord : un lien d'une autre version n'a pas les mêmes champs, et
@@ -135,8 +176,20 @@ var PartageNiveau = (function(){
     for (i = 0; i < CLES.length; i++)
       if (CLES_FACULTATIVES.indexOf(CLES[i]) < 0 && !(CLES[i] in o)) return refus('Ce lien est incomplet.');
     if (o.v !== VERSION) return refus('Ce lien vient d’une autre version de l’atelier.');
-    if (typeof o.t !== 'string' || (!o.t && !souple) || filtrerTitre(o.t) !== o.t) return refus('Le titre du niveau n’est pas valable.');
-    if (typeof o.a !== 'string' || (!o.a && !souple) || filtrerPseudo(o.a) !== o.a) return refus('Le prénom de l’auteur n’est pas valable.');
+    var ancien = false;
+    if (typeof o.t !== 'string') return refus('Le titre du niveau n’est pas valable.');
+    var titre = o.t;
+    if (titre ? !titreValide(titre) : !souple){
+      if (!(souple || migrer)) return refus('Le titre du niveau n’est pas valable.');
+      titre = ''; ancien = true;
+    }
+    if (typeof o.a !== 'string') return refus('Le prénom de l’auteur n’est pas valable.');
+    var auteur = o.a;
+    if (auteur && !prenomValide(auteur)){
+      if (!(souple || migrer)) return refus('Le prénom de l’auteur n’est pas valable.');
+      auteur = ''; ancien = true;
+    }
+    if (o.i !== undefined && !entier(o.i, 0, NB_DESSINS - 1)) return refus('Le dessin du niveau n’est pas valable.');
     if (!entier(o.d, 0, 3) || !entier(o.e, 0, 3)) return refus('La difficulté n’est pas valable.');
     if (MONDES.indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
     if (!entier(o.c, BORNES.colsMin, BORNES.colsMax) || !entier(o.r, BORNES.rowsMin, BORNES.rowsMax))
@@ -217,7 +270,8 @@ var PartageNiveau = (function(){
         cols: C, rows: R, suns: suns, targets: targets, rocks: rocks, fruits: fruits,
         gates: gates, fixed: [], tools: tools, sol: sol
       },
-      titre: o.t, auteur: o.a, difficulte: o.d, estimation: o.e
+      titre: titre, auteur: auteur, difficulte: o.d, estimation: o.e, dessin: o.i === undefined ? 0 : o.i,
+      ancien: ancien
     };
   }
 
@@ -227,7 +281,7 @@ var PartageNiveau = (function(){
      ce qu'on écrit doit être exactement ce qu'on accepterait de relire. */
   function versObjet(n, meta){
     var o = {
-      v: VERSION, t: filtrerTitre(meta.titre), a: filtrerPseudo(meta.auteur),
+      v: VERSION, t: titreValide(meta.titre) ? meta.titre : '', a: prenomValide(meta.auteur) ? meta.auteur : '',
       d: meta.difficulte, e: meta.estimation, w: n.w, c: n.cols, r: n.rows,
       s: n.suns.map(function(s){
         return s.val && !(s.val[0] === 1 && s.val[1] === 1) ? [s.x, s.y, s.dir, s.val[0], s.val[1]] : [s.x, s.y, s.dir];
@@ -236,6 +290,7 @@ var PartageNiveau = (function(){
       b: n.tools.map(codePiece),
       p: n.sol.map(function(q){ return [q[0], q[1], q[2]]; })
     };
+    if (meta.dessin) o.i = meta.dessin;
     if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
     if (n.fruits.length) o.f = n.fruits.map(function(f){ return [f[0], f[1]]; });
     if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return [x.x, x.y, x.max[0], x.max[1]]; });
@@ -257,13 +312,13 @@ var PartageNiveau = (function(){
     var m = /^n=([A-Za-z0-9_-]*)$/.exec(h);
     return m ? m[1] : null;
   }
-  function decoder(code){
+  function decoder(code, migrer){
     if (typeof code !== 'string' || !code) return refus('Ce lien ne contient pas de niveau.');
     if (code.length > BORNES.lien) return refus('Ce lien est trop long pour être un niveau.');
     var o;
     try { o = JSON.parse(depuisB64url(code)); }
     catch (e) { return refus('Ce lien est abîmé : il a peut-être été coupé en le copiant.'); }
-    return valider(o);
+    return valider(o, false, !!migrer);
   }
 
   /* ---------- Le niveau est-il digne d'être partagé ? ----------
@@ -288,7 +343,9 @@ var PartageNiveau = (function(){
 
   return {
     VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
-    filtrerPseudo: filtrerPseudo, filtrerTitre: filtrerTitre,
+    filtrerPrenom: filtrerPrenom, prenomValide: prenomValide,
+    NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
+    titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,
     codePiece: codePiece, pieceDeCode: pieceDeCode,
     versB64url: versB64url, depuisB64url: depuisB64url,
     versObjet: versObjet, valider: valider, encoder: encoder,

@@ -1282,6 +1282,10 @@ function renderHome(){
   const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
   const nd=LV.map((l,i)=>i).filter(i=>save.done[lvId(i)]).length;
   const totE=LV.reduce((a,l,i)=>a+etoiles(i),0);
+  /* L'atelier des élèves s'ouvre quand le lagon est réussi (même seuil que le
+     monde 2), ou en mode classe (décision de Gwenael, 18/12/2026). */
+  const creer=document.getElementById('homecreer');
+  if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');}
   document.getElementById('hometot').innerHTML=
     `<span>✔ ${nd}/${LV.length} niveaux</span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} petits soleils</span><span>${fruitMini('letchi')} ${gotF}/${totF} fruits péi</span>`;
   const icons=ICONES_MONDES;
