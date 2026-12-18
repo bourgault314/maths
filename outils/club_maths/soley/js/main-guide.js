@@ -24,12 +24,13 @@ function mainGuideSVG(){
      ligne et tu copies », puis « demande à Codex de te la faire » : dessinée par Codex
      (GPT) sur son ordinateur, d'après les mains des tutoriels de jeux sur téléphone —
      vue de dos, index tendu, trois doigts repliés SERRÉS, pouce contre la paume.
+     Retouche (Gwenael) : les doigts repliés un peu plus gros, le premier plus long.
      Le bout de l'index (bord du contour) est en (34,4) dans la boîte 100×100 (voir
      .mg-main dans soley.css). */
   return `<svg viewBox="0 0 100 100" aria-hidden="true" fill="#ffffff" stroke="#1d2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M35 96C35 88 34 85 28 79C22 73 19 67 18 61C17 56 13 51 17 47C20 44 24.5 46 27 50C26.7 43 26 36 26.4 30Q27 22 27 14C27 9 29.8 5.5 34 5.5C38.5 5.5 40.8 9 41 14L41.9 28C42.5 32 41.8 36 42 40C44 34 54.5 34 57 41C61 37 69.5 39.5 71 46C77 43 83 47 83.5 55C84 67 81 74 77 81C74 86 74 90 74 96Z"/>
-    <path fill="none" stroke-width="2.1" d="M26 48.6C31 54 29 59 33 63M42.5 39Q41 42 42 51M56.5 40Q58.5 44 57 52M70.7 45Q72 50 70.5 55"/>
-    <path fill="none" stroke-width="1.4" d="M30 16C30 11 30.5 10 34 10S38 11 38 16Q38 18.5 34 18.5T30 16ZM31 30Q34 28.5 37 30M46 56Q49 54 52 55.5M61 57Q64 55.5 66 57M74 60Q76 59 78 60"/>
+    <path d="M35 96C35 88 34 85 28 79C22 73 19 67 18 61C17 56 13 51 17 47C20 44 24.5 46 27 50C26.7 43 26 36 26.4 30Q27 22 27 14C27 9 29.8 5.5 34 5.5C38.5 5.5 40.8 9 41 14L41.9 28C42.4 31.333 41.997 34.667 41.965 38C44 31.4 55.2 31.4 57.8 39.5C62 35.6 70.9 38.5 72.5 45C78.8 41.9 85.1 46 85.6 54.5C86.1 65 82.4 70.3 79.26 76.76C78.56 78.2 77.8 79.6 77 81C74 86 74 90 74 96Z"/>
+    <path fill="none" stroke-width="2.1" d="M26 48.6C31 54 29 59 33 63M42.5 37Q41 40.5 42 51.5M57.3 38.5Q59.3 43.5 57.8 52.5M72.2 44Q73.5 49.5 72 55.5"/>
+    <path fill="none" stroke-width="1.4" d="M30 16C30 11 30.5 10 34 10S38 11 38 16Q38 18.5 34 18.5T30 16ZM31 30Q34 28.5 37 30M46.4 56.5Q49.4 54.5 52.4 56M62.2 57.5Q65.2 56 67.2 57.5M75.8 60.5Q77.8 59.5 79.8 60.5"/>
   </svg>`;
 }
 function mainGuideActif(){
