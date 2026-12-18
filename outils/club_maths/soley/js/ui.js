@@ -1494,9 +1494,12 @@ function openLevel(i){
   }else dl.style.display='none';
   majAstuceRotation();
   show('play');
-  tailleBoite();  /* la boîte se mesure une fois l'écran de jeu affiché */
   redraw();
   relayout();
+  /* la boîte se mesure UNE fois l'écran de ce niveau entièrement posé (plateau, état,
+     astuce) : une mesure prise plus tôt voyait encore l'état du niveau précédent
+     (contre-avis Codex 18/12 : Mafate 3 à 54 px après Mafate 2, 72 px par lien direct) */
+  boiteFigee=null;tailleBoite();
   /* EXPLICATION D'ENTRÉE (lot D, 16/08). Demande de Gwenael sur les portes orientées :
      « ce ne serait pas vraiment un cours, ce serait une explication au début ». Un
      point de cours s'ouvre APRÈS la victoire — trop tard pour une règle de plateau,
@@ -1543,15 +1546,43 @@ function majAstuceRotation(){
   const ua=navigator.userAgent;
   const iphone=/iPhone|iPod/.test(ua);
   const telephone=Math.min(window.innerWidth,window.innerHeight)<500;
-  const utile=telephone&&LV[cur].cols>=10&&window.innerHeight>window.innerWidth;
-  rh.textContent=iphone
+  const paysage=window.innerWidth>window.innerHeight;
+  /* Une fois que l'élève a tourné son téléphone pendant une partie, ou fermé
+     l'astuce d'un toucher sur ✕, elle ne revient plus (Gwenael, 18/12/2026 : « ça
+     reste toujours affiché, il faudrait pouvoir le cacher »). */
+  if(telephone&&paysage)astuceVue();
+  const utile=telephone&&LV[cur].cols>=10&&!paysage&&!astuceDejaVue();
+  if(!rh.querySelector('button')){
+    rh.innerHTML='<span></span><button type="button" aria-label="Fermer l’astuce">✕</button>';
+    rh.querySelector('button').addEventListener('click',()=>{
+      astuceVue();majAstuceRotation();tailleBoite();
+      /* le focus ne retombe pas sur la page : il va à la première pièce libre */
+      const p=document.querySelector('#toolbox .chip:not([disabled])');if(p)p.focus();
+    });
+  }
+  rh.querySelector('span').textContent=iphone
     ?'Tourne ton téléphone, puis masque la barre d’outils Safari pour agrandir le plateau.'
     :'Tourne ton téléphone pour agrandir le plateau.';
   rh.style.display=utile?'block':'none';
 }
+const CLE_ASTUCE='soley-astuce-rotation';
+let astuceMem=false;
+function astuceDejaVue(){
+  if(astuceMem)return true;
+  try{return localStorage.getItem(CLE_ASTUCE)==='vu';}catch(e){return false;}
+}
+function astuceVue(){
+  astuceMem=true;
+  try{localStorage.setItem(CLE_ASTUCE,'vu');}catch(e){}
+}
 /* Taille des pièces de la boîte : la plus grande qui laisse toute la boîte visible
    sans défilement (paysage : la colonne de droite ; portrait : l'écran sous le
    plateau). Entre 58 px (l'ancienne taille, plancher) et 104 px. */
+/* place réservée sous la boîte pour la ligne d'état (une ligne et demie de 13 px × 1,5,
+   marges comprises). La boîte étant figée, un message plus long ne la fait plus
+   rétrécir : au pire, l'écran défile de quelques pixels. */
+const RESERVE_ETAT=36;
+let boiteFigee=null;
 function tailleBoite(){
   const tb=document.getElementById('toolbox');
   const play=document.getElementById('play');
@@ -1568,7 +1599,7 @@ function tailleBoite(){
     let autres=0,nb=0;
     for(const el of pr.children){
       if(el===tb||el.offsetParent===null)continue;
-      autres+=el.id==='status'?Math.max(36,el.offsetHeight):el.offsetHeight;nb++;
+      autres+=el.id==='status'?Math.max(RESERVE_ETAT,el.offsetHeight):el.offsetHeight;nb++;
     }
     H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
       -px(css.paddingTop)-px(css.paddingBottom);
@@ -1581,18 +1612,33 @@ function tailleBoite(){
        pas, elles laissaient seulement du vide en bas de l'écran. */
     const haut=tb.getBoundingClientRect().top+window.scrollY;
     const st=document.getElementById('status');
-    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(22,st?st.offsetHeight:0)-16,
+    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(RESERVE_ETAT,st?st.offsetHeight:0)-16,
       3*104*1.12+2*gap);
   }
   /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
   let s=46;
-  for(let t=104;t>=46;t-=2){
+  /* juste milieu en portrait (Gwenael, 18/12/2026 : « c'est bien que les boutons soient
+     gros, on comprend ce qu'il y a dedans… mais il faut un juste milieu ») : 80 px au
+     plus, quatre pièces par rangée sur un iPhone, au lieu de trois pièces de 104 px. */
+  const tmax=land?104:80;
+  for(let t=tmax;t>=46;t-=2){
     /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
     const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
     const rows=Math.ceil(n/cols);
     if(!land&&rows>3)continue;   /* portrait : trois rangées au plus (contre-avis Codex, 18/12) */
     if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
   }
+  /* La boîte garde sa taille pendant toute la partie (revue Codex 18/12 : sur Mafate 5
+     les boutons passaient de 46 à 70 px au fil des poses, quand la ligne d'état
+     changeait de hauteur, et la 6e pièce sautait d'un bout à l'autre de la boîte).
+     La taille est FIGÉE à l'ouverture du niveau (openLevel), avec une place réservée
+     de deux lignes pour l'état ; elle n'est recalculée que si l'écran change : taille,
+     plein écran, astuce de rotation affichée ou fermée. */
+  const rh=document.getElementById('rotatehint');
+  const cle=[cur,n,window.innerWidth+'x'+window.innerHeight,tb.clientWidth,
+    document.body.classList.contains('immersive'),rh&&rh.style.display].join('|');
+  if(boiteFigee&&boiteFigee.cle===cle)s=boiteFigee.s;
+  else boiteFigee={cle,s};
   tb.style.setProperty('--chip',s+'px');
 }
 
