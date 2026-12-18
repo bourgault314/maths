@@ -617,12 +617,10 @@ const lvId=i=>LV[i].w+':'+LV[i].name; /* clé stable : survit à l'ajout de nive
       les données du site, onglets de Solèy fermés. (Une « génération » d'effacement a
       été essayée puis retirée : elle perdait des victoires d'onglets ouverts après.)
    5) Un score sans victoire (fruits, pièces orphelins) est écarté ; un compte de
-      fruits supérieur au nombre actuel de fruits du niveau est RAMENÉ à ce nombre s'il
-      ne dépasse pas l'ancien maximum d'un niveau refondu (ANCIENS_FRUITS), sinon écarté :
-      aucun soleil n'est perdu, aucun n'est inventé. */
+      fruits supérieur au nombre actuel de fruits du niveau (niveau refondu, fruits
+      retirés) est RAMENÉ à ce nombre, jamais effacé : aucun soleil n'est perdu. Même
+      règle que le module du parcours élève (« plus que tous les fruits » = tous). */
 const CLE_SAVE='soley-save-v5';
-/* niveaux refondus avec moins de fruits (anciens maxima connus) */
-const ANCIENS_FRUITS={'canne:La chambre close':2,'canne:Les deux chemins du sixième':2};
 const objetSimple=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const compteLu=(v,min,max)=>{
   if(typeof v==='string'&&/^\s*\d+(\.\d+)?\s*$/.test(v))v=Number(v);
@@ -647,7 +645,7 @@ function propreSauvegarde(brut){
   out.fruits={};   /* scores gardés seulement pour un niveau réussi */
   if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits))if(out.done[id]){
     const L=niveauDeId(id);
-    const n=compteLu(src.fruits[id],0,L?Math.max(L.fruits.length,ANCIENS_FRUITS[id]||0):99);
+    const n=compteLu(src.fruits[id],0,1e6);
     if(n!==null)out.fruits[id]=L?Math.min(n,L.fruits.length):n;
   }
   out.pieces={};   /* tout niveau demande au moins une pièce */

@@ -336,8 +336,8 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   ou resté sur l'ancienne version pendant une mise en ligne, peut réécrire l'ancienne
   progression ; pour repartir à zéro, effacer les données du site onglets fermés (une
   « génération » d'effacement a été essayée puis retirée, elle perdait des victoires).
-  Scores sans victoire écartés ; fruits au-delà du nombre actuel d'un niveau refondu
-  (`ANCIENS_FRUITS`) RAMENÉS, jamais effacés ; au-delà, écartés.
+  Scores sans victoire écartés ; fruits au-delà du nombre actuel du niveau (niveau
+  refondu) RAMENÉS à ce nombre, jamais effacés (même règle que le parcours élève).
   L'atelier du professeur ignore ces événements. Le musée `soley-v1.html` a sa propre
   clé (`soley-save-musee-v1`) et reprend une seule fois, en lecture, l'ancienne clé. En plein
   écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : carte et liste

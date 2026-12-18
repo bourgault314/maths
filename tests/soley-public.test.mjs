@@ -1126,9 +1126,7 @@ test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun so
     const c = ctx({ done: { [k]: true }, fruits: { [k]: max + 1 }, pieces: { [k]: sol } });
     assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, c), max);
     assert.equal(vm.runInContext(`etoiles(${i})`, c), 3, `${nom} garde ses 3 soleils`);
-    /* un score absurde venu d'ailleurs n'invente pas de soleil */
-    const absurde = ctx({ done: { [k]: true }, fruits: { [k]: 999 }, pieces: { [k]: sol } });
-    assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, absurde), undefined);
+
   }
 });
 
