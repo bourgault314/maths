@@ -204,6 +204,16 @@ doit être identique à l'octet après la victoire. A5b vérifie qu'un niveau ga
 plateau vide est refusé au jeu (sinon la célébration démarre à l'ouverture et le
 plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
 
+**Batterie de L'atelier des élèves (depuis le 17/12/2026), dès qu'on touche à
+`soley-atelier-eleve.html`, `atelier-eleve.js`, `partage-niveau.js`, `solveur.js`
+ou `qr.js` :**
+```
+node --test tests/soley-atelier-eleve.test.mjs        # lien, validation stricte, solveur = étalon
+python tests/soley/test_atelier_eleve.py --root .     # 14 contrôles E1→E14 (parcours complet)
+```
+E11 est le garde-fou : `soley-save-v5` semée avant le chargement doit être
+identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé).
+
 ## 6. Historique des décisions (ne pas re-débattre sans raison)
 
 - Nom « Solèy » validé. Pièce « Lentille + » validée (PAS « Recolleur »).
@@ -715,6 +725,29 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   mais cela se VÉRIFIE après coup : diffstat conforme à la liste attendue, et le
   contenu des commits intercalés recompté avant/après.
 
+### L'atelier des élèves, étape 1 sans serveur (17/12/2026)
+Demande de Gwenael : les élèves créent leurs niveaux, les signent, en jugent la
+difficulté, et les autres y jouent ; accessible seulement à partir d'un certain monde.
+Décisions prises pour ce lot (à valider par Gwenael) :
+- **Ouverture = lagon réussi** (`monteeFaite('lagon')`, le seuil qui ouvre le monde
+  suivant, découvertes comprises). La palette suit les mondes RÉUSSIS : lagon →
+  miroir, ÷2, ÷3, demis à huitièmes ; canne → 1/9, 1/12 ; pitons → passe étroite ;
+  forêt → lentille et sommes (3/8, 5/12…) ; volcan → loupes et fractions > 1 ;
+  soleils → soleils qui valent 2, 1/2, 1/3. `?classe` ouvre tout.
+- **Publiable seulement si l'élève l'a GAGNÉ** : sa pose gagnante devient la `sol`
+  du lien. Refusés : niveau gagné plateau vide, aucune maison qui demande une
+  fraction, solution qui ne gagne pas.
+- **Difficulté mesurée, pas déclarée** : le solveur-étalon (espace éclairé) porté
+  dans le navigateur, dans un Worker, budget 150 000 nœuds ou 12 s. Échelle de
+  l'audit pédagogique §5.6 : Facile R < 100, Moyen < 1 000, Dur < 10 000,
+  Redoutable au-delà (ou aucune victoire trouvée). L'avis de l'élève est affiché à côté.
+- **Signature** : prénom ou pseudo (20 car.), titre (30 car.) — lettres, chiffres,
+  espace, tiret. Jamais de nom de famille demandé.
+- **Partage par lien** `#n=` (JSON compact v1 en base64url, ≤ 3 000 car.), QR code
+  fait maison (`qr.js`, sans dépendance). Le lien est une DONNÉE EXTERNE : clé
+  inconnue, type, borne ou solution perdante → lien refusé entier, jamais « réparé ».
+- **Mémoire à part** : `soley-mes-niveaux` (brouillon + 30 liens), relue par la
+  même validation. `soley-save-v5` est lue (progression), jamais écrite.
 - **Lot « lisibilité » : SVG illustré, pas de 3D ; la plaque-fraction tranche la
   question ouverte du 14/08** (17/12/2026, direction de Gwenael après l'audit visuel
   `soley-audit/audit-visuel.md`, périmètre P1). La case n'a plus ni porte ni fenêtre :
@@ -900,6 +933,23 @@ Trois choses à savoir avant d'y toucher :
    erreur, et `persist()` bascule tout seul sur son repli mémoire déjà présent. Les
    autres clés passent normalement (brouillons de l'atelier, consentement).
    **Si cet ordre de chargement s'inverse un jour, la progression de Gwenael est lue.**
+
+**L'atelier des élèves (17/12/2026) — page cachée, lot additif.**
+`outils/club_maths/soley-atelier-eleve.html` : même statut caché que l'atelier
+(`noindex`, hors sitemap et catalogue, aucun lien depuis le jeu, pas de pied, pas de
+compteur). Les quatre modules du jeu sont inchangés ; la page charge ensuite
+`partage-niveau.js` (pur : filtres, format du lien, validation stricte),
+`solveur.js` (pur : portage de l'étalon, mêmes chiffres prouvés par le test node),
+`qr.js` (pur) et `atelier-eleve.js` (l'écran). `solveur-worker.js` recharge
+levels + engine + solveur dans un Worker : il déplace `cur` et `state.placed` sans
+toucher à la page. Elle ne charge PAS `atelier.js` (IIFE liée à l'écran du
+professeur) mais en reprend les gestes : place réservée à la fin de `LV` +
+`openLevel`, simulation empruntée, `#winov` comme signal de victoire.
+**Différence de rideau avec l'atelier du professeur** : ici `getItem` de
+`soley-save-v5` PASSE (la palette lit la progression) ; seuls `setItem` et
+`removeItem` sont bloqués. La même page joue un niveau partagé quand l'adresse
+porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils comparés
+à la solution de l'auteur).
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
@@ -1793,6 +1843,21 @@ Trois choses à savoir avant d'y toucher :
   plein écran hors du jeu, affichage téléphone) ; lot lisibilité (plaque-fraction,
   fruits) ; niveaux défis (§6). Direction artistique choisie par Gwenael : SVG illustré
   et animé, pas de 3D.
+- 2026-12-17 (session Code, lot « atelier élève », étape 1 sans serveur) : page
+  cachée `soley-atelier-eleve.html` + `atelier-eleve.js`, `partage-niveau.js`,
+  `solveur.js`, `solveur-worker.js`, `qr.js` — tous NOUVEAUX ; seul fichier existant
+  touché : `scripts/verifier-navigateur.mjs` (une recette inscrite). Preuves :
+  `tests/soley-atelier-eleve.test.mjs` (le solveur rend E, G, R de l'étalon à
+  l'identique sur Premier rayon, Les quatre quarts, Zigzag dans le corail, La part
+  perdue → Facile, Facile, Moyen, Dur), `test_atelier_eleve.py` 14/14, batteries du
+  jeu et de l'atelier TOUT VERT. QR vérifié hors dépôt par le lecteur d'OpenCV : 100 liens
+  tirés au hasard (versions 4 à 25, correction L et M), 97 relus ; les 3 rebelles
+  sont tous en version 21 (la plupart des liens de cette taille passent). Un lien
+  d'élève ordinaire (~320 car.) tient en version 11-13 : 21 liens de 314 à 394
+  car. tous relus (à une échelle sur quatre près : lecteur capricieux, pas QR faux). Reste pour l'étape serveur :
+  stockage et liste des niveaux de la classe, modération par le professeur,
+  recalcul serveur de la difficulté (aujourd'hui le cran du lien est celui calculé
+  chez l'auteur), signalement, lien court.
 - 2026-12-17 : lot « lisibilité » (branche `soley-lisibilite`, render.js + soley.css,
   ni ui.js ni engine.js ni levels.js, aucune clé de sauvegarde) — voir §6. Mesures
   (police d'une maison, en px d'écran) : 5,9 → 11,8 à 31 px de case, 7,1 → 14,2 à

@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Batterie de L'ATELIER DES ÉLÈVES (étape 1, sans serveur) — SOLEY.md §5 et §7.
+
+Joue le parcours d'un élève au téléphone (390 × 844) dans la page cachée
+soley-atelier-eleve.html : atelier fermé tant que le lagon n'est pas réussi,
+palette qui suit la progression, construction par de vrais touchers, victoire
+sur son propre niveau, verdict du solveur (Worker), signature filtrée, lien,
+jeu du niveau partagé dans un onglet neuf, liens abîmés ou trafiqués refusés.
+
+Le garde-fou central (E8) : une progression est semée dans « soley-save-v5 »
+avant le chargement, l'élève gagne DEUX fois (son niveau, puis celui partagé),
+et la clé doit être identique à l'octet à la fin.
+
+  python tests/soley/test_atelier_eleve.py --root .     # copie locale
+  python tests/soley/test_atelier_eleve.py              # version déployée
+"""
+
+import argparse
+import base64
+import http.server
+import json
+import socketserver
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+URL_DEPLOYEE = "https://mathsgo.re/outils/club_maths/soley-atelier-eleve.html"
+CHEMIN_PAGE = "/outils/club_maths/soley-atelier-eleve.html"
+CS = 100
+
+LAGON = ["Premier rayon", "Zigzag dans le corail", "Moitié-moitié", "Partage en tiers",
+         "Les quatre quarts", "Les six sixièmes", "La moitié du quart"]
+
+
+def sauvegarde(noms):
+    return json.dumps({"done": {"lagon:" + n: True for n in noms}, "fruits": {}, "pieces": {}, "cours": {"demi": True}},
+                      ensure_ascii=False, separators=(",", ":"))
+
+
+def init(save):
+    return ("window.__lireBrut = Storage.prototype.getItem.bind(localStorage);"
+            "if (!localStorage.getItem('seme-test')) {"
+            "  localStorage.setItem('mathsgo:consentement:v1', JSON.stringify({value:'denied',version:1,updatedAt:Date.now()}));"
+            "  localStorage.removeItem('soley-mes-niveaux');"
+            + ("  localStorage.setItem('soley-save-v5', " + json.dumps(save) + ");" if save is not None
+               else "  localStorage.removeItem('soley-save-v5');")
+            + "  localStorage.setItem('seme-test', '1'); }")
+
+
+def demarrer_serveur_local(racine: Path):
+    class Silencieux(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=str(racine), **k)
+
+        def log_message(self, *a):
+            pass
+
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), Silencieux)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
+
+
+def toucher_plateau(page, x, y):
+    c = page.evaluate("""(a) => {
+      const L = window.SOLEY.LV[window.ATELIER_ELEVE.SLOT];
+      const r = document.getElementById('board').getBoundingClientRect();
+      const W = L.cols * a.cs, H = L.rows * a.cs, sc = Math.min(r.width / W, r.height / H);
+      return { px: r.left + (r.width - W * sc) / 2 + (a.x + .5) * sc * a.cs,
+               py: r.top + (r.height - H * sc) / 2 + (a.y + .5) * sc * a.cs };
+    }""", {"cs": CS, "x": x, "y": y})
+    page.mouse.click(c["px"], c["py"])
+
+
+def b64(o):
+    return base64.urlsafe_b64encode(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
+
+
+def principal():
+    ap = argparse.ArgumentParser(description="Batterie de l'atelier Solèy des élèves")
+    ap.add_argument("--root")
+    ap.add_argument("--url")
+    ap.add_argument("--headed", action="store_true")
+    args = ap.parse_args()
+    httpd = None
+    if args.url:
+        url = args.url
+    elif args.root:
+        httpd, base = demarrer_serveur_local(Path(args.root).resolve())
+        url = base + CHEMIN_PAGE
+    else:
+        url = URL_DEPLOYEE
+    print(f"Cible : {url}\n")
+
+    echecs, erreurs = [], []
+
+    def section(titre, ok, detail=""):
+        print(f"[{'PASS' if ok else 'FAIL'}] {titre}" + (f" — {detail}" if detail else ""))
+        if not ok:
+            echecs.append(titre.split(" ")[0])
+
+    def nouvelle_page(ctx):
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: erreurs.append(str(e)))
+        pg.on("console", lambda m: erreurs.append(m.text) if m.type == "error" else None)
+        return pg
+
+    with sync_playwright() as p:
+        navig = p.chromium.launch(headless=not args.headed)
+
+        # ------------------------------------------------------------ E1 fermé
+        ctx = navig.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script(init(sauvegarde(LAGON[:3])))
+        page = nouvelle_page(ctx)
+        page.goto(url, wait_until="networkidle")
+        e1 = page.evaluate("""() => ({ ecran: document.querySelector('.screen.active').id,
+          texte: document.getElementById('elfermetexte').textContent,
+          lien: !!document.querySelector('#elferme a[href="soley.html"]') })""")
+        section("E1 lagon pas encore réussi : l'atelier reste fermé et dit quoi faire",
+                e1["ecran"] == "elferme" and "3 niveaux réussis sur les 7" in e1["texte"] and e1["lien"], e1["texte"])
+        page.goto(url + "?classe", wait_until="networkidle")
+        e1b = page.evaluate("() => ({ ecran: document.querySelector('.screen.active').id, p: ATELIER_ELEVE.PIECES.join(',') })")
+        section("E2 ?classe ouvre l'atelier et toute la palette", e1b["ecran"] == "elconstruire" and e1b["p"] == "b,s2,s3,m,x2,x3", str(e1b))
+        ctx.close()
+
+        # ------------------------------------------------- E3… parcours complet
+        save = sauvegarde(LAGON)
+        ctx = navig.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script(init(save))
+        page = nouvelle_page(ctx)
+        page.goto(url, wait_until="networkidle")
+        e3 = page.evaluate("""() => ({ ecran: document.querySelector('.screen.active').id, p: ATELIER_ELEVE.PIECES.join(','),
+          passe: !!document.querySelector('#elpalette [data-outil="gate"]'), fr: ATELIER_ELEVE.FRACTIONS.length })""")
+        section("E3 lagon réussi : atelier ouvert, palette du lagon seulement (miroir, ÷2, ÷3 ; ni passe ni lentille)",
+                e3["ecran"] == "elconstruire" and e3["p"] == "b,s2,s3" and not e3["passe"] and e3["fr"] == 9, str(e3))
+
+        def outil(t):
+            page.click(f"#elpalette button[data-outil='{t}']")
+
+        def case(x, y):
+            page.click(f"#elplateau .elcase[data-x='{x}'][data-y='{y}']")
+
+        # Soleil seul face à une maison 1/1 sur sa ligne : gagné plateau vide → refusé au jeu
+        outil("sun"); case(0, 3)
+        outil("target"); page.click("#elreglage button[data-frac='1/1']"); case(4, 3)
+        page.click("#elajout button[data-piece='b']")
+        page.click("#eljouer")
+        refus = page.evaluate("() => ({ txt: document.getElementById('elalerte').textContent, jeu: document.getElementById('play').classList.contains('active') })")
+        section("E4 un niveau gagné plateau vide ne se joue pas (message clair)",
+                not refus["jeu"] and "sans poser aucune pièce" in refus["txt"], refus["txt"][:80])
+
+        # Le vrai niveau : la maison devient deux demis, un corail barre la route
+        outil("gomme"); case(4, 3)
+        page.click("#elboite button[data-retirer='0']")
+        outil("target"); page.click("#elreglage button[data-frac='1/2']"); case(4, 0); case(4, 5)
+        outil("rock"); case(5, 3); case(1, 1)
+        outil("fruit"); case(2, 3)
+        page.click("#elajout button[data-piece='s2']")
+        page.click("#elajout button[data-piece='b']")
+        n = page.evaluate("() => { const n = ATELIER_ELEVE.niveau(); return { s: n.suns.length, m: n.targets.map(t => t.need.join('/')), k: n.rocks.length, b: n.tools.map(d => d.t) }; }")
+        section("E5 construction au toucher : soleil, deux maisons 1/2, corail, fruit, boîte",
+                n == {"s": 1, "m": ["1/2", "1/2"], "k": 2, "b": ["s2", "b"]}, str(n))
+
+        page.click("#eljouer")
+        page.click("#toolbox .chip[data-i='0']")
+        toucher_plateau(page, 4, 3)
+        page.wait_for_selector("#winov.show", timeout=15000)
+        sol = page.evaluate("() => ATELIER_ELEVE.niveau().sol")
+        section("E6 l'élève gagne son niveau dans le vrai moteur : la pose devient la solution", sol == [[0, 4, 3]], str(sol))
+
+        page.click("#elwinpartager")
+        page.wait_for_function("() => ATELIER_ELEVE.mesure()", timeout=30000)
+        m = page.evaluate("() => { const m = ATELIER_ELEVE.mesure(); return { mot: m.difficulte.mot, G: m.G, verdict: document.getElementById('elverif').innerText }; }")
+        section("E7 le solveur (Worker) rend un verdict en mots d'élève", m["mot"] == "Facile" and m["G"] > 0 and "Facile" in m["verdict"], m["mot"])
+
+        page.click("#elestim button[data-estim='2']")
+        page.fill("#elpseudo", "Léa <script>Dupont@")
+        page.click("#eltitre")
+        page.keyboard.type("Le grand saut !")
+        page.click("#elcreer")
+        lien = page.input_value("#elurl")
+        meta = page.evaluate("() => ({ a: ATELIER_ELEVE.meta.auteur, t: ATELIER_ELEVE.meta.titre })")
+        section("E8a signature filtrée (lettres, chiffres, espace, tiret ; 20 max)",
+                meta == {"a": "Léa scriptDupont", "t": "Le grand saut"}, str(meta))
+        mes = json.loads(page.evaluate("() => window.__lireBrut('soley-mes-niveaux')") or "{}")
+        section("E8b le niveau est gardé dans « soley-mes-niveaux », et la liste l'affiche",
+                len(mes.get("niveaux", [])) == 1 and "Le grand saut" in page.inner_text("#elmes"))
+        page.click("#elqrbtn")
+        section("E8c QR code sans dépendance affiché", page.evaluate("() => !!document.querySelector('#elqr svg path')"))
+
+        # Le camarade ouvre le lien dans un onglet neuf
+        ami = nouvelle_page(ctx)
+        ami.goto(lien, wait_until="networkidle")
+        b = ami.evaluate("() => ({ bandeau: document.getElementById('elbandeau').innerText.replace(/\\n/g, ' '), nom: document.getElementById('pname').textContent, ecran: document.querySelector('.screen.active').id })")
+        section("E9 le lien ouvre le niveau partagé : « Niveau de Léa scriptDupont · Facile », jouable",
+                b["ecran"] == "play" and "Niveau de Léa scriptDupont" in b["bandeau"] and "Facile" in b["bandeau"]
+                and "Dur" in b["bandeau"] and b["nom"] == "Le grand saut", str(b))
+        ami.click("#toolbox .chip[data-i='0']")
+        toucher_plateau(ami, 4, 3)
+        ami.wait_for_selector("#winov.show", timeout=15000)
+        section("E10 le camarade gagne le niveau partagé", "Tu as résolu le niveau" in ami.inner_text("#elwin"))
+
+        brut = ami.evaluate("() => window.__lireBrut('soley-save-v5')")
+        section("E11 « soley-save-v5 » identique à l'octet après deux victoires", brut == save)
+
+        # Liens abîmés et trafiqués
+        code = lien.split("#n=")[1]
+        objet = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))
+        pieges = {
+            "coupé": code[:-9],
+            "clé inconnue": b64({**objet, "html": "<img src=x onerror=alert(1)>"}),
+            "titre non filtré": b64({**objet, "t": "<b>Pirate</b>"}),
+            "plateau géant": b64({**objet, "c": 40}),
+            "solution perdante": b64({**objet, "p": [[1, 4, 3]]}),
+        }
+        refuses = {}
+        for nom, c in pieges.items():
+            ami.goto(url + "#n=" + c, wait_until="networkidle")
+            refuses[nom] = ami.evaluate("() => document.querySelector('.screen.active').id === 'elerreur' && !!document.getElementById('elerreurtexte').textContent && !window.__pirate")
+        section("E12 liens abîmés ou trafiqués refusés (coupé, clé inconnue, titre, taille, solution)",
+                all(refuses.values()), str(refuses))
+
+        largeur = page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
+        page.click("#eltabconstruire")
+        largeur = largeur and page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
+        section("E13 aucun défilement horizontal à 390 px", largeur)
+        ctx.close()
+        navig.close()
+
+    section("E14 zéro erreur JavaScript", not erreurs, " | ".join(erreurs[:4]))
+    if httpd:
+        httpd.shutdown()
+    print()
+    if echecs:
+        print(f"ÉCHEC : {len(echecs)} contrôle(s) en défaut → " + " ; ".join(echecs))
+        return 1
+    print("TOUT EST VERT — batterie de l'atelier des élèves réussie.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(principal())

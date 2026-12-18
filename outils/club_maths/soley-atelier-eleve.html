@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solèy — crée ton niveau | maths&amp;go</title>
+  <meta name="description" content="L'atelier Solèy des élèves : construis un niveau de fractions, gagne-le, fais-le juger par le solveur et partage-le par un lien.">
+  <link rel="canonical" href="https://mathsgo.re/outils/club_maths/soley-atelier-eleve.html">
+  <meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#241b4d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atelier Solèy">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+
+<!-- ==========================================================================
+     GARDE-FOU : la sauvegarde du jeu est LUE, JAMAIS ÉCRITE (SOLEY.md §7)
+
+     L'atelier des élèves a besoin de LIRE « soley-save-v5 » : la palette suit
+     les mondes réussis, et l'atelier ne s'ouvre qu'une fois le lagon réussi.
+     Mais rien ici ne doit l'écrire — ni la victoire sur son propre niveau, ni
+     celle sur le niveau d'un camarade. Ce rideau, posé AVANT les modules du jeu :
+       · laisse passer getItem (lecture de la progression) ;
+       · fait ÉCHOUER setItem sur cette clé → persist() d'engine.js tombe dans
+         son propre repli « memStore » : la victoire reste en mémoire, jetable ;
+       · ignore removeItem sur cette clé.
+     Les niveaux de l'élève vivent dans leur propre clé : « soley-mes-niveaux ».
+     ========================================================================== -->
+<script>
+(function(){
+  "use strict";
+  var CLE = "soley-save-v5";
+  if (typeof Storage === "undefined" || !Storage.prototype) return;
+  var ecrire = Storage.prototype.setItem;
+  var effacer = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function(cle, valeur){
+    if (String(cle) === CLE) throw new Error("L'atelier des élèves n'écrit pas la sauvegarde du jeu.");
+    return ecrire.call(this, cle, valeur);
+  };
+  Storage.prototype.removeItem = function(cle){
+    if (String(cle) === CLE) return;
+    return effacer.call(this, cle);
+  };
+  window.ATELIER_ELEVE_RIDEAU = CLE;
+})();
+</script>
+
+<link rel="stylesheet" href="soley/css/soley.css">
+<style>
+/* ===== L'atelier des élèves : par-dessus le style du jeu. Téléphone d'abord. ===== */
+:root{ --el-police:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --el-fond:#1b1440; --el-carte:#241b4d; --el-bord:#3d3270; --el-encre:#eaf2ff; --el-doux:#9fb7d8; --el-or:#ffc94d; }
+body.el{background:var(--el-fond);}
+body.el #home, body.el #lvscreen, body.el #backlv, body.el #backhome{display:none !important;}
+
+/* Les trois étapes, toujours en haut. Hauteur fixe de 60 px : le jeu en paysage s'y ajuste. */
+#eletapes, #elbandeau{position:sticky; top:0; z-index:40; display:flex; gap:6px; align-items:center;
+  height:60px; box-sizing:border-box; padding:8px 10px; margin:0; background:#1b1440;}
+#eletapes button{flex:1 1 0; min-height:44px; border-radius:999px; border:2px solid var(--el-bord);
+  background:#2a2159; color:var(--el-doux); font:800 15px/1.1 var(--el-police); cursor:pointer; padding:0 4px;}
+#eletapes button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+#eletapes button.pret:not([aria-pressed="true"]){color:var(--el-encre); border-color:#2f8f6d;}
+#elbandeau{display:none; justify-content:space-between; color:var(--el-encre); font:700 15px/1.2 var(--el-police);}
+body.el-partage #eletapes, body.el-ferme #eletapes{display:none;}
+body.el-partage #elbandeau{display:flex;}
+#elbandeau .qui{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#elbandeau small{display:block; color:var(--el-doux); font-weight:600; font-size:12px;}
+#elbandeau .elbtn{flex:0 0 auto; min-height:44px;}
+
+#elalerte{margin:0 10px;}
+#elalerte:empty{display:none;}
+#elalerte .ligne{display:block; padding:9px 12px; border-radius:12px; margin:6px 0; font:600 14px/1.4 var(--el-police); border:2px solid;}
+#elalerte .info{background:#22306b; border-color:#3d5bb0; color:#dfe9ff;}
+#elalerte .ok{background:#193f34; border-color:#2f8f6d; color:#b8f5da;}
+#elalerte .elerr{background:#4a1f22; border-color:#c4544a; color:#ffd7d1;}
+
+.elpage{padding:4px 10px 40px; max-width:720px; margin:0 auto; box-sizing:border-box;}
+.elbloc{background:var(--el-carte); border:2px solid var(--el-bord); border-radius:14px; padding:10px 12px; margin:0 0 10px;}
+.eltitre{font:800 13px/1.2 var(--el-police); color:var(--el-doux); letter-spacing:.04em; text-transform:uppercase; margin:0 0 8px;}
+.elaide{font:500 14px/1.45 var(--el-police); color:#a9bcdb; margin:0 0 8px;}
+.elerr{color:#ffb3a8; font:700 15px/1.4 var(--el-police); margin:0 0 6px;}
+.elliste{margin:0 0 6px; padding-left:20px; color:#ffd9a1; font:600 14px/1.45 var(--el-police);}
+.elbtn{min-height:48px; padding:0 16px; border-radius:12px; border:2px solid var(--el-bord);
+  background:#2a2159; color:var(--el-encre); font:800 16px/1.1 var(--el-police); cursor:pointer;}
+.elbtn.primaire{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+.elbtn.danger{border-color:#ff6b57; color:#ffb3a8;}
+.elbtn.mini{min-height:44px; padding:0 10px; font-size:14px;}
+.elbtn[disabled]{opacity:.45; cursor:not-allowed;}
+.elrang{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.elgrand{width:100%; margin-top:4px;}
+
+#elplateaubox{margin:6px auto 4px; max-width:min(100%, 70vh);}
+#elplateau{display:block; width:100%; height:auto; border-radius:12px; background:#16223f; touch-action:manipulation;}
+#elplateau .elcase{fill:transparent; cursor:pointer;}
+#elplateau .elcase:hover, #elplateau .elcase:focus{fill:#ffc94d22; outline:none;}
+#eletat{min-height:20px; margin:0 0 8px; text-align:center; font:600 13.5px/1.4 var(--el-police);}
+#eletat .bad{color:#ffb3a8;} #eletat .doux{color:var(--el-doux);}
+
+/* Grands boutons de la palette : 6 sur une ligne à 390 px */
+.elpal{display:grid; grid-template-columns:repeat(auto-fill,minmax(54px,1fr)); gap:6px;}
+.elpal button{display:flex; flex-direction:column; align-items:center; gap:2px; min-height:70px; padding:4px 2px;
+  border-radius:12px; border:2px solid var(--el-bord); background:#2a2159; color:var(--el-encre);
+  font:700 12px/1.1 var(--el-police); cursor:pointer;}
+.elpal button svg{width:40px; height:40px;}
+.elpal button[aria-pressed="true"]{border-color:var(--el-or); background:#4a3c12; box-shadow:0 0 0 2px var(--el-or) inset;}
+.elpal button[disabled]{opacity:.4;}
+#elreglage{margin-top:8px;}
+.elchoix{display:flex; flex-wrap:wrap; gap:6px;}
+.elchoix button{min-width:48px; min-height:52px; border-radius:12px; border:2px solid var(--el-bord);
+  background:#171136; color:var(--el-encre); font:800 16px/1 var(--el-police); cursor:pointer;}
+.elchoix button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+.elfr{display:inline-flex; flex-direction:column; align-items:center; line-height:1;}
+.elfr b{border-bottom:2px solid currentColor; padding:0 3px 2px;} .elfr i{font-style:normal; padding-top:2px;}
+
+#elboite{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:8px;
+  background:#171136; border:2px dashed #4a3f85; border-radius:12px; padding:8px;}
+#elboite .elaide{grid-column:1/-1; margin:0;}
+.elpiece{display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--el-encre); font:700 12px/1.1 var(--el-police);}
+.elpiece svg{width:58px; height:58px; background:#16223f; border-radius:10px;}
+.elpiecebtn{display:flex; flex-wrap:wrap; justify-content:center; gap:4px; max-width:100%;}
+.elpiecebtn button{width:44px; height:44px; border-radius:10px; border:2px solid var(--el-bord); background:#2a2159;
+  color:var(--el-encre); font:900 19px/1 var(--el-police); cursor:pointer;}
+.elpiecebtn button[data-retirer]{color:#ffb3a8;}
+#elprochain{color:#ffd9a1; font:600 13px/1.4 var(--el-police); margin:8px 0 0;}
+#elprochain:empty{display:none;}
+
+.elnb{display:flex; align-items:center; gap:6px; margin:0 0 6px;}
+.elnb button{width:48px; height:48px; border-radius:12px; border:2px solid var(--el-bord); background:#2a2159;
+  color:var(--el-encre); font:900 22px/1 var(--el-police); cursor:pointer;}
+.elnb button[disabled]{opacity:.4;}
+.elnb output{min-width:110px; text-align:center; color:var(--el-encre); font:800 16px/1.2 var(--el-police);}
+#elmondes{display:flex; flex-wrap:wrap; gap:6px;}
+#elmondes button{min-height:44px; padding:0 12px; border-radius:999px; border:2px solid var(--el-bord);
+  background:#2a2159; color:var(--el-encre); font:700 14px/1 var(--el-police); cursor:pointer;}
+#elmondes button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+
+/* Vérifier & partager */
+#elverif progress{width:100%; height:16px; accent-color:var(--el-or);}
+.elverdict{font:700 18px/1.4 var(--el-police); color:var(--el-encre); margin:0 0 4px;}
+.elcran{display:inline-block; padding:2px 10px; border-radius:999px; font-weight:900;}
+.c0{--c:#39d98a;} .c1{--c:#8fd0ff;} .c2{--c:#ffb347;} .c3{--c:#ff6b8a;}
+.elcran.c0, .elcran.c1, .elcran.c2, .elcran.c3{background:var(--c); color:#1b1440;}
+#elestim{display:grid; grid-template-columns:repeat(2,1fr); gap:6px;}
+#elestim button{min-height:52px; border-radius:12px; border:2px solid var(--c); background:#171136;
+  color:var(--el-encre); font:800 16px/1 var(--el-police); cursor:pointer;}
+#elestim button[aria-pressed="true"]{background:var(--c); color:#1b1440;}
+.elchamp{display:block; margin:10px 0 0;}
+.elchamp span{display:block; color:var(--el-doux); font:700 13px/1.4 var(--el-police); margin-bottom:3px;}
+.elchamp input{width:100%; min-height:48px; padding:8px 12px; border-radius:12px; border:2px solid var(--el-bord);
+  background:#171136; color:var(--el-encre); font:600 17px/1.3 var(--el-police); box-sizing:border-box;}
+#elmanque{color:#ffd9a1; font:600 13px/1.4 var(--el-police); margin:6px 0 0;}
+#elurl{width:100%; min-height:44px; padding:8px; border-radius:10px; border:2px solid var(--el-bord);
+  background:#120e2c; color:#d8e6ff; font:500 12px/1.3 ui-monospace,Menlo,Consolas,monospace; box-sizing:border-box;}
+#elqr svg{display:block; width:min(100%, 300px); height:auto; margin:8px auto 0; border-radius:8px;}
+#elmes{list-style:none; margin:0; padding:0;}
+#elmes li{display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid #ffffff14;}
+#elmes .nom{flex:1 1 100%; color:var(--el-encre); font:700 15px/1.3 var(--el-police);}
+#elmes .nom small{display:block; color:var(--el-doux); font-weight:500;}
+
+/* Fenêtre de victoire : la nôtre remplace les boutons du jeu (pas de « niveau suivant » ici) */
+body.el #nextbtn, body.el #staybtn{display:none !important;}
+body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
+#elwin p{margin:4px 0 12px; font:600 15px/1.45 var(--el-police); color:var(--el-encre); text-align:center; max-width:340px;}
+#elwinbtns{display:flex; flex-direction:column; gap:8px; width:min(100%, 320px);}
+#elwin .elbtn{width:100%; padding:10px 14px !important; font-size:16px !important;
+  background:#2a2159 !important; color:var(--el-encre) !important; border:2px solid var(--el-bord) !important;}
+#elwin .elbtn.primaire{background:var(--el-or) !important; color:#3a2a05 !important; border-color:var(--el-or) !important;}
+#elwin{display:flex; flex-direction:column; align-items:center;}
+
+/* Le jeu rend aux étapes la hauteur qu'elles prennent (même règle que l'atelier du professeur). */
+@media (orientation:landscape){
+  body.el #play{height:calc(100vh - 60px); height:calc(100dvh - 60px);}
+}
+/* Téléphone couché : le plateau de construction à gauche, les outils à droite. */
+@media (orientation:landscape) and (min-width:700px){
+  #elconstruire.active{display:grid !important; grid-template-columns:minmax(0,1fr) minmax(300px,42%); gap:12px;
+    max-width:1200px; align-items:start;}
+  #elconstruire .elcolplateau{position:sticky; top:64px;}
+  #elplateaubox{max-width:none; max-height:calc(100dvh - 120px);}
+  #elplateau{max-height:calc(100dvh - 120px); width:auto; max-width:100%; margin:0 auto;}
+}
+</style>
+</head>
+<body class="el">
+
+<!-- Le dégradé du soleil, une seule fois et jamais masqué (voir soley-atelier.html). -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <radialGradient id="sungrad" cx="50%" cy="42%">
+      <stop offset="0%" stop-color="#fff3c4"/>
+      <stop offset="55%" stop-color="#ffc94d"/>
+      <stop offset="100%" stop-color="#ff9d3c"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<nav id="eletapes" aria-label="Les trois étapes">
+  <button type="button" id="eltabconstruire" aria-pressed="true">1 · Construire</button>
+  <button type="button" id="eltabjouer" aria-pressed="false">2 · Gagner</button>
+  <button type="button" id="eltabpartager" aria-pressed="false">3 · Partager</button>
+</nav>
+<div id="elbandeau">
+  <div class="qui"><span id="elqui"></span> · <span id="elcranpartage" class="elcran"></span><small id="elavis"></small></div>
+  <button type="button" class="elbtn mini" id="elpartagemien">Créer le mien</button>
+</div>
+<div id="elalerte" role="status" aria-live="polite"></div>
+
+<!-- ================= ATELIER FERMÉ ================= -->
+<div id="elferme" class="screen">
+  <div class="elpage">
+    <div class="elbloc">
+      <p class="eltitre">L'atelier Solèy</p>
+      <p class="elaide" style="font-size:17px;color:var(--el-encre)">L’atelier s’ouvre quand tu as réussi le lagon dans le jeu.</p>
+      <p class="elaide" id="elfermetexte"></p>
+      <a class="elbtn primaire" href="soley.html" style="display:inline-flex;align-items:center;text-decoration:none">Jouer à Solèy</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LIEN ABÎMÉ ================= -->
+<div id="elerreur" class="screen">
+  <div class="elpage">
+    <div class="elbloc">
+      <p class="eltitre">Niveau partagé</p>
+      <p class="elerr" id="elerreurtexte"></p>
+      <p class="elaide">Demande à ton camarade de te renvoyer le lien en entier.</p>
+      <div class="elrang">
+        <a class="elbtn" href="soley.html" style="display:inline-flex;align-items:center;text-decoration:none">Le jeu Solèy</a>
+        <button type="button" class="elbtn" id="elerreurmien">L’atelier</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 1 · CONSTRUIRE ================= -->
+<div id="elconstruire" class="screen elpage">
+  <div class="elcolplateau">
+    <div id="elplateaubox"><svg id="elplateau" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ton plateau"></svg></div>
+    <div id="eletat" aria-live="polite"></div>
+  </div>
+  <div class="elcoloutils">
+    <div class="elbloc">
+      <p class="eltitre">Le décor <small style="text-transform:none;letter-spacing:0;font-weight:600">· le joueur n’y touche pas</small></p>
+      <div class="elpal" id="elpalette"></div>
+      <div id="elreglage"></div>
+    </div>
+    <div class="elbloc">
+      <p class="eltitre">La boîte <small style="text-transform:none;letter-spacing:0;font-weight:600">· les pièces que le joueur pose</small></p>
+      <div class="elpal" id="elajout"></div>
+      <div id="elboite"></div>
+      <p id="elprochain"></p>
+    </div>
+    <button type="button" class="elbtn primaire elgrand" id="eljouer">Gagner mon niveau ▶</button>
+    <div class="elbloc" style="margin-top:10px">
+      <p class="eltitre">Le plateau</p>
+      <div class="elnb"><button type="button" id="elcolmoins" aria-label="Une colonne de moins">−</button><output id="elcolval"></output><button type="button" id="elcolplus" aria-label="Une colonne de plus">+</button></div>
+      <div class="elnb"><button type="button" id="elrowmoins" aria-label="Une rangée de moins">−</button><output id="elrowval"></output><button type="button" id="elrowplus" aria-label="Une rangée de plus">+</button></div>
+      <div id="elmondesbloc"><p class="elaide" style="margin-top:6px">Le paysage :</p><div id="elmondes"></div></div>
+      <button type="button" class="elbtn danger" id="elnouveau" style="margin-top:10px">Tout effacer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 3 · PARTAGER ================= -->
+<div id="elpartager" class="screen elpage">
+  <div class="elbloc"><p class="eltitre">Le verdict du solveur</p><div id="elverif"></div></div>
+  <div class="elbloc" id="elsigne" hidden>
+    <p class="eltitre">Ton avis, ta signature</p>
+    <p class="elaide">Et toi, tu le trouves comment ?</p>
+    <div id="elestim"></div>
+    <label class="elchamp"><span>Ton prénom ou ton pseudo (pas de nom de famille)</span>
+      <input id="elpseudo" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Léa"></label>
+    <label class="elchamp"><span>Le titre de ton niveau</span>
+      <input id="eltitre" type="text" autocomplete="off" maxlength="30" placeholder="Le grand saut"></label>
+    <p id="elmanque"></p>
+    <button type="button" class="elbtn primaire elgrand" id="elcreer">Créer le lien</button>
+    <div id="ellien" hidden>
+      <label class="elchamp"><span>Le lien de ton niveau</span><input id="elurl" type="text" readonly></label>
+      <div class="elrang" style="margin-top:8px">
+        <button type="button" class="elbtn primaire" id="elcopier">Copier le lien</button>
+        <button type="button" class="elbtn" id="elessayer">Essayer le lien</button>
+        <button type="button" class="elbtn" id="elqrbtn">QR code</button>
+      </div>
+      <div id="elqr"></div>
+    </div>
+  </div>
+  <div class="elbloc">
+    <p class="eltitre">Mes niveaux <small style="text-transform:none;letter-spacing:0;font-weight:600">· gardés sur cet appareil</small></p>
+    <ul id="elmes"></ul>
+  </div>
+</div>
+
+<!-- ================= ACCUEIL ET LISTE (jamais affichés ici, mais les modules les réclament) ================= -->
+<div id="home" class="screen">
+  <div id="hometot"></div>
+  <div id="wlist"></div>
+  <button type="button" id="aproposbtn" hidden>D'où vient Solèy ?</button>
+</div>
+<div id="lvscreen" class="screen">
+  <button class="backbtn" id="backhome" type="button" aria-label="Retour">←</button>
+  <div id="lvwname"></div>
+  <div id="lvwblurb"></div>
+  <div id="stlegende"></div>
+  <div id="lvgrid"></div>
+</div>
+
+<!-- ================= JEU (le vrai moteur, le vrai plateau — repris de soley-atelier.html) ================= -->
+<div id="play" class="screen">
+  <div id="playleft">
+    <div id="topbar">
+      <button class="backbtn" id="backlv" type="button" aria-label="Retour à la liste des niveaux">←</button>
+      <div class="name" id="pname"></div>
+      <div id="fruitctr"></div>
+      <button class="iconbtn" id="hintbtn" type="button">Indice</button>
+      <button class="iconbtn" id="fsbtn" type="button" aria-label="Activer le plein écran" title="Plein écran" hidden>⛶</button>
+      <button class="iconbtn" id="resetbtn" type="button" aria-label="Recommencer le niveau" title="Recommencer">↺</button>
+    </div>
+    <div id="rotatehint">Tourne ton téléphone, puis masque la barre d’outils Safari pour agrandir le plateau.</div>
+    <div id="introline"></div>
+    <div id="defiline"></div>
+    <div id="boardbox">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plateau du niveau"></svg>
+      <!-- case visée pendant un glisser-déposer (lot G) : purement décorative. Elle
+           doit exister ICI aussi — `ui.js` est partagé, et le mode « Jouer » de
+           l'atelier rejoue le vrai moteur ; sans cet élément le geste marche mais
+           `surlignerCase` sort sur `if(!el)return;` et la case ne s'allume jamais. -->
+      <div id="cible" aria-hidden="true"></div>
+      <div id="splash" aria-hidden="true"><div>Lévé&nbsp;!</div></div>
+      <div id="winov" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <h2 id="win-title">Lévé&nbsp;!</h2>
+        <div id="winstars" aria-hidden="true"></div>
+        <p id="winmsg"></p>
+        <div id="elwin">
+          <p id="elwintexte"></p>
+          <div id="elwinbtns"></div>
+        </div>
+        <button id="nextbtn">Niveau suivant</button>
+        <button class="stay" id="staybtn">Rester sur ce niveau</button>
+      </div>
+    </div>
+  </div>
+  <div id="playright">
+    <div id="toolbox"></div>
+    <div id="status" aria-live="polite"></div>
+  </div>
+  <div id="fstoast" role="dialog" aria-modal="true" aria-labelledby="fstitle" aria-describedby="fshelptext">
+    <div id="fstitle">Agrandir le jeu</div>
+    <div id="fshelptext"></div>
+    <button id="fsclose" type="button">J’ai compris</button>
+  </div>
+  <div id="hintov" role="dialog" aria-modal="true" aria-labelledby="hinttitle">
+    <div id="hintcard" tabindex="-1">
+      <div id="hinttitle">Coup de pouce</div>
+      <div id="hintbody"></div>
+      <button id="hintclose" type="button">J’ai compris !</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= D'OÙ VIENT SOLÈY ? ================= -->
+<div id="aproposov" role="dialog" aria-modal="true" aria-labelledby="aproposti">
+  <div id="aproposcard" tabindex="-1">
+    <div id="aproposti">D'où vient Solèy ?</div>
+    <p id="aproposte">L'idée de Solèy vient de Refraction, un jeu d'apprentissage des fractions créé en 2010 par le Center for Game Science de l'université de Washington. Ce jeu en Flash n'est plus disponible en ligne, mais son idée — partager des rayons de lumière pour fabriquer des fractions — méritait de continuer à vivre. Solèy en reprend librement les mécaniques ; les graphismes, les niveaux, le code et l'univers réunionnais sont des créations originales de maths&amp;go. Merci aux créateurs de Refraction.</p>
+    <button id="aproposok" type="button">Fermer</button>
+  </div>
+</div>
+
+<!-- ================= POINT DE COURS (jamais ouvert ici) ================= -->
+<div id="coursov" role="dialog" aria-modal="true" aria-labelledby="courstitre">
+  <div id="courscard" tabindex="-1">
+    <div id="courssur">Point de cours</div>
+    <div id="courstitre"></div>
+    <div id="coursbody"></div>
+    <div id="coursbas"><button id="coursfleche" type="button" aria-label="Descendre dans le cours"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    <div id="coursbtns">
+      <button id="coursok" type="button">J'ai compris !</button>
+    </div>
+  </div>
+</div>
+
+<script src="soley/js/levels.js"></script>
+<script src="soley/js/engine.js"></script>
+<script src="soley/js/render.js"></script>
+<script src="soley/js/ui.js"></script>
+<script src="soley/js/partage-niveau.js"></script>
+<script src="soley/js/solveur.js"></script>
+<script src="soley/js/qr.js"></script>
+<script src="soley/js/atelier-eleve.js"></script>
+</body>
+</html>

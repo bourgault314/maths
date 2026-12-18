@@ -344,6 +344,7 @@ export const RECETTES = [
 
   { fichier: "tests/soley/test_soley.py", appli: "soley", python: true, garde: SOLEY },
   { fichier: "tests/soley/test_atelier.py", appli: "soley", python: true, garde: SOLEY },
+  { fichier: "tests/soley/test_atelier_eleve.py", appli: "soley", python: true, garde: SOLEY },
 
   // Déjà dans « node --test », mais leurs cas au navigateur y sont sautés sans Playwright.
   { fichier: "tests/automatismes-interface.test.mjs", appli: "automatismes", nodeTest: true, besoin: ["playwright"], garde: ["automatismes/"] },
