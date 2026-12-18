@@ -983,6 +983,15 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 - « Jouer » refusé si la boîte est vide (les pièces scellées ne comptent pas) ; import
   refusé si le plateau sort des bornes 5-12 × 4-8 ou si un objet est hors du plateau.
 - Lien d'élève : le refus dit QUEL objet est en trop ou manque (soleils, maisons…).
+- Contre-avis Codex (même jour) : le brouillon s'enregistre TOUJOURS tel qu'il serait objet
+  reposé (`niveauComplet`) — sceller, régler puis déplacer vite, retoucher en tenant un
+  objet ne perdent plus rien au rechargement ; la grille ne change pas sous un objet tenu ;
+  prendre pour déplacer ne périme plus les solutions (seule la pose le fait) ; un bloc
+  exporté s'efface dès que le niveau change et « Copier » ne copie que l'export du niveau
+  actuel ; fermer une fiche sur une fraction invalide rend la valeur d'avant ; l'import
+  refuse coordonnées non entières et solutions hors plateau ; les réglages pédagogiques
+  d'un niveau du jeu (intro, cours, coursSiAbsent, coursFruits, defi) voyagent dans
+  `garde` (non lu par le moteur) et ressortent à l'export.
 
 ### Ateliers au clavier et au doigt (18/12/2026, revue Codex des ateliers, G13)
 - Le focus survit aux redessins (`selecteurDe` / `rendreFocus` : on retient l'élément par
