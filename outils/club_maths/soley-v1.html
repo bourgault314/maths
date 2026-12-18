@@ -1153,14 +1153,21 @@ function calcLineHTML(line){
 
 
 /* ===== Sauvegarde ===== */
+/* Musée : sa PROPRE clé depuis le 18/12/2026 (contre-avis Codex) — l'ancien persist()
+   écrasait la sauvegarde du vrai jeu (soley-save-v5). */
 let memStore={done:{},fruits:{}};
 const lvId=i=>LV[i].w+':'+LV[i].name; /* clé stable : survit à l'ajout de niveaux */
 function loadSave(){
-  try{const raw=localStorage.getItem('soley-save-v5');if(raw)return JSON.parse(raw);}catch(e){}
+  try{const raw=localStorage.getItem('soley-save-musee-v1');if(raw)return JSON.parse(raw);}catch(e){}
+  /* première visite depuis le changement de clé : on reprend, en LECTURE seule, les
+     victoires de l'ancienne clé commune (soley-save-v5, jamais réécrite d'ici) */
+  try{const raw=localStorage.getItem('soley-save-v5');if(raw){const v=JSON.parse(raw);const r={done:v&&v.done,fruits:v&&v.fruits};
+    try{localStorage.setItem('soley-save-musee-v1',JSON.stringify(r));}catch(e){}   /* reprise faite une seule fois */
+    return r;}}catch(e){}
   return memStore;
 }
 function persist(){
-  try{localStorage.setItem('soley-save-v5',JSON.stringify(save));}catch(e){memStore=save;}
+  try{localStorage.setItem('soley-save-musee-v1',JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
 if(!save||typeof save!=='object')save={};

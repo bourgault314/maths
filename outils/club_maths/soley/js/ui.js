@@ -9,6 +9,20 @@ function show(id){
   if(id==='home')cadrerCarte(false,curWorld);
 }
 let curWorld='lagon';
+/* sauvegarde changée dans un autre onglet (engine.js) : carte ou liste à jour, sans
+   sauter en haut ni perdre le focus du clavier */
+function majApresAutreOnglet(){
+  const ecran=['home','lvscreen'].map(i=>document.getElementById(i)).find(e=>e.classList.contains('active'));
+  if(!ecran)return;
+  /* le focus revient sur LE MÊME bouton (repéré par ses données, pas par sa place :
+     un bouton « cours » qui apparaît décalerait tout) */
+  const signe=b=>b.tagName+'|'+(Object.keys(b.dataset).length?JSON.stringify(b.dataset):(b.getAttribute('aria-label')||b.textContent.trim()));
+  const a=document.activeElement,cle=a&&ecran.contains(a)?signe(a):null;
+  const y=window.scrollY,t=ecran.scrollTop;
+  if(ecran.id==='home')renderHome();else openWorld(curWorld);
+  window.scrollTo(0,y);ecran.scrollTop=t;
+  if(cle){const b=[...ecran.querySelectorAll('button,a[href]')].find(x=>signe(x)===cle);if(b)b.focus({preventScroll:true});}
+}
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
