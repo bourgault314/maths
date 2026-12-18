@@ -552,7 +552,7 @@ test("G6 — rien de ce que la séance propose n'est lu dans un plan : un plan t
   assert.deepEqual(P.normaliserParcours(relu, {aujourdhui: J}), relu, "stable en une lecture");
 });
 
-test("la séance au temps : la première étape de la carte est toujours permise ; ensuite, seulement si elle tient (1 minute pour « Je tente », 4 pour J'apprends)", () => {
+test("la séance au temps : la première étape de la carte est toujours permise ; ensuite, seulement si elle tient (1 minute pour « Je tente », 2 pour J'apprends)", () => {
   let p = P.ouvrirSeance(P.creerParcours(), CARTE, {aujourdhui: J, minutes: 10, alea: .5});
   p = P.noterTemps(p, 1000);
   assert.deepEqual(["tente", "apprends", "ceinture"].map(a => P.peutCommencer(p, a, {aujourdhui: J})), [true, true, true], "rien de commencé : toujours permis");
@@ -561,12 +561,14 @@ test("la séance au temps : la première étape de la carte est toujours permise
   let r = tenter(p, "A2-1", justes(), J, true);
   assert.equal(r.finie, true, "le temps est passé : la séance finit après l'étape");
   assert.deepEqual([r.parcours.seances, r.parcours.seance.p], [[J], [0, 0, 0, 0, 0]]);
-  // À 7 minutes : « Je tente » tient (8), J'apprends non (11 > 10 + 1) ; à 6 min 59 s, si.
+  // (Lot « la séance ne s'arrête plus trop tôt », 18/12/2026 : J'apprends demande 2 minutes, plus 4.)
+  // À 9 min 01 s : « Je tente » tient (10 min 01 s), J'apprends non (11 min 01 s > 10 + 1) ; à 9 minutes, si.
   p = P.noterTemps(P.ouvrirSeance(P.creerParcours(), CARTE, {aujourdhui: J, minutes: 10, alea: .5}), 200);
   p = tenter(p, "A2-1", justes(), J, true).parcours;
   p = P.noterTemps(p, 221);
-  assert.deepEqual(["tente", "apprends"].map(a => P.peutCommencer(p, a, {aujourdhui: J})), [true, false]);
-  assert.equal(P.peutCommencer(P.noterTemps(p, -1 + 0), "apprends", {aujourdhui: J}), false);
+  assert.deepEqual(["tente", "apprends"].map(a => P.peutCommencer(p, a, {aujourdhui: J})), [true, true], "à 7 minutes, J'apprends tient");
+  assert.equal(P.peutCommencer(P.noterTemps(p, 119), "apprends", {aujourdhui: J}), true);
+  assert.deepEqual(["tente", "apprends"].map(a => P.peutCommencer(P.noterTemps(p, 120), a, {aujourdhui: J})), [true, false]);
   const quinze = P.noterTemps(tenter(P.noterTemps(P.ouvrirSeance(P.creerParcours(), CARTE, {aujourdhui: J, minutes: 15, alea: .5}), 200), "A2-1", justes(), J, true).parcours, 221);
   assert.equal(P.peutCommencer(quinze, "apprends", {aujourdhui: J}), true, "15 minutes : il tient");
   // Il reste moins d'une minute : la séance finit à l'étape suivante.

@@ -39,6 +39,6 @@ test("3e : chaque axe de la leçon est fait seul dans un cas de J'apprends", () 
 
 test("copie du prof, cache et VERSION du lot", () => {
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261217-16/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes)$/m);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261218-1/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes)$/m);
 });
