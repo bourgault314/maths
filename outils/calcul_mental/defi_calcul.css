@@ -551,14 +551,17 @@ body.challenge-playing .question { touch-action: manipulation; }
    large comme deux touches (sous 1-2, 4-5, 7-8, Effacer-0) ; Passer prend
    la troisième colonne. Sans Passer (J'apprends), Valider fait toute la
    largeur du pavé. */
-.actions { width: min(100%, var(--pave-largeur)); display: grid; grid-template-columns: 2fr 1fr; gap: var(--touche-gap); margin: var(--valider-gap) auto 0; }
+/* (Choix de Gwenaël du 18/12/2026, planche N11b : « Je ne sais pas » à
+   GAUCHE, Valider à droite, sous le pouce droit — le lien n'est plus collé
+   sous ⌫, où l'élève le touchait par accident en corrigeant un chiffre.) */
+.actions { width: min(100%, var(--pave-largeur)); display: grid; grid-template-columns: 1fr 2fr; gap: var(--touche-gap); margin: var(--valider-gap) auto 0; }
 .actions button { min-width: 0; min-height: 44px; height: var(--touche-h); padding: 0 10px; font-size: var(--valider-police); }
 .question.no-skip .actions { grid-template-columns: 1fr; }
 .question.suivant-seul .actions { grid-template-columns: 1fr; }
 .question.suivant-seul #skip { display: none; }
 /* Lot 1 « la séance » (planche 6, variante B) : « Je ne sais pas », un petit
    lien gris souligné dans la troisième colonne, centré. */
-.actions .lien-ne-sais-pas { justify-self: center; height: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: #5b7286; font-size: .86rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.actions .lien-ne-sais-pas { order: -1; justify-self: center; height: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: #5b7286; font-size: .86rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .actions .lien-ne-sais-pas:hover { color: var(--ink); }
 
 /* Les corrections viennent APRÈS les boutons : les erreurs seules, en

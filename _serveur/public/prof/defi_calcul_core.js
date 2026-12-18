@@ -36717,14 +36717,14 @@
     return toutes.reduce((plus, ecrite) => Math.max(plus, ...morceauxFraction(ecrite).map(t => t.length)), FRACTION_CHIFFRES);
   }
 
-  // Lot « ⇄ Autre façon » (18/12/2026 ; planches N2, N2b, N4 et N5,
-  // validées par Gwenaël : « c'était plutôt plusieurs façons d'expliquer »,
-  // toutes les façons, 3 au plus, en commençant par celle d'aujourd'hui) :
-  // sur 25 étoiles, un calcul « Avec le dessin » peut se voir d'une autre
-  // façon — la pastille « ⇄ Autre façon » dans le coin du dessin les fait
-  // défiler. Seulement quand l'autre façon dessine CE calcul (le tableau
-  // d'un seul saut, la droite qui va par la dizaine…) : sinon, pas de
-  // pastille. Les perles et les bandes à toucher gardent leur bouton.
+  // Lot « une autre façon » (18/12/2026 ; planches N5 et N6, idée de
+  // Gwenaël : « c'était plutôt plusieurs façons d'expliquer » ; pas de
+  // bouton en plus : « quand il clique sur Je ne sais pas, ça affiche la
+  // nouvelle aide ») : sur 20 étoiles, un calcul « Avec le dessin » peut
+  // se voir d'une autre façon. Seulement quand l'autre façon dessine CE
+  // calcul (51 + 9 : le tableau, ou la droite + 10 − 1) ; pas pour le
+  // tableau d'un seul saut (92 + 8 : la droite ne montrerait que la
+  // question). Les perles et les bandes à toucher gardent leur bouton.
   const fMasque = image => (image ? Object.freeze(Object.assign({}, image, {masque: true})) : null);
   const fTableau = spec => (spec ? tableauEtat(spec, "aide") : null);
   const fRel = image => Object.freeze(Object.assign({}, image, {masque: true, etape: 1, aide: true}));
@@ -36799,6 +36799,26 @@
     let autres;
     try { autres = AUTRES_FACONS[cle](calcul); } catch (e) { return []; }
     return Object.freeze(autres.filter(a => a && !vus.has(a.outil) && vus.add(a.outil)).slice(0, FACONS_MAX - 1).map(a => Object.freeze(a)));
+  }
+
+  // La même autre façon, réponse montrée (la correction d'un calcul raté,
+  // dans le dessin où l'élève a travaillé).
+  function imageDeFacon(calcul, facon) {
+    if (!calcul || !facon) return null;
+    const etapes = dessinAEtapes(facon, calcul.texte, calcul.reponse);
+    if (etapes && etapes.revele) return etapes.revele;
+    if (facon.outil === "fois-fraction" && calcul.module === "F6") return Object.freeze(f6Schema(calcul, {revele: true}));
+    if ((facon.outil === "fois-fraction" || facon.outil === "fois-fractions") && (calcul.module === "F9" || calcul.module === "F10")) return Object.freeze(f9Dessin(calcul, true));
+    // (La droite des relatifs : la réponse en vert, à sa place sur l'axe.)
+    const image = Object.assign({}, facon, facon.outil === "droite-relatifs" ? {masque: true, fini: true} : {masque: false, inconnue: false});
+    delete image.aide;
+    delete image.etape;
+    if (image.outil === "droite-sauts") {
+      image.sauts = image.sauts.map(saut => ({val: saut.val}));
+      delete image.inconnues;
+      if (!estTrou(calcul)) image.acquis = [image.sauts.length];
+    }
+    return Object.freeze(image);
   }
 
   // L'outil du début de l'entraînement, et ce qui revient après une erreur
@@ -39202,8 +39222,10 @@
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
     exposantDabord: sciExposantDabord,
-    // Lot « ⇄ Autre façon ».
+    // Lot « une autre façon » : les autres dessins d'un calcul, et l'outil d'un dessin.
     autresFaconsDe,
+    imageDeFacon,
+    outilDe,
     dessinAEtapesDe: calcul => (calcul ? decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,

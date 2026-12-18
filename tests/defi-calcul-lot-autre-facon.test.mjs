@@ -60,12 +60,23 @@ test("les points d'un produit ne donnent pas la réponse ; la droite des relatif
   assert.equal(droite.masque, true);
 });
 
-test("la page : la pastille, le calcul qui repart de zéro, plus de pastille une fois le calcul fait", () => {
+test("la page : plus de pastille ; un dessin raté donne l'autre aide ; « Aide suivante » ; « Je ne sais pas » à gauche", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /question\.autresFacons = CORE\.autresFaconsDe\(question\.calcul\)/);
-  assert.match(page, /⇄ Autre façon \$\{question\.facon \+ 1\}\/\$\{total\}/);
-  assert.match(page, /function changerFacon\(question\)/);
-  assert.match(page, /if \(!enabled\) cacherPastilleFacon\(\);/);
+  // (Gwenaël, 18/12 : la pastille « ⇄ Autre façon » sur le dessin, refusée.)
+  assert.doesNotMatch(page, /Autre façon \$\{/);
+  assert.doesNotMatch(page, /function changerFacon/);
+  // Après un dessin raté (ou « Aide suivante »), un autre calcul du cas avec l'autre aide, une fois.
+  assert.match(page, /function dessinAutrement\(serie, question\)/);
+  assert.match(page, /suivante = dessinAutrement\(serie, question\) \|\| questionDeCas/);
+  // Le bouton dit « Aide suivante » seulement quand une autre aide existe ; il passe l'étape seule.
+  assert.match(page, /function aideSuivanteDe\(serie, question\)/);
+  assert.match(page, /question\.aideSuivante \? "Aide suivante" : "Je ne sais pas"/);
+  assert.match(page, /!question\.aideSuivante && donnerEtapeQuestion\(question\)/);
+  // La correction dans le dessin montré.
+  assert.match(page, /question\.faconMontree && CORE\.imageDeFacon\(question\.calcul, question\.faconMontree\)/);
   const css = lire("../outils/calcul_mental/defi_calcul.css");
-  assert.match(css, /\.dc-autre-facon \{/);
+  assert.doesNotMatch(css, /\.dc-autre-facon \{/);
+  // (Planche N11b : « Je ne sais pas » à gauche, Valider à droite.)
+  assert.match(css, /\.actions \{[^}]*grid-template-columns: 1fr 2fr;/);
+  assert.match(css, /\.actions \.lien-ne-sais-pas \{ order: -1;/);
 });

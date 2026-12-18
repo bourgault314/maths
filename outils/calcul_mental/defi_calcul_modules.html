@@ -5126,6 +5126,18 @@
       // le dessin » raté (ou « Je ne sais pas ») est suivi d'un autre calcul
       // du cas, avec l'autre façon, s'il y en a une — une seule fois de
       // suite ; sinon, le « pareil » sans aide, comme avant.
+      // (Choix de Gwenaël du 18/12 : quand ce calcul « Avec le dessin » a
+      // une aide suivante, le bouton dit « Aide suivante » au lieu de « Je
+      // ne sais pas » — même effet : un faux, puis l'autre aide.)
+      function aideSuivanteDe(serie, question) {
+        if (!serie || !Array.isArray(serie.casListe) || question.role !== "dessin" || question.autrement || !question.outilMontre) return null;
+        const c = serie.casListe[question.cas];
+        if (!c) return null;
+        const autrement = x => x.texte !== question.calcul.texte && (CORE.outilDe(CORE.aideDe(x)) !== question.outilMontre || CORE.autresFaconsDe(x).some(f => f.outil !== question.outilMontre));
+        const n = c.calculs.length;
+        for (let i = 0; i < n; i += 1) if (autrement(c.calculs[(c.pos + i) % n])) return i;
+        return null;
+      }
       function dessinAutrement(serie, question) {
         const derniere = serie.reponses[serie.reponses.length - 1];
         if (question.role !== "dessin" || question.autrement || !derniere || derniere.juste || !question.outilMontre) return null;
@@ -6034,6 +6046,10 @@
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
         question.faconMontree = facon || null;
         if (Number.isInteger(question.cas) && state.serie) (state.serie.outilDuCas = state.serie.outilDuCas || {})[question.cas] = question.outilMontre;
+        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") {
+          question.aideSuivante = aideSuivanteDe(state.serie, question) !== null;
+          $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
+        }
       }
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
@@ -7254,7 +7270,8 @@
         if (!passe && question.dessinEtapes && repondreEtapeQuestion(question)) return;
         // (Lot « Je ne sais pas, l'étape seule » : au milieu des étapes,
         // seulement l'étape bloquée.)
-        if (passe && question.dessinEtapes && donnerEtapeQuestion(question)) return;
+        // (« Aide suivante » : pas l'étape seule — l'autre aide, tout de suite.)
+        if (passe && question.dessinEtapes && !question.aideSuivante && donnerEtapeQuestion(question)) return;
         if (!passe && question.exposantDabord && repondreExposant(question)) return;
         if (!passe && completerFraction()) return;
         // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)
