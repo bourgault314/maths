@@ -301,11 +301,15 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   niveau d'un monde (numéro de sa carte ; les défis viennent après les autres) et
   `soley.html?notion=<id de cours>` ouvre le niveau qui enseigne ce cours (sinon le
   cours seul). Rien n'est déverrouillé d'autre, rien n'est écrit avant une victoire.
-- **Trois retouches de cours (audit du 17/12/2026, à valider par Gwenael sur la PR).**
-  Carte `comparaison` : « Pour une seule part, plus le dénominateur… » (sans cela la
-  règle est fausse : 3/4 > 1/2). Carte `moities` : `1/2 + 1/2 = 2/2 = 1` (R1). Cours
-  `equivalence` : la règle « on multiplie le haut et le bas par le même nombre »
-  revient (étape 3 et carte).
+- **Trois retouches de cours (audit du 17/12/2026, reprises avec Gwenael le 18/12).**
+  On dit toujours **de quoi** est la part (« un demi DE RAYON », « un quart de
+  rayon »). Carte `comparaison` : « Plus on coupe le rayon en parts égales, plus chaque
+  part est petite » (« plus le dénominateur est grand, plus la part est petite » est
+  faux : 3/4 > 1/2 ; « pour une seule part » ne lui plaisait pas). Cours `equivalence` :
+  les multiplications sont ÉCRITES, pas racontées — champ d'étape `mult:{de,vers,par}`
+  (`multHTML`, engine.js) : 1/2 = 2/4 avec une flèche ×2 en haut et une en bas ; on ne
+  dit plus « chaque demi » (on n'en voit qu'un de peint). Cours `moities` : « deux
+  moitiés de rayon refont le rayon entier », `1/2 + 1/2 = 2/2 = 1` (R1).
 - **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
   le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
   déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
