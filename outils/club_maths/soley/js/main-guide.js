@@ -1,3 +1,4 @@
+"use strict";
 /* ===== LA PETITE MAIN DU PREMIER NIVEAU (socle pédagogique, 18/12/2026) =====
    Demande de Gwenael : au niveau 1 du lagon, une petite main animée PREND la pièce
    dans la boîte et la GLISSE jusqu'à la bonne case. Elle recommence tant que l'élève
