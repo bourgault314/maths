@@ -171,10 +171,17 @@ body.at #backlv, body.at #backhome{display:none !important;}
 .atchamp textarea{min-height:74px; resize:vertical;}
 .aterr{color:#ffb3a8; font-size:13px;}
 .atok{color:#8ef0c0; font-size:13px;}
-<<<<<<< HEAD
-#atboite .chip span{font-size:12px;}   /* « Miroir » à 9,5 px dans la boîte (revue Codex) */
-=======
->>>>>>> origin/main
+#atboite .chip span{font-size:12px; white-space:nowrap; line-height:1.1;}   /* « Miroir » à 9,5 px dans la boîte (revue Codex) */
+/* À 12 px, « Prisme ÷2 » passait sur deux lignes et débordait sur la pièce
+   voisine : toucher ÷2 ouvrait ÷3 (contre-avis Codex, G1). La case s'élargit
+   pour son nom au lieu de le laisser déborder. */
+#atboite .chip{width:auto; min-width:var(--chip,58px); height:auto;
+  min-height:calc(var(--chip,58px) * 1.12); padding:2px 6px; box-sizing:border-box;}
+/* Listes : chaque ligne se touche au doigt (44 px), un nom très long passe à la
+   ligne au lieu de pousser « Supprimer » hors de l'écran (Codex, D1, G6). */
+.atliste .nom{min-height:44px; min-width:0; overflow-wrap:anywhere;}
+.atliste .nom small{font-size:12px;}
+#atfichecorps details > summary{min-height:44px; padding:12px 0 !important; box-sizing:border-box;}
 .aterrchamp{margin:-4px 0 8px; padding:6px 9px; border-radius:8px; border:1px solid #c4544a; background:#4a1f22; color:#ffd7d1; font-size:13px;}
 .atchamp input[aria-invalid="true"]{border-color:#c4544a;}
 
@@ -614,6 +621,7 @@ body.at.at-jouer #atwin{display:block; text-align:left; width:100%; max-width:42
 <script src="soley/js/engine.js"></script>
 <script src="soley/js/render.js"></script>
 <script src="soley/js/ui.js"></script>
+<script src="soley/js/garde-focus.js"></script>
 <script src="soley/js/atelier.js"></script>
 </body>
 </html>

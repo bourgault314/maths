@@ -482,7 +482,11 @@ function rendreFocus(sel){
   const a = document.activeElement;
   if (a && a !== document.body && a.isConnected) return;
   const e = document.querySelector(sel);
-  if (e && e.focus) e.focus({ preventScroll: true });
+  if (e && e.focus){
+    e.focus({ preventScroll: true });
+    /* « Dupliquer » ajoute une ligne : le bouton gardé peut sortir de la vue (G3) */
+    if (e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function tout(){
@@ -584,12 +588,30 @@ function ouvrirFiche(titre, corps, pied){
   $('atfichecorps').innerHTML = corps;
   $('atfichepied').innerHTML = pied;
   $('atfiche').classList.add('show');
-  if (dejaOuverte && sel){ rendreFocus(sel); return; }
+  arriereInerte(true);
+  if (dejaOuverte && sel){
+    rendreFocus(sel);
+    /* le bouton touché a disparu (brouillon supprimé…) : le focus reste DANS
+       la fiche, sur sa carte, au lieu de tomber sur la page (G2) */
+    if (!$('atfiche').contains(document.activeElement)) $('atfichecarte').focus({ preventScroll: true });
+    return;
+  }
   $('atfichecarte').scrollTop = 0;
   $('atfichecarte').focus({ preventScroll: true });
 }
+/* Fenêtre modale : tant que la fiche est ouverte, le reste de la page est
+   inerte (ni Tab, ni clic, ni lecteur d'écran n'y vont) — contre-avis Codex, G2. */
+function arriereInerte(oui){
+  Array.prototype.forEach.call(document.body.children, function(e){
+    /* l'alerte du haut reste lue (ses messages concernent la fiche) */
+    if (e === $('atfiche') || e === $('atalerte') || e.tagName === 'SCRIPT') return;
+    if (oui) e.setAttribute('inert', ''); else e.removeAttribute('inert');
+  });
+}
 function fermerFiche(){
   $('atfiche').classList.remove('show');
+  arriereInerte(false);
+  flechesOuvertes = false;
   fichePosee = null;
   /* le focus revient d'où l'on venait, sinon il tombait sur le <body> (G13) */
   const sel = retourFocus;
@@ -618,8 +640,14 @@ function fermerFicheSansErreur(){
   fermerFiche();
 }
 /* Tab reste dans la fiche tant qu'elle est ouverte (fenêtre modale). */
-$('atfiche').addEventListener('keydown', function(ev){
+document.addEventListener('keydown', function(ev){
   if (ev.key !== 'Tab' || !$('atfiche').classList.contains('show')) return;
+  /* le focus est hors de la fiche (tombé sur la page) : on le ramène dedans */
+  if (!$('atfiche').contains(document.activeElement)){
+    ev.preventDefault();
+    $('atfichecarte').focus({ preventScroll: true });
+    return;
+  }
   const f = Array.prototype.filter.call($('atfichecarte').querySelectorAll('button, input, select, textarea, [tabindex="0"]'),
     function(e){ return !e.disabled && e.offsetParent !== null; });
   if (!f.length) return;
@@ -728,10 +756,17 @@ function ficheObjet(o){
   }
 }
 
+/* Le dépliant « flèches une à une » reste ouvert quand la fiche se redessine
+   (changer une flèche) : il se refermait et le focus tombait sur la page (G2). */
+let flechesOuvertes = false;
+$('atfiche').addEventListener('toggle', function(ev){
+  if (ev.target && ev.target.id === 'atfleches') flechesOuvertes = ev.target.open;
+}, true);
 function fichePieceCorps(d){
   let h = '<div class="atrang" style="margin-bottom:10px">' +
     '<button type="button" class="atbtn" id="atpiecetourne">Tourner d\u2019un quart de tour</button></div>' +
-    '<details><summary style="color:#9fb7d8;cursor:pointer;padding:8px 0">Choisir les flèches une à une</summary>';
+    '<details id="atfleches"' + (flechesOuvertes ? ' open' : '') +
+    '><summary style="color:#9fb7d8;cursor:pointer;padding:8px 0">Choisir les flèches une à une</summary>';
   if (d.t === 'm'){
     h += '<label class="atchamp"><span>Première entrée</span></label>' + boutonsDir('pin0', d.ins[0], false);
     h += '<div style="height:8px"></div><label class="atchamp"><span>Deuxième entrée</span></label>' + boutonsDir('pin1', d.ins[1], false);

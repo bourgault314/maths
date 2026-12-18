@@ -389,7 +389,10 @@ function rendreFocus(sel){
   const a = document.activeElement;
   if (a && a !== document.body && a.isConnected) return;
   const e = document.querySelector(sel);
-  if (e && e.focus) e.focus({ preventScroll: true });
+  if (e && e.focus){
+    e.focus({ preventScroll: true });
+    if (e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function dessinerTout(){
