@@ -168,11 +168,20 @@ function messages(lignes, classe){ alerte(lignes, classe); }
    La barre du haut est collée sous les onglets : y écrire toute la liste des
    avertissements la faisait monter à 393 px au téléphone, par-dessus les
    commandes (revue Codex, G7, 18/12/2026). */
+let resumeExport = null;
 function messageExport(court, lignes, classe){
   alerte([court], classe);
+  resumeExport = dernierMessage;
   $('atmsg').innerHTML = lignes.map(function(l){
     return '<span class="ligne">' + l + '</span>';
   }).join('');
+}
+/* L'export ne décrit plus la zone : son détail ET son résumé du haut
+   (« Bloc prêt… ») s'en vont, sans toucher à un autre message. */
+function oublierResumeExport(){
+  $('atmsg').innerHTML = '';
+  if (resumeExport && dernierMessage === resumeExport){ dernierMessage = null; peindreAlerte(); }
+  resumeExport = null;
 }
 
 /* ===================== Occupation des cases ===================== */
@@ -571,6 +580,10 @@ function fermerFicheSansErreur(){
     D.sol = ins.sol; D.solMin = ins.solMin; D.solB = ins.solB;
     fermerFiche();
     tout();
+    /* L'état rendu est écrit TOUT DE SUITE : un rechargement dans le quart de
+       seconde ne doit pas retrouver la valeur de passage (P7 résiduel). */
+    perimerExport();
+    deposerMaintenant();
     alerte(['Fraction invalide : la valeur d\u2019avant est remise.'], 'info');
     return;
   }
@@ -599,7 +612,11 @@ function champ(label, id, valeur, aide){
    silence pendant que le champ montrait autre chose (revue Codex, G9). */
 function signalerChamp(input, faux, garde){
   const err = $(input.id + 'err');
+  const etaitFaux = input.getAttribute('aria-invalid') === 'true';
   input.setAttribute('aria-invalid', faux ? 'true' : 'false');
+  /* Le champ devient invalide : le brouillon revient à l'objet d'avant
+     (niveauAEnregistrer), même si une valeur de passage était déjà écrite. */
+  if (faux && !etaitFaux) enregistrerBrouillon();
   if (!err) return;
   err.hidden = !faux;
   err.textContent = faux
@@ -776,25 +793,56 @@ function niveauComplet(){
   if (Number.isInteger(k) && k >= 0 && k <= tab.length) tab.splice(k, 0, item); else tab.push(item);
   return n;
 }
+/* Ce qu'on écrit dans le brouillon : le niveau complet, mais tant qu'un champ
+   de la fiche ouverte est une fraction invalide, l'objet d'AVANT (celui de
+   l'ouverture de la fiche, solutions comprises). Sans ça, recharger la page
+   pendant la frappe de « 1/0 » gardait la valeur de passage « 1 » et perdait les
+   solutions (contre-avis Codex, P7 résiduel). */
+function niveauAEnregistrer(){
+  const n = niveauComplet();
+  const ins = instantane, o = fichePosee;
+  if (!ins || !o || tenuHorsDuNiveau() || !$('atfiche').classList.contains('show')) return n;
+  if (!$('atfiche').querySelector('input[aria-invalid="true"]')) return n;
+  const tab = n[TABLEAU[o.type]];
+  if (ins.type !== o.type || ins.i !== o.i || !tab || !tab[o.i]) return n;
+  tab[o.i] = JSON.parse(JSON.stringify(ins.obj));
+  n.sol = JSON.parse(JSON.stringify(ins.sol));
+  n.solMin = ins.solMin === undefined ? undefined : JSON.parse(JSON.stringify(ins.solMin));
+  n.solB = ins.solB === undefined ? undefined : JSON.parse(JSON.stringify(ins.solB));
+  if (n.solMin === undefined) delete n.solMin;
+  if (n.solB === undefined) delete n.solB;
+  return n;
+}
+let depotEnAttente = false;
+function deposerMaintenant(){
+  clearTimeout(minuteurDepot);
+  depotEnAttente = false;
+  const d = lireDepot();
+  if (!brouillonId) brouillonId = nouvelId();
+  const entree = {
+    id: brouillonId,
+    nom: D.name || 'Sans nom',
+    maj: new Date().toISOString(),
+    origine: origineNom,
+    niveau: niveauAEnregistrer()
+  };
+  const k = d.liste.findIndex(function(e){ return e.id === brouillonId; });
+  if (k >= 0) d.liste[k] = entree; else d.liste.push(entree);
+  d.courant = brouillonId;
+  ecrireDepot(d);
+}
 function enregistrerBrouillon(){
   perimerExport();
   clearTimeout(minuteurDepot);
-  minuteurDepot = setTimeout(function(){
-    const d = lireDepot();
-    if (!brouillonId) brouillonId = nouvelId();
-    const entree = {
-      id: brouillonId,
-      nom: D.name || 'Sans nom',
-      maj: new Date().toISOString(),
-      origine: origineNom,
-      niveau: niveauComplet()
-    };
-    const k = d.liste.findIndex(function(e){ return e.id === brouillonId; });
-    if (k >= 0) d.liste[k] = entree; else d.liste.push(entree);
-    d.courant = brouillonId;
-    ecrireDepot(d);
-  }, 250);
+  depotEnAttente = true;
+  minuteurDepot = setTimeout(deposerMaintenant, 250);
 }
+/* Quitter ou recharger la page dans le quart de seconde qui suit une retouche :
+   on écrit tout de suite ce qui attendait. */
+window.addEventListener('pagehide', function(){ if (depotEnAttente) deposerMaintenant(); });
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState === 'hidden' && depotEnAttente) deposerMaintenant();
+});
 function chargerBrouillon(e){
   D = normaliser(e.niveau);
   LV[ATIDX] = D;
@@ -1076,13 +1124,16 @@ let dernierExport = '';
 function exportAJour(){
   return !!D.sol.length && $('attexte').value === blocExport();
 }
-/* Dès que le niveau change, un bloc exporté resté intact dans la zone est
-   effacé, avec son détail : on ne peut plus le copier à la main non plus. */
+/* Dès que le niveau change, le bloc sorti par « Exporter » est effacé avec son
+   détail, même retouché à la main (une ligne ajoutée) : on ne peut plus copier
+   à la main un ancien export (contre-avis Codex, P4/G5 résiduel). Un bloc
+   COLLÉ dans la zone pour l'importer n'est jamais effacé : coller ou déposer
+   du texte fait de la zone une zone d'import (dernierExport vidé). */
 function perimerExport(){
   if (!dernierExport) return;
-  if ($('attexte').value === dernierExport && !exportAJour()){
+  if (!exportAJour()){
     $('attexte').value = '';
-    $('atmsg').innerHTML = '';
+    oublierResumeExport();
     dernierExport = '';
   }
 }
@@ -1090,7 +1141,7 @@ function perimerExport(){
    retouchée à la main) ne doit pas passer pour la nouvelle (P4). */
 function effacerExportPerime(){
   $('attexte').value = '';
-  $('atmsg').innerHTML = '';
+  oublierResumeExport();
   dernierExport = '';
 }
 
@@ -1360,6 +1411,14 @@ $('atnouveau').addEventListener('click', function(){
 });
 
 $('atexporter').addEventListener('click', exporter);
+/* Coller ou déposer un bloc : la zone sert à IMPORTER, elle n'est plus un export. */
+['paste', 'drop'].forEach(function(t){
+  $('attexte').addEventListener(t, function(){ dernierExport = ''; oublierResumeExport(); });
+});
+/* Retoucher l'export à la main : son résumé (« Bloc prêt… ») ne le décrit plus. */
+$('attexte').addEventListener('input', function(){
+  if (dernierExport && $('attexte').value !== dernierExport) oublierResumeExport();
+});
 $('atimporter').addEventListener('click', importer);
 $('atcopier').addEventListener('click', function(){
   const z = $('attexte');
