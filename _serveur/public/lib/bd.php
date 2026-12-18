@@ -4,6 +4,11 @@
 
 declare(strict_types=1);
 
+// Audit Codex du serveur (18/12/2026, point 5) : un mot de passe temporaire
+// (donné par l'administrateur, ou à la création d'un compte) ne vaut que sept
+// jours. Ici plutôt que dans auth.php : la mise à niveau le cite aussi.
+const JOURS_MOTDEPASSE_TEMPORAIRE = 7;
+
 // Jamais de message technique dans une réponse, quelle que soit la
 // configuration de l'hébergeur : tout part dans le journal d'erreurs. Ce
 // fichier étant chargé par tous les points d'entrée, la règle vaut partout.
@@ -105,6 +110,7 @@ function schema(string $pilote): array
   admin INTEGER NOT NULL DEFAULT 0,
   actif INTEGER NOT NULL DEFAULT 1,
   mdp_temporaire INTEGER NOT NULL DEFAULT 0,
+  mdp_temporaire_le VARCHAR(25) NULL,
   cree_le VARCHAR(25) NOT NULL"
         . ($mysql ? ",\n  UNIQUE KEY profs_identifiant (identifiant)" : "")
         . "\n)$fin",
@@ -492,6 +498,25 @@ function migrer_schema(?PDO $pdo = null): array
     if (table_existe($pdo, 'sessions_prof') && !colonne_existe($pdo, 'sessions_prof', 'actif_le')) {
         $pdo->exec('ALTER TABLE sessions_prof ADD COLUMN actif_le VARCHAR(25) NULL');
         $faits[] = "Colonne « dernière activité » ajoutée aux sessions des professeurs (30 minutes sans geste : la session se ferme côté serveur).";
+    }
+
+    // Audit Codex du serveur (18/12/2026, point 5) : un mot de passe
+    // temporaire expire (lib/auth.php, JOURS_MOTDEPASSE_TEMPORAIRE). Les
+    // temporaires déjà donnés sont datés du jour de la mise à niveau : ils
+    // ont encore leurs sept jours, pas un de moins. Deux temps séparés
+    // (relecture Codex du lot) : MySQL valide l'ALTER tout seul ; si la mise à
+    // jour qui suit tombait, une relance de migrer.php doit la refaire — elle
+    // ne date que les temporaires SANS date, jamais ceux qui en ont une.
+    if (table_existe($pdo, 'profs') && !colonne_existe($pdo, 'profs', 'mdp_temporaire_le')) {
+        $pdo->exec('ALTER TABLE profs ADD COLUMN mdp_temporaire_le VARCHAR(25) NULL');
+        $faits[] = "Colonne « date du mot de passe temporaire » ajoutée aux comptes professeurs (un mot de passe temporaire expire après " . JOURS_MOTDEPASSE_TEMPORAIRE . " jours).";
+    }
+    if (table_existe($pdo, 'profs') && colonne_existe($pdo, 'profs', 'mdp_temporaire_le')) {
+        $datation = $pdo->prepare('UPDATE profs SET mdp_temporaire_le = ? WHERE mdp_temporaire = 1 AND mdp_temporaire_le IS NULL');
+        $datation->execute([maintenant()]);
+        if ($datation->rowCount() > 0) {
+            $faits[] = $datation->rowCount() . " mot(s) de passe temporaire(s) déjà donné(s) : ils valent encore " . JOURS_MOTDEPASSE_TEMPORAIRE . " jours à partir d'aujourd'hui.";
+        }
     }
 
     // Puis les tables et index absents (dont « partages »), sans toucher au reste.

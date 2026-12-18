@@ -584,10 +584,15 @@ test("un prénom, un code changés — ou un élève supprimé — valent pour t
   const splat = [{id: 1, prenom: "", code: "AAA"}, {id: 2, prenom: "Noé", code: "BBB"}];
   const monde = rejoue({"defi-tables": tables, splat}, splat, "splat");
   splat[0].prenom = "Léa"; splat[0].initiale = "B"; splat[0].code = "CCC";
+  // Un prénom enregistré ne recopie PAS le code (lot sécurité, deuxième
+  // relecture Codex : l'élève a pu être lu avant un changement de tous les
+  // codes) ; « Donner un nouveau code » le recopie.
   monde.reporterEleve(splat[0]);
+  assert.deepEqual([tables[0].prenom, tables[0].initiale, tables[0].code], ["Léa", "B", "AAA"]);
+  monde.reporterEleve(splat[0], false, true);
   assert.deepEqual([tables[0].prenom, tables[0].initiale, tables[0].code], ["Léa", "B", "CCC"]);
   assert.match(fonction("nommer"), /await api\("eleves\.nommer"[^;]*;\s*reporterEleve\(eleve\);/);
-  assert.match(fonction("regenerer"), /eleve\.code = donnees\.code;\s*reporterEleve\(eleve\);/);
+  assert.match(fonction("regenerer"), /eleve\.code = donnees\.code;\s*reporterEleve\(eleve, false, true\);/);
   const reste = splat.filter(e => e.id !== 2);
   const monde2 = rejoue({"defi-tables": tables, splat}, reste, "splat");
   monde2.reporterEleve({id: 2}, true);

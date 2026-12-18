@@ -66,7 +66,7 @@ async function demarrer(prenoms) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-eval-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, {recursive: true});
   const base = path.join(dossier, "test.sqlite").replace(/\\/g, "/");
-  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${base}'], 'origines' => ['https://mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
+  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${base}'], 'origines' => ['https://mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
   const port = await new Promise(resolve => { const t = net.createServer(); t.listen(0, "127.0.0.1", () => { const n = t.address().port; t.close(() => resolve(n)); }); });
   const php = cp.spawn("php", ["-S", `127.0.0.1:${port}`, "-t", dossier], {stdio: "ignore"});
   const url = `http://127.0.0.1:${port}`;
@@ -75,7 +75,7 @@ async function demarrer(prenoms) {
     const r = await fetch(url + chemin, {method: "POST", headers: Object.assign({"Content-Type": "application/json"}, jeton ? {Authorization: `Bearer ${jeton}`} : {}), body: JSON.stringify(corps)});
     return {code: r.status, json: await r.json()};
   };
-  const installe = await fetch(url + "/installer.php", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams({jeton: "JETON-DE-TEST", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})});
+  const installe = await fetch(url + "/installer.php", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams({jeton: "JETON-DE-TEST-ASSEZ-LONG", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})});
   assert.match(await installe.text(), /Compte créé/, "le serveur de test s’installe");
   const jeton = (await poster("/api/prof.php", {action: "connexion", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})).json.jeton;
   const prof = (action, corps = {}) => poster("/api/prof.php", Object.assign({action}, corps), jeton);

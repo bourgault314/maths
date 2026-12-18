@@ -269,6 +269,15 @@ function compter_echec_adresse(string $adresse): void
 const ECHECS_JETON_INSTALLATION = 10;
 const FENETRE_JETON_INSTALLATION = 600;
 
+// Audit Codex du serveur (18/12/2026, point 4) : ce mot de passe ouvre
+// verifier.php (journal, état des comptes) et, quand ils sont déposés,
+// sauvegarde.php (toute la base) et secours.php (un mot de passe
+// administrateur). Le frein (10 essais par adresse et par 10 minutes) ne suffit
+// pas contre un secret court essayé depuis beaucoup d'adresses : on exige une
+// longueur. Vingt caractères, c'est une phrase de quatre ou cinq mots.
+// Compté en caractères (mb_strlen), pas en octets : « é » compte pour un.
+const LONGUEUR_MIN_JETON_INSTALLATION = 20;
+
 function cle_jeton_installation(): string
 {
     return 'jeton-installation:' . adresse_limitee();
@@ -290,6 +299,9 @@ function attente_jeton_installation(): int
 //  - 'ok'        : le mot de passe est le bon ;
 //  - 'trop'      : l'adresse a épuisé ses essais, rien n'a été comparé ;
 //  - 'absent'    : config.php n'a pas encore de mot de passe d'installation ;
+//  - 'court'     : il en a un, mais de moins de LONGUEUR_MIN_JETON_INSTALLATION
+//                  caractères : aucune page ne s'ouvre tant qu'il n'est pas
+//                  allongé (audit Codex du serveur, 18/12/2026, point 4) ;
 //  - 'incorrect' : mauvais mot de passe, et l'échec est compté.
 //
 // Relecture Codex du 29/10/2026, R2 : l'ancienne forme « lire le compteur,
@@ -325,6 +337,13 @@ function verdict_jeton_installation(string $saisi): string
     if ($attendu === '' || $attendu === 'à-remplacer') {
         rendre_essai($cle, $reservation);
         return 'absent';
+    }
+    // Même le bon mot de passe est refusé : la page dit seulement que celui de
+    // config.php est trop court, quel que soit ce qu'on a tapé. Rien n'est
+    // comparé, rien n'est compté.
+    if (mb_strlen($attendu, 'UTF-8') < LONGUEUR_MIN_JETON_INSTALLATION) {
+        rendre_essai($cle, $reservation);
+        return 'court';
     }
     if (!hash_equals($attendu, $saisi)) return 'incorrect';
     rendre_essai($cle, $reservation);
@@ -424,6 +443,9 @@ function message_jeton_installation(string $verdict): string
     return match ($verdict) {
         'trop' => "Trop d'essais depuis cette adresse : attends " . attente_jeton_installation() . " minute(s).",
         'absent' => "Renseigne d'abord « jeton_installation » dans config.php.",
+        'court' => "Le mot de passe d'installation (« jeton_installation » dans config.php) est trop court : il faut "
+            . LONGUEUR_MIN_JETON_INSTALLATION . " caractères au moins, par exemple une phrase de quatre ou cinq mots. "
+            . "Allonge-le dans config.php par FTP, puis recommence.",
         default => "Mot de passe d'installation incorrect.",
     };
 }

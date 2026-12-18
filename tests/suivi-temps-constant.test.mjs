@@ -137,12 +137,15 @@ test("« actif » n'est regardé qu'APRÈS le calcul du bcrypt", () => {
     ["!$bon", "le mot de passe doit être faux"],
     ["$prof===false", "ou le compte ne doit pas exister"],
     ["(int)$prof['actif']!==1", "ou le compte doit être désactivé"],
+    // Audit Codex du serveur (18/12/2026, point 5) : un quatrième motif, le
+    // mot de passe temporaire expiré — après le hachage, dans la même porte.
+    ["motdepasse_temporaire_expire($pdo,$prof)", "ou le mot de passe temporaire doit avoir expiré"],
   ]) {
     assert.ok(serree.includes(terme),
       `la porte du refus doit contenir « ${terme} » (${pourquoi}) — trouvé : « ${condition.trim()} »`);
   }
-  assert.equal(serree.split("||").length - 1, 2,
-    "les trois raisons doivent être réunies par des « ou » dans la MÊME condition : séparées, "
+  assert.equal(serree.split("||").length - 1, 3,
+    "les quatre raisons doivent être réunies par des « ou » dans la MÊME condition : séparées, "
       + "elles redeviennent trois sorties de durées différentes");
 });
 

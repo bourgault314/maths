@@ -184,7 +184,7 @@ async function monterSuivi() {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-k1-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, {recursive: true});
   const base = path.join(dossier, "test.sqlite").replace(/\\/g, "/");
-  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${base}'], 'origines' => ['https://mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
+  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${base}'], 'origines' => ['https://mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
   const port = 8100 + Math.floor(Math.random() * 800);
   const php = childProcess.spawn("php", ["-S", `127.0.0.1:${port}`, "-t", dossier], {stdio: "ignore"});
   const url = `http://127.0.0.1:${port}`;
@@ -196,7 +196,7 @@ async function monterSuivi() {
     return {statut: r.status, json: await r.json().catch(() => null)};
   };
   const installe = await fetch(url + "/installer.php", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
-    body: new URLSearchParams({jeton: "JETON-DE-TEST", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})});
+    body: new URLSearchParams({jeton: "JETON-DE-TEST-ASSEZ-LONG", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})});
   assert.match(await installe.text(), /Compte créé/, "le serveur de test s'installe");
   const jeton = (await api("/api/prof.php", {action: "connexion", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026"})).json.jeton;
   const classe = (await api("/api/prof.php", {action: "classes.creer", libelle: "405", applis: ["defi-calcul"]}, jeton)).json.id;

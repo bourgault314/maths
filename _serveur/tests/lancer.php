@@ -79,7 +79,7 @@ if (getenv('SUIVI_TEST_DSN')) {
 file_put_contents($travail . '/config.php', "<?php return " . var_export([
     'bd' => $bdTest,
     'origines' => ['https://mathsgo.re', 'https://suivi.mathsgo.re'],
-    'jeton_installation' => 'JETON-DE-TEST',
+    'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG',
     // Les records repartent à zéro à RECORDS_DEPUIS (lib/records.php) : les
     // tests prennent une date passée, pour que leurs courses comptent quel
     // que soit le jour où ils tournent.
@@ -233,7 +233,7 @@ function jeton_operation_sauvegarde(string $page): string
 
 function sauvegarde_en_deux_etapes(string $phrase, ?string $repete = null): array
 {
-    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     $operation = jeton_operation_sauvegarde($page['texte']);
     if ($operation === '') throw new RuntimeException("la première étape de sauvegarde.php ne donne pas de jeton d'opération");
     return formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger',
@@ -360,7 +360,7 @@ verifier("verifier.php ne dit rien sans le mot de passe d'installation", functio
 });
 
 verifier("verifier.php signale l'installation manquante (avec le mot de passe)", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     egal(200, $r['code'], 'code HTTP');
     vrai(str_contains($r['texte'], 'reste quelque chose'), "la page devrait signaler un problème");
     vrai(str_contains($r['texte'], 'installer.php'), "elle devrait renvoyer vers installer.php");
@@ -374,17 +374,17 @@ verifier("installer.php refuse un mauvais mot de passe d'installation", function
 });
 
 verifier("installer.php refuse un mot de passe trop court", function () {
-    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST', 'identifiant' => 'gwenael', 'motdepasse' => 'court']);
+    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'identifiant' => 'gwenael', 'motdepasse' => 'court']);
     vrai(str_contains($r['texte'], '12 à 72 caractères'), "la longueur attendue devrait être rappelée");
 });
 
 verifier("installer.php crée le compte prof", function () {
-    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST', 'identifiant' => 'gwenael', 'motdepasse' => 'motdepasse-de-test-2026']);
+    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'identifiant' => 'gwenael', 'motdepasse' => 'motdepasse-de-test-2026']);
     vrai(str_contains($r['texte'], 'Compte créé'), "le compte aurait dû être créé");
 });
 
 verifier("installer.php ne crée pas un deuxième compte", function () {
-    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST', 'identifiant' => 'intrus', 'motdepasse' => 'motdepasse-intrus-2026']);
+    $r = formulaire('/installer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'identifiant' => 'intrus', 'motdepasse' => 'motdepasse-intrus-2026']);
     vrai(str_contains($r['texte'], 'déjà installé'), "l'installateur devrait se verrouiller");
 });
 
@@ -1054,7 +1054,7 @@ verifier("migrer.php refuse un mauvais mot de passe", function () {
 });
 
 verifier("migrer.php ne change rien sur une base déjà à jour", function () use (&$jeton) {
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'rien à changer'), "la base est déjà à jour");
     egal(200, appel('/api/prof.php', ['action' => 'classes.liste'], ['jeton' => $jeton])['code'],
         "le serveur doit continuer à répondre");
@@ -1156,7 +1156,7 @@ const SECRET_COMPTEURS_TEST_ETIQUETTE = 'compteurs-de-limitation';
 
 function secret_compteurs_test(): string
 {
-    return hash_hmac('sha256', SECRET_COMPTEURS_TEST_ETIQUETTE, 'JETON-DE-TEST');
+    return hash_hmac('sha256', SECRET_COMPTEURS_TEST_ETIQUETTE, 'JETON-DE-TEST-ASSEZ-LONG');
 }
 
 function cle_compteur_test(string $cle, int $secondes): string
@@ -1562,7 +1562,7 @@ verifier("un professeur connecté ne distingue pas « inexistant » de « chez u
 });
 
 verifier("verifier.php, une fois installé, joue le limiteur sur la vraie base", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     $page = html_entity_decode($r['texte'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
     vrai(str_contains($page, "Limiteur d'essais"), "la ligne du limiteur doit être là");
     vrai((bool)preg_match('/oui">✓<\/span>\s*Limiteur/u', $page), "et elle doit être verte");
@@ -2123,7 +2123,7 @@ verifier("Ma classe charge le moteur de Défi tables d'ici, identique à celui d
 });
 
 verifier("verifier.php contrôle le moteur local et compte les comptes désactivés", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Moteur de Défi tables servi localement'), 'la ligne existe');
     vrai(str_contains($r['texte'], 'en place ('), 'et elle est verte');
     vrai(str_contains($r['texte'], '0 désactivé(s)'), 'les comptes désactivés sont comptés');
@@ -2310,7 +2310,7 @@ verifier("désactiver ferme ses sessions et refuse la connexion avec le MÊME me
                 $tDesactive, $tMauvais));
         vider_compteurs();
     }
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], '1 désactivé(s)'), 'verifier.php compte le compte désactivé');
 });
 
@@ -2818,13 +2818,13 @@ verifier("les billets périmés sont purgés à chaque appel, comme les compteur
 });
 
 verifier("verifier.php compte la table des billets", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'toutes présentes'), 'toutes les tables présentes, billets comprise');
     bd_test()->exec('DROP TABLE billets');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manquantes : billets'), 'sans la table, verifier.php la nomme');
     // migrer.php la recrée : c'est l'étape 1 de la mise en ligne du lot 3.
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'billets'), 'migrer.php annonce la table créée');
     egal(0, billets_en_base(), 'table recréée, vide');
 });
@@ -2864,7 +2864,7 @@ verifier("l'année scolaire suit le calendrier réunionnais : pivot au 1er JUILL
     // une classe préparée pendant les vacances appartient à l'année qui vient,
     // pas à celle qui s'achève — sinon elle naît « échue » et disparaît à la
     // rentrée.
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], htmlspecialchars("Suppression de fin d'année", ENT_QUOTES)),
         'verifier.php montre la ligne de fin d’année');
     egal('2026-2027', annee_scolaire('2026-07-01'), '1er juillet 2026 : l’année qui vient');
@@ -3092,27 +3092,27 @@ verifier("menage.php ne s'ouvre pas dans un navigateur, et fait le ménage en li
 });
 
 verifier("le manifeste VERSION : verifier.php compare chaque fichier, et nomme celui qui diffère", function () use (&$travail) {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'tous identiques au dépôt'), "les fichiers déposés devraient être conformes");
 
     // Un fichier modifié après le dépôt (ou oublié pendant) : il se nomme.
     $cible = $travail . '/api/eleve.php';
     $original = (string)file_get_contents($cible);
     file_put_contents($cible, $original . "\n// modification après dépôt\n");
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'différent(s) du dépôt') && str_contains($r['texte'], 'api/eleve.php'),
         'le fichier modifié devrait être nommé');
     file_put_contents($cible, $original);
 
     // Le même fichier transporté en mode texte (CRLF) : le diagnostic change.
     file_put_contents($cible, str_replace("\n", "\r\n", $original));
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'mode texte'), 'des fins de ligne changées devraient être reconnues comme telles');
     file_put_contents($cible, $original);
 
     // Un fichier oublié pendant le dépôt.
     rename($cible, $cible . '.range');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'absent(s)') && str_contains($r['texte'], 'api/eleve.php'), 'un fichier manquant devrait être nommé');
     rename($cible . '.range', $cible);
 
@@ -3125,7 +3125,7 @@ verifier("le manifeste VERSION : verifier.php compare chaque fichier, et nomme c
     $lignes = explode("\n", rtrim($manifesteEntier, "\n"));
     array_pop($lignes);
     file_put_contents($version, implode("\n", $lignes) . "\n");
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Manifeste tronqué'), 'un manifeste amputé de sa dernière ligne doit se voir');
     vrai((bool)preg_match('/non">✗<\/span>\s*Fichiers du serveur/u',
         html_entity_decode($r['texte'], ENT_QUOTES | ENT_HTML5, 'UTF-8')), 'et la ligne doit être rouge');
@@ -3137,7 +3137,7 @@ verifier("le manifeste VERSION : verifier.php compare chaque fichier, et nomme c
     // demandait, et que rien ne nommait jusqu'ici.
     $intrus = $travail . '/api/ancienne-version.php';
     file_put_contents($intrus, "<?php // reste d'un ancien lot\n");
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'inattendu') && str_contains($r['texte'], 'api/ancienne-version.php'),
         'un .php absent du manifeste doit être nommé');
     unlink($intrus);
@@ -3152,13 +3152,13 @@ verifier("le manifeste VERSION : verifier.php compare chaque fichier, et nomme c
               'secours.php', 'sauvegarde.php'] as $tolere) {
         vrai(is_file($travail . '/' . $tolere), "$tolere est bien présent dans la copie de test");
     }
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'inattendu'), 'aucune des six n’est comptée comme un intrus');
     // Un « config.php.bak », lui, n'est pas du .php : ce n'est pas cette ligne
     // qui le retient, c'est le <FilesMatch "^config"> du .htaccess (lot B, B7),
     // éprouvé par tests/suivi-htaccess.test.mjs.
 
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'tous identiques au dépôt'), 'tout est remis en place');
     vrai(!str_contains($r['texte'], 'inattendu'), 'et plus aucun intrus');
 });
@@ -3167,7 +3167,7 @@ verifier("verifier.php exige que secours.php et sauvegarde.php ne restent pas en
     foreach (['secours.php', 'sauvegarde.php'] as $fichier) {
         vrai(is_file($travail . '/' . $fichier), "$fichier est bien livré (mais pas déposé en temps normal)");
     }
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'secours.php') && str_contains($r['texte'], 'sauvegarde.php'),
         'tant qu’ils sont là, la page les nomme');
     // Le manifeste ne les décrit pas : ils ne doivent pas être en ligne.
@@ -3183,19 +3183,19 @@ verifier("secours.php remet un mot de passe administrateur, et rien qu'avec le m
     vrai(str_contains($r['texte'], 'incorrect'), 'un mauvais mot de passe d’installation est refusé');
     vrai(!str_contains($r['texte'], 'gwenael'), 'et aucun identifiant ne sort');
 
-    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'gwenael'), 'avec le bon, la liste des comptes s’affiche');
     $profId = (int)bd_test()->query("SELECT id FROM profs WHERE identifiant = 'gwenael'")->fetchColumn();
 
     // Trop court : refusé, et le mot de passe actuel n'a pas bougé.
-    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST', 'prof_id' => $profId, 'nouveau' => 'court', 'repete' => 'court']);
+    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'prof_id' => $profId, 'nouveau' => 'court', 'repete' => 'court']);
     vrai(str_contains($r['texte'], '12 à 72 caractères'), 'les règles du mot de passe s’appliquent');
     // Deux saisies différentes : refusé aussi.
-    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST', 'prof_id' => $profId, 'nouveau' => 'phrase-de-secours-2026', 'repete' => 'autre-chose-encore']);
+    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'prof_id' => $profId, 'nouveau' => 'phrase-de-secours-2026', 'repete' => 'autre-chose-encore']);
     vrai(str_contains($r['texte'], 'pas les mêmes'), 'les deux saisies doivent coïncider');
     egal(200, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $jetonS1])['code'], 'la session en cours vit encore');
 
-    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST', 'prof_id' => $profId, 'nouveau' => 'phrase-de-secours-2026', 'repete' => 'phrase-de-secours-2026']);
+    $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'prof_id' => $profId, 'nouveau' => 'phrase-de-secours-2026', 'repete' => 'phrase-de-secours-2026']);
     vrai(str_contains($r['texte'], 'SUPPRIME MAINTENANT'), 'la page rappelle de retirer le fichier');
     egal(401, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $jetonS1])['code'], 'toutes ses sessions sont fermées');
     $r = appel('/api/prof.php', ['action' => 'connexion', 'identifiant' => 'gwenael', 'motdepasse' => 'phrase-de-secours-2026']);
@@ -3210,7 +3210,7 @@ verifier("sauvegarde.php rend un fichier chiffré qui se déchiffre par openssl 
     vrai(str_contains($r['texte'], 'incorrect'), 'un mauvais mot de passe d’installation est refusé');
     vrai(!str_contains($r['texte'], 'ligne(s)'), 'et rien de la base ne sort');
 
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'ligne(s)'), 'avec le bon, la page compte les lignes de chaque table');
 
     if (!function_exists('openssl_encrypt')) {
@@ -3254,8 +3254,8 @@ verifier("sauvegarde.php rend un fichier chiffré qui se déchiffre par openssl 
 });
 
 verifier("audit de décembre 1 et 2 — sauvegarde.php : plus de mot de passe dans la page, un jeton d'opération court et à usage unique, jamais d'export en clair", function () {
-    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
-    vrai(!str_contains($page['texte'], 'JETON-DE-TEST'), 'le mot de passe d’installation n’est plus recopié dans la page');
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
+    vrai(!str_contains($page['texte'], 'JETON-DE-TEST-ASSEZ-LONG'), 'le mot de passe d’installation n’est plus recopié dans la page');
     $operation = jeton_operation_sauvegarde($page['texte']);
     vrai($operation !== '', 'un jeton d’opération à la place');
     $ligne = bd_test()->query("SELECT eleve_id, expire_le FROM billets WHERE type = 'sauvegarde'")->fetch();
@@ -3264,7 +3264,7 @@ verifier("audit de décembre 1 et 2 — sauvegarde.php : plus de mot de passe da
     egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM billets WHERE hash = " . bd_test()->quote($operation))->fetchColumn(), 'rangé haché, jamais en clair');
     // Le mot de passe d'installation ne remplace pas le jeton à la 2e étape.
     $phrase = 'phrase-de-sauvegarde-2026';
-    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST', 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
+    $r = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
     vrai(!str_starts_with($r['texte'], 'Salted__') && str_contains($r['texte'], 'délai'), 'sans jeton d’opération, rien ne sort');
     // Usage unique.
     $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
@@ -3272,13 +3272,13 @@ verifier("audit de décembre 1 et 2 — sauvegarde.php : plus de mot de passe da
     $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
     vrai(!str_starts_with($r['texte'], 'Salted__'), 'pas deux');
     // Périmé.
-    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     $operation = jeton_operation_sauvegarde($page['texte']);
     bd_test()->exec("UPDATE billets SET expire_le = " . (time() - 1) . " WHERE type = 'sauvegarde'");
     $r = formulaire('/sauvegarde.php', ['operation' => $operation, 'etape' => 'telecharger', 'phrase' => $phrase, 'repete' => $phrase]);
     vrai(!str_starts_with($r['texte'], 'Salted__'), 'un jeton périmé ne sert plus');
     // Un jeton de sauvegarde n'est pas un billet d'entrée.
-    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     $operation = jeton_operation_sauvegarde($page['texte']);
     egal(404, appel('/api/eleve.php', ['billet' => $operation])['code'], 'api/eleve.php ne l’échange pas');
     // Constat 1 : le repli en clair a disparu du fichier.
@@ -3664,7 +3664,7 @@ verifier("lot 11 — le secret des compteurs n'est PAS le mot de passe d'install
     connexion($identifiant, 'mauvais-mot-de-passe-2026');
     $cleClaire = 'connexion-id:' . $identifiant;
     $secondes = 600;
-    $avecJetonBrut = 'l:' . substr(hash_hmac('sha256', $cleClaire, 'JETON-DE-TEST'), 0, 40) . ':' . $secondes;
+    $avecJetonBrut = 'l:' . substr(hash_hmac('sha256', $cleClaire, 'JETON-DE-TEST-ASSEZ-LONG'), 0, 40) . ':' . $secondes;
     $avecSecretDerive = cle_compteur_test($cleClaire, $secondes);
     $cles = array_column(bd_test()->query('SELECT cle FROM compteurs')->fetchAll(), 'cle');
     vrai(!in_array($avecJetonBrut, $cles, true),
@@ -3693,11 +3693,11 @@ verifier("lot 11 — verifier.php : dix mauvais mots de passe, puis la porte se 
         'le onzième essai est freiné — ' . substr(strip_tags($r['texte']), 0, 200));
     // Le BON mot de passe ne passe plus non plus pendant la fenêtre : sinon le
     // frein se contournerait en glissant un bon essai entre deux mauvais.
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'Tout est en ordre') && !str_contains($r['texte'], 'reste quelque chose'),
         'la page ne montre rien pendant la fenêtre de frein');
     vider_compteurs();
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Tout est en ordre') || str_contains($r['texte'], 'reste quelque chose'),
         'après remise à zéro, le bon mot de passe ouvre la page');
 });
@@ -3705,7 +3705,7 @@ verifier("lot 11 — verifier.php : dix mauvais mots de passe, puis la porte se 
 verifier("lot 11 — verifier.php : seuls les échecs comptent, vingt vérifications de suite passent", function () {
     vider_compteurs();
     for ($i = 0; $i < 20; $i++) {
-        $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+        $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
         vrai(str_contains($r['texte'], 'Tout est en ordre') || str_contains($r['texte'], 'reste quelque chose'),
             "vérification n°" . ($i + 1) . " : la page s'ouvre encore");
     }
@@ -4030,9 +4030,22 @@ verifier("lot A — le journal écrit UNE ligne par action du professeur", funct
         $comptes[(string)$ligne['action']] = (int)$ligne['n'];
     }
     foreach (['classes.creer', 'eleves.ajouter', 'eleves.nommer', 'eleves.restaurer', 'eleves.regenerer', 'eleves.acces',
-              'classes.modifier', 'partages.ajouter', 'partages.supprimer', 'eleves.supprimer', 'classes.supprimer'] as $action) {
+              'classes.modifier', 'eleves.supprimer', 'classes.supprimer'] as $action) {
         egal(1, $comptes[$action] ?? 0, "« $action » doit écrire exactement une ligne");
     }
+    // Sauf le retrait d'un partage, depuis l'audit Codex du 18/12/2026
+    // (point 3) : une ligne pour le collègue, une pour la classe — la
+    // restauration d'une sauvegarde doit savoir DE QUELLE classe il a été
+    // retiré.
+    egal(2, $comptes['partages.supprimer'] ?? 0, '« partages.supprimer » écrit deux lignes');
+    // Et le partage aussi, depuis la deuxième relecture Codex du 18/12/2026.
+    egal(2, $comptes['partages.ajouter'] ?? 0, '« partages.ajouter » écrit deux lignes');
+    egal(['classe', 'partage'], array_column(bd_test()->query("SELECT cible_type FROM journal WHERE action = 'partages.ajouter' ORDER BY cible_type")->fetchAll(PDO::FETCH_ASSOC), 'cible_type'),
+        'le collègue et la classe, pour le partage aussi');
+    egal(1, (int)bd_test()->query("SELECT COUNT(DISTINCT quand) FROM journal WHERE action = 'partages.supprimer'")->fetchColumn(),
+        'les deux lignes du retrait portent le même instant');
+    egal(['classe', 'partage'], array_column(bd_test()->query("SELECT cible_type FROM journal WHERE action = 'partages.supprimer' ORDER BY cible_type")->fetchAll(PDO::FETCH_ASSOC), 'cible_type'),
+        'le collègue et la classe');
     // L'élève qui enregistre, lui, n'écrit RIEN au journal : ce n'est pas un
     // registre de ce que font les enfants.
     egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM journal WHERE cible_type = 'eleve' AND action = 'connexion'")->fetchColumn(),
@@ -4106,7 +4119,7 @@ verifier("lot A — verifier.php montre le journal, mais seulement avec le mot d
     bd_test()->exec("INSERT INTO journal (quand, prof_id, action, cible_type, cible_id, resultat) VALUES ('" . maintenant() . "', 1, 'connexion', 'session', 0, 'ok')");
     $r = appel('/verifier.php');
     vrai(!str_contains($r['texte'], 'Dernières actions'), 'sans le mot de passe, aucun journal');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Dernières actions'), 'avec le mot de passe, le journal s’affiche');
     vrai(str_contains($r['texte'], htmlspecialchars("Historique et journal", ENT_QUOTES)), 'et la ligne de diagnostic');
     vrai(str_contains($r['texte'], 'journée(s) gardée(s)'), 'qui compte les journées gardées');
@@ -4561,7 +4574,7 @@ verifier("splat-suivi-3 — l'espace élève charge le moteur SPLAT! d'ici, iden
 });
 
 verifier("splat-suivi-3 — verifier.php contrôle le moteur SPLAT!", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur SPLAT! servi localement\s*<div class="detail">en place \(#u', $r['texte']),
         'la ligne existe, et elle est verte');
 });
@@ -4810,7 +4823,7 @@ verifier("splat-suivi-5 — avant migrer.php (colonne absente) : tout se lit « 
         $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $classe5['id'], 'reglages' => ['splat' => ['mondes' => [1]]]], ['jeton' => $jetonS1]);
         egal(503, $r['code'], 'choisir les mondes : mise à niveau à faire');
         vrai(str_contains($r['json']['erreur'] ?? '', 'migrer.php'), 'le message dit quoi faire : ' . ($r['json']['erreur'] ?? ''));
-        $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+        $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
         vrai((bool)preg_match('#class="etat non">✗</span>\s*Mondes ouverts par classe\s*<div class="detail">manque la colonne « classes\.reglages » — ouvre migrer\.php#u', $v['texte']),
             'verifier.php le dit, en rouge');
     } finally {
@@ -4822,7 +4835,7 @@ verifier("splat-suivi-5 — avant migrer.php (colonne absente) : tout se lit « 
     egal(true, colonne_existe(bd_test(), 'classes', 'reglages'));
     $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $classe5['id'], 'reglages' => ['splat' => ['mondes' => [1, 2]]]], ['jeton' => $jetonS1]);
     egal(200, $r['code'], 'après la mise à niveau, le choix des mondes marche');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Mondes ouverts par classe\s*<div class="detail">en place \(\d+ classe\(s\) avec un réglage — mondes de SPLAT!, niveaux ou opérations de Coffres\)#u', $v['texte']),
         'verifier.php : la ligne est verte');
 });
@@ -5086,7 +5099,7 @@ verifier("coffres-suivi — l'espace élève et « Ma classe » chargent le mote
     vrai(str_contains($p['texte'], '<button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>'), 'l’onglet Coffres magiques, entre Défi tables et SPLAT!');
     // Serveur pro, lot 5b : ses niveaux et opérations se règlent dans son onglet (« Régler Coffres magiques »).
     vrai(!str_contains($p['texte'], 'id="coffres-reglages"'), 'plus de cases de Coffres dans Réglages (lot 5b)');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Coffres magiques servi localement\s*<div class="detail">en place \(#u', $v['texte']),
         'verifier.php : la ligne existe, et elle est verte');
 });
@@ -5641,7 +5654,7 @@ verifier("qui-voit-quoi — avant migrer.php (colonne absente) : tout se lit « 
         $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $lea, 'avant' => new stdClass(), 'ajouts' => ['coffres' => new stdClass()]], ['jeton' => $jetonS1]);
         egal(503, $r['code'], 'donner quelque chose : mise à niveau à faire');
         vrai(str_contains($r['json']['erreur'] ?? '', 'migrer.php'), 'le message dit quoi faire : ' . ($r['json']['erreur'] ?? ''));
-        $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+        $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
         vrai((bool)preg_match('#class="etat non">✗</span>\s*Ajouts par élève\s*<div class="detail">manque la colonne « eleves\.ajouts » — ouvre migrer\.php#u', $v['texte']),
             'verifier.php le dit, en rouge');
     } finally {
@@ -5651,12 +5664,12 @@ verifier("qui-voit-quoi — avant migrer.php (colonne absente) : tout se lit « 
         'migrer.php ajoute la colonne et le dit : ' . implode(' | ', $faits));
     egal([], migrer_schema(bd_test()), 'relancer ne fait plus rien');
     egal(true, colonne_existe(bd_test(), 'eleves', 'ajouts'));
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Ajouts par élève\s*<div class="detail">en place \(aucun élève n’a quelque chose en plus de sa classe\)#u', $v['texte']),
         'verifier.php : la ligne est verte, et compte zéro');
     $r = donner($lea, ['coffres' => new stdClass()], $jetonS1);
     egal(200, $r['code'], 'après la mise à niveau, donner marche');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#Ajouts par élève\s*<div class="detail">en place \(1 élève\(s\) avec quelque chose en plus de sa classe\)#u', $v['texte']),
         'verifier.php compte Léa');
 });
@@ -5750,7 +5763,7 @@ verifier("records — la table existe sur une base neuve, et migrer.php la crée
     $faits = migrer_schema(bd_test());
     vrai(in_array('Table « records » créée (les meilleurs temps des Légendes des tables).', $faits, true), 'migrer.php la crée et le dit : ' . implode(' | ', $faits));
     egal([], migrer_schema(bd_test()), 'relancer ne fait plus rien');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Les records \(Défi tables\)\s*<div class="detail">en place \(aucun temps enregistré pour le moment\)#u', $v['texte']), 'verifier.php : la ligne est verte, aucun temps');
 });
 
@@ -6014,12 +6027,12 @@ verifier("records — verifier.php compte à part les temps de la saison et les 
     $temps = $compter();
     vrai($temps['saison'] >= 2, 'au moins deux Légendes ont couru cette saison');
     egal(0, $temps['anciens'], 'aucun ancien temps pour commencer');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Les records \(Défi tables\)\s*<div class="detail">en place — depuis le 01/01/2026 04:00 \(heure de La Réunion\) : ' . $temps['saison'] . ' Légende\(s\) avec un temps</div>#u', $v['texte']),
         'verifier.php : la date de départ et le nombre de temps de la saison, sans ligne d’anciens temps');
     // Toti redevient un ancien temps : la ligne le compte à part.
     bd_test()->prepare('UPDATE records SET meilleur_le = ? WHERE eleve_id = ?')->execute(['2025-12-31T23:59:59.999999Z', $toti['id']]);
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#Les records \(Défi tables\)\s*<div class="detail">en place — depuis le 01/01/2026 04:00 \(heure de La Réunion\) : ' . ($temps['saison'] - 1) . ' Légende\(s\) avec un temps ; 1 temps plus ancien\(s\), gardé\(s\) en base, ne compte\(nt\) plus</div>#u', $v['texte']),
         'verifier.php : l’ancien temps est compté à part');
     egal(['saison' => $temps['saison'] - 1, 'anciens' => 1], $compter());
@@ -6615,15 +6628,15 @@ verifier("direct — les deux pages : servies, sous la politique de contenu, jam
 });
 
 verifier("direct — verifier.php et migrer.php connaissent les trois tables", function () {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'toutes présentes'), 'toutes les tables présentes');
     foreach (['directs_reponses', 'directs_questions', 'directs'] as $table) bd_test()->exec("DROP TABLE $table");
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manquantes : directs, directs_questions, directs_reponses'), 'sans elles, verifier.php les nomme');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'directs'), 'migrer.php annonce les tables créées');
     egal(['directs' => 0, 'directs_questions' => 0, 'directs_reponses' => 0], directs_en_base(), 'recréées, vides');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'Tables « directs »'), 'un second passage n’annonce plus rien');
 });
 
@@ -6752,14 +6765,14 @@ verifier("direct, lot 2 — dévoiler avec la bonne réponse : en un seul geste,
 });
 
 verifier("direct, lot 2 — verifier.php dit ce qui reste en base, et rougit sur une réponse sans séance", function () use (&$direct2) {
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Séances en direct'), 'la ligne existe');
     vrai(str_contains($r['texte'], '1 en cours'), 'une séance ouverte : il la compte');
     direct_prof('direct.terminer', $direct2);
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'aucune en cours, 0 réponse en base'), 'après « Terminer » : rien');
     bd_test()->exec("INSERT INTO directs_reponses (direct_id, numero, eleve_id, reponse) VALUES (999999, 1, 1, 'A')");
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'restent sans leur séance'), 'une ligne orpheline est signalée');
     bd_test()->exec('DELETE FROM directs_reponses WHERE direct_id = 999999');
     egal(0, lignes_directs());
@@ -7270,16 +7283,16 @@ verifier("évaluations — sauvegarde, verifier.php, migrer.php : les modèles s
     vrai(str_contains($clair, 'maths&go'), 'le fichier se déchiffre');
     vrai(str_contains($clair, 'INSERT INTO `modeles_evaluation`'), 'les modèles sont dans la sauvegarde');
     vrai(!str_contains($clair, 'INSERT INTO `directs`'), 'les séances, non');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Évaluations (Défi tables)'), 'la ligne existe');
     vrai(str_contains($r['texte'], 'aucune en cours, 0 réponse en base, 1 modèle'), 'rien en cours, un modèle');
     bd_test()->exec('DROP TABLE modeles_evaluation');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manquantes : modeles_evaluation'), 'sans la table, verifier.php la nomme');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'modeles_evaluation'), 'migrer.php annonce la table créée');
     egal(true, table_existe(bd_test(), 'modeles_evaluation'));
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'modeles_evaluation'), 'un second passage n’annonce plus rien');
     vrai(colonne_existe(bd_test(), 'directs', 'reglage'), 'la colonne « reglage » des séances est là');
 });
@@ -7510,14 +7523,14 @@ verifier("anzan-suivi — le billet d'entrée s'échange pour « flash-anzan »,
     $r = page('/prof/flash_anzan_parcours.js');
     egal(200, $r['code'], 'prof/flash_anzan_parcours.js est servi');
     vrai(str_contains($r['texte'], 'MathsGoFlashAnzanParcours'), 'et c’est bien le moteur');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Anzan servi localement#u', $v['texte']), 'verifier.php a sa ligne « Moteur Anzan servi localement », verte');
 });
 
 // Défi conversions, lot 5 (06/12/2026) : verifier.php voit ses deux
 // fichiers dans prof/ (ici, tant que verifier.php est encore en place).
 verifier("defi-conversions — verifier.php a sa ligne « Moteurs Défi conversions servis localement », verte", function () {
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteurs Défi conversions servis localement#u', $v['texte']), 'verifier.php a sa ligne « Moteurs Défi conversions servis localement », verte');
 });
 
@@ -7776,7 +7789,7 @@ verifier("defi-calcul — le billet d'entrée s'échange pour « defi-calcul »,
     vrai(str_contains($moteur['texte'], 'MATHSGO_DEFI_CALCUL_MON_PARCOURS') && str_contains($moteur['texte'], 'resumeProf'), 'et c’est bien le moteur, avec resumeProf');
     egal((string)file_get_contents($racine . '/../outils/calcul_mental/defi_calcul_core.js'), $core['texte'], 'le noyau servi est la copie exacte de celui de l’appli');
     egal((string)file_get_contents($racine . '/../outils/calcul_mental/defi_calcul_mon_parcours.js'), $moteur['texte'], 'le moteur servi est la copie exacte de celui de l’appli');
-    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteurs Défi calcul servis localement#u', $v['texte']), 'verifier.php a sa ligne « Moteurs Défi calcul servis localement », verte');
     $p = page('/prof/');
     egal(200, $p['code']);
@@ -7975,7 +7988,7 @@ verifier("audit Codex 1 — le mot de passe d'installation a UN frein, partagé 
     $r = formulaire('/migrer.php', ['jeton' => 'MAUVAIS-10']);
     vrai(str_contains($r['texte'], 'essais depuis cette adresse'), 'migrer.php : le onzième essai est freiné');
     vrai(!str_contains($r['texte'], 'incorrect'), 'et le mot de passe n’est même plus comparé');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'essais depuis cette adresse'), 'le BON mot de passe ne passe plus pendant la fenêtre');
     vrai(!str_contains($r['texte'], 'rien à changer') && !str_contains($r['texte'], "C'est fait"), 'et rien n’est migré');
     // Le compteur est unique : une seule ligne dans « compteurs », à la clé partagée.
@@ -7988,7 +8001,7 @@ verifier("audit Codex 1 — le mot de passe d'installation a UN frein, partagé 
     // se verrouille avant le mot de passe, on le vérifie à part plus bas).
     foreach (['secours.php', 'sauvegarde.php', 'verifier.php'] as $page) {
         copy(dirname(__DIR__) . '/public/' . $page, $travail . '/' . $page);
-        $r = formulaire('/' . $page, ['jeton' => 'JETON-DE-TEST']);
+        $r = formulaire('/' . $page, ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
         vrai(str_contains($r['texte'], 'essais depuis cette adresse'), "$page est fermée par les échecs de migrer.php");
     }
     egal(1, (int)bd_test()->query('SELECT COUNT(*) FROM compteurs')->fetchColumn(), 'toujours une seule ligne de compteur');
@@ -7996,13 +8009,13 @@ verifier("audit Codex 1 — le mot de passe d'installation a UN frein, partagé 
     vider_compteurs();
     for ($i = 0; $i < 5; $i++) formulaire('/secours.php', ['jeton' => 'faux-' . $i]);
     for ($i = 0; $i < 5; $i++) formulaire('/sauvegarde.php', ['jeton' => 'faux-' . $i]);
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'essais depuis cette adresse'), 'cinq et cinq font dix : migrer.php est fermée');
     // Les RÉUSSITES ne comptent pas : vingt migrations de suite avec le bon
     // mot de passe (le jour d'un dépôt) ne ferment rien.
     vider_compteurs();
     for ($i = 0; $i < 20; $i++) {
-        $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+        $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
         vrai(str_contains($r['texte'], 'rien à changer') || str_contains($r['texte'], "C'est fait") || str_contains($r['texte'], 'C&#039;est fait'), "migration n°" . ($i + 1) . " : passe");
     }
     egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM compteurs')->fetchColumn(), 'aucun compteur pour des réussites');
@@ -8028,7 +8041,7 @@ verifier("audit Codex 1 — installer.php sur une base neuve : dix mauvais mots 
     file_put_contents($neuf . '/config.php', "<?php return " . var_export([
         'bd' => ['dsn' => 'sqlite:' . $base],
         'origines' => ['https://mathsgo.re'],
-        'jeton_installation' => 'JETON-NEUF',
+        'jeton_installation' => 'JETON-NEUF-ASSEZ-LONG-2026',
     ], true) . ";\n");
     $port = 9000 + random_int(0, 900);
     $serveur = proc_open(sprintf('php -S 127.0.0.1:%d -t %s', $port, escapeshellarg($neuf)),
@@ -8049,7 +8062,7 @@ verifier("audit Codex 1 — installer.php sur une base neuve : dix mauvais mots 
         for ($i = 0; $i < 10; $i++) {
             vrai(str_contains($poster(['jeton' => 'faux-' . $i, 'identifiant' => 'pirate', 'motdepasse' => 'motdepasse-pirate-2026']), 'incorrect'), "installer.php, essai " . ($i + 1) . " : refus ordinaire");
         }
-        $texte = $poster(['jeton' => 'JETON-NEUF', 'identifiant' => 'pirate', 'motdepasse' => 'motdepasse-pirate-2026']);
+        $texte = $poster(['jeton' => 'JETON-NEUF-ASSEZ-LONG-2026', 'identifiant' => 'pirate', 'motdepasse' => 'motdepasse-pirate-2026']);
         vrai(str_contains($texte, 'essais depuis cette adresse'), 'le onzième essai est freiné, même avec le bon mot de passe');
         $neuve = new PDO('sqlite:' . $base);
         // Audit de décembre, constat 2 : RIEN n'est créé avant le mot de
@@ -8058,7 +8071,7 @@ verifier("audit Codex 1 — installer.php sur une base neuve : dix mauvais mots 
         $tables = $neuve->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
         egal(['compteurs'], $tables, 'avant le bon mot de passe, seule la table du frein existe (aucun compte, aucun schéma)');
         $neuve->exec('DELETE FROM compteurs');
-        vrai(str_contains($poster(['jeton' => 'JETON-NEUF', 'identifiant' => 'gwenael', 'motdepasse' => 'motdepasse-de-test-2026']), 'Compte créé'), 'fenêtre rouverte : le bon mot de passe installe');
+        vrai(str_contains($poster(['jeton' => 'JETON-NEUF-ASSEZ-LONG-2026', 'identifiant' => 'gwenael', 'motdepasse' => 'motdepasse-de-test-2026']), 'Compte créé'), 'fenêtre rouverte : le bon mot de passe installe');
         vrai((int)$neuve->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('profs', 'classes', 'eleves', 'sessions_prof')")->fetchColumn() === 4, 'avec le bon mot de passe, le schéma est créé');
         $neuve = null;
     } finally {
@@ -8207,7 +8220,7 @@ verifier("audit Codex 3 — supprimer un compte avec ses classes emporte les rec
     bd_test()->prepare('INSERT INTO records (eleve_id, meilleur, meilleur_le, semaine, semaine_lundi, nom, maj_le) VALUES (?, ?, ?, ?, ?, NULL, ?)')
         ->execute([987654, 500, '2026-10-22T10:00:00.000000Z', 500, '2026-10-19', '2026-10-22T10:00:00Z']);
     egal(1, (int)bd_test()->query('SELECT COUNT(*) FROM records WHERE eleve_id = 987654')->fetchColumn(), 'l’orphelin est planté');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], '1 record(s) sans élève effacé(s)'), 'migrer.php le dit — ' . substr(strip_tags($r['texte']), 0, 300));
     egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM records WHERE eleve_id = 987654')->fetchColumn(), 'et l’a effacé');
     bd_test()->prepare('INSERT INTO records (eleve_id, meilleur, meilleur_le, semaine, semaine_lundi, nom, maj_le) VALUES (?, ?, ?, ?, ?, NULL, ?)')
@@ -8302,7 +8315,7 @@ verifier("relecture Codex R2 — douze essais lancés ENSEMBLE au neuvième éch
     // Un essai juste rend sa réservation : cinq échecs, un bon mot de passe → le compteur reste à cinq.
     vider_compteurs();
     for ($i = 0; $i < 5; $i++) formulaire('/migrer.php', ['jeton' => 'faux-' . $i]);
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'rien à changer') || str_contains($r['texte'], 'C&#039;est fait'), 'le bon mot de passe passe');
     egal(5, (int)bd_test()->query('SELECT COALESCE(MAX(nombre), 0) FROM compteurs')->fetchColumn(), 'la réussite a rendu son essai');
     vider_compteurs();
@@ -8314,7 +8327,7 @@ verifier("relecture Codex R1 — base injoignable : verifier.php s'ouvre encore,
     file_put_contents($panne . '/config.php', "<?php return " . var_export([
         'bd' => ['dsn' => 'sqlite:' . $panne . '/dossier-absent/base.sqlite'],
         'origines' => ['https://mathsgo.re'],
-        'jeton_installation' => 'JETON-PANNE',
+        'jeton_installation' => 'JETON-PANNE-ASSEZ-LONG-2026',
     ], true) . ";\n");
     $port = 9000 + random_int(0, 900);
     $serveur = proc_open(sprintf('php -S 127.0.0.1:%d -t %s', $port, escapeshellarg($panne)),
@@ -8336,7 +8349,7 @@ verifier("relecture Codex R1 — base injoignable : verifier.php s'ouvre encore,
             vrai(str_contains($poster('verifier.php', ['jeton' => 'faux-' . $i]), 'incorrect'), "base en panne, essai " . ($i + 1) . " : refus ordinaire");
         }
         vrai(is_file($panne . '/config-frein.json'), 'le compteur de repli existe, à côté de config.php');
-        $texte = $poster('verifier.php', ['jeton' => 'JETON-PANNE']);
+        $texte = $poster('verifier.php', ['jeton' => 'JETON-PANNE-ASSEZ-LONG-2026']);
         vrai(str_contains($texte, 'essais depuis cette adresse'), 'le onzième essai est freiné, même avec le bon mot de passe');
         vrai(!str_contains($texte, 'PHP fonctionne'), 'et le diagnostic ne sort pas');
         // migrer.php, secours.php et sauvegarde.php ouvrent la base AVANT de
@@ -8344,12 +8357,12 @@ verifier("relecture Codex R1 — base injoignable : verifier.php s'ouvre encore,
         // n'a pas répondu » sans rien comparer — pas d'oracle là non plus.
         copy(dirname(__DIR__) . '/public/secours.php', $panne . '/secours.php');
         foreach (['migrer.php', 'secours.php'] as $page) {
-            $texte = $poster($page, ['jeton' => 'JETON-PANNE']);
+            $texte = $poster($page, ['jeton' => 'JETON-PANNE-ASSEZ-LONG-2026']);
             vrai(!str_contains($texte, 'incorrect') && !str_contains($texte, 'rien à changer') && !str_contains($texte, 'remplac'), "$page ne compare rien base en panne");
         }
         // Fenêtre rouverte (fichier vidé) : le bon mot de passe ouvre le diagnostic, base en panne ou pas.
         unlink($panne . '/config-frein.json');
-        $texte = $poster('verifier.php', ['jeton' => 'JETON-PANNE']);
+        $texte = $poster('verifier.php', ['jeton' => 'JETON-PANNE-ASSEZ-LONG-2026']);
         vrai(str_contains($texte, 'PHP fonctionne'), 'le diagnostic s’ouvre avec le bon mot de passe');
         vrai(str_contains($texte, 'base de donn'), 'et dit que la base ne répond pas');
         vrai(!is_file($panne . '/config-frein.json') || !str_contains((string)file_get_contents($panne . '/config-frein.json'), '"nombre":1'), 'une réussite ne compte pas');
@@ -9281,13 +9294,13 @@ verifier("cours-ouvertures — les jours partent avec l'élève et avec la class
     egal(200, $t['code'], 'l’onglet Cours s’ouvre quand même');
     vrai(str_contains($t['texte'], '"ouvertes":{}'), 'sans aucun jour');
     egal(200, appel('/api/prof.php', ['action' => 'eleves.supprimer', 'eleve_id' => $eleve['id']], ['jeton' => $jetonS1])['code'], 'supprimer un élève marche sans la table');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manque la table « cours_ouvertures »'), 'verifier.php la réclame');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Table « cours_ouvertures » créée'), 'migrer.php annonce la table créée');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'cours_ouvertures'), 'un second passage n’annonce plus rien');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Ouvertures des fiches (Mes cours)') && str_contains($r['texte'], 'en place'), 'verifier.php : la ligne est verte');
     // La clé unique est bien là (une seconde ouverture remplace).
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
@@ -12056,9 +12069,9 @@ verifier("audit de décembre 15 — secours.php : des chaînes, et un numéro de
     copy(dirname(__DIR__) . '/public/secours.php', $travail . '/secours.php');
     try {
         vider_compteurs();
-        $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST', 'prof_id' => '1abc', 'nouveau' => 'une phrase de secours 2026', 'repete' => 'une phrase de secours 2026']);
+        $r = formulaire('/secours.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG', 'prof_id' => '1abc', 'nouveau' => 'une phrase de secours 2026', 'repete' => 'une phrase de secours 2026']);
         vrai(str_contains(html_entity_decode($r['texte'], ENT_QUOTES), "Ce compte n'existe pas."), '« 1abc » n’est pas le compte 1');
-        $r = formulaire('/secours.php', ['jeton' => ['JETON-DE-TEST']]);
+        $r = formulaire('/secours.php', ['jeton' => ['JETON-DE-TEST-ASSEZ-LONG']]);
         vrai(str_contains($r['texte'], 'incorrect'), 'un jeton en tableau est un mauvais mot de passe, sans avertissement');
         vrai(!str_contains($r['texte'], 'Warning'), 'aucun avertissement PHP');
     } finally {
@@ -12157,7 +12170,7 @@ verifier("relecture Codex de #1401, 2, 7 et 15 — délai de sauvegarde gardé, 
     // 2 : une phrase refusée redonne un jeton à la MÊME échéance.
     vider_compteurs();
     copy(dirname(__DIR__) . '/public/sauvegarde.php', $travail . '/sauvegarde.php');
-    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST']);
+    $page = formulaire('/sauvegarde.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     $premier = jeton_operation_sauvegarde($page['texte']);
     vrai($premier !== '', 'première étape : un jeton — ' . substr(strip_tags($page['texte']), 0, 300));
     $echeance = fn(string $jeton) => (int)bd_test()->query("SELECT expire_le FROM billets WHERE hash = '" . hash('sha256', $jeton) . "'")->fetchColumn();
@@ -12799,13 +12812,13 @@ verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la
     bd_test()->exec('ALTER TABLE evaluations_calcul DROP COLUMN actif_le');
     egal(503, ec_eleve($eleve['code'])['code'], 'l’élève, sans la colonne');
     egal(503, appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le professeur, sans la colonne');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manque la colonne « actif_le »'), 'verifier.php la réclame');
     require_once dirname(__DIR__) . '/public/lib/archives.php';
     vrai(is_string(derniere_activite_de_la_classe(bd_test(), (int)$classe, '2026-12-01T08:00:00Z')), 'le ménage se lit sans la colonne');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Colonne « actif_le » ajoutée'), 'migrer.php annonce la colonne — ' . substr(strip_tags($r['texte']), 0, 600));
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'actif_le'), 'un second passage n’annonce plus rien');
     $r = appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']]);
     egal([200, 'avant'], [$r['code'], $r['json']['evaluation']['nom'] ?? null], 'après migrer.php : l’évaluation d’avant est là');
@@ -12815,17 +12828,292 @@ verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la
     vrai(str_contains($r['json']['erreur'] ?? '', 'migrer.php'), 'le message dit quoi faire');
     egal(503, appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le professeur, sans les tables');
     egal(200, appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le reste de Ma classe marche');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manque la table « evaluations_calcul »'), 'verifier.php la réclame — ' . substr(strip_tags($r['texte']), 0, 1500));
     egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'supprimer une classe marche sans les tables');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Tables « evaluations_calcul » créées'), 'migrer.php annonce les tables créées');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'evaluations_calcul'), 'un second passage n’annonce plus rien');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Évaluations de Défi calcul') && str_contains($r['texte'], 'aucune évaluation pour le moment'), 'verifier.php : la ligne est verte');
     egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $ec['classeAutre']], ['jeton' => $ec['jeton']])['code']);
     foreach ($remises as $page) @unlink($travail . '/' . $page);
+});
+
+// ------------------------------------------- audit Codex du serveur (18/12/2026)
+// Les cinq points corrigés par le lot « sécurité du serveur ». Chaque test dit
+// le sabotage qui le fait rougir.
+
+// La session administrateur des tests de seuils (gwenael a changé de mot de
+// passe en route) : elle doit encore répondre.
+function audit1812_connexion(?string $jeton): string
+{
+    vider_compteurs();
+    $r = appel('/api/prof.php', ['action' => 'moi'], ['jeton' => (string)$jeton]);
+    if ($r['code'] !== 200 || !($r['json']['admin'] ?? false)) throw new RuntimeException('session administrateur : ' . $r['texte']);
+    return (string)$jeton;
+}
+
+// Point 1. Sabotage : retirer method="post" d'un des deux formulaires.
+verifier("audit du 18/12 — point 1 : les formulaires de mot de passe de la page prof partent en POST, jamais dans l'adresse", function () {
+    $page = (string)file_get_contents(dirname(__DIR__) . '/public/prof/index.php');
+    foreach (['form-connexion', 'form-motdepasse', 'form-nom-classe'] as $id) {
+        vrai((bool)preg_match('/<form id="' . $id . '"[^>]*method="post"|<form class="[^"]*" id="' . $id . '" method="post"/', $page), "$id a method=\"post\"");
+    }
+    // Toute page du serveur : un formulaire qui contient un champ mot de passe
+    // dit method="post".
+    foreach (glob(dirname(__DIR__) . '/public/{,prof/}*.php', GLOB_BRACE) as $fichier) {
+        $texte = (string)file_get_contents($fichier);
+        preg_match_all('/<form\b([^>]*)>(.*?)<\/form>/s', $texte, $formulaires, PREG_SET_ORDER);
+        foreach ($formulaires as [$tout, $attributs, $dedans]) {
+            if (str_contains($dedans, 'type="password"')) {
+                vrai(str_contains($attributs, 'method="post"'), basename($fichier) . ' : un formulaire avec un mot de passe sans method="post"');
+            }
+        }
+    }
+});
+
+// Point 4. Sabotage : retirer le contrôle de longueur de verdict_jeton_installation.
+verifier("audit du 18/12 — point 4 : un mot de passe d'installation de moins de 20 caractères ferme toutes les pages, même tapé juste", function () use (&$travail) {
+    $config = $travail . '/config.php';
+    $avant = (string)file_get_contents($config);
+    vrai(str_contains($avant, "'JETON-DE-TEST-ASSEZ-LONG'"), 'la configuration de test');
+    // Les cinq pages, remises le temps du test si un test d'avant les a retirées.
+    $remises = [];
+    foreach (['verifier.php', 'migrer.php', 'secours.php', 'sauvegarde.php'] as $page) {
+        if (!is_file($travail . '/' . $page)) {
+            copy(dirname(__DIR__) . '/public/' . $page, $travail . '/' . $page);
+            $remises[] = $page;
+        }
+    }
+    // Le serveur de test garde config.php en cache (OPcache, revalidé toutes
+    // les 2 s) : chaque réécriture attend que le cache la voie.
+    $ecrire = function (string $texte) use ($config): void {
+        file_put_contents($config, $texte);
+        sleep(3);
+    };
+    try {
+        vider_compteurs();
+        $ecrire(str_replace("'JETON-DE-TEST-ASSEZ-LONG'", "'JETON-COURT-19-CARA'", $avant));
+        // (installer.php, sur une base déjà installée, ne demande rien : il
+        // passe par le même verdict, vérifié par « audit Codex 1 ».)
+        foreach (['/verifier.php', '/migrer.php', '/secours.php', '/sauvegarde.php'] as $page) {
+            $r = formulaire($page, ['jeton' => 'JETON-COURT-19-CARA']);
+            vrai(str_contains($r['texte'], 'trop court') && str_contains($r['texte'], '20 caractères'), "$page refuse et dit pourquoi");
+            vrai(!str_contains($r['texte'], 'Journal'), "$page ne montre rien");
+        }
+        // Vingt caractères, accents comptés pour un : ça passe.
+        $ecrire(str_replace("'JETON-DE-TEST-ASSEZ-LONG'", "'éléphant-été-lundi-x'", $avant));
+        egal(20, mb_strlen('éléphant-été-lundi-x'), 'vingt caractères');
+        $r = formulaire('/verifier.php', ['jeton' => 'éléphant-été-lundi-x']);
+        vrai(str_contains($r['texte'], 'Comptes prof') && !str_contains($r['texte'], 'trop court'), 'vingt caractères suffisent : verifier.php s’ouvre — ' . substr(strip_tags($r['texte']), 0, 300));
+        // Dix-huit caractères accentués (plus de vingt octets) : trop court.
+        $ecrire(str_replace("'JETON-DE-TEST-ASSEZ-LONG'", "'éléphant-été-lundi'", $avant));
+        egal(18, mb_strlen('éléphant-été-lundi'), 'dix-huit caractères');
+        vrai(strlen('éléphant-été-lundi') > 20, 'mais plus de vingt octets');
+        vrai(str_contains(formulaire('/verifier.php', ['jeton' => 'éléphant-été-lundi'])['texte'], 'trop court'), 'compté en caractères, pas en octets');
+        $ecrire($avant);
+        $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
+        vrai(!str_contains($r['texte'], 'trop court'), 'la configuration de test revient');
+    } finally {
+        if ((string)file_get_contents($config) !== $avant) $ecrire($avant);
+        vider_compteurs();
+        foreach ($remises as $page) @unlink($travail . '/' . $page);
+    }
+});
+
+// Point 5. Sabotages : retirer motdepasse_temporaire_expire() de ouvrir_session
+// ou de prof_courant ; ne plus dater le temporaire dans reinitialiser_motdepasse.
+verifier("audit du 18/12 — point 5 : un mot de passe temporaire expire après 7 jours, la session ouverte avec lui aussi", function () use (&$jetonS1) {
+    egal(7, JOURS_MOTDEPASSE_TEMPORAIRE, 'sept jours');
+    vrai(colonne_existe(bd_test(), 'profs', 'mdp_temporaire_le'), 'la colonne est installée');
+    $admin = audit1812_connexion($jetonS1);
+    $r = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'audit1812-tempo'], ['jeton' => $admin]);
+    egal(200, $r['code'], $r['texte']);
+    $id = (int)$r['json']['id'];
+    $temporaire = (string)$r['json']['motdepasse'];
+    $date = fn() => bd_test()->query("SELECT mdp_temporaire_le FROM profs WHERE id = $id")->fetchColumn();
+    vrai(is_string($date()) && abs(strtotime($date()) - time()) < 60, 'la création date le temporaire');
+    $vieillir = fn(int $secondes) => bd_test()->prepare('UPDATE profs SET mdp_temporaire_le = ? WHERE id = ?')
+        ->execute([gmdate('Y-m-d\TH:i:s\Z', time() - $secondes), $id]);
+    $connexion = fn(string $mdp) => appel('/api/prof.php', ['action' => 'connexion', 'identifiant' => 'audit1812-tempo', 'motdepasse' => $mdp]);
+
+    // Six jours et vingt-trois heures : il marche encore, et la session ouverte
+    // se ferme quand il passe les sept jours.
+    $vieillir(7 * 86400 - 3600);
+    $r = $connexion($temporaire);
+    egal(200, $r['code'], 'à 6 j 23 h : encore bon');
+    $jeton = (string)$r['json']['jeton'];
+    egal(200, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $jeton])['code'], 'la session marche');
+    $vieillir(7 * 86400 + 60);
+    egal(401, appel('/api/prof.php', ['action' => 'moi'], ['jeton' => $jeton])['code'], 'à 7 j : la session ouverte avec lui est fermée');
+    vider_compteurs();
+    $r = $connexion($temporaire);
+    egal(401, $r['code'], 'à 7 j : refusé');
+    $faux = $connexion('pas-le-bon-mot-de-passe');
+    egal($faux['texte'], $r['texte'], 'exactement le même « non » qu’un mauvais mot de passe');
+
+    // L'administrateur le voit, et en redonne un : sept jours de nouveau.
+    $liste = appel('/api/prof.php', ['action' => 'profs.liste'], ['jeton' => $admin])['json']['profs'];
+    $ligne = array_values(array_filter($liste, fn($p) => $p['id'] === $id))[0];
+    egal(true, $ligne['mdp_temporaire_expire'], 'la liste dit « expiré »');
+    $mien = array_values(array_filter($liste, fn($p) => $p['identifiant'] === 'gwenael'))[0];
+    egal(false, $mien['mdp_temporaire_expire'], 'un mot de passe ordinaire n’expire jamais');
+    $r = appel('/api/prof.php', ['action' => 'profs.reinitialiser', 'prof_id' => $id], ['jeton' => $admin]);
+    egal(200, $r['code'], $r['texte']);
+    $nouveau = (string)$r['json']['motdepasse'];
+    vrai(abs(strtotime((string)$date()) - time()) < 60, 'le nouveau temporaire est daté du jour');
+    vider_compteurs();
+    $r = $connexion($nouveau);
+    egal(200, $r['code'], 'le nouveau temporaire marche');
+    // Changé à temps : plus de date, plus d'échéance.
+    egal(200, appel('/api/prof.php', ['action' => 'profs.motdepasse', 'ancien' => $nouveau, 'nouveau' => 'audit-1812-definitif'],
+        ['jeton' => (string)$r['json']['jeton']])['code'], 'il choisit le sien');
+    egal(null, $date() ?: null, 'la date est effacée');
+    vider_compteurs();
+    egal(200, $connexion('audit-1812-definitif')['code'], 'son vrai mot de passe n’expire pas');
+    egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $id], ['jeton' => $admin])['code']);
+});
+
+// Point 5, la mise à niveau. Sabotage : ne pas dater les temporaires existants
+// dans migrer_schema (ils seraient « expirés » dès le FTP).
+verifier("audit du 18/12 — point 5 : migrer.php ajoute la colonne et donne sept jours aux temporaires déjà donnés", function () {
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('CREATE TABLE profs (id INTEGER PRIMARY KEY, identifiant VARCHAR(40) NOT NULL, mdp_hash VARCHAR(255) NOT NULL, admin INTEGER NOT NULL DEFAULT 0, actif INTEGER NOT NULL DEFAULT 1, mdp_temporaire INTEGER NOT NULL DEFAULT 0, cree_le VARCHAR(25) NOT NULL)');
+    $pdo->exec("INSERT INTO profs (identifiant, mdp_hash, mdp_temporaire, cree_le) VALUES ('a', 'x', 1, '2026-01-01T00:00:00Z'), ('b', 'x', 0, '2026-01-01T00:00:00Z')");
+    $faits = migrer_schema($pdo);
+    vrai((bool)array_filter($faits, fn($f) => str_contains($f, 'mot de passe temporaire')), 'la mise à niveau le dit');
+    $dates = $pdo->query('SELECT identifiant, mdp_temporaire_le FROM profs ORDER BY identifiant')->fetchAll(PDO::FETCH_KEY_PAIR);
+    vrai(abs(strtotime((string)$dates['a']) - time()) < 60, 'le temporaire existant est daté du jour de la mise à niveau');
+    egal(null, $dates['b'], 'un mot de passe ordinaire n’a pas de date');
+    // Relecture Codex du lot : une mise à niveau coupée entre l'ALTER (validé
+    // seul par MySQL) et la datation se répare en relançant migrer.php, sans
+    // toucher aux dates déjà posées.
+    $pdo->exec("INSERT INTO profs (identifiant, mdp_hash, mdp_temporaire, mdp_temporaire_le, cree_le) VALUES ('c', 'x', 1, NULL, '2026-01-01T00:00:00Z'), ('d', 'x', 1, '2026-12-01T00:00:00Z', '2026-01-01T00:00:00Z')");
+    $faits = migrer_schema($pdo);
+    vrai((bool)array_filter($faits, fn($f) => str_contains($f, 'déjà donné')), 'la relance le dit');
+    $dates = $pdo->query('SELECT identifiant, mdp_temporaire_le FROM profs ORDER BY identifiant')->fetchAll(PDO::FETCH_KEY_PAIR);
+    vrai(abs(strtotime((string)$dates['c']) - time()) < 60, 'le temporaire resté sans date est daté');
+    egal('2026-12-01T00:00:00Z', $dates['d'], 'une date posée ne bouge pas');
+    egal([], array_filter(migrer_schema($pdo), fn($f) => str_contains($f, 'temporaire')), 'une troisième relance ne dit plus rien');
+});
+
+// Point 2 (choix de Gwenaël : « proposer de changer les codes »). Sabotages :
+// ne pas appeler changer_codes_de_la_classe_dans_la_transaction ; l'appeler
+// hors de la transaction ; oublier les billets de l'ancien code.
+verifier("audit du 18/12 — point 2 : retirer un collègue (ou le passer en lecture) peut changer tous les codes ; les anciens ne marchent plus", function () use (&$jetonS1) {
+    $admin = audit1812_connexion($jetonS1);
+    $r = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'audit1812-collegue'], ['jeton' => $admin]);
+    $collegueId = (int)$r['json']['id'];
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'audit1812-405'], ['jeton' => $admin])['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 3], ['jeton' => $admin])['json']['eleves'];
+    $autre = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'audit1812-autre'], ['jeton' => $admin])['json']['id'];
+    $voisin = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $autre, 'nombre' => 1], ['jeton' => $admin])['json']['eleves'][0];
+    $codes = fn(int $c) => bd_test()->query("SELECT id, code FROM eleves WHERE classe_id = $c ORDER BY id")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $partager = fn(string $droit, array $plus = []) => appel('/api/prof.php', ['action' => 'partages.ajouter', 'classe_id' => $classe, 'prof_id' => $collegueId, 'droit' => $droit] + $plus, ['jeton' => $admin]);
+    $journalRegen = fn() => (int)bd_test()->query("SELECT COUNT(*) FROM journal WHERE action = 'eleves.regenerer'")->fetchColumn();
+
+    // Sans la demande : rien ne change (le choix « Garder les codes »).
+    egal(200, $partager('ecriture')['code']);
+    $avant = $codes($classe);
+    $r = $partager('lecture');
+    egal(0, $r['json']['codes_changes'], 'passer en lecture sans demander : aucun code changé');
+    egal($avant, $codes($classe), 'les codes sont les mêmes');
+    // « Changer tous les codes » en passant en lecture.
+    egal(200, $partager('ecriture')['code']);
+    $regenAvant = $journalRegen();
+    $r = $partager('lecture', ['changer_codes' => true]);
+    egal(200, $r['code'], $r['texte']);
+    egal(3, $r['json']['codes_changes'], 'trois codes changés');
+    $apres = $codes($classe);
+    egal(array_keys($avant), array_keys($apres), 'les mêmes élèves');
+    foreach ($avant as $id => $ancien) {
+        vrai($apres[$id] !== $ancien, "élève $id : nouveau code");
+        egal(404, lire($ancien)['code'], 'l’ancien code ne marche plus');
+        egal(200, lire($apres[$id])['code'], 'le nouveau marche');
+    }
+    egal($regenAvant + 3, $journalRegen(), 'une ligne « eleves.regenerer » par élève');
+    egal($voisin['code'], $codes($autre)[$voisin['id']], 'l’autre classe n’est pas touchée');
+    // « changer_codes » avec un passage en ÉCRITURE ne change rien (on ne
+    // change pas les codes en les donnant).
+    $r = $partager('ecriture', ['changer_codes' => true]);
+    egal(0, $r['json']['codes_changes'], 'en donnant l’écriture : rien');
+    // Relecture Codex du lot : une demande rejouée ne rechange pas les codes.
+    egal(200, $partager('lecture', ['changer_codes' => true])['code']);
+    $avantRejeu = $codes($classe);
+    egal(0, $partager('lecture', ['changer_codes' => true])['json']['codes_changes'], 'déjà en lecture : rien de plus');
+    egal($avantRejeu, $codes($classe), 'les codes imprimés restent bons');
+    egal(200, $partager('ecriture')['code']);
+    // Retirer, et changer.
+    $avant = $codes($classe);
+    $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => true], ['jeton' => $admin]);
+    egal(200, $r['code'], $r['texte']);
+    egal(3, $r['json']['codes_changes'], 'retirer et changer : trois codes');
+    foreach ($avant as $id => $ancien) egal(404, lire($ancien)['code'], 'l’ancien code ne marche plus');
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM partages WHERE classe_id = $classe")->fetchColumn(), 'le partage est retiré');
+    $avantRejeu = $codes($classe);
+    $lignesRetrait = fn() => (int)bd_test()->query("SELECT COUNT(*) FROM journal WHERE action = 'partages.supprimer'")->fetchColumn();
+    $retraitsAvant = $lignesRetrait();
+    $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => true], ['jeton' => $admin]);
+    egal(0, $r['json']['codes_changes'], 'un retrait rejoué (deuxième onglet) ne rechange rien');
+    egal($avantRejeu, $codes($classe), 'les codes restent ceux qui viennent d’être imprimés');
+    egal($retraitsAvant, $lignesRetrait(), 'un retrait qui n’a rien retiré n’écrit pas de ligne « ok » (deuxième relecture Codex)');
+    // Deuxième relecture Codex : si une ligne du journal ne peut pas s'écrire,
+    // TOUT le geste est annulé (ni codes changés sans leur ligne, ni retrait
+    // à moitié fait). Panne simulée comme pour les records : un déclencheur
+    // en SQLite, une colonne obligatoire sans valeur en MySQL.
+    egal(200, $partager('ecriture')['code']);
+    $avant = $codes($classe);
+    $regenAvant = $journalRegen();
+    $mysql = bd_test()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    bd_test()->exec($mysql
+        ? 'ALTER TABLE journal ADD COLUMN panne_de_test INTEGER NOT NULL'
+        : "CREATE TRIGGER audit1812_panne BEFORE INSERT ON journal BEGIN SELECT RAISE(ABORT, 'panne du journal'); END");
+    try {
+        $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => true], ['jeton' => $admin]);
+    } finally {
+        bd_test()->exec($mysql ? 'ALTER TABLE journal DROP COLUMN panne_de_test' : 'DROP TRIGGER audit1812_panne');
+    }
+    vrai($r['code'] >= 500, 'le journal en panne fait échouer le retrait (' . $r['code'] . ')');
+    egal($avant, $codes($classe), 'aucun code changé');
+    egal($regenAvant, $journalRegen(), 'aucune ligne écrite');
+    egal(1, (int)bd_test()->query("SELECT COUNT(*) FROM partages WHERE classe_id = $classe")->fetchColumn(), 'le partage est toujours là : tout est annulé');
+    egal(200, appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId], ['jeton' => $admin])['code'], 'retrait sans panne');
+    // « changer_codes » n'est accepté que vrai au sens strict.
+    egal(200, $partager('ecriture')['code']);
+    $avant = $codes($classe);
+    $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => 'oui'], ['jeton' => $admin]);
+    egal(0, $r['json']['codes_changes'], '« oui » n’est pas vrai');
+    egal($avant, $codes($classe), 'rien n’a changé');
+    foreach ([$classe, $autre] as $c) egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $c], ['jeton' => $admin])['code']);
+    egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $collegueId], ['jeton' => $admin])['code']);
+});
+
+// Sixième relecture Codex du lot sécurité : la procédure de restauration
+// réactive la tâche du ménage d'après la ligne « Suppression de fin
+// d'année » de verifier.php ; elle doit nommer chaque classe que le ménage
+// prendrait d'ici 21 jours, avec son numéro. Sabotage : ne regarder que
+// les classes « mûres » à l'instant (l'ancienne ligne).
+verifier("audit du 18/12 — verifier.php nomme les classes que le ménage supprimerait d'ici 21 jours", function () use (&$travail) {
+    $remise = !is_file($travail . '/verifier.php');
+    if ($remise) copy(dirname(__DIR__) . '/public/verifier.php', $travail . '/verifier.php');
+    $pdo = bd_test();
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (1, ?, ?, ?)')->execute(['audit1812-vieille', 'defi-tables', gmdate('Y-m-d\\TH:i:s\\Z', time() - 500 * 86400)]);
+    $vieille = (int)$pdo->lastInsertId();
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (1, ?, ?, ?)')->execute(['audit1812-neuve', 'defi-tables', maintenant()]);
+    $neuve = (int)$pdo->lastInsertId();
+    try {
+        $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
+        $texte = html_entity_decode(strip_tags($r['texte']));
+        vrai(str_contains($texte, "audit1812-vieille (n° $vieille, dès cette nuit)"), 'la vieille classe, sans activité, est nommée avec son numéro — ' . substr($texte, (int)strpos($texte, 'Suppression de fin'), 400));
+        vrai(!str_contains($texte, "n° $neuve,"), 'une classe de cette année n’est pas nommée');
+    } finally {
+        $pdo->exec("DELETE FROM classes WHERE id IN ($vieille, $neuve)");
+        if ($remise) @unlink($travail . '/verifier.php');
+    }
 });
 
 // ---------------------------------------------------------------------- résultat

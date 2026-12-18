@@ -20,9 +20,12 @@ return [
         'https://suivi.mathsgo.re',
     ],
 
-    // Mot de passe des pages d'installation, de mise à niveau et de
-    // vérification (installer.php, migrer.php, verifier.php).
-    // Invente n'importe quelle suite de caractères.
+    // Mot de passe des pages d'installation, de mise à niveau, de
+    // vérification et de secours (installer.php, migrer.php, verifier.php,
+    // sauvegarde.php, secours.php).
+    // 20 caractères AU MOINS, sinon aucune de ces pages ne s'ouvre : une
+    // phrase de quatre ou cinq mots au hasard, que tu ne sers nulle part
+    // ailleurs (« girafe-tonnerre-cerise-lundi-violon »).
     'jeton_installation' => 'à-remplacer',
 
     // RECOMMANDÉ : secret servant à brouiller les compteurs de limitation

@@ -204,7 +204,7 @@ if ($autorise) {
     verif($lignes, "Synchronisation (révisions)", function () {
         $pdo = bd();
         $manquants = [];
-        foreach ([['progressions', 'revision'], ['progressions', 'donnees_avant'], ['profs', 'actif'], ['profs', 'mdp_temporaire']] as [$table, $colonne]) {
+        foreach ([['progressions', 'revision'], ['progressions', 'donnees_avant'], ['profs', 'actif'], ['profs', 'mdp_temporaire'], ['profs', 'mdp_temporaire_le']] as [$table, $colonne]) {
             if (!colonne_existe($pdo, $table, $colonne)) $manquants[] = "$table.$colonne";
         }
         if ($manquants !== []) {
@@ -378,21 +378,53 @@ if ($autorise) {
     // que la suppression automatique prendra, pour qu'on le voie AVANT, jamais
     // après. Les prénoms, les codes et les progressions d'une année scolaire
     // sont supprimés au plus tard le 1er août qui suit (fiche de registre).
+    if (!defined('JOURS_PREVISION_MENAGE')) define('JOURS_PREVISION_MENAGE', JOURS_SANS_ACTIVITE_AVANT_SUPPRESSION);
+    // Cinquième et sixième relectures Codex du lot sécurité (18/12/2026) :
+    // la procédure de restauration réactive la tâche du ménage d'après cette
+    // liste. Elle doit donc dire ce que le ménage supprimerait PENDANT LES
+    // JOURS QUI VIENNENT, pas seulement cette nuit : une classe « gardée » le
+    // 31 juillet part le 1er août. Même règle que supprimer_classes_echues()
+    // (année passée ce jour-là, échéance atteinte, sans activité depuis
+    // 21 jours), jour par jour, en supposant que personne ne s'en sert d'ici
+    // là. Toutes nommées, avec leur numéro et le premier jour concerné.
+    if (!function_exists('classes_supprimees_d_ici')) {
+        function classes_supprimees_d_ici(PDO $pdo, int $jours): array
+        {
+            if (!table_existe($pdo, 'classes')) return [];
+            $sortie = [];
+            foreach ($pdo->query('SELECT id, libelle, cree_le FROM classes ORDER BY libelle')->fetchAll() as $ligne) {
+                $annee = annee_scolaire((string)$ligne['cree_le']);
+                $activite = derniere_activite_de_la_classe($pdo, (int)$ligne['id'], (string)$ligne['cree_le']);
+                for ($j = 0; $j <= $jours; $j++) {
+                    $instant = time() + $j * 86400;
+                    $jour = jour_local($instant);
+                    $limite = gmdate('Y-m-d', $instant - JOURS_SANS_ACTIVITE_AVANT_SUPPRESSION * 86400);
+                    if ($annee < annee_scolaire(gmdate('Y-m-d', $instant)) && $jour >= purge_de_l_annee($annee) && $activite < $limite) {
+                        $sortie[] = $ligne['libelle'] . ' (n° ' . (int)$ligne['id'] . ', ' . ($j === 0 ? 'dès cette nuit' : 'à partir du ' . $jour) . ')';
+                        break;
+                    }
+                }
+            }
+            return $sortie;
+        }
+    }
     verif($lignes, "Suppression de fin d'année", function () {
         $courante = annee_scolaire_courante();
         $echues = classes_echues(bd());
-        if ($echues === []) {
+        $partantes = classes_supprimees_d_ici(bd(), JOURS_PREVISION_MENAGE);
+        if ($echues === [] && $partantes === []) {
             $quand = purge_de_l_annee($courante);
             return "rien à supprimer — année scolaire en cours : $courante ; les classes de cette année partiront le " . $quand;
         }
         $noms = [];
-        $mures = 0;
         foreach ($echues as $classe) {
             $noms[] = $classe['libelle'] . ' (' . $classe['annee'] . ', dernière activité le ' . $classe['derniere_activite'] . ')';
-            if ($classe['mure']) $mures++;
         }
         throw new RuntimeException(count($echues) . " classe(s) d'une année passée : " . implode(', ', array_slice($noms, 0, 6))
-            . " — dont $mures sera(ont) SUPPRIMÉE(S) au prochain passage de la tâche planifiée (menage.php). "
+            . (count($noms) > 6 ? ' …' : '')
+            . ($partantes === []
+                ? " — si personne ne s'en sert, aucune ne sera supprimée par la tâche planifiée (menage.php) d'ici " . JOURS_PREVISION_MENAGE . " jours. "
+                : " — si personne ne s'en sert, " . count($partantes) . " sera(ont) SUPPRIMÉE(S) par la tâche planifiée (menage.php) d'ici " . JOURS_PREVISION_MENAGE . " jours : " . implode(', ', $partantes) . ". ")
             . "Ouvrir « Ma classe » ne supprime plus rien : le professeur y est interrogé. "
             . "Vérifie que c'est bien voulu avant de continuer.");
     });
@@ -413,7 +445,20 @@ if ($autorise) {
         if ($nombre === 0) throw new RuntimeException("aucun compte : ouvre installer.php.");
         $desactives = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE actif = 0')->fetchColumn();
         $temporaires = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE mdp_temporaire = 1')->fetchColumn();
-        return "$nombre compte(s), $desactives désactivé(s), $temporaires avec un mot de passe temporaire à changer";
+        // Audit Codex du serveur (18/12/2026, point 5) : un temporaire sans
+        // date est traité comme expiré ; après migrer.php, il n'y en a aucun.
+        if (colonne_existe(bd(), 'profs', 'mdp_temporaire_le')) {
+            $sansDate = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE mdp_temporaire = 1 AND mdp_temporaire_le IS NULL')->fetchColumn();
+            if ($sansDate > 0) throw new RuntimeException("$sansDate mot(s) de passe temporaire(s) sans date (donc refusés) : relance migrer.php.");
+            // Une date illisible est traitée comme expirée elle aussi
+            // (troisième relecture Codex) : on la signale.
+            $illisibles = 0;
+            foreach (bd()->query('SELECT mdp_temporaire_le FROM profs WHERE mdp_temporaire = 1')->fetchAll(PDO::FETCH_COLUMN) as $date) {
+                if (strtotime((string)$date) === false) $illisibles++;
+            }
+            if ($illisibles > 0) throw new RuntimeException("$illisibles mot(s) de passe temporaire(s) à la date illisible (donc refusés) : donne-leur un nouveau mot de passe (Professeurs → ⋯ → Nouveau mot de passe).");
+        }
+        return "$nombre compte(s), $desactives désactivé(s), $temporaires avec un mot de passe temporaire à changer (valable " . JOURS_MOTDEPASSE_TEMPORAIRE . " jours)";
     });
     // Lot S2 (30/08/2026) : le moteur de Défi tables est servi d'ici, plus
     // depuis mathsgo.re — la politique de contenu de « Ma classe » n'accepte

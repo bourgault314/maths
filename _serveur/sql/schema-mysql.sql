@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS profs (
   admin INTEGER NOT NULL DEFAULT 0,
   actif INTEGER NOT NULL DEFAULT 1,
   mdp_temporaire INTEGER NOT NULL DEFAULT 0,
+  mdp_temporaire_le VARCHAR(25) NULL,
   cree_le VARCHAR(25) NOT NULL,
   UNIQUE KEY profs_identifiant (identifiant)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
