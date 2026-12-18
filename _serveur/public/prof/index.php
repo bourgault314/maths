@@ -9212,10 +9212,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const g = gestes.get(`${eleve.id}:${x.cle}`) || {};
         if (e.etat === "vide" && !Object.keys(g).length) return;
         o.essayee.push(eleve);
-        const gagnee = gagneeGrille(e.etat) || e.etat === "perdue";
         const tente = e.tentes > 0 || g.tenteRate > 0;
         const arrete = e.arrets > 0 || g.arrete > 0;
         const parties = Math.max(e.perdues, g.partie || 0);
+        // (Relecture Codex du 18/12/2026 : perdue trois fois, l'étoile passe
+        // « à voir en classe » et sortait de « Gagnée par ». Une étoile
+        // perdue, ou qu'un geste dit gagnée, a été gagnée.)
+        const gagnee = gagneeGrille(e.etat) || e.etat === "perdue" || parties > 0 || g.gagneeTente > 0 || g.gagneeApprends > 0 || g.regagnee > 0;
         if (gagnee) o.gagnee.push(eleve);
         if (tente) o.tente.push(eleve);
         if (arrete) o.arrete.push(eleve);
