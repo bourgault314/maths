@@ -609,14 +609,20 @@ const lvId=i=>LV[i].w+':'+LV[i].name; /* clé stable : survit à l'ajout de nive
       en mémoire, puis RÉÉCRIT si l'appareil a perdu quelque chose qu'il connaît. Les
       onglets convergent vers l'union, et la boucle s'arrête dès que rien ne manque.
    4) Sauvegarde effacée ailleurs (« supprimer les données du site ») : l'onglet
-      oublie aussi, sinon sa prochaine victoire ressusciterait tout. Une GÉNÉRATION
-      (`gen`, entier) monte d'un cran à chaque effacement : tout ce qui vient d'une
-      génération plus ancienne (événement en retard) est ignoré, une génération plus
-      récente remplace la mémoire, et on ne répare jamais une sauvegarde absente.
+      oublie aussi, sinon sa prochaine victoire ressusciterait tout ; un événement ne
+      répare jamais une sauvegarde absente. LIMITE ASSUMÉE (3e contre-avis Codex) : le
+      jeu n'a aucun bouton d'effacement ; un onglet qui gagne dans l'instant où l'on
+      efface ailleurs, ou un onglet resté sur l'ancienne version pendant une mise en
+      ligne, peut réécrire l'ancienne progression. Pour recommencer à zéro : effacer
+      les données du site, onglets de Solèy fermés. (Une « génération » d'effacement a
+      été essayée puis retirée : elle perdait des victoires d'onglets ouverts après.)
    5) Un score sans victoire (fruits, pièces orphelins) est écarté ; un compte de
-      fruits supérieur au nombre actuel de fruits du niveau (niveau refondu, fruits
-      retirés) est RAMENÉ à ce nombre, jamais effacé : aucun soleil n'est perdu. */
+      fruits supérieur au nombre actuel de fruits du niveau est RAMENÉ à ce nombre s'il
+      ne dépasse pas l'ancien maximum d'un niveau refondu (ANCIENS_FRUITS), sinon écarté :
+      aucun soleil n'est perdu, aucun n'est inventé. */
 const CLE_SAVE='soley-save-v5';
+/* niveaux refondus avec moins de fruits (anciens maxima connus) */
+const ANCIENS_FRUITS={'canne:La chambre close':2,'canne:Les deux chemins du sixième':2};
 const objetSimple=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const compteLu=(v,min,max)=>{
   if(typeof v==='string'&&/^\s*\d+(\.\d+)?\s*$/.test(v))v=Number(v);
@@ -633,8 +639,7 @@ function propreSauvegarde(brut){
   const src=objetSimple(brut)?brut:{};
   const out={};
   /* champs inconnus (version future) : gardés tels quels, jamais lus par le jeu */
-  for(const k of Object.keys(src))if(!['done','fruits','pieces','cours','gen'].includes(k))out[k]=src[k];
-  out.gen=compteLu(src.gen,0,1e9)||0;
+  for(const k of Object.keys(src))if(!['done','fruits','pieces','cours'].includes(k))out[k]=src[k];
   for(const k of ['done','cours']){
     out[k]={};
     if(objetSimple(src[k]))for(const id of Object.keys(src[k]))if(src[k][id]===true)out[k][id]=true;
@@ -642,7 +647,8 @@ function propreSauvegarde(brut){
   out.fruits={};   /* scores gardés seulement pour un niveau réussi */
   if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits))if(out.done[id]){
     const L=niveauDeId(id);
-    const n=compteLu(src.fruits[id],0,1e6);if(n!==null)out.fruits[id]=L?Math.min(n,L.fruits.length):n;
+    const n=compteLu(src.fruits[id],0,L?Math.max(L.fruits.length,ANCIENS_FRUITS[id]||0):99);
+    if(n!==null)out.fruits[id]=L?Math.min(n,L.fruits.length):n;
   }
   out.pieces={};   /* tout niveau demande au moins une pièce */
   if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces))if(out.done[id]){
@@ -671,13 +677,8 @@ function lireDisque(){
 function loadSave(){
   return lireDisque()||memStore;
 }
-/* même génération : on fusionne ; génération plus récente sur l'appareil (effacée puis
-   recommencée ailleurs) : la mémoire, périmée, est remplacée ; plus ancienne : écrasée */
-function adopter(d){save.done=d.done;save.fruits=d.fruits;save.pieces=d.pieces;save.cours=d.cours;save.gen=d.gen;}
 function persist(){
-  const d=lireDisque();
-  if(d&&d.gen===save.gen)fusionnerSauvegarde(save,d);
-  else if(d&&d.gen>save.gen){adopter(d);return;}
+  const d=lireDisque();if(d)fusionnerSauvegarde(save,d);
   try{localStorage.setItem(CLE_SAVE,JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
@@ -691,14 +692,14 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
   if(window.ATELIER_RIDEAU)return;
   if(typeof localStorage==='undefined'||(ev.storageArea&&ev.storageArea!==localStorage))return;
   if(ev.key===null||(ev.key===CLE_SAVE&&ev.newValue===null)){
-    /* sauvegarde effacée ailleurs : on oublie aussi, et on passe à la génération suivante */
-    save.done={};save.fruits={};save.pieces={};save.cours={};save.gen=(save.gen||0)+1;
+    /* sauvegarde effacée ailleurs : on oublie aussi */
+    save.done={};save.fruits={};save.pieces={};save.cours={};
   }else if(ev.key===CLE_SAVE){
+    const d=lireDisque();
+    if(!d)return;            /* sauvegarde absente : événement périmé, on ne répare rien */
     let recu;try{recu=propreSauvegarde(JSON.parse(ev.newValue));}catch(e){return;}
-    if(recu.gen<save.gen)return;                 /* événement d'avant un effacement */
-    if(recu.gen>save.gen)adopter(recu);else fusionnerSauvegarde(save,recu);
-    const d=lireDisque();                        /* jamais de réparation d'une clé absente */
-    if(d&&d.gen===save.gen&&manqueSurDisque(save,d))persist();   /* écritures croisées */
+    fusionnerSauvegarde(save,recu);
+    if(manqueSurDisque(save,d))persist();   /* écritures croisées : on répare */
   }else return;
   if(typeof majApresAutreOnglet==='function')majApresAutreOnglet();
 });

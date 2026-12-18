@@ -331,12 +331,15 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   cours gardés, le plus de fruits, le moins de pièces). Deux écritures croisées entre
   onglets restent possibles : l'onglet qui reçoit l'événement `storage` fusionne et
   RÉÉCRIT si l'appareil a perdu quelque chose (convergence vers l'union). Sauvegarde
-  effacée ailleurs : l'onglet oublie aussi et passe à la génération suivante (`gen`) ;
-  un événement d'une génération plus ancienne est ignoré, une plus récente remplace la
-  mémoire, et une clé absente n'est jamais « réparée ». Scores sans victoire écartés ;
-  fruits au-delà du nombre actuel du niveau (niveau refondu) RAMENÉS, jamais effacés.
+  effacée ailleurs : l'onglet oublie aussi, et une clé absente n'est jamais
+  « réparée ». LIMITE ASSUMÉE : un onglet qui gagne à l'instant même d'un effacement,
+  ou resté sur l'ancienne version pendant une mise en ligne, peut réécrire l'ancienne
+  progression ; pour repartir à zéro, effacer les données du site onglets fermés (une
+  « génération » d'effacement a été essayée puis retirée, elle perdait des victoires).
+  Scores sans victoire écartés ; fruits au-delà du nombre actuel d'un niveau refondu
+  (`ANCIENS_FRUITS`) RAMENÉS, jamais effacés ; au-delà, écartés.
   L'atelier du professeur ignore ces événements. Le musée `soley-v1.html` a sa propre
-  clé (`soley-save-musee-v1`) et reprend une fois, en lecture, l'ancienne clé commune. En plein
+  clé (`soley-save-musee-v1`) et reprend une seule fois, en lecture, l'ancienne clé. En plein
   écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : carte et liste
   défilent. Constat ouvert : le mode classe enregistre les victoires sur l'appareil.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM

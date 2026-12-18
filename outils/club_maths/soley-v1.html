@@ -1161,7 +1161,9 @@ function loadSave(){
   try{const raw=localStorage.getItem('soley-save-musee-v1');if(raw)return JSON.parse(raw);}catch(e){}
   /* première visite depuis le changement de clé : on reprend, en LECTURE seule, les
      victoires de l'ancienne clé commune (soley-save-v5, jamais réécrite d'ici) */
-  try{const raw=localStorage.getItem('soley-save-v5');if(raw){const v=JSON.parse(raw);return {done:v&&v.done,fruits:v&&v.fruits};}}catch(e){}
+  try{const raw=localStorage.getItem('soley-save-v5');if(raw){const v=JSON.parse(raw);const r={done:v&&v.done,fruits:v&&v.fruits};
+    try{localStorage.setItem('soley-save-musee-v1',JSON.stringify(r));}catch(e){}   /* reprise faite une seule fois */
+    return r;}}catch(e){}
   return memStore;
 }
 function persist(){

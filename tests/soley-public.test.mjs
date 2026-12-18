@@ -1069,13 +1069,17 @@ test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun so
     const c = ctx({ done: { [k]: true }, fruits: { [k]: max + 1 }, pieces: { [k]: sol } });
     assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, c), max);
     assert.equal(vm.runInContext(`etoiles(${i})`, c), 3, `${nom} garde ses 3 soleils`);
+    /* un score absurde venu d'ailleurs n'invente pas de soleil */
+    const absurde = ctx({ done: { [k]: true }, fruits: { [k]: 999 }, pieces: { [k]: sol } });
+    assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, absurde), undefined);
   }
 });
 
 test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {
   const ecouteurs = [];
   const fen = { ATELIER_RIDEAU: "soley-save-v5", addEventListener: (t, f) => ecouteurs.push(f) };
-  const stockage = { getItem: () => null, setItem() { throw new Error("bloqué"); } };
+  /* lecture permise ici : seul le garde ATELIER_RIDEAU doit arrêter l'événement */
+  const stockage = { getItem: () => JSON.stringify({ done: {} }), setItem() { throw new Error("bloqué"); } };
   const c = vm.createContext({ localStorage: stockage, window: fen });
   vm.runInContext(js.levels, c);
   vm.runInContext(js.engine, c);
