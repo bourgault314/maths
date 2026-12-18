@@ -1,0 +1,536 @@
+(function initMathsGoSoleySuivi(root, factory) {
+  const api = factory(root);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.MathsGoSoleySuivi = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, (racine) => {
+  "use strict";
+
+  // Le suivi de classe DANS Solèy (étape 2 du branchement au serveur de suivi,
+  // « le jeu sous un code d'élève », 18/12/2026) — l'habillage de Coffres
+  // magiques (assets/js/coffres-suivi.js) repris, branché sur le moteur de
+  // Solèy (soley/js/parcours.js, MathsGoSoleyParcours).
+  //
+  // Le moteur décide de tout : le format, la case de chaque code, les envois,
+  // la garde d'inactivité. Ce fichier HABILLE :
+  //   - il crée le client du moteur pour la page ;
+  //   - il donne au jeu ce qu'il lui faut et rien d'autre : la sauvegarde de
+  //     l'élève (sauvegarde(), au format du jeu) et noter(), qui range les
+  //     ÉVÉNEMENTS (ouverture d'un niveau, victoire, Coup de pouce, point de
+  //     cours) dans la case de l'élève puis les envoie (groupés, 700 ms) ;
+  //   - il dessine ce que l'élève voit : sur l'accueil, la seconde ligne de la
+  //     pastille des compteurs (« ● Suivi · Léa · 405 · Se déconnecter ») et la
+  //     flèche ronde vers Mon espace ; dans la barre du jeu, la pastille
+  //     « ● Léa » ; la question « C'est toujours toi ? » de la garde ; une fois,
+  //     la question « Ce téléphone a déjà N niveaux réussis. Sont-ils à toi ? ».
+  //
+  // EXCEPTION ÉCRITE AU MODÈLE COMMUN (AGENTS.md, « Applis suivies — modèle
+  // commun » ; décision de Gwenaël, « version B », 18/12/2026) : Solèy n'a pas
+  // de cadre blanc. La ligne de suivi est le MÊME élément #suivi-repere que
+  // dans les autres applis, mêmes éléments, mêmes textes, même bouton, mais
+  // restylé en couleurs claires sur le fond sombre de la pastille #hometot
+  // (soley/css/soley.css). tests/en-tete-commun.test.mjs connaît l'exception.
+  //
+  // Sans code dans l'onglet, rien ne se voit, rien ne part, rien ne s'écrit :
+  // la mémoire de l'appareil reste « soley-save-v5 », à l'octet. Sans le
+  // moteur, creer() rend null et le jeu joue comme avant. Les ateliers ne
+  // chargent jamais ce fichier.
+
+  const ADRESSE_ESPACE = "https://suivi.mathsgo.re/";
+  // Lot « code en cases » : le RETOUR vers Mon espace d'un élève suivi porte
+  // ?retour=1 — seulement sous un code actif (un billet refusé n'a vu aucune
+  // activité, son lien reste l'adresse nue).
+  const ADRESSE_RETOUR = ADRESSE_ESPACE + "?retour=1";
+  const CLE_SAUVEGARDE_JEU = "soley-save-v5";
+  const ID_STYLE = "suivi-soley-style";
+  const ID_GARDE = "suivi-garde";
+  const ID_IMPORT = "suivi-import";
+  // Au plus six secondes d'attente de l'échange du billet : ensuite la carte
+  // se montre avec ce que l'appareil sait (rien, tant que personne n'est entré).
+  const ATTENTE_MAX_MS = 6000;
+
+  // Le voile de la garde, celui de Coffres. La carte elle-même (six cases,
+  // « Entrer », « Non, ce n'est pas moi ») vit dans le module commun
+  // assets/js/code-en-cases.js (.cec-garde). Tout le reste de l'habillage (la
+  // ligne, la flèche, la pastille, la question de l'import) est dans
+  // soley/css/soley.css : c'est le dessin du jeu.
+  const STYLE = [
+    ".suivi-garde{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;",
+    "padding:16px;background:rgba(16,24,46,.72);font-family:\"Segoe UI\",system-ui,-apple-system,BlinkMacSystemFont,sans-serif}",
+    ".suivi-garde[hidden]{display:none}",
+    ".suivi-garde-code{font-family:inherit;font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:.18em;text-align:center;text-transform:uppercase;",
+    "width:9em;max-width:100%;min-height:48px;padding:6px 8px;border:2px solid #c9d8e6;border-radius:12px;color:#10294a;background:#f7fbff}",
+    ".suivi-garde-code:focus{outline:3px solid #7fb3e0;outline-offset:1px}",
+    "@media (max-width:700px),(max-height:560px){.suivi-garde{align-items:flex-start;padding-top:max(16px,min(9vh,80px));overflow-y:auto}}"
+  ].join("");
+
+  const vide = () => ({done: {}, fruits: {}, pieces: {}, cours: {}});
+
+  // options : {
+  //   moteur        — MathsGoSoleyParcours (par défaut celui de la page) ;
+  //   fenetre, document, navigator, fetch, horloge — le monde de la page (les
+  //                   tests en donnent un faux) ;
+  //   surParcours() — le jeu relit sa sauvegarde (la case a changé : billet
+  //                   échangé, fusion avec le serveur, import, déconnexion) ;
+  //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi.
+  // }
+  // Rend null sans moteur. Le client est CRÉÉ tout de suite (le code de
+  // l'onglet est lu, la case choisie : engine.js en a besoin pour sa
+  // sauvegarde) ; rien ne se branche ni ne part avant lancer().
+  function creer(options) {
+    const o = options || {};
+    const P = o.moteur || racine.MathsGoSoleyParcours;
+    if (!P || typeof P.creerClient !== "function") return null;
+    const fenetre = o.fenetre || (typeof window !== "undefined" ? window : null);
+    const doc = o.document || (typeof document !== "undefined" ? document : null);
+    const surParcours = typeof o.surParcours === "function" ? o.surParcours : () => {};
+    const surRepere = typeof o.surRepere === "function" ? o.surRepere : () => {};
+    const stockageLocal = () => {
+      try { return fenetre ? fenetre.localStorage : null; } catch (_) { return null; }
+    };
+    const horloge = o.horloge || Date;
+
+    // Vrai dès qu'un élève a été suivi dans CETTE page (puis « Se
+    // déconnecter », un 404…) : la page ne retombe jamais sur la mémoire de
+    // l'appareil, qui est peut-être celle d'un autre élève, et n'y écrit rien.
+    let vu = false;
+
+    const client = P.creerClient({
+      fenetre,
+      document: doc,
+      navigator: o.navigator,
+      fetch: o.fetch,
+      horloge: o.horloge,
+      // Le jeu relit toujours sa sauvegarde : c'est lui qui choisit de
+      // redessiner l'écran qu'il montre (rechargerSauvegarde, engine.js).
+      enJeu: () => false,
+      rendre: {
+        repere() { majTout(); },
+        parcours() {
+          if (client.suiviActif()) vu = true;
+          try { surParcours(); } catch (_) {}
+        },
+        garde() { dessinerGarde(); }
+      }
+    });
+    if (client.suiviActif()) vu = true;
+
+    // Vrai tant qu'un billet arrivé dans l'adresse n'a pas encore été échangé :
+    // on ne sait pas encore QUI entre.
+    function attente() {
+      return Boolean(client.ENTREE && client.ENTREE.billet) && !client.suiviActif() && !client.entreeRefusee;
+    }
+
+    // L'élève venu de son espace : sous un code, pendant l'échange de son
+    // billet, quand ce billet a été refusé (il vient quand même de là), ou
+    // après sa déconnexion dans cette page. Le jeu prend alors sa sauvegarde
+    // ICI et n'écrit jamais « soley-save-v5 ».
+    function eleve() {
+      if (client.suiviActif()) vu = true;
+      return Boolean(vu || client.suiviActif() || attente() || client.entreeRefusee);
+    }
+
+    // La sauvegarde du jeu, au format du jeu : celle de l'élève sous un code,
+    // une sauvegarde vide sinon (billet en cours d'échange ou refusé, élève
+    // déconnecté). Toujours un objet neuf : le jeu peut le modifier.
+    function sauvegarde() {
+      if (!client.suiviActif()) return vide();
+      try { return P.versSauvegarde(client.parcours); } catch (_) { return vide(); }
+    }
+
+    // Les événements du jeu. `cle` : la clé du jeu (« lagon:Premier rayon »,
+    // lvId) pour un niveau ; la clé de COURS (« demi ») pour un point de cours.
+    // Rien sans code, rien pour un niveau que la carte ne connaît pas (le
+    // brouillon d'un atelier).
+    function noter(type, cle, extra) {
+      if (!client.suiviActif()) return false;
+      try {
+        if (type === "cours") { client.noterUnCours(cle); return true; }
+        const id = P.idDuNiveau(cle);
+        if (!id) return false;
+        if (type === "ouverture") client.noterUneOuverture(id);
+        else if (type === "victoire") client.noterUneVictoire(id, extra || {});
+        else if (type === "pouce") client.noterUnCoupDePouce(id);
+        else return false;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    const creerEl = (balise, classe, texte) => {
+      const n = doc.createElement(balise);
+      if (classe) n.className = classe;
+      if (texte !== undefined) n.textContent = texte;
+      return n;
+    };
+    const court = texte => String(texte || "").replace(/^Suivi par ton professeur/, "Suivi");
+
+    function poserStyle() {
+      if (!doc || typeof doc.getElementById !== "function" || doc.getElementById(ID_STYLE)) return;
+      const style = doc.createElement("style");
+      style.id = ID_STYLE;
+      style.textContent = STYLE;
+      (doc.head || doc.documentElement).appendChild(style);
+    }
+
+    // ------------------------------------------------- la ligne de l'accueil
+    // « ● Suivi · Léa · 405 · Se déconnecter » : les mêmes morceaux, les mêmes
+    // classes et le même bouton que coffres-suivi.js (dessinerBloc). Un billet
+    // refusé le dit, avec le seul geste utile : repasser par l'espace.
+    function dessinerBloc(el) {
+      if (!el || !doc) return;
+      const e = client.etatRepere();
+      el.replaceChildren();
+      el.classList.toggle("detache", e.etat === "detache" || e.etat === "refuse");
+      el.classList.toggle("hors-ligne", e.etat === "hors-ligne" || e.etat === "erreur");
+      if (e.etat === "cache") { el.hidden = true; return; }
+      el.hidden = false;
+      const puce = creerEl("span", "puce");
+      puce.setAttribute("aria-hidden", "true");
+      const texte = creerEl("span", "repere-texte");
+      if (e.etat === "ok" && (e.prenom || e.classe)) {
+        texte.append(creerEl("span", "morceau", "Suivi"));
+        [["repere-prenom", e.prenom], ["repere-classe", e.classe]].filter(([, valeur]) => valeur).forEach(([classe, valeur]) => {
+          texte.append(doc.createTextNode(" · "), creerEl("span", "morceau " + classe, valeur));
+        });
+      } else {
+        texte.textContent = court(e.texte);
+      }
+      el.append(puce, texte);
+      if (e.etat === "refuse") {
+        const espace = creerEl("a", "", client.TEXTES.espace);
+        espace.href = ADRESSE_ESPACE;
+        const lien = creerEl("span", "repere-lien");
+        lien.append(doc.createTextNode(" · "), espace);
+        el.append(lien);
+        return;
+      }
+      const sortie = creerEl("button", "sortie", client.TEXTES.sortie);
+      sortie.type = "button";
+      sortie.addEventListener("click", () => client.quitterSuivi());
+      // Le « · » voyage avec le bouton : un point resté seul en fin de ligne se lit mal.
+      const groupe = creerEl("span", "sortie-bloc");
+      groupe.append(doc.createTextNode(" · "), sortie);
+      el.append(groupe);
+    }
+
+    function adresseEspace() {
+      return client.suiviActif() ? ADRESSE_RETOUR : ADRESSE_ESPACE;
+    }
+
+    // L'accueil : la ligne (#suivi-repere) et la flèche (#lien-retour) entrent
+    // DANS la pastille des compteurs (#hometot), la ligne sous les compteurs,
+    // la flèche à gauche de la pastille. renderHome() réécrit les compteurs
+    // (innerHTML) : il rappelle majAccueil(), qui y remet les MÊMES éléments.
+    // Les deux éléments sont retenus ici à la première rencontre : une fois
+    // dans la pastille, un innerHTML de renderHome les détache du document.
+    let ligneAccueil = null;
+    let flecheAccueil = null;
+    function majAccueil() {
+      if (!doc || typeof doc.getElementById !== "function") return;
+      const pastille = doc.getElementById("hometot");
+      const ligne = ligneAccueil = ligneAccueil || doc.getElementById("suivi-repere");
+      const fleche = flecheAccueil = flecheAccueil || doc.getElementById("lien-retour");
+      const montrer = eleve();
+      if (fleche) {
+        fleche.hidden = !montrer;
+        fleche.setAttribute("href", adresseEspace());
+        if (pastille && montrer && fleche.parentNode !== pastille) pastille.insertBefore(fleche, pastille.firstChild);
+      }
+      if (ligne) {
+        dessinerBloc(ligne);
+        if (pastille && !ligne.hidden && ligne.parentNode !== pastille) pastille.appendChild(ligne);
+      }
+    }
+
+    // ------------------------------------------- la pastille de l'écran de jeu
+    // « ● Léa » dans la barre du haut (#topbar), juste après le compteur de
+    // fruits ; le texte complet du repère dans son titre. Rien tant que
+    // personne n'est suivi. La barre reste sur UNE ligne en portrait (le nom
+    // du niveau se resserre) ; le plateau n'est jamais réduit.
+    function majPastille() {
+      if (!doc || typeof doc.getElementById !== "function") return;
+      const barre = doc.getElementById("topbar");
+      if (!barre) return;
+      let el = barre.querySelector(".suivi-pastille");
+      const e = client.etatRepere();
+      if (e.etat === "cache" || e.etat === "refuse") {
+        if (el) el.remove();
+        return;
+      }
+      if (!el) {
+        // La pastille et le compteur de fruits partagent une enveloppe : sans
+        // boîte à elle (display:contents) en paysage, elle les EMPILE en
+        // portrait, où le titre manque de largeur (soley.css).
+        el = creerEl("span", "suivi-pastille");
+        const fruits = doc.getElementById("fruitctr");
+        if (fruits && fruits.parentNode === barre) {
+          const enveloppe = creerEl("span", "suivi-fruits");
+          fruits.before(enveloppe);
+          enveloppe.append(fruits, el);
+        } else barre.appendChild(el);
+      }
+      el.className = "suivi-pastille" + (e.etat === "detache" ? " detache" : (e.etat === "hors-ligne" || e.etat === "erreur" ? " hors-ligne" : ""));
+      el.setAttribute("title", e.texte);
+      el.setAttribute("aria-label", e.texte);
+      el.replaceChildren();
+      const puce = creerEl("i");
+      puce.setAttribute("aria-hidden", "true");
+      el.append(puce);
+      if (e.prenom) el.append(creerEl("span", "nom", e.prenom));
+    }
+
+    // <html class="suivi-eleve"> : pas de pied, pas de bouton « Je suis
+    // élève », la flèche (soley.css). Posé dès le <head> par soley/js/entree.js,
+    // confirmé ici.
+    function marquerPage() {
+      const racineDoc = doc && doc.documentElement;
+      if (!racineDoc || !racineDoc.classList) return;
+      racineDoc.classList.toggle("suivi-eleve", eleve());
+    }
+
+    function majTout() {
+      marquerPage();
+      majAccueil();
+      majPastille();
+      try { surRepere(); } catch (_) {}
+    }
+
+    // ------------------------------------------------------------- la garde
+    // Les mots et le geste de Défi tables (repris de coffres-suivi.js) :
+    // retaper son code, ou « Non » qui rend l'onglet au camarade suivant.
+    function nettoyerCodeSaisi(brut) {
+      let propre = "";
+      const base = P.normaliserCode(brut);
+      for (let i = 0; i < base.length; i += 1) {
+        if (P.codeValide(base[i].repeat(P.LONGUEUR_CODE))) propre += base[i];
+      }
+      return propre;
+    }
+
+    let garde = null;
+    function construireGarde() {
+      poserStyle();
+      const el = (balise, attributs, texte) => {
+        const n = doc.createElement(balise);
+        Object.keys(attributs || {}).forEach(nom => n.setAttribute(nom, attributs[nom]));
+        if (texte !== undefined) n.textContent = texte;
+        return n;
+      };
+      const racineGarde = el("div", {id: ID_GARDE, class: "suivi-garde", role: "dialog", "aria-modal": "true",
+        "aria-labelledby": "suivi-garde-titre", "data-suivi-garde": ""});
+      racineGarde.hidden = true;
+      const carte = el("div", {class: "suivi-garde-carte cec-garde"});
+      const titre = el("p", {id: "suivi-garde-titre", class: "cec-garde-titre"}, "C’est toujours toi\u00a0?");
+      const ligne = el("div", {class: "cec-garde-ligne"});
+      const erreur = el("p", {id: "suivi-garde-erreur", class: "cec-garde-erreur", role: "alert"});
+      erreur.hidden = true;
+      const consigne = el("p", {class: "cec-garde-consigne"}, "Retape ton code pour continuer.");
+      ligne.append(erreur, consigne);
+      const form = el("form", {id: "suivi-garde-form", class: "cec-garde-cadre", autocomplete: "off"});
+      const label = el("label", {class: "cec-garde-lecteur", for: "suivi-garde-code"}, "Ton code, 6 caractères");
+      const champ = el("input", {id: "suivi-garde-code", class: "suivi-garde-code", type: "text", inputmode: "latin",
+        autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", maxlength: "6", size: "6",
+        "aria-describedby": "suivi-garde-erreur"});
+      const oui = el("button", {id: "suivi-garde-oui", class: "cec-garde-entrer", type: "button"}, "Entrer");
+      const non = el("button", {id: "suivi-garde-non", class: "cec-garde-non", type: "button"}, "Non, ce n’est pas moi");
+      form.append(label, champ, oui);
+      carte.append(titre, ligne, form, non);
+      racineGarde.append(carte);
+      doc.body.appendChild(racineGarde);
+      const valider = () => client.repondreGarde(true, champ.value || "");
+      // Le code en six cases : le module commun (chargé par la page avant ce
+      // fichier) pose les cases autour du champ et tient la saisie.
+      const outilCases = racine.MathsGoCodeEnCases;
+      const cases = outilCases && typeof outilCases.monter === "function"
+        ? outilCases.monter(champ, {nettoyer: nettoyerCodeSaisi}) : null;
+      if (cases && champ.parentNode && champ.parentNode.classList) champ.parentNode.classList.add("suivi-garde-cases");
+      if (!cases) champ.addEventListener("input", () => {
+        const propre = nettoyerCodeSaisi(champ.value || "");
+        if (champ.value !== propre) champ.value = propre;
+      });
+      form.addEventListener("submit", evenement => {
+        if (evenement && typeof evenement.preventDefault === "function") evenement.preventDefault();
+        valider();
+      });
+      oui.addEventListener("click", valider);
+      non.addEventListener("click", () => client.repondreGarde(false));
+      return {racine: racineGarde, titre, erreur, champ, cases, oui, non, form};
+    }
+
+    function dessinerGarde() {
+      if (!doc || typeof doc.createElement !== "function") return;
+      if (!client.gardeVisible) {
+        if (garde) {
+          garde.racine.hidden = true;
+          if (garde.cases) garde.cases.vider();
+          else garde.champ.value = "";
+        }
+        return;
+      }
+      if (!garde) garde = construireGarde();
+      garde.racine.hidden = false;
+      const prenom = client.prenomAffiche();
+      garde.titre.textContent = prenom ? "C’est toujours toi, " + prenom + "\u00a0?" : "C’est toujours toi\u00a0?";
+      garde.erreur.textContent = client.gardeErreur;
+      garde.erreur.hidden = !client.gardeErreur;
+      if (typeof garde.champ.focus === "function") {
+        try { garde.champ.focus({preventScroll: true}); } catch (_) {}
+      }
+    }
+
+    // ------------------------------------------------- la question de l'import
+    // La progression faite SANS code sur cet appareil (« soley-save-v5 ») n'est
+    // jamais reprise d'office : sur une tablette partagée, ce serait celle d'un
+    // autre élève. Une seule fois par code et par appareil, si le serveur n'a
+    // rien pour cet élève et que l'appareil a des niveaux réussis, le jeu
+    // demande. « Oui » : ils entrent dans la case de l'élève (fusion, datés
+    // d'aujourd'hui) et partent au serveur. « Non » : rien. Dans les deux cas,
+    // la question n'est plus posée. La sauvegarde de l'appareil n'est jamais
+    // modifiée.
+    function sauvegardeAppareil() {
+      try {
+        const st = stockageLocal();
+        const brut = st ? st.getItem(CLE_SAUVEGARDE_JEU) : null;
+        const lu = brut ? JSON.parse(brut) : null;
+        return lu && typeof lu === "object" && !Array.isArray(lu) ? lu : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // Le nombre de niveaux réussis de l'appareil que la carte connaît.
+    function reussisAppareil(save) {
+      if (!save) return 0;
+      try {
+        const p = P.depuisSauvegarde(save, P.jourLocal(horloge.now()));
+        return Object.keys(p.n).filter(id => p.n[id].r).length;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    let question = null;
+    function poserQuestion(nombre, save) {
+      if (!doc || !doc.body || question) return null;
+      const racineQ = creerEl("div");
+      racineQ.id = ID_IMPORT;
+      racineQ.setAttribute("role", "dialog");
+      racineQ.setAttribute("aria-modal", "true");
+      racineQ.setAttribute("aria-labelledby", "suivi-import-texte");
+      const carte = creerEl("div", "carte");
+      const texte = creerEl("p", "question");
+      texte.id = "suivi-import-texte";
+      texte.append(doc.createTextNode("Ce téléphone a déjà "), creerEl("b", "", nombre + (nombre > 1 ? " niveaux réussis" : " niveau réussi")),
+        doc.createTextNode(". Sont-ils à toi\u00a0?"));
+      const boutons = creerEl("div", "boutons");
+      const oui = creerEl("button", "oui", "Oui, ce sont les miens");
+      oui.type = "button";
+      oui.id = "suivi-import-oui";
+      const non = creerEl("button", "non", "Non");
+      non.type = "button";
+      non.id = "suivi-import-non";
+      boutons.append(oui, non);
+      carte.append(texte, boutons);
+      racineQ.append(carte);
+      doc.body.appendChild(racineQ);
+      const fermer = () => {
+        racineQ.remove();
+        question = null;
+      };
+      oui.addEventListener("click", () => {
+        if (client.suiviActif()) {
+          client.importerSauvegarde(save);
+          client.noterQuestionRepondue();
+          try { surParcours(); } catch (_) {}
+        }
+        fermer();
+      });
+      non.addEventListener("click", () => {
+        client.noterQuestionRepondue();
+        fermer();
+      });
+      question = {racine: racineQ, oui, non};
+      try { oui.focus({preventScroll: true}); } catch (_) {}
+      return question;
+    }
+
+    // Appelée quand le serveur a été lu : faut-il poser la question ?
+    function peutEtreDemander(etat) {
+      if (!etat || !etat.actif || !etat.serveurVide || !client.suiviActif()) return false;
+      if (client.sync.question || client.gardeVisible) return false;
+      const save = sauvegardeAppareil();
+      const nombre = reussisAppareil(save);
+      if (!nombre) return false;
+      return Boolean(poserQuestion(nombre, save));
+    }
+
+    // --------------------------------------------------- le retour du cache
+    // Retour par le bouton « précédent » (cache arrière-avant) : la page
+    // revient telle qu'on l'avait laissée, client compris. Or, entre-temps,
+    // « Se déconnecter » a pu vider l'onglet, ou un autre appareil a pu
+    // avancer. Sous un code (avant ou maintenant), on recharge : tout repart
+    // de l'onglet, de la case et du serveur, garde comprise. Posé dès la
+    // CRÉATION (engine.js, avant ui.js et le client) : c'est le premier
+    // écouteur « pageshow » de la page ; il arrête les autres.
+    try {
+      if (fenetre && typeof fenetre.addEventListener === "function") {
+        fenetre.addEventListener("pageshow", evenement => {
+          if (!evenement || !evenement.persisted) return;
+          let codeOnglet = "";
+          try { codeOnglet = P.chargerCode(fenetre.sessionStorage); } catch (_) { codeOnglet = ""; }
+          if (!eleve() && !codeOnglet) return;
+          if (typeof evenement.stopImmediatePropagation === "function") evenement.stopImmediatePropagation();
+          try { fenetre.location.reload(); } catch (_) {}
+        });
+      }
+    } catch (_) {}
+
+    // --------------------------------------------------------------- lancer
+    function finAttente() {
+      const racineDoc = doc && doc.documentElement;
+      if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
+    }
+
+    let lance = false;
+    function lancer() {
+      if (lance) return null;
+      lance = true;
+      majTout();
+      // Le visiteur : aucun écouteur, rien dans l'onglet ni sur l'appareil (un
+      // élève n'entre que par un billet, qui recharge la page).
+      if (!eleve()) { finAttente(); return Promise.resolve(false); }
+      try { if (fenetre && typeof fenetre.setTimeout === "function") fenetre.setTimeout(finAttente, ATTENTE_MAX_MS); } catch (_) {}
+      client.pret().then(etat => {
+        finAttente();
+        peutEtreDemander(etat);
+      });
+      return client.demarrer();
+    }
+
+    marquerPage();
+
+    return {
+      client,
+      moteur: P,
+      ADRESSE_ESPACE,
+      adresseEspace,
+      attente,
+      eleve,
+      actif: () => client.suiviActif(),
+      etat: () => client.etatRepere(),
+      sauvegarde,
+      noter,
+      lancer,
+      majAccueil,
+      majPastille,
+      dessinerBloc,
+      peutEtreDemander,
+      elementsGarde: () => garde,
+      elementsQuestion: () => question,
+      quitter: () => client.quitterSuivi()
+    };
+  }
+
+  return Object.freeze({ADRESSE_ESPACE, creer});
+});

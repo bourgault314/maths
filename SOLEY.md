@@ -240,6 +240,16 @@ python tests/soley/test_atelier_eleve.py --root .     # 14 contrôles E1→E14 (
 E11 est le garde-fou : `soley-save-v5` semée avant le chargement doit être
 identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé).
 
+**Le jeu sous un code d'élève (depuis le 18/12/2026), dès qu'on touche à `parcours.js`,
+`suivi.js`, `entree.js`, à la sauvegarde d'`engine.js` ou à l'accueil :**
+```
+node --test tests/soley-suivi.test.mjs tests/soley-parcours.test.mjs
+node --test tests/en-tete-commun.test.mjs            # tests « Solèy » au navigateur
+MATHSGO_URL=http://127.0.0.1:4173 node tests/soley-suivi-ecrans.cjs
+```
+La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et relit
+`soley-save-v5` et passe par `?classe`, deux choses que le jeu ignore sous un code.
+
 ## 6. Historique des décisions (ne pas re-débattre sans raison)
 
 - Nom « Solèy » validé. Pièce « Lentille + » validée (PAS « Recolleur »).
@@ -976,8 +986,11 @@ catalogue et SEO inchangés) ; elle charge ses modules depuis le sous-dossier `s
 Scripts classiques en fin de body, ordre de chargement OBLIGATOIRE :
 ```
 outils/club_maths/
-  soley.html            (coquille : head, écrans, <link> css, 4 <script src>)
+  soley.html            (coquille : head, écrans, <link> css, <script src> — voir plus bas)
   soley/css/soley.css   (tout le style)
+  soley/js/entree.js    (premier script du head, sans defer : billet/code de l'onglet, étape 2)
+  soley/js/parcours.js  (UMD : parcours élève, carte des identifiants, client du suivi)
+  soley/js/suivi.js     (UMD : habillage de l'élève connecté, question d'import)
   soley/js/levels.js    (fractions + constructeurs de pièces, WORLDS, LV, CALC)
   soley/js/engine.js    (scènes du Coup de pouce, sauvegarde, état, simulate, victoire)
   soley/js/render.js    (SVG : pièces, roches, passes, fruits, cases, soleils, redraw)
@@ -1047,8 +1060,8 @@ porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils co
 à la solution de l'auteur).
 
 **Le moteur du parcours élève (18/12/2026, étape 1 du branchement au serveur de suivi).**
-`soley/js/parcours.js` (UMD, testable par `node --test`, chargé par AUCUNE page à cette
-étape) : identifiants figés des niveaux (`lg01`… deux lettres de monde + numéro
+`soley/js/parcours.js` (UMD, testable par `node --test` ; chargé par AUCUNE page à
+l'étape 1, par `soley.html` seul depuis l'étape 2) : identifiants figés des niveaux (`lg01`… deux lettres de monde + numéro
 d'ARRIVÉE, jamais réutilisé) et des points de cours (`c01`…), carte réduite (monde, nom,
 fruits, par, découverte, défi), format v1 du parcours, fusion (époque en bloc, sinon niveau
 par niveau), pont avec la sauvegarde du jeu (`versSauvegarde` / `depuisSauvegarde`),
@@ -1065,6 +1078,52 @@ par Codex (gpt-6.3-astra) le 18/12 : 14 puis 9 remarques, traitées (bilan dans 
 Le format tient jusqu'à 150 niveaux pleins sous les plafonds par défaut du serveur ; au-delà,
 déclarer des plafonds pour Solèy (le test du pire cas rougira avant). Plan complet des étapes : audit du
 17/12, partie B.
+
+**Étape 2 : le jeu sous un code d'élève (18/12/2026).** Recopié du modèle de Coffres
+magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
+- **Ordre des scripts** de `soley.html`, OBLIGATOIRE : `entree.js` (dans le head),
+  puis en fin de body `parcours.js`, `/assets/js/code-en-cases.js`, `suivi.js`,
+  `levels.js`, `engine.js`, `render.js`, `ui.js` (gardé par `tests/soley-public.test.mjs`).
+  `entree.js` (ES5) lit `#b=` / `#code=` / `#fiche=`, nettoie l'adresse, pose
+  `html.suivi-eleve` (code ou billet) et `html.suivi-attente` (billet) avant le premier
+  dessin. `suivi.js` crée son client pendant le chargement d'`engine.js` : son écouteur
+  `pageshow` (recharger une page ressortie du cache sous un code) passe donc AVANT tous
+  ceux d'`ui.js`.
+- **Sans code dans l'onglet, rien ne change** : `soley-save-v5` reste la mémoire, à
+  l'octet ; aucun appel au serveur, aucune clé `mathsgo-soley-*`. Le visiteur ne voit
+  AUCUN changement : pas de bouton « Je suis élève » (décision de Gwenaël, 18/12/2026 :
+  l'élève entre toujours par son espace sur le serveur, jamais par le site).
+- **Sous un code** : `loadSave()` lit le parcours de l'élève (`SUIVI.sauvegarde()`,
+  traduit par `versSauvegarde`) et `persist()` n'écrit plus rien sur l'appareil ;
+  `soley-save-v5` n'est ni lue ni écrite. Le jeu NOTE des événements (jour local) :
+  l'ouverture d'un niveau (`openLevel`), la victoire (fruits `sim.fruits.size`, pièces
+  `nbPieces`), le Coup de pouce, un point de cours vu (après victoire ou explication
+  d'entrée) ; identifiant = `idDuNiveau(lvId(i))`. Le client range le parcours sous
+  l'empreinte du code (`mathsgo-soley-parcours`, `-sync`, `-sel`, `-reglages`), envoie
+  groupé (700 ms), `sendBeacon` à la fermeture, 409 → fusion → renvoi, garde « C'est
+  toujours toi ? » après 10 min. Un parcours trop gros (`depasse()` non nul) ne part
+  PAS : traité comme un refus 413. `?classe` est ignoré sous un code. Les réglages de
+  la classe (`reglages.soley.mondes`, `.progression`) sont lus et rangés pour l'onglet,
+  pas encore appliqués au jeu.
+- **La question d'import**, posée UNE fois par code, seulement si le serveur n'a rien
+  pour l'élève et que l'appareil a des niveaux réussis : « Ce téléphone a déjà N
+  niveaux réussis. Sont-ils à toi ? » [Oui, ce sont les miens] [Non]. Oui = fusion de
+  `depuisSauvegarde(soley-save-v5)` dans le parcours ; la sauvegarde de l'appareil
+  n'est jamais modifiée, dans aucun des deux cas.
+- **L'accueil de l'élève** : exception écrite au modèle commun (AGENTS.md, « Applis
+  suivies — modèle commun ») : la ligne `#suivi-repere` en seconde ligne de `#hometot`,
+  la flèche ronde à gauche (`?retour=1` sous un code actif). Pas de pied du tout, aucun
+  lien vers le site. Dans l'écran de jeu, la pastille « ● Léa » dans `#topbar` (en
+  téléphone couché, la barre garde ses deux lignes).
+- **Les deux ateliers** ne chargent jamais le suivi ; leur rideau bloque aussi en
+  écriture les clés `mathsgo-soley-*` et les clés communes d'identité
+  (`mathsgo-suivi-code`, `-identite`, `-dernier-geste`) — `getItem` passe.
+- Tests : `tests/soley-suivi.test.mjs` (client, faux `fetch`, habillage, jeu dans un vm),
+  `tests/soley-suivi-ecrans.cjs` (recette au navigateur, faux serveur), les tests
+  « Solèy » de `tests/en-tete-commun.test.mjs`, A8 « étape 2 » et E11 « étape 2 » des
+  batteries des ateliers. Côté serveur (hors de ce lot) : `lib/applis.php` doit déclarer
+  les clés et motifs de Solèy (`CLES_SERVEUR`, `motifsPhp()`) et la copie du moteur dans
+  `prof/` avant que l'appli s'ouvre aux classes.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 

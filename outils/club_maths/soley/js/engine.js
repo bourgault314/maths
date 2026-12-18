@@ -483,7 +483,7 @@ function coursSuivant(){
   while(coursSuite.length){
     const {id,relu}=coursSuite.shift();
     if(!COURS[id]||(!relu&&save.cours[id]))continue;
-    if(!save.cours[id]){save.cours[id]=true;persist();}
+    if(!save.cours[id]){save.cours[id]=true;persist();suiviNoter('cours',id);}
     /* relu d'une carte : « Point de cours », sauf une explication d'entrée */
     montrerCours(id,false,!relu||LV.some(l=>l.intro===id));
     return true;
@@ -654,6 +654,16 @@ const niveauDeId=id=>{
   if(!indexParId){indexParId=new Map();LV.forEach((l,i)=>indexParId.set(l.w+':'+l.name,i));}
   return indexParId.has(id)?LV[indexParId.get(id)]:null;
 };
+/* NIVEAU RENOMMÉ (étape 2 du suivi, 18/12/2026) : une clé « monde:ancien nom » que le module du
+   parcours élève connaît (ANCIENS_NOMS, rempli par scripts/soley-carte-parcours.mjs --renommer)
+   est relue sous le nom actuel : la victoire n'est pas perdue. Sans le module (ateliers, Worker),
+   la clé reste telle quelle. Deux clés qui tombent sur le même niveau se fusionnent (réussi si
+   l'une l'est, le plus de fruits, le moins de pièces). */
+const cleActuelle=id=>{
+  if(niveauDeId(id)||typeof MathsGoSoleyParcours!=='object'||!MathsGoSoleyParcours)return id;
+  const P=MathsGoSoleyParcours,ident=P.idDuNiveau(id),cle=ident&&P.cleJeuDe(ident);
+  return cle||id;
+};
 function propreSauvegarde(brut){
   const src=objetSimple(brut)?brut:{};
   const out={};
@@ -661,17 +671,21 @@ function propreSauvegarde(brut){
   for(const k of Object.keys(src))if(!['done','fruits','pieces','cours'].includes(k))out[k]=src[k];
   for(const k of ['done','cours']){
     out[k]={};
-    if(objetSimple(src[k]))for(const id of Object.keys(src[k]))if(src[k][id]===true)out[k][id]=true;
+    if(objetSimple(src[k]))for(const id of Object.keys(src[k]))if(src[k][id]===true)out[k][k==='done'?cleActuelle(id):id]=true;
   }
   out.fruits={};   /* scores gardés seulement pour un niveau réussi */
-  if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits))if(out.done[id]){
-    const L=niveauDeId(id);
-    const n=compteLu(src.fruits[id],0,1e6);
-    if(n!==null)out.fruits[id]=L?Math.min(n,L.fruits.length):n;
+  if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits)){
+    const ic=cleActuelle(id);if(!out.done[ic])continue;
+    const L=niveauDeId(ic);
+    let n=compteLu(src.fruits[id],0,1e6);
+    if(n===null)continue;
+    if(L)n=Math.min(n,L.fruits.length);
+    out.fruits[ic]=Math.max(out.fruits[ic]||0,n);
   }
   out.pieces={};   /* tout niveau demande au moins une pièce */
-  if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces))if(out.done[id]){
-    const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[id]=n;
+  if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces)){
+    const ic=cleActuelle(id);if(!out.done[ic])continue;
+    const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[ic]=Math.min(out.pieces[ic]??Infinity,n);
   }
   return out;
 }
@@ -693,15 +707,39 @@ function manqueSurDisque(mem,disque){
 function lireDisque(){
   try{const raw=localStorage.getItem(CLE_SAVE);return raw?propreSauvegarde(JSON.parse(raw)):null;}catch(e){return null;}
 }
+/* LE SUIVI DE CLASSE (étape 2, 18/12/2026 — SOLEY.md §7). soley.html charge soley/js/suivi.js
+   AVANT ce fichier ; les ateliers et le Worker du solveur ne le chargent jamais : SUIVI vaut null
+   et rien ne change. Sans code dans l'onglet non plus : « soley-save-v5 » reste la mémoire, avec
+   tout ce qui précède (deux onglets, fusion). Sous un code (l'élève venu de son espace), la
+   sauvegarde est celle de L'ÉLÈVE, tirée de son parcours (loadSave), et persist() n'écrit rien
+   sur l'appareil : le jeu NOTE les événements (suiviNoter : ouverture d'un niveau, victoire, Coup
+   de pouce, point de cours) dans sa case, qui part au serveur. soley-save-v5 n'est ni lue ni
+   écrite, et ses changements venus d'un autre onglet sont ignorés. */
+const SUIVI=typeof MathsGoSoleySuivi==='object'&&MathsGoSoleySuivi&&typeof document!=='undefined'
+  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde()}):null;
+const sousCode=()=>Boolean(SUIVI&&SUIVI.eleve());
+function suiviNoter(type,cle,extra){if(SUIVI)SUIVI.noter(type,cle,extra);}
 function loadSave(){
+  if(sousCode())return SUIVI.sauvegarde();
   return lireDisque()||memStore;
 }
 function persist(){
+  if(sousCode())return;
   const d=lireDisque();if(d)fusionnerSauvegarde(save,d);
   try{localStorage.setItem(CLE_SAVE,JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
 save=propreSauvegarde(save);   /* aussi le repli mémoire, et toute sauvegarde ancienne */
+/* La case de l'élève a changé (billet échangé, fusion avec le serveur, import, déconnexion) :
+   le jeu relit sa sauvegarde et redessine l'accueil ou la liste des niveaux s'ils sont à l'écran
+   (jamais le plateau : le niveau en cours continue). */
+function rechargerSauvegarde(){
+  save=propreSauvegarde(loadSave());
+  if(typeof renderHome!=='function')return;
+  const ecran=document.querySelector('.screen.active');
+  if(!ecran||ecran.id==='home'){renderHome();cadrerCarte(false);}
+  else if(ecran.id==='lvscreen')openWorld(curWorld);
+}
 /* Audit « données reçues » (15/10/2026) : la sauvegarde relue de l'appareil n'est pas un objet de
    confiance. Les comptes (fruits, pièces) redeviennent des nombres avant d'entrer dans la page :
    un texte à leur place s'écrivait tel quel dans le HTML de l'accueil (gotF, gf). Depuis le
@@ -709,6 +747,8 @@ save=propreSauvegarde(save);   /* aussi le repli mémoire, et toute sauvegarde a
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('storage',ev=>{
   /* l'atelier du professeur ne doit jamais voir la vraie progression */
   if(window.ATELIER_RIDEAU)return;
+  /* l'élève à code ne vit pas dans soley-save-v5 (étape 2 du suivi) */
+  if(sousCode())return;
   if(typeof localStorage==='undefined'||(ev.storageArea&&ev.storageArea!==localStorage))return;
   if(ev.key===null||(ev.key===CLE_SAVE&&ev.newValue===null)){
     /* sauvegarde effacée ailleurs : on oublie aussi */
@@ -737,8 +777,10 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
    (jamais 100 %) ET ses niveaux-découverte (champ dec — chantier « Comprendre »,
    lot 1) : ils comptent aussi dans le seuil, et ils sont conçus triviaux.
    Mode classe : soley.html?classe — tout est ouvert ; une victoire jouée en classe
-   s'enregistre sur l'appareil comme ailleurs (constat Codex 18/12, à trancher). */
-const modeClasse=(()=>{try{return typeof location!=='undefined'&&new URLSearchParams(location.search).has('classe');}catch(e){return false;}})();
+   s'enregistre sur l'appareil comme ailleurs (constat Codex 18/12, à trancher).
+   Ignoré sous un code (étape 2 du suivi) : l'élève suit son vrai parcours. */
+const modeClasse=(()=>{if(sousCode())return false;
+  try{return typeof location!=='undefined'&&new URLSearchParams(location.search).has('classe');}catch(e){return false;}})();
 const idxMonde=wid=>LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
 /* NIVEAUX DÉFIS (17/12/2026, décision de Gwenael après l'audit) : un niveau `defi`
    reste dans son monde et garde sa clé de sauvegarde, mais il SORT du seuil de
@@ -910,6 +952,7 @@ function startCelebration(sim){
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
   persist();
+  suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
   const bd=document.getElementById('board');
   const pause=.4,drawStart=.1,SPEED=620;
   const NODE={b:.16,s2:.22,s3:.25,x2:.20,x3:.22,m:.26};
@@ -1020,7 +1063,7 @@ function startCelebration(sim){
     const idCours=L.dec||L.cours
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
-    if(coursANouveau){save.cours[idCours]=true;persist();}
+    if(coursANouveau){save.cours[idCours]=true;persist();suiviNoter('cours',idCours);}
     const isLastOfWorld=niveauSuivant(cur)===null;
     const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');

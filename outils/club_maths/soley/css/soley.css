@@ -674,3 +674,82 @@ body.immersive.horsjeu #fsquit{display:block;}
 .mg-main svg,.mg-piece svg{width:100%;height:100%;display:block;}
 .mg-piece{filter:drop-shadow(0 7px 16px #000a);}
 .mg-case{box-sizing:border-box;border:3px dashed var(--gold);border-radius:9px;background:#ffc94d2e;}
+
+/* ===== LE SUIVI DE CLASSE (étape 2, 18/12/2026 — soley/js/suivi.js, SOLEY.md §7) =====
+   Le visiteur ne voit AUCUN changement : l'élève entre toujours par son espace sur le serveur,
+   jamais par le site (décision de Gwenaël, 18/12/2026 : pas de bouton « Je suis élève »). */
+/* L'élève à code (<html class="suivi-eleve">, posé dès le <head> par soley/js/entree.js) :
+   pas de pied du tout (ni crédits, ni logo, ni « D'où vient Solèy ? », ni « Animations ») —
+   aucun lien ne le ramène sur le site (AGENTS.md, « Applis suivies — modèle commun »). */
+html.suivi-eleve #home > footer.site-footer{display:none;}
+/* Pendant l'échange du billet, on ne sait pas encore QUI entre : la carte attend. */
+html.suivi-attente #wlist{visibility:hidden;}
+/* EXCEPTION ÉCRITE AU MODÈLE COMMUN (« version B », choisie par Gwenaël le 18/12/2026) : Solèy n'a
+   pas de cadre blanc. La ligne « ● Suivi · Léa · 405 · Se déconnecter » est le MÊME élément
+   #suivi-repere que dans les autres applis, mais c'est la SECONDE LIGNE de la pastille collante
+   des compteurs (fond #1a1438), en couleurs claires, sous un trait fin #ffffff22 ; la flèche
+   ronde vers Mon espace est à gauche de la pastille. Gardé par tests/en-tete-commun.test.mjs. */
+html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px);}
+#hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:3px 0 0;padding:5px 0 0;border:0;border-top:1px solid #ffffff22;
+  border-radius:0;background:none;color:#d9cff5;font-weight:500;font-size:.86rem;line-height:1.35;text-align:center;white-space:normal;}
+#hometot .suivi-repere[hidden]{display:none;}
+/* les compteurs sont des « span » en flex : pas ceux de la ligne */
+#hometot .suivi-repere span{display:inline;}
+#hometot .suivi-repere .puce{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#5fe3a1;vertical-align:1px;}
+#hometot .suivi-repere .morceau,#hometot .suivi-repere .sortie-bloc,#hometot .suivi-repere .repere-lien{white-space:nowrap;}
+#hometot .suivi-repere .repere-prenom{font-weight:700;color:#fff;}
+#hometot .suivi-repere .sortie{position:relative;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+/* la zone de toucher de « Se déconnecter » : 44 px de haut, surtout AU-DESSUS du mot (les compteurs) */
+#hometot .suivi-repere .sortie::after{content:"";position:absolute;left:-8px;right:-8px;top:-22px;height:44px;}
+#hometot .suivi-repere .sortie:hover,#hometot .suivi-repere .sortie:focus-visible{color:#fff;}
+#hometot .suivi-repere .repere-lien a{color:inherit;text-underline-offset:2px;}
+#hometot .suivi-repere.hors-ligne{color:#ffd2a1;}
+#hometot .suivi-repere.hors-ligne .puce{background:#ff9d3c;}
+#hometot .suivi-repere.detache{color:#c4bdd8;}
+#hometot .suivi-repere.detache .puce{display:none;}
+@media(max-width:620px){#hometot .suivi-repere{font-size:.8rem;}}
+#lien-retour{display:none;}
+html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  width:44px;height:44px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:50%;
+  background:#1a1438;border:1.5px solid #ffc94d55;color:#ffe3c2;box-shadow:0 6px 18px #0007;}
+#lien-retour svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}
+#lien-retour:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+/* L'écran de jeu, où la place manque : la pastille « ● Léa » au bout du compteur de fruits.
+   La barre reste sur UNE ligne en portrait (le nom du niveau se resserre) ; le plateau n'est
+   jamais réduit. Un prénom long se coupe par « … ». */
+.suivi-pastille{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:7.5em;padding:3px 9px;
+  border-radius:999px;background:#1a1438;border:1.5px solid #ffc94d55;color:#fff;font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap;}
+.suivi-pastille .nom{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.suivi-pastille i{width:8px;height:8px;border-radius:50%;background:#5fe3a1;flex:0 0 auto;}
+.suivi-pastille.hors-ligne i{background:#ff9d3c;}
+.suivi-pastille.detache{color:#c4bdd8;}
+.suivi-pastille.detache i{background:#8a83a3;}
+/* La question de l'import, une seule fois par code : « Ce téléphone a déjà N niveaux réussis.
+   Sont-ils à toi ? » — une petite fenêtre du jeu, comme « D'où vient Solèy ? ». */
+#suivi-import{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:#10182eb8;}
+#suivi-import .carte{max-width:380px;width:100%;box-sizing:border-box;padding:20px 18px 16px;border-radius:18px;
+  background:#1c2848;border:2px solid #ffc94d55;box-shadow:0 16px 60px #00000088;text-align:center;}
+#suivi-import .question{margin:0 0 16px;font-size:16px;line-height:1.5;color:#ffeeda;}
+#suivi-import .question b{color:var(--gold);}
+#suivi-import .boutons{display:flex;flex-direction:column;gap:8px;}
+#suivi-import button{min-height:44px;border-radius:11px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;}
+#suivi-import .oui{border:none;background:var(--gold);color:#4a2b10;}
+#suivi-import .non{border:1.5px solid #ffc94d77;background:transparent;color:#ffe3c2;}
+/* L'enveloppe des fruits et de la pastille (suivi.js) : sans boîte à elle, sauf en portrait. */
+.suivi-fruits{display:contents;}
+/* téléphone debout : la pastille se fait petite et passe SOUS les fruits (la barre reste
+   sur une ligne, le titre garde sa largeur) */
+@media (orientation:portrait){
+  #topbar .suivi-fruits{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:0;}
+  .suivi-pastille{gap:4px;max-width:5.5em;padding:1px 7px;font-size:11.5px;}
+}
+/* téléphone couché : la pastille rejoint le titre et les fruits sur la première ligne (le titre
+   se resserre) ; un saut de ligne de 5 px (l'écart d'avant) garde les quatre boutons ensemble
+   sur la seconde : la barre ne prend pas une ligne de plus */
+@media (orientation:landscape) and (max-height:520px){
+  #topbar .suivi-pastille{order:-1;max-width:5.2em;padding:2px 7px;font-size:11.5px;}
+  html.suivi-eleve #topbar,html.suivi-eleve body.immersive #topbar{row-gap:0;}
+  html.suivi-eleve #topbar .name,html.suivi-eleve body.immersive #topbar .name{flex-basis:0;}
+  html.suivi-eleve #topbar::after{content:"";order:-1;flex:0 0 100%;height:5px;}
+}

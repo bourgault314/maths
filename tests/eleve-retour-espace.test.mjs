@@ -85,6 +85,7 @@ const JAMAIS = [
   "outils/calcul_mental/defi_calcul_modules.html",
   "outils/calcul_mental/coffres_magiques_solo.html",
   "outils/calcul_mental/flash_anzan.html",
+  "outils/club_maths/soley.html",
   "outils/splat_univers.html",
   "outils/splat.html",
   "outils/equasplat.html",
@@ -119,7 +120,7 @@ test("toute page qui porte la mention de navigation porte aussi le renvoi (une n
 test("aucune appli suivie, aucun jeu suivi, aucun film ne charge le renvoi", () => {
   for (const chemin of JAMAIS) assert.ok(!charge(pageDe(chemin)), `${chemin} renverrait l'élève hors de son travail`);
   for (const p of pages) {
-    if (/splat-suivi\.js|coffres-suivi\.js|flash_anzan_suivi\.js|defi_tables_core\.js|defi_calcul_mon_parcours\.js/.test(p.html)) {
+    if (/splat-suivi\.js|coffres-suivi\.js|soley\/js\/suivi\.js|flash_anzan_suivi\.js|defi_tables_core\.js|defi_calcul_mon_parcours\.js/.test(p.html)) {
       assert.ok(!charge(p.html), `${p.chemin} est suivie et charge le renvoi`);
     }
   }

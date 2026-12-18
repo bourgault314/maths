@@ -1284,6 +1284,7 @@ function renderHome(){
   const totE=LV.reduce((a,l,i)=>a+etoiles(i),0);
   document.getElementById('hometot').innerHTML=
     `<span>✔ ${nd}/${LV.length} niveaux</span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} petits soleils</span><span>${fruitMini('letchi')} ${gotF}/${totF} fruits péi</span>`;
+  if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
   const enCours=mondeEnCours();
@@ -1476,6 +1477,7 @@ function openLevel(i){
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
+  suiviNoter('ouverture',lvId(i));
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -1806,6 +1808,7 @@ document.getElementById('resetbtn').addEventListener('click',()=>{
   document.getElementById('winov').classList.remove('show');redraw();});
 document.getElementById('hintbtn').addEventListener('click',()=>{
   const L=LV[cur];
+  suiviNoter('pouce',lvId(cur));
   let html=L.hint?`<div id="hinttext">${texteMath(L.hint)}</div>`:'';
   const lines=CALC[L.name]||[];
   if(lines.length){
@@ -2077,3 +2080,8 @@ function niveauDuLien(){
   if(cible.i!==undefined){curWorld=LV[cible.i].w;openLevel(cible.i);}
   else montrerCours(cible.cours,false);
 })();
+
+/* ===== Le suivi de classe (étape 2, 18/12/2026) =====
+   L'élève venu de son espace : le client du suivi part une fois la carte dessinée (échange du
+   billet, lecture du serveur, garde « C'est toujours toi ? »). Sans code, rien ne part. */
+if(SUIVI)SUIVI.lancer();

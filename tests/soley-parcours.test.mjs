@@ -640,8 +640,14 @@ test("les motifs PHP acceptent tous les identifiants et refusent le reste (preg_
   assert.equal(execFileSync("php", ["-r", code, JSON.stringify(motifs), JSON.stringify(bons), JSON.stringify(mauvais)], { encoding: "utf8" }), "ok");
 });
 
-test("aucune page ne charge encore le moteur (étape 1 : invisible)", () => {
-  for (const page of ["outils/club_maths/soley.html", "outils/club_maths/soley-atelier.html", "outils/club_maths/soley-atelier-eleve.html"]) {
-    assert.ok(!lire(page).includes("parcours.js"), page);
+// Étape 2 (« le jeu sous un code d'élève », 18/12/2026) : le jeu charge le moteur, AVANT ses
+// modules (engine.js y prend la sauvegarde de l'élève à code) ; les ateliers jamais.
+test("le jeu charge le moteur avant ses modules ; les ateliers ne le chargent jamais", () => {
+  const jeu = lire("outils/club_maths/soley.html");
+  const moteur = jeu.indexOf('<script src="soley/js/parcours.js?v=');
+  assert.ok(moteur > 0, "soley.html charge le moteur, avec sa version");
+  assert.ok(moteur < jeu.indexOf('<script src="soley/js/engine.js'), "avant engine.js");
+  for (const page of ["outils/club_maths/soley-atelier.html", "outils/club_maths/soley-atelier-eleve.html"]) {
+    assert.ok(!/parcours\.js|suivi\.js|entree\.js|code-en-cases/.test(lire(page)), page);
   }
 });

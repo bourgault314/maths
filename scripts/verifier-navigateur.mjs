@@ -348,6 +348,11 @@ export const RECETTES = [
   { fichier: "tests/soley/test_soley.py", appli: "soley", python: true, garde: SOLEY },
   { fichier: "tests/soley/test_atelier.py", appli: "soley", python: true, garde: SOLEY },
   { fichier: "tests/soley/test_atelier_eleve.py", appli: "soley", python: true, garde: SOLEY },
+  // Solèy sous un code d'élève (étape 2, 18/12/2026) : le visiteur inchangé (aucun appel, le bouton « Je suis
+  // élève »), la question d'import (« Non » laisse soley-save-v5 à l'octet), la victoire, le cours et l'ouverture
+  // envoyés à un faux serveur du suivi, « ?classe » ignoré, la pastille « ● Léa » sans casser la barre du jeu.
+  { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
+    garde: [...SOLEY, "assets/js/code-en-cases"] },
 
   // Déjà dans « node --test », mais leurs cas au navigateur y sont sautés sans Playwright.
   { fichier: "tests/automatismes-interface.test.mjs", appli: "automatismes", nodeTest: true, besoin: ["playwright"], garde: ["automatismes/"] },
@@ -358,7 +363,8 @@ export const RECETTES = [
     garde: ["outils/calcul_mental/defi_tables.html", "outils/calcul_mental/defi_calcul", "outils/calcul_mental/flash_anzan.html"] },
   { fichier: "tests/en-tete-commun.test.mjs", appli: "suivi", nodeTest: true, besoin: ["playwright"],
     garde: ["outils/calcul_mental/defi_tables", "outils/calcul_mental/defi_calcul", "outils/calcul_mental/flash_anzan",
-      "outils/calcul_mental/coffres_magiques_solo.html", "outils/splat_univers.html", "assets/js/en-tete-commun", "assets/css/en-tete-commun"] },
+      "outils/calcul_mental/coffres_magiques_solo.html", "outils/splat_univers.html", "assets/js/en-tete-commun", "assets/css/en-tete-commun",
+      ...SOLEY] },
 ];
 
 /* Fichiers de tests/ qui ne sont pas des recettes à jouer, chacun avec sa raison. */

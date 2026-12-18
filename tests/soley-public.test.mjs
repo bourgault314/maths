@@ -46,9 +46,12 @@ function createGameContext() {
 }
 
 test("la coquille charge les modules découpés, dans l'ordre, sans script incorporé", () => {
-  assert.match(html, /<link rel="stylesheet" href="soley\/css\/soley\.css">/);
-  const ordre = [...html.matchAll(/<script src="soley\/js\/(\w+)\.js"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(ordre, ["levels", "engine", "render", "ui"]);
+  // Depuis l'étape 2 du suivi (18/12/2026) : l'entrée de l'élève (premier script du <head>),
+  // puis le moteur du parcours et l'habillage du suivi AVANT les quatre modules ; un ?v= sur
+  // les fichiers modifiés.
+  assert.match(html, /<link rel="stylesheet" href="soley\/css\/soley\.css(\?v=[\w-]+)?">/);
+  const ordre = [...html.matchAll(/<script src="soley\/js\/(\w+)\.js(?:\?v=[\w-]+)?"><\/script>/g)].map(m => m[1]);
+  assert.deepEqual(ordre, ["entree", "parcours", "suivi", "levels", "engine", "render", "ui"]);
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /<style>/);
   for (const [nom, texte] of Object.entries(js)) {

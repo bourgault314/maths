@@ -248,4 +248,13 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
   assert.equal(memoire.get("soley-save-v5"), "{\"done\":{}}");
   s.setItem("soley-mes-niveaux", "{}");
   assert.equal(memoire.get("soley-mes-niveaux"), "{}");
+  // Étape 2 du suivi (18/12/2026) : les clés du suivi de l'élève, fermées en écriture aussi.
+  for (const cle of ["mathsgo-soley-parcours:0123456789abcdef", "mathsgo-soley-sync:0123456789abcdef", "mathsgo-soley-sel",
+    "mathsgo-soley-reglages", "mathsgo-suivi-code", "mathsgo-suivi-identite", "mathsgo-suivi-dernier-geste"]) {
+    memoire.set(cle, "avant");
+    assert.throws(() => s.setItem(cle, "x"), cle);
+    s.removeItem(cle);
+    assert.equal(memoire.get(cle), "avant", cle);
+    assert.equal(s.getItem(cle), "avant", `${cle} : la lecture passe`);
+  }
 });

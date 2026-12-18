@@ -30,20 +30,26 @@
          son propre repli « memStore » : la victoire reste en mémoire, jetable ;
        · ignore removeItem sur cette clé.
      Les niveaux de l'élève vivent dans leur propre clé : « soley-mes-niveaux ».
+     Étape 2 du suivi de classe (18/12/2026) : le rideau ferme aussi en ÉCRITURE
+     (setItem lève, removeItem ne fait rien) les clés du suivi de Solèy
+     (mathsgo-soley-*) et les clés communes de l'élève (mathsgo-suivi-code,
+     -identite, -dernier-geste). L'atelier des élèves ne charge jamais le suivi.
      ========================================================================== -->
 <script>
 (function(){
   "use strict";
   var CLE = "soley-save-v5";
+  var SUIVI = /^mathsgo-soley-|^mathsgo-suivi-(code|identite|dernier-geste)$/;
+  var ferme = function(cle){ cle = String(cle); return cle === CLE || SUIVI.test(cle); };
   if (typeof Storage === "undefined" || !Storage.prototype) return;
   var ecrire = Storage.prototype.setItem;
   var effacer = Storage.prototype.removeItem;
   Storage.prototype.setItem = function(cle, valeur){
-    if (String(cle) === CLE) throw new Error("L'atelier des élèves n'écrit pas la sauvegarde du jeu.");
+    if (ferme(cle)) throw new Error("L'atelier des élèves n'écrit ni la sauvegarde du jeu ni le suivi de l'élève.");
     return ecrire.call(this, cle, valeur);
   };
   Storage.prototype.removeItem = function(cle){
-    if (String(cle) === CLE) return;
+    if (ferme(cle)) return;
     return effacer.call(this, cle);
   };
   window.ATELIER_ELEVE_RIDEAU = CLE;

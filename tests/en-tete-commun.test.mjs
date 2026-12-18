@@ -5,6 +5,11 @@
 // Mesuré au navigateur, dans les cinq applis : la ligne a les mêmes règles partout,
 // elle est sous le titre et dans le cadre, son « Se déconnecter » est le vrai bouton,
 // et le cadre tient entier dans l'écran de l'ordinateur. Sans code, rien ne change.
+// UNE EXCEPTION ÉCRITE (AGENTS.md ; « version B », choisie par Gwenaël le 18/12/2026) :
+// Solèy, qui n'a pas de cadre blanc. Le MÊME élément #suivi-repere, les mêmes morceaux et
+// le même bouton, mais en seconde ligne de la pastille sombre des compteurs (#hometot), en
+// couleurs claires ; la flèche ronde à gauche de la pastille. Ses valeurs sont gardées par
+// les tests « Solèy » plus bas, pas par ceux des cinq applis à cadre blanc.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -56,7 +61,11 @@ const APPLIS = {
   "Défi calcul": {page: "/outils/calcul_mental/defi_calcul_modules.html", cadre: ".shell > .panel", titre: ".topbar .ec-nom"},
   "SPLAT! carte": {page: "/outils/splat_univers.html", cadre: ".hero", titre: ".hero h1"}
 };
-const APPLIS_SUIVIES = ["defi-tables", "coffres", "flash-anzan", "splat", "defi-calcul"];
+const APPLIS_SUIVIES = ["defi-tables", "coffres", "flash-anzan", "splat", "defi-calcul", "soley"];
+// L'exception écrite au modèle commun : fond sombre, pas de cadre blanc.
+const EXCEPTIONS = {
+  "Solèy": {page: "/outils/club_maths/soley.html", cadre: "#hometot", titre: "#hometot > span"}
+};
 
 // Un faux serveur de suivi : Rania, 405. « horsligne » : les envois échouent (503) ;
 // « detache » : le code ne vaut plus rien (404).
@@ -93,7 +102,7 @@ async function ouvrir(nav, nom, {largeur = 1366, hauteur = 650, telephone = fals
   const page = await ctx.newPage();
   const erreurs = [];
   page.on("pageerror", e => erreurs.push(String(e)));
-  await page.goto(base + APPLIS[nom].page, {waitUntil: "networkidle"});
+  await page.goto(base + (APPLIS[nom] || EXCEPTIONS[nom]).page, {waitUntil: "networkidle"});
   await page.waitForTimeout(900);
   /* Une page lente à se monter (ordinateur chargé, plusieurs vérifications en même temps,
      Défi calcul qui grossit à chaque lot) n'a pas toujours posé la ligne au bout de 900 ms :
@@ -430,6 +439,146 @@ test("le titre de l'écran d'abord, la ligne dessous : Défi tables (Mon parcour
       assert.deepEqual(o.erreurs, [], `Défi calcul (${taille}) : aucune erreur`);
       await o.ctx.close();
     }
+  } finally {
+    await nav.close();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Solèy : l'exception écrite (fond sombre, « version B », 18/12/2026)
+// ---------------------------------------------------------------------------
+// Ce que la page montre de la ligne de Solèy, de la pastille et de la flèche.
+const MESURER_SOLEY = () => {
+  const boite = e => { if (!e) return null; const r = e.getBoundingClientRect(); return {haut: r.top, bas: r.bottom, gauche: r.left, droite: r.right, l: r.width, h: r.height}; };
+  const ligne = document.getElementById("suivi-repere");
+  const pastille = document.getElementById("hometot");
+  const fleche = document.getElementById("lien-retour");
+  const style = e => e ? getComputedStyle(e) : null;
+  const sortie = ligne && ligne.querySelector(".sortie");
+  const puce = ligne && ligne.querySelector(".puce");
+  const prenom = ligne && ligne.querySelector(".repere-prenom");
+  const compteurs = [...pastille.children].filter(e => e.tagName === "SPAN");
+  return {
+    visible: Boolean(ligne && !ligne.hidden && ligne.getClientRects().length),
+    dansLaPastille: Boolean(ligne && ligne.parentNode === pastille),
+    texte: ligne ? ligne.textContent.replace(/\s+/g, " ").trim() : "",
+    ligne: boite(ligne), pastille: boite(pastille), fleche: boite(fleche), sortie: boite(sortie),
+    compteursBas: Math.max(...compteurs.map(e => e.getBoundingClientRect().bottom)),
+    cible: sortie ? parseFloat(getComputedStyle(sortie, "::after").height) : 0,
+    couleur: style(ligne)?.color, fond: style(ligne)?.backgroundColor, graisse: style(ligne)?.fontWeight, taille: style(ligne)?.fontSize,
+    trait: style(ligne)?.borderTopColor, traitLargeur: style(ligne)?.borderTopWidth,
+    puce: style(puce)?.backgroundColor, puceVue: puce ? getComputedStyle(puce).display !== "none" : false,
+    prenomGraisse: style(prenom)?.fontWeight, prenomCouleur: style(prenom)?.color,
+    souligne: style(sortie)?.textDecorationLine, sortieTag: sortie ? sortie.tagName : "",
+    fondPastille: style(pastille)?.backgroundColor, collee: style(pastille)?.position,
+    flecheVue: Boolean(fleche && !fleche.hidden && fleche.getClientRects().length), flecheHref: fleche ? fleche.href : "",
+    flecheFond: style(fleche)?.backgroundColor, flecheCouleur: style(fleche)?.color, flecheRond: style(fleche)?.borderTopLeftRadius,
+    pied: style(document.querySelector("#home > footer"))?.display,
+    largeurPage: document.documentElement.scrollWidth, vw: innerWidth
+  };
+};
+
+test("Solèy, l'exception écrite : la MÊME ligne, en seconde ligne de la pastille sombre, en couleurs claires ; la flèche ronde à gauche ; pas de pied", {skip: ignorer, timeout: PLAFOND}, async () => {
+  await demarrerServeur();
+  const nav = await navigateur.launch();
+  try {
+    for (const [largeur, hauteur, telephone, taille] of [[1366, 650, false, "13.76px"], [390, 844, true, "12.8px"], [844, 390, true, "13.76px"]]) {
+      const {ctx, page, erreurs} = await ouvrir(nav, "Solèy", {largeur, hauteur, telephone});
+      const m = await page.evaluate(MESURER_SOLEY);
+      const ou = `Solèy (${largeur} × ${hauteur})`;
+      assert.deepEqual(erreurs, [], `${ou} : aucune erreur`);
+      assert.equal(m.visible, true, `${ou} : la ligne est là`);
+      assert.equal(m.dansLaPastille, true, `${ou} : le même élément #suivi-repere, rangé dans la pastille des compteurs`);
+      assert.equal(m.texte, "Suivi · Rania · 405 · Se déconnecter", `${ou} : le texte court, le même que partout`);
+      assert.equal(m.couleur, "rgb(217, 207, 245)", `${ou} : texte clair #d9cff5`);
+      assert.equal(m.fond, "rgba(0, 0, 0, 0)", `${ou} : pas de fond propre (celui de la pastille)`);
+      assert.equal(m.fondPastille, "rgb(26, 20, 56)", `${ou} : la pastille #1a1438`);
+      assert.equal(m.collee, "sticky", `${ou} : la pastille reste collée en haut`);
+      assert.equal(m.graisse, "500", `${ou} : graisse 500`);
+      assert.ok(Math.abs(parseFloat(m.taille) - parseFloat(taille)) < 0.05, `${ou} : taille ${m.taille} (attendu ${taille})`);
+      assert.equal(m.puce, "rgb(95, 227, 161)", `${ou} : puce verte claire #5fe3a1`);
+      assert.equal(m.prenomGraisse, "700", `${ou} : prénom en gras`);
+      assert.equal(m.prenomCouleur, "rgb(255, 255, 255)", `${ou} : prénom blanc`);
+      assert.equal(m.souligne, "underline", `${ou} : « Se déconnecter » souligné`);
+      assert.equal(m.sortieTag, "BUTTON", `${ou} : c'est le vrai bouton`);
+      assert.ok(m.cible >= 44, `${ou} : « Se déconnecter » se touche sur 44 px (${m.cible})`);
+      assert.ok(m.ligne.h < 30, `${ou} : une seule ligne (${m.ligne.h} px)`);
+      assert.equal(m.traitLargeur, "1px", `${ou} : un trait fin au-dessus de la ligne`);
+      assert.equal(m.trait, "rgba(255, 255, 255, 0.133)", `${ou} : trait #ffffff22`);
+      assert.ok(m.ligne.haut >= m.compteursBas - 1, `${ou} : sous les compteurs`);
+      assert.ok(m.ligne.haut >= m.pastille.haut && m.ligne.bas <= m.pastille.bas + 0.5, `${ou} : dans la pastille`);
+      assert.equal(m.flecheVue, true, `${ou} : la flèche est là`);
+      assert.equal(m.flecheHref, "https://suivi.mathsgo.re/?retour=1", `${ou} : la flèche mène à Mon espace (?retour=1)`);
+      assert.ok(Math.abs(m.fleche.l - 44) < 0.5 && Math.abs(m.fleche.h - 44) < 0.5, `${ou} : flèche de 44 px (${m.fleche.l} × ${m.fleche.h})`);
+      assert.equal(m.flecheRond, "50%", `${ou} : flèche ronde`);
+      assert.equal(m.flecheFond, "rgb(26, 20, 56)", `${ou} : flèche sur fond #1a1438`);
+      assert.equal(m.flecheCouleur, "rgb(255, 227, 194)", `${ou} : flèche #ffe3c2`);
+      assert.ok(m.fleche.droite <= m.pastille.gauche, `${ou} : à gauche de la pastille`);
+      assert.ok(m.fleche.gauche >= 0 && m.pastille.droite <= m.vw, `${ou} : la flèche et la pastille dans l'écran`);
+      assert.ok(m.fleche.haut < m.pastille.bas && m.fleche.bas > m.pastille.haut, `${ou} : à la hauteur de la pastille`);
+      assert.equal(m.largeurPage, m.vw, `${ou} : aucun défilement horizontal`);
+      assert.equal(m.pied, "none", `${ou} : pas de pied pour l'élève (ni crédits, ni logo, ni liens)`);
+      // aucun lien visible ne mène au site
+      const liens = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.getClientRects().length).map(a => a.href));
+      assert.ok(liens.every(h => h.startsWith("https://suivi.mathsgo.re/")), `${ou} : aucun lien vers le site (${liens.join(", ")})`);
+      // « Se déconnecter » : le bouton de la ligne fait ce qu'il fait partout.
+      const depart = page.waitForRequest(r => r.url().startsWith("https://suivi.mathsgo.re/?oublier=1"), {timeout: 5000}).catch(() => null);
+      await page.click("#suivi-repere .sortie");
+      assert.ok(await depart, `${ou} : « Se déconnecter » renvoie l'espace vers ?oublier=1`);
+      await ctx.close();
+    }
+  } finally {
+    await nav.close();
+  }
+});
+
+test("Solèy sans code, rien ne change pour le visiteur : pas de bouton « Je suis élève » (l'élève entre par son espace)", {skip: ignorer, timeout: PLAFOND}, async () => {
+  await demarrerServeur();
+  const nav = await navigateur.launch();
+  try {
+    const {ctx, page, erreurs} = await ouvrir(nav, "Solèy", {mode: "visiteur", largeur: 390, hauteur: 844, telephone: true});
+    const m = await page.evaluate(() => ({
+      ligne: (() => { const l = document.getElementById("suivi-repere"); return Boolean(l && !l.hidden && l.getClientRects().length); })(),
+      eleve: document.documentElement.classList.contains("suivi-eleve"),
+      fleche: document.getElementById("lien-retour").getClientRects().length > 0,
+      pied: document.querySelector("#home > footer").getClientRects().length > 0,
+      versSuivi: [...document.querySelectorAll("#home > footer a")].filter(a => /suivi\.mathsgo\.re/.test(a.href)).length,
+      eleveTexte: /Je suis élève/.test(document.body.textContent),
+      cles: Object.keys(localStorage).sort(), onglet: Object.keys(sessionStorage).sort()}));
+    assert.deepEqual(erreurs, [], "aucune erreur");
+    assert.equal(m.ligne, false, "pas de ligne de suivi");
+    assert.equal(m.eleve, false, "pas de classe suivi-eleve");
+    assert.equal(m.fleche, false, "pas de flèche");
+    assert.equal(m.pied, true, "le pied du visiteur est là");
+    assert.equal(m.versSuivi, 0, "aucun lien vers le suivi dans le pied");
+    assert.equal(m.eleveTexte, false, "pas de bouton « Je suis élève »");
+    assert.ok(m.cles.every(c => !/^mathsgo-soley-/.test(c)), `rien du suivi sur l'appareil (${m.cles})`);
+    assert.ok(m.onglet.every(c => !/^mathsgo-suivi-/.test(c)), `rien du suivi dans l'onglet (${m.onglet})`);
+    await ctx.close();
+  } finally {
+    await nav.close();
+  }
+});
+
+test("Solèy, les états de la ligne : hors ligne, code qui ne vaut plus rien — « Se déconnecter » toujours là ; la pastille du jeu suit", {skip: ignorer, timeout: PLAFOND}, async () => {
+  await demarrerServeur();
+  const nav = await navigateur.launch();
+  try {
+    const h = await ouvrir(nav, "Solèy", {mode: "horsligne"});
+    await h.page.waitForTimeout(800);
+    const mh = await h.page.evaluate(MESURER_SOLEY);
+    assert.equal(mh.texte, "Suivi · travail gardé ici, pas encore envoyé · Se déconnecter", "hors ligne");
+    assert.equal(mh.puce, "rgb(255, 157, 60)", "puce orange");
+    await h.ctx.close();
+    const d = await ouvrir(nav, "Solèy", {mode: "detache"});
+    await d.page.waitForTimeout(800);
+    const md = await d.page.evaluate(MESURER_SOLEY);
+    assert.equal(md.texte, "Ton code ne marche plus · demande le nouveau à ton professeur · Se déconnecter", "code détaché");
+    assert.equal(md.puceVue, false, "pas de puce");
+    await d.page.evaluate(() => SOLEY.openLevel(0));
+    const pastille = await d.page.evaluate(() => { const p = document.querySelector("#topbar .suivi-pastille"); return p ? p.className : null; });
+    assert.equal(pastille, "suivi-pastille detache", "la pastille de l'écran de jeu le dit aussi");
+    await d.ctx.close();
   } finally {
     await nav.close();
   }

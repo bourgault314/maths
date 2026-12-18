@@ -162,7 +162,9 @@ visiteur ni pour l'élève connecté par code.
   pour le visiteur leur pied entier : crédits et « mathsgo.re · CC BY-NC-SA 4.0
   — libre d'être imprimé, partagé et adapté ». Solèy garde sa ligne de crédits
   et son bouton « D'où vient Solèy ? », sans les liens du site. L'élève à code
-  n'a rien en bas, crédits compris.
+  n'a rien en bas, crédits compris. Aucun bouton « Je suis élève » dans le
+  pied du visiteur : l'élève entre toujours par son espace sur le serveur,
+  jamais par le site (décision de Gwenaël, 18/12/2026).
 - Les fiches du Moulin de Pythagore (`moulin_pythagore_fiches.html`) sont une
   page du site (une liste de PDF), pas une appli : elles gardent leur pied.
 - Flash Anzan : rien du tout, pas même le logo.
@@ -222,6 +224,22 @@ Défi tables est la référence.
   dans Coffres magiques). Pas de logo en haut. La vue du professeur dans Défi
   tables (« Ma classe : le parcours de Léa », lecture seule) garde sa barre
   fine au-dessus du cadre.
+- EXCEPTION ÉCRITE : SOLÈY (« version B », choisie par Gwenaël le 18/12/2026).
+  Solèy n'a pas de cadre blanc : son accueil est un ciel sombre. La ligne
+  « ● Suivi · Léa · 405 · Se déconnecter » y est la SECONDE ligne de la
+  pastille des compteurs (`#hometot`), sous un trait fin `#ffffff22` : puce
+  `#5fe3a1`, prénom blanc gras, le reste `#d9cff5`, « Se déconnecter »
+  souligné (zone de toucher de 44 px), .86rem (.8rem au téléphone). La
+  flèche ronde de 44 px est à GAUCHE de la pastille (fond `#1a1438`, bordure
+  `#ffc94d55`, flèche `#ffe3c2`), vers `https://suivi.mathsgo.re/?retour=1`.
+  C'est le MÊME élément `#suivi-repere` (mêmes morceaux, même bouton, même
+  garde) ; seuls la place et les couleurs changent. Pas de titre ni de plein
+  écran à ajouter : la pastille en tient lieu. Dans l'écran de jeu, la
+  pastille « ● Léa » se range dans `#topbar` sans faire passer la barre sur
+  une ligne de plus ni réduire le plateau. Gardé par les tests « Solèy » de
+  `tests/en-tete-commun.test.mjs` (ses valeurs à lui, pas celles des cinq
+  applis à cadre blanc) et par `tests/soley-suivi-ecrans.cjs`. Détails du
+  branchement : SOLEY.md §7.
 - Écrans de jeu où la place manque (la séance d'Anzan, les étapes de SPLAT!, le
   mémo et le jeu de Coffres magiques) : la pastille « ● prénom » (avec le plein
   écran) suffit. On ne déplace pas une mise en page de jeu pour y loger la
