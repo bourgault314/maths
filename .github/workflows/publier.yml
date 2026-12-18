@@ -35,18 +35,22 @@
 # 09:40 à 14:20 UTC). Trois règles :
 #   1. jamais un commit non vérifié : seul un commit dont le DERNIER passage
 #      complet de « Vérifications » sur main (push ou « Run workflow ») est
-#      vert peut sortir (étape « Choisir le commit à publier ») ;
+#      vert peut sortir. C'est vérifié au choix du commit, puis de nouveau
+#      juste avant la mise en ligne. Un passage en cours (relance) ou deux
+#      verdicts contraires = pas vert ;
 #   2. le plus récent d'entre eux, quel que soit le passage qui a déclenché
 #      cette publication : un passage lent qui finit après un plus récent
 #      publie donc le plus récent, pas le sien ;
-#   3. jamais en arrière : la branche « site-en-ligne » désigne le commit en
-#      ligne. Juste avant de publier, elle avance jusqu'au commit choisi, et
-#      GitHub refuse de la faire reculer (mise à jour « fast-forward » seule).
-#      Refus = rien n'est publié. Cela vaut aussi pour une publication
-#      ancienne relancée à la main depuis l'onglet Actions.
+#   3. jamais en arrière : la branche « site-en-ligne » désigne le dernier
+#      commit autorisé en ligne. Juste avant de publier, elle avance jusqu'au
+#      commit construit ; GitHub refuse de la faire reculer (mise à jour
+#      « fast-forward » seule). Refus = rien n'est publié. Cela vaut aussi
+#      pour une ancienne publication relancée à la main depuis l'onglet
+#      Actions. Ne pas supprimer cette branche.
 # Le site porte aussi version-publiee.txt (le commit en ligne), pour le lire
-# d'un coup d'œil : https://mathsgo.re/version-publiee.txt.
-
+# d'un coup d'œil : https://mathsgo.re/version-publiee.txt. (Les métadonnées
+# de GitHub Pages, elles, notent la tête de main au moment de la publication,
+# pas forcément le commit publié.)
 #
 # Ce workflow ne prend effet que lorsque le réglage GitHub Pages du dépôt
 # est positionné sur « GitHub Actions » (au lieu de « Deploy from a
@@ -106,67 +110,68 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DEPOT: ${{ github.repository }}
           SERVEUR: ${{ github.server_url }}
-          PASSAGE: ${{ github.event.workflow_run.id }}
+          DECLENCHEUR: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           non() { echo "publier=false" >> "$GITHUB_OUTPUT"; echo "-> $1"; exit 0; }
           # Hors du dossier de travail, que la récupération du dépôt videra.
           cd "${RUNNER_TEMP:-$PWD}"
+          # Le verdict de « Vérifications » pour un commit (même texte dans les
+          # deux jobs, tenu par un test). Seuls comptent les passages complets sur
+          # main : arrivée sur main ou « Run workflow ». « vert » = son DERNIER
+          # verdict est vert. Un passage en cours (une relance, par exemple) ou
+          # deux verdicts contraires à la même seconde : pas vert, par prudence.
+          verdict() {
+            gh api "repos/$DEPOT/actions/workflows/verifications.yml/runs?head_sha=$1&per_page=100" \
+              --jq '.workflow_runs[]
+                    | select(.head_branch == "main" and (.event == "push" or .event == "workflow_dispatch")
+                             and .head_repository.full_name == "'"$DEPOT"'")
+                    | [.status, (.conclusion // "-"), .updated_at] | @tsv' > passages.tsv || return 1
+            awk -F'\t' '
+              $1 != "completed" { encours = 1; next }
+              $3 > dernier { dernier = $3; issue = $2; ambigu = 0; next }
+              $3 == dernier && $2 != issue { ambigu = 1 }
+              END {
+                if (encours) print "en-cours"
+                else if (dernier == "") print "aucun"
+                else if (ambigu) print "ambigu"
+                else if (issue == "success") print "vert"
+                else print "rouge"
+              }' passages.tsv
+          }
+
+          # Ce qui est en ligne (branche site-en-ligne). Rien de plus ancien ne
+          # sera choisi : la recherche s'arrête à ce commit.
+          enligne=$(gh api "repos/$DEPOT/git/ref/heads/site-en-ligne" --jq '.object.sha' 2>/dev/null || true)
+          [[ "$enligne" =~ ^[0-9a-f]{40}$ ]] || enligne=""
+          echo "En ligne : ${enligne:-inconnu}"
 
           # Les états successifs de main, du plus récent au plus ancien.
           rm -rf historique
           git init -q historique
-          git -C historique fetch -q --filter=tree:0 --depth=300 "$SERVEUR/$DEPOT" main
+          git -C historique fetch -q --filter=tree:0 --depth=50 "$SERVEUR/$DEPOT" main
           git -C historique rev-list --first-parent FETCH_HEAD > historique.txt
           echo "main est à $(head -n1 historique.txt)"
 
-          # Les passages complets de « Vérifications » sur main : trois pages de
-          # la liste de GitHub, plus le passage qui vient de finir, relu
-          # directement (la liste peut avoir un temps de retard).
-          filtre='select(.status == "completed" and .head_branch == "main"
-                         and (.event == "push" or .event == "workflow_dispatch")
-                         and .head_repository.full_name == "'"$DEPOT"'")
-                  | [.id, .head_sha, .updated_at, .conclusion] | @tsv'
-          : > passages.tsv
-          for page in 1 2 3; do
-            gh api "repos/$DEPOT/actions/workflows/verifications.yml/runs?branch=main&status=completed&per_page=100&page=$page" \
-              --jq ".workflow_runs[] | $filtre" > page.tsv
-            cat page.tsv >> passages.tsv
-            [ -s page.tsv ] || break
-          done
-          gh api "repos/$DEPOT/actions/runs/$PASSAGE" --jq "$filtre" >> passages.tsv
-          # Un commit est vert si son DERNIER verdict l'est : pour chaque passage,
-          # sa dernière tentative (updated_at) ; pour chaque commit, son dernier
-          # passage. Un vert suivi d'un rouge (relance, « Run workflow ») = rouge.
-          sort -t $'\t' -k3,3r passages.tsv \
-            | awk -F'\t' '!passage[$1]++' \
-            | awk -F'\t' '!commit[$2]++ && $4 == "success" { print $2 }' > verts.txt
-          echo "Passages lus : $(sort -u passages.tsv | wc -l) ; commits verts : $(wc -l < verts.txt)"
-
           cible=""
-          rang=0
-          while read -r sha; do
-            rang=$((rang + 1))
-            if grep -qx "$sha" verts.txt; then cible=$sha; break; fi
-          done < historique.txt
-          [ -n "$cible" ] || non "aucun commit vert parmi les 300 derniers états de main : rien n'est publié."
-          if [ "$rang" -gt 1 ]; then
-            echo "Les $((rang - 1)) état(s) plus récent(s) de main ne sont pas (encore) verts : ils sortiront avec leur propre passage."
-          fi
-
-          # Déjà plus récent en ligne ? Inutile de construire : on s'arrête là.
-          # (Le vrai garde-fou est à la publication : la branche ne recule pas.)
-          if enligne=$(gh api "repos/$DEPOT/git/ref/heads/site-en-ligne" --jq '.object.sha' 2>/dev/null); then
-            echo "En ligne : $enligne"
-            rang_enligne=$(grep -nx "$enligne" historique.txt | cut -d: -f1 || true)
-            if [ -n "$rang_enligne" ] && [ "$rang_enligne" -lt "$rang" ]; then
-              non "le site est déjà à $enligne, plus récent que $cible : on ne revient pas en arrière."
-            fi
-          fi
+          while read -r sha <&3; do
+            [ "$sha" != "$enligne" ] || non "rien de vert de plus récent que ce qui est en ligne ($enligne)."
+            v=$(verdict "$sha")
+            # Le passage qui vient de finir peut ne pas encore paraître dans la
+            # liste de GitHub : on le relit un peu plus tard.
+            for essai in 1 2 3; do
+              { [ "$sha" = "$DECLENCHEUR" ] && { [ "$v" = en-cours ] || [ "$v" = aucun ]; }; } || break
+              sleep "${ATTENTE:-15}"
+              v=$(verdict "$sha")
+            done
+            echo "  $sha : $v"
+            if [ "$v" = vert ]; then cible=$sha; break; fi
+          done 3< historique.txt
+          [ -n "$cible" ] || non "aucun commit vert parmi les 50 derniers états de main : rien n'est publié."
 
           echo "publier=true" >> "$GITHUB_OUTPUT"
           echo "cible=$cible" >> "$GITHUB_OUTPUT"
-          echo "-> on publie $cible (passage qui a déclenché : n° $PASSAGE)."
+          echo "-> on publie $cible (passage qui a déclenché : $DECLENCHEUR)."
 
       - name: Récupérer le dépôt (le commit choisi, vérifié)
         if: steps.choix.outputs.publier == 'true'
@@ -227,17 +232,25 @@ jobs:
     permissions:
       # Avancer la branche « site-en-ligne » (rien d'autre n'est écrit).
       contents: write
+      # Relire le verdict de « Vérifications » juste avant de publier.
+      actions: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Le garde-fou « jamais en arrière », juste avant de publier : la branche
-      # site-en-ligne avance jusqu'au commit construit, sans jamais reculer
-      # (force=false : GitHub refuse une mise à jour qui n'est pas une avance).
-      # Elle sert aussi quand on relance à la main ce seul job d'une ancienne
-      # publication : son archive est ancienne, la branche refuse, rien ne sort.
+      # Juste avant de publier, deux garde-fous :
+      #   - le commit construit est-il TOUJOURS vert ? (une vérification a pu
+      #     rougir depuis la construction, ou ce job est relancé seul, bien
+      #     plus tard, depuis l'onglet Actions) ;
+      #   - jamais en arrière : la branche site-en-ligne avance jusqu'à lui,
+      #     sans jamais reculer (force=false : GitHub refuse une mise à jour qui
+      #     n'est pas une avance). Elle désigne le dernier commit AUTORISÉ en
+      #     ligne : si la mise en ligne échoue ensuite, le même commit pourra
+      #     être republié, jamais un plus ancien.
+      # Si la branche disparaît, elle est recréée au commit vert construit
+      # (comme à la toute première publication) : ne pas la supprimer.
       - name: Avancer le repère « site-en-ligne » (jamais en arrière)
         id: repere
         env:
@@ -246,7 +259,36 @@ jobs:
           CIBLE: ${{ needs.construire.outputs.cible }}
         run: |
           set -euo pipefail
+          non() { echo "publier=false" >> "$GITHUB_OUTPUT"; echo "::notice::Rien n'est publié : $1"; exit 0; }
+          cd "${RUNNER_TEMP:-$PWD}"
           [[ "$CIBLE" =~ ^[0-9a-f]{40}$ ]] || { echo "Commit choisi illisible : « $CIBLE »." >&2; exit 1; }
+          # Le verdict de « Vérifications » pour un commit (même texte dans les
+          # deux jobs, tenu par un test). Seuls comptent les passages complets sur
+          # main : arrivée sur main ou « Run workflow ». « vert » = son DERNIER
+          # verdict est vert. Un passage en cours (une relance, par exemple) ou
+          # deux verdicts contraires à la même seconde : pas vert, par prudence.
+          verdict() {
+            gh api "repos/$DEPOT/actions/workflows/verifications.yml/runs?head_sha=$1&per_page=100" \
+              --jq '.workflow_runs[]
+                    | select(.head_branch == "main" and (.event == "push" or .event == "workflow_dispatch")
+                             and .head_repository.full_name == "'"$DEPOT"'")
+                    | [.status, (.conclusion // "-"), .updated_at] | @tsv' > passages.tsv || return 1
+            awk -F'\t' '
+              $1 != "completed" { encours = 1; next }
+              $3 > dernier { dernier = $3; issue = $2; ambigu = 0; next }
+              $3 == dernier && $2 != issue { ambigu = 1 }
+              END {
+                if (encours) print "en-cours"
+                else if (dernier == "") print "aucun"
+                else if (ambigu) print "ambigu"
+                else if (issue == "success") print "vert"
+                else print "rouge"
+              }' passages.tsv
+          }
+
+          v=$(verdict "$CIBLE")
+          [ "$v" = vert ] || non "$CIBLE n'est plus vert (verdict : $v)."
+
           if lu=$(gh api "repos/$DEPOT/git/ref/heads/site-en-ligne" --jq '.object.sha' 2>&1); then
             actuel=$lu
           elif grep -q "HTTP 404" <<< "$lu"; then
@@ -255,20 +297,22 @@ jobs:
             echo "Lecture de site-en-ligne impossible : $lu" >&2
             exit 1
           fi
+
           if [ -z "$actuel" ]; then
             gh api -X POST "repos/$DEPOT/git/refs" -f ref=refs/heads/site-en-ligne -f sha="$CIBLE" --silent
             echo "site-en-ligne créée à $CIBLE."
           elif [ "$actuel" = "$CIBLE" ]; then
             echo "site-en-ligne est déjà à $CIBLE : on (re)publie le même commit."
-          elif sortie=$(gh api -X PATCH "repos/$DEPOT/git/refs/heads/site-en-ligne" -f sha="$CIBLE" -F force=false --silent 2>&1); then
-            echo "site-en-ligne avance de $actuel à $CIBLE."
-          elif grep -q "HTTP 422" <<< "$sortie"; then
-            echo "publier=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Rien n'est publié : le site est déjà à $actuel, plus récent que $CIBLE (pas de retour en arrière)."
-            exit 0
           else
-            echo "Mise à jour de site-en-ligne impossible : $sortie" >&2
-            exit 1
+            # base...tête : « ahead » = ce qui est en ligne est PLUS RÉCENT.
+            etat=$(gh api "repos/$DEPOT/compare/$CIBLE...$actuel" --jq '.status')
+            case "$etat" in
+              ahead) non "le site est déjà à $actuel, plus récent que $CIBLE (pas de retour en arrière)." ;;
+              behind)
+                gh api -X PATCH "repos/$DEPOT/git/refs/heads/site-en-ligne" -f sha="$CIBLE" -F force=false --silent
+                echo "site-en-ligne avance de $actuel à $CIBLE." ;;
+              *) echo "site-en-ligne ($actuel) et $CIBLE ne se suivent pas (« $etat ») : on n'y touche pas." >&2; exit 1 ;;
+            esac
           fi
           echo "publier=true" >> "$GITHUB_OUTPUT"
 

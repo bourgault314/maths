@@ -413,12 +413,13 @@ test("le passage complet a son rendez-vous : chaque dimanche, et à la demande",
 //
 // Les deux étapes qui décident de publier (« Choisir le commit à publier » et
 // « Avancer le repère site-en-ligne ») sont exécutées telles quelles, avec un
-// dépôt git jetable et un faux « gh » qui joue l'API de GitHub : passages de
-// « Vérifications », branche site-en-ligne (qui refuse de reculer, comme
-// GitHub). Sabotages attendus (rendent ce test rouge) : publier le commit qui a
-// déclenché au lieu du dernier vert ; garder un vert suivi d'un rouge ; compter
-// une pull request ou le dimanche ; ignorer la 2e page ; publier alors que le
-// site est déjà plus récent ; laisser reculer site-en-ligne.
+// dépôt git jetable et un faux « gh » (tests/fixtures/faux-gh.sh) qui joue
+// l'API de GitHub : passages de « Vérifications », comparaison de commits,
+// branche site-en-ligne qui refuse de reculer. Sabotages attendus (rendent ce
+// test rouge) : publier le commit qui a déclenché au lieu du dernier vert ;
+// garder un vert suivi d'un rouge, ou pendant une relance ; compter une pull
+// request ou le dimanche ; ne pas relire le verdict avant la mise en ligne ;
+// laisser reculer site-en-ligne ; prendre un refus inattendu pour un recul.
 
 function scriptEtape(fichier, nomEtape) {
   const lignes = lire(fichier).split("\n");
@@ -434,15 +435,24 @@ function scriptEtape(fichier, nomEtape) {
   return corps.join("\n");
 }
 
-// Le faux « gh » (tests/fixtures/faux-gh.sh) : il lit ses réponses dans
-// $GH_DONNEES, et sa branche site-en-ligne refuse de reculer, comme GitHub.
-const FAUX_GH = lire("tests/fixtures/faux-gh.sh");
+const ETAPE_CHOIX = "Choisir le commit à publier";
+const ETAPE_REPERE = "Avancer le repère « site-en-ligne » (jamais en arrière)";
+
+test("le verdict d'un commit se lit de la même façon au choix et juste avant la mise en ligne", () => {
+  const fonction = (script) => {
+    const debut = script.indexOf("verdict() {");
+    assert.ok(debut >= 0, "l'étape doit définir verdict()");
+    return script.slice(debut, script.indexOf("\n}\n", debut) + 2);
+  };
+  assert.equal(fonction(scriptEtape(".github/workflows/publier.yml", ETAPE_CHOIX)),
+    fonction(scriptEtape(".github/workflows/publier.yml", ETAPE_REPERE)));
+});
 
 test("la publication, rejouée : le dernier commit vert, jamais un non vérifié, jamais en arrière",
   { skip: (sansBash || spawnSync("jq", ["--version"]).status !== 0)
       && "bash, git et jq nécessaires (toujours présents sur la machine de GitHub)" }, () => {
-    const choix = scriptEtape(".github/workflows/publier.yml", "Choisir le commit à publier");
-    const repere = scriptEtape(".github/workflows/publier.yml", "Avancer le repère « site-en-ligne » (jamais en arrière)");
+    const choix = scriptEtape(".github/workflows/publier.yml", ETAPE_CHOIX);
+    const repere = scriptEtape(".github/workflows/publier.yml", ETAPE_REPERE);
     const dossier = mkdtempSync(join(tmpdir(), "ci-publication-"));
     try {
       const depot = join(dossier, "srv", "depot");
@@ -463,21 +473,23 @@ test("la publication, rejouée : le dernier commit vert, jamais un non vérifié
       }
       const bin = join(dossier, "bin");
       mkdirSync(bin);
-      writeFileSync(join(bin, "gh"), FAUX_GH, { mode: 0o755 });
+      writeFileSync(join(bin, "gh"), lire("tests/fixtures/faux-gh.sh"), { mode: 0o755 });
 
-      const passage = (id, sha, heure, conclusion, extra = {}) => ({
-        id, head_sha: sha, updated_at: `2026-12-18T${heure}:00Z`, conclusion, status: "completed",
+      const passage = (sha, heure, conclusion, extra = {}) => ({
+        head_sha: sha, updated_at: `2026-12-18T${heure}:00Z`, conclusion, status: "completed",
         head_branch: "main", event: "push", head_repository: { full_name: "srv/depot" }, ...extra,
       });
       let n = 0;
-      const jouer = (script, { pages = [], declencheur, ref = null, panne = false, cible = "" }) => {
+      const jouer = (script, { runs = [], retard = null, declencheur = c[0], ref = null, panne = false,
+        patchRefuse = false, course = false, cible = "" }) => {
         const donnees = join(dossier, `cas-${++n}`);
         mkdirSync(donnees);
-        writeFileSync(join(donnees, "vide.json"), JSON.stringify({ workflow_runs: [] }));
-        pages.forEach((runs, i) => writeFileSync(join(donnees, `runs-${i + 1}.json`), JSON.stringify({ workflow_runs: runs })));
-        writeFileSync(join(donnees, "passage.json"), JSON.stringify(declencheur ?? passage(999, c[0], "00:00", "success")));
+        writeFileSync(join(donnees, "runs.json"), JSON.stringify({ workflow_runs: runs }));
+        if (retard) writeFileSync(join(donnees, "retard.json"), JSON.stringify({ workflow_runs: retard }));
         if (ref) writeFileSync(join(donnees, "ref"), `${ref}\n`);
         if (panne) writeFileSync(join(donnees, "panne"), "");
+        if (patchRefuse) writeFileSync(join(donnees, "patch-refuse"), "");
+        if (course) writeFileSync(join(donnees, "course"), "");
         const sortie = join(donnees, "sortie");
         writeFileSync(sortie, "");
         const r = spawnSync("bash", ["-c", script], {
@@ -485,75 +497,90 @@ test("la publication, rejouée : le dernier commit vert, jamais un non vérifié
           env: {
             ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_DONNEES: donnees, GH_DEPOT: depot,
             GITHUB_OUTPUT: sortie, RUNNER_TEMP: donnees, DEPOT: "srv/depot", SERVEUR: `file://${dossier}`,
-            PASSAGE: "999", CIBLE: cible,
+            DECLENCHEUR: declencheur, CIBLE: cible, ATTENTE: "0",
           },
         });
         const sorties = Object.fromEntries(readFileSync(sortie, "utf8").trim().split("\n").filter(Boolean).map((l) => l.split("=")));
         const refApres = (() => { try { return readFileSync(join(donnees, "ref"), "utf8").trim(); } catch { return null; } })();
         return { statut: r.status, sorties, refApres, log: r.stdout + r.stderr };
       };
+      const publie = (r, sha) => {
+        assert.equal(r.statut, 0, r.log);
+        assert.deepEqual(r.sorties, { publier: "true", cible: sha }, r.log);
+      };
+      const rien = (r) => {
+        assert.equal(r.statut, 0, r.log);
+        assert.deepEqual(r.sorties, { publier: "false" }, r.log);
+      };
 
+      // Le choix du commit.
       // 1. main a avancé (c5 pas encore vérifié) : on publie c4, le dernier vert —
       //    même si le passage qui déclenche est celui, plus ancien, de c2.
-      let r = jouer(choix, {
-        pages: [[passage(4, c[3], "10:40", "success"), passage(3, c[2], "10:30", "success"), passage(2, c[1], "10:50", "success")]],
-        declencheur: passage(2, c[1], "10:50", "success"),
-      });
-      assert.equal(r.statut, 0, r.log);
-      assert.deepEqual(r.sorties, { publier: "true", cible: c[3] }, r.log);
-
+      publie(jouer(choix, { runs: [passage(c[3], "10:40", "success"), passage(c[2], "10:30", "success"),
+        passage(c[1], "10:50", "success")], declencheur: c[1] }), c[3]);
       // 2. Un vert suivi d'un rouge (« Run workflow » rejoué sur c4) : c4 n'est plus vert.
-      r = jouer(choix, { pages: [[passage(4, c[3], "10:40", "success"),
-        passage(6, c[3], "11:10", "failure", { event: "workflow_dispatch" }), passage(3, c[2], "10:30", "success")]] });
-      assert.deepEqual(r.sorties, { publier: "true", cible: c[2] }, r.log);
-
-      // 3. La liste est en retard : elle montre encore le passage 4 rouge, mais sa
-      //    relance (relue directement) est verte. Le verdict le plus récent gagne.
-      r = jouer(choix, { pages: [[passage(4, c[3], "10:40", "failure"), passage(3, c[2], "10:30", "success")]],
-        declencheur: passage(4, c[3], "11:20", "success") });
-      assert.deepEqual(r.sorties, { publier: "true", cible: c[3] }, r.log);
-
-      // 4. Une pull request ou le dimanche, même verts, ne vérifient pas un commit de main.
-      r = jouer(choix, { pages: [[passage(7, c[4], "11:00", "success", { event: "pull_request" }),
-        passage(8, c[4], "11:05", "success", { event: "schedule" }), passage(3, c[2], "10:30", "success")]] });
-      assert.deepEqual(r.sorties, { publier: "true", cible: c[2] }, r.log);
-
-      // 5. Le dernier vert n'est que sur la 2e page de la liste.
-      r = jouer(choix, { pages: [[passage(9, c[4], "11:00", "failure")], [passage(4, c[3], "10:40", "success")]] });
-      assert.deepEqual(r.sorties, { publier: "true", cible: c[3] }, r.log);
-
-      // 6. Le site est déjà plus récent (site-en-ligne à c5) : rien n'est construit.
-      r = jouer(choix, { pages: [[passage(4, c[3], "10:40", "success")]], ref: c[4] });
-      assert.deepEqual(r.sorties, { publier: "false" }, r.log);
-
-      // 7. Aucun commit vert : rien n'est publié.
-      r = jouer(choix, { pages: [[passage(4, c[3], "10:40", "failure")]], declencheur: passage(4, c[3], "10:40", "failure") });
-      assert.deepEqual(r.sorties, { publier: "false" }, r.log);
-
-      // 8. L'API ne répond pas : l'étape échoue (rien n'est publié), elle ne devine pas.
-      r = jouer(choix, { pages: [[passage(4, c[3], "10:40", "success")]], panne: true });
+      publie(jouer(choix, { runs: [passage(c[3], "10:40", "success"),
+        passage(c[3], "11:10", "failure", { event: "workflow_dispatch" }), passage(c[2], "10:30", "success")] }), c[2]);
+      // 3. Un passage de c4 est en cours (relance) : c4 n'est pas vert, même avec un vert plus ancien.
+      publie(jouer(choix, { runs: [passage(c[3], "10:40", "success"),
+        passage(c[3], "11:05", null, { status: "in_progress" }), passage(c[2], "10:30", "success")] }), c[2]);
+      // 4. Deux verdicts contraires à la même seconde : pas vert.
+      publie(jouer(choix, { runs: [passage(c[3], "10:40", "success"),
+        passage(c[3], "10:40", "failure", { event: "workflow_dispatch" }), passage(c[2], "10:30", "success")] }), c[2]);
+      // 5. Une pull request ou le dimanche, même verts, ne vérifient pas un commit de main.
+      publie(jouer(choix, { runs: [passage(c[4], "11:00", "success", { event: "pull_request" }),
+        passage(c[4], "11:05", "success", { event: "schedule" }), passage(c[3], "10:40", "success")] }), c[3]);
+      // 6. Le site est déjà à c5 : rien de plus récent, rien n'est construit.
+      rien(jouer(choix, { runs: [passage(c[3], "10:40", "success")], ref: c[4] }));
+      // 7. Le site est à c2 : c3 est vert, on le publie ; rien n'est cherché sous c2.
+      publie(jouer(choix, { runs: [passage(c[2], "10:30", "success"), passage(c[0], "09:00", "success")], ref: c[1] }), c[2]);
+      rien(jouer(choix, { runs: [passage(c[0], "09:00", "success")], ref: c[1] }));
+      // 8. Aucun commit vert : rien n'est publié.
+      rien(jouer(choix, { runs: [passage(c[3], "10:40", "failure")] }));
+      // 9. La liste de GitHub est en retard sur le passage qui vient de finir :
+      //    il est relu, et compte une fois à jour.
+      publie(jouer(choix, { runs: [passage(c[4], "11:30", "success")],
+        retard: [passage(c[4], "11:29", null, { status: "in_progress" })], declencheur: c[4] }), c[4]);
+      // 10. L'API ne répond pas : l'étape échoue (rien n'est publié), elle ne devine pas.
+      let r = jouer(choix, { runs: [passage(c[3], "10:40", "success")], panne: true });
       assert.notEqual(r.statut, 0, "une panne de l'API doit arrêter la publication");
       assert.equal(r.sorties.publier, undefined, r.log);
 
-      // Le repère, juste avant la mise en ligne.
-      // 9. Première fois : la branche est créée au commit publié.
-      r = jouer(repere, { cible: c[3] });
-      assert.deepEqual([r.statut, r.sorties.publier, r.refApres], [0, "true", c[3]], r.log);
-      // 10. Même commit : on republie, la branche ne bouge pas.
-      r = jouer(repere, { cible: c[3], ref: c[3] });
-      assert.deepEqual([r.statut, r.sorties.publier, r.refApres], [0, "true", c[3]], r.log);
-      // 11. Plus récent : la branche avance.
-      r = jouer(repere, { cible: c[3], ref: c[1] });
-      assert.deepEqual([r.statut, r.sorties.publier, r.refApres], [0, "true", c[3]], r.log);
-      // 12. Plus ancien (ancienne publication relancée à la main) : refus, rien ne sort.
-      r = jouer(repere, { cible: c[2], ref: c[4] });
-      assert.deepEqual([r.statut, r.sorties.publier, r.refApres], [0, "false", c[4]], r.log);
-      // 13. GitHub en panne : l'étape échoue, rien ne sort.
-      r = jouer(repere, { cible: c[3], ref: c[1], panne: true });
+      // Le repère, juste avant la mise en ligne (c4 vert, sauf mention).
+      const vert4 = [passage(c[3], "10:40", "success")];
+      const repereVaut = (r, publier, ref) => {
+        assert.equal(r.statut, 0, r.log);
+        assert.deepEqual([r.sorties.publier, r.refApres], [publier, ref], r.log);
+      };
+      // 11. Première fois : la branche est créée au commit publié.
+      repereVaut(jouer(repere, { runs: vert4, cible: c[3] }), "true", c[3]);
+      // 12. Même commit : on republie, la branche ne bouge pas.
+      repereVaut(jouer(repere, { runs: vert4, cible: c[3], ref: c[3] }), "true", c[3]);
+      // 13. Plus récent : la branche avance.
+      repereVaut(jouer(repere, { runs: vert4, cible: c[3], ref: c[1] }), "true", c[3]);
+      // 14. Plus ancien (ancienne publication relancée à la main) : refus, rien ne sort.
+      repereVaut(jouer(repere, { runs: [passage(c[2], "10:30", "success")], cible: c[2], ref: c[4] }), "false", c[4]);
+      // 15. Devenu rouge depuis la construction : rien ne sort, la branche ne bouge pas.
+      repereVaut(jouer(repere, { runs: [...vert4, passage(c[3], "11:00", "failure", { event: "workflow_dispatch" })],
+        cible: c[3], ref: c[1] }), "false", c[1]);
+      // 16. Une relance de sa vérification est en cours : on attend, rien ne sort.
+      repereVaut(jouer(repere, { runs: [...vert4, passage(c[3], "11:00", null, { status: "queued" })],
+        cible: c[3], ref: c[1] }), "false", c[1]);
+      // 17. GitHub refuse l'avance pour une autre raison : échec visible, rien ne sort.
+      r = jouer(repere, { runs: vert4, cible: c[3], ref: c[1], patchRefuse: true });
       assert.notEqual(r.statut, 0, r.log);
       assert.equal(r.sorties.publier, undefined, r.log);
-      // 14. Un commit illisible n'est jamais envoyé à GitHub.
-      r = jouer(repere, { cible: "pas-un-sha" });
+      // 17b. La branche a avancé entre la comparaison et la mise à jour : GitHub
+      //      refuse le recul (force=false), l'étape échoue, la branche ne bouge pas.
+      r = jouer(repere, { runs: [passage(c[2], "10:30", "success")], cible: c[2], ref: c[4], course: true });
+      assert.notEqual(r.statut, 0, r.log);
+      assert.equal(r.refApres, c[4], r.log);
+      // 18. GitHub en panne : l'étape échoue, rien ne sort.
+      r = jouer(repere, { runs: vert4, cible: c[3], ref: c[1], panne: true });
+      assert.notEqual(r.statut, 0, r.log);
+      assert.equal(r.sorties.publier, undefined, r.log);
+      // 19. Un commit illisible n'est jamais envoyé à GitHub.
+      r = jouer(repere, { runs: vert4, cible: "pas-un-sha" });
       assert.notEqual(r.statut, 0, r.log);
     } finally {
       rmSync(dossier, { recursive: true, force: true });
