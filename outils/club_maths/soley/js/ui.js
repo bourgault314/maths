@@ -787,7 +787,7 @@ function decorMontee(){
       <path d="M3 8.5l-2.6-3.6M3 8.5l.5-5.2M3 8.5l3.6-3.6M14 11l-2.6-3.6M14 11l.5-5.2M14 11l3.6-3.6M8.6 3.4l-2.2-2.6M8.6 3.4l2.6-2.8M19.4 5.2l-2.6-3.2M19.4 5.2l2-3.6" fill="none" stroke="${clair}" stroke-width="1.3" stroke-linecap="round"/>${plus}</pattern>`;
     plusDefs+=mur('mt-mur-h','#366f2d','#5b9a38','#c9ae48','#a9b64c')+mur('mt-mur-v','#44822f','#6faa3d','#d6c056','#bcc658')+
       toit('mt-toit-h','#5b9a38','#9acb52','#366f2d')+toit('mt-toit-v','#6faa3d','#b4dc62','#44822f')+
-      toit('mt-toit-f','#5b9a38','#9acb52','#366f2d','<path d="M6 5l.9-4M17 9.4l.9-4M12 2.6l.7-2.4" stroke="#efe3f6" stroke-width="1.5" stroke-linecap="round"/>')+
+      toit('mt-toit-f','#5b9a38','#9acb52','#366f2d','<g fill="#e6d6f0"><ellipse cx="6.4" cy="3" rx="1.3" ry="1.9"/><ellipse cx="17.4" cy="7.4" rx="1.3" ry="1.9"/><ellipse cx="12.3" cy="1.4" rx="1" ry="1.4"/></g>')+
       `<pattern id="mt-jeune" patternUnits="userSpaceOnUse" width="18" height="10"><rect width="18" height="10" fill="#8fc64d"/><path d="M0 9.3h18" stroke="${TERRE}" stroke-width="1.5" opacity=".55"/>
         <path d="M4 8.4l-2.8-4M4 8.4l.3-5.4M4 8.4l3.2-4M13 8.4l-2.8-4M13 8.4l.3-5.4M13 8.4l3.2-4" fill="none" stroke="#4f9434" stroke-width="1.5" stroke-linecap="round"/><path d="M4 8.4l-1.2-4.6M13 8.4l1.6-4.8" fill="none" stroke="#c9ea78" stroke-width="1.1" stroke-linecap="round"/></pattern>
       <pattern id="mt-chaume" patternUnits="userSpaceOnUse" width="30" height="12"><rect width="30" height="12" fill="#cdb46c"/><path d="M0 6.4h30" stroke="#ead99c" stroke-width="2.4" opacity=".9"/>
@@ -799,16 +799,18 @@ function decorMontee(){
       plusDefs+=`<pattern id="mt-${g}${r}" href="#mt-${g}" patternTransform="translate(0 ${rg.b}) scale(${n(rg.h/46)})"/>`;});
     /* --- les grappes de feuilles de la frange (cinq cannes), posées devant les murs --- */
     const grappe=(id,graine,fleur)=>{
-      const q=tirage(graine);let A='',B='',F='';
+      const q=tirage(graine);let A='',B='',F='',T='';
       for(let k=0;k<5;k++){
         const x=n(3.5+k*7+(q()-.5)*3), L=16+q()*7, v=1+q()*2;      /* v : le vent couche un peu tout vers la droite */
         A+=`M${x} 0q${n(-L*.35+v)} ${n(-L)} ${n(-L+v)} ${n(-L*.25)}M${x} 0q${n(L*.4+v)} ${n(-L*.95)} ${n(L*1.05+v)} ${n(-L*.2)}`;
         B+=`M${x} 0q${n(-L*.15+v)} ${n(-L*.8)} ${n(-L*.55+v)} ${n(-L*.75)}M${x} 0q${n(L*.08+v)} ${n(-L*.6)} ${n(v)} ${n(-L*1.2)}M${x} 0q${n(L*.25+v)} ${n(-L*.85)} ${n(L*.65+v)} ${n(-L*.6)}`;
-        if(fleur&&k%2===0){const hf=24+q()*9, pf=2+q()*3;
-          F+=`M${x} ${n(-L*.5)}l${n(pf)} ${n(-hf)}q-3-6 .8-13q3.2 6.2-.8 13`;}
+        /* la flèche : une tige de paille (pas un trait gris, qui faisait de la pluie, 18/12) et le plumet */
+        if(fleur&&k%2===0){const hf=18+q()*6, pf=2+q()*3;
+          T+=`M${x} ${n(-L*.5)}l${n(pf)} ${n(-hf)}`;
+          F+=`M${n(+x+pf)} ${n(-L*.5-hf)}q-3-6 .8-13q3.2 6.2-.8 13`;}
       }
       return `<g id="${id}"><path d="${A}" fill="none" stroke="#5b9a38" stroke-width="2" stroke-linecap="round"/><path d="${B}" fill="none" stroke="#a4d257" stroke-width="1.6" stroke-linecap="round"/>`+
-        (F?`<path d="${F}" fill="#f1e7f7" stroke="#d3c0e2" stroke-width=".8" stroke-linejoin="round"/>`:'')+'</g>';
+        (F?`<path d="${T}" stroke="#b8b06a" stroke-width="1.3" stroke-linecap="round"/><path d="${F}" fill="#f1e7f7" stroke="#d3c0e2" stroke-width=".8" stroke-linejoin="round"/>`:'')+'</g>';
     };
     plusDefs+=grappe('mt-cn0',11)+grappe('mt-cn1',29)+grappe('mt-cn2',47)+grappe('mt-cn3',83)+grappe('mt-cf0',61,true)+grappe('mt-cf1',97,true);
     /* un flamboyant en fleur (décembre !) : tronc court, grand parasol rouge */
@@ -912,8 +914,11 @@ function decorMontee(){
       let m='',a='',b='';
       for(let i=0;i<nb;i++){
         const t=.36+.64*i/(nb-1), [x,y]=cubique(c,t), L=l0*(.6+.5*t)*(.8+q()*.4), pen=(c[6]>c[0]?1:-1)*(.4+q())*1.6;
-        for(let j=0;j<2;j++){const xx=x+(q()-.5)*4.4, d=`M${n(xx)} ${n(y-1)}q${n(pen*.2)} ${n(L*.5)} ${n(pen+(q()-.5)*2)} ${n(L*(.8+q()*.4))}`;if((i+j)%2)b+=d;else a+=d;}
-        if(i%2===1||i===nb-1)m+=`<ellipse cx="${n(x)}" cy="${n(y+L*.3)}" rx="${n(3.4+L*.32)}" ry="${n(L*.42)}"/>`;
+        /* Gwenael (18/12) : « sur la plage, on a l'impression qu'il pleut » : des traits droits
+           qui tombent font des gouttes. Les aiguilles partent donc en ARC vers l'extérieur
+           (plumeau), plus courtes, et posées sur des touffes pleines. */
+        for(let j=0;j<2;j++){const xx=x+(q()-.5)*4.4, s2=(j?1:-1)*(1.4+q()*1.4)+pen*.6, d=`M${n(xx)} ${n(y-1)}q${n(s2*2.2)} ${n(L*.05)} ${n(s2*3+(q()-.5))} ${n(L*(.55+q()*.25))}`;if((i+j)%2)b+=d;else a+=d;}
+        m+=`<ellipse cx="${n(x)}" cy="${n(y+L*.22)}" rx="${n(4.4+L*.34)}" ry="${n(L*.4+1.2)}"/>`;
       }
       return [m,a,b];
     };
@@ -925,10 +930,10 @@ function decorMontee(){
         <path d="M-2 0q-3.4.4-6.4 2.8M2.2 0q3 .4 6 2.6M-.2.4q-.8 2-2.4 3.6M1 .4q1 1.6 2.6 2.8" fill="none" stroke="#8c7b6a" stroke-width="1.7" stroke-linecap="round"/>
         <path d="${tronc}" fill="none" stroke="#8c7b6a" stroke-width="4.4" stroke-linecap="round"/><path d="${moyen}" fill="none" stroke="#8c7b6a" stroke-width="3.3" stroke-linecap="round"/>
         <path d="${tronc}${moyen}" fill="none" stroke="#c6b8a5" stroke-width="1.2" stroke-linecap="round" transform="translate(-.9 0)"/></g>
-        <g id="mt-ft${k}"><g fill="#2b5747" opacity=".72">${P.map(p=>p[0]).join('')}</g>
+        <g id="mt-ft${k}"><g fill="#2f5e45" opacity=".93">${P.map(p=>p[0]).join('')}</g>
         <path d="${branches.map(c=>`M${c[0]} ${c[1]}C${c[2]} ${c[3]} ${c[4]} ${c[5]} ${c[6]} ${c[7]}`).join('')}" fill="none" stroke="#7d6d5d" stroke-width="2" stroke-linecap="round"/>
         <path d="${P.map(p=>p[1]).join('')}" fill="none" stroke="#1f4a38" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="${P.map(p=>p[2]).join('')}" fill="none" stroke="#629d7f" stroke-width="1.2" stroke-linecap="round"/></g>`;
+        <path d="${P.map(p=>p[2]).join('')}" fill="none" stroke="#6fa77a" stroke-width="1.2" stroke-linecap="round"/></g>`;
     };
     filao(0,5,'M0 0C.6-6 1.6-11 2.4-14','M2.4-14C3.4-18 4.4-21 5-24',
       [[5,-24,3.6,-31,1,-40,-3,-49],[5,-24,8,-30,12,-38,15,-46],[3.6,-30,0,-33,-7,-36,-13,-37],[8,-30,12,-32,18,-34,23,-34],[4.6,-36,5,-42,5.4,-48,5,-54]]);
@@ -943,16 +948,16 @@ function decorMontee(){
       for(let x=6+q()*4;x<larg-6;x+=10+q()*7){
         const h=18+q()*10, px=(q()-.5)*4;
         t+=`M${n(x)} 33q${n(px*.3)} ${n(-h*.4)} ${n(px)} ${n(-h*.9)}`;
-        m+=`<ellipse cx="${n(x+px)}" cy="${n(33-h*.62)}" rx="${n(5.4+q()*2)}" ry="${n(h*.36)}"/>`;
-        for(let j=0;j<11;j++){
-          const xx=x+px+(q()-.5)*12, yy=33-h*(.48+q()*.52), L=4+q()*5, d=`M${n(xx)} ${n(yy)}q${n((q()-.5)*1.6)} ${n(L*.5)} ${n((q()-.5)*3)} ${n(L)}`;
+        m+=`<ellipse cx="${n(x+px)}" cy="${n(33-h*.62)}" rx="${n(6.4+q()*2)}" ry="${n(h*.38)}"/>`;
+        for(let j=0;j<11;j++){      /* brins courts en éventail (jamais des traits qui tombent : ça faisait de la pluie) */
+          const xx=x+px+(q()-.5)*12, yy=33-h*(.48+q()*.52), L=2.6+q()*2.6, sx=(xx>x+px?1:-1)*(1.6+q()*1.4), d=`M${n(xx)} ${n(yy)}q${n(sx)} ${n(L*.1)} ${n(sx*1.4)} ${n(L)}`;
           if(j%2)b+=d;else a+=d;}
       }
-      plusDefs+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${larg}" height="36"><path d="${t}" fill="none" stroke="${tr}" stroke-width="1.5" stroke-linecap="round"/><g fill="${masse}" opacity=".7">${m}</g>
+      plusDefs+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${larg}" height="36"><path d="${t}" fill="none" stroke="${tr}" stroke-width="1.5" stroke-linecap="round"/><g fill="${masse}" opacity=".92">${m}</g>
         <path d="${a}" fill="none" stroke="${sombre}" stroke-width="1.4" stroke-linecap="round"/><path d="${b}" fill="none" stroke="${clair}" stroke-width="1.1" stroke-linecap="round"/></pattern>`;
     };
-    frise('mt-bois1',71,3,'#90b3a0','#80a592','#accbb8','#b3ab9c');
-    frise('mt-bois2',53,9,'#73998a','#658c7c','#93b6a3','#9d9383');
+    frise('mt-bois1',71,3,'#86ab78','#6f9866','#a9c78f','#a99a84');
+    frise('mt-bois2',53,9,'#5f8f5c','#4d7d4f','#8db979','#94826c');
     /* un cocotier : tronc mince et courbe, palmes qui retombent, noix */
     plusDefs+=`<g id="mt-coco"><path d="M0 0C-3-14-2-30 5-44" fill="none" stroke="#8a7560" stroke-width="3.2" stroke-linecap="round"/><path d="M0 0C-3-14-2-30 5-44" fill="none" stroke="#6a5746" stroke-width="3.2" stroke-dasharray=".8 4" opacity=".7"/>
       <g fill="none" stroke-linecap="round"><path d="M5-44q-9-8-20-3M5-44q-4-11-14-13M5-44q2-11 0-18M5-44q8-9 17-8M5-44q10-5 19 2M5-44q-10-1-16 8M5-44q8 0 13 9" stroke="#2f7a38" stroke-width="2.8"/>
