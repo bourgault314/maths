@@ -949,10 +949,16 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   village des pitons est remplacée par deux petites cases.
 
 ### Atelier des élèves fiabilisé (18/12/2026, revue Codex des ateliers)
-- La victoire est gardée dès que le moteur la constate (`garderVictoire`), même si l'élève
-  quitte « Gagner » avant la fenêtre « Lévé ! ».
+- La victoire est gardée dès que le moteur la constate : `startCelebration` (engine.js) est
+  enveloppée par l'atelier élève et appelle `garderVictoire` d'abord ; recharger la page ou
+  retoucher « Gagner » pendant l'animation ne la perd plus.
 - Le lien affiché est TOUJOURS celui du niveau affiché : toute retouche (plateau, boîte,
-  solution, avis, prénom, titre) l'efface avec son QR code (`oublierLien`).
+  solution, avis, prénom, titre) et « Modifier » dans « Mes niveaux » l'effacent avec son
+  QR code et ses messages (`oublierLien`). Une réponse de copie arrivée après coup est
+  ignorée (`genLien`).
+- Les messages du lien (prêt, 31e niveau retiré, stockage refusé, copie impossible) vivent
+  DANS le bloc du lien (`#elliendit`), au-dessus du champ : un seul défilement. Le retrait
+  du plus ancien n'est annoncé que si l'écriture a réussi.
 - Une adresse qui veut être un partage (`#n…`, `#niveau=`) mais illisible montre l'écran
   « Niveau partagé » avec un conseil adapté ; la version du lien est vérifiée en premier.
   Le bandeau ne garde jamais l'auteur d'un lien précédent.
