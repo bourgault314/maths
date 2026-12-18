@@ -592,7 +592,35 @@ def principal():
         perime = page.evaluate("""() => ({ zone: ATELIER.bloc(),
           dit: document.getElementById('atalerte').innerText })""")
         section("A16c un bloc exporté puis périmé par un changement n'est plus copié",
-                perime["zone"] == "" and "ne correspond plus" in perime["dit"], perime["dit"][:90])
+                perime["zone"] == "" and "Rien à copier" in perime["dit"], perime["dit"][:90])
+
+        # contre-avis Codex 18/12 (P1, P2, P3) : rien ne se perd pendant qu'on tient un objet
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        avant = page.evaluate("() => ATELIER.niveau().tools.length")
+        page.evaluate("() => ATELIER.fichePiece(0)")
+        page.click("#atfichesceller")
+        page.wait_for_timeout(500)
+        # le brouillon ENREGISTRÉ (ce que l'on retrouverait en rechargeant ; la
+        # batterie efface les brouillons à chaque chargement de page)
+        apres = page.evaluate("""() => { const d = JSON.parse(window.__lireBrut('soley-atelier-v1'));
+          const e = d.liste.find(x => x.id === d.courant); return e.niveau.tools.length + e.niveau.fixed.length; }""")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.wait_for_timeout(400)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")
+        page.click('#atfiche button[data-tporte="2"]')
+        page.click("#atfichedeplacer")
+        page.wait_for_timeout(500)
+        nb_maisons = page.evaluate("""() => { const d = JSON.parse(window.__lireBrut('soley-atelier-v1'));
+          const e = d.liste.find(x => x.id === d.courant); return e.niveau.targets.length; }""")
+        page.keyboard.press("Escape")
+        section("A16f recharger en tenant une pièce à sceller ou une maison (réglée juste avant) ne la perd pas",
+                apres == avant and nb_maisons == 3, f"pièces {avant} → {apres}, maisons {nb_maisons}/3")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(8, 2))")
+        page.click("#atfichedeplacer")
+        page.click("#atcolmoins")
+        grille = page.evaluate("() => ATELIER.niveau().cols + ' ' + ATELIER.niveau().targets.map(t => t.x).join(',')")
+        section("A16g la grille ne rétrécit pas sous un objet tenu", grille == "9 5,5,8", grille)
 
         page.evaluate("n => ATELIER.charger(n)", base14)
         page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")

@@ -103,6 +103,14 @@ function frac(txt){
   return (f && f[1] > 0) ? red(f) : null;
 }
 function fracTxt(f){ return f ? fstr(f) : ''; }
+/* La lettre d'une maison suit sa place dans le niveau COMPLET : pendant qu'on en
+   déplace une, les autres gardent leur lettre (contre-avis Codex, P11). */
+function lettreCase(i){
+  const tient = enMain && enMain.deplace && enMain.type === 'target' && Number.isInteger(enMain.index);
+  const total = D.targets.length + (tient ? 1 : 0);
+  if (total < 2) return '';
+  return LETTRES_CASES[tient && i >= enMain.index ? i + 1 : i] || '';
+}
 function pluriel(n, mot){ return n + ' ' + mot + (n > 1 ? 's' : ''); }
 
 function echapper(t){
@@ -316,7 +324,7 @@ function dessinerPlateau(){
   D.suns.forEach(function(su){ s += sunSVG(su); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
-      D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
+      lettreCase(i), i, D.w);
   });
 
   /* Tant qu'il manque un soleil ou une case, la consigne s'écrit SUR le plateau
@@ -361,10 +369,9 @@ function majEtat(sim){
       'Il faut un obstacle, sinon le niveau n’est pas jouable.</span>' + fruits;
     return;
   }
-  const noms = LETTRES_CASES;
   const dits = sim.stats.filter(function(x){ return x.st !== 'ok'; }).map(function(x){
     const t = D.targets[x.i];
-    const nm = D.targets.length > 1 ? 'Case ' + noms[x.i] : 'La case';
+    const nm = lettreCase(x.i) ? 'Case ' + lettreCase(x.i) : 'La case';
     if (x.st === 'none') return nm + ' n’a pas encore de rayon.';
     if (x.st === 'multi') return nm + ' reçoit plusieurs rayons — un seul par case !';
     return nm + ' reçoit ' + fstr(x.got) + ' au lieu de ' + echapper(t.disp || fstr(t.need)) + '.';
@@ -480,6 +487,30 @@ function debordements(cols, rows, n){
   return dehors;
 }
 
+/* Les coordonnées du bloc AVANT normalisation : « x: -0.5 » était ramené en
+   silence à 0, et une solution pouvait poser une pièce hors du plateau
+   (contre-avis Codex, P8). */
+function coordonneesBrutes(o, cols, rows){
+  const pb = [];
+  const ok = function(v, max){ return v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < max; };
+  const voir = function(x, y, nom){ if (!ok(x, cols) || !ok(y, rows)) pb.push(nom + ' en (' + echapper(x) + ', ' + echapper(y) + ')'); };
+  const liste = function(v){ return Array.isArray(v) ? v : []; };
+  liste(o.suns).forEach(function(e){ if (e && typeof e === 'object') voir(e.x, e.y, 'un soleil'); });
+  liste(o.targets).forEach(function(e){ if (e && typeof e === 'object') voir(e.x, e.y, 'une case créole'); });
+  liste(o.gates).forEach(function(e){ if (e && typeof e === 'object') voir(e.x, e.y, 'une passe'); });
+  liste(o.rocks).forEach(function(e){ if (Array.isArray(e)) voir(e[0], e[1], 'une roche'); });
+  liste(o.fruits).forEach(function(e){ if (Array.isArray(e)) voir(e[0], e[1], 'un fruit'); });
+  liste(o.fixed).forEach(function(e){ if (Array.isArray(e)) voir(e[1], e[2], 'une pièce scellée'); });
+  const nb = liste(o.tools).length;
+  [['sol', 'la solution'], ['solMin', 'la solution minimale'], ['solB', 'la deuxième solution']].forEach(function(k){
+    liste(o[k[0]]).forEach(function(e){
+      if (!Array.isArray(e) || !ok(e[0], nb)) pb.push('une pièce inconnue dans ' + k[1]);
+      else voir(e[1], e[2], 'une pièce de ' + k[1]);
+    });
+  });
+  return pb;
+}
+
 /* Coordonnées négatives d'un bloc collé : debordements() ne regarde que le
    bord droit et le bas, ce qui suffit pour rétrécir mais pas pour importer. */
 function negatifs(n){
@@ -495,6 +526,10 @@ function negatifs(n){
 }
 
 function changerGrille(dc, dr){
+  /* l'objet tenu revient d'abord à sa case : sinon le contrôle des débordements
+     l'oubliait et la grille pouvait rétrécir sous lui (contre-avis Codex, P3) */
+  const dit = reposerSiTenu();
+  if (dit) alerte([dit + '.'], 'info');
   const cols = Math.min(COLS_MAX, Math.max(COLS_MIN, D.cols + dc));
   const rows = Math.min(ROWS_MAX, Math.max(ROWS_MIN, D.rows + dr));
   if (cols === D.cols && rows === D.rows) return;
@@ -523,6 +558,23 @@ function ouvrirFiche(titre, corps, pied){
 function fermerFiche(){
   $('atfiche').classList.remove('show');
   fichePosee = null;
+  instantane = null;
+}
+
+/* Fermer la fiche (Fermer, Échap, toucher le fond) : une fraction restée
+   invalide n'a rien changé au niveau (P7). */
+function fermerFicheSansErreur(){
+  const faux = $('atfiche').querySelector('input[aria-invalid="true"]');
+  const ins = instantane, o = fichePosee;
+  if (faux && ins && o && ins.type === o.type && ins.i === o.i && D[TABLEAU[o.type]][o.i]){
+    D[TABLEAU[o.type]][o.i] = ins.obj;
+    D.sol = ins.sol; D.solMin = ins.solMin; D.solB = ins.solB;
+    fermerFiche();
+    tout();
+    alerte(['Fraction invalide : la valeur d\u2019avant est remise.'], 'info');
+    return;
+  }
+  fermerFiche();
 }
 
 function boutonsDir(name, actuelle, avecAucune){
@@ -556,7 +608,17 @@ function signalerChamp(input, faux, garde){
     : '';
 }
 
+/* L'objet tel qu'il était à l'ouverture de sa fiche, solutions comprises. Les
+   champs s'appliquent pendant la frappe : taper « 1/0 » passe par « 1 », qui est
+   valable. Si l'on ferme la fiche sur une fraction invalide, on rend l'objet
+   d'avant au lieu de garder la valeur de passage (contre-avis Codex, P7). */
+let instantane = null;
 function ficheObjet(o){
+  if (!instantane || !$('atfiche').classList.contains('show') || instantane.type !== o.type || instantane.i !== o.i){
+    const tab = D[TABLEAU[o.type]];
+    instantane = tab && tab[o.i] ? { type: o.type, i: o.i, obj: JSON.parse(JSON.stringify(tab[o.i])),
+      sol: D.sol, solMin: D.solMin, solB: D.solB } : null;
+  }
   fichePosee = o;
   /* « Déplacer » est ici, à côté de « Retirer » : c'est dans cette fiche qu'on
      est déjà quand on veut bouger l'objet, et le geste réutilise la main que
@@ -694,11 +756,28 @@ function ecrireDepot(d){
 function nouvelId(){
   return 'br' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 }
+/* Le niveau tel qu'il serait si l'on reposait ce qu'on tient : c'est LUI qu'on
+   enregistre. Avant, l'enregistrement était seulement suspendu pendant un
+   déplacement : une pièce à sceller, un enregistrement déjà programmé ou une
+   retouche faite en tenant l'objet le faisaient disparaître au rechargement
+   (contre-avis Codex 18/12, P1, P2, P6). */
+function niveauComplet(){
+  const n = JSON.parse(JSON.stringify(D));
+  if (!tenuHorsDuNiveau()) return n;
+  const item = JSON.parse(JSON.stringify(enMain.deplace ? enMain.item : enMain.def));
+  if (enMain.deplace){
+    const x = enMain.depuis[0], y = enMain.depuis[1], t = enMain.type;
+    if (t === 'rock' || t === 'fruit'){ item[0] = x; item[1] = y; }
+    else if (t === 'fixed'){ item[1] = x; item[2] = y; }
+    else { item.x = x; item.y = y; }
+  }
+  const tab = enMain.deplace ? n[TABLEAU[enMain.type]] : n.tools;
+  const k = enMain.index;
+  if (Number.isInteger(k) && k >= 0 && k <= tab.length) tab.splice(k, 0, item); else tab.push(item);
+  return n;
+}
 function enregistrerBrouillon(){
-  /* Pendant un déplacement, l'objet est « en main » et donc absent du brouillon.
-     On ne l'enregistre pas dans cet état : si l'onglet se ferme au milieu du
-     geste, on retrouve le niveau tel qu'il était avant, objet compris. */
-  if (enMain && enMain.deplace) return;
+  perimerExport();
   clearTimeout(minuteurDepot);
   minuteurDepot = setTimeout(function(){
     const d = lireDepot();
@@ -708,7 +787,7 @@ function enregistrerBrouillon(){
       nom: D.name || 'Sans nom',
       maj: new Date().toISOString(),
       origine: origineNom,
-      niveau: JSON.parse(JSON.stringify(D))
+      niveau: niveauComplet()
     };
     const k = d.liste.findIndex(function(e){ return e.id === brouillonId; });
     if (k >= 0) d.liste[k] = entree; else d.liste.push(entree);
@@ -818,6 +897,20 @@ function normaliser(n){
   v.solMin = Array.isArray(n.solMin) ? n.solMin : null;
   v.solB = Array.isArray(n.solB) ? n.solB : null;
   if (typeof n.dec === 'string' && /^[a-z0-9_-]{1,40}$/i.test(n.dec)) v.dec = n.dec;
+  /* Les réglages pédagogiques d'un niveau du jeu (intro, cours, coursSiAbsent,
+     coursFruits, defi) étaient perdus en le retouchant : 15 niveaux sur 73
+     (contre-avis Codex, P9). Ils voyagent à part, dans `garde`, que le moteur ne
+     lit pas : l'atelier joue le niveau nu, et l'export les rend tels quels. */
+  const src = n.garde && typeof n.garde === 'object' ? n.garde : n;
+  const mot = function(x){ return typeof x === 'string' && /^[a-z0-9_-]{1,40}$/i.test(x); };
+  const garde = {};
+  if (mot(src.intro)) garde.intro = src.intro;
+  if (mot(src.cours)) garde.cours = src.cours;
+  if (Array.isArray(src.coursSiAbsent) && src.coursSiAbsent.length && src.coursSiAbsent.every(mot))
+    garde.coursSiAbsent = src.coursSiAbsent.slice();
+  if (mot(src.coursFruits)) garde.coursFruits = src.coursFruits;
+  if (src.defi === true) garde.defi = true;
+  if (Object.keys(garde).length) v.garde = garde;
   return v;
 }
 
@@ -920,7 +1013,11 @@ function txtSol(sol){
 
 function blocExport(){
   const L = [];
-  L.push(' {w:\'' + D.w + '\',name:' + txtStr(D.name) + (D.dec ? ',dec:\'' + D.dec + '\'' : '') + ',');
+  const g = D.garde || {};
+  L.push(' {w:\'' + D.w + '\',name:' + txtStr(D.name) + (D.dec ? ',dec:\'' + D.dec + '\'' : '') +
+    (g.intro ? ',intro:\'' + g.intro + '\'' : '') + (g.cours ? ',cours:\'' + g.cours + '\'' : '') +
+    (g.coursSiAbsent ? ',coursSiAbsent:[' + g.coursSiAbsent.map(function(c){ return '\'' + c + '\''; }).join(',') + ']' : '') +
+    (g.coursFruits ? ',coursFruits:\'' + g.coursFruits + '\'' : '') + (g.defi ? ',defi:true' : '') + ',');
   L.push('  sub:' + txtStr(D.sub) + ',');
   if (D.hint && D.hint.trim()) L.push('  hint:' + txtStr(D.hint) + ',');
   L.push('  cols:' + D.cols + ',rows:' + D.rows + ',suns:[' + D.suns.map(function(s){
@@ -973,15 +1070,27 @@ function avertissements(){
    qu'il décrit encore le brouillon : après un refus ou un changement du
    niveau, l'ancien bloc restait dans la zone et « Copier » le copiait (B4). */
 let dernierExport = '';
-function exportPerime(){
-  const z = $('attexte');
-  return !!dernierExport && z.value === dernierExport && (!D.sol.length || blocExport() !== dernierExport);
+/* Le bloc affiché est-il l'export du niveau TEL QU'IL EST ? « Copier » ne copie
+   que celui-là : un ancien bloc, même retouché à la main (une ligne ajoutée),
+   n'est plus copiable par ce bouton (contre-avis Codex, P4). */
+function exportAJour(){
+  return !!D.sol.length && $('attexte').value === blocExport();
 }
-function effacerExportPerime(){
-  if (dernierExport && $('attexte').value === dernierExport){
+/* Dès que le niveau change, un bloc exporté resté intact dans la zone est
+   effacé, avec son détail : on ne peut plus le copier à la main non plus. */
+function perimerExport(){
+  if (!dernierExport) return;
+  if ($('attexte').value === dernierExport && !exportAJour()){
     $('attexte').value = '';
     $('atmsg').innerHTML = '';
+    dernierExport = '';
   }
+}
+/* Un export refusé vide la zone : on a demandé une sortie, l'ancienne (même
+   retouchée à la main) ne doit pas passer pour la nouvelle (P4). */
+function effacerExportPerime(){
+  $('attexte').value = '';
+  $('atmsg').innerHTML = '';
   dernierExport = '';
 }
 
@@ -997,9 +1106,9 @@ function exporter(){
   $('attexte').value = bloc;
   dernierExport = bloc;
   const av = avertissements();
-  if (av.length) messageExport('Bloc produit, ' + pluriel(av.length, 'point') + ' à vérifier : le détail est sous le bouton « Exporter le niveau ».',
+  if (av.length) messageExport('Bloc prêt · ' + pluriel(av.length, 'point') + ' à vérifier, plus bas',
     ['Bloc produit. À vérifier :'].concat(av.map(function(x){ return '— ' + x; })), 'info');
-  else messageExport('Bloc produit, aucun avertissement. Il est prêt à coller dans levels.js.',
+  else messageExport('Bloc produit, prêt à coller dans levels.js.',
     ['Bloc produit, aucun avertissement. Il est prêt à coller dans levels.js.'], 'ok');
   return bloc;
 }
@@ -1030,6 +1139,12 @@ function importer(){
   if (!Number.isInteger(c) || !Number.isInteger(r) || c < COLS_MIN || c > COLS_MAX || r < ROWS_MIN || r > ROWS_MAX){
     message('Import refusé : le plateau fait ' + echapper(obj.cols) + '×' + echapper(obj.rows) + ', l\u2019atelier va de ' +
       COLS_MIN + ' à ' + COLS_MAX + ' colonnes et de ' + ROWS_MIN + ' à ' + ROWS_MAX + ' rangées.', 'aterr');
+    return false;
+  }
+  const brut = coordonneesBrutes(obj, c, r);
+  if (brut.length){
+    message('Import refusé : ' + brut.slice(0, 3).join(', ') + (brut.length > 3 ? '…' : '') +
+      ' (il faut des numéros de case entiers, dans le plateau).', 'aterr');
     return false;
   }
   const lu = normaliser(obj);
@@ -1238,6 +1353,8 @@ $('atnouveau').addEventListener('click', function(){
   LV[ATIDX] = D;
   brouillonId = null; origineNom = null; enMain = null;
   $('attexte').value = '';
+  $('atmsg').innerHTML = '';
+  dernierExport = '';
   message('Nouveau niveau vierge.', 'ok');
   tout();
 });
@@ -1246,12 +1363,11 @@ $('atexporter').addEventListener('click', exporter);
 $('atimporter').addEventListener('click', importer);
 $('atcopier').addEventListener('click', function(){
   const z = $('attexte');
-  if (exportPerime()){
-    effacerExportPerime();
-    message('Ce bloc ne correspond plus au niveau (il a changé depuis l\u2019export) : touche à nouveau « Exporter le niveau ».', 'aterr');
+  if (!z.value){ message('Rien à copier : touche d\u2019abord « Exporter le niveau ».', 'aterr'); return; }
+  if (!exportAJour()){
+    message('Ce bloc n\u2019est pas l\u2019export du niveau tel qu\u2019il est (le niveau ou le texte a changé) : touche à nouveau « Exporter le niveau ».', 'aterr');
     return;
   }
-  if (!z.value){ message('Rien à copier : touche d\u2019abord « Exporter le niveau ».', 'aterr'); return; }
   z.select();
   let ok = false;
   try { ok = document.execCommand('copy'); } catch (e) {}
@@ -1261,11 +1377,11 @@ $('atcopier').addEventListener('click', function(){
 
 /* --- la feuille de réglage : un seul écouteur pour tout son contenu --- */
 $('atfiche').addEventListener('click', function(ev){
-  if (ev.target.id === 'atfiche'){ fermerFiche(); return; }
+  if (ev.target.id === 'atfiche'){ fermerFicheSansErreur(); return; }
   const bt = ev.target.closest('button');
   if (!bt) return;
 
-  if (bt.id === 'atfichefermer'){ fermerFiche(); return; }
+  if (bt.id === 'atfichefermer'){ fermerFicheSansErreur(); return; }
 
   if (bt.id === 'atfichedeplacer'){
     if (!fichePosee || fichePosee.type === 'outil') return;
@@ -1274,7 +1390,8 @@ $('atfiche').addEventListener('click', function(ev){
     const item = extraire(fichePosee);
     if (!item) return;
     enMain = { type: type, deplace: true, item: item, depuis: coordsDe(type, item), index: index };
-    oublierSolutions();
+    /* les solutions ne se périment qu'à la POSE (toucherCase) : annuler le
+       déplacement les garde (contre-avis Codex, P5) */
     fermerFiche();
     tout();
     return;
@@ -1289,7 +1406,6 @@ $('atfiche').addEventListener('click', function(ev){
     const d = D.tools[fichePosee.i];
     D.tools.splice(fichePosee.i, 1);
     enMain = { type: 'fixed', def: d, index: fichePosee.i };
-    oublierSolutions();
     fermerFiche(); tout();
     message('Touche une case libre pour sceller la pièce sur le plateau.', 'ok');
     return;
@@ -1393,7 +1509,7 @@ $('atfiche').addEventListener('input', function(ev){
 
 document.addEventListener('keydown', function(ev){
   if (ev.key !== 'Escape') return;
-  if ($('atfiche').classList.contains('show')){ fermerFiche(); return; }
+  if ($('atfiche').classList.contains('show')){ fermerFicheSansErreur(); return; }
   if (enMain){
     const dit = reposerEnMain();
     tout();
