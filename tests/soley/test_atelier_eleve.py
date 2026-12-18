@@ -176,17 +176,18 @@ def principal():
         section("E7 le solveur (Worker) rend un verdict en mots d'élève", m["mot"] == "Facile" and m["G"] > 0 and "Facile" in m["verdict"], m["mot"])
 
         page.click("#elestim button[data-estim='2']")
-        page.fill("#elpseudo", "Léa <script>Dupont@")
-        page.click("#eltitre")
-        page.keyboard.type("Le grand saut !")
+        page.fill("#elpseudo", "Léa <script>Dupont@2")
+        page.select_option("#elnom", "11")    # La ravine
+        page.select_option("#eladj", "2")     # secrète (accordé)
+        page.click("#eldessins button[data-dessin='3']")
         page.click("#elcreer")
         lien = page.input_value("#elurl")
         meta = page.evaluate("() => ({ a: ATELIER_ELEVE.meta.auteur, t: ATELIER_ELEVE.meta.titre })")
-        section("E8a signature filtrée (lettres, chiffres, espace, tiret ; 20 max)",
-                meta == {"a": "Léa scriptDupont", "t": "Le grand saut"}, str(meta))
+        section("E8a prénom filtré (lettres, espace, tiret ; 20 max) ; titre choisi et accordé",
+                meta == {"a": "Léa scriptDupont", "t": "La ravine secrète"}, str(meta))
         mes = json.loads(page.evaluate("() => window.__lireBrut('soley-mes-niveaux')") or "{}")
         section("E8b le niveau est gardé dans « soley-mes-niveaux », et la liste l'affiche",
-                len(mes.get("niveaux", [])) == 1 and "Le grand saut" in page.inner_text("#elmes"))
+                len(mes.get("niveaux", [])) == 1 and "La ravine secrète" in page.inner_text("#elmes"))
         page.click("#elqrbtn")
         section("E8c QR code sans dépendance affiché", page.evaluate("() => !!document.querySelector('#elqr svg path')"))
 
@@ -196,7 +197,7 @@ def principal():
         b = ami.evaluate("() => ({ bandeau: document.getElementById('elbandeau').innerText.replace(/\\n/g, ' '), nom: document.getElementById('pname').textContent, ecran: document.querySelector('.screen.active').id })")
         section("E9 le lien ouvre le niveau partagé : « Niveau de Léa scriptDupont · Facile », jouable",
                 b["ecran"] == "play" and "Niveau de Léa scriptDupont" in b["bandeau"] and "Facile" in b["bandeau"]
-                and "Dur" in b["bandeau"] and b["nom"] == "Le grand saut", str(b))
+                and "Dur" in b["bandeau"] and b["nom"] == "La ravine secrète", str(b))
         ami.click("#toolbox .chip[data-i='0']")
         toucher_plateau(ami, 4, 3)
         ami.wait_for_selector("#winov.show", timeout=15000)
@@ -250,13 +251,14 @@ def principal():
         def signer15(titre, auteur):
             page.evaluate("() => document.querySelector('#elestim button[data-estim=\"1\"]').click()")
             page.fill("#elpseudo", auteur)
-            page.fill("#eltitre", titre)
-            page.locator("#eltitre").blur()
+            page.locator("#elpseudo").blur()
+            page.select_option("#elnom", titre[0])
+            page.select_option("#eladj", titre[1])
             page.evaluate("() => document.querySelector('#elestim button[data-estim=\"1\"]').click()")
             page.click("#elcreer")
-        signer15("Lagune", "Zoé")
-        signer15("Cascade", "Léa")
-        page.evaluate("""() => [...document.querySelectorAll('#elmes li')].find(li => /Lagune/.test(li.textContent))
+        signer15(("0", "0"), "Zoé")      # Le lagon endormi
+        signer15(("10", "0"), "Léa")     # La cascade endormie
+        page.evaluate("""() => [...document.querySelectorAll('#elmes li')].find(li => /Le lagon/.test(li.textContent))
           .querySelector('[data-mmodifier]').click()""")
         page.click("#eltabpartager")
         cache = page.evaluate("() => document.getElementById('ellien').hidden && !document.getElementById('elurl').value")

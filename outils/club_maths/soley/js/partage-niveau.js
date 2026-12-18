@@ -36,8 +36,46 @@ var PartageNiveau = (function(){
     pseudo: 20, titre: 30,
     lien: 3000            /* longueur maximale du fragment, avant décodage */
   };
-  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p'];
-  var CLES_FACULTATIVES = ['k', 'f', 'g'];
+  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i'];
+  var CLES_FACULTATIVES = ['k', 'f', 'g', 'i'];
+
+  /* ---------- Le titre : choisi, jamais tapé (décision de Gwenael, 18/12/2026) ----------
+     « On ne va pas mettre un fil de gros mots » : le titre se compose d'un NOM
+     réunionnais et d'un ADJECTIF accordé, pris dans deux listes, plus un petit
+     dessin du jeu. 20 × 20 × 12 = 4 800 combinaisons, toutes sans danger. Un
+     lien reçu dont le titre n'est pas une de ces combinaisons est refusé. */
+  var NOMS_TITRE = [
+    ['Le lagon', 'm'], ['Le volcan', 'm'], ['Le piton', 'm'], ['Le sentier', 'm'], ['Le rempart', 'm'],
+    ['Le jardin', 'm'], ['Le marché', 'm'], ['Le cirque', 'm'], ['Le bassin', 'm'], ['Le récif', 'm'],
+    ['La cascade', 'f'], ['La ravine', 'f'], ['La forêt', 'f'], ['La plage', 'f'], ['La grotte', 'f'],
+    ['La case', 'f'], ['La rivière', 'f'], ['La coulée', 'f'], ['La passe', 'f'], ['La varangue', 'f']
+  ];
+  var ADJ_TITRE = [
+    ['endormi', 'endormie'], ['farceur', 'farceuse'], ['secret', 'secrète'], ['doré', 'dorée'],
+    ['magique', 'magique'], ['perdu', 'perdue'], ['géant', 'géante'], ['tranquille', 'tranquille'],
+    ['brûlant', 'brûlante'], ['fleuri', 'fleurie'], ['mystérieux', 'mystérieuse'], ['coquin', 'coquine'],
+    ['lumineux', 'lumineuse'], ['sauvage', 'sauvage'], ['joyeux', 'joyeuse'], ['enchanté', 'enchantée'],
+    ['rusé', 'rusée'], ['timide', 'timide'], ['bavard', 'bavarde'], ['gourmand', 'gourmande']
+  ];
+  var NB_DESSINS = 12;
+  function titreDe(nom, adj){
+    var n = NOMS_TITRE[nom], a = ADJ_TITRE[adj];
+    return n && a ? n[0] + ' ' + a[n[1] === 'f' ? 1 : 0] : '';
+  }
+  var TITRES = {};
+  for (var tn = 0; tn < NOMS_TITRE.length; tn++)
+    for (var ta = 0; ta < ADJ_TITRE.length; ta++) TITRES[titreDe(tn, ta)] = [tn, ta];
+  function titreValide(t){ return typeof t === 'string' && Object.prototype.hasOwnProperty.call(TITRES, t); }
+  function partiesDuTitre(t){ return titreValide(t) ? TITRES[t].slice() : null; }
+
+  /* ---------- L'auteur : un prénom, ou personne ----------
+     Lettres, espace et tiret seulement (pas de chiffre : c'est un prénom) ;
+     vide = « anonyme ». */
+  function filtrerPrenom(txt){
+    return String(txt == null ? '' : txt).normalize('NFC')
+      .replace(/[^\p{L} -]/gu, '').replace(/\s+/g, ' ').replace(/^[ -]+/, '')
+      .slice(0, BORNES.pseudo).replace(/ +$/, '');
+  }
   var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
 
   /* ---------- Ce que l'élève tape ----------
@@ -135,8 +173,9 @@ var PartageNiveau = (function(){
     for (i = 0; i < CLES.length; i++)
       if (CLES_FACULTATIVES.indexOf(CLES[i]) < 0 && !(CLES[i] in o)) return refus('Ce lien est incomplet.');
     if (o.v !== VERSION) return refus('Ce lien vient d’une autre version de l’atelier.');
-    if (typeof o.t !== 'string' || (!o.t && !souple) || filtrerTitre(o.t) !== o.t) return refus('Le titre du niveau n’est pas valable.');
-    if (typeof o.a !== 'string' || (!o.a && !souple) || filtrerPseudo(o.a) !== o.a) return refus('Le prénom de l’auteur n’est pas valable.');
+    if (typeof o.t !== 'string' || (o.t ? !titreValide(o.t) : !souple)) return refus('Le titre du niveau n’est pas valable.');
+    if (typeof o.a !== 'string' || filtrerPrenom(o.a) !== o.a) return refus('Le prénom de l’auteur n’est pas valable.');
+    if (o.i !== undefined && !entier(o.i, 0, NB_DESSINS - 1)) return refus('Le dessin du niveau n’est pas valable.');
     if (!entier(o.d, 0, 3) || !entier(o.e, 0, 3)) return refus('La difficulté n’est pas valable.');
     if (MONDES.indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
     if (!entier(o.c, BORNES.colsMin, BORNES.colsMax) || !entier(o.r, BORNES.rowsMin, BORNES.rowsMax))
@@ -217,7 +256,7 @@ var PartageNiveau = (function(){
         cols: C, rows: R, suns: suns, targets: targets, rocks: rocks, fruits: fruits,
         gates: gates, fixed: [], tools: tools, sol: sol
       },
-      titre: o.t, auteur: o.a, difficulte: o.d, estimation: o.e
+      titre: o.t, auteur: o.a, difficulte: o.d, estimation: o.e, dessin: o.i === undefined ? 0 : o.i
     };
   }
 
@@ -227,7 +266,7 @@ var PartageNiveau = (function(){
      ce qu'on écrit doit être exactement ce qu'on accepterait de relire. */
   function versObjet(n, meta){
     var o = {
-      v: VERSION, t: filtrerTitre(meta.titre), a: filtrerPseudo(meta.auteur),
+      v: VERSION, t: titreValide(meta.titre) ? meta.titre : '', a: filtrerPrenom(meta.auteur),
       d: meta.difficulte, e: meta.estimation, w: n.w, c: n.cols, r: n.rows,
       s: n.suns.map(function(s){
         return s.val && !(s.val[0] === 1 && s.val[1] === 1) ? [s.x, s.y, s.dir, s.val[0], s.val[1]] : [s.x, s.y, s.dir];
@@ -236,6 +275,7 @@ var PartageNiveau = (function(){
       b: n.tools.map(codePiece),
       p: n.sol.map(function(q){ return [q[0], q[1], q[2]]; })
     };
+    if (meta.dessin) o.i = meta.dessin;
     if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
     if (n.fruits.length) o.f = n.fruits.map(function(f){ return [f[0], f[1]]; });
     if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return [x.x, x.y, x.max[0], x.max[1]]; });
@@ -288,7 +328,9 @@ var PartageNiveau = (function(){
 
   return {
     VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
-    filtrerPseudo: filtrerPseudo, filtrerTitre: filtrerTitre,
+    filtrerPseudo: filtrerPseudo, filtrerTitre: filtrerTitre, filtrerPrenom: filtrerPrenom,
+    NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
+    titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,
     codePiece: codePiece, pieceDeCode: pieceDeCode,
     versB64url: versB64url, depuisB64url: depuisB64url,
     versObjet: versObjet, valider: valider, encoder: encoder,

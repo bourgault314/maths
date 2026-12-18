@@ -835,8 +835,17 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   dans le navigateur, dans un Worker, budget 150 000 nœuds ou 12 s. Échelle de
   l'audit pédagogique §5.6 : Facile R < 100, Moyen < 1 000, Dur < 10 000,
   Redoutable au-delà (ou aucune victoire trouvée). L'avis de l'élève est affiché à côté.
-- **Signature** : prénom ou pseudo (20 car.), titre (30 car.) — lettres, chiffres,
-  espace, tiret. Jamais de nom de famille demandé.
+- **Signature** (refaite le 18/12/2026, décision de Gwenael : « on garde son prénom,
+  ou anonyme s'il veut ») : prénom (20 car., lettres, espace, tiret, SANS chiffres) ou
+  bouton « Rester anonyme » (`a` vide → « un auteur anonyme »). **Titre sans texte
+  libre** (pas de gros mots possibles) : un lieu (`NOMS_TITRE`, 20, avec genre) + un
+  adjectif accordé (`ADJ_TITRE`, 20) + un dessin parmi 12 (`i` 0..11, `DESSINS` dans
+  atelier-eleve.js) = 4 800 combinaisons. Un lien dont le titre n'est pas dans les
+  listes est refusé. Jamais de nom de famille demandé.
+- **Envoi au professeur** : bouton « Envoyer à maths&go pour le mettre en ligne »
+  (mailto gwenael@mathsgo.re, sujet + lien). Rien n'est publié sans lui.
+- **Bouton dans le jeu** : « Crée ton niveau et partage-le » en pied de la carte,
+  visible une fois le lagon réussi (ou en `?classe`).
 - **Partage par lien** `#n=` (JSON compact v1 en base64url, ≤ 3 000 car.), QR code
   fait maison (`qr.js`, sans dépendance). Le lien est une DONNÉE EXTERNE : clé
   inconnue, type, borne ou solution perdante → lien refusé entier, jamais « réparé ».

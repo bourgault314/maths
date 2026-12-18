@@ -40,7 +40,7 @@ const NIVEAU = {
   tools: [{ t: "s2", in: 1, outs: [0, 2] }, { t: "b", in: 1, out: 0 }],
   sol: [[0, 3, 2]]
 };
-const META = { titre: "Le grand saut", auteur: "Léa", difficulte: 0, estimation: 1 };
+const META = { titre: "La cascade endormie", auteur: "Léa", difficulte: 0, estimation: 1, dessin: 3 };
 
 function encoder(n = NIVEAU, meta = META) {
   ctx.__n = n; ctx.__m = meta;
@@ -72,7 +72,8 @@ test("un niveau encodé se décode à l'identique (format v1, base64url sans rem
   assert.deepEqual(json.b, ["s2102", "b10"]);
   const r = plat(P(`PartageNiveau.decoder(${JSON.stringify(code)})`));
   assert.equal(r.ok, true, r.raison);
-  assert.equal(r.titre, "Le grand saut");
+  assert.equal(r.titre, "La cascade endormie");
+  assert.equal(r.dessin, 3);
   assert.equal(r.auteur, "Léa");
   assert.equal(r.difficulte, 0);
   assert.equal(r.estimation, 1);
@@ -131,12 +132,30 @@ test("trop ou pas assez d'objets : le refus dit lesquels (revue Codex 18/12)", (
   assert.match(raison({ b: [] }), /pièces dans la boîte/);
 });
 
+test("titre choisi dans deux listes, prénom ou anonyme, dessin 0-11 (décision du 18/12)", () => {
+  const ok = objetValide();
+  const lu = (modif) => decoderObjet({ ...ok, ...modif });
+  assert.equal(lu({ t: "Le volcan farceur" }).ok, true);
+  assert.equal(lu({ t: "La ravine secrète" }).ok, true, "adjectif accordé au féminin");
+  assert.equal(lu({ t: "La ravine secret" }).ok, false, "mauvais accord");
+  assert.equal(lu({ t: "Le grand saut" }).ok, false, "titre hors des listes");
+  assert.equal(lu({ t: "Gros mot" }).ok, false);
+  assert.equal(lu({ a: "" }).ok, true, "anonyme");
+  assert.equal(lu({ a: "Léa2" }).ok, false, "pas de chiffre dans un prénom");
+  assert.equal(lu({ i: 11 }).ok, true);
+  assert.equal(lu({ i: 12 }).ok, false);
+  assert.equal(P("PartageNiveau.NOMS_TITRE.length * PartageNiveau.ADJ_TITRE.length * PartageNiveau.NB_DESSINS"), 4800);
+  for (let n = 0; n < 20; n++) for (let a = 0; a < 20; a++) {
+    const t = P(`PartageNiveau.titreDe(${n}, ${a})`);
+    assert.ok(t.length <= 30 && P(`PartageNiveau.filtrerTitre(${JSON.stringify(t)})`) === t, t);
+  }
+});
+
 test("types et bornes : textes, difficultés, plateau, coordonnées, fractions", () => {
   const ok = objetValide();
   const refuse = (modif, msg) => assert.equal(decoderObjet({ ...ok, ...modif }).ok, false, msg);
   refuse({ t: "<img src=x>" }, "titre non filtré");
   refuse({ a: "Léa Dupont-Martin de la Réunion" }, "pseudo trop long");
-  refuse({ a: "" }, "pseudo vide");
   refuse({ a: 12 }, "pseudo nombre");
   refuse({ d: 4 }); refuse({ e: -1 }); refuse({ d: 1.5 }); refuse({ d: "2" });
   refuse({ w: "atlantide" });
