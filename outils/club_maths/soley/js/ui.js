@@ -1400,17 +1400,22 @@ function tailleBoite(){
     H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
       -px(css.paddingTop)-px(css.paddingBottom);
   }else{
-    /* portrait : la place réellement libre sous le plateau (la ligne d'état
-       garde une ligne), et jamais plus de deux rangées de grandes pièces */
+    /* portrait : la place réellement libre sous le plateau, moins la VRAIE hauteur
+       de la ligne d'état (une ligne par case), et jusqu'à TROIS rangées de grandes
+       pièces (18/12/2026, Gwenael : « avant, les boutons étaient beaucoup plus gros ;
+       l'écran de jeu, le plus grand, le plus agréable possible »). En portrait le
+       plateau est limité par la largeur : des pièces plus petites ne l'agrandiraient
+       pas, elles laissaient seulement du vide en bas de l'écran. */
     const haut=tb.getBoundingClientRect().top+window.scrollY;
     const st=document.getElementById('status');
-    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.min(44,Math.max(22,st?st.offsetHeight:0))-16,
-      2*104*1.12+gap);
+    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(22,st?st.offsetHeight:0)-16,
+      3*104*1.12+2*gap);
   }
   /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
   let s=46;
   for(let t=104;t>=46;t-=2){
-    const cols=Math.floor((W+gap)/(t+gap));if(cols<1)continue;
+    /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
+    const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
     const rows=Math.ceil(n/cols);
     if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
   }

@@ -563,3 +563,29 @@ body.immersive.horsjeu #fsquit{display:block;}
   @media (prefers-reduced-motion:reduce){ .anim{animation:none !important;} }
   .onglet-cache .anim,
   body:has(#coursov.show) .anim,body:has(#hintov.show) .anim{animation-play-state:paused !important;}
+
+/* BARRE DU HAUT SUR UNE SEULE LIGNE en portrait (18/12/2026, Gwenael : « le bouton
+   retour qui passe à la ligne et qui prend toute une ligne pour lui tout seul »).
+   Le titre rétrécit (3 lignes au plus, sous-titre coupé par « … ») plutôt que de
+   renvoyer ↺ seul sur une deuxième ligne. Le bouton plein écran reste. */
+@media (orientation:portrait){
+  #topbar{flex-wrap:nowrap;gap:6px;}
+  #topbar .name{min-width:0;font-size:14px;line-height:1.2;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  #topbar .name small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #fruitctr{font-size:12px;}
+}
+/* TÉLÉPHONE COUCHÉ (18/12/2026, Gwenael : « tu optimises aussi le paysage ») : le
+   plateau garde toute sa hauteur ; on gagne de la place dans la colonne de droite.
+   Ligne 1 : titre + fruits. Ligne 2 : les quatre boutons, un peu plus compacts (↺ ne
+   part plus seul sur une 3e ligne). Ligne d'état plus serrée. La place gagnée revient
+   aux pièces (tailleBoite mesure ce qui reste). */
+@media (orientation:landscape) and (max-height:520px){
+  #topbar,body.immersive #topbar{gap:5px;}
+  #topbar .name,body.immersive #topbar .name{flex:1 1 calc(100% - 80px);order:-2;min-width:0;
+    font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #topbar #fruitctr,body.immersive #topbar #fruitctr{order:-1;margin-right:0;}
+  #topbar .iconbtn,#topbar .backbtn{min-width:38px;min-height:38px;padding:5px 8px;}
+  #topbar #hintbtn{flex:1 1 auto;}
+  #status{font-size:11px;line-height:1.35;padding:2px 8px;}
+}
