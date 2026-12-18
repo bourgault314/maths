@@ -73,10 +73,44 @@ test("la page : plus de pastille ; un dessin raté donne l'autre aide ; « Aide 
   assert.match(page, /question\.aideSuivante \? "Aide suivante" : "Je ne sais pas"/);
   assert.match(page, /!question\.aideSuivante && donnerEtapeQuestion\(question\)/);
   // La correction dans le dessin montré.
-  assert.match(page, /question\.faconMontree && CORE\.imageDeFacon\(question\.calcul, question\.faconMontree\)/);
+  // (Relecture Codex : l'autre aide montrée passe avant le dessin du diagnostic.)
+  assert.match(page, /const faconRevelee = question\.faconMontree \? CORE\.imageDeFacon\(question\.calcul, question\.faconMontree\) : null;/);
+  assert.match(page, /const image = aChoisir \? null : faconRevelee \|\| \(cause \?/);
+  // (Relecture Codex : on compare au dessin vraiment montré, et seulement
+  // pour les calculs qui ont une autre façon ; pas 3 × 5 juste après 5 × 3.)
+  assert.match(page, /function outilRendu\(calcul\)/);
+  assert.match(page, /return facons\.length > 0 && \(outilRendu\(x\) !== outil/);
+  assert.match(page, /String\(x\.reponse\) !== String\(question\.calcul\.reponse\)/);
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.doesNotMatch(css, /\.dc-autre-facon \{/);
   // (Planche N11b : « Je ne sais pas » à gauche, Valider à droite.)
   assert.match(css, /\.actions \{[^}]*grid-template-columns: 1fr 2fr;/);
   assert.match(css, /\.actions \.lien-ne-sais-pas \{ order: -1;/);
+});
+
+// (Relecture Codex de la PR 1549, 18/12.)
+const rendu = c => {
+  const e = CORE.dessinAEtapesDe(c);
+  return CORE.outilDe(e && e.dessins ? e.dessins[0] : CORE.aideDe(c));
+};
+test("l'autre aide n'est jamais le dessin déjà montré (dessin à étapes compris) ; rien pour D11-1 et D12-1", () => {
+  for (const cle of ETOILES) {
+    for (const c of calculsDe(cle).filter(x => CORE.autresFaconsDe(x).length)) {
+      assert.ok(CORE.autresFaconsDe(c).some(f => CORE.outilDe(f) !== rendu(c)), `${cle} ${c.texte}`);
+    }
+  }
+  for (const cle of ["D11-1", "D12-1"]) assert.equal(calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length).length, 0, cle);
+});
+
+test("la correction dans le tableau de D1 écrit la réponse, plus de « ? »", () => {
+  const texte = svg => svg.replace(/<title>[\s\S]*?<\/title>/g, "").replace(/aria-label="[^"]*"/g, "").replace(/<[^>]*>/g, " ");
+  let vus = 0;
+  for (const cle of ["D1-1", "D1-2"]) {
+    for (const c of calculsDe(cle).filter(x => CORE.autresFaconsDe(x).length)) {
+      const [facon] = CORE.autresFaconsDe(c);
+      assert.doesNotMatch(texte(AIDES.dessinerImage(CORE.imageDeFacon(c, facon))), /\?/, `${cle} ${c.texte}`);
+      vus += 1;
+    }
+  }
+  assert.ok(vus > 20);
 });

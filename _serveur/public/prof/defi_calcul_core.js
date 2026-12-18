@@ -36842,6 +36842,9 @@
     if (etapes && etapes.revele) return etapes.revele;
     if (facon.outil === "fois-fraction" && calcul.module === "F6") return Object.freeze(f6Schema(calcul, {revele: true}));
     if ((facon.outil === "fois-fraction" || facon.outil === "fois-fractions") && (calcul.module === "F9" || calcul.module === "F10")) return Object.freeze(f9Dessin(calcul, true));
+    // (Relecture Codex 18/12 : le tableau de D1 garde son « ?/10 » si on le
+    // recopie ; corrigé, il se redessine avec la réponse écrite.)
+    if (facon.outil === "numeration" && calcul.module === "D1") return Object.freeze(d1Tableau(calcul));
     // (La droite des relatifs : la réponse en vert, à sa place sur l'axe.)
     const image = Object.assign({}, facon, facon.outil === "droite-relatifs" ? {masque: true, fini: true} : {masque: false, inconnue: false});
     delete image.aide;

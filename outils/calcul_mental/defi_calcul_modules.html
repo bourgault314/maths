@@ -5915,6 +5915,17 @@
         serie.outil = "aucun";
         return serie;
       }
+      // (Relecture Codex de la PR 1549 : l'outil du dessin vraiment montré
+      // — le dessin à étapes s'il y en a un, pas seulement l'aide — et
+      // seulement les calculs qui ont une autre façon déclarée.)
+      function outilRendu(calcul) {
+        const etapes = CORE.dessinAEtapesDe(calcul);
+        return CORE.outilDe(etapes && etapes.dessins ? etapes.dessins[0] : CORE.aideDe(calcul));
+      }
+      const dessineAutrement = (x, outil) => {
+        const facons = CORE.autresFaconsDe(x);
+        return facons.length > 0 && (outilRendu(x) !== outil || facons.some(f => CORE.outilDe(f) !== outil));
+      };
       // Le calcul suivant d'un cas, jamais celui qui vient d'être joué.
       function questionDeCas(serie, k, role) {
         const c = serie.casListe[k];
@@ -5928,7 +5939,7 @@
         // façons, s'il y en a un.
         const eviter = role === "dessin" && serie.outilDuCas ? serie.outilDuCas[k] : null;
         if (eviter) {
-          const autrement = x => x.texte !== (avant && avant.texte) && (CORE.outilDe(CORE.aideDe(x)) !== eviter || CORE.autresFaconsDe(x).some(f => f.outil !== eviter));
+          const autrement = x => x.texte !== (avant && avant.texte) && dessineAutrement(x, eviter);
           if (!autrement(calcul)) {
             const trouve = c.calculs.find(autrement);
             if (trouve) calcul = trouve;
@@ -5949,7 +5960,7 @@
         if (!serie || !Array.isArray(serie.casListe) || question.role !== "dessin" || question.autrement || !question.outilMontre) return null;
         const c = serie.casListe[question.cas];
         if (!c) return null;
-        const autrement = x => x.texte !== question.calcul.texte && (CORE.outilDe(CORE.aideDe(x)) !== question.outilMontre || CORE.autresFaconsDe(x).some(f => f.outil !== question.outilMontre));
+        const autrement = x => x.texte !== question.calcul.texte && dessineAutrement(x, question.outilMontre);
         const n = c.calculs.length;
         for (let i = 0; i < n; i += 1) if (autrement(c.calculs[(c.pos + i) % n])) return i;
         return null;
@@ -5958,11 +5969,15 @@
         const derniere = serie.reponses[serie.reponses.length - 1];
         if (question.role !== "dessin" || question.autrement || !derniere || derniere.juste || !question.outilMontre) return null;
         const c = serie.casListe[question.cas];
-        const autrement = x => x.texte !== question.calcul.texte && (CORE.outilDe(CORE.aideDe(x)) !== question.outilMontre || CORE.autresFaconsDe(x).some(f => f.outil !== question.outilMontre));
+        const autrement = x => x.texte !== question.calcul.texte && dessineAutrement(x, question.outilMontre);
+        // (Relecture Codex : après la correction de 5 × 3, pas 3 × 5 — la
+        // réponse vient d'être écrite. Un calcul d'une autre réponse d'abord.)
+        const autreReponse = x => autrement(x) && String(x.reponse) !== String(question.calcul.reponse);
         const n = c.calculs.length;
+        const prendre = c.calculs.some(autreReponse) ? autreReponse : autrement;
         for (let i = 0; i < n; i += 1) {
           const x = c.calculs[(c.pos + i) % n];
-          if (autrement(x)) {
+          if (prendre(x)) {
             c.pos += i + 1;
             return {calcul: x, retour: false, cas: question.cas, role: "dessin", eviterOutil: question.outilMontre, autrement: true};
           }
@@ -6823,8 +6838,8 @@
           // (Lot « une autre façon » : après un dessin qui n'a pas aidé,
           // le dessin suivant du même cas montre l'autre façon, s'il y en a
           // une pour ce calcul.)
-          const autre = question.eviterOutil && CORE.outilDe(aide) === question.eviterOutil
-            ? CORE.autresFaconsDe(question.calcul).find(f => f.outil !== question.eviterOutil) : null;
+          const autre = question.eviterOutil && outilRendu(question.calcul) === question.eviterOutil
+            ? CORE.autresFaconsDe(question.calcul).find(f => CORE.outilDe(f) !== question.eviterOutil) : null;
           montrerDessin(question, aide, autre || null);
         }
       }
@@ -7928,7 +7943,10 @@
           const aChoisir = Array.isArray(question.calcul.choix);
           // (Lot « les dernières aides » : la correction garde le dessin de
           // l'aide, rempli — `corrige` —, pas un autre dessin.)
-          const image = aChoisir ? null : cause ? cause.image : (question.faconMontree && CORE.imageDeFacon(question.calcul, question.faconMontree)) || (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul);
+          // (Relecture Codex de la PR 1549 : l'autre aide montrée passe avant le
+          // dessin du diagnostic — son texte reste.)
+          const faconRevelee = question.faconMontree ? CORE.imageDeFacon(question.calcul, question.faconMontree) : null;
+          const image = aChoisir ? null : faconRevelee || (cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul));
           if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.phraseDe(question.calcul).replace(/^Regarde\s*:\s*/, ""));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
           // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
