@@ -78,6 +78,7 @@ export const RECETTES = [
   { fichier: "tests/carres-gloutons-layout-regression.cjs", appli: "carres-gloutons", besoin: ["playwright"],
     garde: ["outils/club_maths/carres_gloutons.html", "assets/js/carres-gloutons-embed.js", "assets/js/gloubi-ia.js"] },
 
+  { fichier: "tests/defi-calcul-lot-autre-facon-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-f1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-g1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-relecture-1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },

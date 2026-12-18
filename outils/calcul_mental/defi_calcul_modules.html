@@ -3332,6 +3332,7 @@
 
       function retirerAide() {
         if (state.manip) { state.manip.detruire(); state.manip = null; }
+        cacherPastilleFacon();
         const aide = $("aide");
         aide.replaceChildren();
         aide.style.zoom = "";
@@ -4039,6 +4040,8 @@
         // Relecture 2b (11/11/2026) : « Suivant » prend toute la ligne, comme
         // « Valider » (avant : les 2/3, la place de « Passer » restait vide).
         $("question-card").classList.toggle("suivant-seul", !enabled);
+        // (Lot « ⇄ Autre façon » : le calcul fait, plus d'autre façon.)
+        if (!enabled) cacherPastilleFacon();
       }
 
       function clearAnswerFeedback() {
@@ -4148,6 +4151,7 @@
         aide.replaceChildren(...morceaux);
         aide.hidden = false;
         $("question-card").classList.add("aide-image");
+        remettrePastilleFacon();
       }
 
       // « J'écris » (lot « relier », 31/10/2026) : le dessin au-dessus des
@@ -5956,34 +5960,109 @@
           });
           state.manip = creerManip($("aide"), options);
         } else if (outil === "image") {
-          // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
-          // à étapes — où j'arrive après le premier saut, puis le résultat.
-          const etapes = CORE.dessinAEtapesDe(question.calcul);
-          // (Lot « les dernières aides », F, planche 22 : la notation
-          // scientifique — l'exposant d'abord, dans la case du calcul.)
-          const exposant = etapes ? null : CORE.exposantDabord(question.calcul);
-          if (etapes) {
-            question.dessinEtapes = etapes;
-            question.tapes = [];
-            question.etape = 0;
-            question.essaisEtape = 0;
-            question.donnees = [];
-            // (Lot A « question en bas » : pas de lignes sous le dessin — la
-            // carte garde la mise en page d'un calcul avec son dessin.)
-            if (!etapes.enBas) carte.classList.add("ecrit");
-            renderEtapesQuestion(question);
-            montrerImage(etapes.dessins[0]);
-            majGesteQuestion(question);
-            if (etapes.garderTapes) renderInlineAnswer();
-          } else if (exposant) {
-            question.exposantDabord = exposant;
-            question.etape = 0;
-            question.essaisEtape = 0;
-            montrerImage(exposant.dessins[0]);
-            state.partie = PARTIES[1];
-            renderInlineAnswer();
-          } else montrerImage(aide);
+          // (Lot « ⇄ Autre façon » : les autres façons de ce calcul.)
+          question.autresFacons = CORE.autresFaconsDe(question.calcul);
+          question.facon = 0;
+          montrerDessin(question, aide);
         }
+      }
+
+      // Le dessin d'un calcul « Avec le dessin » : celui d'aujourd'hui
+      // (`facon` null), ou une autre façon (lot « ⇄ Autre façon »).
+      function montrerDessin(question, aide, facon = null) {
+        const carte = $("question-card");
+        // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
+        // à étapes — où j'arrive après le premier saut, puis le résultat.
+        const etapes = facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
+        // (Lot « les dernières aides », F, planche 22 : la notation
+        // scientifique — l'exposant d'abord, dans la case du calcul.)
+        const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);
+        if (etapes) {
+          question.dessinEtapes = etapes;
+          question.tapes = [];
+          question.etape = 0;
+          question.essaisEtape = 0;
+          question.donnees = [];
+          // (Lot A « question en bas » : pas de lignes sous le dessin — la
+          // carte garde la mise en page d'un calcul avec son dessin.)
+          if (!etapes.enBas) carte.classList.add("ecrit");
+          renderEtapesQuestion(question);
+          montrerImage(etapes.dessins[0]);
+          majGesteQuestion(question);
+          if (etapes.garderTapes) renderInlineAnswer();
+        } else if (exposant) {
+          question.exposantDabord = exposant;
+          question.etape = 0;
+          question.essaisEtape = 0;
+          montrerImage(exposant.dessins[0]);
+          state.partie = PARTIES[1];
+          renderInlineAnswer();
+        } else montrerImage(facon || aide);
+        ajouterPastilleFacon(question);
+      }
+
+      // Lot « ⇄ Autre façon » (18/12/2026 ; planches N2b et N5, choix de
+      // Gwenaël : la pastille dans le coin du dessin ; toutes les façons,
+      // 3 au plus, en commençant par celle d'aujourd'hui). La pastille fait
+      // défiler les façons ; le calcul repart de zéro avec le nouveau dessin
+      // (rien n'est compté : c'est le même calcul, avec le dessin).
+      // La pastille est une ligne à elle, en haut du dessin, à droite : elle
+      // ne cache ni la phrase-question ni le haut du dessin ; le dessin
+      // redessiné (une étape faite) la garde (montrerImage la remet).
+      let pastilleFacon = null;
+      function boutonFacon() {
+        if (!pastilleFacon) {
+          pastilleFacon = document.createElement("button");
+          pastilleFacon.type = "button";
+          pastilleFacon.id = "autre-facon";
+          pastilleFacon.className = "dc-autre-facon";
+          pastilleFacon.addEventListener("click", () => {
+            const serie = state.serie;
+            if (serie && serie.questions) changerFacon(serie.questions[serie.index]);
+          });
+        }
+        return pastilleFacon;
+      }
+      function ajouterPastilleFacon(question) {
+        const total = (question.autresFacons || []).length + 1;
+        $("question-card").classList.toggle("avec-facon", total >= 2);
+        if (total < 2) { cacherPastilleFacon(); return; }
+        const bouton = boutonFacon();
+        bouton.textContent = `⇄ Autre façon ${question.facon + 1}/${total}`;
+        bouton.setAttribute("aria-label", `Voir ce calcul d’une autre façon (façon ${question.facon + 1} sur ${total})`);
+        remettrePastilleFacon();
+      }
+      function remettrePastilleFacon() {
+        if (!pastilleFacon || !$("question-card").classList.contains("avec-facon")) return;
+        const aide = $("aide");
+        const consigne = aide.querySelector(":scope > p.consigne");
+        if (consigne) consigne.after(pastilleFacon);
+        else aide.prepend(pastilleFacon);
+      }
+      function cacherPastilleFacon() {
+        if (pastilleFacon) pastilleFacon.remove();
+        $("question-card").classList.remove("avec-facon");
+      }
+      function changerFacon(question) {
+        const serie = state.serie;
+        if (!serie || serie.questions[serie.index] !== question || !question.autresFacons || !question.autresFacons.length) return;
+        if (state.waitingForContinue) return;
+        question.facon = (question.facon + 1) % (question.autresFacons.length + 1);
+        ["dessinEtapes", "tapes", "etape", "essaisEtape", "donnees", "premierDonne", "touches", "gesteFini"].forEach(cle => { delete question[cle]; });
+        const aide = $("aide");
+        aide.replaceChildren();
+        aide.style.zoom = "";
+        aide.style.removeProperty("--dessin-h");
+        $("question-card").classList.remove("ecrit", "ecrit-fini");
+        state.answer = "";
+        state.effacerAuProchain = false;
+        renderExpression(question.calcul.texte);
+        renderTouches(question.calcul.module, question.calcul.texte, question.calcul.niveau);
+        clearAnswerFeedback();
+        montrerDessin(question, CORE.aideDe(question.calcul), question.facon ? question.autresFacons[question.facon - 1] : null);
+        direLaConsigne(question.calcul);
+        ajusterEchelle();
+        $("expression").focus?.({preventScroll: true});
       }
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
