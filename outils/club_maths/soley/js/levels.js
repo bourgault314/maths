@@ -625,7 +625,9 @@ const LV=[
   tools:[s3(1,0,1,2),s3(2,1,2,3),mg(1,0,1),b(0,1),b(1,0),b(0,1),b(1,0)],
   sol:[[0,2,4],[1,2,5],[2,6,1],[3,2,1],[4,3,4],[5,3,2],[6,6,2]]},
 
- {w:'volcan',name:"Deux neuvièmes",
+ /* RATTRAPAGE (contre-avis Codex, 18/12) : ce niveau affiche 1/9 et 2/9 et s'ouvre
+    librement dans le volcan, sans passer par « Bouquet de neuvièmes ». */
+ {w:'volcan',name:"Deux neuvièmes",coursSiAbsent:['neuvieme'],
   /* Lot H : la quatrième case, 1/3, n'était jamais nommée. */
   sub:"2/9, 1/9, un tiers, et un rayon entier à reconstruire. Les loupes vont chauffer.",
   hint:"1/9 × 2 = 2/9. Et 1/3 × 3 = 1 : le rayon entier renaît.",

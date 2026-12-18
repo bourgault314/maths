@@ -203,13 +203,17 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
 
 19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
-   « La crête des passes » (neuvième, douzième), « Égal ou pas ? » (douzième) et « Bouquet
-   de neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus, l'un après l'autre,
-   une seule fois ; rien pour qui les a vus à la canne ; « Revoir » sur la carte.
+   « La crête des passes » (neuvième, douzième), « Égal ou pas ? » (douzième), « Bouquet
+   de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
+   l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
+   ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
+   carte rejoue tous les cours rattrapés déjà vus, même sans réussite du niveau.
 
-**Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` recalcule, depuis
-les R figés de `tests/soley/difficulte-r.json`, le pire niveau qu'un élève est OBLIGÉ de
-battre pour ouvrir chaque monde (plafond 2 383). Plateau retouché ou nouveau : relancer
+**Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` rejoue la règle du
+moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux à mesure
+COMPLÈTE et R ≤ 2 383 (R figés dans `tests/soley/difficulte-r.json`). Une mesure
+incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
+sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
 `node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).
 
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à

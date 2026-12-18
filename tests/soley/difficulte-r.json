@@ -3,367 +3,367 @@
  "niveaux": {
   "lagon:Premier rayon": {
    "R": 4,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "11590fca1cc5"
   },
   "lagon:Zigzag dans le corail": {
    "R": 175,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "d0285687b54a"
   },
   "lagon:Moitié-moitié": {
    "R": 5,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "c0202fd9e484"
   },
   "lagon:Le tour du lagon": {
    "R": 371,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "5520586c7770"
   },
   "lagon:La part perdue": {
    "R": 1091,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "8f6026c7cd71"
   },
   "lagon:Partage en tiers": {
    "R": 5,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "9c69343fc841"
   },
   "lagon:Les quatre quarts": {
    "R": 19,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "85a3be556015"
   },
   "lagon:La moitié de la moitié": {
    "R": 1866,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "c86c4c9fb65e"
   },
   "lagon:Les six sixièmes": {
    "R": 51,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "96916c13fc9e"
   },
   "lagon:Le tiers de la moitié": {
    "R": 5535,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "78c8cf8b2cca"
   },
   "lagon:La moitié du quart": {
    "R": 1383,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "16c0c6eb7f7d"
   },
   "canne:Premier coup de sabre": {
    "R": 325,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "95b3fc7813a1"
   },
   "canne:Le letchi difficile": {
    "R": 32,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "37c804e98662"
   },
   "canne:La part perdue devient le trésor": {
    "R": 737,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "772bd84bb2a2"
   },
   "canne:La case qui tourne le dos": {
    "R": 26,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "06cd07128858"
   },
   "canne:La croisée des rayons": {
    "R": 6841,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "f7a78093596d"
   },
   "canne:Le tour du champ": {
    "R": 953,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "9b2e549968a9"
   },
   "canne:Le grand tri": {
    "R": 15522,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "63f8be350693"
   },
   "canne:La chambre close": {
    "R": 1754,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "e8ec2aa4bcc6"
   },
   "canne:Les deux chemins du sixième": {
    "R": 11427,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "7f099118beb4"
   },
   "pitons:C'est pareil !": {
    "R": 5,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "f2eb35ac6b14"
   },
   "pitons:Trois écritures": {
    "R": 10,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "617192b6ea01"
   },
   "pitons:Quel rayon passe ?": {
    "R": 43,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "a152baa0bdef"
   },
   "pitons:Le sentier des écritures": {
    "R": 289,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "7959340877d5"
   },
   "pitons:Le col des comparaisons": {
    "R": 368,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "1edfe03aa991"
   },
   "pitons:La crête des passes": {
    "R": 513,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "f7b70e84ee28"
   },
   "pitons:Égal ou pas ?": {
    "R": 4247,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "4dc9f31709a8"
   },
   "foret:Recoller les morceaux": {
    "R": 91,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "51337c241449"
   },
   "foret:Deux tiers": {
    "R": 233,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "6cb5fce198bf"
   },
   "foret:La passe étroite": {
    "R": 100,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "e26bcbaf1788"
   },
   "foret:Trois quarts": {
    "R": 2383,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "e884e2724a3e"
   },
   "foret:Les huitièmes": {
    "R": 542,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "b14cf4e6cff9"
   },
   "foret:Cinq sixièmes": {
    "R": null,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "4fd1afcb0833"
   },
   "foret:Les douzièmes": {
    "R": null,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "12d89c2c77b9"
   },
   "foret:Le champ de fougères": {
    "R": 145,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "9989776253d3"
   },
   "foret:La clairière": {
    "R": 12622,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "02b6524ed5b1"
   },
   "foret:Le tamis": {
    "R": 22155,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "d963c79815f5"
   },
   "volcan:La loupe": {
    "R": 12,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "2104f83b98b7"
   },
   "volcan:Trois demis": {
    "R": 21,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "14b67815e82f"
   },
   "volcan:Bouquet de neuvièmes": {
    "R": 5959,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "18d0f70f9d70"
   },
   "volcan:Deux neuvièmes": {
    "R": 1708,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "53b3d5d8e9a1"
   },
   "volcan:Le grand labyrinthe": {
    "R": 3580,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "a2cdf733a14a"
   },
   "volcan:L'éruption": {
    "R": 203,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "ebe852dbb91b"
   },
   "volcan:Défi du volcan": {
    "R": 2579,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "def1d3d8930e"
   },
   "soleils:Un soleil qui vaut 2": {
    "R": 5,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "4c5893ac7a2b"
   },
   "soleils:Deux tiers d'un coup": {
    "R": 4,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "0fe886496b44"
   },
   "soleils:Deux soleils": {
    "R": 133,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "d0bc5f2a0c73"
   },
   "soleils:Un et demi": {
    "R": 5933,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "50ef6c5ce626"
   },
   "soleils:Trois petits soleils": {
    "R": 3865,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "6008dfc57bdb"
   },
   "soleils:Quatre tiers": {
    "R": 249,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "0df1cdd590a6"
   },
   "soleils:Les soleils jumeaux": {
    "R": 1505,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "004dc8fe1fcd"
   },
   "soleils:La passe des soleils": {
    "R": 642,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "1f26c34ea53c"
   },
   "marche:Écritures décimales": {
    "R": 10,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "4c5bf89a403e"
   },
   "marche:Les pourcentages": {
    "R": 4,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "ea7e653b1ad8"
   },
   "marche:L'étiquette 0,75": {
    "R": 2356,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "a6c6dc2866a9"
   },
   "marche:Remise de 25 %": {
    "R": 6647,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "8de78b838272"
   },
   "marche:L'addition du marché": {
    "R": null,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "cbfbe7131f29"
   },
   "marche:Le grand marché": {
    "R": 225,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "3643bfa9623f"
   },
   "tunnels:Le serpent": {
    "R": 28,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "ca1309a0272f"
   },
   "tunnels:La fourche": {
    "R": 253,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "41cf8f91df8a"
   },
   "tunnels:Le tourbillon": {
    "R": 184,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "52a65d7db0cc"
   },
   "tunnels:Le prisme scellé": {
    "R": 29,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "f3dbd4cc6031"
   },
   "tunnels:La galerie scellée": {
    "R": 18,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "4591821ac383"
   },
   "tunnels:Les demi-tunnels": {
    "R": 1008,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "4b8b383fde60"
   },
   "tunnels:L'impasse aux letchis": {
    "R": 6912,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "105749e3f566"
   },
   "tunnels:Le grand réseau": {
    "R": 60091,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "b9333f230b26"
   },
   "mafate:L'entrée du cirque": {
    "R": 25459,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "687af9acd514"
   },
   "mafate:Deux soleils sur les îlets": {
    "R": 8907,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "96077c89bd5a"
   },
   "mafate:La passe de la Rivière": {
    "R": 34488,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "8b8ac4dce1cf"
   },
   "mafate:Les trois cheminées": {
    "R": 2585,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "5d191488b0ac"
   },
   "mafate:Le labyrinthe des remparts": {
    "R": 11099,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "ba43d5ef5799"
   },
   "mafate:Les verrous du cirque": {
    "R": 27,
-   "minore": false,
+   "incomplet": false,
    "empreinte": "824adf3d9ffc"
   },
   "mafate:Le sommet": {
    "R": null,
-   "minore": true,
+   "incomplet": true,
    "empreinte": "02af7b39d5a4"
   }
  }
