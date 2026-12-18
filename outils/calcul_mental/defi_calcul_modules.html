@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261218-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261218-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261218-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261218-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261218-5"></script>
+  <script src="./defi_calcul_core.js?v=20261218-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261218-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261218-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261218-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261218-6"></script>
   <script>
     (() => {
       "use strict";
@@ -5922,7 +5922,52 @@
         let calcul = c.calculs[c.pos % c.calculs.length];
         c.pos += 1;
         if (avant && calcul.texte === avant.texte && c.calculs.length > 1) { calcul = c.calculs[c.pos % c.calculs.length]; c.pos += 1; }
+        // Lot « une autre façon » : le dessin qui revient pour un cas montre
+        // l'autre façon que la dernière fois (le tableau, puis la droite),
+        // quand ce cas en a une — un calcul du cas qui se dessine des deux
+        // façons, s'il y en a un.
+        const eviter = role === "dessin" && serie.outilDuCas ? serie.outilDuCas[k] : null;
+        if (eviter) {
+          const autrement = x => x.texte !== (avant && avant.texte) && (CORE.outilDe(CORE.aideDe(x)) !== eviter || CORE.autresFaconsDe(x).some(f => f.outil !== eviter));
+          if (!autrement(calcul)) {
+            const trouve = c.calculs.find(autrement);
+            if (trouve) calcul = trouve;
+          }
+          return {calcul, retour: false, cas: k, role, eviterOutil: eviter};
+        }
         return {calcul, retour: false, cas: k, role};
+      }
+      // Lot « une autre façon » (idée de Gwenaël du 18/12 : « quand il clique
+      // sur Je ne sais pas, ça affiche la nouvelle aide ») : un calcul « Avec
+      // le dessin » raté (ou « Je ne sais pas ») est suivi d'un autre calcul
+      // du cas, avec l'autre façon, s'il y en a une — une seule fois de
+      // suite ; sinon, le « pareil » sans aide, comme avant.
+      // (Choix de Gwenaël du 18/12 : quand ce calcul « Avec le dessin » a
+      // une aide suivante, le bouton dit « Aide suivante » au lieu de « Je
+      // ne sais pas » — même effet : un faux, puis l'autre aide.)
+      function aideSuivanteDe(serie, question) {
+        if (!serie || !Array.isArray(serie.casListe) || question.role !== "dessin" || question.autrement || !question.outilMontre) return null;
+        const c = serie.casListe[question.cas];
+        if (!c) return null;
+        const autrement = x => x.texte !== question.calcul.texte && (CORE.outilDe(CORE.aideDe(x)) !== question.outilMontre || CORE.autresFaconsDe(x).some(f => f.outil !== question.outilMontre));
+        const n = c.calculs.length;
+        for (let i = 0; i < n; i += 1) if (autrement(c.calculs[(c.pos + i) % n])) return i;
+        return null;
+      }
+      function dessinAutrement(serie, question) {
+        const derniere = serie.reponses[serie.reponses.length - 1];
+        if (question.role !== "dessin" || question.autrement || !derniere || derniere.juste || !question.outilMontre) return null;
+        const c = serie.casListe[question.cas];
+        const autrement = x => x.texte !== question.calcul.texte && (CORE.outilDe(CORE.aideDe(x)) !== question.outilMontre || CORE.autresFaconsDe(x).some(f => f.outil !== question.outilMontre));
+        const n = c.calculs.length;
+        for (let i = 0; i < n; i += 1) {
+          const x = c.calculs[(c.pos + i) % n];
+          if (autrement(x)) {
+            c.pos += i + 1;
+            return {calcul: x, retour: false, cas: question.cas, role: "dessin", eviterOutil: question.outilMontre, autrement: true};
+          }
+        }
+        return null;
       }
       function casVus(serie) {
         return new Set(serie.reponses.filter(r => Number.isInteger(r.cas) && r.juste && r.outil === "aucun" && (r.role === "essai" || r.role === "pareil")).map(r => r.cas));
@@ -5981,7 +6026,7 @@
           // Deux tours ratés : le cas suivant (s'il est lui aussi passé à la
           // fin, c'est son tour) ; celui-ci reviendra après.
           suivante = vers(prochain());
-        } else suivante = questionDeCas(serie, question.cas, question.role === "dessin" ? "pareil" : "dessin");
+        } else suivante = dessinAutrement(serie, question) || questionDeCas(serie, question.cas, question.role === "dessin" ? "pareil" : "dessin");
         serie.questions.splice(serie.index + 1, serie.questions.length, suivante);
         serie.total = serie.questions.length;
         serie.index += 1;
@@ -6775,33 +6820,54 @@
           });
           state.manip = creerManip($("aide"), options);
         } else if (outil === "image") {
-          // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
-          // à étapes — où j'arrive après le premier saut, puis le résultat.
-          const etapes = CORE.dessinAEtapesDe(question.calcul);
-          // (Lot « les dernières aides », F, planche 22 : la notation
-          // scientifique — l'exposant d'abord, dans la case du calcul.)
-          const exposant = etapes ? null : CORE.exposantDabord(question.calcul);
-          if (etapes) {
-            question.dessinEtapes = etapes;
-            question.tapes = [];
-            question.etape = 0;
-            question.essaisEtape = 0;
-            question.donnees = [];
-            // (Lot A « question en bas » : pas de lignes sous le dessin — la
-            // carte garde la mise en page d'un calcul avec son dessin.)
-            if (!etapes.enBas) carte.classList.add("ecrit");
-            renderEtapesQuestion(question);
-            montrerImage(etapes.dessins[0]);
-            majGesteQuestion(question);
-            if (etapes.garderTapes) renderInlineAnswer();
-          } else if (exposant) {
-            question.exposantDabord = exposant;
-            question.etape = 0;
-            question.essaisEtape = 0;
-            montrerImage(exposant.dessins[0]);
-            state.partie = PARTIES[1];
-            renderInlineAnswer();
-          } else montrerImage(aide);
+          // (Lot « une autre façon » : après un dessin qui n'a pas aidé,
+          // le dessin suivant du même cas montre l'autre façon, s'il y en a
+          // une pour ce calcul.)
+          const autre = question.eviterOutil && CORE.outilDe(aide) === question.eviterOutil
+            ? CORE.autresFaconsDe(question.calcul).find(f => f.outil !== question.eviterOutil) : null;
+          montrerDessin(question, aide, autre || null);
+        }
+      }
+
+      // Le dessin d'un calcul « Avec le dessin » : celui d'aujourd'hui
+      // (`facon` null), ou une autre façon (lot « ⇄ Autre façon »).
+      function montrerDessin(question, aide, facon = null) {
+        const carte = $("question-card");
+        // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
+        // à étapes — où j'arrive après le premier saut, puis le résultat.
+        const etapes = facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
+        // (Lot « les dernières aides », F, planche 22 : la notation
+        // scientifique — l'exposant d'abord, dans la case du calcul.)
+        const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);
+        if (etapes) {
+          question.dessinEtapes = etapes;
+          question.tapes = [];
+          question.etape = 0;
+          question.essaisEtape = 0;
+          question.donnees = [];
+          // (Lot A « question en bas » : pas de lignes sous le dessin — la
+          // carte garde la mise en page d'un calcul avec son dessin.)
+          if (!etapes.enBas) carte.classList.add("ecrit");
+          renderEtapesQuestion(question);
+          montrerImage(etapes.dessins[0]);
+          majGesteQuestion(question);
+          if (etapes.garderTapes) renderInlineAnswer();
+        } else if (exposant) {
+          question.exposantDabord = exposant;
+          question.etape = 0;
+          question.essaisEtape = 0;
+          montrerImage(exposant.dessins[0]);
+          state.partie = PARTIES[1];
+          renderInlineAnswer();
+        } else montrerImage(facon || aide);
+        // (Lot « une autre façon » : l'outil montré, pour que le dessin
+        // suivant du même cas montre l'autre façon.)
+        question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
+        question.faconMontree = facon || null;
+        if (Number.isInteger(question.cas) && state.serie) (state.serie.outilDuCas = state.serie.outilDuCas || {})[question.cas] = question.outilMontre;
+        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") {
+          question.aideSuivante = aideSuivanteDe(state.serie, question) !== null;
+          $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
         }
       }
 
@@ -7862,7 +7928,7 @@
           const aChoisir = Array.isArray(question.calcul.choix);
           // (Lot « les dernières aides » : la correction garde le dessin de
           // l'aide, rempli — `corrige` —, pas un autre dessin.)
-          const image = aChoisir ? null : cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul);
+          const image = aChoisir ? null : cause ? cause.image : (question.faconMontree && CORE.imageDeFacon(question.calcul, question.faconMontree)) || (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul);
           if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.phraseDe(question.calcul).replace(/^Regarde\s*:\s*/, ""));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
           // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
@@ -8028,7 +8094,8 @@
         if (!passe && question.dessinEtapes && repondreEtapeQuestion(question)) return;
         // (Lot « Je ne sais pas, l'étape seule » : au milieu des étapes,
         // seulement l'étape bloquée.)
-        if (passe && question.dessinEtapes && donnerEtapeQuestion(question)) return;
+        // (« Aide suivante » : pas l'étape seule — l'autre aide, tout de suite.)
+        if (passe && question.dessinEtapes && !question.aideSuivante && donnerEtapeQuestion(question)) return;
         if (!passe && question.exposantDabord && repondreExposant(question)) return;
         if (!passe && completerFraction()) return;
         // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)

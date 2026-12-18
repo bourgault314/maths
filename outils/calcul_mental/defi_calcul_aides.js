@@ -2253,16 +2253,20 @@
       s += `<circle cx="${x0 + i * pas + pas / 2}" cy="${y0 + j * pas + pas / 2}" r="${rayon}" fill="#143451"/>`;
     s += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${largeur + 12}" height="${hauteur + 12}" rx="12" fill="none" stroke="#143451" stroke-width="2.5"/>`;
     // En haut : combien de paquets (« ? fois »).
-    s += accoladeHaut(x0 + 2, x0 + largeur - 2, y0 - 9, "") + etiquette(xm, y0 - 40, vu ? `${nombre(o.rangees)} fois` : "? fois", cache ? (vu ? "trouve" : "cherche") : "");
+    // (Lot « ⇄ Autre façon » : un produit, 5 × 3 — les paquets sont
+    // donnés, c'est le nombre de points en tout qu'on cherche.)
+    const produit = Boolean(o.produit);
+    s += accoladeHaut(x0 + 2, x0 + largeur - 2, y0 - 9, "") + etiquette(xm, y0 - 40, vu || produit ? `${nombre(o.rangees)} fois` : "? fois", cache && !produit ? (vu ? "trouve" : "cherche") : "");
     // À gauche : les points d'un paquet.
     s += `<path d="M${x0 - 10} ${y0 + 1} Q${x0 - 18} ${y0 + 1} ${x0 - 18} ${y0 + 10} L${x0 - 18} ${ym - 7} Q${x0 - 18} ${ym} ${x0 - 25} ${ym} Q${x0 - 18} ${ym} ${x0 - 18} ${ym + 7} L${x0 - 18} ${y0 + hauteur - 10} Q${x0 - 18} ${y0 + hauteur - 1} ${x0 - 10} ${y0 + hauteur - 1}" fill="none" stroke="#143451" stroke-width="2"/>`;
     s += etiquette(x0 - 48, ym, nombre(o.parRangee), "");
-    s += etiquette(W / 2, y0 + hauteur + 31, `${nombre(o.rangees * o.parRangee)} points en tout`, "");
+    s += etiquette(W / 2, y0 + hauteur + 31, produit && !vu ? "? points en tout" : `${nombre(o.rangees * o.parRangee)} points en tout`, produit && cache ? (vu ? "trouve" : "cherche") : "");
     return s + "</svg>";
   }
 
   function decrireRectanglePoints(o) {
     const vu = !o.masque || Boolean(o.fini);
+    if (o.produit) return `${nombre(o.rangees)} paquets de ${nombre(o.parRangee)} points : ${vu ? `${nombre(o.rangees * o.parRangee)} points en tout` : "combien de points en tout ? un nombre à trouver"}.`;
     return `${nombre(o.rangees * o.parRangee)} points en paquets de ${nombre(o.parRangee)} : ${vu ? `${nombre(o.rangees)} paquets` : "combien de paquets ? un nombre à trouver"}.`;
   }
 
