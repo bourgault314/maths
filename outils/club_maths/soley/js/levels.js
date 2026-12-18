@@ -500,15 +500,18 @@ const LV=[
     étroite » (les tiers passent la passe, mais deux tiers recollés ne font pas un
     entier), dans « Les huitièmes » (des tiers ne donnent jamais des huitièmes) et dans
     « Le champ de fougères » (un tiers n'est pas un demi). Mesuré au solveur : choix par
-    pose 3,2 → 5,3 / 3,5 → 4,4 / 5,1 → 9,4, R ≤ 1 700 (plafond 2 383 tenu). */
+    pose 3,2 → 5,3 / 3,5 → 4,4 / 5,1 → 8,5, R ≤ 1 600 (plafond 2 383 tenu).
+    Contre-avis Codex : aucune victoire n'utilise le ÷3 pour de vrai ; le leurre n'est
+    PAS en fin de boîte (sinon « ignorer le dernier prisme » suffit) et `sol` est
+    réindexé ; le champ perd un miroir en trop au lieu de gagner une 6e pièce. */
  {w:'foret',name:"La passe étroite",
   sub:"Les passes ne laissent passer que les rayons assez fins (1/2 au maximum), et la case veut un rayon entier. Coupe, franchis… puis recolle avec la lentille.",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:2,need:[1,1]}],
   gates:[{x:4,y:2,max:[1,2]},{x:4,y:3,max:[1,2]}],
   rocks:[[4,0],[4,1],[4,4],[4,5],[7,4],[1,0]],fruits:[[5,3]],
-  tools:[s2(1,1,2),b(2,1),b(1,0),mg(1,0,1),s3(1,0,1,2)],
-  sol:[[0,2,2],[1,2,3],[2,6,3],[3,6,2]]},
+  tools:[b(2,1),s3(1,0,1,2),s2(1,1,2),b(1,0),mg(1,0,1)],
+  sol:[[2,2,2],[0,2,3],[3,6,3],[4,6,2]]},
 
  /* Découverte du MÊME DÉNOMINATEUR (08/2026) — le cas dur, désormais APRÈS le cas
     simple. Forcé lui aussi : 3/4 ne s'obtient pas d'un seul rayon. Son bloc de
@@ -536,14 +539,14 @@ const LV=[
      est connu — on pose la vraie question du niveau : combien de coupes ?
      Lot H : « un huitième par case » restait faux — les quatre cases valent
      1/2, 1/8, 1/8 et 1/4. Seul le compte des huitièmes est annoncé désormais. */
-  sub:"Deux cases veulent un huitième. Combien de fois faut-il couper en deux ?",
+  sub:"Deux cases veulent un huitième. Quels prismes vas-tu utiliser, et combien de fois ?",
   hint:"La moitié de la moitié de la moitié : 1/2 ÷ 2 ÷ 2 = 1/8.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:9,y:1,need:[1,2]},{x:9,y:2,need:[1,8]},{x:9,y:4,need:[1,8]},{x:2,y:6,need:[1,4]}],
   rocks:[[4,2],[7,3],[3,5],[6,6],[8,0],[1,1]],
   fruits:[[4,1],[3,4],[2,5]],
-  tools:[s2(1,0,2),s2(2,1,2),s2(1,0,1),b(0,1),b(0,1),s3(2,1,2,3)],
-  sol:[[0,2,3],[1,2,4],[2,5,4],[3,2,1],[4,5,2]]},
+  tools:[s2(1,0,2),s3(2,1,2,3),s2(2,1,2),s2(1,0,1),b(0,1),b(0,1)],
+  sol:[[0,2,3],[2,2,4],[3,5,4],[4,2,1],[5,5,2]]},
 
  {w:'foret',name:"Cinq sixièmes",defi:true,
   sub:"5/6. Le plus difficile des partages de la forêt. Cherche bien !",
@@ -574,8 +577,8 @@ const LV=[
   targets:[{x:9,y:1,need:[1,2]},{x:9,y:6,need:[1,2]}],
   rocks:[[4,4],[5,4],[6,4],[5,3],[5,5],[7,3],[3,2],[8,3],[3,0],[7,7]],
   fruits:[[2,3],[5,1],[6,6]],
-  tools:[s2(1,0,2),b(0,1),b(2,1),b(1,0),b(1,2),s3(1,0,1,2)],
-  sol:[[0,2,4],[1,2,1],[2,2,6]]},
+  tools:[s3(1,0,1,2),s2(1,0,2),b(0,1),b(2,1),b(1,2)],
+  sol:[[1,2,4],[2,2,1],[3,2,6]]},
 
  {w:'foret',name:"La clairière",
   sub:"Deux cases dans la clairière : 2/3 et 1/3. Les fougères ne te laisseront pas faire simple…",
