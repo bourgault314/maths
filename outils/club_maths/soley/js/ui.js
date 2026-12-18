@@ -654,7 +654,7 @@ function decorMontee(){
      les photos prises de Cilaos : des remparts PLISSÉS par les ravines (une arête claire,
      un pan à l'ombre, comme un rideau), un massif énorme au sommet presque plat, les trois
      dents des Salazes, des pitons verts très raides, la forêt sur les pentes et le village
-     sur son plateau, avec le clocher blanc de l'église. Lumière du matin, venue de gauche ;
+     sur son plateau, avec ses petites cases. Lumière du matin, venue de gauche ;
      le haut du grand massif prend le soleil (ocre rose, pas de neige). Des nuages
      s'accrochent à mi-pente et dérivent ; des pailles-en-queue tournent devant la paroi. */
   const dessinPitons=()=>{
@@ -740,15 +740,15 @@ function decorMontee(){
       s+=`<path d="${ruban(r,1.7)}" fill="#7f95b9" opacity=".6"/><path d="${ruban(r)}" fill="#c9e9f5"/>`;
       A=`<path d="${r.filter((p,i)=>i%3==1&&p[1]<1532).map(p=>`M${P(p)}l-1.6 2.6`).join('')}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"${an('a-lueur',3.6,1)}/>`+A;}
     s+=piton(2,44,1556,.62,-1)+piton(1,84,1558,.44);
-    /* le village de Cilaos sur son plateau : l'église au clocher blanc, les cases, les arbres, les carreaux de lentilles */
+    /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`+
       `<path d="M334 1520l22-2l5 7l-24 3Z" fill="#7fb85f"/><path d="M337 1521.6l22-2M338.6 1523.6l22-2M340 1525.6l22-2" stroke="#4f8f4a" stroke-width=".8"/><path d="M214 1524l18-3l4 6l-19 4Z" fill="#8dbf63"/><path d="M216 1525.6l18-3M217.6 1527.6l18-3" stroke="#4f8f4a" stroke-width=".8"/>`;
     const caze=(x,y,c)=>`<rect x="${x}" y="${y}" width="13" height="8" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.1"/><path d="M${x-1.8} ${y+.5}L${x+6.5} ${y-6}L${x+14.8} ${y+.5}Z" fill="${c}" stroke="#3a1d12" stroke-width="1.1" stroke-linejoin="round"/>`;
     const boule=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2f6a38"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${n(r*.5)}" fill="#45884a"/>`;
     s+=boule(250,1513,6)+boule(330,1510,5.4)+boule(372,1518,6)+caze(258,1509,'#d8434f')+caze(342,1508,'#2f7fd0')+caze(236,1516,'#d8434f');
-    s+=`<rect x="282" y="1493" width="10" height="20" fill="#fbf6ea" stroke="#3a1d12" stroke-width="1.1"/><path d="M280.4 1493.4L287 1481L293.6 1493.4Z" fill="#8a94a8" stroke="#3a1d12" stroke-width="1.1" stroke-linejoin="round"/><path d="M287 1481v-5M284.8 1478.2h4.4" stroke="#3a1d12" stroke-width="1.1" stroke-linecap="round"/>`+
-      `<rect x="292" y="1502" width="26" height="11" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.1"/><path d="M290.6 1502.4L293.6 1495.6H316.4L319.4 1502.4Z" fill="#c9423e" stroke="#3a1d12" stroke-width="1.1" stroke-linejoin="round"/>`+
-      `<rect x="285.4" y="1497.6" width="3.2" height="4.6" rx="1.6" fill="#5a6a8a"/><path d="M298 1506.6v6M304.6 1506.6v6M311.2 1506.6v6" stroke="#5a6a8a" stroke-width="2.2"/>`;
+    /* Gwenael (18/12) : pas d'édifice religieux sur la carte : le village
+       n'a que ses petites cases. Deux cases prennent la place de l'église. */
+    s+=caze(282,1505,'#e0a23a')+caze(300,1510,'#d8434f');
     s+=caze(318,1517,'#39a85a')+boule(276,1521,5)+boule(304,1524,4.6);
     /* le premier plan : une dernière colline et ses bosquets */
     let bos='';

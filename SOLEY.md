@@ -830,6 +830,8 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   canne. Puis : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au bord,
   à la liaison entre les champs de canne et la plage » → plus aucun arbre sur le sable,
   seul reste le bois (vert, en boules) de l'arrière-plage ; `mt-balance` supprimé.
+  Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
+  village des pitons est remplacée par deux petites cases.
 
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
