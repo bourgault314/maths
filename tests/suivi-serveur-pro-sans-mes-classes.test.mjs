@@ -122,7 +122,7 @@ function allerRejoue({liste, erreur = null, ouverte = null, ecranClasse = false}
      function montrer(ecran) { journal.push("montrer " + ecran); zones["ecran-premiere-classe"].hidden = ecran !== "ecran-premiere-classe"; }
      function oublierDerniereClasse() { journal.push("oublier la dernière"); }
      function fermerFenetreEleve() { journal.push("fenêtre fermée"); } function oublierRecherche() {}
-     function arreterVeilleEvaluation() {} function viderLaClasse() { journal.push("document vidé"); }
+     function arreterVeilleEvaluation() {} function oublierEvalCalcul() {} function viderLaClasse() { journal.push("document vidé"); }
      async function ouvrirClasse(id, options) { journal.push("ouvrir " + id + (options && options.remonter ? " (une panne remonte)" : "")); return true; }
      ${["classeAOuvrir", "zoneClasses", "quitterLaClasse", "montrerSansClasse", "allerDansUneClasse"].map(fonction).join("\n")}
      return {allerDansUneClasse, zoneClasses, etat: () => ({classe, eleves, tableaux, vue})};`)(

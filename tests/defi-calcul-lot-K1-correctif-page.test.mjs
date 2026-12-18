@@ -67,7 +67,7 @@ test("Codex 12 — le temps est versé avant chaque réponse de Mes calculs du j
   assert.match(SCRIPT, /const SOURCE = PARCOURS\.chargerSourceOnglet\(stockageSession\(\)\);/);
   assert.match(corps("verserTempsActif"), /PARCOURS\.noterTemps\(parcours, secondes, \{source: SOURCE\}\)/);
   assert.match(corps("noterRetour"), /\{aujourdhui: jourCourant\(\), carte: CARTE, source: SOURCE\}/);
-  assert.match(corps("finish"), /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE\}/);
+  assert.match(corps("finish"), /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\}/);
 });
 
 test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit la carte (une ceinture complétée)", () => {

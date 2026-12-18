@@ -98,7 +98,7 @@ function navigation({ecranClasse = true} = {}) {
      function annoncerFinAnnee(donnees) { journal.push("bandeaux " + (donnees.classes || []).length); }
      function montrer(ecran) { journal.push("montrer " + ecran); }
      function oublierDerniereClasse() {} function fermerFenetreEleve() {} function oublierRecherche() {}
-     function arreterVeilleEvaluation() {} function viderLaClasse() { journal.push("document vidé"); }
+     function arreterVeilleEvaluation() {} function oublierEvalCalcul() {} function viderLaClasse() { journal.push("document vidé"); }
      async function ouvrirClasse(id) { journal.push("ouvrir " + id); return true; }
      ${["chargerClasses", "classeAOuvrir", "quitterLaClasse", "montrerSansClasse", "allerDansUneClasse"].map(fonction).join("\n")}
      return {allerDansUneClasse, classes: () => classes, classe: () => classe,
@@ -207,7 +207,7 @@ function purge() {
      let evaluation = {}, evalContenu = {}, ligueRecords = {}, voitEleve = {}, demandeAppli = 0, fenetreEleveId = 2, recherche = "léa";
      function fermerFenetreEleve() { $("fenetre-eleve").close(); fenetreEleveId = null; }
      function oublierRecherche() { recherche = ""; }
-     function arreterVeilleEvaluation() {}
+     function arreterVeilleEvaluation() {} function oublierEvalCalcul() {}
      function viderCarteJour() {}   // (lot B3, correctif Codex point 13 : joué par tests/suivi-b3-aujourdhui)
      ${["viderLaClasse", "quitterLaClasse"].map(fonction).join("\n")}
      return {quitterLaClasse, ZONES_DE_LA_CLASSE, etat: () => ({classe, eleves, tableaux, vue, idsAffiches, evaluation, ligueRecords, demandeAppli})};`)(
@@ -491,6 +491,8 @@ test("et un pirate ? les mêmes appels au serveur qu'avant le correctif, rien n'
   const appels = [...new Set([...script.matchAll(/(?:api|appelBorne)\("([a-z_.]+)"/g)].map(m => m[1]))].sort();
   assert.deepEqual(appels, ["classes.creer", "classes.liste", "classes.modifier", "classes.supprimer", "classes.supprimer_echues",
     "eleves.acces", "eleves.ajouter", "eleves.fiche", "eleves.nommer", "eleves.recommencer", "eleves.regenerer", "eleves.reglages", "eleves.restaurer", "eleves.supprimer",
+    // (Lot « évaluation personnalisée, les écrans » : lire l'état et le contenu ; les gestes passent par gesteEvalCalcul.)
+    "evalcalcul.contenu", "evalcalcul.etat",
     "evaluation.enregistrer_modele", "evaluation.etat", "evaluation.fermer", "evaluation.fichier", "evaluation.modeles", "evaluation.ouvrir",
     "evaluation.repasser", "evaluation.supprimer_modele", "evaluation.terminer", "moi", "partages.ajouter", "partages.liste",
     "partages.supprimer", "presence", "profs.ajouter", "profs.annuaire", "profs.desactiver", "profs.liste", "profs.motdepasse", "profs.reactiver",

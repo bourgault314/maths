@@ -75,7 +75,7 @@ test("1. plus rien de l'ancien moteur ni des écrans partis (Mon module, Mon par
     .forEach(mot => assert.ok(!PAGE.includes(mot), `« ${mot} » est parti`));
   assert.ok(!/show\("module"\)/.test(SCRIPT), "plus d'écran « Mon module »");
   // (Lot « l'accueil, c'est la carte » : plus d'écran d'accueil à part.)
-  assert.match(SCRIPT, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee"\]\);/);
+  assert.match(SCRIPT, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee", "evaluation"\]\);/);
 });
 
 // ------------------------------------------------------------------ 2.
@@ -133,8 +133,11 @@ test("3. le panneau d'une étoile se pose par-dessus la carte ; rien ne bouge de
   assert.match(PAGE, /<div id="carte-panneau" class="ck-panneau" role="dialog" aria-modal="true" aria-labelledby="panneau-titre" hidden>/);
   const ouvrir = corps("ouvrirPanneau");
   assert.ok(!/scrollTo|scrollIntoView\(\)|show\(/.test(ouvrir), "ouvrir le panneau ne fait pas défiler la carte et ne change pas d'écran");
-  assert.match(SCRIPT, /\$\("panneau-fermer"\)\.addEventListener\("click", \(\) => fermerPanneau\(\)\);/);
-  assert.match(SCRIPT, /\$\("carte-voile"\)\.addEventListener\("click", \(\) => fermerPanneau\(\)\);/);
+  // (Lot « évaluation, les écrans » : fermé par l'élève, le panneau d'une étoile ouverte depuis
+  // « Ce qui peut tomber » ramène à cette liste ; sinon, fermerPanneau() comme avant.)
+  assert.match(SCRIPT, /\$\("panneau-fermer"\)\.addEventListener\("click", fermerPanneauParLEleve\);/);
+  assert.match(SCRIPT, /\$\("carte-voile"\)\.addEventListener\("click", fermerPanneauParLEleve\);/);
+  assert.match(corps("fermerPanneauParLEleve"), /fermerPanneau\(\);/);
   assert.match(SCRIPT, /key === "Escape"[\s\S]{0,120}fermerPanneau\(\)/);
   assert.ok(!/scrollTo/.test(corps("fermerPanneau")), "le fermer non plus");
   // Changer d'écran le referme.
@@ -154,7 +157,7 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.match(fin, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
   assert.equal(SCRIPT.split("PARCOURS.noterTemps(").length - 1, 1, "un seul endroit verse le temps");
   // Le mode professeur : la carte toute ouverte, rien d'enregistré.
-  assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF\}\);/);
+  assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);
   assert.match(corps("sauverCase"), /if \(MODE_PROF\) return;/);
   assert.match(corps("sauverParcours"), /sauverCase\(\);\s*if \(pageAncienne\) return;/);
   // Une page plus ancienne que la progression : lecture seule, rien n'est envoyé.

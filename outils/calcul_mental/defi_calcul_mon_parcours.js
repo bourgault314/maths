@@ -2548,22 +2548,29 @@
   //   attend), premierRetour (gagnée sans leçon, jamais revenue : son
   //   retour montre un exemple résolu) — pour une étoile gagnée.
   // `prof` (le mode professeur) : toutes les étoiles sont ouvertes.
-  function etatDe(parcours, plan, etoile, aujourdhui, reglage, prof = false) {
+  // Lot « évaluation personnalisée, les écrans » (18/12/2026, planche E-v2,
+  // choix de Gwenaël du 18/12) : `ouvertes`, les étoiles de la liste de
+  // l'évaluation de l'élève (un Set de clés, ou null). Une étoile de cette
+  // liste est OUVERTE pour lui, même fermée sur sa carte (l'étoile d'avant
+  // pas gagnée, une ceinture au-delà du réglage) : il peut l'apprendre, la
+  // tenter, et la gagner pour de bon. `evaluation` le dit à la page.
+  function etatDe(parcours, plan, etoile, aujourdhui, reglage, prof = false, ouvertes = null) {
     const ligne = ligneDe(parcours, etoile.module);
     const i = etoile.index;
     const visible = etoile.etage <= reglage;
+    const forcee = Boolean(ouvertes && ouvertes.has(etoile.cle));
     const base = {cle: etoile.cle, module: etoile.module, niveau: etoile.niveau, etage: etoile.etage, ligne: etoile.nomLigne, place: etoile.place,
       type: etoile.type, visible, boite: ligne.b[i], solide: ligne.b[i] >= SEUILS.revision.su, aTenu: aTenu(ligne, i), dejaGagnee: dejaGagnee(ligne, i) || tenue(ligne, i),
       aVoir: aVoirEnClasse(ligne, i), dabord: null, aRegagner: false, enCours: false, pret: false, reprise: 0, attend: null, tente: "", rate: false,
-      due: false, second: false, premierRetour: false, actions: {tente: false, apprends: false, entraine: false}};
+      due: false, second: false, premierRetour: false, evaluation: forcee, actions: {tente: false, apprends: false, entraine: false}};
     if (tenue(ligne, i)) {
       // (Lot P1 : `premierRetour` reste lu par la page du professeur, mais
       // plus aucun exemple ne se montre à un premier retour.)
       return Object.assign(base, {etat: "gagnee", due: ligne.e[i] <= aujourdhui, second: Boolean(ligne.x[i] & X_SECOND),
-        premierRetour: !ligne.a[i], actions: {tente: false, apprends: false, entraine: visible || prof}});
+        premierRetour: !ligne.a[i], actions: {tente: false, apprends: false, entraine: visible || prof || forcee}});
     }
-    const porte = prof || (visible && porteOuverte(parcours, plan, etoile.etage));
-    const bloque = prof || !porte || touchee(ligne, i) ? null : fermeePar(parcours, plan, etoile);
+    const porte = prof || forcee || (visible && porteOuverte(parcours, plan, etoile.etage));
+    const bloque = prof || forcee || !porte || touchee(ligne, i) ? null : fermeePar(parcours, plan, etoile);
     if (!porte || bloque) return Object.assign(base, {etat: "fermee", dabord: bloque});
     // Lot correctif du 29/11 : « Je tente » et « J'apprends » toujours côte
     // à côte, sans limite d'essais, et plus d'attente de 7 jours.
@@ -2575,11 +2582,20 @@
       rate: ligne.r[i] > 0, actions: {tente: true, apprends: true, entraine: false}});
   }
 
-  function etatEtoile(parcours, carte, id, niveau, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false} = {}) {
+  // Les étoiles ouvertes par l'évaluation, quoi qu'on reçoive : un Set de
+  // clés, ou null.
+  function clesOuvertes(ouvertes) {
+    if (ouvertes instanceof Set) return ouvertes.size ? ouvertes : null;
+    if (!Array.isArray(ouvertes)) return null;
+    const cles = new Set(ouvertes.filter(cle => typeof cle === "string"));
+    return cles.size ? cles : null;
+  }
+
+  function etatEtoile(parcours, carte, id, niveau, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false, ouvertes = null} = {}) {
     const plan = planDeCarte(carte);
     const etoile = plan.etoiles.get(`${id}-${niveau}`);
     if (!etoile) return null;
-    return etatDe(normaliserParcours(parcours, {aujourdhui}), plan, etoile, aujourdhui, palierDeSeance(palier), prof);
+    return etatDe(normaliserParcours(parcours, {aujourdhui}), plan, etoile, aujourdhui, palierDeSeance(palier), prof, clesOuvertes(ouvertes));
   }
 
   // Une étoile gagnée sans leçon (par « Je tente » ou par un test de
@@ -2754,7 +2770,8 @@
   // ouvert et tout est rendu).
   // Lot P1 : `courant` : l'étage où l'élève travaille (le premier, du bas,
   // qui a encore une étoile à gagner).
-  function carteEleve(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false} = {}) {
+  function carteEleve(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false, ouvertes = null} = {}) {
+    const forcees = clesOuvertes(ouvertes);
     const p = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     // (Lot 5e-A : le mode professeur montre tout jusqu'à la 6e, la 5e avec
@@ -2767,7 +2784,7 @@
         ouvert: prof || porteOuverte(p, plan, etage),
         ceinture: p.ceintures[etage - 1],
         etoiles: q.etoiles, total: q.total, quarts: p.ceintures[etage - 1] ? SEUILS.ceintures.quarts : Math.min(SEUILS.ceintures.quarts - 1, q.quarts),
-        lignes: lignes.map(l => ({nom: l.nom, etoiles: l.etoiles.map(e => etatDe(p, plan, e, aujourdhui, reglage, prof))}))
+        lignes: lignes.map(l => ({nom: l.nom, etoiles: l.etoiles.map(e => etatDe(p, plan, e, aujourdhui, reglage, prof, forcees))}))
       };
     });
     // L'étage où l'élève travaille : dans l'ordre de « Continuer », le
@@ -3716,14 +3733,14 @@
   //    effet sur les boîtes — s'entraîner ne fait perdre aucune étoile.
   //    (« entraine » et « rattrape », les anciens noms, sont lus « encore ».)
   // Une erreur ne fait JAMAIS rien perdre ici.
-  function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0} = {}) {
+  function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
     const id = serie && serie.module;
     const etoile = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? plan.etoiles.get(`${id}-${entier(serie.niveau, 1, NIVEAUX[id], 1)}`) : null;
     if (!etoile) return refus(copie, "inconnue", {verdict: null});
-    const etat = etatDe(copie, plan, etoile, aujourdhui, reglage);
+    const etat = etatDe(copie, plan, etoile, aujourdhui, reglage, false, clesOuvertes(ouvertes));
     const apprends = serie.genre === "apprends";
     if (apprends && etat.etat !== "aGagner") return refus(copie, etat.etat === "gagnee" ? "gagnee" : "fermee", {verdict: null});
     if (!apprends && etat.etat !== "gagnee") return refus(copie, "pasGagnee", {verdict: null});
@@ -3834,7 +3851,7 @@
   // Lot P1 : la vitesse ne refuse plus rien — `lents` compte seulement les
   // réponses justes mais lentes d'un niveau « par cœur » (une information).
   // Ratée : `plusFacile`, l'étoile à proposer juste en dessous (ou null).
-  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0} = {}) {
+  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -3842,7 +3859,7 @@
     const etoile = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? plan.etoiles.get(`${id}-${entier(tentative.niveau, 1, NIVEAUX[id], 1)}`) : null;
     const vide = {reussi: false, justes: 0, faux: 0, total: 0};
     if (!etoile) return refus(copie, "inconnue", vide);
-    const etat = etatDe(copie, plan, etoile, aujourdhui, reglage);
+    const etat = etatDe(copie, plan, etoile, aujourdhui, reglage, false, clesOuvertes(ouvertes));
     if (etat.etat !== "aGagner") return refus(copie, etat.etat === "gagnee" ? "gagnee" : "fermee", vide);
     const compte = compteDeTentative(etoile.tente);
     const reponses = (Array.isArray(tentative.reponses) ? tentative.reponses.filter(Boolean) : []).slice(0, compte.calculs);

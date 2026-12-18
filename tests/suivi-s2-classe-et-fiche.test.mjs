@@ -43,8 +43,12 @@ const A = prof("flash_anzan_parcours.js");
 
 // Le bloc du lot S2, d'un seul tenant dans le script.
 const debutS2 = script.indexOf("// ------------------------------------------------ Suivre ses élèves, lot S2");
-const finS2 = script.indexOf("// ------------------------------------------------ 📝 Les évaluations");
-const blocS2 = script.slice(debutS2, finS2);
+// (Lot « évaluation personnalisée, les écrans » : la carte de l'évaluation de Défi calcul, rangée
+// juste avant les évaluations de Défi tables, a ses propres appels et ses minutes : elle n'est pas du lot S2.)
+const finS2 = script.indexOf("  // L'évaluation personnalisée de Défi calcul — lot 3 « les écrans »");
+assert.ok(finS2 > debutS2 && finS2 < script.indexOf("// ------------------------------------------------ 📝 Les évaluations"), "le bloc S2 s'arrête avant la carte de l'évaluation");
+// (Le réglage de l'aperçu garde la durée de l'évaluation, « minutes: 20 » : un choix du professeur, pas un temps d'élève.)
+const blocS2 = script.slice(debutS2, finS2).replace('graine: graineEvalApercu(), minutes: 20, nom: ""', 'graine: graineEvalApercu(), nom: ""');
 
 function blocDepuis(source, position) {
   const ouvre = source.indexOf("{", position);

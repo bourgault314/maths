@@ -50,7 +50,7 @@ test("plus d'écran d'accueil : on arrive sur la carte, et on y revient", () => 
   // (Lot correctif 28-11 : la carte attend d'être dessinée — plus d'écran « Commencer » seul au chargement.)
   assert.match(PAGE, /<div id="ecran-carte" class="ck-ecran en-attente">/, "la carte attend d'être dessinée");
   assert.match(PAGE, /const ACCUEIL = "ecran-carte";/);
-  assert.match(PAGE, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee"\]\);/);
+  assert.match(PAGE, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee", "evaluation"\]\);/);
   // Revenir à l'accueil, c'est revenir à la carte, sur l'étage de « Continuer ».
   // (Lot V2b, retouche C : pendant une visite, sur la ceinture où l'élève était.)
   assert.match(corps(PAGE, "versAccueil"), /state\.origine = "intro";\s*ouvrirCarte\(\);/);
@@ -83,7 +83,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261218-4/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261218-5/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {
