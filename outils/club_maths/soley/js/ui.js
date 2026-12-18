@@ -303,8 +303,10 @@ function decorMontee(){
     let s=`<path d="${crete}L${X1} 150L${X1} 420L${X0} 420Z" fill="#3a4470"/>`+
       `<path d="${ravs}" fill="none" stroke="#262c50" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`+
       `<path d="${crete}" fill="none" stroke="#7d86b8" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/>`;
-    s+=bande(rnd,212,46,34,true,420,'#2f4b5c');                          /* les crêtes intérieures */
-    s+=`<g${an('mt-derive',38,9)}><ellipse cx="120" cy="190" rx="150" ry="16" fill="#fff" opacity=".16"/><ellipse cx="330" cy="200" rx="90" ry="10" fill="#fff" opacity=".12"/></g>`;
+    /* le pied des remparts : des pentes boisées arrondies, OPAQUES (Gwenael : « on voit derrière
+       tes remparts, ils sont transparents » : les pointes bleutées et le voile de brume posés
+       devant la muraille faisaient croire qu'on voyait à travers) */
+    s+=bande(rnd,232,14,70,false,420,'#2c5646');
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
