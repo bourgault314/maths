@@ -792,7 +792,33 @@
   const chiffresSous = (x, u, e = "") => sousRang(u).map(r => celT(chiffreTexte(x, r), e));
   // Le tableau, avec sa case cherchée dans l'état voulu : « aide » (« ? »),
   // « trouve » (en vert, trouvée par l'élève), « donne » (écrite, sans vert).
+  // Le calcul en ligne de la dizaine pile (voir tableauUnites) : `k` les
+  // étapes trouvées (0 : « 71, c'est 70 + 1. », la case de 1 + 9 ; 1 :
+  // « = 70 + 10 » écrit, la case du résultat ; 2 : « = 80 »), `donne`
+  // l'étape écrite après deux fautes (sans vert), `revele` tout écrit, sans
+  // vert. L'outil « decimaux-en-ligne » (le « = » des lignes en colonne).
+  function ligneDizaineImage(L, k, donne = -1, revele = false) {
+    const {n, u, d} = L;
+    const base = n - u;
+    const t = (x, c = "") => Object.freeze({t: String(x), c});
+    const ton = i => (revele || donne === i ? "" : "vert");
+    const lignes = [
+      {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), t(u, "orange"), t(" + "), t(d, "orange")]},
+      {droite: [t(formaterNombre(base)), t(" + "), revele || k >= 1 ? t(10, ton(0)) : Object.freeze({ici: true})]}
+    ];
+    if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? t(formaterNombre(n + d), ton(1)) : Object.freeze({ici: true})]});
+    return {
+      outil: "decimaux-en-ligne",
+      consigne: k === 0 && !revele ? [`${formaterNombre(n)}, c’est ${formaterNombre(base)} + ${u}.`] : [],
+      lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({}, l, {droite: Object.freeze(l.droite)})))),
+      ligneDizaine: L, valeur: 10
+    };
+  }
   function tableauEtat(spec, etat) {
+    if (spec.enLigne) {
+      if (etat === "aide") return Object.freeze(Object.assign(ligneDizaineImage(spec.enLigne, 0), {masque: true, etape: Object.freeze(Object.assign({}, spec.etape))}));
+      return Object.freeze(etat === "trouve" ? ligneDizaineImage(spec.enLigne, 2) : ligneDizaineImage(spec.enLigne, 2, -1, true));
+    }
     const valeur = formaterNombre(spec.valeur);
     const remplir = cel => (cel === CIBLE_T ? (etat === "aide" ? celT("?", "cherche") : celT(valeur, etat === "trouve" ? "trouve" : "")) : cel);
     const image = {
@@ -808,6 +834,7 @@
   }
   // Le même tableau, sa case cherchée remplie (`etat` : « trouve », « donne »).
   function tableauRempli(image, etat) {
+    if (image.ligneDizaine) return Object.freeze(etat === "trouve" ? ligneDizaineImage(image.ligneDizaine, 2) : ligneDizaineImage(image.ligneDizaine, 2, -1, true));
     const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : "")) : cel);
     const copie = Object.assign({}, image, {
       lignes: image.lignes.map(l => Object.freeze({label: l.label, cells: Object.freeze(l.cells.map(remplir))})),
@@ -821,6 +848,10 @@
   // étapes : rien, la case trouvée (en vert), tout ; révélé : la case écrite
   // sans vert.
   function rangDessins(aide) {
+    if (aide.ligneDizaine) {
+      const L = aide.ligneDizaine;
+      return {dessins: Object.freeze([0, 1, 2].map(k => Object.freeze(ligneDizaineImage(L, k)))), revele: Object.freeze(ligneDizaineImage(L, 2, -1, true))};
+    }
     const trouve = tableauRempli(aide, "trouve");
     const sansEtape = Object.assign({}, aide);
     delete sansEtape.etape;
@@ -929,6 +960,14 @@
     const rs = rangsJusqua(n);
     const u = n % 10;
     const k = Math.abs(d);
+    // Lot « calcul en ligne » (18/12/2026, planche N10 validée) : quand les
+    // unités font pile 10 (71 + 9, 38 + 2), le tableau écrivait « 7 | 10 »
+    // dans le résultat — un élève lit 710. À la place, le calcul en ligne
+    // d'Éduscol (fiche CE2 2026, p. 7 : « 31 + 9 = 30 + 1 + 9 = 30 + 10 =
+    // 40 ») : 71 + 9 = 70 + 1 + 9 = 70 + 10 = 80.
+    if (d > 0 && u > 0 && u + d === 10) {
+      return {enLigne: Object.freeze({n, u, d}), valeur: 10, etape: {texte: `${u} + ${d} = ${CASE}`, reponse: 10}};
+    }
     return {
       cols: colonnesTout(rs, 1), lab: labTout(rs),
       lignes: [{label: formaterNombre(n), cells: rs.map(x => celT(chiffreTexte(n, x)))},
@@ -1005,7 +1044,7 @@
     const fin = `${formaterNombre(n)} ${signeT(d)} ${Math.abs(d)} = ${formaterNombre(m)}`;
     if (d < 0 && n % 10 === 0) return `Je casse une dizaine\u00a0: ${formaterNombre(n)} = ${formaterNombre(n - 10)} + 10. 10 − ${-d} = ${10 + d}, donc ${fin}.`;
     const u = n % 10;
-    if (u + d === 10) return `${u} + ${d} = 10\u00a0: 10\u00a0unités font 1\u00a0dizaine. ${fin}.`;
+    if (u + d === 10) return `${formaterNombre(n)}, c’est ${formaterNombre(n - u)} + ${u}\u00a0: ${formaterNombre(n)} + ${d} = ${formaterNombre(n - u)} + ${u} + ${d} = ${formaterNombre(n - u)} + 10 = ${formaterNombre(m)}.`;
     return `Dans ${formaterNombre(n)}, le chiffre des unités est ${u}. ${u} ${signeT(d)} ${Math.abs(d)} = ${u + d}\u00a0: ${fin}.`;
   }
 
@@ -1656,6 +1695,18 @@
   function dessinAEtapes(image, texte, reponse) {
     // Lot C4a : le tableau des rangs — la case du rang (« 74 + 8 = □ »), puis
     // le calcul. Révélé : la case écrite sans vert.
+    // (Lot « calcul en ligne » : 1 + 9 = □ puis 71 + 9 = □, tapés dans
+    // la ligne, comme les décimaux en ligne.)
+    if (image && image.ligneDizaine && image.etape) {
+      if (typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse)) return null;
+      const etapes = [image.etape, {texte, reponse}].map(e => Object.freeze(Object.assign({}, e)));
+      if (!unePlaceParEtape(etapes)) return null;
+      const L = image.ligneDizaine;
+      const dessins = Object.freeze([0, 1, 2].map(k => aTaper(Object.freeze(ligneDizaineImage(L, k)))));
+      const premier = Object.freeze([0, 1, 2].map(k => aTaper(Object.freeze(ligneDizaineImage(L, k, k - 1)))));
+      const revele = Object.freeze(ligneDizaineImage(L, 2, -1, true));
+      return Object.freeze({etapes: Object.freeze(etapes), dessins, premier, revele, corrige: revele, tape: true});
+    }
     if (image && image.outil === "tableau-rang") {
       if (!image.etape || typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse)) return null;
       const {dessins, revele} = rangDessins(image);
@@ -3223,7 +3274,7 @@
       // (Lot C4b : un seul saut — sans passage, depuis une dizaine entière —
       // le tableau des rangs.)
       represente: Object.freeze({
-        outil: unSautTableau(represente) ? "tableau-rang" : "droite-sauts", consigne,
+        outil: unSautTableau(represente) ? a10Aide(represente).outil : "droite-sauts", consigne,
         texte: represente.texte, reponse: represente.reponse,
         image: Object.freeze(a10Aide(represente)),
         solution: Object.freeze({image: a10Image(represente), phrase: unSautTableau(represente) ? unSautPhrase(represente) : plusPhrase(represente)})
@@ -3334,6 +3385,7 @@
         if (a1SommeBarres(calcul)) return `C’est à 1 près. En bas, ${n} et ${d}\u00a0: ensemble, ils font la barre du haut.`;
         if (a1DiffBarres(calcul)) return `C’est à 1 près. En bas, ${-d} et ce qui reste font ${n}.`;
         if (unSautTableau(calcul) && d < 0 && n % 10 === 0) return `C’est à 1 près. Je casse une dizaine\u00a0: ${formaterNombre(n)} = ${formaterNombre(n - 10)} + 10, puis 10 − ${-d}.`;
+        if (unSautTableau(calcul) && d > 0 && n % 10 + d === 10) return `C’est à 1 près. ${formaterNombre(n)}, c’est ${formaterNombre(n - n % 10)} + ${n % 10}\u00a0: ${n % 10} + ${d} = 10, puis ${formaterNombre(n - n % 10)} + 10.`;
         if (unSautTableau(calcul)) return `C’est à 1 près. Dans ${formaterNombre(n)}, le chiffre des unités est ${n % 10}\u00a0: ${n % 10} ${signe(d)} ${Math.abs(d)}.`;
         const {sauts} = sautsDuCalcul(calcul);
         const texte = sauts.map(s => `${signe(s)} ${Math.abs(s)}`).join(", puis ");
