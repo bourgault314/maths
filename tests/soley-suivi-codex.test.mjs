@@ -544,8 +544,8 @@ test("Codex 12 — un cours vu s'enregistre par UNE fonction (save.cours, persis
   assert.equal(ecritures.length, 1, "save.cours ne s'écrit qu'à un endroit : " + ecritures.join(" "));
   assert.match(engine, /function voirCours\(id\)\{/);
   assert.equal((engine.match(/voirCours\(idCours\)/g) || []).length, 1, "la fin de niveau");
-  assert.match(ui, /voirCours\(intro\);montrerCours\(intro,false,true\);/, "l'explication d'entrée");
-  assert.match(ui, /\{const c=bt\.dataset\.cours;[\s\S]{0,400}voirCours\(c\);/, "« Revoir le cours »");
+  assert.match(engine, /function coursSuivant\(\)\{[\s\S]{0,300}voirCours\(id\);/, "l'explication d'entrée et le rattrapage (file coursSuivant)");
+  assert.match(ui, /\{const \[c,\.\.\.suite\]=bt\.dataset\.cours\.split\(' '\);[\s\S]{0,400}voirCours\(c\);/, "« Revoir le cours »");
   // Exécuté : sous un code, le cours va dans la case de l'élève ; sans code, dans soley-save-v5.
   const local = fauxStockage();
   const j = jeu({code: A, local});

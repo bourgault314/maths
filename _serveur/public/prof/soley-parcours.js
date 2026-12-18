@@ -157,7 +157,7 @@
     Object.freeze({id: "volcan", code: "vo", rang: 5, nom: "Le volcan"}),
     Object.freeze({id: "soleils", code: "so", rang: 6, nom: "Les soleils"}),
     Object.freeze({id: "marche", code: "ma", rang: 7, nom: "Le marché"}),
-    Object.freeze({id: "tunnels", code: "tu", rang: 8, nom: "Les tunnels"}),
+    Object.freeze({id: "tunnels", code: "tu", rang: 8, nom: "Les tunnels de lave"}),
     Object.freeze({id: "mafate", code: "mf", rang: 9, nom: "Mafate"})
   ]);
 

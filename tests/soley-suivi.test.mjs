@@ -578,7 +578,7 @@ test("le jeu note ses événements aux bons endroits (victoire, cours, ouverture
   assert.match(engine, /function voirCours\(id\)\{\n  if\(!id\|\|!COURS\[id\]\)return false;\n  const neuf=!save\.cours\[id\];\n  if\(neuf\)\{save\.cours\[id\]=true;persist\(\);\}\n  suiviNoter\('cours',id\);/);
   assert.match(ui, /cur=i;state\.placed=\{\};[^\n]*\n  suiviNoter\('ouverture',lvId\(i\)\);/);
   assert.match(ui, /addEventListener\('click',\(\)=>\{\n  const L=LV\[cur\];\n  suiviNoter\('pouce',lvId\(cur\)\);/);
-  assert.match(ui, /voirCours\(intro\);montrerCours\(intro,false,true\);/);
+  assert.match(engine, /function coursSuivant\(\)\{[\s\S]{0,300}voirCours\(id\);/, "explication d'entrée et rattrapage");
 });
 
 // ------------------------------------------------------------ les ateliers
