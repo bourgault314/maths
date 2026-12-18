@@ -668,7 +668,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   /* le cours ne se déroule plus au chronomètre : plus de bouton « Revoir » dans le panneau
      (la relecture passe par « Revoir le cours » sur la carte du niveau) */
   assert.ok(!/id="coursrevoir"/.test(html));
-  assert.match(js.engine, /if\(!save\.cours\|\|typeof save\.cours!=='object'\)save\.cours=\{\};/);
+  /* la sauvegarde nettoyée a toujours un objet `cours` (anciennes sauvegardes comprises) */
+  assert.match(js.engine, /for\(const k of \['done','cours'\]\)\{\n    out\[k\]=\{\};/);
   /* LOT B (16/08) : le déclencheur lit `dec` OU `cours`. Les deux lignes qui suivent
      sont le cœur de la séparation et doivent être lues ensemble — celle du haut
      ENSEIGNE (elle accepte les deux champs), celle du bas VERROUILLE (elle ne connaît
@@ -705,6 +706,29 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     && plateau.maison.includes('font-size="27"') && plateau.maison.includes('<g class="caserose">') && plateau.maison.includes('class="plaque"')
     && !plateau.maison.includes('points="6,41 50,6 94,41"'),
     "la maison 1/4 est la case rose entière et s'écrit en fraction empilée (18/12)");
+  /* une case par monde (18/12/2026, demande de Gwenael) : chaque monde a sa case, la
+     forêt garde son kiosque, les pitons la maison rose ; partout la fraction s'écrit
+     sur la MÊME plaque claire, au même endroit, et une écriture large efface les ouvertures */
+  const cases = vm.runInContext(`(() => WORLDS.map(w => ({ id: w.id,
+    f: targetSVG({x:0, y:0, need:[3,4]}, null, '', '', w.id),
+    d: targetSVG({x:0, y:0, need:[1,4], disp:"0,25"}, null, '', '', w.id),
+    p: targetSVG({x:0, y:0, need:[3,4], porte:1}, null, 'A', '', w.id) })))()`, context);
+  const plaqueCentre = '<rect class="plaque" x="28.5" y="47.5" width="43" height="49"';
+  const plaqueLarge = '<rect class="plaque" x="12" y="50" width="76" height="42"';
+  for (const c of cases) {
+    if (c.id === 'foret') { assert.ok(!c.f.includes('class="plaque"'), 'la forêt garde son kiosque'); continue; }
+    if (c.id === 'pitons') assert.ok(c.f.includes('<g class="caserose">'), 'les pitons (Cilaos) gardent la maison rose');
+    else assert.ok(c.f.includes(`<g class="casemonde cm-${c.id}">`), `le monde ${c.id} a sa propre case`);
+    assert.ok(c.f.includes(plaqueCentre) && c.f.includes('y1="74.5"'), `${c.id} : la fraction est sur la plaque claire du centre`);
+    assert.ok(c.d.includes(plaqueLarge), `${c.id} : 0,25 a toute la largeur de la plaque`);
+    if (c.id !== 'foret') assert.ok(!c.d.includes('fill="#5f7480"') && !c.p.includes('fill="#5f7480"') && c.p.includes(plaqueLarge),
+      `${c.id} : ni fenêtre ni porte de façade avec 0,25, ni sur une case à entrée orientée`);
+    assert.ok(!c.f.includes('#24406b'), `${c.id} : pas de panneau solaire sur les maisons`);
+  }
+  /* le texte libre de l'atelier est échappé (un « & » ne casse plus le dessin) */
+  assert.ok(vm.runInContext(`targetSVG({x:0,y:0,need:[1,2],disp:"a&b"},null,'','','lagon')`, context).includes('a&amp;b'));
+  assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
+    'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
     "les écritures décimales et pourcentages restent telles quelles");
   assert.ok(plateau.douze.includes('x1="31"'), "barre élargie pour les douzièmes");
@@ -954,4 +978,171 @@ test("la couleur neuve est vraiment neuve : aucun ÷3 en boîte avant sa découv
   })()`, context);
   assert.ok(r.iTiers > 0, "la découverte du tiers existe");
   assert.deepEqual([...r.fautifs], [], "aucun ÷3 avant « Partage en tiers »");
+});
+
+test("deux onglets ne s'effacent plus la progression (audit Codex 18/12, B02)", () => {
+  const disque = new Map();
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => disque.set(k, String(v)) };
+  const ecouteurs = [];
+  /* un onglet = levels + engine, avec un vrai écouteur « storage » */
+  const onglet = (lecture = stockage) => {
+    const fen = { addEventListener: (type, f) => { if (type === "storage") ecouteurs.push({ c, f }); } };
+    const c = vm.createContext({ localStorage: lecture, window: fen });
+    vm.runInContext(js.levels, c);
+    vm.runInContext(js.engine, c);
+    return c;
+  };
+  /* le navigateur prévient les AUTRES onglets après chaque écriture */
+  const prevenir = (auteur, cle, ancienne, nouvelle) => {
+    for (const { c, f } of ecouteurs) if (c !== auteur) f({ key: cle, oldValue: ancienne, newValue: nouvelle, storageArea: stockage });
+  };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  const id = i => vm.runInContext(`lvId(${i})`, A);
+  const premier = id(0), zigzag = id(1);   // Premier rayon : 0 fruit ; Zigzag : 1 fruit
+  /* ÉCRITURES CROISÉES : A et B lisent tous les deux un appareil vide, B écrit Zigzag,
+     puis A écrit Premier rayon par-dessus sans avoir vu Zigzag. */
+  const lectureVide = { getItem: () => null, setItem: (k, v) => disque.set(k, String(v)) };
+  A.localStorage = lectureVide;
+  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(1)]=1;save.pieces[lvId(1)]=2;persist();", B);
+  const apresB = disque.get(CLE);
+  vm.runInContext("save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;persist();", A);
+  A.localStorage = stockage;
+  const apresA = disque.get(CLE);
+  assert.equal(JSON.parse(apresA).done[zigzag], undefined, "la course existe bien : A a écrasé Zigzag");
+  prevenir(B, CLE, null, apresB);         // A apprend l'écriture de B
+  prevenir(A, CLE, apresB, apresA);       // B apprend celle de A : il voit Zigzag perdu et répare
+  /* un 3e onglet, ouvert ensuite, relit l'appareil */
+  const C = onglet();
+  const lu = vm.runInContext("JSON.parse(JSON.stringify(save))", C);
+  assert.equal(lu.done[premier], true);
+  assert.equal(lu.done[zigzag], true, "Zigzag survit aux écritures croisées");
+  assert.equal(lu.fruits[zigzag], 1);
+  assert.equal(lu.pieces[zigzag], 2);
+  /* données abîmées venues d'un autre onglet : ni soleil inventé, ni soleil perdu */
+  const garde = disque.get(CLE);
+  disque.set(CLE, JSON.stringify({ done: { [zigzag]: true }, fruits: { [zigzag]: true, [premier]: 5 }, pieces: { [zigzag]: null } }));
+  prevenir(C, CLE, null, disque.get(CLE));
+  disque.set(CLE, garde);
+  assert.equal(vm.runInContext(`save.pieces[${JSON.stringify(zigzag)}]`, B), 2, "pieces=null ne remplace pas le meilleur score");
+  assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(premier)}]`, B), undefined, "pas plus de fruits que le niveau n'en a");
+  /* sauvegarde effacée ailleurs : l'onglet oublie, sa prochaine victoire ne ressuscite rien */
+  disque.delete(CLE);
+  prevenir(C, CLE, apresA, null);
+  vm.runInContext("save.done[lvId(2)]=true;persist();", A);
+  assert.deepEqual(Object.keys(JSON.parse(disque.get(CLE)).done), [id(2)]);
+});
+
+test("sauvegarde entre onglets : fusion, meilleurs scores, effacement définitif (2e contre-avis Codex)", () => {
+  const disque = new Map();
+  let ecritures = 0;
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => { ecritures++; disque.set(k, String(v)); }, removeItem: k => disque.delete(k) };
+  const ecouteurs = [];
+  const onglet = () => {
+    const fen = { addEventListener: (t, f) => { if (t === "storage") ecouteurs.push({ c, f }); } };
+    const c = vm.createContext({ localStorage: stockage, window: fen });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  const prevenir = (auteur, ev) => { for (const { c, f } of ecouteurs) if (c !== auteur) f({ storageArea: stockage, ...ev }); };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  const ix = nom => vm.runInContext(`LV.findIndex(l=>l.name===${JSON.stringify(nom)})`, A);
+  const id = i => vm.runInContext(`lvId(${i})`, A);
+  const zig = ix("Zigzag dans le corail");
+  /* sans aucun événement, la fusion AVANT écriture suffit pour deux écritures successives */
+  vm.runInContext(`save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=0;save.pieces[lvId(${zig})]=9;persist();`, A);
+  vm.runInContext(`save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=1;save.pieces[lvId(${zig})]=12;persist();`, B);
+  let d = JSON.parse(disque.get(CLE));
+  assert.equal(d.done[id(0)], true);
+  assert.equal(d.fruits[id(zig)], 1, "le plus de fruits");
+  assert.equal(d.pieces[id(zig)], 9, "le moins de pièces");
+  /* un événement qui n'apprend rien ne provoque aucune écriture (pas de boucle) */
+  ecritures = 0;
+  prevenir(B, { key: CLE, newValue: disque.get(CLE) });
+  assert.equal(ecritures, 0);
+  /* événement d'un autre stockage (sessionStorage) : ignoré */
+  const vraie = disque.get(CLE);
+  disque.set(CLE, JSON.stringify({ done: { "x:y": true } }));
+  prevenir(B, { key: CLE, newValue: disque.get(CLE), storageArea: {} });
+  disque.set(CLE, vraie);
+  assert.equal(vm.runInContext("save.done['x:y']", A), undefined);
+  /* les cours vus se fusionnent aussi */
+  vm.runInContext("save.cours.demi=true;persist();", A);
+  vm.runInContext("save.cours.tiers=true;persist();", B);
+  assert.deepEqual(Object.keys(JSON.parse(disque.get(CLE)).cours).sort(), ["demi", "tiers"]);
+  /* effacement exprès, puis événement EN RETARD d'avant l'effacement : rien ne revient */
+  const avant = disque.get(CLE);
+  disque.delete(CLE);
+  prevenir(null, { key: CLE, oldValue: avant, newValue: null });
+  prevenir(null, { key: CLE, newValue: avant });
+  assert.equal(disque.has(CLE), false, "on ne répare jamais une sauvegarde absente");
+  assert.equal(vm.runInContext("Object.keys(save.done).length", A), 0);
+  vm.runInContext("save.done[lvId(2)]=true;persist();", A);
+  d = JSON.parse(disque.get(CLE));
+  assert.deepEqual(Object.keys(d.done), [id(2)]);
+  /* clear() (clé null) : même règle */
+  prevenir(null, { key: null, newValue: null });
+  assert.equal(vm.runInContext("Object.keys(save.done).length", B), 0);
+});
+
+test("un onglet en retard ne fait pas revenir une progression effacée (4e contre-avis Codex, B2.5)", () => {
+  const disque = new Map();
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => disque.set(k, String(v)) };
+  const ecouteurs = new Map();
+  const onglet = () => {
+    const c = vm.createContext({ localStorage: stockage, window: { addEventListener: (t, f) => { if (t === "storage") ecouteurs.set(c, f); } } });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  vm.runInContext("save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;persist();", A);
+  const e1 = { key: CLE, newValue: disque.get(CLE), storageArea: stockage };   // B ne l'a pas encore traité
+  disque.delete(CLE);
+  const e2 = { key: CLE, newValue: null, storageArea: stockage };
+  const C = onglet();
+  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(1)]=1;save.pieces[lvId(1)]=2;persist();", C);
+  const e3 = { key: CLE, newValue: disque.get(CLE), storageArea: stockage };
+  const f = ecouteurs.get(B);
+  f(e1); f(e2); f(e3);   // B traite enfin ses événements, dans l'ordre
+  const d = JSON.parse(disque.get(CLE));
+  assert.deepEqual(Object.keys(d.done), [vm.runInContext("lvId(1)", A)], "Premier rayon, effacé, ne revient pas");
+});
+
+test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun soleil perdu", () => {
+  const ctx = (brut) => {
+    const c = vm.createContext({ localStorage: { getItem: () => JSON.stringify(brut), setItem() {} } });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  for (const nom of ["La chambre close", "Les deux chemins du sixième"]) {
+    const sonde = ctx({});
+    const i = vm.runInContext(`LV.findIndex(l=>l.name===${JSON.stringify(nom)})`, sonde);
+    assert.ok(i >= 0, nom);
+    const k = vm.runInContext(`lvId(${i})`, sonde);
+    const max = vm.runInContext(`LV[${i}].fruits.length`, sonde);
+    const sol = vm.runInContext(`LV[${i}].sol.length`, sonde);
+    const c = ctx({ done: { [k]: true }, fruits: { [k]: max + 1 }, pieces: { [k]: sol } });
+    assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, c), max);
+    assert.equal(vm.runInContext(`etoiles(${i})`, c), 3, `${nom} garde ses 3 soleils`);
+
+  }
+});
+
+test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {
+  const ecouteurs = [];
+  const fen = { ATELIER_RIDEAU: "soley-save-v5", addEventListener: (t, f) => ecouteurs.push(f) };
+  /* lecture permise ici : seul le garde ATELIER_RIDEAU doit arrêter l'événement */
+  const stockage = { getItem: () => JSON.stringify({ done: {} }), setItem() { throw new Error("bloqué"); } };
+  const c = vm.createContext({ localStorage: stockage, window: fen });
+  vm.runInContext(js.levels, c);
+  vm.runInContext(js.engine, c);
+  for (const f of ecouteurs) f({ key: "soley-save-v5", newValue: JSON.stringify({ done: { "lagon:Premier rayon": true } }), storageArea: stockage });
+  assert.equal(vm.runInContext("Object.keys(save.done).length", c), 0);
+});
+
+test("en plein écran, seule la partie est figée : la carte et la liste défilent (B01)", () => {
+  assert.match(css, /body\.immersive:not\(\.horsjeu\)\{overflow:hidden;\}/);
+  assert.doesNotMatch(css, /body\.immersive\{overflow:hidden;\}/);
 });

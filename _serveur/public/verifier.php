@@ -284,6 +284,10 @@ if ($autorise) {
                 throw new RuntimeException("manque la table « $table » — ouvre migrer.php avec ton mot de passe d'installation.");
             }
         }
+        // (Deuxième relecture Codex, PR 1526 : l'instant du dernier travail.)
+        if (!colonne_existe($pdo, 'evaluations_calcul', 'actif_le')) {
+            throw new RuntimeException("manque la colonne « actif_le » de « evaluations_calcul » — ouvre migrer.php avec ton mot de passe d'installation.");
+        }
         $ouvertes = (int)$pdo->query("SELECT COUNT(*) FROM evaluations_calcul WHERE etat <> 'fermee'")->fetchColumn();
         $gardees = (int)$pdo->query('SELECT COUNT(*) FROM evaluations_calcul')->fetchColumn();
         $passages = (int)$pdo->query('SELECT COUNT(*) FROM evaluations_calcul_passages')->fetchColumn();

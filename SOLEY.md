@@ -47,7 +47,8 @@ fichiers modifiés → tests → reste à vérifier.
   = réussir avec au plus autant de pièces que la solution de référence (annoncé après la
   première réussite, rappelé en rejouant). Mini-légende des trois soleils sur l'écran des
   niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
-  tout (badge visible, rien n'est modifié dans la sauvegarde).
+  tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
+  sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
 - Plein écran : bouton ⛶ (API fullscreen quand dispo ; sinon mode focus + astuce
   « Ajouter à l'écran d'accueil » sur iOS). Installable (manifest inline + icônes data-URI).
 - Paysage : plateau pleine hauteur à gauche, barre/consigne/outils dans colonne droite.
@@ -192,6 +193,11 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    pendant un cours ; rien ne bouge sous prefers-reduced-motion. Mesure de perf
    (hors batterie) : CPU ×4 par CDP sur un niveau de tunnels et un de Mafate.
 
+18. **La petite main du niveau 1 (T18, depuis le 18/12/2026).** Au premier niveau du
+   lagon, tant qu'il n'est pas réussi : la main glisse le miroir de la boîte jusqu'à la
+   case de `sol[0]`, se tait dès qu'un doigt touche l'écran, revient 1,6 s plus tard si
+   rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
+
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
 ```
@@ -323,6 +329,24 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
+- **Sauvegarde et plein écran (audit Codex du 18/12/2026, PR 1525)** : toute sauvegarde
+  lue passe par `propreSauvegarde` (types et bornes : `true` seulement pour victoires et
+  cours, fruits entre 0 et le nombre de fruits du niveau, pièces ≥ 1, tableaux refusés,
+  champs inconnus gardés). `persist()` relit et FUSIONNE avant d'écrire (victoires et
+  cours gardés, le plus de fruits, le moins de pièces). Deux écritures croisées entre
+  onglets restent possibles : l'onglet qui reçoit l'événement `storage` fusionne et
+  RÉÉCRIT si l'appareil a perdu quelque chose (convergence vers l'union). Sauvegarde
+  effacée ailleurs : l'onglet oublie aussi, et une clé absente n'est jamais
+  « réparée ». LIMITE ASSUMÉE : un onglet qui gagne à l'instant même d'un effacement,
+  ou resté sur l'ancienne version pendant une mise en ligne, peut réécrire l'ancienne
+  progression ; pour repartir à zéro, effacer les données du site onglets fermés (une
+  « génération » d'effacement a été essayée puis retirée, elle perdait des victoires).
+  Scores sans victoire écartés ; fruits au-delà du nombre actuel du niveau (niveau
+  refondu) RAMENÉS à ce nombre, jamais effacés (même règle que le parcours élève).
+  L'atelier du professeur ignore ces événements. Le musée `soley-v1.html` a sa propre
+  clé (`soley-save-musee-v1`) et reprend une seule fois, en lecture, l'ancienne clé. En plein
+  écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : carte et liste
+  défilent. Constat ouvert : le mode classe enregistre les victoires sur l'appareil.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
   du niveau ; le cours se revoit par un PETIT LOGO LIVRE à l'intérieur du coin haut de la carte (pas posé à cheval sur le bord : « bizarre ») (au
   lieu du gros bouton « Revoir le cours » sous chaque case ; l'étiquette « Cours » écrite
@@ -338,6 +362,16 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   **Lisibilité (18/12)** : sur le rose, la fraction se lisait mal → elle s'écrit sur une
   PLAQUE CRÈME (brun sur crème, comme l'ancienne case). Règle pour toute nouvelle case :
   la fraction garde un fond clair et uni derrière elle.
+  **Une case par monde (18/12, demande de Gwenael, d'après de vraies photos)** :
+  `caseMonde` (render.js). Lagon = case du bord de mer (blanche, tôle rouge,
+  lambrequins) ; canne = case jaune et verte à losanges ; pitons = maison rose (Cilaos) ;
+  forêt = kiosque ; volcan = case des Hauts bleu nuit à cheminée (Plaine des Cafres) ;
+  soleils = villa blanche à colonnes (rue de Paris) ; marché = boutik sinwa turquoise ;
+  tunnels = case du Sud sauvage (tôle crème, toit bleu ciel, volets rouges) ; Mafate =
+  case d'îlet verte au toit rouge (choix de Gwenael : pas la rose ; pas de panneau
+  solaire, règle ci-dessus). Même cadre et même plaque crème partout (le kiosque de la
+  forêt garde son mur clair d'origine) ; pas de « maison de maître » sucrière. Case à
+  entrée orientée : pas de porte de façade, seule la palissade dit par où l'on entre.
 - Fruits = vraiment péi et reconnaissables.
 - Inspiration : Refraction (Center for Game Science, UW, 2010). Mécaniques et pédagogie
   librement reprises (non protégées) ; nom, graphismes, code, niveaux = originaux.
@@ -907,6 +941,7 @@ outils/club_maths/
   soley/js/engine.js    (scènes du Coup de pouce, sauvegarde, état, simulate, victoire)
   soley/js/render.js    (SVG : pièces, roches, passes, fruits, cases, soleils, redraw)
   soley/js/ui.js        (écrans, toolbox, boardClick, plein écran, relayout, API SOLEY)
+  soley/js/main-guide.js (la petite main du niveau 1, après ui.js ; appelée par openLevel)
   soley-atelier.html    (L'ATELIER : page CACHÉE de conception, voir plus bas)
   soley/js/atelier.js   (le concepteur de niveaux, chargé après les quatre modules)
 tests/soley/            (batterie Playwright + procédure + verifier-decoupage.mjs)
@@ -969,6 +1004,26 @@ professeur) mais en reprend les gestes : place réservée à la fin de `LV` +
 `removeItem` sont bloqués. La même page joue un niveau partagé quand l'adresse
 porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils comparés
 à la solution de l'auteur).
+
+**Le moteur du parcours élève (18/12/2026, étape 1 du branchement au serveur de suivi).**
+`soley/js/parcours.js` (UMD, testable par `node --test`, chargé par AUCUNE page à cette
+étape) : identifiants figés des niveaux (`lg01`… deux lettres de monde + numéro
+d'ARRIVÉE, jamais réutilisé) et des points de cours (`c01`…), carte réduite (monde, nom,
+fruits, par, découverte, défi), format v1 du parcours, fusion (époque en bloc, sinon niveau
+par niveau), pont avec la sauvegarde du jeu (`versSauvegarde` / `depuisSauvegarde`),
+petits soleils, « Bloque sur », résumés prof et tuile. **Ajouter, retirer ou renommer un
+niveau** : `node scripts/soley-carte-parcours.mjs --ecrire` (un niveau neuf reçoit le
+numéro suivant de son monde ; un retiré garde sa ligne ; un nom qui a déjà servi est
+refusé). Pour un RENOMMAGE : renommer dans `levels.js`, puis
+`node scripts/soley-carte-parcours.mjs --renommer lg01 "Nouveau nom" --ecrire` — l'ancien
+nom entre dans `ANCIENS_NOMS`, une vieille sauvegarde de l'appareil le retrouve. Sans
+`--renommer`, le script voit un retiré et un neuf, et l'élève perd sa réussite. Garde :
+`tests/soley-parcours.test.mjs` — la carte rougit si elle n'est pas à jour, et la liste
+`EN_SERVICE` (écrite à la main) rougit si un identifiant change de niveau. Relu deux fois
+par Codex (gpt-6.3-astra) le 18/12 : 14 puis 9 remarques, traitées (bilan dans la PR #1522).
+Le format tient jusqu'à 150 niveaux pleins sous les plafonds par défaut du serveur ; au-delà,
+déclarer des plafonds pour Solèy (le test du pire cas rougira avant). Plan complet des étapes : audit du
+17/12, partie B.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 

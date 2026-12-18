@@ -178,6 +178,7 @@ CREATE TABLE IF NOT EXISTS evaluations_calcul (
   ouvert_le INTEGER NOT NULL,
   officielle_le INTEGER NULL,
   fermee_le INTEGER NULL,
+  actif_le INTEGER NULL,
   KEY evaluations_calcul_classe (classe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -182,8 +182,24 @@ test("évaluation personnalisée, lot 2 : la règle, le moteur et le serveur de 
     assert.deepEqual([e.inscrits, e.commences, e.finis], [4, 4, 4]);
     assert.deepEqual(e.eleves.map(x => [x.prenom, x.officielle.justes, x.officielle.total, x.entrainements]), [["Kévin", 29, 30, 0], ["Léa", 29, 30, 2], ["Noah", 24, 30, 0], ["Zoé", 0, 30, 0]]);
     assert.deepEqual(e.eleves[1].meilleur, {justes: 29, total: 30});
-    // L'étoile la plus ratée : celle du calcul 2 de la liste commune (Léa, Noah, Zoé l'ont ratée).
-    assert.deepEqual(e.etoiles[0], {cle: etoiles("Léa")[1], posees: 3 + (etoiles("Kévin").includes(etoiles("Léa")[1]) ? 1 : 0), ratees: 3 + (etoiles("Kévin")[9] === etoiles("Léa")[1] ? 1 : 0)});
+    // Les étoiles les plus ratées, recomptées ici à partir de ce qui a été
+    // posé : la plus ratée d'abord, puis l'ordre des clés. (Le test
+    // attendait « le calcul 2 de la liste commune » en tête : faux une fois
+    // sur quelques dizaines — les graines sont tirées par le serveur, et
+    // Kévin, dont la liste est courte, voit une étoile deux fois ou rate au
+    // calcul 10 une étoile que Noah et Zoé ont ratée aussi.)
+    const comptes = new Map();
+    for (const [prenom, fausses] of [["Léa", [2]], ["Noah", [1, 2, 3, 4, 5, 6]], ["Zoé", Array.from({length: 30}, (_, i) => i + 1)], ["Kévin", [10]]]) {
+      officielle[prenom].forEach((c, i) => {
+        const x = comptes.get(c.cle) || {cle: c.cle, posees: 0, ratees: 0};
+        x.posees += 1;
+        if (fausses.includes(i + 1)) x.ratees += 1;
+        comptes.set(c.cle, x);
+      });
+    }
+    const attendues = [...comptes.values()].sort((p, q) => q.ratees - p.ratees || (p.cle < q.cle ? -1 : p.cle > q.cle ? 1 : 0));
+    assert.deepEqual(e.etoiles, attendues, "les étoiles les plus ratées, la plus ratée d’abord");
+    assert.ok(e.etoiles[0].ratees >= 3 && e.etoiles.find(x => x.cle === etoiles("Léa")[1]).ratees >= 3, "le calcul 2 de la liste commune : raté par Léa, Noah et Zoé");
 
     r = await s.prof("evalcalcul.contenu");
     const lea = r.json.contenu.eleves.find(x => x.prenom === "Léa");

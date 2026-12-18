@@ -9,6 +9,20 @@ function show(id){
   if(id==='home')cadrerCarte(false,curWorld);
 }
 let curWorld='lagon';
+/* sauvegarde changée dans un autre onglet (engine.js) : carte ou liste à jour, sans
+   sauter en haut ni perdre le focus du clavier */
+function majApresAutreOnglet(){
+  const ecran=['home','lvscreen'].map(i=>document.getElementById(i)).find(e=>e.classList.contains('active'));
+  if(!ecran)return;
+  /* le focus revient sur LE MÊME bouton (repéré par ses données, pas par sa place :
+     un bouton « cours » qui apparaît décalerait tout) */
+  const signe=b=>b.tagName+'|'+(Object.keys(b.dataset).length?JSON.stringify(b.dataset):(b.getAttribute('aria-label')||b.textContent.trim()));
+  const a=document.activeElement,cle=a&&ecran.contains(a)?signe(a):null;
+  const y=window.scrollY,t=ecran.scrollTop;
+  if(ecran.id==='home')renderHome();else openWorld(curWorld);
+  window.scrollTo(0,y);ecran.scrollTop=t;
+  if(cle){const b=[...ecran.querySelectorAll('button,a[href]')].find(x=>signe(x)===cle);if(b)b.focus({preventScroll:true});}
+}
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
@@ -1435,7 +1449,8 @@ function openLevel(i){
   const dl=document.getElementById('defiline');
   if(save.done[lvId(i)]){
     const par=parNiveau(i);
-    dl.textContent=`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
+    dl.textContent=etoiles(i)===1&&LV[i].fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
+      `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
     dl.style.display='block';
   }else dl.style.display='none';
   majAstuceRotation();
@@ -1453,7 +1468,8 @@ function openLevel(i){
   const intro=LV[i].intro;
   if(intro&&COURS[intro]&&!save.cours[intro]){
     save.cours[intro]=true;persist();montrerCours(intro,false,true);
-  }
+  }  /* la petite main du niveau 1 (main-guide.js) : elle se lance, ou s'en va */
+  if(typeof lancerMainGuide==='function')lancerMainGuide(i);
 }
 function renderToolbox(){
   const L=LV[cur],tb=document.getElementById('toolbox');
