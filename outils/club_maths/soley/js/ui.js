@@ -65,17 +65,13 @@ const ICONES_MONDES={
         <path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/>
         <path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/>
         <path d="M23 24 Q34 21 41 28"/></g>`,
-  /* (18/12/2026, Gwenael) l'icône aussi coule depuis le FLANC : un bouclier large, le cratère
-     calme qui fume au sommet, un petit cône sur le flanc droit (Gwenael : « ça peut former des petits cratères »), sa fontaine et sa coulée */
-  volcan:`<path d="M21 17 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/>
-    <path d="M1 41 C9 35 15 28 18.6 23.6 Q23 22 27.4 23.6 C31 28 37 35 45 41Z" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M1 41 C9 35 15 28 18.6 23.6 Q21 22.6 23 22.6 C22 30 20.6 36 20.6 41Z" fill="#5e4246"/>
-    <ellipse cx="23" cy="23.4" rx="4.2" ry="1.2" fill="#2a1a1c"/>
-    <ellipse cx="34" cy="31" rx="7" ry="3.4" fill="#ff7a2a" opacity=".35"/>
-    <path d="M32.2 29.4 Q32.8 23.4 34 21 Q35.4 23.4 35.8 29.4Z" fill="#ffb02e" stroke="#e0602a" stroke-width=".8"/>
-    <path d="M34 33 C36.4 36 34.2 38.6 36 41" fill="none" stroke="#ff6a1f" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M28.6 34 L32 29.2 H36 L39.4 34Z" fill="#a8432c" stroke="#2a1a1c" stroke-width="1.4" stroke-linejoin="round"/>
-    <ellipse cx="34" cy="29.2" rx="2.1" ry=".8" fill="#ff7a2a"/>`,
+  /* l'icône garde le volcan « classique » qui coule du sommet (Gwenael, 18/12 : c'est l'image
+     que tout le monde reconnaît ; la carte, elle, montre l'éruption de flanc de la Fournaise) */
+  volcan:`<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/>
+    <polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/>
+    <path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/>
+    <path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>`,
   soleils:`<g stroke="#ff9d3c" stroke-width="2.6" stroke-linecap="round"><line x1="17" y1="2" x2="17" y2="6"/><line x1="3" y1="17" x2="7" y2="17"/><line x1="6.5" y1="6.5" x2="9.3" y2="9.3"/><line x1="27.5" y1="6.5" x2="24.7" y2="9.3"/><line x1="6.5" y1="27.5" x2="9.3" y2="24.7"/></g>
     <circle cx="17" cy="17" r="9" fill="#ffc94d" stroke="#c9771f" stroke-width="1.8"/>
     <circle cx="32" cy="31" r="7" fill="#fff3c4" stroke="#ff9d3c" stroke-width="2.2"/>
