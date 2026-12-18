@@ -337,7 +337,7 @@ function decorMontee(){
     }
     /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
        de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
-    s+=`<g transform="translate(${X0-60} 214)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:-50s">
+    s+=`<g transform="translate(${X0-60} 214)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:-37s">
       <path d="M-11-14h22" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/><path d="M0-14v-2" stroke="#2b2230" stroke-width="1.4"/>
       <path d="M-15-8h9" stroke="#e8e0d4" stroke-width="1.8" stroke-linecap="round"/><path d="M-16.4-10.4v4" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M-7-8q0-6 8-6q7 0 8 6q0 3-4 3h-9q-3 0-3-3Z" fill="#d8434f" stroke="#2b2230" stroke-width=".9"/><path d="M2-12.6q4 0 5.4 3.6h-5.4Z" fill="#cfe9f5"/>
@@ -815,8 +815,6 @@ function decorMontee(){
       s+=`<path d="${deb}" fill="#2a6a3a"/>`;}
     /* un petit arc-en-ciel dans l'embrun : il sort de derrière l'eau et se perd dans la brume */
     A+=`<g fill="none" stroke-width="1.5" opacity=".55"${an('a-lueur',7,2)}>${[['#ff6b6b',52],['#ffb347',50.5],['#fff275',49],['#7bd88f',47.5],['#6ec3f4',46],['#a78bfa',44.5]].map(([c,r])=>`<path d="M${n(50+r*.33)} ${n(1416-r*.944)}A${r} ${r} 0 0 1 ${n(50+r*.94)} ${n(1416-r*.34)}" stroke="${c}"/>`).join('')}</g>`;
-    /* le bassin au pied : eau vert-bleu, bord plus clair, écume là où tombe chaque filet */
-    s+=`<ellipse cx="50" cy="1401" rx="38" ry="7" fill="#1f5f66"/><ellipse cx="50" cy="1401.6" rx="33" ry="5.2" fill="#2f8c8a"/><ellipse cx="46" cy="1402.4" rx="20" ry="2.6" fill="#4fb3ac" opacity=".7"/>`;
     s+=`<path d="${EAU}" fill="#e3f5fc"/>`+FILETS.map(([t,b,w0,w1])=>`<path d="M${n(t-w0/2)} 1291Q${n((t+b)/2-w0/2-1.4)} 1350 ${n(b-w1/2)} 1398h${n(w1*.3)}Q${n((t+b)/2-w0*.2-1.4)} 1350 ${n(t-w0*.2)} 1291Z" fill="#b3def0"/>`).join('');
     let fils='';
     for(const [x,a,b,o] of [[33,8,12,0],[44,6,9,4],[45,12,18,9],[56,8,12,2],[57,6,9,7],[67,5,7,5]])
@@ -895,6 +893,9 @@ function decorMontee(){
       `<linearGradient id="mt-cime" gradientUnits="userSpaceOnUse" x1="0" y1="1318" x2="0" y2="1366"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#f6bfa4" stop-opacity=".75"/><stop offset="1" stop-color="#e7a7b0" stop-opacity="0"/></linearGradient>`;
     let A='';                                  /* les animations, dessinées après tout le reste */
     let s=`<rect x="${X0}" y="1356" width="${W}" height="200" fill="url(#mt-brume-p)"/>`;
+    /* le bassin vert-bleu au pied de la cascade de la forêt (relevé de la carte, 18/12) : dessiné
+       ici, PAR-DESSUS la brume du cirque, sinon elle l'effaçait (contre-avis Codex) */
+    s+=`<g opacity=".7"><ellipse cx="50" cy="1401" rx="34" ry="5" fill="#2f8c8a"/><ellipse cx="46" cy="1401.8" rx="20" ry="2.4" fill="#4fb3ac" opacity=".7"/><path d="M24 1399.4h12M38 1399.6h12M52 1399.6h12M66 1399.4h10" stroke="#f4fcff" stroke-width="2.2" stroke-linecap="round"/></g>`;
     {const S=[[X0,1398]];let y=1398;
       for(let x=X0;x<X1;){x+=26+rnd()*44;const g=Math.abs(x-48);
         y=Math.max(1374,Math.min(1408,y+(rnd()-.5)*40));
@@ -965,9 +966,9 @@ function decorMontee(){
     s+=caze(318,1517,'#39a85a')+boule(276,1521,5)+boule(304,1524,4.6);
     /* clin d'œil (18/12/2026, relevé) : la route de Cilaos, celle « aux 400 virages », qui monte
        au village en lacets serrés, et le petit car jaune qui la grimpe */
-    {const lac='M244 1521L214 1525.6L236 1529.6L208 1534.4L230 1538.6L202 1543.6L222 1548';
+    {const lac='M232 1526.6L207 1529L227 1531.8L203 1534.8L222 1537.6L199 1540.8';
       s+=`<path d="${lac}" fill="none" stroke="#6a5a48" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${lac}" fill="none" stroke="#d9cfb8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`+
-        `<g transform="translate(219 1531.4) rotate(-10)"><rect x="-3.6" y="-3" width="7.2" height="3.4" rx=".8" fill="#ffd23a" stroke="#3a1d12" stroke-width=".6"/><path d="M-2.6-2.2h2M.6-2.2h2" stroke="#9fd3ea" stroke-width="1"/></g>`;}
+        `<g transform="translate(216 1530.6) rotate(-8) scale(1.3)"><rect x="-3.6" y="-3" width="7.2" height="3.4" rx=".8" fill="#ffd23a" stroke="#3a1d12" stroke-width=".6"/><path d="M-2.6-2.2h2M.6-2.2h2" stroke="#9fd3ea" stroke-width="1"/></g>`;}
     /* le premier plan : une dernière colline et ses bosquets */
     let bos='';
     for(let x=X0+30;x<X1;x+=34+rnd()*80){if(x>96&&x<236)continue;bos+=`<use href="#mt-bosquet" transform="translate(${n(x)} ${n(yc(x,1548,9,43)+2)}) scale(${n((rnd()<.5?-1:1)*(.8+rnd()*.5))} ${n(.8+rnd()*.5)})"/>`;}

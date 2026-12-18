@@ -142,7 +142,7 @@
   @keyframes mt-tangue{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(1.4px)}}
   .mt-plonge{animation-name:mt-plonge;}
   @keyframes mt-plonge{0%,14%{transform:translateY(24px)}32%,60%{transform:translateY(0)}78%,100%{transform:translateY(24px)}}
-  .mt-chute{animation-name:mt-chute;animation-timing-function:linear;}
+  .mt-chute,.anim.mt-chute{animation-name:mt-chute;animation-timing-function:linear;}
   @keyframes mt-chute{from{transform:translateY(0)}to{transform:translateY(60px)}}
   .mt-embrun{animation-name:mt-embrun;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-embrun{0%{transform:translateY(0) scale(.5);opacity:0}30%{opacity:.7}100%{transform:translateY(-9px) scale(1.5);opacity:0}}
