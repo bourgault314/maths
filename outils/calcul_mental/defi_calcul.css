@@ -2262,3 +2262,90 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   body:not(.challenge-playing) .shell { padding-bottom: 8px; }
   .result { margin: 16px auto 8px; }
 }
+
+/* Lot « évaluation personnalisée, les écrans » (18/12/2026, planche E-v2
+   validée par Gwenaël) : l'encadré de l'évaluation en haut de la carte,
+   « Ce qui peut tomber », la fin d'un entraînement, le jour de
+   l'évaluation. */
+.ev-carte { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px 14px; border: 2px solid var(--blue); border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px rgba(7, 85, 184, .14); color: var(--ink); text-align: left; }
+.ev-carte[hidden] { display: none; }
+.ev-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ev-tete h2 { margin: 0; color: var(--ink); font-size: 1.12rem; font-weight: 950; line-height: 1.2; }
+.ev-badge { padding: 3px 9px 1px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: .78rem; font-weight: 900; white-space: nowrap; }
+.ev-texte { margin: 0; color: var(--muted); font-size: .9rem; font-weight: 750; line-height: 1.35; }
+.ev-score { margin: 0; color: var(--ink); font-size: .9rem; font-weight: 850; line-height: 1.35; }
+.ev-message { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--red-soft); color: var(--red); font-size: .88rem; font-weight: 850; line-height: 1.35; }
+.ev-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
+.ev-boutons.seul { grid-template-columns: minmax(0, 1fr); }
+.ev-boutons button { min-height: 48px; margin: 0; padding-left: 8px; padding-right: 8px; font-size: .98rem; line-height: 1.15; }
+.ev-boutons button small { display: block; font-size: .76rem; font-weight: 750; opacity: .9; }
+.ev-note { margin: 4px 0 0; padding: 9px 12px; border-radius: 12px; background: #eef6ff; color: var(--ink); font-size: .9rem; font-weight: 800; line-height: 1.35; text-align: center; }
+.ev-grand { margin: 0; color: var(--teal); font-size: clamp(2.2rem, 9vw, 3rem); font-weight: 950; line-height: 1.05; text-align: center; }
+/* Le jour de l'évaluation : l'encadré prend la place de la carte. */
+.ev-carte.lancee { margin: 8px auto 0; max-width: 520px; padding: 16px 16px 18px; }
+.ev-carte.lancee .ev-texte { color: var(--ink); font-size: .96rem; }
+.ck-ecran.ev-officielle > .ck-haut,
+.ck-ecran.ev-officielle > .ck-lignes,
+.ck-ecran.ev-officielle > .ck-bas,
+.ck-ecran.ev-officielle > .ck-pied { display: none; }
+#play.ev-officielle-jeu .game-menu { visibility: hidden; }
+
+/* « Ce qui peut tomber ». */
+.ev-corps { display: grid; gap: 10px; max-width: 640px; margin: 12px auto 0; text-align: left; }
+.ev-chapeau { margin: 0; color: var(--muted); font-size: .92rem; font-weight: 750; line-height: 1.4; }
+.ev-comptes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ev-compte { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 11px; font-size: .88rem; font-weight: 900; line-height: 1.25; }
+.ev-compte svg { flex: 0 0 auto; }
+.ev-compte.a-toi { background: var(--green-soft); color: var(--green); }
+.ev-compte.a-gagner { background: #fff2df; color: #8a4c0a; }
+.ev-ouvertes { margin: 0; padding: 9px 12px; border-radius: 12px; background: #eef6ff; color: var(--ink); font-size: .9rem; font-weight: 800; line-height: 1.35; }
+.ev-classe { margin: 6px 0 -4px; color: var(--teal); font-size: .78rem; font-weight: 950; letter-spacing: .04em; text-transform: uppercase; }
+.ev-liste { display: grid; border-top: 1px solid var(--line); }
+.ev-etoile { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ev-etoile[hidden] { display: none; }
+.ev-etoile:hover, .ev-etoile:focus-visible { background: #f3f8fc; }
+.ev-nom { display: grid; gap: 1px; min-width: 0; }
+.ev-nom b { font-size: .95rem; font-weight: 900; line-height: 1.25; }
+.ev-exemple { color: var(--muted); font-size: .82rem; font-weight: 750; line-height: 1.3; }
+.ev-corrige { display: block; }
+.ev-faux { color: #a23b2a; text-decoration: line-through; }
+.ev-bon { color: #147447; }
+.ev-lien { color: var(--blue); font-size: .84rem; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* La fin d'un passage. */
+.ev-bilan { display: grid; gap: 6px; width: 100%; text-align: center; }
+.ev-bilan h2 { margin: 0; color: var(--ink); font-size: 1.35rem; font-weight: 950; line-height: 1.2; }
+.ev-bilan .ev-texte { color: var(--ink); font-size: .96rem; }
+.ev-ratees { width: 100%; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: 14px; box-sizing: border-box; text-align: left; }
+.ev-ratees h3 { margin: 0 0 4px; color: var(--ink); font-size: .95rem; font-weight: 900; }
+.ev-ratees .ev-etoile:last-of-type { border-bottom: 0; }
+/* Dans le panneau d'une étoile de la liste. */
+.ck-phrase.ev-dans { padding: 8px 11px; border-radius: 11px; background: #eef6ff; color: var(--ink); font-weight: 850; text-align: left; }
+.ev-texte .ev-long, .ev-texte .ev-detail { display: block; }
+@media (max-width: 620px) and (max-height: 720px) {
+  .ev-carte:not(.lancee) { gap: 6px; margin-bottom: 8px; padding: 9px 12px 11px; }
+  .ev-carte:not(.lancee) .ev-long { display: none; }
+  .ev-carte:not(.lancee) .ev-boutons button { min-height: 44px; }
+}
+/* À l'ordinateur, l'encadré de l'entraînement tient sur une rangée : le
+   texte à gauche, les deux boutons à droite (la carte garde sa place). */
+@media (min-width: 621px) {
+  .ev-carte:not(.lancee) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; margin-bottom: 8px; padding: 8px 12px 9px; }
+  .ev-carte:not(.lancee) > * { grid-column: 1; }
+  .ev-carte:not(.lancee) > .ev-boutons { grid-column: 2; grid-row: 1 / span 4; align-self: center; grid-template-columns: repeat(2, auto); margin: 0; }
+  .ev-carte:not(.lancee) .ev-boutons button { min-height: 44px; padding-left: 16px; padding-right: 16px; white-space: nowrap; }
+  .ev-carte:not(.lancee) .ev-texte, .ev-carte:not(.lancee) .ev-score { font-size: .84rem; }
+  .ev-carte:not(.lancee) .ev-tete h2 { font-size: 1rem; }
+}
+/* Un écran d'ordinateur bas (1366 × 657) : une seule ligne, pour que la
+   carte tienne toujours entière dans le cadre. */
+@media (min-width: 621px) and (max-height: 800px) {
+  .ev-carte:not(.lancee) { margin-bottom: 6px; padding: 5px 10px 6px; border-radius: 13px; }
+  .ev-carte:not(.lancee) .ev-long, .ev-carte:not(.lancee) .ev-score { display: none; }
+  .ev-carte:not(.lancee) .ev-tete { grid-column: 1; grid-row: 1; }
+  .ev-carte:not(.lancee) .ev-texte { grid-column: 2; grid-row: 1; align-self: center; }
+  .ev-carte:not(.lancee) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ev-carte:not(.lancee) > .ev-message { grid-column: 1 / span 2; grid-row: 2; }
+  .ev-carte:not(.lancee) > .ev-boutons { grid-column: 3; grid-row: 1 / span 2; }
+  .ev-carte:not(.lancee) .ev-boutons button { min-height: 40px; padding-top: 6px; padding-bottom: 4px; font-size: .9rem; }
+}

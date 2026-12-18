@@ -2253,13 +2253,22 @@ try {
                 erreur(array_key_exists('evaluation_id', $corps) ? "Évaluation inconnue." : "Il n'y a pas d'évaluation en cours pour cette classe.",
                     array_key_exists('evaluation_id', $corps) ? 404 : 409);
             }
+            // Relecture Codex du lot 3 : la page dit l'état qu'elle montrait
+            // quand le professeur a confirmé (« etat_vu »). S'il a changé
+            // entre-temps (un collègue, un autre onglet), rien n'est fait :
+            // la page se remet sur l'état actuel et le professeur redécide.
+            if (array_key_exists('etat_vu', $corps) && $corps['etat_vu'] !== $evaluation['etat']) {
+                erreur("Cette évaluation a changé entre-temps : regarde où elle en est, puis recommence.", 409);
+            }
             switch ($action) {
                 case 'evalcalcul.lancer':
                     if ($evaluation['etat'] === 'fermee') erreur("Cette évaluation est fermée.", 409);
                     if (lancer_evaluation_calcul($pdo, $evaluation)) journaliser($pdo, $profId, 'evalcalcul.lancer', 'classe', $classeId);
                     $rendre();
                 case 'evalcalcul.fermer':
-                    if (fermer_evaluation_calcul($pdo, $evaluation)) journaliser($pdo, $profId, 'evalcalcul.fermer', 'classe', $classeId);
+                    $etatVu = is_string($corps['etat_vu'] ?? null) ? $corps['etat_vu'] : null;
+                    if (fermer_evaluation_calcul($pdo, $evaluation, $etatVu)) journaliser($pdo, $profId, 'evalcalcul.fermer', 'classe', $classeId);
+                    elseif ($etatVu !== null && $evaluation['etat'] !== 'fermee') erreur("Cette évaluation a changé entre-temps : regarde où elle en est, puis recommence.", 409);
                     $rendre();
                 case 'evalcalcul.rouvrir':
                     if ($evaluation['etat'] !== 'fermee') $rendre();
@@ -2291,7 +2300,10 @@ try {
                     if ($evaluation['etat'] !== 'officielle') erreur("On ne fait repasser que pendant l'évaluation.", 409);
                     $eleveId = eleve_de_la_classe($pdo, $classeId, is_int($corps['eleve_id'] ?? null) ? $corps['eleve_id'] : 0);
                     if ($eleveId === null) erreur("Élève inconnu.", 404);
-                    $efface = faire_repasser_evaluation_calcul($pdo, $evaluation, $eleveId);
+                    // (Deuxième relecture Codex : la page nomme le passage confirmé.)
+                    $passageVu = array_key_exists('passage_id', $corps) ? identifiant_recu($corps['passage_id']) : null;
+                    $efface = faire_repasser_evaluation_calcul($pdo, $evaluation, $eleveId, $passageVu);
+                    if (!$efface && $passageVu !== null) erreur("Le passage de cet élève a changé entre-temps : regarde où il en est, puis recommence.", 409);
                     if ($efface) journaliser($pdo, $profId, 'evalcalcul.repasser', 'eleve', $eleveId);
                     $rendre(['efface' => $efface]);
                 case 'evalcalcul.contenu':

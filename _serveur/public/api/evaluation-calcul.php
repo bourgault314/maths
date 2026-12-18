@@ -104,7 +104,10 @@ try {
     $evaluation = evaluation_calcul_en_cours($pdo, (int)$eleve['classe_id']);
     if ($evaluation === null) {
         if ($geste !== null) refus_evaluation_calcul("Il n'y a pas d'évaluation en ce moment.", 'ferme');
-        repondre(['ok' => true, 'evaluation' => null, 'rythme' => RYTHME_EVALUATION_CALCUL_ELEVE]);
+        // (Pas d'évaluation en cours : le corrigé de la dernière, fermée, s'il l'a passée.)
+        repondre(['ok' => true, 'evaluation' => null,
+            'corrige' => corrige_evaluation_calcul_pour_l_eleve($pdo, (int)$eleve['classe_id'], $eleveId),
+            'rythme' => RYTHME_EVALUATION_CALCUL_ELEVE]);
     }
 
     $enregistree = null;

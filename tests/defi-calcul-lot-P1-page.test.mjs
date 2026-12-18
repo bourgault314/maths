@@ -78,8 +78,9 @@ test("2. la carte à l'ordinateur : les lignes à la hauteur de l'étage le plus
   // (Lot correctif 28-11 : la hauteur exacte, arrondie au-dessus, et l'étage le plus haut retenu —
   // l'échelle se cherche avec lui.)
   assert.ok(/carte\.etages\.forEach\(e => \{\s*zone\.replaceChildren\(\.\.\.lignesDe\(e\)\);[\s\S]*?const h = zone\.getBoundingClientRect\(\)\.height/.test(poser), "chaque étage mesuré");
-  assert.ok(poser.includes("zone.style.minHeight = `${Math.ceil(haute)}px`;"), "la plus grande hauteur gardée");
-  assert.ok(/if \(haute > 0\) zone\.style\.minHeight = `\$\{Math\.ceil\(haute\)\}px`;\s*\}\s*zone\.replaceChildren\(\.\.\.lignesDe\(etage\)\);\s*\}/.test(poser), "l'étage affiché posé en dernier");
+  // (Lot « évaluation, les écrans » : l'encadré de l'évaluation, quand il est là, prend sa place dans cette hauteur.)
+  assert.ok(poser.includes("zone.style.minHeight = `${Math.max(0, Math.ceil(haute - placeDeLEvaluation(zone)))}px`;"), "la plus grande hauteur gardée");
+  assert.ok(/if \(haute > 0\) zone\.style\.minHeight = `\$\{Math\.max\(0, Math\.ceil\(haute - placeDeLEvaluation\(zone\)\)\)\}px`;\s*\}\s*zone\.replaceChildren\(\.\.\.lignesDe\(etage\)\);\s*\}/.test(poser), "l'étage affiché posé en dernier");
   assert.ok(corps("renderCarte").includes("poserLignes(carte, etage, lignesDe);"));
   // Les lignes restent serrées en haut : la place en trop est dessous.
   assert.match(CSS, /\.ck-lignes \{ display: grid; align-content: start;/);
@@ -171,7 +172,7 @@ test("6. « Je tente » raté (lot correctif du 29/11) : « Pas encore. », « J
   const suite = corps("suiteDuBilan");
   assert.ok(/if \(arrete\) \$\("corrections"\)\.replaceChildren\(\);\s*else renderCorrections\(serie\);/.test(suite));
   assert.ok(!/genre === "tente"[^\n]*\$\("corrections"\)\.replaceChildren/.test(suite), "« Je tente » n'efface plus les corrections");
-  assert.ok(corps("montrerRetour").includes('const auTest = serie.genre === "tente";'), "pendant le test, ✓ ou ✗ seulement");
+  assert.ok(corps("montrerRetour").includes('const auTest = serie.genre === "tente" || serie.genre === "evaluation";'), "pendant le test, ✓ ou ✗ seulement");
   assert.match(CSS, /\.seance-suite > \.boutons\.ck-facile-bilan \{/);
 });
 
@@ -300,9 +301,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261218-4">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261218-4"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261218-4"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261218-5">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261218-5"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261218-5"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

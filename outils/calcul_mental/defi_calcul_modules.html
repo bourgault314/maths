@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -147,6 +147,11 @@
            renderCarte retire « en-attente ».) -->
       <div id="ecran-carte" class="ck-ecran en-attente">
         <h2 id="carte-heading" class="ck-cache" tabindex="-1">La carte</h2>
+        <!-- Lot « évaluation personnalisée, les écrans » (18/12/2026, planche
+             E-v2) : l'encadré de l'évaluation, quand le professeur a ouvert
+             l'entraînement ; le jour de l'évaluation, il prend la place de
+             la carte. -->
+        <div id="carte-evaluation" class="ev-carte" role="group" aria-labelledby="evaluation-carte-titre" hidden></div>
         <div class="ck-haut">
           <div id="carte-etages" class="ck-etages" role="group" aria-label="Les ceintures"></div>
           <!-- « Comment ça marche ? » : un petit rond « ? » au bout de la ligne
@@ -324,14 +329,25 @@
         </div>
         <div id="annee-corps" class="an-corps"></div>
       </div>
+      <!-- Lot « évaluation personnalisée, les écrans » (18/12/2026, planche
+           E-v2, écran 2) : « Ce qui peut tomber », la liste des étoiles de
+           l'évaluation ; chacune s'ouvre, même fermée sur la carte. -->
+      <div id="evaluation" class="notice-screen ev-ecran" hidden>
+        <div class="settings-toolbar">
+          <button id="evaluation-back" class="settings-back" type="button" aria-label="Retour à la carte"><span class="back-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <h1 id="evaluation-title" class="settings-heading" tabindex="-1">Ce qui peut tomber</h1>
+        </div>
+        <div id="evaluation-corps" class="ev-corps"></div>
+      </div>
     </section>
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261218-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261218-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261218-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261218-4"></script>
+  <script src="./defi_calcul_core.js?v=20261218-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261218-5"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261218-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261218-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261218-5"></script>
   <script>
     (() => {
       "use strict";
@@ -346,6 +362,24 @@
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
       // de la progression lit sans connaître les textes.
       const CARTE = CORE.carte();
+      // L'évaluation personnalisée (lot « les écrans », 18/12/2026) : la
+      // règle (defi_calcul_evaluation.js), les étoiles de la carte, et ce
+      // que le serveur a dit en dernier (null : pas d'évaluation). Le code
+      // est plus bas (« l'évaluation personnalisée »).
+      const EVAL = window.MATHSGO_DEFI_CALCUL_EVALUATION;
+      const ETOILES_EVAL = EVAL.etoilesDeLaCarte(CARTE);
+      const ETOILE_EVAL = new Map(ETOILES_EVAL.map(x => [x.cle, x]));
+      let evaluation = null;
+      // Le corrigé de la dernière évaluation, une fois fermée par le professeur.
+      let corrigeEvaluation = null;
+      let rythmeEvaluation = 20000;
+      let minuteurEvaluation = null;
+      let lectureEvaluation = null;
+      let derniereLectureEvaluation = 0;
+      let numeroEvaluation = 0;
+      let evaluationRecue = 0;
+      let evaluationOccupee = false;
+      let messageEvaluation = "";
       const $ = id => document.getElementById(id);
       // Lot « l'accueil, c'est la carte » (28/11/2026) : l'écran d'arrivée,
       // celui où l'on revient, est la carte.
@@ -705,7 +739,7 @@
       // (une activité hors séance, son bilan), elle reste en haut du cadre.
       // (Lot « l'accueil, c'est la carte » : la carte n'a plus de titre à elle,
       // elle a celui de l'accueil — la barre reste en haut du cadre.)
-      const TETES_ECRAN = ["#fil-seance", "#result-fil", "#notice > .settings-toolbar", "#annee > .settings-toolbar"];
+      const TETES_ECRAN = ["#fil-seance", "#result-fil", "#notice > .settings-toolbar", "#annee > .settings-toolbar", "#evaluation > .settings-toolbar"];
       function teteEcran() {
         if (!document.body.classList.contains("ecran-interne")) return null;
         for (const selecteur of TETES_ECRAN) {
@@ -1248,6 +1282,7 @@
       // son état d'envoi, et rien de l'état d'avant.
       function adopterCode(code) {
         codeSuivi = code;
+        oublierEvaluation();
         noterDernierGeste(Date.now());
         entreeRefusee = null;
         suiviIdentite = null;
@@ -1305,6 +1340,7 @@
         envoyerAvantDeFermer();
         if (relance !== null) { window.clearTimeout(relance); relance = null; }
         codeSuivi = "";
+        oublierEvaluation();
         entreeRefusee = null;
         suiviIdentite = null;
         suiviHorsLigne = false;
@@ -1586,6 +1622,8 @@
         if (envoisRetenus()) { demarrageEnAttente = true; finAttente(); return; }
         demarrageEnAttente = false;
         rafraichirReglages();
+        lireEvaluation();
+        planifierEvaluation();
         const code = codeSuivi;
         // Appareil neuf (case vide) : l'accueil attend la lecture du parcours.
         if (PARCOURS.estVide(parcours)) {
@@ -2321,8 +2359,8 @@
       window.addEventListener("popstate", retourNavigateur);
       // [retour-navigateur:fin]
 
-      const ECRANS = Object.freeze(["ecran-carte", "play", "result", "notice", "annee"]);
-      const TITRES = Object.freeze({"ecran-carte": "carte-heading", notice: "notice-title", annee: "annee-title"});
+      const ECRANS = Object.freeze(["ecran-carte", "play", "result", "notice", "annee", "evaluation"]);
+      const TITRES = Object.freeze({"ecran-carte": "carte-heading", notice: "notice-title", annee: "annee-title", evaluation: "evaluation-title"});
 
       // La pilule du mode professeur : sur l'accueil et sur l'écran d'un
       // module. Avec un code d'élève, la clé est ignorée et l'accueil le dit.
@@ -2345,10 +2383,13 @@
         // (Lot P1 : la carte se dessine une fois sa page en place — elle
         // mesure la hauteur de ses étages, voir poserLignes.)
         if (name === ACCUEIL) renderCarte();
+        // (L'évaluation : de retour sur la carte, l'état est relu.)
+        if (name === ACCUEIL && Date.now() - derniereLectureEvaluation > 5000) lireEvaluation();
+        if (name !== "result") state.bilanEvaluation = null;
         // Lot 5 « revue » : « Comment ça marche ? » aussi prend la hauteur de
         // l'écran à l'ordinateur (avant : 650 px fixes, le cadre dépassait de
         // 3 px pour l'élève, de 63 px pour le visiteur, en 1366 × 657).
-        document.body.classList.toggle("sur-notice", name === "notice" || name === "annee");
+        document.body.classList.toggle("sur-notice", name === "notice" || name === "annee" || name === "evaluation");
         majPilule(name);
         window.scrollTo({top: 0, behavior: "auto"});
         if (TITRES[name]) $(TITRES[name]).focus?.({preventScroll: true});
@@ -2573,7 +2614,19 @@
       // Le nom d'un étage pour le professeur (« Les bases · CP · CE1 · CE2 »).
       const nomPalier = n => (CORE.PALIERS.find(p => p.n === n) || {nom: `Palier ${n}`}).nom;
       const nomCeinture = n => CORE.CEINTURES[n].nom;
-      const optionsCarte = () => ({aujourdhui: jourCourant(), palier: palierRegle(), prof: MODE_PROF});
+      const optionsCarte = () => ({aujourdhui: jourCourant(), palier: palierRegle(), prof: MODE_PROF, ouvertes: clesEvaluation()});
+      // L'évaluation ne concerne que l'élève connecté par son code.
+      const evaluationPossible = () => !MODE_PROF && !essaiActif && suiviActif() && !sync.detache && !pageAncienne;
+      // Les étoiles que l'évaluation ouvre : celles de la liste de l'élève,
+      // tant que l'évaluation n'est pas fermée (avant, pour s'entraîner ;
+      // après son passage, pour retravailler ses erreurs).
+      // (Évaluation fermée : seulement les étoiles de ses erreurs, le temps du corrigé.)
+      const clesEvaluation = () => (!evaluationPossible() ? null : evaluation ? evaluation.cles : corrigeEvaluation ? corrigeEvaluation.cles : null);
+      // Décision de Gwenaël du 18/12 (14 h 59 UTC) : Défi calcul n'est PAS
+      // fermé pour la classe pendant l'évaluation. Il l'est pour UN élève,
+      // pendant SON passage (commencé, pas fini) ; avant et après, il a sa carte.
+      const officielleEnCours = () => Boolean(evaluationPossible() && evaluation && evaluation.etat === "officielle"
+        && evaluation.enCours && evaluation.enCours.sorte === "officielle");
       const carteDuJour = () => PARCOURS.carteEleve(parcours, CARTE, optionsCarte());
       // Lot correctif du 29/11 : une étoile dont J'apprends vient de faire
       // une pause (25 calculs, « On fait une pause ») reste jouable, mais
@@ -2763,6 +2816,7 @@
         ecran.classList.toggle("en-attente", suiviAttendu);
         document.body.classList.toggle("accueil-en-attente", suiviAttendu && !ecran.hidden);
         fermerSeanceFinie();
+        renderCarteEvaluation();
         const carte = carteDuJour();
         // L'étage de « Continuer », tant que l'élève n'a pas touché un onglet
         // (lot « l'accueil, c'est la carte » : la carte se dessine aussi
@@ -2953,7 +3007,7 @@
         zone.style.minHeight = "";
         zone.replaceChildren(...lignesDe(plusHaut));
         return () => {
-          zone.style.minHeight = `${Math.ceil(zone.getBoundingClientRect().height / (zoomDe(zone) || 1))}px`;
+          zone.style.minHeight = `${Math.max(0, Math.ceil(zone.getBoundingClientRect().height / (zoomDe(zone) || 1) - placeDeLEvaluation(zone)))}px`;
           zone.replaceChildren(...lignesDe(etage));
         };
       }
@@ -2962,6 +3016,15 @@
       function zoomDe(el) {
         const z = Number(getComputedStyle(document.documentElement).getPropertyValue("--echelle"));
         return el.closest(".shell") && Number.isFinite(z) && z > 0 ? z : 1;
+      }
+      // Lot « évaluation personnalisée » : l'encadré de l'évaluation prend
+      // sa place dans le vide que la carte garde sous ses lignes (la hauteur
+      // de l'étage le plus haut) — le cadre ne grandit pas, « Continuer » ne
+      // descend pas ; seul l'étage le plus haut s'allonge.
+      function placeDeLEvaluation(zone) {
+        const encadre = $("carte-evaluation");
+        if (encadre.hidden) return 0;
+        return encadre.getBoundingClientRect().height / (zoomDe(zone) || 1) + (parseFloat(getComputedStyle(encadre).marginBottom) || 0);
       }
       function poserLignes(carte, etage, lignesDe) {
         lignesPosees = {carte, etage, lignesDe, plusHaut: null};
@@ -2976,9 +3039,742 @@
             const h = zone.getBoundingClientRect().height / (zoomDe(zone) || 1);
             if (h > haute + .01) { haute = h; lignesPosees.plusHaut = e; }
           });
-          if (haute > 0) zone.style.minHeight = `${Math.ceil(haute)}px`;
+          if (haute > 0) zone.style.minHeight = `${Math.max(0, Math.ceil(haute - placeDeLEvaluation(zone)))}px`;
         }
         zone.replaceChildren(...lignesDe(etage));
+      }
+
+      // ------------------------------------------ l'évaluation personnalisée
+      //
+      // Lot « évaluation personnalisée, les écrans » (18/12/2026, planche E-v2
+      // validée par Gwenaël le 18/12). Le serveur (lib/evaluation_calcul.php)
+      // dit l'état de l'évaluation de la classe, la liste d'étoiles de
+      // l'élève, ses passages ; il ne connaît ni les calculs ni la
+      // correction. La page tire les calculs avec la règle
+      // (defi_calcul_evaluation.js) et le moteur, corrige, et envoie chaque
+      // réponse, dans l'ordre.
+      //  - l'entraînement ouvert : un encadré en haut de la carte (« Ce qui
+      //    peut tomber », « Je m'entraîne ») ; les étoiles de la liste sont
+      //    ouvertes pour l'élève, même fermées sur sa carte, et gagnées pour
+      //    de bon ; « Je m'entraîne » : une évaluation blanche, sans aide,
+      //    autant de fois qu'il veut — rien ne bouge dans ses étoiles ;
+      //  - l'évaluation lancée par le professeur : la carte laisse la place à
+      //    « Je commence » ; un seul passage, le temps est tenu par le
+      //    serveur ; le reste de Défi calcul est fermé pour l'élève pendant
+      //    son passage seulement (avant et après, il a sa carte).
+      // Pendant « C'est toujours toi ? », rien ne part (envoisRetenus).
+
+      function appelEvaluation(corps) {
+        return appelSuivi("/api/evaluation-calcul.php", {
+          method: "POST",
+          headers: {"Content-Type": "text/plain;charset=UTF-8"},
+          body: JSON.stringify(Object.assign({code: codeSuivi}, corps || {}))
+        });
+      }
+
+      // Ce que le serveur dit, remis au propre ; null : pas d'évaluation.
+      function lireEtatEvaluation(brut) {
+        if (!brut || typeof brut !== "object" || !Number.isInteger(brut.id)) return null;
+        if (brut.etat !== "entrainement" && brut.etat !== "officielle") return null;
+        const sorteDe = x => (x === "officielle" ? "officielle" : "entrainement");
+        const nombre = x => Math.max(0, Math.floor(Number(x)) || 0);
+        const liste = Array.isArray(brut.liste) ? brut.liste.filter(cle => ETOILE_EVAL.has(cle)) : [];
+        const c = brut.en_cours;
+        return {
+          id: brut.id, etat: brut.etat, revision: nombre(brut.revision),
+          nom: typeof brut.nom === "string" && brut.nom.trim() ? brut.nom.trim() : "Évaluation",
+          calculs: EVAL.CALCULS.includes(brut.calculs) ? brut.calculs : EVAL.DEFAUT.calculs,
+          minutes: nombre(brut.minutes), commune: brut.commune === true,
+          liste: liste.length ? liste : null, cles: liste.length ? new Set(liste) : null,
+          graineOfficielle: Number.isInteger(brut.graine_officielle) ? brut.graine_officielle : null,
+          passages: (Array.isArray(brut.passages) ? brut.passages : []).filter(p => p && Number.isInteger(p.id)).map(p => ({
+            id: p.id, sorte: sorteDe(p.sorte), etat: String(p.etat || ""), repondues: nombre(p.repondues), justes: nombre(p.justes), total: nombre(p.total)})),
+          enCours: c && Number.isInteger(c.id) && Number.isInteger(c.graine) ? {
+            id: c.id, sorte: sorteDe(c.sorte), graine: c.graine, ecoule: nombre(c.ecoule),
+            reponses: (Array.isArray(c.reponses) ? c.reponses : []).map(r => ({juste: Boolean(r && r.juste)}))} : null,
+          // Ses erreurs des derniers passages finis (pour les retravailler).
+          erreurs: (Array.isArray(brut.erreurs) ? brut.erreurs : []).filter(x => x && Number.isInteger(x.passage) && ETOILE_EVAL.has(x.cle)).map(x => ({
+            passage: x.passage, cle: x.cle, texte: String(x.texte || ""), reponse: String(x.reponse || ""), attendu: String(x.attendu || "")})),
+          recu: Date.now()
+        };
+      }
+
+      // Le corrigé reçu après la fermeture : son score et ses erreurs de l'évaluation.
+      function lireCorrigeEvaluation(brut) {
+        if (!brut || typeof brut !== "object" || !Number.isInteger(brut.id)) return null;
+        const nombre = x => Math.max(0, Math.floor(Number(x)) || 0);
+        const erreurs = (Array.isArray(brut.erreurs) ? brut.erreurs : []).filter(x => x && ETOILE_EVAL.has(x.cle)).map(x => ({
+          cle: x.cle, texte: String(x.texte || ""), reponse: String(x.reponse || ""), attendu: String(x.attendu || "")}));
+        return {id: brut.id, nom: typeof brut.nom === "string" && brut.nom.trim() ? brut.nom.trim() : "Évaluation",
+          justes: nombre(brut.justes), total: nombre(brut.total), erreurs, cles: erreurs.length ? new Set(erreurs.map(x => x.cle)) : null};
+      }
+
+      const empreinteEvaluation = () => (corrigeEvaluation ? `corrige:${corrigeEvaluation.id}:${corrigeEvaluation.justes}:${corrigeEvaluation.erreurs.length}` : "") + (evaluation ? JSON.stringify([evaluation.id, evaluation.etat, evaluation.revision, evaluation.liste, evaluation.calculs, evaluation.minutes,
+        evaluation.passages.map(p => [p.id, p.etat, p.repondues, p.justes]), evaluation.enCours && evaluation.enCours.id]) : "");
+
+      // Une réponse du serveur. Sans réponse (hors ligne, serveur occupé) ou
+      // sur un geste refusé (409), ce que la page savait reste. Une réponse
+      // partie avant une autre déjà reçue est ignorée.
+      function recevoirEvaluation(reponse, code, numero) {
+        if (code !== codeSuivi || numero < evaluationRecue) return false;
+        const ok = reponse.statut === 200 && Boolean(reponse.donnees) && reponse.donnees.ok === true;
+        if (!ok && (reponse.statut === 0 || reponse.statut === 409 || reponse.statut === 429 || reponse.statut === 400 || (reponse.statut >= 500 && reponse.statut !== 503))) return false;
+        evaluationRecue = numero;
+        if (ok && Number.isInteger(reponse.donnees.rythme) && reponse.donnees.rythme >= 5000) rythmeEvaluation = reponse.donnees.rythme;
+        const avant = empreinteEvaluation();
+        evaluation = ok ? lireEtatEvaluation(reponse.donnees.evaluation) : null;
+        corrigeEvaluation = ok && !evaluation ? lireCorrigeEvaluation(reponse.donnees.corrige) : null;
+        if (empreinteEvaluation() !== avant) evaluationChangee();
+        return ok;
+      }
+
+      function lireEvaluation() {
+        if (!evaluationPossible() || envoisRetenus()) return Promise.resolve(false);
+        if (lectureEvaluation) return lectureEvaluation;
+        const code = codeSuivi;
+        numeroEvaluation += 1;
+        const numero = numeroEvaluation;
+        derniereLectureEvaluation = Date.now();
+        lectureEvaluation = appelEvaluation({}).then(reponse => { lectureEvaluation = null; return recevoirEvaluation(reponse, code, numero); });
+        return lectureEvaluation;
+      }
+
+      // La page relit l'état au rythme que le serveur demande, tant que
+      // l'onglet est visible.
+      function planifierEvaluation() {
+        if (minuteurEvaluation !== null) window.clearTimeout(minuteurEvaluation);
+        minuteurEvaluation = window.setTimeout(() => {
+          minuteurEvaluation = null;
+          if (document.visibilityState !== "hidden") lireEvaluation();
+          planifierEvaluation();
+        }, rythmeEvaluation);
+      }
+
+      function oublierEvaluation() {
+        oublierFileEvaluation();
+        evaluation = null;
+        corrigeEvaluation = null;
+        messageEvaluation = "";
+        evaluationOccupee = false;
+        evaluationRecue = numeroEvaluation;
+      }
+
+      // L'état a changé (le professeur a ouvert, lancé, fermé ; un passage
+      // s'est clos) : l'écran visible se redessine. Un passage en cours dont
+      // l'évaluation n'est plus dans le bon état s'arrête là.
+      function evaluationChangee() {
+        const serie = state.running && state.serie && state.serie.genre === "evaluation" ? state.serie : null;
+        if (serie) {
+          if (!evaluation || evaluation.id !== serie.evaluation || evaluation.etat !== serie.sorte) fermerSerieEvaluation(serie);
+          return;
+        }
+        if (state.bilanEvaluation && !$("result").hidden) { renderBilanEvaluation(state.bilanEvaluation); return; }
+        if (state.running) return;
+        if (!$("evaluation").hidden) {
+          // (La liste suit l'évaluation en cours ; « Mes erreurs » reste tant que le corrigé est là.)
+          const erreurs = $("evaluation").dataset.vue === "erreurs";
+          if (!erreurs && evaluation && clesEvaluation()) renderListeEvaluation();
+          else if (!(erreurs && !evaluation && corrigeEvaluation && corrigeEvaluation.erreurs.length)) versAccueil();
+          return;
+        }
+        if (!$("ecran-carte").hidden && !$("carte-panneau").hidden && officielleEnCours()) fermerPanneau(false);
+        renderParcours();
+      }
+
+      // Pendant l'évaluation lancée, rien d'autre ne se lance : retour à la
+      // carte, qui montre « Je commence ».
+      function bloqueParEvaluation() {
+        if (!officielleEnCours()) return false;
+        ouvrirCarte();
+        return true;
+      }
+
+      const scoreSur = (justes, total) => `${justes} sur ${total}`;
+      const entrainementsFinis = () => (evaluation ? evaluation.passages.filter(p => p.sorte === "entrainement" && p.etat === "fini") : []);
+
+      // Les étoiles de sa liste que l'élève tient aujourd'hui.
+      let gagneesEvaluationGardees = {parcours: null, evaluation: null, cles: new Set()};
+      function gagneesEvaluation() {
+        const e = evaluation;
+        if (!e || !e.liste) return new Set();
+        if (gagneesEvaluationGardees.parcours === parcours && gagneesEvaluationGardees.evaluation === e) return gagneesEvaluationGardees.cles;
+        const cles = new Set(e.liste.filter(cle => {
+          const x = ETOILE_EVAL.get(cle);
+          const etat = etatEtoile(x.module, x.niveau);
+          return Boolean(etat) && etat.etat === "gagnee";
+        }));
+        gagneesEvaluationGardees = {parcours, evaluation: e, cles};
+        return cles;
+      }
+
+      function elementEvaluation(balise, classe, texte = "") {
+        const el = document.createElement(balise);
+        if (classe) el.className = classe;
+        if (texte) el.textContent = soude(texte);
+        return el;
+      }
+      function boutonEvaluation(texte, classe, action, petit = "") {
+        const bouton = elementEvaluation("button", classe, texte);
+        bouton.type = "button";
+        if (petit) bouton.append(elementEvaluation("small", "", petit));
+        bouton.disabled = evaluationOccupee;
+        bouton.addEventListener("click", action);
+        return bouton;
+      }
+
+      // L'encadré de l'évaluation, en haut de la carte (planche E-v2, écrans
+      // 1 et 6). Pas de date : le professeur lance quand il veut.
+      function renderCarteEvaluation() {
+        const zone = $("carte-evaluation");
+        const e = evaluationPossible() ? evaluation : null;
+        const officielle = Boolean(e && e.etat === "officielle");
+        const corrige = !e && evaluationPossible() ? corrigeEvaluation : null;
+        const montree = Boolean(corrige || (e && (officielle || e.liste)));
+        $("ecran-carte").classList.toggle("ev-officielle", officielleEnCours());
+        zone.hidden = !montree;
+        zone.classList.toggle("lancee", officielle);
+        if (!montree) { zone.replaceChildren(); return; }
+        if (corrige) {
+          // L'évaluation est fermée : son score, et ses erreurs à retravailler.
+          const tete = elementEvaluation("div", "ev-tete");
+          const titre = elementEvaluation("h2", "", `📝 ${corrige.nom}`);
+          titre.id = "evaluation-carte-titre";
+          tete.append(titre, elementEvaluation("span", "ev-badge", "Terminée"));
+          const n = corrige.erreurs.length;
+          const morceaux = [tete, elementEvaluation("p", "ev-grand", scoreSur(corrige.justes, corrige.total))];
+          if (n) {
+            const boutons = elementEvaluation("div", "ev-boutons seul");
+            boutons.append(boutonEvaluation(n > 1 ? `Mes ${n} erreurs` : "Mon erreur", "primary", () => ouvrirErreursEvaluation()));
+            morceaux.push(boutons);
+          } else if (corrige.total > 0 && corrige.justes >= corrige.total) morceaux.push(elementEvaluation("p", "ev-texte", "Aucune erreur : bravo !"));
+          zone.replaceChildren(...morceaux);
+          return;
+        }
+        const tete = elementEvaluation("div", "ev-tete");
+        const titre = elementEvaluation("h2", "", `📝 ${e.nom}`);
+        titre.id = "evaluation-carte-titre";
+        tete.append(titre);
+        const corps = [tete];
+        const message = messageEvaluation ? elementEvaluation("p", "ev-message", messageEvaluation) : null;
+        if (message) message.setAttribute("role", "alert");
+        if (!officielle) {
+          tete.append(elementEvaluation("span", "ev-badge", "Entraînement ouvert"));
+          const n = e.liste.length;
+          const aLui = gagneesEvaluation().size;
+          const reste = n - aLui;
+          const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs));
+          // (Au téléphone, quand l'écran est bas, la première phrase laisse sa
+          // place : la carte doit rester visible sous l'encadré.)
+          const texte = elementEvaluation("p", "ev-texte");
+          texte.append(elementEvaluation("span", "ev-long", `${pluriel(combien, "calcul")} tirés dans une liste de ${pluriel(n, "étoile")}${e.commune ? ", la même pour toute la classe" : ""}.`));
+          const detail = !reste ? "Elles sont toutes à toi." : !aLui ? `${reste > 1 ? "Elles sont" : "Elle est"} encore à gagner.`
+            : `${aLui > 1 ? `${aLui} sont` : "1 est"} à toi, ${reste > 1 ? `${reste} sont` : "1 est"} encore à gagner.`;
+          texte.append(elementEvaluation("span", "ev-detail", detail));
+          corps.push(texte);
+          const finis = entrainementsFinis();
+          if (finis.length) {
+            const dernier = finis[finis.length - 1];
+            const meilleur = finis.reduce((haut, p) => (p.justes > haut.justes ? p : haut), finis[0]);
+            corps.push(elementEvaluation("p", "ev-score", `Dernier entraînement : ${scoreSur(dernier.justes, dernier.total)}${finis.length > 1 ? ` · ton meilleur score : ${scoreSur(meilleur.justes, meilleur.total)}` : ""}`));
+          }
+          if (message) corps.push(message);
+          const boutons = elementEvaluation("div", "ev-boutons");
+          const reprise = e.enCours && e.enCours.sorte === "entrainement" && e.enCours.reponses.length > 0;
+          boutons.append(boutonEvaluation("Ce qui peut tomber", "secondary", ouvrirListeEvaluation),
+            boutonEvaluation(reprise ? "Je reprends" : "Je m’entraîne", "primary", () => lancerEvaluation("entrainement", reprise),
+              reprise ? `calcul ${e.enCours.reponses.length + 1} sur ${combien}` : ""));
+          corps.push(boutons);
+        } else {
+          const passage = e.passages.find(p => p.sorte === "officielle");
+          const enCours = e.enCours && e.enCours.sorte === "officielle" ? e.enCours : null;
+          if (!e.liste) {
+            corps.push(elementEvaluation("p", "ev-texte", "Ton professeur a lancé l’évaluation, mais tu n’as pas encore de liste : préviens-le."));
+          } else if (passage && !enCours) {
+            corps.push(elementEvaluation("p", "ev-texte", "Ton évaluation est terminée."),
+              elementEvaluation("p", "ev-grand", scoreSur(passage.justes, passage.total)));
+            // (Le corrigé vient après la fermeture : personne ne peut souffler une réponse.)
+            const restees = reponsesResteesEvaluation(passage.id);
+            if (restees) {
+              const alerte = elementEvaluation("p", "ev-message", `${restees > 1 ? `${restees} de tes réponses ne sont pas arrivées` : "Une de tes réponses n’est pas arrivée"}. Préviens ton professeur.`);
+              alerte.setAttribute("role", "alert");
+              corps.push(alerte);
+            } else if (passage.repondues < passage.total) {
+              // (Troisième relecture Codex : sur un autre appareil, la page ne sait rien d'une
+              // réponse restée ailleurs — elle dit ce que le serveur a vraiment reçu.)
+              corps.push(elementEvaluation("p", "ev-texte", `Ton professeur a reçu ${pluriel(passage.repondues, "réponse")} sur ${passage.total}.`));
+            } else corps.push(elementEvaluation("p", "ev-texte", "Ton professeur a ton résultat."));
+            corps.push(elementEvaluation("p", "ev-note", "Tu verras tes erreurs quand ton professeur aura fermé l’évaluation."));
+          } else {
+            const combien = Math.min(e.calculs, EVAL.calculsPossibles(e.liste.length, e.calculs));
+            corps.push(elementEvaluation("p", "ev-texte", enCours ? "Ton évaluation est commencée." : "Ton professeur vient de la lancer."),
+              elementEvaluation("p", "ev-texte", `${pluriel(combien, "calcul")}${e.minutes ? ` · ${pluriel(e.minutes, "minute")}` : ""} · un seul passage · sans aide.`));
+            if (e.commune) corps.push(elementEvaluation("p", "ev-texte", "Les mêmes étoiles pour toute la classe, avec d’autres nombres pour chacun."));
+            if (message) corps.push(message);
+            const boutons = elementEvaluation("div", "ev-boutons seul");
+            boutons.append(boutonEvaluation(enCours && enCours.reponses.length ? "Je reprends" : "Je commence", "primary", () => lancerEvaluation("officielle")));
+            corps.push(boutons);
+          }
+          if (enCours) corps.push(elementEvaluation("p", "ev-note", "Pendant ton évaluation, le reste de Défi calcul est fermé."));
+        }
+        zone.replaceChildren(...corps);
+      }
+
+      // « Ce qui peut tomber » (planche E-v2, écran 2) : les étoiles de la
+      // liste, par ceinture ; chacune s'ouvre, même fermée sur la carte.
+      function renderListeEvaluation() {
+        const e = evaluation;
+        const zone = $("evaluation-corps");
+        if (!e || !e.liste) { zone.replaceChildren(); return; }
+        const gagnees = gagneesEvaluation();
+        const n = e.liste.length;
+        const reste = n - gagnees.size;
+        const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs));
+        const morceaux = [];
+        morceaux.push(elementEvaluation("p", "ev-chapeau", `${n > 1 ? `Les ${n} étoiles` : "L’étoile"} de l’évaluation${e.commune ? ", les mêmes pour toute la classe" : ""}. Le jour de l’évaluation : ${pluriel(combien, "calcul")}${combien <= n ? ", un par étoile" : ""}.`));
+        const comptes = elementEvaluation("div", "ev-comptes");
+        const aToi = elementEvaluation("p", "ev-compte a-toi");
+        aToi.append(dessinEtoile("gagnee", 18), document.createTextNode(soude(`${pluriel(gagnees.size, "étoile")} à toi`)));
+        comptes.append(aToi);
+        if (reste) {
+          const aGagner = elementEvaluation("p", "ev-compte a-gagner");
+          aGagner.append(dessinEtoile("aGagner", 18), document.createTextNode(soude(`${reste} à gagner avant l’évaluation`)));
+          comptes.append(aGagner);
+        }
+        morceaux.push(comptes);
+        if (reste) morceaux.push(elementEvaluation("p", "ev-ouvertes", "Tu peux ouvrir chaque étoile de cette liste, même si elle est encore fermée sur ta carte."));
+        let etage = 0;
+        let groupe = null;
+        ETOILES_EVAL.filter(x => e.cles.has(x.cle)).forEach(x => {
+          if (x.etage !== etage) {
+            etage = x.etage;
+            morceaux.push(elementEvaluation("h2", "ev-classe", CORE.PALIERS[etage - 1].classes));
+            groupe = elementEvaluation("div", "ev-liste");
+            morceaux.push(groupe);
+          }
+          const tenue = gagnees.has(x.cle);
+          const ligne = elementEvaluation("button", `ev-etoile${tenue ? " tenue" : ""}`);
+          ligne.type = "button";
+          ligne.dataset.cle = x.cle;
+          const texte = elementEvaluation("span", "ev-nom");
+          const nom = document.createElement("b");
+          ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+          texte.append(nom);
+          const exemple = exempleDe(x.module, x.niveau);
+          if (exemple) {
+            const petit = elementEvaluation("span", "ev-exemple");
+            AIDES.ecrireTexte(petit, exemple);
+            texte.append(petit);
+          }
+          ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
+          ligne.setAttribute("aria-label", `${nomDeCle(x.cle)} : ${tenue ? "gagnée, je m’entraîne" : "à gagner"}`);
+          ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
+          groupe.append(ligne);
+        });
+        zone.replaceChildren(...morceaux);
+      }
+
+      function ouvrirListeEvaluation() {
+        if (!evaluation || !clesEvaluation()) { ouvrirCarte(); return; }
+        arreterActivite();
+        $("evaluation-title").textContent = "Ce qui peut tomber";
+        $("evaluation").dataset.vue = "liste";
+        renderListeEvaluation();
+        show("evaluation");
+      }
+
+      // « Mes erreurs » de l'évaluation (décisions de Gwenaël du 18/12) : une
+      // fois que le professeur a fermé l'évaluation, le calcul posé, ce qu'il
+      // a répondu, la bonne réponse — et l'étoile, qui s'ouvre pour la retravailler.
+      function ouvrirErreursEvaluation() {
+        const c = evaluationPossible() && !evaluation ? corrigeEvaluation : null;
+        if (!c || !c.erreurs.length) { ouvrirCarte(); return; }
+        arreterActivite();
+        const liste = elementEvaluation("div", "ev-liste");
+        c.erreurs.forEach(r => {
+          const x = ETOILE_EVAL.get(r.cle);
+          const etat = etatEtoile(x.module, x.niveau);
+          const tenue = Boolean(etat) && etat.etat === "gagnee";
+          const ligne = elementEvaluation("button", `ev-etoile ev-erreur${tenue ? " tenue" : ""}`);
+          ligne.type = "button";
+          ligne.dataset.cle = r.cle;
+          const texte = elementEvaluation("span", "ev-nom");
+          const nom = document.createElement("b");
+          ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+          const pose = elementEvaluation("span", "ev-exemple");
+          AIDES.ecrireTexte(pose, r.texte);
+          const dit = elementEvaluation("span", "ev-exemple ev-corrige");
+          const tape = elementEvaluation("span", "ev-faux");
+          if (r.reponse) AIDES.ecrireTexte(tape, r.reponse);
+          const bon = elementEvaluation("b", "ev-bon");
+          AIDES.ecrireTexte(bon, r.attendu);
+          if (r.reponse) dit.append(document.createTextNode("Ta réponse : "), tape, document.createTextNode(" · La bonne : "), bon);
+          else dit.append(document.createTextNode("Tu n’as pas répondu · La bonne réponse : "), bon);
+          texte.append(nom, pose, dit);
+          ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
+          ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
+          liste.append(ligne);
+        });
+        $("evaluation-title").textContent = c.erreurs.length > 1 ? `Mes ${c.erreurs.length} erreurs` : "Mon erreur";
+        $("evaluation").dataset.vue = "erreurs";
+        $("evaluation-corps").replaceChildren(
+          elementEvaluation("p", "ev-chapeau", "Ce que tu as raté à l’évaluation. Touche une étoile pour la retravailler."), liste);
+        show("evaluation");
+      }
+
+      // Une étoile de la liste : son panneau, par-dessus la carte ; fermé, on
+      // revient à la liste.
+      function ouvrirEtoileDeLaListe(x) {
+        ouvrirCarte(x.etage);
+        const bouton = document.querySelector(`#carte-lignes [data-cle="${x.cle}"]`);
+        ouvrirPanneau(x.module, x.niveau, bouton);
+        if (state.panneau) state.panneau.liste = true;
+      }
+      function fermerPanneauParLEleve() {
+        const versLaListe = Boolean(state.panneau && state.panneau.liste);
+        fermerPanneau();
+        if (versLaListe && clesEvaluation()) { if (evaluation) ouvrirListeEvaluation(); else ouvrirErreursEvaluation(); }
+      }
+
+      // Les calculs d'un passage. Les ÉTOILES viennent de la graine du
+      // passage à l'entraînement, de la graine de l'officielle le jour de
+      // l'évaluation (les mêmes pour toute la classe quand la liste est
+      // commune) ; les NOMBRES viennent toujours de la graine du passage,
+      // propre à l'élève (tests/defi-calcul-evaluation-serveur.test.mjs).
+      function calculsEvaluation(e, passage) {
+        const dansLaListe = ETOILES_EVAL.filter(x => e.cles.has(x.cle));
+        const graineEtoiles = passage.sorte === "officielle" && e.graineOfficielle !== null ? e.graineOfficielle : passage.graine;
+        let poses = EVAL.passageDe(dansLaListe, graineEtoiles, e.calculs);
+        // (Décision de Gwenaël du 18/12 : avec la liste commune, le jour de
+        // l'évaluation, les MÊMES étoiles pour tous mais dans un ORDRE propre
+        // à chaque élève — deux voisins ne sont pas sur la même étoile au
+        // même moment. L'ordre vient de la graine de son passage : le même
+        // quand il reprend après une coupure.)
+        if (passage.sorte === "officielle" && e.commune) {
+          poses = poses.map((pose, i) => ({pose, i, rang: EVAL.hacher(`ordre|${passage.graine}|${i}`)}))
+            .sort((a, b) => a.rang - b.rang || a.i - b.i).map(x => x.pose);
+        }
+        return poses.map(pose => {
+          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${passage.graine}|${pose.graine}`));
+          return calcul ? {calcul, retour: false, cle: pose.cle} : null;
+        }).filter(Boolean);
+      }
+
+      // « Je m'entraîne », « Je commence », « Je reprends » : le serveur
+      // ouvre le passage (ou rend celui qui est en cours) et donne sa graine.
+      // (Relecture Codex du lot 3 : « Je reprends » un entraînement entamé
+      // ne dit PAS « commencer » — le serveur clorait ce passage pour en
+      // ouvrir un neuf. La page relit l'état et reprend le passage en cours.)
+      function lancerEvaluation(sorte, reprendre = false) {
+        if (evaluationOccupee || !evaluationPossible() || envoisRetenus()) return;
+        evaluationOccupee = true;
+        messageEvaluation = "";
+        renderParcours();
+        const code = codeSuivi;
+        numeroEvaluation += 1;
+        const numero = numeroEvaluation;
+        appelEvaluation(reprendre ? {} : {commencer: sorte}).then(reponse => {
+          evaluationOccupee = false;
+          if (code !== codeSuivi) return;
+          const recu = recevoirEvaluation(reponse, code, numero);
+          const e = evaluation;
+          const passage = recu && e && e.enCours && e.enCours.sorte === sorte ? e.enCours : null;
+          if (!passage || !e.liste || state.running) {
+            if (!recu) {
+              messageEvaluation = reponse.statut === 409 && reponse.donnees && typeof reponse.donnees.erreur === "string" ? reponse.donnees.erreur : "Le serveur ne répond pas. Réessaie dans un instant.";
+              if (reponse.statut === 409) lireEvaluation();
+            }
+            if (!state.running) renderParcours();
+            return;
+          }
+          demarrerEvaluation(e, passage);
+        });
+      }
+
+      // Les réponses pas encore parties d'un passage, gardées dans l'onglet
+      // (relecture Codex du lot 3) : une coupure de réseau puis un
+      // rechargement ne les perd plus — « Je reprends » les renvoie d'abord.
+      // Rangées avec le numéro du passage (propre à cet élève et à cette
+      // évaluation) ; effacées à la déconnexion et dès que tout est parti.
+      const CLE_FILE_EVALUATION = "mathsgo-defi-calcul-evaluation-file";
+      function rangerFileEvaluation(serie) {
+        const s = stockageSession();
+        if (!s) return;
+        try {
+          if (serie.file.length) s.setItem(CLE_FILE_EVALUATION, JSON.stringify({passage: serie.passage, file: serie.file}));
+          else s.removeItem(CLE_FILE_EVALUATION);
+        } catch (_) {}
+      }
+      function oublierFileEvaluation() {
+        const s = stockageSession();
+        try { if (s) s.removeItem(CLE_FILE_EVALUATION); } catch (_) {}
+      }
+      // Combien de réponses de ce passage sont restées dans l'onglet (deuxième
+      // relecture Codex : le temps a fini avant qu'elles partent — l'encadré
+      // ne dit pas « Ton professeur a ton résultat »).
+      function reponsesResteesEvaluation(passage) {
+        const s = stockageSession();
+        let garde = null;
+        try { garde = s ? JSON.parse(s.getItem(CLE_FILE_EVALUATION) || "null") : null; } catch (_) { garde = null; }
+        if (!garde || garde.passage !== passage || !Array.isArray(garde.file)) return 0;
+        return garde.file.filter(x => x && Number.isInteger(x.numero) && x.numero > 0).length;
+      }
+      // Ce qui attend pour CE passage : les réponses qui suivent celles que
+      // le serveur a déjà (`recues`), sans trou, et qui sont bien ses calculs.
+      function fileEvaluationGardee(passage, recues, questions) {
+        const s = stockageSession();
+        let garde = null;
+        try { garde = s ? JSON.parse(s.getItem(CLE_FILE_EVALUATION) || "null") : null; } catch (_) { garde = null; }
+        if (!garde || garde.passage !== passage || !Array.isArray(garde.file)) return [];
+        const suite = [];
+        garde.file.filter(x => x && Number.isInteger(x.numero) && x.numero > recues).sort((a, b) => a.numero - b.numero).forEach(x => {
+          const question = questions[x.numero - 1];
+          if (x.numero !== recues + suite.length + 1 || !question || question.cle !== x.cle || x.passage !== passage) return;
+          suite.push({passage, numero: x.numero, cle: String(x.cle), texte: String(x.texte || ""), reponse: String(x.reponse || ""), attendu: String(x.attendu || ""),
+            juste: x.juste === true, dixiemes: Math.max(0, Math.round(Number(x.dixiemes) || 0))});
+        });
+        return suite;
+      }
+
+      function demarrerEvaluation(e, passage) {
+        const questions = calculsEvaluation(e, passage);
+        const recues = Math.min(passage.reponses.length, questions.length);
+        const attente = fileEvaluationGardee(passage.id, recues, questions);
+        const faites = recues + attente.length;
+        const reprise = (juste, k) => ({juste, ms: 0, valeur: null, passe: false, calcul: questions[k].calcul, outil: "aucun", reprise: true});
+        const serie = {genre: "evaluation", sorte: passage.sorte, passage: passage.id, evaluation: e.id, code: codeSuivi, module: null, niveau: null,
+          total: questions.length, questions, index: faites, file: attente, envoi: false, essais: 0, fermee: false, close: false,
+          // (Un passage repris : ce qui était déjà répondu compte, sans son détail.)
+          reponses: passage.reponses.slice(0, recues).map((r, k) => reprise(r.juste, k)).concat(attente.map((x, k) => reprise(x.juste, recues + k))),
+          limite: passage.sorte === "officielle" && e.minutes > 0 ? e.recu + (e.minutes * 60 - passage.ecoule) * 1000 : null};
+        if (!questions.length) { messageEvaluation = "Cette évaluation n’a pas de calcul à poser."; renderParcours(); return; }
+        // Tout est déjà répondu (une liste courte, une reprise au dernier
+        // calcul) : ce qui attendait part, et le passage se clôt.
+        if (faites >= questions.length) { pomperEvaluation(serie); clorePassageEvaluation(serie); return; }
+        fermerPanneau(false);
+        demarrerSerie(serie, "evaluation");
+        // (demarrerSerie range une COPIE dans state.serie : c'est elle qui vit.)
+        const vive = state.serie;
+        if (!state.running || !vive || vive.genre !== "evaluation" || vive.passage !== serie.passage) return;
+        pomperEvaluation(vive);
+        if (vive.limite !== null) {
+          const battre = () => {
+            if (state.serie !== vive || !state.running) { window.clearInterval(vive.horloge); return; }
+            if (Date.now() >= vive.limite) { window.clearInterval(vive.horloge); vive.tempsFini = true; finish(); return; }
+            $("time").textContent = tempsRestantEvaluation(vive);
+          };
+          vive.horloge = window.setInterval(battre, 500);
+        }
+      }
+
+      function tempsRestantEvaluation(serie) {
+        const secondes = Math.max(0, Math.ceil((serie.limite - Date.now()) / 1000));
+        return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
+      }
+
+      // Une réponse : elle part tout de suite, à son tour.
+      // Ce que l'élève a vu : un choix (« < », « > », « cos 30° ») s'écrit
+      // comme sur son bouton, pas avec son numéro.
+      function ecritEvaluation(calcul, ecrit) {
+        if (Array.isArray(calcul.choix)) {
+          if (CORE.caseDeComparaison(calcul.texte, 0)) return CORE.SENS_DE_CASE[Number(ecrit)] || String(ecrit);
+          if (CORE.caseTrigo(calcul.texte, 0)) return CORE.trigoLu(ecrit) || String(ecrit);
+        }
+        // (Troisième relecture Codex : plusieurs cases se lisent dans leur
+        // modèle — « 7 × 18 + 0 », jamais « 7/0 », qui se dessine en fraction.)
+        if (calcul.cases) return CORE.reponseLisible(calcul, ecrit) || String(ecrit);
+        return String(ecrit);
+      }
+      // La bonne réponse, comme elle s'écrit (deuxième relecture Codex) :
+      // « 1/24 », pas sa valeur « 0,041667 » ; « 20,0 » pour un arrondi au dixième.
+      function attenduEvaluation(calcul) {
+        if (typeof calcul.ecrite === "string" && calcul.ecrite && !calcul.cases && !Array.isArray(calcul.choix)) return calcul.ecrite.replace(/-/g, "−");
+        return ecritEvaluation(calcul, CORE.ecrireReponse(calcul, calcul.reponse));
+      }
+      function noterReponseEvaluation(serie, question, juste, passe, ms) {
+        const calcul = question.calcul;
+        serie.file.push({passage: serie.passage, numero: serie.reponses.length, cle: question.cle, texte: String(calcul.texte),
+          reponse: passe ? "" : ecritEvaluation(calcul, state.answer), attendu: attenduEvaluation(calcul),
+          juste, dixiemes: Math.max(0, Math.round(ms / 100))});
+        rangerFileEvaluation(serie);
+        pomperEvaluation(serie);
+      }
+
+      // Les envois d'un passage, UN à la fois, dans l'ordre (le serveur ne
+      // prend que le calcul suivant). Sans réponse du serveur, le même envoi
+      // repart un peu plus tard ; refusé pour de bon, il est laissé.
+      const ESSAIS_EVALUATION = 30;
+      function pomperEvaluation(serie) {
+        if (serie.envoi || !serie.file.length) return;
+        // (Déconnecté, ou un autre élève dans l'onglet : plus rien ne part.)
+        if (!codeSuivi || serie.code !== codeSuivi) { serie.file.length = 0; return; }
+        if (envoisRetenus()) { window.setTimeout(() => pomperEvaluation(serie), 2000); return; }
+        serie.envoi = true;
+        const code = codeSuivi;
+        numeroEvaluation += 1;
+        const numero = numeroEvaluation;
+        appelEvaluation(serie.file[0]).then(reponse => {
+          serie.envoi = false;
+          if (code !== codeSuivi) { serie.file.length = 0; return; }
+          const raison = reponse.donnees && reponse.donnees.raison;
+          if (reponse.statut === 200) {
+            serie.file.shift();
+            serie.essais = 0;
+            rangerFileEvaluation(serie);
+            recevoirEvaluation(reponse, code, numero);
+          } else if (reponse.statut === 409 && raison === "ferme") {
+            // Fermé (le temps, le professeur) : plus rien ne sera pris.
+            // (Des réponses perdues restent comptées dans l'onglet : l'encadré le dira encore après un rechargement.)
+            const perdues = serie.file.some(x => x.numero);
+            if (perdues) serie.perdue = true;
+            serie.file.length = 0;
+            serie.fermee = true;
+            if (!perdues) rangerFileEvaluation(serie);
+            if (state.serie === serie && state.running) fermerSerieEvaluation(serie);
+            else { lireEvaluation(); if (state.bilanEvaluation === serie && !$("result").hidden) renderBilanEvaluation(serie); }
+            return;
+          } else if (reponse.statut === 409 || reponse.statut === 400 || reponse.statut === 403 || reponse.statut === 404) {
+            // Refusée pour de bon : elle n'est pas chez le professeur, et l'élève le saura.
+            if (serie.file[0].numero) serie.perdue = true;
+            serie.file.shift();
+            rangerFileEvaluation(serie);
+          } else {
+            serie.essais += 1;
+            // (Sans réponse du serveur : la file reste rangée dans l'onglet, « Je reprends » la renverra.)
+            if (serie.essais > ESSAIS_EVALUATION) {
+              serie.attend = true;
+              // (Deuxième relecture Codex : l'écran de fin le dit tout de suite, avec « Réessayer ».)
+              if (state.bilanEvaluation === serie && !$("result").hidden) renderBilanEvaluation(serie);
+              return;
+            }
+            window.setTimeout(() => pomperEvaluation(serie), Math.min(15, reponse.reessai || 2 + serie.essais) * 1000);
+            return;
+          }
+          if (serie.file.length) pomperEvaluation(serie);
+          else if (state.bilanEvaluation === serie && !$("result").hidden) { lireEvaluation(); renderBilanEvaluation(serie); }
+        });
+      }
+
+      // Le passage se clôt avant son dernier calcul (« ← », une liste courte).
+      function clorePassageEvaluation(serie) {
+        if (serie.close || serie.fermee) return;
+        serie.close = true;
+        serie.file.push({passage: serie.passage, finir: true});
+        rangerFileEvaluation(serie);
+        pomperEvaluation(serie);
+      }
+
+      // L'évaluation n'est plus ouverte pendant un passage : il s'arrête là.
+      function fermerSerieEvaluation(serie) {
+        serie.fermee = true;
+        if (state.serie === serie && state.running) finish();
+      }
+
+      // La fin d'un passage : rien ne bouge dans les étoiles ; le score, et
+      // pour un entraînement les étoiles à travailler (planche E-v2, écran 5).
+      function finirEvaluation(serie) {
+        if (serie.horloge) window.clearInterval(serie.horloge);
+        // Le serveur clôt lui-même au dernier calcul attendu ; sinon, la page le demande.
+        const p = evaluation ? evaluation.passages.find(x => x.id === serie.passage) : null;
+        const attendus = p && p.total ? p.total : (evaluation ? evaluation.calculs : serie.total);
+        serie.attendus = Math.max(attendus, serie.total);
+        if (!serie.fermee && !serie.tempsFini && serie.reponses.length < attendus) clorePassageEvaluation(serie);
+        state.bilanEvaluation = serie;
+        renderBilanEvaluation(serie);
+        show("result");
+        if (!serie.file.length) lireEvaluation();
+      }
+
+      function renderBilanEvaluation(serie) {
+        const officielle = serie.sorte === "officielle";
+        const p = evaluation ? evaluation.passages.find(x => x.id === serie.passage) : null;
+        // Le score du serveur dès que tout est parti ; d'ici là, celui de la page.
+        const justes = p && !serie.file.length && !serie.envoi ? p.justes : serie.reponses.filter(r => r.juste).length;
+        poserVerdict({titre: ""});
+        $("result").classList.add("is-neutre");
+        $("result-fil").hidden = true;
+        const bloc = elementEvaluation("div", "ev-bilan");
+        const titre = elementEvaluation("h2", "", officielle ? "Évaluation terminée" : "Entraînement terminé");
+        titre.id = "evaluation-bilan-titre";
+        titre.tabIndex = -1;
+        bloc.append(elementEvaluation("p", "ev-grand", `${justes} / ${serie.attendus}`), titre);
+        if (serie.tempsFini) bloc.append(elementEvaluation("p", "ev-texte", "Le temps est écoulé."));
+        else if (serie.fermee) bloc.append(elementEvaluation("p", "ev-texte", officielle ? "Ton professeur a fermé l’évaluation." : "L’entraînement est fermé."));
+        // (Relecture Codex du lot 3 : « Ton professeur a ton résultat »
+        // seulement quand le serveur a TOUT reçu ; sinon l'élève sait quoi faire.)
+        const enRoute = serie.file.length > 0 || serie.envoi;
+        const recues = p ? p.repondues : 0;
+        const manque = serie.perdue || (!enRoute && p !== null && recues < serie.reponses.length);
+        if (manque) {
+          const alerte = elementEvaluation("p", "ev-message", `Toutes tes réponses ne sont pas arrivées${p ? ` (${recues} sur ${serie.reponses.length})` : ""}. Préviens ton professeur.`);
+          alerte.setAttribute("role", "alert");
+          bloc.append(alerte);
+        } else if (serie.attend) {
+          const alerte = elementEvaluation("p", "ev-message", "Le serveur ne répond pas : tes dernières réponses ne sont pas encore parties. Ne ferme pas cette page et préviens ton professeur.");
+          alerte.setAttribute("role", "alert");
+          bloc.append(alerte);
+          bloc.append(boutonsDeSuite(["Réessayer", "primary", () => { serie.attend = false; serie.essais = 0; pomperEvaluation(serie); renderBilanEvaluation(serie); }]));
+        } else if (enRoute) bloc.append(elementEvaluation("p", "ev-texte", "Tes dernières réponses partent…"));
+        const morceaux = [bloc];
+        if (officielle && !manque && !serie.attend && !enRoute && p) bloc.append(elementEvaluation("p", "ev-texte", "Ton professeur a ton résultat."));
+        if (officielle) {
+          // (Le score tout de suite ; le corrigé après la fermeture par le professeur.)
+          bloc.append(elementEvaluation("p", "ev-note", "Tu verras tes erreurs quand ton professeur aura fermé l’évaluation."));
+          morceaux.push(boutonsDeSuite(["Continuer", "primary", () => ouvrirCarte()]));
+          $("corrections").replaceChildren();
+        } else {
+          const finis = entrainementsFinis();
+          if (finis.length > 1) {
+            const meilleur = finis.reduce((haut, x) => Math.max(haut, x.justes), 0);
+            bloc.append(elementEvaluation("p", "ev-texte", `${finis.length}e entraînement · ton meilleur score : ${scoreSur(meilleur, serie.attendus)}`));
+          }
+          // Les étoiles ratées : une ligne par étoile, avec de quoi la travailler.
+          const ratees = [];
+          serie.reponses.forEach((r, k) => {
+            const cle = serie.questions[k] ? serie.questions[k].cle : "";
+            if (!r.juste && !r.reprise && cle && !ratees.some(x => x.cle === cle)) ratees.push({cle, calcul: r.calcul});
+          });
+          if (ratees.length && clesEvaluation() && evaluation) {
+            const gagnees = gagneesEvaluation();
+            const boite = elementEvaluation("div", "ev-ratees");
+            boite.append(elementEvaluation("h3", "", `Tes erreurs : ${pluriel(ratees.length, "étoile")} à travailler`));
+            const lignes = ratees.map(({cle, calcul}) => {
+              const x = ETOILE_EVAL.get(cle);
+              const tenue = gagnees.has(cle);
+              const ligne = elementEvaluation("button", `ev-etoile${tenue ? " tenue" : ""}`);
+              ligne.type = "button";
+              const texte = elementEvaluation("span", "ev-nom");
+              const nom = document.createElement("b");
+              ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+              const petit = elementEvaluation("span", "ev-exemple");
+              AIDES.ecrireTexte(petit, calcul.texte);
+              texte.append(nom, petit);
+              ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
+              ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
+              return ligne;
+            });
+            const VUES = 4;
+            lignes.slice(VUES).forEach(ligne => { ligne.hidden = true; });
+            boite.append(...lignes);
+            if (lignes.length > VUES) {
+              const plus = lienDiscret(`Voir les ${lignes.length - VUES > 1 ? `${lignes.length - VUES} autres` : "l’autre"}`, () => {
+                lignes.forEach(ligne => { ligne.hidden = false; });
+                plus.remove();
+                ajusterEchelle();
+              });
+              if (lignes.length - VUES === 1) plus.textContent = "Voir l’autre";
+              boite.append(plus);
+            }
+            morceaux.push(boite);
+          }
+          const encore = clesEvaluation() && evaluation
+            ? paire(boutonsDeSuite(["Ce qui peut tomber", "secondary", ouvrirListeEvaluation], ["Encore un", "primary", () => { ouvrirCarte(); lancerEvaluation("entrainement"); }]))
+            : boutonsDeSuite(["Continuer", "primary", () => ouvrirCarte()]);
+          morceaux.push(encore, lienDiscret("← La carte", () => ouvrirCarte()));
+          // Les calculs faux, corrigés, comme à la fin d'un « Je tente ».
+          renderCorrections({reponses: serie.reponses.filter(r => !r.reprise)});
+        }
+        $("result-suite").replaceChildren(...morceaux);
+        state.titreResultat = "evaluation-bilan-titre";
       }
 
       // ---- le panneau d'une étoile (par-dessus la carte)
@@ -3058,6 +3854,17 @@
           corps.push(boite);
         }
         const s = etatDuJour();
+        // Lot « évaluation personnalisée » : une étoile de la liste de
+        // l'élève est ouverte pour lui — même fermée sur sa carte, et sans
+        // passer par ses calculs du jour (choix de Gwenaël du 18/12).
+        const dansEvaluation = !MODE_PROF && Boolean(e.evaluation);
+        if (dansEvaluation) {
+          const sans = PARCOURS.etatEtoile(parcours, CARTE, id, n, Object.assign(optionsCarte(), {ouvertes: null}));
+          const ouverte = e.etat === "aGagner" && (s.obligatoire > 0 || (sans && sans.etat === "fermee"));
+          const note = phrasePanneau(ouverte ? "📝 Elle est dans ton évaluation : elle est ouverte pour toi." : "📝 Elle est dans ton évaluation.");
+          note.classList.add("ev-dans");
+          corps.unshift(note);
+        }
         const tente = () => { fermerPanneau(false); lancerTentative(id, n); };
         const apprends = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerApprends(id, n, "seance", {depart: etatEtoile(id, n).reprise || 0})); };
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
@@ -3082,7 +3889,7 @@
             corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));
           }
           corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
-        } else if (s.obligatoire) {
+        } else if (s.obligatoire && !dansEvaluation) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
           corps.push(phrasePanneau(texteAvant(s.obligatoire), " ", soude("Ensuite, tu reviens ici.")));
           corps.push(choixPanneau([["Commencer", "", "primary", () => { fermerPanneau(false); state.etoileVoulue = {module: id, niveau: n}; lancerSeance(); }]]));
@@ -3369,6 +4176,14 @@
       // du module pour le professeur, l'accueil sinon. Une séance quittée au
       // milieu d'une étape garde ses étapes faites.
       function quitterSerie() {
+        // L'évaluation personnalisée : un entraînement quitté se clôt (son
+        // score reste) ; le passage du jour de l'évaluation reste ouvert,
+        // « Je reprends » y revient — le temps, lui, continue.
+        const quittee = state.running && state.serie && state.serie.genre === "evaluation" ? state.serie : null;
+        if (quittee) {
+          if (quittee.horloge) window.clearInterval(quittee.horloge);
+          if (quittee.sorte === "entrainement") clorePassageEvaluation(quittee);
+        }
         // Une étape arrêtée au milieu : son temps compte quand même.
         if (verserTempsActif()) sauverParcours();
         arreterActivite();
@@ -4461,6 +5276,7 @@
         if (!state.seance.but) state.seance.but = etatDuJour().but;
       }
       function lancerDepuisCarte(lancer) {
+        if (bloqueParEvaluation()) return;
         assurerSeance();
         lancer();
       }
@@ -5624,6 +6440,8 @@
       }
 
       function demarrerSerie(serie, origine) {
+        // (Pendant l'évaluation lancée, seul son passage se joue.)
+        if (serie.genre !== "evaluation" && bloqueParEvaluation()) return;
         arreterActivite();
         state.serie = Object.assign({index: 0, reponses: [], causes: {}, debut: 0}, serie);
         state.origine = origine;
@@ -5687,6 +6505,7 @@
       // le sens change au « Je tente » suivant. Les calculs arrivent mélangés.
       const essaisDeTentative = new Map();
       function lancerTentative(id, n) {
+        if (bloqueParEvaluation()) return;
         state.etoileVoulue = null;
         const cle = cleDe(id, n);
         const memoire = essaisDeTentative.get(cle) || {essai: 0, base: nouvelleGraine() % 1000003};
@@ -6491,7 +7310,12 @@
         // « Calcul 1 sur 6 », ni la pastille « Je tente » (déjà le titre),
         // ni la barre : les ronds disent où on en est ; le calcul remonte.
         $("play").classList.toggle("tente-allege", serie.genre === "tente");
-        if (serie.genre === "tente") {
+        $("play").classList.toggle("ev-officielle-jeu", serie.genre === "evaluation" && serie.sorte === "officielle");
+        if (serie.genre === "evaluation") {
+          // L'évaluation personnalisée : sans aide ; le temps qui reste le
+          // jour de l'évaluation.
+          majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: serie.limite !== null ? tempsRestantEvaluation(serie) : serie.sorte === "officielle" ? "Évaluation" : "Entraînement", avance: serie.index / serie.total * 100});
+        } else if (serie.genre === "tente") {
           // Lot K1 : « Je tente » — sans aide.
           renderPoints();
           majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: "Je tente", avance: serie.index / serie.total * 100});
@@ -7002,7 +7826,7 @@
       // savais. » après le 2e calcul, la phrase du 2e « lent ».
       function montrerRetour(question, juste, valeur, passe, cause, texteJuste = "") {
         const serie = state.serie;
-        const auTest = serie.genre === "tente";
+        const auTest = serie.genre === "tente" || serie.genre === "evaluation";
         state.waitingForContinue = true;
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
         const feedback = $("answer-feedback");
@@ -7222,12 +8046,14 @@
           // sais pas » compris) est gardé pour le professeur — le calcul, la
           // réponse, la bonne, l'étoile, le jour, l'activité. Rien ne change
           // pour l'élève ; le mode professeur n'enregistre rien.
-          if (!juste && !MODE_PROF) noterCalculRate(serie, question, passe);
+          if (!juste && !MODE_PROF && serie.genre !== "evaluation") noterCalculRate(serie, question, passe);
           serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: question.outil || "aucun"},
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
             Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
           compterCalculDeSeance();
+          // (L'évaluation personnalisée : la réponse part au serveur.)
+          if (serie.genre === "evaluation") noterReponseEvaluation(serie, question, juste, passe, ms);
           if (serie.genre === "jour" && !serie.perimee && question.premier) {
             // Lot « parcours d'une étoile » : un des 3 calculs du premier
             // retour — noté ensemble, au dernier ou au 2e faux (les calculs
@@ -7273,7 +8099,7 @@
         }
         montrerRetour(question, juste, valeur, passe, cause, texteJuste);
         // Au test, rien à lire après un faux : on avance tout seul aussi.
-        if (juste || serie.genre === "tente") {
+        if (juste || serie.genre === "tente" || serie.genre === "evaluation") {
           $("validate").style.visibility = "hidden";
           // Téléphone : la ligne de retour, repliée tant qu'elle était vide,
           // s'écrit ; le cadre se remesure.
@@ -7418,6 +8244,8 @@
         const serie = state.serie;
         if (serie && serie.perimee) { quitterSerie(); return; }
         arreterActivite();
+        // L'évaluation personnalisée : rien ne bouge dans les étoiles.
+        if (serie.genre === "evaluation") { finirEvaluation(serie); return; }
         // Correctif V2 (relecture de Codex du 30/11) : la page se sait
         // ancienne (le serveur a refusé sa version, un onglet plus récent a
         // écrit la case, ou ses scripts sont mélangés) — rien ne s'enregistre
@@ -7428,7 +8256,7 @@
           renderBilanPageAncienne(serie);
           return;
         }
-        const options = {aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE};
+        const options = {aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()};
         // Le temps actif d'abord : c'est sur lui que la séance décide si elle
         // continue (lot G1).
         verserTempsActif();
@@ -8151,8 +8979,8 @@
         if (PARCOURS.seanceOuverte(parcours, jourCourant())) { assurerSeance(); continuerSeance(); } else lancerSeance();
       });
       $("carte-jour").addEventListener("click", () => lancerDepuisCarte(lancerCalculsDuJour));
-      $("panneau-fermer").addEventListener("click", () => fermerPanneau());
-      $("carte-voile").addEventListener("click", () => fermerPanneau());
+      $("panneau-fermer").addEventListener("click", fermerPanneauParLEleve);
+      $("carte-voile").addEventListener("click", fermerPanneauParLEleve);
       document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !$("carte-panneau").hidden) { event.preventDefault(); fermerPanneau(); }
       });
@@ -8219,6 +9047,7 @@
       $("acc-confirm-oui").addEventListener("click", effacerHistorique);
       $("notice-back").addEventListener("click", versAccueil);
       $("annee-back").addEventListener("click", versAccueil);
+      $("evaluation-back").addEventListener("click", versAccueil);
       $("game-menu").addEventListener("click", quitterSerie);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la

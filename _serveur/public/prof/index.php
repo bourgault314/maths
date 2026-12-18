@@ -1266,11 +1266,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dce-liste .note { color: var(--muted); margin-top: 8px; }
   .dce-autrement { margin: 10px 0 0; font-size: .9rem; }
   .dce-pied { margin: 12px 0 0; color: var(--muted); font-size: .85rem; }
+  /* Évaluation personnalisée, lot 3 : l'évaluation en cours, ses élèves, « Ouvrir ». */
+  .dcv-cours { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); }
+  .dcv-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+  .dcv-tete .dcv-nom { font-size: 1.05rem; color: var(--ink); }
+  .dcv-tete .sous, .dcv-quand { color: var(--muted); font-size: .88rem; }
+  .dcv-quand { margin: 4px 0 0; }
+  .dcv-dit { margin: 8px 0 0; font-size: .92rem; }
+  .dcv-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .dcv-gestes button { max-width: 100%; white-space: normal; text-align: center; }
+  .dcv-eleves { list-style: none; margin: 12px 0 0; padding: 0; background: var(--paper); border-radius: 10px; }
+  .dcv-rang { display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(80px, .7fr) minmax(130px, 1.2fr) minmax(130px, 1.2fr) 150px; gap: 4px 12px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); font-size: .92rem; }
+  .dcv-rang:first-child { border-top: 0; }
+  .dcv-tetes { color: var(--muted); font-size: .78rem; font-weight: 700; }
+  .dcv-rang small { display: block; color: var(--muted); font-size: .8rem; }
+  .dcv-rang .c-geste button { width: 100%; padding-left: 4px; padding-right: 4px; }
+  .dcv-ratees { margin: 10px 0 0; font-size: .9rem; }
+  .dcv-anciennes { margin: 8px 0 0; font-size: .9rem; }
+  .dcv-anciennes ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  .dcv-anciennes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
+  .dcv-ouvrir { margin: 16px 0 0; padding: 4px 14px 12px; border: 2px solid var(--blue); border-radius: 12px; }
+  .dcv-ouvrir input[type="text"] { width: 14em; max-width: 100%; min-height: 36px; padding: 0 8px; }
   @media (max-width: 640px) {
     .dce-parts { grid-template-columns: 1fr; }
     .dce-tetes { display: none; }
     .dce-rang { grid-template-columns: minmax(0, 1fr) auto; }
     .dce-rang > button { grid-column: 1 / -1; }
+    .dcv-tetes { display: none; }
+    .dcv-rang { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .dcv-rang .nom, .dcv-rang .c-geste { grid-column: 1 / -1; }
     .dce-rang .c-niveau, .dce-rang .c-liste { grid-column: 1 / -1; }
   }
   .dc-paliers-choix { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 10px; }
@@ -2136,7 +2160,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          dans la page. La règle est dans prof/defi_calcul_evaluation.js.
          Fermée au départ, calculée à l'ouverture. AVEC les prénoms. -->
     <details class="carte dc-eval" id="dc-eval" hidden>
-      <summary class="dc-tete"><strong>📝 Évaluation personnalisée · aperçu</strong><span class="sous">pour choisir avant d’ouvrir : ce qui tomberait pour chacun · rien n’est enregistré · avec les prénoms : à ne pas projeter</span></summary>
+      <summary class="dc-tete"><strong>📝 Évaluation personnalisée</strong><span class="sous">choisir, ouvrir l’entraînement, lancer l’évaluation quand tu veux · avec les prénoms : à ne pas projeter</span></summary>
+      <!-- Lot 3 « les écrans » (18/12/2026) : l'évaluation en cours ou la
+           dernière fermée (état, boutons, scores), puis l'aperçu pour en
+           ouvrir une. -->
+      <p class="message" id="message-dc-eval" hidden></p>
+      <div id="dc-eval-cours"></div>
       <div id="dc-eval-corps"></div>
     </details>
 
@@ -3142,7 +3171,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ZONES_MESSAGE = ["erreur-connexion", "message-classes", "message-premiere-classe", "message-classe", "message-appli",
     "message-profs", "message-partage", "message-compte", "bandeau-droit", "bandeau-annee",
     "message-records", "message-evaluations", "em-message", "message-nom", "message-supprimer",
-    "regler-message", "fe-message", "lc-message", "message-jour"];
+    "regler-message", "fe-message", "lc-message", "message-jour", "message-dc-eval"];
   // Correctif des lots 5 (point 12) : le nom de la classe, dans ses Réglages.
   const CHAMPS_A_VIDER = ["identifiant", "motdepasse",
     "mdp-ancien", "mdp-nouveau", "mdp-confirme", "em-nom", "chercher-eleve", "nom-classe"];
@@ -3217,6 +3246,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
 
   function oublierEtat() {
+    oublierEvalCalcul();
     modeles = null;
     evaluation = null;
     evalContenu = null;
@@ -10947,6 +10977,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     fermerFenetreEleve();
     oublierRecherche();
     arreterVeilleEvaluation();
+    oublierEvalCalcul();
     evaluation = null;
     evalContenu = null;
     ligueRecords = null;
@@ -10992,6 +11023,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const signal = options && options.signal;
     try {
       const memeClasse = Boolean(classe) && classe.id === id;
+      // (Troisième relecture Codex : le geste d'évaluation encore en route
+      // dans l'ancienne classe ne retient pas le premier geste de la nouvelle.)
+      if (!memeClasse) evalCalculOccupe = false;
       const connue = classes.find(uneClasse => uneClasse.id === id);
       // La même classe, rouverte (un élève ajouté, une appli réglée) : on
       // reste dans l'onglet regardé, même s'il vient d'être grisé (lot 5b :
@@ -13382,15 +13416,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let evalApercu = null;
   let etoilesEval = null;
   // Ouverte : calculée ; refermée : vidée (aucun prénom ne reste dans la page).
-  $("dc-eval").addEventListener("toggle", () => dessinerEvalApercu());
+  $("dc-eval").addEventListener("toggle", () => { dessinerEvalApercu(); poserEvalCalcul(); });
 
   function etatEvalApercu() {
     const id = classe ? classe.id : null;
     if (!evalApercu || evalApercu.classeId !== id) {
       let palier = 1;
       try { palier = calculDeLaClasse().palier; } catch (_) { palier = 1; }
+      // (Lot 3 : `liste` — la même pour toute la classe, ou celle de
+      // chacun ; `graine` — celle de la liste montrée, qui sera ouverte.)
       evalApercu = {classeId: id, sorte: CALCUL_EVAL.DEFAUT.sorte, de: 1, a: palier,
-        taille: CALCUL_EVAL.DEFAUT.taille, calculs: CALCUL_EVAL.DEFAUT.calculs, autrement: new Map(), ouverts: new Set()};
+        taille: CALCUL_EVAL.DEFAUT.taille, calculs: CALCUL_EVAL.DEFAUT.calculs, autrement: new Map(), ouverts: new Set(),
+        liste: "commune", graine: graineEvalApercu(), minutes: 20, nom: ""};
     }
     return evalApercu;
   }
@@ -13435,7 +13472,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       });
       bloc.append(p);
     });
-    bloc.append(el("p", "note", `★ gagnée (${a.aLui}) · ☆ pas encore gagnée (${a.pasGagnees}). Un exemple de liste : la vraie sera tirée à l’ouverture de l’évaluation, de la même façon.`));
+    bloc.append(el("p", "note", `★ gagnée (${a.aLui}) · ☆ pas encore gagnée (${a.pasGagnees}). C’est la liste qui sera ouverte.`));
     return bloc;
   }
 
@@ -13443,11 +13480,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const bloc = $("dc-eval");
     const corps = $("dc-eval-corps");
     corps.textContent = "";
+    delete corps.dataset.graine;
+    $("dc-eval-cours").textContent = "";
     const tous = CALCUL && CALCUL_CORE && CALCUL_EVAL ? ordreDeLaFeuille(elevesDeLOnglet()) : [];
     if (!tous.length) { bloc.hidden = true; return; }
     bloc.hidden = false;
     // Fermée : rien n'est calculé ni écrit (aucun prénom dans la page).
     if (!bloc.open) return;
+    // Lot 3 : l'évaluation en cours (ou la dernière fermée) d'abord ; tant
+    // qu'une évaluation est en cours, l'aperçu laisse sa place.
+    dessinerEvalCalcul();
+    if (evalCalculEnCours()) return;
     if (!etoilesEval) etoilesEval = CALCUL_EVAL.etoilesDeLaCarte(CALCUL_CORE.carte());
     const etoiles = etoilesEval;
     const haut = CALCUL_EVAL.etageMax(etoiles);
@@ -13456,10 +13499,40 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     etat.a = Math.max(etat.de, Math.min(haut, etat.a));
     const nomEtage = n => CLASSES_ETAGES[n] || String(n);
     const redessiner = dessinerEvalApercu;
+    // (Le tirage du moment, lisible par la recette : elle refait les listes à part.)
+    corps.dataset.graine = String(etat.graine);
 
-    corps.append(el("p", "dce-intro", "Un aperçu pour choisir. Rien n’est enregistré et les élèves ne voient rien : l’évaluation elle-même arrive dans un prochain lot."));
+    corps.append(el("p", "dce-intro", evalCalculPermis()
+      ? "Choisis, regarde ce que cela donne pour chacun, puis ouvre en bas. Tant que tu n’ouvres pas, rien n’est enregistré et les élèves ne voient rien."
+      : "Un aperçu pour choisir. Rien n’est enregistré et les élèves ne voient rien."));
 
-    corps.append(el("h3", "dce-titre", "Dans quoi on tire"));
+    // Lot 3 (choix de Gwenaël du 18/12) : la même liste pour toute la
+    // classe (conseillée), ou la liste de chacun.
+    corps.append(el("h3", "dce-titre", "La liste"));
+    const listes = el("div", "dc-paliers-choix");
+    listes.setAttribute("role", "group");
+    listes.setAttribute("aria-label", "La liste");
+    [["commune", "Même liste pour toute la classe"], ["chacun", "Liste de chacun"]].forEach(([valeur, mot]) => {
+      const bouton = el("button", "", mot);
+      bouton.type = "button";
+      bouton.dataset.liste = valeur;
+      bouton.setAttribute("aria-pressed", String(etat.liste === valeur));
+      bouton.addEventListener("click", () => { etat.liste = valeur; redessiner(); });
+      listes.append(bouton);
+    });
+    const commune = etat.liste === "commune";
+    corps.append(listes, el("p", "dce-dit", commune
+      ? "Les étoiles sont tirées dans le niveau, les mêmes pour tous : chacun sait ce qui peut tomber, personne n’a une liste plus facile. Le jour de l’évaluation : les mêmes étoiles pour tous, dans un ordre différent pour chacun, avec d’autres nombres."
+      : "Chacun a sa liste, tirée dans ce qu’il a à lui (les trois façons ci-dessous). Les élèves n’ont pas les mêmes calculs."));
+    // (Avec la liste commune, on tire toujours dans tout le niveau.)
+    const sorteChoisie = etat.sorte;
+    if (commune) etat.sorte = "niveau";
+    try { dessinerSuiteEvalApercu(corps, etat, tous, etoiles, etages, nomEtage, redessiner, commune); }
+    finally { etat.sorte = sorteChoisie; }
+  }
+
+  function dessinerSuiteEvalApercu(corps, etat, tous, etoiles, etages, nomEtage, redessiner, commune) {
+    if (!commune) corps.append(el("h3", "dce-titre", "Dans quoi on tire"));
     const sortes = el("div", "dc-paliers-choix");
     sortes.setAttribute("role", "group");
     sortes.setAttribute("aria-label", "Dans quoi on tire");
@@ -13471,7 +13544,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bouton.addEventListener("click", () => { etat.sorte = sorte; redessiner(); });
       sortes.append(bouton);
     });
-    corps.append(sortes, el("p", "dce-dit", MOTS_SORTE_EVAL[etat.sorte][1]));
+    if (!commune) corps.append(sortes, el("p", "dce-dit", MOTS_SORTE_EVAL[etat.sorte][1]));
 
     const sansNiveau = etat.sorte === "etoiles";
     const duNiveau = etoiles.filter(x => x.etage >= etat.de && x.etage <= etat.a).length;
@@ -13489,7 +13562,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const choixTaille = choixEval(CALCUL_EVAL.TAILLES, etat.taille, String, v => { etat.taille = v; redessiner(); }, "Taille de la liste");
     choixCalculs.id = "dce-calculs";
     choixTaille.id = "dce-taille";
-    ligneNombres.append(choixCalculs, document.createTextNode("calculs par passage · une liste de"), choixTaille, document.createTextNode("étoiles par élève"));
+    ligneNombres.append(choixCalculs, document.createTextNode("calculs par passage · une liste de"), choixTaille, document.createTextNode(commune ? "étoiles" : "étoiles par élève"));
+    if (commune) {
+      const autre = el("button", "secondaire", "Tirer une autre liste");
+      autre.type = "button";
+      autre.id = "dce-autre-liste";
+      autre.addEventListener("click", () => { etat.graine = graineEvalApercu(); redessiner(); });
+      ligneNombres.append(autre);
+    }
     corps.append(ligneNiveau, ligneNombres);
     if (etat.taille < etat.calculs) {
       corps.append(el("p", "dce-dit", `Avec une liste plus courte que le nombre de calculs, des étoiles tombent deux fois (jamais trois) : au plus ${2 * etat.taille} calculs.`));
@@ -13498,9 +13578,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Chaque élève, lu par la règle.
     const lignes = tous.map(eleve => {
       const tenues = CALCUL_EVAL.gagneesDe(eleve.lu && eleve.lu.lisible ? eleve.lu : null);
-      const reglage = reglageEvalDe(etat, eleve);
-      return {eleve, reglage, a: CALCUL_EVAL.apercuEleve(etoiles, tenues, reglage, CALCUL_EVAL.graineEleve("apercu", eleve.id))};
+      const reglage = commune ? {sorte: "niveau", de: etat.de, a: etat.a, taille: etat.taille, calculs: etat.calculs} : reglageEvalDe(etat, eleve);
+      // (Lot 3 : la graine de l'aperçu est celle qui sera ouverte — la même
+      // pour tous avec la liste commune, celle de l'élève sinon.)
+      return {eleve, reglage, a: CALCUL_EVAL.apercuEleve(etoiles, tenues, reglage, commune ? etat.graine : CALCUL_EVAL.graineEleve(etat.graine, eleve.id))};
     });
+    const listeCommune = commune ? CALCUL_EVAL.apercuEleve(etoiles, new Set(), {sorte: "niveau", de: etat.de, a: etat.a, taille: etat.taille, calculs: etat.calculs}, etat.graine).liste : [];
 
     // Les trois nombres du haut.
     const parts = el("div", "dce-parts");
@@ -13532,7 +13615,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Le tableau.
     const liste = el("ul", "dce-eleves");
     const tetes = el("li", "dce-rang dce-tetes");
-    tetes.append(el("span", "", "Élève"), el("span", "", "Étoiles gagnées"), el("span", "", sansNiveau ? "" : "Dans son niveau"), el("span", "", "Sa liste (exemple)"), el("span", "", ""));
+    tetes.append(el("span", "", "Élève"), el("span", "", "Étoiles gagnées"), el("span", "", sansNiveau ? "" : "Dans son niveau"), el("span", "", commune ? "La liste, pour lui" : "Sa liste"), el("span", "", ""));
     liste.append(tetes);
     lignes.forEach(({eleve, reglage, a}) => {
       const li = el("li", "dce-eleve");
@@ -13545,8 +13628,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const auDela = a.sac.gagnees - a.niveau.gagnees;
       if (etat.sorte === "niveauPlus" && auDela > 0) gagnees.append(el("small", "", `dont ${auDela} au-delà du niveau`));
       const niveau = el("span", "c-niveau");
-      if (!sansNiveau) {
-        niveau.append(document.createTextNode(`${a.niveau.gagnees} sur ${a.niveau.total}`));
+      if (!sansNiveau) niveau.append(document.createTextNode(`${a.niveau.gagnees} sur ${a.niveau.total}`));
+      if (!sansNiveau && !commune) {
         const propre = choixEval([0, ...etages.filter(n => n >= etat.de)], etat.autrement.has(eleve.id) && reglage.a !== etat.a ? reglage.a : 0,
           v => (v ? `jusqu’à ${nomEtage(v)} compris${v === etat.a ? " (la classe)" : ""}` : `comme la classe (${nomEtage(etat.a)})`),
           v => { if (v && v !== etat.a) etat.autrement.set(eleve.id, v); else etat.autrement.delete(eleve.id); redessiner(); },
@@ -13582,7 +13665,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     corps.append(liste);
 
     // « Autrement pour quelques élèves » : ceux dont le niveau n'est pas celui de la classe.
-    const autres = sansNiveau ? [] : lignes.filter(l => l.reglage.a !== etat.a);
+    const autres = sansNiveau || commune ? [] : lignes.filter(l => l.reglage.a !== etat.a);
     if (autres.length) {
       const p = el("p", "dce-autrement");
       p.append(el("b", "", "Autrement pour quelques élèves : "),
@@ -13594,11 +13677,425 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       p.append(remettre);
       corps.append(p);
     }
-    corps.append(el("p", "dce-pied", "Les étoiles gagnées sont celles que l’élève tient aujourd’hui. La liste de chacun suivra ses étoiles jour après jour, sans rien garder : "
-      + (etat.sorte === "etoiles" ? "une étoile qu’il gagne peut y entrer, une étoile qu’il perd en sort."
-        : etat.sorte === "niveau" ? "ici elle ne dépend pas de ses étoiles, elle ne bougera pas."
-          : "une étoile gagnée dans le niveau n’y change rien, une étoile gagnée au-delà peut y entrer.")));
+    corps.append(el("p", "dce-pied", "Les étoiles gagnées sont celles que l’élève tient aujourd’hui. À l’ouverture, les listes sont figées : elles ne changent plus jusqu’à l’évaluation. Pendant l’entraînement, une étoile de sa liste est ouverte pour l’élève, même fermée sur sa carte : il peut l’apprendre et la gagner."));
+    const ouvrir = blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune);
+    if (ouvrir) corps.append(ouvrir);
   }
+
+  // ---------------------------------------------------------------------
+  // L'évaluation personnalisée de Défi calcul — lot 3 « les écrans »
+  // (18/12/2026) : ouvrir l'entraînement, lancer l'évaluation, fermer, lire
+  // les scores. Le serveur (lib/evaluation_calcul.php, actions
+  // « evalcalcul.* ») garde l'évaluation, les listes figées à l'ouverture et
+  // les passages ; la page calcule les listes avec la règle de l'aperçu.
+  // Aucune date à donner : le professeur ouvre et lance quand il veut.
+  // En écriture seulement ; un collègue en lecture ne voit que l'aperçu.
+  let evalCalcul = null;          // {classeId, evaluation, evaluations} : ce que le serveur a dit
+  let evalCalculMinuteur = 0;
+  let evalCalculEmpreinte = "";
+  let evalCalculOccupe = false;
+
+  const evalCalculPermis = () => Boolean(classe) && droitClasse !== "lecture" && appliAffichee === "defi-calcul" && vue === "appli";
+  const evalCalculDeLaClasse = () => (evalCalcul && classe && evalCalcul.classeId === classe.id ? evalCalcul : null);
+  // L'évaluation en cours (entraînement ouvert ou évaluation lancée), ou null.
+  function evalCalculEnCours() {
+    const e = evalCalculDeLaClasse();
+    return e && e.evaluation && e.evaluation.etat !== "fermee" ? e.evaluation : null;
+  }
+
+  function arreterVeilleEvalCalcul() {
+    window.clearTimeout(evalCalculMinuteur);
+    evalCalculMinuteur = 0;
+  }
+  function oublierEvalCalcul() {
+    arreterVeilleEvalCalcul();
+    evalCalcul = null;
+    evalCalculEmpreinte = "";
+    evalCalculOccupe = false;
+    // (Plus un prénom ni un score à l'écran : autre classe, déconnexion.)
+    $("dc-eval-cours").textContent = "";
+    messager("message-dc-eval", "", "");
+  }
+
+  // La carte ouverte : l'état est lu, puis relu tant qu'une évaluation est en cours.
+  async function poserEvalCalcul() {
+    arreterVeilleEvalCalcul();
+    if (!$("dc-eval").open || $("dc-eval").hidden || !evalCalculPermis()) return;
+    try { await lireEvalCalcul(); } catch (erreur) { surErreur(erreur, "message-dc-eval"); }
+  }
+  async function lireEvalCalcul() {
+    const classeId = classe.id;
+    const donnees = await api("evalcalcul.etat", {classe_id: classeId});
+    if (!classe || classe.id !== classeId || !evalCalculPermis()) return;
+    recevoirEvalCalcul(donnees);
+  }
+  function recevoirEvalCalcul(donnees) {
+    const avant = evalCalculEnCours();
+    evalCalcul = {classeId: classe.id, evaluation: donnees.evaluation || null, evaluations: donnees.evaluations || []};
+    const empreinte = JSON.stringify([evalCalcul.evaluation, evalCalcul.evaluations]);
+    const change = empreinte !== evalCalculEmpreinte;
+    evalCalculEmpreinte = empreinte;
+    // (Rien n'est redessiné quand rien n'a changé : un bouton ne saute pas sous le doigt.)
+    if (change) {
+      // L'aperçu laisse sa place à l'évaluation en cours, et revient après.
+      if (Boolean(avant) !== Boolean(evalCalculEnCours()) || !$("dc-eval-cours").childElementCount) dessinerEvalApercu();
+      else dessinerEvalCalcul();
+    }
+    arreterVeilleEvalCalcul();
+    if (evalCalculEnCours() && $("dc-eval").open) {
+      evalCalculMinuteur = window.setTimeout(() => {
+        if (document.visibilityState === "hidden") { recevoirEvalCalculPlusTard(); return; }
+        lireEvalCalcul().catch(() => recevoirEvalCalculPlusTard());
+      }, donnees.rythme || 4000);
+    }
+  }
+  function recevoirEvalCalculPlusTard() {
+    arreterVeilleEvalCalcul();
+    if (!evalCalculEnCours() || !$("dc-eval").open) return;
+    evalCalculMinuteur = window.setTimeout(() => {
+      if (document.visibilityState === "hidden") { recevoirEvalCalculPlusTard(); return; }
+      lireEvalCalcul().catch(() => recevoirEvalCalculPlusTard());
+    }, 8000);
+  }
+
+  // Un geste (ouvrir, lancer, fermer…) : un seul à la fois ; la réponse est l'état.
+  async function gesteEvalCalcul(action, corps, dit) {
+    if (evalCalculOccupe || !classe) return false;
+    // (Deuxième relecture Codex : le verrou est un jeton. Un changement de
+    // classe le rend — oublierEvalCalcul — et la réponse tardive du geste
+    // d'avant ne libère ni ne bloque celui de la nouvelle classe.)
+    const jeton = {};
+    evalCalculOccupe = jeton;
+    const liberer = () => { if (evalCalculOccupe === jeton) evalCalculOccupe = false; };
+    messager("message-dc-eval", "", "");
+    // (Relecture Codex du lot 3 : la réponse d'un geste fait en 405 n'est
+    // jamais rangée sous la classe affichée ensuite.)
+    const classeId = classe.id;
+    const ailleurs = () => !classe || classe.id !== classeId || !evalCalculPermis();
+    try {
+      const donnees = await api(action, Object.assign({classe_id: classeId}, corps || {}));
+      liberer();
+      if (ailleurs()) return false;
+      recevoirEvalCalcul(donnees);
+      if (dit) messager("message-dc-eval", dit, "ok");
+      return true;
+    } catch (erreur) {
+      liberer();
+      if (ailleurs()) return false;
+      surErreur(erreur, "message-dc-eval");
+      // (Refusé parce que l'état a changé ailleurs : la page se remet dessus.)
+      if (erreur && erreur.statut === 409) lireEvalCalcul().catch(() => {});
+      return false;
+    }
+  }
+
+  const nomEvalEleve = e => (e.prenom ? e.prenom + (e.initiale ? ` ${e.initiale}.` : "") : "(sans prénom)");
+  const scoreEval = p => `${p.justes} sur ${p.total}`;
+  const MINUTES_EVAL = [0, 5, 10, 15, 20, 30, 45, 60];
+  const motMinutesEval = m => (m ? `${m} minutes` : "sans limite de temps");
+  function quandEval(epoch) {
+    return epoch ? instantLisible(epoch) : "";
+  }
+
+  // L'évaluation en cours, ou la dernière fermée : son état, ses boutons, ses élèves.
+  function dessinerEvalCalcul() {
+    const zone = $("dc-eval-cours");
+    zone.textContent = "";
+    const etat = evalCalculDeLaClasse();
+    if (!etat || !evalCalculPermis() || !$("dc-eval").open) return;
+    const e = etat.evaluation;
+    if (!e) return;
+    const r = e.reglage || {};
+    const cours = el("div", "dcv-cours");
+    cours.dataset.etat = e.etat;
+    const tete = el("div", "dcv-tete");
+    const pastille = e.etat === "entrainement" ? ["p-vert", "● Entraînement ouvert"] : e.etat === "officielle" ? ["p-vert", "● Évaluation lancée"] : ["p-gris", "■ Fermée"];
+    tete.append(el("span", "pastille " + pastille[0], pastille[1]), el("b", "dcv-nom", e.nom || "Évaluation"),
+      el("span", "sous", `${r.calculs} calculs · ${r.liste === "commune" ? `la même liste de ${e.commune ? e.commune.length : r.taille} étoiles pour toute la classe` : "une liste par élève"} · ${motMinutesEval(r.minutes)} le jour de l’évaluation`));
+    cours.append(tete);
+    const quand = [];
+    if (e.ouvert_le) quand.push(`ouverte ${quandEval(e.ouvert_le)}`);
+    if (e.officielle_le) quand.push(`évaluation lancée ${quandEval(e.officielle_le)}`);
+    if (e.fermee_le) quand.push(`fermée ${quandEval(e.fermee_le)}`);
+    cours.append(el("p", "dcv-quand", quand.join(" · ")));
+
+    const gestes = el("div", "dcv-gestes");
+    const bouton = (texte, classeCss, action, id) => {
+      const b = el("button", classeCss, texte);
+      b.type = "button";
+      if (id) b.id = id;
+      b.addEventListener("click", action);
+      gestes.append(b);
+      return b;
+    };
+    if (e.etat === "entrainement") {
+      cours.append(el("p", "dcv-dit", `${pluriel(e.entraines, "élève")} sur ${e.inscrits} ${e.entraines > 1 ? "se sont entraînés" : "s’est entraîné"}. Les élèves voient l’encadré « Évaluation » en haut de leur carte : ce qui peut tomber, et « Je m’entraîne » autant de fois qu’ils veulent.`));
+      bouton("Lancer l’évaluation", "", lancerEvalCalcul, "dcv-lancer");
+      bouton("Fermer sans évaluation", "secondaire", fermerEvalCalcul, "dcv-fermer");
+    } else if (e.etat === "officielle") {
+      cours.append(el("p", "dcv-dit", `${e.commences} sur ${e.inscrits} ${e.commences > 1 ? "ont commencé" : "a commencé"} · ${e.finis} ${e.finis > 1 ? "ont fini" : "a fini"}. Un élève ne voit que son évaluation pendant son passage ; avant et après, il garde sa carte.`));
+      bouton("Fermer maintenant", "", fermerEvalCalcul, "dcv-fermer");
+    } else {
+      cours.append(el("p", "dcv-dit", "Les scores et les erreurs restent ici tant que tu n’effaces pas l’évaluation."));
+      bouton("Télécharger les résultats", "secondaire", () => telechargerEvalCalcul(e.id), "dcv-fichier");
+      bouton("Rouvrir", "secondaire", () => rouvrirEvalCalcul(e), "dcv-rouvrir");
+      if (droitClasse === "proprietaire") bouton("Effacer", "secondaire danger", () => effacerEvalCalcul(e), "dcv-effacer");
+    }
+    cours.append(gestes);
+
+    // Les élèves.
+    const officielle = e.etat !== "entrainement" && Boolean(e.officielle_le);
+    const liste = el("ul", "dcv-eleves");
+    const tetes = el("li", "dcv-rang dcv-tetes");
+    tetes.append(el("span", "", "Élève"), el("span", "", "Entraînements"), el("span", "", "Dernier · meilleur"), el("span", "", officielle ? "Évaluation" : "Sa liste"), el("span", "", ""));
+    liste.append(tetes);
+    (e.eleves || []).forEach(eleve => {
+      const li = el("li", "dcv-rang dcv-eleve");
+      li.dataset.eleve = String(eleve.id);
+      const nom = nomEvalEleve(eleve);
+      const sansListe = !eleve.liste;
+      const dernier = eleve.dernier ? scoreEval(eleve.dernier) + (eleve.dernier.etat === "fini" ? "" : eleve.dernier.etat === "en-cours" ? " (en cours)" : " (arrêté)") : "";
+      const meilleur = eleve.meilleur ? scoreEval(eleve.meilleur) : "";
+      li.append(el("b", "nom", nom), el("span", "c-n", eleve.entrainements ? pluriel(eleve.entrainements, "entraînement") : "aucun entraînement"),
+        el("span", "c-score", dernier ? `${dernier}${meilleur ? ` · ${meilleur}` : ""}` : ""));
+      const o = eleve.officielle;
+      const quatre = el("span", "c-off");
+      if (officielle) {
+        if (sansListe) quatre.textContent = "pas de liste";
+        else if (!o) quatre.textContent = e.etat === "fermee" ? "pas faite" : "pas commencé";
+        else if (o.etat === "en-cours") quatre.textContent = `calcul ${Math.min(o.total, o.repondues + 1)} sur ${o.total}`;
+        else {
+          quatre.append(el("b", "", scoreEval(o)));
+          if (o.etat === "close") quatre.append(el("small", "", `arrêtée au calcul ${o.repondues}`));
+        }
+      } else {
+        quatre.textContent = sansListe ? "pas de liste" : `${pluriel(eleve.liste, "étoile")}${eleve.propre && r.liste === "commune" ? " (à lui)" : ""}`;
+      }
+      li.append(quatre);
+      const cinq = el("span", "c-geste");
+      if (sansListe && e.etat !== "fermee") {
+        // (Un élève arrivé après l'ouverture : la liste de la classe, ou la
+        // sienne, tirée maintenant avec la règle de l'évaluation.)
+        const donner = el("button", "secondaire", e.commune ? "Donner la liste" : "Lui faire une liste");
+        donner.type = "button";
+        donner.addEventListener("click", () => donnerListeEvalCalcul(e, eleve, nom));
+        cinq.append(donner);
+      } else if (e.etat === "officielle" && o) {
+        const repasser = el("button", "secondaire", "↺ Faire repasser");
+        repasser.type = "button";
+        repasser.addEventListener("click", () => faireRepasserEvalCalcul(e, eleve, nom));
+        cinq.append(repasser);
+      }
+      li.append(cinq);
+      liste.append(li);
+    });
+    cours.append(liste);
+
+    // Les étoiles les plus ratées de l'évaluation.
+    const ratees = (e.etoiles || []).filter(x => x.ratees > 0).slice(0, 8);
+    if (officielle && ratees.length) {
+      const bloc = el("div", "dcv-ratees");
+      bloc.append(el("b", "", "Les étoiles les plus ratées : "));
+      ratees.forEach((x, i) => {
+        const [module, niveau] = String(x.cle).split("-");
+        if (i) bloc.append(document.createTextNode(" · "));
+        bloc.append(el("span", "", `${majusculeEval(nomCompetenceCalcul(module, Number(niveau)))} (${x.ratees} sur ${x.posees})`));
+      });
+      cours.append(bloc);
+    }
+    zone.append(cours);
+
+    // Les évaluations d'avant, encore gardées.
+    const autres = (etat.evaluations || []).filter(x => x.id !== e.id);
+    if (autres.length) {
+      const bloc = el("details", "dcv-anciennes");
+      bloc.append(el("summary", "", `${pluriel(autres.length, "évaluation")} plus ${autres.length > 1 ? "anciennes gardées" : "ancienne gardée"}`));
+      const ul = el("ul", "");
+      autres.forEach(x => {
+        const li = el("li", "");
+        li.append(el("b", "", x.nom || "Évaluation"), el("span", "sous", ` · ${x.fermee_le ? `fermée ${quandEval(x.fermee_le)}` : `ouverte ${quandEval(x.ouvert_le)}`} `));
+        const fichier = el("button", "secondaire", "Fichier");
+        fichier.type = "button";
+        fichier.addEventListener("click", () => telechargerEvalCalcul(x.id));
+        li.append(fichier);
+        if (droitClasse === "proprietaire" && x.etat === "fermee") {
+          const effacer = el("button", "secondaire danger", "Effacer");
+          effacer.type = "button";
+          effacer.addEventListener("click", () => effacerEvalCalcul(x));
+          li.append(effacer);
+        }
+        ul.append(li);
+      });
+      bloc.append(ul);
+      zone.append(bloc);
+    }
+  }
+
+  async function donnerListeEvalCalcul(e, eleve, nom) {
+    let liste = null;
+    let detail = "Il reçoit la liste de la classe : il voit l’encadré « Évaluation » comme les autres.";
+    if (!e.commune) {
+      if (!CALCUL_EVAL || !CALCUL_CORE) return;
+      if (!etoilesEval) etoilesEval = CALCUL_EVAL.etoilesDeLaCarte(CALCUL_CORE.carte());
+      const r = e.reglage || {};
+      const connu = elevesDeLOnglet().find(x => x.id === eleve.id);
+      const tenues = CALCUL_EVAL.gagneesDe(connu && connu.lu && connu.lu.lisible ? connu.lu : null);
+      const a = CALCUL_EVAL.apercuEleve(etoilesEval, tenues, {sorte: r.sorte, de: r.de, a: r.a, taille: r.taille, calculs: r.calculs},
+        CALCUL_EVAL.graineEleve(graineEvalApercu(), eleve.id));
+      liste = a.liste.map(x => x.cle);
+      if (!liste.length) {
+        messager("message-dc-eval", `Aucune étoile à mettre dans la liste : avec les choix de cette évaluation, rien ne peut tomber pour ${nom}.`, "erreur");
+        return;
+      }
+      detail = `Sa liste est tirée maintenant, avec les choix de cette évaluation : ${pluriel(liste.length, "étoile")}, dont ${a.aLui} qu’il a déjà.`;
+    }
+    if (!await demander(`Donner une liste pour ${nom} ?`, null, {oui: "Donner la liste", detail})) return;
+    await gesteEvalCalcul("evalcalcul.liste", {evaluation_id: e.id, etat_vu: e.etat, eleve_id: eleve.id, liste}, `${nom} a maintenant sa liste.`);
+  }
+  async function lancerEvalCalcul() {
+    const e = evalCalculEnCours();
+    if (!e) return;
+    const minutes = e.reglage && e.reglage.minutes;
+    if (!await demander(`Lancer l’évaluation pour la ${classe.libelle} maintenant ?`, null, {oui: "Lancer l’évaluation",
+      detail: `L’entraînement se ferme. Chaque élève a un seul passage${minutes ? ` de ${minutes} minutes` : ", sans limite de temps"}, sans aide. Un élève ne voit que son évaluation pendant son passage ; avant et après, il garde sa carte. Pense à fermer l’évaluation à la fin.`})) return;
+    await gesteEvalCalcul("evalcalcul.lancer", {evaluation_id: e.id, etat_vu: e.etat}, "Évaluation lancée : les élèves voient « Je commence » sur leur carte (20 secondes au plus, ou en rechargeant la page).");
+  }
+  async function fermerEvalCalcul() {
+    const e = evalCalculEnCours();
+    if (!e) return;
+    const officielle = e.etat === "officielle";
+    if (!await demander(officielle ? "Fermer l’évaluation maintenant ?" : "Fermer l’entraînement, sans évaluation ?", null, {oui: "Fermer", danger: true,
+      detail: officielle ? "Les élèves qui n’ont pas fini s’arrêtent là. Les scores et les erreurs restent ici. Défi calcul redevient comme d’habitude pour la classe."
+        : "Les élèves ne voient plus l’encadré « Évaluation ». Leurs scores d’entraînement restent ici. Les étoiles gagnées pendant l’entraînement restent gagnées."})) return;
+    await gesteEvalCalcul("evalcalcul.fermer", {evaluation_id: e.id, etat_vu: e.etat}, officielle ? "Évaluation fermée : plus aucune réponse n’entre." : "Entraînement fermé.");
+  }
+  async function rouvrirEvalCalcul(e) {
+    const lancee = Boolean(e.officielle_le);
+    if (!await demander(lancee ? "Rouvrir l’évaluation ?" : "Rouvrir l’entraînement ?", null, {oui: "Rouvrir",
+      detail: lancee ? "Pour un absent, ou une fermeture par erreur : ceux qui n’ont pas fait l’évaluation peuvent la faire. Les élèves ont leur corrigé environ deux minutes après la fermeture : passé ce délai, un élève qui avait commencé sans finir ne reprend pas, fais-le repasser."
+        : "Les élèves retrouvent l’encadré « Évaluation », avec la même liste."})) return;
+    await gesteEvalCalcul("evalcalcul.rouvrir", {evaluation_id: e.id, etat_vu: e.etat}, "Rouverte.");
+  }
+  async function effacerEvalCalcul(e) {
+    if (!await demander(`Effacer « ${e.nom || "Évaluation"} » ?`, null, {oui: "Effacer", danger: true,
+      detail: "Les scores, les erreurs et les listes de cette évaluation sont effacés du serveur. Le fichier téléchargé est le seul endroit où ils restent."})) return;
+    await gesteEvalCalcul("evalcalcul.effacer", {evaluation_id: e.id, etat_vu: e.etat}, "Évaluation effacée : il n’en reste rien sur le serveur.");
+  }
+  async function faireRepasserEvalCalcul(e, eleve, nom) {
+    if (!await demander(`Faire repasser ${nom} ?`, null, {oui: "Faire repasser", danger: true,
+      detail: "Son passage de l’évaluation est effacé : il recommence, avec d’autres nombres. Ses entraînements restent."})) return;
+    await gesteEvalCalcul("evalcalcul.repasser", Object.assign({evaluation_id: e.id, etat_vu: e.etat, eleve_id: eleve.id}, eleve.officielle ? {passage_id: eleve.officielle.id} : {}), `${nom} peut repasser l’évaluation.`);
+  }
+
+  // Le fichier : une ligne par calcul gardé (prénom, passage, étoile, calcul
+  // posé, réponse, attendu, juste, temps), précédées des scores.
+  function champCsvEval(valeur) {
+    let texte = String(valeur === null || valeur === undefined ? "" : valeur);
+    // (Jamais une formule dans un tableur : un texte qui commence par = + - @ est neutralisé.)
+    if (/^[=+\-@\t\r]/.test(texte)) texte = "'" + texte;
+    // (Ni une date, dans AUCUNE case : « 1/6 », « 2-3 » ou « 12.5 » seuls, un tableur en fait le 1er juin.
+    // La barre et le tiret deviennent « ∕ » et « − », qui se lisent pareil ; le point, une virgule.)
+    if (/^\s*\d{1,4}\s*[\/\-.]\s*\d{1,4}(\s*[\/\-.]\s*\d{1,4})?\s*$/.test(texte)) texte = texte.replace(/\//g, "\u2215").replace(/-/g, "\u2212").replace(/\./g, ",");
+    return /[";\n\r]/.test(texte) ? `"${texte.replace(/"/g, '""')}"` : texte;
+  }
+  function fabriquerFichierEvalCalcul(contenu) {
+    const lignes = [["Élève", "Passage", "Score", "Sur", "État", "N°", "Étoile", "Nom de l’étoile", "Calcul", "Réponse", "Attendu", "Juste", "Secondes"]];
+    (contenu.eleves || []).forEach(eleve => {
+      const nom = nomEvalEleve(eleve);
+      let rang = 0;
+      (eleve.passages || []).forEach(p => {
+        if (p.sorte !== "officielle") rang += 1;
+        const passage = p.sorte === "officielle" ? "Évaluation" : `Entraînement ${rang}`;
+        const etat = p.etat === "fini" ? "fini" : p.etat === "en-cours" ? "en cours" : "arrêté";
+        lignes.push([nom, passage, p.justes, p.total, etat, "", "", "", "", "", "", "", ""]);
+        (p.reponses || []).forEach(x => {
+          const [module, niveau] = String(x.cle).split("-");
+          lignes.push([nom, passage, "", "", "", x.numero, x.cle, majusculeEval(nomCompetenceCalcul(module, Number(niveau)) || ""), x.texte, x.reponse, x.attendu, x.juste ? "oui" : "non",
+            String(Math.round((Number(x.dixiemes) || 0)) / 10).replace(".", ",")]);
+        });
+      });
+      if (!(eleve.passages || []).length) lignes.push([nom, "aucun passage", "", "", "", "", "", "", "", "", "", "", ""]);
+    });
+    return "\ufeff" + lignes.map(ligne => ligne.map(champCsvEval).join(";")).join("\r\n") + "\r\n";
+  }
+  async function telechargerEvalCalcul(id) {
+    messager("message-dc-eval", "", "");
+    // (Deuxième relecture Codex : un fichier nominatif demandé juste avant
+    // une déconnexion ou un changement de classe n'est pas téléchargé.)
+    const classeId = classe.id;
+    const ailleurs = () => !classe || classe.id !== classeId || !evalCalculPermis();
+    try {
+      const donnees = await api("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id});
+      if (ailleurs()) return;
+      const propre = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+      const nom = `evaluation-calcul-${propre(donnees.classe && donnees.classe.libelle) || "classe"}${/^\d{4}-\d{2}-\d{2}$/.test(donnees.jour || "") ? "-" + donnees.jour : ""}${propre(donnees.contenu.nom) ? "-" + propre(donnees.contenu.nom).slice(0, 40) : ""}.csv`;
+      telechargerTexte(nom, fabriquerFichierEvalCalcul(donnees.contenu));
+      messager("message-dc-eval", "Fichier téléchargé : les scores, et le détail calcul par calcul tant qu’il est gardé (l’évaluation, et les dix derniers entraînements de chacun).", "ok");
+    } catch (erreur) { if (!ailleurs()) surErreur(erreur, "message-dc-eval"); }
+  }
+
+  // « Ouvrir l'évaluation », au bas de l'aperçu : la liste qu'on voit dans
+  // le tableau est celle qui est ouverte (même graine). Rend le bloc, ou null.
+  function blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune) {
+    if (!evalCalculPermis() || !evalCalculDeLaClasse() || evalCalculEnCours()) return null;
+    const bloc = el("div", "dcv-ouvrir");
+    bloc.append(el("h3", "dce-titre", "Ouvrir"));
+    const avecListe = commune ? (listeCommune.length ? lignes.length : 0) : lignes.filter(l => l.a.liste.length).length;
+    const ligne = el("div", "dce-ligne");
+    const nom = document.createElement("input");
+    nom.type = "text";
+    nom.id = "dcv-nom";
+    nom.maxLength = 40;
+    nom.placeholder = "Évaluation";
+    nom.value = etat.nom || "";
+    nom.setAttribute("aria-label", "Nom de l’évaluation");
+    nom.addEventListener("input", () => { etat.nom = nom.value; });
+    const minutes = choixEval(MINUTES_EVAL, etat.minutes, motMinutesEval, v => { etat.minutes = v; }, "Temps le jour de l’évaluation");
+    minutes.id = "dcv-minutes";
+    ligne.append(document.createTextNode("Son nom :"), nom, document.createTextNode("· le jour de l’évaluation :"), minutes);
+    bloc.append(ligne);
+    const corpsDe = entrainement => {
+      const reglage = {sorte: commune ? "niveau" : etat.sorte, de: etat.de, a: etat.a, taille: etat.taille, calculs: etat.calculs, liste: commune ? "commune" : "chacun", minutes: etat.minutes};
+      const corps = {reglage, entrainement, nom: etat.nom || ""};
+      if (commune) corps.commune = listeCommune.map(x => x.cle);
+      else {
+        corps.listes = {};
+        lignes.forEach(l => { if (l.a.liste.length) corps.listes[l.eleve.id] = l.a.liste.map(x => x.cle); });
+      }
+      return corps;
+    };
+    const ouvrir = async entrainement => {
+      if (!avecListe) return;
+      const sans = lignes.length - avecListe;
+      if (!await demander(entrainement ? `Ouvrir l’entraînement pour la ${classe.libelle} ?` : `Lancer l’évaluation pour la ${classe.libelle} tout de suite, sans entraînement ?`, null, {
+        oui: entrainement ? "Ouvrir l’entraînement" : "Lancer l’évaluation",
+        detail: (entrainement
+          ? "Les élèves voient tout de suite l’encadré « Évaluation » dans Défi calcul : ce qui peut tomber, et un entraînement autant de fois qu’ils veulent. Tu lances l’évaluation quand tu veux, d’ici. "
+          : `Chaque élève a un seul passage${etat.minutes ? ` de ${etat.minutes} minutes` : ", sans limite de temps"}, sans aide. Un élève ne voit que son évaluation pendant son passage. `)
+          + "Les listes sont figées maintenant." + (sans ? ` ${pluriel(sans, "élève")} sans étoile ${sans > 1 ? "n’auront" : "n’aura"} pas de liste.` : "")})) return;
+      const fait = await gesteEvalCalcul("evalcalcul.ouvrir", corpsDe(entrainement), entrainement ? "Entraînement ouvert." : "Évaluation lancée.");
+      // (Ouverte : la prochaine évaluation tirera une autre liste.)
+      if (fait) { etat.graine = graineEvalApercu(); etat.nom = ""; }
+    };
+    const gestes = el("div", "dcv-gestes");
+    const b1 = el("button", "", "Ouvrir l’entraînement");
+    b1.type = "button";
+    b1.id = "dcv-ouvrir-entrainement";
+    b1.disabled = !avecListe;
+    b1.addEventListener("click", () => ouvrir(true));
+    const b2 = el("button", "secondaire", "Lancer l’évaluation tout de suite, sans entraînement");
+    b2.type = "button";
+    b2.id = "dcv-ouvrir-officielle";
+    b2.disabled = !avecListe;
+    b2.addEventListener("click", () => ouvrir(false));
+    gestes.append(b1, b2);
+    bloc.append(gestes, el("p", "dce-pied", avecListe
+      ? "Aucune date à donner : l’entraînement reste ouvert jusqu’à ce que tu lances l’évaluation, d’ici, le jour que tu veux. Les listes sont figées à l’ouverture."
+      : "Rien à ouvrir : avec ces choix, aucun élève n’a d’étoile dans sa liste."));
+    return bloc;
+  }
+  const graineEvalApercu = () => 1 + Math.floor(Math.random() * 2147483646);
+
 
   // Lot S4b : la bulle d'une case de compétence, au-dessus de sa ligne
   // (position absolue : rien ne bouge). Touchée, la case reste marquée

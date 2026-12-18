@@ -145,7 +145,9 @@ function phpPresent() {
         cache: carte.hidden,
         ouverte: carte.open,
         corps: net(document.getElementById("dc-eval-corps").textContent),
-        sorte: (carte.querySelector('.dc-paliers-choix button[aria-pressed="true"]') || {dataset: {}}).dataset.sorte || "",
+        sorte: (carte.querySelector('.dc-paliers-choix button[data-sorte][aria-pressed="true"]') || {dataset: {}}).dataset.sorte || "",
+        liste: (carte.querySelector('.dc-paliers-choix button[data-liste][aria-pressed="true"]') || {dataset: {}}).dataset.liste || "",
+        graine: Number(document.getElementById("dc-eval-corps").dataset.graine) || 0,
         de: carte.querySelector("#dce-de") ? {v: carte.querySelector("#dce-de").value, eteint: carte.querySelector("#dce-de").disabled} : null,
         a: carte.querySelector("#dce-a") ? {v: carte.querySelector("#dce-a").value, eteint: carte.querySelector("#dce-a").disabled} : null,
         niveau: net((carte.querySelector(".dce-ligne .sous") || {}).textContent),
@@ -167,8 +169,11 @@ function phpPresent() {
     });
     const choisir = async (id, valeur) => { await page.selectOption(`#${id}`, String(valeur)); await page.waitForTimeout(250 * attente); };
     const sorte = async nom => { await page.click(`#dc-eval .dc-paliers-choix button[data-sorte="${nom}"]`); await page.waitForTimeout(250 * attente); };
-    // Ce que la règle donne, recalculé ici (les mêmes graines que la page : « apercu » et le numéro de l'élève).
-    const attendu = (e, reglage) => EVAL.apercuEleve(ETOILES, CLASSE[e.nom].gagnees, reglage, EVAL.graineEleve("apercu", e.id));
+    // Ce que la règle donne, recalculé ici (les mêmes graines que la page : le tirage du moment, que la carte
+    // donne, et le numéro de l'élève ; avec « Même liste pour toute la classe », le tirage seul).
+    let graine = 0;
+    let commune = false;
+    const attendu = (e, reglage) => EVAL.apercuEleve(ETOILES, CLASSE[e.nom].gagnees, reglage, commune ? graine : EVAL.graineEleve(graine, e.id));
     const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
     const comparer = (c, reglageDe, quoi) => {
       assert.deepEqual(c.eleves.map(e => e.nom), ["Inès", "Kévin", "Léa", "Noah", "Paul", "Zoé"].filter(n => c.eleves.some(e => e.nom === n)), `${format}, ${quoi} : les six élèves`);
@@ -212,6 +217,33 @@ function phpPresent() {
     await page.click("#dc-eval > summary");
     await page.waitForFunction(() => document.querySelectorAll("#dc-eval .dce-eleve").length >= 6, null, {timeout: 30000});
     c = await lire();
+    // Lot 3 (18/12) : « Même liste pour toute la classe » au départ — tirée dans le niveau, la même pour les six ;
+    // « Tirer une autre liste » en tire une autre ; puis « Liste de chacun », l'aperçu du lot 1.
+    graine = c.graine;
+    commune = true;
+    assert.ok(graine > 0, `${format} : la carte donne son tirage`);
+    assert.equal(c.liste, "commune", `${format} : « Même liste pour toute la classe » au départ`);
+    assert.equal(c.sorte, "", `${format} : liste commune, pas de « Dans quoi on tire »`);
+    const niveauClasse = {sorte: "niveau", de: 1, a: Number(c.a.v), taille: 40, calculs: 30};
+    comparer(c, () => niveauClasse, "la même liste pour tous");
+    c.eleves.forEach(e => assert.equal(e.propre, null, `${format} : liste commune, pas de niveau par élève`));
+    const listesCommunes = c.eleves.map(e => attendu(e, niveauClasse).liste.map(x => x.cle).join(" "));
+    assert.equal(new Set(listesCommunes).size, 1, `${format} : les six ont la même liste`);
+    await page.click("#dce-autre-liste");
+    await page.waitForTimeout(250 * attente);
+    c = await lire();
+    assert.notEqual(c.graine, graine, `${format} : « Tirer une autre liste » change le tirage`);
+    graine = c.graine;
+    comparer(c, () => niveauClasse, "une autre liste commune");
+    assert.notEqual(c.eleves.map(e => attendu(e, niveauClasse).liste.map(x => x.cle).join(" "))[0], listesCommunes[0], `${format} : et la liste`);
+    await sansDebord("la même liste pour tous");
+    await capture("0b-meme-liste");
+    await page.click('#dc-eval .dc-paliers-choix button[data-liste="chacun"]');
+    await page.waitForTimeout(250 * attente);
+    commune = false;
+    c = await lire();
+    assert.equal(c.graine, graine, `${format} : changer de façon ne retire pas`);
+    assert.equal(c.liste, "chacun");
     assert.equal(c.sorte, "niveauPlus", `${format} : « Le niveau + ses étoiles en plus » au départ`);
     assert.equal(c.de.v, "1");
     const palierClasse = Number(c.a.v);

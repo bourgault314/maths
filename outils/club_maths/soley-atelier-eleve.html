@@ -163,6 +163,30 @@ body.el-partage #elbandeau{display:flex;}
   background:#120e2c; color:#d8e6ff; font:500 12px/1.3 ui-monospace,Menlo,Consolas,monospace; box-sizing:border-box;}
 #elliendit .ligne{display:block; padding:8px 10px; border-radius:10px; margin:0 0 6px; font:600 14px/1.4 var(--el-police);}
 #elliendit .ok{background:#123d2c; color:#b8f5d6;} #elliendit .info{background:#1f2b52; color:#d8e6ff;} #elliendit .elerr{background:#4a1f22; color:#ffd7d1;}
+#elanonyme{margin-top:8px;}
+#elanonyme[aria-pressed="true"]{background:var(--el-or); color:#1b1440; border-color:var(--el-or);}
+#elpseudo:disabled{opacity:.45;}
+.eltitrechoix{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
+.eltitrechoix select{min-height:48px; padding:6px 8px; border-radius:12px; border:2px solid var(--el-bord);
+  background:#171136; color:var(--el-encre); font:600 16px/1.2 var(--el-police); width:100%;}
+#eldessins{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:10px;}
+#eldessins button{aspect-ratio:1; min-height:44px; border-radius:12px; border:2px solid var(--el-bord); background:#171136; padding:4px; cursor:pointer;}
+#eldessins button[aria-pressed="true"]{border-color:var(--el-or); background:#3a2f12;}
+#eldessins svg, .elapercuico svg, .elmesico svg{display:block; width:100%; height:100%;}
+/* le dessin du titre devant le nom d'un niveau reçu (contre-avis Codex, G5) */
+.elpnameico{display:inline-block; width:1.3em; height:1.3em; vertical-align:-.25em; margin-right:6px;}
+.elpnameico svg{display:block; width:100%; height:100%;}
+/* 320 px : six dessins de 44 px ne tiennent pas, quatre par ligne ; les deux
+   listes du titre l'une sous l'autre (contre-avis Codex, G7) */
+@media (max-width:359px){
+  #eldessins{grid-template-columns:repeat(4,1fr);}
+  .eltitrechoix{grid-template-columns:1fr;}
+}
+#elapercu{display:flex; gap:10px; align-items:center; margin:12px 0 0; color:var(--el-encre); font:700 17px/1.3 var(--el-police);}
+#elapercu:empty{display:none;}
+#elapercu small{display:block; color:var(--el-doux); font:600 13px/1.3 var(--el-police);}
+.elapercuico{width:52px; height:52px; flex:none;}
+.elmesico{width:36px; height:36px; flex:none;}
 #elqr svg{display:block; width:min(100%, 300px); height:auto; margin:8px auto 0; border-radius:8px;}
 #elmes{list-style:none; margin:0; padding:0;}
 #elmes li{display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid #ffffff14;}
@@ -280,10 +304,16 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
     <p class="eltitre">Ton avis, ta signature</p>
     <p class="elaide">Et toi, tu le trouves comment ?</p>
     <div id="elestim"></div>
-    <label class="elchamp"><span>Ton prénom ou ton pseudo (pas de nom de famille)</span>
+    <label class="elchamp"><span>Ton prénom (pas de nom de famille)</span>
       <input id="elpseudo" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Léa"></label>
-    <label class="elchamp"><span>Le titre de ton niveau</span>
-      <input id="eltitre" type="text" autocomplete="off" maxlength="30" placeholder="Le grand saut"></label>
+    <button type="button" class="elbtn mini" id="elanonyme" aria-pressed="false">Rester anonyme</button>
+    <p class="elaide" style="margin-top:14px">Le titre de ton niveau : un lieu, comment il est, et un dessin.</p>
+    <div class="eltitrechoix">
+      <select id="elnom" aria-label="Un lieu"></select>
+      <select id="eladj" aria-label="Comment est ce lieu"></select>
+    </div>
+    <div id="eldessins"></div>
+    <p id="elapercu"></p>
     <p id="elmanque"></p>
     <button type="button" class="elbtn primaire elgrand" id="elcreer">Créer le lien</button>
   </div>
