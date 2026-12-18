@@ -23,6 +23,7 @@ require_once __DIR__ . '/../lib/applis.php';
 require_once __DIR__ . '/../lib/records.php';
 require_once __DIR__ . '/../lib/direct.php';
 require_once __DIR__ . '/../lib/evaluation.php';
+require_once __DIR__ . '/../lib/evaluation_calcul.php';
 
 const MAX_ELEVES_PAR_LOT = 60;
 // L'ordre de cette liste est celui des activités dans la liste d'une classe
@@ -127,6 +128,20 @@ const DROIT_PAR_ACTION = [
     // comme le reste de l'évaluation (c'est un dépannage en classe, pas une
     // suppression de données de la classe).
     'evaluation.repasser' => 'ecriture',
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) :
+    // mêmes droits que l'évaluation des tables — propriétaire et collègues en
+    // écriture ouvrent, lancent, ferment, font repasser et lisent les scores
+    // (des prénoms à côté de réponses). Effacer une évaluation et ses scores :
+    // le propriétaire seulement, comme tout ce qui efface.
+    'evalcalcul.etat' => 'ecriture',
+    'evalcalcul.ouvrir' => 'ecriture',
+    'evalcalcul.lancer' => 'ecriture',
+    'evalcalcul.fermer' => 'ecriture',
+    'evalcalcul.rouvrir' => 'ecriture',
+    'evalcalcul.liste' => 'ecriture',
+    'evalcalcul.repasser' => 'ecriture',
+    'evalcalcul.contenu' => 'ecriture',
+    'evalcalcul.effacer' => 'proprietaire',
 ];
 
 // Les actions réservées au compte administrateur (gestion des comptes prof).
@@ -138,7 +153,7 @@ const DROIT_PAR_ACTION = [
 // demie) et l'état d'une évaluation ouverte (toutes les trois secondes). Elles
 // lisent la session sans repousser ses trente minutes d'inactivité
 // (lib/auth.php, prof_de_session). Tout autre appel est un geste.
-const ACTIONS_AUTOMATIQUES = ['direct.etat', 'evaluation.etat'];
+const ACTIONS_AUTOMATIQUES = ['direct.etat', 'evaluation.etat', 'evalcalcul.etat'];
 
 const ACTIONS_ADMIN = [
     'profs.liste', 'profs.ajouter', 'profs.supprimer',
@@ -1443,6 +1458,9 @@ try {
                 oublier_billets_de_l_eleve($pdo, (int)$eleve['id']);
                 // Ses réponses à la séance en direct du moment, s'il y en a une.
                 oublier_reponses_direct_de_l_eleve($pdo, (int)$eleve['id']);
+                // Sa liste, ses passages et ses réponses des évaluations de
+                // Défi calcul (18/12/2026) — APRÈS l'élève, comme les cours.
+                oublier_evaluations_calcul_de_l_eleve($pdo, (int)$eleve['id']);
                 $pdo->commit();
             } catch (Throwable $e) {
                 $pdo->rollBack();
@@ -2041,6 +2059,149 @@ try {
                 journaliser($pdo, $profId, 'evaluation.terminer', 'classe', (int)$classe['id']);
             }
             repondre(['ok' => true]);
+
+        // ------------------------------------- évaluation personnalisée de Défi calcul
+        //
+        // Lot 2 (18/12/2026) — lib/evaluation_calcul.php. Le professeur ouvre
+        // quand il veut (aucune date, aucun code de salle), lance l'officielle
+        // d'un geste, ferme, rouvre. La liste d'étoiles de chaque élève est
+        // calculée par la page (la règle de l'aperçu, lot 1) et
+        // FIGÉE ici à l'ouverture. « evalcalcul.etat » est interrogée en
+        // boucle par Ma classe : elle ne journalise rien.
+
+        case 'evalcalcul.etat':
+        case 'evalcalcul.ouvrir':
+        case 'evalcalcul.lancer':
+        case 'evalcalcul.fermer':
+        case 'evalcalcul.rouvrir':
+        case 'evalcalcul.liste':
+        case 'evalcalcul.repasser':
+        case 'evalcalcul.contenu':
+        case 'evalcalcul.effacer':
+            $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
+            $classeId = (int)$classe['id'];
+            if (!evaluations_calcul_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            // Ce que toutes ces actions rendent : l'évaluation à montrer
+            // (celle en cours, sinon la dernière fermée) et la liste des
+            // évaluations de la classe.
+            $rendre = function (array $enPlus = []) use ($pdo, $classe, $classeId): never {
+                $evaluation = evaluation_calcul_a_montrer($pdo, $classeId);
+                repondre(['ok' => true,
+                    'classe' => ['id' => $classeId, 'libelle' => $classe['libelle']],
+                    'evaluation' => $evaluation === null ? null : etat_evaluation_calcul_pour_la_classe($pdo, $evaluation),
+                    'evaluations' => evaluations_calcul_de_la_classe($pdo, $classeId),
+                    'rythme' => RYTHME_EVALUATION_CALCUL_CLASSE] + $enPlus);
+            };
+            // Une liste d'étoiles par élève, reçue en objet {identifiant: [étoiles]} :
+            // seulement des élèves de CETTE classe, seulement des listes bien formées.
+            $listesRecues = function (mixed $brut) use ($pdo, $classeId): array {
+                if ($brut === null) return [];
+                if (!is_array($brut)) erreur("Listes illisibles.", 400);
+                $eleves = eleves_de_la_classe_evaluation_calcul($pdo, $classeId);
+                $listes = [];
+                foreach ($brut as $id => $liste) {
+                    if (!is_int($id) && !(is_string($id) && ctype_digit($id))) erreur("Listes illisibles.", 400);
+                    if (!isset($eleves[(int)$id])) erreur("Élève inconnu.", 404);
+                    $propre = liste_evaluation_calcul($liste);
+                    if ($propre === null) erreur("Liste d'étoiles invalide.", 400);
+                    $listes[(int)$id] = $propre;
+                }
+                return $listes;
+            };
+            if ($action === 'evalcalcul.etat') $rendre();
+
+            if ($action === 'evalcalcul.ouvrir') {
+                $reglage = reglage_evaluation_calcul($corps['reglage'] ?? null);
+                if ($reglage === null) erreur("Réglage de l'évaluation invalide.", 400);
+                if (array_key_exists('entrainement', $corps) && !is_bool($corps['entrainement'])) erreur("Réglage de l'évaluation invalide.", 400);
+                $entrainement = $corps['entrainement'] ?? true;
+                $commune = null;
+                if ($reglage['liste'] === 'commune') {
+                    $commune = liste_evaluation_calcul($corps['commune'] ?? null);
+                    if ($commune === null) erreur("Liste d'étoiles invalide.", 400);
+                } elseif (($corps['commune'] ?? null) !== null) {
+                    erreur("Réglage de l'évaluation invalide.", 400);
+                }
+                $listes = $listesRecues($corps['listes'] ?? null);
+                if ($commune === null && $listes === []) erreur("Aucun élève n'a de liste : l'évaluation serait vide.", 400);
+                $evaluation = ouvrir_evaluation_calcul($pdo, $classeId, $profId, nom_evaluation_calcul($corps['nom'] ?? ''),
+                    $reglage, $entrainement, $commune, $listes);
+                if ($evaluation === 'deja') erreur("Une évaluation est déjà en cours pour cette classe : ferme-la d'abord.", 409);
+                if ($evaluation === 'trop') {
+                    erreur("Cette classe a déjà " . MAX_EVALUATIONS_CALCUL_PAR_CLASSE . " évaluations gardées : efface-en une.", 409);
+                }
+                journaliser($pdo, $profId, 'evalcalcul.ouvrir', 'classe', $classeId);
+                $rendre();
+            }
+
+            // Les autres gestes portent sur UNE évaluation de la classe : celle
+            // en cours, ou celle que la page nomme (rouvrir, contenu, effacer).
+            $evaluation = array_key_exists('evaluation_id', $corps)
+                ? evaluation_calcul_de_la_classe($pdo, $classeId, identifiant_recu($corps['evaluation_id']))
+                : evaluation_calcul_en_cours($pdo, $classeId);
+            if ($evaluation === null) {
+                erreur(array_key_exists('evaluation_id', $corps) ? "Évaluation inconnue." : "Il n'y a pas d'évaluation en cours pour cette classe.",
+                    array_key_exists('evaluation_id', $corps) ? 404 : 409);
+            }
+            switch ($action) {
+                case 'evalcalcul.lancer':
+                    if ($evaluation['etat'] === 'fermee') erreur("Cette évaluation est fermée.", 409);
+                    if (lancer_evaluation_calcul($pdo, $evaluation)) journaliser($pdo, $profId, 'evalcalcul.lancer', 'classe', $classeId);
+                    $rendre();
+                case 'evalcalcul.fermer':
+                    if (fermer_evaluation_calcul($pdo, $evaluation)) journaliser($pdo, $profId, 'evalcalcul.fermer', 'classe', $classeId);
+                    $rendre();
+                case 'evalcalcul.rouvrir':
+                    if ($evaluation['etat'] !== 'fermee') $rendre();
+                    $rouverte = rouvrir_evaluation_calcul($pdo, $evaluation);
+                    if ($rouverte === 'deja') erreur("Une autre évaluation est en cours pour cette classe : ferme-la d'abord.", 409);
+                    if ($rouverte === true) journaliser($pdo, $profId, 'evalcalcul.rouvrir', 'classe', $classeId);
+                    $rendre();
+                case 'evalcalcul.liste':
+                    // La liste d'UN élève (arrivé après l'ouverture, ou à qui
+                    // l'on donne autre chose) ; « liste » null : la commune.
+                    if ($evaluation['etat'] === 'fermee') erreur("Cette évaluation est fermée.", 409);
+                    $eleveId = eleve_de_la_classe($pdo, $classeId, is_int($corps['eleve_id'] ?? null) ? $corps['eleve_id'] : 0);
+                    if ($eleveId === null) erreur("Élève inconnu.", 404);
+                    $liste = ($corps['liste'] ?? null) === null ? null : liste_evaluation_calcul($corps['liste']);
+                    if (($corps['liste'] ?? null) !== null && $liste === null) erreur("Liste d'étoiles invalide.", 400);
+                    if (!donner_liste_evaluation_calcul($pdo, $evaluation, $eleveId, $liste)) {
+                        erreur("Cette évaluation n'a pas de liste commune : donne une liste à cet élève.", 409);
+                    }
+                    journaliser($pdo, $profId, 'evalcalcul.liste', 'eleve', $eleveId);
+                    $rendre();
+                case 'evalcalcul.repasser':
+                    if ($evaluation['etat'] !== 'officielle') erreur("On ne fait repasser que pendant l'évaluation.", 409);
+                    $eleveId = eleve_de_la_classe($pdo, $classeId, is_int($corps['eleve_id'] ?? null) ? $corps['eleve_id'] : 0);
+                    if ($eleveId === null) erreur("Élève inconnu.", 404);
+                    $efface = faire_repasser_evaluation_calcul($pdo, $evaluation, $eleveId);
+                    if ($efface) journaliser($pdo, $profId, 'evalcalcul.repasser', 'eleve', $eleveId);
+                    $rendre(['efface' => $efface]);
+                case 'evalcalcul.contenu':
+                    // Les scores et le détail, élève par élève : journalisé.
+                    journaliser($pdo, $profId, 'evalcalcul.contenu', 'classe', $classeId);
+                    repondre(['ok' => true,
+                        'classe' => ['id' => $classeId, 'libelle' => $classe['libelle']],
+                        'jour' => jour_local(),
+                        'contenu' => contenu_evaluation_calcul($pdo, $evaluation)]);
+                case 'evalcalcul.effacer':
+                    if ($evaluation['etat'] !== 'fermee') erreur("Ferme l'évaluation avant de l'effacer.", 409);
+                    avec_reprise($pdo, function () use ($pdo, $evaluation): void {
+                        transaction_ouvrir($pdo);
+                        try {
+                            effacer_evaluation_calcul($pdo, $evaluation['id']);
+                            transaction_valider($pdo);
+                        } catch (Throwable $e) {
+                            transaction_annuler($pdo);
+                            throw $e;
+                        }
+                    });
+                    journaliser($pdo, $profId, 'evalcalcul.effacer', 'classe', $classeId);
+                    $rendre();
+            }
+            erreur("Action inconnue.", 400);
 
         default:
             erreur("Action inconnue.", 400);

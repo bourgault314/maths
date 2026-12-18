@@ -105,6 +105,8 @@ $orphelins = $etape('records sans élève', fn() => purger_records_orphelins($pd
 if ($orphelins) echo "  records : $orphelins record(s) sans élève effacé(s).\n";
 $coursOrphelins = $etape('ouvertures de fiches sans élève', fn() => purger_cours_orphelins($pdo));
 if ($coursOrphelins) echo "  cours : $coursOrphelins ouverture(s) de fiche sans élève effacée(s).\n";
+$evaluationsOrphelines = $etape('évaluations de Défi calcul sans élève ou sans classe', fn() => purger_evaluations_calcul_orphelines($pdo));
+if ($evaluationsOrphelines) echo "  évaluations de Défi calcul : $evaluationsOrphelines ligne(s) sans élève ou sans classe effacée(s).\n";
 
 // ------------------------------------- 2. la suppression de fin d'année
 echo "  année scolaire en cours : " . annee_scolaire_courante() . "\n";

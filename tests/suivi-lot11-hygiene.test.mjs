@@ -108,6 +108,18 @@ test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
     "evaluation.terminer": "ecriture",
     // Lot E2 (15/10/2026) : « Faire repasser » un élève de l'évaluation ouverte.
     "evaluation.repasser": "ecriture",
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : mêmes
+    // droits que l'évaluation des tables ; effacer une évaluation et ses
+    // scores reste au propriétaire.
+    "evalcalcul.etat": "ecriture",
+    "evalcalcul.ouvrir": "ecriture",
+    "evalcalcul.lancer": "ecriture",
+    "evalcalcul.fermer": "ecriture",
+    "evalcalcul.rouvrir": "ecriture",
+    "evalcalcul.liste": "ecriture",
+    "evalcalcul.repasser": "ecriture",
+    "evalcalcul.contenu": "ecriture",
+    "evalcalcul.effacer": "proprietaire",
   });
 });
 

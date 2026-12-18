@@ -163,3 +163,57 @@ CREATE TABLE IF NOT EXISTS directs_reponses (
   UNIQUE KEY directs_reponses_eleve (direct_id, numero, eleve_id),
   KEY directs_reponses_par_eleve (eleve_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS evaluations_calcul (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  classe_id INTEGER NOT NULL,
+  prof_id INTEGER NOT NULL,
+  etat VARCHAR(14) NOT NULL DEFAULT 'entrainement',
+  revision INTEGER NOT NULL DEFAULT 1,
+  nom VARCHAR(40) NOT NULL DEFAULT '',
+  reglage VARCHAR(400) NOT NULL DEFAULT '{}',
+  commune TEXT NULL,
+  graine INTEGER NOT NULL,
+  graine_officielle INTEGER NULL,
+  ouvert_le INTEGER NOT NULL,
+  officielle_le INTEGER NULL,
+  fermee_le INTEGER NULL,
+  KEY evaluations_calcul_classe (classe_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS evaluations_calcul_eleves (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  evaluation_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  liste TEXT NOT NULL,
+  UNIQUE KEY evaluations_calcul_eleves_un (evaluation_id, eleve_id),
+  KEY evaluations_calcul_eleves_eleve (eleve_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS evaluations_calcul_passages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  evaluation_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  rang INTEGER NOT NULL,
+  graine INTEGER NOT NULL,
+  debut INTEGER NOT NULL,
+  fin INTEGER NULL,
+  repondues INTEGER NOT NULL DEFAULT 0,
+  justes INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL,
+  UNIQUE KEY evaluations_calcul_passages_rang (evaluation_id, eleve_id, rang),
+  KEY evaluations_calcul_passages_eleve (eleve_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS evaluations_calcul_reponses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  passage_id INTEGER NOT NULL,
+  numero INTEGER NOT NULL,
+  cle VARCHAR(12) NOT NULL,
+  texte VARCHAR(200) NOT NULL,
+  reponse VARCHAR(60) NOT NULL DEFAULT '',
+  attendu VARCHAR(60) NOT NULL DEFAULT '',
+  juste INTEGER NOT NULL DEFAULT 0,
+  dixiemes INTEGER NOT NULL DEFAULT 0,
+  UNIQUE KEY evaluations_calcul_reponses_numero (passage_id, numero)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

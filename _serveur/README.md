@@ -299,7 +299,9 @@ d'une page), l'appli tire la série avec `genererEvaluationDeClasse` du noyau de
 Défi tables, et « Ma classe » refait exactement le même tirage avec
 `prof/defi_tables_core.js` (copie octet pour octet, vérifiée par un test) pour
 corriger **dans le navigateur du professeur**. Aucune note n'entre jamais en
-base. Le fichier (CSV : note sur 20 au demi-point, score, temps total, heure de
+base (pour ces évaluations des tables ; l'évaluation personnalisée de Défi
+calcul, elle, garde scores et erreurs : voir `lib/evaluation_calcul.php` et
+EXPLOITATION.md). Le fichier (CSV : note sur 20 au demi-point, score, temps total, heure de
 début, détail des ratés) est fabriqué dans la page, le serveur n'en garde rien.
 
 **Ce que le serveur tient** : une graine par élève, une fois ; une réponse par

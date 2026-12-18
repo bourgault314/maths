@@ -269,6 +269,66 @@ function schema(string $pilote): array
   reponse VARCHAR(40) NOT NULL"
         . ($mysql ? ",\n  UNIQUE KEY directs_reponses_eleve (direct_id, numero, eleve_id),\n  KEY directs_reponses_par_eleve (eleve_id)" : "")
         . "\n)$fin",
+        // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) —
+        // lib/evaluation_calcul.php. Quatre tables DURABLES (décision de
+        // Gwenaël du 18/12/2026 : les scores et les erreurs sont gardés,
+        // entraînements compris) : l'évaluation d'une classe (son état, son
+        // réglage, la liste commune d'étoiles, ses graines), la liste figée
+        // d'un élève, un passage (rang 0 : l'officielle ; 1 et plus : les
+        // entraînements) et, par calcul, l'étoile, le calcul posé, ce que
+        // l'élève a tapé, ce qui était attendu, juste ou non. Tout part avec
+        // l'évaluation, l'élève ou la classe.
+        "CREATE TABLE IF NOT EXISTS evaluations_calcul (
+  id $id,
+  classe_id INTEGER NOT NULL,
+  prof_id INTEGER NOT NULL,
+  etat VARCHAR(14) NOT NULL DEFAULT 'entrainement',
+  revision INTEGER NOT NULL DEFAULT 1,
+  nom VARCHAR(40) NOT NULL DEFAULT '',
+  reglage VARCHAR(400) NOT NULL DEFAULT '{}',
+  commune TEXT NULL,
+  graine INTEGER NOT NULL,
+  graine_officielle INTEGER NULL,
+  ouvert_le INTEGER NOT NULL,
+  officielle_le INTEGER NULL,
+  fermee_le INTEGER NULL"
+        . ($mysql ? ",\n  KEY evaluations_calcul_classe (classe_id)" : "")
+        . "\n)$fin",
+
+        "CREATE TABLE IF NOT EXISTS evaluations_calcul_eleves (
+  id $id,
+  evaluation_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  liste TEXT NOT NULL"
+        . ($mysql ? ",\n  UNIQUE KEY evaluations_calcul_eleves_un (evaluation_id, eleve_id),\n  KEY evaluations_calcul_eleves_eleve (eleve_id)" : "")
+        . "\n)$fin",
+
+        "CREATE TABLE IF NOT EXISTS evaluations_calcul_passages (
+  id $id,
+  evaluation_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  rang INTEGER NOT NULL,
+  graine INTEGER NOT NULL,
+  debut INTEGER NOT NULL,
+  fin INTEGER NULL,
+  repondues INTEGER NOT NULL DEFAULT 0,
+  justes INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL"
+        . ($mysql ? ",\n  UNIQUE KEY evaluations_calcul_passages_rang (evaluation_id, eleve_id, rang),\n  KEY evaluations_calcul_passages_eleve (eleve_id)" : "")
+        . "\n)$fin",
+
+        "CREATE TABLE IF NOT EXISTS evaluations_calcul_reponses (
+  id $id,
+  passage_id INTEGER NOT NULL,
+  numero INTEGER NOT NULL,
+  cle VARCHAR(12) NOT NULL,
+  texte VARCHAR(200) NOT NULL,
+  reponse VARCHAR(60) NOT NULL DEFAULT '',
+  attendu VARCHAR(60) NOT NULL DEFAULT '',
+  juste INTEGER NOT NULL DEFAULT 0,
+  dixiemes INTEGER NOT NULL DEFAULT 0"
+        . ($mysql ? ",\n  UNIQUE KEY evaluations_calcul_reponses_numero (passage_id, numero)" : "")
+        . "\n)$fin",
     ];
 
     if ($mysql) return $tables;
@@ -294,6 +354,12 @@ function schema(string $pilote): array
         'CREATE INDEX IF NOT EXISTS directs_reponses_par_eleve ON directs_reponses (eleve_id)',
         'CREATE INDEX IF NOT EXISTS modeles_evaluation_prof ON modeles_evaluation (prof_id)',
         'CREATE UNIQUE INDEX IF NOT EXISTS cours_ouvertures_eleve_fiche ON cours_ouvertures (eleve_id, fiche)',
+        'CREATE INDEX IF NOT EXISTS evaluations_calcul_classe ON evaluations_calcul (classe_id)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS evaluations_calcul_eleves_un ON evaluations_calcul_eleves (evaluation_id, eleve_id)',
+        'CREATE INDEX IF NOT EXISTS evaluations_calcul_eleves_eleve ON evaluations_calcul_eleves (eleve_id)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS evaluations_calcul_passages_rang ON evaluations_calcul_passages (evaluation_id, eleve_id, rang)',
+        'CREATE INDEX IF NOT EXISTS evaluations_calcul_passages_eleve ON evaluations_calcul_passages (eleve_id)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS evaluations_calcul_reponses_numero ON evaluations_calcul_reponses (passage_id, numero)',
     ]);
 }
 
@@ -445,6 +511,8 @@ function migrer_schema(?PDO $pdo = null): array
     // Lot « cours-ouvertures » (10/11/2026) : le jour de la dernière
     // ouverture de chaque fiche du livret, par élève.
     $coursAbsente = !table_existe($pdo, 'cours_ouvertures');
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026).
+    $evaluationsCalculAbsente = !table_existe($pdo, 'evaluations_calcul');
     installer_tables($pdo);
     if ($billetsAbsente) {
         $faits[] = "Table « billets » créée (liens d'entrée à usage unique, lot 3).";
@@ -466,6 +534,9 @@ function migrer_schema(?PDO $pdo = null): array
     }
     if ($coursAbsente) {
         $faits[] = "Table « cours_ouvertures » créée (le jour où chaque élève a ouvert chaque fiche de « Mes cours » pour la dernière fois).";
+    }
+    if ($evaluationsCalculAbsente) {
+        $faits[] = "Tables « evaluations_calcul » créées (l'évaluation personnalisée de Défi calcul : listes, scores et erreurs).";
     }
     // Lot « correctifs de l'audit Codex » (29/10/2026, défaut 5) : l'index
     // par jour de « versions », pour la purge des sept jours de tous les

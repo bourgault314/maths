@@ -274,6 +274,23 @@ if ($autorise) {
             ? "en place (aucune fiche ouverte pour le moment)"
             : "en place ($lignesCours ligne(s) : une par élève et par fiche ouverte, le jour seulement)";
     });
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : ses
+    // quatre tables, ajoutées par migrer.php. Sans elles, rien d'autre ne
+    // tombe en panne : l'évaluation de Défi calcul ne s'ouvre pas.
+    verif($lignes, "Évaluations de Défi calcul", function () {
+        $pdo = bd();
+        foreach (['evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'] as $table) {
+            if (!table_existe($pdo, $table)) {
+                throw new RuntimeException("manque la table « $table » — ouvre migrer.php avec ton mot de passe d'installation.");
+            }
+        }
+        $ouvertes = (int)$pdo->query("SELECT COUNT(*) FROM evaluations_calcul WHERE etat <> 'fermee'")->fetchColumn();
+        $gardees = (int)$pdo->query('SELECT COUNT(*) FROM evaluations_calcul')->fetchColumn();
+        $passages = (int)$pdo->query('SELECT COUNT(*) FROM evaluations_calcul_passages')->fetchColumn();
+        return $gardees === 0
+            ? "en place (aucune évaluation pour le moment)"
+            : "en place ($gardees évaluation(s) gardée(s), dont $ouvertes en cours ; $passages passage(s) avec leur score)";
+    });
     // Lot « Qui voit quoi » (22/10/2026) : ce qu'un professeur ouvre à un
     // élève en plus de sa classe vit dans eleves.ajouts, ajoutée par
     // migrer.php. Sans elle, rien ne tombe en panne (chacun voit ce que voit

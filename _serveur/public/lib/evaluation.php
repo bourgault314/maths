@@ -16,6 +16,9 @@
 // « 56|43 » : ce que l'élève a tapé (vide : rien) et les dixièmes de seconde
 // écoulés. Aucune note n'entre jamais en base (RGPD : Pronote est l'outil des
 // notes), et tout part au plus tard vingt heures après la fermeture.
+// (Cette règle vaut pour les évaluations de DÉFI TABLES, celles de ce
+// fichier. L'évaluation personnalisée de Défi calcul, elle, garde les scores
+// et les erreurs — décision de Gwenaël du 18/12/2026, lib/evaluation_calcul.php.)
 //
 // La plomberie est celle de la séance en direct (lib/direct.php) : une
 // évaluation ouverte est une ligne de « directs » au mode « evaluation » (une
