@@ -167,6 +167,9 @@
   @keyframes mt-jet{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.5),-21px) scale(1)}50%{transform:translate(var(--dx),-27px) scale(1)}70%{transform:translate(calc(var(--dx)*1.5),-17px) scale(.9);opacity:1}100%{transform:translate(calc(var(--dx)*2),12px) scale(.5);opacity:0}}
   .mt-jaillit{animation-name:mt-jaillit;transform-box:fill-box;transform-origin:50% 100%;}
   @keyframes mt-jaillit{0%,100%{transform:scaleY(.72)}50%{transform:scaleY(1.12)}}
+  /* le paille-en-queue bat des ailes : trois coups rapides, puis il plane (cycle ≥ 3 s) */
+  .mt-bat{animation-name:mt-bat;transform-box:fill-box;transform-origin:50% 100%;}
+  @keyframes mt-bat{0%,42%,100%{transform:scaleY(1)}7%,21%,35%{transform:scaleY(-.55)}14%,28%{transform:scaleY(1)}}
   .mt-goutte{opacity:0;animation-name:mt-goutte;animation-timing-function:ease-in;}
   @keyframes mt-goutte{0%{transform:translateY(0);opacity:0}15%{opacity:.9}70%{transform:translateY(16px);opacity:.9}80%,100%{transform:translateY(16px);opacity:0}}
   @keyframes mt-filante{0%{transform:translate(90px,-36px);opacity:0}2%{opacity:1}9%{transform:translate(-90px,36px);opacity:0}100%{transform:translate(-90px,36px);opacity:0}}

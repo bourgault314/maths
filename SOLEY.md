@@ -1892,4 +1892,14 @@ porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils co
   (soley-public), puisque Gwenael a demandé une grotte naturelle. tests-cibles 240/240,
   node 25/25, test_soley.py tout vert ; captures avant/après dans
   `soley-audit/retouches/carte-pei/`.
+- **18/12/2026 — décors de la carte, retours de Gwenael en jouant.** Cascade : elle tombe
+  maintenant dans une niche de BASALTE NOIR en orgues (comme la cascade Niagara de
+  Sainte-Suzanne), la verdure reste au bord. Coulée de la Fournaise refaite (fini la boucle en
+  lasso) : chenal qui s'élargit puis éventail festonné, de plus en plus couvert de croûte noire.
+  Plus AUCUNE croix sur la carte, même dans le ciel : la Croix du Sud devient le Triangle
+  austral (Atria, β, γ). Les pailles-en-queue (pitons et lagon) battent des ailes : trois coups
+  puis plané (`mt-bat`, cycle ≥ 3 s, transform seulement). Marché forain façon Saint-Pierre,
+  d'après les photos : barnums et parasols multicolores, sacs en vacoa, cocotiers, plage de
+  galets noirs et la mer ; dessinés une fois et reposés par `<use>` (le décor ne gagne que
+  ~15 Ko). Captures dans `soley-audit/retouches/carte-decors/`.
 - (à compléter à chaque session)
