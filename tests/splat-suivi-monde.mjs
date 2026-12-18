@@ -32,6 +32,10 @@ export function fauxElement(balise) {
     set href(v) { el.attributs.href = String(v); },
     setAttribute(n, v) { el.attributs[n] = String(v); },
     getAttribute(n) { return n in el.attributs ? el.attributs[n] : null; },
+    // (Solèy, relecture Codex n°3 : les marques `inert` posées puis retirées.)
+    removeAttribute(n) { delete el.attributs[n]; },
+    hasAttribute(n) { return n in el.attributs; },
+    get children() { return el.enfants.filter(n => n && typeof n === "object"); },
     append(...noeuds) { noeuds.forEach(n => { if (n && typeof n === "object") n.parent = el; el.enfants.push(n); }); },
     appendChild(n) { el.append(n); return n; },
     replaceChildren(...noeuds) { el.enfants = []; el.append(...noeuds); },

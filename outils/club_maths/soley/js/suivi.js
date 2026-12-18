@@ -345,6 +345,7 @@
       detache: ["Ton code ne marche plus.", "Demande le nouveau à ton professeur, puis repasse par ton espace."]
     };
     const PERTE = "Attention\u00a0: ton dernier travail n’a pas pu être enregistré sur cet appareil. Garde la page ouverte un instant, il va être réessayé.";
+    const PAS_RANGEE = "Ta réponse n’a pas pu être enregistrée sur cet appareil. Garde la page ouverte, puis réessaie.";
 
     // Ce qui bloque le jeu, ou null : "ferme", "expire", "injoignable", "detache".
     function bloque() {
@@ -391,8 +392,7 @@
         carte.append(soleil, titre, texte, perte, retour);
         carteFerme.append(carte);
         doc.body.appendChild(carteFerme);
-        morceauxCarte = {titre, texte, perte, retour};
-        try { retour.focus({preventScroll: true}); } catch (_) {}
+        morceauxCarte = {titre, texte, perte, retour, aFocaliser: true};
       }
       carteFerme.setAttribute("data-motif", motif);
       if (motif === "ferme") {
@@ -411,10 +411,64 @@
       morceauxCarte.perte.hidden = !perdu;
       morceauxCarte.perte.textContent = perdu ? PERTE : "";
       morceauxCarte.retour.setAttribute("href", adresseEspace());
+      // Relecture Codex n°3 (A15) : le focus va au lien une fois la carte
+      // ENTIÈRE (son adresse posée), et le jeu derrière devient inerte.
+      if (morceauxCarte.aFocaliser) {
+        morceauxCarte.aFocaliser = false;
+        try { morceauxCarte.retour.focus({preventScroll: true}); } catch (_) {}
+      }
       // Rien ne s'ouvre derrière une carte qui bloque (un lien direct attendu).
       apresEntreeAttente = null;
       if (question) { question.racine.remove(); question = null; }
       finAttente();
+    }
+
+    // Relecture Codex n°3 (A15, C1) : derrière une carte qui bloque, TOUT le
+    // jeu est inerte (`inert`, et caché aux lecteurs d'écran) : ni le doigt,
+    // ni le clavier (Tab) n'y atteignent une commande — aria-modal ne suffit
+    // pas. Pendant « Chargement… », les écrans du jeu (la carte des mondes,
+    // la liste des niveaux, le plateau) le sont aussi. Seuls les éléments
+    // marqués ici sont rendus ensuite (un `inert` posé par le jeu reste).
+    const MARQUE_INERTE = "data-suivi-inerte";
+    const ECRANS_DU_JEU = ["wlist", "lvscreen", "play"];
+    let inertes = [];
+    function majInertes() {
+      if (!doc || !doc.body) return;
+      let voulus = [];
+      if (carteFerme) {
+        const enfants = doc.body.children ? Array.prototype.slice.call(doc.body.children) : [];
+        voulus = enfants.filter(n => n && n !== carteFerme && n.id !== ID_GARDE && typeof n.setAttribute === "function");
+      } else if (enAttente() && typeof doc.getElementById === "function") {
+        voulus = ECRANS_DU_JEU.map(id => doc.getElementById(id)).filter(Boolean);
+      }
+      inertes.filter(n => voulus.indexOf(n) < 0).forEach(n => {
+        if (typeof n.removeAttribute === "function") {
+          n.removeAttribute("inert");
+          n.removeAttribute("aria-hidden");
+          n.removeAttribute(MARQUE_INERTE);
+        }
+      });
+      inertes = inertes.filter(n => voulus.indexOf(n) >= 0);
+      voulus.forEach(n => {
+        if (inertes.indexOf(n) >= 0) return;
+        // Déjà inerte par le jeu lui-même : on n'y touche pas.
+        if (typeof n.hasAttribute === "function" && n.hasAttribute("inert") && !n.hasAttribute(MARQUE_INERTE)) return;
+        n.setAttribute("inert", "");
+        n.setAttribute("aria-hidden", "true");
+        n.setAttribute(MARQUE_INERTE, "");
+        inertes.push(n);
+      });
+    }
+    function enAttente() {
+      const racineDoc = doc && doc.documentElement;
+      return Boolean(racineDoc && racineDoc.classList && racineDoc.classList.contains("suivi-attente"));
+    }
+
+    // Relecture Codex n°3 (A15) : les commandes d'ouverture du jeu
+    // (openWorld, openLevel, un lien direct) ne font rien tant qu'une carte
+    // bloque ou que la page attend l'élève (« Chargement… »).
+    function jeuBloque() {
+      return Boolean(carteFerme) || enAttente();
     }
 
     function majTout() {
@@ -422,6 +476,7 @@
       majAccueil();
       majPastille();
       dessinerFerme();
+      majInertes();
       fermerQuestionSiRepondue();
       essayerImport();
       essayerApresEntree();
@@ -568,33 +623,50 @@
       non.type = "button";
       non.id = "suivi-import-non";
       boutons.append(oui, non);
-      carte.append(texte, boutons);
+      // Relecture Codex n°3 (A17) : la réponse qui n'a pas pu être rangée sur
+      // l'appareil le dit, et la question reste ouverte.
+      const erreur = creerEl("p", "erreur");
+      erreur.id = "suivi-import-erreur";
+      erreur.setAttribute("role", "alert");
+      erreur.hidden = true;
+      carte.append(texte, erreur, boutons);
       racineQ.append(carte);
       doc.body.appendChild(racineQ);
       // Fermée, la question rend la main : le lien direct attendu s'ouvre
       // APRÈS elle, sur la sauvegarde relue (relecture Codex n°2, C4).
+      const pasRangee = () => {
+        erreur.hidden = false;
+        erreur.textContent = PAS_RANGEE;
+      };
       const fermer = () => {
         racineQ.remove();
         if (question && question.racine === racineQ) question = null;
         essayerApresEntree();
       };
       oui.addEventListener("click", () => {
-        // Relecture Codex n°2 (C3) : « Non » a peut-être été répondu dans un
-        // autre onglet du même élève — alors rien n'est importé.
-        if (client.questionDejaRepondue()) { fermer(); return; }
-        // La réponse n'est retenue que si l'import a bien pris (point 15) :
-        // sinon, la question reviendra.
-        if (client.suiviActif() && client.importerSauvegarde(save)) {
-          client.noterQuestionRepondue();
+        // Relecture Codex n°2 (C3) puis n°3 (A17) : une réponse déjà RANGÉE
+        // (« Non » dans un autre onglet du même élève) fait foi — rien
+        // n'est importé.
+        if (client.questionRangee()) { fermer(); return; }
+        if (!client.suiviActif()) { fermer(); return; }
+        // La réponse d'abord : tant qu'elle ne peut pas être rangée, rien
+        // n'est importé, ici ni ailleurs (l'autre onglet doit ranger la
+        // sienne avant d'importer).
+        if (!client.noterQuestionRepondue()) { client.oublierQuestionRepondue(); pasRangee(); return; }
+        // L'import ensuite ; s'il n'a pas pris (point 15), la réponse est
+        // retirée : la question reviendra.
+        if (client.importerSauvegarde(save)) {
           try { surParcours(); } catch (_) {}
-        }
+        } else client.oublierQuestionRepondue();
         fermer();
       });
       non.addEventListener("click", () => {
-        client.noterQuestionRepondue();
-        fermer();
+        if (client.questionRangee() || client.noterQuestionRepondue()) { fermer(); return; }
+        // Pas rangée : la page la garde et la retente (avec l'état d'envoi) ;
+        // la question se fermera quand elle sera rangée (fermerQuestionSiRepondue).
+        pasRangee();
       });
-      question = {racine: racineQ, oui, non};
+      question = {racine: racineQ, oui, non, erreur};
       try { oui.focus({preventScroll: true}); } catch (_) {}
       return question;
     }
@@ -621,7 +693,10 @@
     }
     function essayerImport() {
       if (!decisionImportEnAttente() || question) return;
-      if (client.gardeVisible || !client.identiteLue) return;
+      // Relecture Codex n°3 (A5) : l'inactivité RÉELLE (le dernier geste),
+      // pas seulement la garde affichée — le contrôle périodique ne passe
+      // qu'une fois par minute.
+      if (client.verifierGarde() || client.gardeVisible || !client.identiteLue) return;
       importDecide = true;
       peutEtreDemander(etatLu);
     }
@@ -629,7 +704,9 @@
     // C3 : répondue dans un autre onglet — la question ouverte ici se ferme,
     // sans rien importer.
     function fermerQuestionSiRepondue() {
-      if (question && client.sync.question) {
+      // (Relecture Codex n°3, A17 : RANGÉE sur l'appareil, pas seulement
+      // donnée dans cette page.)
+      if (question && client.questionRangee()) {
         question.racine.remove();
         question = null;
         essayerApresEntree();
@@ -665,6 +742,7 @@
     function finAttente() {
       const racineDoc = doc && doc.documentElement;
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
+      majInertes();
     }
 
     // Le filet : jamais pendant l'échange du billet (point 6), ni pendant la
@@ -691,13 +769,15 @@
     // liens directs ?niveau=… / ?notion=… (ui.js) attendent que l'élève soit
     // CONNU : billet échangé, garde passée, première lecture du parcours ET de
     // l'identité faites (réponse, ou panne : hors ligne, on joue sur la case
-    // de l'appareil, et le journal des gestes de parcours.js reprend le
-    // travail au retour du réseau), question de l'import répondue si elle est
-    // posée. Jamais si l'entrée est refusée, le code détaché ou Solèy fermé
+    // de l'appareil, qui part au retour du réseau — une restauration par le
+    // professeur faite entre-temps l'emporte : limite assumée, SOLEY.md §7),
+    // question de l'import répondue si elle est posée. Jamais si l'entrée est refusée, le code détaché ou Solèy fermé
     // (la carte qui bloque). Le visiteur : tout de suite, rien n'attend.
     function eleveConnu() {
       if (!client.suiviActif() || client.eteint || bloque()) return false;
-      if (!lectureFaite || !client.identiteLue || client.gardeVisible) return false;
+      if (!lectureFaite || !client.identiteLue) return false;
+      // Relecture Codex n°3 (A5) : l'inactivité réelle, avant de libérer.
+      if (client.verifierGarde() || client.gardeVisible) return false;
       return !question && !decisionImportEnAttente();
     }
     let apresEntreeAttente = null;
@@ -756,6 +836,7 @@
       morceauxFerme: () => morceauxCarte,
       bloque,
       eleveConnu,
+      jeuBloque,
       quitter: () => client.quitterSuivi()
     };
   }

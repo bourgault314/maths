@@ -5103,8 +5103,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // La ligne de l'onglet : en mots courts.
   function texteOuvertureSoley(valeur) {
     if (valeur === SOLEY_APRES_CALCUL) return "s’ouvre après une séance de Défi calcul";
-    if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment (à la main)";
-    if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment (à la main)";
+    if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment";
+    if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment";
     return "toujours ouvert";
   }
   function choixOuvertureSoley() {
@@ -5175,7 +5175,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (parLaClasse(cle)) {
       fermee.hidden = true;
       ligne.hidden = false;
-      const fort = el("strong", "", `Ouvert à toute la ${classe.libelle}`);
+      // Solèy (relecture Codex n°3, B8) : « Visible par toute la 405 · fermé
+      // en ce moment » — la tuile est dans l'espace de chacun, et l'ouverture
+      // du jeu se dit après (« Ouvert à toute la 405 · fermé » se contredisait).
+      const fort = el("strong", "", cle === "soley" ? `Visible par toute la ${classe.libelle}` : `Ouvert à toute la ${classe.libelle}`);
       etat.append(point, fort);
       const details = detailsDeLaClasse(cle);
       if (details.length) etat.append(" ", el("span", "", `· ${details.join(" · ")}`));
@@ -12056,10 +12059,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (eleve.maj_le) recu = true;
       // Solèy (relecture Codex n°2, B3, 18/12/2026) : pas de semaine ni de
       // colonne, mais une victoire est un jour de travail — le dernier jour
-      // où l'élève a gagné un niveau (resumeProf : derniereVictoire) compte
-      // pour « le dernier jour » du bilan (pas d'« absent » à tort).
-      const victoire = cle === "soley" && eleve.lu && typeof eleve.lu.derniereVictoire === "string"
-        && /^\d{4}-\d{2}-\d{2}$/.test(eleve.lu.derniereVictoire) && eleve.lu.derniereVictoire <= aujourdhui ? eleve.lu.derniereVictoire : null;
+      // où l'élève a gagné un niveau compte pour « le dernier jour » du
+      // bilan (pas d'« absent » à tort). Relecture Codex n°3 (A10) : parmi
+      // TOUS ses jours de victoire (resumeProf : joursVictoire, le journal
+      // ET les dates de réussite des niveaux), le plus récent qui n'est pas
+      // après le jour du bilan — une date future abîmée n'en cache pas une
+      // vraie.
+      let victoire = null;
+      if (cle === "soley" && eleve.lu && Array.isArray(eleve.lu.joursVictoire)) {
+        eleve.lu.joursVictoire.forEach(jour => {
+          if (typeof jour === "string" && /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour <= aujourdhui && (!victoire || jour > victoire)) victoire = jour;
+        });
+      }
       if (victoire && (!dernier || victoire > dernier)) dernier = victoire;
       const suivi = suiviApp(cle, eleve, aujourdhui);
       if (!suivi) return;

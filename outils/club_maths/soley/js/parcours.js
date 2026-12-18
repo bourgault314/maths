@@ -737,98 +737,6 @@
     return COURS_PAR_ID.get(id) || null;
   }
 
-  // ------------------------------------------------------------ Le journal des gestes
-  // Relecture Codex n°2 (18/12/2026, point C2, bloquant) : le parcours est un
-  // ÉTAT, et une restauration par le professeur (époque plus haute) l'emporte
-  // EN BLOC — avec lui partaient les gestes que l'élève venait de faire sur
-  // cet appareil sans que le serveur les ait encore (hors ligne, réponse
-  // tardive). Le client garde donc aussi la LISTE des gestes pas encore
-  // confirmés par le serveur, dans l'état d'envoi de la case (`evenements`
-  // de « mathsgo-soley-sync ») :
-  //     [jour, type, identifiant, fruits, pièces]
-  //   type « o » ouverture, « v » victoire (fruits, pièces), « i » Coup de
-  //   pouce, « c » point de cours (identifiant c01…), « m » niveau importé
-  //   de l'appareil (« Oui, ce sont les miens » : fruits et pièces, ou null).
-  // Quand le serveur rend un parcours d'époque PLUS HAUTE, ces gestes y sont
-  // REJOUÉS (rejouer) au lieu d'être perdus ; un geste dont le serveur a déjà
-  // l'effet (couvert) est retiré de la liste. Le mécanisme le plus simple qui
-  // ne change rien au format du serveur : la liste ne quitte jamais
-  // l'appareil. Elle est bornée (EVENEMENTS_MAX : les plus anciens partent
-  // d'abord — des centaines de gestes hors ligne, jamais vu en classe).
-  const EVENEMENTS_MAX = 400;
-  const TYPES_EVENEMENT = Object.freeze(["o", "v", "i", "c", "m"]);
-
-  function normaliserEvenement(brut) {
-    if (!Array.isArray(brut)) return null;
-    const jour = dateOuNull(brut[0]);
-    const type = brut[1];
-    const id = brut[2];
-    if (!jour || TYPES_EVENEMENT.indexOf(type) < 0 || typeof id !== "string") return null;
-    if (type === "c" ? !MOTIF_COURS.test(id) : !MOTIF_NIVEAU.test(id)) return null;
-    if (type === "v") {
-      const f = entier(brut[3], 0, FRUITS_MAX);
-      const pi = entier(brut[4], 1, PIECES_MAX);
-      return f === null || pi === null ? null : [jour, type, id, f, pi];
-    }
-    if (type === "m") return [jour, type, id, entier(brut[3], 0, FRUITS_MAX), entier(brut[4], 1, PIECES_MAX)];
-    return [jour, type, id];
-  }
-
-  function evenementsLus(brut) {
-    if (!Array.isArray(brut)) return [];
-    return brut.map(normaliserEvenement).filter(Boolean).slice(-EVENEMENTS_MAX);
-  }
-
-  // Un geste appliqué à un parcours : exactement ce que le jeu a noté.
-  function appliquerEvenement(parcours, brut) {
-    const e = normaliserEvenement(brut);
-    if (!e) return normaliser(parcours);
-    const [jour, type, id] = e;
-    if (type === "o") return noterOuverture(parcours, id, jour);
-    if (type === "v") return noterVictoire(parcours, id, {fruits: e[3], pieces: e[4]}, jour);
-    if (type === "i") return noterCoupDePouce(parcours, id, jour);
-    if (type === "c") return noterCours(parcours, id, jour);
-    const p = normaliser(parcours);
-    const un = creer();
-    un.epoque = p.epoque;
-    const n = {r: jour, o: jour, d: jour};
-    if (e[3] !== null) n.f = e[3];
-    if (e[4] !== null) n.p = e[4];
-    un.n[id] = n;
-    return fusionner(p, un);
-  }
-
-  // Le parcours a-t-il déjà l'effet de ce geste ? (les niveaux, les cours,
-  // les jours joués ; ni le dernier ouvert ni le nombre de victoires du jour)
-  function evenementCouvert(parcours, e) {
-    const p = normaliser(parcours);
-    const q = appliquerEvenement(p, e);
-    return JSON.stringify([q.n, q.c, q.jours]) === JSON.stringify([p.n, p.c, p.jours]);
-  }
-
-  // Les gestes rejoués, dans l'ordre, sur un parcours (celui du serveur) ;
-  // un geste dont il a déjà l'effet est sauté.
-  function rejouer(parcours, evenements) {
-    let p = normaliser(parcours);
-    evenementsLus(evenements).forEach(e => { if (!evenementCouvert(p, e)) p = appliquerEvenement(p, e); });
-    return p;
-  }
-
-  // Deux listes réunies : la première telle quelle, puis ce que la seconde a
-  // DE PLUS (compté : deux victoires du même jour restent deux).
-  function unionEvenements(a, b) {
-    const premiere = evenementsLus(a);
-    const reste = new Map();
-    premiere.forEach(e => { const k = JSON.stringify(e); reste.set(k, (reste.get(k) || 0) + 1); });
-    const suite = [];
-    evenementsLus(b).forEach(e => {
-      const k = JSON.stringify(e);
-      if (reste.get(k)) reste.set(k, reste.get(k) - 1);
-      else suite.push(e);
-    });
-    return premiere.concat(suite).slice(-EVENEMENTS_MAX);
-  }
-
   // ------------------------------------------------------------ Les petits soleils
   // Comme etoiles(i) du jeu (engine.js) : 1 = réussi ; 2 = + tous les fruits ;
   // 3 = + au plus autant de pièces que la solution de référence.
@@ -924,12 +832,22 @@
     // `intitule` (relecture Codex n°2, C6) : le titre que l'élève a lu dans le
     // jeu, pour la fiche du professeur ; `cours`, la clé interne, reste.
     const cours = COURS.filter(c => p.c[c[0]]).map(c => ({id: c[0], cours: c[1], intitule: intituleDuCours(c[0]), vu: p.c[c[0]]}));
-    // `derniereVictoire` (relecture Codex n°2, B3) : le dernier jour où l'élève
-    // a GAGNÉ un niveau (le journal, victoires > 0) — ce jour-là, il a
+    // `joursVictoire` et `derniereVictoire` (relecture Codex n°2, B3 ; n°3,
+    // A10) : les jours où l'élève a GAGNÉ un niveau — ce jour-là, il a
     // travaillé : le bilan de Ma classe le compte. Un niveau seulement ouvert
-    // n'en est pas un.
+    // n'en est pas un. Le journal ne garde que 60 jours joués : les dates de
+    // première réussite des niveaux (`r`, gardées sans limite) comptent
+    // aussi, sinon une victoire suivie de 60 jours d'ouvertures seules était
+    // oubliée. `derniereVictoire` : la plus récente qui n'est pas APRÈS le
+    // jour donné (options.aujourdhui, sinon le jour de l'appareil) — une date
+    // future abîmée ne cache pas une vraie victoire.
+    const victoires = new Set();
+    Object.keys(p.n).forEach(id => { if (p.n[id].r) victoires.add(p.n[id].r); });
+    p.jours.forEach((jour, rang) => { if ((p.journal.victoires[rang] || 0) > 0) victoires.add(jour); });
+    const joursVictoire = Array.from(victoires).sort();
+    const borne = dateOuNull(options && options.aujourdhui) || jourLocal();
     let derniereVictoire = null;
-    p.jours.forEach((jour, rang) => { if ((p.journal.victoires[rang] || 0) > 0) derniereVictoire = jour; });
+    joursVictoire.forEach(jour => { if (jour <= borne) derniereVictoire = jour; });
     return {
       reussis,
       total: actifs.length,
@@ -939,6 +857,7 @@
       bloqueSur: bloqueSurDe(p, options),
       derniereActivite: p.jours.length ? p.jours[p.jours.length - 1] : null,
       derniereVictoire,
+      joursVictoire,
       mondes,
       cours
     };
@@ -1282,12 +1201,26 @@
 
   function charger(stockage, code) {
     try {
-      const brut = stockage && stockage.getItem(cleStockage(code, stockage));
+      return chargerParCle(stockage, cleStockage(code, stockage));
+    } catch (_) {
+      return creer();
+    }
+  }
+
+  function chargerParCle(stockage, cle) {
+    try {
+      const brut = stockage && stockage.getItem(cle);
       if (!brut) return creer();
       return normaliser(JSON.parse(brut));
     } catch (_) {
       return creer();
     }
+  }
+
+  // L'empreinte d'un parcours tel qu'il part au serveur (relecture Codex n°3,
+  // A1) : ce que l'état d'envoi retient du dernier parcours confirmé.
+  function empreinteParcours(parcours) {
+    return sha256Hex(JSON.stringify(pourServeur(parcours)));
   }
 
   // Solèy n'a PAS de case sans code : sans code, la mémoire de l'appareil est
@@ -1334,10 +1267,13 @@
     sync.detache = Boolean(lu.detache);
     sync.maj = entierBorne(lu.maj, 0, Number.MAX_SAFE_INTEGER, 0);
     sync.question = Boolean(lu.question);
-    // Relecture Codex n°2 (C2) : les gestes pas encore confirmés par le
-    // serveur (voir « Le journal des gestes ») ; absents quand il n'y en a pas.
-    const evenements = evenementsLus(lu.evenements);
-    if (evenements.length) sync.evenements = evenements;
+    // Relecture Codex n°3 (A1) : l'empreinte du dernier parcours que le
+    // serveur a CONFIRMÉ (empreinteParcours), absente tant qu'il n'y en a
+    // pas. La purge ne retire une case que si elle dit exactement ce que le
+    // serveur a confirmé. (Un ancien champ « evenements », le journal des
+    // gestes retiré le 18/12/2026, est ignoré : il part à la prochaine
+    // écriture.)
+    if (typeof lu.confirme === "string" && /^[0-9a-f]{64}$/.test(lu.confirme)) sync.confirme = lu.confirme;
     return sync;
   }
 
@@ -1419,6 +1355,11 @@
         if (!estEmpreinte(empreinte)) return;
         const sync = lireSyncBrut(stockage, cle);
         if (sync.dirty || !sync.maj || maintenant - sync.maj <= duree) return;
+        // Relecture Codex n°3 (A1) : jamais une case dont le contenu n'est pas
+        // celui que le serveur a confirmé en dernier (un autre onglet a pu y
+        // ranger une victoire juste après l'accusé) — même sans « dirty ».
+        const caseLue = chargerParCle(stockage, CLE_STOCKAGE + ":" + empreinte);
+        if (!estVide(caseLue) && (!sync.confirme || empreinteParcours(caseLue) !== sync.confirme)) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
         retirees += 1;
@@ -1560,6 +1501,7 @@
     let renvoiDemande = false;
     let relance = null;
     let echecsSuccessifs = 0;
+    let echecsLecture = 0;
     let fusionsSuccessives = 0;
     let erreurDefinitive = false;
     let entreeRefusee = entreeInachevee ? "expire" : null; // "expire" | "injoignable" | "ferme" | null
@@ -1600,6 +1542,17 @@
     let lectureEnCours = false;
     let identiteEnCours = false;
     let identiteLue = false;
+    // Relecture Codex n°3 :
+    // - (A3) l'identité est à relire : jamais lue, report pendant la garde,
+    //   ou panne à la dernière lecture — relue après la garde, au retour du
+    //   réseau, au retour de la page, à la relance ;
+    // - (B6) la lecture du parcours est à refaire (panne, retour du réseau) ;
+    // - la première lecture de la page (`luUneFois`), la première qui a
+    //   répondu (`luEffectif`) : la page décide de l'import à celle-ci.
+    let identiteARelire = true;
+    let lectureARefaire = false;
+    let luUneFois = false;
+    let luEffectif = false;
 
     function suiviActif() { return Boolean(codeSuivi); }
 
@@ -1607,35 +1560,36 @@
     // l'import, donnée dans un autre onglet du même élève, n'est pas effacée
     // (point 4).
     // Relecture Codex n°2 :
-    // - (C2) les gestes pas encore confirmés de l'appareil (un autre onglet
-    //   du même élève) s'ajoutent à ceux de la page ; ceux dont le serveur a
-    //   confirmé l'effet (`confirme`) partent ;
     // - (A4/A7) jamais « rien à envoyer » sur l'appareil si la case de
     //   l'appareil a ce que le serveur n'a pas confirmé (un autre onglet y a
-    //   rangé une victoire pendant l'envoi de celui-ci) ;
-    // - (A16) une écriture refusée se retient et se retente.
+    //   rangé une victoire pendant l'envoi de celui-ci) ; relecture Codex
+    //   n°3 (A1) : y compris quand le serveur n'a RIEN confirmé (`confirme`
+    //   nul : une case non vide n'est alors jamais « rien à envoyer ») ;
+    // - (A16) une écriture refusée se retient et se retente ; relecture
+    //   Codex n°3 (A6) : tant qu'elle échoue, la nouvelle tentative est
+    //   réarmée (majEcriture à chaque écriture, pas seulement au changement).
     function ecrireSync() {
+      if (eteint) return false;
       if (!sync.maj) sync.maj = maintenant();
       let ok = false;
       if (suiviActif()) {
         const disque = chargerSync(stockage(), codeSuivi);
         if (!sync.question && disque.question) sync.question = true;
-        let evenements = unionEvenements(sync.evenements || [], disque.evenements || []);
-        if (confirme !== null) {
-          try {
-            const serveur = JSON.parse(confirme);
-            evenements = evenements.filter(e => !evenementCouvert(serveur, e));
-          } catch (_) {}
-        }
-        if (evenements.length) sync.evenements = evenements;
-        else delete sync.evenements;
-        if (!sync.dirty && !sync.detache && confirme !== null && !couvertPar(confirme, charger(stockage(), codeSuivi))) sync.dirty = true;
+        if (!sync.dirty && !sync.detache && !couvertPar(confirme, charger(stockage(), codeSuivi))) sync.dirty = true;
         ok = sauverSync(stockage(), codeSuivi, sync);
       }
-      const avant = syncRatee;
       syncRatee = suiviActif() && !ok;
-      if (avant !== syncRatee) majEcriture();
+      majEcriture();
       return ok;
+    }
+
+    // Le parcours que le serveur vient de confirmer (format serveur, texte),
+    // ou null : retenu dans la page, et son empreinte dans l'état d'envoi
+    // (relecture Codex n°3, A1 : la purge la compare à la case).
+    function noterConfirme(contenu) {
+      confirme = contenu;
+      if (contenu === null) delete sync.confirme;
+      else sync.confirme = sha256Hex(contenu);
     }
 
     // Le serveur a-t-il confirmé TOUT ce parcours ? (`contenu` : le parcours
@@ -1668,26 +1622,6 @@
       try { parcours = fusionner(parcours, charger(stockage(), codeSuivi)); } catch (_) {}
     }
 
-    // Relecture Codex n°2 (C2, bloquant) : le parcours du serveur entre dans
-    // celui de la page. Même époque : la fusion, et les gestes dont le serveur
-    // a déjà l'effet quittent la liste. Époque PLUS HAUTE (le professeur a
-    // restauré) : elle l'emporte en bloc, comme avant — puis les gestes de
-    // cet appareil pas encore confirmés y sont REJOUÉS (ceux de la page et
-    // ceux d'un autre onglet du même élève) : une victoire gagnée hors ligne,
-    // ou pendant une réponse tardive, n'est jamais perdue.
-    function avecLeServeur(distant) {
-      const serveur = normaliser(distant);
-      const connus = suiviActif() ? unionEvenements(sync.evenements || [], chargerSync(stockage(), codeSuivi).evenements || []) : [];
-      if (serveur.epoque > parcours.epoque) {
-        if (connus.length) sync.evenements = connus;
-        return rejouer(serveur, connus);
-      }
-      const restent = serveur.epoque === parcours.epoque ? connus.filter(e => !evenementCouvert(serveur, e)) : connus;
-      if (restent.length) sync.evenements = restent;
-      else delete sync.evenements;
-      return fusionner(parcours, serveur);
-    }
-
     // Ranger la case : TOUJOURS après l'avoir relue (lire-fusionner-écrire).
     // Une écriture refusée (mémoire pleine) se retient et se dit (point 16).
     function sauverCase() {
@@ -1716,11 +1650,29 @@
 
     // Un seul point de contact avec le serveur : il n'échoue jamais, il renvoie
     // un statut 0 quand rien n'a répondu.
+    // Relecture Codex n°3 (B6) : l'échéance de 8 s ne dépend PAS de la
+    // requête — au-delà, l'appel est PERDU (statut 0), qu'elle ait honoré
+    // l'annulation ou non ; une réponse arrivée ensuite est ignorée (rien
+    // n'est lu, pas même un Retry-After). « Chargement… » ne peut donc pas
+    // attendre plus de 8 s une réponse.
+    const DELAI_APPEL_MS = 8000;
     async function appelSuivi(chemin, options) {
       if (!appelReseau) return {statut: 0, donnees: null};
-      try {
-        const controle = typeof AbortController === "function" ? new AbortController() : null;
-        const garde = controle ? minuteur(() => controle.abort(), 8000) : null;
+      const controle = typeof AbortController === "function" ? new AbortController() : null;
+      let echeance = null;
+      // Une minuterie qui part au moment même où on la pose (certains bancs
+      // d'essai n'ont pas de temps) ne vaut pas échéance : `armee`.
+      let armee = false;
+      const perdu = new Promise(resoudre => {
+        echeance = minuteur(() => {
+          if (!armee) return;
+          echeance = null;
+          try { if (controle) controle.abort(); } catch (_) {}
+          resoudre({statut: 0, donnees: null, perdu: true});
+        }, DELAI_APPEL_MS);
+        armee = true;
+      });
+      const appel = (async () => {
         try {
           const reponse = await appelReseau(SUIVI_URL + chemin, Object.assign(
             {cache: "no-store"}, controle ? {signal: controle.signal} : {}, options || {}));
@@ -1730,16 +1682,18 @@
             const valeur = reponse.headers && reponse.headers.get ? reponse.headers.get("Retry-After") : null;
             if (valeur && /^\d+$/.test(valeur)) reessai = parseInt(valeur, 10);
           } catch (_) {}
-          // Relecture Codex n°2 (A17) : un 429, d'où qu'il vienne (la lecture
-          // du démarrage comprise), vaut pour TOUT envoi qui suit.
-          if (reponse.status === 429) pasAvant = Math.max(pasAvant, maintenant() + (reessai || 60) * 1000);
           return {statut: reponse.status, donnees, reessai};
-        } finally {
-          if (garde !== null) annuler(garde);
+        } catch (_) {
+          return {statut: 0, donnees: null};
         }
-      } catch (_) {
-        return {statut: 0, donnees: null};
-      }
+      })();
+      const reponse = await Promise.race([appel, perdu]);
+      if (echeance !== null) { annuler(echeance); echeance = null; }
+      // Relecture Codex n°2 (A17) : un 429, d'où qu'il vienne (la lecture
+      // du démarrage comprise), vaut pour TOUT envoi qui suit ; n°3 (A7) :
+      // l'échéance la plus LOINTAINE l'emporte toujours.
+      if (reponse.statut === 429) pasAvant = Math.max(pasAvant, maintenant() + (reponse.reessai || 60) * 1000);
+      return reponse;
     }
 
     const corpsTexte = objet => ({
@@ -1777,7 +1731,16 @@
       // pour qu'elle le soit —, RIEN ne part : ni envoi groupé, ni relance, ni
       // envoi de fermeture d'onglet. Le travail reste rangé ici et part quand
       // l'élève a retapé son code (ou à sa prochaine entrée sur cet appareil).
-      return !eteint && suiviActif() && !sync.detache && !erreurDefinitive && !fermeture && !envoisRetenus();
+      // Relecture Codex n°3 (A2) : ni pendant la lecture de l'identité (elle
+      // peut dire « fermé » ou « code inconnu »), ni pendant celle du
+      // parcours ; leur fin relance ce qui attendait (apresUnAppel).
+      return !eteint && suiviActif() && !sync.detache && !erreurDefinitive && !fermeture && !envoisRetenus()
+        && !identiteEnCours && !lectureEnCours;
+    }
+
+    // Ce qui attendait la fin d'une lecture (identité, parcours) part.
+    function apresUnAppel() {
+      if (sync.dirty && envoiPossible()) envoyerParcours();
     }
 
     // La phrase d'un refus « Solèy fermé » (403, motif « ferme ») : celle du
@@ -1867,7 +1830,9 @@
         relance = null;
         if (eteint) return;
         retenterEcriture();
-        if (sync.dirty) envoyerMaintenant();
+        // (Relecture Codex n°3, A3 et B6 : une lecture ratée se refait aussi.)
+        if (identiteARelire || lectureARefaire) relire();
+        else if (sync.dirty) envoyerMaintenant();
       }, delai);
     }
 
@@ -1883,7 +1848,6 @@
       const donnees = reponse.donnees;
       if (reponse.statut === 200 && donnees && donnees.ok) {
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
-        confirme = contenu;
         // Relecture Codex n°1, point 7 : « dirty » ne tombe que si cette
         // réponse confirme la DERNIÈRE modification locale. Du nouveau pendant
         // le vol (un geste, un envoi groupé en attente, une victoire partie par
@@ -1895,6 +1859,7 @@
         // (fusionnée par « storage », sans changer `modif`) n'est pas
         // confirmée : elle repart d'ici.
         avecLaCase();
+        noterConfirme(contenu);
         const reste = numero !== modif || !couvertPar(contenu, parcours);
         sync.dirty = reste;
         echecsSuccessifs = 0;
@@ -1902,17 +1867,24 @@
         suiviHorsLigne = false;
         ecrireSync();
         rendre.repere();
-        // Point 9 : jamais de relecture d'identité pendant la garde.
-        if (suiviIdentite === null && !envoisRetenus()) chargerIdentite(codeSuivi);
+        // Point 9 : jamais de relecture d'identité pendant la garde
+        // (chargerIdentite le retient alors pour après). Relecture Codex
+        // n°3 (A3) : relue si la DERNIÈRE lecture a échoué ou a été remise,
+        // pas seulement si l'onglet n'a aucune identité.
+        if (identiteARelire) chargerIdentite(codeSuivi);
         if (renvoiDemande) envoyerMaintenant();
         else if (reste && !envoiGroupe) envoyerParcours();
         return;
       }
       if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
         const distant = normaliser(donnees.parcours);
-        confirme = JSON.stringify(pourServeur(distant));
+        noterConfirme(JSON.stringify(pourServeur(distant)));
         avecLaCase();
-        parcours = avecLeServeur(distant);
+        // Une époque plus haute (le professeur a restauré) l'emporte en bloc
+        // (fusionner) : ce que cet appareil n'avait pas encore envoyé est
+        // perdu — LIMITE ASSUMÉE, la règle de toutes les applis suivies
+        // (SOLEY.md §7, relecture Codex n°3).
+        parcours = fusionner(parcours, distant);
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base;
         sync.dirty = true;
         sauverCase();
@@ -1950,12 +1922,23 @@
       rendre.repere();
       if (reponse.statut === 429) {
         // Le délai vaut pour TOUT envoi (point 17) : groupé, relance, fermeture.
-        pasAvant = maintenant() + (reponse.reessai || 60) * 1000;
-        planifierRelance(attenteServeur());
+        // appelSuivi l'a déjà retenu, au plus loin (relecture Codex n°3, A7 :
+        // un 429 de 5 s ne raccourcit pas un 429 de 120 s).
+        planifierRelance(attenteServeur() || 1000);
         return;
       }
-      if (echecsSuccessifs < PALIERS_RELANCE_MS.length) planifierRelance(PALIERS_RELANCE_MS[echecsSuccessifs]);
-      echecsSuccessifs += 1;
+      relancerApresPanne();
+    }
+
+    // Une panne (envoi, lecture du parcours ou de l'identité) : nouvelle
+    // tentative à 2 s, 10 s, 60 s, puis plus rien avant le retour du réseau
+    // ou de la page, la garde, ou un geste.
+    // (`lecture` : les lectures comptent à part des envois.)
+    function relancerApresPanne(lecture) {
+      const echecs = lecture ? echecsLecture : echecsSuccessifs;
+      if (echecs < PALIERS_RELANCE_MS.length) planifierRelance(PALIERS_RELANCE_MS[echecs]);
+      if (lecture) echecsLecture += 1;
+      else echecsSuccessifs += 1;
     }
 
     // À la fermeture de la page (ou quand elle passe en arrière-plan), le
@@ -1983,6 +1966,7 @@
     // Le parcours a bougé sur cet appareil : on range la case, et sous un code
     // on marque « à envoyer » (modification numérotée) puis on envoie (groupé).
     function noterChangement() {
+      if (eteint) return;
       sauverCase();
       if (suiviActif()) {
         modif += 1;
@@ -1996,7 +1980,9 @@
       envoyerParcours();
     }
 
+    // (Relecture Codex n°3, A4 : inerte après eteindre().)
     function sauverParcours(nouveau) {
+      if (eteint) return;
       if (nouveau) parcours = normaliser(nouveau);
       noterChangement();
     }
@@ -2006,34 +1992,23 @@
     // code, rien ne se note (la mémoire de l'appareil est celle du jeu) ; un
     // geste qui ne change rien (un niveau inconnu, un cours déjà vu ce
     // jour-là) ne part pas.
-    // Relecture Codex n°2 (C2) : chaque geste qui change la case entre aussi
-    // dans la liste des gestes pas encore confirmés (« Le journal des
-    // gestes »), pour être rejoué si le serveur rend une époque plus haute.
-    const geste = fabriquer => {
+    // (Relecture Codex n°3, décision du chef de chantier : le journal des
+    // gestes de la relecture n°2 est RETIRÉ — le parcours est un état, comme
+    // dans les autres applis suivies.)
+    const geste = noter => {
       if (!suiviActif() || eteint) return parcours;
       // La case de l'appareil d'abord (point 4 : un autre onglet du même élève).
       avecLaCase();
-      const evenements = fabriquer(jourLocal(maintenant())).map(normaliserEvenement).filter(Boolean);
-      let nouveau = parcours;
-      evenements.forEach(e => { nouveau = appliquerEvenement(nouveau, e); });
+      const nouveau = noter(parcours, jourLocal(maintenant()));
       if (egaux(nouveau, parcours)) return parcours;
       parcours = normaliser(nouveau);
-      sync.evenements = unionEvenements(sync.evenements || [], []).concat(evenements).slice(-EVENEMENTS_MAX);
       noterChangement();
       return parcours;
     };
-    const borne = (valeur, minimum, maximum, defaut) => Math.max(minimum, Math.min(maximum, Math.floor(Number(valeur) || defaut)));
-    function noterUneOuverture(id) { return geste(jour => [[jour, "o", id]]); }
-    function noterUneVictoire(id, partie) {
-      const fruits = borne(partie && partie.fruits, 0, FRUITS_MAX, 0);
-      const pieces = borne(partie && partie.pieces, 1, PIECES_MAX, PIECES_MAX);
-      return geste(jour => [[jour, "v", id, fruits, pieces]]);
-    }
-    function noterUnCoupDePouce(id) { return geste(jour => [[jour, "i", id]]); }
-    function noterUnCours(cours) {
-      const id = MOTIF_COURS.test(String(cours)) ? String(cours) : COURS_PAR_NOM.get(cours);
-      return id ? geste(jour => [[jour, "c", id]]) : parcours;
-    }
+    function noterUneOuverture(id) { return geste((p, jour) => noterOuverture(p, id, jour)); }
+    function noterUneVictoire(id, partie) { return geste((p, jour) => noterVictoire(p, id, partie, jour)); }
+    function noterUnCoupDePouce(id) { return geste((p, jour) => noterCoupDePouce(p, id, jour)); }
+    function noterUnCours(cours) { return geste((p, jour) => noterCours(p, cours, jour)); }
     // « Oui, ce sont les miens » : la sauvegarde de l'appareil (sans dates)
     // entre dans la case de l'élève, datée d'aujourd'hui, par la fusion, DANS
     // L'ÉPOQUE ACTIVE de l'élève (relecture Codex n°1, point 15 : importée à
@@ -2043,33 +2018,46 @@
     function importerSauvegarde(save) {
       if (!suiviActif() || eteint) return false;
       let apport = null;
-      // Un geste « m » par niveau réussi, un « c » par cours vu : rejoués
-      // eux aussi si le professeur restaure entre-temps (C2).
-      geste(jour => {
+      geste((p, jour) => {
         apport = depuisSauvegarde(save, jour);
-        return Object.keys(apport.n).filter(id => apport.n[id].r)
-          .map(id => [jour, "m", id, apport.n[id].f === undefined ? null : apport.n[id].f, apport.n[id].p === undefined ? null : apport.n[id].p])
-          .concat(Object.keys(apport.c).map(id => [jour, "c", id]));
+        apport.epoque = p.epoque;
+        return fusionner(p, apport);
       });
       if (!apport) return false;
       return Object.keys(apport.n).every(id => !apport.n[id].r || Boolean(parcours.n[id] && parcours.n[id].r));
     }
     // La question a reçu sa réponse (oui ou non) : on ne la repose plus pour
-    // ce code sur cet appareil.
+    // ce code sur cet appareil. Relecture Codex n°3 (A17) : vrai seulement si
+    // la réponse est RANGÉE sur l'appareil. Sinon la page la garde en
+    // attente (elle est retentée avec l'état d'envoi, toutes les 15 s et dès
+    // que l'appareil écrit de nouveau) et la question reste ouverte.
     function noterQuestionRepondue() {
-      if (!suiviActif() || eteint) return;
+      if (!suiviActif() || eteint) return false;
       sync.question = true;
+      return ecrireSync();
+    }
+    // « Oui » qui n'a pas pu ranger sa réponse, ou dont l'import n'a pas pris :
+    // la réponse n'existe pas (la question reviendra).
+    function oublierQuestionRepondue() {
+      if (!suiviActif() || eteint) return;
+      if (chargerSync(stockage(), codeSuivi).question) return;
+      sync.question = false;
       ecrireSync();
     }
 
-    // Relecture Codex n°2 (C3) : la question a-t-elle déjà reçu sa réponse,
-    // ici OU dans un autre onglet du même élève (l'appareil) ? Relu avant
-    // tout import : « Non » dans un onglet n'est jamais contredit par un
-    // « Oui » resté affiché dans l'autre.
+    // Relecture Codex n°2 (C3) puis n°3 (A17) : la question a-t-elle déjà une
+    // réponse RANGÉE sur l'appareil (cet onglet ou un autre du même élève) ?
+    // Une réponse qui n'a pas pu être rangée n'en est pas une : la première
+    // réponse rangée fait foi. Relu avant tout import.
+    function questionRangee() {
+      if (!suiviActif()) return true;
+      return chargerSync(stockage(), codeSuivi).question === true;
+    }
+    // À poser ? Pas si elle est rangée, ni si une réponse de cette page
+    // attend d'être rangée.
     function questionDejaRepondue() {
       if (!suiviActif()) return true;
-      if (!sync.question && chargerSync(stockage(), codeSuivi).question) sync.question = true;
-      return sync.question;
+      return questionRangee() || sync.question === true;
     }
 
     // Relecture Codex n°2 (C1) : la marque d'une entrée commencée
@@ -2085,6 +2073,7 @@
     // Le code a été refusé pour de bon : plus d'envoi, l'élève reste dans SA
     // case, son travail continue de s'y ranger.
     function detacher() {
+      if (eteint) return;
       sync.detache = true;
       ecrireSync();
       suiviIdentite = null;
@@ -2112,10 +2101,21 @@
       return JSON.stringify(reglagesClasse) !== avant;
     }
 
+    // Relecture Codex n°3 (A2) : un REFUS de api/eleve.php (404 « Code
+    // inconnu », 400 « Code élève invalide », tout 4xx hors 408 et 429) est
+    // définitif ; le reste (0, 5xx, 408, 429, réponse illisible) est une
+    // panne passagère.
+    function refusDefinitif(reponse) {
+      const st = reponse && reponse.statut;
+      return st >= 400 && st < 500 && st !== 408 && st !== 429;
+    }
+
     async function chargerIdentite(code) {
       // Pendant « C'est toujours toi ? », rien ne part, pas même cette relecture
-      // (relecture Codex n°1, point 9) ; ni d'une page éteinte.
-      if (eteint || envoisRetenus() || identiteEnCours) return;
+      // (relecture Codex n°1, point 9) ; ni d'une page éteinte. Relecture
+      // Codex n°3 (A3) : remise, elle reste « à relire » pour après la garde.
+      if (eteint || !suiviActif() || identiteEnCours) return;
+      if (envoisRetenus()) { identiteARelire = true; return; }
       identiteEnCours = true;
       const reponse = await lireIdentiteDuServeur(code);
       identiteEnCours = false;
@@ -2123,24 +2123,36 @@
       // Relecture Codex n°2 (A6) : l'identité a répondu (ou le serveur est
       // muet : hors ligne, on joue) — la page peut rendre la carte.
       identiteLue = true;
-      if (reponse.statut === 200 && reponse.donnees && reponse.donnees.ok) {
-        suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
+      const d = reponse.donnees;
+      if (reponse.statut === 200 && d && d.ok) {
+        // Identité RECONNUE.
+        identiteARelire = false;
+        suiviIdentite = {prenom: d.prenom || "", classe: d.classe || ""};
         sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
-        noterReglages(code, reponse.donnees.reglages);
+        noterReglages(code, d.reglages);
         // Étape 3 : la tuile de Solèy telle que Mon espace la reçoit — fermée
-        // (« ferme » : la phrase), et rien ne part.
-        const tuile = Array.isArray(reponse.donnees.applis)
-          ? reponse.donnees.applis.find(a => a && a.cle === APPLI) : null;
-        if (tuile && typeof tuile.ferme === "string" && tuile.ferme.trim()) {
-          fermeture = tuile.ferme.trim().slice(0, 120);
-          retenterEcriture();
-        }
-      } else if (reponse.statut === 404) {
+        // (« ferme » : la phrase), et rien ne part ; rouverte depuis, la
+        // carte s'en va et ce qui attendait part.
+        const tuile = Array.isArray(d.applis) ? d.applis.find(a => a && a.cle === APPLI) : null;
+        fermeture = tuile && typeof tuile.ferme === "string" && tuile.ferme.trim() ? tuile.ferme.trim().slice(0, 120) : null;
+        if (fermeture) retenterEcriture();
+      } else if (refusDefinitif(reponse)) {
+        // REFUS définitif (A2) : le code ne vaut plus rien — comme un 404 à
+        // la lecture du parcours : détaché, la carte qui bloque, rien ne part,
+        // le travail reste rangé ici.
+        identiteARelire = false;
         suiviIdentite = null;
         noterReglages(code, null);
+        detacher();
+      } else {
+        // PANNE passagère (A3) : on joue sur la case de l'appareil ; relue
+        // après la garde, au retour du réseau ou de la page, à la relance.
+        identiteARelire = true;
+        relancerApresPanne(true);
       }
       rendre.repere();
       if (!enJeu()) rendre.parcours();
+      apresUnAppel();
     }
 
     // L'état du repère, pour que chaque page le dessine : etat ∈ cache
@@ -2166,6 +2178,7 @@
     // Adopter un code en cours de route (après l'échange d'un billet) : la case
     // de ce code, son état d'envoi, et rien de l'état d'avant.
     function adopterCode(code) {
+      if (eteint) return;
       codeSuivi = code;
       noterDernierGeste(maintenant());
       entreeRefusee = null;
@@ -2174,12 +2187,17 @@
       suiviHorsLigne = false;
       erreurDefinitive = false;
       echecsSuccessifs = 0;
+      echecsLecture = 0;
       fusionsSuccessives = 0;
       confirme = null;
       ecritureRatee = false;
       caseRatee = false;
       syncRatee = false;
       identiteLue = false;
+      identiteARelire = true;
+      lectureARefaire = false;
+      luUneFois = false;
+      luEffectif = false;
       parcours = charger(stockage(), codeSuivi);
       sync = chargerSync(stockage(), codeSuivi);
       reglagesClasse = chargerReglagesOnglet(stockageSession(), codeSuivi);
@@ -2190,6 +2208,7 @@
     // L'entrée par un billet : l'échange d'abord, puis tout se passe comme si le
     // code était dans l'onglet. Un billet refusé laisse la page sans code et le dit.
     async function entrerParBillet(billet) {
+      if (eteint) return false;
       billetEnCours = true;
       rendre.parcours();
       const reponse = await echangerBillet(billet);
@@ -2240,6 +2259,7 @@
       suiviHorsLigne = false;
       erreurDefinitive = false;
       echecsSuccessifs = 0;
+      echecsLecture = 0;
       fusionsSuccessives = 0;
       gardeVisible = false;
       gardeErreur = "";
@@ -2249,6 +2269,8 @@
       caseRatee = false;
       syncRatee = false;
       identiteLue = false;
+      identiteARelire = true;
+      lectureARefaire = false;
       pasAvant = 0;
       effacerCode(stockageSession());
       try {
@@ -2366,10 +2388,11 @@
         // remis à après la question relit le serveur et envoie lui-même).
         if (demarrageEnAttente) demarrerSuivi();
         else {
-          // Relecture Codex n°2 (A9) : l'identité qu'on n'a pas pu relire
-          // (panne au démarrage, puis la question est venue) se relit
-          // maintenant, même sans travail à envoyer.
-          if (suiviIdentite === null) chargerIdentite(codeSuivi);
+          // Relecture Codex n°2 (A9) puis n°3 (A3, B6) : l'identité dont la
+          // dernière lecture a échoué ou a été remise, et une lecture du
+          // parcours à refaire, se relisent maintenant, même sans travail à
+          // envoyer.
+          relire();
           if (sync.dirty) envoyerParcours();
         }
         return true;
@@ -2395,7 +2418,17 @@
       branche = true;
       try {
         if (fenetre && typeof fenetre.addEventListener === "function") {
-          fenetre.addEventListener("online", reprendreLesEnvois);
+          // Relecture Codex n°3 (B6) : au retour du réseau, l'identité et le
+          // parcours se RELISENT (une restauration, une fermeture survenues
+          // pendant la panne), même sans travail à envoyer — après la garde.
+          fenetre.addEventListener("online", () => {
+            if (eteint || !suiviActif()) return;
+            identiteARelire = true;
+            lectureARefaire = true;
+            echecsLecture = 0;
+            relire();
+            reprendreLesEnvois();
+          });
           fenetre.addEventListener("pageshow", evenement => { if (evenement && evenement.persisted) reprendreLesEnvois(); });
           fenetre.addEventListener("pagehide", envoyerAvantDeFermer);
           // Un autre onglet du même élève a rangé sa case (relecture Codex
@@ -2407,7 +2440,12 @@
             if (doc.visibilityState === "hidden") envoyerAvantDeFermer();
             // De retour (point 7 et 8) : la garde d'abord, puis ce que la
             // fermeture n'a peut-être pas emporté repart (sa réponse ne se lit pas).
-            if (doc.visibilityState === "visible" && !verifierGarde()) reprendreLesEnvois();
+            // Relecture Codex n°3 (B6) : après une panne, on relit aussi.
+            if (doc.visibilityState === "visible" && !verifierGarde()) {
+              if (suiviHorsLigne) lectureARefaire = true;
+              relire();
+              reprendreLesEnvois();
+            }
           });
           // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
       // s'ouvre parfois sans « pointerdown » ; repris de l'audit GPT).
@@ -2438,18 +2476,19 @@
       // Relecture Codex n°2 (C3) : l'état d'envoi de la case — la question de
       // l'import a reçu sa réponse dans l'autre onglet : la page le sait (et
       // la ferme si elle l'affichait).
+      // Relecture Codex n°3 (A17, A6) : l'autre onglet a pu écrire — ce que
+      // cette page n'avait pas pu ranger est retenté tout de suite.
+      if (ecritureRatee) retenterEcriture();
       if (evenement.key === cleSync(codeSuivi, local)) {
-        if (!sync.question && chargerSync(local, codeSuivi).question) {
-          sync.question = true;
-          rendre.repere();
-        }
+        if (!sync.question && chargerSync(local, codeSuivi).question) sync.question = true;
+        rendre.repere();
         return;
       }
       if (evenement.key !== cleStockage(codeSuivi, local)) return;
       const disque = charger(local, codeSuivi);
-      // (Relecture Codex n°2, C2 : l'autre onglet a pris une époque plus
-      // haute du serveur — nos gestes pas encore confirmés y sont rejoués.)
-      const fusion = disque.epoque > parcours.epoque ? avecLeServeur(disque) : fusionner(parcours, disque);
+      // (Une époque plus haute, prise du serveur par l'autre onglet,
+      // l'emporte en bloc : fusionner.)
+      const fusion = fusionner(parcours, disque);
       const change = !egaux(fusion, parcours);
       parcours = fusion;
       if (!egaux(fusion, disque)) sauverCase();
@@ -2462,6 +2501,7 @@
     // avant que cette ligne ne soit passée, elle vaut « non ».
     var demarrageEnAttente = false;
     function demarrerSuivi() {
+      if (eteint) return;
       if (!suiviActif()) { direPret(false); return; }
       sauverCode(stockageSession(), codeSuivi);
       // Du travail dans la case et aucune révision confirmée : à envoyer.
@@ -2477,62 +2517,103 @@
       // bon code (repondreGarde le relance).
       if (envoisRetenus()) { demarrageEnAttente = true; direPret(false); return; }
       demarrageEnAttente = false;
+      identiteARelire = true;
       chargerIdentite(codeSuivi);
+      lireLeParcours();
+    }
+
+    // Relire ce qui est à relire (relecture Codex n°3, A3 et B6) : l'identité
+    // dont la dernière lecture a échoué ou a été remise, le parcours après une
+    // panne ou au retour du réseau — jamais pendant la garde (la réponse au
+    // bon code rappelle relire()), ni sous un code détaché.
+    function relire() {
+      if (eteint || !suiviActif() || sync.detache || envoisRetenus()) return;
+      if (identiteARelire) chargerIdentite(codeSuivi);
+      if (lectureARefaire) lireLeParcours();
+    }
+
+    function lireLeParcours() {
+      if (eteint || !suiviActif() || sync.detache || lectureEnCours) return;
+      if (envoisRetenus()) { lectureARefaire = true; return; }
       const code = codeSuivi;
       lectureEnCours = true;
+      lectureARefaire = false;
       lireParcoursDuServeur(code).then(reponse => {
         lectureEnCours = false;
         if (eteint) return;
         if (code !== codeSuivi) { direPret(false); return; }
-        if (reponse.statut === 404) {
-          detacher();
-          if (!enJeu()) rendre.parcours();
-          direPret(false);
-          return;
-        }
-        suiviHorsLigne = reponse.statut !== 200 || !reponse.donnees || !reponse.donnees.ok;
-        serveurVide = !suiviHorsLigne && (!reponse.donnees.existe || estVide(reponse.donnees.parcours));
-        if (!suiviHorsLigne && reponse.donnees.existe) {
+        traiterLecture(reponse);
+      });
+    }
+
+    // La réponse d'une lecture du parcours. Relecture Codex n°3 (A1) : la case
+    // de l'appareil est relue et fusionnée AVANT tout (un autre onglet a pu y
+    // ranger une victoire pendant la lecture), que le serveur ait quelque
+    // chose ou rien (existe:false) ; « dirty » ne tombe que si ce que le
+    // serveur a confirmé couvre la case relue.
+    function traiterLecture(reponse) {
+      if (reponse.statut === 404) {
+        detacher();
+        if (!enJeu()) rendre.parcours();
+        signalerLu(false);
+        return;
+      }
+      const ok = reponse.statut === 200 && reponse.donnees && reponse.donnees.ok;
+      avecLaCase();
+      if (!ok) {
+        // Panne : on joue sur la case de l'appareil ; la lecture se refait
+        // (relance, retour du réseau ou de la page, après la garde).
+        suiviHorsLigne = true;
+        lectureARefaire = true;
+        relancerApresPanne(true);
+      } else {
+        suiviHorsLigne = false;
+        echecsLecture = 0;
+        serveurVide = !reponse.donnees.existe || estVide(reponse.donnees.parcours);
+        if (reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
-          avecLaCase();
-          // (Relecture Codex n°2, C2 : époque plus haute → les gestes de
-          // l'appareil pas encore confirmés sont rejoués.)
-          const fusion = avecLeServeur(distant);
           sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
-          // Comparé APRÈS la fusion (relecture Codex n°1, point 18) : un
-          // « dirty » resté levé (un sendBeacon arrivé, dont la réponse ne se
-          // lit pas) ne renvoie pas un parcours que le serveur a déjà.
-          confirme = JSON.stringify(pourServeur(distant));
-          const apporte = JSON.stringify(pourServeur(fusion)) !== confirme;
-          parcours = fusion;
-          sauverCase();
-          sync.dirty = apporte;
-          ecrireSync();
-          if (apporte) envoyerParcours();
-        } else if (!suiviHorsLigne) {
-          confirme = null;
+          noterConfirme(JSON.stringify(pourServeur(distant)));
+          // Une époque plus haute (le professeur a restauré) l'emporte en
+          // bloc — LIMITE ASSUMÉE (SOLEY.md §7) : ce que cet appareil n'avait
+          // pas envoyé est perdu, comme dans les autres applis suivies.
+          parcours = fusionner(parcours, distant);
+        } else {
           sync.revision = 0;
-          ecrireSync();
-          if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); envoyerParcours(); }
-        } else if (sync.dirty) {
-          planifierRelance(2000);
+          noterConfirme(null);
         }
+        sauverCase();
+        // Comparé APRÈS la fusion et la relecture de la case (relecture Codex
+        // n°1, point 18 ; n°3, A1) : un « dirty » resté levé (un sendBeacon
+        // arrivé) ne renvoie pas ce que le serveur a déjà ; une case que le
+        // serveur n'a pas (rien, ou moins) reste à envoyer.
+        sync.dirty = !couvertPar(confirme, parcours);
+        ecrireSync();
         // Le serveur a reconnu ce code : les vieilles cases des autres élèves
         // (90 jours, déjà envoyées) peuvent quitter l'appareil (point 11).
-        if (!suiviHorsLigne) purger(stockage(), {maintenant: maintenant(), garder: codeSuivi});
-        rendre.repere();
-        if (!enJeu()) rendre.parcours();
-        // La première lecture EFFECTIVE (après la garde s'il le fallait) :
-        // c'est là que la page décide de la question de l'import (point 13)
-        // et ouvre un lien direct (point 6).
-        try { rendre.lu({actif: true, lu: !suiviHorsLigne, serveurVide: !suiviHorsLigne && serveurVide}); } catch (_) {}
-        direPret(!suiviHorsLigne);
-      });
+        purger(stockage(), {maintenant: maintenant(), garder: codeSuivi});
+      }
+      rendre.repere();
+      if (!enJeu()) rendre.parcours();
+      signalerLu(ok);
+      apresUnAppel();
+    }
+
+    // La première lecture de la page (et la première qui a répondu, si la
+    // première était en panne) : la page décide de la question de l'import
+    // (point 13) et ouvre un lien direct (point 6).
+    function signalerLu(ok) {
+      if (luUneFois && (!ok || luEffectif)) return;
+      luUneFois = true;
+      if (ok) luEffectif = true;
+      try { rendre.lu({actif: suiviActif() && !sync.detache, lu: Boolean(ok), serveurVide: Boolean(ok) && serveurVide}); } catch (_) {}
+      direPret(Boolean(ok));
     }
 
     // Tout en un, pour une page : brancher les écouteurs, puis entrer (billet
     // ou code d'onglet). Rend une promesse qui se résout quand on sait qui joue.
     async function demarrer() {
+      if (eteint) return false;
       brancher();
       if (entreeRefusee) {
         // Une entrée inachevée (billet vide, rechargement avant l'échange) :
@@ -2577,6 +2658,9 @@
       get lectureEnCours() { return lectureEnCours; },
       get identiteEnCours() { return identiteEnCours; },
       get identiteLue() { return identiteLue; },
+      // Relecture Codex n°3 (A3, B6) : ce qui est à relire.
+      get identiteARelire() { return identiteARelire; },
+      get lectureARefaire() { return lectureARefaire; },
       get eteint() { return eteint; },
       // Point 16 : la dernière écriture de la case a échoué.
       get ecritureRatee() { return ecritureRatee; },
@@ -2593,7 +2677,7 @@
       sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnCours, importerSauvegarde, noterQuestionRepondue,
       demarrer, demarrerSuivi, entrerParBillet, adopterCode, quitterSuivi, brancher, reglagesOuverts,
       verifierGarde, noterActivite, repondreGarde, eteindre, envoisRetenus, caseChangeeAilleurs,
-      questionDejaRepondue, oublierEntree, retenterEcriture
+      questionDejaRepondue, questionRangee, oublierQuestionRepondue, oublierEntree, retenterEcriture, relire
     };
   }
 
@@ -2611,7 +2695,6 @@
     CLE_ENTREE,
     ADRESSE_SORTIE,
     TEXTES,
-    EVENEMENTS_MAX,
     INTITULES_COURS,
     GARDE_INACTIVITE_MS,
     GARDE_ESSAIS_MAX,
@@ -2639,11 +2722,7 @@
     noterCoupDePouce,
     noterCours,
     intituleDuCours,
-    normaliserEvenement,
-    appliquerEvenement,
-    evenementCouvert,
-    rejouer,
-    unionEvenements,
+    empreinteParcours,
     idDuNiveau,
     cleJeuDe,
     codeDernier,

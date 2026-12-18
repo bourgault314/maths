@@ -180,3 +180,77 @@ test("C6 — la fiche Solèy dit « Le sixième », plus « sixieme »", () => {
   assert.match(texte, /La même part, écrite autrement · /);
   assert.doesNotMatch(texte, /sixieme|equivalence/);
 });
+
+// ====================================================== relecture Codex n°3 (18/12/2026)
+// Les mêmes pages, pour les points de la relecture n°3 côté serveur : C6 (B1
+// exécuté dans un DOM), A10 (la dernière victoire du bilan), B8 (la ligne de
+// Ma classe). Le reste (A12, C7, C8) : _serveur/tests/lancer.php.
+
+// Un petit DOM (le faux des autres tests, assez pour porteDe).
+class NoeudDom {
+  constructor(nom) { this.tagName = nom.toUpperCase(); this.enfants = []; this.attributs = {}; this.dataset = {}; this.ecouteurs = {}; this.className = ""; this._t = "";
+    this.style = {proprietes: {}, setProperty: (k, v) => { this.style.proprietes[k] = v; }}; }
+  set textContent(v) { this.enfants = []; this._t = String(v); }
+  get textContent() { return this.enfants.length ? this.enfants.map(e => (typeof e === "string" ? e : e.textContent)).join("") : this._t; }
+  set innerHTML(v) { this.enfants = []; this._t = ""; this.html = String(v); }
+  append(...n) { this.enfants.push(...n); }
+  appendChild(n) { this.enfants.push(n); return n; }
+  setAttribute(k, v) { this.attributs[k] = String(v); }
+  getAttribute(k) { return k in this.attributs ? this.attributs[k] : null; }
+  get href() { return this.attributs.href || ""; }
+  set href(v) { this.attributs.href = String(v); }
+  addEventListener(t, f) { (this.ecouteurs[t] = this.ecouteurs[t] || []).push(f); }
+}
+
+test("C6 / B1 (n°3) — porteDe EXÉCUTÉE : la tuile Solèy fermée de la copie n'est pas un lien (pas de href) ; rouverte, le lien revient", () => {
+  const {garderCopie, lireCopie} = laCopie();
+  const code = ["phraseFermee", "porteDe"].map(n => fonctionDe(espace, n)).join("\n")
+    + "\n" + ["TEINTES", "TEINTE_DEFAUT", "PORTES_LONGUES"].map(n => constante(espace, n)).join("\n");
+  const adresses = [];
+  const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "insigneDe", "pastilleMonde", "ETATS_MONDE", "dessinCeintureConv", "texteCourt",
+    `${code}\nreturn porteDe;`)({createElement: nom => new NoeudDom(nom)}, () => "<svg></svg>",
+    (appli, billet) => { adresses.push(appli.cle); return `${appli.url}#b=${billet}`; }, () => {},
+    () => { const l = new NoeudDom("span"); l.textContent = "Prêt"; return l; }, () => null, () => null, {}, () => null, t => t);
+  garderCopie("ABC234", {prenom: "Léa", classe: "405", jour: [], applis: [APPLI("soley", {ferme: FERME})]}, {});
+  const fermee = porteDe(lireCopie("ABC234").applis[0], null, {billet: "0123456789abcdef0123456789abcdef"}, "ABC234", 0).enfants[0];
+  assert.equal(fermee.tagName, "DIV", "fermée (lue dans la copie, au retour ou hors ligne) : pas un lien");
+  assert.equal(fermee.getAttribute("href"), null, "aucune adresse");
+  assert.equal(fermee.getAttribute("aria-disabled"), "true");
+  assert.deepEqual(fermee.ecouteurs, {}, "aucun clic");
+  assert.match(fermee.textContent, /Solèy s’ouvre après ta séance de Défi calcul\./, "la phrase à la place de la ligne");
+  assert.deepEqual(adresses, [], "aucun billet demandé");
+  garderCopie("ABC234", {prenom: "Léa", classe: "405", jour: [], applis: [APPLI("soley")]}, {});
+  const ouverte = porteDe(lireCopie("ABC234").applis[0], null, {billet: "0123456789abcdef0123456789abcdef"}, "ABC234", 0).enfants[0];
+  assert.equal(ouverte.tagName, "A", "rouverte : le lien revient");
+  assert.match(ouverte.getAttribute("href"), /^https:\/\/mathsgo\.re\/soley\.html#b=[0-9a-f]{32}$/);
+  assert.equal((ouverte.ecouteurs.click || []).length, 1);
+});
+
+test("A10 (n°3) — le bilan : une victoire Solèy d'il y a 3 mois, suivie de 60 jours d'ouvertures, compte encore ; une date future abîmée ne la cache pas", () => {
+  const jourPlus = (jour, n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  let p = SOLEY.noterVictoire(SOLEY.creer(), "lg01", {fruits: 0, pieces: 1}, "2026-09-01");
+  for (let k = 1; k <= 60; k += 1) p = SOLEY.noterOuverture(p, "lg02", jourPlus("2026-09-01", k));
+  const eleve = (id, parcours) => ({id, prenom: `É${id}`, maj_le: `${AUJ}T10:00:00Z`, parcours, lu: lireSoley(parcours), acces: {applis: ["soley"]}});
+  const vieux = bilanRejoue({soley: [eleve(1, p)]}).bilanEleve(1, AUJ);
+  assert.equal(vieux.dernier, "2026-09-01", "le dernier jour de travail : la vraie victoire, au-delà du journal glissant");
+  assert.equal(vieux.absent.jours, 108, "« Rien depuis 108 jours », pas « Rien de fini »");
+  const brut = JSON.parse(JSON.stringify(SOLEY.noterVictoire(SOLEY.creer(), "lg01", {fruits: 0, pieces: 1}, "2026-12-15")));
+  brut.n.lg03 = {r: "2027-02-01", o: "2027-02-01", d: "2027-02-01"};
+  const futur = bilanRejoue({soley: [eleve(2, brut)]}).bilanEleve(2, AUJ);
+  assert.equal(futur.dernier, "2026-12-15", "la date future est écartée, la vraie victoire reste");
+  assert.equal(futur.absent, null);
+  // Le bilan d'une semaine passée (son dimanche) : la victoire la plus récente jusqu'à ce jour-là,
+  // même s'il y en a une plus récente depuis (la page choisit dans joursVictoire).
+  let deux = SOLEY.noterVictoire(SOLEY.creer(), "lg01", {fruits: 0, pieces: 1}, "2026-12-10");
+  deux = SOLEY.noterVictoire(deux, "lg02", {fruits: 0, pieces: 1}, "2026-12-17");
+  assert.equal(bilanRejoue({soley: [eleve(3, deux)]}).bilanEleve(3, "2026-12-13").dernier, "2026-12-10", "au dimanche 13 : la victoire du 10");
+  assert.equal(bilanRejoue({soley: [eleve(4, brut)]}).bilanEleve(4, "2026-12-13").dernier ?? null, null, "aucune victoire avant le 13");
+});
+
+test("B8 (n°3) — Ma classe : « Visible par toute la 405 · fermé en ce moment » ; les trois réglages en mots", () => {
+  const texte = new Function(`${constante(scriptProf, "SOLEY_TOUJOURS")}\n${fonctionDe(scriptProf, "texteOuvertureSoley")}\nreturn texteOuvertureSoley;`)();
+  assert.deepEqual([0, 1, 2, 3].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment"]);
+  const poser = fonctionDe(scriptProf, "poserQuiVoit");
+  assert.match(poser, /cle === "soley" \? `Visible par toute la \$\{classe\.libelle\}` : `Ouvert à toute la \$\{classe\.libelle\}`/);
+  assert.doesNotMatch(scriptProf, /en ce moment \(à la main\)/);
+});

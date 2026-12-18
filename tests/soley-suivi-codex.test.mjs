@@ -451,6 +451,9 @@ test("Codex 8 — sendBeacon refusé : fetch keepalive, puis reprise au retour d
   serveur.mode = "ok";
   await tic();
   m.visibilite("visible");
+  // (Relecture Codex n°3, B6 et A2 : au retour de la page après une panne, l'identité et le
+  // parcours se relisent d'abord ; l'envoi part après elles.)
+  await tic(); await tic();
   await temps.avancer(700);
   await tic();
   assert.ok(serveur.etat(A) && serveur.etat(A).parcours.n.lg01.r, "repris au retour de la page");
@@ -515,7 +518,8 @@ test("Codex 11 — la purge ne tourne qu'en suivi actif après identification, e
   P.sauver(local, victoire("lg05"), B);
   P.sauverSync(local, B, {revision: 2, dirty: true, maj: vieux});
   P.sauver(local, victoire("lg06"), C);
-  P.sauverSync(local, C, {revision: 2, dirty: false, maj: vieux});
+  // (Relecture Codex n°3, A1 : « déjà envoyée » = la case est celle que le serveur a confirmé.)
+  P.sauverSync(local, C, {revision: 2, dirty: false, maj: vieux, confirme: P.empreinteParcours(victoire("lg06"))});
   const cleB = P.cleStockage(B, local), cleC = P.cleStockage(C, local);
   const temps = fauxTemps();
   await temps.avancer(P.DUREE_CONSERVATION_MS + 10);

@@ -742,6 +742,9 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
 #suivi-import .question{margin:0 0 16px;font-size:16px;line-height:1.5;color:#ffeeda;}
 #suivi-import .question b{color:var(--gold);}
 #suivi-import .boutons{display:flex;flex-direction:column;gap:8px;}
+/* Relecture Codex n°3 (A17) : la réponse n'a pas pu être rangée sur l'appareil. */
+#suivi-import .erreur{margin:-6px 0 14px;padding:8px 10px;border-radius:10px;background:#ff9d3c22;border:1px solid #ff9d3c88;color:#ffe3c2;font-size:14px;line-height:1.45;}
+#suivi-import .erreur[hidden]{display:none;}
 #suivi-import button{min-height:44px;border-radius:11px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;}
 #suivi-import .oui{border:none;background:var(--gold);color:#4a2b10;}
 #suivi-import .non{border:1.5px solid #ffc94d77;background:transparent;color:#ffe3c2;}

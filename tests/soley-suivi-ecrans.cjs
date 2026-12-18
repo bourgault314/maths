@@ -87,6 +87,11 @@ function fauxSuivi(etat) {
   };
 }
 
+// Des billets au VRAI format (lib/billets.php : bin2hex(random_bytes(16)),
+// 32 chiffres hexadécimaux) — relecture Codex n°3, C9.
+const BILLET_LEA = "3f9c0a1b2c3d4e5f60718293a4b5c6d7";
+const BILLET_FERME = "a0b1c2d3e4f5061728394a5b6c7d8e9f";
+
 // Une sauvegarde d'appareil : deux niveaux du lagon réussis, un cours vu.
 const SAUVEGARDE = JSON.stringify({
   done: { "lagon:Premier rayon": true, "lagon:Zigzag dans le corail": true },
@@ -319,9 +324,10 @@ const MESURER_JEU = () => {
 
   // 6a. L'entrée par un VRAI billet : « Chargement… » tant que l'échange tarde, puis la carte ;
   // le code est dans l'onglet, l'adresse nettoyée, la victoire part au serveur.
+  const etatDuBillet = { billets: { [BILLET_LEA]: CODE }, delaiBillet: 1500, parcours: null };
   {
-    const etat = { billets: { "BILLET-LEA-1": CODE }, delaiBillet: 1500, parcours: null };
-    const o = await ouvrir(nav, { etat, suite: "#b=BILLET-LEA-1", attendre: 100 });
+    const etat = etatDuBillet;
+    const o = await ouvrir(nav, { etat, suite: `#b=${BILLET_LEA}`, attendre: 100 });
     const pendant = await o.page.evaluate(() => ({
       attente: document.documentElement.classList.contains("suivi-attente"),
       carte: getComputedStyle(document.getElementById("wlist")).visibility,
@@ -353,10 +359,15 @@ const MESURER_JEU = () => {
     controles += 11;
   }
 
-  // 6b. Le même billet une seconde fois (déjà servi : 404) : la carte qui BLOQUE, « ← Mon espace ».
+  // 6b. Le MÊME billet une seconde fois, sur le MÊME faux serveur qui l'a
+  // consommé en 6a (déjà servi : 404) : la carte qui BLOQUE, « ← Mon espace ».
+  // Relecture Codex n°3, C9 : rien derrière la carte n'est atteignable au
+  // clavier (Tab), et SOLEY.openLevel / openWorld n'ouvrent rien.
   {
-    const etat = { billets: {}, parcours: null };
-    const o = await ouvrir(nav, { etat, sauvegarde: SAUVEGARDE, suite: "#b=BILLET-LEA-1" });
+    const etat = etatDuBillet;
+    assert.deepEqual(Object.keys(etat.billets), [], "6a a consommé le billet");
+    delete etat.delaiBillet;
+    const o = await ouvrir(nav, { etat, sauvegarde: SAUVEGARDE, suite: `#b=${BILLET_LEA}` });
     await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
     const carte = await o.page.evaluate(() => {
       const c = document.getElementById("suivi-ferme");
@@ -373,17 +384,38 @@ const MESURER_JEU = () => {
     assert.ok(carte.couvre, "billet déjà servi : la carte couvre tout le jeu (on ne joue pas)");
     assert.ok(/^https:\/\/suivi\.mathsgo\.re\//.test(carte.lien), "billet déjà servi : le lien va à Mon espace");
     assert.equal(carte.marque, "1", "billet déjà servi : la marque reste (un rechargement redit le refus)");
+    assert.ok(o.etat.appels.some((a) => a.corps.billet === BILLET_LEA), "billet déjà servi : c'est bien le même billet qui est rejoué");
+    // Au clavier : vingt Tab, le focus ne quitte jamais la carte.
+    const focus = [];
+    for (let i = 0; i < 20; i += 1) {
+      await o.page.keyboard.press("Tab");
+      focus.push(await o.page.evaluate(() => {
+        const a = document.activeElement;
+        return !a || a === document.body || a === document.documentElement || document.getElementById("suivi-ferme").contains(a);
+      }));
+    }
+    assert.ok(focus.every(Boolean), "billet déjà servi : au clavier, rien derrière la carte n'est atteignable");
+    const derriere = await o.page.evaluate(() => {
+      const autres = [...document.body.children].filter((e) => e.id !== "suivi-ferme" && e.tagName !== "SCRIPT");
+      const actif = () => (document.querySelector(".screen.active") || {}).id || "";
+      const avant = actif();
+      window.SOLEY.openLevel(0);
+      const apresNiveau = actif();
+      return { inertes: autres.every((e) => e.inert && e.getAttribute("aria-hidden") === "true"), avant, apresNiveau };
+    });
+    assert.ok(derriere.inertes, "billet déjà servi : tout le reste de la page est inerte et caché aux lecteurs d'écran");
+    assert.equal(derriere.apresNiveau, derriere.avant, "billet déjà servi : SOLEY.openLevel n'ouvre rien sous la carte");
     assert.deepEqual(await journalSave(o.page), [], "billet refusé : soley-save-v5 ni lue ni écrite");
     assert.equal(await o.page.evaluate(() => window.SOLEY.etoiles(0)), 0, "billet refusé : pas la progression de l'appareil");
     assert.deepEqual(o.erreurs, [], "billet refusé : erreurs JavaScript");
     await o.ctx.close();
-    controles += 9;
+    controles += 13;
   }
 
   // 6c. Solèy FERMÉ : au billet (403 « ferme »), puis sous un code (tuile fermée, écriture refusée).
   {
-    const etat = { billets: { "BILLET-FERME": "ferme" }, parcours: null };
-    const o = await ouvrir(nav, { etat, suite: "#b=BILLET-FERME" });
+    const etat = { billets: { [BILLET_FERME]: "ferme" }, parcours: null };
+    const o = await ouvrir(nav, { etat, suite: `#b=${BILLET_FERME}` });
     await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
     const texte = await o.page.evaluate(() => [document.getElementById("suivi-ferme").getAttribute("data-motif"), document.getElementById("suivi-ferme").textContent.replace(/\s+/g, " ")]);
     assert.equal(texte[0], "ferme", "billet fermé : la carte « fermé »");

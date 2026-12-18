@@ -1402,7 +1402,14 @@ function cadrerCarte(glisse,wid){
     requestAnimationFrame(()=>window.scrollTo({top:cible,behavior:'smooth'}));
   }else window.scrollTo(0,cible);
 }
+/* Relecture Codex n°3 (A15, 18/12/2026) : rien ne s'ouvre tant qu'une carte BLOQUE le jeu (#suivi-ferme :
+   entrée refusée, code détaché, Solèy fermé, suivi manquant) ou que la page attend l'élève
+   (« Chargement… », html.suivi-attente). Le visiteur n'a jamais ni l'une ni l'autre. */
+function jeuBloque(){
+  return Boolean(document.getElementById('suivi-ferme'))||document.documentElement.classList.contains('suivi-attente');
+}
 function openWorld(wid){
+  if(jeuBloque())return;
   if(!mondeDeverrouille(wid)){renderHome();show('home');return;}
   curWorld=wid;
   const w=WORLDS.find(x=>x.id===wid);
@@ -1475,6 +1482,7 @@ function openWorld(wid){
   show('lvscreen');
 }
 function openLevel(i){
+  if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
@@ -2085,6 +2093,7 @@ function niveauDuLien(){
   const cible=niveauDuLien();
   if(!cible)return;
   const ouvrir=()=>{
+    if(jeuBloque())return;
     if(cible.i!==undefined){curWorld=LV[cible.i].w;openLevel(cible.i);}
     else montrerCours(cible.cours,false);
   };
@@ -2114,6 +2123,8 @@ function montrerSuiviManquant(){
   const retour=document.createElement('a');retour.className='oui';retour.id='suivi-ferme-espace';
   retour.href='https://suivi.mathsgo.re/';retour.textContent='\u2190 Mon espace';
   carte.append(soleil,titre,texte,retour);voile.append(carte);document.body.appendChild(voile);
+  /* (Relecture Codex n°3, A15 : le jeu derrière la carte est inerte, au doigt comme au clavier.) */
+  Array.prototype.forEach.call(document.body.children,n=>{if(n!==voile){n.setAttribute('inert','');n.setAttribute('aria-hidden','true');}});
   try{retour.focus({preventScroll:true});}catch(e){}
 }
 

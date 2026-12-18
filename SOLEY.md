@@ -1309,13 +1309,8 @@ client), `tests/soley-serveur-codex2.test.mjs` (Mon espace et Ma classe exécut�
   garde passée, première lecture du parcours ET de l'identité faites, question de l'import répondue
   si elle est posée (`eleveConnu`, `suivi.js`). Hors ligne, chaque appel abandonne au bout de 8 s :
   la carte se libère, l'élève joue sur la case de l'appareil. Le visiteur : rien n'attend.
-- **Le journal des gestes** (C2) : la case garde aussi, dans son état d'envoi
-  (`mathsgo-soley-sync`, champ `evenements`), les gestes pas encore confirmés par le serveur
-  (`[jour, type, id, fruits, pièces]` ; ouverture, victoire, Coup de pouce, cours, niveau importé).
-  Quand le serveur rend une ÉPOQUE plus haute (le professeur a restauré ou remis à zéro), ces
-  gestes y sont REJOUÉS au lieu d'être perdus (`rejouer`) ; un geste que le serveur a déjà est retiré
-  (`evenementCouvert`). Le plus simple : rien ne change au format du serveur, la liste ne quitte
-  jamais l'appareil, 400 gestes au plus (les plus anciens partent).
+- ~~**Le journal des gestes**~~ (C2) : RETIRÉ à la relecture n°3 (voir plus bas) ; on est revenu
+  au modèle commun de Coffres magiques.
 - **L'entrée refusée** (C1) : billet vide ou expiré, serveur muet pendant l'échange, code détaché
   → une carte BLOQUANTE comme « Solèy est fermé » (`#suivi-ferme`, `data-motif` « expire »,
   « injoignable », « detache ») et un seul lien, « ← Mon espace » ; on ne joue pas. La marque
@@ -1360,6 +1355,63 @@ client), `tests/soley-serveur-codex2.test.mjs` (Mon espace et Ma classe exécut�
 - FTP (sous `_serveur/public/`) : `lib/applis.php`, `index.php`, `prof/index.php`,
   `prof/soley-parcours.js`, `VERSION`. Aucune migration. Côté site : `outils/club_maths/soley.html`,
   `soley/js/entree.js`, `parcours.js`, `suivi.js`, `soley/css/soley.css`.
+
+**Étapes 2 et 3, relecture Codex n°3 (18/12/2026).** Un test qui rougit quand on retire la
+correction, par point : `tests/soley-suivi-codex3.test.mjs` (client et jeu, aides communes dans
+`tests/soley-suivi-monde.mjs`), `tests/soley-serveur-codex2.test.mjs` (fin : Mon espace et Ma
+classe EXÉCUTÉS dans un faux DOM), section « soley-codex2 » de `_serveur/tests/lancer.php`,
+recette `tests/soley-suivi-ecrans.cjs`. Ce qui a changé :
+- **Le journal des gestes est RETIRÉ** (décision du chef de chantier) : plus de champ
+  `evenements` dans `mathsgo-soley-sync` (un ancien est ignoré puis effacé à la prochaine
+  écriture, sans erreur), plus de `rejouer` ni d'`evenementCouvert`. Le parcours est un ÉTAT,
+  comme Coffres magiques : `fusionner`, l'époque la plus haute gagne EN BLOC. La protection C2
+  reste : sous un code ou un billet, la carte reste sur « Chargement… » jusqu'à la première
+  lecture EFFECTIVE du parcours ET de l'identité ; on ne joue hors ligne qu'après une vraie panne
+  (réseau ou délai de 8 s dépassé).
+- **LIMITE ASSUMÉE** : une restauration (ou remise à zéro) du professeur l'emporte sur un jeu
+  hors ligne pas encore envoyé — la même règle que les autres applis du suivi. Test « B1-B5
+  (n°3) » qui la fige.
+- **La case d'abord** (A1, bloquant) : avant de traiter toute réponse du serveur (lecture, y
+  compris `existe:false`, accusé d'écriture, 409), le client relit la case de l'appareil et la
+  fusionne (l'autre onglet a pu y écrire). `dirty` ne tombe que si ce que le serveur a confirmé
+  couvre la case relue ; l'état d'envoi garde l'empreinte de ce qui est confirmé
+  (`sync.confirme`, SHA-256 de `pourServeur`) et la purge ne supprime JAMAIS une case dont
+  le contenu n'est pas exactement le confirmé.
+- **L'identité** (A2, A3) : reconnue, panne ou refus définitif. Un 404 ou tout refus explicite
+  (4xx sauf 408 et 429) → la carte bloquante (« detache »). Rien ne part tant que l'identité est
+  en lecture. Une relecture ratée ou repoussée (garde) est retenue (`identiteARelire`) et refaite
+  après la garde.
+- **Le client éteint** (A4) : `sauverParcours()` et tout autre écrivain public ne font rien après
+  `eteindre()`.
+- **L'inactivité vérifiée** (A5) avant la décision d'import et avant de libérer le lien direct.
+- **Les relances** (A6, A7, B6) : tant que l'écriture de la case ou de l'état d'envoi échoue et
+  que le client est actif, une relance est réarmée ; le `Retry-After` le plus LONG est gardé ;
+  chaque appel a une échéance de 8 s qui ne dépend pas du `fetch` (au-delà : perdu, une réponse
+  tardive est ignorée, « Chargement… » n'est jamais infini) ; au retour du réseau (`online`) et
+  au retour sur l'onglet après une panne, identité et parcours sont relus (garde respectée), même
+  sans rien à envoyer. Paliers 2 s, 10 s, 60 s, puis on attend un événement.
+- **Le bilan de Ma classe** (A10) : `resumeProf` rend `joursVictoire` (toutes les dates de
+  réussite des niveaux ET les jours du journal avec victoire) ; `derniereVictoire` et la page
+  prennent la plus récente qui n'est pas après le jour du bilan (une date future abîmée ne cache
+  pas une vraie victoire, une victoire d'il y a trois mois compte encore).
+- **Le journal côté serveur** (A12) : le filtre commun gardait les 60 PREMIERS jours, le moteur les
+  60 plus RÉCENTS. Nouvelle option déclarative du catalogue, `par_la_fin` (`lib/progression.php`,
+  `listes_par_la_fin`) : Solèy déclare `'jours' => ['journal.victoires', 'journal.nouveaux']`, le
+  filtre garde la fin de `jours` et les mêmes positions des listes alignées. Aucune autre appli ne
+  la déclare (leurs tests n'ont pas bougé).
+- **Minuit** (A13) : la limite connue décrite à la relecture n°2, acceptée.
+- **Le jeu inerte** (A15) : derrière « Chargement… », la carte bloquante ou la carte « fermé »,
+  le jeu est `inert` et `aria-hidden` (`majInertes`, `suivi.js`) ; le focus est posé APRÈS le lien
+  « ← Mon espace » ; `openWorld`, `openLevel` et les liens directs ne font rien tant qu'une carte
+  est là (`jeuBloque`, `ui.js`). Vérifié au clavier dans la recette (Tab ne sort pas de la carte).
+- **La réponse à l'import** (A17) : si elle n'a pas pu être rangée sur l'appareil, la question ne
+  se ferme pas comme définitive : elle le dit (« Ta réponse n'a pas pu être enregistrée sur cet
+  appareil… ») et on réessaie ; un autre onglet n'importe pas contre un « Non » pas rangé.
+- **Ma classe en mots** (B8) : « Visible par toute la 405 · fermé en ce moment » (et « ouvert en
+  ce moment », « s'ouvre après une séance de Défi calcul », « toujours ouvert »).
+- FTP (sous `_serveur/public/`) : `lib/applis.php`, `lib/progression.php`, `prof/index.php`,
+  `prof/soley-parcours.js`, `VERSION`. Aucune migration. Côté site : `soley/js/parcours.js`,
+  `soley/js/suivi.js`, `soley/js/ui.js`, `soley/css/soley.css`.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 

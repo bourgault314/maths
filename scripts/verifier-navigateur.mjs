@@ -382,6 +382,7 @@ export const ECARTEES = [
   { fichier: "tests/defi-tables-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-suivi-monde.mjs", raison: "simulateur importé par les tests." },
+  { fichier: "tests/soley-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/suivi-regler-banc.mjs", raison: "banc d'essai importé par les tests du suivi." },
   // Lot K1 de Défi calcul « la carte » (25/11/2026) : ces trois recettes jouent des écrans
   // partis avec l'ancien moteur. Ce qui reste vrai est rejoué par defi-calcul-lot-K1-ecrans.cjs.

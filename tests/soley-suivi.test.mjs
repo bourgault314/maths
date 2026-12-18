@@ -122,6 +122,10 @@ test("les cases : une par empreinte du code, jamais le code en clair ; AUCUNE ca
   assert.ok(local.cles().every(c => /^mathsgo-soley-(parcours|sel)(:[0-9a-f]{16})?$/.test(c)), local.cles().join(", "));
   P.sauverSync(local, A, {revision: 3, dirty: false, maj: 1000, question: true});
   assert.deepEqual(P.chargerSync(local, A), {revision: 3, dirty: false, detache: false, maj: 1000, question: true});
+  // (Relecture Codex n°3, A1 : sans l'empreinte du dernier parcours confirmé, la case reste.)
+  assert.equal(P.purger(local, {maintenant: 1000 + P.DUREE_CONSERVATION_MS + 1}), 0, "rien de confirmé : gardée");
+  P.sauverSync(local, A, {revision: 3, dirty: false, maj: 1000, question: true, confirme: P.empreinteParcours(p)});
+  assert.equal(P.chargerSync(local, A).confirme, P.empreinteParcours(p));
   assert.equal(P.purger(local, {maintenant: 1000 + P.DUREE_CONSERVATION_MS + 1}), 1, "la purge des 90 jours");
   assert.equal(local.getItem(P.cleStockage(A, local)), null);
 });

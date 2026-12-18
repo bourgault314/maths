@@ -1006,6 +1006,12 @@ const CATALOGUE_APPLIS = [
         // nombre seul que par « emplacements », qui ne sait pas dire le
         // booléen `i` (Coup de pouce) ; le moteur relit et écarte (normaliser).
         'longueurs' => ['jours' => 60, 'victoires' => 60, 'nouveaux' => 60, 'j' => 10],
+        // Relecture Codex n°3 (A12) : le journal garde ses 60 jours les plus
+        // RÉCENTS, comme le moteur (JOURNAL_JOURS : les derniers d'une liste
+        // triée), et ses deux colonnes coupées au même rang que les jours ;
+        // `j` garde ses 10 PREMIERS jours d'essai, comme le moteur
+        // (ESSAIS_JOURS) — la règle générique (listes_par_la_fin).
+        'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']],
     ],
 ];
 

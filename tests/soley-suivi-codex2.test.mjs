@@ -12,168 +12,11 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {createRequire} from "node:module";
 import vm from "node:vm";
-import {fauxStockage, fauxServeur, fauxTemps, tic} from "./defi-tables-faux-monde.mjs";
-import {fauxDocumentPage, fauxElement} from "./splat-suivi-monde.mjs";
+import {fauxStockage, fauxTemps, tic} from "./defi-tables-faux-monde.mjs";
 
-const require = createRequire(import.meta.url);
-const P = require("../outils/club_maths/soley/js/parcours.js");
-const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-const SOURCE_MOTEUR = lire("outils/club_maths/soley/js/parcours.js");
-const SOURCE_SUIVI = lire("outils/club_maths/soley/js/suivi.js");
-const SOURCE_ENTREE = lire("outils/club_maths/soley/js/entree.js");
-const A = "AXKQ7T";
-const BILLET = "0123456789abcdef0123456789abcdef";
-const JOUR = "2026-12-18";
-const SAVE = "soley-save-v5";
-const FERME = "Solèy s’ouvre après ta séance de Défi calcul.";
-const reponse = (status, donnees, entetes = {}) => ({status, headers: {get: n => entetes[n] ?? null}, json: async () => donnees});
-const victoire = (id, jour = JOUR) => P.noterVictoire(P.creer(), id, {fruits: 0, pieces: 1}, jour);
-const SAUVEGARDE = JSON.stringify({done: {"lagon:Premier rayon": true, "lagon:Zigzag dans le corail": true}, fruits: {}, pieces: {}, cours: {porte: true}});
-
-// Le serveur de suivi simulé (celui de soley-suivi-codex.test.mjs), avec en
-// plus : l'identité retenue à part (`retenirIdentite`), une réponse forcée à
-// la LECTURE (`forcerLecture`), une identité en panne (`identiteKo`).
-function serveurSoley({identite = {prenom: "Léa", classe: "405", reglages: {}}} = {}) {
-  const serveur = fauxServeur({identite});
-  const brut = serveur.fetch;
-  serveur.billets = [];
-  serveur.identiteKo = false;
-  serveur.retenirIdentite = false;
-  serveur.identitesRetenues = [];
-  serveur.forcerLecture = null;
-  serveur.relacherIdentite = () => serveur.identitesRetenues.splice(0).forEach(fin => fin());
-  serveur.fetch = (url, options) => {
-    const corps = options && options.body ? JSON.parse(String(options.body)) : {};
-    if (url.endsWith("/api/eleve.php") && "billet" in corps) {
-      serveur.billets.push(corps);
-      const r = corps.billet === BILLET
-        ? reponse(200, {ok: true, type: "entree", code: A, ...identite})
-        : reponse(404, {ok: false, erreur: "Ce lien a expiré."});
-      if (serveur.retenir) return new Promise(res => serveur.retenues.push(() => res(r)));
-      return Promise.resolve(r);
-    }
-    if (url.endsWith("/api/eleve.php")) {
-      if (serveur.identiteKo) return Promise.resolve(reponse(500, {ok: false}));
-      if (serveur.retenirIdentite) {
-        return new Promise(res => serveur.identitesRetenues.push(() => res(reponse(200, {ok: true, ...serveur.identiteVue}))));
-      }
-    }
-    if (corps.lire && serveur.forcerLecture) {
-      const f = serveur.forcerLecture;
-      return Promise.resolve(reponse(f.statut, f.donnees ?? {ok: false}, f.entetes || {}));
-    }
-    return brut(url, options);
-  };
-  serveur.identiteVue = identite;
-  return serveur;
-}
-
-// Un onglet : le client seul (comme soley-suivi-codex.test.mjs).
-function onglet({entree = {}, local, session, serveur, codeOnglet = "", geste = true, temps, beacon = () => true} = {}) {
-  temps = temps || fauxTemps();
-  local = local || fauxStockage();
-  session = session || fauxStockage();
-  if (codeOnglet) {
-    P.sauverCode(session, codeOnglet);
-    if (geste === true) session.setItem(P.CLE_DERNIER_GESTE, String(temps.maintenant));
-    else if (typeof geste === "string") session.setItem(P.CLE_DERNIER_GESTE, geste);
-  }
-  serveur = serveur || serveurSoley();
-  const appels = [];
-  const fetch = (url, options = {}) => {
-    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null});
-    return serveur.fetch(url, options);
-  };
-  const balises = [];
-  const document = fauxDocumentPage();
-  const ecouteurs = {};
-  const rendus = [];
-  const fenetre = {
-    MATHSGO_ENTREE: Object.assign({billet: ""}, entree),
-    location: {hash: "", pathname: "/outils/club_maths/soley.html", search: "", assign(url) { fenetre.allees.push(url); }},
-    allees: [],
-    setTimeout: (fn, ms) => temps.setTimeout(fn, ms),
-    clearTimeout: id => temps.clearTimeout(id),
-    setInterval: () => 1,
-    addEventListener(type, fn) { (ecouteurs[type] = ecouteurs[type] || []).push(fn); }
-  };
-  const client = P.creerClient({
-    fenetre, document, fetch, horloge: {now: () => temps.maintenant},
-    navigator: {sendBeacon(url, blob) { balises.push({url, blob}); return beacon(); }},
-    stockage: () => local, stockageSession: () => session,
-    rendre: {parcours: () => rendus.push("parcours"), repere: () => rendus.push("repere"), garde: () => rendus.push("garde")}
-  });
-  return {client, local, session, serveur, fenetre, document, balises, rendus, appels, temps,
-    declencher: (type, e = {}) => (ecouteurs[type] || []).forEach(fn => fn(e)),
-    envois: () => appels.filter(a => a.corps && a.corps.parcours),
-    lectures: () => appels.filter(a => a.corps && a.corps.lire),
-    identites: () => appels.filter(a => a.url.endsWith("/api/eleve.php") && a.corps && !("billet" in a.corps))};
-}
-
-// Le moteur et l'habillage dans une fausse fenêtre, comme dans la page ; la
-// ligne de suivi #suivi-repere est dans le document.
-function page({local, session, codeOnglet = "", geste = true, entree = {billet: ""}, serveur, temps, beacon = () => true} = {}) {
-  temps = temps || fauxTemps();
-  local = local || fauxStockage();
-  session = session || fauxStockage();
-  if (codeOnglet) {
-    P.sauverCode(session, codeOnglet);
-    if (geste === true) session.setItem(P.CLE_DERNIER_GESTE, String(temps.maintenant));
-    else if (typeof geste === "string") session.setItem(P.CLE_DERNIER_GESTE, geste);
-  }
-  serveur = serveur || serveurSoley();
-  const document = fauxDocumentPage();
-  const ligne = fauxElement("p");
-  ligne.id = "suivi-repere";
-  document.body.append(ligne);
-  const ecouteurs = {};
-  const appels = [];
-  const balises = [];
-  const fenetre = {
-    MATHSGO_ENTREE: entree, localStorage: local, sessionStorage: session, rechargee: 0, allees: [],
-    location: {hash: "", pathname: "/outils/club_maths/soley.html", search: "", assign(url) { fenetre.allees.push(url); }, reload() { fenetre.rechargee += 1; }},
-    setTimeout: (fn, ms) => temps.setTimeout(fn, ms),
-    clearTimeout: id => temps.clearTimeout(id),
-    setInterval: () => 1,
-    addEventListener(type, fn) { (ecouteurs[type] = ecouteurs[type] || []).push(fn); },
-    declencher(type, evenement = {}) {
-      const e = {type, arrete: false, stopImmediatePropagation() { e.arrete = true; }, ...evenement};
-      for (const fn of ecouteurs[type] || []) { fn(e); if (e.arrete) break; }
-      return e;
-    }
-  };
-  new Function("window", "globalThis", SOURCE_MOTEUR)(fenetre, fenetre);
-  new Function("window", "globalThis", "document", SOURCE_SUIVI)(fenetre, fenetre, document);
-  const fetch = (url, options = {}) => {
-    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null});
-    return serveur.fetch(url, options);
-  };
-  const s = fenetre.MathsGoSoleySuivi.creer({fenetre, document, fetch, horloge: {now: () => temps.maintenant},
-    navigator: {sendBeacon(url, blob) { balises.push({url, blob}); return beacon(); }},
-    nettoyer: save => save});
-  return {s, fenetre, document, local, session, serveur, temps, appels, balises, ligne,
-    attente: () => document.documentElement.classList.contains("suivi-attente"),
-    envois: () => appels.filter(a => a.corps && a.corps.parcours)};
-}
-
-// entree.js dans une fausse fenêtre.
-function entree({hash = "", session = fauxStockage()} = {}) {
-  const html = {className: ""};
-  const fenetre = {
-    location: {hash, pathname: "/outils/club_maths/soley.html", search: ""},
-    sessionStorage: session,
-    history: {replaceState(a, b, url) { fenetre.location.hash = url.indexOf("#") >= 0 ? url.slice(url.indexOf("#")) : ""; }},
-    document: {documentElement: html},
-    addEventListener() {}
-  };
-  vm.runInNewContext(SOURCE_ENTREE, {window: fenetre});
-  return {fenetre, session, html};
-}
-
-const deuxTics = async () => { await tic(); await tic(); };
+import {P, lire, SOURCE_MOTEUR, SOURCE_SUIVI, SOURCE_ENTREE, A, BILLET, JOUR, SAVE, FERME, reponse, victoire, SAUVEGARDE,
+  serveurSoley, onglet, page, entree, deuxTics, stockagePlein} from "./soley-suivi-monde.mjs";
 
 // ===================================================================== A4/A7
 test("A4/A7 — deux onglets et un accusé tardif : la victoire de l'autre onglet n'est pas déclarée envoyée", async () => {
@@ -248,16 +91,19 @@ test("A6 — parcours lu d'abord, identité « Solèy fermé » ensuite : rien n
 // ===================================================================== A9
 test("A9 — identité en panne au démarrage, accusé pendant la garde : relue après le bon code, même sans travail à envoyer", async () => {
   const temps = fauxTemps();
+  await temps.avancer(P.GARDE_INACTIVITE_MS);
   const serveur = serveurSoley();
   serveur.identiteKo = true;
-  const m = onglet({codeOnglet: A, serveur, temps});
+  // Le dernier geste date de 9 min 57 s : la garde vient 3 s après le démarrage, pendant
+  // l'accusé (relecture Codex n°3, B6 : au-delà de 8 s, une réponse est perdue).
+  const m = onglet({codeOnglet: A, serveur, temps, geste: String(temps.maintenant - P.GARDE_INACTIVITE_MS + 3000)});
   await m.client.demarrer();
   await deuxTics();
   assert.equal(m.client.suiviIdentite, null);
   serveur.retenir = true;
   m.client.noterUneOuverture("lg01");
   await temps.avancer(700);
-  await temps.avancer(P.GARDE_INACTIVITE_MS);
+  await temps.avancer(2500);
   assert.equal(m.client.verifierGarde(), true);
   serveur.identiteKo = false;
   serveur.retenir = false;
@@ -320,21 +166,6 @@ test("A13 — démarrage à 9 min 59 s, garde pendant la lecture, serveur vide :
 });
 
 // ===================================================================== A16
-function stockagePlein({cases = false, sync = false}) {
-  const reel = fauxStockage();
-  const etat = {cases, sync};
-  const s = {
-    getItem: k => reel.getItem(k), removeItem: k => reel.removeItem(k), key: i => reel.key(i), get length() { return reel.length; },
-    setItem(k, v) {
-      if (etat.cases && k.startsWith(P.CLE_STOCKAGE + ":")) throw new Error("QuotaExceededError");
-      if (etat.sync && k.startsWith(P.CLE_SYNC + ":")) throw new Error("QuotaExceededError");
-      reel.setItem(k, v);
-    },
-    reel, etat
-  };
-  return s;
-}
-
 test("A16 (a) — écriture refusée : le repère dit « pas encore enregistré » TOUT DE SUITE, avant la réponse du réseau", async () => {
   const temps = fauxTemps();
   const local = stockagePlein({});
@@ -519,61 +350,9 @@ test("C2 — sous un code existant, la carte et les liens attendent la première
   assert.doesNotMatch(v.html.className, /suivi/);
 });
 
-test("C2 — hors ligne, l'élève joue sur sa case ; au retour du réseau, une restauration du professeur (époque plus haute) ne perd pas la victoire", async () => {
-  const temps = fauxTemps();
-  const serveur = serveurSoley();
-  // Le professeur a restauré à vide (époque 1, révision 4) ; l'appareil a une case d'époque 0.
-  serveur.poser(A, Object.assign(P.creer(), {epoque: 1}), 4);
-  const local = fauxStockage();
-  P.sauver(local, victoire("lg05", "2026-12-01"), A);
-  P.sauverSync(local, A, {revision: 2, dirty: false, maj: 1});
-  serveur.mode = "coupe";
-  const p = page({codeOnglet: A, local, serveur, temps});
-  p.document.documentElement.classList.add("suivi-attente");
-  p.s.lancer();
-  await deuxTics();
-  assert.equal(p.attente(), false, "hors ligne : la carte se libère, on joue");
-  p.s.noter("ouverture", "lagon:Premier rayon");
-  p.s.noter("victoire", "lagon:Premier rayon", {fruits: 0, pieces: 1});
-  p.s.noter("cours", "demi");
-  assert.equal(P.chargerSync(local, A).evenements.length, 3, "les gestes pas encore confirmés sont gardés sur l'appareil");
-  serveur.mode = "ok";
-  p.fenetre.declencher("online");
-  await deuxTics();
-  await temps.avancer(700);
-  await deuxTics();
-  const final = serveur.etat(A).parcours;
-  assert.equal(final.epoque, 1, "l'époque du professeur");
-  assert.ok(final.n.lg01 && final.n.lg01.r, "la victoire hors ligne est arrivée");
-  assert.ok(final.c.c01, "et le point de cours");
-  assert.equal(final.n.lg05, undefined, "ce que le professeur a retiré reste retiré");
-  assert.equal(P.chargerSync(local, A).evenements, undefined, "confirmés : la liste se vide");
-  assert.equal(p.s.client.sync.dirty, false);
-});
-
-test("C2 — le journal des gestes : rejoué dans l'ordre, sauté s'il est déjà là, borné ; un vieux parcours sans journal se relit", () => {
-  const base = Object.assign(P.creer(), {epoque: 3});
-  const gestes = [[JOUR, "o", "lg01"], [JOUR, "v", "lg01", 0, 1], [JOUR, "i", "lg02"], [JOUR, "c", "c03"], [JOUR, "m", "cn01", 1, null]];
-  const p = P.rejouer(base, gestes);
-  assert.equal(p.epoque, 3);
-  assert.deepEqual(Object.keys(p.n).sort(), ["cn01", "lg01", "lg02"]);
-  assert.equal(p.n.lg02.i, true);
-  assert.equal(p.c.c03, JOUR);
-  assert.equal(p.n.cn01.f, 1);
-  assert.equal(p.n.cn01.p, undefined);
-  for (const g of gestes) assert.equal(P.evenementCouvert(p, g), true, JSON.stringify(g));
-  assert.deepEqual(P.rejouer(p, gestes).n, p.n, "rejouer deux fois ne change rien aux niveaux");
-  assert.equal(P.normaliserEvenement([JOUR, "v", "lg01", 21, 1]), null, "fruits hors bornes : écarté");
-  assert.equal(P.normaliserEvenement([JOUR, "x", "lg01"]), null);
-  assert.equal(P.normaliserEvenement(["2026-02-30", "o", "lg01"]), null);
-  assert.equal(P.normaliserEvenement([JOUR, "c", "lg01"]), null);
-  const beaucoup = Array.from({length: P.EVENEMENTS_MAX + 50}, (_, k) => [JOUR, "o", "lg0" + (1 + (k % 9))]);
-  assert.equal(P.unionEvenements(beaucoup, []).length, P.EVENEMENTS_MAX, "borné");
-  assert.equal(P.unionEvenements([[JOUR, "v", "lg01", 0, 1], [JOUR, "v", "lg01", 0, 1]], [[JOUR, "v", "lg01", 0, 1]]).length, 2,
-    "deux victoires du même jour restent deux, l'autre onglet n'en ajoute pas une troisième");
-  assert.deepEqual(P.chargerSync(fauxStockage(), A), {revision: 0, dirty: false, detache: false, maj: 0, question: false},
-    "sans geste en attente, l'état d'envoi a sa forme d'avant");
-});
+// (Relecture Codex n°3, décision du chef de chantier : le journal des gestes de la relecture
+// n°2 est RETIRÉ, ses deux tests avec lui ; une restauration par le professeur l'emporte sur ce
+// que l'élève a joué hors ligne — limite assumée, tests/soley-suivi-codex3.test.mjs.)
 
 // ===================================================================== C3
 test("C3 — deux onglets : « Non » dans le premier, puis « Oui » dans le second → rien n'est importé ; la question ouverte se ferme", async () => {
