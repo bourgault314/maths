@@ -982,11 +982,30 @@ const CATALOGUE_APPLIS = [
         // (ouverts au moins une fois).
         'compteur' => 'n',
         'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3]]],
+        // Relecture Codex n°2 (B4, 18/12/2026) : « ouverture » est un réglage
+        // de la CLASSE seulement — jamais donné à un élève (reglages_eleve_recus
+        // le refuse) ; s'il en traîne un en base, il est ignoré
+        // (reglages_eleve_lus). La fenêtre « Régler Solèy » ne montre que
+        // celui de la classe.
+        'reglages_de_classe' => ['ouverture'],
+        // Relecture Codex n°2 (B2, décision du chef de chantier) : Solèy est une
+        // RÉCOMPENSE, pas une tâche du jour — jamais une étape de la liste
+        // « Aujourd'hui » (portes_du_jour, jour_canonique, jour_recu,
+        // portes_de_l_eleve : appli_du_jour) ; une liste déjà rangée qui le
+        // nomme le saute à la lecture.
+        'dans_le_jour' => false,
         'version_min' => 1,
         'listes' => [
             'jours' => ['date'], 'j' => ['date'],
             'victoires' => ['entier', 0, 9999], 'nouveaux' => ['entier', 0, 9999],
         ],
+        // Relecture Codex n°2 (B5) : les longueurs que le moteur ne dépasse
+        // jamais (JOURNAL_JOURS, ESSAIS_JOURS de parcours.js) — au-delà, la
+        // liste est coupée. Les bornes des nombres (fruits 0 à 20, pièces 1 à
+        // 99) ne se déclarent pas ici : le filtre générique ne borne un
+        // nombre seul que par « emplacements », qui ne sait pas dire le
+        // booléen `i` (Coup de pouce) ; le moteur relit et écarte (normaliser).
+        'longueurs' => ['jours' => 60, 'victoires' => 60, 'nouveaux' => 60, 'j' => 10],
     ],
 ];
 
@@ -1321,6 +1340,16 @@ function choix_declares(string $cle): array
     return $sortie;
 }
 
+// Ceux qui peuvent se donner à UN élève (eleves.reglages_eleve) : tous les
+// « choix », sauf ceux que l'appli garde à la classe (« reglages_de_classe »,
+// relecture Codex n°2 de Solèy, B4, 18/12/2026 : l'ouverture de Solèy).
+// Pour toute autre appli, exactement choix_declares.
+function choix_individuels(string $cle): array
+{
+    $classe = CATALOGUE_APPLIS[$cle]['reglages_de_classe'] ?? [];
+    return array_diff_key(choix_declares($cle), array_flip(is_array($classe) ? $classe : []));
+}
+
 // Ce qu'on renvoie en JSON : toujours un objet (« {} » et non « [] » quand rien
 // n'est réglé), pour que la page lise reglages.splat sans se poser de question.
 function reglages_json(array $reglages): array|object
@@ -1609,7 +1638,7 @@ function portes_du_jour(array $applis, array $reglages, array $enPlus): array
     $applis = array_map('trim', $applis);
     $portes = [];
     foreach (array_keys(CATALOGUE_APPLIS) as $cle) {
-        if (!appli_ouverte($cle)) continue;
+        if (!appli_du_jour($cle)) continue;
         $parClasse = in_array($cle, $applis, true) && ($cle !== 'cours' || cours_affichable($reglages['cours'] ?? []));
         if ($parClasse || in_array($cle, $enPlus, true)) $portes[] = $cle;
     }
@@ -1667,7 +1696,7 @@ function ajouts_de_la_classe(PDO $pdo, int $classeId): array
 function portes_de_l_eleve(array $acces): array
 {
     return array_values(array_filter($acces['applis'] ?? [],
-        fn($cle) => $cle !== 'cours' || cours_affichable($acces['reglages']['cours'] ?? [])));
+        fn($cle) => appli_du_jour($cle) && ($cle !== 'cours' || cours_affichable($acces['reglages']['cours'] ?? []))));
 }
 
 // Correctif B3 (Codex, points 1, 4 et 6) : ce que la carte « Aujourd'hui » du
@@ -1724,7 +1753,7 @@ function jour_canonique(?string $json): array
     $liste = [];
     foreach ($jour as $cle) {
         if (count($liste) >= JOUR_MAX) break;
-        if (!is_string($cle) || !appli_ouverte($cle) || in_array($cle, $liste, true)) continue;
+        if (!is_string($cle) || !appli_du_jour($cle) || in_array($cle, $liste, true)) continue;
         $liste[] = $cle;
     }
     $place = array_search('cours', $liste, true);
@@ -1793,7 +1822,7 @@ function jour_recu(mixed $recu, ?array $portes): array
     foreach ($recu as $cle) {
         if (!is_string($cle)) throw new InvalidArgumentException("Liste du jour illisible.");
         if ($cle === JOUR_AUCUN) throw new InvalidArgumentException("« Aucun » ne se mêle pas à une liste.");
-        if (!appli_ouverte($cle) || ($portes !== null && !in_array($cle, $portes, true))) throw new InvalidArgumentException("Activité pas ouverte à la classe.");
+        if (!appli_du_jour($cle) || ($portes !== null && !in_array($cle, $portes, true))) throw new InvalidArgumentException("Activité pas ouverte à la classe.");
         if (in_array($cle, $liste, true)) throw new InvalidArgumentException("Activité en double.");
         $liste[] = $cle;
     }
@@ -1902,6 +1931,14 @@ function listes_declarees(string $cle): array
 function appli_ouverte(string $cle): bool
 {
     return appli_connue($cle) && (CATALOGUE_APPLIS[$cle]['disponible'] ?? false) && (bool)CATALOGUE_APPLIS[$cle]['url'];
+}
+
+// Une appli ouverte qui peut être une ÉTAPE de la liste du jour : toutes,
+// sauf celles que le catalogue en tient à l'écart (« dans_le_jour » : false —
+// Solèy, une récompense, relecture Codex n°2, B2, 18/12/2026).
+function appli_du_jour(string $cle): bool
+{
+    return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['dans_le_jour'] ?? true) !== false;
 }
 
 // Ce qui sort de la base : lecture INDULGENTE, mais jamais dans le sens de
@@ -2194,7 +2231,7 @@ function reglages_eleve_lus(?string $json): array
         // (Lot K1b : l'ancien « palier » de Défi calcul, relu sous « etage ».)
         $brut[$cle] = reglages_anciens_repris($cle, $brut[$cle]);
         $reglage = [];
-        foreach (choix_declares($cle) as $nom => $choix) {
+        foreach (choix_individuels($cle) as $nom => $choix) {
             $valeur = $brut[$cle][$nom] ?? null;
             if (is_int($valeur) && in_array($valeur, $choix, true)) $reglage[$nom] = $valeur;
         }
@@ -2213,7 +2250,7 @@ function reglages_eleve_recus(mixed $recus): array
         throw new InvalidArgumentException("Réglages de l'élève illisibles.");
     }
     foreach ($recus as $cle => $reglage) {
-        $choix = is_string($cle) && appli_connue($cle) ? choix_declares($cle) : [];
+        $choix = is_string($cle) && appli_connue($cle) ? choix_individuels($cle) : [];
         if ($choix === [] || !is_array($reglage) || ($reglage !== [] && array_is_list($reglage))) {
             throw new InvalidArgumentException("Réglage inconnu.");
         }

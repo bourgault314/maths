@@ -22,7 +22,16 @@
       espace », sauvegarde ni lue ni écrite ; un lien direct ?niveau= sous un
       code s'ouvre après la lecture du serveur et l'ouverture est notée ;
       « Revoir le cours » note le cours ; un code sans instant de dernier
-      geste → « C'est toujours toi ? » avant tout appel. */
+      geste → « C'est toujours toi ? » avant tout appel ;
+   6. (relecture Codex n°2, 18/12/2026) le faux serveur ÉCHANGE de vrais
+      billets (une fois chacun), dit Solèy FERMÉ (billet 403 « ferme », tuile
+      fermée de l'identité, écriture 403) et refuse une écriture qui n'est pas
+      sur la dernière révision (409, comme api/parcours.php) : l'entrée par
+      billet (« Chargement… » pendant l'échange, puis la carte), le billet
+      déjà servi (carte qui BLOQUE « Ce lien a expiré »), Solèy fermé (au
+      billet et sous un code), un autre appareil qui écrit pendant le jeu
+      (409 → fusion → renvoi, rien de perdu).
+   Port : prendre un port libre (ex. --port 4211), jamais celui d'un autre. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const P = require("../outils/club_maths/soley/js/parcours.js");
@@ -32,8 +41,16 @@ const PAGE = `${BASE}/outils/club_maths/soley.html`;
 const CODE = "ABC234";
 
 // Le faux serveur du suivi : il garde le parcours reçu (révision + 1 à chaque écriture).
+// Relecture Codex n°2 (18/12/2026) : comme les vrais api/eleve.php et api/parcours.php,
+//   - un billet (etat.billets : billet → code, ou "ferme") s'échange UNE fois : 200
+//     {type:"entree"}, 403 {motif:"ferme"} si Solèy est fermé, 404 sinon (etat.delaiBillet :
+//     la réponse tarde) ;
+//   - etat.ferme (la phrase) : la tuile Solèy de l'identité est fermée, l'écriture 403 ;
+//   - une écriture dont base_revision n'est pas la révision du serveur : 409 avec l'état
+//     du serveur (etat.conflits les compte).
 function fauxSuivi(etat) {
   etat.appels = [];
+  etat.conflits = 0;
   return async (route) => {
     const req = route.request();
     let corps = {};
@@ -42,11 +59,25 @@ function fauxSuivi(etat) {
     const H = { "Access-Control-Allow-Origin": "*" };
     const json = (status, d) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(d), headers: H });
     if (req.url().includes("/api/eleve.php")) {
-      return json(200, { ok: true, prenom: "Léa", classe: "405", applis: ["soley"], reglages: {} });
+      if (corps.billet !== undefined) {
+        if (etat.delaiBillet) await new Promise((r) => setTimeout(r, etat.delaiBillet));
+        const quoi = (etat.billets || {})[corps.billet];
+        if (etat.billets) delete etat.billets[corps.billet]; // un billet ne sert qu'une fois
+        if (quoi === "ferme") return json(403, { ok: false, motif: "ferme", erreur: "Solèy s’ouvre après ta séance de Défi calcul." });
+        if (!quoi) return json(404, { ok: false, erreur: "Ce lien a expiré." });
+        return json(200, { ok: true, type: "entree", code: quoi, prenom: "Léa", classe: "405", reglages: {} });
+      }
+      const tuile = etat.ferme ? { cle: "soley", ferme: etat.ferme } : { cle: "soley" };
+      return json(200, { ok: true, prenom: "Léa", classe: "405", applis: [tuile], reglages: {} });
     }
     if (req.url().includes("/api/parcours.php")) {
       if (corps.lire) {
         return json(200, etat.parcours ? { ok: true, existe: true, parcours: etat.parcours, revision: etat.revision } : { ok: true, existe: false, revision: 0 });
+      }
+      if (etat.ferme) return json(403, { ok: false, motif: "ferme", erreur: etat.ferme });
+      if (corps.base_revision !== (etat.revision || 0)) {
+        etat.conflits += 1;
+        return json(409, { ok: false, conflit: true, erreur: "La progression a changé entre-temps.", parcours: etat.parcours || null, revision: etat.revision || 0 });
       }
       etat.parcours = corps.parcours;
       etat.revision = (etat.revision || 0) + 1;
@@ -62,7 +93,7 @@ const SAUVEGARDE = JSON.stringify({
   fruits: { "lagon:Premier rayon": 1 }, pieces: { "lagon:Premier rayon": 1 }, cours: { demi: true }
 });
 
-async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", geste = true, sauvegarde = null, etat = {}, suite = "", bloquer = null } = {}) {
+async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", geste = true, sauvegarde = null, etat = {}, suite = "", bloquer = null, attendre = 800 } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, isMobile: true, hasTouch: true });
   await ctx.route("https://suivi.mathsgo.re/**", fauxSuivi(etat));
   if (bloquer) await ctx.route(bloquer, (route) => route.abort());
@@ -84,7 +115,7 @@ async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", geste = tr
   page.on("pageerror", (e) => erreurs.push(String(e)));
   await page.goto(PAGE + suite, { waitUntil: "load" });
   await page.waitForFunction(() => window.SOLEY && window.SOLEY.LV);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(attendre);
   return { ctx, page, erreurs, etat };
 }
 const journalSave = (page) => page.evaluate(() => window.__journalSave.slice());
@@ -286,6 +317,119 @@ const MESURER_JEU = () => {
     controles += 6;
   }
 
+  // 6a. L'entrée par un VRAI billet : « Chargement… » tant que l'échange tarde, puis la carte ;
+  // le code est dans l'onglet, l'adresse nettoyée, la victoire part au serveur.
+  {
+    const etat = { billets: { "BILLET-LEA-1": CODE }, delaiBillet: 1500, parcours: null };
+    const o = await ouvrir(nav, { etat, suite: "#b=BILLET-LEA-1", attendre: 100 });
+    const pendant = await o.page.evaluate(() => ({
+      attente: document.documentElement.classList.contains("suivi-attente"),
+      carte: getComputedStyle(document.getElementById("wlist")).visibility,
+      chargement: getComputedStyle(document.getElementById("wlist"), "::before").content,
+      // La carte est haute (elle défile depuis le lagon) : le mot est fixé dans l'écran.
+      place: getComputedStyle(document.getElementById("wlist"), "::before").position }));
+    assert.deepEqual(pendant, { attente: true, carte: "hidden", chargement: '"Chargement…"', place: "fixed" }, "billet en cours : la carte attend, « Chargement… » dans l'écran");
+    await o.page.waitForFunction(() => !document.documentElement.classList.contains("suivi-attente"), null, { timeout: 8000 });
+    const apres = await o.page.evaluate(() => ({
+      code: sessionStorage.getItem("mathsgo-suivi-code"),
+      adresse: location.hash,
+      marque: sessionStorage.getItem("mathsgo-soley-entree"),
+      ligne: document.getElementById("suivi-repere").textContent.replace(/\s+/g, " ").trim(),
+      carte: getComputedStyle(document.getElementById("wlist")).visibility,
+      bloque: !!document.getElementById("suivi-ferme") }));
+    assert.equal(apres.code, CODE, "billet échangé : le code est dans l'onglet");
+    assert.equal(apres.adresse, "", "billet échangé : l'adresse est nettoyée");
+    assert.equal(apres.marque, null, "billet échangé : la marque d'entrée part");
+    assert.match(apres.ligne, /Suivi · Léa · 405/, "billet échangé : la ligne du suivi");
+    assert.equal(apres.carte, "visible", "billet échangé : la carte se montre");
+    assert.equal(apres.bloque, false, "billet échangé : aucune carte qui bloque");
+    await gagner(o.page, "Premier rayon");
+    await o.page.waitForTimeout(1500);
+    const lg01 = await id(o.page, "lagon:Premier rayon");
+    assert.ok(o.etat.parcours && o.etat.parcours.n[lg01] && o.etat.parcours.n[lg01].r, "billet : la victoire part au serveur");
+    assert.deepEqual((await journalSave(o.page)).filter((x) => x !== "lu"), [], "billet : aucune écriture de soley-save-v5 (la seule lecture : la question de l'import, serveur vide)");
+    assert.deepEqual(o.erreurs, [], "billet : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 11;
+  }
+
+  // 6b. Le même billet une seconde fois (déjà servi : 404) : la carte qui BLOQUE, « ← Mon espace ».
+  {
+    const etat = { billets: {}, parcours: null };
+    const o = await ouvrir(nav, { etat, sauvegarde: SAUVEGARDE, suite: "#b=BILLET-LEA-1" });
+    await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
+    const carte = await o.page.evaluate(() => {
+      const c = document.getElementById("suivi-ferme");
+      const r = c.getBoundingClientRect();
+      const dessus = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return { motif: c.getAttribute("data-motif"), texte: c.textContent.replace(/\s+/g, " "),
+        couvre: r.width >= innerWidth - 1 && r.height >= innerHeight - 1 && c.contains(dessus),
+        lien: document.getElementById("suivi-ferme-espace").getAttribute("href"),
+        marque: sessionStorage.getItem("mathsgo-soley-entree") };
+    });
+    assert.equal(carte.motif, "expire", "billet déjà servi : refusé");
+    assert.match(carte.texte, /Ce lien a expiré\./, "billet déjà servi : la phrase");
+    assert.match(carte.texte, /← Mon espace/, "billet déjà servi : le seul lien");
+    assert.ok(carte.couvre, "billet déjà servi : la carte couvre tout le jeu (on ne joue pas)");
+    assert.ok(/^https:\/\/suivi\.mathsgo\.re\//.test(carte.lien), "billet déjà servi : le lien va à Mon espace");
+    assert.equal(carte.marque, "1", "billet déjà servi : la marque reste (un rechargement redit le refus)");
+    assert.deepEqual(await journalSave(o.page), [], "billet refusé : soley-save-v5 ni lue ni écrite");
+    assert.equal(await o.page.evaluate(() => window.SOLEY.etoiles(0)), 0, "billet refusé : pas la progression de l'appareil");
+    assert.deepEqual(o.erreurs, [], "billet refusé : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 9;
+  }
+
+  // 6c. Solèy FERMÉ : au billet (403 « ferme »), puis sous un code (tuile fermée, écriture refusée).
+  {
+    const etat = { billets: { "BILLET-FERME": "ferme" }, parcours: null };
+    const o = await ouvrir(nav, { etat, suite: "#b=BILLET-FERME" });
+    await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
+    const texte = await o.page.evaluate(() => [document.getElementById("suivi-ferme").getAttribute("data-motif"), document.getElementById("suivi-ferme").textContent.replace(/\s+/g, " ")]);
+    assert.equal(texte[0], "ferme", "billet fermé : la carte « fermé »");
+    assert.match(texte[1], /Solèy est fermé pour l’instant\./);
+    assert.match(texte[1], /Solèy s’ouvre après ta séance de Défi calcul\./, "billet fermé : la phrase du serveur");
+    assert.deepEqual(o.erreurs, [], "billet fermé : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 4;
+  }
+  {
+    const etat = { ferme: "Solèy est fermé pour l’instant.", parcours: P.noterVictoire(P.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-10"), revision: 4 };
+    const o = await ouvrir(nav, { code: CODE, etat });
+    await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
+    const vu = await o.page.evaluate(() => ({ motif: document.getElementById("suivi-ferme").getAttribute("data-motif"),
+      texte: document.getElementById("suivi-ferme").textContent.replace(/\s+/g, " ") }));
+    assert.equal(vu.motif, "ferme", "tuile fermée : la carte « fermé »");
+    assert.match(vu.texte, /Ton professeur l’ouvrira quand ce sera le moment\./, "tuile fermée : la phrase (le serveur redit le titre)");
+    assert.equal(o.etat.appels.filter((a) => /parcours\.php/.test(a.url) && !a.corps.lire).length, 0, "tuile fermée : aucune écriture");
+    assert.deepEqual(o.erreurs, [], "tuile fermée : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 4;
+  }
+
+  // 6d. Un AUTRE appareil écrit pendant le jeu : 409, fusion, renvoi — les deux niveaux restent.
+  {
+    const lg01 = P.noterVictoire(P.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-10");
+    const etat = { parcours: lg01, revision: 1 };
+    const o = await ouvrir(nav, { code: CODE, etat });
+    // L'autre appareil : lg03 réussi, révision 2 (cette page a lu la révision 1).
+    o.etat.parcours = P.noterVictoire(lg01, "lg03", { fruits: 0, pieces: 2 }, "2026-12-11");
+    o.etat.revision = 2;
+    const nom = "Zigzag dans le corail";
+    const ident = await id(o.page, await o.page.evaluate((nom) => window.SOLEY.LV.find((l) => l.name === nom).w + ":" + nom, nom));
+    await gagner(o.page, nom);
+    await o.page.waitForTimeout(2500);
+    assert.ok(o.etat.conflits >= 1, "autre appareil : le serveur a répondu 409");
+    assert.equal(o.etat.revision, 3, "autre appareil : après la fusion, le renvoi passe (révision 3)");
+    assert.ok(o.etat.parcours.n.lg03 && o.etat.parcours.n.lg03.r, "autre appareil : son niveau reste");
+    assert.ok(o.etat.parcours.n[ident] && o.etat.parcours.n[ident].r, "autre appareil : la victoire de cette page reste");
+    assert.ok(o.etat.parcours.n.lg01 && o.etat.parcours.n.lg01.r, "autre appareil : l'ancien niveau reste");
+    assert.notEqual(ident, "lg03", "le niveau gagné ici n'est pas celui de l'autre appareil");
+    assert.deepEqual(o.erreurs, [], "409 : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 7;
+  }
+
   await nav.close();
-  console.log(`Solèy sous un code : ${controles} contrôles, visiteur inchangé, import, jeu suivi, barre du jeu.`);
+  console.log(`Solèy sous un code : ${controles} contrôles, visiteur inchangé, import, jeu suivi, barre du jeu, billet, fermé, 409.`);
 })().catch((e) => { console.error(e); process.exit(1); });

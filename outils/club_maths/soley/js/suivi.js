@@ -103,6 +103,13 @@
     // déconnecter », un 404…) : la page ne retombe jamais sur la mémoire de
     // l'appareil, qui est peut-être celle d'un autre élève, et n'y écrit rien.
     let vu = false;
+    // Relecture Codex n°2 (C2, A6, A13, C4) : la première lecture effective
+    // du parcours (`lectureFaite`, et ce qu'elle a dit : `etatLu`), et la
+    // décision de la question de l'import, prise UNE fois quand tout est
+    // réuni (`importDecide`).
+    let lectureFaite = false;
+    let etatLu = null;
+    let importDecide = false;
 
     const client = P.creerClient({
       fenetre,
@@ -119,19 +126,24 @@
           if (client.suiviActif()) vu = true;
           try { surParcours(); } catch (_) {}
         },
-        garde() { dessinerGarde(); essayerApresEntree(); },
+        garde() { dessinerGarde(); essayerImport(); essayerApresEntree(); },
         // La première lecture effective du serveur (après la garde s'il le
-        // fallait) : la question de l'import se décide ICI, pas à « prêt »,
-        // que la garde résout avant (relecture Codex n°1, point 13).
+        // fallait) : la question de l'import se décide après elle, pas à
+        // « prêt », que la garde résout avant (relecture Codex n°1, point 13)
+        // — et seulement quand tout est réuni : garde passée, identité lue,
+        // Solèy ouvert (relecture Codex n°2, A13 et A6 : sinon elle était
+        // refusée une fois pour toutes, ou posée avant d'apprendre que Solèy
+        // était fermé).
         lu(etat) {
           lectureFaite = true;
-          peutEtreDemander(etat);
+          etatLu = etat || null;
+          importDecide = false;
+          essayerImport();
           essayerApresEntree();
         }
       }
     });
     if (client.suiviActif()) vu = true;
-    let lectureFaite = false;
 
     // Vrai tant qu'un billet arrivé dans l'adresse n'a pas encore été échangé :
     // on ne sait pas encore QUI entre.
@@ -219,6 +231,7 @@
       if (e.etat === "refuse" || e.etat === "ferme") {
         const espace = creerEl("a", "", client.TEXTES.espace);
         espace.href = adresseEspace();
+        espace.addEventListener("click", () => client.oublierEntree());
         const lien = creerEl("span", "repere-lien");
         lien.append(doc.createTextNode(" · "), espace);
         el.append(lien);
@@ -254,6 +267,10 @@
       if (fleche) {
         fleche.hidden = !montrer;
         fleche.setAttribute("href", adresseEspace());
+        if (!fleche.dataset || !fleche.dataset.suiviOublie) {
+          if (fleche.dataset) fleche.dataset.suiviOublie = "1";
+          fleche.addEventListener("click", () => client.oublierEntree());
+        }
         if (pastille && montrer && fleche.parentNode !== pastille) pastille.insertBefore(fleche, pastille.firstChild);
       }
       if (ligne) {
@@ -309,19 +326,45 @@
       racineDoc.classList.toggle("suivi-eleve", eleve());
     }
 
-    // ------------------------------------------------- Solèy fermé (étape 3)
-    // Le serveur refuse Solèy à cet élève maintenant (le réglage d'ouverture
-    // de sa classe : « après une séance de Défi calcul », ou fermé à la main).
-    // Une carte par-dessus le jeu, qui ne se ferme pas : la phrase du
-    // serveur, et le seul geste utile, revenir à Mon espace. Rien n'est
-    // perdu : le travail de l'élève reste rangé ici et partira à la prochaine
-    // ouverture.
+    // ------------------------------------------------- les cartes qui bloquent
+    // Étape 3 : Solèy FERMÉ — le serveur refuse Solèy à cet élève maintenant
+    // (le réglage d'ouverture de sa classe : « après une séance de Défi
+    // calcul », ou fermé à la main). Relecture Codex n°2 (C1, 18/12/2026) :
+    // de même une ENTRÉE REFUSÉE (billet vide ou expiré, rechargement avant
+    // l'échange, serveur muet pendant l'échange) et un code DÉTACHÉ (le
+    // serveur ne le connaît plus) — avant, l'élève jouait quand même, et rien
+    // n'était gardé. Une carte par-dessus le jeu, qui ne se ferme pas : ce qui
+    // se passe, et le seul geste utile, revenir à Mon espace (la marque
+    // d'entrée part avec ce geste, client.oublierEntree). Solèy fermé : rien
+    // n'est perdu, le travail reste rangé ici et partira à la prochaine
+    // ouverture — sauf si l'appareil a refusé de le ranger : la carte le dit
+    // (C5), et le client retente.
+    const CARTES = {
+      expire: ["Ce lien a expiré.", "Repasse par ton espace pour rouvrir Solèy."],
+      injoignable: ["Le serveur ne répond pas.", "Repasse par ton espace dans un instant pour rouvrir Solèy."],
+      detache: ["Ton code ne marche plus.", "Demande le nouveau à ton professeur, puis repasse par ton espace."]
+    };
+    const PERTE = "Attention\u00a0: ton dernier travail n’a pas pu être enregistré sur cet appareil. Garde la page ouverte un instant, il va être réessayé.";
+
+    // Ce qui bloque le jeu, ou null : "ferme", "expire", "injoignable", "detache".
+    function bloque() {
+      if (!client.suiviActif()) {
+        const refus = client.entreeRefusee;
+        if (!refus) return null;
+        return refus === "ferme" || client.fermeture ? "ferme" : refus;
+      }
+      if (client.sync.detache) return "detache";
+      if (client.fermeture) return "ferme";
+      return null;
+    }
+
     let carteFerme = null;
+    let morceauxCarte = null;
     function dessinerFerme() {
       if (!doc || !doc.body || typeof doc.createElement !== "function") return;
-      const phrase = client.fermeture;
-      if (!phrase) {
-        if (carteFerme) { carteFerme.remove(); carteFerme = null; }
+      const motif = bloque();
+      if (!motif) {
+        if (carteFerme) { carteFerme.remove(); carteFerme = null; morceauxCarte = null; }
         return;
       }
       if (!carteFerme) {
@@ -334,22 +377,44 @@
         const carte = creerEl("div", "carte");
         const soleil = creerEl("p", "soleil", "\u2600");
         soleil.setAttribute("aria-hidden", "true");
-        const titre = creerEl("p", "titre", client.TEXTES.ferme + ".");
+        const titre = creerEl("p", "titre");
         titre.id = "suivi-ferme-titre";
         const texte = creerEl("p", "question");
         texte.id = "suivi-ferme-texte";
+        const perte = creerEl("p", "perte");
+        perte.id = "suivi-ferme-perte";
+        perte.setAttribute("role", "alert");
+        perte.hidden = true;
         const retour = creerEl("a", "oui", "\u2190 " + client.TEXTES.espace);
         retour.id = "suivi-ferme-espace";
-        carte.append(soleil, titre, texte, retour);
+        retour.addEventListener("click", () => client.oublierEntree());
+        carte.append(soleil, titre, texte, perte, retour);
         carteFerme.append(carte);
         doc.body.appendChild(carteFerme);
+        morceauxCarte = {titre, texte, perte, retour};
         try { retour.focus({preventScroll: true}); } catch (_) {}
       }
-      const texte = carteFerme.querySelector("#suivi-ferme-texte");
-      // La phrase du serveur, sauf quand elle redit le titre.
-      const redit = phrase.replace(/\.$/, "") === client.TEXTES.ferme;
-      texte.textContent = redit ? "Ton professeur l’ouvrira quand ce sera le moment." : phrase;
-      carteFerme.querySelector("#suivi-ferme-espace").setAttribute("href", adresseEspace());
+      carteFerme.setAttribute("data-motif", motif);
+      if (motif === "ferme") {
+        const phrase = client.fermeture || client.TEXTES.ferme + ".";
+        morceauxCarte.titre.textContent = client.TEXTES.ferme + ".";
+        // La phrase du serveur, sauf quand elle redit le titre.
+        const redit = phrase.replace(/\.$/, "") === client.TEXTES.ferme;
+        morceauxCarte.texte.textContent = redit ? "Ton professeur l’ouvrira quand ce sera le moment." : phrase;
+      } else {
+        morceauxCarte.titre.textContent = CARTES[motif][0];
+        morceauxCarte.texte.textContent = CARTES[motif][1];
+      }
+      // C5 : le travail n'a pas pu être rangé sur l'appareil et le serveur ne
+      // l'a pas — dit DANS la carte, qui couvre le repère.
+      const perdu = client.suiviActif() && client.ecritureRatee && client.sync.dirty;
+      morceauxCarte.perte.hidden = !perdu;
+      morceauxCarte.perte.textContent = perdu ? PERTE : "";
+      morceauxCarte.retour.setAttribute("href", adresseEspace());
+      // Rien ne s'ouvre derrière une carte qui bloque (un lien direct attendu).
+      apresEntreeAttente = null;
+      if (question) { question.racine.remove(); question = null; }
+      finAttente();
     }
 
     function majTout() {
@@ -357,6 +422,9 @@
       majAccueil();
       majPastille();
       dessinerFerme();
+      fermerQuestionSiRepondue();
+      essayerImport();
+      essayerApresEntree();
       try { surRepere(); } catch (_) {}
     }
 
@@ -503,11 +571,17 @@
       carte.append(texte, boutons);
       racineQ.append(carte);
       doc.body.appendChild(racineQ);
+      // Fermée, la question rend la main : le lien direct attendu s'ouvre
+      // APRÈS elle, sur la sauvegarde relue (relecture Codex n°2, C4).
       const fermer = () => {
         racineQ.remove();
-        question = null;
+        if (question && question.racine === racineQ) question = null;
+        essayerApresEntree();
       };
       oui.addEventListener("click", () => {
+        // Relecture Codex n°2 (C3) : « Non » a peut-être été répondu dans un
+        // autre onglet du même élève — alors rien n'est importé.
+        if (client.questionDejaRepondue()) { fermer(); return; }
         // La réponse n'est retenue que si l'import a bien pris (point 15) :
         // sinon, la question reviendra.
         if (client.suiviActif() && client.importerSauvegarde(save)) {
@@ -528,11 +602,38 @@
     // Appelée quand le serveur a été lu : faut-il poser la question ?
     function peutEtreDemander(etat) {
       if (!etat || !etat.actif || !etat.serveurVide || !client.suiviActif()) return false;
-      if (client.sync.question || client.gardeVisible || client.fermeture) return false;
+      if (client.questionDejaRepondue() || client.gardeVisible || bloque()) return false;
       const save = sauvegardeAppareil();
       const nombre = reussisAppareil(save);
       if (!nombre) return false;
       return Boolean(poserQuestion(nombre, save));
+    }
+
+    // Relecture Codex n°2 (A13, A6) : la décision attend que TOUT soit
+    // réuni — la lecture faite, l'identité lue (Solèy peut être fermé), la
+    // garde passée, rien qui bloque —, puis se prend une seule fois par
+    // lecture. Rappelée à chaque changement (garde, repère, identité).
+    function decisionImportEnAttente() {
+      if (importDecide || !etatLu) return false;
+      if (!etatLu.actif || !etatLu.serveurVide || !client.suiviActif()) return false;
+      if (client.questionDejaRepondue() || bloque()) return false;
+      return true;
+    }
+    function essayerImport() {
+      if (!decisionImportEnAttente() || question) return;
+      if (client.gardeVisible || !client.identiteLue) return;
+      importDecide = true;
+      peutEtreDemander(etatLu);
+    }
+
+    // C3 : répondue dans un autre onglet — la question ouverte ici se ferme,
+    // sans rien importer.
+    function fermerQuestionSiRepondue() {
+      if (question && client.sync.question) {
+        question.racine.remove();
+        question = null;
+        essayerApresEntree();
+      }
     }
 
     // --------------------------------------------------- le retour du cache
@@ -566,20 +667,39 @@
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
     }
 
-    // Le filet : jamais pendant l'échange du billet (point 6).
+    // Le filet : jamais pendant l'échange du billet (point 6), ni pendant la
+    // lecture du parcours ou de l'identité, la garde ou la question de
+    // l'import (relecture Codex n°2, C2 : la carte libérée avant la réponse
+    // laissait jouer sur une case que le serveur allait remplacer). Chaque
+    // appel au serveur abandonne au bout de 8 s : hors ligne, la carte se
+    // libère alors, et l'élève joue sur sa case.
     function filetAttente() {
-      if (client.billetEnCours) {
+      if (client.billetEnCours || client.lectureEnCours || client.identiteEnCours) {
         try { fenetre.setTimeout(filetAttente, ATTENTE_MAX_MS); } catch (_) {}
         return;
       }
+      // La garde et la question attendent l'élève : leur réponse libère la
+      // carte (essayerApresEntree), pas le filet.
+      if (client.gardeVisible || question || decisionImportEnAttente()) return;
       finAttente();
     }
 
-    // ------------------------------------------------- les liens directs
-    // ?niveau=… et ?notion=… (ui.js) : sous une entrée d'élève, le niveau ne
-    // s'ouvre qu'une fois l'élève CONNU — billet échangé, garde passée, serveur
-    // lu (ou injoignable) — et jamais si l'entrée est refusée, le code détaché
-    // ou Solèy fermé (relecture Codex n°1, point 6). Le visiteur : tout de suite.
+    // ------------------------------------------------- l'élève est-il connu ?
+    // Relecture Codex n°2 (C2 bloquant, A6, C4 ; décision du chef de
+    // chantier, 18/12/2026) : sous un code EXISTANT ou un billet, la carte des
+    // mondes (html.suivi-attente, « Chargement… » discret, soley.css) et les
+    // liens directs ?niveau=… / ?notion=… (ui.js) attendent que l'élève soit
+    // CONNU : billet échangé, garde passée, première lecture du parcours ET de
+    // l'identité faites (réponse, ou panne : hors ligne, on joue sur la case
+    // de l'appareil, et le journal des gestes de parcours.js reprend le
+    // travail au retour du réseau), question de l'import répondue si elle est
+    // posée. Jamais si l'entrée est refusée, le code détaché ou Solèy fermé
+    // (la carte qui bloque). Le visiteur : tout de suite, rien n'attend.
+    function eleveConnu() {
+      if (!client.suiviActif() || client.eteint || bloque()) return false;
+      if (!lectureFaite || !client.identiteLue || client.gardeVisible) return false;
+      return !question && !decisionImportEnAttente();
+    }
     let apresEntreeAttente = null;
     function apresEntree(fn) {
       if (typeof fn !== "function") return;
@@ -588,8 +708,9 @@
       essayerApresEntree();
     }
     function essayerApresEntree() {
-      if (!apresEntreeAttente || !lectureFaite || !client.suiviActif()) return;
-      if (client.gardeVisible || client.fermeture || client.sync.detache || client.eteint) return;
+      if (!eleveConnu()) return;
+      finAttente();
+      if (!apresEntreeAttente) return;
       const fn = apresEntreeAttente;
       apresEntreeAttente = null;
       try { fn(); } catch (_) {}
@@ -604,7 +725,9 @@
       // élève n'entre que par un billet, qui recharge la page).
       if (!eleve()) { finAttente(); return Promise.resolve(false); }
       try { if (fenetre && typeof fenetre.setTimeout === "function") fenetre.setTimeout(filetAttente, ATTENTE_MAX_MS); } catch (_) {}
-      client.pret().then(() => finAttente());
+      // (Relecture Codex n°2, C2 : « prêt » ne libère plus la carte — la
+      // garde le résout avant la lecture ; essayerApresEntree le fait quand
+      // l'élève est connu, dessinerFerme quand une carte bloque.)
       return client.demarrer();
     }
 
@@ -630,6 +753,9 @@
       elementsGarde: () => garde,
       elementsQuestion: () => question,
       elementsFerme: () => carteFerme,
+      morceauxFerme: () => morceauxCarte,
+      bloque,
+      eleveConnu,
       quitter: () => client.quitterSuivi()
     };
   }

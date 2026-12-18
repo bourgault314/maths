@@ -788,6 +788,12 @@ try {
   // Rien n'y entre que ce que la page a déjà affiché ; tout en ressort par
   // textContent, et une tuile ne mène qu'à une adresse de mathsgo.re.
   const CLE_COPIE = "mathsgo-suivi-espace";
+  // Relecture Codex n°2 de Solèy (B1, 18/12/2026) : une porte que le serveur
+  // dit FERMÉE (« ferme » : sa phrase, Solèy) le reste dans la copie — avant,
+  // au retour d'une appli (ou hors ligne), la tuile fermée redevenait un lien.
+  // Une chaîne courte seulement (120 signes), relue à chaque passage :
+  // lireCopie, garderCopie et ouvrir le font chacune sur place (une ligne),
+  // pour rester des fonctions qui se suffisent.
   function oublierCopie() {
     try { stockage()?.removeItem(CLE_COPIE); } catch (_) {}
   }
@@ -797,6 +803,11 @@ try {
     if (!copie || typeof copie !== "object" || copie.code !== code || !Array.isArray(copie.applis)) return null;
     copie.applis = copie.applis.filter(appli => appli && typeof appli === "object" && typeof appli.cle === "string"
       && typeof appli.url === "string" && /^https:\/\/mathsgo\.re\//.test(appli.url));
+    // (B1 : « ferme » relu comme ce qui vient du serveur, sinon retiré.)
+    copie.applis.forEach(appli => {
+      const ferme = typeof appli.ferme === "string" ? appli.ferme.trim().slice(0, 120) : "";
+      if (ferme) appli.ferme = ferme; else delete appli.ferme;
+    });
     if (!copie.jauges || typeof copie.jauges !== "object" || Array.isArray(copie.jauges)) copie.jauges = {};
     if (!copie.haut || typeof copie.haut !== "object") copie.haut = null;
     // Lot B2 : la liste du jour de la classe, gardée avec le reste — sinon,
@@ -835,9 +846,10 @@ try {
       code,
       prenom: typeof donnees.prenom === "string" ? donnees.prenom : "",
       classe: typeof donnees.classe === "string" ? donnees.classe : "",
-      applis: (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => ({
+      applis: (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => Object.assign({
         cle: appli.cle, nom: appli.nom, description: appli.description, url: appli.url,
-        ancre: appli.ancre || null, disponible: true})),
+        ancre: appli.ancre || null, disponible: true},
+        typeof appli.ferme === "string" && appli.ferme.trim() ? {ferme: appli.ferme.trim().slice(0, 120)} : {})),
       jauges: jauges || {},
       haut: hautCourant || (ancienne ? ancienne.haut : null),
       // Lot B2 : la liste du jour (relue par lireCopie).
@@ -2167,8 +2179,14 @@ try {
   function sansBloc(jour) {
     return Array.isArray(jour) && jour.length === 1 && jour[0] === JOUR_AUCUN;
   }
-  function etapesDuJour(visibles, jour) {
+  // Relecture Codex n°2 de Solèy (B2, décision du chef de chantier, 18/12/2026) :
+  // Solèy est une RÉCOMPENSE, pas une tâche du jour — jamais une étape, ni de
+  // la liste du professeur (le serveur ne l'y met plus ; une liste ancienne
+  // qui le nommerait est ignorée ici aussi), ni du mode automatique.
+  const HORS_DU_JOUR = ["soley"];
+  function etapesDuJour(visiblesTous, jour) {
     if (sansBloc(jour)) return [];
+    const visibles = visiblesTous.filter(appli => !HORS_DU_JOUR.includes(appli.cle));
     if (Array.isArray(jour) && jour.length) {
       const choisies = [];
       jour.forEach(cle => {
@@ -2822,6 +2840,11 @@ try {
     // Une réouverture (retour dans l'onglet, précédent, fin de la question)
     // ne demande rien au serveur si l'absence a duré : la question d'abord.
     if (silencieux && verifierGarde()) return;
+    // Les portes fermées d'une liste de tuiles, en un texte comparable (la
+    // copie et la réponse du serveur disent-elles la même chose ? B1).
+    const fermes = applis => JSON.stringify((Array.isArray(applis) ? applis : [])
+      .filter(appli => appli && typeof appli.ferme === "string" && appli.ferme.trim())
+      .map(appli => [appli.cle, appli.ferme.trim().slice(0, 120)]));
     const moi = ++ouverture;
     afficherErreur("");
     // Lot 8 : au retour dans l'onglet, la dernière copie de l'espace est
@@ -2889,6 +2912,12 @@ try {
       // jauge lente n'était pas lue. Les jauges fraîches complètent ensuite.
       // Une réponse qui ne change pas la liste : un seul redessin, comme avant.
       if (copie && JSON.stringify(jourPourLaCopie(donnees)) !== JSON.stringify(copie.jour || [])) {
+        afficherEspace(donnees, code, copie.jauges);
+        garderCopie(code, donnees, copie.jauges);
+      } else if (copie && fermes(donnees.applis) !== fermes(copie.applis)) {
+        // Relecture Codex n°2 de Solèy (B1) : de même quand une porte s'ouvre
+        // ou se ferme — la tuile fermée de la copie ne reste pas un lien, ni
+        // l'inverse.
         afficherEspace(donnees, code, copie.jauges);
         garderCopie(code, donnees, copie.jauges);
       }

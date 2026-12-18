@@ -4200,9 +4200,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Un nombre et son nom ne se séparent pas en fin de ligne (espaces insécables).
     return `${part.avec} élève${part.avec > 1 ? "s" : ""} sur ${part.total}`;
   }
+  // (Relecture Codex n°2 de Solèy, B2, 18/12/2026 : Solèy est une
+  // récompense, jamais une étape — le serveur ne le propose plus, et la page
+  // ne le montre pas même si une réponse ancienne le nommait.)
+  const HORS_DU_JOUR = ["soley"];
   function portesDuJour() {
     const portes = classe ? clesLues(classe.portes) : [];
-    return APPLIS.filter(appli => portes.includes(appli.cle)).map(appli => appli.cle);
+    return APPLIS.filter(appli => portes.includes(appli.cle) && !HORS_DU_JOUR.includes(appli.cle)).map(appli => appli.cle);
   }
   // Les portes d'une réponse du serveur (tableau, classes.modifier, le
   // « classe_portes » de eleves.acces), posées sur la classe de la page.
@@ -7336,7 +7340,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (Array.isArray(lu.cours) && lu.cours.length) {
       cellule.append(el("h3", "", "Points de cours vus"));
       const liste = el("ul", "liste-soley", "");
-      lu.cours.forEach(c => liste.append(el("li", "", `${typeof c.cours === "string" ? c.cours : c.id} · ${jourSoley(c.vu)}`)));
+      // (Relecture Codex n°2, C6 : l'intitulé que l'élève a lu dans le jeu,
+      // fourni par le moteur — « Le sixième », plus « sixieme ».)
+      lu.cours.forEach(c => liste.append(el("li", "", `${typeof c.intitule === "string" && c.intitule ? c.intitule : (typeof c.cours === "string" ? c.cours : c.id)} · ${jourSoley(c.vu)}`)));
       cellule.append(liste);
     }
     return cellule;
@@ -12043,6 +12049,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const eleve = eleveDe(cle, id);
       if (!eleve) return;
       if (eleve.maj_le) recu = true;
+      // Solèy (relecture Codex n°2, B3, 18/12/2026) : pas de semaine ni de
+      // colonne, mais une victoire est un jour de travail — le dernier jour
+      // où l'élève a gagné un niveau (resumeProf : derniereVictoire) compte
+      // pour « le dernier jour » du bilan (pas d'« absent » à tort).
+      const victoire = cle === "soley" && eleve.lu && typeof eleve.lu.derniereVictoire === "string"
+        && /^\d{4}-\d{2}-\d{2}$/.test(eleve.lu.derniereVictoire) && eleve.lu.derniereVictoire <= aujourdhui ? eleve.lu.derniereVictoire : null;
+      if (victoire && (!dernier || victoire > dernier)) dernier = victoire;
       const suivi = suiviApp(cle, eleve, aujourdhui);
       if (!suivi) return;
       parApp[cle] = {eleve, suivi};

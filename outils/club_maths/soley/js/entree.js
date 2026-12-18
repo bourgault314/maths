@@ -68,10 +68,15 @@
   // vers Mon espace. Tant qu'on ne sait pas
   // QUI entre (un billet à échanger), la carte des mondes attend : ce pourrait
   // être la progression d'un autre élève. soley/js/suivi.js confirme ensuite.
+  // Relecture Codex n°2 (C2, bloquant, 18/12/2026) : sous un code DÉJÀ dans
+  // l'onglet aussi, la carte attend la première lecture du serveur (« Chargement… ») —
+  // une victoire gagnée sur la case de l'appareil pendant que le serveur
+  // répondait était effacée par une restauration du professeur. Le visiteur
+  // n'attend jamais.
   try {
     if (entree.present || codeOnglet || marque) {
       window.document.documentElement.className += " suivi-eleve";
-      if (entree.billet) window.document.documentElement.className += " suivi-attente";
+      if (entree.billet || codeOnglet) window.document.documentElement.className += " suivi-attente";
     }
   } catch (e) {}
   if (aEffacer || entree.present) {
