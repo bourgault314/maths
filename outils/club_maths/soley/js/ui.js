@@ -1697,3 +1697,40 @@ renderHome();
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 cadrerCarte(false);
 if(document.readyState!=='complete')window.addEventListener('load',()=>cadrerCarte(false),{once:true});
+
+/* ===== Liens du professeur (17/12/2026) =====
+   Pour envoyer un élève directement là où il bloque, sans rien déverrouiller d'autre :
+     soley.html?niveau=foret-3   → le 3e niveau de la forêt (numéro de sa carte)
+     soley.html?notion=equivalence → le niveau qui enseigne ce cours (dec, cours ou
+                                     intro), sinon le point de cours seul
+   Le monde reste fermé sur la carte : le lien ouvre CE niveau, comme openLevel le
+   fait pour la batterie. Le retour ← mène à la liste de son monde. Rien n'est écrit
+   dans la sauvegarde avant que l'élève ne gagne. */
+function niveauDuLien(){
+  let q;try{q=new URLSearchParams(location.search);}catch(e){return null;}
+  const nv=q.get('niveau');
+  if(nv){
+    const m=nv.match(/^([a-z]+)-(\d+)$/);
+    if(m){
+      const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===m[1]&&!LV[i].defi);
+      const defis=LV.map((l,i)=>i).filter(i=>LV[i].w===m[1]&&LV[i].defi);
+      const n=+m[2];
+      if(n>=1&&n<=idxs.length)return {i:idxs[n-1]};
+      if(n>idxs.length&&n<=idxs.length+defis.length)return {i:defis[n-idxs.length-1]};
+    }
+    return null;
+  }
+  const no=q.get('notion');
+  if(no&&COURS[no]){
+    const i=LV.findIndex(l=>l.dec===no||l.cours===no||l.intro===no||l.coursFruits===no);
+    return i>=0?{i}:{cours:no};
+  }
+  return null;
+}
+(function(){
+  if(!document.getElementById('lvgrid'))return;
+  const cible=niveauDuLien();
+  if(!cible)return;
+  if(cible.i!==undefined){curWorld=LV[cible.i].w;openLevel(cible.i);}
+  else montrerCours(cible.cours,false);
+})();
