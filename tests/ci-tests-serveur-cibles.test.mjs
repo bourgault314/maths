@@ -532,6 +532,11 @@ test("la publication, rejouée : le dernier commit vert, jamais un non vérifié
         passage(c[4], "11:05", "success", { event: "schedule" }), passage(c[3], "10:40", "success")] }), c[3]);
       // 6. Le site est déjà à c5 : rien de plus récent, rien n'est construit.
       rien(jouer(choix, { runs: [passage(c[3], "10:40", "success")], ref: c[4] }));
+      // 6b. Le repère est à c4 mais la mise en ligne avait échoué : c4, toujours
+      //     vert, est reconstruit et republié (rien de plus récent n'est vert).
+      publie(jouer(choix, { runs: [passage(c[3], "10:40", "success")], ref: c[3] }), c[3]);
+      //     … sauf s'il n'est plus vert : alors rien, et rien de plus ancien.
+      rien(jouer(choix, { runs: [passage(c[3], "11:00", "failure"), passage(c[2], "10:30", "success")], ref: c[3] }));
       // 7. Le site est à c2 : c3 est vert, on le publie ; rien n'est cherché sous c2.
       publie(jouer(choix, { runs: [passage(c[2], "10:30", "success"), passage(c[0], "09:00", "success")], ref: c[1] }), c[2]);
       rien(jouer(choix, { runs: [passage(c[0], "09:00", "success")], ref: c[1] }));

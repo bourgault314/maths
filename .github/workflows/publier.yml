@@ -141,7 +141,7 @@ jobs:
           }
 
           # Ce qui est en ligne (branche site-en-ligne). Rien de plus ancien ne
-          # sera choisi : la recherche s'arrête à ce commit.
+          # sera choisi : la recherche s'arrête à ce commit (lui compris).
           enligne=$(gh api "repos/$DEPOT/git/ref/heads/site-en-ligne" --jq '.object.sha' 2>/dev/null || true)
           [[ "$enligne" =~ ^[0-9a-f]{40}$ ]] || enligne=""
           echo "En ligne : ${enligne:-inconnu}"
@@ -155,7 +155,6 @@ jobs:
 
           cible=""
           while read -r sha <&3; do
-            [ "$sha" != "$enligne" ] || non "rien de vert de plus récent que ce qui est en ligne ($enligne)."
             v=$(verdict "$sha")
             # Le passage qui vient de finir peut ne pas encore paraître dans la
             # liste de GitHub : on le relit un peu plus tard.
@@ -166,6 +165,9 @@ jobs:
             done
             echo "  $sha : $v"
             if [ "$v" = vert ]; then cible=$sha; break; fi
+            # Arrivé au commit en ligne : on ne cherche pas plus bas. S'il est vert,
+            # il est republié (reprise après une mise en ligne qui a échoué).
+            [ "$sha" != "$enligne" ] || non "rien de vert de plus récent que ce qui est en ligne ($enligne)."
           done 3< historique.txt
           [ -n "$cible" ] || non "aucun commit vert parmi les 50 derniers états de main : rien n'est publié."
 
