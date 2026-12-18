@@ -306,7 +306,7 @@ function dessinerPlateau(){
   D.suns.forEach(function(su){ s += sunSVG(su); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
-      D.targets.length > 1 ? 'ABCDEF'[i] : '', i, D.w);
+      D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
   });
 
   /* Tant qu'il manque un soleil ou une case, la consigne s'écrit SUR le plateau
@@ -351,7 +351,7 @@ function majEtat(sim){
       'Il faut un obstacle, sinon le niveau n’est pas jouable.</span>' + fruits;
     return;
   }
-  const noms = 'ABCDEF';
+  const noms = LETTRES_CASES;
   const dits = sim.stats.filter(function(x){ return x.st !== 'ok'; }).map(function(x){
     const t = D.targets[x.i];
     const nm = D.targets.length > 1 ? 'Case ' + noms[x.i] : 'La case';
