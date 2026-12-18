@@ -984,6 +984,17 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   refusé si le plateau sort des bornes 5-12 × 4-8 ou si un objet est hors du plateau.
 - Lien d'élève : le refus dit QUEL objet est en trop ou manque (soleils, maisons…).
 
+### Ateliers au clavier et au doigt (18/12/2026, revue Codex des ateliers, G13)
+- Le focus survit aux redessins (`selecteurDe` / `rendreFocus` : on retient l'élément par
+  son id ou ses data-*, puis on le rend à son remplaçant) : plateau, palette, boîte.
+- Fiche du professeur : le focus revient à la case ou à la pièce qui l'a ouverte ; Tab
+  reste dans la fiche ; changer une direction garde le focus sur le bouton touché.
+- Cibles : boutons « mini » 44 px (prof et élève, ✕ de « Mes niveaux » 44 px de large).
+  Textes : noms des pièces de la boîte du prof 12 px, sous-titres de l'atelier élève 12 px.
+- Limite assumée : à 12 colonnes en portrait, une case du prof fait 28-31 px (la largeur
+  de l'écran borne le plateau) ; l'atelier conseille de tourner le téléphone dès 10 colonnes.
+  Sur iPhone, Safari ne passe par Tab que sur les champs de saisie (réglage du système).
+
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.
