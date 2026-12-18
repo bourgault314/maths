@@ -694,7 +694,10 @@
   // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
   // compte moins). À jour égal, le plus loin dans l'ordre du jeu.
   function bloqueSur(parcours, options) {
-    const p = normaliser(parcours);
+    return bloqueSurDe(normaliser(parcours), options);
+  }
+
+  function bloqueSurDe(p, options) {
     let meilleur = null;
     niveauxActifs(options && options.mondes).forEach(l => {
       const n = p.n[l[0]];
@@ -710,7 +713,10 @@
   // Ce que la page du professeur affiche pour un élève. options.mondes : les
   // mondes ouverts à la classe (rien = tous).
   function resumeProf(parcours, options) {
-    const p = normaliser(parcours);
+    return resumeProfDe(normaliser(parcours), options);
+  }
+
+  function resumeProfDe(p, options) {
     const actifs = niveauxActifs(options && options.mondes);
     let reussis = 0, petitsSoleils = 0, dernierReussi = null;
     actifs.forEach(l => {
@@ -736,7 +742,7 @@
       soleils: petitsSoleils,
       soleilsMax: actifs.length * 3,
       dernierReussi: dernierReussi ? Object.assign(nomDuNiveau(dernierReussi.id), {jour: dernierReussi.r}) : null,
-      bloqueSur: bloqueSur(p, options),
+      bloqueSur: bloqueSurDe(p, options),
       derniereActivite: p.jours.length ? p.jours[p.jours.length - 1] : null,
       mondes,
       cours
@@ -746,10 +752,10 @@
   // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La
   // reprise n'est proposée que sur un niveau actif (monde ouvert, pas retiré).
   function resumeTuile(parcours, options) {
-    const r = resumeProf(parcours, options);
+    const p = normaliser(parcours);
+    const r = resumeProfDe(p, options);
     if (!r.reussis) return {vide: true, lignes: []};
     const lignes = [r.reussis + (r.reussis > 1 ? " niveaux réussis" : " niveau réussi") + " sur " + r.total, r.soleils + " ☀"];
-    const p = normaliser(parcours);
     const id = p.dernier ? idDeCodeDernier(p.dernier) : null;
     const actif = id && niveauxActifs(options && options.mondes).some(l => l[0] === id);
     return {vide: false, lignes, reussis: r.reussis, total: r.total, soleils: r.soleils, reprendre: actif ? nomDuNiveau(id) : null};

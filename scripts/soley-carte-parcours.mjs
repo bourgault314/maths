@@ -117,6 +117,13 @@ export function calculer(moteur, { LV, COURS }, options = {}) {
     cours.push(["c" + String(coursMax).padStart(2, "0"), nom]);
     neufs.push(cours[cours.length - 1][0] + " cours " + nom);
   });
+  // Un renommage se fait SEUL dans son monde : avec un niveau neuf à côté, une
+  // faute (« Rayon 2 » pour « Rayon 1 ») donnerait la réussite au mauvais niveau.
+  if (options.renommer) {
+    const monde = (anciennes.find((l) => l[0] === options.renommer[0]) || [])[1];
+    const voisins = neufs.filter((n) => n.split(" ")[1].startsWith(monde + ":"));
+    if (voisins.length) throw new Error(`--renommer : un renommage se fait seul dans son monde — niveau neuf en même temps : ${voisins.join(", ")}. Renommer d'abord, ajouter ensuite.`);
+  }
   anciensNoms.sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1));
   return { lignes, cours, anciens: anciensNoms, neufs, retires };
 }

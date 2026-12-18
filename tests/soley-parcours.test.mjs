@@ -163,6 +163,11 @@ const plat2 = (v) => JSON.parse(JSON.stringify(v));
 test("script : un niveau neuf prend le numéro SUIVANT, un retiré garde sa ligne et sa trace", () => {
   let { r, moteur } = etape(MONDE_VIDE, [niveau("A"), niveau("B"), niveau("C")]);
   assert.deepEqual(r.neufs, ["lg01 lagon:A", "lg02 lagon:B", "lg03 lagon:C"]);
+  // Les points de cours aussi : le numéro suivant, jamais un trou ni un doublon.
+  const cours = calculer(moteur, { LV: [niveau("A"), niveau("B"), niveau("C")], WORLDS, COURS: { demi: {}, tiers: {} } });
+  assert.deepEqual(cours.neufs, ["c01 cours demi", "c02 cours tiers"]);
+  const coursSuite = calculer(moteurDe(cours), { LV: [niveau("A"), niveau("B"), niveau("C")], WORLDS, COURS: { demi: {}, tiers: {}, quart: {} } });
+  assert.deepEqual(coursSuite.neufs, ["c03 cours quart"]);
   ({ r, moteur } = etape(moteur, [niveau("A"), niveau("C"), niveau("D")]));
   assert.deepEqual([r.neufs, r.retires], [["lg04 lagon:D"], ["lg02 lagon:B"]]);
   assert.deepEqual(plat2(r.lignes.find((l) => l[0] === "lg02")), ["lg02", "lagon", "B", 0, 1, "", 0, 1]);
@@ -201,6 +206,18 @@ test("script : un renommage ne transfère jamais une réussite (A1 → A2, puis 
   assert.throws(() => calculer(moteur, { LV: [niveau("A1"), niveau("Y")], WORLDS, COURS: {} }, { renommer: ["lg01", "A1"] }), /a déjà servi/);
   assert.equal(moteur.idDuNiveau("lagon:A1"), "lg01");
   assert.equal(moteur.idDuNiveau("lagon:X"), "lg01");
+});
+
+test("script : un renommage se fait seul dans son monde (une faute vers un nom neuf est refusée)", () => {
+  const { moteur } = etape(MONDE_VIDE, [niveau("Premier rayon"), niveau("B")]);
+  // « Rayon 1 » renommé ET « Rayon 2 » ajouté le même jour : --renommer lg01 "Rayon 2" serait accepté
+  // sans cette règle, et la réussite de lg01 irait au mauvais niveau (relecture de Codex).
+  const lv = [niveau("Rayon 1"), niveau("B"), niveau("Rayon 2")];
+  assert.throws(() => calculer(moteur, { LV: lv, WORLDS, COURS: {} }, { renommer: ["lg01", "Rayon 2"] }), /se fait seul dans son monde/);
+  assert.throws(() => calculer(moteur, { LV: lv, WORLDS, COURS: {} }, { renommer: ["lg01", "Rayon 1"] }), /se fait seul dans son monde/);
+  // Un niveau neuf dans un AUTRE monde ne gêne pas.
+  const autre = calculer(moteur, { LV: [niveau("Rayon 1"), niveau("B"), niveau("X", "canne")], WORLDS, COURS: {} }, { renommer: ["lg01", "Rayon 1"] });
+  assert.deepEqual(autre.neufs, ["cn01 canne:X"]);
 });
 
 test("script : une faute de frappe dans --renommer est refusée avant d'écrire", () => {
@@ -515,56 +532,79 @@ test("les petits soleils du moteur sont ceux du jeu (etoiles(i) d'engine.js), ni
 });
 
 // ------------------------------------------------------------ Résumés
+// Les scénarios prennent leurs niveaux dans la carte EN SERVICE, par leur place dans
+// le jeu, et leurs effectifs dans LV : un retrait ou un renommage légitime ne les fait
+// pas rougir (relecture de Codex).
+const ORDRE = (monde) => M.CARTE_NIVEAUX.filter((l) => l[1] === monde && !l[7]).map((l) => M.nomDuNiveau(l[0])).sort((a, b) => a.place - b.place);
+const nieme = (monde, k) => ORDRE(monde)[k - 1].id;
+const effectif = (...mondes) => LV.filter((l) => mondes.includes(l.w)).length;
+
 test("« Bloque sur » : le niveau non réussi le plus récent, joué deux jours ou avec le Coup de pouce", () => {
+  const a = nieme("lagon", 4), b = nieme("pitons", 3);
   let p = M.creer();
   assert.equal(M.bloqueSur(p), null);
-  p = M.noterOuverture(p, "lg04", "2026-12-15");
+  p = M.noterOuverture(p, a, "2026-12-15");
   assert.equal(M.bloqueSur(p), null, "un seul jour : pas encore bloqué");
-  p = M.noterOuverture(p, "lg04", "2026-12-16");
-  assert.equal(M.bloqueSur(p).id, "lg04");
+  p = M.noterOuverture(p, a, "2026-12-16");
+  assert.equal(M.bloqueSur(p).id, a);
   assert.equal(M.bloqueSur(p).jours, 2);
-  p = M.noterCoupDePouce(M.noterOuverture(p, "pi03", "2026-12-17"), "pi03", "2026-12-17");
-  const b = M.bloqueSur(p);
-  assert.deepEqual([b.id, b.nom, b.nomMonde, b.place, b.coupDePouce], ["pi03", M.CARTE_NIVEAUX.find((l) => l[0] === "pi03")[2], "Les pitons", 3, true]);
-  p = M.noterVictoire(p, "pi03", { fruits: 0, pieces: 5 }, "2026-12-18");
-  assert.equal(M.bloqueSur(p).id, "lg04");
-  // À jour égal, le plus loin dans l'ordre DU JEU (les défis après les niveaux
-  // ordinaires) : « Les douzièmes » (fo07, défi, place 10) passe après « Le tamis »
-  // (fo10, place 8) — relecture de Codex.
-  let q = M.noterCoupDePouce(M.noterOuverture(M.creer(), "fo10", "2026-12-18"), "fo10", "2026-12-18");
-  q = M.noterCoupDePouce(M.noterOuverture(q, "fo07", "2026-12-18"), "fo07", "2026-12-18");
-  assert.deepEqual([M.nomDuNiveau("fo10").place, M.nomDuNiveau("fo07").place], [8, 10]);
-  assert.equal(M.bloqueSur(q).id, "fo07");
-  q = M.noterVictoire(q, "fo07", { fruits: 0, pieces: 9 }, "2026-12-18");
-  q = M.noterVictoire(q, "fo10", { fruits: 0, pieces: 9 }, "2026-12-18");
-  assert.equal(M.resumeProf(q).dernierReussi.id, "fo07");
+  p = M.noterCoupDePouce(M.noterOuverture(p, b, "2026-12-17"), b, "2026-12-17");
+  const bloque = M.bloqueSur(p);
+  assert.deepEqual([bloque.id, bloque.nom, bloque.nomMonde, bloque.place, bloque.coupDePouce, bloque.lien],
+    [b, M.CARTE_NIVEAUX.find((l) => l[0] === b)[2], "Les pitons", 3, true, "pitons-3"]);
+  p = M.noterVictoire(p, b, { fruits: 0, pieces: 5 }, "2026-12-18");
+  assert.equal(M.bloqueSur(p).id, a);
+});
+
+test("à jour égal, « Bloque sur » et « dernier réussi » prennent le plus loin dans l'ordre DU JEU (défis après les ordinaires)", () => {
+  // Une paire où l'ordre d'arrivée et l'ordre du jeu s'opposent : un défi arrivé
+  // AVANT un niveau ordinaire de son monde (la forêt, aujourd'hui) — relecture de Codex.
+  let paire = null;
+  for (const m of M.MONDES) {
+    const lignes = ORDRE(m.id);
+    const defi = lignes.find((n) => n.defi && lignes.some((o) => !o.defi && o.id > n.id));
+    if (defi) { paire = [lignes.find((o) => !o.defi && o.id > defi.id).id, defi.id]; break; }
+  }
+  if (!paire) return; // plus aucun cas où les deux ordres s'opposent : rien à départager
+  const [ordinaire, defi] = paire;
+  assert.ok(M.nomDuNiveau(defi).place > M.nomDuNiveau(ordinaire).place);
+  let q = M.noterCoupDePouce(M.noterOuverture(M.creer(), ordinaire, "2026-12-18"), ordinaire, "2026-12-18");
+  q = M.noterCoupDePouce(M.noterOuverture(q, defi, "2026-12-18"), defi, "2026-12-18");
+  assert.equal(M.bloqueSur(q).id, defi);
+  q = M.noterVictoire(q, defi, { fruits: 0, pieces: 9 }, "2026-12-18");
+  q = M.noterVictoire(q, ordinaire, { fruits: 0, pieces: 9 }, "2026-12-18");
+  assert.equal(M.resumeProf(q).dernierReussi.id, defi);
 });
 
 test("résumés : rien tant qu'aucune réussite, puis « N niveaux réussis sur M » comptés sur les mondes ouverts", () => {
-  let p = M.noterOuverture(M.creer(), "lg01", "2026-12-18");
+  const l1 = nieme("lagon", 1), c1 = nieme("canne", 1);
+  let p = M.noterOuverture(M.creer(), l1, "2026-12-18");
   assert.deepEqual(M.resumeTuile(p), { vide: true, lignes: [] });
-  p = M.noterVictoire(p, "lg01", { fruits: 0, pieces: 1 }, "2026-12-18");
-  p = M.noterVictoire(M.noterOuverture(p, "cn01", "2026-12-18"), "cn01", { fruits: 1, pieces: 5 }, "2026-12-18");
+  p = M.noterVictoire(p, l1, { fruits: 0, pieces: 1 }, "2026-12-18");
+  p = M.noterVictoire(M.noterOuverture(p, c1, "2026-12-18"), c1, { fruits: 1, pieces: 5 }, "2026-12-18");
+  const s1 = M.soleils(p, l1), s2 = M.soleils(p, c1);
   const toutes = M.resumeTuile(p);
-  assert.equal(toutes.total, 73);
-  assert.deepEqual(toutes.lignes, ["2 niveaux réussis sur 73", "6 ☀"]);
-  assert.equal(toutes.reprendre.id, "cn01");
+  assert.equal(toutes.total, LV.length);
+  assert.deepEqual(toutes.lignes, [`2 niveaux réussis sur ${LV.length}`, `${s1 + s2} ☀`]);
+  assert.equal(toutes.reprendre.id, c1);
   const lagon = M.resumeTuile(p, { mondes: ["lagon"] });
-  assert.deepEqual(lagon.lignes, ["1 niveau réussi sur 11", "3 ☀"]);
+  assert.deepEqual(lagon.lignes, [`1 niveau réussi sur ${effectif("lagon")}`, `${s1} ☀`]);
   const prof = M.resumeProf(p, { mondes: ["lagon", "canne"] });
   assert.equal(prof.reussis, 2);
+  assert.equal(prof.total, effectif("lagon", "canne"));
   assert.equal(prof.mondes.length, 2);
-  assert.equal(prof.mondes[0].niveaux.length, 11);
-  assert.equal(prof.dernierReussi.id, "cn01");
+  assert.equal(prof.mondes[0].niveaux.length, effectif("lagon"));
+  assert.equal(prof.dernierReussi.id, c1);
   assert.equal(prof.derniereActivite, "2026-12-18");
   // Les réglages du serveur donnent des NUMÉROS de monde : ils valent les identifiants.
   assert.deepEqual(M.resumeTuile(p, { mondes: [1] }).lignes, lagon.lignes);
   // La reprise et le blocage ne proposent jamais un monde fermé à la classe (relecture de Codex).
-  let q = M.noterVictoire(M.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-16");
-  q = M.noterOuverture(M.noterOuverture(q, "pi01", "2026-12-17"), "pi01", "2026-12-18");
+  const p1 = nieme("pitons", 1);
+  let q = M.noterVictoire(M.noterOuverture(M.creer(), l1, "2026-12-16"), l1, { fruits: 0, pieces: 1 }, "2026-12-16");
+  q = M.noterOuverture(M.noterOuverture(q, p1, "2026-12-17"), p1, "2026-12-18");
   assert.equal(M.resumeTuile(q, { mondes: ["lagon"] }).reprendre, null);
   assert.equal(M.resumeProf(q, { mondes: ["lagon"] }).bloqueSur, null);
-  assert.equal(M.resumeTuile(q).reprendre.id, "pi01");
+  assert.equal(M.resumeTuile(q).reprendre.id, p1);
 });
 
 test("la place et le lien d'un niveau sont ceux du jeu : niveauDuLien() d'ui.js ouvre le bon (relecture de Codex)", () => {
@@ -577,8 +617,9 @@ test("la place et le lien d'un niveau sont ceux du jeu : niveauDuLien() d'ui.js 
     const n = M.nomDuNiveau(l[0]);
     const i = ctx.__lien("?niveau=" + n.lien).i;
     assert.equal(lvId(LV[i]), M.cleJeuDe(l[0]), `${l[0]} → ${n.lien}`);
+    // Un défi vient après tous les niveaux ordinaires de son monde.
+    if (n.defi) assert.ok(n.place > LV.filter((x) => x.w === l[1] && !x.defi).length, l[0]);
   }
-  assert.deepEqual([M.nomDuNiveau("fo06").place, M.nomDuNiveau("fo06").defi], [9, true]);
 });
 
 // ------------------------------------------------------------ Le motif du serveur
