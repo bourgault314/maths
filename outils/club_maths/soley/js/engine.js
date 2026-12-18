@@ -725,6 +725,19 @@ const idxMonde=wid=>LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
    la forêt exigeait au moins un niveau à R ≥ 17 354 pour ouvrir le volcan, sept
    fois le plafond « personne n'est bloqué » (2 383). Les défis se jouent sans aide. */
 const idxSeuil=wid=>idxMonde(wid).filter(i=>!LV[i].defi);
+/* ORDRE D'UN MONDE tel que l'élève le voit (audit Codex 18/12, G07-G08) : les niveaux
+   ordinaires, puis les défis facultatifs. Le numéro affiché (liste, titre, lien
+   ?niveau=monde-n) et le « Niveau suivant » suivent tous cet ordre. */
+const ordreMonde=wid=>[...idxSeuil(wid),...idxMonde(wid).filter(i=>LV[i].defi)];
+const numeroDansMonde=i=>ordreMonde(LV[i].w).indexOf(i)+1;
+/* le niveau d'après dans le même monde ; après le dernier ordinaire on ne glisse pas
+   vers les défis (facultatifs) : null = fin du monde */
+function niveauSuivant(i){
+  const o=ordreMonde(LV[i].w),k=o.indexOf(i);
+  if(k<0||k+1>=o.length)return null;
+  if(!LV[i].defi&&LV[o[k+1]].defi)return null;
+  return o[k+1];
+}
 const reussisMonde=wid=>idxSeuil(wid).filter(i=>save.done[lvId(i)]).length;
 const parNiveau=i=>LV[i].sol.length;
 const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi-1].id).length/8);
@@ -984,8 +997,8 @@ function startCelebration(sim){
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
     if(coursANouveau){save.cours[idCours]=true;persist();}
-    const wIdx=LV.map((l,i)=>i).filter(i=>LV[i].w===L.w);
-    const isLastOfWorld=wIdx[wIdx.length-1]===cur;
+    const isLastOfWorld=niveauSuivant(cur)===null;
+    const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');
     const e=etoiles(cur), par=parNiveau(cur);
     document.getElementById('winstars').innerHTML=soleilRang(e,3,26);
@@ -996,9 +1009,13 @@ function startCelebration(sim){
         /* il manque des fruits : c'est le 2e soleil qui attend, pas le défi (audit Codex D06) */
         e===1&&L.fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
         `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
-    const nextLocked=isLastOfWorld&&cur<LV.length-1&&!mondeDeverrouille(LV[cur+1].w);
+    const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
+    const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
+    /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode
+       classe, gagner le dernier niveau l'annonçait avec 1/73 sur la carte) */
+    const toutFini=LV.every((l,j)=>save.done[lvId(j)]);
     document.getElementById('nextbtn').textContent=
-      isLastOfWorld?(cur<LV.length-1?(nextLocked?'Retour aux niveaux':'Monde suivant'):'Tu as fini Solèy ! Retour'):'Niveau suivant';
+      isLastOfWorld?(wSuiv?(nextLocked?(ici?'Retour aux niveaux':'Retour à la carte'):'Monde suivant'):(toutFini?'Tu as fini Solèy ! Retour':'Retour à la carte')):'Niveau suivant';
     if(coursANouveau)montrerCours(idCours,true);
     else document.getElementById('winov').classList.add('show');
     celebrating=false;

@@ -1157,4 +1157,21 @@ test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit
   assert.match(js.render, /const enTirage=typeof tirage!=='undefined'&&tirage&&tirage\.actif;\n  if\(sim\.win&&!celebrating&&!enTirage&&/);
   assert.match(js.ui, /function openLevel\(i\)\{\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
   assert.match(js.ui, /getElementById\('resetbtn'\)\.addEventListener\('click',\(\)=>\{\n  if\(tirage\)finTirage\(\);/);
+test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordinaires puis défis (audit Codex G07-G08)", () => {
+  const c = createGameContext();
+  const r = vm.runInContext(`(() => {
+    const pb = [];
+    for (const w of WORLDS) {
+      const o = ordreMonde(w.id);
+      o.forEach((i, k) => { if (numeroDansMonde(i) !== k + 1) pb.push('numéro ' + LV[i].name); });
+      const ord = o.filter(i => !LV[i].defi), def = o.filter(i => LV[i].defi);
+      if (ord.length && niveauSuivant(ord[ord.length - 1]) !== null) pb.push('glisse vers un défi : ' + w.id);
+      ord.slice(0, -1).forEach((i, k) => { if (niveauSuivant(i) !== ord[k + 1]) pb.push('suivant ' + LV[i].name); });
+      def.slice(0, -1).forEach((i, k) => { if (niveauSuivant(i) !== def[k + 1]) pb.push('défi suivant ' + LV[i].name); });
+    }
+    return pb;
+  })()`, c);
+  assert.deepEqual([...r], []);
+  /* la forêt a bien des défis, sinon ce test ne prouve rien */
+  assert.ok(vm.runInContext("ordreMonde('foret').some(i=>LV[i].defi)", c));
 });

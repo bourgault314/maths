@@ -1371,9 +1371,12 @@ function openWorld(wid){
   /* LOT D : `intro` compte aussi — une explication d'entrée se relit depuis la carte */
   /* LOT CUEILLETTE (18/08) : `coursFruits` aussi, mais seulement une fois MÉRITÉ
      (save.cours) — le bouton « Revoir » ne doit pas offrir un cours que les deux
-     goyaviers n'ont pas encore payé. Le mode classe, lui, ouvre tout. */
-  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro
-    ||(LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse)))&&(save.done[lvId(i)]||modeClasse));
+     goyaviers n'ont pas encore payé. Le mode classe, lui, ouvre tout.
+     MÉRITÉ = vu, OU niveau réussi avec tous ses fruits (audit Codex G11, 18/12) : un
+     élève qui quitte la cinématique, ou recharge la page, garde son bouton « Revoir ». */
+  const cueilli=i=>LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse
+    ||(save.done[lvId(i)]&&LV[i].fruits.length&&(save.fruits[lvId(i)]||0)>=LV[i].fruits.length));
+  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro||cueilli(i))&&(save.done[lvId(i)]||modeClasse));
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
@@ -1381,7 +1384,7 @@ function openWorld(wid){
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
-    const cueille=LV[gi].coursFruits&&(save.cours[LV[gi].coursFruits]||modeClasse)?LV[gi].coursFruits:null;
+    const cueille=cueilli(gi)?LV[gi].coursFruits:null;
     const dec=LV[gi].dec, idc=dec||LV[gi].cours||LV[gi].intro||cueille;
     /* niveau-découverte : badge sur la carte, et « Revoir le cours » une fois le
        niveau réussi (le mode classe ouvre aussi les cours — chantier « Comprendre »).
@@ -1391,11 +1394,11 @@ function openWorld(wid){
       <button class="lvcard ${done?'done':''}" data-i="${gi}">
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
         ${LV[gi].defi?'<span class="lvdefi">Défi</span>':''}
-        <div class="num">${li+1}</div>
+        <div class="num">${numeroDansMonde(gi)}</div>
         <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
-      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${li+1}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
+      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
     </div>`;
   };
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
@@ -1405,7 +1408,10 @@ function openWorld(wid){
     <div class="lvgrille">${defis.map(carte).join('')}</div>`:'';
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
-    ()=>montrerCours(bt.dataset.cours,false,LV.some(l=>l.intro===bt.dataset.cours))));
+    ()=>{const c=bt.dataset.cours;
+      /* lu par « Revoir » = vu : il ne se remontrera pas tout seul à la victoire suivante */
+      if(COURS[c]&&!save.cours[c]){save.cours[c]=true;persist();}
+      montrerCours(c,false,LV.some(l=>l.intro===c));}));
   show('lvscreen');
 }
 function openLevel(i){
@@ -1418,7 +1424,7 @@ function openLevel(i){
   /* un défi se joue sans aide (décision du 14/08) */
   document.getElementById('hintbtn').style.display=(!LV[i].defi&&(LV[i].hint||CALC[LV[i].name]))?'':'none';
   const w=WORLDS.find(x=>x.id===LV[i].w);
-  const local=LV.map((l,j)=>j).filter(j=>LV[j].w===LV[i].w).indexOf(i)+1;
+  const local=numeroDansMonde(i);
   document.getElementById('play').style.setProperty('--board-ratio',`${LV[i].cols} / ${LV[i].rows}`);
   document.getElementById('pname').innerHTML=`${LV[i].name}<small>${w.label} · niveau ${local}</small>`;
   /* la consigne est la PREMIÈRE fraction que l'élève lit : même écriture étagée
@@ -1819,14 +1825,14 @@ document.addEventListener('keydown',ev=>{
   syncAvailability();
 })();
 document.getElementById('nextbtn').addEventListener('click',()=>{
-  const L=LV[cur];
-  const wIdx=LV.map((l,i)=>i).filter(i=>LV[i].w===L.w);
-  if(wIdx[wIdx.length-1]===cur){
-    if(cur<LV.length-1&&mondeDeverrouille(LV[cur+1].w))openWorld(LV[cur+1].w);
-    else if(cur<LV.length-1)openWorld(L.w); /* monde suivant verrouillé : retour à la liste, la condition y est visible */
+  const L=LV[cur],suiv=niveauSuivant(cur);
+  if(suiv===null){
+    const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
+    if(wSuiv&&mondeDeverrouille(wSuiv.id))openWorld(wSuiv.id);
+    else if(wSuiv)openWorld(L.w); /* monde suivant verrouillé : retour à la liste, la condition y est visible */
     else{renderHome();show('home');}
   }
-  else openLevel(cur+1);
+  else openLevel(suiv);
 });
 document.getElementById('staybtn').addEventListener('click',()=>{document.getElementById('winov').classList.remove('show');});
 document.getElementById('backhome').addEventListener('click',()=>{renderHome();show('home');});
@@ -1930,7 +1936,8 @@ if(document.readyState!=='complete')window.addEventListener('load',()=>cadrerCar
      soley.html?notion=equivalence → le niveau qui enseigne ce cours (dec, cours ou
                                      intro), sinon le point de cours seul
    Le monde reste fermé sur la carte : le lien ouvre CE niveau, comme openLevel le
-   fait pour la batterie. Le retour ← mène à la liste de son monde. Rien n'est écrit
+   fait pour la batterie. Le retour ← mène à la liste de son monde s'il est ouvert,
+   sinon à la carte (on ne montre pas la liste d'un monde fermé). Rien n'est écrit
    dans la sauvegarde avant que l'élève ne gagne. */
 function niveauDuLien(){
   let q;try{q=new URLSearchParams(location.search);}catch(e){return null;}
