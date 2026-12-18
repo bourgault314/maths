@@ -341,7 +341,26 @@ function decorMontee(){
         `<linearGradient id="mt-jour" gradientUnits="userSpaceOnUse" x1="282" y1="412" x2="150" y2="548"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".34"/><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".1"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient>`+
         `<linearGradient id="mt-puits" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></linearGradient>`;}
     let sol=`M${X0} ${n(ys(X0))}`;for(let x=X0+25;x<=X1;x+=25)sol+=`L${x} ${n(ys(x))}`;
-    let s=`<path d="${sol}L${X1} 604L${X0} 604Z" fill="url(#mt-basalte)"/><path d="${sol}" fill="none" stroke="#2a2030" stroke-width="5" stroke-linejoin="round"/><path d="${sol}" fill="none" stroke="#56704a" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -2.4)"/>`;
+    let s=`<path d="${sol}L${X1} 604L${X0} 604Z" fill="url(#mt-basalte)"/><path d="${sol}" fill="none" stroke="#2a2030" stroke-width="5" stroke-linejoin="round"/><path d="${sol}" fill="none" stroke="#4a4250" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -2.4)"/>`;
+    /* (18/12/2026, relevé de la carte : « les galeries sont sous la prairie de Mafate », c'était
+       faux) les vrais tunnels de lave se visitent à la Fournaise, dans les coulées récentes
+       (celle de 2004) : au-dessus des galeries, une coulée de lave refroidie, noire et luisante,
+       en lobes, sa surface plissée en cordes (pahoehoe), quelques fougères pionnières ; deux
+       spéléos, casque et lampe frontale, entrent par le puits. */
+    {const q=tirage(2004);let haut=`M${X0} ${n(ys(X0)-24)}`, cordes='', reflets='', fougeres='';
+      for(let x=X0;x<X1;){const l=40+q()*46, d=26+q()*12;
+        haut+=`Q${n(x+l*.5)} ${n(ys(x+l*.5)-d-14)} ${n(x+l)} ${n(ys(x+l)-24)}`;
+        for(let k=0;k<5;k++){const cx=x+l*(.2+(k%3)*.3), cy=ys(cx)-6-(k<3?d*.7:d*.3), w=5+q()*6;
+          cordes+=`M${n(cx-w)} ${n(cy-2)}q${n(w)} 4 ${n(2*w)} 0`;}
+        if(q()<.5)reflets+=`M${n(x+l*.3)} ${n(ys(x+l*.4)-d)}q${n(l*.18)} -3 ${n(l*.36)} 0`;
+        if(q()<.22){const fx=x+l*.6, fy=ys(fx)-10;fougeres+=`M${n(fx)} ${n(fy)}q-3-4-7-3M${n(fx)} ${n(fy)}q0-5 3-7M${n(fx)} ${n(fy)}q4-3 7-1`;}
+        x+=l;}
+      let bas='';for(let x=X1;x>=X0;x-=25)bas+=`L${x} ${n(ys(x)+3)}`;
+      const forme=`${haut}L${X1} ${n(ys(X1)+3)}${bas}Z`;
+      plusDefs+=`<clipPath id="mt-coulee"><path d="${forme}"/></clipPath>`;
+      s+=`<path d="${forme}" fill="#26222a" stroke="#141016" stroke-width="2" stroke-linejoin="round"/>`+
+        `<g clip-path="url(#mt-coulee)"><path d="${cordes}" fill="none" stroke="#45404c" stroke-width="1.6" stroke-linecap="round"/><path d="${reflets}" fill="none" stroke="#8f8aa6" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></g>`+
+        `<path d="${fougeres}" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;}
     /* --- une galerie le long d'une ligne de points [x, y, hauteur du plafond, profondeur du sol] --- */
     const galerie=(L,m=4)=>{
       const C=lisse(L,m), haut=[], bas=[];let px=0,py=-1;
@@ -396,7 +415,8 @@ function decorMontee(){
     const g=galerie(L,3);
     s+=g.dessin+`<path d="${g.tour}" fill="url(#mt-jour)"/>`;
     /* l'éboulis du puits, des blocs tombés, des gouttes, et deux petites chauves-souris */
-    s+=eboulis(204,506,.7)+eboulis(150,552,.8)+
+    s+=speleo(220,n(ys(220)-12))+speleo(238,n(ys(238)-9))+
+      eboulis(204,506,.7)+eboulis(150,552,.8)+
       `<ellipse cx="273" cy="${n(ys(273))}" rx="17" ry="4.6" fill="#150e14" stroke="#5c4a5a" stroke-width="2.4"/>`+eboulis(252,332,.7)+eboulis(296,333,.6)+
       `<path d="M256 330q-4-6-9-4M256 330q0-8-3-10M292 331q4-6 9-4M292 331q1-8 4-9" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;
     for(const [i,dur,ret] of [[10,3.4,0],[22,4,1.7]]){const p=g.haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
