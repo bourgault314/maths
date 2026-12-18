@@ -956,7 +956,7 @@ function decorMontee(){
         <path d="M4 8.4l-2.8-4M4 8.4l.3-5.4M4 8.4l3.2-4M13 8.4l-2.8-4M13 8.4l.3-5.4M13 8.4l3.2-4" fill="none" stroke="#4f9434" stroke-width="1.5" stroke-linecap="round"/><path d="M4 8.4l-1.2-4.6M13 8.4l1.6-4.8" fill="none" stroke="#c9ea78" stroke-width="1.1" stroke-linecap="round"/></pattern>
       <pattern id="mt-chaume" patternUnits="userSpaceOnUse" width="30" height="12"><rect width="30" height="12" fill="#b9a26a"/>
         <path d="M1 3.6l5-1.4M9 1.6l4.6 1.8M17 3l5.4-1M24 1.4l4.4 1.6M3 9.4l4.6 1.2M12 8.4l5-1.4M20 10l4.8-1.6M26 7.6l3.6 1.6" stroke="#dcc792" stroke-width="1.1" stroke-linecap="round"/>
-        <path d="M5 6.4l-1.8-2.2M5 6.4l.4-2.8M5 6.4l2-2.2M20 6.4l-1.8-2.2M20 6.4l.4-2.8M20 6.4l2-2.2" fill="none" stroke="#5f9a38" stroke-width="1.1" stroke-linecap="round"/><path d="M12.5 6.6h1.6M27.5 6.6h1.6" stroke="#6a4c2a" stroke-width="1.6" stroke-linecap="round"/></pattern>
+        <path d="M5 6.4l-1.8-2.2M5 6.4l.4-2.8M5 6.4l2-2.2" fill="none" stroke="#5f9a38" stroke-width="1.1" stroke-linecap="round"/><path d="M12.5 6.6h1.6M20 6.6h1.6M27.5 6.6h1.6" stroke="#6a4c2a" stroke-width="1.6" stroke-linecap="round"/></pattern>
       <pattern id="mt-herbe" patternUnits="userSpaceOnUse" width="20" height="12"><rect width="20" height="12" fill="#86ad4e"/>
         <path d="M4 10l-1.6-4M4 10l1-4.6M14 5l-1.6-4M14 5l1.2-4.2M9.6 8l-1.2-3M17 11.4l1-3.6" fill="none" stroke="#5f8f3a" stroke-width="1.2" stroke-linecap="round"/><path d="M9 11.4l.9-3.6M18.4 7l-1-3.4M1.4 4.6l.8-3" fill="none" stroke="#b3d670" stroke-width="1.1" stroke-linecap="round"/></pattern>`;
     /* un jeu de motifs par rangée : même dessin, réduit, calé sur le pied du mur */
@@ -1097,7 +1097,7 @@ function decorMontee(){
     let s=`<rect x="${X0}" y="1762" width="${W}" height="12" fill="#b98a5c"/><rect x="${X0}" y="1769" width="${W}" height="36" fill="url(#mt-herbe)"/>`;
     /* clin d'œil (18/12/2026, relevé) : le « cachalot », le camion de la coupe, passe de temps
        en temps sur le chemin, la cage pleine de cannes */
-    s+=`<g transform="translate(${X0-60} 1771)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:-37s">
+    s+=`<g transform="translate(${X0-60} 1767)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:-37s">
       <path d="M-17-4v-13q1-4 5-4.4q9-1.2 18 0q5 .6 6 4.4v13Z" fill="#9c7a40"/><path d="M-16-18.6q14-1.6 27 0M-17-15h29M-17-11h29M-17-7h29" fill="none" stroke="#c9a85e" stroke-width="1.3"/><path d="M-12-21.2l-2-2.4M-4-21.8l.4-2.8M5-21.4l2.4-2.2" stroke="#5f9a38" stroke-width="1.3" stroke-linecap="round"/>
       <g fill="#dcc690"><circle cx="-17" cy="-19" r="1.2"/><circle cx="-17" cy="-15" r="1.3"/><circle cx="-17" cy="-11" r="1.3"/><circle cx="-17" cy="-7" r="1.3"/><circle cx="-16.4" cy="-13" r="1.1"/><circle cx="-16.4" cy="-9" r="1.1"/><circle cx="-16.4" cy="-17" r="1.1"/></g>
       <path d="M-17-17.6h29M-17-3.6h29M-14-17.6v14M-6-17.6v14M2-17.6v14M10-17.6v14" fill="none" stroke="#3b3f44" stroke-width="1.2"/>
@@ -1132,7 +1132,7 @@ function decorMontee(){
       <path d="M-8 2q-1-4-5-6M-8 2q1-5-1-8M-2 3q-2-5 0-9M-2 3q2-4 6-6M4 2q1-5 4-7M4 2q3-2 8-2M6-2.6q0-2.6 2-3.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M-13-4.2h.1M-9-6.2h.1M-2-6.2h.1M4-3.6h.1M8-5.4h.1M12 0h.1" stroke="#fff1e6" stroke-width="2.4" stroke-linecap="round"/></g>`;
     for(const [x,y,r,c] of [[40,1934,9,'#e8a08c'],[320,1920,7,'#d98c94'],[250,1956,11,'#e8a08c'],[180,1904,6,'#ecc29a'],[-120,1930,10,'#d98c94'],[520,1940,9,'#e8a08c'],[-330,1910,8,'#ecc29a'],[700,1920,10,'#d98c94'],
-      [-520,1946,10,'#e8a08c'],[-700,1918,8,'#d98c94'],[900,1950,10,'#ecc29a'],[1080,1924,9,'#e8a08c'],[388,1968,8,'#ecc29a'],[-40,1972,7,'#e86b8a']])
+      [-520,1946,10,'#e8a08c'],[-700,1918,8,'#d98c94'],[900,1950,10,'#ecc29a'],[1080,1924,9,'#e8a08c'],[388,1968,8,'#ecc29a'],[-40,1972,7,'#d98c94']])
       s+=`<g transform="translate(${x} ${y}) scale(${n(r/9)})" color="${c}"><use href="#mt-corail"/></g>`;
     {const R=['','',''];
       [[352,1890],[60,1962],[300,1940],[-180,1900],[-400,1950],[560,1896],[800,1960],[-640,1890],[1000,1902]].forEach(([x,y],i)=>{R[i%3]+=`M${x} ${y}q4-2.6 8 0M${x+12} ${y+5}q3-2 6 0`;});
