@@ -123,8 +123,41 @@ function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe,
     $creations = array_column($requete->fetchAll(), 'cree_le');
     $requete->closeCursor();
 
+    // L'évaluation de Défi calcul compte aussi (relecture Codex de #1512,
+    // constat 1, le même défaut que le direct avant #1401) : une classe
+    // échue qui ne travaille plus que dans l'évaluation — les entraînements
+    // n'écrivent pas dans « progressions » — partait au ménage d'août avec
+    // ses scores. Comptent : le jour où une évaluation gardée a été ouverte,
+    // lancée, fermée, et le jour de chaque passage d'élève (début et fin).
+    // Une évaluation laissée ouverte sans que personne n'y travaille ne
+    // retient PAS la classe au-delà des trois semaines : seul le travail
+    // compte, jamais l'état. Sous le même verrou : les lignes des évaluations
+    // verrouillées, aucun passage ne commence ni n'avance pendant la
+    // suppression (commencer et répondre verrouillent d'abord l'évaluation).
+    $secondes = [];
+    if (table_existe($pdo, 'evaluations_calcul') && table_existe($pdo, 'evaluations_calcul_passages')) {
+        $requete = $pdo->prepare('SELECT id, ouvert_le, officielle_le, fermee_le FROM evaluations_calcul WHERE classe_id = ?' . $fin);
+        $requete->execute([$classeId]);
+        $evaluations = $requete->fetchAll();
+        $requete->closeCursor();
+        foreach ($evaluations as $evaluation) {
+            foreach (['ouvert_le', 'officielle_le', 'fermee_le'] as $champ) $secondes[] = $evaluation[$champ];
+            $requete = $pdo->prepare('SELECT debut, fin FROM evaluations_calcul_passages WHERE evaluation_id = ?' . $fin);
+            $requete->execute([(int)$evaluation['id']]);
+            foreach ($requete->fetchAll() as $passage) {
+                $secondes[] = $passage['debut'];
+                $secondes[] = $passage['fin'];
+            }
+            $requete->closeCursor();
+        }
+    }
+    $jours = [];
+    foreach ($secondes as $seconde) {
+        if ($seconde !== null && $seconde !== false && (int)$seconde > 0) $jours[] = gmdate('Y-m-d', (int)$seconde);
+    }
+
     $jour = substr($creeLe, 0, 10);
-    foreach (array_merge($maj, $creations) as $candidat) {
+    foreach (array_merge($maj, $creations, $jours) as $candidat) {
         if ($candidat === false || $candidat === null || $candidat === '') continue;
         $candidat = substr((string)$candidat, 0, 10);
         if ($candidat > $jour) $jour = $candidat;

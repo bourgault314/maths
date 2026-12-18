@@ -76,7 +76,10 @@ function evaluations_calcul_disponibles(PDO $pdo): bool
     static $vu = [];
     $cle = spl_object_id($pdo);
     if (!array_key_exists($cle, $vu) || $vu[$cle] === false) {
-        $vu[$cle] = table_existe($pdo, 'evaluations_calcul') && table_existe($pdo, 'evaluations_calcul_reponses');
+        // (Relecture Codex de #1512 : les QUATRE tables — une base à moitié
+        // migrée répond 503 « mets à niveau », pas 500.)
+        $vu[$cle] = table_existe($pdo, 'evaluations_calcul') && table_existe($pdo, 'evaluations_calcul_eleves')
+            && table_existe($pdo, 'evaluations_calcul_passages') && table_existe($pdo, 'evaluations_calcul_reponses');
     }
     return $vu[$cle];
 }
@@ -165,6 +168,25 @@ function evaluation_calcul_en_cours(PDO $pdo, int $classeId, bool $verrou = fals
     $requete = $pdo->prepare("SELECT * FROM evaluations_calcul WHERE classe_id = ? AND etat <> 'fermee' ORDER BY id DESC LIMIT 1"
         . ($verrou ? pour_mise_a_jour($pdo) : ''));
     $requete->execute([$classeId]);
+    $ligne = $requete->fetch();
+    $requete->closeCursor();
+    return $ligne === false ? null : lire_evaluation_calcul($ligne);
+}
+
+// L'évaluation RELUE SOUS VERROU, dans une transaction déjà ouverte
+// (relecture Codex de #1512, constat 3). Tout ce qui écrit pour une
+// évaluation — commencer, répondre, changer une liste, faire repasser,
+// effacer — commence par là : l'état lu avant la transaction peut avoir
+// changé (« Fermer » cliqué au même instant), celui-ci ne peut plus bouger
+// jusqu'à la fin de la transaction. Et « Lancer », « Fermer », « Rouvrir »
+// (des UPDATE de cette même ligne) attendent la fin de l'écriture en cours :
+// après « Fermer », plus aucune réponse ne compte. Ordre des verrous,
+// partout le même : la classe, puis l'évaluation, puis l'élève, puis le
+// passage.
+function evaluation_calcul_sous_verrou(PDO $pdo, int $id): ?array
+{
+    $requete = $pdo->prepare('SELECT * FROM evaluations_calcul WHERE id = ?' . pour_mise_a_jour($pdo));
+    $requete->execute([$id]);
     $ligne = $requete->fetch();
     $requete->closeCursor();
     return $ligne === false ? null : lire_evaluation_calcul($ligne);
@@ -347,6 +369,40 @@ function effacer_evaluation_calcul(PDO $pdo, int $evaluationId): void
     $pdo->prepare('DELETE FROM evaluations_calcul WHERE id = ?')->execute([$evaluationId]);
 }
 
+// « Effacer » du professeur : seulement une évaluation FERMÉE, et l'état
+// est relu sous verrou dans la transaction qui efface (relecture Codex de
+// #1512, constat 3 : un collègue qui la rouvrait au même instant voyait son
+// évaluation rouverte effacée). La classe d'abord, comme « Rouvrir ». Rend
+// vrai (effacée), 'ouverte' (elle n'est pas fermée : rien n'est effacé) ou
+// faux (elle n'existe déjà plus).
+function effacer_evaluation_calcul_fermee(PDO $pdo, int $classeId, int $evaluationId): bool|string
+{
+    return avec_reprise($pdo, function () use ($pdo, $classeId, $evaluationId): bool|string {
+        transaction_ouvrir($pdo);
+        try {
+            $requete = $pdo->prepare('SELECT id FROM classes WHERE id = ?' . pour_mise_a_jour($pdo));
+            $requete->execute([$classeId]);
+            $requete->fetchColumn();
+            $requete->closeCursor();
+            $frais = evaluation_calcul_sous_verrou($pdo, $evaluationId);
+            if ($frais === null || $frais['classe_id'] !== $classeId) {
+                transaction_valider($pdo);
+                return false;
+            }
+            if ($frais['etat'] !== 'fermee') {
+                transaction_valider($pdo);
+                return 'ouverte';
+            }
+            effacer_evaluation_calcul($pdo, $evaluationId);
+            transaction_valider($pdo);
+            return true;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
+}
+
 // La classe disparaît (bouton, fin d'année, compte supprimé) : ses évaluations aussi.
 function oublier_evaluations_calcul_de_la_classe(PDO $pdo, int $classeId): void
 {
@@ -403,19 +459,58 @@ function liste_de_l_eleve_evaluation_calcul(PDO $pdo, array $evaluation, int $el
 }
 
 // Donne (ou remplace) la liste d'un élève, tant que l'évaluation n'est pas
-// fermée. $liste null : il reprend la liste commune (refusé en « chacun »).
-function donner_liste_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, ?array $liste): bool
+// fermée. $liste null : il reprend la liste commune.
+//
+// Relecture Codex de #1512 (constat 2) : tout se décide SOUS VERROU, et la
+// liste d'un élève ne change plus sous ses pieds —
+//   - il a commencé son officielle : refusé ('commence'). Sa liste est celle
+//     avec laquelle ses calculs ont été tirés ; pour lui en donner une autre,
+//     « Faire repasser » d'abord ;
+//   - il a un entraînement en route : cet entraînement est clos en l'état
+//     (son score reste), le suivant se fera avec la nouvelle liste. Avant, le
+//     calcul affiché était refusé (« pas dans ta liste »).
+// Rend vrai, ou la raison : 'fermee', 'commune' (pas de liste commune à
+// reprendre), 'commence'.
+function donner_liste_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, ?array $liste): bool|string
 {
-    if ($evaluation['etat'] === 'fermee') return false;
-    if ($liste === null) {
-        if ($evaluation['commune'] === null) return false;
-        $pdo->prepare('DELETE FROM evaluations_calcul_eleves WHERE evaluation_id = ? AND eleve_id = ?')
-            ->execute([$evaluation['id'], $eleveId]);
-    } else {
-        ecrire_liste_eleve_evaluation_calcul($pdo, $evaluation['id'], $eleveId, $liste);
-    }
-    $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$evaluation['id']]);
-    return true;
+    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId, $liste): bool|string {
+        transaction_ouvrir($pdo);
+        try {
+            $frais = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
+            $raison = null;
+            if ($frais === null || $frais['etat'] === 'fermee') $raison = 'fermee';
+            elseif ($liste === null && $frais['commune'] === null) $raison = 'commune';
+            else {
+                $requete = $pdo->prepare('SELECT id, rang, fin FROM evaluations_calcul_passages WHERE evaluation_id = ? AND eleve_id = ?'
+                    . pour_mise_a_jour($pdo));
+                $requete->execute([$frais['id'], $eleveId]);
+                $passages = $requete->fetchAll();
+                $requete->closeCursor();
+                foreach ($passages as $p) if ((int)$p['rang'] === 0) $raison = 'commence';
+            }
+            if ($raison !== null) {
+                transaction_valider($pdo);
+                return $raison;
+            }
+            foreach ($passages as $p) {
+                if ($p['fin'] === null) {
+                    $pdo->prepare('UPDATE evaluations_calcul_passages SET fin = ? WHERE id = ? AND fin IS NULL')->execute([time(), (int)$p['id']]);
+                }
+            }
+            if ($liste === null) {
+                $pdo->prepare('DELETE FROM evaluations_calcul_eleves WHERE evaluation_id = ? AND eleve_id = ?')
+                    ->execute([$frais['id'], $eleveId]);
+            } else {
+                ecrire_liste_eleve_evaluation_calcul($pdo, $frais['id'], $eleveId, $liste);
+            }
+            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$frais['id']]);
+            transaction_valider($pdo);
+            return true;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
 }
 
 // -------------------------------------------------------------- les passages
@@ -479,8 +574,10 @@ function ranger_passages_evaluation_calcul(PDO $pdo, int $evaluationId, int $ele
     foreach ($entrainements as $p) {
         if ($p['repondues'] === 0) $effacer[] = $p['id']; else $gardes[] = $p;
     }
-    // La place du nouveau : trente-neuf entraînements gardés au plus.
-    while (count($gardes) > MAX_PASSAGES_EVALUATION_CALCUL - 1) $effacer[] = array_shift($gardes)['id'];
+    // La place du nouveau ET celle de l'officielle (relecture Codex de
+    // #1512, constat 5 : quarante entraînements puis l'officielle faisaient
+    // quarante et une lignes) : trente-huit entraînements gardés au plus.
+    while (count($gardes) > MAX_PASSAGES_EVALUATION_CALCUL - 2) $effacer[] = array_shift($gardes)['id'];
     foreach ($effacer as $id) {
         $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM evaluations_calcul_passages WHERE id = ?')->execute([$id]);
@@ -503,11 +600,23 @@ function ranger_passages_evaluation_calcul(PDO $pdo, int $evaluationId, int $ele
 function commencer_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, string $sorte): array|string
 {
     if ($sorte === 'officielle' ? $evaluation['etat'] !== 'officielle' : $evaluation['etat'] !== 'entrainement') return 'ferme';
-    if (liste_de_l_eleve_evaluation_calcul($pdo, $evaluation, $eleveId) === null) return 'liste';
-    $total = (int)($evaluation['reglage']['calculs'] ?? 0);
-    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId, $sorte, $total): array|string {
+    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId, $sorte): array|string {
         transaction_ouvrir($pdo);
         try {
+            // L'évaluation relue sous verrou (relecture Codex de #1512,
+            // constat 3) : fermée, lancée ou effacée entre-temps, rien ne
+            // commence.
+            $evaluation = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
+            if ($evaluation === null
+                || ($sorte === 'officielle' ? $evaluation['etat'] !== 'officielle' : $evaluation['etat'] !== 'entrainement')) {
+                transaction_valider($pdo);
+                return 'ferme';
+            }
+            if (liste_de_l_eleve_evaluation_calcul($pdo, $evaluation, $eleveId) === null) {
+                transaction_valider($pdo);
+                return 'liste';
+            }
+            $total = (int)($evaluation['reglage']['calculs'] ?? 0);
             // L'élève sous verrou : supprimé entre-temps, rien n'est écrit
             // (même règle que lib/cours.php).
             $requete = $pdo->prepare('SELECT id FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
@@ -615,10 +724,18 @@ function reponse_evaluation_calcul(array $corps): ?array
 // 'etoile' (pas dans sa liste) ou 'ferme'.
 function repondre_evaluation_calcul(PDO $pdo, array $evaluation, array $passage, array $liste, array $reponse): string
 {
-    if (!in_array($reponse['cle'], $liste, true)) return 'etoile';
-    return avec_reprise($pdo, function () use ($pdo, $evaluation, $passage, $reponse): string {
+    return avec_reprise($pdo, function () use ($pdo, $evaluation, $passage, $liste, $reponse): string {
         transaction_ouvrir($pdo);
         try {
+            // L'évaluation relue sous verrou (relecture Codex de #1512,
+            // constat 3) : « Fermer » ou « Lancer » cliqué au même instant
+            // attend la fin de cette écriture, ou passe avant elle — et alors
+            // cette réponse ne compte pas.
+            $evaluation = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
+            if ($evaluation === null) {
+                transaction_valider($pdo);
+                return 'ferme';
+            }
             $requete = $pdo->prepare('SELECT * FROM evaluations_calcul_passages WHERE id = ?' . pour_mise_a_jour($pdo));
             $requete->execute([$passage['id']]);
             $ligne = $requete->fetch();
@@ -639,6 +756,13 @@ function repondre_evaluation_calcul(PDO $pdo, array $evaluation, array $passage,
             if ($reponse['numero'] !== $frais['repondues'] + 1) {
                 transaction_valider($pdo);
                 return 'ordre';
+            }
+            // L'étoile se vérifie APRÈS l'état du passage (relecture Codex de
+            // #1512, constat 2) : un passage clos répond « terminé », jamais
+            // « pas dans ta liste » pour un calcul que l'élève a sous les yeux.
+            if (!in_array($reponse['cle'], $liste, true)) {
+                transaction_valider($pdo);
+                return 'etoile';
             }
             $pdo->prepare('INSERT INTO evaluations_calcul_reponses (passage_id, numero, cle, texte, reponse, attendu, juste, dixiemes)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
@@ -671,16 +795,37 @@ function finir_evaluation_calcul(PDO $pdo, array $passage): void
 // passage a été effacé.
 function faire_repasser_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId): bool
 {
-    if ($evaluation['etat'] !== 'officielle') return false;
-    $requete = $pdo->prepare('SELECT id FROM evaluations_calcul_passages WHERE evaluation_id = ? AND eleve_id = ? AND rang = 0');
-    $requete->execute([$evaluation['id'], $eleveId]);
-    $id = $requete->fetchColumn();
-    $requete->closeCursor();
-    if ($id === false) return false;
-    $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([(int)$id]);
-    $pdo->prepare('DELETE FROM evaluations_calcul_passages WHERE id = ?')->execute([(int)$id]);
-    $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$evaluation['id']]);
-    return true;
+    // Une seule transaction, l'état relu sous verrou (relecture Codex de
+    // #1512, constat 3) : une réponse qui arrive au même instant passe avant
+    // (elle part avec le passage) ou après (son passage n'existe plus, elle
+    // est refusée) ; plus de réponse orpheline.
+    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId): bool {
+        transaction_ouvrir($pdo);
+        try {
+            $frais = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
+            if ($frais === null || $frais['etat'] !== 'officielle') {
+                transaction_valider($pdo);
+                return false;
+            }
+            $requete = $pdo->prepare('SELECT id FROM evaluations_calcul_passages WHERE evaluation_id = ? AND eleve_id = ? AND rang = 0'
+                . pour_mise_a_jour($pdo));
+            $requete->execute([$frais['id'], $eleveId]);
+            $id = $requete->fetchColumn();
+            $requete->closeCursor();
+            if ($id === false) {
+                transaction_valider($pdo);
+                return false;
+            }
+            $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([(int)$id]);
+            $pdo->prepare('DELETE FROM evaluations_calcul_passages WHERE id = ?')->execute([(int)$id]);
+            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$frais['id']]);
+            transaction_valider($pdo);
+            return true;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
 }
 
 // Les réponses de passages, groupées par passage.

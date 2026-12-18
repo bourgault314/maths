@@ -65,7 +65,8 @@ const ACTIONS_JOURNAL = [
     'evalcalcul.liste', 'evalcalcul.repasser', 'evalcalcul.contenu', 'evalcalcul.effacer',
 ];
 
-const CIBLES_JOURNAL = ['classe', 'eleve', 'partage', 'compte', 'session'];
+// (« evaluation » : une évaluation de Défi calcul effacée, relecture Codex de #1512.)
+const CIBLES_JOURNAL = ['classe', 'eleve', 'partage', 'compte', 'session', 'evaluation'];
 const RESULTATS_JOURNAL = ['ok', 'refus', 'erreur'];
 
 // Écrit une ligne. Ne lève JAMAIS : un journal qui tombe ne doit pas empêcher
