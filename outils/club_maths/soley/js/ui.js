@@ -1412,7 +1412,8 @@ function openLevel(i){
   const dl=document.getElementById('defiline');
   if(save.done[lvId(i)]){
     const par=parNiveau(i);
-    dl.textContent=`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
+    dl.textContent=etoiles(i)===1&&LV[i].fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
+      `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
     dl.style.display='block';
   }else dl.style.display='none';
   majAstuceRotation();

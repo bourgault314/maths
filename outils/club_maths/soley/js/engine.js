@@ -900,7 +900,10 @@ function startCelebration(sim){
     document.getElementById('winmsg').textContent=
       (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length} — `:'')+
       `la lumière est bien partagée. `+
-      (e>=3?'Défi de maîtrise réussi !':`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
+      (e>=3?'Défi de maîtrise réussi !':
+        /* il manque des fruits : c'est le 2e soleil qui attend, pas le défi (audit Codex D06) */
+        e===1&&L.fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
+        `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
     const nextLocked=isLastOfWorld&&cur<LV.length-1&&!mondeDeverrouille(LV[cur+1].w);
     document.getElementById('nextbtn').textContent=
       isLastOfWorld?(cur<LV.length-1?(nextLocked?'Retour aux niveaux':'Monde suivant'):'Tu as fini Solèy ! Retour'):'Niveau suivant';
