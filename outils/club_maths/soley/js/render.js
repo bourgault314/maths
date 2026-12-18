@@ -757,12 +757,38 @@ function targetSVG(t,stat,label='',index='',monde=''){
       `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
       bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
   }else{
-    /* Lambrequins v2 : la dentelle créole en bordure de toit, festons sans perle (15/08). */
-    let lamb=`<rect x="10" y="39" width="80" height="3.6" rx="1.4" fill="#fdf6ec"/>`;
-    const nF=7,lF=78/nF;
-    for(let i=0;i<nF;i++){const x0=11+i*lF;
-      lamb+=`<path d="M ${x0} 42.2 h ${lF} a ${lF/2} 5.4 0 0 1 ${-lF} 0 Z" fill="#fdf6ec" stroke="#8a6b4a66" stroke-width="1"/>`;}
-    habit=mur+`<polygon points="6,41 50,6 94,41" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="3" stroke-linejoin="round"/>`+lamb;
+    /* CASE ROSE « VILLA SOLEDAD » (18/12/2026, choix de Gwenael). L'ancienne case au toit
+       en pointe sur un mur étroit « faisait phallique » ; Gwenael a choisi de s'inspirer
+       de la maison rose bien connue du centre de Cilaos (photo envoyée par lui) : façade
+       rose en planches, haut plat à corniche foncée, frise ajourée, porte double et
+       fenêtre grises à petits carreaux, perron de pierre. Plus de pointe en haut.
+       Le centre du mur reste vide : la fraction s'y écrit comme avant (mêmes tailles). */
+    const R=lit?'#ffd3df':'#f3a9bd', R2=lit?'#ffc0d0':'#e894ab', T='#9c5068', G='#7d8a94';
+    const carreaux=(x,y,w,h,c,l)=>{
+      let q=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="#eef2f4" stroke="${G}" stroke-width="2"/><rect x="${x+1.6}" y="${y+1.6}" width="${w-3.2}" height="${h-3.2}" fill="#5f7480"/>`;
+      for(let i=1;i<c;i++)q+=`<line x1="${x+w*i/c}" y1="${y+1}" x2="${x+w*i/c}" y2="${y+h-1}" stroke="#eef2f4" stroke-width="1.3"/>`;
+      for(let j=1;j<l;j++)q+=`<line x1="${x+1}" y1="${y+h*j/l}" x2="${x+w-1}" y2="${y+h*j/l}" stroke="#eef2f4" stroke-width="1.3"/>`;
+      return q;};
+    let frise=`<rect x="6" y="38.5" width="88" height="8.5" fill="${R2}" stroke="${T}" stroke-width="1.4"/>`;
+    for(let x=10;x<=90;x+=8)frise+=`<path d="M${x} 39.6 l3.2 3.2 l-3.2 3.2 l-3.2 -3.2 Z" fill="none" stroke="${T}" stroke-width="1.1"/><circle cx="${x}" cy="42.8" r="0.9" fill="${T}"/>`;
+    /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
+       garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres. */
+    const lib=txt.replace(/ /g,'\u202f'), ouvre=/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44;
+    let planches='';for(let y=52;y<=90;y+=5)planches+=`<line x1="10" y1="${y}" x2="90" y2="${y}" stroke="${T}" stroke-opacity=".22" stroke-width="1"/>`;
+    habit=`<g class="caserose">`+
+      `<path d="M18 22 Q18 15 26 15 H74 Q82 15 82 22 Z" fill="${R}" stroke="${T}" stroke-width="2.2"/>`+
+      `<rect x="7" y="21" width="86" height="14" rx="3" fill="${R}" stroke="${T}" stroke-width="2.4"/>`+
+      `<rect x="45" y="25" width="10" height="4" rx="1" fill="#e9eef2" stroke="${T}" stroke-width="1"/>`+
+      `<rect x="3" y="34" width="94" height="4.5" rx="1.6" fill="#7d3b4c"/>`+
+      `<rect x="8" y="47" width="84" height="46" fill="${R}" stroke="${T}" stroke-width="2.6"/>`+planches+frise+
+      /* porte double : carreaux en haut, panneaux en bas */
+      (ouvre?`<rect x="12" y="56" width="16" height="37" rx="1" fill="#dfe5e9" stroke="${G}" stroke-width="2"/>`+carreaux(13.6,57.6,12.8,15,2,3)+
+      `<line x1="20" y1="57" x2="20" y2="92" stroke="${G}" stroke-width="1.2"/><rect x="14.4" y="76" width="4.2" height="14" fill="none" stroke="#9aa6ae" stroke-width="1"/><rect x="21.4" y="76" width="4.2" height="14" fill="none" stroke="#9aa6ae" stroke-width="1"/>`+
+      carreaux(72,55,16,22,2,3):'')+
+      /* perron de pierre et une touffe du jardin créole */
+      (ouvre?`<rect x="9" y="93" width="22" height="3.2" fill="#a9a39c" stroke="#6f6760" stroke-width="1.2"/><rect x="6" y="96" width="28" height="3" fill="#bdb7af" stroke="#6f6760" stroke-width="1.2"/><rect x="34" y="93" width="58" height="4" fill="#9a948d"/>`:`<rect x="6" y="93" width="88" height="4" fill="#9a948d"/>`)+
+      (ouvre?`<path d="M88 95 q-6 -6 -10 -5 M88 95 q-2 -8 2 -11 M88 95 q5 -5 9 -4" stroke="#3f8f4a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="90" cy="84" r="1.6" fill="#f2c94c"/>`:'')+
+      (bad?`<rect x="8" y="47" width="84" height="46" fill="none" stroke="#ff5d4a" stroke-width="5"/>`:'')+`</g>`;
   }
   /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
      (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
