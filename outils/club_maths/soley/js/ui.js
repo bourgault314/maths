@@ -269,6 +269,11 @@ function decorMontee(){
     }
     s+=figure(292,-50,6.3,0,SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',338,36);
     s+=figure(110,-86,8.6,0,TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',112,-30);
+    /* clin d'œil (18/12/2026) : les deux Nuages de Magellan, deux galaxies voisines, bien hautes
+       dans le ciel austral (on ne les voit guère au nord de l'équateur) : deux petites taches
+       pâles, placées loin du Triangle austral comme dans le vrai ciel (contre-avis Codex) */
+    plusDefs+=`<radialGradient id="mt-galaxie"><stop offset="0" stop-color="#eee9ff" stop-opacity=".42"/><stop offset=".5" stop-color="#d9d2ff" stop-opacity=".16"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></radialGradient>`;
+    s+=`<ellipse cx="-112" cy="-116" rx="17" ry="8" transform="rotate(-18 -112 -116)" fill="url(#mt-galaxie)"/><ellipse cx="-178" cy="-138" rx="10" ry="5.6" transform="rotate(10 -178 -138)" fill="url(#mt-galaxie)"/>`;
     s+=figure(-420,-54,4.3,180,ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',-498,40);
     s+=`<text x="-394" y="-64" text-anchor="middle" font-size="8.5" font-weight="800" letter-spacing="1.6" fill="#c9ceff" opacity=".82">SIRIUS</text>`;
     s+=figure(760,-66,6.3,0,SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',760,-22);
@@ -468,12 +473,22 @@ function decorMontee(){
     const rnd=tirage(1324464639);
     let rayons='';
     for(let a=0;a<16;a++){const th=a*Math.PI/8;
-      rayons+=`<line x1="${(Math.cos(th)*64).toFixed(1)}" y1="${(Math.sin(th)*64).toFixed(1)}" x2="${(Math.cos(th)*(a%2?84:96)).toFixed(1)}" y2="${(Math.sin(th)*(a%2?84:96)).toFixed(1)}"/>`;}
-    let s=`<g transform="translate(176 792)"><circle r="150" fill="url(#mt-aura)"/>
+      rayons+=`<line x1="${(Math.cos(th)*64).toFixed(1)}" y1="${(Math.sin(th)*64).toFixed(1)}" x2="${(Math.cos(th)*(a%2?76:84)).toFixed(1)}" y2="${(Math.sin(th)*(a%2?76:84)).toFixed(1)}"/>`;}
+    /* (18/12/2026, relevé de la carte) le lever du soleil au Maïdo : il sort de la mer de nuages
+       dans son propre ciel d'aube (son halo débordait sur les étals du marché), et au loin le
+       sommet du Piton des Neiges dépasse des nuages, une seule fois, à droite (contre-avis Codex :
+       le soleil n'est plus rogné en haut, il est plus petit et sort des nuages). */
+    plusDefs+=`<linearGradient id="mt-aube" gradientUnits="userSpaceOnUse" x1="0" y1="744" x2="0" y2="830"><stop offset="0" stop-color="#f6b9a6"/><stop offset=".5" stop-color="#ffd0a8"/><stop offset="1" stop-color="#ffe3c4"/></linearGradient>`+
+      `<clipPath id="mt-ciel-aube"><rect x="${X0}" y="746" width="${W}" height="200"/></clipPath>`;
+    let ciel=`M${X0} 752`;for(let x=X0;x<X1;x+=40)ciel+=`q20 -7 40 0`;
+    let pre=`<path d="${ciel}L${X1} 900L${X0} 900Z" fill="url(#mt-aube)"/>`+
+      /* le Piton des Neiges au loin : un long sommet presque plat, une épaule à gauche */
+      [[0,1]].map(([dx,e])=>`<g transform="translate(${560+dx} 830) scale(${e})"><path d="M-170 0L-130-34L-104-48L-80-54L-58-58L-40-55L-26-46L-4-36L36-20L80 0Z" fill="#a98aa6"/><path d="M-80-54L-58-58L-40-55L-26-46L-44-42L-62-46Z" fill="#c9a8bc"/></g>`).join('');
+    let s=pre+`<g clip-path="url(#mt-ciel-aube)"><g transform="translate(176 808) scale(.7)"><circle r="82" fill="url(#mt-aura)"/>
       <g stroke="#ffd36a" stroke-width="7" stroke-linecap="round" opacity=".85"><g${an('mt-tourne',60,0)}>${rayons}</g></g>
-      <circle r="54" fill="url(#mt-astre)" stroke="#e8902c" stroke-width="3"/></g>`;
+      <circle r="54" fill="url(#mt-astre)" stroke="#e8902c" stroke-width="3"/></g></g>`;
     let nuages=`M${X0} 980 L${X0} 800`;
-    for(let x=X0;x<X1;x+=56){const h=(14+rnd()*26).toFixed(0);nuages+=` a28 ${h} 0 0 1 56 0`;}
+    for(let x=X0;x<X1;x+=56){const h=(Math.abs(x+28-176)<90?6+rnd()*6:14+rnd()*26).toFixed(0);nuages+=` a28 ${h} 0 0 1 56 0`;}
     s+=`<path d="${nuages} L${X1} 1100L${X0} 1100Z" fill="url(#mt-nuages)"/>`;
     let nuages2=`M${X0} 990 L${X0} 860`;
     for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
@@ -1121,6 +1136,13 @@ function decorMontee(){
     const baleine=(x,y,e,ret)=>`<g transform="translate(${x} ${y}) scale(${e})"><svg x="-26" y="-36" width="52" height="36.6" overflow="hidden"><g transform="translate(26 36)"><g${an('mt-plonge',11,ret,'',aile(x-26,x+26))}><use href="#mt-queue"/></g></g></svg>
       <path d="M-11 1.6q5.5-4 11-1q5.5-3 11 1" fill="none" stroke="#f2ffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/></g>`;
     s+=baleine(336,2052,1,0)+baleine(-520,2056,.9,5)+baleine(930,2054,.9,8);
+    /* clin d'œil (18/12/2026) : une tortue verte nage sous l'eau du lagon, comme celles que
+       soigne Kélonia à Saint-Leu ; vue de dessus, à demi effacée par l'eau */
+    /* (contre-avis Codex) elle traverse tout le lagon tête en avant, au lieu d'aller et venir à reculons */
+    s+=`<g transform="translate(${X0-40} 1962)"><g class="anim mt-traverse" style="animation-duration:150s;animation-delay:-58s"><g transform="rotate(-4)" opacity=".72">`+
+      `<path d="M-9-5q-6-4-9-1q3 3 9 4ZM-9 5q-6 4-9 1q3-3 9-4ZM7-6q4-6 9-6q-1 5-6 8ZM7 6q4 6 9 6q-1-5-6-8Z" fill="#3f7a5a"/>`+
+      `<ellipse cx="13" cy="0" rx="3.6" ry="2.8" fill="#4f8a62"/><ellipse rx="11" ry="8" fill="#6a5a34"/>`+
+      `<path d="M-6-4l4 2l4-2l4 2M-6 4l4-2l4 2l4-2M-2-2v4M2-2v4" fill="none" stroke="#3a3018" stroke-width=".8"/></g></g></g>`;
     /* un paille-en-queue traverse le ciel du lagon */
     const paille=(y,dur,ret)=>`<g transform="translate(${X0-40} ${y})"><g class="anim mt-traverse" style="animation-duration:${dur}s;animation-delay:-${ret}s"><g transform="scale(1.15)">${oiseauPaille(3.2,ret%3.2)}</g></g></g>`;
     s+=paille(1880,46,6)+paille(1790,61,34);
