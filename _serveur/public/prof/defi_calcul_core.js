@@ -2415,6 +2415,10 @@
     // Lot 5e-A (02/12/2026, carte v3 du collège, question 1) : « Quotient et
     // reste : diviseur à deux chiffres », au bout de sa ligne.
     "M11-3",
+    // (Lot « Décimaux : un peu de tout », 17/12/2026, planche H1 validée par
+    // Gwenaël : + − × mélangés, au bout de la 6e, dans la place D14-3
+    // réservée par le lot « compléter le cycle 4 ».)
+    "D14-3",
     // palier 7, la 5e (lot 5e-A2, 02/12/2026, carte v3 du collège) : la
     // ligne des relatifs, dans l'ordre de la carte.
     "R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2",
@@ -2556,7 +2560,7 @@
       // s'appelle « Proportionnalité et pourcentages ».)
       Object.freeze(["Décimaux\u00a0: + et −", Object.freeze(["N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3"])]),
       Object.freeze(["Décimaux\u00a0: × 10 et × 0,1", Object.freeze(["D2-4", "D10-1", "D10-2"])]),
-      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1"])]),
+      Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"])]),
       Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1"])]),
       Object.freeze(["Proportionnalité et pourcentages", Object.freeze(["P7-1", "P1-1", "P1-4", "P2-1"])])
@@ -18205,9 +18209,9 @@
   // « Diviser par un décimal » (même ligne) n'ont pas — deux étoiles d'une
   // ligne n'ont aucun calcul commun.
   const MELANGE_FORMES = Object.freeze({"+": "dm-plus", "−": "dm-moins", "×": "dm-fois", "÷": "dm-div"});
-  const melangeIci = (cas, op) => c => Object.freeze(Object.assign({}, c, {
-    module: "D14", niveau: 2, forme: MELANGE_FORMES[op],
-    cle: c.cle.replace(/^D(\d+)-\d+-/, "D14-2-$1-"),
+  const melangeIci = (cas, op, niveau = 2) => c => Object.freeze(Object.assign({}, c, {
+    module: "D14", niveau, forme: MELANGE_FORMES[op],
+    cle: c.cle.replace(/^D(\d+)-\d+-/, `D14-${niveau}-$1-`),
     origine: Object.freeze({module: c.module, niveau: c.niveau, forme: c.forme, cle: c.cle, cas})
   }));
   // (Le calcul tel que son étoile d'origine le fabrique : la leçon garde
@@ -18245,15 +18249,45 @@
     const court = c => decimalesDe(c.reponse) <= 2 && !ligne.has(c.texte);
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.filter(court))])));
   }
-  const MELANGE_VIVIER_PARESSEUX = paresseux({vivier: () => melangeVivier()});
-  const melangeDe = texte => {
-    const trouve = Object.values(MELANGE_VIVIER_PARESSEUX.vivier).flat().find(c => sansEspace(c.texte) === texte);
-    if (!trouve) throw new Error(`D14-2 : ${texte}`);
+  // Lot « Décimaux : un peu de tout » (17/12/2026 ; planche H1, validée
+  // par Gwenaël : « simple mais varié, pour voir s'ils ont compris le
+  // sens », audit « visuel des aides » du 08/12, lot H) : la même mécanique
+  // en 6e, sans division — deux additions, deux soustractions, deux
+  // multiplications, mélangées : l'élève lit le signe avant de calculer.
+  // Chaque calcul vient de l'étoile qui l'apprend (CM2, 6e) et garde son
+  // aide : + avec un échange (D6-2), + dixièmes et centièmes (D6-3), − je
+  // casse une unité (D7-2), − dixièmes et centièmes (D7-3), × par un
+  // chiffre (D11-1), × 10 (D2-1). (« Décimal × un chiffre » est dans la même
+  // ligne : comme « Les quatre opérations » avec les tables, reconnaître
+  // l'opération est le but de l'étoile.)
+  function melangeVivier6() {
+    const decimal = x => !Number.isInteger(x);
+    const dix = [];
+    for (let k = 11; k <= 99; k += 1) if (k % 10) dix.push(produit("D2", 1, k / 10, 10));
+    for (let k = 101; k <= 499; k += 1) if (k % 10 && k % 100 > 9) dix.push(produit("D2", 1, k / 100, 10));
+    const v = {
+      echange: D6_LISTES[2].filter(c => decimal(c.donnees.a) && decimal(c.donnees.b) && decimal(c.donnees.r)).map(melangeIci("avec un échange", "+", 3)),
+      plusCentiemes: D6_LISTES[3].map(melangeIci("dixièmes et centièmes", "+", 3)),
+      casse: D7_LISTES[2].filter(c => decimal(c.donnees.a) && decimal(c.donnees.r)).map(melangeIci("je casse une unité", "−", 3)),
+      moinsCentiemes: D7_LISTES[3].filter(c => decimal(c.donnees.a)).map(melangeIci("dixièmes et centièmes", "−", 3)),
+      // (Sans les produits entiers d'un chiffre — « 1,6 × 5 = 8 » — : rares
+      // dans le mélange, ils restent à « Décimal × un chiffre ».)
+      foisChiffre: Object.values(D11_VIVIER).flat().filter(c => !(Number.isInteger(c.reponse) && c.reponse < 10)).map(melangeIci("par un chiffre", "×", 3)),
+      foisDix: dix.map(melangeIci("par 10", "×", 3))
+    };
+    const court = c => decimalesDe(c.reponse) <= 2;
+    return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, Object.freeze(l.filter(court))])));
+  }
+  const MELANGE_VIVIER_PARESSEUX = paresseux({vivier: () => melangeVivier(), vivier6: () => melangeVivier6()});
+  const melangeDe = (texte, table = "vivier") => {
+    const trouve = Object.values(MELANGE_VIVIER_PARESSEUX[table]).flat().find(c => sansEspace(c.texte) === texte);
+    if (!trouve) throw new Error(`D14 (${table}) : ${texte}`);
     return trouve;
   };
+  const melange6De = texte => melangeDe(texte, "vivier6");
   // Les fiches d'origine, et le J'écris de chacune (« Additionner » et
   // « Soustraire » n'en ont pas : le J'écris de la leçon reste).
-  const MELANGE_FICHES = Object.freeze({D6, D7, D11, D12, D14: Object.assign({}, D14), D15});
+  const MELANGE_FICHES = Object.freeze({D2, D6, D7, D11, D12, D14: Object.assign({}, D14), D15});
   const MELANGE_ECRIS = Object.freeze({D11: rangEcris, D14: rangEcris, D12: d12Ecris, D15: recetteD15});
   const recetteMelange = c => {
     const o = deMelange(c);
@@ -18265,7 +18299,7 @@
   // que six tours de suite passent par les six — la page du professeur
   // cherche l'exemple d'une erreur en six tours ; le cas reste forcé dans
   // « Je tente », par le second axe.)
-  const MELANGE_TOURS = Object.freeze({D6: 1, D7: 2, D11: 3, D14: 4, D12: 5, D15: 6});
+  const MELANGE_TOURS = Object.freeze({D6: 1, D7: 2, D11: 3, D14: 4, D12: 5, D15: 6, D2: 7});
   // Les causes : celles de chaque étoile d'origine, sous des numéros du
   // module D14 (1 et 2, les siennes ; 3 et 4 « Décimal × un chiffre » ; 5 à
   // 7 « Additionner » ; 8 à 10 « Soustraire » ; 11 et 12 « Décimal ×
@@ -18282,14 +18316,19 @@
       ...D6_ERREURS.map((e, i) => deLa(["D6"], e, 5 + i)),
       ...D7_ERREURS.map((e, i) => deLa(["D7"], e, 8 + i)),
       ...D12_ERREURS.map((e, i) => deLa(["D12"], e, 11 + i)),
-      ...D15_ERREURS.map((e, i) => deLa(["D15"], e, 13 + i))
+      ...D15_ERREURS.map((e, i) => deLa(["D15"], e, 13 + i)),
+      // (Lot « Décimaux : un peu de tout » : × 10, les causes de « Décimal
+      // × 10 », après celles de la division — sans « un rang de moins »,
+      // qui ne se voit qu'avec × 100 et × 1 000.)
+      ...D2_ERREURS.filter(e => e.c !== 2).map((e, i) => deLa(["D2"], e, 13 + D15_ERREURS.length + i))
     ]);
   })();
   {
     const par = nom => c => {
       const o = deMelange(c);
       const fiche = estMelange(c) ? MELANGE_FICHES[o.module] : MELANGE_FICHES.D14;
-      return fiche[nom](o);
+      // (« Décimal × 10 », D2, n'a pas de phrase : rien, comme pour lui.)
+      return typeof fiche[nom] === "function" ? fiche[nom](o) : nom === "phrase" ? "" : null;
     };
     Object.assign(D14, {
       erreurs: MELANGE_ERREURS,
@@ -18308,7 +18347,19 @@
       bilan: "D’abord, je regarde l’opération. + et − : les unités avec les unités, les dixièmes avec les dixièmes. 2,7 + 1,4 = 4,1. × et ÷ : je compte dans le bon rang. 0,3 × 0,4 = 0,12 : un dixième d’un dixième, c’est un centième. 4,8 ÷ 4 = 1,2."
     })
   });
-  D14.enReserve = 1;
+  D14.niveaux.push({
+    n: 3, titre: "un peu de tout", nom: "Décimaux\u00a0: un peu de tout", palier: 6, type: "P",
+    composer: vivierNiveau(() => MELANGE_VIVIER_PARESSEUX.vivier6, [1, 1, 1, 1, 1, 1], c => Object.keys(MELANGE_VIVIER_PARESSEUX.vivier6).find(k => MELANGE_VIVIER_PARESSEUX.vivier6[k].some(x => x.cle === c.cle))),
+    imposes: () => [melange6De("7,1 − 0,7 = □"), melange6De("0,6 × 9 = □")],
+    apprends: () => apprendsRecette({
+      fiche: D14, recette: recetteMelange,
+      represente: pourApprendre(melange6De("4,8 + 2,7 = □")), ecris: pourApprendre(melange6De("0,6 × 9 = □")),
+      consigne: "D’abord, je regarde le signe : une addition. Les dixièmes avec les dixièmes : 10 dixièmes font 1 unité.",
+      bilan: "D’abord, je regarde le signe. + et − : les unités avec les unités, les dixièmes avec les dixièmes. 4,8 + 2,7 = 7,5. × : 0,6 × 9, c’est 6 dixièmes × 9 = 54 dixièmes = 5,4. × 10 : chaque chiffre vaut 10 fois plus."
+    })
+  });
+  // (La dernière place réservée de D14 est prise par « un peu de tout ».)
+  delete D14.enReserve;
   // (Lot « la première », C : « π, c’est 180° » garde son π, jamais « Π ».)
   const decMethode = calcul => { const p = moduleDe(calcul.module).phrase(calcul).replace(/^Regarde ?\s*:\s*/, ""); return /^π/u.test(p) ? p : majuscule(p); };
   // (Lot « la première » : plusieurs cases — l'exemple finit sur le calcul
@@ -33395,6 +33446,7 @@
     // (Lot « compléter le cycle 4 » : une sorte par opération.)
     "F15-2": parFormes(["additionner", "f-commun", "f-premiers"], ["soustraire", "f-difference"], ["multiplier", "fx-quelconque"], ["diviser", "fd-frac", "fd-entier"]),
     "D14-2": parFormes(["une addition", "dm-plus"], ["une soustraction", "dm-moins"], ["une multiplication", "dm-fois"], ["une division", "dm-div"]),
+    "D14-3": parFormes(["une addition", "dm-plus"], ["une soustraction", "dm-moins"], ["une multiplication", "dm-fois"]),
     // (Lot 4e-B1 : les puissances et les racines, une sorte par cas de la
     // carte v3 ; le produit écrit en puissance et la puissance de 10
     // cherchée sont rares, REGLE_32.)
@@ -34822,6 +34874,7 @@
     "F15-1": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
     "F15-2": c => (c.donnees && c.donnees.signe ? ["une fraction négative"] : []),
     "D14-2": c => (c.origine ? [`${MELANGE_TOURS[c.origine.module]} ${c.origine.module}`, `${c.forme} ${c.origine.cas}`] : []),
+    "D14-3": c => (c.origine ? [`${MELANGE_TOURS[c.origine.module]} ${c.origine.module}`, `${c.forme} ${c.origine.cas}`] : []),
     "L2-6": c => (c.b2 && c.b2.cas ? [`${c.forme} ${c.b2.cas}`] : []),
     // Lot 3e-A (08/12/2026, LE-HASARD § 1, règle 1) : dans une sorte qui a
     // deux modèles, les deux sortent dans chaque « Je tente ».
@@ -35041,6 +35094,8 @@
     "F7-1": {}, "F12-1": {}, "F12-2": {}, "F13-1": {}, "F13-2": {}, "F13-3": {}, "F15-1": {},
     // Lot « compléter le cycle 4 » (06/12/2026).
     "F15-2": {}, "R6-1": {}, "D14-2": {}, "L2-6": {},
+    // Lot « Décimaux : un peu de tout » (17/12/2026).
+    "D14-3": {},
     // Lot 4e-B1 (05/12/2026) : les puissances et les racines.
     "X2-1": {rares: [2]}, "X2-2": {}, "X7-1": {}, "X7-2": {}, "X4-1": {}, "X4-2": {rares: [3]}, "X3-2": {},
     // Lot 4e-B2 (06/12/2026) : les pourcentages, la lettre et les équations.
@@ -35894,7 +35949,7 @@
     "X1-2", "X1-3", "M4-9", "D11-2", "D13-1", "D15-1", "D15-2", "D14-2", "N1-3", "F10-2", "P1-2", "P2-2",
     "P7-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3",
     // (Même revue, la 6e : même règle.)
-    "N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1",
+    "N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1", "D14-3",
     "D12-1", "D16-1", "M9-1", "M10-3", "M12-3", "M9-2", "M11-3", "F1-3", "F11-2", "F11-3", "F11-4", "M15-1",
     "F10-1", "P7-1", "P1-1", "P1-4", "P2-1",
     // (Même revue, CM2 : même règle.)
@@ -38795,7 +38850,7 @@
     // Lot 4e-B2 : les pourcentages, la lettre et les équations.
     "P3-1": b2Recette, "P3-2": b2Recette, "P3-3": b2Recette, "P4-1": b2Recette, "P4-2": b2Recette, "P4-3": b2Recette,
     "L1-3": recetteL1, "E1-2": b2Recette, "E1-3": b2Recette, "L2-4": b2Recette, "L2-5": b2Recette, "L2-6": b2Recette,
-    "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq, "F15-2": recetteFq4, "D14-2": recetteMelange,
+    "F7-1": recetteFq, "F12-1": recetteFq, "F12-2": recetteFq, "F13-1": recetteFq, "F13-2": recetteFq, "F13-3": recetteFq, "F15-1": recetteFq, "F15-2": recetteFq4, "D14-2": recetteMelange, "D14-3": recetteMelange,
     // Lot 5e-B1 : les priorités, les carrés et les cubes.
     "C2-1": recettePriorites, "C2-2": recettePriorites, "C2-3": recettePriorites, "C2-4": recettePriorites, "C5-1": recetteFacteur,
     "X1-1": recetteCarres, "X1-2": recetteCarres, "X1-3": recetteCarres,
@@ -39001,7 +39056,8 @@
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
     // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
-    VERSION_CARTE: 30, // (lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
+    VERSION_CARTE: 31, // (lot « Décimaux : un peu de tout » : la version 31 du parcours, D14-3 dans sa place réservée, la 6e à 30 étoiles)
+    // (avant : 30, lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)
     // (avant : 25, lot « journal des étoiles » : la version 25 du parcours, le journal des étoiles, 100 calculs ratés ; la carte ne change pas)

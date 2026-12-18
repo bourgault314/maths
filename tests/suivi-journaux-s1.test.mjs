@@ -373,13 +373,13 @@ test("Défi tables et Défi calcul, fusion : trois appareils qui jouent chacun d
 // (Lot K1b « les bases en trois classes » : la version 13 ; une version 12 se relit, les versions d'avant repartent de zéro.
 // Lot P1 « tout ouvert » : la version 14 ; une version 13 se relit telle quelle.)
 test("Défi calcul, version 14 (lot P1 ; 13 au lot K1b « les bases en trois classes ») : chaque séance a son numéro ; un journal d'une version d'avant repart de zéro ; une copie sans journal n'efface rien", () => {
-  assert.equal(D.VERSION, 30, "lot « la proportionnalité au CM1 et au CM2 » : 28 ; lot « la première » : 27 ; lot « la seconde complète » : 26 ; lot « la seconde » : 23 ; lot 6 « programmes 2 » : 9 ; lot F4 : 10 ; lot C2 : 11 ; lot K1 « la carte » : 12 ; lot K1b « les bases en trois classes » : 13 ; lot P1 « tout ouvert » : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 « les étoiles coupées » : 18 ; lot 5e-A « la carte du collège » : 19 ; lot CP « Jusqu’à 20 » : 20");
+  assert.equal(D.VERSION, 31, "lot « la proportionnalité au CM1 et au CM2 » : 28 ; lot « la première » : 27 ; lot « la seconde complète » : 26 ; lot « la seconde » : 23 ; lot 6 « programmes 2 » : 9 ; lot F4 : 10 ; lot C2 : 11 ; lot K1 « la carte » : 12 ; lot K1b « les bases en trois classes » : 13 ; lot P1 « tout ouvert » : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 « les étoiles coupées » : 18 ; lot 5e-A « la carte du collège » : 19 ; lot CP « Jusqu’à 20 » : 20");
   assert.deepEqual(D.JOURNAL, ["calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero", "seuls", "seulsJustes", "tests", "testsRates"]);
   // Un journal d'une version d'avant (ici 5, lot G1) : la carte repart de zéro, lui avec.
   const v5 = {version: 5, seances: ["2026-11-02", MERCREDI, MERCREDI],
     journal: {calculs: [-1, 10, 6], justes: [-1, 9, 6], nouveautes: [-1, 1, 0], prouvees: [-1, 0, 2], rouges: [-1, 0, 1], minutes: [-1, 6, 4]}};
   const p = D.normaliserParcours(v5);
-  assert.equal(p.version, 30); // (lot V2 : 18 ; lot 5e-A : 19)
+  assert.equal(p.version, 31); // (lot V2 : 18 ; lot 5e-A : 19)
   assert.deepEqual([p.seances, p.journal.calculs], [[], []], "rien d'une version d'avant n'est relu");
   assert.deepEqual(D.normaliserParcours(v5), p, "le même à chaque relecture, sur chaque appareil");
   // Deux séances jouées le même jour : rang 1, puis rang 2.
@@ -804,7 +804,7 @@ test("les moteurs changent d'adresse dans toutes les pages qui les chargent", as
   assert.match(await lire("../outils/calcul_mental/coffres_magiques_solo.html"), /coffres-parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/defi_tables.html"), /defi_tables_mon_parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261129-1"/);
-  assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261217-14"/);
+  assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261217-16"/);
 });
 
 // ============================================================ la page Défi tables

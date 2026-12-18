@@ -271,6 +271,7 @@ export const RECETTES = [
   // scientifique (l'exposant d'abord), Sortir un carré ; dessins lisibles (N1-2, L3-1) ; « Je ne sais pas » au milieu.
   { fichier: "tests/defi-calcul-lot-dernieres-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-gestes-et-questions-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-decimaux-un-peu-de-tout-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « aides validées » de Défi calcul (15/12/2026, planches A-1 à A-3) : × 0,1 tapé dans le dessin (D11-1, D11-2,
   // D12-1), les « ? » du tableau à flèches qui se remplissent (X4-2), le « × » sous le mur et les bandes de 6e (F10-1).
   { fichier: "tests/defi-calcul-aides-validees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
