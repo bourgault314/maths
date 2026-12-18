@@ -318,7 +318,7 @@ test("au chargement, la carte attend d'être dessinée (plus d'écran « Commenc
   const f = PAGE.slice(PAGE.indexOf("function ajusterEchelle() {"), PAGE.indexOf("function ajusterEchelleSeule() {"));
   assert.match(f, /const remettre = carteLaPlusHaute\(\);\s*ajusterEchelleSeule\(\);\s*if \(remettre\) remettre\(\);/);
   assert.match(PAGE, /if \(h > haute \+ \.01\) \{ haute = h; lignesPosees\.plusHaut = e; \}/);
-  assert.match(PAGE, /zone\.style\.minHeight = `\$\{Math\.ceil\(haute\)\}px`;/);
+  assert.match(PAGE, /zone\.style\.minHeight = `\$\{Math\.max\(0, Math\.ceil\(haute - placeDeLEvaluation\(zone\)\)\)\}px`;/);
 });
 
 // ------------------------------------------------------------ 4. les textes

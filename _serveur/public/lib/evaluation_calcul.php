@@ -336,11 +336,15 @@ function lancer_evaluation_calcul(PDO $pdo, array $evaluation): bool
     return $requete->rowCount() === 1;
 }
 
-function fermer_evaluation_calcul(PDO $pdo, array $evaluation): bool
+// (Deuxième relecture Codex du lot 3 : avec `$etatVu`, l'état que le
+// professeur a confirmé, la fermeture ne se fait que si c'est encore celui-là
+// AU MOMENT de l'écriture — un « Lancer » arrivé au même instant n'est pas
+// fermé sans avoir été vu.)
+function fermer_evaluation_calcul(PDO $pdo, array $evaluation, ?string $etatVu = null): bool
 {
     $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = 'fermee', revision = revision + 1, fermee_le = ?, actif_le = ?
-        WHERE id = ? AND etat <> 'fermee'");
-    $requete->execute([time(), time(), $evaluation['id']]);
+        WHERE id = ? AND etat <> 'fermee'" . ($etatVu === null ? '' : ' AND etat = ?'));
+    $requete->execute($etatVu === null ? [time(), time(), $evaluation['id']] : [time(), time(), $evaluation['id'], $etatVu]);
     return $requete->rowCount() === 1;
 }
 
@@ -362,10 +366,25 @@ function rouvrir_evaluation_calcul(PDO $pdo, array $evaluation): bool|string
             }
             // (Deuxième relecture : la réouverture efface la date de
             // fermeture — son instant à elle est noté dans « actif_le ».)
+            $frais = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
+            $fermeeLe = $frais === null ? null : $frais['fermee_le'];
             $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = ?, revision = revision + 1, fermee_le = NULL, actif_le = ?
                 WHERE id = ? AND etat = 'fermee'");
             $requete->execute([$evaluation['graine_officielle'] === null ? 'entrainement' : 'officielle', time(), $evaluation['id']]);
             $change = $requete->rowCount() === 1;
+            // (Troisième relecture Codex : fermée depuis deux minutes,
+            // l'évaluation a pu donner son corrigé aux élèves. Un passage
+            // resté inachevé ne se reprend alors pas à la réouverture — mêmes
+            // calculs, déjà corrigés : il est clos là, et « Faire repasser »
+            // en donne un neuf. Rouverte plus tôt (une fermeture par erreur),
+            // personne n'a eu de corrigé : chacun reprend où il en était.
+            // `$frais` : la date de fermeture relue dans cette transaction.)
+            $corrigeDonne = $fermeeLe !== null
+                && $fermeeLe <= time() - DELAI_CORRIGE_EVALUATION_CALCUL + MARGE_CORRIGE_EVALUATION_CALCUL;
+            if ($change && $corrigeDonne && $evaluation['graine_officielle'] !== null) {
+                $pdo->prepare('UPDATE evaluations_calcul_passages SET fin = ? WHERE evaluation_id = ? AND rang = 0 AND fin IS NULL')
+                    ->execute([time(), $evaluation['id']]);
+            }
             transaction_valider($pdo);
             return $change;
         } catch (Throwable $e) {
@@ -642,11 +661,16 @@ function commencer_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, 
                 transaction_valider($pdo);
                 return 'ferme';
             }
-            if (liste_de_l_eleve_evaluation_calcul($pdo, $evaluation, $eleveId) === null) {
+            $liste = liste_de_l_eleve_evaluation_calcul($pdo, $evaluation, $eleveId);
+            if ($liste === null) {
                 transaction_valider($pdo);
                 return 'liste';
             }
-            $total = (int)($evaluation['reglage']['calculs'] ?? 0);
+            // Ce que le passage posera VRAIMENT (relecture Codex du lot 3) :
+            // une étoile tombe deux fois au plus (FOIS_MAX de la règle,
+            // defi_calcul_evaluation.js), donc une liste de 3 étoiles donne
+            // 6 calculs, pas 30 — et le score se lit « 6 sur 6 ».
+            $total = min((int)($evaluation['reglage']['calculs'] ?? 0), 2 * count($liste));
             // L'élève sous verrou : supprimé entre-temps, rien n'est écrit
             // (même règle que lib/cours.php).
             $requete = $pdo->prepare('SELECT id FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
@@ -825,13 +849,16 @@ function finir_evaluation_calcul(PDO $pdo, array $passage): void
 // « Faire repasser » : l'officielle d'un élève est effacée, il recommence
 // avec une autre graine. Seulement pendant l'officielle. Rend vrai si un
 // passage a été effacé.
-function faire_repasser_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId): bool
+// (Deuxième relecture Codex du lot 3 : avec `$passageId`, le passage que le
+// professeur a vu en confirmant, rien n'est effacé si l'élève en a déjà un
+// autre — il a déjà recommencé, depuis un autre onglet du professeur.)
+function faire_repasser_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, ?int $passageId = null): bool
 {
     // Une seule transaction, l'état relu sous verrou (relecture Codex de
     // #1512, constat 3) : une réponse qui arrive au même instant passe avant
     // (elle part avec le passage) ou après (son passage n'existe plus, elle
     // est refusée) ; plus de réponse orpheline.
-    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId): bool {
+    return avec_reprise($pdo, function () use ($pdo, $evaluation, $eleveId, $passageId): bool {
         transaction_ouvrir($pdo);
         try {
             $frais = evaluation_calcul_sous_verrou($pdo, $evaluation['id']);
@@ -844,7 +871,7 @@ function faire_repasser_evaluation_calcul(PDO $pdo, array $evaluation, int $elev
             $requete->execute([$frais['id'], $eleveId]);
             $id = $requete->fetchColumn();
             $requete->closeCursor();
-            if ($id === false) {
+            if ($id === false || ($passageId !== null && (int)$id !== $passageId)) {
                 transaction_valider($pdo);
                 return false;
             }
@@ -919,8 +946,13 @@ function etat_evaluation_calcul_pour_l_eleve(PDO $pdo, array $evaluation, int $e
     $ids = array_map(fn($p) => $p['id'], $recents);
     if ($enCours !== null) $ids[] = $enCours['id'];
     $reponses = $ids === [] ? [] : reponses_evaluation_calcul($pdo, $ids);
+    // (Décision de Gwenaël du 18/12 : le corrigé de l'OFFICIELLE n'est donné
+    // qu'après la fermeture par le professeur — corrige_evaluation_calcul_pour_l_eleve.
+    // Tant qu'elle est en cours pour la classe, l'élève n'a que son score :
+    // personne ne peut souffler une bonne réponse.)
     $erreurs = [];
     foreach ($recents as $p) {
+        if ($p['rang'] === 0) continue;
         foreach ($reponses[$p['id']] ?? [] as $r) {
             if (!$r['juste']) {
                 $erreurs[] = ['passage' => $p['id'], 'cle' => $r['cle'], 'texte' => $r['texte'], 'reponse' => $r['reponse'], 'attendu' => $r['attendu']];
@@ -946,6 +978,50 @@ function etat_evaluation_calcul_pour_l_eleve(PDO $pdo, array $evaluation, int $e
         ],
         'erreurs' => $erreurs,
     ];
+}
+
+// Le CORRIGÉ de l'évaluation, pour l'élève, une fois que le professeur l'a
+// fermée (décision de Gwenaël du 18/12) : son score, et ses erreurs (le
+// calcul posé, sa réponse, la bonne) pour les retravailler. La dernière
+// évaluation lancée puis fermée de sa classe, s'il l'a passée, pendant
+// JOURS_CORRIGE_EVALUATION_CALCUL jours ; null sinon, et null dès qu'une
+// autre évaluation est en cours (c'est elle que la page montre). Jamais rien
+// d'un autre élève.
+const JOURS_CORRIGE_EVALUATION_CALCUL = 15;
+// Le corrigé n'est donné que deux minutes après la fermeture : une fermeture
+// par erreur, rouverte tout de suite, ne l'a montré à personne, et les
+// élèves reprennent leur passage. Passé ce délai (dix secondes de marge),
+// « Rouvrir » clôt les passages inachevés (rouvrir_evaluation_calcul).
+const DELAI_CORRIGE_EVALUATION_CALCUL = 120;
+const MARGE_CORRIGE_EVALUATION_CALCUL = 10;
+
+function corrige_evaluation_calcul_pour_l_eleve(PDO $pdo, int $classeId, int $eleveId, ?int $maintenant = null): ?array
+{
+    // (Troisième relecture Codex : la dernière FERMÉE, pas le plus grand
+    // numéro — une ancienne évaluation rouverte puis refermée est la dernière.)
+    $requete = $pdo->prepare("SELECT * FROM evaluations_calcul WHERE classe_id = ? AND etat = 'fermee'
+        AND officielle_le IS NOT NULL AND fermee_le IS NOT NULL ORDER BY fermee_le DESC, id DESC LIMIT 1");
+    $requete->execute([$classeId]);
+    $ligne = $requete->fetch();
+    $requete->closeCursor();
+    if ($ligne === false) return null;
+    $evaluation = lire_evaluation_calcul($ligne);
+    $limite = ($maintenant ?? time()) - JOURS_CORRIGE_EVALUATION_CALCUL * 86400;
+    if ($evaluation['fermee_le'] === null || $evaluation['fermee_le'] < $limite) return null;
+    if ($evaluation['fermee_le'] > ($maintenant ?? time()) - DELAI_CORRIGE_EVALUATION_CALCUL) return null;
+    $officielle = null;
+    foreach (passages_evaluation_calcul_de_l_eleve($pdo, $evaluation['id'], $eleveId) as $p) {
+        if ($p['rang'] === 0) $officielle = $p;
+    }
+    if ($officielle === null) return null;
+    $erreurs = [];
+    foreach (reponses_evaluation_calcul($pdo, [$officielle['id']])[$officielle['id']] ?? [] as $r) {
+        if (!$r['juste']) {
+            $erreurs[] = ['cle' => $r['cle'], 'texte' => $r['texte'], 'reponse' => $r['reponse'], 'attendu' => $r['attendu']];
+        }
+    }
+    return ['id' => $evaluation['id'], 'nom' => $evaluation['nom'], 'justes' => $officielle['justes'],
+        'total' => $officielle['total'], 'erreurs' => $erreurs];
 }
 
 // Ce que MA CLASSE reçoit en boucle : l'évaluation, et pour chaque élève s'il

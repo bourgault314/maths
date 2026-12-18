@@ -104,7 +104,7 @@ test("avec le vrai moteur : une étoile gagnée aujourd'hui se voit dans la sema
 test("la page : l'écran, son entrée sur la carte (pas en mode professeur), le retour ; rien de neuf n'est enregistré", () => {
   assert.match(page, /<div id="annee" class="notice-screen an-ecran" hidden>/);
   assert.match(page, /<h1 id="annee-title" class="settings-heading" tabindex="-1">Mon année<\/h1>/);
-  assert.match(page, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee"\]\);/);
+  assert.match(page, /const ECRANS = Object\.freeze\(\["ecran-carte", "play", "result", "notice", "annee", "evaluation"\]\);/);
   assert.match(page, /\$\("annee-back"\)\.addEventListener\("click", versAccueil\);/);
   assert.match(page, /const texte = document\.createElement\(MODE_PROF \? "span" : "button"\);/);
   assert.match(fonction("ouvrirAnnee"), /if \(MODE_PROF\) return;\s*dessinerAnnee\(\);\s*show\("annee"\);/);

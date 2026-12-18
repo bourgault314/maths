@@ -26,7 +26,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   appels.forEach(appel => assert.match(appel, /optionsSeance\(/, `sans les réglages : ${appel}`));
   [...page.matchAll(/PARCOURS\.(carteEleve|etatEtoile)\(([^)]*\))?/g)].map(m => m[0])
     .forEach(appel => assert.match(appel, /optionsCarte\(\)/, `sans le palier : ${appel}`));
-  assert.match(page, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF\}\);/);
+  assert.match(page, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);
   [...page.matchAll(/PARCOURS\.(commencerPaquet|tirerCalculsDuJour|terminerCalculsDuJour)\(parcours, [^\n]*/g)].map(m => m[0])
     .forEach(appel => assert.match(appel, /palier: palierRegle\(\)|\(parcours, options\)/, `sans le palier : ${appel}`)); // (`options` : celles de finish, palier compris)
   // (Lot 5e-A : sans code, « ?essai=1 » ouvrait aussi « La 5e » ; lot « le jour validé » : le défaut l'ouvre, la clé ne sert plus.)
@@ -37,7 +37,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   // Le palier aussi là où la séance avance (les étapes jouées). (Lot K1 :
   // « Mon module » et `competenceCourante` sont partis.)
   // (Correctif K1, 26/11 : avec la source de l'onglet, pour le temps réuni de deux appareils.)
-  assert.match(page, /const options = \{aujourdhui: jourCourant\(\), carte: CARTE, seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE\};/);
+  assert.match(page, /const options = \{aujourdhui: jourCourant\(\), carte: CARTE, seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\};/);
   assert.doesNotMatch(page, /PARCOURS\.(moduleCourant|competenceCourante|fileSeance)\(/, "plus d'ancien moteur");
   // Les deux réponses du serveur qui portent les réglages.
   assert.equal((page.match(/noterReglages\(code, (?:reponse\.donnees|donnees)\.reglages\)/g) || []).length, 2, "identité et billet");
@@ -54,7 +54,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261218-4/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261218-5/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {

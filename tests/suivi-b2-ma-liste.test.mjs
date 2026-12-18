@@ -407,5 +407,6 @@ test("la carte, côté page : en tête des Réglages, les mots des planches, pro
   for (const nom of ["enregistrerJour", "enregistrerRegler", "ouvrirATouteLaClasse"]) {
     assert.match(fonctionDe(prof, nom), /reglageEnCours = false;[\s\S]{0,260}rafraichirApresVerrou\(\)/, `${nom} : le verrou rendu, la vue affichée se remet à jour (point 7)`);
   }
-  assert.ok((prof.match(/"message-jour"\]/g) || []).length >= 2, "le message de la carte est vidé avec les autres");
+  // (Lot « évaluation personnalisée, les écrans » : le message de la carte d'évaluation suit « message-jour » dans ZONES_MESSAGE.)
+  assert.ok((prof.match(/"message-jour"(?:, "message-dc-eval")?\]/g) || []).length >= 2, "le message de la carte est vidé avec les autres");
 });

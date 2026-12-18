@@ -12785,6 +12785,120 @@ verifier("évaluation de Défi calcul — tout part avec l'évaluation effacée,
         'la classe supprimée : plus aucune ligne');
 });
 
+verifier("relecture Codex du lot 3 — le total d'un passage suit la liste (3 étoiles : 6 calculs, pas 10) ; un geste confirmé sur un état qui a changé est refusé, et ne touche pas une autre évaluation ; faire repasser vise le passage vu ; le corrigé de l'officielle après la fermeture seulement", function () use (&$ec) {
+    vider_compteurs();
+    $l3 = ['jeton' => $ec['jeton']];
+    $l3['classe'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-lot3', 'applis' => ['defi-calcul']], ['jeton' => $ec['jeton']])['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $l3['classe'], 'nombre' => 2], ['jeton' => $ec['jeton']])['json']['eleves'];
+    [$tom, $lea] = $eleves;
+    // « Liste de chacun » : Tom a 3 étoiles, Léa 10.
+    $reglage = ['liste' => 'chacun', 'sorte' => 'etoiles'] + REGLAGE_EC;
+    $r = ec_prof('evalcalcul.ouvrir', $l3, ['reglage' => $reglage, 'listes' => [$tom['id'] => ['A1-1', 'A1-2', 'A1-3'], $lea['id'] => COMMUNE_EC]]);
+    egal(200, $r['code'], $r['texte']);
+    $a = $r['json']['evaluation']['id'];
+    // Tom : 6 calculs attendus (chaque étoile deux fois au plus) ; au 6e, le passage est fini.
+    $r = ec_eleve($tom['code'], ['commencer' => 'entrainement']);
+    egal(200, $r['code'], $r['texte']);
+    $passage = $r['json']['evaluation']['en_cours']['id'];
+    egal(6, $r['json']['evaluation']['passages'][0]['total'], 'trois étoiles : six calculs');
+    foreach ([1, 2, 3, 4, 5, 6] as $n) {
+        $r = ec_eleve($tom['code'], ec_reponse($passage, $n, ['A1-1', 'A1-2', 'A1-3'][($n - 1) % 3], true));
+        egal(200, $r['code'], "réponse $n : " . $r['texte']);
+    }
+    egal(['fini', 6, 6], [$r['json']['evaluation']['passages'][0]['etat'], $r['json']['evaluation']['passages'][0]['justes'], $r['json']['evaluation']['passages'][0]['total']], 'six sur six, fini');
+    egal(null, $r['json']['evaluation']['en_cours'], 'plus rien en cours');
+    // Léa : dix calculs, comme avant.
+    $r = ec_eleve($lea['code'], ['commencer' => 'entrainement']);
+    egal(10, $r['json']['evaluation']['passages'][0]['total'], 'dix étoiles : dix calculs');
+    $etat = ec_prof('evalcalcul.etat', $l3)['json']['evaluation'];
+    $ligne = array_values(array_filter($etat['eleves'], fn($e) => $e['id'] === $tom['id']))[0];
+    egal(['fini', 6, 6], [$ligne['dernier']['etat'], $ligne['dernier']['justes'], $ligne['dernier']['total']], 'chez le professeur : 6 sur 6, fini');
+    egal(['justes' => 6, 'total' => 6], $ligne['meilleur'], 'son meilleur');
+
+    // « etat_vu » : le professeur a confirmé « Fermer l'entraînement » ; entre-temps un collègue a lancé l'évaluation.
+    egal(200, ec_prof('evalcalcul.lancer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'entrainement'])['code'], 'lancer, état vu juste');
+    $r = ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'entrainement']);
+    egal(409, $r['code'], 'fermer sur un état qui a changé : refusé');
+    egal('officielle', ec_prof('evalcalcul.etat', $l3)['json']['evaluation']['etat'], 'et rien n’est fermé');
+    egal(409, ec_prof('evalcalcul.lancer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'entrainement'])['code'], 'lancer deux fois : refusé aussi');
+    // Tom passe l'officielle ; le professeur ferme A, puis une évaluation B est lancée.
+    $r = ec_eleve($tom['code'], ['commencer' => 'officielle']);
+    $officielle = $r['json']['evaluation']['en_cours']['id'];
+    ec_eleve($tom['code'], ec_reponse($officielle, 1, 'A1-1', true));
+    // Décision de Gwenaël du 18/12 : le score tout de suite, le corrigé de l'officielle APRÈS la fermeture.
+    $r = ec_eleve($tom['code'], ec_reponse($officielle, 2, 'A1-2', false));
+    egal(200, $r['code'], $r['texte']);
+    egal([], array_values(array_filter($r['json']['evaluation']['erreurs'], fn($x) => $x['passage'] === $officielle)), 'évaluation en cours : pas de corrigé de l’officielle');
+    vrai(!array_key_exists('corrige', $r['json']), 'ni de corrigé à part');
+    egal(200, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'officielle'])['code'], 'fermer, état vu juste');
+    $r = ec_eleve($tom['code']);
+    egal([200, null, null], [$r['code'], $r['json']['evaluation'], $r['json']['corrige']], 'fermée à l’instant : plus d’évaluation en cours, pas encore de corrigé');
+    // Troisième relecture Codex : rouverte tout de suite (fermée par erreur), Tom reprend son passage…
+    egal(200, ec_prof('evalcalcul.rouvrir', $l3, ['evaluation_id' => $a, 'etat_vu' => 'fermee'])['code']);
+    egal($officielle, ec_eleve($tom['code'])['json']['evaluation']['en_cours']['id'] ?? null, 'rouverte dans les deux minutes : Tom reprend');
+    egal(200, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'officielle'])['code']);
+    // … deux minutes plus tard, le corrigé est donné.
+    bd_test()->exec('UPDATE evaluations_calcul SET fermee_le = fermee_le - 130 WHERE id = ' . (int)$a);
+    $r = ec_eleve($tom['code']);
+    egal(['id' => $a, 'nom' => $r['json']['corrige']['nom'], 'justes' => 1, 'total' => 6,
+        'erreurs' => [['cle' => 'A1-2', 'texte' => '7 × 2 = □', 'reponse' => '', 'attendu' => '14']]], $r['json']['corrige'], 'le corrigé de Tom : son score, son erreur');
+    egal(null, ec_eleve($lea['code'])['json']['corrige'], 'Léa ne l’a pas passée : pas de corrigé');
+    // Quinze jours après la fermeture, il n'est plus donné ; ni pour une évaluation jamais lancée.
+    bd_test()->exec('UPDATE evaluations_calcul SET fermee_le = fermee_le - 16 * 86400 WHERE id = ' . (int)$a);
+    egal(null, ec_eleve($tom['code'])['json']['corrige'], 'seize jours après : plus de corrigé');
+    bd_test()->exec('UPDATE evaluations_calcul SET fermee_le = fermee_le + 16 * 86400 WHERE id = ' . (int)$a);
+    vrai(is_array(ec_eleve($tom['code'])['json']['corrige']), 'remis : il revient');
+    $r = ec_prof('evalcalcul.ouvrir', $l3, ['reglage' => $reglage, 'entrainement' => false, 'listes' => [$tom['id'] => ['A1-1', 'A1-2', 'A1-3'], $lea['id'] => COMMUNE_EC]]);
+    egal(200, $r['code'], $r['texte']);
+    $b = $r['json']['evaluation']['id'];
+    vrai($b !== $a, 'une autre évaluation');
+    $r = ec_eleve($lea['code'], ['commencer' => 'officielle']);
+    $deB = $r['json']['evaluation']['en_cours']['id'];
+    ec_eleve($lea['code'], ec_reponse($deB, 1, COMMUNE_EC[0], true));
+    // Les gestes confirmés pour A (une boîte restée ouverte) ne touchent pas B.
+    egal(409, ec_prof('evalcalcul.repasser', $l3, ['evaluation_id' => $a, 'etat_vu' => 'officielle', 'eleve_id' => $lea['id']])['code'], 'faire repasser dans A, fermée : refusé');
+    egal(409, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'officielle'])['code'], 'fermer A, déjà fermée : refusé');
+    egal(409, ec_prof('evalcalcul.lancer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'entrainement'])['code'], 'lancer A : refusé');
+    egal(1, ec_compte('evaluations_calcul_passages', "id = $deB AND repondues = 1"), 'le passage de Léa dans B est intact');
+    egal('officielle', ec_prof('evalcalcul.etat', $l3)['json']['evaluation']['etat'], 'B est toujours lancée');
+    egal($b, ec_prof('evalcalcul.etat', $l3)['json']['evaluation']['id']);
+    // Deuxième relecture Codex : « Faire repasser » nomme le passage confirmé. Deux onglets du
+    // professeur : le premier fait repasser Léa, elle recommence ; la confirmation restée
+    // ouverte dans le second (l'ancien passage) n'efface pas le nouveau.
+    $r = ec_prof('evalcalcul.repasser', $l3, ['evaluation_id' => $b, 'etat_vu' => 'officielle', 'eleve_id' => $lea['id'], 'passage_id' => $deB]);
+    egal([200, true], [$r['code'], $r['json']['efface'] ?? null], 'faire repasser, passage vu juste');
+    $r = ec_eleve($lea['code'], ['commencer' => 'officielle']);
+    $nouveau = $r['json']['evaluation']['en_cours']['id'];
+    vrai($nouveau !== $deB, 'Léa a un nouveau passage');
+    ec_eleve($lea['code'], ec_reponse($nouveau, 1, COMMUNE_EC[0], true));
+    $r = ec_prof('evalcalcul.repasser', $l3, ['evaluation_id' => $b, 'etat_vu' => 'officielle', 'eleve_id' => $lea['id'], 'passage_id' => $deB]);
+    egal(409, $r['code'], 'la confirmation de l’ancien passage : refusée');
+    egal(1, ec_compte('evaluations_calcul_passages', "id = $nouveau AND repondues = 1"), 'son nouveau passage est intact');
+    egal(400, ec_prof('evalcalcul.repasser', $l3, ['evaluation_id' => $b, 'etat_vu' => 'officielle', 'eleve_id' => $lea['id'], 'passage_id' => 'x'])['code'], 'un passage illisible : refusé');
+    egal(1, ec_compte('evaluations_calcul_passages', "id = $nouveau"), 'toujours là');
+    // Un « etat_vu » qui n'est pas une chaîne ne passe pas pour « pareil ».
+    egal(409, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $b, 'etat_vu' => true])['code'], 'état vu illisible : refusé');
+    vrai(!array_key_exists('corrige', ec_eleve($tom['code'])['json']), 'une autre évaluation est en cours : c’est elle que Tom reçoit, plus le corrigé de A');
+    egal(200, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $b, 'etat_vu' => 'officielle'])['code']);
+    bd_test()->exec('UPDATE evaluations_calcul SET fermee_le = fermee_le - 130 WHERE id = ' . (int)$b);
+    $r = ec_eleve($lea['code'])['json']['corrige'];
+    egal([$b, 1, 0], [$r['id'], $r['justes'], count($r['erreurs'])], 'B fermée : le corrigé de Léa est celui de B');
+    egal(null, ec_eleve($tom['code'])['json']['corrige'], 'Tom n’a pas passé B : rien (A n’est plus la dernière)');
+    // Troisième relecture Codex : A rouverte puis refermée APRÈS B est la dernière fermée — le corrigé la suit ;
+    // et le passage inachevé de Tom, dont le corrigé a été donné, ne se reprend pas.
+    egal(200, ec_prof('evalcalcul.rouvrir', $l3, ['evaluation_id' => $a, 'etat_vu' => 'fermee'])['code'], 'rouvrir A');
+    $r = ec_eleve($tom['code']);
+    egal(['officielle', null], [$r['json']['evaluation']['etat'], $r['json']['evaluation']['en_cours']], 'A rouverte après le corrigé : Tom ne reprend pas son passage');
+    egal(409, ec_eleve($tom['code'], ec_reponse($officielle, 3, 'A1-3', true))['code'], 'et une réponse de plus est refusée');
+    egal(1, ec_compte('evaluations_calcul_passages', "id = $officielle AND repondues = 2 AND fin IS NOT NULL"), 'son passage est clos, avec ses deux réponses');
+    egal(200, ec_prof('evalcalcul.fermer', $l3, ['evaluation_id' => $a, 'etat_vu' => 'officielle'])['code']);
+    bd_test()->exec('UPDATE evaluations_calcul SET fermee_le = fermee_le - 125 WHERE id = ' . (int)$a);
+    egal($a, ec_eleve($tom['code'])['json']['corrige']['id'] ?? null, 'A refermée la dernière : Tom retrouve son corrigé');
+    egal(null, ec_eleve($lea['code'])['json']['corrige'], 'et Léa, qui n’a passé que B, n’a plus rien');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $l3['classe']], ['jeton' => $ec['jeton']])['code'], 'la classe du test est retirée');
+    egal(0, ec_compte('evaluations_calcul', 'classe_id = ' . (int)$l3['classe']), 'et ses évaluations avec elle');
+});
+
 verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la page ; sauvegardée ; sans les tables : 503, verifier.php les réclame, migrer.php les crée", function () use (&$ec, $travail) {
     vider_compteurs();
     // Les deux pages d'installation, remises le temps du test si un test d'avant les a retirées.
