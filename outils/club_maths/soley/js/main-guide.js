@@ -20,14 +20,17 @@
 const MAIN_GUIDE={niveau:0,cycle:3400,pause:900,reprise:1600};
 let mainG=null;
 function mainGuideSVG(){
-  /* LA MAIN DES TUTORIELS (18/12/2026, Gwenael : « tu regardes ce qui est fait en
-     ligne et tu copies ») : le pictogramme de main qui montre du doigt, tel que les
-     jeux sur téléphone l'utilisent — Material Symbols « pan_tool_alt », de Google,
-     licence Apache 2.0 (github.com/google/material-design-icons). Blanche, cernée
-     de sombre pour se lire sur le lagon comme sur la boîte. Le bout de l'index est en
-     (340,-880) dans la boîte 0 -960 960 960 (voir .mg-main dans soley.css). */
-  return `<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="#fff" stroke="#1d2340"
-    stroke-width="34" stroke-linejoin="round" paint-order="stroke" d="M398-120q-27 0-51.5-11.5T305-164L46-483l26-25q19-19 45-22t47 12l116 81v-403q0-17 11.5-28.5T320-880q17 0 28.5 11.5T360-840v320h80v-160q0-17 11.5-28.5T480-720q17 0 28.5 11.5T520-680v160h80v-120q0-17 11.5-28.5T640-680q17 0 28.5 11.5T680-640v120h80v-40q0-17 11.5-28.5T800-600q17 0 28.5 11.5T840-560v280q0 66-47 113t-113 47H398Z"/></svg>`;
+  /* LA MAIN DES TUTORIELS (18/12/2026). Gwenael : « tu regardes ce qui est fait en
+     ligne et tu copies », puis « demande à Codex de te la faire » : dessinée par Codex
+     (GPT) sur son ordinateur, d'après les mains des tutoriels de jeux sur téléphone —
+     vue de dos, index tendu, trois doigts repliés SERRÉS, pouce contre la paume.
+     Le bout de l'index (bord du contour) est en (34,4) dans la boîte 100×100 (voir
+     .mg-main dans soley.css). */
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" fill="#ffffff" stroke="#1d2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 96C35 88 34 85 28 79C22 73 19 67 18 61C17 56 13 51 17 47C20 44 24.5 46 27 50C26.7 43 26 36 26.4 30Q27 22 27 14C27 9 29.8 5.5 34 5.5C38.5 5.5 40.8 9 41 14L41.9 28C42.5 32 41.8 36 42 40C44 34 54.5 34 57 41C61 37 69.5 39.5 71 46C77 43 83 47 83.5 55C84 67 81 74 77 81C74 86 74 90 74 96Z"/>
+    <path fill="none" stroke-width="2.1" d="M26 48.6C31 54 29 59 33 63M42.5 39Q41 42 42 51M56.5 40Q58.5 44 57 52M70.7 45Q72 50 70.5 55"/>
+    <path fill="none" stroke-width="1.4" d="M30 16C30 11 30.5 10 34 10S38 11 38 16Q38 18.5 34 18.5T30 16ZM31 30Q34 28.5 37 30M46 56Q49 54 52 55.5M61 57Q64 55.5 66 57M74 60Q76 59 78 60"/>
+  </svg>`;
 }
 function mainGuideActif(){
   return typeof cur!=='undefined'&&cur===MAIN_GUIDE.niveau&&
