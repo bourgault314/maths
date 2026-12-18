@@ -73,6 +73,10 @@
   .plaque{display:flex;flex-direction:column;gap:3px;min-width:0;background:#141c3cee;border:2px solid #ffc94d77;
     border-radius:14px;padding:6px 11px 7px;box-shadow:0 5px 14px #0008;}
   .cote-d .plaque{align-items:flex-end;}
+  /* Gwenael (18/12/2026) : l'étiquette du volcan cachait le Dolomieu, celle des soleils le soleil
+     levant ; on les descend un peu sous le médaillon, pour voir le dessin (choix « A ») */
+  .wrow[data-w="volcan"] .plaque{transform:translateY(48px);}
+  .wrow[data-w="soleils"] .plaque{transform:translateY(28px);}
   .wrow .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
   .wmeta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;font-size:12px;font-weight:800;color:#ffdf8e;}
   .cote-d .wmeta{justify-content:flex-end;}
