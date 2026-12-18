@@ -997,9 +997,12 @@ test("deux onglets ne s'effacent plus la progression (audit Codex 18/12, B02)", 
   assert.equal(lu.fruits[zigzag], 1);
   assert.equal(lu.pieces[zigzag], 2);
   /* données abîmées venues d'un autre onglet : ni soleil inventé, ni soleil perdu */
-  prevenir(C, CLE, null, JSON.stringify({ done: { [zigzag]: true }, fruits: { [zigzag]: true, [premier]: 5 }, pieces: { [zigzag]: null } }));
-  assert.equal(vm.runInContext(`save.pieces[${JSON.stringify(zigzag)}]`, A), 2, "pieces=null ne remplace pas le meilleur score");
-  assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(premier)}]`, A), undefined, "pas plus de fruits que le niveau n'en a");
+  const garde = disque.get(CLE);
+  disque.set(CLE, JSON.stringify({ done: { [zigzag]: true }, fruits: { [zigzag]: true, [premier]: 5 }, pieces: { [zigzag]: null } }));
+  prevenir(C, CLE, null, disque.get(CLE));
+  disque.set(CLE, garde);
+  assert.equal(vm.runInContext(`save.pieces[${JSON.stringify(zigzag)}]`, B), 2, "pieces=null ne remplace pas le meilleur score");
+  assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(premier)}]`, B), undefined, "pas plus de fruits que le niveau n'en a");
   /* sauvegarde effacée ailleurs : l'onglet oublie, sa prochaine victoire ne ressuscite rien */
   disque.delete(CLE);
   prevenir(C, CLE, apresA, null);
@@ -1036,8 +1039,15 @@ test("sauvegarde entre onglets : fusion, meilleurs scores, effacement définitif
   prevenir(B, { key: CLE, newValue: disque.get(CLE) });
   assert.equal(ecritures, 0);
   /* événement d'un autre stockage (sessionStorage) : ignoré */
-  prevenir(B, { key: CLE, newValue: JSON.stringify({ done: { "x:y": true } }), storageArea: {} });
+  const vraie = disque.get(CLE);
+  disque.set(CLE, JSON.stringify({ done: { "x:y": true } }));
+  prevenir(B, { key: CLE, newValue: disque.get(CLE), storageArea: {} });
+  disque.set(CLE, vraie);
   assert.equal(vm.runInContext("save.done['x:y']", A), undefined);
+  /* les cours vus se fusionnent aussi */
+  vm.runInContext("save.cours.demi=true;persist();", A);
+  vm.runInContext("save.cours.tiers=true;persist();", B);
+  assert.deepEqual(Object.keys(JSON.parse(disque.get(CLE)).cours).sort(), ["demi", "tiers"]);
   /* effacement exprès, puis événement EN RETARD d'avant l'effacement : rien ne revient */
   const avant = disque.get(CLE);
   disque.delete(CLE);
@@ -1051,6 +1061,30 @@ test("sauvegarde entre onglets : fusion, meilleurs scores, effacement définitif
   /* clear() (clé null) : même règle */
   prevenir(null, { key: null, newValue: null });
   assert.equal(vm.runInContext("Object.keys(save.done).length", B), 0);
+});
+
+test("un onglet en retard ne fait pas revenir une progression effacée (4e contre-avis Codex, B2.5)", () => {
+  const disque = new Map();
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => disque.set(k, String(v)) };
+  const ecouteurs = new Map();
+  const onglet = () => {
+    const c = vm.createContext({ localStorage: stockage, window: { addEventListener: (t, f) => { if (t === "storage") ecouteurs.set(c, f); } } });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  vm.runInContext("save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;persist();", A);
+  const e1 = { key: CLE, newValue: disque.get(CLE), storageArea: stockage };   // B ne l'a pas encore traité
+  disque.delete(CLE);
+  const e2 = { key: CLE, newValue: null, storageArea: stockage };
+  const C = onglet();
+  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(1)]=1;save.pieces[lvId(1)]=2;persist();", C);
+  const e3 = { key: CLE, newValue: disque.get(CLE), storageArea: stockage };
+  const f = ecouteurs.get(B);
+  f(e1); f(e2); f(e3);   // B traite enfin ses événements, dans l'ordre
+  const d = JSON.parse(disque.get(CLE));
+  assert.deepEqual(Object.keys(d.done), [vm.runInContext("lvId(1)", A)], "Premier rayon, effacé, ne revient pas");
 });
 
 test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun soleil perdu", () => {

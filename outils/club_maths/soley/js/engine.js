@@ -695,11 +695,17 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
     /* sauvegarde effacée ailleurs : on oublie aussi */
     save.done={};save.fruits={};save.pieces={};save.cours={};
   }else if(ev.key===CLE_SAVE){
-    const d=lireDisque();
-    if(!d)return;            /* sauvegarde absente : événement périmé, on ne répare rien */
-    let recu;try{recu=propreSauvegarde(JSON.parse(ev.newValue));}catch(e){return;}
+    /* on ne traite que l'événement qui décrit l'appareil TEL QU'IL EST : un événement
+       périmé (l'appareil a changé depuis, effacement compris) est ignoré, le suivant
+       arrive (4e contre-avis Codex, B2.5) ; et jamais de réparation d'une clé absente */
+    let raw;try{raw=localStorage.getItem(CLE_SAVE);}catch(e){return;}
+    if(raw===null||raw!==ev.newValue)return;
+    let recu;try{recu=propreSauvegarde(JSON.parse(raw));}catch(e){return;}
     fusionnerSauvegarde(save,recu);
-    if(manqueSurDisque(save,d))persist();   /* écritures croisées : on répare */
+    if(manqueSurDisque(save,recu)){       /* écritures croisées : on répare… */
+      let encore;try{encore=localStorage.getItem(CLE_SAVE);}catch(e){return;}
+      if(encore===raw)persist();          /* …si l'appareil n'a pas bougé entre-temps */
+    }
   }else return;
   if(typeof majApresAutreOnglet==='function')majApresAutreOnglet();
 });

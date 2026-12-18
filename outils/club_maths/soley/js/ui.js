@@ -16,7 +16,7 @@ function majApresAutreOnglet(){
   if(!ecran)return;
   /* le focus revient sur LE MÊME bouton (repéré par ses données, pas par sa place :
      un bouton « cours » qui apparaît décalerait tout) */
-  const signe=b=>b.tagName+'|'+b.className+'|'+JSON.stringify(b.dataset)+'|'+(b.getAttribute('aria-label')||b.textContent.trim());
+  const signe=b=>b.tagName+'|'+(Object.keys(b.dataset).length?JSON.stringify(b.dataset):(b.getAttribute('aria-label')||b.textContent.trim()));
   const a=document.activeElement,cle=a&&ecran.contains(a)?signe(a):null;
   const y=window.scrollY,t=ecran.scrollTop;
   if(ecran.id==='home')renderHome();else openWorld(curWorld);
