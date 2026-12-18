@@ -279,6 +279,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-decimaux-un-peu-de-tout-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « la flèche en cours et les dixièmes qui s'écrivent » (planches N3 et N1, 18/12/2026).
   { fichier: "tests/defi-calcul-lot-fleche-et-dixiemes-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-lecon-reprend-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « aides validées » de Défi calcul (15/12/2026, planches A-1 à A-3) : × 0,1 tapé dans le dessin (D11-1, D11-2,
   // D12-1), les « ? » du tableau à flèches qui se remplissent (X4-2), le « × » sous le mur et les bandes de 6e (F10-1).
   { fichier: "tests/defi-calcul-aides-validees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },

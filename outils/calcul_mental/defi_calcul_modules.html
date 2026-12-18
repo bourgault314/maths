@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261218-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261218-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261218-2"></script>
-  <script src="./defi_calcul_retenir.js?v=20261218-2"></script>
+  <script src="./defi_calcul_core.js?v=20261218-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261218-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261218-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261218-3"></script>
   <script>
     (() => {
       "use strict";
@@ -4285,6 +4285,31 @@
         if (MODE_PROF) return;
         try { storage().setItem(cleStockage, JSON.stringify(valeur)); } catch (_) {}
       }
+      // Lot « la leçon reprend où elle s'était arrêtée » (18/12/2026, question
+      // de Gwenaël après la vérification de nuit) : J'apprends arrêté par le
+      // temps PENDANT LA LEÇON (avant les cas) reprenait « On te montre »
+      // depuis le début, alors que le panneau dit « On reprend là où tu en
+      // étais. ». L'étape atteinte est gardée SUR L'APPAREIL, comme les cas
+      // vus : 0 avec l'outil à manipuler, 1 avec le dessin. J'apprends rouvert
+      // y reprend, sans « On te montre » (déjà vu). Le moteur et le format ne
+      // changent pas ; sur un autre appareil, la leçon reprend au début.
+      const CLE_LECON = "mathsgo-defi-calcul-lecon";
+      function leconGardee(cle) {
+        const lu = (lireAppareil(CLE_LECON)[codeDuStockage()] || {})[cle];
+        const limite = PARCOURS.ajouterJours ? PARCOURS.ajouterJours(jourCourant(), -30) : "";
+        return lu && (lu.etape === 0 || lu.etape === 1) && typeof lu.jour === "string" && lu.jour >= limite ? lu.etape : null;
+      }
+      function garderLecon(cle, etape) {
+        if (MODE_PROF) return;
+        const tout = lireAppareil(CLE_LECON);
+        const code = codeDuStockage();
+        const ici = tout[code] && typeof tout[code] === "object" ? tout[code] : {};
+        if (etape === 0 || etape === 1) ici[cle] = {jour: jourCourant(), etape};
+        else if (!(cle in ici)) return;
+        else delete ici[cle];
+        if (Object.keys(ici).length) tout[code] = ici; else delete tout[code];
+        ecrireAppareil(CLE_LECON, tout);
+      }
       function premiersGardes() {
         const lu = lireAppareil(CLE_PREMIERS)[codeDuStockage()];
         return lu && lu.jour === jourCourant() && lu.cles && typeof lu.cles === "object" ? lu : {jour: jourCourant(), cles: {}};
@@ -4596,6 +4621,14 @@
         if (depart && !revoir && !toute) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart});
+          return;
+        }
+        // Lot « la leçon reprend où elle s'était arrêtée » : la leçon arrêtée
+        // par le temps sur cet appareil reprend à son étape.
+        const etapeLecon = !revoir && !toute && !MODE_PROF ? leconGardee(cleDe(id, n)) : null;
+        if (etapeLecon !== null && etatEtoile(id, n).enCours) {
+          state.origine = origine;
+          commencerPratique({module: id, niveau: n, base: apprends}, {depart: etapeLecon, dansLaLecon: true});
           return;
         }
         // Correctif P1 (relecture de Codex du 27/11) : la leçon ouverte compte
@@ -4932,11 +4965,11 @@
       // repasse par J'écris quand le dessin s'en va ; sans aide, J'écris est
       // déjà fait, et le premier calcul a son dessin pour se rappeler (juste,
       // il ne compte pas : le rappel de la relecture 2b).
-      function commencerPratique(lecon, {depart = 0} = {}) {
+      function commencerPratique(lecon, {depart = 0, dansLaLecon = false} = {}) {
         const {module: id, niveau: n} = lecon;
         // Lot « parcours d'une étoile » : la leçon déjà faite (ou un
         // J'apprends arrêté pendant les cas) reprend aux cas.
-        if (depart >= PARCOURS.REPRISE.dessin) {
+        if (depart >= PARCOURS.REPRISE.dessin && !dansLaLecon) {
           const manipAussi = CORE.genererSerie(`${id}-${n}`, {graine: 1, genre: "entraine", total: 6}).some(calcul => CORE.manipulationDe(calcul));
           demarrerSerie(Object.assign(serieDeCas({module: id, niveau: n, lecon: lecon.base, questions: [], index: -1, depart}),
             {genre: "apprends", module: id, niveau: n, manip: manipAussi, lecon: lecon.base, ecrisFait: true, depart, barre: 0, outil: "aucun", index: 0}), state.origine);
@@ -4958,7 +4991,7 @@
         const manip = calculs.some(calcul => CORE.manipulationDe(calcul));
         demarrerSerie({
           genre: "apprends", module: id, niveau: n, total: calculs.length, manip, lecon: lecon.base, ecrisFait: depart === PARCOURS.REPRISE.seul, barre: 0,
-          depart, rappelDepart: depart === PARCOURS.REPRISE.seul,
+          depart, rappelDepart: depart === PARCOURS.REPRISE.seul, dansLaLecon,
           outil: PARCOURS.suivreEntrainement([], {genre: "apprends", manip, depart}).outil,
           // Lot C1 : les calculs tirés avec la série et pas pris (le calcul
           // un cran plus facile, après une erreur, y est choisi).
@@ -5001,6 +5034,7 @@
         // Lot « parcours d'une étoile » : après J'écris, les cas de « Je
         // tente », chacun essayé seul d'abord.
         if (pratique.genre === "apprends") {
+          garderLecon(cleDe(pratique.module, pratique.niveau), null);
           serieDeCas(pratique);
           pratique.index += 1;
           renderQuestion();
@@ -6555,7 +6589,7 @@
           } else if (nouveau) {
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
-          } else if (serie.depart && serie.index === 0) {
+          } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
             // Lot F4 : la reprise d'un J'apprends arrêté la veille.
             // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
@@ -7469,6 +7503,7 @@
         // encore ». (Avant : J'apprends réussi donnait l'étoile.)
         if (serie.genre === "apprends" && suivi.verdict && suivi.verdict.vu) {
           garderCas(cleDe(serie.module, serie.niveau), null);
+          garderLecon(cleDe(serie.module, serie.niveau), null);
           renderRetenir({module: serie.module, niveau: serie.niveau, apprends: serie.lecon},
             {vu: true, finDeSeance: fin});
           $("corrections").replaceChildren();
@@ -7477,6 +7512,9 @@
         }
         // J'apprends arrêté (le temps est passé) : « On continue demain ».
         const arrete = serie.genre === "apprends" && (suivi.evenements || []).some(e => e.type === "arrete");
+        // (Lot « la leçon reprend où elle s'était arrêtée » : arrêté avant les
+        // cas, l'étape de la leçon est gardée sur l'appareil.)
+        if (arrete && !Array.isArray(serie.casListe)) garderLecon(cleDe(serie.module, serie.niveau), serie.outil === "manip" ? 0 : 1);
         if (arrete) renderArret(serie, suivi, fin);
         else if (serie.genre === "jour") renderBilanDuJour(serie, suivi, sur, fin);
         else if (serie.genre === "tente") renderBilanTente(serie, suivi, fin);
@@ -7834,7 +7872,7 @@
         // Lot « parcours d'une étoile » : le chemin est celui de J'apprends
         // par cas — la leçon, les cas (combien sont vus), puis « Je tente ».
         // (Les noms d'outils de REPRISE ne s'y écrivent plus.)
-        const auxCas = Array.isArray(serie.casListe) || (serie.depart || 0) >= PARCOURS.REPRISE.dessin;
+        const auxCas = Array.isArray(serie.casListe) || (!serie.dansLaLecon && (serie.depart || 0) >= PARCOURS.REPRISE.dessin);
         const pret = reprise === PARCOURS.REPRISE.seul && !Array.isArray(serie.casListe);
         // (Relecture de Codex, 4a : les cas vus ne sont pas gardés d'un jour
         // à l'autre — ils reviennent tous, vite quand ils sont sus —, donc

@@ -306,19 +306,19 @@ test("Codex 7 — « Continuer » ne propose que ce qui tient encore, et c'est l
   depart = P.appliquerTentative(depart, Object.assign(de(premiere), {reponses: fausses()}), o()).parcours;
   assert.equal(depart.seance.p[P.PLAN.commences], 1);
   const a = secondes => P.noterTemps(depart, secondes);
-  // À 9 min 20 : le J'apprends de cette étoile (2 minutes depuis le 18/12, avant 4) ne tient plus. (Lot « Continuer reste là », 17/12/2026,
+  // À 10 min 10 : le J'apprends de cette étoile (1 minute depuis le 18/12, avant 4) ne tient plus. (Lot « Continuer reste là », 17/12/2026,
   // choix de Gwenaël : « Continuer » ne saute plus vers un « Je tente » ailleurs — avant, il prenait la première
   // étoile de la carte dont « Je tente » tenait. La séance se ferme et l'étoile attend demain : `attend`.)
-  let p = a(560);
+  let p = a(610);
   let s = P.etatSeance(p, CARTE, {aujourdhui: J});
-  assert.equal(P.peutCommencer(p, "tente", {aujourdhui: J}), true, "un « Je tente » tiendrait ailleurs");
+  assert.equal(P.peutCommencer(p, "tente", {aujourdhui: J}), false, "plus rien ne commence (« Je tente » dure aussi 1 minute)");
   assert.deepEqual([s.continuer.type, s.continuer.tempsFini, s.aFermer], ["rien", true, true]);
   assert.deepEqual(s.continuer.attend, {module: de(premiere).module, niveau: de(premiere).niveau, action: "apprends", raison: "suivante"});
   // Le but du jour, lui, ne change pas parce que la séance avance.
   assert.deepEqual([s.but.module, s.but.niveau, s.but.action], [de(premiere).module, de(premiere).niveau, "apprends"]);
   // Tant qu'il reste du temps pour J'apprends, c'est bien lui qui est proposé, sur cette étoile (lot « la séance ne
-  // s'arrête plus trop tôt », 18/12/2026 : jusqu'à 9 minutes, avant 7).
-  s = P.etatSeance(a(540), CARTE, {aujourdhui: J});
+  // s'arrête plus trop tôt », 18/12/2026, choix de Gwenaël : jusqu'à 10 minutes, avant 7).
+  s = P.etatSeance(a(600), CARTE, {aujourdhui: J});
   assert.deepEqual([`${s.continuer.module}-${s.continuer.niveau}`, s.continuer.action], [premiere, "apprends"]);
   // De 0 à 12 minutes : ce qui est proposé peut toujours commencer, et la séance se ferme exactement quand plus rien ne l'est.
   for (let secondes = 0; secondes <= 720; secondes += 20) {
@@ -337,8 +337,9 @@ test("Codex 7 — « Continuer » ne propose que ce qui tient encore, et c'est l
   let seule = tenir(base1.filter(k => k !== derniere), {e: plus(5), d: plus(-10)});
   seule = P.ouvrirSeance(seule, CARTE, {aujourdhui: J, alea: .5, palier: 1});
   seule = P.appliquerTentative(seule, Object.assign(de(derniere), {reponses: fausses()}), Object.assign(o(), {palier: 1})).parcours;
-  seule = P.noterTemps(seule, 560);
-  assert.equal(P.peutCommencer(seule, "tente", {aujourdhui: J}), true, "un « Je tente » tiendrait encore");
+  // (Depuis le 18/12, J'apprends et « Je tente » durent 1 minute : à 9 min 20, J'apprends est proposé ; à 10 min 10, plus rien.)
+  assert.equal(P.etatSeance(P.noterTemps(seule, 560), CARTE, {aujourdhui: J, palier: 1}).continuer.action, "apprends");
+  seule = P.noterTemps(seule, 610);
   s = P.etatSeance(seule, CARTE, {aujourdhui: J, palier: 1});
   assert.deepEqual([s.continuer.type, s.continuer.tempsFini, s.aFermer], ["rien", true, true], "mais il n'y a plus rien à proposer : la séance se ferme");
   // Hors séance, « Continuer » ne regarde pas le temps.

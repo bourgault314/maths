@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-fleche-et-dixiemes
+lot defi-calcul-lot-lecon-reprend
 genere_le 2026-12-18
 fichiers 81
-manifeste f6636bdd21d47539276d87880bc4b2038362dadb680939af2ff5bbb2ae11a8c9
+manifeste 1b2b66ecc56b6deda89469c41e9311734fe7b7a840bac632977cbd8ba3b411f1
 3771235d848416153b40995ff09c4b8386a80de43e54387fc5707d75e64e9420  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -53,7 +53,7 @@ ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793  polices/nunito
 b47bd3868baa55da6286d5e0003c5ea13c9b8c09b8d69b89b3642c3b47b845db  prof/conversions_carte.js
 6271fdf8bf72057a5e518ddb73e25906a03f1565e1685ce38adce8f2f3219599  prof/defi_calcul_core.js
 1a328173951280d10b94b1ced3be576907a8b93856caea77a4839f4c0b1875f5  prof/defi_calcul_evaluation.js
-15630eb716d494d38e95dda003039547d091b0385d78235a71ce964515a603e4  prof/defi_calcul_mon_parcours.js
+3111e19d8df946e8ee3a29daab83803e353612a3c7ed3ad69cb828662e6f14d3  prof/defi_calcul_mon_parcours.js
 a3911a26e4c3e9d49a00ba569412e92cb71920c64c28a94a1dd0d58913f1a7ba  prof/defi_conversions_parcours.js
 a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tables_core.js
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js
