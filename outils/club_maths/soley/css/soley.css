@@ -158,9 +158,6 @@
   /* des reflets qui glissent d'un pas (--dx, --dy) par cycle : la lave qui coule */
   .mt-glisse{animation-name:mt-glisse;}
   @keyframes mt-glisse{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
-  /* un filao entier plié par le vent depuis son pied */
-  .mt-balance{animation-name:mt-balance;transform-box:fill-box;transform-origin:50% 100%;}
-  @keyframes mt-balance{0%,100%{transform:skewX(-2.5deg)}50%{transform:skewX(3.5deg)}}
   /* le volcan : la lave descend par paquets, la fontaine jaillit, les bombes retombent
      (les paquets et les bombes n'existent qu'en mouvement, comme les braises du plateau) */
   .mt-coule,.mt-jet{opacity:0;animation-timing-function:linear;}

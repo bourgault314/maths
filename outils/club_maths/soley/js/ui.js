@@ -901,46 +901,11 @@ function decorMontee(){
      grands qu'on a l'impression qu'ils sont dans les champs de canne ». D'après les photos
      de la plage de l'Hermitage : le filao a un tronc gris, tordu, souvent fourchu, aux
      racines déchaussées ; son feuillage n'est PAS un cône : ce sont des plumeaux sombres
-     qui retombent en franges, bien au-dessus du sable. Ici les filaos tiennent entre la
-     plage et le chemin de cannes, sans jamais monter devant les champs. Derrière, le bois
-     de filaos de l'arrière-plage ; quelques cocotiers ; sur le lagon une barque, un
+     qui retombent en franges, bien au-dessus du sable. Gwenael (18/12) : pas d'arbres
+     sur le sable ; ils restent en bord de plage, dans le bois de l'arrière-plage ; sur le lagon une barque, un
      paille-en-queue qui passe, et au large la queue d'une baleine. */
   const dessinLagon=()=>{
     const rnd=tirage(613);
-    /* le feuillage du filao : de longues aiguilles qui PENDENT en rideaux le long des
-       branches (et non des gerbes en étoile, qui feraient des palmiers) */
-    const cubique=(c,t)=>{const u=1-t;return [u*u*u*c[0]+3*u*u*t*c[2]+3*u*t*t*c[4]+t*t*t*c[6],u*u*u*c[1]+3*u*u*t*c[3]+3*u*t*t*c[5]+t*t*t*c[7]];};
-    const rideau=(q,c,nb,l0)=>{            /* [masses, aiguilles sombres, aiguilles claires] le long de la branche c */
-      let m='',a='',b='';
-      for(let i=0;i<nb;i++){
-        const t=.36+.64*i/(nb-1), [x,y]=cubique(c,t), L=l0*(.6+.5*t)*(.8+q()*.4), pen=(c[6]>c[0]?1:-1)*(.4+q())*1.6;
-        /* Gwenael (18/12) : « sur la plage, on a l'impression qu'il pleut » : des traits droits
-           qui tombent font des gouttes. Les aiguilles partent donc en ARC vers l'extérieur
-           (plumeau), plus courtes, et posées sur des touffes pleines. */
-        for(let j=0;j<2;j++){const xx=x+(q()-.5)*4.4, s2=(j?1:-1)*(1.4+q()*1.4)+pen*.6, d=`M${n(xx)} ${n(y-1)}q${n(s2*2.2)} ${n(L*.05)} ${n(s2*3+(q()-.5))} ${n(L*(.55+q()*.25))}`;if((i+j)%2)b+=d;else a+=d;}
-        m+=`<ellipse cx="${n(x)}" cy="${n(y+L*.22)}" rx="${n(4.4+L*.34)}" ry="${n(L*.4+1.2)}"/>`;
-      }
-      return [m,a,b];
-    };
-    /* un filao en deux morceaux : le pied (tronc, racines, tapis d'aiguilles) et la tête
-       (branches et rideaux d'aiguilles), que le vent balance */
-    const filao=(k,graine,tronc,moyen,branches)=>{
-      const q=tirage(graine), P=branches.map(c=>rideau(q,c,6,11));
-      plusDefs+=`<g id="mt-fp${k}"><ellipse cx="2" cy="2.6" rx="17" ry="3.6" fill="#b08a52" opacity=".5"/>
-        <path d="M-2 0q-3.4.4-6.4 2.8M2.2 0q3 .4 6 2.6M-.2.4q-.8 2-2.4 3.6M1 .4q1 1.6 2.6 2.8" fill="none" stroke="#8c7b6a" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="${tronc}" fill="none" stroke="#8c7b6a" stroke-width="4.4" stroke-linecap="round"/><path d="${moyen}" fill="none" stroke="#8c7b6a" stroke-width="3.3" stroke-linecap="round"/>
-        <path d="${tronc}${moyen}" fill="none" stroke="#c6b8a5" stroke-width="1.2" stroke-linecap="round" transform="translate(-.9 0)"/></g>
-        <g id="mt-ft${k}"><g fill="#2f5e45" opacity=".93">${P.map(p=>p[0]).join('')}</g>
-        <path d="${branches.map(c=>`M${c[0]} ${c[1]}C${c[2]} ${c[3]} ${c[4]} ${c[5]} ${c[6]} ${c[7]}`).join('')}" fill="none" stroke="#7d6d5d" stroke-width="2" stroke-linecap="round"/>
-        <path d="${P.map(p=>p[1]).join('')}" fill="none" stroke="#1f4a38" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="${P.map(p=>p[2]).join('')}" fill="none" stroke="#6fa77a" stroke-width="1.2" stroke-linecap="round"/></g>`;
-    };
-    filao(0,5,'M0 0C.6-6 1.6-11 2.4-14','M2.4-14C3.4-18 4.4-21 5-24',
-      [[5,-24,3.6,-31,1,-40,-3,-49],[5,-24,8,-30,12,-38,15,-46],[3.6,-30,0,-33,-7,-36,-13,-37],[8,-30,12,-32,18,-34,23,-34],[4.6,-36,5,-42,5.4,-48,5,-54]]);
-    filao(1,17,'M0 0C-.6-8-1.6-16-2.4-22','M-2.4-22C-3-27-3.4-32-3.2-36',
-      [[-3.2,-36,-3.2,-42,-3,-48,-2,-55],[-2.6,-27,2,-30,8,-32,14,-32],[-3,-33,-8,-35,-14,-37,-19,-37],[-3.2,-40,1,-43,6,-46,11,-47],[-3,-44,-7,-46,-11,-49,-14,-50]]);
-    filao(2,31,'M0 0C-2-5-5-10-7-14','M-7-14C-8.6-18-8.6-23-7-27',
-      [[-7,-27,-9,-33,-14,-40,-20,-45],[-7,-27,-4,-33,0,-40,5,-46],[-7.6,-20,-12,-22,-18,-24,-25,-24],[-8,-33,-8,-40,-8,-46,-9,-52],[-3,-35,2,-36,8,-38,13,-38]]);
     /* le bois de filaos de l'arrière-plage : deux frises de petits arbres, de pas différents
        (53 et 71) pour que la répétition ne se voie pas */
     const frise=(id,larg,graine,masse,sombre,clair,tr)=>{
@@ -958,11 +923,6 @@ function decorMontee(){
     };
     frise('mt-bois1',71,3,'#86ab78','#6f9866','#a9c78f','#a99a84');
     frise('mt-bois2',53,9,'#5f8f5c','#4d7d4f','#8db979','#94826c');
-    /* un cocotier : tronc mince et courbe, palmes qui retombent, noix */
-    plusDefs+=`<g id="mt-coco"><path d="M0 0C-3-14-2-30 5-44" fill="none" stroke="#8a7560" stroke-width="3.2" stroke-linecap="round"/><path d="M0 0C-3-14-2-30 5-44" fill="none" stroke="#6a5746" stroke-width="3.2" stroke-dasharray=".8 4" opacity=".7"/>
-      <g fill="none" stroke-linecap="round"><path d="M5-44q-9-8-20-3M5-44q-4-11-14-13M5-44q2-11 0-18M5-44q8-9 17-8M5-44q10-5 19 2M5-44q-10-1-16 8M5-44q8 0 13 9" stroke="#2f7a38" stroke-width="2.8"/>
-      <path d="M5-44q-9-8-20-3M5-44q-4-11-14-13M5-44q8-9 17-8M5-44q10-5 19 2" stroke="#6cb04a" stroke-width="1.1"/></g>
-      <circle cx="3.4" cy="-42.6" r="1.9" fill="#7a5226"/><circle cx="6.8" cy="-42" r="1.9" fill="#8f6230"/></g>`;
     /* --- l'arrière-plage : le chemin côtier, la pelouse, le bois de filaos --- */
     let s=`<rect x="${X0}" y="1762" width="${W}" height="12" fill="#b98a5c"/><rect x="${X0}" y="1769" width="${W}" height="36" fill="url(#mt-herbe)"/>`;
     s+=`<g transform="translate(0 1761)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois1)"/></g><g transform="translate(26 1766)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois2)"/></g>`;
@@ -979,21 +939,9 @@ function decorMontee(){
       <circle cx="8.6" cy="-1.4" r="1.9" fill="#c07ad6"/><circle cx="8.6" cy="-1.4" r=".7" fill="#f6dcff"/><circle cx="22.6" cy=".6" r="1.9" fill="#c07ad6"/><circle cx="22.6" cy=".6" r=".7" fill="#f6dcff"/></g>`;
     for(const [x,y,m] of [[70,1826,1],[262,1834,-1],[356,1810,1],[-96,1822,1],[-250,1830,-1],[-420,1816,1],[-610,1828,-1],[520,1824,1],[690,1814,-1],[880,1830,1],[1060,1818,-1]])
       s+=`<use href="#mt-liane" transform="translate(${x} ${y}) scale(${m} 1)"/>`;
-    /* --- les filaos de la plage : pied posé sur le sable, tête qui se balance --- */
-    const pieds=[[36,1832,1.08,0],[240,1818,.9,1],[322,1834,1.1,2],[388,1814,.84,0],
-      [-66,1820,.92,1],[-150,1834,1.1,2],[-258,1816,.88,0],[-340,1832,1.04,1],[-452,1820,.94,2],[-548,1834,1.1,0],[-640,1816,.88,1],[-730,1832,1.02,2],
-      [478,1830,1.02,1],[566,1816,.88,2],[650,1834,1.1,0],[748,1820,.94,1],[838,1834,1.06,2],[930,1816,.88,0],[1016,1832,1.04,1],[1110,1820,.94,2]];
-    const cocos=[[-204,1822,.9,1],[606,1824,.95,-1],[-590,1820,.86,-1],[980,1822,.9,1]];
-    for(const [x,y,e,m] of cocos)s+=`<use href="#mt-coco" transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"/>`;
-    /* le vent balance l'arbre entier, plié depuis le pied : les filaos sont rangés en trois
-       groupes selon la hauteur de leur pied (le pli se fait au même niveau pour tout le
-       groupe), du fond vers le devant : trois calques animés au lieu de vingt */
-    const G=['','',''];
-    pieds.forEach(([x,y,e,k],i)=>{
-      const m=i%3===1?-1:1;
-      G[y<=1816?0:y<=1820?1:2]+=`<g transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"><use href="#mt-fp${k}"/><use href="#mt-ft${k}"/></g>`;
-    });
-    s+=G.map((g,j)=>`<g${an('mt-balance',[4.8,5.6,6.4][j],[0,2.1,4.2][j])}>${g}</g>`).join('');
+    /* Gwenael (18/12) : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au
+       bord, à la liaison entre les champs de canne et la plage ». Les filaos de la plage sont
+       donc partis : il ne reste que le bois de filaos de l'arrière-plage, et le sable est libre. */
     /* --- le lagon : eau turquoise, fonds sombres, patates de corail, reflets --- */
     s+=`<path d="${rivage} L${X1} 2080 L${X0} 2080Z" fill="url(#mt-lagon)"/>`;
     let fonds='';

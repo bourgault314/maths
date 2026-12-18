@@ -824,6 +824,12 @@ plateau ne répond plus aux clics — défaut trouvé en construisant le lot).
   ≈ 250 Ko de SVG, construit une fois. Règles inchangées : `.anim`,
   `transform`/`opacity`, cycles ≥ 3 s, crochets `.wrow[data-w]`, `.locked`, `.wcond`,
   `.classebadge`, `#hometot`.
+  **Retouche du 18/12 (PR #1507)** : « sur la plage, on a l'impression qu'il pleut ».
+  Des traits fins, droits et pâles qui descendent se lisent comme de la pluie : aiguilles
+  de filaos, bois gris-bleu en traits verticaux, longues tiges grises des flèches de
+  canne. Puis : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au bord,
+  à la liaison entre les champs de canne et la plage » → plus aucun arbre sur le sable,
+  seul reste le bois (vert, en boules) de l'arrière-plage ; `mt-balance` supprimé.
 
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
