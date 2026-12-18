@@ -980,6 +980,26 @@ professeur) mais en reprend les gestes : place réservée à la fin de `LV` +
 porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils comparés
 à la solution de l'auteur).
 
+**Le moteur du parcours élève (18/12/2026, étape 1 du branchement au serveur de suivi).**
+`soley/js/parcours.js` (UMD, testable par `node --test`, chargé par AUCUNE page à cette
+étape) : identifiants figés des niveaux (`lg01`… deux lettres de monde + numéro
+d'ARRIVÉE, jamais réutilisé) et des points de cours (`c01`…), carte réduite (monde, nom,
+fruits, par, découverte, défi), format v1 du parcours, fusion (époque en bloc, sinon niveau
+par niveau), pont avec la sauvegarde du jeu (`versSauvegarde` / `depuisSauvegarde`),
+petits soleils, « Bloque sur », résumés prof et tuile. **Ajouter, retirer ou renommer un
+niveau** : `node scripts/soley-carte-parcours.mjs --ecrire` (un niveau neuf reçoit le
+numéro suivant de son monde ; un retiré garde sa ligne ; un nom qui a déjà servi est
+refusé). Pour un RENOMMAGE : renommer dans `levels.js`, puis
+`node scripts/soley-carte-parcours.mjs --renommer lg01 "Nouveau nom" --ecrire` — l'ancien
+nom entre dans `ANCIENS_NOMS`, une vieille sauvegarde de l'appareil le retrouve. Sans
+`--renommer`, le script voit un retiré et un neuf, et l'élève perd sa réussite. Garde :
+`tests/soley-parcours.test.mjs` — la carte rougit si elle n'est pas à jour, et la liste
+`EN_SERVICE` (écrite à la main) rougit si un identifiant change de niveau. Relu deux fois
+par Codex (gpt-6.3-astra) le 18/12 : 14 puis 9 remarques, traitées (bilan dans la PR #1522).
+Le format tient jusqu'à 150 niveaux pleins sous les plafonds par défaut du serveur ; au-delà,
+déclarer des plafonds pour Solèy (le test du pire cas rougira avant). Plan complet des étapes : audit du
+17/12, partie B.
+
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
 - [ ] Écran de démarrage / splash (image d'accueil du jeu).
