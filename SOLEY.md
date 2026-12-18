@@ -948,6 +948,28 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
   village des pitons est remplacée par deux petites cases.
 
+### Atelier des élèves fiabilisé (18/12/2026, revue Codex des ateliers)
+- La victoire est gardée dès que le moteur la constate : `startCelebration` (engine.js) est
+  enveloppée par l'atelier élève et appelle `garderVictoire` d'abord ; recharger la page ou
+  retoucher « Gagner » pendant l'animation ne la perd plus.
+- Le lien affiché est TOUJOURS celui du niveau affiché : toute retouche (plateau, boîte,
+  solution, avis, prénom, titre) et « Modifier » dans « Mes niveaux » l'effacent avec son
+  QR code et ses messages (`oublierLien`). Une réponse de copie arrivée après coup est
+  ignorée (`genLien`).
+- Les messages du lien (prêt, 31e niveau retiré, stockage refusé, copie impossible) vivent
+  DANS le bloc du lien (`#elliendit`), au-dessus du champ : un seul défilement. Le retrait
+  du plus ancien n'est annoncé que si l'écriture a réussi.
+- Une adresse qui veut être un partage (`#n…`, `#niveau=`) mais illisible montre l'écran
+  « Niveau partagé » avec un conseil adapté ; la version du lien est vérifiée en premier.
+  Le bandeau ne garde jamais l'auteur d'un lien précédent.
+- Chaque niveau reçu a un nom interne propre (empreinte du code) : deux niveaux du même
+  décor ne partagent plus victoires ni défi. Pas de « Défi de maîtrise » sans solution de
+  référence (`parNiveau` > 0), ni « au plus 0 pièce ».
+- Messages ramenés à l'écran (`montrer`), lien hors de la signature (visible même pour un
+  ancien niveau), copie refusée expliquée, compteur « n/30 » et 31e lien annoncé, lignes
+  de « Mes niveaux » repérées par leur code (deux onglets).
+- Lettres des cases : `LETTRES_CASES` (A–Z) ; le jeu et l'atelier élève restent à 6 maisons.
+
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.

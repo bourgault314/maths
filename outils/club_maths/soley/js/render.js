@@ -861,6 +861,10 @@ function caseMonde(monde,lit,bad,ouvre){
   }else return '';
   return `<g class="casemonde cm-${monde}">${s}</g>`;
 }
+/* lettres des cases : A à F dans le jeu (six maisons au plus), mais l'atelier du
+   professeur en accepte davantage ; au-delà de F, la 7e affichait « undefined »
+   (audit Codex 18/12) */
+const LETTRES_CASES='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function targetSVG(t,stat,label='',index='',monde=''){
   const px=t.x*CS,py=t.y*CS;
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
@@ -1052,7 +1056,7 @@ function redraw(){
     s+=beamLblSVG(sg.id,lx,ly,sg.val);
   });
   L.suns.forEach(sun=>{s+=sunSVG(sun);});
-  L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats.find(st=>st.i===i),L.targets.length>1?'ABCDEF'[i]:'',i,L.w);});
+  L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats.find(st=>st.i===i),L.targets.length>1?LETTRES_CASES[i]:'',i,L.w);});
   bd.insertAdjacentHTML('beforeend',s);
 
   /* HUD */
@@ -1065,7 +1069,7 @@ function redraw(){
   const st=document.getElementById('status');
   if(sim.win){st.innerHTML=`<span class="ok">Toutes les cases sont bien servies !</span>`;}
   else{
-    const names='ABCDEF';
+    const names=LETTRES_CASES;
     /* Les cases encore sans rayon tiennent sur UNE ligne (revue Codex 18/12 : quatre
        lignes « Case X n'a pas encore de rayon » mangeaient la place des pièces). */
     const sans=sim.stats.filter(x=>x.st==='none');

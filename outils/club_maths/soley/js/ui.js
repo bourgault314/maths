@@ -1489,7 +1489,9 @@ function openLevel(i){
      que les maisons, les rayons et les cours (14/08) */
   document.getElementById('introline').innerHTML=texteMath(LV[i].sub);
   const dl=document.getElementById('defiline');
-  if(save.done[lvId(i)]){
+  /* pas de défi « au plus 0 pièce » : un brouillon d'atelier n'a pas encore de
+     solution de référence (revue Codex 18/12, G3) */
+  if(save.done[lvId(i)]&&parNiveau(i)>0){
     const par=parNiveau(i);
     dl.textContent=etoiles(i)===1&&LV[i].fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
       `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
