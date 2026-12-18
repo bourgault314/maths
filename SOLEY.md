@@ -339,8 +339,10 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   forêt = kiosque ; volcan = case des Hauts bleu nuit à cheminée (Plaine des Cafres) ;
   soleils = villa blanche à colonnes (rue de Paris) ; marché = boutik sinwa turquoise ;
   tunnels = case du Sud sauvage (tôle crème, toit bleu ciel, volets rouges) ; Mafate =
-  case d'îlet verte au toit rouge, panneau solaire (choix de Gwenael : pas la rose).
-  Même cadre et même plaque crème partout ; pas de « maison de maître » sucrière.
+  case d'îlet verte au toit rouge (choix de Gwenael : pas la rose ; pas de panneau
+  solaire, règle ci-dessus). Même cadre et même plaque crème partout (le kiosque de la
+  forêt garde son mur clair d'origine) ; pas de « maison de maître » sucrière. Case à
+  entrée orientée : pas de porte de façade, seule la palissade dit par où l'on entre.
 - Fruits = vraiment péi et reconnaissables.
 - Inspiration : Refraction (Center for Game Science, UW, 2010). Mécaniques et pédagogie
   librement reprises (non protégées) ; nom, graphismes, code, niveaux = originaux.

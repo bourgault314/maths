@@ -775,7 +775,7 @@ function caseMonde(monde,lit,bad,ouvre){
       (ouvre?porte(12,58,14,35,'#2f9fc0','#1d5f74')+vitre(76,58,10,16,'#1d5f74')+volets(76,58,10,16,'#2f9fc0','#1d5f74'):'')+
       sol('#c9b08a')+plaque(T)+rouge;
   }else if(monde==='canne'){
-    /* case de planteur des Bas : murs jaunes, bandeau vert à losanges, toit à quatre pans
+    /* petite case des champs : murs jaunes, bandeau vert à losanges, toit à quatre pans
        gris foncé, volets verts (photos de cases jaune et vert, Hell-Bourg/Saint-André) */
     const T='#6b5a1e', M=cl('#f3d23c','#ffe36a'), V='#2e9a4a';
     s=`<polygon points="5,37 26,11 74,11 95,37" fill="${cl('#4f5357','#6a6f74')}" stroke="#2c2f33" stroke-width="2.4" stroke-linejoin="round"/>`+
@@ -805,9 +805,10 @@ function caseMonde(monde,lit,bad,ouvre){
     const T='#6e7781', M=cl('#f6f4ee','#ffffff');
     s=`<polygon points="6,34 28,10 72,10 94,34" fill="${cl('#7d8790','#97a1aa')}" stroke="#3f464d" stroke-width="2.4" stroke-linejoin="round"/>`+
       `<line x1="28" y1="10" x2="72" y2="10" stroke="#3f464d" stroke-width="3" stroke-linecap="round"/>`+
-      `<rect x="44" y="18" width="12" height="10" rx="5" fill="${M}" stroke="#3f464d" stroke-width="1.6"/><rect x="47" y="21" width="6" height="6" fill="#5f7480"/>`+
+      `<rect x="44" y="18" width="12" height="10" rx="5" fill="${M}" stroke="#3f464d" stroke-width="1.6"/><rect x="47" y="21" width="6" height="6" fill="#5b7381"/>`+
       `<rect x="4" y="34" width="92" height="7" rx="1.5" fill="${M}" stroke="${T}" stroke-width="2"/>`+
       `<rect x="8" y="41" width="84" height="52" fill="${M}" stroke="${T}" stroke-width="2.4"/>`;
+    s+=`<rect x="8" y="41" width="84" height="5" fill="#000" opacity=".13"/>`;
     for(const x of [10,24,76,90])s+=`<rect x="${x-1.8}" y="41" width="3.6" height="52" fill="#ffffff" stroke="${T}" stroke-width="1.2"/>`;
     s+=(ouvre?vitre(14,58,7,22,'#7f9fb5',1,3)+vitre(79,58,7,22,'#7f9fb5',1,3):'')+
       `<rect x="5" y="87" width="90" height="6" fill="none"/>`;
@@ -822,6 +823,7 @@ function caseMonde(monde,lit,bad,ouvre){
       `<rect x="8" y="30" width="84" height="63" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+
       `<rect x="20" y="33" width="60" height="10" rx="1.5" fill="#fff1c4" stroke="#8a2d22" stroke-width="1.6"/>`+
       `<path d="M27 38 h10 M41 38 h18 M63 38 h10" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>`+
+      `<polygon points="5,44 95,44 92,50 8,50" fill="${cl('#d9d4c8','#eeeae0')}" stroke="#5e5a52" stroke-width="1.4"/><path d="M20 44 l-1 6 M35 44 l-.5 6 M50 44 v6 M65 44 l.5 6 M80 44 l1 6" stroke="#8c877d" stroke-width="1"/>`+
       (ouvre?`<rect x="10" y="49" width="17" height="44" fill="#3b2a1e"/><rect x="73" y="49" width="17" height="44" fill="#3b2a1e"/>`+
         `<rect x="10" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/><rect x="83" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/>`+
         `<rect x="14" y="83" width="12" height="9" fill="#c79a5b" stroke="#6b4a26" stroke-width="1.2"/><circle cx="17" cy="82" r="2.4" fill="#f39c12"/><circle cx="22" cy="81.5" r="2.4" fill="#e74c3c"/><circle cx="19.5" cy="79" r="2.2" fill="#f1c40f"/>`
@@ -841,13 +843,11 @@ function caseMonde(monde,lit,bad,ouvre){
       sol('#2e2a2c')+plaque(T)+rouge;
   }else if(monde==='mafate'){
     /* case d'îlet de Mafate : petite case de tôle verte, toit rouge à deux pans
-       (comme les cases de la carte), panneau solaire sur le toit (pas de route ni de
-       ligne électrique à Mafate) */
+       (comme les cases de la carte). Pas de panneau solaire : règle de SOLEY.md. */
     const T='#1e4a2e', M=cl('#58b06a','#74c985');
     s=`<polygon points="3,40 50,12 97,40" fill="${cl('#d8434f','#e8636d')}" stroke="#7a1e25" stroke-width="2.4" stroke-linejoin="round"/>`+
       `<path d="M50 12 L50 40" stroke="#7a1e25" stroke-opacity=".3" stroke-width="1.3"/>`+
       `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.25)+
-      `<polygon points="20,32.5 38,22 44,25.5 26,36" fill="#24406b" stroke="#16263f" stroke-width="1.2"/><path d="M29 27 L35 30.5 M23.5 30 L41 24" stroke="#7fa6d6" stroke-width=".8"/>`+
       (ouvre?porte(12,58,14,35,'#fff6dc','#7a6a4a')+vitre(75,58,12,15,'#fff6dc'):'')+
       sol('#6b5a45')+plaque(T)+rouge;
   }else return '';
@@ -861,8 +861,10 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const badge=label?`<circle cx="84" cy="17" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="84" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
   const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
-     garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres. */
-  const lib=txt.replace(/ /g,'\u202f'), ouvre=/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44;
+     garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres.
+     Une case à entrée orientée (palissade) n'a pas non plus de porte de façade : la seule
+     entrée qui se lit est le côté ouvert de la palissade (contre-avis du 18/12). */
+  const lib=txt.replace(/ /g,'\u202f'), ouvre=t.porte===undefined&&(/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44);
   let habit;
   if(monde==='foret'){
     const bois=lit?'#a3703f':'#7a5230', toit=lit?'#8a5f39':'#6b4a2c';
@@ -919,7 +921,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
     corps=`<g class="tneed"><text x="50" y="${large?69:70}" font-size="${fs}">${m[1]}</text>`+
       `<line x1="${50-demi}" y1="74.5" x2="${50+demi}" y2="74.5" stroke="#3b2a17" stroke-width="3" stroke-linecap="round"/>`+
       `<text x="50" y="${large?94:95}" font-size="${fs}">${m[2]}</text></g>`;}
-  else{const aff=txt.replace(/ /g,'\u202f'); const fs=Math.round(Math.min(34,64/largeurEm(aff))*10)/10;
+  else{const aff=lib.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); const fs=Math.round(Math.min(34,64/largeurEm(lib))*10)/10;
     corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
     ${anneau}${sable}${porteSVG(t)}${habit}${corps}${badge}

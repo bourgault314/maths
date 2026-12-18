@@ -710,7 +710,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      sur la MÊME plaque claire, au même endroit, et une écriture large efface les ouvertures */
   const cases = vm.runInContext(`(() => WORLDS.map(w => ({ id: w.id,
     f: targetSVG({x:0, y:0, need:[3,4]}, null, '', '', w.id),
-    d: targetSVG({x:0, y:0, need:[1,4], disp:"0,25"}, null, '', '', w.id) })))()`, context);
+    d: targetSVG({x:0, y:0, need:[1,4], disp:"0,25"}, null, '', '', w.id),
+    p: targetSVG({x:0, y:0, need:[3,4], porte:1}, null, 'A', '', w.id) })))()`, context);
   const plaqueCentre = '<rect class="plaque" x="28.5" y="47.5" width="43" height="49"';
   const plaqueLarge = '<rect class="plaque" x="12" y="50" width="76" height="42"';
   for (const c of cases) {
@@ -719,7 +720,12 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     else assert.ok(c.f.includes(`<g class="casemonde cm-${c.id}">`), `le monde ${c.id} a sa propre case`);
     assert.ok(c.f.includes(plaqueCentre) && c.f.includes('y1="74.5"'), `${c.id} : la fraction est sur la plaque claire du centre`);
     assert.ok(c.d.includes(plaqueLarge), `${c.id} : 0,25 a toute la largeur de la plaque`);
+    if (c.id !== 'foret') assert.ok(!c.d.includes('fill="#5f7480"') && !c.p.includes('fill="#5f7480"') && c.p.includes(plaqueLarge),
+      `${c.id} : ni fenêtre ni porte de façade avec 0,25, ni sur une case à entrée orientée`);
+    assert.ok(!c.f.includes('#24406b'), `${c.id} : pas de panneau solaire sur les maisons`);
   }
+  /* le texte libre de l'atelier est échappé (un « & » ne casse plus le dessin) */
+  assert.ok(vm.runInContext(`targetSVG({x:0,y:0,need:[1,2],disp:"a&b"},null,'','','lagon')`, context).includes('a&amp;b'));
   assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
     'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
