@@ -38,7 +38,7 @@ const WORLDS=[
  {id:'foret',ecole:true,label:'La forêt',pal:'5e',blurb:'Additionner des fractions avec la lentille — et chercher, parfois longtemps, comment fabriquer la bonne part.'},
  {id:'volcan',ecole:true,label:'Le volcan',pal:'4e',blurb:'Multiplier avec les loupes, dépasser 1, reconstruire des rayons entiers.'},
  {id:'soleils',ecole:true,label:'Les soleils',pal:'4e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
- {id:'marche',ecole:true,label:'Le marché',pal:'5e-3e',blurb:'0,5 ; 25 % ; 3/4… toutes les écritures d’une même part.'},
+ {id:'marche',ecole:true,label:'Le marché',pal:'5e-3e',blurb:'1/2, 0,5 ou 50 % : une même part peut s’écrire de plusieurs façons.'},
  {id:'tunnels',label:'Les tunnels',pal:'6e-4e',blurb:'Des galeries étroites creusées dans la roche : ici, le chemin et les pièces scellées font le casse-tête.'},
  {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final. Tout ce que tu as appris — et de vrais casse-têtes.'}
 ];
@@ -376,7 +376,7 @@ const LV=[
     rayon meurt ensuite : c'est voulu, la collecte n'exige que la traversée.
     R = 289, Rtout = 970, G = 62, Gtout = 17, prof 3, λ = 6,5 — école qui résiste. */
  {w:'pitons',name:"Le sentier des écritures",
-  sub:"3/6 en haut, 2/8 en bas : derrière leurs déguisements, une moitié et un quart. Chaque passe ne laisse passer que la part à sa taille — et une part écartée peut encore servir…",
+  sub:"3/6 en haut, 2/8 en bas : derrière leurs déguisements, une moitié et un quart. Chaque passe ne laisse passer que les parts pas plus grandes qu'elle — et une part écartée peut encore servir…",
   hint:"Simplifie : 3/6 = 1/2 et 2/8 = 1/4. La passe du bas refuse tout ce qui dépasse un quart.",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:1,need:[1,2],disp:"3/6"},{x:8,y:4,need:[1,4],disp:"2/8"}],
@@ -876,7 +876,7 @@ const LV=[
  {w:'tunnels',name:"Les demi-tunnels",
   /* Lot H : dans un monde qui compte trois niveaux à pièces SCELLÉES, « une lentille
      au carrefour » laissait croire qu'elle était déjà posée ; elle est dans la boîte. */
-  sub:"Deux boyaux étroits, deux passes qui ne laissent passer que des demi-rayons, une lentille à poser au carrefour — et une maison qui veut un rayon entier.",
+  sub:"Deux boyaux étroits, deux passes qui ne laissent passer qu'un demi-rayon au plus, une lentille à poser au carrefour — et une maison qui veut un rayon entier.",
   hint:"Le rayon entier ne passe pas. Coupe-le en deux : chaque moitié traverse sa passe, puis les deux se retrouvent devant la lentille.",
   cols:12,rows:8,suns:[{x:0,y:4,dir:1}],
   targets:[{x:11,y:4,need:[1,1]}],
@@ -1232,7 +1232,7 @@ const COURS={
    {t:"Regarde ce qui est peint : c'est la même longueur de rayon. Le demi de rayon a été coupé en deux : il fait deux quarts de rayon.",mult:{de:"1/2",vers:"2/4",par:2}},
    {t:"On a multiplié le nombre du haut ET le nombre du bas par 2 : la part ne change pas."}
   ],
-  carte:{t:"Si on multiplie le haut et le bas par le même nombre, la part ne change pas : seule son écriture change."}
+  carte:{t:"Si on multiplie le haut et le bas par le même nombre (pas par 0), la part ne change pas : seule son écriture change."}
  },
  ecritures:{
   titre:"Qui se cache sous l'écriture ?",
