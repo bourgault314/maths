@@ -1152,3 +1152,9 @@ test("saisie : une pièce ne se pose qu'une fois, un geste interrompu ne la perd
   assert.match(js.ui, /data-i="\$\{i\}" aria-pressed="\$\{state\.sel===i\}"\$\{usedIdx\.has\(i\)\?' disabled':''\}>/);
   assert.match(js.ui, /document\.addEventListener\('pointercancel',\(\)=>\{[\s\S]{0,200}if\(t&&t\.actif&&t\.depuis\)\{\n    state\.placed\[t\.depuis\.x\+','\+t\.depuis\.y\]=/);
 });
+
+test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit ni à Recommencer ni au changement de niveau (contre-avis Codex)", () => {
+  assert.match(js.render, /const enTirage=typeof tirage!=='undefined'&&tirage&&tirage\.actif;\n  if\(sim\.win&&!celebrating&&!enTirage&&/);
+  assert.match(js.ui, /function openLevel\(i\)\{\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
+  assert.match(js.ui, /getElementById\('resetbtn'\)\.addEventListener\('click',\(\)=>\{\n  if\(tirage\)finTirage\(\);/);
+});

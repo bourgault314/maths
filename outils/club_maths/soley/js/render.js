@@ -1084,7 +1084,10 @@ function redraw(){
     return sim.fruits.size>(save.fruits[k]||0)||
            Object.keys(state.placed).length<(save.pieces[k]??Infinity);
   };
-  if(sim.win&&!celebrating&&(!overlayShown||mieuxQuAvant())){startCelebration(sim);}
+  /* jamais de victoire pendant qu'une pièce est soulevée : le geste n'est pas fini
+     (contre-avis Codex 18/12 ; elle se constate au lâcher ou à l'annulation) */
+  const enTirage=typeof tirage!=='undefined'&&tirage&&tirage.actif;
+  if(sim.win&&!celebrating&&!enTirage&&(!overlayShown||mieuxQuAvant())){startCelebration(sim);}
   return sim;
 }
 

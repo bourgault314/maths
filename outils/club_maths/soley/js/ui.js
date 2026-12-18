@@ -1410,6 +1410,7 @@ function openWorld(wid){
 }
 function openLevel(i){
   clearCeleb();
+  if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
@@ -1587,7 +1588,8 @@ function boardClick(ev){
    se fait par un DRAPEAU consommé par le premier gestionnaire de clic qui le voit —
    pas par une minuterie, qui avalerait un jour un vrai clic. */
 const SEUIL_TIRAGE=10;
-let tirage=null, apresTirage=false;
+/* `var` : lu aussi par render.js (pas de victoire pendant un glisser), sans zone morte */
+var tirage=null; let apresTirage=false;
 function surlignerCase(c){
   const el=document.getElementById('cible');
   if(!el)return;
@@ -1684,6 +1686,7 @@ document.addEventListener('pointercancel',()=>{
 document.getElementById('board').addEventListener('click',boardClick);
 document.getElementById('board').addEventListener('pointerdown',debutTiragePlateau);
 document.getElementById('resetbtn').addEventListener('click',()=>{
+  if(tirage)finTirage();
   clearCeleb();state.placed={};state.sel=null;overlayShown=false;
   document.getElementById('winov').classList.remove('show');redraw();});
 document.getElementById('hintbtn').addEventListener('click',()=>{
