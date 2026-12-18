@@ -1054,6 +1054,13 @@
     carnet: Object.freeze({garder: 300, minutes: 999, calculs: 9999}),
     compteur: 9999,
     causes: 12,
+    // Correctif après la relecture Codex du 18/12/2026 : D14 a 19 erreurs
+    // connues depuis la version 31 (L2 en a 16) ; avec 12 places, une cause
+    // nouvelle (« 3,14 × 10 = 30,14 », la 17) ne se gardait pas, et la
+    // réunion de deux appareils gardait les 12 plus petits numéros. Ces
+    // modules ont autant de places que d'erreurs connues (11 clés de plus au
+    // pire). Un test les compare au noyau.
+    causesPar: Object.freeze({D14: 19, L2: 16}),
     // Les ceintures : une par étage, dans l'ordre. Celle de l'étage en cours
     // se remplit de sa couleur quart par quart (choix de Gwenaël du 22/11) ;
     // `barrettes` : ce que lit encore la page du professeur (3 au plus).
@@ -1667,6 +1674,9 @@
   // (une copie de version 13 abîmée à 241 était lue 0 par la page de
   // version 13 : elle l'est encore, au lieu de devenir « sorte 60, un
   // retour raté »).
+  // Les places des causes d'erreur d'un module (correctif du 18/12/2026).
+  function causesMax(id) { return Math.max(SEUILS.causes, SEUILS.causesPar[id] || 0); }
+
   function normaliserModule(id, brut, aujourdhui = jourLocal(), niveaux = NIVEAUX[id], xMax = X_MAX) {
     const k = niveaux;
     const ligne = moduleVide(id, k);
@@ -1735,7 +1745,7 @@
     }
     if (brut.c && typeof brut.c === "object" && !Array.isArray(brut.c)) {
       Object.keys(brut.c).filter(cause => /^\d{1,2}$/.test(cause)).sort((x, y) => Number(x) - Number(y))
-        .slice(0, SEUILS.causes).forEach(cause => {
+        .slice(0, causesMax(id)).forEach(cause => {
           const compte = entier(brut.c[cause], 1, SEUILS.compteur);
           if (compte) ligne.c[String(Number(cause))] = compte;
         });
@@ -2824,15 +2834,18 @@
   // dont une sorte ratée revient, ni pour son premier retour (3 calculs).
   function autresSortes(ligne, etoile, aujourdhui) {
     const i = etoile.index;
-    if (!tenue(ligne, i) || (ligne.x[i] & (X_SECOND | X_RATE)) || sorteDe(ligne, i) || !(etoile.tour > 1)) return null;
+    // (Relecture Codex du 18/12/2026 : le tour d'une étoile se calcule
+    // parfois — D14-3, ≈ 1 s sur un téléphone. Il n'est lu qu'en dernier, pour
+    // une étoile qui peut encore avoir des sortes à poser.)
+    if (!tenue(ligne, i) || (ligne.x[i] & (X_SECOND | X_RATE)) || sorteDe(ligne, i)) return null;
     const due = Boolean(ligne.e[i]) && ligne.e[i] <= aujourdhui;
     if (due) {
-      if (estPremierRetour(ligne.b[i], false, ligne.w[i])) return null;
+      if (estPremierRetour(ligne.b[i], false, ligne.w[i]) || !(etoile.tour > 1)) return null;
       const depart = ligne.g[i] + 1;
       const reste = resteDuTour(depart, etoile.tour);
       return reste ? {depart, reste, depuis: aujourdhui, due} : null;
     }
-    if (!ligne.w[i] || jourDeW(ligne.w[i]) < indexDuJour(SEUILS.jour.depuis)) return null;
+    if (!ligne.w[i] || jourDeW(ligne.w[i]) < indexDuJour(SEUILS.jour.depuis) || !(etoile.tour > 1)) return null;
     const reste = resteDuTour(ligne.g[i], etoile.tour);
     return reste ? {depart: ligne.g[i], reste, depuis: ajouterJours(JOUR_ZERO, jourDeW(ligne.w[i])), due} : null;
   }
@@ -3607,13 +3620,13 @@
     return {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi};
   }
 
-  function ajouterCauses(ligne, causes) {
+  function ajouterCauses(ligne, causes, id) {
     Object.keys(causes || {}).forEach(cause => {
       if (!/^\d{1,2}$/.test(cause)) return;
       const cle = String(Number(cause));
       const ajout = entier(causes[cause], 0, SEUILS.compteur);
       if (!ajout) return;
-      if (!ligne.c[cle] && Object.keys(ligne.c).length >= SEUILS.causes) return;
+      if (!ligne.c[cle] && Object.keys(ligne.c).length >= causesMax(id)) return;
       ligne.c[cle] = Math.min(SEUILS.compteur, (ligne.c[cle] || 0) + ajout);
     });
   }
@@ -3728,7 +3741,7 @@
     const suivi = suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
       manip: serie.manip !== false, tempsFini: serie.tempsFini === true, cas: serie.cas, toursAvant: serie.toursAvant});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi, vu: Boolean(suivi.vu)};
-    ajouterCauses(ligne, serie.causes);
+    ajouterCauses(ligne, serie.causes, id);
     // (Lot « le jour validé » : une série remise sans un seul calcul fait —
     // J'apprends ouvert puis refermé — ne fait pas un jour de travail.)
     if (reponses.length) noterJour(copie, aujourdhui);
@@ -3848,7 +3861,7 @@
     const n = etoile.niveau;
     const ligne = ligneAChanger(copie, id, aujourdhui);
     const evenements = [];
-    ajouterCauses(ligne, tentative.causes);
+    ajouterCauses(ligne, tentative.causes, id);
     noterJour(copie, aujourdhui);
     if (reussi) {
       // Lot P1 — « une semaine après un « Je tente » réussi » (choix de
@@ -4085,7 +4098,7 @@
       if (sorte) poserSorte(ligne, index, sorte);
       poserW(ligne, index, aujourdhui, RANG.attend);
       if (!rejoue) marquer(id, ligne, index);
-      if (retour.cause) ajouterCauses(ligne, {[retour.cause]: 1});
+      if (retour.cause) ajouterCauses(ligne, {[retour.cause]: 1}, id);
       Object.assign(mouvement, {regle: false, secondAVenir: true, premierLe: aujourdhui, jours: ecartJours(aujourdhui, ligne.e[index])});
       decompterPaquet(copie, prix);
       marquerSeanceOuverte(copie);
@@ -4144,7 +4157,7 @@
       }
     } else {
       // Les deux calculs faux : le retour est raté.
-      if (retour.cause) ajouterCauses(ligne, {[retour.cause]: 1});
+      if (retour.cause) ajouterCauses(ligne, {[retour.cause]: 1}, id);
       if (duTest) compterEnCours(copie, EN_COURS.testsRates, 1, source);
       mouvement.rate = true;
       const rates = (ligne.x[index] & X_RATE) + 1;
@@ -4265,7 +4278,7 @@
       // (Le même jour, un geste plus haut déjà posé — une étoile retrouvée
       // ce matin — reste : `w` ne redescend pas.)
       if (!(jourDeW(ligne.w[index]) === indexDuJour(aujourdhui) && rangDeW(ligne.w[index]) >= RANG.attend)) poserW(ligne, index, aujourdhui, RANG.attend);
-      if (autre.cause) ajouterCauses(ligne, {[autre.cause]: 1});
+      if (autre.cause) ajouterCauses(ligne, {[autre.cause]: 1}, id);
       Object.assign(mouvement, {premierLe: aujourdhui, jours: 0});
     }
     marquer(id, ligne, index);
@@ -5264,7 +5277,7 @@
       ligne.d[i] = dateLaPlusAncienne(a.d[i], b.d[i]);
       ligne.s[i] = dateLaPlusAncienne(a.s[i], b.s[i]);
     }
-    [...new Set([...Object.keys(a.c), ...Object.keys(b.c)])].sort((x, y) => Number(x) - Number(y)).slice(0, SEUILS.causes).forEach(cause => {
+    [...new Set([...Object.keys(a.c), ...Object.keys(b.c)])].sort((x, y) => Number(x) - Number(y)).slice(0, causesMax(id)).forEach(cause => {
       ligne.c[cause] = Math.max(a.c[cause] || 0, b.c[cause] || 0);
     });
     return ligne;
