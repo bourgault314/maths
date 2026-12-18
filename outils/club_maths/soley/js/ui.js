@@ -1336,9 +1336,10 @@ function openWorld(wid){
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
         ${LV[gi].defi?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${li+1}</div>
-        <div class="st">${soleilRang(e)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div>
+        <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
+        <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
-      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button">Revoir le cours</button>`:''}</div>`:''}
+      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${li+1}, ${LV[gi].name}" title="Revoir le cours">Cours</button>`:''}</div>`:''}
     </div>`;
   };
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
@@ -1464,6 +1465,7 @@ function tailleBoite(){
     /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
     const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
     const rows=Math.ceil(n/cols);
+    if(!land&&rows>3)continue;   /* portrait : trois rangées au plus (contre-avis Codex, 18/12) */
     if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
   }
   tb.style.setProperty('--chip',s+'px');
