@@ -335,6 +335,14 @@ function decorMontee(){
     for(const [x,y] of [[30,262],[170,276],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
       s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
     }
+    /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
+       de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
+    s+=`<g transform="translate(${X0-60} 214)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:-37s">
+      <path d="M-11-14h22" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/><path d="M0-14v-2" stroke="#2b2230" stroke-width="1.4"/>
+      <path d="M-15-8h9" stroke="#e8e0d4" stroke-width="1.8" stroke-linecap="round"/><path d="M-16.4-10.4v4" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M-7-8q0-6 8-6q7 0 8 6q0 3-4 3h-9q-3 0-3-3Z" fill="#d8434f" stroke="#2b2230" stroke-width=".9"/><path d="M2-12.6q4 0 5.4 3.6h-5.4Z" fill="#cfe9f5"/>
+      <path d="M-6-3.6h13M-4-5v1.4M5-5v1.4" fill="none" stroke="#2b2230" stroke-width="1"/>
+      <path d="M0-3.6v7" stroke="#2b2230" stroke-width=".8"/><path d="M-3.4 3.4h6.8l-1 4.4h-4.8Z" fill="#8a6a44" stroke="#4a3624" stroke-width=".6"/></g></g>`;
     return [e,s];
   };
   /* ===== LES TUNNELS DE LAVE : sous la terre, des galeries NATURELLES creusées par la lave ===== */
@@ -765,7 +773,12 @@ function decorMontee(){
     for(let x=X0;x<X1;x+=13){frange+=`q6.5 ${n(7+rnd()*6)} 13 ${n(bord(x+13)-bord(x))}`;if(rnd()<.45)retombe+=`M${n(x+rnd()*13)} ${n(bord(x)+2)}q${n(rnd()*3-1.5)} 4 ${n(rnd()*4-2)} ${n(6+rnd()*7)}`;}
     s+=`<path d="${frange}L${X1} 1284L${X0} 1284Z" fill="#215a33"/><path d="${retombe}" fill="none" stroke="#3f8a4a" stroke-width="1.7" stroke-linecap="round"/>`;
     /* --- la cascade : la roche mouillée, deux sauts, la vasque du milieu, l'eau qui file, l'embrun --- */
-    plusDefs+=`<clipPath id="mt-chute"><path d="M43.2 1294H56.8L59.6 1337.6H40.4ZM37.4 1347H62.6L67.6 1395H32.4Z"/></clipPath>`;
+    /* (18/12/2026, relevé de la carte) comme au Trou de Fer : plusieurs FILETS d'eau séparés qui
+       tombent sur la paroi noire, et un bassin vert-bleu au pied (au lieu d'un seul large rideau) */
+    const FILETS=[[35,30,3,5.4],[45,43,5,8.6],[55,57,4.4,7.6],[64,71,2.6,4.6]];
+    const filet=([t,b,w0,w1])=>`M${n(t-w0/2)} 1291Q${n((t+b)/2-w0/2-1.4)} 1350 ${n(b-w1/2)} 1398H${n(b+w1/2)}Q${n((t+b)/2+w0/2-1.4)} 1350 ${n(t+w0/2)} 1291Z`;
+    const EAU=FILETS.map(filet).join('');
+    plusDefs+=`<clipPath id="mt-chute"><path d="${EAU}"/></clipPath>`;
     /* Gwenael (18/12/2026) : « les cascades, à La Réunion, elles tombent sur des parois qui
        sont NOIRES », pas sur du vert. D'après les photos (cascade Niagara à Sainte-Suzanne,
        Grand Galet, Trou de Fer, bassin des Aigrettes) : l'eau a creusé dans le rempart une niche
@@ -790,8 +803,6 @@ function decorMontee(){
         `<path d="${joints}" fill="none" stroke="#0b0b0f" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`+
         /* la roche mouillée luit près de l'eau (des reflets bleutés, larges et doux) */
         `<path d="M27 1292h6l-4 48h-7ZM67 1292h6l5 48h-7ZM23 1346h7l-7 60h-8ZM70 1346h7l9 60h-8Z" fill="#7d9bb0" opacity=".22"/></g>`;
-      /* la corniche du milieu, où l'eau rebondit */
-      s+=`<path d="M27 1340q6-3 12-3.4q11-1.4 22 0q6 .4 12 3.4l-2 5q-4 2-9 1.6h-26q-5 .4-9-1.6Z" fill="#26252c"/><path d="M27 1340q6-3 12-3.4q11-1.4 22 0q6 .4 12 3.4" fill="none" stroke="#55556a" stroke-width="1"/>`;
       /* la verdure qui s'accroche : touffes sur les corniches des bords, mousses en haut */
       let touffes='';
       for(const [x,y,r] of [[-18,1312,5],[-10,1334,4],[-22,1358,5.5],[-14,1384,4.4],[120,1314,5],[110,1336,4],[124,1360,5.4],[115,1386,4.6],[8,1300,3.4],[92,1302,3.6],[2,1350,3],[98,1352,3.2]])
@@ -804,18 +815,17 @@ function decorMontee(){
       s+=`<path d="${deb}" fill="#2a6a3a"/>`;}
     /* un petit arc-en-ciel dans l'embrun : il sort de derrière l'eau et se perd dans la brume */
     A+=`<g fill="none" stroke-width="1.5" opacity=".55"${an('a-lueur',7,2)}>${[['#ff6b6b',52],['#ffb347',50.5],['#fff275',49],['#7bd88f',47.5],['#6ec3f4',46],['#a78bfa',44.5]].map(([c,r])=>`<path d="M${n(50+r*.33)} ${n(1416-r*.944)}A${r} ${r} 0 0 1 ${n(50+r*.94)} ${n(1416-r*.34)}" stroke="${c}"/>`).join('')}</g>`;
-    s+=`<path d="M43 1290H57L60 1340H40Z" fill="#e3f5fc"/><path d="M37 1345H63L69 1406H31Z" fill="#e3f5fc"/>`+
-      `<path d="M43 1290l-3 50h3.6l1.8-50ZM57 1290l3 50h-3.6l-1.8-50ZM37 1345l-6 61h5l4-61ZM63 1345l6 61h-5l-4-61Z" fill="#b3def0"/>`;
+    s+=`<path d="${EAU}" fill="#e3f5fc"/>`+FILETS.map(([t,b,w0,w1])=>`<path d="M${n(t-w0/2)} 1291Q${n((t+b)/2-w0/2-1.4)} 1350 ${n(b-w1/2)} 1398h${n(w1*.3)}Q${n((t+b)/2-w0*.2-1.4)} 1350 ${n(t-w0*.2)} 1291Z" fill="#b3def0"/>`).join('');
     let fils='';
-    for(const [x,a,b,o] of [[44.5,8,12,0],[48,6,9,4],[51.5,12,18,9],[55,5,7,2],[41,8,12,7],[58.5,6,9,1],[38,12,18,3],[62,8,12,11],[34.5,5,7,5],[65.5,6,9,8]])
+    for(const [x,a,b,o] of [[33,8,12,0],[44,6,9,4],[45,12,18,9],[56,8,12,2],[57,6,9,7],[67,5,7,5]])
       fils+=`<path d="M${x} 1226V1412" stroke-dasharray="${a} ${b}" stroke-dashoffset="${o}"/>`;
     A+=`<g clip-path="url(#mt-chute)"><g fill="none" stroke="#86c9e4" stroke-width="1.5" stroke-linecap="round"${an('mt-chute',3,0)}>${fils}</g></g>`;
     s+=
-      `<ellipse cx="50" cy="1291.6" rx="8.6" ry="2.2" fill="#f4fcff"/><ellipse cx="50" cy="1342" rx="15" ry="3.4" fill="#c4ebf7"/><ellipse cx="50" cy="1341" rx="9" ry="2" fill="#f4fcff"/>`+
+      `<ellipse cx="50" cy="1290" rx="18" ry="2.6" fill="#8fd0ea"/>`+FILETS.map(([t,b,w0])=>`<ellipse cx="${t}" cy="1291.4" rx="${n(w0*.8)}" ry="1.2" fill="#f4fcff"/>`).join('')+FILETS.map(([t,b,w0,w1])=>`<ellipse cx="${b}" cy="1398.6" rx="${n(w1*.9+2)}" ry="1.8" fill="#f4fcff"/>`).join('')+
       `<path d="M22 1342q3-5 7-2q-1 4-7 2ZM72 1340q5-3 7 1q-3 3-7-1ZM28 1312q2-4 5-2q-1 3-5 2Z" fill="#4f9c58"/>`;
     s+=`<ellipse cx="50" cy="1404" rx="40" ry="13" fill="url(#mt-vap)"/>`;
     const bouf=L=>L.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"/>`).join('');
-    A+=`<g${an('mt-embrun',5.4,0)}>${bouf([[38,1399,9],[60,1401,10],[50,1394,8]])}</g><g${an('mt-embrun',4.8,1.6)}>${bouf([[45,1341,5],[56,1341,4.4]])}</g>`;
+    A+=`<g${an('mt-embrun',5.4,0)}>${bouf([[38,1401,8],[60,1402,9],[50,1397,7]])}</g><g${an('mt-embrun',4.8,1.6)}>${bouf([[26,1402,5],[74,1402,4.4]])}</g>`;
     /* --- au bord du rempart : tamarins et fanjans semés au hasard, de tailles variées
        (rien devant la cascade ni sous le sentier ; plus petits sous la plaque du monde) --- */
     const q=tirage(4409);let arbres='',bouge=0;
@@ -883,6 +893,9 @@ function decorMontee(){
       `<linearGradient id="mt-cime" gradientUnits="userSpaceOnUse" x1="0" y1="1318" x2="0" y2="1366"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#f6bfa4" stop-opacity=".75"/><stop offset="1" stop-color="#e7a7b0" stop-opacity="0"/></linearGradient>`;
     let A='';                                  /* les animations, dessinées après tout le reste */
     let s=`<rect x="${X0}" y="1356" width="${W}" height="200" fill="url(#mt-brume-p)"/>`;
+    /* le bassin vert-bleu au pied de la cascade de la forêt (relevé de la carte, 18/12) : dessiné
+       ici, PAR-DESSUS la brume du cirque, sinon elle l'effaçait (contre-avis Codex) */
+    s+=`<g opacity=".7"><ellipse cx="50" cy="1401" rx="34" ry="5" fill="#2f8c8a"/><ellipse cx="46" cy="1401.8" rx="20" ry="2.4" fill="#4fb3ac" opacity=".7"/><path d="M24 1399.4h12M38 1399.6h12M52 1399.6h12M66 1399.4h10" stroke="#f4fcff" stroke-width="2.2" stroke-linecap="round"/></g>`;
     {const S=[[X0,1398]];let y=1398;
       for(let x=X0;x<X1;){x+=26+rnd()*44;const g=Math.abs(x-48);
         y=Math.max(1374,Math.min(1408,y+(rnd()-.5)*40));
@@ -951,6 +964,11 @@ function decorMontee(){
        n'a que ses petites cases. Deux cases prennent la place de l'église. */
     s+=caze(282,1505,'#e0a23a')+caze(300,1510,'#d8434f');
     s+=caze(318,1517,'#39a85a')+boule(276,1521,5)+boule(304,1524,4.6);
+    /* clin d'œil (18/12/2026, relevé) : la route de Cilaos, celle « aux 400 virages », qui monte
+       au village en lacets serrés, et le petit car jaune qui la grimpe */
+    {const lac='M232 1526.6L207 1529L227 1531.8L203 1534.8L222 1537.6L199 1540.8';
+      s+=`<path d="${lac}" fill="none" stroke="#6a5a48" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${lac}" fill="none" stroke="#d9cfb8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`+
+        `<g transform="translate(216 1530.6) rotate(-8) scale(1.3)"><rect x="-3.6" y="-3" width="7.2" height="3.4" rx=".8" fill="#ffd23a" stroke="#3a1d12" stroke-width=".6"/><path d="M-2.6-2.2h2M.6-2.2h2" stroke="#9fd3ea" stroke-width="1"/></g>`;}
     /* le premier plan : une dernière colline et ses bosquets */
     let bos='';
     for(let x=X0+30;x<X1;x+=34+rnd()*80){if(x>96&&x<236)continue;bos+=`<use href="#mt-bosquet" transform="translate(${n(x)} ${n(yc(x,1548,9,43)+2)}) scale(${n((rnd()<.5?-1:1)*(.8+rnd()*.5))} ${n(.8+rnd()*.5)})"/>`;}
