@@ -954,8 +954,9 @@ function decorMontee(){
       toit('mt-toit-f','#5b9a38','#9acb52','#366f2d','<g fill="#e6d6f0"><ellipse cx="6.4" cy="3" rx="1.3" ry="1.9"/><ellipse cx="17.4" cy="7.4" rx="1.3" ry="1.9"/><ellipse cx="12.3" cy="1.4" rx="1" ry="1.4"/></g>')+
       `<pattern id="mt-jeune" patternUnits="userSpaceOnUse" width="18" height="10"><rect width="18" height="10" fill="#8fc64d"/><path d="M0 9.3h18" stroke="${TERRE}" stroke-width="1.5" opacity=".55"/>
         <path d="M4 8.4l-2.8-4M4 8.4l.3-5.4M4 8.4l3.2-4M13 8.4l-2.8-4M13 8.4l.3-5.4M13 8.4l3.2-4" fill="none" stroke="#4f9434" stroke-width="1.5" stroke-linecap="round"/><path d="M4 8.4l-1.2-4.6M13 8.4l1.6-4.8" fill="none" stroke="#c9ea78" stroke-width="1.1" stroke-linecap="round"/></pattern>
-      <pattern id="mt-chaume" patternUnits="userSpaceOnUse" width="30" height="12"><rect width="30" height="12" fill="#cdb46c"/><path d="M0 6.4h30" stroke="#ead99c" stroke-width="2.4" opacity=".9"/>
-        <path d="M3 3.4v-2.6M9 11v-2.6M16 4v-2.6M22 11.4v-2.6M27 3v-2.6M13 10.6v-2.2" stroke="#8c7236" stroke-width="1" stroke-linecap="round"/></pattern>
+      <pattern id="mt-chaume" patternUnits="userSpaceOnUse" width="30" height="12"><rect width="30" height="12" fill="#b9a26a"/>
+        <path d="M1 3.6l5-1.4M9 1.6l4.6 1.8M17 3l5.4-1M24 1.4l4.4 1.6M3 9.4l4.6 1.2M12 8.4l5-1.4M20 10l4.8-1.6M26 7.6l3.6 1.6" stroke="#dcc792" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M5 6.4l-1.8-2.2M5 6.4l.4-2.8M5 6.4l2-2.2" fill="none" stroke="#5f9a38" stroke-width="1.1" stroke-linecap="round"/><path d="M12.5 6.6h1.6M20 6.6h1.6M27.5 6.6h1.6" stroke="#6a4c2a" stroke-width="1.6" stroke-linecap="round"/></pattern>
       <pattern id="mt-herbe" patternUnits="userSpaceOnUse" width="20" height="12"><rect width="20" height="12" fill="#86ad4e"/>
         <path d="M4 10l-1.6-4M4 10l1-4.6M14 5l-1.6-4M14 5l1.2-4.2M9.6 8l-1.2-3M17 11.4l1-3.6" fill="none" stroke="#5f8f3a" stroke-width="1.2" stroke-linecap="round"/><path d="M9 11.4l.9-3.6M18.4 7l-1-3.4M1.4 4.6l.8-3" fill="none" stroke="#b3d670" stroke-width="1.1" stroke-linecap="round"/></pattern>`;
     /* un jeu de motifs par rangée : même dessin, réduit, calé sur le pied du mur */
@@ -1058,6 +1059,11 @@ function decorMontee(){
       /* la brume des lointains : un voile de plus sur tout ce qui est derrière */
       if(voile[r])s+=`<rect x="${X0}" y="${HAUT-8}" width="${W}" height="${yb+3-HAUT+8}" fill="${BRUME}" opacity="${voile[r]}"/>`;
     });
+    /* clin d'œil (18/12/2026, relevé de la carte) : un endormi (le caméléon de La Réunion)
+       agrippé à une canne de la rangée de devant, la queue enroulée. Tout petit, à chercher. */
+    s+=`<g transform="translate(58 1738) rotate(-14)"><path d="M-5 1.4q-4 .4-4.4 3.4q-.2 2.6 2.2 2.4q1.8-.2 1.2-1.8" fill="none" stroke="#3f9a3a" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M-5.6 0q1-3.6 5.6-3.6q4.4 0 6.2 2.4l-1.4 1.6q-3.4 1.4-10.4.6Z" fill="#5cbf42"/><path d="M-3-2.6l1 2M0-3.4l1 2.4M3-3l.8 2.2" stroke="#e6c23a" stroke-width=".7"/>
+      <circle cx="3.8" cy="-1.4" r="1" fill="#f4f0c8"/><circle cx="4" cy="-1.4" r=".45" fill="#222"/><path d="M-3 .6l-1 2.4M2 .8l1 2.2" stroke="#3f9a3a" stroke-width="1.1" stroke-linecap="round"/></g>`;
     return s;
   };
   /* ===== LE LAGON (en bas) : l'arrière-plage et ses filaos, le sable, le lagon, le récif, l'océan ===== */
@@ -1089,6 +1095,15 @@ function decorMontee(){
     frise('mt-bois2',53,9,'#5f8f5c','#4d7d4f','#8db979','#94826c');
     /* --- l'arrière-plage : le chemin côtier, la pelouse, le bois de filaos --- */
     let s=`<rect x="${X0}" y="1762" width="${W}" height="12" fill="#b98a5c"/><rect x="${X0}" y="1769" width="${W}" height="36" fill="url(#mt-herbe)"/>`;
+    /* clin d'œil (18/12/2026, relevé) : le « cachalot », le camion de la coupe, passe de temps
+       en temps sur le chemin, la cage pleine de cannes */
+    s+=`<g transform="translate(${X0-60} 1767)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:-37s">
+      <path d="M-17-4v-13q1-4 5-4.4q9-1.2 18 0q5 .6 6 4.4v13Z" fill="#9c7a40"/><path d="M-16-18.6q14-1.6 27 0M-17-15h29M-17-11h29M-17-7h29" fill="none" stroke="#c9a85e" stroke-width="1.3"/><path d="M-12-21.2l-2-2.4M-4-21.8l.4-2.8M5-21.4l2.4-2.2" stroke="#5f9a38" stroke-width="1.3" stroke-linecap="round"/>
+      <g fill="#dcc690"><circle cx="-17" cy="-19" r="1.2"/><circle cx="-17" cy="-15" r="1.3"/><circle cx="-17" cy="-11" r="1.3"/><circle cx="-17" cy="-7" r="1.3"/><circle cx="-16.4" cy="-13" r="1.1"/><circle cx="-16.4" cy="-9" r="1.1"/><circle cx="-16.4" cy="-17" r="1.1"/></g>
+      <path d="M-17-17.6h29M-17-3.6h29M-14-17.6v14M-6-17.6v14M2-17.6v14M10-17.6v14" fill="none" stroke="#3b3f44" stroke-width="1.2"/>
+      <path d="M13-12h6l3.6 4.4v4.2h-9.6Z" fill="#d8434f" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M15-10.6h3.6l2.2 2.8h-5.8Z" fill="#cfe9f5"/>
+      <path d="M-18-4h41v2.4h-41Z" fill="#33302d"/>
+      <g fill="#222"><circle cx="-11" cy="-1" r="2.8"/><circle cx="-4.6" cy="-1" r="2.8"/><circle cx="17" cy="-1" r="2.8"/></g><g fill="#9a9a9a"><circle cx="-11" cy="-1" r="1"/><circle cx="-4.6" cy="-1" r="1"/><circle cx="17" cy="-1" r="1"/></g></g></g>`;
     s+=`<g transform="translate(0 1761)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois1)"/></g><g transform="translate(26 1766)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois2)"/></g>`;
     /* --- le sable --- */
     s+=bande(rnd,1802,5,96,false,2080,'#f1dfa8');
@@ -1111,9 +1126,14 @@ function decorMontee(){
     let fonds='';
     for(let k=0;k<26;k++){const x=X0+rnd()*W,y=1880+rnd()*96;fonds+=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(18+rnd()*30).toFixed(0)}" ry="${(4+rnd()*6).toFixed(0)}"/>`;}
     s+=`<g fill="#1f8fa8" opacity=".22">${fonds}</g>`;
-    for(const [x,y,r,c] of [[40,1934,9,'#ff8a7a'],[320,1920,7,'#e86b8a'],[250,1956,11,'#ff8a7a'],[180,1904,6,'#f6a07a'],[-120,1930,10,'#e86b8a'],[520,1940,9,'#ff8a7a'],[-330,1910,8,'#f6a07a'],[700,1920,10,'#e86b8a'],
-      [-520,1946,10,'#ff8a7a'],[-700,1918,8,'#e86b8a'],[900,1950,10,'#f6a07a'],[1080,1924,9,'#ff8a7a'],[388,1968,8,'#f6a07a'],[-40,1972,7,'#e86b8a']])
-      s+=`<ellipse cx="${x}" cy="${y}" rx="${r*1.4}" ry="${r*.8}" fill="${c}" opacity=".9" stroke="#c4506a" stroke-width="1.5"/><circle cx="${x-r*.4}" cy="${y-r*.2}" r="${r*.3}" fill="#ffd0c4"/>`;
+    /* (18/12/2026, relevé) des patates de corail plus vraies : un fond sombre et des coraux
+       branchus beige-rose, comme dans le lagon de l'Hermitage, au lieu de ronds roses */
+    plusDefs+=`<g id="mt-corail"><ellipse cx="0" cy="1" rx="14" ry="6.4" fill="#1d7f93" opacity=".35"/><ellipse cx="0" cy=".6" rx="11" ry="4.6" fill="#c9a27e" opacity=".55"/>
+      <path d="M-8 2q-1-4-5-6M-8 2q1-5-1-8M-2 3q-2-5 0-9M-2 3q2-4 6-6M4 2q1-5 4-7M4 2q3-2 8-2M6-2.6q0-2.6 2-3.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M-13-4.2h.1M-9-6.2h.1M-2-6.2h.1M4-3.6h.1M8-5.4h.1M12 0h.1" stroke="#fff1e6" stroke-width="2.4" stroke-linecap="round"/></g>`;
+    for(const [x,y,r,c] of [[40,1934,9,'#e8a08c'],[320,1920,7,'#d98c94'],[250,1956,11,'#e8a08c'],[180,1904,6,'#ecc29a'],[-120,1930,10,'#d98c94'],[520,1940,9,'#e8a08c'],[-330,1910,8,'#ecc29a'],[700,1920,10,'#d98c94'],
+      [-520,1946,10,'#e8a08c'],[-700,1918,8,'#d98c94'],[900,1950,10,'#ecc29a'],[1080,1924,9,'#e8a08c'],[388,1968,8,'#ecc29a'],[-40,1972,7,'#d98c94']])
+      s+=`<g transform="translate(${x} ${y}) scale(${n(r/9)})" color="${c}"><use href="#mt-corail"/></g>`;
     {const R=['','',''];
       [[352,1890],[60,1962],[300,1940],[-180,1900],[-400,1950],[560,1896],[800,1960],[-640,1890],[1000,1902]].forEach(([x,y],i)=>{R[i%3]+=`M${x} ${y}q4-2.6 8 0M${x+12} ${y+5}q3-2 6 0`;});
       s+=R.map((d,i)=>`<path d="${d}" fill="none" stroke="#f4ffff" stroke-width="1.6" stroke-linecap="round"${an('mt-scintille',[3.2,3.9,4.6][i],[0,1.3,2.6][i])}/>`).join('');}
