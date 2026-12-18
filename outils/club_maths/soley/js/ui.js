@@ -65,11 +65,17 @@ const ICONES_MONDES={
         <path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/>
         <path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/>
         <path d="M23 24 Q34 21 41 28"/></g>`,
-  volcan:`<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/>
-    <polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/>
-    <polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/>
-    <path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/>
-    <path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>`,
+  /* (18/12/2026, Gwenael) l'icône aussi coule depuis le FLANC : un bouclier large, le cratère
+     calme qui fume au sommet, un petit cône sur le flanc droit (Gwenael : « ça peut former des petits cratères »), sa fontaine et sa coulée */
+  volcan:`<path d="M21 17 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/>
+    <path d="M1 41 C9 35 15 28 18.6 23.6 Q23 22 27.4 23.6 C31 28 37 35 45 41Z" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M1 41 C9 35 15 28 18.6 23.6 Q21 22.6 23 22.6 C22 30 20.6 36 20.6 41Z" fill="#5e4246"/>
+    <ellipse cx="23" cy="23.4" rx="4.2" ry="1.2" fill="#2a1a1c"/>
+    <ellipse cx="34" cy="31" rx="7" ry="3.4" fill="#ff7a2a" opacity=".35"/>
+    <path d="M32.2 29.4 Q32.8 23.6 34 21.4 Q35.4 23.6 35.8 29.4Z" fill="#ffc04d"/>
+    <path d="M34 33 C36.4 36 34.2 38.6 36 41" fill="none" stroke="#ff6a1f" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M28.6 34 L32 29.2 H36 L39.4 34Z" fill="#7a3a2c" stroke="#2a1a1c" stroke-width="1.4" stroke-linejoin="round"/>
+    <ellipse cx="34" cy="29.2" rx="2.1" ry=".8" fill="#ff7a2a"/>`,
   soleils:`<g stroke="#ff9d3c" stroke-width="2.6" stroke-linecap="round"><line x1="17" y1="2" x2="17" y2="6"/><line x1="3" y1="17" x2="7" y2="17"/><line x1="6.5" y1="6.5" x2="9.3" y2="9.3"/><line x1="27.5" y1="6.5" x2="24.7" y2="9.3"/><line x1="6.5" y1="27.5" x2="9.3" y2="24.7"/></g>
     <circle cx="17" cy="17" r="9" fill="#ffc94d" stroke="#c9771f" stroke-width="1.8"/>
     <circle cx="32" cy="31" r="7" fill="#fff3c4" stroke="#ff9d3c" stroke-width="2.2"/>
@@ -394,20 +400,14 @@ function decorMontee(){
     const gG=galerie([[-800,476,20,9],[-700,446,22,9],[-620,398,22,10],[-556,384,24,11],[-490,404,22,10],[-400,452,22,9],[-310,466,24,10],[-228,444,17,8],[-176,450,8,6]]);
     const gD=galerie([[452,516,9,6],[520,496,19,9],[620,466,23,10],[700,408,22,10],[768,388,24,11],[836,410,22,10],[930,458,23,9],[1030,474,25,10],[1120,456,22,9],[1200,462,20,9]]);
     s+=gG.dessin+gD.dessin+puits(gG,-556,13)+puits(gD,768,14)+speleo(-330,474)+speleo(960,470,-1)+speleo(-716,456,-1);
-    /* --- la galerie encore active, plus profond : la lave y coule (elle a creusé toutes les autres) --- */
+    /* --- la galerie du fond, plus profond : la lave y a coulé, puis s'est figée (Gwenael, 18/12 :
+       une lave qui coule laissait croire que les tunnels qu'on visite sont chauds ; ils sont froids) --- */
     const gA=galerie([[-560,578,11,6],[-470,540,12,6],[-380,516,13,6],[-280,508,13,6],[-180,516,12,6],[-90,500,14,7],[-10,507,13,6],[52,499,11,6],[84,502,6,4]],3);
     const lave=gA.C.map((p,i)=>{const b=gA.bas[i];return [p[0]+(b[0]-p[0])*.62,p[1]+(b[1]-p[1])*.62,Math.min(2.6,(gA.C.length-1-i)*.9)];});
-    s+=gA.dessin+`<path d="${ruban(lave,2.2)}" fill="#ff6a1f" opacity=".26"/><path d="${ruban(lave)}" fill="#ff8a2a"/><path d="${ruban(lave,.4)}" fill="#ffd36a"/>`;
-    /* des paquets clairs filent avec la lave : deux groupes à contretemps (un seul déplacement
-       moyen par groupe, la galerie est presque droite) */
-    {const G=['',''];let dx=0,dy=0,m=0;
-      for(let i=3,k=0;i+4<lave.length;i+=2,k++){const a=lave[i],b=lave[i+2];dx+=b[0]-a[0];dy+=b[1]-a[1];m++;
-        G[k%2]+=`<circle cx="${n(a[0])}" cy="${n(a[1])}" r="1.5" fill="#fff6c8"/>`;}
-      dx/=m;dy/=m;
-      A+=G.map((g,i)=>`<g${an('mt-coule',3.6,i*1.8,`;--dx:${n(dx)}px;--dy:${n(dy)}px`)}>${g}</g>`).join('');}
-    /* --- des galeries vues par le bout : un trou arrondi, irrégulier, une lueur tout au fond --- */
+    s+=gA.dessin+`<path d="${ruban(lave,1.4)}" fill="#3e3640"/><path d="${ruban(lave,.4)}" fill="#5c5262"/>`;
+    /* --- des galeries vues par le bout : un trou arrondi, irrégulier, un peu de jour tout au fond (pas de lueur rouge : les tunnels sont froids) --- */
     const bout=(x,y,rx,ry,lueur)=>`<path d="M${x-rx} ${n(y+ry*.55)}Q${n(x-rx*1.12)} ${n(y-ry*.8)} ${n(x-rx*.2)} ${y-ry}Q${n(x+rx*.9)} ${n(y-ry*1.05)} ${x+rx} ${n(y+ry*.4)}Q${n(x+rx*.3)} ${n(y+ry*1.1)} ${n(x-rx*.4)} ${n(y+ry*.95)}Q${n(x-rx*.9)} ${n(y+ry*.9)} ${x-rx} ${n(y+ry*.55)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="4" stroke-linejoin="round"/>`+
-      ((lueur?A+=`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="url(#mt-rougeoie)"${an('a-lueur',lueur,rnd()*3,'',aile(x-rx,x+rx))}/>`:''),'')+
+      ((lueur?A+=`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="#7f97b0" opacity=".3"${an('a-lueur',lueur,rnd()*3,'',aile(x-rx,x+rx))}/>`:''),'')+
       `<path d="M${n(x-rx*.42)} ${n(y-ry*.84)}l1.4 ${n(ry*.4)}l1.4${n(-ry*.4)}ZM${n(x+rx*.3)} ${n(y-ry*.86)}l1.5 ${n(ry*.56)}l1.5${n(-ry*.56)}Z" fill="#5c4a5a"/>`;
     s+=bout(352,486,25,19,4.6)+bout(40,440,17,13,0)+bout(-640,530,22,16,5.2)+bout(600,536,20,15,5.8)+bout(1060,528,24,17,0)+bout(-240,498,14,10,0);
     /* --- la grande galerie : le sentier passe dedans, puis remonte au jour par un puits --- */
