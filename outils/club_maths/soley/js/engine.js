@@ -125,6 +125,17 @@ function eqHTML(line){
   });
   return h;
 }
+/* L'égalité « on multiplie en haut ET en bas » (Gwenael, 18/12/2026 : « on pourrait
+   mettre le ×2, ×2, les multiplications ») : 1/2 = 2/4 avec une flèche ×2 qui va du
+   numérateur au numérateur, et une autre du dénominateur au dénominateur.
+   m = {de:'1/2', vers:'2/4', par:2}. */
+function multHTML(m){
+  const fl=(bas)=>`<svg class="cmultfl" viewBox="0 0 120 34" aria-hidden="true">`+
+    `<path d="${bas?'M18 1Q60 27 102 1M102 1l-9 1M102 1l-2.5 8.5':'M18 29Q60 3 102 29M102 29l-9-1M102 29l-2.5-8.5'}"/>`+
+    `<text x="60" y="${bas?32:11}">×${m.par}</text></svg>`;
+  return `<div class="cmult cligne" role="img" aria-label="${m.de} = ${m.vers} : on multiplie le numérateur et le dénominateur par ${m.par}">`+
+    `${fl(false)}<div class="heq cmulteq">${fracHTML(m.de)}<span class="op">=</span>${fracHTML(m.vers)}</div>${fl(true)}</div>`;
+}
 /* Règle R5 (14/08) : les fractions citées dans une phrase s'écrivent empilées,
    en petit, dans le texte — jamais en slash dans un cours. */
 /* Typographie française : espace fine insécable autour des guillemets et avant
@@ -475,7 +486,8 @@ function construireCours(id){
   const somme=!!c.scene.somme, murs=!!c.scene.murs, plateau=!!c.scene.plateau, parts=!!c.scene.parts;
   /* déroulé d'une étape : l'explication courte, puis l'écriture étagée (règle R5) */
   const etapeHTML=(e)=>(e.t?`<p class="cligne">${texteMath(e.t)}</p>`:'')+
-    (e.eq?`<div class="heq ceq cligne">${eqHTML(e.eq)}</div>`:'');
+    (e.eq?`<div class="heq ceq cligne">${eqHTML(e.eq)}</div>`:'')+
+    (e.mult?multHTML(e.mult):'');
   const svgHTML=(sc,alt)=>`<div class="cscene"><svg class="hsvg" viewBox="0 0 340 ${sc.h}" role="img" aria-label="${alt}">${sc.svg}</svg></div>`;
   let h='';
   if(murs){
