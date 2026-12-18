@@ -1023,7 +1023,12 @@
     // seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la seconde
     // s'ouvre, `paliers` passe à 10 — tout le monde la voit.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
-      durees: Object.freeze({tente: 60, apprends: 240, encore: 150}), paliers: 10, etagesMax: 11}),
+      // (Lot « la séance ne s'arrête plus trop tôt », 18/12/2026, vérification
+      // de nuit après le lot « Continuer reste là » : J'apprends commence s'il
+      // reste 2 minutes — il s'arrête de lui-même entre deux cas quand le
+      // temps est passé, et reprend le lendemain. Avant : 4 minutes ; un élève
+      // rapide finissait 2 séances sur 3 avant 9 min 30.)
+      durees: Object.freeze({tente: 60, apprends: 120, encore: 150}), paliers: 10, etagesMax: 11}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
