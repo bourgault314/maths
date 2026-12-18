@@ -323,6 +323,10 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
+- **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
+  du niveau ; « Cours » en étiquette sur le bord haut de la carte (au lieu du gros bouton
+  « Revoir le cours » sous chaque case). Le lagon tient sur un écran de téléphone ; en
+  plein écran, la liste reste défilable.
 - **La case cible = la maison rose « Villa Soledad » (18/12/2026, choix de Gwenael).**
   L'ancienne case (toit en pointe sur un mur étroit) « faisait phallique ». Gwenael a
   choisi la maison rose bien connue du centre de Cilaos (photo envoyée par lui) : façade
