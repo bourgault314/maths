@@ -1912,4 +1912,10 @@ porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils co
   d'après les photos : barnums et parasols multicolores, sacs en vacoa, cocotiers, plage de
   galets noirs et la mer ; dessinés une fois et reposés par `<use>` (le décor ne gagne que
   ~15 Ko). Captures dans `soley-audit/retouches/carte-decors/`.
+- **18/12/2026 — passe de finesse de la carte, lot 1** (relevé monde par monde avec
+  Gwenael : rien de trompeur sur La Réunion). Volcan : bouclier large, cratère Dolomieu calme
+  au sommet, l'éruption s'ouvre sur le FLANC (fissure, « rideau de feu », gaz blanc), comme à la
+  Fournaise. Mafate : remparts en hautes murailles à crête plate (fini les pointes « Alpes »).
+  Pitons : La Chapelle (gorge du Bras Rouge) au-dessus de la rivière ; les filets d'eau clairs
+  et verticaux de la paroi, qui faisaient « pluie » devant les pitons, ne sont plus dessinés.
 - (à compléter à chaque session)

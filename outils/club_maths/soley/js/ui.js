@@ -288,9 +288,25 @@ function decorMontee(){
       const x=X0+rnd()*W,y=8+rnd()*120,r=(.8+rnd()*1.4).toFixed(1), o=(.35+rnd()*.5).toFixed(2), c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff6dc"`;
       if(k%12===0&&x>0&&x<400)TW[k%3]+=c+'/>';else e+=c+` opacity="${o}"/>`;
     }
-    let s=bande(rnd,170,110,46,true,420,'#363d68');                      /* remparts lointains */
-    s+=bande(rnd,205,70,34,true,420,'#2f4b5c');
-    s+=`<g${an('mt-derive',38,9)}><ellipse cx="120" cy="190" rx="150" ry="16" fill="#fff" opacity=".16"/><ellipse cx="330" cy="200" rx="90" ry="10" fill="#fff" opacity=".12"/></g>`;
+    /* Les remparts (refaits le 18/12/2026, relevé de la carte : les pointes en triangle
+       faisaient « les Alpes »). D'après les photos prises du Maïdo : de hautes MURAILLES presque
+       verticales, à la crête longue et presque plate, CONTINUE (Gwenael : « on ne voit pas derrière les
+       remparts »), rayées de ravines ;
+       au pied, dans le cirque, des arêtes plus aiguës (les crêtes intérieures). */
+    const q=tirage(3109);
+    let crete=`M${X0} 150`,ravs='';
+    for(let x=X0;x<X1;){
+      const l=110+q()*170,y0=118+q()*26,y1=y0+(q()-.5)*16;
+      crete+=`L${n(x+6)} ${n(y0)}L${n(x+l-14)} ${n(y1)}L${n(x+l-5)} ${n(y1+2+q()*4)}`;
+      for(let r=x+10;r<x+l-14;r+=9+q()*16)ravs+=`M${n(r)} ${n(y0+(y1-y0)*(r-x)/l+3)}q${n(q()*4-2)} ${n(30+q()*30)} ${n(q()*6-3)} ${n(70+q()*70)}`;
+      x+=l;}
+    let s=`<path d="${crete}L${X1} 150L${X1} 420L${X0} 420Z" fill="#3a4470"/>`+
+      `<path d="${ravs}" fill="none" stroke="#262c50" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`+
+      `<path d="${crete}" fill="none" stroke="#7d86b8" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/>`;
+    /* le pied des remparts : des pentes boisées arrondies, OPAQUES (Gwenael : « on voit derrière
+       tes remparts, ils sont transparents » : les pointes bleutées et le voile de brume posés
+       devant la muraille faisaient croire qu'on voyait à travers) */
+    s+=bande(rnd,232,14,70,false,420,'#2c5646');
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
@@ -490,31 +506,47 @@ function decorMontee(){
       `<path d="M${X0} 1100L${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 986L-260 1000L-190 1026L-140 1100Z" fill="#59424e"/><path d="M${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 986" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M-760 986v40M-690 982v46M-600 988v40M-530 980v48M-450 984v44M-380 982v46M-310 996v36" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       moutons(1014,104,'#eec4c0',13);
-    /* --- le cratère (vu d'un peu haut) : la paroi du fond, le lac de lave, sa lueur --- */
-    s+=`<ellipse cx="300" cy="947" rx="32" ry="7.5" fill="#2a171b"/><ellipse cx="300" cy="948.4" rx="24" ry="4.8" fill="url(#mt-magma)"/>`+
-      `<ellipse cx="300" cy="936" rx="50" ry="26" fill="url(#mt-rougeoie)" opacity=".85"/>`;
-    /* le panache : des volutes sombres qui montent et partent avec le vent */
+    /* --- Le sommet (refait le 18/12/2026, relevé de la carte) : la Fournaise n'est pas un cône
+       pointu qui crache par le haut. C'est un BOUCLIER large et bombé ; au sommet, le grand
+       cratère Dolomieu, sombre, qui fume à peine. Les éruptions s'ouvrent presque toujours sur
+       le FLANC : une fissure, une rangée de petites fontaines et leurs cônes de projections,
+       un panache de gaz blanc, et la coulée qui descend (d'après les photos de l'OVPF). --- */
+    plusDefs+=`<radialGradient id="mt-gaz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f4eef0" stop-opacity=".85"/><stop offset=".6" stop-color="#e4d8de" stop-opacity=".55"/><stop offset="1" stop-color="#e4d8de" stop-opacity="0"/></radialGradient>`;
     let A='';                                  /* les animations, dessinées après tout le reste */
-    for(const [x,y,r,dur,ret] of [[300,930,15,7.2,0],[306,928,12,7.2,2.4],[296,932,13,7.2,4.8]])
-      A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-volute)"${an('mt-fumee',dur,ret)}/>`;
-    /* la fontaine de lave : le jet (son pied reste caché derrière la lèvre du cratère) */
-    A+=`<g${an('mt-jaillit',3,0)}><path d="M293 950Q297 924 299.4 906Q303 925 306 950Z" fill="url(#mt-magma)"/><path d="M297.4 950Q299 932 299.8 920Q301.2 934 302.4 950Z" fill="#fff6c8"/></g>`;
-    /* --- le cône : un bouclier aux pentes creuses, flanc gauche éclairé, flanc droit à l'ombre --- */
-    s+=`<path d="M-330 1200Q90 1062 268 947A32 7.5 0 0 0 332 947Q520 1066 930 1200Z" fill="url(#mt-cone)"/>`+
-      `<path d="M-330 1200Q90 1062 268 947A32 7.5 0 0 0 286 953.7C262 1010 214 1100 130 1200Z" fill="#7a5150" opacity=".5"/>`+
-      `<path d="M332 947Q520 1066 930 1200H600C500 1110 392 1010 322 952.4A32 7.5 0 0 0 332 947Z" fill="#241820" opacity=".5"/>`;
-    /* les vieilles coulées (des langues plus sombres ou plus claires) et les ravines du cône */
-    s+=`<path d="M276 955C250 1000 196 1080 150 1150L186 1150C222 1080 262 1004 284 956Z" fill="#3a272e" opacity=".45"/><path d="M296 956C290 1010 268 1080 250 1150L292 1150C298 1080 304 1010 306 956Z" fill="#2e1f26" opacity=".5"/><path d="M326 952C380 1010 450 1080 520 1150L470 1150C420 1080 366 1012 318 955Z" fill="#5a4048" opacity=".4"/><path d="M270 952C210 1000 110 1080 20 1150L70 1150C140 1086 220 1010 276 955Z" fill="#8a5c58" opacity=".28"/>`;
+    /* --- le bouclier : flanc gauche éclairé, flanc droit à l'ombre --- */
+    s+=`<path d="M-360 1200C-60 1120 170 1010 254 978A46 8 0 0 0 346 978C430 1010 660 1120 960 1200Z" fill="url(#mt-cone)"/>`+
+      `<path d="M-360 1200C-60 1120 170 1010 254 978A46 8 0 0 0 272 984.4C250 1030 200 1110 130 1200Z" fill="#7a5150" opacity=".5"/>`+
+      `<path d="M346 978C430 1010 660 1120 960 1200H600C500 1110 400 1030 330 985.6A46 8 0 0 0 346 978Z" fill="#241820" opacity=".5"/>`;
+    /* les vieilles coulées (des langues plus sombres ou plus claires) et les ravines du flanc */
+    s+=`<g transform="translate(0 32)"><path d="M276 955C250 1000 196 1080 150 1150L186 1150C222 1080 262 1004 284 956Z" fill="#3a272e" opacity=".45"/><path d="M296 956C290 1010 268 1080 250 1150L292 1150C298 1080 304 1010 306 956Z" fill="#2e1f26" opacity=".5"/><path d="M270 952C210 1000 110 1080 20 1150L70 1150C140 1086 220 1010 276 955Z" fill="#8a5c58" opacity=".28"/></g>`;
     let rav=['',''];
-    for(let k=0;k<18;k++){const x0=270+k*3.5+rnd()*2, y0=947+7.5*Math.sqrt(Math.max(0,1-((x0-300)/32)**2))+2, x1=300+(x0-300)*(7+rnd()*5)+rnd()*30-15;
+    for(let k=0;k<20;k++){const x0=258+k*4.3+rnd()*2, y0=978+8*Math.sqrt(Math.max(0,1-((x0-300)/46)**2))+2, x1=300+(x0-300)*(6+rnd()*4)+rnd()*30-15;
       rav[k%2]+=`M${n(x0)} ${n(y0)}Q${n(x0+(x1-x0)*.36)} ${n(y0+(1150-y0)*.56)} ${n(x1)} 1150`;}
     s+=`<path d="${rav[0]}" fill="none" stroke="#1f141a" stroke-width="1" opacity=".38"/><path d="${rav[1]}" fill="none" stroke="#9a6f6a" stroke-width=".8" opacity=".3"/>`;
-    /* la lèvre du cratère, éclairée par le lac de lave */
-    s+=`<path d="M268 947A32 7.5 0 0 1 332 947" fill="none" stroke="#c08a72" stroke-width="1.2" opacity=".8"/><path d="M268 947A32 7.5 0 0 0 332 947" fill="none" stroke="#ff9d5c" stroke-width="1.3" opacity=".75"/>`;
-    /* les bombes de la fontaine (elles n'existent qu'en mouvement) et quelques étincelles */
-    for(const [dx,r,dur,ret] of [[-9,1.9,3,0],[7,2.2,3.4,.5],[11,1.7,3.6,1.6],[-13,1.5,3.8,2.2]])
-      A+=`<circle cx="299.6" cy="932" r="${r}" fill="${r>1.8?'#ffd36a':'#ff9d3c'}"${an('mt-jet',dur,ret,`;--dx:${dx}px`)}/>`;
-    A+=`<g${an('a-braise',4.2,0)}>${[[292,928],[306,924],[299,931]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#ffe08a"/>`).join('')}</g>`;
+    /* le Dolomieu : un grand cratère d'effondrement, fond plat, parois à pic, un filet de gaz */
+    s+=`<ellipse cx="300" cy="978" rx="46" ry="8" fill="#1f1519"/><ellipse cx="302" cy="980" rx="36" ry="4.6" fill="#33252a"/>`+
+      `<path d="M254 978A46 8 0 0 1 346 978" fill="none" stroke="#3a2a30" stroke-width="2.4"/><path d="M254 978A46 8 0 0 0 346 978" fill="none" stroke="#a07a70" stroke-width="1.2" opacity=".8"/>`;
+    for(const [x,r,ret] of [[292,8,0],[306,7,3.6]])A+=`<circle cx="${x}" cy="974" r="${r}" fill="url(#mt-gaz)" opacity=".7"${an('mt-fumee',7.2,ret)}/>`;
+    /* --- la fissure du flanc : une déchirure rouge, trois cônes de projections, trois fontaines --- */
+    s+=`<ellipse cx="344" cy="1010" rx="34" ry="14" fill="url(#mt-rougeoie)" opacity=".9"/>`+
+      `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#1d1317" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`+
+      `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#ff8a2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    /* le « rideau de feu » : la lave jaillit tout le long de la fissure, en gerbes inégales */
+    const rideau=(k,e)=>{let d='M327 1000.4';
+      for(const [x,y,h] of [[331,1002.6,9],[335,1004.2,6],[339,1005.6,12],[343,1008.6,15],[347,1010.4,8],[351,1012.6,11],[355,1015.2,5]])
+        d+=`Q${x-1.6} ${n(y-h*e*.9)} ${x} ${n(y-h*e)}Q${x+1.6} ${n(y-h*e*.9)} ${x+2} ${n(y+1)}`;
+      return d+'L357 1016.4L326 1000Z';};
+    A+=`<g${an('mt-jaillit',3,0)}><path d="${rideau(0,1)}" fill="url(#mt-magma)"/><path d="${rideau(1,.55)}" fill="#fff6c8"/></g>`;
+    /* deux petits cônes de projections, sombres, la bouche rougeoyante */
+    let cones='';
+    for(const [x,y] of [[331,1004.4],[352,1015.4]])cones+=`<path d="M${x-6} ${y+3.6}Q${x} ${y-4.4} ${x+6} ${y+3.6}Z" fill="#3a2226"/><ellipse cx="${x}" cy="${y}" rx="1.8" ry=".8" fill="#ff9d3c"/>`;
+    /* le panache de gaz blanc qui monte de la fissure et part avec le vent */
+    for(const [x,y,r,dur,ret] of [[343,996,10,7.4,0],[336,998,8,7.4,2.5],[350,1000,9,7.4,4.9]])
+      A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-gaz)"${an('mt-fumee',dur,ret)}/>`;
+    /* les bombes de la fontaine du milieu (elles n'existent qu'en mouvement) et quelques étincelles */
+    for(const [dx,r,dur,ret] of [[-6,1.6,3,0],[5,1.8,3.4,.5],[8,1.4,3.6,1.6],[-9,1.3,3.8,2.2]])
+      A+=`<circle cx="343" cy="996" r="${r}" fill="${r>1.5?'#ffd36a':'#ff9d3c'}"${an('mt-jet',dur,ret,`;--dx:${dx}px`)}/>`;
+    A+=`<g${an('a-braise',4.2,0)}>${[[338,994],[348,990],[343,997]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#ffe08a"/>`).join('')}</g>`+cones;
     /* --- le champ de lave au pied du cône : deux plans --- */
     const y1=x=>1066+6*Math.sin(x*.013+1)+4*Math.sin(x*.041), y2=x=>1094+5*Math.sin(x*.017+2)+3*Math.sin(x*.05+.5);
     const coteau=(f,fill,lis)=>{let d=`M${X0} ${n(f(X0))}`;for(let x=X0+25;x<=X1;x+=25)d+=`L${x} ${n(f(x))}`;return `<path d="${d}L${X1} 1170L${X0} 1170Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${lis}" stroke-width="1.3" stroke-linejoin="round" opacity=".7"/>`;};
@@ -524,11 +556,11 @@ function decorMontee(){
     s+=coteau(y1,'#33252b','#5c454d')+coteau(y2,'#2a1f24','#4b3940');
     /* --- la coulée (refaite le 18/12/2026 : Gwenael la voulait « plus réussie » ; l'ancienne
        faisait une boucle, comme un lasso). D'après les photos des éruptions de la Fournaise :
-       un chenal sort du cratère entre deux levées noires, s'élargit en descendant, puis
+       un chenal part de la fissure du flanc entre deux levées noires, s'élargit en descendant, puis
        s'étale en éventail sur le champ de lave, front festonné de lobes. Plus la lave descend, plus elle
        se couvre de plaques de croûte noire ; le front est un bourrelet sombre, rouge
        dessous, qui fume en touchant les fougères. --- */
-    const co=lisse([[321,953.4,1.6],[327,965,2.2],[334,982,2.8],[340,1000,3.3],[343,1018,3.8],[342,1036,4.4],[346,1054,5.2],[354,1068,6]],4);
+    const co=lisse([[350,1015,1.6],[353,1026,2.4],[351,1038,3.2],[349,1050,4.2],[354,1068,6]],4);
     /* l'éventail du bas : la lave s'étale, le front fait des lobes (le chenal y débouche) */
     const front='M314 1096q-5 8 3 11q6 6 14 1q8 7 16 1q8 6 17 0q9 5 15-2q10 0 10-9';
     const nappe=`M347.4 1064C344 1076 322 1080 ${front.slice(1)}C398 1086 366 1080 360.6 1064Z`;
@@ -536,12 +568,12 @@ function decorMontee(){
     s+=`<ellipse cx="356" cy="1092" rx="78" ry="28" fill="url(#mt-rougeoie)" opacity=".62"/>`+
       `<g opacity=".8"><path d="${ruban(co,1.9)}" fill="#ff6a1f" opacity=".2"/><path d="${nappe}" fill="#ff6a1f" opacity=".2" transform="translate(356 1086) scale(1.14) translate(-356 -1086)"/></g>`+
       `<path d="${ruban(co,1.5)}" fill="#1d1317"/><path d="${nappe}" fill="#1d1317" stroke="#1d1317" stroke-width="3" stroke-linejoin="round"/><path d="${toute}" fill="url(#mt-lave)"/>`+
-      `<path d="${ruban(co.slice(0,20).filter((_,i)=>i%2==0),.42)}" fill="#fff0a8" opacity=".9"/>`;
+      `<path d="${ruban(co.slice(0,10).filter((_,i)=>i%2==0),.42)}" fill="#fff0a8" opacity=".9"/>`;
     /* les plaques de croûte noire qui flottent sur la lave, de plus en plus serrées vers le bas */
     plusDefs+=`<clipPath id="mt-lavec"><path d="${toute}"/></clipPath><clipPath id="mt-nappe"><path d="${nappe}"/></clipPath>`;
     {const q=tirage(8821);let pl='';
       const plaque=(x,y,r)=>{pl+=`M${n(x-r)} ${n(y)}l${n(r*.6)} ${n(-r*.55)}l${n(r*.9)} ${n(r*.1)}l${n(r*.5)} ${n(r*.6)}l${n(-r*.7)} ${n(r*.5)}Z`;};
-      co.slice(14).forEach(p=>{if(q()<.4)plaque(p[0]+(q()-.5)*p[2]*1.2,p[1]+(q()-.5)*p[2]*.8,p[2]*(.35+q()*.3));});
+      co.slice(8).forEach(p=>{if(q()<.4)plaque(p[0]+(q()-.5)*p[2]*1.2,p[1]+(q()-.5)*p[2]*.8,p[2]*(.35+q()*.3));});
       s+=`<path d="${pl}" fill="#3b1f1c" opacity=".8" clip-path="url(#mt-lavec)"/>`;
       /* dans l'éventail, la croûte gagne : presque noire au front, fendue de lave vive */
       plusDefs+=`<linearGradient id="mt-croute" gradientUnits="userSpaceOnUse" x1="0" y1="1066" x2="0" y2="1106"><stop offset="0" stop-color="#2a1716" stop-opacity="0"/><stop offset=".55" stop-color="#2a1716" stop-opacity=".72"/><stop offset="1" stop-color="#2a1716" stop-opacity=".92"/></linearGradient>`;
@@ -672,10 +704,10 @@ function decorMontee(){
     A+=`<path d="M27 1240l1.6 4.6M33 1255l3 4.4M43 1270l2.2 5M48 1281l.7 4" fill="none" stroke="#f1fdff" stroke-width="1.3" stroke-linecap="round"${an('a-lueur',3.8,1)}/>`;
     s+=eau(fil.slice(-13))+
       `<path d="M39 1262q3.4-3.4 7 0q-3.4 2.4-7 0ZM51 1280q3-2.6 5 .4q-3 1.6-5-.4ZM30 1244q2.4-2 4.4.2q-2.4 1.4-4.4-.2Z" fill="#3a4a4c"/><path d="M38.8 1263.6q3.6 1.6 7.4-.2M50.8 1281.2q2.6 1.2 5.4-.2" fill="none" stroke="#f1fdff" stroke-width=".9" stroke-linecap="round"/>`;
-    /* de fins filets d'eau qui rayent le rempart */
     let filets='';
     for(const x of [-690,-470,-300,-150,338,520,700,880,1060])filets+=`M${x} ${n(bord(x)+11)}q${n(rnd()*4-2)} 36 ${n(rnd()*6-3)} ${n(62+rnd()*40)}`;
-    A+=`<path d="${filets}" fill="none" stroke="#e8f8ff" stroke-width="1.2" stroke-linecap="round" opacity=".7"${an('a-lueur',5,1.4)}/>`;
+    /* (ces filets clairs, fins et verticaux, faisaient « pluie » devant les pitons : on ne les
+       dessine plus ; le tirage reste fait pour ne pas déplacer le reste de la forêt) */
     /* le bord du plateau : la végétation déborde et retombe sur la falaise */
     let frange=`M${X0} ${n(bord(X0)-6)}`, retombe='';
     for(let x=X0;x<X1;x+=13){frange+=`q6.5 ${n(7+rnd()*6)} 13 ${n(bord(x+13)-bord(x))}`;if(rnd()<.45)retombe+=`M${n(x+rnd()*13)} ${n(bord(x)+2)}q${n(rnd()*3-1.5)} 4 ${n(rnd()*4-2)} ${n(6+rnd()*7)}`;}
@@ -842,6 +874,21 @@ function decorMontee(){
       s+=`<path d="${ruban(r,1.7)}" fill="#7f95b9" opacity=".6"/><path d="${ruban(r)}" fill="#c9e9f5"/>`;
       A=`<path d="${r.filter((p,i)=>i%3==1&&p[1]<1532).map(p=>`M${P(p)}l-1.6 2.6`).join('')}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"${an('a-lueur',3.6,1)}/>`+A;}
     s+=piton(2,44,1556,.62,-1)+piton(1,84,1558,.44);
+    /* La Chapelle (Gwenael, 18/12/2026 : « à Cilaos, ça s'appelle La Chapelle, c'est très connu ») :
+       la gorge du Bras Rouge, où deux immenses parois de basalte gris, striées de coulures, se
+       resserrent jusqu'à se toucher presque ; une fente de lumière en haut, la rivière qui en
+       sort entre de gros galets. Posée à droite, au pied des Trois Salazes, loin de la cascade
+       (Gwenael : pas « juste derrière » elle). */
+    {/* (une falaise taillée au pied du massif, dans les mêmes tons, et la fente de la gorge au milieu) */
+      const haut=x=>1446+4*Math.sin(x*.21)+3*Math.sin(x*.07+1);
+      let bord=`M328 1494`;for(let x=328;x<=432;x+=4)bord+=`L${x} ${n(haut(x))}`;bord+='L432 1494Z';
+      let stries='';for(let x=334;x<430;x+=5+((x*7)%5))if(Math.abs(x-380)>7)stries+=`M${x} ${n(haut(x)+4)}q${(x%3)-1} 18 ${(x%5)-2} ${n(1490-haut(x))}`;
+      s+=`<path d="${bord}" fill="#5a6394"/><path d="M328 1494L328 ${n(haut(328))}L366 ${n(haut(366))}L370 1494Z" fill="#6c75a4"/>`+
+        `<path d="${stries}" fill="none" stroke="#3a426b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`+
+        /* la fente : deux parois qui se touchent presque, la lumière tout en haut, l'eau qui sort en bas */
+        `<path d="M377.6 ${n(haut(378))}H382.4L386 1494H374Z" fill="#1c1a2c"/><path d="M379.2 ${n(haut(379))}H380.8L381.2 1462H378.8Z" fill="#fff6dc" opacity=".9"/>`+
+        `<path d="M375 1491q5-3 10 0" fill="none" stroke="#bfe6f4" stroke-width="2.2" stroke-linecap="round"/>`+
+        `<path d="${[...Array(14)].map((_,i)=>{const x=330+i*7.4;return Math.abs(x-380)<5?'':`M${n(x-4)} ${n(haut(x)+1)}a4 3 0 0 1 8 0Z`;}).join('')}" fill="#3f8a4a"/>`;}
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`+
       `<path d="M334 1520l22-2l5 7l-24 3Z" fill="#7fb85f"/><path d="M337 1521.6l22-2M338.6 1523.6l22-2M340 1525.6l22-2" stroke="#4f8f4a" stroke-width=".8"/><path d="M214 1524l18-3l4 6l-19 4Z" fill="#8dbf63"/><path d="M216 1525.6l18-3M217.6 1527.6l18-3" stroke="#4f8f4a" stroke-width=".8"/>`;
