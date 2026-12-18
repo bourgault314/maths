@@ -314,7 +314,10 @@
     c11: "Comparer deux parts",
     c12: "Recoller deux parts",
     c13: "Le même dénominateur",
-    c14: "Recoller deux moitiés"
+    c14: "Recoller deux moitiés",
+    c15: "Multiplier une part",
+    c16: "La même part, avec une virgule",
+    c17: "Cent pour cent, c'est le tout"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
