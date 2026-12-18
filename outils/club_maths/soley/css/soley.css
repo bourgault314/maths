@@ -162,9 +162,7 @@
   @keyframes mt-glisse{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
   /* le volcan : la lave descend par paquets, la fontaine jaillit, les bombes retombent
      (les paquets et les bombes n'existent qu'en mouvement, comme les braises du plateau) */
-  .mt-coule,.mt-jet{opacity:0;animation-timing-function:linear;}
-  .mt-coule{animation-name:mt-coule;}
-  @keyframes mt-coule{0%{transform:translate(0,0);opacity:0}18%{opacity:1}82%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+  .mt-jet{opacity:0;animation-timing-function:linear;}
   .mt-jet{animation-name:mt-jet;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-jet{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.5),-21px) scale(1)}50%{transform:translate(var(--dx),-27px) scale(1)}70%{transform:translate(calc(var(--dx)*1.5),-17px) scale(.9);opacity:1}100%{transform:translate(calc(var(--dx)*2),12px) scale(.5);opacity:0}}
   .mt-jaillit{animation-name:mt-jaillit;transform-box:fill-box;transform-origin:50% 100%;}
@@ -635,11 +633,12 @@ body.immersive.horsjeu #fsquit{display:block;}
 }
 
 /* LA PETITE MAIN DU NIVEAU 1 (main-guide.js, 18/12/2026) : posée en position:fixed
-   au coin haut-gauche de la fenêtre, déplacée par `transform` seulement. Le bout du
-   doigt est en (25,10) sur 64 : la marge négative le pose exactement sur le point visé. */
+   au coin haut-gauche de la fenêtre, déplacée par `transform` seulement. Le bout de
+   l'index est en (34,4) sur 100, soit (20,2) sur 60 px : la marge négative le pose
+   exactement sur le point visé. */
 .mainguide{position:fixed;left:0;top:0;width:0;height:0;z-index:61;pointer-events:none;}
 .mainguide>div{position:absolute;left:0;top:0;will-change:transform,opacity;opacity:0;}
-.mg-main{width:58px;height:58px;margin:-9px 0 0 -23px;transform-origin:23px 9px;
+.mg-main{width:60px;height:60px;margin:-2px 0 0 -20px;transform-origin:20px 2px;
   filter:drop-shadow(0 5px 9px #0009);}
 .mg-main svg,.mg-piece svg{width:100%;height:100%;display:block;}
 .mg-piece{filter:drop-shadow(0 7px 16px #000a);}

@@ -1147,6 +1147,18 @@ test("en plein écran, seule la partie est figée : la carte et la liste défile
   assert.doesNotMatch(css, /body\.immersive\{overflow:hidden;\}/);
 });
 
+test("saisie : une pièce ne se pose qu'une fois, un geste interrompu ne la perd pas (audit Codex G12-G13)", () => {
+  assert.match(js.ui, /if\(Object\.values\(state\.placed\)\.some\(p=>p\.ti===ti\)\)\{state\.sel=null;redraw\(\);return false;\}/);
+  assert.match(js.ui, /data-i="\$\{i\}" aria-pressed="\$\{state\.sel===i\}"\$\{usedIdx\.has\(i\)\?' disabled':''\}>/);
+  assert.match(js.ui, /document\.addEventListener\('pointercancel',\(\)=>\{[\s\S]{0,200}if\(t&&t\.actif&&t\.depuis\)\{\n    state\.placed\[t\.depuis\.x\+','\+t\.depuis\.y\]=/);
+});
+
+test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit ni à Recommencer ni au changement de niveau (contre-avis Codex)", () => {
+  assert.match(js.render, /const enTirage=typeof tirage!=='undefined'&&tirage&&tirage\.actif;\n  if\(sim\.win&&!celebrating&&!enTirage&&/);
+  assert.match(js.ui, /function openLevel\(i\)\{\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
+  assert.match(js.ui, /getElementById\('resetbtn'\)\.addEventListener\('click',\(\)=>\{\n  if\(tirage\)finTirage\(\);/);
+});
+
 test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordinaires puis défis (audit Codex G07-G08)", () => {
   const c = createGameContext();
   const r = vm.runInContext(`(() => {
