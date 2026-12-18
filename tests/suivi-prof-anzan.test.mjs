@@ -629,7 +629,7 @@ test("lot 4b-bis — une impression à la fois : la feuille des codes, sans « a
   const fenetreNav = {addEventListener() {}, removeEventListener() {}, print: () => sorties.push([...classes].sort())};
   const doc = Object.assign({}, document, {body: {classList: {add: c => classes.add(c), remove: c => classes.delete(c)}}});
   const r = new Function("document", "$", "window", "setTimeout", "ANZAN",
-    `let droitClasse = "proprietaire", classe = {id: 7}, parcoursAnzanEleve = null, parcoursAnzanAffiches = 10, parcoursAnzanFiltre = null, numeroImpression = 0, codesARelire = null;
+    `let droitClasse = "proprietaire", classe = {id: 7}, parcoursAnzanEleve = null, parcoursAnzanAffiches = 10, parcoursAnzanFiltre = null, numeroImpression = 0; const codesARelire = new Map();
      const redessin = {combien: () => 0};
      ${constante("MODES_IMPRESSION")}
      ${constante("FILTRES_ANZAN")}

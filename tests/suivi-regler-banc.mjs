@@ -346,6 +346,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart;
     let jeton = etat.jeton, generation = etat.generation;
     let demandeAppli = 0, tableaux = {};
+    const codesARelire = new Map();
     const classes = [classe];
     async function demander(t, champs, options) { questions.push({texte: t, oui: options && options.oui}); return reponses.length ? reponses.shift() : true; }
     ${reel ? `

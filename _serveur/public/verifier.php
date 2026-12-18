@@ -418,6 +418,13 @@ if ($autorise) {
         if (colonne_existe(bd(), 'profs', 'mdp_temporaire_le')) {
             $sansDate = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE mdp_temporaire = 1 AND mdp_temporaire_le IS NULL')->fetchColumn();
             if ($sansDate > 0) throw new RuntimeException("$sansDate mot(s) de passe temporaire(s) sans date (donc refusés) : relance migrer.php.");
+            // Une date illisible est traitée comme expirée elle aussi
+            // (troisième relecture Codex) : on la signale.
+            $illisibles = 0;
+            foreach (bd()->query('SELECT mdp_temporaire_le FROM profs WHERE mdp_temporaire = 1')->fetchAll(PDO::FETCH_COLUMN) as $date) {
+                if (strtotime((string)$date) === false) $illisibles++;
+            }
+            if ($illisibles > 0) throw new RuntimeException("$illisibles mot(s) de passe temporaire(s) à la date illisible (donc refusés) : donne-leur un nouveau mot de passe (Professeurs → ⋯ → Nouveau mot de passe).");
         }
         return "$nombre compte(s), $desactives désactivé(s), $temporaires avec un mot de passe temporaire à changer (valable " . JOURS_MOTDEPASSE_TEMPORAIRE . " jours)";
     });
