@@ -753,7 +753,7 @@ const LV=[
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
  {w:'marche',name:"Les pourcentages",
-  sub:"Une maison affiche 50 %, deux autres 25 %. Un pourcentage est une part d'un tout : ici, le tout, c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
+  sub:"Un étal affiche 50 %, deux autres 25 %. Un pourcentage est une part d'un tout : ici, le tout, c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:2,need:[1,2],disp:"50 %"},{x:8,y:4,need:[1,4],disp:"25 %"},{x:0,y:4,need:[1,4],disp:"25 %"}],
   rocks:[[6,1],[1,1],[6,5]],fruits:[[5,2],[1,4]],
