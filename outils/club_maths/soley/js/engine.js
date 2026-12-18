@@ -609,7 +609,13 @@ const lvId=i=>LV[i].w+':'+LV[i].name; /* clé stable : survit à l'ajout de nive
       en mémoire, puis RÉÉCRIT si l'appareil a perdu quelque chose qu'il connaît. Les
       onglets convergent vers l'union, et la boucle s'arrête dès que rien ne manque.
    4) Sauvegarde effacée ailleurs (« supprimer les données du site ») : l'onglet
-      oublie aussi, sinon sa prochaine victoire ressusciterait tout. */
+      oublie aussi, sinon sa prochaine victoire ressusciterait tout. Une GÉNÉRATION
+      (`gen`, entier) monte d'un cran à chaque effacement : tout ce qui vient d'une
+      génération plus ancienne (événement en retard) est ignoré, une génération plus
+      récente remplace la mémoire, et on ne répare jamais une sauvegarde absente.
+   5) Un score sans victoire (fruits, pièces orphelins) est écarté ; un compte de
+      fruits supérieur au nombre actuel de fruits du niveau (niveau refondu, fruits
+      retirés) est RAMENÉ à ce nombre, jamais effacé : aucun soleil n'est perdu. */
 const CLE_SAVE='soley-save-v5';
 const objetSimple=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const compteLu=(v,min,max)=>{
@@ -627,18 +633,19 @@ function propreSauvegarde(brut){
   const src=objetSimple(brut)?brut:{};
   const out={};
   /* champs inconnus (version future) : gardés tels quels, jamais lus par le jeu */
-  for(const k of Object.keys(src))if(!['done','fruits','pieces','cours'].includes(k))out[k]=src[k];
+  for(const k of Object.keys(src))if(!['done','fruits','pieces','cours','gen'].includes(k))out[k]=src[k];
+  out.gen=compteLu(src.gen,0,1e9)||0;
   for(const k of ['done','cours']){
     out[k]={};
     if(objetSimple(src[k]))for(const id of Object.keys(src[k]))if(src[k][id]===true)out[k][id]=true;
   }
-  out.fruits={};
-  if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits)){
+  out.fruits={};   /* scores gardés seulement pour un niveau réussi */
+  if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits))if(out.done[id]){
     const L=niveauDeId(id);
-    const n=compteLu(src.fruits[id],0,L?L.fruits.length:99);if(n!==null)out.fruits[id]=n;
+    const n=compteLu(src.fruits[id],0,1e6);if(n!==null)out.fruits[id]=L?Math.min(n,L.fruits.length):n;
   }
   out.pieces={};   /* tout niveau demande au moins une pièce */
-  if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces)){
+  if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces))if(out.done[id]){
     const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[id]=n;
   }
   return out;
@@ -664,8 +671,13 @@ function lireDisque(){
 function loadSave(){
   return lireDisque()||memStore;
 }
+/* même génération : on fusionne ; génération plus récente sur l'appareil (effacée puis
+   recommencée ailleurs) : la mémoire, périmée, est remplacée ; plus ancienne : écrasée */
+function adopter(d){save.done=d.done;save.fruits=d.fruits;save.pieces=d.pieces;save.cours=d.cours;save.gen=d.gen;}
 function persist(){
-  const d=lireDisque();if(d)fusionnerSauvegarde(save,d);
+  const d=lireDisque();
+  if(d&&d.gen===save.gen)fusionnerSauvegarde(save,d);
+  else if(d&&d.gen>save.gen){adopter(d);return;}
   try{localStorage.setItem(CLE_SAVE,JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
@@ -679,13 +691,14 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
   if(window.ATELIER_RIDEAU)return;
   if(typeof localStorage==='undefined'||(ev.storageArea&&ev.storageArea!==localStorage))return;
   if(ev.key===null||(ev.key===CLE_SAVE&&ev.newValue===null)){
-    /* sauvegarde effacée ailleurs : on oublie aussi */
-    save.done={};save.fruits={};save.pieces={};save.cours={};
+    /* sauvegarde effacée ailleurs : on oublie aussi, et on passe à la génération suivante */
+    save.done={};save.fruits={};save.pieces={};save.cours={};save.gen=(save.gen||0)+1;
   }else if(ev.key===CLE_SAVE){
     let recu;try{recu=propreSauvegarde(JSON.parse(ev.newValue));}catch(e){return;}
-    fusionnerSauvegarde(save,recu);
-    const d=lireDisque()||recu;
-    if(manqueSurDisque(save,d))persist();   /* deux écritures croisées : on répare */
+    if(recu.gen<save.gen)return;                 /* événement d'avant un effacement */
+    if(recu.gen>save.gen)adopter(recu);else fusionnerSauvegarde(save,recu);
+    const d=lireDisque();                        /* jamais de réparation d'une clé absente */
+    if(d&&d.gen===save.gen&&manqueSurDisque(save,d))persist();   /* écritures croisées */
   }else return;
   if(typeof majApresAutreOnglet==='function')majApresAutreOnglet();
 });

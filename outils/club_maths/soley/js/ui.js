@@ -14,12 +14,14 @@ let curWorld='lagon';
 function majApresAutreOnglet(){
   const ecran=['home','lvscreen'].map(i=>document.getElementById(i)).find(e=>e.classList.contains('active'));
   if(!ecran)return;
-  const boutons=()=>[...ecran.querySelectorAll('button,a[href]')];
-  const f=boutons().indexOf(document.activeElement);
+  /* le focus revient sur LE MÊME bouton (repéré par ses données, pas par sa place :
+     un bouton « cours » qui apparaît décalerait tout) */
+  const signe=b=>b.tagName+'|'+b.className+'|'+JSON.stringify(b.dataset)+'|'+(b.getAttribute('aria-label')||b.textContent.trim());
+  const a=document.activeElement,cle=a&&ecran.contains(a)?signe(a):null;
   const y=window.scrollY,t=ecran.scrollTop;
   if(ecran.id==='home')renderHome();else openWorld(curWorld);
   window.scrollTo(0,y);ecran.scrollTop=t;
-  if(f>=0){const b=boutons()[f];if(b)b.focus({preventScroll:true});}
+  if(cle){const b=[...ecran.querySelectorAll('button,a[href]')].find(x=>signe(x)===cle);if(b)b.focus({preventScroll:true});}
 }
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;

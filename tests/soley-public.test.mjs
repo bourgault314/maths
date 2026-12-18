@@ -1007,6 +1007,71 @@ test("deux onglets ne s'effacent plus la progression (audit Codex 18/12, B02)", 
   assert.deepEqual(Object.keys(JSON.parse(disque.get(CLE)).done), [id(2)]);
 });
 
+test("sauvegarde entre onglets : fusion, meilleurs scores, effacement définitif (2e contre-avis Codex)", () => {
+  const disque = new Map();
+  let ecritures = 0;
+  const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => { ecritures++; disque.set(k, String(v)); }, removeItem: k => disque.delete(k) };
+  const ecouteurs = [];
+  const onglet = () => {
+    const fen = { addEventListener: (t, f) => { if (t === "storage") ecouteurs.push({ c, f }); } };
+    const c = vm.createContext({ localStorage: stockage, window: fen });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  const prevenir = (auteur, ev) => { for (const { c, f } of ecouteurs) if (c !== auteur) f({ storageArea: stockage, ...ev }); };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  const ix = nom => vm.runInContext(`LV.findIndex(l=>l.name===${JSON.stringify(nom)})`, A);
+  const id = i => vm.runInContext(`lvId(${i})`, A);
+  const zig = ix("Zigzag dans le corail");
+  /* sans aucun événement, la fusion AVANT écriture suffit pour deux écritures successives */
+  vm.runInContext(`save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=0;save.pieces[lvId(${zig})]=9;persist();`, A);
+  vm.runInContext(`save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=1;save.pieces[lvId(${zig})]=12;persist();`, B);
+  let d = JSON.parse(disque.get(CLE));
+  assert.equal(d.done[id(0)], true);
+  assert.equal(d.fruits[id(zig)], 1, "le plus de fruits");
+  assert.equal(d.pieces[id(zig)], 9, "le moins de pièces");
+  /* un événement qui n'apprend rien ne provoque aucune écriture (pas de boucle) */
+  ecritures = 0;
+  prevenir(B, { key: CLE, newValue: disque.get(CLE) });
+  assert.equal(ecritures, 0);
+  /* événement d'un autre stockage (sessionStorage) : ignoré */
+  prevenir(B, { key: CLE, newValue: JSON.stringify({ done: { "x:y": true } }), storageArea: {} });
+  assert.equal(vm.runInContext("save.done['x:y']", A), undefined);
+  /* effacement exprès, puis événement EN RETARD d'avant l'effacement : rien ne revient */
+  const avant = disque.get(CLE);
+  disque.delete(CLE);
+  prevenir(null, { key: CLE, oldValue: avant, newValue: null });
+  prevenir(null, { key: CLE, newValue: avant });
+  assert.equal(disque.has(CLE), false, "on ne répare jamais une sauvegarde absente");
+  assert.equal(vm.runInContext("Object.keys(save.done).length", A), 0);
+  vm.runInContext("save.done[lvId(2)]=true;persist();", A);
+  d = JSON.parse(disque.get(CLE));
+  assert.deepEqual(Object.keys(d.done), [id(2)]);
+  /* clear() (clé null) : même règle */
+  prevenir(null, { key: null, newValue: null });
+  assert.equal(vm.runInContext("Object.keys(save.done).length", B), 0);
+});
+
+test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun soleil perdu", () => {
+  const ctx = (brut) => {
+    const c = vm.createContext({ localStorage: { getItem: () => JSON.stringify(brut), setItem() {} } });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  for (const nom of ["La chambre close", "Les deux chemins du sixième"]) {
+    const sonde = ctx({});
+    const i = vm.runInContext(`LV.findIndex(l=>l.name===${JSON.stringify(nom)})`, sonde);
+    assert.ok(i >= 0, nom);
+    const k = vm.runInContext(`lvId(${i})`, sonde);
+    const max = vm.runInContext(`LV[${i}].fruits.length`, sonde);
+    const sol = vm.runInContext(`LV[${i}].sol.length`, sonde);
+    const c = ctx({ done: { [k]: true }, fruits: { [k]: max + 1 }, pieces: { [k]: sol } });
+    assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(k)}]`, c), max);
+    assert.equal(vm.runInContext(`etoiles(${i})`, c), 3, `${nom} garde ses 3 soleils`);
+  }
+});
+
 test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {
   const ecouteurs = [];
   const fen = { ATELIER_RIDEAU: "soley-save-v5", addEventListener: (t, f) => ecouteurs.push(f) };

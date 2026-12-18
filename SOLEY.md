@@ -47,7 +47,8 @@ fichiers modifiés → tests → reste à vérifier.
   = réussir avec au plus autant de pièces que la solution de référence (annoncé après la
   première réussite, rappelé en rejouant). Mini-légende des trois soleils sur l'écran des
   niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
-  tout (badge visible, rien n'est modifié dans la sauvegarde).
+  tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
+  sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
 - Plein écran : bouton ⛶ (API fullscreen quand dispo ; sinon mode focus + astuce
   « Ajouter à l'écran d'accueil » sur iOS). Installable (manifest inline + icônes data-URI).
 - Paysage : plateau pleine hauteur à gauche, barre/consigne/outils dans colonne droite.
@@ -330,8 +331,12 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   cours gardés, le plus de fruits, le moins de pièces). Deux écritures croisées entre
   onglets restent possibles : l'onglet qui reçoit l'événement `storage` fusionne et
   RÉÉCRIT si l'appareil a perdu quelque chose (convergence vers l'union). Sauvegarde
-  effacée ailleurs : l'onglet oublie aussi. L'atelier du professeur ignore ces
-  événements. Le musée `soley-v1.html` a sa propre clé (`soley-save-musee-v1`). En plein
+  effacée ailleurs : l'onglet oublie aussi et passe à la génération suivante (`gen`) ;
+  un événement d'une génération plus ancienne est ignoré, une plus récente remplace la
+  mémoire, et une clé absente n'est jamais « réparée ». Scores sans victoire écartés ;
+  fruits au-delà du nombre actuel du niveau (niveau refondu) RAMENÉS, jamais effacés.
+  L'atelier du professeur ignore ces événements. Le musée `soley-v1.html` a sa propre
+  clé (`soley-save-musee-v1`) et reprend une fois, en lecture, l'ancienne clé commune. En plein
   écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : carte et liste
   défilent. Constat ouvert : le mode classe enregistre les victoires sur l'appareil.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
