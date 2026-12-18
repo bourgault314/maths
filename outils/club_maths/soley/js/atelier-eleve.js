@@ -146,11 +146,31 @@ function change(){
    (plateau, boîte, solution, avis, prénom, titre) l'efface avec son QR code ; il
    faut le recréer (revue Codex 18/12, B2 : l'ancien avis, l'ancien plateau
    partaient encore). */
+let genLien = 0;   /* change à chaque lien affiché ou effacé : une réponse de copie
+                       arrivée après coup ne ressuscite jamais un ancien partage (A5) */
 function oublierLien(){
+  genLien++;
   $('ellien').hidden = true;
   $('elurl').value = '';
   $('elqr').innerHTML = '';
   $('elqrbtn').hidden = false;
+  direLien([]);
+}
+/* Les messages du lien vivent DANS le bloc du lien, juste au-dessus du champ :
+   écrits en haut de page, ils étaient remontés hors de l'écran par le défilement
+   qui amène le lien (contre-avis Codex 18/12, A3/A6). */
+function direLien(lignes, classe){
+  const z = $('elliendit');
+  z.innerHTML = lignes.map(function(l){ return '<span class="ligne ' + (classe || 'info') + '">' + l + '</span>'; }).join('');
+  z.hidden = !lignes.length;
+}
+function afficherLien(url){
+  genLien++;
+  $('ellien').hidden = false;
+  $('elurl').value = url;
+  $('elqr').innerHTML = '';
+  $('elqrbtn').hidden = false;
+  direLien([]);
 }
 
 function sensSoleil(x, y){
@@ -426,6 +446,15 @@ function garderVictoire(){
   oublierLien();
   enregistrer();
 }
+/* La victoire est gardée AU MOMENT où le moteur la constate (début de la
+   célébration), pas seulement quand on quitte « Gagner » : recharger la page ou
+   retoucher « Gagner » pendant l'animation la faisait encore perdre (contre-avis
+   Codex 18/12, A2). startCelebration est une fonction globale d'engine.js. */
+const celebrerMoteur = startCelebration;
+startCelebration = function(){
+  garderVictoire();
+  return celebrerMoteur.apply(this, arguments);
+};
 function allerConstruire(){
   garderVictoire();
   clearCeleb();
@@ -590,11 +619,7 @@ function creerLien(){
     code = PN.encoder(D, { titre: meta.titre, auteur: meta.auteur,
       difficulte: mesure.difficulte.cran, estimation: meta.estimation });
   } catch (e) { alerte([echapper(e.message)], 'elerr'); return; }
-  const url = adresse(code);
-  $('ellien').hidden = false;
-  $('elurl').value = url;
-  $('elqr').innerHTML = '';
-  $('elqrbtn').hidden = false;
+  afficherLien(adresse(code));
   const m = lireMemoire();
   const nouveau = !m.niveaux.some(function(e){ return e.code === code; });
   /* la liste est pleine : le plus ancien part, et on le DIT (revue Codex, G10) */
@@ -604,26 +629,39 @@ function creerLien(){
   const garde = ecrireMemoire(m);
   dessinerMesNiveaux();
   const msg = ['Ton lien est prêt : copie-le et envoie-le à tes camarades.'];
-  if (parti) msg.push('Ta liste avait déjà ' + MAX_MES_NIVEAUX + ' niveaux : « ' + echapper(parti.titre) +
+  /* le retrait n'est annoncé que s'il a vraiment eu lieu (A4) */
+  if (garde && parti) msg.push('Ta liste avait déjà ' + MAX_MES_NIVEAUX + ' niveaux : « ' + echapper(parti.titre) +
     ' », le plus ancien, est retiré de cet appareil. Son lien marche toujours.');
-  if (!garde) msg.push('Cet appareil n’a pas pu garder ton niveau dans « Mes niveaux » : copie bien ton lien.');
-  alerte(msg, garde ? 'ok' : 'elerr');
-  /* le lien et le bouton Copier apparaissaient sous le bord de l'écran (G6) */
+  if (!garde) msg.push('Cet appareil n’a pas pu garder ce niveau dans « Mes niveaux » (ta liste n’a pas changé) : copie bien ton lien.');
+  alerte([]);
+  direLien(msg, garde ? 'ok' : 'elerr');
+  /* le lien, ses messages et le bouton Copier : un seul défilement (G6, A3) */
   montrer($('ellien'));
 }
 
 function copier(texte, bouton){
-  const fini = function(){ const t = bouton.textContent; bouton.textContent = 'Copié !'; setTimeout(function(){ bouton.textContent = t; }, 1600); };
+  const g = genLien;
+  const aJour = function(){ return g === genLien && $('elurl').value === texte && !!texte; };
+  /* le libellé d'origine est lu UNE fois : deux copies rapprochées laissaient
+     le bouton sur « Copié ! » */
+  if (!bouton.dataset.libelle) bouton.dataset.libelle = bouton.textContent;
+  const fini = function(){
+    bouton.textContent = 'Copié !';
+    clearTimeout(bouton._minuteur);
+    bouton._minuteur = setTimeout(function(){ bouton.textContent = bouton.dataset.libelle; }, 1600);
+  };
   /* copie refusée : le lien reste visible et sélectionné, avec le geste à faire
-     (revue Codex 18/12, G11 : rien ne le disait) */
+     écrit juste au-dessus (revue Codex 18/12, G11 ; contre-avis A6). Une réponse
+     qui arrive après une retouche ne concerne plus le lien affiché : ignorée (A5). */
   const rate = function(){
+    if (!aJour()) return;
     $('ellien').hidden = false;
-    montrer($('elurl'));
-    try { $('elurl').focus(); $('elurl').select(); } catch (e) {}
-    alerte(['Copie automatique impossible : maintiens le doigt sur le lien, puis choisis « Copier ».'], 'info');
+    direLien(['Copie automatique impossible : maintiens le doigt sur le lien, puis choisis « Copier ».'], 'info');
+    montrer($('ellien'));
+    try { $('elurl').focus({ preventScroll: true }); $('elurl').select(); } catch (e) {}
   };
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(texte).then(fini, rate);
+    navigator.clipboard.writeText(texte).then(function(){ if (aJour()) fini(); }, rate);
   } else {
     $('elurl').select();
     let ok = false;
@@ -649,7 +687,13 @@ function dessinerMesNiveaux(){
 function ouvrirPartage(code){
   const r = code === null ? { ok: false, raison: LIEN_ABIME } : PN.decoder(code);
   let pb = r.ok ? PN.digne(r.niveau, simuler) : [r.raison];
-  if (r.ok && pb.length) pb = ['Ce niveau ne peut pas se jouer : ' + pb[0]];
+  /* PN.digne parle à l'AUTEUR (« rejoue ton niveau ») ; ici c'est un camarade
+     qui reçoit le lien : on lui dit les faits, le conseil vient dessous (C3) */
+  if (r.ok && pb.length) pb = ['Ce niveau ne peut pas se jouer : ' + (
+    /solution enregistrée/.test(pb[0]) ? 'la solution enregistrée par son auteur ne permet pas de le gagner.'
+    : /sans poser aucune pièce/.test(pb[0]) ? 'il est déjà gagné sans poser aucune pièce.'
+    : /Aucune maison/.test(pb[0]) ? 'aucune maison ne demande de fraction.'
+    : pb[0])];
   mode = 'partage';
   document.body.classList.add('el-partage');
   document.body.classList.remove('el-jouer');
@@ -792,7 +836,11 @@ saisie('elpseudo', B.pseudo, 'auteur');
 saisie('eltitre', B.titre, 'titre');
 $('elcreer').addEventListener('click', creerLien);
 $('elcopier').addEventListener('click', function(){ copier($('elurl').value, $('elcopier')); });
-$('elessayer').addEventListener('click', function(){ location.hash = 'n=' + PN.lireFragment(new URL($('elurl').value).hash); });
+$('elessayer').addEventListener('click', function(){
+  let code = null;
+  try { code = PN.lireFragment(new URL($('elurl').value).hash); } catch (e) { code = null; }
+  if (code) location.hash = 'n=' + code;
+});
 $('elqrbtn').addEventListener('click', function(){
   try { $('elqr').innerHTML = QR_SOLEY.svg($('elurl').value); $('elqrbtn').hidden = true; }
   catch (e) { $('elqr').textContent = 'Lien trop long pour un QR code.'; }
@@ -811,26 +859,28 @@ $('elmes').addEventListener('click', function(ev){
     alerte(['Ce niveau a déjà été retiré de cet appareil (sans doute dans un autre onglet).'], 'info');
     return;
   }
-  const pris = function(){ return entree; };
-  if (bt.dataset.mjouer !== undefined) location.hash = 'n=' + pris('mjouer').code;
+  if (bt.dataset.mjouer !== undefined) location.hash = 'n=' + entree.code;
   else if (bt.dataset.mcopier !== undefined){
-    $('ellien').hidden = false; $('elurl').value = adresse(pris('mcopier').code);
-    $('elqr').innerHTML = ''; $('elqrbtn').hidden = false;
+    afficherLien(adresse(entree.code));
+    montrer($('ellien'));
     copier($('elurl').value, bt);
   } else if (bt.dataset.mmodifier !== undefined){
-    const r = PN.decoder(pris('mmodifier').code);
+    const r = PN.decoder(entree.code);
     if (!r.ok) return;
     D = r.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
     Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation });
     mesure = null; mesureCle = null;
+    /* le lien et le QR affichés étaient ceux du niveau d'avant : « Essayer » ou
+       un camarade aurait reçu l'ancien niveau sous le nouveau titre (A1) */
+    oublierLien();
     enregistrer();
     allerConstruire();
   } else if (bt.dataset.mretirer !== undefined){
-    if (!confirm('Retirer « ' + pris('mretirer').titre + ' » de tes niveaux sur cet appareil ? Le lien déjà envoyé marchera toujours.')) return;
+    if (!confirm('Retirer « ' + entree.titre + ' » de tes niveaux sur cet appareil ? Le lien déjà envoyé marchera toujours.')) return;
     const m = lireMemoire();
     m.niveaux = m.niveaux.filter(function(e){ return e.code !== entree.code; });
     m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
-    ecrireMemoire(m);
+    if (!ecrireMemoire(m)) alerte(['Cet appareil n’a pas pu retirer ce niveau : réessaie plus tard.'], 'elerr');
     dessinerMesNiveaux();
   }
 });
@@ -848,7 +898,8 @@ function demarrer(){
   /* une adresse qui VEUT être un niveau partagé (#n…, #niveau=…) mais n'est pas
      lisible : on le dit, au lieu d'ouvrir l'atelier comme si de rien n'était
      (revue Codex 18/12, G1) */
-  if (/^#(n|niveau)([=&]|$)/.test(location.hash)) return ouvrirPartage(null);
+  if (/^#(n|niveau)([=&:]|%3d|$)/i.test(location.hash) || /^#n[A-Za-z0-9_-]{8,}$/.test(location.hash))
+    return ouvrirPartage(null);
   mode = 'atelier'; partage = null;
   document.body.classList.remove('el-partage');
   $('elbandeau').style.display = '';
