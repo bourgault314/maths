@@ -1327,7 +1327,7 @@ function renderHome(){
     const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
     const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="#00000055" stroke-width="5"/>${ouvert&&f>0?`<circle cx="46" cy="46" r="${R}" fill="none" stroke="#ffc94d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"/>`:''}</svg>`;
     const cote=wi%2?'cote-d':'cote-g';
-    const etat=[cote,ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
+    const etat=[cote,w.id==='volcan'?'sous':'',ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
     const label=ouvert
       ?`${w.label}, ${w.pal} : ${nd2} niveau${nd2>1?'x':''} réussi${nd2>1?'s':''} sur ${idxs.length}, ${e2} petit${e2>1?'s':''} soleil${e2>1?'s':''} sur ${idxs.length*3}`
       :`${w.label}, fermé. ${condTexte}`;
