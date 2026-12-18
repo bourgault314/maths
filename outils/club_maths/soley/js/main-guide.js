@@ -20,20 +20,17 @@
 const MAIN_GUIDE={niveau:0,cycle:3400,pause:900,reprise:1600};
 let mainG=null;
 function mainGuideSVG(){
-  /* une main fermée, l'index tendu vers le haut, le pouce replié, la manche ; le
-     bout du doigt est en (25,10) dans la boîte
-     64×64 — c'est ce point qui se pose sur la case (voir .mainguide dans soley.css) */
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">
-<g fill="#fff6e6" stroke="#3a2a1a" stroke-width="2.2" stroke-linejoin="round">
-  <rect x="17" y="27" width="33" height="29" rx="10"/>
-  <rect x="28.5" y="25" width="8" height="15" rx="4"/>
-  <rect x="36" y="27.5" width="7.5" height="14" rx="3.8"/>
-  <rect x="43" y="30.5" width="7" height="12.5" rx="3.5"/>
-  <rect x="9" y="38" width="19" height="8.5" rx="4.2" transform="rotate(-28 24 42)"/>
-  <rect x="21" y="10" width="8" height="27" rx="4"/>
-</g>
-<path d="M22.5 17.5c.8-2.2 4.2-2.2 5 0" fill="none" stroke="#d9bf98" stroke-width="1.6" stroke-linecap="round"/>
-<rect x="20" y="54" width="27" height="8" rx="2.5" fill="#7fb0d8" stroke="#3a2a1a" stroke-width="2.2"/>
+  /* LA MAIN DES TUTORIELS (18/12/2026). Gwenael : « tu regardes ce qui est fait en
+     ligne et tu copies », puis « demande à Codex de te la faire » : dessinée par Codex
+     (GPT) sur son ordinateur, d'après les mains des tutoriels de jeux sur téléphone —
+     vue de dos, index tendu, trois doigts repliés SERRÉS, pouce contre la paume.
+     Retouche (Gwenael) : les doigts repliés un peu plus gros, le premier plus long.
+     Le bout de l'index (bord du contour) est en (34,4) dans la boîte 100×100 (voir
+     .mg-main dans soley.css). */
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" fill="#ffffff" stroke="#1d2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 96C35 88 34 85 28 79C22 73 19 67 18 61C17 56 13 51 17 47C20 44 24.5 46 27 50C26.7 43 26 36 26.4 30Q27 22 27 14C27 9 29.8 5.5 34 5.5C38.5 5.5 40.8 9 41 14L41.9 28C42.4 31.333 41.997 34.667 41.965 38C44 29.4 55.2 29.4 57.8 39.5C62 35.6 70.9 38.5 72.5 45C78.8 41.9 85.1 46 85.6 54.5C86.1 65 82.4 70.3 79.26 76.76C78.56 78.2 77.8 79.6 77 81C74 86 74 90 74 96Z"/>
+    <path fill="none" stroke-width="2.1" d="M26 48.6C31 54 29 59 33 63M42.5 37Q41 40.5 42 51.5M57.3 38.5Q59.3 43.5 57.8 52.5M72.2 44Q73.5 49.5 72 55.5"/>
+    <path fill="none" stroke-width="1.4" d="M30 16C30 11 30.5 10 34 10S38 11 38 16Q38 18.5 34 18.5T30 16ZM31 30Q34 28.5 37 30M46.4 56.5Q49.4 54.5 52.4 56M62.2 57.5Q65.2 56 67.2 57.5M75.8 60.5Q77.8 59.5 79.8 60.5"/>
   </svg>`;
 }
 function mainGuideActif(){
