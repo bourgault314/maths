@@ -1028,7 +1028,11 @@
       // reste 2 minutes — il s'arrête de lui-même entre deux cas quand le
       // temps est passé, et reprend le lendemain. Avant : 4 minutes ; un élève
       // rapide finissait 2 séances sur 3 avant 9 min 30.)
-      durees: Object.freeze({tente: 60, apprends: 120, encore: 150}), paliers: 10, etagesMax: 11}),
+      // (Puis, même jour, choix de Gwenaël : J'apprends commence TOUJOURS tant
+      // que la séance n'a pas atteint sa durée — 1 minute, comme « Je tente »,
+      // avec la minute de tolérance. Il s'arrête entre deux cas et reprend le
+      // lendemain à son étape, lot « la leçon reprend ».)
+      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 10, etagesMax: 11}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
