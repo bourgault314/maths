@@ -12806,13 +12806,13 @@ verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la
     bd_test()->exec('ALTER TABLE evaluations_calcul DROP COLUMN actif_le');
     egal(503, ec_eleve($eleve['code'])['code'], 'l’élève, sans la colonne');
     egal(503, appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le professeur, sans la colonne');
-    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'manque la colonne « actif_le »'), 'verifier.php la réclame');
     require_once dirname(__DIR__) . '/public/lib/archives.php';
     vrai(is_string(derniere_activite_de_la_classe(bd_test(), (int)$classe, '2026-12-01T08:00:00Z')), 'le ménage se lit sans la colonne');
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(str_contains($r['texte'], 'Colonne « actif_le » ajoutée'), 'migrer.php annonce la colonne — ' . substr(strip_tags($r['texte']), 0, 600));
-    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'actif_le'), 'un second passage n’annonce plus rien');
     $r = appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']]);
     egal([200, 'avant'], [$r['code'], $r['json']['evaluation']['nom'] ?? null], 'après migrer.php : l’évaluation d’avant est là');
