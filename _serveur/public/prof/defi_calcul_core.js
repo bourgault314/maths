@@ -36717,6 +36717,90 @@
     return toutes.reduce((plus, ecrite) => Math.max(plus, ...morceauxFraction(ecrite).map(t => t.length)), FRACTION_CHIFFRES);
   }
 
+  // Lot « ⇄ Autre façon » (18/12/2026 ; planches N2, N2b, N4 et N5,
+  // validées par Gwenaël : « c'était plutôt plusieurs façons d'expliquer »,
+  // toutes les façons, 3 au plus, en commençant par celle d'aujourd'hui) :
+  // sur 25 étoiles, un calcul « Avec le dessin » peut se voir d'une autre
+  // façon — la pastille « ⇄ Autre façon » dans le coin du dessin les fait
+  // défiler. Seulement quand l'autre façon dessine CE calcul (le tableau
+  // d'un seul saut, la droite qui va par la dizaine…) : sinon, pas de
+  // pastille. Les perles et les bandes à toucher gardent leur bouton.
+  const fMasque = image => (image ? Object.freeze(Object.assign({}, image, {masque: true})) : null);
+  const fTableau = spec => (spec ? tableauEtat(spec, "aide") : null);
+  const fRel = image => Object.freeze(Object.assign({}, image, {masque: true, etape: 1, aide: true}));
+  const fEntier = x => Math.abs(x - Math.round(x)) < 1e-9;
+  const fDeuxDecimales = v => fEntier(v * 100);
+  const AUTRES_FACONS = {
+    // CP : 14 − 5 sur la droite (par 10) ; les deux barres (14 en haut ; en
+    // bas, 5 et ce qui reste).
+    "A1-3": c => (c.forme === "difference" && c.donnees.n > 10
+      ? [Object.freeze({outil: "deux-barres", sorte: "tout", haut: Object.freeze([c.donnees.n]), bas: Object.freeze([-c.donnees.d, c.donnees.m]), cherche: Object.freeze(["bas", 1]), masque: true})] : []),
+    // Le tableau des rangs ⇄ la droite, quand la droite a deux sauts
+    // (51 + 9 : + 10, puis − 1). (Pas pour le tableau d'un seul saut — 92 + 8,
+    // 340 − 8, 860 + □ = 900 : la droite d'un seul saut ne montrait que la
+    // question, c'est pour ça que ces calculs ont leur tableau, lots C4b-C4c.)
+    "A5": c => (a5Tableau(c) ? [(() => {
+      const {n, a} = c.donnees; const r = a5Arrondi(a);
+      return Object.freeze({outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, inconnues: [1, 2]});
+    })()] : []),
+    // Les doubles ronds : le tableau ⇄ les barres.
+    "M1-5": c => (m1Rond(c) ? [{outil: "barres", sorte: "double", n: c.donnees.n, morceaux: morceauxDe(c.donnees.n), masque: true}] : []),
+    // Les tables : la bande ⇄ le rectangle de points (a rangées de b).
+    "M4": c => (m4AideBase(c) && c.forme === "produit" && c.donnees.p > 0
+      ? [Object.freeze({outil: "points", produit: true, rangees: c.donnees.p / m4AideBase(c).table, parRangee: m4AideBase(c).table, masque: true})] : []),
+    // Les décimaux : le carré de 100 ⇄ le tableau des rangs.
+    "D1": c => (!c.decompose && !d1SansCarre(c) ? [d1Tableau(c, {inconnue: true})] : []),
+    "D6-1": c => (!avecUnEntier(c) ? [deuxTableau(c, true)] : []),
+    // Demis, quarts : les bandes ⇄ le carré de 100 (3/4 = 0,75).
+    "F1-2": c => {
+      const v = c.f1 ? c.f1.v : null;
+      if (v === null || v === undefined || !fDeuxDecimales(v) || v > D1_UNITES_DU_CARRE + 1) return [];
+      if (c.forme === "decimal" && c.f1.d !== 100 && !f1AuTableau(c) && !f1EnCinquiemes(c)) return [d1Carre(c.reponse)];
+      if (c.forme === "numerateur" && !f1AuTableau(c) && !f1EnCinquiemes(c)) return [d1Carre(v)];
+      return [];
+    },
+    // Les fractions : la barre ⇄ « × en haut et en bas ».
+    "F6-2": c => (!f6Grand(c) && c.forme !== "mixtes" ? [f6Schema(c)] : []),
+    "F9": c => {
+      if (c.forme === "mixtes" || f9Grand(c) || !c.lu) return [];
+      const conv = f9Conversion(c);
+      return conv.length && conv.every(x => fEntier(x.k)) ? [f9Dessin(c, false)] : [];
+    },
+    // Les relatifs : les jetons ⇄ la droite.
+    "R": c => {
+      if (c.forme === "r-oppose" || !c.donnees || !Array.isArray(c.donnees.apports)) return [];
+      const outil = outilDe(aideDe(c));
+      if (outil === "jetons-relatifs") return [fRel(relDroite(c))];
+      if (outil === "droite-relatifs" && relCle2(c) === "R1-1") return [fRel(relJetons(c))];
+      return [];
+    }
+  };
+  const CLES_FACONS = Object.freeze({
+    "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
+    "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2",
+    "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
+  });
+  const FACONS_MAX = 3;
+  const outilDe = image => {
+    let x = image;
+    while (x && (x.outil === "avec-lignes" || x.outil === "etapes") && x.image) x = x.image;
+    return x && x.outil;
+  };
+  // Les autres façons d'un calcul (la première, celle d'aujourd'hui, n'y
+  // est pas) : [] quand il n'y en a pas.
+  function autresFaconsDe(calcul) {
+    if (!calcul) return [];
+    const niveau = calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau || calcul.niveau;
+    const cle = CLES_FACONS[`${calcul.module}-${niveau}`];
+    if (!cle) return [];
+    const premiere = aideDe(calcul);
+    if (!premiere) return [];
+    const vus = new Set([outilDe(premiere)]);
+    let autres;
+    try { autres = AUTRES_FACONS[cle](calcul); } catch (e) { return []; }
+    return Object.freeze(autres.filter(a => a && !vus.has(a.outil) && vus.add(a.outil)).slice(0, FACONS_MAX - 1).map(a => Object.freeze(a)));
+  }
+
   // L'outil du début de l'entraînement, et ce qui revient après une erreur
   // (la droite dessinée avec ses sauts « + ? », le tableau avec ses « ? ») ;
   // null quand le module n'en a pas.
@@ -39118,6 +39202,8 @@
     // (Lot « cinq aides » : les deux conversions de F9/F10, les grandes
     // fractions de F5, en passant par le multiple.)
     exposantDabord: sciExposantDabord,
+    // Lot « ⇄ Autre façon ».
+    autresFaconsDe,
     dessinAEtapesDe: calcul => (calcul ? decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
     manipulationDe,
     annonceDe,
