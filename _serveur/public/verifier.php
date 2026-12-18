@@ -386,13 +386,21 @@ if ($autorise) {
             return "rien à supprimer — année scolaire en cours : $courante ; les classes de cette année partiront le " . $quand;
         }
         $noms = [];
-        $mures = 0;
+        $partantes = [];
+        $aujourdhui = jour_local();
         foreach ($echues as $classe) {
             $noms[] = $classe['libelle'] . ' (' . $classe['annee'] . ', dernière activité le ' . $classe['derniere_activite'] . ')';
-            if ($classe['mure']) $mures++;
+            // Exactement la règle de supprimer_classes_echues() : mûre ET
+            // échéance passée. Toutes nommées, sans coupure (cinquième
+            // relecture Codex du lot sécurité : la procédure de restauration
+            // s'appuie sur cette liste).
+            if ($classe['mure'] && $aujourdhui >= $classe['echeance']) $partantes[] = $classe['libelle'] . ' (n° ' . $classe['id'] . ')';
         }
         throw new RuntimeException(count($echues) . " classe(s) d'une année passée : " . implode(', ', array_slice($noms, 0, 6))
-            . " — dont $mures sera(ont) SUPPRIMÉE(S) au prochain passage de la tâche planifiée (menage.php). "
+            . (count($noms) > 6 ? ' …' : '')
+            . ($partantes === []
+                ? " — aucune ne sera supprimée au prochain passage de la tâche planifiée (menage.php). "
+                : " — " . count($partantes) . " sera(ont) SUPPRIMÉE(S) au prochain passage de la tâche planifiée (menage.php) : " . implode(', ', $partantes) . ". ")
             . "Ouvrir « Ma classe » ne supprime plus rien : le professeur y est interrogé. "
             . "Vérifie que c'est bien voulu avant de continuer.");
     });
