@@ -192,6 +192,11 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    pendant un cours ; rien ne bouge sous prefers-reduced-motion. Mesure de perf
    (hors batterie) : CPU ×4 par CDP sur un niveau de tunnels et un de Mafate.
 
+18. **La petite main du niveau 1 (T18, depuis le 18/12/2026).** Au premier niveau du
+   lagon, tant qu'il n'est pas réussi : la main glisse le miroir de la boîte jusqu'à la
+   case de `sol[0]`, se tait dès qu'un doigt touche l'écran, revient 1,6 s plus tard si
+   rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
+
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
 ```
@@ -917,6 +922,7 @@ outils/club_maths/
   soley/js/engine.js    (scènes du Coup de pouce, sauvegarde, état, simulate, victoire)
   soley/js/render.js    (SVG : pièces, roches, passes, fruits, cases, soleils, redraw)
   soley/js/ui.js        (écrans, toolbox, boardClick, plein écran, relayout, API SOLEY)
+  soley/js/main-guide.js (la petite main du niveau 1, après ui.js ; appelée par openLevel)
   soley-atelier.html    (L'ATELIER : page CACHÉE de conception, voir plus bas)
   soley/js/atelier.js   (le concepteur de niveaux, chargé après les quatre modules)
 tests/soley/            (batterie Playwright + procédure + verifier-decoupage.mjs)

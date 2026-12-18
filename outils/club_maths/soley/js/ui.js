@@ -1430,7 +1430,8 @@ function openLevel(i){
   const intro=LV[i].intro;
   if(intro&&COURS[intro]&&!save.cours[intro]){
     save.cours[intro]=true;persist();montrerCours(intro,false,true);
-  }
+  }  /* la petite main du niveau 1 (main-guide.js) : elle se lance, ou s'en va */
+  if(typeof lancerMainGuide==='function')lancerMainGuide(i);
 }
 function renderToolbox(){
   const L=LV[cur],tb=document.getElementById('toolbox');

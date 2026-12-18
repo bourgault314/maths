@@ -998,6 +998,42 @@ def principal():
         }""")
         section("T17 prefers-reduced-motion : aucune animation d'ambiance", bool(reduit), "")
         ctxr.close()
+        # T18 — LA PETITE MAIN DU NIVEAU 1 (main-guide.js, 18/12/2026) : elle glisse le
+        # miroir de la boîte jusqu'à la case de la solution, se tait quand on touche,
+        # revient tant que rien n'est posé, part à la première pièce, jamais ailleurs.
+        ctx18 = navig.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR")
+        ctx18.add_init_script(INIT_CONSENTEMENT)
+        pg18 = ctx18.new_page()
+        pg18.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        pg18.goto(url, wait_until="load")
+        pg18.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        etat = """() => { const e = document.querySelector('.mainguide');
+          return e ? getComputedStyle(e).display : 'absente'; }"""
+        pg18.evaluate("() => SOLEY.openLevel(0)")
+        pg18.wait_for_timeout(1300)
+        m = {"ouvert": pg18.evaluate(etat)}
+        m["arrivee"] = pg18.evaluate("""() => {
+          const g = document.querySelector('#board').getBoundingClientRect(), L = SOLEY.LV[0];
+          const [ti, x, y] = L.sol[0], t = Math.min(g.width / L.cols, g.height / L.rows);
+          const ox = g.left + (g.width - L.cols * t) / 2, oy = g.top + (g.height - L.rows * t) / 2;
+          const c = document.querySelector('.mg-case').getBoundingClientRect();
+          return Math.abs(c.left - (ox + x * t)) < 2 && Math.abs(c.top - (oy + y * t)) < 2; }""")
+        pg18.mouse.click(5, 830)
+        pg18.wait_for_timeout(150)
+        m["touche"] = pg18.evaluate(etat)
+        pg18.wait_for_timeout(1900)
+        m["reprise"] = pg18.evaluate(etat)
+        pg18.evaluate("() => { SOLEY.state.placed['1,1'] = {def: SOLEY.LV[0].tools[0], ti: 0}; }")
+        pg18.wait_for_timeout(4600)
+        m["posee"] = pg18.evaluate(etat)
+        pg18.evaluate("() => SOLEY.openLevel(1)")
+        pg18.wait_for_timeout(900)
+        m["niveau2"] = pg18.evaluate(etat)
+        m["placees"] = pg18.evaluate("() => Object.keys(SOLEY.state.placed).length")
+        section("T18 petite main du niveau 1 : visible, case de la solution, se tait au toucher, revient, part à la 1re pièce, absente ailleurs",
+                m == {"ouvert": "block", "arrivee": True, "touche": "none", "reprise": "block",
+                      "posee": "absente", "niveau2": "absente", "placees": 0}, str(m))
+        ctx18.close()
         navig.close()
 
     if httpd:
