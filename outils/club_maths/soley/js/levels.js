@@ -1225,13 +1225,14 @@ const COURS={
    alt:"Deux bandes de même longueur : la première coupée en deux avec une part peinte, la deuxième en quatre avec deux parts — les deux longueurs peintes sont identiques"},
   etapes:[
    {t:"Les deux bandes ont la même longueur, mais elles ne sont pas coupées pareil."},
-   {t:"Regarde ce qui est peint : c'est toujours la même longueur. Un demi, c'est deux quarts. La part ne change pas, seule son écriture change.",eq:"1/2 = 2/4"},
-   /* La RÈGLE (audit du 17/12/2026) : elle était dans la spec et avait disparu au
-      resserrage du 17/08 — c'est pourtant la compétence du programme (« égalités à
-      trous multiplicatives »). */
-   {t:"Chaque demi a été coupé en deux : on a multiplié le numérateur (le nombre du haut) ET le dénominateur (le nombre du bas) par 2. Multiplier en haut et en bas par le même nombre ne change pas la part."}
+   /* Gwenael (18/12/2026) : dire « de quoi » (un demi DE RAYON), ne plus parler de
+      « chaque demi » (on n'en voit qu'un de peint), et ÉCRIRE les multiplications
+      (×2 en haut, ×2 en bas) plutôt que de les raconter. La règle reste : c'est la
+      compétence du programme (« égalités à trous multiplicatives »). */
+   {t:"Regarde ce qui est peint : c'est la même longueur de rayon. Le demi de rayon a été coupé en deux : il fait deux quarts de rayon.",mult:{de:"1/2",vers:"2/4",par:2}},
+   {t:"On a multiplié le nombre du haut ET le nombre du bas par 2 : la part ne change pas."}
   ],
-  carte:{t:"Une même part peut s'écrire de plusieurs façons : on multiplie le haut et le bas par le même nombre.",eq:"1/2 = 2/4"}
+  carte:{t:"Si on multiplie le haut et le bas par le même nombre, la part ne change pas : seule son écriture change."}
  },
  ecritures:{
   titre:"Qui se cache sous l'écriture ?",
@@ -1249,13 +1250,14 @@ const COURS={
   scene:{parts:[{f:[1,2],n:1},{f:[1,3],n:1},{f:[1,4],n:1}],
    alt:"Trois bandes de même longueur avec une seule part peinte : un demi, puis un tiers, puis un quart — la longueur peinte diminue à chaque fois"},
   etapes:[
-   {t:"Une seule part est peinte sur chaque bande. Plus on coupe la bande en morceaux, plus chaque morceau est court."},
+   {t:"Sur chaque bande, une seule part est peinte : un demi de rayon, un tiers de rayon, un quart de rayon. Plus on coupe la bande en parts égales, plus chaque part est courte."},
    {t:"Le tiers est donc plus petit que le demi, alors que son dénominateur est plus grand.",eq:"1/3 < 1/2"},
    {t:"Et le quart est plus petit encore.",eq:"1/4 < 1/3"}
   ],
-  /* Audit du 17/12/2026 : sans « pour une seule part », la règle est FAUSSE en
-     général (3/4 > 1/2 alors que 4 > 2). Elle n'est vraie qu'à numérateur égal. */
-  carte:{t:"Pour une seule part, plus le dénominateur (le nombre du bas) est grand, plus la part est petite.",eq:"1/4 < 1/3 < 1/2"}
+  /* « Plus le dénominateur est grand, plus la part est petite » est FAUX en général
+     (3/4 > 1/2 alors que 4 > 2). La carte parle donc de CHAQUE part d'un rayon coupé
+     en parts égales (Gwenael, 18/12/2026, préférée à « pour une seule part »). */
+  carte:{t:"Plus on coupe le rayon en parts égales, plus chaque part est petite.",eq:"1/4 < 1/3 < 1/2"}
  },
  /* Les deux cours de la LENTILLE (forêt, 08/2026). Ils ne se lisent PAS comme les
     quatre premiers : partager DESCEND de l'entier vers les morceaux, additionner
@@ -1298,10 +1300,10 @@ const COURS={
   titre:"Recoller deux moitiés",
   scene:{somme:[[1,2],[1,2]],unite:true},
   etapes:[
-   {t:"Pour cueillir les deux goyaviers, tu as coupé le rayon en deux moitiés."},
-   {t:"Et la lentille les a recollées : les deux moitiés refont l'entier.",eq:"1/2 + 1/2 = 2/2 = 1"},
+   {t:"Pour cueillir les deux goyaviers, tu as coupé le rayon en deux moitiés de rayon."},
+   {t:"Et la lentille les a recollées : les deux moitiés de rayon refont le rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"},
    {t:"Tu viens de faire ta première addition de fractions — personne ne t'y obligeait."}
   ],
-  carte:{t:"Deux moitiés recollées refont l'entier.",eq:"1/2 + 1/2 = 2/2 = 1"} /* R1 : le total n/n toujours écrit (audit du 17/12/2026) */
+  carte:{t:"Deux moitiés de rayon recollées refont le rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"} /* R1 : le total n/n toujours écrit (audit du 17/12/2026) */
  }
 };
