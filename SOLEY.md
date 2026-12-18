@@ -324,7 +324,7 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
-  du niveau ; le cours se revoit par un PETIT LOGO LIVRE dans le coin de la carte (au
+  du niveau ; le cours se revoit par un PETIT LOGO LIVRE à l'intérieur du coin haut de la carte (pas posé à cheval sur le bord : « bizarre ») (au
   lieu du gros bouton « Revoir le cours » sous chaque case ; l'étiquette « Cours » écrite
   en gros a été refusée : « c'est pas joli »). Le lagon tient sur un écran de téléphone ; en
   plein écran, la liste reste défilable.

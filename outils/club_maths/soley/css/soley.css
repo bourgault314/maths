@@ -258,13 +258,15 @@
   .lvdec{top:5px;right:5px;}
   /* Le cours se revoit par un PETIT LOGO LIVRE dans le coin de la carte (18/12, Gwenael :
      l'étiquette « Cours » écrite en gros « c'est pas joli »). Il prend la place du badge
-     découverte une fois le niveau réussi ; posé sur le coin (il ne cache aucun mot) ;
-     dessin 22 px, zone de toucher 44 px. */
-  .lvpied{position:absolute;right:-6px;top:-7px;height:auto;flex:none;z-index:1;}
-  .lvcours{flex:none;width:44px;height:44px;min-width:0;padding:0;border:0;background:none;
+     découverte une fois le niveau réussi ; À L'INTÉRIEUR du coin haut (Gwenael : « je
+     préfère à l'intérieur ») ; dessin 20 px, zone de toucher 44 px. */
+  .lvpied{position:absolute;right:0;top:0;height:auto;flex:none;z-index:1;}
+  .lvcours{flex:none;width:44px;height:44px;min-width:0;padding:5px 5px 0 0;border:0;background:none;
     border-radius:0 12px 0 0;display:flex;align-items:flex-start;justify-content:flex-end;line-height:0;}
   .lvcours:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
   .lvcell:has(.lvcours) .lvdec{display:none;}
+  .lvcell:has(.lvcours) .lvnom::before{content:'';float:right;width:18px;height:14px;}  /* 1re ligne : place du logo */
+  .lvcell:has(.lvcours) .lvnom{-webkit-line-clamp:3;line-height:1.12;}  /* un nom long peut alors prendre 3 lignes */
   /* petits téléphones : le nom peut prendre trois lignes (contre-avis Codex, 18/12) */
   @media (max-width:360px){
     .lvcell .lvcard{height:92px;}
