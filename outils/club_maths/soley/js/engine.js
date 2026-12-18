@@ -869,12 +869,7 @@ function simulate(){
 }
 
 /* ===== Victoire ===== */
-let coursEnAttente=null;
 function clearCeleb(){
-  /* quitter pendant la cinématique ne fait plus perdre le cours gagné (audit Codex
-     G11) : il est noté vu, et « Revoir le cours » l'attend sur la carte du niveau */
-  if(celebrating&&coursEnAttente&&!save.cours[coursEnAttente]){save.cours[coursEnAttente]=true;persist();}
-  coursEnAttente=null;
   celebTimers.forEach(clearTimeout);celebTimers=[];
   celebrating=false;
   document.getElementById('splash').classList.remove('show');
@@ -887,8 +882,6 @@ function startCelebration(sim){
      (17/12/2026) : un élève qui touchait ← pendant les 4 à 6 s de l'animation perdait
      son niveau, ses fruits et ses pièces (clearCeleb annule les minuteurs). Le point
      de cours, lui, se décide toujours à la fin. */
-  {const L0=LV[cur];const c=L0.dec||L0.cours||((L0.coursFruits&&L0.fruits.length&&sim.fruits.size>=L0.fruits.length)?L0.coursFruits:null);
-   coursEnAttente=c&&COURS[c]?c:null;}
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
@@ -1004,7 +997,6 @@ function startCelebration(sim){
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
     if(coursANouveau){save.cours[idCours]=true;persist();}
-    coursEnAttente=null;
     const isLastOfWorld=niveauSuivant(cur)===null;
     const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');
@@ -1015,11 +1007,12 @@ function startCelebration(sim){
       `la lumière est bien partagée. `+
       (e>=3?'Défi de maîtrise réussi !':`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
+    const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode
        classe, gagner le dernier niveau l'annonçait avec 1/73 sur la carte) */
     const toutFini=LV.every((l,j)=>save.done[lvId(j)]);
     document.getElementById('nextbtn').textContent=
-      isLastOfWorld?(wSuiv?(nextLocked?'Retour aux niveaux':'Monde suivant'):(toutFini?'Tu as fini Solèy ! Retour':'Retour à la carte')):'Niveau suivant';
+      isLastOfWorld?(wSuiv?(nextLocked?(ici?'Retour aux niveaux':'Retour à la carte'):'Monde suivant'):(toutFini?'Tu as fini Solèy ! Retour':'Retour à la carte')):'Niveau suivant';
     if(coursANouveau)montrerCours(idCours,true);
     else document.getElementById('winov').classList.add('show');
     celebrating=false;

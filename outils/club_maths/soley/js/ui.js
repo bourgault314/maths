@@ -1371,9 +1371,12 @@ function openWorld(wid){
   /* LOT D : `intro` compte aussi — une explication d'entrée se relit depuis la carte */
   /* LOT CUEILLETTE (18/08) : `coursFruits` aussi, mais seulement une fois MÉRITÉ
      (save.cours) — le bouton « Revoir » ne doit pas offrir un cours que les deux
-     goyaviers n'ont pas encore payé. Le mode classe, lui, ouvre tout. */
-  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro
-    ||(LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse)))&&(save.done[lvId(i)]||modeClasse));
+     goyaviers n'ont pas encore payé. Le mode classe, lui, ouvre tout.
+     MÉRITÉ = vu, OU niveau réussi avec tous ses fruits (audit Codex G11, 18/12) : un
+     élève qui quitte la cinématique, ou recharge la page, garde son bouton « Revoir ». */
+  const cueilli=i=>LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse
+    ||(save.done[lvId(i)]&&LV[i].fruits.length&&(save.fruits[lvId(i)]||0)>=LV[i].fruits.length));
+  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro||cueilli(i))&&(save.done[lvId(i)]||modeClasse));
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
@@ -1381,7 +1384,7 @@ function openWorld(wid){
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
-    const cueille=LV[gi].coursFruits&&(save.cours[LV[gi].coursFruits]||modeClasse)?LV[gi].coursFruits:null;
+    const cueille=cueilli(gi)?LV[gi].coursFruits:null;
     const dec=LV[gi].dec, idc=dec||LV[gi].cours||LV[gi].intro||cueille;
     /* niveau-découverte : badge sur la carte, et « Revoir le cours » une fois le
        niveau réussi (le mode classe ouvre aussi les cours — chantier « Comprendre »).
