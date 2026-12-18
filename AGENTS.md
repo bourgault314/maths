@@ -245,7 +245,10 @@ Défi tables est la référence.
   (`soley_fermeture`, `lib/applis.php`). Fermé, la tuile de Mon espace est
   grisée, sans lien, avec sa phrase ; dans le jeu, une carte « Solèy est fermé
   pour l'instant. » et un seul lien, « ← Mon espace ». Aucune autre appli n'a
-  ce réglage : ne pas le recopier sans décision.
+  ce réglage : ne pas le recopier sans décision. Depuis la relecture Codex
+  de l'étape 2 (18/12/2026), « Se déconnecter » de Solèy passe par le
+  circuit commun `https://mathsgo.re/?sortie=1`, et un code sans instant de
+  dernier geste valide y pose la garde avant tout appel (SOLEY.md §7).
 - Écrans de jeu où la place manque (la séance d'Anzan, les étapes de SPLAT!, le
   mémo et le jeu de Coffres magiques) : la pastille « ● prénom » (avec le plein
   écran) suffit. On ne déplace pas une mise en page de jeu pour y loger la

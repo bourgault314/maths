@@ -1125,6 +1125,54 @@ magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
   les clés et motifs de Solèy (`CLES_SERVEUR`, `motifsPhp()`) et la copie du moteur dans
   `prof/` avant que l'appli s'ouvre aux classes.
 
+**Étape 2, relecture Codex n°1 (gpt-6.3-astra, 18/12/2026) : vingt points, tous traités.** Un
+scénario exécuté par point dans `tests/soley-suivi-codex.test.mjs` (« Codex 1 » … « Codex 20 »,
+lectures et écritures de `soley-save-v5` comptées) ; la recette `tests/soley-suivi-ecrans.cjs`
+rejoue les plus visibles dans la vraie page. Ce qui a changé :
+- **Le suivi manque** (suivi.js ou parcours.js pas chargé) sous une entrée d'élève (billet, marque
+  d'entrée, code de l'onglet, `html.suivi-eleve`, `#b=` — reconnue par engine.js sans suivi.js, sur
+  la seule page qui a `#suivi-repere`) : `soley-save-v5` n'est ni lue ni écrite (`suiviManquant`) ;
+  ui.js pose la carte `#suivi-ferme` « Solèy ne s'est pas bien chargé. » et « ← Mon espace ».
+- **L'entrée** : `entree.js` distingue la PRÉSENCE de `b` de sa valeur, efface l'ancienne identité de
+  l'onglet (code, identité, dernier geste, réglages) AVANT de nettoyer l'adresse, et pose la marque
+  `mathsgo-soley-entree` (sessionStorage) : un billet vide, ou un onglet rechargé avant l'échange,
+  est une entrée REFUSÉE (« Ce lien a expiré »), sans appel, jamais l'ancien code ni la mémoire de
+  l'appareil. La marque part quand le billet a donné un code.
+- **La garde** : un instant de dernier geste absent, illisible ou futur sous un code = absence trop
+  longue (la question avant tout appel). Seule une entrée validée remet l'activité à maintenant.
+- **Deux onglets du même élève** : chaque écriture de la case relit et fusionne celle de l'appareil ;
+  l'événement `storage` de la case de l'élève la fait entrer dans la page (le jeu redessine) ; la
+  réponse à la question de l'import n'est jamais effacée par l'autre onglet.
+- **« Se déconnecter »** : le circuit commun `https://mathsgo.re/?sortie=1` (tout l'onglet vidé côté
+  site, puis Mon espace avec `?oublier=1`) ; le client vide aussi l'onglet lui-même.
+- **Liens directs** `?niveau=` / `?notion=` sous une entrée d'élève : ouverts seulement quand l'élève
+  est connu (billet échangé, garde passée, serveur lu ou injoignable : `SUIVI.apresEntree`) ; jamais
+  sur un refus, un code détaché, Solèy fermé. La carte n'est plus libérée au bout de 6 s pendant
+  l'échange du billet.
+- **Le client** : modifications NUMÉROTÉES (un accusé ne lève `dirty` que s'il confirme la dernière) ;
+  `sendBeacon` refusé → `fetch` keepalive ; reprise des envois au retour de la page (visible) ;
+  Retry-After (429) vaut pour tout envoi, fermeture comprise ; un parcours identique à ce que le
+  serveur a confirmé ne repart pas (et la réouverture compare APRÈS la fusion) ; aucune relecture
+  d'identité pendant la garde ; un client ressorti du cache est ÉTEINT avant `reload()` (rien ne
+  part sous l'ancien code) ; la purge des 90 jours ne tourne qu'après une lecture réussie sous un
+  code, et jamais sur une case non envoyée.
+- **Mémoire pleine** : une écriture de la case refusée par l'appareil se dit (« travail pas encore
+  enregistré, ne ferme pas la page ») tant que le serveur n'a pas tout ; elle est retentée.
+- **Un cours vu** : une seule fonction, `voirCours(id)` (engine.js : `save.cours`, `persist`, suivi),
+  pour la fin de niveau, l'explication d'entrée et « Revoir le cours ».
+- **L'import** : la décision se prend à la première lecture EFFECTIVE du serveur (après la garde) ;
+  `soley-save-v5` est relue par `propreSauvegarde` (comme le jeu : « 1 » compte, « false » n'est pas
+  un cours vu), importée dans l'ÉPOQUE ACTIVE de l'élève, et la réponse n'est retenue que si les
+  niveaux sont bien entrés.
+- **`propreSauvegarde`** (seul changement possible pour le visiteur, aucun en pratique tant que
+  `ANCIENS_NOMS` est vide) : les scores d'une clé ne comptent que si CETTE clé est réussie.
+- FTP : côté serveur `prof/soley-parcours.js`, `VERSION` ; côté site `soley.html`,
+  `soley/js/entree.js`, `parcours.js`, `suivi.js`, `engine.js`, `ui.js`.
+- Constat hors lot : Coffres magiques (`coffres-parcours.js`, `lireDernierGeste`) a le même défaut
+  de garde (un instant absent, illisible ou futur vaut « maintenant »), comme SPLAT!, Flash Anzan,
+  Défi conversions et Défi tables (qui l'écrit exprès pour une horloge reculée : avec la garde, une
+  horloge reculée ne rend pas l'appli muette, l'élève retape son code) — à trancher dans un lot à lui.
+
 **Étape 3 : Solèy ouvert sur le serveur (18/12/2026).** Comme Coffres magiques.
 - **Catalogue** (`_serveur/public/lib/applis.php`, clé `soley`) : `url`
   `https://mathsgo.re/outils/club_maths/soley.html`, `disponible` vrai, `version_min` 1,
