@@ -1289,7 +1289,8 @@ function openWorld(wid){
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
         ${LV[gi].defi?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${li+1}</div>
-        <div class="st">${soleilRang(e)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div>
+        <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
+        <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
       ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button">Revoir le cours</button>`:''}</div>`:''}
     </div>`;
