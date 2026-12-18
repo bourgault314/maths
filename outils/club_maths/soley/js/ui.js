@@ -1339,7 +1339,7 @@ function openWorld(wid){
         <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
-      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${li+1}, ${LV[gi].name}" title="Revoir le cours">${coursIco(22)}</button>`:''}</div>`:''}
+      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${li+1}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
     </div>`;
   };
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
