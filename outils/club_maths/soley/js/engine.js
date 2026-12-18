@@ -1005,7 +1005,10 @@ function startCelebration(sim){
     document.getElementById('winmsg').textContent=
       (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length} — `:'')+
       `la lumière est bien partagée. `+
-      (e>=3?'Défi de maîtrise réussi !':`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
+      (e>=3?'Défi de maîtrise réussi !':
+        /* il manque des fruits : c'est le 2e soleil qui attend, pas le défi (audit Codex D06) */
+        e===1&&L.fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
+        `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
     const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode

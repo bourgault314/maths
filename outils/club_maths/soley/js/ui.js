@@ -1408,7 +1408,10 @@ function openWorld(wid){
     <div class="lvgrille">${defis.map(carte).join('')}</div>`:'';
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
-    ()=>montrerCours(bt.dataset.cours,false,LV.some(l=>l.intro===bt.dataset.cours))));
+    ()=>{const c=bt.dataset.cours;
+      /* lu par « Revoir » = vu : il ne se remontrera pas tout seul à la victoire suivante */
+      if(COURS[c]&&!save.cours[c]){save.cours[c]=true;persist();}
+      montrerCours(c,false,LV.some(l=>l.intro===c));}));
   show('lvscreen');
 }
 function openLevel(i){
@@ -1429,7 +1432,8 @@ function openLevel(i){
   const dl=document.getElementById('defiline');
   if(save.done[lvId(i)]){
     const par=parNiveau(i);
-    dl.textContent=`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
+    dl.textContent=etoiles(i)===1&&LV[i].fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
+      `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`;
     dl.style.display='block';
   }else dl.style.display='none';
   majAstuceRotation();
