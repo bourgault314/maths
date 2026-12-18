@@ -27,6 +27,24 @@
 # assemblée est ensuite contrôlée par scripts/verifier-publication.mjs, qui
 # tourne depuis le dépôt (il n'est pas publié) et tient la même liste.
 #
+# Depuis le lot « publication en file » (18/12/2026) : la publication met en
+# ligne LE DERNIER COMMIT VÉRIFIÉ de main, même si main a déjà avancé. Avant,
+# elle ne publiait un commit que s'il était encore la tête de main à la fin de
+# ses ~30 min de vérifications : avec des fusions rapprochées, chaque fusion
+# remettait le compteur à zéro et plus rien ne sortait (le 18/12, rien de
+# 09:40 à 14:20 UTC). Trois règles, tenues par l'étape « Choisir le commit à
+# publier » :
+#   1. jamais un commit non vérifié : seul un commit dont le passage complet de
+#      « Vérifications » sur main (push ou « Run workflow ») est VERT peut sortir ;
+#   2. le plus récent d'entre eux, quel que soit le passage qui a déclenché
+#      cette publication (un passage lent qui finit après un plus récent publie
+#      donc le plus récent, pas le sien) ;
+#   3. jamais en arrière : le site porte version-publiee.txt (le commit en
+#      ligne) ; si ce commit est PLUS RÉCENT que celui choisi, on ne publie pas.
+# Les publications passent une par une (concurrency « pages ») et chacune
+# recalcule son choix au moment où elle démarre : le commit publié ne peut
+# qu'avancer.
+#
 # Ce workflow ne prend effet que lorsque le réglage GitHub Pages du dépôt
 # est positionné sur « GitHub Actions » (au lieu de « Deploy from a
 # branch »). Retour en arrière possible à tout moment en remettant
@@ -47,14 +65,17 @@ on:
 
 permissions:
   contents: read
+  # Lire les passages de « Vérifications » pour savoir quels commits sont verts.
+  actions: read
   pages: write
   id-token: write
 
 concurrency:
   group: pages
   # Pas d'annulation d'une publication en cours : deux fusions rapprochées
-  # attendent leur tour, et l'étape « Encore le dernier état de main ? »
-  # empêche un état dépassé d'écraser le plus récent.
+  # attendent leur tour. GitHub ne garde qu'UNE publication en attente (une
+  # nouvelle remplace l'ancienne) : sans danger, puisque chacune publie le
+  # dernier commit vérifié au moment où elle démarre, pas « le sien ».
   cancel-in-progress: false
 
 jobs:
@@ -64,50 +85,100 @@ jobs:
       && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
     outputs:
-      publier: ${{ steps.dernier.outputs.publier }}
+      publier: ${{ steps.choix.outputs.publier }}
     steps:
-      - name: Récupérer le dépôt (le commit vérifié)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-
-      # Deux fusions rapprochées : si celle-ci a fini ses vérifications APRÈS la
-      # suivante, elle ne doit pas remettre en ligne un état plus ancien. Elle
-      # s'efface : le commit suivant a (ou aura) sa propre publication.
-      - name: Encore le dernier état de main ?
-        id: dernier
+      # Le dernier commit vérifié de main, et pas forcément celui dont le passage
+      # vient de finir. Seul l'historique de main est lu ici (sans les fichiers,
+      # quelques Ko) ; le commit choisi est récupéré à l'étape suivante.
+      - name: Choisir le commit à publier
+        id: choix
         env:
-          VERIFIE: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          SERVEUR: ${{ github.server_url }}
+          DECLENCHEUR: ${{ github.event.workflow_run.head_sha }}
         run: |
-          main=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [ "$main" = "$VERIFIE" ]; then
-            echo "publier=true" >> "$GITHUB_OUTPUT"
-            echo "-> $VERIFIE est le dernier état de main : on publie."
-          else
-            echo "publier=false" >> "$GITHUB_OUTPUT"
-            echo "-> main est déjà à $main : $VERIFIE ne sera pas publié (le suivant le sera)."
+          set -euo pipefail
+          non() { echo "publier=false" >> "$GITHUB_OUTPUT"; echo "-> $1"; exit 0; }
+          # Hors du dossier de travail, que la récupération du dépôt videra.
+          cd "$RUNNER_TEMP"
+
+          # Les états successifs de main, du plus récent au plus ancien.
+          git init -q historique
+          git -C historique fetch -q --filter=tree:0 --depth=300 "$SERVEUR/$DEPOT" main
+          git -C historique rev-list --first-parent FETCH_HEAD > historique.txt
+          echo "main est à $(head -n1 historique.txt)"
+
+          # Les commits verts : pour chaque commit, le DERNIER passage complet de
+          # « Vérifications » sur main (push ou « Run workflow », fini) doit être
+          # vert. Le passage du dimanche et les pull requests ne comptent pas.
+          gh api "repos/$DEPOT/actions/workflows/verifications.yml/runs?branch=main&status=completed&per_page=100" \
+            --jq '.workflow_runs[]
+                  | select(.event == "push" or .event == "workflow_dispatch")
+                  | select(.head_repository.full_name == "'"$DEPOT"'")
+                  | [.head_sha, .created_at, .conclusion] | @tsv' > passages.tsv
+          sort -t $'\t' -k1,1 -k2,2r passages.tsv | awk -F'\t' '!vu[$1]++ && $3 == "success" { print $1 }' > verts.txt
+          # Le passage qui vient de finir est vert (condition du job). Si la
+          # liste de GitHub ne le montre pas encore, il compte quand même.
+          if ! grep -q "^$DECLENCHEUR"$'\t' passages.tsv; then echo "$DECLENCHEUR" >> verts.txt; fi
+          echo "Commits verts connus : $(wc -l < verts.txt)"
+
+          cible=""
+          rang=0
+          while read -r sha; do
+            rang=$((rang + 1))
+            if grep -qx "$sha" verts.txt; then cible=$sha; break; fi
+          done < historique.txt
+          [ -n "$cible" ] || non "aucun commit vert parmi les 300 derniers états de main : rien n'est publié."
+          if [ "$rang" -gt 1 ]; then
+            echo "Les $((rang - 1)) état(s) plus récent(s) de main ne sont pas (encore) verts : ils sortiront avec leur propre passage."
           fi
 
+          # Jamais en arrière : le commit en ligne est-il PLUS RÉCENT que la cible ?
+          # (Le « ?v= » contourne le cache du site, gardé jusqu'à 10 min.)
+          enligne=$(curl -fsS --max-time 20 "https://mathsgo.re/version-publiee.txt?v=$GITHUB_RUN_ID" 2>/dev/null | head -n1 | tr -d '[:space:]' || true)
+          if [[ "$enligne" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "En ligne : $enligne"
+            rang_enligne=$(grep -nx "$enligne" historique.txt | cut -d: -f1 || true)
+            if [ -n "$rang_enligne" ] && [ "$rang_enligne" -lt "$rang" ]; then
+              non "le site est déjà à $enligne, plus récent que $cible : on ne revient pas en arrière."
+            fi
+          else
+            echo "Commit en ligne inconnu (première publication de ce type, ou site injoignable) : on publie."
+          fi
+
+          echo "publier=true" >> "$GITHUB_OUTPUT"
+          echo "cible=$cible" >> "$GITHUB_OUTPUT"
+          echo "-> on publie $cible (passage qui a déclenché : $DECLENCHEUR)."
+
+      - name: Récupérer le dépôt (le commit choisi, vérifié)
+        if: steps.choix.outputs.publier == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ steps.choix.outputs.cible }}
+
       - name: Installer Node.js
-        if: steps.dernier.outputs.publier == 'true'
+        if: steps.choix.outputs.publier == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
       - name: Installer Python
-        if: steps.dernier.outputs.publier == 'true'
+        if: steps.choix.outputs.publier == 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
 
       - name: Générer la fiche des tables depuis sa source
-        if: steps.dernier.outputs.publier == 'true'
+        if: steps.choix.outputs.publier == 'true'
         run: |
           python -m pip install --disable-pip-version-check reportlab
           python _sources/defi-tables/generer_pdf.py
 
       - name: Assembler le site
-        if: steps.dernier.outputs.publier == 'true'
+        if: steps.choix.outputs.publier == 'true'
+        env:
+          CIBLE: ${{ steps.choix.outputs.cible }}
         run: |
           mkdir _site
           rsync -a --exclude '.*' --exclude '_*' \
@@ -119,11 +190,14 @@ jobs:
             --exclude 'axelle/daily/template-index.html' \
             ./ _site/
           test ! -e _site/axelle/daily/template-index.html
+          # Le commit publié, lisible sur le site : la publication suivante
+          # le relit pour ne jamais revenir en arrière.
+          echo "$CIBLE" > _site/version-publiee.txt
           node scripts/verifier-publication.mjs _site
           echo "Fichiers assemblés : $(find _site -type f | wc -l)"
 
       - name: Empaqueter pour publication
-        if: steps.dernier.outputs.publier == 'true'
+        if: steps.choix.outputs.publier == 'true'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site

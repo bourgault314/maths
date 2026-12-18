@@ -219,8 +219,18 @@ test("une batterie complète par fusion : sur main, et la publication attend son
   const construire = publier.slice(publier.indexOf("\n  construire:"), publier.indexOf("\n    steps:", publier.indexOf("\n  construire:")));
   assert.match(construire, /github\.event\.workflow_run\.conclusion == 'success'/, "elle ne publie qu'un passage VERT");
   assert.match(construire, /github\.event\.workflow_run\.event == 'push'/, "pour une arrivée sur main");
-  assert.match(publier, /ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/, "et elle publie le commit vérifié, pas un autre");
-  assert.match(publier, /git ls-remote origin refs\/heads\/main/, "un état dépassé ne doit pas écraser le plus récent");
+  // Depuis le lot « publication en file » (18/12/2026) : le DERNIER commit vert
+  // de main, même si main a avancé depuis — jamais un commit non vérifié, jamais
+  // en arrière.
+  const etapeChoix = publier.slice(publier.indexOf("- name: Choisir le commit à publier"), publier.indexOf("\n      - name:", publier.indexOf("- name: Choisir le commit à publier") + 1));
+  assert.match(etapeChoix, /actions\/workflows\/verifications\.yml\/runs\?branch=main&status=completed/, "elle lit les passages de « Vérifications » sur main");
+  assert.match(etapeChoix, /select\(\.event == "push" or \.event == "workflow_dispatch"\)/, "seuls les passages complets comptent (ni pull request, ni dimanche)");
+  assert.match(etapeChoix, /\$3 == "success"/, "un commit ne compte que si son dernier passage est vert");
+  assert.match(etapeChoix, /rev-list --first-parent/, "le plus récent des commits verts, dans l'ordre de main");
+  assert.match(etapeChoix, /version-publiee\.txt[\s\S]*on ne revient pas en arrière/, "jamais en arrière : le commit en ligne est relu");
+  assert.match(publier, /ref: \$\{\{ steps\.choix\.outputs\.cible \}\}/, "et elle publie le commit choisi, pas un autre");
+  assert.match(publier, /echo "\$CIBLE" > _site\/version-publiee\.txt/, "le site dit quel commit il porte");
+  assert.match(publier, /permissions:[\s\S]*actions: read/, "lire les passages demande actions: read");
   assert.match(publier, /cancel-in-progress: false/, "une publication en cours n'est pas coupée par la suivante");
 });
 
