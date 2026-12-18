@@ -475,6 +475,8 @@ function sceneSomme(sc,tE){
   return {svg:rayons+mur,h:murTop+lignes.length*(hB+ECART)+4};
 }
 let coursId=null, coursApresVictoire=false, coursRetour=null;
+/* cours à montrer ENSUITE, à l'arrivée sur un niveau (rattrapage : plusieurs cours manqués) */
+let coursSuite=[];
 function construireCours(id){
   const c=COURS[id];
   if(!c)return '';
@@ -589,6 +591,9 @@ function fermerCours(){
     coursApresVictoire=false;
     document.getElementById('winov').classList.add('show');
     document.getElementById('nextbtn').focus({preventScroll:true});
+  }else if(coursSuite.length){
+    /* le cours suivant de la file garde le même retour de focus */
+    const r=coursRetour;montrerCours(coursSuite.shift(),false,true);coursRetour=r;return;
   }else if(coursRetour&&coursRetour.focus){
     coursRetour.focus();
   }
@@ -751,7 +756,10 @@ const decouvertesReussies=wid=>decouvertesMonde(wid).filter(i=>save.done[lvId(i)
    Ce n'est pas un déblocage de secours. ATTENTION : la mesure du 15/08 (« aucun
    verrou n'oblige à battre un niveau au-delà de 2 383 essais ») était FAUSSE pour
    la forêt (remesuré le 17/12/2026 : ≥ 17 354) ; ce sont les niveaux `defi`,
-   sortis du seuil, qui la rendent vraie.
+   sortis du seuil, qui la rendent vraie. Depuis le 18/12, le test permanent
+   tests/soley-verrous.test.mjs la recalcule à chaque changement (R figés dans
+   tests/soley/difficulte-r.json) ; il garde un verrou toléré, le volcan (« Défi du
+   volcan », R non borné), en attente de sa retouche au lot 2c.
    C'est un confort de parcours. */
 const seuilDe=wid=>Math.ceil(5*idxSeuil(wid).length/8);
 const monteeFaite=wid=>reussisMonde(wid)>=seuilDe(wid)

@@ -1376,7 +1376,11 @@ function openWorld(wid){
      élève qui quitte la cinématique, ou recharge la page, garde son bouton « Revoir ». */
   const cueilli=i=>LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse
     ||(save.done[lvId(i)]&&LV[i].fruits.length&&(save.fruits[lvId(i)]||0)>=LV[i].fruits.length));
-  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro||cueilli(i))&&(save.done[lvId(i)]||modeClasse));
+  /* RATTRAPAGE (18/12/2026) : un cours de `coursSiAbsent` se relit aussi depuis la
+     carte du niveau qui l'a montré — l'élève qui a contourné la canne n'a pas d'autre
+     carte où le retrouver. Le premier déjà vu (ou tout, en mode classe). */
+  const coursRattrape=i=>(LV[i].coursSiAbsent||[]).find(id=>COURS[id]&&(save.cours[id]||modeClasse))||null;
+  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro||cueilli(i)||coursRattrape(i))&&(save.done[lvId(i)]||modeClasse));
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
@@ -1385,7 +1389,7 @@ function openWorld(wid){
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
     const cueille=cueilli(gi)?LV[gi].coursFruits:null;
-    const dec=LV[gi].dec, idc=dec||LV[gi].cours||LV[gi].intro||cueille;
+    const dec=LV[gi].dec, idc=dec||LV[gi].cours||LV[gi].intro||cueille||coursRattrape(gi);
     /* niveau-découverte : badge sur la carte, et « Revoir le cours » une fois le
        niveau réussi (le mode classe ouvre aussi les cours — chantier « Comprendre »).
        LOT B : un niveau à `cours` porte le bouton mais PAS le badge — le badge annonce
@@ -1448,9 +1452,16 @@ function openLevel(i){
      ouvre le même panneau à l'ARRIVÉE sur le niveau, une seule fois par élève.
      Mémorisé dans `save.cours`, le même registre que les points de cours : celui qui
      l'a déjà lue ne la revoit pas, et le bouton « Revoir » du monde la retrouve. */
-  const intro=LV[i].intro;
-  if(intro&&COURS[intro]&&!save.cours[intro]){
-    save.cours[intro]=true;persist();montrerCours(intro,false,true);
+  /* RATTRAPAGE (socle pédagogique, 18/12/2026) : `coursSiAbsent:['neuvieme',…]` sur un
+     niveau qui SE SERT d'une part enseignée dans un monde que le chemin de l'école
+     contourne (la canne). Même panneau et même registre que `intro` : à l'arrivée,
+     seulement les cours jamais vus, l'un après l'autre (file de montrerCours). */
+  coursSuite=[];
+  const aVoir=[LV[i].intro,...(LV[i].coursSiAbsent||[])]
+    .filter((id,k,t)=>id&&COURS[id]&&!save.cours[id]&&t.indexOf(id)===k);
+  if(aVoir.length){
+    aVoir.forEach(id=>{save.cours[id]=true;});persist();
+    coursSuite=aVoir.slice(1);montrerCours(aVoir[0],false,true);
   }  /* la petite main du niveau 1 (main-guide.js) : elle se lance, ou s'en va */
   if(typeof lancerMainGuide==='function')lancerMainGuide(i);
 }

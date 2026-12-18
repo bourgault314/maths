@@ -1034,6 +1034,38 @@ def principal():
                 m == {"ouvert": "block", "arrivee": True, "touche": "none", "reprise": "block",
                       "posee": "absente", "niveau2": "absente", "placees": 0}, str(m))
         ctx18.close()
+        # T19 — LE RATTRAPAGE DES COURS MANQUÉS (socle pédagogique, 18/12/2026) :
+        # « La crête des passes » montre à l'arrivée les cours du neuvième puis du
+        # douzième à qui ne les a jamais vus, l'un après l'autre ; jamais deux fois ;
+        # celui qui les a vus à la canne ne voit rien ; « Revoir » sur la carte.
+        ctx19 = navig.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR")
+        ctx19.add_init_script(INIT_CONSENTEMENT)
+        pg19 = ctx19.new_page()
+        pg19.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        pg19.goto(url, wait_until="load")
+        pg19.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        r19 = pg19.evaluate("""() => {
+          const ouvert = () => document.getElementById('coursov').classList.contains('show')
+            ? document.getElementById('courstitre').textContent : null;
+          const i = SOLEY.LV.findIndex(l => l.name === 'La crête des passes');
+          const r = {};
+          SOLEY.openLevel(i); r.premier = ouvert();
+          SOLEY.fermerCours(); r.second = ouvert();
+          SOLEY.fermerCours(); r.apres = ouvert();
+          SOLEY.openLevel(i); r.rejeu = ouvert();
+          const j = SOLEY.LV.findIndex(l => l.name === 'Égal ou pas ?');
+          SOLEY.openLevel(j); r.egal = ouvert();
+          save.done['pitons:La crête des passes'] = true;
+          SOLEY.LV.forEach((l, k) => { if (l.w === 'lagon') save.done[l.w + ':' + l.name] = true; });
+          openWorld('pitons');
+          const bt = document.querySelector(`.lvcard[data-i="${i}"]`).parentElement.querySelector('.lvcours');
+          r.revoir = bt ? bt.dataset.cours : null;
+          return r; }""")
+        titres = pg19.evaluate("() => ({n: COURS.neuvieme.titre, d: COURS.douzieme.titre})")
+        section("T19 rattrapage : neuvième puis douzième à l'arrivée, une seule fois, rien si déjà vus",
+                r19["premier"] == titres["n"] and r19["second"] == titres["d"] and r19["apres"] is None
+                and r19["rejeu"] is None and r19["egal"] is None and r19["revoir"] == "neuvieme", str(r19))
+        ctx19.close()
         navig.close()
 
     if httpd:

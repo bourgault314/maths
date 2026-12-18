@@ -33,13 +33,19 @@ const WORLDS=[
  /* Les pitons passent en monde 3 (lot pitons-2, 17/08) : l'équivalence et la
     comparaison s'enseignent AVANT que la forêt exige les doubles écritures — la 1re
     case à double écriture passe du 35e au ~20e niveau. Décision de Gwenael (16/08,
-    « en sixième, c'est plus facile que l'addition ») : le palier suit, 6e-5e. */
- {id:'pitons',ecole:true,label:'Les pitons',pal:'6e-5e',blurb:'Équivalences et comparaisons : les passes étroites ne laissent passer que les rayons assez fins.'},
- {id:'foret',ecole:true,label:'La forêt',pal:'5e',blurb:'Additionner des fractions avec la lentille — et chercher, parfois longtemps, comment fabriquer la bonne part.'},
- {id:'volcan',ecole:true,label:'Le volcan',pal:'4e',blurb:'Multiplier avec les loupes, dépasser 1, reconstruire des rayons entiers.'},
- {id:'soleils',ecole:true,label:'Les soleils',pal:'4e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
- {id:'marche',ecole:true,label:'Le marché',pal:'5e-3e',blurb:'1/2, 0,5 ou 50 % : une même part peut s’écrire de plusieurs façons.'},
- {id:'tunnels',label:'Les tunnels',pal:'6e-4e',blurb:'Des galeries étroites creusées dans la roche : ici, le chemin et les pièces scellées font le casse-tête.'},
+    « en sixième, c'est plus facile que l'addition ») : le palier suit, 6e-5e.
+    ÉTIQUETTES DE CLASSE relues le 18/12/2026 sur les programmes en vigueur (cycle 3,
+    BO n° 16 du 17/04/2025 ; cycle 4, BO n° 10 du 05/03/2026 ; spec du lot 2 §C) :
+    égalités et comparaison, addition, fraction × entier, fractions > 1, quotient,
+    écritures décimales et pourcentages sont tous de 6e. D'où 6e du lagon au marché
+    (le volcan n'est PAS de 4e : Gwenael, 18/12), « Révisions » pour les tunnels qui
+    n'apportent aucune notion nouvelle, « Expert » pour Mafate. */
+ {id:'pitons',ecole:true,label:'Les pitons',pal:'6e',blurb:'Équivalences et comparaisons : les passes étroites ne laissent passer que les rayons assez fins.'},
+ {id:'foret',ecole:true,label:'La forêt',pal:'6e',blurb:'Additionner des fractions avec la lentille — et chercher, parfois longtemps, comment fabriquer la bonne part.'},
+ {id:'volcan',ecole:true,label:'Le volcan',pal:'6e',blurb:'Multiplier avec les loupes, dépasser 1, reconstruire des rayons entiers.'},
+ {id:'soleils',ecole:true,label:'Les soleils',pal:'6e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
+ {id:'marche',ecole:true,label:'Le marché',pal:'6e',blurb:'1/2, 0,5 ou 50 % : une même part peut s’écrire de plusieurs façons.'},
+ {id:'tunnels',label:'Les tunnels',pal:'Révisions',blurb:'Des galeries étroites creusées dans la roche : ici, le chemin et les pièces scellées font le casse-tête.'},
  {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final. Tout ce que tu as appris — et de vrais casse-têtes.'}
 ];
 /* le fruit de chaque monde ; la forêt cueille le GOYAVIER depuis le 16/08 —
@@ -410,7 +416,11 @@ const LV=[
     posé le prisme, et seul un des emplacements gagnants croise l'ananas (Gtout 3
     sur G 60). Sans ÷3 : aucune victoire, espace épuisé — la notion est forcée.
     R = 513, Rtout = 7 036, ratio 13,7, prof 3, λ = 7,7. */
- {w:'pitons',name:"La crête des passes",
+/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 et 3/9 s'affichent ici, mais les cours
+    du neuvième et du douzième vivent à la canne, que le chemin de l'école contourne.
+    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
+    (save.cours) : l'élève passé par la canne ne le revoit pas. */
+ {w:'pitons',name:"La crête des passes",coursSiAbsent:['neuvieme','douzieme'],
   sub:"2/12, 3/9, 2/6… simplifie avant de couper : les passes de la crête ne pardonnent pas. Et l'endroit où tu coupes décide de ce que tu ramasses.",
   hint:"2/12 = 1/6 et 3/9 = 1/3. Où poser le ÷2 pour que le sixième écarté traverse un ananas ?",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
@@ -427,7 +437,11 @@ const LV=[
     coûteuse : deux miroirs de plus pour le rejoindre sans perdre la case 2/12.
     R = 3 979 (avant 689) : c'est désormais le sommet du monde, il le ferme.
     Rtout = 17 291, ratio 4,3. L'ananas du haut reste facile, c'est voulu. */
- {w:'pitons',name:"Égal ou pas ?",
+/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 s'affiche ici ; le cours du douzième
+    vit à la canne, que le chemin de l'école contourne.
+    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
+    (save.cours) : l'élève passé par la canne ne le revoit pas. */
+ {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['douzieme'],
   sub:"2/6, 1/3, 2/12… qui est qui ? La passe, elle, ne se laisse pas embrouiller.",
   hint:"Simplifie chaque écriture avant de choisir son chemin : 2/6 = 1/3, 2/12 = 1/6.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
@@ -597,7 +611,11 @@ const LV=[
   tools:[s2(1,0,2),b(0,1),x3(1,1),b(2,1)],
   sol:[[0,2,2],[1,2,1],[2,5,1],[3,2,4]]},
 
- {w:'volcan',name:"Bouquet de neuvièmes",
+/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : ce niveau sert 1/9 ; le cours du neuvième vit
+    à la canne, que le chemin de l'école contourne (spec du lot 2, A3-1).
+    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
+    (save.cours) : l'élève passé par la canne ne le revoit pas. */
+ {w:'volcan',name:"Bouquet de neuvièmes",coursSiAbsent:['neuvieme'],
   sub:"Des neuvièmes… des tiers de tiers ! Et une grande case à 2/3.",
   hint:"1/3 ÷ 3 = 1/9. Et 2/3 = 1/3 + 1/3, la lentille s'en charge.",
   cols:10,rows:8,suns:[{x:0,y:4,dir:1}],
