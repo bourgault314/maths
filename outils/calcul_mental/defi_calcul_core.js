@@ -38533,7 +38533,9 @@
     if (!calcul || calcul.module !== "M12" || (calcul.niveau !== 2 && calcul.niveau !== 3) || !(calcul.forme === "division" || calcul.forme === "trou-facteur") || calcul.morceaux.length !== 2) return null;
     const {n, d, q} = calcul.donnees;
     const etapes = calcul.morceaux.map(m => Object.freeze({texte: `${f(m)} ÷ ${d} = ${CASE}`, reponse: m / d}));
-    etapes.push(Object.freeze({texte: calcul.texte, reponse: q}));
+    // (V7 : « 5 × □ = 65 » finit par la division que le dessin écrit,
+    // « 65 ÷ 5 = □ ».)
+    etapes.push(Object.freeze({texte: calcul.forme === "trou-facteur" ? `${f(n)} ÷ ${d} = ${CASE}` : calcul.texte, reponse: q}));
     return etapesEnBas(m12Image(calcul), etapes);
   }
   // V1 et V3 (lot « aides de la recherche ») : « Avec le dessin » qui

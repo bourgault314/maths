@@ -93,8 +93,10 @@ test("le dessin : la même écriture, le morceau en cours en bleu, une seule cas
   assert.ok(vus >= 80, String(vus));
 });
 
-test("ce qui ne change pas : le trou de M8-3, Quotient à deux chiffres de 6e (M12-3), J'écris de la leçon", () => {
-  for (const c of calculs("M12-3")) assert.ok(!(CORE.dessinAEtapesDe(c) || {}).enBas, `${c.texte}`);
+test("ce qui ne change pas : le trou de M8-3, J'écris de la leçon", () => {
+  // (Lot « aides de la recherche » V7, 18/12 : Quotient à deux chiffres de
+  // 6e, M12-3, a lui aussi ses questions en bas.)
+  for (const c of calculs("M12-3")) if (c.morceaux.length === 2 && ["division", "trou-facteur"].includes(c.forme)) assert.ok((CORE.dessinAEtapesDe(c) || {}).enBas, `${c.texte}`);
   const trous = calculs("M8-3").filter(c => c.forme === "trou");
   assert.ok(trous.length > 0);
   trous.forEach(c => assert.ok(!(CORE.dessinAEtapesDe(c) || {}).enBas));

@@ -94,6 +94,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot E « les pourcentages en une barre » et planche 27 : une question
         // à la fois, la barre ou les cases se remplissent — testé à son lot.)
         if (d && d.uneALaFois) return;
+        // (Lot « aides de la recherche », V4 à V7, 18/12 : une question à la
+        // fois, la ligne du calcul se complète seule — testé à son lot.)
+        if (d && d.finSeule) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;
         niveaux.add(cle);
@@ -116,7 +119,12 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
           assert.deepEqual(dessin.sauts.map(s => s.val), aide.sauts.map(s => s.val));
         });
         const trou = aide.sauts.some(s => s.masque);
-        if (trou) {
+        // (Lot « aides de la recherche » V1, planche du 18/12 : 13 − 9, on
+        // avance ; le + 3 est donné dès la 2e question.)
+        const avance = cle === "A1-3" && calcul.donnees.d < 0 && aide.depart === -calcul.donnees.d;
+        if (trou && avance) {
+          assert.ok(d.dessins[1].sauts.every(s => !s.masque), "13 − 9 : les sauts donnés à la 2e question");
+        } else if (trou) {
           assert.ok(d.dessins[0].sauts[0].masque, "le premier saut est « + ? » au début");
           assert.ok(!d.dessins[1].sauts[0].masque, "il s'écrit après la première case");
           assert.ok(d.dessins[1].sauts.slice(1).every(s => s.masque), "les autres restent « + ? »");
