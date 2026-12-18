@@ -39,7 +39,7 @@ const WORLDS=[
  {id:'volcan',ecole:true,label:'Le volcan',pal:'4e',blurb:'Multiplier avec les loupes, dépasser 1, reconstruire des rayons entiers.'},
  {id:'soleils',ecole:true,label:'Les soleils',pal:'4e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
  {id:'marche',ecole:true,label:'Le marché',pal:'5e-3e',blurb:'0,5 ; 25 % ; 3/4… toutes les écritures d’une même part.'},
- {id:'tunnels',label:'Les tunnels de lave',pal:'6e-4e',blurb:'Des galeries étroites creusées par la lave : ici, le chemin et les pièces scellées font le casse-tête.'},
+ {id:'tunnels',label:'Les tunnels de lave',pal:'6e-4e',blurb:'Des galeries étroites laissées par la lave : ici, le chemin et les pièces scellées font le casse-tête.'},
  {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final. Tout ce que tu as appris — et de vrais casse-têtes.'}
 ];
 /* le fruit de chaque monde ; la forêt cueille le GOYAVIER depuis le 16/08 —

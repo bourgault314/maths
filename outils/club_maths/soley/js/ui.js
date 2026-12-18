@@ -72,9 +72,9 @@ const ICONES_MONDES={
     <path d="M1 41 C9 35 15 28 18.6 23.6 Q21 22.6 23 22.6 C22 30 20.6 36 20.6 41Z" fill="#5e4246"/>
     <ellipse cx="23" cy="23.4" rx="4.2" ry="1.2" fill="#2a1a1c"/>
     <ellipse cx="34" cy="31" rx="7" ry="3.4" fill="#ff7a2a" opacity=".35"/>
-    <path d="M32.2 29.4 Q32.8 23.6 34 21.4 Q35.4 23.6 35.8 29.4Z" fill="#ffc04d"/>
+    <path d="M32.2 29.4 Q32.8 23.4 34 21 Q35.4 23.4 35.8 29.4Z" fill="#ffb02e" stroke="#e0602a" stroke-width=".8"/>
     <path d="M34 33 C36.4 36 34.2 38.6 36 41" fill="none" stroke="#ff6a1f" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M28.6 34 L32 29.2 H36 L39.4 34Z" fill="#7a3a2c" stroke="#2a1a1c" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M28.6 34 L32 29.2 H36 L39.4 34Z" fill="#a8432c" stroke="#2a1a1c" stroke-width="1.4" stroke-linejoin="round"/>
     <ellipse cx="34" cy="29.2" rx="2.1" ry=".8" fill="#ff7a2a"/>`,
   soleils:`<g stroke="#ff9d3c" stroke-width="2.6" stroke-linecap="round"><line x1="17" y1="2" x2="17" y2="6"/><line x1="3" y1="17" x2="7" y2="17"/><line x1="6.5" y1="6.5" x2="9.3" y2="9.3"/><line x1="27.5" y1="6.5" x2="24.7" y2="9.3"/><line x1="6.5" y1="27.5" x2="9.3" y2="24.7"/></g>
     <circle cx="17" cy="17" r="9" fill="#ffc94d" stroke="#c9771f" stroke-width="1.8"/>
@@ -86,12 +86,13 @@ const ICONES_MONDES={
     <path d="M4 20 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0" fill="#e0324b" stroke="#3a1d12" stroke-width="1.4"/>
     <circle cx="15" cy="33" r="3.6" fill="#ffb02e"/><circle cx="23" cy="33" r="3.6" fill="#d8434f"/><circle cx="31" cy="33" r="3.6" fill="#8fbf4d"/>`,
   /* une grotte NATURELLE (pas une arche construite : Gwenael, 17/12/2026) : la roche, la
-     bouche irrégulière, les stalactites de lave, et la lave qui luit encore au fond */
+     bouche irrégulière, les stalactites de lave ; au fond, la lampe d'un spéléo
+     (plus de lave qui luit : les tunnels qu'on visite sont froids, Gwenael 18/12) */
   tunnels:`<path d="M3 43C2 28 6 15 14 9.5C20 5 31 5.6 36.5 11C42 16.4 44 30 43 43Z" fill="#6f6170" stroke="#2b2230" stroke-width="2" stroke-linejoin="round"/>
       <path d="M14 9.5C20 5 31 5.6 36.5 11C30 8.6 22 9.6 16 14C10.4 18.6 8 28 7.4 36C4.4 27 7 14.4 14 9.5Z" fill="#9a8c9b"/>
       <path d="M10.5 43C9.6 31 13.6 20.6 22 18.4C31 16.4 36.6 26.6 35.4 43Z" fill="#1a1220"/>
-      <ellipse cx="23" cy="38" rx="9.6" ry="5.6" fill="#ff7a2a" opacity=".55"/>
-      <path d="M14.6 43q2.4-6.4 8-6q6.4-.6 8.6 6Z" fill="#ff9d3c"/><path d="M19 43q1.6-3.4 4.4-3.2q3.2-.2 4.6 3.2Z" fill="#ffe08a"/>
+      <path d="M14.6 43q2.4-6.4 8-6q6.4-.6 8.6 6Z" fill="#4a3f4c"/>
+      <path d="M21.4 33.6L33 29.4V38Z" fill="#fff1c9" opacity=".4"/><circle cx="20.6" cy="33.8" r="1.9" fill="#ffd23c"/>
       <path d="M14.6 25.6l1.7 6.6l1.7-7.4ZM20.6 19.6l1.9 9l1.9-9.4ZM27.6 20.6l1.6 6.4l1.6-5Z" fill="#6f6170"/>
       <path d="M40 43q-.6-5-4-6M40 43q1-6 4-7M40 43q-2.6-2.6-5.4-2" fill="none" stroke="#4faf4f" stroke-width="2" stroke-linecap="round"/>`,
   /* Mafate : une case créole (toit rouge, lambrequins, volets bleus) sur son îlet, entre
@@ -333,7 +334,7 @@ function decorMontee(){
      galeries que la lave a laissées en se vidant — parois lisses, stalactites de lave,
      banquettes, puits de lumière là où le toit s'est effondré (les fougères et les racines y
      descendent). Le sentier passe DANS la grande galerie et ressort par un puits. Plus bas,
-     une galerie est encore active : la lave y coule. Des spéléologues donnent l'échelle. */
+     une galerie où la lave s'est figée (les tunnels sont froids). Des spéléologues donnent l'échelle. */
   const dessinTunnels=()=>{
     const rnd=tirage(624043495);
     const P=p=>`${n(p[0])} ${n(p[1])}`;
@@ -407,7 +408,7 @@ function decorMontee(){
     s+=gA.dessin+`<path d="${ruban(lave,1.4)}" fill="#3e3640"/><path d="${ruban(lave,.4)}" fill="#5c5262"/>`;
     /* --- des galeries vues par le bout : un trou arrondi, irrégulier, un peu de jour tout au fond (pas de lueur rouge : les tunnels sont froids) --- */
     const bout=(x,y,rx,ry,lueur)=>`<path d="M${x-rx} ${n(y+ry*.55)}Q${n(x-rx*1.12)} ${n(y-ry*.8)} ${n(x-rx*.2)} ${y-ry}Q${n(x+rx*.9)} ${n(y-ry*1.05)} ${x+rx} ${n(y+ry*.4)}Q${n(x+rx*.3)} ${n(y+ry*1.1)} ${n(x-rx*.4)} ${n(y+ry*.95)}Q${n(x-rx*.9)} ${n(y+ry*.9)} ${x-rx} ${n(y+ry*.55)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="4" stroke-linejoin="round"/>`+
-      ((lueur?A+=`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="#7f97b0" opacity=".3"${an('a-lueur',lueur,rnd()*3,'',aile(x-rx,x+rx))}/>`:''),'')+
+      (lueur?(rnd(),`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="#7f97b0" opacity=".3"/>`):'')+
       `<path d="M${n(x-rx*.42)} ${n(y-ry*.84)}l1.4 ${n(ry*.4)}l1.4${n(-ry*.4)}ZM${n(x+rx*.3)} ${n(y-ry*.86)}l1.5 ${n(ry*.56)}l1.5${n(-ry*.56)}Z" fill="#5c4a5a"/>`;
     s+=bout(352,486,25,19,4.6)+bout(40,440,17,13,0)+bout(-640,530,22,16,5.2)+bout(600,536,20,15,5.8)+bout(1060,528,24,17,0)+bout(-240,498,14,10,0);
     /* --- la grande galerie : le sentier passe dedans, puis remonte au jour par un puits --- */
