@@ -59,13 +59,17 @@ fichiers modifiés → tests → reste à vérifier.
 |---|---|---|---|
 | Le lagon | 6e | découverte, partage égal — dont 5 niveaux-découverte (demi, tiers, quart, sixième, **recouper**) | 11 |
 | Les champs de canne | 6e | partage JOUÉ à fond : surplus, pièges, fruits à valeur, portes orientées (refonte 08/2026) — **aucune découverte** (le monde reste contournable), mais 2 points de cours `cours` (neuvième, douzième) et 1 explication d'entrée `intro` (les portes) | 9 |
-| Les pitons | 6e-5e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures », « La crête des passes », fruits qui se méritent) ; **en monde 3 depuis le lot pitons-2** (17/08) | 7 |
-| La forêt | 5e | additions (lentille), équivalences — dont 2 niveaux-découverte (somme, même dénominateur) ; depuis le lot pitons-2 elle accueille « La passe étroite » (le 1er niveau du jeu où la lentille est OBLIGATOIRE) et finit sur « Le tamis », son plus dur | 10 |
-| Le volcan | 4e | loupes ×, fractions > 1, 1/9 | 7 |
-| Les soleils | 4e | soleils multiples / fractionnaires / valeur 2 | 8 |
-| Le marché | 5e-3e | 0,5 ; 25 % ; 100 % (écritures) | 6 |
-| Les tunnels | 6e-4e | labyrinthes denses (41-64 % de roches), esprit de l'original | 8 (dont « Le prisme scellé » et « La galerie scellée ») |
+| Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures », « La crête des passes », fruits qui se méritent) ; **en monde 3 depuis le lot pitons-2** (17/08) | 7 |
+| La forêt | 6e | additions (lentille), équivalences — dont 2 niveaux-découverte (somme, même dénominateur) ; depuis le lot pitons-2 elle accueille « La passe étroite » (le 1er niveau du jeu où la lentille est OBLIGATOIRE) et finit sur « Le tamis », son plus dur | 10 |
+| Le volcan | 6e | loupes ×, fractions > 1, 1/9 | 7 |
+| Les soleils | 6e | soleils multiples / fractionnaires / valeur 2 | 8 |
+| Le marché | 6e | 0,5 ; 25 % ; 100 % (écritures) | 6 |
+| Les tunnels | Révisions | labyrinthes denses (41-64 % de roches), esprit de l'original | 8 (dont « Le prisme scellé » et « La galerie scellée ») |
 | Mafate | Expert | tout combiné, 2 soleils, grands plateaux | 7 (dont « Les verrous du cirque ») |
+
+Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 du 17/04/2025 ;
+cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
+n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
 Total : 73 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
@@ -151,8 +155,10 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    **Le `--budget` n'est pas décoratif** : c'est le plafond de nœuds explorés, et
    le rapport a mesuré à 1,6 M là où le script en prend 400 000 par défaut. Sans
    lui, « Le grand tri » sort à `R` = 15 522 au lieu de 21 249 avec la mention
-   `[BUDGET ATTEINT : E borné, R plancher]` — un plancher, pas un désaccord. Quand
-   cette mention apparaît, la vraie valeur est plus haute, jamais plus basse.
+   `[BUDGET ATTEINT : mesure incomplète, R non certifié]`. Cette mention ne donne ni
+   plancher ni plafond (corrigé le 18/12/2026 après le contre-avis Codex) : doubler le
+   budget peut faire monter R (« Le grand tri ») comme le faire baisser (« Défi du
+   volcan » : 2 579 à 400 000, 532 à 800 000).
    Ses trois compagnons servent à concevoir, pas à contrôler : `atelier-niveaux.mjs`
    (champ en carte ASCII + plans trouvés), `carte-fruits.mjs` (où poser un fruit
    pour qu'il se mérite), `tailleur-champs.mjs` (recuit local sur un champ jouable).
@@ -197,6 +203,20 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    lagon, tant qu'il n'est pas réussi : la main glisse le miroir de la boîte jusqu'à la
    case de `sol[0]`, se tait dès qu'un doigt touche l'écran, revient 1,6 s plus tard si
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
+
+19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
+   « La crête des passes » (neuvième, douzième), « Égal ou pas ? » (douzième), « Bouquet
+   de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
+   l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
+   ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
+   carte rejoue tous les cours rattrapés déjà vus, même sans réussite du niveau.
+
+**Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` rejoue la règle du
+moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux à mesure
+COMPLÈTE et R ≤ 2 383 (R figés dans `tests/soley/difficulte-r.json`). Une mesure
+incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
+sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
+`node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).
 
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**

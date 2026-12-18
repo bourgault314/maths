@@ -475,6 +475,21 @@ function sceneSomme(sc,tE){
   return {svg:rayons+mur,h:murTop+lignes.length*(hB+ECART)+4};
 }
 let coursId=null, coursApresVictoire=false, coursRetour=null;
+/* cours à montrer ENSUITE : à l'arrivée sur un niveau (explication d'entrée, puis
+   rattrapage des cours manqués), ou relus d'une carte. {id, relu} : un cours d'arrivée
+   déjà vu entre-temps est sauté, et n'est noté vu qu'à l'affichage de son panneau. */
+let coursSuite=[];
+function coursSuivant(){
+  while(coursSuite.length){
+    const {id,relu}=coursSuite.shift();
+    if(!COURS[id]||(!relu&&save.cours[id]))continue;
+    if(!save.cours[id]){save.cours[id]=true;persist();}
+    /* relu d'une carte : « Point de cours », sauf une explication d'entrée */
+    montrerCours(id,false,!relu||LV.some(l=>l.intro===id));
+    return true;
+  }
+  return false;
+}
 function construireCours(id){
   const c=COURS[id];
   if(!c)return '';
@@ -589,8 +604,14 @@ function fermerCours(){
     coursApresVictoire=false;
     document.getElementById('winov').classList.add('show');
     document.getElementById('nextbtn').focus({preventScroll:true});
-  }else if(coursRetour&&coursRetour.focus){
-    coursRetour.focus();
+  }else{
+    /* le cours suivant de la file garde le même retour de focus */
+    const r=coursRetour;
+    if(coursSuivant()){coursRetour=r;return;}
+    /* retour du focus : le bouton d'origine s'il est encore à l'écran, sinon (cours
+       d'arrivée ouvert depuis la grille, désormais cachée) le retour du plateau */
+    const cible=r&&r.focus&&r.offsetParent!==null?r:document.getElementById('backlv');
+    if(cible&&cible.offsetParent!==null)cible.focus({preventScroll:true});
   }
   coursRetour=null;
 }
@@ -751,7 +772,10 @@ const decouvertesReussies=wid=>decouvertesMonde(wid).filter(i=>save.done[lvId(i)
    Ce n'est pas un déblocage de secours. ATTENTION : la mesure du 15/08 (« aucun
    verrou n'oblige à battre un niveau au-delà de 2 383 essais ») était FAUSSE pour
    la forêt (remesuré le 17/12/2026 : ≥ 17 354) ; ce sont les niveaux `defi`,
-   sortis du seuil, qui la rendent vraie.
+   sortis du seuil, qui la rendent vraie. Depuis le 18/12, le test permanent
+   tests/soley-verrous.test.mjs la recalcule à chaque changement (R figés dans
+   tests/soley/difficulte-r.json) ; il tolère un niveau sans certificat, « Défi du
+   volcan » (mesure incomplète), en attente de sa retouche au lot 2c.
    C'est un confort de parcours. */
 const seuilDe=wid=>Math.ceil(5*idxSeuil(wid).length/8);
 const monteeFaite=wid=>reussisMonde(wid)>=seuilDe(wid)

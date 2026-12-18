@@ -1034,6 +1034,74 @@ def principal():
                 m == {"ouvert": "block", "arrivee": True, "touche": "none", "reprise": "block",
                       "posee": "absente", "niveau2": "absente", "placees": 0}, str(m))
         ctx18.close()
+        # T19 — LE RATTRAPAGE DES COURS MANQUÉS (socle pédagogique, 18/12/2026 ; scénarios
+        # élargis après le contre-avis Codex) : à l'arrivée, les cours jamais vus, l'un
+        # après l'autre ; chacun noté vu SEULEMENT quand son panneau s'affiche ; rien
+        # pour qui les a vus ; Échap maintenu ne fait pas défiler la file ; « Revoir »
+        # sur la carte rejoue TOUS les cours rattrapés déjà vus, même sans réussite.
+        ctx19 = navig.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR")
+        ctx19.add_init_script(INIT_CONSENTEMENT)
+        pg19 = ctx19.new_page()
+        pg19.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        def neuf19():
+            pg19.goto(url, wait_until="load")
+            pg19.evaluate("() => localStorage.clear()")
+            pg19.reload(wait_until="load")
+            pg19.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        AIDES19 = """() => {
+          window.ouvert19 = () => document.getElementById('coursov').classList.contains('show')
+            ? document.getElementById('courstitre').textContent : null;
+          window.niveau19 = n => SOLEY.openLevel(SOLEY.LV.findIndex(l => l.name === n)); }"""
+        neuf19(); pg19.evaluate(AIDES19)
+        titres = pg19.evaluate("() => ({n: COURS.neuvieme.titre, d: COURS.douzieme.titre})")
+        r19 = pg19.evaluate("""() => { const r = {};
+          niveau19('La crête des passes'); r.premier = ouvert19();
+          r.douzeAvant = !!save.cours.douzieme;
+          SOLEY.fermerCours(); r.second = ouvert19();
+          SOLEY.fermerCours(); r.apres = ouvert19();
+          niveau19('La crête des passes'); r.rejeu = ouvert19();
+          niveau19('Égal ou pas ?'); r.egal = ouvert19();
+          niveau19('Deux neuvièmes'); r.deuxNeuv = ouvert19();
+          SOLEY.LV.forEach(l => { if (l.w === 'lagon') save.done[l.w + ':' + l.name] = true; });
+          openWorld('pitons');
+          const i = SOLEY.LV.findIndex(l => l.name === 'La crête des passes');
+          const bt = document.querySelector(`.lvcard[data-i="${i}"]`).parentElement.querySelector('.lvcours');
+          r.revoir = bt ? bt.dataset.cours : null;
+          if (bt) { bt.click(); r.revoir1 = ouvert19(); SOLEY.fermerCours(); r.revoir2 = ouvert19(); SOLEY.fermerCours(); }
+          return r; }""")
+        section("T19 rattrapage : neuvième puis douzième à l'arrivée, une seule fois, rien si déjà vus, « Revoir » rejoue les deux",
+                r19 == {"premier": titres["n"], "douzeAvant": False, "second": titres["d"], "apres": None,
+                        "rejeu": None, "egal": None, "deuxNeuv": None, "revoir": "neuvieme douzieme",
+                        "revoir1": titres["n"], "revoir2": titres["d"]}, str(r19))
+        # page rechargée au milieu de la file : le douzième n'est pas perdu
+        neuf19(); pg19.evaluate(AIDES19)
+        pg19.evaluate("() => niveau19('La crête des passes')")
+        pg19.reload(wait_until="load"); pg19.wait_for_function("() => window.SOLEY && window.SOLEY.LV"); pg19.evaluate(AIDES19)
+        r19b = pg19.evaluate("""() => { const r = {};
+          niveau19('Égal ou pas ?'); r.egal = ouvert19(); SOLEY.fermerCours();
+          niveau19('Bouquet de neuvièmes'); r.bouquet = ouvert19(); return r; }""")
+        # les deux niveaux du volcan montrent le neuvième, chacun sur une sauvegarde vierge
+        r19v = {}
+        for n in ("Bouquet de neuvièmes", "Deux neuvièmes"):
+            neuf19(); pg19.evaluate(AIDES19)
+            r19v[n] = pg19.evaluate("n => { niveau19(n); return ouvert19(); }", n)
+        # neuvième déjà vu à la canne : seul le douzième ; Échap maintenu
+        neuf19(); pg19.evaluate(AIDES19)
+        r19c = pg19.evaluate("""() => { const r = {};
+          save.cours.neuvieme = true;
+          niveau19('Deux neuvièmes'); r.deuxNeuv = ouvert19();
+          niveau19('La crête des passes'); r.crete = ouvert19(); SOLEY.fermerCours(); return r; }""")
+        neuf19(); pg19.evaluate(AIDES19)
+        r19c["maintenu"] = pg19.evaluate("""() => {
+          niveau19('La crête des passes');
+          const k = rep => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', repeat: rep}));
+          k(false); k(true); return ouvert19(); }""")
+        section("T19 rattrapage : rien de perdu au rechargement, volcan sur sauvegarde vierge, un seul cours si l'autre est vu, Échap maintenu",
+                r19b == {"egal": titres["d"], "bouquet": None}
+                and all(v == titres["n"] for v in r19v.values())
+                and r19c == {"deuxNeuv": None, "crete": titres["d"], "maintenu": titres["d"]},
+                str(r19b) + " " + str(r19c) + " " + str(r19v))
+        ctx19.close()
         navig.close()
 
     if httpd:

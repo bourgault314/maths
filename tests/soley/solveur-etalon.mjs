@@ -335,7 +335,7 @@ export function ligne(m) {
     `\n  plateau ${m.grille} · ${m.roches} obstacles (${m.densite} %) · ${m.cibles} cible(s) · ${m.fruits} fruit(s) · boîte ${m.outils} · par ${m.par ?? "—"} (surplus ${m.surplus ?? "—"})` +
     `\n  E=${n(e.E)}  G=${n(e.G)}  Gtout=${n(e.Gtout)}  prof=${e.prof ?? "—"}  profTout=${e.profTout ?? "—"}` +
     `\n  R=${n(e.R, 1)} (th. ${n(e.Rth, 1)})   Rtout=${n(e.Rtout, 1)} (th. ${n(e.RthTout, 1)})   λ=${n(e.lambda, 1)}  λtout=${n(e.lambdaTout, 1)}` +
-    (e.debord ? "  [BUDGET ATTEINT : E borné, R plancher]" : "") +
+    (e.debord ? "  [BUDGET ATTEINT : mesure incomplète, R non certifié]" : "") +
     (b ? `\n  sans le filtre du coup mort : E=${n(b.E)} G=${n(b.G)} R=${n(b.R, 1)}` : "") +
     (l ? `\n  espace libre : E=${l.E.toExponential(2)} · ${l.echantillons} tirages → ${l.gagnes} victoire(s) · R≈${l.gagnes ? n(l.R) : "> " + n(l.echantillons)}` : "");
 }

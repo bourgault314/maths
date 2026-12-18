@@ -1417,7 +1417,19 @@ function openWorld(wid){
      élève qui quitte la cinématique, ou recharge la page, garde son bouton « Revoir ». */
   const cueilli=i=>LV[i].coursFruits&&(save.cours[LV[i].coursFruits]||modeClasse
     ||(save.done[lvId(i)]&&LV[i].fruits.length&&(save.fruits[lvId(i)]||0)>=LV[i].fruits.length));
-  const piedCours=idxs.some(i=>(LV[i].dec||LV[i].cours||LV[i].intro||cueilli(i))&&(save.done[lvId(i)]||modeClasse));
+  /* RATTRAPAGE (18/12/2026) : les cours de `coursSiAbsent` DÉJÀ VUS se relisent aussi
+     depuis la carte du niveau qui les a montrés — tous, l'un après l'autre, et sans
+     attendre la réussite (on les a lus à l'arrivée) : l'élève qui a contourné la canne
+     n'a pas d'autre carte où les retrouver. Le mode classe ouvre tout. */
+  const coursRattrapes=i=>(LV[i].coursSiAbsent||[]).filter(id=>COURS[id]&&(save.cours[id]||modeClasse));
+  /* la liste des cours que le bouton « Revoir » d'une carte rejoue, dans l'ordre */
+  const coursDeCarte=i=>{
+    const idc=LV[i].dec||LV[i].cours||LV[i].intro||(cueilli(i)?LV[i].coursFruits:null);
+    const l=idc&&(save.done[lvId(i)]||modeClasse)?[idc]:[];
+    coursRattrapes(i).forEach(id=>{if(!l.includes(id))l.push(id);});
+    return l;
+  };
+  const piedCours=idxs.some(i=>coursDeCarte(i).length);
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
@@ -1425,8 +1437,7 @@ function openWorld(wid){
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
-    const cueille=cueilli(gi)?LV[gi].coursFruits:null;
-    const dec=LV[gi].dec, idc=dec||LV[gi].cours||LV[gi].intro||cueille;
+    const dec=LV[gi].dec, lc=coursDeCarte(gi);
     /* niveau-découverte : badge sur la carte, et « Revoir le cours » une fois le
        niveau réussi (le mode classe ouvre aussi les cours — chantier « Comprendre »).
        LOT B : un niveau à `cours` porte le bouton mais PAS le badge — le badge annonce
@@ -1439,7 +1450,7 @@ function openWorld(wid){
         <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
-      ${piedCours?`<div class="lvpied">${idc&&(done||modeClasse)?`<button class="lvcours" data-cours="${idc}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
+      ${piedCours?`<div class="lvpied">${lc.length?`<button class="lvcours" data-cours="${lc.join(' ')}" data-niveau="${gi}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
     </div>`;
   };
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
@@ -1449,10 +1460,11 @@ function openWorld(wid){
     <div class="lvgrille">${defis.map(carte).join('')}</div>`:'';
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
-    ()=>{const c=bt.dataset.cours;
+    ()=>{const [c,...suite]=bt.dataset.cours.split(' ');
       /* lu par « Revoir » = vu : il ne se remontrera pas tout seul à la victoire suivante */
       if(COURS[c]&&!save.cours[c]){save.cours[c]=true;persist();}
-      montrerCours(c,false,LV.some(l=>l.intro===c));}));
+      montrerCours(c,false,LV.some(l=>l.intro===c));
+      coursSuite=suite.map(id=>({id,relu:true}));}));
   show('lvscreen');
 }
 function openLevel(i){
@@ -1490,10 +1502,15 @@ function openLevel(i){
      ouvre le même panneau à l'ARRIVÉE sur le niveau, une seule fois par élève.
      Mémorisé dans `save.cours`, le même registre que les points de cours : celui qui
      l'a déjà lue ne la revoit pas, et le bouton « Revoir » du monde la retrouve. */
-  const intro=LV[i].intro;
-  if(intro&&COURS[intro]&&!save.cours[intro]){
-    save.cours[intro]=true;persist();montrerCours(intro,false,true);
-  }  /* la petite main du niveau 1 (main-guide.js) : elle se lance, ou s'en va */
+  /* RATTRAPAGE (socle pédagogique, 18/12/2026) : `coursSiAbsent:['neuvieme',…]` sur un
+     niveau qui SE SERT d'une part enseignée dans un monde que le chemin de l'école
+     contourne (la canne). Même panneau et même registre que `intro` : à l'arrivée,
+     seulement les cours jamais vus, l'un après l'autre (file de montrerCours). */
+  /* Chaque cours n'est noté vu qu'au moment où SON panneau s'affiche (contre-avis
+     Codex, 18/12) : une page rechargée au milieu de la file ne perd pas le suivant. */
+  coursSuite=[LV[i].intro,...(LV[i].coursSiAbsent||[])]
+    .filter((id,k,t)=>id&&COURS[id]&&t.indexOf(id)===k).map(id=>({id,relu:false}));
+  coursSuivant();  /* la petite main du niveau 1 (main-guide.js) : elle se lance, ou s'en va */
   if(typeof lancerMainGuide==='function')lancerMainGuide(i);
 }
 function renderToolbox(){
@@ -1766,7 +1783,8 @@ document.addEventListener('keydown',ev=>{
    niveau — le bouton « Revoir » du panneau a disparu avec l'animation (14/08). */
 document.getElementById('coursok').addEventListener('click',fermerCours);
 document.addEventListener('keydown',ev=>{
-  if(ev.key==='Escape'&&document.getElementById('coursov').classList.contains('show'))fermerCours();
+  /* `repeat` : une touche Échap maintenue ne fait pas défiler toute la file de cours */
+  if(ev.key==='Escape'&&!ev.repeat&&document.getElementById('coursov').classList.contains('show'))fermerCours();
 });
 
 /* Plein écran natif quand le navigateur le permet, aide honnête dans les autres cas. */
