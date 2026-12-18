@@ -1414,7 +1414,8 @@ function tailleBoite(){
   /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
   let s=46;
   for(let t=104;t>=46;t-=2){
-    const cols=Math.floor((W+gap)/(t+gap));if(cols<1)continue;
+    /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
+    const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
     const rows=Math.ceil(n/cols);
     if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
   }

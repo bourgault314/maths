@@ -575,3 +575,17 @@ body.immersive.horsjeu #fsquit{display:block;}
   #topbar .name small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #fruitctr{font-size:12px;}
 }
+/* TÉLÉPHONE COUCHÉ (18/12/2026, Gwenael : « tu optimises aussi le paysage ») : le
+   plateau garde toute sa hauteur ; on gagne de la place dans la colonne de droite.
+   Ligne 1 : titre + fruits. Ligne 2 : les quatre boutons, un peu plus compacts (↺ ne
+   part plus seul sur une 3e ligne). Ligne d'état plus serrée. La place gagnée revient
+   aux pièces (tailleBoite mesure ce qui reste). */
+@media (orientation:landscape) and (max-height:520px){
+  #topbar,body.immersive #topbar{gap:5px;}
+  #topbar .name,body.immersive #topbar .name{flex:1 1 calc(100% - 80px);order:-2;min-width:0;
+    font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #topbar #fruitctr,body.immersive #topbar #fruitctr{order:-1;margin-right:0;}
+  #topbar .iconbtn,#topbar .backbtn{min-width:38px;min-height:38px;padding:5px 8px;}
+  #topbar #hintbtn{flex:1 1 auto;}
+  #status{font-size:11px;line-height:1.35;padding:2px 8px;}
+}
