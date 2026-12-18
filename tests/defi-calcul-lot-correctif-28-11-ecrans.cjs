@@ -160,7 +160,7 @@ async function cas(nom, f) {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: rate("A10-4")});
       await toucherEtoile(s.p, "A10-4");
       const rangees = await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(c => [...c.querySelectorAll("button")].map(b => b.textContent.replace(/\s+/g, " ").trim())));
-      assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Plus facile"]]);
+      assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Revoir"]]);
       assert.match(await texte(s.p, "#panneau-corps"), /Je tente 6 calculs · 5 justes pour gagner/); // (lot V1 : jusqu’au bout)
       assert.doesNotMatch(await texte(s.p, "#panneau-corps"), /déjà tenté|retenter demain|ensemble/);
       const croix = await s.p.evaluate(() => { const b = document.getElementById("panneau-fermer"); const c = getComputedStyle(b); return {texte: b.textContent, padding: c.paddingLeft + c.paddingTop, avant: getComputedStyle(b, "::before").transform !== "none", apres: getComputedStyle(b, "::after").transform !== "none"}; });
@@ -182,7 +182,7 @@ async function cas(nom, f) {
     assert.match(await texte(s.p, "#result"), /Pas encore\./);
     const boutons = await s.p.evaluate(() => [...document.querySelectorAll("#result-suite button")].map(b => b.textContent.replace(/\s+/g, " ").trim()));
     assert.deepEqual(boutons.slice(0, 2), ["J’apprends", "Je retente"]);
-    assert.ok(boutons.some(b => /^Plus facile/.test(b)), `Plus facile : ${JSON.stringify(boutons)}`);
+    assert.ok(boutons.some(b => /^Revoir/.test(b)), `Revoir : ${JSON.stringify(boutons)}`);
     assert.ok(boutons.some(b => /La carte/.test(b)), "← La carte");
     assert.ok(!boutons.some(b => /^Continuer/.test(b)), "pas de « Continuer »");
     await rienNeSort(s.p, "le bilan");

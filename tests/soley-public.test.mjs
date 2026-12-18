@@ -336,7 +336,9 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
 
   /* lot pitons-2 : l'ordre des mondes devient lagon 11 · canne 9 · pitons 7 ·
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 5, 7, 5, 5, 4, 5]);
+  /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
+     tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
+  assert.deepEqual([...r.seuils], [0, 7, 6, 5, 5, 5, 5, 4, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
@@ -427,7 +429,9 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
   assert.match(html, /meta name="description" content="Un jeu de réflexion en 73 niveaux/);
-  assert.match(js.ui, /tunnels:`<path d="M4 42V25/);
+  /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
+     (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
+  assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
 });
 
 test("le cours illustré couvre les nouveaux partages et les pièces scellées", () => {
@@ -694,14 +698,14 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     rayon: beamLblSVG(7, 100, 50, [3,4]),
     rayonEntier: beamLblSVG(8, 100, 50, [2,1]),
   }))()`, context);
-  /* géométrie de la plaque-fraction (lot « lisibilité », 17/12/2026) : chiffres de
-     38 unités (19 avant), barre à y = 63 */
-  assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="63"')
-    && plateau.maison.includes('font-size="38"'),
-    "la maison 1/4 s'écrit en fraction empilée, deux fois plus grande (17/12)");
+  /* maison entière, mur agrandi (choix de Gwenael, 17/12/2026) : chiffres de
+     27 unités (19 avant), barre à y = 74,5, toit en pointe présent */
+  assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="74.5"')
+    && plateau.maison.includes('font-size="27"') && plateau.maison.includes('points="6,41 50,6 94,41"'),
+    "la maison 1/4 garde son toit entier et s'écrit en fraction empilée, 1,4 fois plus grande (17/12)");
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
     "les écritures décimales et pourcentages restent telles quelles");
-  assert.ok(plateau.douze.includes('x1="28"'), "barre élargie pour les douzièmes");
+  assert.ok(plateau.douze.includes('x1="31"'), "barre élargie pour les douzièmes");
   /* plus aucun filtre sur les rayons : le halo est un second trait (lot « lisibilité ») */
   assert.doesNotMatch(js.render, /style="filter:drop-shadow/);
   assert.match(js.render, /class="beamhalo"/);

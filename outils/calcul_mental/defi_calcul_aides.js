@@ -6322,6 +6322,7 @@
       + `<text x="${x}" y="${y + 6.5}" text-anchor="middle" font-size="20" font-weight="900" fill="${plus ? REL.vert : REL.rouge}"${barre ? ' opacity=".6"' : ""}>${plus ? "+" : "−"}</text>`
       + (barre ? `<path d="M${x - 12} ${y + 12}L${x + 12} ${y - 12}" stroke="${REL.encre}" stroke-width="2.6"/>` : "");
   }
+  const pairesVuesDe = o => (o.geste === "paires" ? Math.min(o.paires, (o.touches || []).length) : o.paires);
   function jetonsRelatifs(o) {
     const W = REL.largeur;
     const cache = Boolean(o.masque);
@@ -6336,18 +6337,34 @@
       // Les jetons de départ.
       for (let i = 0; i < depart; i += 1) colonnes.push({haut: plusDepart ? {} : null, bas: plusDepart ? null : {}});
       // Les paires ajoutées.
-      for (let i = 0; i < o.paires; i += 1) colonnes.push({haut: {}, bas: {}, paire: true});
+      // (Lot « gestes et questions », planche 4 validée le 17/12 : au geste
+      // « paires », seulement celles que l'élève a déjà ajoutées — une par
+      // toucher du bouton.)
+      const pairesVues = o.geste === "paires" ? Math.min(o.paires, (o.touches || []).length) : o.paires;
+      for (let i = 0; i < pairesVues; i += 1) colonnes.push({haut: {}, bas: {}, paire: true});
       // Les jetons retirés : du signe de b, les premiers trouvés (d'abord
       // dans les paires ajoutées).
       const plusRetire = o.retire > 0;
-      let aRetirer = Math.abs(o.retire);
-      [...colonnes].reverse().forEach(c => {
-        const ligne = plusRetire ? "haut" : "bas";
-        if (aRetirer > 0 && c[ligne]) { c[ligne].barre = true; aRetirer -= 1; }
-      });
+      const ligneRetire = plusRetire ? "haut" : "bas";
+      colonnes.forEach((c, i) => { if (c[ligneRetire]) c[ligneRetire].id = `${ligneRetire[0]}${i}`; });
+      if (o.geste === "paires") {
+        // (Rien n'est encore barré.)
+      } else if (o.geste === "retirer" || Array.isArray(o.retires)) {
+        // (Au geste « retirer » : les jetons que l'élève a touchés ; ensuite,
+        // les mêmes, gardés — `retires`.)
+        const choisis = o.geste === "retirer" ? (o.touches || []) : o.retires;
+        colonnes.forEach(c => { if (c[ligneRetire] && choisis.includes(c[ligneRetire].id)) c[ligneRetire].barre = true; });
+        if (o.geste === "retirer") colonnes.forEach(c => { if (c[ligneRetire] && !c[ligneRetire].barre) c[ligneRetire].cible = true; });
+      } else {
+        let aRetirer = Math.abs(o.retire);
+        [...colonnes].reverse().forEach(c => {
+          if (aRetirer > 0 && c[ligneRetire]) { c[ligneRetire].barre = true; aRetirer -= 1; }
+        });
+      }
       // (Masqué, au début de J'écris : sans leur nombre — c'est ce qu'on
       // ajoute, la première ligne le fait trouver.)
-      legende = !o.paires ? "" : cache && !fini && !o.aide && !(o.etape >= 1) ? "des paires ajoutées (= 0)" : `${o.paires} ${o.paires > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)`;
+      legende = o.geste === "paires" ? (pairesVues ? `${pairesVues} ${pairesVues > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)` : "")
+        : !o.paires ? "" : cache && !fini && !o.aide && !(o.etape >= 1) ? "des paires ajoutées (= 0)" : `${o.paires} ${o.paires > 1 ? "paires ajoutées" : "paire ajoutée"} (= 0)`;
     } else {
       if (Math.sign(o.a) === Math.sign(o.b)) {
         // Deux nombres du même signe : une rangée chacun, rien ne s'annule.
@@ -6362,12 +6379,16 @@
         legende = Math.min(plus, moins) ? `${Math.min(plus, moins)} ${Math.min(plus, moins) > 1 ? "paires" : "paire"} : 0` : "";
       }
     }
-    const dx = Math.min(38, (W - 40) / Math.max(colonnes.length, 1));
+    // (Au geste « paires » : la place de toutes les paires est prise dès le
+    // début, pour que les jetons ne bougent pas à chaque paire ajoutée.)
+    const place = o.geste === "paires" ? colonnes.length + o.paires - pairesVuesDe(o) : colonnes.length;
+    const dx = Math.min(38, (W - 40) / Math.max(place, 1));
     const r = Math.min(15, dx * 0.42);
-    const x0 = (W - dx * (colonnes.length - 1)) / 2;
+    const x0 = (W - dx * (place - 1)) / 2;
     const yh = 30;
     const yb = 72;
-    let s = `<svg class="dc-relatifs dc-jetons-relatifs" viewBox="0 0 ${W} 178" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
+    const H = o.geste === "paires" ? 196 : 178;
+    let s = `<svg class="dc-relatifs dc-jetons-relatifs${o.geste ? " dc-geste" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
     // Les paires, entourées de pointillés.
     let debut = -1;
     colonnes.forEach((c, i) => {
@@ -6379,12 +6400,31 @@
         debut = -1;
       }
     });
+    // (Lot « gestes et questions » : un jeton à toucher porte `data-geste`,
+    // avec un halo bleu en tirets ; une zone de toucher plus large que lui.)
+    const jeton = (x, y, j, plus) => {
+      if (!j.cible) return jetonRelatif(x, y, plus, {barre: j.barre, r});
+      return `<g class="dc-geste-cible" data-geste="${j.id}"><circle cx="${x}" cy="${y}" r="${r + 9}" fill="#fff" fill-opacity="0"/>`
+        + `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#165bc1" stroke-width="2.5" stroke-dasharray="4 3"/>${jetonRelatif(x, y, plus, {r})}</g>`;
+    };
     colonnes.forEach((c, i) => {
       const x = x0 + i * dx;
-      if (c.haut) s += jetonRelatif(x, yh, c.seul ? c.haut.signe : true, {barre: c.haut.barre, r});
-      if (c.bas) s += jetonRelatif(x, yb, c.seul ? c.bas.signe : false, {barre: c.bas.barre, r});
+      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true);
+      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false);
     });
     if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
+    // Le geste « paires » : le bouton « Ajouter une paire + − », pas de
+    // « il reste » (rien n'est encore retiré).
+    if (o.geste === "paires") {
+      const n = (o.touches || []).length;
+      const bw = 270;
+      const by = 136;
+      return s + `<g class="dc-geste-cible dc-geste-bouton" data-geste="p${n}" role="button" aria-label="Ajouter une paire">`
+        + `<rect x="${(W - bw) / 2}" y="${by}" width="${bw}" height="48" rx="12" fill="#fff" stroke="#0755b8" stroke-width="2.5"/>`
+        + `<text x="${W / 2 - 26}" y="${by + 31}" text-anchor="middle" font-size="19" font-weight="800" fill="#0755b8">Ajouter une paire</text>`
+        + jetonRelatif(W / 2 + 88, by + 24, true, {r: 11}) + jetonRelatif(W / 2 + 114, by + 24, false, {r: 11}) + "</g></svg>";
+    }
+    if (o.geste === "retirer" || o.sansReste) return s + "</svg>";
     // Ce qui reste.
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
@@ -6899,6 +6939,28 @@
     let s = `<svg class="dc-sauts-comptes" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireSautsComptes(o)}">`;
     s += `<line x1="${gauche - 8}" y1="${y}" x2="${droite + 16}" y2="${y}" stroke="#143451" stroke-width="2.5"/>`
       + `<path d="M${droite + 16} ${y - 6} L${droite + 26} ${y} L${droite + 16} ${y + 6} Z" fill="#143451"/>`;
+    if (o.parUnite) {
+      // (Prototype : une arche par unité, « 10 sauts », puis les petits sauts du reste.)
+      const u = Math.floor(o.fin + 1e-9);
+      const parU = Math.round(1 / o.pas);
+      const reste = n - u * parU;
+      const couleur = fini ? vert : "#0755b8";
+      for (let v = 0; v <= u; v += 1) s += `<line x1="${X(v)}" y1="${y - 9}" x2="${X(v)}" y2="${y + 9}" stroke="#143451" stroke-width="2.4"/>`;
+      s += `<line x1="${X(o.fin)}" y1="${y - 9}" x2="${X(o.fin)}" y2="${y + 9}" stroke="#143451" stroke-width="2.4"/>`;
+      for (let v = 0; v < u; v += 1) {
+        const x1 = X(v), x2 = X(v + 1);
+        s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 60} ${x2 - 2} ${y - 3}" fill="none" stroke="${couleur}" stroke-width="2.4"/>`
+          + `<text x="${(x1 + x2) / 2}" y="${y - 38}" text-anchor="middle" font-size="${X(1) - X(0) < 44 ? 13 : 16}" font-weight="800" fill="${couleur}">${parU}</text>`;
+      }
+      for (let k = 0; k < reste; k += 1) {
+        const x1 = X(u + k * o.pas), x2 = X(u + (k + 1) * o.pas);
+        s += `<line x1="${x2}" y1="${y - 6}" x2="${x2}" y2="${y + 6}" stroke="#143451" stroke-width="1.6"/>`
+          + `<path d="M${x1 + 1} ${y - 3} Q${(x1 + x2) / 2} ${y - 22} ${x2 - 1} ${y - 3}" fill="none" stroke="${couleur}" stroke-width="2"/>`;
+      }
+      [0, ...Array.from({length: u}, (_, i) => i + 1).filter(v => v < o.fin), o.fin].forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="${v === o.fin || v === 0 ? 22 : 18}" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+      s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${couleur}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
+      return s + "</svg>";
+    }
     for (let k = 0; k <= n; k += 1) s += `<line x1="${gauche + k * pas}" y1="${y - 7}" x2="${gauche + k * pas}" y2="${y + 7}" stroke="#143451" stroke-width="2"/>`;
     // Les nombres : 0, la fin, et les entiers entre les deux quand ils
     // tombent sur un saut (÷ 0,5, ÷ 0,25).
@@ -7014,9 +7076,14 @@
     const encre = "#143451", bleu = "#0755b8", vert = "#147447", orange = "#c86a12", pale = "#9fb6c6";
     const a = o.a || 1;
     const second = o.etape >= 1;
+    const touches = o.touches || [];
+    const cibleGeste = o.geste === "bas" ? o.bas.N : o.geste === "haut" ? o.haut.N : 0;
     const rangs = [
       {d: o.haut.d, pris: o.haut.n, nom: encre, etiquettes: true},
-      {d: o.D, pris: second ? o.haut.N : 0, nom: bleu, etiquettes: false},
+      // (Lot « gestes et questions » : pendant le geste, le rang commun ne
+      // montre que les parts touchées ; après, `rang` dit quelle fraction
+      // il couvre.)
+      {d: o.D, pris: o.geste ? 0 : o.rang === "bas" ? o.bas.N : o.rang === "haut" || second ? o.haut.N : 0, nom: bleu, etiquettes: false, commun: true},
       {d: o.bas.d, pris: o.bas.n, nom: second ? encre : pale, etiquettes: true, pale: !second}
     ];
     let s = "";
@@ -7028,7 +7095,11 @@
       let g = "";
       for (let i = 0; i < n; i += 1) {
         const x = x0 + i * w;
-        g += `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${i < r.pris ? couleurBande(r.d) : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        const touche = r.commun && o.geste && touches.includes(`c${i}`);
+        const rect = `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${i < r.pris || touche ? couleurBande(r.d) : "#fff"}" stroke="${encre}" stroke-width="1.4"/>`;
+        // (Le geste : toucher les parts communes sous la fraction ; les
+        // autres parts répondent « pas celle-là ».)
+        g += r.commun && o.geste ? `<g ${touche ? "data-geste-fait" : i < cibleGeste ? "data-geste" : "data-geste-faux"}="c${i}">${rect}</g>` : rect;
         if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, encre: i < r.pris ? encreBande(r.d) : encre});
       }
       // (Deux unités : le trait de l'unité, plus épais.)
@@ -8323,9 +8394,67 @@
     if (bloc.cercle) return t3pCercle(o, bloc.cercle);
     return {w: 0, h: 0, draw: () => ""};
   }
+  // (Lot « petits textes », 17/12/2026 : au téléphone, une longue phrase
+  // élargissait toute la pile — « Le coefficient directeur, la pente : ce
+  // qui monte ÷ ce qui avance. » faisait 700 de large, et le repère, les
+  // nombres, tout rapetissait à 4-6 px. Une phrase plus large que les
+  // dessins de la pile (380 au moins) passe à la ligne entre deux mots,
+  // jamais au milieu d'un « ? » ni d'un exposant.)
+  const T3P_LARGEUR_PHRASE = 380;
+  function t3pCouper(o, l, largeurMax) {
+    if (!l.ligne || l.frac || l.apparait !== undefined || l.cache !== undefined) return null;
+    const ton = t3pTon(l.ton);
+    const morceaux = t3pAvecLoupe(l);
+    if (t3pLargeur(morceaux, ton.taille) + 16 <= largeurMax) return null;
+    const texte = morceaux.map(m => m.t).join("");
+    if (!morceaux.some(m => m.cache !== undefined || m.exp) && /\d\/\d/.test(texte)) return null;
+    // Les mots : un morceau simple se coupe à ses espaces ; un « ? », un
+    // exposant reste entier, collé au mot d'avant.
+    const mots = [];
+    morceaux.forEach((m, source) => {
+      const simple = m.cache === undefined && !m.exp && m.vu === undefined;
+      const bouts = simple ? String(m.t).split(/(?<= )/) : [String(m.t)];
+      bouts.forEach((b, k) => {
+        const mot = Object.assign({}, m, {t: b, source});
+        // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
+        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
+        else mots.push([mot]);
+      });
+    });
+    const lignes = [[]];
+    mots.forEach(mot => {
+      const essai = [...lignes[lignes.length - 1], ...mot];
+      if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
+      else lignes[lignes.length - 1] = essai;
+    });
+    if (lignes.length < 2) return null;
+    // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
+    // (Les mots d'un même morceau se recollent : un texte par morceau,
+    // comme avant la coupure.)
+    const recolle = ligne => ligne.reduce((acc, m) => {
+      const d = acc[acc.length - 1];
+      if (d && d.source === m.source) acc[acc.length - 1] = Object.assign({}, d, {t: d.t + m.t});
+      else acc.push(m);
+      return acc;
+    }, []).map(m => { const c = Object.assign({}, m); delete c.source; return c; });
+    const parts = lignes.map(recolle).map(ligne => {
+      const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
+      return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
+    });
+    return {w: Math.max(...parts.map(b => b.w)), h: parts.reduce((a, b) => a + b.h, 0), draw: (cx, y) => {
+      let yy = y;
+      return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
+    }};
+  }
   function t3Pile(o) {
-    const blocs = o.blocs.map(b => t3pBloc(o, b));
-    const W = Math.ceil(Math.max(300, ...blocs.map(b => b.w)));
+    const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
+    const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
+    let coupe = false;
+    const blocs = o.blocs.map((b, k) => dessins[k] || (b.ligne && (() => { const c = t3pCouper(o, b, largeurMax); if (c) coupe = true; return c; })()) || t3pBloc(o, b));
+    // (Une pile coupée garde la largeur de coupe : la même à chaque étape de
+    // « J'écris », quoi que montrent ses « ? ».)
+    const W = Math.ceil(Math.max(300, coupe ? largeurMax : 0, ...blocs.map(b => b.w)));
     let y = 6;
     let s = "";
     blocs.forEach(b => { s += b.draw(W / 2, y); y += b.h; });

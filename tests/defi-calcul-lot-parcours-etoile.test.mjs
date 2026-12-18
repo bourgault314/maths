@@ -256,13 +256,16 @@ test("les aides des décimaux (planche PE-2) : la règle et le contrôle sont su
   const demi = trouver("D15-1", c => c.forme === "div-demi");
   const aDemi = CORE.aideDe(demi);
   assert.equal(aDemi.outil, "avec-lignes");
-  assert.equal(aDemi.image.fin, 1, "les sauts de 0 à 1 seulement");
+  // (Planche A3, 17/12 : tous les sauts jusqu'au vrai nombre, sans numéros.)
+  assert.equal(aDemi.image.fin, demi.donnees.x, "les sauts de 0 jusqu'au nombre");
+  assert.equal(aDemi.image.masque, true, "sans numéros");
   assert.match(espaces(JSON.stringify(aDemi)), /÷ 0,5, c’est × 2/);
   assert.match(espaces(JSON.stringify(aDemi)), /moins que 1 : plus grand/);
   const quart = CORE.aideDe(trouver("D15-1", c => c.forme === "div-quart"));
   assert.match(espaces(JSON.stringify(quart)), /÷ 0,25, c’est × 4/);
   const dixieme = CORE.aideDe(trouver("D15-1", c => c.forme === "div-dixieme"));
-  assert.equal(espaces(dixieme.image.etiquette), "÷ 0,1 = × 10");
+  assert.equal(dixieme.image.outil, "sauts-comptes", "÷ 0,1 : les sauts aussi (planche A3)");
+  assert.match(espaces(JSON.stringify(dixieme)), /÷ 0,1, c’est × 10/);
   const d112 = trouver("D11-2", c => /0,02/.test(c.texte) && /400/.test(c.texte));
   const a112 = CORE.aideDe(d112);
   const t112 = espaces(JSON.stringify(a112));
@@ -303,9 +306,9 @@ test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les
   assert.match(PAGE, /PARCOURS\.estPremierRetour\(/);
   assert.match(PAGE, /On te montre, puis tu essaies chaque cas\./);
   assert.doesNotMatch(PAGE, /On te montre, puis tu t’entraînes\./);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261217-11/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261217-11/);
-  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m, "VERSION du lot");
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261217-16/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261217-16/);
+  assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m, "VERSION du lot");
   // Les copies du professeur.
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(readFileSync(new URL(`../_serveur/public/prof/${f}`, import.meta.url), "utf8"),
@@ -373,7 +376,7 @@ test("2e relecture de Codex (point 10) : 0,75 ÷ 0,25 — le numéro du saut qui
   for (let g = 1; g < 400 && !c; g += 1) { const s = CORE.genererSerie("D15-1", {graine: g, genre: "entraine", total: 25}); c = [...s, ...s.reserve].find(x => x.donnees.x < 1 && x.forme !== "div-dixieme"); }
   assert.ok(c, "un dividende plus petit que 1");
   const aide = CORE.aideDe(c);
-  assert.equal(aide.image.cacheNumero, c.donnees.q);
+  assert.equal(aide.image.masque, true, "aucun numéro de saut (planche A3)");
   const svg = AIDES.dessinerImage(aide);
   assert.doesNotMatch(svg, new RegExp(`font-weight="800" fill="#147447">${c.donnees.q}</text>`));
 });

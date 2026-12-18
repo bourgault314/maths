@@ -888,6 +888,12 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-aide[hidden] { display: none; }
 .dc-aide .consigne { margin: 0 0 2px; color: var(--teal); font-size: 1.02rem; font-weight: 900; line-height: 1.25; text-align: center; }
 .dc-aide .consigne.est-refus { color: var(--red); animation: perles-refus .28s ease-out; }
+/* Lot « gestes et questions » (17/12/2026, planches 4 et 5 validées) : ce
+   qu'on touche dans le dessin ; la ligne du bas attend la fin du geste ;
+   « Valider » sans geste fait bouger la phrase. */
+.dc-aide [data-geste], .dc-aide [data-geste-faux] { cursor: pointer; }
+.dc-aide .consigne.dc-rappel { animation: perles-refus .28s ease-out; }
+.expression.dc-geste-attend { opacity: .45; }
 .dc-aide svg { display: block; width: 100%; height: auto; }
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit
    pas au-delà de la taille des autres dessins quand la place s'ouvre. */
@@ -1003,6 +1009,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* « À retenir » : l'escalier rapetisse avec la phrase (--retenir-z). */
 .dc-retenir .dc-aide svg.dc-escalier { max-height: calc(26dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1)); }
 .dc-trace { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; min-height: 42px; margin: 8px 0 0; }
 .dc-trace b { padding: 6px 14px; border-radius: 12px; font-size: 1.15rem; font-weight: 950; line-height: 1.2; }
 .dc-trace b.ok { background: var(--green-soft); color: var(--green); }

@@ -297,6 +297,15 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   l'école, « c'est des cours qui expliquent ce qu'ils viennent faire, pas obligatoires
   pour passer à la suite ». **Ne jamais renommer l'identifiant d'un cours existant** :
   `save.cours` est indexé dessus, et le renommer rejoue le panneau à qui l'a déjà vu.
+- **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
+  le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
+  déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
+  grille, sous le titre « Défis ». Premiers défis : « Cinq sixièmes », « Les douzièmes »
+  (forêt), « Le grand réseau » (tunnels), « Le sommet » (Mafate). Raison mesurée au
+  solveur : pour ouvrir le volcan, la forêt obligeait à battre un niveau à R ≥ 17 354,
+  sept fois le plafond « personne n'est bloqué » (2 383) — la mesure du 15/08 était
+  fausse. Seuils : forêt → volcan à 5 (au lieu de 7). Audit complet :
+  dossier `soley-audit/` du projet Claude (17/12/2026).
 - Textes des niveaux = questions, jamais la solution ; l'équation vit dans le Coup de pouce.
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
@@ -818,6 +827,44 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   aussitôt). **Animations** : 22 éléments `.anim` + la respiration du monde en cours,
   `transform`/`opacity` seulement, cycles ≥ 3 s ; coupées par « Animations : non »,
   prefers-reduced-motion (ni voile ni glissé) et onglet caché.
+
+- **Lot « carte péi » : la carte redessinée d'après la liste de Gwenael** (17/12/2026,
+  PR #1504). Ses retours : filaos trop grands, « les feuilles touchent le sable » ;
+  champs de canne en vrais **carreaux pleins de cannes debout**, qui bougent au vent ;
+  montagnes **sans neige**, une chaîne comme vue de Cilaos ; une cascade qui coule et
+  dont on voit d'où elle sort ; la lave qui coule, les roches revues ; un tunnel de lave
+  **naturel** (« pas construit par l'homme ») ; icônes de Mafate et des pitons à refaire ;
+  de vraies constellations (le Scorpion) ; le logo maths&go petit, en bas à côté de
+  « D'où vient Solèy ? » ; « du mouvement partout ». **À garder** : le marché forain, le
+  ciel, les petites cases de Mafate. **Refusé** : des maisons sur la carte, la neige.
+  Dessins faits d'après des photos de l'île (recherche web, pas le navigateur). Le ciel
+  monte de `CIEL` = 160 unités au-dessus de Mafate pour les constellations, **calculées
+  depuis les coordonnées des étoiles** (Scorpion, Croix du Sud, Orion, Sagittaire).
+  **Chaque monde est une zone** (`<g class="zone" data-z>`) qui ne s'anime que quand
+  l'élève y est arrivé (sinon `.endormi`) ET qu'elle est à l'écran (sinon `.hors-vue`,
+  `animation:none` et pas une pause : Chrome ne lui garde alors aucun calque) —
+  `eveillerZones` + une `.vigie` invisible par monde (IntersectionObserver) ; le nœud
+  du décor est réutilisé d'un `renderHome` à l'autre. **Ce que coûte le mouvement** :
+  Chrome fait un calque par élément animé, plus un calque pour ce qui est dessiné APRÈS
+  lui et le recouvre. Donc dans chaque zone les animations sont dessinées à la fin et
+  regroupées par rythme (étoiles en 3 groupes, cannes en 3 bandes « risée » par rangée,
+  filaos entiers en 3 groupes selon la hauteur du pied, reflets qui glissent dans la
+  coulée — un clip — au lieu de 14 paquets), une seule animation par oiseau ou
+  chauve-souris (`mt-orbe`, `mt-volette`), et les animations des ailes du décor
+  (`.aile`, hors de x −80…480) restent au repos sur un téléphone en portrait (≤ 640 px).
+  Mesures (390×844, CDP LayerTree) : 221 → 82 éléments animés ; calques 322 → 37 à 87
+  en mode classe selon l'endroit, 87 → 20 à 39 en mode élève (main : 47). Décor
+  ≈ 250 Ko de SVG, construit une fois. Règles inchangées : `.anim`,
+  `transform`/`opacity`, cycles ≥ 3 s, crochets `.wrow[data-w]`, `.locked`, `.wcond`,
+  `.classebadge`, `#hometot`.
+  **Retouche du 18/12 (PR #1507)** : « sur la plage, on a l'impression qu'il pleut ».
+  Des traits fins, droits et pâles qui descendent se lisent comme de la pluie : aiguilles
+  de filaos, bois gris-bleu en traits verticaux, longues tiges grises des flèches de
+  canne. Puis : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au bord,
+  à la liaison entre les champs de canne et la plage » → plus aucun arbre sur le sable,
+  seul reste le bois (vert, en boules) de l'arrière-plage ; `mt-balance` supprimé.
+  Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
+  village des pitons est remplacée par deux petites cases.
 
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
@@ -1781,6 +1828,12 @@ porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils co
   propres à Solèy. **Rappel de méthode : un chiffre reçu se remesure AVANT d'être
   gravé ; celui-là est passé parce que la PR était de la doc pure et que la règle du
   lot interdisait d'y toucher — d'où cette PR de suite, jamais une retouche muette.**
+- **17/12/2026 — relance du projet (audit à froid, nouveau modèle).** #1486 plein écran
+  = toute la page (le cours restait invisible derrière) et pièces de la boîte à taille
+  calculée ; #1487 lot correctifs (victoire enregistrée dès qu'elle est constatée, ✕ de
+  plein écran hors du jeu, affichage téléphone) ; lot lisibilité (plaque-fraction,
+  fruits) ; niveaux défis (§6). Direction artistique choisie par Gwenael : SVG illustré
+  et animé, pas de 3D.
 - 2026-12-17 (session Code, lot « atelier élève », étape 1 sans serveur) : page
   cachée `soley-atelier-eleve.html` + `atelier-eleve.js`, `partage-niveau.js`,
   `solveur.js`, `solveur-worker.js`, `qr.js` — tous NOUVEAUX ; seul fichier existant
@@ -1819,4 +1872,11 @@ porte `#n=…` (bandeau « Niveau de Léa · Dur », son avis, petits soleils co
   test_atelier.py tout vert **sans adapter un seul test** ; captures (neuve,
   mi-parcours, `?classe` × 320×640, 390×844, 844×390, 1366×768, focus clavier,
   transition) dans `soley-audit/lot-carte/`.
+- 2026-12-17 (soir) : lot « carte péi » (PR #1504, branche `soley-carte-pei`) — voir §6.
+  ui.js (décor `decorMontee` réécrit par zones, icônes pitons/tunnels/mafate,
+  `eveillerZones`), soley.css (animations de la carte, zones, `.aile`), soley.html
+  (pied : petit logo maths&go). Un test adapté : l'empreinte de l'icône des tunnels
+  (soley-public), puisque Gwenael a demandé une grotte naturelle. tests-cibles 240/240,
+  node 25/25, test_soley.py tout vert ; captures avant/après dans
+  `soley-audit/retouches/carte-pei/`.
 - (à compléter à chaque session)

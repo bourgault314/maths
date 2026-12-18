@@ -489,7 +489,17 @@
   // de version 30 existe, elle ne la lit ni ne la remplace (« Page
   // ancienne » ; le serveur, déposé avant la page, garde « version_min »
   // 29), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_29).
-  const VERSION = 30;
+  // Lot « Décimaux : un peu de tout » (17/12/2026 ; planche H1, validée par
+  // Gwenaël le 17/12) : version 31. Une étoile neuve en 6e, D14-3, dans la
+  // place que D14 réservait depuis le lot « compléter le cycle 4 » (aucune
+  // page d'avant n'a pu y écrire) : aucune place de plus, une progression de
+  // version 30 se relit telle quelle. La 6e passe de 29 à 30 étoiles : la
+  // ceinture qui se remplissait ne recule pas (G9, garderQuartsAvant31). Une
+  // page de version 30 restée ouverte ne montrerait pas D14-3 : dès qu'une
+  // copie de version 31 existe, elle ne la lit ni ne la remplace (« Page
+  // ancienne » ; le serveur, déposé avant la page, garde « version_min »
+  // 29), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_30).
+  const VERSION = 31;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -510,13 +520,14 @@
   const VERSION_27 = 27;
   const VERSION_28 = 28;
   const VERSION_29 = 29;
+  const VERSION_31 = 31;
   // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
   const VERSION_CARNET = 30;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -550,7 +561,10 @@
   // de la version 28 garde sa clé, CLE_STOCKAGE_28.)
   // (Lot « le carnet de l'année » : la version 30 change de clé ; celle de
   // la version 29 garde sa clé, CLE_STOCKAGE_29.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-30";
+  // (Lot « Décimaux : un peu de tout » : la version 31 change de clé ;
+  // celle de la version 30 garde sa clé, CLE_STOCKAGE_30.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-31";
+  const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
   const CLE_STOCKAGE_29 = "mathsgo-defi-calcul-progression-29";
   const CLE_STOCKAGE_28 = "mathsgo-defi-calcul-progression-28";
   const CLE_STOCKAGE_27 = "mathsgo-defi-calcul-progression-27";
@@ -564,7 +578,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1971,6 +1985,26 @@
       "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "N2-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2",
       "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2"])
   });
+  // Lot « Décimaux : un peu de tout » — G9 : la 6e passe de 29 à 30
+  // étoiles ; un élève qui remplissait cette ceinture garde le remplissage
+  // qu'il voyait sur les étoiles de la version 30 (FIGÉES).
+  const ETAGES_30 = Object.freeze({
+    6: Object.freeze(["N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "M9-1", "M10-3", "M12-3", "M9-2", "M11-3", "F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1", "P7-1", "P1-1", "P1-4", "P2-1"])
+  });
+  function garderQuartsAvant31(parcours) {
+    Object.keys(ETAGES_30).forEach(etage => {
+      const k = Number(etage) - 1;
+      if (parcours.ceintures[k]) return;
+      const liste = ETAGES_30[etage];
+      const tenues = liste.filter(cle => {
+        const [id, numero] = cle.split("-");
+        return tenue(ligneDe(parcours, id), Number(numero) - 1);
+      }).length;
+      if (tenues >= liste.length) return;
+      const vu = Math.floor(SEUILS.ceintures.quarts * tenues / liste.length);
+      parcours.quarts[k] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[k], vu));
+    });
+  }
   function garderQuartsAvant28(parcours) {
     Object.keys(ETAGES_27).forEach(etage => {
       const k = Number(etage) - 1;
@@ -2152,6 +2186,8 @@
     // (Lot « la proportionnalité au CM1 et au CM2 » : le CM1 et le CM2 ne
     // reculent pas non plus.)
     if (lue < VERSION_28) garderQuartsAvant28(parcours);
+    // (Lot « Décimaux : un peu de tout » : la 6e ne recule pas non plus.)
+    if (lue < VERSION_31) garderQuartsAvant31(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -3083,7 +3119,9 @@
           if (etat.etat !== "gagnee") { aGagner += 1; restes.set(ligneCarte, (restes.get(ligneCarte) || 0) + 1); }
           if (etat.etat !== "aGagner" || etat.attend) continue;
           jouables += 1;
-          if (exclues.has(etat.cle) || !tient(etat)) continue;
+          // (Lot « Continuer reste là » : le temps ne fait plus sauter une
+          // étoile, voir plus bas.)
+          if (exclues.has(etat.cle)) continue;
           etat.ligneCarte = ligneCarte;
           if (etat.aVoir) { if (!aVoir) aVoir = etat; continue; }
           if (etat.enCours && !enCours) enCours = etat;
@@ -3112,11 +3150,24 @@
         if (!facile || exclues.has(`${facile.module}-${facile.niveau}`)) break;
         const autre = plan.etoiles.get(`${facile.module}-${facile.niveau}`);
         const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
-        if (!tient(etat)) break;
         etat.ligneCarte = plan.lignes[autre.ligne];
         choisie = etat;
         raison = "plusFacile";
       }
+    }
+    // Lot « Continuer reste là » (17/12/2026, simulation de 16 semaines,
+    // choix de Gwenaël : « Continuer ramène là où il était ») : l'étoile
+    // choisie ne tient plus dans le temps de la séance (son J'apprends
+    // demande 4 minutes) — la séance est finie, l'étoile attend demain.
+    // Avant (correctif K1 du 26/11), « Continuer » prenait la première étoile
+    // de TOUTE la carte dont « Je tente » tenait encore : un élève du CE2 se
+    // voyait proposer, en fin de séance, « Je tente » d'une étoile de 6e ou
+    // de 3e jamais apprise ; il la ratait, elle demandait alors J'apprends à
+    // son tour, et la fois suivante « Continuer » sautait plus loin encore
+    // (jusqu'à 7 ceintures, une fois par séance chez l'élève moyen).
+    if (choisie && !tient(choisie)) {
+      return {type: "rien", toutGagne: false, tempsFini: true, prochainRetour: null,
+        attend: {module: choisie.module, niveau: choisie.niveau, action: actionDe(choisie), raison}};
     }
     if (choisie) {
       return {type: "etoile", module: choisie.module, niveau: choisie.niveau, raison,
@@ -6411,6 +6462,9 @@
     VERSION_28,
     VERSION_29,
     CLE_STOCKAGE_29,
+    VERSION_31,
+    ETAGES_30,
+    CLE_STOCKAGE_30,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
