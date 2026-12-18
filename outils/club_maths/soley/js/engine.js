@@ -598,46 +598,95 @@ function fermerCours(){
 /* ===== Sauvegarde ===== */
 let memStore={done:{},fruits:{},pieces:{}};
 const lvId=i=>LV[i].w+':'+LV[i].name; /* clé stable : survit à l'ajout de niveaux */
-function loadSave(){
-  try{const raw=localStorage.getItem('soley-save-v5');if(raw)return JSON.parse(raw);}catch(e){}
-  return memStore;
+/* DEUX ONGLETS (audit Codex 18/12, B02, puis contre-avis Codex sur la PR 1525).
+   Chaque onglet réécrivait toute la sauvegarde et effaçait les victoires de l'autre.
+   1) Toute sauvegarde lue (au chargement, avant d'écrire, venue d'un autre onglet)
+      passe par propreSauvegarde : types et bornes vérifiés, rien d'inventé.
+   2) persist() relit et FUSIONNE avant d'écrire : victoires et cours vus gardés, le
+      plus de fruits, le moins de pièces.
+   3) Deux écritures peuvent quand même se croiser (lire-fusionner-écrire n'est pas
+      atomique entre onglets) : chaque onglet qui reçoit l'écriture d'un autre fusionne
+      en mémoire, puis RÉÉCRIT si l'appareil a perdu quelque chose qu'il connaît. Les
+      onglets convergent vers l'union, et la boucle s'arrête dès que rien ne manque.
+   4) Sauvegarde effacée ailleurs (« supprimer les données du site ») : l'onglet
+      oublie aussi, sinon sa prochaine victoire ressusciterait tout. */
+const CLE_SAVE='soley-save-v5';
+const objetSimple=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const compteLu=(v,min,max)=>{
+  if(typeof v==='string'&&/^\s*\d+(\.\d+)?\s*$/.test(v))v=Number(v);
+  if(typeof v!=='number'||!Number.isFinite(v))return null;
+  v=Math.floor(v);return v>=min&&v<=max?v:null;
+};
+let indexParId=null;   /* id de sauvegarde -> niveau, pour borner les fruits */
+const niveauDeId=id=>{
+  if(typeof LV==='undefined')return null;
+  if(!indexParId){indexParId=new Map();LV.forEach((l,i)=>indexParId.set(l.w+':'+l.name,i));}
+  return indexParId.has(id)?LV[indexParId.get(id)]:null;
+};
+function propreSauvegarde(brut){
+  const src=objetSimple(brut)?brut:{};
+  const out={};
+  /* champs inconnus (version future) : gardés tels quels, jamais lus par le jeu */
+  for(const k of Object.keys(src))if(!['done','fruits','pieces','cours'].includes(k))out[k]=src[k];
+  for(const k of ['done','cours']){
+    out[k]={};
+    if(objetSimple(src[k]))for(const id of Object.keys(src[k]))if(src[k][id]===true)out[k][id]=true;
+  }
+  out.fruits={};
+  if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits)){
+    const L=niveauDeId(id);
+    const n=compteLu(src.fruits[id],0,L?L.fruits.length:99);if(n!==null)out.fruits[id]=n;
+  }
+  out.pieces={};   /* tout niveau demande au moins une pièce */
+  if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces)){
+    const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[id]=n;
+  }
+  return out;
 }
-/* DEUX ONGLETS (audit Codex 18/12, B02) : chaque onglet réécrivait toute la sauvegarde
-   et effaçait les victoires gagnées dans l'autre. On relit donc la sauvegarde de
-   l'appareil et on FUSIONNE avant d'écrire : une victoire ou un cours vu ne se perd
-   jamais, on garde le plus de fruits et le moins de pièces. Rien n'efface la
-   progression dans le jeu, la fusion ne peut donc rien ressusciter par erreur. */
+/* fusion de deux sauvegardes PROPRES : dst reçoit ce que src a de plus */
 function fusionnerSauvegarde(dst,src){
-  if(!src||typeof src!=='object')return dst;
-  for(const k of ['done','cours'])if(src[k]&&typeof src[k]==='object')
-    for(const id of Object.keys(src[k]))if(src[k][id]===true)dst[k][id]=true;
-  const nb=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.floor(n):null;};
-  if(src.fruits&&typeof src.fruits==='object')for(const id of Object.keys(src.fruits)){
-    const n=nb(src.fruits[id]);if(n!==null)dst.fruits[id]=Math.max(dst.fruits[id]||0,n);}
-  if(src.pieces&&typeof src.pieces==='object')for(const id of Object.keys(src.pieces)){
-    const n=nb(src.pieces[id]);if(n!==null)dst.pieces[id]=Math.min(dst.pieces[id]??Infinity,n);}
+  for(const k of ['done','cours'])for(const id of Object.keys(src[k]))dst[k][id]=true;
+  for(const id of Object.keys(src.fruits))dst.fruits[id]=Math.max(dst.fruits[id]||0,src.fruits[id]);
+  for(const id of Object.keys(src.pieces))dst.pieces[id]=Math.min(dst.pieces[id]??Infinity,src.pieces[id]);
+  for(const k of Object.keys(src))if(!(k in dst))dst[k]=src[k];
   return dst;
 }
+/* l'appareil a-t-il perdu quelque chose que cette sauvegarde connaît ? */
+function manqueSurDisque(mem,disque){
+  for(const k of ['done','cours'])for(const id of Object.keys(mem[k]))if(!disque[k][id])return true;
+  for(const id of Object.keys(mem.fruits))if(mem.fruits[id]>(disque.fruits[id]||0))return true;
+  for(const id of Object.keys(mem.pieces))if(mem.pieces[id]<(disque.pieces[id]??Infinity))return true;
+  return false;
+}
+function lireDisque(){
+  try{const raw=localStorage.getItem(CLE_SAVE);return raw?propreSauvegarde(JSON.parse(raw)):null;}catch(e){return null;}
+}
+function loadSave(){
+  return lireDisque()||memStore;
+}
 function persist(){
-  try{const raw=localStorage.getItem('soley-save-v5');if(raw)fusionnerSauvegarde(save,JSON.parse(raw));}catch(e){}
-  try{localStorage.setItem('soley-save-v5',JSON.stringify(save));}catch(e){memStore=save;}
+  const d=lireDisque();if(d)fusionnerSauvegarde(save,d);
+  try{localStorage.setItem(CLE_SAVE,JSON.stringify(save));}catch(e){memStore=save;}
 }
 let save=loadSave();
-if(!save||typeof save!=='object')save={};
-if(!save.done||typeof save.done!=='object')save.done={};
-if(!save.fruits||typeof save.fruits!=='object')save.fruits={};
-if(!save.pieces||typeof save.pieces!=='object')save.pieces={}; /* meilleur nombre de pièces par niveau (champ additif, anciennes sauvegardes intactes) */
-if(!save.cours||typeof save.cours!=='object')save.cours={}; /* points de cours vus (chantier « Comprendre ») — champ additif, même patron : anciennes sauvegardes intactes */
+save=propreSauvegarde(save);   /* aussi le repli mémoire, et toute sauvegarde ancienne */
 /* Audit « données reçues » (15/10/2026) : la sauvegarde relue de l'appareil n'est pas un objet de
    confiance. Les comptes (fruits, pièces) redeviennent des nombres avant d'entrer dans la page :
-   un texte à leur place s'écrivait tel quel dans le HTML de l'accueil (gotF, gf). */
-const compteSauve=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.floor(n):null;};
-for(const o of [save.fruits,save.pieces])for(const k of Object.keys(o)){const n=compteSauve(o[k]);if(n===null)delete o[k];else o[k]=n;}
-/* …et ce qu'un autre onglet enregistre arrive ici tout de suite (B02) ; la carte et la
-   liste ouvertes se redessinent (le plateau en cours n'est pas touché). */
-if(typeof window!=='undefined')window.addEventListener('storage',ev=>{
-  if(ev.key!=='soley-save-v5'||!ev.newValue)return;
-  try{fusionnerSauvegarde(save,JSON.parse(ev.newValue));}catch(e){return;}
+   un texte à leur place s'écrivait tel quel dans le HTML de l'accueil (gotF, gf). Depuis le
+   18/12, c'est propreSauvegarde qui s'en charge (types, bornes, tableaux refusés). */
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('storage',ev=>{
+  /* l'atelier du professeur ne doit jamais voir la vraie progression */
+  if(window.ATELIER_RIDEAU)return;
+  if(typeof localStorage==='undefined'||(ev.storageArea&&ev.storageArea!==localStorage))return;
+  if(ev.key===null||(ev.key===CLE_SAVE&&ev.newValue===null)){
+    /* sauvegarde effacée ailleurs : on oublie aussi */
+    save.done={};save.fruits={};save.pieces={};save.cours={};
+  }else if(ev.key===CLE_SAVE){
+    let recu;try{recu=propreSauvegarde(JSON.parse(ev.newValue));}catch(e){return;}
+    fusionnerSauvegarde(save,recu);
+    const d=lireDisque()||recu;
+    if(manqueSurDisque(save,d))persist();   /* deux écritures croisées : on répare */
+  }else return;
   if(typeof majApresAutreOnglet==='function')majApresAutreOnglet();
 });
 
@@ -648,7 +697,8 @@ if(typeof window!=='undefined')window.addEventListener('storage',ev=>{
    Un monde s'ouvre quand on a réussi ⌈5/8 des niveaux du monde précédent⌉
    (jamais 100 %) ET ses niveaux-découverte (champ dec — chantier « Comprendre »,
    lot 1) : ils comptent aussi dans le seuil, et ils sont conçus triviaux.
-   Mode classe : soley.html?classe — tout est ouvert, rien n'est enregistré de plus. */
+   Mode classe : soley.html?classe — tout est ouvert ; une victoire jouée en classe
+   s'enregistre sur l'appareil comme ailleurs (constat Codex 18/12, à trancher). */
 const modeClasse=(()=>{try{return typeof location!=='undefined'&&new URLSearchParams(location.search).has('classe');}catch(e){return false;}})();
 const idxMonde=wid=>LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
 /* NIVEAUX DÉFIS (17/12/2026, décision de Gwenael après l'audit) : un niveau `defi`

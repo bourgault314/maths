@@ -9,13 +9,17 @@ function show(id){
   if(id==='home')cadrerCarte(false,curWorld);
 }
 let curWorld='lagon';
-/* sauvegarde changée dans un autre onglet (engine.js) : carte ou liste à jour */
+/* sauvegarde changée dans un autre onglet (engine.js) : carte ou liste à jour, sans
+   sauter en haut ni perdre le focus du clavier */
 function majApresAutreOnglet(){
-  if(document.getElementById('home').classList.contains('active'))renderHome();
-  else if(document.getElementById('lvscreen').classList.contains('active')){
-    const lv=document.getElementById('lvscreen'),y=window.scrollY,t=lv.scrollTop;
-    openWorld(curWorld);window.scrollTo(0,y);lv.scrollTop=t;   /* sans sauter en haut */
-  }
+  const ecran=['home','lvscreen'].map(i=>document.getElementById(i)).find(e=>e.classList.contains('active'));
+  if(!ecran)return;
+  const boutons=()=>[...ecran.querySelectorAll('button,a[href]')];
+  const f=boutons().indexOf(document.activeElement);
+  const y=window.scrollY,t=ecran.scrollTop;
+  if(ecran.id==='home')renderHome();else openWorld(curWorld);
+  window.scrollTo(0,y);ecran.scrollTop=t;
+  if(f>=0){const b=boutons()[f];if(b)b.focus({preventScroll:true});}
 }
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;

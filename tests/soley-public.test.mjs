@@ -668,7 +668,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   /* le cours ne se déroule plus au chronomètre : plus de bouton « Revoir » dans le panneau
      (la relecture passe par « Revoir le cours » sur la carte du niveau) */
   assert.ok(!/id="coursrevoir"/.test(html));
-  assert.match(js.engine, /if\(!save\.cours\|\|typeof save\.cours!=='object'\)save\.cours=\{\};/);
+  /* la sauvegarde nettoyée a toujours un objet `cours` (anciennes sauvegardes comprises) */
+  assert.match(js.engine, /for\(const k of \['done','cours'\]\)\{\n    out\[k\]=\{\};/);
   /* LOT B (16/08) : le déclencheur lit `dec` OU `cours`. Les deux lignes qui suivent
      sont le cœur de la séparation et doivent être lues ensemble — celle du haut
      ENSEIGNE (elle accepte les deux champs), celle du bas VERROUILLE (elle ne connaît
@@ -959,28 +960,62 @@ test("la couleur neuve est vraiment neuve : aucun ÷3 en boîte avant sa découv
 test("deux onglets ne s'effacent plus la progression (audit Codex 18/12, B02)", () => {
   const disque = new Map();
   const stockage = { getItem: k => disque.has(k) ? disque.get(k) : null, setItem: (k, v) => disque.set(k, String(v)) };
-  const onglet = () => {
-    const c = vm.createContext({ localStorage: stockage });
+  const ecouteurs = [];
+  /* un onglet = levels + engine, avec un vrai écouteur « storage » */
+  const onglet = (lecture = stockage) => {
+    const fen = { addEventListener: (type, f) => { if (type === "storage") ecouteurs.push({ c, f }); } };
+    const c = vm.createContext({ localStorage: lecture, window: fen });
     vm.runInContext(js.levels, c);
     vm.runInContext(js.engine, c);
     return c;
   };
-  const A = onglet(), B = onglet();   // les deux ouverts AVANT toute victoire
-  vm.runInContext("save.done[lvId(0)]=true;save.fruits[lvId(0)]=1;save.pieces[lvId(0)]=4;persist();", A);
-  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(0)]=0;save.pieces[lvId(0)]=6;persist();", B);
-  const s = JSON.parse(disque.get("soley-save-v5"));
-  const id0 = vm.runInContext("lvId(0)", A), id1 = vm.runInContext("lvId(1)", A);
-  assert.equal(s.done[id0], true, "la victoire de l'onglet A survit à l'écriture de B");
-  assert.equal(s.done[id1], true);
-  assert.equal(s.fruits[id0], 1, "on garde le plus de fruits");
-  assert.equal(s.pieces[id0], 4, "on garde le moins de pièces");
-  /* une sauvegarde abîmée sur l'appareil n'entre pas telle quelle */
-  disque.set("soley-save-v5", JSON.stringify({ done: { x: "oui" }, fruits: { [id1]: "<b>" }, pieces: { [id1]: -2 } }));
-  vm.runInContext("persist();", B);
-  const t = JSON.parse(disque.get("soley-save-v5"));
-  assert.equal(t.done.x, undefined);
-  assert.equal(t.fruits[id1], undefined);
-  assert.equal(t.pieces[id1], undefined);
+  /* le navigateur prévient les AUTRES onglets après chaque écriture */
+  const prevenir = (auteur, cle, ancienne, nouvelle) => {
+    for (const { c, f } of ecouteurs) if (c !== auteur) f({ key: cle, oldValue: ancienne, newValue: nouvelle, storageArea: stockage });
+  };
+  const CLE = "soley-save-v5";
+  const A = onglet(), B = onglet();
+  const id = i => vm.runInContext(`lvId(${i})`, A);
+  const premier = id(0), zigzag = id(1);   // Premier rayon : 0 fruit ; Zigzag : 1 fruit
+  /* ÉCRITURES CROISÉES : A et B lisent tous les deux un appareil vide, B écrit Zigzag,
+     puis A écrit Premier rayon par-dessus sans avoir vu Zigzag. */
+  const lectureVide = { getItem: () => null, setItem: (k, v) => disque.set(k, String(v)) };
+  A.localStorage = lectureVide;
+  vm.runInContext("save.done[lvId(1)]=true;save.fruits[lvId(1)]=1;save.pieces[lvId(1)]=2;persist();", B);
+  const apresB = disque.get(CLE);
+  vm.runInContext("save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;persist();", A);
+  A.localStorage = stockage;
+  const apresA = disque.get(CLE);
+  assert.equal(JSON.parse(apresA).done[zigzag], undefined, "la course existe bien : A a écrasé Zigzag");
+  prevenir(B, CLE, null, apresB);         // A apprend l'écriture de B
+  prevenir(A, CLE, apresB, apresA);       // B apprend celle de A : il voit Zigzag perdu et répare
+  /* un 3e onglet, ouvert ensuite, relit l'appareil */
+  const C = onglet();
+  const lu = vm.runInContext("JSON.parse(JSON.stringify(save))", C);
+  assert.equal(lu.done[premier], true);
+  assert.equal(lu.done[zigzag], true, "Zigzag survit aux écritures croisées");
+  assert.equal(lu.fruits[zigzag], 1);
+  assert.equal(lu.pieces[zigzag], 2);
+  /* données abîmées venues d'un autre onglet : ni soleil inventé, ni soleil perdu */
+  prevenir(C, CLE, null, JSON.stringify({ done: { [zigzag]: true }, fruits: { [zigzag]: true, [premier]: 5 }, pieces: { [zigzag]: null } }));
+  assert.equal(vm.runInContext(`save.pieces[${JSON.stringify(zigzag)}]`, A), 2, "pieces=null ne remplace pas le meilleur score");
+  assert.equal(vm.runInContext(`save.fruits[${JSON.stringify(premier)}]`, A), undefined, "pas plus de fruits que le niveau n'en a");
+  /* sauvegarde effacée ailleurs : l'onglet oublie, sa prochaine victoire ne ressuscite rien */
+  disque.delete(CLE);
+  prevenir(C, CLE, apresA, null);
+  vm.runInContext("save.done[lvId(2)]=true;persist();", A);
+  assert.deepEqual(Object.keys(JSON.parse(disque.get(CLE)).done), [id(2)]);
+});
+
+test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {
+  const ecouteurs = [];
+  const fen = { ATELIER_RIDEAU: "soley-save-v5", addEventListener: (t, f) => ecouteurs.push(f) };
+  const stockage = { getItem: () => null, setItem() { throw new Error("bloqué"); } };
+  const c = vm.createContext({ localStorage: stockage, window: fen });
+  vm.runInContext(js.levels, c);
+  vm.runInContext(js.engine, c);
+  for (const f of ecouteurs) f({ key: "soley-save-v5", newValue: JSON.stringify({ done: { "lagon:Premier rayon": true } }), storageArea: stockage });
+  assert.equal(vm.runInContext("Object.keys(save.done).length", c), 0);
 });
 
 test("en plein écran, seule la partie est figée : la carte et la liste défilent (B01)", () => {
