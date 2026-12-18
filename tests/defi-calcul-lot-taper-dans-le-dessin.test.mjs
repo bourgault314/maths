@@ -90,6 +90,12 @@ test("la droite à sauts, le tableau des rangs : rien ne change (choix du 11/12)
     for (const c of calculsDe(cle, 3)) {
       const r = CORE.dessinAEtapesDe(c);
       if (!r) continue;
+      // (Lot « calcul en ligne », 18/12/2026 : 97 + 3 = 90 + 7 + 3 = 90 + □
+      // — plus le tableau, la ligne se tape comme les décimaux en ligne.)
+      if (r.dessins[0].ligneDizaine) {
+        assert.ok(r.tape, `${cle} ${c.texte}`);
+        continue;
+      }
       assert.ok(!r.tape, `${cle} ${c.texte}`);
       r.dessins.forEach(d => assert.equal(cases(AIDES.dessinerImage(d)), 0, `${cle} ${c.texte}`));
     }
