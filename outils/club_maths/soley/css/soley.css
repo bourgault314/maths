@@ -77,6 +77,14 @@
      levant ; on les descend un peu sous le médaillon, pour voir le dessin (choix « A ») */
   .wrow[data-w="volcan"] .plaque{transform:translateY(48px);}
   .wrow[data-w="soleils"] .plaque{transform:translateY(28px);}
+  /* contre-avis Codex : sur petit téléphone et téléphone couché, la carte est plus petite et la
+     plaque du volcan (fermé, condition sur 2-3 lignes) toucherait le soleil-joueur de la forêt */
+  @media (max-width:360px),(orientation:landscape) and (max-height:520px){
+    .wrow[data-w="volcan"] .plaque{transform:translateY(18px);}
+    .wrow[data-w="soleils"] .plaque{transform:translateY(20px);}
+  }
+  /* au clavier, garder toute la plaque descendue à l'écran */
+  .wrow[data-w="volcan"],.wrow[data-w="soleils"]{scroll-margin-block-end:60px;}
   .wrow .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
   .wmeta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;font-size:12px;font-weight:800;color:#ffdf8e;}
   .cote-d .wmeta{justify-content:flex-end;}
