@@ -222,7 +222,7 @@ function appli_recue(mixed $valeur): string
 // les deux), pour que la procédure de restauration (EXPLOITATION.md) les
 // refasse toutes. Les élèves sont lus verrouillés (un élève supprimé en même
 // temps n'est ni compté ni journalisé). Rend le nombre de codes changés.
-function changer_codes_de_la_classe_dans_la_transaction(PDO $pdo, int $classeId, int $profId): int
+function changer_codes_de_la_classe_dans_la_transaction(PDO $pdo, int $classeId, int $profId, string $quand): int
 {
     $requete = $pdo->prepare('SELECT id, code FROM eleves WHERE classe_id = ?' . pour_mise_a_jour($pdo));
     $requete->execute([$classeId]);
@@ -235,7 +235,9 @@ function changer_codes_de_la_classe_dans_la_transaction(PDO $pdo, int $classeId,
         if ($ecriture->rowCount() !== 1) continue;
         oublier_compteurs_du_code($pdo, (string)$eleve['code']);
         oublier_billets_de_l_eleve($pdo, (int)$eleve['id']);
-        journaliser($pdo, $profId, 'eleves.regenerer', 'eleve', (int)$eleve['id']);
+        // Obligatoire : une ligne qui ne s'écrit pas annule TOUT le geste
+        // (deuxième relecture Codex du 18/12/2026).
+        journaliser_ou_lever($pdo, $profId, 'eleves.regenerer', 'eleve', (int)$eleve['id'], 'ok', $quand);
         $changes++;
     }
     return $changes;
@@ -1301,7 +1303,16 @@ try {
                         $pdo->prepare('UPDATE partages SET droit = ? WHERE id = ?')->execute([$droit, (int)$existant['id']]);
                     }
                     $passeEnLecture = $existant !== false && $existant['droit'] === 'ecriture';
-                    $changes = $changerCodes && $passeEnLecture ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId) : 0;
+                    // Deux lignes au MÊME instant, écrites dans la transaction
+                    // (deuxième relecture Codex du 18/12/2026) : « partage n° »
+                    // donne le collègue, « classe n° » la classe. Le droit
+                    // donné n'est pas dans le journal ; les lignes
+                    // « eleves.regenerer » qui suivent au même instant disent
+                    // que les codes ont changé avec.
+                    $quand = maintenant();
+                    journaliser_ou_lever($pdo, $profId, 'partages.ajouter', 'partage', $autreId, 'ok', $quand);
+                    journaliser_ou_lever($pdo, $profId, 'partages.ajouter', 'classe', $classeId, 'ok', $quand);
+                    $changes = $changerCodes && $passeEnLecture ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId, $quand) : 0;
                     transaction_valider($pdo);
                     return $changes;
                 } catch (Throwable $e) {
@@ -1309,7 +1320,6 @@ try {
                     throw $e;
                 }
             });
-            journaliser($pdo, $profId, 'partages.ajouter', 'partage', $autreId);
             repondre(['ok' => true, 'codes_changes' => $changes]);
 
         case 'partages.supprimer':
@@ -1333,13 +1343,19 @@ try {
                     // donne que le collègue ; une seconde ligne dit DE QUELLE
                     // CLASSE il a été retiré, pour que la procédure de
                     // restauration refasse le bon retrait (EXPLOITATION.md).
-                    // Écrites dans la transaction : un retrait validé a ses
-                    // deux lignes.
-                    journaliser($pdo, $profId, 'partages.supprimer', 'partage', $autreId);
-                    if ($retire) journaliser($pdo, $profId, 'partages.supprimer', 'classe', $classeId);
+                    // Écrites dans la transaction, obligatoires et au MÊME
+                    // instant : un retrait validé a ses deux lignes, côte à
+                    // côte. Une demande rejouée (rien à retirer) n'écrit rien :
+                    // pas de ligne « ok » pour un retrait qui n'a pas eu lieu
+                    // (deuxième relecture Codex du 18/12/2026).
+                    $quand = maintenant();
+                    if ($retire) {
+                        journaliser_ou_lever($pdo, $profId, 'partages.supprimer', 'partage', $autreId, 'ok', $quand);
+                        journaliser_ou_lever($pdo, $profId, 'partages.supprimer', 'classe', $classeId, 'ok', $quand);
+                    }
                     // Seulement si le partage existait encore : une demande
                     // rejouée ne rechange pas les codes.
-                    $changes = $changerCodes && $retire ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId) : 0;
+                    $changes = $changerCodes && $retire ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId, $quand) : 0;
                     transaction_valider($pdo);
                     return $changes;
                 } catch (Throwable $e) {

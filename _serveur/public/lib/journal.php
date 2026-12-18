@@ -75,14 +75,28 @@ const RESULTATS_JOURNAL = ['ok', 'refus', 'erreur'];
 function journaliser(PDO $pdo, int $profId, string $action, string $cibleType, int $cibleId, string $resultat = 'ok'): void
 {
     try {
-        if (!in_array($action, ACTIONS_JOURNAL, true)) return;
-        if (!in_array($cibleType, CIBLES_JOURNAL, true)) return;
-        if (!in_array($resultat, RESULTATS_JOURNAL, true)) $resultat = 'erreur';
-        $pdo->prepare('INSERT INTO journal (quand, prof_id, action, cible_type, cible_id, resultat) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([maintenant(), $profId, $action, $cibleType, $cibleId, $resultat]);
+        journaliser_ou_lever($pdo, $profId, $action, $cibleType, $cibleId, $resultat);
     } catch (Throwable $e) {
         error_log('journal: ' . $e->getMessage());
     }
+}
+
+// La même ligne, mais OBLIGATOIRE : pour les écritures faites DANS une
+// transaction dont la procédure de restauration (EXPLOITATION.md) a besoin
+// pour refaire le geste — codes changés au retrait d'un collègue, retrait
+// lui-même. Si la ligne ne peut pas s'écrire, l'exception remonte et toute
+// la transaction est annulée : jamais des codes changés sans leur ligne
+// (deuxième relecture Codex du 18/12/2026). Une action ou une cible hors des
+// listes est une faute de programmation : elle lève aussi. $quand permet de
+// donner le MÊME instant aux lignes d'un même geste (les deux lignes d'un
+// retrait se retrouvent ainsi ensemble).
+function journaliser_ou_lever(PDO $pdo, int $profId, string $action, string $cibleType, int $cibleId, string $resultat = 'ok', ?string $quand = null): void
+{
+    if (!in_array($action, ACTIONS_JOURNAL, true)) throw new LogicException("Action de journal inconnue : $action");
+    if (!in_array($cibleType, CIBLES_JOURNAL, true)) throw new LogicException("Cible de journal inconnue : $cibleType");
+    if (!in_array($resultat, RESULTATS_JOURNAL, true)) $resultat = 'erreur';
+    $pdo->prepare('INSERT INTO journal (quand, prof_id, action, cible_type, cible_id, resultat) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$quand ?? maintenant(), $profId, $action, $cibleType, $cibleId, $resultat]);
 }
 
 // Purge des lignes de plus de douze mois. Appelée par menage.php ; renvoie le

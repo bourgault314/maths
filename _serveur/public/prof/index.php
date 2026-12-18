@@ -2901,6 +2901,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // partages demandée pour une classe ne se pose pas dans une autre.
   let demandePartages = 0;
   let partagesAffiches = [];
+  // La classe dont la liste des partages a bien été lue (deuxième relecture
+  // Codex) : « Partager avec un collègue » attend cette liste.
+  let partagesLusPour = 0;
+  // Deuxième relecture Codex du lot sécurité (18/12/2026) : des codes changés
+  // sur le serveur que la page n'a pas encore relus. Tant qu'une ouverture de
+  // la classe DEMANDÉE APRÈS le changement n'a pas réussi, on n'imprime pas
+  // ses bandelettes : elles sortiraient avec les anciens codes.
+  let codesARelire = null;
+  let profsAffiches = [];
   // L'année scolaire en cours, dite par classes.liste (« annee_courante ») :
   // c'est elle, avec l'année de chaque classe, qui dit « de cette année »
   // (point 9) — pas la liste « echues », qui ne compte que les vieilles
@@ -10447,6 +10456,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function imprimer(quoi, seul) {
     if (droitClasse === "lecture") return false;
+    // Deuxième relecture Codex du lot sécurité (18/12/2026) : pas de papier
+    // avec des codes que la page sait périmés, ni avec un prénom pas encore
+    // enregistré (il pourrait être refusé et revenir à l'ancien).
+    if (classe && codesARelire && codesARelire.classeId === classe.id) {
+      messager("message-classe", "Les codes de cette classe viennent de changer et la page ne les a pas encore relus : recharge la page (F5) avant d’imprimer.", "erreur");
+      return false;
+    }
+    if (redessin.combien() > 0) {
+      messager("message-classe", "Un enregistrement est en cours : réessaie dans un instant.", "erreur");
+      return false;
+    }
     const classeCss = quoi === "bandelettes" ? "imprime-bandelettes" : "imprime-recap";
     quitterImpressions();
     const numero = ++numeroImpression;
@@ -10793,6 +10813,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       eleves = elevesLus(voulue, donnees.eleves);
       tableaux = {[voulue]: eleves};
       lectureClasse = null;
+      // Une lecture demandée après un changement de codes les a : on peut
+      // de nouveau imprimer (deuxième relecture Codex).
+      if (codesARelire && codesARelire.classeId === classe.id && numero > codesARelire.apres) codesARelire = null;
       $("titre-classe").textContent = classe.libelle;
       $("titre-classe-colle").textContent = classe.libelle;
       retenirDerniereClasse(classe.id);
@@ -11416,14 +11439,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // Un élève est le même dans toutes les activités : un prénom, un code
   // changés — ou un élève supprimé — valent pour les listes déjà lues.
-  function reporterEleve(eleve, supprime) {
+  // Le code n'est recopié que par « Donner un nouveau code » (avecCode) :
+  // un prénom enregistré APRÈS un changement de tous les codes partait d'un
+  // élève lu avant, et remettait l'ancien code dans les listes (deuxième
+  // relecture Codex du lot sécurité, 18/12/2026).
+  function reporterEleve(eleve, supprime, avecCode) {
     Object.keys(tableaux).forEach(cle => {
       if (supprime) { tableaux[cle] = tableaux[cle].filter(autre => autre.id !== eleve.id); return; }
       tableaux[cle].forEach(autre => {
         if (autre.id !== eleve.id || autre === eleve) return;
         autre.prenom = eleve.prenom;
         autre.initiale = eleve.initiale;
-        autre.code = eleve.code;
+        if (avecCode) autre.code = eleve.code;
       });
     });
     if (supprime) tableaux[appliAffichee] = eleves;
@@ -14033,6 +14060,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const liste = $("liste-partages");
     liste.textContent = "";
     partagesAffiches = [];
+    partagesLusPour = 0;
     if (!classe) return;
     // Chaque partage affiché garde LA classe pour laquelle il a été lu : un
     // « Retirer » (et son changement de codes) ne peut viser qu'elle.
@@ -14046,6 +14074,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       liste.textContent = "";
       const partages = (donnees.partages || []).map(partage => ({...partage, classeId}));
       partagesAffiches = partages;
+      partagesLusPour = classeId;
       if (!partages.length) {
         const li = document.createElement("li");
         li.className = "vide";
@@ -14128,18 +14157,28 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       : `Les ${nombre} codes ont changé : les anciens ne marchent plus. Imprime les nouvelles bandelettes (onglet Élèves).`)
       // Comme pour un seul nouveau code : les élèves sans prénom (ou au même
       // prénom) sont rangés par code, leurs numéros ont pu changer.
-      + " Si des élèves n’ont pas encore de prénom, réimprime aussi la feuille prénom ↔ code : les numéros ont pu changer.";
+      + " Si des élèves n’ont pas encore de prénom, ou ont le même prénom, réimprime aussi la feuille prénom ↔ code : les numéros ont pu changer.";
   }
 
-  // Après un changement de codes : relire la classe, et ne dire « imprime »
-  // que si la page a bien les nouveaux codes (relecture Codex du lot).
-  async function apresCodesChanges(classeId, debut, nombre) {
-    const relue = classe && classe.id === classeId ? await ouvrirClasse(classeId) : false;
-    if (relue === false || !classe || classe.id !== classeId) {
-      messager("message-partage", `${debut} Les codes ont changé, mais la page n’a pas pu relire la classe : recharge-la (F5) AVANT d’imprimer les bandelettes.`, "erreur");
+  // Après une demande de changement de codes : relire la classe, et ne dire
+  // « imprime » que si la page a bien les nouveaux codes (relecture Codex du
+  // lot). Deuxième relecture : la relecture est bornée (relireBornee), elle se
+  // fait AUSSI quand le serveur répond 0 (un autre onglet les avait déjà
+  // changés) ou quand la demande a échoué (on ne sait pas si elle est passée),
+  // et le message ne s'écrit que si l'on regarde encore cette classe.
+  async function apresDemandeDeCodes(classeId, debut, nombre) {
+    codesARelire = {classeId, apres: demandeAppli};
+    const relue = classe && classe.id === classeId ? await relireBornee(classeId) : false;
+    if (!classe || classe.id !== classeId) return;
+    if (!relue) {
+      const quoi = nombre ? "Les codes ont changé, mais la page" : "La page";
+      messager("message-partage", `${debut ? debut + " " : ""}${quoi} n’a pas pu relire la classe : recharge-la (F5) AVANT d’imprimer les bandelettes.`, "erreur");
       return;
     }
-    messager("message-partage", `${debut} ${messageCodesChanges(nombre)}`, "ok");
+    await chargerPartages();
+    if (!classe || classe.id !== classeId) return;
+    if (debut === null) return;
+    messager("message-partage", nombre ? `${debut} ${messageCodesChanges(nombre)}` : debut, "ok");
   }
 
   async function demanderPuisPartager(partage, droit) {
@@ -14163,13 +14202,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!classe || classe.id !== classeId) return;
     try {
       const donnees = await api("partages.ajouter", {classe_id: classeId, prof_id: profId, droit, changer_codes: changerCodes});
-      if (donnees.codes_changes) {
-        await apresCodesChanges(classeId, "Partage mis à jour.", donnees.codes_changes);
+      if (changerCodes) {
+        await apresDemandeDeCodes(classeId, "Partage mis à jour.", donnees.codes_changes || 0);
         return;
       }
+      if (!classe || classe.id !== classeId) return;
       await chargerPartages();
       messager("message-partage", "Partage mis à jour.", "ok");
-    } catch (erreur) { surErreur(erreur, "message-partage"); }
+    } catch (erreur) {
+      if (classe && classe.id === classeId) surErreur(erreur, "message-partage");
+      if (changerCodes) await apresDemandeDeCodes(classeId, null, 0);
+    }
   }
 
   async function retirerPartage(partage) {
@@ -14181,17 +14224,28 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const changerCodes = Boolean(codes) && reponse.codes === "changer";
     try {
       const donnees = await api("partages.supprimer", {classe_id: partage.classeId, prof_id: partage.prof_id, changer_codes: changerCodes});
-      if (donnees.codes_changes) {
-        await apresCodesChanges(partage.classeId, "Partage retiré.", donnees.codes_changes);
+      if (changerCodes) {
+        await apresDemandeDeCodes(partage.classeId, "Partage retiré.", donnees.codes_changes || 0);
         return;
       }
+      if (!classe || classe.id !== partage.classeId) return;
       await chargerPartages();
       messager("message-partage", "Partage retiré.", "ok");
-    } catch (erreur) { surErreur(erreur, "message-partage"); }
+    } catch (erreur) {
+      if (classe && classe.id === partage.classeId) surErreur(erreur, "message-partage");
+      if (changerCodes) await apresDemandeDeCodes(partage.classeId, null, 0);
+    }
   }
 
   $("ajouter-partage").addEventListener("click", async () => {
     const classeId = classe && classe.id;
+    // Deuxième relecture Codex : sans la liste des partages de CETTE classe,
+    // on ne sait pas qui l'a déjà — on ne propose rien.
+    if (!classeId || partagesLusPour !== classeId) {
+      messager("message-partage", "La liste des partages n’est pas encore lue : réessaie dans un instant.", "erreur");
+      chargerPartages();
+      return;
+    }
     try {
       annuaire = (await api("profs.annuaire")).profs || [];
     } catch (erreur) { surErreur(erreur, "message-partage"); return; }
@@ -14241,12 +14295,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const aJour = () => numero === demandeProfs && depart === generation && Boolean(jeton);
     const liste = $("liste-profs");
     liste.textContent = "";
+    profsAffiches = [];
     try {
       const donnees = await api("profs.liste");
       if (!aJour()) return;
       // Lot 5d : son propre compte en premier, les collègues ensuite.
       const profs = (donnees.profs || []).slice()
         .sort((a, b) => Number(b.identifiant === identifiant) - Number(a.identifiant === identifiant));
+      profsAffiches = profs;
       profs.forEach(prof => {
         const li = document.createElement("li");
         const nom = document.createElement("strong");
@@ -14329,8 +14385,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       await api("profs.reactiver", {prof_id: prof.id});
       await chargerProfs();
       // Un temporaire expiré ne revient pas avec la réactivation (relecture
-      // Codex du lot sécurité, 18/12/2026).
-      messager("message-profs", prof.mdp_temporaire_expire
+      // Codex du lot sécurité, 18/12/2026) — d'après la liste RELUE, pas
+      // celle d'avant (deuxième relecture : il a pu expirer entre-temps).
+      const relu = profsAffiches.find(autre => autre.id === prof.id) || prof;
+      messager("message-profs", relu.mdp_temporaire_expire
         ? `Compte ${deNom(prof.identifiant)} réactivé, mais son mot de passe temporaire a expiré : donne-lui-en un nouveau (⋯ → Nouveau mot de passe).`
         : `Compte ${deNom(prof.identifiant)} réactivé : il peut se reconnecter avec son mot de passe.`, "ok");
     } catch (erreur) { surErreur(erreur, "message-profs"); }
@@ -14702,7 +14760,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     try {
       const donnees = await api("eleves.regenerer", {eleve_id: eleve.id});
       eleve.code = donnees.code;
-      reporterEleve(eleve);
+      reporterEleve(eleve, false, true);
       redessin.demander();
       // Les élèves sans prénom sont rangés par code : un seul code nouveau peut
       // décaler les numéros de toute la feuille. On le dit, au lieu de laisser

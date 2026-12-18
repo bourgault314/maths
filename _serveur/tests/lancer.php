@@ -4030,7 +4030,7 @@ verifier("lot A — le journal écrit UNE ligne par action du professeur", funct
         $comptes[(string)$ligne['action']] = (int)$ligne['n'];
     }
     foreach (['classes.creer', 'eleves.ajouter', 'eleves.nommer', 'eleves.restaurer', 'eleves.regenerer', 'eleves.acces',
-              'classes.modifier', 'partages.ajouter', 'eleves.supprimer', 'classes.supprimer'] as $action) {
+              'classes.modifier', 'eleves.supprimer', 'classes.supprimer'] as $action) {
         egal(1, $comptes[$action] ?? 0, "« $action » doit écrire exactement une ligne");
     }
     // Sauf le retrait d'un partage, depuis l'audit Codex du 18/12/2026
@@ -4038,6 +4038,12 @@ verifier("lot A — le journal écrit UNE ligne par action du professeur", funct
     // restauration d'une sauvegarde doit savoir DE QUELLE classe il a été
     // retiré.
     egal(2, $comptes['partages.supprimer'] ?? 0, '« partages.supprimer » écrit deux lignes');
+    // Et le partage aussi, depuis la deuxième relecture Codex du 18/12/2026.
+    egal(2, $comptes['partages.ajouter'] ?? 0, '« partages.ajouter » écrit deux lignes');
+    egal(['classe', 'partage'], array_column(bd_test()->query("SELECT cible_type FROM journal WHERE action = 'partages.ajouter' ORDER BY cible_type")->fetchAll(PDO::FETCH_ASSOC), 'cible_type'),
+        'le collègue et la classe, pour le partage aussi');
+    egal(1, (int)bd_test()->query("SELECT COUNT(DISTINCT quand) FROM journal WHERE action = 'partages.supprimer'")->fetchColumn(),
+        'les deux lignes du retrait portent le même instant');
     egal(['classe', 'partage'], array_column(bd_test()->query("SELECT cible_type FROM journal WHERE action = 'partages.supprimer' ORDER BY cible_type")->fetchAll(PDO::FETCH_ASSOC), 'cible_type'),
         'le collègue et la classe');
     // L'élève qui enregistre, lui, n'écrit RIEN au journal : ce n'est pas un
@@ -13049,9 +13055,33 @@ verifier("audit du 18/12 — point 2 : retirer un collègue (ou le passer en lec
     foreach ($avant as $id => $ancien) egal(404, lire($ancien)['code'], 'l’ancien code ne marche plus');
     egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM partages WHERE classe_id = $classe")->fetchColumn(), 'le partage est retiré');
     $avantRejeu = $codes($classe);
+    $lignesRetrait = fn() => (int)bd_test()->query("SELECT COUNT(*) FROM journal WHERE action = 'partages.supprimer'")->fetchColumn();
+    $retraitsAvant = $lignesRetrait();
     $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => true], ['jeton' => $admin]);
     egal(0, $r['json']['codes_changes'], 'un retrait rejoué (deuxième onglet) ne rechange rien');
     egal($avantRejeu, $codes($classe), 'les codes restent ceux qui viennent d’être imprimés');
+    egal($retraitsAvant, $lignesRetrait(), 'un retrait qui n’a rien retiré n’écrit pas de ligne « ok » (deuxième relecture Codex)');
+    // Deuxième relecture Codex : si une ligne du journal ne peut pas s'écrire,
+    // TOUT le geste est annulé (ni codes changés sans leur ligne, ni retrait
+    // à moitié fait). Panne simulée comme pour les records : un déclencheur
+    // en SQLite, une colonne obligatoire sans valeur en MySQL.
+    egal(200, $partager('ecriture')['code']);
+    $avant = $codes($classe);
+    $regenAvant = $journalRegen();
+    $mysql = bd_test()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    bd_test()->exec($mysql
+        ? 'ALTER TABLE journal ADD COLUMN panne_de_test INTEGER NOT NULL'
+        : "CREATE TRIGGER audit1812_panne BEFORE INSERT ON journal BEGIN SELECT RAISE(ABORT, 'panne du journal'); END");
+    try {
+        $r = appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId, 'changer_codes' => true], ['jeton' => $admin]);
+    } finally {
+        bd_test()->exec($mysql ? 'ALTER TABLE journal DROP COLUMN panne_de_test' : 'DROP TRIGGER audit1812_panne');
+    }
+    vrai($r['code'] >= 500, 'le journal en panne fait échouer le retrait (' . $r['code'] . ')');
+    egal($avant, $codes($classe), 'aucun code changé');
+    egal($regenAvant, $journalRegen(), 'aucune ligne écrite');
+    egal(1, (int)bd_test()->query("SELECT COUNT(*) FROM partages WHERE classe_id = $classe")->fetchColumn(), 'le partage est toujours là : tout est annulé');
+    egal(200, appel('/api/prof.php', ['action' => 'partages.supprimer', 'classe_id' => $classe, 'prof_id' => $collegueId], ['jeton' => $admin])['code'], 'retrait sans panne');
     // « changer_codes » n'est accepté que vrai au sens strict.
     egal(200, $partager('ecriture')['code']);
     $avant = $codes($classe);
