@@ -323,6 +323,13 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
+- **La case cible = la maison rose « Villa Soledad » (18/12/2026, choix de Gwenael).**
+  L'ancienne case (toit en pointe sur un mur étroit) « faisait phallique ». Gwenael a
+  choisi la maison rose bien connue du centre de Cilaos (photo envoyée par lui) : façade
+  rose en planches, haut plat à corniche foncée, frise ajourée, porte double et fenêtre
+  grises à petits carreaux, perron. Le centre du mur reste à la fraction ; une écriture
+  large (0,25, 50 %…) efface porte et fenêtre. La forêt garde son kiosque. Idée pour
+  plus tard (Gwenael) : des cases créoles différentes selon le lieu.
 - Fruits = vraiment péi et reconnaissables.
 - Inspiration : Refraction (Center for Game Science, UW, 2010). Mécaniques et pédagogie
   librement reprises (non protégées) ; nom, graphismes, code, niveaux = originaux.

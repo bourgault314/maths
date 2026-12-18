@@ -372,7 +372,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.match(html, /id="stlegende"/);
   /* garde-fou étendu au lot 1 : zéro ★ où que ce soit (html, css, les 4 js) */
   assert.doesNotMatch(tout, /[★☆]/);
-  assert.match(js.render, /Lambrequins v2/);
+  assert.match(js.render, /VILLA SOLEDAD/);
   assert.match(js.ui, /etoiles,parNiveau,seuilMonde,mondeDeverrouille/);
   assert.match(html, /id="winstars"/);
   assert.match(html, /id="defiline"/);
@@ -698,11 +698,13 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     rayon: beamLblSVG(7, 100, 50, [3,4]),
     rayonEntier: beamLblSVG(8, 100, 50, [2,1]),
   }))()`, context);
-  /* maison entière, mur agrandi (choix de Gwenael, 17/12/2026) : chiffres de
-     27 unités (19 avant), barre à y = 74,5, toit en pointe présent */
+  /* maison entière (17/12/2026) puis case rose « Villa Soledad » (18/12/2026, choix de
+     Gwenael) : chiffres de 27 unités, barre à y = 74,5, haut plat à corniche, plus de
+     toit en pointe */
   assert.ok(plateau.maison.includes('<g class="tneed">') && plateau.maison.includes('y1="74.5"')
-    && plateau.maison.includes('font-size="27"') && plateau.maison.includes('points="6,41 50,6 94,41"'),
-    "la maison 1/4 garde son toit entier et s'écrit en fraction empilée, 1,4 fois plus grande (17/12)");
+    && plateau.maison.includes('font-size="27"') && plateau.maison.includes('<g class="caserose">')
+    && !plateau.maison.includes('points="6,41 50,6 94,41"'),
+    "la maison 1/4 est la case rose entière et s'écrit en fraction empilée (18/12)");
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
     "les écritures décimales et pourcentages restent telles quelles");
   assert.ok(plateau.douze.includes('x1="31"'), "barre élargie pour les douzièmes");
