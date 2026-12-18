@@ -24,7 +24,8 @@ function sorte(n, d) {
   const u = rang(d);
   const r = chiffre(n, u) + Math.sign(d) * Math.abs(d) / u;
   if (r >= 0 && r <= 9) return "chiffre";
-  if (d < 0 && chiffre(n, u) === 0 && chiffre(n, 10 * u) > 0) return "casser";
+  // (Lot « aides de la recherche » V8, choix de Gwenaël du 18/12 : on ne
+  // « casse » plus de centaine — 607 − 40, 400 − 90 se comptent en dizaines.)
   return "compter";
 }
 const cellules = image => [...image.lignes, image.res].flatMap(l => l.cells.filter(Boolean));
@@ -46,7 +47,7 @@ const tirage = (cle, graines = 30) => {
 };
 
 test("A3 : la sorte de chaque calcul tiré, son tableau, sa première ligne, sa correction", () => {
-  const vues = {chiffre: 0, casser: 0, compter: 0};
+  const vues = {chiffre: 0, compter: 0};
   ["A3-1", "A3-2", "A3-3", "A3-4"].forEach(cle => tirage(cle).forEach(c => {
     const {n, d, m} = c.donnees;
     const s = sorte(n, d);
@@ -69,12 +70,6 @@ test("A3 : la sorte de chaque calcul tiré, son tableau, sa première ligne, sa 
       if (n < u) { assert.equal(etapes, null, `${c.texte} : pas de chiffre à ce rang`); return; }
       assert.equal(etapes.etapes[0].texte, `${chiffre(n, u)} ${d > 0 ? "+" : "−"} ${k} = □`, c.texte);
       assert.equal(aide.cols.length, String(Math.max(n, m)).length, `${c.texte} : toutes les colonnes`);
-    } else if (s === "casser") {
-      if (n === 10 * u) { assert.equal(etapes, null, `${c.texte} : la première ligne serait le calcul`); return; }
-      assert.equal(espaces(etapes.etapes[0].texte), `${espaces(CORE.formaterNombre(10 * u))} − ${espaces(CORE.formaterNombre(-d))} = □`, c.texte);
-      assert.equal(etapes.etapes[0].reponse, 10 * u + d);
-      assert.equal(aide.lignes.length, 3, `${c.texte} : la ligne du nombre cassé`);
-      assert.equal(aide.lignes[1].cells[large].t, "10", `${c.texte} : 10 dans le rang`);
     } else {
       const c0 = Math.floor(n / u);
       assert.equal(espaces(etapes.etapes[0].texte), `${espaces(CORE.formaterNombre(c0))} ${d > 0 ? "+" : "−"} ${k} = □`, c.texte);
@@ -92,23 +87,26 @@ test("A3 : la sorte de chaque calcul tiré, son tableau, sa première ligne, sa 
     assert.equal(trouvees(etapes.revele).length, 0, `${c.texte} : révélé, sans le vert`);
     assert.equal(trouvees(etapes.dessins[1]).length, 1, `${c.texte} : la case trouvée, en vert`);
   }));
-  assert.ok(vues.chiffre > 100 && vues.casser > 20 && vues.compter > 100, JSON.stringify(vues));
+  assert.ok(vues.chiffre > 100 && vues.compter > 100, JSON.stringify(vues));
 });
 
 test("A3 : les sortes déclarées, les annonces, les phrases de méthode, l'exemple de la même méthode", () => {
-  // « Partir d'une centaine ronde » est une sorte d'A3-2, ajoutée à la fin.
-  assert.deepEqual(CORE.sortesDe("A3-2").map(s => s.nom), ["+ dizaines", "− dizaines", "centaine ronde"]);
+  // « Partir d'une centaine ronde » est une sorte d'A3-2, ajoutée à la fin ;
+  // depuis V8 (18/12), elle est vide : tout se compte en dizaines.
+  assert.deepEqual(CORE.sortesDe("A3-2").map(s => s.nom), ["+ dizaines", "− dizaines"]);
   const a32 = tirage("A3-2");
   a32.forEach(c => {
-    const attendue = c.forme === "somme" ? 0 : sorte(c.donnees.n, c.donnees.d) === "casser" ? 2 : 1;
+    const attendue = c.forme === "somme" ? 0 : 1;
     assert.equal(CORE.sorteDe(c), attendue, c.texte);
   });
   const annonce = (cle, c) => espaces((CORE.nouveauteDe(c, cle) || {}).texte || "");
-  assert.equal(annonce("A3-2", a32.find(c => c.forme === "difference" && sorte(c.donnees.n, c.donnees.d) === "compter")), "Nouveau : on retire des dizaines : je compte en dizaines.");
-  assert.equal(annonce("A3-2", a32.find(c => sorte(c.donnees.n, c.donnees.d) === "casser")), "Nouveau : on part d’une centaine ronde : je casse une centaine.");
-  const casse3 = tirage("A3-3", 120).find(c => sorte(c.donnees.n, c.donnees.d) === "casser");
-  assert.ok(casse3, "A3-3 tire un nombre rond");
-  assert.equal(annonce("A3-3", casse3), "Nouveau : on part d’un nombre rond : je casse un millier.");
+  // V8 : la consigne dit le nombre de dizaines, à chaque soustraction.
+  const de = texte => a32.find(c => espaces(c.texte) === texte);
+  assert.equal(annonce("A3-2", de("532 − 60 = □")), "532, c’est 53 dizaines et 2 unités. J’enlève 6 dizaines.");
+  assert.equal(annonce("A3-2", de("300 − 80 = □")), "300, c’est 30 dizaines et 0 unité. J’enlève 8 dizaines.");
+  const rond3 = tirage("A3-3", 120).find(c => c.forme === "difference" && chiffre(c.donnees.n, rang(c.donnees.d)) === 0 && rang(c.donnees.d) === 100);
+  assert.ok(rond3, "A3-3 tire un nombre rond");
+  assert.match(annonce("A3-3", rond3), /^[\d ]+, c’est \d+ centaines( et \d+)?\. J’enlève \d centaines?\.$/);
   assert.equal(annonce("A3-4", tirage("A3-4").find(c => CORE.sorteDe(c) === 3)), "Nouveau : on passe la dizaine de mille : je compte en milliers.");
   // Les phrases de méthode (lot C3), sur les calculs de la décision.
   const phrase = (cle, texte) => {
@@ -116,7 +114,7 @@ test("A3 : les sortes déclarées, les annonces, les phrases de méthode, l'exem
     assert.ok(c, texte);
     return espaces(CORE.methodeExemple(c));
   };
-  assert.equal(phrase("A3-2", "300 − 80 = □"), "Je casse une centaine : 300 = 200 + 100. 100 − 80 = 20, donc 300 − 80 = 220.");
+  assert.equal(phrase("A3-2", "300 − 80 = □"), "300, c’est 30 dizaines. 30 dizaines − 8 dizaines = 22 dizaines : 300 − 80 = 220.");
   assert.match(phrase("A3-2", "532 − 60 = □"), /^532, c’est 53 dizaines et 2 unités\. 53 dizaines − 6 dizaines = 47 dizaines : 532 − 60 = 472\.$/);
   // L'exemple résolu a la méthode de « À toi » (300 − 80 avant 400 − 20).
   a32.filter(c => c.forme === "difference").slice(0, 40).forEach(c => {
@@ -228,6 +226,9 @@ test("A4, A7 : deux sauts, la dizaine passée en repère qui garde sa place ; le
     const {n, d, m} = c.donnees;
     const aide = CORE.aideDe(c);
     assert.equal(aide.sauts.length, 2, c.texte);
+    // (Lot « aides de la recherche » V3, 18/12 : en A7-2, quand l'écart est
+    // petit — 93 − 79 —, on avance de 79 à 93 : testé à part.)
+    if (cle === "A7-2" && d < 0 && aide.depart === -d) return;
     const dz = d - Math.sign(d) * (Math.abs(d) % 10);
     assert.deepEqual(aide.sauts.map(s => s.val), [dz, d - dz], c.texte);
     const x = n + dz;

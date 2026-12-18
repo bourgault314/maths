@@ -292,6 +292,8 @@ export const RECETTES = [
   // Lot « aides validées » de Défi calcul (15/12/2026, planches A-1 à A-3) : × 0,1 tapé dans le dessin (D11-1, D11-2,
   // D12-1), les « ? » du tableau à flèches qui se remplissent (X4-2), le « × » sous le mur et les bandes de 6e (F10-1).
   { fichier: "tests/defi-calcul-aides-validees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « aides de la recherche » de Défi calcul (18/12/2026, planches V1 à V8) : une question à la fois, la ligne du calcul qui se complète, la droite « même écart », les perles dans la barre, la consigne en dizaines.
+  { fichier: "tests/defi-calcul-aides-recherche-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.

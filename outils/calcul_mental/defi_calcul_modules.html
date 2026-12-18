@@ -5737,9 +5737,19 @@
       // que l'élève doit encore trouver plus haut est une case grise vide
       // (CORE.cachesEcris : « 7 + 3 = □ », dessous « □ + 2 = □ »). Il
       // apparaît quand la ligne d'où il vient est faite.
-      function renderEtapes({revelees = false, etapes = state.serie.apprends.ecris.etapes, etape = state.serie.etape, module = state.serie.module, niveau = state.serie.niveau, corrigees = [],
-        texteCalcul = state.serie.ecrisTexte || (state.serie.apprends && state.serie.apprends.calculs && state.serie.apprends.calculs.ecris ? state.serie.apprends.calculs.ecris.texte : "")} = {}) {
+      function renderEtapes({revelees = false, etapes: lesEtapes = state.serie.apprends.ecris.etapes, etape = state.serie.etape, module = state.serie.module, niveau = state.serie.niveau, corrigees = [],
+        texteCalcul = state.serie.ecrisTexte || (state.serie.apprends && state.serie.apprends.calculs && state.serie.apprends.calculs.ecris ? state.serie.apprends.calculs.ecris.texte : ""), finSeule = null} = {}) {
         const serie = {etape};
+        // Lot « aides de la recherche » V4, V5 (planches du 18/12/2026) : sous
+        // les questions (32 + 32 = □, puis 64 + 64 = □), la ligne du calcul,
+        // en pâle, sans case (« 32 × 4 = ») ; elle se complète seule quand
+        // la dernière question est juste (remplirFinSeule), ou à la correction.
+        // (« double de 12 » : un seul morceau, la ligne est un calcul comme
+        // les autres — `enLigne`, pas une phrase ; « 3/4 de 8 billes, c’est
+        // □ billes. » reste une phrase.)
+        const etapes = finSeule ? [...lesEtapes, {texte: finSeule.texte.replace(/([a-zà-ÿ]) de /g, "$1\u00a0de "), reponse: finSeule.reponse, finSeule: true,
+          enLigne: !/[a-zà-ÿ]{3}/i.test(finSeule.texte.replace(/(le |la )?(moitié|double|carré)(\s+de)?/gi, ""))}] : lesEtapes;
+        const faites = finSeule && etape >= lesEtapes.length;
         const caches = revelees ? [] : CORE.cachesEcris(etapes, texteCalcul);
         const lignes = document.createElement("span");
         lignes.className = "lg";
@@ -5779,6 +5789,7 @@
           const ligne = document.createElement("span");
           ligne.className = index < serie.etape ? "faite" : index === serie.etape ? "ici" : "apres";
           if (revelees) ligne.className = index < serie.etape ? "faite" : "revelee";
+          if (etape.finSeule) ligne.className = `${revelees ? "revelee" : faites ? "faite" : "apres"} dc-fin-seule`;
           // La case de la ligne : celle où l'on tape (l'étape qui se joue),
           // ou sa réponse écrite (faite, révélée), ou vide (les suivantes).
           // (Lot « décomposition » : une ligne à plusieurs cases — « 51/7 =
@@ -5787,6 +5798,12 @@
           let posees = 0;
           const laCase = partieDonnee => {
             const partie = plusieurs ? PARTIES[posees++] : partieDonnee;
+            if (etape.finSeule) {
+              const fin = document.createElement("b");
+              fin.className = `inline-answer ${revelees ? "is-corrected" : faites ? "is-correct" : "est-vide"}`;
+              fin.textContent = revelees || faites ? CORE.reponseEcrite(etape) : " ";
+              return fin;
+            }
             if (index === serie.etape && !revelees) return caseReponse(partie);
             const reponse = document.createElement("b");
             const fausse = revelees && partie && Array.isArray(state.casesJustes) && index === etapes.length - 1 && state.casesJustes[rangPartie(partie)] === false;
@@ -5800,7 +5817,7 @@
           // (Lot « décomposition » : une étape en phrase — « Dans la table de
           // 7, juste avant 51 : □ » — prend toute la largeur, sur sa ligne :
           // elle n'élargit pas les colonnes des égalités dessous.)
-          if (/[a-zà-ÿ]{3}/i.test(etape.texte)) {
+          if (/[a-zà-ÿ]{3}/i.test(etape.texte) && !etape.enLigne) {
             const cellule = document.createElement("span");
             cellule.className = "cel dc-phrase";
             cellule.append(...AIDES.noeudsCalcul(etape.texte, {caseReponse: laCase, insecable}));
@@ -7054,13 +7071,27 @@
         if (question.dessinEtapes.enBas) { renderEnBasQuestion(question, {revelees}); return; }
         if (question.dessinEtapes.uneALaFois) { renderUneQuestion(question, {revelees}); return; }
         renderEtapes({revelees, etapes: question.dessinEtapes.etapes, etape: question.etape, module: question.calcul.module, niveau: question.calcul.niveau,
-          corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte});
+          corrigees: question.donnees || (question.premierDonne ? [0] : []), texteCalcul: question.calcul.texte, finSeule: question.dessinEtapes.finSeule ? question.calcul : null});
         // (Lot « les fractions, une case à la fois », planche 26b : le mur
         // des fractions — une seule question à la fois, en bas, en gros ;
         // ce qui est trouvé reste écrit dans le dessin, pas recopié dessous.)
         $("expression").classList.toggle("dc-une-a-la-fois", Boolean(question.dessinEtapes.seule) && !revelees && question.etape < question.dessinEtapes.etapes.length);
         const enCours = !revelees && question.dessinEtapes.etapes[question.etape];
         $("expression").classList.toggle("dc-geste-attend", Boolean(enCours && enCours.geste));
+      }
+      // V4, V5 (lot « aides de la recherche ») : la dernière question juste,
+      // la ligne du calcul, en pâle dessous, s'écrit seule, en vert.
+      function remplirFinSeule(question) {
+        if (!question.dessinEtapes || !question.dessinEtapes.finSeule) return;
+        const ligne = $("expression").querySelector(".dc-fin-seule");
+        if (!ligne) return;
+        ligne.className = "faite dc-fin-seule";
+        const fin = ligne.querySelector(".inline-answer");
+        if (fin) {
+          fin.className = "inline-answer is-correct";
+          fin.textContent = CORE.reponseEcrite(question.calcul);
+        }
+        ajusterCalcul();
       }
       // Lot A « la distributivité, question en bas » (14/12/2026 ; planche 19,
       // ligne 1, validée par Gwenaël) : M8 et M12-2 « Avec le dessin » — une
@@ -8083,6 +8114,7 @@
         const attendueLue = CORE.reponseLisible(question.calcul, attendue);
         if (juste) {
           renderInlineAnswer("is-correct");
+          remplirFinSeule(question);
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
           if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer));
           if (question.exposantDabord) majDessinQuestion(question.exposantDabord.revele);

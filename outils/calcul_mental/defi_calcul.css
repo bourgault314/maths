@@ -1070,6 +1070,8 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .expression.dc-lignes .lg .cel .inline-answer { display: inline-grid; }
 .expression.dc-lignes .lg > span.apres .cel { color: #9fb6c6; }
 .expression.dc-lignes .lg > span.apres .inline-answer.est-vide { border-color: #d5e0e8; background: #f6f9fb; color: transparent; }
+/* Lot « aides de la recherche » V4, V5 : la ligne du calcul sous les questions, en pâle, sans case tant qu'elle n'est pas complétée. */
+.expression.dc-lignes .lg > span.dc-fin-seule .inline-answer.est-vide { visibility: hidden; }
 .expression.dc-lignes .lg > span.faite .cel { color: #4d6578; }
 /* La ligne de touches en plus, au-dessus du pavé (virgule, fraction) : le
    pavé lui-même ne change jamais. La virgule : D2 et tout le palier 3. */
