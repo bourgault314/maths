@@ -249,6 +249,13 @@ Défi tables est la référence.
   de l'étape 2 (18/12/2026), « Se déconnecter » de Solèy passe par le
   circuit commun `https://mathsgo.re/?sortie=1`, et un code sans instant de
   dernier geste valide y pose la garde avant tout appel (SOLEY.md §7).
+  Depuis la relecture Codex n°2 (18/12/2026) : sous un code ou un billet, la
+  carte des mondes et les liens directs attendent que l'élève soit connu
+  (« Chargement… ») ; une entrée refusée (lien expiré, code détaché, serveur
+  muet) pose une carte qui BLOQUE, comme « fermé » ; Solèy est une
+  récompense, jamais une étape de « Aujourd'hui » (`dans_le_jour` du
+  catalogue), et son ouverture est un réglage de CLASSE seulement
+  (`reglages_de_classe`). Ne pas recopier ces deux clés ailleurs sans décision.
 - Écrans de jeu où la place manque (la séance d'Anzan, les étapes de SPLAT!, le
   mémo et le jeu de Coffres magiques) : la pastille « ● prénom » (avec le plein
   écran) suffit. On ne déplace pas une mise en page de jeu pour y loger la

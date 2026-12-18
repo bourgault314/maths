@@ -385,6 +385,14 @@ billet pour Solèy et refuse d'en échanger un (403, `motif` « ferme ») ;
 `api/parcours.php` refuse l'écriture (403 « ferme ») mais laisse lire. Voir
 `SOLEY.md` §7 « Étape 3 ».
 
+Relecture Codex n°2 (18/12/2026) : `ouverture` est un réglage de la CLASSE
+seulement (`'reglages_de_classe' => ['ouverture']` dans le catalogue :
+`choix_individuels` le refuse pour un élève et l'ignore en base) ; Solèy n'est
+jamais une étape de la liste « Aujourd'hui » (`'dans_le_jour' => false`,
+`appli_du_jour` : refusé à l'écriture, sauté à la lecture), c'est une
+récompense ; les longueurs des listes du moteur sont déclarées (`longueurs`).
+Pour toute autre appli, ces deux clés absentes ne changent rien.
+
 ### Chacun ses classes
 
 Une classe appartient au professeur qui l'a créée (`classes.prof_id`). Personne

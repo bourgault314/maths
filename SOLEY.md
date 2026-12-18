@@ -1231,6 +1231,70 @@ rejoue les plus visibles dans la vraie page. Ce qui a changé :
   (GitHub Pages) : `outils/club_maths/soley.html`, `soley/js/parcours.js`,
   `soley/js/suivi.js`, `soley/css/soley.css`.
 
+**Étapes 2 et 3, relecture Codex n°2 (gpt-6.3-astra, 18/12/2026) : tous les points traités.**
+Un test qui rougit sur la branche d'avant par point : `tests/soley-suivi-codex2.test.mjs` (jeu et
+client), `tests/soley-serveur-codex2.test.mjs` (Mon espace et Ma classe exécutés), section
+« soley-codex2 » de `_serveur/tests/lancer.php` ; la recette `tests/soley-suivi-ecrans.cjs`
+échange un vrai billet, montre une tuile fermée et un conflit 409. Ce qui a changé :
+- **L'élève CONNU avant de jouer** (C2 bloquant, A6, C4 ; décision du chef de chantier) : sous un
+  code DÉJÀ dans l'onglet comme sous un billet, `entree.js` pose `html.suivi-attente` : la carte des
+  mondes est cachée derrière un « Chargement… » discret (`soley.css`) et les liens directs
+  `?niveau=` / `?notion=` attendent (`SUIVI.apresEntree`) que l'élève soit connu : billet échangé,
+  garde passée, première lecture du parcours ET de l'identité faites, question de l'import répondue
+  si elle est posée (`eleveConnu`, `suivi.js`). Hors ligne, chaque appel abandonne au bout de 8 s :
+  la carte se libère, l'élève joue sur la case de l'appareil. Le visiteur : rien n'attend.
+- **Le journal des gestes** (C2) : la case garde aussi, dans son état d'envoi
+  (`mathsgo-soley-sync`, champ `evenements`), les gestes pas encore confirmés par le serveur
+  (`[jour, type, id, fruits, pièces]` ; ouverture, victoire, Coup de pouce, cours, niveau importé).
+  Quand le serveur rend une ÉPOQUE plus haute (le professeur a restauré ou remis à zéro), ces
+  gestes y sont REJOUÉS au lieu d'être perdus (`rejouer`) ; un geste que le serveur a déjà est retiré
+  (`evenementCouvert`). Le plus simple : rien ne change au format du serveur, la liste ne quitte
+  jamais l'appareil, 400 gestes au plus (les plus anciens partent).
+- **L'entrée refusée** (C1) : billet vide ou expiré, serveur muet pendant l'échange, code détaché
+  → une carte BLOQUANTE comme « Solèy est fermé » (`#suivi-ferme`, `data-motif` « expire »,
+  « injoignable », « detache ») et un seul lien, « ← Mon espace » ; on ne joue pas. La marque
+  `mathsgo-soley-entree` part quand l'élève suit un lien vers Mon espace (`oublierEntree`) ou
+  quand un nouveau billet valide donne un code ; sinon elle reste (un rechargement redit le refus).
+- **Les accusés** (A4/A7) : `dirty` ne tombe que si le serveur a confirmé la dernière modification
+  ET que ce qu'il a confirmé COUVRE la case relue sur l'appareil (l'autre onglet a pu y ajouter un
+  niveau). Une case non couverte reste à envoyer (jamais purgée).
+- **Les deux écritures de l'appareil** (A16, C5) : la case et son état d'envoi sont contrôlés tous
+  les deux, retentés toutes les 15 s ; le repère le dit tout de suite ; la carte de fermeture
+  garde l'avertissement « travail pas encore enregistré » (`#suivi-ferme-perte`).
+- **La question de l'import** (A13, C3, C4) : décidée UNE fois quand tout est réuni (garde
+  passée, identité lue, Solèy ouvert, lecture faite) ; « Oui » relit d'abord la réponse rangée
+  (un « Non » dans l'autre onglet l'emporte) ; le lien direct s'ouvre APRÈS sa réponse.
+- **Le reste du client** : un 429, même à la lecture, vaut pour tout envoi (A17) ; l'identité
+  ratée est relue après la garde, même sans travail à envoyer (A9) ; un client éteint (page
+  ressortie du cache) est inerte, déconnexion et garde comprises (A10).
+- **Mon espace** (B1, B2) : la copie de la page garde `ferme` (une tuile Solèy fermée le reste
+  au retour et hors ligne ; la page se redessine si l'état change). Solèy est une RÉCOMPENSE :
+  jamais une étape de « Aujourd'hui » : pas proposé dans « Ma liste » de Ma classe, refusé à
+  l'écriture du professeur (« Activité pas ouverte à la classe. »), sauté s'il est déjà dans
+  une liste rangée, absent de l'ordre automatique (`dans_le_jour` : false, `appli_du_jour`,
+  `HORS_DU_JOUR` des deux pages). Les autres applis : rien ne change.
+- **Ma classe** (B3, C6) : une victoire Solèy du jour compte dans le dernier jour d'activité du
+  bilan général (`derniereVictoire` de `resumeProf`) ; toujours pas de colonne de semaine. La
+  fiche dit les points de cours par leur titre (`INTITULES_COURS` du moteur : « Le sixième »).
+- **Le réglage d'ouverture est de CLASSE** (B4) : `reglages_de_classe` du catalogue ;
+  `choix_individuels` le refuse pour un élève et l'ignore s'il en traîne un en base. Les
+  réglages individuels de Défi calcul n'ont pas bougé (test).
+- **Les bornes côté serveur** (B5) : les longueurs (`jours`, `victoires`, `nouveaux` : 60 ;
+  `j` : 10) sont déclarées. Les bornes des nombres (fruits ≤ 20, pièces ≤ 99) ne le sont pas :
+  le filtre générique (`lib/progression.php`) ne borne un nombre que par `emplacements`, qui ne
+  sait pas dire le booléen `i` du Coup de pouce — on n'a pas touché au filtre commun ; le moteur
+  relit et écarte (`normaliser`) partout où le parcours est lu (jeu, Mon espace, Ma classe).
+- **Minuit à La Réunion** (B6, LIMITE CONNUE) : Défi calcul n'est pas modifié et le serveur ne
+  garde de sa progression que la DATE d'écriture (`maj_le`, sans heure) : impossible de savoir à
+  quelle heure la séance a été finie. La règle reste « une séance datée du jour de La Réunion » ;
+  on ne rouvre jamais sur une séance d'hier. Conséquence : une tablette réglée à l'heure de Paris
+  (ou de métropole) date une séance finie entre minuit et 3 h (La Réunion) de la veille — Solèy
+  reste fermé jusqu'à une séance datée du jour. En classe (8 h-17 h) cela n'arrive pas ; test
+  « soley-codex2 B6 » qui fige ce comportement des deux côtés de minuit.
+- FTP (sous `_serveur/public/`) : `lib/applis.php`, `index.php`, `prof/index.php`,
+  `prof/soley-parcours.js`, `VERSION`. Aucune migration. Côté site : `outils/club_maths/soley.html`,
+  `soley/js/entree.js`, `parcours.js`, `suivi.js`, `soley/css/soley.css`.
+
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
 - [ ] Écran de démarrage / splash (image d'accueil du jeu).
