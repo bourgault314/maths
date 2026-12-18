@@ -643,7 +643,11 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
         erreur("Méthode non autorisée.", 405);
     }
-    $corps = corps_json(20000);
+    // 60 000 octets depuis la relecture Codex de #1512 (constat 7) : ouvrir
+    // une évaluation « Liste de chacun » envoie une liste par élève —
+    // 50 élèves × 60 étoiles pèsent 22 000 octets, refusés avec l'ancien
+    // plafond de 20 000.
+    $corps = corps_json(60000);
     $action = chaine_recue($corps, 'action');
     $pdo = bd();
 
@@ -2162,13 +2166,20 @@ try {
                 case 'evalcalcul.liste':
                     // La liste d'UN élève (arrivé après l'ouverture, ou à qui
                     // l'on donne autre chose) ; « liste » null : la commune.
+                    // (Relecture Codex de #1512 : « liste » doit être ÉCRIT —
+                    // null pour « la commune », jamais un champ oublié ; et
+                    // l'état est relu sous verrou par donner_liste.)
                     if ($evaluation['etat'] === 'fermee') erreur("Cette évaluation est fermée.", 409);
                     $eleveId = eleve_de_la_classe($pdo, $classeId, is_int($corps['eleve_id'] ?? null) ? $corps['eleve_id'] : 0);
                     if ($eleveId === null) erreur("Élève inconnu.", 404);
-                    $liste = ($corps['liste'] ?? null) === null ? null : liste_evaluation_calcul($corps['liste']);
-                    if (($corps['liste'] ?? null) !== null && $liste === null) erreur("Liste d'étoiles invalide.", 400);
-                    if (!donner_liste_evaluation_calcul($pdo, $evaluation, $eleveId, $liste)) {
-                        erreur("Cette évaluation n'a pas de liste commune : donne une liste à cet élève.", 409);
+                    if (!array_key_exists('liste', $corps)) erreur("Liste d'étoiles invalide.", 400);
+                    $liste = $corps['liste'] === null ? null : liste_evaluation_calcul($corps['liste']);
+                    if ($corps['liste'] !== null && $liste === null) erreur("Liste d'étoiles invalide.", 400);
+                    $donnee = donner_liste_evaluation_calcul($pdo, $evaluation, $eleveId, $liste);
+                    if ($donnee === 'fermee') erreur("Cette évaluation est fermée.", 409);
+                    if ($donnee === 'commune') erreur("Cette évaluation n'a pas de liste commune : donne une liste à cet élève.", 409);
+                    if ($donnee === 'commence') {
+                        erreur("Cet élève a déjà commencé l'évaluation : fais-le repasser avant de changer sa liste.", 409);
                     }
                     journaliser($pdo, $profId, 'evalcalcul.liste', 'eleve', $eleveId);
                     $rendre();
@@ -2187,18 +2198,14 @@ try {
                         'jour' => jour_local(),
                         'contenu' => contenu_evaluation_calcul($pdo, $evaluation)]);
                 case 'evalcalcul.effacer':
+                    // (Relecture Codex de #1512 : l'état est relu SOUS VERROU
+                    // dans la transaction qui efface ; et le journal nomme
+                    // L'ÉVALUATION — après une restauration de sauvegarde, on
+                    // sait laquelle effacer à nouveau, EXPLOITATION.md.)
                     if ($evaluation['etat'] !== 'fermee') erreur("Ferme l'évaluation avant de l'effacer.", 409);
-                    avec_reprise($pdo, function () use ($pdo, $evaluation): void {
-                        transaction_ouvrir($pdo);
-                        try {
-                            effacer_evaluation_calcul($pdo, $evaluation['id']);
-                            transaction_valider($pdo);
-                        } catch (Throwable $e) {
-                            transaction_annuler($pdo);
-                            throw $e;
-                        }
-                    });
-                    journaliser($pdo, $profId, 'evalcalcul.effacer', 'classe', $classeId);
+                    $effacee = effacer_evaluation_calcul_fermee($pdo, $classeId, $evaluation['id']);
+                    if ($effacee === 'ouverte') erreur("Ferme l'évaluation avant de l'effacer.", 409);
+                    if ($effacee === true) journaliser($pdo, $profId, 'evalcalcul.effacer', 'evaluation', $evaluation['id']);
                     $rendre();
             }
             erreur("Action inconnue.", 400);

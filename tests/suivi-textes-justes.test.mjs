@@ -119,7 +119,7 @@ test("côté élève (choix de Gwenaël du 24/10) : la tuile dit ce qui démarre
   assert.ok(!infos.includes("pas d’horaire"));
   assert.match(infos, /<p>Pendant une évaluation des tables ou une séance en direct, tes réponses et l’heure où tu commences sont gardées le temps que ton professeur les récupère, puis effacées au plus tard le lendemain\.<\/p>/);
   // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : les scores et les erreurs sont gardés, et c'est dit.
-  assert.match(infos, /<p>Dans Défi calcul, quand ton professeur ouvre une évaluation, on garde tes scores, ceux de tes entraînements comme celui de l’évaluation, et pour chaque calcul : le calcul, ta réponse et la bonne réponse\. [^<]*Tout part quand ton professeur efface l’évaluation, et au plus tard à la fin de l’année scolaire\.<\/p>/);
+  assert.match(infos, /<p>Dans Défi calcul, quand ton professeur ouvre une évaluation, on garde tes scores, ceux de tes entraînements comme celui de l’évaluation, et pour chaque calcul : le calcul, ta réponse, la bonne réponse et le temps que tu as mis\. [^<]*Tout part quand ton professeur efface l’évaluation, et au plus tard à la fin de l’année scolaire\.<\/p>/);
   // Choix de Gwenaël : « Tout est effacé à la fin de l'année scolaire » ne
   // change pas. « Qui peut le voir » nomme aussi, depuis sa décision du
   // 07/12/2026 (audit Codex, constat 13), les collègues à qui la classe est
