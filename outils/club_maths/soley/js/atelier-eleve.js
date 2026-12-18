@@ -336,6 +336,11 @@ function dessinerPlateau(){
 }
 
 function dessinerPalette(){
+  const sel = selecteurDe(document.activeElement);
+  dessinerPaletteBrut();
+  rendreFocus(sel);
+}
+function dessinerPaletteBrut(){
   const obj = ['sun', 'target', 'rock', 'fruit'].concat(P.passe ? ['gate'] : []).concat(['gomme']);
   const icone = function(t){
     if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: 1 }));
@@ -395,8 +400,32 @@ function dessinerReglages(){
   $('elmondesbloc').hidden = MONDES_OUVERTS.length < 2;
 }
 
+/* Le focus survit aux redessins (revue Codex des ateliers, G13) : un plateau ou
+   une boîte réécrits par innerHTML renvoyaient le focus au <body>, et l'on
+   perdait sa place au clavier. On retient l'élément par son id ou ses data-*,
+   puis on rend le focus à son remplaçant. */
+function selecteurDe(a){
+  if (!a || a === document.body || !a.getAttribute) return null;
+  if (a.id) return '#' + CSS.escape(a.id);
+  const d = Array.prototype.filter.call(a.attributes, function(x){ return /^data-/.test(x.name); })
+    .map(function(x){ return '[' + x.name + '="' + CSS.escape(x.value) + '"]'; }).join('');
+  return d ? a.tagName.toLowerCase() + d : null;
+}
+function rendreFocus(sel){
+  if (!sel) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.isConnected) return;
+  const e = document.querySelector(sel);
+  if (e && e.focus){
+    e.focus({ preventScroll: true });
+    if (e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 function dessinerTout(){
+  const sel = selecteurDe(document.activeElement);
   dessinerPlateau(); dessinerPalette(); dessinerBoite(); dessinerReglages(); dessinerEtapes();
+  rendreFocus(sel);
 }
 
 function dessinerEtapes(){

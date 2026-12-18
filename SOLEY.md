@@ -1029,6 +1029,25 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   d'un niveau du jeu (intro, cours, coursSiAbsent, coursFruits, defi) voyagent dans
   `garde` (non lu par le moteur) et ressortent à l'export.
 
+### Ateliers au clavier et au doigt (18/12/2026, revue Codex des ateliers, G13)
+- Le focus survit aux redessins (`selecteurDe` / `rendreFocus` : on retient l'élément par
+  son id ou ses data-*, puis on le rend à son remplaçant) : plateau, palette, boîte.
+- Fiche du professeur : le focus revient à la case ou à la pièce qui l'a ouverte ; Tab
+  reste dans la fiche ; changer une direction garde le focus sur le bouton touché.
+- Cibles : boutons « mini » 44 px (prof et élève, ✕ de « Mes niveaux » 44 px de large).
+  Textes : noms des pièces de la boîte du prof 12 px, sous-titres de l'atelier élève 12 px.
+- Contre-avis Codex (même jour) : `garde-focus.js` (les deux ateliers) rend le focus quand
+  son élément disparaît, se cache ou se désactive (dernière pièce retirée, 12e colonne…) :
+  à son remplaçant, sinon au premier bouton du plus proche conteneur visible, jamais à un
+  champ (clavier du téléphone). Fiche du prof vraiment modale : reste de la page `inert`,
+  piège Tab au niveau du document, dépliant « flèches une à une » qui reste ouvert, focus
+  gardé dans la fiche après « Supprimer » un brouillon. Boîte du prof : la case s'élargit
+  pour « Prisme ÷2 » (le nom débordait sur ÷3). Listes : lignes de 44 px, noms longs à la
+  ligne, détails à 12 px.
+- Limite assumée : à 12 colonnes en portrait, une case du prof fait 28-31 px (la largeur
+  de l'écran borne le plateau) ; l'atelier conseille de tourner le téléphone dès 10 colonnes.
+  Sur iPhone, Safari ne passe par Tab que sur les champs de saisie (réglage du système).
+
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.

@@ -277,7 +277,7 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
   const premier = page.indexOf('<script src="soley/js/levels.js">');
   assert.ok(rideau > 0 && premier > rideau);
   const ordre = [...page.matchAll(/<script src="soley\/js\/([\w-]+)\.js"><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "solveur", "qr", "atelier-eleve"]);
+  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "solveur", "qr", "garde-focus", "atelier-eleve"]);
   // Le rideau joué pour de vrai sur un faux Storage
   const bloc = page.slice(page.indexOf("<script>") + 8, page.indexOf("</script>"));
   const memoire = new Map([["soley-save-v5", "{\"done\":{}}"]]);
