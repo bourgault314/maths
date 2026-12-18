@@ -290,13 +290,14 @@ function decorMontee(){
     }
     /* Les remparts (refaits le 18/12/2026, relevé de la carte : les pointes en triangle
        faisaient « les Alpes »). D'après les photos prises du Maïdo : de hautes MURAILLES presque
-       verticales, à la crête longue et presque plate, coupée de brèches, rayées de ravines ;
+       verticales, à la crête longue et presque plate, CONTINUE (Gwenael : « on ne voit pas derrière les
+       remparts »), rayées de ravines ;
        au pied, dans le cirque, des arêtes plus aiguës (les crêtes intérieures). */
     const q=tirage(3109);
     let crete=`M${X0} 150`,ravs='';
     for(let x=X0;x<X1;){
       const l=110+q()*170,y0=118+q()*26,y1=y0+(q()-.5)*16;
-      crete+=`L${n(x+6)} ${n(y0)}L${n(x+l-14)} ${n(y1)}L${n(x+l-5)} ${n(y1+12+q()*14)}`;
+      crete+=`L${n(x+6)} ${n(y0)}L${n(x+l-14)} ${n(y1)}L${n(x+l-5)} ${n(y1+2+q()*4)}`;
       for(let r=x+10;r<x+l-14;r+=9+q()*16)ravs+=`M${n(r)} ${n(y0+(y1-y0)*(r-x)/l+3)}q${n(q()*4-2)} ${n(30+q()*30)} ${n(q()*6-3)} ${n(70+q()*70)}`;
       x+=l;}
     let s=`<path d="${crete}L${X1} 150L${X1} 420L${X0} 420Z" fill="#3a4470"/>`+
@@ -874,14 +875,18 @@ function decorMontee(){
     /* La Chapelle (Gwenael, 18/12/2026 : « à Cilaos, ça s'appelle La Chapelle, c'est très connu ») :
        la gorge du Bras Rouge, où deux immenses parois de basalte gris, striées de coulures, se
        resserrent jusqu'à se toucher presque ; une fente de lumière en haut, la rivière qui en
-       sort entre de gros galets. Posée sur le contrefort de gauche, au-dessus de la rivière. */
-    s+=`<g transform="translate(30 1404)">`+
-      `<path d="M-27 72L-25 12Q-23-4-13-9L-1-8L-1 72Z" fill="#8a8794"/><path d="M-27 72L-25 12Q-23-4-13-9L-11-8Q-18 4-19 20L-19 72Z" fill="#a8a5b2"/>`+
-      `<path d="M3-8L14-11Q24-6 25 10L28 72H3Z" fill="#6d6a78"/><path d="M18-9Q24-6 25 10L28 72H22L20 10Q19 0 15-7Z" fill="#57546a"/>`+
-      `<path d="M-1-8H3L8 72H-6Z" fill="#1c1a24"/><path d="M-.2-8H2.2L2.8 16H-.8Z" fill="#fff6dc" opacity=".85"/><path d="M-4 60q5-6 10 0" fill="none" stroke="#7fc6e0" stroke-width="1.4" opacity=".7"/>`+
-      `<path d="M-22 14q2 20 0 46M-14 8q1 24-1 52M-7 -2q1 30 0 60M9 0q-1 30 0 62M17 12q1 22-1 48M24 30q1 16 0 32" fill="none" stroke="#4a4756" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>`+
-      `<path d="M-25 1q5-9 12-9q5-2 11 0M4-8q6-4 11-3q6 1 10 6" fill="none" stroke="#3f8a4a" stroke-width="3.4" stroke-linecap="round"/>`+
-      `<ellipse cx="-6" cy="70" rx="5" ry="2.4" fill="#6f6c78"/><ellipse cx="9" cy="71" rx="4" ry="2" fill="#7c7986"/></g>`;
+       sort entre de gros galets. Posée à droite, au pied des Trois Salazes, loin de la cascade
+       (Gwenael : pas « juste derrière » elle). */
+    {/* (une falaise taillée au pied du massif, dans les mêmes tons, et la fente de la gorge au milieu) */
+      const haut=x=>1446+4*Math.sin(x*.21)+3*Math.sin(x*.07+1);
+      let bord=`M328 1494`;for(let x=328;x<=432;x+=4)bord+=`L${x} ${n(haut(x))}`;bord+='L432 1494Z';
+      let stries='';for(let x=334;x<430;x+=5+((x*7)%5))if(Math.abs(x-380)>7)stries+=`M${x} ${n(haut(x)+4)}q${(x%3)-1} 18 ${(x%5)-2} ${n(1490-haut(x))}`;
+      s+=`<path d="${bord}" fill="#5a6394"/><path d="M328 1494L328 ${n(haut(328))}L366 ${n(haut(366))}L370 1494Z" fill="#6c75a4"/>`+
+        `<path d="${stries}" fill="none" stroke="#3a426b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`+
+        /* la fente : deux parois qui se touchent presque, la lumière tout en haut, l'eau qui sort en bas */
+        `<path d="M377.6 ${n(haut(378))}H382.4L386 1494H374Z" fill="#1c1a2c"/><path d="M379.2 ${n(haut(379))}H380.8L381.2 1462H378.8Z" fill="#fff6dc" opacity=".9"/>`+
+        `<path d="M375 1491q5-3 10 0" fill="none" stroke="#bfe6f4" stroke-width="2.2" stroke-linecap="round"/>`+
+        `<path d="${[...Array(14)].map((_,i)=>{const x=330+i*7.4;return Math.abs(x-380)<5?'':`M${n(x-4)} ${n(haut(x)+1)}a4 3 0 0 1 8 0Z`;}).join('')}" fill="#3f8a4a"/>`;}
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`+
       `<path d="M334 1520l22-2l5 7l-24 3Z" fill="#7fb85f"/><path d="M337 1521.6l22-2M338.6 1523.6l22-2M340 1525.6l22-2" stroke="#4f8f4a" stroke-width=".8"/><path d="M214 1524l18-3l4 6l-19 4Z" fill="#8dbf63"/><path d="M216 1525.6l18-3M217.6 1527.6l18-3" stroke="#4f8f4a" stroke-width=".8"/>`;
