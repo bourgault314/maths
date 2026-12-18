@@ -19,13 +19,20 @@
 const MAIN_GUIDE={niveau:0,cycle:3400,pause:900,reprise:1600};
 let mainG=null;
 function mainGuideSVG(){
-  /* index tendu vers le haut-gauche ; le bout du doigt est en (16,4) dans la boîte
+  /* une main fermée, l'index tendu vers le haut, le pouce replié, la manche ; le
+     bout du doigt est en (25,10) dans la boîte
      64×64 — c'est ce point qui se pose sur la case (voir .mainguide dans soley.css) */
   return `<svg viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M12 8a4 4 0 0 1 8 0v18a3.5 3.5 0 0 1 7 0v2a3.5 3.5 0 0 1 7 0v2.5a3.5 3.5 0 0 1 7 0V46
-      c0 9-6 15-15 15h-2c-6 0-9.5-2.5-12-7l-7-12.5c-1.8-3.2 2.6-5.8 5-3L12 43z"
-      fill="#fffaf0" stroke="#3a2a1a" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M20 27v8M27 29.5v7M34 32v6" stroke="#3a2a1a" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+<g fill="#fff6e6" stroke="#3a2a1a" stroke-width="2.2" stroke-linejoin="round">
+  <rect x="17" y="27" width="33" height="29" rx="10"/>
+  <rect x="28.5" y="25" width="8" height="15" rx="4"/>
+  <rect x="36" y="27.5" width="7.5" height="14" rx="3.8"/>
+  <rect x="43" y="30.5" width="7" height="12.5" rx="3.5"/>
+  <rect x="9" y="38" width="19" height="8.5" rx="4.2" transform="rotate(-28 24 42)"/>
+  <rect x="21" y="10" width="8" height="27" rx="4"/>
+</g>
+<path d="M22.5 17.5c.8-2.2 4.2-2.2 5 0" fill="none" stroke="#d9bf98" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="20" y="54" width="27" height="8" rx="2.5" fill="#7fb0d8" stroke="#3a2a1a" stroke-width="2.2"/>
   </svg>`;
 }
 function mainGuideActif(){
