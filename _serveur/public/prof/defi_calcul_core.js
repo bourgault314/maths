@@ -31693,8 +31693,10 @@
         bL([mT(`${f(-n)} × ${P_(k)} = `), scK(f(r), 0)], "bleu"),
         bL([`Puis ${f(-n)} − 1 = ${f(-n - 1)} : ${vdPuis(n + 1)} en bas.`], "gris"),
         // (Relecture Codex du 18/12 : « la dérivée est négative » était faux
-        // pour un nombre négatif en haut, (−2/𝑥)′ = 2/𝑥².)
-        bL([k > 0 ? `${f(k)} en haut : la dérivée est négative, le signe −.` : `${f(k)} en haut : − × − donne +, la dérivée est positive.`], "controle")];
+        // pour un nombre négatif en haut, (−2/𝑥)′ = 2/𝑥². Le contrôle parle
+        // du nombre en haut, pas du signe de la dérivée : 4/𝑥³ est négatif
+        // pour 𝑥 = −1.)
+        bL([k > 0 ? `${f(-n)} × ${P_(k)} : − × + donne −, le nombre en haut est négatif.` : `${f(-n)} × ${P_(k)} : − × − donne +, le nombre en haut est positif.`], "controle")];
       const phrase = fr(`Regarde : ${f(k)} ÷ ${vdPuis(n)} = ${f(k)}${X}${s2Exp(-n)}. L’exposant descend : ${f(-n)} × ${P_(k)} = ${f(r)}, et ${X}${s2Exp(-n - 1)} s’écrit 1 ÷ ${vdPuis(n + 1)}.`);
       return prV(2, forme, texte, r, {k, n, image: t3bPile(blocs), phrase, etapes: [[`${f(-n)} × ${P_(k)} = ?`, r]], consigne: `${f(k)}${X}${s2Exp(-n)}`},
         {modele, sansSigne: -r, rare: 0});

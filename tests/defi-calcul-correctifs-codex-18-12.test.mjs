@@ -31,14 +31,15 @@ function tous(cle, n = 30) {
 }
 const lignesAide = c => c.px.image.blocs.map(b => b.ligne.map(m => m.t).join(""));
 
-test("1. V1-2 : un nombre négatif en haut, l'aide dit que la dérivée est positive ; « −1 × (−3) », jamais « −1 × −3 »", () => {
+test("1. V1-2 : un nombre négatif en haut, le contrôle dit que le nombre en haut est positif (pas « la dérivée est positive », faux pour 𝑥 < 0 : (−2/𝑥²)′ = 4/𝑥³) ; « −1 × (−3) », jamais « −1 × −3 »", () => {
   const negatifs = tous("V1-2").filter(c => c.forme === "us-bas" && c.px.k < 0);
   const positifs = tous("V1-2").filter(c => c.forme === "us-bas" && c.px.k > 0);
   assert.ok(negatifs.length >= 3 && positifs.length >= 3);
   negatifs.forEach(c => {
     assert.ok(c.reponse > 0, c.texte);
     const lignes = lignesAide(c).join(" | ");
-    assert.match(espaces(lignes), /la dérivée est positive/, c.texte);
+    assert.match(espaces(lignes), /− × − donne \+, le nombre en haut est positif/, c.texte);
+    assert.doesNotMatch(lignes, /dérivée est/, c.texte);
     assert.doesNotMatch(lignes, /négative/, c.texte);
     assert.doesNotMatch(espaces(lignes + c.px.phrase + JSON.stringify(c.px.etapes)), /× −\d/, c.texte);
     const d = CORE.diagnostiquer(c, c.donnees.sansSigne);
@@ -47,7 +48,7 @@ test("1. V1-2 : un nombre négatif en haut, l'aide dit que la dérivée est posi
   });
   positifs.forEach(c => {
     assert.ok(c.reponse < 0, c.texte);
-    assert.match(espaces(lignesAide(c).join(" | ")), /la dérivée est négative/, c.texte);
+    assert.match(espaces(lignesAide(c).join(" | ")), /− × \+ donne −, le nombre en haut est négatif/, c.texte);
   });
 });
 

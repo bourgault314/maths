@@ -9210,7 +9210,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       liste.forEach(eleve => {
         const e = etoileDe(eleve.lu, x.cle);
         const g = gestes.get(`${eleve.id}:${x.cle}`) || {};
-        if (e.etat === "vide" && !Object.keys(g).length) return;
+        // (Relecture Codex de la PR 1540 : une perte connue garde l'élève, même
+        // sans date de gain ni geste.)
+        if (e.etat === "vide" && !e.perdues && !Object.keys(g).length) return;
         o.essayee.push(eleve);
         const tente = e.tentes > 0 || g.tenteRate > 0;
         const arrete = e.arrets > 0 || g.arrete > 0;
