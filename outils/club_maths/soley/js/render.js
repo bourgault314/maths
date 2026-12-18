@@ -739,6 +739,120 @@ function porteSVG(t){
      barres qui débordaient et se recouvraient, était mal dessinée dans les angles. */
   return `<g class="tporte">`+palissadeSVG(t.porte)+`</g>`;
 }
+/* CASES PAR MONDE (18/12/2026, demande de Gwenael : « il faudra vraiment varier les
+   maisons », d'après de vraies photos de La Réunion). La forêt garde son kiosque, les
+   pitons (le cirque de Cilaos) la maison rose « Villa Soledad ». Toutes les cases ont
+   le MÊME cadre : mur 8–92 × 47–93, et la fraction sur la même PLAQUE CLAIRE et unie
+   (règle de lisibilité du 18/12) ; seuls le toit, les couleurs et les ouvertures sur
+   les côtés changent. Une écriture large (0,25, 50 %…) efface portes et fenêtres. */
+function caseMonde(monde,lit,bad,ouvre){
+  const cl=(a,b)=>lit?b:a;
+  /* morceaux communs */
+  const planches=(c,op)=>{let q='';for(let y=52;y<=90;y+=5)q+=`<line x1="9" y1="${y}" x2="91" y2="${y}" stroke="${c}" stroke-opacity="${op}" stroke-width="1"/>`;return q;};
+  const vitre=(x,y,w,h,cadre,c=2,l=2)=>{let q=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="#eef2f4" stroke="${cadre}" stroke-width="1.8"/><rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="${h-3}" fill="#5f7480"/>`;
+    for(let i=1;i<c;i++)q+=`<line x1="${x+w*i/c}" y1="${y+1}" x2="${x+w*i/c}" y2="${y+h-1}" stroke="#eef2f4" stroke-width="1.2"/>`;
+    for(let j=1;j<l;j++)q+=`<line x1="${x+1}" y1="${y+h*j/l}" x2="${x+w-1}" y2="${y+h*j/l}" stroke="#eef2f4" stroke-width="1.2"/>`;return q;};
+  /* volets ouverts de part et d'autre d'une fenêtre ; z = planches en Z (Sud sauvage) */
+  const volets=(x,y,w,h,c,trait,z)=>`<rect x="${x-5.5}" y="${y}" width="5" height="${h}" fill="${c}" stroke="${trait}" stroke-width="1.2"/><rect x="${x+w+0.5}" y="${y}" width="5" height="${h}" fill="${c}" stroke="${trait}" stroke-width="1.2"/>`+
+    (z?`<path d="M${x-5.5} ${y+h-2} L${x-0.5} ${y+2} M${x+w+0.5} ${y+h-2} L${x+w+5.5} ${y+2}" fill="none" stroke="${trait}" stroke-width="1.2"/>`:'');
+  const porte=(x,y,w,h,c,trait)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${c}" stroke="${trait}" stroke-width="1.8"/><line x1="${x+w/2}" y1="${y+1}" x2="${x+w/2}" y2="${y+h-1}" stroke="${trait}" stroke-width="1.1"/><circle cx="${x+w/2-2}" cy="${y+h*0.55}" r="1" fill="${trait}"/>`;
+  const plaque=(trait)=>ouvre?`<rect class="plaque" x="28.5" y="47.5" width="43" height="49" rx="3.5" fill="${cl('#fff7ea','#fffdf6')}" stroke="${trait}" stroke-width="1.8"/>`
+    :`<rect class="plaque" x="12" y="50" width="76" height="42" rx="3.5" fill="${cl('#fff7ea','#fffdf6')}" stroke="${trait}" stroke-width="1.8"/>`;
+  const sol=c=>`<rect x="5" y="93" width="90" height="4" rx="1" fill="${c}"/>`;
+  const rouge=bad?`<rect x="8" y="47" width="84" height="46" fill="none" stroke="#ff5d4a" stroke-width="5"/>`:'';
+  /* lambrequins : festons sous l'avant-toit */
+  const lambrequins=(x1,x2,y,c,trait)=>{let q='';for(let x=x1;x<x2-0.1;x+=6)q+=`<path d="M${x} ${y} h6 v2.4 q-1.5 3 -3 3 q-1.5 0 -3 -3 Z" fill="${c}" stroke="${trait}" stroke-width=".8"/>`;return q;};
+  let s='';
+  if(monde==='lagon'){
+    /* case du bord de mer (Saint-Leu, Saint-Gilles) : murs blancs, toit de tôle rouge à
+       quatre pans, lambrequins blancs, porte et volets bleu lagon */
+    const T='#5b6b78', M=cl('#f4f1e8','#ffffff'), toit=cl('#c9473d','#e0675c');
+    s=`<polygon points="4,40 24,13 76,13 96,40" fill="${toit}" stroke="#7a2a24" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<line x1="24" y1="13" x2="76" y2="13" stroke="#7a2a24" stroke-width="3" stroke-linecap="round"/>`+
+      `<path d="M14 40 L28 21 M86 40 L72 21" stroke="#7a2a24" stroke-opacity=".35" stroke-width="1.4"/>`+
+      `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.18)+
+      lambrequins(6,94,40,'#ffffff',T)+
+      (ouvre?porte(12,58,14,35,'#2f9fc0','#1d5f74')+vitre(76,58,10,16,'#1d5f74')+volets(76,58,10,16,'#2f9fc0','#1d5f74'):'')+
+      sol('#c9b08a')+plaque(T)+rouge;
+  }else if(monde==='canne'){
+    /* case de planteur des Bas : murs jaunes, bandeau vert à losanges, toit à quatre pans
+       gris foncé, volets verts (photos de cases jaune et vert, Hell-Bourg/Saint-André) */
+    const T='#6b5a1e', M=cl('#f3d23c','#ffe36a'), V='#2e9a4a';
+    s=`<polygon points="5,37 26,11 74,11 95,37" fill="${cl('#4f5357','#6a6f74')}" stroke="#2c2f33" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<line x1="26" y1="11" x2="74" y2="11" stroke="#2c2f33" stroke-width="3" stroke-linecap="round"/>`+
+      `<rect x="8" y="37" width="84" height="56" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+
+      `<rect x="8" y="37" width="84" height="10" fill="${V}" stroke="${T}" stroke-width="1.6"/>`;
+    for(let x=16;x<=84;x+=17)s+=`<path d="M${x} 38.6 l6 3.4 l-6 3.4 l-6 -3.4 Z" fill="none" stroke="#f3d23c" stroke-width="1.3"/>`;
+    s+=(ouvre?`<rect x="11" y="56" width="15" height="37" fill="${V}" stroke="#1f5f30" stroke-width="1.8"/><path d="M13 60 h11 M13 66 h11 M13 72 h11" stroke="#1f5f30" stroke-width="1"/>`+
+      vitre(76,56,11,17,'#1f5f30')+volets(76,56,11,17,V,'#1f5f30'):'')+
+      sol('#8d7a52')+plaque(T)+rouge;
+  }else if(monde==='volcan'){
+    /* case des Hauts (Plaine des Cafres) : bois peint bleu nuit et blanc, toit de tôle
+       rouge à deux pans, cheminée de tôle — il fait frais là-haut */
+    const T='#1d2a3a', M=cl('#2f4a6b','#40618a');
+    s=`<rect x="67" y="9" width="7" height="20" fill="#8c949b" stroke="#3a4148" stroke-width="1.6"/><rect x="65.5" y="7" width="10" height="3.5" rx="1" fill="#6f777e" stroke="#3a4148" stroke-width="1.2"/>`+
+      `<circle cx="76" cy="5" r="3" fill="#dfe3e6" opacity=".55"/><circle cx="80.5" cy="2" r="2.3" fill="#dfe3e6" opacity=".4"/>`+
+      `<polygon points="3,42 50,14 97,42" fill="${cl('#b8362f','#d24e46')}" stroke="#6b1d19" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<path d="M27 28 L32 42 M50 14 L50 42 M73 28 L68 42" stroke="#6b1d19" stroke-opacity=".3" stroke-width="1.3"/>`+
+      `<rect x="8" y="42" width="84" height="51" fill="${M}" stroke="${T}" stroke-width="2.4"/>`;
+    for(let x=14;x<=86;x+=6)s+=`<line x1="${x}" y1="43" x2="${x}" y2="92" stroke="${T}" stroke-opacity=".35" stroke-width="1"/>`;
+    s+=`<rect x="8" y="42" width="84" height="3" fill="#f2f2ee"/>`+
+      (ouvre?porte(12,57,14,36,'#f2f2ee','#8a939b')+vitre(75,57,12,15,'#f2f2ee'):'')+
+      sol('#5b4a3a')+plaque(T)+rouge;
+  }else if(monde==='soleils'){
+    /* villa de Saint-Denis (rue de Paris) : blanche, toit gris à quatre pans, varangue à
+       colonnes fines, barreau de fer forgé devant */
+    const T='#6e7781', M=cl('#f6f4ee','#ffffff');
+    s=`<polygon points="6,34 28,10 72,10 94,34" fill="${cl('#7d8790','#97a1aa')}" stroke="#3f464d" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<line x1="28" y1="10" x2="72" y2="10" stroke="#3f464d" stroke-width="3" stroke-linecap="round"/>`+
+      `<rect x="44" y="18" width="12" height="10" rx="5" fill="${M}" stroke="#3f464d" stroke-width="1.6"/><rect x="47" y="21" width="6" height="6" fill="#5f7480"/>`+
+      `<rect x="4" y="34" width="92" height="7" rx="1.5" fill="${M}" stroke="${T}" stroke-width="2"/>`+
+      `<rect x="8" y="41" width="84" height="52" fill="${M}" stroke="${T}" stroke-width="2.4"/>`;
+    for(const x of [10,24,76,90])s+=`<rect x="${x-1.8}" y="41" width="3.6" height="52" fill="#ffffff" stroke="${T}" stroke-width="1.2"/>`;
+    s+=(ouvre?vitre(14,58,7,22,'#7f9fb5',1,3)+vitre(79,58,7,22,'#7f9fb5',1,3):'')+
+      `<rect x="5" y="87" width="90" height="6" fill="none"/>`;
+    for(let x=8;x<=92;x+=4)if(x<28||x>72||!ouvre)s+=`<line x1="${x}" y1="86" x2="${x}" y2="93" stroke="#2d3238" stroke-width="1.2"/>`;
+    s+=`<line x1="6" y1="86" x2="${ouvre?28:94}" y2="86" stroke="#2d3238" stroke-width="1.6"/>`+(ouvre?`<line x1="72" y1="86" x2="94" y2="86" stroke="#2d3238" stroke-width="1.6"/>`:'')+
+      sol('#a5a29b')+plaque(T)+rouge;
+  }else if(monde==='marche'){
+    /* boutik sinwa (boutique chinoise) : façade turquoise, toit de tôle rouge, enseigne,
+       grands battants de bois ouverts, cageot de fruits devant */
+    const T='#1d5a5c', M=cl('#33b3a8','#52d0c4');
+    s=`<polygon points="4,30 18,13 82,13 96,30" fill="${cl('#b44a3c','#cf6252')}" stroke="#5e2018" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<rect x="8" y="30" width="84" height="63" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+
+      `<rect x="20" y="33" width="60" height="10" rx="1.5" fill="#fff1c4" stroke="#8a2d22" stroke-width="1.6"/>`+
+      `<path d="M27 38 h10 M41 38 h18 M63 38 h10" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>`+
+      (ouvre?`<rect x="10" y="49" width="17" height="44" fill="#3b2a1e"/><rect x="73" y="49" width="17" height="44" fill="#3b2a1e"/>`+
+        `<rect x="10" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/><rect x="83" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/>`+
+        `<rect x="14" y="83" width="12" height="9" fill="#c79a5b" stroke="#6b4a26" stroke-width="1.2"/><circle cx="17" cy="82" r="2.4" fill="#f39c12"/><circle cx="22" cy="81.5" r="2.4" fill="#e74c3c"/><circle cx="19.5" cy="79" r="2.2" fill="#f1c40f"/>`
+        :'')+
+      sol('#7d6f63')+plaque(T)+rouge;
+  }else if(monde==='tunnels'){
+    /* case du Sud sauvage (Saint-Philippe, Sainte-Rose) : tôle crème, toit de tôle bleu
+       ciel à quatre pans, volets rouges à planches en Z */
+    const T='#7a6a4a', M=cl('#f1e6c4','#fff3d6');
+    s=`<polygon points="4,40 26,12 74,12 96,40" fill="${cl('#7cc3e3','#9fd8f0')}" stroke="#2c5a70" stroke-width="2.4" stroke-linejoin="round"/>`;
+    for(let x=10;x<=90;x+=6)s+=`<line x1="${x}" y1="39" x2="${50+(x-50)*0.6}" y2="13" stroke="#2c5a70" stroke-opacity=".25" stroke-width="1"/>`;
+    s+=`<line x1="26" y1="12" x2="74" y2="12" stroke="#2c5a70" stroke-width="3" stroke-linecap="round"/>`+
+      `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`;
+    for(let x=12;x<=88;x+=4)s+=`<line x1="${x}" y1="41" x2="${x}" y2="92" stroke="${T}" stroke-opacity=".2" stroke-width="1"/>`;
+    s+=(ouvre?`<rect x="12" y="57" width="14" height="36" fill="#c7372f" stroke="#7a1d18" stroke-width="1.8"/><path d="M12 61 H26 M12 88 H26 M13 88 L25 61" fill="none" stroke="#7a1d18" stroke-width="1.4"/>`+
+      vitre(76,57,10,16,'#7a1d18')+volets(76,57,10,16,'#c7372f','#7a1d18',true):'')+
+      sol('#2e2a2c')+plaque(T)+rouge;
+  }else if(monde==='mafate'){
+    /* case d'îlet de Mafate : petite case de tôle verte, toit rouge à deux pans
+       (comme les cases de la carte), panneau solaire sur le toit (pas de route ni de
+       ligne électrique à Mafate) */
+    const T='#1e4a2e', M=cl('#58b06a','#74c985');
+    s=`<polygon points="3,40 50,12 97,40" fill="${cl('#d8434f','#e8636d')}" stroke="#7a1e25" stroke-width="2.4" stroke-linejoin="round"/>`+
+      `<path d="M50 12 L50 40" stroke="#7a1e25" stroke-opacity=".3" stroke-width="1.3"/>`+
+      `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.25)+
+      `<polygon points="20,32.5 38,22 44,25.5 26,36" fill="#24406b" stroke="#16263f" stroke-width="1.2"/><path d="M29 27 L35 30.5 M23.5 30 L41 24" stroke="#7fa6d6" stroke-width=".8"/>`+
+      (ouvre?porte(12,58,14,35,'#fff6dc','#7a6a4a')+vitre(75,58,12,15,'#fff6dc'):'')+
+      sol('#6b5a45')+plaque(T)+rouge;
+  }else return '';
+  return `<g class="casemonde cm-${monde}">${s}</g>`;
+}
 function targetSVG(t,stat,label='',index='',monde=''){
   const px=t.x*CS,py=t.y*CS;
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
@@ -756,6 +870,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
       `<rect x="82" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+mur+
       `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
       bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
+  }else if((habit=caseMonde(monde,lit,bad,/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(txt.replace(/ /g,'\u202f')))*largeurEm(txt.replace(/ /g,'\u202f'))<=44))){
   }else{
     /* CASE ROSE « VILLA SOLEDAD » (18/12/2026, choix de Gwenael). L'ancienne case au toit
        en pointe sur un mur étroit « faisait phallique » ; Gwenael a choisi de s'inspirer
