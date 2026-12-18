@@ -315,7 +315,7 @@ function decorMontee(){
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
-    for(const [x,y] of [[30,262],[236,274],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
+    for(const [x,y] of [[30,262],[256,274],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
       s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
     }
     return [e,s];
@@ -539,14 +539,14 @@ function decorMontee(){
     /* --- derrière : la mer de nuages moutonne (trois rangs de plus), et sur les côtés le
        rempart de l'Enclos, la grande muraille qui entoure le volcan --- */
     const moutons=(y,pas,fill,g)=>{const q=tirage(g);let d=`M${X0} ${y}`;for(let x=X0;x<X1;x+=pas)d+=`a${pas/2} ${n(7+q()*13)} 0 0 1 ${pas} 0`;return `<path d="${d}L${X1} 1110L${X0} 1110Z" fill="${fill}"/>`;};
-    let s=moutons(912,92,'#f9ddd3',11)+moutons(962,68,'#f3cfc7',12)+
+    let s=moutons(912,92,'#f9ddd3',11)+moutons(962,68,'#f3cfc7',12)+moutons(1014,104,'#eec4c0',13)+
       `<path d="M${X0} 1100L${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972L66 990L80 1030L96 1100Z" fill="#59424e"/><path d="M${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M-760 986v40M-690 982v46M-600 988v40M-530 980v48M-450 984v44M-380 982v46M-300 984v40M-210 980v42M-120 978v40M-30 976v38M40 974v30" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       /* clin d'œil (18/12/2026, relevé) : le Pas de Bellecombe, le belvédère au bord du rempart de
          l'Enclos, et ses promeneurs tout petits qui regardent le volcan */
       `<path d="M8 968.6h30" stroke="#8a6a52" stroke-width="1.2"/><path d="M10 968.6v-3M22 968.2v-3M34 968.4v-3M10 966h24" fill="none" stroke="#8a6a52" stroke-width=".9"/>`+
       [[14,'#e0483e'],[19,'#2f7fd0'],[30,'#ffd23a']].map(([x,c])=>`<path d="M${x-.9} 968.4v-3.4h1.8v3.4Z" fill="${c}"/><circle cx="${x}" cy="963.6" r="1.1" fill="#f2c9a0"/>`).join('')+``+
       `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
-      moutons(1014,104,'#eec4c0',13);
+      '';
     /* --- Le sommet (refait le 18/12/2026, relevé de la carte) : la Fournaise n'est pas un cône
        pointu qui crache par le haut. C'est un BOUCLIER large et bombé ; au sommet, le grand
        cratère Dolomieu, sombre, qui fume à peine. Les éruptions s'ouvrent presque toujours sur
@@ -649,7 +649,7 @@ function decorMontee(){
       '';
     A+=`<path d="${fentes[0]}${fentes[1]}" fill="none" stroke="#ff7a2a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"${an('a-lueur',4.2,0)}/>`;
     s+=`<use href="#mt-bloc2" transform="translate(236 1090) scale(1.2)"/><use href="#mt-bloc" transform="translate(252 1094) scale(.8)"/><use href="#mt-bloc2" transform="translate(390 1100) scale(-1.1 1.1)"/><use href="#mt-bloc" transform="translate(96 1096) scale(1.1)"/><use href="#mt-bloc2" transform="translate(12 1090) scale(-.9 .9)"/><use href="#mt-bloc" transform="translate(276 1118) scale(-.9 .9)"/>`;
-    s+=`<use href="#mt-formica" transform="translate(60 1110) scale(.9)"/><use href="#mt-scorie" transform="translate(-430 1098) scale(1.5)"/><use href="#mt-scorie" transform="translate(770 1100) scale(-1.3 1.3)"/><use href="#mt-scorie" transform="translate(-170 1116) scale(.7)"/><use href="#mt-scorie" transform="translate(1040 1104) scale(1.1)"/>`;
+    s+=`<use href="#mt-formica" transform="translate(60 1110) scale(1.15 .5)"/><use href="#mt-scorie" transform="translate(-430 1098) scale(1.5)"/><use href="#mt-scorie" transform="translate(770 1100) scale(-1.3 1.3)"/><use href="#mt-scorie" transform="translate(-170 1116) scale(.7)"/><use href="#mt-scorie" transform="translate(1040 1104) scale(1.1)"/>`;
     for(const [x,y] of [[18,1122],[98,1114],[214,1100],[252,1122],[390,1112],[-90,1118],[-300,1100],[520,1120],[700,1112],[-600,1116],[930,1118]])
       fou+=`M${x} ${y}q-3-5-7-3.6M${x} ${y}q-2-7-5-8M${x} ${y}q0-8 .6-10M${x} ${y}q2-7 5-8M${x} ${y}q3-5 7-3.6`;
     s+=`<path d="${fou}" fill="none" stroke="#62ad55" stroke-width="1.1" stroke-linecap="round"/>`;
