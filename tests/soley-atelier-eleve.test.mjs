@@ -122,6 +122,15 @@ test("champs inattendus, manquants, mauvaise version : refusés", () => {
   assert.equal(decoderObjet({ ...ok, v: "1" }).ok, false);
 });
 
+test("trop ou pas assez d'objets : le refus dit lesquels (revue Codex 18/12)", () => {
+  const ok = objetValide();
+  const raison = (modif) => decoderObjet({ ...ok, ...modif }).raison || "";
+  assert.match(raison({ s: [[0, 0, 1], [0, 1, 1], [0, 2, 1]] }), /soleils.*de 1 à 2/);
+  assert.match(raison({ m: [] }), /maisons.*de 1 à 6/);
+  assert.match(raison({ f: Array.from({ length: 7 }, (_, i) => [i % 5, 3]) }), /fruits.*au plus 6/);
+  assert.match(raison({ b: [] }), /pièces dans la boîte/);
+});
+
 test("types et bornes : textes, difficultés, plateau, coordonnées, fractions", () => {
   const ok = objetValide();
   const refuse = (modif, msg) => assert.equal(decoderObjet({ ...ok, ...modif }).ok, false, msg);

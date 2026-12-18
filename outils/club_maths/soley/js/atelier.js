@@ -103,6 +103,7 @@ function frac(txt){
   return (f && f[1] > 0) ? red(f) : null;
 }
 function fracTxt(f){ return f ? fstr(f) : ''; }
+function pluriel(n, mot){ return n + ' ' + mot + (n > 1 ? 's' : ''); }
 
 function echapper(t){
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -155,9 +156,12 @@ function alerte(lignes, classe){
 }
 function message(html, classe){ alerte(html, classe); }
 function messages(lignes, classe){ alerte(lignes, classe); }
-/* L'export parle deux fois : court en haut, complet près de la zone de texte. */
-function messageExport(lignes, classe){
-  alerte(lignes, classe);
+/* L'export parle deux fois : COURT en haut, complet près de la zone de texte.
+   La barre du haut est collée sous les onglets : y écrire toute la liste des
+   avertissements la faisait monter à 393 px au téléphone, par-dessus les
+   commandes (revue Codex, G7, 18/12/2026). */
+function messageExport(court, lignes, classe){
+  alerte([court], classe);
   $('atmsg').innerHTML = lignes.map(function(l){
     return '<span class="ligne">' + l + '</span>';
   }).join('');
@@ -211,12 +215,18 @@ function coordsDe(type, item){
   if (type === 'fixed') return [item[1], item[2]];
   return [item.x, item.y];
 }
-function reinserer(type, item, x, y){
+/* `index` : la place qu'avait l'objet dans son tableau. Le remettre là, et non
+   en fin de tableau, garde les lettres des maisons (A, B, C…) et l'ordre des
+   soleils : un déplacement, même annulé, ne doit rien renommer (revue Codex des
+   ateliers, G8, 18/12/2026). */
+function reinserer(type, item, x, y, index){
   if (!item) return false;
   if (type === 'rock' || type === 'fruit'){ item[0] = x; item[1] = y; }
   else if (type === 'fixed'){ item[1] = x; item[2] = y; }
   else { item.x = x; item.y = y; }
-  D[TABLEAU[type]].push(item);
+  const tab = D[TABLEAU[type]];
+  if (Number.isInteger(index) && index >= 0 && index <= tab.length) tab.splice(index, 0, item);
+  else tab.push(item);
   return true;
 }
 
@@ -445,6 +455,9 @@ function dessinerGrille(){
 }
 
 function tout(){
+  /* Le refus de rétrécir parle du plateau d'avant : tout redessin le périme
+     (il restait affiché sur un niveau vierge, D1). */
+  $('atavertgrille').textContent = '';
   dessinerGrille();
   dessinerPlateau();
   dessinerPalette();
@@ -454,15 +467,30 @@ function tout(){
 
 /* ===================== Réglage de la grille ===================== */
 
-function debordements(cols, rows){
+function debordements(cols, rows, n){
+  n = n || D;
   const dehors = [];
   const voir = function(x, y, nom){ if (x >= cols || y >= rows) dehors.push(nom + ' en (' + (x + 1) + ',' + (y + 1) + ')'); };
-  D.suns.forEach(function(s){ voir(s.x, s.y, 'un soleil'); });
-  D.targets.forEach(function(t){ voir(t.x, t.y, 'une case créole'); });
-  D.rocks.forEach(function(r){ voir(r[0], r[1], 'une roche'); });
-  D.fruits.forEach(function(f){ voir(f[0], f[1], 'un fruit'); });
-  D.gates.forEach(function(g){ voir(g.x, g.y, 'une passe'); });
-  D.fixed.forEach(function(f){ voir(f[1], f[2], 'une pièce scellée'); });
+  n.suns.forEach(function(s){ voir(s.x, s.y, 'un soleil'); });
+  n.targets.forEach(function(t){ voir(t.x, t.y, 'une case créole'); });
+  n.rocks.forEach(function(r){ voir(r[0], r[1], 'une roche'); });
+  n.fruits.forEach(function(f){ voir(f[0], f[1], 'un fruit'); });
+  n.gates.forEach(function(g){ voir(g.x, g.y, 'une passe'); });
+  n.fixed.forEach(function(f){ voir(f[1], f[2], 'une pièce scellée'); });
+  return dehors;
+}
+
+/* Coordonnées négatives d'un bloc collé : debordements() ne regarde que le
+   bord droit et le bas, ce qui suffit pour rétrécir mais pas pour importer. */
+function negatifs(n){
+  const dehors = [];
+  const voir = function(x, y, nom){ if (x < 0 || y < 0) dehors.push(nom + ' en (' + (x + 1) + ',' + (y + 1) + ')'); };
+  n.suns.forEach(function(s){ voir(s.x, s.y, 'un soleil'); });
+  n.targets.forEach(function(t){ voir(t.x, t.y, 'une case créole'); });
+  n.rocks.forEach(function(r){ voir(r[0], r[1], 'une roche'); });
+  n.fruits.forEach(function(f){ voir(f[0], f[1], 'un fruit'); });
+  n.gates.forEach(function(g){ voir(g.x, g.y, 'une passe'); });
+  n.fixed.forEach(function(f){ voir(f[1], f[2], 'une pièce scellée'); });
   return dehors;
 }
 
@@ -473,7 +501,7 @@ function changerGrille(dc, dr){
   const dehors = debordements(cols, rows);
   if (dehors.length){
     $('atavertgrille').textContent = 'Impossible de rétrécir : ' + dehors.join(', ') +
-      ' se retrouverait' + (dehors.length > 1 ? 'nt' : '') + ' hors de la grille.';
+      (dehors.length > 1 ? ' se retrouveraient' : ' se retrouverait') + ' hors de la grille.';
     return;
   }
   $('atavertgrille').textContent = '';
@@ -509,8 +537,23 @@ function boutonsDir(name, actuelle, avecAucune){
 
 function champ(label, id, valeur, aide){
   return '<label class="atchamp"><span>' + label + '</span>' +
-    '<input id="' + id + '" type="text" autocomplete="off" value="' + echapper(valeur) + '"></label>' +
+    '<input id="' + id + '" type="text" autocomplete="off" value="' + echapper(valeur) + '"' +
+    ' aria-describedby="' + id + 'err"></label>' +
+    '<div class="aterrchamp" id="' + id + 'err" role="status" hidden></div>' +
     (aide ? '<div class="atok" style="margin:-4px 0 8px">' + aide + '</div>' : '');
+}
+/* Une fraction mal tapée (« 1/0 », « 1/ », « a ») ne change rien au niveau, mais
+   le champ doit le DIRE : sans ça, le plateau gardait l'ancienne valeur en
+   silence pendant que le champ montrait autre chose (revue Codex, G9). */
+function signalerChamp(input, faux, garde){
+  const err = $(input.id + 'err');
+  input.setAttribute('aria-invalid', faux ? 'true' : 'false');
+  if (!err) return;
+  err.hidden = !faux;
+  err.textContent = faux
+    ? '« ' + input.value.trim() + ' » n\u2019est pas une fraction : écris par exemple 2, 1/2 ou 3/4.' +
+      (garde ? ' Le niveau garde ' + garde + '.' : '')
+    : '';
 }
 
 function ficheObjet(o){
@@ -794,7 +837,9 @@ function obstaclesAuJeu(){
   const pb = [];
   if (!D.suns.length) pb.push('Il faut au moins un soleil.');
   if (!D.targets.length) pb.push('Il faut au moins une case créole.');
-  if (!D.tools.length && !D.fixed.length) pb.push('La boîte est vide : ajoute au moins une pièce.');
+  if (!D.tools.length) pb.push(D.fixed.length
+    ? 'La boîte est vide : les pièces scellées ne se déplacent pas, l\u2019élève n\u2019aurait rien à poser. Ajoute au moins une pièce dans la boîte.'
+    : 'La boîte est vide : ajoute au moins une pièce.');
   if (!pb.length && gagneSansPiece())
     pb.push('Ce niveau est déjà gagné sans poser aucune pièce : le rayon arrive tel quel dans la case. ' +
       'Le jeu lancerait la célébration à l’ouverture et le plateau ne répondrait plus. ' +
@@ -808,6 +853,7 @@ function ongletActif(nom){
 }
 
 function allerJouer(){
+  reposerSiTenu();
   const pb = obstaclesAuJeu();
   if (pb.length){ messages(pb, 'aterr'); ongletActif('atelier'); return false; }
   message('');
@@ -863,7 +909,10 @@ function ctorPiece(d){
   if (d.t === 'x3') return 'x3(' + d.in + ',' + d.out + ')';
   return '';
 }
-function txtStr(s){ return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+/* JSON.stringify protège TOUT ce qui casserait la chaîne (guillemet, barre
+   oblique inverse, retour à la ligne d'une consigne sur deux lignes,
+   tabulation…) et donne une chaîne JavaScript valide (B5, 18/12/2026). */
+function txtStr(s){ return JSON.stringify(String(s)); }
 function txtFrac(f){ return '[' + f[0] + ',' + f[1] + ']'; }
 function txtSol(sol){
   return '[' + sol.map(function(e){ return '[' + e[0] + ',' + e[1] + ',' + e[2] + ']'; }).join(',') + ']';
@@ -911,7 +960,7 @@ function avertissements(){
   if (D.fruits.length && !D.solMin)
     a.push('Pas de solution minimale alors qu\u2019il y a des fruits : c\u2019est elle qui prouve que le fruit est hors du chemin gagnant.');
   if (D.sol.length && D.tools.length <= D.sol.length)
-    a.push('La boîte n\u2019a aucun surplus (' + D.tools.length + ' pièces pour ' + D.sol.length + ' utiles) : le tri fait partie du casse-tête.');
+    a.push('La boîte n\u2019a aucun surplus (' + pluriel(D.tools.length, 'pièce') + ' pour ' + pluriel(D.sol.length, 'utile') + ') : le tri fait partie du casse-tête.');
   if (!D.rocks.length && !D.gates.length && !D.fixed.length)
     a.push('Aucun obstacle : le chemin risque d\u2019être direct.');
   if (gagneSansPiece())
@@ -920,17 +969,38 @@ function avertissements(){
   return a;
 }
 
+/* Le dernier bloc produit par « Exporter ». Il n'est bon à copier que tant
+   qu'il décrit encore le brouillon : après un refus ou un changement du
+   niveau, l'ancien bloc restait dans la zone et « Copier » le copiait (B4). */
+let dernierExport = '';
+function exportPerime(){
+  const z = $('attexte');
+  return !!dernierExport && z.value === dernierExport && (!D.sol.length || blocExport() !== dernierExport);
+}
+function effacerExportPerime(){
+  if (dernierExport && $('attexte').value === dernierExport){
+    $('attexte').value = '';
+    $('atmsg').innerHTML = '';
+  }
+  dernierExport = '';
+}
+
 function exporter(){
+  reposerSiTenu();
   if (!D.sol.length){
+    effacerExportPerime();
     message('Export refusé : il manque la solution de référence. Passe en « Jouer », gagne le niveau ' +
       'en ramassant tous les fruits, puis touche « Garder comme solution de référence ».', 'aterr');
     return null;
   }
   const bloc = blocExport();
   $('attexte').value = bloc;
+  dernierExport = bloc;
   const av = avertissements();
-  if (av.length) messageExport(['Bloc produit. À vérifier :'].concat(av.map(function(x){ return '— ' + x; })), 'info');
-  else messageExport(['Bloc produit, aucun avertissement. Il est prêt à coller dans levels.js.'], 'ok');
+  if (av.length) messageExport('Bloc produit, ' + pluriel(av.length, 'point') + ' à vérifier : le détail est sous le bouton « Exporter le niveau ».',
+    ['Bloc produit. À vérifier :'].concat(av.map(function(x){ return '— ' + x; })), 'info');
+  else messageExport('Bloc produit, aucun avertissement. Il est prêt à coller dans levels.js.',
+    ['Bloc produit, aucun avertissement. Il est prêt à coller dans levels.js.'], 'ok');
   return bloc;
 }
 
@@ -953,7 +1023,22 @@ function importer(){
     message('Ce bloc ne ressemble pas à un niveau (il faut au moins cols, rows et targets).', 'aterr');
     return false;
   }
-  D = normaliser(obj);
+  /* Un plateau hors des bornes de l'atelier n'est pas ramené en silence :
+     15×3 devenait 12×4 avec la maison hors du plateau (revue Codex). On
+     refuse en disant pourquoi, et le brouillon en cours reste intact. */
+  const c = Number(obj.cols), r = Number(obj.rows);
+  if (!Number.isInteger(c) || !Number.isInteger(r) || c < COLS_MIN || c > COLS_MAX || r < ROWS_MIN || r > ROWS_MAX){
+    message('Import refusé : le plateau fait ' + echapper(obj.cols) + '×' + echapper(obj.rows) + ', l\u2019atelier va de ' +
+      COLS_MIN + ' à ' + COLS_MAX + ' colonnes et de ' + ROWS_MIN + ' à ' + ROWS_MAX + ' rangées.', 'aterr');
+    return false;
+  }
+  const lu = normaliser(obj);
+  const dehors = debordements(lu.cols, lu.rows, lu).concat(negatifs(lu));
+  if (dehors.length){
+    message('Import refusé : ' + dehors.join(', ') + (dehors.length > 1 ? ' sont' : ' est') + ' hors du plateau.', 'aterr');
+    return false;
+  }
+  D = lu;
   LV[ATIDX] = D;
   origineNom = NOMS_DU_JEU.indexOf(D.name) >= 0 ? D.name : null;
   brouillonId = null;
@@ -1038,13 +1123,33 @@ function reposerEnMain(){
   /* Un déplacement annulé remet l'objet EXACTEMENT d'où il vient, réglages
      compris : on n'a jamais perdu l'objet, on le tenait. */
   if (enMain.deplace){
-    reinserer(enMain.type, enMain.item, enMain.depuis[0], enMain.depuis[1]);
+    reinserer(enMain.type, enMain.item, enMain.depuis[0], enMain.depuis[1], enMain.index);
     enMain = null;
-    return 'Déplacement annulé';
+    return 'Déplacement annulé, l\u2019objet est revenu à sa place';
   }
   const dit = REPOSE[enMain.type];
-  if (enMain.type === 'fixed') D.tools.push(enMain.def);
+  if (enMain.type === 'fixed'){
+    const k = enMain.index;
+    if (Number.isInteger(k) && k >= 0 && k <= D.tools.length) D.tools.splice(k, 0, enMain.def);
+    else D.tools.push(enMain.def);
+  }
   enMain = null;
+  return dit;
+}
+
+/* Ce qu'on tient et qui n'existe plus ailleurs : un objet en cours de
+   déplacement (sorti de son tableau) ou une pièce à sceller (sortie de la
+   boîte). Le lâcher sans le reposer le ferait disparaître du brouillon. */
+function tenuHorsDuNiveau(){
+  return !!(enMain && (enMain.deplace || enMain.type === 'fixed'));
+}
+/* Avant tout geste qui lit le niveau entier (jouer, exporter, régler une pièce
+   de la boîte) : ce qu'on tenait retourne à sa place. Rend la phrase à dire,
+   ou null si on ne tenait rien de tel. */
+function reposerSiTenu(){
+  if (!tenuHorsDuNiveau()) return null;
+  const dit = reposerEnMain();
+  tout();
   return dit;
 }
 
@@ -1059,14 +1164,14 @@ function toucherCase(x, y){
       const dit = reposerEnMain();
       tout();
       alerte([dit + ' : cette case était déjà occupée. Voici son réglage.'], 'info');
-      /* Reposer un objet déplacé le remet en FIN de tableau : les indices ont
-         bougé, il faut redemander qui occupe la case. */
+      /* On redemande qui occupe la case : reposer un objet peut décaler les
+         indices du tableau où il revient. */
       const ici = objetEn(x, y);
       if (ici) ficheObjet(ici);
       return;
     }
     if (enMain.deplace){
-      reinserer(enMain.type, enMain.item, x, y);
+      reinserer(enMain.type, enMain.item, x, y, enMain.index);
     } else if (enMain.type === 'fixed'){
       D.fixed.push([enMain.def, x, y]);
       const k = D.tools.indexOf(enMain.def);
@@ -1086,6 +1191,17 @@ $('atpalette').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-obj]');
   if (!bt) return;
   const type = bt.dataset.obj;
+  /* B3 (revue Codex, 18/12/2026) : prendre un autre objet pendant un
+     « Déplacer » écrasait l'objet tenu, qui disparaissait du brouillon. On le
+     repose d'abord là d'où il vient, puis on prend ce qu'on a touché. */
+  if (tenuHorsDuNiveau()){
+    const memeType = enMain.type === type;
+    const dit = reposerEnMain();
+    if (!memeType) enMain = { type: type };
+    tout();
+    alerte([dit + '.'], 'info');
+    return;
+  }
   enMain = (enMain && enMain.type === type) ? null : { type: type };
   dessinerPalette();
 });
@@ -1101,7 +1217,13 @@ $('atajout').addEventListener('click', function(ev){
 $('atboite').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-outil]');
   if (!bt) return;
-  fichePiece(+bt.dataset.outil);
+  /* Les indices de la boîte bougent quand on y remet une pièce à sceller :
+     on repose d'abord, puis on ouvre la pièce touchée, retrouvée par objet. */
+  const voulu = D.tools[+bt.dataset.outil];
+  const dit = reposerSiTenu();
+  if (dit) alerte([dit + '.'], 'info');
+  const i = D.tools.indexOf(voulu);
+  if (i >= 0) fichePiece(i);
 });
 
 $('atmonde').addEventListener('change', function(){ D.w = $('atmonde').value; tout(); });
@@ -1124,6 +1246,11 @@ $('atexporter').addEventListener('click', exporter);
 $('atimporter').addEventListener('click', importer);
 $('atcopier').addEventListener('click', function(){
   const z = $('attexte');
+  if (exportPerime()){
+    effacerExportPerime();
+    message('Ce bloc ne correspond plus au niveau (il a changé depuis l\u2019export) : touche à nouveau « Exporter le niveau ».', 'aterr');
+    return;
+  }
   if (!z.value){ message('Rien à copier : touche d\u2019abord « Exporter le niveau ».', 'aterr'); return; }
   z.select();
   let ok = false;
@@ -1143,9 +1270,10 @@ $('atfiche').addEventListener('click', function(ev){
   if (bt.id === 'atfichedeplacer'){
     if (!fichePosee || fichePosee.type === 'outil') return;
     const type = fichePosee.type;
+    const index = fichePosee.i;
     const item = extraire(fichePosee);
     if (!item) return;
-    enMain = { type: type, deplace: true, item: item, depuis: coordsDe(type, item) };
+    enMain = { type: type, deplace: true, item: item, depuis: coordsDe(type, item), index: index };
     oublierSolutions();
     fermerFiche();
     tout();
@@ -1160,7 +1288,7 @@ $('atfiche').addEventListener('click', function(ev){
   if (bt.id === 'atfichesceller'){
     const d = D.tools[fichePosee.i];
     D.tools.splice(fichePosee.i, 1);
-    enMain = { type: 'fixed', def: d };
+    enMain = { type: 'fixed', def: d, index: fichePosee.i };
     oublierSolutions();
     fermerFiche(); tout();
     message('Touche une case libre pour sceller la pièce sur le plateau.', 'ok');
@@ -1230,20 +1358,34 @@ $('atfiche').addEventListener('input', function(ev){
   const id = ev.target.id;
   if (!fichePosee) return;
   const v = ev.target.value;
+  /* Champ vide pendant la frappe : on attend, sans crier (sauf le fruit, où
+     vide veut dire « fruit simple »). Valeur nulle : refusée comme le reste,
+     un rayon de 0 ou une maison qui attend 0 n'a pas de sens au jeu. */
+  const lue = frac(v);
+  const f = lue && lue[0] > 0 ? lue : null;
+  const attente = v.trim() === '';
   if (id === 'atsunval'){
-    const f = frac(v);
     const s = D.suns[fichePosee.i];
-    if (f){ if (f[0] === 1 && f[1] === 1) delete s.val; else s.val = f; }
+    signalerChamp(ev.target, !f && !attente, fracTxt(s.val) || '1');
+    if (!f) return;
+    if (f[0] === 1 && f[1] === 1) delete s.val; else s.val = f;
   } else if (id === 'attneed'){
-    const f = frac(v); if (f) D.targets[fichePosee.i].need = f;
+    signalerChamp(ev.target, !f && !attente, fracTxt(D.targets[fichePosee.i].need));
+    if (!f) return;
+    D.targets[fichePosee.i].need = f;
   } else if (id === 'attdisp'){
     const t = D.targets[fichePosee.i];
     if (v.trim()) t.disp = v.trim(); else delete t.disp;
   } else if (id === 'atfval'){
-    const f = frac(v), fr = D.fruits[fichePosee.i];
-    if (v.trim() === '') fr.length = 2; else if (f) fr[2] = f;
+    const fr = D.fruits[fichePosee.i];
+    signalerChamp(ev.target, !f && !attente, fr[2] ? fracTxt(fr[2]) : 'un fruit simple');
+    if (attente) fr.length = 2;
+    else if (f) fr[2] = f;
+    else return;
   } else if (id === 'atgmax'){
-    const f = frac(v); if (f) D.gates[fichePosee.i].max = f;
+    signalerChamp(ev.target, !f && !attente, fracTxt(D.gates[fichePosee.i].max));
+    if (!f) return;
+    D.gates[fichePosee.i].max = f;
   } else return;
   oublierSolutions();
   dessinerPlateau(); enregistrerBrouillon();
@@ -1264,14 +1406,14 @@ $('atwinsol').addEventListener('click', function(){
   D.sol = placementsCourants();
   dessinerFiche();
   enregistrerBrouillon();
-  $('atwinsol').textContent = 'Solution de référence gardée (' + D.sol.length + ' pièces)';
+  $('atwinsol').textContent = 'Solution de référence gardée (' + pluriel(D.sol.length, 'pièce') + ')';
   $('atwinsol').disabled = true;
 });
 $('atwinsolmin').addEventListener('click', function(){
   D.solMin = placementsCourants();
   dessinerFiche();
   enregistrerBrouillon();
-  $('atwinsolmin').textContent = 'Solution minimale gardée (' + D.solMin.length + ' pièces)';
+  $('atwinsolmin').textContent = 'Solution minimale gardée (' + pluriel(D.solMin.length, 'pièce') + ')';
   $('atwinsolmin').disabled = true;
 });
 /* Le geste du concepteur : on vient de gagner d'une façon, on veut en essayer

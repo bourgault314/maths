@@ -964,6 +964,20 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   de « Mes niveaux » repérées par leur code (deux onglets).
 - Lettres des cases : `LETTRES_CASES` (A–Z) ; le jeu et l'atelier élève restent à 6 maisons.
 
+### Atelier du professeur fiabilisé (18/12/2026, revue Codex des ateliers)
+- Un objet « en main » qui n'existe plus ailleurs (déplacement en cours, pièce à sceller)
+  n'est jamais lâché : changer d'outil, toucher la boîte, Jouer ou Exporter le reposent
+  d'abord (`reposerSiTenu`). Il revient à sa PLACE dans son tableau (`index`) : les lettres
+  des maisons ne changent pas après un déplacement, même annulé.
+- Export : `txtStr` = `JSON.stringify` (consigne sur plusieurs lignes, guillemets). Un bloc
+  périmé (refus d'export, niveau changé depuis) n'est plus copiable. La barre du haut ne
+  dit qu'une ligne (« n points à vérifier ») ; la liste est sous « Exporter le niveau ».
+- Fraction mal tapée (« 1/0 », « 0 », « a ») : le champ le dit sous lui-même, le niveau
+  garde l'ancienne valeur.
+- « Jouer » refusé si la boîte est vide (les pièces scellées ne comptent pas) ; import
+  refusé si le plateau sort des bornes 5-12 × 4-8 ou si un objet est hors du plateau.
+- Lien d'élève : le refus dit QUEL objet est en trop ou manque (soleils, maisons…).
+
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.

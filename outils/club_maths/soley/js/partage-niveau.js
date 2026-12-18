@@ -143,10 +143,19 @@ var PartageNiveau = (function(){
       return refus('La taille du plateau n’est pas valable.');
     var C = o.c, R = o.r;
     var k = o.k === undefined ? [] : o.k, f = o.f === undefined ? [] : o.f, g = o.g === undefined ? [] : o.g;
-    if (!tableau(o.s, mini, BORNES.soleils) || !tableau(o.m, mini, BORNES.maisons) ||
-        !tableau(k, 0, C * R) || !tableau(f, 0, BORNES.fruits) || !tableau(g, 0, BORNES.passes) ||
-        !tableau(o.b, mini, BORNES.pieces) || !tableau(o.p, mini, BORNES.pieces))
-      return refus('Le niveau a trop (ou pas assez) d’objets.');
+    /* Dire QUEL objet est hors des bornes : « trop (ou pas assez) d'objets »
+       ne permettait ni à l'élève ni au professeur de savoir quoi corriger
+       (revue Codex des ateliers, 18/12/2026). */
+    var compte = function(t, min, max, nom){
+      if (tableau(t, min, max)) return null;
+      return 'Le nombre de ' + nom + ' n’est pas valable : il en faut ' +
+        (min > 0 ? 'de ' + min + ' à ' + max : 'au plus ' + max) + '.';
+    };
+    var pb = compte(o.s, mini, BORNES.soleils, 'soleils') || compte(o.m, mini, BORNES.maisons, 'maisons') ||
+      compte(k, 0, C * R, 'roches') || compte(f, 0, BORNES.fruits, 'fruits') ||
+      compte(g, 0, BORNES.passes, 'passes étroites') || compte(o.b, mini, BORNES.pieces, 'pièces dans la boîte') ||
+      compte(o.p, mini, BORNES.pieces, 'pièces de la solution');
+    if (pb) return refus(pb);
 
     var occupe = new Set();
     var poser = function(e, long){
