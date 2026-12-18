@@ -74,6 +74,8 @@ const RESULTATS_JOURNAL = ['ok', 'refus', 'erreur'];
 // L'ennui part dans le journal d'erreurs de l'hébergeur, où il se voit.
 function journaliser(PDO $pdo, int $profId, string $action, string $cibleType, int $cibleId, string $resultat = 'ok'): void
 {
+    if (!in_array($action, ACTIONS_JOURNAL, true)) return;
+    if (!in_array($cibleType, CIBLES_JOURNAL, true)) return;
     try {
         journaliser_ou_lever($pdo, $profId, $action, $cibleType, $cibleId, $resultat);
     } catch (Throwable $e) {

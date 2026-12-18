@@ -371,7 +371,7 @@ function impressionRejouee(liste) {
   const doc = Object.assign({}, document, {body: {classList: {add: c => corps.classes.add(c), remove: c => corps.classes.delete(c)}}});
   const f = new Function("document", "$", "window", "setTimeout", "droitClasse", "classe", "eleves", "dessinerPapierCompte",
     `${["nomAffiche", "ordreDeLaFeuille", "dessinerBandelettes", "quitterImpressions", "imprimer"].map(fonction).join("\n")}\n`
-    + `${constante("MODES_IMPRESSION")}\nlet numeroImpression = 0;\n`
+    + `${constante("MODES_IMPRESSION")}\nlet numeroImpression = 0;\nlet codesARelire = null; const redessin = {combien: () => 0};\n`
     + "const CONSIGNE_BANDELETTE = 'Ton code est personnel : ne le prête à personne.'; const ADRESSE_ELEVE = 'suivi.mathsgo.re';\n"
     + "function dessinerPapier() { dessinerPapierCompte(); dessinerBandelettes(); }\n"
     + "return {imprimer, dessinerBandelettes};")(
