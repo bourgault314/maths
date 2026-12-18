@@ -4,6 +4,7 @@
 // Hors CI : ni « npm run verifier » ni « node --test » ne lancent ce fichier.
 //   node tests/defi-calcul-lot-lecon-reprend-ecrans.cjs
 // Captures : SORTIE=<dossier> node tests/defi-calcul-lot-lecon-reprend-ecrans.cjs
+// Safari : NAVIGATEUR=webkit node tests/defi-calcul-lot-lecon-reprend-ecrans.cjs
 //
 // Le jour 1, J'apprends de M6-1 (× 4, sans outil à manipuler) : « On te
 // montre », puis la leçon avec le dessin ; des réponses fausses jusqu'à ce
@@ -101,7 +102,8 @@ const ETOILE = /^× 4 : le double du double/;
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
-  const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
+  const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch()
+    : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   const eleve = {parcours: parcoursAvantM6(), revision: 1, stockage: null};
   let echecs = 0;
   const cas = async (nom, fn) => {
