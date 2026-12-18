@@ -78,8 +78,11 @@ function evaluations_calcul_disponibles(PDO $pdo): bool
     if (!array_key_exists($cle, $vu) || $vu[$cle] === false) {
         // (Relecture Codex de #1512 : les QUATRE tables — une base à moitié
         // migrée répond 503 « mets à niveau », pas 500.)
+        // (Deuxième relecture : et la colonne « actif_le », que chaque
+        // écriture tient à jour.)
         $vu[$cle] = table_existe($pdo, 'evaluations_calcul') && table_existe($pdo, 'evaluations_calcul_eleves')
-            && table_existe($pdo, 'evaluations_calcul_passages') && table_existe($pdo, 'evaluations_calcul_reponses');
+            && table_existe($pdo, 'evaluations_calcul_passages') && table_existe($pdo, 'evaluations_calcul_reponses')
+            && colonne_existe($pdo, 'evaluations_calcul', 'actif_le');
     }
     return $vu[$cle];
 }
@@ -192,6 +195,17 @@ function evaluation_calcul_sous_verrou(PDO $pdo, int $id): ?array
     return $ligne === false ? null : lire_evaluation_calcul($ligne);
 }
 
+// Note l'instant du dernier travail dans une évaluation (deuxième relecture
+// Codex, PR 1526) : chaque réponse d'un élève, chaque passage commencé,
+// chaque geste du professeur. C'est ce que lit le ménage de fin d'année
+// (lib/archives.php) — les réponses n'ont pas de date, et un entraînement
+// repris trois semaines après son début ne se voyait pas. Toujours appelée
+// dans une transaction qui tient déjà le verrou de l'évaluation.
+function marquer_evaluation_calcul_active(PDO $pdo, int $evaluationId): void
+{
+    $pdo->prepare('UPDATE evaluations_calcul SET actif_le = ? WHERE id = ?')->execute([time(), $evaluationId]);
+}
+
 // Une évaluation de CETTE classe par son numéro, ou null.
 function evaluation_calcul_de_la_classe(PDO $pdo, int $classeId, int $id): ?array
 {
@@ -291,10 +305,10 @@ function ouvrir_evaluation_calcul(PDO $pdo, int $classeId, int $profId, string $
             }
             $maintenant = time();
             $pdo->prepare('INSERT INTO evaluations_calcul (classe_id, prof_id, etat, revision, nom, reglage, commune, graine,
-                    graine_officielle, ouvert_le, officielle_le, fermee_le) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, NULL)')
+                    graine_officielle, ouvert_le, officielle_le, fermee_le, actif_le) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, NULL, ?)')
                 ->execute([$classeId, $profId, $entrainement ? 'entrainement' : 'officielle', $nom, json_encode($reglage),
                     $commune === null ? null : json_encode($commune), graine_evaluation_calcul(),
-                    $entrainement ? null : graine_evaluation_calcul(), $maintenant, $entrainement ? null : $maintenant]);
+                    $entrainement ? null : graine_evaluation_calcul(), $maintenant, $entrainement ? null : $maintenant, $maintenant]);
             $id = (int)$pdo->lastInsertId();
             foreach ($listes as $eleveId => $liste) {
                 ecrire_liste_eleve_evaluation_calcul($pdo, $id, (int)$eleveId, $liste);
@@ -317,16 +331,16 @@ function ouvrir_evaluation_calcul(PDO $pdo, int $classeId, int $profId, string $
 function lancer_evaluation_calcul(PDO $pdo, array $evaluation): bool
 {
     $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = 'officielle', revision = revision + 1,
-        graine_officielle = ?, officielle_le = ? WHERE id = ? AND etat = 'entrainement'");
-    $requete->execute([graine_evaluation_calcul(), time(), $evaluation['id']]);
+        graine_officielle = ?, officielle_le = ?, actif_le = ? WHERE id = ? AND etat = 'entrainement'");
+    $requete->execute([graine_evaluation_calcul(), time(), time(), $evaluation['id']]);
     return $requete->rowCount() === 1;
 }
 
 function fermer_evaluation_calcul(PDO $pdo, array $evaluation): bool
 {
-    $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = 'fermee', revision = revision + 1, fermee_le = ?
+    $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = 'fermee', revision = revision + 1, fermee_le = ?, actif_le = ?
         WHERE id = ? AND etat <> 'fermee'");
-    $requete->execute([time(), $evaluation['id']]);
+    $requete->execute([time(), time(), $evaluation['id']]);
     return $requete->rowCount() === 1;
 }
 
@@ -346,9 +360,11 @@ function rouvrir_evaluation_calcul(PDO $pdo, array $evaluation): bool|string
                 transaction_valider($pdo);
                 return 'deja';
             }
-            $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = ?, revision = revision + 1, fermee_le = NULL
+            // (Deuxième relecture : la réouverture efface la date de
+            // fermeture — son instant à elle est noté dans « actif_le ».)
+            $requete = $pdo->prepare("UPDATE evaluations_calcul SET etat = ?, revision = revision + 1, fermee_le = NULL, actif_le = ?
                 WHERE id = ? AND etat = 'fermee'");
-            $requete->execute([$evaluation['graine_officielle'] === null ? 'entrainement' : 'officielle', $evaluation['id']]);
+            $requete->execute([$evaluation['graine_officielle'] === null ? 'entrainement' : 'officielle', time(), $evaluation['id']]);
             $change = $requete->rowCount() === 1;
             transaction_valider($pdo);
             return $change;
@@ -488,6 +504,20 @@ function donner_liste_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveI
                 $requete->closeCursor();
                 foreach ($passages as $p) if ((int)$p['rang'] === 0) $raison = 'commence';
             }
+            // La MÊME liste renvoyée (deuxième relecture Codex : un réseau
+            // qui répond mal, le professeur recommence) : rien ne change,
+            // l'entraînement en route de l'élève continue.
+            if ($frais !== null && $frais['etat'] !== 'fermee' && ($liste !== null || $frais['commune'] !== null)) {
+                $requete = $pdo->prepare('SELECT liste FROM evaluations_calcul_eleves WHERE evaluation_id = ? AND eleve_id = ?');
+                $requete->execute([$frais['id'], $eleveId]);
+                $json = $requete->fetchColumn();
+                $requete->closeCursor();
+                $propre = $json === false ? null : lire_liste_evaluation_calcul((string)$json);
+                if ($liste === $propre) {
+                    transaction_valider($pdo);
+                    return true;
+                }
+            }
             if ($raison !== null) {
                 transaction_valider($pdo);
                 return $raison;
@@ -503,7 +533,7 @@ function donner_liste_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveI
             } else {
                 ecrire_liste_eleve_evaluation_calcul($pdo, $frais['id'], $eleveId, $liste);
             }
-            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$frais['id']]);
+            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1, actif_le = ? WHERE id = ?')->execute([time(), $frais['id']]);
             transaction_valider($pdo);
             return true;
         } catch (Throwable $e) {
@@ -653,6 +683,7 @@ function commencer_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, 
                     VALUES (?, ?, ?, ?, ?, NULL, 0, 0, ?)')
                 ->execute([$evaluation['id'], $eleveId, $rang, graine_evaluation_calcul(), time(), $total]);
             $id = (int)$pdo->lastInsertId();
+            marquer_evaluation_calcul_active($pdo, $evaluation['id']);
             transaction_valider($pdo);
             $requete = $pdo->prepare('SELECT * FROM evaluations_calcul_passages WHERE id = ?');
             $requete->execute([$id]);
@@ -771,6 +802,7 @@ function repondre_evaluation_calcul(PDO $pdo, array $evaluation, array $passage,
             $dernier = $reponse['numero'] >= $frais['total'];
             $pdo->prepare('UPDATE evaluations_calcul_passages SET repondues = repondues + 1, justes = justes + ?, fin = ? WHERE id = ?')
                 ->execute([$reponse['juste'] ? 1 : 0, $dernier ? time() : null, $frais['id']]);
+            marquer_evaluation_calcul_active($pdo, $evaluation['id']);
             transaction_valider($pdo);
             return 'ok';
         } catch (PDOException $e) {
@@ -818,7 +850,7 @@ function faire_repasser_evaluation_calcul(PDO $pdo, array $evaluation, int $elev
             }
             $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([(int)$id]);
             $pdo->prepare('DELETE FROM evaluations_calcul_passages WHERE id = ?')->execute([(int)$id]);
-            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1 WHERE id = ?')->execute([$frais['id']]);
+            $pdo->prepare('UPDATE evaluations_calcul SET revision = revision + 1, actif_le = ? WHERE id = ?')->execute([time(), $frais['id']]);
             transaction_valider($pdo);
             return true;
         } catch (Throwable $e) {

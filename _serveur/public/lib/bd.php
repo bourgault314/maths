@@ -291,7 +291,8 @@ function schema(string $pilote): array
   graine_officielle INTEGER NULL,
   ouvert_le INTEGER NOT NULL,
   officielle_le INTEGER NULL,
-  fermee_le INTEGER NULL"
+  fermee_le INTEGER NULL,
+  actif_le INTEGER NULL"
         . ($mysql ? ",\n  KEY evaluations_calcul_classe (classe_id)" : "")
         . "\n)$fin",
 
@@ -537,6 +538,15 @@ function migrer_schema(?PDO $pdo = null): array
     }
     if ($evaluationsCalculAbsente) {
         $faits[] = "Tables « evaluations_calcul » créées (l'évaluation personnalisée de Défi calcul : listes, scores et erreurs).";
+    }
+    // Deuxième relecture Codex de l'évaluation de Défi calcul (PR 1526,
+    // 18/12/2026) : l'instant du dernier travail dans une évaluation — une
+    // réponse d'élève, un geste du professeur. Les réponses n'ont pas de
+    // date : sans cette colonne, le ménage de fin d'année ne voyait pas une
+    // réponse donnée dans un entraînement commencé trois semaines plus tôt.
+    if (table_existe($pdo, 'evaluations_calcul') && !colonne_existe($pdo, 'evaluations_calcul', 'actif_le')) {
+        $pdo->exec('ALTER TABLE evaluations_calcul ADD COLUMN actif_le INTEGER NULL');
+        $faits[] = "Colonne « actif_le » ajoutée à « evaluations_calcul » (l'instant du dernier travail dans une évaluation, pour le ménage de fin d'année).";
     }
     // Lot « correctifs de l'audit Codex » (29/10/2026, défaut 5) : l'index
     // par jour de « versions », pour la purge des sept jours de tous les

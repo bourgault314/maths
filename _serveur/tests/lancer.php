@@ -12579,7 +12579,19 @@ verifier("relecture Codex de #1512, 2 — la liste d'un élève ne change pas so
     egal([409, 'ferme'], [$r['code'], $r['json']['raison']], 'le calcul affiché : « terminé », pas « pas dans ta liste »');
     $r = ec_eleve($ines['code'], ['commencer' => 'entrainement']);
     egal(['M4-3', 'M4-8'], $r['json']['evaluation']['liste'], 'le suivant se fait avec la nouvelle liste');
-    egal(200, ec_eleve($ines['code'], ec_reponse($r['json']['evaluation']['en_cours']['id'], 1, 'M4-8', true))['code']);
+    $suivant = $r['json']['evaluation']['en_cours']['id'];
+    egal(200, ec_eleve($ines['code'], ec_reponse($suivant, 1, 'M4-8', true))['code']);
+    // Deuxième relecture (PR 1526) : la MÊME liste renvoyée ne coupe pas
+    // l'entraînement en route ; et chaque réponse note l'instant du travail.
+    $revision = (int)bd_test()->query('SELECT revision FROM evaluations_calcul WHERE id = ' . $ec['relecture'])->fetchColumn();
+    egal(200, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$ines['id'], 'liste' => ['M4-3', 'M4-8']])['code'], 'la même liste, renvoyée');
+    vrai(bd_test()->query("SELECT fin FROM evaluations_calcul_passages WHERE id = $suivant")->fetchColumn() === null, 'son entraînement en route continue');
+    egal($revision, (int)bd_test()->query('SELECT revision FROM evaluations_calcul WHERE id = ' . $ec['relecture'])->fetchColumn(), 'rien n’a changé');
+    egal(200, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$noah['id'], 'liste' => null])['code'], 'la commune à qui l’a déjà : rien non plus');
+    egal(0, ec_compte('evaluations_calcul_eleves', 'evaluation_id = ' . $ec['relecture'] . ' AND eleve_id = ' . (int)$noah['id']));
+    bd_test()->exec('UPDATE evaluations_calcul SET actif_le = 5 WHERE id = ' . $ec['relecture']);
+    egal(200, ec_eleve($ines['code'], ec_reponse($suivant, 2, 'M4-3', true))['code'], 'le calcul affiché est accepté');
+    vrai(abs(time() - (int)bd_test()->query('SELECT actif_le FROM evaluations_calcul WHERE id = ' . $ec['relecture'])->fetchColumn()) < 30, 'une réponse note l’instant du dernier travail');
     // L'officielle : Léa a répondu à deux calculs.
     egal(200, ec_prof('evalcalcul.lancer', $ec)['code']);
     $officielle = ec_eleve($lea['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours']['id'];
@@ -12588,7 +12600,8 @@ verifier("relecture Codex de #1512, 2 — la liste d'un élève ne change pas so
     $r = ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$lea['id'], 'liste' => ['M4-3', 'M4-8']]);
     egal(409, $r['code'], 'sa liste ne change plus');
     vrai(str_contains($r['json']['erreur'], 'repasser'), 'le message dit quoi faire — ' . $r['json']['erreur']);
-    egal(409, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$lea['id'], 'liste' => null])['code'], 'ni vers la commune');
+    egal(200, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$lea['id'], 'liste' => null])['code'], 'la commune, qu’elle a déjà : rien ne change, donc rien à refuser');
+    egal(409, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$lea['id'], 'liste' => ['A1-1']])['code'], 'ni une autre liste');
     egal(0, ec_compte('evaluations_calcul_eleves', 'evaluation_id = ' . $ec['relecture'] . ' AND eleve_id = ' . (int)$lea['id']), 'rien n’a été écrit');
     egal(200, ec_eleve($lea['code'], ec_reponse($officielle, 3, 'A1-3', true))['code'], 'son calcul suivant est accepté');
     // Noah n'a pas commencé : sa liste se change encore ; Léa, après « Faire repasser ».
@@ -12626,7 +12639,9 @@ verifier("relecture Codex de #1512, 3 — l'état est relu sous verrou : après 
     // Pareil pour l'entraînement au moment de « Lancer » : rouverte en
     // officielle, un état « entraînement » périmé ne fait rien commencer.
     $perimee = ['etat' => 'entrainement'] + $lue;
+    $pdo->exec("UPDATE evaluations_calcul SET actif_le = 5 WHERE id = $eval");
     egal(200, ec_prof('evalcalcul.rouvrir', $ec, ['evaluation_id' => $eval])['code']);
+    vrai(abs(time() - (int)$pdo->query("SELECT actif_le FROM evaluations_calcul WHERE id = $eval")->fetchColumn()) < 30, 'rouvrir note son instant (la date de fermeture, elle, est effacée)');
     egal('ferme', commencer_evaluation_calcul($pdo, $perimee, (int)$noah['id'], 'entrainement'), 'pas d’entraînement pendant l’officielle, même avec un état périmé');
     // « Effacer » : la page l'a lue fermée, un collègue l'a rouverte entre-temps.
     egal('ouverte', effacer_evaluation_calcul_fermee($pdo, $classe, $eval), 'rouverte entre-temps : rien n’est effacé');
@@ -12690,6 +12705,16 @@ verifier("relecture Codex de #1512, 1 et 7 — le ménage de fin d'année compte
     // Plus rien depuis trois mois : elle part, avec son évaluation.
     $pdo->exec("UPDATE evaluations_calcul SET fermee_le = $vieux WHERE id = $idEval");
     vrai($ligne()['mure'] === true, 'trois mois sans rien : mûre');
+    // Deuxième relecture (PR 1526) : une réponse donnée hier dans un
+    // entraînement commencé il y a trois mois — le passage ne le dit pas
+    // (ni début ni fin récents), « actif_le » si.
+    $pdo->exec("UPDATE evaluations_calcul SET actif_le = " . (time() - 86400) . " WHERE id = $idEval");
+    $l = $ligne();
+    egal(gmdate('Y-m-d', time() - 86400), $l['derniere_activite'], 'la dernière activité : la réponse d’hier');
+    vrai($l['mure'] === false, 'la classe n’est pas mûre');
+    vrai(supprimer_classe_si_toujours_inutilisee($pdo, $idClasse) === false, 'pas d’effacement');
+    $pdo->exec("UPDATE evaluations_calcul SET actif_le = $vieux WHERE id = $idEval");
+    vrai($ligne()['mure'] === true, 'plus rien depuis trois mois : mûre');
     egal([['id' => $idClasse, 'libelle' => 'an-passe-evalcalcul']], supprimer_classes_echues($pdo, $decembre['profId'], '2026-08-15'), 'elle part');
     egal([0, 0], [ec_compte('evaluations_calcul', "id = $idEval"), ec_compte('evaluations_calcul_passages', "evaluation_id = $idEval")], 'et ses scores avec elle');
     // Constat 7 : une liste par élève, un corps de plus de 20 000 octets.
@@ -12767,6 +12792,23 @@ verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la
     }
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-503', 'applis' => ['defi-calcul']], ['jeton' => $ec['jeton']])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ec['jeton']])['json']['eleves'][0];
+    // Deuxième relecture (PR 1526) : une base du lot 2, sans la colonne
+    // « actif_le » — 503 « mets à niveau », verifier.php la réclame,
+    // migrer.php l'ajoute sans toucher aux lignes.
+    bd_test()->exec("INSERT INTO evaluations_calcul (classe_id, prof_id, etat, revision, nom, reglage, commune, graine, ouvert_le, fermee_le) VALUES ($classe, 1, 'fermee', 1, 'avant', '{}', NULL, 1, 1, 2)");
+    bd_test()->exec('ALTER TABLE evaluations_calcul DROP COLUMN actif_le');
+    egal(503, ec_eleve($eleve['code'])['code'], 'l’élève, sans la colonne');
+    egal(503, appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le professeur, sans la colonne');
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(str_contains($r['texte'], 'manque la colonne « actif_le »'), 'verifier.php la réclame');
+    require_once dirname(__DIR__) . '/public/lib/archives.php';
+    vrai(is_string(derniere_activite_de_la_classe(bd_test(), (int)$classe, '2026-12-01T08:00:00Z')), 'le ménage se lit sans la colonne');
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(str_contains($r['texte'], 'Colonne « actif_le » ajoutée'), 'migrer.php annonce la colonne — ' . substr(strip_tags($r['texte']), 0, 600));
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(!str_contains($r['texte'], 'actif_le'), 'un second passage n’annonce plus rien');
+    $r = appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']]);
+    egal([200, 'avant'], [$r['code'], $r['json']['evaluation']['nom'] ?? null], 'après migrer.php : l’évaluation d’avant est là');
     foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul'] as $table) bd_test()->exec("DROP TABLE $table");
     $r = ec_eleve($eleve['code']);
     egal(503, $r['code'], 'l’élève, sans les tables');

@@ -136,12 +136,18 @@ function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe,
     // suppression (commencer et répondre verrouillent d'abord l'évaluation).
     $secondes = [];
     if (table_existe($pdo, 'evaluations_calcul') && table_existe($pdo, 'evaluations_calcul_passages')) {
-        $requete = $pdo->prepare('SELECT id, ouvert_le, officielle_le, fermee_le FROM evaluations_calcul WHERE classe_id = ?' . $fin);
+        // « actif_le » (deuxième relecture Codex, PR 1526) : l'instant du
+        // dernier travail — une réponse dans un entraînement commencé
+        // longtemps avant, une réouverture. Lue seulement si migrer.php l'a
+        // ajoutée (sans elle, l'évaluation ne s'ouvre pas : rien à manquer).
+        $champs = ['ouvert_le', 'officielle_le', 'fermee_le'];
+        if (colonne_existe($pdo, 'evaluations_calcul', 'actif_le')) $champs[] = 'actif_le';
+        $requete = $pdo->prepare('SELECT id, ' . implode(', ', $champs) . ' FROM evaluations_calcul WHERE classe_id = ?' . $fin);
         $requete->execute([$classeId]);
         $evaluations = $requete->fetchAll();
         $requete->closeCursor();
         foreach ($evaluations as $evaluation) {
-            foreach (['ouvert_le', 'officielle_le', 'fermee_le'] as $champ) $secondes[] = $evaluation[$champ];
+            foreach ($champs as $champ) $secondes[] = $evaluation[$champ];
             $requete = $pdo->prepare('SELECT debut, fin FROM evaluations_calcul_passages WHERE evaluation_id = ?' . $fin);
             $requete->execute([(int)$evaluation['id']]);
             foreach ($requete->fetchAll() as $passage) {
