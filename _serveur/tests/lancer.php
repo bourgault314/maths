@@ -70,7 +70,7 @@ function bd_test(): PDO
     return $pdo;
 }
 if (getenv('SUIVI_TEST_DSN')) {
-    foreach (['cours_ouvertures', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
+    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul', 'cours_ouvertures', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
         bd_test()->exec("DROP TABLE IF EXISTS $table");
     }
     echo "Base de test : " . $bdTest['dsn'] . "\n";
@@ -688,14 +688,16 @@ verifier("le manifeste connaît la page Infos", function () {
     // fichiers servis d'ici, prof/conversions_carte.js et prof/defi_conversions_parcours.js.
     // 81 depuis l'évaluation personnalisée de Défi calcul (lot 1 « l'aperçu du
     // professeur », 17/12/2026) : la règle, prof/defi_calcul_evaluation.js.
-    vrai((bool)preg_match('/^fichiers 81$/m', $manifeste),
-        "le serveur compte 81 fichiers depuis l'évaluation personnalisée (lot 1)");
+    // 83 depuis son lot 2 « le serveur » (18/12/2026) : lib/evaluation_calcul.php
+    // et api/evaluation-calcul.php.
+    vrai((bool)preg_match('/^fichiers 83$/m', $manifeste),
+        "le serveur compte 83 fichiers depuis l'évaluation personnalisée (lot 2)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
               'lib/evaluation.php', 'prof/defi_tables_core.js', 'prof/coffres-parcours.js', 'prof/flash_anzan_parcours.js',
-              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_evaluation.js', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
+              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_evaluation.js', 'lib/evaluation_calcul.php', 'api/evaluation-calcul.php', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
               'vendor/katex-0.18.2/katex.min.js', 'vendor/katex-0.18.2/katex.min.css',
               'vendor/katex-0.18.2/fonts/KaTeX_Main-Regular.woff2'] as $fichier) {
         vrai((bool)preg_match('/^[0-9a-f]{64}  ' . preg_quote($fichier, '/') . '$/m', $manifeste),
@@ -3339,6 +3341,20 @@ const MATRICE_ATTENDUE = [
     'evaluation.fermer' => 'ecriture',
     'evaluation.fichier' => 'ecriture',
     'evaluation.terminer' => 'ecriture',
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026). Même
+    // ordre que les gestes : ouvrir (l'entraînement), lire, donner une liste,
+    // lancer l'officielle, faire repasser (rien à effacer : le droit seul est
+    // éprouvé), lire les scores, rouvrir (elle n'est pas fermée : 200, rien
+    // ne change), fermer, effacer (propriétaire : ça efface).
+    'evalcalcul.ouvrir' => 'ecriture',
+    'evalcalcul.etat' => 'ecriture',
+    'evalcalcul.liste' => 'ecriture',
+    'evalcalcul.lancer' => 'ecriture',
+    'evalcalcul.repasser' => 'ecriture',
+    'evalcalcul.contenu' => 'ecriture',
+    'evalcalcul.rouvrir' => 'ecriture',
+    'evalcalcul.fermer' => 'ecriture',
+    'evalcalcul.effacer' => 'proprietaire',
 ];
 
 // Lot 5e (25/10/2026) : la séance en direct réservée à l'administrateur. À
@@ -3417,6 +3433,28 @@ function jouer_action_lot11(string $action, array $lot11, string $jeton): int
         case 'evaluation.repasser':
             $corps['classe_id'] = $lot11['classe'];
             $corps['eleve_id'] = $lot11['eleve']['id'];
+            break;
+        case 'evalcalcul.etat':
+        case 'evalcalcul.lancer':
+        case 'evalcalcul.contenu':
+        case 'evalcalcul.rouvrir':
+        case 'evalcalcul.fermer':
+            $corps['classe_id'] = $lot11['classe'];
+            break;
+        case 'evalcalcul.liste':
+        case 'evalcalcul.repasser':
+            $corps['classe_id'] = $lot11['classe'];
+            $corps['eleve_id'] = $lot11['eleve']['id'];
+            break;
+        case 'evalcalcul.ouvrir':
+            $corps['classe_id'] = $lot11['classe'];
+            $corps['reglage'] = ['sorte' => 'niveau', 'de' => 1, 'a' => 2, 'taille' => 20, 'calculs' => 10, 'liste' => 'commune'];
+            $corps['commune'] = ['A1-1', 'A1-2', 'M1-1'];
+            break;
+        case 'evalcalcul.effacer':
+            // La dernière évaluation de la classe (fermée par le geste d'avant).
+            $corps['classe_id'] = $lot11['classe'];
+            $corps['evaluation_id'] = (int)bd_test()->query('SELECT COALESCE(MAX(id), 999999) FROM evaluations_calcul WHERE classe_id = ' . (int)$lot11['classe'])->fetchColumn();
             break;
         case 'evaluation.ouvrir':
             // Avec un modèle du professeur qui joue : chacun ouvre avec les siens.
@@ -12143,6 +12181,453 @@ verifier("relecture Codex de #1401, 2, 7 et 15 — délai de sauvegarde gardé, 
     $code = $decembre['eleves'][1]['code'];
     egal(400, appel('/api/records.php', ['code' => $code, 'lire' => 'oui'])['code'], '« lire » pas booléen');
     egal(400, appel('/api/records.php', ['code' => $code, 'depart' => 1])['code'], '« depart » pas booléen');
+});
+
+// --------------- l'évaluation personnalisée de Défi calcul, lot 2 « le serveur » (18/12/2026)
+//
+// Décisions de Gwenaël des 17 et 18/12/2026 : le professeur ouvre quand il
+// veut (aucune date, aucun code de salle) ; la liste d'étoiles est FIGÉE à
+// l'ouverture, « commune » à la classe ou « chacun » la sienne ; les scores et
+// les erreurs sont GARDÉS, entraînements compris ; une officielle par élève.
+
+const REGLAGE_EC = ['sorte' => 'niveau', 'de' => 1, 'a' => 8, 'taille' => 20, 'calculs' => 10, 'liste' => 'commune', 'minutes' => 20];
+const COMMUNE_EC = ['A1-1', 'A1-2', 'A1-3', 'M4-3', 'M4-8', 'F7-1', 'M11-1', 'X6-1', 'L2-7', 'F15-10'];
+$ec = ['jeton' => null, 'classe' => null, 'eleves' => [], 'autre' => null, 'classeAutre' => null];
+
+function ec_prof(string $action, array $ec, array $corps = []): array
+{
+    return appel('/api/prof.php', ['action' => $action, 'classe_id' => $ec['classe']] + $corps, ['jeton' => $ec['jeton']]);
+}
+function ec_eleve(string $code, array $corps = []): array
+{
+    return appel('/api/evaluation-calcul.php', ['code' => $code] + $corps);
+}
+function ec_reponse(int $passage, int $numero, string $cle, bool $juste, array $enPlus = []): array
+{
+    return array_merge(['passage' => $passage, 'numero' => $numero, 'cle' => $cle, 'texte' => "7 × $numero = □", 'reponse' => $juste ? (string)(7 * $numero) : '',
+        'attendu' => (string)(7 * $numero), 'juste' => $juste, 'dixiemes' => 31], $enPlus);
+}
+function ec_compte(string $table, string $ou = '1 = 1'): int
+{
+    return (int)bd_test()->query("SELECT COUNT(*) FROM $table WHERE $ou")->fetchColumn();
+}
+// Un entraînement complet de dix calculs, $justes justes. Rend le passage.
+function ec_entrainement(string $code, int $justes): int
+{
+    $r = ec_eleve($code, ['commencer' => 'entrainement']);
+    if ($r['code'] !== 200) throw new RuntimeException('commencer : ' . $r['texte']);
+    $passage = $r['json']['evaluation']['en_cours']['id'];
+    for ($n = 1; $n <= 10; $n++) {
+        $r = ec_eleve($code, ec_reponse($passage, $n, COMMUNE_EC[$n - 1], $n <= $justes));
+        if ($r['code'] !== 200) throw new RuntimeException("réponse $n : " . $r['texte']);
+    }
+    return $passage;
+}
+
+verifier("évaluation de Défi calcul — mise en place : quatre tables vides, une classe de quatre élèves, rien en cours", function () use (&$jetonS1, &$ec) {
+    vider_compteurs();
+    $ec['jeton'] = $jetonS1;
+    foreach (['evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'] as $table) {
+        vrai(table_existe(bd_test(), $table), "la table $table est installée");
+        bd_test()->exec("DELETE FROM $table");
+    }
+    $ec['classe'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-405', 'applis' => ['defi-tables', 'defi-calcul']], ['jeton' => $ec['jeton']])['json']['id'];
+    $ec['eleves'] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $ec['classe'], 'nombre' => 4], ['jeton' => $ec['jeton']])['json']['eleves'];
+    foreach (['Inès', 'Kévin', 'Léa', 'Noah'] as $i => $prenom) {
+        appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => $ec['eleves'][$i]['id'], 'prenom' => $prenom, 'initiale' => 'E'], ['jeton' => $ec['jeton']]);
+    }
+    $ec['classeAutre'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-autre', 'applis' => ['defi-tables']], ['jeton' => $ec['jeton']])['json']['id'];
+    $ec['autre'] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $ec['classeAutre'], 'nombre' => 1], ['jeton' => $ec['jeton']])['json']['eleves'][0];
+    $r = ec_prof('evalcalcul.etat', $ec);
+    egal(200, $r['code'], $r['texte']);
+    egal(null, $r['json']['evaluation'], 'aucune évaluation');
+    egal([], $r['json']['evaluations'], 'aucune évaluation passée');
+    $r = ec_eleve($ec['eleves'][0]['code']);
+    egal(200, $r['code'], $r['texte']);
+    egal(null, $r['json']['evaluation'], 'l’élève : rien en cours');
+    $r = ec_eleve($ec['eleves'][0]['code'], ['commencer' => 'entrainement']);
+    egal(409, $r['code'], 'commencer sans évaluation');
+    egal('ferme', $r['json']['raison']);
+    egal(403, ec_eleve($ec['autre']['code'])['code'], 'une classe sans Défi calcul : 403');
+    egal(404, ec_eleve('ZZZZZZ')['code'], 'code inconnu');
+    egal(400, ec_eleve('AB')['code'], 'code mal formé');
+    egal(405, appel('/api/evaluation-calcul.php')['code'], 'GET refusé');
+    egal(400, ec_eleve($ec['eleves'][0]['code'], ['commencer' => 'autre'])['code'], 'une sorte inconnue');
+});
+
+verifier("évaluation de Défi calcul — ouvrir : le réglage et les listes sont revérifiés, rien n'est rangé sur un refus", function () use (&$ec) {
+    $bon = ['reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC];
+    $mauvais = [
+        'sans réglage' => ['commune' => COMMUNE_EC],
+        'sorte inconnue' => ['reglage' => ['sorte' => 'tout'] + REGLAGE_EC] + $bon,
+        'de > a' => ['reglage' => ['de' => 9] + REGLAGE_EC] + $bon,
+        'étage hors carte' => ['reglage' => ['a' => 12] + REGLAGE_EC] + $bon,
+        'taille hors liste' => ['reglage' => ['taille' => 41] + REGLAGE_EC] + $bon,
+        'calculs en chaîne' => ['reglage' => ['calculs' => '10'] + REGLAGE_EC] + $bon,
+        'minutes hors liste' => ['reglage' => ['minutes' => 7] + REGLAGE_EC] + $bon,
+        'liste inconnue' => ['reglage' => ['liste' => 'toutes'] + REGLAGE_EC] + $bon,
+        'commune absente' => ['reglage' => REGLAGE_EC],
+        'commune vide' => ['commune' => []] + $bon,
+        'étoile mal formée' => ['commune' => ['A1-1', 'a1-2']] + $bon,
+        'étoile en double' => ['commune' => ['A1-1', 'A1-1']] + $bon,
+        'pas une liste' => ['commune' => ['a' => 'A1-1']] + $bon,
+        'plus de soixante étoiles' => ['commune' => array_map(fn($i) => 'A' . intdiv($i, 10) . '-' . ($i % 10 + 1), range(10, 70))] + $bon,
+        'entraînement pas booléen' => ['entrainement' => 'oui'] + $bon,
+        'chacun avec une commune' => ['reglage' => ['liste' => 'chacun'] + REGLAGE_EC] + $bon,
+        'chacun sans aucune liste' => ['reglage' => ['liste' => 'chacun'] + REGLAGE_EC],
+        'liste d’élève mal formée' => ['listes' => [(string)$ec['eleves'][0]['id'] => ['zz']]] + $bon,
+    ];
+    foreach ($mauvais as $quoi => $corps) {
+        egal(400, ec_prof('evalcalcul.ouvrir', $ec, $corps)['code'], $quoi);
+    }
+    egal(404, ec_prof('evalcalcul.ouvrir', $ec, ['listes' => [(string)$ec['autre']['id'] => ['A1-1']]] + $bon)['code'], 'l’élève d’une autre classe : inconnu ici');
+    egal(0, ec_compte('evaluations_calcul'), 'rien n’est rangé');
+    egal(0, ec_compte('evaluations_calcul_eleves'), 'aucune liste rangée');
+    egal(409, ec_prof('evalcalcul.lancer', $ec)['code'], 'lancer sans évaluation');
+    egal(409, ec_prof('evalcalcul.fermer', $ec)['code'], 'fermer sans évaluation');
+    egal(404, ec_prof('evalcalcul.contenu', $ec, ['evaluation_id' => 999999])['code'], 'une évaluation inconnue');
+});
+
+verifier("évaluation de Défi calcul — l'entraînement s'ouvre sans date ni code : liste commune figée, une liste à part pour Kévin, une seule évaluation à la fois", function () use (&$ec) {
+    $kevin = $ec['eleves'][1];
+    $r = ec_prof('evalcalcul.ouvrir', $ec, ['nom' => "  Rentrée \u{200B} de janvier  ", 'reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC,
+        'listes' => [(string)$kevin['id'] => ['A1-1', 'A1-2', 'A1-3']]]);
+    egal(200, $r['code'], $r['texte']);
+    $e = $r['json']['evaluation'];
+    egal('entrainement', $e['etat']);
+    egal('Rentrée de janvier', $e['nom'], 'le nom nettoyé');
+    egal(REGLAGE_EC, $e['reglage']);
+    egal(COMMUNE_EC, $e['commune']);
+    egal(4, $e['inscrits']);
+    egal([null, null, 0, 0, 0], [$e['officielle_le'], $e['fermee_le'], $e['entraines'], $e['commences'], $e['finis']]);
+    egal(['Inès', 'Kévin', 'Léa', 'Noah'], array_column($e['eleves'], 'prenom'));
+    egal([10, 3, 10, 10], array_column($e['eleves'], 'liste'), 'le nombre d’étoiles de chacun');
+    egal([false, true, false, false], array_column($e['eleves'], 'propre'), 'Kévin a sa liste');
+    vrai(!str_contains($r['texte'], 'graine'), 'aucune graine ne va au professeur');
+    foreach ($ec['eleves'] as $eleve) vrai(!str_contains($r['texte'], $eleve['code']), 'aucun code');
+    egal(1, count($r['json']['evaluations']));
+    egal(409, ec_prof('evalcalcul.ouvrir', $ec, ['reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC])['code'], 'une seule évaluation en cours par classe');
+    egal(1, ec_compte('evaluations_calcul'));
+    egal(1, ec_compte("journal", "action = 'evalcalcul.ouvrir' AND cible_id = " . (int)$ec['classe']), 'journalisé une fois');
+    // Dix clics au même instant sur une autre classe : une seule évaluation.
+    $reponses = appels_paralleles_mixtes(array_fill(0, 8, ['chemin' => '/api/prof.php', 'jeton' => $ec['jeton'],
+        'corps' => ['action' => 'evalcalcul.ouvrir', 'classe_id' => $ec['classeAutre'], 'reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC]]));
+    $codes = array_count_values(array_column($reponses, 'code'));
+    egal([1, 7], [$codes[200] ?? 0, $codes[409] ?? 0], 'huit ouvertures simultanées : une passe, sept refusées — ' . json_encode($codes));
+    egal(1, ec_compte('evaluations_calcul', 'classe_id = ' . (int)$ec['classeAutre']), 'une seule évaluation');
+    bd_test()->exec('DELETE FROM evaluations_calcul WHERE classe_id = ' . (int)$ec['classeAutre']);
+    // L'élève : SA liste, pas de graine d'officielle, rien d'autre.
+    $r = ec_eleve($ec['eleves'][0]['code']);
+    $v = $r['json']['evaluation'];
+    egal(['entrainement', 'Rentrée de janvier', 10, 20, true, COMMUNE_EC, null, [], null, []],
+        [$v['etat'], $v['nom'], $v['calculs'], $v['minutes'], $v['commune'], $v['liste'], $v['graine_officielle'], $v['passages'], $v['en_cours'], $v['erreurs']]);
+    egal(['A1-1', 'A1-2', 'A1-3'], ec_eleve($kevin['code'])['json']['evaluation']['liste'], 'Kévin reçoit la sienne');
+    vrai(!str_contains($r['texte'], 'Kévin') && !str_contains($r['texte'], 'prenom'), 'aucun prénom ne va à l’élève');
+});
+
+verifier("évaluation de Défi calcul — s'entraîner : la graine vient du serveur, les réponses entrent dans l'ordre, une seule fois, avec l'étoile, le calcul, la réponse", function () use (&$ec) {
+    vider_compteurs();
+    $code = $ec['eleves'][0]['code'];
+    $id = (int)$ec['eleves'][0]['id'];
+    $r = ec_eleve($code, ['commencer' => 'officielle']);
+    egal(409, $r['code'], 'l’officielle n’est pas lancée');
+    $r = ec_eleve($code, ['commencer' => 'entrainement']);
+    egal(200, $r['code'], $r['texte']);
+    $p = $r['json']['evaluation']['en_cours'];
+    egal('entrainement', $p['sorte']);
+    vrai(is_int($p['graine']) && $p['graine'] >= 1 && $p['graine'] <= 2147483647, 'une graine de trente et un bits');
+    egal([], $p['reponses']);
+    // Double clic : le même passage, la même graine.
+    $r2 = ec_eleve($code, ['commencer' => 'entrainement'])['json']['evaluation']['en_cours'];
+    egal([$p['id'], $p['graine']], [$r2['id'], $r2['graine']], 'un entraînement sans réponse est repris tel quel');
+    egal(1, ec_compte('evaluations_calcul_passages', "eleve_id = $id"));
+    $passage = $p['id'];
+    // Les refus.
+    egal(400, ec_eleve($code, ['passage' => $passage, 'numero' => 1])['code'], 'réponse incomplète');
+    egal(400, ec_eleve($code, ec_reponse($passage, 1, 'A1-1', true, ['juste' => 1]))['code'], '« juste » pas booléen');
+    egal(400, ec_eleve($code, ec_reponse($passage, 1, 'A1-1', true, ['cle' => 'a1']))['code'], 'étoile mal formée');
+    egal(400, ec_eleve($code, ec_reponse($passage, 1, 'A1-1', true, ['texte' => '']))['code'], 'calcul vide');
+    egal(400, ec_eleve($code, ec_reponse($passage, 41, 'A1-1', true))['code'], 'numéro hors bornes');
+    $r = ec_eleve($code, ec_reponse($passage, 2, 'A1-1', true));
+    egal([409, 'ordre'], [$r['code'], $r['json']['raison']], 'pas le calcul suivant');
+    $r = ec_eleve($code, ec_reponse($passage, 1, 'Z9-9', true));
+    egal([409, 'etoile'], [$r['code'], $r['json']['raison']], 'une étoile hors de sa liste');
+    $r = ec_eleve($ec['eleves'][2]['code'], ec_reponse($passage, 1, 'A1-1', true));
+    egal([409, 'ferme'], [$r['code'], $r['json']['raison']], 'le passage d’un autre : il n’existe pas pour lui');
+    egal(0, ec_compte('evaluations_calcul_reponses'), 'aucun refus n’a rien rangé');
+    // La première réponse, puis son double envoi.
+    $r = ec_eleve($code, ec_reponse($passage, 1, 'A1-1', true, ['texte' => "  (4𝑥 − 9)(3𝑥 + 8) = □𝑥² □𝑥 □ \x07", 'reponse' => '12|5|-72', 'attendu' => '12|5|-72']));
+    egal([200, 'ok'], [$r['code'], $r['json']['enregistree']], $r['texte']);
+    $r = ec_eleve($code, ec_reponse($passage, 1, 'A1-2', false));
+    egal([200, 'deja'], [$r['code'], $r['json']['enregistree']], 'le double envoi ne change rien');
+    $ligne = bd_test()->query("SELECT numero, cle, texte, reponse, attendu, juste, dixiemes FROM evaluations_calcul_reponses WHERE passage_id = $passage")->fetchAll();
+    egal(1, count($ligne));
+    egal([1, 'A1-1', '(4𝑥 − 9)(3𝑥 + 8) = □𝑥² □𝑥 □', '12|5|-72', '12|5|-72', 1, 31],
+        [(int)$ligne[0]['numero'], $ligne[0]['cle'], $ligne[0]['texte'], $ligne[0]['reponse'], $ligne[0]['attendu'], (int)$ligne[0]['juste'], (int)$ligne[0]['dixiemes']],
+        'l’étoile, le calcul posé (nettoyé), la réponse, l’attendu, juste, le temps');
+    // Huit envois simultanés du calcul 2 : un seul compte.
+    appels_paralleles('/api/evaluation-calcul.php', ['code' => $code] + ec_reponse($passage, 2, 'A1-2', true), 8);
+    $etat = ec_eleve($code)['json']['evaluation'];
+    egal([2, 2], [$etat['passages'][0]['repondues'], $etat['passages'][0]['justes']], 'deux réponses, deux justes, pas dix');
+    egal([['numero' => 1, 'cle' => 'A1-1', 'juste' => true], ['numero' => 2, 'cle' => 'A1-2', 'juste' => true]], $etat['en_cours']['reponses'], 'de quoi reprendre');
+    // La suite : 3 à 10, dont trois fausses.
+    for ($n = 3; $n <= 10; $n++) {
+        egal(200, ec_eleve($code, ec_reponse($passage, $n, COMMUNE_EC[$n - 1], $n > 5))['code'], "calcul $n");
+    }
+    $etat = ec_eleve($code)['json']['evaluation'];
+    egal(null, $etat['en_cours'], 'le dixième calcul clôt le passage');
+    $resume = $etat['passages'][0];
+    egal(['entrainement', 'fini', 10, 7, 10], [$resume['sorte'], $resume['etat'], $resume['repondues'], $resume['justes'], $resume['total']], 'score 7 sur 10');
+    vrai($resume['fin'] !== null, 'la fin est posée');
+    egal(['A1-3', 'M4-3', 'M4-8'], array_column($etat['erreurs'], 'cle'), 'ses trois erreurs, pour les retravailler');
+    egal(['7 × 3 = □', '', '21'], [$etat['erreurs'][0]['texte'], $etat['erreurs'][0]['reponse'], $etat['erreurs'][0]['attendu']]);
+    $r = ec_eleve($code, ec_reponse($passage, 11, 'A1-1', true));
+    egal([409, 'ferme'], [$r['code'], $r['json']['raison'] ?? null], 'après la fin, plus rien n’entre');
+    egal(10, ec_compte('evaluations_calcul_reponses', "passage_id = $passage"));
+    // Un deuxième entraînement, arrêté en route ; un troisième clôt le deuxième.
+    $r = ec_eleve($code, ['commencer' => 'entrainement'])['json']['evaluation']['en_cours'];
+    vrai($r['id'] !== $passage, 'un nouveau passage');
+    egal(200, ec_eleve($code, ec_reponse($r['id'], 1, 'A1-1', true))['code']);
+    egal(200, ec_eleve($code, ['passage' => $r['id'], 'finir' => true])['code'], '« J’arrête »');
+    $etat = ec_eleve($code)['json']['evaluation'];
+    egal([null, 'close', 1], [$etat['en_cours'], $etat['passages'][1]['etat'], $etat['passages'][1]['repondues']], 'clos en l’état');
+    ec_entrainement($code, 9);
+    ec_entrainement($ec['eleves'][2]['code'], 4);
+    // Ce que voit le professeur.
+    $e = ec_prof('evalcalcul.etat', $ec)['json']['evaluation'];
+    egal(2, $e['entraines'], 'deux élèves se sont entraînés');
+    $ines = $e['eleves'][0];
+    egal([3, 9, ['justes' => 9, 'total' => 10], null], [$ines['entrainements'], $ines['dernier']['justes'], $ines['meilleur'], $ines['officielle']], 'Inès : trois entraînements, le dernier et le meilleur à 9');
+    egal([0, null, null], [$e['eleves'][3]['entrainements'], $e['eleves'][3]['dernier'], $e['eleves'][3]['meilleur']], 'Noah : rien');
+    egal([], $e['etoiles'], 'pas d’étoiles ratées tant qu’il n’y a pas d’officielle');
+});
+
+verifier("évaluation de Défi calcul — l'officielle : lancée d'un geste, un passage par élève, le temps tenu par le serveur, « Faire repasser »", function () use (&$ec) {
+    vider_compteurs();
+    [$ines, $kevin, $lea, $noah] = $ec['eleves'];
+    // Noah a un entraînement entamé quand le professeur lance.
+    $enRoute = ec_eleve($noah['code'], ['commencer' => 'entrainement'])['json']['evaluation']['en_cours']['id'];
+    egal(200, ec_eleve($noah['code'], ec_reponse($enRoute, 1, 'A1-1', true))['code']);
+    $r = ec_prof('evalcalcul.lancer', $ec);
+    egal(200, $r['code'], $r['texte']);
+    egal('officielle', $r['json']['evaluation']['etat']);
+    vrai($r['json']['evaluation']['officielle_le'] !== null, 'l’instant du lancement');
+    ec_prof('evalcalcul.lancer', $ec);
+    egal(1, ec_compte('journal', "action = 'evalcalcul.lancer' AND cible_id = " . (int)$ec['classe']), 'lancer deux fois : une ligne');
+    // L'entraînement est fermé.
+    $r = ec_eleve($noah['code'], ec_reponse($enRoute, 2, 'A1-2', true));
+    egal([409, 'ferme'], [$r['code'], $r['json']['raison']], 'l’entraînement entamé ne reçoit plus rien');
+    egal(409, ec_eleve($noah['code'], ['commencer' => 'entrainement'])['code'], 'plus d’entraînement pendant l’officielle');
+    $etat = ec_eleve($ines['code'])['json']['evaluation'];
+    vrai(is_int($etat['graine_officielle']), 'la graine de l’officielle arrive maintenant');
+    egal($etat['graine_officielle'], ec_eleve($lea['code'])['json']['evaluation']['graine_officielle'], 'la même pour toute la classe');
+    // Huit « Je commence » au même instant : un seul passage.
+    appels_paralleles('/api/evaluation-calcul.php', ['code' => $ines['code'], 'commencer' => 'officielle'], 8);
+    egal(1, ec_compte('evaluations_calcul_passages', 'rang = 0 AND eleve_id = ' . (int)$ines['id']), 'une seule officielle');
+    $p = ec_eleve($ines['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'];
+    egal('officielle', $p['sorte']);
+    for ($n = 1; $n <= 10; $n++) egal(200, ec_eleve($ines['code'], ec_reponse($p['id'], $n, COMMUNE_EC[$n - 1], $n !== 4))['code']);
+    $etat = ec_eleve($ines['code'])['json']['evaluation'];
+    egal(null, $etat['en_cours']);
+    $r = ec_eleve($ines['code'], ['commencer' => 'officielle'])['json']['evaluation'];
+    egal(null, $r['en_cours'], 'finie : elle ne recommence pas');
+    egal(1, ec_compte('evaluations_calcul_passages', 'rang = 0 AND eleve_id = ' . (int)$ines['id']));
+    // Léa : le temps passe (20 minutes + la marge).
+    $pl = ec_eleve($lea['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'];
+    egal(200, ec_eleve($lea['code'], ec_reponse($pl['id'], 1, 'A1-1', false))['code']);
+    bd_test()->exec('UPDATE evaluations_calcul_passages SET debut = debut - 1216 WHERE id = ' . (int)$pl['id']);
+    $r = ec_eleve($lea['code'], ec_reponse($pl['id'], 2, 'A1-2', true));
+    egal([409, 'ferme'], [$r['code'], $r['json']['raison']], 'le temps est écoulé');
+    $etat = ec_eleve($lea['code'])['json']['evaluation'];
+    egal([null, 'officielle', 'close'], [$etat['en_cours'], $etat['passages'][0]['sorte'], $etat['passages'][0]['etat']], 'close pour elle');
+    // Kévin commence, puis le professeur le fait repasser.
+    $pk = ec_eleve($kevin['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'];
+    egal(200, ec_eleve($kevin['code'], ec_reponse($pk['id'], 1, 'A1-1', false))['code']);
+    egal(409, ec_eleve($kevin['code'], ec_reponse($pk['id'], 2, 'M4-3', true))['code'], 'M4-3 n’est pas dans la liste de Kévin');
+    egal(404, ec_prof('evalcalcul.repasser', $ec, ['eleve_id' => (int)$ec['autre']['id']])['code'], 'l’élève d’une autre classe');
+    egal(404, ec_prof('evalcalcul.repasser', $ec, ['eleve_id' => 'kevin'])['code']);
+    $r = ec_prof('evalcalcul.repasser', $ec, ['eleve_id' => (int)$kevin['id']]);
+    egal([200, true], [$r['code'], $r['json']['efface']], $r['texte']);
+    egal(0, ec_compte('evaluations_calcul_reponses', 'passage_id = ' . (int)$pk['id']), 'ses réponses sont effacées');
+    egal(false, ec_prof('evalcalcul.repasser', $ec, ['eleve_id' => (int)$kevin['id']])['json']['efface'], 'plus rien à effacer');
+    $pk2 = ec_eleve($kevin['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'];
+    vrai($pk2['id'] !== $pk['id'], 'un autre passage');
+    egal(1, ec_compte('journal', "action = 'evalcalcul.repasser' AND cible_type = 'eleve' AND cible_id = " . (int)$kevin['id']), 'journalisé sur l’élève');
+    // Le tableau du professeur.
+    $e = ec_prof('evalcalcul.etat', $ec)['json']['evaluation'];
+    egal([3, 2], [$e['commences'], $e['finis']], 'trois ont commencé ; Inès a fini, Léa est close');
+    egal(['fini', 'en-cours', 'close', null], array_map(fn($x) => $x['officielle']['etat'] ?? null, $e['eleves']));
+    egal([9, 10], [$e['eleves'][0]['officielle']['justes'], $e['eleves'][0]['officielle']['total']], 'Inès : 9 sur 10');
+    egal(['cle' => 'A1-1', 'posees' => 2, 'ratees' => 1], $e['etoiles'][0], 'l’étoile la plus ratée d’abord : ' . json_encode($e['etoiles']));
+    egal(['cle' => 'M4-3', 'posees' => 1, 'ratees' => 1], $e['etoiles'][1]);
+    // Le contenu : tout le détail, journalisé.
+    $r = ec_prof('evalcalcul.contenu', $ec);
+    egal(200, $r['code'], $r['texte']);
+    $c = $r['json']['contenu'];
+    egal(['Inès', 'Kévin', 'Léa', 'Noah'], array_column($c['eleves'], 'prenom'));
+    egal(['A1-1', 'A1-2', 'A1-3'], $c['eleves'][1]['liste'], 'la liste de Kévin');
+    egal(COMMUNE_EC, $c['eleves'][0]['liste']);
+    $officielle = $c['eleves'][0]['passages'][0];
+    egal(['officielle', 10, 9], [$officielle['sorte'], count($officielle['reponses']), $officielle['justes']]);
+    egal(['numero' => 4, 'cle' => 'M4-3', 'texte' => '7 × 4 = □', 'reponse' => '', 'attendu' => '28', 'juste' => false, 'dixiemes' => 31], $officielle['reponses'][3]);
+    egal(4, count($c['eleves'][0]['passages']), 'l’officielle et ses trois entraînements');
+    vrai(!str_contains($r['texte'], 'graine') && !str_contains($r['texte'], $ec['eleves'][0]['code']), 'ni graine ni code');
+    egal(1, ec_compte('journal', "action = 'evalcalcul.contenu'"), 'la lecture des scores est journalisée');
+});
+
+verifier("évaluation de Défi calcul — fermer garde les scores ; rouvrir pour un absent ; une évaluation « chacun » ouverte directement en officielle", function () use (&$ec) {
+    vider_compteurs();
+    [$ines, $kevin, $lea, $noah] = $ec['eleves'];
+    $premiere = (int)ec_prof('evalcalcul.etat', $ec)['json']['evaluation']['id'];
+    egal(409, ec_prof('evalcalcul.effacer', $ec, ['evaluation_id' => $premiere])['code'], 'on n’efface pas une évaluation en cours');
+    $r = ec_prof('evalcalcul.fermer', $ec);
+    egal([200, 'fermee'], [$r['code'], $r['json']['evaluation']['etat']], $r['texte']);
+    egal(9, $r['json']['evaluation']['eleves'][0]['officielle']['justes'], 'les scores restent');
+    egal(null, ec_eleve($ines['code'])['json']['evaluation'], 'pour l’élève, plus d’évaluation en cours');
+    egal(409, ec_eleve($noah['code'], ['commencer' => 'officielle'])['code']);
+    egal(409, ec_prof('evalcalcul.lancer', $ec, ['evaluation_id' => $premiere])['code'], 'on ne lance pas une évaluation fermée');
+    egal(409, ec_prof('evalcalcul.repasser', $ec, ['evaluation_id' => $premiere, 'eleve_id' => (int)$ines['id']])['code'], 'ni repasser');
+    // Rouvrir : Noah, absent, la passe.
+    $r = ec_prof('evalcalcul.rouvrir', $ec, ['evaluation_id' => $premiere]);
+    egal([200, 'officielle', null], [$r['code'], $r['json']['evaluation']['etat'], $r['json']['evaluation']['fermee_le']], $r['texte']);
+    egal(200, ec_eleve($noah['code'], ['commencer' => 'officielle'])['code'], 'l’absent commence');
+    egal(null, ec_eleve($ines['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'], 'celle qui a fini ne recommence pas');
+    egal(200, ec_prof('evalcalcul.fermer', $ec)['code']);
+    // Une deuxième évaluation : « chacun », sans entraînement, deux élèves ont une liste.
+    $reglage = ['liste' => 'chacun', 'sorte' => 'etoiles', 'minutes' => 0] + REGLAGE_EC;
+    $r = ec_prof('evalcalcul.ouvrir', $ec, ['reglage' => $reglage, 'entrainement' => false,
+        'listes' => [(string)$ines['id'] => ['A1-1', 'A1-2'], (string)$lea['id'] => ['M4-3']]]);
+    egal([200, 'officielle', 'Évaluation', null], [$r['code'], $r['json']['evaluation']['etat'], $r['json']['evaluation']['nom'], $r['json']['evaluation']['commune']], $r['texte']);
+    egal([2, null, 1, null], array_column($r['json']['evaluation']['eleves'], 'liste'), 'deux élèves ont une liste');
+    egal(2, count($r['json']['evaluations']), 'les deux évaluations de la classe');
+    egal(409, ec_prof('evalcalcul.rouvrir', $ec, ['evaluation_id' => $premiere])['code'], 'pas deux évaluations en cours');
+    $etat = ec_eleve($kevin['code'])['json']['evaluation'];
+    egal([null, false], [$etat['liste'], $etat['commune']], 'Kévin n’a pas de liste');
+    $r = ec_eleve($kevin['code'], ['commencer' => 'officielle']);
+    egal([409, 'liste'], [$r['code'], $r['json']['raison']], 'sans liste, il ne commence pas');
+    egal(409, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$kevin['id'], 'liste' => null])['code'], 'pas de liste commune à reprendre');
+    egal(400, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$kevin['id'], 'liste' => ['x']])['code']);
+    egal(404, ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$ec['autre']['id'], 'liste' => ['A1-1']])['code']);
+    $r = ec_prof('evalcalcul.liste', $ec, ['eleve_id' => (int)$kevin['id'], 'liste' => ['A1-1']]);
+    egal([200, 1], [$r['code'], $r['json']['evaluation']['eleves'][1]['liste']], 'le professeur lui en donne une');
+    $pk = ec_eleve($kevin['code'], ['commencer' => 'officielle'])['json']['evaluation']['en_cours'];
+    egal(200, ec_eleve($kevin['code'], ec_reponse($pk['id'], 1, 'A1-1', true))['code']);
+    // Sans limite de temps : une heure plus tard, la réponse entre encore.
+    bd_test()->exec('UPDATE evaluations_calcul_passages SET debut = debut - 3600 WHERE id = ' . (int)$pk['id']);
+    egal(200, ec_eleve($kevin['code'], ec_reponse($pk['id'], 2, 'A1-1', true))['code'], 'minutes à 0 : pas de limite');
+    egal(200, ec_prof('evalcalcul.fermer', $ec)['code']);
+    egal('fermee', ec_prof('evalcalcul.etat', $ec)['json']['evaluation']['etat'], 'Ma classe montre la dernière, fermée');
+});
+
+verifier("évaluation de Défi calcul — les bornes : quarante passages et dix détails par élève, vingt évaluations par classe", function () use (&$ec) {
+    vider_compteurs();
+    $ines = $ec['eleves'][0];
+    $id = (int)$ines['id'];
+    $r = ec_prof('evalcalcul.ouvrir', $ec, ['reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC]);
+    egal(200, $r['code'], $r['texte']);
+    $eval = (int)$r['json']['evaluation']['id'];
+    // Quarante-cinq entraînements posés en base, chacun avec une réponse.
+    for ($rang = 1; $rang <= 45; $rang++) {
+        bd_test()->prepare('INSERT INTO evaluations_calcul_passages (evaluation_id, eleve_id, rang, graine, debut, fin, repondues, justes, total) VALUES (?, ?, ?, 5, ?, ?, 10, ?, 10)')
+            ->execute([$eval, $id, $rang, 1000 + $rang, 1100 + $rang, $rang % 11]);
+        $passage = (int)bd_test()->lastInsertId();
+        bd_test()->prepare("INSERT INTO evaluations_calcul_reponses (passage_id, numero, cle, texte, reponse, attendu, juste, dixiemes) VALUES (?, 1, 'A1-1', '1 + 1', '2', '2', 1, 5)")->execute([$passage]);
+    }
+    $nouveau = ec_eleve($ines['code'], ['commencer' => 'entrainement'])['json']['evaluation'];
+    egal(40, ec_compte('evaluations_calcul_passages', "evaluation_id = $eval AND eleve_id = $id"), 'quarante passages au plus');
+    egal(7, (int)bd_test()->query("SELECT MIN(rang) FROM evaluations_calcul_passages WHERE evaluation_id = $eval AND eleve_id = $id")->fetchColumn(), 'les plus anciens ont laissé leur place');
+    egal(9, ec_compte('evaluations_calcul_reponses', "passage_id IN (SELECT id FROM evaluations_calcul_passages WHERE evaluation_id = $eval AND eleve_id = $id)"),
+        'le détail des neuf derniers (le nouveau fera dix)');
+    egal(40, count($nouveau['passages']), 'tous les scores restent, détail ou non');
+    egal(10, $nouveau['passages'][0]['repondues'], 'un ancien garde son score');
+    // Vingt évaluations par classe.
+    egal(200, ec_prof('evalcalcul.fermer', $ec)['code']);
+    $combien = ec_compte('evaluations_calcul', 'classe_id = ' . (int)$ec['classe']);
+    for ($i = $combien; $i < 20; $i++) {
+        bd_test()->prepare("INSERT INTO evaluations_calcul (classe_id, prof_id, etat, revision, nom, reglage, commune, graine, ouvert_le, fermee_le) VALUES (?, 1, 'fermee', 1, 'vieille', '{}', NULL, 1, 1, 2)")
+            ->execute([(int)$ec['classe']]);
+    }
+    $r = ec_prof('evalcalcul.ouvrir', $ec, ['reglage' => REGLAGE_EC, 'commune' => COMMUNE_EC]);
+    egal(409, $r['code'], 'la vingt et unième est refusée');
+    vrai(str_contains($r['json']['erreur'], 'efface'), 'le message dit quoi faire');
+    bd_test()->exec("DELETE FROM evaluations_calcul WHERE nom = 'vieille'");
+});
+
+verifier("évaluation de Défi calcul — tout part avec l'évaluation effacée, l'élève supprimé, la classe supprimée ; le ménage ne laisse pas d'orphelin", function () use (&$ec) {
+    vider_compteurs();
+    [$ines, $kevin, $lea, $noah] = $ec['eleves'];
+    $ids = array_map('intval', array_column(bd_test()->query('SELECT id FROM evaluations_calcul WHERE classe_id = ' . (int)$ec['classe'] . ' ORDER BY id')->fetchAll(), 'id'));
+    egal(3, count($ids), 'trois évaluations gardées');
+    $dans = fn(int $e) => [ec_compte('evaluations_calcul_eleves', "evaluation_id = $e"), ec_compte('evaluations_calcul_passages', "evaluation_id = $e"),
+        ec_compte('evaluations_calcul_reponses', "passage_id IN (SELECT id FROM evaluations_calcul_passages WHERE evaluation_id = $e)")];
+    vrai(min($dans($ids[0])) > 0, 'la première garde des listes, des passages, des réponses');
+    // Effacer la deuxième : elle seule.
+    $avant = $dans($ids[0]);
+    $r = ec_prof('evalcalcul.effacer', $ec, ['evaluation_id' => $ids[1]]);
+    egal(200, $r['code'], $r['texte']);
+    egal([0, 0, 0], $dans($ids[1]), 'tout ce qu’elle gardait est parti');
+    egal(0, ec_compte('evaluations_calcul', 'id = ' . $ids[1]));
+    egal($avant, $dans($ids[0]), 'la première n’a pas bougé');
+    egal(404, ec_prof('evalcalcul.effacer', $ec, ['evaluation_id' => $ids[1]])['code'], 'effacer deux fois : inconnue');
+    egal(1, ec_compte('journal', "action = 'evalcalcul.effacer'"));
+    // Supprimer Kévin : sa liste, ses passages, ses réponses.
+    $k = (int)$kevin['id'];
+    vrai(ec_compte('evaluations_calcul_eleves', "eleve_id = $k") > 0 && ec_compte('evaluations_calcul_passages', "eleve_id = $k") > 0, 'Kévin a des lignes');
+    $passagesKevin = implode(',', array_map('intval', array_column(bd_test()->query("SELECT id FROM evaluations_calcul_passages WHERE eleve_id = $k")->fetchAll(), 'id')));
+    egal(200, appel('/api/prof.php', ['action' => 'eleves.supprimer', 'eleve_id' => $k], ['jeton' => $ec['jeton']])['code']);
+    egal([0, 0, 0], [ec_compte('evaluations_calcul_eleves', "eleve_id = $k"), ec_compte('evaluations_calcul_passages', "eleve_id = $k"),
+        ec_compte('evaluations_calcul_reponses', "passage_id IN ($passagesKevin)")], 'plus rien de Kévin');
+    vrai(ec_compte('evaluations_calcul_passages', 'eleve_id = ' . (int)$ines['id']) > 0, 'Inès garde les siens');
+    // Le ménage : des lignes sans élève, sans évaluation, sans passage.
+    bd_test()->exec("INSERT INTO evaluations_calcul_eleves (evaluation_id, eleve_id, liste) VALUES ({$ids[0]}, 999999, '[\"A1-1\"]')");
+    bd_test()->exec("INSERT INTO evaluations_calcul_passages (evaluation_id, eleve_id, rang, graine, debut, total) VALUES (999999, " . (int)$ines['id'] . ", 1, 1, 1, 10)");
+    bd_test()->exec("INSERT INTO evaluations_calcul_reponses (passage_id, numero, cle, texte) VALUES (999999, 1, 'A1-1', 'x')");
+    require_once dirname(__DIR__) . '/public/lib/evaluation_calcul.php';
+    egal(3, purger_evaluations_calcul_orphelines(bd_test()), 'les trois orphelins, eux seuls');
+    egal(0, purger_evaluations_calcul_orphelines(bd_test()), 'un second passage : rien');
+    // Supprimer la classe : tout.
+    egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $ec['classe']], ['jeton' => $ec['jeton']])['code']);
+    egal([0, 0, 0, 0], [ec_compte('evaluations_calcul'), ec_compte('evaluations_calcul_eleves'), ec_compte('evaluations_calcul_passages'), ec_compte('evaluations_calcul_reponses')],
+        'la classe supprimée : plus aucune ligne');
+});
+
+verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la page ; sauvegardée ; sans les tables : 503, verifier.php les réclame, migrer.php les crée", function () use (&$ec, $travail) {
+    vider_compteurs();
+    // Les deux pages d'installation, remises le temps du test si un test d'avant les a retirées.
+    $remises = [];
+    foreach (['verifier.php', 'migrer.php'] as $page) {
+        if (!is_file($travail . '/' . $page)) {
+            copy(dirname(__DIR__) . '/public/' . $page, $travail . '/' . $page);
+            $remises[] = $page;
+        }
+    }
+    $regle = (string)file_get_contents(dirname(__DIR__) . '/public/prof/defi_calcul_evaluation.js');
+    vrai(str_contains($regle, 'const SORTES = Object.freeze(["' . implode('", "', SORTES_EVALUATION_CALCUL) . '"])'), 'les sortes de la règle');
+    vrai(str_contains($regle, 'const TAILLES = Object.freeze([' . implode(', ', TAILLES_EVALUATION_CALCUL) . '])'), 'les tailles de la règle');
+    vrai(str_contains($regle, 'const CALCULS = Object.freeze([' . implode(', ', CALCULS_EVALUATION_CALCUL) . '])'), 'les nombres de calculs de la règle');
+    $sauvegarde = (string)file_get_contents(dirname(__DIR__) . '/public/sauvegarde.php');
+    foreach (['evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'] as $table) {
+        vrai((bool)preg_match("/TABLES_SAUVEGARDEES = \\[[^;]*'$table'[,\\]]/s", $sauvegarde), "$table est sauvegardée avec son contenu");
+    }
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-503', 'applis' => ['defi-calcul']], ['jeton' => $ec['jeton']])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ec['jeton']])['json']['eleves'][0];
+    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul'] as $table) bd_test()->exec("DROP TABLE $table");
+    $r = ec_eleve($eleve['code']);
+    egal(503, $r['code'], 'l’élève, sans les tables');
+    vrai(str_contains($r['json']['erreur'] ?? '', 'migrer.php'), 'le message dit quoi faire');
+    egal(503, appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le professeur, sans les tables');
+    egal(200, appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'le reste de Ma classe marche');
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(str_contains($r['texte'], 'manque la table « evaluations_calcul »'), 'verifier.php la réclame — ' . substr(strip_tags($r['texte']), 0, 1500));
+    egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $classe], ['jeton' => $ec['jeton']])['code'], 'supprimer une classe marche sans les tables');
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(str_contains($r['texte'], 'Tables « evaluations_calcul » créées'), 'migrer.php annonce les tables créées');
+    $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(!str_contains($r['texte'], 'evaluations_calcul'), 'un second passage n’annonce plus rien');
+    $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST']);
+    vrai(str_contains($r['texte'], 'Évaluations de Défi calcul') && str_contains($r['texte'], 'aucune évaluation pour le moment'), 'verifier.php : la ligne est verte');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $ec['classeAutre']], ['jeton' => $ec['jeton']])['code']);
+    foreach ($remises as $page) @unlink($travail . '/' . $page);
 });
 
 // ---------------------------------------------------------------------- résultat

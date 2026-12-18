@@ -58,6 +58,11 @@ const ACTIONS_JOURNAL = [
     // Lot E2 (15/10/2026) : qui a fait repasser quel élève (la cible est
     // l'élève, par son identifiant — jamais un prénom dans le journal).
     'evaluation.repasser',
+    // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : qui a
+    // ouvert, lancé, fermé, rouvert, effacé une évaluation, qui en a lu les
+    // scores, qui a changé la liste ou fait repasser quel élève.
+    'evalcalcul.ouvrir', 'evalcalcul.lancer', 'evalcalcul.fermer', 'evalcalcul.rouvrir',
+    'evalcalcul.liste', 'evalcalcul.repasser', 'evalcalcul.contenu', 'evalcalcul.effacer',
 ];
 
 const CIBLES_JOURNAL = ['classe', 'eleve', 'partage', 'compte', 'session'];

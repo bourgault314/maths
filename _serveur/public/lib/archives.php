@@ -24,6 +24,9 @@ require_once __DIR__ . '/limite.php';
 require_once __DIR__ . '/billets.php';
 require_once __DIR__ . '/versions.php';
 require_once __DIR__ . '/direct.php';
+// Pour oublier_evaluations_calcul_de_la_classe() : les évaluations de Défi
+// calcul partent avec leur classe (18/12/2026).
+require_once __DIR__ . '/evaluation_calcul.php';
 
 // Une classe encore utilisée n'est JAMAIS effacée par surprise : la
 // suppression automatique attend trois semaines sans un seul enregistrement.
@@ -264,6 +267,13 @@ function effacer_classe_dans_la_transaction(PDO $pdo, int $classeId): void
     // recréer une (relecture Codex du 11/11, voir lib/cours.php).
     foreach ($eleves as $eleve) {
         oublier_cours_de_l_eleve($pdo, (int)$eleve['id']);
+    }
+    // Les évaluations de Défi calcul de la classe (18/12/2026) : listes,
+    // passages, scores et erreurs partent avec elle — APRÈS les élèves, pour
+    // la même raison (lib/evaluation_calcul.php, commencer_evaluation_calcul).
+    oublier_evaluations_calcul_de_la_classe($pdo, $classeId);
+    foreach ($eleves as $eleve) {
+        oublier_evaluations_calcul_de_l_eleve($pdo, (int)$eleve['id']);
     }
     $pdo->prepare('DELETE FROM partages WHERE classe_id = ?')->execute([$classeId]);
     $pdo->prepare('DELETE FROM classes WHERE id = ?')->execute([$classeId]);
