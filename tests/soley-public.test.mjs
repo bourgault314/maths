@@ -1157,6 +1157,8 @@ test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit
   assert.match(js.render, /const enTirage=typeof tirage!=='undefined'&&tirage&&tirage\.actif;\n  if\(sim\.win&&!celebrating&&!enTirage&&/);
   assert.match(js.ui, /function openLevel\(i\)\{\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
   assert.match(js.ui, /getElementById\('resetbtn'\)\.addEventListener\('click',\(\)=>\{\n  if\(tirage\)finTirage\(\);/);
+});
+
 test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordinaires puis défis (audit Codex G07-G08)", () => {
   const c = createGameContext();
   const r = vm.runInContext(`(() => {
