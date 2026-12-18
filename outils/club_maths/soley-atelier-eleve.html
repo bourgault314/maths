@@ -167,6 +167,15 @@ body.el-partage #elbandeau{display:flex;}
 #eldessins button{aspect-ratio:1; min-height:44px; border-radius:12px; border:2px solid var(--el-bord); background:#171136; padding:4px; cursor:pointer;}
 #eldessins button[aria-pressed="true"]{border-color:var(--el-or); background:#3a2f12;}
 #eldessins svg, .elapercuico svg, .elmesico svg{display:block; width:100%; height:100%;}
+/* le dessin du titre devant le nom d'un niveau reçu (contre-avis Codex, G5) */
+.elpnameico{display:inline-block; width:1.3em; height:1.3em; vertical-align:-.25em; margin-right:6px;}
+.elpnameico svg{display:block; width:100%; height:100%;}
+/* 320 px : six dessins de 44 px ne tiennent pas, quatre par ligne ; les deux
+   listes du titre l'une sous l'autre (contre-avis Codex, G7) */
+@media (max-width:359px){
+  #eldessins{grid-template-columns:repeat(4,1fr);}
+  .eltitrechoix{grid-template-columns:1fr;}
+}
 #elapercu{display:flex; gap:10px; align-items:center; margin:12px 0 0; color:var(--el-encre); font:700 17px/1.3 var(--el-police);}
 #elapercu:empty{display:none;}
 #elapercu small{display:block; color:var(--el-doux); font:600 13px/1.3 var(--el-police);}

@@ -183,8 +183,8 @@ def principal():
         page.click("#elcreer")
         lien = page.input_value("#elurl")
         meta = page.evaluate("() => ({ a: ATELIER_ELEVE.meta.auteur, t: ATELIER_ELEVE.meta.titre })")
-        section("E8a prénom filtré (lettres, espace, tiret ; 20 max) ; titre choisi et accordé",
-                meta == {"a": "Léa scriptDupont", "t": "La ravine secrète"}, str(meta))
+        section("E8a prénom filtré (un mot de lettres, tiret ; 20 max) ; titre choisi et accordé",
+                meta == {"a": "LéascriptDupont", "t": "La ravine secrète"}, str(meta))
         mes = json.loads(page.evaluate("() => window.__lireBrut('soley-mes-niveaux')") or "{}")
         section("E8b le niveau est gardé dans « soley-mes-niveaux », et la liste l'affiche",
                 len(mes.get("niveaux", [])) == 1 and "La ravine secrète" in page.inner_text("#elmes"))
@@ -195,9 +195,9 @@ def principal():
         ami = nouvelle_page(ctx)
         ami.goto(lien, wait_until="networkidle")
         b = ami.evaluate("() => ({ bandeau: document.getElementById('elbandeau').innerText.replace(/\\n/g, ' '), nom: document.getElementById('pname').textContent, ecran: document.querySelector('.screen.active').id })")
-        section("E9 le lien ouvre le niveau partagé : « Niveau de Léa scriptDupont · Facile », jouable",
-                b["ecran"] == "play" and "Niveau de Léa scriptDupont" in b["bandeau"] and "Facile" in b["bandeau"]
-                and "Dur" in b["bandeau"] and b["nom"] == "La ravine secrète", str(b))
+        section("E9 le lien ouvre le niveau partagé : « Niveau de LéascriptDupont · Facile », jouable",
+                b["ecran"] == "play" and "Niveau de LéascriptDupont" in b["bandeau"] and "Facile" in b["bandeau"]
+                and "Dur" in b["bandeau"] and b["nom"].strip() == "La ravine secrète", str(b))
         ami.click("#toolbox .chip[data-i='0']")
         toucher_plateau(ami, 4, 3)
         ami.wait_for_selector("#winov.show", timeout=15000)
@@ -263,6 +263,24 @@ def principal():
         page.click("#eltabpartager")
         cache = page.evaluate("() => document.getElementById('ellien').hidden && !document.getElementById('elurl').value")
         section("E15b « Modifier » un autre niveau efface le lien et le QR du précédent", cache)
+
+        # contre-avis Codex (B2, G3) : un niveau gardé par l'ancienne version n'est
+        # pas perdu ; l'anonymat et un lieu choisi seul survivent au rechargement
+        page.evaluate("""() => { const m = JSON.parse(localStorage.getItem('soley-mes-niveaux'));
+          const o = JSON.parse(PartageNiveau.depuisB64url(m.niveaux[0].code));
+          o.t = 'Le grand saut'; o.a = 'Léa974';
+          m.niveaux.push({ code: PartageNiveau.versB64url(JSON.stringify(o)) });
+          localStorage.setItem('soley-mes-niveaux', JSON.stringify(m)); }""")
+        page.click("#elanonyme")
+        page.select_option("#eladj", "")
+        page.reload(wait_until="networkidle")
+        page.click("#eltabpartager")
+        page.wait_for_function("() => !!ATELIER_ELEVE.mesure()", timeout=20000)
+        etat = page.evaluate("""() => ({ liste: document.getElementById('elmes').innerText,
+          anonyme: ATELIER_ELEVE.meta.anonyme, nom: ATELIER_ELEVE.meta.nom, champ: document.getElementById('elpseudo').value })""")
+        section("E15d ancien niveau gardé (« choisis-lui un titre ») ; anonymat et lieu seul gardés au rechargement",
+                "Ancien niveau" in etat["liste"] and etat["anonyme"] is True and etat["nom"] == 0 and etat["champ"] == "",
+                str(etat)[:160])
 
         page.goto(url + "#nABCDEFGHIJKL", wait_until="networkidle")
         ecran = page.evaluate("() => document.querySelector('.screen.active').id")

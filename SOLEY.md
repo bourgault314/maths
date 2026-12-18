@@ -836,12 +836,18 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   l'audit pédagogique §5.6 : Facile R < 100, Moyen < 1 000, Dur < 10 000,
   Redoutable au-delà (ou aucune victoire trouvée). L'avis de l'élève est affiché à côté.
 - **Signature** (refaite le 18/12/2026, décision de Gwenael : « on garde son prénom,
-  ou anonyme s'il veut ») : prénom (20 car., lettres, espace, tiret, SANS chiffres) ou
-  bouton « Rester anonyme » (`a` vide → « un auteur anonyme »). **Titre sans texte
+  ou anonyme s'il veut ») : prénom = UN mot en lettres latines (accents compris), ou deux
+  reliés par un tiret, 20 car., sans chiffre ni espace (`prenomValide` : « Léa Dupont »,
+  alphabets sosies et lettres invisibles refusés, contre-avis Codex) ; ou bouton « Rester
+  anonyme » (`a` vide → « d'un auteur anonyme », prénom masqué à l'écran). Limite assumée :
+  un nom de famille tapé SEUL ne se distingue pas d'un prénom. **Titre sans texte
   libre** (pas de gros mots possibles) : un lieu (`NOMS_TITRE`, 20, avec genre) + un
   adjectif accordé (`ADJ_TITRE`, 20) + un dessin parmi 12 (`i` 0..11, `DESSINS` dans
   atelier-eleve.js) = 4 800 combinaisons. Un lien dont le titre n'est pas dans les
-  listes est refusé. Jamais de nom de famille demandé.
+  listes est refusé. Jamais de nom de famille demandé. Les niveaux gardés sur l'appareil
+  par l'ancienne version (titre libre) ne sont pas perdus : plateau gardé, titre oublié,
+  « Ancien niveau : choisis-lui un titre » (`decoder(code, true)`, jamais pour un lien reçu).
+  La signature en cours (anonymat, lieu, adjectif, avis) est gardée dans `signe`.
 - **Pas d'envoi au professeur** (envoi par courriel essayé puis écarté le 18/12/2026 :
   « ce n'est pas une priorité », les élèves partagent entre eux en classe).
 - **Bouton dans le jeu** : « Crée ton niveau et partage-le » en pied de la carte,

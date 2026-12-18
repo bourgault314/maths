@@ -3,7 +3,7 @@
    Solèy — le niveau d'un élève qui VOYAGE DANS UN LIEN (atelier élève, étape 1)
 
    Fichier PUR : ni DOM, ni stockage, ni moteur. Il sait trois choses :
-   · filtrer ce que l'élève tape (prénom ou pseudo, titre) ;
+   · filtrer le prénom que l'élève tape, composer le titre (deux listes) ;
    · ranger un niveau dans un lien (#n=…, JSON compact en base64url, format v1)
      et l'en ressortir ;
    · VALIDER STRICTEMENT ce qu'on ressort. Un lien est une donnée externe : il
@@ -17,7 +17,9 @@
 
    FORMAT v1 (clés d'une lettre, toutes obligatoires sauf k, f, g) :
      v  version du format (1)
-     t  titre (filtré, 1-30)          a  auteur : prénom ou pseudo (filtré, 1-20)
+     t  titre : un lieu + un adjectif des listes ci-dessous (jamais de texte libre)
+     a  auteur : un prénom (un mot, ou deux reliés par un tiret, 1-20) ou "" (anonyme)
+     i  dessin du titre (0-11, facultatif)
      d  difficulté du solveur (0-3)   e  estimation de l'élève (0-3)
      w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
      s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
@@ -69,30 +71,27 @@ var PartageNiveau = (function(){
   function partiesDuTitre(t){ return titreValide(t) ? TITRES[t].slice() : null; }
 
   /* ---------- L'auteur : un prénom, ou personne ----------
-     Lettres, espace et tiret seulement (pas de chiffre : c'est un prénom) ;
-     vide = « anonyme ». */
+     Un prénom = UN mot en lettres latines (accents compris), ou deux reliés par
+     un tiret (Jean-Pierre). Pas d'espace : « Léa Dupont » ne passe plus (contre-
+     avis Codex, B1) ; pas de chiffre ; pas d'alphabet sosie (а cyrillique) ni de
+     lettre invisible (U+3164) (G1). Vide = « anonyme ».
+     Limite assumée : aucune règle ne distingue un prénom d'un nom de famille
+     tapé seul ; l'atelier demande « ton prénom » et propose l'anonymat. */
+  var LETTRE = 'A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0152\u0153';
+  var PRENOM = new RegExp('^[' + LETTRE + ']+(?:-[' + LETTRE + ']+)?$');
+  var HORS_PRENOM = new RegExp('[^' + LETTRE + '-]', 'g');
+  /* pendant la frappe : on garde un tiret de fin (pour taper la suite) */
   function filtrerPrenom(txt){
-    return String(txt == null ? '' : txt).normalize('NFC')
-      .replace(/[^\p{L} -]/gu, '').replace(/\s+/g, ' ').replace(/^[ -]+/, '')
-      .slice(0, BORNES.pseudo).replace(/ +$/, '');
+    var t = String(txt == null ? '' : txt).normalize('NFC').replace(HORS_PRENOM, '')
+      .replace(/-+/g, '-').replace(/^-/, '');
+    var k = t.indexOf('-');
+    if (k >= 0) t = t.slice(0, k + 1) + t.slice(k + 1).replace(/-/g, '');
+    return t.slice(0, BORNES.pseudo);
+  }
+  function prenomValide(a){
+    return typeof a === 'string' && a.length >= 1 && a.length <= BORNES.pseudo && PRENOM.test(a);
   }
   var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
-
-  /* ---------- Ce que l'élève tape ----------
-     Lettres (accents compris), chiffres, espace et tiret. Rien d'autre : ni
-     ponctuation, ni balise, ni @ — on ne demande JAMAIS un nom de famille, et un
-     titre n'a pas besoin d'autre chose. Les espaces se resserrent. */
-  function filtrer(txt, max){
-    return String(txt == null ? '' : txt)
-      .normalize('NFC')
-      .replace(/[^\p{L}\p{N} -]/gu, '')
-      .replace(/\s+/g, ' ')
-      .replace(/^[ -]+/, '')
-      .slice(0, max)
-      .replace(/ +$/, '');
-  }
-  function filtrerPseudo(t){ return filtrer(t, BORNES.pseudo); }
-  function filtrerTitre(t){ return filtrer(t, BORNES.titre); }
 
   /* ---------- Pièces : objet du moteur <-> code court ---------- */
   var TYPES = { b: 2, s2: 3, s3: 4, m: 3, x2: 2, x3: 2 };
@@ -159,9 +158,13 @@ var PartageNiveau = (function(){
   /* ---------- Validation STRICTE d'un objet décodé ----------
      Rend { ok:true, niveau } (niveau au format du moteur, objets neufs) ou
      { ok:false, raison } en mots simples. */
-  function valider(o, souple){
+  function valider(o, souple, migrer){
     /* souple : le BROUILLON relu de l'appareil — mêmes contrôles de type et de
-       bornes, mais il peut être incomplet (pas encore de soleil, de titre…). */
+       bornes, mais il peut être incomplet (pas encore de soleil, de titre…).
+       migrer : un niveau GARDÉ sur l'appareil par l'ancienne version (titre ou
+       pseudo libres) — on garde le plateau, on oublie le texte libre, et l'on
+       demande à l'élève de choisir un titre (contre-avis Codex, B2). Un lien
+       REÇU n'est jamais migré : hors listes, il est refusé entier. */
     var mini = souple ? 0 : 1;
     if (!o || typeof o !== 'object' || Array.isArray(o)) return refus('Ce lien ne contient pas de niveau.');
     /* la version d'abord : un lien d'une autre version n'a pas les mêmes champs, et
@@ -173,8 +176,19 @@ var PartageNiveau = (function(){
     for (i = 0; i < CLES.length; i++)
       if (CLES_FACULTATIVES.indexOf(CLES[i]) < 0 && !(CLES[i] in o)) return refus('Ce lien est incomplet.');
     if (o.v !== VERSION) return refus('Ce lien vient d’une autre version de l’atelier.');
-    if (typeof o.t !== 'string' || (o.t ? !titreValide(o.t) : !souple)) return refus('Le titre du niveau n’est pas valable.');
-    if (typeof o.a !== 'string' || filtrerPrenom(o.a) !== o.a) return refus('Le prénom de l’auteur n’est pas valable.');
+    var ancien = false;
+    if (typeof o.t !== 'string') return refus('Le titre du niveau n’est pas valable.');
+    var titre = o.t;
+    if (titre ? !titreValide(titre) : !souple){
+      if (!(souple || migrer)) return refus('Le titre du niveau n’est pas valable.');
+      titre = ''; ancien = true;
+    }
+    if (typeof o.a !== 'string') return refus('Le prénom de l’auteur n’est pas valable.');
+    var auteur = o.a;
+    if (auteur && !prenomValide(auteur)){
+      if (!(souple || migrer)) return refus('Le prénom de l’auteur n’est pas valable.');
+      auteur = ''; ancien = true;
+    }
     if (o.i !== undefined && !entier(o.i, 0, NB_DESSINS - 1)) return refus('Le dessin du niveau n’est pas valable.');
     if (!entier(o.d, 0, 3) || !entier(o.e, 0, 3)) return refus('La difficulté n’est pas valable.');
     if (MONDES.indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
@@ -256,7 +270,8 @@ var PartageNiveau = (function(){
         cols: C, rows: R, suns: suns, targets: targets, rocks: rocks, fruits: fruits,
         gates: gates, fixed: [], tools: tools, sol: sol
       },
-      titre: o.t, auteur: o.a, difficulte: o.d, estimation: o.e, dessin: o.i === undefined ? 0 : o.i
+      titre: titre, auteur: auteur, difficulte: o.d, estimation: o.e, dessin: o.i === undefined ? 0 : o.i,
+      ancien: ancien
     };
   }
 
@@ -266,7 +281,7 @@ var PartageNiveau = (function(){
      ce qu'on écrit doit être exactement ce qu'on accepterait de relire. */
   function versObjet(n, meta){
     var o = {
-      v: VERSION, t: titreValide(meta.titre) ? meta.titre : '', a: filtrerPrenom(meta.auteur),
+      v: VERSION, t: titreValide(meta.titre) ? meta.titre : '', a: prenomValide(meta.auteur) ? meta.auteur : '',
       d: meta.difficulte, e: meta.estimation, w: n.w, c: n.cols, r: n.rows,
       s: n.suns.map(function(s){
         return s.val && !(s.val[0] === 1 && s.val[1] === 1) ? [s.x, s.y, s.dir, s.val[0], s.val[1]] : [s.x, s.y, s.dir];
@@ -297,13 +312,13 @@ var PartageNiveau = (function(){
     var m = /^n=([A-Za-z0-9_-]*)$/.exec(h);
     return m ? m[1] : null;
   }
-  function decoder(code){
+  function decoder(code, migrer){
     if (typeof code !== 'string' || !code) return refus('Ce lien ne contient pas de niveau.');
     if (code.length > BORNES.lien) return refus('Ce lien est trop long pour être un niveau.');
     var o;
     try { o = JSON.parse(depuisB64url(code)); }
     catch (e) { return refus('Ce lien est abîmé : il a peut-être été coupé en le copiant.'); }
-    return valider(o);
+    return valider(o, false, !!migrer);
   }
 
   /* ---------- Le niveau est-il digne d'être partagé ? ----------
@@ -328,7 +343,7 @@ var PartageNiveau = (function(){
 
   return {
     VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
-    filtrerPseudo: filtrerPseudo, filtrerTitre: filtrerTitre, filtrerPrenom: filtrerPrenom,
+    filtrerPrenom: filtrerPrenom, prenomValide: prenomValide,
     NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
     titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,
     codePiece: codePiece, pieceDeCode: pieceDeCode,

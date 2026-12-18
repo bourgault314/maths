@@ -53,14 +53,17 @@ function decoderObjet(o) {
 const objetValide = () => plat(P(`PartageNiveau.versObjet(${JSON.stringify(NIVEAU)}, ${JSON.stringify(META)})`));
 
 // ------------------------------------------------------------ Filtres
-test("prénom et titre : lettres (accents compris), chiffres, espace, tiret — et bornés", () => {
-  assert.equal(P(`PartageNiveau.filtrerPseudo("Léa")`), "Léa");
-  assert.equal(P(`PartageNiveau.filtrerPseudo("  Jean-Noël  974 ")`), "Jean-Noël 974");
-  assert.equal(P(`PartageNiveau.filtrerPseudo('<img src=x onerror="a()">')`), "img srcx onerrora");
-  assert.equal(P(`PartageNiveau.filtrerPseudo("léa@mail.re ; DROP")`), "léamailre DROP");
-  assert.equal(P(`PartageNiveau.filtrerPseudo("abcdefghijklmnopqrstuvwxyz")`).length, 20);
-  assert.equal(P(`PartageNiveau.filtrerTitre("x".repeat(80))`).length, 30);
-  assert.equal(P(`PartageNiveau.filtrerTitre("--- ")`), "");
+test("prénom : un mot (ou deux reliés par un tiret), lettres latines, borné — sinon anonyme", () => {
+  const F = (t) => P(`PartageNiveau.filtrerPrenom(${JSON.stringify(t)})`);
+  const V = (t) => P(`PartageNiveau.prenomValide(${JSON.stringify(t)})`);
+  assert.equal(F("Léa"), "Léa");
+  assert.equal(F("  Jean-Noël  974 "), "Jean-Noël");
+  assert.equal(F('<img src=x onerror="a()">'), "imgsrcxonerrora");
+  assert.equal(F("abcdefghijklmnopqrstuvwxyz").length, 20);
+  for (const ok of ["Léa", "Jean-Pierre", "Chloé", "Œdipe"]) assert.equal(V(ok), true, ok);
+  // contre-avis Codex (B1, G1) : nom complet, tirets doublés, alphabets sosies, lettres invisibles
+  for (const non of ["Léa Dupont", "Jean--Paul", "Jean-", "-Léa", "Léа", "\u3164", "\u115F", "Ｌéａ", "Léa2", "", "a".repeat(21)])
+    assert.equal(V(non), false, JSON.stringify(non));
 });
 
 // ------------------------------------------------- Encodage / décodage
@@ -142,13 +145,27 @@ test("titre choisi dans deux listes, prénom ou anonyme, dessin 0-11 (décision 
   assert.equal(lu({ t: "Gros mot" }).ok, false);
   assert.equal(lu({ a: "" }).ok, true, "anonyme");
   assert.equal(lu({ a: "Léa2" }).ok, false, "pas de chiffre dans un prénom");
+  assert.equal(lu({ a: "Léa Dupont" }).ok, false, "pas de nom complet (B1)");
+  assert.equal(lu({ a: "\u3164" }).ok, false, "pas d'auteur invisible (G1)");
   assert.equal(lu({ i: 11 }).ok, true);
   assert.equal(lu({ i: 12 }).ok, false);
   assert.equal(P("PartageNiveau.NOMS_TITRE.length * PartageNiveau.ADJ_TITRE.length * PartageNiveau.NB_DESSINS"), 4800);
   for (let n = 0; n < 20; n++) for (let a = 0; a < 20; a++) {
     const t = P(`PartageNiveau.titreDe(${n}, ${a})`);
-    assert.ok(t.length <= 30 && P(`PartageNiveau.filtrerTitre(${JSON.stringify(t)})`) === t, t);
+    assert.ok(t.length <= 30 && P(`PartageNiveau.titreValide(${JSON.stringify(t)})`) === true, t);
   }
+});
+
+test("ancien niveau gardé sur l'appareil (titre ou pseudo libres) : plateau gardé, texte oublié ; lien reçu refusé", () => {
+  const vieux = { ...objetValide(), t: "Le grand saut", a: "Léa974" };
+  ctx.__vieux = P(`PartageNiveau.versB64url(${JSON.stringify(JSON.stringify(vieux))})`);
+  assert.equal(plat(P("PartageNiveau.decoder(__vieux)")).ok, false, "lien reçu : refus entier");
+  const m = plat(P("PartageNiveau.decoder(__vieux, true)"));
+  assert.equal(m.ok, true);
+  assert.equal(m.titre, ""); assert.equal(m.auteur, ""); assert.equal(m.ancien, true);
+  assert.ok(m.niveau.targets.length > 0, "le plateau est gardé");
+  const neuf = plat(P("PartageNiveau.decoder(__code_neuf = PartageNiveau.encoder(" + JSON.stringify(NIVEAU) + ", " + JSON.stringify(META) + "), true)"));
+  assert.equal(neuf.ancien, false);
 });
 
 test("types et bornes : textes, difficultés, plateau, coordonnées, fractions", () => {
@@ -156,6 +173,7 @@ test("types et bornes : textes, difficultés, plateau, coordonnées, fractions",
   const refuse = (modif, msg) => assert.equal(decoderObjet({ ...ok, ...modif }).ok, false, msg);
   refuse({ t: "<img src=x>" }, "titre non filtré");
   refuse({ a: "Léa Dupont-Martin de la Réunion" }, "pseudo trop long");
+  refuse({ a: "Le grand saut" }, "texte libre dans l'auteur (B1)");
   refuse({ a: 12 }, "pseudo nombre");
   refuse({ d: 4 }); refuse({ e: -1 }); refuse({ d: 1.5 }); refuse({ d: "2" });
   refuse({ w: "atlantide" });

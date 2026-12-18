@@ -97,7 +97,11 @@ const DESSINS = [
   function(){ return obstacleSVG('soleils')(0, 0, 0); }
 ];
 function dessinIco(i){ try { return ico(DESSINS[i] ? DESSINS[i]() : DESSINS[0]()); } catch (e) { return ico(''); } }
-function signature(auteur){ return auteur ? auteur : 'un auteur anonyme'; }
+/* « de Léa » ou « d’un auteur anonyme » (jamais « de un ») */
+function deAuteur(auteur){ return auteur ? 'de ' + auteur : 'd\u2019un auteur anonyme'; }
+/* le nom à donner à chaque dessin (lecteur d'écran) */
+const NOMS_DESSINS = ['Soleil', 'Case du lagon', 'Case rose de Cilaos', 'Letchis', 'Goyaves', 'Mangue', 'Ananas',
+  'Corail', 'Cannes', 'Arbre de la forêt', 'Pitons', 'Nuage'];
 let mesure = null, mesureCle = null, travail = null;
 let mode = 'atelier';         /* 'atelier' | 'partage' */
 let partage = null;           /* le niveau partagé décodé */
@@ -416,14 +420,24 @@ function lireMemoire(){
   }
   if (Array.isArray(m.niveaux)) m.niveaux.slice(0, MAX_MES_NIVEAUX).forEach(function(e){
     if (!e || typeof e.code !== 'string') return;
-    const v = PN.decoder(e.code);
-    if (v.ok) out.niveaux.push({ code: e.code, titre: v.titre, auteur: v.auteur, difficulte: v.difficulte, dessin: v.dessin });
+    const v = PN.decoder(e.code, true);
+    if (v.ok) out.niveaux.push({ code: e.code, titre: v.titre, auteur: v.auteur, difficulte: v.difficulte, dessin: v.dessin,
+      ancien: v.ancien });
   });
+  /* la signature en cours de choix (anonymat, lieu, adjectif, avis), que le
+     format du lien ne sait pas dire : relue avec ses bornes (contre-avis Codex, G3) */
+  const g = m.signe;
+  if (g && typeof g === 'object'){
+    const borne = function(x, n){ return Number.isInteger(x) && x >= 0 && x < n ? x : null; };
+    out.signe = { anonyme: g.anonyme === true, nom: borne(g.nom, PN.NOMS_TITRE.length),
+      adj: borne(g.adj, PN.ADJ_TITRE.length), estimation: borne(g.estimation, 4) };
+  }
   return out;
 }
 function ecrireMemoire(m){
   try {
     localStorage.setItem(CLE, JSON.stringify({ v: 1, brouillon: m.brouillon,
+      signe: { anonyme: meta.anonyme, nom: meta.nom, adj: meta.adj, estimation: meta.estimation },
       niveaux: m.niveaux.slice(0, MAX_MES_NIVEAUX).map(function(e){ return { code: e.code }; }) }));
     return true;
   } catch (e) { /* mémoire pleine ou refusée : l'atelier continue sans */ return false; }
@@ -534,7 +548,7 @@ $('elwinbtns').addEventListener('click', function(ev){
   else if (id === 'elwinrejouer') rejouer();
   else if (id === 'elwinmodifier') allerConstruire();
   else if (id === 'elwinmien') quitterPartage();
-  else if (id === 'elwinjeu') location.href = 'soley.html';
+  else if (id === 'elwinjeu') location.href = 'soley.html' + (modeClasse ? '?classe' : '');
 });
 
 /* ===================== Vérifier, signer, partager ===================== */
@@ -622,14 +636,17 @@ function dessinerPartager(){
     return '<button type="button" data-estim="' + i + '" class="c' + i + '" aria-pressed="' + (meta.estimation === i) + '">' + m + '</button>';
   }).join('');
   /* le champ qu'on est en train de taper n'est jamais réécrit sous les doigts */
-  if (document.activeElement !== $('elpseudo') && $('elpseudo').value !== meta.auteur) $('elpseudo').value = meta.auteur;
+  /* anonyme : le prénom n'est plus affiché (poste partagé, écran projeté — G4) ;
+     il revient si l'élève quitte l'anonymat pendant la séance */
+  const montre = meta.anonyme ? '' : meta.auteur;
+  if (document.activeElement !== $('elpseudo') && $('elpseudo').value !== montre) $('elpseudo').value = montre;
   $('elpseudo').disabled = meta.anonyme;
   $('elanonyme').setAttribute('aria-pressed', String(meta.anonyme));
   dessinerTitre();
   const manque = [];
   if (!mesure) manque.push('le verdict du solveur');
   if (meta.estimation === null) manque.push('ton avis sur la difficulté');
-  if (!meta.anonyme && !PN.filtrerPrenom(meta.auteur)) manque.push('ton prénom (ou « Rester anonyme »)');
+  if (!meta.anonyme && !PN.prenomValide(meta.auteur)) manque.push('ton prénom, en un mot (ou « Rester anonyme »)');
   if (!PN.titreValide(meta.titre)) manque.push('un titre (un lieu et comment il est)');
   $('elcreer').disabled = manque.length > 0;
   $('elmanque').textContent = manque.length ? 'Il manque : ' + manque.join(', ') + '.' : '';
@@ -650,12 +667,15 @@ function dessinerTitre(){
   }).join('');
   nom.value = meta.nom === null ? '' : String(meta.nom);
   adj.value = meta.adj === null ? '' : String(meta.adj);
-  $('eldessins').innerHTML = DESSINS.map(function(d, i){
-    return '<button type="button" data-dessin="' + i + '" aria-pressed="' + (meta.dessin === i) + '" aria-label="Dessin ' + (i + 1) + '">' + dessinIco(i) + '</button>';
+  /* la grille est construite UNE fois ; ensuite seul son état change : la
+     reconstruire faisait perdre le focus au clavier (contre-avis Codex, G6) */
+  if (!$('eldessins').children.length) $('eldessins').innerHTML = DESSINS.map(function(d, i){
+    return '<button type="button" data-dessin="' + i + '" aria-label="' + NOMS_DESSINS[i] + '">' + dessinIco(i) + '</button>';
   }).join('');
+  Array.prototype.forEach.call($('eldessins').children, function(b, i){ b.setAttribute('aria-pressed', String(meta.dessin === i)); });
   $('elapercu').innerHTML = PN.titreValide(meta.titre)
-    ? '<span class="elapercuico">' + dessinIco(meta.dessin) + '</span><span><b>' + echapper(meta.titre) + '</b><small>de ' +
-      echapper(signature(meta.anonyme ? '' : PN.filtrerPrenom(meta.auteur))) + '</small></span>'
+    ? '<span class="elapercuico">' + dessinIco(meta.dessin) + '</span><span><b>' + echapper(meta.titre) + '</b><small>' +
+      echapper(deAuteur(meta.anonyme || !PN.prenomValide(meta.auteur) ? '' : meta.auteur)) + '</small></span>'
     : '';
 }
 function choisirTitre(){
@@ -728,12 +748,17 @@ function copier(texte, bouton){
 function dessinerMesNiveaux(){
   const l = niveauxGardes();
   $('elmes').innerHTML = l.length ? l.map(function(e, i){
-    return '<li><span class="elmesico">' + dessinIco(e.dessin) + '</span><span class="nom">' + echapper(e.titre) + '<small>de ' + echapper(signature(e.auteur)) + ' · ' +
-      PN.DIFFICULTES[e.difficulte] + '</small></span>' +
+    /* un niveau gardé par l'ANCIENNE version (titre libre) : son plateau reste,
+       mais il faut le « Modifier » pour lui choisir un titre et refaire son lien
+       (son ancien lien n'est plus accepté) — contre-avis Codex, B2 */
+    const titre = e.ancien ? 'Ancien niveau : choisis-lui un titre' : e.titre;
+    return '<li><span class="elmesico">' + dessinIco(e.dessin) + '</span><span class="nom">' + echapper(titre) + '<small>' +
+      (e.ancien ? 'touche « Modifier », puis refais son lien' : echapper(deAuteur(e.auteur)) + ' · ' + PN.DIFFICULTES[e.difficulte]) +
+      '</small></span>' +
       '<button type="button" class="elbtn mini" data-mjouer="' + e.code + '">Jouer</button>' +
       '<button type="button" class="elbtn mini" data-mmodifier="' + e.code + '">Modifier</button>' +
-      '<button type="button" class="elbtn mini" data-mcopier="' + e.code + '">Lien</button>' +
-      '<button type="button" class="elbtn mini danger" data-mretirer="' + e.code + '" aria-label="Retirer « ' + echapper(e.titre) + ' » de mes niveaux">✕</button></li>';
+      (e.ancien ? '' : '<button type="button" class="elbtn mini" data-mcopier="' + e.code + '">Lien</button>') +
+      '<button type="button" class="elbtn mini danger" data-mretirer="' + e.code + '" aria-label="Retirer « ' + echapper(titre) + ' » de mes niveaux">✕</button></li>';
   }).join('') : '<li class="elaide">Aucun niveau partagé pour l’instant.</li>';
   $('elmescompte').textContent = l.length + '/' + MAX_MES_NIVEAUX;
 }
@@ -780,9 +805,11 @@ function ouvrirPartage(code){
   $('elavis').textContent = 'son avis : ' + PN.DIFFICULTES[r.estimation];
   LV[SLOT] = r.niveau;
   openLevel(SLOT);
-  $('pname').innerHTML = '';
+  /* le titre ET son dessin : deux niveaux au même titre se distinguent (G5) */
+  $('pname').innerHTML = '<span class="elpnameico" aria-hidden="true">' + dessinIco(r.dessin) + '</span>';
   $('pname').append(r.titre);
-  $('introline').textContent = 'Un niveau inventé par ' + r.auteur + '. Sers chaque maison avec la bonne part !';
+  $('introline').textContent = (r.auteur ? 'Un niveau inventé par ' + r.auteur + '.' : 'Un niveau anonyme.') +
+    ' Sers chaque maison avec la bonne part !';
 }
 const LIEN_ABIME = 'Ce lien est abîmé : il a peut-être été coupé ou modifié en le copiant.';
 function empreinte(t){
@@ -874,13 +901,16 @@ $('elestim').addEventListener('click', function(ev){
 function saisie(champ, max, cle){
   const el = $(champ);
   el.addEventListener('input', function(){
-    const propre = el.value.normalize('NFC').replace(/[^\p{L} -]/gu, '').replace(/\s+/g, ' ').slice(0, max);
+    const propre = PN.filtrerPrenom(el.value);
     if (propre !== el.value) el.value = propre;
-    meta[cle] = PN.filtrerPrenom(propre);
+    meta[cle] = propre;
     oublierLien();
     dessinerPartagerSansChamps();
   });
-  el.addEventListener('blur', function(){ el.value = meta[cle]; enregistrer(); });
+  el.addEventListener('blur', function(){
+    meta[cle] = meta[cle].replace(/-$/, '');   /* « Jean- » laissé en route */
+    el.value = meta[cle]; dessinerPartager(); enregistrer();
+  });
 }
 function dessinerPartagerSansChamps(){
   const a = document.activeElement;
@@ -931,11 +961,11 @@ $('elmes').addEventListener('click', function(ev){
     montrer($('ellien'));
     copier($('elurl').value, bt);
   } else if (bt.dataset.mmodifier !== undefined){
-    const r = PN.decoder(entree.code);
+    const r = PN.decoder(entree.code, true);
     if (!r.ok) return;
     D = r.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
     const parts = PN.partiesDuTitre(r.titre);
-    Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation, anonyme: !r.auteur,
+    Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation, anonyme: !r.auteur && !r.ancien,
       dessin: r.dessin || 0, nom: parts ? parts[0] : null, adj: parts ? parts[1] : null });
     mesure = null; mesureCle = null;
     /* le lien et le QR affichés étaient ceux du niveau d'avant : « Essayer » ou
@@ -991,6 +1021,12 @@ if (memoire.brouillon){
   meta.titre = v.titre; meta.auteur = v.auteur; meta.dessin = v.dessin || 0;
   const parts = PN.partiesDuTitre(v.titre);
   if (parts){ meta.nom = parts[0]; meta.adj = parts[1]; }
+  const g = memoire.signe;
+  if (g){
+    meta.anonyme = g.anonyme && !v.auteur;
+    if (!parts){ meta.nom = g.nom; meta.adj = g.adj; }   /* un lieu choisi seul n'est pas perdu */
+    meta.estimation = g.estimation;
+  }
   /* une solution relue ne vaut que si elle gagne encore pour de vrai */
   if (D.sol.length){ const s = simuler(D, D.sol); if (!s || !s.win) D.sol = []; }
 }
