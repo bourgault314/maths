@@ -14788,10 +14788,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (!classe || classe.id !== classeId) return;
         const relue = await relireBornee(classeId);
         if (!classe || classe.id !== classeId) return;
-        const frais = relue && eleves.find(autre => autre.id === eleve.id);
+        const frais = relue && droitClasse !== "lecture" && eleves.find(autre => autre.id === eleve.id && autre.code);
         messager("message-classe", frais
           ? `Nouveau code donné ; son code est maintenant ${frais.code}. Imprime sa bandelette (menu ⋯).`
-          : "Nouveau code donné, mais la page n’a pas pu relire la classe : recharge-la (F5) avant d’imprimer.", frais ? "ok" : "erreur");
+          : (relue ? "Nouveau code donné." : "Nouveau code donné, mais la page n’a pas pu relire la classe : recharge-la (F5) avant d’imprimer."), frais || relue ? "ok" : "erreur");
         return;
       }
       eleve.code = donnees.code;
