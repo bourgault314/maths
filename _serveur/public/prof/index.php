@@ -34,6 +34,12 @@ $moteurCalculCore = __DIR__ . '/defi_calcul_core.js';
 $versionCalculCore = is_file($moteurCalculCore) ? substr(md5_file($moteurCalculCore), 0, 10) : '0';
 $moteurCalcul = __DIR__ . '/defi_calcul_mon_parcours.js';
 $versionCalcul = is_file($moteurCalcul) ? substr(md5_file($moteurCalcul), 0, 10) : '0';
+// Défi calcul, évaluation personnalisée, lot 1 « l'aperçu du professeur »
+// (17/12/2026) : la règle (copie de outils/calcul_mental/defi_calcul_evaluation.js),
+// chargée après les deux moteurs. Sans elle, l'onglet marche comme avant :
+// seule la carte « Évaluation personnalisée » manque.
+$moteurCalculEvaluation = __DIR__ . '/defi_calcul_evaluation.js';
+$versionCalculEvaluation = is_file($moteurCalculEvaluation) ? substr(md5_file($moteurCalculEvaluation), 0, 10) : '0';
 // Défi conversions (lot 5, 06/12/2026) : ses DEUX fichiers, copies de
 // outils/conversions/conversions_carte.js (les paliers, les étoiles, leurs
 // noms) et defi_conversions_parcours.js (carteEleve, resumeSuivi), chargés
@@ -1211,6 +1217,53 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   details[open] > summary.dc-tete strong::after { content: " ▴"; }
   details.dc-ouest:not([open]) { padding-bottom: 10px; }
   .dc-tete .sous { margin: 0; font-size: .86rem; }
+  /* Évaluation personnalisée, lot 1 : l'aperçu du professeur. */
+  details.dc-eval { margin-bottom: 16px; }
+  details.dc-eval:not([open]) { padding-bottom: 10px; }
+  .dce-intro { margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
+  .dce-titre { margin: 16px 0 0; font-size: 1rem; color: var(--ink); }
+  .dce-dit { margin: 0 0 10px; font-size: .92rem; }
+  .dce-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: .95rem; }
+  .dce-ligne select, .dce-eleve select { width: auto; min-height: 36px; padding: 0 8px; color: var(--blue-dark); background: var(--paper);
+                                         border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 700; }
+  .dce-eleve select { min-height: 32px; font-size: .85rem; font-weight: 400; max-width: 100%; }
+  .dce-ligne .sous { color: var(--muted); }
+  .dce-ligne.eteint { opacity: .5; }
+  .dce-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
+  .dce-parts > div { padding: 10px 12px; border-radius: 10px; font-size: .88rem; }
+  .dce-parts b { display: block; font-size: 1rem; }
+  .dce-parts .tout { background: #e6f5ea; color: #14532d; }
+  .dce-parts .moitie { background: #fff1dc; color: #8a4c0a; }
+  .dce-parts .moins { background: #fde8e8; color: #a12626; }
+  .dce-parts .zero { background: var(--page); color: var(--muted); }
+  .dce-eleves { list-style: none; margin: 8px 0 0; padding: 0; }
+  .dce-eleve { border-top: 1px solid var(--line); padding: 8px 0; }
+  .dce-rang { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(90px, .8fr) minmax(150px, 1.3fr) minmax(200px, 2.2fr) 124px; gap: 6px 12px; align-items: center; font-size: .92rem; }
+  .dce-tetes { color: var(--muted); font-size: .78rem; font-weight: 700; padding: 6px 0; }
+  .dce-rang .nom { font-weight: 700; }
+  .dce-rang > button { width: 100%; padding-left: 4px; padding-right: 4px; }
+  .dce-rang .nom .lc-lien { color: var(--blue-dark); }
+  .dce-rang small { display: block; color: var(--muted); font-size: .8rem; }
+  .dce-barre { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--page); }
+  .dce-barre i { display: block; background: #2e9e5b; }
+  .dce-barre i.pas { background: #fbdcb5; }
+  .dce-mots { margin-top: 3px; font-size: .85rem; }
+  .dce-mots.alerte { color: #a12626; font-weight: 700; }
+  .dce-liste { margin: 10px 0 4px; padding: 10px 12px; background: var(--page); border-radius: 10px; font-size: .88rem; }
+  .dce-liste p { margin: 0 0 6px; }
+  .dce-liste p b { color: var(--ink); }
+  .dce-liste .gagnee { color: #14532d; }
+  .dce-liste .pas { color: #8a4c0a; }
+  .dce-liste .note { color: var(--muted); margin-top: 8px; }
+  .dce-autrement { margin: 10px 0 0; font-size: .9rem; }
+  .dce-pied { margin: 12px 0 0; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 640px) {
+    .dce-parts { grid-template-columns: 1fr; }
+    .dce-tetes { display: none; }
+    .dce-rang { grid-template-columns: minmax(0, 1fr) auto; }
+    .dce-rang > button { grid-column: 1 / -1; }
+    .dce-rang .c-niveau, .dce-rang .c-liste { grid-column: 1 / -1; }
+  }
   .dc-paliers-choix { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 10px; }
   .dc-paliers-choix button { min-height: 36px; padding: 0 14px; color: var(--blue-dark); background: var(--paper);
                              border: 1px solid var(--line); border-radius: 999px; font-size: .9rem; }
@@ -2062,6 +2115,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div id="dc-rates-corps"></div>
     </div>
 
+    <!-- Défi calcul, évaluation personnalisée, lot 1 « l'aperçu du professeur »
+         (17/12/2026, conception validée par Gwenaël le 17/12, planche P1) :
+         AVANT d'ouvrir quoi que ce soit, le professeur choisit dans quoi on
+         tire (le niveau + les étoiles de l'élève en plus, tout le niveau, ou
+         seulement ses étoiles), le niveau, les nombres, et voit pour chaque
+         élève ce que cela donne : ses étoiles, sa part du niveau, sa liste
+         (« ce qui peut tomber »). LECTURE SEULE : rien n'est enregistré, rien
+         ne part au serveur, rien n'est montré aux élèves ; les choix restent
+         dans la page. La règle est dans prof/defi_calcul_evaluation.js.
+         Fermée au départ, calculée à l'ouverture. AVEC les prénoms. -->
+    <details class="carte dc-eval" id="dc-eval" hidden>
+      <summary class="dc-tete"><strong>📝 Évaluation personnalisée · aperçu</strong><span class="sous">pour choisir avant d’ouvrir : ce qui tomberait pour chacun · rien n’est enregistré · avec les prénoms : à ne pas projeter</span></summary>
+      <div id="dc-eval-corps"></div>
+    </details>
+
     <!-- Lot « Ma classe : élèves » (18/10/2026) : les boutons des élèves sont
          partis dans l'onglet Élèves ; ici, la progression seulement.
          Serveur pro, lot 5c : chercher un prénom au-dessus du tableau ; plus de
@@ -2750,6 +2818,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // première ouverture de l'onglet Défi calcul.
   const MOTEUR_CALCUL_CORE = "defi_calcul_core.js?v=<?= htmlspecialchars($versionCalculCore, ENT_QUOTES) ?>";
   const MOTEUR_CALCUL = "defi_calcul_mon_parcours.js?v=<?= htmlspecialchars($versionCalcul, ENT_QUOTES) ?>";
+  const MOTEUR_CALCUL_EVALUATION = "defi_calcul_evaluation.js?v=<?= htmlspecialchars($versionCalculEvaluation, ENT_QUOTES) ?>";
   // Les deux fichiers de Défi conversions (lot 5) : la carte d'abord, puis
   // la progression ; chargés à la première ouverture de son onglet.
   const MOTEUR_CONVERSIONS_CARTE = "conversions_carte.js?v=<?= htmlspecialchars($versionConversionsCarte, ENT_QUOTES) ?>";
@@ -2786,6 +2855,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let CALCUL_CORE = window.MATHSGO_DEFI_CALCUL_CORE || null;
   let CALCUL = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS || null;
   let chargementCalcul = null;
+  // (Évaluation personnalisée, lot 1 : la règle, ou null si elle manque.)
+  let CALCUL_EVAL = window.MATHSGO_DEFI_CALCUL_EVALUATION || null;
   // Défi conversions (lot 5) : la carte et le moteur de la progression.
   let CONV_CARTE = window.MATHSGO_CONVERSIONS_CARTE || null;
   let CONV = window.MATHSGO_DEFI_CONVERSIONS_PARCOURS || null;
@@ -2993,7 +3064,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot E1 : la carte « Évaluations » et ses deux boîtes.
     "evaluations-zone", "em-titre", "em-tables", "em-types", "em-grille", "eo-titre", "eo-texte", "eo-durees",
     // Défi calcul (lot 2b) : la carte « À reprendre en classe » et les deux feuilles.
-    "dc-reprendre-corps", "dc-semaines-corps", "fd-titre", "fd-sous", "fd-corps", "gd-titre", "gd-sous", "gd-corps",
+    "dc-reprendre-corps", "dc-semaines-corps", "dc-eval-corps", "fd-titre", "fd-sous", "fd-corps", "gd-titre", "gd-sous", "gd-corps",
     // Serveur pro, lot 5b : la fenêtre « Régler … », la ligne « qui voit »
     // et la carte d’un onglet fermé (des prénoms, le nom de la classe).
     // (correctif, relecture Codex point 7 : le bouton « Ouvrir à toute la 405 »
@@ -3033,6 +3104,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "splat-mondes",
     // Lot V3 : « Les calculs ratés » de Défi calcul.
     "dc-rates",
+    // Évaluation personnalisée, lot 1 : son aperçu (des prénoms).
+    "dc-eval",
     // Défi conversions, lot A : ses deux cartes du haut et sa grille.
     "cv-haut", "cv-grille-carte",
     // Serveur pro, lot 5b : la ligne « qui voit » et la carte d’un onglet grisé.
@@ -9228,6 +9301,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     dessinerReprendre();
     dessinerOuEnEst();
     dessinerRatesClasse();
+    dessinerEvalApercu();
     $("dc-imprimer-grille").hidden = !parLaClasse("defi-calcul") && !eleves.some(e => e.lu && e.lu.commence) || !CALCUL;
     // La ligne du haut dit aussi sur quoi on compte : les étoiles que
     // l'appli propose aujourd'hui, sur celles de la carte.
@@ -10993,6 +11067,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function chargerMoteurCalcul() {
     if (!CALCUL_CORE && window.MATHSGO_DEFI_CALCUL_CORE) CALCUL_CORE = window.MATHSGO_DEFI_CALCUL_CORE;
     if (!CALCUL && window.MATHSGO_DEFI_CALCUL_MON_PARCOURS) CALCUL = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS;
+    if (!CALCUL_EVAL && window.MATHSGO_DEFI_CALCUL_EVALUATION) CALCUL_EVAL = window.MATHSGO_DEFI_CALCUL_EVALUATION;
     if (CALCUL && CALCUL_CORE) return Promise.resolve(CALCUL);
     if (!chargementCalcul) {
       const charger = (adresse, global) => new Promise(resolve => {
@@ -11005,6 +11080,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       });
       chargementCalcul = charger(MOTEUR_CALCUL_CORE, "MATHSGO_DEFI_CALCUL_CORE")
         .then(core => { CALCUL_CORE = core; return core ? charger(MOTEUR_CALCUL, "MATHSGO_DEFI_CALCUL_MON_PARCOURS") : null; })
+        // (Évaluation personnalisée, lot 1 : la règle vient après, et son
+        // absence ne retire rien à l'onglet.)
+        .then(moteur => (moteur ? charger(MOTEUR_CALCUL_EVALUATION, "MATHSGO_DEFI_CALCUL_EVALUATION").then(regle => { CALCUL_EVAL = regle; return moteur; }) : moteur))
         .then(moteur => { CALCUL = moteur; if (!CALCUL || !CALCUL_CORE) chargementCalcul = null; return CALCUL && CALCUL_CORE ? CALCUL : null; });
     }
     return chargementCalcul;
@@ -11072,6 +11150,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // « Imprimer la grille » n'existent que dans son onglet.
     if (!calcul) {
       ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { $(id).hidden = true; });
+      // (Évaluation personnalisée, lot 1 : son aperçu aussi.)
+      $("dc-eval").hidden = true;
     }
     // Défi conversions, lot A : ses cartes n'existent que dans son onglet
     // Correctif après Codex (bloquant) : hors de l'onglet (une autre appli,
@@ -11404,7 +11484,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps"];
-  const ZONES_CALCUL_CLASSE = ["dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
+  const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
@@ -11422,6 +11502,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderZonesCalcul() {
     viderZonesIds(ZONES_CALCUL_CLASSE);
     ["dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    // (Évaluation personnalisée, lot 1 : son aperçu aussi.)
+    if ($("dc-eval")) $("dc-eval").hidden = true;
   }
 
   // ----- les jours (des dates « 2026-11-12 », à l'heure de La Réunion)
@@ -12973,6 +13055,243 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
   }
 
+
+  // ----- Défi calcul, évaluation personnalisée, lot 1 « l'aperçu du
+  // professeur » (17/12/2026)
+  //
+  // LECTURE SEULE. Le professeur essaie des réglages et voit, pour chaque
+  // élève, ce qui tomberait : rien n'est enregistré, rien ne part au serveur,
+  // rien n'apparaît chez l'élève. Les choix vivent dans la page, pour la
+  // classe affichée, et s'oublient avec elle. Toute la règle (le sac, le
+  // rang, la liste) est dans prof/defi_calcul_evaluation.js ; les étoiles
+  // tenues viennent de la lecture du moteur (resumeProf, `boites`). La liste
+  // montrée est un EXEMPLE : la vraie dépendra de la graine de l'évaluation,
+  // tirée par le serveur à l'ouverture (lot 2).
+  const MOTS_SORTE_EVAL = {
+    niveauPlus: ["Le niveau + ses étoiles en plus", "On tire dans tout le niveau, et dans les étoiles que l’élève a gagnées au-delà. Celui qui a avancé plus loin est interrogé aussi sur ce qu’il a gagné."],
+    niveau: ["Tout le niveau, c’est tout", "On tire dans tout le niveau, quoi que l’élève ait fait. Ses étoiles au-delà ne comptent pas."],
+    etoiles: ["Seulement ses étoiles", "On tire seulement dans les étoiles que l’élève tient aujourd’hui, à toutes les ceintures. Le niveau ne compte pas."]
+  };
+  let evalApercu = null;
+  let etoilesEval = null;
+  // Ouverte : calculée ; refermée : vidée (aucun prénom ne reste dans la page).
+  $("dc-eval").addEventListener("toggle", () => dessinerEvalApercu());
+
+  function etatEvalApercu() {
+    const id = classe ? classe.id : null;
+    if (!evalApercu || evalApercu.classeId !== id) {
+      let palier = 1;
+      try { palier = calculDeLaClasse().palier; } catch (_) { palier = 1; }
+      evalApercu = {classeId: id, sorte: CALCUL_EVAL.DEFAUT.sorte, de: 1, a: palier,
+        taille: CALCUL_EVAL.DEFAUT.taille, calculs: CALCUL_EVAL.DEFAUT.calculs, autrement: new Map(), ouverts: new Set()};
+    }
+    return evalApercu;
+  }
+
+  function choixEval(valeurs, valeur, mot, surChoix, nom) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", nom);
+    valeurs.forEach(v => {
+      const option = document.createElement("option");
+      option.value = String(v);
+      option.textContent = mot(v);
+      if (v === valeur) option.selected = true;
+      select.append(option);
+    });
+    select.addEventListener("change", () => surChoix(Number(select.value)));
+    return select;
+  }
+
+  // Le réglage d'un élève : celui de la classe, ou son propre « jusqu'à ».
+  function reglageEvalDe(etat, eleve) {
+    const propre = etat.sorte !== "etoiles" && etat.autrement.has(eleve.id) ? etat.autrement.get(eleve.id) : etat.a;
+    return {sorte: etat.sorte, de: etat.de, a: Math.max(etat.de, propre), taille: etat.taille, calculs: etat.calculs};
+  }
+
+  // « ajouter 9 » → « Ajouter 9 » : dans une liste, chaque nom commence par une majuscule.
+  const majusculeEval = nom => (nom ? nom.charAt(0).toUpperCase() + nom.slice(1) : nom);
+
+  function listeEvalEnClair(a) {
+    const bloc = el("div", "dce-liste");
+    if (!a.liste.length) {
+      bloc.append(el("p", "", "Rien ne peut tomber : aucune étoile dans son sac."));
+      return bloc;
+    }
+    const parEtage = new Map();
+    a.liste.forEach(x => { if (!parEtage.has(x.etage)) parEtage.set(x.etage, []); parEtage.get(x.etage).push(x); });
+    [...parEtage.keys()].sort((p, q) => p - q).forEach(etage => {
+      const p = el("p", "");
+      p.append(el("b", "", `${CLASSES_ETAGES[etage] || etage} : `));
+      parEtage.get(etage).forEach((x, i) => {
+        if (i) p.append(document.createTextNode(" · "));
+        p.append(el("span", x.gagnee ? "gagnee" : "pas", `${x.gagnee ? "★" : "☆"} ${majusculeEval(nomCompetenceCalcul(x.module, x.niveau))}`));
+      });
+      bloc.append(p);
+    });
+    bloc.append(el("p", "note", `★ gagnée (${a.aLui}) · ☆ pas encore gagnée (${a.pasGagnees}). Un exemple de liste : la vraie sera tirée à l’ouverture de l’évaluation, de la même façon.`));
+    return bloc;
+  }
+
+  function dessinerEvalApercu() {
+    const bloc = $("dc-eval");
+    const corps = $("dc-eval-corps");
+    corps.textContent = "";
+    const tous = CALCUL && CALCUL_CORE && CALCUL_EVAL ? ordreDeLaFeuille(elevesDeLOnglet()) : [];
+    if (!tous.length) { bloc.hidden = true; return; }
+    bloc.hidden = false;
+    // Fermée : rien n'est calculé ni écrit (aucun prénom dans la page).
+    if (!bloc.open) return;
+    if (!etoilesEval) etoilesEval = CALCUL_EVAL.etoilesDeLaCarte(CALCUL_CORE.carte());
+    const etoiles = etoilesEval;
+    const haut = CALCUL_EVAL.etageMax(etoiles);
+    const etages = Array.from({length: haut}, (_, i) => i + 1);
+    const etat = etatEvalApercu();
+    etat.a = Math.max(etat.de, Math.min(haut, etat.a));
+    const nomEtage = n => CLASSES_ETAGES[n] || String(n);
+    const redessiner = dessinerEvalApercu;
+
+    corps.append(el("p", "dce-intro", "Un aperçu pour choisir. Rien n’est enregistré et les élèves ne voient rien : l’évaluation elle-même arrive dans un prochain lot."));
+
+    corps.append(el("h3", "dce-titre", "Dans quoi on tire"));
+    const sortes = el("div", "dc-paliers-choix");
+    sortes.setAttribute("role", "group");
+    sortes.setAttribute("aria-label", "Dans quoi on tire");
+    CALCUL_EVAL.SORTES.forEach(sorte => {
+      const bouton = el("button", "", MOTS_SORTE_EVAL[sorte][0]);
+      bouton.type = "button";
+      bouton.dataset.sorte = sorte;
+      bouton.setAttribute("aria-pressed", String(etat.sorte === sorte));
+      bouton.addEventListener("click", () => { etat.sorte = sorte; redessiner(); });
+      sortes.append(bouton);
+    });
+    corps.append(sortes, el("p", "dce-dit", MOTS_SORTE_EVAL[etat.sorte][1]));
+
+    const sansNiveau = etat.sorte === "etoiles";
+    const duNiveau = etoiles.filter(x => x.etage >= etat.de && x.etage <= etat.a).length;
+    const ligneNiveau = el("div", `dce-ligne${sansNiveau ? " eteint" : ""}`);
+    const choixDe = choixEval(etages, etat.de, nomEtage, v => { etat.de = v; etat.a = Math.max(etat.a, v); redessiner(); }, "Le niveau commence à");
+    const choixA = choixEval(etages.filter(n => n >= etat.de), etat.a, nomEtage, v => { etat.a = v; redessiner(); }, "Le niveau va jusqu’à");
+    choixDe.id = "dce-de";
+    choixA.id = "dce-a";
+    choixDe.disabled = sansNiveau;
+    choixA.disabled = sansNiveau;
+    ligneNiveau.append(document.createTextNode("Le niveau : de"), choixDe, document.createTextNode("à"), choixA, document.createTextNode("compris"),
+      el("span", "sous", sansNiveau ? "· ne compte pas ici" : `· ${pluriel(duNiveau, "étoile")}`));
+    const ligneNombres = el("div", "dce-ligne");
+    const choixCalculs = choixEval(CALCUL_EVAL.CALCULS, etat.calculs, String, v => { etat.calculs = v; redessiner(); }, "Nombre de calculs");
+    const choixTaille = choixEval(CALCUL_EVAL.TAILLES, etat.taille, String, v => { etat.taille = v; redessiner(); }, "Taille de la liste");
+    choixCalculs.id = "dce-calculs";
+    choixTaille.id = "dce-taille";
+    ligneNombres.append(choixCalculs, document.createTextNode("calculs par passage · une liste de"), choixTaille, document.createTextNode("étoiles par élève"));
+    corps.append(ligneNiveau, ligneNombres);
+    if (etat.taille < etat.calculs) {
+      corps.append(el("p", "dce-dit", `Avec une liste plus courte que le nombre de calculs, des étoiles tombent deux fois (jamais trois) : au plus ${2 * etat.taille} calculs.`));
+    }
+
+    // Chaque élève, lu par la règle.
+    const lignes = tous.map(eleve => {
+      const tenues = CALCUL_EVAL.gagneesDe(eleve.lu && eleve.lu.lisible ? eleve.lu : null);
+      const reglage = reglageEvalDe(etat, eleve);
+      return {eleve, reglage, a: CALCUL_EVAL.apercuEleve(etoiles, tenues, reglage, CALCUL_EVAL.graineEleve("apercu", eleve.id))};
+    });
+
+    // Les trois nombres du haut.
+    const parts = el("div", "dce-parts");
+    const part = (classe, n, titre, sous) => {
+      const d = el("div", n ? classe : "zero");
+      d.dataset.part = classe;
+      d.dataset.n = String(n);
+      d.append(el("b", "", `${pluriel(n, "élève")} ${titre}`), document.createTextNode(sous));
+      parts.append(d);
+    };
+    if (sansNiveau) {
+      const assez = lignes.filter(l => l.a.liste.length >= etat.calculs).length;
+      const court = lignes.filter(l => l.a.calculs < etat.calculs).length;
+      part("tout", assez, assez > 1 ? "ont assez d’étoiles" : "a assez d’étoiles", `${etat.calculs} étoiles ou plus : une étoile par calcul`);
+      const milieu = lignes.length - assez - court;
+      part("moitie", milieu, milieu > 1 ? "en ont un peu moins" : "en a un peu moins", `des étoiles tombent deux fois, pour faire ${etat.calculs} calculs`);
+      part("moins", court, court > 1 ? "en ont trop peu" : "en a trop peu", `moins de ${etat.calculs} calculs possibles : évaluation plus courte`);
+    } else {
+      const compte = nom => lignes.filter(l => l.a.part === nom).length;
+      const tout = compte("tout");
+      const moitie = compte("moitie");
+      const moins = compte("moins") + compte("vide");
+      part("tout", tout, tout > 1 ? "ont gagné toute leur liste" : "a gagné toute sa liste", "tout ce qui peut tomber est déjà gagné");
+      part("moitie", moitie, moitie > 1 ? "en ont gagné la moitié ou plus" : "en a gagné la moitié ou plus", "le reste est à apprendre pendant l’entraînement");
+      part("moins", moins, moins > 1 ? "en ont gagné moins de la moitié" : "en a gagné moins de la moitié", "beaucoup à apprendre : le niveau est peut-être trop haut");
+    }
+    corps.append(parts);
+
+    // Le tableau.
+    const liste = el("ul", "dce-eleves");
+    const tetes = el("li", "dce-rang dce-tetes");
+    tetes.append(el("span", "", "Élève"), el("span", "", "Étoiles gagnées"), el("span", "", sansNiveau ? "" : "Dans son niveau"), el("span", "", "Sa liste (exemple)"), el("span", "", ""));
+    liste.append(tetes);
+    lignes.forEach(({eleve, reglage, a}) => {
+      const li = el("li", "dce-eleve");
+      li.dataset.eleve = String(eleve.id);
+      li.dataset.part = a.part;
+      const rang = el("div", "dce-rang");
+      const nom = el("span", "nom");
+      nom.append(lienFiche(eleve));
+      const gagnees = el("span", "c-gagnees", String(a.gagnees));
+      const auDela = a.sac.gagnees - a.niveau.gagnees;
+      if (etat.sorte === "niveauPlus" && auDela > 0) gagnees.append(el("small", "", `dont ${auDela} au-delà du niveau`));
+      const niveau = el("span", "c-niveau");
+      if (!sansNiveau) {
+        niveau.append(document.createTextNode(`${a.niveau.gagnees} sur ${a.niveau.total}`));
+        const propre = choixEval([0, ...etages.filter(n => n >= etat.de)], etat.autrement.has(eleve.id) && reglage.a !== etat.a ? reglage.a : 0,
+          v => (v ? `jusqu’à ${nomEtage(v)} compris${v === etat.a ? " (la classe)" : ""}` : `comme la classe (${nomEtage(etat.a)})`),
+          v => { if (v && v !== etat.a) etat.autrement.set(eleve.id, v); else etat.autrement.delete(eleve.id); redessiner(); },
+          `Son niveau : ${nomAffiche(eleve) || "sans prénom"}`);
+        const petit = el("small", "");
+        petit.append(propre);
+        niveau.append(petit);
+      }
+      const cListe = el("span", "c-liste");
+      const barre = el("div", "dce-barre");
+      barre.setAttribute("role", "img");
+      barre.setAttribute("aria-label", `${a.aLui} gagnées, ${a.pasGagnees} pas encore gagnées`);
+      const base = Math.max(1, etat.taille);
+      const vert = el("i", "");
+      vert.style.width = `${100 * a.aLui / base}%`;
+      const reste = el("i", "pas");
+      reste.style.width = `${100 * a.pasGagnees / base}%`;
+      barre.append(vert, reste);
+      const court = a.calculs < etat.calculs;
+      const mots = !a.liste.length ? "aucune étoile : rien ne peut tomber"
+        : `${pluriel(a.aLui, "gagnée")}${a.pasGagnees ? ` · ${a.pasGagnees} pas encore` : ""}${a.liste.length < etat.taille ? ` · liste de ${a.liste.length}` : ""}${court ? ` · ${pluriel(a.calculs, "calcul")} seulement` : ""}`;
+      cListe.append(barre, el("div", `dce-mots${court ? " alerte" : ""}`, mots));
+      const ouvert = etat.ouverts.has(eleve.id);
+      const voir = el("button", "secondaire", ouvert ? "Cacher" : "Voir la liste");
+      voir.type = "button";
+      voir.setAttribute("aria-expanded", String(ouvert));
+      voir.addEventListener("click", () => { if (etat.ouverts.has(eleve.id)) etat.ouverts.delete(eleve.id); else etat.ouverts.add(eleve.id); redessiner(); });
+      rang.append(nom, gagnees, niveau, cListe, voir);
+      li.append(rang);
+      if (ouvert) li.append(listeEvalEnClair(a));
+      liste.append(li);
+    });
+    corps.append(liste);
+
+    // « Autrement pour quelques élèves » : ceux dont le niveau n'est pas celui de la classe.
+    const autres = sansNiveau ? [] : lignes.filter(l => l.reglage.a !== etat.a);
+    if (autres.length) {
+      const p = el("p", "dce-autrement");
+      p.append(el("b", "", "Autrement pour quelques élèves : "),
+        document.createTextNode(autres.map(l => `${nomAffiche(l.eleve) || "sans prénom"}, jusqu’à ${nomEtage(l.reglage.a)}`).join(" · ")), document.createTextNode(" "));
+      const remettre = el("button", "secondaire", "Tout remettre comme la classe");
+      remettre.type = "button";
+      remettre.id = "dce-remettre";
+      remettre.addEventListener("click", () => { etat.autrement.clear(); redessiner(); });
+      p.append(remettre);
+      corps.append(p);
+    }
+    corps.append(el("p", "dce-pied", "Les étoiles gagnées sont celles que l’élève tient aujourd’hui. La liste de chacun suivra ses étoiles jour après jour, sans rien garder : "
+      + (etat.sorte === "etoiles" ? "une étoile qu’il gagne peut y entrer, une étoile qu’il perd en sort."
+        : etat.sorte === "niveau" ? "ici elle ne dépend pas de ses étoiles, elle ne bougera pas."
+          : "une étoile gagnée dans le niveau n’y change rien, une étoile gagnée au-delà peut y entrer.")));
+  }
 
   // Lot S4b : la bulle d'une case de compétence, au-dessus de sa ligne
   // (position absolue : rien ne bouge). Touchée, la case reste marquée
