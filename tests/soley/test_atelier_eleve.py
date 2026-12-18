@@ -227,6 +227,45 @@ def principal():
         largeur = largeur and page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
         section("E13 aucun défilement horizontal à 390 px", largeur)
         ctx.close()
+
+        # --------------------------- E15 contre-avis Codex du 18/12 (A1, A2, C2)
+        ctx = navig.new_context(viewport={"width": 390, "height": 664})
+        page = nouvelle_page(ctx)
+        page.goto(url + "?classe", wait_until="networkidle")
+        niv15 = {"w": "lagon", "name": "x", "sub": "", "hint": "", "cols": 7, "rows": 6,
+                 "suns": [{"x": 0, "y": 3, "dir": 1}],
+                 "targets": [{"x": 3, "y": 0, "need": [1, 2]}, {"x": 3, "y": 5, "need": [1, 2]}],
+                 "rocks": [], "fruits": [], "gates": [], "fixed": [], "tools": [], "sol": []}
+        page.evaluate("n => ATELIER_ELEVE.charger(n)", niv15)
+        page.click("#elajout button[data-piece='s2']")
+        page.evaluate("() => { ATELIER_ELEVE.jouer(); state.placed = {}; poserPiece(3, 3, 0); redraw(); }")
+        en_fete = page.evaluate("() => celebrating")
+        page.reload(wait_until="networkidle")
+        garde = page.evaluate("() => ATELIER_ELEVE.niveau().sol.length")
+        section("E15a victoire gardée même si on recharge pendant l'animation", en_fete and garde == 1,
+                f"célébration={en_fete}, solution après rechargement={garde}")
+
+        page.click("#eltabpartager")
+        page.wait_for_function("() => !!ATELIER_ELEVE.mesure()", timeout=20000)
+        def signer15(titre, auteur):
+            page.evaluate("() => document.querySelector('#elestim button[data-estim=\"1\"]').click()")
+            page.fill("#elpseudo", auteur)
+            page.fill("#eltitre", titre)
+            page.locator("#eltitre").blur()
+            page.evaluate("() => document.querySelector('#elestim button[data-estim=\"1\"]').click()")
+            page.click("#elcreer")
+        signer15("Lagune", "Zoé")
+        signer15("Cascade", "Léa")
+        page.evaluate("""() => [...document.querySelectorAll('#elmes li')].find(li => /Lagune/.test(li.textContent))
+          .querySelector('[data-mmodifier]').click()""")
+        page.click("#eltabpartager")
+        cache = page.evaluate("() => document.getElementById('ellien').hidden && !document.getElementById('elurl').value")
+        section("E15b « Modifier » un autre niveau efface le lien et le QR du précédent", cache)
+
+        page.goto(url + "#nABCDEFGHIJKL", wait_until="networkidle")
+        ecran = page.evaluate("() => document.querySelector('.screen.active').id")
+        section("E15c un lien « #n » sans « = » montre l'écran d'erreur", ecran == "elerreur", ecran)
+        ctx.close()
         navig.close()
 
     section("E14 zéro erreur JavaScript", not erreurs, " | ".join(erreurs[:4]))

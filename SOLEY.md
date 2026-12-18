@@ -348,6 +348,15 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   consignes 45, 46, 53, 54, 55, 56 ne donnent plus la réponse (spec-pedagogie-lot2
   §B7, sans « Tu reconnais ce plateau ? », qui attend la question des doublons) ;
   « 50 % » s'écrit avec l'espace fine insécable U+202F (un seul jeton pour `eqHTML`).
+- **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
+  par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
+  au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
+  dictée (« tout est direct », Gwenael). Règle de l'essai : le niveau qui APPREND une
+  notion reste simple ; les autres reçoivent un LEURRE qui oblige à penser fractions
+  (un ÷3 où il faut des demis ou des huitièmes, des tiers qui passent une passe mais ne
+  refont pas un entier). Le leurre ne va JAMAIS en fin de boîte (l'élève apprendrait à
+  ignorer la dernière pièce) : `sol` désigne les pièces par leur rang, il faut le
+  réindexer. Test « essai recherche » (soley-public). Plateau, solution et clés inchangés ; R ≤ 2 383 tenu (difficulte-r.json).
 - **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
   le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
   déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
@@ -959,6 +968,28 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   seul reste le bois (vert, en boules) de l'arrière-plage ; `mt-balance` supprimé.
   Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
   village des pitons est remplacée par deux petites cases.
+
+### Atelier des élèves fiabilisé (18/12/2026, revue Codex des ateliers)
+- La victoire est gardée dès que le moteur la constate : `startCelebration` (engine.js) est
+  enveloppée par l'atelier élève et appelle `garderVictoire` d'abord ; recharger la page ou
+  retoucher « Gagner » pendant l'animation ne la perd plus.
+- Le lien affiché est TOUJOURS celui du niveau affiché : toute retouche (plateau, boîte,
+  solution, avis, prénom, titre) et « Modifier » dans « Mes niveaux » l'effacent avec son
+  QR code et ses messages (`oublierLien`). Une réponse de copie arrivée après coup est
+  ignorée (`genLien`).
+- Les messages du lien (prêt, 31e niveau retiré, stockage refusé, copie impossible) vivent
+  DANS le bloc du lien (`#elliendit`), au-dessus du champ : un seul défilement. Le retrait
+  du plus ancien n'est annoncé que si l'écriture a réussi.
+- Une adresse qui veut être un partage (`#n…`, `#niveau=`) mais illisible montre l'écran
+  « Niveau partagé » avec un conseil adapté ; la version du lien est vérifiée en premier.
+  Le bandeau ne garde jamais l'auteur d'un lien précédent.
+- Chaque niveau reçu a un nom interne propre (empreinte du code) : deux niveaux du même
+  décor ne partagent plus victoires ni défi. Pas de « Défi de maîtrise » sans solution de
+  référence (`parNiveau` > 0), ni « au plus 0 pièce ».
+- Messages ramenés à l'écran (`montrer`), lien hors de la signature (visible même pour un
+  ancien niveau), copie refusée expliquée, compteur « n/30 » et 31e lien annoncé, lignes
+  de « Mes niveaux » repérées par leur code (deux onglets).
+- Lettres des cases : `LETTRES_CASES` (A–Z) ; le jeu et l'atelier élève restent à 6 maisons.
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par

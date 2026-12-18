@@ -126,6 +126,9 @@ var PartageNiveau = (function(){
        bornes, mais il peut être incomplet (pas encore de soleil, de titre…). */
     var mini = souple ? 0 : 1;
     if (!o || typeof o !== 'object' || Array.isArray(o)) return refus('Ce lien ne contient pas de niveau.');
+    /* la version d'abord : un lien d'une autre version n'a pas les mêmes champs, et
+       « incomplet » n'aurait rien dit d'utile (revue Codex 18/12, G1) */
+    if ('v' in o && o.v !== VERSION) return refus('Ce lien vient d’une autre version de l’atelier.');
     var cles = Object.keys(o);
     for (var i = 0; i < cles.length; i++)
       if (CLES.indexOf(cles[i]) < 0) return refus('Ce lien contient une donnée inconnue.');

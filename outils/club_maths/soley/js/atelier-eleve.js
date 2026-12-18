@@ -93,6 +93,16 @@ function alerte(lignes, classe){
   $('elalerte').innerHTML = tab.map(function(l){
     return '<span class="ligne ' + (classe || 'info') + '">' + l + '</span>';
   }).join('');
+  /* un message touché depuis le BAS de la page s'affichait 800 px plus haut, hors
+     de l'écran : le bouton semblait ne rien faire (revue Codex 18/12, G5) */
+  if (tab.length) montrer($('elalerte'));
+}
+function montrer(el){
+  if (!el || !el.getBoundingClientRect) return;
+  const r = el.getBoundingClientRect(), h = window.innerHeight || document.documentElement.clientHeight;
+  if (r.top < 0 || r.bottom > h){
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) { el.scrollIntoView(); }
+  }
 }
 
 /* Le vrai moteur sur le niveau n, plateau garni de `placements` — `cur` et
@@ -127,8 +137,40 @@ const nomObjet = function(t){ return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : 
 function change(){
   D.sol = [];
   mesure = null; mesureCle = null;
+  oublierLien();
+  alerte([]);   /* une alerte d'avant (« la boîte est vide »…) ne vaut plus (revue Codex, D4) */
   enregistrer();
   dessinerTout();
+}
+/* Le lien affiché doit TOUJOURS être celui du niveau affiché : toute retouche
+   (plateau, boîte, solution, avis, prénom, titre) l'efface avec son QR code ; il
+   faut le recréer (revue Codex 18/12, B2 : l'ancien avis, l'ancien plateau
+   partaient encore). */
+let genLien = 0;   /* change à chaque lien affiché ou effacé : une réponse de copie
+                       arrivée après coup ne ressuscite jamais un ancien partage (A5) */
+function oublierLien(){
+  genLien++;
+  $('ellien').hidden = true;
+  $('elurl').value = '';
+  $('elqr').innerHTML = '';
+  $('elqrbtn').hidden = false;
+  direLien([]);
+}
+/* Les messages du lien vivent DANS le bloc du lien, juste au-dessus du champ :
+   écrits en haut de page, ils étaient remontés hors de l'écran par le défilement
+   qui amène le lien (contre-avis Codex 18/12, A3/A6). */
+function direLien(lignes, classe){
+  const z = $('elliendit');
+  z.innerHTML = lignes.map(function(l){ return '<span class="ligne ' + (classe || 'info') + '">' + l + '</span>'; }).join('');
+  z.hidden = !lignes.length;
+}
+function afficherLien(url){
+  genLien++;
+  $('ellien').hidden = false;
+  $('elurl').value = url;
+  $('elqr').innerHTML = '';
+  $('elqrbtn').hidden = false;
+  direLien([]);
 }
 
 function sensSoleil(x, y){
@@ -231,7 +273,7 @@ function dessinerPlateau(){
   D.suns.forEach(function(su){ s += sunSVG(su); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
-      D.targets.length > 1 ? 'ABCDEF'[i] : '', i, D.w);
+      D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
   });
   if (!D.suns.length || !D.targets.length){
     const fs = Math.min(44, W / 15);
@@ -256,7 +298,7 @@ function dessinerPlateau(){
     e.innerHTML = '<span class="bad">Les maisons sont déjà servies sans aucune pièce : barre le chemin du rayon.</span>';
     return;
   }
-  const noms = 'ABCDEF';
+  const noms = LETTRES_CASES;
   e.innerHTML = '<span class="doux">Sans pièce : ' + sim.stats.map(function(x){
     const nm = D.targets.length > 1 ? 'maison ' + noms[x.i] : 'la maison';
     if (x.st === 'none') return nm + ' dans le noir';
@@ -360,7 +402,8 @@ function ecrireMemoire(m){
   try {
     localStorage.setItem(CLE, JSON.stringify({ v: 1, brouillon: m.brouillon,
       niveaux: m.niveaux.slice(0, MAX_MES_NIVEAUX).map(function(e){ return { code: e.code }; }) }));
-  } catch (e) { /* mémoire pleine ou refusée : l'atelier continue sans */ }
+    return true;
+  } catch (e) { /* mémoire pleine ou refusée : l'atelier continue sans */ return false; }
 }
 function enregistrer(){
   const m = lireMemoire();
@@ -388,7 +431,32 @@ function onglet(nom){
     $('eltab' + n).setAttribute('aria-pressed', String(n === nom));
   });
 }
+/* Une victoire constatée par le moteur est gardée tout de suite, même si l'élève
+   quitte « Gagner » avant la fenêtre « Lévé ! » (revue Codex 18/12, B1 : toucher
+   « Partager » pendant l'animation faisait oublier la victoire). */
+function garderVictoire(){
+  if (mode !== 'atelier' || !document.body.classList.contains('el-jouer') || cur !== SLOT) return;
+  const pl = placements();
+  if (!pl.length) return;
+  const sim = simuler(D, pl);
+  if (!sim || !sim.win) return;
+  if (JSON.stringify(D.sol) === JSON.stringify(pl)) return;
+  D.sol = pl;
+  mesure = null; mesureCle = null;
+  oublierLien();
+  enregistrer();
+}
+/* La victoire est gardée AU MOMENT où le moteur la constate (début de la
+   célébration), pas seulement quand on quitte « Gagner » : recharger la page ou
+   retoucher « Gagner » pendant l'animation la faisait encore perdre (contre-avis
+   Codex 18/12, A2). startCelebration est une fonction globale d'engine.js. */
+const celebrerMoteur = startCelebration;
+startCelebration = function(){
+  garderVictoire();
+  return celebrerMoteur.apply(this, arguments);
+};
 function allerConstruire(){
+  garderVictoire();
   clearCeleb();
   $('winov').classList.remove('show');
   document.body.classList.remove('el-jouer');
@@ -420,6 +488,7 @@ new MutationObserver(function(){
   if (!document.body.classList.contains('el-jouer')) return;
   D.sol = placements();
   mesure = null; mesureCle = null;
+  oublierLien();
   enregistrer();
   dessinerEtapes();
   $('elwintexte').textContent = 'Ton niveau est possible : tu l’as gagné avec ' + D.sol.length +
@@ -447,6 +516,7 @@ $('elwinbtns').addEventListener('click', function(ev){
 
 /* ===================== Vérifier, signer, partager ===================== */
 function allerPartager(){
+  garderVictoire();
   clearCeleb();
   $('winov').classList.remove('show');
   document.body.classList.remove('el-jouer');
@@ -500,7 +570,7 @@ function dessinerPartager(){
   const z = $('elverif');
   if (!D.sol.length){
     z.innerHTML = '<p class="elaide">Pour partager ton niveau, tu dois d’abord le <b>gagner toi-même</b> ' +
-      '(onglet « Jouer ») : c’est la preuve qu’il est possible.</p>' +
+      '(étape « 2 · Gagner ») : c’est la preuve qu’il est possible.</p>' +
       '<button type="button" class="elbtn primaire" id="elverifjouer">Jouer mon niveau</button>';
     $('elsigne').hidden = true;
     dessinerMesNiveaux();
@@ -549,24 +619,55 @@ function creerLien(){
     code = PN.encoder(D, { titre: meta.titre, auteur: meta.auteur,
       difficulte: mesure.difficulte.cran, estimation: meta.estimation });
   } catch (e) { alerte([echapper(e.message)], 'elerr'); return; }
-  const url = adresse(code);
-  $('ellien').hidden = false;
-  $('elurl').value = url;
-  $('elqr').innerHTML = '';
-  $('elqrbtn').hidden = false;
+  afficherLien(adresse(code));
   const m = lireMemoire();
+  const nouveau = !m.niveaux.some(function(e){ return e.code === code; });
+  /* la liste est pleine : le plus ancien part, et on le DIT (revue Codex, G10) */
+  const parti = nouveau && m.niveaux.length >= MAX_MES_NIVEAUX ? m.niveaux[m.niveaux.length - 1] : null;
   m.niveaux = [{ code: code }].concat(m.niveaux.filter(function(e){ return e.code !== code; }));
   m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
-  ecrireMemoire(m);
+  const garde = ecrireMemoire(m);
   dessinerMesNiveaux();
-  alerte(['Ton lien est prêt : copie-le et envoie-le à tes camarades.'], 'ok');
+  const msg = ['Ton lien est prêt : copie-le et envoie-le à tes camarades.'];
+  /* le retrait n'est annoncé que s'il a vraiment eu lieu (A4) */
+  if (garde && parti) msg.push('Ta liste avait déjà ' + MAX_MES_NIVEAUX + ' niveaux : « ' + echapper(parti.titre) +
+    ' », le plus ancien, est retiré de cet appareil. Son lien marche toujours.');
+  if (!garde) msg.push('Cet appareil n’a pas pu garder ce niveau dans « Mes niveaux » (ta liste n’a pas changé) : copie bien ton lien.');
+  alerte([]);
+  direLien(msg, garde ? 'ok' : 'elerr');
+  /* le lien, ses messages et le bouton Copier : un seul défilement (G6, A3) */
+  montrer($('ellien'));
 }
 
 function copier(texte, bouton){
-  const fini = function(){ const t = bouton.textContent; bouton.textContent = 'Copié !'; setTimeout(function(){ bouton.textContent = t; }, 1600); };
+  const g = genLien;
+  const aJour = function(){ return g === genLien && $('elurl').value === texte && !!texte; };
+  /* le libellé d'origine est lu UNE fois : deux copies rapprochées laissaient
+     le bouton sur « Copié ! » */
+  if (!bouton.dataset.libelle) bouton.dataset.libelle = bouton.textContent;
+  const fini = function(){
+    bouton.textContent = 'Copié !';
+    clearTimeout(bouton._minuteur);
+    bouton._minuteur = setTimeout(function(){ bouton.textContent = bouton.dataset.libelle; }, 1600);
+  };
+  /* copie refusée : le lien reste visible et sélectionné, avec le geste à faire
+     écrit juste au-dessus (revue Codex 18/12, G11 ; contre-avis A6). Une réponse
+     qui arrive après une retouche ne concerne plus le lien affiché : ignorée (A5). */
+  const rate = function(){
+    if (!aJour()) return;
+    $('ellien').hidden = false;
+    direLien(['Copie automatique impossible : maintiens le doigt sur le lien, puis choisis « Copier ».'], 'info');
+    montrer($('ellien'));
+    try { $('elurl').focus({ preventScroll: true }); $('elurl').select(); } catch (e) {}
+  };
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(texte).then(fini, function(){ $('elurl').select(); });
-  } else { $('elurl').select(); try { document.execCommand('copy'); fini(); } catch (e) {} }
+    navigator.clipboard.writeText(texte).then(function(){ if (aJour()) fini(); }, rate);
+  } else {
+    $('elurl').select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) fini(); else rate();
+  }
 }
 
 function dessinerMesNiveaux(){
@@ -574,27 +675,49 @@ function dessinerMesNiveaux(){
   $('elmes').innerHTML = l.length ? l.map(function(e, i){
     return '<li><span class="nom">' + echapper(e.titre) + '<small>de ' + echapper(e.auteur) + ' · ' +
       PN.DIFFICULTES[e.difficulte] + '</small></span>' +
-      '<button type="button" class="elbtn mini" data-mjouer="' + i + '">Jouer</button>' +
-      '<button type="button" class="elbtn mini" data-mmodifier="' + i + '">Modifier</button>' +
-      '<button type="button" class="elbtn mini" data-mcopier="' + i + '">Lien</button>' +
-      '<button type="button" class="elbtn mini danger" data-mretirer="' + i + '" aria-label="Retirer de mes niveaux">✕</button></li>';
+      '<button type="button" class="elbtn mini" data-mjouer="' + e.code + '">Jouer</button>' +
+      '<button type="button" class="elbtn mini" data-mmodifier="' + e.code + '">Modifier</button>' +
+      '<button type="button" class="elbtn mini" data-mcopier="' + e.code + '">Lien</button>' +
+      '<button type="button" class="elbtn mini danger" data-mretirer="' + e.code + '" aria-label="Retirer « ' + echapper(e.titre) + ' » de mes niveaux">✕</button></li>';
   }).join('') : '<li class="elaide">Aucun niveau partagé pour l’instant.</li>';
+  $('elmescompte').textContent = l.length + '/' + MAX_MES_NIVEAUX;
 }
 
 /* ===================== Le niveau d'un camarade (#n=…) ===================== */
 function ouvrirPartage(code){
-  const r = PN.decoder(code);
+  const r = code === null ? { ok: false, raison: LIEN_ABIME } : PN.decoder(code);
   let pb = r.ok ? PN.digne(r.niveau, simuler) : [r.raison];
-  if (r.ok && pb.length) pb = ['Ce niveau ne peut pas se jouer : ' + pb[0]];
+  /* PN.digne parle à l'AUTEUR (« rejoue ton niveau ») ; ici c'est un camarade
+     qui reçoit le lien : on lui dit les faits, le conseil vient dessous (C3) */
+  if (r.ok && pb.length) pb = ['Ce niveau ne peut pas se jouer : ' + (
+    /solution enregistrée/.test(pb[0]) ? 'la solution enregistrée par son auteur ne permet pas de le gagner.'
+    : /sans poser aucune pièce/.test(pb[0]) ? 'il est déjà gagné sans poser aucune pièce.'
+    : /Aucune maison/.test(pb[0]) ? 'aucune maison ne demande de fraction.'
+    : pb[0])];
   mode = 'partage';
   document.body.classList.add('el-partage');
   document.body.classList.remove('el-jouer');
+  /* le bandeau ne garde jamais l'auteur du lien PRÉCÉDENT (revue Codex, G2) */
+  $('elqui').textContent = ''; $('elcranpartage').textContent = ''; $('elcranpartage').className = 'elcran'; $('elavis').textContent = '';
+  $('elbandeau').style.display = pb.length ? 'none' : '';
+  $('elpartagemien').hidden = !OUVERT;
   if (pb.length){
     partage = null;
     $('elerreurtexte').textContent = pb[0];
+    /* un conseil qui dépend de l'erreur : le destinataire ne peut pas réparer le
+       niveau d'un camarade, seulement demander un nouveau lien */
+    $('elerreurconseil').textContent = !r.ok && /abîmé|coupé|ne contient pas/.test(r.raison)
+      ? 'Demande à ton camarade de te renvoyer le lien en entier.'
+      : !r.ok && /autre version/.test(r.raison)
+        ? 'Demande à ton camarade de recréer son lien dans l’atelier d’aujourd’hui.'
+        : 'Demande à ton camarade de vérifier son niveau, puis de le partager à nouveau.';
+    $('elerreurmien').hidden = !OUVERT;
     show('elerreur');
     return;
   }
+  /* chaque niveau reçu a son propre nom interne : deux niveaux du même décor ne
+     partagent plus leurs victoires ni leur défi de maîtrise (revue Codex, G4) */
+  r.niveau.name = '§ niveau d’élève ' + empreinte(code);
   partage = r;
   $('elqui').textContent = 'Niveau de ' + r.auteur;
   $('elcranpartage').textContent = PN.DIFFICULTES[r.difficulte];
@@ -605,6 +728,12 @@ function ouvrirPartage(code){
   $('pname').innerHTML = '';
   $('pname').append(r.titre);
   $('introline').textContent = 'Un niveau inventé par ' + r.auteur + '. Sers chaque maison avec la bonne part !';
+}
+const LIEN_ABIME = 'Ce lien est abîmé : il a peut-être été coupé ou modifié en le copiant.';
+function empreinte(t){
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
 }
 function finPartage(){
   $('elwintexte').textContent = 'Tu as résolu le niveau de ' + partage.auteur + ' !';
@@ -683,7 +812,7 @@ $('eljouer').addEventListener('click', allerJouer);
 $('elverif').addEventListener('click', function(ev){ if (ev.target.id === 'elverifjouer') allerJouer(); });
 $('elestim').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-estim]');
-  if (bt){ meta.estimation = +bt.dataset.estim; dessinerPartager(); }
+  if (bt){ meta.estimation = +bt.dataset.estim; oublierLien(); dessinerPartager(); }
 });
 /* Le prénom et le titre sont filtrés PENDANT la frappe (on garde l'espace de
    fin, sinon on ne pourrait pas taper le mot suivant), et pour de bon à la fin. */
@@ -693,7 +822,7 @@ function saisie(champ, max, cle){
     const propre = el.value.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, ' ').slice(0, max);
     if (propre !== el.value) el.value = propre;
     meta[cle] = max === B.pseudo ? PN.filtrerPseudo(propre) : PN.filtrerTitre(propre);
-    $('ellien').hidden = true;
+    oublierLien();
     dessinerPartagerSansChamps();
   });
   el.addEventListener('blur', function(){ el.value = meta[cle]; enregistrer(); });
@@ -707,7 +836,11 @@ saisie('elpseudo', B.pseudo, 'auteur');
 saisie('eltitre', B.titre, 'titre');
 $('elcreer').addEventListener('click', creerLien);
 $('elcopier').addEventListener('click', function(){ copier($('elurl').value, $('elcopier')); });
-$('elessayer').addEventListener('click', function(){ location.hash = 'n=' + PN.lireFragment(new URL($('elurl').value).hash); });
+$('elessayer').addEventListener('click', function(){
+  let code = null;
+  try { code = PN.lireFragment(new URL($('elurl').value).hash); } catch (e) { code = null; }
+  if (code) location.hash = 'n=' + code;
+});
 $('elqrbtn').addEventListener('click', function(){
   try { $('elqr').innerHTML = QR_SOLEY.svg($('elurl').value); $('elqrbtn').hidden = true; }
   catch (e) { $('elqr').textContent = 'Lien trop long pour un QR code.'; }
@@ -715,27 +848,39 @@ $('elqrbtn').addEventListener('click', function(){
 $('elmes').addEventListener('click', function(ev){
   const bt = ev.target.closest('button');
   if (!bt) return;
+  /* chaque ligne porte le CODE de son niveau, pas sa place dans la liste : un
+     autre onglet a pu retirer un niveau entre-temps (revue Codex, G12) */
   const l = niveauxGardes();
-  const pris = function(k){ return l[+bt.dataset[k]]; };
-  if (bt.dataset.mjouer !== undefined) location.hash = 'n=' + pris('mjouer').code;
+  const cleDe = ['mjouer', 'mmodifier', 'mcopier', 'mretirer'].find(function(k){ return bt.dataset[k] !== undefined; });
+  if (!cleDe) return;
+  const entree = l.find(function(e){ return e.code === bt.dataset[cleDe]; });
+  if (!entree){
+    dessinerMesNiveaux();
+    alerte(['Ce niveau a déjà été retiré de cet appareil (sans doute dans un autre onglet).'], 'info');
+    return;
+  }
+  if (bt.dataset.mjouer !== undefined) location.hash = 'n=' + entree.code;
   else if (bt.dataset.mcopier !== undefined){
-    $('ellien').hidden = false; $('elurl').value = adresse(pris('mcopier').code);
-    $('elqr').innerHTML = ''; $('elqrbtn').hidden = false;
+    afficherLien(adresse(entree.code));
+    montrer($('ellien'));
     copier($('elurl').value, bt);
   } else if (bt.dataset.mmodifier !== undefined){
-    const r = PN.decoder(pris('mmodifier').code);
+    const r = PN.decoder(entree.code);
     if (!r.ok) return;
     D = r.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
     Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation });
     mesure = null; mesureCle = null;
+    /* le lien et le QR affichés étaient ceux du niveau d'avant : « Essayer » ou
+       un camarade aurait reçu l'ancien niveau sous le nouveau titre (A1) */
+    oublierLien();
     enregistrer();
     allerConstruire();
   } else if (bt.dataset.mretirer !== undefined){
-    if (!confirm('Retirer « ' + pris('mretirer').titre + ' » de tes niveaux sur cet appareil ? Le lien déjà envoyé marchera toujours.')) return;
+    if (!confirm('Retirer « ' + entree.titre + ' » de tes niveaux sur cet appareil ? Le lien déjà envoyé marchera toujours.')) return;
     const m = lireMemoire();
-    m.niveaux.splice(+bt.dataset.mretirer, 1);
+    m.niveaux = m.niveaux.filter(function(e){ return e.code !== entree.code; });
     m.brouillon = PN.versObjet(D, { titre: meta.titre, auteur: meta.auteur, difficulte: 0, estimation: 0 });
-    ecrireMemoire(m);
+    if (!ecrireMemoire(m)) alerte(['Cet appareil n’a pas pu retirer ce niveau : réessaie plus tard.'], 'elerr');
     dessinerMesNiveaux();
   }
 });
@@ -750,8 +895,14 @@ function demarrer(){
   alerte([]);
   const code = PN.lireFragment(location.hash);
   if (code !== null) return ouvrirPartage(code);
+  /* une adresse qui VEUT être un niveau partagé (#n…, #niveau=…) mais n'est pas
+     lisible : on le dit, au lieu d'ouvrir l'atelier comme si de rien n'était
+     (revue Codex 18/12, G1) */
+  if (/^#(n|niveau)([=&:]|%3d|$)/i.test(location.hash) || /^#n[A-Za-z0-9_-]{8,}$/.test(location.hash))
+    return ouvrirPartage(null);
   mode = 'atelier'; partage = null;
   document.body.classList.remove('el-partage');
+  $('elbandeau').style.display = '';
   LV[SLOT] = D;
   if (!OUVERT){
     $('elfermetexte').textContent = 'Lagon : ' + ETAT_LAGON.reussis + ' niveau' + (ETAT_LAGON.reussis > 1 ? 'x' : '') +
