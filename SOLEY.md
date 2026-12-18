@@ -346,6 +346,27 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   (`multHTML`, engine.js) : 1/2 = 2/4 avec une flèche ×2 en haut et une en bas ; on ne
   dit plus « chaque demi » (on n'en voit qu'un de peint). Cours `moities` : « deux
   moitiés de rayon refont le rayon entier », `1/2 + 1/2 = 2/2 = 1` (R1).
+- **Lot 2a : les premiers cours des mondes 5 à 9 (18/12/2026).** Trois cours en champ
+  `cours` (ils expliquent, ils ne jalonnent pas : Gwenael, « on peut le sauter ») :
+  `loupe` (« La loupe », volcan : `1/3 × 2 = 2/3`, flèche ×2 **seulement en haut**,
+  `mult:{…,seulHaut:true}` dessine en bas un trait plat « ne change pas », en miroir
+  de `equivalence`), `decimales` (« Écritures décimales », marché : ×5 et ×25 fléchés,
+  prédire « Et 3/4 ? » → 0,75, gardé par Gwenael) et `cent-pour-cent` (« L'addition du
+  marché » : 2/3 + 1/3 = 3/3 = 1, puis 100 % = 100/100 = 1). Les dixièmes ont leur
+  couleur, **vert citron `#b6ef5a`** (`DCOLOR[10]`, choisi sur planche). `bandeLbl`
+  centre en hauteur les petites fractions (fs < 15) dans leur case de 44 px. Les
+  consignes 45, 46, 53, 54, 55, 56 ne donnent plus la réponse (spec-pedagogie-lot2
+  §B7, sans « Tu reconnais ce plateau ? », qui attend la question des doublons) ;
+  « 50 % » s'écrit avec l'espace fine insécable U+202F (un seul jeton pour `eqHTML`).
+- **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
+  par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
+  au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
+  dictée (« tout est direct », Gwenael). Règle de l'essai : le niveau qui APPREND une
+  notion reste simple ; les autres reçoivent un LEURRE qui oblige à penser fractions
+  (un ÷3 où il faut des demis ou des huitièmes, des tiers qui passent une passe mais ne
+  refont pas un entier). Le leurre ne va JAMAIS en fin de boîte (l'élève apprendrait à
+  ignorer la dernière pièce) : `sol` désigne les pièces par leur rang, il faut le
+  réindexer. Test « essai recherche » (soley-public). Plateau, solution et clés inchangés ; R ≤ 2 383 tenu (difficulte-r.json).
 - **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
   le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
   déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
@@ -957,6 +978,51 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   seul reste le bois (vert, en boules) de l'arrière-plage ; `mt-balance` supprimé.
   Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
   village des pitons est remplacée par deux petites cases.
+
+### Atelier des élèves fiabilisé (18/12/2026, revue Codex des ateliers)
+- La victoire est gardée dès que le moteur la constate : `startCelebration` (engine.js) est
+  enveloppée par l'atelier élève et appelle `garderVictoire` d'abord ; recharger la page ou
+  retoucher « Gagner » pendant l'animation ne la perd plus.
+- Le lien affiché est TOUJOURS celui du niveau affiché : toute retouche (plateau, boîte,
+  solution, avis, prénom, titre) et « Modifier » dans « Mes niveaux » l'effacent avec son
+  QR code et ses messages (`oublierLien`). Une réponse de copie arrivée après coup est
+  ignorée (`genLien`).
+- Les messages du lien (prêt, 31e niveau retiré, stockage refusé, copie impossible) vivent
+  DANS le bloc du lien (`#elliendit`), au-dessus du champ : un seul défilement. Le retrait
+  du plus ancien n'est annoncé que si l'écriture a réussi.
+- Une adresse qui veut être un partage (`#n…`, `#niveau=`) mais illisible montre l'écran
+  « Niveau partagé » avec un conseil adapté ; la version du lien est vérifiée en premier.
+  Le bandeau ne garde jamais l'auteur d'un lien précédent.
+- Chaque niveau reçu a un nom interne propre (empreinte du code) : deux niveaux du même
+  décor ne partagent plus victoires ni défi. Pas de « Défi de maîtrise » sans solution de
+  référence (`parNiveau` > 0), ni « au plus 0 pièce ».
+- Messages ramenés à l'écran (`montrer`), lien hors de la signature (visible même pour un
+  ancien niveau), copie refusée expliquée, compteur « n/30 » et 31e lien annoncé, lignes
+  de « Mes niveaux » repérées par leur code (deux onglets).
+- Lettres des cases : `LETTRES_CASES` (A–Z) ; le jeu et l'atelier élève restent à 6 maisons.
+
+### Atelier du professeur fiabilisé (18/12/2026, revue Codex des ateliers)
+- Un objet « en main » qui n'existe plus ailleurs (déplacement en cours, pièce à sceller)
+  n'est jamais lâché : changer d'outil, toucher la boîte, Jouer ou Exporter le reposent
+  d'abord (`reposerSiTenu`). Il revient à sa PLACE dans son tableau (`index`) : les lettres
+  des maisons ne changent pas après un déplacement, même annulé.
+- Export : `txtStr` = `JSON.stringify` (consigne sur plusieurs lignes, guillemets). Un bloc
+  périmé (refus d'export, niveau changé depuis) n'est plus copiable. La barre du haut ne
+  dit qu'une ligne (« n points à vérifier ») ; la liste est sous « Exporter le niveau ».
+- Fraction mal tapée (« 1/0 », « 0 », « a ») : le champ le dit sous lui-même, le niveau
+  garde l'ancienne valeur.
+- « Jouer » refusé si la boîte est vide (les pièces scellées ne comptent pas) ; import
+  refusé si le plateau sort des bornes 5-12 × 4-8 ou si un objet est hors du plateau.
+- Lien d'élève : le refus dit QUEL objet est en trop ou manque (soleils, maisons…).
+- Contre-avis Codex (même jour) : le brouillon s'enregistre TOUJOURS tel qu'il serait objet
+  reposé (`niveauComplet`) — sceller, régler puis déplacer vite, retoucher en tenant un
+  objet ne perdent plus rien au rechargement ; la grille ne change pas sous un objet tenu ;
+  prendre pour déplacer ne périme plus les solutions (seule la pose le fait) ; un bloc
+  exporté s'efface dès que le niveau change et « Copier » ne copie que l'export du niveau
+  actuel ; fermer une fiche sur une fraction invalide rend la valeur d'avant ; l'import
+  refuse coordonnées non entières et solutions hors plateau ; les réglages pédagogiques
+  d'un niveau du jeu (intro, cours, coursSiAbsent, coursFruits, defi) voyagent dans
+  `garde` (non lu par le moteur) et ressortent à l'export.
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par

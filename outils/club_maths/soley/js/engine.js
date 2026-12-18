@@ -133,6 +133,16 @@ function multHTML(m){
   const fl=(bas)=>`<svg class="cmultfl" viewBox="0 0 120 34" aria-hidden="true">`+
     `<path d="${bas?'M18 1Q60 27 102 1M102 1l-9 1M102 1l-2.5 8.5':'M18 29Q60 3 102 29M102 29l-9-1M102 29l-2.5-8.5'}"/>`+
     `<text x="60" y="${bas?32:11}">×${m.par}</text></svg>`;
+  /* `seulHaut` (cours « loupe », 18/12) : multiplier une part par un entier ne touche
+     QUE le nombre du haut. Même dessin que l'égalité ci-dessus, pour que l'élève voie
+     la différence : la flèche ×2 en haut, et en bas un trait plat « ne change pas ».
+     Les deux fractions ne sont pas égales : pas de « = » entre elles. */
+  if(m.seulHaut){
+    const plat=`<svg class="cmultfl" viewBox="0 0 120 34" aria-hidden="true">`+
+      `<path class="cmultplat" d="M24 9H96"/><text x="60" y="30">ne change pas</text></svg>`;
+    return `<div class="cmult cligne" role="img" aria-label="${m.de} × ${m.par} = ${m.vers} : on multiplie seulement le numérateur par ${m.par}, le dénominateur ne change pas">`+
+      `${fl(false)}<div class="heq cmulteq">${fracHTML(m.de)}${fracHTML(m.vers)}</div>${plat}</div>`;
+  }
   return `<div class="cmult cligne" role="img" aria-label="${m.de} = ${m.vers} : on multiplie le numérateur et le dénominateur par ${m.par}">`+
     `${fl(false)}<div class="heq cmulteq">${fracHTML(m.de)}<span class="op">=</span>${fracHTML(m.vers)}</div>${fl(true)}</div>`;
 }
@@ -184,6 +194,10 @@ function cEtiq(x,y,f,fs){
 function bandeLbl(cx,y,f,fs){
   if(f[1]===1)return `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="21" font-weight="900" fill="#101a33">1</text>`;
   const k=fs||15, b=Math.round(k*.55);
+  /* une petite fraction (fs < 15, dixièmes, douzièmes) se centre en HAUTEUR dans sa
+     case de 44 px (Gwenael, 18/12 : « centre-les mieux dans leur case ») ; à 15 px
+     le décalage vaut 0 : les cours existants ne bougent pas */
+  y+=Math.round(22.5-1.51*k);
   return `<text x="${cx}" y="${y+Math.round(k*1.27)}" text-anchor="middle" font-size="${k}" font-weight="900" fill="#101a33">${f[0]}</text>`+
     `<line x1="${cx-b}" y1="${y+Math.round(k*1.53)}" x2="${cx+b}" y2="${y+Math.round(k*1.53)}" stroke="#101a33" stroke-width="2"/>`+
     `<text x="${cx}" y="${y+Math.round(k*2.47)}" text-anchor="middle" font-size="${k}" font-weight="900" fill="#101a33">${f[1]}</text>`;
@@ -530,9 +544,9 @@ function construireCours(id){
     while(i<c.etapes.length)h+=etapeHTML(c.etapes[i++]);
   }else{
     const sc=somme?sceneSomme(c.scene,tE):sceneCours(c.scene,tE);
-    const alt=somme
+    const alt=c.scene.alt||(somme
       ?"Deux rayons entrent dans la lentille et un seul en sort ; dessous, les mêmes parts mises bout à bout sur la bande"
-      :"La cascade de rayons du jeu et, juste dessous, son zoom : le mur de bandes";
+      :"La cascade de rayons du jeu et, juste dessous, son zoom : le mur de bandes");
     /* v9.1 : la scène seule porte le lien entre les deux registres — pas de
        phrase-pont (décision de Gwenael sur rendu) */
     h+=svgHTML(sc,alt);
@@ -576,7 +590,10 @@ function brancherPredire(id){
     const p=document.createElement('p');
     p.className='creponse';
     p.innerHTML=texteMath(COURS[id].predire.reponse);
+    /* la réponse prend le focus du bouton qui disparaît : un lecteur d'écran la lit */
+    p.tabIndex=-1;
     bt.replaceWith(p);
+    p.focus({preventScroll:true});
   },{once:true});
 }
 function montrerCours(id,apresVictoire,avantDeJouer){
@@ -1108,7 +1125,8 @@ function startCelebration(sim){
       (e>=3?'Défi de maîtrise réussi !':
         /* il manque des fruits : c'est le 2e soleil qui attend, pas le défi (audit Codex D06) */
         e===1&&L.fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
-        `Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
+        /* sans solution de référence (brouillon d'atelier), pas de défi (G3) */
+        par>0?`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`:'');
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
     const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode

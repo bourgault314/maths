@@ -66,5 +66,5 @@ test("Je tente ne change pas (seul J'apprends gagne un cas)", () => {
 
 test("copie du prof, cache et VERSION du lot", () => {
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261218-3/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261218-4/);
 });

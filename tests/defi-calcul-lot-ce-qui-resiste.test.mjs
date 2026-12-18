@@ -188,3 +188,18 @@ test("VERSION : le manifeste est celui du lot", () => {
   const version = readFileSync(join(racine, "_serveur/public/VERSION"), "utf8");
   assert.match(version, /^lot defi-calcul-lot-[a-z0-9-]+$/m);
 });
+
+test("relecture Codex du 18/12 : une étoile perdue trois fois (« à voir en classe ») reste dans « Gagnée par », à l'écran comme dans le tableau", () => {
+  const o = outils([
+    eleve(1, "Gil", {etoiles: {[E1.cle]: {etat: "classe", perdues: 3}}}),
+    eleve(2, "Hugo", {etoiles: {[E1.cle]: {etat: "classe", arrets: 3}}}),
+    eleve(3, "Ivy", {etoiles: {[E1.cle]: {etat: "essai"}}, gestes: [["2026-12-16", E1, "gagneeTente"], ["2026-12-17", E1, "partie"]]}),
+    // (Relecture Codex de la PR 1540 : une perte sans date de gain ni geste,
+    // l'état relu est « vide » ; l'élève reste compté.)
+    eleve(4, "Lou", {etoiles: {[E1.cle]: {etat: "vide", perdues: 1}}})
+  ]);
+  const e1 = o.bilanEtoilesClasse().find(b => b.etoile.cle === E1.cle);
+  assert.deepEqual([ids(e1.essayee), ids(e1.gagnee), ids(e1.partie), e1.fois], ["Gil Hugo Ivy Lou", "Gil Ivy Lou", "Gil Ivy Lou", 5]);
+  // (Hugo n'a jamais gagné l'étoile : elle est « à voir en classe » après trois J'apprends arrêtés.)
+  assert.deepEqual([ids(e1.accroc), ids(e1.sans)], ["Hugo", "Gil Ivy Lou"]);
+});
