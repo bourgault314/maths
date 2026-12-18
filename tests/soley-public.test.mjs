@@ -705,6 +705,23 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     && plateau.maison.includes('font-size="27"') && plateau.maison.includes('<g class="caserose">') && plateau.maison.includes('class="plaque"')
     && !plateau.maison.includes('points="6,41 50,6 94,41"'),
     "la maison 1/4 est la case rose entière et s'écrit en fraction empilée (18/12)");
+  /* une case par monde (18/12/2026, demande de Gwenael) : chaque monde a sa case, la
+     forêt garde son kiosque, les pitons la maison rose ; partout la fraction s'écrit
+     sur la MÊME plaque claire, au même endroit, et une écriture large efface les ouvertures */
+  const cases = vm.runInContext(`(() => WORLDS.map(w => ({ id: w.id,
+    f: targetSVG({x:0, y:0, need:[3,4]}, null, '', '', w.id),
+    d: targetSVG({x:0, y:0, need:[1,4], disp:"0,25"}, null, '', '', w.id) })))()`, context);
+  const plaqueCentre = '<rect class="plaque" x="28.5" y="47.5" width="43" height="49"';
+  const plaqueLarge = '<rect class="plaque" x="12" y="50" width="76" height="42"';
+  for (const c of cases) {
+    if (c.id === 'foret') { assert.ok(!c.f.includes('class="plaque"'), 'la forêt garde son kiosque'); continue; }
+    if (c.id === 'pitons') assert.ok(c.f.includes('<g class="caserose">'), 'les pitons (Cilaos) gardent la maison rose');
+    else assert.ok(c.f.includes(`<g class="casemonde cm-${c.id}">`), `le monde ${c.id} a sa propre case`);
+    assert.ok(c.f.includes(plaqueCentre) && c.f.includes('y1="74.5"'), `${c.id} : la fraction est sur la plaque claire du centre`);
+    assert.ok(c.d.includes(plaqueLarge), `${c.id} : 0,25 a toute la largeur de la plaque`);
+  }
+  assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
+    'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
     "les écritures décimales et pourcentages restent telles quelles");
   assert.ok(plateau.douze.includes('x1="31"'), "barre élargie pour les douzièmes");

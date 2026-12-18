@@ -790,8 +790,8 @@ function caseMonde(monde,lit,bad,ouvre){
     /* case des Hauts (Plaine des Cafres) : bois peint bleu nuit et blanc, toit de tôle
        rouge à deux pans, cheminée de tôle — il fait frais là-haut */
     const T='#1d2a3a', M=cl('#2f4a6b','#40618a');
-    s=`<rect x="67" y="9" width="7" height="20" fill="#8c949b" stroke="#3a4148" stroke-width="1.6"/><rect x="65.5" y="7" width="10" height="3.5" rx="1" fill="#6f777e" stroke="#3a4148" stroke-width="1.2"/>`+
-      `<circle cx="76" cy="5" r="3" fill="#dfe3e6" opacity=".55"/><circle cx="80.5" cy="2" r="2.3" fill="#dfe3e6" opacity=".4"/>`+
+    s=`<rect x="22" y="10" width="7" height="22" fill="#8c949b" stroke="#3a4148" stroke-width="1.6"/><rect x="20.5" y="8" width="10" height="3.5" rx="1" fill="#6f777e" stroke="#3a4148" stroke-width="1.2"/>`+
+      `<circle cx="18" cy="5" r="3" fill="#dfe3e6" opacity=".55"/><circle cx="13.5" cy="2" r="2.3" fill="#dfe3e6" opacity=".4"/>`+
       `<polygon points="3,42 50,14 97,42" fill="${cl('#b8362f','#d24e46')}" stroke="#6b1d19" stroke-width="2.4" stroke-linejoin="round"/>`+
       `<path d="M27 28 L32 42 M50 14 L50 42 M73 28 L68 42" stroke="#6b1d19" stroke-opacity=".3" stroke-width="1.3"/>`+
       `<rect x="8" y="42" width="84" height="51" fill="${M}" stroke="${T}" stroke-width="2.4"/>`;
@@ -860,6 +860,9 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
   const badge=label?`<circle cx="84" cy="17" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="84" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
   const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
+  /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
+     garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres. */
+  const lib=txt.replace(/ /g,'\u202f'), ouvre=/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44;
   let habit;
   if(monde==='foret'){
     const bois=lit?'#a3703f':'#7a5230', toit=lit?'#8a5f39':'#6b4a2c';
@@ -870,8 +873,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
       `<rect x="82" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+mur+
       `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
       bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
-  }else if((habit=caseMonde(monde,lit,bad,/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(txt.replace(/ /g,'\u202f')))*largeurEm(txt.replace(/ /g,'\u202f'))<=44))){
-  }else{
+  }else if(!(habit=caseMonde(monde,lit,bad,ouvre))){
     /* CASE ROSE « VILLA SOLEDAD » (18/12/2026, choix de Gwenael). L'ancienne case au toit
        en pointe sur un mur étroit « faisait phallique » ; Gwenael a choisi de s'inspirer
        de la maison rose bien connue du centre de Cilaos (photo envoyée par lui) : façade
@@ -886,9 +888,6 @@ function targetSVG(t,stat,label='',index='',monde=''){
       return q;};
     let frise=`<rect x="6" y="38.5" width="88" height="8.5" fill="${R2}" stroke="${T}" stroke-width="1.4"/>`;
     for(let x=10;x<=90;x+=8)frise+=`<path d="M${x} 39.6 l3.2 3.2 l-3.2 3.2 l-3.2 -3.2 Z" fill="none" stroke="${T}" stroke-width="1.1"/><circle cx="${x}" cy="42.8" r="0.9" fill="${T}"/>`;
-    /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
-       garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres. */
-    const lib=txt.replace(/ /g,'\u202f'), ouvre=/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44;
     let planches='';for(let y=52;y<=90;y+=5)planches+=`<line x1="10" y1="${y}" x2="90" y2="${y}" stroke="${T}" stroke-opacity=".22" stroke-width="1"/>`;
     habit=`<g class="caserose">`+
       `<path d="M18 22 Q18 15 26 15 H74 Q82 15 82 22 Z" fill="${R}" stroke="${T}" stroke-width="2.2"/>`+
