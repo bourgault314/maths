@@ -1541,11 +1541,30 @@ function majAstuceRotation(){
   const ua=navigator.userAgent;
   const iphone=/iPhone|iPod/.test(ua);
   const telephone=Math.min(window.innerWidth,window.innerHeight)<500;
-  const utile=telephone&&LV[cur].cols>=10&&window.innerHeight>window.innerWidth;
-  rh.textContent=iphone
+  const paysage=window.innerWidth>window.innerHeight;
+  /* Une fois que l'élève a tourné son téléphone pendant une partie, ou fermé
+     l'astuce d'un toucher sur ✕, elle ne revient plus (Gwenael, 18/12/2026 : « ça
+     reste toujours affiché, il faudrait pouvoir le cacher »). */
+  if(telephone&&paysage)astuceVue();
+  const utile=telephone&&LV[cur].cols>=10&&!paysage&&!astuceDejaVue();
+  if(!rh.querySelector('button')){
+    rh.innerHTML='<span></span><button type="button" aria-label="Fermer l’astuce">✕</button>';
+    rh.querySelector('button').addEventListener('click',()=>{astuceVue();majAstuceRotation();tailleBoite();});
+  }
+  rh.querySelector('span').textContent=iphone
     ?'Tourne ton téléphone, puis masque la barre d’outils Safari pour agrandir le plateau.'
     :'Tourne ton téléphone pour agrandir le plateau.';
   rh.style.display=utile?'block':'none';
+}
+const CLE_ASTUCE='soley-astuce-rotation';
+let astuceMem=false;
+function astuceDejaVue(){
+  if(astuceMem)return true;
+  try{return localStorage.getItem(CLE_ASTUCE)==='vu';}catch(e){return false;}
+}
+function astuceVue(){
+  astuceMem=true;
+  try{localStorage.setItem(CLE_ASTUCE,'vu');}catch(e){}
 }
 /* Taille des pièces de la boîte : la plus grande qui laisse toute la boîte visible
    sans défilement (paysage : la colonne de droite ; portrait : l'écran sous le
@@ -1584,13 +1603,24 @@ function tailleBoite(){
   }
   /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
   let s=46;
-  for(let t=104;t>=46;t-=2){
+  /* juste milieu en portrait (Gwenael, 18/12/2026 : « c'est bien que les boutons soient
+     gros, on comprend ce qu'il y a dedans… mais il faut un juste milieu ») : 80 px au
+     plus, quatre pièces par rangée sur un iPhone, au lieu de trois pièces de 104 px. */
+  const tmax=land?104:80;
+  for(let t=tmax;t>=46;t-=2){
     /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
     const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
     const rows=Math.ceil(n/cols);
     if(!land&&rows>3)continue;   /* portrait : trois rangées au plus (contre-avis Codex, 18/12) */
     if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
   }
+  /* La boîte garde sa taille pendant toute la partie (revue Codex 18/12 : sur Mafate 5
+     les boutons passaient de 46 à 70 px au fil des poses, quand la ligne d'état
+     raccourcissait, et la 6e pièce sautait d'un bout à l'autre de la boîte). On
+     ne recalcule qu'en changeant de niveau ou de taille d'écran. */
+  const cle=cur+'|'+n+'|'+window.innerWidth+'x'+window.innerHeight+'|'+tb.clientWidth;
+  if(tb.dataset.cle===cle&&tb.dataset.chip){s=Math.min(s,+tb.dataset.chip);}
+  tb.dataset.cle=cle;tb.dataset.chip=s;
   tb.style.setProperty('--chip',s+'px');
 }
 

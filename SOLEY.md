@@ -948,6 +948,24 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   Même jour : **pas d'édifice religieux sur la carte** (demande de Gwenael) : l'église du
   village des pitons est remplacée par deux petites cases.
 
+### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
+- **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
+  la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.
+- **Astuce « Tourne ton téléphone »** : un ✕ la ferme ; elle ne revient plus dès que
+  l'élève a tourné son téléphone une fois (clé `soley-astuce-rotation`).
+- **Ligne d'état** : les cases sans rayon sont regroupées sur une ligne (« Cases A, B et C
+  (1/4) : pas encore de rayon. »), fond opaque `#1c2848` (contraste ≥ 7:1 ; l'ancien
+  fond translucide sur l'orangé descendait à 2,2:1).
+- **Boîte** : 80 px au plus en portrait (« juste milieu » demandé par Gwenael : pièces
+  lisibles, quatre ou cinq par rangée), et la taille ne change PLUS pendant une partie
+  (elle sautait de 46 à 70 px au fil des poses, quand la ligne d'état raccourcissait).
+- **Quadrillage** : trait fixe d'un pixel à l'écran (`vector-effect:non-scaling-stroke`),
+  reflets du lagon à 6 % : on voit où poser.
+- **Petits repères du plateau** : lettres A–F (rond r 17, 24), valeur des soleils en
+  fraction posée (comme les fruits), passes « ≤ » à 26, nombre de départ des rayons à 30.
+  La fraction des maisons est déjà au maximum de sa plaque.
+- Gardés : les pitons pointus (les pointes restent dans leur case), le bleu profond du lagon.
+
 ## 7. Architecture (découpage d'août 2026, statique, sans build, GitHub Pages)
 
 Décision validée : `outils/club_maths/soley.html` RESTE la page publique (URL, sitemap,

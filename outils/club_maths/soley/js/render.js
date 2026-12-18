@@ -214,7 +214,7 @@ function fondSVG(w,W,H,anim){
     let r='';
     for(let x=-280;x<W+280;x+=140)
       r+=`<path d="M${x} -320 ${Array.from({length:Math.ceil((H+640)/160)},()=> 'q22 40 0 80 t0 80').join(' ')}"/>`;
-    s+=`<g${animAttr(anim,'a-reflets',0,14)}><g fill="none" stroke="#9ff2ff" stroke-width="3" opacity=".13">${r}</g></g>`;
+    s+=`<g${animAttr(anim,'a-reflets',0,14)}><g fill="none" stroke="#9ff2ff" stroke-width="3" opacity=".06">${r}</g></g>`;
     if(anim)[[.82,.95],[.18,.9]].forEach(([a,b],k)=>{
       s+=`<circle${animAttr(true,'a-bulle',k,6)} cx="${a*W}" cy="${b*H}" r="${5-k}" fill="none" stroke="#bff6ff" stroke-width="2.4"/>`;});
   }else if(w==='canne'){
@@ -520,7 +520,7 @@ function gateSVG(g){
   return `<g transform="translate(${px},${py})">
     <rect x="14" y="0" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
     <rect x="14" y="${100-h}" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <text x="50" y="${Math.min(h-6,27)}" text-anchor="middle" font-size="20" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${fstr(g.max)}</text>
+    <text x="50" y="${Math.min(h-5,29)}" text-anchor="middle" font-size="26" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${fstr(g.max)}</text>
   </g>`;
 }
 /* FRUITS PÉI redessinés (lot « lisibilité », 17/12/2026, d'après la maquette
@@ -866,7 +866,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
   const txt=t.disp||fstr(t.need);
   const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
-  const badge=label?`<circle cx="84" cy="17" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="84" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
+  const badge=label?`<circle cx="82" cy="18" r="17" fill="#101a33" stroke="#ffc94d" stroke-width="3"/><text x="82" y="26.5" text-anchor="middle" font-size="24" font-weight="900" fill="#fff3c4">${label}</text>`:'';
   const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
      garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres.
@@ -944,8 +944,13 @@ function sunSVG(sun){
   for(let a=0;a<8;a++){const th=a*Math.PI/4;
     rays+=`<line x1="${Math.cos(th)*r1}" y1="${Math.sin(th)*r1}" x2="${Math.cos(th)*r2}" y2="${Math.sin(th)*r2}" stroke="#ffc94d" stroke-width="${big?8:(small?5:6)}" stroke-linecap="round"/>`;}
   const badge=(v[0]!==1||v[1]!==1)?
-    `<circle cx="${r*0.85}" cy="${-r*0.85}" r="15" fill="#fff3c4" stroke="#d99a2b" stroke-width="3"/>
-     <text x="${r*0.85}" y="${-r*0.85+6}" text-anchor="middle" font-size="${fstr(v).length>1?15:20}" font-weight="900" fill="#7a4a12">${fstr(v)}</text>`:'';
+    (v[1]===1
+      ?`<g transform="translate(${r*0.85+4},${-r*0.85-2})"><circle r="20" fill="#fff3c4" stroke="#d99a2b" stroke-width="3"/>
+     <text y="9.5" text-anchor="middle" font-size="27" font-weight="900" fill="#7a4a12">${v[0]}</text></g>`
+      :`<g transform="translate(${r*0.85+6},${-r*0.85-6})"><circle r="23" fill="#fff3c4" stroke="#d99a2b" stroke-width="3.4"/>`+
+     `<text y="-4" text-anchor="middle" font-size="19" font-weight="900" fill="#7a4a12">${v[0]}</text>`+
+     `<line x1="-10" y1="1.5" x2="10" y2="1.5" stroke="#7a4a12" stroke-width="2.8" stroke-linecap="round"/>`+
+     `<text y="18.5" text-anchor="middle" font-size="19" font-weight="900" fill="#7a4a12">${v[1]}</text></g>`):'';
   return `<g transform="translate(${px},${py})">${rays}<circle r="${r}" fill="url(#sungrad)"/>
     <circle cx="${-r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/><circle cx="${r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/>
     <path d="M ${-r*0.33} ${r*0.3} Q 0 ${r*0.6} ${r*0.33} ${r*0.3}" fill="none" stroke="#7a4a12" stroke-width="3.5" stroke-linecap="round"/>
@@ -1061,12 +1066,23 @@ function redraw(){
   if(sim.win){st.innerHTML=`<span class="ok">Toutes les cases sont bien servies !</span>`;}
   else{
     const names='ABCDEF';
-    st.innerHTML=sim.stats.filter(x=>x.st!=='ok').map(x=>{
+    /* Les cases encore sans rayon tiennent sur UNE ligne (revue Codex 18/12 : quatre
+       lignes « Case X n'a pas encore de rayon » mangeaient la place des pièces). */
+    const sans=sim.stats.filter(x=>x.st==='none');
+    let groupe='';
+    if(sans.length>1){
+      const val=x=>{const t=L.targets[x.i];return t.disp||fstr(t.need);};
+      const memes=sans.every(x=>val(x)===val(sans[0]));
+      const noms=sans.map(x=>names[x.i]+(memes?'':` (${val(x)})`));
+      const liste=noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1];
+      groupe=`<span class="bad">Cases ${liste}${memes?` (${val(sans[0])})`:''} : pas encore de rayon.</span>`;
+    }
+    st.innerHTML=(groupe?[groupe]:[]).concat(sim.stats.filter(x=>x.st!=='ok'&&!(groupe&&x.st==='none')).map(x=>{
       const t=L.targets[x.i],nm=L.targets.length>1?`Case ${names[x.i]} (${t.disp||fstr(t.need)})`:'La case';
       if(x.st==='none')return `<span class="bad">${nm} n'a pas encore de rayon.</span>`;
       if(x.st==='multi')return `<span class="bad">${nm} reçoit plusieurs rayons — un seul rayon par case !</span>`;
       return `<span class="bad">${nm} reçoit ${fstr(x.got)} au lieu de ${t.disp||fstr(t.need)}.</span>`;
-    }).join('<br>');
+    })).join('<br>');
   }
 
   renderToolbox();
