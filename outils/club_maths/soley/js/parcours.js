@@ -19,8 +19,9 @@
   //     chaque niveau a un identifiant court — deux lettres de monde et un
   //     numéro d'ARRIVÉE (« lg01 », « fo07 ») — attribué une fois pour
   //     toutes : jamais réutilisé, jamais renuméroté. Un niveau renommé garde
-  //     le sien (on change le nom dans la carte, pas l'identifiant) ; un
-  //     niveau retiré garde sa ligne, marquée retirée. Les points de cours ont
+  //     le sien (son ancien nom passe dans ANCIENS_NOMS) ; un niveau retiré
+  //     garde sa ligne, marquée retirée ; une clé « monde:nom » qui a servi
+  //     ne sert jamais à un autre identifiant (le script le refuse). Les points de cours ont
   //     le même traitement (« c01 » = demi…).
   //
   //  2. LA CARTE RÉDUITE : par identifiant, le monde, le nom, le nombre de
@@ -75,9 +76,10 @@
   //     `ordre` (un compteur : chaque OUVERTURE prend le plus grand connu plus
   //     un, comme l'« ordre » d'Anzan — jamais le jour ni l'heure ; à ordre
   //     égal, deux appareils hors ligne, le plus grand code). Les identifiants
-  //     inconnus de cette version sont gardés, 40 au plus (les plus petits) :
-  //     la fusion reste bornée sous les plafonds du serveur. Commutative,
-  //     associative et
+  //     inconnus de cette version (des niveaux ajoutés depuis) sont TOUS
+  //     gardés : une page plus ancienne ne doit rien effacer. La taille, elle,
+  //     est bornée par la carte (voir `depasse`, et le test du pire cas).
+  //     Commutative, associative et
   //     idempotente : les mêmes données donnent le même parcours sur tous les
   //     appareils, et une réouverture n'a rien à renvoyer.
   //
@@ -127,10 +129,11 @@
   // ------------------------------------------------------------ La carte réduite
   // Une ligne par niveau, dans l'ordre de LV (les retirés à la fin) :
   //   [identifiant, monde, nom, fruits, par, cours de découverte (ou ""), défi (0/1), retiré (0/1)]
-  // Pour RENOMMER un niveau : `node scripts/soley-carte-parcours.mjs --renommer
-  // lg01 "Nouveau nom" --ecrire` AVANT de changer levels.js : la carte prend le
-  // nouveau nom et l'ancien entre dans ANCIENS_NOMS (une vieille sauvegarde de
-  // l'appareil le retrouve). Sinon le script verrait un retiré et un neuf.
+  // Pour RENOMMER un niveau : le renommer d'abord dans levels.js, PUIS lancer
+  // `node scripts/soley-carte-parcours.mjs --renommer lg01 "Nouveau nom" --ecrire` :
+  // la carte prend le nouveau nom et l'ancien entre dans ANCIENS_NOMS (une
+  // vieille sauvegarde de l'appareil le retrouve). Sans --renommer, le script
+  // verrait un retiré et un neuf.
   const CARTE_NIVEAUX = Object.freeze([
     // <carte> — généré par scripts/soley-carte-parcours.mjs, ne pas retoucher à la main
     ["lg01", "lagon", "Premier rayon", 0, 1, "", 0, 0],
@@ -226,7 +229,6 @@
   const FRUITS_MAX = 20;
   const PIECES_MAX = 99;
   const ESSAIS_JOURS = 10;
-  const INCONNUS_MAX = 40;
   const EPOQUE_MAX = 1000000;
   // Un million d'ouvertures : des dizaines d'années de jeu quotidien. À la
   // borne, le compteur reste en place (le dernier niveau ne suit plus, rien ne
@@ -234,7 +236,21 @@
   const ORDRE_MAX = 1000000;
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
-  const PAR_CLE_JEU = new Map(CARTE_NIVEAUX.filter(l => !l[7]).map(l => [l[1] + ":" + l[2], l[0]]));
+  // Toutes les clés du jeu qui ont servi : celles des niveaux en service, des
+  // retirés (une vieille sauvegarde garde sa trace dans le parcours, sans place
+  // dans le jeu) et les anciens noms. Le script garantit qu'une clé n'a jamais
+  // servi qu'à un seul identifiant.
+  const PAR_CLE_JEU = new Map(CARTE_NIVEAUX.map(l => [l[1] + ":" + l[2], l[0]]));
+  // L'ordre du JEU : les mondes dans l'ordre, et dans chaque monde les niveaux
+  // ordinaires puis les défis (ui.js, carte des niveaux et niveauDuLien). Il
+  // donne la place affichée, le lien du professeur, et départage deux niveaux.
+  const ORDRE_DU_JEU = MONDES.reduce((liste, m) => {
+    const duMonde = CARTE_NIVEAUX.filter(l => l[1] === m.id && !l[7]);
+    return liste.concat(duMonde.filter(l => !l[6]), duMonde.filter(l => l[6]));
+  }, []);
+  const RANG_DU_JEU = new Map(ORDRE_DU_JEU.map((l, k) => [l[0], k]));
+  const PLACE = new Map();
+  MONDES.forEach(m => ORDRE_DU_JEU.filter(l => l[1] === m.id).forEach((l, k) => PLACE.set(l[0], k + 1)));
   const PAR_ANCIENNE_CLE = new Map(ANCIENS_NOMS.map(a => [a[1], a[0]]));
   const COURS_PAR_ID = new Map(COURS.map(c => [c[0], c[1]]));
   const COURS_PAR_NOM = new Map(COURS.map(c => [c[1], c[0]]));
@@ -371,14 +387,18 @@
   }
 
   // `nouveaux` n'est jamais lu : il se RECOMPTE sur les dates de première
-  // réussite, exact quel que soit le nombre d'appareils ou d'imports.
+  // réussite, exact quel que soit le nombre d'appareils ou d'imports. Chaque
+  // date de réussite est un jour joué : elle entre dans le journal même si la
+  // copie qui l'apporte avait perdu le sien.
   function poserJournal(p, lignes) {
-    const jours = Array.from(lignes.keys()).sort().slice(-JOURNAL_JOURS);
     const nouveaux = new Map();
     Object.keys(p.n).forEach(id => {
       const r = p.n[id].r;
-      if (r) nouveaux.set(r, (nouveaux.get(r) || 0) + 1);
+      if (!r) return;
+      nouveaux.set(r, (nouveaux.get(r) || 0) + 1);
+      if (!lignes.has(r)) lignes.set(r, 0);
     });
+    const jours = Array.from(lignes.keys()).sort().slice(-JOURNAL_JOURS);
     p.jours = jours;
     p.journal = {
       victoires: jours.map(j => lignes.get(j)),
@@ -388,19 +408,15 @@
 
   // Ce que le jeu, la tuile ou Ma classe relisent : TOUJOURS ceci, jamais la
   // donnée brute (le serveur, une vieille copie, un appareil bricolé).
-  // Les identifiants inconnus de cette version mais bien formés sont GARDÉS
-  // (une page plus ancienne ne doit pas effacer un niveau ajouté depuis), 40
-  // au plus : les plus petits, un choix qui ne dépend que de l'identifiant
-  // (la fusion reste associative).
+  // Les identifiants inconnus de cette version mais bien formés sont GARDÉS :
+  // une page plus ancienne ne doit pas effacer un niveau ajouté depuis.
   function normaliser(brut) {
     const p = creer();
     if (!estObjet(brut)) return p;
     p.epoque = entier(brut.epoque, 0, EPOQUE_MAX) || 0;
     if (estObjet(brut.n)) {
-      let inconnus = 0;
       Object.keys(brut.n).sort().forEach(id => {
         if (!MOTIF_NIVEAU.test(id)) return;
-        if (!PAR_ID.has(id) && ++inconnus > INCONNUS_MAX) return;
         const niveau = normaliserNiveau(brut.n[id]);
         if (niveau) p.n[id] = niveau;
       });
@@ -631,7 +647,13 @@
   // Comme etoiles(i) du jeu (engine.js) : 1 = réussi ; 2 = + tous les fruits ;
   // 3 = + au plus autant de pièces que la solution de référence.
   function soleils(parcours, id) {
-    const n = normaliser(parcours).n[id];
+    return soleilsDe(normaliser(parcours), id);
+  }
+
+  // La même chose sur un parcours DÉJÀ normalisé (les résumés : une seule
+  // normalisation par élève, pas une par niveau).
+  function soleilsDe(p, id) {
+    const n = p.n[id];
     const ligne = PAR_ID.get(id);
     if (!n || !n.r || !ligne) return 0;
     if (ligne[3] && (n.f || 0) < ligne[3]) return 1;
@@ -663,15 +685,14 @@
     const ligne = PAR_ID.get(id);
     if (!ligne || ligne[7]) return null;
     const monde = MONDES.find(m => m.id === ligne[1]);
-    const duMonde = CARTE_NIVEAUX.filter(l => l[1] === ligne[1] && !l[7]);
-    const place = duMonde.filter(l => !l[6]).concat(duMonde.filter(l => l[6])).indexOf(ligne) + 1;
+    const place = PLACE.get(id);
     return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place, defi: Boolean(ligne[6]), lien: ligne[1] + "-" + place};
   }
 
   // « Bloque sur » : parmi les niveaux actifs pas réussis joués au moins deux
   // jours, ou dont le Coup de pouce a été ouvert, celui du passage le plus
   // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
-  // compte moins). À jour égal, le plus loin dans le jeu.
+  // compte moins). À jour égal, le plus loin dans l'ordre du jeu.
   function bloqueSur(parcours, options) {
     const p = normaliser(parcours);
     let meilleur = null;
@@ -680,7 +701,8 @@
       if (!n || n.r) return;
       const jours = (n.j || []).length;
       if (jours < 2 && !n.i) return;
-      if (!meilleur || (n.d || "") >= (meilleur.d || "")) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
+      const plusLoin = meilleur && (n.d || "") === (meilleur.d || "") && RANG_DU_JEU.get(l[0]) > RANG_DU_JEU.get(meilleur.id);
+      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
     });
     return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
   }
@@ -695,14 +717,15 @@
       const n = p.n[l[0]];
       if (!n || !n.r) return;
       reussis++;
-      petitsSoleils += soleils(p, l[0]);
-      // À jour égal, le plus loin dans le jeu (l'ordre de la carte).
-      if (!dernierReussi || n.r >= dernierReussi.r) dernierReussi = {id: l[0], r: n.r};
+      petitsSoleils += soleilsDe(p, l[0]);
+      // À jour égal, le plus loin dans l'ordre du jeu (défis après les niveaux ordinaires).
+      const plusLoin = dernierReussi && n.r === dernierReussi.r && RANG_DU_JEU.get(l[0]) > RANG_DU_JEU.get(dernierReussi.id);
+      if (!dernierReussi || n.r > dernierReussi.r || plusLoin) dernierReussi = {id: l[0], r: n.r};
     });
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const n = p.n[l[0]] || {};
-        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleils(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
+        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
       }).sort((x, y) => x.place - y.place);
       return {id: m.id, nom: m.nom, niveaux, reussis: niveaux.filter(n => n.reussi).length};
     });
@@ -749,6 +772,12 @@
     return ["/^(?:" + CODES + ")" + NUMERO + "\\z/", "/^c" + NUMERO + "\\z/"];
   }
 
+  // Les plafonds du serveur pour une appli qui n'en déclare pas d'autres
+  // (lib/progression.php). La carte actuelle en est loin (le test du pire cas
+  // le mesure) ; le client du suivi (étape 2) vérifiera `depasse` avant tout
+  // envoi plutôt que de se faire refuser en bloc (413).
+  const PLAFONDS = Object.freeze({cles: 2000, octets: 40000});
+
   // Le compte du serveur (lib/progression.php, compter_cles) : une liste ne
   // compte pas, seules les clés des objets comptent.
   function mesurer(parcours) {
@@ -762,6 +791,14 @@
     return {cles: compter(p), octets: typeof TextEncoder === "function" ? new TextEncoder().encode(texte).length : texte.length};
   }
 
+  // null si le parcours tient sous les plafonds du serveur, sinon ce qui dépasse.
+  function depasse(parcours) {
+    const m = mesurer(parcours);
+    if (m.octets > PLAFONDS.octets) return "octets";
+    if (m.cles > PLAFONDS.cles) return "cles";
+    return null;
+  }
+
   return Object.freeze({
     VERSION,
     APPLI,
@@ -772,7 +809,7 @@
     CLES_SERVEUR,
     JOURNAL_JOURS,
     ESSAIS_JOURS,
-    INCONNUS_MAX,
+    PLAFONDS,
     creer,
     normaliser,
     fusionner,
@@ -796,6 +833,7 @@
     resumeTuile,
     pourServeur,
     motifsPhp,
-    mesurer
+    mesurer,
+    depasse
   });
 });

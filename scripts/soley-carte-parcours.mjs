@@ -44,16 +44,35 @@ export function ligneDe(l) {
 export function calculer(moteur, { LV, COURS }, options = {}) {
   const anciennes = moteur.CARTE_NIVEAUX.map((l) => l.slice());
   const anciensNoms = (moteur.ANCIENS_NOMS || []).map((a) => a.slice());
+  // Toutes les clés qui ont déjà servi, et à quel identifiant.
+  const servies = new Map();
+  const servir = (cle, id) => {
+    if (servies.has(cle) && servies.get(cle) !== id) {
+      throw new Error(`La clé « ${cle} » a servi à ${servies.get(cle)} et à ${id} : une vieille sauvegarde donnerait la réussite de l'un à l'autre`);
+    }
+    servies.set(cle, id);
+  };
+  anciennes.forEach((l) => servir(l[1] + ":" + l[2], l[0]));
+  anciensNoms.forEach((a) => servir(a[1], a[0]));
   if (options.renommer) {
     const [id, nom] = options.renommer;
     const ligne = anciennes.find((l) => l[0] === id && !l[7]);
     if (!ligne) throw new Error(`--renommer : ${id} n'est pas un niveau en service`);
+    const ancienne = ligne[1] + ":" + ligne[2];
+    const nouvelle = ligne[1] + ":" + nom;
     if (!nom || nom === ligne[2]) throw new Error(`--renommer : il faut un nouveau nom pour ${id}`);
-    anciensNoms.push([id, ligne[1] + ":" + ligne[2]]);
+    // Le renommage d'abord dans levels.js, et exactement celui-là : une faute de
+    // frappe ferait un niveau « retiré » et un niveau « neuf ».
+    const porteurs = LV.filter((l) => l.w + ":" + l.name === nouvelle).length;
+    if (porteurs !== 1) throw new Error(`--renommer : levels.js doit avoir exactement un niveau « ${nouvelle} » (il en a ${porteurs}) — renommer d'abord dans levels.js, et vérifier l'orthographe`);
+    if (LV.some((l) => l.w + ":" + l.name === ancienne)) throw new Error(`--renommer : levels.js a encore « ${ancienne} »`);
+    if (servies.has(nouvelle)) throw new Error(`--renommer : le nom « ${nouvelle} » a déjà servi (à ${servies.get(nouvelle)}) — en choisir un autre`);
+    anciensNoms.push([id, ancienne]);
     ligne[2] = nom;
+    servir(nouvelle, id);
   }
-  // Les noms qui ne resserviront jamais à un niveau neuf.
-  const pris = new Set(anciensNoms.map((a) => a[1]).concat(anciennes.filter((l) => l[7]).map((l) => l[1] + ":" + l[2])));
+  // Les noms qui ne resserviront jamais à un niveau neuf : tout ce qui a servi.
+  const pris = servies;
   const parCle = new Map(anciennes.filter((l) => !l[7]).map((l) => [l[1] + ":" + l[2], l]));
   const plusGrand = new Map();
   anciennes.forEach((l) => {
@@ -122,7 +141,17 @@ export function sourceRegeneree(source, { lignes, cours, anciens }) {
   return remplacer(remplacer(remplacer(source, "carte", blocCarte(lignes)), "cours", blocCours(cours)), "anciens", blocCours(anciens || []));
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
+// Lancé en ligne de commande (pas importé par le test) ? argv[1] peut ne pas
+// être un fichier (« - » d'un import par l'entrée standard) : alors, non.
+function lanceDirectement() {
+  try {
+    return Boolean(process.argv[1]) && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (lanceDirectement()) {
   const require = createRequire(import.meta.url);
   // fileURLToPath, pas .pathname : sous Windows, « /C:/Users/… » et les espaces encodés ne se résolvent pas.
   const chemin = fileURLToPath(new URL(CHEMIN_MOTEUR, racine));

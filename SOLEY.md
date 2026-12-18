@@ -979,8 +979,10 @@ refusé). Pour un RENOMMAGE : renommer dans `levels.js`, puis
 nom entre dans `ANCIENS_NOMS`, une vieille sauvegarde de l'appareil le retrouve. Sans
 `--renommer`, le script voit un retiré et un neuf, et l'élève perd sa réussite. Garde :
 `tests/soley-parcours.test.mjs` — la carte rougit si elle n'est pas à jour, et la liste
-`EN_SERVICE` (écrite à la main) rougit si un identifiant change de niveau. Relu par Codex
-(gpt-6.3-astra) le 18/12 : 14 remarques, corrigées. Plan complet des étapes : audit du
+`EN_SERVICE` (écrite à la main) rougit si un identifiant change de niveau. Relu deux fois
+par Codex (gpt-6.3-astra) le 18/12 : 14 puis 9 remarques, traitées (bilan dans la PR #1522).
+Le format tient jusqu'à 150 niveaux pleins sous les plafonds par défaut du serveur ; au-delà,
+déclarer des plafonds pour Solèy (le test du pire cas rougira avant). Plan complet des étapes : audit du
 17/12, partie B.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)

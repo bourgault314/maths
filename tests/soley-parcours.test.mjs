@@ -8,6 +8,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { calculer, chargerNiveaux, sourceRegeneree } from "../scripts/soley-carte-parcours.mjs";
 
 const require = createRequire(import.meta.url);
@@ -142,53 +143,82 @@ test("les points de cours ont tous un identifiant, et rien qu'un", () => {
   M.COURS.forEach((c) => assert.match(c[0], /^c[0-9]{2}$/));
 });
 
-test("renommer : l'ancienne clé de l'appareil retrouve le niveau, et un nom déjà servi est refusé", () => {
-  const lv = LV.map((l) => (lvId(l) === "lagon:Premier rayon" ? Object.assign({}, l, { name: "Le premier rayon" }) : l));
-  // Sans --renommer : un retiré et un neuf (le script le signale).
-  const brut = calculer(M, { LV: lv, WORLDS, COURS });
-  assert.deepEqual([brut.neufs, brut.retires], [["lg12 lagon:Le premier rayon"], ["lg01 lagon:Premier rayon"]]);
-  // Avec --renommer : lg01 garde son identifiant, l'ancien nom entre dans ANCIENS_NOMS.
-  const r = calculer(M, { LV: lv, WORLDS, COURS }, { renommer: ["lg01", "Le premier rayon"] });
-  assert.deepEqual([r.neufs, r.retires], [[], []]);
-  assert.deepEqual(r.anciens, [["lg01", "lagon:Premier rayon"]]);
-  // Le moteur régénéré relit une sauvegarde d'AVANT le renommage, et une d'après.
+// Les tests du SCRIPT jouent sur une petite carte inventée, pas sur la vraie : un
+// renommage ou un retrait légitime de la vraie carte ne doit pas les faire rougir
+// (relecture de Codex).
+const MONDE_VIDE = { CARTE_NIVEAUX: [], COURS: [], ANCIENS_NOMS: [], MONDES: M.MONDES };
+const niveau = (name, w = "lagon") => ({ w, name, fruits: [], sol: [[0, 1, 1]] });
+function moteurDe(resultat) {
   const ctx = vm.createContext({ module: { exports: {} } });
-  vm.runInContext(sourceRegeneree(lire(CHEMIN), r), ctx);
-  const M2 = ctx.module.exports;
-  assert.equal(M2.idDuNiveau("lagon:Premier rayon"), "lg01");
-  assert.equal(M2.idDuNiveau("lagon:Le premier rayon"), "lg01");
-  assert.deepEqual(JSON.parse(JSON.stringify(M2.depuisSauvegarde({ done: { "lagon:Premier rayon": true }, fruits: {}, pieces: { "lagon:Premier rayon": 1 } }, "2026-12-18").n)),
-    { lg01: { r: "2026-12-18", p: 1, o: "2026-12-18", d: "2026-12-18" } });
-  assert.deepEqual(JSON.parse(JSON.stringify(M2.versSauvegarde(M2.depuisSauvegarde({ done: { "lagon:Premier rayon": true } }, "2026-12-18")).done)), { "lagon:Le premier rayon": true });
-  // Un niveau neuf qui reprendrait l'ancien nom est refusé, comme le nom d'un niveau retiré.
-  const neuf = lv.concat([{ w: "lagon", name: "Premier rayon", fruits: [], sol: [[0, 1, 1]] }]);
-  assert.throws(() => calculer(M2, { LV: neuf, WORLDS, COURS }), /a déjà servi/);
-  const retire = calculer(M, { LV: LV.filter((l) => lvId(l) !== "lagon:Le tour du lagon"), WORLDS, COURS });
-  const ctx3 = vm.createContext({ module: { exports: {} } });
-  vm.runInContext(sourceRegeneree(lire(CHEMIN), retire), ctx3);
-  assert.throws(() => calculer(ctx3.module.exports, { LV, WORLDS, COURS }), /a déjà servi/);
-  assert.throws(() => calculer(M, { LV, WORLDS, COURS }, { renommer: ["lg99", "x"] }), /pas un niveau en service/);
+  vm.runInContext(sourceRegeneree(lire(CHEMIN), resultat), ctx);
+  return ctx.module.exports;
+}
+// Une étape de la vie de la carte : levels.js devient `lv`, le script tourne.
+function etape(moteur, lv, options) {
+  const r = calculer(moteur, { LV: lv, WORLDS, COURS: {} }, options);
+  return { r, moteur: moteurDe(r) };
+}
+const plat2 = (v) => JSON.parse(JSON.stringify(v));
+
+test("script : un niveau neuf prend le numéro SUIVANT, un retiré garde sa ligne et sa trace", () => {
+  let { r, moteur } = etape(MONDE_VIDE, [niveau("A"), niveau("B"), niveau("C")]);
+  assert.deepEqual(r.neufs, ["lg01 lagon:A", "lg02 lagon:B", "lg03 lagon:C"]);
+  ({ r, moteur } = etape(moteur, [niveau("A"), niveau("C"), niveau("D")]));
+  assert.deepEqual([r.neufs, r.retires], [["lg04 lagon:D"], ["lg02 lagon:B"]]);
+  assert.deepEqual(plat2(r.lignes.find((l) => l[0] === "lg02")), ["lg02", "lagon", "B", 0, 1, "", 0, 1]);
+  // Relancé, rien ne bouge ; le retiré ne reprend pas vie, son numéro ne resert pas.
+  const encore = calculer(moteur, { LV: [niveau("A"), niveau("C"), niveau("D"), niveau("E")], WORLDS, COURS: {} });
+  assert.deepEqual([encore.neufs, encore.retires], [["lg05 lagon:E"], []]);
+  // Une vieille sauvegarde du niveau retiré garde sa trace dans le parcours, sans place dans le jeu.
+  const p = moteur.depuisSauvegarde({ done: { "lagon:B": true, "lagon:A": true } }, "2026-12-18");
+  assert.deepEqual(Object.keys(p.n), ["lg01", "lg02"]);
+  assert.deepEqual(plat2(moteur.versSauvegarde(p).done), { "lagon:A": true });
+  // Un niveau neuf ne reprend JAMAIS le nom d'un retiré.
+  assert.throws(() => calculer(moteur, { LV: [niveau("A"), niveau("B"), niveau("C"), niveau("D")], WORLDS, COURS: {} }), /a déjà servi/);
 });
 
-test("le script se lance en ligne de commande et dit que la carte est à jour", () => {
-  const sortie = execFileSync(process.execPath, [new URL("../scripts/soley-carte-parcours.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { encoding: "utf8" });
-  assert.match(sortie, /La carte de parcours\.js est à jour/);
+test("script : renommer garde l'identifiant, l'ancienne sauvegarde retrouve le niveau", () => {
+  let { moteur } = etape(MONDE_VIDE, [niveau("Premier rayon"), niveau("B")]);
+  // Sans --renommer : un retiré et un neuf (le script le signale).
+  const brut = calculer(moteur, { LV: [niveau("Le premier rayon"), niveau("B")], WORLDS, COURS: {} });
+  assert.deepEqual([brut.neufs, brut.retires], [["lg03 lagon:Le premier rayon"], ["lg01 lagon:Premier rayon"]]);
+  const { r, moteur: m2 } = etape(moteur, [niveau("Le premier rayon"), niveau("B")], { renommer: ["lg01", "Le premier rayon"] });
+  assert.deepEqual([r.neufs, r.retires, plat2(r.anciens)], [[], [], [["lg01", "lagon:Premier rayon"]]]);
+  assert.equal(m2.idDuNiveau("lagon:Premier rayon"), "lg01");
+  assert.equal(m2.idDuNiveau("lagon:Le premier rayon"), "lg01");
+  const p = m2.depuisSauvegarde({ done: { "lagon:Premier rayon": true }, pieces: { "lagon:Premier rayon": 1 } }, "2026-12-18");
+  assert.deepEqual(plat2(p.n), { lg01: { r: "2026-12-18", p: 1, o: "2026-12-18", d: "2026-12-18" } });
+  assert.deepEqual(plat2(m2.versSauvegarde(p).done), { "lagon:Le premier rayon": true });
 });
 
-test("le script donne le numéro SUIVANT à un niveau neuf et garde la ligne d'un niveau retiré", () => {
-  const lv = LV.filter((l) => lvId(l) !== "lagon:Premier rayon").concat([{ w: "lagon", name: "Un niveau neuf", fruits: [[1, 1]], sol: [[0, 1, 1], [1, 2, 2]] }]);
-  const r = calculer(M, { LV: lv, WORLDS, COURS: Object.assign({ neuf: {} }, COURS) });
-  assert.deepEqual(r.neufs, ["lg12 lagon:Un niveau neuf", "c15 cours neuf"]);
-  assert.deepEqual(r.retires, ["lg01 lagon:Premier rayon"]);
-  assert.deepEqual(r.lignes.find((l) => l[0] === "lg01"), ["lg01", "lagon", "Premier rayon", 0, 1, "", 0, 1]);
-  assert.deepEqual(r.lignes.find((l) => l[0] === "lg12"), ["lg12", "lagon", "Un niveau neuf", 1, 2, "", 0, 0]);
-  // Relancé sur sa propre sortie, le retiré ne revient pas, et le neuf ne reprend pas lg01.
-  const ctx = { CARTE_NIVEAUX: r.lignes, COURS: r.cours, MONDES: M.MONDES };
-  const r2 = calculer(ctx, { LV: lv, WORLDS, COURS: Object.assign({ neuf: {} }, COURS) });
-  assert.deepEqual(r2.neufs, []);
-  assert.deepEqual(r2.retires, []);
+test("script : un renommage ne transfère jamais une réussite (A1 → A2, puis un autre niveau en A1 : refusé)", () => {
+  let { moteur } = etape(MONDE_VIDE, [niveau("X"), niveau("Y")]);
+  ({ moteur } = etape(moteur, [niveau("A1"), niveau("Y")], { renommer: ["lg01", "A1"] }));
+  ({ moteur } = etape(moteur, [niveau("A2"), niveau("Y")], { renommer: ["lg01", "A2"] }));
+  assert.throws(() => calculer(moteur, { LV: [niveau("A2"), niveau("A1")], WORLDS, COURS: {} }, { renommer: ["lg02", "A1"] }), /a déjà servi \(à lg01\)/);
+  // Revenir au nom qu'il portait, pour le MÊME niveau, reste permis ? Non : la clé
+  // retrouverait déjà lg01 par ANCIENS_NOMS ; le script refuse les doublons de toute sorte.
+  assert.throws(() => calculer(moteur, { LV: [niveau("A1"), niveau("Y")], WORLDS, COURS: {} }, { renommer: ["lg01", "A1"] }), /a déjà servi/);
+  assert.equal(moteur.idDuNiveau("lagon:A1"), "lg01");
+  assert.equal(moteur.idDuNiveau("lagon:X"), "lg01");
 });
 
+test("script : une faute de frappe dans --renommer est refusée avant d'écrire", () => {
+  const { moteur } = etape(MONDE_VIDE, [niveau("Premier rayon"), niveau("B")]);
+  const lv = [niveau("Premier nom"), niveau("B")];
+  assert.throws(() => calculer(moteur, { LV: lv, WORLDS, COURS: {} }, { renommer: ["lg01", "Premer nom"] }), /exactement un niveau « lagon:Premer nom »/);
+  // levels.js pas encore renommé : refusé aussi.
+  assert.throws(() => calculer(moteur, { LV: [niveau("Premier rayon"), niveau("B")], WORLDS, COURS: {} }, { renommer: ["lg01", "Premier nom"] }), /exactement un niveau/);
+  assert.throws(() => calculer(moteur, { LV: lv, WORLDS, COURS: {} }, { renommer: ["lg09", "Premier nom"] }), /pas un niveau en service/);
+});
+
+test("script : en ligne de commande il dit que la carte est à jour ; importé, il ne fait rien", () => {
+  const script = fileURLToPath(new URL("../scripts/soley-carte-parcours.mjs", import.meta.url));
+  assert.match(execFileSync(process.execPath, [script], { encoding: "utf8" }), /La carte de parcours\.js est à jour/);
+  // Importé depuis l'entrée standard (argv[1] vaut alors « - ») : aucune erreur, aucune sortie.
+  const sortie = execFileSync(process.execPath, ["--input-type=module", "-"], { input: `import ${JSON.stringify(pathToFileURL(script).href)};`, encoding: "utf8" });
+  assert.equal(sortie, "");
+});
 // ------------------------------------------------------------ Format et lecture stricte
 test("une donnée abîmée est nettoyée champ par champ, jamais devinée", () => {
   const p = M.normaliser({
@@ -273,18 +303,44 @@ test("le pire parcours tient sous les plafonds du serveur (2 000 clés, 40 000 o
   const mesure = M.mesurer(p);
   assert.ok(p.jours.length === M.JOURNAL_JOURS, "60 jours gardés, pas plus");
   assert.ok(mesure.cles < 2000 && mesure.octets < 40000, JSON.stringify(mesure));
-  // Le vrai pire cas (relecture de Codex) : TOUS les identifiants possibles remplis au
-  // maximum (dix jours d'essai, années à quatre chiffres), deux copies fusionnées. Le
-  // moteur ne garde que 40 inconnus : la fusion reste sous les plafonds par défaut.
-  const plein = (debut) => {
+  assert.equal(M.depasse(p), null);
+  // Le vrai pire cas (relecture de Codex) : chaque niveau rempli au maximum (dix jours
+  // d'essai, tous les champs), deux copies fusionnées. Mesuré ainsi, le format tient
+  // jusqu'à 150 niveaux — le double d'aujourd'hui. Ce test rougira quand la carte en
+  // approchera : il faudra alors des plafonds déclarés pour Solèy (lib/applis.php,
+  // « cles_max », « octets_max »), pas une coupe des données.
+  const plein = (nombre, debut) => {
     const q = { n: {}, c: {}, jours: p.jours, journal: p.journal, dernier: 903, ordre: 999999 };
-    M.MONDES.forEach((m) => { for (let k = debut; k <= 99; k += 2) q.n[m.code + String(k).padStart(2, "0")] = { r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true }; });
+    const ids = M.CARTE_NIVEAUX.map((l) => l[0]);
+    M.MONDES.forEach((m) => { for (let k = 1; k <= 99; k++) ids.push(m.code + String(k).padStart(2, "0")); });
+    Array.from(new Set(ids)).slice(0, nombre).forEach((id, k) => {
+      if (k % 2 === debut) q.n[id] = { r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true };
+    });
     M.COURS.forEach((c) => { q.c[c[0]] = "2026-11-09"; });
     return q;
   };
-  const max = M.mesurer(M.fusionner(plein(1), plein(2)));
-  assert.equal(Object.keys(M.fusionner(plein(1), plein(2)).n).length, M.CARTE_NIVEAUX.length + M.INCONNUS_MAX);
-  assert.ok(max.cles < 2000 && max.octets < 40000, JSON.stringify(max));
+  assert.ok(M.CARTE_NIVEAUX.length <= 150, "la carte approche du plafond mesuré : déclarer des plafonds pour Solèy");
+  const fusion = M.fusionner(plein(150, 0), plein(150, 1));
+  assert.equal(Object.keys(fusion.n).length, 150);
+  assert.equal(M.depasse(fusion), null, JSON.stringify(M.mesurer(fusion)));
+  // Et le jour où ça dépasse, le moteur le DIT (le client n'enverra pas), il ne coupe rien.
+  const trop = M.fusionner(plein(400, 0), plein(400, 1));
+  assert.equal(Object.keys(trop.n).length, 400);
+  assert.equal(M.depasse(trop), "octets");
+});
+
+test("une page plus ancienne garde TOUS les niveaux qu'elle ne connaît pas (relecture de Codex)", () => {
+  // Une version future ajoute 41 niveaux à la canne (cn10 à cn50) : la page d'aujourd'hui
+  // relit, l'élève ouvre un niveau, rien ne disparaît.
+  const futur = { n: {} };
+  for (let k = 10; k <= 50; k++) futur.n["cn" + k] = { r: "2026-12-17" };
+  const relu = M.noterOuverture(futur, "lg01", "2026-12-18");
+  for (let k = 10; k <= 50; k++) assert.ok(relu.n["cn" + k] && relu.n["cn" + k].r === "2026-12-17", "cn" + k);
+  assert.deepEqual(relu.journal.nouveaux, [41, 0]);
+  // Des entrées vides n'évincent pas une vraie réussite.
+  const vides = { n: { vo99: { r: "2026-12-17" } } };
+  for (let k = 10; k <= 49; k++) vides.n["cn" + k] = {};
+  assert.deepEqual(Object.keys(M.normaliser(vides).n), ["vo99"]);
 });
 
 // ------------------------------------------------------------ Fusion
@@ -352,6 +408,11 @@ test("le journal garde les 60 derniers jours, après la fusion", () => {
 });
 
 test("les premières réussites du journal sont exactes après fusion (cas de la relecture de Codex)", () => {
+  // Une copie dont le journal manque : sa réussite du 17 entre quand même au journal.
+  const sansJournal = { n: { lg04: { r: "2026-12-17" } } };
+  const avecJournal = M.noterVictoire(M.creer(), "lg04", { fruits: 0, pieces: 6 }, "2026-12-18");
+  const f = M.fusionner(sansJournal, avecJournal);
+  assert.deepEqual([f.n.lg04.r, f.jours, f.journal.nouveaux], ["2026-12-17", ["2026-12-17", "2026-12-18"], [1, 0]]);
   const tel = M.noterVictoire(M.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-18");
   const tab = M.noterVictoire(M.creer(), "lg02", { fruits: 0, pieces: 3 }, "2026-12-18");
   assert.deepEqual(M.fusionner(tel, tab).journal.nouveaux, [2]);
@@ -467,6 +528,16 @@ test("« Bloque sur » : le niveau non réussi le plus récent, joué deux jours
   assert.deepEqual([b.id, b.nom, b.nomMonde, b.place, b.coupDePouce], ["pi03", M.CARTE_NIVEAUX.find((l) => l[0] === "pi03")[2], "Les pitons", 3, true]);
   p = M.noterVictoire(p, "pi03", { fruits: 0, pieces: 5 }, "2026-12-18");
   assert.equal(M.bloqueSur(p).id, "lg04");
+  // À jour égal, le plus loin dans l'ordre DU JEU (les défis après les niveaux
+  // ordinaires) : « Les douzièmes » (fo07, défi, place 10) passe après « Le tamis »
+  // (fo10, place 8) — relecture de Codex.
+  let q = M.noterCoupDePouce(M.noterOuverture(M.creer(), "fo10", "2026-12-18"), "fo10", "2026-12-18");
+  q = M.noterCoupDePouce(M.noterOuverture(q, "fo07", "2026-12-18"), "fo07", "2026-12-18");
+  assert.deepEqual([M.nomDuNiveau("fo10").place, M.nomDuNiveau("fo07").place], [8, 10]);
+  assert.equal(M.bloqueSur(q).id, "fo07");
+  q = M.noterVictoire(q, "fo07", { fruits: 0, pieces: 9 }, "2026-12-18");
+  q = M.noterVictoire(q, "fo10", { fruits: 0, pieces: 9 }, "2026-12-18");
+  assert.equal(M.resumeProf(q).dernierReussi.id, "fo07");
 });
 
 test("résumés : rien tant qu'aucune réussite, puis « N niveaux réussis sur M » comptés sur les mondes ouverts", () => {
