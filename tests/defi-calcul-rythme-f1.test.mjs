@@ -54,7 +54,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261217-11/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261217-16/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {
@@ -123,7 +123,7 @@ test("serveur : une page d'avant le lot 1 (version 6) ne réécrit pas la progre
   // Lot K1b « les bases en trois classes » : 13 (six étages, neuf étoiles de plus).
   // Lot P1 « tout ouvert » : 14 (la sorte d'un calcul raté rangée dans `x`).
   // Lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
-  assert.match(moteur, /const VERSION = 30;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(moteur, /const VERSION = 31;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
   assert.match(bloc, /'version_min' => 29,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 6, "Défi calcul, Défi tables, Coffres, Anzan (les marches du Flash, 28/11/2026), SPLAT!, Défi conversions (lot 5, 06/12/2026)");

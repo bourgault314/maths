@@ -56,13 +56,13 @@ const casDe = (cle, c) => CORE.axesTentative(cle, c).filter(a => a.startsWith("c
 // ------------------------------------------------------------- les places
 
 test("les places : D14-2, F15-2 et L2-6 construites dans des places réservées ; la table de la progression ne change pas (version 19)", () => {
-  [["D14", 2, 1, 3], ["F15", 3, 0, 3], ["L2", 10, 0, 10]] /* (lot 3e-B : F15-3, L2-7 à L2-10 construites) */ /* (lot CP « Jusqu’à 20 » : F15-3, L2-9, L2-10 réservées pour la 3e) */.forEach(([id, n, r, total]) => {
+  [["D14", 3, 0, 3] /* (lot « Décimaux : un peu de tout » : D14-3 construite dans la place réservée) */, ["F15", 3, 0, 3], ["L2", 10, 0, 10]] /* (lot 3e-B : F15-3, L2-7 à L2-10 construites) */ /* (lot CP « Jusqu’à 20 » : F15-3, L2-9, L2-10 réservées pour la 3e) */.forEach(([id, n, r, total]) => {
     assert.equal(fiche(id).niveaux.length, n, id);
     assert.equal(fiche(id).enReserve || 0, r, id);
     assert.equal(P.NIVEAUX[id], total, `${id} : la taille de la progression`);
   });
-  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 30;/);
+  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 31;/);
 });
 
 test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", () => {
@@ -245,7 +245,7 @@ test("les erreurs connues : chaque étoile d'origine garde les siennes ; le piè
   const dec = texte => tous("D14-2").find(c => espaces(c.texte) === texte);
   assert.equal(d(dec("12 ÷ 0,5 = □"), 6), "multiplié au lieu de diviser");
   assert.equal(d(dec("3,4 − 0,8 = □"), 3.6), "l’unité cassée oubliée");
-  assert.deepEqual(fiche("D14").erreurs.map(e => e.c), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(fiche("D14").erreurs.map(e => e.c), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]); // (lot « Décimaux : un peu de tout » : 16 à 19, celles de « Décimal × 10 »)
   // (Une cause d'une autre étoile ne tombe jamais sur un calcul qui n'est pas d'elle.)
   const d14 = CORE.niveauDe("D14-1").niveau.imposes[0];
   assert.equal(d(d14, d14.reponse * 10), "la virgule au mauvais rang");

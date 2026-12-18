@@ -53,7 +53,7 @@ test("la table des tours est celle que le noyau calcule, pour toutes les étoile
 });
 
 test("pas de nouveau format : la version reste 19", () => {
-  assert.equal(P.VERSION, 30) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.SEUILS.jour.paquet, 30);
   assert.equal(P.SEUILS.jour.dur, 2);
 });

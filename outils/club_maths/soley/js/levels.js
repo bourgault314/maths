@@ -523,7 +523,7 @@ const LV=[
   tools:[s2(1,0,2),s2(2,1,2),s2(1,0,1),b(0,1),b(0,1)],
   sol:[[0,2,3],[1,2,4],[2,5,4],[3,2,1],[4,5,2]]},
 
- {w:'foret',name:"Cinq sixièmes",
+ {w:'foret',name:"Cinq sixièmes",defi:true,
   sub:"5/6. Le plus difficile des partages de la forêt. Cherche bien !",
   hint:"5/6 = 1/2 + 1/3. Et pour obtenir 1/3 : recolle deux sixièmes.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
@@ -532,7 +532,7 @@ const LV=[
   tools:[s2(1,0,2),s3(2,1,2,3),mg(1,0,1),mg(2,0,1),b(0,1),b(1,2),b(2,1),b(1,0),b(1,0)],
   sol:[[0,2,3],[1,2,4],[2,5,4],[3,7,3],[4,2,1],[5,7,1],[6,2,5],[7,5,5],[8,7,4]]},
 
- {w:'foret',name:"Les douzièmes",
+ {w:'foret',name:"Les douzièmes",defi:true,
   /* Lot H : le pluriel mentait — il n'y a QU'UN douzième, et la case 1/2 passait
      sous silence. Les trois cases sont nommées, le désaccord devient à trois. */
   sub:"Un douzième, un quart, un demi : trois cases qui n'ont pas l'air d'accord entre elles…",
@@ -908,7 +908,7 @@ const LV=[
   tools:[s2(1,1,2),s2(2,1,2),b(1,0),mg(1,0,1),b(1,2),b(2,1)],
   sol:[[0,3,3],[1,3,5],[2,9,5],[3,9,3]]},
 
- {w:'tunnels',name:"Le grand réseau",
+ {w:'tunnels',name:"Le grand réseau",defi:true,
   sub:"Quatre maisons cachées dans les galeries : partage en tiers, puis fabrique des sixièmes sans perdre une miette de soleil.",
   hint:"Commence par fabriquer trois tiers. L'un d'eux doit encore être partagé en deux pour obtenir les deux sixièmes.",
   cols:12,rows:8,suns:[{x:0,y:3,dir:1}],
@@ -994,7 +994,7 @@ const LV=[
   tools:[b(1,2),b(2,1),b(2,1),b(1,0),b(0,1),b(3,0)],
   sol:[[0,6,2],[1,6,4],[2,3,6],[3,8,6]]},
 
- {w:'mafate',name:"Le sommet",
+ {w:'mafate',name:"Le sommet",defi:true,
   sub:"Le sommet de Mafate. Deux soleils, deux passes, une case qui réclame 5/6… Tout ce que tu as appris sert ici.",
   hint:"5/6 = 1/2 + 1/3. Le petit soleil peut fabriquer le 1/3 qui manque — avec un coup de loupe.",
   cols:12,rows:8,suns:[{x:0,y:2,dir:1},{x:0,y:5,dir:1,val:[1,3]}],

@@ -79,12 +79,16 @@ test("A-2 : les « ? » du tableau à flèches de l'aide portent leur rang ; pas
 test("A-3 : sous le mur, « 1/2 = 3/6 » avec son « × 3 » à la 2e question", () => {
   const c = calculDe("F10-1", "1/2 + 1/3 = □/6");
   const d = CORE.dessinAEtapesDe(c);
-  assert.equal(d.dessins[1].fois, true);
-  const svg = AIDES.dessinerImage(d.dessins[1]);
+  // (Lot « gestes et questions », 17/12/2026 : un geste avant chaque
+  // question — le « × 3 » arrive avec le geste du tiers, 3e dessin.)
+  assert.equal(d.dessins[2].fois, true);
+  assert.equal(d.dessins[3].fois, true);
+  const svg = AIDES.dessinerImage(d.dessins[3]);
   assert.match(svg, /class="dc-fois"/);
   assert.match(svg, /×\s3/);
   assert.match(texteSvg(svg), /même nombre en haut et en bas/);
   assert.ok(!/dc-fois/.test(AIDES.dessinerImage(d.dessins[0])));
+  assert.ok(!/dc-fois/.test(AIDES.dessinerImage(d.dessins[1])));
 });
 
 test("A-3 : avec les bandes, le calcul réécrit et le « × 2 »", () => {

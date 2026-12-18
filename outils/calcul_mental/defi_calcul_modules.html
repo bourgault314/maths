@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-11">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261217-16">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -305,9 +305,9 @@
                part au premier retour raté ; « Je tente » sans limite. Lot « parcours
                d'une étoile » (05/12) : J'apprends par cas, ne gagne plus ; le
                premier retour à 3 calculs. -->
-          <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose plus facile. Je peux refaire une séance si je veux.</p>
+          <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose une étoile à revoir. Je peux refaire une séance si je veux.</p>
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir&nbsp;: ils ne font pas monter l’étoile.</p>
-          <p><b>Je tente.</b> 6&nbsp;calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou essayer plus facile.</p>
+          <p><b>Je tente.</b> 6&nbsp;calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou revoir l’étoile qui prépare.</p>
           <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
           <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
@@ -328,10 +328,10 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261217-11"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261217-11"></script>
-  <script src="./defi_calcul_aides.js?v=20261217-11"></script>
-  <script src="./defi_calcul_retenir.js?v=20261217-11"></script>
+  <script src="./defi_calcul_core.js?v=20261217-16"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261217-16"></script>
+  <script src="./defi_calcul_aides.js?v=20261217-16"></script>
+  <script src="./defi_calcul_retenir.js?v=20261217-16"></script>
   <script>
     (() => {
       "use strict";
@@ -1688,6 +1688,120 @@
         essai.remove();
         if (hauteur > window.innerHeight * .375) document.documentElement.style.setProperty("--echelle-vh", "1");
       } catch (_) {}
+      // (Lot « petits textes », 17/12/2026, vérification des écrans du
+      // 16/12 : au téléphone, un dessin rapetisse pour tenir dans la place,
+      // et ses textes avec — 266 étoiles avaient un texte de dessin sous
+      // 11 px. Un texte de dessin trop petit grandit jusqu'à 11 px à l'écran
+      // (une fois et demie sa taille au plus), seulement s'il ne touche
+      // aucun autre texte qu'il ne touchait pas déjà, reste dans son dessin
+      // et dans la case (ou le rond) qui l'entoure ; sinon il garde sa
+      // taille. Le dessin, lui, ne change pas de taille : rien ne bouge
+      // autour.)
+      const PLANCHER_TEXTE = Object.freeze({px: 11.3, grandit: 1.5});
+      function plancherDessin(svg) {
+        const textes = [...svg.querySelectorAll("text")].filter(t => t.textContent.trim() && t.getClientRects().length);
+        if (!textes.length) return;
+        textes.forEach(t => { t.style.removeProperty("font-size"); });
+        svg.querySelectorAll("[data-plancher]").forEach(e => {
+          JSON.parse(e.dataset.plancher).forEach(([a, v]) => (v === null ? e.removeAttribute(a) : e.setAttribute(a, v)));
+          delete e.dataset.plancher;
+        });
+        const cadre = svg.getBoundingClientRect();
+        if (!cadre.width) return;
+        const infos = textes.map(t => {
+          const m = t.getScreenCTM && t.getScreenCTM();
+          const r = t.getBoundingClientRect();
+          const ancre = window.getComputedStyle(t).textAnchor;
+          return {t, k: m ? Math.hypot(m.a, m.b) : 0, fs: parseFloat(window.getComputedStyle(t).fontSize) || 0,
+            r: {l: r.left, r: r.right, h: r.top, b: r.bottom}, ancre, f: 1};
+        });
+        // (« Près » : moins de 2 px entre les deux boîtes.)
+        const pres = (a, b) => a.l < b.r + 2 && b.l < a.r + 2 && a.h < b.b + 2 && b.h < a.b + 2;
+        const dans = (a, c, g) => a.l >= c.l - g && a.r <= c.r + g && a.h >= c.h - g && a.b <= c.b + g;
+        const avant = infos.map(i => i.r);
+        // Un texte posé dans une case, une bulle ou un rond y reste.
+        // Une case qui ne tient que ce texte grandit avec lui, si elle ne
+        // s'approche de rien de nouveau.
+        const formes = [...svg.querySelectorAll("rect, circle, ellipse")].map(e => ({e, r: e.getBoundingClientRect()}))
+          .filter(o => o.r.width && o.r.height && o.r.width < cadre.width * .9)
+          .map(o => ({e: o.e, l: o.r.left, r: o.r.right, h: o.r.top, b: o.r.bottom}));
+        const coupe = (a, b) => a.l < b.r && b.l < a.r && a.h < b.b && b.h < a.b;
+        infos.forEach(i => {
+          const autour = formes.filter(c => dans(i.r, c, .5));
+          i.case = autour.length ? autour.reduce((a, c) => ((c.r - c.l) * (c.b - c.h) < (a.r - a.l) * (a.b - a.h) ? c : a)) : null;
+          i.seule = !!i.case && infos.filter(j => dans(j.r, i.case, .5)).length === 1;
+          // (Sa marge dans la case : au moins 1 px une fois grandi.)
+          i.marge = i.case ? Math.max(0, Math.min(i.r.l - i.case.l, i.case.r - i.r.r, i.r.h - i.case.h, i.case.b - i.r.b)) : 0;
+        });
+        // La boîte d'un texte grandi de f : sa ligne de base et son ancre
+        // restent à leur place.
+        const grandie = (i, f) => {
+          const w = (i.r.r - i.r.l) * f, hh = (i.r.b - i.r.h) * f;
+          const x = i.ancre === "middle" ? (i.r.l + i.r.r) / 2 - w / 2 : i.ancre === "end" ? i.r.r - w : i.r.l;
+          const base = i.r.h + (i.r.b - i.r.h) * .8;
+          return {l: x, r: x + w, h: base - hh * .8, b: base + hh * .2};
+        };
+        infos.forEach((i, n) => {
+          if (!i.k || !i.fs || i.fs * i.k >= 11) return;
+          const voulu = Math.min(PLANCHER_TEXTE.px / (i.fs * i.k), PLANCHER_TEXTE.grandit);
+          for (let f = voulu; f > 1.02; f -= .05) {
+            const b = grandie(i, f);
+            if (b.l < cadre.left - 1 || b.r > cadre.right + 1 || b.h < cadre.top - 1 || b.b > cadre.bottom + 1) continue;
+            const g = Math.min(1, i.marge);
+            let agrandie = null;
+            if (i.case && !dans(b, i.case, -g)) {
+              if (!i.seule) continue;
+              const c = i.case;
+              const nc = {l: Math.min(c.l, b.l - g), r: Math.max(c.r, b.r + g), h: Math.min(c.h, b.h - g), b: Math.max(c.b, b.b + g)};
+              if (!dans(nc, {l: cadre.left, r: cadre.right, h: cadre.top, b: cadre.bottom}, 1)) continue;
+              if (infos.some((j, m) => m !== n && pres(nc, j.r) && !pres(c, avant[m]))) continue;
+              if (formes.some(o => o !== c && !dans(c, o, .5) && coupe(nc, o) && !coupe(c, o))) continue;
+              agrandie = nc;
+            }
+            if (infos.some((j, m) => m !== n && pres(b, j.r) && !pres(avant[n], avant[m]))) continue;
+            i.f = f;
+            i.r = b;
+            if (agrandie) { grandirCase(i.case, agrandie); i.case = Object.assign(i.case, agrandie); }
+            break;
+          }
+        });
+        infos.forEach(i => { if (i.f > 1) i.t.style.fontSize = `${(i.fs * i.f).toFixed(2)}px`; });
+      }
+      // (La case garde son centre de gravité visuel : chaque côté recule de
+      // ce qu'il faut, en unités du dessin.)
+      function grandirCase(c, nc) {
+        const e = c.e;
+        const m = e.getScreenCTM && e.getScreenCTM();
+        const k = m ? Math.hypot(m.a, m.b) : 0;
+        if (!k) return;
+        const garder = noms => { e.dataset.plancher = JSON.stringify(noms.map(a => [a, e.getAttribute(a)])); };
+        const lu = a => parseFloat(e.getAttribute(a)) || 0;
+        const dl = (c.l - nc.l) / k, dr = (nc.r - c.r) / k, dh = (c.h - nc.h) / k, db = (nc.b - c.b) / k;
+        if (e.tagName.toLowerCase() === "rect") {
+          garder(["x", "y", "width", "height"]);
+          e.setAttribute("x", lu("x") - dl);
+          e.setAttribute("y", lu("y") - dh);
+          e.setAttribute("width", lu("width") + dl + dr);
+          e.setAttribute("height", lu("height") + dh + db);
+        } else if (e.tagName.toLowerCase() === "circle") {
+          garder(["r"]);
+          e.setAttribute("r", lu("r") + Math.max(dl, dr, dh, db));
+        } else {
+          garder(["rx", "ry"]);
+          e.setAttribute("rx", lu("rx") + Math.max(dl, dr));
+          e.setAttribute("ry", lu("ry") + Math.max(dh, db));
+        }
+      }
+      function plancherTextes() {
+        document.querySelectorAll(".dc-aide svg").forEach(svg => { if (svg.getClientRects().length) plancherDessin(svg); });
+      }
+      let plancherPrevu = false;
+      function prevoirPlancher() {
+        if (plancherPrevu) return;
+        plancherPrevu = true;
+        window.requestAnimationFrame(() => { plancherPrevu = false; plancherTextes(); });
+      }
+      if (window.MutationObserver) new MutationObserver(prevoirPlancher).observe(document.body, {childList: true, subtree: true});
       const ECHELLE = Object.freeze({largeurMin: 1024, min: 0.8, max: 1.6, maxPerles: 1.2, maxGlisse: 1.6, largeurColonne: 850, largeurBase: 1280, basCadre: 12, telephone: 620, minTelephone: 0.85, imageTelephone: 56, secours: 0.7});
       // Téléphone : l'image (la droite, les barres, le tableau) rapetisse pour
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
@@ -1851,6 +1965,7 @@
         ajusterCalcul();
         grandirDessin();
         alignerPaveAToi();
+        plancherTextes();
         if (window.scrollY !== defilement) window.scrollTo(0, defilement);
       }
 
@@ -2791,6 +2906,9 @@
         if (!fin) {
           if (suite.type === "paquet") petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";
           else if (suite.type === "etoile") ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
+          // (Lot « Continuer reste là » : l'étoile où il en est ne tient plus
+          // dans le temps — « Continuer » mène à « Séance terminée ».)
+          else if (suite.type === "rien" && suite.attend) ecrireAvecFractions(petit, `Demain : ${nomCompetence(suite.attend.module, suite.attend.niveau)}`);
           // (Lot « l'accueil, c'est la carte » : le mot de l'ancien accueil —
           // « Commencer », « Continuer » dans une séance ouverte, « Encore une
           // séance » après la fin.)
@@ -2987,10 +3105,12 @@
           // Après un « Je tente » raté (lot P1, planche P1-3 A), « Plus
           // facile », avec le nom de l'étoile, sur une rangée à part dessous,
           // quand il existe ; il ouvre son panneau.
+          // (17/12/2026 : le bouton s’appelle « Revoir », choix du jour :
+          // il mène à l’étoile qui prépare celle-ci, table DESSOUS du noyau.)
           corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));
           const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;
           if (facile) {
-            const rangee = choixPanneau([["Plus facile", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
+            const rangee = choixPanneau([["Revoir", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
             rangee.classList.add("ck-facile");
             corps.push(rangee);
           }
@@ -4333,6 +4453,10 @@
         // — « Encore », « Finir mes calculs du jour » — n'en marque pas.)
         if (suite.type === "paquet") { lancerCalculsDuJour({plafond: true}); return; }
         if (lancerEtoileDeLaSuite(suite)) return;
+        // (Lot « Continuer reste là », 17/12/2026 : l'étoile où l'élève en
+        // était ne tient plus dans le temps — elle attend demain, et « Séance
+        // terminée » la nomme dans « En route ».)
+        if (suite.type === "rien" && suite.attend) state.seance.attend = cleDe(suite.attend.module, suite.attend.niveau);
         if (verserTempsActif()) sauverParcours();
         parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
         sauverParcours();
@@ -5815,6 +5939,7 @@
             if (!etapes.enBas) carte.classList.add("ecrit");
             renderEtapesQuestion(question);
             montrerImage(etapes.dessins[0]);
+            majGesteQuestion(question);
             if (etapes.garderTapes) renderInlineAnswer();
           } else if (exposant) {
             question.exposantDabord = exposant;
@@ -5838,6 +5963,8 @@
         // des fractions — une seule question à la fois, en bas, en gros ;
         // ce qui est trouvé reste écrit dans le dessin, pas recopié dessous.)
         $("expression").classList.toggle("dc-une-a-la-fois", Boolean(question.dessinEtapes.seule) && !revelees && question.etape < question.dessinEtapes.etapes.length);
+        const enCours = !revelees && question.dessinEtapes.etapes[question.etape];
+        $("expression").classList.toggle("dc-geste-attend", Boolean(enCours && enCours.geste));
       }
       // Lot A « la distributivité, question en bas » (14/12/2026 ; planche 19,
       // ligne 1, validée par Gwenaël) : M8 et M12-2 « Avec le dessin » — une
@@ -5852,6 +5979,7 @@
         renderExpression(etape.texte);
         if (!revelees) renderTouches(calcul.module, etape.texte, calcul.niveau);
         if (revelees || faite) renderInlineAnswer(revelees ? "is-corrected" : "is-correct");
+        $("expression").classList.toggle("dc-geste-attend", !revelees && !faite && Boolean(etape.geste));
       }
       // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
       // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
@@ -6027,6 +6155,72 @@
           texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }
+      // Lot « gestes et questions » (17/12/2026 ; planches 4 et 5 de la
+      // comparaison avec l'appli de GPT, validées par Gwenaël : « d'abord un
+      // geste, puis la phrase ») : une étape d'un dessin à étapes peut être
+      // un GESTE (`geste` : {total, image, garder}) — l'élève touche le
+      // dessin (les éléments `data-geste`) ; chaque toucher juste s'ajoute à
+      // `touches`, le dessin se redessine ; au compte, l'étape suivante
+      // arrive. Chaque étape peut avoir sa phrase-question (`question`),
+      // au-dessus du dessin.
+      function etapeEnCours(question) {
+        return question && question.dessinEtapes ? question.dessinEtapes.etapes[question.etape] || null : null;
+      }
+      function majGesteQuestion(question) {
+        const aide = $("aide");
+        const etape = etapeEnCours(question);
+        const phrase = etape && etape.question ? etape.question : "";
+        let consigne = aide.querySelector(":scope > p.consigne");
+        if (phrase) {
+          if (!consigne) {
+            consigne = document.createElement("p");
+            consigne.className = "consigne";
+            aide.prepend(consigne);
+          }
+          consigne.classList.remove("dc-rappel");
+          AIDES.ecrireTexte(consigne, phrase);
+        } else if (consigne && question.dessinEtapes.gestes) consigne.remove();
+        question.touches = [];
+        const attend = Boolean(etape && etape.geste);
+        $("question-card").classList.toggle("dc-attend-geste", attend);
+        if (attend) brancherGestes();
+      }
+      function avecGestes(question, dessin) {
+        return dessin && question.retires && dessin.outil === "jetons-relatifs" && !dessin.geste ? Object.assign({}, dessin, {retires: question.retires.slice()}) : dessin;
+      }
+      function rappelerGeste() {
+        const consigne = $("aide").querySelector(":scope > p.consigne");
+        if (!consigne) return;
+        consigne.classList.remove("dc-rappel");
+        void consigne.offsetWidth;
+        consigne.classList.add("dc-rappel");
+      }
+      function brancherGestes() {
+        const aide = $("aide");
+        if (!aide || aide.dataset.gestes) return;
+        aide.dataset.gestes = "1";
+        aide.addEventListener("click", event => {
+          const cible = event.target.closest && event.target.closest("[data-geste], [data-geste-faux]");
+          if (!cible || !state.running || state.waitingForContinue || !state.serie) return;
+          const question = state.serie.questions[state.serie.index];
+          const etape = etapeEnCours(question);
+          if (!etape || !etape.geste || question.gesteFini) return;
+          // (Un toucher à côté — un sixième qui n'est pas sous le demi : la
+          // phrase du geste se secoue, rien ne se colore.)
+          if (!cible.hasAttribute("data-geste")) { rappelerGeste(); return; }
+          const id = cible.getAttribute("data-geste");
+          if (question.touches.includes(id)) return;
+          question.touches = [...question.touches, id];
+          majDessinQuestion(Object.assign({}, etape.geste.image, {touches: question.touches.slice()}));
+          if (question.touches.length < etape.geste.total) return;
+          if (etape.geste.garder) question[etape.geste.garder] = question.touches.slice();
+          question.gesteFini = true;
+          setTimeout(() => {
+            question.gesteFini = false;
+            if (etapeEnCours(question) === etape && state.serie && state.serie.questions[state.serie.index] === question) avancerEtapeQuestion(question, true);
+          }, 700);
+        });
+      }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
         ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
       function majDessinQuestion(image) {
@@ -6043,9 +6237,15 @@
         const etapes = question.dessinEtapes.etapes;
         if (!(question.etape < etapes.length - 1)) return false;
         if (completerFraction()) return true;
+        // (Lot « gestes et questions » : un geste n'a pas de case — Valider
+        // sans rien taper montre le geste à faire ; le résultat tapé tout de
+        // suite reste juste, comme ailleurs ; autre chose compte comme une
+        // erreur de l'étape.)
+        const geste = etapes[question.etape].geste;
+        if (geste && !state.answer) { rappelerGeste(); return true; }
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); return true; }
-        const juste = CORE.estJuste(etapes[question.etape], valeur, state.answer);
+        const juste = geste ? false : CORE.estJuste(etapes[question.etape], valeur, state.answer);
         // Lot C4a (ex-C5, point 4 ; choix du 21/11) : à la première case, le
         // résultat tapé tout de suite est juste — la case du milieu reste
         // une aide : elle s'écrit sans vert, le dessin passe à « révélé », et
@@ -6137,7 +6337,8 @@
         }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
         const premier = question.dessinEtapes.premier;
-        majDessinQuestion(avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier));
+        majDessinQuestion(avecGestes(question, avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier)));
+        majGesteQuestion(question);
         if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();
         ajusterCalcul();
@@ -7400,7 +7601,7 @@
           const morceaux = [carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true}),
             paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))];
           if (facile) {
-            const rangee = boutonsDeSuite(["Plus facile", "secondary", () => ouvrirEtoileSurLaCarte({etage: facile.etage, module: facile.module, niveau: facile.niveau})]);
+            const rangee = boutonsDeSuite(["Revoir", "secondary", () => ouvrirEtoileSurLaCarte({etage: facile.etage, module: facile.module, niveau: facile.niveau})]);
             rangee.classList.add("ck-facile-bilan");
             const petit = document.createElement("span");
             petit.className = "petit";
@@ -7735,7 +7936,7 @@
         const fois = essais > 0 ? ` (${essais} essai${essais > 1 ? "s" : ""})` : "";
         if (e.pret) return soude(essais > 0 ? `Tu as vu tous les cas. « Je tente » : pas encore${fois}. Demain, tu retentes.` : "Tu as vu tous les cas. Demain : « Je tente ».");
         if (e.enCours) return soude(e.reprise >= 1 ? "La leçon est faite. Demain : les cas, puis « Je tente »." : "La leçon est commencée. Demain, on reprend là où tu en étais.");
-        return soude(essais > 0 ? `« Je tente » : pas encore${fois}. Demain : J’apprends.` : "Demain, on continue.");
+        return soude(essais > 0 ? `« Je tente » : pas encore${fois}. Demain : J’apprends.` : e.rate ? "Demain : J’apprends." : "Demain, on continue.");
       }
       function renderFinDeSeance() {
         arreterActivite();
@@ -7786,7 +7987,9 @@
         }
         // « En route » : les étoiles travaillées et pas gagnées, où elles en
         // sont et ce qui les attend.
-        const enRoute = (state.seance && Array.isArray(state.seance.travail) ? state.seance.travail : [])
+        const travail = state.seance && Array.isArray(state.seance.travail) ? state.seance.travail : [];
+        const attend = state.seance && state.seance.attend && !travail.includes(state.seance.attend) ? [state.seance.attend] : [];
+        const enRoute = [...travail, ...attend]
           .filter(cle => !gagnees.includes(cle)).map(cle => ({cle, e: etatEtoile(partsDe(cle).module, partsDe(cle).niveau)}))
           .filter(({e}) => e && e.etat === "aGagner");
         if (enRoute.length) {

@@ -536,20 +536,45 @@ function gateSVG(g){
    mêmes clés de type, même signature `(hit)` : moteur, compteurs et atelier
    n'ont rien à savoir. Tout tient entre -40 et +36, pour le compteur réduit. */
 const CONTOUR='#3a1d12';
-/* contour BOSSELÉ du grain de letchi : un cercle à n bosses (la peau à tubercules
-   est ce qui le sépare d'une cerise ou d'une fraise) */
-function bosseLetchi(r,n){
-  let d='';
-  for(let k=0;k<n;k++){
-    const a=2*Math.PI*k/n,b=a+Math.PI/n,a2=a+2*Math.PI/n,f=v=>v.toFixed(1);
+/* LETCHI DE LA RÉUNION (d'après les photos de l'office de tourisme, 17/12/2026) :
+   une boule ronde rose-rouge couverte de petites bosses RONDES serrées (un grain
+   fin, pas de pics), contour à peine bosselé, longues feuilles pointues vernies. */
+function letchiRond(r,sombre){
+  const f=v=>v.toFixed(1);
+  const n=24;let d='';
+  for(let k=0;k<n;k++){const a=2*Math.PI*k/n,b=a+Math.PI/n,a2=a+2*Math.PI/n;
     if(!k)d+=`M${f(Math.cos(a)*r)} ${f(Math.sin(a)*r)}`;
-    d+=` Q${f(Math.cos(b)*(r+3.2))} ${f(Math.sin(b)*(r+3.2))} ${f(Math.cos(a2)*r)} ${f(Math.sin(a2)*r)}`;
-  }
-  return d+'Z';
+    d+=` Q${f(Math.cos(b)*(r+1.6))} ${f(Math.sin(b)*(r+1.6))} ${f(Math.cos(a2)*r)} ${f(Math.sin(a2)*r)}`;}
+  d+='Z';
+  /* petites bosses : réseau hexagonal, un seul chemin */
+  const pas=r/3.6, rb=pas*0.42;let bos='';
+  for(let j=-4;j<=4;j++)for(let i=-5;i<=5;i++){
+    const h=Math.sin(i*12.9898+j*78.233)*43758.5453, q=h-Math.floor(h);
+    const x=(i+(j%2?0.5:0))*pas+(q-.5)*pas*.25, y=j*pas*0.87+(((q*7)%1)-.5)*pas*.25;
+    if(Math.hypot(x,y)>r-rb-0.8)continue;
+    const rr=rb*(0.8+q*0.4);bos+=`M${f(x-rr)} ${f(y)} a${f(rr)} ${f(rr)} 0 1 0 ${f(2*rr)} 0 a${f(rr)} ${f(rr)} 0 1 0 ${f(-2*rr)} 0`;}
+  const base=sombre?'#b02443':'#c92e4e', bosse=sombre?'#dd4a68':'#f0607c';
+  return `<path d="${d}" fill="${base}" stroke="${CONTOUR}" stroke-width="2.6" stroke-linejoin="round"/>`+
+    `<path d="${bos}" fill="${bosse}"/>`+
+    `<path d="M${f(r*.05)} ${f(r*.95)} C${f(r*.7)} ${f(r*.75)} ${f(r*.98)} ${f(r*.2)} ${f(r*.9)} ${f(-r*.25)} C${f(r*.75)} ${f(r*.35)} ${f(r*.4)} ${f(r*.7)} ${f(-r*.25)} ${f(r*.88)}Z" fill="#7a0f24" opacity=".45"/>`+
+    `<path d="M${f(-r*.62)} ${f(-r*.15)} Q${f(-r*.55)} ${f(-r*.62)} ${f(-r*.12)} ${f(-r*.72)}" fill="none" stroke="#ffd6dc" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
 }
-const GRAIN_LETCHI=`<path d="${bosseLetchi(11.5,11)}" fill="#e0344a" stroke="${CONTOUR}" stroke-width="2.8" stroke-linejoin="round"/>`+
-  `<path d="M-1 3 a8 8 0 0 0 9 -7 a10.5 10.5 0 0 1 -9 11 z" fill="#a3182f" opacity=".55"/>`+
-  `<path d="M-7 -3 Q-6 -8 -2 -9" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`;
+/* une foliole de letchi : longue, étroite, pointue, vernie, nervure claire ; les
+   fruits pendent au bout de fines tiges orangées ramifiées (photo de Saint-Benoît) */
+function feuilleLetchi(x,y,ang,l,w,coul){
+  const f=v=>v.toFixed(1);
+  return `<g transform="translate(${x},${y}) rotate(${ang})"><path d="M0 0 C${f(l*.3)} ${f(-w)} ${f(l*.7)} ${f(-w*.8)} ${l} 0 C${f(l*.7)} ${f(w*.8)} ${f(l*.3)} ${f(w)} 0 0Z" fill="${coul}" stroke="${CONTOUR}" stroke-width="2" stroke-linejoin="round"/>`+
+    `<path d="M1 0 L${f(l-3)} 0" stroke="#d4f0a8" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></g>`;
+}
+/* une goyave : boule lisse et brillante, le CALICE séché en rosette brune au bout */
+function goyave(cx,cy,r,coul){
+  const k=r/15;
+  return `<g transform="translate(${cx},${cy}) scale(${k})">`+
+    `<path d="M0 -15 C11 -15 16 -7 16 2 C16 12 9 18 0 18 C-9 18 -16 12 -16 2 C-16 -7 -11 -15 0 -15Z" fill="${coul}" stroke="${CONTOUR}" stroke-width="${(3/k).toFixed(1)}"/>`+
+    `<path d="M5 14 C11 11 14 5 14 -1 C10 6 6 10 -2 13Z" fill="#5a0a22" opacity=".5"/>`+
+    `<g transform="translate(0,13)"><path d="M0 -5 C2.5 -5 3 -3 5 -2.5 C6.5 -0.5 5 1.5 4 3 C3 5 1 5 0 4.5 C-1 5 -3 5 -4 3 C-5 1.5 -6.5 -0.5 -5 -2.5 C-3 -3 -2.5 -5 0 -5Z" fill="#5a3a1e" stroke="${CONTOUR}" stroke-width="1.6" stroke-linejoin="round"/><circle r="1.8" fill="#2a1a0c"/></g>`+
+    `<ellipse cx="-6" cy="-6" rx="3.6" ry="5.4" transform="rotate(25 -6 -6)" fill="#fff" opacity=".85"/></g>`;
+}
 /* écailles de l'ananas : deux familles de diagonales, coupées au bord du fruit
    (calcul fait une fois ici, sans clipPath — même raison que pour les dégradés) */
 const ECAILLES_ANANAS=(()=>{
@@ -565,14 +590,18 @@ const ECAILLES_ANANAS=(()=>{
 })();
 const cueilli=r=>`<circle r="${r}" fill="none" stroke="#ffc94d" stroke-width="4" opacity=".85"/>`;
 const FRUITS={
- /* LETCHI : grappe SERRÉE de trois grains bosselés et une feuille — sans longues
-    queues (sinon : des cerises). */
- letchi:hit=>`
-    ${hit?cueilli(38):''}
-    <path d="M0 -34 Q2 -26 0 -16" fill="none" stroke="${CONTOUR}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M0 -34 C-12 -42 -26 -38 -30 -30 C-18 -28 -8 -30 0 -34Z" fill="#3f9a45" stroke="${CONTOUR}" stroke-width="2.4" stroke-linejoin="round"/>
-    <g transform="translate(-11,-4)">${GRAIN_LETCHI}</g><g transform="translate(11,-4)">${GRAIN_LETCHI}</g>
-    <g transform="translate(0,13)">${GRAIN_LETCHI}</g>`,
+ /* LETCHI (17/12/2026, retour de Gwenael : « chez nous il n'a pas de petits pics »,
+    puis « que des letchis fermés »). Deux letchis péi l'un derrière l'autre, d'après
+    les photos de La Réunion : ronds, rose-rouge, grain fin de petites bosses rondes,
+    longues feuilles pointues. */
+ letchi:hit=>`${hit?cueilli(38):''}<g transform="translate(0,6)">
+   ${feuilleLetchi(-4,-30,-160,30,8,'#5aa83a')}
+   ${feuilleLetchi(-4,-30,-135,22,7,'#7cc04a')}
+   ${feuilleLetchi(4,-32,-20,30,8,'#4f9a35')}
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="${CONTOUR}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M4 -40 Q2 -32 -1 -26 M-1 -26 Q6 -20 10 -14 M-1 -26 Q-5 -16 -6 -6" fill="none" stroke="#b5703a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+   <g transform="translate(11,-3) scale(1,1.07)">${letchiRond(13.5,true)}</g>
+   <g transform="translate(-6,10) scale(1,1.07)">${letchiRond(16.5,false)}</g></g>`,
  /* MANGUE JOSÉ : la forme de HARICOT penché, verte en haut, jaune, rouge en bas —
     c'est tout ce qui la sépare d'une orange. Pas de feuille dressée. Les taches de
     couleur sont posées DANS la silhouette, puis le contour repasse par-dessus. */
@@ -585,20 +614,17 @@ const FRUITS={
     <path d="M-12 18 C-4 26 6 26 12 22 C18 17 20 10 18 4 C12 12 2 18 -12 18Z" fill="#ef5a35"/>
     <path d="M2 -24 C-16 -26 -26 -8 -22 8 C-18 24 -2 30 10 24 C22 18 22 6 14 -2 C8 -8 14 -20 2 -24Z" fill="none" stroke="${CONTOUR}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M-14 -4 C-14 -12 -9 -16 -4 -17" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" opacity=".9"/>`,
- /* GOYAVIER — le fruit de LA FORÊT (choix de Gwenael, 16/08 : « des ananas dans la
-    forêt, ce n'est pas cohérent »). Une seule boule grenat pendue à un rameau à
-    feuilles OPPOSÉES, avec la COURONNE du calice dessous : la signature des
-    goyaves, qui le sépare enfin du letchi. */
+ /* GOYAVIER — le fruit de LA FORÊT (choix de Gwenael, 16/08). Revu le 17/12/2026 :
+    deux petites goyaves lisses et brillantes, le CALICE séché en rosette brune posée
+    à plat au bout (plus de couronne à pointes), feuilles opposées épaisses. */
  goyavier:hit=>`
     ${hit?cueilli(36):''}
-    <path d="M-28 -22 Q0 -30 28 -22" fill="none" stroke="${CONTOUR}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M-28 -22 Q0 -30 28 -22" fill="none" stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M-12 -26 C-18 -38 -30 -36 -32 -28 C-24 -26 -18 -25 -12 -26Z M12 -26 C18 -38 30 -36 32 -28 C24 -26 18 -25 12 -26Z" fill="#3f9a45" stroke="${CONTOUR}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M0 -26 L0 -16" stroke="${CONTOUR}" stroke-width="3.4"/>
-    <path d="M0 -17 C14 -17 20 -6 19 4 C18 16 10 21 0 21 C-10 21 -18 16 -19 4 C-20 -6 -14 -17 0 -17Z" fill="#9c1f43" stroke="${CONTOUR}" stroke-width="3"/>
-    <path d="M4 17 C12 15 16 8 16 0 C12 8 8 12 0 14Z" fill="#5e0e28" opacity=".6"/>
-    <path d="M-8 19 L-5 26 L-2 21 L0 27 L2 21 L5 26 L8 19Z" fill="#4a0b1d" stroke="${CONTOUR}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M-11 -4 Q-10 -11 -4 -12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`,
+    <path d="M0 -34 L0 -22 M0 -24 L-10 -14 M0 -24 L9 -10" fill="none" stroke="${CONTOUR}" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M0 -34 L0 -22 M0 -24 L-10 -14 M0 -24 L9 -10" fill="none" stroke="#8a6238" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-1 -30 C-8 -40 -24 -40 -30 -32 C-22 -25 -8 -25 -1 -30Z M1 -30 C8 -40 24 -40 30 -32 C22 -25 8 -25 1 -30Z" fill="#2f7d3a" stroke="${CONTOUR}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M-26 -32 Q-14 -33 -3 -30 M26 -32 Q14 -33 3 -30" fill="none" stroke="#8fd08a" stroke-width="1.4" stroke-linecap="round"/>
+    ${goyave(11,0,12,'#8e1b3f')}
+    ${goyave(-8,4,15,'#b0213e')}`,
  /* ANANAS VICTORIA : petit fruit trapu, COURONNE large et verte presque aussi haute
     que le corps, écailles en traits épais. */
  ananas:hit=>`
@@ -675,38 +701,14 @@ function decouverteIco(taille=15){
    Écriture étagée sur le plateau (décision de Gwenael, 14/08, sur maquette) :
    les fractions des maisons et des rayons se dessinent numérateur / barre /
    dénominateur ; les autres écritures (1, 2, 0,5, 25 %…) restent telles quelles. */
-/* PLAQUE-FRACTION (lot « lisibilité », 17/12/2026 ; audit visuel P1). Mesure qui
-   l'a décidé : à 41 px de case la fraction faisait 7 à 8 px de haut, à 31 px
-   (plateaux de 12 colonnes, tunnels et Mafate) moins de 6 px — on ne la lisait
-   pas. La porte et la fenêtre de la façade mangeaient 40 % du mur pour un détail
-   invisible. Maintenant la façade EST une plaque crème qui prend presque toute la
-   case (y 26 → 98,5, PLAQUE), sous un toit en bandeau ; les chiffres passent de 19 à
-   38 unités (deux fois plus hauts), de 15 à 32 pour les fractions à deux chiffres.
-   L'écriture reste étagée (décision du 14/08), centrée : plus rien ne mange la
-   gauche du mur. Les autres écritures (1, 0,5, 25 %) grandissent aussi, à la plus
-   grande taille qui tient dans la plaque (`largeurEm` : chiffre ≈ 0,57 em, virgule
-   et espace ≈ 0,3, « % » ≈ 0,9 en gras). L'espace avant « % » se dessine en espace
-   fine insécable, comme l'écrit la typographie française : la donnée ne change pas. */
-const PLAQUE={x:7,y:26,w:86,h:72.5,haut:26,bas:98.5};
+/* MAISON ENTIÈRE, MUR AGRANDI (17/12/2026, choix de Gwenael entre quatre dessins).
+   Le lot « lisibilité » avait agrandi la fraction en faisant de toute la façade une
+   plaque sous un toit réduit à un bandeau : « on voit plus le toit, on voit plus que
+   c'est une case créole ». On revient à la maison d'avant, ENTIÈRE (toit en pointe,
+   lambrequins, murs), un peu plus grande dans sa case, sans porte ni fenêtre : tout
+   le mur porte la fraction. Chiffres : 27 unités (19 avant, 1,4 fois plus hauts),
+   24 pour deux chiffres. Le kiosque de la forêt suit le même patron. */
 const largeurEm=txt=>[...txt].reduce((n,ch)=>n+(/\d/.test(ch)?.66:ch==='%'?.95:ch===','?.32:.22),0);
-function maisonTxtSVG(txt,cx=50){
-  const m=txt.match(/^(\d+)\/(\d+)$/);
-  if(!m){
-    const aff=txt.replace(/ /g,'\u202f');
-    const fs=Math.round(Math.min(50,66/largeurEm(aff))*10)/10;
-    const base=((PLAQUE.haut+PLAQUE.bas)/2+fs*0.36).toFixed(1);
-    return `<text class="tneed" x="${cx}" y="${base}" font-size="${fs}">${aff}</text>`;
-  }
-  const large=m[1].length>1||m[2].length>1;
-  const fs=large?32:38, demi=large?22:16;
-  /* numérateur posé à 6,5 unités au-dessus de la barre, dénominateur à 5,5
-     sous elle (sa ligne de base à 33 de la barre) : les deux jours se valent une
-     fois l'épaisseur de la barre comptée. */
-  return `<g class="tneed">`+
-    `<text x="${cx}" y="${large?56:57}" font-size="${fs}">${m[1]}</text>`+
-    `<line x1="${cx-demi}" y1="63" x2="${cx+demi}" y2="63" stroke="#3b2a17" stroke-width="3.6" stroke-linecap="round"/>`+
-    `<text x="${cx}" y="${large?93.5:96}" font-size="${fs}">${m[2]}</text></g>`;
-}
 function beamLblSVG(id,x,y,val){
   if(val[1]===1)return `<text class="beamlbl" data-seg="${id}" x="${x}" y="${y}" fill="${fcol(val)}">${fstr(val)}</text>`;
   const c=fcol(val), demi=(String(val[0]).length>1||String(val[1]).length>1)?18:13;
@@ -741,71 +743,41 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const px=t.x*CS,py=t.y*CS;
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
   const txt=t.disp||fstr(t.need);
-  const P=PLAQUE;
-  /* Ce qui se LIT est commun aux deux habits (case créole, kiosque) : la plaque
-     crème et sa fraction, le liseré rouge de la case mal servie, l'anneau vert de
-     la case servie, les deux petites fenêtres qui s'allument en or quand elle est
-     servie, le badge de lettre. L'anneau est désormais un carré arrondi au bord de
-     la case : un cercle aurait disparu derrière la plaque, qui prend toute la place. */
-  const anneau=lit?`<rect class="glowring" x="2.5" y="2.5" width="95" height="95" rx="17" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
-  const plaque=`<rect x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" rx="9" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
-  /* la varangue : une bande d'ombre entre le toit et la plaque. Les lambrequins
-     (ou les poteaux du kiosque) s'y découpent, quel que soit le fond du monde. */
-  const varangue=`<rect x="9" y="17" width="82" height="12" fill="#3b2a17"/>`;
-  const fenetres=lit?`<g fill="#ffc94d" stroke="#8a6b4a" stroke-width="1.5"><rect x="12" y="31" width="8" height="9" rx="1.5"/><rect x="80" y="31" width="8" height="9" rx="1.5"/></g>`:'';
-  const badge=label?`<circle cx="86" cy="13" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="86" y="18" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
-  /* KIOSQUE — la case de LA FORÊT (choix de Gwenael, 15/08). Au fond des bois on
-     n'habite pas une case créole : on s'abrite sous un kiosque de pique-nique des
-     Hauts. Toit à quatre pentes en bardeaux, poteaux de bois apparents, PAS de
-     lambrequins. Même patron de plaque que la case créole (lot « lisibilité ») :
-     seul le vêtement change. */
+  const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
+  const badge=label?`<circle cx="84" cy="17" r="11" fill="#101a33" stroke="#ffc94d" stroke-width="2"/><text x="84" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#fff3c4">${label}</text>`:'';
+  const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   let habit;
   if(monde==='foret'){
     const bois=lit?'#a3703f':'#7a5230', toit=lit?'#8a5f39':'#6b4a2c';
     let bard='';
-    for(let k=1;k<=3;k++){const yy=1.5+k*4.6, dx=(yy-1.5)*1.05;
-      bard+=`<line x1="${(21-dx).toFixed(1)}" y1="${yy}" x2="${(79+dx).toFixed(1)}" y2="${yy}" stroke="#4a3220" stroke-width="1.6" opacity=".55"/>`;}
-    habit=varangue+
-      `<rect x="11" y="15" width="9" height="15" fill="${bois}" stroke="#3b2a17" stroke-width="1.6"/>`+
-      `<rect x="80" y="15" width="9" height="15" fill="${bois}" stroke="#3b2a17" stroke-width="1.6"/>`+
-      plaque+
-      `<polygon points="1,20 21,1.5 79,1.5 99,20" fill="${toit}" stroke="#3b2a17" stroke-width="2.6" stroke-linejoin="round"/>`+
-      bard+`<line x1="21" y1="1.5" x2="79" y2="1.5" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
+    for(let k=1;k<=3;k++){const yy=18+k*7.5, dx=(yy-12)*0.9;
+      bard+=`<line x1="${28-dx}" y1="${yy}" x2="${72+dx}" y2="${yy}" stroke="#4a3220" stroke-width="1.6" opacity=".55"/>`;}
+    habit=`<rect x="10" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+
+      `<rect x="82" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+mur+
+      `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
+      bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
   }else{
-    /* Lambrequins v2 : vraie dentelle créole en bordure de toit — festons suspendus.
-       La PERLE au bout de chaque feston a été retirée le 15/08 (œil de Gwenael :
-       « ça fait un peu bizarre »). Au lot « lisibilité » le toit devient un bandeau
-       (y 1,5 → 19,5) : il dit toujours « case créole », sans prendre la place des
-       chiffres. */
-    let lamb=`<rect x="5" y="18" width="90" height="3.6" rx="1.4" fill="#fdf6ec"/>`;
-    const nF=8,lF=90/nF;
-    for(let i=0;i<nF;i++){
-      const x0=5+i*lF;
-      lamb+=`<path d="M ${x0.toFixed(2)} 21.5 h ${lF.toFixed(2)} a ${(lF/2).toFixed(2)} 4.4 0 0 1 ${(-lF).toFixed(2)} 0 Z" fill="#fdf6ec"/>`;
-    }
-    habit=varangue+plaque+
-      `<polygon points="1,19.5 21,1.5 79,1.5 99,19.5" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="2.6" stroke-linejoin="round"/>`+
-      `<g stroke="#8a2f27" stroke-width="1.6" opacity=".5"><line x1="35" y1="3" x2="31" y2="18"/><line x1="50" y1="3" x2="50" y2="18"/><line x1="65" y1="3" x2="69" y2="18"/></g>`+
-      lamb;
+    /* Lambrequins v2 : la dentelle créole en bordure de toit, festons sans perle (15/08). */
+    let lamb=`<rect x="10" y="39" width="80" height="3.6" rx="1.4" fill="#fdf6ec"/>`;
+    const nF=7,lF=78/nF;
+    for(let i=0;i<nF;i++){const x0=11+i*lF;
+      lamb+=`<path d="M ${x0} 42.2 h ${lF} a ${lF/2} 5.4 0 0 1 ${-lF} 0 Z" fill="#fdf6ec" stroke="#8a6b4a66" stroke-width="1"/>`;}
+    habit=mur+`<polygon points="6,41 50,6 94,41" fill="${lit?'#e8574a':'#c94f43'}" stroke="#8a2f27" stroke-width="3" stroke-linejoin="round"/>`+lamb;
   }
-  habit+=fenetres+maisonTxtSVG(txt,50);
-  /* Porte orientée : la clôture est du LANGAGE et reste identique au pixel. Elle
-     longe le bord de la case, là où la plaque arrive maintenant : on rentre donc
-     la maison à 80 % (les chiffres gardent 30 unités, 1,6 fois l'ancienne taille)
-     et on peint la clôture PAR-DESSUS — un toit caché derrière une palissade
-     fermée au nord ne disait plus rien. */
-  /* MAISON RENTRÉE (17/12/2026, œil de Gwenael sur les captures du lot
-     « lisibilité » : « tes maisons sont trop grosses, elles sortent de l'écran »).
-     Le toit touchait le haut de la case (y 1,5) et ses avancées les deux bords
-     (x 1 → 99) : collée au bord du plateau, la maison passait sous le coin arrondi
-     et semblait déborder. Toute maison est donc rentrée à 86 % autour du centre de
-     sa case : 7 unités d'air tout autour. Les chiffres gardent 33 unités, encore
-     1,7 fois l'ancienne taille. La maison à porte reste à 80 % (clôture au bord). */
-  const echelle=t.porte!==undefined?.8:.86;
-  habit=`<g transform="translate(50 50) scale(${echelle}) translate(-50 -50)">${habit}</g>`;
-  if(t.porte!==undefined)habit+=porteSVG(t);
+  /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
+     (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
+  const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
+    `<path d="M1 96 C2 77 22 70 50 70 C78 70 98 77 99 96 C88 100 70 101 50 101 C30 101 12 100 1 96Z" fill="#f2d99a" stroke="#c49a55" stroke-width="2.4" stroke-linejoin="round"/>`+
+    `<path d="M4 90 q3 -2 6 0 M90 88 q3 -2 6 0 M6 81 q2 -1.5 4 0" fill="none" stroke="#c9a15c" stroke-width="1.6" stroke-linecap="round"/>`:'';
+  const m=txt.match(/^(\d+)\/(\d+)$/); let corps;
+  if(m){const large=m[1].length>1||m[2].length>1, fs=large?24:27, demi=large?19:13;
+    corps=`<g class="tneed"><text x="50" y="${large?69:70}" font-size="${fs}">${m[1]}</text>`+
+      `<line x1="${50-demi}" y1="74.5" x2="${50+demi}" y2="74.5" stroke="#3b2a17" stroke-width="3" stroke-linecap="round"/>`+
+      `<text x="50" y="${large?94:95}" font-size="${fs}">${m[2]}</text></g>`;}
+  else{const aff=txt.replace(/ /g,'\u202f'); const fs=Math.round(Math.min(34,64/largeurEm(aff))*10)/10;
+    corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
-    ${anneau}${habit}${badge}
+    ${anneau}${sable}${porteSVG(t)}${habit}${corps}${badge}
   </g>`;
 }
 function sunSVG(sun){
