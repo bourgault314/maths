@@ -204,7 +204,7 @@ if ($autorise) {
     verif($lignes, "Synchronisation (révisions)", function () {
         $pdo = bd();
         $manquants = [];
-        foreach ([['progressions', 'revision'], ['progressions', 'donnees_avant'], ['profs', 'actif'], ['profs', 'mdp_temporaire']] as [$table, $colonne]) {
+        foreach ([['progressions', 'revision'], ['progressions', 'donnees_avant'], ['profs', 'actif'], ['profs', 'mdp_temporaire'], ['profs', 'mdp_temporaire_le']] as [$table, $colonne]) {
             if (!colonne_existe($pdo, $table, $colonne)) $manquants[] = "$table.$colonne";
         }
         if ($manquants !== []) {
@@ -413,7 +413,13 @@ if ($autorise) {
         if ($nombre === 0) throw new RuntimeException("aucun compte : ouvre installer.php.");
         $desactives = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE actif = 0')->fetchColumn();
         $temporaires = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE mdp_temporaire = 1')->fetchColumn();
-        return "$nombre compte(s), $desactives désactivé(s), $temporaires avec un mot de passe temporaire à changer";
+        // Audit Codex du serveur (18/12/2026, point 5) : un temporaire sans
+        // date est traité comme expiré ; après migrer.php, il n'y en a aucun.
+        if (colonne_existe(bd(), 'profs', 'mdp_temporaire_le')) {
+            $sansDate = (int)bd()->query('SELECT COUNT(*) FROM profs WHERE mdp_temporaire = 1 AND mdp_temporaire_le IS NULL')->fetchColumn();
+            if ($sansDate > 0) throw new RuntimeException("$sansDate mot(s) de passe temporaire(s) sans date (donc refusés) : relance migrer.php.");
+        }
+        return "$nombre compte(s), $desactives désactivé(s), $temporaires avec un mot de passe temporaire à changer (valable " . JOURS_MOTDEPASSE_TEMPORAIRE . " jours)";
     });
     // Lot S2 (30/08/2026) : le moteur de Défi tables est servi d'ici, plus
     // depuis mathsgo.re — la politique de contenu de « Ma classe » n'accepte

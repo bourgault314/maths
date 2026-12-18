@@ -412,6 +412,11 @@ compte ne voit rien tant qu'aucune classe ne lui a été partagée.
   À sa première connexion, le collègue ne peut rien faire d'autre que choisir
   son mot de passe : la page l'impose, et l'API refuse (403) toute autre action.
   L'administrateur ne connaît donc jamais le vrai mot de passe de personne.
+  Le temporaire (à la création comme après « Nouveau mot de passe ») ne vaut
+  que **7 jours** (`mdp_temporaire_le`, audit Codex du serveur du 18/12/2026,
+  point 5) : ensuite la connexion répond comme à un mauvais mot de passe, une
+  session ouverte avec lui se ferme, et la liste des professeurs dit
+  « expiré ». L'administrateur en redonne un.
 - **Mon compte** : chaque professeur change son mot de passe (ancien + nouveau,
   différent de l'ancien). Les **autres** sessions du compte sont fermées, celle
   qui fait le changement reste ouverte.
@@ -452,7 +457,10 @@ Déposer `migrer.php` à côté de `index.php`, ouvrir
 `config.php`, **puis supprimer le fichier**. La page ajoute ce qui manque :
 colonne propriétaire, colonne administrateur et table `partages` (30/08),
 révision et version précédente des progressions, colonnes `actif` et
-`mdp_temporaire` des comptes (lot A2). Elle ne touche ni aux élèves, ni aux
+`mdp_temporaire` des comptes (lot A2), date `mdp_temporaire_le` du mot de
+passe temporaire (18/12/2026 ; les temporaires déjà donnés valent 7 jours à
+partir de la mise à niveau, et une relance date ceux qui seraient restés sans
+date ; `verifier.php` le contrôle). Elle ne touche ni aux élèves, ni aux
 codes, ni aux progressions, et peut être relancée sans risque.
 
 ## Points d'entrée
@@ -550,6 +558,10 @@ dernière création d'élève, création de la classe.
 - **En IPv6, le compteur par adresse regroupe le bloc `/64`** (lot 11) : un
   abonné reçoit le bloc entier et en change à volonté ; compter l'adresse
   exacte revenait à offrir un compteur neuf à chaque essai.
+- Le `jeton_installation` fait **20 caractères au moins** (audit Codex du
+  serveur, 18/12/2026, point 4) : plus court, aucune des pages qu'il ouvre
+  (installer, migrer, verifier, sauvegarde, secours) ne s'ouvre, même tapé
+  juste, et la page dit pourquoi.
 - `verifier.php` ne montre rien sans le `jeton_installation`, et **douze
   mauvais essais par adresse** ferment la porte pour les dix minutes qui
   suivent le premier (lot 11) — seuls les échecs comptent, vérifier vingt fois de suite

@@ -405,7 +405,10 @@ test("« Imprimer sa bandelette » : une seule bandelette sort, avec SON numéro
   assert.equal(r.fenetre.impressions[1].titre, "Bandelettes à découper — 306");
   assert.equal(r.fenetre.impressions[1].consigne, "Découpe sur les pointillés et donne à chaque élève sa bandelette. Mêmes numéros que sur la feuille prénom\u00a0↔\u00a0code.");
   r.ecouteurs.afterprint.forEach(g => g());
-  assert.equal(r.papiers(), 1, "l'impression de toute la classe n'a rien à remettre");
+  // Lot sécurité du serveur (18/12/2026, relecture Codex) : toute la classe
+  // est redessinée juste AVANT d'imprimer (des codes changés depuis le
+  // dernier dessin), et rien n'est à remettre après.
+  assert.equal(r.papiers(), 2, "l'impression de toute la classe redessine le papier une fois, avant, et rien après");
 });
 
 test("la bandelette d'un élève : le numéro est celui de la feuille, pas sa place dans le tableau", () => {

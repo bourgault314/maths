@@ -101,9 +101,42 @@ function creer_prof(PDO $pdo, string $identifiant, string $motdepasse, bool $adm
     if ($existe->fetchColumn() !== false) {
         throw new InvalidArgumentException("Cet identifiant est déjà pris.");
     }
-    $pdo->prepare('INSERT INTO profs (identifiant, mdp_hash, admin, mdp_temporaire, cree_le) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$identifiant, hacher_motdepasse($motdepasse), $admin ? 1 : 0, $temporaire ? 1 : 0, maintenant()]);
+    // Une seule écriture (relecture Codex du lot) : jamais un compte créé sans
+    // la date de son temporaire.
+    if (temporaires_dates($pdo)) {
+        $pdo->prepare('INSERT INTO profs (identifiant, mdp_hash, admin, mdp_temporaire, mdp_temporaire_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$identifiant, hacher_motdepasse($motdepasse), $admin ? 1 : 0, $temporaire ? 1 : 0, $temporaire ? maintenant() : null, maintenant()]);
+    } else {
+        $pdo->prepare('INSERT INTO profs (identifiant, mdp_hash, admin, mdp_temporaire, cree_le) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$identifiant, hacher_motdepasse($motdepasse), $admin ? 1 : 0, $temporaire ? 1 : 0, maintenant()]);
+    }
     return (int)$pdo->lastInsertId();
+}
+
+// Audit Codex du serveur (18/12/2026, point 5) : un mot de passe temporaire
+// oublié dans un courriel ou sur un papier restait valable des mois, et celui
+// qui le trouvait choisissait le mot de passe définitif. Il expire désormais
+// JOURS_MOTDEPASSE_TEMPORAIRE jours après avoir été donné (lib/bd.php) ; la
+// connexion répond alors exactement comme à un mauvais mot de passe, et la
+// liste des professeurs de l'administrateur dit « expiré ».
+//
+// Avant migrer.php, la colonne n'existe pas : rien n'expire, comme avant.
+function temporaires_dates(PDO $pdo): bool
+{
+    static $connu = null;
+    if ($connu === null) $connu = colonne_existe($pdo, 'profs', 'mdp_temporaire_le');
+    return $connu;
+}
+
+// Vrai pour un mot de passe temporaire trop vieux. Une date absente alors que
+// la colonne existe (ne devrait pas arriver : migrer.php date les anciens)
+// compte comme expirée : dans le doute, on ferme.
+function motdepasse_temporaire_expire(PDO $pdo, array $prof): bool
+{
+    if ((int)($prof['mdp_temporaire'] ?? 0) !== 1 || !temporaires_dates($pdo)) return false;
+    $donne = strtotime((string)($prof['mdp_temporaire_le'] ?? ''));
+    if ($donne === false) return true;
+    return time() - $donne >= JOURS_MOTDEPASSE_TEMPORAIRE * 86400;
 }
 
 // Un compte pour un collègue : l'administrateur ne choisit pas son mot de
@@ -142,7 +175,7 @@ function motdepasse_temporaire(): string
 
 function ouvrir_session(PDO $pdo, string $identifiant, string $motdepasse): ?array
 {
-    $requete = $pdo->prepare('SELECT id, mdp_hash, actif, mdp_temporaire FROM profs WHERE identifiant = ?');
+    $requete = $pdo->prepare('SELECT id, mdp_hash, actif, mdp_temporaire' . (temporaires_dates($pdo) ? ', mdp_temporaire_le' : '') . ' FROM profs WHERE identifiant = ?');
     $requete->execute([trim($identifiant)]);
     $prof = $requete->fetch();
     // Vérification à temps constant même si l'identifiant n'existe pas : le
@@ -154,7 +187,9 @@ function ouvrir_session(PDO $pdo, string $identifiant, string $motdepasse): ?arr
     $bon = password_verify($motdepasse, $hash);
     // Un compte désactivé est refusé APRÈS le hachage, avec le même « non »
     // qu'un mauvais mot de passe : rien ne dit de dehors qu'il existe encore.
-    if (!$bon || $prof === false || (int)$prof['actif'] !== 1) {
+    // Un mot de passe temporaire expiré aussi (point 5 de l'audit du
+    // 18/12/2026) : même « non », l'administrateur en redonne un.
+    if (!$bon || $prof === false || (int)$prof['actif'] !== 1 || motdepasse_temporaire_expire($pdo, $prof)) {
         return null;
     }
     $jeton = bin2hex(random_bytes(32));
@@ -189,7 +224,7 @@ function changer_motdepasse(PDO $pdo, int $profId, string $jetonCourant, string 
     if ($nouveau === $ancien) {
         throw new InvalidArgumentException("Le nouveau mot de passe doit être différent de l'ancien.");
     }
-    $pdo->prepare('UPDATE profs SET mdp_hash = ?, mdp_temporaire = 0 WHERE id = ?')
+    $pdo->prepare('UPDATE profs SET mdp_hash = ?, mdp_temporaire = 0' . (temporaires_dates($pdo) ? ', mdp_temporaire_le = NULL' : '') . ' WHERE id = ?')
         ->execute([hacher_motdepasse($nouveau), $profId]);
     $pdo->prepare('DELETE FROM sessions_prof WHERE prof_id = ? AND jeton_hash <> ?')
         ->execute([$profId, hash('sha256', $jetonCourant)]);
@@ -198,12 +233,18 @@ function changer_motdepasse(PDO $pdo, int $profId, string $jetonCourant, string 
 // L'administrateur donne un mot de passe temporaire à un collègue qui a perdu
 // le sien : toutes ses sessions sont fermées, et il devra en choisir un
 // nouveau avant de faire quoi que ce soit d'autre (mdp_temporaire = 1, tenu
-// par api/prof.php). Renvoie le mot de passe en clair, une seule fois.
+// par api/prof.php), dans les JOURS_MOTDEPASSE_TEMPORAIRE jours. Renvoie le
+// mot de passe en clair, une seule fois.
 function reinitialiser_motdepasse(PDO $pdo, int $profId): string
 {
     $temporaire = motdepasse_temporaire();
-    $pdo->prepare('UPDATE profs SET mdp_hash = ?, mdp_temporaire = 1 WHERE id = ?')
-        ->execute([hacher_motdepasse($temporaire), $profId]);
+    if (temporaires_dates($pdo)) {
+        $pdo->prepare('UPDATE profs SET mdp_hash = ?, mdp_temporaire = 1, mdp_temporaire_le = ? WHERE id = ?')
+            ->execute([hacher_motdepasse($temporaire), maintenant(), $profId]);
+    } else {
+        $pdo->prepare('UPDATE profs SET mdp_hash = ?, mdp_temporaire = 1 WHERE id = ?')
+            ->execute([hacher_motdepasse($temporaire), $profId]);
+    }
     fermer_sessions_du_prof($pdo, $profId);
     return $temporaire;
 }

@@ -90,7 +90,7 @@ try {
                     // administrateur, actif, et toutes ses sessions fermées —
                     // celle qui traînait sur un poste de la salle des profs
                     // comprise.
-                    $pdo->prepare('UPDATE profs SET mdp_hash = ?, actif = 1, admin = 1, mdp_temporaire = 0 WHERE id = ?')
+                    $pdo->prepare('UPDATE profs SET mdp_hash = ?, actif = 1, admin = 1, mdp_temporaire = 0' . (temporaires_dates($pdo) ? ', mdp_temporaire_le = NULL' : '') . ' WHERE id = ?')
                         ->execute([hacher_motdepasse($nouveau), $profId]);
                     fermer_sessions_du_prof($pdo, $profId);
                     $termine = true;

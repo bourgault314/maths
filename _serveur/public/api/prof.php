@@ -208,16 +208,51 @@ function appli_recue(mixed $valeur): string
     return is_string($valeur) ? $valeur : 'defi-tables';
 }
 
+// Audit Codex du serveur (18/12/2026, point 2 ; choix de Gwenaël : « proposer
+// de changer les codes ») : un collègue qui avait le droit de modifier a VU les
+// codes des élèves, et un code suffit pour entrer comme l'élève. Lui retirer
+// la classe (ou le passer en lecture) ne lui retire pas ce qu'il a noté. Le
+// propriétaire peut donc, dans le même geste, donner un nouveau code à TOUS
+// les élèves de la classe : même travail que « Donner un nouveau code »
+// (eleves.regenerer) — le code, les compteurs de l'ancien, les billets émis
+// sous l'ancien —, pour toute la classe, dans UNE transaction avec le retrait
+// du partage : ou tout est fait, ou rien. Une ligne « eleves.regenerer » par
+// élève dans le journal, écrite DANS la transaction (relecture Codex du lot :
+// trente codes changés et douze lignes seulement si le processus tombe entre
+// les deux), pour que la procédure de restauration (EXPLOITATION.md) les
+// refasse toutes. Les élèves sont lus verrouillés (un élève supprimé en même
+// temps n'est ni compté ni journalisé). Rend le nombre de codes changés.
+function changer_codes_de_la_classe_dans_la_transaction(PDO $pdo, int $classeId, int $profId): int
+{
+    $requete = $pdo->prepare('SELECT id, code FROM eleves WHERE classe_id = ?' . pour_mise_a_jour($pdo));
+    $requete->execute([$classeId]);
+    $eleves = $requete->fetchAll();
+    $requete->closeCursor();
+    $changes = 0;
+    foreach ($eleves as $eleve) {
+        $ecriture = $pdo->prepare('UPDATE eleves SET code = ? WHERE id = ?');
+        $ecriture->execute([code_libre($pdo), (int)$eleve['id']]);
+        if ($ecriture->rowCount() !== 1) continue;
+        oublier_compteurs_du_code($pdo, (string)$eleve['code']);
+        oublier_billets_de_l_eleve($pdo, (int)$eleve['id']);
+        journaliser($pdo, $profId, 'eleves.regenerer', 'eleve', (int)$eleve['id']);
+        $changes++;
+    }
+    return $changes;
+}
+
 // Le compte connecté : identifiant, droit d'administration, mot de passe
 // temporaire. Un compte désactivé entre-temps est traité comme une session
 // expirée (ses sessions sont fermées à la désactivation ; ceci est la
 // deuxième ceinture).
 function prof_courant(PDO $pdo, int $profId): array
 {
-    $requete = $pdo->prepare('SELECT id, identifiant, admin, actif, mdp_temporaire FROM profs WHERE id = ?');
+    $requete = $pdo->prepare('SELECT id, identifiant, admin, actif, mdp_temporaire' . (temporaires_dates($pdo) ? ', mdp_temporaire_le' : '') . ' FROM profs WHERE id = ?');
     $requete->execute([$profId]);
     $prof = $requete->fetch();
-    if ($prof === false || (int)$prof['actif'] !== 1) erreur("Session expirée, reconnecte-toi.", 401);
+    // Un mot de passe temporaire qui expire pendant une session ouverte avec
+    // lui ferme aussi cette session (audit du 18/12/2026, point 5).
+    if ($prof === false || (int)$prof['actif'] !== 1 || motdepasse_temporaire_expire($pdo, $prof)) erreur("Session expirée, reconnecte-toi.", 401);
     return [
         'id' => (int)$prof['id'],
         'identifiant' => (string)$prof['identifiant'],
@@ -795,7 +830,7 @@ try {
             // lui est prêté. Un seul chiffre laisserait croire qu'un collègue à
             // qui on vient de partager une classe n'a rien reçu.
             $lignes = $pdo->query(
-                'SELECT p.id, p.identifiant, p.admin, p.actif, p.mdp_temporaire, p.cree_le,
+                'SELECT p.id, p.identifiant, p.admin, p.actif, p.mdp_temporaire,' . (temporaires_dates($pdo) ? ' p.mdp_temporaire_le,' : '') . ' p.cree_le,
                         (SELECT COUNT(*) FROM classes c WHERE c.prof_id = p.id) AS classes,
                         (SELECT COUNT(*) FROM eleves e WHERE e.classe_id IN (SELECT c2.id FROM classes c2 WHERE c2.prof_id = p.id)) AS eleves,
                         (SELECT COUNT(*) FROM partages g WHERE g.prof_id = p.id) AS partagees
@@ -809,6 +844,9 @@ try {
                     'admin' => (int)$ligne['admin'] === 1,
                     'actif' => (int)$ligne['actif'] === 1,
                     'mdp_temporaire' => (int)$ligne['mdp_temporaire'] === 1,
+                    // Point 5 de l'audit du 18/12/2026 : la page dit « expiré »
+                    // (il faut lui en redonner un).
+                    'mdp_temporaire_expire' => motdepasse_temporaire_expire($pdo, $ligne),
                     'classes' => (int)$ligne['classes'],
                     'eleves' => (int)$ligne['eleves'],
                     'partagees' => (int)$ligne['partagees'],
@@ -1241,28 +1279,75 @@ try {
             $droit = chaine_recue($corps, 'droit', 'lecture');
             if (!in_array($droit, DROITS_PARTAGE, true)) erreur("Droit inconnu.", 400);
 
-            $requete = $pdo->prepare('SELECT id FROM partages WHERE classe_id = ? AND prof_id = ?');
-            $requete->execute([(int)$classe['id'], $autreId]);
-            $existant = $requete->fetchColumn();
-            if ($existant === false) {
-                $pdo->prepare('INSERT INTO partages (classe_id, prof_id, droit, cree_le) VALUES (?, ?, ?, ?)')
-                    ->execute([(int)$classe['id'], $autreId, $droit, maintenant()]);
-            } else {
-                $pdo->prepare('UPDATE partages SET droit = ? WHERE id = ?')->execute([$droit, (int)$existant]);
-            }
+            // Point 2 de l'audit du 18/12/2026 : passer un collègue en lecture
+            // peut, au choix du propriétaire, changer aussi tous les codes
+            // (il les a vus quand il pouvait modifier). Seulement sur un VRAI
+            // passage de l'écriture à la lecture, relu dans la transaction :
+            // une demande rejouée (deuxième onglet) ne rechange pas des codes
+            // dont les bandelettes viennent d'être imprimées.
+            $changerCodes = ($corps['changer_codes'] ?? false) === true && $droit === 'lecture';
+            $classeId = (int)$classe['id'];
+            $changes = avec_reprise($pdo, function () use ($pdo, $classeId, $autreId, $droit, $changerCodes, $profId): int {
+                transaction_ouvrir($pdo);
+                try {
+                    $requete = $pdo->prepare('SELECT id, droit FROM partages WHERE classe_id = ? AND prof_id = ?' . pour_mise_a_jour($pdo));
+                    $requete->execute([$classeId, $autreId]);
+                    $existant = $requete->fetch();
+                    $requete->closeCursor();
+                    if ($existant === false) {
+                        $pdo->prepare('INSERT INTO partages (classe_id, prof_id, droit, cree_le) VALUES (?, ?, ?, ?)')
+                            ->execute([$classeId, $autreId, $droit, maintenant()]);
+                    } else {
+                        $pdo->prepare('UPDATE partages SET droit = ? WHERE id = ?')->execute([$droit, (int)$existant['id']]);
+                    }
+                    $passeEnLecture = $existant !== false && $existant['droit'] === 'ecriture';
+                    $changes = $changerCodes && $passeEnLecture ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId) : 0;
+                    transaction_valider($pdo);
+                    return $changes;
+                } catch (Throwable $e) {
+                    transaction_annuler($pdo);
+                    throw $e;
+                }
+            });
             journaliser($pdo, $profId, 'partages.ajouter', 'partage', $autreId);
-            repondre(['ok' => true]);
+            repondre(['ok' => true, 'codes_changes' => $changes]);
 
         case 'partages.supprimer':
             $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
             $autreId = identifiant_recu($corps['prof_id'] ?? null);
-            $retrait = $pdo->prepare('DELETE FROM partages WHERE classe_id = ? AND prof_id = ?');
-            $retrait->execute([(int)$classe['id'], $autreId]);
-            // Un billet de fiche déjà pris par le collègue ne survit pas au
-            // retrait (constat F06 de l'audit GPT, lib/billets.php).
-            if ($retrait->rowCount() > 0) oublier_billets_de_fiche_de_la_classe($pdo, (int)$classe['id']);
-            journaliser($pdo, $profId, 'partages.supprimer', 'partage', $autreId);
-            repondre(['ok' => true]);
+            // Point 2 de l'audit du 18/12/2026 : au choix du propriétaire, le
+            // retrait change aussi tous les codes de la classe — dans la même
+            // transaction (voir changer_codes_de_la_classe_dans_la_transaction).
+            $changerCodes = ($corps['changer_codes'] ?? false) === true;
+            $classeId = (int)$classe['id'];
+            $changes = avec_reprise($pdo, function () use ($pdo, $classeId, $autreId, $changerCodes, $profId): int {
+                transaction_ouvrir($pdo);
+                try {
+                    $retrait = $pdo->prepare('DELETE FROM partages WHERE classe_id = ? AND prof_id = ?');
+                    $retrait->execute([$classeId, $autreId]);
+                    $retire = $retrait->rowCount() > 0;
+                    // Un billet de fiche déjà pris par le collègue ne survit pas
+                    // au retrait (constat F06 de l'audit GPT, lib/billets.php).
+                    if ($retire) oublier_billets_de_fiche_de_la_classe($pdo, $classeId);
+                    // Audit du 18/12/2026, point 3 : la ligne « partage n° » ne
+                    // donne que le collègue ; une seconde ligne dit DE QUELLE
+                    // CLASSE il a été retiré, pour que la procédure de
+                    // restauration refasse le bon retrait (EXPLOITATION.md).
+                    // Écrites dans la transaction : un retrait validé a ses
+                    // deux lignes.
+                    journaliser($pdo, $profId, 'partages.supprimer', 'partage', $autreId);
+                    if ($retire) journaliser($pdo, $profId, 'partages.supprimer', 'classe', $classeId);
+                    // Seulement si le partage existait encore : une demande
+                    // rejouée ne rechange pas les codes.
+                    $changes = $changerCodes && $retire ? changer_codes_de_la_classe_dans_la_transaction($pdo, $classeId, $profId) : 0;
+                    transaction_valider($pdo);
+                    return $changes;
+                } catch (Throwable $e) {
+                    transaction_annuler($pdo);
+                    throw $e;
+                }
+            });
+            repondre(['ok' => true, 'codes_changes' => $changes]);
 
         // ------------------------------------------------------------------- élèves
 
