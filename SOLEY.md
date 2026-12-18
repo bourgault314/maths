@@ -953,16 +953,19 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.
 - **Astuce « Tourne ton téléphone »** : un ✕ la ferme ; elle ne revient plus dès que
   l'élève a tourné son téléphone une fois (clé `soley-astuce-rotation`).
-- **Ligne d'état** : les cases sans rayon sont regroupées sur une ligne (« Cases A, B et C
-  (1/4) : pas encore de rayon. »), fond opaque `#1c2848` (contraste ≥ 7:1 ; l'ancien
-  fond translucide sur l'orangé descendait à 2,2:1).
+- **Ligne d'état** : les cases sans rayon sont regroupées sur une ligne (« Sans rayon :
+  A, B et C (1/4). » ou « Sans rayon : A (1/3), C (1/6). »), fond opaque `#1c2848`
+  (contraste ≥ 7:1 ; l'ancien fond translucide sur l'orangé descendait à 2,2:1).
 - **Boîte** : 80 px au plus en portrait (« juste milieu » demandé par Gwenael : pièces
-  lisibles, quatre ou cinq par rangée), et la taille ne change PLUS pendant une partie
-  (elle sautait de 46 à 70 px au fil des poses, quand la ligne d'état raccourcissait).
+  lisibles, quatre ou cinq par rangée ; trois sur les plus petits écrans), et la taille
+  ne change PLUS pendant une partie (elle sautait de 46 à 70 px au fil des poses) : elle
+  est figée à l'ouverture du niveau (`boiteFigee`, place réservée `RESERVE_ETAT` pour
+  l'état), et recalculée seulement si l'écran change (taille, plein écran, astuce).
 - **Quadrillage** : trait fixe d'un pixel à l'écran (`vector-effect:non-scaling-stroke`),
   reflets du lagon à 6 % : on voit où poser.
 - **Petits repères du plateau** : lettres A–F (rond r 17, 24), valeur des soleils en
-  fraction posée (comme les fruits), passes « ≤ » à 26, nombre de départ des rayons à 30.
+  fraction posée (comme les fruits), passes « ≤ » à 26 (20 quand le bandeau de la passe
+  est trop mince), nombres ENTIERS des rayons à 30 (les fractions des rayons restent à 23).
   La fraction des maisons est déjà au maximum de sa plaque.
 - Gardés : les pitons pointus (les pointes restent dans leur case), le bleu profond du lagon.
 

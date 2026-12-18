@@ -1492,9 +1492,12 @@ function openLevel(i){
   }else dl.style.display='none';
   majAstuceRotation();
   show('play');
-  tailleBoite();  /* la boîte se mesure une fois l'écran de jeu affiché */
   redraw();
   relayout();
+  /* la boîte se mesure UNE fois l'écran de ce niveau entièrement posé (plateau, état,
+     astuce) : une mesure prise plus tôt voyait encore l'état du niveau précédent
+     (contre-avis Codex 18/12 : Mafate 3 à 54 px après Mafate 2, 72 px par lien direct) */
+  boiteFigee=null;tailleBoite();
   /* EXPLICATION D'ENTRÉE (lot D, 16/08). Demande de Gwenael sur les portes orientées :
      « ce ne serait pas vraiment un cours, ce serait une explication au début ». Un
      point de cours s'ouvre APRÈS la victoire — trop tard pour une règle de plateau,
@@ -1549,7 +1552,11 @@ function majAstuceRotation(){
   const utile=telephone&&LV[cur].cols>=10&&!paysage&&!astuceDejaVue();
   if(!rh.querySelector('button')){
     rh.innerHTML='<span></span><button type="button" aria-label="Fermer l’astuce">✕</button>';
-    rh.querySelector('button').addEventListener('click',()=>{astuceVue();majAstuceRotation();tailleBoite();});
+    rh.querySelector('button').addEventListener('click',()=>{
+      astuceVue();majAstuceRotation();tailleBoite();
+      /* le focus ne retombe pas sur la page : il va à la première pièce libre */
+      const p=document.querySelector('#toolbox .chip:not([disabled])');if(p)p.focus();
+    });
   }
   rh.querySelector('span').textContent=iphone
     ?'Tourne ton téléphone, puis masque la barre d’outils Safari pour agrandir le plateau.'
@@ -1569,6 +1576,11 @@ function astuceVue(){
 /* Taille des pièces de la boîte : la plus grande qui laisse toute la boîte visible
    sans défilement (paysage : la colonne de droite ; portrait : l'écran sous le
    plateau). Entre 58 px (l'ancienne taille, plancher) et 104 px. */
+/* place réservée sous la boîte pour la ligne d'état (une ligne et demie de 13 px × 1,5,
+   marges comprises). La boîte étant figée, un message plus long ne la fait plus
+   rétrécir : au pire, l'écran défile de quelques pixels. */
+const RESERVE_ETAT=36;
+let boiteFigee=null;
 function tailleBoite(){
   const tb=document.getElementById('toolbox');
   const play=document.getElementById('play');
@@ -1585,7 +1597,7 @@ function tailleBoite(){
     let autres=0,nb=0;
     for(const el of pr.children){
       if(el===tb||el.offsetParent===null)continue;
-      autres+=el.id==='status'?Math.max(36,el.offsetHeight):el.offsetHeight;nb++;
+      autres+=el.id==='status'?Math.max(RESERVE_ETAT,el.offsetHeight):el.offsetHeight;nb++;
     }
     H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
       -px(css.paddingTop)-px(css.paddingBottom);
@@ -1598,7 +1610,7 @@ function tailleBoite(){
        pas, elles laissaient seulement du vide en bas de l'écran. */
     const haut=tb.getBoundingClientRect().top+window.scrollY;
     const st=document.getElementById('status');
-    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(22,st?st.offsetHeight:0)-16,
+    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(RESERVE_ETAT,st?st.offsetHeight:0)-16,
       3*104*1.12+2*gap);
   }
   /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
@@ -1616,11 +1628,15 @@ function tailleBoite(){
   }
   /* La boîte garde sa taille pendant toute la partie (revue Codex 18/12 : sur Mafate 5
      les boutons passaient de 46 à 70 px au fil des poses, quand la ligne d'état
-     raccourcissait, et la 6e pièce sautait d'un bout à l'autre de la boîte). On
-     ne recalcule qu'en changeant de niveau ou de taille d'écran. */
-  const cle=cur+'|'+n+'|'+window.innerWidth+'x'+window.innerHeight+'|'+tb.clientWidth;
-  if(tb.dataset.cle===cle&&tb.dataset.chip){s=Math.min(s,+tb.dataset.chip);}
-  tb.dataset.cle=cle;tb.dataset.chip=s;
+     changeait de hauteur, et la 6e pièce sautait d'un bout à l'autre de la boîte).
+     La taille est FIGÉE à l'ouverture du niveau (openLevel), avec une place réservée
+     de deux lignes pour l'état ; elle n'est recalculée que si l'écran change : taille,
+     plein écran, astuce de rotation affichée ou fermée. */
+  const rh=document.getElementById('rotatehint');
+  const cle=[cur,n,window.innerWidth+'x'+window.innerHeight,tb.clientWidth,
+    document.body.classList.contains('immersive'),rh&&rh.style.display].join('|');
+  if(boiteFigee&&boiteFigee.cle===cle)s=boiteFigee.s;
+  else boiteFigee={cle,s};
   tb.style.setProperty('--chip',s+'px');
 }
 

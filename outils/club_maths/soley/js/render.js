@@ -520,7 +520,7 @@ function gateSVG(g){
   return `<g transform="translate(${px},${py})">
     <rect x="14" y="0" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
     <rect x="14" y="${100-h}" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <text x="50" y="${Math.min(h-5,29)}" text-anchor="middle" font-size="26" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${fstr(g.max)}</text>
+    <text x="50" y="${Math.max(Math.min(h-5,29),h>=24?21:16)}" text-anchor="middle" font-size="${h>=24?26:20}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${fstr(g.max)}</text>
   </g>`;
 }
 /* FRUITS PÉI redessinés (lot « lisibilité », 17/12/2026, d'après la maquette
@@ -866,7 +866,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
   const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
   const txt=t.disp||fstr(t.need);
   const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
-  const badge=label?`<circle cx="82" cy="18" r="17" fill="#101a33" stroke="#ffc94d" stroke-width="3"/><text x="82" y="26.5" text-anchor="middle" font-size="24" font-weight="900" fill="#fff3c4">${label}</text>`:'';
+  const badge=label?`<circle cx="80" cy="20" r="17" fill="#101a33" stroke="#ffc94d" stroke-width="3"/><text x="80" y="28.5" text-anchor="middle" font-size="24" font-weight="900" fill="#fff3c4">${label}</text>`:'';
   const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
      garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres.
@@ -1074,8 +1074,8 @@ function redraw(){
       const val=x=>{const t=L.targets[x.i];return t.disp||fstr(t.need);};
       const memes=sans.every(x=>val(x)===val(sans[0]));
       const noms=sans.map(x=>names[x.i]+(memes?'':` (${val(x)})`));
-      const liste=noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1];
-      groupe=`<span class="bad">Cases ${liste}${memes?` (${val(sans[0])})`:''} : pas encore de rayon.</span>`;
+      const liste=memes?noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1]:noms.join(', ');
+      groupe=`<span class="bad">Sans rayon : ${liste}${memes?` (${val(sans[0])})`:''}.</span>`;
     }
     st.innerHTML=(groupe?[groupe]:[]).concat(sim.stats.filter(x=>x.st!=='ok'&&!(groupe&&x.st==='none')).map(x=>{
       const t=L.targets[x.i],nm=L.targets.length>1?`Case ${names[x.i]} (${t.disp||fstr(t.need)})`:'La case';
