@@ -29,6 +29,27 @@
   }
 
   let dernier = null;
+  /* Entrée ou Espace tenues au moment du repli : on ignore la touche sur le
+     bouton de repli jusqu'à ce qu'elle soit relâchée. */
+  let toucheTenue = false, repliProtege = null;
+  const ACTIVE = function(ev){ return ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar'; };
+  document.addEventListener('keydown', function(ev){
+    if (!ACTIVE(ev)) return;
+    if (repliProtege && ev.target === repliProtege && (ev.repeat || toucheTenue)){
+      ev.preventDefault(); ev.stopImmediatePropagation(); return;
+    }
+    toucheTenue = true;
+  }, true);
+  document.addEventListener('keyup', function(ev){
+    if (!ACTIVE(ev)) return;
+    toucheTenue = false;
+    if (repliProtege && ev.target === repliProtege){
+      /* Espace agit au relâcher : on l'empêche aussi */
+      ev.preventDefault(); ev.stopImmediatePropagation();
+    }
+    repliProtege = null;
+  }, true);
+  window.addEventListener('blur', function(){ toucheTenue = false; repliProtege = null; });
   document.addEventListener('focusin', function(ev){
     const e = ev.target;
     if (!e || e === document.body || e === document.documentElement) return;
@@ -53,7 +74,17 @@
       if (!p.isConnected || !utilisable(p)) continue;
       cible = Array.prototype.find.call(p.querySelectorAll(NAVIGABLE), utilisable) || null;
     }
+    /* l'écran entier a changé (Modifier, « Gagner mon niveau »…) : le premier
+       bouton du nouvel écran (contre-avis Codex, G4) */
+    if (!cible){
+      const ecran = document.querySelector('.screen.active') || document.body;
+      cible = Array.prototype.find.call(ecran.querySelectorAll(NAVIGABLE), utilisable) || null;
+    }
     if (!cible) return;
+    /* la touche qui a fait disparaître l'ancien bouton est peut-être encore
+       enfoncée : sa répétition ne doit pas « appuyer » sur le bouton de repli
+       (contre-avis Codex : Entrée tenue ajoutait des colonnes, un miroir…) */
+    if (toucheTenue) repliProtege = cible;
     cible.focus({ preventScroll: true });
     if (cible.scrollIntoView) cible.scrollIntoView({ block: 'nearest' });
   }

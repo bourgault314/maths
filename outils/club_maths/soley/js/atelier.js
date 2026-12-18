@@ -619,7 +619,11 @@ function fermerFiche(){
   if (sel && (!document.activeElement || document.activeElement === document.body ||
       $('atfiche').contains(document.activeElement))){
     const e = document.querySelector(sel);
-    if (e && e.focus) e.focus({ preventScroll: true });
+    if (e && e.focus){
+      e.focus({ preventScroll: true });
+      /* l'arrière-plan a pu défiler sous la fiche : on ramène la case en vue */
+      if (e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
+    }
   }
   instantane = null;
 }
