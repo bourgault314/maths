@@ -315,7 +315,7 @@ function decorMontee(){
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
-    for(const [x,y] of [[30,262],[236,286],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
+    for(const [x,y] of [[30,262],[236,274],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
       s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
     }
     return [e,s];
@@ -350,8 +350,9 @@ function decorMontee(){
     {const q=tirage(2004);let haut=`M${X0} ${n(ys(X0)-24)}`, cordes='', reflets='', fougeres='';
       for(let x=X0;x<X1;){const l=40+q()*46, d=26+q()*12;
         haut+=`Q${n(x+l*.5)} ${n(ys(x+l*.5)-d-14)} ${n(x+l)} ${n(ys(x+l)-24)}`;
-        for(let k=0;k<5;k++){const cx=x+l*(.2+(k%3)*.3), cy=ys(cx)-6-(k<3?d*.7:d*.3), w=5+q()*6;
-          cordes+=`M${n(cx-w)} ${n(cy-2)}q${n(w)} 4 ${n(2*w)} 0`;}
+        /* les plis de la lave cordée : des arcs parallèles, longs, emboîtés */
+        for(let k=0;k<2;k++){const cx=x+l*(.32+k*.36), cy=ys(cx)-8-d*(k?.32:.62), w=8+q()*6;
+          for(let j=0;j<3;j++)cordes+=`M${n(cx-w+j*1.2)} ${n(cy-2+j*3.4)}q${n(w-j*1.2)} 5 ${n(2*(w-j*1.2))} 0`;}
         if(q()<.5)reflets+=`M${n(x+l*.3)} ${n(ys(x+l*.4)-d)}q${n(l*.18)} -3 ${n(l*.36)} 0`;
         if(q()<.22){const fx=x+l*.6, fy=ys(fx)-10;fougeres+=`M${n(fx)} ${n(fy)}q-3-4-7-3M${n(fx)} ${n(fy)}q0-5 3-7M${n(fx)} ${n(fy)}q4-3 7-1`;}
         x+=l;}
@@ -765,7 +766,7 @@ function decorMontee(){
       let niche=`M${gauche[0][0]} ${n(bord(gauche[0][0])-2)}`;
       for(let x=gauche[0][0]+8;x<=droite[0][0];x+=8)niche+=`L${x} ${n(bord(x)-2)}`;
       niche+=droite.map(([x,y])=>`L${x} ${y}`).join('')+gauche.slice().reverse().map(([x,y])=>`L${x} ${y}`).join('')+'Z';
-      plusDefs+=`<linearGradient id="mt-basalte" gradientUnits="userSpaceOnUse" x1="0" y1="1290" x2="0" y2="1418"><stop offset="0" stop-color="#322d2c"/><stop offset=".6" stop-color="#221e1e"/><stop offset="1" stop-color="#25303a"/></linearGradient>`+
+      plusDefs+=`<linearGradient id="mt-basalte-niche" gradientUnits="userSpaceOnUse" x1="0" y1="1290" x2="0" y2="1418"><stop offset="0" stop-color="#322d2c"/><stop offset=".6" stop-color="#221e1e"/><stop offset="1" stop-color="#25303a"/></linearGradient>`+
         `<clipPath id="mt-niche"><path d="${niche}"/></clipPath>`;
       /* les orgues : des colonnes de largeur inégale, pan éclairé à gauche, pan d'ombre à droite */
       let clairs='',ombres='',joints='';
@@ -774,7 +775,7 @@ function decorMontee(){
         ombres+=`M${n(x+w*.72)} ${n(h0)}h${n(w*.28)}v${n(1420-h0)}h${n(-w*.28)}Z`;
         for(let y=h0+8+q()*14;y<1416;y+=14+q()*26)if(q()<.6)joints+=`M${n(x+.8)} ${n(y)}l${n(w*.5)} ${n(q()*3-.6)}l${n(w*.4-1.4)} ${n(q()*2-1.6)}`;
         x+=w;}
-      s+=`<path d="${niche}" fill="url(#mt-basalte)"/><g clip-path="url(#mt-niche)"><path d="${clairs}" fill="#3a3a44" opacity=".32"/><path d="${ombres}" fill="#0e0e12" opacity=".4"/>`+
+      s+=`<path d="${niche}" fill="url(#mt-basalte-niche)"/><g clip-path="url(#mt-niche)"><path d="${clairs}" fill="#3a3a44" opacity=".32"/><path d="${ombres}" fill="#0e0e12" opacity=".4"/>`+
         `<path d="${joints}" fill="none" stroke="#0b0b0f" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`+
         /* la roche mouillée luit près de l'eau (des reflets bleutés, larges et doux) */
         `<path d="M27 1292h6l-4 48h-7ZM67 1292h6l5 48h-7ZM23 1346h7l-7 60h-8ZM70 1346h7l9 60h-8Z" fill="#7d9bb0" opacity=".22"/></g>`;
