@@ -45,7 +45,7 @@ const WORLDS=[
  {id:'volcan',ecole:true,label:'Le volcan',pal:'6e',blurb:'Multiplier avec les loupes, dépasser 1, reconstruire des rayons entiers.'},
  {id:'soleils',ecole:true,label:'Les soleils',pal:'6e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
  {id:'marche',ecole:true,label:'Le marché',pal:'6e',blurb:'1/2, 0,5 ou 50 % : une même part peut s’écrire de plusieurs façons.'},
- {id:'tunnels',label:'Les tunnels',pal:'Révisions',blurb:'Des galeries étroites creusées dans la roche : ici, le chemin et les pièces scellées font le casse-tête.'},
+ {id:'tunnels',label:'Les tunnels de lave',pal:'Révisions',blurb:'Des galeries étroites laissées par la lave : ici, le chemin et les pièces scellées font le casse-tête.'},
  {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final. Tout ce que tu as appris — et de vrais casse-têtes.'}
 ];
 /* le fruit de chaque monde ; la forêt cueille le GOYAVIER depuis le 16/08 —
