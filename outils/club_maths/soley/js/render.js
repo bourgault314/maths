@@ -695,6 +695,14 @@ function decouverteIco(taille=15){
     <line x1="11" y1="12" x2="18.4" y2="16.4" stroke="#ffb347" stroke-width="2" stroke-linecap="round"/>
   </svg>`;
 }
+/* Petit logo livre : « revoir le cours » dans la liste des niveaux (18/12). */
+function coursIco(taille=22){
+  return `<svg class="coursico" width="${taille}" height="${taille}" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.6" fill="#101a33" stroke="#ffc94d" stroke-width="1.6"/>
+    <path d="M5.6 8.2c2.3-.6 4.4-.3 6.4 1v7.4c-2-1.3-4.1-1.6-6.4-1z" fill="#ffc94d"/>
+    <path d="M18.4 8.2c-2.3-.6-4.4-.3-6.4 1v7.4c2-1.3 4.1-1.6 6.4-1z" fill="#ffb347"/>
+  </svg>`;
+}
 /* Espacement revu le 14/08 (œil de Gwenael) : la barre touchait le dénominateur —
    numérateur remonté, barre remontée et affinée, dénominateur descendu, sans
    toucher à la taille des chiffres (déjà petits sur téléphone).
