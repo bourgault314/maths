@@ -338,6 +338,16 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   **Lisibilité (18/12)** : sur le rose, la fraction se lisait mal → elle s'écrit sur une
   PLAQUE CRÈME (brun sur crème, comme l'ancienne case). Règle pour toute nouvelle case :
   la fraction garde un fond clair et uni derrière elle.
+  **Une case par monde (18/12, demande de Gwenael, d'après de vraies photos)** :
+  `caseMonde` (render.js). Lagon = case du bord de mer (blanche, tôle rouge,
+  lambrequins) ; canne = case jaune et verte à losanges ; pitons = maison rose (Cilaos) ;
+  forêt = kiosque ; volcan = case des Hauts bleu nuit à cheminée (Plaine des Cafres) ;
+  soleils = villa blanche à colonnes (rue de Paris) ; marché = boutik sinwa turquoise ;
+  tunnels = case du Sud sauvage (tôle crème, toit bleu ciel, volets rouges) ; Mafate =
+  case d'îlet verte au toit rouge (choix de Gwenael : pas la rose ; pas de panneau
+  solaire, règle ci-dessus). Même cadre et même plaque crème partout (le kiosque de la
+  forêt garde son mur clair d'origine) ; pas de « maison de maître » sucrière. Case à
+  entrée orientée : pas de porte de façade, seule la palissade dit par où l'on entre.
 - Fruits = vraiment péi et reconnaissables.
 - Inspiration : Refraction (Center for Game Science, UW, 2010). Mécaniques et pédagogie
   librement reprises (non protégées) ; nom, graphismes, code, niveaux = originaux.
