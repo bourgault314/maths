@@ -244,7 +244,7 @@ test("les workflows bloquent le SEO désynchronisé et excluent le gabarit Axell
   assert.match(publishWorkflow, /workflow_run:\s*\n\s*workflows: \["Vérifications"\]/);
   assert.match(publishWorkflow, /github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(publishWorkflow, /--exclude 'axelle\/daily\/template-index\.html'/);
-  assert.match(publishWorkflow, /concurrency:[\s\S]*group: pages[\s\S]*cancel-in-progress: false/);
+  assert.match(publishWorkflow, /concurrency:[\s\S]*group:[\s\S]*'pages'[\s\S]*cancel-in-progress: false/);
   // Ce que ce test garde, c'est que le job de publication existe et publie ;
   // la manière d'écrire la version de l'action ne le regarde pas. Depuis le
   // lot serveur B, les actions sont épinglées par SHA de 40 caractères avec
