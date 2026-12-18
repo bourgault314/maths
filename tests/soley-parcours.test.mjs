@@ -56,6 +56,55 @@ test("la carte réduite est à jour avec levels.js (sinon : node scripts/soley-c
   assert.equal(sourceRegeneree(source, resultat), source);
 });
 
+// LA CORRESPONDANCE EN SERVICE (18/12/2026, relecture de Codex) : figée ici, À LA MAIN,
+// indépendamment du script et de la carte. Des élèves auront des réussites rangées sous
+// ces identifiants : une ligne ne change jamais. Un niveau renommé garde son identifiant
+// (son ancien nom passe dans ANCIENS_NOMS) ; un niveau retiré garde sa ligne, marquée.
+const EN_SERVICE = [
+  "lg01 lagon:Premier rayon", "lg02 lagon:Zigzag dans le corail", "lg03 lagon:Moitié-moitié",
+  "lg04 lagon:Le tour du lagon", "lg05 lagon:La part perdue", "lg06 lagon:Partage en tiers",
+  "lg07 lagon:Les quatre quarts", "lg08 lagon:La moitié de la moitié", "lg09 lagon:Les six sixièmes",
+  "lg10 lagon:Le tiers de la moitié", "lg11 lagon:La moitié du quart", "cn01 canne:Premier coup de sabre",
+  "cn02 canne:Le letchi difficile", "cn03 canne:La part perdue devient le trésor", "cn04 canne:La case qui tourne le dos",
+  "cn05 canne:La croisée des rayons", "cn06 canne:Le tour du champ", "cn07 canne:Le grand tri",
+  "cn08 canne:La chambre close", "cn09 canne:Les deux chemins du sixième", "pi01 pitons:C'est pareil !",
+  "pi02 pitons:Trois écritures", "pi03 pitons:Quel rayon passe ?", "pi04 pitons:Le sentier des écritures",
+  "pi05 pitons:Le col des comparaisons", "pi06 pitons:La crête des passes", "pi07 pitons:Égal ou pas ?",
+  "fo01 foret:Recoller les morceaux", "fo02 foret:Deux tiers", "fo03 foret:La passe étroite",
+  "fo04 foret:Trois quarts", "fo05 foret:Les huitièmes", "fo06 foret:Cinq sixièmes",
+  "fo07 foret:Les douzièmes", "fo08 foret:Le champ de fougères", "fo09 foret:La clairière",
+  "fo10 foret:Le tamis", "vo01 volcan:La loupe", "vo02 volcan:Trois demis",
+  "vo03 volcan:Bouquet de neuvièmes", "vo04 volcan:Deux neuvièmes", "vo05 volcan:Le grand labyrinthe",
+  "vo06 volcan:L'éruption", "vo07 volcan:Défi du volcan", "so01 soleils:Un soleil qui vaut 2",
+  "so02 soleils:Deux tiers d'un coup", "so03 soleils:Deux soleils", "so04 soleils:Un et demi",
+  "so05 soleils:Trois petits soleils", "so06 soleils:Quatre tiers", "so07 soleils:Les soleils jumeaux",
+  "so08 soleils:La passe des soleils", "ma01 marche:Écritures décimales", "ma02 marche:Les pourcentages",
+  "ma03 marche:L'étiquette 0,75", "ma04 marche:Remise de 25 %", "ma05 marche:L'addition du marché",
+  "ma06 marche:Le grand marché", "tu01 tunnels:Le serpent", "tu02 tunnels:La fourche",
+  "tu03 tunnels:Le tourbillon", "tu04 tunnels:Le prisme scellé", "tu05 tunnels:La galerie scellée",
+  "tu06 tunnels:Les demi-tunnels", "tu07 tunnels:L'impasse aux letchis", "tu08 tunnels:Le grand réseau",
+  "mf01 mafate:L'entrée du cirque", "mf02 mafate:Deux soleils sur les îlets", "mf03 mafate:La passe de la Rivière",
+  "mf04 mafate:Les trois cheminées", "mf05 mafate:Le labyrinthe des remparts", "mf06 mafate:Les verrous du cirque",
+  "mf07 mafate:Le sommet"
+];
+const COURS_EN_SERVICE = ["c01 demi", "c02 tiers", "c03 quart", "c04 sixieme", "c05 recouper", "c06 porte", "c07 neuvieme", "c08 douzieme", "c09 equivalence", "c10 ecritures", "c11 comparaison", "c12 somme", "c13 denominateur", "c14 moities"];
+
+test("aucun identifiant en service n'a changé de niveau (sinon : une migration testée, pas une retouche)", () => {
+  for (const entree of EN_SERVICE) {
+    const [id, cle] = [entree.slice(0, 4), entree.slice(5)];
+    const ligne = M.CARTE_NIVEAUX.find((l) => l[0] === id);
+    assert.ok(ligne, `${id} a disparu de la carte`);
+    const actuelle = ligne[1] + ":" + ligne[2];
+    const renomme = M.ANCIENS_NOMS.some((a) => a[0] === id && a[1] === cle);
+    assert.ok(actuelle === cle || renomme, `${id} était « ${cle} », la carte dit « ${actuelle} » sans ancien nom`);
+    assert.equal(M.idDuNiveau(cle), id, `une vieille sauvegarde « ${cle} » doit retrouver ${id}`);
+  }
+  for (const entree of COURS_EN_SERVICE) {
+    const [id, nom] = entree.split(" ");
+    assert.deepEqual(M.COURS.find((c) => c[0] === id).slice(), [id, nom]);
+  }
+});
+
 test("chaque niveau de LV a un identifiant unique, bien formé, du bon monde, et l'aller-retour tient", () => {
   const ids = new Set();
   for (const l of LV) {
@@ -93,6 +142,39 @@ test("les points de cours ont tous un identifiant, et rien qu'un", () => {
   M.COURS.forEach((c) => assert.match(c[0], /^c[0-9]{2}$/));
 });
 
+test("renommer : l'ancienne clé de l'appareil retrouve le niveau, et un nom déjà servi est refusé", () => {
+  const lv = LV.map((l) => (lvId(l) === "lagon:Premier rayon" ? Object.assign({}, l, { name: "Le premier rayon" }) : l));
+  // Sans --renommer : un retiré et un neuf (le script le signale).
+  const brut = calculer(M, { LV: lv, WORLDS, COURS });
+  assert.deepEqual([brut.neufs, brut.retires], [["lg12 lagon:Le premier rayon"], ["lg01 lagon:Premier rayon"]]);
+  // Avec --renommer : lg01 garde son identifiant, l'ancien nom entre dans ANCIENS_NOMS.
+  const r = calculer(M, { LV: lv, WORLDS, COURS }, { renommer: ["lg01", "Le premier rayon"] });
+  assert.deepEqual([r.neufs, r.retires], [[], []]);
+  assert.deepEqual(r.anciens, [["lg01", "lagon:Premier rayon"]]);
+  // Le moteur régénéré relit une sauvegarde d'AVANT le renommage, et une d'après.
+  const ctx = vm.createContext({ module: { exports: {} } });
+  vm.runInContext(sourceRegeneree(lire(CHEMIN), r), ctx);
+  const M2 = ctx.module.exports;
+  assert.equal(M2.idDuNiveau("lagon:Premier rayon"), "lg01");
+  assert.equal(M2.idDuNiveau("lagon:Le premier rayon"), "lg01");
+  assert.deepEqual(JSON.parse(JSON.stringify(M2.depuisSauvegarde({ done: { "lagon:Premier rayon": true }, fruits: {}, pieces: { "lagon:Premier rayon": 1 } }, "2026-12-18").n)),
+    { lg01: { r: "2026-12-18", p: 1, o: "2026-12-18", d: "2026-12-18" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(M2.versSauvegarde(M2.depuisSauvegarde({ done: { "lagon:Premier rayon": true } }, "2026-12-18")).done)), { "lagon:Le premier rayon": true });
+  // Un niveau neuf qui reprendrait l'ancien nom est refusé, comme le nom d'un niveau retiré.
+  const neuf = lv.concat([{ w: "lagon", name: "Premier rayon", fruits: [], sol: [[0, 1, 1]] }]);
+  assert.throws(() => calculer(M2, { LV: neuf, WORLDS, COURS }), /a déjà servi/);
+  const retire = calculer(M, { LV: LV.filter((l) => lvId(l) !== "lagon:Le tour du lagon"), WORLDS, COURS });
+  const ctx3 = vm.createContext({ module: { exports: {} } });
+  vm.runInContext(sourceRegeneree(lire(CHEMIN), retire), ctx3);
+  assert.throws(() => calculer(ctx3.module.exports, { LV, WORLDS, COURS }), /a déjà servi/);
+  assert.throws(() => calculer(M, { LV, WORLDS, COURS }, { renommer: ["lg99", "x"] }), /pas un niveau en service/);
+});
+
+test("le script se lance en ligne de commande et dit que la carte est à jour", () => {
+  const sortie = execFileSync(process.execPath, [new URL("../scripts/soley-carte-parcours.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { encoding: "utf8" });
+  assert.match(sortie, /La carte de parcours\.js est à jour/);
+});
+
 test("le script donne le numéro SUIVANT à un niveau neuf et garde la ligne d'un niveau retiré", () => {
   const lv = LV.filter((l) => lvId(l) !== "lagon:Premier rayon").concat([{ w: "lagon", name: "Un niveau neuf", fruits: [[1, 1]], sol: [[0, 1, 1], [1, 2, 2]] }]);
   const r = calculer(M, { LV: lv, WORLDS, COURS: Object.assign({ neuf: {} }, COURS) });
@@ -112,15 +194,18 @@ test("une donnée abîmée est nettoyée champ par champ, jamais devinée", () =
   const p = M.normaliser({
     version: 7, epoque: -3, inconnu: "texte",
     n: {
-      lg01: { r: "2026-02-31", f: "3", p: 0, o: "hier", d: "2026-12-18", e: 1.5, i: "oui", x: 1 },
-      lg02: { r: "2026-12-17", f: 2, p: 4, e: 120 },
+      lg01: { r: "2026-02-31", f: "3", p: 0, o: "hier", d: "2026-12-18", j: ["2026-12-18", "x", 3], i: "oui", x: 1 },
+      lg02: { r: "2026-12-17", f: 2, p: 4, j: ["2026-12-15", "2026-12-17", "2026-12-18", "2026-12-15"] },
+      // Des scores sans réussite : une donnée abîmée, pas un demi-résultat (relecture de Codex).
+      lg05: { f: 1, p: 1, d: "2026-12-16" },
+      lg00: { r: "2026-12-17" },
       "lagon:Premier rayon": { r: "2026-12-17" },
       zz01: { r: "2026-12-17" },
       tu99: { r: "2026-12-17", f: 1 },
       lg03: "réussi",
       lg04: {}
     },
-    c: { c01: "2026-12-15", c02: true, demi: "2026-12-15", c99: "2026-12-16" },
+    c: { c01: "2026-12-15", c02: true, demi: "2026-12-15", c99: "2026-12-16", c00: "2026-12-16", "c03\n": "2026-12-16" },
     jours: ["2026-12-18", "pas une date", "2026-12-17", "2026-12-17"],
     journal: { victoires: [2, 5, "x", 1], nouveaux: [1] },
     dernier: 1234, ordre: 5
@@ -128,16 +213,25 @@ test("une donnée abîmée est nettoyée champ par champ, jamais devinée", () =
   assert.deepEqual(p, {
     version: 1, epoque: 0,
     n: {
-      lg01: { o: "2026-12-18", d: "2026-12-18" },
-      lg02: { r: "2026-12-17", f: 2, p: 4, o: "2026-12-17", d: "2026-12-17" },
+      lg01: { o: "2026-12-18", d: "2026-12-18", j: ["2026-12-18"] },
+      lg02: { r: "2026-12-17", f: 2, p: 4, o: "2026-12-15", d: "2026-12-17", j: ["2026-12-15"] },
+      lg05: { o: "2026-12-16", d: "2026-12-16" },
       // Un identifiant bien formé mais inconnu de cette version est GARDÉ
       // (un niveau ajouté depuis, vu par une page plus ancienne).
       tu99: { r: "2026-12-17", f: 1, o: "2026-12-17", d: "2026-12-17" }
     },
     c: { c01: "2026-12-15", c99: "2026-12-16" },
     jours: ["2026-12-17", "2026-12-18"],
-    journal: { victoires: [1, 2], nouveaux: [0, 1] }
+    journal: { victoires: [1, 2], nouveaux: [2, 0] }
   });
+  // Deux lectures des mêmes données s'écrivent à l'identique (ordre des clés compris).
+  const reparee = { n: { lg01: { d: "2026-12-18", j: ["2026-12-18"] } } };
+  assert.ok(M.egaux(reparee, M.normaliser(reparee)));
+  assert.ok(M.egaux(reparee, M.fusionner(reparee, reparee)));
+  assert.equal(JSON.stringify(M.normaliser(M.normaliser(reparee))), JSON.stringify(M.normaliser(reparee)));
+  // Les dates : la règle de checkdate() du serveur, années anciennes comprises.
+  assert.deepEqual(M.normaliser({ c: { c01: "0096-02-29", c02: "0000-01-01", c03: "1900-02-29", c04: "2028-02-29" } }).c, { c01: "0096-02-29", c04: "2028-02-29" });
+  assert.equal(M.jourLocal(new Date(2026, 11, 18, 23, 59)), "2026-12-18");
   assert.deepEqual(M.normaliser(null), M.creer());
   assert.deepEqual(M.normaliser([1, 2]), M.creer());
   assert.deepEqual(M.normaliser("{}"), M.creer());
@@ -151,7 +245,7 @@ test("aucun texte ne sort du moteur vers le serveur : que des nombres, des bool�
       if (Array.isArray(v)) return v.forEach((x, i) => visiter(x, chemin + "." + i));
       if (v && typeof v === "object") {
         return Object.keys(v).forEach((cle) => {
-          assert.ok(M.CLES_SERVEUR.includes(cle) || M.motifsPhp().some((m) => new RegExp(m.slice(1, -1)).test(cle)), `clé ${chemin}.${cle}`);
+          assert.ok(M.CLES_SERVEUR.includes(cle) || M.motifsPhp().some((m) => new RegExp(m.slice(1, -1).replace(/\\z$/, "$")).test(cle)), `clé ${chemin}.${cle}`);
           visiter(v[cle], chemin + "." + cle);
         });
       }
@@ -162,6 +256,7 @@ test("aucun texte ne sort du moteur vers le serveur : que des nombres, des bool�
   }
 });
 
+const JOURS_ESSAI = Array.from({ length: 12 }, (_, k) => new Date(Date.UTC(2026, 9, 1 + k)).toISOString().slice(0, 10));
 test("le pire parcours tient sous les plafonds du serveur (2 000 clés, 40 000 octets)", () => {
   let p = M.creer();
   for (let j = 0; j < 70; j++) {
@@ -172,17 +267,23 @@ test("le pire parcours tient sous les plafonds du serveur (2 000 clés, 40 000 o
   // tous les cours, et des niveaux à venir (identifiants libres jusqu'à 99 par monde).
   M.CARTE_NIVEAUX.forEach((l) => {
     p = M.noterCoupDePouce(p, l[0], "2026-11-09");
-    p = M.noterVictoire(p, l[0], { fruits: 20, pieces: 99 }, "2026-11-09");
+    p = M.noterVictoire(p, l[0], { fruits: 20, pieces: 99 }, "2026-11-30");
   });
   M.COURS.forEach((c) => { p = M.noterCours(p, c[0], "2026-11-09"); });
   const mesure = M.mesurer(p);
   assert.ok(p.jours.length === M.JOURNAL_JOURS, "60 jours gardés, pas plus");
   assert.ok(mesure.cles < 2000 && mesure.octets < 40000, JSON.stringify(mesure));
-  // Marge pour les niveaux à venir : 22 niveaux par monde (198, contre 73 aujourd'hui), tous
-  // pleins, tiennent encore sous les plafonds par défaut — rien à déclarer au serveur.
-  const plein = M.normaliser(p);
-  M.MONDES.forEach((m) => { for (let k = 1; k <= 22; k++) plein.n[m.code + String(k).padStart(2, "0")] = { r: "2026-11-09", f: 20, p: 99, o: "2026-09-01", d: "2026-11-09", e: 99, i: true }; });
-  const max = M.mesurer(plein);
+  // Le vrai pire cas (relecture de Codex) : TOUS les identifiants possibles remplis au
+  // maximum (dix jours d'essai, années à quatre chiffres), deux copies fusionnées. Le
+  // moteur ne garde que 40 inconnus : la fusion reste sous les plafonds par défaut.
+  const plein = (debut) => {
+    const q = { n: {}, c: {}, jours: p.jours, journal: p.journal, dernier: 903, ordre: 999999 };
+    M.MONDES.forEach((m) => { for (let k = debut; k <= 99; k += 2) q.n[m.code + String(k).padStart(2, "0")] = { r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true }; });
+    M.COURS.forEach((c) => { q.c[c[0]] = "2026-11-09"; });
+    return q;
+  };
+  const max = M.mesurer(M.fusionner(plein(1), plein(2)));
+  assert.equal(Object.keys(M.fusionner(plein(1), plein(2)).n).length, M.CARTE_NIVEAUX.length + M.INCONNUS_MAX);
   assert.ok(max.cles < 2000 && max.octets < 40000, JSON.stringify(max));
 });
 
@@ -201,9 +302,18 @@ test("fusion : commutative, associative, idempotente, sur des parcours tirés au
 });
 
 test("fusion niveau par niveau : r et o les plus anciens, d le plus récent, f max, p min, e max, i OU", () => {
-  const a = { n: { fo03: { r: "2026-12-17", f: 1, p: 6, o: "2026-12-10", d: "2026-12-17", e: 2 } }, dernier: 403 };
-  const b = { n: { fo03: { r: "2026-12-15", f: 0, p: 4, o: "2026-12-12", d: "2026-12-18", e: 3, i: true } } };
-  assert.deepEqual(M.fusionner(a, b).n.fo03, { r: "2026-12-15", f: 1, p: 4, o: "2026-12-10", d: "2026-12-18", e: 3, i: true });
+  const a = { n: { fo03: { r: "2026-12-17", f: 1, p: 6, o: "2026-12-10", d: "2026-12-17", j: ["2026-12-10", "2026-12-16"] } }, dernier: 403 };
+  const b = { n: { fo03: { r: "2026-12-15", f: 0, p: 4, o: "2026-12-12", d: "2026-12-18", j: ["2026-12-12"], i: true } } };
+  // Le 16 tombe : il est après la réussite (le 15) que l'autre appareil apporte.
+  assert.deepEqual(M.fusionner(a, b).n.fo03, { r: "2026-12-15", f: 1, p: 4, o: "2026-12-10", d: "2026-12-18", j: ["2026-12-10", "2026-12-12"], i: true });
+});
+
+test("des scores sans réussite ne fabriquent pas de petits soleils à la fusion (relecture de Codex)", () => {
+  const abime = { n: { lg02: { f: 1, p: 1 } } };
+  const vrai = M.noterVictoire(M.creer(), "lg02", { fruits: 0, pieces: 4 }, "2026-12-18");
+  assert.equal(M.soleils(vrai, "lg02"), 1);
+  assert.equal(M.soleils(M.fusionner(abime, vrai), "lg02"), 1);
+  assert.equal(M.soleils(M.fusionner(vrai, abime), "lg02"), 1);
 });
 
 test("fusion : une époque plus haute (restauration du professeur) l'emporte en bloc", () => {
@@ -241,6 +351,33 @@ test("le journal garde les 60 derniers jours, après la fusion", () => {
   assert.equal(p.journal.nouveaux.reduce((s, x) => s + x, 0), p.jours.includes("2026-09-02") ? 1 : 0);
 });
 
+test("les premières réussites du journal sont exactes après fusion (cas de la relecture de Codex)", () => {
+  const tel = M.noterVictoire(M.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-18");
+  const tab = M.noterVictoire(M.creer(), "lg02", { fruits: 0, pieces: 3 }, "2026-12-18");
+  assert.deepEqual(M.fusionner(tel, tab).journal.nouveaux, [2]);
+  const le17 = M.noterVictoire(M.creer(), "lg04", { fruits: 0, pieces: 6 }, "2026-12-17");
+  const le18 = M.noterVictoire(M.creer(), "lg04", { fruits: 2, pieces: 6 }, "2026-12-18");
+  assert.deepEqual(M.fusionner(le17, le18).journal, { victoires: [1, 1], nouveaux: [1, 0] });
+  const save = { done: { "lagon:Premier rayon": true } };
+  assert.deepEqual(M.fusionner(M.depuisSauvegarde(save, "2026-12-17"), M.depuisSauvegarde(save, "2026-12-18")).journal.nouveaux, [1, 0]);
+});
+
+test("les jours d'essai se comptent entre appareils, et une date ancienne n'en invente pas (relecture de Codex)", () => {
+  const tel = M.noterOuverture(M.creer(), "fo03", "2026-12-17");
+  const tab = M.noterOuverture(M.creer(), "fo03", "2026-12-18");
+  const p = M.fusionner(tel, tab);
+  assert.deepEqual(p.n.fo03.j, ["2026-12-17", "2026-12-18"]);
+  assert.equal(M.bloqueSur(p).id, "fo03");
+  let q = M.noterOuverture(M.creer(), "fo03", "2026-12-18");
+  for (let k = 0; k < 3; k++) q = M.noterOuverture(q, "fo03", "2026-12-17");
+  assert.deepEqual(q.n.fo03.j, ["2026-12-17", "2026-12-18"]);
+  // Au-delà de dix jours, le compte s'arrête à 10 (« 10 ou plus »), dans tous les sens de fusion.
+  let a = M.creer(), b = M.creer();
+  JOURS_ESSAI.forEach((j, k) => { if (k % 2) a = M.noterOuverture(a, "fo03", j); else b = M.noterOuverture(b, "fo03", j); });
+  assert.equal(M.fusionner(a, b).n.fo03.j.length, 10);
+  assert.deepEqual(M.fusionner(a, b), M.fusionner(b, a));
+});
+
 // ------------------------------------------------------------ Ce que le jeu note
 test("un niveau joué trois jours sans réussite compte 3 jours d'essai ; la réussite arrête le compte", () => {
   let p = M.creer();
@@ -248,10 +385,11 @@ test("un niveau joué trois jours sans réussite compte 3 jours d'essai ; la ré
   p = M.noterOuverture(p, "fo03", "2026-12-15");
   p = M.noterOuverture(p, "fo03", "2026-12-16");
   p = M.noterOuverture(p, "fo03", "2026-12-17");
-  assert.equal(p.n.fo03.e, 3);
+  assert.deepEqual(p.n.fo03.j, ["2026-12-15", "2026-12-16", "2026-12-17"]);
   p = M.noterVictoire(p, "fo03", { fruits: 1, pieces: 7 }, "2026-12-17");
   p = M.noterOuverture(p, "fo03", "2026-12-18");
-  assert.deepEqual(p.n.fo03, { r: "2026-12-17", f: 1, p: 7, o: "2026-12-15", d: "2026-12-18", e: 3 });
+  // Le jour de la réussite n'est pas un jour « sans réussite ».
+  assert.deepEqual(p.n.fo03, { r: "2026-12-17", f: 1, p: 7, o: "2026-12-15", d: "2026-12-18", j: ["2026-12-15", "2026-12-16"] });
   assert.deepEqual(p.journal, { victoires: [0, 0, 1, 0], nouveaux: [0, 0, 1, 0] });
   // Un meilleur score se garde, un moins bon ne fait rien reculer.
   p = M.noterVictoire(p, "fo03", { fruits: 0, pieces: 9 }, "2026-12-18");
@@ -259,11 +397,16 @@ test("un niveau joué trois jours sans réussite compte 3 jours d'essai ; la ré
   assert.deepEqual([p.n.fo03.r, p.n.fo03.f, p.n.fo03.p], ["2026-12-17", 2, 5]);
   assert.deepEqual(p.journal, { victoires: [0, 0, 1, 2], nouveaux: [0, 0, 1, 0] });
   assert.equal(p.dernier, 403);
+  // L'ordre ne monte qu'à l'OUVERTURE (relecture de Codex) : cinq ouvertures, trois victoires.
+  assert.equal(p.ordre, 5);
 });
 
 test("Coup de pouce et cours : notés une fois, jour le plus ancien", () => {
   let p = M.noterCoupDePouce(M.creer(), "lg04", "2026-12-18");
-  assert.deepEqual(p.n.lg04, { o: "2026-12-18", d: "2026-12-18", i: true });
+  assert.deepEqual(p.n.lg04, { o: "2026-12-18", d: "2026-12-18", j: ["2026-12-18"], i: true });
+  // Ouvert le 17, Coup de pouce le 18 sans rouvrir (page restée ouverte) : le 18 compte.
+  const nuit = M.noterCoupDePouce(M.noterOuverture(M.creer(), "lg04", "2026-12-17"), "lg04", "2026-12-18");
+  assert.deepEqual([nuit.n.lg04.d, nuit.n.lg04.j.length, nuit.jours], ["2026-12-18", 2, ["2026-12-17", "2026-12-18"]]);
   p = M.noterCours(p, "demi", "2026-12-18");
   p = M.noterCours(p, "c01", "2026-12-17");
   p = M.noterCours(p, "inconnu", "2026-12-17");
@@ -276,7 +419,8 @@ test("Coup de pouce et cours : notés une fois, jour le plus ancien", () => {
 // ------------------------------------------------------------ Le pont avec le jeu
 function contexteJeu(save) {
   const ctx = vm.createContext({
-    localStorage: { getItem: (k) => (k === "soley-save-v5" ? JSON.stringify(save) : null), setItem() {} }
+    localStorage: { getItem: (k) => (k === "soley-save-v5" ? JSON.stringify(save) : null), setItem() {} },
+    URLSearchParams
   });
   for (const f of ["levels.js", "engine.js"]) vm.runInContext(lire("outils/club_maths/soley/js/" + f), ctx);
   return ctx;
@@ -329,7 +473,7 @@ test("résumés : rien tant qu'aucune réussite, puis « N niveaux réussis sur 
   let p = M.noterOuverture(M.creer(), "lg01", "2026-12-18");
   assert.deepEqual(M.resumeTuile(p), { vide: true, lignes: [] });
   p = M.noterVictoire(p, "lg01", { fruits: 0, pieces: 1 }, "2026-12-18");
-  p = M.noterVictoire(p, "cn01", { fruits: 1, pieces: 5 }, "2026-12-18");
+  p = M.noterVictoire(M.noterOuverture(p, "cn01", "2026-12-18"), "cn01", { fruits: 1, pieces: 5 }, "2026-12-18");
   const toutes = M.resumeTuile(p);
   assert.equal(toutes.total, 73);
   assert.deepEqual(toutes.lignes, ["2 niveaux réussis sur 73", "6 ☀"]);
@@ -342,14 +486,36 @@ test("résumés : rien tant qu'aucune réussite, puis « N niveaux réussis sur 
   assert.equal(prof.mondes[0].niveaux.length, 11);
   assert.equal(prof.dernierReussi.id, "cn01");
   assert.equal(prof.derniereActivite, "2026-12-18");
+  // Les réglages du serveur donnent des NUMÉROS de monde : ils valent les identifiants.
+  assert.deepEqual(M.resumeTuile(p, { mondes: [1] }).lignes, lagon.lignes);
+  // La reprise et le blocage ne proposent jamais un monde fermé à la classe (relecture de Codex).
+  let q = M.noterVictoire(M.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-16");
+  q = M.noterOuverture(M.noterOuverture(q, "pi01", "2026-12-17"), "pi01", "2026-12-18");
+  assert.equal(M.resumeTuile(q, { mondes: ["lagon"] }).reprendre, null);
+  assert.equal(M.resumeProf(q, { mondes: ["lagon"] }).bloqueSur, null);
+  assert.equal(M.resumeTuile(q).reprendre.id, "pi01");
+});
+
+test("la place et le lien d'un niveau sont ceux du jeu : niveauDuLien() d'ui.js ouvre le bon (relecture de Codex)", () => {
+  const ctx = contexteJeu({});
+  const source = lire("outils/club_maths/soley/js/ui.js");
+  const debut = source.indexOf("function niveauDuLien(){");
+  const fin = source.indexOf("\n}\n", debut) + 3;
+  vm.runInContext(source.slice(debut, fin) + "\nthis.__lien = function(q){ location = {search: q}; return niveauDuLien(); };", ctx);
+  for (const l of M.CARTE_NIVEAUX.filter((x) => !x[7])) {
+    const n = M.nomDuNiveau(l[0]);
+    const i = ctx.__lien("?niveau=" + n.lien).i;
+    assert.equal(lvId(LV[i]), M.cleJeuDe(l[0]), `${l[0]} → ${n.lien}`);
+  }
+  assert.deepEqual([M.nomDuNiveau("fo06").place, M.nomDuNiveau("fo06").defi], [9, true]);
 });
 
 // ------------------------------------------------------------ Le motif du serveur
 test("les motifs PHP acceptent tous les identifiants et refusent le reste (preg_match du vrai PHP si présent)", (t) => {
   const motifs = M.motifsPhp();
   const bons = M.CARTE_NIVEAUX.map((l) => l[0]).concat(M.COURS.map((c) => c[0]));
-  const mauvais = ["lagon:Premier rayon", "lg1", "lg001", "LG01", "zz01", "c1", "c001", "demi", "lg01 ", "n", "r"];
-  const accepte = (cle) => motifs.some((m) => new RegExp(m.slice(1, -1)).test(cle));
+  const mauvais = ["lagon:Premier rayon", "lg1", "lg001", "LG01", "zz01", "c1", "c001", "demi", "lg01 ", "n", "r", "lg00", "c00", "lg01\n", "c01\n"];
+  const accepte = (cle) => motifs.some((m) => new RegExp(m.slice(1, -1).replace(/\\z$/, "$")).test(cle));
   bons.forEach((cle) => assert.ok(accepte(cle), cle));
   mauvais.forEach((cle) => assert.ok(!accepte(cle), cle));
   let php = null;

@@ -39,19 +39,23 @@
   //                        p: 4,             meilleur (plus petit) nombre de pièces
   //                        o: "2026-12-15",  jour de la première ouverture
   //                        d: "2026-12-17",  jour du dernier passage
-  //                        e: 3,             JOURS joués sans l'avoir encore réussi
+  //                        j: [dates],       les JOURS joués avant la réussite (les 10
+  //                                          premiers : « 10 » se lit « 10 ou plus »)
   //                        i: true },        Coup de pouce ouvert au moins une fois
   //              … },
   //         c: { "c01": "2026-12-15", … },   points de cours vus, jour de la 1re fois
   //         jours: [dates], journal: {victoires: [..], nouveaux: [..]},
   //                                           les 60 derniers jours joués, et pour
-  //                                           chacun les victoires et les niveaux
-  //                                           réussis pour la première fois
+  //                                           chacun les victoires (au mieux : deux
+  //                                           appareils le même jour comptent le
+  //                                           plus grand des deux) et les niveaux
+  //                                           réussis pour la première fois (exact :
+  //                                           recompté sur les dates `r`)
   //         dernier: 403, ordre: 57 }         le dernier niveau ouvert, en nombre
   //                                           (rang du monde × 100 + numéro d'arrivée),
   //                                           et son numéro d'ordre (voir la fusion)
   //     Ce qu'on NE garde PAS : la position des pièces, les essais un par un,
-  //     le temps passé, l'heure, aucun texte. « Où il bloque » se lit avec `e`,
+  //     le temps passé, l'heure, aucun texte. « Où il bloque » se lit avec `j`,
   //     `i`, `o` et `d`. Les petits soleils ne sont pas stockés : ils se
   //     recalculent avec la carte.
   //     Pourquoi `dernier` est un nombre : une chaîne (« fo03 ») ne passerait
@@ -64,12 +68,16 @@
   //     ÉTAT, pas une liste d'événements : à époque différente, la plus haute
   //     gagne en bloc (restauration par le professeur) ; sinon, niveau par
   //     niveau, r = le jour le plus ANCIEN, f = max, p = min, o = le plus
-  //     ancien, d = le plus récent, e = max, i = OU ; c = union (jour le plus
-  //     ancien) ; journal = union par jour (max par colonne) ; `dernier` = celui
-  //     du plus grand `ordre` (un compteur : chaque ouverture prend le plus
-  //     grand connu plus un, comme l'« ordre » d'Anzan — jamais le jour ni
-  //     l'heure ; à ordre égal, deux appareils hors ligne, le plus grand
-  //     code). Commutative, associative et
+  //     ancien, d = le plus récent, j = union (jours avant r, les 10 premiers),
+  //     i = OU ; f et p n'existent qu'avec r ; c = union (jour le plus
+  //     ancien) ; journal = union par jour (max par colonne pour les
+  //     victoires, nouveaux recomptés sur r) ; `dernier` = celui du plus grand
+  //     `ordre` (un compteur : chaque OUVERTURE prend le plus grand connu plus
+  //     un, comme l'« ordre » d'Anzan — jamais le jour ni l'heure ; à ordre
+  //     égal, deux appareils hors ligne, le plus grand code). Les identifiants
+  //     inconnus de cette version sont gardés, 40 au plus (les plus petits) :
+  //     la fusion reste bornée sous les plafonds du serveur. Commutative,
+  //     associative et
   //     idempotente : les mêmes données donnent le même parcours sur tous les
   //     appareils, et une réouverture n'a rien à renvoyer.
   //
@@ -119,9 +127,10 @@
   // ------------------------------------------------------------ La carte réduite
   // Une ligne par niveau, dans l'ordre de LV (les retirés à la fin) :
   //   [identifiant, monde, nom, fruits, par, cours de découverte (ou ""), défi (0/1), retiré (0/1)]
-  // Pour RENOMMER un niveau : changer son nom ici ET dans levels.js, puis
-  // relancer le script (il vérifie que tout se retrouve). Sinon le script
-  // croirait à un niveau retiré et à un niveau neuf.
+  // Pour RENOMMER un niveau : `node scripts/soley-carte-parcours.mjs --renommer
+  // lg01 "Nouveau nom" --ecrire` AVANT de changer levels.js : la carte prend le
+  // nouveau nom et l'ancien entre dans ANCIENS_NOMS (une vieille sauvegarde de
+  // l'appareil le retrouve). Sinon le script verrait un retiré et un neuf.
   const CARTE_NIVEAUX = Object.freeze([
     // <carte> — généré par scripts/soley-carte-parcours.mjs, ne pas retoucher à la main
     ["lg01", "lagon", "Premier rayon", 0, 1, "", 0, 0],
@@ -200,19 +209,33 @@
     // </carte>
   ].map(l => Object.freeze(l)));
 
+  // Les anciennes clés du jeu d'un niveau renommé : [identifiant, « monde:ancien
+  // nom »], pour relire une sauvegarde de l'appareil d'avant le renommage. Une
+  // clé entrée ici ne resservira jamais à un autre niveau (le script le refuse).
+  const ANCIENS_NOMS = Object.freeze([
+    // <anciens> — généré par scripts/soley-carte-parcours.mjs, ne pas retoucher à la main
+    // </anciens>
+  ].map(l => Object.freeze(l)));
+
   const CODES = MONDES.map(m => m.code).join("|");
-  const MOTIF_NIVEAU = new RegExp("^(?:" + CODES + ")[0-9]{2}$");
-  const MOTIF_COURS = /^c[0-9]{2}$/;
+  const NUMERO = "(?:0[1-9]|[1-9][0-9])"; // 01 à 99 : jamais 00
+  const MOTIF_NIVEAU = new RegExp("^(?:" + CODES + ")" + NUMERO + "$");
+  const MOTIF_COURS = new RegExp("^c" + NUMERO + "$");
   const JOURNAL_JOURS = 60;
   const JOURNAL_MAX = 9999;
   const FRUITS_MAX = 20;
   const PIECES_MAX = 99;
-  const ESSAIS_MAX = 99;
+  const ESSAIS_JOURS = 10;
+  const INCONNUS_MAX = 40;
   const EPOQUE_MAX = 1000000;
+  // Un million d'ouvertures : des dizaines d'années de jeu quotidien. À la
+  // borne, le compteur reste en place (le dernier niveau ne suit plus, rien ne
+  // se perd) : accepté, comme les plafonds des autres compteurs.
   const ORDRE_MAX = 1000000;
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
   const PAR_CLE_JEU = new Map(CARTE_NIVEAUX.filter(l => !l[7]).map(l => [l[1] + ":" + l[2], l[0]]));
+  const PAR_ANCIENNE_CLE = new Map(ANCIENS_NOMS.map(a => [a[1], a[0]]));
   const COURS_PAR_ID = new Map(COURS.map(c => [c[0], c[1]]));
   const COURS_PAR_NOM = new Map(COURS.map(c => [c[1], c[0]]));
 
@@ -228,7 +251,7 @@
 
   function codeDernier(id) {
     const monde = mondeDe(id);
-    return monde ? monde.rang * 100 + numeroDArrivee(id) : 0;
+    return monde && MOTIF_NIVEAU.test(String(id)) ? monde.rang * 100 + numeroDArrivee(id) : 0;
   }
 
   function idDeCodeDernier(code) {
@@ -240,10 +263,6 @@
   }
 
   // ------------------------------------------------------------ Les petites briques
-  function cloner(valeur) {
-    return JSON.parse(JSON.stringify(valeur));
-  }
-
   function estObjet(valeur) {
     return Boolean(valeur) && typeof valeur === "object" && !Array.isArray(valeur);
   }
@@ -254,20 +273,23 @@
     return n;
   }
 
-  // Une date « AAAA-MM-JJ » qui existe vraiment (pas de 31 février).
+  // Une date « AAAA-MM-JJ » qui existe vraiment (pas de 31 février) — la même
+  // règle que checkdate() du serveur, années 1 à 9999.
   function dateOuNull(valeur) {
     if (typeof valeur !== "string") return null;
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valeur);
     if (!m) return null;
     const an = Number(m[1]), mois = Number(m[2]), jour = Number(m[3]);
-    const d = new Date(Date.UTC(an, mois - 1, jour));
+    if (an < 1) return null;
+    const d = new Date(0);
+    d.setUTCFullYear(an, mois - 1, jour);
     return d.getUTCFullYear() === an && d.getUTCMonth() === mois - 1 && d.getUTCDate() === jour ? valeur : null;
   }
 
   // Le jour de l'appareil (pas celui de Greenwich : à La Réunion, 23 h reste le même jour).
   function jourLocal(instant) {
     const d = instant instanceof Date ? instant : new Date(instant === undefined ? Date.now() : instant);
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return String(d.getFullYear()).padStart(4, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
   function plusAncien(a, b) {
@@ -287,31 +309,49 @@
     return {version: VERSION, epoque: 0, n: {}, c: {}, jours: [], journal: {victoires: [], nouveaux: []}};
   }
 
+  // Les jours d'essai : dates distinctes, AVANT la réussite, les 10 PREMIÈRES
+  // (les plus anciennes : une réussite venue d'une autre copie ne retire que des
+  // jours récents, donc le choix reste le même quel que soit l'ordre des fusions).
+  function joursDEssai(liste, r) {
+    const jours = new Set();
+    (Array.isArray(liste) ? liste : []).forEach(brut => {
+      const jour = dateOuNull(brut);
+      if (jour && (!r || jour < r)) jours.add(jour);
+    });
+    return Array.from(jours).sort().slice(0, ESSAIS_JOURS);
+  }
+
   // Un niveau relu : chaque champ hors de sa forme est retiré, jamais deviné.
+  // L'objet est TOUJOURS construit dans le même ordre (r, f, p, o, d, j, i) :
+  // deux lectures des mêmes données s'écrivent pareil, rien à renvoyer.
   function normaliserNiveau(brut) {
     if (!estObjet(brut)) return null;
-    const n = {};
     const r = dateOuNull(brut.r);
+    // Les scores ne s'écrivent qu'à une victoire (engine.js) : sans réussite,
+    // un score est une donnée abîmée, pas un demi-résultat.
+    const f = r ? entier(brut.f, 0, FRUITS_MAX) : null;
+    const p = r ? entier(brut.p, 1, PIECES_MAX) : null;
+    let o = dateOuNull(brut.o);
+    let d = dateOuNull(brut.d);
+    const j = joursDEssai(brut.j, r);
+    // Un niveau réussi a forcément été ouvert, et passé, ce jour-là au plus tard ;
+    // de même pour un jour d'essai.
+    [r].concat(j).forEach(jour => {
+      if (!jour) return;
+      o = plusAncien(o, jour);
+      d = plusRecent(d, jour);
+    });
+    if (o && d && d < o) d = o;
+    if (!o && d) o = d;
+    if (!d && o) d = o;
+    const n = {};
     if (r) n.r = r;
-    const f = entier(brut.f, 0, FRUITS_MAX);
     if (f !== null) n.f = f;
-    const p = entier(brut.p, 1, PIECES_MAX);
     if (p !== null) n.p = p;
-    const o = dateOuNull(brut.o);
     if (o) n.o = o;
-    const d = dateOuNull(brut.d);
     if (d) n.d = d;
-    const e = entier(brut.e, 0, ESSAIS_MAX);
-    if (e !== null && e > 0) n.e = e;
+    if (j.length) n.j = j;
     if (brut.i === true) n.i = true;
-    // Un niveau réussi a forcément été ouvert, et passé, ce jour-là au plus tard.
-    if (n.r) {
-      n.o = plusAncien(n.o, n.r);
-      n.d = plusRecent(n.d, n.r);
-    }
-    if (n.o && n.d && n.d < n.o) n.d = n.o;
-    if (!n.o && n.d) n.o = n.d;
-    if (!n.d && n.o) n.d = n.o;
     return Object.keys(n).length ? n : null;
   }
 
@@ -321,42 +361,46 @@
     const lignes = new Map();
     const jours = Array.isArray(joursBruts) ? joursBruts : [];
     const colonnes = estObjet(journalBrut) ? journalBrut : {};
-    const valeur = (liste, rang) => {
-      const v = Array.isArray(liste) ? entier(liste[rang], 0, JOURNAL_MAX) : null;
-      return v === null ? 0 : v;
-    };
     jours.forEach((brut, rang) => {
       const jour = dateOuNull(brut);
       if (!jour) return;
-      const avant = lignes.get(jour) || {victoires: 0, nouveaux: 0};
-      lignes.set(jour, {
-        victoires: Math.max(avant.victoires, valeur(colonnes.victoires, rang)),
-        nouveaux: Math.max(avant.nouveaux, valeur(colonnes.nouveaux, rang))
-      });
+      const v = Array.isArray(colonnes.victoires) ? entier(colonnes.victoires[rang], 0, JOURNAL_MAX) : null;
+      lignes.set(jour, Math.max(lignes.get(jour) || 0, v === null ? 0 : v));
     });
     return lignes;
   }
 
+  // `nouveaux` n'est jamais lu : il se RECOMPTE sur les dates de première
+  // réussite, exact quel que soit le nombre d'appareils ou d'imports.
   function poserJournal(p, lignes) {
     const jours = Array.from(lignes.keys()).sort().slice(-JOURNAL_JOURS);
+    const nouveaux = new Map();
+    Object.keys(p.n).forEach(id => {
+      const r = p.n[id].r;
+      if (r) nouveaux.set(r, (nouveaux.get(r) || 0) + 1);
+    });
     p.jours = jours;
     p.journal = {
-      victoires: jours.map(j => lignes.get(j).victoires),
-      nouveaux: jours.map(j => lignes.get(j).nouveaux)
+      victoires: jours.map(j => lignes.get(j)),
+      nouveaux: jours.map(j => Math.min(JOURNAL_MAX, nouveaux.get(j) || 0))
     };
   }
 
   // Ce que le jeu, la tuile ou Ma classe relisent : TOUJOURS ceci, jamais la
   // donnée brute (le serveur, une vieille copie, un appareil bricolé).
-  // Les identifiants inconnus de cette version mais bien formés sont GARDÉS :
-  // une page plus ancienne ne doit pas effacer un niveau ajouté depuis.
+  // Les identifiants inconnus de cette version mais bien formés sont GARDÉS
+  // (une page plus ancienne ne doit pas effacer un niveau ajouté depuis), 40
+  // au plus : les plus petits, un choix qui ne dépend que de l'identifiant
+  // (la fusion reste associative).
   function normaliser(brut) {
     const p = creer();
     if (!estObjet(brut)) return p;
     p.epoque = entier(brut.epoque, 0, EPOQUE_MAX) || 0;
     if (estObjet(brut.n)) {
+      let inconnus = 0;
       Object.keys(brut.n).sort().forEach(id => {
         if (!MOTIF_NIVEAU.test(id)) return;
+        if (!PAR_ID.has(id) && ++inconnus > INCONNUS_MAX) return;
         const niveau = normaliserNiveau(brut.n[id]);
         if (niveau) p.n[id] = niveau;
       });
@@ -383,21 +427,19 @@
   }
 
   function fusionnerNiveau(a, b) {
-    if (!a) return cloner(b);
-    if (!b) return cloner(a);
-    const n = {};
+    if (!a) return b;
+    if (!b) return a;
     const r = plusAncien(a.r, b.r);
-    if (r) n.r = r;
+    const n = {r};
     if (a.f !== undefined || b.f !== undefined) n.f = Math.max(a.f || 0, b.f || 0);
     if (a.p !== undefined || b.p !== undefined) n.p = Math.min(a.p || PIECES_MAX, b.p || PIECES_MAX);
-    const o = plusAncien(a.o, b.o);
-    if (o) n.o = o;
-    const d = plusRecent(a.d, b.d);
-    if (d) n.d = d;
-    const e = Math.max(a.e || 0, b.e || 0);
-    if (e > 0) n.e = e;
-    if (a.i || b.i) n.i = true;
-    return n;
+    n.o = plusAncien(a.o, b.o);
+    n.d = plusRecent(a.d, b.d);
+    n.j = (a.j || []).concat(b.j || []);
+    n.i = Boolean(a.i || b.i);
+    // Une réussite plus ancienne venue de l'autre copie : les scores d'une
+    // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
+    return normaliserNiveau(n);
   }
 
   // Le dernier niveau ouvert : le plus grand ordre, puis le plus grand code.
@@ -407,11 +449,6 @@
     if (b.dernier === undefined) return a;
     if (a.ordre !== b.ordre) return a.ordre > b.ordre ? a : b;
     return a.dernier >= b.dernier ? a : b;
-  }
-
-  function poserDernier(p, id) {
-    p.dernier = codeDernier(id);
-    p.ordre = Math.min(ORDRE_MAX, (p.ordre || 0) + 1);
   }
 
   function fusionner(premier, second) {
@@ -429,14 +466,10 @@
       p.c[id] = plusAncien(a.c[id], b.c[id]);
     });
     const lignes = lignesDuJournal(a.jours, a.journal);
-    lignesDuJournal(b.jours, b.journal).forEach((ligne, jour) => {
-      const avant = lignes.get(jour) || {victoires: 0, nouveaux: 0};
-      lignes.set(jour, {
-        victoires: Math.max(avant.victoires, ligne.victoires),
-        nouveaux: Math.max(avant.nouveaux, ligne.nouveaux)
-      });
-    });
-    poserJournal(p, lignes);
+    lignesDuJournal(b.jours, b.journal).forEach((v, jour) => lignes.set(jour, Math.max(lignes.get(jour) || 0, v)));
+    // Le journal porte les noms des jours ; `nouveaux` se recompte sur les `r`.
+    p.jours = Array.from(lignes.keys());
+    p.journal = {victoires: p.jours.map(j => lignes.get(j)), nouveaux: []};
     const dernier = dernierDe(a, b);
     if (dernier.dernier !== undefined) {
       p.dernier = dernier.dernier;
@@ -451,35 +484,40 @@
   }
 
   // ------------------------------------------------------------ Ce que le jeu note
-  function ligneDuJour(p, jour) {
-    const lignes = lignesDuJournal(p.jours, p.journal);
-    if (!lignes.has(jour)) lignes.set(jour, {victoires: 0, nouveaux: 0});
-    return lignes;
-  }
-
   function niveauConnu(id) {
     return MOTIF_NIVEAU.test(String(id));
   }
 
-  // L'élève OUVRE un niveau. Un premier passage d'un nouveau jour sur un niveau
-  // pas encore réussi compte un jour d'essai de plus (`e`).
+  // Un geste sur un niveau, un jour donné : le passage (o, d), le jour d'essai
+  // s'il n'est pas encore réussi, et la ligne du journal. Commun à
+  // l'ouverture, à la victoire et au Coup de pouce.
+  function passer(p, id, jour) {
+    const n = p.n[id] || {};
+    n.o = plusAncien(n.o, jour);
+    n.d = plusRecent(n.d, jour);
+    if (!n.r || jour < n.r) n.j = (n.j || []).concat([jour]);
+    p.n[id] = n;
+    const lignes = lignesDuJournal(p.jours, p.journal);
+    if (!lignes.has(jour)) lignes.set(jour, 0);
+    return lignes;
+  }
+
+  // L'élève OUVRE un niveau : il devient le dernier ouvert (ordre + 1).
   function noterOuverture(parcours, id, jour) {
     const p = normaliser(parcours);
     jour = dateOuNull(jour);
     if (!jour || !niveauConnu(id)) return p;
-    const n = p.n[id] || {};
-    if (!n.r && n.d !== jour) n.e = Math.min(ESSAIS_MAX, (n.e || 0) + 1);
-    n.o = plusAncien(n.o, jour);
-    n.d = plusRecent(n.d, jour);
-    p.n[id] = n;
-    poserDernier(p, id);
-    poserJournal(p, ligneDuJour(p, jour));
+    const lignes = passer(p, id, jour);
+    p.dernier = codeDernier(id);
+    p.ordre = Math.min(ORDRE_MAX, (p.ordre || 0) + 1);
+    poserJournal(p, lignes);
     return normaliser(p);
   }
 
   // L'élève GAGNE : fruits cueillis et pièces posées par CETTE partie. Les
   // meilleurs se gardent (fruits au plus haut, pièces au plus bas), comme la
-  // sauvegarde du jeu (engine.js, victoire).
+  // sauvegarde du jeu (engine.js, victoire). Le jour de la victoire n'est pas
+  // un jour d'essai.
   function noterVictoire(parcours, id, partie, jour) {
     const p = normaliser(parcours);
     jour = dateOuNull(jour);
@@ -487,29 +525,25 @@
     const fruits = Math.max(0, Math.min(FRUITS_MAX, Math.floor(Number(partie && partie.fruits) || 0)));
     const pieces = Math.max(1, Math.min(PIECES_MAX, Math.floor(Number(partie && partie.pieces) || PIECES_MAX)));
     const n = p.n[id] || {};
-    const nouveau = !n.r;
     n.r = plusAncien(n.r, jour);
     n.f = Math.max(n.f || 0, fruits);
     n.p = Math.min(n.p || PIECES_MAX, pieces);
-    n.o = plusAncien(n.o, jour);
-    n.d = plusRecent(n.d, jour);
     p.n[id] = n;
-    poserDernier(p, id);
-    const lignes = ligneDuJour(p, jour);
-    const ligne = lignes.get(jour);
-    ligne.victoires = Math.min(JOURNAL_MAX, ligne.victoires + 1);
-    if (nouveau) ligne.nouveaux = Math.min(JOURNAL_MAX, ligne.nouveaux + 1);
+    const lignes = passer(p, id, jour);
+    lignes.set(jour, Math.min(JOURNAL_MAX, lignes.get(jour) + 1));
     poserJournal(p, lignes);
     return normaliser(p);
   }
 
+  // Le Coup de pouce ouvert : un passage ce jour-là (la page a pu rester
+  // ouverte depuis la veille).
   function noterCoupDePouce(parcours, id, jour) {
     const p = normaliser(parcours);
     jour = dateOuNull(jour);
     if (!jour || !niveauConnu(id)) return p;
-    const n = p.n[id] || {o: jour, d: jour};
-    n.i = true;
-    p.n[id] = n;
+    const lignes = passer(p, id, jour);
+    p.n[id].i = true;
+    poserJournal(p, lignes);
     return normaliser(p);
   }
 
@@ -526,11 +560,13 @@
   // ------------------------------------------------------------ Le pont avec le jeu
   // Le jeu garde son format interne (save.done / fruits / pieces / cours,
   // rangé par « monde:nom ») : seuls loadSave() et persist() changeront à
-  // l'étape 2. Ces deux fonctions font la traduction.
+  // l'étape 2. Ces fonctions font la traduction.
 
-  // L'identifiant d'un niveau du jeu (« lagon:Premier rayon » → « lg01 »), ou null.
+  // L'identifiant d'un niveau du jeu (« lagon:Premier rayon » → « lg01 »), ou
+  // null. Une ANCIENNE clé (niveau renommé depuis) retrouve aussi le sien.
   function idDuNiveau(cleJeu) {
-    return PAR_CLE_JEU.get(String(cleJeu)) || null;
+    const cle = String(cleJeu);
+    return PAR_CLE_JEU.get(cle) || PAR_ANCIENNE_CLE.get(cle) || null;
   }
 
   function cleJeuDe(id) {
@@ -560,15 +596,16 @@
 
   // Sauvegarde du jeu (celle de l'appareil, sans dates) → parcours, daté du
   // jour de l'import. Sert à la question « Ces niveaux sont-ils à toi ? » de
-  // l'étape 2 : jamais appelé sans l'accord de l'élève.
+  // l'étape 2 : jamais appelé sans l'accord de l'élève. Si l'ancienne et la
+  // nouvelle clé d'un niveau renommé sont là toutes les deux, les meilleurs
+  // scores se gardent.
   function depuisSauvegarde(save, jour) {
-    const p = creer();
+    let p = creer();
     jour = dateOuNull(jour);
     if (!jour || !estObjet(save)) return p;
     const done = estObjet(save.done) ? save.done : {};
     const fruits = estObjet(save.fruits) ? save.fruits : {};
     const pieces = estObjet(save.pieces) ? save.pieces : {};
-    let nouveaux = 0;
     Object.keys(done).forEach(cle => {
       const id = idDuNiveau(cle);
       if (!id || done[cle] !== true) return;
@@ -577,15 +614,16 @@
       if (f !== null) n.f = f;
       const pi = entier(pieces[cle], 1, PIECES_MAX);
       if (pi !== null) n.p = pi;
-      p.n[id] = n;
-      nouveaux++;
+      const un = creer();
+      un.n[id] = n;
+      p = fusionner(p, un);
     });
     const cours = estObjet(save.cours) ? save.cours : {};
     Object.keys(cours).forEach(nom => {
       const id = COURS_PAR_NOM.get(nom);
       if (id && cours[nom]) p.c[id] = jour;
     });
-    if (nouveaux) poserJournal(p, new Map([[jour, {victoires: 0, nouveaux}]]));
+    if (Object.keys(p.n).length) poserJournal(p, new Map([[jour, 0]]));
     return normaliser(p);
   }
 
@@ -601,35 +639,50 @@
   }
 
   // ------------------------------------------------------------ Les résumés
+  // Les mondes ouverts à la classe : des identifiants (« lagon ») ou les
+  // numéros que rendent les réglages du serveur (1 à 9, le rang). Rien = tous.
+  function mondesOuverts(mondes) {
+    if (!Array.isArray(mondes) || !mondes.length) return null;
+    const ouverts = new Set();
+    mondes.forEach(m => {
+      const monde = MONDES.find(x => x.id === m || x.rang === m);
+      if (monde) ouverts.add(monde.id);
+    });
+    return ouverts;
+  }
+
   function niveauxActifs(mondes) {
-    const ouverts = Array.isArray(mondes) && mondes.length ? new Set(mondes) : null;
+    const ouverts = mondesOuverts(mondes);
     return CARTE_NIVEAUX.filter(l => !l[7] && (!ouverts || ouverts.has(l[1])));
   }
 
+  // Le niveau tel que le jeu le montre : sa PLACE dans la liste de son monde
+  // (les niveaux ordinaires, puis les défis — ui.js, carte des niveaux et
+  // niveauDuLien) et le lien du professeur (« ?niveau=foret-6 »).
   function nomDuNiveau(id) {
     const ligne = PAR_ID.get(id);
-    if (!ligne) return null;
+    if (!ligne || ligne[7]) return null;
     const monde = MONDES.find(m => m.id === ligne[1]);
-    const place = CARTE_NIVEAUX.filter(l => l[1] === ligne[1] && !l[7]).indexOf(ligne) + 1;
-    return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place: place || null};
+    const duMonde = CARTE_NIVEAUX.filter(l => l[1] === ligne[1] && !l[7]);
+    const place = duMonde.filter(l => !l[6]).concat(duMonde.filter(l => l[6])).indexOf(ligne) + 1;
+    return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place, defi: Boolean(ligne[6]), lien: ligne[1] + "-" + place};
   }
 
-  // « Bloque sur » : parmi les niveaux pas réussis joués au moins deux jours,
-  // ou dont le Coup de pouce a été ouvert, celui du passage le plus RÉCENT
-  // (c'est là que l'élève en est ; un vieux niveau laissé de côté compte moins).
-  function bloqueSur(parcours) {
+  // « Bloque sur » : parmi les niveaux actifs pas réussis joués au moins deux
+  // jours, ou dont le Coup de pouce a été ouvert, celui du passage le plus
+  // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
+  // compte moins). À jour égal, le plus loin dans le jeu.
+  function bloqueSur(parcours, options) {
     const p = normaliser(parcours);
     let meilleur = null;
-    Object.keys(p.n).forEach(id => {
-      const n = p.n[id];
-      const ligne = PAR_ID.get(id);
-      if (n.r || !ligne || ligne[7]) return;
-      if ((n.e || 0) < 2 && !n.i) return;
-      if (!meilleur || (n.d || "") > (meilleur.d || "") || ((n.d || "") === (meilleur.d || "") && id < meilleur.id)) {
-        meilleur = {id, d: n.d || null, e: n.e || 0, i: Boolean(n.i)};
-      }
+    niveauxActifs(options && options.mondes).forEach(l => {
+      const n = p.n[l[0]];
+      if (!n || n.r) return;
+      const jours = (n.j || []).length;
+      if (jours < 2 && !n.i) return;
+      if (!meilleur || (n.d || "") >= (meilleur.d || "")) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
     });
-    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.e, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
+    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
   }
 
   // Ce que la page du professeur affiche pour un élève. options.mondes : les
@@ -649,8 +702,8 @@
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const n = p.n[l[0]] || {};
-        return {id: l[0], nom: l[2], reussi: Boolean(n.r), soleils: soleils(p, l[0]), jours: n.e || 0, coupDePouce: Boolean(n.i), dernierPassage: n.d || null};
-      });
+        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleils(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
+      }).sort((x, y) => x.place - y.place);
       return {id: m.id, nom: m.nom, niveaux, reussis: niveaux.filter(n => n.reussi).length};
     });
     const cours = COURS.filter(c => p.c[c[0]]).map(c => ({id: c[0], cours: c[1], vu: p.c[c[0]]}));
@@ -660,22 +713,23 @@
       soleils: petitsSoleils,
       soleilsMax: actifs.length * 3,
       dernierReussi: dernierReussi ? Object.assign(nomDuNiveau(dernierReussi.id), {jour: dernierReussi.r}) : null,
-      bloqueSur: bloqueSur(p),
+      bloqueSur: bloqueSur(p, options),
       derniereActivite: p.jours.length ? p.jours[p.jours.length - 1] : null,
       mondes,
       cours
     };
   }
 
-  // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite.
+  // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La
+  // reprise n'est proposée que sur un niveau actif (monde ouvert, pas retiré).
   function resumeTuile(parcours, options) {
     const r = resumeProf(parcours, options);
     if (!r.reussis) return {vide: true, lignes: []};
     const lignes = [r.reussis + (r.reussis > 1 ? " niveaux réussis" : " niveau réussi") + " sur " + r.total, r.soleils + " ☀"];
     const p = normaliser(parcours);
     const id = p.dernier ? idDeCodeDernier(p.dernier) : null;
-    const reprise = id ? nomDuNiveau(id) : null;
-    return {vide: false, lignes, reussis: r.reussis, total: r.total, soleils: r.soleils, reprendre: reprise};
+    const actif = id && niveauxActifs(options && options.mondes).some(l => l[0] === id);
+    return {vide: false, lignes, reussis: r.reussis, total: r.total, soleils: r.soleils, reprendre: actif ? nomDuNiveau(id) : null};
   }
 
   // ------------------------------------------------------------ Pour le serveur
@@ -685,13 +739,14 @@
   }
 
   // Les clés que le filtre du serveur doit connaître (lib/applis.php, « cles »).
-  const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "e", "i", "c",
+  const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "j", "i", "c",
     "jours", "journal", "victoires", "nouveaux", "dernier", "ordre"]);
 
   // Les motifs PHP des clés d'identifiant (lib/applis.php, « motifs ») :
   // génériques, pour qu'un niveau ajouté n'exige aucun dépôt sur le serveur.
+  // `\z` et pas `$` : en PHP, `$` laisse passer un saut de ligne final.
   function motifsPhp() {
-    return ["/^(?:" + CODES + ")[0-9]{2}$/", "/^c[0-9]{2}$/"];
+    return ["/^(?:" + CODES + ")" + NUMERO + "\\z/", "/^c" + NUMERO + "\\z/"];
   }
 
   // Le compte du serveur (lib/progression.php, compter_cles) : une liste ne
@@ -713,8 +768,11 @@
     MONDES,
     COURS,
     CARTE_NIVEAUX,
+    ANCIENS_NOMS,
     CLES_SERVEUR,
     JOURNAL_JOURS,
+    ESSAIS_JOURS,
+    INCONNUS_MAX,
     creer,
     normaliser,
     fusionner,

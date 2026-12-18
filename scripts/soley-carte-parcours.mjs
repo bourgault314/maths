@@ -3,7 +3,9 @@
 // (outils/club_maths/soley/js/parcours.js), recalculés depuis levels.js.
 //
 //   node scripts/soley-carte-parcours.mjs            dit ce qui changerait (code 1 si quelque chose)
-//   node scripts/soley-carte-parcours.mjs --ecrire   réécrit les deux blocs générés
+//   node scripts/soley-carte-parcours.mjs --ecrire   réécrit les trois blocs générés
+//   node scripts/soley-carte-parcours.mjs --renommer lg01 "Nouveau nom" --ecrire
+//                                                    après avoir renommé le niveau dans levels.js
 //
 // Règles (étape 1 du branchement au suivi, 18/12/2026) :
 //  - un niveau déjà connu (même « monde:nom ») GARDE son identifiant ;
@@ -11,12 +13,18 @@
 //    jamais donné, retirés compris) : jamais un numéro réutilisé ;
 //  - un niveau disparu de levels.js garde sa ligne, marquée retirée ;
 //  - un point de cours suit la même règle (« c01 », « c02 »…).
-// Pour RENOMMER un niveau : changer d'abord son nom dans la carte de
-// parcours.js, puis dans levels.js, puis relancer ce script — sinon il
-// verrait un niveau retiré et un niveau neuf, et l'élève perdrait sa réussite.
+//  - un nom déjà porté (par un niveau retiré, ou un ancien nom) ne resert
+//    JAMAIS à un niveau neuf : une vieille sauvegarde lui donnerait la
+//    réussite d'un autre. Le script refuse.
+// Pour RENOMMER un niveau : le renommer dans levels.js, puis lancer ce script
+// avec `--renommer <identifiant> "<nouveau nom>"` : la carte prend le nouveau
+// nom et l'ancien entre dans ANCIENS_NOMS (une sauvegarde de l'appareil
+// d'avant le renommage le retrouve). Sans `--renommer`, le script verrait un
+// niveau retiré et un niveau neuf, et l'élève perdrait sa réussite.
 import fs from "node:fs";
 import vm from "node:vm";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const racine = new URL("../", import.meta.url);
 const CHEMIN_MOTEUR = "outils/club_maths/soley/js/parcours.js";
@@ -33,8 +41,19 @@ export function ligneDe(l) {
   return [l.w, l.name, l.fruits.length, l.sol.length, l.dec || "", l.defi ? 1 : 0];
 }
 
-export function calculer(moteur, { LV, COURS }) {
+export function calculer(moteur, { LV, COURS }, options = {}) {
   const anciennes = moteur.CARTE_NIVEAUX.map((l) => l.slice());
+  const anciensNoms = (moteur.ANCIENS_NOMS || []).map((a) => a.slice());
+  if (options.renommer) {
+    const [id, nom] = options.renommer;
+    const ligne = anciennes.find((l) => l[0] === id && !l[7]);
+    if (!ligne) throw new Error(`--renommer : ${id} n'est pas un niveau en service`);
+    if (!nom || nom === ligne[2]) throw new Error(`--renommer : il faut un nouveau nom pour ${id}`);
+    anciensNoms.push([id, ligne[1] + ":" + ligne[2]]);
+    ligne[2] = nom;
+  }
+  // Les noms qui ne resserviront jamais à un niveau neuf.
+  const pris = new Set(anciensNoms.map((a) => a[1]).concat(anciennes.filter((l) => l[7]).map((l) => l[1] + ":" + l[2])));
   const parCle = new Map(anciennes.filter((l) => !l[7]).map((l) => [l[1] + ":" + l[2], l]));
   const plusGrand = new Map();
   anciennes.forEach((l) => {
@@ -50,6 +69,7 @@ export function calculer(moteur, { LV, COURS }) {
     let id;
     if (ancienne) id = ancienne[0];
     else {
+      if (pris.has(cle)) throw new Error(`Le nom « ${cle} » a déjà servi (niveau retiré ou renommé) : en choisir un autre, sinon une vieille sauvegarde donnerait à ce niveau la réussite d'un autre`);
       const code = codeDuMonde.get(l.w);
       if (!code) throw new Error(`Monde inconnu du moteur : ${l.w} (ajouter une ligne à MONDES, avec le rang suivant)`);
       const numero = (plusGrand.get(code) || 0) + 1;
@@ -78,7 +98,8 @@ export function calculer(moteur, { LV, COURS }) {
     cours.push(["c" + String(coursMax).padStart(2, "0"), nom]);
     neufs.push(cours[cours.length - 1][0] + " cours " + nom);
   });
-  return { lignes, cours, neufs, retires };
+  anciensNoms.sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1));
+  return { lignes, cours, anciens: anciensNoms, neufs, retires };
 }
 
 const texte = (v) => JSON.stringify(v);
@@ -97,19 +118,25 @@ function remplacer(source, balise, contenu) {
   return source.replace(motif, (_, debut, fin) => debut + (contenu ? "\n" + contenu : "") + fin);
 }
 
-export function sourceRegeneree(source, { lignes, cours }) {
-  return remplacer(remplacer(source, "carte", blocCarte(lignes)), "cours", blocCours(cours));
+export function sourceRegeneree(source, { lignes, cours, anciens }) {
+  return remplacer(remplacer(remplacer(source, "carte", blocCarte(lignes)), "cours", blocCours(cours)), "anciens", blocCours(anciens || []));
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("soley-carte-parcours.mjs")) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
   const require = createRequire(import.meta.url);
-  const chemin = new URL(CHEMIN_MOTEUR, racine).pathname;
+  // fileURLToPath, pas .pathname : sous Windows, « /C:/Users/… » et les espaces encodés ne se résolvent pas.
+  const chemin = fileURLToPath(new URL(CHEMIN_MOTEUR, racine));
   const moteur = require(chemin);
-  const resultat = calculer(moteur, chargerNiveaux());
+  const r = process.argv.indexOf("--renommer");
+  const options = r >= 0 ? { renommer: [process.argv[r + 1], process.argv[r + 2]] } : {};
+  const resultat = calculer(moteur, chargerNiveaux(), options);
   const avant = lire(CHEMIN_MOTEUR);
   const apres = sourceRegeneree(avant, resultat);
   resultat.neufs.forEach((n) => console.log("nouvel identifiant : " + n));
   resultat.retires.forEach((n) => console.log("niveau retiré (ligne gardée) : " + n));
+  if (resultat.neufs.length && resultat.retires.length && !options.renommer) {
+    console.log("Un niveau renommé ? Alors : --renommer <identifiant> \"<nouveau nom>\" (sinon l'élève perd sa réussite).");
+  }
   if (apres === avant) {
     console.log("La carte de parcours.js est à jour.");
   } else if (process.argv.includes("--ecrire")) {

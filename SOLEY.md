@@ -973,10 +973,15 @@ fruits, par, découverte, défi), format v1 du parcours, fusion (époque en bloc
 par niveau), pont avec la sauvegarde du jeu (`versSauvegarde` / `depuisSauvegarde`),
 petits soleils, « Bloque sur », résumés prof et tuile. **Ajouter, retirer ou renommer un
 niveau** : `node scripts/soley-carte-parcours.mjs --ecrire` (un niveau neuf reçoit le
-numéro suivant de son monde ; un retiré garde sa ligne). Pour un RENOMMAGE, changer
-d'abord le nom dans la carte de `parcours.js`, sinon le script voit un retiré et un neuf,
-et l'élève perd sa réussite. Garde : `tests/soley-parcours.test.mjs` (la carte rougit si
-elle n'est pas à jour). Plan complet des étapes : audit du 17/12, partie B.
+numéro suivant de son monde ; un retiré garde sa ligne ; un nom qui a déjà servi est
+refusé). Pour un RENOMMAGE : renommer dans `levels.js`, puis
+`node scripts/soley-carte-parcours.mjs --renommer lg01 "Nouveau nom" --ecrire` — l'ancien
+nom entre dans `ANCIENS_NOMS`, une vieille sauvegarde de l'appareil le retrouve. Sans
+`--renommer`, le script voit un retiré et un neuf, et l'élève perd sa réussite. Garde :
+`tests/soley-parcours.test.mjs` — la carte rougit si elle n'est pas à jour, et la liste
+`EN_SERVICE` (écrite à la main) rougit si un identifiant change de niveau. Relu par Codex
+(gpt-6.3-astra) le 18/12 : 14 remarques, corrigées. Plan complet des étapes : audit du
+17/12, partie B.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
