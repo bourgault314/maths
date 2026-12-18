@@ -552,6 +552,97 @@ def principal():
                 f"bas du plateau à {jeu['bas']} px pour une fenêtre de {jeu['fenetre']} px")
         pc.close()
 
+        # ----------------------------------------------------------------- A14
+        # Revue Codex des ateliers (18/12/2026) : déplacer sans perdre l'objet,
+        # lettres stables, export périmé, consigne sur deux lignes, fraction
+        # refusée à voix haute, pièce scellée seule, import hors bornes.
+        page.evaluate("() => ATELIER.atelier()")
+        base14 = {"w": "lagon", "name": "t14", "sub": "", "hint": "", "cols": 9, "rows": 6,
+                  "suns": [{"x": 0, "y": 2, "dir": 1}],
+                  "targets": [{"x": 5, "y": 0, "need": [1, 2]}, {"x": 5, "y": 5, "need": [1, 4]},
+                              {"x": 8, "y": 2, "need": [1, 3]}],
+                  "rocks": [], "fruits": [], "gates": [], "fixed": [], "tools": [], "sol": []}
+        maisons14 = "() => ATELIER.niveau().targets.map(t => t.x + ',' + t.y).join(' ')"
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")
+        page.click("#atfichedeplacer")
+        page.click('#atpalette button[data-obj="rock"]')
+        apres_outil = page.evaluate(maisons14)
+        page.keyboard.press("Escape")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")
+        page.click("#atfichedeplacer")
+        page.keyboard.press("Escape")
+        apres_echap = page.evaluate(maisons14)
+        section("A16a changer d'outil ou annuler pendant « Déplacer » garde l'objet, à sa place (lettres stables)",
+                apres_outil == "5,0 5,5 8,2" and apres_echap == "5,0 5,5 8,2",
+                f"outil : {apres_outil} ; Échap : {apres_echap}")
+
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        page.fill("#atsub", 'Première ligne\nDeuxième "ligne"')
+        page.evaluate("() => ATELIER.exporter()")
+        relu = page.evaluate("() => ATELIER.importer() && ATELIER.niveau().sub")
+        section("A16b une consigne sur deux lignes s'exporte puis se réimporte telle quelle",
+                relu == 'Première ligne\nDeuxième "ligne"', repr(relu)[:80])
+
+        page.evaluate("() => { ATELIER.chargerDuJeu(0); ATELIER.exporter(); }")
+        page.click('#atpalette button[data-obj="rock"]')
+        page.click('#atplateau .atcase[data-x="0"][data-y="0"]')
+        page.click("#atcopier")
+        perime = page.evaluate("""() => ({ zone: ATELIER.bloc(),
+          dit: document.getElementById('atalerte').innerText })""")
+        section("A16c un bloc exporté puis périmé par un changement n'est plus copié",
+                perime["zone"] == "" and "Rien à copier" in perime["dit"], perime["dit"][:90])
+
+        # contre-avis Codex 18/12 (P1, P2, P3) : rien ne se perd pendant qu'on tient un objet
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        avant = page.evaluate("() => ATELIER.niveau().tools.length")
+        page.evaluate("() => ATELIER.fichePiece(0)")
+        page.click("#atfichesceller")
+        page.wait_for_timeout(500)
+        # le brouillon ENREGISTRÉ (ce que l'on retrouverait en rechargeant ; la
+        # batterie efface les brouillons à chaque chargement de page)
+        apres = page.evaluate("""() => { const d = JSON.parse(window.__lireBrut('soley-atelier-v1'));
+          const e = d.liste.find(x => x.id === d.courant); return e.niveau.tools.length + e.niveau.fixed.length; }""")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.wait_for_timeout(400)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")
+        page.click('#atfiche button[data-tporte="2"]')
+        page.click("#atfichedeplacer")
+        page.wait_for_timeout(500)
+        nb_maisons = page.evaluate("""() => { const d = JSON.parse(window.__lireBrut('soley-atelier-v1'));
+          const e = d.liste.find(x => x.id === d.courant); return e.niveau.targets.length; }""")
+        page.keyboard.press("Escape")
+        section("A16f recharger en tenant une pièce à sceller ou une maison (réglée juste avant) ne la perd pas",
+                apres == avant and nb_maisons == 3, f"pièces {avant} → {apres}, maisons {nb_maisons}/3")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(8, 2))")
+        page.click("#atfichedeplacer")
+        page.click("#atcolmoins")
+        grille = page.evaluate("() => ATELIER.niveau().cols + ' ' + ATELIER.niveau().targets.map(t => t.x).join(',')")
+        section("A16g la grille ne rétrécit pas sous un objet tenu", grille == "9 5,5,8", grille)
+
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => ATELIER.ficheObjet(ATELIER.objetEn(5, 0))")
+        page.fill("#attneed", "1/0")
+        frac14 = page.evaluate("""() => ({ need: ATELIER.niveau().targets[0].need.join('/'),
+          err: !document.getElementById('attneederr').hidden })""")
+        page.keyboard.press("Escape")
+        section("A16d « 1/0 » est refusé à voix haute, la maison garde sa fraction",
+                frac14["need"] == "1/2" and frac14["err"], str(frac14))
+
+        page.evaluate("n => { ATELIER.charger(n); ATELIER.ajouterPiece('b'); ATELIER.fichePiece(0); }", base14)
+        page.click("#atfichesceller")
+        page.click('#atplateau .atcase[data-x="3"][data-y="3"]')
+        joue = page.evaluate("() => ATELIER.jouer()")
+        page.evaluate("() => ATELIER.atelier()")
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.fill("#attexte", "{w:'lagon',name:'grand',sub:'',cols:15,rows:3,suns:[{x:0,y:1,dir:1}],"
+                  "targets:[{x:14,y:1,need:[1,1]}],rocks:[],fruits:[],tools:[b(1,3)],sol:[]}")
+        importe = page.evaluate("() => ATELIER.importer()")
+        section("A16e « Jouer » refusé avec une seule pièce scellée ; import 15×3 refusé",
+                joue is False and importe is False, f"jouer={joue}, import={importe}")
+
         navig.close()
 
     if httpd:
