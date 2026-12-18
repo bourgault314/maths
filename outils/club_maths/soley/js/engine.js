@@ -544,9 +544,9 @@ function construireCours(id){
     while(i<c.etapes.length)h+=etapeHTML(c.etapes[i++]);
   }else{
     const sc=somme?sceneSomme(c.scene,tE):sceneCours(c.scene,tE);
-    const alt=somme
+    const alt=c.scene.alt||(somme
       ?"Deux rayons entrent dans la lentille et un seul en sort ; dessous, les mêmes parts mises bout à bout sur la bande"
-      :"La cascade de rayons du jeu et, juste dessous, son zoom : le mur de bandes";
+      :"La cascade de rayons du jeu et, juste dessous, son zoom : le mur de bandes");
     /* v9.1 : la scène seule porte le lien entre les deux registres — pas de
        phrase-pont (décision de Gwenael sur rendu) */
     h+=svgHTML(sc,alt);
@@ -590,7 +590,10 @@ function brancherPredire(id){
     const p=document.createElement('p');
     p.className='creponse';
     p.innerHTML=texteMath(COURS[id].predire.reponse);
+    /* la réponse prend le focus du bouton qui disparaît : un lecteur d'écran la lit */
+    p.tabIndex=-1;
     bt.replaceWith(p);
+    p.focus({preventScroll:true});
   },{once:true});
 }
 function montrerCours(id,apresVictoire,avantDeJouer){

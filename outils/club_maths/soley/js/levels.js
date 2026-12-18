@@ -670,14 +670,14 @@ const LV=[
 
  /* ---------- Les soleils (sources spéciales) ---------- */
  {w:'soleils',name:"Un soleil qui vaut 2",
-  sub:"Ce soleil-là vaut 2, et les deux maisons attendent chacune un rayon entier. Un seul prisme ÷2 dans la boîte : que vaut chaque moitié ?",
+  sub:"Ce soleil-là vaut 2. Un seul prisme ÷2 et deux maisons à éclairer : que vaut chaque moitié du rayon ?",
   cols:8,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:3,y:0,need:[1,1]},{x:3,y:5,need:[1,1]}],
   rocks:[[5,1],[5,4]],fruits:[[3,4]],
   tools:[s2(1,0,2)],sol:[[0,3,2]]},
 
  {w:'soleils',name:"Deux tiers d'un coup",
-  sub:"Ce soleil-là vaut 2. Les trois maisons attendent chacune 2/3 de rayon : que donne 2 partagé en 3 ?",
+  sub:"Ce soleil-là vaut 2. Le prisme ÷3 le partage en trois parts égales : que vaut chaque part ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:4,y:0,need:[2,3]},{x:8,y:2,need:[2,3]},{x:4,y:5,need:[2,3]}],
   rocks:[[2,4],[6,1]],fruits:[[6,2]],
@@ -753,7 +753,7 @@ const LV=[
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
  {w:'marche',name:"Les pourcentages",
-  sub:"Un étal affiche 50 %, deux autres 25 %. Un pourcentage est une part d'un tout : ici, le tout, c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
+  sub:"Un étal affiche 50 %, deux autres 25 %. Ici, le tout (100 %), c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:2,need:[1,2],disp:"50 %"},{x:8,y:4,need:[1,4],disp:"25 %"},{x:0,y:4,need:[1,4],disp:"25 %"}],
   rocks:[[6,1],[1,1],[6,5]],fruits:[[5,2],[1,4]],
@@ -1342,10 +1342,10 @@ const COURS={
    alt:"Deux bandes de même longueur coupées en trois : sur la première un tiers est peint, sur la deuxième deux tiers — la longueur peinte a doublé"},
   etapes:[
    {t:"La loupe ×2 a rendu le rayon deux fois plus épais : un tiers de rayon est devenu deux tiers de rayon."},
-   {t:"Multiplier par 2, c'est ajouter deux fois la même part. Sur la bande, la longueur peinte double.",eq:"1/3 × 2 = 1/3 + 1/3 = 2/3"},
+   {t:"Multiplier par 2, c'est prendre deux fois la même part : un tiers de rayon plus un tiers de rayon. Sur la bande, la longueur peinte double.",eq:"1/3 × 2 = 1/3 + 1/3 = 2/3"},
    {t:"On multiplie seulement le nombre du haut. Le nombre du bas ne change pas : ce sont toujours des tiers de rayon.",mult:{de:"1/3",vers:"2/3",par:2,seulHaut:true}}
   ],
-  carte:{t:"Multiplier une part par un nombre entier, c'est ajouter plusieurs fois la même part : on multiplie le nombre du haut, le nombre du bas ne change pas.",eq:"1/3 × 2 = 2/3"}
+  carte:{t:"Pour multiplier une part par un nombre entier, on multiplie le nombre du haut par cet entier et on garde le nombre du bas.",eq:"1/3 × 2 = 2/3"}
  },
  /* « Écritures décimales » (marché) : la 1re virgule. Les centièmes ne se dessinent
     pas (100 cases de 2,5 px) : 1/4 = 25/100 vit seulement dans l'écriture.
@@ -1358,10 +1358,11 @@ const COURS={
    {t:"Au marché, les parts s'écrivent avec une virgule. 0,5 se lit « cinq dixièmes » : 5 parts de rayon sur 10."},
    {t:"Regarde la bande : cinq dixièmes de rayon peignent exactement le demi de rayon. On a multiplié le haut et le bas par 5.",mult:{de:"1/2",vers:"5/10",par:5}},
    {t:"Cinq dixièmes, c'est ce qu'on écrit 0,5.",eq:"1/2 = 5/10 = 0,5"},
-   {t:"De même, en multipliant le haut et le bas par 25, un quart de rayon devient vingt-cinq centièmes de rayon : 0,25.",mult:{de:"1/4",vers:"25/100",par:25}}
+   {t:"De même, en multipliant le haut et le bas par 25, un quart de rayon devient vingt-cinq centièmes de rayon.",mult:{de:"1/4",vers:"25/100",par:25}},
+   {t:"Vingt-cinq centièmes, c'est ce qu'on écrit 0,25.",eq:"1/4 = 25/100 = 0,25"}
   ],
   predire:{question:"Et 3/4 de rayon, comment l'écrire avec une virgule ?",
-   reponse:"0,75 : en multipliant le haut et le bas par 25, 3/4 = 75/100 = 0,75."},
+   reponse:"On multiplie le haut et le bas par 25 : 3/4 devient 75/100, qui s'écrit 0,75."},
   carte:{t:"Une fraction de dénominateur 10, 100… s'écrit aussi avec une virgule.",eq:"1/2 = 5/10 = 0,5"}
  },
  /* « L'addition du marché » : la 1re case « 100 % ». Le niveau force vraiment
@@ -1369,7 +1370,8 @@ const COURS={
     geste (la lentille a recollé 2/3 et 1/3), puis on nomme : 100 %, c'est le tout. */
  'cent-pour-cent':{
   titre:"Cent pour cent, c'est le tout",
-  scene:{somme:[[2,3],[1,3]],unite:true},
+  scene:{somme:[[2,3],[1,3]],unite:true,
+   alt:"Deux tiers de rayon et un tiers de rayon entrent dans la lentille ; dessous, mis bout à bout, ils occupent exactement la longueur du rayon entier"},
   etapes:[
    {t:"Tu as recollé deux tiers de rayon et un tiers de rayon : il ne manque rien, le rayon entier est là.",eq:"2/3 + 1/3 = 3/3 = 1"},
    {t:"100 %, ce sont les 100 parts sur 100 : tout le rayon.",eq:"100 % = 100/100 = 1"}

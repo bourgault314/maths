@@ -377,6 +377,7 @@
   .cpredire p{margin:0 0 10px;font-size:14px;line-height:1.5;color:#dceaff;}
   #cpredirebtn{display:block;margin:0 auto;background:#2c3f6e;color:#dceaff;border:1.5px solid #8fd0ff88;border-radius:11px;
     min-height:44px;padding:9px 18px;font:inherit;font-weight:800;cursor:pointer;}
+  .creponse:focus{outline:none;}
   .creponse{margin:0;font-size:14.5px;font-weight:800;color:#bfe2ff;text-align:center;animation:win-label .45s ease both;}
   .csavoir{background:linear-gradient(160deg,#ffc94d22,#ffc94d0d);border:2px solid var(--gold);border-radius:14px;
     padding:10px 12px 12px;margin:14px 0 4px;box-shadow:0 4px 18px #ffc94d22;}

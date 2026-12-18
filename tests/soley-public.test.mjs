@@ -501,8 +501,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
         c.etapes.every(e => !(e.t && e.t.includes(' = '))) && !c.carte.t.includes(' = ')),
       /* R3 + règle du 14/08 : un prédire révèle un NOM, jamais une STRATÉGIE que le
          niveau suivant demande de trouver — et on ne pose pas dans un cours une
-         question que la consigne du niveau suivant pose déjà. Seul le quart en garde
-         un : il nomme le 1/8, que rien d'autre n'annonce. */
+         question que la consigne du niveau suivant pose déjà. Parmi les cours du
+         lagon, seul le quart en garde un : il nomme le 1/8, que rien d'autre
+         n'annonce (au marché, le cours des décimales nomme 0,75 : choix de Gwenael, 18/12). */
       predire: !COURS.demi.predire && !COURS.tiers.predire && !COURS.sixieme.predire
         && !!(COURS.quart.predire && COURS.quart.predire.question
               && COURS.quart.predire.reponse),
@@ -1191,4 +1192,51 @@ test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordina
   assert.deepEqual([...r], []);
   /* la forêt a bien des défis, sinon ce test ne prouve rien */
   assert.ok(vm.runInContext("ordreMonde('foret').some(i=>LV[i].defi)", c));
+});
+
+test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse cachée, bandes", () => {
+  const context = createGameContext();
+  const r = vm.runInContext(`(() => {
+    const h = id => construireCours(id);
+    const loupe = h('loupe'), dec = h('decimales'), cent = h('cent-pour-cent');
+    const reponse = COURS.decimales.predire.reponse;
+    return {
+      /* loupe : UNE flèche ×2 (en haut), le trait plat « ne change pas », pas de « = » entre les deux fractions */
+      loupeX2: loupe.split('>×2</text>').length - 1,
+      loupePlat: loupe.includes('class="cmultplat"') && loupe.includes('ne change pas'),
+      loupeSansEgal: loupe.includes('cmulteq') && !loupe.split('cmulteq')[1].split('</div>')[0].includes('>=<'),
+      loupeAria: loupe.includes('aria-label="1/3 × 2 = 2/3 : on multiplie seulement le numérateur par 2'),
+      /* décimales : ×5 en haut ET en bas, ×25 en haut ET en bas */
+      decX5: dec.split('>×5</text>').length - 1,
+      decX25: dec.split('>×25</text>').length - 1,
+      /* R3 : 0,75 n'est nulle part avant le toucher, et la réponse le contient bien */
+      cache: !dec.includes('0,75') && !dec.includes('75/100') && !dec.includes('<span class="fn">75</span>'),
+      revele: texteMath(reponse).includes('0,75'),
+      bouton: dec.includes('cpredirebtn'),
+      /* 100 % : la somme 2/3 + 1/3 remplit tout le rayon, et son dessin le dit */
+      centAlt: cent.includes('exactement la longueur du rayon entier'),
+      calc: [CALC["Écritures décimales"], CALC["Les pourcentages"], CALC["La loupe"], CALC["L'addition du marché"]],
+      jeton: eqHTML(CALC["Les pourcentages"][0]).includes('<span class="op">50\u202f%</span>'),
+      dixiemes: fcol([1, 10]) !== fcol([1, 1]) && fcol([1, 10]) === '#b6ef5a',
+      cours: ['La loupe', 'Écritures décimales', "L'addition du marché"].map(n => LV.find(l => l.name === n).cours)
+    };
+  })()`, context);
+  assert.equal(r.loupeX2, 1, "loupe : une seule flèche ×2, en haut");
+  assert.equal(r.loupePlat, true, "loupe : en bas, un trait plat « ne change pas »");
+  assert.equal(r.loupeSansEgal, true, "loupe : 1/3 et 2/3 ne sont pas égales, pas de « = » entre elles");
+  assert.equal(r.loupeAria, true, "loupe : le schéma se lit au lecteur d'écran");
+  assert.equal(r.decX5, 2, "décimales : ×5 en haut et en bas");
+  assert.equal(r.decX25, 2, "décimales : ×25 en haut et en bas");
+  assert.equal(r.cache, true, "R3 : 0,75 absent du panneau avant le toucher");
+  assert.equal(r.revele, true, "R3 : la réponse révélée contient 0,75");
+  assert.equal(r.bouton, true);
+  assert.equal(r.centAlt, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.calc)), [
+    ["1/2 = 5/10 = 0,5", "1/4 = 25/100 = 0,25"],
+    ["1/2 = 50/100 = 50\u202f%", "1/4 = 25/100 = 25\u202f%"],
+    ["1/3 × 2 = 2/3"],
+    ["1/3 × 2 = 2/3", "2/3 + 1/3 = 3/3 = 1"]]);
+  assert.equal(r.jeton, true, "« 50 % » reste un seul jeton (espace fine insécable)");
+  assert.equal(r.dixiemes, true, "les dixièmes ont leur couleur, vert citron");
+  assert.deepEqual([...r.cours], ["loupe", "decimales", "cent-pour-cent"], "champ cours : ils expliquent, ils ne jalonnent pas");
 });
