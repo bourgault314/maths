@@ -165,7 +165,10 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
       await cas(`${f} ${cle} entraînement avec le dessin : une erreur connue, la bulle l'explique`, async () => {
         const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
         const tire = CORE.genererTentative(cle, {graine: 7, base: 11});
-        const c = tire.find(x => fausse(x) !== x.reponse + 1 && !(x.module === "X1" && x.donnees.n <= 1)) || tire[0];
+        // (Lot « aides de la recherche » V7, 18/12 : 12² se joue une question
+        // à la fois — la bulle de l'erreur connue se voit sur un calcul sans
+        // étapes.)
+        const c = tire.find(x => fausse(x) !== x.reponse + 1 && !(x.module === "X1" && x.donnees.n <= 1) && !(x.module === "X1" && CORE.dessinAEtapesDe(x))) || tire[0];
         assert.ok(await appel(s.p, "poser", id, n, c.texte, "image"), c.texte);
         await pause(s.p, 600);
         await photo(s.p, `${f}-${cle}-aide`);

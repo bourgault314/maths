@@ -36706,6 +36706,10 @@
     // 7 + 5 — leur numéro (le 3e) reste, vide.
     "A1-7": ["0|somme", "1|somme", "2|somme"],
     "A1-4": ["0|somme", "1|complement"],
+    // Lot « aides de la recherche » V8 (18/12/2026) : A3-2 ne « casse »
+    // plus de centaine — la sorte « centaine ronde » (le 3e numéro) reste,
+    // vide : un retour raté retombe sur une soustraction en dizaines.
+    "A3-2": ["0|somme", "1|difference", "2|difference"],
     "A1-5": ["0|somme", "1|complement"],
     "A1-6": ["0|somme", "1|complement", "2|complement-egal"],
     "F1-1": ["0|decimal", "1|denominateur"],
