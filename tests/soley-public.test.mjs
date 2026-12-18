@@ -1177,3 +1177,21 @@ test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordina
   /* la forêt a bien des défis, sinon ce test ne prouve rien */
   assert.ok(vm.runInContext("ordreMonde('foret').some(i=>LV[i].defi)", c));
 });
+
+test("essai « recherche » en forêt : le leurre ÷3 est dans la boîte, hors de la solution, jamais en dernier", () => {
+  const context = createGameContext();
+  const r = vm.runInContext(`(() => ["La passe étroite", "Les huitièmes", "Le champ de fougères"].map(n => {
+    const l = LV.find(x => x.name === n);
+    const leurres = l.tools.map((t, i) => t.t === 's3' ? i : -1).filter(i => i >= 0);
+    return { n, leurres, dernier: l.tools.length - 1, utilises: l.sol.map(s => s[0]), dec: !!l.dec };
+  }))()`, context);
+  for (const x of r) {
+    /* un seul ÷3, et c'est le leurre : la solution de référence n'en a pas besoin */
+    assert.equal(x.leurres.length, 1, `${x.n} : un prisme ÷3 leurre`);
+    assert.ok(!x.utilises.includes(x.leurres[0]), `${x.n} : la solution n'utilise pas le leurre`);
+    /* en dernier, il se reconnaîtrait à sa place (contre-avis Codex, 18/12) */
+    assert.notEqual(x.leurres[0], x.dernier, `${x.n} : le leurre n'est pas la dernière pièce de la boîte`);
+    assert.equal(x.dec, false, `${x.n} : un niveau qui apprend une notion reste sans leurre`);
+  }
+});
+

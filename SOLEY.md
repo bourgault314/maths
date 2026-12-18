@@ -336,6 +336,15 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   (`multHTML`, engine.js) : 1/2 = 2/4 avec une flèche ×2 en haut et une en bas ; on ne
   dit plus « chaque demi » (on n'en voit qu'un de peint). Cours `moities` : « deux
   moitiés de rayon refont le rayon entier », `1/2 + 1/2 = 2/2 = 1` (R1).
+- **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
+  par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
+  au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
+  dictée (« tout est direct », Gwenael). Règle de l'essai : le niveau qui APPREND une
+  notion reste simple ; les autres reçoivent un LEURRE qui oblige à penser fractions
+  (un ÷3 où il faut des demis ou des huitièmes, des tiers qui passent une passe mais ne
+  refont pas un entier). Le leurre ne va JAMAIS en fin de boîte (l'élève apprendrait à
+  ignorer la dernière pièce) : `sol` désigne les pièces par leur rang, il faut le
+  réindexer. Test « essai recherche » (soley-public). Plateau, solution et clés inchangés ; R ≤ 2 383 tenu (difficulte-r.json).
 - **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
   le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
   déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
