@@ -97,7 +97,13 @@ async function ouvrir(nav, nom, {largeur = 1366, hauteur = 650, telephone = fals
     await ctx.route("https://suivi.mathsgo.re/**", r => r.abort());
   } else {
     await ctx.route("https://suivi.mathsgo.re/**", fauxSuivi(mode));
-    await ctx.addInitScript(() => sessionStorage.setItem("mathsgo-suivi-code", "ABC234"));
+    // Le code de l'onglet vient avec l'instant du dernier geste, comme après une vraie entrée :
+    // un code sans instant valide vaut « absence trop longue » (AGENTS.md), et Solèy pose alors
+    // « C'est toujours toi ? » avant tout (relecture Codex n°1 de Solèy, point 3, 18/12/2026).
+    await ctx.addInitScript(() => {
+      sessionStorage.setItem("mathsgo-suivi-code", "ABC234");
+      sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now()));
+    });
   }
   const page = await ctx.newPage();
   const erreurs = [];
@@ -521,9 +527,16 @@ test("Solèy, l'exception écrite : la MÊME ligne, en seconde ligne de la pasti
       // aucun lien visible ne mène au site
       const liens = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.getClientRects().length).map(a => a.href));
       assert.ok(liens.every(h => h.startsWith("https://suivi.mathsgo.re/")), `${ou} : aucun lien vers le site (${liens.join(", ")})`);
-      // « Se déconnecter » : le bouton de la ligne fait ce qu'il fait partout.
+      // « Se déconnecter » : le circuit commun (relecture Codex n°1 de Solèy, point 5) —
+      // https://mathsgo.re/?sortie=1 (l'accueil du site, servi ici avec son vrai
+      // assets/js/eleve-retour-espace.js) vide l'onglet puis renvoie l'espace vers ?oublier=1.
+      const retourEspace = await readFile(resolve(racine, "assets/js/eleve-retour-espace.js"), "utf8");
+      await ctx.route("https://mathsgo.re/**", r => r.fulfill({status: 200, contentType: "text/html; charset=utf-8",
+        body: "<!DOCTYPE html><html><head><script>" + retourEspace + "</script></head><body>accueil</body></html>"}));
+      const sortie = page.waitForRequest(r => r.url() === "https://mathsgo.re/?sortie=1", {timeout: 5000}).catch(() => null);
       const depart = page.waitForRequest(r => r.url().startsWith("https://suivi.mathsgo.re/?oublier=1"), {timeout: 5000}).catch(() => null);
       await page.click("#suivi-repere .sortie");
+      assert.ok(await sortie, `${ou} : « Se déconnecter » passe par https://mathsgo.re/?sortie=1`);
       assert.ok(await depart, `${ou} : « Se déconnecter » renvoie l'espace vers ?oublier=1`);
       await ctx.close();
     }

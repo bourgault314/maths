@@ -13,10 +13,14 @@
    tapé à la main n'ouvre rien : il est seulement effacé.
 
    Sans billet ni code dans l'onglet (le visiteur), ce script ne fait rien
-   d'autre que lire l'adresse. Les ateliers ne le chargent jamais. */
+   d'autre que lire l'adresse et l'onglet. Les ateliers ne le chargent jamais. */
 (function (window) {
   "use strict";
-  var entree = {billet: ""};
+  // present : l'adresse portait un paramètre « b », même vide (correctif de la
+  // relecture Codex n°1, point 2, 18/12/2026) : une entrée par billet a
+  // commencé, quelle que soit sa valeur. Un billet vide est une entrée
+  // REFUSÉE, jamais « pas d'entrée » (qui reprendrait l'ancien code).
+  var entree = {billet: "", present: false};
   var reste = [];
   var aEffacer = false;
   try {
@@ -29,26 +33,48 @@
         var valeur = egal < 0 ? "" : morceaux[i].slice(egal + 1);
         try { cle = decodeURIComponent(cle); valeur = decodeURIComponent(valeur); } catch (e) {}
         if (cle === "code" || cle === "fiche") aEffacer = true;
-        else if (cle === "b") entree.billet = valeur;
+        else if (cle === "b") { entree.present = true; if (!entree.billet) entree.billet = valeur; }
         else if (morceaux[i]) reste.push(morceaux[i]);
       }
     }
   } catch (e) {}
   window.MATHSGO_ENTREE = entree;
+  // Une entrée par billet est une entrée NEUVE (point 2 de la relecture Codex,
+  // 18/12/2026) : l'identité que l'onglet gardait (code, prénom, dernier
+  // geste, réglages de la classe) s'efface ICI, AVANT que l'adresse soit
+  // nettoyée. Sinon, un rechargement pendant le chargement des scripts
+  // trouvait une adresse propre et l'ancien code : le jeu s'ouvrait au nom de
+  // l'élève précédent. La marque « mathsgo-soley-entree » dit qu'une entrée a
+  // commencé dans cet onglet : rechargé avant l'échange, le jeu sait qu'il
+  // n'est pas chez un visiteur (une entrée inachevée est refusée, jamais la
+  // sauvegarde de l'appareil). soley/js/parcours.js l'efface quand le billet
+  // a donné un code ; « Se déconnecter » vide tout l'onglet (?sortie=1).
+  var codeOnglet = "";
+  var marque = "";
+  try {
+    var onglet = window.sessionStorage;
+    if (entree.present) {
+      onglet.removeItem("mathsgo-suivi-code");
+      onglet.removeItem("mathsgo-suivi-identite");
+      onglet.removeItem("mathsgo-suivi-dernier-geste");
+      onglet.removeItem("mathsgo-soley-reglages");
+      onglet.setItem("mathsgo-soley-entree", "1");
+    }
+    codeOnglet = onglet.getItem("mathsgo-suivi-code") || "";
+    marque = onglet.getItem("mathsgo-soley-entree") || "";
+  } catch (e) {}
   // L'élève qui arrive de son espace (un billet, ou son code déjà dans
   // l'onglet) a son en-tête dès le premier affichage : pas de pied, la flèche
   // vers Mon espace. Tant qu'on ne sait pas
   // QUI entre (un billet à échanger), la carte des mondes attend : ce pourrait
   // être la progression d'un autre élève. soley/js/suivi.js confirme ensuite.
   try {
-    var codeOnglet = "";
-    try { codeOnglet = window.sessionStorage.getItem("mathsgo-suivi-code") || ""; } catch (e) {}
-    if (entree.billet || codeOnglet) {
+    if (entree.present || codeOnglet || marque) {
       window.document.documentElement.className += " suivi-eleve";
       if (entree.billet) window.document.documentElement.className += " suivi-attente";
     }
   } catch (e) {}
-  if (aEffacer || entree.billet) {
+  if (aEffacer || entree.present) {
     try {
       window.history.replaceState(null, "", window.location.pathname
         + window.location.search + (reste.length ? "#" + reste.join("&") : ""));
@@ -59,7 +85,7 @@
   try {
     window.addEventListener("hashchange", function () {
       var hash = String(window.location.hash || "");
-      if (/(^#|&)(code|fiche|b)=/.test(hash)) window.location.reload();
+      if (/(^#|&)(code|fiche|b)(=|&|$)/.test(hash)) window.location.reload();
     });
   } catch (e) {}
 })(window);

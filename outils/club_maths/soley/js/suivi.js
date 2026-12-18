@@ -32,7 +32,9 @@
   //
   // Sans code dans l'onglet, rien ne se voit, rien ne part, rien ne s'écrit :
   // la mémoire de l'appareil reste « soley-save-v5 », à l'octet. Sans le
-  // moteur, creer() rend null et le jeu joue comme avant. Les ateliers ne
+  // moteur, creer() rend null : sous une entrée d'élève, le jeu ne retombe
+  // PAS sur la mémoire de l'appareil (engine.js, `suiviManquant`, relecture
+  // Codex n°1, point 1) ; pour le visiteur, rien ne change. Les ateliers ne
   // chargent jamais ce fichier.
 
   const ADRESSE_ESPACE = "https://suivi.mathsgo.re/";
@@ -45,8 +47,10 @@
   const ID_GARDE = "suivi-garde";
   const ID_IMPORT = "suivi-import";
   const ID_FERME = "suivi-ferme";
-  // Au plus six secondes d'attente de l'échange du billet : ensuite la carte
-  // se montre avec ce que l'appareil sait (rien, tant que personne n'est entré).
+  // La carte attend la fin de l'échange du billet (réponse, refus, ou l'abandon
+  // de la requête par le moteur au bout de 8 s) ; ce délai n'est qu'un filet,
+  // et il ne libère JAMAIS la carte pendant un échange en cours (relecture
+  // Codex n°1, point 6).
   const ATTENTE_MAX_MS = 6000;
 
   // Le voile de la garde, celui de Coffres. La carte elle-même (six cases,
@@ -71,8 +75,12 @@
   //   fenetre, document, navigator, fetch, horloge — le monde de la page (les
   //                   tests en donnent un faux) ;
   //   surParcours() — le jeu relit sa sauvegarde (la case a changé : billet
-  //                   échangé, fusion avec le serveur, import, déconnexion) ;
-  //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi.
+  //                   échangé, fusion avec le serveur, import, déconnexion,
+  //                   victoire rangée par un autre onglet) ;
+  //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi ;
+  //   nettoyer(save) — la règle de relecture de « soley-save-v5 » du jeu
+  //                   (propreSauvegarde d'engine.js) : la question de l'import
+  //                   compte et importe ce que le jeu lui-même lirait.
   // }
   // Rend null sans moteur. Le client est CRÉÉ tout de suite (le code de
   // l'onglet est lu, la case choisie : engine.js en a besoin pour sa
@@ -85,6 +93,7 @@
     const doc = o.document || (typeof document !== "undefined" ? document : null);
     const surParcours = typeof o.surParcours === "function" ? o.surParcours : () => {};
     const surRepere = typeof o.surRepere === "function" ? o.surRepere : () => {};
+    const nettoyer = typeof o.nettoyer === "function" ? o.nettoyer : null;
     const stockageLocal = () => {
       try { return fenetre ? fenetre.localStorage : null; } catch (_) { return null; }
     };
@@ -110,10 +119,19 @@
           if (client.suiviActif()) vu = true;
           try { surParcours(); } catch (_) {}
         },
-        garde() { dessinerGarde(); }
+        garde() { dessinerGarde(); essayerApresEntree(); },
+        // La première lecture effective du serveur (après la garde s'il le
+        // fallait) : la question de l'import se décide ICI, pas à « prêt »,
+        // que la garde résout avant (relecture Codex n°1, point 13).
+        lu(etat) {
+          lectureFaite = true;
+          peutEtreDemander(etat);
+          essayerApresEntree();
+        }
       }
     });
     if (client.suiviActif()) vu = true;
+    let lectureFaite = false;
 
     // Vrai tant qu'un billet arrivé dans l'adresse n'a pas encore été échangé :
     // on ne sait pas encore QUI entre.
@@ -183,7 +201,7 @@
       const e = client.etatRepere();
       el.replaceChildren();
       el.classList.toggle("detache", e.etat === "detache" || e.etat === "refuse" || e.etat === "ferme");
-      el.classList.toggle("hors-ligne", e.etat === "hors-ligne" || e.etat === "erreur");
+      el.classList.toggle("hors-ligne", e.etat === "hors-ligne" || e.etat === "erreur" || e.etat === "pas-garde");
       if (e.etat === "cache") { el.hidden = true; return; }
       el.hidden = false;
       const puce = creerEl("span", "puce");
@@ -271,7 +289,8 @@
           enveloppe.append(fruits, el);
         } else barre.appendChild(el);
       }
-      el.className = "suivi-pastille" + (e.etat === "detache" ? " detache" : (e.etat === "hors-ligne" || e.etat === "erreur" ? " hors-ligne" : ""));
+      el.className = "suivi-pastille" + (e.etat === "detache" ? " detache"
+        : (e.etat === "hors-ligne" || e.etat === "erreur" || e.etat === "pas-garde" ? " hors-ligne" : ""));
       el.setAttribute("title", e.texte);
       el.setAttribute("aria-label", e.texte);
       el.replaceChildren();
@@ -433,12 +452,17 @@
     // d'aujourd'hui) et partent au serveur. « Non » : rien. Dans les deux cas,
     // la question n'est plus posée. La sauvegarde de l'appareil n'est jamais
     // modifiée.
+    // Relue comme le jeu la relit (relecture Codex n°1, point 14) : un compte
+    // écrit en texte (« 1 ») compte, un cours « false » n'est pas vu, un score
+    // sans réussite ne compte pas, un ancien nom retrouve son niveau — sur une
+    // COPIE : la sauvegarde de l'appareil n'est jamais modifiée.
     function sauvegardeAppareil() {
       try {
         const st = stockageLocal();
         const brut = st ? st.getItem(CLE_SAUVEGARDE_JEU) : null;
         const lu = brut ? JSON.parse(brut) : null;
-        return lu && typeof lu === "object" && !Array.isArray(lu) ? lu : null;
+        if (!lu || typeof lu !== "object" || Array.isArray(lu)) return null;
+        return nettoyer ? nettoyer(lu) : lu;
       } catch (_) {
         return null;
       }
@@ -484,8 +508,9 @@
         question = null;
       };
       oui.addEventListener("click", () => {
-        if (client.suiviActif()) {
-          client.importerSauvegarde(save);
+        // La réponse n'est retenue que si l'import a bien pris (point 15) :
+        // sinon, la question reviendra.
+        if (client.suiviActif() && client.importerSauvegarde(save)) {
           client.noterQuestionRepondue();
           try { surParcours(); } catch (_) {}
         }
@@ -526,6 +551,10 @@
           try { codeOnglet = P.chargerCode(fenetre.sessionStorage); } catch (_) { codeOnglet = ""; }
           if (!eleve() && !codeOnglet) return;
           if (typeof evenement.stopImmediatePropagation === "function") evenement.stopImmediatePropagation();
+          // L'ancien client se tait AVANT le rechargement (relecture Codex n°1,
+          // point 10) : la fermeture de cette page ne doit rien envoyer sous
+          // l'ancien code, ni lire une réponse tardive.
+          try { client.eteindre(); } catch (_) {}
           try { fenetre.location.reload(); } catch (_) {}
         });
       }
@@ -537,6 +566,35 @@
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
     }
 
+    // Le filet : jamais pendant l'échange du billet (point 6).
+    function filetAttente() {
+      if (client.billetEnCours) {
+        try { fenetre.setTimeout(filetAttente, ATTENTE_MAX_MS); } catch (_) {}
+        return;
+      }
+      finAttente();
+    }
+
+    // ------------------------------------------------- les liens directs
+    // ?niveau=… et ?notion=… (ui.js) : sous une entrée d'élève, le niveau ne
+    // s'ouvre qu'une fois l'élève CONNU — billet échangé, garde passée, serveur
+    // lu (ou injoignable) — et jamais si l'entrée est refusée, le code détaché
+    // ou Solèy fermé (relecture Codex n°1, point 6). Le visiteur : tout de suite.
+    let apresEntreeAttente = null;
+    function apresEntree(fn) {
+      if (typeof fn !== "function") return;
+      if (!eleve()) { fn(); return; }
+      apresEntreeAttente = fn;
+      essayerApresEntree();
+    }
+    function essayerApresEntree() {
+      if (!apresEntreeAttente || !lectureFaite || !client.suiviActif()) return;
+      if (client.gardeVisible || client.fermeture || client.sync.detache || client.eteint) return;
+      const fn = apresEntreeAttente;
+      apresEntreeAttente = null;
+      try { fn(); } catch (_) {}
+    }
+
     let lance = false;
     function lancer() {
       if (lance) return null;
@@ -545,11 +603,8 @@
       // Le visiteur : aucun écouteur, rien dans l'onglet ni sur l'appareil (un
       // élève n'entre que par un billet, qui recharge la page).
       if (!eleve()) { finAttente(); return Promise.resolve(false); }
-      try { if (fenetre && typeof fenetre.setTimeout === "function") fenetre.setTimeout(finAttente, ATTENTE_MAX_MS); } catch (_) {}
-      client.pret().then(etat => {
-        finAttente();
-        peutEtreDemander(etat);
-      });
+      try { if (fenetre && typeof fenetre.setTimeout === "function") fenetre.setTimeout(filetAttente, ATTENTE_MAX_MS); } catch (_) {}
+      client.pret().then(() => finAttente());
       return client.demarrer();
     }
 
@@ -567,6 +622,7 @@
       sauvegarde,
       noter,
       lancer,
+      apresEntree,
       majAccueil,
       majPastille,
       dessinerBloc,

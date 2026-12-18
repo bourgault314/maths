@@ -46,11 +46,19 @@ function serveurSoley({identite = {prenom: "Léa", classe: "405", reglages: {}}}
   return serveur;
 }
 
+// Un code d'onglet arrive TOUJOURS avec l'instant du dernier geste (relecture
+// Codex n°1, point 20 : un code sans instant valide vaut « absence trop
+// longue », la garde le demande — tests/soley-suivi-codex.test.mjs).
+function poserCode(session, code, temps) {
+  P.sauverCode(session, code);
+  session.setItem(P.CLE_DERNIER_GESTE, String(temps ? temps.maintenant : Date.now()));
+}
+
 // Le client seul, dans un faux onglet.
 function demarrer({entree = {}, local, session, serveur, codeOnglet = "", temps = null} = {}) {
   local = local || fauxStockage();
   session = session || fauxStockage();
-  if (codeOnglet) P.sauverCode(session, codeOnglet);
+  if (codeOnglet) poserCode(session, codeOnglet, temps);
   serveur = serveur || serveurSoley();
   const corps = [];
   const fetch = (url, options) => {
@@ -297,7 +305,7 @@ test("client : un parcours qui dépasse les plafonds du serveur ne part JAMAIS (
   assert.equal(P.charger(local, A).n.lg01.r, "2026-12-10", "le travail reste rangé ici");
 });
 
-test("client : un code refusé (404) détache ; « Se déconnecter » oublie le code et renvoie à l'espace (?oublier=1)", async () => {
+test("client : un code refusé (404) détache ; « Se déconnecter » oublie le code et passe par le circuit commun (?sortie=1)", async () => {
   const serveur = serveurSoley();
   const m = demarrer({codeOnglet: A, serveur});
   await m.client.demarrer();
@@ -309,7 +317,8 @@ test("client : un code refusé (404) détache ; « Se déconnecter » oublie le 
   assert.equal(m.client.etatRepere().etat, "detache");
   m.client.quitterSuivi();
   assert.equal(m.client.suiviActif(), false);
-  assert.deepEqual(m.fenetre.allees, ["https://suivi.mathsgo.re/?oublier=1"]);
+  // https://mathsgo.re/?sortie=1 vide tout l'onglet côté site, puis rejoint Mon espace avec ?oublier=1.
+  assert.deepEqual(m.fenetre.allees, ["https://mathsgo.re/?sortie=1"]);
   assert.equal(m.session.getItem(P.CLE_CODE), null);
 });
 
@@ -319,7 +328,7 @@ test("client : un code refusé (404) détache ; « Se déconnecter » oublie le 
 function fauxOnglet({local, session, codeOnglet = "", entree = {billet: ""}, serveur = null, temps = null} = {}) {
   local = local || fauxStockage();
   session = session || fauxStockage();
-  if (codeOnglet) P.sauverCode(session, codeOnglet);
+  if (codeOnglet) poserCode(session, codeOnglet, temps);
   serveur = serveur || serveurSoley();
   const document = fauxDocumentPage();
   const ecouteurs = {};
@@ -507,7 +516,7 @@ test("import : jamais si le serveur a déjà un parcours, ni sans niveau réussi
 
 // levels.js + engine.js dans un contexte, avec (ou sans) le moteur et l'habillage.
 function jeu({code = "", search = "", local = fauxStockage(), session = fauxStockage(), sansSuivi = false} = {}) {
-  if (code) P.sauverCode(session, code);
+  if (code) poserCode(session, code);
   const ctx = {localStorage: local, sessionStorage: session, location: {search, hash: "", pathname: "/outils/club_maths/soley.html"},
     document: {documentElement: {classList: {toggle() {}, remove() {}}}}, console, URLSearchParams};
   ctx.window = ctx;
@@ -564,10 +573,12 @@ test("le jeu note ses événements aux bons endroits (victoire, cours, ouverture
   const engine = lire("outils/club_maths/soley/js/engine.js");
   const ui = lire("outils/club_maths/soley/js/ui.js");
   assert.match(engine, /persist\(\);\n  suiviNoter\('victoire',lvId\(cur\),\{fruits:sim\.fruits\.size,pieces:nbPieces\}\);/);
-  assert.match(engine, /if\(coursANouveau\)\{save\.cours\[idCours\]=true;persist\(\);suiviNoter\('cours',idCours\);\}/);
+  // Le cours vu passe par UNE fonction (voirCours : save.cours, persist, suivi) — relecture Codex n°1, point 12.
+  assert.match(engine, /if\(coursANouveau\)voirCours\(idCours\);/);
+  assert.match(engine, /function voirCours\(id\)\{\n  if\(!id\|\|!COURS\[id\]\)return false;\n  const neuf=!save\.cours\[id\];\n  if\(neuf\)\{save\.cours\[id\]=true;persist\(\);\}\n  suiviNoter\('cours',id\);/);
   assert.match(ui, /cur=i;state\.placed=\{\};[^\n]*\n  suiviNoter\('ouverture',lvId\(i\)\);/);
   assert.match(ui, /addEventListener\('click',\(\)=>\{\n  const L=LV\[cur\];\n  suiviNoter\('pouce',lvId\(cur\)\);/);
-  assert.match(ui, /save\.cours\[intro\]=true;persist\(\);suiviNoter\('cours',intro\);/);
+  assert.match(ui, /voirCours\(intro\);montrerCours\(intro,false,true\);/);
 });
 
 // ------------------------------------------------------------ les ateliers

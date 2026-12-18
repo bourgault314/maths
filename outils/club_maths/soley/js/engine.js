@@ -483,7 +483,7 @@ function coursSuivant(){
   while(coursSuite.length){
     const {id,relu}=coursSuite.shift();
     if(!COURS[id]||(!relu&&save.cours[id]))continue;
-    if(!save.cours[id]){save.cours[id]=true;persist();suiviNoter('cours',id);}
+    voirCours(id);   /* vu, et noté au suivi sous un code (relecture Codex n°1, point 12) */
     /* relu d'une carte : « Point de cours », sauf une explication d'entrée */
     montrerCours(id,false,!relu||LV.some(l=>l.intro===id));
     return true;
@@ -658,7 +658,9 @@ const niveauDeId=id=>{
    parcours élève connaît (ANCIENS_NOMS, rempli par scripts/soley-carte-parcours.mjs --renommer)
    est relue sous le nom actuel : la victoire n'est pas perdue. Sans le module (ateliers, Worker),
    la clé reste telle quelle. Deux clés qui tombent sur le même niveau se fusionnent (réussi si
-   l'une l'est, le plus de fruits, le moins de pièces). */
+   l'une l'est, le plus de fruits, le moins de pièces). Un score ne compte que si SA clé est réussie
+   (relecture Codex n°1, point 19) : les fruits d'un « ancien nom » jamais réussi ne rejoignent pas la
+   réussite du nom actuel (de faux petits soleils). */
 const cleActuelle=id=>{
   if(niveauDeId(id)||typeof MathsGoSoleyParcours!=='object'||!MathsGoSoleyParcours)return id;
   const P=MathsGoSoleyParcours,ident=P.idDuNiveau(id),cle=ident&&P.cleJeuDe(ident);
@@ -675,7 +677,7 @@ function propreSauvegarde(brut){
   }
   out.fruits={};   /* scores gardés seulement pour un niveau réussi */
   if(objetSimple(src.fruits))for(const id of Object.keys(src.fruits)){
-    const ic=cleActuelle(id);if(!out.done[ic])continue;
+    const ic=cleActuelle(id);if(!out.done[ic]||!objetSimple(src.done)||src.done[id]!==true)continue;
     const L=niveauDeId(ic);
     let n=compteLu(src.fruits[id],0,1e6);
     if(n===null)continue;
@@ -684,7 +686,7 @@ function propreSauvegarde(brut){
   }
   out.pieces={};   /* tout niveau demande au moins une pièce */
   if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces)){
-    const ic=cleActuelle(id);if(!out.done[ic])continue;
+    const ic=cleActuelle(id);if(!out.done[ic]||!objetSimple(src.done)||src.done[id]!==true)continue;
     const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[ic]=Math.min(out.pieces[ic]??Infinity,n);
   }
   return out;
@@ -716,10 +718,30 @@ function lireDisque(){
    de pouce, point de cours) dans sa case, qui part au serveur. soley-save-v5 n'est ni lue ni
    écrite, et ses changements venus d'un autre onglet sont ignorés. */
 const SUIVI=typeof MathsGoSoleySuivi==='object'&&MathsGoSoleySuivi&&typeof document!=='undefined'
-  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde()}):null;
-const sousCode=()=>Boolean(SUIVI&&SUIVI.eleve());
+  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde(),nettoyer:propreSauvegarde}):null;
+/* LE SUIVI MANQUE (relecture Codex n°1, point 1, 18/12/2026). Sur la page du jeu (elle seule a
+   #suivi-repere ; les ateliers et le Worker non), une ENTRÉE D'ÉLÈVE se reconnaît sans suivi.js :
+   le billet ou la marque d'une entrée commencée (soley/js/entree.js), le code de l'onglet, la classe
+   suivi-eleve du <html>, ou un #b= encore dans l'adresse. Si le client du suivi n'a pas pu se créer
+   (suivi.js ou parcours.js absent), le jeu ne lit NI n'écrit soley-save-v5 (peut-être la
+   progression d'un autre élève) : sauvegarde vide en mémoire, et ui.js pose la carte « retour à
+   Mon espace » (montrerSuiviManquant). Le visiteur sans suivi chargé : rien ne change. */
+const entreeEleve=(()=>{
+  try{
+    if(typeof document==='undefined'||typeof document.getElementById!=='function'||!document.getElementById('suivi-repere'))return false;
+    const e=typeof window!=='undefined'?window.MATHSGO_ENTREE:null;
+    if(e&&(e.billet||e.present))return true;
+    const h=document.documentElement;
+    if(h&&h.classList&&typeof h.classList.contains==='function'&&h.classList.contains('suivi-eleve'))return true;
+    try{if(sessionStorage.getItem('mathsgo-suivi-code')||sessionStorage.getItem('mathsgo-soley-entree'))return true;}catch(err){}
+    return /(^#|&)b(=|&|$)/.test(String(location.hash||''));
+  }catch(err){return false;}
+})();
+const suiviManquant=entreeEleve&&!SUIVI;
+const sousCode=()=>suiviManquant||Boolean(SUIVI&&SUIVI.eleve());
 function suiviNoter(type,cle,extra){if(SUIVI)SUIVI.noter(type,cle,extra);}
 function loadSave(){
+  if(suiviManquant)return {done:{},fruits:{},pieces:{},cours:{}};
   if(sousCode())return SUIVI.sauvegarde();
   return lireDisque()||memStore;
 }
@@ -730,6 +752,17 @@ function persist(){
 }
 let save=loadSave();
 save=propreSauvegarde(save);   /* aussi le repli mémoire, et toute sauvegarde ancienne */
+/* UN POINT DE COURS VU (relecture Codex n°1, point 12) : UNE fonction, utilisée partout — fin de
+   niveau, explication d'entrée, « Revoir le cours ». Elle marque save.cours (persist : comme avant
+   pour le visiteur) et le note au suivi sous un code (sans effet si la case l'a déjà). Vrai si le
+   cours était nouveau pour cette sauvegarde. */
+function voirCours(id){
+  if(!id||!COURS[id])return false;
+  const neuf=!save.cours[id];
+  if(neuf){save.cours[id]=true;persist();}
+  suiviNoter('cours',id);
+  return neuf;
+}
 /* La case de l'élève a changé (billet échangé, fusion avec le serveur, import, déconnexion) :
    le jeu relit sa sauvegarde et redessine l'accueil ou la liste des niveaux s'ils sont à l'écran
    (jamais le plateau : le niveau en cours continue). */
@@ -1063,7 +1096,7 @@ function startCelebration(sim){
     const idCours=L.dec||L.cours
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
-    if(coursANouveau){save.cours[idCours]=true;persist();suiviNoter('cours',idCours);}
+    if(coursANouveau)voirCours(idCours);
     const isLastOfWorld=niveauSuivant(cur)===null;
     const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');

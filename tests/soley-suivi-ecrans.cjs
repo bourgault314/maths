@@ -15,9 +15,17 @@
       `?classe` est ignoré, la ligne du suivi et la flèche « ?retour=1 » sont
       là, le pied n'y est pas ;
    4. la pastille « ● Léa » dans la barre du jeu : la barre garde son nombre
-      de lignes et le plateau sa taille, en portrait et en paysage. */
+      de lignes et le plateau sa taille, en portrait et en paysage ;
+   5. (relecture Codex n°1, 18/12/2026) les lectures et écritures de
+      `soley-save-v5` sont COMPTÉES dans la page (Storage.prototype espionné) :
+      le suivi absent sous un code (suivi.js bloqué) → carte « retour à Mon
+      espace », sauvegarde ni lue ni écrite ; un lien direct ?niveau= sous un
+      code s'ouvre après la lecture du serveur et l'ouverture est notée ;
+      « Revoir le cours » note le cours ; un code sans instant de dernier
+      geste → « C'est toujours toi ? » avant tout appel. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const P = require("../outils/club_maths/soley/js/parcours.js");
 
 const BASE = (process.env.MATHSGO_URL ?? "http://127.0.0.1:4173").replace(/\/$/, "");
 const PAGE = `${BASE}/outils/club_maths/soley.html`;
@@ -54,15 +62,23 @@ const SAUVEGARDE = JSON.stringify({
   fruits: { "lagon:Premier rayon": 1 }, pieces: { "lagon:Premier rayon": 1 }, cours: { demi: true }
 });
 
-async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", sauvegarde = null, etat = {}, suite = "" } = {}) {
+async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", geste = true, sauvegarde = null, etat = {}, suite = "", bloquer = null } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, isMobile: true, hasTouch: true });
   await ctx.route("https://suivi.mathsgo.re/**", fauxSuivi(etat));
-  await ctx.addInitScript(([code, sauvegarde]) => {
+  if (bloquer) await ctx.route(bloquer, (route) => route.abort());
+  await ctx.addInitScript(([code, geste, sauvegarde]) => {
+    // L'espion de soley-save-v5 : chaque lecture et écriture de la page est comptée.
+    window.__journalSave = [];
+    const proto = Storage.prototype, lireAvant = proto.getItem, ecrireAvant = proto.setItem;
+    proto.getItem = function (k) { if (k === "soley-save-v5" && this === window.localStorage) window.__journalSave.push("lu"); return lireAvant.call(this, k); };
+    proto.setItem = function (k, v) { if (k === "soley-save-v5" && this === window.localStorage) window.__journalSave.push("écrit"); return ecrireAvant.call(this, k, v); };
     if (sessionStorage.getItem("__semé")) return;
-    sessionStorage.setItem("__semé", "1");
-    if (code) sessionStorage.setItem("mathsgo-suivi-code", code);
-    if (sauvegarde) localStorage.setItem("soley-save-v5", sauvegarde);
-  }, [code, sauvegarde]);
+    ecrireAvant.call(sessionStorage, "__semé", "1");
+    if (code) ecrireAvant.call(sessionStorage, "mathsgo-suivi-code", code);
+    // Un code d'onglet vient avec l'instant du dernier geste (sinon : la garde).
+    if (code && geste) ecrireAvant.call(sessionStorage, "mathsgo-suivi-dernier-geste", String(Date.now()));
+    if (sauvegarde) ecrireAvant.call(localStorage, "soley-save-v5", sauvegarde);
+  }, [code, geste, sauvegarde]);
   const page = await ctx.newPage();
   const erreurs = [];
   page.on("pageerror", (e) => erreurs.push(String(e)));
@@ -71,6 +87,7 @@ async function ouvrir(nav, { largeur = 390, hauteur = 844, code = "", sauvegarde
   await page.waitForTimeout(800);
   return { ctx, page, erreurs, etat };
 }
+const journalSave = (page) => page.evaluate(() => window.__journalSave.slice());
 
 const cles = (page) => page.evaluate(() => Object.keys(localStorage).sort());
 const indice = (page, nom) => page.evaluate((nom) => window.SOLEY.LV.findIndex((l) => l.name === nom), nom);
@@ -143,9 +160,10 @@ const MESURER_JEU = () => {
     await o.page.reload({ waitUntil: "load" });
     await o.page.waitForTimeout(1500);
     assert.equal(await o.page.$("#suivi-import"), null, "Non : la question ne revient pas");
+    assert.deepEqual(await journalSave(o.page), [], "sous un code, question déjà répondue : soley-save-v5 ni lue ni écrite");
     assert.deepEqual(o.erreurs, [], "import non : erreurs JavaScript");
     await o.ctx.close();
-    controles += 5;
+    controles += 6;
   }
 
   // 2b et 3. « Oui », puis le jeu sous le code.
@@ -185,9 +203,64 @@ const MESURER_JEU = () => {
     assert.equal(n.p, attendu, "victoire : les pièces posées");
     assert.ok(Object.keys(o.etat.parcours.c).length === 2, "le cours « Recoller deux moitiés » vu part au serveur");
     assert.equal(await o.page.evaluate(() => localStorage.getItem("soley-save-v5")), SAUVEGARDE, "élève : soley-save-v5 jamais réécrite");
+    assert.deepEqual((await journalSave(o.page)).filter((x) => x !== "lu"), [], "élève : aucune écriture de soley-save-v5 (la seule lecture : la question)");
     assert.deepEqual(o.erreurs, [], "élève : erreurs JavaScript");
     await o.ctx.close();
-    controles += 15;
+    controles += 16;
+  }
+
+  // 5a. Le suivi manque sous un code (suivi.js bloqué) : la carte, rien de l'appareil.
+  {
+    const o = await ouvrir(nav, { code: CODE, sauvegarde: SAUVEGARDE, bloquer: "**/soley/js/suivi.js*" });
+    const carte = await o.page.evaluate(() => {
+      const c = document.getElementById("suivi-ferme");
+      const a = document.getElementById("suivi-ferme-espace");
+      return c && { vue: c.getClientRects().length > 0, texte: c.textContent, lien: a && a.getAttribute("href") };
+    });
+    assert.ok(carte && carte.vue, "suivi absent : la carte se voit");
+    assert.match(carte.texte, /Mon espace/);
+    assert.equal(carte.lien, "https://suivi.mathsgo.re/", "suivi absent : le retour à Mon espace");
+    assert.deepEqual(await journalSave(o.page), [], "suivi absent : soley-save-v5 ni lue ni écrite");
+    assert.equal(await o.page.evaluate(() => window.SOLEY.etoiles(0)), 0, "suivi absent : pas la progression de l'appareil");
+    assert.deepEqual(o.etat.appels, [], "suivi absent : aucun appel");
+    await o.ctx.close();
+    controles += 6;
+  }
+
+  // 5b. Un code sans instant de dernier geste : « C'est toujours toi ? » avant tout appel ; un lien
+  // direct ?niveau=lagon-2 ne s'ouvre qu'après le bon code, et l'ouverture est notée.
+  {
+    const etat = { parcours: P.noterVictoire(P.creer(), "lg01", { fruits: 0, pieces: 1 }, "2026-12-10"), revision: 1 };
+    const o = await ouvrir(nav, { code: CODE, geste: false, etat, suite: "?niveau=lagon-2" });
+    assert.ok(await o.page.isVisible("#suivi-garde"), "pas d'instant valide : la garde");
+    assert.deepEqual(o.etat.appels, [], "rien ne part avant le bon code");
+    assert.equal(await o.page.evaluate(() => document.getElementById("play").classList.contains("active")), false,
+      "le lien direct n'ouvre rien pendant la garde");
+    await o.page.evaluate((code) => { const c = document.getElementById("suivi-garde-code"); c.value = code; c.dispatchEvent(new Event("input", { bubbles: true })); }, CODE);
+    await o.page.click("#suivi-garde-oui");
+    await o.page.waitForFunction(() => document.getElementById("play").classList.contains("active"), null, { timeout: 8000 });
+    await o.page.waitForTimeout(1500);
+    assert.ok(o.etat.parcours.n.lg02 && o.etat.parcours.n.lg02.o, "l'ouverture du niveau du lien est notée au serveur");
+    assert.deepEqual(await journalSave(o.page), [], "garde et lien direct : soley-save-v5 ni lue ni écrite");
+    assert.deepEqual(o.erreurs, [], "garde : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 6;
+  }
+
+  // 5c. « Revoir le cours » sous un code : le cours est noté au suivi.
+  {
+    const etat = { parcours: P.noterVictoire(P.creer(), "lg03", { fruits: 0, pieces: 2 }, "2026-12-10"), revision: 1 };
+    const o = await ouvrir(nav, { code: CODE, etat });
+    await o.page.click('#wlist [data-w="lagon"]');
+    await o.page.waitForSelector('.lvcours[data-cours="demi"]', { timeout: 5000 });
+    await o.page.click('.lvcours[data-cours="demi"]');
+    await o.page.waitForSelector("#coursov.show", { timeout: 5000 });
+    await o.page.waitForTimeout(1500);
+    assert.ok(o.etat.parcours.c && o.etat.parcours.c.c01, "« Revoir le cours » : le cours vu part au serveur");
+    assert.deepEqual(await journalSave(o.page), [], "cours revu : soley-save-v5 ni lue ni écrite");
+    assert.deepEqual(o.erreurs, [], "cours revu : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 3;
   }
 
   // 4. La pastille dans la barre du jeu, en portrait et en paysage.
