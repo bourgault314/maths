@@ -725,6 +725,19 @@ const idxMonde=wid=>LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
    la forêt exigeait au moins un niveau à R ≥ 17 354 pour ouvrir le volcan, sept
    fois le plafond « personne n'est bloqué » (2 383). Les défis se jouent sans aide. */
 const idxSeuil=wid=>idxMonde(wid).filter(i=>!LV[i].defi);
+/* ORDRE D'UN MONDE tel que l'élève le voit (audit Codex 18/12, G07-G08) : les niveaux
+   ordinaires, puis les défis facultatifs. Le numéro affiché (liste, titre, lien
+   ?niveau=monde-n) et le « Niveau suivant » suivent tous cet ordre. */
+const ordreMonde=wid=>[...idxSeuil(wid),...idxMonde(wid).filter(i=>LV[i].defi)];
+const numeroDansMonde=i=>ordreMonde(LV[i].w).indexOf(i)+1;
+/* le niveau d'après dans le même monde ; après le dernier ordinaire on ne glisse pas
+   vers les défis (facultatifs) : null = fin du monde */
+function niveauSuivant(i){
+  const o=ordreMonde(LV[i].w),k=o.indexOf(i);
+  if(k<0||k+1>=o.length)return null;
+  if(!LV[i].defi&&LV[o[k+1]].defi)return null;
+  return o[k+1];
+}
 const reussisMonde=wid=>idxSeuil(wid).filter(i=>save.done[lvId(i)]).length;
 const parNiveau=i=>LV[i].sol.length;
 const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi-1].id).length/8);
@@ -856,7 +869,12 @@ function simulate(){
 }
 
 /* ===== Victoire ===== */
+let coursEnAttente=null;
 function clearCeleb(){
+  /* quitter pendant la cinématique ne fait plus perdre le cours gagné (audit Codex
+     G11) : il est noté vu, et « Revoir le cours » l'attend sur la carte du niveau */
+  if(celebrating&&coursEnAttente&&!save.cours[coursEnAttente]){save.cours[coursEnAttente]=true;persist();}
+  coursEnAttente=null;
   celebTimers.forEach(clearTimeout);celebTimers=[];
   celebrating=false;
   document.getElementById('splash').classList.remove('show');
@@ -869,6 +887,8 @@ function startCelebration(sim){
      (17/12/2026) : un élève qui touchait ← pendant les 4 à 6 s de l'animation perdait
      son niveau, ses fruits et ses pièces (clearCeleb annule les minuteurs). Le point
      de cours, lui, se décide toujours à la fin. */
+  {const L0=LV[cur];const c=L0.dec||L0.cours||((L0.coursFruits&&L0.fruits.length&&sim.fruits.size>=L0.fruits.length)?L0.coursFruits:null);
+   coursEnAttente=c&&COURS[c]?c:null;}
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
@@ -984,8 +1004,9 @@ function startCelebration(sim){
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
     const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
     if(coursANouveau){save.cours[idCours]=true;persist();}
-    const wIdx=LV.map((l,i)=>i).filter(i=>LV[i].w===L.w);
-    const isLastOfWorld=wIdx[wIdx.length-1]===cur;
+    coursEnAttente=null;
+    const isLastOfWorld=niveauSuivant(cur)===null;
+    const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');
     const e=etoiles(cur), par=parNiveau(cur);
     document.getElementById('winstars').innerHTML=soleilRang(e,3,26);
@@ -993,9 +1014,12 @@ function startCelebration(sim){
       (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length} — `:'')+
       `la lumière est bien partagée. `+
       (e>=3?'Défi de maîtrise réussi !':`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`);
-    const nextLocked=isLastOfWorld&&cur<LV.length-1&&!mondeDeverrouille(LV[cur+1].w);
+    const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
+    /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode
+       classe, gagner le dernier niveau l'annonçait avec 1/73 sur la carte) */
+    const toutFini=LV.every((l,j)=>save.done[lvId(j)]);
     document.getElementById('nextbtn').textContent=
-      isLastOfWorld?(cur<LV.length-1?(nextLocked?'Retour aux niveaux':'Monde suivant'):'Tu as fini Solèy ! Retour'):'Niveau suivant';
+      isLastOfWorld?(wSuiv?(nextLocked?'Retour aux niveaux':'Monde suivant'):(toutFini?'Tu as fini Solèy ! Retour':'Retour à la carte')):'Niveau suivant';
     if(coursANouveau)montrerCours(idCours,true);
     else document.getElementById('winov').classList.add('show');
     celebrating=false;
