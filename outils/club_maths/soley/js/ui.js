@@ -315,7 +315,7 @@ function decorMontee(){
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
-    for(const [x,y] of [[30,262],[256,274],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
+    for(const [x,y] of [[30,262],[170,276],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
       s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
     }
     return [e,s];
