@@ -1416,6 +1416,7 @@ function openWorld(wid){
 }
 function openLevel(i){
   clearCeleb();
+  if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
@@ -1458,7 +1459,7 @@ function renderToolbox(){
   const L=LV[cur],tb=document.getElementById('toolbox');
   const usedIdx=new Set(Object.values(state.placed).map(p=>p.ti));
   tb.innerHTML=L.tools.map((d,i)=>
-    `<button type="button" class="chip ${usedIdx.has(i)?'used':''} ${state.sel===i?'sel':''}" data-i="${i}" aria-pressed="${state.sel===i}">
+    `<button type="button" class="chip ${usedIdx.has(i)?'used':''} ${state.sel===i?'sel':''}" data-i="${i}" aria-pressed="${state.sel===i}"${usedIdx.has(i)?' disabled':''}>
        <svg viewBox="0 0 100 100" aria-hidden="true">${pieceStatic(d)}</svg><span>${PNAME[d.t]}</span></button>`).join('');
   tb.querySelectorAll('.chip').forEach(ch=>{
     ch.addEventListener('click',()=>{
@@ -1562,6 +1563,9 @@ function refuser(){
 }
 function poserPiece(x,y,ti){
   if(caseOccupee(x,y)){refuser();return false;}
+  /* une pièce ne se pose qu'une fois (audit Codex G12 : au clavier, Tab puis Entrée
+     sur une pièce grisée la reposait une deuxième fois) */
+  if(Object.values(state.placed).some(p=>p.ti===ti)){state.sel=null;redraw();return false;}
   state.placed[x+','+y]={def:LV[cur].tools[ti],ti};
   state.sel=null;redraw();
   return true;
@@ -1590,7 +1594,8 @@ function boardClick(ev){
    se fait par un DRAPEAU consommé par le premier gestionnaire de clic qui le voit —
    pas par une minuterie, qui avalerait un jour un vrai clic. */
 const SEUIL_TIRAGE=10;
-let tirage=null, apresTirage=false;
+/* `var` : lu aussi par render.js (pas de victoire pendant un glisser), sans zone morte */
+var tirage=null; let apresTirage=false;
 function surlignerCase(c){
   const el=document.getElementById('cible');
   if(!el)return;
@@ -1674,10 +1679,20 @@ document.addEventListener('pointerup',ev=>{
   if(depuis){remettre();return;}            /* lâchée hors du plateau : elle rentre chez elle */
   state.sel=null;renderToolbox();           /* venue de la boîte : on la repose */
 });
-document.addEventListener('pointercancel',finTirage);
+/* geste interrompu par le système (appel, notification, défilement) : une pièce prise
+   SUR le plateau revient à sa place, jamais perdue (audit Codex G13) */
+document.addEventListener('pointercancel',()=>{
+  const t=tirage;
+  finTirage();
+  if(t&&t.actif&&t.depuis){
+    state.placed[t.depuis.x+','+t.depuis.y]={def:LV[cur].tools[t.i],ti:t.i};
+    state.sel=null;redraw();
+  }else if(t&&t.actif){state.sel=null;renderToolbox();}
+});
 document.getElementById('board').addEventListener('click',boardClick);
 document.getElementById('board').addEventListener('pointerdown',debutTiragePlateau);
 document.getElementById('resetbtn').addEventListener('click',()=>{
+  if(tirage)finTirage();
   clearCeleb();state.placed={};state.sel=null;overlayShown=false;
   document.getElementById('winov').classList.remove('show');redraw();});
 document.getElementById('hintbtn').addEventListener('click',()=>{
