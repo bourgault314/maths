@@ -4,7 +4,7 @@
 lot defi-calcul-lot-securite-serveur
 genere_le 2026-12-18
 fichiers 83
-manifeste 689fbeea60cd2cb35e52a6e85c41311f7eb5f1517091e1e17585059abe334aa8
+manifeste 617802d165c45041f9bd01c264d8c8981a3b6d1ffb35096b7154a1cbdf073806
 3771235d848416153b40995ff09c4b8386a80de43e54387fc5707d75e64e9420  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -87,4 +87,4 @@ a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0  vendor/katex-0
 71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b  vendor/katex-0.18.2/fonts/KaTeX_Typewriter-Regular.woff2
 7dc91b92608db5f3523cfda520df36307b2b389e1725d71ace6e4ef8dee066c7  vendor/katex-0.18.2/katex.min.css
 90354db602936d813daadda391a4376d071f5d1241d8cfddf091df4c2e38730d  vendor/katex-0.18.2/katex.min.js
-2f6b1c797ed60a617bd56dd99fba6810fdfebe9bbba2ac9e000e5221ea480d8a  verifier.php
+ef07516845f63c6041eb819a5baebf1b5cda660d76db617090f861722088fe58  verifier.php

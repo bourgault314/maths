@@ -13092,6 +13092,30 @@ verifier("audit du 18/12 — point 2 : retirer un collègue (ou le passer en lec
     egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $collegueId], ['jeton' => $admin])['code']);
 });
 
+// Sixième relecture Codex du lot sécurité : la procédure de restauration
+// réactive la tâche du ménage d'après la ligne « Suppression de fin
+// d'année » de verifier.php ; elle doit nommer chaque classe que le ménage
+// prendrait d'ici 21 jours, avec son numéro. Sabotage : ne regarder que
+// les classes « mûres » à l'instant (l'ancienne ligne).
+verifier("audit du 18/12 — verifier.php nomme les classes que le ménage supprimerait d'ici 21 jours", function () use (&$travail) {
+    $remise = !is_file($travail . '/verifier.php');
+    if ($remise) copy(dirname(__DIR__) . '/public/verifier.php', $travail . '/verifier.php');
+    $pdo = bd_test();
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (1, ?, ?, ?)')->execute(['audit1812-vieille', 'defi-tables', gmdate('Y-m-d\\TH:i:s\\Z', time() - 500 * 86400)]);
+    $vieille = (int)$pdo->lastInsertId();
+    $pdo->prepare('INSERT INTO classes (prof_id, libelle, applis, cree_le) VALUES (1, ?, ?, ?)')->execute(['audit1812-neuve', 'defi-tables', maintenant()]);
+    $neuve = (int)$pdo->lastInsertId();
+    try {
+        $r = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
+        $texte = html_entity_decode(strip_tags($r['texte']));
+        vrai(str_contains($texte, "audit1812-vieille (n° $vieille, dès cette nuit)"), 'la vieille classe, sans activité, est nommée avec son numéro — ' . substr($texte, (int)strpos($texte, 'Suppression de fin'), 400));
+        vrai(!str_contains($texte, "n° $neuve,"), 'une classe de cette année n’est pas nommée');
+    } finally {
+        $pdo->exec("DELETE FROM classes WHERE id IN ($vieille, $neuve)");
+        if ($remise) @unlink($travail . '/verifier.php');
+    }
+});
+
 // ---------------------------------------------------------------------- résultat
 
 echo "\n";
