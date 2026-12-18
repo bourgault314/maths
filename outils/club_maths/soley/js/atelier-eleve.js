@@ -900,15 +900,6 @@ $('elanonyme').addEventListener('click', function(){
   meta.anonyme = !meta.anonyme;
   oublierLien(); dessinerPartager(); enregistrer();
 });
-/* Envoyer à maths&go : Gwenael reçoit le lien par courriel et choisit de le
-   mettre en ligne pour tous (décision du 18/12/2026 : rien n'est publié sans lui). */
-$('elmail').addEventListener('click', function(){
-  const url = $('elurl').value;
-  if (!url) return;
-  const sujet = 'Niveau Solèy à mettre en ligne : ' + meta.titre;
-  const corps = 'Bonjour,\n\nVoici mon niveau Solèy « ' + meta.titre + ' » :\n' + url + '\n';
-  location.href = 'mailto:gwenael@mathsgo.re?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps);
-});
 $('elcreer').addEventListener('click', creerLien);
 $('elcopier').addEventListener('click', function(){ copier($('elurl').value, $('elcopier')); });
 $('elessayer').addEventListener('click', function(){

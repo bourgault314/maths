@@ -842,8 +842,8 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   adjectif accordé (`ADJ_TITRE`, 20) + un dessin parmi 12 (`i` 0..11, `DESSINS` dans
   atelier-eleve.js) = 4 800 combinaisons. Un lien dont le titre n'est pas dans les
   listes est refusé. Jamais de nom de famille demandé.
-- **Envoi au professeur** : bouton « Envoyer à maths&go pour le mettre en ligne »
-  (mailto gwenael@mathsgo.re, sujet + lien). Rien n'est publié sans lui.
+- **Pas d'envoi au professeur** (envoi par courriel essayé puis écarté le 18/12/2026 :
+  « ce n'est pas une priorité », les élèves partagent entre eux en classe).
 - **Bouton dans le jeu** : « Crée ton niveau et partage-le » en pied de la carte,
   visible une fois le lagon réussi (ou en `?classe`).
 - **Partage par lien** `#n=` (JSON compact v1 en base64url, ≤ 3 000 car.), QR code
