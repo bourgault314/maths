@@ -573,11 +573,7 @@ function fermerFiche(){
 /* Fermer la fiche (Fermer, Échap, toucher le fond) : une fraction restée
    invalide n'a rien changé au niveau (P7). */
 function fermerFicheSansErreur(){
-  const faux = $('atfiche').querySelector('input[aria-invalid="true"]');
-  const ins = instantane, o = fichePosee;
-  if (faux && ins && o && ins.type === o.type && ins.i === o.i && D[TABLEAU[o.type]][o.i]){
-    D[TABLEAU[o.type]][o.i] = ins.obj;
-    D.sol = ins.sol; D.solMin = ins.solMin; D.solB = ins.solB;
+  if (retablirSiIncomplet()){
     fermerFiche();
     tout();
     /* L'état rendu est écrit TOUT DE SUITE : un rechargement dans le quart de
@@ -798,11 +794,27 @@ function niveauComplet(){
    l'ouverture de la fiche, solutions comprises). Sans ça, recharger la page
    pendant la frappe de « 1/0 » gardait la valeur de passage « 1 » et perdait les
    solutions (contre-avis Codex, P7 résiduel). */
+/* Une fraction de la fiche ouverte n'est pas (ou plus) une valeur sûre :
+   invalide (« 1/0 »), ou vidée après une valeur de passage (contre-avis Codex). */
+const CHAMPS_FRACTION = ['atsunval', 'attneed', 'atgmax'];
+function ficheIncomplete(){
+  if (!$('atfiche').classList.contains('show')) return false;
+  if ($('atfiche').querySelector('input[aria-invalid="true"]')) return true;
+  return CHAMPS_FRACTION.some(function(id){ const e = $(id); return e && $('atfiche').contains(e) && e.value.trim() === ''; });
+}
+/* Rend à l'objet de la fiche sa valeur d'ouverture (solutions comprises) si
+   une fraction n'est pas sûre. Rend true si quelque chose a été rétabli. */
+function retablirSiIncomplet(){
+  const ins = instantane, o = fichePosee;
+  if (!ficheIncomplete() || !ins || !o || ins.type !== o.type || ins.i !== o.i || !D[TABLEAU[o.type]][o.i]) return false;
+  D[TABLEAU[o.type]][o.i] = JSON.parse(JSON.stringify(ins.obj));
+  D.sol = ins.sol; D.solMin = ins.solMin; D.solB = ins.solB;
+  return true;
+}
 function niveauAEnregistrer(){
   const n = niveauComplet();
   const ins = instantane, o = fichePosee;
-  if (!ins || !o || tenuHorsDuNiveau() || !$('atfiche').classList.contains('show')) return n;
-  if (!$('atfiche').querySelector('input[aria-invalid="true"]')) return n;
+  if (!ins || !o || tenuHorsDuNiveau() || !ficheIncomplete()) return n;
   const tab = n[TABLEAU[o.type]];
   if (ins.type !== o.type || ins.i !== o.i || !tab || !tab[o.i]) return n;
   tab[o.i] = JSON.parse(JSON.stringify(ins.obj));
@@ -844,6 +856,7 @@ document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden' && depotEnAttente) deposerMaintenant();
 });
 function chargerBrouillon(e){
+  finirDepot();
   D = normaliser(e.niveau);
   LV[ATIDX] = D;
   brouillonId = e.id;
@@ -889,6 +902,7 @@ function listeNiveauxDuJeu(){
 }
 
 function chargerNiveauDuJeu(i){
+  finirDepot();
   D = normaliser(JSON.parse(JSON.stringify(LV[i])));
   LV[ATIDX] = D;
   origineNom = LV[i].name;
@@ -1118,6 +1132,7 @@ function avertissements(){
    qu'il décrit encore le brouillon : après un refus ou un changement du
    niveau, l'ancien bloc restait dans la zone et « Copier » le copiait (B4). */
 let dernierExport = '';
+let blocSorti = '';   /* le dernier bloc sorti par « Exporter », même après un collage */
 /* Le bloc affiché est-il l'export du niveau TEL QU'IL EST ? « Copier » ne copie
    que celui-là : un ancien bloc, même retouché à la main (une ligne ajoutée),
    n'est plus copiable par ce bouton (contre-avis Codex, P4). */
@@ -1134,7 +1149,7 @@ function perimerExport(){
   if (!exportAJour()){
     $('attexte').value = '';
     oublierResumeExport();
-    dernierExport = '';
+    dernierExport = ''; blocSorti = '';
   }
 }
 /* Un export refusé vide la zone : on a demandé une sortie, l'ancienne (même
@@ -1142,7 +1157,7 @@ function perimerExport(){
 function effacerExportPerime(){
   $('attexte').value = '';
   oublierResumeExport();
-  dernierExport = '';
+  dernierExport = ''; blocSorti = '';
 }
 
 function exporter(){
@@ -1155,7 +1170,7 @@ function exporter(){
   }
   const bloc = blocExport();
   $('attexte').value = bloc;
-  dernierExport = bloc;
+  dernierExport = bloc; blocSorti = bloc;
   const av = avertissements();
   if (av.length) messageExport('Bloc prêt · ' + pluriel(av.length, 'point') + ' à vérifier, plus bas',
     ['Bloc produit. À vérifier :'].concat(av.map(function(x){ return '— ' + x; })), 'info');
@@ -1165,6 +1180,7 @@ function exporter(){
 }
 
 function importer(){
+  finirDepot();
   const t = $('attexte').value.trim();
   if (!t){ message('Colle d\u2019abord un bloc dans la zone de texte.', 'aterr'); return false; }
   let src = t;
@@ -1399,25 +1415,38 @@ $('athint').addEventListener('input', function(){ D.hint = $('athint').value; en
 
 $('atbrouillons').addEventListener('click', listeBrouillons);
 $('atcharger').addEventListener('click', listeNiveauxDuJeu);
+/* Changer de niveau : la dernière retouche de l'ancien est écrite d'abord. */
+function finirDepot(){ if (depotEnAttente) deposerMaintenant(); }
 $('atnouveau').addEventListener('click', function(){
+  finirDepot();
   D = niveauVide();
   LV[ATIDX] = D;
   brouillonId = null; origineNom = null; enMain = null;
   $('attexte').value = '';
   $('atmsg').innerHTML = '';
-  dernierExport = '';
+  dernierExport = ''; blocSorti = '';
   message('Nouveau niveau vierge.', 'ok');
   tout();
 });
 
 $('atexporter').addEventListener('click', exporter);
-/* Coller ou déposer un bloc : la zone sert à IMPORTER, elle n'est plus un export. */
+/* Coller ou déposer un bloc ENTIER (zone vide, ou tout son texte sélectionné) :
+   la zone sert à IMPORTER, elle n'est plus un export. Coller un morceau dans
+   l'export, c'est le retoucher : il reste un export, effacé au prochain
+   changement du niveau (contre-avis Codex). */
+function remplaceTout(z){ return z.value === '' || (z.selectionStart === 0 && z.selectionEnd === z.value.length); }
 ['paste', 'drop'].forEach(function(t){
-  $('attexte').addEventListener(t, function(){ dernierExport = ''; oublierResumeExport(); });
+  $('attexte').addEventListener(t, function(){
+    const z = $('attexte');
+    if (t === 'drop' ? z.value === '' : remplaceTout(z)){ dernierExport = ''; oublierResumeExport(); }
+  });
 });
-/* Retoucher l'export à la main : son résumé (« Bloc prêt… ») ne le décrit plus. */
 $('attexte').addEventListener('input', function(){
-  if (dernierExport && $('attexte').value !== dernierExport) oublierResumeExport();
+  const v = $('attexte').value;
+  /* Ctrl+Z après un collage : l'ancien export revient, il redevient périssable */
+  if (!dernierExport && blocSorti && v === blocSorti) dernierExport = blocSorti;
+  /* Retoucher l'export à la main : son résumé (« Bloc prêt… ») ne le décrit plus. */
+  if (dernierExport && v !== dernierExport) oublierResumeExport();
 });
 $('atimporter').addEventListener('click', importer);
 $('atcopier').addEventListener('click', function(){
@@ -1444,6 +1473,10 @@ $('atfiche').addEventListener('click', function(ev){
 
   if (bt.id === 'atfichedeplacer'){
     if (!fichePosee || fichePosee.type === 'outil') return;
+    /* on déplace l'objet tel qu'il était, jamais sa valeur de passage : sinon
+       Déplacer puis Échap gardait « 1 » au lieu de 1/2 et perdait les
+       solutions (contre-avis Codex) */
+    if (retablirSiIncomplet()) alerte(['Fraction invalide : la valeur d\u2019avant est remise.'], 'info');
     const type = fichePosee.type;
     const index = fichePosee.i;
     const item = extraire(fichePosee);
@@ -1503,7 +1536,11 @@ $('atfiche').addEventListener('click', function(ev){
   if (bt.dataset.brdel){
     const d = lireDepot();
     d.liste = d.liste.filter(function(x){ return x.id !== bt.dataset.brdel; });
-    if (brouillonId === bt.dataset.brdel) brouillonId = null;
+    if (brouillonId === bt.dataset.brdel){
+      /* l'enregistrement en attente ne doit pas le faire revenir (Codex) */
+      clearTimeout(minuteurDepot); depotEnAttente = false;
+      brouillonId = null;
+    }
     ecrireDepot(d); listeBrouillons();
     return;
   }
