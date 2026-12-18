@@ -25,14 +25,14 @@ test("Axelle (daily/app.js) : une réponse « dans l'ordre » relue ne garde que
 
 // ------------------------------------------------------------------- Solèy
 function sauvegardeSoley(source, brut) {
-  // Le bloc « Sauvegarde » du moteur, joué sur une mémoire donnée.
-  const debut = source.indexOf("let save=loadSave();");
+  // Le bloc « Sauvegarde » du moteur, joué sur un appareil qui contient `brut`.
+  const debut = source.indexOf("/* DEUX ONGLETS");
   const fin = source.indexOf("/* ===== Progression");
   assert.ok(debut > 0 && fin > debut, "le bloc de sauvegarde du moteur doit rester repérable");
   const bloc = source.slice(debut, fin);
   const contexte = vm.createContext({
-    loadSave: () => JSON.parse(JSON.stringify(brut)),
-    Number, Object, Math, Infinity
+    localStorage: {getItem: () => JSON.stringify(brut), setItem() {}},
+    memStore: {done: {}, fruits: {}, pieces: {}}
   });
   vm.runInContext(bloc + "\n;globalThis.resultat = save;", contexte);
   return contexte.resultat;
@@ -40,14 +40,27 @@ function sauvegardeSoley(source, brut) {
 
 test("Solèy (engine.js) : les comptes de fruits et de pièces relus redeviennent des nombres", async () => {
   const moteur = await lire("outils/club_maths/soley/js/engine.js");
-  assert.match(moteur, /for\(const o of \[save\.fruits,save\.pieces\]\)for\(const k of Object\.keys\(o\)\)\{const n=compteSauve\(o\[k\]\);if\(n===null\)delete o\[k\];else o\[k\]=n;\}/);
-  const save = sauvegardeSoley(moteur, {done: {a: true}, fruits: {a: PIEGE, b: "2", c: 3.7, d: -1}, pieces: {a: "x", b: 4}});
+  assert.match(moteur, /save=propreSauvegarde\(save\);/);
+  const save = sauvegardeSoley(moteur, {done: {a: true, b: true, c: true, d: true}, fruits: {a: PIEGE, b: "2", c: 3.7, d: -1}, pieces: {a: "x", b: 4}});
   assert.deepEqual(plat(save.fruits), {b: 2, c: 3});
   assert.deepEqual(plat(save.pieces), {b: 4});
-  assert.deepEqual(plat(save.done), {a: true});
+  assert.deepEqual(plat(save.done), {a: true, b: true, c: true, d: true});
   // Une sauvegarde qui n'est pas un objet ne casse pas la page.
   const vide = sauvegardeSoley(moteur, "n'importe quoi");
   assert.deepEqual(plat(vide.fruits), {});
+  // Contre-avis Codex (PR 1525) : null, booléens, tableaux, faux « true » et objets
+  // piégés n'inventent ni ne retirent rien, et ne cassent pas la page.
+  const piege = sauvegardeSoley(moteur, {
+    done: {a: "false", b: 1, c: true, d: true, e: true, f: true, g: true}, cours: [true],
+    fruits: {c: null, d: true, e: false, f: "", g: [], a: 2},
+    pieces: {c: null, d: 0, e: true, f: 3, a: 2, g: {toString: null}}
+  });
+  assert.deepEqual(plat(piege.done), {c: true, d: true, e: true, f: true, g: true});
+  assert.deepEqual(plat(piege.cours), {});
+  assert.deepEqual(plat(piege.fruits), {});
+  assert.deepEqual(plat(piege.pieces), {f: 3}, "pas de score sans victoire (a), pas de 0 pièce");
+  const tableaux = sauvegardeSoley(moteur, {done: [], fruits: [], pieces: [], cours: []});
+  assert.equal(Array.isArray(tableaux.done), false, "un tableau ne remplace jamais l'objet des victoires");
 });
 
 test("Solèy v1 (page non reliée) : même nettoyage des fruits", async () => {

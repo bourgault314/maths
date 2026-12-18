@@ -47,7 +47,8 @@ fichiers modifiés → tests → reste à vérifier.
   = réussir avec au plus autant de pièces que la solution de référence (annoncé après la
   première réussite, rappelé en rejouant). Mini-légende des trois soleils sur l'écran des
   niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
-  tout (badge visible, rien n'est modifié dans la sauvegarde).
+  tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
+  sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
 - Plein écran : bouton ⛶ (API fullscreen quand dispo ; sinon mode focus + astuce
   « Ajouter à l'écran d'accueil » sur iOS). Installable (manifest inline + icônes data-URI).
 - Paysage : plateau pleine hauteur à gauche, barre/consigne/outils dans colonne droite.
@@ -192,6 +193,11 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    pendant un cours ; rien ne bouge sous prefers-reduced-motion. Mesure de perf
    (hors batterie) : CPU ×4 par CDP sur un niveau de tunnels et un de Mafate.
 
+18. **La petite main du niveau 1 (T18, depuis le 18/12/2026).** Au premier niveau du
+   lagon, tant qu'il n'est pas réussi : la main glisse le miroir de la boîte jusqu'à la
+   case de `sol[0]`, se tait dès qu'un doigt touche l'écran, revient 1,6 s plus tard si
+   rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
+
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
 ```
@@ -323,6 +329,24 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
 - Un seul rayon par case (la lentille sert à additionner, pas la case).
 - Couleur par dénominateur RÉDUIT (3/6 s'affiche orange comme 1/2 : c'est voulu, ça montre l'égalité).
 - Pas de panneau solaire sur les maisons (jugé moche) ; maisons créoles à lambrequins.
+- **Sauvegarde et plein écran (audit Codex du 18/12/2026, PR 1525)** : toute sauvegarde
+  lue passe par `propreSauvegarde` (types et bornes : `true` seulement pour victoires et
+  cours, fruits entre 0 et le nombre de fruits du niveau, pièces ≥ 1, tableaux refusés,
+  champs inconnus gardés). `persist()` relit et FUSIONNE avant d'écrire (victoires et
+  cours gardés, le plus de fruits, le moins de pièces). Deux écritures croisées entre
+  onglets restent possibles : l'onglet qui reçoit l'événement `storage` fusionne et
+  RÉÉCRIT si l'appareil a perdu quelque chose (convergence vers l'union). Sauvegarde
+  effacée ailleurs : l'onglet oublie aussi, et une clé absente n'est jamais
+  « réparée ». LIMITE ASSUMÉE : un onglet qui gagne à l'instant même d'un effacement,
+  ou resté sur l'ancienne version pendant une mise en ligne, peut réécrire l'ancienne
+  progression ; pour repartir à zéro, effacer les données du site onglets fermés (une
+  « génération » d'effacement a été essayée puis retirée, elle perdait des victoires).
+  Scores sans victoire écartés ; fruits au-delà du nombre actuel du niveau (niveau
+  refondu) RAMENÉS à ce nombre, jamais effacés (même règle que le parcours élève).
+  L'atelier du professeur ignore ces événements. Le musée `soley-v1.html` a sa propre
+  clé (`soley-save-musee-v1`) et reprend une seule fois, en lecture, l'ancienne clé. En plein
+  écran, seul le plateau est figé (`body.immersive:not(.horsjeu)`) : carte et liste
+  défilent. Constat ouvert : le mode classe enregistre les victoires sur l'appareil.
 - **Liste des niveaux (18/12/2026, choix de Gwenael)** : deux niveaux par ligne, avec le NOM
   du niveau ; le cours se revoit par un PETIT LOGO LIVRE à l'intérieur du coin haut de la carte (pas posé à cheval sur le bord : « bizarre ») (au
   lieu du gros bouton « Revoir le cours » sous chaque case ; l'étiquette « Cours » écrite
@@ -917,6 +941,7 @@ outils/club_maths/
   soley/js/engine.js    (scènes du Coup de pouce, sauvegarde, état, simulate, victoire)
   soley/js/render.js    (SVG : pièces, roches, passes, fruits, cases, soleils, redraw)
   soley/js/ui.js        (écrans, toolbox, boardClick, plein écran, relayout, API SOLEY)
+  soley/js/main-guide.js (la petite main du niveau 1, après ui.js ; appelée par openLevel)
   soley-atelier.html    (L'ATELIER : page CACHÉE de conception, voir plus bas)
   soley/js/atelier.js   (le concepteur de niveaux, chargé après les quatre modules)
 tests/soley/            (batterie Playwright + procédure + verifier-decoupage.mjs)
