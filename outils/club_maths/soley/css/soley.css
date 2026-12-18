@@ -147,6 +147,8 @@
   .mt-embrun{animation-name:mt-embrun;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-embrun{0%{transform:translateY(0) scale(.5);opacity:0}30%{opacity:.7}100%{transform:translateY(-9px) scale(1.5);opacity:0}}
   .mt-traverse{animation-name:mt-traverse;animation-timing-function:linear;}
+  .mt-roule{animation-name:mt-roule;animation-timing-function:linear;}
+  @keyframes mt-roule{0%{transform:translateX(0)}100%{transform:translateX(2120px)}}
   @keyframes mt-traverse{0%{transform:translate(0,0)}50%{transform:translate(1060px,-26px)}100%{transform:translate(2120px,0)}}
   .mt-orbe,.mt-volette,.mt-glisse{animation-timing-function:linear;}
   /* un oiseau qui tourne en rond (une ellipse, en un seul mouvement : un seul calque) */
