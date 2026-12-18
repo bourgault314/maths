@@ -133,6 +133,16 @@ function multHTML(m){
   const fl=(bas)=>`<svg class="cmultfl" viewBox="0 0 120 34" aria-hidden="true">`+
     `<path d="${bas?'M18 1Q60 27 102 1M102 1l-9 1M102 1l-2.5 8.5':'M18 29Q60 3 102 29M102 29l-9-1M102 29l-2.5-8.5'}"/>`+
     `<text x="60" y="${bas?32:11}">×${m.par}</text></svg>`;
+  /* `seulHaut` (cours « loupe », 18/12) : multiplier une part par un entier ne touche
+     QUE le nombre du haut. Même dessin que l'égalité ci-dessus, pour que l'élève voie
+     la différence : la flèche ×2 en haut, et en bas un trait plat « ne change pas ».
+     Les deux fractions ne sont pas égales : pas de « = » entre elles. */
+  if(m.seulHaut){
+    const plat=`<svg class="cmultfl" viewBox="0 0 120 34" aria-hidden="true">`+
+      `<path class="cmultplat" d="M24 9H96"/><text x="60" y="30">ne change pas</text></svg>`;
+    return `<div class="cmult cligne" role="img" aria-label="${m.de} × ${m.par} = ${m.vers} : on multiplie seulement le numérateur par ${m.par}, le dénominateur ne change pas">`+
+      `${fl(false)}<div class="heq cmulteq">${fracHTML(m.de)}${fracHTML(m.vers)}</div>${plat}</div>`;
+  }
   return `<div class="cmult cligne" role="img" aria-label="${m.de} = ${m.vers} : on multiplie le numérateur et le dénominateur par ${m.par}">`+
     `${fl(false)}<div class="heq cmulteq">${fracHTML(m.de)}<span class="op">=</span>${fracHTML(m.vers)}</div>${fl(true)}</div>`;
 }
@@ -184,6 +194,10 @@ function cEtiq(x,y,f,fs){
 function bandeLbl(cx,y,f,fs){
   if(f[1]===1)return `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="21" font-weight="900" fill="#101a33">1</text>`;
   const k=fs||15, b=Math.round(k*.55);
+  /* une petite fraction (fs < 15, dixièmes, douzièmes) se centre en HAUTEUR dans sa
+     case de 44 px (Gwenael, 18/12 : « centre-les mieux dans leur case ») ; à 15 px
+     le décalage vaut 0 : les cours existants ne bougent pas */
+  y+=Math.round(22.5-1.51*k);
   return `<text x="${cx}" y="${y+Math.round(k*1.27)}" text-anchor="middle" font-size="${k}" font-weight="900" fill="#101a33">${f[0]}</text>`+
     `<line x1="${cx-b}" y1="${y+Math.round(k*1.53)}" x2="${cx+b}" y2="${y+Math.round(k*1.53)}" stroke="#101a33" stroke-width="2"/>`+
     `<text x="${cx}" y="${y+Math.round(k*2.47)}" text-anchor="middle" font-size="${k}" font-weight="900" fill="#101a33">${f[1]}</text>`;

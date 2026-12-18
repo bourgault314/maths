@@ -530,7 +530,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
           && rayons.every((x, i) => x >= cases[i][0] && x <= cases[i][1]);
       }),
       /* R3 dans le panneau : la réponse du prédire est ABSENTE du HTML construit */
-      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur'].map(id => {
+      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur', 'loupe', 'decimales', 'cent-pour-cent'].map(id => {
         const h = construireCours(id);
         return {
           id,
@@ -590,7 +590,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      « Recoller les morceaux », déclenché par une victoire qui ramasse TOUT. */
   assert.deepEqual([...r.coursIds],
     ["demi", "tiers", "quart", "sixieme", "recouper", "porte", "neuvieme", "douzieme",
-      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities"]);
+      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities",
+      /* LOT 2a (18/12/2026) : les cours des mondes 5 à 9 sans scène nouvelle */
+      "loupe", "decimales", "cent-pour-cent"]);
   /* LOT E : les pitons enseignent enfin ce que leur nom annonce. Les deux cours
      partagent la scène `parts` et disent l'inverse l'un de l'autre : à longueur
      peinte égale l'écriture change, à une seule part peinte la longueur diminue. */
@@ -598,7 +600,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     "Recouper une part", "Les cases à palissade", "Le neuvième", "Le douzième",
     "La même part, écrite autrement", "Qui se cache sous l'écriture ?",
     "Comparer deux parts", "Recoller deux parts", "Le même dénominateur",
-    "Recoller deux moitiés"]);
+    "Recoller deux moitiés", "Multiplier une part", "La même part, avec une virgule",
+    "Cent pour cent, c'est le tout"]);
   /* Le QUATRIÈME déclencheur (lot cueillette) : `coursFruits` pointe vers un cours
      existant, sur un niveau à fruits qui n'a ni dec ni cours — et le moteur ne le
      montre qu'après une victoire qui ramasse TOUT (le test du source garde la
@@ -655,7 +658,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   assert.equal(r.alignes, true, "v9 : chaque rayon terminal tombe au-dessus de SA case (le zoom)");
   for (const p of r.panneau) {
     assert.equal(p.carteSavoir, true, `${p.id} : la phrase-carte est habillée en carte de savoir (R4)`);
-    assert.equal(p.bouton, p.id === "quart",
+    assert.equal(p.bouton, p.id === "quart" || p.id === "decimales",
       `${p.id} : bouton « À ton avis… » seulement là où une réponse existe`);
     assert.equal(p.reponseCachee, true, `${p.id} : la réponse du prédire n'est pas dans la page avant le toucher (R3)`);
     assert.equal(p.scene, true, `${p.id} : scène à deux registres présente`);
@@ -841,7 +844,7 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe", "decimales"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -877,6 +880,18 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
 
   /* « Comparer deux parts » : le dénominateur MONTE pendant que la part RÉTRÉCIT.
      C'est le contre-sens qui prend tous les élèves — l'image doit le démontrer. */
+  /* LOT 2a : « Multiplier une part » — la longueur peinte DOUBLE (1/3 × 2), sur deux
+     bandes de tiers ; « La même part, avec une virgule » — cinq dixièmes peignent
+     exactement le demi. */
+  const lo = mesures.loupe;
+  assert.deepEqual([...lo.parts], [3, 3], "loupe : deux bandes coupées en tiers");
+  assert.ok(Math.abs(lo.peintes[1] - 2 * lo.peintes[0]) < 0.5,
+    `loupe : la longueur peinte double — ${lo.peintes}`);
+  const de = mesures.decimales;
+  assert.deepEqual([...de.parts], [2, 10], "décimales : un demi, puis des dixièmes");
+  assert.ok(Math.abs(de.peintes[0] - de.peintes[1]) < 0.5,
+    `décimales : cinq dixièmes peignent le demi — ${de.peintes}`);
+
   const cp = mesures.comparaison;
   assert.ok(cp.peintes.every((p, i) => i === 0 || p < cp.peintes[i - 1] - 0.5),
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);

@@ -9,7 +9,7 @@ const feq=(a,b)=>a[0]*b[1]===b[0]*a[1];
 const fle=(a,b)=>a[0]*b[1]<=b[0]*a[1];
 const fstr=f=>f[1]===1?String(f[0]):f[0]+"/"+f[1];
 const fwidth=f=>Math.max(3.2,Math.min(48,24*f[0]/f[1]));
-const DCOLOR={1:'#ffd94d',2:'#ffb347',3:'#6fd3ff',4:'#ff8fa3',6:'#7ef2c0',8:'#d9a7ff',9:'#7be0e0',12:'#b0c4ff'};
+const DCOLOR={1:'#ffd94d',2:'#ffb347',3:'#6fd3ff',4:'#ff8fa3',6:'#7ef2c0',8:'#d9a7ff',9:'#7be0e0',10:'#b6ef5a',12:'#b0c4ff'};
 const fcol=f=>DCOLOR[red(f)[1]]||'#ffc94d';
 const DX=[0,1,0,-1], DY=[-1,0,1,0];
 const EDGE=0.41;
@@ -595,7 +595,7 @@ const LV=[
   sol:[[0,2,3],[1,4,1],[2,2,1],[3,7,1],[4,4,5],[5,7,5],[6,7,3]]},
 
  /* ---------- Le volcan (4e) ---------- */
- {w:'volcan',name:"La loupe",
+ {w:'volcan',name:"La loupe",cours:'loupe',
   sub:"Nouvel outil : la loupe ×2 concentre le rayon et le multiplie par 2. Observe l'épaisseur !",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:3,y:0,need:[1,3]},{x:8,y:2,need:[2,3]},{x:3,y:5,need:[1,3]}],
@@ -670,14 +670,14 @@ const LV=[
 
  /* ---------- Les soleils (sources spéciales) ---------- */
  {w:'soleils',name:"Un soleil qui vaut 2",
-  sub:"Ce soleil-là vaut 2 ! Coupé en deux : 2 ÷ 2 = 1.",
+  sub:"Ce soleil-là vaut 2, et les deux maisons attendent chacune un rayon entier. Un seul prisme ÷2 dans la boîte : que vaut chaque moitié ?",
   cols:8,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:3,y:0,need:[1,1]},{x:3,y:5,need:[1,1]}],
   rocks:[[5,1],[5,4]],fruits:[[3,4]],
   tools:[s2(1,0,2)],sol:[[0,3,2]]},
 
  {w:'soleils',name:"Deux tiers d'un coup",
-  sub:"2 partagé en 3 : chaque part vaut 2/3. C'est ça, une fraction : une division !",
+  sub:"Ce soleil-là vaut 2. Les trois maisons attendent chacune 2/3 de rayon : que donne 2 partagé en 3 ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:4,y:0,need:[2,3]},{x:8,y:2,need:[2,3]},{x:4,y:5,need:[2,3]}],
   rocks:[[2,4],[6,1]],fruits:[[6,2]],
@@ -745,22 +745,22 @@ const LV=[
   sol:[[0,2,3],[1,2,1],[2,2,5]]},
 
  /* ---------- Le marché (écritures) ---------- */
- {w:'marche',name:"Écritures décimales",
-  sub:"Au marché, on parle en décimaux : 1/2 = 0,5 et 1/4 = 0,25 !",
+ {w:'marche',name:"Écritures décimales",cours:'decimales',
+  sub:"Au marché, les étiquettes s'écrivent avec une virgule. Quelle part de rayon se cache sous 0,5 ? Et sous 0,25 ?",
   cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:4,y:6,need:[1,2],disp:"0,5"},{x:8,y:1,need:[1,4],disp:"0,25"},{x:0,y:1,need:[1,4],disp:"0,25"}],
   rocks:[[6,3],[2,5]],fruits:[[4,2]],
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
  {w:'marche',name:"Les pourcentages",
-  sub:"50 %, c'est la moitié ! 25 %, c'est le quart. Les pourcentages sont des fractions déguisées.",
+  sub:"Une maison affiche 50 %, deux autres 25 %. Un pourcentage est une part d'un tout : ici, le tout, c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:2,need:[1,2],disp:"50 %"},{x:8,y:4,need:[1,4],disp:"25 %"},{x:0,y:4,need:[1,4],disp:"25 %"}],
   rocks:[[6,1],[1,1],[6,5]],fruits:[[5,2],[1,4]],
   tools:[s2(1,1,2),s2(2,1,3)],sol:[[0,3,2],[1,3,4]]},
 
  {w:'marche',name:"L'étiquette 0,75",
-  sub:"0,75 sur l'étiquette. Sauras-tu payer le compte exact ?",
+  sub:"L'étiquette dit 0,75 de rayon : sauras-tu servir le compte exact ?",
   hint:"0,75 = 3/4 = 1/2 + 1/4.",
   cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:8,y:3,need:[3,4],disp:"0,75"}],
@@ -769,7 +769,7 @@ const LV=[
   sol:[[0,2,3],[1,2,4],[2,2,1],[3,6,1],[4,6,4],[5,6,3]]},
 
  {w:'marche',name:"Remise de 25 %",
-  sub:"L'étal affiche 75 % et 25 %. Un seul soleil pour les deux… fais les comptes !",
+  sub:"Une remise de 25 % : on ne paie plus que 75 %. Les deux étals affichent 75 % et 25 % du même rayon entier. Un seul soleil pour les deux… fais les comptes !",
   hint:"75 %, c'est 50 % + 25 %.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:9,y:3,need:[3,4],disp:"75 %"},{x:2,y:6,need:[1,4],disp:"25 %"}],
@@ -789,7 +789,7 @@ const LV=[
     exigent le grand détour sud, la couche ☀☀☀ flambe, comme la doctrine le
     permet. Le ×3 tricheur sort de la boîte ; solMin gagne en 5 pièces sans tout
     ramasser. */
- {w:'marche',name:"L'addition du marché",
+ {w:'marche',name:"L'addition du marché",cours:'cent-pour-cent',
   sub:"100 % d'un rayon, ni plus ni moins — mais les passes du marché sont trop étroites pour un rayon entier. Et il te reste un tiers sur les bras…",
   hint:"1/3 × 2 = 2/3. Et 2/3 + 1/3 = 3/3 = 100 %.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
@@ -1065,8 +1065,8 @@ const CALC={
  "Quatre tiers":["2/3 + 2/3 = 4/3"],
  "Les soleils jumeaux":["1 + 1/2 = 2/2 + 1/2 = 3/2"],
  "La passe des soleils":["2 ÷ 2 = 1"],
- "Écritures décimales":["1/2 = 0,5","1/4 = 0,25"],
- "Les pourcentages":["1/2 = 50%","1/4 = 25%"],
+ "Écritures décimales":["1/2 = 5/10 = 0,5","1/4 = 25/100 = 0,25"],
+ "Les pourcentages":["1/2 = 50/100 = 50 %","1/4 = 25/100 = 25 %"],
  "L'étiquette 0,75":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","3/4 = 0,75"],
  "Remise de 25 %":["1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
  "L'addition du marché":["1/3 × 2 = 2/3","2/3 + 1/3 = 3/3 = 1"],
@@ -1325,5 +1325,55 @@ const COURS={
    {t:"Tu viens de faire ta première addition de fractions — personne ne t'y obligeait."}
   ],
   carte:{t:"Deux moitiés de rayon recollées refont le rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"} /* R1 : le total n/n toujours écrit (audit du 17/12/2026) */
+ },
+ /* ===== Lot 2a (18/12/2026) : les cours des mondes 5 à 9 qui n'ont pas besoin de
+    scène nouvelle (spec-pedagogie-lot2 §A1, §A7, §A9). Champ `cours` : le cours
+    explique, il ne jalonne pas (Gwenael, 18/12 : « on peut le sauter »).
+    Même style que les trois cours repris avec Gwenael (#1511) : dire DE QUOI on
+    parle (un tiers DE RAYON), et ÉCRIRE les multiplications avec leurs flèches. */
+ /* « La loupe » (volcan) : la 1re loupe du jeu. Seule la loupe crée de la lumière
+    (les cases demandent 4/3 pour un soleil de 1) : le niveau force bien la notion.
+    Pas de prédire : le niveau suivant (« Trois demis ») pose lui-même la question
+    du ×3. La flèche « seulement en haut » répond, en miroir, à celle de
+    `equivalence` (×2 en haut ET en bas) : l'élève voit la différence. */
+ loupe:{
+  titre:"Multiplier une part",
+  scene:{parts:[{f:[1,3],n:1},{f:[1,3],n:2}],
+   alt:"Deux bandes de même longueur coupées en trois : sur la première un tiers est peint, sur la deuxième deux tiers — la longueur peinte a doublé"},
+  etapes:[
+   {t:"La loupe ×2 a rendu le rayon deux fois plus épais : un tiers de rayon est devenu deux tiers de rayon."},
+   {t:"Multiplier par 2, c'est ajouter deux fois la même part. Sur la bande, la longueur peinte double.",eq:"1/3 × 2 = 1/3 + 1/3 = 2/3"},
+   {t:"On multiplie seulement le nombre du haut. Le nombre du bas ne change pas : ce sont toujours des tiers de rayon.",mult:{de:"1/3",vers:"2/3",par:2,seulHaut:true}}
+  ],
+  carte:{t:"Multiplier une part par un nombre entier, c'est ajouter plusieurs fois la même part : on multiplie le nombre du haut, le nombre du bas ne change pas.",eq:"1/3 × 2 = 2/3"}
+ },
+ /* « Écritures décimales » (marché) : la 1re virgule. Les centièmes ne se dessinent
+    pas (100 cases de 2,5 px) : 1/4 = 25/100 vit seulement dans l'écriture.
+    Les multiplications sont écrites (×5, ×25) comme dans `equivalence`. */
+ decimales:{
+  titre:"La même part, avec une virgule",
+  scene:{parts:[{f:[1,2],n:1},{f:[1,10],n:5}],
+   alt:"Deux bandes de même longueur : la première coupée en deux avec un demi peint, la deuxième coupée en dix avec cinq dixièmes peints — les deux longueurs peintes sont identiques"},
+  etapes:[
+   {t:"Au marché, les parts s'écrivent avec une virgule. 0,5 se lit « cinq dixièmes » : 5 parts de rayon sur 10."},
+   {t:"Regarde la bande : cinq dixièmes de rayon peignent exactement le demi de rayon. On a multiplié le haut et le bas par 5.",mult:{de:"1/2",vers:"5/10",par:5}},
+   {t:"Cinq dixièmes, c'est ce qu'on écrit 0,5.",eq:"1/2 = 5/10 = 0,5"},
+   {t:"De même, en multipliant le haut et le bas par 25, un quart de rayon devient vingt-cinq centièmes de rayon : 0,25.",mult:{de:"1/4",vers:"25/100",par:25}}
+  ],
+  predire:{question:"Et 3/4 de rayon, comment l'écrire avec une virgule ?",
+   reponse:"0,75 : en multipliant le haut et le bas par 25, 3/4 = 75/100 = 0,75."},
+  carte:{t:"Une fraction de dénominateur 10, 100… s'écrit aussi avec une virgule.",eq:"1/2 = 5/10 = 0,5"}
+ },
+ /* « L'addition du marché » : la 1re case « 100 % ». Le niveau force vraiment
+    l'addition (sans lentille, sans ×2 ou sans ÷3 : aucune victoire). On part du
+    geste (la lentille a recollé 2/3 et 1/3), puis on nomme : 100 %, c'est le tout. */
+ 'cent-pour-cent':{
+  titre:"Cent pour cent, c'est le tout",
+  scene:{somme:[[2,3],[1,3]],unite:true},
+  etapes:[
+   {t:"Tu as recollé deux tiers de rayon et un tiers de rayon : il ne manque rien, le rayon entier est là.",eq:"2/3 + 1/3 = 3/3 = 1"},
+   {t:"100 %, ce sont les 100 parts sur 100 : tout le rayon.",eq:"100 % = 100/100 = 1"}
+  ],
+  carte:{t:"100 % d'une quantité, c'est toute la quantité.",eq:"100 % = 100/100 = 1"}
  }
 };
