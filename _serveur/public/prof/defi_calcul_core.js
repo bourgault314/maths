@@ -31690,11 +31690,15 @@
       const r = -n * k;
       const texte = `${vdPrime(`${f(k)}/${vdPuis(n)}`)} = ${CASE}/${vdPuis(n + 1)}`;
       const blocs = [bL([`${f(k)} ÷ ${vdPuis(n)}, c’est ${f(k)}${X}${s2Exp(-n)} : l’exposant ${f(-n)} descend.`], "vert"),
-        bL([mT(`${f(-n)} × ${f(k)} = `), scK(f(r), 0)], "bleu"),
+        bL([mT(`${f(-n)} × ${P_(k)} = `), scK(f(r), 0)], "bleu"),
         bL([`Puis ${f(-n)} − 1 = ${f(-n - 1)} : ${vdPuis(n + 1)} en bas.`], "gris"),
-        bL(["En bas, la dérivée est négative : le signe −."], "controle")];
-      const phrase = fr(`Regarde : ${f(k)} ÷ ${vdPuis(n)} = ${f(k)}${X}${s2Exp(-n)}. L’exposant descend : ${f(-n)} × ${f(k)} = ${f(r)}, et ${X}${s2Exp(-n - 1)} s’écrit 1 ÷ ${vdPuis(n + 1)}.`);
-      return prV(2, forme, texte, r, {k, n, image: t3bPile(blocs), phrase, etapes: [[`${f(-n)} × ${f(k)} = ?`, r]], consigne: `${f(k)}${X}${s2Exp(-n)}`},
+        // (Relecture Codex du 18/12 : « la dérivée est négative » était faux
+        // pour un nombre négatif en haut, (−2/𝑥)′ = 2/𝑥². Le contrôle parle
+        // du nombre en haut, pas du signe de la dérivée : 4/𝑥³ est négatif
+        // pour 𝑥 = −1.)
+        bL([k > 0 ? `${f(-n)} × ${P_(k)} : − × + donne −, le nombre en haut est négatif.` : `${f(-n)} × ${P_(k)} : − × − donne +, le nombre en haut est positif.`], "controle")];
+      const phrase = fr(`Regarde : ${f(k)} ÷ ${vdPuis(n)} = ${f(k)}${X}${s2Exp(-n)}. L’exposant descend : ${f(-n)} × ${P_(k)} = ${f(r)}, et ${X}${s2Exp(-n - 1)} s’écrit 1 ÷ ${vdPuis(n + 1)}.`);
+      return prV(2, forme, texte, r, {k, n, image: t3bPile(blocs), phrase, etapes: [[`${f(-n)} × ${P_(k)} = ?`, r]], consigne: `${f(k)}${X}${s2Exp(-n)}`},
         {modele, sansSigne: -r, rare: 0});
     }
     if (forme === "us-racine") {
@@ -31813,7 +31817,7 @@
         bL([`f ′(${f(a)}), pas f(${f(a)}) : la dérivée d’abord.`], "controle")];
       const phrase = fr(`Regarde : f ′(${X}) = ${derivee}, donc f ′(${f(a)}) = ${racine ? `${f(k)} ÷ ${2 * s}` : `−${f(k)} ÷ ${a * a}`} = ${vdFracEcrite(rep)}.`);
       return prV(4, forme, texte, rep[0] / rep[1], {k, a, racine, rep, image: t3bPile(blocs), phrase,
-        etapes: racine ? [[`√${f(a)} = ?`, s], [`2 × ${s} = ?`, 2 * s]] : [[`${f(a)}² = ?`, a * a]], consigne: derivee},
+        etapes: racine ? [[`√${f(a)} = ?`, s], [`2 × ${s} = ?`, 2 * s]] : [[`${P_(a)}² = ?`, a * a]], consigne: derivee},
       {modele, valeurF: -999, rare: 0}, null, vdFracEcrite(rep));
     }
     // nd-poly : coefs [[k, d], …] ; nd-puis : k𝑥ⁿ.
@@ -32197,7 +32201,11 @@
       Object.freeze({
         c: 2, nom: "le signe oublié",
         test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V1" && t3bVaut(reponse, calcul.donnees.sansSigne)),
-        retour: () => fr("Le signe : une puissance en bas donne une dérivée négative."),
+        // (Relecture Codex du 18/12 : la règle dite pour tous était fausse
+        // pour un nombre négatif en haut ; chaque sorte a la sienne.)
+        retour: calcul => fr(calcul.forme === "pq-quot" ? "Le signe : u′v − uv′, dans cet ordre."
+          : calcul.forme === "pq-inv" ? "Le signe : − le nombre × v′, puis la règle des signes."
+            : "Le signe : l’exposant descend avec son −, puis la règle des signes."),
         gras: 0
       }),
       Object.freeze({
@@ -32223,7 +32231,15 @@
       Object.freeze({
         c: 1, nom: "la mauvaise règle",
         test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "V2" && calcul.niveau === 1 && (t3bVaut(reponse, calcul.donnees.mauvaiseRegle) || scMemes(reponse, calcul.donnees.mauvaiseRegle))),
-        retour: calcul => fr(calcul.donnees && /puiss/.test(calcul.forme) ? "Puissance d’une puissance : je multiplie les exposants." : "× : j’ajoute les exposants ; ÷ : je les soustrais."),
+        // (Relecture Codex du 18/12 : (e^(3𝑥 + 2))² est de la sorte « rg-x » ;
+        // la règle se lit dans l'opération du calcul, pas dans le nom de la sorte.)
+        retour: calcul => {
+          const op = calcul.forme === "rg-puiss" ? "puiss" : (calcul.px && calcul.px.op) || "fois";
+          return fr(op === "puiss" ? "Puissance d’une puissance : je multiplie les exposants."
+            : op === "div" ? (calcul.forme === "rg-x" ? "÷ : toute la parenthèse du bas change de signe." : "÷ : je soustrais l’exposant du bas, avec son signe.")
+              : op === "egal" ? "Mêmes e : les exposants sont égaux ; un nombre qui change de côté change de signe."
+                : calcul.forme === "rg-trou" ? `Pour trouver ${X}, j’enlève l’exposant connu : je soustrais.` : "× : j’ajoute les exposants.");
+        },
         gras: 0
       }),
       Object.freeze({
@@ -36049,7 +36065,21 @@
     // (Relecture Codex du lot « plages de tête » : un raté gardé dans
     // l'ancienne écriture, « □𝑥 + (□) » ou « □ − □𝑥 », retrouve son calcul
     // écrit « □𝑥 □ », « □ □𝑥 ».)
-    const ecritureDuJour = t => t.replace(/□𝑥\+\(□\)$/u, "□𝑥□").replace(/=□−□𝑥$/u, "=□□𝑥");
+    // (Relecture Codex du 18/12/2026 : un raté gardé avant la version 29,
+    // dans les anciens mots — « de 2 à 3, pente », « pente de (AB) »,
+    // « somme −9, produit 18 », « → □ % », « uₙ ÷ 2 »… — retrouve son calcul
+    // écrit avec les mots des programmes.)
+    const motsDuProgramme = t => t
+      .replace(/;de([^;]+?)à([^;]+?),pente=/u, ";tauxdevariationentre$1et$2=")
+      .replace(/;pentede\(AB\):m=/u, ";coefficientdirecteurde(AB):m=")
+      .replace(/;en([^;:]+):𝑦=□𝑥□$/u, ";tangenteen$1:𝑦=□𝑥□")
+      .replace(/([^:]);𝑦=□𝑥□$/u, "$1;tangente:𝑦=□𝑥□")
+      .replace(/^\[([^\]]*)\]⟺\|𝑥−□\|⩽□$/u, "𝑥∈[$1]⟺|𝑥−□|⩽□")
+      .replace(/^(?!parabole)(.+):sommet\(□;□\)$/u, "parabole𝑦=$1:sommet(□;□)")
+      .replace(/^somme([^,]+),produit([^:]+):□et□$/u, "deuxracinesdesomme$1etdeproduit$2:□et□")
+      .replace(/^(.+%puis.+%)→□%$/u, "$1;tauxglobal:□%")
+      .replace(/;uₙ₊₁=uₙ÷2/u, ";uₙ₊₁=0,5uₙ");
+    const ecritureDuJour = t => motsDuProgramme(t.replace(/□𝑥\+\(□\)$/u, "□𝑥□").replace(/=□−□𝑥$/u, "=□□𝑥"));
     const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net).map(ecritureDuJour));
     const signaturesRatees = new Set(rates.filter(r => r && typeof r === "object" && r.forme).map(signature));
     // (Un calcul raté que ce tirage n'a pas : cherché dans d'autres tirages,
@@ -36472,7 +36502,10 @@
     // (Lot « la première », B : huit étoiles.)
     "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4,
     // (Partie C : sept étoiles.)
-    "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8
+    "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
+    // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
+    // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
+    "D14-3": 4
   });
   // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
   // retour suit le cas seul, genererUn.)

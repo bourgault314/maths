@@ -336,6 +336,27 @@ identique à l'octet après DEUX victoires (son niveau, puis le niveau partagé)
   (`multHTML`, engine.js) : 1/2 = 2/4 avec une flèche ×2 en haut et une en bas ; on ne
   dit plus « chaque demi » (on n'en voit qu'un de peint). Cours `moities` : « deux
   moitiés de rayon refont le rayon entier », `1/2 + 1/2 = 2/2 = 1` (R1).
+- **Lot 2a : les premiers cours des mondes 5 à 9 (18/12/2026).** Trois cours en champ
+  `cours` (ils expliquent, ils ne jalonnent pas : Gwenael, « on peut le sauter ») :
+  `loupe` (« La loupe », volcan : `1/3 × 2 = 2/3`, flèche ×2 **seulement en haut**,
+  `mult:{…,seulHaut:true}` dessine en bas un trait plat « ne change pas », en miroir
+  de `equivalence`), `decimales` (« Écritures décimales », marché : ×5 et ×25 fléchés,
+  prédire « Et 3/4 ? » → 0,75, gardé par Gwenael) et `cent-pour-cent` (« L'addition du
+  marché » : 2/3 + 1/3 = 3/3 = 1, puis 100 % = 100/100 = 1). Les dixièmes ont leur
+  couleur, **vert citron `#b6ef5a`** (`DCOLOR[10]`, choisi sur planche). `bandeLbl`
+  centre en hauteur les petites fractions (fs < 15) dans leur case de 44 px. Les
+  consignes 45, 46, 53, 54, 55, 56 ne donnent plus la réponse (spec-pedagogie-lot2
+  §B7, sans « Tu reconnais ce plateau ? », qui attend la question des doublons) ;
+  « 50 % » s'écrit avec l'espace fine insécable U+202F (un seul jeton pour `eqHTML`).
+- **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
+  par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
+  au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
+  dictée (« tout est direct », Gwenael). Règle de l'essai : le niveau qui APPREND une
+  notion reste simple ; les autres reçoivent un LEURRE qui oblige à penser fractions
+  (un ÷3 où il faut des demis ou des huitièmes, des tiers qui passent une passe mais ne
+  refont pas un entier). Le leurre ne va JAMAIS en fin de boîte (l'élève apprendrait à
+  ignorer la dernière pièce) : `sol` désigne les pièces par leur rang, il faut le
+  réindexer. Test « essai recherche » (soley-public). Plateau, solution et clés inchangés ; R ≤ 2 383 tenu (difficulte-r.json).
 - **Niveaux défis (17/12/2026, décision de Gwenael après l'audit).** Champ `defi:true` :
   le niveau reste dans son monde, garde sa clé de sauvegarde, mais SORT du seuil de
   déblocage (`idxSeuil` dans engine.js) et se joue sans Indice. Il s'affiche sous la
@@ -993,6 +1014,7 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   d'un niveau du jeu (intro, cours, coursSiAbsent, coursFruits, defi) voyagent dans
   `garde` (non lu par le moteur) et ressortent à l'export.
 
+<<<<<<< HEAD
 ### Ateliers au clavier et au doigt (18/12/2026, revue Codex des ateliers, G13)
 - Le focus survit aux redessins (`selecteurDe` / `rendreFocus` : on retient l'élément par
   son id ou ses data-*, puis on le rend à son remplaçant) : plateau, palette, boîte.
@@ -1004,6 +1026,8 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   de l'écran borne le plateau) ; l'atelier conseille de tourner le téléphone dès 10 colonnes.
   Sur iPhone, Safari ne passe par Tab que sur les champs de saisie (réglage du système).
 
+=======
+>>>>>>> origin/main
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.

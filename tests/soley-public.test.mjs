@@ -501,8 +501,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
         c.etapes.every(e => !(e.t && e.t.includes(' = '))) && !c.carte.t.includes(' = ')),
       /* R3 + règle du 14/08 : un prédire révèle un NOM, jamais une STRATÉGIE que le
          niveau suivant demande de trouver — et on ne pose pas dans un cours une
-         question que la consigne du niveau suivant pose déjà. Seul le quart en garde
-         un : il nomme le 1/8, que rien d'autre n'annonce. */
+         question que la consigne du niveau suivant pose déjà. Parmi les cours du
+         lagon, seul le quart en garde un : il nomme le 1/8, que rien d'autre
+         n'annonce (au marché, le cours des décimales nomme 0,75 : choix de Gwenael, 18/12). */
       predire: !COURS.demi.predire && !COURS.tiers.predire && !COURS.sixieme.predire
         && !!(COURS.quart.predire && COURS.quart.predire.question
               && COURS.quart.predire.reponse),
@@ -530,7 +531,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
           && rayons.every((x, i) => x >= cases[i][0] && x <= cases[i][1]);
       }),
       /* R3 dans le panneau : la réponse du prédire est ABSENTE du HTML construit */
-      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur'].map(id => {
+      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur', 'loupe', 'decimales', 'cent-pour-cent'].map(id => {
         const h = construireCours(id);
         return {
           id,
@@ -590,7 +591,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      « Recoller les morceaux », déclenché par une victoire qui ramasse TOUT. */
   assert.deepEqual([...r.coursIds],
     ["demi", "tiers", "quart", "sixieme", "recouper", "porte", "neuvieme", "douzieme",
-      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities"]);
+      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities",
+      /* LOT 2a (18/12/2026) : les cours des mondes 5 à 9 sans scène nouvelle */
+      "loupe", "decimales", "cent-pour-cent"]);
   /* LOT E : les pitons enseignent enfin ce que leur nom annonce. Les deux cours
      partagent la scène `parts` et disent l'inverse l'un de l'autre : à longueur
      peinte égale l'écriture change, à une seule part peinte la longueur diminue. */
@@ -598,7 +601,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     "Recouper une part", "Les cases à palissade", "Le neuvième", "Le douzième",
     "La même part, écrite autrement", "Qui se cache sous l'écriture ?",
     "Comparer deux parts", "Recoller deux parts", "Le même dénominateur",
-    "Recoller deux moitiés"]);
+    "Recoller deux moitiés", "Multiplier une part", "La même part, avec une virgule",
+    "Cent pour cent, c'est le tout"]);
   /* Le QUATRIÈME déclencheur (lot cueillette) : `coursFruits` pointe vers un cours
      existant, sur un niveau à fruits qui n'a ni dec ni cours — et le moteur ne le
      montre qu'après une victoire qui ramasse TOUT (le test du source garde la
@@ -655,7 +659,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   assert.equal(r.alignes, true, "v9 : chaque rayon terminal tombe au-dessus de SA case (le zoom)");
   for (const p of r.panneau) {
     assert.equal(p.carteSavoir, true, `${p.id} : la phrase-carte est habillée en carte de savoir (R4)`);
-    assert.equal(p.bouton, p.id === "quart",
+    assert.equal(p.bouton, p.id === "quart" || p.id === "decimales",
       `${p.id} : bouton « À ton avis… » seulement là où une réponse existe`);
     assert.equal(p.reponseCachee, true, `${p.id} : la réponse du prédire n'est pas dans la page avant le toucher (R3)`);
     assert.equal(p.scene, true, `${p.id} : scène à deux registres présente`);
@@ -841,7 +845,7 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe", "decimales"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -877,6 +881,18 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
 
   /* « Comparer deux parts » : le dénominateur MONTE pendant que la part RÉTRÉCIT.
      C'est le contre-sens qui prend tous les élèves — l'image doit le démontrer. */
+  /* LOT 2a : « Multiplier une part » — la longueur peinte DOUBLE (1/3 × 2), sur deux
+     bandes de tiers ; « La même part, avec une virgule » — cinq dixièmes peignent
+     exactement le demi. */
+  const lo = mesures.loupe;
+  assert.deepEqual([...lo.parts], [3, 3], "loupe : deux bandes coupées en tiers");
+  assert.ok(Math.abs(lo.peintes[1] - 2 * lo.peintes[0]) < 0.5,
+    `loupe : la longueur peinte double — ${lo.peintes}`);
+  const de = mesures.decimales;
+  assert.deepEqual([...de.parts], [2, 10], "décimales : un demi, puis des dixièmes");
+  assert.ok(Math.abs(de.peintes[0] - de.peintes[1]) < 0.5,
+    `décimales : cinq dixièmes peignent le demi — ${de.peintes}`);
+
   const cp = mesures.comparaison;
   assert.ok(cp.peintes.every((p, i) => i === 0 || p < cp.peintes[i - 1] - 0.5),
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);
@@ -1177,3 +1193,68 @@ test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordina
   /* la forêt a bien des défis, sinon ce test ne prouve rien */
   assert.ok(vm.runInContext("ordreMonde('foret').some(i=>LV[i].defi)", c));
 });
+
+test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse cachée, bandes", () => {
+  const context = createGameContext();
+  const r = vm.runInContext(`(() => {
+    const h = id => construireCours(id);
+    const loupe = h('loupe'), dec = h('decimales'), cent = h('cent-pour-cent');
+    const reponse = COURS.decimales.predire.reponse;
+    return {
+      /* loupe : UNE flèche ×2 (en haut), le trait plat « ne change pas », pas de « = » entre les deux fractions */
+      loupeX2: loupe.split('>×2</text>').length - 1,
+      loupePlat: loupe.includes('class="cmultplat"') && loupe.includes('ne change pas'),
+      loupeSansEgal: loupe.includes('cmulteq') && !loupe.split('cmulteq')[1].split('</div>')[0].includes('>=<'),
+      loupeAria: loupe.includes('aria-label="1/3 × 2 = 2/3 : on multiplie seulement le numérateur par 2'),
+      /* décimales : ×5 en haut ET en bas, ×25 en haut ET en bas */
+      decX5: dec.split('>×5</text>').length - 1,
+      decX25: dec.split('>×25</text>').length - 1,
+      /* R3 : 0,75 n'est nulle part avant le toucher, et la réponse le contient bien */
+      cache: !dec.includes('0,75') && !dec.includes('75/100') && !dec.includes('<span class="fn">75</span>'),
+      revele: texteMath(reponse).includes('0,75'),
+      bouton: dec.includes('cpredirebtn'),
+      /* 100 % : la somme 2/3 + 1/3 remplit tout le rayon, et son dessin le dit */
+      centAlt: cent.includes('exactement la longueur du rayon entier'),
+      calc: [CALC["Écritures décimales"], CALC["Les pourcentages"], CALC["La loupe"], CALC["L'addition du marché"]],
+      jeton: eqHTML(CALC["Les pourcentages"][0]).includes('<span class="op">50\u202f%</span>'),
+      dixiemes: fcol([1, 10]) !== fcol([1, 1]) && fcol([1, 10]) === '#b6ef5a',
+      cours: ['La loupe', 'Écritures décimales', "L'addition du marché"].map(n => LV.find(l => l.name === n).cours)
+    };
+  })()`, context);
+  assert.equal(r.loupeX2, 1, "loupe : une seule flèche ×2, en haut");
+  assert.equal(r.loupePlat, true, "loupe : en bas, un trait plat « ne change pas »");
+  assert.equal(r.loupeSansEgal, true, "loupe : 1/3 et 2/3 ne sont pas égales, pas de « = » entre elles");
+  assert.equal(r.loupeAria, true, "loupe : le schéma se lit au lecteur d'écran");
+  assert.equal(r.decX5, 2, "décimales : ×5 en haut et en bas");
+  assert.equal(r.decX25, 2, "décimales : ×25 en haut et en bas");
+  assert.equal(r.cache, true, "R3 : 0,75 absent du panneau avant le toucher");
+  assert.equal(r.revele, true, "R3 : la réponse révélée contient 0,75");
+  assert.equal(r.bouton, true);
+  assert.equal(r.centAlt, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.calc)), [
+    ["1/2 = 5/10 = 0,5", "1/4 = 25/100 = 0,25"],
+    ["1/2 = 50/100 = 50\u202f%", "1/4 = 25/100 = 25\u202f%"],
+    ["1/3 × 2 = 2/3"],
+    ["1/3 × 2 = 2/3", "2/3 + 1/3 = 3/3 = 1"]]);
+  assert.equal(r.jeton, true, "« 50 % » reste un seul jeton (espace fine insécable)");
+  assert.equal(r.dixiemes, true, "les dixièmes ont leur couleur, vert citron");
+  assert.deepEqual([...r.cours], ["loupe", "decimales", "cent-pour-cent"], "champ cours : ils expliquent, ils ne jalonnent pas");
+});
+
+test("essai « recherche » en forêt : le leurre ÷3 est dans la boîte, hors de la solution, jamais en dernier", () => {
+  const context = createGameContext();
+  const r = vm.runInContext(`(() => ["La passe étroite", "Les huitièmes", "Le champ de fougères"].map(n => {
+    const l = LV.find(x => x.name === n);
+    const leurres = l.tools.map((t, i) => t.t === 's3' ? i : -1).filter(i => i >= 0);
+    return { n, leurres, dernier: l.tools.length - 1, utilises: l.sol.map(s => s[0]), dec: !!l.dec };
+  }))()`, context);
+  for (const x of r) {
+    /* un seul ÷3, et c'est le leurre : la solution de référence n'en a pas besoin */
+    assert.equal(x.leurres.length, 1, `${x.n} : un prisme ÷3 leurre`);
+    assert.ok(!x.utilises.includes(x.leurres[0]), `${x.n} : la solution n'utilise pas le leurre`);
+    /* en dernier, il se reconnaîtrait à sa place (contre-avis Codex, 18/12) */
+    assert.notEqual(x.leurres[0], x.dernier, `${x.n} : le leurre n'est pas la dernière pièce de la boîte`);
+    assert.equal(x.dec, false, `${x.n} : un niveau qui apprend une notion reste sans leurre`);
+  }
+});
+

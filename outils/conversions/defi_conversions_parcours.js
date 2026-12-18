@@ -1066,6 +1066,19 @@
     return ajouterJours(JOUR_ZERO, n);
   }
 
+  // Correctif après la relecture Codex du 18/12/2026 : une durée en trois
+  // morceaux, « 3 h 56 min 54 s », fait 13 morceaux pour 12 places ; la
+  // réponse de l'élève et la bonne se perdaient (le professeur voyait
+  // seulement « réponse fausse »). Quand un texte ne tient pas, on le range
+  // SERRÉ : sans l'espace entre un nombre et le mot qui le suit, ni entre h
+  // ou min et le nombre qui suit, ni autour de « × » (« 3h56min54s », 10
+  // morceaux ; « 2,632×10^4m »). Même alphabet, même format : une page plus
+  // ancienne relit la rangée sans la jeter. La lecture remet les espaces
+  // (`aerer` : un texte rangé ne colle jamais un chiffre à une lettre).
+  const serrer = texte => texteRange(texte).replace(/(\d) (?=[A-Za-zµ])/g, "$1").replace(/(\d)(h|min) (?=\d)/g, "$1$2").replace(/ × /g, "×");
+  const aerer = texte => (texte ? texte.replace(/(\d)(?=[A-Za-zµ])/g, "$1 ").replace(/(^|[^A-Za-zµÀ-ÖØ-öø-ÿœŒ'’])(h|min)(?=\d)/g, "$1$2 ").replace(/(\S)×(?=\S)/g, "$1 × ") : texte);
+  const emballerTexte = (texte, places) => emballer(enMorceaux(texte), places) || emballer(enMorceaux(serrer(texte)), places);
+
   // Une rangée lue : valide (une copie), ou null. Rien n'est réparé : une
   // rangée abîmée est écartée entière.
   function rangeeValide(brut) {
@@ -1141,12 +1154,12 @@
     if (!etoile || !activite || !dateOuNull(jour)) return null;
     const j = indexDuJour(jour);
     if (j < 0 || j > JOURS_MAX) return null;
-    const question = emballer(enMorceaux(rate.texte), RATES.question) || new Array(RATES.question).fill(0);
-    const bonne = emballer(enMorceaux(rate.attendue), RATES.reponse) || new Array(RATES.reponse).fill(0);
+    const question = emballerTexte(rate.texte, RATES.question) || new Array(RATES.question).fill(0);
+    const bonne = emballerTexte(rate.attendue, RATES.reponse) || new Array(RATES.reponse).fill(0);
     let sorte = SORTES_REPONSE.jnsp;
     let donnee = new Array(RATES.reponse).fill(0);
     if (!rate.jnsp) {
-      const ecrite = texteRange(rate.donnee) ? emballer(enMorceaux(rate.donnee), RATES.reponse) : null;
+      const ecrite = texteRange(rate.donnee) ? emballerTexte(rate.donnee, RATES.reponse) : null;
       if (ecrite) { sorte = SORTES_REPONSE.ecrite; donnee = ecrite; } else sorte = SORTES_REPONSE.nonEcrite;
     }
     return rangeeValide([id, ordre, etoile, j, activite + 10 * sorte, ...question, ...donnee, ...bonne]);
@@ -1217,10 +1230,10 @@
   function ratesDe(p) {
     return listeRates(p).slice().reverse().map(r => {
       const sorte = Math.floor(r[RATES.quoi] / 10);
-      const donnee = deballer(r.slice(RATES.donnee, RATES.attendue));
-      const attendue = deballer(r.slice(RATES.attendue));
+      const donnee = aerer(deballer(r.slice(RATES.donnee, RATES.attendue)));
+      const attendue = aerer(deballer(r.slice(RATES.attendue)));
       return {etoile: CODES[r[RATES.etoile] - 1], jour: jourDeIndex(r[RATES.jour]), activite: r[RATES.quoi] % 10,
-        texte: deballer(r.slice(RATES.texte, RATES.donnee)), donnee, attendue,
+        texte: aerer(deballer(r.slice(RATES.texte, RATES.donnee))), donnee, attendue,
         jnsp: sorte === SORTES_REPONSE.jnsp, nonEcrite: sorte === SORTES_REPONSE.nonEcrite,
         grandeur: grandeurDe(attendue), decalage: sorte === SORTES_REPONSE.ecrite && estDecalage(donnee, attendue)};
     });

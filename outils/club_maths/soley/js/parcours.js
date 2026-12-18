@@ -122,7 +122,10 @@
     ["c11", "comparaison"],
     ["c12", "somme"],
     ["c13", "denominateur"],
-    ["c14", "moities"]
+    ["c14", "moities"],
+    ["c15", "loupe"],
+    ["c16", "decimales"],
+    ["c17", "cent-pour-cent"]
     // </cours>
   ]);
 
